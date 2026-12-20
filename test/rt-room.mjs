@@ -1,6 +1,7 @@
 // Smoke test of the real-time relay room against a running dev server: two players join, order, the log reaches both, the match ends and restarts.
 // Usage: BASE_URL=http://localhost:8799 node test/rt-room.mjs
 import assert from "node:assert/strict";
+import { passLoading, passTactics } from "./rt-helpers.mjs";
 const BASE = (process.env.BASE_URL ?? "http://localhost:8799").replace(/^http/, "ws");
 const id = () => Math.random().toString(36).slice(2, 12);
 function client(game, name) {
@@ -30,8 +31,9 @@ a.send({ type: "ready" });
 await a.until(() => a.last?.ready?.[a.seat] === true);
 assert.equal(a.last.ph, "lobby", "einer bereit reicht nicht");
 b.send({ type: "ready" });
-await a.until(() => a.last?.ph === "pick");
+await passLoading(a, b);
 a.send({ type: "faction", faction: "aegis" }); b.send({ type: "faction", faction: "cartel" });
+await passTactics(a, b);
 await a.until(() => a.last?.ph === "play" && b.last?.ph === "play");
 assert.notEqual(a.seat, b.seat);
 assert.equal(a.last.seed, b.last.seed);
@@ -74,8 +76,9 @@ assert.equal(a.last.winner, 1);
 step("Siegmeldung eines Browsers beendet das Match bei beiden");
 
 a.send({ type: "restart" }); b.send({ type: "restart" });
-await a.until(() => a.last.ph === "pick");
+await passLoading(a, b);
 a.send({ type: "faction", faction: "aegis" }); b.send({ type: "faction", faction: "cartel" });
+await passTactics(a, b);
 await a.until(() => a.last.ph === "play" && a.last.log.length === 0);
 step("Nochmal: neues Match mit denselben Spielern, Log leer");
 a.ws.close(); b.ws.close();
@@ -88,8 +91,9 @@ await p.until(() => p.seat !== null);
 p.send({ type: "bot", level: "easy", lang: "de" });
 await p.until(() => p.last?.players?.every?.(Boolean) || p.last?.ph === "lobby");
 p.send({ type: "ready" });
-await p.until(() => p.last?.ph === "pick");
+await passLoading(p);
 p.send({ type: "faction", faction: "aegis" });
+await passTactics(p);
 await p.until(() => p.last?.ph === "play");
 const botSeat = 1 - p.seat;
 p.send({ type: "action", action: { type: "queue", key: "ak", d: 1 }, as: botSeat });

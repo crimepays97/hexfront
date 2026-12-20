@@ -3,6 +3,7 @@
 // players and by nobody else, a match with different numbers is in the history without numbers and without detail.
 // Usage: BASE_URL=http://localhost:8801 node test/rt-history.mjs
 import assert from "node:assert/strict";
+import { passLoading, passTactics } from "./rt-helpers.mjs";
 const HTTP = process.env.BASE_URL ?? "http://localhost:8801";
 const WS = HTTP.replace(/^http/, "ws");
 const tag = Math.random().toString(36).slice(2, 7);
@@ -33,8 +34,9 @@ async function match(statsA, statsB, winner) {
   await a.open; await b.open;
   await a.until(() => a.seat !== null && b.seat !== null && a.last?.names?.[0] && a.last?.names?.[1]);
   a.send({ type: "ready" }); b.send({ type: "ready" });
-  await a.until(() => a.last.ph === "pick" || a.last.ph === "play");
+  await passLoading(a, b);
   a.send({ type: "faction", faction: "aegis" }); b.send({ type: "faction", faction: "cartel" });
+  await passTactics(a, b);
   await a.until(() => a.last.ph === "play");
   const names = a.seat === 0 ? ["ha" + tag, "hb" + tag] : ["hb" + tag, "ha" + tag];
   a.send({ type: "over", winner, tick: 500, stats: statsA, detail: detail(names) });
