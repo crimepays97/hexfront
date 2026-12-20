@@ -45,3 +45,8 @@ Angelegt 21.12.2026. Auftrag vom Owner (Sprachanruf): belastbarer Balance-Stand 
 | S6 | Bericht `docs/balance/balance-einheiten.pdf` (7 Seiten), erzeugt mit `node tools/balance-einheiten.mjs` | |
 
 Befund: Freedom in allen Messungen vorn (Karten +0,31, Armeen +0,54, Bot-Spiele 100 %), Krasny hinten (−0,22, −0,34, 0 %) mit Ausreißern Vostok-7 (zu stark) und Elitesoldat, Babushka, Scorcher (zu schwach). Die Simulation ist deterministisch (Zufallszahl und Spur ändern nichts), Streuung kommt aus Budget und Sitz. Gesamt simulierte Kämpfe und Partien: 40.552. Grenzen: Artillerie, Luft und Fahrzeug-Konter im Duell unterschätzt; Schrott und Chips nicht im Geldwert; keine Befestigungen, kein Gelände, keine Forschung. Offen: Spieltest mit Menschen (3 Partien), Entscheidung Ben und Bene über jede Wertänderung.
+
+## Nachtrag 21.12.2026: Vorher/Nachher, Skalierung, Begründung
+- `tools/balance-paket.mjs`: Preis-Paket (10 Karten) Vorher/Nachher, 9.372 Kämpfe, 323 s. Ergebnis: Krasny −0,25 → −0,11 (Karten), Freedom +0,39 → +0,19, Aegis −0,12 → −0,14 (wird schwächste Fraktion; nächster Schritt offen).
+- `tools/card-sheet.mjs`: Datenblatt aller Karten aus dem Simulator. Befund Helikopter: stark wegen wenig Luftabwehr (14 von 37 Karten treffen Luft), nicht wegen Werten je Preis.
+- Bericht `docs/balance/balance-einheiten.pdf` jetzt 10 Seiten mit Diagrammen (Vorher/Nachher, Skalierung, Preiskurven).

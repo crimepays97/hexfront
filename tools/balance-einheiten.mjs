@@ -5,7 +5,7 @@ import { cardName } from "../public/rt-cards.js"
 import { measure, POLICIES } from "./balance-check.mjs"
 
 const J = (f) => (existsSync(new URL("../docs/balance/data/" + f, import.meta.url)) ? JSON.parse(readFileSync(new URL("../docs/balance/data/" + f, import.meta.url), "utf-8")) : null)
-const U = J("duelle.json"), A = J("armeen.json"), M = J("matrix.json"), T = J("tweaks.json")
+const U = J("duelle.json"), A = J("armeen.json"), M = J("matrix.json"), T = J("tweaks.json"), P = J("paket.json"), D = J("datenblatt.json")
 const FN = { aegis: "Aegis", cartel: "Kartell", krasny: "Krasny Vektor", freedom: "Freedom (Rebellen)" }
 const nm = (k) => cardName(k, "de").replace(/\u00ad/g, "")
 const n0 = (v) => Math.round(v).toLocaleString("de-DE"), f2 = (v) => v.toFixed(2).replace(".", ","), pc = (v) => Math.round(v * 100) + " %"
@@ -32,7 +32,7 @@ const cards = keys.map((k) => {
   const perB = U.budgets.map((b) => mean(keys.filter((o) => o !== k).map((o) => edge[k][o][b])))
   const wins = keys.filter((o) => o !== k && pairEdge(k, o) > 0.05).length, stable = keys.filter((o) => o !== k && pairSigns(k, o).size === 1).length
   const vs = (pred) => { const o = keys.filter((x) => x !== k && pred(info[x])); return o.length ? mean(o.map((x) => pairEdge(k, x))) : 0 }
-  return { inf: vs((c) => c.places <= 3), veh: vs((c) => c.places >= 5), k, fac: info[k].fac, price: info[k].price, places: info[k].places, all: score(k, keys), other: score(k, other), own: own.length > 1 ? score(k, own) : null, wins, n: keys.length - 1, stable, lo: Math.min(...perB), hi: Math.max(...perB), mirror: Math.abs(edge[k][k] ? mean(U.budgets.map((b) => edge[k][k][b])) : 0) }
+  return { perB: U.budgets.map((b) => mean(keys.filter((o) => o !== k).map((o) => edge[k][o][b]))), inf: vs((c) => c.places <= 3), veh: vs((c) => c.places >= 5), k, fac: info[k].fac, price: info[k].price, places: info[k].places, all: score(k, keys), other: score(k, other), own: own.length > 1 ? score(k, own) : null, wins, n: keys.length - 1, stable, lo: Math.min(...perB), hi: Math.max(...perB), mirror: Math.abs(edge[k][k] ? mean(U.budgets.map((b) => edge[k][k][b])) : 0) }
 }).sort((a, b) => b.all - a.all)
 const med = median(cards.map((c) => c.all)), mad = median(cards.map((c) => Math.abs(c.all - med))) * 1.4826 || 0.1
 for (const c of cards) { c.z = (c.all - med) / mad; c.flag = c.z > 1.5 ? "zu stark" : c.z < -1.5 ? "zu schwach" : "" }
@@ -55,6 +55,61 @@ const botWin = (f) => { if (!M) return null; const rows = M.rows.filter((r) => r
 const tw = (k) => T?.rows.find((r) => r.k === k)
 const tx = (k) => { const r = tw(k); return r ? `Preis ×${f2(r.mult)} bringt die Kante von ${f2(r.before)} auf ${f2(r.after)}` : "" }
 const cd = (k) => cards.find((c) => c.k === k)
+
+// ---- Paket Vorher/Nachher
+const sv = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial" font-size="10">${body}</svg>`
+const COL = { aegis: "#3b6fd4", cartel: "#8a5a2b", krasny: "#c2410c", freedom: "#1a7f37" }
+let pk = null
+if (P) {
+  const cs = { vorher: {}, nachher: {} }, ar = { vorher: {}, nachher: {} }
+  for (const [set, x, y, b, sw, rx, ry] of P.cards) { if (rx === null) continue; const e = rx - ry; ((cs[set][x] ??= {})[y] ??= []).push(e); if (x !== y) ((cs[set][y] ??= {})[x] ??= []).push(-e) }
+  const cScore = (set, k, pred = () => true) => { const v = Object.entries(cs[set][k] ?? {}).filter(([o]) => o !== k && pred(o)).map(([, a]) => mean(a)); return v.length ? mean(v) : 0 }
+  for (const [set, a, b, bu, sw, rx, ry] of P.armies) { if (rx === null) continue; const e = rx - ry; ((ar[set][a] ??= {})[b] ??= []).push(e); if (a !== b) ((ar[set][b] ??= {})[a] ??= []).push(-e) }
+  const aS = (set, f) => { const own = Object.keys(ar[set]).filter((x) => x.startsWith(f + ":")); const v = own.map((a) => { const o = Object.entries(ar[set][a]).filter(([b]) => !b.startsWith(f + ":")).map(([, e]) => mean(e)); return o.length ? mean(o) : null }).filter((x) => x !== null); return v.length ? mean(v) : 0 }
+  const chg = Object.keys(P.paket)
+  const facV = Object.keys(FN).map((f) => { const ks = keys.filter((k) => info[k].fac === f); return { f, cV: mean(ks.map((k) => cScore("vorher", k, (o) => info[o].fac !== f))), cN: mean(ks.map((k) => cScore("nachher", k, (o) => info[o].fac !== f))), aV: aS("vorher", f), aN: aS("nachher", f) } })
+  pk = { chg, facV, cScore, nBefore: P.cards.filter((r) => r[0] === "vorher").length + P.armies.filter((r) => r[0] === "vorher").length }
+}
+const bars = (rows, w = 560) => { // rows: [label, vorher, nachher, color]
+  const h = 20 * rows.length + 28, x0 = 170, sc = (w - x0 - 20) / 2
+  const X = (v) => x0 + sc * (1 + Math.max(-1, Math.min(1, v)))
+  let b = `<line x1="${X(0)}" y1="14" x2="${X(0)}" y2="${h - 6}" stroke="#333"/><text x="${X(-1)}" y="10" fill="#b42318">verliert alles</text><text x="${X(1)}" y="10" text-anchor="end" fill="#1a7f37">gewinnt ohne Verlust</text>`
+  rows.forEach(([l, v, n, c], i) => { const y = 20 + i * 20; b += `<text x="${x0 - 6}" y="${y + 11}" text-anchor="end">${l}</text><rect x="${Math.min(X(0), X(v))}" y="${y}" width="${Math.abs(X(v) - X(0))}" height="8" fill="#b9c0cc"/><rect x="${Math.min(X(0), X(n))}" y="${y + 9}" width="${Math.abs(X(n) - X(0))}" height="8" fill="${c}"/><text x="${X(v) + (v >= 0 ? 4 : -4)}" y="${y + 7}" text-anchor="${v >= 0 ? "start" : "end"}" fill="#5c6577" font-size="9">${(v >= 0 ? "+" : "") + f2(v)}</text><text x="${X(n) + (n >= 0 ? 4 : -4)}" y="${y + 16}" text-anchor="${n >= 0 ? "start" : "end"}" font-size="9" font-weight="600">${(n >= 0 ? "+" : "") + f2(n)}</text>` })
+  return sv(w, h, b)
+}
+const lines = (series, xs, w = 270, h = 150, xlab = "", fmtx = (x) => x) => { // series: [label,color,[y..]]
+  const l = 34, r = 8, t = 8, bt = 24, X = (i) => l + ((w - l - r) * i) / (xs.length - 1), Y = (v) => t + ((h - t - bt) * (1 - Math.max(-1, Math.min(1, v)))) / 2
+  let b = [-1, -0.5, 0, 0.5, 1].map((v) => `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "#333" : "#e3e7ee"}"/><text x="${l - 4}" y="${Y(v) + 3}" text-anchor="end" fill="#5c6577" font-size="8">${v > 0 ? "+" : ""}${v}</text>`).join("")
+  b += xs.map((x, i) => `<text x="${X(i)}" y="${h - 12}" text-anchor="middle" fill="#5c6577" font-size="8">${fmtx(x)}</text>`).join("") + `<text x="${(l + w) / 2}" y="${h - 2}" text-anchor="middle" fill="#5c6577" font-size="8">${xlab}</text>`
+  for (const [lab, c, ys] of series) b += `<polyline fill="none" stroke="${c}" stroke-width="2" points="${ys.map((y, i) => X(i) + "," + Y(y)).join(" ")}"/>`
+  const leg = series.map(([lab, c], i) => `<span style="color:${c};font-weight:600;margin-right:8px">&#9632; ${lab}</span>`).join("")
+  return sv(w, h, b) + `<div class="note">${leg}</div>`
+}
+const dps100 = D ? Object.fromEntries(Object.entries(D).filter(([, v]) => v).map(([k, v]) => [k, (v.dps / v.price) * 100000])) : {}
+const hp100 = D ? Object.fromEntries(Object.entries(D).filter(([, v]) => v).map(([k, v]) => [k, (v.hp / v.price) * 100000])) : {}
+const medDps = median(Object.values(dps100)), medHp = median(Object.values(hp100))
+const why = (k) => { const v = D?.[k]; if (!v) return ""; const r = (a, m) => (a / m >= 1 ? "×" + f2(a / m) : "×" + f2(a / m)); return `Leben ${n0(v.hp)} (${r(hp100[k], medHp)} des Medians je 100.000 $), Schaden/s ${f2(v.dps)} (${r(dps100[k], medDps)} des Medians je 100.000 $), Reichweite ${n0(v.range)}, Tempo ${n0(v.speed)}${v.air ? ", Luftziel" : ""}${v.noAir ? ", trifft keine Luftziele" : ""}${v.armorOnly ? ", nur gegen Panzerung" : ""}` }
+const ROLE = { jav: "Infanterie (Fahrzeug-Konter)", gue: "Infanterie", gur: "schnelle Infanterie (Tempo 121)", pkr: "Fahrzeug", dhe: "Helikopter", vos: "Helikopter", eli: "Infanterie", flame: "Infanterie (Flamme)", sic: "Infanterie", bab: "Fahrzeug (Fernkampf)", mol: "Infanterie (Wurf)" }
+const packSection = pk ? `<h2 class="pb">Vorher / Nachher: Wirkung des Vorschlags-Pakets</h2>
+<p>Das Paket ändert nur Preise (Faktor in Klammern). Eine billigere Karte heißt bei gleichem Geld mehr Einheiten, eine teurere weniger. <b>Es ist ein Rechenvorschlag, im Spiel ist nichts geändert.</b> Gemessen: ${n0(P.n)} Kämpfe (<code>node tools/balance-paket.mjs</code>) (Vorher und Nachher je Karten-Duelle bei 3 Budgets und Armee-Kämpfe bei 3 Budgets, beide Sitze).</p>
+<h3>Karten: Kante gegen alle anderen Karten (grau = heute, farbig = Paket)</h3>
+${bars(pk.chg.map((k) => [nm(k) + " ×" + f2(P.paket[k]), pk.cScore("vorher", k), pk.cScore("nachher", k), COL[info[k].fac]]))}
+<h3>Fraktionen: Kante gegen andere Fraktionen</h3>
+<div class="note">Karten (Mittel aller Karten der Fraktion)</div>${bars(pk.facV.map((x) => [FN[x.f], x.cV, x.cN, COL[x.f]]))}<div class="note">Armeen (Mittel der drei Mixe billig, voll, schwer)</div>${bars(pk.facV.map((x) => [FN[x.f], x.aV, x.aN, COL[x.f]]))}
+<table><tr><th>Fraktion</th><th>Karten heute</th><th>Karten Paket</th><th>Armeen heute</th><th>Armeen Paket</th></tr>${pk.facV.map((x) => `<tr><td>${FN[x.f]}</td><td>${f2(x.cV)}</td><td><b>${f2(x.cN)}</b></td><td>${f2(x.aV)}</td><td><b>${f2(x.aN)}</b></td></tr>`).join("")}</table>
+<p>Auffällig: Mit dem Paket wird <b>Aegis</b> die schwächste Fraktion (Karten ${f2(pk.facV.find((x) => x.f === "aegis").cN)}, Armeen ${f2(pk.facV.find((x) => x.f === "aegis").aN)}), weil die anderen näher an die Mitte rücken. Ein zweiter Schritt müsste Aegis stärken (zum Beispiel Sturmsoldat, Grenadier, Mosquito billiger, Beleg Abschnitt 2). Das ist noch nicht gerechnet. Lesart: näher an 0 heißt ausgeglichener; bleibt eine Fraktion weit von 0, müssten Werte wie Leben, Schaden oder Wirtschaft ran.</p>` : ""
+const scaleSection = `<h2 class="pb">Skalierung: wie sich Karten mit mehr Geld verhalten</h2>
+<p>Je mehr Geld beide Seiten einsetzen, desto größer die Gruppen (250.000 $ bis 4.500.000 $). Eine flache Linie heißt: die Karte ist in kleinen und großen Gruppen gleich gut. Eine steigende Linie heißt: sie wird in großen Gruppen besser (Massen-Karte); eine fallende: sie ist ein Einzel-Held, der in Massen untergeht.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${[["Freedom", ["gue", "gur", "pkr", "dhe"]], ["Krasny", ["vos", "eli", "bab", "flame"]], ["Kartell und Aegis", ["uzi", "sic", "ak", "jav"]]].map(([t, ks]) => `<div><b>${t}</b>${lines(ks.map((k, i) => [k, ["#1a7f37", "#3b6fd4", "#c2410c", "#8a5a2b"][i], cd(k).perB]), U.budgets, 270, 150, "Budget je Seite", (x) => (x >= 1e6 ? x / 1e6 + " Mio" : x / 1e3 + "k"))}</div>`).join("")}</div>
+<h3>Wie der Preis wirkt (Preis-Faktor gegen Kante)</h3>
+<p>Jede Linie zeigt, wie sich die Kante einer Karte ändert, wenn man ihren Preis verändert. Wo die Linie die Null-Linie kreuzt, ist der gerechte Preis. Linien, die auch bei hohem Preis über der Null-Linie bleiben (Vostok-7, DIY-Helikopter), lassen sich über den Preis kaum ausgleichen: der Hebel sitzt woanders.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${[["Zu stark", ["gue", "gur", "pkr", "dhe", "vos"]], ["Zu schwach (Krasny)", ["eli", "flame", "bab"]], ["Zu schwach (andere)", ["mol", "jav", "sic"]]].map(([t, ks]) => `<div><b>${t}</b>${T ? lines(ks.map((k, i) => [k, ["#1a7f37", "#3b6fd4", "#c2410c", "#8a5a2b", "#7a3fb0"][i], tw(k).curve.map(([, e]) => e)]), tw(ks[0]).curve.map(([m]) => m), 270, 150, "Preis-Faktor", (x) => "×" + x) : ""}</div>`).join("")}</div>`
+const whySection = `<h2 class="pb">Warum diese Empfehlungen: Werte der Karten</h2>
+<p>Je Karte: was sie kostet, was sie kann, und wie sie im Vergleich zum Median aller 37 Karten steht (Leben und Schaden je 100.000 $ Preis). Werte stammen aus dem Simulator (<code>node tools/card-sheet.mjs</code>).</p>
+<table style="font-size:10px"><tr><th>Karte</th><th>Typ</th><th>Preis</th><th>Leben</th><th>Schaden/s</th><th>Reichw.</th><th>Tempo</th><th>Leben je 100k (×Median)</th><th>Schaden/s je 100k (×Median)</th><th>Kante</th><th>Empfehlung</th></tr>
+${["gue", "gur", "pkr", "dhe", "vos", "eli", "flame", "bab", "mol", "sic", "jav"].filter((k) => D?.[k]).map((k) => { const v = D[k], c = cd(k), r = tw(k); return `<tr class="${c.flag ? "k" : ""}"><td>${nm(k)} <span class="note">${FN[c.fac]}</span></td><td>${ROLE[k] ?? ""}</td><td>${n0(v.price)}</td><td>${n0(v.hp)}</td><td>${f2(v.dps)}</td><td>${n0(v.range)}</td><td>${n0(v.speed)}</td><td>${n0(hp100[k])} (×${f2(hp100[k] / medHp)})</td><td>${f2(dps100[k])} (×${f2(dps100[k] / medDps)})</td><td>${(c.all >= 0 ? "+" : "") + f2(c.all)}</td><td>${P?.paket[k] ? "Paket: Preis ×" + f2(P.paket[k]) : r ? "Test: Preis ×" + f2(r.mult) : ""}${r && Math.abs(r.after) > 0.15 ? " <span class=\"note\">(Preis allein reicht nicht: bester Preis lässt Kante " + f2(r.after) + ")</span>" : ""}</td></tr>` }).join("")}</table>
+<p class="note">Median aller Karten: Leben ${n0(medHp)} und Schaden/s ${f2(medDps)} je 100.000 $. Ausreißer nach oben im Leben oder Schaden je Preis erklären die starke Kante; Karten, die in beidem unter dem Median liegen, sind zu teuer. Treibstoff, Schrott und Chips sind nicht eingerechnet.</p>
+<h3>Warum die Helikopter trotzdem vorn liegen</h3><p>Der Vostok-7 hat nur ${f2(dps100.vos / medDps)}-fach den Median-Schaden je Preis und ${f2(hp100.vos / medHp)}-fach das Median-Leben, ist aber die zweitstärkste Karte. Der Grund steht nicht im Preis: nur ${Object.values(D ?? {}).filter((v) => v?.hitsAir).length} von ${Object.keys(D ?? {}).length} Karten können Luftziele treffen (die meisten Fahrzeuge und Wurf-Waffen sind <code>noAir</code>), und der Helikopter fliegt mit Tempo 120 bis 130. Er gewinnt also, weil der Gegner kaum antworten kann, nicht wegen seiner Werte. Hebel: Zahl der Luftabwehr-Karten, Luftabwehr-Reichweite oder Leben des Helikopters, nicht der Preis allein (Beleg: der Vostok-7 bleibt selbst bei 2,5-fachem Preis über der Null-Linie, Abschnitt Skalierung).</p>`
 // ---- Darstellung
 const heat = (e) => { const a = Math.min(1, Math.abs(e)); const c = e >= 0 ? `rgba(26,127,55,${(0.12 + a * 0.75).toFixed(2)})` : `rgba(180,35,24,${(0.12 + a * 0.75).toFixed(2)})`; return c }
 const order = [...cards].sort((a, b) => Object.keys(FN).indexOf(a.fac) - Object.keys(FN).indexOf(b.fac) || b.price - a.price).map((c) => c.k)
@@ -101,16 +156,17 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</st
 <tr><td>Fraktions-Armeen, gleicher Geldwert</td><td>${n0(nArmy)}</td><td>Kampfstärke je Fraktion und Mix</td><td><code>node tools/army-duel.mjs</code></td></tr>
 <tr><td>Bot-gegen-Bot-Partien (Wirtschaft + Kampf)</td><td>${n0(nBot)}</td><td>Verlauf bis zum Sieg, Wirtschaft im Spiel</td><td><code>node tools/balance-matrix.mjs 6</code></td></tr>
 <tr><td>Preis-Gegenproben (Tweak-Rechnung, 12 Preisstufen)</td><td>${n0(T?.n ?? 0)}</td><td>welcher Preis eine Ausreißer-Karte ausgleicht</td><td><code>node tools/balance-tweaks.mjs</code></td></tr>
+<tr><td>Vorher/Nachher-Paket (10 Preisänderungen)</td><td>${n0(P?.n ?? 0)}</td><td>Wirkung des Vorschlags auf Karten und Fraktionen</td><td><code>node tools/balance-paket.mjs</code></td></tr>
 <tr><td>Wirtschaftsläufe (3 Spielweisen × 4 Fraktionen)</td><td>12</td><td>Einkommen nach 5/15/30 Minuten</td><td><code>node tools/balance-check.mjs</code></td></tr>
 <tr><td>Probeläufe der Messung selbst</td><td>${n0(U.rows.filter((r) => r[0] === r[1]).length)} Spiegelduelle</td><td>Verzerrung der Messung (muss gegen 0 gehen)</td><td>in <code>unit-duel.mjs</code></td></tr></table>
-<p><b>Insgesamt ${n0(nDuels + nArmy + nBot + 12 + (T?.n ?? 0))} simulierte Kämpfe und Partien.</b> Alle laufen im echten Spiel-Simulator (<code>public/sim.js</code>, <code>public/rt.js</code>), nicht als Formel. Duelle sind kurz (etwa 1 Sekunde je Kampf), deshalb sind viele möglich. ${errs ? errs + " Duelle ungültig." : "Kein ungültiges Duell."}</p>
+<p><b>Insgesamt ${n0(nDuels + nArmy + nBot + 12 + (T?.n ?? 0) + (P?.n ?? 0))} simulierte Kämpfe und Partien.</b> Alle laufen im echten Spiel-Simulator (<code>public/sim.js</code>, <code>public/rt.js</code>), nicht als Formel. Duelle sind kurz (etwa 1 Sekunde je Kampf), deshalb sind viele möglich. ${errs ? errs + " Duelle ungültig." : "Kein ungültiges Duell."}</p>
 <h3>Was jede Messung ausschließt (Einschränkungen)</h3><ul>
 <li><b>Kein Zufall im Simulator:</b> gleiche Eingabe gibt dasselbe Ergebnis. Streuung kommt aus ${U.budgets.length} Budgets (${U.budgets.map((b) => n0(b / 1000) + "k").join(", ")}) und beiden Sitzen, nicht aus Würfelwürfen. Spur und Zufallszahl änderten die Ergebnisse nachweislich nicht (Probe 5 Spuren, 5 Zahlen).</li>
 <li><b>Duelle:</b> keine Befestigungen, kein Gelände, keine Forschung, kein Öl-Mangel, eine Welle. Schrott (Freedom: Panzerkarre, Plünderer, DIY-Helikopter, Tec) und Chips (Aegis, Krasny Fahrzeuge) sind im Geldwert nicht enthalten, sondern je Karte markiert. Luft-Einheiten sind nur gegen Bodenziele sinnvoll gemessen.</li>
 <li><b>Armeen:</b> feste Mixe (billig, voll, schwer), höchstens 30 Plätze, kein Nachschub. Die Taktik ist die Standardlaufrichtung der Einheiten.</li>
 <li><b>Bot-Spiele:</b> alle Bots folgen demselben Muster, ohne Tunnel und Forschung; Krasny „Wirtschaft zuerst“ nur bis zur Stufe der Bot-Stufe. Sie stützen die Duelle, ersetzen aber keinen Menschen.</li>
 <li><b>Verzerrung der Messung:</b> Spiegelduell höchstens ${f2(Math.max(...cards.map((c) => c.mirror)))} (Kante zwischen gleichen Karten; ideal 0). Sitz-Unterschied Median ${f2(seatMed)} (Abschnitt 6).</li></ul>
-${befunde}<h2 class="pb">2. Preis-Leistung je Karte (${cards.length} Karten, ${n0(nDuels)} Duelle)</h2>
+${befunde}${packSection}${scaleSection}${whySection}<h2 class="pb">2. Preis-Leistung je Karte (${cards.length} Karten, ${n0(nDuels)} Duelle)</h2>
 <p>Kante = Rest-Anteil der Karte minus Rest-Anteil des Gegners nach dem Kampf (Leben der Überlebenden im Verhältnis zur Startzahl). „Mittel gegen alle“: Durchschnitt über alle anderen Karten und alle ${U.budgets.length} Budgets. „stabil“: gegen wie viele Gegner das Vorzeichen bei allen Budgets gleich bleibt. Ausreißer: mehr als 1,5 robuste Streuungen vom Median (${f2(med)}) entfernt.</p>${cardTable(cards)}
 <h2 class="pb">3. Wer schlägt wen (Konter-Matrix)</h2>${matrix}
 <h2 class="pb">4. Fraktionen</h2>
