@@ -7,9 +7,10 @@
 // Units: field units as in model-technical.js: x forward, y sideways, z height.
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
+import { sand } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 
-const BODY = '#eceeeb', BODY_L = '#f7f8f6', BODY_D = '#c9cdca', ROOF = '#1b1c1e', GLASS = '#1d2a33', DARK = '#262729', BLACK = '#121213', BED = '#2f3134', STEEL = '#6b7076';
+const BODY = sand('#eceeeb', 0.3), BODY_L = sand('#f7f8f6', 0.3), BODY_D = sand('#c9cdca', 0.3), ROOF = '#1b1c1e', GLASS = '#1d2a33', DARK = '#262729', BLACK = '#121213', BED = '#2f3134', STEEL = '#6b7076';
 const LED = '#f5f2dc', LAMP = '#2a2d31', MUD = '#7a6646', CREAM = '#dcd6bd', RED = '#a3271c', SEAT = '#252628';
 const R = 5.6, WX = [16.5, -15.5], WY = 9.9;
 const HIP = 8.4; // the soldier's hip height (model-soldier.js HIPZ)

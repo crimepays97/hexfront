@@ -3,9 +3,10 @@
 // Units are field units like models3d.js: x forward, y sideways, z height.
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
+import { sand } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 
-const TAN = '#c2a25a', TAN_D = '#8f753c', CREAM = '#ddd3ae', BED = '#9b928a', RIB = '#776e67', DARK = '#2b2b2c', BLACK = '#141414';
+const TAN = '#c2a25a', TAN_D = '#8f753c', CREAM = sand('#ddd3ae', 0.3), BED = '#9b928a', RIB = '#776e67', DARK = '#2b2b2c', BLACK = '#141414';
 const STEEL = '#565c60', GLASS = '#232c33', CHROME = '#aeb2b0', LAMP = '#efe8c4', RED = '#8e2a20', RUST = '#7a4a28';
 const MOUNT = -11; // the pintle stands this far behind the middle of the truck
 const WHEEL = 4.4;

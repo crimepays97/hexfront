@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 
-const GREY = '#9aa1a6', LIGHT = '#cfd4d3', DARK = '#2a2e30', BLACK = '#17191a', ROLL = '#3b4144', HUB = '#6d767b', GOLD = '#d9b13a', LAMP = '#e8e1c0';
+const GREY = sand('#9aa1a6', 0.6), LIGHT = sand('#cfd4d3', 0.5), DARK = '#2a2e30', BLACK = '#17191a', ROLL = sand('#3b4144', 0.35), HUB = sand('#6d767b', 0.5), GOLD = '#d9b13a', LAMP = '#e8e1c0';
 
 /** A group that turns about a pivot: geometry is given in field coordinates and moves with it. rel = the pivot relative to the parent's pivot. */
 export function pivotGroup(parent, pivot, rel, S) {
@@ -123,7 +123,7 @@ export function camo(c, seed, pal, face, a0, a1, b0, b1, level, y = 0) {
 
 // ---------- the two armoured vehicles, built from faceted parts (docs/packages/welt-stilsprache.md) with running gear that moves ----------
 // (the helpers of model-parts.js import collector() from this file: a circular import that is fine, nothing of it runs at module level)
-import { parts, PAL, wheelSet, trackSet } from './model-parts.js';
+import { parts, PAL, wheelSet, trackSet, sand } from './model-parts.js';
 
 const SKIN = '#c9a07e', GLASS = '#1d3a46';
 const KO = Math.cos(Math.PI / 8);
