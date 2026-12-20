@@ -4,7 +4,7 @@ import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, g
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
-import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
+import { houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { HQ_AT, estatePts } from "./estate.js";
@@ -261,7 +261,7 @@ export function createRt(seed, opts = {}) {
 const noEnd = (u) => UNITS[u.t].noEnd || WEAPONS[u.w]?.noEnd; // (the Cartel boss never leaves for the enemy end) // aircraft cross the last line like ground units (used up, tier points); only the bomber, biker and support trucks never do
 const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
 /** Roof emplacements that are booked but not yet standing (house-up.js). */
-const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => o.team === team && o.key !== "bunker" && (!key || o.key === key)).length;
+const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => o.team === team && isRoofKey(o.key) && (!key || o.key === key)).length;
 /** Emplacements of a side: on the field AND on the roofs of houses (Ben 17.12.2026: the roof guns count to the limit). */
 const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
 const kindCount = (b, team, key) => b.units.filter((u) => u.team === team && !u.dead && u.t === key).length + roofPending(b, team, key);
@@ -603,7 +603,7 @@ function applyOne(b, team, a) {
     const err = houseUpCheck(b, team, a);
     if (err) return err;
     if (needsJunta(a.key, b.factions?.[team], b.research?.[team])) return "junta";
-    if (a.key !== "bunker") { // a roof emplacement counts to the limits of the fortifications
+    if (isRoofKey(a.key)) { // a roof emplacement counts to the limits of the fortifications
       if (fortCount(b, team) >= RT.maxForts) return "forts";
       if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
     }

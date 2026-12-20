@@ -9,14 +9,14 @@ import { UP, upPrice, upsOf, complexOf } from './house-up.js';
 const T = {
   de: { house: 'Haus', floors: (n) => `${n} Stockwerk${n > 1 ? 'e' : ''}`, hp: 'HP', mine: 'Gehört dir', foe: 'Gehört dem Gegner', free: 'Niemand hält es', wreck: 'Eingestürzt', close: 'Schließen',
     boss: 'Kartellboss aktiv', evac: 'Evakuieren', evacTip: 'Der Boss zieht aus, fährt mit seiner Crew zu einem anderen Haus von dir und zieht dort ein. Unterwegs gibt es keine Boni.', up: 'Ausbau', locked: 'Nur ein Haus, das du hältst, lässt sich ausbauen.', garrison: 'Besatzung', bunker: 'Bunker', built: 'gebaut', off: 'nicht im Kampf', need: 'zu teuer',
-    hint: { mor: 'Artillerie auf dem Dach', mg: 'MG-Nest auf dem Dach', pak: 'Panzerabwehr auf dem Dach', bunker: 'Stahlplatten: doppelte HP' }, roof: 'Dach · nur eine Stellung', fort: 'Befestigung', one: 'Es steht schon eine Stellung auf dem Dach.', limit: 'Limit der Befestigungen erreicht.',
+    hint: { mor: 'Artillerie auf dem Dach', mg: 'MG-Nest auf dem Dach', pak: 'Panzerabwehr auf dem Dach', bunker: 'Stahlplatten: doppelte HP', pool: 'Ein Pool. Nur für den Flex.' }, pool: 'Pool', poolHead: 'Bossversteck', roof: 'Dach · nur eine Stellung', fort: 'Befestigung', one: 'Es steht schon eine Stellung auf dem Dach.', limit: 'Limit der Befestigungen erreicht.',
     note: 'Alles auf dem Dach hat 200 mehr Reichweite. Bodeneinheiten schießen nicht aufs Dach, nur Luftfahrzeuge.' },
   en: { house: 'House', floors: (n) => `${n} floor${n > 1 ? 's' : ''}`, hp: 'HP', mine: 'You hold it', foe: 'The enemy holds it', free: 'Nobody holds it', wreck: 'Collapsed', close: 'Close',
     boss: 'Cartel boss active', evac: 'Evacuate', evacTip: 'The boss moves out, drives with his crew to another house of yours and moves in there. No bonuses on the way.', up: 'Upgrades', locked: 'Only a house you hold can be upgraded.', garrison: 'Garrison', bunker: 'Bunker', built: 'built', off: 'not in battle', need: 'too expensive',
-    hint: { mor: 'Artillery on the roof', mg: 'Machine gun nest on the roof', pak: 'Anti-tank on the roof', bunker: 'Steel plates: double HP' }, roof: 'Roof · one emplacement only', fort: 'Fortification', one: 'A roof emplacement is already built.', limit: 'Fortification limit reached.',
+    hint: { mor: 'Artillery on the roof', mg: 'Machine gun nest on the roof', pak: 'Anti-tank on the roof', bunker: 'Steel plates: double HP', pool: 'A pool. Only for the flex.' }, pool: 'Pool', poolHead: 'Boss hideout', roof: 'Roof · one emplacement only', fort: 'Fortification', one: 'A roof emplacement is already built.', limit: 'Fortification limit reached.',
     note: 'Everything on the roof has 200 more range. Ground units do not shoot at the roof, only aircraft do.' },
 };
-const ORDER = ['mor', 'mg', 'pak', 'bunker'];
+const ORDER = ['mor', 'mg', 'pak', 'bunker', 'pool'];
 const ROOF = ['mor', 'mg', 'pak'];
 
 /** ctx: { b (state with the pending orders), i (building index), team, live, money, lang } -> HTML of the window, or '' when there is no such house. */
@@ -35,13 +35,14 @@ export function houseWindow(ctx) {
   const roofTaken = ROOF.some((k) => has[k]);
   const card = (key) => {
     const taken = ROOF.includes(key) && roofTaken && !has[key], done = !!has[key], price = upPrice(key), full = ROOF.includes(key) && !done && ((ctx.forts ?? 0) >= (ctx.maxForts ?? 99) || ((ctx.kinds?.[key]) ?? 0) >= (ctx.maxPerFort ?? 99)), off = !ctx.live || done || taken || full || ctx.money < price;
-    const name = key === 'bunker' ? t.bunker : cardName(key, ctx.lang === 'de' ? 'de' : 'en');
+    const name = key === 'bunker' ? t.bunker : key === 'pool' ? t.pool : cardName(key, ctx.lang === 'de' ? 'de' : 'en');
     const why = !ctx.live ? t.off : done ? t.built : taken ? t.one : full ? t.limit : ctx.money < price ? t.need : t.hint[key];
     return `<button type="button" class="hb-card hb-u hw-up${key === 'bunker' ? ' hw-bunker' : ''}${off ? ' hb-off' : ''}${done ? ' hb-on' : ''}" data-act="up:${key}"${off ? ' disabled' : ''} title="${esc(t.hint[key])}" aria-label="${esc(`${name} · ${num(price, ctx.lang)} $ · ${why}`)}">` +
-      `<span class="hb-img">${icon(key === 'bunker' ? 'bunker' : CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${done ? '✓' : priceK(price, ctx.lang)}</span></button>`;
+      `<span class="hb-img">${icon(key === 'bunker' || key === 'pool' ? key : CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${done ? '✓' : priceK(price, ctx.lang)}</span></button>`;
   };
+  const pool = !c.dead && k >= 0 && b.hz.inside?.[ctx.team]?.k === k ? `<p class="hw-line hw-sep"><b>${esc(t.poolHead)}</b></p><div class="hw-ups hw-ups1">${card('pool')}</div><p class="hw-note">${esc(t.hint.pool)}</p>` : ''; // the pool: only on the house that carries the boss's hideout (house-up.js)
   const rf = b.units?.find((u) => u.roof === ctx.i && !u.dead && ROOF.includes(u.t)), follow = rf ? `<button type="button" class="hw-follow" data-act="follow:${rf.id}">${CAMERA_ICON}<span>${ctx.lang === 'de' ? 'Folgen' : 'Follow'}</span></button>` : ''; // the emplacement on this roof: the camera rides in it
-  return head + hp + boss + evac + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map(card).join('')}</div>${follow}<p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div><p class="hw-note">${esc(t.note)}</p>`;
+  return head + hp + boss + evac + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map(card).join('')}</div>${follow}<p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div>${pool}<p class="hw-note">${esc(t.note)}</p>`;
 }
 
 /** Click in the window -> { type:'close' } | { type:'houseup', i, key } | null. */

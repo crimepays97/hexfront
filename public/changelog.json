@@ -2,6 +2,14 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 512,
+      "date": "2026-12-20",
+      "live": false,
+      "items": [
+        { "k": "new", "de": "Bossversteck: Pool auf dem Dach für 1 Mio., im Hausfenster baubar. Ein Pool. Nur für den Flex.", "en": "Boss hideout: a roof pool for 1 million, built in the house window. A pool. Only for the flex." }
+      ]
+    },
+    {
       "v": 511,
       "date": "2026-12-20",
       "live": false,

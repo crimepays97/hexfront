@@ -5,8 +5,9 @@ import { Q, UNITS, simUnit } from "./sim.js";
 import { cardPrice } from "./rt-cards.js";
 
 export const UP = {
-  keys: ["mor", "mg", "pak", "bunker"], // no rally camp on a house (Ben 17.12.2026); of the three emplacements only ONE per house, the bunker always on top
+  keys: ["mor", "mg", "pak", "bunker", "pool"], // no rally camp on a house (Ben 17.12.2026); of the three emplacements only ONE per house, the bunker and the pool always on top
   bunkerPrice: 200_000, // steel plates round the façade (Ben 17.12.2026)
+  poolPrice: 1_000_000, // a pool on the roof of the Cartel boss's hideout (Bene 20.12.2026): "A pool. Only for the flex." Pure show, no effect on the fight
   bunkerHp: 2, // times the health of the house
   roofRange: 100, // everything on a roof sees and shoots this much further (high ground)
   garrison: 5, // men in one house
@@ -14,8 +15,10 @@ export const UP = {
   buildTicks: 300, // the same 5 s as every emplacement (RT.buildTicks)
 };
 
-/** Price of an upgrade: the card price of the emplacement, or the fixed price of the bunker plates. */
-export const upPrice = (key) => (key === "bunker" ? UP.bunkerPrice : cardPrice(key));
+/** Price of an upgrade: the card price of the emplacement, or the fixed price of the bunker plates or the pool. */
+export const upPrice = (key) => (key === "bunker" ? UP.bunkerPrice : key === "pool" ? UP.poolPrice : cardPrice(key));
+/** Is the upgrade an emplacement on the roof (one per house, counts to the limits of the fortifications)? The bunker plates and the pool are not. */
+export const isRoofKey = (key) => key !== "bunker" && key !== "pool";
 
 const lcg = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }; // the generator of world-kit.js (the sim must not import the picture)
 /** The top roof of a building in field units: its middle, half sizes and height (a kit unit is Q field units, a storey 58, the deck 1.5). From two storeys up the top storey is smaller and
@@ -57,7 +60,8 @@ export function houseUpCheck(b, team, a) {
   if (k < 0 || b.hz.own[k] !== team) return "own"; // only houses the own side holds
   const has = upsOf(b, a.i);
   if (has[a.key]) return "built";
-  if (a.key !== "bunker" && (has.mor || has.mg || has.pak)) return "built"; // one emplacement on the roof
+  if (isRoofKey(a.key) && (has.mor || has.mg || has.pak)) return "built"; // one emplacement on the roof
+  if (a.key === "pool" && b.hz.inside?.[team]?.k !== k) return "pool"; // only the house that carries the boss's hideout
   if (b.money[team] < upPrice(a.key)) return "money";
   return null;
 }
@@ -88,6 +92,7 @@ export function houseUpStep(b) {
     const c = b.city[o.i];
     if (!c || c.dead) continue;
     if (o.key === "bunker") { c.bk = 1; c.hp += c.mh; c.mh *= UP.bunkerHp; continue; }
+    if (o.key === "pool") { c.up = { ...(c.up ?? {}), pool: 1 }; continue; } // only a thing on the roof to look at (city3d.js), no unit
     c.up = { ...(c.up ?? {}), [o.key]: 1 };
     if (o.key === "camp") { if (!(b.hcamp ?? []).includes(o.i)) b.hcamp = [...(b.hcamp ?? []), o.i]; continue; }
     const p = roofSpot(c, o.key), u = simUnit(b, { id: b.nid++, t: o.key, team: o.team, x: p.x, y: p.y }, 0.25);

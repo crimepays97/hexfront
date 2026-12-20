@@ -7,6 +7,7 @@ import { f2w, mat } from './models3d.js';
 import { terrainH } from './terrain.js';
 import { WS } from './models3d.js';
 import { Q, H } from './sim.js';
+import { topBox } from './house-up.js';
 import { RT } from './rt.js';
 import { FLAGS, hasFlag } from './flag-skin.js';
 import { cityHit } from './city.js';
@@ -46,6 +47,20 @@ function plates(k, c, P) {
     for (let i = -6; i <= 6; i++) for (const zz of [z0 + h * 0.15, z0 + h * 0.5, z0 + h * 0.85]) { const u = (i * len) / 13.5; k.box(cx + (alongX ? u : (cx > 0 ? o + 0.4 : -o - 0.4)), cy + (alongX ? (cy > 0 ? o + 0.4 : -o - 0.4) : u), 1.2, 1.2, zz, 1.2, rivet); }
   };
   for (const s of [-1, 1]) { side(0, s * (d / 2 + off), w * 0.96, true); side(s * (w / 2 + off), 0, d * 0.96, false); }
+}
+// ---------- the pool on the roof of the Cartel boss's hideout (house-up.js, the pool upgrade, Bene 20.12.2026): "A pool. Only for the flex."
+// A stone rim round blue water with a ladder, two sun loungers and a parasol, in the back corner of the top roof (the hideout hut stands in the middle).
+function pool(k, c) {
+  const t = topBox(c), tx = (t.x - c.x) / Q, ty = (t.y - c.y) / Q, tw = (2 * t.hw) / Q, td = (2 * t.hh) / Q, z = t.z / Q;
+  const pw = Math.max(18, Math.min(46, tw * 0.42)), pd = Math.max(14, Math.min(26, td * 0.36));
+  const cx = tx + tw / 2 - pw / 2 - 7, cy = ty - td / 2 + pd / 2 + 7; // the corner away from the first door
+  mt(M.paving); k.box(cx, cy, pw + 6, pd + 6, z, 3.4, '#e6dfcb');
+  mt(M.glass); k.box(cx, cy, pw, pd, z + 3.4, 0.5, '#27b4d8');
+  mt(M.steel); for (const s of [-1, 1]) k.box(cx + pw / 2 - 3, cy + s * 3, 1, 1, z + 3.4, 7, '#cfd5d8'); // the ladder
+  k.box(cx + pw / 2 - 3, cy, 1, 7, z + 9.4, 1, '#cfd5d8');
+  mt(M.cloth); for (const s of [-1, 1]) { k.box(cx - pw * 0.2 + s * 0, cy + s * (pd / 2 + 6), 14, 5, z, 2.6, '#f4f1e8'); k.box(cx - pw * 0.2 - 6, cy + s * (pd / 2 + 6), 4, 5, z + 2.6, 2.6, '#f4f1e8'); } // two sun loungers
+  mt(M.steel); k.box(cx - pw / 2 - 8, cy + pd / 2 + 6, 1, 1, z, 22, '#9aa0a3'); // the parasol: pole and a gold square on top
+  mt(M.cloth); k.box(cx - pw / 2 - 8, cy + pd / 2 + 6, 16, 16, z + 22, 1.4, '#d3a93e');
 }
 // ---------- a standing house (one rectangle of the simulation), every one different
 function house(k, c, P) {
@@ -752,6 +767,8 @@ export function buildCity(city) {
         const c = it.c;
         if (c.bk && !it.pl) { const pk = makeWorldKit(S); plates(pk, c, P); it.pl = new THREE.Mesh(pk.done(), WM); it.pl.castShadow = it.pl.receiveShadow = true; it.hb.add(it.pl); }
         if (it.pl) it.pl.visible = !!c.bk;
+        if (c.up?.pool && !it.pp) { const pk = makeWorldKit(S); pool(pk, c); it.pp = new THREE.Mesh(pk.done(), WM); it.pp.castShadow = it.pp.receiveShadow = true; it.hb.add(it.pp); } // the pool of the boss hideout
+        if (it.pp) it.pp.visible = !!c.up?.pool;
         if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
         if (!it.rb) { const k = makeWorldKit(S); rubble(k, c, P); it.rb = new THREE.Mesh(k.done(), WM); it.rb.castShadow = it.rb.receiveShadow = true; it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);
