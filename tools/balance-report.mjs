@@ -1,6 +1,6 @@
 // Erzeugt zwei HTML-Berichte zur Wirtschafts-Balance aus den Messwerten (docs/balance/*.html); PDF: Edge headless --print-to-pdf.
 // Aufruf: node tools/balance-report.mjs
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs"
 import { measure, FLEET_OIL, POLICIES } from "./balance-check.mjs"
 import { RT, extortPer } from "../public/rt.js"
 import { BOSS, EXT } from "../public/sim.js"
@@ -21,6 +21,34 @@ const ext = (n, key) => n * extortPer({ research: [key ? { [key]: true } : {}] }
 const C = { niedrig: baseC, mittel: withBoss + ext(30), hoch: withBoss + ext(60, "erpresserring"), max: withBoss + ext(96, "pax") }
 const CL = { niedrig: "kein Haus gehalten, kein Boss", mittel: "Boss + 30 Erpresser", hoch: "Boss + 60 Erpresser, Erpresserring (" + n0(RESEARCH_BASE.erpresserring) + " $)", max: "Obergrenze: 96 Erpresser (jedes Haus), Pax Mafiosa (" + n0(RESEARCH_BASE.pax) + " $)" }
 const POL = { niedrig: "20 Arbeiter, Ölturm bis Stufe 3", mittel: "35 Arbeiter, Ölturm bis Stufe 5", hoch: "50 Arbeiter, Ölturm Stufe 7" + ", Forschung OPEC (" + n0(RESEARCH_BASE.opec) + " $)" }
+
+// ---- Probespiele (Bot gegen Bot), aus docs/balance/data/matrix.json (tools/balance-matrix.mjs) ----
+const MP = new URL("../docs/balance/data/matrix.json", import.meta.url)
+const M = existsSync(MP) ? JSON.parse(readFileSync(MP, "utf-8")) : null
+const wilson = (k, n) => { const z = 1.96, p = k / n, d = 1 + z * z / n, c = p + z * z / (2 * n), m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [(c - m) / d, (c + m) / d] }
+const pct = (v) => Math.round(v * 100) + " %"
+const BAD = new Set(["krasny", "cartel"]) // der Bot kann diese Spielweisen nicht (Krasny: Wirtschaft zuerst; Kartell: Schutzgeld), Ergebnis ungueltig
+const cellOf = (rows, f, g) => { // Anteil Siege von Fraktion f gegen g (beide Richtungen zusammen)
+  let sc = 0, n = 0, secs = 0
+  for (const r of rows) { if (r.a[0] === f && r.b[0] === g) { sc += r.aScore; n++; secs += r.secs } else if (r.a[0] === g && r.b[0] === f) { sc += 1 - r.aScore; n++; secs += r.secs } }
+  return { sc, n, secs: secs / Math.max(1, n) }
+}
+const verdict = (sc, n) => { const [lo, hi] = wilson(sc, n); return lo > 0.5 ? "stärker" : hi < 0.5 ? "schwächer" : "nicht unterscheidbar" }
+function probe() {
+  if (!M) return { a: "", b: "", sum: "" }
+  const A = M.rows.filter((r) => r.tag === "A"), B = M.rows.filter((r) => r.tag === "B"), fs = ["aegis", "cartel", "krasny", "freedom"]
+  let a = ""
+  for (const L of ["medium", "hard", "veryhard"]) {
+    const rows = A.filter((r) => r.a[1] === L)
+    a += `<p class="note">Bot-Stufe ${L}: Siegquote der Zeilen-Fraktion gegen die Spalten-Fraktion</p><table><tr><th></th>${fs.map((f) => `<th>${NAME[f]}</th>`).join("")}<th>gesamt</th></tr>${fs.map((f) => { let tot = 0, tn = 0; const cells = fs.map((g) => { if (f === g) return "<td>–</td>"; if (BAD.has(f) || BAD.has(g)) return `<td class="note">ungültig</td>`; const c = cellOf(rows, f, g); tot += c.sc; tn += c.n; const [lo, hi] = wilson(c.sc, c.n), cl = lo > 0.5 ? "bad" : hi < 0.5 ? "note" : ""; return `<td class="${cl}">${pct(c.sc / c.n)}</td>` }); return `<tr><td>${NAME[f]}</td>${cells.join("")}<td>${BAD.has(f) ? "ungültig" : "<b>" + pct(tot / tn) + "</b>"}</td></tr>` }).join("")}</table>`
+  }
+  const lad = fs.map((f) => `<tr><td>${NAME[f]}</td>${["easy", "medium", "hard", "veryhard"].map((L) => { if (BAD.has(f)) return `<td class="note">ungültig</td>`; const rr = B.filter((r) => r.a[0] === f && r.a[1] === L), n = rr.length, sc = rr.reduce((x, r) => x + r.aScore, 0), sec = rr.reduce((x, r) => x + r.secs, 0) / n; return `<td>${pct(sc / n)} (${n} Sp., ${Math.round(sec / 60)} min)</td>` }).join("")}</tr>`).join("")
+  const b = `<table><tr><th>Fraktion in Stufe …</th><th>easy</th><th>medium</th><th>hard</th><th>veryhard</th></tr>${lad}</table><p class="note">Siegquote gegen Aegis in Stufe hard, in Klammern Zahl der Spiele und mittlere Spieldauer. Je steiler die Zeile steigt, desto härter wird schwaches Spiel bestraft.</p>`
+  const hardRows = A.filter((r) => r.a[1] === "hard"), tot = fs.map((f) => { let sc = 0, n = 0; for (const g of fs) if (g !== f) { const c = cellOf(hardRows, f, g); sc += c.sc; n += c.n } return [f, sc, n] })
+  const sum = tot.map(([f, sc, n]) => `${NAME[f]} ${pct(sc / n)} (${verdict(sc, n)})`).join(", ")
+  return { a, b, sum }
+}
+const P = probe()
 
 const css = `body{font:12px/1.35 "Segoe UI",Arial,sans-serif;color:#1d2330;margin:0}.pg{padding:8mm 12mm}h1{font-size:23px;margin:0 0 3px}h2{font-size:15px;margin:12px 0 4px;border-bottom:2px solid #d9dee8;padding-bottom:3px}.sub{color:#5c6577;margin:0 0 10px}
 .key{background:#fff4e5;border-left:6px solid #e07b00;padding:8px 12px;font-size:14px;margin:8px 0}table{border-collapse:collapse;width:100%;margin:5px 0;font-size:inherit}th,td{border:1px solid #cfd5e0;padding:2px 7px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#eef1f6}tr.k td{background:#fff4e5;font-weight:600}
@@ -72,8 +100,8 @@ const long = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</st
 <li>Erpresser zahlen nur in der Zone eines <b>eigenen</b> Hauses (Haus muss erobert sein); die Karte hat 96 Haus-Komplexe. Wer die Stadt dauerhaft hält und ausbaut, erreicht die Zeilen „hoch“ bis Obergrenze; das ist deutlich über Aegis und Freedom voll ausgebaut (${n0(ref("hoch", 2))} $/s). Wer die Stadt nicht hält, bleibt bei ${n0(baseC)} $/s.</li>
 <li><b>Nicht simuliert:</b> wie schnell Häuser erobert werden, wie viele Erpresser gleichzeitig kassieren, Verluste im Stadtkampf. Das Kartell hat damit eine ähnlich große Spannweite wie Krasny, aber abhängig von Stadtkontrolle statt von Ausbau.</li>
 <li>Offen: ein Match-Test mit Hausbesitz, der die tatsächliche Zahl kassierender Erpresser misst.</li></ul>
-<h2>5. Grenzen der Prüfung</h2><ul><li>Es wird die Wirtschaft allein gemessen, nicht die Stärke im Gefecht. Hohes Einkommen heißt nicht automatisch Sieg.</li><li>Spielweisen und Flottenverbrauch sind Annahmen. Der Mittelbonus (+${RT.bonus * 100} % Einkommen beim Halten der Mitte) ist nicht modelliert; Aurora ist nicht spielbar und nicht enthalten.</li><li>Aegis und Freedom sind bei gleicher Spielweise gleich; ihre Unterschiede (Leben, Reichweite, Tunnel, Schrott) liegen außerhalb der Wirtschaft.</li></ul>
-<h2>6. Entscheidung</h2><p>Soll die Decke von Krasny Vektor sinken (Hebel: Verkaufsfaktor Öl, Turmstufe, Öl je Arbeiter in <code>public/factions.js</code>), soll sie bleiben und einen Gegenpol bekommen (teurere Fahrzeuge, höherer Ölverbrauch), oder soll zuerst ein Gefechts-Test klären, wie viel das Einkommen wirklich bringt?</p>
+${M ? `<h2 class="pb">5. Probespiele: Bot gegen Bot im echten Spiel</h2><p>Jede Paarung wurde ${M.gamesPerCell}-mal gespielt (Sitze getauscht, feste Zufallszahlen). Ein Spiel endet mit dem Sieg nach Punkten oder nach 30 Minuten. Rot/grau gefärbt: Der Unterschied ist bei dieser Spielzahl kein Zufall.</p><div class="key"><b>Ungültig für Krasny und Kartell:</b> Der Bot im Spiel kann diese Spielweisen nicht. Bei Krasny stellt er keinen Arbeiter ein (er rechnet den Ölertrag nicht mit) und spart nie für den Ölturm; selbst mit Wirtschaftshilfe kauft er kaum Einheiten (2 Stück bei bis zu 160.000 $ auf dem Konto). Das Kartell spielt er ohne Schutzgeld-Erpresser. Die 0 %-Werte dieser beiden Fraktionen sagen nichts über ihre Stärke. Gültig ist nur Aegis gegen Freedom.</div><h2>5a. Fraktionen gegeneinander, gleiche Stufe</h2>${P.a}<h2>5b. Kompetenz-Leiter: wie schnell wird schwaches Spiel bestraft</h2>${P.b}` : ""}<h2>6. Grenzen der Prüfung</h2><ul><li>Es wird die Wirtschaft allein gemessen, nicht die Stärke im Gefecht. Hohes Einkommen heißt nicht automatisch Sieg.</li><li>Spielweisen und Flottenverbrauch sind Annahmen. Der Mittelbonus (+${RT.bonus * 100} % Einkommen beim Halten der Mitte) ist nicht modelliert; Aurora ist nicht spielbar und nicht enthalten.</li><li>Aegis und Freedom sind bei gleicher Spielweise gleich; ihre Unterschiede (Leben, Reichweite, Tunnel, Schrott) liegen außerhalb der Wirtschaft.</li></ul>
+<h2>7. Entscheidung</h2><p>Soll die Decke von Krasny Vektor sinken (Hebel: Verkaufsfaktor Öl, Turmstufe, Öl je Arbeiter in <code>public/factions.js</code>), soll sie bleiben und einen Gegenpol bekommen (teurere Fahrzeuge, höherer Ölverbrauch), oder soll zuerst ein Gefechts-Test klären, wie viel das Einkommen wirklich bringt?</p>
 </div></body></html>`
 mkdirSync(new URL("../docs/balance/", import.meta.url), { recursive: true })
 writeFileSync(new URL("../docs/balance/balance-krasny-kurz.html", import.meta.url), short)
