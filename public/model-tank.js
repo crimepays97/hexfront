@@ -291,7 +291,9 @@ export function buildTank({ g, mat, S, sh }) {
   for (const x of [20.5, 25, 32.4]) gn.tube([x, 0, 12.8], [x + 0.5, 0, 12.8], 1.15, 1.15, BLACK, 8);
   gn.tube([27.2, 0, 12.8], [27.9, 0, 12.8], 1.0, 1.3, ROLL, 8); gn.tube([27.9, 0, 12.8], [30.9, 0, 12.8], 1.3, 1.3, HUB, 8); gn.tube([30.9, 0, 12.8], [31.6, 0, 12.8], 1.3, 1.0, ROLL, 8); // bore evacuator
   gn.tube([36.6, 0, 12.8], [39.5, 0, 12.8], 1.0, 1.0, BLACK, 8); gn.tube([37.6, 0, 12.8], [37.9, 0, 12.8], 1.15, 1.15, ROLL, 8); gn.tube([38.6, 0, 12.8], [38.9, 0, 12.8], 1.15, 1.15, ROLL, 8); // muzzle brake
-  gn.flush(bg, mat);
+  const bgi = new THREE.Group(); // inner group for the height offset: the game resets bg.position every frame (recoil), so the offset must not live there
+  bg.add(bgi);
+  gn.flush(bgi, mat);
 
   /** Per frame (after poseUnit): wheels, sprockets and rollers turn with the distance, the links run round the loop, the road wheels bounce a little. */
   const pose = (u = {}, tt = 0, m = {}) => {
@@ -303,7 +305,7 @@ export function buildTank({ g, mat, S, sh }) {
   // flatter turret (Ben 21.12.2026, reference: low wedge turret): the turret group is pressed down to K of its height above the ring; gun and crew keep their own shape
   const K = 0.8, ring = 9.3, off = ring * (1 - K) * S;
   tg.scale.y = K; tg.position.y = off;
-  bg.scale.y = 1 / K; bg.position.y = ((12.1 - 12.8) * S - off) / K; // the barrel follows the lowered mantlet
+  bgi.scale.y = 1 / K; bgi.position.y = ((12.1 - 12.8) * S - off) / K; // the barrel follows the lowered mantlet
   cmd.scale.y = 1 / K; cmd.position.y = ((15.5 - 17.0) * S - off) / K;
   return { tg, bg, ec: 1, es: 0, pose };
 }
