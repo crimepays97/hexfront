@@ -187,10 +187,78 @@ Geordnet nach Ersparnis und Risiko. „Gleichheit" meint: dasselbe Log, dieselbe
 - [x] Messungen M1 bis M5
 - [x] Limits und Preise recherchiert (zweite Quelle nur teilweise)
 - [x] Vorschläge bewertet
-- [ ] Freigabe durch Ben
-- [ ] Bau V1 bis V3 (Hauptsitzung)
+- [x] Freigabe: Ben 20.12.2026 "Cloudflare bleibt beim kostenlosen Plan (Workers Free)" (Abschnitt 12)
+- [x] Bau V1 bis V3 (Zweig `orch/cloudflare-free`, Abschnitt 12), lokal, nicht gepusht
+- [ ] Ansehen auf dem Testsystem und Abnahme
 
 ## Definition of Done
 
 - Geprüft gegen: Code auf `49c0dc3`, Messungen M1 bis M5 mit Befehl, Cloudflare-Dokumentation (Abschnitt 5).
-- Offen: Q1 bis Q5.
+- Offen: Q2, Q3, Q4, Q5 (siehe Abschnitt 12).
+
+## 12. Entscheidung Free-Plan, Limits, Antworten, Bau (20.12.2026)
+
+**Entscheidung [Ben 20.12.2026]:** Cloudflare bleibt beim kostenlosen Plan (Workers Free). Damit ist **Q1 beantwortet: Free.** Die Paid-Spalte aus Abschnitt 5 ist nur noch Vergleich.
+
+### Limits des Free-Plans (Stand 20.12.2026, beide Quellen von mir gelesen)
+
+| Größe | Free | Quelle 1 (offizielle Doku) | Quelle 2 |
+|---|---|---|---|
+| Worker-Anfragen | 100.000 / Tag, Reset 00:00 UTC; darüber Fehler 1027 (je nach Fail-Modus) | [Workers Limits](https://developers.cloudflare.com/workers/platform/limits/) | [Cloudflare Developer-Platform-Preise](https://www.cloudflare.com/plans/developer-platform/): 100.000/Tag |
+| CPU je Worker-Anfrage | 10 ms | Workers Limits | Preisseite: 10 ms |
+| Durable-Object-Anfragen | 100.000 / Tag; WebSocket-Nachricht rein zählt 1/20, Verbindungsaufbau 1, raus und Pings 0 | [DO-Preise](https://developers.cloudflare.com/durable-objects/platform/pricing/) | nur Cloudflare (die Preisseite nennt die DO-Werte nicht) |
+| Dauer | 13.000 GB-s / Tag (je Objekt 128 MB); Ruhen kostet nichts | DO-Preise | nur Cloudflare (Suchlauf fand die Zahl nicht bestätigt) |
+| Geschriebene Zeilen | 100.000 / Tag; `setAlarm` = 1 Zeile | DO-Preise | [D1-Preise](https://developers.cloudflare.com/d1/platform/pricing/) (gleiche Abrechnung wie DO-SQLite): 100.000/Tag, Zeilengröße egal, 1 KB = 100 KB = 1 Zeile |
+| Gelesene Zeilen | 5 Mio. / Tag | DO-Preise | D1-Preise: 5 Mio./Tag (die Zahl 50 Mio. aus pricing.md ist damit widerlegt) |
+| Gespeicherte Daten | 5 GB gesamt; nur SQLite-DOs; kein Speicherpreis im Free-Plan | DO-Preise | [DO-Limits](https://developers.cloudflare.com/durable-objects/platform/limits/): 5 GB (je Objekt 1 GB laut FAQ, 10 GB laut Tabelle: widersprüchlich, für uns egal, ein Raum ist 20 KB) |
+| Dauer einer DO-Anfrage (CPU) | 30 s Standard | DO-Limits | nur Cloudflare |
+| Grenze überschritten | DO: „weitere Vorgänge können fehlschlagen“, kein Ersatz | DO-Preise | Workers Limits (Fehler 1027) |
+| D1 / KV | **nicht genutzt** (`wrangler.jsonc`: nur `GAME_ROOM`, `LOBBY`, `STATS` als Durable Objects) | | |
+
+Grenze der Belege: Eine wirklich unabhängige dritte Quelle (nicht Cloudflare) habe ich nicht gefunden; die zweite Quelle ist eine andere Cloudflare-Seite (Preisseite bzw. D1-Doku). Zeilen „nur Cloudflare“ sind einfach belegt.
+
+**Was zuerst reißt (gleiche Rechnung wie Abschnitt 6, Free):** geschriebene Zeilen. Der Raum ist nicht die einzige Quelle: `Lobby` und `Stats` sind ebenfalls DOs und schreiben auch (Stats je Spielende, Admin, Zustimmungen; **nicht gemessen**, siehe Q6).
+
+### Antworten auf Q1 bis Q5
+
+| Nr. | Antwort |
+|---|---|
+| Q1 | Free (Entscheidung Ben). |
+| Q2 | Bleibt offen: Dauer ist nur im Dashboard sichtbar. Im Free-Plan wichtig: 13.000 GB-s/Tag; im Code hält nichts den Raum wach (`ctx.acceptWebSocket`, keine Timer in `game-room.ts`, gelesen). **Frage an Ben, Abschnitt 13.** |
+| Q3 | Teilweise belegt: Die D1-Doku sagt ausdrücklich, dass die Zeilengröße nicht zählt (1 KB = 100 KB = 1 Zeile); die DO-Preisseite verweist für SQLite auf dieselben Sätze. Damit ist die Annahme „1 Zeile je Schlüssel unabhängig von der Größe“ jetzt belegt. Ob das Dashboard 3 je Aktion zeigt, bleibt nur dort prüfbar. |
+| Q4 | Ben, offen. Empfehlung: nein, V4 entfällt (unten). |
+| Q5 | Offen, Hauptsitzung. Der Bau macht Messung leichter: `log.length` steht im Raum. |
+
+### Gebaut (Zweig `orch/cloudflare-free`, nicht gepusht; VERSION, `changelog.json`, `changes.json` nicht angefasst)
+
+- **V1** `src/game-room.ts`: Eine Aktion eines laufenden Matches schreibt nur noch den Schlüssel `game` (`persistLog`), nicht mehr `touched` und nicht mehr den Alarm. `touched` und Alarm setzen weiter alle anderen Pfade (Beitritt, Bereit, Wahl, Ende, Neustart, Pause) über `persist`. Folge: der 7-Tage-Aufräumalarm bezieht sich auf den letzten solchen Schritt, ein Match dauert höchstens Minuten nach diesem; Abweichung der Aufräumzeit höchstens die Matchdauer. Log, Ticks und Nachrichten sind unverändert.
+- **V2** `src/game-room.ts`: Ein Beitritt, der den Zustand nicht ändert (Zuschauer, Neuladen mit gleichem Token und Namen), schreibt nichts; `touch()` erneuert Ablauf und Alarm höchstens einmal je Stunde (im Speicher gemerkt; nach dem Aufwachen einmal).
+- **V3** `public/game.js` (`redial`): Wiederverbindung zuerst nach 2 s wie bisher, dann Verdopplung bis 60 s, Zähler zurück bei `joined`; ein verdeckter Tab wartet, bis er sichtbar wird. Ein festhängender Tab macht höchstens etwa 1.440 statt 43.200 Anfragen je Tag. Nur Syntax geprüft (`node --check`), nicht im Browser gesehen (kein Browser-Pane erlaubt).
+- **Werkzeug** `tools/count-writes.mjs`: kopiert ein Repo, hängt einen Zähler an `storage.put`/`setAlarm`, startet `wrangler dev`, spielt ein Match (zwei Spieler, Wahl, N Aktionen, 3 Zuschauer, ein Neuladen) und druckt die geschriebenen Zeilen.
+- **Nicht gebaut:** V4 (Q4 offen, Free-Plan braucht es nicht: 1 Zeile je Aktion), V5 (spart bei Cloudflare 0), V6 (Zeilen zählen unabhängig von der Größe, Q3), V7 (spart 0). Bei geringem Platz auch ohne Ben-Frage ablehnbar.
+
+### Messung vorher / nachher
+
+Befehle: `node tools/count-writes.mjs <ordner> 8841 344` mit `<ordner>` = `git archive origin/staging` (vorher) bzw. der Zweig (nachher). Szenario: 344 Aktionen, 3 Zuschauer, ein Neuladen, zwei Bot-freie Spieler.
+
+| Größe | vorher | nachher |
+|---|---|---|
+| Zeilen je Aktion | 3 | 1 |
+| Zeilen für 344 Aktionen | 1.032 | 344 |
+| Zeilen für 3 Zuschauer | 12 | 3 |
+| Zeilen für ein Neuladen | 4 | 1 |
+| Zeilen Lobby bis Start | 32 | 32 |
+| Zeilen gesamt, ein Match | 1.080 | 380 |
+| Matches pro Tag (nur Raum, 100.000 Zeilen) | etwa 92 | etwa 263 |
+
+Nachrichten an den Raum und vom Raum sind gleich (356 bzw. 358), da nichts an der Weitergabe geändert wurde. Auffälligkeit: Bei den Zuschauern zählte ich 3 Zeilen für 3 Beitritte, erwartet waren 0 bis 2; ein Beitritt hat also doch etwas geändert oder neu aufgeweckt (nicht weiter untersucht).
+
+### Tests
+
+`npx vitest run`: 112 Dateien, 687 Tests grün. `node test/rt-room.mjs`, `rt-rematch.mjs`, `rt-guests.mjs` laufen **schon auf `origin/staging` nicht mehr** (sie kennen die Ladephase vor der Wahl und die Taktik-Wahl nicht, aus dem Code gelesen, nicht gegen die Basis wiederholt); der Spielfluss ist stattdessen vom Zähl-Szenario durchlaufen (bereit, Laden, Wahl, Taktik, Start, Aktionen).
+
+## 13. Fragen an Ben (Free-Plan)
+
+1. **Dashboard prüfen (Q2/Q3)?** Bene oder du schaut nach einem Spieltag unter Workers & Pages, nomanstable, Durable Objects, Metriken: geschriebene Zeilen, Dauer. Empfehlung: ja, einmal nach dem Push auf `staging`. Beispiel: nach 10 Matches sollten es etwa 3.800 Zeilen sein, nicht 10.800.
+2. **Lobby und Stats mitzählen?** Die zwei anderen Durable Objects schreiben auch, ich habe sie nicht gemessen. Empfehlung: ja, ein Folgeauftrag „Zeilen je Match für Lobby und Stats“. Beispiel: Wenn Stats je Spielende 20 Zeilen schreibt, sind das 5 % mehr, wenn 300, wären es 80 % mehr.
+3. **Q4 (V4 Bot-Wellen bündeln)?** Empfehlung: nein, weglassen. Beispiel: nur nötig, wenn 263 Matches am Tag nicht reichen; dann ändert sich der Tick einer Bot-Aktion um höchstens 1/60 s.

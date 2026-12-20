@@ -130,6 +130,8 @@ const twoOf = (): string[] => { const k = [...TACTICS]; const a = k.splice(Math.
 export const PAUSE_MS = 30_000;
 /** Matches without activity and without connections are deleted after this time. */
 export const EXPIRE_MS = 7 * 24 * 60 * 60 * 1000;
+/** An unchanged join renews the expiry at most this often. */
+const TOUCH_EVERY_MS = 60 * 60 * 1000;
 export const NAME_LENGTH = 16;
 /** More actions than this in one match are refused (keeps storage and the replay of a late joiner bounded). */
 const MAX_LOG = 6000;
@@ -148,6 +150,8 @@ export class GameRoom extends DurableObject<Env> {
   private g: Stored | null = null;
   /** Name of this room (the part after #/ in the link), told by index.ts: the admin page links to it so that a running match can be watched. */
   private gameName: string | null = null;
+  /** When `touched` was last written (in memory; 0 after the room woke up). */
+  private touchedAt = 0;
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
@@ -180,12 +184,13 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "join") {
       const att = ws.deserializeAttachment() as Attachment;
+      const before = JSON.stringify(g); // a spectator or a reload with the same token and name changes nothing: then nothing is written (Cloudflare Free plan, docs/packages/cloudflare-sparen.md V2)
       const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att);
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
       if (seat !== null && cleanColor(msg.color) && (g.phase === "lobby" || g.phase === "pick" || !g.players[seat]!.color)) g.players[seat]!.color = cleanColor(msg.color); // fixed during a match
       send(ws, { type: "joined", seat, token: seat === null ? undefined : g.players[seat]!.token });
       this.startIfFull(g);
-      await this.persist(g);
+      if (JSON.stringify(g) !== before) await this.persist(g); else await this.touch(g);
       this.broadcast();
       return;
     }
@@ -320,7 +325,7 @@ export class GameRoom extends DurableObject<Env> {
       const entry = rtEntry(tick, team, msg.action);
       if (!entry) return send(ws, { type: "error", code: "bad" });
       g.log.push(entry);
-      await this.persist(g);
+      await this.persistLog(g);
       this.sendAll({ type: "act", entry });
       return;
     }
@@ -611,9 +616,33 @@ export class GameRoom extends DurableObject<Env> {
     return this.g;
   }
 
+  /**
+   * One action of a running match: one row (`game`) and nothing else (Cloudflare Free plan: 100,000 rows written a day, docs/packages/cloudflare-sparen.md V1).
+   * `touched` and the clean-up alarm are not renewed: they were set by the last persist, and a match lasts minutes against an expiry of 7 days.
+   */
+  private async persistLog(g: Stored): Promise<void> {
+    this.g = g;
+    await this.ctx.storage.put("game", g);
+  }
+
+  /** Nothing in the match changed (a spectator came, a player reloaded): at most refresh the expiry, and only once an hour. */
+  private async touch(g: Stored): Promise<void> {
+    this.g = g;
+    if (Date.now() - this.touchedAt < TOUCH_EVERY_MS) return;
+    await this.renew(g);
+  }
+
   private async persist(g: Stored): Promise<void> {
     this.g = g;
-    await this.ctx.storage.put({ game: g, touched: Date.now() });
+    this.touchedAt = Date.now();
+    await this.ctx.storage.put({ game: g, touched: this.touchedAt });
+    await this.ctx.storage.setAlarm(g.phase === "pick" && g.pickEnd ? g.pickEnd + 200 : g.phase === "tac" && g.tacEnd ? g.tacEnd + 200 : g.phase === "pick" && g.loaded && g.loadEnd ? g.loadEnd + 200 : Date.now() + EXPIRE_MS);
+  }
+
+  /** `touched` and the alarm of the room (the next phase end, else the abandoned-match clean-up). */
+  private async renew(g: Stored): Promise<void> {
+    this.touchedAt = Date.now();
+    await this.ctx.storage.put("touched", this.touchedAt);
     await this.ctx.storage.setAlarm(g.phase === "pick" && g.pickEnd ? g.pickEnd + 200 : g.phase === "tac" && g.tacEnd ? g.tacEnd + 200 : g.phase === "pick" && g.loaded && g.loadEnd ? g.loadEnd + 200 : Date.now() + EXPIRE_MS);
   }
 

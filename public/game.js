@@ -125,11 +125,13 @@ WS.onopen=()=>{WS.send(JSON.stringify({type:'join',color:COL.own,name:store.get(
 WS.onmessage=e=>{const m=JSON.parse(e.data);
 if(LDQ){LDQ.push(m);return}/* the loading screen is up: keep the order of the messages until the field is built */
 if(m.type==='state'&&m.state.ph==='play'&&m.state.loading&&S.ph!=='bat'&&SEAT!==null&&!LDGO){LDQ=[m];LDE.hidden=false;LDE.firstChild.textContent=LANG==='de'?'SPIELFELD WIRD AUFGEBAUT':'BUILDING THE FIELD';LDE.children[1].textContent=LANG==='de'?'Einen Moment …':'One moment …';LOADSENT=false;requestAnimationFrame(()=>setTimeout(()=>{const q=LDQ;LDQ=null;LDGO=true;try{for(const x of q)WS.onmessage({data:JSON.stringify(x)})}finally{LDGO=false}},30));return}
-if(m.type==='joined'){JOINED=true;if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,lang:LANG});BOTREQ=null}if(m.token)store.set('wf_token:'+GAME,m.token);SEAT=m.seat;ME=SEAT===null?0:SEAT;R.snapYaw(baseYaw());R.setSeat(ME);if(MK==='disc'){MK=null;$('msg').textContent=''}}
+if(m.type==='joined'){REDIAL=0;JOINED=true;if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,lang:LANG});BOTREQ=null}if(m.token)store.set('wf_token:'+GAME,m.token);SEAT=m.seat;ME=SEAT===null?0:SEAT;R.snapYaw(baseYaw());R.setSeat(ME);if(MK==='disc'){MK=null;$('msg').textContent=''}}
 else if(m.type==='state')onState(m.state);
 else if(m.type==='act')onAct(m.entry);
 else if(m.type==='error'){PEND=[];SPAWN=null;msg(m.code)}};
-WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');setTimeout(connect,2000)}}
+WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');redial()}}
+/* Reconnect (Cloudflare Free plan, docs/packages/cloudflare-sparen.md V3): the first try after 2 s as before, then the pause doubles up to 60 s; a hidden tab waits until it is visible again. A stuck tab made 43,200 requests a day, now at most about 1,440. */
+let REDIAL=0,REDIALT=0;function redial(){clearTimeout(REDIALT);const go=()=>{document.removeEventListener('visibilitychange',vis);clearTimeout(REDIALT);connect()},vis=()=>{if(!document.hidden)go()};const wait=Math.min(60000,2000*2**REDIAL);REDIAL++;REDIALT=setTimeout(()=>{if(document.hidden)document.addEventListener('visibilitychange',vis);else go()},wait)}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){R.debrisClear?.();R.bomb?.clear();R.rocket?.clear();TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
