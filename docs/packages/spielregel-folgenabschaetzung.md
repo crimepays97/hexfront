@@ -44,3 +44,6 @@ Jede immer geladene Zeile kostet bei jeder Aufgabe Token, darum zwei Ebenen:
 2. Stapel-Tabelle der Wertquellen (Tempo, Schaden, Leben, Einkommen, Reichweite) aus dem Code erzeugen und im Repo ablegen.
 3. Sonderfall-Test, dann Grundregel-Test (deckt auch das Cache-Wachstum bei Forschungs-Boni ab).
 4. Balance-Check-Skript, danach bei Wirtschafts- und Staerke-Aenderungen Teil der Pruefung.
+
+## Stand 20.12.2026
+Gebaut: `test/spezialfall-budget.test.ts` (Grenze je Datei, Ist 139 in `sim.js`, 11 in `rt.js`; Zählmuster im Test) und `test/grundregeln.test.ts` (alle spielbaren Fraktionspaare, Forschung an/aus, Saat fest, Werte endlich und in Grenzen, `statsFor` liefert dieselbe Tabelle bei wiederholtem Aufruf, gleiche Saat gleiches Ergebnis; Laufzeit ca. 3 s). Offen: Balance-Skript (Einkommen nach 5/15/30 Minuten je Fraktion) und die Stapel-Tabelle der Wertquellen.
