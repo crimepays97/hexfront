@@ -1,5 +1,9 @@
 # AAA-Grafik für den High-Quality-Modus
 
+> **Stand 20.12.2026 (gegen `origin/staging` d7a8010 geprüft):** Die Tabelle in Abschnitt 4 ("1 bis 19: offen") ist veraltet.
+> Die HQ-Effekte stehen als 23 Dateien unter `public/hq-fx/` auf `staging` (Gerüst, Lampen, Linse, Schärfentiefe, Glas, Öl, Staub, Explosion, Fassadentiefe, Hausschäden …); Nacharbeit V441 (Commit 9437c94 "Feuer neu, HQ-Effekte nachgebessert") ebenfalls. Maßgeblich ist der Abschnitt "Nacharbeit ab 19.12.2026" unten.
+> Noch nicht auf `staging`: Nacharbeit V517/V518 (HQ-Explosion, Feuer, Staub) auf `orch/aaa-grafik` 206d2df. Offen bleiben die Punkte unter "Offen:" im Abschnitt "Stand 19.12.2026 nach der Nacharbeit".
+
 **Problem:** Der High-Quality-Modus hat Schatten, Bloom, Tilt-Shift, Wind, Nebelschichten und HQ-Texturen, wirkt aber noch nicht wie ein AAA-Spiel: alle Materialien sind einfaches Lambert ohne Glanz oder Spiegelung, es gibt keine Farbkorrektur, keine echten Lichtwirkungen von Explosionen, wenig Atmosphäre in Luft und Rauch, Gebäude und Einheiten wirken statisch.
 **Intent:** Ben will optisch richtig AAA-Grafik-Feeling, ohne dass Regeln, Simulation oder der Normal- und Performance-Modus sich ändern.
 **Goal (prüfbar):** Alle 19 Punkte sind im HQ-Modus sichtbar umgesetzt (je Punkt Vorher/Nachher-Screenshot), jeder Effekt ist einzeln abschaltbar und hat eine gemessene Bildzeit; ein Benchmark im Menü empfiehlt in höchstens 10 Sekunden Performance, Normal oder HQ; die Grafikwahl oben rechts ist ein Dropdown mit drei Einträgen; alle Tests grün.
@@ -175,3 +179,17 @@ Zusammengeführt: sieben Sonnet-Zweige (`aaa5/mat`, `post`, `boom`, `menu`, `lig
 Geprüft auf dem zusammengeführten Stand: `npx vitest run` 619/619, `hq-fx` ok, `hq-switch` ok, `hq-geo` `c5ccd199`, `hq-leak` Exit 0, `hq-seam` ok.
 
 Offen: Atombombe und HQ-Feuerball nicht auf dem Flammen-Baustein; kastenförmiger Block am Ziel des Flammenstrahls; Staub beim Einschlag als weiche Scheibe; weiße Streifen am Boden im HQ-Modus (Ursache ungeklärt); Rauchsäule über dem Wrack im Schlussbild kaum sichtbar; HQ-Kosten ohne Last nicht nachgemessen (Grafik-Test: HQ Median 29 ms unter Last); `bildabnahme-1.md` nicht neu bewertet; nicht gestartet: Kontaktschatten, Nicken beim Bremsen, Brandspuren, Beleg für Kantenglättung und Hitzeflimmern.
+
+### Stand 19.12.2026 abends, zweite Nacharbeit (weiter V441, lokal)
+
+Vier Sonnet-Läufe, vom Orchestrator im Bild geprüft und zusammengeführt:
+
+1. Kasten am Ziel des Flammenstrahls behoben (Flammen-Teilchen wurden vom Boden hart abgeschnitten; Versatz zur Kamera, weicher Rand).
+2. Atombombe (`nuke-fx.js`) und HQ-Feuerball (`hq-fx/blast.js`) nutzen den Flammen-Baustein.
+3. Rauchsäule über brennenden Wracks höher und dunkler (`hq-fx/smoke.js`).
+4. Weiße Bodenstreifen: Ursache Sandschleier in `hq-fx/town-life.js` (Farbe zu hell), jetzt sandfarben.
+5. Einschlag-Staub als mehrere Fahnen aus festem Pool (`hq-fx/dust.js`).
+6. Harte Kanten an Explosion und Atombombe und der bildfüllende blaugraue Schleier behoben (`blast.js`, `flame-kit.js`).
+7. Kosten je Modul gemessen: `docs/packages/aaa-grafik/kosten-19-12.md` (alle an 9,70 ms; Schärfentiefe 1,10 ms, Rauch 0,50 ms, Kantenglättung 0,40 ms; Szene ohne Explosion und Stadt, Rechner mitbenutzt).
+
+Offen: alter weißer Bomben-Ring im HQ (Entscheidung Ben), Kosten in Szenen mit Explosion und Stadt, `test/camp.test.ts` fällt unter Last gelegentlich mit Zeitüberschreitung aus (einzeln 16 von 16), `hq-game.mjs` auf dem Endstand nicht gelaufen, `bildabnahme-1.md` nicht neu bewertet.

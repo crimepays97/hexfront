@@ -233,8 +233,8 @@ function render() {
       G.rows.map((r) => '<tr><td>' + dt(r.ts) + '</td><td>' + esc(r.names[0]) + ' <span class="dim">gegen</span> ' + esc(r.names[1]) + ' <span class="pill">' + (r.guests === 2 ? 'beide Gast' : 'ein Gast') + '</span></td><td>' + esc(r.kind) + '</td><td>' + esc(facName(r.facs[0])) + ' · ' + esc(facName(r.facs[1])) + '</td><td>' + (r.winner === null ? '–' : esc(r.names[r.winner])) + '</td><td class="n">' + mm(r.dur) + '</td><td class="n">' + (r.ver ?? '') + '</td></tr>'))
       : '<div class="empty">Noch kein beendetes Gast-Spiel aufgezeichnet seit dem Beginn der Zählung (siehe oben). Frühere Spiele ohne Anmeldung sind nicht gespeichert.</div>');
 
-  const R = d.rank || { matches: 0, players: 0, list: [] };
-  $('rankSec').innerHTML = '<div class="cards" style="margin-bottom:10px">' + [[R.matches, 'Ranked-Spiele'], [R.players, 'Spieler mit Punkten']].map(([n, t]) => '<div class="card"><b>' + num(n) + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+  const R = d.rank || { matches: 0, players: 0, aborted: 0, abortedRanked: 0, list: [] };
+  $('rankSec').innerHTML = '<div class="cards" style="margin-bottom:10px">' + [[R.matches, 'Ranked-Spiele'], [R.players, 'Spieler mit Punkten'], [R.aborted || 0, 'Abgebrochen durch Server (nicht gewertet)'], [R.abortedRanked || 0, 'davon Ranked']].map(([n, t]) => '<div class="card"><b>' + num(n) + '</b><span>' + t + '</span></div>').join('') + '</div>' +
     (R.list.length ? table([{ t: 'Name' }, { t: 'Punkte', n: 1 }, { t: 'Ranked-Spiele', n: 1 }, { t: '' }], R.list.map((r) => '<tr><td>' + esc(r.name) + (r.banned ? ' <span class="pill">gesperrt</span>' : '') + '</td><td>' + r.rating + '</td><td>' + r.games + '</td><td><button type="button" data-ban="' + esc(r.uid) + '" data-on="' + (r.banned ? 0 : 1) + '">' + (r.banned ? 'wieder aufnehmen' : 'aus Rangliste nehmen') + '</button></td></tr>')) : '<div class="empty">Noch kein Ranked-Spiel.</div>');
   $('rankSec').onclick = async (e) => { const b = e.target.closest('[data-ban]'); if (!b) return; b.disabled = true; const r = await fetch('/api/admin/rank-ban', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: b.dataset.ban, on: b.dataset.on === '1' }) }); if (r.ok) location.reload(); else { b.disabled = false; alert('Fehler ' + r.status); } };
 
@@ -340,10 +340,10 @@ const full = (ts) => new Date(ts).toLocaleString('de', { day: '2-digit', month: 
 async function loadMlog() {
   try {
     const r = await fetch('/messprotokoll.json', { cache: 'no-store' }); if (!r.ok) return;
-    const j = await r.json(), items = (j.items || []).slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-    const mItem = (m) => '<div class="mlog-item"><div class="tag">' + esc(full(Date.parse(m.at))) + ' · Version ' + esc(m.version) + '</div><h3>' + esc(m.title) + '</h3><p><b>Vorher:</b> ' + esc(m.before) + '</p><p><b>Jetzt:</b> ' + esc(m.now) + '</p>' + (m.note ? '<p class="dim">' + esc(m.note) + '</p>' : '') + '</div>';
+    const j = await r.json(), items = (j.items || []).slice().sort((a, b) => (b.at ? Date.parse(b.at) : Infinity) - (a.at ? Date.parse(a.at) : Infinity));
+    const mItem = (m) => '<div class="mlog-item"><div class="tag">' + esc(m.at ? full(Date.parse(m.at)) : 'Zeitpunkt auf main noch offen (Testsystem)') + ' · Version ' + esc(m.version) + '</div><h3>' + esc(m.title) + '</h3><p><b>Vorher:</b> ' + esc(m.before) + '</p><p><b>Jetzt:</b> ' + esc(m.now) + '</p>' + (m.note ? '<p class="dim">' + esc(m.note) + '</p>' : '') + '</div>';
     $('mlog').innerHTML = items.length ? items.slice(0, 3).map(mItem).join('') + (items.length > 3 ? '<details class="livelist"><summary>Ältere Einträge anzeigen (' + (items.length - 3) + ')</summary>' + items.slice(3).map(mItem).join('') + '</details>' : '') + '<div class="note">' + esc(j.note || '') + '</div>' : '<div class="empty">Noch keine Einträge.</div>';
-    const g = items.find((m) => m.id === 'gaeste'); if (g) $('guestSince').textContent = 'Gezählt ab ' + full(Date.parse(g.at)) + ' (Version ' + g.version + ').';
+    const g = items.find((m) => m.id === 'gaeste' && m.at); if (g) $('guestSince').textContent = 'Gezählt ab ' + full(Date.parse(g.at)) + ' (Version ' + g.version + ').';
   } catch (e) { /* the rest of the page does not depend on it */ }
 }
 function renderPending(p, ch) {

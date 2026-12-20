@@ -2,6 +2,8 @@
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import { PERF, HQ } from './perf.js';
+import { fogTile } from './real-fx.js';
+import { REAL } from './real.js'; // the column of smoke of a fire comes from real-fx.js (burn) while REAL is on
 import { WIND } from './world-plants.js'; // the one wind: the smoke of fires and wrecks drifts with it (Ben 19.12.2026)
 import { hqSet, hqReady, hqWanted } from './hq-tex.js';
 import { hqFxAttach, hqFxSet, hqFxFrame } from './hq-fx/index.js'; // picture effects of the high-quality mode (docs/packages/aaa-grafik.md)
@@ -50,6 +52,7 @@ import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
 import { onFlags } from './flag-skin.js';
+import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -346,10 +349,11 @@ export function createRenderer(cv) {
   // layers 1..3 float above it as drifting banks of 3D fog
   const FOG_LIFT = [2.2, 8, 17, 30, 46, 68, 5, 12.5, 23, 38], FOG_A = [1, 0.5, 0.5, 0.42, 0.2, 0.1, 0.5, 0.5, 0.46, 0.3], FOG_L = [0, 1, 2, 3, 4, 5, 0.6, 1.5, 2.5, 3.5], FOG_BASE = 6; // the last four lie between the others and are drawn only in the high-quality mode (Ben 18.12.2026: the fog shall look like fog, with more body and more life)
   // // layer 0 = mist on the ground, the rest rolling banks above it
+  const FOG2 = /[?&]fog2/.test(location.search);
   const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
-    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 } };
-  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq;
+    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 }, uF2: { value: FOG2 ? 1 : 0 }, uTile: { value: FOG2 ? fogTile() : null } };
+  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq; uniform float uF2; uniform sampler2D uTile;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -395,7 +399,13 @@ export function createRenderer(cv) {
           float cloud = smoothstep(0.3, 0.85, f);
           col = mix(uCol * 0.82, vec3(1.0), uL / 6.0); // the higher banks catch more light
           alpha = uA * cloud * edge * vis * gone;
-          if (uHq > 0.5) { // high-quality mode: billows with fine wisps on them that swell and thin out, lit from the side of the sun and dark below
+          if (uF2 > 0.5) { // the banks as lit smoke billows (the tile of real-fx.js fogTile), the border (edge, vis, gone) stays exactly as it was
+            vec2 tp = vF / (1500.0 + uL * 260.0) + dr * 0.7 + (wv - 0.5) * 0.16 + vec2(uL * 0.37, uL * 0.21);
+            vec4 tc = texture2D(uTile, tp);
+            cloud = smoothstep(0.1, 0.62, tc.a * (0.45 + 1.1 * f));
+            col = mix(tc.rgb, vec3(1.0), uL / 12.0);
+            alpha = uA * 1.15 * cloud * edge * vis * gone;
+          } else if (uHq > 0.5) { // high-quality mode: billows with fine wisps on them that swell and thin out, lit from the side of the sun and dark below
             float g = fbm(p * 2.6 + (wv - 0.5) * 1.5 + vec2(uT * 0.06, -uT * 0.04) * (1.0 + uL * 0.3) + f);
             float breath = 0.5 + 0.5 * sin(uT * 0.13 + uL * 1.7 + f * 6.0);
             float d = f * 0.66 + g * 0.34;
@@ -458,6 +468,9 @@ export function createRenderer(cv) {
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
   const lodV = new THREE.Vector3();
+  const FARB = !/[?&]nofarbatch/.test(location.search), farBatch = createFarBatch(scene); // far stage in batches; ?nofarbatch switches it off (to compare)
+  const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad']); // vehicles that get the far stage (crew away, running gear frozen)
+  let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
   let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
   function unitFade(e, a) {
     if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
@@ -680,7 +693,7 @@ export function createRenderer(cv) {
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
   attachFlames(dyn, { hq: HQ.on, skip: () => PERF.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
-  const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
+  const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); shot.burn(p, size, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
   const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
@@ -930,6 +943,7 @@ export function createRenderer(cv) {
           f.p = 1;
           for (let i = 0; i < 6; i++) { const an = Math.random() * 6.283, v = 15 + Math.random() * 45, l = 1.1 + Math.random() * 0.9; PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, h: 4, vh: 30 + Math.random() * 60, l, m: l, s: 8 + Math.random() * 6, k: 0, c: i % 2 ? '165,140,105' : '200,180,145' }); }
         }
+      } else if (f.sp && REAL && shot.real?.ready) { f.p = 1; // the old orange glow disc and fireballs: the real blast of shot-fx.js draws the burst
       } else if (f.sp) {
         if (!f.p) {
           f.p = 1;
@@ -971,9 +985,15 @@ export function createRenderer(cv) {
       }
     }
     if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire) flameAt(w.x, w.y, 4, 14, 0.7, dt); // flame-kit.js (the high-quality mode: hq-fx/smoke.js)
-    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0, wd: 1 });
+    if (S.ph === 'bat' && !window.__hqSmoke && !REAL) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0, wd: 1 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
+    if (REAL && !PERF.on && shot.real?.ready) for (const p of PT) if (p.k === 1 && !p.burn && !p.d && p.l > 0) p.l = 0; // the old fireball and flash sprites: the real blasts of shot-fx.js (burst) replace them
+    if (REAL && !PERF.on) for (const p of PT) { // smoke and dust of the field particles become real puffs (real-fx.js): lit, billowing, drifting with the wind
+      if (p.k || p.burn || p.rx || p.l <= 0) continue;
+      const q = f2w(p.x, p.y, p.h ?? 5), c = p.c ? p.c.split(',').map((v) => Math.min(1, +v / 255)) : [0.1, 0.1, 0.1];
+      if (shot.legacy({ x: q.x, y: q.y, z: q.z, vx: p.vx, vy: p.vh ?? 18, vz: -p.vy, g: p.d ? 200 : 0, dr: p.d ? 1.2 : 0.7, life: p.l, s0: p.s * 1.6, s1: p.s * (p.d ? 3 : 5), c, a: p.d ? 0.6 : 0.5, pw: 1.8, wd: p.wd }, p.d ? 'd' : 's')) { p.rx = 1; p.l = 0; }
+    }
     for (const p of PT) {
       if (p.h === undefined) { p.h = p.k ? 6 : 5; p.vh = p.k ? 20 + Math.random() * 70 : 16 + Math.random() * 10; }
       if (p.wd) { const g = 0.25 + 0.55 * Math.max(0.1, WIND.gust.value), pu = 6 * g + 0.5 * g * p.h; p.x += WIND.dir.value.x * pu * dt; p.y -= WIND.dir.value.y * pu * dt; } // smoke of fires and wrecks: the higher it climbs, the more the wind takes it (field y runs against the scene's z)
@@ -1252,6 +1272,8 @@ export function createRenderer(cv) {
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the in-between frame draws the model view too: without it the normal scene covered the uncovered part every second frame (flicker during the wipe to the analysis and the closing scene)
     },
+    /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
+    warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     frame(st) {
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
@@ -1264,7 +1286,7 @@ export function createRenderer(cv) {
       if (!yardCrew) syncWorkers(0, st.workers[0], t);
       if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
-      const seen = new Set();
+      const seen = new Set(), farList = [], solList = [];
       for (const u of L) {
         if (PERF.on && u.rc) u.rc = 0; // performance mode (Bene 18.12.2026): no recoil animation when a unit fires (rc is only drawn)
         const en = u.team !== ME;
@@ -1286,10 +1308,10 @@ export function createRenderer(cv) {
           // the legs: a unit that runs faster (far from the enemy) steps only 20 % quicker than at its normal speed, at any game speed
           e.gait = (e.gait || 0) + Math.min(e.mv, statsOf(u.t, u.w).s * 1.2 * (st.speed || 1)) * dt; }
         { // turn rate and acceleration (smoothed): vehicles lean and dip with them
-          if (e.la === undefined) { e.la = u.ang; e.yr = 0; e.lmv = 0; e.acc = 0; }
+          if (e.la === undefined) { e.la = u.ang; e.yr = 0; e.lmv = 0; e.acc = 0; e.mvs = 0; }
           let da = u.ang - e.la; da = Math.atan2(Math.sin(da), Math.cos(da)); e.la = u.ang;
-          if (dt > 0) { const a2 = Math.min(1, dt * 4); e.yr += (Math.max(-3, Math.min(3, da / dt)) - e.yr) * a2; e.acc += ((e.mv - e.lmv) / dt - e.acc) * a2; }
-          e.lmv = e.mv;
+          if (dt > 0) { const a2 = Math.min(1, dt * 4); e.yr += (Math.max(-3, Math.min(3, da / dt)) - e.yr) * a2; e.mvs += (e.mv - e.mvs) * Math.min(1, dt * 1.5); e.acc += ((e.mvs - e.lmv) / dt - e.acc) * Math.min(1, dt * 3); } // the speed is smoothed once more before it is differentiated: a position that only changes on the 20 Hz ticks made the nose of helicopters and heavy vehicles nod (Ben 21.12.2026; at constant speed +-0.75 degrees before, +-0.06 after)
+          e.lmv = e.mvs;
         }
         if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); e.gv = u.id % 5; } // two random values per unit (from its id)
         if (u.t === 'sol' && !u.yard) { // every soldier stands a little off his slot and wanders from side to side while running
@@ -1304,8 +1326,18 @@ export function createRenderer(cv) {
           const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }
+        if (VFAR.has(u.t) && !u.ghost) { // a vehicle that is small on the screen: no crew, running gear stands still (poseUnit); the selected one never
+          if (e.farOn) { e.group.updateMatrix(); e.group.matrixWorld.multiplyMatrices(e.group.parent.matrixWorld, e.group.matrix); } // a resting far vehicle (far-batch.js) has no world matrix of its own: take it from its position
+          const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z);
+          const px = (40 * Q * WS * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd); // a vehicle is about 40 field units long
+          lodV.set(mw[12], mw[13], mw[14]).project(camera);
+          const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_VEH_PX + 8 : px < LOD_VEH_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
+          e.lod = far;
+        }
         poseUnit(e, u, t);
         unitFade(e, (st.fade ? st.fade.get(u) ?? 1 : 1) * (u.cam ? (u.team === ME ? 0.34 : 0.2) + 0.06 * Math.sin(now / 420 + u.id) : 1)); // a camouflaged Hedge sniper (Volksheer) shimmers see-through
+        if (u.t === 'sol' && FARB && e.dyn && e.dyn.far && e.dyn.fmesh && !u.ghost && !(u.cons > 0)) solList.push(e); // a soldier in the far stage: his baked mesh is drawn in a batch
+        if (e.lod && VFAR.has(u.t) && !u.ghost && !(u.cons > 0) && FARB) farList.push(e); // far stage: drawn in batches (far-batch.js)
         if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
         if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
@@ -1321,6 +1353,7 @@ export function createRenderer(cv) {
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
+      farBatch.run(farList); farBatch.runSoldiers(solList);
       tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }
@@ -1402,9 +1435,23 @@ export function createRenderer(cv) {
       glowStep(st.glows, now);
       followStep(dt);
       hqFxFrame(st, now, dt, t); // hq-fx: the effects of the high-quality mode, before the picture is drawn
-      if (simReveal < 1) composer.render();
+      // a new match scene (units appear): its shaders are built before it is drawn for the first time, in small slices (a few objects per frame, renderer.compile) and then linked
+      // in parallel (compileAsync). Before, the first draw built about 50 programs in one go and froze the page for up to 1.5 s, exactly while the "both ready" flash plays.
+      // The page stays free in between; the first picture waits (at most 3 s).
+      if ((unitMap.size > 0) !== shaderGate.live) {
+        shaderGate.live = unitMap.size > 0;
+        if (shaderGate.live) { shaderGate.t0 = performance.now(); shaderGate.done = false; shaderGate.queue = shaderChunks(scene, 0); }
+      }
+      if (!shaderGate.done && shaderGate.queue) {
+        const tq = performance.now();
+        const prevRT = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // the programs depend on the target (colour space, tone mapping): compile for the one the scene is really drawn into
+        try { while (shaderGate.queue.length && performance.now() - tq < 7) renderer.compile(shaderGate.queue.shift(), camera, scene); } catch { shaderGate.queue.length = 0; }
+        if (!shaderGate.queue.length) { shaderGate.queue = null; try { renderer.compileAsync(scene, camera).then(() => { shaderGate.done = true; }, () => { shaderGate.done = true; }); } catch { shaderGate.done = true; } }
+        renderer.setRenderTarget(prevRT);
+      }
+      if (simReveal < 1 && (!shaderGate.t0 || shaderGate.done || performance.now() - shaderGate.t0 > 3000)) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
-      else if (simWait >= 0 && unitMap.size && ++simWait > 90) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
+      else if (simWait >= 0 && unitMap.size && ++simWait > 1500) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
     },
     /** How far the model view is uncovered (0: the game as it is, 1: all of it). */
     /** The closing scene at time t seconds (null: off, the game's look comes back). colors: [own, enemy] for the armbands. */
@@ -1412,6 +1459,9 @@ export function createRenderer(cv) {
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;
+  const shaderGate = { t0: 0, done: false, live: false, queue: null };
+  /** The scene cut into pieces of a few objects (a piece is compiled in well under a frame): big groups are split up to two levels deep. */
+  const shaderChunks = (o, d) => (d < 2 && o.children.length > 6 ? o.children.flatMap((c) => shaderChunks(c, d + 1)) : [o]).filter((c) => c.visible);
   const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
 
   // post: bloom only on really bright things (rim, projector, sparks)
@@ -1448,7 +1498,7 @@ export function createRenderer(cv) {
   R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
   { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = debris.clear;
-  window.__hf3d = { craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
+  window.__hf3d = { craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)), lodVeh: (v) => (v === undefined ? LOD_VEH_PX : (LOD_VEH_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }

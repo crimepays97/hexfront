@@ -218,7 +218,7 @@ register('town-life', {
     gS.index = sb.index; gS.setAttribute('position', sb.attributes.position); gS.setAttribute('uv', sb.attributes.uv);
     const sP = new T.InstancedBufferAttribute(new Float32Array(NSAND * 4), 4), sQ = new T.InstancedBufferAttribute(new Float32Array(NSAND * 4), 4);
     sP.setUsage(T.DynamicDrawUsage); sQ.setUsage(T.DynamicDrawUsage); gS.setAttribute('aP', sP); gS.setAttribute('aQ', sQ); gS.instanceCount = 0;
-    const matS = new T.ShaderMaterial({ vertexShader: SAND_VERT, fragmentShader: SAND_FRAG, transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, uniforms: { uT: WIND.t, uCol: { value: new T.Vector3(0.95, 0.78, 0.52) } } });
+    const matS = new T.ShaderMaterial({ vertexShader: SAND_VERT, fragmentShader: SAND_FRAG, transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, uniforms: { uT: WIND.t, uCol: { value: new T.Vector3(0.30, 0.24, 0.16) } /* linear sand albedo like dust.js (was 0.95/0.78/0.52: far brighter than the ground, tone-mapped to white streaks) */ } });
     const meshS = new T.Mesh(gS, matS); guard(meshS); meshS.frustumCulled = false; meshS.renderOrder = 1; meshS.name = 'hq-town-sand'; ctx.dyn.add(meshS);
     const pal = COLORS.map((h) => new T.Color(h));
     const s = { ctx, T, ws, o, wd, meshA, meshG, meshS, gA, gG, gS, matA, matG, matS, aA, aB, aC, aCol, aP, aS, aV, sP, sQ, pal,

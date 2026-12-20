@@ -1,5 +1,5 @@
 // rek-sfx.js - the recruit squad's rifle (Krasny Vektor's Rekruten-Trupp, Bene 18.12.2026): the first four semi-automatic shots of an AK-74 recording
-// (public/audio/rek-shots.wav, every slot 0.85 s, each shot at the same peak). One is drawn at random for every shot, never the same twice in a row; with only
+// (public/audio/rek-shots.m4a, every slot 0.85 s, each shot at the same peak). One is drawn at random for every shot, never the same twice in a row; with only
 // four shots there is more random pitch (+-6 %) and loudness than in the other kits, so a squad does not sound like a loop.
 const N = 4, SLOT = 0.85;
 let buf = null, loading = false, last = -1;
@@ -8,7 +8,7 @@ let buf = null, loading = false, last = -1;
 export function preloadRek(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/rek-shots.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/rek-shots.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 /** One rifle shot into `dest` at time t. False while the file is not loaded (the caller then plays the old sound). */

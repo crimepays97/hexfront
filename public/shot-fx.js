@@ -145,6 +145,8 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   dyn.add(SOL.mesh, ADD.mesh);
   if (REAL) realFx.attach({ dyn, limits: FX_LIMITS }); // real
   const api = { slow: 1, old: OFF, limits: FX_LIMITS, stats: { add: 0, solid: 0, parts: 0 } };
+  api.legacy = (p, kind) => !!(REAL && realFx.ready && realFx.legacy(p, kind)); // real: take over a smoke/dust particle of the field list
+  api.burn = (p, size, power, dt) => { if (REAL && realFx.ready) realFx.burn(p, size, power, dt); }; // real: the column of smoke of a fire (real-fx.js burn)
   let clock = 0; // seconds of effect time (runs slower with api.slow, for the freeze pictures)
 
   // ----- anchors -----
@@ -181,7 +183,14 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   // the scene then. For him the muzzle is taken from where he stands and which way he faces - at that size it is a pixel or two.
   const inScene = (o) => { for (let q = o.parent; q; q = q.parent) if (q === dyn) return true; return false; };
   const farAt = (o, out) => { const g = o.userData.e.group, sc = g.scale.y, ry = g.rotation.y; return out.set(g.position.x + Math.cos(ry) * 9 * S * sc, g.position.y + 13 * S * sc, g.position.z - Math.sin(ry) * 9 * S * sc); };
-  const where = (o, out) => { if (o.userData.e && !inScene(o)) return farAt(o, out); o.updateWorldMatrix(true, false); return dyn.worldToLocal(o.getWorldPosition(out)); };
+  const where = (o, out) => {
+    if (o.userData.e && !inScene(o)) return farAt(o, out);
+    let rest = null; for (let q = o.parent; q; q = q.parent) if (q.matrixWorldAutoUpdate === false) { rest = q; break; } // a far vehicle rests (far-batch.js): wake its matrices for this one look
+    if (rest) rest.matrixWorldAutoUpdate = true;
+    o.updateWorldMatrix(true, false);
+    if (rest) rest.matrixWorldAutoUpdate = false;
+    return dyn.worldToLocal(o.getWorldPosition(out));
+  };
   /** Which way an anchor's barrel points right now (unit vector in drawing coordinates). */
   const pointing = (o, dirLocal, out) => { if (o.userData.e && !inScene(o)) { const ry = o.userData.e.group.rotation.y; return out.set(Math.cos(ry), 0, -Math.sin(ry)); } where(o, _w2); out.copy(dirLocal).multiplyScalar(0.05).add(o.position); o.parent.localToWorld(out); dyn.worldToLocal(out); return out.sub(_w2).normalize(); };
   const byId = new Map(); let byIdAt = -1, frameNo = 0;
@@ -191,9 +200,11 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   const pool = Array.from({ length: FX_LIMITS.pool }, () => ({ on: false })); let cursor = 0, living = 0;
   const rnd = Math.random; // looks only: nothing here is compared between the two browsers
   /** One particle; positions in drawing coordinates, speeds and sizes in field units (per second). */
+  const STUB = {}; // what emit() returns for a particle that real-fx.js took over
   function emit(p) {
     // performance mode: no smoke and no dust (blood and fire stay)
     if (PERF.on && !p.add && (p.c === DUST || ((p.cell === CELL.smoke || p.cell === CELL.dust || p.cell === CELL.puff) && p.c[1] > 0.2))) return null;
+    if (REAL && realFx.ready && !p.add && (p.cell === CELL.smoke || p.cell === CELL.puff || p.cell === CELL.dust || (p.cell === CELL.wave && p.mode === 2)) && realFx.legacy(p, p.cell === CELL.dust ? 'd' : p.cell === CELL.wave ? 'w' : 's')) return STUB; // real: smoke, dust and ground rings as lit puffs (real-fx.js legacy)
     if (living >= FX_LIMITS.pool) { if (!p.keep) return null; }
     for (let i = 0; i < pool.length; i++) {
       const o = pool[(cursor + i) % pool.length];
@@ -275,6 +286,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (spec.ring) groundRing(p, 6, 34, 0.5, DUST, 0.35);
     if (spec.thump) emit({ x: p.x, y: p.y, z: p.z, vx: d.x * 40, vy: d.y * 40, vz: d.z * 40, life: 0.6, s0: 8, s1: 30, c: [0.93, 0.93, 0.9], a: 0.8, cell: CELL.ring, dr: 3 });
     if (spec.big && REAL && realFx.ready) realFx.muzzle(p, d, spec.fl * 0.6, spec.big); // real: fireball, smoke and dust of a cannon (real-fx.js)
+    else if (!spec.big && !spec.tube && spec.fl && REAL && realFx.ready) realFx.smallMuzzle(p, d, spec.fl * 0.55); // real: core, sparks and a wisp of smoke of a small arm
     else if (spec.big) { // a cannon: jets out of both sides of the muzzle brake, a smoke ring that runs ahead, the dust under the barrel jumps
       const k = spec.big, sx = -d.z, sz = d.x;
       if (!spec.up) for (const s of [-1, 1]) for (let j = 0; j < 5; j++) emit({ x: p.x, y: p.y, z: p.z, vx: (sx * s * (150 + 60 * j) + d.x * 40) * k, vy: 10 * j, vz: (sz * s * (150 + 60 * j) + d.z * 40) * k, dr: 5, life: 0.16 + 0.05 * j, s0: 12 * k, s1: 30 * k, c: HOT, c1: [1, 0.45, 0.1], a: 0.9, add: true, cell: CELL.puff });
@@ -485,6 +497,14 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (e.k === 'javfire') { if (lastShooter) fired(lastShooter); return false; }
     if (e.k === 'nade') { burst(e.x, e.y, 3, REAL ? 0.7 : 1); return false; }
     if (e.k === 'javhit') { burst(e.x, e.y, e.z || 8, 1.5); return false; }
+    if (REAL && realFx.ready) { // real: every other explosion of game.js gets the same realistic blast (the old sprite balls of game.js are dropped in render3d.js)
+      if (e.k === 'impact') { burst(e.x, e.y, 0, e.air ? 0.8 : 1.2); return false; }
+      if (e.k === 'airhit') { burst(e.x, e.y, 75, 0.7); return false; }
+      if (e.k === 'ground') { burst(e.x, e.y, 0, 0.5); return false; }
+      if (e.k === 'rkthit' && !e.nuke) { burst(e.x, e.y, 0, 1.3); return false; }
+      if (e.k === 'gunhit' && e.gun) { burst(e.x, e.y, 0, 0.6); burst(e.x + 40, e.y - 30, 0, 0.6); burst(e.x - 35, e.y + 25, 0, 0.6); return false; }
+      if (e.k === 'death' && e.u && e.u.t !== 'sol') { burst(e.u.x, e.u.y, 22, 1.25); return false; }
+    }
     if (e.k === 'hit') { if (e.big || e.tank || e.mas) { burst(e.x, e.y, e.z || 0, e.mas ? 1.6 : 1); return false; } return true; }
     return false;
   };

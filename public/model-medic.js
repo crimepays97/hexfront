@@ -4,8 +4,9 @@
 // body as a belt, along the roof edge and along the wing edges. No crew, no weapon.
 // Units are field units like models3d.js: x forward, y sideways, z height.
 import { collector, pivotGroup } from './model-tank.js';
+import { sand } from './model-parts.js';
 
-const BODY = '#e6e1cf', GREY = '#bcbcb3', DARK = '#2b2b2c', BLACK = '#141414', STEEL = '#565c60', GLASS = '#26323a', CHROME = '#aeb2b0';
+const BODY = sand('#e6e1cf', 0.3), GREY = sand('#bcbcb3', 0.4), DARK = '#2b2b2c', BLACK = '#141414', STEEL = '#565c60', GLASS = '#26323a', CHROME = '#aeb2b0';
 const LAMP = '#f2eac4', RED = '#c1272d', TAIL = '#8e2a20', RIM = '#a4a49a';
 const WHEEL = 4.6;
 const AX_REAR = -13, AX_FRONT = 14.5, TRACK = 7.6; // axle positions and the sideways position of the wheels

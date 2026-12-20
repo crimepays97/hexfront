@@ -1,4 +1,4 @@
-// eli-sfx.js - the rifle of Krasny Vektor's Elite soldier (Bene 18.12.2026): ONE real AK-47 shot (public/audio/ak-shot.wav) made into a kit
+// eli-sfx.js - the rifle of Krasny Vektor's Elite soldier (Bene 18.12.2026): ONE real AK-47 shot (public/audio/ak-shot.m4a) made into a kit
 // by chance: every shot gets its own pitch (+-7 %), loudness (+-15 %), brightness (a low-pass between 4.5 and 14 kHz) and, now and then (30 %),
 // a faint room echo 45-90 ms behind it, so that a burst does not sound like one sample played over and over.
 let buf = null, loading = false;
@@ -7,7 +7,7 @@ let buf = null, loading = false;
 export function preloadEli(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/ak-shot.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/ak-shot.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 /** One rifle shot into `dest` at time t. False while the file is not loaded (the caller then plays the old sound). */

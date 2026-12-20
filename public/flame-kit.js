@@ -20,15 +20,18 @@ let S = null;
 
 const VERT = [
   'attribute vec4 iA; attribute vec4 iB;', // iA: centre and size (world units); iB: age 0..1, seed, kind (0 tongue, 1 ball), alpha
-  'varying vec2 vUv; varying vec4 vB;',
+  'varying vec2 vUv; varying vec4 vB; varying float vH;',
   'void main(){',
   '  vec4 mv = modelViewMatrix * vec4(iA.xyz, 1.0); vec2 q = position.xy; float sc = length(modelMatrix[0].xyz);', // positions and sizes are in the units of the parent group (field scale)
   '  vec2 e = iB.z < 0.5 ? vec2(0.74, 1.25) : vec2(1.0, 1.0);', // a tongue is taller than wide
-  '  mv.xy += q * e * iA.w * sc; mv.z += iA.w * sc * 0.9; vUv = q; vB = iB; gl_Position = projectionMatrix * mv;',
+  '  mv.xy += q * e * iA.w * sc;',
+  // height of this corner above the ground in units of the particle size (a camera facing quad, so the corner offset is rotated back into the world); a big ball that stands near the ground fades out towards it instead of being cut along a straight line
+  '  vH = ((modelMatrix * vec4(iA.xyz, 1.0)).y - modelMatrix[3].y + (transpose(mat3(viewMatrix)) * vec3(q * e * iA.w * sc, 0.0)).y) / max(iA.w * sc, 1e-5);',
+  '  mv.z += iA.w * sc * 0.9; vUv = q; vB = iB; gl_Position = projectionMatrix * mv;',
   '}'].join('\n');
 
 const FRAG = [
-  'uniform float uT; varying vec2 vUv; varying vec4 vB;',
+  'uniform float uT; varying vec2 vUv; varying vec4 vB; varying float vH;',
   'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
   'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }',
   // heat 1 = white yellow, .75 yellow, .5 orange, .3 dark red, .12 almost black, 0 smoke grey
@@ -57,7 +60,9 @@ const FRAG = [
   '  if (body <= 0.003) discard;',
   '  float heat = pow(1.0 - age, 0.85) * (0.5 + 0.62 * core);',
   '  float fade = smoothstep(0.0, 0.1, age) * (1.0 - smoothstep(0.72, 1.0, age));',
-  '  float a = clamp(A * body * fade, 0.0, 1.0);',
+  '  fade *= smoothstep(0.1, 0.42, heat);', // the cooled tail of a flame (dark red, black soot) is gone: the smoke above a fire comes only from the lit puffs of real-fx.js (no second, older smoke layer on top of it)
+  '  float ground = vB.z < 0.5 ? 1.0 : smoothstep(0.0, 0.45, vH);',
+  '  float a = clamp(A * body * fade * ground, 0.0, 1.0);',
   '  vec3 col = ramp(heat) * (0.95 + 1.5 * smoothstep(0.45, 1.0, heat));', // the hot part glows (more than 1: the bloom of the high-quality mode picks it up)
   '  float occ = mix(0.92, 0.12, smoothstep(0.3, 0.75, heat));', // cool parts cover the floor (dark rim, soot), hot parts only add light
   '  gl_FragColor = vec4(col * a, a * occ);',

@@ -5,11 +5,11 @@
 // Same return value as model-vostok.js: { rg, tr, gun, pose }. Units are field units (x forward, y sideways, z height); flying height as the Cobra.
 import * as THREE from 'three';
 import { buildCockpit } from './model-cockpit.js';
-import { parts, PAL } from './model-parts.js';
+import { parts, PAL, sand } from './model-parts.js';
 
 const Z = 26;
-const GLASS = '#1b323f', GLASS_L = '#2d4a58', HULL = '#59613f', HULL_L = '#6b7450', HULL_D = '#444b30', TAN = '#8d7f58', TAN_D = '#74683f';
-const DARK = '#26291f', GREY = '#7d8074', STEEL = '#5b6064', LAMP = '#ffe2a0', RUST = '#5d4a2e', WIRE = '#1a1b17', PANEL = '#4f5736';
+const GLASS = '#1b323f', GLASS_L = '#2d4a58', HULL = sand('#59613f', 0.45), HULL_L = sand('#6b7450', 0.45), HULL_D = sand('#444b30', 0.45), TAN = '#8d7f58', TAN_D = '#74683f';
+const DARK = '#26291f', GREY = '#7d8074', STEEL = '#5b6064', LAMP = '#ffe2a0', RUST = '#5d4a2e', WIRE = '#1a1b17', PANEL = sand('#4f5736', 0.45);
 const RX = 0.6, RZ = 11.6, R = 19; // mast x, hub height, rotor radius
 const GX = 12.8, GZ = 1.1; // pivot of the chin gun
 const FX = -23.4, FZ = 10.2, FR = 3.3; // fenestron centre and radius

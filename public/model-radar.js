@@ -3,8 +3,9 @@
 // Units are field units like models3d.js: x forward, y sideways, z height, tyres at z = 0.
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
+import { sand } from './model-parts.js';
 
-const BODY = '#3a403c', BODY_D = '#2c312e', PANEL = '#454c47', DISH = '#d9dcd8', DISH_D = '#c9cdc8';
+const BODY = sand('#3a403c', 0.35), BODY_D = sand('#2c312e', 0.35), PANEL = sand('#454c47', 0.35), DISH = '#d9dcd8', DISH_D = '#c9cdc8';
 const GLASS = '#232c33', BLACK = '#141414', STEEL = '#565c60', CHROME = '#aeb2b0', LAMP = '#efe8c4', RED = '#8e2a20';
 const WHEEL = 4.6;
 const AXLES = [14.5, -11, -18];  // the first one steers
@@ -41,7 +42,7 @@ export function buildRadar({ g, mat, S, sh }) {
   {
     // windscreen: a thin slab lying just proud of the sloped front, from t0 to t1 along it
     const A = [15.5, 17.6], B = [19.5, 12.5], d = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(d[0], d[1]);
-    const nx = d[1] / L, nz = -d[0] / L; // outward normal of the slope (up and forward)
+    const nx = -d[1] / L, nz = d[0] / L; // outward normal of the slope (up and forward)
     const p = (t, o) => [A[0] + d[0] * t + nx * o, A[1] + d[1] * t + nz * o];
     h.prism([p(0.1, 0.02), p(0.9, 0.02), p(0.9, 0.3), p(0.1, 0.3)], -6.6, 6.6, GLASS);
     h.box(p(0.5, 0.2)[0], 0, 0.5, 0.6, 12.8, 4.6, BODY_D); // centre post (cheap: a short bar across the glass)

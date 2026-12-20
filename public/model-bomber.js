@@ -24,7 +24,7 @@ const wingAt = (y) => {
 
 /** Builds the bomber into group g. Returns { props } (four propeller groups, turned every frame), { bay } (two door groups), { sec } (rigid sections for the wreck) and pose(u, t, m). */
 export function buildBomber({ g, mat, S, sh }) {
-  const B = sh.T, A = sh.C, D = sh.D, K = PAL.BLACK, M = PAL.STEEL, G = PAL.GUN;
+  const B = '#6a7058', A = sh.C, D = '#4b5040', /* military paint (Ben 21.12.2026): olive body, the team colour only in the details (A) */ K = PAL.BLACK, M = PAL.STEEL, G = PAL.GUN;
 
   // an octagonal cross-section at x (half width hw, bottom zb, top zt): flat belly, widest at mid height, narrower roof
   const sec = (x, hw, zb, zt) => {

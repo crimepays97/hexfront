@@ -1,4 +1,4 @@
-// tec-sfx.js - the Technical's machine gun (Bene 19.12.2026): an M2 Browning, 16 single shots of one recording (public/audio/tec-mg.wav, every slot 0.15 s) cut
+// tec-sfx.js - the Technical's machine gun (Bene 19.12.2026): an M2 Browning, 16 single shots of one recording (public/audio/tec-mg.m4a, every slot 0.15 s) cut
 // from "M2 Browning Machine Gun sound effects" (the burst has a shot about every 147 ms, 6.8 a second). 0.15 s is also the Technical's `cd` (9 ticks), so a long
 // burst sounds like one running gun. One shot per fire event, never the same twice in a row. A little random pitch and loudness.
 const N = 16, SLOT = 0.15;
@@ -8,7 +8,7 @@ let buf = null, loading = false, last = -1;
 export function preloadTec(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/tec-mg.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/tec-mg.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 /** One slice of fire into `dest` at time t. False while the file is not loaded (the caller then plays the old sound). */

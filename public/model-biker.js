@@ -4,9 +4,10 @@
 import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
+import { sand } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 
-const OLIVE = '#707c5f', OLIVE_D = '#4d5530', LEATHER = '#9a6a35', LEATHER_D = '#6d4824', STEEL = '#565c60', CHROME = '#aeb2b0', BLACK = '#141414', DARK = '#2b2b2c';
+const OLIVE = sand('#707c5f', 0.5), OLIVE_D = sand('#4d5530', 0.5), LEATHER = '#9a6a35', LEATHER_D = '#6d4824', STEEL = '#565c60', CHROME = '#aeb2b0', BLACK = '#141414', DARK = '#2b2b2c';
 const CANVAS_D = '#6f6a4a', LAMP = '#efe8c4', RED = '#8e2a20', CANVAS = '#8c8663', ALU = '#8d9396', BRASS = '#b08d3c', BLADE = '#cfd3d4', BLADE_D = '#8f9597', GRIP = '#3b2a1c';
 const R = 3.5, FX = 7.9, RX = -7.6; // wheel radius, front and rear axle
 const HEAD = [5.6, 9.6]; // the steering head (x, z): fork, front wheel, lamp and bars swing about it

@@ -1,5 +1,5 @@
 // uzi-sfx.js - the Hoodlum's gun (Bene 18.12.2026): a real full-auto recording that loops without a seam while a unit keeps firing.
-// public/audio/uzi-loop.wav = [intro 0.517 s][loop 1.432 s][tail 0.921 s] cut from one burst; the loop end is crossfaded into what came before
+// public/audio/uzi-loop.m4a = [intro 0.517 s][loop 1.432 s][tail 0.921 s] cut from one burst; the loop end is crossfaded into what came before
 // its start, so loopStart/loopEnd repeat it seamlessly. Every group of shooters (within VOICE_R field units of each other) has one voice:
 // as long as fire events keep arriving it plays intro + loop; 0.14 s after the last event it fades out and the tail (last shot and the ring) plays.
 const INTRO = 0.517, LOOP = 1.432, TAIL = 0.921, VOICE_R = 400, HOLD = 0.14, MAX = 3;
@@ -11,7 +11,7 @@ export function preloadUzi(ac) { load(ac); }
 function load(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/uzi-loop.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/uzi-loop.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 function release(ac, v, now) {

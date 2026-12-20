@@ -3,10 +3,10 @@
 // muzzle brake, upright exhaust, sandbags, jerrycans and wire mesh. Better than a wreck, still improvised.
 // Same size, pivot (OX -1.5), gun height (Z 12.8) and muzzle (x 44.7) and same interface as buildZar: { tg, bg, ec, es, pose }.
 import * as THREE from 'three';
-import { parts, wheelSet, trackSet } from './model-parts.js';
+import { parts, wheelSet, trackSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
 
-const PLATE = '#6b685f', PLATE_L = '#7f7a6c', PLATE_D = '#4e4b45', RUST = '#7a4a2c', RUST_D = '#5a3823', DARK = '#26241f', BLACK = '#141412';
+const PLATE = sand('#6b685f', 0.5), PLATE_L = sand('#7f7a6c', 0.5), PLATE_D = sand('#4e4b45', 0.5), RUST = '#7a4a2c', RUST_D = '#5a3823', DARK = '#26241f', BLACK = '#141412';
 const BLADE = '#9a7a2e', BLADE_D = '#7a5f24', STEEL = '#8a8d8d', WELD = '#34322d', RUB = '#222224', TRACK = '#3a352d', BAG = '#a8946a', CAN = '#5f6b3c', MESH = '#58595a';
 const both = [-1, 1], ZW = 3.6, TY = 11.4;
 

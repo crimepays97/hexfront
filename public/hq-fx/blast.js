@@ -36,6 +36,7 @@ void main(){
   vec4 mv = viewMatrix * modelMatrix * vec4(aPos, 1.0);
   vZ = -mv.z;
   mv.xy += position.xy * aD.x;
+  if (aK.x > 0.5 && aK.x < 1.5) mv.z += aD.x * 0.45; // fireball / smoke puff: moved towards the camera by its radius (as flame-kit.js does) so the ground never cuts the round cloud along a straight line; the soft depth fade below still uses vZ
   gl_Position = projectionMatrix * mv;
 }`;
 const PUFF_FRAG = /* glsl */ `
@@ -62,7 +63,7 @@ void main(){
   float h = pow(clamp(1.0 - q / max(vK.y, 0.01), 0.0, 1.0), 1.4); // how much of it still burns
   vec3 nrm = normalize(vec3(p + (n - 0.5) * 0.5, sqrt(max(1.0 - rr, 0.04))));
   float lam = dot(nrm, uSunV) * 0.5 + 0.5;
-  vec3 smoke = mix(vec3(0.13, 0.11, 0.095), vec3(0.62, 0.40, 0.20), vK.w) * (0.35 + 1.1 * lam) + vec3(0.04, 0.045, 0.055);
+  vec3 smoke = mix(vec3(0.15, 0.115, 0.08), vec3(0.62, 0.40, 0.20), vK.w) * (0.35 + 1.1 * lam) + vec3(0.045, 0.035, 0.02);
   float cc = 1.0 - sqrt(rr); // 1 in the middle of the puff, 0 at the edge
   vec3 fire = mix(vec3(0.42, 0.07, 0.025), vec3(1.0, 0.34, 0.06), smoothstep(0.0, 0.5, cc)); // dark red at the rim, orange inside
   fire = mix(fire, vec3(1.0, 0.88, 0.55), smoothstep(0.4, 0.95, cc) * (0.35 + 0.65 * h)); // a bright, pale core that darkens towards the outside
@@ -188,13 +189,13 @@ register('blast', {
       for (let i = 0; i < nf; i++) {
         const an = rand() * 6.283, rr = rand() * 9 * k;
         puff(x + Math.cos(an) * rr, y + Math.sin(an) * rr, z * 0.5 + 4 + rand() * 8 * k, Math.cos(an) * 20 * k * rand(), Math.sin(an) * 20 * k * rand(), (30 + 70 * rand()) * (0.5 + 0.5 * k),
-          ((11 + 5 * rand()) * k + 6) * sz * 1.3, ((30 + 16 * rand()) * k + 12) * sz * 1.3, (1.3 + 1.1 * rand()) * (0.7 + 0.45 * k), 0.8, 1, 0.07 + 0.05 * rand(), 0, 0.02 * i); // body of the fireball (smoke with a short warm start): the flames are the flame-kit emitter below
+          ((9 + 4 * rand()) * k + 5) * sz, ((18 + 8 * rand()) * k + 8) * sz, (1.2 + 0.9 * rand()) * (0.7 + 0.45 * k), 0.8, 1, 0.07 + 0.05 * rand(), 0.3, 0.02 * i); // body of the fireball (smoke with a short warm start): the flames are the flame-kit emitter below
       }
       // dark smoke on top of the fireball (low count: smoke.js owns the columns)
       const ns = Math.round((1 + 3 * k) * (lite ? 0.5 : 1));
       for (let i = 0; i < ns; i++) {
         const an = rand() * 6.283;
-        puff(x + Math.cos(an) * 6 * k, y + Math.sin(an) * 6 * k, z * 0.5 + 8 + rand() * 10, Math.cos(an) * 12, Math.sin(an) * 12, (35 + 40 * rand()) * (0.6 + 0.4 * k), (12 + 5 * rand()) * k + 6, (26 + 14 * rand()) * k + 10, (2.2 + 1.2 * rand()) * (0.7 + 0.4 * k), 0.5, 1, 0.02, 0.05, 0.25);
+        puff(x + Math.cos(an) * 6 * k, y + Math.sin(an) * 6 * k, z * 0.5 + 8 + rand() * 10, Math.cos(an) * 12, Math.sin(an) * 12, (35 + 40 * rand()) * (0.6 + 0.4 * k), (9 + 4 * rand()) * k + 5, (17 + 8 * rand()) * k + 8, (1.8 + 1.0 * rand()) * (0.7 + 0.4 * k), 0.4, 1, 0.02, 0.35, 0.25);
       }
       // chunks: small dark, irregular pieces that turn, of different size and speed, thrown in a few jets (not evenly round); only a short glow
       const kk = Math.min(k, 1.6), nch = Math.round((5 + 9 * kk) * (metal ? 1.2 : 1) * (lite ? 0.4 : 1));

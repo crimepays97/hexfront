@@ -1,5 +1,7 @@
 # Stadt in der Mitte und Grafik-Effekte (Entwurf, lokal)
 
+> **Stand 20.12.2026 (gegen `origin/staging` geprüft):** "Entwurf, lokal" ist überholt. Die Stadt in der Mitte steht auf `staging` (`public/city3d.js` seit Commit 8b8a567 vom 14.12.2026: Häuser, Wege, Zerstörung, Trümmer); Feinschliff in `welt-detailtiefe.md`, `haeuser-atmosphaere.md`, `aaa-grafik.md`.
+
 **Problem:** Das Feld ist in der Mitte leer; Einheiten laufen geradeaus, Reichweite entscheidet, Effekte (Staub, Spuren, Licht) fehlen.
 **Intent:** Eine Stadt in der Mitte erzwingt Häuserkampf am Anfang und macht Outranging schwer; die Effekte 1 bis 4 geben dem Feld Leben.
 **Goal:** Lokal sichtbarer Entwurf (nicht gepusht): Stadt aus Sandsteinhäusern, die einstürzen; Wege, Sichtlinie, Verhalten; Tilt-Shift, Staub/Spuren, Kampfspuren, Licht.

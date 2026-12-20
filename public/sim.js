@@ -68,11 +68,11 @@ export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // Zar (Tier III, Krasny Vektor only, after the T-90): the battle tank with 20 % more damage, a 15 % lower rate of fire (cd 3.5 / 0.85), 0.5 more oil, slower
-  zar: { fuel: 2.25, c: 500000, hp: 1200, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  zar: { fuel: 8, c: 500000, hp: 1200, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
   // BTR-97 (Tier III, Krasny Vektor only): wheeled troop carrier. The heavy machine gun on the turret (d, r, cd) turns all round and leads: it picks the target and the way.
   // The men inside fire through the slits of both sides (BTR.side), only as support.
-  btr: { fuel: 1.5, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  btr: { fuel: 8, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Panzerkarre (Tier III, Rebels, Ben 17.12.2026): the Rebels' answer to the BTR-97, 150.000 cheaper (card 300.000) and it costs scrap instead of chips. Same turret gun and side guns, a little less armour.
   pkr: { fuel: 1, c: 270_000, hp: 1300, d: 30, r: 900, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Planierpanzer (Tier III, Rebels): the Rebels' answer to the Zar, 150.000 cheaper (card 380.000), costs scrap. Same damage per second, a little less armour.
@@ -81,7 +81,7 @@ export const UNITS = {
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
   // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
   // between `min` and `r`, and drives on only with the missile laid down again. Full damage within `inner`, falling to `edge` x d at `splash`.
-  vol: { fuel: 3.75, c: 1_170_000, hp: 900, d: 1000, r: 2000, min: 750, s: 40, cd: 20, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 600, inner: 200, edge: 0.4, z: 40, back: 50 } },
+  vol: { fuel: 15, c: 1_170_000, hp: 900, d: 1000, r: 2000, min: 750, s: 40, cd: 20, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 600, inner: 200, edge: 0.4, z: 40, back: 50 } },
   // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
   // Narco-Pickup (tier II, Cartel, Bene 18.12.2026): a white double-cab pickup that drives like the Technical (drift into the fight, `drive`), only with three guns: the passenger (the main weapon: Hoodlum's Uzi, range 650)
   // fires at its target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
@@ -93,10 +93,10 @@ export const UNITS = {
   apc: { fuel: 1.2, c: 480000, hp: 1000, d: 15, r: 800, s: 80, cd: 0.2, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
   shm: { fuel: 1, c: 470000, hp: 1200, d: 350, r: 850, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
   hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
-  tgr: { fuel: 1.5, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
-  bab: { fuel: 3, c: 570_000, hp: 800, d: 50, r: 1200, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
+  tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
+  bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1200, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
-  lob: { fuel: 3.75, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 0.75 }, // burn: extra oil per second while the flame runs
+  lob: { fuel: 15, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 5 }, // burn: extra oil per second while the flame runs
   mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
   tec: { fuel: 0.3, c: 130000, hp: 350, d: 12.5, r: 800, s: 110, cd: 0.15, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
@@ -116,7 +116,7 @@ export const UNITS = {
   dhe: { fuel: 1.5, c: 310000, hp: 500, d: 3.75, r: 750, s: 130, cd: 0.05, bs: 3164, spread: 0.07, rad: 7, air: 1, crew: 1 },
   // Vostok-7 (Tier III, Krasny Vektor only, after the Mi-24): a gunship with a chin machine gun (10 every 0.1 s, ground and air, range 800) and two rocket pods:
   // every 5 s a volley of 4 rockets 0.15 s apart, alternately left and right, at the target in front of it (ground and air, range 800), each 125 with a splash of 100 (podStep).
-  vos: { fuel: 3, c: 780000, hp: 900, d: 5, r: 800, s: 120, cd: 0.1, rad: 7, air: 1, crew: 2, pods: { n: 4, gap: 0.15, cd: 5, d: 125, splash: 100, inner: 30, edge: 0.4, speed: 1400, side: 11, out: 8, z: 60 } },
+  vos: { fuel: 10, c: 780000, hp: 900, d: 5, r: 800, s: 120, cd: 0.1, rad: 7, air: 1, crew: 2, pods: { n: 4, gap: 0.15, cd: 5, d: 125, splash: 100, inner: 30, edge: 0.4, speed: 1400, side: 11, out: 8, z: 60 } },
   dro: { fuel: 1.5, c: 600000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
@@ -188,7 +188,7 @@ export const WEAPONS = {
   snk: { c: 110000, make: 33000, d: 170, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Krasny Vektor's Ochotnik: a little more damage than the sniper
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
-  flame: { c: 40000, make: 33000, d: 5, r: 600, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.1 }, // burn: oil per second, only while he shoots
+  flame: { c: 40000, make: 33000, d: 5, r: 600, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.5 }, // burn: oil per second, only while he shoots
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -806,8 +806,45 @@ function bikeWay(b, u, want, sp, reach = 1e9) {
 /** The speed it swerves at: slow enough for a tight turn. */
 const bikeSlow = (u, sp) => sp; // on the march the biker never brakes for a swerve: it looks far enough ahead to take the bend at speed
 const bikeSwing = (u, sp) => (u.av ? Math.min(sp, UNITS.bik.s * 0.8) : sp); // the tight turn of the strike manoeuvre
+/** A ground vehicle looks ahead for houses like the motorbike does (`bikeWay`): its lane (one turning circle plus braking room ahead) is checked against the standing houses, and when a wall
+ *  lies in it, it takes the nearest heading to the wanted one whose lane is free, in good time and on the same side as before (`u.vw`), and brakes a little while it bends (docs/packages/vehicle-lookahead.md).
+ *  It used to drive straight at the wall until it touched it and was pushed off (`pushWalls`). `goal`: a lane never reaches past the goal itself (a house to take, the enemy). Returns [vx, vy]. */
+const VEH_SWERVE = [0.3, 0.6, 0.95, 1.3, 1.7];
+const angDiff = (a, c) => { let x = a - c; while (x > PI) x -= 2 * PI; while (x < -PI) x += 2 * PI; return x; };
+function houseAhead(b, u, vx, vy, sp, goal) {
+  if (!((b.tick + u.id) % 3 === 0) && u.vo !== undefined) { // the look is renewed every third tick (a lane changes slowly), in between the last offset and braking factor hold
+    const h = datan2(vy, vx) + u.vo, v = sp * u.vf;
+    return [dcos(h) * v, dsin(h) * v];
+  }
+  const d = UNITS[u.t], pad = (d.wall ?? hbOf(u)) - 1;
+  let L = Math.max(110, sp / TURN_MACHINE * 1.1 + sp * 0.5 + (d.long ?? 0));
+  if (goal) L = Math.min(L, Math.max(0, len(goal.x - u.x, goal.y - u.y) - 20));
+  u.vo = 0; u.vf = 1;
+  if (L < 40) return [vx, vy];
+  const h0 = datan2(vy, vx);
+  const free = (h, l = L) => !cityBlocked(b.city, u.x, u.y, u.x + dcos(h) * l, u.y + dsin(h) * l, pad);
+  let off = 0;
+  if (!free(h0)) {
+    const side = u.vw || (u.id % 2 ? 1 : -1);
+    let found = false;
+    for (const o of VEH_SWERVE) { for (const k of [side, -side]) if (free(h0 + k * o)) { u.vw = k; off = k * o; found = true; break; } if (found) break; }
+    if (!found) { u.vw = side; u.vo = 0; u.vf = 1; return [vx, vy]; } // boxed in: slowly on, the push and the stuck stages do the rest
+    u.vf = Math.abs(off) > 0.9 ? 0.6 : Math.abs(off) > 0.5 ? 0.8 : 1;
+  } else u.vw = 0;
+  u.vo = off;
+  // the hull turns slowly: it goes on along its present heading for a while, so it brakes when that lane is not free yet (a wall in it within the braking room)
+  if (u.hd !== undefined && Math.abs(angDiff(u.hd, h0 + off)) > 0.25 && !free(u.hd, Math.min(L, 60 + sp * 0.6))) u.vf = Math.min(u.vf, 0.45);
+  const h = h0 + off, v = sp * u.vf;
+  return [dcos(h) * v, dsin(h) * v];
+}
 function steer(b, u, vx, vy, goal) {
-  const sp = len(vx, vy);
+  let sp = len(vx, vy);
+  if (b.rt && sp && b.city?.length && vehicle(u) && !UNITS[u.t].bike && !UNITS[u.t].air && u.t !== "bsv") { // (the boss car keeps its own way to the house: the guards place themselves by where it stops)
+    if (u.cwt !== b.tick) { [vx, vy] = houseAhead(b, u, vx, vy, sp, goal); sp = len(vx, vy); } else u.vo = undefined; // in the lanes of the town the path field already leads round the walls
+    // a sharp turn is taken slowly: the turning circle (speed / turn rate) must be smaller than the distance to the point it turns towards, else the hull circles a waypoint (the ambulance in the lanes)
+    if (sp && u.hd !== undefined && Math.abs(angDiff(u.hd, datan2(vy, vx))) > 0.7) { vx *= 0.5; vy *= 0.5; sp *= 0.5; }
+    if (!sp) return [0, 0];
+  }
   if (b.rt && sp && UNITS[u.t].bike) {
     const h = bikeWay(b, u, datan2(vy, vx), sp, goal ? len(goal.x - u.x, goal.y - u.y) : 1e9), v = bikeSlow(u, sp);
     return [dcos(h) * v, dsin(h) * v];
@@ -2088,8 +2125,10 @@ function supportStep(b, u, d, fast, dt) {
   if (u.park) { u.a = turn(u, datan2(0, dir), dt); return; } // there: stands, facing the enemy
   let wx = dx / l, wy = dy / l;
   if (b.city?.length && cityBlocked(b.city, u.x, u.y, gx, gy, hbOf(u) + 3)) { // in the town: the street, not the straight line (the way leads towards the enemy end)
-    if ((gx - u.x) * dir < 0) { u.a = turn(u, datan2(0, dir), dt); return; } // the streets only lead towards the enemy: when the army is behind, it waits in the town (it used to crawl along the field's edge)
-    const t = cityWay(b, u, townClass(u.t, u, b));
+    const behind = (gx - u.x) * dir < 0;
+    if (behind && l <= 300) { u.a = turn(u, datan2(0, dir), dt); return; } // the army is close behind: it waits for it, facing the enemy
+    // the streets of the field only lead towards the enemy: when the army is further behind, it takes the way of the other side (towards its own end) instead of standing for ever (docs/packages/vehicle-lookahead.md)
+    const t = cityWay(b, behind ? { x: u.x, y: u.y, t: u.t, team: 1 - u.team } : u, townClass(u.t, u, b));
     if (t?.inside) { const tx = t.x - u.x, ty = t.y - u.y, tl = len(tx, ty) || 1; wx = tx / tl; wy = ty / tl; }
   }
   const sp = l > 400 ? fast : d.s;

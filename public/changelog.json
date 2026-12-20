@@ -2,7 +2,7 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 513,
+      "v": 521,
       "date": "2026-12-21",
       "live": false,
       "items": [
@@ -10,11 +10,41 @@
       ]
     },
     {
+      "v": 520,
+      "date": "2026-12-20",
+      "live": false,
+      "items": [
+        { "k": "new", "de": "Bossversteck: Pool für 1 Mio. im Hausfenster baubar, Teil des Versteck-Modells. Nur für den Flex.", "en": "Boss hideout: a pool for 1 million in the house window, part of the hideout model. Only for the flex." }
+      ]
+    },
+    {
+      "v": 519,
+      "date": "2026-12-20",
+      "live": false,
+      "items": [
+        {"k": "chg", "de": "HQ-Modus: Explosionen, Feuer und Staub neu (Rauch begrenzt, Feuerball ohne harte Kante).", "en": "HQ mode: new explosions, fire and dust (bounded smoke, fireballs without hard edge)."},
+        {"k": "chg", "de": "Linse und Mündungslicht überarbeitet: weicheres Streulicht und Lichtschein an Waffen.", "en": "Lens and muzzle light reworked: softer flares and light glow at weapons."},
+        {"k": "fix", "de": "Einheitenübersicht ruckelt nicht mehr: die Menü-Demo pausiert dahinter.", "en": "Unit overview no longer lags: the menu demo pauses behind it."},
+        {"k": "fix", "de": "Fahrzeuge weichen Häusern aus, Sanitäts-LKW bleiben nicht mehr stehen.", "en": "Vehicles steer around houses, ambulances no longer get stuck."},
+        {"k": "fix", "de": "Server-Abbruch zählt nicht fürs Ranking.", "en": "A server abort does not count for the ranking."}
+      ]
+    },
+    {
+      "v": 516,
+      "date": "2026-12-20",
+      "live": false,
+      "items": [
+        { "k": "fix", "de": "Flaggen und Banner stehen jetzt auf dem obersten Dach; sie schwebten über Häusern mit Terrasse.", "en": "Flags and banners now stand on the top roof; they floated above houses with a terrace." }
+      ]
+    },
+    {
       "v": 512,
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "new", "de": "Bossversteck: Pool auf dem Dach für 1 Mio., im Hausfenster baubar. Ein Pool. Nur für den Flex.", "en": "Boss hideout: a roof pool for 1 million, built in the house window. A pool. Only for the flex." }
+        { "k": "chg", "de": "Krasny: Öl verkauft sich zum 20-fachen Preis (vorher 25-fach).", "en": "Krasny: oil sells for 20 times the price (was 25)." },
+        { "k": "chg", "de": "Krasny-Fahrzeuge brauchen mehr Öl: Tigr 3, BTR/Zar/Babushka 8, Vostok 10, Volga/Lobster 15.", "en": "Krasny vehicles use more oil: Tigr 3, BTR/Zar/Babushka 8, Vostok 10, Volga/Lobster 15." },
+        { "k": "chg", "de": "Beim Schießen: Scorcher 0,5 Öl/s, Lobster zusätzlich 5 Öl/s.", "en": "While shooting: Scorcher 0.5 oil/s, Lobster 5 more oil/s." }
       ]
     },
     {
@@ -1156,6 +1186,38 @@
           "k": "chg",
           "de": "Endbildschirm: beste Einheit groß mit Modell, Top 3, größere Schrift.",
           "en": "End screen: best unit with model, top 3, bigger text."
+        }
+      ]
+    },
+    {
+      "v": 427,
+      "date": "2026-12-19",
+      "live": true,
+      "items": [
+        {
+          "k": "new",
+          "de": "Forschungsbäume je Fraktion am Hauptgebäude; Waffenfabrik und Flugplatz müssen erst gekauft werden.",
+          "en": "Research trees per faction at the headquarters; weapons factory and airfield must be bought first."
+        },
+        {
+          "k": "new",
+          "de": "Kartell: Sicario mit C4, Drogenlabor macht Diamantensplitter (3 Stufen), Erpresser 250 $/s.",
+          "en": "Cartel: Sicario with C4, drug lab makes diamond shards (3 levels), racketeer 250 $/s."
+        },
+        {
+          "k": "new",
+          "de": "Hauptgebäude je Fraktion, Flaggen-Designer, Sound-Seite, bis zu 3 große Tunnelausgänge.",
+          "en": "Headquarters per faction, flag designer, sound page, up to 3 large tunnel exits."
+        },
+        {
+          "k": "new",
+          "de": "Grafik-Menü mit HQ-Modus: Schatten, Rauch, Hausschäden, Fußspuren; Neuigkeiten im Menü.",
+          "en": "Graphics menu with HQ mode: shadows, smoke, house damage, footprints; news in the menu."
+        },
+        {
+          "k": "chg",
+          "de": "Hoodlum bremst später, Mosquito schwenkt weich, Ranked ohne Tageslimit, viele Geräusche neu.",
+          "en": "Hoodlum brakes later, Mosquito swings smoothly, ranked without daily limit, many new sounds."
         }
       ]
     },

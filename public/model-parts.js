@@ -6,6 +6,12 @@ import * as THREE from 'three';
 import { collector } from './model-tank.js';
 import { forKind } from './kind-mat.js';
 
+/** Desert look (Ben 21.12.2026): a colour mixed with sand, k = how much sand (the faction hint stays: green stays greenish, rust stays rusty). */
+export function sand(col, k = 0.62) {
+  const c = new THREE.Color(col), s = new THREE.Color('#b39a6b');
+  return '#' + c.lerp(s, k).getHexString();
+}
+
 /** The palette every model draws from. Team colours never stand here: they come from teamShades() (sh.C, sh.T, sh.D). */
 export const PAL = {
   EARTH: '#a98c60', EARTH_D: '#927750', // trodden ground of an emplacement

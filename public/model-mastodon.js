@@ -6,9 +6,9 @@
 import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { collector } from './model-tank.js';
-import { wheelSet, trackSet, ROLL } from './model-parts.js';
+import { wheelSet, trackSet, ROLL, sand } from './model-parts.js';
 
-const GREY = '#465034', LIGHT = '#6b6446', PLATE = '#3b442d', DARK = '#2a2e30', BLACK = '#151718', TRACK = '#3a332d', CLEAT = '#564a3d';
+const GREY = sand('#465034', 0.55), LIGHT = sand('#6b6446', 0.55), PLATE = sand('#3b442d', 0.55), DARK = '#2a2e30', BLACK = '#151718', TRACK = '#3a332d', CLEAT = '#564a3d';
 const RUB = '#1d1e1f', HUB = '#525b3d', LAMP = '#e8e1c0', GLASS = '#1d2c33', CAN = '#5a5a3a', RED = '#8a2a22', RUST = '#6e4429';
 const SIZE = 0.72; // of the field units the model is drawn in
 const D = 17; // height of the deck and the fenders
@@ -77,7 +77,7 @@ function linkDraw(p) {
 
 export function buildMastodon({ g, mat, S, sh }) {
   S *= SIZE;
-  const pal = ['#3e472f', '#505a3a', LIGHT], rnd = seeded(5150), h = kit(S);
+  const pal = [sand('#3e472f', 0.55), sand('#505a3a', 0.55), LIGHT], rnd = seeded(5150), h = kit(S);
   // team colour: a square on each casemate side and on the engine deck, a band round the gun sleeve
   for (const s of [-1, 1]) h.tb([12.5, 19, ...yr(s, 23.2, 23.9), 19.4], [12.5, 19, ...yr(s, 20.9, 21.6), 25.4], sh.C);
   h.box(-22, 0, 3.2, 26, D + 1, 0.3, sh.C);

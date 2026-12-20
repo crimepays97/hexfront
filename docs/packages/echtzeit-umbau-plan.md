@@ -1,5 +1,7 @@
 # Echtzeit-Umbau — Plan
 
+> **Stand 20.12.2026 (gegen `origin/staging` geprüft):** umgesetzt, nicht mehr "Entwurf". Echtzeit-Regeln `public/rt.js` seit Commit af0c479 (13.12.2026, "E1"); das Spiel läuft in Echtzeit. Der Plan unten ist Verlaufsdokument, bei Abweichungen gilt der Code.
+
 Stand: 13.12.2026, Entwurf. Auftrag von Ben (Chat), Entscheidungen Ben am selben Tag. Gebaut wird direkt auf `main` (Ben, 13.12.2026), Push nur auf Bens Wort.
 
 ## 1. Problem · Intent · Goal

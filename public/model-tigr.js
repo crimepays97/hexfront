@@ -3,11 +3,11 @@
 // roof hatch. The hatch ring, gunner and gun turn to the target (tg), the gun kicks (bg).
 // Units: field units as in model-btr.js, x forward, y sideways, z height, drawn at SIZE.
 import * as THREE from 'three';
-import { parts, wheelSet, PAL } from './model-parts.js';
+import { parts, wheelSet, PAL, sand } from './model-parts.js';
 import { commander } from './model-tank.js';
 import { PERF } from './perf.js';
 
-const HULL = '#8b9180', HULL_L = '#9da28f', HULL_D = '#6a705f', CAMO = '#4b5045', DARK = '#2b2d28', BLACK = '#151617', RUB = '#242426';
+const HULL = sand('#8b9180', 0.5), HULL_L = sand('#9da28f', 0.5), HULL_D = sand('#6a705f', 0.5), CAMO = sand('#4b5045', 0.5), DARK = '#2b2d28', BLACK = '#151617', RUB = '#242426';
 const GLASS = '#31434a', LAMP = '#ffe7b0', AMBER = '#d98a2a', TAN = '#b9a67e', SKIN = '#c99a78', BOX = '#4d5436';
 const SIZE = 0.52, both = [-1, 1], OX = -4;
 

@@ -81,6 +81,39 @@ function atlas() {
   return t;
 }
 
+/** A seamless tile of lit smoke billows for the fog of war (Ben 21.12.2026: the fog should look like the smoke of the other effects). The puffs are the smoke cells of the atlas,
+ *  lit like in FS above (bright side towards the sun, dark underside) but baked once on the CPU, so the fog shader only has to read one texture. Returns a texture (RGBA, repeat). */
+export function fogTile(size = 1024, puffs = 80, seed = 7) {
+  const SP = 128, sun = [0.5, 0.86], len = Math.hypot(sun[0], sun[1]), L = [sun[0] / len, sun[1] / len];
+  let rs = seed; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
+  const sprites = [RC.smokeA, RC.smokeB, RC.smokeC, RC.smokeD].map((cell) => {
+    const fn = CELLS[cell], H = new Float32Array(SP * SP), G = new Float32Array(SP * SP), A = new Float32Array(SP * SP);
+    for (let y = 0; y < SP; y++) for (let x = 0; x < SP; x++) { const v = fn((x + 0.5) / SP * 2 - 1, (y + 0.5) / SP * 2 - 1), i = y * SP + x, e = Math.min(1, Math.min(x, y, SP - 1 - x, SP - 1 - y) / 3); H[i] = v[0]; G[i] = v[1]; A[i] = v[3] * e; }
+    const at = (x, y) => H[Math.max(0, Math.min(SP - 1, Math.round(y))) * SP + Math.max(0, Math.min(SP - 1, Math.round(x)))];
+    const c = document.createElement('canvas'); c.width = c.height = SP; const g = c.getContext('2d'), img = g.createImageData(SP, SP), D = img.data;
+    for (let y = 0; y < SP; y++) for (let x = 0; x < SP; x++) {
+      const i = y * SP + x, h0 = H[i], dx = L[0] * SP, dy = -L[1] * SP; // towards the sun on the picture: right and up
+      const lit = Math.max(0, Math.min(1, 0.5 + (h0 - at(x + dx * 0.006, y + dy * 0.006)) * 9 + (h0 - at(x + dx * 0.022, y + dy * 0.022)) * 2.6 + (h0 - at(x + dx * 0.05, y + dy * 0.05)) * 1.2));
+      const k = Math.min(1, Math.max(0, (h0 - 0.15) / 0.85)), dark = 1 - 0.22 * k * k * (3 - 2 * k), gg = G[i];
+      const lt = [1.28, 1.14, 0.96], st = [0.5, 0.52, 0.6], base = [0.8, 0.87, 0.93];
+      for (let ch = 0; ch < 3; ch++) D[i * 4 + ch] = 255 * Math.min(1, base[ch] * gg * (st[ch] + (lt[ch] - st[ch]) * lit) * dark);
+      D[i * 4 + 3] = 255 * Math.max(0, Math.min(1, A[i]));
+    }
+    g.putImageData(img, 0, 0); return c;
+  });
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d');
+  for (let n = 0; n < puffs; n++) {
+    const sp = sprites[Math.floor(rnd() * 4)], sz = size * (0.2 + 0.26 * rnd()), x = rnd() * size, y = rnd() * size, flip = rnd() < 0.5 ? -1 : 1;
+    g.globalAlpha = 0.5 + 0.45 * rnd();
+    for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+      if (x + ox + sz / 2 < 0 || x + ox - sz / 2 > size || y + oy + sz / 2 < 0 || y + oy - sz / 2 > size) continue;
+      g.save(); g.translate(x + ox, y + oy); g.scale(flip, 1); g.drawImage(sp, -sz / 2, -sz / 2, sz, sz); g.restore();
+    }
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = true;
+  return t;
+}
+
 // ---------- shaders: like shot-fx.js, plus lighting of the sprite by the height field of its own atlas cell ----------
 const VS = `attribute vec3 iPos; attribute vec4 iAxis; attribute vec4 iSR; attribute vec4 iCol; uniform vec2 grid; varying vec2 vUv; varying vec4 vCol; varying float vRot; varying float vSh;
 void main(){
@@ -273,6 +306,68 @@ function puff(p, size, opt = {}) {
   if (!ready || PERF.on) return;
   E({ x: p.x, y: p.y, z: p.z, vx: opt.vx || 0, vy: opt.vy ?? 8, vz: opt.vz || 0, dr: opt.dr ?? 1.2, life: opt.life ?? 2.4, s0: size * 0.5, s1: size * (opt.grow ?? 2), c: opt.c || [0.78, 0.76, 0.72], c1: opt.c1 || [0.66, 0.64, 0.62], c2: opt.c2 || [0.55, 0.54, 0.52], ck: 0.3, a: opt.a ?? 0.5, in: 0.06, pw: 2.2, cell: opt.cell ?? (rnd() < 0.5 ? RC.smokeA : RC.smokeC), sh: 1, vr: (rnd() - 0.5) * 0.8, wf: 1, tb: 6, fl: 0.4 });
 }
+/** A burning vehicle or wreck: a tall, thin column of dark smoke that curls up and leans with the wind, brown at its foot where the fire lights it, charcoal in the middle,
+ *  grey and thin at the top (reference pictures of Ben, 21.12.2026); a few sparks. Called once per frame and fire: p = the foot of the flames (drawing coordinates), size = radius of the foot
+ *  in field units (wreck 14), power 0..1.5 (wreck 0.7, a vehicle on fire 1), dt = seconds. It keeps its own clock per place, so the puffs are even whatever the frame rate. */
+const burnAcc = new Map();
+function burn(p, size, power, dt) {
+  if (!ready || PERF.on) return;
+  const key = Math.round(p.x / (6 * WS)) * 7919 + Math.round(p.z / (6 * WS));
+  let acc = (burnAcc.get(key) || 0) + dt * (9 + 6 * power) * budget();
+  if (burnAcc.size > 48) burnAcc.clear();
+  for (; acc >= 1; acc -= 1) {
+    const j = Math.floor(rnd() * 4), a = rnd() * 6.283, rr = rnd() * size * 0.4;
+    E({ x: p.x + Math.cos(a) * rr * WS, y: p.y + size * 0.5 * WS, z: p.z + Math.sin(a) * rr * WS, vx: (rnd() - 0.5) * 8, vy: 34 + 26 * rnd() + 12 * power, vz: (rnd() - 0.5) * 8, dr: 0.15, wf: 1, tb: 10,
+      life: 7 + 3.5 * rnd(), s0: size * (0.8 + 0.3 * rnd()), s1: size * (3.0 + 1.4 * rnd()), sp: 1.4, c: [0.34, 0.26, 0.19], c1: [0.2, 0.19, 0.18], c2: [0.5, 0.5, 0.5], ck: 0.22,
+      a: 0.92 * Math.min(1, 0.5 + power), in: 0.45, pw: 2.0, cell: RC.smokeA + j, sh: 1, vr: (rnd() - 0.5) * 0.3 });
+  }
+  burnAcc.set(key, acc);
+  if (rnd() < dt * 3 * power) { const a = rnd() * 6.283; E({ x: p.x, y: p.y + size * 0.4 * WS, z: p.z, vx: Math.cos(a) * 14, vy: 40 + 60 * rnd(), vz: Math.sin(a) * 14, g: 40, dr: 0.5, wf: 1, life: 0.9 + 0.9 * rnd(), s0: size * 0.07, s1: size * 0.03, c: [1, 0.85, 0.45], c1: [1, 0.4, 0.08], c2: [0.3, 0.05, 0.02], ck: 0.4, a: 1, add: true, cell: RC.star }); }
+}
+/** The flash of a small arm (rifle, machine gun, minigun): a narrow white-yellow core, a short ragged cone, a few sparks and a wisp of blue-grey smoke. p = muzzle, d = unit direction, F = flash size (field units). */
+function smallMuzzle(p, d, F) {
+  if (!ready || PERF.on) return;
+  const sx = -d.z, sz = d.x, at = (t) => ({ x: p.x + d.x * t * WS, y: p.y + d.y * t * WS, z: p.z + d.z * t * WS });
+  const f = at(F * 0.25);
+  E({ x: f.x, y: f.y, z: f.z, life: 0.05, s0: F * 0.55, s1: F * 1.1, c: [1, 0.98, 0.9], a: 1, add: true, cell: RC.flash, keep: 1 });
+  E({ x: f.x, y: f.y, z: f.z, life: 0.07, s0: F * 1.0, s1: F * 1.7, c: [1, 0.8, 0.42], a: 0.8, add: true, cell: RC.star, rot: rnd() * 6, keep: 1 });
+  E({ x: f.x, y: f.y, z: f.z, life: 0.14, s0: F * 2.2, s1: F * 3.2, c: [1, 0.6, 0.25], a: 0.22, pw: 1.4, add: true, cell: RC.glow, keep: 1 });
+  for (let j = 0, n = 2 + Math.floor(rnd() * 2); j < n; j++) { const v = 220 + 380 * rnd(); E({ x: f.x, y: f.y, z: f.z, vx: (d.x + (rnd() - 0.5) * 0.5) * v + sx * (rnd() - 0.5) * 60, vy: (d.y + (rnd() - 0.3) * 0.45) * v, vz: (d.z + (rnd() - 0.5) * 0.5) * v + sz * (rnd() - 0.5) * 60, g: 420, dr: 1, life: 0.14 + 0.2 * rnd(), s0: F * 0.05, s1: F * 0.018, c: [1, 0.92, 0.6], c1: [1, 0.45, 0.1], c2: [0.3, 0.08, 0.02], ck: 0.4, a: 1, add: true, cell: RC.star }); }
+  if (rnd() < 0.55) E({ x: f.x, y: f.y, z: f.z, vx: d.x * 26 + (rnd() - 0.5) * 6, vy: d.y * 26 + 7 + 6 * rnd(), vz: d.z * 26 + (rnd() - 0.5) * 6, dr: 1.6, wf: 1, tb: 6, life: 1.1 + 0.8 * rnd(), s0: F * 0.3, s1: F * (1.0 + 0.5 * rnd()), c: [0.74, 0.76, 0.8], c1: [0.62, 0.63, 0.66], c2: [0.55, 0.55, 0.55], ck: 0.3, a: 0.3, in: 0.05, pw: 2, cell: RC.smokeD, sh: 1, vr: (rnd() - 0.5) * 0.8 });
+}
+/** The mushroom cloud of the atom bomb, drawn with the same lit puffs as every other smoke (Ben 21.12.2026): a stem that climbs, a cap that rolls out at the top, a wall of dust over the ground,
+ *  the ball of fire inside. Called every frame while it lasts. p = ground point (drawing coordinates), age = seconds since the blast, Rf = radius of the blast (field units), dt = seconds. */
+const nukeAcc = new Map();
+function nukeCloud(p, age, Rf, dt, id = 0) {
+  if (!ready || PERF.on || age < 0) return;
+  const sm = (v) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); }, bud = budget(), TAU = 6.283;
+  const rise = sm(age / 3.2), top = 200 + 1150 * rise; // field units
+  const A = nukeAcc.get(id) || { st: 0, cp: 0, ba: 0, fb: 0 };
+  A.st += dt * 34 * bud; A.cp += dt * 50 * bud; A.ba += dt * 26 * bud; A.fb += dt * 40 * bud;
+  if (nukeAcc.size > 8) nukeAcc.clear();
+  nukeAcc.set(id, A);
+  for (; A.fb >= 1; A.fb--) if (age < 1.6) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * Rf * 0.3, h = (120 + 620 * sm(age / 3)) * (0.7 + 0.5 * rnd()); // the ball of fire
+    E({ x: p.x + Math.cos(a) * rr * WS, y: p.y + h * WS, z: p.z + Math.sin(a) * rr * WS, vx: Math.cos(a) * 30, vy: 60 + 90 * rnd(), vz: Math.sin(a) * 30, dr: 1.2, life: 0.9 + 0.9 * rnd(), s0: Rf * 0.16, s1: Rf * (0.34 + 0.2 * rnd()), sp: 1.5,
+      c: [1, 0.95, 0.7], c1: [1, 0.5, 0.12], c2: [0.3, 0.07, 0.03], ck: 0.35, a: 0.95, pw: 1.4, cell: RC.fireA + Math.floor(rnd() * 2), add: true, fire: true, keep: 1 }); }
+  for (; A.st >= 1; A.st--) if (age < 7) { const a = rnd() * TAU, w = Rf * (0.05 + 0.1 * Math.sqrt(rnd())); // the stem
+    E({ x: p.x + Math.cos(a) * w * WS, y: p.y + 20 * WS, z: p.z + Math.sin(a) * w * WS, vx: Math.cos(a) * 6, vy: 300 + 260 * rnd(), vz: Math.sin(a) * 6, dr: 0.32 + 0.1 * rnd(), wf: 0.5, tb: 8, life: 6 + 3 * rnd(), s0: Rf * (0.1 + 0.05 * rnd()), s1: Rf * (0.32 + 0.14 * rnd()), sp: 1.4,
+      c: [0.85, 0.45, 0.16], c1: [0.2, 0.17, 0.15], c2: [0.46, 0.44, 0.41], ck: 0.22, a: 0.9, in: 0.3, pw: 1.8, cell: RC.smokeA + Math.floor(rnd() * 4), sh: 1, vr: (rnd() - 0.5) * 0.3, keep: 1 }); }
+  for (; A.cp >= 1; A.cp--) if (age > 0.8 && age < 8) { const a = rnd() * TAU, r0 = Rf * (0.1 + 0.4 * rise) * Math.sqrt(rnd()), ph = rnd() * TAU; // the cap: puffs on a rolling torus
+    E({ x: p.x + Math.cos(a) * r0 * WS, y: p.y + (top + Math.sin(ph) * Rf * 0.13) * WS, z: p.z + Math.sin(a) * r0 * WS, vx: Math.cos(a) * (Rf * 0.12 + 40 * rnd()), vy: 30 + 40 * Math.sin(ph) + 20 * rnd(), vz: Math.sin(a) * (Rf * 0.12 + 40 * rnd()), dr: 0.55, wf: 0.5, tb: 10,
+      life: 5.5 + 3 * rnd(), s0: Rf * (0.14 + 0.06 * rnd()), s1: Rf * (0.4 + 0.18 * rnd()), sp: 1.4, c: [1, 0.62, 0.25], c1: [0.28, 0.24, 0.21], c2: p_grey(rnd), ck: 0.2, a: 0.88, in: 0.25, pw: 1.8, cell: RC.smokeA + Math.floor(rnd() * 4), sh: 1, vr: (rnd() - 0.5) * 0.4, keep: 1 }); }
+  for (; A.ba >= 1; A.ba--) if (age < 3.2) { const a = rnd() * TAU, r0 = Rf * 0.12; // the wall of dust over the ground
+    E({ x: p.x + Math.cos(a) * r0 * WS, y: p.y + 6 * WS, z: p.z + Math.sin(a) * r0 * WS, vx: Math.cos(a) * Rf * (0.35 + 0.3 * rnd()), vy: 8 + 24 * rnd(), vz: Math.sin(a) * Rf * (0.35 + 0.3 * rnd()), dr: 0.7, life: 4 + 2 * rnd(), s0: Rf * 0.1, s1: Rf * (0.3 + 0.12 * rnd()), c: DUSTC, c1: DUSTC1, c2: DUSTC1, a: 0.7, in: 0.1, pw: 1.7, cell: RC.dustA + Math.floor(rnd() * 2), sh: 0.8, keep: 1 }); }
+}
+const p_grey = (r) => { const v = 0.36 + 0.14 * r(); return [v, v, v]; };
+/** The old sprite particles of shot-fx.js (smoke, dust, ground rings) drawn the real way: the same place, speed, size and life, but as lit, billowing puffs (Ben 21.12.2026: all smoke,
+ *  dust and fog like the reference pictures). kind: 's' smoke / puff, 'd' dust, 'w' ground ring. Returns false when it is not ready (the caller then draws the old sprite). */
+function legacy(p, kind) {
+  if (!ready || PERF.on) return false;
+  const c = p.c || [0.5, 0.5, 0.5], k = kind === 's' ? 1.25 : 1.1, sc = (v) => [Math.min(1, v[0] * k), Math.min(1, v[1] * k), Math.min(1, v[2] * k)], lift = (v) => (kind === 's' ? v.map((x) => 0.2 + 0.6 * x) : v), c0 = lift(sc(c)), c1 = lift(sc(p.c1 || c)); // Ben 21.12.2026: old black smoke gets the same lit grey as all other smoke (no flat black)
+  E({ x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, g: p.g, dr: p.dr, life: p.life, s0: p.s0, s1: p.s1 ?? p.s0, rot: p.rot, vr: p.vr, c: c0, c1, c2: c1, ck: 0.4, a: Math.min(1, (p.a ?? 1) * 1.15), in: p.in || 0.06, pw: p.pw || 1.6,
+    cell: kind === 'w' ? RC.wave : kind === 'd' ? (rnd() < 0.5 ? RC.dustA : RC.dustB) : RC.smokeA + Math.floor(rnd() * 4), mode: kind === 'w' ? 2 : 0, sh: kind === 'w' ? 0.6 : 1, wf: kind === 'w' ? 0 : 0.55, keep: !!p.keep });
+  return true;
+}
 /** Dust and earth where a round strikes the ground or a body. */
 function impact(p, size, dir) {
   if (!ready || PERF.on) return;
@@ -294,6 +389,6 @@ export const realFx = {
   /** Once per frame (shot-fx.js frame): one step of every particle. */
   frame(dt) { if (ready) step(dt); },
   clear() { for (const o of pool) o.on = false; decals = []; vis.length = 0; living = 0; },
-  blast, muzzle, puff, impact, RC,
+  blast, muzzle, smallMuzzle, burn, legacy, nukeCloud, puff, impact, RC,
   stats() { return { living, drawn: vis.length, solid: SOL?.n || 0, add: ADD?.n || 0 }; },
 };

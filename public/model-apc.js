@@ -3,10 +3,10 @@
 // bribed-army olive. The cupola and gun turn to the target (tg), the gun kicks (bg). Same interface as model-zar.js: { tg, bg, ec, es, pose }.
 // Units: x forward, y sideways, z height.
 import * as THREE from 'three';
-import { parts, wheelSet, trackSet } from './model-parts.js';
+import { parts, wheelSet, trackSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
 
-const HULL = '#5d6444', HULL_L = '#6f7752', HULL_D = '#454b32', DARK = '#25271f', BLACK = '#141513', RUB = '#232325', TRACK = '#3a342c', STEEL = '#5b6064', LAMP = '#ffe2a0', GLASS = '#34464c';
+const HULL = sand('#5d6444', 0.62), HULL_L = sand('#6f7752', 0.62), HULL_D = sand('#454b32', 0.62), DARK = '#25271f', BLACK = '#141513', RUB = '#232325', TRACK = '#3a342c', STEEL = '#5b6064', LAMP = '#ffe2a0', GLASS = '#34464c';
 const both = [-1, 1], ZW = 3.0, TY = 9.6;
 const RUST = '#59402a', MUD = '#6a5a3d', CAN = '#6a6f4c', TARP = '#6c694d', BOLT = '#3f4430';
 

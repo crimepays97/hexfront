@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 
-const GREY = '#9aa1a6', LIGHT = '#cfd4d3', DARK = '#2a2e30', BLACK = '#17191a', ROLL = '#3b4144', HUB = '#6d767b', GOLD = '#d9b13a', LAMP = '#e8e1c0';
+const GREY = sand('#9aa1a6', 0.6), LIGHT = sand('#cfd4d3', 0.5), DARK = '#2a2e30', BLACK = '#17191a', ROLL = sand('#3b4144', 0.35), HUB = sand('#6d767b', 0.5), GOLD = '#d9b13a', LAMP = '#e8e1c0';
 
 /** A group that turns about a pivot: geometry is given in field coordinates and moves with it. rel = the pivot relative to the parent's pivot. */
 export function pivotGroup(parent, pivot, rel, S) {
@@ -123,7 +123,7 @@ export function camo(c, seed, pal, face, a0, a1, b0, b1, level, y = 0) {
 
 // ---------- the two armoured vehicles, built from faceted parts (docs/packages/welt-stilsprache.md) with running gear that moves ----------
 // (the helpers of model-parts.js import collector() from this file: a circular import that is fine, nothing of it runs at module level)
-import { parts, PAL, wheelSet, trackSet } from './model-parts.js';
+import { parts, PAL, wheelSet, trackSet, sand } from './model-parts.js';
 
 const SKIN = '#c9a07e', GLASS = '#1d3a46';
 const KO = Math.cos(Math.PI / 8);
@@ -180,7 +180,9 @@ function poseCommander(G, S, u, t, phase) {
 
 /** Builds the tank into group g. Returns { tg, bg, ec, es, wheels, pose }: turret group, barrel group, and pose(u, t, m) for the running gear and the crew. */
 export function buildTank({ g, mat, S, sh }) {
-  const pal = [sh.C, sh.T, sh.D], ST = PAL.STEEL, RW = 3.0, ZW = 3.6, TY = 12.2, SKY = 15.35;
+  // desert look (Ben 21.12.2026, reference: sand-coloured main battle tank in a desert town): sand body, soft patches, the team shows as small marks only
+  const GREY = '#b39a6b', LIGHT = '#d6c496', DARK = '#3a3226', ROLL = '#4d4435', HUB = '#8a7f66';
+  const pal = ['#a38b5c', '#c2ab7c', '#94804f'], ST = PAL.STEEL, RW = 3.0, ZW = 3.6, TY = 12.2, SKY = 15.35;
   const h = parts(S), hc = h.c;
 
   // ---- hull: faceted tub with a sloped glacis, engine deck, rear plate, skirts on brackets, mudguards ----
@@ -210,8 +212,14 @@ export function buildTank({ g, mat, S, sh }) {
       h.box(x0 + 3.3, s * SKY, 6.6, 0.8, 5.0, 4.0, GREY);
       for (const dx of [1.2, 5.4]) h.box(x0 + dx, s * 12.6, 0.9, 5.2, 8.45, 0.5, DARK);
       camo(hc, 31 + i * 7 + (s > 0 ? 40 : 0), pal, 'side', x0 + 0.3, x0 + 6.3, 5.3, 7.7, 0, s * (SKY + 0.43));
+      h.box(x0 + 3.3, s * (SKY + 0.45), 6.0, 0.14, 8.0, 0.8, sh.C); // team stripe on the skirt
+      h.box(x0 + 3.3, s * (SKY + 0.44), 6.5, 0.12, 5.0, 1.3, '#8a7550'); // dust at the foot of the skirt
     }
   }
+  // stowage (reference: bundles and cans on the hull): tarpaulin roll, jerrycans, ammunition crate on the engine deck
+  h.tube([-18.6, -4.2, 10.6], [-18.6, 4.2, 10.6], 1.1, 1.1, PAL.CANVAS, 8);
+  for (const y of [-6.4, -4.6]) h.bev(-15.2, y, 1.8, 1.4, 9.3, 2.4, PAL.OLIVE, 0.2);
+  h.bev(-15.4, 5.0, 3.6, 3.0, 9.3, 1.7, '#6b6a4d', 0.25);
   h.disc(9.8, 0, 9.3, 0.7, 2.2, GREY, 8); h.disc(9.8, 0, 10.0, 0.3, 1.9, LIGHT, 8); h.box(9.8, 0, 1.4, 0.5, 10.3, 0.25, DARK); // driver's hatch
   for (const y of [-2.2, 0, 2.2]) h.bev(11.9, y, 0.8, 1.4, 9.5, 0.8, GLASS, 0.12); // driver's periscopes
   camo(hc, 11, pal, 'top', -3, 12, -8.6, 8.6, 9.3);
@@ -268,6 +276,7 @@ export function buildTank({ g, mat, S, sh }) {
   t.tube([-16.4, -4.6, 11.4], [-16.4, 0.4, 11.4], 1.3, 1.3, PAL.CANVAS, 8); t.crate(-16.3, 3.2, 10.6, 0.1, 3.0, 3.6, 2.6); t.tube([-16.4, -5.0, 13.8], [-16.4, 5.0, 13.8], 0.7, 0.7, PAL.CANVAS, 6);
   for (const [x, y, hh] of [[-11.6, 5.0, 33], [-2.4, -5.0, 31]]) { t.tube([x, y, 16.2], [x, y, 17.4], 0.9, 0.9, BLACK, 6); t.tube([x, y, 17.4], [x, y, hh], 0.22, 0.14, BLACK, 4); } // masts
   camo(tc, 77, pal, 'top', -10, 6, -5.6, 5.6, 16.1);
+  t.box(-8.2, 0, 4.6, 4.6, 16.2, 0.2, sh.C); t.box(7.8, 0, 3.0, 3.0, 14.6, 0.2, sh.C); // team marks on the turret roof
   t.flush(tg, mat);
   const cmd = commander(tg, mat, S, sh, -1.5, 1, 3.0, 17.0);
   cmd.userData.crew = true; // a wreck has no crew (buildWreck)
@@ -276,13 +285,15 @@ export function buildTank({ g, mat, S, sh }) {
   const bg = new THREE.Group();
   tg.add(bg);
   const gn = parts(S, -1.5);
-  gn.tube([15, 0, 12.8], [38.4, 0, 12.8], 0.95, 0.95, DARK, 8);
-  gn.tube([15.6, 0, 12.8], [19.0, 0, 12.8], 1.85, 1.5, BLACK, 8); // dust boot
-  gn.tube([19.0, 0, 12.8], [33.5, 0, 12.8], 1.25, 1.25, ROLL, 8); // thermal sleeve
-  for (const x of [20.5, 25, 32.4]) gn.tube([x, 0, 12.8], [x + 0.5, 0, 12.8], 1.42, 1.42, BLACK, 8);
-  gn.tube([27.2, 0, 12.8], [27.9, 0, 12.8], 1.25, 1.55, ROLL, 8); gn.tube([27.9, 0, 12.8], [30.9, 0, 12.8], 1.55, 1.55, HUB, 8); gn.tube([30.9, 0, 12.8], [31.6, 0, 12.8], 1.55, 1.25, ROLL, 8); // bore evacuator
-  gn.tube([36.6, 0, 12.8], [39.5, 0, 12.8], 1.3, 1.3, BLACK, 8); gn.tube([37.6, 0, 12.8], [37.9, 0, 12.8], 1.42, 1.42, ROLL, 8); gn.tube([38.6, 0, 12.8], [38.9, 0, 12.8], 1.42, 1.42, ROLL, 8); // muzzle brake
-  gn.flush(bg, mat);
+  gn.tube([15, 0, 12.8], [38.4, 0, 12.8], 0.8, 0.8, DARK, 8);
+  gn.tube([15.6, 0, 12.8], [19.0, 0, 12.8], 1.5, 1.25, BLACK, 8); // dust boot
+  gn.tube([19.0, 0, 12.8], [33.5, 0, 12.8], 1.0, 1.0, ROLL, 8); // thermal sleeve
+  for (const x of [20.5, 25, 32.4]) gn.tube([x, 0, 12.8], [x + 0.5, 0, 12.8], 1.15, 1.15, BLACK, 8);
+  gn.tube([27.2, 0, 12.8], [27.9, 0, 12.8], 1.0, 1.3, ROLL, 8); gn.tube([27.9, 0, 12.8], [30.9, 0, 12.8], 1.3, 1.3, HUB, 8); gn.tube([30.9, 0, 12.8], [31.6, 0, 12.8], 1.3, 1.0, ROLL, 8); // bore evacuator
+  gn.tube([36.6, 0, 12.8], [39.5, 0, 12.8], 1.0, 1.0, BLACK, 8); gn.tube([37.6, 0, 12.8], [37.9, 0, 12.8], 1.15, 1.15, ROLL, 8); gn.tube([38.6, 0, 12.8], [38.9, 0, 12.8], 1.15, 1.15, ROLL, 8); // muzzle brake
+  const bgi = new THREE.Group(); // inner group for the height offset: the game resets bg.position every frame (recoil), so the offset must not live there
+  bg.add(bgi);
+  gn.flush(bgi, mat);
 
   /** Per frame (after poseUnit): wheels, sprockets and rollers turn with the distance, the links run round the loop, the road wheels bounce a little. */
   const pose = (u = {}, tt = 0, m = {}) => {
@@ -291,6 +302,11 @@ export function buildTank({ g, mat, S, sh }) {
     if (!PERF.on) roadSet.roll(dist, (i) => (i % 7 === 6 ? 0 : -mv * 0.22 * (0.5 + 0.5 * Math.sin(dist * 0.12 + i * 2.1))));
     poseCommander(cmd, S, u, tt, 0.7);
   };
+  // flatter turret (Ben 21.12.2026, reference: low wedge turret): the turret group is pressed down to K of its height above the ring; gun and crew keep their own shape
+  const K = 0.8, ring = 9.3, off = ring * (1 - K) * S;
+  tg.scale.y = K; tg.position.y = off;
+  bgi.scale.y = 1 / K; bgi.position.y = ((12.1 - 12.8) * S - off) / K; // the barrel follows the lowered mantlet
+  cmd.scale.y = 1 / K; cmd.position.y = ((15.5 - 17.0) * S - off) / K;
   return { tg, bg, ec: 1, es: 0, pose };
 }
 

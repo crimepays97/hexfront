@@ -1,4 +1,4 @@
-// shock-sfx.js - the ringing in the ears after an atomic bomb (Bene 19.12.2026): one recording (public/audio/shell-shock.wav, the first 6 s of "Shell Shocked 2 SOUND EFFECT" as mono 16-bit, shortened by Bene), played for every player and spectator at the moment of the blast (event `nukehit`), the same loudness wherever the camera is. It fades out over the last 2.5 s.
+// shock-sfx.js - the ringing in the ears after an atomic bomb (Bene 19.12.2026): one recording (public/audio/shell-shock.m4a, the first 6 s of "Shell Shocked 2 SOUND EFFECT" as mono 16-bit, shortened by Bene), played for every player and spectator at the moment of the blast (event `nukehit`), the same loudness wherever the camera is. It fades out over the last 2.5 s.
 let buf = null, loading = false;
 export const SHOCK_FADE = 2.5;
 
@@ -6,7 +6,7 @@ export const SHOCK_FADE = 2.5;
 export function preloadShock(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/shell-shock.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/shell-shock.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 /** Plays the ringing once into `dest`. False while the recording is not loaded yet (then nothing plays). */

@@ -1,5 +1,7 @@
 # Paket: Tutorial
 
+> **Stand 20.12.2026 (gegen `origin/staging` geprüft):** gebaut, der "Entwurf" unten ist umgesetzt. Commit 5bc0dd0 (14.12.2026, "Tutorial: Menü-Knopf, 21 Schritte mit Hervorhebung, fester Gegner"), `public/tutorial.js`, `public/tutorial.css`, Test `test/tutorial.test.ts`.
+
 - **Problem:** Neue Spieler sehen ein Echtzeit-Spiel mit vielen Leisten (Einheiten, Befestigungen, Taktik, Gebäude, Geld, Öl, Ticker) und wissen nicht, was sie tun müssen.
 - **Intent:** Wer das Spiel zum ersten Mal startet, lernt in wenigen Minuten, was man tun kann und tun muss, und endet in einem echten, gewonnenen Spiel.
 - **Goal:** Im Hauptmenü gibt es unter den drei Karten einen Knopf „Tutorial“. Er startet ein Spiel gegen einen **festen, vorprogrammierten Gegner**. Ein Ablauf aus Schritten führt mit kurzen Erklärungen, Hervorhebungen und Pop-ups durch Ziel, Kamera, Geld, Ticker, Einheiten bestellen, Spawn-Pfeil, Einheiten anklicken, Befestigungen, Arbeiter, Öl, Taktik, Nebel, Pause/Tempo und führt zum Sieg gegen den Gegner.
