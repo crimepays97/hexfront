@@ -2,13 +2,21 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 511,
+      "v": 512,
       "date": "2026-12-20",
       "live": false,
       "items": [
         { "k": "chg", "de": "Krasny: Öl verkauft sich zum 20-fachen Preis (vorher 25-fach).", "en": "Krasny: oil sells for 20 times the price (was 25)." },
         { "k": "chg", "de": "Krasny-Fahrzeuge brauchen mehr Öl: Tigr 3, BTR/Zar/Babushka 8, Vostok 10, Volga/Lobster 15.", "en": "Krasny vehicles use more oil: Tigr 3, BTR/Zar/Babushka 8, Vostok 10, Volga/Lobster 15." },
         { "k": "chg", "de": "Beim Schießen: Scorcher 0,5 Öl/s, Lobster zusätzlich 5 Öl/s.", "en": "While shooting: Scorcher 0.5 oil/s, Lobster 5 more oil/s." }
+      ]
+    },
+    {
+      "v": 511,
+      "date": "2026-12-20",
+      "live": false,
+      "items": [
+        { "k": "chg", "de": "Kartellboss: goldene VIP-Markierung auf der Karte in der Einheitenleiste und im Einheitenmenü.", "en": "Cartel boss: gold VIP tag on his card in the unit bar and the units menu." }
       ]
     },
     {
