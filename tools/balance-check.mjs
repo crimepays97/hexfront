@@ -9,13 +9,19 @@ import { PLAYABLE_IDS } from "../public/factions.js"
 export const WINDOWS = [5, 15, 30]; const SEED = 1, THRESH = 1.5
 export const FLEET_OIL = [0, 15, 30] // Öl/s, das die Flotte je Fenster verbrennt: 0, 10 und 20 Fahrzeuge zu je 1,5 (fuel in sim.js: Panzer 1 bis 1,5, Walze 2,5); verbrannt wird, was sonst verkauft würde
 const earned = (b) => b.st.income[0] + b.st.oilSales[0]
-export function measure(faction) {
+// Spielweisen (von-bis): wie gut ein Spieler seine Wirtschaft ausbaut. Die Grenzen sind Annahmen, keine Messung von Spielern.
+export const POLICIES = {
+  niedrig: { label: "wenig ausgebaut", workerCap: 20, oilCap: 3, research: [] },
+  mittel: { label: "solide", workerCap: 35, oilCap: 5, research: [] },
+  hoch: { label: "voll ausgebaut + Wirtschafts-Forschung", workerCap: 50, oilCap: 7, research: ["opec"] },
+}
+export function measure(faction, policy = POLICIES.hoch) {
   const b = createRt(SEED, { factions: [faction, faction] })
   const cum = []
   let tick = RT.ticks
   for (const m of WINDOWS) {
     const end = RT.ticks + m * 3600
-    for (; tick < end; tick += 300) { rtAdvance(b, tick); rtApply(b, 0, { type: "upgrade" }); rtApply(b, 0, { type: "worker" }); rtApply(b, 0, { type: "sell", n: 1_000_000 }) }
+    for (; tick < end; tick += 300) { rtAdvance(b, tick); if (b.oilLv[0] < policy.oilCap) rtApply(b, 0, { type: "upgrade" }); if (b.workers[0] < policy.workerCap) rtApply(b, 0, { type: "worker" }); for (const k of policy.research) if (!b.research[0][k] && !b.study[0][k]) rtApply(b, 0, { type: "research", key: k }); rtApply(b, 0, { type: "sell", n: 1_000_000 }) }
     rtAdvance(b, end); tick = end
     cum.push(earned(b))
   }
