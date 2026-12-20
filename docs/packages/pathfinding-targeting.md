@@ -37,7 +37,7 @@ Stand: 18.12.2026 · Zweig `pathfinding-targeting` (von `origin/staging` 94110a0
 | Schwer | `mas` Mastodon · `lob` Lobster | 1000/800 · 50/60 | `huge` (PAD 50), Mastodon: Kanone schwenkt nur ±10° (`lay`) |
 | Radpanzer/Jeeps | `btr` · `pkr` · `apc` · `tgr` | 800/800/800/750 · 60/60/80/90 | Turm dreht allein, Wanne behält Fahrt; `btr/pkr` lang |
 | Leicht | `tec` Technical · `nar` Narco-Pickup | 700/650 · 110/110 | `tec`: Drift (`drive`), `nar`: Angriffsläufe (`narRun`) |
-| Artillerie-Fahrzeug | `bab` Babushka · `vol` Volga | 1200/2000 · 90/40 | `bab` bleibt zum Laden stehen, `vol` richtet Rakete auf (`scudStep`) |
+| Artillerie-Fahrzeug | `bab` Babushka · `vol` Volga | 1200/2000 · 70/40 | `bab` bleibt zum Laden stehen, `vol` richtet Rakete auf (`scudStep`) |
 | Motorrad | `bik` Biker | 300 · 130 | eigene Fahrt (`bikeWay`, `bikeCharge`, `bikePatrol`), patrouilliert vor der Endlinie |
 | Support | `med` · `rad` · `bsv` | 400/1400/0 · 80/80/100 | `supportStep` (in der Mitte des Heeres), `bsv` fährt zum Haus des Bosses (`bossCarGoal`) |
 | Luft | `hal` · `dhe` · `vos` · `dro` · `mini` | 650/650/800/650/800 · 130/130/120/130/85 | keine Wegfindung, `patrol`, Ausweichen `airAvoid`; `mini` ist **kein** `air` in `UNITS` (Mosquito, Bodenfahrzeug-Eintrag `armor`) |
