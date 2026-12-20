@@ -138,7 +138,7 @@ function templatePolys(parts, deg, mirror, shear) { // parts: polygons in -1..1;
 function draw(parts, deg, mirror, shear) {
   const m = new Uint8Array(GW * GH);
   for (const p of templatePolys(parts, deg, mirror, shear)) scan([p], (x, y) => { m[y * GW + x] = 1; });
-  const ps = pieces(close(m));
+  const ps = pieces(m);
   return ps.length ? normal(ps) : null;
 }
 
@@ -147,7 +147,7 @@ function draw(parts, deg, mirror, shear) {
 function drawShape(id, deg) {
   const c = Math.cos((deg * Math.PI) / 180), sn = Math.sin((deg * Math.PI) / 180), S = 68, m = new Uint8Array(GW * GH);
   scan(unitPath(id).map((p) => p.map(([x, y]) => [(x * c - y * sn) * S + GW / 2, (x * sn + y * c) * S + GH / 2])), (x, y) => { m[y * GW + x] = 1; });
-  const ps = pieces(close(m));
+  const ps = pieces(m);
   return ps.length ? normal(ps) : null;
 }
 const swastika = (t, h, a = [1, 1, 1, 1]) => [R(-a[3], -t / 2, a[1], t / 2), R(-t / 2, -a[0], t / 2, a[2]), R(-t / 2, -a[0], h, -a[0] + t), R(a[1] - t, -t / 2, a[1], h), R(-h, a[2] - t, t / 2, a[2]), R(-a[3], -h, -a[3] + t, t / 2)];

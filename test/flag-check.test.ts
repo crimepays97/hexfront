@@ -15,7 +15,9 @@ const CX = 310, CY = 200;
 /** a hooked cross from bars: arm length A, thickness t, hook length H */
 const hooked = (A: number, t: number, H: number, deg = 0, mirror = false, col = "#000000", o = 1): L[] => turn([[-A, 0, A, 0], [0, -A, 0, A], [0, -A + t / 2, H, -A + t / 2], [A - t / 2, 0, A - t / 2, H], [0, A - t / 2, -H, A - t / 2], [-A + t / 2, 0, -A + t / 2, -H]], deg, mirror).map(([a, b, c, d]) => bar(CX + a, CY + b, CX + c, CY + d, t, col, o));
 
+import { beforeAll } from "vitest";
 describe("flag check: forbidden symbols", () => {
+  beforeAll(() => { forbiddenIn(design([])); forbiddenIn(design([newLayer("star5") as L])); }, 60000); // builds the templates once (about 1 s)
   it("finds a hooked cross drawn from bars, turned, mirrored, thin or thick, on a disc or not", () => {
     for (const [A, t, H] of [[90, 26, 45], [90, 40, 55], [70, 16, 40]]) for (const deg of [0, 20, 45, 70]) for (const m of [false, true]) {
       expect(forbiddenIn(design([disc(120), ...hooked(A, t, H, deg, m)]))?.id, `${A} ${t} ${H} ${deg} ${m}`).toBe("hooked-cross");
