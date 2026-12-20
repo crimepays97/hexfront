@@ -273,6 +273,44 @@ function puff(p, size, opt = {}) {
   if (!ready || PERF.on) return;
   E({ x: p.x, y: p.y, z: p.z, vx: opt.vx || 0, vy: opt.vy ?? 8, vz: opt.vz || 0, dr: opt.dr ?? 1.2, life: opt.life ?? 2.4, s0: size * 0.5, s1: size * (opt.grow ?? 2), c: opt.c || [0.78, 0.76, 0.72], c1: opt.c1 || [0.66, 0.64, 0.62], c2: opt.c2 || [0.55, 0.54, 0.52], ck: 0.3, a: opt.a ?? 0.5, in: 0.06, pw: 2.2, cell: opt.cell ?? (rnd() < 0.5 ? RC.smokeA : RC.smokeC), sh: 1, vr: (rnd() - 0.5) * 0.8, wf: 1, tb: 6, fl: 0.4 });
 }
+/** A burning vehicle or wreck: a tall, thin column of dark smoke that curls up and leans with the wind, brown at its foot where the fire lights it, charcoal in the middle,
+ *  grey and thin at the top (reference pictures of Ben, 21.12.2026); a few sparks. Called once per frame and fire: p = the foot of the flames (drawing coordinates), size = radius of the foot
+ *  in field units (wreck 14), power 0..1.5 (wreck 0.7, a vehicle on fire 1), dt = seconds. It keeps its own clock per place, so the puffs are even whatever the frame rate. */
+const burnAcc = new Map();
+function burn(p, size, power, dt) {
+  if (!ready || PERF.on) return;
+  const key = Math.round(p.x / (6 * WS)) * 7919 + Math.round(p.z / (6 * WS));
+  let acc = (burnAcc.get(key) || 0) + dt * (9 + 6 * power) * budget();
+  if (burnAcc.size > 48) burnAcc.clear();
+  for (; acc >= 1; acc -= 1) {
+    const j = Math.floor(rnd() * 4), a = rnd() * 6.283, rr = rnd() * size * 0.4;
+    E({ x: p.x + Math.cos(a) * rr * WS, y: p.y + size * 0.5 * WS, z: p.z + Math.sin(a) * rr * WS, vx: (rnd() - 0.5) * 8, vy: 34 + 26 * rnd() + 12 * power, vz: (rnd() - 0.5) * 8, dr: 0.15, wf: 1, tb: 10,
+      life: 7 + 3.5 * rnd(), s0: size * (0.8 + 0.3 * rnd()), s1: size * (3.0 + 1.4 * rnd()), sp: 1.4, c: [0.26, 0.18, 0.12], c1: [0.075, 0.07, 0.065], c2: [0.34, 0.34, 0.34], ck: 0.22,
+      a: 0.92 * Math.min(1, 0.5 + power), in: 0.45, pw: 2.0, cell: RC.smokeA + j, sh: 1, vr: (rnd() - 0.5) * 0.3 });
+  }
+  burnAcc.set(key, acc);
+  if (rnd() < dt * 3 * power) { const a = rnd() * 6.283; E({ x: p.x, y: p.y + size * 0.4 * WS, z: p.z, vx: Math.cos(a) * 14, vy: 40 + 60 * rnd(), vz: Math.sin(a) * 14, g: 40, dr: 0.5, wf: 1, life: 0.9 + 0.9 * rnd(), s0: size * 0.07, s1: size * 0.03, c: [1, 0.85, 0.45], c1: [1, 0.4, 0.08], c2: [0.3, 0.05, 0.02], ck: 0.4, a: 1, add: true, cell: RC.star }); }
+}
+/** The flash of a small arm (rifle, machine gun, minigun): a narrow white-yellow core, a short ragged cone, a few sparks and a wisp of blue-grey smoke. p = muzzle, d = unit direction, F = flash size (field units). */
+function smallMuzzle(p, d, F) {
+  if (!ready || PERF.on) return;
+  const sx = -d.z, sz = d.x, at = (t) => ({ x: p.x + d.x * t * WS, y: p.y + d.y * t * WS, z: p.z + d.z * t * WS });
+  const f = at(F * 0.25);
+  E({ x: f.x, y: f.y, z: f.z, life: 0.05, s0: F * 0.55, s1: F * 1.1, c: [1, 0.98, 0.9], a: 1, add: true, cell: RC.flash, keep: 1 });
+  E({ x: f.x, y: f.y, z: f.z, life: 0.07, s0: F * 1.0, s1: F * 1.7, c: [1, 0.8, 0.42], a: 0.8, add: true, cell: RC.star, rot: rnd() * 6, keep: 1 });
+  E({ x: f.x, y: f.y, z: f.z, life: 0.14, s0: F * 2.2, s1: F * 3.2, c: [1, 0.6, 0.25], a: 0.22, pw: 1.4, add: true, cell: RC.glow, keep: 1 });
+  for (let j = 0, n = 2 + Math.floor(rnd() * 2); j < n; j++) { const v = 220 + 380 * rnd(); E({ x: f.x, y: f.y, z: f.z, vx: (d.x + (rnd() - 0.5) * 0.5) * v + sx * (rnd() - 0.5) * 60, vy: (d.y + (rnd() - 0.3) * 0.45) * v, vz: (d.z + (rnd() - 0.5) * 0.5) * v + sz * (rnd() - 0.5) * 60, g: 420, dr: 1, life: 0.14 + 0.2 * rnd(), s0: F * 0.05, s1: F * 0.018, c: [1, 0.92, 0.6], c1: [1, 0.45, 0.1], c2: [0.3, 0.08, 0.02], ck: 0.4, a: 1, add: true, cell: RC.star }); }
+  if (rnd() < 0.55) E({ x: f.x, y: f.y, z: f.z, vx: d.x * 26 + (rnd() - 0.5) * 6, vy: d.y * 26 + 7 + 6 * rnd(), vz: d.z * 26 + (rnd() - 0.5) * 6, dr: 1.6, wf: 1, tb: 6, life: 1.1 + 0.8 * rnd(), s0: F * 0.3, s1: F * (1.0 + 0.5 * rnd()), c: [0.74, 0.76, 0.8], c1: [0.62, 0.63, 0.66], c2: [0.55, 0.55, 0.55], ck: 0.3, a: 0.3, in: 0.05, pw: 2, cell: RC.smokeD, sh: 1, vr: (rnd() - 0.5) * 0.8 });
+}
+/** The old sprite particles of shot-fx.js (smoke, dust, ground rings) drawn the real way: the same place, speed, size and life, but as lit, billowing puffs (Ben 21.12.2026: all smoke,
+ *  dust and fog like the reference pictures). kind: 's' smoke / puff, 'd' dust, 'w' ground ring. Returns false when it is not ready (the caller then draws the old sprite). */
+function legacy(p, kind) {
+  if (!ready || PERF.on) return false;
+  const c = p.c || [0.5, 0.5, 0.5], k = kind === 's' ? 1.25 : 1.1, sc = (v) => [Math.min(1, v[0] * k), Math.min(1, v[1] * k), Math.min(1, v[2] * k)], c0 = sc(c), c1 = sc(p.c1 || c);
+  E({ x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, g: p.g, dr: p.dr, life: p.life, s0: p.s0, s1: p.s1 ?? p.s0, rot: p.rot, vr: p.vr, c: c0, c1, c2: c1, ck: 0.4, a: Math.min(1, (p.a ?? 1) * 1.15), in: p.in || 0.06, pw: p.pw || 1.6,
+    cell: kind === 'w' ? RC.wave : kind === 'd' ? (rnd() < 0.5 ? RC.dustA : RC.dustB) : RC.smokeA + Math.floor(rnd() * 4), mode: kind === 'w' ? 2 : 0, sh: kind === 'w' ? 0.6 : 1, wf: kind === 'w' ? 0 : 0.55, keep: !!p.keep });
+  return true;
+}
 /** Dust and earth where a round strikes the ground or a body. */
 function impact(p, size, dir) {
   if (!ready || PERF.on) return;
@@ -294,6 +332,6 @@ export const realFx = {
   /** Once per frame (shot-fx.js frame): one step of every particle. */
   frame(dt) { if (ready) step(dt); },
   clear() { for (const o of pool) o.on = false; decals = []; vis.length = 0; living = 0; },
-  blast, muzzle, puff, impact, RC,
+  blast, muzzle, smallMuzzle, burn, legacy, puff, impact, RC,
   stats() { return { living, drawn: vis.length, solid: SOL?.n || 0, add: ADD?.n || 0 }; },
 };

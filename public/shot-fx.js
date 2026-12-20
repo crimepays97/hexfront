@@ -145,6 +145,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   dyn.add(SOL.mesh, ADD.mesh);
   if (REAL) realFx.attach({ dyn, limits: FX_LIMITS }); // real
   const api = { slow: 1, old: OFF, limits: FX_LIMITS, stats: { add: 0, solid: 0, parts: 0 } };
+  api.burn = (p, size, power, dt) => { if (REAL && realFx.ready) realFx.burn(p, size, power, dt); }; // real: the column of smoke of a fire (real-fx.js burn)
   let clock = 0; // seconds of effect time (runs slower with api.slow, for the freeze pictures)
 
   // ----- anchors -----
@@ -191,9 +192,11 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   const pool = Array.from({ length: FX_LIMITS.pool }, () => ({ on: false })); let cursor = 0, living = 0;
   const rnd = Math.random; // looks only: nothing here is compared between the two browsers
   /** One particle; positions in drawing coordinates, speeds and sizes in field units (per second). */
+  const STUB = {}; // what emit() returns for a particle that real-fx.js took over
   function emit(p) {
     // performance mode: no smoke and no dust (blood and fire stay)
     if (PERF.on && !p.add && (p.c === DUST || ((p.cell === CELL.smoke || p.cell === CELL.dust || p.cell === CELL.puff) && p.c[1] > 0.2))) return null;
+    if (REAL && realFx.ready && !p.add && (p.cell === CELL.smoke || p.cell === CELL.puff || p.cell === CELL.dust || (p.cell === CELL.wave && p.mode === 2)) && realFx.legacy(p, p.cell === CELL.dust ? 'd' : p.cell === CELL.wave ? 'w' : 's')) return STUB; // real: smoke, dust and ground rings as lit puffs (real-fx.js legacy)
     if (living >= FX_LIMITS.pool) { if (!p.keep) return null; }
     for (let i = 0; i < pool.length; i++) {
       const o = pool[(cursor + i) % pool.length];
@@ -275,6 +278,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (spec.ring) groundRing(p, 6, 34, 0.5, DUST, 0.35);
     if (spec.thump) emit({ x: p.x, y: p.y, z: p.z, vx: d.x * 40, vy: d.y * 40, vz: d.z * 40, life: 0.6, s0: 8, s1: 30, c: [0.93, 0.93, 0.9], a: 0.8, cell: CELL.ring, dr: 3 });
     if (spec.big && REAL && realFx.ready) realFx.muzzle(p, d, spec.fl * 0.6, spec.big); // real: fireball, smoke and dust of a cannon (real-fx.js)
+    else if (!spec.big && !spec.tube && spec.fl && REAL && realFx.ready) realFx.smallMuzzle(p, d, spec.fl * 0.55); // real: core, sparks and a wisp of smoke of a small arm
     else if (spec.big) { // a cannon: jets out of both sides of the muzzle brake, a smoke ring that runs ahead, the dust under the barrel jumps
       const k = spec.big, sx = -d.z, sz = d.x;
       if (!spec.up) for (const s of [-1, 1]) for (let j = 0; j < 5; j++) emit({ x: p.x, y: p.y, z: p.z, vx: (sx * s * (150 + 60 * j) + d.x * 40) * k, vy: 10 * j, vz: (sz * s * (150 + 60 * j) + d.z * 40) * k, dr: 5, life: 0.16 + 0.05 * j, s0: 12 * k, s1: 30 * k, c: HOT, c1: [1, 0.45, 0.1], a: 0.9, add: true, cell: CELL.puff });
