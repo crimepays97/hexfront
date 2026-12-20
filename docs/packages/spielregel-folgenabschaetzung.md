@@ -1,5 +1,7 @@
 # Paket: Teamregel Folgenabschaetzung bei neuen Spielmechaniken (Plan, noch nicht gebaut)
 
+> **Stand 20.12.2026 (gegen `origin/staging` geprüft):** gebaut, nicht mehr "noch nicht gebaut". Regel "Sinnprobe für Sonderregeln, Balance als Spannweite" in Commit 93b3216, Admin-Ausnahme in cc909bd, Test `test/grundregeln.test.ts` auf `staging`.
+
 Gilt fuer alle, die am Spielverhalten arbeiten (Menschen und KI-Sitzungen), gleichermassen. Ziel ist eine einfache, nachvollziehbare Spiellogik, nicht mehr Regeln.
 
 ## PIG
