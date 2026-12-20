@@ -78,7 +78,7 @@ export interface AdminData {
   featRows: number;
   started: { n: number };
   /** Rank points: how many ranked matches and players, and everybody with points (banned ones too) so that the admin can take an account out of the board. */
-  rank: { matches: number; players: number; list: { uid: string; name: string; rating: number; games: number; banned: boolean }[] };
+  rank: { matches: number; players: number; aborted: number; abortedRanked: number; list: { uid: string; name: string; rating: number; games: number; banned: boolean }[] };
 }
 
 export interface RankRow { uid: string; name: string; avatar: string | null; rating: number; games: number; wins: number; losses: number; place: number }
@@ -129,6 +129,8 @@ export class Stats extends DurableObject<Env> {
       for (const col of ["ranked INTEGER NOT NULL DEFAULT 0", "rdelta REAL", "rafter REAL"]) {
         try { sql.exec(`ALTER TABLE matches ADD COLUMN ${col}`); } catch { /* already there */ }
       }
+      // matches that broke off because of the server (deploy, error, room lost): never counted, never rated; one row per match (Ben 20.12.2026)
+      sql.exec("CREATE TABLE IF NOT EXISTS aborted_matches (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, kind TEXT NOT NULL, names TEXT NOT NULL, uids TEXT NOT NULL, ranked INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL, ver INTEGER)");
       sql.exec("CREATE INDEX IF NOT EXISTS users_rating ON users (rating DESC)");
       sql.exec("CREATE INDEX IF NOT EXISTS matches_pair ON matches (uid, opp_uid, ts)");
       sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
@@ -197,6 +199,11 @@ export class Stats extends DurableObject<Env> {
     this.ctx.storage.sql.exec("DELETE FROM live WHERE started < ?", Date.now() - 7 * 86_400_000);
   }
 
+  /** A match the server broke off (not a player's fault): marked "aborted", changes neither the statistics nor the rank points. */
+  recordAborted(r: { id: string; kind: string; names: string[]; uids: (string | null)[]; ranked: boolean; reason: string; ver: number }): void {
+    this.ctx.storage.sql.exec("INSERT OR IGNORE INTO aborted_matches (id, ts, kind, names, uids, ranked, reason, ver) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", r.id, Date.now(), r.kind, JSON.stringify(r.names), JSON.stringify(r.uids), r.ranked ? 1 : 0, r.reason, r.ver);
+  }
+
   /** A finished match with a player who is not signed in (counted once per match id). */
   recordGuest(r: { id: string; kind: string; names: string[]; guests: number; facs: (string | null)[]; winner: number; dur: number; ver: number; mask?: number }): void {
     this.ctx.storage.sql.exec("INSERT OR IGNORE INTO guest_matches (id, ts, kind, names, guests, facs, winner, dur, ver, gmask) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.id, Date.now(), r.kind, JSON.stringify(r.names), r.guests, JSON.stringify(r.facs), r.winner, Math.max(0, Math.round(r.dur)), r.ver, r.mask ?? null);
@@ -263,6 +270,7 @@ export class Stats extends DurableObject<Env> {
       timeline: all.map((m) => [m.ts, m.kind.startsWith("bot") ? 1 : 0, m.dur, m.winner]), ...extra,
       rank: {
         matches: num("SELECT COUNT(DISTINCT id) AS n FROM matches WHERE ranked = 1"), players: num("SELECT COUNT(*) AS n FROM users WHERE rgames > 0"),
+        aborted: num("SELECT COUNT(*) AS n FROM aborted_matches"), abortedRanked: num("SELECT COUNT(*) AS n FROM aborted_matches WHERE ranked = 1"),
         list: (sql.exec("SELECT uid, name, rating, rgames, rban FROM users WHERE rgames > 0 OR rban = 1 ORDER BY rating DESC LIMIT 200").toArray() as { uid: string; name: string; rating: number; rgames: number; rban: number }[]).map((r) => ({ uid: r.uid, name: r.name, rating: Math.round(r.rating), games: r.rgames, banned: !!r.rban })),
       },
     };

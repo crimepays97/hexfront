@@ -144,11 +144,22 @@ Entschieden (gilt für den Bau, hat Vorrang vor den Vorschlägen oben):
 8. **Matchhistorie (neu, von Ben):** Jeder Spieler bekommt eine bessere Matchhistorie, in der man **Ranked und Unranked filtern** kann, Siege und Niederlagen sieht und sich ein Spiel nochmal in den Statistiken ansehen kann. Das gibt es heute teilweise (`stats-view.js`, `showMatchEnd` mit `readonly`, acht Filter laut `CLAUDE.md`); es kommt ein Filter „Ranked / Unranked / Alle“ dazu, dazu die Rating-Änderung je Spiel.
 9. **Admin-Sperre:** Ben kann Konten aus der Rangliste nehmen und deren Punkte per `rank_log` zurückrechnen.
 
+**Entscheidungen Ben 20.12.2026:**
+- **Server-Abbruch zählt nicht:** Bricht ein Spiel durch den Server ab (Deploy, Serverfehler, Raum verloren; nicht ein Spieler, der geht), wird es nicht gewertet: kein Rating-Wechsel, keine Historienzeile, als „abgebrochen“ markiert.
+- **Ranked nur mit Discord:** bleibt Pflicht, Gäste werden nie gewertet.
+
+**Gebaut (Branch `orch/ranking-rules`, auf `staging` ab V401):**
+- Server-Abbruch erkannt in `game-room.ts` (`dropCheck`): ein laufendes Spiel Mensch gegen Mensch gilt als abgebrochen, wenn beide Verbindungen innerhalb von `DROP_TOGETHER_MS` (5 s) wegfallen oder der Close-Code 1011 bis 1014 (Serverfehler/Neustart) ist. Dann `g.aborted`, `g.counted = true` (spätere „over“-Meldungen zählen nie), `Stats.recordAborted` (Tabelle `aborted_matches`, Spalte `ranked`), Zustandsfeld `aborted`. Admin-Seite zeigt „Abgebrochen durch Server (nicht gewertet)“ und „davon Ranked“. Messprotokoll-Eintrag `ranking-abbruch`.
+- Gäste: schon erzwungen. `/api/match?ranked=1` ohne Anmeldung gibt 401 (`index.ts`); `settle()` setzt `ranked` nur mit beiden Konten, `Stats.record` rechnet nur mit `r.uids[0] && r.uids[1]`; ein Gast im Ranked-Raum macht das Spiel unranked (Test `test/rt-abort.mjs`, Fall 3).
+- Ein Spieler, der allein geht, ist kein Server-Abbruch: Heute wird das Spiel dann nicht gezählt, weil die zweite Siegermeldung fehlt (`settle()` wartet), also ohne Markierung.
+
+**Noch nicht gebaut (Ben 18.12., Punkt 6):** Aufgeben-Knopf samt Bestätigung, „Trennung nach über 1 Minute: der Rest-Spieler gewinnt“, Anti-Farming-Hinweis im Spiel. Dafür fehlt im Code jede Grundlage (`grep` nach forfeit/aufgeben: keine Treffer).
+
 **Offen:**
-- Wie erkennt der Server „Server-Disconnect“ gegen „Spieler trennt“? (Im Code noch nicht geprüft: `game-room.ts` kennt Verbindungen pro Sitz, `online()`; ob ein Raum-Neustart/Alarm unterscheidbar ist, muss vor dem Bau geklärt werden.)
-- Rating-Boden (Anzeige ab 100) ja/nein, nicht gefragt (Vorschlag: nur Anzeige).
-- Ranked nur mit Discord-Konto (Annahme: ja, Gäste haben keine Historie).
-- Dass Aufgabe/Trennung nach 1 Minute den Rest-Spieler gewinnen lässt, führt zu „Gewinn durch Gegner-Abbruch“: wird das mit voller Punktzahl gewertet? (Annahme: ja.)
+- **Rating-Boden** (Anzeige nie unter 100, Rechnung läuft weiter): nicht entschieden. Vorschlag: nur Anzeige.
+- Trennt ein Spieler in den ersten 60 s, zählt das Spiel nicht (Annahme, von Ben nicht bestätigt; heutiges Verhalten ohnehin „nicht gezählt“).
+- Gewinn durch Gegner-Abbruch mit voller Punktzahl (Annahme: ja), erst relevant, wenn die Aufgabe-Regel gebaut wird.
+- Die 5-Sekunden-Regel für „beide gleichzeitig“ ist eine KI-Annahme und am echten Deploy nicht gemessen.
 
 ## Bau-Plan (erst nach Bens Antworten; Push nur auf `staging`, VERSION hochzählen)
 
@@ -167,5 +178,6 @@ Speicherabschätzung (Annahme, nicht gemessen): `users` +24 Byte je Spieler; `ra
 
 ## Stand
 
-- Recherche: fertig (Quellen oben, Lücken benannt). Simulation: fertig, nicht im Repo. Bau: **nicht begonnen**.
-- Geprüft gegen: `src/stats.ts`, `src/game-room.ts` (settle, Zeilen ~495–530), `src/index.ts` (Schnellsuche), `public/start.js`, `CLAUDE.md`, Simulation `sim.mjs` · Offen: Antworten von Ben (siehe unten), Primärquellen zu Glicko-Konstanten und USCF-Formel lesen vor dem Bau, Verhalten bei Disconnect im Code nicht geprüft.
+- Recherche und Simulation: fertig. Bau: Ranking V401 (Rangpunkte, Ranked-Suche, Leaderboard, Admin-Sperre, Nachrechnen) auf `staging`; Server-Abbruch-Regel 20.12.2026 auf Branch `orch/ranking-rules` (nicht gepusht).
+- Tests: `test/rt-abort.mjs` (Server), `test/rt-rank.mjs`, `npx vitest run`.
+- Geprüft gegen: `src/game-room.ts`, `src/stats.ts`, `src/index.ts`, `src/lobby.ts`, `public/rank.js`, `CLAUDE.md` · Offen: siehe „Offen“ oben.

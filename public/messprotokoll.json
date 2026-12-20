@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "ranking-abbruch",
+      "at": "",
+      "version": 515,
+      "title": "Abbruch durch den Server zählt nicht (Ranking)",
+      "before": "Brach ein Spiel durch einen Serverfehler oder Deploy ab, kam keine Meldung beider Browser zustande: das Spiel wurde nie gezählt, aber auch nicht erfasst.",
+      "now": "Fallen in einem laufenden Spiel Mensch gegen Mensch beide Verbindungen innerhalb von 5 s weg (oder kommt ein Server-Close-Code 1011 bis 1014), gilt es als abgebrochen: keine Statistik, keine Rangpunkte, eigene Zählung auf der Admin-Seite (Abschnitt Rangliste: Abgebrochen, davon Ranked).",
+      "note": "Zeitpunkt auf main offen (wird beim Rüberziehen eingetragen). Ein einzelner Spieler, der geht, wird nicht als Abbruch erfasst. Frühere Abbrüche lassen sich nicht nachtragen."
+    },
+    {
       "id": "ranking",
       "at": "2026-12-18T19:30:00+01:00",
       "version": 401,
