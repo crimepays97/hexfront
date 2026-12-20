@@ -3,8 +3,9 @@
 // Units are field units like models3d.js: x forward, y sideways, z height, tyres at z = 0.
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
+import { sand } from './model-parts.js';
 
-const BODY = '#3a403c', BODY_D = '#2c312e', PANEL = '#454c47', DISH = '#d9dcd8', DISH_D = '#c9cdc8';
+const BODY = sand('#3a403c', 0.35), BODY_D = sand('#2c312e', 0.35), PANEL = sand('#454c47', 0.35), DISH = '#d9dcd8', DISH_D = '#c9cdc8';
 const GLASS = '#232c33', BLACK = '#141414', STEEL = '#565c60', CHROME = '#aeb2b0', LAMP = '#efe8c4', RED = '#8e2a20';
 const WHEEL = 4.6;
 const AXLES = [14.5, -11, -18];  // the first one steers
