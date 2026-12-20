@@ -2,11 +2,12 @@
 // Aufruf: node tools/balance-check.mjs
 // Messmodell (bewusst einfach, es misst die Wirtschaft, nicht das Gefecht): jede Fraktion allein auf der Karte, kein Gegner, kein Bot.
 // Standard-Eroeffnung: alle 5 Sekunden Oelturm-Stufe (nur wer einen Turm hat) und einen Arbeiter kaufen, solange Geld und Platz reichen.
-// Nicht erfasst: Haeuser und Schutzgeld (Kartell lebt davon), Forschung, Einheitenkauf, Oelverbrauch durch Fahrzeuge (das Oel wird hier immer ganz verkauft). Auffaelligkeit ist ein Befund fuer den Auftraggeber, kein Fehler.
-import { createRt, RT, rtAdvance, rtApply } from "../public/rt.js"
+// Nicht erfasst: Haeuser und Schutzgeld (Kartell lebt davon), Forschung, Einheitenkauf, die tatsaechliche Flotte (der Oelverbrauch ist ein fester Abzug, Annahme FLEET_OIL). Auffaelligkeit ist ein Befund fuer den Auftraggeber, kein Fehler.
+import { createRt, oilPriceOf, RT, rtAdvance, rtApply } from "../public/rt.js"
 import { PLAYABLE_IDS } from "../public/factions.js"
 
 const WINDOWS = [5, 15, 30], SEED = 1, THRESH = 1.5
+const FLEET_OIL = [0, 15, 30] // Öl/s, das die Flotte je Fenster verbrennt: 0, 10 und 20 Fahrzeuge zu je 1,5 (fuel in sim.js: Panzer 1 bis 1,5, Walze 2,5); verbrannt wird, was sonst verkauft würde
 const earned = (b) => b.st.income[0] + b.st.oilSales[0]
 export function measure(faction) {
   const b = createRt(SEED, { factions: [faction, faction] })
@@ -19,15 +20,17 @@ export function measure(faction) {
     cum.push(earned(b))
   }
   const per = cum.map((c, i) => (c - (i ? cum[i - 1] : 0)) / (WINDOWS[i] - (i ? WINDOWS[i - 1] : 0)) / 60) // $/s je Fenster
-  return { workers: b.workers[0], per }
+  const oilShare = b.st.oilSales[0] / Math.max(1, earned(b)) // nur wer hauptsächlich vom Ölverkauf lebt, verliert durch verbranntes Öl Einkommen
+  const net = per.map((v, i) => (oilShare > 0.5 ? v - FLEET_OIL[i] * oilPriceOf(b, 0) : v))
+  return { workers: b.workers[0], per, net }
 }
 export function table() {
   const rows = PLAYABLE_IDS.map((f) => ({ f, ...measure(f) }))
-  const med = WINDOWS.map((_, i) => { const v = rows.map((r) => r.per[i]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)] })
-  const lines = ["| Fraktion | Arbeiter | $/s 0-5 min | $/s 5-15 min | $/s 15-30 min | Auffällig (Faktor zum Median, Schwelle " + THRESH + ") |", "|---|---|---|---|---|---|"]
+  const med = WINDOWS.map((_, i) => { const v = rows.map((r) => r.net[i]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)] })
+  const lines = ["| Fraktion | Arbeiter | $/s 0-5 min | $/s 5-15 min | $/s 15-30 min | netto nach Ölverbrauch (" + FLEET_OIL.join("/") + " Öl/s) 0-5 / 5-15 / 15-30 | Auffällig (netto, Faktor zum Median, Schwelle " + THRESH + ") |", "|---|---|---|---|---|---|---|"]
   for (const r of rows) {
-    const flags = r.per.map((v, i) => { const q = v / med[i]; return q > THRESH || q < 1 / THRESH ? `${WINDOWS[i]} min: ×${q.toFixed(2)}` : null }).filter(Boolean)
-    lines.push(`| ${r.f} | ${r.workers} | ${r.per.map((v) => Math.round(v)).join(" | ")} | ${flags.join("; ") || "–"} |`)
+    const flags = r.net.map((v, i) => { const q = v / med[i]; return q > THRESH || q < 1 / THRESH ? `${WINDOWS[i]} min: ×${q.toFixed(2)}` : null }).filter(Boolean)
+    lines.push(`| ${r.f} | ${r.workers} | ${r.per.map((v) => Math.round(v)).join(" | ")} | ${r.net.map((v) => Math.round(v)).join(" / ")} | ${flags.join("; ") || "–"} |`)
   }
   return lines.join("\n")
 }
