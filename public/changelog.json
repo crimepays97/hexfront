@@ -2,10 +2,16 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 518,
+      "v": 519,
       "date": "2026-12-20",
       "live": false,
-      "items": [{"k": "chg", "de": "Im HQ-Modus: Explosionsrauch als begrenzte Sandwolke, Feuerball ohne harte Kante, Staub in Wolken.", "en": "HQ mode: explosion smoke is a bounded sand cloud, fireballs have no hard edge, dust rises in clouds."}]
+      "items": [
+        {"k": "chg", "de": "HQ-Modus: Explosionen, Feuer und Staub neu (Rauch begrenzt, Feuerball ohne harte Kante).", "en": "HQ mode: new explosions, fire and dust (bounded smoke, fireballs without hard edge)."},
+        {"k": "chg", "de": "Linse und Mündungslicht überarbeitet: weicheres Streulicht und Lichtschein an Waffen.", "en": "Lens and muzzle light reworked: softer flares and light glow at weapons."},
+        {"k": "fix", "de": "Einheitenübersicht ruckelt nicht mehr: die Menü-Demo pausiert dahinter.", "en": "Unit overview no longer lags: the menu demo pauses behind it."},
+        {"k": "fix", "de": "Fahrzeuge weichen Häusern aus, Sanitäts-LKW bleiben nicht mehr stehen.", "en": "Vehicles steer around houses, ambulances no longer get stuck."},
+        {"k": "fix", "de": "Server-Abbruch zählt nicht fürs Ranking.", "en": "A server abort does not count for the ranking."}
+      ]
     },
     {
       "v": 516,

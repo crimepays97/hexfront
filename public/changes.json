@@ -1,7 +1,109 @@
 {
-  "updated": "2026-12-19T17:07:54+00:00",
+  "updated": "2026-12-20T22:58:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "einheitenuebersicht-lag",
+      "status": "test",
+      "version": 519,
+      "theme": "Oberfläche",
+      "icon": "🪖",
+      "title": "Einheitenübersicht ruckelt nicht mehr",
+      "what": "Wenn die Einheitenübersicht im Hauptmenü offen ist, wird die Menü-Demo dahinter nicht mehr berechnet und gezeichnet.",
+      "try": "Hauptmenü öffnen, „Alle Einheiten“ aufrufen und durch die Fraktionsseiten blättern und scrollen: Es soll flüssig laufen, auch auf einem schwachen Rechner. Schließen: die Demo läuft wieder.",
+      "why": "Ben: Die Einheitenübersicht lief im Menü mit hohem Lag, weil die Demo dahinter weiter simuliert wurde.",
+      "details": [
+        "Die Demo pausiert (keine Simulation, kein Zeichnen), solange das Overlay offen ist (game.js, eine Zeile)",
+        "Keine Änderung am Spiel selbst"
+      ],
+      "commits": [
+        {
+          "sha": "53656f8",
+          "text": "Menü-Demo hinter der Einheitenübersicht wird nicht mehr simuliert und gezeichnet."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-20T22:58:00+01:00",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
+    {
+      "id": "fahrzeuge-vorausschau",
+      "status": "test",
+      "version": 519,
+      "theme": "Gefecht",
+      "icon": "🚚",
+      "title": "Fahrzeuge weichen Häusern aus, Sanitäts-LKW bleiben nicht stehen",
+      "what": "Fahrzeuge schauen auf ihrer Fahrspur ein Stück voraus und weichen Häusern früher aus, in scharfen Kurven bremsen sie. Sanitäts-LKW stehen nicht mehr dauerhaft still.",
+      "try": "Bot-Spiel in der Stadt starten, Fahrzeuge (z. B. Sanitäts-LKW, BTR, Sarja) durch enge Straßen schicken: sie sollen nicht an Hausecken hängen bleiben und nicht ruckartig zurücksetzen.",
+      "why": "Ben: Fahrzeuge blieben an Häusern hängen, Sanitäts-LKW standen zu oft still.",
+      "details": [
+        "Vorausschauende Spur in sim.js und city.js; gemessen mit tools/vehicle-measure.mjs (Wandkontakte Marsch)",
+        "Test test/vehicle-lookahead.test.ts, Paket docs/packages/vehicle-lookahead.md",
+        "Die Werte (Vorausschau-Länge, Bremsstärke) hat die KI gewählt"
+      ],
+      "commits": [
+        {
+          "sha": "92a5d7e",
+          "text": "Vorausschauende Spur gegen Häuser, Bremsen in scharfen Kurven, Sanitäts-LKW ohne Dauerstillstand."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-20T22:58:00+01:00",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
+    {
+      "id": "ranking-abbruch",
+      "status": "test",
+      "version": 519,
+      "theme": "Ranking",
+      "icon": "🏆",
+      "title": "Server-Abbruch zählt nicht fürs Ranking",
+      "what": "Bricht ein Spiel Mensch gegen Mensch durch den Server ab (beide Verbindungen weg oder Server-Close-Code), gibt es keine Rangpunkte und keine Statistik. Das Nachrechnen der Punkte wertet nur Spiele aus der Ranked-Suche, nie Einladungsspiele.",
+      "try": "Auf /admin im Abschnitt Rangliste: „Abgebrochen, davon Ranked“ ansehen. Ein Ranked-Spiel beenden und prüfen, dass die Punkte wie gewohnt kommen; Konto sperren/entsperren: Einladungsspiele zählen danach nicht.",
+      "why": "Ben: Server-Abbruch oder Deploy darf niemandem Rangpunkte kosten oder schenken.",
+      "details": [
+        "Neue Zählung aborted_matches und Spalte rsearch (stats.ts), Eintrag im Messprotokoll (Zeitpunkt auf main wird beim Rüberziehen eingetragen)",
+        "Tests test/rt-abort.mjs und test/rt-rank.mjs",
+        "Ein einzelner Spieler, der geht, ist kein Abbruch"
+      ],
+      "commits": [
+        {
+          "sha": "0aeb87e",
+          "text": "Server-Abbruch zählt nicht, Admin-Zählung, Test rt-abort."
+        },
+        {
+          "sha": "a674803",
+          "text": "Nachrechnen wertet nur Spiele aus der Ranked-Suche."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-20T22:58:00+01:00",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
+    {
+      "id": "cloudflare-schreibsparen",
+      "status": "test",
+      "version": 519,
+      "theme": "Server",
+      "icon": "☁️",
+      "title": "Weniger Schreibvorgänge pro Spiel (Cloudflare Free)",
+      "what": "Der Spielserver schreibt weniger in den Speicher: eine Zeile je Aktion, kein Schreiben bei unverändertem Beitritt. Der Browser wartet bei Verbindungsabbruch mit wachsendem Abstand, bevor er sich neu verbindet.",
+      "try": "Ein Spiel normal spielen (auch Verbindung kurz trennen und wieder holen): nichts soll sich anders anfühlen. Zahlen: node tools/count-writes.mjs <dir> <port> 344.",
+      "why": "Ben: Der kostenlose Cloudflare-Plan hat ein Tageslimit für Schreibvorgänge.",
+      "details": [
+        "Messung mit tools/count-writes.mjs, Paket cloudflare-sparen.md",
+        "Kein sichtbarer Unterschied im Spiel erwartet"
+      ],
+      "commits": [
+        {
+          "sha": "3529ff8",
+          "text": "Eine Zeile je Aktion, kein Schreiben bei unverändertem Beitritt, Reconnect-Backoff, Messwerkzeug."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-20T22:58:00+01:00",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
     {
       "id": "forschung-spalten",
       "status": "test",
@@ -140,7 +242,7 @@
     {
       "id": "hq-feuer-nacharbeit",
       "status": "test",
-      "version": 518,
+      "version": 519,
       "theme": "Optionen",
       "icon": "✨",
       "title": "Feuer neu, HQ-Effekte nachgebessert",
@@ -154,10 +256,10 @@
         "Bildkante bei nahem Zoom kam von den Wolkenschatten (cloud-shade.js)",
         "Offen: Atombombe, Kasten am Ziel des Flammenstrahls, Staub beim Einschlag"
       ],
-      "commits": ["534ece7","e282d8b","b5d4890","40d3ad9"],
-      "history": [{"id": "hq-explosion-staub-nacharbeit", "version": 518, "theme": "Optionen", "icon": "✨", "title": "HQ-Explosion: Rauch begrenzt, Feuer ohne harte Kante, Staub in Wolken", "what": "Im HQ-Modus bleibt der Explosionsrauch eine begrenzte sandfarbene Wolke, der Feuerball (auch Atombombe) hat keine harte Bodenkante mehr, Staub steigt als mehrere Wolken auf, weisse Streifen am Boden sind weg.", "try": "HQ wählen, Bot-Spiel starten, Granaten und Bomben einschlagen lassen und nah heranzoomen: Rauch, Feuerball-Rand und Staub am Boden ansehen.", "why": "Ben: Bildabnahme-Mängel bei Explosion, Feuer und Staub.", "details": ["Atombombe: Feuerball ohne harte Bodenkante (flame-kit.js)", "Kosten je HQ-Modul gemessen (test/hq-cost-modules.mjs)"], "commits": ["534ece7","e282d8b","b5d4890","40d3ad9"]}],
+      "commits": ["534ece7","e282d8b","b5d4890","40d3ad9","3ba6caf"],
+      "history": [{"id": "hq-explosion-staub-nacharbeit", "version": 518, "theme": "Optionen", "icon": "✨", "title": "HQ-Explosion: Rauch begrenzt, Feuer ohne harte Kante, Staub in Wolken", "what": "Im HQ-Modus bleibt der Explosionsrauch eine begrenzte sandfarbene Wolke, der Feuerball (auch Atombombe) hat keine harte Bodenkante mehr, Staub steigt als mehrere Wolken auf, weisse Streifen am Boden sind weg.", "try": "HQ wählen, Bot-Spiel starten, Granaten und Bomben einschlagen lassen und nah heranzoomen: Rauch, Feuerball-Rand und Staub am Boden ansehen.", "why": "Ben: Bildabnahme-Mängel bei Explosion, Feuer und Staub.", "details": ["Atombombe: Feuerball ohne harte Bodenkante (flame-kit.js)", "Kosten je HQ-Modul gemessen (test/hq-cost-modules.mjs)"], "commits": ["534ece7","e282d8b","b5d4890","40d3ad9"]}, {"id": "hq-linse-licht-nacharbeit", "version": 519, "theme": "Optionen", "icon": "✨", "title": "Linse und Mündungslicht überarbeitet", "what": "Das Streulicht der Linse ist weicher, das Mündungsfeuer an Waffen leuchtet halb so stark und wärmer (Teamfarbe bleibt), Blitze nahe der Kamera sind gedämpft.", "try": "HQ wählen, Bot-Spiel starten, nah an schießende Einheiten zoomen: Lichtschein an der Waffe und Streulicht der Linse ansehen, nichts soll das Bild überstrahlen.", "why": "Ben: Linse und Mündungslicht waren zu hart und zu hell.", "details": ["lens.js und dyn-light.js (Werte von der KI gewählt)"], "commits": ["3ba6caf"]}],
       "created": "2026-12-19T11:25:59.895Z",
-      "updated": "2026-12-20T22:30:00+01:00"
+      "updated": "2026-12-20T22:58:00+01:00"
     },
     {
       "id": "einheitenuebersicht-fraktionen-gleich",
