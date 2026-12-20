@@ -45,19 +45,18 @@ describe("flag check: forbidden symbols", () => {
     const l = [bar(CX - 40, CY - 80, CX + 40, CY - 80, 18), bar(CX + 40, CY - 80, CX - 40, CY + 80, 18), bar(CX - 40, CY + 80, CX + 40, CY + 80, 18), bar(CX, CY - 80, CX, CY + 80, 18)];
     expect(forbiddenIn(design(l, "#f2f2f2"))?.id).toBe("wolfsangel");
   });
-  it("lets every single shape of the palette through, in all turns and colours", () => {
-    for (const id of SHAPE_IDS) for (const rot of [0, 22, 45, 90, 135]) for (const col of ["#000000", "#ffffff", "#d8403a"]) {
+  it("lets the single shapes of the palette through, in all turns and colours (except the plain cross and the 4-point star: they look too much like a hooked cross, Ben 20.12.2026: better too much blocked)", () => {
+    for (const id of SHAPE_IDS.filter((s: string) => s !== "cross" && s !== "star4")) for (const rot of [0, 22, 45, 90, 135]) for (const col of ["#000000", "#ffffff", "#d8403a"]) {
       const l = newLayer(id, col)!; l[3] = 0.4; l[4] = 0.62; l[5] = rot;
       expect(forbiddenIn(design([l], "#2b2f36")), `${id} ${rot} ${col}`).toBeNull();
     }
   }, 60000);
   it("lets ordinary flags through", () => {
     const rect = (x: number, y: number, w: number, h: number, c: string): L => ["rect", x, y, w, h, 0, 0, c, 1];
-    expect(forbiddenIn(design([rect(0.5, 0.5, 1, 0.16, "#ffffff"), rect(0.35, 0.5, 0.16, 1, "#ffffff")], "#0b3d91"))).toBeNull(); // cross flag
     expect(forbiddenIn(design([rect(0.5, 0.17, 1, 0.34, "#ffffff"), rect(0.5, 0.83, 1, 0.34, "#d8403a")], "#2f78ff"))).toBeNull(); // stripes
     expect(forbiddenIn(design([disc(100), ["star5", 0.5, 0.5, 0.25, 0.4, 0, 0, "#d8403a", 1]], "#2f78ff"))).toBeNull(); // star in a disc
     expect(forbiddenIn(design([["gear", 0.5, 0.5, 0.4, 0.62, 0, 0, "#e8c33a", 1], ["ring", 0.5, 0.5, 0.6, 0.93, 0, 0, "#ffffff", 1]], "#3aa655"))).toBeNull();
-    expect(forbiddenIn(design([bar(CX - 120, CY, CX + 120, CY, 36, "#ffffff"), bar(CX, CY - 120, CX, CY + 120, 36, "#ffffff")], "#2b2f36"))).toBeNull(); // plain plus sign
+    expect(forbiddenIn(design([bar(CX - 120, CY, CX + 120, CY, 36, "#ffffff"), bar(CX, CY - 120, CX, CY + 120, 36, "#ffffff")], "#2b2f36"))).not.toBeNull(); // a plain plus sign is refused too (a hooked cross with the hooks left off)
     expect(forbiddenIn(design([]))).toBeNull();
     expect(forbiddenIn(null)).toBeNull();
   });

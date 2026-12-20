@@ -143,6 +143,7 @@ function draw(parts, deg, mirror, shear) {
 }
 
 /** a: how far the four arms reach (top, right, bottom, left), 1 = full; hand drawn crosses have arms of different length */
+/** a: how far the four arms reach (top, right, bottom, left), 1 = full; hand drawn crosses have arms of different length */
 /** A palette shape (as the designer draws it), turned: the harmless things a hooked cross could be mistaken for. */
 function drawShape(id, deg) {
   const c = Math.cos((deg * Math.PI) / 180), sn = Math.sin((deg * Math.PI) / 180), S = 68, m = new Uint8Array(GW * GH);
@@ -156,20 +157,16 @@ const ssRunes = (t, gap, a) => [...sigRune(-0.5 - gap / 2, t, a), ...sigRune(0.5
 const wolfsangelZ = (t) => [...stroke([[-0.6, -1], [0.6, -1], [-0.6, 1], [0.6, 1]], t), ...stroke([[0, -1], [0, 1]], t)];
 const wolfsangelHook = (t) => [...stroke([[0, -1], [0, 1]], t), ...stroke([[0, -1], [0.7, -0.45]], t), ...stroke([[0, 1], [-0.7, 0.45]], t)];
 
-/** Where a piece counts as a sign: half of the template covered (Ben 20.12.2026: better a little too much blocked than a little too little). The harmless look-alikes below keep the false alarms down. */
-const MIN = 0.5;
+/** Where a piece counts as a sign: six tenths of the template covered (Ben 20.12.2026: better a little too much blocked than a little too little; no exceptions for look-alikes, kept simple). Anything that is mostly solid (stars, gears, discs) is dropped before, see `sol`. */
+const MIN = 0.6;
 /** The signs the check knows. min = how much of the template the piece must be (overlap of both pictures, 0..1). */
 export const SIGNS = [
-  { id: 'hooked-cross', de: 'Hakenkreuz', en: 'Hooked cross', min: MIN, decoy: () => { const o = []; for (const t of [0.14, 0.22, 0.3, 0.4, 0.5]) for (let d = 0; d < 90; d += 5) o.push(draw([R(-1, -t / 2, 1, t / 2), R(-t / 2, -1, t / 2, 1)], d, false, 0)); return o; }, make: () => { const o = []; for (const t of [0.16, 0.26, 0.38]) for (const h of [0.3, 0.45, 0.8]) for (const m of [false, true]) for (let d = 0; d < 90; d += 5) for (const sh of d === 0 || d === 45 ? [0, -25, 25] : [0]) o.push(draw(swastika(t, h), d, m, sh)); for (let bits = 1; bits < 15; bits++) for (const t of [0.22, 0.34]) for (const m of [false, true]) for (let d = 0; d < 90; d += 15) o.push(draw(swastika(t, 0.55, [0, 1, 2, 3].map((i) => (bits >> i) & 1 ? 0.7 : 1)), d, m, 0)); return o; } },
+  { id: 'hooked-cross', de: 'Hakenkreuz', en: 'Hooked cross', min: MIN, make: () => { const o = []; for (const t of [0.16, 0.26, 0.38]) for (const h of [0.3, 0.45, 0.8]) for (const m of [false, true]) for (let d = 0; d < 90; d += 5) for (const sh of d === 0 || d === 45 ? [0, -25, 25] : [0]) o.push(draw(swastika(t, h), d, m, sh)); for (let bits = 1; bits < 15; bits++) for (const t of [0.22, 0.34]) for (const m of [false, true]) for (let d = 0; d < 90; d += 15) o.push(draw(swastika(t, 0.55, [0, 1, 2, 3].map((i) => (bits >> i) & 1 ? 0.7 : 1)), d, m, 0)); return o; } },
   { id: 'ss-runes', de: 'SS-Runen', en: 'SS runes', pair: true, min: MIN, make: () => { const o = []; for (const t of [0.16, 0.26, 0.36]) for (const g of [0.2, 0.5]) for (const a of [0.7, 1, 1.3]) for (let d = -20; d <= 20; d += 5) o.push(draw(ssRunes(t, g, a), d, false, 0)); return o; } },
   { id: 'wolfsangel', de: 'Wolfsangel', en: 'Wolf\'s hook', min: MIN, make: () => { const o = []; for (const t of [0.2, 0.34]) for (let d = -20; d <= 20; d += 5) for (const f of [wolfsangelZ, wolfsangelHook]) for (const m of [false, true]) o.push(draw(f(t), d, m, 0)); return o; } },
 ];
-let palette = null;
-// harmless look-alikes: every palette shape, and crosses off the middle that run to the edge (Nordic cross flags)
-const nordic = (x, t) => [R(-1, -t / 2, 1, t / 2), R(x - t / 2, -1, x + t / 2, 1)];
-const paletteDecoys = () => (palette ??= [...Object.keys(SHAPES).flatMap((id) => Array.from({ length: 6 }, (_, i) => drawShape(id, i * 15))), ...[-0.6, -0.4, -0.2, 0].flatMap((x) => [0.14, 0.22, 0.3].map((t) => draw(nordic(x, t), 0, false, 0)))]);
 let templates = null;
-const tpl = () => (templates ??= SIGNS.map((s) => ({ t: s.make().filter(Boolean).map(pic), decoy: [...(s.decoy?.() ?? []), ...paletteDecoys()].filter(Boolean).map(pic) })));
+const tpl = () => (templates ??= SIGNS.map((s) => ({ t: s.make().filter(Boolean).map(pic), })));
 
 /** The first forbidden sign in the design as a SIGNS entry, or null. */
 export function forbiddenIn(d, report) { // report: optional array, gets [sign id, best overlap] for every piece (for tuning)
@@ -190,14 +187,13 @@ export function forbiddenIn(d, report) { // report: optional array, gets [sign i
     for (const c of cands) {
       if (budget-- <= 0) return null;
       const n = pic(normal(c));
-      if (n.n > N * N * 0.8 || n.n < N * N * 0.1 || n.sol > 0.8) continue; // a whole field, a speck or a plain blob is not a sign (hooked cross, runes and hooks are all full of gaps)
+      if (n.n > N * N * 0.8 || n.n < N * N * 0.1 || n.sol > 0.75) continue; // a whole field, a speck or a plain blob is not a sign (hooked cross, runes and hooks are all full of gaps)
       // the overlap only counts when the piece is about as hollow as the template (a star or a gear overlaps a cross a lot but is much more solid)
       for (let s = 0; s < SIGNS.length; s++) {
         if (!!SIGNS[s].pair !== (c.length === 2)) continue;
         let best = 0; for (const t of T[s].t) { const v = iou(n.m, t.m); if (v > best && Math.abs(n.sol - t.sol) <= 0.1) best = v; }
-        let dec = 0; if (best >= SIGNS[s].min) for (const t of T[s].decoy) dec = Math.max(dec, iou(n.m, t.m)); // a plain plus sign looks like a hooked cross with short hooks: it is the plus sign when that fits better
-        if (report) report.push([SIGNS[s].id, +best.toFixed(3), +dec.toFixed(3)]);
-        if (best >= SIGNS[s].min && best + 0.03 >= dec) return SIGNS[s];
+        if (report) report.push([SIGNS[s].id, +best.toFixed(3)]);
+        if (best >= SIGNS[s].min) return SIGNS[s];
       }
     }
   }
