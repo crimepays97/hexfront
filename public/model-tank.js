@@ -180,7 +180,9 @@ function poseCommander(G, S, u, t, phase) {
 
 /** Builds the tank into group g. Returns { tg, bg, ec, es, wheels, pose }: turret group, barrel group, and pose(u, t, m) for the running gear and the crew. */
 export function buildTank({ g, mat, S, sh }) {
-  const pal = [sh.C, sh.T, sh.D], ST = PAL.STEEL, RW = 3.0, ZW = 3.6, TY = 12.2, SKY = 15.35;
+  // desert look (Ben 21.12.2026, reference: sand-coloured main battle tank in a desert town): sand body, soft patches, the team shows as small marks only
+  const GREY = '#b39a6b', LIGHT = '#d6c496', DARK = '#3a3226', ROLL = '#4d4435', HUB = '#8a7f66';
+  const pal = ['#a38b5c', '#c2ab7c', '#94804f'], ST = PAL.STEEL, RW = 3.0, ZW = 3.6, TY = 12.2, SKY = 15.35;
   const h = parts(S), hc = h.c;
 
   // ---- hull: faceted tub with a sloped glacis, engine deck, rear plate, skirts on brackets, mudguards ----
@@ -210,6 +212,7 @@ export function buildTank({ g, mat, S, sh }) {
       h.box(x0 + 3.3, s * SKY, 6.6, 0.8, 5.0, 4.0, GREY);
       for (const dx of [1.2, 5.4]) h.box(x0 + dx, s * 12.6, 0.9, 5.2, 8.45, 0.5, DARK);
       camo(hc, 31 + i * 7 + (s > 0 ? 40 : 0), pal, 'side', x0 + 0.3, x0 + 6.3, 5.3, 7.7, 0, s * (SKY + 0.43));
+      h.box(x0 + 3.3, s * (SKY + 0.45), 6.0, 0.14, 8.0, 0.8, sh.C); // team stripe on the skirt
     }
   }
   h.disc(9.8, 0, 9.3, 0.7, 2.2, GREY, 8); h.disc(9.8, 0, 10.0, 0.3, 1.9, LIGHT, 8); h.box(9.8, 0, 1.4, 0.5, 10.3, 0.25, DARK); // driver's hatch
@@ -268,6 +271,7 @@ export function buildTank({ g, mat, S, sh }) {
   t.tube([-16.4, -4.6, 11.4], [-16.4, 0.4, 11.4], 1.3, 1.3, PAL.CANVAS, 8); t.crate(-16.3, 3.2, 10.6, 0.1, 3.0, 3.6, 2.6); t.tube([-16.4, -5.0, 13.8], [-16.4, 5.0, 13.8], 0.7, 0.7, PAL.CANVAS, 6);
   for (const [x, y, hh] of [[-11.6, 5.0, 33], [-2.4, -5.0, 31]]) { t.tube([x, y, 16.2], [x, y, 17.4], 0.9, 0.9, BLACK, 6); t.tube([x, y, 17.4], [x, y, hh], 0.22, 0.14, BLACK, 4); } // masts
   camo(tc, 77, pal, 'top', -10, 6, -5.6, 5.6, 16.1);
+  t.box(-8.2, 0, 4.6, 4.6, 16.2, 0.2, sh.C); t.box(7.8, 0, 3.0, 3.0, 14.6, 0.2, sh.C); // team marks on the turret roof
   t.flush(tg, mat);
   const cmd = commander(tg, mat, S, sh, -1.5, 1, 3.0, 17.0);
   cmd.userData.crew = true; // a wreck has no crew (buildWreck)
