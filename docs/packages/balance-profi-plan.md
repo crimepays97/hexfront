@@ -98,3 +98,8 @@ Umgesetzt: Pakete 2 bis 5 (Umgebungsvariablen `AKMUL`, `HELIHP`, `FRANGE`, `EXTR
 - Abstand staerkste/schwaechste Fraktion (Armeen): heute 0,85, P1 0,49, P2 0,46, P3 0,44, P4 0,36, P5 0,21.
 - Ergebnis: `docs/balance/hexfront-balance-bericht.pdf` (10 Seiten, `node tools/balance-einheiten.mjs` erzeugt ihn und den 17-Seiten-Detailbericht). Gesamt 83.630 simulierte Kaempfe.
 - Offen: Menschentest (Ben/Bene), Entscheidung E1 bis E5 im Bericht, Krasny-Spaetphase, neue Luftabwehr-Karte.
+
+## Runde 4 (21.12.2026): Wuensche aus dem Anruf
+- Regel "Balance in kleinen Schritten" (CLAUDE.md Punkt 10, `docs/regeln/balance.md` 6 und 7): Spielregel, gilt auch fuer Bene. Auf `main` nur mit Zustimmung beider bzw. Admin-Ausnahme Ben.
+- Bericht Seite 3: Staerkenprofil ueber die Spielphase (Budget als Stellvertreter), Bot-Einkommen Minute 6/9, Schwierigkeit gemessen statt geschaetzt, Kompetenz-Leiter. Seite 10: Tabelle "Was Bots nicht testen koennen".
+- Grenze: Kompetenz-Leiter nur 6 Partien je Feld; Schwierigkeit ist ein Vorschlag, aendert nur die Anzeige und wird erst nach dem Menschentest gesetzt.
