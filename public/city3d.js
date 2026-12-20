@@ -21,6 +21,7 @@ import { PERF } from './perf.js';
 import { hqMat, hqCloth } from './hq-tex.js';
 import { mv } from './world-kit.js';
 import { HOUSE, houseComplexes } from './houses.js';
+import { topBox } from './house-up.js'; // the top roof of a house: from two storeys up it is smaller and sits against a corner, the flag must stand on it (Ben 20.12.2026: flags floated one storey above the lower roof)
 import { flameAnchor } from './flame-kit.js'; // flames over fire pits and in clay ovens
 
 const DESERT = {
@@ -560,7 +561,7 @@ export function buildCity(city) {
   const mains = new Set(houseComplexes(city).main); // one flag per complex of houses, on its biggest building
   items.forEach((it, id) => {
     const c = it.c; if (c.stall || !mains.has(id)) return;
-    const r = seeded(c.seed + 311), kind = Math.floor(r() * 3), g = new THREE.Group(), sx = (r() < 0.5 ? -1 : 1) * c.hw * 0.55 * WS, sz = (r() < 0.5 ? -1 : 1) * c.hh * 0.55 * WS;
+    const r = seeded(c.seed + 311), kind = Math.floor(r() * 3), g = new THREE.Group(), tb = topBox(c), sx = (tb.x - c.x) * WS + (r() < 0.5 ? -1 : 1) * tb.hw * 0.55 * WS, sz = (tb.y - c.y) * WS + (r() < 0.5 ? -1 : 1) * tb.hh * 0.55 * WS;
     const top = c.fl * FL * S + 0.05, rec = { g, kind, ph: r() * 6.28, sx, sz, top, mats: [], sw: null, pole: null };
     if (kind === 0) { // flag on a pole
       g.add(bar(0.025, FLAGH, 0.025, 0, FLAGH / 2, 0)); const f = cloth(0.62, 0.4, FM.none); f.position.y = FLAGH - 0.22; g.add(f); rec.sw = f; rec.cl = [f];
@@ -570,7 +571,7 @@ export function buildCity(city) {
       const f = cloth(0.34, 0.64, FM.none); f.position.set(0.02, FLAGH * 0.88 - 0.33, 0.0); g.add(f); rec.sw = f; rec.cl = [f];
       for (const rx of [0.045, 0.19, 0.335]) g.add(bar(0.012, 0.034, 0.03, rx, FLAGH * 0.88 - 0.006, 0)); g.add(bar(0.03, 0.03, 0.03, 0.305, FLAGH * 0.88, 0)); { const st = bar(0.2, 0.012, 0.012, 0.09, FLAGH * 0.8, 0); st.rotation.z = 0.72; g.add(st); } g.add(bar(0.045, 0.03, 0.045, 0, 0.015, 0)); // three rings on the arm, its end knob, a strut under the arm, a foot
     } else { // awning: slanted stripes in turn cloth colour and cream, two short posts
-      const w = Math.min(c.hw * 1.1, 110) * WS, n = 6, sw = w / n; rec.cl = [];
+      const w = Math.min(tb.hw * 0.9, 110) * WS, n = 6, sw = w / n; rec.cl = [];
       for (let i = 0; i < n; i++) { const m = sized(new THREE.Mesh(UNITBOX, FM.none), sw * 0.98, 0.02, 0.4); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
       g.add(bar(0.02, 0.26, 0.02, -w / 2 + 0.02, 0.13, -0.17)); g.add(bar(0.02, 0.26, 0.02, w / 2 - 0.02, 0.13, -0.17));
     }
