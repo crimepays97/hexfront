@@ -458,6 +458,8 @@ export function createRenderer(cv) {
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
   const lodV = new THREE.Vector3();
+  const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad']); // vehicles that get the far stage (crew away, running gear frozen)
+  let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
   let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
   function unitFade(e, a) {
     if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
@@ -1304,6 +1306,13 @@ export function createRenderer(cv) {
           const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }
+        if (VFAR.has(u.t) && !u.ghost) { // a vehicle that is small on the screen: no crew, running gear stands still (poseUnit); the selected one never
+          const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z);
+          const px = (40 * Q * WS * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd); // a vehicle is about 40 field units long
+          lodV.set(mw[12], mw[13], mw[14]).project(camera);
+          const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_VEH_PX + 8 : px < LOD_VEH_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
+          e.lod = far;
+        }
         poseUnit(e, u, t);
         unitFade(e, (st.fade ? st.fade.get(u) ?? 1 : 1) * (u.cam ? (u.team === ME ? 0.34 : 0.2) + 0.06 * Math.sin(now / 420 + u.id) : 1)); // a camouflaged Hedge sniper (Volksheer) shimmers see-through
         if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
@@ -1448,7 +1457,7 @@ export function createRenderer(cv) {
   R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
   { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = debris.clear;
-  window.__hf3d = { craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
+  window.__hf3d = { craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)), lodVeh: (v) => (v === undefined ? LOD_VEH_PX : (LOD_VEH_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }

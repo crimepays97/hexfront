@@ -4,10 +4,10 @@
 // Look at it: /gallery.html?k=lob,mas&true=1
 // Units are field units: x forward, y sideways, z height. Same interface as buildTank: { tg, bg, ec, es, pose }.
 import * as THREE from 'three';
-import { parts, wheelSet, trackSet } from './model-parts.js';
+import { parts, wheelSet, trackSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
 
-const HULL = '#3d3a37', BLOCK = '#57514b', BARE = '#80766a', DARK = '#2a2827', BLACK = '#141414', TRACK = '#35302c', CLEAT = '#544a40';
+const HULL = sand('#3d3a37', 0.55), BLOCK = sand('#57514b', 0.55), BARE = sand('#80766a', 0.55), DARK = '#2a2827', BLACK = '#141414', TRACK = '#35302c', CLEAT = '#544a40';
 const RUB = '#1c1c1d', RUST = '#6b4128', LAMP = '#ffd98a', GLASS = '#c9932e', WHITE = '#e6e1d6';
 const SIZE = 0.648;
 

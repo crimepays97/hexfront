@@ -3,10 +3,10 @@
 // three bogies of paired road wheels a side under a volute suspension, three return rollers, sprocket in front. Bribed-army olive.
 // Same size and interface as model-zar.js: { tg, bg, ec, es, pose }. Units: x forward, y sideways, z height.
 import * as THREE from 'three';
-import { parts, wheelSet, trackSet } from './model-parts.js';
+import { parts, wheelSet, trackSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
 
-const HULL = '#5a6140', HULL_L = '#6c7550', HULL_D = '#444a30', DARK = '#25271f', BLACK = '#141513', RUB = '#232325', TRACK = '#3a342c', STEEL = '#5b6064', LAMP = '#ffe2a0', STAR = '#d8d2b4';
+const HULL = sand('#5a6140', 0.62), HULL_L = sand('#6c7550', 0.62), HULL_D = sand('#444a30', 0.62), DARK = '#25271f', BLACK = '#141513', RUB = '#232325', TRACK = '#3a342c', STEEL = '#5b6064', LAMP = '#ffe2a0', STAR = '#d8d2b4';
 const both = [-1, 1], ZW = 3.6, TY = 10.6;
 const GLASS = '#34464c', RUST = '#5a3d27', MUD = '#6b5a3c', CAN = '#6a6f4c', TARP = '#6e6a4e', WELD = '#4d5436';
 

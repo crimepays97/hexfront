@@ -2,10 +2,10 @@
 // cab with a mesh-guarded windscreen, sandbags and tyres as extra armour, and an open drum-ring turret with a heavy MG on a pipe stand.
 // Same size, same turret centre (OX 14) and muzzle height (z 35) as the BTR, same interface: { tg, bg, ec, es, pose }.
 import * as THREE from 'three';
-import { parts, wheelSet } from './model-parts.js';
+import { parts, wheelSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
 
-const STEEL = '#7b7f80', STEEL_D = '#5d6163', STEEL_L = '#92948f', RAW = '#a39b8a', RUST = '#7a4a2b', RUST_D = '#5a3520', RUST_L = '#94603a';
+const STEEL = sand('#7b7f80', 0.5), STEEL_D = sand('#5d6163', 0.5), STEEL_L = sand('#92948f', 0.5), RAW = '#a39b8a', RUST = '#7a4a2b', RUST_D = '#5a3520', RUST_L = '#94603a';
 const DARK = '#2a2a2a', BLACK = '#131313', RUB = '#202022', TREAD = '#36363a', BAG = '#b6a37a', BAG_D = '#9c8a62', GLASS = '#1d2428';
 const WELD = '#3d3a36', WOOD = '#8a6a3c', CAN = '#6c6f3a', LAMP = '#ffe2a0', RIM = '#8d4a2a', RIM2 = '#6d7468';
 const SIZE = 0.57, both = [-1, 1];

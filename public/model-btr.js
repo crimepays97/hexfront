@@ -2,10 +2,10 @@
 // with firing slits, eight big wheels, a small conical turret with a heavy machine gun well forward, smoke tubes behind it, grilles on the stern.
 // Units are field units: x forward, y sideways, z height. Same interface as buildTank: { tg, bg, ec, es, pose }.
 import * as THREE from 'three';
-import { parts, wheelSet } from './model-parts.js';
+import { parts, wheelSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
 
-const HULL = '#56603f', HULL_L = '#667049', HULL_D = '#414a30', DARK = '#272a22', BLACK = '#131413', RUB = '#232325', TREAD = '#37373a';
+const HULL = sand('#56603f', 0.62), HULL_L = sand('#667049', 0.62), HULL_D = sand('#414a30', 0.62), DARK = '#272a22', BLACK = '#131413', RUB = '#232325', TREAD = '#37373a';
 const RUST = '#6f4527', STEEL = '#60666a', LAMP = '#ffe2a0', WHITE = '#e8e6da', WOOD = '#b08a42';
 const SIZE = 0.57, both = [-1, 1];
 /** where the two side guns stick out (kit units; y is mirrored) */

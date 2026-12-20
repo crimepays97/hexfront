@@ -474,6 +474,19 @@ export function poseUnit(m, u, t) {
     d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
   }
   if (d.radar) d.radar.rotation.y = -t / 400;
+  // a vehicle that is small on the screen (m.lod, set by render3d.js): its crew leaves the scene and its running gear stands still. The scene graph
+  // (about thirty bones in every crew rig) was the main cost of many vehicles: measured 21.12.2026, updateMatrixWorld and its friends took a third of the frame.
+  if (!d.legs && m.lod !== undefined) {
+    const far = !!m.lod;
+    if (far !== !!m.vfar) {
+      m.vfar = far;
+      if (!m.crewN) { m.crewN = []; const walk = (o) => { for (const c of o.children) { if (c.userData && c.userData.crew) m.crewN.push([c, o]); else walk(c); } }; walk(m.group); }
+      for (const [c, par] of m.crewN) { if (far) par.remove(c); else par.add(c); }
+      if (!m.gearN) { m.gearN = []; m.group.traverse((o) => { if (o.isInstancedMesh && o.castShadow) m.gearN.push(o); }); }
+      for (const o of m.gearN) o.castShadow = !far; // the shadow of wheels and track links is not seen from afar: half of the draw calls of a shadow pass less
+    }
+    if (far) return;
+  }
   if (d.pose) d.pose(u, t, m); // the model's own moving parts (crew, reloading, tracks, wheels): see the model file
 }
 
