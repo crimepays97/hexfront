@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
 
-const PAINT = '#101114', PAINT_L = '#1f2126', CHROME = '#c9ced4', GLASS = '#0a0d10', TRIM = '#060607', INSIDE = '#2a2522', LED = '#f2f0e4', RED = '#9c1f18', RUB = '#131314';
+const PAINT = '#0d0f14', PAINT_L = '#2a303c', CHROME = '#c9ced4', GLASS = '#0a0d10', TRIM = '#060607', INSIDE = '#2a2522', LED = '#f2f0e4', RED = '#9c1f18', RUB = '#131314';
 const R = 5.6, WX = [17.6, -16.4], WY = 10;
 const both = [-1, 1];
 
@@ -58,13 +58,12 @@ export function buildSuv({ g, mat, S, sh }) {
     h.box(-27.35, s * 8.4, 0.6, 1.5, 9.4, 0.3, TRIM); h.box(-27.35, s * 8.4, 0.6, 1.5, 15, 0.3, TRIM); h.box(-27.35, s * 8.4, 0.6, 1.5, 20.6, 0.3, TRIM); // the tail lamps in three sections
     h.box(-24, s * 9.62, 2.6, 0.2, 9, 2.6, TRIM); // fuel flap (left) and its twin panel
   }
-  for (const x of [-22, -8, 6]) { h.box(x, 0, 1.2, 15.6, 24.9, 0.5, CHROME); for (const s of both) h.box(x, s * 7.4, 1.6, 1, 24.4, 0.6, TRIM); } // cross bars of the roof rack
-  h.box(-2, 0, 9, 9.6, 24.42, 0.12, GLASS); h.box(-2, 0, 9.6, 10.2, 24.4, 0.08, TRIM); // tinted sunroof
+  h.box(-2, 0, 9, 9.6, 24.42, 0.12, GLASS);
+  h.box(-8.4, 0, 36, 15, 24.4, 0.1, PAINT_L); // glossy roof highlight (Ben 21.12.2026: a luxury SUV, not an expedition vehicle)
+ h.box(-2, 0, 9.6, 10.2, 24.4, 0.08, TRIM); // tinted sunroof
   h.hull([[-23, -0.5, 24.4], [-23, 0.5, 24.4], [-20, -0.4, 24.4], [-20, 0.4, 24.4], [-23.4, 0, 26.2]], TRIM); // shark-fin antenna
   h.box(-27.1, 0, 0.5, 8, 23.2, 0.7, RED); h.limb([-27, -5.4, 15.2], [-27.2, 1.6, 15.6], 0.3, TRIM); // high brake light, rear wiper
   h.box(29.15, 0, 0.2, 5.2, 3.3, 1.5, '#d9d6c8'); h.box(-29.2, 0, 0.2, 5.2, 6.6, 1.5, '#d9d6c8'); // number plates
-  h.box(27.2, 0, 4, 12, 2.9, 0.8, '#8c9096'); for (const y of [-3, 0, 3]) h.box(28.2, y, 1.6, 0.5, 3.1, 0.7, TRIM); // skid plate under the nose
-  h.box(-29.6, 0, 1.6, 1.6, 3.6, 1.2, '#8c9096'); h.rod([-30.4, 0, 4.8], [-30.4, 0, 5.8], 0.7, 0.7, CHROME, 6); // tow hitch with its ball
   for (const x of WX) h.rod([x, -9, R], [x, 9, R], 0.8, 0.8, '#3a3d41', 6); // axles
   h.rod([-16.4, 0, R], [17.6, 0, R], 0.6, 0.6, '#3a3d41', 6); h.box(-16.4, 0, 3.6, 3.4, R - 1.6, 3.2, '#3a3d41'); // drive shaft and differential
   h.flush(g, mat);
