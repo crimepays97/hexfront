@@ -1317,6 +1317,7 @@ export function createRenderer(cv) {
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }
         if (VFAR.has(u.t) && !u.ghost) { // a vehicle that is small on the screen: no crew, running gear stands still (poseUnit); the selected one never
+          if (e.farOn) { e.group.updateMatrix(); e.group.matrixWorld.multiplyMatrices(e.group.parent.matrixWorld, e.group.matrix); } // a resting far vehicle (far-batch.js) has no world matrix of its own: take it from its position
           const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z);
           const px = (40 * Q * WS * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd); // a vehicle is about 40 field units long
           lodV.set(mw[12], mw[13], mw[14]).project(camera);

@@ -19,3 +19,8 @@
 - Profil vorher: ca. 40 % Zeichenaufruf-Overhead (getParameters, setProgram, renderBufferDirect). Gewinn bisher nur ca. 10 %: Rest sind updateMatrixWorld der versteckten Gruppen und Soldaten (naechster Hebel: Matrixpflege der Fern-Gruppen abschalten).
 - Schritt 4 (Vertex-Animation): zurueckgestellt, bis Schritt 3 den Rest gezeigt hat; Soldaten sind nicht Teil dieses Pilots.
 - Schritt 5 (Standardregel fuer neue Fahrzeuge): offen. Hinweis fuer die Regel: ein Teil mit `userData.noFar` oder mit Material-Array/SkinnedMesh bleibt ausserhalb des Batches.
+
+### Runde 2 (21.12.2026): Vorlage statt Einzelteile
+- far-batch.js backt je Fahrzeugart und Team EINE Vorlage: alle Teile gleichen Materials (auch Raeder und Kettenglieder) zu einer Geometrie; jedes Fern-Fahrzeug = eine Instanz je Material. Versteckte Fern-Gruppen aktualisieren ihre Matrizen nicht mehr (`matrixWorldAutoUpdate=false`); `shot-fx.js where()` weckt sie fuer den Moment eines Schusses, `render3d.js` rechnet die Weltmatrix fuer die Nah/Fern-Entscheidung aus der Position.
+- Messung N=400 (Median/P95 ms): feld 9,7/12,0 · zoom6 10,6/13,3 · zoom10 11,3/13,8. Vollsuite 687/687.
+- Zoom 6/10 zeigt kaum Gewinn: dort sind die Fahrzeuge nah (Besatzung, Knochen). Der naechste Hebel ist die Nah-Stufe = Vertex-Animation der Besatzung (grosser Umbau, Soldaten und Besatzung teilen das Rig).

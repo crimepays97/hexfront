@@ -183,7 +183,14 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   // the scene then. For him the muzzle is taken from where he stands and which way he faces - at that size it is a pixel or two.
   const inScene = (o) => { for (let q = o.parent; q; q = q.parent) if (q === dyn) return true; return false; };
   const farAt = (o, out) => { const g = o.userData.e.group, sc = g.scale.y, ry = g.rotation.y; return out.set(g.position.x + Math.cos(ry) * 9 * S * sc, g.position.y + 13 * S * sc, g.position.z - Math.sin(ry) * 9 * S * sc); };
-  const where = (o, out) => { if (o.userData.e && !inScene(o)) return farAt(o, out); o.updateWorldMatrix(true, false); return dyn.worldToLocal(o.getWorldPosition(out)); };
+  const where = (o, out) => {
+    if (o.userData.e && !inScene(o)) return farAt(o, out);
+    let rest = null; for (let q = o.parent; q; q = q.parent) if (q.matrixWorldAutoUpdate === false) { rest = q; break; } // a far vehicle rests (far-batch.js): wake its matrices for this one look
+    if (rest) rest.matrixWorldAutoUpdate = true;
+    o.updateWorldMatrix(true, false);
+    if (rest) rest.matrixWorldAutoUpdate = false;
+    return dyn.worldToLocal(o.getWorldPosition(out));
+  };
   /** Which way an anchor's barrel points right now (unit vector in drawing coordinates). */
   const pointing = (o, dirLocal, out) => { if (o.userData.e && !inScene(o)) { const ry = o.userData.e.group.rotation.y; return out.set(Math.cos(ry), 0, -Math.sin(ry)); } where(o, _w2); out.copy(dirLocal).multiplyScalar(0.05).add(o.position); o.parent.localToWorld(out); dyn.worldToLocal(out); return out.sub(_w2).normalize(); };
   const byId = new Map(); let byIdAt = -1, frameNo = 0;
