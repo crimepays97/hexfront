@@ -9,7 +9,13 @@
 2. Messung im echten Spiel mit Anmeldung (viele Rauchquellen) — ICH
 3. Instanzierung: gleiche Fahrzeugtypen in der Fern-Stufe als InstancedMesh (Teamfarbe per Instanzfarbe, Rückstoß/Turm per Instanzmatrix) — Pilot Kampfpanzer, dann Rest
 4. Vertex-Animation: Raupen/Räder und Besatzung als gebackene Textur statt Knochen
-5. Messung gegen die Messlatte, Vollsuite, Bilder gegen Ist-Stand
+5. Standard-Regel und Pruefliste fuer neue Fahrzeuge schreiben, Test dazu
+6. Messung gegen die Messlatte, Vollsuite, Bilder gegen Ist-Stand
+
+## Standard fuer neue Fahrzeuge und Umbauten (Ben 21.12.2026)
+- Nach der Messung von Schritt 3 wird die gewaehlte Technik ein **Standard**: eine Regel in `docs/regeln/` plus eine Pruefliste, die jede Sitzung beim Hinzufuegen eines Fahrzeugs (oder anderer Mechanik-Umbauten dieser Art) abarbeitet.
+- Wenn Bene ein neues Fahrzeug will, fragt die Sitzung automatisch alles ab, was es braucht (Teamfarbe, Turm, Rueckstoss, Fern-Stufe, gebackene Animation) und baut es passend zu Instanzierung und Vertex-Animation; ein Test schlaegt fehl, wenn ein Fahrzeug die Pruefliste nicht erfuellt.
+- Allgemeiner: jeder Umbau von Backend oder Mechanik, den Ben als Standard entscheidet, bekommt dieselbe Form (Regel, Pruefliste, Test).
 
 ## Regeln
 - Rundenlimit 3 je Schritt, billig zuerst (perf-view, dann Bilder, dann Spiel einmal).
