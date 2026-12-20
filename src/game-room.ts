@@ -98,6 +98,10 @@ interface Stored {
   cstats?: [[Flat, Flat] | null, [Flat, Flat] | null];
   /** The result was counted (or disputed): never again. */
   counted?: boolean;
+  /** The server broke the match off (both humans dropped together, or a server close code): it counts for nobody, no rank points. */
+  aborted?: boolean;
+  /** The last connection that dropped during the match (seat and time), to tell a server drop (both at once) from a player who leaves. */
+  lastDrop?: { seat: number; at: number };
   /** After the end, against a human: who asked for a rematch. It starts when both did; nobody is pulled off the end page before. */
   again?: [boolean, boolean];
 }
@@ -128,6 +132,8 @@ const BOT_FACTIONS = FACTION_IDS.filter((f: string) => f !== "aurora");
 const twoOf = (): string[] => { const k = [...TACTICS]; const a = k.splice(Math.floor(Math.random() * k.length), 1)[0]; return [a, k[Math.floor(Math.random() * k.length)]]; };
 /** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
 export const PAUSE_MS = 30_000;
+/** Two humans dropping within this time of each other: the server (deploy, lost room), not a player who leaves (Ben 20.12.2026). */
+const DROP_TOGETHER_MS = 5000;
 /** Matches without activity and without connections are deleted after this time. */
 export const EXPIRE_MS = 7 * 24 * 60 * 60 * 1000;
 export const NAME_LENGTH = 16;
@@ -386,7 +392,32 @@ export class GameRoom extends DurableObject<Env> {
       g.ready[att.seat] = false; // whoever left is no longer ready
       await this.persist(g);
     }
+    await this.dropCheck(g, ws, att, code);
     this.broadcast(ws);
+  }
+
+  /**
+   * Server drop against player leaves (Ben 20.12.2026): a running match between two humans is "aborted" (not counted, no rank points) when the server
+   * is at fault: a close code for server restart or error (1011 to 1014), or both humans dropped within DROP_TOGETHER_MS (a deploy or a lost room takes
+   * everybody down at once). One player who leaves alone is not that: the match stays open as before and the other one is waiting for his report.
+   */
+  private async dropCheck(g: Stored, ws: WebSocket, att: Attachment | null, code: number): Promise<void> {
+    if (g.phase !== "play" || g.counted || g.aborted || !att || att.seat === null) return;
+    if (g.players.some((p) => p?.bot) || !g.players[0] || !g.players[1]) return;
+    const now = Date.now();
+    const offline = !this.online(ws)[att.seat];
+    const together = offline && !!g.lastDrop && g.lastDrop.seat !== att.seat && now - g.lastDrop.at <= DROP_TOGETHER_MS && !this.online(ws)[1 - att.seat];
+    if (together || (offline && code >= 1011 && code <= 1014)) {
+      g.aborted = true; g.counted = true;
+      try {
+        await this.env.STATS.get(this.env.STATS.idFromName("main")).recordAborted({
+          id: `${this.ctx.id.toString()}:${g.seed}`, kind: "human", names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""],
+          uids: [g.players[0]?.uid ?? null, g.players[1]?.uid ?? null], ranked: !!g.players[0]?.uid && !!g.players[1]?.uid && (await this.isRankedRoom()),
+          reason: together ? "both-dropped" : `close-${code}`, ver: g.v,
+        });
+      } catch (e) { console.error("aborted", e); }
+    } else if (offline) g.lastDrop = { seat: att.seat, at: now };
+    await this.persist(g);
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
@@ -520,7 +551,7 @@ export class GameRoom extends DurableObject<Env> {
     g.phase = "play";
     g.claims = [null, null];
     g.cstats = [null, null];
-    g.counted = false;
+    g.counted = false; g.aborted = false; g.lastDrop = undefined;
     if (tutorial) g.seed = crypto.getRandomValues(new Uint32Array(1))[0]; // every other match got its seed when both clicked ready (the loading screen before the pick)
     g.loaded = undefined; g.loadEnd = 0;
     g.startAt = Date.now() + COUNTDOWN_MS;
@@ -557,7 +588,7 @@ export class GameRoom extends DurableObject<Env> {
 
   /** Counts the result for the signed-in players once both humans reported the same winner (one human against a bot: that one report). */
   private async settle(g: Stored): Promise<void> {
-    if (g.counted || g.phase !== "over" || g.winner === null) return;
+    if (g.counted || g.aborted || g.phase !== "over" || g.winner === null) return;
     this.ctx.waitUntil(this.env.STATS.get(this.env.STATS.idFromName("main")).liveEnd(`${this.ctx.id.toString()}:${g.seed}`).catch(() => {}));
     const claims = g.claims ?? [null, null];
     const bot = g.players.find((p) => p?.bot);
@@ -632,7 +663,7 @@ export class GameRoom extends DurableObject<Env> {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, loading: this.loadingNow(g), now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), flags: g.players.map((p) => p?.flag ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
             factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, tacEnd: g.tacEnd ?? 0, tacPicked: (g.tacPicks ?? [null, null]).map(Boolean), tacChosen: g.tacPicks?.[seat ?? 0] ?? null, tactics: g.tactics ?? [null, null], ready: g.ready ?? [false, false], again: g.again ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
-            winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
+            winner: g.winner, endTick: g.endTick, aborted: !!g.aborted, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
           },
         });
