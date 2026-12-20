@@ -81,6 +81,39 @@ function atlas() {
   return t;
 }
 
+/** A seamless tile of lit smoke billows for the fog of war (Ben 21.12.2026: the fog should look like the smoke of the other effects). The puffs are the smoke cells of the atlas,
+ *  lit like in FS above (bright side towards the sun, dark underside) but baked once on the CPU, so the fog shader only has to read one texture. Returns a texture (RGBA, repeat). */
+export function fogTile(size = 1024, puffs = 80, seed = 7) {
+  const SP = 128, sun = [0.5, 0.86], len = Math.hypot(sun[0], sun[1]), L = [sun[0] / len, sun[1] / len];
+  let rs = seed; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
+  const sprites = [RC.smokeA, RC.smokeB, RC.smokeC, RC.smokeD].map((cell) => {
+    const fn = CELLS[cell], H = new Float32Array(SP * SP), G = new Float32Array(SP * SP), A = new Float32Array(SP * SP);
+    for (let y = 0; y < SP; y++) for (let x = 0; x < SP; x++) { const v = fn((x + 0.5) / SP * 2 - 1, (y + 0.5) / SP * 2 - 1), i = y * SP + x, e = Math.min(1, Math.min(x, y, SP - 1 - x, SP - 1 - y) / 3); H[i] = v[0]; G[i] = v[1]; A[i] = v[3] * e; }
+    const at = (x, y) => H[Math.max(0, Math.min(SP - 1, Math.round(y))) * SP + Math.max(0, Math.min(SP - 1, Math.round(x)))];
+    const c = document.createElement('canvas'); c.width = c.height = SP; const g = c.getContext('2d'), img = g.createImageData(SP, SP), D = img.data;
+    for (let y = 0; y < SP; y++) for (let x = 0; x < SP; x++) {
+      const i = y * SP + x, h0 = H[i], dx = L[0] * SP, dy = -L[1] * SP; // towards the sun on the picture: right and up
+      const lit = Math.max(0, Math.min(1, 0.5 + (h0 - at(x + dx * 0.006, y + dy * 0.006)) * 9 + (h0 - at(x + dx * 0.022, y + dy * 0.022)) * 2.6 + (h0 - at(x + dx * 0.05, y + dy * 0.05)) * 1.2));
+      const k = Math.min(1, Math.max(0, (h0 - 0.15) / 0.85)), dark = 1 - 0.22 * k * k * (3 - 2 * k), gg = G[i];
+      const lt = [1.28, 1.14, 0.96], st = [0.5, 0.52, 0.6], base = [0.8, 0.87, 0.93];
+      for (let ch = 0; ch < 3; ch++) D[i * 4 + ch] = 255 * Math.min(1, base[ch] * gg * (st[ch] + (lt[ch] - st[ch]) * lit) * dark);
+      D[i * 4 + 3] = 255 * Math.max(0, Math.min(1, A[i]));
+    }
+    g.putImageData(img, 0, 0); return c;
+  });
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d');
+  for (let n = 0; n < puffs; n++) {
+    const sp = sprites[Math.floor(rnd() * 4)], sz = size * (0.2 + 0.26 * rnd()), x = rnd() * size, y = rnd() * size, flip = rnd() < 0.5 ? -1 : 1;
+    g.globalAlpha = 0.5 + 0.45 * rnd();
+    for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+      if (x + ox + sz / 2 < 0 || x + ox - sz / 2 > size || y + oy + sz / 2 < 0 || y + oy - sz / 2 > size) continue;
+      g.save(); g.translate(x + ox, y + oy); g.scale(flip, 1); g.drawImage(sp, -sz / 2, -sz / 2, sz, sz); g.restore();
+    }
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = true;
+  return t;
+}
+
 // ---------- shaders: like shot-fx.js, plus lighting of the sprite by the height field of its own atlas cell ----------
 const VS = `attribute vec3 iPos; attribute vec4 iAxis; attribute vec4 iSR; attribute vec4 iCol; uniform vec2 grid; varying vec2 vUv; varying vec4 vCol; varying float vRot; varying float vSh;
 void main(){
@@ -285,7 +318,7 @@ function burn(p, size, power, dt) {
   for (; acc >= 1; acc -= 1) {
     const j = Math.floor(rnd() * 4), a = rnd() * 6.283, rr = rnd() * size * 0.4;
     E({ x: p.x + Math.cos(a) * rr * WS, y: p.y + size * 0.5 * WS, z: p.z + Math.sin(a) * rr * WS, vx: (rnd() - 0.5) * 8, vy: 34 + 26 * rnd() + 12 * power, vz: (rnd() - 0.5) * 8, dr: 0.15, wf: 1, tb: 10,
-      life: 7 + 3.5 * rnd(), s0: size * (0.8 + 0.3 * rnd()), s1: size * (3.0 + 1.4 * rnd()), sp: 1.4, c: [0.26, 0.18, 0.12], c1: [0.075, 0.07, 0.065], c2: [0.34, 0.34, 0.34], ck: 0.22,
+      life: 7 + 3.5 * rnd(), s0: size * (0.8 + 0.3 * rnd()), s1: size * (3.0 + 1.4 * rnd()), sp: 1.4, c: [0.34, 0.26, 0.19], c1: [0.2, 0.19, 0.18], c2: [0.5, 0.5, 0.5], ck: 0.22,
       a: 0.92 * Math.min(1, 0.5 + power), in: 0.45, pw: 2.0, cell: RC.smokeA + j, sh: 1, vr: (rnd() - 0.5) * 0.3 });
   }
   burnAcc.set(key, acc);
@@ -330,7 +363,7 @@ const p_grey = (r) => { const v = 0.36 + 0.14 * r(); return [v, v, v]; };
  *  dust and fog like the reference pictures). kind: 's' smoke / puff, 'd' dust, 'w' ground ring. Returns false when it is not ready (the caller then draws the old sprite). */
 function legacy(p, kind) {
   if (!ready || PERF.on) return false;
-  const c = p.c || [0.5, 0.5, 0.5], k = kind === 's' ? 1.25 : 1.1, sc = (v) => [Math.min(1, v[0] * k), Math.min(1, v[1] * k), Math.min(1, v[2] * k)], c0 = sc(c), c1 = sc(p.c1 || c);
+  const c = p.c || [0.5, 0.5, 0.5], k = kind === 's' ? 1.25 : 1.1, sc = (v) => [Math.min(1, v[0] * k), Math.min(1, v[1] * k), Math.min(1, v[2] * k)], lift = (v) => (kind === 's' ? v.map((x) => 0.2 + 0.6 * x) : v), c0 = lift(sc(c)), c1 = lift(sc(p.c1 || c)); // Ben 21.12.2026: old black smoke gets the same lit grey as all other smoke (no flat black)
   E({ x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, g: p.g, dr: p.dr, life: p.life, s0: p.s0, s1: p.s1 ?? p.s0, rot: p.rot, vr: p.vr, c: c0, c1, c2: c1, ck: 0.4, a: Math.min(1, (p.a ?? 1) * 1.15), in: p.in || 0.06, pw: p.pw || 1.6,
     cell: kind === 'w' ? RC.wave : kind === 'd' ? (rnd() < 0.5 ? RC.dustA : RC.dustB) : RC.smokeA + Math.floor(rnd() * 4), mode: kind === 'w' ? 2 : 0, sh: kind === 'w' ? 0.6 : 1, wf: kind === 'w' ? 0 : 0.55, keep: !!p.keep });
   return true;

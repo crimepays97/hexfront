@@ -57,6 +57,7 @@ const FRAG = [
   '  if (body <= 0.003) discard;',
   '  float heat = pow(1.0 - age, 0.85) * (0.5 + 0.62 * core);',
   '  float fade = smoothstep(0.0, 0.1, age) * (1.0 - smoothstep(0.72, 1.0, age));',
+  '  fade *= smoothstep(0.1, 0.42, heat);', // the cooled tail of a flame (dark red, black soot) is gone: the smoke above a fire comes only from the lit puffs of real-fx.js (no second, older smoke layer on top of it)
   '  float a = clamp(A * body * fade, 0.0, 1.0);',
   '  vec3 col = ramp(heat) * (0.95 + 1.5 * smoothstep(0.45, 1.0, heat));', // the hot part glows (more than 1: the bloom of the high-quality mode picks it up)
   '  float occ = mix(0.92, 0.12, smoothstep(0.3, 0.75, heat));', // cool parts cover the floor (dark rim, soot), hot parts only add light
