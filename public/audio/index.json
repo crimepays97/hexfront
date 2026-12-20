@@ -17,6 +17,14 @@
    ]
   },
   {
+   "file": "babushka-rockets.wav",
+   "bytes": 1146644,
+   "seconds": 26,
+   "usedBy": [
+    "babushka-sfx.js"
+   ]
+  },
+  {
    "file": "diplomacy-fails.m4a",
    "bytes": 3167214,
    "seconds": null,

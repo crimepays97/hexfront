@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 508,
+      "date": "2026-12-20",
+      "live": false,
+      "items": [
+        { "k": "new", "de": "Babushka: Jede Rakete startet mit einem eigenen Katjuscha-Geräusch (13 Aufnahmen im Wechsel).", "en": "Babushka: every rocket launches with its own Katyusha sound (13 recordings in turn)." },
+        { "k": "chg", "de": "Babushka fährt langsamer (Tempo 70 statt 90).", "en": "Babushka drives slower (speed 70 instead of 90)." }
+      ]
+    },
+    {
       "v": 507,
       "date": "2026-12-20",
       "live": false,
