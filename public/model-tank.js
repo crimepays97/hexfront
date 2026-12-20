@@ -295,6 +295,11 @@ export function buildTank({ g, mat, S, sh }) {
     if (!PERF.on) roadSet.roll(dist, (i) => (i % 7 === 6 ? 0 : -mv * 0.22 * (0.5 + 0.5 * Math.sin(dist * 0.12 + i * 2.1))));
     poseCommander(cmd, S, u, tt, 0.7);
   };
+  // flatter turret (Ben 21.12.2026, reference: low wedge turret): the turret group is pressed down to K of its height above the ring; gun and crew keep their own shape
+  const K = 0.8, ring = 9.3, off = ring * (1 - K) * S;
+  tg.scale.y = K; tg.position.y = off;
+  bg.scale.y = 1 / K; bg.position.y = ((12.1 - 12.8) * S - off) / K; // the barrel follows the lowered mantlet
+  cmd.scale.y = 1 / K; cmd.position.y = ((15.5 - 17.0) * S - off) / K;
   return { tg, bg, ec: 1, es: 0, pose };
 }
 
