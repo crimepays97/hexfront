@@ -1,5 +1,7 @@
 # Arbeitspaket: Rekruten-Modell (Plan, noch nicht gebaut)
 
+> **Stand 20.12.2026 (gegen `origin/staging` geprüft):** gebaut, nicht mehr "noch nicht gebaut". Rekruten-Karte und Trupp: V469 (Commit 046e1eb "Rekruten-Trupp 2 Mann, mit Wehrpflicht-Dekret 3"), V479 Rekruten-Bild (c11300e), Kartenprüfung im echten Spiel ad70821. `crew:true` aus M16 steht nicht mehr im Code.
+
 > Planer: Fable-Sitzung, 12.12.2026. Auftrag: `docs/packages/rekruten-modell-prompt.md`.
 > Gebaut wird von einer anderen Sitzung, erst nachdem Ben die Entscheidungen in Abschnitt 6 beantwortet hat. Stand 12.12.2026: E1 bis E10 sind entschieden und eingearbeitet. Der Plan ist zum Bau freigegeben.
 > Dieser Plan ersetzt aus `menue-plan-fable.md` die Regeln von M15 ("fehlende Rekruten mitkaufen") und M16 (`crew:true`). Alles andere dort bleibt gültig.

@@ -1,5 +1,9 @@
 # AAA-Grafik für den High-Quality-Modus
 
+> **Stand 20.12.2026 (gegen `origin/staging` d7a8010 geprüft):** Die Tabelle in Abschnitt 4 ("1 bis 19: offen") ist veraltet.
+> Die HQ-Effekte stehen als 23 Dateien unter `public/hq-fx/` auf `staging` (Gerüst, Lampen, Linse, Schärfentiefe, Glas, Öl, Staub, Explosion, Fassadentiefe, Hausschäden …); Nacharbeit V441 (Commit 9437c94 "Feuer neu, HQ-Effekte nachgebessert") ebenfalls. Maßgeblich ist der Abschnitt "Nacharbeit ab 19.12.2026" unten.
+> Noch nicht auf `staging`: Nacharbeit V517/V518 (HQ-Explosion, Feuer, Staub) auf `orch/aaa-grafik` 206d2df. Offen bleiben die Punkte unter "Offen:" im Abschnitt "Stand 19.12.2026 nach der Nacharbeit".
+
 **Problem:** Der High-Quality-Modus hat Schatten, Bloom, Tilt-Shift, Wind, Nebelschichten und HQ-Texturen, wirkt aber noch nicht wie ein AAA-Spiel: alle Materialien sind einfaches Lambert ohne Glanz oder Spiegelung, es gibt keine Farbkorrektur, keine echten Lichtwirkungen von Explosionen, wenig Atmosphäre in Luft und Rauch, Gebäude und Einheiten wirken statisch.
 **Intent:** Ben will optisch richtig AAA-Grafik-Feeling, ohne dass Regeln, Simulation oder der Normal- und Performance-Modus sich ändern.
 **Goal (prüfbar):** Alle 19 Punkte sind im HQ-Modus sichtbar umgesetzt (je Punkt Vorher/Nachher-Screenshot), jeder Effekt ist einzeln abschaltbar und hat eine gemessene Bildzeit; ein Benchmark im Menü empfiehlt in höchstens 10 Sekunden Performance, Normal oder HQ; die Grafikwahl oben rechts ist ein Dropdown mit drei Einträgen; alle Tests grün.
