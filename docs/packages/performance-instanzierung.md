@@ -49,3 +49,8 @@ Messung: lokales Spiel (`npx wrangler dev`, Test-Login `DISCORD_FAKE=1` in `.dev
 - **`public/_headers`:** `/audio/*` mit `max-age=86400, stale-while-revalidate` statt Rueckfrage bei jedem Aufruf (lokal bestaetigt, auf Staging nicht pruefbar).
 - **Gemessen (`sz.mjs`, lokal, Bot-Spiel):** 19,3 MB -> 5,6 MB uebertragen (Ton 16,5 -> 4,0 MB). Vollsuite 687/687.
 - **Leuchteffekt Beide-bereit:** `flow.css` animiert nur noch transform und opacity (Glow der Karten als eigene Ebene statt box-shadow-/text-shadow-Animation, Blitz waechst per scale); Labor (`flashm.mjs`) zeigt im Leerlauf keinen Unterschied (17 ms), der Gewinn liegt bei blockiertem Hauptthread; die Hauptursache dort ist der Kaltstart (naechster Schritt).
+
+## Runde 5: Kaltstart (21.12.2026)
+- **Gemacht:** (1) `render3d.js`: erstes Bild wartet auf `renderer.compileAsync` (Shader parallel gelinkt, max. 2,5 s), (2) Modell-Vorwaermen (`simView.draw(0)`, `warmEdges`) erst nach 1500 Bildern (ca. 25 s) statt 1,5 s nach Start, (3) `models3d.js bake`: `new BufferGeometry().copy()` statt `geometry.clone()` (bei Box/Sphere/... wurde erst eine Standardform gebaut, ca. 0,5 s im ersten Match).
+- **Gemessen (`botstart.mjs`, Bot-Spiel, lokal, 16 s; Vorher in Klammern):** Summe der langen Aufgaben 1,8–3,2 s (4,0 s); laengste Einzelaufgabe 1,3–1,4 s (1,8 s); `getProgramInfoLog` 0,24–0,63 s (0,94 s); EdgesGeometry im Startfenster 0 (1,07 s).
+- **Rest:** Nach dem Vorlinken entstehen noch ca. 50 weitere Programme erst beim ersten Zeichnen (Einheiten-/Effekt-/Schatten-Varianten): `compileAsync` sieht sie nicht. Naechster Hebel: Ladephase mit Bereit-Meldung beider Spieler (Spielstart-Ablauf, braucht Server/Protokoll), in der Bild und Modelle schon einmal gezeichnet werden, hinter dem Ladescreen.

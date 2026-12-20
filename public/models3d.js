@@ -907,7 +907,7 @@ export function bake(root) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     if (o.userData.dyn) { keep.push(o); return; }
-    const g = o.geometry.clone();
+    const g = new THREE.BufferGeometry().copy(o.geometry); // not o.geometry.clone(): for Box/Sphere/Cylinder... that builds a whole default shape first and overwrites it (about 0.5 s over the first match)
     g.applyMatrix4(o.matrixWorld);
     (groups.get(o.material) || groups.set(o.material, []).get(o.material)).push(g);
   });

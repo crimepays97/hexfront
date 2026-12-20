@@ -1425,9 +1425,10 @@ export function createRenderer(cv) {
       glowStep(st.glows, now);
       followStep(dt);
       hqFxFrame(st, now, dt, t); // hq-fx: the effects of the high-quality mode, before the picture is drawn
-      if (simReveal < 1) composer.render();
+      if (!shaderGate.t0) { shaderGate.t0 = performance.now(); try { renderer.compileAsync(scene, camera).then(() => { shaderGate.done = true; }, () => { shaderGate.done = true; }); } catch { shaderGate.done = true; } } // everything of the first picture is in the scene now (city, units): link all its shaders in parallel
+      if (simReveal < 1 && (shaderGate.done || performance.now() - shaderGate.t0 > 2500)) composer.render(); // the first picture waits until the shaders are linked in parallel (compileAsync), not one by one in the first frames: no 1.5 s freeze
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
-      else if (simWait >= 0 && unitMap.size && ++simWait > 90) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
+      else if (simWait >= 0 && unitMap.size && ++simWait > 1500) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
     },
     /** How far the model view is uncovered (0: the game as it is, 1: all of it). */
     /** The closing scene at time t seconds (null: off, the game's look comes back). colors: [own, enemy] for the armbands. */
@@ -1435,6 +1436,7 @@ export function createRenderer(cv) {
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;
+  const shaderGate = { t0: 0, done: false };
   const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
 
   // post: bloom only on really bright things (rim, projector, sparks)
