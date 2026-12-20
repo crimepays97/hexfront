@@ -28,8 +28,8 @@ export function fight(fx, mx, fy, my, budget, seed = 1, swap = false) {
   if (swap) { const r = fight(fy, my, fx, mx, budget, seed, false); return { ...r, rest: [...r.rest].reverse(), spend: r.spend } }
   let ax = build(fx, mx, budget), ay = build(fy, my, budget)
   const s = Math.min(spendOf(ax), spendOf(ay)); ax = build(fx, mx, s); ay = build(fy, my, s)
-  const b = createRt(seed, { factions: [fx, fy], city: false }), arm = [ax, ay]
-  b.units = b.units.filter((u) => u.t !== "mgx" && !u.card?.startsWith?.("mg"))
+  const b = createRt(seed, { factions: [fx, fy], city: !!process.env.CITY }), arm = [ax, ay]
+  if (!process.env.KEEPNEST) b.units = b.units.filter((u) => u.t !== "mgx" && !u.card?.startsWith?.("mg"))
   b.research = b.research.map((r) => ({ ...r, junta: true })); b.money = [1e12, 1e12]; b.oil = [1e7, 1e7]; b.chips = [1e7, 1e7]; b.scrap = [1e7, 1e7]
   for (const t of [0, 1]) for (const [k, n] of Object.entries(arm[t])) for (let i = 0; i < n; i++) { const e = rtApply(b, t, { type: "queue", key: k, d: 1 }); if (e) return { err: e + ":" + k } }
   if (OPT.fr !== undefined) for (const t of [0, 1]) if (b.factions[t] === "freedom") b.fac[t].range = OPT.fr
@@ -55,6 +55,6 @@ else if (isMainThread && process.argv[1]?.endsWith("army-duel.mjs")) {
   await new Promise((res) => { const feed = (w) => { if (next < jobs.length) w.postMessage(jobs[next++]) }; for (const w of ws) { w.on("message", (m) => { out[m.id] = m.r; if (++done % 20 === 0) console.log(done + "/" + jobs.length); done === jobs.length ? res() : feed(w) }); feed(w) } })
   ws.forEach((w) => w.terminate())
   mkdirSync(new URL("../docs/balance/data/", import.meta.url), { recursive: true })
-  writeFileSync(new URL("../docs/balance/data/armeen.json", import.meta.url), JSON.stringify({ budgets, duels: jobs.map((j, i) => ({ fx: j.fx, mx: j.mx, fy: j.fy, my: j.my, swap: j.swap, budget: j.budget, ...out[i] })), seconds: (Date.now() - t0) / 1000 }))
+  writeFileSync(new URL("../docs/balance/data/" + (process.env.OUTNAME ?? "armeen") + ".json", import.meta.url), JSON.stringify({ budgets, duels: jobs.map((j, i) => ({ fx: j.fx, mx: j.mx, fy: j.fy, my: j.my, swap: j.swap, budget: j.budget, ...out[i] })), seconds: (Date.now() - t0) / 1000 }))
   console.log("fertig", Math.round((Date.now() - t0) / 1000), "s", jobs.length, "Kämpfe")
 }

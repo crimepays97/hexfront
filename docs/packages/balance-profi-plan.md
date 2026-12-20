@@ -103,3 +103,10 @@ Umgesetzt: Pakete 2 bis 5 (Umgebungsvariablen `AKMUL`, `HELIHP`, `FRANGE`, `EXTR
 - Regel "Balance in kleinen Schritten" (CLAUDE.md Punkt 10, `docs/regeln/balance.md` 6 und 7): Spielregel, gilt auch fuer Bene. Auf `main` nur mit Zustimmung beider bzw. Admin-Ausnahme Ben.
 - Bericht Seite 3: Staerkenprofil ueber die Spielphase (Budget als Stellvertreter), Bot-Einkommen Minute 6/9, Schwierigkeit gemessen statt geschaetzt, Kompetenz-Leiter. Seite 10: Tabelle "Was Bots nicht testen koennen".
 - Grenze: Kompetenz-Leiter nur 6 Partien je Feld; Schwierigkeit ist ein Vorschlag, aendert nur die Anzeige und wird erst nach dem Menschentest gesetzt.
+
+## Runde 5 (21.12.2026): erweiterte Pruefung mit Stadt und Nestern (eigenes Dokument)
+Anlass: Ben (Anruf) findet die Rebellen-Panzerfaust zu stark; die ersten Tests liefen auf freiem Feld (`city: false`, Nester entfernt).
+- Neu: Umgebungsvariablen `CITY=1`, `KEEPNEST=1`, `OUTNAME` in `tools/unit-duel.mjs` und `tools/army-duel.mjs`; Auswertung `tools/balance-erweitert.mjs` -> `docs/balance/hexfront-balance-erweitert.pdf` (6 Seiten).
+- Gerechnet: 11.248 Karten-Duelle und 624 Armeekaempfe mit Stadt, 624 Armeekaempfe und 4.218 Duelle mit Stadt+Nestern (zusammen 16.714). Laufzeit Stadt-Duelle 1.082 s.
+- Ergebnis: Panzerfaust Rang 20 -> 11; Freedom-Vorsprung (Armeen) 0,54 -> 0,26; Abstand staerkste/schwaechste Fraktion 0,88 -> 0,44 (Stadt+Nest 0,38). Schwache Karten (Molotow, Sicario, RPG, Elitesoldat) gewinnen in der Stadt, schwere Fahrzeuge verlieren.
+- Offen: Forschung, Garnison, Fokusfeuer, mehrere Spuren (nur Menschen/weitere Laeufe); Pakete 1-5 mit Stadt nachmessen, bevor eines gebaut wird.
