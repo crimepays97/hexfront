@@ -18,7 +18,7 @@ const run = (b: any, secs: number) => { const ev: any[] = []; for (let i = 0; i 
 
 describe("Vostok-7", () => {
   it("is a Tier III card of Krasny Vektor with 30 chips", () => {
-    expect(UNITS.vos).toMatchObject({ s: 120, r: 800, d: 5, cd: 0.1, fuel: 3, pods: { n: 4, d: 125, splash: 100, cd: 5 } });
+    expect(UNITS.vos).toMatchObject({ s: 120, r: 800, d: 5, cd: 0.1, fuel: 10, pods: { n: 4, d: 125, splash: 100, cd: 5 } });
     expect([TIER.vos, chipPrice("vos")]).toEqual([3, 30]);
     expect(unitOpen("vos", "krasny") && !unitOpen("vos", "aegis")).toBe(true);
     const b = createRt(1, { factions: ["krasny", "aegis"] });

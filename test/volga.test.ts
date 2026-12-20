@@ -16,7 +16,7 @@ const run = (b: any, s: number) => { const ev: any[] = []; for (let i = 0; i < s
 
 describe("K2-Volga", () => {
   it("is a Tier IV card of Krasny Vektor with the agreed numbers", () => {
-    expect(UNITS.vol).toMatchObject({ d: 1000, r: 2000, min: 750, s: 40, cd: 20, fuel: 3.75, noAir: 1, scud: { splash: 600 } });
+    expect(UNITS.vol).toMatchObject({ d: 1000, r: 2000, min: 750, s: 40, cd: 20, fuel: 15, noAir: 1, scud: { splash: 600 } });
     expect([TIER.vol, chipPrice("vol"), cardPrice("vol")]).toEqual([4, 100, 1_200_000]);
     expect(unitOpen("vol", "krasny") && !unitOpen("vol", "aegis")).toBe(true);
   });

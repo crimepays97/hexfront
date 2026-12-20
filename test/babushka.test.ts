@@ -19,7 +19,7 @@ const run = (b: any, secs: number) => { const ev: any[] = []; for (let i = 0; i 
 
 describe("Babushka", () => {
   it("has the stats of the order", () => {
-    expect(UNITS.bab).toMatchObject({ d: 50, r: 1200, s: 70, fuel: 3, noAir: 1, rockets: { n: 16, scatter: 250, splash: 100, load: 7.5 } });
+    expect(UNITS.bab).toMatchObject({ d: 50, r: 1200, s: 70, fuel: 8, noAir: 1, rockets: { n: 16, scatter: 250, splash: 100, load: 7.5 } });
     expect([cardPrice("bab"), chipPrice("bab"), placesOf("bab"), UNIT_FACTION.bab]).toEqual([600_000, 0, 5, "krasny"]);
   });
   it("fires 16 rockets within 4 s, right to left, scattered within 250 of the target", () => {
