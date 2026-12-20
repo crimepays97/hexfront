@@ -31,7 +31,12 @@
 - **Soldaten allein, N=400: 2,7 ms Median** (feld) / 2,8 (zoom6) — Soldaten sind schon billig. Die Restzeit des gemischten Laufs liegt bei Fahrzeugen, Welt, Effekten. Vertex-Animation der Soldaten ersetzt nur das Skelett der nahen Maenner; Gewinn voraussichtlich unter 1 ms bei 400. Empfehlung: nicht bauen, bevor ein Lauf mit vielen NAHEN Soldaten zeigt, dass das Skelett wehtut. Entscheidung Ben offen.
 
 ### Befund Kaltstart im echten Spiel (21.12.2026, Ben: "am Anfang laggt das voll")
-Messung: lokales Spiel (`npx wrangler dev`, Test-Login `DISCORD_FAKE=1` in `.dev.vars`, nicht im Repo), Kaltstart Edge, Bot-Spiel "mittel" sofort nach Klick, 16 s, GPU RX 9060 XT. Skript `botstart.mjs` (Scratchpad). Staging selbst ist hinter Discord-Login, dort nicht gemessen; die Seite laedt 2,4 s, 8,5 MB.
+Messung: lokales Spiel (`npx wrangler dev`, Test-Login `DISCORD_FAKE=1` in `.dev.vars`, nicht im Repo), Kaltstart Edge, Bot-Spiel "mittel" sofort nach Klick, 16 s, GPU RX 9060 XT. Skript `botstart.mjs` (Scratchpad). Staging selbst ist hinter Discord-Login, dort nicht gemessen. (Korrektur: die zuerst genannten 8,5 MB waren die Discord-Anmeldeseite, nicht das Spiel.)
 - Bildzeit im Lauf 17 ms (60 Hz) = GPU und Zeichnen sind NICHT der Engpass; die Ruckler sind Haupt-Thread-Blockaden: 4,5 s Langlaeufer in den ersten 10 s.
 - 1,0 s `getProgramInfoLog` (Shader linken, synchron, beim ersten Zeichnen) · 1,0 s `EdgesGeometry` aus `sim-view.js warmEdges` (Vorwaermen der Modellansicht, laeuft 1,5 s nach Spielstart) · ca. 0,4 s Modellbau (`models3d.js bake`: Geometrien klonen) · Rest klein.
 - Hebel: Shader asynchron vorkompilieren (`renderer.compileAsync`), Modellansicht-Vorwaermen (Shader + Kanten) nicht im Spielstart oder in kleinen Scheiben, Modellbau auf mehrere Frames verteilen.
+
+### Ladegroesse des Spiels (gemessen lokal, 21.12.2026, `sz.mjs`)
+- Menue (`/?start`): 25 Dateien, ca. 2,8 MB (three.js 1,3 MB komprimiert vom CDN, Spielcode, changelog.json 53 KB).
+- Nach Start eines Bot-Spiels: 63 Dateien, ca. 19,3 MB gesamt, davon **Ton 16,5 MB** (m4a 6,6 MB mit Soundtrack 3,5 MB und diplomacy-fails 3,2 MB; wav 6,1 MB; mp3 3,8 MB mit nuke-blast 1,5 MB), JS ca. 2,8 MB (Messwert kann entpackte Groesse sein), Rest klein.
+- Hebel: Ton erst bei Bedarf und nach dem Start laden, Soundtrack streamen statt komplett laden, wav -> m4a/ogg.
