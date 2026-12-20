@@ -1,0 +1,46 @@
+# Paket: Teamregel Folgenabschaetzung bei neuen Spielmechaniken (Plan, noch nicht gebaut)
+
+Gilt fuer alle, die am Spielverhalten arbeiten (Menschen und KI-Sitzungen), gleichermassen. Ziel ist eine einfache, nachvollziehbare Spiellogik, nicht mehr Regeln.
+
+## PIG
+**Problem:** Neue Mechaniken werden oft als Sonderregel obendrauf gesetzt (Beispiel: eine eigene Ertragsregel fuer eine Fraktion mit Mengen-Multiplikator). Mit jeder Sonderregel steigt die Zahl der Wechselwirkungen und Randfaelle, und niemand fragt systematisch, was daraus folgt.
+**Intent:** Die Logik bleibt aus wenigen Grundwerten aufgebaut. Wer etwas aendert, denkt die Folgen vorher durch, und offene Fragen werden gestellt statt geraten.
+**Goal (pruefbar):** (1) Regeltext im Repo (`CLAUDE.md` bzw. `docs/`), der fuer jede Verhaltensaenderung die Pruefung vorschreibt; (2) ein Test, der Sonderfaelle im Spielverhalten zaehlt und bei Wachstum anschlaegt; (3) ein schlanker Zufalls-/Grenzwerttest, der Grundregeln ueber viele Kombinationen prueft; (4) ein schneller Balance-Check, der bei Aenderungen mitlaeuft.
+
+## 1. Reihenfolge der Mittel
+Erst einen vorhandenen Grundwert aendern, dann eine Datentabelle erweitern, nur zuletzt neue Logik im Code. Wer eine Stufe ueberspringt, schreibt eine Zeile, warum es nicht anders ging. Einfachheits-Probe: Laesst sich die Aenderung in einem Satz sagen, ohne "ausser" oder "wenn" davor? Sonst vereinfachen oder buendeln. Wird eine Regel eingefuehrt, die eine aeltere teilweise ueberdeckt, wird die aeltere im selben Zug angepasst (Aufraeumen statt Stapeln).
+
+## 2. Folgenabschaetzung vor dem Bau (Checkliste, vier Teile)
+1. **Lebenszyklus:** Was passiert beim Betreten, Bleiben, Verlassen? Und bei jedem Ende von aussen: Haus stuerzt ein, wird erobert, zerstoert, verkauft; Einheit stirbt, flieht, wird umgeleitet? (Beispiel: Einheiten besetzen ein Haus und schiessen heraus: Was passiert mit den Insassen, wenn das Haus einstuerzt oder faellt?)
+2. **Beteiligte:** Welche Einheiten duerfen, welche nicht, wie viele, was gilt fuer Fahrzeuge, Helden, Gegner?
+3. **Wechselwirkungen:** Welche bestehenden Regeln beruehren dieselben Werte oder Ablaeufe (Tempo, Schaden, Einkommen, Sicht, Deckung, Forschung, Wegfindung, Mehrspieler)? Was geschieht, wenn zwei Boni zusammentreffen, ein Wert 0 oder sehr gross wird, die Regel bei beiden Seiten gleichzeitig greift?
+4. **Offene Fragen:** Wo die Antwort fehlt, wird nicht geraten, sondern als Frage an die Auftraggeberin/den Auftraggeber zurueckgegeben, bevor gebaut wird.
+
+## 3. Abschlussfeld in jeder Verhaltensaenderung
+Die drei unangenehmsten geprueften Faelle und der Test dazu. Fehlt das Feld, gilt die Aenderung nicht als fertig.
+
+## 4. Fraktions-Sonderwirtschaft und Skalierung
+Hat eine Fraktion eine eigene Wirtschaftsregel (eigene Ressource, Multiplikator, der mit einer Stufe waechst), gilt zusaetzlich: eine Tabelle der Skalierung (Stufe, Wert), eine feste Obergrenze, ein Grenzwerttest (Stufe 0, hoechste Stufe, Mehrfachboni) und ein Balance-Vergleich gegen die anderen Fraktionen (Einkommen pro Minute auf gleicher Karte).
+
+## 5. Tests, effizient
+- **Sonderfall-Zaehler:** Test zaehlt Abfragen auf bestimmte Einheit/Fraktion/Karte im Spielverhalten (`sim.js`, `rt.js`) und schlaegt bei Zunahme an; Zunahme nur mit Begruendung im Abschlussfeld.
+- **Grundregel-Test:** feste Zufallssaat, viele Kombinationen aus Fraktion, Forschung, Einheit ueber einige tausend Takte; prueft: Tempo > 0 und begrenzt, Werte in sinnvollen Grenzen, Cache- und Listengroessen bleiben nach Warmlauf konstant (Speicherwachstum), keine NaN. Laufzeit klein halten (wenige Sekunden), nur ein Testlauf je Aenderung.
+- **Balance-Check:** vorhandene Simulationen/Bots nutzen (z. B. kurze Bot-gegen-Bot-Laeufe mit Saat), Ergebnis als eine Tabelle (Fraktion, Einkommen, Sieganteil); keine Dauerlaeufe.
+
+## Aufbau: eine kurze Hauptregel, Details nur bei Bedarf
+Jede immer geladene Zeile kostet bei jeder Aufgabe Token, darum zwei Ebenen:
+
+**Ebene 1, immer geladen (`CLAUDE.md`, hoechstens 12 Zeilen), Entwurf des Wortlauts:**
+> **Spielverhalten aendern = Folgen zuerst.** (1) Mittel in dieser Reihenfolge: vorhandenen Grundwert aendern, dann Datentabelle erweitern, Code-Logik zuletzt; jede uebersprungene Stufe braucht eine Begruendungszeile. (2) Vor dem Bau `docs/regeln/neue-mechanik.md` durchgehen (Lebenszyklus, Beteiligte, Wechselwirkungen, offene Fragen); offene Fragen gehen als Frage an den Auftraggeber zurueck, nie raten. (3) Alle Quellen eines Werts (Basis, Fraktion, Forschung, Stufe, Dach/Garnison) stehen in EINER Zeile der Stapel-Tabelle; neue Quelle = Zeile ergaenzen. (4) Wirtschafts- und Staerke-Aenderungen: `docs/regeln/balance.md` (Einkommen nach 5, 15, 30 Minuten gegen die anderen Fraktionen). (5) Abschlussfeld in der Aenderung: die drei unangenehmsten geprueften Faelle und der Test dazu; ohne Feld nicht fertig. (6) Sonderfall-Test und Grundregel-Test muessen gruen sein.
+
+**Ebene 2, nur bei Bedarf gelesen:**
+- `docs/regeln/neue-mechanik.md`: Checkliste mit den Folgefragen aus Abschnitt 2 (Lebenszyklus inkl. Ende von aussen, Beteiligte, Wechselwirkungen, offene Fragen), je Frage ein Beispiel.
+- `docs/regeln/balance.md`: schneller Balance-Check bei Wirtschaft/Staerke: Skalierungstabelle (Stufe, Wert), feste Obergrenze, Grenzwerte (Stufe 0, hoechste Stufe, mehrere Boni zugleich), Einkommen pro Minute nach 5/15/30 Minuten je Fraktion auf gleicher Karte als EINE Tabelle, Auffaelligkeit ab Abweichung groesser als eine festgelegte Schwelle.
+- `test/spezialfall-budget.test.ts`: zaehlt Abfragen auf bestimmte Einheit/Fraktion/Karte in `sim.js`/`rt.js`; schlaegt bei Zunahme an.
+- `test/grundregeln.test.ts`: feste Zufallssaat, Kombinationen aus Fraktion, Forschung, Einheit, einige tausend Takte; Tempo > 0 und begrenzt, Werte in Grenzen, keine NaN, Cache-/Listengroessen konstant nach dem Warmlauf. Laufzeit wenige Sekunden.
+
+## Umsetzung (Reihenfolge, wenn freigegeben)
+1. Hauptregel (Ebene 1) in `CLAUDE.md`, beide Detaildateien schreiben.
+2. Stapel-Tabelle der Wertquellen (Tempo, Schaden, Leben, Einkommen, Reichweite) aus dem Code erzeugen und im Repo ablegen.
+3. Sonderfall-Test, dann Grundregel-Test (deckt auch das Cache-Wachstum bei Forschungs-Boni ab).
+4. Balance-Check-Skript, danach bei Wirtschafts- und Staerke-Aenderungen Teil der Pruefung.
