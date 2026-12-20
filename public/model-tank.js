@@ -213,8 +213,13 @@ export function buildTank({ g, mat, S, sh }) {
       for (const dx of [1.2, 5.4]) h.box(x0 + dx, s * 12.6, 0.9, 5.2, 8.45, 0.5, DARK);
       camo(hc, 31 + i * 7 + (s > 0 ? 40 : 0), pal, 'side', x0 + 0.3, x0 + 6.3, 5.3, 7.7, 0, s * (SKY + 0.43));
       h.box(x0 + 3.3, s * (SKY + 0.45), 6.0, 0.14, 8.0, 0.8, sh.C); // team stripe on the skirt
+      h.box(x0 + 3.3, s * (SKY + 0.44), 6.5, 0.12, 5.0, 1.3, '#8a7550'); // dust at the foot of the skirt
     }
   }
+  // stowage (reference: bundles and cans on the hull): tarpaulin roll, jerrycans, ammunition crate on the engine deck
+  h.tube([-18.6, -4.2, 10.6], [-18.6, 4.2, 10.6], 1.1, 1.1, PAL.CANVAS, 8);
+  for (const y of [-6.4, -4.6]) h.bev(-15.2, y, 1.8, 1.4, 9.3, 2.4, PAL.OLIVE, 0.2);
+  h.bev(-15.4, 5.0, 3.6, 3.0, 9.3, 1.7, '#6b6a4d', 0.25);
   h.disc(9.8, 0, 9.3, 0.7, 2.2, GREY, 8); h.disc(9.8, 0, 10.0, 0.3, 1.9, LIGHT, 8); h.box(9.8, 0, 1.4, 0.5, 10.3, 0.25, DARK); // driver's hatch
   for (const y of [-2.2, 0, 2.2]) h.bev(11.9, y, 0.8, 1.4, 9.5, 0.8, GLASS, 0.12); // driver's periscopes
   camo(hc, 11, pal, 'top', -3, 12, -8.6, 8.6, 9.3);
@@ -280,12 +285,12 @@ export function buildTank({ g, mat, S, sh }) {
   const bg = new THREE.Group();
   tg.add(bg);
   const gn = parts(S, -1.5);
-  gn.tube([15, 0, 12.8], [38.4, 0, 12.8], 0.95, 0.95, DARK, 8);
-  gn.tube([15.6, 0, 12.8], [19.0, 0, 12.8], 1.85, 1.5, BLACK, 8); // dust boot
-  gn.tube([19.0, 0, 12.8], [33.5, 0, 12.8], 1.25, 1.25, ROLL, 8); // thermal sleeve
-  for (const x of [20.5, 25, 32.4]) gn.tube([x, 0, 12.8], [x + 0.5, 0, 12.8], 1.42, 1.42, BLACK, 8);
-  gn.tube([27.2, 0, 12.8], [27.9, 0, 12.8], 1.25, 1.55, ROLL, 8); gn.tube([27.9, 0, 12.8], [30.9, 0, 12.8], 1.55, 1.55, HUB, 8); gn.tube([30.9, 0, 12.8], [31.6, 0, 12.8], 1.55, 1.25, ROLL, 8); // bore evacuator
-  gn.tube([36.6, 0, 12.8], [39.5, 0, 12.8], 1.3, 1.3, BLACK, 8); gn.tube([37.6, 0, 12.8], [37.9, 0, 12.8], 1.42, 1.42, ROLL, 8); gn.tube([38.6, 0, 12.8], [38.9, 0, 12.8], 1.42, 1.42, ROLL, 8); // muzzle brake
+  gn.tube([15, 0, 12.8], [38.4, 0, 12.8], 0.8, 0.8, DARK, 8);
+  gn.tube([15.6, 0, 12.8], [19.0, 0, 12.8], 1.5, 1.25, BLACK, 8); // dust boot
+  gn.tube([19.0, 0, 12.8], [33.5, 0, 12.8], 1.0, 1.0, ROLL, 8); // thermal sleeve
+  for (const x of [20.5, 25, 32.4]) gn.tube([x, 0, 12.8], [x + 0.5, 0, 12.8], 1.15, 1.15, BLACK, 8);
+  gn.tube([27.2, 0, 12.8], [27.9, 0, 12.8], 1.0, 1.3, ROLL, 8); gn.tube([27.9, 0, 12.8], [30.9, 0, 12.8], 1.3, 1.3, HUB, 8); gn.tube([30.9, 0, 12.8], [31.6, 0, 12.8], 1.3, 1.0, ROLL, 8); // bore evacuator
+  gn.tube([36.6, 0, 12.8], [39.5, 0, 12.8], 1.0, 1.0, BLACK, 8); gn.tube([37.6, 0, 12.8], [37.9, 0, 12.8], 1.15, 1.15, ROLL, 8); gn.tube([38.6, 0, 12.8], [38.9, 0, 12.8], 1.15, 1.15, ROLL, 8); // muzzle brake
   gn.flush(bg, mat);
 
   /** Per frame (after poseUnit): wheels, sprockets and rollers turn with the distance, the links run round the loop, the road wheels bounce a little. */
