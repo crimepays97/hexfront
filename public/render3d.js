@@ -1294,10 +1294,10 @@ export function createRenderer(cv) {
           // the legs: a unit that runs faster (far from the enemy) steps only 20 % quicker than at its normal speed, at any game speed
           e.gait = (e.gait || 0) + Math.min(e.mv, statsOf(u.t, u.w).s * 1.2 * (st.speed || 1)) * dt; }
         { // turn rate and acceleration (smoothed): vehicles lean and dip with them
-          if (e.la === undefined) { e.la = u.ang; e.yr = 0; e.lmv = 0; e.acc = 0; }
+          if (e.la === undefined) { e.la = u.ang; e.yr = 0; e.lmv = 0; e.acc = 0; e.mvs = 0; }
           let da = u.ang - e.la; da = Math.atan2(Math.sin(da), Math.cos(da)); e.la = u.ang;
-          if (dt > 0) { const a2 = Math.min(1, dt * 4); e.yr += (Math.max(-3, Math.min(3, da / dt)) - e.yr) * a2; e.acc += ((e.mv - e.lmv) / dt - e.acc) * a2; }
-          e.lmv = e.mv;
+          if (dt > 0) { const a2 = Math.min(1, dt * 4); e.yr += (Math.max(-3, Math.min(3, da / dt)) - e.yr) * a2; e.mvs += (e.mv - e.mvs) * Math.min(1, dt * 1.5); e.acc += ((e.mvs - e.lmv) / dt - e.acc) * Math.min(1, dt * 3); } // the speed is smoothed once more before it is differentiated: a position that only changes on the 20 Hz ticks made the nose of helicopters and heavy vehicles nod (Ben 21.12.2026; at constant speed +-0.75 degrees before, +-0.06 after)
+          e.lmv = e.mvs;
         }
         if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); e.gv = u.id % 5; } // two random values per unit (from its id)
         if (u.t === 'sol' && !u.yard) { // every soldier stands a little off his slot and wanders from side to side while running
