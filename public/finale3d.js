@@ -85,11 +85,36 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
       const d = buildSoldier({ g: man, mat: matOf, S: SG, sh, armed: false, general: R, grip: [[6.2, 2.6, HANDZ], [6.2, -2.6, HANDZ]] });
       G.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2; // the figure looks along +x: turn him to the field
       G.position.set(0, TOP - (HANDZ - 0.7) * SG, side * (TZ + 1.9));
-      root.add(G); keep(G);
-      gens.push({ G, man, d, side, seed: side > 0 ? 0 : 1.7 });
+      root.add(G);
+      // the champagne flute: in the right hand of the first general, in the left hand of the second (so that, facing each other at the toast, the two glasses meet on one line)
+      const gi = i, hand = d.arms[gi], glass = flute(), hp = [[6.2, 2.6, HANDZ], [6.2, -2.6, HANDZ]];
+      hand.e.children[0].add(glass); glass.position.set(0.1 * SG, 7.7 * SG, hand.sho.z * SG); // the palm, in the frame of the forearm (model units × SG)
+      d.grip = hp; // the hands are moved by apply(): the arrays are read by poseSoldier on every call
+      keep(G);
+      gens.push({ G, man, d, side, gi, sg: gi === 0 ? 1 : -1, glass, hp, seed: side > 0 ? 0 : 1.7, home: { x: 0, z: side * (TZ + 1.9), ry: G.rotation.y } });
     });
     floor.position.y = TOP - HANDZ * SG - 0.03;
   }
+  /** A champagne flute, the hand around the stem (origin): foot, stem, a tall thin bowl of glass with the golden wine in it. */
+  function flute() {
+    const g = new THREE.Group();
+    const glassM = mat({ color: 0xdfeef5, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.38 }); glassM.depthWrite = false;
+    const wine = mat({ color: 0xf0c75a, roughness: 0.25, emissive: 0x6a4a08, emissiveIntensity: 0.5 });
+    const cyl = (rt, rb, h, y, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 10), m); o.position.y = y; g.add(o); return o; };
+    cyl(0.3, 0.3, 0.05, -0.55, glassM); cyl(0.04, 0.04, 1.0, 0, glassM); // foot, stem
+    cyl(0.27, 0.07, 1.5, 1.2, glassM); cyl(0.235, 0.065, 1.05, 1.0, wine); // bowl, wine
+    return g;
+  }
+  // the ice bucket with the bottle on the table, at the end where the two generals meet for the toast (the staging of the closing minutes, see stage())
+  const bucket = new THREE.Group();
+  { const steel = mat({ color: 0xc9ced3, roughness: 0.3, metalness: 0.6 });
+    const part = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; bucket.add(o); };
+    part(new THREE.CylinderGeometry(0.85, 0.62, 1.3, 12), steel, 0.65);
+    part(new THREE.CylinderGeometry(0.78, 0.78, 0.06, 12), mat({ color: 0xf4fbff, roughness: 0.6 }), 1.28); // the ice
+    part(new THREE.CylinderGeometry(0.2, 0.22, 1.5, 10), mat({ color: 0x143a22, roughness: 0.3 }), 1.9); // the bottle
+    part(new THREE.CylinderGeometry(0.085, 0.2, 0.55, 10), mat({ color: 0x143a22, roughness: 0.3 }), 2.9);
+    part(new THREE.CylinderGeometry(0.1, 0.1, 0.34, 10), mat({ color: 0xd9a227, roughness: 0.3, metalness: 0.5 }), 3.3); // the foil on the cork
+    bucket.position.set(0, TOP, TZ - 0.8); root.add(bucket); keep(bucket); }
   for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const leg = box(1.6, HANDZ * SG, 1.6, mat({ color: 0x3e2a17 })); leg.position.set(x * (TX - 1.2), TOP - 0.5 - HANDZ * SG / 2, z * (TZ - 1.2)); root.add(leg); }
   makeGenerals([0x2f78ff, 0xff3b3b]);
   keep(root);
@@ -109,9 +134,10 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
     if (colors) makeGenerals(colors);
     kit.hemi.intensity = 0.5; kit.sun.intensity = 1.05; lamp.intensity = 5.5; fill.intensity = 0.9;
     root.visible = true; U.uR.value = 0; U.uA.value = 1; from = null;
+    staged = false; tailT0 = null; // makeGenerals put the men at their places at the two ends again
   }
   function stop() {
-    if (!started) return; started = false; root.visible = false; U.uA.value = 0; lamp.intensity = 0; fill.intensity = 0;
+    if (!started) return; started = false; root.visible = false; U.uA.value = 0; lamp.intensity = 0; fill.intensity = 0; stage(false); tailT0 = null;
     const D = kit.getDesert(); if (D && saved.env !== null) D.env.visible = saved.env;
     scene.background = saved.bg; scene.fog = saved.fog; // the caller runs applySkin() for the light
   }
@@ -127,24 +153,79 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
     const push = ease((t - FINALE.laugh0) / (FINALE.fade1 - FINALE.laugh0));
     const e = ease((t - 0.3) / 5.2);
     const p = tmp.copy(from.p).lerp(endP, e); p.y += Math.sin(Math.PI * Math.min(1, e)) * FZw * 1.6; // the way back swings up first
-    p.lerp(endL, push * 0.18); camera.position.copy(p);
-    look.copy(from.l).lerp(endL, settle); camera.lookAt(look); camera.updateMatrixWorld(true);
+    p.lerp(endL, push * 0.18);
+    // the closing minutes (Bene 21.12.2026): once the scene has run out (t = total) the statistics are on screen over the table. From then on the clock is the wall clock: the camera
+    // goes round the table very slowly, and the two generals stand together at one end of it, laugh and drink a toast with champagne
+    const tail = t >= FINALE.total - 1e-3;
+    if (tail && tailT0 === null) tailT0 = performance.now();
+    const e2 = tail ? (performance.now() - tailT0) / 1000 : 0;
+    stage(tail);
+    look.copy(from.l).lerp(endL, settle);
+    if (tail) {
+      // the start is behind the black of the fade, so the camera may begin anywhere: from the long side of the end of the table, where the two stand in profile
+      const zc = TZ * 0.4, R = Math.hypot(p.x, p.z - zc) * 1.32;
+      const ang = Math.PI / 2 - 0.2 + ORBIT_W * e2 * ease(e2 / 4); // eased in: no jerk at the start of the statistics
+      p.x = Math.cos(ang) * R; p.z = zc + Math.sin(ang) * R; p.y = p.y * 1.3 +Math.sin(e2 * 0.17) * FZw * 0.28; // a slow rise and fall on the way round
+      look.set(0, FZw * 1.0, zc);
+    }
+    camera.position.copy(p); camera.lookAt(look); camera.updateMatrixWorld(true);
     camera.fov = lerp(from.fov, 30, rise); camera.updateProjectionMatrix();
     // the dissolve: radius from the field's edge to beyond the table
     const k = ease((t - FINALE.dissolve0) / (FINALE.dissolve1 - FINALE.dissolve0));
     U.uR.value = lerp(FZw * 0.2, Math.hypot(TX * FZw / FXw, TZ) * 1.25, k);
     if (k >= 1) U.uA.value = 0;
     // the laughing
-    const lh = ease((t - FINALE.laugh0) / 0.5) * (1 - ease((t - (FINALE.fade0 + 0.4)) / 1.2));
+    const lh = ease((t - FINALE.laugh0) / 0.5); // they go on laughing to the end (the statistics are shown over it)
     for (const g of gens) {
+      toast(g, t, e2, tail);
       const w = t * 12 + g.seed * 5, bob = Math.sin(w) * 0.5 + Math.sin(w * 1.7 + 1) * 0.5, big = Math.sin(t * 2.3 + g.seed) * 0.5 + 0.5; // a fit of laughing that swells and ebbs
       poseSoldier(g.d, 0, 0, 0, 1000 + t * 1000, 0.3, 0.5, false); // keeps the hands on the table
       g.man.position.y = lh * Math.abs(bob) * 0.35; // he shakes
       g.man.rotation.z = lh * Math.sin(w * 0.8) * 0.03;
       g.d.hd.rotation.z += lh * (0.35 + 0.25 * big) + lh * Math.sin(w * 1.3) * 0.06; // the head goes back
       g.d.hd.rotation.x += lh * Math.sin(w * 0.5 + g.seed) * 0.08;
-      g.d.hd.rotation.y += -g.side * 0.55 * ease((t - 1.5) / 2.5); // and turns to the camera
+      g.d.hd.rotation.y += -g.side * 0.55 * ease((t - 1.5) / 2.5) * (tail ? 0 : 1); // and turns to the camera (at the toast he looks at the other one)
+      g.d.hd.rotation.z += g.sip * 0.3; // the head goes back to drink
+      g.G.updateMatrixWorld(true); // the flute stays upright in the hand, tilted only for the sip
+      g.glass.parent.getWorldQuaternion(qw); qw.invert().multiply(tq.setFromAxisAngle(AXZ, (tail ? (g.gi === 0 ? 1 : -1) : 0) * 0.95 * g.sip)); g.glass.quaternion.copy(qw);
     }
+  }
+  // ----- the toast -----
+  const ORBIT_W = 0.09; // rad/s of the camera round the table (a lap in about 70 s)
+  const AXZ = new THREE.Vector3(0, 0, 1), qw = new THREE.Quaternion(), tq = new THREE.Quaternion();
+  let tailT0 = null, staged = false;
+  /** Before the end: the generals at the two ends of the table, facing each other over the field. Afterwards: both at the same end, face to face, the bucket between them and the table. */
+  function stage(on) {
+    if (on === staged) return; staged = on;
+    for (const g of gens) {
+      if (!on) { g.G.position.x = g.home.x; g.G.position.z = g.home.z; g.G.rotation.y = g.home.ry; continue; }
+      g.G.position.x = g.gi === 0 ? -TOAST_X : TOAST_X; g.G.position.z = TZ + 1.2; g.G.rotation.y = g.gi === 0 ? 0 : Math.PI; // the first looks along +x, the second along -x
+    }
+  }
+  const TOAST_X = 3.0, mix = (a, b, k) => a + (b - a) * k;
+  const REST_G = [3.4, 2.8, 10.4], TOAST_G = [4.0, 2.7, 13.6], SIP_G = [2.7, 1.0, 12.9], FREE = [2.3, 3.0, 8.8];
+  /** Moves the hands of a general (g.hp) and the flute for the time t: before the end the glass is raised to the other across the table; at the end the toast goes round in a cycle:
+   *  glasses up, a clink, a pause, the sip with the head back, glasses down. g.sip: 0..1, how far the glass is at the mouth. */
+  function toast(g, t, e2, tail) {
+    const gh = g.hp[g.gi], fh = g.hp[1 - g.gi], sg = g.sg, fs = -sg;
+    g.sip = 0;
+    if (!tail) { // hands on the table, the glass raised a little to the other over the field before the picture fades
+      const k = ease((t - 4.4) / 0.8);
+      gh[0] = mix(6.2, 6.8, k); gh[1] = sg * 2.6; gh[2] = mix(HANDZ, 15.2, k);
+      fh[0] = 6.2; fh[1] = fs * 2.6; fh[2] = HANDZ;
+      return;
+    }
+    const CYC = 5.4, u = e2 < 0.8 ? -1 : (((e2 - 0.8) % CYC) + CYC) % CYC / CYC;
+    let pT = 0, pS = 0;
+    if (u >= 0 && u < 0.46) pT = ease(u / 0.14);
+    else if (u >= 0.46 && u < 0.7) { const a = ease((u - 0.46) / 0.12); pT = 1 - a; pS = a; }
+    else if (u >= 0.7) pS = 1 - ease((u - 0.7) / 0.14);
+    const clink = u > 0.18 && u < 0.3 ? Math.sin(Math.PI * (u - 0.18) / 0.12) : 0; // the glasses touch
+    for (let c = 0; c < 3; c++) gh[c] = REST_G[c] + (TOAST_G[c] - REST_G[c]) * pT + (SIP_G[c] - REST_G[c]) * pS;
+    gh[0] += 0.4 * clink; gh[1] *= sg; gh[2] += 0.12 * Math.sin(e2 * 3.1 + g.seed);
+    const w = e2 * 11 + g.seed * 5; // the other hand rests on the belly and shakes with the laughter
+    fh[0] = FREE[0]; fh[1] = fs * FREE[1]; fh[2] = FREE[2] + 0.35 * Math.abs(Math.sin(w * 0.8));
+    g.sip = pS;
   }
   return { start, stop, apply, total: FINALE.total, get active() { return started; } };
 }
