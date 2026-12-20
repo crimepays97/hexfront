@@ -15,7 +15,7 @@ const GX = 8, GZ = 0.9; // pivot of the chin gun
 
 /** Builds the helicopter into group g. Returns { rg } (main rotor, turned every frame), { tr } (tail rotor), { gun } and pose(u, t, m). */
 export function buildApache({ g, mat, S, sh }) {
-  const B = sh.T, A = sh.C, D = sh.D, K = PAL.BLACK, M = PAL.STEEL, G = PAL.GUN;
+  const B = '#5f6852', A = sh.C, D = '#454c3a', /* military paint (Ben 21.12.2026): olive body, the team colour only in the details (A) */ K = PAL.BLACK, M = PAL.STEEL, G = PAL.GUN;
   const P = parts(S);
 
   // an octagonal cross-section at x (centre cy, half width hw, bottom zb, top zt): flat belly, widest at mid height, narrower roof
