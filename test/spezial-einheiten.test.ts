@@ -122,7 +122,7 @@ describe("field ambulance (Aegis)", () => {
     run(b, 25);
     const cx = men.reduce((s, m) => s + m.x, 0) / 4;
     expect(med.x).toBeGreaterThan(3500); // it drove along with the army
-    expect(Math.abs(med.x - (cx - 110))).toBeLessThan(500); // and keeps in its middle, a little behind
+    expect(Math.abs(med.x - (cx - 110))).toBeLessThan(650); // and keeps in its middle, a little behind (650 since V-lookahead: it takes sharp turns in the town slowly, was 500 with 488 measured)
   });
   it("is not a breakthrough threat (noEnd) and does not join a rally camp", () => {
     expect(UNITS.med.noEnd).toBe(1); expect(UNITS.rad.noEnd).toBe(1);

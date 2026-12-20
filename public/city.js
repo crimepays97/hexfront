@@ -325,15 +325,31 @@ export function cityWay(b, u, cls = 0) {
     return [bi, bj];
   };
   // follow the way down for up to 7 cells and aim at the farthest point that can be walked straight (so the path is smooth, not a staircase of cells)
+  // a vehicle that stands closer to a wall than the clearance of its field (PADS; the body only keeps `wall` from it, pushWalls) sits in a blocked cell: no neighbour is lower, the
+  // way would be the cell itself and it stood there (the ambulance at a corner, docs/packages/vehicle-lookahead.md). It first goes to the best free cell within 4 cells.
+  let pocket = false;
+  if (cls && f.blocked[ci * f.rows + cj]) { // (vehicles only: a man holds his place by a wall on purpose, the guards of the boss)
+    let bi = -1, bj = -1, bs = Infinity;
+    for (let r = 1; r <= 4 && bi < 0; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+      const ni = ci + di, nj = cj + dj;
+      if (ni < 0 || nj < 0 || ni >= f.cols || nj >= f.rows || f.blocked[ni * f.rows + nj]) continue;
+      const s = f.dist[ni * f.rows + nj] + Math.hypot(di, dj) * CELL * 2;
+      if (s < bs) { bs = s; bi = ni; bj = nj; }
+    }
+    if (bi >= 0) { ci = bi; cj = bj; pocket = true; }
+  }
   const way = [[ci, cj]]; // the motorbike turns wide: it aims further ahead, else it circles a point 50 px away
   for (let n = 0, far = u.t === "bik" ? 18 : 7; n < far; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
-  let pick = way.length > 1 ? 1 : 0;
-  for (let n = way.length - 1; n > 1; n--) {
+  let pick = way.length > 1 && !pocket ? 1 : 0;
+  for (let n = way.length - 1; n > 1 && !pocket; n--) {
     const px = f.X0 + (way[n][0] + 0.5) * CELL, py = (way[n][1] + 0.5) * CELL;
     if (!cityBlocked(b.city, u.x, u.y, px, py, PADS[cls] - 2)) { pick = n; break; }
   }
   const [wi, wj] = way[pick];
-  return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside: u.x > f.X0 + 80 && u.x < f.X1 - 80 };
+  const inside = u.x > f.X0 + 80 && u.x < f.X1 - 80;
+  if (inside) u.cwt = b.tick; // (the lane look-ahead of a vehicle, `houseAhead` in sim.js, leaves the walls to the path field in the tick it was asked)
+  return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside };
 }
 
 // every man in the town runs on, stops for a moment at a house corner to look round and clear it, and runs on: at irregular intervals (2.5 to 9.5 s)

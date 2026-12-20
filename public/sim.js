@@ -806,8 +806,45 @@ function bikeWay(b, u, want, sp, reach = 1e9) {
 /** The speed it swerves at: slow enough for a tight turn. */
 const bikeSlow = (u, sp) => sp; // on the march the biker never brakes for a swerve: it looks far enough ahead to take the bend at speed
 const bikeSwing = (u, sp) => (u.av ? Math.min(sp, UNITS.bik.s * 0.8) : sp); // the tight turn of the strike manoeuvre
+/** A ground vehicle looks ahead for houses like the motorbike does (`bikeWay`): its lane (one turning circle plus braking room ahead) is checked against the standing houses, and when a wall
+ *  lies in it, it takes the nearest heading to the wanted one whose lane is free, in good time and on the same side as before (`u.vw`), and brakes a little while it bends (docs/packages/vehicle-lookahead.md).
+ *  It used to drive straight at the wall until it touched it and was pushed off (`pushWalls`). `goal`: a lane never reaches past the goal itself (a house to take, the enemy). Returns [vx, vy]. */
+const VEH_SWERVE = [0.3, 0.6, 0.95, 1.3, 1.7];
+const angDiff = (a, c) => { let x = a - c; while (x > PI) x -= 2 * PI; while (x < -PI) x += 2 * PI; return x; };
+function houseAhead(b, u, vx, vy, sp, goal) {
+  if (!((b.tick + u.id) % 3 === 0) && u.vo !== undefined) { // the look is renewed every third tick (a lane changes slowly), in between the last offset and braking factor hold
+    const h = datan2(vy, vx) + u.vo, v = sp * u.vf;
+    return [dcos(h) * v, dsin(h) * v];
+  }
+  const d = UNITS[u.t], pad = (d.wall ?? hbOf(u)) - 1;
+  let L = Math.max(110, sp / TURN_MACHINE * 1.1 + sp * 0.5 + (d.long ?? 0));
+  if (goal) L = Math.min(L, Math.max(0, len(goal.x - u.x, goal.y - u.y) - 20));
+  u.vo = 0; u.vf = 1;
+  if (L < 40) return [vx, vy];
+  const h0 = datan2(vy, vx);
+  const free = (h, l = L) => !cityBlocked(b.city, u.x, u.y, u.x + dcos(h) * l, u.y + dsin(h) * l, pad);
+  let off = 0;
+  if (!free(h0)) {
+    const side = u.vw || (u.id % 2 ? 1 : -1);
+    let found = false;
+    for (const o of VEH_SWERVE) { for (const k of [side, -side]) if (free(h0 + k * o)) { u.vw = k; off = k * o; found = true; break; } if (found) break; }
+    if (!found) { u.vw = side; u.vo = 0; u.vf = 1; return [vx, vy]; } // boxed in: slowly on, the push and the stuck stages do the rest
+    u.vf = Math.abs(off) > 0.9 ? 0.6 : Math.abs(off) > 0.5 ? 0.8 : 1;
+  } else u.vw = 0;
+  u.vo = off;
+  // the hull turns slowly: it goes on along its present heading for a while, so it brakes when that lane is not free yet (a wall in it within the braking room)
+  if (u.hd !== undefined && Math.abs(angDiff(u.hd, h0 + off)) > 0.25 && !free(u.hd, Math.min(L, 60 + sp * 0.6))) u.vf = Math.min(u.vf, 0.45);
+  const h = h0 + off, v = sp * u.vf;
+  return [dcos(h) * v, dsin(h) * v];
+}
 function steer(b, u, vx, vy, goal) {
-  const sp = len(vx, vy);
+  let sp = len(vx, vy);
+  if (b.rt && sp && b.city?.length && vehicle(u) && !UNITS[u.t].bike && !UNITS[u.t].air && u.t !== "bsv") { // (the boss car keeps its own way to the house: the guards place themselves by where it stops)
+    if (u.cwt !== b.tick) { [vx, vy] = houseAhead(b, u, vx, vy, sp, goal); sp = len(vx, vy); } else u.vo = undefined; // in the lanes of the town the path field already leads round the walls
+    // a sharp turn is taken slowly: the turning circle (speed / turn rate) must be smaller than the distance to the point it turns towards, else the hull circles a waypoint (the ambulance in the lanes)
+    if (sp && u.hd !== undefined && Math.abs(angDiff(u.hd, datan2(vy, vx))) > 0.7) { vx *= 0.5; vy *= 0.5; sp *= 0.5; }
+    if (!sp) return [0, 0];
+  }
   if (b.rt && sp && UNITS[u.t].bike) {
     const h = bikeWay(b, u, datan2(vy, vx), sp, goal ? len(goal.x - u.x, goal.y - u.y) : 1e9), v = bikeSlow(u, sp);
     return [dcos(h) * v, dsin(h) * v];
@@ -2088,8 +2125,10 @@ function supportStep(b, u, d, fast, dt) {
   if (u.park) { u.a = turn(u, datan2(0, dir), dt); return; } // there: stands, facing the enemy
   let wx = dx / l, wy = dy / l;
   if (b.city?.length && cityBlocked(b.city, u.x, u.y, gx, gy, hbOf(u) + 3)) { // in the town: the street, not the straight line (the way leads towards the enemy end)
-    if ((gx - u.x) * dir < 0) { u.a = turn(u, datan2(0, dir), dt); return; } // the streets only lead towards the enemy: when the army is behind, it waits in the town (it used to crawl along the field's edge)
-    const t = cityWay(b, u, townClass(u.t, u, b));
+    const behind = (gx - u.x) * dir < 0;
+    if (behind && l <= 300) { u.a = turn(u, datan2(0, dir), dt); return; } // the army is close behind: it waits for it, facing the enemy
+    // the streets of the field only lead towards the enemy: when the army is further behind, it takes the way of the other side (towards its own end) instead of standing for ever (docs/packages/vehicle-lookahead.md)
+    const t = cityWay(b, behind ? { x: u.x, y: u.y, t: u.t, team: 1 - u.team } : u, townClass(u.t, u, b));
     if (t?.inside) { const tx = t.x - u.x, ty = t.y - u.y, tl = len(tx, ty) || 1; wx = tx / tl; wy = ty / tl; }
   }
   const sp = l > 400 ? fast : d.s;
