@@ -195,6 +195,7 @@ export function createCardModel(opts = {}) {
   canvas.className = 'ct-model';
   canvas.style.cssText = `width:${W}px;height:${H}px;display:block`;
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  let sized = 'big';
   r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   r.setSize(W, H, false);
   const sc = new THREE.Scene();
@@ -219,6 +220,7 @@ export function createCardModel(opts = {}) {
     canvas,
     /** Shows the model of a card; returns false when the card has none (the canvas stays out of the pop). */
     show(key) {
+      if (sized !== 'big') { r.setSize(W, H, false); sized = 'big'; }
       const m = modelOf(key);
       if (!m) { this.hide(); return false; }
       if (cur) sc.remove(cur.group);
@@ -261,10 +263,9 @@ export function createCardModel(opts = {}) {
       const up = x?.site ? 0.5 : 0.3;
       view.position.set(mid.x + Math.cos(turn) * Math.cos(up) * d, mid.y + Math.sin(up) * d, mid.z + Math.sin(turn) * Math.cos(up) * d);
       view.lookAt(mid);
-      r.setSize(PW, PH, false);
+      if (sized !== 'card') { r.setSize(PW, PH, false); sized = 'card'; } // resized only when the kind changes: a resize of the big canvas back and forth cost 60 to 130 ms for every picture
       r.render(one, view);
       const url = canvas.toDataURL('image/png'); // same task as the draw: the buffer is still there
-      r.setSize(W, H, false);
       r.clippingPlanes = [];
       return url;
     },
