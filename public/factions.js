@@ -18,7 +18,7 @@ export const PLAYABLE_IDS = FACTION_IDS.filter((f) => !FACTION_SOON.includes(f))
 /** Rule changes of a faction: noWorkers: cannot hire workers, income: added to the base income per second; hp and spd multiply, sat / gnss multiply the price of the satellite station / of the GNSS licence, oil: starts with that oil tower level, noIncome: no money per second at all (no base income, workers pay nothing), workerOil: share of the oil output every worker adds (added up), oilSell: multiplies the price of the oil sold. */
 const MODS = {
   aegis: { hp: 1.1 },
-  cartel: { spd: 1.1, noWorkers: 1, income: 2000 }, // no workers at all, for that 2.000 $/s more base income (Bene 18.12.2026)
+  cartel: { noWorkers: 1, income: 2000 }, // no workers at all, for that 2.000 $/s more base income (Bene 18.12.2026)
   aurora: { sat: 0.5, gnss: 0.5 },
   krasny: { oil: 1, oilMax: 7, noChips: 1, noIncome: 1, workerOil: 0.02, oilSell: 25, oilMoney: 800 }, // Ben 19.12.2026: no money per second (no base income, workers pay nothing), only oil: every worker adds 2 % to the oil output (added up, 50 workers = +100 %), oil sells for 25 times the price, and every oil tower level pays 800 $ per second (the former Gazprom research, now a trait, Ben 19.12.2026). Before: one derrick upgrade more than everyone else; no microchips at all (no chip factory, no unit costs chips), for that every unit burns 25 % more oil (Bene 19.12.2026)
   freedom: { startWorkers: 2, range: 100 }, // +100 range for every unit of the Rebels (Ben 19.12.2026, first +200); two workers from the start (Ben 17.12.2026, replaces the 10 % discount); the first one bought still costs 20.000 and the price climbs as usual, 50 stays the maximum
@@ -51,8 +51,8 @@ export const FACTIONS = {
   },
   cartel: {
     color: '#08080a',
-    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Keine Arbeiter, dafür +2.000 $/s Grundeinkommen', 'Platzhalter: weitere Vorteile folgen'], units: 'Hoodlum: billiger Schütze mit Uzi (30.000). Macheten-Biker: rast mit der Machete an Infanterie vorbei und köpft sie (70.000)', res: 'Diamantensplitter', bld: 'Boss-Versteck' },
-    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'No workers, but +2,000 $/s base income', 'Placeholder: more advantages to come'], units: 'Hoodlum: cheap gunman with an Uzi (30,000). Machete Biker: races past infantry and beheads them with a machete (70,000)', res: 'Diamond shards', bld: 'Boss hideout' },
+    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['Keine Arbeiter, dafür +2.000 $/s Grundeinkommen', 'Platzhalter: weitere Vorteile folgen'], units: 'Hoodlum: billiger Schütze mit Uzi (30.000). Macheten-Biker: rast mit der Machete an Infanterie vorbei und köpft sie (70.000)', res: 'Diamantensplitter', bld: 'Boss-Versteck' },
+    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['No workers, but +2,000 $/s base income', 'Placeholder: more advantages to come'], units: 'Hoodlum: cheap gunman with an Uzi (30,000). Machete Biker: races past infantry and beheads them with a machete (70,000)', res: 'Diamond shards', bld: 'Boss hideout' },
   },
   aurora: {
     color: '#3558b0',

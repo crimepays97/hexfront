@@ -284,9 +284,11 @@ export const RETREAT_BOOST = 1.2;
 /** Attack values of a unit, taking an infantry weapon into account (undefined = unarmed). */
 export function statsOf(t, w) {
   if (t !== "sol") return UNITS[t];
-  const gun = weaponStats(w);
-  return gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 };
+  let o = SOL_STATS.get(w); // one stable object per weapon kit: the caches below (SPEEDY, RANGED, RCACHE) are keyed by it; a fresh one per call made SPEEDY grow without end
+  if (o === undefined) { const gun = weaponStats(w); SOL_STATS.set(w, (o = gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 })); }
+  return o;
 }
+const SOL_STATS = new Map();
 /** EMP (tactics menu): strikes `delay` s after the order and lasts `secs`; units inside move at `slow` of their speed, lock-on weapons are dead. */
 export const EMP = { r: 345, delay: 3, secs: 15, slow: 0.25 };
 export function jammed(b, u) {

@@ -16,7 +16,7 @@ describe("factions", () => {
   it("knows five, anything else becomes the default", () => {
     expect(FACTION_IDS).toHaveLength(5)
     expect(cleanFaction("nope")).toBe("aegis")
-    expect(facMods("cartel").spd).toBe(1.1)
+    expect(facMods("cartel").spd).toBe(1)
     expect(facMods(null).hp).toBe(1)
   })
 
@@ -27,15 +27,10 @@ describe("factions", () => {
     expect(f.mh).toBe(1200)
   })
 
-  it("Cartel: +10 % speed, nobody else", () => {
+  it("Cartel: no speed bonus any more (Ben 20.12.2026), same speed as everybody", () => {
     const b = play(["cartel", "aegis"])
     const a = b.units.find((u: any) => u.team === 0 && u.t === "kol"), f = b.units.find((u: any) => u.team === 1 && u.t === "kol")
-    expect(statsFor(b, a).s).toBeCloseTo(statsFor(b, f).s * 1.1)
-  })
-
-  it("Cartel units really cover more ground", () => {
-    const run = (f: any) => { const b = play(f, 600); const u = b.units.find((q: any) => q.team === 0 && q.t === "kol"); return u.x }
-    expect(run(["cartel", "aegis"])).toBeGreaterThan(run(["aegis", "aegis"]) + 20)
+    expect(statsFor(b, a).s).toBeCloseTo(statsFor(b, f).s)
   })
 
   it("Krasny Vektor starts with oil tower level 1", () => {
