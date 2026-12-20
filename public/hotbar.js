@@ -42,6 +42,7 @@ export function hotbar(ctx) {
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `<span class="hb-art" aria-hidden="true"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 30 })}</span>` + // the picture (card-art, game.js) covers the icon; no name on the card: it stands in the hover window and in the aria label
       `<span class="hb-price">${priceK(price, lang)}</span>` +
+      (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
       (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${icon('chip', { size: 11 })}${cp}</i>` : '') +
       (sp ? `<i class="hb-chip${noScrap ? ' hb-short' : ''}">${icon('scrap', { size: 11 })}${sp}</i>` : '') +

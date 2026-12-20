@@ -182,6 +182,7 @@ html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u
 .hb-boss{color:#f2cf4a}
 .hb-disc{position:absolute;top:2px;right:3px;left:auto;font:700 10px/10px inherit;font-style:normal;color:#5fe07f;text-shadow:0 1px 2px rgba(0,0,0,.85);pointer-events:auto;white-space:nowrap;z-index:2}
 #bars .hb-u .hb-disc{top:2px;right:2px;left:auto}
+.hb-vip{position:absolute;top:2px;left:3px;font:800 9px/10px inherit;font-style:normal;letter-spacing:.08em;color:#1a1204;background:linear-gradient(180deg,#ffe28a,#e0a82e);padding:0 3px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.6);z-index:2;pointer-events:none}
 
 /* shared loading screen before the countdown (both players build the field first) */
 #loadscreen{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,8,4,.82);color:#f1dfb4;font-family:ShareTechMono,ui-monospace,'Courier New',monospace;text-align:center;pointer-events:auto}
