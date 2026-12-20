@@ -10,7 +10,7 @@
 | G1 | Brandsäule über Wrack und Fahrzeug unter 20 % (`render3d.js flameAt`, ruft `shot.burn` -> `realFx.burn`) | umgestellt, 2 Runden; alter Zufalls-Rauch (`PT`) bei `REAL` aus |
 | G2 | aller Rauch, Staub und alle Bodenringe in `shot-fx.js` (Mündungsrauch, Raketenspuren, Rohrstaub, Fahrzeugstaub über `kit.puffs`) | zentral umgeleitet: `emit()` reicht Rauch-, Puff-, Staub- und Wellenzellen an `realFx.legacy()` |
 | G3 | Mündungsfeuer Handwaffen und MGs (`realFx.smallMuzzle`) | weißer Kern, Zackenstern, Funken, Rauchfaden; Kanonen nutzten `realFx.muzzle` schon |
-| G4 | Partikel `PT` in `render3d.js`/`game.js` (Granaten-, Treffer-Rauch), Fahrzeugspuren-Staub (`tyres`) | **offen** |
+| G4 | Feld-Partikel `PT` (Rauch, Staub; render3d.js) werden zu real-fx-Puffs | umgestellt (Granaten-/Treffer-Rauch, Reifenstaub); Feuer-Partikel (`k`,`burn`) bleiben |
 | G5 | Nebel (Kriegsnebel-Bänke), Wolken, Hausfall-Staub (`house-fall.js`), Hof-Rauch (`yard-life.js` nutzt `kit.puffs`, damit schon G2) | **offen** |
 | G6 | HQ-Modus (`hq-fx/smoke.js`) behält seine eigene Säule | bewusst nicht angefasst |
 

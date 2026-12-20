@@ -145,6 +145,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   dyn.add(SOL.mesh, ADD.mesh);
   if (REAL) realFx.attach({ dyn, limits: FX_LIMITS }); // real
   const api = { slow: 1, old: OFF, limits: FX_LIMITS, stats: { add: 0, solid: 0, parts: 0 } };
+  api.legacy = (p, kind) => !!(REAL && realFx.ready && realFx.legacy(p, kind)); // real: take over a smoke/dust particle of the field list
   api.burn = (p, size, power, dt) => { if (REAL && realFx.ready) realFx.burn(p, size, power, dt); }; // real: the column of smoke of a fire (real-fx.js burn)
   let clock = 0; // seconds of effect time (runs slower with api.slow, for the freeze pictures)
 

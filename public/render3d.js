@@ -977,6 +977,11 @@ export function createRenderer(cv) {
     if (S.ph === 'bat' && !window.__hqSmoke && !REAL) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0, wd: 1 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
+    if (REAL && !PERF.on) for (const p of PT) { // smoke and dust of the field particles become real puffs (real-fx.js): lit, billowing, drifting with the wind
+      if (p.k || p.burn || p.rx || p.l <= 0) continue;
+      const q = f2w(p.x, p.y, p.h ?? 5), c = p.c ? p.c.split(',').map((v) => Math.min(1, +v / 255)) : [0.1, 0.1, 0.1];
+      if (shot.legacy({ x: q.x, y: q.y, z: q.z, vx: p.vx, vy: p.vh ?? 18, vz: -p.vy, g: p.d ? 200 : 0, dr: p.d ? 1.2 : 0.7, life: p.l, s0: p.s * 1.6, s1: p.s * (p.d ? 3 : 5), c, a: p.d ? 0.6 : 0.5, pw: 1.8, wd: p.wd }, p.d ? 'd' : 's')) { p.rx = 1; p.l = 0; }
+    }
     for (const p of PT) {
       if (p.h === undefined) { p.h = p.k ? 6 : 5; p.vh = p.k ? 20 + Math.random() * 70 : 16 + Math.random() * 10; }
       if (p.wd) { const g = 0.25 + 0.55 * Math.max(0.1, WIND.gust.value), pu = 6 * g + 0.5 * g * p.h; p.x += WIND.dir.value.x * pu * dt; p.y -= WIND.dir.value.y * pu * dt; } // smoke of fires and wrecks: the higher it climbs, the more the wind takes it (field y runs against the scene's z)
