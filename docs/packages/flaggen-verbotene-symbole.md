@@ -14,6 +14,9 @@
 ## Nachtrag 20.12.2026 (Ben: "Warum wird das nicht erkannt?")
 Bens handgemachtes Hakenkreuz (sechs überlappende Rechtecke, Arme verschieden lang) wurde zuerst nicht erkannt: Überdeckung 0,66 gegen Schwelle 0,72. Behoben: Vorlagen mit verschieden langen Armen und kurzen Haken, Schwelle 0,63, dazu drei Gegenproben gegen Fehlalarme: (1) Das Stück muss etwa so löchrig sein wie die Vorlage (Sterne und Zahnräder überdecken ein Kreuz stark, sind aber massiv). (2) Gegenvorlagen sind das schlichte Pluszeichen und alle Paletten-Formen in 15-Grad-Schritten: passt eine davon besser, ist es harmlos. (3) Ganze Felder und Krümel zählen nicht. Bens Fall ist als Test festgehalten (`test/flag-check.test.ts`, sechs Rechtecke).
 
+## Nachtrag 2 (Ben: "lieber ein bisschen zu viel sperren")
+Schwelle für alle drei Zeichen auf 0,50 (vorher 0,63 / 0,62 / 0,68). Damit das nicht gewöhnliche Flaggen trifft, gelten jetzt für ALLE Zeichen die harmlosen Gegenvorlagen: jede Paletten-Form in 15-Grad-Schritten, das schlichte Pluszeichen und Kreuze neben der Mitte bis an den Rand (Nordic-Kreuz-Flaggen). Passt eine davon besser, ist es harmlos.
+
 ## Grenzen (ehrlich)
 - Es ist ein Netz, keine Mauer: erkannt wird, was als EINE zusammenhängende Form erkennbar gezeichnet ist. Stark zerlegte, verzerrte oder aus mehreren Farben zusammengesetzte Varianten können durchrutschen.
 - Die Vorlagen stammen aus öffentlichen Beschreibungen; Wolfsangel ist eine Näherung. Nicht aufgenommen (offen): Schwarze Sonne (zu viele falsche Treffer bei Sonnen/Zahnrädern), Triskele, Keltenkreuz, Zeichen verbotener Vereine.
