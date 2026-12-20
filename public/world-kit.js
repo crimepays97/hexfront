@@ -102,6 +102,9 @@ export function makeWorldKit(S) {
       g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(MT), 1));
       g.setAttribute('aLay', new THREE.BufferAttribute(new Uint8Array(LY), 1));
       g.computeBoundingSphere(); g.computeBoundingBox();
+      // the plain arrays have been copied into the typed arrays above; a kit lives as long as the closure that built it (buildCity keeps its strip kit for the whole
+      // match), so emptied here they no longer hold ~130 MB of numbers per town (measured 20.12.2026: JS heap 159 -> 293 -> 426 MB over three matches in one tab)
+      P.length = N.length = C.length = W.length = MT.length = LY.length = 0;
       return g;
     },
   };
