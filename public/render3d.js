@@ -51,6 +51,7 @@ import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
 import { onFlags } from './flag-skin.js';
+import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -459,6 +460,7 @@ export function createRenderer(cv) {
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
   const lodV = new THREE.Vector3();
+  const FARB = !/[?&]nofarbatch/.test(location.search), farBatch = createFarBatch(scene); // far stage in batches; ?nofarbatch switches it off (to compare)
   const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad']); // vehicles that get the far stage (crew away, running gear frozen)
   let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
   let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
@@ -1274,7 +1276,7 @@ export function createRenderer(cv) {
       if (!yardCrew) syncWorkers(0, st.workers[0], t);
       if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
-      const seen = new Set();
+      const seen = new Set(), farList = [];
       for (const u of L) {
         if (PERF.on && u.rc) u.rc = 0; // performance mode (Bene 18.12.2026): no recoil animation when a unit fires (rc is only drawn)
         const en = u.team !== ME;
@@ -1323,6 +1325,7 @@ export function createRenderer(cv) {
         }
         poseUnit(e, u, t);
         unitFade(e, (st.fade ? st.fade.get(u) ?? 1 : 1) * (u.cam ? (u.team === ME ? 0.34 : 0.2) + 0.06 * Math.sin(now / 420 + u.id) : 1)); // a camouflaged Hedge sniper (Volksheer) shimmers see-through
+        if (e.lod && VFAR.has(u.t) && !u.ghost && !(u.cons > 0) && FARB) farList.push(e); // far stage: drawn in batches (far-batch.js)
         if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
         if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
@@ -1338,6 +1341,7 @@ export function createRenderer(cv) {
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
+      farBatch.run(farList);
       tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }

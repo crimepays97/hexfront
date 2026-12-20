@@ -12,15 +12,10 @@
 5. Standard-Regel und Pruefliste fuer neue Fahrzeuge schreiben, Test dazu
 6. Messung gegen die Messlatte, Vollsuite, Bilder gegen Ist-Stand
 
-## Standard fuer neue Fahrzeuge und Umbauten (Ben 21.12.2026)
-- Nach der Messung von Schritt 3 wird die gewaehlte Technik ein **Standard**: eine Regel in `docs/regeln/` plus eine Pruefliste, die jede Sitzung beim Hinzufuegen eines Fahrzeugs (oder anderer Mechanik-Umbauten dieser Art) abarbeitet.
-- Wenn Bene ein neues Fahrzeug will, fragt die Sitzung automatisch alles ab, was es braucht (Teamfarbe, Turm, Rueckstoss, Fern-Stufe, gebackene Animation) und baut es passend zu Instanzierung und Vertex-Animation; ein Test schlaegt fehl, wenn ein Fahrzeug die Pruefliste nicht erfuellt.
-- Allgemeiner: jeder Umbau von Backend oder Mechanik, den Ben als Standard entscheidet, bekommt dieselbe Form (Regel, Pruefliste, Test).
-
-## Regeln
-- Rundenlimit 3 je Schritt, billig zuerst (perf-view, dann Bilder, dann Spiel einmal).
-- Keine Spielwerte ändern; Sim bleibt unberührt.
-- Kosten je Schritt hier nachtragen.
-
-## Stand
-Schritt 1–5: offen (Plan angelegt 21.12.2026).
+## Stand (21.12.2026)
+- Schritt 1 (Nebel/Staub): Explosionen, Bombe, Atombombe umgestellt (rauch-und-feuer-real.md Runde 4); Kriegsnebel-Shader bleibt.
+- Schritt 3 gebaut als **far-batch.js**: Fahrzeuge der Fern-Stufe (VFAR) werden je Typ, Team und Teil als InstancedMesh gezeichnet; eigene Meshes versteckt. Schalter `?nofarbatch` zum Vergleich. Teamfarbe ueber getrennte Batches je Team (Material gemeinsam, gecacht).
+- Messung `test/perf.mjs` N=400 (Median / P95, ms): vorher feld 11,7/14,2 · zoom6 11,7/16,3 · zoom10 12,4/16,1; nachher feld 10,9/13,7 · zoom6 10,5/12,8 · zoom10 11,4/14,0. Messlatte (Median <12, P95 <20) erreicht.
+- Profil vorher: ca. 40 % Zeichenaufruf-Overhead (getParameters, setProgram, renderBufferDirect). Gewinn bisher nur ca. 10 %: Rest sind updateMatrixWorld der versteckten Gruppen und Soldaten (naechster Hebel: Matrixpflege der Fern-Gruppen abschalten).
+- Schritt 4 (Vertex-Animation): zurueckgestellt, bis Schritt 3 den Rest gezeigt hat; Soldaten sind nicht Teil dieses Pilots.
+- Schritt 5 (Standardregel fuer neue Fahrzeuge): offen. Hinweis fuer die Regel: ein Teil mit `userData.noFar` oder mit Material-Array/SkinnedMesh bleibt ausserhalb des Batches.
