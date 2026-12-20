@@ -68,6 +68,6 @@ else if (isMainThread && process.argv[1]?.endsWith("balance-szenarien.mjs")) {
   ws.forEach((w) => w.terminate())
   mkdirSync(new URL("../docs/balance/data/", import.meta.url), { recursive: true })
   const rows = jobs.map((j, i) => { const { armies, factions, mods, oil, id, ...rest } = j; const r = out[i]; return { ...rest, err: r.err, a: r.err ? null : +(j.swap ? r.rest[1] : r.rest[0]).toFixed(3), b: r.err ? null : +(j.swap ? r.rest[0] : r.rest[1]).toFixed(3), secs: r.secs } })
-  writeFileSync(new URL("../docs/balance/data/szenarien.json", import.meta.url), JSON.stringify({ n: jobs.length, seconds: (Date.now() - t0) / 1000, rows }))
+  writeFileSync(new URL("../docs/balance/data/" + (process.env.OUT ?? "szenarien") + ".json", import.meta.url), JSON.stringify({ n: jobs.length, seconds: (Date.now() - t0) / 1000, rows }))
   console.log("fertig", Math.round((Date.now() - t0) / 1000), "s", jobs.length, "Kämpfe", rows.filter((r) => r.err).length, "Fehler")
 }

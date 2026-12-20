@@ -7,13 +7,16 @@ import { cpus } from "node:os"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { createRt, rtAdvance, rtApply, maxQueueOf } from "../public/rt.js"
 import { UNIT_CARDS, UNIT_FACTION, unitPrice, unitChips, placesOf, unitOpen } from "../public/rt-cards.js"
-import { UNITS } from "../public/sim.js"
+import { UNITS, statsOf } from "../public/sim.js"
 
 export const SKIP = new Set(["erp", "smu", "bos", "rek", "rad", "med"]) // keine Kampfkarten (Erpresser, Schmuggler, Boss, Rekrut, Aurora, Sanitaeter)
 export const CARDS = UNIT_CARDS.filter((k) => !SKIP.has(k))
 export const facOf = (k) => UNIT_FACTION[k] ?? "aegis"
 export const MULT = {} // nur fuer Tweak-Rechnungen: Preisfaktor je Karte (aendert nichts im Spiel)
 // Gesamtkosten (Umgebungsvariable EFF=1): Karte + Oelturm-Infrastruktur fuer den Dauerverbrauch (OIL_INFRA Dollar je Oel/s, aus den Turmkosten Stufe 5: 1,57 Mio je 30 Oel/s) + Chips zu 100 Dollar
+// nur Rechnung (Umgebungsvariablen, gelten fuer den ganzen Prozess): AKMUL = Schaden des Sturmsoldaten, HELIHP = Leben von DIY-Helikopter und Vostok-7
+if (process.env.AKMUL) statsOf("sol", "ak").d *= Number(process.env.AKMUL)
+if (process.env.HELIHP) for (const k of ["dhe", "vos"]) UNITS[k].hp *= Number(process.env.HELIHP)
 export const OIL_INFRA = 52000
 export const EFFBASE = {}
 if (process.env.EFF) for (const k of CARDS) { const f = facOf(k), p0 = unitPrice(k, f, {}); EFFBASE[k] = (p0 + (UNITS[k]?.fuel ?? 0) * OIL_INFRA + unitChips(k, f, {}) * 100) / p0 }
@@ -26,6 +29,7 @@ export function countFor(k, budget) { return Math.max(1, Math.min(Math.floor(bud
 export function duel(kx, ky, budget, seed = 1, swap = false, lane = 2532) {
   if (swap) { const r = duel(ky, kx, budget, seed, false, lane); return r.err ? r : { ...r, n: [...r.n].reverse(), rest: [...r.rest].reverse() } }
   const fx = facOf(kx), fy = facOf(ky), b = createRt(seed, { factions: [fx, fy], city: false })
+  if (process.env.FRANGE !== undefined) for (const t of [0, 1]) if (b.factions[t] === "freedom") b.fac[t].range = Number(process.env.FRANGE) // nur Rechnung: Reichweiten-Bonus der Freedom-Rebellen
   b.units = b.units.filter((u) => !u.card?.startsWith?.("mg") && u.t !== "mgx")
   b.research = b.research.map((r) => ({ ...r, junta: true })) // Kartell-Fahrzeuge der Stufe III brauchen Narco-Junta
   b.money = [1e12, 1e12]; b.oil = [1e7, 1e7]; b.chips = [1e7, 1e7]; b.scrap = [1e7, 1e7]

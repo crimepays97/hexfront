@@ -89,3 +89,12 @@ Grenzen bleiben: keine Menschen, keine Taktik, keine Forschung, kein Gelände, e
 
 Kosten: Karten-Duelle mit Gesamtkosten 226 s, Szenarien 35 s, Reichweite/Schaden 59 s, Bericht-Erzeugung unter 5 s. Bericht jetzt 17 Seiten. Gesamt simulierte Kämpfe und Partien: etwa 54.000.
 Offen: Aegis-Infanterie stärken (Sturmsoldat 30 gegen 75 Schaden/s) durchrechnen; Luftabwehr-Karte je Fraktion durchrechnen; Menschen-Gegenprobe.
+
+## Runde 3 (21.12.2026): offene Varianten und Kurzbericht
+
+Auftrag Ben: alles Offene durchrechnen, Ergebnis als Dokument von hoechstens 10 Seiten mit Einfuehrungsseite.
+Umgesetzt: Pakete 2 bis 5 (Umgebungsvariablen `AKMUL`, `HELIHP`, `FRANGE`, `EXTRA`, `NAME`, `SETS`, `OUT`; nur Rechnung, `public/*` unveraendert).
+- Paket 2: Sturmsoldat-Schaden x1,5. Paket 3: Helikopter-Leben x0,75. Paket 4: Javelin-Preis x0,6. Paket 5: Freedom-Preise x2,5, Bonus +50, Sturmsoldat x2.
+- Abstand staerkste/schwaechste Fraktion (Armeen): heute 0,85, P1 0,49, P2 0,46, P3 0,44, P4 0,36, P5 0,21.
+- Ergebnis: `docs/balance/hexfront-balance-bericht.pdf` (10 Seiten, `node tools/balance-einheiten.mjs` erzeugt ihn und den 17-Seiten-Detailbericht). Gesamt 83.630 simulierte Kaempfe.
+- Offen: Menschentest (Ben/Bene), Entscheidung E1 bis E5 im Bericht, Krasny-Spaetphase, neue Luftabwehr-Karte.

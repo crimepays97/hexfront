@@ -11,7 +11,7 @@ import { CARDS, facOf, priceOf, MULT, EFFBASE } from "./unit-duel.mjs"
 
 // nur Rechnung (Umgebungsvariable GMUL): Schaden der Guerillero-Linie (gue, gur) vervielfachen; gilt fuer den ganzen Prozess
 if (process.env.GMUL) for (const k of ["gue", "gur"]) statsOf("sol", k).d *= Number(process.env.GMUL)
-export const OPT = { fr: undefined } // nur fuer Rechnungen: Reichweiten-Wert der Freedom-Fraktion ueberschreiben (aendert nichts im Spiel)
+export const OPT = { fr: process.env.FRANGE !== undefined ? Number(process.env.FRANGE) : undefined } // nur fuer Rechnungen: Reichweiten-Wert der Freedom-Fraktion ueberschreiben (aendert nichts im Spiel)
 export const FACS = ["aegis", "cartel", "krasny", "freedom"]
 export const MIX = { billig: (k) => placesOf(k) === 1, voll: () => true, schwer: (k) => placesOf(k) >= 3 }
 const cardsOf = (f, mix) => CARDS.filter((k) => facOf(k) === f && MIX[mix](k))
@@ -45,7 +45,7 @@ export function fight(fx, mx, fy, my, budget, seed = 1, swap = false) {
   return { rest: [val(0), val(1)], spend: s, armies: arm, secs: b.tick / 60 }
 }
 
-if (!isMainThread && workerData?.tool === "army") parentPort.on("message", (j) => { for (const k of Object.keys(MULT)) delete MULT[k]; Object.assign(MULT, EFFBASE, j.mult ?? {}); OPT.fr = j.fr; parentPort.postMessage({ id: j.id, r: fight(j.fx, j.mx, j.fy, j.my, j.budget, j.seed, j.swap) }) })
+if (!isMainThread && workerData?.tool === "army") parentPort.on("message", (j) => { for (const k of Object.keys(MULT)) delete MULT[k]; Object.assign(MULT, EFFBASE, j.mult ?? {}); if (j.fr !== undefined) OPT.fr = j.fr; parentPort.postMessage({ id: j.id, r: fight(j.fx, j.mx, j.fy, j.my, j.budget, j.seed, j.swap) }) })
 else if (isMainThread && process.argv[1]?.endsWith("army-duel.mjs")) {
   const budgets = (process.argv[2] ?? "1000000,2000000,3000000,6000000").split(",").map(Number), jobs = []
   for (const budget of budgets) for (const fx of FACS) for (const mx of Object.keys(MIX)) for (const fy of FACS) for (const my of Object.keys(MIX)) for (const swap of [false, true]) if (fx < fy || (fx === fy && mx <= my)) jobs.push({ id: jobs.length, fx, mx, fy, my, budget, seed: 1, swap })
