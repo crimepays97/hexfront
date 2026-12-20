@@ -150,6 +150,7 @@ Entschieden (gilt für den Bau, hat Vorrang vor den Vorschlägen oben):
 
 **Gebaut (Branch `orch/ranking-rules`, auf `staging` ab V401):**
 - Server-Abbruch erkannt in `game-room.ts` (`dropCheck`): ein laufendes Spiel Mensch gegen Mensch gilt als abgebrochen, wenn beide Verbindungen innerhalb von `DROP_TOGETHER_MS` (5 s) wegfallen oder der Close-Code 1011 bis 1014 (Serverfehler/Neustart) ist. Dann `g.aborted`, `g.counted = true` (spätere „over“-Meldungen zählen nie), `Stats.recordAborted` (Tabelle `aborted_matches`, Spalte `ranked`), Zustandsfeld `aborted`. Admin-Seite zeigt „Abgebrochen durch Server (nicht gewertet)“ und „davon Ranked“. Messprotokoll-Eintrag `ranking-abbruch`.
+- Nachrechnen korrigiert (Altfehler, schon in `staging` V401): `matches.rsearch` merkt dauerhaft, ob ein Spiel aus der Ranked-Suche kam; `rankRebuild` liest nur diese Spiele, Einladungsspiele zählen nie. Einmalige Neuberechnung beim ersten Start (`rank_v2`), Messprotokoll `ranking-neuberechnung`. Test `rt-rank.mjs` ist damit grün.
 - Gäste: schon erzwungen. `/api/match?ranked=1` ohne Anmeldung gibt 401 (`index.ts`); `settle()` setzt `ranked` nur mit beiden Konten, `Stats.record` rechnet nur mit `r.uids[0] && r.uids[1]`; ein Gast im Ranked-Raum macht das Spiel unranked (Test `test/rt-abort.mjs`, Fall 3).
 - Ein Spieler, der allein geht, ist kein Server-Abbruch: Heute wird das Spiel dann nicht gezählt, weil die zweite Siegermeldung fehlt (`settle()` wartet), also ohne Markierung.
 

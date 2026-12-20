@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "ranking-neuberechnung",
+      "at": "",
+      "version": 515,
+      "title": "Nachrechnen der Rangpunkte wertet nur Spiele aus der Ranked-Suche",
+      "before": "Beim Nachrechnen (Sperren oder Entsperren eines Kontos in der Admin-Seite) wurden alle Spiele Mensch gegen Mensch mit zwei Konten als Ranked gewertet, auch Einladungsspiele.",
+      "now": "Jedes Spiel merkt sich dauerhaft, ob es aus der Ranked-Suche kam (Spalte rsearch). Das Nachrechnen liest nur diese Spiele, Einladungsspiele zählen nie.",
+      "note": "Zeitpunkt auf main offen. Beim ersten Start mit der Änderung werden die Punkte einmal neu gerechnet: Spiele, die das alte Nachrechnen fälschlich als Ranked gezählt hat, fallen weg. Spiele einer Person, die beim Umstellen gerade gesperrt ist, lassen sich nicht mehr als Ranked erkennen."
+    },
+    {
       "id": "ranking-abbruch",
       "at": "",
       "version": 515,
