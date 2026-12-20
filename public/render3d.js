@@ -1425,8 +1425,21 @@ export function createRenderer(cv) {
       glowStep(st.glows, now);
       followStep(dt);
       hqFxFrame(st, now, dt, t); // hq-fx: the effects of the high-quality mode, before the picture is drawn
-      if (!shaderGate.t0) { shaderGate.t0 = performance.now(); try { renderer.compileAsync(scene, camera).then(() => { shaderGate.done = true; }, () => { shaderGate.done = true; }); } catch { shaderGate.done = true; } } // everything of the first picture is in the scene now (city, units): link all its shaders in parallel
-      if (simReveal < 1 && (shaderGate.done || performance.now() - shaderGate.t0 > 2500)) composer.render(); // the first picture waits until the shaders are linked in parallel (compileAsync), not one by one in the first frames: no 1.5 s freeze
+      // a new match scene (units appear): its shaders are built before it is drawn for the first time, in small slices (a few objects per frame, renderer.compile) and then linked
+      // in parallel (compileAsync). Before, the first draw built about 50 programs in one go and froze the page for up to 1.5 s, exactly while the "both ready" flash plays.
+      // The page stays free in between; the first picture waits (at most 3 s).
+      if ((unitMap.size > 0) !== shaderGate.live) {
+        shaderGate.live = unitMap.size > 0;
+        if (shaderGate.live) { shaderGate.t0 = performance.now(); shaderGate.done = false; shaderGate.queue = shaderChunks(scene, 0); }
+      }
+      if (!shaderGate.done && shaderGate.queue) {
+        const tq = performance.now();
+        const prevRT = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer); // the programs depend on the target (colour space, tone mapping): compile for the one the scene is really drawn into
+        try { while (shaderGate.queue.length && performance.now() - tq < 7) renderer.compile(shaderGate.queue.shift(), camera, scene); } catch { shaderGate.queue.length = 0; }
+        if (!shaderGate.queue.length) { shaderGate.queue = null; try { renderer.compileAsync(scene, camera).then(() => { shaderGate.done = true; }, () => { shaderGate.done = true; }); } catch { shaderGate.done = true; } }
+        renderer.setRenderTarget(prevRT);
+      }
+      if (simReveal < 1 && (!shaderGate.t0 || shaderGate.done || performance.now() - shaderGate.t0 > 3000)) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
       else if (simWait >= 0 && unitMap.size && ++simWait > 1500) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
     },
@@ -1436,7 +1449,9 @@ export function createRenderer(cv) {
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;
-  const shaderGate = { t0: 0, done: false };
+  const shaderGate = { t0: 0, done: false, live: false, queue: null };
+  /** The scene cut into pieces of a few objects (a piece is compiled in well under a frame): big groups are split up to two levels deep. */
+  const shaderChunks = (o, d) => (d < 2 && o.children.length > 6 ? o.children.flatMap((c) => shaderChunks(c, d + 1)) : [o]).filter((c) => c.visible);
   const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
 
   // post: bloom only on really bright things (rim, projector, sparks)
