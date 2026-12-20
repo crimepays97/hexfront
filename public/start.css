@@ -214,7 +214,8 @@ body.menu #hud{z-index:12}
 #units .um-k:hover,#units .um-k:focus-visible{background:#26343f;border-color:var(--fc);outline:0}
 #units .um-k .um-pic{height:112px;margin:0 0 4px}
 #units .um-pic{background:center/contain no-repeat}
-#units .um-kn{font-size:17px;color:#fff;line-height:1.2;min-height:20px}
+#units .um-vip{display:inline-block;margin-left:8px;vertical-align:2px;font:800 11px/14px inherit;letter-spacing:.1em;color:#1a1204;background:linear-gradient(180deg,#ffe28a,#e0a82e);padding:0 5px;border-radius:2px}
+.um-kn{font-size:17px;color:#fff;line-height:1.2;min-height:20px}
 #units .um-kp{color:#ffd23f;font-weight:600;font-size:16px}
 #units .um-kp i{display:block;font-style:normal;color:#7fd8ff;font-weight:400;font-size:13px;white-space:nowrap}
 #units .um-k>span{display:flex;justify-content:space-between;color:#8fa3b3}

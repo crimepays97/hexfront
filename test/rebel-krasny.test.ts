@@ -60,14 +60,14 @@ describe("Krasny Vektor: no microchips, 50 % more oil on the units", () => {
     expect(unitChips("kol", "aegis", {})).toBeGreaterThan(0);
     expect(unitPrice("kol", "krasny", {})).toBeGreaterThan(0);
   });
-  it("Krasny vehicles burn 50 % more oil on the unit itself (Ben 19.12.2026, no faction trait any more)", () => {
+  it("Krasny vehicles burn their own oil values on the unit (Ben 20.12.2026: BTR 8/s, no faction trait)", () => {
     const mk = (fac: string, t: string) => {
       const b: any = createRt(3, { factions: [fac, "aegis"], houses: false, city: false });
       b.units = b.units.filter((u: any) => u.team !== 0);
       b.units.push(simUnit(b, { id: b.nid++, t, team: 0, x: 3000, y: 2500 }, 0));
       return oilDemand(b, 0);
     };
-    expect(mk("krasny", "btr")).toBeCloseTo(1.5, 5);
+    expect(mk("krasny", "btr")).toBeCloseTo(8, 5);
     expect(mk("aegis", "kol")).toBeCloseTo(1, 5); // the Aegis tank is unchanged
   });
 });

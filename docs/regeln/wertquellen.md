@@ -11,7 +11,7 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 | aegis | hp: 1.1 |
 | cartel | noWorkers: 1, income: 2000 |
 | aurora | sat: 0.5, gnss: 0.5 |
-| krasny | noChips: 1, oil: 1, oilMax: 7, noIncome: 1, workerOil: 0.02, oilSell: 25, oilMoney: 800 |
+| krasny | noChips: 1, oil: 1, oilMax: 7, noIncome: 1, workerOil: 0.02, oilSell: 20, oilMoney: 800 |
 | freedom | startWorkers: 2, range: 100 |
 
 ## Forschung (RSTAT: Einheit oder Karte → Forschung → Wirkung)
