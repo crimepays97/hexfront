@@ -50,3 +50,42 @@ Befund: Freedom in allen Messungen vorn (Karten +0,31, Armeen +0,54, Bot-Spiele 
 - `tools/balance-paket.mjs`: Preis-Paket (10 Karten) Vorher/Nachher, 9.372 Kämpfe, 323 s. Ergebnis: Krasny −0,25 → −0,11 (Karten), Freedom +0,39 → +0,19, Aegis −0,12 → −0,14 (wird schwächste Fraktion; nächster Schritt offen).
 - `tools/card-sheet.mjs`: Datenblatt aller Karten aus dem Simulator. Befund Helikopter: stark wegen wenig Luftabwehr (14 von 37 Karten treffen Luft), nicht wegen Werten je Preis.
 - Bericht `docs/balance/balance-einheiten.pdf` jetzt 10 Seiten mit Diagrammen (Vorher/Nachher, Skalierung, Preiskurven).
+
+## Runde 2 (21.12.2026): Prüfung verschärft, alle Hebel des Spiels
+**Problem:** Der erste Bericht maß nur Karte gegen Karte bei gleichem Kaufpreis. Er hat Luft/Boden, laufende Kosten (Öl), die Fraktions-Eigenschaften und den Wert einzelner Werte (Reichweite, Tempo, Leben) nicht ausdrücklich geprüft; dass nur 14 von 37 Karten Luftziele treffen, fiel erst nachträglich auf.
+**Intent:** Die Aussage „Karte X ist zu stark/schwach, weil …“ soll aus den echten Hebeln des Spiels folgen, nicht nur aus dem Kampfergebnis.
+**Goal:** Ein Bericht, in dem jede Empfehlung (a) auf gemessenen Kampfdaten, (b) auf den echten Gesamtkosten und (c) auf einer benannten Ursache (Rolle, Luftabwehr, Reichweite, Öl) ruht.
+
+### Hebel im Spiel (aus `public/sim.js`, `rt.js`, `factions.js` gelesen)
+1. Werte je Einheit: Leben, Schaden je Schuss, Schussabstand (`cd`), Salve (`salvo`, `gap`), Reichweite, Tempo, Kosten, Plätze (Stufe 1 bis 4: 1/3/5/7), Besatzung (steigt bei Zerstörung aus und kämpft als Infanterie weiter).
+2. Zielregeln: `noAir` (trifft keine Luftziele), `aa` (nur Luft), `armorOnly` (nur Panzerung, `antiAir` zusätzlich Hubschrauber), `foot` (nur Infanterie), Mindestreichweite, Sichtweite = Reichweite + 400 (Luft +800).
+3. Treffer: Direktschüsse treffen immer (kein Streuen, keine Panzerung als Schadensminderung); Fläche über `splash`, `blast`, `burst`, Flamme, Feuer; Artillerie und Granaten streuen.
+4. Laufende Kosten: Treibstoff (Öl/s) je Fahrzeug und Luftfahrzeug; Ölturm Stufe 1 bis 7 liefert 2/5/10/18/30/50/80 Öl/s; ohne Öl stehen Fahrzeuge, Luftfahrzeuge stürzen ab. Chips (einmalig) und Schrott (Freedom).
+5. Fraktions-Eigenschaften: Aegis Leben ×1,1; Freedom Reichweite +100 und zwei Arbeiter; Krasny Vektor nur Öl-Einkommen, 25× Ölpreis; Kartell +2.000 $/s, keine Arbeiter.
+6. Forschung (`RSTAT`) und Befestigungsstufen ändern Werte einzelner Karten; in den Duellen aus (Grundwerte).
+
+### Neue Prüfungen
+| Stufe | Frage | Weg |
+|---|---|---|
+| R1 | Wie viel kostet eine Karte wirklich? | Gesamtkosten = Karte + Öl-Infrastruktur (ca. 52.000 $ je Öl/s Dauerverbrauch, aus Turmkosten) + Chips (100 $); alle 11.248 Duelle mit diesen Kosten wiederholen |
+| R2 | Wie viel Luftabwehr braucht man gegen Helikopter? | Mischungen aus Luftabwehr-fähiger und nicht fähiger Karte (0 bis 100 % des Geldes) gegen Helikopter-Gruppen, bei gleichem Geld |
+| R3 | Was ist ein Wert wert? | Gleiche Karte mit +100 Reichweite, +20 % Tempo, +20 % Leben gegen die Grundkarte; Gegengröße: wie viel weniger Einheiten reichen für Gleichstand |
+| R4 | Was passiert bei Ölmangel? | Helikopter-Gruppen mit Ölturm Stufe 2 bis 5 statt unbegrenztem Öl |
+| R5 | Welche Kennzahl erklärt die Stärke? | Rangkorrelation (Spearman) der gemessenen Kante mit Leben, Schaden/s, Reichweite, Tempo, Preis, Schaden je Preis |
+| R6 | Wer schlägt welche Klasse? | Karten in Klassen (leichte/schwere Infanterie, leichte/schwere Fahrzeuge, Helikopter, Fernkampf) und Klasse-gegen-Klasse-Kante aus den vorhandenen Duellen |
+
+Grenzen bleiben: keine Menschen, keine Taktik, keine Forschung, kein Gelände, eine Spur. Kosten je Lauf werden unten nachgeführt.
+
+### Runde 2: Stand und Ergebnisse (21.12.2026)
+| Stufe | Ergebnis | Messung |
+|---|---|---|
+| R1 Gesamtkosten | 11.248 Duelle mit Öl-Infrastruktur (52.000 $ je Öl/s) und Chips; Aufschlag bis +35 %, Rang Tigr 21 → 27 | `EFF=1 node tools/unit-duel.mjs` (226 s) |
+| R2 Luftabwehr | 722 Kämpfe: DIY-Helikopter und Vostok-7 nur von Freedoms Guerillero, Javelin (ab 60 %) und Tigr (ab 70 %) zu kontern | `node tools/balance-szenarien.mjs` (35 s, gesamt 1.284 Kämpfe) |
+| R3 Wert einzelner Werte | +100 Reichweite ≈ +105 % Armeegröße (Infanterie), Leben/Tempo +20 % ≈ 0 % | dito |
+| R4 Ölmangel | im Minuten-Gefecht ab Turmstufe 2 ohne Wirkung; Dauerbetrieb nur rechnerisch (Tabelle) | dito |
+| R5 Kennzahlen | keine Kennzahl über 0,5 Rangkorrelation (Leben je Preis +0,48, Tempo +0,33) | `node tools/balance-einheiten.mjs` |
+| R6 Klassen | Luft schlägt jede Bodenklasse (+0,33 bis +0,56) | dito |
+| R7 (neu) Freedom-Hebel | Bonus 100→0: Armeen +0,55→+0,45; Guerillero-Schaden 50 %: +0,51; beides: +0,47. Vorsprung breit, kein Einzelhebel | `GMUL=… node tools/balance-range.mjs` (1.134 Kämpfe) |
+
+Kosten: Karten-Duelle mit Gesamtkosten 226 s, Szenarien 35 s, Reichweite/Schaden 59 s, Bericht-Erzeugung unter 5 s. Bericht jetzt 17 Seiten. Gesamt simulierte Kämpfe und Partien: etwa 54.000.
+Offen: Aegis-Infanterie stärken (Sturmsoldat 30 gegen 75 Schaden/s) durchrechnen; Luftabwehr-Karte je Fraktion durchrechnen; Menschen-Gegenprobe.

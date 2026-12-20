@@ -1,17 +1,23 @@
 // Karten-Duell: jede Einheitenkarte gegen jede andere mit GLEICHEM Geldwert im echten Kampf-Simulator (ohne Bot, ohne Taktik).
-// Misst Preis-Leistung je Karte unabhaengig von Bot-Strategie. Aufruf: node tools/unit-duel.mjs [budget=1500000]  ->  docs/balance/data/duelle.json
+// Misst Preis-Leistung je Karte unabhaengig von Bot-Strategie. Aufruf: node tools/unit-duel.mjs [budget=1500000]  ->  docs/balance/data/" + (process.env.EFF ? "duelle-eff.json" : "duelle.json") + "
 // Ablauf: beide Seiten bestellen N Einheiten (Geldwert gleich, hoechstens 30 Plaetze), ohne vorplatzierte MG-Nester, eine Welle, dann Kampf bis eine Seite keine Einheit mehr hat (hoechstens 150 s).
 // Ergebnis je Duell: Rest-Anteil (Summe Leben/Maximalleben der Ueberlebenden geteilt durch Startzahl) je Seite; Kante = Rest X minus Rest Y.
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads"
 import { cpus } from "node:os"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { createRt, rtAdvance, rtApply, maxQueueOf } from "../public/rt.js"
-import { UNIT_CARDS, UNIT_FACTION, unitPrice, placesOf, unitOpen } from "../public/rt-cards.js"
+import { UNIT_CARDS, UNIT_FACTION, unitPrice, unitChips, placesOf, unitOpen } from "../public/rt-cards.js"
+import { UNITS } from "../public/sim.js"
 
 export const SKIP = new Set(["erp", "smu", "bos", "rek", "rad", "med"]) // keine Kampfkarten (Erpresser, Schmuggler, Boss, Rekrut, Aurora, Sanitaeter)
 export const CARDS = UNIT_CARDS.filter((k) => !SKIP.has(k))
 export const facOf = (k) => UNIT_FACTION[k] ?? "aegis"
 export const MULT = {} // nur fuer Tweak-Rechnungen: Preisfaktor je Karte (aendert nichts im Spiel)
+// Gesamtkosten (Umgebungsvariable EFF=1): Karte + Oelturm-Infrastruktur fuer den Dauerverbrauch (OIL_INFRA Dollar je Oel/s, aus den Turmkosten Stufe 5: 1,57 Mio je 30 Oel/s) + Chips zu 100 Dollar
+export const OIL_INFRA = 52000
+export const EFFBASE = {}
+if (process.env.EFF) for (const k of CARDS) { const f = facOf(k), p0 = unitPrice(k, f, {}); EFFBASE[k] = (p0 + (UNITS[k]?.fuel ?? 0) * OIL_INFRA + unitChips(k, f, {}) * 100) / p0 }
+Object.assign(MULT, EFFBASE)
 export const priceOf = (k) => unitPrice(k, facOf(k), {}) * (MULT[k] ?? 1)
 
 /** Anzahl Einheiten je Karte bei gleichem Geldwert: so viele wie in `budget` passen, hoechstens 30 Plaetze, mindestens 1. */
@@ -40,7 +46,7 @@ export function duel(kx, ky, budget, seed = 1, swap = false, lane = 2532) {
   return { n, spend, rest, secs: b.tick / 60 }
 }
 
-if (!isMainThread && workerData?.tool === "unit") parentPort.on("message", (j) => { for (const k of Object.keys(MULT)) delete MULT[k]; Object.assign(MULT, j.mult ?? {}); parentPort.postMessage({ id: j.id, r: duel(j.kx, j.ky, j.budget, j.seed, j.swap) }) })
+if (!isMainThread && workerData?.tool === "unit") parentPort.on("message", (j) => { for (const k of Object.keys(MULT)) delete MULT[k]; Object.assign(MULT, EFFBASE, j.mult ?? {}); parentPort.postMessage({ id: j.id, r: duel(j.kx, j.ky, j.budget, j.seed, j.swap) }) })
 else if (isMainThread && process.argv[1]?.endsWith("unit-duel.mjs")) {
   const arg = process.argv[2]
   if (arg && !/^\d+$/.test(arg)) { console.log(JSON.stringify(duel(arg, process.argv[3], +(process.argv[4] ?? 1500000)))); process.exit(0) }
@@ -52,6 +58,6 @@ else if (isMainThread && process.argv[1]?.endsWith("unit-duel.mjs")) {
   await new Promise((res) => { const feed = (w) => { if (next < jobs.length) w.postMessage(jobs[next++]) }; for (const w of ws) { w.on("message", (m) => { out[m.id] = m.r; if (++done % 50 === 0) console.log(done + "/" + jobs.length, Math.round((Date.now() - t0) / 1000) + "s"); done === jobs.length ? res() : feed(w) }); feed(w) } })
   ws.forEach((w) => w.terminate())
   mkdirSync(new URL("../docs/balance/data/", import.meta.url), { recursive: true })
-  writeFileSync(new URL("../docs/balance/data/duelle.json", import.meta.url), JSON.stringify({ budgets, cards: CARDS.map((k) => ({ key: k, fac: facOf(k), price: priceOf(k), places: placesOf(k) })), cols: "x,y,swap,budget,restX,restY,nX,nY,secs", rows: jobs.map((j, i) => out[i].err ? [j.kx, j.ky, +j.swap, j.budget, null, null, null, null, out[i].err] : [j.kx, j.ky, +j.swap, j.budget, +out[i].rest[0].toFixed(3), +out[i].rest[1].toFixed(3), out[i].n[0], out[i].n[1], +out[i].secs.toFixed(1)]), seconds: (Date.now() - t0) / 1000 }))
+  writeFileSync(new URL("../docs/balance/data/" + (process.env.EFF ? "duelle-eff.json" : "duelle.json") + "", import.meta.url), JSON.stringify({ budgets, cards: CARDS.map((k) => ({ key: k, fac: facOf(k), price: priceOf(k), places: placesOf(k) })), cols: "x,y,swap,budget,restX,restY,nX,nY,secs", rows: jobs.map((j, i) => out[i].err ? [j.kx, j.ky, +j.swap, j.budget, null, null, null, null, out[i].err] : [j.kx, j.ky, +j.swap, j.budget, +out[i].rest[0].toFixed(3), +out[i].rest[1].toFixed(3), out[i].n[0], out[i].n[1], +out[i].secs.toFixed(1)]), seconds: (Date.now() - t0) / 1000 }))
   console.log("fertig", Math.round((Date.now() - t0) / 1000), "s", jobs.length, "Duelle")
 }
