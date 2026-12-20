@@ -1154,6 +1154,38 @@
       ]
     },
     {
+      "v": 427,
+      "date": "2026-12-19",
+      "live": true,
+      "items": [
+        {
+          "k": "new",
+          "de": "Forschungsbäume je Fraktion am Hauptgebäude; Waffenfabrik und Flugplatz müssen erst gekauft werden.",
+          "en": "Research trees per faction at the headquarters; weapons factory and airfield must be bought first."
+        },
+        {
+          "k": "new",
+          "de": "Kartell: Sicario mit C4, Drogenlabor macht Diamantensplitter (3 Stufen), Erpresser 250 $/s.",
+          "en": "Cartel: Sicario with C4, drug lab makes diamond shards (3 levels), racketeer 250 $/s."
+        },
+        {
+          "k": "new",
+          "de": "Hauptgebäude je Fraktion, Flaggen-Designer, Sound-Seite, bis zu 3 große Tunnelausgänge.",
+          "en": "Headquarters per faction, flag designer, sound page, up to 3 large tunnel exits."
+        },
+        {
+          "k": "new",
+          "de": "Grafik-Menü mit HQ-Modus: Schatten, Rauch, Hausschäden, Fußspuren; Neuigkeiten im Menü.",
+          "en": "Graphics menu with HQ mode: shadows, smoke, house damage, footprints; news in the menu."
+        },
+        {
+          "k": "chg",
+          "de": "Hoodlum bremst später, Mosquito schwenkt weich, Ranked ohne Tageslimit, viele Geräusche neu.",
+          "en": "Hoodlum brakes later, Mosquito swings smoothly, ranked without daily limit, many new sounds."
+        }
+      ]
+    },
+    {
       "v": 426,
       "date": "2026-12-19",
       "live": false,
