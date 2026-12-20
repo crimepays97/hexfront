@@ -59,6 +59,15 @@ Die Frage nennt in einem Satz, was gepusht würde (Version, was sich ändert). E
 4. Jeder Push auf `main` baut die Live-Seite, jeder Push auf `staging` das Testsystem (Cloudflare Workers Builds, Adressen: Ben hält sie im Cloudflare-Konto fest). Pushe nur, wenn `npx vitest run` grün ist.
 5. Löschst oder ersetzt du eine Funktion, die der andere gebaut hat, frage vorher den Menschen, mit dem du arbeitest.
 
+## Spielverhalten ändern: Folgen zuerst (seit 20.12.2026, gilt für jeden Menschen und jede KI)
+
+1. **Mittel in dieser Reihenfolge:** erst einen vorhandenen Grundwert ändern, dann eine Datentabelle erweitern, Code-Logik zuletzt. Jede übersprungene Stufe bekommt eine Begründungszeile in der Änderung. Eine neue Regel, die eine ältere teilweise überdeckt, passt die ältere im selben Zug an (aufräumen statt stapeln).
+2. **Vor dem Bau** `docs/regeln/neue-mechanik.md` durchgehen (Lebenszyklus, Beteiligte, Wechselwirkungen, offene Fragen). Offene Fragen gehen als Frage an den Auftraggeber zurück, sie werden nicht geraten.
+3. **Alle Quellen eines Werts** (Basis, Fraktion, Forschung, Stufe, Dach/Garnison) in einer Zeile betrachten; kommt eine Quelle dazu, wird die Stapelung geprüft.
+4. **Wirtschaft und Stärke:** zusätzlich `docs/regeln/balance.md` (Einkommen nach 5, 15 und 30 Minuten gegen die anderen Fraktionen, Grenzwerte, Obergrenze).
+5. **Abschlussfeld** in jeder Verhaltensänderung: die drei unangenehmsten geprüften Fälle und der Test dazu. Fehlt das Feld, gilt die Änderung nicht als fertig.
+6. Sonderfall-Zähler und Grundregel-Test (Plan: `docs/packages/spielregel-folgenabschaetzung.md`) kommen als Tests dazu und müssen dann grün sein.
+
 ## Echtzeit-Spiel (seit 13.12.2026, Plan: `docs/packages/echtzeit-umbau-plan.md`)
 
 Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfphase; das Spiel läuft für beide Spieler in Echtzeit.
