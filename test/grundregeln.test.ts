@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createRt, RT, rtAdvance } from "../public/rt.js"
-import { statsFor, UNITS } from "../public/sim.js"
+import { cacheSizes, statsFor, UNITS } from "../public/sim.js"
 import { PLAYABLE_IDS } from "../public/factions.js"
 import { RESEARCH_KEYS } from "../public/research-tree.js"
 
@@ -51,4 +51,26 @@ describe("Grundregeln der Simulation", () => {
     expect(a.units.map((u: any) => [u.t, Math.round(u.x), Math.round(u.y), u.hp])).toEqual(c.units.map((u: any) => [u.t, Math.round(u.x), Math.round(u.y), u.hp]))
     expect(a.money).toEqual(c.money)
   }, 30000)
+
+  it("Zwischenspeicher wachsen nach dem Warmlauf nicht mehr (Forschungs-Tempo, Fraktions-Tempo, Reichweite)", () => {
+    // der Fehler von frueher: statsFor baute je Aufruf ein neues Soldatenobjekt, SPEEDY wuchs ohne Ende
+    const warm = () => { for (const [i, fa] of PLAYABLE_IDS.entries()) for (const fb of PLAYABLE_IDS.slice(i)) run(fa, fb, 3 + i, 800, true) }
+    warm()
+    const before = cacheSizes()
+    run("krasny", "cartel", 99, 3000, true); run("freedom", "aegis", 98, 3000, true); warm()
+    expect(cacheSizes()).toEqual(before)
+  }, 60000)
+
+  it("Forschungs-Tempo veraendert den echten Tempo-Wert der Einheit (Schmuggler +10, Sturmsoldat +10, Walze +10 %)", () => {
+    const b: any = createRt(1, { factions: ["cartel", "krasny"] })
+    const smu = { t: "sol", w: "smu", team: 0 }, ak = { t: "sol", w: "ak", team: 0 }, zar = { t: "zar", team: 1 }
+    const base = [smu, ak, zar].map((u) => statsFor(b, u).s)
+    // wie im Spiel (rt.js, Forschung kaufen): das Forschungs-Objekt wird ERSETZT, nie veraendert; der Zwischenspeicher haengt an seiner Identitaet
+    b.research = [{ ...b.research[0], fracht: true, combat: true }, { ...b.research[1], walze: true }]
+    const up = [smu, ak, zar].map((u) => statsFor(b, u).s)
+    expect(up[0]).toBe(base[0] + 10)
+    expect(up[1]).toBe(base[1] + 10)
+    expect(up[2]).toBeCloseTo(base[2] * 1.1, 6)
+    expect(statsFor(b, smu)).toBe(statsFor(b, smu)) // dieselbe Tabelle bei jedem Aufruf: kein Zwischenspeicher-Wachstum
+  })
 })

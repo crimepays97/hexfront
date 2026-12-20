@@ -47,3 +47,10 @@ Jede immer geladene Zeile kostet bei jeder Aufgabe Token, darum zwei Ebenen:
 
 ## Stand 20.12.2026
 Gebaut: `test/spezialfall-budget.test.ts` (Grenze je Datei, Ist 139 in `sim.js`, 11 in `rt.js`; Zählmuster im Test) und `test/grundregeln.test.ts` (alle spielbaren Fraktionspaare, Forschung an/aus, Saat fest, Werte endlich und in Grenzen, `statsFor` liefert dieselbe Tabelle bei wiederholtem Aufruf, gleiche Saat gleiches Ergebnis; Laufzeit ca. 3 s). Offen: Balance-Skript (Einkommen nach 5/15/30 Minuten je Fraktion) und die Stapel-Tabelle der Wertquellen.
+
+## Stand 21.12.2026 (Schritte 0c und 0d)
+Gebaut und auf dem Stand von `staging` (V507) gemessen:
+- **0c Forschungs-Tempo:** kein Fehler gefunden. Die Forschung ändert den echten Tempo-Wert (`RSTAT`: Schmuggler `fracht` +10, Sturmsoldat `combat` +10, `walze`/`volk`/`kav` ×1,1); der Zwischenspeicher hängt an der Identität des Forschungs-Objekts, das beim Kauf **ersetzt** wird (`rt.js`, `b.research.map`), nie verändert. Neu: `cacheSizes()` in `sim.js` und ein Test, dass die stark gehaltenen Zwischenspeicher (`SPEEDY`, `SOL_STATS`, `FORTY`) nach dem Warmlauf bei allen Fraktionspaaren mit Forschung gleich groß bleiben; dazu ein Test, dass die Boni den echten Wert ändern.
+- **Mutationsprobe:** drei absichtliche Fehler wurden von den Tests erkannt (sechs zusätzliche Sonderfall-Abfragen; `statsOf` liefert je Aufruf ein neues Objekt, der alte Fehler; Schmuggler-Tempo −500).
+- **Stapel-Tabelle:** `docs/regeln/wertquellen.md`, erzeugt von `node tools/wertquellen.mjs`, gehalten von `test/wertquellen.test.ts` (Mutationsprobe: geänderter Wert schlägt an).
+- **Balance-Skript:** `node tools/balance-check.mjs` (ca. 2 s). Erster Lauf: Krasny Vektor liegt ab 15 Minuten beim 3-fachen, ab 30 Minuten beim 5-fachen Einkommen des Medians (Ölverkauf, Messmodell verkauft alles Öl, ohne Fahrzeugverbrauch); Kartell misst 0,16 ×, weil Häuser und Schutzgeld nicht modelliert sind. Beides sind Befunde für die Auftraggeber, keine Fehler.

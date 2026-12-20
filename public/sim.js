@@ -374,6 +374,8 @@ export function statsFor(b, u) {
 }
 /** What the research of a team changes on the numbers of a unit, by unit key (card, weapon or type): [research, { dm: damage x, cdm: reload x, sm: speed x, r: range +, s: speed +, set: values }] (concept 18.12.2026). Cached per research object of the team. */
 const RCACHE = new WeakMap();
+/** Sizes of the caches that hold their keys strongly (SPEEDY, SOL_STATS, FORTY); a test checks they stay constant after warm-up (docs/regeln/). */
+export const cacheSizes = () => ({ speedy: SPEEDY.size, sol: SOL_STATS.size, fort: FORTY.size });
 const WALZE_UP = ["walze", { sm: 1.1 }], VOLK_UP = ["volk", { sm: 1.1 }];
 const RSTAT = {
   ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]], nar: [["killer", { dm: 3, cdm: 2.5, r: 100 }]],
@@ -382,6 +384,8 @@ const RSTAT = {
   rsn: [["schule", { r: 100, dm: 1.2 }]], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
+/** For tools/wertquellen.mjs: the tables that change a unit's numbers (research, fortification level). */
+export const statSources = () => ({ RSTAT, FORT_LV });
 const PI = Math.PI;
 const TAU = 2 * PI;
 

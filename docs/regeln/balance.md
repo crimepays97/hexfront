@@ -9,3 +9,7 @@ Kurz und messbar, keine Dauerläufe. Ergebnis als EINE Tabelle (Fraktion, Wert) 
 3. **Einkommen im Zeitverlauf.** Mit den vorhandenen Simulationen/Bots (feste Zufallssaat) auf gleicher Karte: Einkommen pro Minute nach 5, 15 und 30 Minuten je Fraktion.
 4. **Vergleich.** Weicht eine Fraktion um mehr als die im Paket festgelegte Schwelle von den anderen ab, ist das ein Befund und geht als Frage an den Auftraggeber, nicht als stille Nachbesserung.
 5. **Sonderwirtschaft einer Fraktion** (eigene Ressource, Multiplikator mit Stufen): zusätzlich prüfen, ob sich der Effekt mit allgemeinen Quellen desselben Werts addiert oder multipliziert und ob die Obergrenze trotzdem hält.
+
+## Werkzeuge (schnell, ohne Grafik)
+- `node tools/balance-check.mjs` (ca. 2 Sekunden): Einkommen je Fraktion in `$/s` nach 0-5, 5-15 und 15-30 Minuten als Tabelle, feste Saat, Schwelle 1,5 gegen den Median. Es misst die **Wirtschaft allein** (Arbeiter, Ölturm, Ölverkauf), nicht das Gefecht. Nicht erfasst: Häuser und Schutzgeld (Kartell), Forschung, Einheitenkauf, Ölverbrauch. Eine Auffälligkeit ist ein Befund für den Auftraggeber, kein Fehler; vor einer Aussage prüfen, ob das Messmodell die Mechanik der Fraktion überhaupt abbildet.
+- `docs/regeln/wertquellen.md`: erzeugte Stapel-Tabelle aller Quellen eines Werts; `test/wertquellen.test.ts` hält sie aktuell.
