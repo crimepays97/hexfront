@@ -20,7 +20,11 @@ const kindOf = (i) => KINDS.find((k) => i <= k.max);
 // the muzzle flash of a small weapon (taken from the units: shot-fx.js leaves e.lastMz on a unit when it ignites a flash)
 // a rifle shot is a small, short glint: reach about 1.5 soldier lengths (a soldier is 0.35 world units = 35 field units), so it never lights a facade
 // or washes the team colour of the soldiers around it (picture check 18.12.2026: the first values, 0.35 / 1.2, lit a whole street yellow)
-const MZ = { peak: 0.04, dist: 0.6, tau: 0.03, life: 0.1, color: 0xffb870 };
+// picture check 20.12.2026: with 0.04 / 0.6 the blue of the soldiers at the muzzle lost 13 % saturation at the peak frame (0.738 -> 0.642, value 86 -> 110): halved again
+const MZ = { peak: 0.02, dist: 0.45, tau: 0.025, life: 0.09, color: 0xff9a50 };
+// a flash close to the camera (follow camera: a blast a metre away) must not burn the whole picture out: from 4.5 world units on it is as before, at 0.8 and closer it is 8 %
+const NEAR = { from: 0.8, to: 4.5, min: 0.08 };
+const nearGain = (d) => { const t = Math.min(1, Math.max(0, (d - NEAR.from) / (NEAR.to - NEAR.from))); return NEAR.min + (1 - NEAR.min) * t * t * (3 - 2 * t); };
 const MZ_SCALE = { grb: 0.7, bos: 0.6, gue: 0.8, ak: 1, rsn: 1.2, tec: 1.2, mg: 1.5, mgx: 1.5, dro: 1.2, vos: 1.4, mini: 1.8, tgr: 1.8, apc: 1.8, btr: 1.8, pkr: 1.8 }; // graded by weapon (shot-fx.js GUNS), unknown = 1
 const NO_MZ = new Set(['kol', 'zar', 'shm', 'mas', 'plz', 'mor', 'jav', 'rkt', 'rpg', 'pzf', 'pak', 'flame', 'mol']); // big guns and tubes: their own flash light / backblast
 const GLOW_COLOR = 0xff8a3c;
@@ -38,7 +42,7 @@ register('dyn-light', {
   skins: ['desert'],
   cost: 0.2, // ms per frame, node test/hq-fx.mjs cost <name>, 1600x900, 18.12.2026, under load of 7 parallel agents (the main session re-measures)
   init(ctx) {
-    const st = { ctx, t0: ctx.flashLights.map((s) => s.t0), glows: [], mz: new Map(), seen: new WeakMap(), n: 0, tap: null, dist0: ctx.flashLights.map((s) => s.l.distance) };
+    const st = { ctx, v: new ctx.THREE.Vector3(), t0: ctx.flashLights.map((s) => s.t0), glows: [], mz: new Map(), seen: new WeakMap(), n: 0, tap: null, dist0: ctx.flashLights.map((s) => s.l.distance) };
     st.tap = (e) => {
       const f = EVENT_FLASH[e.k]; const v = f && f(e); if (!v) return;
       const now = performance.now(); let best = null, bv = 1e9;
@@ -59,7 +63,7 @@ register('dyn-light', {
       }
       const u = (now - s.t0) / (s.d * 1000), kd = kindOf(s.i);
       s.l.distance = kd.dist;
-      s.l.intensity = u >= 1 ? 0 : s.i * kd.gain * Math.pow(1 - Math.max(0, u), kd.pow);
+      s.l.intensity = u >= 1 ? 0 : s.i * kd.gain * nearGain(s.l.getWorldPosition(st.v).distanceTo(camP)) * Math.pow(1 - Math.max(0, u), kd.pow);
     });
     // 2. muzzle flashes of the units
     for (const [, e] of ctx.units()) {
@@ -78,7 +82,7 @@ register('dyn-light', {
     for (let i = st.glows.length - 1; i >= 0; i--) {
       const g = st.glows[i], age = (now - g.t0) / 1000; if (age > g.life) { st.glows.splice(i, 1); continue; }
       const fl = 1 + 0.16 * Math.sin(age * 23 + hash(g.seed) * 6.28) + 0.08 * Math.sin(age * 47 + hash(g.seed + 1) * 6.28);
-      L.claim(g.key, g.p, GLOW_COLOR, g.peak * Math.exp(-age / g.tau) * fl, g.dist, 0.9);
+      L.claim(g.key, g.p, GLOW_COLOR, g.peak * nearGain(camP.distanceTo(g.p)) * Math.exp(-age / g.tau) * fl, g.dist, 0.9);
     }
   },
   dispose(st, ctx) {
