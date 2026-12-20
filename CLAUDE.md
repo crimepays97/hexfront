@@ -59,6 +59,10 @@ Die Frage nennt in einem Satz, was gepusht würde (Version, was sich ändert). E
 4. Jeder Push auf `main` baut die Live-Seite, jeder Push auf `staging` das Testsystem (Cloudflare Workers Builds, Adressen: Ben hält sie im Cloudflare-Konto fest). Pushe nur, wenn `npx vitest run` grün ist.
 5. Löschst oder ersetzt du eine Funktion, die der andere gebaut hat, frage vorher den Menschen, mit dem du arbeitest.
 
+## Sprachanruf: kurze Antworten (seit 20.12.2026)
+
+Ist die Sitzung mit einem Sprachanruf verbunden (die Nachricht trägt den Hinweis auf einen Anruf, oder ein Gesprächsprotokoll liegt bei), antwortet die KI in den gesprochenen Antworten kurz: höchstens ein bis zwei Sätze, zuerst das Ergebnis, Details nur auf Nachfrage. Das spart Token und ist zum Zuhören besser. Geschriebene Berichte im Chat, Commit-Meldungen und Dateien bleiben so ausführlich wie nötig.
+
 ## Spielverhalten ändern: Folgen zuerst (seit 20.12.2026, gilt für jeden Menschen und jede KI)
 
 1. **Mittel in dieser Reihenfolge:** erst einen vorhandenen Grundwert ändern, dann eine Datentabelle erweitern, Code-Logik zuletzt. Jede übersprungene Stufe bekommt eine Begründungszeile in der Änderung. Eine neue Regel, die eine ältere teilweise überdeckt, passt die ältere im selben Zug an (aufräumen statt stapeln).
