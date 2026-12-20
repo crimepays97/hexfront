@@ -11,8 +11,11 @@
 4. Einbau: Editor zeigt die Meldung in rot und speichert/aktiviert nicht (`flag-designer.js`); `game.js` sendet eine verbotene Flagge nicht (auch alte Speicherstände); Server `game-room.ts` speichert sie nie — fertig.
 5. Tests `test/flag-check.test.ts`: Treffer (gedreht, gespiegelt, transparent, klein, als Negativraum, aus Balken), keine Treffer für jede Palettenform in allen Drehungen und gewöhnliche Flaggen — fertig.
 
+## Nachtrag 20.12.2026 (Ben: "Warum wird das nicht erkannt?")
+Bens handgemachtes Hakenkreuz (sechs überlappende Rechtecke, Arme verschieden lang) wurde zuerst nicht erkannt: Überdeckung 0,66 gegen Schwelle 0,72. Behoben: Vorlagen mit verschieden langen Armen und kurzen Haken, Schwelle 0,63, dazu drei Gegenproben gegen Fehlalarme: (1) Das Stück muss etwa so löchrig sein wie die Vorlage (Sterne und Zahnräder überdecken ein Kreuz stark, sind aber massiv). (2) Gegenvorlagen sind das schlichte Pluszeichen und alle Paletten-Formen in 15-Grad-Schritten: passt eine davon besser, ist es harmlos. (3) Ganze Felder und Krümel zählen nicht. Bens Fall ist als Test festgehalten (`test/flag-check.test.ts`, sechs Rechtecke).
+
 ## Grenzen (ehrlich)
 - Es ist ein Netz, keine Mauer: erkannt wird, was als EINE zusammenhängende Form erkennbar gezeichnet ist. Stark zerlegte, verzerrte oder aus mehreren Farben zusammengesetzte Varianten können durchrutschen.
 - Die Vorlagen stammen aus öffentlichen Beschreibungen; Wolfsangel ist eine Näherung. Nicht aufgenommen (offen): Schwarze Sonne (zu viele falsche Treffer bei Sonnen/Zahnrädern), Triskele, Keltenkreuz, Zeichen verbotener Vereine.
 - Keine Rechtsberatung: ob ein Symbol strafbar ist, hängt vom Zusammenhang ab; der Detector sperrt vorsorglich.
-- Messwerte: echte Treffer erreichen 0,71 bis 0,85 Überdeckung, das stärkste harmlose Motiv (Kreuz-Form) 0,74 gegen das Pluszeichen-Muster, daher Gegenvorlagen.
+- Messwerte: echte Treffer erreichen 0,66 (sehr unsauber) bis 0,88 Überdeckung; harmlose Palettenformen bis 0,69 (Stern 4), aber jeweils mit einer Gegenvorlage, die besser passt. Der Abstand ist bei sehr unsauberen Varianten klein: lieber einmal zu viel sperren als zu wenig, Fehlalarme meldet Ben.

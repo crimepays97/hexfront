@@ -27,9 +27,17 @@ describe("flag check: forbidden symbols", () => {
     expect(forbiddenIn(design(hooked(40, 12, 20)))?.id).toBe("hooked-cross");
     expect(forbiddenIn(design([disc(120), ...hooked(90, 26, 45, 0, false, "#c8102e")]))?.id).toBe("hooked-cross");
   });
+  it("finds a sloppy hand-made hooked cross: six rectangles, arms of different length, overlapping (Ben 20.12.2026)", () => {
+    const box = (x0: number, y0: number, x1: number, y1: number): L => ["rect", (x0 + x1) / 2 / FLAG_W, (y0 + y1) / 2 / FLAG_H, (x1 - x0) / FLAG_W, (y1 - y0) / FLAG_H, 0, 0, "#e83e3e", 1];
+    const l = [box(128, 38, 179, 210), box(267, 50, 439, 102), box(237, 52, 289, 316), box(115, 269, 288, 321), box(135, 168, 397, 211), box(342, 164, 394, 337)];
+    expect(forbiddenIn(design(l, "#2b2f36"))?.id).toBe("hooked-cross");
+  });
   it("finds the double rune (SS) from bars", () => {
     const rune = (ox: number): L[] => [[ox + 22, -70, ox - 2, -23], [ox - 2, -23, ox + 22, 23], [ox + 22, 23, ox - 2, 70]].map(([a, b, c, d]) => bar(CX + a, CY + b, CX + c, CY + d, 16, "#000000"));
     expect(forbiddenIn(design([...rune(-30), ...rune(30)], "#f2f2f2"))?.id).toBe("ss-runes");
+    // fatter, closer runes may fuse into one piece: another label, but still refused
+    const fat = (ox: number): L[] => [[ox + 28, -90, ox - 3, -30], [ox - 3, -30, ox + 28, 30], [ox + 28, 30, ox - 3, 90]].map(([a, b, c, d]) => bar(CX + a, CY + b, CX + c, CY + d, 22, "#000000"));
+    expect(forbiddenIn(design([...fat(-40), ...fat(40)], "#f2f2f2"))).not.toBeNull();
   });
   it("finds a wolf's hook from bars", () => {
     const l = [bar(CX - 40, CY - 80, CX + 40, CY - 80, 18), bar(CX + 40, CY - 80, CX - 40, CY + 80, 18), bar(CX - 40, CY + 80, CX + 40, CY + 80, 18), bar(CX, CY - 80, CX, CY + 80, 18)];
