@@ -1,5 +1,5 @@
 // fal-sfx.js - the rifle of the Rebels' Guerillero and mounted Guerillero (Bene 18.12.2026): twelve real FN FAL shots of one recording
-// (public/audio/fal-shots.wav, every slot 0.6 s, each shot at the same peak). One is drawn at random for every shot, never the same twice
+// (public/audio/fal-shots.m4a, every slot 0.6 s, each shot at the same peak). One is drawn at random for every shot, never the same twice
 // in a row, with a little random pitch and loudness.
 const N = 12, SLOT = 0.6;
 let buf = null, loading = false, last = -1;
@@ -8,7 +8,7 @@ let buf = null, loading = false, last = -1;
 export function preloadFal(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/fal-shots.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/fal-shots.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 /** One rifle shot into `dest` at time t. False while the file is not loaded (the caller then plays the old sound). */

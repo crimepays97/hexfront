@@ -1,4 +1,4 @@
-// ochotnik-sfx.js - the Ochotnik, Krasny Vektor's sniper (Bene 18.12.2026): one recording (public/audio/ochotnik.wav) of a sniper rifle: the bolt action
+// ochotnik-sfx.js - the Ochotnik, Krasny Vektor's sniper (Bene 18.12.2026): one recording (public/audio/ochotnik.m4a) of a sniper rifle: the bolt action
 // (0 to 1.1 s, the reload) and the shot (from 1.1 s, 1.6 s long). The shot is played when he fires; the bolt action follows 0.9 s later, between two shots
 // (he fires only every 5.5 s). A little random pitch and loudness.
 const RELOAD = 1.1, SHOT = 1.6, LATE = 0.9;
@@ -8,7 +8,7 @@ let buf = null, loading = false;
 export function preloadOchotnik(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/ochotnik.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/ochotnik.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 function play(ac, dest, t, gain, from, len) {

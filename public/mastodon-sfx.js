@@ -1,5 +1,5 @@
 ﻿// mastodon-sfx.js - the Mastodon's gun (Bene 19.12.2026): one tank-gun shot, number 29 of "34 FREE Tank Shooting Sound Effects | Tank Cannon SFX"
-// (public/audio/mastodon-shot.wav, 2.8 s, mono, fades out over the last 0.4 s). The file starts 0.05 s before the crack: the first loud 2 ms is found in the
+// (public/audio/mastodon-shot.m4a, 2.8 s, mono, fades out over the last 0.4 s). The file starts 0.05 s before the crack: the first loud 2 ms is found in the
 // decoded sound, so the shot starts exactly with the fire event. A little random pitch and loudness.
 let buf = null, loading = false, on = 0;
 
@@ -7,7 +7,7 @@ let buf = null, loading = false, on = 0;
 export function preloadMastodon(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/mastodon-shot.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => {
+  fetch('/audio/mastodon-shot.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => {
     const d = b.getChannelData(0), hop = Math.round(b.sampleRate * 0.002);
     let i = 0;
     for (; i + hop < d.length; i += hop) { let m = 0; for (let k = 0; k < hop; k++) m = Math.max(m, Math.abs(d[i + k])); if (m > 0.2) break; }

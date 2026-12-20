@@ -40,3 +40,12 @@ Messung: lokales Spiel (`npx wrangler dev`, Test-Login `DISCORD_FAKE=1` in `.dev
 - Menue (`/?start`): 25 Dateien, ca. 2,8 MB (three.js 1,3 MB komprimiert vom CDN, Spielcode, changelog.json 53 KB).
 - Nach Start eines Bot-Spiels: 63 Dateien, ca. 19,3 MB gesamt, davon **Ton 16,5 MB** (m4a 6,6 MB mit Soundtrack 3,5 MB und diplomacy-fails 3,2 MB; wav 6,1 MB; mp3 3,8 MB mit nuke-blast 1,5 MB), JS ca. 2,8 MB (Messwert kann entpackte Groesse sein), Rest klein.
 - Hebel: Ton erst bei Bedarf und nach dem Start laden, Soundtrack streamen statt komplett laden, wav -> m4a/ogg.
+
+## Runde 4: Ton laden nach Bedarf, kleiner, gecacht (21.12.2026, Ben per Anruf)
+- **Problem:** Nach Spielstart 63 Dateien, 19,3 MB, davon 16,5 MB Ton; alle Soundeffekte auf einmal, zwei Musikstuecke in den ersten 14 s.
+- **Umsetzung:** `game.js dripSfx` holt die Effekte einzeln im 400-ms-Takt in Bedarfsreihenfolge (Atombombe erst beim Sirenen-Ereignis `nuke`); `music.js` laedt das naechste Stueck erst 20 s vor Ende des laufenden, das Schlussstueck (Frenemies) nach 100 s; ein Wechsel per Knopf laedt wie bisher sofort.
+- **Komprimiert (ffmpeg aus reel-cutter/tools/bin):** Musik AAC/MP3 128 kbit/s, wav-Effekte AAC 96 kbit/s, mp3-Effekte 96 kbit/s; 22,4 MB -> 9,7 MB auf der Platte. Alle wav sind weg (`sound-registry.js` und Tests auf .m4a umgestellt).
+- **Ausrichtung geprueft:** Alle 34 Dateien im Browser dekodiert und gegen das Original verglichen: Dauer identisch, Einsatz max. 2 ms Abweichung, Kreuzkorrelations-Versatz 0 ms. Klang nicht abgehoert.
+- **`public/_headers`:** `/audio/*` mit `max-age=86400, stale-while-revalidate` statt Rueckfrage bei jedem Aufruf (lokal bestaetigt, auf Staging nicht pruefbar).
+- **Gemessen (`sz.mjs`, lokal, Bot-Spiel):** 19,3 MB -> 5,6 MB uebertragen (Ton 16,5 -> 4,0 MB). Vollsuite 687/687.
+- **Leuchteffekt Beide-bereit:** `flow.css` animiert nur noch transform und opacity (Glow der Karten als eigene Ebene statt box-shadow-/text-shadow-Animation, Blitz waechst per scale); Labor (`flashm.mjs`) zeigt im Leerlauf keinen Unterschied (17 ms), der Gewinn liegt bei blockiertem Hauptthread; die Hauptursache dort ist der Kaltstart (naechster Schritt).

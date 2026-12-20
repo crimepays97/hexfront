@@ -1,4 +1,4 @@
-// rpg-sfx.js - the RPG gunner (Krasny Vektor, Bene 18.12.2026): one recording (public/audio/rpg.wav) of a rocket launcher: the launch (0 to 0.9 s) and
+// rpg-sfx.js - the RPG gunner (Krasny Vektor, Bene 18.12.2026): one recording (public/audio/rpg.m4a) of a rocket launcher: the launch (0 to 0.9 s) and
 // the burst of the shell (from 0.9 s, 1.7 s long). The launch is the shot of the gunner; the burst is the impact when the rocket hits a vehicle or a building.
 // A little random pitch and loudness so it does not sound the same every time.
 const LAUNCH = 0.9, BURST = 1.7;
@@ -8,7 +8,7 @@ let buf = null, loading = false;
 export function preloadRpg(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/rpg.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/rpg.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 function play(ac, dest, t, gain, from, len, pitch) {

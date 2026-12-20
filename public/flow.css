@@ -59,7 +59,7 @@ body:has(#vs,#pick,#loadscreen:not([hidden])) :is(#console,#bars,#scorebox){visi
 #vs>*{position:relative;z-index:1}
 #vs>.vs-sweep,#vs>.vs-flash{position:absolute;z-index:0;pointer-events:none}
 #vs .vs-sweep{inset:-20% -40%;background:linear-gradient(100deg,transparent 42%,rgba(255,233,168,.16) 50%,transparent 58%);transform:translateX(-80%);animation:vs-sweep 1.1s ease-out .15s both}
-#vs .vs-flash{inset:0;background:radial-gradient(circle at 50% 50%,#fff8de 0,#ffd98a 35%,rgba(255,200,90,0) 75%);opacity:0;z-index:5}
+#vs .vs-flash{inset:0;background:radial-gradient(circle at 50% 50%,#fff8de 0,#ffd98a 35%,rgba(255,200,90,0) 75%);opacity:0;z-index:5;transform:scale(.55);will-change:opacity,transform}
 #vs .vs-h{animation:vs-head .7s cubic-bezier(.2,.9,.3,1) both}
 #vs .vs-row{position:relative;animation:vs-shake .38s linear .48s both}
 #vs .vs-s{overflow:visible;border-top:0}
@@ -89,7 +89,10 @@ body:has(#vs,#pick,#loadscreen:not([hidden])) :is(#console,#bars,#scorebox){visi
 #vs.both .vs-s.me{animation:vs-clash-l .7s cubic-bezier(.6,0,.9,.4) .45s forwards}
 #vs.both .vs-s.foe{animation:vs-clash-r .7s cubic-bezier(.6,0,.9,.4) .45s forwards}
 #vs.both .vs-x>span{animation:vs-boom .7s cubic-bezier(.5,0,.9,.4) .45s forwards}
-#vs.both .vs-flash{animation:vs-flash .55s ease-in .85s forwards}
+#vs.both .vs-flash{animation:vs-flash .7s cubic-bezier(.3,0,.2,1) .8s forwards}
+#vs.both .vs-s,#vs.both .vs-x>span{will-change:transform,opacity}
+#vs.both .vs-s::before{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:0 0 50px var(--tc);opacity:0;animation:vs-glow .7s ease-out .45s forwards}
+@keyframes vs-glow{to{opacity:1}}
 #vs.both .vs-go,#vs.both .vs-h{transition:opacity .3s .5s;opacity:.15}
 @keyframes vs-sweep{to{transform:translateX(80%)}}
 @keyframes vs-head{from{opacity:0;letter-spacing:.9em;transform:translateY(-14px)}to{opacity:.8;letter-spacing:.3em;transform:none}}
@@ -105,10 +108,10 @@ body:has(#vs,#pick,#loadscreen:not([hidden])) :is(#console,#bars,#scorebox){visi
 @keyframes vs-stamp{from{opacity:0;transform:rotate(-9deg) scale(2.4)}to{opacity:1;transform:rotate(-9deg) scale(1)}}
 @keyframes vs-wait{50%{box-shadow:0 0 0 6px rgba(255,255,255,.08),0 0 22px rgba(255,255,255,.18)}}
 @keyframes vs-go-glow{50%{box-shadow:0 0 22px rgba(255,214,120,.65)}}
-@keyframes vs-clash-l{to{transform:translateX(22%) scale(.95);box-shadow:0 0 50px var(--t-me)}}
-@keyframes vs-clash-r{to{transform:translateX(-22%) scale(.95);box-shadow:0 0 50px var(--t-foe)}}
-@keyframes vs-boom{to{transform:scale(2.6);opacity:.9;text-shadow:0 0 60px #fff3c4}}
-@keyframes vs-flash{0%{opacity:0}60%{opacity:1}100%{opacity:1}}
+@keyframes vs-clash-l{to{transform:translateX(22%) scale(.95)}}
+@keyframes vs-clash-r{to{transform:translateX(-22%) scale(.95)}}
+@keyframes vs-boom{to{transform:scale(2.6);opacity:.9}}
+@keyframes vs-flash{0%{opacity:0;transform:scale(.55)}45%{opacity:.85}100%{opacity:1;transform:scale(1.5)}}
 @media (prefers-reduced-motion:reduce){#vs *,#vs::before,#vs::after{animation:none !important;transition:none !important}#vs .vs-ring circle{stroke-dashoffset:0}#vs .vs-tag{opacity:1;transform:rotate(-9deg)}#vs .vs-s:not(.rdy) .vs-ring,#vs .vs-s:not(.rdy) .vs-tag{display:none}}
 /* the waiting screen ("Warte auf Mitspieler") shows no resources (Ben 19.12.2026): nothing to show there */
 html:root body #console[data-screen="lobby"]{visibility:hidden}

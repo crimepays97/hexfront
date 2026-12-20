@@ -1,5 +1,5 @@
 // babushka-sfx.js - the launch of a Babushka rocket (Krasny Vektor's rocket truck, Bene 20.12.2026): a sound kit of thirteen launches of a Katyusha, cut from
-// "CoH2 Katyusha Firing Sounds.mp3" (public/audio/babushka-rockets.wav: 13 slots of 2.0 s, mono, 22.05 kHz, each from the ignition on, with a short fade in and a fade out).
+// "CoH2 Katyusha Firing Sounds.mp3" (public/audio/babushka-rockets.m4a: 13 slots of 2.0 s, mono, 22.05 kHz, each from the ignition on, with a short fade in and a fade out).
 // Every rocket of a salvo gets the next sound of the kit, so the 16 rockets of one volley (0.25 s apart) are 13 different launches and then the first three again, and the sounds
 // run into each other like the real thing. The kit starts at a random slot for every new salvo (a pause of 1.5 s or more between two launches); two trucks firing together share the counter.
 const N = 13, SLOT = 2.0;
@@ -9,11 +9,11 @@ let buf = null, loading = false, idx = 0, lastT = -9;
 export function preloadBabushka(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/babushka-rockets.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/babushka-rockets.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
   preloadBabushkaHit(ac);
 }
 
-// The impact (Bene 20.12.2026): "Missile launch and explosion FREE Sound FX.mp3" from second 4.0 on (public/audio/babushka-impact.wav, 5.5 s, mono 44.1 kHz): the whistle of the
+// The impact (Bene 20.12.2026): "Missile launch and explosion FREE Sound FX.mp3" from second 4.0 on (public/audio/babushka-impact.m4a, 5.5 s, mono 44.1 kHz): the whistle of the
 // approach, the explosion at 1.2 s, then the tail fading out. It is started when the rocket leaves, so that the explosion falls on the impact (flight 1.3 s); every rocket of the salvo plays it.
 const HIT_AT = 1.2;
 let hbuf = null, hloading = false;
@@ -22,7 +22,7 @@ let hbuf = null, hloading = false;
 export function preloadBabushkaHit(ac) {
   if (hbuf || hloading) return;
   hloading = true;
-  fetch('/audio/babushka-impact.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { hbuf = b; }).catch(() => { hloading = false; });
+  fetch('/audio/babushka-impact.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { hbuf = b; }).catch(() => { hloading = false; });
 }
 
 /** Is the impact sound loaded? Until then the rockets keep the usual boom. */

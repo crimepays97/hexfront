@@ -1,8 +1,8 @@
 // upgrade-sfx.js - the research-complete sound (Bene 18.12.2026 German, 19.12.2026 English): one recording per language
-// (public/audio/upgrade.wav, 2.11 s, German, from `NMT _ de_upgrade.mp3`; public/audio/upgrade-en.wav, 1.86 s, English, from `NMT _ voice lines UPGRADE COMPLETE.mp3`,
+// (public/audio/upgrade.m4a, 2.11 s, German, from `NMT _ de_upgrade.mp3`; public/audio/upgrade-en.m4a, 1.86 s, English, from `NMT _ voice lines UPGRADE COMPLETE.mp3`,
 // trimmed to its start and raised to the loudness of the German one, the original was 28 dB quieter). Every other language gets the English one.
 // The on-screen info panel gets a static effect at the start and at the end (static in game.js: studyDone), timed to the length of the recording.
-const FILES = { de: '/audio/upgrade.wav', en: '/audio/upgrade-en.wav' }, buf = {}, loading = {};
+const FILES = { de: '/audio/upgrade.m4a', en: '/audio/upgrade-en.m4a' }, buf = {}, loading = {};
 export const UPGRADE_LEN = { de: 2.11, en: 1.86 }; // seconds of each recording
 export const upgradeKey = (lang) => (lang === 'de' ? 'de' : 'en');
 /** How long the sound of this language runs, and when its static at the end starts (0.6 s before it stops). */
