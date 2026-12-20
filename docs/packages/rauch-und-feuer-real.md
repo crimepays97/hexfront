@@ -21,3 +21,6 @@
 ## Offen
 - G4, G5 (siehe Tabelle). Kosten im Gefecht (viele Puffs) noch nicht gemessen; `budget()` in `real-fx.js` begrenzt die Menge.
 - Echtes Spiel mit Anmeldung nicht geprüft (nur Labor- und Szenenbilder).
+
+## Standard
+Regel `docs/regeln/effekte-real.md` (Ben 21.12.2026): alle kuenftigen Effekte dieser Art in dieser Technik.
