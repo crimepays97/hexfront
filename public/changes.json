@@ -1,7 +1,328 @@
 {
-  "updated": "2026-12-18T22:42:42.685Z",
+  "updated": "2026-12-20T22:58:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "einheitenuebersicht-lag",
+      "status": "test",
+      "version": 519,
+      "theme": "Oberfläche",
+      "icon": "🪖",
+      "title": "Einheitenübersicht ruckelt nicht mehr",
+      "what": "Wenn die Einheitenübersicht im Hauptmenü offen ist, wird die Menü-Demo dahinter nicht mehr berechnet und gezeichnet.",
+      "try": "Hauptmenü öffnen, „Alle Einheiten“ aufrufen und durch die Fraktionsseiten blättern und scrollen: Es soll flüssig laufen, auch auf einem schwachen Rechner. Schließen: die Demo läuft wieder.",
+      "why": "Ben: Die Einheitenübersicht lief im Menü mit hohem Lag, weil die Demo dahinter weiter simuliert wurde.",
+      "details": [
+        "Die Demo pausiert (keine Simulation, kein Zeichnen), solange das Overlay offen ist (game.js, eine Zeile)",
+        "Keine Änderung am Spiel selbst"
+      ],
+      "commits": [
+        {
+          "sha": "53656f8",
+          "text": "Menü-Demo hinter der Einheitenübersicht wird nicht mehr simuliert und gezeichnet."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-20T22:58:00+01:00",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
+    {
+      "id": "fahrzeuge-vorausschau",
+      "status": "test",
+      "version": 519,
+      "theme": "Gefecht",
+      "icon": "🚚",
+      "title": "Fahrzeuge weichen Häusern aus, Sanitäts-LKW bleiben nicht stehen",
+      "what": "Fahrzeuge schauen auf ihrer Fahrspur ein Stück voraus und weichen Häusern früher aus, in scharfen Kurven bremsen sie. Sanitäts-LKW stehen nicht mehr dauerhaft still.",
+      "try": "Bot-Spiel in der Stadt starten, Fahrzeuge (z. B. Sanitäts-LKW, BTR, Sarja) durch enge Straßen schicken: sie sollen nicht an Hausecken hängen bleiben und nicht ruckartig zurücksetzen.",
+      "why": "Ben: Fahrzeuge blieben an Häusern hängen, Sanitäts-LKW standen zu oft still.",
+      "details": [
+        "Vorausschauende Spur in sim.js und city.js; gemessen mit tools/vehicle-measure.mjs (Wandkontakte Marsch)",
+        "Test test/vehicle-lookahead.test.ts, Paket docs/packages/vehicle-lookahead.md",
+        "Die Werte (Vorausschau-Länge, Bremsstärke) hat die KI gewählt"
+      ],
+      "commits": [
+        {
+          "sha": "92a5d7e",
+          "text": "Vorausschauende Spur gegen Häuser, Bremsen in scharfen Kurven, Sanitäts-LKW ohne Dauerstillstand."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-20T22:58:00+01:00",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
+    {
+      "id": "ranking-abbruch",
+      "status": "test",
+      "version": 519,
+      "theme": "Ranking",
+      "icon": "🏆",
+      "title": "Server-Abbruch zählt nicht fürs Ranking",
+      "what": "Bricht ein Spiel Mensch gegen Mensch durch den Server ab (beide Verbindungen weg oder Server-Close-Code), gibt es keine Rangpunkte und keine Statistik. Das Nachrechnen der Punkte wertet nur Spiele aus der Ranked-Suche, nie Einladungsspiele.",
+      "try": "Auf /admin im Abschnitt Rangliste: „Abgebrochen, davon Ranked“ ansehen. Ein Ranked-Spiel beenden und prüfen, dass die Punkte wie gewohnt kommen; Konto sperren/entsperren: Einladungsspiele zählen danach nicht.",
+      "why": "Ben: Server-Abbruch oder Deploy darf niemandem Rangpunkte kosten oder schenken.",
+      "details": [
+        "Neue Zählung aborted_matches und Spalte rsearch (stats.ts), Eintrag im Messprotokoll (Zeitpunkt auf main wird beim Rüberziehen eingetragen)",
+        "Tests test/rt-abort.mjs und test/rt-rank.mjs",
+        "Ein einzelner Spieler, der geht, ist kein Abbruch"
+      ],
+      "commits": [
+        {
+          "sha": "0aeb87e",
+          "text": "Server-Abbruch zählt nicht, Admin-Zählung, Test rt-abort."
+        },
+        {
+          "sha": "a674803",
+          "text": "Nachrechnen wertet nur Spiele aus der Ranked-Suche."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-20T22:58:00+01:00",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
+    {
+      "id": "cloudflare-schreibsparen",
+      "status": "test",
+      "version": 519,
+      "theme": "Server",
+      "icon": "☁️",
+      "title": "Weniger Schreibvorgänge pro Spiel (Cloudflare Free)",
+      "what": "Der Spielserver schreibt weniger in den Speicher: eine Zeile je Aktion, kein Schreiben bei unverändertem Beitritt. Der Browser wartet bei Verbindungsabbruch mit wachsendem Abstand, bevor er sich neu verbindet.",
+      "try": "Ein Spiel normal spielen (auch Verbindung kurz trennen und wieder holen): nichts soll sich anders anfühlen. Zahlen: node tools/count-writes.mjs <dir> <port> 344.",
+      "why": "Ben: Der kostenlose Cloudflare-Plan hat ein Tageslimit für Schreibvorgänge.",
+      "details": [
+        "Messung mit tools/count-writes.mjs, Paket cloudflare-sparen.md",
+        "Kein sichtbarer Unterschied im Spiel erwartet"
+      ],
+      "commits": [
+        {
+          "sha": "3529ff8",
+          "text": "Eine Zeile je Aktion, kein Schreiben bei unverändertem Beitritt, Reconnect-Backoff, Messwerkzeug."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-20T22:58:00+01:00",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
+    {
+      "id": "forschung-spalten",
+      "status": "test",
+      "version": 488,
+      "theme": "Menü",
+      "icon": "🔬",
+      "title": "Forschung: Spalten klar getrennt, Stufe III beschriftet",
+      "what": "In der Forschungsansicht (Übersicht und im Spiel) hat jede Spalte ein eigenes Band mit farbigem Balken über der Überschrift. Die Entscheidung (rote Box) steht jetzt links als „Stufe III“ beschriftet wie die Stufen I und II, die Überschrift lautet „Stufe III · Entscheidung“, und die beiden Karten tragen ein „Stufe III“-Schild. Außerdem zeigt das Bild der Rekruten-Karte zwei statt drei Männer.",
+      "try": "Forschungsmenü öffnen: die vier Spalten sind als Bänder zu erkennen, unten links steht „Stufe III“ neben der roten Box. Karte „Rekruten“ ansehen: zwei Männer.",
+      "why": "Ben: Die Spalten waren visuell nicht getrennt, Stufe III war in der roten Box nicht erkennbar; das Rekrutenbild passte nicht zur Truppgröße 2.",
+      "details": [
+        "Gilt für Übersicht und Spiel, es ist dieselbe Ansicht.",
+        "Mit dem Wehrpflicht-Dekret bringt die Karte drei Männer; das Bild zeigt weiter zwei.",
+        "Der gestrichelte Verbindungsstrich läuft nicht mehr durch das ODER; der Kreis liegt darüber.",
+        "Menü „Alle Einheiten“: Schließen steht links an der Stelle des Zurück-Knopfs und fehlt auf den Fraktionsseiten.",
+        "Einheitlicher Seitenkopf: links Schließen/Zurück, daneben der Name der Seite, ein kleines Menü rechts. Gilt auch für Neuigkeiten, Flaggen-Designer, Rangliste und Statistik.",
+        "Hauptmenü neu geordnet: großer Spielname, Gegner suchen als breite Hauptkachel, flache Nebenleiste, Nachricht der Entwickler als eigene Karte. Dazu eine kompakte Konto-Karte, mittig im Menü unter dem Titel: links das Discord-Bild (ohne Bild der Anfangsbuchstabe), in der Mitte klein und gelblich „Angemeldet als <Discord-Name>“ und darunter das änderbare Namensfeld (mit dem Discord-Namen vorbelegt), rechts Statistik und Rangliste als große Knöpfe und Abmelden leise; Discord-Anmeldung als großer Knopf in Discord-Blau."
+      ],
+      "commits": [],
+      "created": "2026-12-19T18:54:27+00:00",
+      "updated": "2026-12-19T18:54:27+00:00"
+    },
+    {
+      "id": "wrack-feuer",
+      "status": "test",
+      "version": 475,
+      "theme": "Gefecht",
+      "icon": "🔥",
+      "title": "Brennende Wracks: kleinere Flammen, Rauch mit Wind, Nebel, Endscreen",
+      "what": "Ein zerstörtes Fahrzeug brennt als Wrack weiter: die Flammen sind etwas kleiner als vorher, und das Wrack macht keinen Schaden (Ben 19.12.2026: erst gab es ein kleines Schadensfeuer, das ist wieder raus; nur Molotow-Feuer und Sprengfallen verletzen). Außerdem: Der schwarze Rauch brennender Fahrzeuge dreht sich nicht mehr mit dem Fahrzeug und ist nur noch halb so dicht (man sieht Einheiten dahinter). Der Nebel (Nebel des Krieges) ist unten dichter und oben dünner: der Boden-Dunst ist dünner (sah aus wie Schnee), die Schichten bis etwa Hüfthöhe der Häuser sind dichter, die Dächer ragen heraus. Rauch von Wracks, brennenden Fahrzeugen und Molotow-Feuern zieht mit dem einen Wind (Staub und Mündungsfeuer nicht). Endscreen: „Beste Einheit“ dreht sich nicht mehr, sondern geht/fährt schräg auf den Betrachter zu, Helikopter schweben nicht mehr auf und ab (nur der Rotor dreht). Abspann: die Zeit springt bei Rucklern nicht mehr, der Tisch wird vorab einmal hinter Schwarz aufgebaut. Matchende: die Zahlen passen ohne Scrollen auf einen Bildschirm (sonst schrumpft die Seite passend), der Umschalter „Zahlen / Verlauf“ geht über die ganze Breite der Tabelle und bleibt stehen, die beiden Kästen sind schmaler. Verlauf neu nach Recherche (Age of Empires, Dota, StarCraft; Foren loben Wertgrößen, Hover-Details und Ereignis-Marker, kritisieren Überladung): oben das große Bild „Wer führt?“ (Vorsprung in der Kampfkraft um eine Nulllinie, Wendepunkte, Ereignis-Striche, Stadtbesitz-Streifen, ein Satz Zusammenfassung), darunter sechs Hauptkurven, alle weiteren Diagramme und die Filter hinter „Weitere Diagramme und Filter“. Karten: Der Rabatt von Waffenfabrik und Flugplatz (5 % je Stufe) senkt jetzt auch Mikrochips und Schrott, nicht nur Geld; die grüne Rabatt-Anzeige steht oben rechts auf der Karte. Kamera: Kino (Taste 4) ohne Schnitte, alle 5 Sekunden eine neue Einstellung (weit, mittel, nah, Detail), Zoom, Neigung und Drehung gleiten; Action (Taste 3) näher, auf dem Schaden der letzten 2 Sekunden, Ortswechsel höchstens alle 5 Sekunden.",
+      "try": "Zwei Panzer gegeneinander kämpfen lassen, einen zerstören und einen Soldaten durch das Wrack laufen lassen: er verliert keine Lebenspunkte; die Flammen sind kleiner als vorher.",
+      "why": "Ben: Fahrzeuge brannten nur zum Ansehen; die Flammen sollen kleiner sein, ohne Schaden.",
+      "details": [
+        "Deutung: „Feuer ein bisschen kleiner“ habe ich zuerst als kleinere Flammen und kleines Schadensfeuer gelesen; der Schaden ist auf Bens Wort wieder entfernt."
+      ],
+      "commits": [],
+      "created": "2026-12-19T17:07:54+00:00",
+      "updated": "2026-12-19T18:12:59+00:00"
+    },
+    {
+      "id": "endscreen-3d-modell",
+      "status": "test",
+      "version": 473,
+      "theme": "Oberfläche",
+      "icon": "🎬",
+      "title": "Endscreen: beste Einheit als bewegtes 3D-Modell",
+      "what": "Auf dem Endscreen steht bei „Beste Einheit\" kein unscharfes Bild mehr, sondern das echte 3D-Modell der Einheit, scharf und in 60 % der bisherigen Höhe (144 statt 240 Pixel). Soldaten laufen auf der Stelle und schauen dabei nach links und rechts, Fahrzeuge rollen, Helikopter fliegen, die Kamera dreht langsam um die Einheit.",
+      "try": "Ein Spiel zu Ende spielen (oder gegen den Bot aufgeben) und auf dem Endscreen die beiden Kästen „Beste Einheit\" ansehen: Rekruten-Trupp, Soldat, Panzer und Helikopter sollten sich bewegen und scharf sein.",
+      "why": "Ben: Bilder sind unscharf, die Einheit soll sich bewegen und dynamischer wirken.",
+      "details": [
+        "Es läuft je Seite ein eigenes 3D-Fenster; es endet von selbst, sobald der Endscreen geschlossen wird.",
+        "Fahrzeuge fahren auf der Stelle, die Kamera kreist; „nach vorne fahren\" ist also eine Drehansicht, keine Fahrt über Gelände.",
+        "Das Umschauen der Soldaten (alle 2,5 Sekunden hin und her) hat die KI gewählt."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:35:23+01:00",
+      "updated": "2026-12-19T15:35:23+01:00"
+    },
+    {
+      "id": "rekruten-trupp-zwei-drei",
+      "status": "test",
+      "version": 472,
+      "theme": "Balance",
+      "icon": "🪖",
+      "title": "Rekruten-Trupp: 2 Mann, mit Wehrpflicht-Dekret 3",
+      "what": "Eine Rekruten-Karte von Krasny Vektor bringt jetzt 2 statt 3 Soldaten. Das Wehrpflicht-Dekret vergrößert den Trupp auf 3 statt auf 4. Der Preis der Karte bleibt bei 100.000 $.",
+      "try": "Als Krasny Vektor eine Rekruten-Karte bestellen: 2 Soldaten erscheinen. Das Wehrpflicht-Dekret erforschen und noch eine bestellen: 3 Soldaten.",
+      "why": "Ben: der Trupp war zu stark, 2 als Standard und 3 mit dem Upgrade.",
+      "details": [
+        "Die Beschreibung im Forschungsbaum und die Kartentexte sagen jetzt zwei beziehungsweise 3 Mann.",
+        "Preis und Lebenspunkte je Mann (100) sind unverändert; ob der Preis mitsinken soll, ist offen."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:31:27+01:00",
+      "updated": "2026-12-19T15:31:27+01:00"
+    },
+    {
+      "id": "kamera-modi-1-bis-4",
+      "status": "test",
+      "version": 471,
+      "theme": "Oberfläche",
+      "icon": "🎥",
+      "title": "Kamera-Modi auf den Tasten 1 bis 4, Einheiten-Hotkeys entfernt",
+      "what": "Die Tasten 1 bis 4 und vier Knöpfe oben links schalten die Kamera: 1 Normal, 2 Analyse, 3 Action, 4 Kino. Action schwebt von selbst dorthin, wo gerade Schaden entsteht, sonst zur vordersten eigenen Einheit, und wechselt den Ort frühestens alle 5 Sekunden. Kino zeigt nahe Kamerafahrten mit langsamer Drehung auf die härtesten Treffer der letzten Sekunden. Die alten Hotkeys 1 und 2 für Einheiten (Hoodlum, Schütze) sind weg.",
+      "try": "Im Kampf 3 drücken: die Kamera fährt zu den Gefechten und bleibt je mindestens 5 Sekunden. 4 drücken: nahe Einstellungen auf Explosionen. 1 drücken: zurück zur Normalansicht. Mausrad, Ziehen oder WASD beenden Action und Kino. Bei schmalen Fenstern stehen die Knöpfe untereinander unter dem Menü-Knopf.",
+      "why": "Ben: Kamera-Modi statt Einheiten-Hotkeys, sichtbar als Knöpfe wie die Analyse.",
+      "details": [
+        "Schaden heißt: eine Einheit hat Lebenspunkte verloren (auch tödliche Treffer); Treffer in der Nähe zählen zusammen.",
+        "Kino nimmt die härtesten Treffer der letzten 6 Sekunden, sonst den Action-Ort; ein Schnitt dauert 6 Sekunden mit Heranfahren und Drehung.",
+        "Beenden: Taste 1, Esc, Mausrad, Ziehen, WASD, Q, E, R, F oder Pfeiltasten (Taste 1 stellt die Standardansicht wieder her).",
+        "Gebäude-Schaden zählt noch nicht als Treffer, nur Einheiten und Befestigungen; Explosionen ohne Einheitenschaden löst die KI nicht aus.",
+        "Die genauen 5 Sekunden, die Kino-Dauer von 6 Sekunden und alles Weitere an Kamerawerten hat die KI gewählt."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:17:25+01:00",
+      "updated": "2026-12-19T15:17:25+01:00"
+    },
+    {
+      "id": "doppelklick-hervorheben",
+      "status": "test",
+      "version": 470,
+      "theme": "Oberfläche",
+      "icon": "🔍",
+      "title": "Doppelklick hebt alle gleichen Einheiten hervor, Helikopter auf dem Modell klickbar",
+      "what": "Ein Doppelklick auf eine Einheit im Feld lässt alle Einheiten derselben Art und derselben Seite leuchten, zum Beispiel alle eigenen Scharfschützen oder alle gegnerischen Helikopter. Unten erscheint, wie viele es sind. Ein Klick auf den Boden, Esc oder ein Doppelklick ins Leere beendet es. Außerdem lassen sich Helikopter und Flugzeuge jetzt auf dem Modell anklicken (Popup, Auswahl), vorher musste man unter das Modell klicken.",
+      "try": "Mehrere gleiche Einheiten ins Feld stellen, auf eine doppelklicken: alle leuchten. Auf einen gegnerischen Helikopter doppelklicken: alle gegnerischen Helikopter leuchten (nur die, die du sehen kannst). Einen Helikopter direkt auf dem Modell einfach anklicken: das Fenster mit den Werten öffnet sich.",
+      "why": "Ben: man soll isoliert alle Einheiten einer Art ansehen können und Helikopter sollen dort klickbar sein, wo man sie sieht.",
+      "details": [
+        "Gleiche Art heißt gleiche Karte (bei Soldaten die Waffe) und gleiche Seite wie die angeklickte Einheit; Einheiten im Nebel zählen nicht.",
+        "Das Leuchten ist dasselbe wie bei der gewählten Einheit.",
+        "Der Klickbereich von Flugzeugen beginnt jetzt in ihrer Flughöhe statt am Boden (`airZ` in `render3d.js`, `pickUnit` in `game.js`).",
+        "Die Wahl, dass nur die eigene Seite der angeklickten Einheit leuchtet, hat die KI getroffen."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:12:29+01:00",
+      "updated": "2026-12-19T15:12:29+01:00"
+    },
+    {
+      "id": "ochotnik-tier2",
+      "status": "test",
+      "version": 466,
+      "theme": "Krasny Vektor",
+      "icon": "🎯",
+      "title": "Ochotnik: Tier II, 200.000, Elite-Scharfschützen-Look",
+      "what": "Der Ochotnik kostet 200.000 statt 180.000 und ist Tier II (belegt 3 statt 1 Bestellplatz), damit er nicht so oft gebaut werden kann. Sein Modell hat einen Tarnumhang über Schultern und Rücken, ein helles Gesichtstuch und Stoffstreifen am Gewehr, die Pelzmütze und der rote Schal bleiben.",
+      "try": "Als Krasny Vektor Ochotnik bestellen: er steht in der Leiste unter Tier II und zieht 3 Plätze ab. In der Einheitenübersicht (Krasny Vektor) steht er jetzt in Tier II.",
+      "why": "Ben: der Ochotnik soll seltener gebaut werden und mehr wie ein Elite-Scharfschütze aussehen, ähnlich dem Elitesoldaten, aber eigenständig.",
+      "details": [
+        "Preis 200.000 (vorher 180.000), Tier II (vorher Tier I).",
+        "Das Aussehen hat die KI entworfen und nur im kleinen Kartenbild geprüft, noch nicht im Spiel am Feld."
+      ],
+      "commits": [],
+      "created": "2026-12-19T14:57:02+01:00",
+      "updated": "2026-12-19T14:57:02+01:00"
+    },
+    {
+      "id": "hq-feuer-nacharbeit",
+      "status": "test",
+      "version": 519,
+      "theme": "Optionen",
+      "icon": "✨",
+      "title": "Feuer neu, HQ-Effekte nachgebessert",
+      "what": "Feuer und Flammen sehen in allen Modi außer Performance neu aus (Wrack, brennendes Fahrzeug, Molotow, Flammenstrahl, Bodenfeuer, Lagerfeuer, Feuerstellen). Im HQ-Modus sind Explosionen, Fahrzeug-Lack, Schärfentiefe, Linse, Sonnenstrahlen, Schusslicht, Ölfleck und Staub nachgebessert. Der Grafik-Test trennt jetzt die drei Stufen.",
+      "try": "Bot-Spiel starten, oben rechts „HQ“ wählen. Einen Panzer verlieren und nah heranzoomen (Feuer, Rauch, Ölfleck). Molotow-Werfer und Scorcher schießen lassen. Im Hauptmenü unten rechts „Grafik testen“ drücken. Dasselbe in „Normal“ ansehen.",
+      "why": "Ben: Mängel aus der Bildabnahme vom 18.12. beheben, Feuer war hässlich.",
+      "details": [
+        "Neuer Baustein flame-kit.js; im Performance-Modus bleibt das Feuer wie vorher",
+        "Schärfentiefe: Bildmitte scharf, in der Folgen-Ansicht aus",
+        "Grafik-Test: höchste Stufe mit p95 bis 14 ms und ohne Ruckler (von der KI gewählt)",
+        "Bildkante bei nahem Zoom kam von den Wolkenschatten (cloud-shade.js)",
+        "Offen: Atombombe, Kasten am Ziel des Flammenstrahls, Staub beim Einschlag"
+      ],
+      "commits": [
+        "534ece7",
+        "e282d8b",
+        "b5d4890",
+        "40d3ad9",
+        "3ba6caf"
+      ],
+      "history": [
+        {
+          "id": "hq-explosion-staub-nacharbeit",
+          "version": 518,
+          "theme": "Optionen",
+          "icon": "✨",
+          "title": "HQ-Explosion: Rauch begrenzt, Feuer ohne harte Kante, Staub in Wolken",
+          "what": "Im HQ-Modus bleibt der Explosionsrauch eine begrenzte sandfarbene Wolke, der Feuerball (auch Atombombe) hat keine harte Bodenkante mehr, Staub steigt als mehrere Wolken auf, weisse Streifen am Boden sind weg.",
+          "try": "HQ wählen, Bot-Spiel starten, Granaten und Bomben einschlagen lassen und nah heranzoomen: Rauch, Feuerball-Rand und Staub am Boden ansehen.",
+          "why": "Ben: Bildabnahme-Mängel bei Explosion, Feuer und Staub.",
+          "details": [
+            "Atombombe: Feuerball ohne harte Bodenkante (flame-kit.js)",
+            "Kosten je HQ-Modul gemessen (test/hq-cost-modules.mjs)"
+          ],
+          "commits": [
+            "534ece7",
+            "e282d8b",
+            "b5d4890",
+            "40d3ad9"
+          ]
+        },
+        {
+          "id": "hq-linse-licht-nacharbeit",
+          "version": 519,
+          "theme": "Optionen",
+          "icon": "✨",
+          "title": "Linse und Mündungslicht überarbeitet",
+          "what": "Das Streulicht der Linse ist weicher, das Mündungsfeuer an Waffen leuchtet halb so stark und wärmer (Teamfarbe bleibt), Blitze nahe der Kamera sind gedämpft.",
+          "try": "HQ wählen, Bot-Spiel starten, nah an schießende Einheiten zoomen: Lichtschein an der Waffe und Streulicht der Linse ansehen, nichts soll das Bild überstrahlen.",
+          "why": "Ben: Linse und Mündungslicht waren zu hart und zu hell.",
+          "details": [
+            "lens.js und dyn-light.js (Werte von der KI gewählt)"
+          ],
+          "commits": [
+            "3ba6caf"
+          ]
+        }
+      ],
+      "created": "2026-12-19T11:25:59.895Z",
+      "updated": "2026-12-20T22:58:00+01:00"
+    },
+    {
+      "id": "einheitenuebersicht-fraktionen-gleich",
+      "status": "test",
+      "version": 464,
+      "theme": "Oberfläche",
+      "icon": "🗂️",
+      "title": "Einheitenübersicht: alle Fraktionsseiten gleich, eigene Befestigungen und Gebäude dabei",
+      "what": "Jede Fraktionsseite hat dieselben vier Blöcke in derselben Reihenfolge: Eigenschaften, Einheiten, Eigene Befestigungen und Gebäude, Forschung. Neu sind die Eigenschaften als Zahlen und der Block mit dem, was nur diese Fraktion setzen oder bauen kann, mit allen Werten.",
+      "try": "Hauptmenü, Einheiten, Rebellen: unter den Einheiten stehen jetzt Tunnel und Großer Tunnelausgang mit ihren Werten. Kartell: Drogenlabor mit allen drei Stufen, Boss-SUV und Boss-Unterschlupf. Terra Firma und Krasny Vektor zeigen den Block mit dem Hinweis, dass sie keine eigenen haben. Seite „Für alle“ zeigt nur noch, was jede Fraktion setzen darf.",
+      "why": "Ben: die besonderen Befestigungen der Rebellen waren in der Übersicht nicht sichtbar, die Fraktionsseiten sollen einheitlich aufgebaut sein.",
+      "details": [
+        "Eigenschaften kommen aus den Fraktionswerten im Spiel (`MODS` in `factions.js`): zum Beispiel Rebellen +100 Reichweite und 2 Start-Arbeiter, Kartell keine Arbeiter und +2.000 $/s, Krasny Vektor Arbeiter 250 statt 400 $/s.",
+        "Tunnel und Großer Tunnelausgang sind nicht mehr unter „Für alle“, sondern bei den Rebellen.",
+        "Die Texte zu Boss-SUV und Boss-Unterschlupf hat die KI geschrieben, die Zahlen kommen aus dem Spiel."
+      ],
+      "commits": [],
+      "created": "2026-12-19T14:16:27+01:00",
+      "updated": "2026-12-19T14:16:27+01:00"
+    },
     {
       "id": "ranking",
       "status": "live",
@@ -5035,7 +5356,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 433,
+      "version": 435,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -5080,6 +5401,410 @@
       ],
       "history": [
         {
+          "id": "sound-schock-zar",
+          "version": 511,
+          "theme": "Ton",
+          "icon": "🔊",
+          "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",
+          "what": "Wenn eine Atombombe einschlägt, hören alle Spieler ein Fiepen in den Ohren (Shell Shock), das nach ein paar Sekunden ausklingt. Die Granaten des Zar (Krasny Vektor) haben einen eigenen, echten Explosionsklang beim Einschlag.",
+          "try": "Atombombe werfen (Testgeld per Cheat): beim Einschlag fiept es für beide Seiten. Mit Krasny Vektor einen Zar auf Gegner schießen lassen und den Einschlag hören.",
+          "why": "Bene: zwei neue Aufnahmen für Atombombe und Zar.",
+          "details": [
+            "Das Fiepen läuft für alle gleich laut, egal wohin die Kamera schaut, 8,6 s mit Ausblenden",
+            "Zar-Einschlag aus „Explosion Sound Effects“ ab 12 s (die erste Explosion), andere Panzer behalten ihren Klang",
+            "Artillerie: Der Einschlagknall ist die Aufnahme „Big Explosion Sound Effect“ (Abschuss und Pfeifen bleiben)",
+            "Scharfschütze Terra Firma: Schuss aus „Sniper Rifle Sounds“ bei 0:10",
+            "Splash-Schaden: dünne rote Strichlinie mit Lichtschein statt dickem grauem Kreis (Granate, Panzer, Artillerie)",
+            "Alle neuen Töne stehen auf der Sound-Seite zum Einstellen",
+            "Artillerie-Einschlag wirft Erde, Sand und kleine Steine hoch (Fontäne, flacher Sprühfächer, Steine), nach einem Zeitlupenvideo",
+            "Artillerie-Stellung: Stufe 2 steht 18 % und Stufe 3 36 % größer (nur Optik, am Boden)",
+            "Technical: M2-Browning-Aufnahme als Schussgeräusch, Feuerrate 0,15 s statt 0,3 s (passt zum Ton), Schaden 12,5 statt 25 (gleicher Schaden pro Sekunde)",
+            "Molotow-Flasche: eigenes Aufprallgeräusch aus einer Aufnahme (ab dem Glasbruch mit Flammenstoß)",
+            "Forschung fertig: englische Sprachansage bei englischem Spiel (auf die Lautstärke der deutschen angehoben, Anzeige-Rauschen nach ihrer Länge)",
+            "Sturmsoldat: dumpfer Ton im Schuss entfernt (ein Slot der Aufnahme war ein reiner 140-Hz-Ton, wird nicht mehr gespielt)",
+            "Kampfpanzer (Terra Firma): Schussgeräusch aus einer Panzerkanonen-Aufnahme; Pak und Schutzpanzer behalten den alten Klang",
+            "Mastodon: Kanonenschuss aus Geräusch Nr. 29 einer Panzerkanonen-Sammlung, Einschlag unverändert",
+            "Mastodon-Geschoss: Einschlag aus „Explosion sound effect - bomb sound - boom sound“; die Raketenschläge behalten ihren Klang",
+            "Forschungsansicht: Hintergrundbild hinter Stufe I und II jedes Zweigs (Platzhalter aus dem Industriepark-Foto, Austausch durch eine Datei je Zweig)",
+            "Stufe-III-Entscheidung: ebenfalls ein Hintergrundbild je Fraktion, rot getönt (Platzhalter)",
+            "Jede der zwei Entscheidungskarten hat ihr eigenes Bild (8 Platzhalter, Datei fork-<Forschung>.jpg)",
+            "Linien von den Stufe-II-Voraussetzungen zur Entscheidung; Hover auf einer Karte hebt ihre Linien hervor",
+            "Forschungsnamen größer; Namen der Entscheidungen groß und zentriert; Zweig-Überschriften zentriert",
+            "Eigene Fotos: Karte OPEC-Deal (Raffinerie), Feldlazarett (Sanitäter), Atomares Arsenal (Atompilz); Entscheidungstext zentriert",
+            "Neue Shell-Shock-Aufnahme nach der Atombombe (20 s, klingt bei etwa 18 s aus), Pegel von 0,7 auf 0,25 gesenkt, da die Aufnahme lauter ist",
+            "Shell Shock auf 6 s gekürzt (Datei shell-shock.wav, Mono)",
+            "Atombombe: Explosionsgeräusch aus einer Aufnahme (Knall ab 12,2 s, genau auf den Einschlag gelegt), Sirene beim Fall bleibt; Shell Shock lauter (0,6)"
+          ],
+          "commits": []
+        },
+        {
+          "id": "boss-umzug",
+          "version": 477,
+          "theme": "Kartell",
+          "icon": "🚐",
+          "title": "Boss zieht um",
+          "what": "Ein Klick auf das Boss-Versteck öffnet das Hausfenster mit dem Knopf „Evakuieren“. Danach wählst du ein Haus, das du schon hältst. Der Boss kommt heraus, steigt mit seiner Crew ins Auto und fährt dorthin; ab dort läuft alles wie beim ersten Einzug. Alle wählbaren Häuser blinken dabei in deiner Farbe. Die Boni gelten nur, solange er im Versteck sitzt.",
+          "try": "Mit dem Kartell einen Boss in ein Haus ziehen lassen, das Versteck anklicken, Evakuieren drücken und ein zweites eigenes Haus anklicken.",
+          "why": "Bene: Boss-Versteck soll sich verlegen lassen.",
+          "details": [
+            "Während der Fahrt gibt es keine Boni; das Bestelllimit sinkt dann kurz (zuletzt Bestelltes wird abbestellt)",
+            "Das Versteck wird beim Evakuieren abgebaut",
+            "Die Goons des Bosses sind ans Versteck gebunden: sie nehmen keine anderen Häuser ein und fahren beim Umzug mit",
+            "Der Boss-SUV fährt beim Umzug direkt zum Zielhaus (auch weit weg), Wachen bleiben am Haus stehen",
+            "Statt 5 Hoodlums begleiten den Boss 5 Elite-Sicarios: Werte wie ein Sicario, nur für den Boss, keine Lebensdauer, sie verschwinden mit ihm"
+          ],
+          "commits": []
+        },
+        {
+          "id": "zeitlimit-30",
+          "version": 469,
+          "theme": "Spielregeln",
+          "icon": "⏱",
+          "title": "Zeitlimit 30 Minuten",
+          "what": "Das Standard-Zeitlimit eines Spiels ist 30 statt 20 Minuten. Danach entscheidet wie bisher der Punktestand. Hilfetexte, Tutorial und die Admin-Anzeige „vermutlich verlassen“ (jetzt ab 40 Minuten) sind angepasst.",
+          "try": "Ein Match starten: die Uhr oben beginnt bei 30:00.",
+          "why": "Bene: neues Standard-Zeitlimit.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "platz-bonus-verfaellt",
+          "version": 468,
+          "theme": "Bestellung",
+          "icon": "📋",
+          "title": "Platz-Bonus verfällt",
+          "what": "Fällt ein Bonus auf die Bestellplätze weg (Kartellboss tot, Forschung), werden die zuletzt bestellten Einheiten automatisch abbestellt, bis die Bestellung wieder ins Limit passt. Es gibt 70 % zurück wie beim Abbestellen von Hand.",
+          "try": "Mit Boss oder Nachschubkette voll bestellen, dann den Boss verlieren.",
+          "why": "Bene: Einheiten über dem Limit sollen nicht bleiben.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "abspann-sieger-sofort",
+          "version": 467,
+          "theme": "Abspann",
+          "icon": "🏆",
+          "title": "Sieger sofort gekürt",
+          "what": "Gleich nach Spielende wird der Sieger nach Punkten gekürt, bevor der Rest des Abspanns abläuft. Dazu stehen die Punkte beider Seiten von 4.000 (z. B. 3.200 : 1.800 von 4.000) und ein Verhältnisbalken da. Die Anzeige verschwindet nach gut vier Sekunden.",
+          "try": "Ein Match beenden und den Abspann ansehen.",
+          "why": "Bene: Sieger direkt küren, Punkteverhältnis zeigen.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "punkte-wieder-voll",
+          "version": 467,
+          "theme": "Spielregeln",
+          "icon": "🎯",
+          "title": "Punkte wieder voll",
+          "what": "Die Punkteanzeige zeigt wieder die echten Werte: Ziel 4.000, ein Haus gibt pro Tick (20 s) einen Punkt, mit Mehrheitsbonus ×1,1 und ×1,2. Die Teilung durch 40 aus V434 ist zurückgenommen (Leiste, Pluszeichen, Siegerzeile).",
+          "try": "Ein Match spielen und die Punkteleiste oben ansehen.",
+          "why": "Bene: Punktesystem von gestern rückgängig.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "boss-versteck-ziel",
+          "version": 467,
+          "theme": "Kartell",
+          "icon": "🏚",
+          "title": "Boss-Versteck wird beschossen",
+          "what": "Gegnerische Einheiten beschießen das Boss-Versteck des Kartells jetzt wie eine feindliche Stellung, die zu zerstören ist. Vorher galt es als letztes Ziel und die Mauern seines Hauses verdeckten es, sodass niemand schoss. Fällt es, stirbt der Boss wie bisher.",
+          "try": "Als Gegner ein Kartell-Boss-Haus angreifen: die eigenen Einheiten schießen auf das Versteck.",
+          "why": "Bene: Versteck wurde nicht korrekt angegriffen.",
+          "details": [
+            "Es zählt jetzt nach Entfernung wie jede andere Stellung, nicht mehr als letztes Ziel (die KI hat das so gewählt)"
+          ],
+          "commits": []
+        },
+        {
+          "id": "rabatt-sichtbar-fix",
+          "version": 462,
+          "theme": "Forschung",
+          "icon": "🛠",
+          "title": "Bau-Fehler und Rabatt-Anzeige",
+          "what": "Beim Bau von Waffenfabrik und Flugplatz warf das Spiel in jedem Bild einen Fehler (Bauplatz nicht gefunden). Das ist behoben. Außerdem kannte das Einheitenmenü die Forschungen und Gebäude-Stufen nicht und zeigte darum weder Rabatt noch den grünen Schild; jetzt zeigt es die echten Preise mit Rabatt (auch Anwerbekampagne). Das Kartell sah Tier-III-Fahrzeuge dort immer gesperrt, auch mit Narco-Junta. Waffenfabrik- und Flugplatz-Hinweis zeigen Stufe und Rabatt.",
+          "try": "Waffenfabrik bauen: nach dem Bau stehen −5 % auf Bodenfahrzeug-Karten.",
+          "why": "Bene: Rabatt wurde nicht angewendet, Fehlermeldungen beim Bau.",
+          "details": [
+            "Der Rabatt wurde serverseitig schon abgezogen, nur die Anzeige fehlte"
+          ],
+          "commits": []
+        },
+        {
+          "id": "fraktionswahl-layout",
+          "version": 463,
+          "theme": "Fraktionswahl",
+          "icon": "🎴",
+          "title": "Fraktionswahl aufgeräumt",
+          "what": "Terra Firma: Eigene Ressource Mikrochips mit Symbol, keine eigenen Gebäude. Kartell: Diamantensplitter und Boss-Versteck. Rebellen: Schrott und Tunnel, ohne Vorteile. Die Zeilen (Vorteile, Ressource, Gebäude) liegen bei allen Karten nebeneinander, die vier Karten sind zentriert.",
+          "try": "Ein Match starten und die Fraktionswahl ansehen.",
+          "why": "Bene: Menü nach dem Entfernen von AURORA neu ordnen.",
+          "details": [
+            "Krasny Vektor hat noch Platzhalter bei Ressource und Gebäude",
+            "Symbole für Diamant, Boss-Versteck und Tunnel hat die KI gewählt"
+          ],
+          "commits": []
+        },
+        {
+          "id": "rabatt-fahrzeuge",
+          "version": 461,
+          "theme": "Forschung",
+          "icon": "🏭",
+          "title": "Rabatt nach Fahrzeugen statt Tier",
+          "what": "Die Waffenfabrik gibt 5 % je Stufe auf alle Fahrzeuge (alle Bodenfahrzeuge, auch Biker und Sanitäts-LKW), der Flugplatz 5 % je Stufe auf alle Lufteinheiten (Flugzeuge, Helikopter). Das Tier spielt keine Rolle mehr; Infanterie bleibt unverändert. Gilt für alle Fraktionen.",
+          "try": "Waffenfabrik ausbauen und Fahrzeugkarten ansehen: das grüne Schild steht jetzt auch bei niedrigen Tiers.",
+          "why": "Bene: Rabatt nach Fahrzeugart.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "gebaeude-bedingung",
+          "version": 460,
+          "theme": "Forschung",
+          "icon": "🏗",
+          "title": "Gebäude-Bedingung immer sichtbar",
+          "what": "Braucht eine Forschung ein Gebäude (Waffenfabrik, Flugplatz, Drogenlabor, Satellitenstation), steht es auf der Karte, z. B. „Gebäude: Waffenfabrik Stufe 3“. Im Spiel mit Haken oder Kreis, im Einheitenmenü des Hauptmenüs ohne. Bei den Entscheidungs-Karten steht es bei den Voraussetzungen.",
+          "try": "Im Hauptmenü Einheiten, eine Fraktion, Forschungsbaum ansehen.",
+          "why": "Bene: die Bedingung soll überall sichtbar sein.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "rabatt-anzeige",
+          "version": 459,
+          "theme": "Forschung",
+          "icon": "🏷",
+          "title": "Rabatt grün auf der Karte",
+          "what": "Im Menü zum Bestellen von Einheiten steht auf Karten mit Rabatt von Waffenfabrik oder Flugplatz oben links ein grünes −5 %, −10 % oder −15 % (bei beiden Rabatten die Summe).",
+          "try": "Waffenfabrik bauen und ausbauen, dann die Tier-III-Karten ansehen.",
+          "why": "Bene: Spieler sollen sehen, dass der Preis ein Rabatt ist.",
+          "details": [
+            "Das Schild steht in der Kartenecke, weil neben dem Preis kein Platz ist (die KI hat das so gewählt)"
+          ],
+          "commits": []
+        },
+        {
+          "id": "fabrik-menue",
+          "version": 458,
+          "theme": "Forschung",
+          "icon": "🏭",
+          "title": "Waffenfabrik-Menü schlanker",
+          "what": "Das Menü der Waffenfabrik zeigt bei jeder Fraktion nur die Stufe, den aktuellen Rabatt auf Tier-III- und Tier-IV-Karten und den Ausbau-Button. Der Hinweis auf den Forschungsbaum ist weg.",
+          "try": "Die Waffenfabrik anklicken.",
+          "why": "Bene: Menü vereinfachen.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "boni-untereinander",
+          "version": 457,
+          "theme": "Forschung",
+          "icon": "☰",
+          "title": "Boni untereinander statt mit Komma",
+          "what": "Bringt eine Forschung mehrere Boni, steht jeder in einer eigenen Zeile mit kleinem Pfeil davor: im Forschungsfenster, im Einheitenmenü und in der Meldung nach der Forschung.",
+          "try": "Im Hauptgebäude eine Forschung mit mehreren Boni ansehen, z. B. Kuhfänger & Platten.",
+          "why": "Bene: besser lesbar.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "bedingungen-und-aufstieg",
+          "version": 456,
+          "theme": "Forschung",
+          "icon": "🎖",
+          "title": "Neue Bedingungen, Hoodlum-Aufstieg",
+          "what": "Krasny: Ölwalze und Atomares Arsenal brauchen Waffenfabrik Stufe 3. Terra Firma: Schwerer Stahl braucht Lieferverträge und Waffenfabrik 3, Luftkampfprogramm Javelin Block II und Flugplatz Stufe 3. Kartell: Narco-Junta braucht Schwarzmarkt-Westen und gibt kein +20 % Leben und kein −15 % Preis mehr; Pax Mafiosa braucht das Auftragskillernetz. Pax Mafiosa: Ein Hoodlum, der drei Gegner mit dem tötenden Schuss erledigt, wird zum Sicario (volle Leben, Lebenszeit beginnt neu) mit goldenem Level-up-Effekt. Der Entweder-oder-Hinweis in den Stufe-3-Texten ist weg.",
+          "try": "Als Kartell mit Pax Mafiosa Hoodlums kämpfen lassen.",
+          "why": "Bene: Bedingungen straffen, Pax Mafiosa stärker machen.",
+          "details": [
+            "Narco-Junta braucht weiter Kuhfänger & Platten und zusätzlich die Westen (die KI hat „zusätzlich“ gewählt)",
+            "Der Effekt ist nur im Code gebaut, noch nicht im Spiel angesehen"
+          ],
+          "commits": []
+        },
+        {
+          "id": "rebellen-tausch",
+          "version": 454,
+          "theme": "Forschung",
+          "icon": "♻",
+          "title": "Rebellen: Anwerbekampagne und Recycling getauscht",
+          "what": "Schrott & Werkstatt: Anwerbekampagne ist Stufe I, Recycling-Werkstatt Stufe II (braucht die Anwerbekampagne). Schrottkönige brauchen weiter die Recycling-Werkstatt und stehen deshalb als Weiche in Stufe III. Volksheer braucht weiter Anwerbekampagne und Kavallerie-Ausbildung.",
+          "try": "Als Rebellen das Hauptgebäude anklicken.",
+          "why": "Bene: Reihenfolge tauschen.",
+          "details": [
+            "Dass Recycling die Anwerbekampagne braucht und Schrottkönige in Stufe III rücken, hat die KI gewählt"
+          ],
+          "commits": []
+        },
+        {
+          "id": "flackern-analyse",
+          "version": 453,
+          "theme": "Forschung",
+          "icon": "🎞",
+          "title": "Flackern in Analyse und Abspann behoben",
+          "what": "Im Performance-Modus zeichnete jedes zweite Bild die normale Szene über die aufgedeckte Analyse-Ansicht und flackerte dadurch stark. Jetzt zeichnen auch diese Zwischenbilder die Analyse-Ansicht.",
+          "try": "Im Performance-Modus ein Match zu Ende spielen: der Übergang in die Analyse und das Aufdecken des Tisches ruhig.",
+          "why": "Bene: starkes Flackern nach dem Match.",
+          "details": [
+            "Ursache am Code gefunden und die Zeichenpfade geprüft; im echten Spiel noch nicht bestätigt"
+          ],
+          "commits": []
+        },
+        {
+          "id": "eine-forschung",
+          "version": 452,
+          "theme": "Forschung",
+          "icon": "⏳",
+          "title": "Nur eine Forschung gleichzeitig",
+          "what": "Es kann immer nur eine Forschung laufen. Solange eine läuft, sind alle anderen Karten im Baum grau mit dem Hinweis „Eine andere Forschung läuft“; ein Klick-Versuch zeigt eine Meldung.",
+          "try": "Eine Forschung starten und eine zweite anklicken.",
+          "why": "Bene: weniger paralleles Forschen, Entscheidungen zählen mehr.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "krasny-ohne-chips",
+          "version": 451,
+          "theme": "Forschung",
+          "icon": "🛢",
+          "title": "Krasny Vektor ohne Mikrochips",
+          "what": "Krasny Vektor hat keine Chipfabrik und keine Chip-Kosten mehr; dafür verbrauchen alle seine Einheiten 25 % mehr Öl. Die Chip-Anzeige ist ausgeblendet. Ein Arbeiter bringt nur 250 statt 400 $/s (V455).",
+          "try": "Im Spiel ausprobieren.",
+          "why": "Bene: Krasny soll nur mit Öl spielen.",
+          "details": [
+            "Die +25 % Öl und das Entfernen der Chips gelten nur für Krasny Vektor",
+            "Die Preise in Geld sind unverändert"
+          ],
+          "commits": []
+        },
+        {
+          "id": "rebellen-baum-neu",
+          "version": 450,
+          "theme": "Forschung",
+          "icon": "✊",
+          "title": "Rebellen: Baum umgebaut, getarnter Heckenschütze",
+          "what": "Platten aus Wracks und Tarnnetze entfallen. Schrottkönige geben zusätzlich +20 % Leben auf Panzerkarre, Planierpanzer und DIY-Heli. Anwerbekampagne steht in Schrott & Werkstatt Stufe II, Kavallerie in Guerilla Stufe II (braucht Scharfschützen-Schule), Sprengfallen in Tunnel & Täuschung Stufe II. Der Zweig „Volk & Tross“ entfällt. Volksheer: Heckenschütze ohne Tempo-Bonus, dafür getarnt und nicht anvisierbar, wenn er 5 s nicht geschossen hat (er erscheint dann durchscheinend).",
+          "try": "Im Spiel ausprobieren.",
+          "why": "Bene: Rebellen-Baum straffen.",
+          "details": [
+            "Kavallerie braucht jetzt die Scharfschützen-Schule (Voraussetzung von der KI gewählt)",
+            "Volksheer: Guerillero, Molotow und Panzerfaust behalten +10 % Tempo"
+          ],
+          "commits": []
+        },
+        {
+          "id": "fabrik-flugplatz-rabatt",
+          "version": 449,
+          "theme": "Forschung",
+          "icon": "🏭",
+          "title": "Waffenfabrik und Flugplatz geben Rabatt",
+          "what": "Waffenfabrik: 5 % je Stufe auf Tier-III- und Tier-IV-Karten (vorher 10 % je Stufe nur Tier IV). Flugplatz: drei Stufen (Bau plus zwei Ausbauten à 150.000 $), je 5 % Rabatt auf Lufteinheiten und je Stufe ein Landeplatz. Die Forschungs-Voraussetzungen bleiben.",
+          "try": "Im Spiel ausprobieren.",
+          "why": "Bene: Gebäude nach der Forschungs-Straffung sinnvoll halten.",
+          "details": [
+            "Der Flugplatz hatte bisher bis zu sechs Landeplätze, jetzt drei"
+          ],
+          "commits": []
+        },
+        {
+          "id": "kartell-pickup-panzerung",
+          "version": 448,
+          "theme": "Forschung",
+          "icon": "🛠",
+          "title": "Narco-Pickup: HP-Anzeige und Panzerung",
+          "what": "Die Karten-Hinweise zeigen jetzt die HP aus allen Forschungen (vorher fehlten Kuhfänger & Platten, Westen, Junta u. a.). Der Narco-Pickup bekommt nach Kuhfänger & Platten eine improvisierte Panzerung: Rammbügel, Stahlbleche an Türen und Ladefläche, Platte vor der Windschutzscheibe.",
+          "try": "Als Kartell Kuhfänger & Platten erforschen: Karte „Narco-Pickup“ zeigt 1.013 statt 750 HP, die Pickups tragen Blech.",
+          "why": "Bene: Der Bonus kam bei der Karte nicht an; der Wagen soll gepanzert aussehen.",
+          "details": [
+            "Die HP im Spiel waren schon korrekt (+35 %), nur die Anzeige auf der Karte nicht",
+            "Aussehen der Panzerung von der KI gewählt"
+          ],
+          "commits": []
+        },
+        {
+          "id": "kartell-auftragskiller",
+          "version": 447,
+          "theme": "Forschung",
+          "icon": "🔫",
+          "title": "Kartell: Auftragskillernetz",
+          "what": "Neue Forschung in der Spalte Fahrzeuge, Stufe 2 (750.000 $, braucht Kuhfänger & Platten): Der Narco-Pickup ist mit Sicarios statt Hoodlums besetzt, +20 % Feuerkraft und Reichweite 650 → 750. Das Modell zeigt dann die Sicarios.",
+          "try": "Als Kartell Kuhfänger & Platten und Auftragskillernetz erforschen, einen Narco-Pickup bauen.",
+          "why": "Bene: zweite Stufe für die Fahrzeug-Spalte.",
+          "details": [
+            "Werte (+20 %, Reichweite +100) hat die KI gewählt; das C4 der Sicarios gilt für den Pickup nicht",
+            "Kartell: Capo-Dekret und Spalte „Capo & Militär“ sind entfallen, Narco-Junta braucht nur Kuhfänger & Platten"
+          ],
+          "commits": []
+        },
+        {
+          "id": "kartell-capo-entfernt",
+          "version": 446,
+          "theme": "Forschung",
+          "icon": "💀",
+          "title": "Kartell: Capo-Dekret entfernt",
+          "what": "Das Capo-Dekret (Boss +30 % Einkommen, +20 % Feuerrate, 7 Leibwächter) und die Spalte „Capo & Militär“ entfallen. Der Boss hat immer die Grundwerte (+20 % Einkommen, +15 % Feuerrate, 5 Leibwächter). Narco-Junta braucht nur noch Kuhfänger & Platten.",
+          "try": "Als Kartell das Hauptgebäude anklicken: vier Spalten, unten die Entscheidung Pax Mafiosa oder Narco-Junta.",
+          "why": "Bene: Baum verschlanken.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "aegis-era-entfernt",
+          "version": 445,
+          "theme": "Forschung",
+          "icon": "🛡",
+          "title": "Terra Firma: Reaktivpanzerung entfernt",
+          "what": "Die Forschung Reaktivpanzerung (ERA) und damit die Spalte „Panzer“ im Forschungsbaum entfallen. Schwerer Stahl steht nur noch in der Entscheidung gegen das Luftkampfprogramm und braucht Waffenfabrik Stufe 3.",
+          "try": "Als Terra Firma das Hauptgebäude anklicken: drei Spalten, unten die Entscheidung.",
+          "why": "Bene: Baum verschlanken.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "krasny-forschung-gestrafft",
+          "version": 444,
+          "theme": "Forschung",
+          "icon": "🛢",
+          "title": "Krasny Vektor: Forschung gestrafft",
+          "what": "Entfallen: Sparsame Motoren, Automatlader, Raketenschule. Ölmacht: OPEC-Deal (Stufe 1), Gazprom-Aktien (Stufe 2). Feuerkraft: Napalm, Thermobarische Ladung (Stufe 2). Weiche Stufe 3: Atomares Arsenal (braucht Thermobarische Ladung) oder Ölwalze (braucht Gazprom-Aktien).",
+          "try": "Als Krasny Vektor das Hauptgebäude anklicken und den Baum ansehen.",
+          "why": "Bene: Weniger, klarere Forschungen. Die neuen Voraussetzungen der Weichen hat die KI gewählt.",
+          "details": [
+            "Die Stufen-Hinweise „Grundlagen“, „Aufbauend“, „Spitze“ sind in allen Fraktionen entfallen"
+          ],
+          "commits": []
+        },
+        {
+          "id": "forschung-im-menue",
+          "version": 442,
+          "theme": "Forschung",
+          "icon": "📋",
+          "title": "Forschungsbaum im Einheitenmenü",
+          "what": "Auf den Fraktionsseiten im Hauptmenü („Einheiten“) steht statt der Liste der gleiche Forschungsbaum wie im Hauptgebäude, mit rotem Entscheidungs-Block.",
+          "try": "Hauptmenü, Einheiten, eine Fraktion wählen, nach unten scrollen.",
+          "why": "Bene: Einheitliche, verständliche Darstellung.",
+          "details": [
+            "Nur Ansicht: nichts anklickbar, die Liste „Alle Forschungen“ entfällt"
+          ],
+          "commits": []
+        },
+        {
+          "id": "forschung-entscheidung",
+          "version": 441,
+          "theme": "Forschung",
+          "icon": "⚖",
+          "title": "Weichen als roter Entscheidungs-Block",
+          "what": "Die „entweder oder“-Forschungen stehen nicht mehr als Spitzen in den Spalten, sondern in einem eigenen roten Block „Entscheidung“ unter dem Baum: zwei große Karten mit ODER dazwischen, Voraussetzungen als Haken-Liste.",
+          "try": "Auf das eigene Hauptgebäude klicken: unten der rote Block. Eine der beiden Karten erforschen, die andere wird gesperrt.",
+          "why": "Bene: Für Einsteiger war nicht erkennbar, welche Forschung eine Weiche ist.",
+          "details": [
+            "Spalten zeigen nur noch Stufen, die es im Zweig gibt (keine leeren Stufen-Zeilen)",
+            "Linien zu den Weichen entfallen, Voraussetzungen stehen als Text auf der Karte"
+          ],
+          "commits": []
+        },
+        {
           "id": "forschung-aufgeraeumt",
           "version": 430,
           "theme": "Forschung",
@@ -5116,6 +5841,18 @@
           "what": "Jede Forschung dauert 20 Sekunden, egal welche Stufe. Die Dauer steht nicht mehr im Forschungsmenü.",
           "try": "Forschungsmenü öffnen: nur noch der Preis steht auf den Kacheln; Stufe-III-Forschung braucht nur noch 20 s.",
           "why": "Bene wollte eine einheitliche, einfache Forschungszeit.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "forschung-gemeinsam",
+          "version": 435,
+          "theme": "Forschung",
+          "icon": "🧪",
+          "title": "Keine gemeinsamen Forschungen",
+          "what": "Kevlar-Weste, Doping, OPEC-Deal und Nachschubkette sind entfernt. Jede Fraktion forscht nur noch in ihrem eigenen Baum.",
+          "try": "Forschungsfenster jeder Fraktion öffnen: der Bereich Allgemein ist weg.",
+          "why": "Bene: es gibt keine fraktionsübergreifenden Forschungen mehr.",
           "details": [],
           "commits": []
         },
