@@ -28,7 +28,9 @@ export const LENS = {
   flashMin: 20, //       flash lights weaker than this are muzzle flashes, not explosions
   nearBase: 5, //        an explosion reaches the lens within this distance (world units; the field is 114 wide) ...
   nearPerInt: 0.1, //    ... plus this per unit of its strength (a wreck 26 -> 7.6, an atom bomb 220 -> 27)
-  followSand: 0.8, followDrops: 0.3, // how much dirt the lens of the follow camera always carries (0..1)
+  followSand: 0.55, followDrops: 0.75, // how much dirt the lens of the follow camera always carries (0..1)
+  dropHit: 1, //        drops a close explosion throws onto the lens (scales with how close it was; was 0.5: drops were hardly seen at a hit)
+  squash: 0.5, //       a hit presses the bright parts down (highlights above 1.0 are divided by 1 + squash * kick * excess): a blast near the lens must not turn the picture white
   sandFade: 0.16, dropFade: 0.3, //    per second: dirt from an explosion is gone after about 20 s (sand) and 10 s (drops)
 };
 
@@ -49,8 +51,8 @@ function makeDirt(T) {
     const [cx, cy] = place(0.05), n = 20 + Math.floor(rnd() * 40), sp = 14 + rnd() * 30;
     for (let k = 0; k < n; k++) { const a = rnd() * 6.283, d = rnd() * rnd() * sp; blob(cx + Math.cos(a) * d * 1.6, cy + Math.sin(a) * d, 0.8 + rnd() * 1.8, 0.3 + rnd() * 0.5, 1.3, 0); }
   }
-  for (let i = 0; i < 30; i++) { // drops: a little taller than wide, the slope grows towards the rim like on a small lens
-    const [cx, cy] = place(0.08), r = 5 + rnd() * rnd() * 26, ex = 0.85 + rnd() * 0.2, ey = 1 + rnd() * 0.25;
+  for (let i = 0; i < 22; i++) { // drops: a little taller than wide, the slope grows towards the rim like on a small lens
+    const [cx, cy] = place(0.08), r = 9 + rnd() * rnd() * 40, ex = 0.85 + rnd() * 0.2, ey = 1 + rnd() * 0.25;
     const x0 = Math.max(0, Math.floor(cx - r * ex)), x1 = Math.min(W - 1, Math.ceil(cx + r * ex)), y0 = Math.max(0, Math.floor(cy - r * ey)), y1 = Math.min(H - 1, Math.ceil(cy + r * ey));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const dx = (x - cx) / (r * ex), dy = (y - cy) / (r * ey), d = Math.hypot(dx, dy); if (d >= 1 || d < 1e-4) continue;
@@ -66,7 +68,7 @@ function makeDirt(T) {
 }
 
 const FRAG = /* glsl */`
-uniform sampler2D tDiffuse; uniform sampler2D tDirt; uniform vec4 uFx; uniform vec3 uDirt; uniform vec2 uPx; uniform float uAspect;
+uniform sampler2D tDiffuse; uniform sampler2D tDirt; uniform vec4 uFx; uniform vec3 uDirt; uniform float uSquash; uniform vec2 uPx; uniform float uAspect;
 varying vec2 vUv;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 vec3 tap(vec2 uv, vec2 ca) { // one sample of the scene, red and blue parted along ca
@@ -81,7 +83,7 @@ void main() {
   vec3 dirt = texture2D(tDirt, vUv).rgb;
   vec2 dn = (dirt.gb - 0.4980) * 2.0; float dm = min(length(dn), 1.0); if (dm < 0.02) { dn = vec2(0.0); dm = 0.0; }
   float wet = uDirt.y;
-  vec2 uv = clamp(vUv - dn * 0.02 * wet, 0.0, 1.0); // a drop is a small lens: it shows what lies towards its far side
+  vec2 uv = clamp(vUv - dn * 0.035 * wet, 0.0, 1.0); // a drop is a small lens: it shows what lies towards its far side
   float rad = uFx.x + edge * uFx.y + dm * wet * 2.5 * uFx.w; // blur radius in pixels
   vec2 ca = p * edge * uFx.z;
   vec3 c = tap(uv, ca);
@@ -95,6 +97,7 @@ void main() {
     c /= n;
   }
   c = clamp(c, 0.0, 24.0);
+  c /= 1.0 + uSquash * max(dot(c, LUM) - 1.0, 0.0); // hit: press the highlights down
   float sand = dirt.r * uDirt.x;
   if (sand > 0.004 || dm * wet > 0.004) {
     // light that falls on the lens from the scene around: four wide taps
@@ -103,8 +106,8 @@ void main() {
     float glow = min(dot(clamp(g, 0.0, 24.0), LUM) * 0.25, 0.9) + uDirt.z; // capped: a blast near the lens must not burn the picture out
     c = c * (1.0 - 0.45 * sand) + sand * 0.5 * glow * vec3(0.36, 0.31, 0.24); // a grain shadows the picture and scatters warm light
     float rimLight = smoothstep(0.55, 0.95, dm) * max(-dn.y * 0.7 - dn.x * 0.4, 0.0); // the upper left rim of a drop catches the sky
-    c += rimLight * wet * glow * vec3(0.3);
-    c *= 1.0 - 0.12 * wet * smoothstep(0.0, 0.3, dm) * (1.0 - dm); // and its body is a touch darker
+    c += rimLight * wet * (glow + 0.06) * vec3(0.55);
+    c *= 1.0 - 0.22 * wet * smoothstep(0.0, 0.3, dm) * (1.0 - dm); // and its body is a touch darker
   }
   gl_FragColor = vec4(clamp(c, 0.0, 24.0), 1.0);
 }`;
@@ -115,7 +118,7 @@ register('lens', {
   init(ctx) {
     const T = ctx.THREE, dirt = makeDirt(T);
     const pass = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, tDirt: { value: dirt }, uFx: { value: new T.Vector4(0, 0, 0, 1) }, uDirt: { value: new T.Vector3(0, 0, 0) }, uPx: { value: new T.Vector2(1 / 1600, 1 / 900) }, uAspect: { value: 16 / 9 } },
+      uniforms: { tDiffuse: { value: null }, tDirt: { value: dirt }, uFx: { value: new T.Vector4(0, 0, 0, 1) }, uDirt: { value: new T.Vector3(0, 0, 0) }, uSquash: { value: 0 }, uPx: { value: new T.Vector2(1 / 1600, 1 / 900) }, uAspect: { value: 16 / 9 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: FRAG,
     });
@@ -136,7 +139,7 @@ register('lens', {
       const d = f.l.getWorldPosition(s.v).distanceTo(ctx.camera.position), reach = LENS.nearBase + f.i * LENS.nearPerInt, near = Math.max(0, 1 - d / reach);
       if (near <= 0) continue;
       const k = near * near * Math.min(1, f.i / 50);
-      s.sandX = Math.min(0.6, s.sandX + k * 0.5); s.dropsX = Math.min(0.6, s.dropsX + k * 0.5); hit = Math.max(hit, near);
+      s.sandX = Math.min(0.6, s.sandX + k * 0.5); s.dropsX = Math.min(0.9, s.dropsX + k * LENS.dropHit); hit = Math.max(hit, near);
     }
     if (hit > s.kick) { s.kick = hit; s.age = 0; }
     s.age += dt; s.kick *= Math.exp(-dt * LENS.kickFade);
@@ -147,7 +150,7 @@ register('lens', {
     s.sand += (Math.min(1, fol * LENS.followSand + s.sandX) - s.sand) * ease; s.drops += (Math.min(1, fol * LENS.followDrops + s.dropsX) - s.drops) * ease;
     const ring = s.kick * (0.55 + 0.45 * Math.cos(s.age * LENS.ring)); // the sharpness swings in and out while it dies away
     U.uFx.value.set(ring * LENS.softPx * s.scale, s.force * LENS.edgePx * s.scale, Math.min(1, s.force + s.kick * 0.7) * LENS.chroma, s.scale);
-    U.uDirt.value.set(s.sand, s.drops, s.kick * 0.15);
+    U.uDirt.value.set(s.sand, s.drops, s.kick * 0.15); U.uSquash.value = LENS.squash * s.kick * 2;
     pass.enabled = s.kick > 0.01 || s.force > 0.01 || s.sand > 0.01 || s.drops > 0.01;
   },
   dispose(s, ctx) { ctx.post.remove(s.pass); s.dirt.dispose(); },
