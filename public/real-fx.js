@@ -302,6 +302,30 @@ function smallMuzzle(p, d, F) {
   for (let j = 0, n = 2 + Math.floor(rnd() * 2); j < n; j++) { const v = 220 + 380 * rnd(); E({ x: f.x, y: f.y, z: f.z, vx: (d.x + (rnd() - 0.5) * 0.5) * v + sx * (rnd() - 0.5) * 60, vy: (d.y + (rnd() - 0.3) * 0.45) * v, vz: (d.z + (rnd() - 0.5) * 0.5) * v + sz * (rnd() - 0.5) * 60, g: 420, dr: 1, life: 0.14 + 0.2 * rnd(), s0: F * 0.05, s1: F * 0.018, c: [1, 0.92, 0.6], c1: [1, 0.45, 0.1], c2: [0.3, 0.08, 0.02], ck: 0.4, a: 1, add: true, cell: RC.star }); }
   if (rnd() < 0.55) E({ x: f.x, y: f.y, z: f.z, vx: d.x * 26 + (rnd() - 0.5) * 6, vy: d.y * 26 + 7 + 6 * rnd(), vz: d.z * 26 + (rnd() - 0.5) * 6, dr: 1.6, wf: 1, tb: 6, life: 1.1 + 0.8 * rnd(), s0: F * 0.3, s1: F * (1.0 + 0.5 * rnd()), c: [0.74, 0.76, 0.8], c1: [0.62, 0.63, 0.66], c2: [0.55, 0.55, 0.55], ck: 0.3, a: 0.3, in: 0.05, pw: 2, cell: RC.smokeD, sh: 1, vr: (rnd() - 0.5) * 0.8 });
 }
+/** The mushroom cloud of the atom bomb, drawn with the same lit puffs as every other smoke (Ben 21.12.2026): a stem that climbs, a cap that rolls out at the top, a wall of dust over the ground,
+ *  the ball of fire inside. Called every frame while it lasts. p = ground point (drawing coordinates), age = seconds since the blast, Rf = radius of the blast (field units), dt = seconds. */
+const nukeAcc = new Map();
+function nukeCloud(p, age, Rf, dt, id = 0) {
+  if (!ready || PERF.on || age < 0) return;
+  const sm = (v) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); }, bud = budget(), TAU = 6.283;
+  const rise = sm(age / 3.2), top = 200 + 1150 * rise; // field units
+  const A = nukeAcc.get(id) || { st: 0, cp: 0, ba: 0, fb: 0 };
+  A.st += dt * 34 * bud; A.cp += dt * 50 * bud; A.ba += dt * 26 * bud; A.fb += dt * 40 * bud;
+  if (nukeAcc.size > 8) nukeAcc.clear();
+  nukeAcc.set(id, A);
+  for (; A.fb >= 1; A.fb--) if (age < 1.6) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * Rf * 0.3, h = (120 + 620 * sm(age / 3)) * (0.7 + 0.5 * rnd()); // the ball of fire
+    E({ x: p.x + Math.cos(a) * rr * WS, y: p.y + h * WS, z: p.z + Math.sin(a) * rr * WS, vx: Math.cos(a) * 30, vy: 60 + 90 * rnd(), vz: Math.sin(a) * 30, dr: 1.2, life: 0.9 + 0.9 * rnd(), s0: Rf * 0.16, s1: Rf * (0.34 + 0.2 * rnd()), sp: 1.5,
+      c: [1, 0.95, 0.7], c1: [1, 0.5, 0.12], c2: [0.3, 0.07, 0.03], ck: 0.35, a: 0.95, pw: 1.4, cell: RC.fireA + Math.floor(rnd() * 2), add: true, fire: true, keep: 1 }); }
+  for (; A.st >= 1; A.st--) if (age < 7) { const a = rnd() * TAU, w = Rf * (0.05 + 0.1 * Math.sqrt(rnd())); // the stem
+    E({ x: p.x + Math.cos(a) * w * WS, y: p.y + 20 * WS, z: p.z + Math.sin(a) * w * WS, vx: Math.cos(a) * 6, vy: 300 + 260 * rnd(), vz: Math.sin(a) * 6, dr: 0.32 + 0.1 * rnd(), wf: 0.5, tb: 8, life: 6 + 3 * rnd(), s0: Rf * (0.1 + 0.05 * rnd()), s1: Rf * (0.32 + 0.14 * rnd()), sp: 1.4,
+      c: [0.85, 0.45, 0.16], c1: [0.2, 0.17, 0.15], c2: [0.46, 0.44, 0.41], ck: 0.22, a: 0.9, in: 0.3, pw: 1.8, cell: RC.smokeA + Math.floor(rnd() * 4), sh: 1, vr: (rnd() - 0.5) * 0.3, keep: 1 }); }
+  for (; A.cp >= 1; A.cp--) if (age > 0.8 && age < 8) { const a = rnd() * TAU, r0 = Rf * (0.1 + 0.4 * rise) * Math.sqrt(rnd()), ph = rnd() * TAU; // the cap: puffs on a rolling torus
+    E({ x: p.x + Math.cos(a) * r0 * WS, y: p.y + (top + Math.sin(ph) * Rf * 0.13) * WS, z: p.z + Math.sin(a) * r0 * WS, vx: Math.cos(a) * (Rf * 0.12 + 40 * rnd()), vy: 30 + 40 * Math.sin(ph) + 20 * rnd(), vz: Math.sin(a) * (Rf * 0.12 + 40 * rnd()), dr: 0.55, wf: 0.5, tb: 10,
+      life: 5.5 + 3 * rnd(), s0: Rf * (0.14 + 0.06 * rnd()), s1: Rf * (0.4 + 0.18 * rnd()), sp: 1.4, c: [1, 0.62, 0.25], c1: [0.28, 0.24, 0.21], c2: p_grey(rnd), ck: 0.2, a: 0.88, in: 0.25, pw: 1.8, cell: RC.smokeA + Math.floor(rnd() * 4), sh: 1, vr: (rnd() - 0.5) * 0.4, keep: 1 }); }
+  for (; A.ba >= 1; A.ba--) if (age < 3.2) { const a = rnd() * TAU, r0 = Rf * 0.12; // the wall of dust over the ground
+    E({ x: p.x + Math.cos(a) * r0 * WS, y: p.y + 6 * WS, z: p.z + Math.sin(a) * r0 * WS, vx: Math.cos(a) * Rf * (0.35 + 0.3 * rnd()), vy: 8 + 24 * rnd(), vz: Math.sin(a) * Rf * (0.35 + 0.3 * rnd()), dr: 0.7, life: 4 + 2 * rnd(), s0: Rf * 0.1, s1: Rf * (0.3 + 0.12 * rnd()), c: DUSTC, c1: DUSTC1, c2: DUSTC1, a: 0.7, in: 0.1, pw: 1.7, cell: RC.dustA + Math.floor(rnd() * 2), sh: 0.8, keep: 1 }); }
+}
+const p_grey = (r) => { const v = 0.36 + 0.14 * r(); return [v, v, v]; };
 /** The old sprite particles of shot-fx.js (smoke, dust, ground rings) drawn the real way: the same place, speed, size and life, but as lit, billowing puffs (Ben 21.12.2026: all smoke,
  *  dust and fog like the reference pictures). kind: 's' smoke / puff, 'd' dust, 'w' ground ring. Returns false when it is not ready (the caller then draws the old sprite). */
 function legacy(p, kind) {
@@ -332,6 +356,6 @@ export const realFx = {
   /** Once per frame (shot-fx.js frame): one step of every particle. */
   frame(dt) { if (ready) step(dt); },
   clear() { for (const o of pool) o.on = false; decals = []; vis.length = 0; living = 0; },
-  blast, muzzle, smallMuzzle, burn, legacy, puff, impact, RC,
+  blast, muzzle, smallMuzzle, burn, legacy, nukeCloud, puff, impact, RC,
   stats() { return { living, drawn: vis.length, solid: SOL?.n || 0, add: ADD?.n || 0 }; },
 };

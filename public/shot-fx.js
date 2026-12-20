@@ -490,6 +490,14 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (e.k === 'javfire') { if (lastShooter) fired(lastShooter); return false; }
     if (e.k === 'nade') { burst(e.x, e.y, 3, REAL ? 0.7 : 1); return false; }
     if (e.k === 'javhit') { burst(e.x, e.y, e.z || 8, 1.5); return false; }
+    if (REAL && realFx.ready) { // real: every other explosion of game.js gets the same realistic blast (the old sprite balls of game.js are dropped in render3d.js)
+      if (e.k === 'impact') { burst(e.x, e.y, 0, e.air ? 0.8 : 1.2); return false; }
+      if (e.k === 'airhit') { burst(e.x, e.y, 75, 0.7); return false; }
+      if (e.k === 'ground') { burst(e.x, e.y, 0, 0.5); return false; }
+      if (e.k === 'rkthit' && !e.nuke) { burst(e.x, e.y, 0, 1.3); return false; }
+      if (e.k === 'gunhit' && e.gun) { burst(e.x, e.y, 0, 0.6); burst(e.x + 40, e.y - 30, 0, 0.6); burst(e.x - 35, e.y + 25, 0, 0.6); return false; }
+      if (e.k === 'death' && e.u && e.u.t !== 'sol') { burst(e.u.x, e.u.y, 22, 1.25); return false; }
+    }
     if (e.k === 'hit') { if (e.big || e.tank || e.mas) { burst(e.x, e.y, e.z || 0, e.mas ? 1.6 : 1); return false; } return true; }
     return false;
   };

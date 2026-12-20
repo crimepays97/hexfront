@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { DT, NUKE } from './sim.js';
 import { f2w, WS } from './models3d.js';
 import { PERF } from './perf.js';
+import { REAL } from './real.js';
+import { realFx } from './real-fx.js'; // the cloud is the same lit smoke as everywhere (Ben 21.12.2026)
 import { flamePuff } from './flame-kit.js'; // the ball of fire is made of flame-kit.js puffs (not in the performance mode)
 
 const smooth = (v) => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
@@ -96,17 +98,24 @@ export function createNukeFx(scene) {
       e.bomb.visible = age < 0;
       if (e.bomb.visible) { const k = 1 + age / NUKE.delay; e.bomb.position.y = 2600 * (1 - k * k) * WS + 60 * WS; e.bomb.rotation.y = k * 3; e.bomb.scale.setScalar(1.6); }
       const after = age >= 0;
+      const real = REAL && !PERF.on && realFx.ready; // real: fireball, stem, cap and dust are real puffs, the old sprites stay hidden
+      if (real && after) {
+        const gp = { x: e.g.position.x, y: 0, z: e.g.position.z };
+        if (!e.boomed) { e.boomed = true; realFx.blast(gp, 150); }
+        const dtf = e.lastAge === undefined ? 0 : Math.max(0, Math.min(0.1, age - e.lastAge)); e.lastAge = age;
+        realFx.nukeCloud(gp, age, NUKE.r, dtf, n.id);
+      }
       e.stain.visible = e.green.visible = after;
       // the ball of fire: white, then orange, climbing and going out
       const fire = after ? smooth(age / 0.45) : 0, gone = smooth((age - 0.8) / 2.4);
       e.core.forEach((s, i) => {
-        s.visible = after && gone < 1;
+        s.visible = after && gone < 1 && !real;
         const size = R * [0.9, 1.5, 2.3][i] * fire * (1 - 0.35 * gone);
         s.scale.set(size, size, 1); s.position.y = (120 + 620 * smooth(age / 3)) * WS;
         s.material.opacity = (1 - gone) * [1, 0.9, 0.55][i];
         if (!PERF.on) s.visible = false; // the old glow sprites stay for the performance mode only
       });
-      if (!PERF.on && after && gone < 1) { // flame-kit.js: a torn ball of fire, white hot first, then orange and dark red, with tongues that roll up round it
+      if (!PERF.on && !real && after && gone < 1) { // flame-kit.js: a torn ball of fire, white hot first, then orange and dark red, with tongues that roll up round it
         const gx = e.g.position.x, gy = e.g.position.y, gz = e.g.position.z, cy = (120 + 620 * smooth(age / 3)) * WS, hs = n.id * 0.37, a0 = smooth(age / 2.8) * 0.8, al = 0.95 * (1 - gone), rr = R * fire * (1 - 0.35 * gone);
         flamePuff(gx, gy + cy, gz, rr * 1.15, Math.min(1, a0 + 0.28), hs, 1, al * 0.8);
         flamePuff(gx, gy + cy, gz, rr * 0.8, Math.min(1, a0 + 0.1), hs + 1.7, 1, al);
@@ -125,7 +134,7 @@ export function createNukeFx(scene) {
       const rise = smooth(age / 3.2), fade = 1 - smooth((age - 6) / 6), cool = smooth((age - 0.4) / 3), top = (200 + 1150 * rise) * WS;
       for (const p of e.puffs) {
         const s = p.s;
-        s.visible = after && fade > 0;
+        s.visible = after && fade > 0 && !real;
         if (!s.visible) continue;
         let x, y, z, size, col;
         const swirl = p.a + age * 0.25;

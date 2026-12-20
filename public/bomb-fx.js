@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
+import { REAL } from './real.js';
+import { realFx } from './real-fx.js'; // the burst is the realistic blast of real-fx.js (Ben 21.12.2026: no old and new effects on top of each other)
 import { flameFire, flamePuff } from './flame-kit.js'; // the fireball is made of flame-kit.js particles (not in the performance mode)
 
 const smooth = (v) => { const k = v < 0 ? 0 : v > 1 ? 1 : v; return k * k * (3 - 2 * k); };
@@ -94,6 +96,7 @@ export function createBombFx(scene, f2w, flash) {
   }
   function startHit(h, ev) {
     const R = Math.random, r1 = ev.r1 || 100, r2 = ev.r2 || 150;
+    if (REAL && !PERF.on && realFx.ready) { const q = f2w(ev.x, ev.y, 0); realFx.blast({ x: q.x, y: 0, z: q.z }, Math.min(90, r1 * 0.42)); if (flash) flash(ev.x, ev.y, 60, '#ffb060', 44, 0.85); h.on = false; h.g.visible = false; return; }
     h.on = true; h.t0 = clk; h.r1 = r1; h.r2 = r2; h.x = ev.x; h.y = ev.y;
     h.g.position.copy(f2w(ev.x, ev.y, 0)); h.g.visible = true;
     h.tR1 = 0.55 * (1 - Math.sqrt(Math.max(0, 1 - r1 / r2))); h.tR2 = 0.55; // when the pressure wave passes r1 and r2

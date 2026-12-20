@@ -933,6 +933,7 @@ export function createRenderer(cv) {
           f.p = 1;
           for (let i = 0; i < 6; i++) { const an = Math.random() * 6.283, v = 15 + Math.random() * 45, l = 1.1 + Math.random() * 0.9; PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, h: 4, vh: 30 + Math.random() * 60, l, m: l, s: 8 + Math.random() * 6, k: 0, c: i % 2 ? '165,140,105' : '200,180,145' }); }
         }
+      } else if (f.sp && REAL && shot.real?.ready) { f.p = 1; // the old orange glow disc and fireballs: the real blast of shot-fx.js draws the burst
       } else if (f.sp) {
         if (!f.p) {
           f.p = 1;
@@ -977,6 +978,7 @@ export function createRenderer(cv) {
     if (S.ph === 'bat' && !window.__hqSmoke && !REAL) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0, wd: 1 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
+    if (REAL && !PERF.on && shot.real?.ready) for (const p of PT) if (p.k === 1 && !p.burn && !p.d && p.l > 0) p.l = 0; // the old fireball and flash sprites: the real blasts of shot-fx.js (burst) replace them
     if (REAL && !PERF.on) for (const p of PT) { // smoke and dust of the field particles become real puffs (real-fx.js): lit, billowing, drifting with the wind
       if (p.k || p.burn || p.rx || p.l <= 0) continue;
       const q = f2w(p.x, p.y, p.h ?? 5), c = p.c ? p.c.split(',').map((v) => Math.min(1, +v / 255)) : [0.1, 0.1, 0.1];

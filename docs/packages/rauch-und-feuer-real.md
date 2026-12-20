@@ -24,3 +24,12 @@
 
 ## Standard
 Regel `docs/regeln/effekte-real.md` (Ben 21.12.2026): alle kuenftigen Effekte dieser Art in dieser Technik.
+
+## Runde 4 (Ben 21.12.2026: "uebereinander gestapelt, bei der Atombombe noch das alte")
+Befund: Einschlaege zeigten die echte Explosion UND die alten Feuerkugeln und Glow-Scheiben aus `game.js`/`render3d.js`; Bombe (`bomb-fx.js`) und Atombombe (`nuke-fx.js`) hatten komplett eigene Sprite-Systeme.
+- `shot-fx.js ev()`: impact, airhit, ground, rkthit (nicht nuke), gunhit, death (Fahrzeug) loesen `burst` (= `realFx.blast`) aus.
+- `render3d.js`: alte Feuer-/Blitz-Partikel (`k:1`, nicht `burn`) und die orange Glow-Scheibe (`f.sp`) entfallen bei `REAL`.
+- `bomb-fx.js`: Bombeneinschlag = `realFx.blast`; alte Sprites aus.
+- `nuke-fx.js`: Feuerball, Stiel, Kappe und Staubwand ueber `realFx.nukeCloud`; alte Sprites und `flamePuff`-Kugeln aus.
+- Bleibt bewusst: Kriegsnebel-Schleier (Shader, Sichtgrenze = Spielmechanik), HQ-Modus-Saeule, Schadensflaechen-Markierungen (`wave`-Ringe).
+- Hausfall-Staub laeuft ueber die `PT`-Umleitung (Runde 3).
