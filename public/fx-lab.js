@@ -9,6 +9,7 @@ import { createShotFx } from './shot-fx.js';
 import { UNITS, WEAPONS } from './sim.js';
 import { RT } from './rt.js';
 import { createBombFx } from './bomb-fx.js';
+import { createRocketFx } from './rocket-fx.js';
 
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), $ = (id) => document.getElementById(id);
 const GUNS = { ak: ['sol', 'ak'], uzi: ['sol', 'uzi'], snp: ['sol', 'snp'], gl: ['sol', 'gl'], jav: ['sol', 'jav'], kol: ['kol'], mini: ['mini'], mas: ['mas'], tec: ['tec'], dro: ['dro'], dhe: ['dhe'], mg: ['mg'], mgx: ['mgx'], pak: ['pak'] };
@@ -66,20 +67,25 @@ function stepSim(dt) {
   for (const o of b.missiles) { o.t += dt; if (o.t < 0.9) o.z += 520 * dt; else { const dx = foe.x - o.x, dz = (foe.z || 0) + 8 - o.z, d = Math.hypot(dx, dz), st = 1200 * dt; if (d <= st) { o.done = 1; shot.ev({ k: 'javhit', x: foe.x, y: foe.y, z: (foe.z || 0) + 8 }); } else { o.x += (dx / d) * st; o.z += (dz / d) * st; } } }
   b.missiles = b.missiles.filter((o) => !o.done);
 }
+const rocket = createRocketFx(dyn, f2w, () => {}); let rocketT = 0; // rocket-fx.js: rkt=1 lets a Babushka rocket land (rkt=2 the big missile), for pictures
+function advance(dt) {
+  rocketT += dt * 1000; rocket.update(rocketT);
+  stepSim(dt);
+  for (const [u, e] of unitMap) poseUnit(e, u, simT * 1000);
+  shot.frame(dt);
+  shot.bullets(b.bullets.filter((o) => o.l >= 0 || true), dt); shot.lobbed(b.nades, b.missiles, dt);
+  shot.flush();
+}
 let last = 0, stepOnce = false;
 function frame(now) {
   const real = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   const rate = Number($('rate').value), dt = stepOnce ? 1 / 60 : real * rate; stepOnce = false;
   $('rateV').textContent = rate.toFixed(2).replace('.', ',');
   const W = innerWidth, H = innerHeight; r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
-  stepSim(dt);
-  for (const [u, e] of unitMap) poseUnit(e, u, simT * 1000);
-  shot.frame(dt);
-  shot.bullets(b.bullets.filter((o) => o.l >= 0 || true), dt); shot.lobbed(b.nades, b.missiles, dt);
-  shot.flush();
+  advance(dt);
   const mid = f2w((me.x + foe.x) / 2, Y0, 20), dist = (Math.abs(foe.x - me.x) * WS * 1.5 + 1.2) / zoom;
   cam.position.set(mid.x + Math.sin(yaw) * Math.cos(pitch) * dist, mid.y + Math.sin(pitch) * dist, mid.z + Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(mid);
-  $('info').textContent = `Schüsse ${shots} · Quads ${shot.stats.add + shot.stats.solid} · Partikel ${shot.stats.parts}`;
+  $('info').textContent = `Schüsse ${shots} · Quads ${shot.stats.add + shot.stats.solid} · Partikel ${shot.stats.parts}` + (shot.real?.ready ? ` · real ${JSON.stringify(shot.real.stats())}` : '');
   r.render(sc, cam); requestAnimationFrame(frame);
 }
 $('gun').onchange = setup; $('tgt').onchange = setup; $('fire').onclick = fire; $('bomb').onclick = dropBomb;
@@ -88,4 +94,13 @@ $('step').onclick = () => { $('rate').value = 0; stepOnce = true; };
 $('dark').onchange = () => { ground.material.color.set($('dark').checked ? '#2b2f33' : '#cdb98c'); document.body.style.background = $('dark').checked ? '#2b2f33' : '#cdb98c'; };
 addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); fire(); } else if (e.key === 'b') dropBomb(); else if (e.key === 'f') $('freeze').onclick(); else if (e.key === '.') $('step').onclick(); });
 window.lab = { fire, dropBomb, bomb, setup, shot, b, get me() { return me; }, table: () => shot.table() };
-setup(); requestAnimationFrame(frame);
+setup();
+// still=<seconds>: for pictures. Runs the effects that long in fixed steps (bomb=1 drops a bomb first, fire=1 fires once) and then freezes time.
+if (q.has('still')) {
+  for (let i = 0; i < num('bomb', 0); i++) dropBomb();
+  if (q.has('fire')) { cd = 99; fire(); }
+  if (q.has('rkt')) { rocket.update(0); rocket.hit({ x: (me.x + foe.x) / 2, y: Y0, r: 120, big: num('rkt', 1) > 1 }); }
+  for (let t = 0; t < num('still', 1); t += 1 / 60) advance(1 / 60);
+  $('rate').value = 0;
+}
+requestAnimationFrame(frame);

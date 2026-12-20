@@ -7,6 +7,7 @@ import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { WS, f2w } from './models3d.js';
 import { Q, UNITS } from './sim.js';
+import { REAL } from './real.js'; import { realFx } from './real-fx.js'; // real
 
 const S = Q * WS; // one model unit (as in models3d.js)
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
@@ -142,6 +143,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   const OFF = QS.get('fxold') === '1', MARK = QS.get('fxmark') === '1';
   const tex = atlas(), ADD = quadMesh(FX_LIMITS.add, tex, true), SOL = quadMesh(FX_LIMITS.solid, tex, false);
   dyn.add(SOL.mesh, ADD.mesh);
+  if (REAL) realFx.attach({ dyn, limits: FX_LIMITS }); // real
   const api = { slow: 1, old: OFF, limits: FX_LIMITS, stats: { add: 0, solid: 0, parts: 0 } };
   let clock = 0; // seconds of effect time (runs slower with api.slow, for the freeze pictures)
 
@@ -272,7 +274,8 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (spec.case && (spec.case >= 1 || rnd() < spec.case)) { _w.copy(p).addScaledVector(d, -(e.mzKey === 'mini' || e.mzKey === 'dhe' ? 16 : 13) * WS * (hit.u.t === 'sol' ? 2.2 : 1.5)); casing(_w, d, hit.u.t !== 'sol'); }
     if (spec.ring) groundRing(p, 6, 34, 0.5, DUST, 0.35);
     if (spec.thump) emit({ x: p.x, y: p.y, z: p.z, vx: d.x * 40, vy: d.y * 40, vz: d.z * 40, life: 0.6, s0: 8, s1: 30, c: [0.93, 0.93, 0.9], a: 0.8, cell: CELL.ring, dr: 3 });
-    if (spec.big) { // a cannon: jets out of both sides of the muzzle brake, a smoke ring that runs ahead, the dust under the barrel jumps
+    if (spec.big && REAL && realFx.ready) realFx.muzzle(p, d, spec.fl * 0.6, spec.big); // real: fireball, smoke and dust of a cannon (real-fx.js)
+    else if (spec.big) { // a cannon: jets out of both sides of the muzzle brake, a smoke ring that runs ahead, the dust under the barrel jumps
       const k = spec.big, sx = -d.z, sz = d.x;
       if (!spec.up) for (const s of [-1, 1]) for (let j = 0; j < 5; j++) emit({ x: p.x, y: p.y, z: p.z, vx: (sx * s * (150 + 60 * j) + d.x * 40) * k, vy: 10 * j, vz: (sz * s * (150 + 60 * j) + d.z * 40) * k, dr: 5, life: 0.16 + 0.05 * j, s0: 12 * k, s1: 30 * k, c: HOT, c1: [1, 0.45, 0.1], a: 0.9, add: true, cell: CELL.puff });
       emit({ x: p.x + d.x * 10 * WS, y: p.y + d.y * 10 * WS, z: p.z + d.z * 10 * WS, vx: d.x * 150 * k, vy: d.y * 150 * k, vz: d.z * 150 * k, dr: 3.2, life: 1.1, s0: 12 * k, s1: 46 * k, c: [0.82, 0.8, 0.76], a: 0.5, cell: CELL.ring, pw: 1.5 }); // the smoke ring
@@ -455,6 +458,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   function burst(x, y, z, k) {
     if (PERF.on) return; // performance mode (Bene 18.12.2026): no explosions
     const p = f2w(x, y, Math.max(4, z)), g = { x: p.x, y: 2 * WS, z: p.z };
+    if (REAL && realFx.ready) { realFx.blast(p, 25 * k); return; } // real: the realistic blast replaces the sprite blast below
     emit({ x: p.x, y: p.y, z: p.z, life: 0.12, s0: 30 * k, s1: 70 * k, c: [1, 0.97, 0.85], a: 1, add: true, cell: CELL.blast });
     emit({ x: p.x, y: p.y, z: p.z, life: 0.3, s0: 20 * k, s1: 60 * k, c: [1, 0.7, 0.3], c1: [0.8, 0.2, 0.05], a: 0.8, add: true, cell: CELL.puff });
     sparks(p, Math.round(16 * k), 420 * k, 220, 0.5);
@@ -470,7 +474,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     groundRing(g, 20 * k, 125 * k, 0.95, DUST, 0.3);
     sparks(p, Math.round(10 * k), 250 * k, 380, 1.2);
   }
-  api.burst = burst;
+  api.burst = burst; api.real = realFx; // real
   /** Events of the simulation that have a new picture here. True: game.js need not draw its former one. */
   let lastShooter = null;
   api.ev = (e) => {
@@ -479,7 +483,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (e.k === 'muzzle') return !!lastShooter;
     if (e.k === 'mortar') { fired(e.u); return false; }
     if (e.k === 'javfire') { if (lastShooter) fired(lastShooter); return false; }
-    if (e.k === 'nade') { burst(e.x, e.y, 3, 1); return false; }
+    if (e.k === 'nade') { burst(e.x, e.y, 3, REAL ? 0.7 : 1); return false; }
     if (e.k === 'javhit') { burst(e.x, e.y, e.z || 8, 1.5); return false; }
     if (e.k === 'hit') { if (e.big || e.tank || e.mas) { burst(e.x, e.y, e.z || 0, e.mas ? 1.6 : 1); return false; } return true; }
     return false;
@@ -498,6 +502,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     pending.length = 0;
     casings = 0; for (const o of pool) if (o.on && o.cell === CELL.casing) casings++;
     stepParticles(dt); drawFlashes(dt);
+    if (REAL) realFx.frame(dt); // real
   };
   /** After everything of the frame was put in: hands the quads to the GPU. */
   api.flush = () => { ADD.end(); SOL.end(); api.stats.add = ADD.n; api.stats.solid = SOL.n; api.stats.parts = living; };

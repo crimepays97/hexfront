@@ -517,15 +517,40 @@ export function createRenderer(cv) {
   // decals: craters, wrecks, blood pools
   const decals = new Map();
   const flatMat = (col, op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const mCr1 = flatMat(0x1e1208, 0.45), mCr2 = flatMat(0x0c0804, 0.5), mWr = flatMat(0x140f0a, 0.45), mSoot = flatMat(0x120d08, 0.2), mDeb = flatMat(0x2a2016, 0.7);
+  const mWr = flatMat(0x140f0a, 0.45), mSoot = flatMat(0x120d08, 0.2);
+  // craters (Ben 20.12.2026): painted once per size class and variant, drawn as one flat picture each: ragged edge, raised rim, dark deep middle, thrown earth and debris. The size c.r of the simulation sets the class: a spot, a crater, a deep hole.
+  const CRATER_TEX = new Map();
+  function craterTex(cls, v) {
+    const key = cls + ':' + v; let t = CRATER_TEX.get(key); if (t) return t;
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), cx = N / 2;
+    let seed = (cls + 1) * 7919 + v * 104729; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const inner = [0.46, 0.38, 0.3][cls]; // the crater as a part of the picture's half width; the rest is halo and thrown earth
+    const edge = (k, jag) => { const ph = [rnd() * 6, rnd() * 6, rnd() * 6]; const p = []; for (let i = 0; i <= 48; i++) { const a = (i / 48) * 6.2832, w = 1 + jag * (0.5 * Math.sin(a * 3 + ph[0]) + 0.3 * Math.sin(a * 5 + ph[1]) + 0.2 * Math.sin(a * 9 + ph[2])); p.push([cx + Math.cos(a) * cx * inner * k * w, cx + Math.sin(a) * cx * inner * k * w]); } return p; };
+    const fill = (pts, style) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = style; g.fill(); };
+    const rad = (r0, r1, stops) => { const gr = g.createRadialGradient(cx, cx, cx * r0, cx, cx, cx * r1); for (const [o, col] of stops) gr.addColorStop(o, col); return gr; };
+    g.clearRect(0, 0, N, N);
+    g.fillStyle = rad(inner * 0.8, 1, [[0, 'rgba(24,16,8,0.4)'], [0.5, 'rgba(24,16,8,0.14)'], [1, 'rgba(24,16,8,0)']]); g.fillRect(0, 0, N, N); // the scorch around it
+    if (cls > 0) for (let i = 0; i < 7 + cls * 5; i++) { const a = rnd() * 6.2832, w = 0.05 + rnd() * 0.07, l0 = inner * 1.1, l1 = Math.min(0.97, l0 + 0.18 + rnd() * (0.25 + cls * 0.1)); const gr = g.createLinearGradient(cx + Math.cos(a) * cx * l0, cx + Math.sin(a) * cx * l0, cx + Math.cos(a) * cx * l1, cx + Math.sin(a) * cx * l1); gr.addColorStop(0, 'rgba(30,20,10,0.32)'); gr.addColorStop(1, 'rgba(30,20,10,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(cx + Math.cos(a - w) * cx * l0, cx + Math.sin(a - w) * cx * l0); g.lineTo(cx + Math.cos(a) * cx * l1, cx + Math.sin(a) * cx * l1); g.lineTo(cx + Math.cos(a + w) * cx * l0, cx + Math.sin(a + w) * cx * l0); g.closePath(); g.fill(); } // soft tapered rays of thrown earth
+    if (cls > 0) { fill(edge(1.28, 0.35), 'rgba(150,118,78,0.45)'); fill(edge(1.12, 0.3), 'rgba(96,74,48,0.55)'); } // the raised rim of earth
+    fill(edge(1, cls ? 0.3 : 0.45), rad(0, inner * 1.05, [[0, 'rgba(6,4,2,0.95)'], [0.6, 'rgba(18,11,6,0.85)'], [1, 'rgba(40,27,15,0.7)']])); // the hole
+    if (cls === 2) fill(edge(0.55, 0.3), 'rgba(0,0,0,0.6)'); // deeper in the middle
+    for (let i = 0; i < 10 + cls * 10; i++) { const a = rnd() * 6.2832, d = cx * inner * (1.2 + rnd() * (1.0 + cls * 0.5)), r = 0.8 + rnd() * (1 + cls * 0.7); g.fillStyle = rnd() < 0.6 ? 'rgba(34,24,14,0.6)' : 'rgba(150,122,86,0.5)'; g.beginPath(); g.arc(cx + Math.cos(a) * d, cx + Math.sin(a) * d, r, 0, 6.2832); g.fill(); } // clods and debris
+    t = new THREE.CanvasTexture(c); t.anisotropy = 4; CRATER_TEX.set(key, t); return t;
+  }
+  const craterMats = new Map();
+  const craterMat = (cls, v) => { const k = cls + ':' + v; let m = craterMats.get(k); if (!m) craterMats.set(k, (m = new THREE.MeshBasicMaterial({ map: craterTex(cls, v), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); return m; };
+  const CRATER_PLANE = new THREE.PlaneGeometry(2, 2), CRATER_SPAN = [2.17, 2.63, 3.33]; // how many radii of the crater the picture covers (1 / inner)
+  function craterDecal(c, h) { // c.r: 5-10 spot (grenade), 12-34 crater (shell, mortar), 80+ deep hole (atom bomb)
+    const cls = c.r < 11 ? 0 : c.r < 50 ? 1 : 2, v = Math.floor(h) % 4, o = new THREE.Mesh(CRATER_PLANE, craterMat(cls, v));
+    o.rotation.x = -Math.PI / 2; o.rotation.z = (h % 628) / 100; o.scale.setScalar(c.r * CRATER_SPAN[cls] * WS); o.position.copy(f2w(c.x, c.y, 0.15)); return o;
+  }
   function flatDisc(m, x, y, r, lift) { const o = new THREE.Mesh(FLAT, m); o.rotation.x = -Math.PI / 2; o.scale.setScalar(r * WS); o.position.copy(f2w(x, y, lift)); return o; }
   const flying = new Map(); // wreck -> its group, while the atom bomb still has it in the air
   function syncDecals(CR, WR) {
     const live = new Set([...CR, ...WR]);
     for (const [o, g] of decals) if (!live.has(o) && !o.cp) { dyn.remove(g); decals.delete(o); }
     for (const c of CR) if (!decals.has(c)) { // a scar stays: scorched ring, the crater itself and scattered bits (a burnt vehicle leaves only the scorch)
-      const g = new THREE.Group(), h = Math.abs(Math.sin(c.x * 12.9898 + c.y * 78.233)) * 43758.5453; g.add(flatDisc(mSoot, c.x, c.y, c.r * (c.soot ? 1.3 : 2.3), 0.1));
-      if (!c.soot) { g.add(flatDisc(mCr1, c.x, c.y, c.r, 0.15), flatDisc(mCr2, c.x, c.y, c.r * 0.55, 0.2)); for (let i = 0; i < 5; i++) { const a = ((h * (i + 1)) % 6.283), d = c.r * (1.1 + (((h * 7 + i * 13) % 10) / 10) * 1.3); g.add(flatDisc(mDeb, c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, 1 + (((h + i * 5) % 10) / 10) * 2.2, 0.22)); } }
+      const g = new THREE.Group(), h = Math.abs(Math.sin(c.x * 12.9898 + c.y * 78.233)) * 43758.5453; if (c.soot) g.add(flatDisc(mSoot, c.x, c.y, c.r * 1.3, 0.1)); else g.add(craterDecal(c, h)); // a burnt vehicle leaves only the scorch
       dyn.add(g); decals.set(c, g); }
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
       if (HAS_WRECK[w.kind]) { const body = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); }
@@ -1423,7 +1448,7 @@ export function createRenderer(cv) {
   R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
   { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = debris.clear;
-  window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
+  window.__hf3d = { craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
+import { REAL } from './real.js'; import { realFx } from './real-fx.js'; // real
 
 const ROCKETS = 64, PUFFS = 700, HITS = 40;
 
@@ -38,7 +39,7 @@ export function createRocketFx(scene, f2w, flash) {
     fire.material.color.set(0xffb050); fire.scale.setScalar(280 * WS);
     return { g, fire, on: false, t0: 0, T: 1, ev: null, next: 0 };
   });
-  let mi = 0;
+  let mi = 0, mute = false; // real: mute = the old smoke of a hit is not drawn, real-fx.js draws the blast
   const puffs = Array.from({ length: PUFFS }, () => ({ s: sprite(false), on: false, t0: 0, L: 1, sz: 1, grow: 1, up: 0, x: 0, y: 0, z: 0 }));
   const flatRing = new THREE.RingGeometry(0.86, 1, 40);
   const hits = Array.from({ length: HITS }, () => {
@@ -48,6 +49,7 @@ export function createRocketFx(scene, f2w, flash) {
   });
   const puff = (x, y, z, sz, L, col, up = 30, grow = 2.2, top = false) => { // top: drawn over everything, also over the fog (the blast of the K2-Volga is seen where it lands)
     if (PERF.on) return;
+    if (REAL && realFx.ready) { if (!mute) realFx.puff(f2w(x, y, z), sz * 0.8, { life: L * 1.5, a: 0.5, grow: grow * 0.7, vy: up / L * 0.6, c: [(col >> 16 & 255) / 255 * 0.9, (col >> 8 & 255) / 255 * 0.9, (col & 255) / 255 * 0.9] }); return; } // real
     const p = puffs[pi++ % PUFFS];
     Object.assign(p, { on: true, t0: clk, L, sz, grow, up, x, y, z }); p.s.material.color.set(col); p.s.material.depthTest = !top;
   };
@@ -69,6 +71,7 @@ export function createRocketFx(scene, f2w, flash) {
     },
     hit(ev) {
       const h = hits[hi++ % HITS];
+      mute = REAL && realFx.ready; if (mute) { const w = f2w(ev.x, ev.y, 0); realFx.blast({ x: w.x, y: w.y + 12 * WS, z: w.z }, ev.big ? 90 : Math.max(24, (ev.r || 60) * 0.42)); } // real
       Object.assign(h, { on: true, t0: clk, r: ev.r, x: ev.x, y: ev.y, L: ev.big ? 1.5 : 0.55, big: !!ev.big }); h.ball.material.depthTest = h.ring.material.depthTest = !ev.big;
       if (ev.big) for (let i = 0; i < 26; i++) puff(ev.x + (Math.random() - 0.5) * ev.r * 1.2, ev.y + (Math.random() - 0.5) * ev.r * 1.2, 10 + Math.random() * 120, 80 + Math.random() * 90, 2.6 + Math.random() * 2, i % 3 ? 0x54483a : 0xb59a6a, 90);
       for (let i = 0; i < 6; i++) puff(ev.x + (Math.random() - 0.5) * ev.r, ev.y + (Math.random() - 0.5) * ev.r, 6 + Math.random() * 20, 36 + Math.random() * 34, 1.8 + Math.random() * 1.4, i % 2 ? 0x4a4038 : 0x9a8660, 40);
@@ -77,6 +80,7 @@ export function createRocketFx(scene, f2w, flash) {
         for (let i = 0; i < 28; i++) { const a = (i / 28) * 6.283, d = ev.r * (0.55 + Math.random() * 0.4); puff(ev.x + Math.cos(a) * d, ev.y + Math.sin(a) * d, 8, 70 + Math.random() * 60, 2.2 + Math.random(), 0xb59a6c, 30, 2.2, true); } // the dust thrown to the rim
         const second = hits[hi++ % HITS]; Object.assign(second, { on: true, t0: clk + 0.18, r: ev.r * 1.35, x: ev.x, y: ev.y, L: 1.4, big: true }); second.ball.material.depthTest = second.ring.material.depthTest = false;
       }
+      mute = false; // real
       flash?.(ev.x, ev.y, ev.big ? 90 : 20, ev.big ? '#ffd9a0' : '#ff9a40', ev.big ? 90 : 14, ev.big ? 0.8 : 0.18);
     },
     update(now, slow = 1) {
@@ -105,7 +109,7 @@ export function createRocketFx(scene, f2w, flash) {
         h.ball.position.copy(f2w(h.x, h.y, 14 + (h.big ? 220 : 20) * a)); h.ball.scale.setScalar(h.r * (0.7 + 1.1 * a) * WS); h.ball.material.opacity = 1 - a * a;
         h.ball.material.color.setRGB(1, 0.85 - 0.6 * a, 0.5 - 0.45 * a);
         h.ring.position.copy(f2w(h.x, h.y, 6)); h.ring.scale.setScalar(h.r * (0.25 + 0.75 * Math.sqrt(a)) * WS); h.ring.material.opacity = 0.8 * (1 - a);
-        h.ball.visible = h.ring.visible = true;
+        h.ball.visible = h.ring.visible = true; if (REAL && realFx.ready) h.ball.visible = false; // real
       }
     },
     clear() {
