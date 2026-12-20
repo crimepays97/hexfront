@@ -110,3 +110,9 @@ Anlass: Ben (Anruf) findet die Rebellen-Panzerfaust zu stark; die ersten Tests l
 - Gerechnet: 11.248 Karten-Duelle und 624 Armeekaempfe mit Stadt, 624 Armeekaempfe und 4.218 Duelle mit Stadt+Nestern (zusammen 16.714). Laufzeit Stadt-Duelle 1.082 s.
 - Ergebnis: Panzerfaust Rang 20 -> 11; Freedom-Vorsprung (Armeen) 0,54 -> 0,26; Abstand staerkste/schwaechste Fraktion 0,88 -> 0,44 (Stadt+Nest 0,38). Schwache Karten (Molotow, Sicario, RPG, Elitesoldat) gewinnen in der Stadt, schwere Fahrzeuge verlieren.
 - Offen: Forschung, Garnison, Fokusfeuer, mehrere Spuren (nur Menschen/weitere Laeufe); Pakete 1-5 mit Stadt nachmessen, bevor eines gebaut wird.
+
+## Runde 5b (21.12.2026): Pakete mit Stadt nachgemessen, Fazit-Seiten
+- `CITY=1 NAME=c1|c4|c5 node tools/balance-paket.mjs` (heute+Paket 1: 9.372 Kaempfe, Paket 4 und 5 je 4.686). Pakete 2 und 3 nicht nachgemessen (Zeit).
+- Abstand staerkste/schwaechste Fraktion (Armeen, 3 Budgets, mit Stadt = echtes Spiel): heute 0,47; Paket 1 0,13; Paket 4 0,14; Paket 5 0,06.
+- Empfehlung angepasst: Paket 4 in Stufen (Preisfaktoren x2 widersprechen der Regel kleine Schritte), Paket 5 nur als Reserve.
+- Beide Dokumente haben eine Fazit-Seite (Doku 1: 11 Seiten, Doku 2: 8 Seiten).
