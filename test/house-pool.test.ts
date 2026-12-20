@@ -6,6 +6,8 @@ import { createRt, rtAdvance, rtApply } from "../public/rt.js";
 import { UP, upPrice, isRoofKey, upsOf } from "../public/house-up.js";
 // @ts-ignore
 import { simUnit } from "../public/sim.js";
+// @ts-ignore
+import { enterBoss } from "../public/houses.js";
 
 const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
 function world() {
@@ -45,8 +47,12 @@ describe("boss hideout pool", () => {
     const units = b.units.length; // the hideout itself is one of them
     run(b, 0.1);
     expect(c.up?.pool).toBe(1);
+    expect(sh.pool).toBe(1); // the model of the hideout gets the pool
     expect(upsOf(b, i).pool).toBe(1);
     expect(b.units.length).toBe(units);
+    c.up = { pool: 1 };
+    const later = enterBoss(b, simUnit(b, { id: b.nid++, t: "sol", w: "bos", team: 0, x: c.x, y: c.y }, 0), k); // a hideout that moves in later has the pool at once
+    expect(later.pool).toBe(1);
     expect(rtApply(b, 0, { type: "houseup", i, key: "mg" })).toBeNull();
   });
   it("needs the money", () => {

@@ -177,6 +177,7 @@ export function enterBoss(b, u, k) {
   b.units = b.units.filter((o) => o !== u);
   const sh = simUnit(b, { id: b.nid++, t: "bun", team, x: (bb[0] + bb[1]) / 2, y: (bb[2] + bb[3]) / 2, a: team === 0 ? 0 : Math.PI }, 0);
   sh.rz = top;
+  if (h.mem[k].some((i) => b.city[i]?.up?.pool)) sh.pool = 1; // the pool belongs to the house: a hideout that moves in here later has it too
   b.units.push(sh);
   u.x = sh.x; u.y = sh.y; u.bk = k; u.bin = 1;
   h.inside[team] = { k, u, sid: sh.id, at: b.tick };

@@ -243,7 +243,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
     box(-9, 8, 5, 4, 0, 5, D); box(-9, -8, 5, 4, 0, 5, D);
   } else if (k === 'bun') { // the Cartel boss's hideout on a house roof, see model-shelter.js
-    Object.assign(dyn, buildShelter({ g, mat: (col) => mat(col, ghost), S, sh }));
+    Object.assign(dyn, buildShelter({ g, mat: (col) => mat(col, ghost), S, sh, pool: weapon === 'pool' })); // `weapon` is 'pool' once the hideout has its pool (house-up.js)
   } else if (k === 'bsv') { // the Cartel boss's black SUV, see model-suv.js
     Object.assign(dyn, buildSuv({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'nar') { // the Cartel's pickup with three Hoodlums, see model-narco.js

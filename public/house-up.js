@@ -92,7 +92,12 @@ export function houseUpStep(b) {
     const c = b.city[o.i];
     if (!c || c.dead) continue;
     if (o.key === "bunker") { c.bk = 1; c.hp += c.mh; c.mh *= UP.bunkerHp; continue; }
-    if (o.key === "pool") { c.up = { ...(c.up ?? {}), pool: 1 }; continue; } // only a thing on the roof to look at (city3d.js), no unit
+    if (o.key === "pool") { // an extension of the hideout's model (model-shelter.js), no unit of its own: the hideout `bun` on this house gets `pool`, a later hideout on this house too (enterBoss)
+      c.up = { ...(c.up ?? {}), pool: 1 };
+      const ins = b.hz.inside?.[o.team], sh = ins && ins.k === complexOf(b, o.i) ? b.units.find((u) => u.id === ins.sid) : null;
+      if (sh) sh.pool = 1;
+      continue;
+    }
     c.up = { ...(c.up ?? {}), [o.key]: 1 };
     if (o.key === "camp") { if (!(b.hcamp ?? []).includes(o.i)) b.hcamp = [...(b.hcamp ?? []), o.i]; continue; }
     const p = roofSpot(c, o.key), u = simUnit(b, { id: b.nid++, t: o.key, team: o.team, x: p.x, y: p.y }, 0.25);
