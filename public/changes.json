@@ -140,7 +140,7 @@
     {
       "id": "hq-feuer-nacharbeit",
       "status": "test",
-      "version": 465,
+      "version": 517,
       "theme": "Optionen",
       "icon": "✨",
       "title": "Feuer neu, HQ-Effekte nachgebessert",
@@ -154,10 +154,10 @@
         "Bildkante bei nahem Zoom kam von den Wolkenschatten (cloud-shade.js)",
         "Offen: Atombombe, Kasten am Ziel des Flammenstrahls, Staub beim Einschlag"
       ],
-      "commits": [],
-      "history": [],
+      "commits": ["534ece7","e282d8b","b5d4890","40d3ad9"],
+      "history": [{"id": "hq-explosion-staub-nacharbeit", "version": 517, "theme": "Optionen", "icon": "✨", "title": "HQ-Explosion: Rauch begrenzt, Feuer ohne harte Kante, Staub in Wolken", "what": "Im HQ-Modus bleibt der Explosionsrauch eine begrenzte sandfarbene Wolke, der Feuerball (auch Atombombe) hat keine harte Bodenkante mehr, Staub steigt als mehrere Wolken auf, weisse Streifen am Boden sind weg.", "try": "HQ wählen, Bot-Spiel starten, Granaten und Bomben einschlagen lassen und nah heranzoomen: Rauch, Feuerball-Rand und Staub am Boden ansehen.", "why": "Ben: Bildabnahme-Mängel bei Explosion, Feuer und Staub.", "details": ["Atombombe: Feuerball ohne harte Bodenkante (flame-kit.js)", "Kosten je HQ-Modul gemessen (test/hq-cost-modules.mjs)"], "commits": ["534ece7","e282d8b","b5d4890","40d3ad9"]}],
       "created": "2026-12-19T11:25:59.895Z",
-      "updated": "2026-12-19T11:25:59.895Z"
+      "updated": "2026-12-20T22:30:00+01:00"
     },
     {
       "id": "einheitenuebersicht-fraktionen-gleich",
