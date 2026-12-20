@@ -17,6 +17,14 @@
    ]
   },
   {
+   "file": "babushka-impact.wav",
+   "bytes": 485144,
+   "seconds": 5.5,
+   "usedBy": [
+    "babushka-sfx.js"
+   ]
+  },
+  {
    "file": "babushka-rockets.wav",
    "bytes": 1146644,
    "seconds": 26,

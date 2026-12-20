@@ -27,6 +27,7 @@ export const REGISTRY = [
   S('eli', 'guns', 'Elitesoldat AK-47', 'Elite AK-47', 'ak-shot.wav', ['eli']),
   S('fal', 'guns', 'Guerillero FAL', 'Guerrilla FAL', 'fal-shots.wav', ['fal']),
   S('bab', 'guns', 'Babushka: Raketenstart (13 Katjuscha-Starts)', 'Babushka: rocket launch (13 Katyusha launches)', 'babushka-rockets.wav', ['bab']),
+  S('babhit', 'guns', 'Babushka: Raketeneinschlag (Anflug und Explosion)', 'Babushka: rocket impact (approach and explosion)', 'babushka-impact.wav', ['babhit']),
   S('rek', 'guns', 'Rekrutentrupp (Halbautomat)', 'Recruit squad (semi-auto)', 'rek-shots.wav', ['rek']),
   S('uzi', 'guns', 'Uzi / Kleinkaliber (Schleife)', 'Uzi / small calibre (loop)', 'uzi-loop.wav', ['uzi']),
   S('pis', 'guns', 'Pistole', 'Pistol', 'pistol-shots.wav', ['pis']),

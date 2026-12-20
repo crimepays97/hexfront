@@ -1667,7 +1667,7 @@ function salvoStep(b, u, d, dt, ev) {
       const a = u.a ?? (u.team === 1 ? PI : 0), off = R.side * (1 - (2 * Math.floor(s.n / 2)) / (R.n / 2 - 1)); // rail by rail from the right (+) to the left
       const x0 = u.x - dsin(a) * off, y0 = u.y + dcos(a) * off, spread = R.scatter * Math.sqrt(b.rng()), an = b.rng() * TAU;
       const x1 = s.x + dcos(an) * spread, y1 = s.y + dsin(an) * spread;
-      (b.rockets ??= []).push({ x1, y1, t: 0, T: R.flight, dm: s.dm, splash: R.splash, team: u.team, src: u.id });
+      (b.rockets ??= []).push({ x1, y1, t: 0, T: R.flight, dm: s.dm, splash: R.splash, team: u.team, src: u.id, bab: 1 });
       ev.push({ k: "rkt", x0, y0, x1, y1, z0: R.z, T: R.flight, team: u.team, src: u.id });
       if (++s.n >= R.n) { u.sal = null; u.load = u.loadT = R.load; delete u.tg; } // empty: load, then look for the next target
     }
@@ -1719,7 +1719,7 @@ function moveRockets(b, dt, ev) {
     if (s.t < s.T) continue;
     s.done = 1;
     if (s.tg !== undefined) { const f = b.units.find((o) => o.id === s.tg); if (f && !f.dead) { s.x1 = f.x; s.y1 = f.y; } } // a rocket of the Vostok-7 lands where its target is now
-    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big, nuke: s.nuke });
+    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big, nuke: s.nuke, bab: s.bab });
     if (s.nuke) (b.fallout ??= []).push({ id: b.nid++, team: s.team, x: s.x1, y: s.y1, r: s.splash, tick: b.tick });
     cityBlast(b, s.x1, s.y1, s.splash, s.dm, ev);
     for (const o of b.units) {
