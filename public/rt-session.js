@@ -20,7 +20,7 @@ const logKey = (log, tick) => JSON.stringify(log.filter((e) => e.tick <= tick));
 
 export function createSession(now = () => Date.now(), store = null) {
   const s = {
-    waitLoad: false, b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
+    waitLoad: false, pickSeed: null, b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
     winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], replaying: false, replayAt: 0, loading: false, saved: 0,
     /** Takes a `state` message of the server. */
     setState(st) {
@@ -34,7 +34,7 @@ export function createSession(now = () => Date.now(), store = null) {
       s.waitLoad = !!st.loading; // the server waits for the browsers to build the field (not the same as `loading`, the restore of a saved state)
       s.pickEnd = st.pickEnd || 0; s.picked = st.picked || [false, false];
       s.tacEnd = st.tacEnd || 0; s.tacPicked = st.tacPicked || [false, false]; s.tacChosen = st.tacChosen || null; s.tacs = st.tactics || [null, null];
-      if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; return; }
+      if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; s.pickSeed = st.ph === "lobby" ? null : st.seed ?? null; return; } // pickSeed: the town of this match is built behind the loading screen before the pick
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt;
         s.factions = st.factions; s.tactics = st.tactics;

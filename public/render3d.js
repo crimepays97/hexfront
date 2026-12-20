@@ -2,6 +2,7 @@
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import { PERF, HQ } from './perf.js';
+import { fogTile } from './real-fx.js';
 import { REAL } from './real.js'; // the column of smoke of a fire comes from real-fx.js (burn) while REAL is on
 import { WIND } from './world-plants.js'; // the one wind: the smoke of fires and wrecks drifts with it (Ben 19.12.2026)
 import { hqSet, hqReady, hqWanted } from './hq-tex.js';
@@ -348,10 +349,11 @@ export function createRenderer(cv) {
   // layers 1..3 float above it as drifting banks of 3D fog
   const FOG_LIFT = [2.2, 8, 17, 30, 46, 68, 5, 12.5, 23, 38], FOG_A = [1, 0.5, 0.5, 0.42, 0.2, 0.1, 0.5, 0.5, 0.46, 0.3], FOG_L = [0, 1, 2, 3, 4, 5, 0.6, 1.5, 2.5, 3.5], FOG_BASE = 6; // the last four lie between the others and are drawn only in the high-quality mode (Ben 18.12.2026: the fog shall look like fog, with more body and more life)
   // // layer 0 = mist on the ground, the rest rolling banks above it
+  const FOG2 = /[?&]fog2/.test(location.search);
   const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
-    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 } };
-  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq;
+    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 }, uF2: { value: FOG2 ? 1 : 0 }, uTile: { value: FOG2 ? fogTile() : null } };
+  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq; uniform float uF2; uniform sampler2D uTile;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -397,7 +399,13 @@ export function createRenderer(cv) {
           float cloud = smoothstep(0.3, 0.85, f);
           col = mix(uCol * 0.82, vec3(1.0), uL / 6.0); // the higher banks catch more light
           alpha = uA * cloud * edge * vis * gone;
-          if (uHq > 0.5) { // high-quality mode: billows with fine wisps on them that swell and thin out, lit from the side of the sun and dark below
+          if (uF2 > 0.5) { // the banks as lit smoke billows (the tile of real-fx.js fogTile), the border (edge, vis, gone) stays exactly as it was
+            vec2 tp = vF / (1500.0 + uL * 260.0) + dr * 0.7 + (wv - 0.5) * 0.16 + vec2(uL * 0.37, uL * 0.21);
+            vec4 tc = texture2D(uTile, tp);
+            cloud = smoothstep(0.1, 0.62, tc.a * (0.45 + 1.1 * f));
+            col = mix(tc.rgb, vec3(1.0), uL / 12.0);
+            alpha = uA * 1.15 * cloud * edge * vis * gone;
+          } else if (uHq > 0.5) { // high-quality mode: billows with fine wisps on them that swell and thin out, lit from the side of the sun and dark below
             float g = fbm(p * 2.6 + (wv - 0.5) * 1.5 + vec2(uT * 0.06, -uT * 0.04) * (1.0 + uL * 0.3) + f);
             float breath = 0.5 + 0.5 * sin(uT * 0.13 + uL * 1.7 + f * 6.0);
             float d = f * 0.66 + g * 0.34;
