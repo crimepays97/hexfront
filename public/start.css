@@ -149,6 +149,7 @@ body.menu #hud{z-index:12}
 #fdz .fz-pv{margin-top:12px}
 #fdz .fz-pc{width:200px;height:auto;display:block;background:#10161b}
 #fdz .fz-note{margin-top:8px;color:#ffcc55;font-size:13px;min-height:1.2em}
+#fdz.fz-bad .fz-note{color:#ff6b6b;font-weight:600}
 #fdz .fz-c{display:flex;align-items:center;gap:10px;font-size:13px}
 #fdz input[type=color]{width:46px;height:28px;padding:0;border:1px solid #fff5;background:none}
 #fdz .fz-s{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;font-size:13px;margin:6px 0}

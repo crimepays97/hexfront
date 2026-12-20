@@ -32,7 +32,6 @@ export const SHAPES = {
   half: ['Halbkreis', 'Half circle', (g) => { g.beginPath(); g.ellipse(0, 0.25, 0.5, 0.5, 0, Math.PI, 0); g.closePath(); }],
   ring: ['Ring', 'Ring', (g) => { g.beginPath(); g.ellipse(0, 0, 0.5, 0.5, 0, 0, 6.2832); g.moveTo(0.32, 0); g.ellipse(0, 0, 0.32, 0.32, 0, 0, 6.2832, true); }],
   moon: ['Mondsichel', 'Crescent', (g) => { g.beginPath(); g.arc(0, 0, 0.5, 0.45 * Math.PI, 1.55 * Math.PI, true); g.arc(0.16, 0, 0.4, 1.4 * Math.PI, 0.6 * Math.PI, false); g.closePath(); }],
-  bolt: ['Blitz', 'Bolt', poly([[0.1, -0.5], [-0.35, 0.08], [-0.02, 0.08], [-0.1, 0.5], [0.35, -0.1], [0.02, -0.1]])],
   heart: ['Herz', 'Heart', (g) => { g.beginPath(); g.moveTo(0, 0.5); g.bezierCurveTo(-0.7, 0.05, -0.4, -0.55, 0, -0.18); g.bezierCurveTo(0.4, -0.55, 0.7, 0.05, 0, 0.5); g.closePath(); }],
   drop: ['Tropfen', 'Drop', (g) => { g.beginPath(); g.moveTo(0, -0.5); g.bezierCurveTo(0.2, -0.2, 0.45, 0.02, 0.45, 0.2); g.arc(0, 0.2, 0.45, 0, Math.PI); g.bezierCurveTo(-0.45, 0.02, -0.2, -0.2, 0, -0.5); g.closePath(); }],
   shield: ['Schild', 'Shield', (g) => { g.beginPath(); g.moveTo(-0.5, -0.5); g.lineTo(0.5, -0.5); g.lineTo(0.5, 0); g.bezierCurveTo(0.5, 0.3, 0.2, 0.45, 0, 0.5); g.bezierCurveTo(-0.2, 0.45, -0.5, 0.3, -0.5, 0); g.closePath(); }],
@@ -89,7 +88,7 @@ export function loadStore() {
 }
 export function saveStore(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* full or private */ } }
 /** The design that goes into matches, or null. */
-export const selectedDesign = () => { const s = loadStore(); return s.sel >= 0 ? s.slots[s.sel] : null; };
+export const selectedDesign = (blocked = () => false) => { const s = loadStore(), d = s.sel >= 0 ? s.slots[s.sel] : null; return d && !blocked(d) ? d : null; };
 
 /** The part of the atlas a cloth of the proportion `aspect` (width / height) shows for `team`: the design is cut from the middle so that nothing is squeezed. [u0, u1, v0, v1] */
 export function flagRect(team, aspect) {

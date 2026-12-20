@@ -69,7 +69,7 @@ import{pickUpdate}from'./pick.js';
 import{tacUpdate}from'./tac-pick.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
-import{selectedDesign}from'./flag-design.js';
+import{selectedDesign}from'./flag-design.js';import{forbiddenIn}from'./flag-check.js';
 import{setFlag}from'./flag-skin.js';
 import{initGfxMenu}from'./gfx-menu.js';
 
@@ -120,7 +120,7 @@ GAME=id;
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
 GATE=true;ui()}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
-WS.onopen=()=>{WS.send(JSON.stringify({type:'join',color:COL.own,name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));const fd=selectedDesign();if(fd)WS.send(JSON.stringify({type:'flag',flag:fd}))};
+WS.onopen=()=>{WS.send(JSON.stringify({type:'join',color:COL.own,name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));const fd=selectedDesign(forbiddenIn);if(fd)WS.send(JSON.stringify({type:'flag',flag:fd}))};
 WS.onmessage=e=>{const m=JSON.parse(e.data);
 if(LDQ){LDQ.push(m);return}/* the loading screen is up: keep the order of the messages until the field is built */
 if(m.type==='state'&&m.state.ph==='play'&&m.state.loading&&S.ph!=='bat'&&SEAT!==null&&!LDGO){LDQ=[m];LDE.hidden=false;LDE.firstChild.textContent=LANG==='de'?'SPIELFELD WIRD AUFGEBAUT':'BUILDING THE FIELD';LDE.children[1].textContent=LANG==='de'?'Einen Moment …':'One moment …';LOADSENT=false;requestAnimationFrame(()=>setTimeout(()=>{const q=LDQ;LDQ=null;LDGO=true;try{for(const x of q)WS.onmessage({data:JSON.stringify(x)})}finally{LDGO=false}},30));return}

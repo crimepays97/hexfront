@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 506,
+      "date": "2026-12-20",
+      "live": false,
+      "items": [
+        { "k": "chg", "de": "Flaggen-Designer: Blitz entfernt, verfassungsfeindliche Symbole (z. B. Hakenkreuz) werden abgelehnt.", "en": "Flag designer: bolt removed, unconstitutional symbols (e.g. hooked cross) are refused." },
+        { "k": "fix", "de": "Kartell-Beschreibung nennt kein Tempo-Plus mehr.", "en": "Cartel description no longer mentions a speed bonus." }
+      ]
+    },
+    {
       "v": 505,
       "date": "2026-12-20",
       "live": false,

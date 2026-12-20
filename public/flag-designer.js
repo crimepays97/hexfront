@@ -1,10 +1,11 @@
 // flag-designer.js - "Flaggen-Designer" in the main menu (Bene 18.12.2026): a canvas of the proportions of the flags in the game (620 x 400), geometric shapes in up to
 // 20 layers (place, size, turn, slant, colour, opacity), 5 places to save, and one of them is the flag used in matches (flag-design.js, flag-skin.js).
+import { forbiddenIn } from './flag-check.js';
 import { FLAG_W, FLAG_H, MAX_LAYERS, SLOTS, SHAPES, SHAPE_IDS, newDesign, newLayer, cleanLayer, drawDesign, loadStore, saveStore } from './flag-design.js';
 
 const T = {
-  de: { title: 'Flaggen-Designer', close: 'Schließen', shapes: 'Formen', layers: 'Ebenen', add: 'Hinzufügen', bg: 'Hintergrund', slots: 'Speicherplätze', save: 'Speichern', load: 'Laden', del: 'Löschen', use: 'Im Spiel verwenden', using: 'Wird im Spiel verwendet', none: 'Keine eigene Flagge im Spiel', empty: 'leer', slot: 'Platz', up: 'Nach vorn', down: 'Nach hinten', dup: 'Doppeln', rm: 'Ebene löschen', clear: 'Neu', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', reset: 'Doppelklick: Standardwert', full: 'Höchstens 20 Ebenen.', hint: 'Form wählen, dann auf der Fläche ziehen. Ebene 1 liegt unten.', x: 'Links/Rechts', y: 'Oben/Unten', w: 'Breite', h: 'Höhe', rot: 'Drehung', k: 'Verzerrung', o: 'Deckkraft', col: 'Farbe', pick: 'Wähle oder füge eine Form hinzu.', saved: 'Gespeichert in Platz', preview: 'Vorschau auf Fahne' },
-  en: { title: 'Flag designer', close: 'Close', shapes: 'Shapes', layers: 'Layers', add: 'Add', bg: 'Background', slots: 'Save slots', save: 'Save', load: 'Load', del: 'Delete', use: 'Use in match', using: 'Used in matches', none: 'No custom flag in matches', empty: 'empty', slot: 'Slot', up: 'Forward', down: 'Backward', dup: 'Duplicate', rm: 'Delete layer', clear: 'New', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', reset: 'Double-click: default', full: 'At most 20 layers.', hint: 'Pick a shape, then drag on the canvas. Layer 1 is at the bottom.', x: 'Left/Right', y: 'Up/Down', w: 'Width', h: 'Height', rot: 'Rotation', k: 'Skew', o: 'Opacity', col: 'Colour', pick: 'Pick or add a shape.', saved: 'Saved in slot', preview: 'On a flagpole' },
+  de: { title: 'Flaggen-Designer', close: 'Schließen', shapes: 'Formen', layers: 'Ebenen', add: 'Hinzufügen', bg: 'Hintergrund', slots: 'Speicherplätze', save: 'Speichern', load: 'Laden', del: 'Löschen', use: 'Im Spiel verwenden', using: 'Wird im Spiel verwendet', none: 'Keine eigene Flagge im Spiel', empty: 'leer', slot: 'Platz', up: 'Nach vorn', down: 'Nach hinten', dup: 'Doppeln', rm: 'Ebene löschen', clear: 'Neu', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', reset: 'Doppelklick: Standardwert', full: 'Höchstens 20 Ebenen.', banned: 'Dieses Motiv ist verboten (verfassungsfeindliches Symbol: {s}). Die Flagge wird nicht gespeichert und nicht im Spiel gezeigt.', hint: 'Form wählen, dann auf der Fläche ziehen. Ebene 1 liegt unten.', x: 'Links/Rechts', y: 'Oben/Unten', w: 'Breite', h: 'Höhe', rot: 'Drehung', k: 'Verzerrung', o: 'Deckkraft', col: 'Farbe', pick: 'Wähle oder füge eine Form hinzu.', saved: 'Gespeichert in Platz', preview: 'Vorschau auf Fahne' },
+  en: { title: 'Flag designer', close: 'Close', shapes: 'Shapes', layers: 'Layers', add: 'Add', bg: 'Background', slots: 'Save slots', save: 'Save', load: 'Load', del: 'Delete', use: 'Use in match', using: 'Used in matches', none: 'No custom flag in matches', empty: 'empty', slot: 'Slot', up: 'Forward', down: 'Backward', dup: 'Duplicate', rm: 'Delete layer', clear: 'New', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', reset: 'Double-click: default', full: 'At most 20 layers.', banned: 'This motif is not allowed (unconstitutional symbol: {s}). The flag is not saved and not shown in matches.', hint: 'Pick a shape, then drag on the canvas. Layer 1 is at the bottom.', x: 'Left/Right', y: 'Up/Down', w: 'Width', h: 'Height', rot: 'Rotation', k: 'Skew', o: 'Opacity', col: 'Colour', pick: 'Pick or add a shape.', saved: 'Saved in slot', preview: 'On a flagpole' },
 };
 
 export function openFlagDesigner(lang) {
@@ -24,6 +25,7 @@ export function openFlagDesigner(lang) {
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s), cv = $('.fz-cv canvas'), g = cv.getContext('2d'), pc = $('.fz-pc'), pg = pc.getContext('2d');
   const thumb = (dz, w = 96, h = 62) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.scale(w / FLAG_W, h / FLAG_H); drawDesign(x, dz); return c; };
+  const banned = () => { const s = d.l.length ? forbiddenIn(d) : null; el.classList.toggle('fz-bad', !!s); if (s) { note = t.banned.replace('{s}', s[l]); $('.fz-note').textContent = note; } return !!s; };
   const paint = () => {
     drawDesign(g, d);
     if (cur >= 0 && d.l[cur]) { const [s, x, y, w, h, rot, k] = d.l[cur]; g.save(); g.translate(x * FLAG_W, y * FLAG_H); g.rotate((rot * Math.PI) / 180); g.transform(1, 0, Math.tan((k * Math.PI) / 180), 1, 0, 0); g.scale(w * FLAG_W, h * FLAG_H); g.lineWidth = 2 / Math.max(w * FLAG_W, h * FLAG_H); g.setLineDash([0.04, 0.03]); g.strokeStyle = '#fff'; g.strokeRect(-0.5, -0.5, 1, 1); g.restore(); }
@@ -41,7 +43,7 @@ export function openFlagDesigner(lang) {
     $('.fz-sl').innerHTML = store.slots.map((s, i) => `<button type="button" data-sl="${i}" class="${i === slot ? 'on' : ''}"><span class="fz-th"></span><b>${t.slot} ${i + 1}</b><em>${i === store.sel ? t.using : s ? '' : t.empty}</em></button>`).join('');
     $('.fz-sl').querySelectorAll('button').forEach((b) => { const s = store.slots[+b.dataset.sl]; if (s) b.querySelector('.fz-th').appendChild(thumb(s)); });
     $('.fz-note').textContent = note || (store.sel < 0 ? t.none : `${t.using}: ${t.slot} ${store.sel + 1}`);
-    paint();
+    paint(); banned();
   };
   const add = (id) => { if (d.l.length >= MAX_LAYERS) { note = t.full; return drawUi(); } snap(); note = ''; d.l.push(newLayer(id, ['#e8c33a', '#d8403a', '#f2f2f2', '#2f78ff', '#3aa655'][d.l.length % 5])); cur = d.l.length - 1; drawUi(); };
   // undo / redo: a copy of (design, chosen layer) before every change; a slider drag or a colour pick is one step
@@ -59,8 +61,8 @@ export function openFlagDesigner(lang) {
     dup() { if (cur >= 0 && d.l.length < MAX_LAYERS) { const c = cleanLayer([...d.l[cur]]); c[1] += 0.03; c[2] += 0.03; d.l.splice(cur + 1, 0, c); cur++; } },
     rm() { if (cur >= 0) { d.l.splice(cur, 1); cur = Math.min(cur, d.l.length - 1); } },
     clear() { d = newDesign(); cur = -1; },
-    save() { store.slots[slot] = JSON.parse(JSON.stringify(d)); saveStore(store); note = `${t.saved} ${slot + 1}`; },
-    use() { store.slots[slot] = JSON.parse(JSON.stringify(d)); store.sel = store.sel === slot ? -1 : slot; saveStore(store); note = ''; },
+    save() { if (banned()) return; store.slots[slot] = JSON.parse(JSON.stringify(d)); saveStore(store); note = `${t.saved} ${slot + 1}`; },
+    use() { if (banned()) return; store.slots[slot] = JSON.parse(JSON.stringify(d)); store.sel = store.sel === slot ? -1 : slot; saveStore(store); note = ''; },
   };
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
   const onKey = (e) => {
@@ -82,7 +84,7 @@ export function openFlagDesigner(lang) {
     if (i.dataset.bg !== undefined) { d.b = i.value; return paint(); }
     if (i.dataset.f && d.l[cur]) { const n = +i.dataset.f; d.l[cur][n] = n === 7 ? i.value : +i.value; const li = el.querySelector('.fz-ly .on i'); if (li && n === 7) li.style.background = i.value; paint(); }
   });
-  el.addEventListener('change', () => { gesture = false; });
+  el.addEventListener('change', () => { gesture = false; banned(); });
   el.addEventListener('dblclick', (e) => { // a slider goes back to its default
     const i = e.target; if (i.type !== 'range' || !d.l[cur]) return;
     const n = +i.dataset.f, v = DEF(d.l[cur])[n]; snap(); d.l[cur][n] = v; i.value = v; paint();
