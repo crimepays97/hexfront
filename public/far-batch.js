@@ -79,5 +79,34 @@ export function createFarBatch(scene) {
     for (const e of on) if (!now.has(e) && e.farOn) { e.farOn = false; e.group.visible = true; e.group.matrixWorldAutoUpdate = true; e.group.updateMatrixWorld(true); }
     on = now;
   }
-  return { run, stats: () => { let batches = 0, instances = 0; for (const t of templates.values()) if (t) for (const p of t) { batches++; instances += p.w; } return { batches, instances }; }, root };
+  // Soldiers in the far stage: each one shows ONE baked mesh (fmesh, model-soldier.js farPose) whose geometry changes with his step. Men that show the same baked
+  // pose with the same material are drawn as instances of that geometry: one draw call for all of them.
+  const sol = new Map(); // geometry + material + shadow -> { mesh, cap, w }
+  let solOn = new Set();
+  function runSoldiers(list) {
+    const now = new Set(), counts = new Map();
+    for (const e of list) { const f = e.dyn.fmesh; if (!f || e.fm) continue; const k = f.geometry.uuid + f.material.uuid + (f.castShadow ? 's' : ''); counts.set(k, (counts.get(k) || 0) + 1); }
+    for (const [k, n] of counts) {
+      let b = sol.get(k);
+      if (!b) { const e0 = list.find((e) => e.dyn.fmesh && e.dyn.fmesh.geometry.uuid + e.dyn.fmesh.material.uuid + (e.dyn.fmesh.castShadow ? 's' : '') === k), f = e0.dyn.fmesh; b = { cap: 0, w: 0, mesh: null, f }; sol.set(k, b); }
+      if (n > b.cap) {
+        const cap = Math.ceil(n * 1.5 / 8) * 8, f = b.f, m = new THREE.InstancedMesh(f.geometry, f.material, cap);
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.matrixAutoUpdate = false;
+        if (b.mesh) { root.remove(b.mesh); b.mesh.dispose(); } root.add(m); b.mesh = m; b.cap = cap;
+      }
+    }
+    for (const b of sol.values()) b.w = 0;
+    for (const e of list) {
+      const f = e.dyn.fmesh; if (!f || e.fm) continue;
+      const b = sol.get(f.geometry.uuid + f.material.uuid + (f.castShadow ? 's' : '')), g = e.group;
+      g.updateMatrix(); _w.multiplyMatrices(g.parent.matrixWorld, g.matrix); _w.multiply(f.matrix); // (his host is the unit group itself)
+      _w.toArray(b.mesh.instanceMatrix.array, (b.w++) * 16);
+      if (!e.solOn) { e.solOn = true; f.visible = false; } else if (f.visible) f.visible = false; // fmesh can be rebuilt by the model: keep it hidden
+      now.add(e);
+    }
+    for (const b of sol.values()) if (b.mesh) { b.mesh.count = b.w; b.mesh.visible = b.w > 0; if (b.w > 0) b.mesh.instanceMatrix.needsUpdate = true; }
+    for (const e of solOn) if (!now.has(e) && e.solOn) { e.solOn = false; if (e.dyn.fmesh) e.dyn.fmesh.visible = true; }
+    solOn = now;
+  }
+  return { run, runSoldiers, stats: () => { let batches = 0, instances = 0; for (const t of templates.values()) if (t) for (const p of t) { batches++; instances += p.w; } return { batches, instances }; }, root };
 }
