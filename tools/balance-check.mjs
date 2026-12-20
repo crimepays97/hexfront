@@ -6,8 +6,8 @@
 import { createRt, oilPriceOf, RT, rtAdvance, rtApply } from "../public/rt.js"
 import { PLAYABLE_IDS } from "../public/factions.js"
 
-const WINDOWS = [5, 15, 30], SEED = 1, THRESH = 1.5
-const FLEET_OIL = [0, 15, 30] // Öl/s, das die Flotte je Fenster verbrennt: 0, 10 und 20 Fahrzeuge zu je 1,5 (fuel in sim.js: Panzer 1 bis 1,5, Walze 2,5); verbrannt wird, was sonst verkauft würde
+export const WINDOWS = [5, 15, 30]; const SEED = 1, THRESH = 1.5
+export const FLEET_OIL = [0, 15, 30] // Öl/s, das die Flotte je Fenster verbrennt: 0, 10 und 20 Fahrzeuge zu je 1,5 (fuel in sim.js: Panzer 1 bis 1,5, Walze 2,5); verbrannt wird, was sonst verkauft würde
 const earned = (b) => b.st.income[0] + b.st.oilSales[0]
 export function measure(faction) {
   const b = createRt(SEED, { factions: [faction, faction] })
