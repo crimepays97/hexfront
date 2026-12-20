@@ -31,6 +31,7 @@ async function toPlay(g, na, ca, nb, cb) {
   await a.until(() => a.seat !== null && b.seat !== null && a.last?.names?.[0] && a.last?.names?.[1]);
   a.send({ type: "ready" }); b.send({ type: "ready" });
   await a.until(() => a.last.ph === "pick" || a.last.ph === "play");
+  a.send({ type: "loaded" }); b.send({ type: "loaded" }); await a.until(() => a.last.loading === false); // since V516 the shared loading screen comes before the faction pick
   a.send({ type: "faction", faction: "aegis" }); b.send({ type: "faction", faction: "cartel" });
   await a.until(() => a.last.ph === "tac" || a.last.ph === "play");
   if (a.last.ph === "tac") { a.send({ type: "tactics", keys: ["strike", "emp"] }); b.send({ type: "tactics", keys: ["strike", "emp"] }); }
