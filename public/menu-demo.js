@@ -16,13 +16,14 @@ const FACS = [['aurora', 'aegis'], ['cartel', 'krasny'], ['aegis', 'cartel'], ['
 const SPECIAL = { freedom: 'rsn', aurora: 'rad', aegis: 'med', cartel: 'bik', krasny: 'rek' };
 let n = 0;
 export const DEMO = {
-  b: null, on: false,
+  b: null, on: false, pinned: undefined,
   rnd: null, memo: null, acc: 0, wave: -1, seed: 0,
   /** Startet ein Gefecht (oder ein neues). */
-  start() {
+  start(seed) {
     DEMO.on = true;
+    if (seed !== undefined) DEMO.pinned = seed; // the town of the coming match: built behind the loading screen before the faction pick (game.js loadUi)
     if (DEMO.pin !== undefined) n = DEMO.pin; // the graphics benchmark (benchmark.js) pins seed and factions
-    DEMO.seed = 7000 + (n++ % 5);
+    DEMO.seed = DEMO.pinned ?? 7000 + (n++ % 5);
     const fac = FACS[n % FACS.length];
     const b = createRt(DEMO.seed, { factions: fac, houses: false }); // endless show: no house objective (it would end the match at 1000 points)
     b.money = [9e9, 9e9]; b.chips = [9e6, 9e6]; b.oil = [9e6, 9e6];
@@ -30,12 +31,12 @@ export const DEMO = {
         DEMO.acc = WARM / 60 / SPEED;
     DEMO.wave = -1;
   },
-  stop() { DEMO.on = false; DEMO.b = null; },
+  stop() { DEMO.on = false; DEMO.b = null; DEMO.pinned = undefined; },
   /** Spielt `dt` echte Sekunden weiter; gibt die Ereignisse zurueck (fuer Schuesse, Staub, Truemmer). */
   step(dt) {
     const b = DEMO.b, ev = [];
     if (!b) return ev;
-    if (b.over || b.tick > LIFE) { DEMO.start(); return ev; }
+    if (b.over || b.tick > LIFE) { DEMO.start(DEMO.pinned); return ev; }
     DEMO.acc += dt * SPEED;
     let k = Math.min(MAX_PER_FRAME, Math.floor(DEMO.acc * 60));
     DEMO.acc -= k / 60;

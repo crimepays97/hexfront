@@ -65,3 +65,15 @@ Messung: lokales Spiel (`npx wrangler dev`, Test-Login `DISCORD_FAKE=1` in `.dev
 - **Messung (`ldv.mjs`: Ladescreen an/aus und Langaufgaben mit Zeitstempel):** Der Ladescreen lief 0,37–2,4 s; der Stadtaufbau (1,0 s) lag schon dahinter, aber 24 Kartenbilder wurden erst nach dem Ladescreen (Countdown, Spiel) abgearbeitet (6 Aufgaben je 150 ms bei 4,2–5,6 s).
 - **Umsetzung:** `loaded` wird erst gesendet, wenn `R.warm()` (Szene gebaut, Shader gelinkt) und alle Kartenbilder fertig sind (spaetestens nach 8 s); waehrend des Ladescreens laeuft die Bildschlange im 4-ms-Takt; `card-model.js` skaliert die Leinwand nicht mehr je Bild hin und her (60–130 ms je Bild). Gilt fuer Bot- und Spielerspiele (derselbe Pfad; gegen Menschen wartet der Server ohnehin auf beide `loaded`).
 - **Gemessen (`botstart.mjs` + `ldv.mjs`, lokal):** alle Langaufgaben (1,0 s Stadt, Kartenbilder, Shader) enden vor dem Ende des Ladescreens (ca. 3,8 s nach Klick); danach keine Aufgabe ueber 50 ms bis 16 s. Ladescreen-Dauer ca. 3,4 s (vorher ca. 2,1 s). Vollsuite 687/687.
+
+## Runde 8 — Ladescreen VOR der Fraktionswahl (Ben 21.12.2026, V516)
+
+**Problem:** Ladescreen kam erst nach der Taktikwahl; Stadtbau, Shader, Kartenbilder konnten Fraktions- und Taktikwahl nicht entlasten, und der Match-Start wartete.
+**Intent:** Die Auswahl soll ruckelfrei laufen, das Match ohne Last starten.
+**Ziel:** Nach „Bereit“ gemeinsamer Ladescreen; Fraktionswahl (30 s) startet erst, wenn beide fertig sind (spaetestens nach 15 s); Match-Start ohne zweiten Ladescreen.
+
+Umsetzung:
+- Server (`src/game-room.ts`): Seed wird beim Bereitklicken gezogen (nicht erst im Match-Start), Phase `pick` hat zuerst `loading` (`loaded[]`, `loadEnd`), `pickEnd` startet in `endLoading`; Fraktionswahl waehrend `loaded` gesperrt; Alarm beendet das Warten nach `LOAD_MAX_MS`; `begin()` wartet nicht mehr.
+- Client: `rt-session.js` merkt `pickSeed`; `game.js loadUi` zeigt den Ladescreen in `pick`, startet `DEMO.start(seed)` (Demo-Feld mit dem Seed des Matches: Stadt wird gebaut, Modelle/Shader waermen), sendet `loaded` bei `R.warm()` und leerer Kartenbild-Warteschlange; gemeinsame Kartenbilder davor, die der gewaehlten Fraktion waehrend der Taktikwahl (`artWarm`).
+- `menu-demo.js`: `start(seed)` pinnt den Seed.
+Messung (Bot-Spiel, `ldv2.mjs`): Ladescreen ab 0,34 s nach Klick; Stadtbau 0,86–1,0 s und Shader liegen im Ladescreen (bis ca. 2,6 s); danach nur noch die Kartenbilder der Fraktion (8 x ca. 150 ms, im Automaten-Lauf ohne Taktikwahl direkt am Match-Start, bei Menschen waehrend der 15 s Taktikwahl). PvP (zwei Menschen) nicht gemessen.
