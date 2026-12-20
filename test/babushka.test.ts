@@ -19,7 +19,7 @@ const run = (b: any, secs: number) => { const ev: any[] = []; for (let i = 0; i 
 
 describe("Babushka", () => {
   it("has the stats of the order", () => {
-    expect(UNITS.bab).toMatchObject({ d: 50, r: 1200, s: 70, fuel: 3, noAir: 1, rockets: { n: 16, scatter: 250, splash: 100, load: 10 } });
+    expect(UNITS.bab).toMatchObject({ d: 50, r: 1200, s: 70, fuel: 3, noAir: 1, rockets: { n: 16, scatter: 250, splash: 100, load: 7.5 } });
     expect([cardPrice("bab"), chipPrice("bab"), placesOf("bab"), UNIT_FACTION.bab]).toEqual([600_000, 0, 5, "krasny"]);
   });
   it("fires 16 rockets within 4 s, right to left, scattered within 250 of the target", () => {
@@ -30,13 +30,13 @@ describe("Babushka", () => {
     expect(shots[0].y0).toBeGreaterThan(bab.y); // heading +x: right is +y
     expect(shots[15].y0).toBeLessThan(bab.y);
   });
-  it("stands and loads for 10 s after the salvo before it drives or fires again", () => {
+  it("stands and loads for 7.5 s after the salvo before it drives or fires again", () => {
     const { b, bab, foe } = field();
     run(b, 4.2);
-    expect(bab.load).toBeGreaterThan(9);
+    expect(bab.load).toBeGreaterThan(6.5);
     foe.x = 8000; // out of range: it would have to drive
     const x = bab.x;
-    expect(run(b, 9).filter((e) => e.k === "rkt").length).toBe(0);
+    expect(run(b, 6.5).filter((e) => e.k === "rkt").length).toBe(0);
     expect(Math.abs(bab.x - x)).toBeLessThan(2);
     run(b, 3);
     expect(bab.x).toBeGreaterThan(x + 20);
