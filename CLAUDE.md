@@ -66,7 +66,8 @@ Die Frage nennt in einem Satz, was gepusht würde (Version, was sich ändert). E
 3. **Alle Quellen eines Werts** (Basis, Fraktion, Forschung, Stufe, Dach/Garnison) in einer Zeile betrachten; kommt eine Quelle dazu, wird die Stapelung geprüft.
 4. **Wirtschaft und Stärke:** zusätzlich `docs/regeln/balance.md` (Einkommen nach 5, 15 und 30 Minuten gegen die anderen Fraktionen, Grenzwerte, Obergrenze).
 5. **Abschlussfeld** in jeder Verhaltensänderung: die drei unangenehmsten geprüften Fälle und der Test dazu. Fehlt das Feld, gilt die Änderung nicht als fertig.
-6. Sonderfall-Zähler und Grundregel-Test (Plan: `docs/packages/spielregel-folgenabschaetzung.md`) kommen als Tests dazu und müssen dann grün sein.
+6. `test/spezialfall-budget.test.ts` (zählt Sonderfall-Abfragen) und `test/grundregeln.test.ts` (Grundregeln über alle Fraktionen) müssen grün sein. Schlägt der Zähler an, steht im Test, wie vorzugehen ist. Plan: `docs/packages/spielregel-folgenabschaetzung.md`.
+7. **Unterschiedliche Spielstile der Fraktionen sind gewollt** (eigene Wirtschaft, eigene Mechaniken, auch solche, die erst noch dazukommen). Die Regel gleicht sie nicht an. Sie verlangt nur, dass jeder Unterschied sauber gebaut ist (Werte und Tabellen vor Sonderfällen, Obergrenze) und balanciert bleibt: Geprüft wird nicht, ob Fraktionen ähnlich sind, sondern ob sie nach 5, 15 und 30 Minuten ähnlich stark sind.
 
 ## Echtzeit-Spiel (seit 13.12.2026, Plan: `docs/packages/echtzeit-umbau-plan.md`)
 

@@ -1,5 +1,7 @@
 # Balance-Prüfung bei Wirtschafts- und Stärkeänderungen
 
+Fraktionen dürfen sich im Spielstil grundlegend unterscheiden; das ist gewollt, auch für künftige. Diese Prüfung fragt nie „sind sie ähnlich?“, sondern „sind sie nach 5, 15 und 30 Minuten ähnlich stark?“.
+
 Kurz und messbar, keine Dauerläufe. Ergebnis als EINE Tabelle (Fraktion, Wert) ins Paket.
 
 1. **Skalierung festhalten.** Tabelle Stufe → Wert (Einkommen, Menge, Multiplikator), feste Obergrenze, Wirkung jeder Stufe.
