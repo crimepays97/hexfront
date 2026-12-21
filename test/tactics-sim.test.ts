@@ -234,3 +234,21 @@ describe("tactic modes: technical (own speed, own gun angle)", () => {
     expect(t.through).toBe(true);
   });
 });
+
+describe("tactic modes: garrison", () => {
+  it("a unit with a mode never joins a house garrison (standard does)", () => {
+    const run = (mode: number) => {
+      const b = createRt(5);
+      b.units = b.units.filter((u) => !(UNITS[u.t].bld || UNITS[u.t].fixed));
+      const i = b.hz.ids[0], c = b.city[i]; // a house that team 0 holds, with a garrison place
+      b.hz.own[0] = 0; b.hcamp = [i];
+      const u = mk(b, { t: "sol", w: "ak", team: 0, x: c.x - c.hw - 20, y: c.y, ...tough });
+      if (mode) u.tac = mode;
+      play(b, 120);
+      return u.gar !== undefined;
+    };
+    expect(run(0)).toBe(true);
+    expect(run(1)).toBe(false);
+    expect(run(2)).toBe(false);
+  });
+});
