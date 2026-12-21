@@ -360,6 +360,15 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Ein Schadenssystem (seit 13.12.2026)
 
 - Jede Einheit hat **einen** Schadenswert und **eine** HP-Zahl (`sim.js`). Keine Faktoren gegen gepanzerte, ungepanzerte oder befestigte Ziele, kein Sofort-Kill. Nicht wieder einführen. Was bleibt: wen eine Waffe anvisieren kann (nur Luft / nur Boden / nur Fahrzeuge) und Flächenschaden, der mit dem Abstand sinkt. Fahrzeuge fallen bei wenig HP nicht aus: unter 40 % rauchen sie, unter 20 % brennen sie (`damaged` in `game.js`, nur Optik).
+- **Panzerung als Abzug je Treffer** (Ben 21.12.2026, Abschnitt „Panzerung“ unten): Jeder Treffer verliert so viele Punkte Schaden wie die Panzerung des Ziels, mindestens 1 bleibt. Das ist ein fester Abzug, kein Faktor; die Regel „keine Faktoren“ gilt weiter.
+
+## Panzerung (Ben 21.12.2026)
+
+- Wert `pz` in `UNITS` (aus der Tabelle `PANZERUNG` in `sim.js`, Abfrage `armorOf(typ)`; Anzeige-Schlüssel `armorVal`). **Nicht** das Kennzeichen `armor: 1` (= „ist Fahrzeug“, für Javelin/Panzerfaust/PaK anvisierbar) — beides nebeneinander lassen.
+- Fahrzeuge (Boden und Luft) nach `TIER` aus `rt-cards.js`: **Tier II = 5, Tier III = 10, Tier IV = 20**. Alles andere 0 (Soldaten, Befestigungen, Stellungen, Gebäude, Tier-I-Fahrzeuge). Ein Test (`test/armor.test.ts`) hält Tabelle und `TIER` zusammen.
+- Wirkung in `damage` (`sim.js`): Waffentreffer, Geschosse, Raketen, Granaten, Bomben, C4, Minen, Flammenstrahl und Flächenschaden je getroffener Einheit verlieren `pz`, mindestens 1 (ein Treffer, der ohnehin unter 1 liegt, bleibt unverändert). Forschung und Fraktionsboni auf Schaden/HP laufen davor bzw. unverändert.
+- **Von der KI gewählt:** Boss-SUV `bsv` (keine Karte) = 5 wie Tier II; Berittener Guerillero `gur` = Soldat auf Pferd = 0; Biker `bik` = Tier I = 0; Radar-LKW `rad` Tier I = 0; Cobra `dro`, Bomber `bmb` und die Hubschrauber zählen als Fahrzeuge nach Tier; Wracks nehmen keinen Schaden; Boss-Unterschlupf `bun` ist ein Gebäude = 0.
+- **Ohne Abzug (von der KI gewählt):** Prozent-Effekte und Dauerschaden — Fallout der K2-Volga und Verstrahlung der Atombombe (7 % der Max-HP je Sekunde), Molotow-Feuer (`burnFires`, Punkte pro Sekunde); außerdem Heilung, Ablauf und Abreißen (setzen HP direkt). Der Atombomben-Einschlag selbst (10.000) ist ein Treffer und wird abgezogen.
 
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 

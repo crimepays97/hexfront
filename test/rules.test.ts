@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS } from "../public/sim.js";
+import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS, armorOf } from "../public/sim.js";
 import {
   Action, applyAction, baseDamage, BATTLE_LEAD_MS, cleanName, COMMAND_DELAY, createGame, Game, income, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
 } from "../src/game/rules";
@@ -125,7 +125,7 @@ describe("rules", () => {
     const lv = { sol: 1, kol: 1, mor: 1, dro: 1, mg: 1, mini: 1 };
     const b = createBattle([[tank(1, 0)], [tank(2, 1)]], [lv, lv], 1);
     for (let i = 0; i < 90; i++) stepBattle(b, []);
-    expect(b.units[0].mh - b.units[0].hp).toBe(400);
+    expect(b.units[0].mh - b.units[0].hp).toBe(400 - armorOf("kol")); // Panzerung 10 (Ben 21.12.2026)
   });
   it("shows the enemy's factory only after its first battle", () => {
     let g = run(rich(), 1, { type: "factory" });
@@ -468,7 +468,7 @@ describe("sim", () => {
   it("lets rifles hurt armor only a little", () => {
     const hit = fight([[{ id: 1, t: "sol", w: "ak", team: 0, x: 900, y: 450 }], [{ ...tank(1), id: 2, team: 1, x: 1100, crew: [] }]], 1);
     const lost = hit.units[1].mh - hit.units[1].hp;
-    expect(lost % 3).toBeCloseTo(0, 6); // 20 % of 15
+    expect(lost % (15 - armorOf("kol"))).toBeCloseTo(0, 6); // 15 - Panzerung 10 per hit (Ben 21.12.2026; was 20 % of 15)
     expect(lost).toBeGreaterThan(0);
   });
 

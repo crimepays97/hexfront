@@ -138,6 +138,13 @@ export const UNITS = {
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
+/** Panzerung (Ben 21.12.2026): every vehicle (ground and air) takes this many points less damage per hit, but at least 1 (`damage`). Tier II = 5, Tier III = 10, Tier IV = 20 (TIER in rt-cards.js; a test checks the two agree).
+ *  Everything not listed has 0: soldiers, emplacements, buildings, Tier I vehicles (Biker, Radar truck). NOT the same as the flag `armor` (= "is a vehicle": Javelin, Panzerfaust, PaK lock on to it). Shown on the card as `armorVal` (`cardStats`).
+ *  The AI's choices: the Boss SUV (no card) counts as Tier II = 5; the mounted Guerillero is a soldier on a horse = 0; the Biker is Tier I = 0. */
+export const PANZERUNG = { nar: 5, tgr: 5, tec: 5, med: 5, bsv: 5, kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
+for (const k in PANZERUNG) UNITS[k].pz = PANZERUNG[k];
+/** The armour value of a unit type (0 when it has none). */
+export const armorOf = (t) => UNITS[t]?.pz ?? 0;
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
  *  c = price in the shop, make = cost of producing one in the own factory. */
@@ -250,7 +257,7 @@ function falloutStep(b) {
   if (b.tick % 15) return;
   for (const s of b.fallout) for (const o of b.units) {
     if (o.dead || o.home || len(o.x - s.x, o.y - s.y) > s.r) continue;
-    damage(b, o, o.mh * FALLOUT.hurt * 15 * DT, "nuke" + s.team);
+    damage(b, o, o.mh * FALLOUT.hurt * 15 * DT, "nuke" + s.team, true);
   }
 }
 export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.07 };
@@ -261,7 +268,7 @@ function nukeStep(b, ev) {
     if (since === 0) { ev.push({ k: "nukehit", x: s.x, y: s.y, team: s.team }); cityBlast(b, s.x, s.y, NUKE.r, NUKE.dmg, ev); }
     for (const o of b.units) {
       if (o.dead || o.home || len(o.x - s.x, o.y - s.y) > NUKE.r) continue;
-      damage(b, o, since === 0 ? NUKE.dmg : o.mh * NUKE.hurt * 15 * DT, "nuke" + s.team);
+      damage(b, o, since === 0 ? NUKE.dmg : o.mh * NUKE.hurt * 15 * DT, "nuke" + s.team, since !== 0);
       if (since === 0 && o.hp <= 0) o.blown = { x: s.x, y: s.y, nuke: 1 };
     }
   }
@@ -1164,9 +1171,12 @@ function researchHit(b, o, amount, src) {
   if (UNITS[o.t].air && typeof src === "number") { const s = shooter(); if (s && (s.t === "mini" || s.t === "dro") && b.research[s.team]?.luftkampf) amount *= 1.2; }
   return amount;
 }
-function damage(b, o, amount, src) {
+/** One hit on a unit. `raw`: no armour (Panzerung) - for effects that are a share of the max HP or that burn over time (fallout, atom bomb ground, Molotov fire), never for a weapon hit. */
+function damage(b, o, amount, src, raw) {
   if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return;
-  if (b.research) amount = researchHit(b, o, amount, src); // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
+  if (b.research) amount = researchHit(b, o, amount, src);
+  const pz = raw ? 0 : UNITS[o.t].pz;
+  if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
@@ -2377,7 +2387,7 @@ function burnFires(b, dt) {
     if (o.dead || o.home || UNITS[o.t].air) continue;
     let src = null, dps = FIRE.dps;
     for (const f of b.fires) if (len(o.x - f.x, o.y - f.y) - UNITS[o.t].rad * 0.5 <= f.r) { src = f.src; dps = f.dps ?? FIRE.dps; break; }
-    if (src !== null) damage(b, o, dps * dt, src);
+    if (src !== null) damage(b, o, dps * dt, src, true);
   }
 }
 
@@ -2459,7 +2469,7 @@ function thrown(o, x, y) {
 }
 
 /** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
-function splash(b, s, x, y, hit, ev) {
+export function splash(b, s, x, y, hit, ev) { // exported for test/armor.test.ts
   const sp = s.mas && b.research?.[s.team]?.stahl ? { ...MAS_SPLASH, r: MAS_SPLASH.r * 1.2 } : s.mas ? MAS_SPLASH : TANK_SPLASH; // Schwerer Stahl: +20 % splash radius
   if (ev) cityBlast(b, x, y, sp.r + 20, s.dm, ev);
   for (const o of b.units) {

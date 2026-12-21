@@ -140,6 +140,6 @@ describe("flamethrower", () => {
     const c = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "kol", team: 1, x: 800, y: 800 }]], lv, 1);
     (c.units[1] as unknown as { cd: number }).cd = 60; // a tank shell would kill him outright
     for (let i = 0; i < 120 && c.units[1].hp === c.units[1].mh; i++) stepBattle(c, []);
-    expect(c.units[1].mh - c.units[1].hp).toBeCloseTo(5);
+    expect(c.units[1].mh - c.units[1].hp).toBeCloseTo(1); // Panzerung 10 (Ben 21.12.2026): 5 - 10, at least 1
   });
 });
