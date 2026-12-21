@@ -608,3 +608,14 @@ html[data-skin] body #start .st-note{max-width:440px;margin:clamp(34px,9vh,96px)
 html[data-skin] body #start .st-note .st-nk{margin-bottom:4px;font-size:10px;letter-spacing:.24em}
 html[data-skin] body #start .st-note p{margin:0 0 5px}
 html[data-skin] body #start .st-note b{text-align:center}
+
+/* V553: developer note is a small folded button; the text unfolds below it on click */
+html[data-skin] body #start .st-note{max-width:440px;margin:clamp(20px,5vh,56px) auto 4px;padding:0;background:none;border:0;box-shadow:none;text-align:center}
+html[data-skin] body #start .st-note .st-nt{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;background:transparent;border:1px solid rgba(255,238,190,.16);border-bottom-color:rgba(255,238,190,.28);color:inherit;font:inherit;font-family:Bahnschrift,"Arial Narrow",sans-serif;font-stretch:75%;font-size:clamp(11px,1vw,13px);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;opacity:.75}
+html[data-skin] body #start .st-note .st-nt:hover,html[data-skin] body #start .st-note .st-nt:focus-visible{opacity:1;border-bottom-color:hsl(38 80% 62%)}
+html[data-skin] body #start .st-note .st-nt svg{width:15px;height:15px;flex:none}
+html[data-skin] body #start .st-note .st-na{font-style:normal;transition:transform .15s}
+html[data-skin] body #start .st-note.open .st-na{transform:rotate(180deg)}
+html[data-skin] body #start .st-note .st-nb{margin-top:8px;padding:10px 16px;background:rgba(8,12,16,.78);border:1px solid var(--ln);box-shadow:0 6px 18px rgba(0,0,0,.35);font-size:clamp(11px,1vw,13px);line-height:1.45}
+html[data-skin] body #start .st-note .st-nb[hidden]{display:none}
+html[data-skin] body #start .st-note .st-nb p{margin:0 0 5px}
