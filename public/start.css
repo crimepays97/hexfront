@@ -623,3 +623,4 @@ html[data-skin] body #start .st-note .st-nb p{margin:0 0 5px}
 /* V563 (Bene 23.12.2026): Weichzeichner hinter jedem Kasten mit Schrift ueber der Diashow */
 html[data-skin] body #start .st-acc,html[data-skin] body #start .st-c,html[data-skin] body #start .st-b,html[data-skin] body #start .st-tut,html[data-skin] body #start .st-nt,html[data-skin] body #start .st-dcf,html[data-skin] body #start .st-note .st-nb,html[data-skin] body #start .st-note>button,html[data-skin] body #start .st-ver{-webkit-backdrop-filter:blur(10px) saturate(1.1) !important;backdrop-filter:blur(10px) saturate(1.1) !important}
 html[data-skin] body #start .st-acc,html[data-skin] body #start .st-c{-webkit-backdrop-filter:blur(14px) saturate(1.1) !important;backdrop-filter:blur(14px) saturate(1.1) !important}
+html[data-skin] body #start .st-c[data-mode=invite]{grid-template-columns:64px auto !important;justify-content:center !important;align-content:center !important}
