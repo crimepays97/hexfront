@@ -30,7 +30,9 @@ export function hasNew(rel) { const r = realReleases(rel)[0]; try { return !!r &
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dateOf = (iso, l) => { const d = new Date(iso + 'T12:00:00'); return Number.isNaN(+d) ? iso : d.toLocaleDateString(l === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
-const SYM = { new: '＋', chg: '↻', fix: '✓' };
+// Counter symbols in the style of stat-icons.js (16 x 16, square joins, stroke in currentColor).
+const SYM_PATH = { new: 'M8 3v10 M3 8h10', chg: 'M13 8a5 5 0 1 1-1.5-3.55 M13 2.5v3h-3', fix: 'M3 8.5l3.5 3.5L13 4.5' };
+const sym = (k) => `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter" stroke-linecap="square" aria-hidden="true"><path d="${SYM_PATH[k]}"/></svg>`;
 /** Short view of one entry: its own sum, else the first one or two points. */
 export const summaryOf = (r, l) => (r.sum && (r.sum[l] || r.sum.de || r.sum.en)) || (r.items || []).slice(0, 2).map((it) => it[l] || it.de || it.en || '').join(' · ');
 const countsOf = (r) => KINDS.map((k) => [k, (r.items || []).filter((it) => it.k === k).length]).filter((c) => c[1] > 0);
@@ -43,7 +45,7 @@ function detailsOf(r, l, t) {
   return order.filter((c) => groups[c]).map((c) => `<h4>${t.cat[c]}<span>${groups[c].length}</span></h4><ul>${groups[c].map(li).join('')}</ul>`).join('');
 }
 function card(r, i, l, t, test, open) {
-  const counts = countsOf(r).map(([k, n]) => `<span class="cl-c cl-${k}" title="${t.k[k]}"><b>${SYM[k]}</b>${n}</span>`).join('');
+  const counts = countsOf(r).map(([k, n]) => `<span class="cl-c cl-${k}" title="${t.k[k]}">${sym(k)}<b>${n}</b></span>`).join('');
   const tag = r.draft ? `<i class="cl-draft">${t.draft}</i>` : test ? `<i>${r.live ? t.live : 'test'}</i>` : '';
   const many = (r.items || []).length;
   return `<section class="cl-r${r.live ? ' cl-live' : ''}${r.draft ? ' cl-dr' : ''}${open ? ' cl-open' : ''}"><button type="button" class="cl-h" aria-expanded="${open}" aria-controls="cl-d${i}"><span class="cl-v"><b>${r.draft ? t.next : 'v' + r.v}</b><span>${esc(dateOf(r.date, l))}</span>${tag}<span class="cl-cs">${counts}</span><span class="cl-ch" aria-hidden="true">▾</span></span><span class="cl-s">${esc(summaryOf(r, l))}</span>${many > 2 ? `<small>${t.n(many)}</small>` : ''}</button><div class="cl-d" id="cl-d${i}"${open ? '' : ' hidden'}>${detailsOf(r, l, t)}</div></section>`;
