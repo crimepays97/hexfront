@@ -1,7 +1,59 @@
 {
-  "updated": "2026-12-21T18:00:00+01:00",
+  "updated": "2026-12-21T18:30:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "strategie-modi",
+      "status": "test",
+      "version": 527,
+      "theme": "Bedienung",
+      "icon": "🎯",
+      "title": "Strategie-Modi: Neutral, Verteidigung, Angriff",
+      "what": "Jede Einheit kann eine Strategie haben (nicht zu verwechseln mit den Taktik-Schlägen wie Luftschlag). Verteidiger halten eine Linie vor der Stadt und schießen aus der Stellung; Angreifer laufen vor, schießen im Gehen und nehmen keine Häuser ein. Dazu eine Leiste für den Modus der nächsten Welle.",
+      "try": "Im Spiel Strg+A drücken (alle eigenen Einheiten), dann Taste 2: sie ziehen sich zur Verteidigung zurück; Taste 3: Angriff; Taste 1: wieder Neutral. Ohne Auswahl zeigt die Leiste „Nächste Welle“: dort 2 wählen, neue Einheiten kommen als Verteidiger. Strg+Rechteck wählt einen Bereich.",
+      "why": "Ben: Truppen sollen sich gezielt halten oder vorstoßen lassen, ohne jede Einheit einzeln zu steuern.",
+      "details": [
+        "Modi: Neutral (wie bisher, nichts ändert sich), Verteidigung, Angriff; Tasten 1/2/3",
+        "Auswahl: Klick, Strg+A, Strg+Rechteck; Köpfe mit Symbol des Modus nur bei eigenen Einheiten, ab Kamera-Zoom 0,9",
+        "Ohne Modus-Fähigkeit bleiben: Bomber, Support, Schmuggler, Erpresser, Boss, Wachen, Befestigungen, Tunnelgräber, Hausbesatzung",
+        "Neue Aktionen tac und tacnext im Spiel-Protokoll; Server begrenzt auf 8 je Sekunde und 600 je Spiel",
+        "Die Bots setzen keine Modi (alle Neutral)",
+        "Entfallen: die Kamera-Tasten 1–4 (siehe Karte „kamera-modi-1-bis-4“)"
+      ],
+      "commits": [
+        {
+          "sha": "3eaae65",
+          "text": "Grundlage: tactics.js, Aktionen tac/tacnext, Server-Spam-Grenze, Tests, Plan."
+        },
+        {
+          "sha": "853d686",
+          "text": "Verhalten von Angriff und Verteidigung in sim, houses, city; Messskript."
+        },
+        {
+          "sha": "9e474b6",
+          "text": "Einheiten mit Modus treten keiner Hausbesatzung bei."
+        },
+        {
+          "sha": "c6687ee",
+          "text": "Bedienung: Auswahl, Leiste, Tasten 1/2/3, Kopf-Symbole; Kamera-Tasten 1–4 entfallen."
+        },
+        {
+          "sha": "fc90d35",
+          "text": "Kopf-Symbole über den Kamera-Zoom (0,9), Strg+A."
+        },
+        {
+          "sha": "b16e9984",
+          "text": "Sichtbare Texte: Strategie und Neutral statt Taktik und Standard."
+        },
+        {
+          "sha": "28d62329",
+          "text": "VERSION, Changelog-Eintrag und Karte zu den Strategie-Modi."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T18:30:00+01:00",
+      "updated": "2026-12-21T18:30:00+01:00"
+    },
     {
       "id": "panzerung",
       "status": "live",
