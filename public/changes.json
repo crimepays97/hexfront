@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "tier34-reichweite",
+      "status": "test",
+      "version": 573,
+      "created": "2026-12-24T02:00:00+01:00",
+      "updated": "2026-12-24T02:00:00+01:00",
+      "theme": "Kampf",
+      "icon": "🎯",
+      "title": "Tier III und IV: +100 Reichweite, Sanitäts-LKW angepasst",
+      "what": "Alle 17 Einheiten der Tiers III und IV aller Fraktionen haben 100 mehr Reichweite. Der Sanitäts-LKW von Terra Firma heilt 20 statt 40 Leben pro Sekunde, aber im Umkreis 600 statt 400. Die Forschung Feldlazarett macht daraus 30 Leben pro Sekunde und 700.",
+      "try": "Kartenfenster von Kampfpanzer (1000), Mastodon (1100) und Zar (1000) ansehen; Sanitäts-LKW anklicken und den Kreis prüfen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "sim.js: Grundwerte r in UNITS, med heal 20 und r 600",
+        "Feldlazarett rechnet jetzt auf den Grundwert (+100 Reichweite, 1,5-fache Heilung) statt fest 500; das hat die KI so gewählt",
+        "Seiten-MGs von BTR-97 und Panzerkarre bleiben bei 700; Mindestreichweite der K2-Volga bleibt 750",
+        "beim Bomber wirkt die Reichweite nur auf das Umschalten vom Marsch- auf das Kampftempo"
+      ],
+      "commits": []
+    },
+    {
       "id": "hum-r",
       "status": "test",
       "version": 572,

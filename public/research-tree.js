@@ -22,7 +22,7 @@ export const TREES = {
   aegis: [
     n('fabrik', 'tech', 1, 350_000, [], ['Fertigungsautomatisierung', 'Production automation'], ['Chipfabrik +30 % Chips pro Sekunde.', 'Chip factory +30 % chips per second.']),
     n('liefer', 'tech', 2, 600_000, ['fabrik'], ['Lieferverträge', 'Supply contracts'], ['Alle Chip-Preise der Karten −15 %.', 'All chip prices of the cards −15 %.']),
-    n('lazarett', 'med', 1, 350_000, [], ['Feldlazarett', 'Field hospital'], ['Sanitäts-LKW heilt 60 statt 40 HP/s\nReichweite 400 → 500', 'Medic truck heals 60 instead of 40 HP/s\nRange 400 → 500']),
+    n('lazarett', 'med', 1, 350_000, [], ['Feldlazarett', 'Field hospital'], ['Sanitäts-LKW heilt 30 statt 20 HP/s\nReichweite 600 → 700', 'Medic truck heals 30 instead of 20 HP/s\nRange 600 → 700']),
     n('sanis', 'med', 2, 600_000, ['lazarett'], ['Kampfsanitäter', 'Combat medics'], ['Infanterie regeneriert 3 HP/s, wenn sie 5 s nicht getroffen wurde.', 'Infantry regenerates 3 HP/s when not hit for 5 s.']),
     n('combat', 'inf', 1, 250_000, [], ['Taktisches Training', 'Tactical training'], ['Sturmsoldat +100 Reichweite\nSturmsoldat +10 Tempo', 'Assault trooper +100 range\nAssault trooper +10 speed']),
     n('javblock', 'inf', 2, 500_000, ['combat'], ['Javelin Block II', 'Javelin Block II'], ['Javelin +25 % Schaden\nJavelin +150 Reichweite', 'Javelin +25 % damage\nJavelin +150 range']),

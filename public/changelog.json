@@ -2,6 +2,16 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 573,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "units", "de": "Alle Einheiten der Tiers III und IV haben 100 mehr Reichweite.", "en": "All Tier III and IV units have 100 more range." },
+        { "k": "chg", "cat": "units", "de": "Sanitäts-LKW: heilt 20 statt 40 Leben/s, dafür Reichweite 600 statt 400.", "en": "Field ambulance: heals 20 instead of 40 HP/s, but range 600 instead of 400." },
+        { "k": "chg", "cat": "tech", "de": "Feldlazarett: Sanitäts-LKW heilt 30 Leben/s, Reichweite 700.", "en": "Field hospital: ambulance heals 30 HP/s, range 700." }
+      ]
+    },
+    {
       "v": 572,
       "date": "2026-12-23",
       "live": false,

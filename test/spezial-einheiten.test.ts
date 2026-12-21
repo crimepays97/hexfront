@@ -69,13 +69,13 @@ describe("recruit squad (Krasny Vektor)", () => {
 });
 
 describe("field ambulance (Aegis)", () => {
-  it("heals every own unit within 400, 40 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
+  it("heals every own unit within 600, 20 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
     const b = world(["aegis", "cartel"]);
     const med = mk(b, { t: "med", team: 0, x: 3000, y: 2500 });
     const sol = mk(b, { t: "sol", w: "ak", team: 0, x: 3100, y: 2500 });
     const tank = mk(b, { t: "kol", team: 0, x: 3000, y: 2800 });
     const nest = mk(b, { t: "mg", team: 0, x: 2800, y: 2500 });
-    const far = mk(b, { t: "sol", w: "ak", team: 0, x: 3000, y: 3100 }); // 600 away
+    const far = mk(b, { t: "sol", w: "ak", team: 0, x: 3000, y: 3200 }); // 700 away
     const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3050, y: 2500 });
     for (const u of b.units) u.cd = 1e9; // nobody fires in this test
     const all = [sol, tank, nest, far, foe];
@@ -83,9 +83,9 @@ describe("field ambulance (Aegis)", () => {
     const NOW = b.tick;
     for (let i = 0; i < 60; i++) stepBattle(b, []);
     // exactly one second: +20 for those in range
-    expect(sol.hp - h0[0]).toBeCloseTo(40, 1);
-    expect(tank.hp - h0[1]).toBeCloseTo(40, 1);
-    expect(nest.hp - h0[2]).toBeCloseTo(40, 1);
+    expect(sol.hp - h0[0]).toBeCloseTo(20, 1);
+    expect(tank.hp - h0[1]).toBeCloseTo(20, 1);
+    expect(nest.hp - h0[2]).toBeCloseTo(20, 1);
     expect(far.hp).toBe(h0[3]);
     expect(foe.hp).toBe(h0[4]);
     expect(med.hp).toBe(med.mh);
@@ -100,7 +100,18 @@ describe("field ambulance (Aegis)", () => {
     expect(sol.hp).toBe(sol.mh);
     sol.hp = sol.mh * 0.1; const h = sol.hp;
     for (let i = 0; i < 60; i++) stepBattle(b, []);
-    expect(sol.hp - h).toBeCloseTo(40, 1); // one second, once
+    expect(sol.hp - h).toBeCloseTo(20, 1); // one second, once
+  });
+  it("the field hospital adds to the truck: 30 HP per second and 700 range, never less than without it", () => {
+    for (const [res, at650, near] of [[{}, 0, 20], [{ lazarett: 1 }, 30, 30]] as const) {
+      const b = world(["aegis", "cartel"]); b.research = [res, {}];
+      mk(b, { t: "med", team: 0, x: 3000, y: 2500 });
+      const [a, c] = [2700, 3150].map((y) => mk(b, { t: "kol", team: 0, x: 3000, y }));
+      for (const u of b.units) u.cd = 1e9;
+      a.hp = c.hp = 100;
+      for (let i = 0; i < 60; i++) stepBattle(b, []);
+      expect(a.hp - 100).toBeCloseTo(near, 1); expect(c.hp - 100).toBeCloseTo(at650, 1);
+    }
   });
   it("does not heal the dead, what is being built or an empty vehicle; a dead ambulance heals nobody", () => {
     const b = world(["aegis", "cartel"]);
@@ -116,7 +127,7 @@ describe("field ambulance (Aegis)", () => {
   });
   it("has no weapon, and stays behind the middle of the own army", () => {
     const b = world(["aegis", "cartel"]);
-    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 150_000, heal: 40 });
+    expect(UNITS.med).toMatchObject({ d: 0, r: 600, s: 80, c: 150_000, heal: 20 });
     const med = mk(b, { t: "med", team: 0, x: 2700, y: 2500 });
     const men = [0, 1, 2, 3].map((i) => mk(b, { t: "sol", w: "ak", team: 0, x: 3200 + i * 20, y: 2300 + i * 120 }));
     run(b, 25);

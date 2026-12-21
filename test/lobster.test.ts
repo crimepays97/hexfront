@@ -12,7 +12,7 @@ describe("Lobster, the flame tank of Aegis", () => {
     expect(chipPrice("lob")).toBe(150);
     expect(placesOf("lob")).toBe(7);
     expect(UNIT_FACTION.lob).toBe("krasny");
-    expect(UNITS.lob).toMatchObject({ d: 10, cd: 0.1, r: 800, flame: 1 });
+    expect(UNITS.lob).toMatchObject({ d: 10, cd: 0.1, r: 900, flame: 1 });
   });
   it("only Krasny Vektor can order it, and it appears with the next tick", () => {
     const b = createRt(3, { factions: ["krasny", "cartel"], houses: false });

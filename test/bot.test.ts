@@ -143,7 +143,7 @@ describe("easy bot", () => {
 
   it("bot.ts imports nothing from the rules but types and constants", () => {
     const src = readFileSync(fileURLToPath(new URL("../src/bot.ts", import.meta.url).href), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-    const allowed = new Set(["crewSize", "H", "MAX_SOLDIERS", "MAX_VEHICLES", "MAX_WORKERS", "MIN_GAP", "price", "W", "WORKER_COST"]);
+    const allowed = new Set(["crewSize", "H", "MAX_SOLDIERS", "MAX_STRUCTURES", "MAX_VEHICLES", "MAX_WORKERS", "MIN_GAP", "price", "W", "WORKER_COST"]);
     const imports = [...src.matchAll(/^import\s+(type\s+)?\{([^}]*)\}\s+from\s+"([^"]+)"/gm)];
     expect(imports.length).toBeGreaterThan(0);
     for (const [, isType, names, from] of imports) {

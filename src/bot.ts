@@ -3,8 +3,8 @@
 // `Action`s. It never touches the Game object and never calls the rules (applyAction, view);
 // the server runs its actions through the same applyAction as a human's (see bot-run.ts).
 import type { Action, Kind, Team, view } from "./game/rules";
-import { crewSize, H, MAX_SOLDIERS, MAX_VEHICLES, MAX_WORKERS, MIN_GAP, price, W, WORKER_COST } from "./game/rules";
-import { WEAPONS, NO_GO } from "../public/sim.js";
+import { crewSize, H, MAX_SOLDIERS, MAX_STRUCTURES, MAX_VEHICLES, MAX_WORKERS, MIN_GAP, price, W, WORKER_COST } from "./game/rules";
+import { WEAPONS, NO_GO, UNITS } from "../public/sim.js";
 
 export type View = ReturnType<typeof view>;
 export type Rng = () => number;
@@ -123,7 +123,8 @@ export function nextBotAction(v: View, seat: Team, rng: Rng, m: BotMemo): Action
 
   // 1. Deploy what is ready: soldiers with weapons, then vehicles with a full crew.
   if (!m.noPlace) {
-    const crewed = v.base.find((u) => u.t !== "sol" && u.at === "base" && v.base.filter((c) => c.at === "crew" && c.veh === u.id).length >= crewSize(u.t));
+    const full = mine.filter((u) => UNITS[u.t].bld).length >= MAX_STRUCTURES; // no more emplacements on the field: one more would be refused until the bot gives up
+    const crewed = v.base.find((u) => u.t !== "sol" && u.at === "base" && !(full && UNITS[u.t].bld) && v.base.filter((c) => c.at === "crew" && c.veh === u.id).length >= crewSize(u.t));
     const next = armed[0] ?? crewed;
     if (next) {
       const p = spot(seat, mine, rng);
