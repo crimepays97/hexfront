@@ -1,7 +1,7 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf } from './sim.js';
-import { statIcon } from './stat-icons.js';
+import { statIcon, statTag } from './stat-icons.js';
 import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
@@ -172,10 +172,11 @@ const HITS_ICON = { ground: 'ground', air: 'air', veh: 'veh', vehair: 'veh', bot
 const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 
 /** Inner HTML of the pop; '' for an unknown card. */
-export function cardTip(key, lang, research = {}, faction) {
+/** iconsOnly: the rows with a symbol show the symbol alone (its name appears on hover, stat-icons.js); only for windows the mouse can reach. */
+export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
   // was: the value without any upgrade; then the current one is yellow and the base stands behind it in grey
-  const row = (k, v, was, ic) => `<div class="ct-row"><span>${ic ? statIcon(ic) : ''}${esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
+  const row = (k, v, was, ic) => `<div class="ct-row"><span>${ic ? (iconsOnly ? statTag(ic, l, k) : statIcon(ic) + esc(k)) : esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
   const ringText = (r) => r.map(([d, x]) => `${fmt(d, l)} (${t.radius} ${fmt(x, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '');
   const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction, research), l), fmt(chipPrice(key), l), 'chips');
   const rings = cardSplash(key, research);

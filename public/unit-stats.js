@@ -1,4 +1,4 @@
-import { statIcon } from './stat-icons.js';
+import { statTag, initStatHint } from './stat-icons.js';
 // unit-stats.js - the small window next to a clicked unit: damage dealt, units destroyed, and a ring counting down its lifetime.
 const T = {
   de: { hp: 'Leben', armor: 'Panzerung', range: 'Reichweite', dmg: 'Schaden', kills: 'Abschüsse', life: 'Lebenszeit', shards: 'Diamantensplitter', stays: 'bleibt stehen', raze: 'Abreißen', up: (n) => `Ausbauen auf Stufe ${n}`, follow: 'Folgen', boss: 'Bossversteck besetzen', spawnOff: 'Als Spawn-Punkt wählen', spawnOn: 'Spawn-Punkt (aktiv)', baseOff: 'Aus der Basis spawnen', baseOn: 'Spawn an der Basis (aktiv)' },
@@ -13,13 +13,13 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn) {
   onUp = upFn || null; onBoss = bossFn || null; onRaze = razeFn || null; onFollow = followFn || null; onSpawn = spawnFn || null; razeId = info ? info.id : null;
   if (!info) { if (box) box.hidden = true; last = ''; return; }
   if (!box) {
-    box = document.createElement('div'); box.id = 'unitbox'; document.body.append(box);
+    box = document.createElement('div'); box.id = 'unitbox'; document.body.append(box); initStatHint();
     box.addEventListener('click', (e) => { if (e.target.closest?.('[data-boss]') && onBoss) onBoss(); if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
   }
-  const t = T[info.lang === 'de' ? 'de' : 'en'], num = (n) => Math.round(n).toLocaleString(info.lang === 'de' ? 'de-DE' : 'en-US');
+  const L = info.lang === 'de' ? 'de' : 'en', t = T[L], num = (n) => Math.round(n).toLocaleString(info.lang === 'de' ? 'de-DE' : 'en-US');
   const timed = info.left != null, secs = timed ? Math.max(0, Math.ceil(info.left)) : 0, deg = timed ? Math.round(360 * Math.max(0, info.left / info.total)) : 360;
   const html = `<div class="ub-name">${info.name}</div><div class="ub-body"><div class="ub-ring" style="--deg:${deg}deg" role="img" aria-label="${t.life}: ${timed ? secs + ' s' : t.stays}"><b>${timed ? secs + ' s' : '∞'}</b></div>` +
-    `<div class="ub-rows"><div><span>${statIcon('hp')}${t.hp}</span><b data-k="hp">${num(Math.ceil(Math.max(0, info.hp)))} / ${num(info.mh)}</b></div><div><span>${statIcon('armor')}${t.armor}</span><b data-k="armor">${num(info.armor || 0)}</b></div><div><span>${statIcon('range')}${t.range}</span><b data-k="range">${info.min ? `${num(info.min)}–` : ''}${num(info.range)}</b></div><div><span>${statIcon('dmg')}${t.dmg}</span><b data-k="dmg">${num(info.dmg)}</b></div><div><span>${statIcon('kills')}${t.kills}</span><b data-k="kills">${num(info.kills)}</b></div></div></div>` +
+    `<div class="ub-rows"><div><span>${statTag('hp', L, t.hp)}</span><b data-k="hp">${num(Math.ceil(Math.max(0, info.hp)))} / ${num(info.mh)}</b></div><div><span>${statTag('armor', L, t.armor)}</span><b data-k="armor">${num(info.armor || 0)}</b></div><div><span>${statTag('range', L, t.range)}</span><b data-k="range">${info.min ? `${num(info.min)}–` : ''}${num(info.range)}</b></div><div><span>${statTag('dmg', L, t.dmg)}</span><b data-k="dmg">${num(info.dmg)}</b></div><div><span>${statTag('kills', L, t.kills)}</span><b data-k="kills">${num(info.kills)}</b></div></div></div>` +
     (info.shards ? `<div class="ub-rows"><div><span>${t.shards}</span><b data-k="shards">${info.shards} · ${num(info.shards * (info.shardValue || 10000))} $</b></div></div>` : '') +
     (info.boss ? `<button type="button" class="ub-follow ub-up" data-boss="1"><span>${t.boss}</span></button>` : '') +
     (info.follow ? `<button type="button" class="ub-follow" data-follow="1">${CAM}<span>${t.follow}</span></button>` : '') +

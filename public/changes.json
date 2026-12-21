@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-21T12:00:00+01:00",
+  "updated": "2026-12-22T09:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
       "id": "panzerung",
-      "status": "test",
+      "status": "live",
       "version": 522,
       "theme": "Spielregeln",
       "icon": "🛡️",
@@ -30,8 +30,8 @@
     },
     {
       "id": "werte-symbole",
-      "status": "test",
-      "version": 522,
+      "status": "live",
+      "version": 525,
       "theme": "Oberfläche",
       "icon": "🔣",
       "title": "Symbole bei den Werten, Panzerung als Hauptwert",
@@ -49,15 +49,48 @@
         {
           "sha": "e524519",
           "text": "Symbole und Panzerung in Übersicht, Kartenfenster und Einheitenfenster; Version 522 und Changelog."
+        },
+        {
+          "sha": "3e79b60",
+          "text": "Werte nur noch als Symbole mit Zahl, Bedeutung im eigenen Hinweisfenster; Menü-Knopf in der Einheitenübersicht ausgeblendet."
+        },
+        {
+          "sha": "37d1456",
+          "text": "Hinweisfenster erscheint seitlich neben dem Symbol und deckt keine Überschrift mehr ab."
         }
       ],
-      "history": [],
+      "history": [
+        {
+          "version": 525,
+          "theme": "Oberfläche",
+          "icon": "🔣",
+          "title": "Werte nur noch als Symbole",
+          "what": "Die Wörter Leben, Panzerung, Schaden, Reichweite stehen nicht mehr da, nur noch das Symbol und die Zahl. Fährt man mit der Maus über ein Symbol, erscheint ein kleines Hinweisfenster mit Name und Bedeutung, seitlich neben dem Symbol.",
+          "try": "Hauptmenü, Einheiten: Karten zeigen nur Symbole. Im Spiel auf eine Einheit klicken und mit der Maus auf ein Symbol im Einheitenfenster zeigen: der Hinweis steht rechts daneben und deckt den Namen nicht ab.",
+          "why": "Ben: Symbole statt Wörter, die Erklärung erst beim Darüberfahren.",
+          "details": [
+            "Eigenes Hinweisfenster #si-hint (stat-icons.js, initStatHint), erscheint nach 200 ms",
+            "Platz bevorzugt rechts, sonst links neben dem Symbol, nur zuletzt darüber oder darunter",
+            "Menü-Knopf in der Einheitenübersicht ausgeblendet"
+          ],
+          "commits": [
+            {
+              "sha": "3e79b60",
+              "text": "Werte nur noch als Symbole mit Zahl, Bedeutung im eigenen Hinweisfenster; Menü-Knopf in der Einheitenübersicht ausgeblendet."
+            },
+            {
+              "sha": "37d1456",
+              "text": "Hinweisfenster erscheint seitlich neben dem Symbol und deckt keine Überschrift mehr ab."
+            }
+          ]
+        }
+      ],
       "created": "2026-12-21T12:00:00+01:00",
-      "updated": "2026-12-21T12:00:00+01:00"
+      "updated": "2026-12-21T18:00:00+01:00"
     },
     {
       "id": "zweites-spiel-friert",
-      "status": "test",
+      "status": "live",
       "version": 522,
       "theme": "Fehler behoben",
       "icon": "🧊",
@@ -81,7 +114,7 @@
     },
     {
       "id": "einheitenuebersicht-lag",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Oberfläche",
       "icon": "🪖",
@@ -105,7 +138,7 @@
     },
     {
       "id": "fahrzeuge-vorausschau",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Gefecht",
       "icon": "🚚",
@@ -130,7 +163,7 @@
     },
     {
       "id": "ranking-abbruch",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Ranking",
       "icon": "🏆",
@@ -159,7 +192,7 @@
     },
     {
       "id": "cloudflare-schreibsparen",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Server",
       "icon": "☁️",
@@ -183,7 +216,7 @@
     },
     {
       "id": "forschung-spalten",
-      "status": "test",
+      "status": "live",
       "version": 488,
       "theme": "Menü",
       "icon": "🔬",
@@ -205,7 +238,7 @@
     },
     {
       "id": "wrack-feuer",
-      "status": "test",
+      "status": "live",
       "version": 475,
       "theme": "Gefecht",
       "icon": "🔥",
@@ -222,7 +255,7 @@
     },
     {
       "id": "endscreen-3d-modell",
-      "status": "test",
+      "status": "live",
       "version": 473,
       "theme": "Oberfläche",
       "icon": "🎬",
@@ -241,7 +274,7 @@
     },
     {
       "id": "rekruten-trupp-zwei-drei",
-      "status": "test",
+      "status": "live",
       "version": 472,
       "theme": "Balance",
       "icon": "🪖",
@@ -259,7 +292,7 @@
     },
     {
       "id": "kamera-modi-1-bis-4",
-      "status": "test",
+      "status": "live",
       "version": 471,
       "theme": "Oberfläche",
       "icon": "🎥",
@@ -280,7 +313,7 @@
     },
     {
       "id": "doppelklick-hervorheben",
-      "status": "test",
+      "status": "live",
       "version": 470,
       "theme": "Oberfläche",
       "icon": "🔍",
@@ -300,7 +333,7 @@
     },
     {
       "id": "ochotnik-tier2",
-      "status": "test",
+      "status": "live",
       "version": 466,
       "theme": "Krasny Vektor",
       "icon": "🎯",
@@ -318,7 +351,7 @@
     },
     {
       "id": "hq-feuer-nacharbeit",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Optionen",
       "icon": "✨",
@@ -383,7 +416,7 @@
     },
     {
       "id": "einheitenuebersicht-fraktionen-gleich",
-      "status": "test",
+      "status": "live",
       "version": 464,
       "theme": "Oberfläche",
       "icon": "🗂️",
@@ -5432,7 +5465,7 @@
     },
     {
       "id": "forschungsbaeume",
-      "status": "test",
+      "status": "live",
       "version": 435,
       "theme": "Forschung",
       "icon": "flask",
@@ -5479,7 +5512,7 @@
       "history": [
         {
           "id": "sound-schock-zar",
-          "version": 525,
+          "version": 530,
           "theme": "Ton",
           "icon": "🔊",
           "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",
@@ -6151,7 +6184,7 @@
     },
     {
       "id": "endbildschirm-aufgeraeumt",
-      "status": "test",
+      "status": "live",
       "version": 428,
       "theme": "Oberfläche",
       "icon": "🏆",
@@ -6171,7 +6204,7 @@
     },
     {
       "id": "einheitenmenue-fraktionsseiten",
-      "status": "test",
+      "status": "live",
       "version": 429,
       "theme": "Oberfläche",
       "icon": "📖",
@@ -6192,7 +6225,7 @@
     },
     {
       "id": "kartellboss-hacienda",
-      "status": "test",
+      "status": "live",
       "version": 438,
       "theme": "Kartell",
       "icon": "🚙",
@@ -6254,6 +6287,126 @@
       ],
       "created": "2026-12-19T03:22:40+01:00",
       "updated": "2026-12-19T11:22:33+01:00"
+    },
+    {
+      "id": "scrollbalken",
+      "status": "live",
+      "version": 525,
+      "theme": "Oberfläche",
+      "icon": "📜",
+      "title": "Eigene Scrollbalken in allen Fenstern",
+      "what": "Scrollbalken sehen überall im Spiel gleich aus: schmal und im Farbton der Oberfläche statt der grauen Standardbalken des Browsers.",
+      "try": "Hauptmenü, Einheiten oder Neuigkeiten öffnen und in einer langen Liste scrollen; ebenso Fenster im Spiel mit langem Inhalt.",
+      "why": "Ben: die Standard-Scrollbalken passten nicht zum Rest der Oberfläche.",
+      "details": [
+        "Eine gemeinsame Datei public/scrollbar.css, eingebunden in index.html und sound-page.html"
+      ],
+      "commits": [
+        {
+          "sha": "e3eb7bc",
+          "text": "Ein schmaler, farblich passender Scrollbalken in allen Fenstern."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T18:00:00+01:00",
+      "updated": "2026-12-21T18:00:00+01:00"
+    },
+    {
+      "id": "strategie-modi",
+      "status": "test",
+      "version": 529,
+      "theme": "Bedienung",
+      "icon": "🎯",
+      "title": "Strategie-Modi: Neutral, Verteidigung, Angriff",
+      "what": "Jede Einheit kann eine Strategie haben (nicht zu verwechseln mit den Taktik-Schlägen wie Luftschlag). Verteidiger halten eine Linie vor der Stadt und schießen aus der Stellung; Angreifer laufen vor, schießen im Gehen und nehmen keine Häuser ein. Dazu eine Leiste für den Modus der nächsten Welle.",
+      "try": "Im Spiel Strg+A drücken (alle eigenen Einheiten), dann Taste 2: sie ziehen sich zur Verteidigung zurück; Taste 3: Angriff; Taste 1: wieder Neutral. Ohne Auswahl zeigt die Leiste „Nächste Welle“: dort 2 wählen, neue Einheiten kommen als Verteidiger. Strg+Rechteck wählt einen Bereich.",
+      "why": "Ben: Truppen sollen sich gezielt halten oder vorstoßen lassen, ohne jede Einheit einzeln zu steuern.",
+      "details": [
+        "Modi: Neutral (wie bisher, nichts ändert sich), Verteidigung, Angriff; Tasten 1/2/3",
+        "Auswahl: Klick, Strg+A, Strg+Rechteck; Köpfe mit Symbol des Modus nur bei eigenen Einheiten, ab Kamera-Zoom 0,9",
+        "Ohne Modus-Fähigkeit bleiben: Bomber, Support, Schmuggler, Erpresser, Boss, Wachen, Befestigungen, Tunnelgräber, Hausbesatzung",
+        "Neue Aktionen tac und tacnext im Spiel-Protokoll; Server begrenzt auf 8 je Sekunde und 600 je Spiel",
+        "Die Bots setzen keine Modi (alle Neutral)",
+        "Entfallen: die Kamera-Tasten 1–4 (siehe Karte „kamera-modi-1-bis-4“)"
+      ],
+      "commits": [
+        {
+          "sha": "3eaae65",
+          "text": "Grundlage: tactics.js, Aktionen tac/tacnext, Server-Spam-Grenze, Tests, Plan."
+        },
+        {
+          "sha": "853d686",
+          "text": "Verhalten von Angriff und Verteidigung in sim, houses, city; Messskript."
+        },
+        {
+          "sha": "9e474b6",
+          "text": "Einheiten mit Modus treten keiner Hausbesatzung bei."
+        },
+        {
+          "sha": "c6687ee",
+          "text": "Bedienung: Auswahl, Leiste, Tasten 1/2/3, Kopf-Symbole; Kamera-Tasten 1–4 entfallen."
+        },
+        {
+          "sha": "fc90d35",
+          "text": "Kopf-Symbole über den Kamera-Zoom (0,9), Strg+A."
+        },
+        {
+          "sha": "b16e9984",
+          "text": "Sichtbare Texte: Strategie und Neutral statt Taktik und Standard."
+        },
+        {
+          "sha": "28d62329",
+          "text": "VERSION, Changelog-Eintrag und Karte zu den Strategie-Modi."
+        },
+        {
+          "sha": "1734fc19",
+          "text": "Verteidigung als Bereich mit Sichtplätzen, Deckung und Vorlugen."
+        }
+      ],
+      "history": [
+        {
+          "id": "strategie-modi-verteidigungsbereich",
+          "version": 529,
+          "theme": "Bedienung",
+          "icon": "🎯",
+          "title": "Verteidigung: Bereich statt Linie, Deckung und Vorlugen",
+          "what": "Verteidiger stehen nicht mehr in einer Reihe an der Stadtkante, sondern gestreut in einem Bereich hinter der vorderen Stadtkante, jeder an einem Platz mit Blick aufs freie Feld (Straßenmündungen, Hausecken). Panzer stehen vorn an der Kante, Raketenwerfer weit hinten. Infanterie wartet in Deckung hinter einer Hausecke und tritt in Abständen kurz vor, schießt und geht wieder zurück.",
+          "try": "Strg+A, Taste 2 (Verteidigung) mit mehreren Soldaten und Panzern: sie verteilen sich in der Stadt; man sieht Soldaten abwechselnd hinter Häusern stehen und kurz hervortreten.",
+          "why": "Ben: Eine Linie ist mit Flammenwerfer oder Flächenschlägen leicht aufgeräumt und sieht starr aus.",
+          "details": [
+            "Platz je Einheit aus einem Hash der Einheiten-ID, mindestens 90 (Infanterie) bzw. 170 (Fahrzeuge) Abstand, nur Plätze mit freier Sicht (mindestens 3 von 5 Sichtlinien)",
+            "Infanterie hat zusätzlich einen Deckungsplatz (höchstens 100 vom Sichtplatz, ohne Sicht); 3–8 s Deckung, 1,5–4 s vorn, solange ein Gegner in Reichweite ist und sie schießt, bleibt sie vorn",
+            "Wege um Häuser zum eigenen Platz per A* (cityPath), Plätze nur dort, wo man hinkommt (cityReach)",
+            "Spiele ohne Modus bleiben bit-gleich (Standard-Hash unverändert)"
+          ],
+          "commits": [
+            { "sha": "1734fc19", "text": "Verteidigungsbereich mit Sichtplätzen, Deckung und Vorlugen, Wegsuche, Tests, Messwerkzeug." }
+          ]
+        }
+      ],
+      "created": "2026-12-21T18:30:00+01:00",
+      "updated": "2026-12-22T12:00:00+01:00"
+    },
+    {
+      "id": "rating-untergrenze",
+      "status": "test",
+      "version": 528,
+      "theme": "Spielmodus",
+      "icon": "🏆",
+      "title": "Rangliste: Punkte fallen nie unter 100",
+      "what": "In der Rangliste, in der Statistik und auf der Admin-Seite steht nie eine Punktzahl unter 100. Wer rechnerisch darunter liegt, sieht 100.",
+      "try": "Ein Konto mit sehr niedrigen Rangpunkten in der Rangliste ansehen: es zeigt 100. Die Reihenfolge der Rangliste bleibt gleich.",
+      "why": "Ben (22.12.2026): Anzeige nie unter 100, die Rechnung läuft unverändert weiter, damit Elo nullsummig bleibt.",
+      "details": [
+        "RANK.floor = 100 und shownRating(r) in public/rank.js; benutzt in leaderboard.js, stats-view.js und admin-page.html",
+        "Gespeicherte Werte, Rechnung und Sortierung nach dem echten Wert bleiben unverändert",
+        "Test in test/rank.test.ts: 37 wird 100, 1234 bleibt 1234, Duell bleibt nullsummig",
+        "Paket docs/packages/ranking-system.md: Entscheidung eingetragen"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T09:00:00+01:00",
+      "updated": "2026-12-22T09:00:00+01:00"
     }
   ]
 }

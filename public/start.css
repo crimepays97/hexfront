@@ -108,16 +108,37 @@ body.menu #hud{z-index:12}
 #changes .cl-x{font:inherit;font-size:16px;color:inherit;background:none;border:1px solid #ffffff44;padding:9px 18px;cursor:pointer}
 #changes .cl-x:hover,#changes .cl-x:focus-visible{border-color:#fff;background:#ffffff14}
 #changes .cl-body{flex:1;overflow:auto;padding:8px 24px 40px;max-width:760px;width:100%;box-sizing:border-box;margin:0 auto}
-#changes .cl-r{padding:16px 0 6px;border-bottom:1px solid #ffffff17}
-#changes .cl-r h3{display:flex;align-items:baseline;gap:12px;margin:0 0 8px;font-weight:400}
-#changes .cl-r h3 b{font-size:20px;letter-spacing:.08em;color:#ffcc55}
-#changes .cl-r h3 span{font-size:13px;opacity:.65}
-#changes .cl-r h3 i{font-style:normal;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:1px 7px;border:1px solid #ffffff44;opacity:.8}
-#changes .cl-live h3 i{border-color:#6fd08c;color:#6fd08c}
-#changes ul{list-style:none;margin:0 0 8px;padding:0}
+#changes .cl-r{margin:12px 0;border:1px solid hsl(calc(205 + var(--ui-dh,0)) calc(25% * var(--ui-sat,1)) 24%);background:hsl(calc(205 + var(--ui-dh,0)) calc(28% * var(--ui-sat,1)) 11% / .7)}
+#changes .cl-open{border-color:hsl(calc(190 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 40%)}
+#changes .cl-h{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:normal;font:inherit;font-weight:400;color:inherit;background:none;border:0;padding:12px 16px;cursor:pointer}
+html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
+#changes .cl-h:hover,#changes .cl-h:focus-visible{background:#ffffff12;outline:none}
+#changes .cl-h:focus-visible{box-shadow:inset 0 0 0 2px hsl(calc(190 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 56%)}
+#changes .cl-v{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#changes .cl-v b{font-size:20px;font-weight:400;letter-spacing:.08em;color:#ffcc55}
+#changes .cl-v>span:not(.cl-cs){font-size:13px;opacity:.65}
+#changes .cl-v i{font-style:normal;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:1px 7px;border:1px solid #ffffff44;opacity:.8}
+#changes .cl-live .cl-v i{border-color:#6fd08c;color:#6fd08c}
+#changes .cl-v i.cl-draft{border-color:#ffcc55;color:#ffcc55;opacity:1}
+#changes .cl-cs{display:inline-flex;gap:10px;margin-left:auto}
+#changes .cl-cs{align-items:center}#changes .cl-c{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:16px;height:16px;white-space:nowrap}#changes .cl-c svg{flex:none;display:block}#changes .cl-c b{font-size:13px;font-weight:400;line-height:16px;color:inherit;letter-spacing:0}
+#changes .cl-ch{font-size:16px;opacity:.7;transition:transform .15s}
+#changes .cl-open .cl-ch{transform:rotate(180deg)}
+#changes .cl-s{display:block;margin-top:6px;font-size:15px;line-height:1.4;opacity:.88}
+#changes .cl-h small{display:block;margin-top:4px;font-size:12px;opacity:.5;letter-spacing:.06em}
+#changes .cl-d{padding:2px 16px 12px;border-top:1px solid #ffffff17}
+#changes .cl-d h4{display:flex;align-items:baseline;gap:8px;margin:12px 0 2px;font-weight:400;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:hsl(calc(190 + var(--ui-dh,0)) calc(55% * var(--ui-sat,1)) 62%)}
+#changes .cl-d h4 span{font-size:11px;opacity:.6}
+#changes ul{list-style:none;margin:0 0 4px;padding:0}
 #changes li{display:flex;gap:10px;align-items:baseline;padding:3px 0;font-size:15px;line-height:1.4}
 #changes li em{flex:none;min-width:74px;font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.9}
 #changes .cl-new{color:#6fd08c}#changes .cl-chg{color:#7fb6ff}#changes .cl-fix{color:#ffb35c}
+/* only the newest card keeps the gold title; older ones are muted so it is clear the newest is on top */
+#changes .cl-r:not(.cl-top){border-color:hsl(calc(205 + var(--ui-dh,0)) calc(15% * var(--ui-sat,1)) 17%);background:hsl(calc(205 + var(--ui-dh,0)) calc(15% * var(--ui-sat,1)) 10% / .5)}
+#changes .cl-r:not(.cl-top) .cl-v b{color:hsl(210 8% 62%)}
+#changes .cl-r:not(.cl-top) .cl-cs{opacity:.6}
+#changes .cl-r:not(.cl-top) .cl-s{opacity:.7}
+#changes .cl-r:not(.cl-top).cl-open{border-color:hsl(calc(205 + var(--ui-dh,0)) calc(18% * var(--ui-sat,1)) 28%)}
 #changes .cl-e{opacity:.6;padding:30px 0}
 /* Ranked / Unranked nach "Gegner suchen" */
 .st-rk{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(4,8,12,.86)}
@@ -559,3 +580,5 @@ body.menu #hud{z-index:12}
 }
 #units .um-k>span em{display:inline-flex;align-items:center;white-space:nowrap}
 #units .um-k>span em .si{margin-right:5px}
+/* the fixed "Menü" and camera buttons (flow.css, z 200) would cover the header of the units overview: hidden while the overview is open */
+body:has(#units) :is(#menubtn,#viewbtn,.cambtn){display:none}

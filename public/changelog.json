@@ -2,11 +2,348 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 530,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "units", "de": "Schmuggler und Schutzgelderpresser: Schaden 10 statt 15 je Schuss.", "en": "Smuggler and extortionist: 10 damage per shot instead of 15." }
+      ]
+    },
+    {
+      "v": 529,
+      "date": "2026-12-22",
+      "live": false,
+      "sum": {
+        "de": "Verteidigung: Einheiten verteilen sich in einem Bereich vor der Stadt mit Blick aufs Feld; Panzer vorne.",
+        "en": "Defence: units spread over an area in front of the town with a view of the field; tanks at the front."
+      },
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Verteidigung: Einheiten verteilen sich in einem Bereich vor der Stadt mit Blick aufs Feld; Panzer vorne.",
+          "en": "Defence: units spread over an area in front of the town with a view of the field; tanks at the front."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Verteidigende Infanterie wartet in Deckung und lugt kurz hervor.",
+          "en": "Defending infantry waits in cover and peeks out now and then."
+        }
+      ]
+    },
+    {
+      "v": 528,
+      "date": "2026-12-22",
+      "live": false,
+      "sum": {
+        "de": "Rangliste: Punkte fallen nie unter 100.",
+        "en": "Leaderboard: shown points never fall below 100."
+      },
+      "items": [
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Rangliste: angezeigte Punkte fallen nie unter 100.",
+          "en": "Leaderboard: shown points never fall below 100."
+        }
+      ]
+    },
+    {
+      "v": 527,
+      "date": "2026-12-21",
+      "live": false,
+      "sum": {
+        "de": "Strategie-Modi (Neutral, Verteidigung, Angriff).",
+        "en": "Strategy modes (Neutral, Defence, Attack)."
+      },
+      "items": [
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Strategie-Modi: Neutral, Verteidigung, Angriff. Verteidiger halten Stellung, Angreifer rücken vor.",
+          "en": "Strategy modes: Neutral, Defence, Attack. Defenders hold position, attackers push forward."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Auswahl mit Klick, Strg+A (alle) oder Strg+Ziehen; Tasten 1/2/3 setzen den Modus.",
+          "en": "Select by click, Ctrl+A (all) or Ctrl+drag; keys 1/2/3 set the mode."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Leiste „Nächste Welle“: Modus für neue Einheiten. Symbole über Köpfen ab Zoom 0,9.",
+          "en": "\"Next wave\" bar: mode for new units. Head symbols from zoom 0.9."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Kamera-Tasten 1–4 entfallen; 1/2/3 gehören jetzt den Strategie-Modi.",
+          "en": "Camera keys 1-4 are gone; 1/2/3 now belong to the strategy modes."
+        }
+      ]
+    },
+    {
+      "v": 526,
+      "date": "2026-12-21",
+      "live": true,
+      "sum": {
+        "de": "Das große Update seit V428: AAA-Grafik, neue Geräusche, flüssige Einheitenübersicht, Panzerung, Fraktions-Umbauten und viele Verbesserungen.",
+        "en": "The big update since V428: AAA graphics, new sounds, smooth units overview, armor, faction reworks and many improvements."
+      },
+      "items": [
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "HQ-Modus: Explosionen mit Feuerball, Qualm, Druckwelle und Trümmern, Krater mit tiefem Kern.",
+          "en": "HQ mode: explosions with fireball, smoke, shockwave and debris; craters with a deep core."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Feuer neu: Wracks, Molotow, Flammenstrahl, Bodenfeuer; Rauch zieht mit dem Wind.",
+          "en": "Fire redone: wrecks, Molotov, flamethrower, ground fire; smoke drifts with the wind."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Linse, Sonnenstrahlen und Mündungslicht überarbeitet: weicheres Streulicht, Lichtschein an Waffen.",
+          "en": "Lens, sun rays and muzzle light reworked: softer flare, glow on weapons."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Artillerie-Einschläge schleudern Erde, Sand und Steine hoch; Nebel in der Stadt dichter am Boden.",
+          "en": "Artillery hits throw up earth, sand and stones; city fog is denser at ground level."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Wüsten-Look für viele Fahrzeuge; Fernansicht der Einheiten als Instanzen (weniger Rechenzeit).",
+          "en": "Desert look for many vehicles; far view of units as instances (less frame time)."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Kamera-Modi auf den Tasten 1–4: Normal, Analyse, Action und fließendes Kino.",
+          "en": "Camera modes on keys 1–4: Normal, Analysis, Action and a flowing Cinema mode."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Spielende: Kamerafahrt um den Tisch zur Statistik, die Generäle stoßen mit Champagner an.",
+          "en": "Game end: camera sweep round the table to the stats; the generals toast with champagne."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Endbildschirm: beste Einheit als bewegtes 3D-Modell, Top 3 und neuer Verlauf „Wer führt?“.",
+          "en": "End screen: best unit as a moving 3D model, top 3 and a new “Who leads?” history."
+        },
+        {
+          "k": "fix",
+          "cat": "gfx",
+          "de": "Flackern und Kamerawackler beim Übergang in Analyse-Ansicht und Abspann behoben.",
+          "en": "Fixed flicker and camera shake on the way into the analysis view and the closing scene."
+        },
+        {
+          "k": "fix",
+          "cat": "gfx",
+          "de": "Flaggen und Banner stehen auf dem obersten Dach; harte Kante im Wolkenschatten behoben.",
+          "en": "Flags and banners sit on the top roof; hard edge in the cloud shadow fixed."
+        },
+        {
+          "k": "new",
+          "cat": "sound",
+          "de": "Neue, echte Schuss- und Explosionsgeräusche: Artillerie, Zar, Mastodon, Kampfpanzer, Technical u. a.",
+          "en": "New, real shot and explosion sounds: artillery, Zar, Mastodon, battle tank, Technical and more."
+        },
+        {
+          "k": "new",
+          "cat": "sound",
+          "de": "Babushka: jede Rakete mit eigenem Start- und Einschlagsgeräusch; Atombombe mit Ohrenfiepen.",
+          "en": "Babushka: every rocket has its own launch and impact sound; nuke causes ear ringing."
+        },
+        {
+          "k": "new",
+          "cat": "sound",
+          "de": "Forschung fertig: englische Sprachansage für Spieler mit englischem Spiel.",
+          "en": "Research done: English voice line for players with the game set to English."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Einheitenübersicht flüssig: Fraktions-Seiten mit Pfeiltasten, große Posenbilder, Menü-Demo pausiert.",
+          "en": "Units overview runs smooth: faction pages with arrow keys, large action pictures, menu demo pauses."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Panzerung: Tier II 5, III 10, IV 20, zieht von jedem Treffer ab (mind. 1).",
+          "en": "Armor: tier II 5, III 10, IV 20, taken off every hit (at least 1 gets through)."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Werte nur noch als Symbole (Leben, Panzerung, Schaden, Reichweite), Erklärung beim Darüberfahren.",
+          "en": "Stats shown as symbols (life, armor, damage, range); hover one for its meaning."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Fahrzeugfabrik (Bodenfahrzeuge) und Flugplatz (Luft): Rabatt, auch auf Chips und Schrott.",
+          "en": "Vehicle factory (ground) and airfield (air): discount, also on chips and scrap."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Doppelklick auf eine Einheit hebt alle gleichen Einheiten hervor; Flugzeuge anklickbar.",
+          "en": "Double-click a unit to highlight all of the same kind; aircraft can be clicked on the model."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Ochotnik 200.000 und Tier II; Rekruten-Trupp 2 Mann (mit Wehrpflicht-Dekret 3); Babushka lädt schneller.",
+          "en": "Ochotnik 200,000 and tier II; recruit squad 2 men (3 with conscription decree); Babushka reloads faster."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Forschung aufgeräumt: Weichen als Entscheidungs-Block, keine Forschungen über Fraktionen hinweg.",
+          "en": "Research tidied: forks as decision blocks, no cross-faction research."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Krasny Vektor: Öl verkauft sich 20-fach, Bohrturm +800 $/s je Stufe, Fahrzeuge brauchen mehr Öl.",
+          "en": "Krasny Vektor: oil sells 20x, derrick +$800/s per level, vehicles burn more oil."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Kartell: Capo-Dekret und Chipfabrik entfallen; Tier-III-Fahrzeuge nur mit Narco-Junta.",
+          "en": "Cartel: Capo decree and chip factory removed; tier III vehicles only with Narco Junta."
+        },
+        {
+          "k": "new",
+          "cat": "fac",
+          "de": "Kartell: Auftragskillernetz (Narco-Pickup mit Sicarios); Hoodlums steigen nach drei Kills auf.",
+          "en": "Cartel: hitman network (Narco pickup with sicarios); hoodlums rank up after three kills."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Kartellboss: von Anfang an in der Hacienda, nicht kaufbar, Tod endgültig; Versteck evakuierbar.",
+          "en": "Cartel boss: in the hacienda from the start, not buyable, death is final; hideout can be evacuated."
+        },
+        {
+          "k": "new",
+          "cat": "fac",
+          "de": "Kartellboss-Versteck: Pool für 1 Mio. baubar, Teil des Versteck-Modells.",
+          "en": "Cartel boss hideout: a pool for 1 million can be built, part of the hideout model."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Rebellen: Forschungsbaum umgebaut, Heckenschütze getarnt; Anwerbekampagne jetzt Stufe I.",
+          "en": "Rebels: research tree rebuilt, sniper camouflaged; recruitment campaign is now tier I."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Immer nur eine Forschung gleichzeitig, jede dauert 20 s; Stellungen ohne Forschung ausbaubar.",
+          "en": "One research at a time, each takes 20 s; emplacements upgradeable without research."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Spiel dauert höchstens 30 Minuten; Siegpunkte aus Häusern, Sieger sofort gekürt.",
+          "en": "A match lasts 30 minutes at most; victory points from houses, winner decided at once."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Verfällt ein Platz-Bonus, werden die zuletzt bestellten Einheiten automatisch abbestellt.",
+          "en": "When a slot bonus expires, the most recently ordered units are cancelled automatically."
+        },
+        {
+          "k": "fix",
+          "cat": "fight",
+          "de": "Fahrzeuge weichen Häusern aus; Sanitäts-LKW bleiben nicht mehr stehen.",
+          "en": "Vehicles steer round houses; ambulances no longer get stuck."
+        },
+        {
+          "k": "fix",
+          "cat": "fight",
+          "de": "Server-Abbruch zählt nicht fürs Ranking.",
+          "en": "A server abort no longer counts for the ranking."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Startseite neu geordnet: großer Titel, goldener Hauptknopf, Discord-Knopf, Konto-Zeile.",
+          "en": "Start page rearranged: big title, golden main button, Discord button, account row."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Fenster wie unter Windows: Öl-, Chip- und Forschungsfenster verschiebbar; Knopf „UI“ setzt zurück.",
+          "en": "Windows-style panels: oil, chip and research windows movable; the “UI” button resets them."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Matchstart: gemeinsamer Ladescreen, Countdown 3-2-1; neuer „Gegner gefunden“-Bildschirm.",
+          "en": "Match start: shared loading screen, 3-2-1 countdown; new “opponent found” screen."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Quicksell-Knopf unter Öl und Chips; Verkaufsfenster mit Erlös-Vorschau startet auf 50 %.",
+          "en": "Quicksell button under oil and chips; sell window with proceeds preview starts at 50%."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Menü lädt schneller, Oberfläche passt sich Handy und Tablet an; schmale, einheitliche Scrollbalken.",
+          "en": "Menu loads faster, interface adapts to phone and tablet; slim, uniform scrollbars."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Flaggen-Designer lehnt verfassungsfeindliche Symbole ab.",
+          "en": "The flag designer rejects unconstitutional symbols."
+        },
+        {
+          "k": "fix",
+          "cat": "tech",
+          "de": "Speicherleck bei Soldaten behoben; ein zweites Spiel im selben Tab friert nicht mehr ein.",
+          "en": "Fixed a soldier memory leak; a second match in the same tab no longer freezes."
+        },
+        {
+          "k": "new",
+          "cat": "tech",
+          "de": "Grafik-Test misst die Rechenzeit je Bild und trennt die drei Stufen; Ton lädt erst bei Bedarf.",
+          "en": "Graphics test measures frame time and separates the three levels; sound loads on demand."
+        }
+      ]
+    },
+    {
       "v": 525,
       "date": "2026-12-21",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Schmuggler und Schutzgelderpresser: Schaden 10 statt 15 je Schuss.", "en": "Smuggler and extortionist: 10 damage per shot instead of 15." }
+        {
+          "k": "chg",
+          "de": "Werte nur noch als Symbole; Erklärung beim Darüberfahren, neben dem Symbol.",
+          "en": "Stats shown only as symbols; hover one for its meaning, shown beside it."
+        },
+        {
+          "k": "chg",
+          "de": "Eigene, schmale Scrollbalken in allen Fenstern.",
+          "en": "Slim, themed scrollbars in all windows."
+        }
       ]
     },
     {
@@ -14,7 +351,11 @@
       "date": "2026-12-21",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Kartellboss: nicht kaufbar, steht von Anfang an in der Hacienda; du schickst ihn ins Haus. Tot = für immer.", "en": "Cartel boss: no card, he starts in the hacienda, you send him to a house; once dead he is gone for good." }
+        {
+          "k": "chg",
+          "de": "Kartellboss: nicht kaufbar, steht von Anfang an in der Hacienda; du schickst ihn ins Haus. Tot = für immer.",
+          "en": "Cartel boss: no card, he starts in the hacienda, you send him to a house; once dead he is gone for good."
+        }
       ]
     },
     {
@@ -22,7 +363,11 @@
       "date": "2026-12-21",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Einheiten-Übersicht: große Posenbilder über die ganze Karte, mit Name und Werten darüber.", "en": "Units overview: large action pictures over the whole card, with name and numbers on top." }
+        {
+          "k": "chg",
+          "de": "Einheiten-Übersicht: große Posenbilder über die ganze Karte, mit Name und Werten darüber.",
+          "en": "Units overview: large action pictures over the whole card, with name and numbers on top."
+        }
       ]
     },
     {
@@ -30,9 +375,21 @@
       "date": "2026-12-21",
       "live": false,
       "items": [
-        {"k": "new", "de": "Panzerung: Tier II 5, III 10, IV 20, zieht von jedem Treffer ab (mind. 1).", "en": "Armor: tier II 5, III 10, IV 20, taken off every hit (at least 1 gets through)."},
-        {"k": "new", "de": "Symbole bei Leben, Panzerung, Schaden, Reichweite in Übersicht und Fenstern.", "en": "Symbols next to health, armor, damage, range in the overview and windows."},
-        {"k": "fix", "de": "Ein zweites Spiel im selben Tab friert nicht mehr ein.", "en": "A second match in the same tab no longer freezes."}
+        {
+          "k": "new",
+          "de": "Panzerung: Tier II 5, III 10, IV 20, zieht von jedem Treffer ab (mind. 1).",
+          "en": "Armor: tier II 5, III 10, IV 20, taken off every hit (at least 1 gets through)."
+        },
+        {
+          "k": "new",
+          "de": "Symbole bei Leben, Panzerung, Schaden, Reichweite in Übersicht und Fenstern.",
+          "en": "Symbols next to health, armor, damage, range in the overview and windows."
+        },
+        {
+          "k": "fix",
+          "de": "Ein zweites Spiel im selben Tab friert nicht mehr ein.",
+          "en": "A second match in the same tab no longer freezes."
+        }
       ]
     },
     {
@@ -40,7 +397,11 @@
       "date": "2026-12-21",
       "live": false,
       "items": [
-        { "k": "new", "de": "Spielende: Kamerafahrt um den Tisch zur Statistik, die Generäle lachen und stoßen mit Champagner an.", "en": "Match end: slow camera orbit round the table over the stats; the generals laugh and toast with champagne." }
+        {
+          "k": "new",
+          "de": "Spielende: Kamerafahrt um den Tisch zur Statistik, die Generäle lachen und stoßen mit Champagner an.",
+          "en": "Match end: slow camera orbit round the table over the stats; the generals laugh and toast with champagne."
+        }
       ]
     },
     {
@@ -48,7 +409,11 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "new", "de": "Bossversteck: Pool für 1 Mio. im Hausfenster baubar, Teil des Versteck-Modells. Nur für den Flex.", "en": "Boss hideout: a pool for 1 million in the house window, part of the hideout model. Only for the flex." }
+        {
+          "k": "new",
+          "de": "Bossversteck: Pool für 1 Mio. im Hausfenster baubar, Teil des Versteck-Modells. Nur für den Flex.",
+          "en": "Boss hideout: a pool for 1 million in the house window, part of the hideout model. Only for the flex."
+        }
       ]
     },
     {
@@ -56,11 +421,31 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        {"k": "chg", "de": "HQ-Modus: Explosionen, Feuer und Staub neu (Rauch begrenzt, Feuerball ohne harte Kante).", "en": "HQ mode: new explosions, fire and dust (bounded smoke, fireballs without hard edge)."},
-        {"k": "chg", "de": "Linse und Mündungslicht überarbeitet: weicheres Streulicht und Lichtschein an Waffen.", "en": "Lens and muzzle light reworked: softer flares and light glow at weapons."},
-        {"k": "fix", "de": "Einheitenübersicht ruckelt nicht mehr: die Menü-Demo pausiert dahinter.", "en": "Unit overview no longer lags: the menu demo pauses behind it."},
-        {"k": "fix", "de": "Fahrzeuge weichen Häusern aus, Sanitäts-LKW bleiben nicht mehr stehen.", "en": "Vehicles steer around houses, ambulances no longer get stuck."},
-        {"k": "fix", "de": "Server-Abbruch zählt nicht fürs Ranking.", "en": "A server abort does not count for the ranking."}
+        {
+          "k": "chg",
+          "de": "HQ-Modus: Explosionen, Feuer und Staub neu (Rauch begrenzt, Feuerball ohne harte Kante).",
+          "en": "HQ mode: new explosions, fire and dust (bounded smoke, fireballs without hard edge)."
+        },
+        {
+          "k": "chg",
+          "de": "Linse und Mündungslicht überarbeitet: weicheres Streulicht und Lichtschein an Waffen.",
+          "en": "Lens and muzzle light reworked: softer flares and light glow at weapons."
+        },
+        {
+          "k": "fix",
+          "de": "Einheitenübersicht ruckelt nicht mehr: die Menü-Demo pausiert dahinter.",
+          "en": "Unit overview no longer lags: the menu demo pauses behind it."
+        },
+        {
+          "k": "fix",
+          "de": "Fahrzeuge weichen Häusern aus, Sanitäts-LKW bleiben nicht mehr stehen.",
+          "en": "Vehicles steer around houses, ambulances no longer get stuck."
+        },
+        {
+          "k": "fix",
+          "de": "Server-Abbruch zählt nicht fürs Ranking.",
+          "en": "A server abort does not count for the ranking."
+        }
       ]
     },
     {
@@ -68,7 +453,11 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "fix", "de": "Flaggen und Banner stehen jetzt auf dem obersten Dach; sie schwebten über Häusern mit Terrasse.", "en": "Flags and banners now stand on the top roof; they floated above houses with a terrace." }
+        {
+          "k": "fix",
+          "de": "Flaggen und Banner stehen jetzt auf dem obersten Dach; sie schwebten über Häusern mit Terrasse.",
+          "en": "Flags and banners now stand on the top roof; they floated above houses with a terrace."
+        }
       ]
     },
     {
@@ -76,9 +465,21 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Krasny: Öl verkauft sich zum 20-fachen Preis (vorher 25-fach).", "en": "Krasny: oil sells for 20 times the price (was 25)." },
-        { "k": "chg", "de": "Krasny-Fahrzeuge brauchen mehr Öl: Tigr 3, BTR/Zar/Babushka 8, Vostok 10, Volga/Lobster 15.", "en": "Krasny vehicles use more oil: Tigr 3, BTR/Zar/Babushka 8, Vostok 10, Volga/Lobster 15." },
-        { "k": "chg", "de": "Beim Schießen: Scorcher 0,5 Öl/s, Lobster zusätzlich 5 Öl/s.", "en": "While shooting: Scorcher 0.5 oil/s, Lobster 5 more oil/s." }
+        {
+          "k": "chg",
+          "de": "Krasny: Öl verkauft sich zum 20-fachen Preis (vorher 25-fach).",
+          "en": "Krasny: oil sells for 20 times the price (was 25)."
+        },
+        {
+          "k": "chg",
+          "de": "Krasny-Fahrzeuge brauchen mehr Öl: Tigr 3, BTR/Zar/Babushka 8, Vostok 10, Volga/Lobster 15.",
+          "en": "Krasny vehicles use more oil: Tigr 3, BTR/Zar/Babushka 8, Vostok 10, Volga/Lobster 15."
+        },
+        {
+          "k": "chg",
+          "de": "Beim Schießen: Scorcher 0,5 Öl/s, Lobster zusätzlich 5 Öl/s.",
+          "en": "While shooting: Scorcher 0.5 oil/s, Lobster 5 more oil/s."
+        }
       ]
     },
     {
@@ -86,7 +487,11 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Kartellboss: goldene VIP-Markierung auf der Karte in der Einheitenleiste und im Einheitenmenü.", "en": "Cartel boss: gold VIP tag on his card in the unit bar and the units menu." }
+        {
+          "k": "chg",
+          "de": "Kartellboss: goldene VIP-Markierung auf der Karte in der Einheitenleiste und im Einheitenmenü.",
+          "en": "Cartel boss: gold VIP tag on his card in the unit bar and the units menu."
+        }
       ]
     },
     {
@@ -94,7 +499,11 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Babushka lädt schneller nach (7,5 statt 10 Sekunden).", "en": "Babushka reloads faster (7.5 instead of 10 seconds)." }
+        {
+          "k": "chg",
+          "de": "Babushka lädt schneller nach (7,5 statt 10 Sekunden).",
+          "en": "Babushka reloads faster (7.5 instead of 10 seconds)."
+        }
       ]
     },
     {
@@ -102,7 +511,11 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "new", "de": "Babushka: Jede Rakete hat jetzt ein eigenes Einschlagsgeräusch mit Anflugpfeifen und Explosion.", "en": "Babushka: every rocket now has its own impact sound with an approach whistle and explosion." }
+        {
+          "k": "new",
+          "de": "Babushka: Jede Rakete hat jetzt ein eigenes Einschlagsgeräusch mit Anflugpfeifen und Explosion.",
+          "en": "Babushka: every rocket now has its own impact sound with an approach whistle and explosion."
+        }
       ]
     },
     {
@@ -110,8 +523,16 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "new", "de": "Babushka: Jede Rakete startet mit einem eigenen Katjuscha-Geräusch (13 Aufnahmen im Wechsel).", "en": "Babushka: every rocket launches with its own Katyusha sound (13 recordings in turn)." },
-        { "k": "chg", "de": "Babushka fährt langsamer (Tempo 70 statt 90).", "en": "Babushka drives slower (speed 70 instead of 90)." }
+        {
+          "k": "new",
+          "de": "Babushka: Jede Rakete startet mit einem eigenen Katjuscha-Geräusch (13 Aufnahmen im Wechsel).",
+          "en": "Babushka: every rocket launches with its own Katyusha sound (13 recordings in turn)."
+        },
+        {
+          "k": "chg",
+          "de": "Babushka fährt langsamer (Tempo 70 statt 90).",
+          "en": "Babushka drives slower (speed 70 instead of 90)."
+        }
       ]
     },
     {
@@ -119,8 +540,16 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Explosionen sehen realistischer aus: Feuerball, Qualm, Druckwelle, Trümmer.", "en": "Explosions look more realistic: fireball, smoke, shock wave, debris." },
-        { "k": "chg", "de": "Neue Krater: unregelmäßiger Rand, tiefer Kern, Größe nach Stärke des Einschlags.", "en": "New craters: ragged rim, deep core, size by the strength of the hit." }
+        {
+          "k": "chg",
+          "de": "Explosionen sehen realistischer aus: Feuerball, Qualm, Druckwelle, Trümmer.",
+          "en": "Explosions look more realistic: fireball, smoke, shock wave, debris."
+        },
+        {
+          "k": "chg",
+          "de": "Neue Krater: unregelmäßiger Rand, tiefer Kern, Größe nach Stärke des Einschlags.",
+          "en": "New craters: ragged rim, deep core, size by the strength of the hit."
+        }
       ]
     },
     {
@@ -128,8 +557,16 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Flaggen-Designer: Blitz entfernt, verfassungsfeindliche Symbole (z. B. Hakenkreuz) werden abgelehnt.", "en": "Flag designer: bolt removed, unconstitutional symbols (e.g. hooked cross) are refused." },
-        { "k": "fix", "de": "Kartell-Beschreibung nennt kein Tempo-Plus mehr.", "en": "Cartel description no longer mentions a speed bonus." }
+        {
+          "k": "chg",
+          "de": "Flaggen-Designer: Blitz entfernt, verfassungsfeindliche Symbole (z. B. Hakenkreuz) werden abgelehnt.",
+          "en": "Flag designer: bolt removed, unconstitutional symbols (e.g. hooked cross) are refused."
+        },
+        {
+          "k": "fix",
+          "de": "Kartell-Beschreibung nennt kein Tempo-Plus mehr.",
+          "en": "Cartel description no longer mentions a speed bonus."
+        }
       ]
     },
     {
@@ -137,8 +574,16 @@
       "date": "2026-12-20",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Drogenkartell: der Bonus +10 % Tempo für alle Einheiten entfällt.", "en": "Drug cartel: the +10% speed bonus for all units is gone." },
-        { "k": "fix", "de": "Speicherleck bei Soldaten behoben (Spiele liefen mit Kartell zäh).", "en": "Fixed a memory leak with soldiers (cartel matches got sluggish)." }
+        {
+          "k": "chg",
+          "de": "Drogenkartell: der Bonus +10 % Tempo für alle Einheiten entfällt.",
+          "en": "Drug cartel: the +10% speed bonus for all units is gone."
+        },
+        {
+          "k": "fix",
+          "de": "Speicherleck bei Soldaten behoben (Spiele liefen mit Kartell zäh).",
+          "en": "Fixed a memory leak with soldiers (cartel matches got sluggish)."
+        }
       ]
     },
     {
@@ -146,7 +591,11 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Krasny Vektor verkauft Öl jetzt zum 25-fachen Preis (vorher 20-fach).", "en": "Krasny Vektor now sells oil at 25 times the price (was 20 times)." }
+        {
+          "k": "chg",
+          "de": "Krasny Vektor verkauft Öl jetzt zum 25-fachen Preis (vorher 20-fach).",
+          "en": "Krasny Vektor now sells oil at 25 times the price (was 20 times)."
+        }
       ]
     },
     {
@@ -154,7 +603,11 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Atombombe: Neues Explosionsgeräusch beim Einschlag, das Ohrenfiepen ist lauter.", "en": "Atom bomb: new explosion sound at the impact, the ringing in the ears is louder." }
+        {
+          "k": "chg",
+          "de": "Atombombe: Neues Explosionsgeräusch beim Einschlag, das Ohrenfiepen ist lauter.",
+          "en": "Atom bomb: new explosion sound at the impact, the ringing in the ears is louder."
+        }
       ]
     },
     {
@@ -162,10 +615,26 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Krasny Vektor: +800 $/s je Stufe des Ölbohrturms jetzt als feste Eigenschaft, die Gazprom-Forschung entfällt.", "en": "Krasny Vektor: +800 $/s per oil tower level is now a trait, the Gazprom research is gone." },
-        { "k": "chg", "de": "Krasny Vektor verkauft Öl wieder zum 20-fachen Preis (vorher 25-fach).", "en": "Krasny Vektor sells oil at 20 times the price again (was 25 times)." },
-        { "k": "chg", "de": "Ölwalze braucht jetzt nur noch den OPEC-Deal als Vorstufe.", "en": "The oil steamroller now only needs the OPEC deal first." },
-        { "k": "chg", "de": "Wartebildschirm ohne Ressourcen-Anzeige.", "en": "Waiting screen without the resources panel." }
+        {
+          "k": "chg",
+          "de": "Krasny Vektor: +800 $/s je Stufe des Ölbohrturms jetzt als feste Eigenschaft, die Gazprom-Forschung entfällt.",
+          "en": "Krasny Vektor: +800 $/s per oil tower level is now a trait, the Gazprom research is gone."
+        },
+        {
+          "k": "chg",
+          "de": "Krasny Vektor verkauft Öl wieder zum 20-fachen Preis (vorher 25-fach).",
+          "en": "Krasny Vektor sells oil at 20 times the price again (was 25 times)."
+        },
+        {
+          "k": "chg",
+          "de": "Ölwalze braucht jetzt nur noch den OPEC-Deal als Vorstufe.",
+          "en": "The oil steamroller now only needs the OPEC deal first."
+        },
+        {
+          "k": "chg",
+          "de": "Wartebildschirm ohne Ressourcen-Anzeige.",
+          "en": "Waiting screen without the resources panel."
+        }
       ]
     },
     {
@@ -173,9 +642,21 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
-        { "k": "new", "de": "Quicksell-Knopf unter Öl und Chips: verkauft die zuletzt eingestellten Prozent vom Lager (Standard 50 %).", "en": "Quicksell button under oil and chips: sells the percent last set in a sell window (default 50 %)." },
-        { "k": "chg", "de": "Forschungsfenster größer und luftiger, Karten haben wieder Platz.", "en": "Research window bigger and airier, the cards have room again." },
-        { "k": "chg", "de": "Das Verkaufsfenster startet auf 50 % statt 100 %.", "en": "The sell window now starts at 50 % instead of 100 %." }
+        {
+          "k": "new",
+          "de": "Quicksell-Knopf unter Öl und Chips: verkauft die zuletzt eingestellten Prozent vom Lager (Standard 50 %).",
+          "en": "Quicksell button under oil and chips: sells the percent last set in a sell window (default 50 %)."
+        },
+        {
+          "k": "chg",
+          "de": "Forschungsfenster größer und luftiger, Karten haben wieder Platz.",
+          "en": "Research window bigger and airier, the cards have room again."
+        },
+        {
+          "k": "chg",
+          "de": "Das Verkaufsfenster startet auf 50 % statt 100 %.",
+          "en": "The sell window now starts at 50 % instead of 100 %."
+        }
       ]
     },
     {
@@ -183,7 +664,11 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
-        { "k": "chg", "de": "Krasny Vektor verkauft Öl jetzt zum 25-fachen Preis (vorher 20-fach).", "en": "Krasny Vektor now sells oil at 25 times the price (was 20 times)." }
+        {
+          "k": "chg",
+          "de": "Krasny Vektor verkauft Öl jetzt zum 25-fachen Preis (vorher 20-fach).",
+          "en": "Krasny Vektor now sells oil at 25 times the price (was 20 times)."
+        }
       ]
     },
     {
@@ -191,8 +676,16 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
-        { "k": "new", "de": "Gegner-gefunden-Bildschirm neu: Karten fliegen ein, VS schlägt ein, Annehmen mit Ring und Stempel.", "en": "Opponent-found screen reworked: cards fly in, VS slams down, accepting draws a ring and a stamp." },
-        { "k": "new", "de": "Haben beide angenommen, rasen die Karten zusammen, VS explodiert, dann der Blitz zum Spielstart.", "en": "When both have accepted, the cards rush together, VS blows up, then a flash into the match." }
+        {
+          "k": "new",
+          "de": "Gegner-gefunden-Bildschirm neu: Karten fliegen ein, VS schlägt ein, Annehmen mit Ring und Stempel.",
+          "en": "Opponent-found screen reworked: cards fly in, VS slams down, accepting draws a ring and a stamp."
+        },
+        {
+          "k": "new",
+          "de": "Haben beide angenommen, rasen die Karten zusammen, VS explodiert, dann der Blitz zum Spielstart.",
+          "en": "When both have accepted, the cards rush together, VS blows up, then a flash into the match."
+        }
       ]
     },
     {
@@ -200,22 +693,86 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
-        { "k": "new", "de": "Matchstart: erst gemeinsamer Ladescreen, dann sauberer Countdown 3-2-1 für beide.", "en": "Match start: a shared loading screen first, then a clean 3-2-1 countdown for both." },
-        { "k": "new", "de": "Beim Warten auf Mitspieler siehst du, wie viele Spieler gerade online sind.", "en": "While waiting for an opponent you see how many players are online." },
-        { "k": "chg", "de": "Menü lädt deutlich schneller: erscheint sofort, Spielcode lädt im Hintergrund nach.", "en": "Menu loads much faster: it shows at once, game code loads in the background." },
-        { "k": "chg", "de": "Spiel-Oberfläche passt sich Handy und Tablet an (kleinere Leisten, mehr freie Karte).", "en": "Game interface adapts to phones and tablets (smaller bars, more free map)." },
-        { "k": "fix", "de": "Glanz des Such-Buttons fährt jetzt gleichmäßig über den ganzen Button.", "en": "The shine on the search button now sweeps evenly across the whole button." },
-        { "k": "chg", "de": "Menü-Hintergrund abgedunkelt, Startseite im Querformat am Handy angepasst.", "en": "Menu background darkened, start page adapted to phones in landscape." },
-        { "k": "chg", "de": "Krasny Vektor: kein Geld pro Sekunde mehr, Arbeiter bringen +2 % Öl, Öl 20-fach wert.", "en": "Krasny Vektor: no money per second, workers add +2 % oil, oil sells for 20 times." },
-        { "k": "chg", "de": "Krasny-Fahrzeuge verbrauchen 50 % mehr Öl, direkt auf der Einheit statt als Eigenschaft.", "en": "Krasny vehicles burn 50 % more oil, set on the unit itself instead of a faction trait." },
-        { "k": "new", "de": "Ölbohrturm und Chipfabrik: größeres Fenster, Verkauf in Prozent, Vorschau des Erlöses.", "en": "Oil tower and chip factory: bigger window, sell by percent, preview of the proceeds." },
-        { "k": "new", "de": "Fenster wie unter Windows: Öl-, Chip-, Forschungsfenster verschieb- und anpinnbar, bleiben offen.", "en": "Windows-style: oil, chip and research windows can be dragged and pinned to stay open." },
-        { "k": "new", "de": "Einheiten-, Befestigungs-, Taktik-, Gebäude-Leiste und Ressourcen verschiebbar; Knopf „UI“ setzt zurück.", "en": "Unit, fortification, tactic and building bars and resources can be moved; the UI button resets." },
-        { "k": "chg", "de": "Einheitenleiste: Tiers immer offen als Zeilen, Ressourcen gerade statt schräg, schlanker einheitlicher Look.", "en": "Unit bar: tiers always open as rows, resources straight instead of tilted, slim shared look." },
-        { "k": "new", "de": "Hauptgebäude als eigene Karte ganz links im Gebäudemenü: öffnet die Forschung.", "en": "Head quarters as its own card at the far left of the building menu: opens research." },
-        { "k": "chg", "de": "Waffenfabrik heißt jetzt überall Fahrzeugfabrik.", "en": "The weapons factory is now called vehicle factory everywhere." },
-        { "k": "chg", "de": "Gebäudekarten zeigen die Bauten deiner Fraktion, Hauptgebäude mit eigenem Bild.", "en": "Building cards show your faction's buildings, the head quarters with its own picture." },
-        { "k": "chg", "de": "Ressourcen mit eigenem Fensterkopf; UI-Knopf wird gelb, sobald etwas verschoben ist.", "en": "Resources get a window head; the UI button turns yellow once something has been moved." }
+        {
+          "k": "new",
+          "de": "Matchstart: erst gemeinsamer Ladescreen, dann sauberer Countdown 3-2-1 für beide.",
+          "en": "Match start: a shared loading screen first, then a clean 3-2-1 countdown for both."
+        },
+        {
+          "k": "new",
+          "de": "Beim Warten auf Mitspieler siehst du, wie viele Spieler gerade online sind.",
+          "en": "While waiting for an opponent you see how many players are online."
+        },
+        {
+          "k": "chg",
+          "de": "Menü lädt deutlich schneller: erscheint sofort, Spielcode lädt im Hintergrund nach.",
+          "en": "Menu loads much faster: it shows at once, game code loads in the background."
+        },
+        {
+          "k": "chg",
+          "de": "Spiel-Oberfläche passt sich Handy und Tablet an (kleinere Leisten, mehr freie Karte).",
+          "en": "Game interface adapts to phones and tablets (smaller bars, more free map)."
+        },
+        {
+          "k": "fix",
+          "de": "Glanz des Such-Buttons fährt jetzt gleichmäßig über den ganzen Button.",
+          "en": "The shine on the search button now sweeps evenly across the whole button."
+        },
+        {
+          "k": "chg",
+          "de": "Menü-Hintergrund abgedunkelt, Startseite im Querformat am Handy angepasst.",
+          "en": "Menu background darkened, start page adapted to phones in landscape."
+        },
+        {
+          "k": "chg",
+          "de": "Krasny Vektor: kein Geld pro Sekunde mehr, Arbeiter bringen +2 % Öl, Öl 20-fach wert.",
+          "en": "Krasny Vektor: no money per second, workers add +2 % oil, oil sells for 20 times."
+        },
+        {
+          "k": "chg",
+          "de": "Krasny-Fahrzeuge verbrauchen 50 % mehr Öl, direkt auf der Einheit statt als Eigenschaft.",
+          "en": "Krasny vehicles burn 50 % more oil, set on the unit itself instead of a faction trait."
+        },
+        {
+          "k": "new",
+          "de": "Ölbohrturm und Chipfabrik: größeres Fenster, Verkauf in Prozent, Vorschau des Erlöses.",
+          "en": "Oil tower and chip factory: bigger window, sell by percent, preview of the proceeds."
+        },
+        {
+          "k": "new",
+          "de": "Fenster wie unter Windows: Öl-, Chip-, Forschungsfenster verschieb- und anpinnbar, bleiben offen.",
+          "en": "Windows-style: oil, chip and research windows can be dragged and pinned to stay open."
+        },
+        {
+          "k": "new",
+          "de": "Einheiten-, Befestigungs-, Taktik-, Gebäude-Leiste und Ressourcen verschiebbar; Knopf „UI“ setzt zurück.",
+          "en": "Unit, fortification, tactic and building bars and resources can be moved; the UI button resets."
+        },
+        {
+          "k": "chg",
+          "de": "Einheitenleiste: Tiers immer offen als Zeilen, Ressourcen gerade statt schräg, schlanker einheitlicher Look.",
+          "en": "Unit bar: tiers always open as rows, resources straight instead of tilted, slim shared look."
+        },
+        {
+          "k": "new",
+          "de": "Hauptgebäude als eigene Karte ganz links im Gebäudemenü: öffnet die Forschung.",
+          "en": "Head quarters as its own card at the far left of the building menu: opens research."
+        },
+        {
+          "k": "chg",
+          "de": "Waffenfabrik heißt jetzt überall Fahrzeugfabrik.",
+          "en": "The weapons factory is now called vehicle factory everywhere."
+        },
+        {
+          "k": "chg",
+          "de": "Gebäudekarten zeigen die Bauten deiner Fraktion, Hauptgebäude mit eigenem Bild.",
+          "en": "Building cards show your faction's buildings, the head quarters with its own picture."
+        },
+        {
+          "k": "chg",
+          "de": "Ressourcen mit eigenem Fensterkopf; UI-Knopf wird gelb, sobald etwas verschoben ist.",
+          "en": "Resources get a window head; the UI button turns yellow once something has been moved."
+        }
       ]
     },
     {
@@ -1214,18 +1771,6 @@
     {
       "v": 428,
       "date": "2026-12-19",
-      "live": false,
-      "items": [
-        {
-          "k": "chg",
-          "de": "Endbildschirm: beste Einheit groß mit Modell, Top 3, größere Schrift.",
-          "en": "End screen: best unit with model, top 3, bigger text."
-        }
-      ]
-    },
-    {
-      "v": 427,
-      "date": "2026-12-19",
       "live": true,
       "items": [
         {
@@ -1252,6 +1797,16 @@
           "k": "chg",
           "de": "Hoodlum bremst später, Mosquito schwenkt weich, Ranked ohne Tageslimit, viele Geräusche neu.",
           "en": "Hoodlum brakes later, Mosquito swings smoothly, ranked without daily limit, many new sounds."
+        },
+        {
+          "k": "chg",
+          "de": "Rebellen: +100 Reichweite für alle Einheiten, ihre Fahrzeuge zusätzlich +100 Grundreichweite.",
+          "en": "Rebels: +100 range for every unit, their vehicles another +100 base range."
+        },
+        {
+          "k": "chg",
+          "de": "Guerillero und Berittener 30 Schaden, Heckenschütze 60; Berittener nur noch 110.000.",
+          "en": "Guerrilla and mounted guerrilla 30 damage, Hecken sniper 60; mounted now only 110,000."
         }
       ]
     },
@@ -1260,16 +1815,6 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
-        {
-          "k": "chg",
-          "de": "Rebellen: Reichweiten-Bonus +100 statt +200.",
-          "en": "Rebels: range bonus +100 instead of +200."
-        },
-        {
-          "k": "chg",
-          "de": "Rebellen-Fahrzeuge: +100 Grundreichweite (Technical, Panzerkarre, Planierpanzer, DIY-Heli).",
-          "en": "Rebel vehicles: +100 base range (Technical, armoured cart, dozer tank, DIY heli)."
-        },
         {
           "k": "new",
           "de": "Großer Tunnelausgang: im Fenster wieder „Aus der Basis spawnen“ wählbar.",
@@ -1320,30 +1865,6 @@
           "k": "fix",
           "de": "HQ: Lampen und Feuer leuchten dezenter, Hauswände werden nicht mehr orange.",
           "en": "HQ: lamps and fire glow more gently, house walls no longer turn orange."
-        }
-      ]
-    },
-    {
-      "v": 422,
-      "date": "2026-12-19",
-      "live": false,
-      "items": [
-        {
-          "k": "chg",
-          "de": "Berittener Guerillero: 30 statt 20 Schaden wie der Guerillero.",
-          "en": "Mounted guerrilla: 30 instead of 20 damage, like the guerrilla."
-        }
-      ]
-    },
-    {
-      "v": 421,
-      "date": "2026-12-19",
-      "live": false,
-      "items": [
-        {
-          "k": "chg",
-          "de": "Rebellen: +200 Reichweite für alle Einheiten; Guerillero +10, Heckenschütze +20 Schaden; Berittener 110k.",
-          "en": "Rebels: +200 range for all units; Guerrilla +10, Hecken sniper +20 damage; mounted 110k."
         }
       ]
     },

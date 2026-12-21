@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>No Man's Table · Admin</title>
+<link rel="stylesheet" href="/scrollbar.css">
 <style>
   :root { --bg:#10151a; --panel:#182027; --line:#26323b; --txt:#d5dde2; --dim:#8a99a4; --acc:#6fb7d6; --good:#7bc47f; --bad:#e07a6a; --warn:#e0b45a; }
   * { box-sizing: border-box; }
@@ -235,7 +236,7 @@ function render() {
 
   const R = d.rank || { matches: 0, players: 0, aborted: 0, abortedRanked: 0, list: [] };
   $('rankSec').innerHTML = '<div class="cards" style="margin-bottom:10px">' + [[R.matches, 'Ranked-Spiele'], [R.players, 'Spieler mit Punkten'], [R.aborted || 0, 'Abgebrochen durch Server (nicht gewertet)'], [R.abortedRanked || 0, 'davon Ranked']].map(([n, t]) => '<div class="card"><b>' + num(n) + '</b><span>' + t + '</span></div>').join('') + '</div>' +
-    (R.list.length ? table([{ t: 'Name' }, { t: 'Punkte', n: 1 }, { t: 'Ranked-Spiele', n: 1 }, { t: '' }], R.list.map((r) => '<tr><td>' + esc(r.name) + (r.banned ? ' <span class="pill">gesperrt</span>' : '') + '</td><td>' + r.rating + '</td><td>' + r.games + '</td><td><button type="button" data-ban="' + esc(r.uid) + '" data-on="' + (r.banned ? 0 : 1) + '">' + (r.banned ? 'wieder aufnehmen' : 'aus Rangliste nehmen') + '</button></td></tr>')) : '<div class="empty">Noch kein Ranked-Spiel.</div>');
+    (R.list.length ? table([{ t: 'Name' }, { t: 'Punkte', n: 1 }, { t: 'Ranked-Spiele', n: 1 }, { t: '' }], R.list.map((r) => '<tr><td>' + esc(r.name) + (r.banned ? ' <span class="pill">gesperrt</span>' : '') + '</td><td>' + Math.max(100, Math.round(r.rating)) + '</td><td>' + r.games + '</td><td><button type="button" data-ban="' + esc(r.uid) + '" data-on="' + (r.banned ? 0 : 1) + '">' + (r.banned ? 'wieder aufnehmen' : 'aus Rangliste nehmen') + '</button></td></tr>')) : '<div class="empty">Noch kein Ranked-Spiel.</div>');
   $('rankSec').onclick = async (e) => { const b = e.target.closest('[data-ban]'); if (!b) return; b.disabled = true; const r = await fetch('/api/admin/rank-ban', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: b.dataset.ban, on: b.dataset.on === '1' }) }); if (r.ok) location.reload(); else { b.disabled = false; alert('Fehler ' + r.status); } };
 
   const d30 = days(30, now), lab30 = d30.map(dlab);
@@ -318,7 +319,8 @@ let AP = null; // the approvals: { need, me, items: [{ id, version, by: [{ uid, 
 function chgCard(i) {
   const live = i.status === 'live', ap = AP && AP.items.find((x) => x.id === i.id), by = ap ? ap.by : [], need = AP ? AP.need : 2, st = ap ? ap.state : 'open', yes = ap ? ap.yes : 0;
   const mine = AP ? by.find((x) => x.uid === AP.me) : null, myVote = mine ? mine.vote : 0;
-  const names = by.map((x) => '<span class="chip ' + (x.vote === 1 ? 'y' : 'r') + '">' + (x.vote === 1 ? '✓ ' : '✕ ') + esc(x.name) + '</span>').join('');
+  const X = window.XTRA || {};
+  const names = by.map((x) => '<span class="chip ' + (x.vote === 1 ? 'y' : 'r') + '">' + (x.vote === 1 ? '✓ ' : '✕ ') + esc(x.name) + (X.note ? X.note(x) : '') + '</span>').join('');
   const stateChip = {
     ok: '<span class="chip y">beide haben zugestimmt, geht beim nächsten Mal live</span>',
     rejected: '<span class="chip r">von beiden abgelehnt, bleibt auf dem Testsystem, geht nicht live</span>',
@@ -328,7 +330,7 @@ function chgCard(i) {
   }[st] || '';
   const state = live ? '<span class="chip y">ist live</span>' : names + stateChip;
   const btn = live ? '' : '<div class="votes"><button type="button" class="agree' + (myVote === 1 ? ' on' : '') + '" data-agree="' + esc(i.id) + '" data-vote="' + (myVote === 1 ? '0' : '1') + '">' + (myVote === 1 ? 'Zustimmung zurücknehmen' : 'Zustimmen') + '</button>' +
-    '<button type="button" class="agree no' + (myVote === -1 ? ' on' : '') + '" data-agree="' + esc(i.id) + '" data-vote="' + (myVote === -1 ? '0' : '-1') + '">' + (myVote === -1 ? 'Ablehnung zurücknehmen' : 'Ablehnen') + '</button></div>';
+    '<button type="button" class="agree no' + (myVote === -1 ? ' on' : '') + '" data-agree="' + esc(i.id) + '" data-vote="' + (myVote === -1 ? '0' : '-1') + '">' + (myVote === -1 ? 'Ablehnung zurücknehmen' : 'Ablehnen') + '</button>' + (X.btn ? X.btn(i, by, AP) : '') + '</div>';
   const cls = live || st === 'ok' ? ' done' : st === 'open' ? '' : ' bad';
   return '<div class="chg' + cls + '" data-open="' + esc(i.id) + '"><div class="top"><div class="ico">' + esc(i.icon) + '</div><div><div class="tag">' + esc(i.theme) + '</div><h3>' + esc(i.title) + '</h3></div></div>' +
     '<p>' + esc(i.what) + '</p>' + (i.try ? '<div class="try"><b>Ausprobieren:</b> ' + esc(i.try) + '</div>' : '') +
@@ -350,9 +352,9 @@ function renderPending(p, ch) {
   const items = (ch && ch.items) || [], open = items.filter((i) => i.status !== 'live'), live = items.filter((i) => i.status === 'live');
   const warn = AP && AP.down ? '<div class="lose">Live ist gerade nicht erreichbar: die Stimmen werden nicht angezeigt und nicht gespeichert.</div>' : AP && AP.shared === false ? '<div class="lose">Auf dieser Seite zählen die Stimmen nur hier, nicht auf Live (gemeinsame Zählung noch nicht eingerichtet).</div>' : '';
   const cnt = (st) => open.filter((i) => { const ap = AP && AP.items.find((x) => x.id === i.id); return ap && ap.state === st; }).length;
-  const both = cnt('ok'), dis = cnt('disputed') + cnt('rejecting'), rej = cnt('rejected');
+  const agreed = cnt('ok'), dis = cnt('disputed') + cnt('rejecting'), rej = cnt('rejected');
   let h = '<div class="chg-head"><div><span class="big ' + (open.length ? 'warn' : 'win') + '">' + open.length + '</span> <span class="dim">' + (open.length === 1 ? 'Änderung wartet' : 'Änderungen warten') + '</span></div>' +
-    (open.length ? '<div class="dim">davon von beiden abgenommen: <b>' + both + '</b></div>' + (dis ? '<div class="lose">strittig oder abgelehnt, erst reden: <b>' + dis + '</b></div>' : '') + (rej ? '<div class="lose">von beiden abgelehnt: <b>' + rej + '</b></div>' : '') : '<div class="dim">Alles, was auf dem Testsystem liegt, ist auch live.</div>') + '</div>';
+    (open.length ? '<div class="dim">davon von beiden abgenommen: <b>' + agreed + '</b></div>' + (dis ? '<div class="lose">strittig oder abgelehnt, erst reden: <b>' + dis + '</b></div>' : '') + (rej ? '<div class="lose">von beiden abgelehnt: <b>' + rej + '</b></div>' : '') : '<div class="dim">Alles, was auf dem Testsystem liegt, ist auch live.</div>') + '</div>';
   h += warn;
   h += open.length ? '<div class="chg-grid">' + open.map(chgCard).join('') + '</div>' : '';
   if (live.length) h += '<details class="livelist"><summary>Zuletzt live gegangen (' + live.length + ')</summary><div class="chg-grid">' + live.map(chgCard).join('') + '</div></details>';
@@ -389,7 +391,8 @@ document.addEventListener('click', async (e) => {
 async function loadPending() {
   try {
     const [r, c, a] = await Promise.all([fetch('/api/admin/pending', { cache: 'no-store' }), fetch('/changes.json', { cache: 'no-store' }).catch(() => null), fetch('/api/admin/approvals', { cache: 'no-store' }).catch(() => null)]);
-    AP = a && a.ok ? await a.json().catch(() => null) : null; LAST = [await r.json(), c && c.ok ? await c.json().catch(() => null) : null];
+    AP = a && a.ok ? await a.json().catch(() => null) : null;
+    if (AP && AP.ext && !window.XTRA && !window.XLOAD) { window.XLOAD = 1; const sc = document.createElement('script'); sc.src = AP.ext; sc.onload = () => loadPending(); document.head.appendChild(sc); } LAST = [await r.json(), c && c.ok ? await c.json().catch(() => null) : null];
     if (r.ok) { renderPending(LAST[0], LAST[1]); if (OPEN) renderModal(); }
   } catch (e) { /* the rest of the page does not depend on it */ }
 }

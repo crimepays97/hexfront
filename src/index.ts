@@ -1,4 +1,5 @@
 import { handleAuth, isAdmin, userOf } from "./auth";
+import { ADMIN_EXT } from "./admin-ext";
 import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
 import { TAB_ID } from "./presence";
@@ -43,14 +44,18 @@ async function pending(env: Env): Promise<unknown> {
 const NEED = 2;
 type Change = { id: string; version: number; status: string };
 /** Where a change stands: ok = at least NEED approvals and no rejection; rejected = NEED rejections; disputed = both sides have a vote (the two have to talk); rejecting = one rejection, the other has not voted. */
-function verdict(rows: { id: string; uid: string; ver: number; vote: number }[], id: string, ver: number) {
+function verdict(rows: { id: string; uid: string; ver: number; vote: number; proxy_by?: string | null }[], id: string, ver: number) {
   const mine = rows.filter((x) => x.id === id && x.ver === ver);
   const yes = new Set(mine.filter((x) => x.vote === 1).map((x) => x.uid)).size, no = new Set(mine.filter((x) => x.vote === -1).map((x) => x.uid)).size;
   const state = no >= NEED ? "rejected" : no >= 1 && yes >= 1 ? "disputed" : no >= 1 ? "rejecting" : yes >= NEED ? "ok" : "open";
   return { yes, no, state };
 }
 
-type Vote = { id: string; uid: string; name: string; ver: number; at: number; vote: number };
+type Vote = { id: string; uid: string; name: string; ver: number; at: number; vote: number; proxy_by?: string | null };
+/** The one account (PROXY_UID, an admin too) that may enter both approvals at once when the second admin agreed verbally. Nobody when the variable is not set. */
+const isProxy = (env: Env, uid: string) => !!env.PROXY_UID && env.PROXY_UID.trim() === uid && isAdmin(env, uid);
+/** The second admin account for the proxy: the first one in ADMIN_UIDS that is not the proxy itself. */
+const otherAdmin = (env: Env, uid: string) => (env.ADMIN_UIDS ?? "").split(/[\s,;]+/).filter(Boolean).find((u) => u !== uid);
 const LIVE = "https://nomanstable.winningson.workers.dev";
 /** The test worker keeps no votes of its own when APPROVAL_SECRET is set: they live on the live worker, so a vote counts on both pages. */
 const shared = (env: Env) => env.STAGING === "1" && !!env.APPROVAL_SECRET;
@@ -90,7 +95,11 @@ export default {
       const stats = env.STATS.get(env.STATS.idFromName("main"));
       if (request.method === "GET") return Response.json(await stats.approvals(), { headers: { "Cache-Control": "no-store" } });
       if (request.method === "POST") {
-        const b = (await request.json().catch(() => null)) as { id?: string; ver?: number; uid?: string; name?: string; vote?: number } | null;
+        const b = (await request.json().catch(() => null)) as { id?: string; ver?: number; uid?: string; name?: string; vote?: number; both?: { other?: string; on?: boolean } } | null;
+        if (b && b.both && typeof b.id === "string" && typeof b.ver === "number" && typeof b.uid === "string" && typeof b.name === "string" && typeof b.both.other === "string" && typeof b.both.on === "boolean") { // the proxy account entered both approvals (the test worker already checked PROXY_UID)
+          const r = await stats.approveBoth(b.id, b.ver, b.uid, b.name.slice(0, 80), b.both.other, b.both.on);
+          return r === "ok" ? Response.json({ ok: true }) : Response.json({ error: r }, { status: 409 });
+        }
         if (!b || typeof b.id !== "string" || typeof b.ver !== "number" || typeof b.uid !== "string" || typeof b.name !== "string" || ![1, 0, -1].includes(b.vote as number)) return Response.json({ error: "bad" }, { status: 400 });
         await stats.approve(b.id, b.ver, b.uid, b.name.slice(0, 80), b.vote as number);
         return Response.json({ ok: true });
@@ -103,6 +112,13 @@ export default {
       const who = await userOf(request, env);
       if (!who) return url.pathname.startsWith("/api/") ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login`, 302);
       if (!isAdmin(env, who.uid)) return url.pathname.startsWith("/api/") ? Response.json({ error: "forbidden" }, { status: 403 }) : denied(who.name, who.uid);
+    }
+
+    // Extra script of the admin page: exists for one account only, everybody else gets the same 404 as for any unknown path.
+    if (url.pathname === "/api/admin/ext.js" && request.method === "GET") {
+      const u = await userOf(request, env);
+      if (u && isProxy(env, u.uid)) return new Response(ADMIN_EXT, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" } });
+      return new Response("Not found", { status: 404 });
     }
 
     // Admin page and its data: only for the Discord accounts in ADMIN_UIDS.
@@ -121,10 +137,24 @@ export default {
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (url.pathname === "/api/admin/approvals" && request.method === "GET") {
         const { items, rows, shared: sh, down } = await approvalState(env, url.origin);
-        return Response.json({ need: NEED, me: user.uid, shared: env.STAGING !== "1" || sh, down, items: items.map((i) => ({ id: i.id, version: i.version, ...verdict(rows, i.id, i.version), by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at, vote: x.vote })) })) }, { headers: { "Cache-Control": "no-store" } });
+        const ext = isProxy(env, user.uid) && !!otherAdmin(env, user.uid); // the extra is announced (and its fields sent) to this one account only
+        return Response.json({ need: NEED, me: user.uid, ...(ext ? { ext: "/api/admin/ext.js" } : {}), shared: env.STAGING !== "1" || sh, down, items: items.map((i) => ({ id: i.id, version: i.version, ...verdict(rows, i.id, i.version), by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at, vote: x.vote, ...(ext ? { via: x.proxy_by ?? null } : {}) })) })) }, { headers: { "Cache-Control": "no-store" } });
       }
       if (url.pathname === "/api/admin/approve" && request.method === "POST") {
-        const body = (await request.json().catch(() => null)) as { id?: string; on?: boolean; vote?: number } | null;
+        const body = (await request.json().catch(() => null)) as { id?: string; on?: boolean; vote?: number | string } | null;
+        if (body?.vote === "both") { // "both agreed": only the PROXY_UID account; its own approval plus one for the second admin, marked as entered by it (verbal consent)
+          if (!isProxy(env, user.uid)) return Response.json({ error: "bad" }, { status: 400 }); // answers like any unknown call
+          const other = otherAdmin(env, user.uid), on = body.on !== false;
+          const { items: its } = await approvalState(env, url.origin);
+          const it = its.find((i) => i.id === body.id);
+          if (!it || it.status !== "test" || !other) return Response.json({ error: "bad" }, { status: 400 });
+          if (shared(env)) {
+            const l = await liveSync(env, { method: "POST", body: JSON.stringify({ id: it.id, ver: it.version, uid: user.uid, name: user.name, both: { other, on } }) }).catch(() => null);
+            if (!l || (!l.ok && l.status !== 409)) return Response.json({ error: "live-unreachable" }, { status: 502 });
+            if (l.status === 409) return Response.json({ error: "conflict" }, { status: 409 });
+          } else if ((await env.STATS.get(env.STATS.idFromName("main")).approveBoth(it.id, it.version, user.uid, user.name, other, on)) !== "ok") return Response.json({ error: "conflict" }, { status: 409 });
+          return Response.json({ ok: true });
+        }
         const vote = typeof body?.vote === "number" ? body.vote : body?.on === true ? 1 : body?.on === false ? 0 : NaN; // `on` is the old form of the same call
         const { items } = await approvalState(env, url.origin);
         const item = items.find((i) => i.id === body?.id);

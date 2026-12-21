@@ -69,7 +69,7 @@ Quellen für das Prinzip: FIDE (K 40 → 20 → 10, abhängig von Spielzahl und 
   (gemessen mit `node sim.mjs`, Ausgabe unten). Der Boden K=16 ist nötig, sonst „friert“ ein Spieler ein und holt eine echte Stärkeänderung nie auf.
 - **Provisorium/Placement (von Ben auf 3 geändert):** die ersten 3 Ranked-Spiele zählen mit hohem K, die Rangliste zeigt den Spieler erst danach (bis dahin „Platzierung 1/3“). Quelle für das Prinzip: USCF „provisional“, Valorant/Overwatch mit Platzierungsspielen; Overwatch-Beispiel zeigt aber den Exploit „alle Platzierungsspiele verlassen“ → Aufgeben zählt als Niederlage (siehe offene Fragen).
 - **Inaktivität:** **kein Punktabzug** (Punkte „verfallen“ zu lassen drückt nur das Mittel und wäre eine Deflations-Quelle). Stattdessen nach 60 Tagen* ohne Ranked-Spiel wird die Spielzahl `n` für die K-Berechnung um die Hälfte gesenkt* (K steigt wieder), das ist Glickos „RD wächst mit der Pause“ in einer Zeile. Die Rangliste blendet Inaktive **nicht** aus (Ben).
-- **Boden:** Rating nie unter 100* (Anzeige) – ein harter Boden erzeugt Punkte aus dem Nichts (nicht mehr nullsummig); deshalb nur Anzeigegrenze, nicht Rechengrenze. Entscheidung offen.
+- **Boden:** Rating nie unter 100* (Anzeige) – ein harter Boden erzeugt Punkte aus dem Nichts (nicht mehr nullsummig); deshalb nur Anzeigegrenze, nicht Rechengrenze. **Entschieden 22.12.2026 (Ben):** Anzeige nie unter 100 (`RANK.floor`, `shownRating`), Rechnung und Sortierung unveraendert.
 - **Aufgabe/Disconnect:**  (Vorschlag überholt, siehe Antworten von Ben, Punkt 6: Aufgeben-Knopf mit Bestätigung, Trennung nach 1 Minute = Sieg für den Übrigen, Server-Disconnect = nicht gewertet.)
 - **Anti-Farming (Annahme, simuliert):** Höchstens 3* gewertete Ranked-Spiele je Paar und 24 h; ab dem 4. Spiel gegen denselben Gegner im selben Zeitraum läuft es als Unranked weiter. Zusätzlich halbiert sich der Gewinn je weiterem Spiel gegen denselben Gegner (Gewicht 1/2^k). Wirkung im Test unten.
 - **Matchmaking bei kleiner Basis (Annahme, Prinzip aus PlayFab/AWS):** Ranked-Suche nimmt zuerst Gegner innerhalb ±100* Punkten, das Fenster wächst alle 10 s* um 50*, nach 60 s* gilt jeder. Bei wenigen Spielern bekommt man dann notfalls einen ungleichen Gegner, aber **die Punkte skalieren mit der Gewinnerwartung** (Elo), also bringt ein Sieg gegen Schwächere wenig und die Niederlage viel.
@@ -157,7 +157,7 @@ Entschieden (gilt für den Bau, hat Vorrang vor den Vorschlägen oben):
 **Noch nicht gebaut (Ben 18.12., Punkt 6):** Aufgeben-Knopf samt Bestätigung, „Trennung nach über 1 Minute: der Rest-Spieler gewinnt“, Anti-Farming-Hinweis im Spiel. Dafür fehlt im Code jede Grundlage (`grep` nach forfeit/aufgeben: keine Treffer).
 
 **Offen:**
-- **Rating-Boden** (Anzeige nie unter 100, Rechnung läuft weiter): nicht entschieden. Vorschlag: nur Anzeige.
+- **Rating-Boden** (Anzeige nie unter 100, Rechnung läuft weiter): **entschieden 22.12.2026 (Ben): nur Anzeige**, umgesetzt V528 (Karte `rating-untergrenze`).
 - Trennt ein Spieler in den ersten 60 s, zählt das Spiel nicht (Annahme, von Ben nicht bestätigt; heutiges Verhalten ohnehin „nicht gezählt“).
 - Gewinn durch Gegner-Abbruch mit voller Punktzahl (Annahme: ja), erst relevant, wenn die Aufgabe-Regel gebaut wird.
 - Die 5-Sekunden-Regel für „beide gleichzeitig“ ist eine KI-Annahme und am echten Deploy nicht gemessen.

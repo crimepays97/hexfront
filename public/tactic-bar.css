@@ -1,0 +1,17 @@
+/* tactic-bar.css - the small bar under the 20 s ticker (tactic-bar.js). UI cyan only through the hsl rule (colors.js: --ui-dh, --ui-sat). */
+#tmbar{position:fixed;z-index:4;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 8px 5px;font-family:ShareTechMono,ui-monospace,monospace;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 94%);background:hsl(calc(195 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 10% / 0.72);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.45);user-select:none}
+#tmbar[hidden]{display:none}
+#tmbar .tb-head{font-size:11px;line-height:13px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 3px rgba(0,0,0,.8)}
+#tmbar .tb-btns{display:flex;gap:6px}
+#tmbar .tb-b{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-width:46px;height:28px;padding:0 8px;cursor:pointer;font:inherit;color:inherit;background:hsl(calc(195 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 16% / 0.7);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.35)}
+#tmbar .tb-b:hover{border-color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 70% / 0.9)}
+#tmbar .tb-b.tb-on{background:hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 40% / 0.8);border-color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 78%);box-shadow:0 0 8px hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 70% / 0.55)}
+#tmbar .tb-k{font-style:normal;font-size:11px;opacity:.7}
+#tmbar .tb-n{font-size:12px;line-height:1;color:hsl(calc(45 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 72%)}
+#tmbar.tb-dis{opacity:.5}
+#tmbar .tb-b.tb-off{cursor:default;opacity:.55}
+#tmTip{position:fixed;z-index:60;transform:translateX(-50%);display:flex;flex-direction:column;gap:2px;max-width:250px;padding:6px 9px;font:12px/1.35 ShareTechMono,ui-monospace,monospace;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 94%);background:hsl(calc(195 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 8% / 0.94);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.6);pointer-events:none}
+#tmTip[hidden]{display:none}
+#tmTip b{font-size:13px;letter-spacing:.06em}
+#tmTip .tt-key{font-size:11px;opacity:.65}
+#tmTip i{font-style:normal;font-size:11px;opacity:.6}
