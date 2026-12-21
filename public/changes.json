@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "aegis-chips-arbeiter",
+      "status": "test",
+      "version": 564,
+      "created": "2026-12-23T23:00:00+01:00",
+      "updated": "2026-12-23T23:00:00+01:00",
+      "theme": "Fraktionen",
+      "icon": "\ud83d\udd27",
+      "title": "Terra Firma: halbe Chips, billigere Arbeiter",
+      "what": "Terra Firma bekommt von der Chipfabrik auf jeder Stufe nur die Hälfte der Chips (Stufe 4: 2,25 statt 4,5 pro Sekunde). Jeder weitere Arbeiter wird nur noch 5 % teurer (statt 7,5 %).",
+      "try": "Als Terra Firma Chipfabrik ausbauen (Fenster zeigt halbe Chips/s) und mehrere Arbeiter anwerben: der Preis steigt je Arbeiter um 5 %.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "factions.js MODS.aegis: chipMul 0,5, workerStep 1,05 (Grundwerte je Fraktion, keine neue Sonderabfrage)",
+        "rt.js: workerPrice(n, fac) und chipRate; Anzeige in yard.js, trade-win.js, card-tip.js",
+        "Test test/aegis-economy.test.ts"
+      ],
+      "commits": []
+    },
+    {
       "id": "menue-webp-blur",
       "status": "test",
       "version": 563,

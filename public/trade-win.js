@@ -47,7 +47,7 @@ export function sellPlan(ctx, key) {
 export function tradeWindow(ctx, key) {
   const l = ctx.lang === 'de' ? 'de' : 'en', t = T[l], k = t[key], m = facMods(ctx.faction);
   const lv = key === 'oil' ? ctx.oilLv : ctx.chipLv, maxLv = key === 'oil' ? m.oilMax : RT.chipRate.length - 1;
-  const rates = key === 'oil' ? RT.oilRate : RT.chipRate, mul = key === 'oil' ? oilFactor(ctx) : 1;
+  const rates = key === 'oil' ? RT.oilRate : RT.chipRate, mul = key === 'oil' ? oilFactor(ctx) : m.chipMul;
   const out = rates[lv] * mul, use = key === 'oil' ? ctx.demand || 0 : 0, net = out - use;
   const costs = key === 'oil' ? RT.oilCost : RT.chipCost, next = lv < maxLv ? costs[lv] : undefined;
   const sp = sellPlan(ctx, key);

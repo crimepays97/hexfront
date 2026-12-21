@@ -92,9 +92,10 @@ export const worksPos = (team, key) => { const W = WORKS[key] ?? HQ_AT; return {
 export const clampSpawnY = (y) => Math.max(RT.spawnHalf, Math.min(RT.h - RT.spawnHalf, y));
 
 /** Price of the next worker. */
-export const workerPrice = (n) => {
+export const workerPrice = (n, fac) => {
   let p = RT.workerCost;
-  for (let i = 0; i < n; i++) p *= RT.workerStep; // no Math.pow: it may differ between engines
+  const step = facMods(fac).workerStep || RT.workerStep; // faction step (Terra Firma 1.05), else the base step
+  for (let i = 0; i < n; i++) p *= step; // no Math.pow: it may differ between engines
   return Math.round(p);
 };
 /** The factor on the oil output: the research OPEC (+50 %); where the faction has `workerOil` (Krasny Vektor) every worker adds that share and all shares are ADDED (50 workers = +100 %, with OPEC +150 %). */
@@ -148,7 +149,7 @@ const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);
-export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
+export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * facMods(b.factions?.[team]).chipMul * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
 export const chipNext = (b, team) => RT.chipCost[b.chipLv[team]] ?? null;
 
 /** What a unit card spawns. */
@@ -511,13 +512,13 @@ function applyOne(b, team, a) {
   if (a?.type === "worker" && a.d === -1) {
     if (b.workers[team] <= b.free[team]) return "bad"; // the free ones cannot be sold
     b.workers[team]--;
-    b.money[team] += Math.round(workerPrice(b.workers[team] - b.free[team]) * RT.workerBack);
+    b.money[team] += Math.round(workerPrice(b.workers[team] - b.free[team], b.factions?.[team]) * RT.workerBack);
     return null;
   }
   if (a?.type === "worker") {
     if (b.fac?.[team]?.noWorkers) return "faction"; // the Cartel hires no workers (it has more base income instead)
     if (b.workers[team] >= RT.maxWorkers) return "workers";
-    const price = workerPrice(b.workers[team] - b.free[team]);
+    const price = workerPrice(b.workers[team] - b.free[team], b.factions?.[team]);
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     b.workers[team]++;
