@@ -1240,6 +1240,7 @@ export function createRenderer(cv) {
     pulse(x, y, size, col = '#ff6a3a', dur = 900, z = 30) { GLOW.once.push({ x, y, z, size, col, dur, t0: performance.now() }); }, // one soft flash over a field point
     follow(u) { if (!u) { endFollow(); return; } FL = { u }; camera.near = 0.02; }, // the camera rides in this unit until endFollow / R.follow(null)
     following: () => (FL ? FL.u : null),
+    isFar(u) { const e = unitMap.get(u); return !!e && (!!e.lod || !!e.farOn); }, // the unit is drawn in the far stage right now (tactic head symbols vanish with it)
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
     focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // glide to a field point (the briefing)
     mode() { return mode; }, // 'wide' (orbit over the emitter, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the field, tablet below)
