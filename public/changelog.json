@@ -7,23 +7,6 @@
       "live": true,
       "items": [
         {
-          "k": "chg",
-          "de": "Rebellen: +100 Reichweite für alle Einheiten, ihre Fahrzeuge zusätzlich +100 Grundreichweite.",
-          "en": "Rebels: +100 range for every unit, their vehicles another +100 base range."
-        },
-        {
-          "k": "chg",
-          "de": "Guerillero und Berittener 30 Schaden, Heckenschütze 60; Berittener nur noch 110.000.",
-          "en": "Guerrilla and mounted guerrilla 30 damage, Hecken sniper 60; mounted now only 110,000."
-        }
-      ]
-    },
-    {
-      "v": 427,
-      "date": "2026-12-19",
-      "live": true,
-      "items": [
-        {
           "k": "new",
           "de": "Forschungsbäume je Fraktion am Hauptgebäude; Waffenfabrik und Flugplatz müssen erst gekauft werden.",
           "en": "Research trees per faction at the headquarters; weapons factory and airfield must be bought first."
@@ -47,6 +30,16 @@
           "k": "chg",
           "de": "Hoodlum bremst später, Mosquito schwenkt weich, Ranked ohne Tageslimit, viele Geräusche neu.",
           "en": "Hoodlum brakes later, Mosquito swings smoothly, ranked without daily limit, many new sounds."
+        },
+        {
+          "k": "chg",
+          "de": "Rebellen: +100 Reichweite für alle Einheiten, ihre Fahrzeuge zusätzlich +100 Grundreichweite.",
+          "en": "Rebels: +100 range for every unit, their vehicles another +100 base range."
+        },
+        {
+          "k": "chg",
+          "de": "Guerillero und Berittener 30 Schaden, Heckenschütze 60; Berittener nur noch 110.000.",
+          "en": "Guerrilla and mounted guerrilla 30 damage, Hecken sniper 60; mounted now only 110,000."
         }
       ]
     },
