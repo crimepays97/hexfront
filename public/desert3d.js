@@ -206,7 +206,7 @@ export function buildDesert(k) {
     m4.compose(v.set(p.x, p.y + STR[j] - 0.05, p.z), q, sc); barbs.setMatrixAt(nb++, m4);
   }
   barbs.count = nb;
-  field.add(posts, ...wires, barbs);
+  if (/[?&]fence=1/.test(typeof location !== 'undefined' ? location.search : '') || OLDW) field.add(posts, ...wires, barbs); // the barbed-wire fence: only with ?fence=1 (Bene 23.12.2026: the border is natural now, see TRANSITION in world-desert.js)
   // rocks around the field, dunes further out
   const rockGeo = new THREE.IcosahedronGeometry(1, 0), rockMat = new THREE.MeshLambertMaterial({ color: 0x8a7a64, flatShading: true });
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, 90);

@@ -72,7 +72,7 @@ describe("Freedom Fighters", () => {
   });
   it("the Rebel sniper: tier I, 110.000, a shot every 1.5 s for 60 damage (Ben 19.12.2026, vorher 40), only for the Rebels", () => {
     expect(cardPrice("rsn")).toBe(110_000);
-    expect(TIER.rsn).toBe(1);
+    expect(TIER.rsn).toBe(2); // Bene 23.12.2026: all three snipers are tier II
     expect(UNIT_FACTION.rsn).toBe("freedom");
     expect(WEAPONS.rsn.d).toBe(60);
     expect(WEAPONS.rsn.cd).toBe(1.5);

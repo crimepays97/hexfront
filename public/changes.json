@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "rand-snipertier-narco",
+      "status": "test",
+      "version": 550,
+      "created": "2026-12-23T12:00:00+01:00",
+      "updated": "2026-12-23T12:00:00+01:00",
+      "theme": "Spiel",
+      "icon": "\ud83c\udfdc\ufe0f",
+      "title": "Natürlicher Spielfeldrand, Scharfschützen Tier II, Narco 300k",
+      "what": "Statt des Stacheldrahtzauns grenzt das Feld jetzt rundherum mit Sandverwehungen, Geröll, Felsbrocken, Büschen, Agaven und Palmengruppen an die Wüste. Scharfschütze, Ochotnik und Heckenschütze sind Tier II (3 Bestellplätze). Der Narco-Pickup kostet 300.000 $, der Sicario hat 1 Panzerung (nimmt 1 Schaden weniger je Treffer).",
+      "try": "Auf dem Testsystem herauszoomen und den Feldrand ansehen; die Scharfschützen-Karten stehen in der Tier-II-Reihe; Narco-Preis und Sicario-Panzerung im Kartenfenster.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "world-desert.js: Block TRANSITION in buildOutskirts (fester Zufall rng(7117)); ?edge=0 schaltet ihn ab; desert3d.js: Zaun nur noch mit ?fence=1",
+        "rt-cards.js: TIER snp/snk/rsn = 2; sim.js: nar c 300000, WEAPON_PZ { sic: 1 } (armorOf und damage)",
+        "Von der KI gewählt: Dichte, Größen und Mischung des Randes"
+      ],
+      "commits": []
+    },
+    {
       "id": "fahrgeraeusche-todesschreie",
       "status": "test",
       "version": 549,

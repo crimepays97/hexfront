@@ -28,6 +28,7 @@ describe("Panzerung", () => {
     }
     expect(Object.keys(PANZERUNG).length).toBeGreaterThan(20);
     for (const k of ["sol", "mg", "mgx", "pak", "mor", "bun", "bik", "rad"]) expect(armorOf(k)).toBe(0);
+    expect(armorOf("sic")).toBe(1); // Bene 23.12.2026: the Sicario (a soldier with the weapon sic) has 1 armour
     expect([armorOf("tec"), armorOf("kol"), armorOf("mas"), armorOf("dro"), armorOf("bmb")]).toEqual([5, 10, 20, 10, 20]);
   });
   it("takes pz off every hit (13 damage: soldier 13, Technical 8, tank 3)", () => {

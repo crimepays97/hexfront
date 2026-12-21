@@ -390,6 +390,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Von der KI gewählt:** Boss-SUV `bsv` (keine Karte) = 5 wie Tier II; Berittener Guerillero `gur` = Soldat auf Pferd = 0; Biker `bik` = Tier I = 0; Radar-LKW `rad` Tier I = 0; Cobra `dro`, Bomber `bmb` und die Hubschrauber zählen als Fahrzeuge nach Tier; Wracks nehmen keinen Schaden; Boss-Unterschlupf `bun` ist ein Gebäude = 0.
 - **Ohne Abzug (von der KI gewählt):** Prozent-Effekte und Dauerschaden — Fallout der K2-Volga und Verstrahlung der Atombombe (7 % der Max-HP je Sekunde), Molotow-Feuer (`burnFires`, Punkte pro Sekunde); außerdem Heilung, Ablauf und Abreißen (setzen HP direkt). Der Atombomben-Einschlag selbst (10.000) ist ein Treffer und wird abgezogen.
 
+## Feldrand, Scharfschützen, Narco, Sicario (Bene 23.12.2026, V550)
+
+- **Natürlicher Feldrand:** statt des Stacheldrahtzauns (nur noch mit `?fence=1`) säumen Sandverwehungen, Geröll, Felsbrocken, Büsche, Agaven, Opuntien und Palmengruppen das Feld rundherum (`TRANSITION` in `buildOutskirts`, `world-desert.js`; `?edge=0` schaltet ihn ab). Dichte und Größen von der KI gewählt.
+- **Scharfschützen Tier II:** Scharfschütze (`snp`), Ochotnik (`snk`) und Heckenschütze (`rsn`) sind Tier II (3 Bestellplätze); die älteren Angaben „Tier I“ bei Ochotnik und Heckenschütze oben gelten nicht mehr.
+- **Narco-Pickup 300.000 $** (vorher 250.000). **Sicario:** Panzerung 1 (`WEAPON_PZ` in `sim.js`, `armorOf`; ein Soldat mit der Waffe `sic`).
+
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
 - Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 10, davon 3 je Art, Dachstellungen auf Häusern zählen mit (seit 17.12.2026, vorher 5 und 2; `RT.maxForts`, `RT.maxPerFort`; die Leiste zeigt „n/10“ in der Kopfzeile und „n/4“ auf jeder Karte).

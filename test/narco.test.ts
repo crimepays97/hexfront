@@ -11,7 +11,7 @@ import { cardStats } from "../public/card-tip.js";
 describe("Narco-Pickup (Drug Cartel)", () => {
   it("is a Tier II cartel card: 250.000, 750 HP, speed 110, no chips, Hoodlum weapon, range 650", () => {
     expect(UNITS.nar).toMatchObject({ s: 110, hp: 750, r: 650, d: 5, cd: 0.1 });
-    expect([TIER.nar, cardPrice("nar"), chipPrice("nar")]).toEqual([2, 250_000, 0]);
+    expect([TIER.nar, cardPrice("nar"), chipPrice("nar")]).toEqual([2, 300_000, 0]);
     expect(NAR).toMatchObject({ r: 650, d: 5, cd: 0.1 });
     expect(unitOpen("nar", "cartel") && !unitOpen("nar", "aegis")).toBe(true);
     const b = createRt(1, { factions: ["cartel", "aegis"] });
