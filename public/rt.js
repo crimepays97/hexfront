@@ -2,6 +2,7 @@
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
+import { tacMode, tacOf, tacOk } from "./tactics.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
@@ -632,6 +633,27 @@ function applyOne(b, team, a) {
     b.bmove = [0, 1].map((i) => (i === team ? a.k : b.bmove?.[i] ?? null));
     return null;
   }
+  if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
+    if (!tacMode(a.mode) || !Array.isArray(a.ids)) return "bad";
+    const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && u.team === team && tacOk(u));
+    if (!hit.length) return "bad";
+    if (b.pv) return null; // rtPreview shares the unit objects with the real match: writing u.tac here would change the real simulation
+    for (const u of hit) {
+      if (tacOf(u) === a.mode) continue;
+      u.tac = a.mode; // 0 is written as 0 (no delete: the shape of the unit stays)
+      if (u.tg !== undefined) u.tg = null;
+      if (u.hg !== undefined) u.hg = null;
+      if (u.hgx !== undefined) u.hgx = undefined;
+      if (u.pat !== undefined) u.pat = undefined;
+      if (u.cp !== undefined) { u.cs = 0; u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; } // = campLeave in sim.js
+    }
+    return null;
+  }
+  if (a?.type === "tacnext") { // mode of the next waves of this side (b.tacNext[team], missing = 0): every new unit that can have a mode gets it when it spawns
+    if (!tacMode(a.mode)) return "bad";
+    b.tacNext = [0, 1].map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
+    return null;
+  }
   if (a?.type === "spawn") {
     if (!Number.isFinite(a.y)) return "bad";
     b.spawnY[team] = clampSpawnY(a.y);
@@ -699,6 +721,7 @@ function spawnQueue(b, team, ev) {
         const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
         u.born = b.tick;
         u.card = key;
+        if (b.tacNext?.[team] && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
         if (u.w === "smu" && b.shards[team] > 0) { u.sh = Math.min(RT.shardCarry, Math.floor(b.shards[team])); b.shards = b.shards.map((v, i) => (i === team ? v - u.sh : v)); } // the smuggler takes up to 10 diamond shards along
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
@@ -974,6 +997,7 @@ export function rtPreview(b, team, pending = []) {
     ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], methLv: [...b.methLv], shards: [...b.shards], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }], qlog: [[...(b.qlog?.[0] ?? [])], [...(b.qlog?.[1] ?? [])]],
   };
+  p.pv = true; // preview: orders that would write into shared unit objects (tac) only check
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
   for (const a of pending) rtApply(p, team, a);
   return p;
@@ -1023,6 +1047,8 @@ export function rtValid(a) {
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
+  if (a?.type === "tac") return tacMode(a.mode) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "tacnext") return tacMode(a.mode);
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
 }
@@ -1042,6 +1068,8 @@ export function rtEntry(tick, team, a) {
     demolish: () => ({ type: "demolish", id: a.id }),
     fortup: () => ({ type: "fortup", id: a.id }),
     exitsel: () => ({ type: "exitsel", id: a.id }),
+    tacnext: () => ({ type: "tacnext", mode: a.mode }),
+    tac: () => ({ type: "tac", ids: [...new Set(a.ids)].sort((x, y) => x - y), mode: a.mode }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),
     bossmove: () => ({ type: "bossmove", k: a.k }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),

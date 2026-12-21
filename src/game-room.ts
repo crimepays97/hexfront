@@ -141,6 +141,9 @@ const TOUCH_EVERY_MS = 60 * 60 * 1000;
 export const NAME_LENGTH = 16;
 /** More actions than this in one match are refused (keeps storage and the replay of a late joiner bounded). */
 const MAX_LOG = 6000;
+/** Tactic-mode orders (`tac`) are limited so that clicking sprees cannot eat the log: per seat per second, and per team per match. */
+export const TAC_PER_SEC = 8;
+export const TAC_PER_GAME = 600;
 
 const cleanName = (n: unknown) => (typeof n === "string" ? n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, NAME_LENGTH) : "");
 const cleanColor = (c: unknown) => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : undefined);
@@ -158,6 +161,8 @@ export class GameRoom extends DurableObject<Env> {
   private gameName: string | null = null;
   /** When `touched` was last written (in memory; 0 after the room woke up). */
   private touchedAt = 0;
+  /** Times of the latest `tac` orders per seat (memory only), for the rate limit TAC_PER_SEC. */
+  private tacTimes = new Map<number, number[]>();
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
@@ -330,6 +335,13 @@ export class GameRoom extends DurableObject<Env> {
       if ((msg.action as { type?: string } | undefined)?.type === "give" && this.env.STAGING !== "1" && this.env.DISCORD_FAKE !== "1") return send(ws, { type: "error", code: "bad" });
       const entry = rtEntry(tick, team, msg.action);
       if (!entry) return send(ws, { type: "error", code: "bad" });
+      const kind = (entry.a as { type: string }).type;
+      if (kind === "tac" || kind === "tacnext") {
+        const now = Date.now(), recent = (this.tacTimes.get(seat) ?? []).filter((t) => now - t < 1000);
+        if (recent.length >= TAC_PER_SEC || g.log.filter((e) => e.team === team && (["tac", "tacnext"].includes((e.a as { type: string }).type))).length >= TAC_PER_GAME) return send(ws, { type: "error", code: "bad" });
+        recent.push(now);
+        this.tacTimes.set(seat, recent);
+      }
       g.log.push(entry);
       await this.persistLog(g);
       this.sendAll({ type: "act", entry });
