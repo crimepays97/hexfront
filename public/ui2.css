@@ -64,3 +64,22 @@ html:root body.ui2 #bars #hotbar .hb-tier+.hb-tier{padding-left:6px !important;b
 html:root body.ui2 #bars #hotbar .hb-tb{flex:0 0 26px !important;align-self:stretch !important;cursor:default !important}
 html:root body.ui2 #bars #hotbar .hb-tb .hb-tier-l{display:none !important}
 html:root body.ui2 #bars #hotbar .hb-row,html:root body.ui2 #bars #hotbar .hb-open .hb-row{max-width:none !important;visibility:visible !important;overflow:visible !important;flex-wrap:nowrap !important;padding-left:2px !important;transition:none !important}
+
+/* ---- S3: minimap bottom left with the camera views below it, strategy bar above it ---- */
+#mini{display:none}
+html:root body.ui2 #mini{display:flex!important;position:fixed!important;left:8px!important;bottom:8px!important;width:232px!important;height:158px!important;z-index:31!important;flex-direction:column!important;padding:0!important;background:linear-gradient(180deg,#3a2c18,#2a2010)!important;border:1px solid #8a6a35!important;box-shadow:0 4px 14px rgba(0,0,0,.55)!important}
+html:root body.ui2 #mini[hidden]{display:none!important}
+html:root body.ui2 #mini .mapw{position:relative!important;margin:6px 6px 0!important;height:103px!important;perspective:420px!important;background:#0c0905!important;border:1px solid #5d4a2a!important;overflow:hidden!important}
+html:root body.ui2 #mini canvas{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:rotateX(14deg) scale(1.05)!important;transform-origin:50% 100%!important;filter:drop-shadow(0 3px 2px rgba(0,0,0,.6))!important}
+html:root body.ui2 #ministrip{display:flex!important;align-items:center!important;gap:3px!important;height:36px!important;padding:0 6px!important}
+html:root body.ui2 #ministrip .lb{font:700 8px 'Courier New',monospace!important;color:#a98f5d!important;letter-spacing:.1em!important;margin-right:2px!important}
+html:root body.ui2 #ministrip :is(#viewbtn,.cambtn){position:static!important;left:auto!important;top:auto!important;min-height:0!important;height:24px!important;padding:0 5px!important;font-size:10px!important;letter-spacing:.04em!important;flex:1 1 0!important;z-index:auto!important}
+html:root body.ui2 #bars{left:248px!important}
+/* strategy bar: its own bar above the minimap, bigger buttons */
+html:root body.ui2 #tmbar{left:8px!important;top:auto!important;bottom:172px!important;transform:none!important;width:232px!important;box-sizing:border-box!important;z-index:31!important;background:linear-gradient(180deg,#3a2c18,#2a2010)!important;border:1px solid #8a6a35!important;padding:5px 8px 7px!important}
+html:root body.ui2 #tmbar .tb-head{font-size:12px!important;color:#e0c88a!important}
+html:root body.ui2 #tmbar .tb-btns{width:100%!important;gap:8px!important}
+html:root body.ui2 #tmbar .tb-b{flex:1!important;height:38px!important;font-size:14px!important;background:#463620!important;border-color:#8a6a35!important}
+html:root body.ui2 #tmbar .tb-b.tb-on{background:#8a6a1f!important;border-color:#ffe9a8!important;box-shadow:0 0 8px rgba(255,214,120,.5)!important}
+html:root body.ui2 #ministrip :is(#viewbtn,.cambtn){min-width:0!important;overflow:hidden!important;font-size:9px!important;padding:0 2px!important;letter-spacing:0!important}
+html:root body.ui2 #ministrip .lb{display:none!important}

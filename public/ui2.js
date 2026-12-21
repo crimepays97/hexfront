@@ -51,6 +51,14 @@ export function ui2Reveal(el) {
   ui2Tab(i); return true;
 }
 
+/** The camera view buttons (made in game.js on the body) stand in the strip under the minimap; back on the body when the old order is on. */
+function viewButtons(on) {
+  const strip = $('ministrip'); if (!strip) return;
+  const bs = [document.querySelector('.cambtn[data-m="1"]'), $('viewbtn'), document.querySelector('.cambtn[data-m="3"]'), document.querySelector('.cambtn[data-m="4"]')];
+  for (const b of bs) if (b && (b.parentNode === strip) !== on) (on ? strip : document.body).appendChild(b);
+  if (on) bs.forEach((b, i) => { if (b && strip.children[i + 1] !== b) strip.insertBefore(b, strip.children[i + 1] || null); });
+}
+
 export function ui2Active() { return document.body.classList.contains('ui2'); }
 
 /** Called from console.js update() and on resize: screen is the game screen ('play', 'spect', ...). */
@@ -59,5 +67,6 @@ export function ui2Sync(s) {
   const on = !OFF && (screen === 'play' || screen === 'spect') && window.innerWidth >= UI2_MIN;
   if (on) { gearContents(); bandTabs(); zoomVar(); }
   document.body.classList.toggle('ui2', on);
+  viewButtons(on);
 }
 if (typeof addEventListener === 'function') addEventListener('resize', () => ui2Sync());

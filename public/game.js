@@ -59,6 +59,7 @@ import{FLAT_BELOW}from'./console.js';
 import{showBanner}from'./banner.js';
 import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd,setMatchAgain}from'./stats-view.js';
+import{createMinimap,drawMinimap}from'./minimap.js';
 import{DEMO}from'./menu-demo.js';
 import{runTally}from'./tally.js';
 import{runFinale,TITLE_AT}from'./finale.js';
@@ -207,6 +208,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagN
 if(CAMM>2&&(/^[wasdqerf]$/i.test(e.key)||/^Arrow/.test(e.key)||e.key==='Escape'))setCamMode(1,e.key!=='Escape')});
 addEventListener('wheel',()=>{if(CAMM>2)setCamMode(1,true)},{passive:true});
 cv.addEventListener('mousemove',e=>{if(CAMM>2&&e.buttons&&Math.hypot(e.movementX,e.movementY)>2)setCamMode(1,true)});
+createMinimap();function miniMap(b){drawMinimap({b:b&&S.ph==='bat'&&!b.over?b:null,L:LASTL,me:ME,fogAt,own:COL.own,foe:'#ff4a3a',lang:LANG})}
 function viewBtn(b){const ok=!!GAME&&!!b&&S.ph==='bat'&&!b.over&&!TALLY&&!HL&&!GUNV;if(!ok&&CAMM!==1)setCamMode(1,true);for(const m of[1,2,3,4])CAMBTN[m].hidden=!ok;if(!ok)return;
 const sig=LANG+MB.offsetWidth+'/'+innerWidth+'/'+[1,2,3,4].map(m=>CAMBTN[m].offsetWidth).join(',');if(sig!==VBSIG){VBSIG=sig;const de=LANG==='de',tx={1:['Normal','Normal'],2:['Analyse','Analysis'],3:['Action','Action'],4:['Kino','Cinema']},tt={1:['Normale Ansicht','Normal view'],2:['Modellansicht: hebt die Einheiten hervor','Model view: makes the units stand out'],3:['Die Kamera schwebt dorthin, wo gerade Schaden entsteht (sonst zur vordersten eigenen Einheit)','The camera floats to where damage happens (else to the foremost own unit)'],4:['Kinomodus: nahe Kamerafahrten und Detailsichten von Explosionen','Cinema: close camera runs and detail shots of explosions']};
 for(const m of[1,2,3,4]){const e=CAMBTN[m];e.textContent=tx[m][de?0:1];e.title=tt[m][de?0:1]}
@@ -906,5 +908,5 @@ const FPSEL=document.body.appendChild(Object.assign(document.createElement('div'
 try{if(light){R.camFrame({shk:SHK+JSHK,boom:boomShake(B()),dt:cdt});bars(LASTL);bounties(LASTL);drawArrow();unitWindow()}else{if(document.body.classList.contains('endscene')&&!document.getElementById('svEnd')){document.body.classList.remove('endscene');R.finale(null);R.reset()}frameStep(dt);S.sites=siteList();healFx(B(),dt);lvlFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);camAuto(b,performance.now());{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)&&!(u.ghost&&u.team!==ME)):[];LASTL=L;
 R.frame({glows:glowList(b),fac:b?b.factions:null,tun:tunView(b),radar:radarView(b,now),fires:b?b.fires:null,fogAt,TR,S,ME,city:b?b.city:null,dc:b?b.dc:null,hz:b?b.hz:null,hk:SEAT===null?null:ME,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,fallout:b?b.fallout:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,marks:tacMarks(),ghost:ghost(),ghost2:ghost2()});bars(L);bounties(L);drawArrow();markUi();tacUi();unitWindow();countdownUi();pauseUi();
 pickSounds();stepSounds();driveSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat,b.airLv,b.methLv||[0,0],b.factLv||[0,0],b.air||[false,false]].map(fogMask):undefined,b?.factions);
-if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}}catch(err){console.error(err);loopFail(err)}
+if(now-LUI>250){LUI=now;botTurn();TUT.update();ui();miniMap(b)}}}catch(err){console.error(err);loopFail(err)}
 if(!light){SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0}yardPos();requestAnimationFrame(loop)})();
