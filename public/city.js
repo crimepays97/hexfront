@@ -307,6 +307,23 @@ function nav(b, team, cls) {
   return (n.f[cls][team] ??= field(b, team, cls));
 }
 
+/** The nearest point to (x, y) where a body of path class `cls` clears every standing house (tactic modes: a defence place must lie on the paths). Rings of growing size, integer steps, no random numbers. */
+export function cityFreeNear(b, cls, x, y) {
+  if (!b.city?.length) return { x, y };
+  const PAD = PADS[cls], free = (px, py) => { for (const c of b.city) if (!c.dead && Math.abs(px - c.x) < c.hw + PAD && Math.abs(py - c.y) < c.hh + PAD) return false; return true; };
+  if (free(x, y)) return { x, y };
+  for (let r = 10; r <= 400; r += 10) {
+    let best = null, bd = 1e18;
+    for (let i = -r; i <= r; i += 10) for (const [px, py] of [[x + i, y - r], [x + i, y + r], [x - r, y + i], [x + r, y + i]]) {
+      if (py < 5 || py > b.ch - 5) continue;
+      const dd = (px - x) * (px - x) * 0.5 + (py - y) * (py - y); // moving along the line (x) is cheaper than moving across it: the places keep their spread
+      if (dd < bd && free(px, py)) { bd = dd; best = { x: px, y: py }; }
+    }
+    if (best) return best;
+  }
+  return { x, y };
+}
+
 /** Where a walking unit of `team` heads for in the town: the next point of the shortest way round the houses, or null outside. */
 export function cityWay(b, u, cls = 0) {
   if (!b.city?.length) return null;
