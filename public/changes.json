@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "menue-webp-blur",
+      "status": "test",
+      "version": 563,
+      "created": "2026-12-23T22:00:00+01:00",
+      "updated": "2026-12-23T22:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "\ud83d\uddbc",
+      "title": "Menü-Diashow als WebP, Weichzeichner hinter Kästen",
+      "what": "Die 40 Action-Szenen im Hauptmenü sind WebP (2560 x 1440, Qualität 68) statt JPEG: zusammen 2,2 statt 22,2 MB. Hinter jedem Kasten mit Schrift im Hauptmenü liegt ein Weichzeichner.",
+      "try": "Hauptmenü öffnen: Bilder laden schneller, hinter Gegner suchen, Einladungslink, Gegen Bot, Konto-Leiste und den kleinen Knöpfen ist der Hintergrund unscharf.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "public/img/show/*.webp (sharp, 2560 Breite, Qualität 68), menu-show.js lädt .webp",
+        "start.css: backdrop-filter blur 10 bis 14 px auf allen Kästen im Startmenü"
+      ],
+      "commits": []
+    },
+    {
       "id": "geldanzeige-groesser",
       "status": "test",
       "version": 562,

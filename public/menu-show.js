@@ -1,8 +1,8 @@
-// Main-menu background slideshow (Bene 22.12.2026, V544): 40 action scenes (10 per faction, 3840x2160 in img/show/)
+// Main-menu background slideshow (Bene 22.12.2026, V544): 40 action scenes (10 per faction, 2560x1440 WebP in img/show/)
 // crossfade slowly with a Ken-Burns drift behind the menu. Not for automated browsers (unless ?start); ?noshow switches it off.
 const PER = 10;
 export const SHOW_FILES = [];
-for (const f of ['aegis', 'cartel', 'krasny', 'freedom']) for (let i = 1; i <= PER; i++) SHOW_FILES.push(`/img/show/${f}${i}.jpg`);
+for (const f of ['aegis', 'cartel', 'krasny', 'freedom']) for (let i = 1; i <= PER; i++) SHOW_FILES.push(`/img/show/${f}${i}.webp`);
 
 const HOLD = 9000; // ms per picture
 
