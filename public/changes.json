@@ -1,7 +1,30 @@
 {
-  "updated": "2026-12-21T12:00:00+01:00",
+  "updated": "2026-12-21T18:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "scrollbalken",
+      "status": "test",
+      "version": 525,
+      "theme": "Oberfläche",
+      "icon": "📜",
+      "title": "Eigene Scrollbalken in allen Fenstern",
+      "what": "Scrollbalken sehen überall im Spiel gleich aus: schmal und im Farbton der Oberfläche statt der grauen Standardbalken des Browsers.",
+      "try": "Hauptmenü, Einheiten oder Neuigkeiten öffnen und in einer langen Liste scrollen; ebenso Fenster im Spiel mit langem Inhalt.",
+      "why": "Ben: die Standard-Scrollbalken passten nicht zum Rest der Oberfläche.",
+      "details": [
+        "Eine gemeinsame Datei public/scrollbar.css, eingebunden in index.html und sound-page.html"
+      ],
+      "commits": [
+        {
+          "sha": "e3eb7bc",
+          "text": "Ein schmaler, farblich passender Scrollbalken in allen Fenstern."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T18:00:00+01:00",
+      "updated": "2026-12-21T18:00:00+01:00"
+    },
     {
       "id": "panzerung",
       "status": "test",
@@ -31,7 +54,7 @@
     {
       "id": "werte-symbole",
       "status": "test",
-      "version": 522,
+      "version": 525,
       "theme": "Oberfläche",
       "icon": "🔣",
       "title": "Symbole bei den Werten, Panzerung als Hauptwert",
@@ -49,11 +72,44 @@
         {
           "sha": "e524519",
           "text": "Symbole und Panzerung in Übersicht, Kartenfenster und Einheitenfenster; Version 522 und Changelog."
+        },
+        {
+          "sha": "3e79b60",
+          "text": "Werte nur noch als Symbole mit Zahl, Bedeutung im eigenen Hinweisfenster; Menü-Knopf in der Einheitenübersicht ausgeblendet."
+        },
+        {
+          "sha": "37d1456",
+          "text": "Hinweisfenster erscheint seitlich neben dem Symbol und deckt keine Überschrift mehr ab."
         }
       ],
-      "history": [],
+      "history": [
+        {
+          "version": 525,
+          "theme": "Oberfläche",
+          "icon": "🔣",
+          "title": "Werte nur noch als Symbole",
+          "what": "Die Wörter Leben, Panzerung, Schaden, Reichweite stehen nicht mehr da, nur noch das Symbol und die Zahl. Fährt man mit der Maus über ein Symbol, erscheint ein kleines Hinweisfenster mit Name und Bedeutung, seitlich neben dem Symbol.",
+          "try": "Hauptmenü, Einheiten: Karten zeigen nur Symbole. Im Spiel auf eine Einheit klicken und mit der Maus auf ein Symbol im Einheitenfenster zeigen: der Hinweis steht rechts daneben und deckt den Namen nicht ab.",
+          "why": "Ben: Symbole statt Wörter, die Erklärung erst beim Darüberfahren.",
+          "details": [
+            "Eigenes Hinweisfenster #si-hint (stat-icons.js, initStatHint), erscheint nach 200 ms",
+            "Platz bevorzugt rechts, sonst links neben dem Symbol, nur zuletzt darüber oder darunter",
+            "Menü-Knopf in der Einheitenübersicht ausgeblendet"
+          ],
+          "commits": [
+            {
+              "sha": "3e79b60",
+              "text": "Werte nur noch als Symbole mit Zahl, Bedeutung im eigenen Hinweisfenster; Menü-Knopf in der Einheitenübersicht ausgeblendet."
+            },
+            {
+              "sha": "37d1456",
+              "text": "Hinweisfenster erscheint seitlich neben dem Symbol und deckt keine Überschrift mehr ab."
+            }
+          ]
+        }
+      ],
       "created": "2026-12-21T12:00:00+01:00",
-      "updated": "2026-12-21T12:00:00+01:00"
+      "updated": "2026-12-21T18:00:00+01:00"
     },
     {
       "id": "zweites-spiel-friert",
@@ -5479,7 +5535,7 @@
       "history": [
         {
           "id": "sound-schock-zar",
-          "version": 521,
+          "version": 524,
           "theme": "Ton",
           "icon": "🔊",
           "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",
