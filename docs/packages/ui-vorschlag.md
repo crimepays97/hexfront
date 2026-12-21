@@ -51,3 +51,21 @@ Schritte (nacheinander, ein Schreiber, nach jedem Schritt Standbild gegen den Mo
 - S2: Kaufband (Reiter im Kopf, einheitliche Karten) plus Wellen-Leiste darüber (vorhandene `wave-bar.js` umhängen, nicht neu schreiben).
 - S3: Minimap (Draufsicht, Umrisse, eigene Einheiten als Leuchtpunkte nach Gewicht, aufgedeckte Gegner, Nebel/Sicht), Ansicht darunter, Strategie-Leiste darüber.
 Grenzen: bestehende Funktionen (Tasten, Tutorial, Tablet-Ansicht, Fenster verschieben `winmgr.js`) dürfen nicht kaputtgehen; Push nur nach der Zwei-Knöpfe-Frage an Ben.
+
+## Bestandsaufnahme Einbau (21.12.2026, vor S1)
+
+**Entscheidung zum Look:** Das Spiel hat schon den Look der ersten Fassung (braune Panels mit Messing-Linie fuer Ressourcen, Score, Werkzeuge; Schieferplatten mit Goldtitel fuer Kaufmenues seit V536). Gebaut wird deshalb mit den bestehenden Bausteinen und ihren Farben, nicht mit neuen Glas-Stilen. Eine neue Datei `public/ui2.css` (letzte im `<head>`) legt die neue Anordnung nur ueber `body.ui2` darueber; `ui2.js` setzt die Klasse (Bildschirm `play`/`spect`, Fensterbreite ab 821 px). Darunter (Tablet-Ansicht, `FLAT_BELOW` 780, Lobby, Wahl, Tutorial-Start) bleibt alles wie heute. Ein Schalter `?ui1` schaltet die neue Anordnung ab.
+
+| Teil | gebaut in | heute | neu |
+|---|---|---|---|
+| Menue-Knopf `#menubtn`, Ansicht `#viewbtn`+`.cambtn` | `game.js` (Z. 177-179, `document.body`) | fixed oben links, Ansicht als Spalte darunter | Menue bleibt; Ansicht wandert in S3 unter die Minimap |
+| Geld/Oel/Chips/Splitter `#console` (Canvas-Zahlen, `#oilbox`, `#cMoney`, Quicksell `.rqs`) | `console.js` + `console.css` (Stapel von Ueberschreibungen, 245 Zeilen) | Platte rechts mitte, 340 px, ziehbar | eine Zeile oben links neben dem Menue-Knopf; Platten-Kopf und Ziehen entfallen; Quicksell = Klick auf die Zahl (Knopf bleibt im DOM, nur versteckt) |
+| Spielstand `#scorebox` (Namen, Uhr, Haeuser-Balken, Punkte-Balken, 20-s-Leiste) | `console.js` | oben Mitte, 580 breit | bleibt im Aufbau, oben buendig an der Leiste, schmaler |
+| Werkzeuge `#tools` (Grafik `#gfxBox`, `#uiResetBtn`, `#langBox`, `#optBox`, `#cheat`/`#cheatm`, `#spd`, `#sn`) | `tablet-system.js`, `gfx-menu.js`; Handler per Id in `game.js` | zehn Knoepfe oben rechts | Tempo, Ton, Zahnrad bleiben; Grafik, Sprache, UI-zurueck und Testknoepfe wandern per `appendChild` (Handler hangen an den Knoten, bleiben erhalten) in das Zahnrad-Fenster `#optMenu` |
+| Kaufmenues `#hotbar`, `#fortbar`, `#tacbar`, `#yardbar`, Wellen `#wavebar` | `game.js` Z. 281 (`mkBar`), `hotbar.js`, `fortbar.js`, `yard.js`, `wave-bar.js`; Fenster ziehbar ueber `winmgr.js` | vier getrennte Platten, Wellen rechts neben Einheiten | S2: ein Band mit vier Reitern; Wellen als Leiste darueber |
+| Strategie `#tmbar` | `tactic-bar.js` (Lage per Skript unter dem Score) | unter dem Score | S3: eigene Leiste ueber der Minimap |
+| Minimap | gibt es nicht | - | S3 neu (`minimap.js`, 2D-Canvas) |
+
+**Wo nichts im Mock steht:** FPS-Anzeige `#fps` bleibt oben links unter dem Menue-Knopf; Lautstaerke/Farben bleiben im Zahnrad; `#help` (Hilfetext) und `#radio` (Musik) bleiben wie heute; `#studydone`, `#msg`, Hausfenster und Forschung sind nicht betroffen.
+
+**Risiken:** (1) Tutorial (`tutorial.js`) hebt `#hotbar`, `#fortbar`, `#yardbar`, `#tacbar`, `#oilbox`, `#console`, `#scorebox` per Id hervor: Ids und Elemente bleiben, aber ein Reiter, der gerade nicht offen ist, hat keine Flaeche. In S2 pruefen. (2) `winmgr.js` merkt Verschiebungen je Id in localStorage (`hf-ui-layout-v1`); alte Verschiebungen der Konsole wuerden die neue Lage verrutschen: die Konsole wird nicht mehr ziehbar und ihr Eintrag vergessen (`forget`). (3) `console.js` hebt die Konsole ueber die untere Leiste (`--hb-h`): in der neuen Anordnung abgeschaltet. (4) Die Canvas-Zahlen malen nach `offsetWidth`: kleinere Flaeche ist ok, aber die Schrift muss lesbar bleiben (Standbild pruefen). (5) Tests, die DOM-Ids der Konsole oder der Leisten lesen (`console-rt`, `hotbar`, `quicksell`, `wave-bar`, `tactics-ui`): Ids bleiben unveraendert.
