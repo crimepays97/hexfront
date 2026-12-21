@@ -1,5 +1,5 @@
 // @ts-ignore no type file
-import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS, armorOf } from "../public/sim.js";
+import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS, armorOf, penOf } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, workerPrice, townHolder, townValue, oilDemand, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
@@ -659,7 +659,7 @@ describe("guns always hit", () => {
         for (const e of ev) if (e.k === "fire" && e.u?.team === 0) shots++;
       }
       expect(shots).toBeGreaterThan(0);
-      expect((1e7 - b.units[1].hp) / Math.max(1, dm - armorOf(tgt))).toBeCloseTo(shots, 5) /* Panzerung (Ben 21.12.2026) */;
+      expect((1e7 - b.units[1].hp) / Math.max(1, dm - Math.max(0, armorOf(tgt) - penOf(t)))).toBeCloseTo(shots, 5) /* Panzerung (Ben 21.12.2026) */;
     }
   });
 });
@@ -679,7 +679,7 @@ describe("helicopter salvo", () => {
     expect(fires.length).toBe(6); // two salvos
     expect(fires[1] - fires[0]).toBeLessThan(10); // 0.1 s apart
     expect(fires[3] - fires[2]).toBeGreaterThan(25); // the pause
-    expect(1e6 - b.units[1].hp).toBe(6 * (20 - armorOf("kol"))); // Panzerung 10 (Ben 21.12.2026)
+    expect(1e6 - b.units[1].hp).toBe(6 * (20 - Math.max(0, armorOf("kol") - penOf("dro")))); // Panzerung 10 (Ben 21.12.2026)
   });
 });
 

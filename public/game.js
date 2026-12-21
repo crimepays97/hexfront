@@ -30,7 +30,7 @@ import{isDark,current as COL,loadColors,barColor,ui as uiCol,setFoeColor,newMatc
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{bossIn,bossBonusText}from'./houses.js';
-import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,armorOf,EMP,revealRadius,roofEye,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';
+import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,armorOf,penOf,EMP,revealRadius,roofEye,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';
 import{decoLayout}from'./city3d.js';
 import{HOUSE,houseCounts}from'./houses.js';
 setDecoSource((c)=>c&&c.length?decoLayout(c):null); // the decoration the vehicles meet (palms stand, barrels are flattened): the same list in every browser
@@ -59,6 +59,7 @@ import{FLAT_BELOW}from'./console.js';
 import{showBanner}from'./banner.js';
 import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd,setMatchAgain}from'./stats-view.js';
+import{createMinimap,drawMinimap}from'./minimap.js';
 import{DEMO}from'./menu-demo.js';
 import{runTally}from'./tally.js';
 import{runFinale,TITLE_AT}from'./finale.js';
@@ -207,6 +208,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagN
 if(CAMM>2&&(/^[wasdqerf]$/i.test(e.key)||/^Arrow/.test(e.key)||e.key==='Escape'))setCamMode(1,e.key!=='Escape')});
 addEventListener('wheel',()=>{if(CAMM>2)setCamMode(1,true)},{passive:true});
 cv.addEventListener('mousemove',e=>{if(CAMM>2&&e.buttons&&Math.hypot(e.movementX,e.movementY)>2)setCamMode(1,true)});
+createMinimap();function miniMap(b){drawMinimap({b:b&&S.ph==='bat'&&!b.over?b:null,L:LASTL,me:ME,fogAt,own:COL.own,foe:'#ff4a3a',lang:LANG})}
 function viewBtn(b){const ok=!!GAME&&!!b&&S.ph==='bat'&&!b.over&&!TALLY&&!HL&&!GUNV;if(!ok&&CAMM!==1)setCamMode(1,true);for(const m of[1,2,3,4])CAMBTN[m].hidden=!ok;if(!ok)return;
 const sig=LANG+MB.offsetWidth+'/'+innerWidth+'/'+[1,2,3,4].map(m=>CAMBTN[m].offsetWidth).join(',');if(sig!==VBSIG){VBSIG=sig;const de=LANG==='de',tx={1:['Normal','Normal'],2:['Analyse','Analysis'],3:['Action','Action'],4:['Kino','Cinema']},tt={1:['Normale Ansicht','Normal view'],2:['Modellansicht: hebt die Einheiten hervor','Model view: makes the units stand out'],3:['Die Kamera schwebt dorthin, wo gerade Schaden entsteht (sonst zur vordersten eigenen Einheit)','The camera floats to where damage happens (else to the foremost own unit)'],4:['Kinomodus: nahe Kamerafahrten und Detailsichten von Explosionen','Cinema: close camera runs and detail shots of explosions']};
 for(const m of[1,2,3,4]){const e=CAMBTN[m];e.textContent=tx[m][de?0:1];e.title=tt[m][de?0:1]}
@@ -814,7 +816,7 @@ function unitWindow(){if(FOLLOW!==null)return unitStats(null);const b=B(),u=SEL!
 const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
 const d=statsFor(b,u);
 const ent=u.t==='tux'?b.units.find(q=>q.id===u.pair)||u:u,mine=SEAT!==null&&u.team===ME&&(FORT_CARDS.includes(ent.t))&&ent.t!=='mgx'&&!(b.raze||[]).includes(ent.id)&&live(),back=mine?(ent.paid??cardPrice(ent.t))*RT.demolishBack:undefined,upc=mine&&FORT_KINDS.has(ent.t)&&!(b.fup||[]).some(f=>f.id===ent.id)?fortUpCost(ent):null;
-unitStats({name:cardName(u.w||u.t,LANG)+((ent.lv??1)>1?(LANG==='de'?' · Stufe ':' · level ')+ent.lv:''),id:u.id,raze:back,up:upc!=null?{to:(ent.lv??1)+1,cost:upc,can:b.money[ME]>=upc}:undefined,hp:u.hp,mh:u.mh,armor:armorOf(u.t),range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,shards:u.w==='smu'&&u.sh?u.sh:undefined,shardValue:RT.shardValue,follow:u.t!=='wire'&&!u.ghost,spawn:u.t==='tex'&&SEAT!==null&&u.team===ME&&!(u.cons>0)&&live()?(spawnExit(b,ME)===u?'on':'off'):undefined,base:b.exitSel?.[ME]===-1,boss:!!u.wait&&u.team===ME&&SEAT!==null&&live()},id=>order({type:'demolish',id}),followStart,id=>order({type:'exitsel',id}),id=>order({type:'fortup',id}),()=>{BPICK=true;msg('bpick')})}
+unitStats({name:cardName(u.w||u.t,LANG)+((ent.lv??1)>1?(LANG==='de'?' · Stufe ':' · level ')+ent.lv:''),id:u.id,raze:back,up:upc!=null?{to:(ent.lv??1)+1,cost:upc,can:b.money[ME]>=upc}:undefined,hp:u.hp,mh:u.mh,armor:armorOf(u.t==='sol'?u.w:u.t),pen:penOf(u.t),range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,shards:u.w==='smu'&&u.sh?u.sh:undefined,shardValue:RT.shardValue,follow:u.t!=='wire'&&!u.ghost,spawn:u.t==='tex'&&SEAT!==null&&u.team===ME&&!(u.cons>0)&&live()?(spawnExit(b,ME)===u?'on':'off'):undefined,base:b.exitSel?.[ME]===-1,boss:!!u.wait&&u.team===ME&&SEAT!==null&&live()},id=>order({type:'demolish',id}),followStart,id=>order({type:'exitsel',id}),id=>order({type:'fortup',id}),()=>{BPICK=true;msg('bpick')})}
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=statsFor(b,u).r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:sightOf(u,statsFor(B(),u))}:null}; // the fortified nest has no sight; the ring is the sight the simulation uses (range + 400, aircraft + 800)
 // a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top
@@ -851,7 +853,7 @@ if(v!==null&&v>0){CDE.textContent=String(v);CDE.hidden=false;CDE.classList.remov
 else{CDE.hidden=true;if(CDW){CDW=false;beep(true);showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400})}}}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='r'||e.key==='R')&&PLACING==='wire'){WROT=(WROT+1)&3;e.preventDefault();return}if(e.key==='Escape'){PLACING=null;YW=null;SEL=null;TSEL.clear();RSEL=null;for(const m of['langMenu','optMenu']){const el=$(m);if(el)el.hidden=true}ui()}});
 on('helpBtn','onclick',()=>{$('help').hidden=!$('help').hidden});
-on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o)o.hidden=true;$('langMenu').hidden=!$('langMenu').hidden});
+on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o&&!document.body.classList.contains('ui2'))o.hidden=true;$('langMenu').hidden=!$('langMenu').hidden});
 on('langMenu','onclick',e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}});
 addEventListener('click',e=>{if(!e.target.closest('#langBox')){const m=$('langMenu');if(m)m.hidden=true}});
 on('finAgain','onclick',()=>{if(S.ph==='over')send({type:'restart'})});
@@ -906,5 +908,5 @@ const FPSEL=document.body.appendChild(Object.assign(document.createElement('div'
 try{if(light){R.camFrame({shk:SHK+JSHK,boom:boomShake(B()),dt:cdt});bars(LASTL);bounties(LASTL);drawArrow();unitWindow()}else{if(document.body.classList.contains('endscene')&&!document.getElementById('svEnd')){document.body.classList.remove('endscene');R.finale(null);R.reset()}frameStep(dt);S.sites=siteList();healFx(B(),dt);lvlFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);camAuto(b,performance.now());{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)&&!(u.ghost&&u.team!==ME)):[];LASTL=L;
 R.frame({glows:glowList(b),fac:b?b.factions:null,tun:tunView(b),radar:radarView(b,now),fires:b?b.fires:null,fogAt,TR,S,ME,city:b?b.city:null,dc:b?b.dc:null,hz:b?b.hz:null,hk:SEAT===null?null:ME,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,fallout:b?b.fallout:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,marks:tacMarks(),ghost:ghost(),ghost2:ghost2()});bars(L);bounties(L);drawArrow();markUi();tacUi();unitWindow();countdownUi();pauseUi();
 pickSounds();stepSounds();driveSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat,b.airLv,b.methLv||[0,0],b.factLv||[0,0],b.air||[false,false]].map(fogMask):undefined,b?.factions);
-if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}}catch(err){console.error(err);loopFail(err)}
+if(now-LUI>250){LUI=now;botTurn();TUT.update();ui();miniMap(b)}}}catch(err){console.error(err);loopFail(err)}
 if(!light){SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0}yardPos();requestAnimationFrame(loop)})();

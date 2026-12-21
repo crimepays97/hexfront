@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>No Man's Table — UI-Vorschlag Runde 2 (Mock)</title>
+<style>
+:root{--glass:rgba(20,16,12,.72);--glass2:rgba(34,28,21,.78);--hair:rgba(232,214,168,.16);--hair2:rgba(232,214,168,.34);--txt:#f2ead2;--dim:#a39877;--gold:#e9c978;--t1:#4cc57e;--t2:#e9ae45;--t3:#d9705a;--t4:#a98be6;--own:#6db7ff;--foe:#ff7f74}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#14100c;color:var(--txt);font-family:Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+.ctl{display:flex;gap:6px;align-items:center;font-size:13px}
+.ctl button{background:#2a2118;color:var(--txt);border:1px solid #5d4a2a;padding:6px 14px;cursor:pointer;font:inherit}
+.ctl button.on{background:#6b5326;border-color:var(--gold);color:#fff3cf}
+.ctl .hint{color:var(--dim);margin-left:8px}
+.stage{position:relative;width:1280px;height:720px;overflow:hidden;background:#000 url(szene.jpg) 0 0/1280px 720px no-repeat;display:none;user-select:none}
+.stage.on{display:block}
+#sI{background:url(ist.jpg) 0 0/1280px 720px no-repeat}
+.abs{position:absolute}
+.glass{background:var(--glass);backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px);border:1px solid var(--hair);border-radius:6px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+/* Kopf: kein Balken, nur ein Schleier; Zahlen ohne Kasten */
+.scrim{left:0;top:0;width:1280px;height:64px;background:linear-gradient(rgba(8,6,4,.62),rgba(8,6,4,0))}
+.res{left:16px;top:10px;display:flex;gap:22px;align-items:center}
+.res .it{display:flex;align-items:center;gap:8px}
+.res .ico{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#1b140c}
+.res .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1}
+.res .r{font-size:11px;color:var(--dim);margin-left:2px;line-height:1.1}
+.res .sepv{width:1px;height:22px;background:var(--hair)}
+.pill{left:490px;top:8px;width:300px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:12px}
+.pill .a{color:var(--own);font-weight:700}.pill .b{color:var(--foe);font-weight:700}
+.pill .clock{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.pill .bar{position:absolute;left:24px;right:24px;bottom:-5px;height:3px;background:rgba(255,255,255,.14);border-radius:2px}
+.pill .bar::after{content:'';position:absolute;left:50%;top:-2px;width:1px;height:7px;background:var(--gold)}
+.sub{left:490px;top:50px;width:300px;text-align:center;font-size:10px;color:#e8dcb8;letter-spacing:.08em;text-shadow:0 1px 3px #000,0 0 6px #000}
+.sys{right:14px;top:9px;display:flex;gap:6px}
+.gb{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:var(--txt);background:rgba(20,16,12,.55);border:1px solid var(--hair);cursor:pointer}
+.gb:hover,.gb.on{border-color:var(--gold);color:var(--gold)}
+.gb.w{width:auto;border-radius:16px;padding:0 12px;font-size:11px;letter-spacing:.05em}
+.gb.dev{border-style:dashed;color:var(--dim)}
+/* Karten */
+.card{flex:none;position:relative;cursor:pointer;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.28);transition:transform .12s}
+.card:hover{transform:translateY(-3px);outline:1px solid var(--gold)}
+.card .art{background-image:url(ist.jpg);background-repeat:no-repeat}
+.card .tier{position:absolute;left:0;right:0;top:0;height:3px;background:var(--tc,#888)}
+.card .nm{font-size:10px;color:var(--dim);text-align:center;padding:3px 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .pr{font-size:12.5px;font-weight:600;text-align:center;padding:1px 0 4px;font-variant-numeric:tabular-nums}
+.card .hk{position:absolute;left:3px;top:6px;font-size:9px;color:var(--txt);background:rgba(0,0,0,.55);border-radius:3px;padding:0 4px}
+.card .bd{position:absolute;right:3px;top:6px;font-size:9px;color:#a9d6ff;background:rgba(0,0,0,.55);border-radius:3px;padding:0 4px}
+.card.lock{opacity:.4;filter:grayscale(.8)}
+.t1{--tc:var(--t1)}.t2{--tc:var(--t2)}.t3{--tc:var(--t3)}.t4{--tc:var(--t4)}.t0{--tc:#6f6244}
+.row{display:none;align-items:flex-end}.row.on{display:flex}
+.sp{width:12px;flex:none}
+#tip{position:absolute;display:none;width:220px;padding:8px 10px;font-size:11px;line-height:1.35;z-index:9;pointer-events:none}
+#tip h4{font-size:13px;color:var(--gold);margin-bottom:2px}#tip .m{color:var(--dim);font-size:10px;margin-top:4px}
+/* Variante B: Konsole */
+.consB{left:8px;bottom:8px;width:1264px;height:136px;padding:10px;display:flex;gap:12px;border-radius:8px}
+.mm{position:relative;width:208px;height:116px;border-radius:5px;overflow:hidden;background:#0b0907;border:1px solid var(--hair2);flex:none;perspective:420px}
+.mm canvas{position:absolute;inset:0;width:100%;height:100%;transform:rotateX(14deg) scale(1.06);transform-origin:50% 100%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.6))}
+.rail{display:flex;flex-direction:column;gap:2px;width:112px;flex:none}
+.rail .tb{display:flex;align-items:center;gap:8px;height:27px;padding:0 10px;border-radius:4px;font-size:12px;color:var(--dim);cursor:pointer;border-left:2px solid transparent}
+.rail .tb .k{margin-left:auto;font-size:9px;border:1px solid var(--hair);border-radius:3px;padding:0 4px}
+.rail .tb .c{font-size:10px;color:var(--dim)}
+.rail .tb.on{background:rgba(233,201,120,.1);color:var(--gold);border-left-color:var(--gold)}
+.rail .tb:hover{color:var(--txt)}
+.cardsB{flex:1;align-items:flex-end;gap:4px;padding-top:4px}
+.right{display:flex;flex-direction:column;gap:8px;width:96px;flex:none;justify-content:flex-end}
+.right .grp{display:flex;gap:4px;flex-wrap:wrap}
+.right .lb{font-size:9px;color:var(--dim);letter-spacing:.1em;margin-bottom:3px}
+.right .gb{width:28px;height:28px;border-radius:5px;font-size:11px}
+/* Variante C: Dock */
+.mmC{left:12px;bottom:12px;width:236px;height:128px;border-radius:12px;padding:6px}
+.mmC .mm{width:100%;height:100%;border:0;border-radius:8px}
+.segC{left:50%;transform:translateX(-50%);bottom:122px;display:flex;gap:2px;padding:3px;border-radius:18px}
+.segC .tb{padding:5px 16px;border-radius:15px;font-size:12px;color:var(--dim);cursor:pointer;display:flex;gap:7px;align-items:center}
+.segC .tb .k{font-size:9px;opacity:.7}
+.segC .tb.on{background:rgba(233,201,120,.16);color:var(--gold)}
+.dockC{left:268px;bottom:12px;width:880px;height:100px;border-radius:10px;padding:8px 10px;display:flex;align-items:flex-end;justify-content:center;gap:6px}
+.sideC{right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px}
+.sideC .lb{font-size:9px;color:var(--dim);letter-spacing:.1em}
+.sideC .gb{width:30px;height:30px}
+.zones{position:absolute;inset:0;pointer-events:none;display:none}
+body.zonen .zones{display:block}
+.z{position:absolute;border:2px dashed;font-size:11px;font-weight:700;padding:1px 5px}
+.z.w{border-color:#ffb62e;color:#ffb62e;background:rgba(255,182,46,.1)}.z.k{border-color:#6db7ff;color:#6db7ff;background:rgba(109,183,255,.1)}.z.s{border-color:#ff8a80;color:#ff8a80;background:rgba(255,138,128,.1)}.z.v{border-color:#6fe39a;color:#6fe39a;background:rgba(111,227,154,.1)}
+.legend{width:1280px;font-size:12px;color:var(--dim);line-height:1.5}.legend b{color:var(--txt)}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <button data-v="B" class="on">Variante B · Konsole</button><button data-v="C">Variante C · Dock</button><button data-v="I">Ist-Stand</button><button id="bZ">Zonen</button>
+  <span class="hint">Tasten 1–4 wechseln die Reiter. Maus über Karte = Tooltip. Mock ohne Spielcode.</span>
+</div>
+
+<div class="stage on" id="sB"></div>
+<div class="stage" id="sC"></div>
+<div class="stage" id="sI"></div>
+
+<div class="legend">
+  <b>Was anders ist als in Runde 1:</b> keine Messing-Rahmen und Eckschrauben mehr, nur dünne Haarlinien auf mattem Glas. Zahlen ohne Kästen, ohne LED-Schrift. Gold nur für „aktiv“ und „ausgewählt“. Kartenbilder ohne Einzelrahmen, Tierfarbe als schmale Linie oben. Weniger Großbuchstaben, mehr Größenunterschied: wichtige Zahlen groß, Beschriftungen klein und gedämpft.<br>
+  <b>B Konsole:</b> ein durchgehendes Pult unten (Minimap links, Reiter als Liste, Karten, rechts Ansicht und Strategie). <b>C Dock:</b> nichts hängt zusammen: schwebende Minimap, Reiter als Umschalter über den Karten, schmale Seitenleiste.
+</div>
+
+<script>
+const U=[['Arbeiter','20 K','',1,83,354,'Q'],['Sturmsoldat','60 K','',1,208,354,'W'],['Grenadier','100 K','',1,300,354,'E'],'|',['Scharfschütze','130 K','',2,83,445,'R'],['Javelin','250 K','10',2,175,445,'T'],['Sanitäts-LKW','150 K','',2,266,445,'Z'],'|',['Mosquito','500 K','40',3,83,536,'A'],['Kampfpanzer','530 K','40',3,175,536,'S'],['Cobra','620 K','50',3,266,536,'D'],'|',['Mastodon','1.600 K','125',4,83,627,'F'],['Bomber','2.000 K','150',4,175,627,'G']];
+const G=[['Hauptgebäude','Forschung','',0,716,500,'Q'],['Ölbohrturm','250 K','',0,815,500,'W'],['Chipfabrik','150 K','',0,906,500,'E'],['Satellitenstation','500 K','',0,996,500,'R','lock'],['Fahrzeugfabrik','250 K','',0,1087,500,'T'],['Flugplatz','250 K','',0,1178,500,'Z']];
+const F=[['Artillerie','430 K','0/3',0,617,624,'Q','lock'],['MG-Nest','220 K','0/3',0,708,624,'W'],['Panzerabwehr','270 K','0/3',0,797,624,'E','lock'],['Sammellager','100 K','0/3',0,889,624,'R'],['Stacheldraht','40 K','0/3',0,980,624,'T']];
+const T=[['Luftschlag','250 K','',0,1088,626,'Q'],['EMP','250 K','',0,1178,626,'W']];
+const LISTS=[U,G,F,T];
+function cards(list,w,id){const s=w/84,h=Math.round(46*s);return list.map(c=>{if(c==='|')return '<div class="sp"></div>';const [n,p,x,t,ax,ay,k,lock]=c;
+ return `<div class="card t${t}${lock?' lock':''}" style="width:${w}px" data-n="${n}" data-p="${p}" data-x="${x}"><div class="tier"></div><div class="art" style="height:${h}px;background-size:${1280*s}px ${720*s}px;background-position:-${(ax+2)*s}px -${(ay+2)*s}px"></div><span class="hk">${k}</span>${x?`<span class="bd">${/\//.test(x)?x:'▣ '+x}</span>`:''}<div class="nm">${n}</div><div class="pr">${p}</div></div>`}).join('')}
+const topHtml=`<div class="abs scrim"></div>
+<div class="abs res">
+ <div class="it"><span class="ico" style="background:#f0b63a">$</span><span class="v">260.800</span><span class="r">+1.500<br>pro s</span></div><span class="sepv"></span>
+ <div class="it"><span class="ico" style="background:#d99a4a">●</span><span class="v">200</span><span class="r">+0</span></div><span class="sepv"></span>
+ <div class="it"><span class="ico" style="background:#9ad0ff">▣</span><span class="v">0</span><span class="r">+0</span></div></div>
+<div class="abs glass pill"><span class="a">● Ada</span><span class="clock">29:53</span><span class="b">Bot (leicht) ●</span><div class="bar"></div></div>
+<div class="abs sub">HÄUSER 0 : 0 · PUNKTE 0 / 4000</div>
+<div class="abs sys"><div class="gb w">Grafik: Normal ▾</div><div class="gb w">DE ▾</div><div class="gb w dev" title="nur Testsystem">Test ▾</div><div class="gb">▶</div><div class="gb">♪</div><div class="gb">⚙</div><div class="gb">?</div></div>`;
+const TABS=[['Einheiten','0/30'],['Gebäude',''],['Befestigungen','0/10'],['Taktik','']];
+document.getElementById('sB').innerHTML=topHtml+`
+<div class="abs glass consB">
+ <div class="mm"><canvas class="mmc" width="464" height="232"></canvas></div>
+ <div class="rail">${TABS.map((t,i)=>`<div class="tb${i?'':' on'}" data-t="${i}"><span>${t[0]}</span><span class="c">${t[1]}</span><span class="k">${i+1}</span></div>`).join('')}</div>
+ <div class="cardsB">${LISTS.map((l,i)=>`<div class="row${i?'':' on'}" data-r="${i}" style="gap:4px">${cards(l,i==0?62:78)}</div>`).join('')}</div>
+ <div class="right"><div><div class="lb">ANSICHT</div><div class="grp"><div class="gb on">N</div><div class="gb">A</div><div class="gb">⚡</div><div class="gb">▭</div></div></div>
+  <div><div class="lb">STRATEGIE</div><div class="grp"><div class="gb on">◈</div><div class="gb">⌂</div><div class="gb">⇧</div></div></div></div>
+</div>
+<div class="zones"><div class="z w" style="left:10px;top:6px;width:290px;height:40px">GELD</div><div class="z s" style="left:486px;top:4px;width:308px;height:60px">SPIELSTAND</div><div class="z v" style="left:900px;top:6px;width:372px;height:40px">SYSTEM</div><div class="z k" style="left:6px;top:576px;width:1268px;height:138px">EIN PULT: Überblick · Reiter · Karten · Ansicht</div></div>`;
+document.getElementById('sC').innerHTML=topHtml+`
+<div class="abs glass mmC"><div class="mm"><canvas class="mmc" width="464" height="232"></canvas></div></div>
+<div class="abs glass segC">${TABS.map((t,i)=>`<div class="tb${i?'':' on'}" data-t="${i}"><span>${t[0]}</span><span class="k">${i+1}</span></div>`).join('')}</div>
+<div class="abs glass dockC">${LISTS.map((l,i)=>`<div class="row${i?'':' on'}" data-r="${i}" style="gap:5px;justify-content:center">${cards(l,i==0?70:80)}</div>`).join('')}</div>
+<div class="abs glass sideC"><div class="lb">ANSICHT</div><div class="gb on">N</div><div class="gb">A</div><div class="gb">⚡</div><div class="gb">▭</div><div class="lb">PLAN</div><div class="gb on">◈</div><div class="gb">⌂</div><div class="gb">⇧</div></div>
+<div class="zones"><div class="z w" style="left:10px;top:6px;width:290px;height:40px">GELD</div><div class="z s" style="left:486px;top:4px;width:308px;height:60px">SPIELSTAND</div><div class="z v" style="left:900px;top:6px;width:372px;height:40px">SYSTEM</div><div class="z k" style="left:262px;top:546px;width:892px;height:168px">KAUFEN: Umschalter + Dock</div><div class="z s" style="left:8px;top:578px;width:244px;height:136px">ÜBERBLICK</div><div class="z v" style="left:1214px;top:420px;width:58px;height:294px">ANSICHT</div></div>`;
+document.getElementById('sI').innerHTML='';
+// Minimap
+document.querySelectorAll('.mmc').forEach(c=>{const g=c.getContext('2d'),W=c.width,H=c.height;let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ g.fillStyle='#17120c';g.fillRect(0,0,W,H);const X=u=>16+u*(W-32),Y=v=>16+v*(H-32);
+ g.strokeStyle='rgba(233,214,168,.5)';g.lineWidth=2;g.beginPath();g.roundRect(X(0),Y(0),X(1)-X(0),Y(1)-Y(0),12);g.stroke();
+ g.fillStyle='rgba(80,140,230,.13)';g.fillRect(X(0)+1,Y(0)+1,X(.17)-X(0),Y(1)-Y(0)-2);g.fillStyle='rgba(230,90,80,.11)';g.fillRect(X(.84),Y(0)+1,X(1)-X(.84)-1,Y(1)-Y(0)-2);
+ g.strokeStyle='rgba(214,190,140,.5)';g.lineWidth=1.2;for(let i=0;i<150;i++){g.strokeRect(X(.42+r()*.2),Y(.05+r()*.9),6+r()*8,5+r()*7)}
+ const dots=[[.2,.3,2],[.22,.5,2],[.24,.62,2],[.27,.42,3],[.3,.55,3],[.33,.35,4],[.36,.6,6],[.31,.7,2],[.4,.45,3]];
+ dots.forEach(([u,v,rr])=>{const x=X(u),y=Y(v);const gr=g.createRadialGradient(x,y,0,x,y,rr*4);gr.addColorStop(0,'rgba(130,195,255,.95)');gr.addColorStop(.35,'rgba(90,169,255,.5)');gr.addColorStop(1,'rgba(90,169,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rr*4,0,7);g.fill();g.fillStyle='#e0f0ff';g.beginPath();g.arc(x,y,rr*1.1,0,7);g.fill()});
+ [[.52,.35,3],[.55,.5,2],[.5,.58,2]].forEach(([u,v,rr])=>{const x=X(u),y=Y(v);const gr=g.createRadialGradient(x,y,0,x,y,rr*4);gr.addColorStop(0,'rgba(255,125,115,.95)');gr.addColorStop(1,'rgba(255,90,80,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rr*4,0,7);g.fill();g.fillStyle='#ffd9d4';g.beginPath();g.arc(x,y,rr*1.1,0,7);g.fill()});
+ const f=document.createElement('canvas');f.width=W;f.height=H;const q=f.getContext('2d');q.fillStyle='rgba(8,6,4,.72)';q.fillRect(0,0,W,H);q.globalCompositeOperation='destination-out';
+ [[.09,.5,.2],...dots.map(([u,v,rr])=>[u,v,.07+rr*.012])].forEach(([u,v,rr])=>{const x=X(u),y=Y(v),R=rr*W*.55;const gr=q.createRadialGradient(x,y,R*.4,x,y,R);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gr;q.beginPath();q.arc(x,y,R,0,7);q.fill()});
+ g.drawImage(f,0,0);g.strokeStyle='rgba(255,243,207,.9)';g.lineWidth=2.4;g.beginPath();g.moveTo(X(.12),Y(.12));g.lineTo(X(.62),Y(.12));g.lineTo(X(.7),Y(.88));g.lineTo(X(.04),Y(.88));g.closePath();g.stroke();});
+// Bedienung
+function sel(i){document.querySelectorAll('.tb[data-t]').forEach(t=>t.classList.toggle('on',+t.dataset.t===i));document.querySelectorAll('.row[data-r]').forEach(r=>r.classList.toggle('on',+r.dataset.r===i))}
+document.querySelectorAll('.tb[data-t]').forEach(t=>t.onclick=()=>sel(+t.dataset.t));addEventListener('keydown',e=>{if('1234'.includes(e.key))sel(+e.key-1)});
+document.querySelectorAll('.ctl button[data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.ctl button[data-v]').forEach(x=>x.classList.toggle('on',x===b));['B','C','I'].forEach(v=>document.getElementById('s'+v).classList.toggle('on',v===b.dataset.v))});
+bZ.onclick=()=>{document.body.classList.toggle('zonen');bZ.classList.toggle('on')};
+const tip=document.createElement('div');tip.id='tip';tip.className='glass';document.body.appendChild(tip);
+document.addEventListener('mousemove',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c){tip.style.display='none';return}
+ tip.innerHTML=`<h4>${c.dataset.n}</h4>Preis ${c.dataset.p}${c.dataset.x&&!/\//.test(c.dataset.x)?' · Chips '+c.dataset.x:''}<div class="m">Hier stehen Werte, Beschreibung und Konter. Beispiel-Tooltip, Inhalt kommt aus dem Spiel.</div>`;
+ tip.style.position='fixed';tip.style.left=Math.min(e.clientX+14,innerWidth-240)+'px';tip.style.top=Math.max(8,e.clientY-110)+'px';tip.style.display='block'});
+const hv=location.hash.slice(1);if(hv)document.querySelector('.ctl button[data-v="'+hv+'"]')?.click();
+</script>
+</body>
+</html>

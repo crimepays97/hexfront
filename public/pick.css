@@ -117,3 +117,14 @@
 #pick .fc-b[data-fac="cartel"] .fc-u b{color:#fff}
 #pick .fc-u>span::before{content:none}
 #pick .fc-b[data-fac]:not(.fc-lock) .fc-u>span{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7)}
+/* V551 (Bene 23.12.2026): a battle scene of the strike behind each card of the tactic choice (public/img/tactic/*.jpg, made with tools/faction-scenes/hero-defs3.js) */
+#tacpick .tp-c[data-tac]{background-color:#0b0f14;background-size:cover;background-position:center top;background-repeat:no-repeat}
+#tacpick .tp-c[data-tac="strike"]{background-image:linear-gradient(180deg,rgba(6,10,16,.35) 0,rgba(6,10,16,.55) 42%,rgba(6,10,16,.9) 100%),url(/img/tactic/strike.jpg)}
+#tacpick .tp-c[data-tac="strike"][aria-checked="true"]{background-image:linear-gradient(180deg,rgba(40,30,10,.18) 0,rgba(30,24,10,.45) 42%,rgba(30,24,10,.88) 100%),url(/img/tactic/strike.jpg)}
+#tacpick .tp-c[data-tac="emp"]{background-image:linear-gradient(180deg,rgba(6,10,16,.35) 0,rgba(6,10,16,.55) 42%,rgba(6,10,16,.9) 100%),url(/img/tactic/emp.jpg)}
+#tacpick .tp-c[data-tac="emp"][aria-checked="true"]{background-image:linear-gradient(180deg,rgba(40,30,10,.18) 0,rgba(30,24,10,.45) 42%,rgba(30,24,10,.88) 100%),url(/img/tactic/emp.jpg)}
+#tacpick .tp-c[data-tac="gunship"]{background-image:linear-gradient(180deg,rgba(6,10,16,.35) 0,rgba(6,10,16,.55) 42%,rgba(6,10,16,.9) 100%),url(/img/tactic/gunship.jpg)}
+#tacpick .tp-c[data-tac="gunship"][aria-checked="true"]{background-image:linear-gradient(180deg,rgba(40,30,10,.18) 0,rgba(30,24,10,.45) 42%,rgba(30,24,10,.88) 100%),url(/img/tactic/gunship.jpg)}
+#tacpick .tp-c[data-tac="nuke"]{background-image:linear-gradient(180deg,rgba(6,10,16,.35) 0,rgba(6,10,16,.55) 42%,rgba(6,10,16,.9) 100%),url(/img/tactic/nuke.jpg)}
+#tacpick .tp-c[data-tac="nuke"][aria-checked="true"]{background-image:linear-gradient(180deg,rgba(40,30,10,.18) 0,rgba(30,24,10,.45) 42%,rgba(30,24,10,.88) 100%),url(/img/tactic/nuke.jpg)}
+#tacpick .tp-c[data-tac] .tp-n,#tacpick .tp-c[data-tac] .tp-d,#tacpick .tp-c[data-tac] .tp-m{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7)}

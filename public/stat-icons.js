@@ -1,9 +1,10 @@
 // stat-icons.js - the small line symbols next to every unit number (card window, unit overview, window of a clicked unit).
-// One shared set of 21 symbols (16 x 16, square joins, stroke in currentColor): statIcon('hp') gives an inline SVG that takes the colour of its text.
+// One shared set of 22 symbols (16 x 16, square joins, stroke in currentColor): statIcon('hp') gives an inline SVG that takes the colour of its text.
 // Approved by Ben 21.12.2026 (sheet: stat-icons.html in the work folder). Words: de + en only.
 const PATHS = {
   hp: 'M6 2h4v4h4v4h-4v4H6v-4H2V6h4z',
   armor: 'M8 1.5 13.5 3.5v4.3c0 3.1-2.3 5.4-5.5 6.7C4.8 13.2 2.5 10.9 2.5 7.8V3.5z',
+  pen: 'M5.5 14.5h5 M6 14.5V8h4v6.5 M6 8c0-2.8 1.1-4.8 2-6.5.9 1.7 2 3.7 2 6.5 M6 11h4', // cartridge (Bene 23.12.2026, Durchschlag)
   dmg: 'M8 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M8 1v4 M8 11v4 M1 8h4 M11 8h4', // crosshair (Ben 21.12.2026)
   cd: 'M6 1.5h4 M8 1.5v2 M8 14.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z M8 9V6',
   range: 'M2 13.5C3.5 6 10 3.5 13.5 11 M13.5 11l-3.1-.9 M13.5 11l.6-3.2', // arrow flying in an arc (Ben 21.12.2026)
@@ -36,6 +37,7 @@ export function statIcon(key, size = 13) {
 const HINTS = {
   hp: ['Leben', 'Life', 'Wie viel Schaden die Einheit aushält.', 'How much damage the unit can take.'],
   armor: ['Panzerung', 'Armor', 'Nimmt jedem Treffer einen festen Betrag ab.', 'Takes a fixed amount off every hit.'],
+  pen: ['Durchschlag', 'Penetration', 'Hebt so viel Panzerung des Ziels auf.', 'Cancels that much of the target\'s armor.'],
   dmg: ['Schaden', 'Damage', 'Schaden pro Treffer bzw. Schuss.', 'Damage per hit or shot.'],
   cd: ['Feuerpause', 'Cooldown', 'Zeit zwischen zwei Schüssen.', 'Time between two shots.'],
   range: ['Reichweite', 'Range', 'So weit kann die Einheit schießen.', 'How far the unit can shoot.'],

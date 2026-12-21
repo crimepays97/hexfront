@@ -1,60 +1,10 @@
-// faction-logos.js - the emblems of the factions (viewBox 0 0 128 128, one colour: currentColor, parts in several strengths).
-// Drawn for the identity of each side (Bene 22.12.2026): Terra Firma = a leaf of circuit traces in a western shield with wings; Krasny = a cog with a drop of oil
-// (the star cut out of it) in front of crossed shells; Cartel = a cut diamond pierced by a dagger in a notched rhombus; Rebels = a farmhouse under a rising sun, rifle and shovel crossed behind.
-const P = (n) => +n.toFixed(2);
-const polar = (r, a) => [64 + r * Math.cos(a), 64 + r * Math.sin(a)];
-const star = (cx, cy, R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / n, k = i % 2 ? r : R; return `${i ? 'L' : 'M'}${P(cx + k * Math.cos(a))} ${P(cy + k * Math.sin(a))}`; }).join('') + 'Z';
-const cog = (n, ro, ri) => { // a cog: n teeth, flat tops, slanted flanks
-  const a = (Math.PI * 2) / n, pts = [];
-  for (let i = 0; i < n; i++) for (const [r, f] of [[ri, 0], [ro, 0.14], [ro, 0.38], [ri, 0.52]]) pts.push(polar(r, (i + f) * a));
-  return 'M' + pts.map(([x, y]) => `${P(x)} ${P(y)}`).join('L') + 'Z';
-};
-const hole = (r) => `M${64 - r} 64a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-
-const wing = '<path d="M27 34 4 24l8 16 14 6zM27 50 2 44l8 16 16 2zM28 66 5 66l9 14 15-2zM30 82 12 90l10 10 11-8z" fill="currentColor"/>';
-const aegis =
-  `<g>${wing}</g><g transform="matrix(-1 0 0 1 128 0)">${wing}</g>` +
-  '<path d="M64 12 100 24v38c0 26-16 42-36 54C44 104 28 88 28 62V24z" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>' +
-  '<path d="M64 20 94 29v33c0 22-14 36-30 46C48 98 34 84 34 62V29z" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/>' +
-  '<path d="M64 84C46 72 44 48 64 30c20 18 18 42 0 54z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>' +
-  '<path d="M64 92V42M64 74 52 62v-8M64 74 76 62v-8M64 60l-7-6M64 60l7-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '<circle cx="52" cy="51" r="3.2" fill="currentColor"/><circle cx="76" cy="51" r="3.2" fill="currentColor"/><circle cx="64" cy="38" r="3.4" fill="currentColor"/><circle cx="56" cy="52" r="2.2" fill="currentColor"/><circle cx="72" cy="52" r="2.2" fill="currentColor"/>' +
-  '<path d="M44 96 64 106 84 96" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter"/>';
-
-const stubs = [-45, 45].map((d) => `<g transform="rotate(${d} 64 64)"><path d="M64-8c5 7 8 14 8 21v15H56V13c0-7 3-14 8-21z" fill="currentColor" fill-opacity=".95"/><path d="M56 21h16" stroke="currentColor" stroke-width="2" opacity=".55"/><path d="M55 100h18v30H55z" fill="currentColor" fill-opacity=".95"/><path d="M55 108h18M55 124h18" stroke="currentColor" stroke-width="2.4" opacity=".55"/></g>`).join('');
-const krasnyMark =
-  stubs +
-  `<path d="${cog(20, 51, 43)}${hole(35)}" fill="currentColor" fill-rule="evenodd"/>` +
-  '<circle cx="64" cy="64" r="31" fill="currentColor" fill-opacity=".12"/>' +
-  `<path d="M64 31c6 13 20 24 20 42 0 13-9 21-20 21S44 86 44 73c0-18 14-29 20-42z${star(64, 75, 13.5, 5.6)}" fill="currentColor" fill-rule="evenodd"/>` +
-  '<path d="M52 56c3-6 7-10 10-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>';
-
-// below the cog a ribbon with the name in Cyrillic letters (Bene 22.12.2026): the emblem sits a little higher and smaller
-const krasny =
-  `<g transform="translate(64 55) scale(.84) translate(-64 -64)">${krasnyMark}</g>` +
-  '<path d="M4 99H124L118 110.500 124 122H4L10 110.500z" fill="currentColor"/><path d="M9 102H119M9 119H119" stroke="#14110a" stroke-width=".9" opacity=".45"/>' +
-  '<text x="64" y="115.200" text-anchor="middle" textLength="98" lengthAdjust="spacingAndGlyphs" font-family="Bahnschrift,\'Arial Narrow\',Arial,sans-serif" font-weight="900" font-size="13" fill="#14110a">КРАСНЫЙ ВЕКТОР</text>';
-
-const cartel =
-  '<path d="M64 4 124 64 64 124 4 64z" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="3.5" stroke-linejoin="miter"/>' +
-  '<path d="M64 14 114 64 64 114 14 64z" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/>' +
-  '<g fill="currentColor"><rect x="60.500" y="1" width="7" height="7"/><rect x="60.500" y="120" width="7" height="7"/><rect x="0" y="60.500" width="7" height="7"/><rect x="121" y="60.500" width="7" height="7"/></g>' +
-  '<path d="M38 56 52 42H76L90 56 64 92z" fill="currentColor" fill-opacity=".28" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>' +
-  '<path d="M38 56H90M52 42 58 56 64 92 70 56 76 42M58 56 64 42 70 56" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" opacity=".85"/>' +
-  '<path d="M60 36h8L64 106z" fill="currentColor"/><path d="M63.200 40h1.600v50h-1.600z" fill="#000" opacity=".28"/>' +
-  '<path d="M46 31q18 6 36 0v6q-18 6-36 0z" fill="currentColor"/><path d="M62 20h4v11h-4z" fill="currentColor"/><circle cx="64" cy="17" r="4" fill="currentColor"/>';
-
-const rifle = '<path d="M8 61h60v6H8zM6 58h4v3H6zM68 57h26v12H68zM94 60l24 6v9l-24-5zM74 69h9l5 18h-9zM90 69h6v10h-6z" fill="currentColor"/>';
-const shovel = '<path d="M20 62h74v4H20zM12 56h8v16h-8zM92 55q26 0 26 9t-26 9z" fill="currentColor"/>';
-const freedom =
-  '<circle cx="64" cy="64" r="58" fill="none" stroke="currentColor" stroke-width="4.5" stroke-dasharray="104 9.5" transform="rotate(-96 64 64)"/>' +
-  '<circle cx="64" cy="64" r="52" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 6.5" opacity=".55"/>' +
-  `<g><g transform="translate(21 66) rotate(82) scale(.62) translate(-64 -64)">${rifle}</g><g transform="translate(107 66) rotate(98) scale(.62) translate(-64 -64)">${shovel}</g></g>` +
-  '<circle cx="64" cy="62" r="25" fill="currentColor" fill-opacity=".3"/>' +
-  Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.08 + i * 0.105), [x1, y1] = [64 + 29 * Math.cos(a), 62 + 29 * Math.sin(a)], [x2, y2] = [64 + 38 * Math.cos(a), 62 + 38 * Math.sin(a)]; return `<path d="M${P(x1)} ${P(y1)}L${P(x2)} ${P(y2)}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`; }).join('') +
-  '<path d="M30 98V70L64 44l34 26v28zM58 98V84a6 6 0 0 1 12 0v14zM38 76h10v10H38zM80 76h10v10H80z" fill="currentColor" fill-rule="evenodd"/>' +
-  '' +
-  '<path d="M82 52V41h8v17z" fill="currentColor"/>';
-
+// faction-logos.js - the emblems of the factions (viewBox 0 0 128 128, one colour: currentColor).
+// New set (Bene/Ben 22.12.2026, V553): one frame per faction (shield, rhombus, cog, tunnel circle), stroke 4, hairline 1.5 at 50 %, motif full plus a 16-30 % tint,
+// finest detail from 2.4, no text, mirror-symmetric. Source and contact sheet: docs/packages/embleme/.
+// Terra Firma = shield with star row and two chevrons; Cartel = rhombus with crown over skull and a coin each side; Krasny = cog ring with a derrick (star as tip); Rebels = tunnel portal of three arches, sun below, star above, dashed circle. AURORA keeps the old eye.
+const aegis = `<path d="M64 8 106 21V60C106 87 89 105 64 120 39 105 22 87 22 60V21z" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M64 17 98 27.500V60C98 82 84 97 64 109 44 97 30 82 30 60V27.500z" fill="none" stroke="currentColor" stroke-width="1.500" opacity=".5"/><path d="M30 45H98" stroke="currentColor" stroke-width="2" opacity=".6"/><path d="M64 23L66.47 29.6L73.51 29.91L67.99 34.3L69.88 41.09L64 37.2L58.12 41.09L60.01 34.3L54.49 29.91L61.53 29.6Z" fill="currentColor"/><path d="M44 29L45.23 32.3L48.76 32.45L46 34.65L46.94 38.05L44 36.1L41.06 38.05L42 34.65L39.24 32.45L42.77 32.3ZM0 0" fill="currentColor"/><path d="M84 29L85.23 32.3L88.76 32.45L86 34.65L86.94 38.05L84 36.1L81.06 38.05L82 34.65L79.24 32.45L82.77 32.3Z" fill="currentColor"/><path d="M36 77 64 59 92 77" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="miter" stroke-linecap="butt"/><path d="M46 94 64 82 82 94" fill="none" stroke="currentColor" stroke-width="5.500" stroke-linejoin="miter" opacity=".62"/>`;
+const cartel = `<path d="M64 4 124 64 64 124 4 64z" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="4" stroke-linejoin="miter"/><path d="M64 14 114 64 64 114 14 64z" fill="none" stroke="currentColor" stroke-width="1.500" opacity=".5"/><g fill="currentColor"><rect x="60.500" y="1" width="7" height="7"/><rect x="60.500" y="120" width="7" height="7"/><rect x="0" y="60.500" width="7" height="7"/><rect x="121" y="60.500" width="7" height="7"/></g><path d="M46 37V23l9 8 9-13 9 13 9-8v14z" fill="currentColor"/><g fill="currentColor"><circle cx="46" cy="21" r="2.600"/><circle cx="64" cy="16" r="2.600"/><circle cx="82" cy="21" r="2.600"/></g><mask id="sk"><rect width="128" height="128" fill="#fff"/><g fill="#000"><ellipse cx="56" cy="62" rx="5.200" ry="6"/><ellipse cx="72" cy="62" rx="5.200" ry="6"/><path d="M64 68.500 60.200 76H67.800z"/><rect x="57.400" y="80" width="1.800" height="8"/><rect x="63.100" y="80" width="1.800" height="8"/><rect x="68.800" y="80" width="1.800" height="8"/></g></mask><g mask="url(#sk)" fill="currentColor"><circle cx="64" cy="62" r="20.500"/><path d="M52 72h24l-2 17H54z"/></g><circle cx="27" cy="64" r="6.500" fill="none" stroke="currentColor" stroke-width="2.600"/><circle cx="27" cy="64" r="2" fill="currentColor"/><circle cx="101" cy="64" r="6.500" fill="none" stroke="currentColor" stroke-width="2.600"/><circle cx="101" cy="64" r="2" fill="currentColor"/>`;
+const krasny = `<path d="M110 64L117.95 66.37L117.62 70.43L109.39 71.48L107.75 78.21L114.57 82.93L113 86.68L104.85 85.14L101.21 91.04L106.25 97.63L103.6 100.72L96.32 96.73L91.04 101.21L93.79 109.04L90.31 111.16L84.63 105.12L78.21 107.75L78.41 116.04L74.45 116.98L70.91 109.48L64 110L61.63 117.95L57.57 117.62L56.52 109.39L49.79 107.75L45.07 114.57L41.32 113L42.86 104.85L36.96 101.21L30.37 106.25L27.28 103.6L31.27 96.32L26.79 91.04L18.96 93.79L16.84 90.31L22.88 84.63L20.25 78.21L11.96 78.41L11.02 74.45L18.52 70.91L18 64L10.05 61.63L10.38 57.57L18.61 56.52L20.25 49.79L13.43 45.07L15 41.32L23.15 42.86L26.79 36.96L21.75 30.37L24.4 27.28L31.68 31.27L36.96 26.79L34.21 18.96L37.69 16.84L43.37 22.88L49.79 20.25L49.59 11.96L53.55 11.02L57.09 18.52L64 18L66.37 10.05L70.43 10.38L71.48 18.61L78.21 20.25L82.93 13.43L86.68 15L85.14 23.15L91.04 26.79L97.63 21.75L100.72 24.4L96.73 31.68L101.21 36.96L109.04 34.21L111.16 37.69L105.12 43.37L107.75 49.79L116.04 49.59L116.98 53.55L109.48 57.09ZM27 64a37 37 0 1 0 74 0a37 37 0 1 0 -74 0Z" fill="currentColor" fill-rule="evenodd"/><circle cx="64" cy="64" r="33" fill="currentColor" fill-opacity=".14"/><path d="M47 89 61 52M81 89 67 52M50.500 78H77.500M55 67H73M58.500 58H69.500" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M50.500 78 73 67M77.500 78 55 67" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><path d="M64 33.5L66.59 40.44L73.99 40.76L68.18 45.36L70.17 52.49L64 48.4L57.83 52.49L59.82 45.36L54.01 40.76L61.41 40.44Z" fill="currentColor"/><path d="M41 91H87" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/>`;
+const freedom = `<circle cx="64" cy="64" r="58" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="104 9.500" transform="rotate(-96 64 64)"/><circle cx="64" cy="64" r="52" fill="none" stroke="currentColor" stroke-width="1.500" stroke-dasharray="2 6.500" opacity=".5"/><path d="M64 15.5L66.12 21.09L72.08 21.37L67.42 25.11L69 30.88L64 27.6L59 30.88L60.58 25.11L55.92 21.37L61.88 21.09Z" fill="currentColor"/><path d="M50 100V70A14 14 0 0 1 78 70V100z" fill="currentColor" fill-opacity=".45"/><path d="M30 100V66A34 34 0 0 1 98 66V100" fill="none" stroke="currentColor" stroke-width="6.500" stroke-linejoin="round"/><path d="M40 100V68A24 24 0 0 1 88 68V100" fill="none" stroke="currentColor" stroke-width="4.500" opacity=".85"/><path d="M55 100A9 9 0 0 1 73 100z" fill="currentColor"/><path d="M64 87V82M55.500 90.500 52 87M72.500 90.500 76 87" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><path d="M22 100H106" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M42 109H86" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6" opacity=".6"/>`;
 const aurora64 = '<path d="M4 38c9-14 19-20 28-20s19 6 28 20c-9 12-19 18-28 18S13 50 4 38z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="37" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="37" r="3.5" fill="currentColor"/><path d="M32 3v8M16 8l4 7M48 8l-4 7M5 20l7 4M59 20l-7 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'; // not playable yet: the old emblem, scaled
 export const LOGO = { aegis, cartel, aurora: `<g transform="scale(2)">${aurora64}</g>`, krasny, freedom };

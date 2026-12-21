@@ -148,6 +148,21 @@ for (const k in PANZERUNG) UNITS[k].pz = PANZERUNG[k];
 /** Armour of a soldier by weapon (Bene 23.12.2026): the Sicario takes 1 point less per hit. */
 export const WEAPON_PZ = { sic: 1 };
 export const armorOf = (t) => UNITS[t]?.pz ?? WEAPON_PZ[t] ?? 0;
+/** Durchschlag (Bene 23.12.2026): the counterpart of Panzerung. A hit of a unit with `pen` takes only max(0, Panzerung - pen) off its damage, so 5 pen cancels 5 armour completely.
+ *  Every unit has a value (`UNITS[k].pen`): Tier I and II 0, Tier III 10, Tier IV 20 (TIER in rt-cards.js; a test checks the two agree). The AI's choices: tactic strikes (air strike, gunship, nuke) and
+ *  emplacements are no units with a tier = 0; a bomb counts as its bomber's. Shown on the card as `penVal` (`cardStats`). */
+export const DURCHSCHLAG = { kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
+for (const k in UNITS) UNITS[k].pen = DURCHSCHLAG[k] ?? 0;
+export const penOf = (t) => UNITS[t]?.pen ?? 0;
+const PEN_BY_ID = new WeakMap(); // per battle and tick: unit id -> its Durchschlag (looked up only when the target has Panzerung)
+/** The Durchschlag behind a damage source: a unit's id, or a bomb ("bomb<team>:<bomber id>"); tactic strikes and anything else 0. */
+function penetration(b, src) {
+  const id = typeof src === "number" ? src : typeof src === "string" && src.startsWith("bomb") ? +src.slice(src.indexOf(":") + 1) : -1;
+  if (!(id >= 0)) return 0;
+  let c = PEN_BY_ID.get(b);
+  if (!c || c.t !== b.tick || c.n !== b.units.length) { c = { t: b.tick, n: b.units.length, m: new Map(b.units.map((u) => [u.id, UNITS[u.t].pen])) }; PEN_BY_ID.set(b, c); }
+  return c.m.get(id) ?? 0;
+}
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
  *  c = price in the shop, make = cost of producing one in the own factory. */
@@ -1178,7 +1193,8 @@ function researchHit(b, o, amount, src) {
 function damage(b, o, amount, src, raw) {
   if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return;
   if (b.research) amount = researchHit(b, o, amount, src);
-  const pz = raw ? 0 : UNITS[o.t].pz ?? WEAPON_PZ[o.w];
+  let pz = raw ? 0 : UNITS[o.t].pz ?? WEAPON_PZ[o.w];
+  if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);

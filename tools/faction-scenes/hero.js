@@ -1,4 +1,4 @@
-﻿// _scene.js - renders the action scenes behind the faction cards of the faction choice (dev tool, not shipped; copy kept in tools/faction-scenes).
+// _scene.js - renders the action scenes behind the faction cards of the faction choice (dev tool, not shipped; copy kept in tools/faction-scenes).
 import * as THREE from 'three';
 import { buildUnit, poseUnit } from './models3d.js';
 import { current } from './colors.js';
@@ -151,6 +151,7 @@ function desertCity(scene, { at = 2500, k = 5.25, dir = 1 } = {}) {
 window.SCENES = SCENES; window.__api = { desertCity, THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
 await import('./_hero-defs.js?'+Date.now());
 await import('./_hero-defs2.js?'+Date.now());
+await import('./_hero-defs3.js?'+Date.now());
 
 const name = q.get('s');
 if (name && SCENES[name]) {
