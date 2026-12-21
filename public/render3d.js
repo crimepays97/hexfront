@@ -471,7 +471,7 @@ export function createRenderer(cv) {
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
   const lodV = new THREE.Vector3();
   const FARB = !/[?&]nofarbatch/.test(location.search), farBatch = createFarBatch(scene); // far stage in batches; ?nofarbatch switches it off (to compare)
-  const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad']); // vehicles that get the far stage (crew away, running gear frozen)
+  const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'hmr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad']); // vehicles that get the far stage (crew away, running gear frozen)
   let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
   let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
   function unitFade(e, a) {

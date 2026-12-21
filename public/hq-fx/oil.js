@@ -15,7 +15,7 @@ const NORM = 0.5; // nominal radius of the shape in quad units (the quad has hal
 const AIR = new Set(['vos', 'hal', 'dro', 'dhe', 'bmb']); // aircraft wrecks: a patch only once the hull lies on the ground (wreck-fall.js: 0.95 s fall + 0.3 s bounce)
 const LANDED = 1.3;
 // patch radius in field units by wreck kind: about 5.4 x the half hull length of debris-fx.js KINDS (the hull is drawn 2.88 x the model, a tank is some 160 field units long), so the patch looks out from under the hull; chosen by the AI, tuned in the picture
-const RADIUS = { mas: 157, lob: 151, zar: 129, shm: 129, kol: 129, plz: 129, vol: 196, bab: 106, btr: 106, pkr: 106, apc: 91, tgr: 91, mini: 91, bsv: 106, nar: 98, tec: 84, med: 91, rad: 91, bik: 59, vos: 91, hal: 91, dro: 76, dhe: 76, bmb: 182 };
+const RADIUS = { mas: 157, lob: 151, zar: 129, shm: 129, kol: 129, plz: 129, vol: 196, bab: 106, btr: 106, pkr: 106, apc: 91, tgr: 91, hmr: 91, mini: 91, bsv: 106, nar: 98, tec: 84, med: 91, rad: 91, bik: 59, vos: 91, hal: 91, dro: 76, dhe: 76, bmb: 182 };
 
 const frac = (v) => v - Math.floor(v);
 const hash = (id, k) => frac(Math.sin(id * 12.9898 + k * 78.233) * 43758.5453);

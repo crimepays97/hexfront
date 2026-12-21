@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest"
 // erreichen laesst (Reihenfolge der Mittel). Bleibt der Sonderfall noetig: Begruendung und die drei unangenehmsten geprueften Faelle ins
 // Paket schreiben, dann die Grenze unten auf die neue Zahl setzen (im selben Commit). Sinkt die Zahl, die Grenze mit senken.
 // Gewollte, unterschiedliche Spielstile der Fraktionen sind kein Fehler; geprueft wird nur, dass sie sauber und mit Balance-Check gebaut sind.
-const BUDGET: Record<string, number> = { "public/sim.js": 139, "public/rt.js": 11 }
+const BUDGET: Record<string, number> = { "public/sim.js": 131, "public/rt.js": 11 }
 
 const SPECIAL = /\b(?:u|a|b|d|x|e|o)\.(?:t|card|w) === "[a-z0-9]+"|(?:fac|faction|f)\w*\s*(?:===|==)\s*["'](?:aegis|cartel|krasny|freedom|aurora)["']|\.(?:t|card) === ["'][a-z0-9]+["']/g
 

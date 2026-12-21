@@ -12,7 +12,7 @@ import { WIND } from '../world-plants.js';
 const MAXP = 960; // the fixed ceiling of particles alive at once (one instanced draw call)
 const MAXE = 32; // fixed pool of plume emitters of the impacts (a plume is a rising, leaning column of puffs, not one disc)
 const TRACKED = new Set(['kol', 'zar', 'shm', 'mas', 'lob', 'plz', 'apc']);
-const WHEELED = new Set(['tec', 'nar', 'bsv', 'btr', 'pkr', 'bab', 'vol', 'bik', 'med', 'rad', 'mini', 'tgr']);
+const WHEELED = new Set(['tec', 'nar', 'bsv', 'btr', 'pkr', 'bab', 'vol', 'bik', 'med', 'rad', 'mini', 'tgr', 'hmr']);
 const SIZEK = { mas: 1.3, lob: 1.2, bik: 0.55, tec: 0.9, med: 0.9, rad: 0.9, nar: 0.95 };
 // per class: rate (particles / s at full speed), back (where the wheels / tracks run, field units behind the middle), side, s0/s1 (start and end radius, field units),
 // life (s), up (initial rise, field units / s), alpha

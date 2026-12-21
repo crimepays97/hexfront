@@ -129,7 +129,7 @@ function tipOf(group, dir, pick) {
 const X1 = new THREE.Vector3(1, 0, 0), XN = new THREE.Vector3(-1, 0, 0);
 // what each kind of weapon does when it fires (sizes in field units)
 const GUNS = {
-  tgr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, apc: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
+  tgr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, hmr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, apc: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
   btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, pkr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, plz: { fl: 80, lick: 135, smoke: 16, big: 1 }, rsn: { fl: 17, lick: 28, smoke: 1.2, case: 1, sp: 3164 },
   ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, grb: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, gue: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, bos: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, nar: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, erp: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, smu: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, eli: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, sic: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, gur: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 }, snk: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
   gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, rpg: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
@@ -158,7 +158,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const d = e.dyn, key = gunKey(t, w) + (t === 'sol' ? '' : ':' + t);
     let par = null, dir = X1, two = false;
     if (t === 'sol') par = d.wg;
-    else if (t === 'kol' || (t === 'zar' || t === 'shm') || t === 'mas' || t === 'lob' || t === 'btr' || t === 'pkr' || t === 'plz' || (t === 'tgr' || t === 'apc') || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
+    else if (t === 'kol' || (t === 'zar' || t === 'shm') || t === 'mas' || t === 'lob' || t === 'btr' || t === 'pkr' || t === 'plz' || (t === 'tgr' || t === 'hmr' || t === 'apc') || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
     else if (t === 'mini') par = d.gun;
     else if (t === 'tec') par = d.tec?.gun;
     else if (t === 'nar') par = d.nar?.crew?.[2]?.d.wg; // the passenger's Uzi

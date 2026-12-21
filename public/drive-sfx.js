@@ -2,8 +2,8 @@
 // cut from long recordings and crossfaded at the seam): Mastodon, battle tanks (Kampfpanzer, Zar), light cars (Technical, Narco pickup, boss SUV), Tigr, machete biker.
 // A voice plays only while its vehicle rolls. game.js calls driveSound() every frame with the audible, moving vehicles (gain and pan from the
 // screen position); at most MAX voices, each follows one vehicle, fades in and out, and the pitch rises a little with the speed.
-export const KINDS = { mas: '/audio/mastodon-drive.wav', kol: '/audio/tank-drive.wav', zar: '/audio/tank-drive.wav', tec: '/audio/car-drive.wav', nar: '/audio/car-drive.wav', bsv: '/audio/car-drive.wav', tgr: '/audio/tigr-drive.wav', bik: '/audio/biker-drive.wav' };
-export const LEVEL = { mas: 0.45, kol: 0.38, zar: 0.38, tec: 0.3, nar: 0.3, bsv: 0.3, tgr: 0.3, bik: 0.3 }; // loudness of each kind before distance and zoom
+export const KINDS = { mas: '/audio/mastodon-drive.wav', kol: '/audio/tank-drive.wav', zar: '/audio/tank-drive.wav', tec: '/audio/car-drive.wav', nar: '/audio/car-drive.wav', bsv: '/audio/car-drive.wav', tgr: '/audio/tigr-drive.wav', hmr: '/audio/tigr-drive.wav', bik: '/audio/biker-drive.wav' };
+export const LEVEL = { mas: 0.45, kol: 0.38, zar: 0.38, tec: 0.3, nar: 0.3, bsv: 0.3, tgr: 0.3, hmr: 0.3, bik: 0.3 }; // loudness of each kind before distance and zoom
 const MAX = 4, BUF = {};
 const V = [];
 

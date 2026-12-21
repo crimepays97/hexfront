@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "hum-r",
+      "status": "test",
+      "version": 572,
+      "created": "2026-12-24T01:30:00+01:00",
+      "updated": "2026-12-24T01:30:00+01:00",
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "HUM-R: neue Tier-II-Einheit für Terra Firma",
+      "what": "Gepanzerter Geländewagen mit ferngesteuertem MG auf dem Dach. Werte wie der Tigr, aber 500 statt 400 Leben (mit dem Fraktionsbonus 550) und halber Ölverbrauch (1,5 statt 3 pro Sekunde). 320.000 $, keine Chips, gleiches Schussgeräusch wie der Tigr.",
+      "try": "Als Terra Firma einen HUM-R bestellen, Karte und Kartenfenster ansehen, im Kampf gegen Infanterie und Hubschrauber beobachten.",
+      "why": "Bene (22.12.2026), nach einem Foto.",
+      "details": [
+        "sim.js: UNITS.hmr, Tabelle TOPGUN statt Einzelabfragen für Tigr, Búfalo und HUM-R",
+        "model-humr.js: eigenes Modell mit Wrack",
+        "von der KI gewählt: Fahrgeräusch wie der Tigr, Rumpfmaße, keine Chips (wie der Tigr)"
+      ],
+      "commits": []
+    },
+    {
       "id": "rueckstoss",
       "status": "test",
       "version": 571,

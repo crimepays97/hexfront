@@ -112,7 +112,7 @@ export const workerYield = (b, team) => {
   if (f?.workerOil) return RT.oilRate[b.oilLv[team]] * f.workerOil * oilPriceOf(b, team);
   return RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1);
 };
-export const VEHICLE = { bab: 1, btr: 1, mas: 1, tgr: 1, apc: 1, vos: 1, hal: 1, vol: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, dro: 1, dhe: 1, bmb: 1 }; // the units active armor hardens
+export const VEHICLE = { bab: 1, btr: 1, mas: 1, tgr: 1, hmr: 1, apc: 1, vos: 1, hal: 1, vol: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, dro: 1, dhe: 1, bmb: 1 }; // the units active armor hardens
 /** The key of a unit in the research rules: its card, or its weapon (soldier) or type. */
 const ukey = (u) => u.card ?? (u.t === "sol" ? u.w : u.t);
 const HP_BY = { // research -> unit keys and the health factor (concept 18.12.2026)
