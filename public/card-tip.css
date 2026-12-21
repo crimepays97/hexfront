@@ -61,3 +61,7 @@
   #cardtip .ct-row b{font-size:18px}
   #cardtip canvas.ct-model{width:230px;height:122px}
 }
+@media (min-width:821px){
+  #cardtip{min-width:270px;max-width:380px}
+  #cardtip canvas.ct-model{width:270px;height:144px}
+}

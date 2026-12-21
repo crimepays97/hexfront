@@ -46,3 +46,6 @@
   #wavemenu .wm-h{font-size:14.5px}
   #wavemenu .wm-b kbd{font-size:14.5px}
 }
+@media (min-width:821px){
+  #wavebar .wv{width:46px;height:52px}
+}
