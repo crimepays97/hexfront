@@ -1,7 +1,334 @@
 {
-  "updated": "2026-12-22T09:00:00+01:00",
+  "updated": "2026-12-23T12:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "performance-simulation",
+      "status": "test",
+      "version": 551,
+      "created": "2026-12-23T13:00:00+01:00",
+      "updated": "2026-12-23T13:00:00+01:00",
+      "theme": "Spiel",
+      "icon": "⚡",
+      "title": "Wegfelder der Stadt viel schneller",
+      "what": "Fällt in der Stadt ein Haus, werden die Wegfelder aller Einheiten neu berechnet. Das war ein Hänger von 80 bis 185 Millisekunden (bei Verteidigung bis 0,9 Sekunden). Die Berechnung ist jetzt rund 4 mal schneller und liefert genau dieselben Wege wie vorher; die Verteidiger-Wegsuche wird zusätzlich auf mehrere Schritte verteilt.",
+      "try": "Ein Spiel mit vielen Einheiten in der Stadt: wenn Häuser fallen, bleibt das Bild flüssig.",
+      "why": "Messung 22.12.2026 (docs/packages/performance-22-12/simulation.md), von Ben freigegeben.",
+      "details": [
+        "Wegfelder (city.js field, houseField): Eimer-Warteschlange statt Heap, gleiches Raster für beide Teams; gleiche Zahlen wie vorher (Test gegen den Stand V550)",
+        "A* der Verteidigung auf Typed Arrays mit Zeitstempel, gleicher Weg wie vorher",
+        "Spiele ohne Strategie-Modus bleiben bit-gleich (Standard-Hash unverändert)",
+        "Gemessen: Hausfall mit 30 Verteidigern längster Schritt 250–520 ms vorher, 40–120 ms nachher"
+      ],
+      "commits": []
+    },
+    {
+      "id": "rand-snipertier-narco",
+      "status": "test",
+      "version": 550,
+      "created": "2026-12-23T12:00:00+01:00",
+      "updated": "2026-12-23T12:00:00+01:00",
+      "theme": "Spiel",
+      "icon": "🏜️",
+      "title": "Natürlicher Spielfeldrand, Scharfschützen Tier II, Narco 300k",
+      "what": "Statt des Stacheldrahtzauns grenzt das Feld jetzt rundherum mit Sandverwehungen, Geröll, Felsbrocken, Büschen, Agaven und Palmengruppen an die Wüste. Scharfschütze, Ochotnik und Heckenschütze sind Tier II (3 Bestellplätze). Der Narco-Pickup kostet 300.000 $, der Sicario hat 1 Panzerung (nimmt 1 Schaden weniger je Treffer).",
+      "try": "Auf dem Testsystem herauszoomen und den Feldrand ansehen; die Scharfschützen-Karten stehen in der Tier-II-Reihe; Narco-Preis und Sicario-Panzerung im Kartenfenster.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "world-desert.js: Block TRANSITION in buildOutskirts (fester Zufall rng(7117)); ?edge=0 schaltet ihn ab; desert3d.js: Zaun nur noch mit ?fence=1",
+        "rt-cards.js: TIER snp/snk/rsn = 2; sim.js: nar c 300000, WEAPON_PZ { sic: 1 } (armorOf und damage)",
+        "Von der KI gewählt: Dichte, Größen und Mischung des Randes"
+      ],
+      "commits": []
+    },
+    {
+      "id": "fahrgeraeusche-todesschreie",
+      "status": "test",
+      "version": 549,
+      "created": "2026-12-23T04:30:00+01:00",
+      "updated": "2026-12-23T04:30:00+01:00",
+      "theme": "Ton",
+      "icon": "🔊",
+      "title": "Fahrgeräusche und Todesschreie",
+      "what": "Mastodon, Kampfpanzer, Zar, Technical, Narco-Pickup, Boss-SUV, Tigr und Macheten-Biker haben ein Motorgeräusch, solange sie fahren (leiser mit Abstand und beim Herauszoomen, Tonhöhe steigt mit dem Tempo). Getötete Infanteristen geben einen von sechs Todesschreien von sich, zufällig gewählt; wer nur abläuft, bleibt stumm.",
+      "try": "Auf dem Testsystem Fahrzeuge bestellen und nah heranzoomen: Motor hören. Soldaten abschießen lassen und die Schreie hören.",
+      "why": "Bene (23.12.2026): Fahrgeräusche und Todes-Sounds aus eigenen Aufnahmen.",
+      "details": [
+        "Neu: drive-sfx.js (Schleifen je Fahrzeugart, höchstens 4 Stimmen, Pegel LEVEL), death-sfx.js (Kit death-kit.wav, 6 Schreie)",
+        "Dateien: public/audio/{mastodon,tank,car,tigr,biker}-drive.wav und death-kit.wav; Quellen sind KI-erzeugte Aufnahmen von Bene",
+        "game.js: driveSounds() je Bild, sfx('die') nimmt das Kit, die alte Synthese bleibt als Ersatz bis zum Laden"
+      ],
+      "commits": []
+    },
+    {
+      "id": "fraktions-logos",
+      "status": "test",
+      "version": 548,
+      "created": "2026-12-22T21:00:00+01:00",
+      "updated": "2026-12-23T04:00:00+01:00",
+      "theme": "Fraktionen",
+      "icon": "🛡️",
+      "title": "Neue Logos für die Fraktionen",
+      "what": "Terra Firma, Krasny Vektor, Kartell und Rebellen haben aufwändigere Logos nach ihrer Identität: Blatt aus Schaltkreisen im Schild mit Flügeln, Zahnrad mit Öltropfen und Schriftband „Красный Вектор“, Diamant mit Dolch im Rhombus, Farmhaus unter der Sonne mit Gewehr und Schaufel. Dazu liegt hinter jeder Fraktionskarte eine Action-Szene mit den Einheiten der Fraktion (Terra Firma: Windräder und Cobra im Morgenlicht, Krasny: brennende Bohrtürme und Raketen, Kartell: Dämmerung, Geldscheine und Narco-Pickup, Rebellen: Sonnenaufgang, Sandsäcke und Technical). Lore und Kurzbeschreibung sind gestrichen: jede Karte listet nur noch, was die Fraktion einzigartig macht. Im Hauptmenü läuft hinter den Knöpfen eine Diashow mit 20 Action-Szenen (fünf je Fraktion, Nahaufnahmen und Panoramen, 4K), die langsam überblenden.",
+      "try": "Ein Spiel starten und in der Fraktionswahl, im Einheiten-Wiki und im Forschungsfenster die Logos ansehen.",
+      "why": "Bene (22.12.2026): aufwändigere, weniger KI-generische Fraktionslogos; Krasny-Schriftzug in kyrillischen Buchstaben.",
+      "details": [
+        "V548: Entwicklernachricht im Hauptmenü (.st-note, Ende von start.css): Text mittig, schmaler und weiter unten",
+        "V547: 20 neue Szenen (aegis/cartel/krasny/freedom 6-10) in der echten Spielstadt (public/city3d.js), Krasny-Gittertürme durch Pumpen und Fackeltürme ersetzt, menu-show.js zeigt 40 Bilder",
+        "Neue Datei faction-logos.js (viewBox 128), factions.js bindet sie ein",
+        "AURORA behält das alte Auge (noch nicht spielbar)",
+        "Kartentext: UNIQUE in pick.js (je Fraktion 6 Punkte, Kopf|Text), Schwierigkeitspunkte bleiben",
+        "V546: Titel im Hauptmenü: Schmalschrift (Bahnschrift) mit rauen Kanten und Kratzern über den SVG-Filter st-rough (start.js), TABLE in Orange",
+        "V545: die drei großen Hauptmenü-Knöpfe sind durchsichtig (Ende von start.css), damit die Szenen erkennbar bleiben",
+        "V544: Diashow im Hauptmenü: public/menu-show.js (Ebene hinter #start, Überblenden alle 9 s, Reihenfolge je Besuch gemischt, ?noshow schaltet ab), Bilder public/img/show/<fraktion><1-5>.jpg (3840x2160, ca. 0,8 MB), Werkzeug tools/faction-scenes/hero*.js",
+        "V543: Szenen als public/img/faction/<id>.jpg (640x1160), Hintergrund der Karten in pick.css; gerendert mit tools/faction-scenes (three.js, nur Entwicklung)"
+      ],
+      "commits": []
+    },
+    {
+      "id": "babushka-reichweite",
+      "status": "test",
+      "version": 541,
+      "created": "2026-12-22T20:00:00+01:00",
+      "updated": "2026-12-22T20:00:00+01:00",
+      "theme": "Einheiten",
+      "icon": "🚀",
+      "title": "Babushka: Reichweite 1.450",
+      "what": "Der Raketenwerfer Babushka reicht jetzt 1.450 statt 1.200 weit.",
+      "try": "Eine Babushka bestellen und sehen, aus welcher Entfernung sie das Feuer eröffnet.",
+      "why": "Bene (22.12.2026): Babushka-Reichweite auf 1450 erhöhen.",
+      "details": [
+        "UNITS.bab.r 1450 (sim.js), Test angepasst"
+      ],
+      "commits": []
+    },
+    {
+      "id": "lebensdauer-kuerzer",
+      "status": "test",
+      "version": 537,
+      "created": "2026-12-22T19:00:00+01:00",
+      "updated": "2026-12-22T19:00:00+01:00",
+      "theme": "Spielregeln",
+      "icon": "⏳",
+      "title": "Lebensdauer der Einheiten 140 statt 160 Sekunden",
+      "what": "Jede Einheit verschwindet einen Tick (20 s) früher: nach 140 statt 160 Sekunden. Damit leben höchstens 7 statt 8 Wellen je Dauerbestellung.",
+      "try": "Eine Einheit bestellen und die Restzeit im Fenster und am weißen Balken des Wellen-Symbols ansehen: sie startet bei 140 s.",
+      "why": "Bene (22.12.2026): Lebensdauer pro Einheit um 1 Tick (20 s) verkürzen.",
+      "details": [
+        "RT.lifeCycles 7 statt 8 (rt.js)",
+        "Tutorial-Text und Test angepasst"
+      ],
+      "commits": []
+    },
+    {
+      "id": "spielmenues-look",
+      "status": "test",
+      "version": 542,
+      "created": "2026-12-22T18:30:00+01:00",
+      "updated": "2026-12-22T21:00:00+01:00",
+      "theme": "Bedienung",
+      "icon": "🎨",
+      "title": "Spielmenüs im Look von Forschung und Wiki",
+      "what": "Einheiten-, Gebäude-, Befestigungs- und Taktikmenü, die Strategieleiste, die Wellen-Symbole und das Karten-Fenster sehen jetzt aus wie die Forschung und das Einheiten-Wiki: dunkle Schieferplatten mit Goldrand und Goldtiteln, größere Bildkarten, auf denen das Modell auf einem Verlauf steht, darunter gut lesbar Name und Preis.",
+      "try": "Ein Spiel starten und unten die Menüs ansehen; über eine Karte fahren (Karten-Fenster); Rechtsklick auf ein Wellen-Symbol.",
+      "why": "Bene (22.12.2026): Menüs auf den aktuellen Stand bringen, anschaulichere Bilder, bessere Lesbarkeit.",
+      "details": [
+        "Karten 92 × 86 statt 78 × 66, jetzt mit Namen (schmale Schrift)",
+        "Gold für Titel und Preise, Zähler und Chips als kleine Plaketten",
+        "Niedrige Fenster (unter 860 px) bekommen kleinere Karten",
+        "Schmale Ansicht (bis 820 px) unverändert",
+        "V540: Schrift 15 % größer, Tier-Farbe färbt den Kartenhintergrund",
+        "V542: Modelle füllen das Bild so groß wie möglich (ohne Beschnitt); grünes Dollar-Symbol oben links bei Karten, die Geld bringen (Arbeiter, Erpresser, Schmuggler)"
+      ],
+      "commits": []
+    },
+    {
+      "id": "erpresser-lags",
+      "status": "test",
+      "version": 535,
+      "theme": "Performance",
+      "icon": "⚡",
+      "title": "Keine Lags mehr bei vielen Schutzgelderpressern",
+      "what": "Viele Schutzgelderpresser gleichzeitig auf dem Feld haben das Spiel stark verlangsamt. Die Suche nach einem freien Haus ist jetzt ein Bruchteil so teuer; das Spielverhalten bleibt gleich.",
+      "try": "Als Kartell viele Schutzgelderpresser bestellen (30 Plätze) und das Spiel laufen lassen: es bleibt flüssig.",
+      "why": "Bene (22.12.2026): krasse Lags bei vielen Schutzgelderpressern.",
+      "details": [
+        "extortGoal zählte für jeden Erpresser und jedes Haus alle Einheiten durch; jetzt einmal je Tick für alle (xclaims in houses.js)",
+        "Messung: 30 Erpresser-Plätze, vorher 4,6 ms je Tick, jetzt 0,4 ms"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T17:30:00+01:00",
+      "updated": "2026-12-22T17:30:00+01:00"
+    },
+    {
+      "id": "fraktionswahl-ueberblendung",
+      "status": "test",
+      "version": 535,
+      "theme": "Spielstart",
+      "icon": "✨",
+      "title": "Fraktionswahl erscheint erst mit dem Blendeffekt",
+      "what": "Nach dem Bereit beider Spieler war die Fraktionswahl kurz zu sehen, bevor der helle Blendeffekt einsetzte. Jetzt bleibt sie verborgen und blendet erst ein, während der Effekt ausblendet.",
+      "try": "Match starten, beide Bereit: nach dem Blitz überblendet sich das Bild weich zur Fraktionswahl, ohne vorheriges Aufblitzen.",
+      "why": "Bene (22.12.2026): der Übergang soll stimmen.",
+      "details": [
+        "#pick bleibt unsichtbar, solange #vs (ohne leaving) oder der Ladebildschirm da ist (flow.css)",
+        "Der VS-Bildschirm blendet 0,5 s aus (Klasse leaving, flow.js)"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T17:30:00+01:00",
+      "updated": "2026-12-22T17:30:00+01:00"
+    },
+    {
+      "id": "fraktions-fronten",
+      "status": "test",
+      "version": 535,
+      "theme": "Basis",
+      "icon": "🏰",
+      "title": "Jede Fraktion hat eine eigene Base-Front",
+      "what": "Statt der Militärbasis im Irak-Stil bekommt jede Fraktion eine eigene Front: Terra Firma Glas-Büros, Hangars und Solardach, Krasny Vektor Sternturm, Plattenbau und Rohrleitungen, Kartell Haciendas mit Pool und Goldtor, Rebellen Blechhütten, Container und Schrott, AURORA Monolith, Serverhallen und Schirme.",
+      "try": "Ein Spiel starten, Fraktion wählen und die Kaserne am eigenen Ende ansehen; jede Fraktion hat andere Gebäude. Die Rebellen und alle ohne Fraktion (Menü, Tutorial) behalten die alte Basis. Jedes Gebäude ist einzigartig (gespiegelt, gestreckt, andere Farben und Details, mehr Polygone). In der Galerie: /gallery.html?k=barracks-krasny.",
+      "why": "Bene (22.12.2026): jede Fraktion soll eine eigene, zu ihren Gebäuden passende Front haben, abwechslungsreich.",
+      "details": [
+        "Neues Modul public/base-front.js mit fünf Gebäudelisten und gemeinsamer Anordnung",
+        "models3d.js wählt die Front nach der Fraktion, sonst desert-barracks.js",
+        "Gallery-Einträge barracks-<fraktion>; Farben der Fraktion ohne Sand-Tint"
+      ],
+      "commits": [],
+      "history": [
+        {
+          "id": "fraktions-fronten-einzigartig",
+          "version": 535,
+          "theme": "Basis",
+          "icon": "🏰",
+          "title": "Jedes Gebäude einzigartig, Rebellen behalten die alte Base",
+          "what": "Kein Gebäude der Fronten wiederholt sich mehr: jedes ist gespiegelt, gestreckt, anders hoch und gefärbt und trägt eigene Details (Dachaufbauten, Rippen, Fensterbänder). Die Fronten haben mehr Polygone. Die Rebellen haben wieder die alte Standard-Base.",
+          "try": "Spiel mit Terra Firma, Krasny Vektor, Kartell und AURORA starten und die Basis entlang der Linie ansehen: keine zwei Gebäude gleich. Mit Rebellen: alte Basis.",
+          "why": "Bene (22.12.2026): keine Wiederholungen, mehr Polygone, jedes Gebäude unique; Rebellen wie vorher.",
+          "details": [
+            "unique() in public/base-front.js: Spiegelung, Streckung, Höhe, Farbe je Gebäude plus Detailschicht",
+            "Rebellen nutzen wieder desert-barracks.js"
+          ],
+          "commits": []
+        }
+      ],
+      "created": "2026-12-22T16:00:00+01:00",
+      "updated": "2026-12-22T16:00:00+01:00"
+    },
+    {
+      "id": "wellen-symbole",
+      "status": "test",
+      "version": 535,
+      "theme": "Einheitenmenü",
+      "icon": "🪖",
+      "title": "Wellen-Symbole am Einheitenmenü",
+      "what": "Jede spawnende Welle bekommt ein kleines Symbol rechts am Einheitenmenü (neueste oben). Ein Klick wählt alle noch lebenden Einheiten der Welle aus, dann lässt sich die Strategie (Angriff/Verteidigung) für sie setzen. Ein Balken im Symbol zeigt die Gesundheit der ganzen Welle.",
+      "try": "Einheiten bestellen, den ersten Tick abwarten, dann auf das Wellen-Symbol klicken und Taste 2 oder 3 drücken. Einheiten sterben lassen: der Balken schrumpft. Doppelklick auf das Symbol: Kamera springt zur Welle.",
+      "why": "Bene (22.12.2026): ganze Wellen schnell auswählen und einer Strategie zuweisen.",
+      "details": [
+        "Gesundheit der Welle = Summe der Tier-Punkte aller Einheiten (ohne Tier 1 Punkt) minus der Verluste",
+        "Umschalt-Klick fügt die Welle zur Auswahl hinzu",
+        "Symbole verschwinden, wenn die Welle ganz tot oder abgelaufen ist; höchstens 10 Wellen"
+      ],
+      "commits": [],
+      "history": [
+        {
+          "id": "wellen-symbole-menue",
+          "version": 535,
+          "theme": "Einheitenmenü",
+          "icon": "🪖",
+          "title": "Rechtsklick: Strategie der Welle wählen",
+          "what": "Rechtsklick auf ein Wellen-Symbol klappt rechts neben der Welle ein Menü auf, in dem man eine der drei Strategien (Neutral, Verteidigung, Angriff) für genau diese Welle wählt.",
+          "try": "Einheiten bestellen, auf das Wellen-Symbol rechtsklicken und Angriff wählen: das Symbol zeigt das Angriffs-Zeichen, die Einheiten der Welle greifen an.",
+          "why": "Bene (22.12.2026): Strategie direkt am Wellen-Symbol setzen.",
+          "details": [
+            "Menü in wave-bar.js (onMode), Aktion tac für die lebenden Einheiten der Welle",
+            "Schließt per Esc, Klick daneben oder Auswahl"
+          ],
+          "commits": []
+        },
+        {
+          "id": "wellen-symbole-leben",
+          "version": 533,
+          "theme": "Einheitenmenü",
+          "icon": "🪖",
+          "title": "Lebensdauer-Balken und Doppelklick-Sprung",
+          "what": "Unter dem Gesundheitsbalken jeder Welle zeigt ein weißer Balken, wie lange die Welle noch lebt.",
+          "try": "Eine Welle spawnen lassen und zusehen, wie der weiße Balken bis zum Ablauf nach 160 s schrumpft.",
+          "why": "Bene (22.12.2026): verbleibende Lebensdauer sichtbar machen.",
+          "details": [],
+          "commits": []
+        }
+      ],
+      "created": "2026-12-22T14:10:00+01:00",
+      "updated": "2026-12-22T14:10:00+01:00"
+    },
+    {
+      "id": "finale-prost",
+      "status": "test",
+      "version": 531,
+      "theme": "Spielende",
+      "icon": "🥂",
+      "title": "Spielende: Generäle stoßen am Tisch gegenüber an",
+      "what": "In der Abschlussszene mit der Statistik stehen die beiden Generäle weiter an den zwei Seiten des Tisches und prosten sich über den Tisch hinweg zu, statt zusammen an einem Ende zu stehen.",
+      "try": "Ein Spiel zu Ende spielen und die Statistik-Szene ansehen: die Kamera kreist um den Tisch, beide Generäle stehen sich gegenüber.",
+      "why": "Bene (22.12.2026): Die Generäle sollen sich am Tisch gegenüberstehen und zuprosten, nicht zusammenstehen.",
+      "details": [
+        "stage() in public/finale3d.js lässt die Generäle an ihren Plätzen, Kamera kreist um die Tischmitte",
+        "Glas beim Zuprosten weiter nach vorn gestreckt (TOAST_G)"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T13:10:00+01:00",
+      "updated": "2026-12-22T13:10:00+01:00"
+    },
+    {
+      "id": "kartell-pistolen",
+      "status": "test",
+      "version": 530,
+      "theme": "Kartell",
+      "icon": "🔫",
+      "title": "Schmuggler und Erpresser: weniger Schaden",
+      "what": "Schmuggler und Schutzgelderpresser machen 10 statt 15 Schaden je Schuss.",
+      "try": "Beide Einheiten gegen Gegner schießen lassen: Sie brauchen jetzt länger zum Töten. Der Kartellboss schießt unverändert.",
+      "why": "Bene (21.12.2026): Schaden der beiden Tier-I-Unterstützer runter auf 10 je Schuss.",
+      "details": [
+        "WEAPONS.smu und WEAPONS.erp in public/sim.js: Schaden 15 auf 10, Feuerrate und Reichweite gleich",
+        "Test test/cartel-support.test.ts angepasst, der Kartellboss behält 15"
+      ],
+      "commits": [
+        {
+          "sha": "7fadabc3",
+          "text": "Schmuggler und Schutzgelderpresser: Schaden 10 je Schuss"
+        }
+      ],
+      "history": [],
+      "created": "2026-12-22T12:30:00+01:00",
+      "updated": "2026-12-22T12:30:00+01:00"
+    },
+    {
+      "id": "performance-grafik",
+      "status": "test",
+      "version": 551,
+      "theme": "Performance",
+      "icon": "⚡",
+      "title": "Flüssiger in großen Gefechten",
+      "what": "Wracks werden nach dem Aufsetzen zu wenigen Teilen zusammengefasst, Gefallene liegen nach 6 Sekunden fest, und beim Entfernen von Wracks und Gefallenen wird Grafikspeicher freigegeben.",
+      "try": "Ein großes Gefecht mit vielen Fahrzeugen und Gefallenen spielen (Normal-Modus) und 3-4 Minuten auf 3x laufen lassen: das Bild bleibt flüssiger, Wracks und Gefallene sehen aus wie vorher. Optional mit ?debug in der Konsole window.__hf3d.renderer.info.memory ansehen: die Zahl der Geometrien und Texturen wächst kaum noch.",
+      "why": "Messbericht docs/packages/performance-22-12/grafik.md: Wracks waren 63 % aller Draw Calls (-15 ms), Gefallene -5,7 ms, und 4 Minuten Gefecht fraßen 2 GB Speicher (Ben 22.12.2026: Paket 1 freigegeben).",
+      "details": [
+        "public/wreck-bake.js (neu): Teile eines Wracks gleichen Materials werden zu einer Geometrie gebacken, 3 statt 13 Meshes je Bodenwrack (Luftwracks 6, weil wreck-fall.js die Trümmerplatten erst nach dem Aufprall zeigt)",
+        "render3d.js syncCorpses: nach 6 s kein Neuposen, keine Vektor-Allokation und kein Matrix-Lauf mehr; fliegende und zappelnde Phase unverändert",
+        "render3d.js: beim Entfernen von Wracks und Gefallenen werden Geometrien, Skelett-Texturen, Blutlache und Halsstumpf freigegeben; gemeinsam genutzte Geometrien bleiben",
+        "Aussehen: Vorher/Nachher-Bilder gleich bis auf Teilpixel-Kantenversatz der Kamera",
+        "Messung (Normal, 1600x900, Gefecht ca. 180 Einheiten): pausiert 36 / 50 / 31 ms -> 18 / 22 / 20 ms; Leck in 4 min: Geometrien 20178 -> 4068, Texturen 1913 -> 170, Heap nach GC 1843 -> 841 MB"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-23T12:00:00+01:00",
+      "updated": "2026-12-23T12:00:00+01:00"
+    },
     {
       "id": "rating-untergrenze",
       "status": "test",
@@ -26,7 +353,7 @@
     {
       "id": "strategie-modi",
       "status": "test",
-      "version": 529,
+      "version": 551,
       "theme": "Bedienung",
       "icon": "🎯",
       "title": "Strategie-Modi: Neutral, Verteidigung, Angriff",
@@ -77,6 +404,21 @@
       ],
       "history": [
         {
+          "id": "strategie-modi-kopf",
+          "version": 535,
+          "theme": "Bedienung",
+          "icon": "🎯",
+          "title": "Strategie-Symbole kleiner, Titel „Strategie“",
+          "what": "Die Strategie-Symbole über den Köpfen der Einheiten sind nur noch halb so groß. In der Strategie-Leiste steht oben „Strategie“ statt „Nächste Welle“.",
+          "try": "Einheiten mit Strategie spielen und näher heranzoomen: die kleinen Symbole über den Köpfen; die Leiste unten zeigt „Strategie“.",
+          "why": "Bene (22.12.2026): Symbole zu groß, Titel passender.",
+          "details": [
+            "drawTacHeads in tactic-bar.js: Größe 7,5 bis 13 statt 15 bis 26",
+            "HEAD.next = Strategie / Strategy"
+          ],
+          "commits": []
+        },
+        {
           "id": "strategie-modi-verteidigungsbereich",
           "version": 529,
           "theme": "Bedienung",
@@ -97,10 +439,27 @@
               "text": "Verteidigungsbereich mit Sichtplätzen, Deckung und Vorlugen, Wegsuche, Tests, Messwerkzeug."
             }
           ]
+        },
+        {
+          "id": "strategie-modi-wegsuche-gestaffelt",
+          "version": 551,
+          "theme": "Bedienung",
+          "icon": "🎯",
+          "title": "Verteidigung: Wegsuche gestaffelt",
+          "what": "Wenn in der Stadt ein Haus fällt, suchten bisher alle Verteidiger im selben Augenblick ihren Weg neu (bis zu 0,8 Sekunden Standbild bei 300 Einheiten). Jetzt rechnen höchstens 4 Einheiten je Schritt neu, die anderen laufen bis zu ihrer Runde auf dem alten Weg weiter.",
+          "try": "Strg+A, Taste 2 mit vielen Einheiten in der Stadt und ein Haus zerstören: kein Ruckeln, die Verteidiger weichen dem Loch nach und nach aus.",
+          "why": "Ben: Das Spiel ruckelte bei vielen Einheiten, sobald ein Haus fiel (Messung 22.12.2026).",
+          "details": [
+            "Warteschlange je Schritt (b.pq, TACT.pathPerTick = 4), Reihenfolge der Einheitenliste = nach Einheiten-ID; deterministisch, nur Schritt und ID gehen ein",
+            "Ein gefallenes Haus macht den alten Weg nur breiter: er bleibt gültig; wer einen neuen Platz bekommt, geht bis zu seiner Runde geradeaus",
+            "Die Wegsuche selbst (A*) läuft auf wiederverwendetem Speicher, gleicher Weg wie vorher",
+            "Spiele ohne Modus bleiben bit-gleich (Standard-Hash unverändert)"
+          ],
+          "commits": []
         }
       ],
       "created": "2026-12-21T18:30:00+01:00",
-      "updated": "2026-12-22T12:00:00+01:00"
+      "updated": "2026-12-23T13:00:00+01:00"
     },
     {
       "id": "panzerung",
