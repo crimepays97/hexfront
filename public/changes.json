@@ -1,7 +1,84 @@
 {
-  "updated": "2026-12-20T22:58:00+01:00",
+  "updated": "2026-12-21T12:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "panzerung",
+      "status": "test",
+      "version": 522,
+      "theme": "Spielregeln",
+      "icon": "🛡️",
+      "title": "Panzerung: Fahrzeuge halten mehr aus",
+      "what": "Fahrzeuge und Hubschrauber haben jetzt Panzerung: Tier II 5, Tier III 10, Tier IV 20. Sie wird von jedem Treffer abgezogen, mindestens 1 Schaden kommt immer durch. Schwache Waffen (Maschinengewehr, Pistole) kratzen Panzer kaum noch, schwere Waffen merken fast nichts.",
+      "try": "Bot-Spiel starten, einen Kampfpanzer (Panzerung 10) gegen Hoodlums und Sturmsoldaten kämpfen lassen: er verliert deutlich weniger Leben als vorher. Im Kartenfenster und im Fenster der angeklickten Einheit steht „Panzerung“ unter „Leben“.",
+      "why": "Ben: schwere Fahrzeuge sollen sich gegen Infanterie-Feuer wie schwere Fahrzeuge anfühlen.",
+      "details": [
+        "Abzug je Treffer, mindestens 1 Schaden (sim.js, armorOf, Feld pz in UNITS)",
+        "Test test/armor.test.ts; alte Tests mit festen Trefferzahlen angepasst",
+        "Wert in der Einheitenübersicht, im Kartenfenster und im Einheitenfenster sichtbar (siehe Karte „Symbole bei den Werten“)",
+        "Die Zahlen der Stufen (5/10/20) sind von Ben genannt"
+      ],
+      "commits": [
+        {
+          "sha": "5802c6c",
+          "text": "Panzerung: Abzug je Treffer (Tier II 5, III 10, IV 20), mindestens 1 Schaden."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T12:00:00+01:00",
+      "updated": "2026-12-21T12:00:00+01:00"
+    },
+    {
+      "id": "werte-symbole",
+      "status": "test",
+      "version": 522,
+      "theme": "Oberfläche",
+      "icon": "🔣",
+      "title": "Symbole bei den Werten, Panzerung als Hauptwert",
+      "what": "Überall, wo Einheitenwerte stehen, steht vor dem Wort ein kleines Symbol (Leben, Panzerung, Schaden, Reichweite, Feuerrate, Tempo, Öl, Ziele, Chips, Schrott). Panzerung ist ein Hauptwert: auf den Karten der Einheitenübersicht ist sie der zweite Wert (Leben, Panzerung, Schaden, Reichweite), auch bei 0.",
+      "try": "Hauptmenü, Einheiten, Terra Firma: die Karten zeigen vier Werte mit Symbol. Mit der Maus auf eine Karte zeigen: alle Werte mit Symbolen. Im Spiel auf eine Karte der unteren Leiste zeigen und auf eine Einheit auf dem Feld klicken: dasselbe.",
+      "why": "Ben: Symbole lassen sich schneller lesen als Wörter, und Panzerung gehört zu den Hauptwerten.",
+      "details": [
+        "Ein gemeinsames Modul public/stat-icons.js (21 Symbole, Farbe vom Text)",
+        "Kartenfenster: Basiswert grau in Klammern und gelbe Forschungs-/Fraktionswerte bleiben",
+        "Panzerung steht im Kartenfenster direkt unter Leben (cardStats liefert armorVal)",
+        "Zielart (Boden, Luft, Fahrzeuge) hat ebenfalls ein Symbol",
+        "Symbole für Schaden (Fadenkreuz), Reichweite (Pfeil im Bogen) und Flächenschaden (Zackenform) nach Bens Auswahl"
+      ],
+      "commits": [
+        {
+          "sha": "e524519",
+          "text": "Symbole und Panzerung in Übersicht, Kartenfenster und Einheitenfenster; Version 522 und Changelog."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T12:00:00+01:00",
+      "updated": "2026-12-21T12:00:00+01:00"
+    },
+    {
+      "id": "zweites-spiel-friert",
+      "status": "test",
+      "version": 522,
+      "theme": "Fehler behoben",
+      "icon": "🧊",
+      "title": "Zweites Spiel im selben Tab friert nicht mehr ein",
+      "what": "Wer im selben Tab ein zweites Spiel startete, bekam ein immer zäheres Bild bis zum Stillstand. Die Analyse-Ansicht gab ihre Kanten-Geometrien nicht frei; das ist behoben.",
+      "try": "Ein Spiel gegen den Bot zu Ende spielen, im selben Tab „Nochmal spielen“ und ein drittes Mal. Das Bild bleibt flüssig. Messung: node tools/match-leak.mjs.",
+      "why": "Speicher stieg von Spiel zu Spiel, bis der Browser stehen blieb.",
+      "details": [
+        "Kanten-Geometrien der Analyse werden nach dem Spiel freigegeben (sim-view.js, world-kit.js)",
+        "Messwerkzeug tools/match-leak.mjs"
+      ],
+      "commits": [
+        {
+          "sha": "51baf91",
+          "text": "Speicherleck über mehrere Matches im selben Tab behoben, Messwerkzeug dazu."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T12:00:00+01:00",
+      "updated": "2026-12-21T12:00:00+01:00"
+    },
     {
       "id": "einheitenuebersicht-lag",
       "status": "test",
@@ -5402,7 +5479,7 @@
       "history": [
         {
           "id": "sound-schock-zar",
-          "version": 511,
+          "version": 521,
           "theme": "Ton",
           "icon": "🔊",
           "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",
