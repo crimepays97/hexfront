@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "fahrgeraeusche-todesschreie",
+      "status": "test",
+      "version": 549,
+      "created": "2026-12-23T04:30:00+01:00",
+      "updated": "2026-12-23T04:30:00+01:00",
+      "theme": "Ton",
+      "icon": "🔊",
+      "title": "Fahrgeräusche und Todesschreie",
+      "what": "Mastodon, Kampfpanzer, Zar, Technical, Narco-Pickup, Boss-SUV, Tigr und Macheten-Biker haben ein Motorgeräusch, solange sie fahren (leiser mit Abstand und beim Herauszoomen, Tonhöhe steigt mit dem Tempo). Getötete Infanteristen geben einen von sechs Todesschreien von sich, zufällig gewählt; wer nur abläuft, bleibt stumm.",
+      "try": "Auf dem Testsystem Fahrzeuge bestellen und nah heranzoomen: Motor hören. Soldaten abschießen lassen und die Schreie hören.",
+      "why": "Bene (23.12.2026): Fahrgeräusche und Todes-Sounds aus eigenen Aufnahmen.",
+      "details": [
+        "Neu: drive-sfx.js (Schleifen je Fahrzeugart, höchstens 4 Stimmen, Pegel LEVEL), death-sfx.js (Kit death-kit.wav, 6 Schreie)",
+        "Dateien: public/audio/{mastodon,tank,car,tigr,biker}-drive.wav und death-kit.wav; Quellen sind KI-erzeugte Aufnahmen von Bene",
+        "game.js: driveSounds() je Bild, sfx('die') nimmt das Kit, die alte Synthese bleibt als Ersatz bis zum Laden"
+      ],
+      "commits": []
+    },
+    {
       "id": "fraktions-logos",
       "status": "test",
       "version": 548,

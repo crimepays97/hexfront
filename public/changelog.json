@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 549,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "sound", "de": "Fahrgeräusche für Mastodon, Panzer, Technical, Narco, Boss-SUV, Tigr und Biker.", "en": "Engine sounds for Mastodon, tanks, Technical, Narco, boss SUV, Tigr and biker." },
+        { "k": "new", "cat": "sound", "de": "Getötete Infanteristen schreien: sechs Todesgeräusche, zufällig gewählt.", "en": "Killed infantry cry out: six death sounds, picked at random." }
+      ]
+    },
+    {
       "v": 548,
       "date": "2026-12-23",
       "live": false,

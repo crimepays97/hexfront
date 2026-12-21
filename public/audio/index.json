@@ -33,6 +33,30 @@
    ]
   },
   {
+   "file": "biker-drive.wav",
+   "bytes": 352044,
+   "seconds": 5.5,
+   "usedBy": [
+    "drive-sfx.js"
+   ]
+  },
+  {
+   "file": "car-drive.wav",
+   "bytes": 384044,
+   "seconds": 6,
+   "usedBy": [
+    "drive-sfx.js"
+   ]
+  },
+  {
+   "file": "death-kit.wav",
+   "bytes": 385322,
+   "seconds": 6.02,
+   "usedBy": [
+    "death-sfx.js"
+   ]
+  },
+  {
    "file": "diplomacy-fails.m4a",
    "bytes": 2195464,
    "seconds": null,
@@ -94,6 +118,14 @@
    "seconds": null,
    "usedBy": [
     "mg-sfx.js"
+   ]
+  },
+  {
+   "file": "mastodon-drive.wav",
+   "bytes": 384044,
+   "seconds": 6,
+   "usedBy": [
+    "drive-sfx.js"
    ]
   },
   {
@@ -217,11 +249,27 @@
    ]
   },
   {
+   "file": "tank-drive.wav",
+   "bytes": 384044,
+   "seconds": 6,
+   "usedBy": [
+    "drive-sfx.js"
+   ]
+  },
+  {
    "file": "tec-mg.m4a",
    "bytes": 30444,
    "seconds": null,
    "usedBy": [
     "tec-sfx.js"
+   ]
+  },
+  {
+   "file": "tigr-drive.wav",
+   "bytes": 384044,
+   "seconds": 6,
+   "usedBy": [
+    "drive-sfx.js"
    ]
   },
   {

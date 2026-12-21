@@ -47,6 +47,11 @@ export const REGISTRY = [
   Y('flame', 'guns', 'Flammenwerfer', 'Flamethrower', ['flame']),
   S('kpz', 'guns', 'Kampfpanzer (Terra Firma)', 'Battle tank (Terra Firma)', 'kampfpanzer-shot.mp3', ['kol']),
   Y('kol', 'guns', 'Panzerkanone (Pak, Schutzpanzer)', 'Cannon (anti-tank gun, other tanks)', ['pak', 'shm']),
+  E('drvmas', 'Mastodon, Fahrgeräusch (Schleife)', 'Mastodon engine (loop)', 'sample', 'mastodon-drive.wav'),
+  E('drvtank', 'Kampfpanzer und Zar, Fahrgeräusch (Schleife)', 'Battle tank and Zar engine (loop)', 'sample', 'tank-drive.wav'),
+  E('drvcar', 'Technical, Narco-Pickup und Boss-SUV, Fahrgeräusch (Schleife)', 'Technical, Narco pickup and boss SUV engine (loop)', 'sample', 'car-drive.wav'),
+  E('drvtgr', 'Tigr, Fahrgeräusch (Schleife)', 'Tigr engine (loop)', 'sample', 'tigr-drive.wav'),
+  E('drvbik', 'Macheten-Biker, Fahrgeräusch (Schleife)', 'Machete biker engine (loop)', 'sample', 'biker-drive.wav'),
   S('mas', 'guns', 'Mastodon, Kanone', 'Mastodon gun', 'mastodon-shot.m4a', ['mas']),
   Y('jav', 'guns', 'Javelin, Abschuss', 'Javelin launch', ['jav']),
   Y('dro', 'guns', 'Drohne / Kampfhubschrauber', 'Drone / gunship', ['dro']),
@@ -70,7 +75,7 @@ export const REGISTRY = [
   Y('empset', 'blasts', 'EMP, Aufbau', 'EMP charge'),
   Y('emphit', 'blasts', 'EMP, Treffer', 'EMP hit'),
   Y('whi', 'blasts', 'Pfeifen (Artillerie)', 'Whistle (artillery)'),
-  Y('die', 'blasts', 'Soldat fällt', 'Soldier dies'),
+  S('die', 'blasts', 'Soldat fällt (sechs Schreie, zufällig)', 'Soldier dies (six cries, random)', 'death-kit.wav', ['die']),
   // air
   Y('jet', 'vehicles', 'Flugzeug, Überflug', 'Aircraft fly-over'),
   // building and ground
