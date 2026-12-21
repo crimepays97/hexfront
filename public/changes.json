@@ -5,19 +5,20 @@
     {
       "id": "fraktions-logos",
       "status": "test",
-      "version": 543,
+      "version": 544,
       "created": "2026-12-22T21:00:00+01:00",
-      "updated": "2026-12-22T23:00:00+01:00",
+      "updated": "2026-12-22T23:50:00+01:00",
       "theme": "Fraktionen",
       "icon": "🛡️",
       "title": "Neue Logos für die Fraktionen",
-      "what": "Terra Firma, Krasny Vektor, Kartell und Rebellen haben aufwändigere Logos nach ihrer Identität: Blatt aus Schaltkreisen im Schild mit Flügeln, Zahnrad mit Öltropfen und Schriftband „Красный Вектор“, Diamant mit Dolch im Rhombus, Farmhaus unter der Sonne mit Gewehr und Schaufel. Dazu liegt hinter jeder Fraktionskarte eine Action-Szene mit den Einheiten der Fraktion (Terra Firma: Windräder und Cobra im Morgenlicht, Krasny: brennende Bohrtürme und Raketen, Kartell: Dämmerung, Geldscheine und Narco-Pickup, Rebellen: Sonnenaufgang, Sandsäcke und Technical). Lore und Kurzbeschreibung sind gestrichen: jede Karte listet nur noch, was die Fraktion einzigartig macht.",
+      "what": "Terra Firma, Krasny Vektor, Kartell und Rebellen haben aufwändigere Logos nach ihrer Identität: Blatt aus Schaltkreisen im Schild mit Flügeln, Zahnrad mit Öltropfen und Schriftband „Красный Вектор“, Diamant mit Dolch im Rhombus, Farmhaus unter der Sonne mit Gewehr und Schaufel. Dazu liegt hinter jeder Fraktionskarte eine Action-Szene mit den Einheiten der Fraktion (Terra Firma: Windräder und Cobra im Morgenlicht, Krasny: brennende Bohrtürme und Raketen, Kartell: Dämmerung, Geldscheine und Narco-Pickup, Rebellen: Sonnenaufgang, Sandsäcke und Technical). Lore und Kurzbeschreibung sind gestrichen: jede Karte listet nur noch, was die Fraktion einzigartig macht. Im Hauptmenü läuft hinter den Knöpfen eine Diashow mit 20 Action-Szenen (fünf je Fraktion, Nahaufnahmen und Panoramen, 4K), die langsam überblenden.",
       "try": "Ein Spiel starten und in der Fraktionswahl, im Einheiten-Wiki und im Forschungsfenster die Logos ansehen.",
       "why": "Bene (22.12.2026): aufwändigere, weniger KI-generische Fraktionslogos; Krasny-Schriftzug in kyrillischen Buchstaben.",
       "details": [
         "Neue Datei faction-logos.js (viewBox 128), factions.js bindet sie ein",
         "AURORA behält das alte Auge (noch nicht spielbar)",
         "Kartentext: UNIQUE in pick.js (je Fraktion 6 Punkte, Kopf|Text), Schwierigkeitspunkte bleiben",
+        "V544: Diashow im Hauptmenü: public/menu-show.js (Ebene hinter #start, Überblenden alle 9 s, Reihenfolge je Besuch gemischt, ?noshow schaltet ab), Bilder public/img/show/<fraktion><1-5>.jpg (3840x2160, ca. 0,8 MB), Werkzeug tools/faction-scenes/hero*.js",
         "V543: Szenen als public/img/faction/<id>.jpg (640x1160), Hintergrund der Karten in pick.css; gerendert mit tools/faction-scenes (three.js, nur Entwicklung)"
       ],
       "commits": []

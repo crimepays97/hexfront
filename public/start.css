@@ -582,3 +582,12 @@ html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
 #units .um-k>span em .si{margin-right:5px}
 /* the fixed "Menü" and camera buttons (flow.css, z 200) would cover the header of the units overview: hidden while the overview is open */
 body:has(#units) :is(#menubtn,#viewbtn,.cambtn){display:none}
+
+/* V544: menu background slideshow (menu-show.js); the layer sits above the dark #start background and below the menu content */
+.st-show{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#0b0907}
+.st-show img{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;opacity:0;transition:opacity 2.2s ease}
+.st-show img.on{opacity:1;animation:st-kb 14s linear forwards}
+.st-show img.on-top{z-index:1}
+.st-show::after{content:"";position:absolute;inset:0;z-index:2;background:radial-gradient(ellipse at 50% 45%,rgba(8,6,4,.28),rgba(8,6,4,.62) 100%),linear-gradient(rgba(8,6,4,.35),rgba(8,6,4,.1) 30%,rgba(8,6,4,.1) 70%,rgba(8,6,4,.45))}
+@keyframes st-kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.07) translate(var(--dx,1%),var(--dy,1%))}}
+@media (prefers-reduced-motion:reduce){.st-show img.on{animation:none}}
