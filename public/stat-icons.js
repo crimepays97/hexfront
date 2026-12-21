@@ -78,12 +78,18 @@ function hintShow(a) {
   if (d) hintEl.lastChild.textContent = d;
   hintEl.hidden = false;
   const r = a.getBoundingClientRect(), w = hintEl.offsetWidth, h = hintEl.offsetHeight;
-  hintEl.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
-  hintEl.style.top = (r.top - h - 8 < 6 ? Math.min(innerHeight - h - 6, r.bottom + 8) : r.top - h - 8) + 'px';
+  // Sideways first (right of the symbol, else left), so the hint never covers a heading above it; above/below only when neither side fits.
+  const gap = 8, vy = (y) => Math.max(6, Math.min(innerHeight - h - 6, y));
+  let x, y = vy(r.top + r.height / 2 - h / 2);
+  if (r.right + gap + w <= innerWidth - 6) x = r.right + gap;
+  else if (r.left - gap - w >= 6) x = r.left - gap - w;
+  else { x = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)); y = r.top - h - gap < 6 ? Math.min(innerHeight - h - 6, r.bottom + gap) : r.top - h - gap; }
+  hintEl.style.left = x + 'px';
+  hintEl.style.top = y + 'px';
   requestAnimationFrame(hintWatch);
 }
 
-/** One delegated listener set for every statTag symbol on the page (call once; later calls do nothing). Shows after 200 ms, stays put, is kept on screen. */
+/** One delegated listener set for every statTag symbol on the page (call once; later calls do nothing). Shows after 200 ms beside the symbol (right, else left), stays put, is kept on screen. */
 export function initStatHint() {
   if (hintOn || typeof document === 'undefined') return;
   hintOn = true;
