@@ -1,10 +1,11 @@
-"history": [{ "id": "wellen-symbole-leben", "version": 533, "theme": "Einheitenmenü", "icon": "🪖", "title": "Weißer Lebensdauer-Balken", "what": "Unter dem Gesundheitsbalken jeder Welle zeigt ein weißer Balken, wie lange die Welle noch lebt.", "try": "Eine Welle spawnen lassen und zusehen, wie der weiße Balken bis zum Ablauf nach 160 s schrumpft.", "why": "Bene (22.12.2026): verbleibende Lebensdauer sichtbar machen.", "details": [], "commits": [] }33 "2026-12-22T09:00:00+01:00",
+{
+  "updated": "2026-12-22T09:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
         "id":  "wellen-symbole",
         "status":  "test",
-        "version":  532,
+        "version":  533,
         "theme":  "Einheitenmenü",
         "icon":  "🪖",
         "title":  "Wellen-Symbole am Einheitenmenü",
@@ -19,9 +20,7 @@
         "commits":  [
     
                     ],
-        "history":  [
-    
-                    ],
+        "history":  [{ "id": "wellen-symbole-leben", "version": 533, "theme": "Einheitenmenü", "icon": "🪖", "title": "Weißer Lebensdauer-Balken", "what": "Unter dem Gesundheitsbalken jeder Welle zeigt ein weißer Balken, wie lange die Welle noch lebt.", "try": "Eine Welle spawnen lassen und zusehen, wie der weiße Balken bis zum Ablauf nach 160 s schrumpft.", "why": "Bene (22.12.2026): verbleibende Lebensdauer sichtbar machen.", "details": [], "commits": [] }],
         "created":  "2026-12-22T14:10:00+01:00",
         "updated":  "2026-12-22T14:10:00+01:00"
     },
