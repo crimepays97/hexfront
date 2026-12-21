@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "fraktionswahl-goldener-schnitt",
+      "status": "test",
+      "version": 557,
+      "created": "2026-12-23T17:00:00+01:00",
+      "updated": "2026-12-23T17:00:00+01:00",
+      "theme": "Optik",
+      "icon": "\ud83c\udfa8",
+      "title": "Fraktionswahl: Logos im goldenen Schnitt",
+      "what": "In der Fraktionswahl sitzt die Mitte jedes Logos auf 38,2 % der Kartenhöhe. Dafür zeigen die Karten nur noch die ersten drei Vorteile, etwas kleiner geschrieben; alles passt weiter auf einen Bildschirm.",
+      "try": "Ein Spiel starten und die Fraktionswahl ansehen (Logo-Höhe, Lesbarkeit, Wählen-Knopf sichtbar). Bei niedrigem Fenster bleibt alles wie vorher.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "pick.js: goldenLogos() streckt die Karten und schiebt die Logos nach unten; pick.css: Ende der Datei"
+      ],
+      "commits": []
+    },
+    {
       "id": "durchschlag",
       "status": "test",
       "version": 556,

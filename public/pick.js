@@ -11,6 +11,29 @@ export const PICK_SECONDS = 30;
 // the own colour is chosen here, before the game, and nowhere else; the last one used is preselected
 export const PICK_COLORS = ['#2f78ff', '#ff3b3b', '#22aa44', '#ffaa00', '#a855f7', '#00c2c7', '#ff66b3', '#f4f4f4'];
 let el = null, timer = 0, shown = '', last = null;
+const PHI_Y = 0.381966; // Bene 23.12.2026: the centre of each faction logo lies on the golden section (38.2 % of the card height from the top)
+/** Stretches the cards down to the window and pushes the logos down (the text rows follow) until their centre sits at PHI_Y of the card height; if the text does not fit, nothing is moved. */
+function goldenLogos() {
+  if (!el) return;
+  const cards = [...el.querySelectorAll('.fc-b')], logos = cards.map((c) => c.querySelector('.fc-logo')).filter(Boolean);
+  if (!cards.length || !logos.length) return;
+  const reset = () => { cards.forEach((c) => { c.style.height = ''; }); logos.forEach((l) => { l.style.marginTop = ''; }); };
+  reset();
+  if (!matchMedia('(min-width:1101px)').matches) return;
+  const top = cards[0].getBoundingClientRect().top, need = cards[0].getBoundingClientRect().height;
+  const w = el.querySelector('.pk-w'), room = w ? w.offsetHeight + parseFloat(getComputedStyle(el).rowGap || 0) : 0; // the hint line under the cards keeps its place
+  const H = el.clientHeight - top - parseFloat(getComputedStyle(el).paddingBottom) - room;
+  const lh = logos[0].getBoundingClientRect().height, pad = parseFloat(getComputedStyle(cards[0]).paddingTop) || 0;
+  const m = PHI_Y * H - lh / 2 - pad;
+  if (m <= 0) return;
+  cards.forEach((c) => { c.style.height = H + 'px'; });
+  logos.forEach((l) => { l.style.marginTop = m + 'px'; });
+  const at = () => { const r = cards[0].getBoundingClientRect(), g = logos[0].getBoundingClientRect(); return g.top + g.height / 2 - r.top; };
+  const off = at() - PHI_Y * cards[0].getBoundingClientRect().height; // measured, not computed: borders and rounding
+  if (Math.abs(off) > 0.5) logos.forEach((l) => { l.style.marginTop = Math.max(0, m - off) + 'px'; });
+  if (cards[0].scrollHeight > H + 1 || el.scrollHeight > el.clientHeight + 1) reset(); // no room: leave everything as it was
+  void need;
+}
 
 // one tall card per faction with everything on it: the choice is a way of playing, not a badge
 // what a card shows: the advantages of the Rebels are left out (Bene 19.12.2026); the symbols of the own resource and the own building
@@ -49,7 +72,7 @@ const card = (id, lang, i) => {
 
 function close() {
   if (el) el.remove();
-  el = null; clearInterval(timer); timer = 0; shown = ''; last = null;
+  removeEventListener('resize', goldenLogos); el = null; clearInterval(timer); timer = 0; shown = ''; last = null;
 }
 
 /** o: { show, lang, endAt (local ms), chosen: id | null, color (own, hex), onPick(id), onColor(hex) } */
@@ -69,6 +92,7 @@ export function pickUpdate(o) {
       `<div class="fc-row" role="radiogroup" aria-label="${x.head}" style="--n:${PLAYABLE_IDS.length}">${PLAYABLE_IDS.map((id, i) => card(id, lang, i)).join('')}</div>` +
       '<div class="pk-w"></div>';
     document.body.appendChild(el);
+    requestAnimationFrame(goldenLogos); [300, 900, 2000].forEach((ms) => setTimeout(goldenLogos, ms)); addEventListener('resize', goldenLogos); document.fonts?.ready.then(goldenLogos); // again while the card fades in
     el.addEventListener('mouseover', (e) => { const b = e.target.closest('[data-fac]'); if (b && !b.contains(e.relatedTarget) && !last.chosen) last.onHover?.(b.dataset.fac); }); // once per card entered, not for every child
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-fac]:not(:disabled)'); if (b && !last.chosen) { last.onPick(b.dataset.fac); } });
     el.addEventListener('click', (e) => { const c = e.target.closest('[data-col]:not(:disabled)'); if (c && !last.chosen) last.onColor(c.dataset.col); });
