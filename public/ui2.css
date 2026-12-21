@@ -1,0 +1,42 @@
+/* ui2.css - re-ordered in-game interface (Ben 21.12.2026, docs/packages/ui-vorschlag.md). Everything is scoped to body.ui2 (ui2.js: playing, window >= 821 px);
+   the old layout stays for the tablet view, lobby and picks. Colours are the ones the game already uses (brown plates, brass lines). */
+html:root body.ui2{--u2-bar:46px !important;--u2-line:#8a6d3b !important}
+/* ---------- top bar: a strip behind menu, money row, score and tools ---------- */
+#topbar{display:none !important}
+html:root body.ui2 #topbar{display:block !important;position:fixed !important;left:0 !important;right:0 !important;top:0 !important;height:var(--u2-bar) !important;z-index:2 !important;pointer-events:none !important;background:linear-gradient(#2a1f13,rgba(36,26,16,.92)) !important;border-bottom:1px solid var(--u2-line) !important;box-shadow:0 2px 10px rgba(0,0,0,.5) !important}
+html:root body.ui2 #menubtn{top:6px !important;height:34px !important}
+html:root body.ui2 #fps{top:50px !important}
+/* money row: money, oil, chips (rate under each number); the quicksell buttons stay in the DOM, a click on the number sells */
+html:root body.ui2 #console{left:96px !important;top:5px !important;bottom:auto !important;width:auto !important;transform:none !important;translate:none !important;z-index:6 !important;gap:0 !important}
+html:root body.ui2 #console .cpanel,html:root body.ui2 #console #cMain{display:flex !important;flex-direction:row !important;align-items:center !important;gap:8px !important;padding:0 !important;margin:0 !important;background:none !important;border:0 !important;box-shadow:none !important;width:auto !important}
+html:root body.ui2 #console .cpanel::before,html:root body.ui2 #console .cpanel::after{display:none !important}
+html:root body.ui2 #console .c-head,html:root body.ui2 #console #cStat{display:none !important}
+html:root body.ui2 #cMoney{order:0 !important;display:block !important;margin:0 !important;width:132px !important}
+html:root body.ui2 #moneyCv{width:132px !important;height:auto !important;aspect-ratio:680/120 !important}
+html:root body.ui2 #cInc{margin-top:1px !important;font-size:10px !important;line-height:11px !important;gap:5px !important}
+html:root body.ui2 #cInc #incBonus{font-size:10px !important;padding:0 3px !important}
+html:root body.ui2 #oilbox{order:1 !important;position:static !important;display:flex !important;gap:8px !important;padding:0 !important;margin:0 !important;background:none !important;border:0 !important;box-shadow:none !important;align-items:flex-start !important}
+html:root body.ui2 #oilbox .rbox{width:92px !important;cursor:pointer !important}
+html:root body.ui2 #oilbox canvas{width:92px !important;height:auto !important;aspect-ratio:230/56 !important}
+html:root body.ui2 #oilbox .rinc{font-size:10px !important;line-height:11px !important;margin-top:1px !important}
+html:root body.ui2 #oilbox .rqs{display:none !important}
+html:root body.ui2 #oilbox .rbox:hover canvas{filter:brightness(1.18) !important}
+/* score: hangs from the bar at the centre */
+html:root body.ui2 #scorebox{top:0 !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;width:380px !important;padding:5px 12px 6px !important;gap:3px !important;border-top:0 !important;border-radius:0 0 4px 4px !important;z-index:4 !important;background:linear-gradient(#2a1f13,rgba(30,22,14,.95)) !important;border-color:var(--u2-line) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html:root body.ui2 #scorebox .sc-nm{font-size:14px !important;gap:6px !important}
+html:root body.ui2 #scorebox .sc-nm .fac,html:root body.ui2 #scorebox .sc-nm .fac .fc-logo{width:20px !important;height:20px !important}
+html:root body.ui2 #scorebox .sc-hrow>b{font-size:24px !important;line-height:22px !important;min-width:2ch !important}
+html:root body.ui2 #scorebox .sc-hbar{height:16px !important}
+html:root body.ui2 #scorebox .sc-town .sc-prog b{font-size:14px !important;line-height:12px !important}
+/* tools: speed, sound, gear, help; the rest sits behind the gear */
+html:root body.ui2 #tools{top:6px !important;right:50px !important;gap:5px !important;z-index:45 !important}
+html:root body.ui2 #tools #spd{order:1}body.ui2 #tools #sn{order:2}body.ui2 #tools #optBox{order:3 !important}
+html:root body.ui2 #helpBtn{top:6px !important}
+html:root body.ui2 #optMenu{width:262px !important;max-height:calc(100vh - 70px) !important;overflow:auto !important}
+html:root body.ui2 #optTop{display:flex !important;flex-direction:column !important;gap:6px !important;padding:4px 0 8px !important;margin-bottom:4px !important;border-bottom:1px solid rgba(138,109,59,.55) !important}
+html:root body.ui2 #optTop #gfxBox,html:root body.ui2 #optTop #langBox{position:static !important;display:flex !important;flex-direction:column !important;gap:2px !important}
+html:root body.ui2 #optTop #gfxBtn,html:root body.ui2 #optTop #langBtn,html:root body.ui2 #optTop #uiResetBtn{width:100% !important;text-align:left !important}
+html:root body.ui2 #optTop #gfxMenu,html:root body.ui2 #optTop #langMenu{position:static !important;margin:0 !important;min-width:0 !important;box-shadow:none !important}
+html:root body.ui2 #optDev{display:none !important;flex-direction:column !important;gap:5px !important;margin-top:6px !important;padding-top:6px !important;border-top:1px dashed rgba(138,109,59,.7) !important}
+html:root body.ui2 #optDev:has(button:not([hidden])){display:flex !important}
+html:root body.ui2 #optDev button{width:100% !important;height:34px !important;text-align:left !important;pointer-events:auto !important;font:700 13px/1 'Courier New',ui-monospace,monospace !important;color:#e7d9b8 !important;background:rgba(43,36,23,.92) !important;border:1px solid #8a7440 !important;border-radius:0 !important;padding:0 10px !important}

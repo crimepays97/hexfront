@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="/tutorial.css">
 <link rel="stylesheet" href="/skin-desert.css">
 <link rel="stylesheet" href="/touch.css">
+<link rel="stylesheet" href="/ui2.css">
 <style>
 :root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}}
@@ -55,6 +56,7 @@ button.sel{outline:2px solid var(--ac)}
 <body>
 <canvas id="cv" width="525" height="300"></canvas>
 <div id="hud">
+<div id="topbar"></div>
 <div id="tools" data-region="tools"></div>
 <button id="helpBtn" title="Hilfe">?</button>
 <div id="bottom">
@@ -243,6 +245,7 @@ button.sel{outline:2px solid var(--ac)}
 <link rel="modulepreload" href="/tunnel.js">
 <link rel="modulepreload" href="/tutorial.js">
 <link rel="modulepreload" href="/tyre-tracks.js">
+<link rel="modulepreload" href="/ui2.js">
 <link rel="modulepreload" href="/unit-stats.js">
 <link rel="modulepreload" href="/upgrade-sfx.js">
 <link rel="modulepreload" href="/uzi-sfx.js">

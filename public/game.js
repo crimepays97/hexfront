@@ -851,7 +851,7 @@ if(v!==null&&v>0){CDE.textContent=String(v);CDE.hidden=false;CDE.classList.remov
 else{CDE.hidden=true;if(CDW){CDW=false;beep(true);showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400})}}}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='r'||e.key==='R')&&PLACING==='wire'){WROT=(WROT+1)&3;e.preventDefault();return}if(e.key==='Escape'){PLACING=null;YW=null;SEL=null;TSEL.clear();RSEL=null;for(const m of['langMenu','optMenu']){const el=$(m);if(el)el.hidden=true}ui()}});
 on('helpBtn','onclick',()=>{$('help').hidden=!$('help').hidden});
-on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o)o.hidden=true;$('langMenu').hidden=!$('langMenu').hidden});
+on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o&&!document.body.classList.contains('ui2'))o.hidden=true;$('langMenu').hidden=!$('langMenu').hidden});
 on('langMenu','onclick',e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}});
 addEventListener('click',e=>{if(!e.target.closest('#langBox')){const m=$('langMenu');if(m)m.hidden=true}});
 on('finAgain','onclick',()=>{if(S.ph==='over')send({type:'restart'})});

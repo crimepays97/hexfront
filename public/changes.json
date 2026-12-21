@@ -6704,6 +6704,7 @@
       "history": [],
       "created": "2026-12-23T12:00:00+01:00",
       "updated": "2026-12-23T12:00:00+01:00"
-    }
+    },
+    {"id":"ui-neu-ordnen","status":"test","version":553,"created":"2026-12-21T21:00:00+01:00","updated":"2026-12-21T21:00:00+01:00","theme":"Oberfläche","icon":"🧭","title":"Neu geordnete Spieloberfläche","what":"Obere Leiste mit Geld, Öl und Chips, Spielstand in der Mitte, Zahnrad-Menü mit Grafik, Sprache und Testknöpfen; darunter Schritt für Schritt Kaufband mit Reitern, Wellen-Leiste und Minimap.","try":"Ein Spiel gegen den leichten Bot starten (Fenster mindestens 821 px breit): oben stehen Geld, Öl, Chips in einer Zeile, ein Klick auf Öl oder Chips verkauft; Grafik, Sprache und +/−1 Mio stecken hinter dem Zahnrad. Mit ?ui1 hinter der Adresse kommt die alte Anordnung zurück.","why":"Ben 21.12.2026: die Oberfläche war über alle Ränder verstreut; jetzt drei Zonen (oben, unten, Ecke unten links).","details":["public/ui2.js und ui2.css (neu): Klasse ui2 auf body nur im laufenden Spiel ab 821 px; alles andere bleibt wie vorher","Geld, Öl, Chips: eine Zeile oben links neben dem Menü-Knopf, Quicksell durch Klick auf die Zahl","Grafik-Menü, UI zurücksetzen, Sprache und Testknöpfe im Zahnrad-Fenster"],"commits":[]}
   ]
 }
