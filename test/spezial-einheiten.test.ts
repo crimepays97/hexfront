@@ -59,7 +59,7 @@ describe("recruit squad (Krasny Vektor)", () => {
     const hood = mk(b, { t: "sol", w: "ak", team: 0, x: 500, y: 500 });
     expect(rek.w).toBe(hood.w);
     expect(statsFor(b, rek)).toMatchObject({ d: 12, r: 700, cd: 0.7 });
-    expect(rek.mh).toBe(100);
+    expect(rek.mh).toBe(80); // V568: 80 HP per recruit
   });
   it("Aegis bonus (+10 % HP) applies on top: 88", () => {
     const b = world(["aegis", "cartel"]);

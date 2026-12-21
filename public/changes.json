@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "rekruten-80hp",
+      "status": "test",
+      "version": 568,
+      "created": "2026-12-24T00:10:00+01:00",
+      "updated": "2026-12-24T00:10:00+01:00",
+      "theme": "Kampf",
+      "icon": "\ud83e\ude96",
+      "title": "Rekruten-Trupp: 80 Leben pro Mann",
+      "what": "Jeder Mann des Rekruten-Trupps von Krasny Vektor hat 80 statt 100 Leben.",
+      "try": "Als Krasny Vektor einen Rekruten-Trupp bestellen und das Kartenfenster ansehen (80 Leben).",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "rek.js REKGUN: hp 100 auf 80 (Grundwert, keine neue Regel)",
+        "test/spezial-einheiten.test.ts angepasst"
+      ],
+      "commits": []
+    },
+    {
       "id": "wahl-webp-blur",
       "status": "test",
       "version": 567,
