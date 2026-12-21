@@ -198,6 +198,7 @@ Geprüft gegen: Code in `origin/staging` 21278bb (rt.js, sim.js, houses.js, city
 - Neu: `public/tactic-bar.js` (Tastenlogik, Leistenzustände, Rechteck-Auswahl, Kopf-Symbole als Sprite-Kopien auf dem 2D-Overlay), `tactic-bar.css`, `tactic-icons.js`; Einbindung in `game.js` (`TSEL`, `TACPEND`, `TNP`, Strg+Ziehen, Tasten 1/2/3), `render3d.js` (`R.isFar(u)`), `index.html`; Test `test/tactics-ui.test.ts`.
 - Entfallen: die Kamera-Modus-Hotkeys 1–4 samt Ziffern in den Knopf-Beschriftungen. Die Kauf-Hotkeys (`HOTKEY`) waren im Basisstand schon seit 19.12.2026 weg.
 - Die Leiste heißt `#tmbar` (nicht `#tacbar`: das ist schon das Taktik-Menü der Schläge in `fortbar.js`).
-- Kopf-Symbole erscheinen nur bei Einheiten, die als 3D-Modell gezeichnet werden (Soldat ab ca. 30 px Bildhöhe); in der Fern-Stufe (`e.lod`/`e.farOn`) und unter Zoom 0,45 fehlen sie. Ausgewählte Einheiten sind nie Fern-Stufe, zeigen es also immer.
+- Kopf-Symbole (Korrektur 21.12.): nicht an die Fern-Stufe gekoppelt, sondern an den Kamera-Zoom (`ZHEAD` 0,9 in `game.js`; Startansicht = 1): sichtbar ab der Startansicht, weg beim Herauszoomen darunter. `R.isFar` entfällt.
 - Messung Kopf-Symbole: 150 Symbole, 0,15–0,16 ms je Bild einschließlich Auslesen (Skript im Session-Scratchpad), Spiel-FPS mit und ohne Symbole beide 60 (Bildschirmgrenze).
 - Laufzeit Paket B: siehe Abgabebericht der Sitzung.
+- Strg+A (Ben 21.12.2026): wählt alle eigenen lebenden Einheiten auf dem Feld (`selectAll`, dieselbe Menge wie Strg+Rechteck über das ganze Feld); Leiste zeigt "Auswahl: n" mit Anzahlen je Modus. Browser-Standard unterdrückt, nur bei laufendem Match und ohne Eingabefeld-Fokus. Test in `test/tactics-ui.test.ts`.

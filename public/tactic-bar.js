@@ -54,6 +54,11 @@ export function rectSelect(units, rect, proj, team, mid = () => 40) {
   return out;
 }
 
+/** Ctrl+A: every own living unit on the field (the same ones a rectangle over the whole field would take). */
+export function selectAll(units, team) {
+  return units.filter((u) => u.team === team && !u.dead && !u.home && !u.ghost && u.t !== 'wire' && !(u.cons > 0)).map((u) => u.id);
+}
+
 /** Drop ids of units that are gone (dead, home, not in the match any more). Returns true when something was dropped. */
 export function pruneSel(sel, units) {
   if (!sel.size) return false;
@@ -156,7 +161,7 @@ function sprite(mode, d, dpr, color) {
  * Returns the number of symbols drawn.
  */
 export function drawTacHeads(ox, units, o) {
-  const d = Math.max(13, Math.min(26, 6.4 * o.z));
+  const d = Math.max(15, Math.min(26, 7 * o.z));
   let n = 0;
   for (const u of units) {
     if (u.team !== o.me || u.dead) continue;

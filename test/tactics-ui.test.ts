@@ -6,7 +6,7 @@ import { createRt, rtApply, rtPreview } from "../public/rt.js";
 import { simUnit, UNITS } from "../public/sim.js";
 import { tacOf } from "../public/tactics.js";
 import { TAC_PATHS, tacIcon } from "../public/tactic-icons.js";
-import { barState, drawTacHeads, modeAction, pruneSel, prunePend, rectSelect, shownMode, tacKeyMode } from "../public/tactic-bar.js";
+import { barState, drawTacHeads, modeAction, pruneSel, prunePend, rectSelect, selectAll, shownMode, tacKeyMode } from "../public/tactic-bar.js";
 
 const world = () => {
   const b = createRt(5, { factions: ["aegis", "cartel"], houses: false });
@@ -113,6 +113,24 @@ describe("Selection", () => {
     const mg = mk(b, { t: "mg", team: 0, x: 1000, y: 1000 });
     const ids = rectSelect(b.units, { x0: 0, y0: 0, x1: 500, y1: 500 }, proj => [1, 1], 0);
     expect(ids).toContain(mg.id);
+  });
+  it("Ctrl+A: all own living units, same set as a rectangle over the whole field; bar shows the counts per mode", () => {
+    const b = world();
+    const a = mk(b, { t: "sol", w: "ak", team: 0, x: 1000, y: 1000 }), c = mk(b, { t: "kol", team: 0, x: 90000, y: 1000 }), mg = mk(b, { t: "mg", team: 0, x: 1000, y: 1100 });
+    const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 1000, y: 1200 }), dead = mk(b, { t: "sol", w: "ak", team: 0, x: 1000, y: 1300 }); dead.dead = true;
+    const home = mk(b, { t: "sol", w: "ak", team: 0, x: 1000, y: 1400 }); home.home = true;
+    const gh = mk(b, { t: "sol", w: "ak", team: 0, x: 1000, y: 1500 }); gh.ghost = true;
+    const all = selectAll(b.units, 0);
+    expect(all.sort()).toEqual([a.id, c.id, mg.id].sort());
+    expect(all).not.toContain(foe.id);
+    rtApply(b, 0, { type: "tac", ids: [a.id], mode: 2 });
+    const s = barState(b.units, new Set(all), 0, 0, new Map());
+    expect(s).toMatchObject({ kind: "sel", n: 2, mixed: true, counts: [1, 0, 1] });
+  });
+  it("game.js: Ctrl+A is taken over only with a running match and no text field focus", () => {
+    const line = readFileSync("public/game.js", "utf8").split("\n").find((l) => l.includes("selectAll(") && l.includes("KeyA")) ?? "";
+    for (const t of ["INPUT|TEXTAREA|SELECT", "isContentEditable", "!live()", "preventDefault"]) expect(line).toContain(t);
+    expect(line.indexOf("!live()")).toBeLessThan(line.indexOf("preventDefault"));
   });
   it("pruneSel drops dead and home units and keeps the rest", () => {
     const b = world();
