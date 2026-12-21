@@ -1,4 +1,4 @@
-// The Rebels' Panzerfaust (tier II, 200K): the Javelin's guided rocket with 300 damage and 900 range.
+// The Rebels' Panzerfaust (tier II, 200K): the Javelin's guided rocket with 250 damage and 900 range.
 import { describe, expect, it } from "vitest";
 // @ts-ignore
 import { createRt, rtAdvance } from "../public/rt.js";
@@ -11,8 +11,8 @@ const world = () => { const b: any = createRt(5, { factions: ["freedom", "aegis"
 const put = (b: any, t: string, w: string | undefined, team: number, x: number, y: number) => { const u: any = simUnit(b, { id: b.nid++, t, w, team, x, y }, 0); u.born = b.tick; b.units.push(u); return u; };
 
 describe("Panzerfaust", () => {
-  it("has the agreed numbers: tier II, 200K, 300 damage, range 900, a cheaper Javelin", () => {
-    expect(WEAPONS.rkt).toMatchObject({ d: 300, r: 900, jav: 1 });
+  it("has the agreed numbers: tier II, 200K, 250 damage, range 900, a cheaper Javelin", () => {
+    expect(WEAPONS.rkt).toMatchObject({ d: 250, r: 900, jav: 1 });
     expect(WEAPONS.rkt.armorOnly).toBeUndefined(); // it shoots at everything
     expect(WEAPONS.rkt).toMatchObject({ core: 35, blast: 100 }); // Ben 17.12.2026: the burst radius halved (70 / 200 before)
     expect(WEAPONS.rkt.d).toBeLessThan(WEAPONS.jav.d);
@@ -37,11 +37,11 @@ describe("Panzerfaust", () => {
     expect(r.top).toBeLessThan(80); // a slight arch
     expect(j.top).toBeGreaterThan(400); // the Javelin climbs
   });
-  it("hits a vehicle for 300 from 850 away", () => {
+  it("hits a vehicle for 250 from 850 away", () => {
     const b = world(); const gun = put(b, "sol", "rkt", 0, 2000, 2500); gun.cd = 0;
     const tank = put(b, "kol", undefined, 1, 2850, 2500); tank.cd = 999; tank.hp = tank.mh = 5000;
     rtAdvance(b, b.tick + 360);
-    expect(5000 - tank.hp).toBeGreaterThanOrEqual(290);
+    expect(5000 - tank.hp).toBeGreaterThanOrEqual(240);
   });
   it("shoots at infantry too, and the burst hits the men round the target like a grenade (full in the core, 60 % at the edge)", () => {
     const b = world(); const gun = put(b, "sol", "rkt", 0, 2000, 2500); gun.cd = 0;
@@ -52,9 +52,9 @@ describe("Panzerfaust", () => {
     const mine = put(b, "sol", "ak", 0, 2800, 2530); mine.cd = 999; mine.hp = mine.mh = 5000;
     rtAdvance(b, b.tick + 90); b.units = b.units.filter((x: any) => x !== gun);
     rtAdvance(b, b.tick + 240);
-    expect(5000 - a.hp).toBeGreaterThanOrEqual(290); // the target
-    expect(5000 - near.hp).toBeGreaterThanOrEqual(180); // core or edge: the men drift apart while the rocket flies, the core is only 35 wide
-    const e = 5000 - edge.hp; expect(e).toBeGreaterThan(150); expect(e).toBeLessThan(200); // edge: 60 %
+    expect(5000 - a.hp).toBeGreaterThanOrEqual(240); // the target
+    expect(5000 - near.hp).toBeGreaterThanOrEqual(150); // core or edge: the men drift apart while the rocket flies, the core is only 35 wide
+    const e = 5000 - edge.hp; expect(e).toBeGreaterThan(125); expect(e).toBeLessThan(170); // edge: 60 %
     expect(far.hp).toBe(5000);
     expect(mine.hp).toBe(5000); // no friendly fire
   });
