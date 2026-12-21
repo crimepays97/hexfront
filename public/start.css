@@ -553,3 +553,5 @@ body.menu #hud{z-index:12}
 }
 #units .um-k>span em{display:inline-flex;align-items:center;white-space:nowrap}
 #units .um-k>span em .si{margin-right:5px}
+/* the fixed "Menü" and camera buttons (flow.css, z 200) would cover the header of the units overview: hidden while the overview is open */
+body:has(#units) :is(#menubtn,#viewbtn,.cambtn){display:none}
