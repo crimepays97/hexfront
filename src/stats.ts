@@ -190,15 +190,16 @@ export class Stats extends DurableObject<Env> {
    *  Returns "conflict" when the other account has voted "no" itself (a click of its own is never overwritten). */
   approveBoth(id: string, ver: number, byUid: string, byName: string, otherUid: string, on: boolean): "ok" | "conflict" {
     const sql = this.ctx.storage.sql;
-    const other = sql.exec("SELECT vote, proxy_by FROM approvals WHERE id = ? AND uid = ?", id, otherUid).toArray()[0] as { vote: number; proxy_by: string | null } | undefined;
+    const other = sql.exec("SELECT vote, proxy_by, ver FROM approvals WHERE id = ? AND uid = ?", id, otherUid).toArray()[0] as { vote: number; proxy_by: string | null; ver: number } | undefined;
     if (!on) {
       sql.exec("DELETE FROM approvals WHERE id = ? AND uid = ?", id, byUid);
       if (other?.proxy_by === byUid) sql.exec("DELETE FROM approvals WHERE id = ? AND uid = ?", id, otherUid);
       return "ok";
     }
-    if (other && !other.proxy_by && other.vote === -1) return "conflict";
+    const own = other && !other.proxy_by && other.ver === ver; // its own click in THIS version (an older version's vote no longer counts)
+    if (own && other.vote === -1) return "conflict";
     sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at, vote, proxy_by) VALUES (?, ?, ?, ?, ?, 1, NULL)", id, byUid, byName, ver, Date.now());
-    if (other && !other.proxy_by && other.vote === 1) return "ok"; // it approved by itself: stays as it is
+    if (own && other.vote === 1) return "ok"; // it approved by itself: stays as it is
     const known = (sql.exec("SELECT name FROM users WHERE uid = ?", otherUid).toArray()[0] as { name: string } | undefined)?.name
       ?? (sql.exec("SELECT name FROM approvals WHERE uid = ? LIMIT 1", otherUid).toArray()[0] as { name: string } | undefined)?.name ?? "Bene";
     sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at, vote, proxy_by) VALUES (?, ?, ?, ?, ?, 1, ?)", id, otherUid, known, ver, Date.now(), byUid);
