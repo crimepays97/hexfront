@@ -602,3 +602,9 @@ body:has(#units) :is(#menubtn,#viewbtn,.cambtn){display:none}
 html[data-skin] body #start h1.st-t{font-family:Bahnschrift,"Arial Narrow","Franklin Gothic Medium",Impact,sans-serif!important;font-stretch:75%!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.06em!important;text-indent:.07em;line-height:.95!important;font-size:clamp(40px,min(8.4vw,15vh),112px);color:#f1e6cf;background:linear-gradient(180deg,#fffaf0 0%,#f0e0b8 48%,#c99a52 52%,#f2d9a0 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none!important;filter:url(#st-rough) drop-shadow(0 3px 0 rgba(30,16,4,.85)) drop-shadow(0 8px 26px rgba(0,0,0,.7))}
 html[data-skin] body #start h1.st-t .st-t2{background:none!important;-webkit-text-fill-color:#ffab3d!important;color:#ffab3d;letter-spacing:.08em}
 #start .st-pre{letter-spacing:.42em;text-indent:.42em;font-weight:700}
+
+/* V548 (Bene 23.12.2026): Nachricht der Entwickler: Text mittig, Kaestchen kleiner und weiter unten */
+html[data-skin] body #start .st-note{max-width:440px;margin:clamp(34px,9vh,96px) auto 4px;padding:9px 16px;text-align:center;font-size:clamp(11px,1vw,13px);line-height:1.45;border-left:1px solid var(--ln);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+html[data-skin] body #start .st-note .st-nk{margin-bottom:4px;font-size:10px;letter-spacing:.24em}
+html[data-skin] body #start .st-note p{margin:0 0 5px}
+html[data-skin] body #start .st-note b{text-align:center}
