@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "kartell-pistolen",
+      "status": "test",
+      "version": 530,
+      "theme": "Kartell",
+      "icon": "🔫",
+      "title": "Schmuggler und Erpresser: weniger Schaden",
+      "what": "Schmuggler und Schutzgelderpresser machen 10 statt 15 Schaden je Schuss.",
+      "try": "Beide Einheiten gegen Gegner schießen lassen: Sie brauchen jetzt länger zum Töten. Der Kartellboss schießt unverändert.",
+      "why": "Bene (21.12.2026): Schaden der beiden Tier-I-Unterstützer runter auf 10 je Schuss.",
+      "details": [
+        "WEAPONS.smu und WEAPONS.erp in public/sim.js: Schaden 15 auf 10, Feuerrate und Reichweite gleich",
+        "Test test/cartel-support.test.ts angepasst, der Kartellboss behält 15"
+      ],
+      "commits": [{ "sha": "7fadabc3", "text": "Schmuggler und Schutzgelderpresser: Schaden 10 je Schuss" }],
+      "history": [],
+      "created": "2026-12-22T12:30:00+01:00",
+      "updated": "2026-12-22T12:30:00+01:00"
+    },
+    {
       "id": "panzerung",
       "status": "live",
       "version": 522,
@@ -5545,7 +5564,7 @@
             "Shell Shock auf 6 s gekürzt (Datei shell-shock.wav, Mono)",
             "Atombombe: Explosionsgeräusch aus einer Aufnahme (Knall ab 12,2 s, genau auf den Einschlag gelegt), Sirene beim Fall bleibt; Shell Shock lauter (0,6)"
           ],
-          "commits": [{ "sha": "7fadabc3", "text": "Schmuggler und Schutzgelderpresser: 10 Schaden je Schuss" }]
+          "commits": []
         },
         {
           "id": "boss-umzug",
