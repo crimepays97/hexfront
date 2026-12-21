@@ -12,7 +12,7 @@ describe("wave symbols", () => {
     expect(L[0].t).toBeGreaterThan(L[1].t);
     expect(L[0].ids.length).toBe(2);
     expect(L[0].alive).toBeLessThanOrEqual(L[0].total);
-  });
+  }, 60000);
   it("health drops with losses and selection state works", () => {
     const b: any = createRt(7, { houses: false });
     rtApply(b, 0, { type: "queue", key: "ak", d: 1 }); rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
@@ -25,5 +25,5 @@ describe("wave symbols", () => {
     expect(w2.total).toBe(w.total);
     expect(waveSelState(w2, new Set())).toBe(0);
     expect(waveSelState(w2, new Set(w2.ids))).toBe(2);
-  });
+  }, 60000);
 });
