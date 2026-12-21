@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "geldanzeige-groesser",
+      "status": "test",
+      "version": 562,
+      "created": "2026-12-23T21:00:00+01:00",
+      "updated": "2026-12-23T21:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "\ud83d\udcb0",
+      "title": "Geldanzeige größer, Geld/s ohne Umbruch",
+      "what": "Die Geldanzeige oben links ist rund 20 % breiter (132 auf 158 px) und die Zeile mit dem Geld pro Sekunde steht in einer Zeile (vorher brach das $/s in eine zweite Zeile und überlappte die Anzeige).",
+      "try": "Ein Spiel starten und die Geldanzeige oben links ansehen: Geld pro Sekunde in einer Zeile unter der Summe, auch bei großen Zahlen und mit Boss-Bonus.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "ui2.css: #cMoney und #moneyCv 158 px, #cInc 12 px und nowrap"
+      ],
+      "commits": []
+    },
+    {
       "id": "elitesoldat-reichweite",
       "status": "test",
       "version": 561,

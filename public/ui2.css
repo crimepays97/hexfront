@@ -11,10 +11,11 @@ html:root body.ui2 #console{left:96px !important;top:5px !important;bottom:auto 
 html:root body.ui2 #console .cpanel,html:root body.ui2 #console #cMain{display:flex !important;flex-direction:row !important;align-items:center !important;gap:8px !important;padding:0 !important;margin:0 !important;background:none !important;border:0 !important;box-shadow:none !important;width:auto !important}
 html:root body.ui2 #console .cpanel::before,html:root body.ui2 #console .cpanel::after{display:none !important}
 html:root body.ui2 #console .c-head,html:root body.ui2 #console #cStat{display:none !important}
-html:root body.ui2 #cMoney{order:0 !important;display:block !important;margin:0 !important;width:132px !important}
-html:root body.ui2 #moneyCv{width:132px !important;height:auto !important;aspect-ratio:680/120 !important}
-html:root body.ui2 #cInc{margin-top:1px !important;font-size:10px !important;line-height:11px !important;gap:5px !important}
-html:root body.ui2 #cInc #incBonus{font-size:10px !important;padding:0 3px !important}
+html:root body.ui2 #cMoney{order:0 !important;display:block !important;margin:0 !important;width:158px !important}
+html:root body.ui2 #moneyCv{width:158px !important;height:auto !important;aspect-ratio:680/120 !important}
+html:root body.ui2 #cInc{margin-top:1px !important;font-size:12px !important;line-height:13px !important;gap:5px !important;white-space:nowrap !important;flex-wrap:nowrap !important}
+html:root body.ui2 #cInc #incT{white-space:nowrap !important}
+html:root body.ui2 #cInc #incBonus{font-size:11px !important;padding:0 3px !important}
 html:root body.ui2 #oilbox{order:1 !important;position:static !important;display:flex !important;gap:8px !important;padding:0 !important;margin:0 !important;background:none !important;border:0 !important;box-shadow:none !important;align-items:flex-start !important}
 html:root body.ui2 #oilbox .rbox{width:92px !important;cursor:pointer !important}
 html:root body.ui2 #oilbox canvas{width:92px !important;height:auto !important;aspect-ratio:230/56 !important}
