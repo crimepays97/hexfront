@@ -2,6 +2,14 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 538,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "units", "de": "Der Schutzgelderpresser heißt jetzt nur noch Erpresser.", "en": "The protection racketeer is now simply called Erpresser (de)." }
+      ]
+    },
+    {
       "v": 537,
       "date": "2026-12-22",
       "live": false,
