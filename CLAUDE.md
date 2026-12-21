@@ -396,6 +396,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Scharfschützen Tier II:** Scharfschütze (`snp`), Ochotnik (`snk`) und Heckenschütze (`rsn`) sind Tier II (3 Bestellplätze); die älteren Angaben „Tier I“ bei Ochotnik und Heckenschütze oben gelten nicht mehr.
 - **Narco-Pickup 300.000 $** (vorher 250.000). **Sicario:** Panzerung 1 (`WEAPON_PZ` in `sim.js`, `armorOf`; ein Soldat mit der Waffe `sic`).
 
+## Wegsuche der Stadt schneller (V551, Messung 22.12.2026)
+
+- **Wegfelder** (`field`, `houseField` in `city.js`): Dial-Eimerwarteschlange statt Heap, das Sperr-Raster teilen beide Teams; **dieselben Zahlen wie vorher** (Test `test/perf-path.test.ts` gegen den Digest des Stands V550). Ein Hausfall kostete 80–185 ms, jetzt rund ein Viertel.
+- **Verteidigungs-A\*** (`cityPath`): Typed Arrays mit Zeitstempel statt `Map`/Paar-Heap, derselbe Weg wie vorher. **Gestaffelt** in `tacDefend`: höchstens `TACT.pathPerTick` (4) Suchen je Schritt (`b.pq`, Reihenfolge = Einheitenliste = nach ID); der Rest geht auf dem alten Weg weiter, wer einen neuen Platz hat, geradeaus bis zu seiner Runde. Ändert nur das Verhalten mit Strategie-Modus; Spiele ohne Modus bleiben bit-gleich (`node tools/tactics-measure.mjs hash` unverändert).
+
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
 - Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 10, davon 3 je Art, Dachstellungen auf Häusern zählen mit (seit 17.12.2026, vorher 5 und 2; `RT.maxForts`, `RT.maxPerFort`; die Leiste zeigt „n/10“ in der Kopfzeile und „n/4“ auf jeder Karte).
