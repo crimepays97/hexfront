@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "durchschlag",
+      "status": "test",
+      "version": 552,
+      "created": "2026-12-23T16:00:00+01:00",
+      "updated": "2026-12-23T16:00:00+01:00",
+      "theme": "Kampf",
+      "icon": "\ud83d\udca5",
+      "title": "Durchschlag",
+      "what": "Neuer Wert als Gegenstück zur Panzerung: Durchschlag hebt so viel Panzerung des Ziels auf (5 Durchschlag gegen 5 Panzerung = voller Schaden). Tier I und II haben 0, Tier III 10, Tier IV 20. Er steht mit Patronen-Symbol im Kartenfenster und im Einheitenfenster.",
+      "try": "Panzer (Tier III) gegen gepanzerte Fahrzeuge kämpfen lassen: Sie machen vollen Schaden; ein MG-Nest gegen einen Mastodon macht weiter nur 1.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "sim.js: DURCHSCHLAG-Tabelle, UNITS[k].pen für jede Einheit, penetration() in damage; Abzug = max(0, Panzerung - Durchschlag), mindestens 1 Schaden bleibt",
+        "Von der KI gewählt: Taktik-Schläge (Luftschlag, Gunship, Atombombe) und Stellungen haben 0, eine Bombe zählt als ihr Bomber; Dauerschaden (Fallout, Feuer) ignoriert Panzerung wie bisher",
+        "Nebenbei: Sicario-Panzerung 1 wird jetzt auch im Einheitenfenster angezeigt"
+      ],
+      "commits": []
+    },
+    {
       "id": "taktik-bilder",
       "status": "test",
       "version": 551,

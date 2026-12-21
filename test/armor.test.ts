@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 // @ts-ignore
 import { createRt } from "../public/rt.js";
 // @ts-ignore
-import { simUnit, stepBattle, splash, UNITS, PANZERUNG, armorOf, FALLOUT, TANK_SPLASH } from "../public/sim.js";
+import { simUnit, stepBattle, splash, UNITS, PANZERUNG, armorOf, penOf, DURCHSCHLAG, FALLOUT, TANK_SPLASH } from "../public/sim.js";
 // @ts-ignore
 import { TIER } from "../public/rt-cards.js";
 
@@ -49,11 +49,11 @@ describe("Panzerung", () => {
     expect(m.mh - m.hp).toBe(1);
     expect(x.mh - x.hp).toBeCloseTo(16, 5);
   });
-  it("applies to the direct hit of a shell (400 on Panzerung 5 is 395)", () => {
+  it("is cancelled by the Durchschlag of a tank (400 on Panzerung 5 stays 400)", () => {
     const b = world(); const tank = put(b, "kol", 0, 2000, 2500); tank.ret = 0;
     const a = put(b, "tec", 1, 2570, 2500); a.cons = 1e9;
     run(b, 900, () => a.hp < a.mh);
-    expect(a.mh - a.hp).toBe(395);
+    expect(a.mh - a.hp).toBe(400); // since the Durchschlag: a tank (Tier III, 10) cancels the Technical's 5
   });
   it("does not touch the contaminated ground (a share of the max HP, whatever the Panzerung)", () => {
     const b = world(); const v = put(b, "mas", 1, 2500, 2500); v.ret = 0; v.cd = 999; const w = put(b, "sol", 1, 2500, 2540); w.cd = 999; w.ret = 0;
@@ -62,5 +62,27 @@ describe("Panzerung", () => {
     const share = FALLOUT.hurt * 1; // one second: 7 % of the max HP
     expect((v.mh - v.hp) / v.mh).toBeCloseTo(share, 1);
     expect((v.mh - v.hp) / v.mh).toBeCloseTo((w.mh - w.hp) / w.mh, 2);
+  });
+});
+
+describe("Durchschlag (Bene 23.12.2026)", () => {
+  it("is 0 for Tier I and II, 10 for Tier III and 20 for Tier IV, and every unit has a value", () => {
+    const by: Record<number, number> = { 3: 10, 4: 20 };
+    for (const k of Object.keys(UNITS)) {
+      const veh = !!UNITS[k].armor || !!UNITS[k].air;
+      const soldierOrBuilding = k === "sol" || UNITS[k].bld || UNITS[k].immobile || k === "bun";
+      const want = veh && !soldierOrBuilding && by[TIER[k] ?? 0] ? by[TIER[k]] : 0;
+      expect(typeof UNITS[k].pen).toBe("number");
+      expect([k, penOf(k)]).toEqual([k, want]);
+    }
+    expect(Object.keys(DURCHSCHLAG).length).toBeGreaterThan(15);
+    expect([penOf("tec"), penOf("sol"), penOf("kol"), penOf("dro"), penOf("mas"), penOf("bmb")]).toEqual([0, 0, 10, 10, 20, 20]);
+  });
+  const withPen = (gun: string, pen: number, fn: () => void) => { const old = UNITS[gun].pen; UNITS[gun].pen = pen; try { fn(); } finally { UNITS[gun].pen = old; } };
+  it("cancels Panzerung of the target: 13 damage, 5 pen vs 5 armour = 13 (Bene's example)", () => {
+    withPen("mg", 5, () => expect(firstHit("tec")).toBe(13));
+  });
+  it("only cancels as much as it has: 13 damage, 10 pen vs 20 armour = 3; more pen than armour gives no bonus", () => {
+    withPen("mg", 10, () => { expect(firstHit("mas")).toBe(3); expect(firstHit("kol")).toBe(13); expect(firstHit("sol")).toBe(13); });
   });
 });

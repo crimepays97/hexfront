@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS, armorOf } from "../public/sim.js";
+import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS, armorOf, penOf } from "../public/sim.js";
 import {
   Action, applyAction, baseDamage, BATTLE_LEAD_MS, cleanName, COMMAND_DELAY, createGame, Game, income, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
 } from "../src/game/rules";
@@ -125,7 +125,7 @@ describe("rules", () => {
     const lv = { sol: 1, kol: 1, mor: 1, dro: 1, mg: 1, mini: 1 };
     const b = createBattle([[tank(1, 0)], [tank(2, 1)]], [lv, lv], 1);
     for (let i = 0; i < 90; i++) stepBattle(b, []);
-    expect(b.units[0].mh - b.units[0].hp).toBe(400 - armorOf("kol")); // Panzerung 10 (Ben 21.12.2026)
+    expect(b.units[0].mh - b.units[0].hp).toBe(400 - Math.max(0, armorOf("kol") - penOf("kol"))); // Panzerung 10 (Ben 21.12.2026)
   });
   it("shows the enemy's factory only after its first battle", () => {
     let g = run(rich(), 1, { type: "factory" });
