@@ -591,3 +591,9 @@ body:has(#units) :is(#menubtn,#viewbtn,.cambtn){display:none}
 .st-show::after{content:"";position:absolute;inset:0;z-index:2;background:radial-gradient(ellipse at 50% 45%,rgba(8,6,4,.28),rgba(8,6,4,.62) 100%),linear-gradient(rgba(8,6,4,.35),rgba(8,6,4,.1) 30%,rgba(8,6,4,.1) 70%,rgba(8,6,4,.45))}
 @keyframes st-kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.07) translate(var(--dx,1%),var(--dy,1%))}}
 @media (prefers-reduced-motion:reduce){.st-show img.on{animation:none}}
+/* V545: the three main buttons are see-through so the slideshow scenes show behind them (Bene 22.12.2026) */
+#start .st-g>.st-c:nth-of-type(1){background:linear-gradient(100deg,rgba(217,150,42,.34),rgba(185,116,26,.24) 55%,rgba(138,83,20,.2))!important;border-color:rgba(255,217,142,.85)}
+#start .st-g>.st-c:nth-of-type(2),#start .st-g>.st-c.st-box{background:rgba(14,9,4,.22)!important}
+#start .st-g>.st-c:nth-of-type(1):hover,#start .st-g>.st-c:nth-of-type(1):focus-visible{background:linear-gradient(100deg,rgba(232,166,52,.55),rgba(200,130,31,.42) 55%,rgba(154,95,25,.36))!important}
+#start .st-g>.st-c:nth-of-type(2):hover,#start .st-g>.st-c.st-box:hover,#start .st-g>.st-c:nth-of-type(2):focus-visible,#start .st-g>.st-c.st-box:focus-within{background:rgba(14,9,4,.45)!important}
+#start .st-g>.st-c .st-n,#start .st-g>.st-c .st-d{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.6)}

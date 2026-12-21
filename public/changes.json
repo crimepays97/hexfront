@@ -5,9 +5,9 @@
     {
       "id": "fraktions-logos",
       "status": "test",
-      "version": 544,
+      "version": 545,
       "created": "2026-12-22T21:00:00+01:00",
-      "updated": "2026-12-22T23:50:00+01:00",
+      "updated": "2026-12-23T00:10:00+01:00",
       "theme": "Fraktionen",
       "icon": "🛡️",
       "title": "Neue Logos für die Fraktionen",
@@ -18,6 +18,7 @@
         "Neue Datei faction-logos.js (viewBox 128), factions.js bindet sie ein",
         "AURORA behält das alte Auge (noch nicht spielbar)",
         "Kartentext: UNIQUE in pick.js (je Fraktion 6 Punkte, Kopf|Text), Schwierigkeitspunkte bleiben",
+        "V545: die drei großen Hauptmenü-Knöpfe sind durchsichtig (Ende von start.css), damit die Szenen erkennbar bleiben",
         "V544: Diashow im Hauptmenü: public/menu-show.js (Ebene hinter #start, Überblenden alle 9 s, Reihenfolge je Besuch gemischt, ?noshow schaltet ab), Bilder public/img/show/<fraktion><1-5>.jpg (3840x2160, ca. 0,8 MB), Werkzeug tools/faction-scenes/hero*.js",
         "V543: Szenen als public/img/faction/<id>.jpg (640x1160), Hintergrund der Karten in pick.css; gerendert mit tools/faction-scenes (three.js, nur Entwicklung)"
       ],
