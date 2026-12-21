@@ -5,7 +5,7 @@ import { facMods, logoSvg } from './factions.js';
 import { RT, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
 import { RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
-import { esc, num, priceK } from './hotbar.js';
+import { esc, num, priceK, usdMark } from './hotbar.js';
 import { tradeWindow, pctOf, sellPlan, pinBtn } from './trade-win.js';
 
 const T = {
@@ -30,8 +30,8 @@ export function workerCard(ctx) {
   const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n - (ctx.free || 0));
   const off = !ctx.live || full || ctx.money < cost;
   const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${ctx.lang === 'de' ? 'Öl' : 'oil'}` : t.hire(num(RT.workerPay, ctx.lang));
-  const worker = `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
-    `<span class="hb-art"></span><span class="hb-img">${icon('worker', { size: 26 })}</span><span class="hb-name">${esc(t.worker)}</span><span class="hb-price">${full ? '✓' : priceK(cost, ctx.lang)}</span>${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
+  const worker = `<button type="button" class="hb-card hb-u hb-money${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
+    `<span class="hb-art"></span><span class="hb-img">${icon('worker', { size: 26 })}</span><span class="hb-name">${esc(t.worker)}</span><span class="hb-price">${full ? '✓' : priceK(cost, ctx.lang)}</span>${usdMark}${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
   return worker;
 }
 

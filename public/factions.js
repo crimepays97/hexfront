@@ -28,19 +28,8 @@ const MODS = {
 export const facMods = (id) => ({ noChips: 0, hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, startWorkers: 0, noWorkers: 0, income: 0, range: 0, noIncome: 0, workerOil: 0, oilSell: 1, oilMoney: 0, ...(MODS[id] || {}) });
 export const cleanFaction = (id) => (FACTION_IDS.includes(id) ? id : DEFAULT_FACTION);
 
-const LOGO = {
-  // shield with a chevron and a star: western PMC
-  aegis: '<path d="M32 4 55 12v18c0 15-9 25-23 30C18 55 9 45 9 30V12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 12 47 17v12c0 10-6 17-15 21-9-4-15-11-15-21V17z" fill="currentColor" opacity=".18"/><path d="M19 35 32 24l13 11M19 44 32 33l13 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square"/>',
-  // skull: cartel
-  cartel: '<path d="M32 6C18 6 10 16 10 28c0 8 4 13 9 16v8h26v-8c5-3 9-8 9-16C54 16 46 6 32 6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="23" cy="29" r="5.5" fill="currentColor"/><circle cx="41" cy="29" r="5.5" fill="currentColor"/><path d="M32 35 28 43h8z" fill="currentColor"/><path d="M24 52v-6M32 52v-6M40 52v-6" stroke="currentColor" stroke-width="2.5"/><path d="M6 56 58 8M58 56 6 8" stroke="currentColor" stroke-width="2" opacity=".35"/>',
-  // eye under a rising sun: intelligence service
-  aurora: '<path d="M4 38c9-14 19-20 28-20s19 6 28 20c-9 12-19 18-28 18S13 50 4 38z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="37" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="37" r="3.5" fill="currentColor"/><path d="M32 3v8M16 8l4 7M48 8l-4 7M5 20l7 4M59 20l-7 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
-  // hexagon with a star and a vector arrow: eastern European PMC
-  krasny: '<path d="M32 3 56 17v30L32 61 8 47V17z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 14l4.4 9.2 10.1 1.3-7.4 7 1.9 10L32 36.500 23 41.500l1.900-10-7.400-7 10.100-1.300z" fill="currentColor"/><path d="M14 52 50 52M44 46l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/>',
-  // a raised fist inside a broken ring: freedom fighters
-  freedom: '<path d="M18 31V21a3.500 3.500 0 0 1 7 0v-4a3.500 3.500 0 0 1 7 0v1a3.500 3.500 0 0 1 7 0v3a3.500 3.500 0 0 1 7 0v15c0 6-3 9-6 11v7H24v-7c-4-2-6-5-6-11z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M25 21v11M32 18v14M39 21v11M19 34h26" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/><path d="M24 55h16" stroke="currentColor" stroke-width="3" stroke-linecap="square"/><path d="M6 36A27 27 0 0 1 14 12M58 28A27 27 0 0 1 50 52" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"/>',
-};
-export const logoSvg = (id) => `<svg class="fc-logo" viewBox="0 0 64 64" aria-hidden="true">${LOGO[id] || ''}</svg>`;
+import { LOGO } from './faction-logos.js';
+export const logoSvg = (id) => `<svg class="fc-logo" viewBox="0 0 128 128" aria-hidden="true">${LOGO[id] || ''}</svg>`;
 
 /** Texts (placeholders apart from the bonus line): name, tag line, description, advantages, special units, own resources, own buildings. */
 export const FACTIONS = {

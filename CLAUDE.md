@@ -1,3 +1,6 @@
+- **Geld-Symbol auf Karten (Bene 22.12.2026, V542, allgemeine Regel):** Jede Einheitenkarte im Spiel, deren Einheit dem Spieler Geld bringen kann, traegt oben links ein gruenes Dollar-Zeichen (`usdMark` in `hotbar.js`, Klasse `hb-usd`, Stil am Ende von `hotbar.css`; der Zaehler rueckt dann nach rechts). Welche: `MONEY_UNITS` in `hotbar.js` (Erpresser, Schmuggler) plus die Arbeiter-Karte (`yard.js`). Kommt eine neue Geld-Einheit dazu, gehoert sie in `MONEY_UNITS`.
+- **Kartenbilder (V542):** `portrait()` in `card-model.js` rendert 140 x 100 und rueckt die Kamera so nah, dass alle acht Ecken der Modell-Box mit 6 % Rand ins Bild passen (obere 78 % der Hoehe, unten liegt der Name), Einheiten und Gebaeude gleich.
+- **Fraktions-Logos (Bene 22.12.2026, V542):** `public/faction-logos.js` (viewBox 128, eine Farbe `currentColor`); Krasny mit Schriftband "КРАСНЫЙ ВЕКТОР"; AURORA behaelt das alte Auge.
 # CLAUDE.md — Hexfront
 
 Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter). Jeder arbeitet mit eigenem Claude. Diese Datei sorgt dafür, dass sich niemand gegenseitig überschreibt, ohne dass jemand etwas Besonderes tun muss.

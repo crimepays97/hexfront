@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "fraktions-logos",
+      "status": "test",
+      "version": 542,
+      "created": "2026-12-22T21:00:00+01:00",
+      "updated": "2026-12-22T21:00:00+01:00",
+      "theme": "Fraktionen",
+      "icon": "🛡️",
+      "title": "Neue Logos für die Fraktionen",
+      "what": "Terra Firma, Krasny Vektor, Kartell und Rebellen haben aufwändigere Logos nach ihrer Identität: Blatt aus Schaltkreisen im Schild mit Flügeln, Zahnrad mit Öltropfen und Schriftband „Красный Вектор“, Diamant mit Dolch im Rhombus, Farmhaus unter der Sonne mit Gewehr und Schaufel.",
+      "try": "Ein Spiel starten und in der Fraktionswahl, im Einheiten-Wiki und im Forschungsfenster die Logos ansehen.",
+      "why": "Bene (22.12.2026): aufwändigere, weniger KI-generische Fraktionslogos; Krasny-Schriftzug in kyrillischen Buchstaben.",
+      "details": [
+        "Neue Datei faction-logos.js (viewBox 128), factions.js bindet sie ein",
+        "AURORA behält das alte Auge (noch nicht spielbar)"
+      ],
+      "commits": []
+    },
+    {
       "id": "babushka-reichweite",
       "status": "test",
       "version": 541,
@@ -40,9 +58,9 @@
     {
       "id": "spielmenues-look",
       "status": "test",
-      "version": 536,
+      "version": 542,
       "created": "2026-12-22T18:30:00+01:00",
-      "updated": "2026-12-22T18:30:00+01:00",
+      "updated": "2026-12-22T21:00:00+01:00",
       "theme": "Bedienung",
       "icon": "🎨",
       "title": "Spielmenüs im Look von Forschung und Wiki",
@@ -53,7 +71,9 @@
         "Karten 92 × 86 statt 78 × 66, jetzt mit Namen (schmale Schrift)",
         "Gold für Titel und Preise, Zähler und Chips als kleine Plaketten",
         "Niedrige Fenster (unter 860 px) bekommen kleinere Karten",
-        "Schmale Ansicht (bis 820 px) unverändert"
+        "Schmale Ansicht (bis 820 px) unverändert",
+        "V540: Schrift 15 % größer, Tier-Farbe färbt den Kartenhintergrund",
+        "V542: Modelle füllen das Bild so groß wie möglich (ohne Beschnitt); grünes Dollar-Symbol oben links bei Karten, die Geld bringen (Arbeiter, Erpresser, Schmuggler)"
       ],
       "commits": []
     },
