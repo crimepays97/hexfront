@@ -3,14 +3,52 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "erpresser-lags",
+      "status": "test",
+      "version": 535,
+      "theme": "Performance",
+      "icon": "⚡",
+      "title": "Keine Lags mehr bei vielen Schutzgelderpressern",
+      "what": "Viele Schutzgelderpresser gleichzeitig auf dem Feld haben das Spiel stark verlangsamt. Die Suche nach einem freien Haus ist jetzt ein Bruchteil so teuer; das Spielverhalten bleibt gleich.",
+      "try": "Als Kartell viele Schutzgelderpresser bestellen (30 Plätze) und das Spiel laufen lassen: es bleibt flüssig.",
+      "why": "Bene (22.12.2026): krasse Lags bei vielen Schutzgelderpressern.",
+      "details": [
+        "extortGoal zählte für jeden Erpresser und jedes Haus alle Einheiten durch; jetzt einmal je Tick für alle (xclaims in houses.js)",
+        "Messung: 30 Erpresser-Plätze, vorher 4,6 ms je Tick, jetzt 0,4 ms"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T17:30:00+01:00",
+      "updated": "2026-12-22T17:30:00+01:00"
+    },
+    {
+      "id": "fraktionswahl-ueberblendung",
+      "status": "test",
+      "version": 535,
+      "theme": "Spielstart",
+      "icon": "✨",
+      "title": "Fraktionswahl erscheint erst mit dem Blendeffekt",
+      "what": "Nach dem Bereit beider Spieler war die Fraktionswahl kurz zu sehen, bevor der helle Blendeffekt einsetzte. Jetzt bleibt sie verborgen und blendet erst ein, während der Effekt ausblendet.",
+      "try": "Match starten, beide Bereit: nach dem Blitz überblendet sich das Bild weich zur Fraktionswahl, ohne vorheriges Aufblitzen.",
+      "why": "Bene (22.12.2026): der Übergang soll stimmen.",
+      "details": [
+        "#pick bleibt unsichtbar, solange #vs (ohne leaving) oder der Ladebildschirm da ist (flow.css)",
+        "Der VS-Bildschirm blendet 0,5 s aus (Klasse leaving, flow.js)"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T17:30:00+01:00",
+      "updated": "2026-12-22T17:30:00+01:00"
+    },
+    {
       "id": "fraktions-fronten",
       "status": "test",
-      "version": 534,
+      "version": 535,
       "theme": "Basis",
       "icon": "🏰",
       "title": "Jede Fraktion hat eine eigene Base-Front",
       "what": "Statt der Militärbasis im Irak-Stil bekommt jede Fraktion eine eigene Front: Terra Firma Glas-Büros, Hangars und Solardach, Krasny Vektor Sternturm, Plattenbau und Rohrleitungen, Kartell Haciendas mit Pool und Goldtor, Rebellen Blechhütten, Container und Schrott, AURORA Monolith, Serverhallen und Schirme.",
-      "try": "Ein Spiel starten, Fraktion wählen und die Kaserne am eigenen Ende ansehen; jede Fraktion hat andere Gebäude. Ohne Fraktion (Menü, Tutorial) bleibt die alte Basis. In der Galerie: /gallery.html?k=barracks-krasny.",
+      "try": "Ein Spiel starten, Fraktion wählen und die Kaserne am eigenen Ende ansehen; jede Fraktion hat andere Gebäude. Die Rebellen und alle ohne Fraktion (Menü, Tutorial) behalten die alte Basis. Jedes Gebäude ist einzigartig (gespiegelt, gestreckt, andere Farben und Details, mehr Polygone). In der Galerie: /gallery.html?k=barracks-krasny.",
       "why": "Bene (22.12.2026): jede Fraktion soll eine eigene, zu ihren Gebäuden passende Front haben, abwechslungsreich.",
       "details": [
         "Neues Modul public/base-front.js mit fünf Gebäudelisten und gemeinsamer Anordnung",
@@ -18,14 +56,14 @@
         "Gallery-Einträge barracks-<fraktion>; Farben der Fraktion ohne Sand-Tint"
       ],
       "commits": [],
-      "history": [],
+      "history": [{"id":"fraktions-fronten-einzigartig","version":535,"theme":"Basis","icon":"🏰","title":"Jedes Gebäude einzigartig, Rebellen behalten die alte Base","what":"Kein Gebäude der Fronten wiederholt sich mehr: jedes ist gespiegelt, gestreckt, anders hoch und gefärbt und trägt eigene Details (Dachaufbauten, Rippen, Fensterbänder). Die Fronten haben mehr Polygone. Die Rebellen haben wieder die alte Standard-Base.","try":"Spiel mit Terra Firma, Krasny Vektor, Kartell und AURORA starten und die Basis entlang der Linie ansehen: keine zwei Gebäude gleich. Mit Rebellen: alte Basis.","why":"Bene (22.12.2026): keine Wiederholungen, mehr Polygone, jedes Gebäude unique; Rebellen wie vorher.","details":["unique() in public/base-front.js: Spiegelung, Streckung, Höhe, Farbe je Gebäude plus Detailschicht","Rebellen nutzen wieder desert-barracks.js"],"commits":[]}],
       "created": "2026-12-22T16:00:00+01:00",
       "updated": "2026-12-22T16:00:00+01:00"
     },
     {
         "id":  "wellen-symbole",
         "status":  "test",
-        "version":  533,
+        "version":  535,
         "theme":  "Einheitenmenü",
         "icon":  "🪖",
         "title":  "Wellen-Symbole am Einheitenmenü",
@@ -40,7 +78,7 @@
         "commits":  [
     
                     ],
-        "history":  [{ "id": "wellen-symbole-leben", "version": 533, "theme": "Einheitenmenü", "icon": "🪖", "title": "Lebensdauer-Balken und Doppelklick-Sprung", "what": "Unter dem Gesundheitsbalken jeder Welle zeigt ein weißer Balken, wie lange die Welle noch lebt.", "try": "Eine Welle spawnen lassen und zusehen, wie der weiße Balken bis zum Ablauf nach 160 s schrumpft.", "why": "Bene (22.12.2026): verbleibende Lebensdauer sichtbar machen.", "details": [], "commits": [] }],
+        "history":  [{"id":"wellen-symbole-menue","version":535,"theme":"Einheitenmenü","icon":"🪖","title":"Rechtsklick: Strategie der Welle wählen","what":"Rechtsklick auf ein Wellen-Symbol klappt rechts neben der Welle ein Menü auf, in dem man eine der drei Strategien (Neutral, Verteidigung, Angriff) für genau diese Welle wählt.","try":"Einheiten bestellen, auf das Wellen-Symbol rechtsklicken und Angriff wählen: das Symbol zeigt das Angriffs-Zeichen, die Einheiten der Welle greifen an.","why":"Bene (22.12.2026): Strategie direkt am Wellen-Symbol setzen.","details":["Menü in wave-bar.js (onMode), Aktion tac für die lebenden Einheiten der Welle","Schließt per Esc, Klick daneben oder Auswahl"],"commits":[]},{ "id": "wellen-symbole-leben", "version": 533, "theme": "Einheitenmenü", "icon": "🪖", "title": "Lebensdauer-Balken und Doppelklick-Sprung", "what": "Unter dem Gesundheitsbalken jeder Welle zeigt ein weißer Balken, wie lange die Welle noch lebt.", "try": "Eine Welle spawnen lassen und zusehen, wie der weiße Balken bis zum Ablauf nach 160 s schrumpft.", "why": "Bene (22.12.2026): verbleibende Lebensdauer sichtbar machen.", "details": [], "commits": [] }],
         "created":  "2026-12-22T14:10:00+01:00",
         "updated":  "2026-12-22T14:10:00+01:00"
     },

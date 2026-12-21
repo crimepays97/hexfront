@@ -266,61 +266,6 @@ const CARTEL = [
 // =====================================================================================================================
 // REBELLEN (freedom): an improvised fort of scrap, tunnels and mounds
 // =====================================================================================================================
-const RB = { TIN: '#8a8f8e', TIN2: '#7a7f7e', RUST: '#8a5a3a', RUST2: '#7a4a28', EARTH: '#8f7650', EARTH2: '#7a6342', EARTH3: '#a38a60', OLV: '#5b6146', CAN: '#8c8663', BLU: '#3f6fa0', RED: '#a83a2a', CHAR: '#2a2620', WOOD: '#7a5a34', WOOD2: '#5e4426', WHT: '#d8d2c0' };
-const rbHut = (k, x, y, L, W, h, col, tilt = 0, z0 = 2) => { k.box(x, y, L, W, z0, h, col, tilt); k.box(x, y, L + 6, W + 6, z0 + h, 2.4, pick2(x, y), tilt); for (let i = 0; i < 4; i++) k.box(x + L / 2 + 0.2, y - W / 2 + (W / 4) * (i + 0.5), 0.6, W / 4 - 1, z0 + 1, h - 2, i % 2 ? RB.TIN2 : col, tilt); k.box(x + L / 2 + 0.5, y + W * 0.2, 1.2, 14, z0, h * 0.7, RB.CHAR, tilt); };
-const pick2 = (x, y) => [RB.RUST, RB.TIN2, RB.BLU, RB.CAN][Math.abs(Math.round(x + y)) % 4];
-const rbScaffold = (k, x, y, h) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.box(x + sx * 14, y + sy * 14, 3, 3, 2, h, RB.WOOD); for (let f = 1; f * 30 < h; f++) { k.box(x, y, 32, 32, 2 + f * 30, 2.4, RB.WOOD2); for (const s of [-1, 1]) { k.box(x + s * 14, y, 2, 30, 4 + f * 30 - 20, 1.4, RB.WOOD, 0); k.box(x, y + s * 14, 30, 2, 4 + f * 30 - 20, 1.4, RB.WOOD); } } };
-const rbShip = (k, x, y, _a, _b, z, col, v = false) => { const L = 78, W = 30; const m = (l, w) => (v ? [y, x, w, l] : [x, y, l, w]); k.box(x, y, L, W, z, 30, col); for (let i = -4; i <= 4; i++) k.box(x + i * 8, y, 1.4, W + 1.6, z, 30, RB.CHAR); k.box(x, y, L + 2, W + 2, z + 30, 1.4, RB.CHAR); k.box(x + L / 2 + 0.6, y, 1, W - 6, z + 3, 24, RB.TIN2); k.box(x + L / 2 + 1.2, y, 0.6, 1, z + 3, 24, RB.CHAR); };
-const rbTech = (k, x, y, col, A, v = true) => { car(k, x, y, col, { v, L: 54, W: 24, hh: 12, pickup: true, cab: '#2a2a28' }); const m = v ? [x, y - 8] : [x - 8, y]; k.box(m[0], m[1], 4, 4, 18, 14, RB.CHAR); k.box(m[0] + (v ? 0 : 8), m[1] + (v ? 8 : 0), v ? 3 : 18, v ? 18 : 3, 28, 3, RB.CHAR); k.box(x, y + (v ? 0 : 0), v ? 12 : 3, v ? 3 : 12, 24, 14, A); };
-const FREEDOM = [
-  function scaffoldTower(k, c, y, L) { // corner: a timber scaffold tower with a sandbag nest and a rag flag
-    const tx = c.f - 46; rbScaffold(k, tx, y, 150); k.box(tx, y, 40, 40, 154, 3, RB.WOOD2); bags(k, tx, y, 40, 40, 156); k.box(tx, y, 46, 46, 178, 2, RB.TIN); for (let i = 0; i < 2; i++) rbShip(k, c.B + 56, y + (i ? 1 : -1) * L * 0.3, 0, 0, 2 + i * 0, i ? RB.BLU : RB.RUST); for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.box(tx + sx * 20, y + sy * 20, 2, 2, 156, 22, RB.WOOD);
-    k.box(tx + 16, y, 10, 8, 158, 7, RB.CHAR); k.box(tx + 24, y, 22, 2.4, 161, 2.4, RB.CHAR); // a mounted gun
-    k.cyl(tx - 18, y + 18, 1, 180, 40, RB.WOOD); c.fx.flag(tx - 18, y + 18, 216, 36, 22, -Math.PI / 2, 2);
-    for (let i = 0; i < 4; i++) tyre(k, c.f - 14, y - L * 0.4 + i * 14, 2 + (i % 2) * 5); for (let i = 0; i < 4; i++) tyre(k, c.f - 14, y + L * 0.2 + i * 14, 2 + (i % 2) * 5);
-
-    bags(k, c.f - 4, y - 66, 10, 36); bags(k, c.f - 4, y + 66, 10, 36);
-  },
-  function shanty(k, c, y, L, r) { // three leaning huts of mismatched sheet metal, tarps, a pot-lid dish
-    rbHut(k, c.B + 50, y - L * 0.3, 62, L * 0.24, 56, RB.TIN, 0.06); rbHut(k, c.B + 64, y, 56, L * 0.22, 62, RB.RUST, -0.05); rbHut(k, c.B + 46, y + L * 0.3, 64, L * 0.24, 44, RB.OLV, 0.04); rbHut(k, c.B + 60, y - L * 0.3, 44, L * 0.18, 44, RB.BLU, -0.08, 62); rbHut(k, c.B + 72, y, 36, L * 0.16, 40, RB.CAN, 0.07, 68); k.cyl(c.B + 40, y + L * 0.3, 9, 46, 20, RB.BLU); k.cyl(c.B + 40, y + L * 0.3, 9.4, 56, 1.2, RB.CHAR);
-    k.prism(c.f - 40, y + L * 0.05, 40, 56, 2, 26, RB.BLU); k.prism(c.f - 40, y - L * 0.22, 34, 40, 2, 22, RB.CAN); for (const s of [-1, 1]) post(k, c.f - 58, y + s * 26, 2, 22, RB.WOOD); // tarp lean-tos
-    dishOn(k, c.B + 64, y, 64, 8, '#c8c8c0'); lattice(k, c.B + 12, y - L * 0.3, 70, 6, RB.WOOD); for (let i = 0; i < 3; i++) barrel(k, c.f - 14, y - 40 + i * 12, pick(r, [RB.RED, RB.BLU, RB.RUST]));
-    for (let i = 0; i < 5; i++) k.box(c.f - 14, y + L * 0.25 + i * 9, 8, 8, 2, 8 + (i % 3) * 3, pick(r, [RB.WOOD, RB.WOOD2])); k.box(c.f - 24, y + L * 0.12, 1, 60, 36, 0.8, RB.CHAR); for (let i = 0; i < 4; i++) k.box(c.f - 24, y + L * 0.12 - 20 + i * 14, 1.2, 8, 22, 14, pick(r, [RB.RED, RB.WHT, RB.BLU, RB.OLV]));
-  },
-  function tunnelMound(k, c, y, L, r) { // an earth mound with a timber-framed tunnel mouth, sandbags and rails
-    const mx = c.B + 70; for (let i = 0; i < 7; i++) k.box(mx - i * 2, y, 120 - i * 14, L * 0.82 - i * 24, 2 + i * 10, 11, i % 2 ? RB.EARTH2 : RB.EARTH);
-    k.box(mx + 54, y, 10, 46, 2, 52, RB.CHAR); k.box(mx + 55, y, 2, 52, 52, 4, RB.WOOD2); for (const s of [-1, 1]) k.box(mx + 55, y + s * 25, 3, 5, 2, 54, RB.WOOD);
-    for (let i = 0; i < 3; i++) k.box(mx + 66 + i * 7, y, 1.4, 22, 2.4, 0.8, RB.TIN2); k.box(mx + 66, y - 5, 90, 0.8, 2.6, 0.8, RB.RUST2); k.box(mx + 66, y + 5, 90, 0.8, 2.6, 0.8, RB.RUST2); // rails
-    for (let i = 0; i < 5; i++) k.box(mx + 80 + i * 10, y, 1.6, 14, 2.6, 0.6, RB.WOOD2); // sleepers
-    k.box(mx + 118, y + 8, 22, 14, 3, 11, RB.TIN); k.box(mx + 118, y + 8, 18, 12, 13, 5, RB.EARTH3); tyre(k, mx + 106, y + 2, 2); tyre(k, mx + 128, y + 2, 2); // a spoil cart with wheels
-    bags(k, mx + 62, y - 44, 8, 40); bags(k, mx + 62, y + 44, 8, 40); k.box(mx - 20, y + L * 0.32, 26, 30, 2, 18, RB.EARTH3); k.box(mx - 20, y - L * 0.3, 20, 24, 2, 14, RB.EARTH3);
-    c.fx.blink(mx + 56, y, 40, '#ffb04a', 3); for (let i = 0; i < 3; i++) k.box(mx + 52, y - 12 + i * 12, 3, 3, 40 + i % 2 * 4, 3, '#e8c85a');
-  },
-  function barricade(k, c, y, L, r) { // a tyre wall, burned-out cars, barbed wire coils and drum roadblocks
-    for (let i = 0; i < 12; i++) { const ty = y - L * 0.44 + i * (L * 0.88 / 11); tyre(k, c.f - 10, ty, 2); tyre(k, c.f - 10 + 1, ty, 7); if (i % 3 === 0) tyre(k, c.f - 10, ty, 12); }
-    for (let i = 0; i < 3; i++) { const cx = c.f - 60 + (i % 2) * 20, cy = y - L * 0.3 + i * L * 0.3; k.box(cx, cy, 50, 22, 3, 10, i % 2 ? RB.CHAR : RB.RUST2, 0.3 - i * 0.3); k.box(cx - 4, cy, 24, 20, 13, 8, RB.CHAR, 0.3 - i * 0.3); for (const dx of [-16, 16]) for (const s of [-1, 1]) tyre(k, cx + dx, cy + s * 12, 2, '#1a1612'); }
-    for (let i = 0; i < 5; i++) { k.cyl(c.B + 40 + i * 14, y + (i % 2 ? 1 : -1) * 26, 6, 2, 3, '#4a4a44'); k.cyl(c.B + 40 + i * 14, y + (i % 2 ? 1 : -1) * 26, 6.4, 6, 1, '#4a4a44'); } // wire coils
-    for (let i = 0; i < 6; i++) barrel(k, c.f - 40 + (i % 2) * 6, y + L * 0.12 + i * 7, i % 2 ? RB.RED : RB.WHT, 2 + (i % 3 === 0 ? 17 : 0));
-    for (let i = 0; i < 4; i++) { rbShip(k, c.B + 44, y - L * 0.36 + i * L * 0.24, 0, 0, 2, [RB.RUST, RB.OLV, RB.BLU, RB.RUST2][i]); if (i % 2 === 0) rbShip(k, c.B + 44, y - L * 0.36 + i * L * 0.24, 0, 0, 33, [RB.TIN, RB.RED][i / 2]); } k.box(c.B + 12, y, 8, L * 0.8, 2, 16, RB.EARTH2); k.box(c.B + 12, y, 4, L * 0.8, 18, 6, RB.EARTH3);
-  },
-  function technicals(k, c, y, L, r) { // technicals parked in a yard of sandbags and fuel drums, flags on poles
-    bags(k, c.B + 10, y, 10, L * 0.88); bags(k, c.f - 70, y - L * 0.46, 120, 10); bags(k, c.f - 70, y + L * 0.46, 120, 10);
-    rbTech(k, c.f - 54, y - L * 0.26, RB.OLV, RB.CAN); rbTech(k, c.f - 54, y + L * 0.02, RB.RUST, RB.RED); rbTech(k, c.f - 54, y + L * 0.3, RB.WHT, RB.BLU);
-    for (let i = 0; i < 6; i++) barrel(k, c.B + 28 + (i % 3) * 12, y + L * 0.3 + Math.floor(i / 3) * 12, pick(r, [RB.RED, RB.BLU, RB.OLV]), 2, 17); for (let i = 0; i < 4; i++) crate(k, c.B + 30, y - L * 0.34 + i * 18, 14, 2, pick(r, [RB.OLV, RB.WOOD]));
-    for (const s of [-1, 1]) { k.cyl(c.f - 12, y + s * L * 0.22, 1, 2, 56, RB.WOOD); c.fx.flag(c.f - 12, y + s * L * 0.22, 54, 30, 18, -Math.PI / 2, s + 2); }
-  },
-  function workshop(k, c, y, L, r) { // an open-air workshop: tarp stalls, a welding bench with sparks, a generator, a water tower from barrels
-    for (let i = 0; i < 3; i++) { const sy = y - L * 0.3 + i * L * 0.3; for (const s of [-1, 1]) for (const t of [-1, 1]) post(k, c.f - 48 + s * 22, sy + t * 20, 2, 34, RB.WOOD, 1.4); k.prism(c.f - 48, sy, 52, 50, 36, 12, pick(r, [RB.BLU, RB.CAN, RB.RED, RB.OLV])); k.box(c.f - 48, sy, 24, 36, 2, 12, RB.WOOD2); crate(k, c.f - 40, sy + 6, 10, 14, RB.OLV); }
-    c.fx.blink(c.f - 48, y, 18, '#ffd070', 1); c.fx.blink(c.f - 48, y + L * 0.3, 18, '#ffe9a0', 2);
-    k.box(c.B + 24, y - L * 0.34, 28, 18, 2, 14, RB.OLV); k.box(c.B + 24, y - L * 0.34, 30, 20, 16, 2, RB.CHAR); k.cyl(c.B + 36, y - L * 0.34, 2, 16, 10, RB.CHAR); c.fx.steam(c.B + 36, y - L * 0.34, 28, 1);
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.box(c.B + 30 + sx * 12, y + L * 0.3 + sy * 12, 3, 3, 2, 44, RB.WOOD); for (let i = 0; i < 3; i++) k.cyl(c.B + 30 + (i % 2) * 10 - 5, y + L * 0.3 + (i > 1 ? 6 : -6), 7, 46, 17, i % 2 ? RB.BLU : RB.RUST);
-    for (let i = 0; i < 4; i++) tyre(k, c.B + 8, y + i * 12 - 10, 2 + (i % 2) * 5);
-  },
-];
-
-// =====================================================================================================================
-// AURORA INTELLIGENCE: a black site
-// =====================================================================================================================
 const AU = { BLK: '#1b1f23', GRA: '#2f363c', GRA2: '#3d464d', MIR: '#7f98ad', MIR2: '#aec3d3', CY: '#4ad6e6', CY2: '#2a9cb0', WHT: '#e3e8ea', WHT2: '#c8d0d4', STL: '#6b7378' };
 const auPlinth = (k, x, y, W, L) => { k.box(x, y, L + 6, W + 6, 2, 3, AU.GRA); k.box(x, y, L + 6, W + 6, 5, 0.8, AU.CY2); };
 const auRadome = (k, x, y, R, z = 4) => { for (let j = 0; j < 8; j++) { const a = (j / 8) * 1.5708, a1 = ((j + 1) / 8) * 1.5708; k.cyl(x, y, R * Math.cos(a), z + R * Math.sin(a), R * (Math.sin(a1) - Math.sin(a)) + 0.3, AU.WHT); } for (let i = 0; i < 6; i++) k.cyl(x, y, R * 1.01 * Math.cos(i * 0.26), z + R * Math.sin(i * 0.26) - 0.4, 0.8, AU.WHT2); };
@@ -364,16 +309,67 @@ const AURORA = [
   },
 ];
 
+// ---------- every building is its own (Bene 22.12.2026) ----------
+// The compounds come from a short list, but each one is built through a transform of its own: mirrored or not, stretched along the line,
+// taller or lower, its colours shifted, and afterwards its big buildings get a layer of detail (cornice, parapet, roof plant, ribs, window strips)
+// whose numbers and places come from the seed of that compound only. So no two buildings of a front are the same.
+const isHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+const mulCol = (c, m) => { if (!isHex(c)) return c; const n = parseInt(c.slice(1), 16), ch = (v, f) => Math.max(0, Math.min(255, Math.round(v * f))); return '#' + ((1 << 24) | (ch(n >> 16, m[0]) << 16) | (ch((n >> 8) & 255, m[1]) << 8) | ch(n & 255, m[2])).toString(16).slice(1); };
+function unique(k, fx, A, yc, seed, ZW) {
+  const ri = rng(seed); ri(); ri();
+  const mir = ri() < 0.5 ? -1 : 1, sx = 0.78 + ri() * 0.22, sy = 0.8 + ri() * 0.28, sz = 0.82 + ri() * 0.46, br = 0.92 + ri() * 0.16;
+  const mm = [br * (0.95 + ri() * 0.1), br * (0.95 + ri() * 0.1), br * (0.95 + ri() * 0.1)];
+  const B0 = -ZW / 2 - 6, tc = (c) => (c === A ? c : mulCol(c, mm)), ty = (y) => yc + (y - yc) * sy * mir, tx = (x) => B0 + (x - B0) * sx, big = [];
+  const sh = (c, f) => mulCol(isHex(c) ? c : '#777777', [f, f, f]);
+  const pk = (a) => a[Math.floor(ri() * a.length)];
+  const kk = {
+    box(x, y, L, W, z, hh, col, da = 0) { if (L >= 20 && W >= 20 && hh * sz >= 24) big.push({ x: tx(x), y: ty(y), L: L * sx, W: W * sy, z: z * sz, h: hh * sz, col: tc(col) }); return k.box(tx(x), ty(y), L * sx, W * sy, z * sz, hh * sz, tc(col), da * mir); },
+    prism(x, y, L, W, z, hh, col, da = 0) { return k.prism(tx(x), ty(y), L * sx, W * sy, z * sz, hh * sz, tc(col), da * mir); },
+    pyr(x, y, L, W, z, hh, col, da = 0) { return k.pyr(tx(x), ty(y), L * sx, W * sy, z * sz, hh * sz, tc(col), da * mir); },
+    bag(x, y, L, W, z, hh, col, da = 0) { return k.bag(tx(x), ty(y), L * sx, W * sy, z * sz, hh * sz, tc(col), da * mir); },
+    cyl(x, y, r, z, hh, col) { return k.cyl(tx(x), ty(y), r, z * sz, hh * sz, tc(col)); },
+  };
+  const fxx = { flag: (x, y, z, ...a) => fx.flag(tx(x), ty(y), z * sz, ...a), blink: (x, y, z, ...a) => fx.blink(tx(x), ty(y), z * sz, ...a), pulse: (x, y, z, ...a) => fx.pulse(tx(x), ty(y), z * sz, ...a), steam: (x, y, z, ...a) => fx.steam(tx(x), ty(y), z * sz, ...a), rotor: (x, y, z, ...a) => fx.rotor(tx(x), ty(y), z * sz, ...a) };
+  const finish = (f) => {
+    big.sort((a, b) => b.L * b.W * b.h - a.L * a.W * a.h);
+    const seen = new Set();
+    for (const b of big.slice(0, 14)) {
+      const key = Math.round(b.x / 4) + ',' + Math.round(b.y / 4) + ',' + Math.round(b.z);
+      if (seen.size >= 5 || seen.has(key) || b.x + b.L / 2 > f + 24 || b.h > 260) continue;
+      seen.add(key);
+      const top = b.z + b.h, dk = sh(b.col, 0.72), lt = sh(b.col, 1.16), fr = b.x + b.L / 2;
+      k.box(b.x, b.y, b.L + 4, b.W + 4, top, 2.2, lt); // cornice slab
+      for (const s of [-1, 1]) { k.box(b.x + s * (b.L / 2 + 1.4), b.y, 2.2, b.W + 4, top + 2.2, 3.4, dk); k.box(b.x, b.y + s * (b.W / 2 + 1.4), b.L + 4, 2.2, top + 2.2, 3.4, dk); } // parapet
+      const nc = 3 + Math.floor(ri() * 5); // roof plant
+      for (let i = 0; i < nc; i++) {
+        const rx = b.x + (ri() - 0.5) * (b.L - 16), ry = b.y + (ri() - 0.5) * (b.W - 16), t = Math.floor(ri() * 5);
+        if (t === 0) { k.box(rx, ry, 6 + ri() * 8, 6 + ri() * 8, top + 2.2, 5 + ri() * 6, dk); k.box(rx, ry, 8, 8, top + 8, 1.2, lt); }
+        else if (t === 1) { const r0 = 3 + ri() * 3; k.cyl(rx, ry, r0, top + 2.2, 6 + ri() * 8, pk([lt, dk, '#8a8f8e'])); k.cyl(rx, ry, r0 + 0.5, top + 2.2 + 6, 1, '#2a2a26'); }
+        else if (t === 2) { k.box(rx, ry, 9, 7, top + 2.2, 5, '#a9adae'); k.cyl(rx, ry, 2.6, top + 7.2, 1.4, '#3a3d3e'); }
+        else if (t === 3) { const hh = 14 + ri() * 22; k.cyl(rx, ry, 0.7, top + 2.2, hh, '#55595b'); k.box(rx, ry, 1, 8 + ri() * 6, top + 2.2 + hh * 0.7, 0.9, '#55595b'); k.box(rx, ry, 5, 1, top + 2.2 + hh * 0.85, 0.9, '#55595b'); }
+        else { k.cyl(rx, ry, 1.2, top + 2.2, 7, '#55595b'); k.cyl(rx, ry, 4 + ri() * 2, top + 9, 1.3, '#d8d6cc'); k.cyl(rx, ry, 1, top + 10, 4, '#3a3d3e'); }
+      }
+      const nr = 4 + Math.floor(ri() * 7); // ribs and bands on the face towards the field
+      for (let j = 1; j <= nr; j++) k.box(fr + 1.1, b.y - b.W / 2 + (b.W / (nr + 1)) * j, 2.2, 1.8, b.z + 3, b.h - 6, dk);
+      for (let j = 0; j < 1 + Math.floor(ri() * 3); j++) k.box(fr + 0.8, b.y, 1.6, b.W - 2, b.z + b.h * (0.25 + j * 0.28 + ri() * 0.08), 1.8, lt);
+      for (let s = 0; s < 1 + Math.floor(ri() * 2); s++) { const lz = b.z + 14 + ri() * Math.max(1, b.h - 36); k.box(fr + 5, b.y + (ri() - 0.5) * (b.W - 30), 10, 14 + ri() * 20, lz, 1.6, lt); } // balcony ledges
+      if (b.W >= 36 && b.h >= 34) { // window strips
+        const rows = Math.min(5, Math.floor((b.h - 16) / 22)), cols = Math.min(8, 3 + Math.floor(ri() * 6)), ww = Math.min(14, (b.W - 10) / cols - 3), wcol = pk(['#26323b', '#2d3a44', '#3a4650']);
+        for (let rr = 0; rr < rows; rr++) for (let cc = 0; cc < cols; cc++) if (ri() > 0.12) k.box(fr + 0.5, b.y - b.W / 2 + 5 + (cc + 0.5) * ((b.W - 10) / cols), 1, ww, b.z + 10 + rr * ((b.h - 22) / Math.max(1, rows)), 9, wcol);
+      }
+    }
+  };
+  return { k: kk, fx: fxx, finish };
+}
 // ---------- layout ----------
 const SETS = {
   aegis: { list: AEGIS, ground: ['#a9a695', '#9c9a8b', '#b3b09f', '#8f8d80', '#a29f8e'], track: '#8f8d80', weights: [0.07, 0.1, 0.085, 0.085, 0.085, 0.08, 0.07] },
   krasny: { list: KRASNY, ground: ['#9a9a8c', '#8c8c80', '#a5a496', '#7f7f74', '#96968a'], track: '#7f7f74', weights: [0.07, 0.1, 0.09, 0.1, 0.085, 0.09, 0.075] },
   cartel: { list: CARTEL, ground: ['#c4b79b', '#b3a688', '#cdbfa3', '#a99c7e', '#bcae92'], track: '#a98c60', weights: [0.07, 0.105, 0.09, 0.08, 0.085, 0.095, 0.065] },
-  freedom: { list: FREEDOM, ground: ['#a28a60', '#957d54', '#b09768', '#8a7350', '#9d855b'], track: '#8f7650', weights: [0.07, 0.085, 0.095, 0.085, 0.085, 0.09, 0.065] },
   aurora: { list: AURORA, ground: ['#5a6268', '#4f575d', '#646c72', '#474e54', '#575f65'], track: '#3d464d', weights: [0.07, 0.095, 0.085, 0.085, 0.085, 0.085, 0.07] },
 };
 const FRONT = [4, 8, -4, 12, 2, 10, 6, -2, 8, -6, 12, 0, 6, 10];
-export const FRONT_FACTIONS = Object.keys(SETS);
+export const FRONT_FACTIONS = Object.keys(SETS); // the rebels keep the army camp (Bene 22.12.2026)
 
 /** The front of a base for a faction; same arguments as desertBarracks(k, w, d, h, A, gap, fx). */
 export function factionFront(fac, k, w, d, h, A, gap, fx) {
@@ -387,7 +383,9 @@ export function factionFront(fac, k, w, d, h, A, gap, fx) {
   order.forEach((ci, i0) => {
     const L = (wt(ci) / tot) * d, yc = y + L / 2, fr = FRONT[i0 % FRONT.length], f = w / 2 + fr;
     k.box(fr * 0.5, yc, w + 6 + Math.abs(fr), L - 6, 2, 0.7, S.ground[(ci + i0) % S.ground.length]);
-    list[ci](k, { B: -w / 2 - 6, w, h, A, fx, f }, yc, L - 8, r);
+    const U = unique(k, fx, A, yc, 4001 + i0 * 7919 + fac.length * 131, w);
+    list[ci](U.k, { B: -w / 2 - 6, w, h, A, fx: U.fx, f }, yc, L - 8, r);
+    U.finish(f);
     y += L;
   });
 }
