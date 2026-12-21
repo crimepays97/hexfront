@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "diashow-komprimiert",
+      "status": "test",
+      "version": 558,
+      "created": "2026-12-23T18:00:00+01:00",
+      "updated": "2026-12-23T18:00:00+01:00",
+      "theme": "Technik",
+      "icon": "\ud83d\udddc",
+      "title": "Hauptmenü-Bilder komprimiert",
+      "what": "Die 40 Action-Szenen hinter dem Hauptmenü sind neu kodiert und zusammen 25 % kleiner (29,6 auf 22,2 MB), gleiche Größe 3840x2160, kaum sichtbarer Unterschied.",
+      "try": "Hauptmenü öffnen und die Szenen durchlaufen lassen: sehen sie noch genauso scharf aus (Himmel, Rauch, Verläufe ohne Streifen)?",
+      "why": "Bene (23.12.2026): Dateien kleiner, so wenig Qualität wie möglich verlieren.",
+      "details": [
+        "public/img/show/*.jpg neu mit mozjpeg, Qualität 78, progressiv; Bildgröße unverändert (Messwert 42,6 dB PSNR gegen das Original)"
+      ],
+      "commits": []
+    },
+    {
       "id": "fraktionswahl-goldener-schnitt",
       "status": "test",
       "version": 557,
