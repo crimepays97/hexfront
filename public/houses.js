@@ -196,19 +196,29 @@ function bossLeave(b, team, dies) {
 /** Can the boss of this team move out of his hideout to house k (Bene 19.12.2026)? He is inside, k is a house the side holds, and not the one he sits in. */
 export const bossMoveOk = (b, team, k) => {
   const h = b.hz, ins = h?.inside?.[team];
-  return !!ins && Number.isInteger(k) && k >= 0 && k < h.ids.length && k !== ins.k && h.own[k] === team;
+  if (!h || !Number.isInteger(k) || k < 0 || k >= h.ids.length || h.own[k] !== team) return false;
+  return ins ? k !== ins.k : !!bossWaits(b, team); // the same order sends the boss out of his hacienda (Bene 21.12.2026) and out of a hideout (evacuation)
 };
+/** The Cartel boss who stands in his hacienda and waits for the order to a house (Bene 21.12.2026: he is there from the start and cannot be bought, he lives once). */
+export const bossWaits = (b, team) => b.units.find((o) => o.team === team && o.wait && !o.dead && !o.home && o.hp > 0 && WEAPONS[o.w]?.boss);
 /** The boss leaves his hideout (it is gone with the evacuation), gets into his SUV with the guards who are still alive and drives to house k; from there everything runs as at the first move-in.
  *  The bonuses are gone from the moment he is out and come back ten seconds after he has moved in. The empty SUV of the first drive is used again, or a new one comes if it was shot up. */
 function bossMove(b, team, k) {
-  const h = b.hz, ins = h.inside[team], old = h.bb[ins.k], boss = ins.u;
-  bossLeave(b, team, false); // he stands in the open for a moment, the hideout is taken away
-  const x = (old[0] + old[1]) / 2 + (team === 0 ? -1 : 1) * ((old[1] - old[0]) / 2 + 70), y = (old[2] + old[3]) / 2;
+  const h = b.hz, ins = h.inside[team], waiting = !ins;
+  const boss = ins ? ins.u : bossWaits(b, team);
+  let x, y;
+  if (ins) {
+    const old = h.bb[ins.k];
+    bossLeave(b, team, false); // he stands in the open for a moment, the hideout is taken away
+    x = (old[0] + old[1]) / 2 + (team === 0 ? -1 : 1) * ((old[1] - old[0]) / 2 + 70); y = (old[2] + old[3]) / 2;
+  }
   let car = b.units.find((o) => o.t === "bsv" && o.team === team && o.bid === boss.id && !o.dead && o.hp > 0 && !o.cargo);
-  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team, x, y, a: team === 0 ? 0 : Math.PI }, 0); b.units.push(car); }
-  car.x = x; car.y = y; car.a = team === 0 ? 0 : Math.PI;
+  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team, x: x ?? boss.x, y: y ?? boss.y, a: team === 0 ? 0 : Math.PI }, 0); b.units.push(car); }
+  if (waiting) { delete boss.wait; delete car.haz; car.est = 1; } // out of the courtyard, through the gate and along the country road (estate.js), the same way he once drove out of the barracks
+  else { car.x = x; car.y = y; car.a = team === 0 ? 0 : Math.PI; }
   const guards = b.units.filter((o) => o.team === team && o.esc === boss.id && !o.dead && !o.home && o.hp > 0).slice(0, BOSS.guards);
   b.units = b.units.filter((o) => o !== boss && !guards.includes(o));
+  for (const o of [boss, ...guards]) delete o.haz;
   car.cargo = [boss, ...guards]; car.empty = false; delete car.left; delete car.gone;
   car.ck = k; car.fix = 1; boss.bk = k; boss.bin = 0;
 }
@@ -218,6 +228,7 @@ export const bossBonusText = (lang) => (lang === 'de' ? `+${Math.round(BOSS.inco
 export function bossGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
+  if (u.wait) return { x: u.x, y: u.y, hold: true }; // he stands in his hacienda until the player gives the order
   if (u.bk !== undefined && h.own[u.bk] >= 0 && h.own[u.bk] !== u.team) { delete u.bk; u.bin = 0; } // lost to the enemy: look again (a free house stays his goal: he and his guards take it)
   if (u.bk === undefined) {
     let best = -1, bc = 1e18;

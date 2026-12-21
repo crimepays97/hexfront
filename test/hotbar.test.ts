@@ -54,7 +54,7 @@ describe("rt-cards", () => {
 describe("hotbar", () => {
   it("renders every card with texts in both languages", () => {
     for (const lang of ["de", "en"]) {
-      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: UNIT_FACTION[k] })); expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
+      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: UNIT_FACTION[k] })); if (k === "bos") { expect(h).not.toContain(`data-card="bos"`); continue; } /* the Cartel boss is no card (Bene 21.12.2026) */ expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
     }
     expect(hotbar(ctx())).toContain("530.000");
   });

@@ -6,34 +6,37 @@ import { simUnit, WEAPONS, BOSS } from "../public/sim.js";
 // @ts-ignore
 import { cardPrice, chipPrice, unitOpen, TIER, placesOf } from "../public/rt-cards.js";
 
-const game = () => {
+const game = (start = false) => {
   const b: any = createRt(3, { factions: ["cartel", "aegis"] });
-  b.units = b.units.filter((u: any) => u.t !== "mgx");
+  b.units = b.units.filter((u: any) => u.t !== "mgx" && (start || !(u.t === "bsv" || u.wait || u.esc !== undefined))); // the boss of the start (Bene 21.12.2026) only where a test wants him
   b.money = [10_000_000, 10_000_000];
   return b;
 };
+/** The house nearest to the hacienda gate of team 0, where the player usually sends him first. */
+const nearK = (b: any) => { const c = b.units.find((u: any) => u.t === "bsv" && u.team === 0); return b.hz.ids.map((_: any, k: number) => k).sort((a: number, z: number) => Math.hypot((b.hz.bb[a][0] + b.hz.bb[a][1]) / 2 - c.x, (b.hz.bb[a][2] + b.hz.bb[a][3]) / 2 - c.y) - Math.hypot((b.hz.bb[z][0] + b.hz.bb[z][1]) / 2 - c.x, (b.hz.bb[z][2] + b.hz.bb[z][3]) / 2 - c.y))[0]; };
 const boss = (b: any, team = 0) => b.units.find((u: any) => u.team === team && !u.dead && WEAPONS[u.w]?.boss);
 
 describe("Cartel boss", () => {
-  it("is a Tier II cartel card for 350.000 with the Smuggler's pistol", () => {
+  it("is a Tier II unit for 350.000 with the Smuggler's pistol (the numbers stay for the units overview)", () => {
     expect(WEAPONS.bos).toMatchObject({ d: 15, cd: 0.5, r: 600, c: 350_000 });
     expect([TIER.bos, cardPrice("bos"), chipPrice("bos"), placesOf("bos")]).toEqual([2, 350_000, 0, 3]);
     expect(unitOpen("bos", "cartel") && !unitOpen("bos", "aegis")).toBe(true);
   });
-  it("rides with five guards in his SUV to a house, all get out there; leaves the order; only one at a time", () => {
-    const b = game();
-    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull();
-    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // a second one in the order
-    for (let i = 0; i < 20 * 60 + 5; i++) rtStep(b);
+  it("rides with five guards in his SUV to a house on order, all get out there; he cannot be bought; dead, he never comes back", () => {
+    const b = game(true), k = nearK(b), own = () => { b.hz.own[k] = 0; };
+    own();
+    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("faction");
     const car = b.units.find((u: any) => u.t === "bsv" && u.team === 0);
+    expect(boss(b).wait).toBe(1);
+    expect(rtApply(b, 0, { type: "bossmove", k })).toBeNull();
+    for (let i = 0; i < 12; i++) { rtStep(b); own(); }
     expect(car.cargo.length).toBe(1 + BOSS.guards);
     expect(boss(b)).toBeUndefined(); // inside
-    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // he is on his way
-    for (let i = 0; i < 60 * 90 && car.cargo; i++) rtStep(b);
+    for (let i = 0; i < 60 * 90 && car.cargo; i++) { rtStep(b); own(); }
     expect(car.cargo).toBeNull();
     expect(car.empty).toBe(true);
     expect(Math.min(...b.hz.ids.map((_: any, k: number) => Math.hypot((b.hz.bb[k][0] + b.hz.bb[k][1]) / 2 - car.x, (b.hz.bb[k][2] + b.hz.bb[k][3]) / 2 - car.y)))).toBeLessThan(600); // at a house
-    for (let i = 0; i < 60 * 60 && !b.hz.inside[0]; i++) rtStep(b);
+    for (let i = 0; i < 60 * 60 && !b.hz.inside[0]; i++) { rtStep(b); own(); }
     const ins = b.hz.inside[0]; // he walks into his house and is no longer a unit on the field
     expect(ins).toBeTruthy();
     const bs = ins.u;
@@ -41,24 +44,23 @@ describe("Cartel boss", () => {
     expect(b.units.find((u: any) => u.id === ins.sid)).toMatchObject({ t: "bun", hp: 2000, team: 0 });
     expect(b.units.filter((u: any) => u.esc === bs.id).length).toBe(BOSS.guards);
     expect(b.units.filter((u: any) => u.esc === bs.id).every((u: any) => u.w === "sic" && u.card === "sic" && u.born === undefined)).toBe(true); // Elite Sicarios, never run out
-    expect(b.queue[0].bos).toBe(0);
-    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // he is alive
-    for (let i = 0; i < 60 * 60; i++) rtStep(b); // a minute later the empty car still stands (Bene 18.12.2026: until the boss dies)
+    for (let i = 0; i < 60 * 60; i++) { rtStep(b); own(); } // a minute later the empty car still stands (Bene 18.12.2026: until the boss dies)
     expect(b.units.includes(car)).toBe(true);
     expect(car.dead).toBeFalsy();
     const gang = b.units.filter((u: any) => u.esc === bs.id);
     for (const g of gang.slice(0, 2)) { g.hp = 0; } // part of his gang dies: he lives on
     car.hp = 0; car.dead = true; // the SUV is destroyed: he lives on
-    for (let i = 0; i < 120; i++) rtStep(b);
+    for (let i = 0; i < 120; i++) { rtStep(b); own(); }
     expect(b.hz.inside[0]).toBeTruthy();
     expect(bs.hp).toBeGreaterThan(0);
     expect(gang.slice(2).every((g: any) => b.units.includes(g))).toBe(true); // the rest stands by him
     b.units.find((u: any) => u.id === ins.sid).hp = 0; // the hideout falls: the boss dies
-    for (let i = 0; i < 30; i++) rtStep(b);
+    for (let i = 0; i < 30; i++) { rtStep(b); own(); }
     expect(b.hz.inside[0]).toBeNull();
     expect(bs.dead).toBe(true);
     expect(gang.slice(2).some((g: any) => b.units.includes(g))).toBe(false); // his Elite Sicarios go with him
-    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull(); // dead: available again
+    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("faction"); // dead: he does not come back (Bene 21.12.2026)
+    expect(rtApply(b, 0, { type: "bossmove", k })).toBe("bad");
   });
   it("moves into a held house in 10 s: +20 % income, +15 % rate of fire; dead: gone", () => {
     const b = game();
@@ -116,9 +118,12 @@ describe("boss house", () => {
 
 describe("boss whose SUV was shot up", () => {
   it("walks on to a free house and takes it with his guards", () => {
-    const b = game();
-    rtApply(b, 0, { type: "queue", key: "bos", d: 1 });
-    for (let i = 0; i < 20 * 60 + 5; i++) rtStep(b);
+    const b = game(true), k0 = nearK(b);
+    b.hz.own[k0] = 0;
+    expect(rtApply(b, 0, { type: "bossmove", k: k0 })).toBeNull();
+    for (let i = 0; i < 12; i++) { rtStep(b); b.hz.own[k0] = 0; }
+    b.hz.own[k0] = -1; // the house is not his any more: no house is held before the car gets there
+    for (let i = 0; i < 12; i++) rtStep(b);
     const car = b.units.find((u: any) => u.t === "bsv" && u.team === 0);
     for (let i = 0; i < 60 * 8; i++) rtStep(b);
     car.hp = 0; // shot up on the way, before any house is held
@@ -152,9 +157,10 @@ describe("boss guards are bound to the hideout", () => {
 describe("boss move: the SUV takes the direct way", () => {
   it("a far house is reached within a minute, without a detour into the enemy half", () => {
     const setup = () => {
-    const b = game();
-    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull();
-    for (let i = 0; i < 60 * 100; i++) rtStep(b);
+    const b = game(true), k0 = nearK(b);
+    b.hz.own[k0] = 0;
+    expect(rtApply(b, 0, { type: "bossmove", k: k0 })).toBeNull();
+    for (let i = 0; i < 60 * 100 && !b.hz.inside[0]; i++) { rtStep(b); b.hz.own[k0] = 0; }
     const mid = (k: number) => [(b.hz.bb[k][0] + b.hz.bb[k][1]) / 2, (b.hz.bb[k][2] + b.hz.bb[k][3]) / 2];
     const near = b.hz.ids.map((_: any, k: number) => k).filter((k: number) => k !== b.hz.inside[0].k).sort((a: number, z: number) => Math.hypot(mid(a)[0] - mid(b.hz.inside[0].k)[0], mid(a)[1] - mid(b.hz.inside[0].k)[1]) - Math.hypot(mid(z)[0] - mid(b.hz.inside[0].k)[0], mid(z)[1] - mid(b.hz.inside[0].k)[1]))[0];
     b.hz.own[near] = 0; // first a short move to the next house (the way the boss usually goes)
@@ -191,9 +197,10 @@ describe("boss move: the SUV takes the direct way", () => {
 
 describe("boss guards at the hideout", () => {
   it("all five stand at their places round the house, none runs off or shuffles", () => {
-    const b = game();
-    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull();
-    for (let i = 0; i < 60 * 110; i++) rtStep(b);
+    const b = game(true), k0 = nearK(b);
+    b.hz.own[k0] = 0;
+    expect(rtApply(b, 0, { type: "bossmove", k: k0 })).toBeNull();
+    for (let i = 0; i < 60 * 110; i++) { rtStep(b); b.hz.own[k0] = 0; }
     expect(b.hz.boss[0]).toBeTruthy();
     const bb = b.hz.bb[b.hz.inside[0].k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2;
     const gs = b.units.filter((u: any) => u.esc !== undefined && !u.dead);

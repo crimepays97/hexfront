@@ -1404,7 +1404,7 @@ export function stepBattle(b, ev) {
   if (b.rt) for (const u of b.units) { unstick(b, u); if (u.lk && (!u.pz || b.tick >= u.pz.until)) u.lk = 0; }
   for (const u of b.units) {
     if (u.home) continue;
-    if (!u.away && u.est === undefined) u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
+    if (!u.away && u.est === undefined && !u.haz) u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
     if (b.rt && !u.away && UNITS[u.t].noEnd) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {

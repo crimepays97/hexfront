@@ -254,7 +254,24 @@ export function createRt(seed, opts = {}) {
     nest.card = "mgx";
     b.units.push(nest);
   }
+  if (b.hz.ids.length) for (const team of [0, 1]) if (b.factions[team] === "cartel") startBoss(b, team);
   return b;
+}
+
+/** The Cartel boss is no card any more (Bene 21.12.2026): he stands in his hacienda from the start of the match in front of his parked SUV, his five Elite Sicarios round him,
+ *  and waits for the player's order to a house (`bossmove`, houses.js). He is the only unit the player commands. Once dead he never comes back. Neither he nor his gang ever run out. */
+function startBoss(b, team) {
+  const st = estatePts(team, RT.w, RT.h)[0], fwd = team === 0 ? 1 : -1;
+  const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: st.x, y: st.y, a: team === 0 ? 0 : Math.PI }, 0);
+  const boss = simUnit(b, { id: b.nid++, ...spawnOf("bos"), team, x: st.x + fwd * 75, y: st.y }, 0);
+  boss.card = "bos"; boss.wait = 1; boss.haz = 1; // haz: stands in the hacienda behind the end line, the field edge does not push him in
+  car.empty = true; car.bid = boss.id; car.left = 0; car.haz = 1;
+  b.units.push(car, boss);
+  for (let i = 0; i < BOSS.guards; i++) {
+    const g = simUnit(b, { id: b.nid++, ...spawnOf("sic"), team, x: boss.x + 55 * Math.cos((i * 2 * Math.PI) / 5), y: boss.y + 55 * Math.sin((i * 2 * Math.PI) / 5) }, b.rng() * 0.5); // Elite Sicarios (Bene 19.12.2026): a Sicario like any other, but never run out, bound to the boss, gone with him; they stand on their five places round him from the first tick (guardSpot)
+    g.card = "sic"; g.esc = boss.id; g.esi = i; g.haz = 1;
+    b.units.push(g);
+  }
 }
 
 /** Units that never cross the last line (aircraft and the biker): they patrol in front of it. */
@@ -361,7 +378,7 @@ function applyOne(b, team, a) {
       takeBack(b, team, a.key);
       return null;
     }
-    if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.hz?.inside?.[team] || b.units.some((u) => u.team === team && !u.dead && !u.home && (WEAPONS[u.w]?.boss || u.cargo?.some((o) => WEAPONS[o.w]?.boss))))) return "queue"; // only one Cartel boss at a time
+    if (a.key === "bos") return "faction"; // the Cartel boss cannot be bought any more (Bene 21.12.2026): he stands in the hacienda from the start and lives once
     if (queueTotal(q) + placesOf(a.key) > maxQueueOf(b, team)) return "queue";
     const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]), scrap = unitScrap(a.key, fac, b.research?.[team]);
     if (b.money[team] < price) return "money";
@@ -686,26 +703,8 @@ function spawnQueue(b, team, ev) {
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
         ev.push({ k: "spawn", u });
-        if (key === "bos") { // the boss does not run out; he and five Hoodlums (free) ride in his black SUV to a house and get out there (bossCarStep)
-          delete u.born;
-          b.units.pop();
-          const st = estatePts(team, RT.w, RT.h)[0]; // he drives out of his hacienda, through its gate and along the country road (estate.js); a VIP: neither he nor his gang ever run out (Bene 19.12.2026)
-          const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: st.x, y: st.y, a: team === 0 ? 0 : Math.PI }, 0);
-          car.est = 1;
-          u.x = st.x; u.y = st.y;
-          // no born: the car does not run out while it carries them
-          car.cargo = [u];
-          for (let i = 0; i < BOSS.guards; i++) {
-            const g = simUnit(b, { id: b.nid++, ...spawnOf("sic"), team, x: u.x, y: u.y }, b.rng() * 0.5); // Elite Sicarios (Bene 19.12.2026): a Sicario like any other, but never run out, bound to the boss, gone with him
-            g.card = "sic"; g.esc = u.id; g.esi = i; /* no born: the gang does not run out */
-            car.cargo.push(g);
-          }
-          b.units.push(car);
-          ev.push({ k: "spawn", u: car });
-        }
       }
     }
-    if (key === "bos") b.queue[team].bos = 0; // the card leaves the order after the first spawn; it can be bought again once he is dead
   }
 }
 

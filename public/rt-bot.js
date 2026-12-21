@@ -10,6 +10,7 @@
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
 import { maxQueueOf, chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
 import { UNITS } from "./sim.js";
+import { bossWaits } from "./houses.js";
 import { cardPrice, chipPrice, placesOf, TIER, unitOpen, unitScrap } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
@@ -90,6 +91,7 @@ function weights(L, I, faction) {
   if (faction === "freedom" && w.snp) { w.rsn = (w.rsn ?? 0) + w.snp; delete w.snp; } // the Rebels field their own sniper
   if (faction === "krasny" && w.snp) { w.snk = (w.snk ?? 0) + w.snp; delete w.snp; } // Krasny Vektor fields the Ochotnik instead of the sniper
   if (faction) for (const k of Object.keys(w)) if (!unitOpen(k, faction)) delete w[k]; // every card belongs to one faction
+  delete w.bos; // the Cartel boss is no card any more (Bene 21.12.2026)
   return Object.entries(w).filter(([, v]) => v > 0);
 }
 
@@ -99,6 +101,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const I = scout(b, team);
   const out = [];
   let budget = b.money[team];
+  if (bossWaits(b, team)) { const k = b.hz.own.findIndex((o) => o === team); if (k >= 0) out.push({ type: "bossmove", k }); } // the Cartel boss in his hacienda goes to the first house this side holds
   const period = botPeriod(b);
   // the enemy stands close to the barracks: the army first, no economy now
   const danger = I.enFront !== null && (team === 0 ? I.enFront.x < L.danger : I.enFront.x > RT.w - L.danger);
