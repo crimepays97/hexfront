@@ -263,7 +263,7 @@ export function createRt(seed, opts = {}) {
 function startBoss(b, team) {
   const st = estatePts(team, RT.w, RT.h)[0], fwd = team === 0 ? 1 : -1;
   const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: st.x, y: st.y, a: team === 0 ? 0 : Math.PI }, 0);
-  const boss = simUnit(b, { id: b.nid++, ...spawnOf("bos"), team, x: st.x + fwd * 75, y: st.y }, 0);
+  const boss = simUnit(b, { id: b.nid++, ...spawnOf("bos"), team, x: st.x + fwd * 170, y: st.y }, 0);
   boss.card = "bos"; boss.wait = 1; boss.haz = 1; // haz: stands in the hacienda behind the end line, the field edge does not push him in
   car.empty = true; car.bid = boss.id; car.left = 0; car.haz = 1;
   b.units.push(car, boss);

@@ -305,7 +305,7 @@ export function createCardModel(opts = {}) {
         const x = c.dot(right), y = c.dot(upv), z = c.dot(dir);
         dx = Math.max(dx, Math.abs(x) / tx + z); dy = Math.max(dy, Math.abs(y) / (ty * 1.0) + z);
       }
-      const d = Math.max(dy, dx / (soldier ? 1.15 : air || plane ? 1.9 : 1.5)); // the height decides; only wide machines may leave the picture sideways
+      const d = Math.max(dy, dx / (soldier ? 1.15 : air || plane ? 1.1 : 0.95)); // the height decides; only wide machines may leave the picture sideways
       const vis = 2 * d * ty, target = mid.clone().addScaledVector(upv, -vis * 0.1); // the unit stands a little above the middle: below it the writing
       view.position.copy(mid).addScaledVector(dir, d); view.lookAt(target);
       // a soft ground shadow under the feet
