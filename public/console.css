@@ -243,3 +243,9 @@ body:has(#scorebox:not([hidden])) #wspect{top:150px}
 #oilbox .rqs:active:not(:disabled){transform:translateY(1px)}
 #oilbox .rqs:disabled{cursor:default;opacity:.45}
 #oilbox .rqs[hidden]{display:none}
+
+/* new symbols (V555, docs/packages/ui-symbole.md) */
+.u-ic{display:inline-flex;vertical-align:-2px;margin-right:4px;opacity:.92}
+.u-ic .ui-i{display:block}
+#oilbox .rqs .ui-i{display:inline-block;vertical-align:-2px;margin-right:3px}
+#cInc .u-ic{margin-right:0}

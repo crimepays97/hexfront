@@ -2,7 +2,7 @@
 // The server (Durable Object) is only a relay: it keeps seed, start time and the log of orders. Both browsers run the same
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
-import{PERF,HQ}from'./perf.js';
+import{PERF,HQ}from'./perf.js';import{uiIcon,VIEW_NAMES}from'./ui-icons.js';
 import{fireKey}from'./sound-keys.js';import*as SLV from'./sound-levels.js';
 import{uziFire,preloadUzi}from'./uzi-sfx.js';
 import{pistolShot,preloadPistol}from'./pistol-sfx.js';
@@ -106,7 +106,7 @@ const nameOf=t=>SESS.names[t]||'';
 const baseYaw=()=>ME?Math.PI:0;
 
 // ---------- language, messages ----------
-function applyLang(){document.documentElement.lang=LANG;document.title=tr('title');$('help').innerHTML=tr('help')+'<br>'+tr('touch');const h=$('helpBtn');if(h)h.title=tr('helpBtn');ui()}
+function applyLang(){document.documentElement.lang=LANG;document.title=tr('title');$('help').innerHTML=tr('help')+'<br>'+tr('touch');const h=$('helpBtn');if(h){h.title=tr('helpBtn');if(!h.dataset.ic){h.dataset.ic='1';h.innerHTML=uiIcon('help',22)}}ui()}
 function setLang(l){if(!I18N[l])return;LANG=l;try{localStorage.setItem('wf_lang',l)}catch(e){}applyLang()}
 // Messages are toasts in the tablet head; they fade after about 3 s.
 function msg(k,extra){MK=k;const el=$('msg');if(el){el.textContent=extra?(tr(k)||tr('bad')).replace(/\.$/,'')+' · '+extra:(tr(k)||tr('bad'));el.className=(LACK_RES[k]?'lack ':'')+'res-'+k;void el.offsetWidth;el.classList.add('pop')}clearTimeout(MSGT);if(k!=='disc')MSGT=setTimeout(()=>{MK=null;if(el){el.textContent='';el.className=''}},LACK_RES[k]||k==='dry'?3600:3200)}
@@ -211,7 +211,7 @@ cv.addEventListener('mousemove',e=>{if(CAMM>2&&e.buttons&&Math.hypot(e.movementX
 createMinimap();function miniMap(b){drawMinimap({b:b&&S.ph==='bat'&&!b.over?b:null,L:LASTL,me:ME,fogAt,own:COL.own,foe:'#ff4a3a',lang:LANG})}
 function viewBtn(b){const ok=!!GAME&&!!b&&S.ph==='bat'&&!b.over&&!TALLY&&!HL&&!GUNV;if(!ok&&CAMM!==1)setCamMode(1,true);for(const m of[1,2,3,4])CAMBTN[m].hidden=!ok;if(!ok)return;
 const sig=LANG+MB.offsetWidth+'/'+innerWidth+'/'+[1,2,3,4].map(m=>CAMBTN[m].offsetWidth).join(',');if(sig!==VBSIG){VBSIG=sig;const de=LANG==='de',tx={1:['Normal','Normal'],2:['Analyse','Analysis'],3:['Action','Action'],4:['Kino','Cinema']},tt={1:['Normale Ansicht','Normal view'],2:['Modellansicht: hebt die Einheiten hervor','Model view: makes the units stand out'],3:['Die Kamera schwebt dorthin, wo gerade Schaden entsteht (sonst zur vordersten eigenen Einheit)','The camera floats to where damage happens (else to the foremost own unit)'],4:['Kinomodus: nahe Kamerafahrten und Detailsichten von Explosionen','Cinema: close camera runs and detail shots of explosions']};
-for(const m of[1,2,3,4]){const e=CAMBTN[m];e.textContent=tx[m][de?0:1];e.title=tt[m][de?0:1]}
+for(const m of[1,2,3,4]){const e=CAMBTN[m];e.innerHTML=uiIcon(VIEW_NAMES[m],13)+'<span>'+tx[m][de?0:1]+'</span>';e.title=tt[m][de?0:1]}
 // wide window: the four buttons stand beside the menu button; a narrower one would hide the score panel in the middle, so they stack in a column below the menu button
 const row2=innerWidth<1320;let x=row2?MB.offsetLeft:MB.offsetLeft+MB.offsetWidth+8,y=MB.offsetTop+MB.offsetHeight+24;for(const m of[1,2,3,4]){const e=CAMBTN[m];e.style.left=x+'px';e.style.top=row2?y+'px':'';if(row2)y+=e.offsetHeight+6;else x+=e.offsetWidth+8}camPaint()}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';

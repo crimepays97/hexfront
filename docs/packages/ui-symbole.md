@@ -35,3 +35,8 @@ Richtung von Ben · `ui-icons.js` + Test (Namen, SVG parsebar) · Umstellung nur
 
 ## Kosten Lauf 1
 Etwa 25 Minuten, ca. 10 Werkzeugaufrufe, kein API-Lauf, keine Kosten.
+
+## Stand V557: eingebaut (21.12.2026)
+Feinschliff vor dem Einbau: Schrott ist jetzt ein Zahnrad (acht Zähne, Loch; bei 16 px ruhig), Angriff ein breiteres Schwert, der Öl-Tropfen größer (gleich hoch wie der Chip). Quelle bleibt `icons-src.mjs`, `node tools/gen-ui-icons.mjs` baut `public/ui-icons.js` (Test `test/ui-icons.test.ts` prüft auch den Gleichstand).
+**Umgestellt:** Geld-Münze statt „$“ in der Geldanzeige, Öl / Chips / Schrott / Scherben in den Ressourcen-Feldern (Leinwand, mit Pixelbild als Ersatz bis das Bild geladen ist), Einkommen/s, Schnellverkauf, Häuser und Punkte in der Punkteanzeige, Strategie ×3 (Strategieleiste, Wellen-Menü, Wellen-Symbol), Ansicht ×4 (Knöpfe unter der Minimap, mit Beschriftung), Wellen-Symbol, Zahnrad (jetzt Regler-Symbol), Ton (mit Strich bei Stumm), Hilfe, Chip- und Schrott-Preis auf den Einheitenkarten.
+**Bewusst nicht umgestellt:** Tempo-Knopf `#spd` (zeigt den Wert „2×“ als Text, Tutorial greift darauf zu), Pause (hat keinen Knopf), die 21 Stat-Symbole und die Einheiten-Symbole, `tacIcon` selbst (ein alter Test hält seine 16er-Form; nur die Aufrufer nutzen jetzt `uiStance`), das grüne Dollar-Zeichen der Geld-Karten (`usdMark`, Regel V542). Die Symbole `speed` und `pause` liegen bereit.

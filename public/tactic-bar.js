@@ -2,7 +2,8 @@
 // the head symbols over own units. Pure functions first (tested in test/tactics-ui.test.ts), then DOM and canvas parts that game.js wires up.
 // Modes (tactics.js): 0 standard (key 1), 1 defence (key 2), 2 attack (key 3).
 import { tacOk, tacOf, TAC } from './tactics.js';
-import { tacIcon, TAC_PATHS } from './tactic-icons.js';
+import { TAC_PATHS } from './tactic-icons.js';
+import { uiStance } from './ui-icons.js';
 
 const KEY_MODE = { 1: TAC.STD, 2: TAC.DEF, 3: TAC.ATT };
 /** Mode of a key press (event.code like Digit2 / Numpad2): 0, 1, 2 or null for any other key. */
@@ -122,7 +123,7 @@ export function createTacBar({ lang = 'de', onPick }) {
         el.setAttribute('aria-label', head);
         el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + [0, 1, 2].map((m) => {
           const on = state.kind !== 'disabled' && state.mode === m, off = state.kind === 'disabled';
-          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${tacIcon(m, 18)}<i class="tb-k">${m + 1}</i>${state.mixed ? `<b class="tb-n">${state.counts[m]}</b>` : ''}</button>`;
+          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${uiStance(m, 18)}<i class="tb-k">${m + 1}</i>${state.mixed ? `<b class="tb-n">${state.counts[m]}</b>` : ''}</button>`;
         }).join('') + '</div>';
       }
       el.hidden = false;
