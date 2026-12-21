@@ -43,8 +43,8 @@ function buildStart() {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', "No Man's Table");
     el.innerHTML =
-      '' +
-      `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">No Man’s Table</h1></div>` +
+      '<svg class="st-defs" width="0" height="0" aria-hidden="true"><filter id="st-rough" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.09" numOctaves="2" seed="7" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 5.3" result="holes"/><feComposite in="d" in2="holes" operator="in"/></filter></svg>' +
+      `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">No Man’s <span class="st-t2">Table</span></h1></div>` +
       `<div class="st-id"><div class="st-acc" id="stAcc"><span class="st-av" id="stAv" hidden></span><span class="st-wt"><small class="st-as" id="stAs" hidden></small><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}" aria-label="${L.name}"><span class="st-nh" id="stNh">${L.nameH}</span></span><span class="st-btns" id="stBtns"></span></div></div>` +
       '<div class="st-g">' +
       `<button type="button" class="st-c" data-mode="match">${corners}${svg('find')}<span class="st-n">${L.find}</span><span class="st-d">${L.findD}</span></button>` +

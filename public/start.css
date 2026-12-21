@@ -597,3 +597,8 @@ body:has(#units) :is(#menubtn,#viewbtn,.cambtn){display:none}
 #start .st-g>.st-c:nth-of-type(1):hover,#start .st-g>.st-c:nth-of-type(1):focus-visible{background:linear-gradient(100deg,rgba(232,166,52,.55),rgba(200,130,31,.42) 55%,rgba(154,95,25,.36))!important}
 #start .st-g>.st-c:nth-of-type(2):hover,#start .st-g>.st-c.st-box:hover,#start .st-g>.st-c:nth-of-type(2):focus-visible,#start .st-g>.st-c.st-box:focus-within{background:rgba(14,9,4,.45)!important}
 #start .st-g>.st-c .st-n,#start .st-g>.st-c .st-d{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.6)}
+/* V546: title in a modern but rough look: condensed heavy sans, worn edges and scratches (SVG filter st-rough from start.js), warm metal gradient */
+.st-defs{position:absolute;width:0;height:0}
+html[data-skin] body #start h1.st-t{font-family:Bahnschrift,"Arial Narrow","Franklin Gothic Medium",Impact,sans-serif!important;font-stretch:75%!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.06em!important;text-indent:.07em;line-height:.95!important;font-size:clamp(40px,min(8.4vw,15vh),112px);color:#f1e6cf;background:linear-gradient(180deg,#fffaf0 0%,#f0e0b8 48%,#c99a52 52%,#f2d9a0 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none!important;filter:url(#st-rough) drop-shadow(0 3px 0 rgba(30,16,4,.85)) drop-shadow(0 8px 26px rgba(0,0,0,.7))}
+html[data-skin] body #start h1.st-t .st-t2{background:none!important;-webkit-text-fill-color:#ffab3d!important;color:#ffab3d;letter-spacing:.08em}
+#start .st-pre{letter-spacing:.42em;text-indent:.42em;font-weight:700}
