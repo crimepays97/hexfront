@@ -89,6 +89,30 @@
    ]
   },
   {
+   "file": "javelin-flight.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "javelin-sfx.js"
+   ]
+  },
+  {
+   "file": "javelin-hit.mp3",
+   "bytes": 193581,
+   "seconds": null,
+   "usedBy": [
+    "javelin-sfx.js"
+   ]
+  },
+  {
+   "file": "javelin-shot.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "javelin-sfx.js"
+   ]
+  },
+  {
    "file": "kampfpanzer-shot.mp3",
    "bytes": 63678,
    "seconds": null,

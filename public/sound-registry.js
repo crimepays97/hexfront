@@ -53,7 +53,8 @@ export const REGISTRY = [
   E('drvtgr', 'Tigr, Fahrgeräusch (Schleife)', 'Tigr engine (loop)', 'sample', 'tigr-drive.wav'),
   E('drvbik', 'Macheten-Biker, Fahrgeräusch (Schleife)', 'Machete biker engine (loop)', 'sample', 'biker-drive.wav'),
   S('mas', 'guns', 'Mastodon, Kanone', 'Mastodon gun', 'mastodon-shot.m4a', ['mas']),
-  Y('jav', 'guns', 'Javelin, Abschuss', 'Javelin launch', ['jav']),
+  S('jav', 'guns', 'Javelin, Abschuss', 'Javelin launch', 'javelin-shot.mp3', ['jav']),
+  S('javf', 'guns', 'Javelin, Flug (Rakete steigt auf)', 'Javelin flight (missile climbs)', 'javelin-flight.mp3'),
   Y('dro', 'guns', 'Drohne / Kampfhubschrauber', 'Drone / gunship', ['dro']),
   Y('heli', 'guns', 'Hubschrauber, Bordwaffe', 'Helicopter gun', ['heli']),
   // blasts and impacts
@@ -69,7 +70,7 @@ export const REGISTRY = [
   Y('shell', 'blasts', 'Panzergranate, Einschlag', 'Tank shell impact'),
   S('zarhit', 'blasts', 'Zar, Granaten-Einschlag', 'Zar shell impact', 'zar-hit.mp3'),
   Y('imp', 'blasts', 'Treffer (Luft)', 'Impact (air)'),
-  Y('javx', 'blasts', 'Javelin, Einschlag', 'Javelin impact'),
+  S('javx', 'blasts', 'Javelin, Einschlag', 'Javelin impact', 'javelin-hit.mp3'),
   S('masi', 'blasts', 'Mastodon, Einschlag', 'Mastodon impact', 'mastodon-hit.mp3'),
   Y('masx', 'blasts', 'Raketenschlag, Einschlag', 'Rocket strike impact'),
   Y('empset', 'blasts', 'EMP, Aufbau', 'EMP charge'),

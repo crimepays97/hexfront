@@ -277,6 +277,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
 
+## Javelin-Geräusche (Bene 23.12.2026, V560)
+
+- Drei Aufnahmen aus Benes Downloads (`public/audio/javelin-{shot,flight,hit}.mp3`, unverändert übernommen), Modul `public/javelin-sfx.js` (`javelinShot`, `javelinFlight`, `javelinHit`, `preloadJavelin`; stille Anfänge werden übersprungen, Tonhöhe ±3 %, Lautstärke ±10 %). Schlüssel `jav` (Abschuss), `javf` (neu: Aufsteigen, spielt gleichzeitig mit dem Abschuss beim Ereignis `javfire`, nicht beim RPG) und `javx` (Einschlag; die zusätzliche synthetische `boom`-Explosion entfällt, sobald die Aufnahme geladen ist). Bis zum Laden gilt der alte Synth-Klang (Aufsteigen: still). **Von der KI gewählt:** Lautstärken 0,9 / 0,8 / 1, Aufsteigen und Abschuss zeitgleich. Der RPG-Schütze bleibt bei `rpg-sfx.js`.
+
 ## RPG-Schütze: Abfeuer- und Einschlagsgeräusch (18.12.2026, Bene)
 
 - Eine Aufnahme `public/audio/rpg.wav` (mono 44,1 kHz, Startschuss 0–0,9 s, Granatenexplosion ab 0,9 s, 1,7 s lang), Modul `public/rpg-sfx.js` (`rpgFire`, `rpgBoom`, `preloadRpg`; leichte Zufallshöhe ±4 %, Lautstärke ±12 %). Schlüssel `rpgf` (Abschuss, ersetzt für `u.w==='rpg'` das alte `stg`; `javfire` spielt für den RPG nicht mehr das `jav`-Geräusch) und `rpgx` (Einschlag).

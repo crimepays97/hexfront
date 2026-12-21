@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "javelin-geraeusche",
+      "status": "test",
+      "version": 560,
+      "created": "2026-12-23T19:00:00+01:00",
+      "updated": "2026-12-23T19:00:00+01:00",
+      "theme": "Ton",
+      "icon": "\ud83d\ude80",
+      "title": "Javelin: echte Geräusche",
+      "what": "Der Javelin-Schütze hat drei echte Aufnahmen: den Abschuss, das Zischen der Rakete beim Aufsteigen und den Einschlag. Der alte synthetische Einschlag mit Extra-Explosion entfällt, sobald die Aufnahme geladen ist.",
+      "try": "Im Spiel Javelins kaufen und auf Fahrzeuge schießen lassen: Abschuss, Aufsteigen und Einschlag anhören (Lautstärke passend? Der RPG-Schütze klingt weiter wie vorher). Regler in /sound unter Waffen und Einschläge.",
+      "why": "Bene (23.12.2026): Aufnahmen aus seinem Downloads-Ordner.",
+      "details": [
+        "public/javelin-sfx.js, Dateien javelin-shot/-flight/-hit.mp3; Tasten jav, javf (neu), javx in game.js und sound-registry.js"
+      ],
+      "commits": []
+    },
+    {
       "id": "diashow-komprimiert",
       "status": "test",
       "version": 559,
