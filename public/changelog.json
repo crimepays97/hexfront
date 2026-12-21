@@ -2,6 +2,29 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 529,
+      "date": "2026-12-22",
+      "live": false,
+      "sum": {
+        "de": "Verteidigung: Einheiten verteilen sich in einem Bereich vor der Stadt mit Blick aufs Feld; Panzer vorne.",
+        "en": "Defence: units spread over an area in front of the town with a view of the field; tanks at the front."
+      },
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Verteidigung: Einheiten verteilen sich in einem Bereich vor der Stadt mit Blick aufs Feld; Panzer vorne.",
+          "en": "Defence: units spread over an area in front of the town with a view of the field; tanks at the front."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Verteidigende Infanterie wartet in Deckung und lugt kurz hervor.",
+          "en": "Defending infantry waits in cover and peeks out now and then."
+        }
+      ]
+    },
+    {
       "v": 528,
       "date": "2026-12-22",
       "live": false,
