@@ -3,6 +3,7 @@
 // Die Zahlen kommen als flache Tabellen { 'g.dmg': n, 'b.ak': n, ... } (match-stats.js).
 import { UNIT_CARDS, FORT_CARDS, CARD_ICON, cardName } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
+import { shownRating } from './rank.js';
 import { createCardModel } from './card-model.js';
 import { wireHistory } from './stats-charts.js';
 import { FACTIONS } from './factions.js';
@@ -233,7 +234,7 @@ export function rankLine(r, lang) {
   const t = L(lang);
   if (!r) return '';
   if (r.place == null) return `<b>${esc(t.rkTitle)}</b> · ${esc(t.rkPlacing)}: ${r.games}/${r.games + r.need}`;
-  return `<b>${esc(t.rkTitle)} ${r.rating}</b> · ${esc(t.rkPlace)} ${r.place} · ${r.games} ${esc(t.rkGames)}`;
+  return `<b>${esc(t.rkTitle)} ${shownRating(r.rating)}</b> · ${esc(t.rkPlace)} ${r.place} · ${r.games} ${esc(t.rkGames)}`;
 }
 
 let page = null;

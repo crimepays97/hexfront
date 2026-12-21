@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21T18:30:00+01:00",
+  "updated": "2026-12-22T09:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -6362,6 +6362,27 @@
       "history": [],
       "created": "2026-12-21T18:30:00+01:00",
       "updated": "2026-12-21T18:30:00+01:00"
+    },
+    {
+      "id": "rating-untergrenze",
+      "status": "test",
+      "version": 528,
+      "theme": "Spielmodus",
+      "icon": "🏆",
+      "title": "Rangliste: Punkte fallen nie unter 100",
+      "what": "In der Rangliste, in der Statistik und auf der Admin-Seite steht nie eine Punktzahl unter 100. Wer rechnerisch darunter liegt, sieht 100.",
+      "try": "Ein Konto mit sehr niedrigen Rangpunkten in der Rangliste ansehen: es zeigt 100. Die Reihenfolge der Rangliste bleibt gleich.",
+      "why": "Ben (22.12.2026): Anzeige nie unter 100, die Rechnung läuft unverändert weiter, damit Elo nullsummig bleibt.",
+      "details": [
+        "RANK.floor = 100 und shownRating(r) in public/rank.js; benutzt in leaderboard.js, stats-view.js und admin-page.html",
+        "Gespeicherte Werte, Rechnung und Sortierung nach dem echten Wert bleiben unverändert",
+        "Test in test/rank.test.ts: 37 wird 100, 1234 bleibt 1234, Duell bleibt nullsummig",
+        "Paket docs/packages/ranking-system.md: Entscheidung eingetragen"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T09:00:00+01:00",
+      "updated": "2026-12-22T09:00:00+01:00"
     }
   ]
 }

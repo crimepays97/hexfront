@@ -2,6 +2,7 @@
 // Server (stats.ts) und Tests benutzen dieselbe Datei.
 export const RANK = {
   start: 1000,       // Startwert
+  floor: 100,        // Anzeige nie unter 100 (Ben 22.12.2026); die Rechnung laeuft unveraendert weiter, Elo bleibt nullsummig
   placement: 5,      // so viele Ranked-Spiele, bevor ein Spieler in der Rangliste steht (Ben 18.12.2026)
   kMin: 16,          // Boden von K
   kExtra: 48,        // zusaetzlicher K am Anfang (K(0) = 64)
@@ -78,3 +79,6 @@ export function replay(games, banned = new Set()) {
   }
   return { players, results };
 }
+
+/** Angezeigte Punkte: nie unter RANK.floor. Gespeicherte Werte und Sortierung bleiben unveraendert. */
+export const shownRating = (r) => Math.max(RANK.floor, Math.round(r));

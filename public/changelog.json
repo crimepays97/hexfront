@@ -2,6 +2,23 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 528,
+      "date": "2026-12-22",
+      "live": false,
+      "sum": {
+        "de": "Rangliste: Punkte fallen nie unter 100.",
+        "en": "Leaderboard: shown points never fall below 100."
+      },
+      "items": [
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Rangliste: angezeigte Punkte fallen nie unter 100.",
+          "en": "Leaderboard: shown points never fall below 100."
+        }
+      ]
+    },
+    {
       "v": 527,
       "date": "2026-12-21",
       "live": false,

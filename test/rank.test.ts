@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS module
-import { RANK, kFor, expected, duel, windowFor, pairWeight, replay } from "../public/rank.js";
+import { RANK, kFor, expected, duel, windowFor, pairWeight, replay, shownRating } from "../public/rank.js";
 
 describe("rank", () => {
   it("K falls with the number of games and stops at the floor", () => {
@@ -46,5 +46,14 @@ describe("rank", () => {
     const { players } = replay(games);
     const mean = [...players.values()].reduce((t: number, p: any) => t + p.r, 0) / players.size;
     expect(Math.abs(mean - 1000)).toBeLessThan(15);
+  });
+  it("display floor 100 (Ben 22.12.2026): shown never below 100, calculation unchanged", () => {
+    expect(RANK.floor).toBe(100);
+    expect(shownRating(37)).toBe(100);
+    expect(shownRating(-50)).toBe(100);
+    expect(shownRating(1234)).toBe(1234);
+    expect(shownRating(1233.6)).toBe(1234);
+    const d = duel({ r: 40, n: 200, idle: 0 }, { r: 60, n: 200, idle: 0 }, false);
+    expect(d.da + d.db).toBeCloseTo(0, 9); // still zero-sum below the display floor
   });
 });
