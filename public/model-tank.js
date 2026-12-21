@@ -307,7 +307,7 @@ export function buildTank({ g, mat, S, sh }) {
   tg.scale.y = K; tg.position.y = off;
   bgi.scale.y = 1 / K; bgi.position.y = ((12.1 - 12.8) * S - off) / K; // the barrel follows the lowered mantlet
   cmd.scale.y = 1 / K; cmd.position.y = ((15.5 - 17.0) * S - off) / K;
-  return { tg, bg, ec: 1, es: 0, pose };
+  return { tg, bg, ec: 1, es: 0, pose, piv: [15.5 * S, 12.8 * S], ej: [-16.5 * S, 13.6 * S] };
 }
 
 /** The MiG tank (card 'mini', formerly rapid-fire tank), modelled on the French AMX-10 RC: wheeled hull (three big wheels a side), sloped nose, low turret with a minigun. */

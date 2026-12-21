@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL, styleOf, noShadow } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
+import { flinchAt } from './tank-recoil.js';
 import { addFortLevel } from './model-fortlv.js';
 
 const PIV = [1.5, 8.6]; // the trunnion: x and height
@@ -45,6 +46,7 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
   const t = parts(S, -1), A = (s, o = 0) => [PIV[0] + s * ec - o * es, 0, PIV[1] + s * es + o * ec]; // a point s along the barrel, o above it
   t.disc(0, 0, 0.6, 0.9, 9.6, BODY_D, 8);
   t.disc(0, 0, 1.5, 0.7, 6.4, PAL.STEEL, 10);
+  t.disc(-0.2, 0, 2.2, 0.06, 2.55, PAL.BLACK, 10); // the well the breech drops into when it recoils at this steep angle
   for (const s of [-1, 1]) {
     t.tube([-2, s * 3.2, 2.7], [-15.6, s * 7.2, 1.3], 1.05, 0.85, BODY, 6);
     t.slab([-17.4, -15.2, s * 7.2 - 2.3, s * 7.2 + 2.3, 0.5], [-16.3, -15.5, s * 7.2 - 1.9, s * 7.2 + 1.9, 3.6], PAL.STEEL);
@@ -97,9 +99,9 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
 
   const CD = UNITS.mor.cd;
   /** The crew at work: both flinch from the shot, the loader has the next round on his knees from a second after it. */
-  const pose = (u) => {
-    const k = u.rc || 0, since = u.cd > 0 ? CD - u.cd : 99;
-    layer.lean.rotation.z = 0.16 * k; layer.lean.rotation.x = -0.1 * k; // leans back and away from the blast
+  const pose = (u, t, m = {}) => {
+    const k = flinchAt(m.shot ?? -1), since = m.shot >= 0 ? m.shot : u.cd > 0 ? CD - u.cd : 99;
+    layer.lean.rotation.z = 0.2 * k; layer.lean.rotation.x = -0.12 * k; // leans back and away from the blast
     loader.lean.rotation.z = -0.22 * k;
     round.visible = !(since < 1.1); // empty hands right after the shot: the round he held is in the breech
   };
@@ -109,5 +111,5 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
     for (const c of [...g.children]) w.add(c);
     w.scale.setScalar(f); g.add(w);
   }
-  return { tg, bg, ec, es, slide: 1.7, pose, crew: [layer.d, loader.d] };
+  return { tg, bg, ec, es, piv: [(PIV[0] + 1) * S, PIV[1] * S], pose, crew: [layer.d, loader.d] };
 }

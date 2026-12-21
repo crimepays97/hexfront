@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "rueckstoss",
+      "status": "test",
+      "version": 571,
+      "created": "2026-12-24T01:00:00+01:00",
+      "updated": "2026-12-24T01:00:00+01:00",
+      "theme": "Grafik",
+      "icon": "💥",
+      "title": "Rückstoß bei Panzern und Artillerie",
+      "what": "Kampfpanzer, Matador, Planierpanzer, Zar und Mastodon: Das Rohr schnellt zurück und gleitet vor, die Wanne schaukelt, hinten fällt eine leere Hülse heraus. Zar und Mastodon übertreiben es absichtlich. Artilleriestellungen: Das Rohr fährt zurück und kommt langsam wieder vor, die Besatzung duckt sich. Nur Optik.",
+      "try": "Nah an einen feuernden Zar oder Mastodon heranzoomen, danach an eine feuernde Artilleriestellung.",
+      "why": "Bene (22.12.2026), nach zwei Videos.",
+      "details": [
+        "tank-recoil.js (Kurven, Stärke je Panzer in RECOIL, Haubitze in GUN), tank-shells.js (Hülsen)",
+        "im Performance-Modus aus",
+        "Stärken und Zeiten von der KI gewählt"
+      ],
+      "commits": []
+    },
+    {
       "id": "la-familia",
       "status": "test",
       "version": 570,

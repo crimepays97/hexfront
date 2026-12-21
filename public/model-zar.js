@@ -104,5 +104,5 @@ export function buildZar({ g, mat, S, sh }) {
     const dist = m.dist || 0;
     tracks.run(dist); roadSet.roll(dist); sprSet.roll(dist);
   };
-  return { tg, bg, ec: 1, es: 0, pose };
+  return { tg, bg, ec: 1, es: 0, pose, piv: [(9.6 - OX) * S, Z * S], ej: [(-18 - OX) * S, 13.4 * S] };
 }

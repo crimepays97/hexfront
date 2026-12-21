@@ -42,7 +42,7 @@ function setup() {
 }
 const stat = () => (me.t === 'sol' ? WEAPONS[me.w] : UNITS[me.t]) || {};
 function fire() {
-  const s = stat(), e = unitMap.get(me); me.rc = 1; shots++;
+  const s = stat(), e = unitMap.get(me); me.rc = 1; me.cd = Math.max(s.cd || 1, (me.cd || 0) + 0.6); shots++;
   shot.ev({ k: 'fire', u: me });
   const z0 = me.t === 'sol' ? 14 : me.t === 'dro' ? 60 : 24, dx = foe.x - me.x, d = Math.abs(dx), sp = s.bs || 1406;
   if (me.w === 'gl') b.nades.push({ x0: me.x, y0: me.y, x1: foe.x, y1: foe.y, t: 0, T: 0.9, src: me.id });
@@ -58,7 +58,7 @@ function stepSim(dt) {
   for (const o of bombQ) { o.t -= dt; if (o.t <= 0) { bomb.hit(o.hit); o.done = 1; } }
   for (let i = bombQ.length - 1; i >= 0; i--) if (bombQ[i].done) bombQ.splice(i, 1);
   bomb.step(dt);
-  simT += dt; cd -= dt; me.rc = Math.max(0, me.rc - dt * 4);
+  simT += dt; cd -= dt; me.rc = Math.max(0, me.rc - dt * 4); if (me.cd !== undefined) me.cd -= dt;
   if ($('auto').checked && cd <= 0) { fire(); cd = Math.max(0.12, Math.min(2.5, stat().cd || 1)); }
   for (const o of b.bullets) { if (o.l < 0) continue; o.l -= dt; o.x += o.vx * dt; o.z += o.vz * dt; if (o.l <= 0) { o.x = foe.x; o.z = (foe.z || 0) + 10; o.l = -1; o.gone = simT; shot.ev({ k: 'hit', x: o.x, y: o.y, z: o.z, big: o.big, tank: foe.t === 'kol', mas: o.mas, team: 0 }); } }
   b.bullets = b.bullets.filter((o) => o.l >= 0 || simT - o.gone < 0.02);

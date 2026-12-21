@@ -43,6 +43,7 @@ import { hqGround } from './hq-ground.js';
 import { createShotFx } from './shot-fx.js';
 import { createTunnelView } from './tunnel-view.js';
 import { createYardCrew } from './yard-crew.js';
+import { createTankShells } from './tank-shells.js';
 const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: it wears its faction's standard man (CREW in model-soldier.js)
 import { createYardLife } from './yard-life.js';
 import { makeDebris } from './debris-fx.js';
@@ -710,6 +711,7 @@ export function createRenderer(cv) {
   const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); shot.burn(p, size, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
   const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
+  const tankShells = createTankShells({ dyn, S: Q * WS, scale: USC }); // empty cases thrown out by the tanks (tank-recoil.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
   // the yard: workers at their work site (yard-crew.js) and the traffic between the buildings (yard-life.js); ?old=workers shows the former figures
   const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
@@ -1349,6 +1351,7 @@ export function createRenderer(cv) {
           e.lod = far;
         }
         poseUnit(e, u, t);
+        if (e.eject) { e.eject = false; if ((st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) tankShells.eject(e, u); } // the empty case of a tank (tank-recoil.js); not out of the fog
         unitFade(e, (st.fade ? st.fade.get(u) ?? 1 : 1) * (u.cam ? (u.team === ME ? 0.34 : 0.2) + 0.06 * Math.sin(now / 420 + u.id) : 1)); // a camouflaged Hedge sniper (Volksheer) shimmers see-through
         if (u.t === 'sol' && FARB && e.dyn && e.dyn.far && e.dyn.fmesh && !u.ghost && !(u.cons > 0)) solList.push(e); // a soldier in the far stage: his baked mesh is drawn in a batch
         if (e.lod && VFAR.has(u.t) && !u.ghost && !(u.cons > 0) && FARB) farList.push(e); // far stage: drawn in batches (far-batch.js)
@@ -1404,7 +1407,7 @@ export function createRenderer(cv) {
       syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
-      shot.frame(dt);
+      shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);
       if (yardCrew) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
         const y = st.yard, yt = ((st.ctick || 0) * 1000) / 60; // the time of the match, so both browsers show the same
         yardCrew.sync(tm, st.workers[tm], yt, camera, ME);

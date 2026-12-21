@@ -28,6 +28,7 @@ import { buildApc } from './model-apc.js';
 import { buildHalcon } from './model-halcon.js';
 import { buildPkr } from './model-pkr.js';
 import { buildPlz } from './model-plz.js';
+import { RECOIL, poseRecoil, poseGun } from './tank-recoil.js';
 import { buildFortNest } from './model-mgx.js';
 import { buildShelter } from './model-shelter.js';
 import { buildMastodon } from './model-mastodon.js';
@@ -284,7 +285,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'btr') { // wheeled troop carrier of Krasny Vektor, see model-btr.js
     Object.assign(dyn, buildBtr({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mas') {
-    Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 2.4 });
+    Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mor' && !OLD.has('mor')) { // howitzer in a sandbag pit with its crew, see model-artillery.js
     Object.assign(dyn, buildArtillery({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'mor') {
@@ -460,13 +461,10 @@ export function poseUnit(m, u, t) {
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc; }
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
-  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, zar: 1, shm: 1, plz: 1, mini: 0.45, dro: 0.4, vos: 0.3, hal: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  const kv = d.legs ? 0 : { tec: 0.15, mini: 0.45, dro: 0.4, vos: 0.3, hal: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
-  if (u.t === 'mas' && u.cd > 4.2) { // the Mastodon's own recoil: the shot throws the whole hull back, then it creeps forward again
-    const age = UNITS.mas.cd - u.cd, k = age < 0.12 ? age / 0.12 : Math.max(0, 1 - (age - 0.12) / 1.45) ** 2, a = d.tg.rotation.y;
-    gp.translateX(-11 * k * Math.cos(a) * S * sc); gp.translateZ(11 * k * Math.sin(a) * S * sc);
-    gp.rotation.z += 0.07 * k * Math.cos(a); gp.rotation.x -= 0.07 * k * Math.sin(a); // the end it fires over lifts
-  }
+  if (u.t === 'mor' && d.piv) poseGun(m, d, u, UNITS.mor.cd, S, PERF.on); // the howitzer (tank-recoil.js)
+  if (RECOIL[u.t] && d.piv) poseRecoil(m, d, u, UNITS[u.t].cd, S, sc, PERF.on); // the tanks: barrel, hull and empty case (tank-recoil.js)
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
   if ((u.t === 'mini' || u.t === 'dhe') && d.gun) { // the minigun: barrels turn while it fires; raised for an aircraft, level for ground targets (the helicopter's looks down at the ground)

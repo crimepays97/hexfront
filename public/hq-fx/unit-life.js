@@ -17,7 +17,7 @@ import { WS } from '../models3d.js';
 const MODEL = Q * WS; // one model unit in world units (S of models3d.js)
 const VEH = new Set(['bsv', 'nar', 'tgr', 'apc', 'vol', 'bab', 'btr', 'pkr', 'plz', 'kol', 'zar', 'shm', 'mas', 'lob', 'mini', 'tec', 'bik', 'med', 'rad']); // the ground vehicles that poseUnit already leans and dips
 const HEAVY = new Set(['vol', 'bab', 'btr', 'pkr', 'plz', 'kol', 'zar', 'shm', 'mas', 'lob']); // heavy ones settle slower and less
-const KICK = { tec: 0.15, kol: 1, zar: 1, shm: 1, plz: 1, mini: 0.45, mas: 1.2, bab: 0.3, vol: 0.2, btr: 0.3, pkr: 0.4 };
+const KICK = { tec: 0.15, kol: 0.3, zar: 0.3, shm: 0.3, plz: 0.3, mini: 0.45, mas: 0.3, /* the tanks rock by tank-recoil.js already */ bab: 0.3, vol: 0.2, btr: 0.3, pkr: 0.4 };
 const MAXP = 140, SLEW = 22, MAX_EMIT = 8;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hs = (n) => { const x = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };

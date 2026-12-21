@@ -9,7 +9,9 @@
 // window.props() measures every variant: height, head, legs, shoulders, hips, weapon (field units and share of the height).
 // cycle=8: one soldier in 8 phases of one stride, frozen; k=mg|mgx|tec shows that unit instead (its gunners use the same body); calls=1 logs draw calls.
 import * as THREE from 'three';
-import { buildUnit, poseUnit, buildWreck } from './models3d.js';
+import { buildUnit, poseUnit, buildWreck, WS } from './models3d.js';
+import { UNITS, Q } from './sim.js';
+import { createTankShells } from './tank-shells.js';
 
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 const CYC = num('cycle', 0); // cycle=6: one soldier (w=) in 6 phases of one step, side by side, time frozen
@@ -34,13 +36,14 @@ const men = LIST.map((w, i) => {
   m.group.rotation.y = TURN;
   m.group.position.x = UNIT === 'sol' ? LIST.slice(0, i).reduce((a, x) => a + gapOf(x), 0) + gapOf(w) / 2 - LIST.reduce((a, x) => a + gapOf(x), 0) / 2 : (i - (LIST.length - 1) / 2) * num('gap', 0.5); m.w = w; sc.add(m.group); return m;
 });
+const shells = createTankShells({ dyn: sc, S: Q * WS, scale: 1 }); // shoot=4: fires every 4 s; k=zar,zar&age=0.1,0.5: frozen so long after the shot (tanks)
 let yaw = num('yaw', 0.5), pitch = num('pitch', 0.25), zoom = num('zoom', UNIT === 'bmb' ? 0.4 : 1);
 cv.addEventListener('pointermove', (e) => { if (e.buttons) { yaw -= e.movementX * 0.01; pitch = Math.max(0, Math.min(1.3, pitch + e.movementY * 0.008)); } });
 cv.addEventListener('wheel', (e) => { zoom *= e.deltaY > 0 ? 1.1 : 0.9; });
 const walk = num('walk', 0), look = num('look', 0), aim = num('aim', 0);
 const rnd = (i, k) => { const h = Math.sin((i + SEED * 7.31) * 12.9898 + k * 78.233) * 43758.5453; return h - Math.floor(h); };
 // aim=1: a target swinging to both sides (the fortified nest turns to it)
-const uOf = (now, i) => ({ t: UNIT, er: num('er', 0), nk: num('nk', 0), sk: num('sk', 0), rf: num('rf', 1), ang: 0, ta: 0, rc: q.has('shoot') ? Math.max(0, 1 - 5 * ((now / 1000) % num('shoot', 2))) : num('rc', 0), bk: q.has('sw') ? { ph: 'swing', t: (num('sw', 0) + now / 1000) % num('loop', 1.2) } : undefined, x: 0, y: 0, tg: aim ? { x: 100 * Math.cos(1.1 * Math.sin(now / 1500)), y: 100 * Math.sin(1.1 * Math.sin(now / 1500)) } : undefined, lk: look ? look * Math.sin(now / 900 + i) : 0, ga: q.has('ga') ? num('ga', 0) + (q.has('sweep') ? 1.4 * Math.sin(now / 1800) : 0) : undefined, na: q.has('na') ? q.get('na').split(',').map((v) => (v === '' ? undefined : +v)) : undefined, ns: q.has('na') ? [Math.floor(now / 120), Math.floor(now / 130)] : undefined, empty: num('empty', 0) === 1 }); // ga: the Narco passenger's aim, na: its bed gunners' (empty = no target), empty=1: the boss's SUV with its doors open
+const uOf = (now, i) => ({ t: UNIT === 'sol' ? UNIT : LIST[i], ...(q.has('shoot') || q.has('age') ? { fa: 1, cd: (UNITS[LIST[i]]?.cd || 1) - (q.has('age') ? +(q.get('age').split(',')[i] ?? 0) : (now / 1000) % num('shoot', 2)) } : {}), er: num('er', 0), nk: num('nk', 0), sk: num('sk', 0), rf: num('rf', 1), ang: 0, ta: 0, rc: q.has('shoot') ? Math.max(0, 1 - 5 * ((now / 1000) % num('shoot', 2))) : num('rc', 0), bk: q.has('sw') ? { ph: 'swing', t: (num('sw', 0) + now / 1000) % num('loop', 1.2) } : undefined, x: 0, y: 0, tg: aim ? { x: 100 * Math.cos(1.1 * Math.sin(now / 1500)), y: 100 * Math.sin(1.1 * Math.sin(now / 1500)) } : undefined, lk: look ? look * Math.sin(now / 900 + i) : 0, ga: q.has('ga') ? num('ga', 0) + (q.has('sweep') ? 1.4 * Math.sin(now / 1800) : 0) : undefined, na: q.has('na') ? q.get('na').split(',').map((v) => (v === '' ? undefined : +v)) : undefined, ns: q.has('na') ? [Math.floor(now / 120), Math.floor(now / 130)] : undefined, empty: num('empty', 0) === 1 }); // ga: the Narco passenger's aim, na: its bed gunners' (empty = no target), empty=1: the boss's SUV with its doors open
 const frame = (real) => {
   const now = real * SPEED;
   const W = innerWidth, H = innerHeight; r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
@@ -67,8 +70,11 @@ const frame = (real) => {
       if (!m.done) { m.done = 1; for (let tt = 0, end = (T0 + i * STEP) * 1000; tt <= end; tt += 1000 / 60) poseUnit(m, uOf(tt, 0), tt + 1); }
       return;
     }
-    poseUnit(m, uOf(now, i), now);
+    if (UNIT !== 'sol') { m.x0 ??= m.group.position.x; m.group.position.set(m.x0, 0, 0); m.group.rotation.set(0, TURN, 0); } // poseUnit moves and turns the group (recoil)
+    const u = uOf(now, i); poseUnit(m, u, now);
+    if (m.eject) { m.eject = false; shells.eject(m, u); }
   });
+  shells.step(Math.min(0.05, (now - (frame.last ?? now)) / 1000)); frame.last = now;
   r.render(sc, cam); if (q.has('calls')) document.title = 'calls ' + r.info.render.calls + ' tris ' + r.info.render.triangles; requestAnimationFrame(frame);
 };
 window.props = () => ['uzi', 'ak', 'snp', 'snk', 'gue', 'rkt', 'grb', 'gl', 'flame', 'jav', 'none'].map((w) => {

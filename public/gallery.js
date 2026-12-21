@@ -107,7 +107,7 @@ function pose(c, t) {
   if (firing) { u.rc = Math.max(0, 1 - since / 0.28); u.tg = {}; u.ta = 0.5 * Math.sin(sec * 0.7); u.ga = u.ta; u.go = 0.17 * Math.sin(sec * 0.7); if (k === 'mg' || k === 'pak') u.ang = u.ta; }
   else { u.rc = 0; u.ta = 0; }
   m.mv = moving ? U.s : 0; m.dist = moving ? sec * U.s : 0; m.gv = 0; m.s1 = 0.2; m.s2 = 0.6; m.yr = moving ? 0.4 * Math.sin(sec * 0.8) : 0; m.acc = 0;
-  m.group.position.y = 0; m.group.rotation.set(0, 0, 0);
+  m.group.position.set(0, 0, 0); m.group.rotation.set(0, 0, 0);
   poseUnit(m, u, t); // calls the model's own pose(u, t, m) as well
 }
 

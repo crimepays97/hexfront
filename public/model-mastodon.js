@@ -208,5 +208,5 @@ export function buildMastodon({ g, mat, S, sh }) {
     tracks.run(dist); road.roll(dist, (i) => 0.3 * k * (0.5 + 0.5 * Math.sin(d * 0.35 + i * 1.9))); // wheels only rise, so they never cut through the belt
     rollers.roll(dist); sprocket.roll(dist); idler.roll(dist);
   };
-  return { tg, bg, ec: 1, es: 0, fixed: true, pose };
+  return { tg, bg, ec: 1, es: 0, fixed: true, pose, piv: [(28 - 23) * S, 21.5 * S], ej: [-11 * S, 25.5 * S], ejHull: true };
 }

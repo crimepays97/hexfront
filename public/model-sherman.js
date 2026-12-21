@@ -139,5 +139,5 @@ export function buildSherman({ g, mat, S, sh }) {
   gn.flush(bg, mat);
 
   const pose = (u = {}, tt = 0, m = {}) => { if (PERF.on) return; const dist = m.dist || 0; tracks.run(dist); roadSet.roll(dist); sprSet.roll(dist); idlSet.roll(dist); rolSet.roll(dist); };
-  return { tg, bg, ec: 1, es: 0, pose };
+  return { tg, bg, ec: 1, es: 0, pose, piv: [(8.6 - OX) * S, Z * S], ej: [(-15.6 - OX) * S, 16.6 * S] };
 }
