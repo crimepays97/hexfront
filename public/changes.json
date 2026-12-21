@@ -76,7 +76,7 @@
         "rt-cards.js: TIER snp/snk/rsn = 2; sim.js: nar c 300000, WEAPON_PZ { sic: 1 } (armorOf und damage)",
         "Von der KI gewählt: Dichte, Größen und Mischung des Randes"
       ],
-      "commits": []
+      "commits": [{ "sha": "0aefaaf4", "text": "Dünenwellen am Kartenrand per Schalter abgetrennt (DRIFTS, SPHERE_DUNES)" }, { "sha": "5d995385", "text": "Changelog V552: Sanddünenwellen entfernt" }]
     },
     {
       "id": "fahrgeraeusche-todesschreie",
