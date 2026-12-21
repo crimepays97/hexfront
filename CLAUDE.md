@@ -49,6 +49,7 @@ Die Frage nennt in einem Satz, was gepusht würde (Version, was sich ändert). E
 - **Testsystem** (`/api/me` meldet `cheats`) zeigt alle Eintraege, auch die kleinen Versionen (`live: false`). **Live** zeigt nur Eintraege mit `live: true`: das sind die grossen Pushes, in denen alles seit dem letzten Live-Stand gebuendelt steht.
 - Regel fuer jede KI: Jede VERSION, die auf `staging` geht und fuer Spieler sichtbar ist, bekommt einen Eintrag (`v` = VERSION, `live: false`). Beim Rueberziehen nach `main` fasst die KI alle `live: false`-Eintraege seit dem letzten Live-Stand zu EINEM Eintrag mit `live: true` (neue VERSION, Datum des Live-Pushs) zusammen und laesst die kleinen Eintraege fuer das Testsystem stehen. Die Datei geht mit dem Spielinhalt nach `main`, nicht frueher.
 - Live stehende Einträge zusammenfassen oder umformulieren ist eine Backend-Aufgabe (siehe oben).
+- Darstellung (seit 21.12.2026, Ben): je Update eine aufklappbare Karte (Kurzansicht: Version, Datum, Zählsymbole je Art, `sum` oder die ersten zwei Punkte; neueste offen). Optional je Eintrag `sum {de,en}` (höchstens 160 Zeichen) und je Punkt `cat` (gfx, sound, units, fac, fight, ui, tech). `draft: true` (v 999) ist der Entwurf des nächsten Live-Eintrags: nur im Testsystem sichtbar, mit `?clpreview=1` auch als Live-Ansicht; beim Live-Gang wird daraus der `live: true`-Eintrag.
 
 ## Version im Hauptmenü (seit 18.12.2026, Bene)
 

@@ -91,7 +91,8 @@ function buildStart() {
       const m = await import('./changelog-menu.js'), rel = m.visibleReleases(await m.loadChangelog(), !!me?.cheats), b = el.querySelector('[data-changes]');
       el.dataset.test = me?.cheats ? '1' : '';
       if (!b) return;
-      if (rel[0]) b.querySelector('.st-d').textContent = CL.btnD(rel[0].v);
+      const last = m.realReleases(rel)[0];
+      if (last) b.querySelector('.st-d').textContent = CL.btnD(last.v);
       b.querySelector('.cl-new').hidden = !m.hasNew(rel);
     });
     loadMe().then((m) => { if (m?.version) { const v = document.createElement('div'); v.className = 'st-ver'; v.textContent = 'v' + m.version; v.title = L.ver || 'Version'; el.appendChild(v); } }); // the rules version, bottom left of the main menu (Bene 18.12.2026)
