@@ -119,6 +119,7 @@ export class Stats extends DurableObject<Env> {
       // the approvals of the changes on the admin page (public/changes.json): one row per change and signed-in admin, valid for the version the admin saw
       sql.exec("CREATE TABLE IF NOT EXISTS approvals (id TEXT NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, uid))");
       try { sql.exec("ALTER TABLE approvals ADD COLUMN vote INTEGER NOT NULL DEFAULT 1"); } catch { /* already there */ } // 1 = approve, -1 = reject
+      try { sql.exec("ALTER TABLE approvals ADD COLUMN proxy_by TEXT"); } catch { /* already there */ } // set when the owner entered the vote for the second admin ("verbally agreed"); old rows stay empty
       for (const col of ["first_seen INTEGER", "last_seen INTEGER"]) {
         try { sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* already there */ }
       }
@@ -183,15 +184,34 @@ export class Stats extends DurableObject<Env> {
     );
   }
 
-  /** All approvals given so far (admin page and the open summary). */
-  approvals(): { id: string; uid: string; name: string; ver: number; at: number; vote: number }[] {
-    return this.ctx.storage.sql.exec("SELECT id, uid, name, ver, at, vote FROM approvals").toArray() as { id: string; uid: string; name: string; ver: number; at: number; vote: number }[];
+  /** All approvals given so far (admin page and the open summary). `proxy_by` is the account that entered the vote for somebody else (verbal consent), else null. */
+  approvals(): { id: string; uid: string; name: string; ver: number; at: number; vote: number; proxy_by: string | null }[] {
+    return this.ctx.storage.sql.exec("SELECT id, uid, name, ver, at, vote, proxy_by FROM approvals").toArray() as { id: string; uid: string; name: string; ver: number; at: number; vote: number; proxy_by: string | null }[];
   }
 
   /** An admin approves (vote 1) or rejects (vote -1) a change in the version he saw, or takes his vote back (vote 0). */
   approve(id: string, ver: number, uid: string, name: string, vote: number): void {
-    if (vote === 1 || vote === -1) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at, vote) VALUES (?, ?, ?, ?, ?, ?)", id, uid, name, ver, Date.now(), vote);
+    if (vote === 1 || vote === -1) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at, vote, proxy_by) VALUES (?, ?, ?, ?, ?, ?, NULL)", id, uid, name, ver, Date.now(), vote);
     else this.ctx.storage.sql.exec("DELETE FROM approvals WHERE id = ? AND uid = ?", id, uid);
+  }
+
+  /** The proxy account (the owner) enters both approvals: its own, and one for `otherUid` marked `proxy_by` = the owner. `on` false takes back the owner's vote and only those of the other that were entered this way.
+   *  Returns "conflict" when the other account has voted "no" itself (a click of its own is never overwritten). */
+  approveBoth(id: string, ver: number, byUid: string, byName: string, otherUid: string, on: boolean): "ok" | "conflict" {
+    const sql = this.ctx.storage.sql;
+    const other = sql.exec("SELECT vote, proxy_by FROM approvals WHERE id = ? AND uid = ?", id, otherUid).toArray()[0] as { vote: number; proxy_by: string | null } | undefined;
+    if (!on) {
+      sql.exec("DELETE FROM approvals WHERE id = ? AND uid = ?", id, byUid);
+      if (other?.proxy_by === byUid) sql.exec("DELETE FROM approvals WHERE id = ? AND uid = ?", id, otherUid);
+      return "ok";
+    }
+    if (other && !other.proxy_by && other.vote === -1) return "conflict";
+    sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at, vote, proxy_by) VALUES (?, ?, ?, ?, ?, 1, NULL)", id, byUid, byName, ver, Date.now());
+    if (other && !other.proxy_by && other.vote === 1) return "ok"; // it approved by itself: stays as it is
+    const known = (sql.exec("SELECT name FROM users WHERE uid = ?", otherUid).toArray()[0] as { name: string } | undefined)?.name
+      ?? (sql.exec("SELECT name FROM approvals WHERE uid = ? LIMIT 1", otherUid).toArray()[0] as { name: string } | undefined)?.name ?? "Bene";
+    sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at, vote, proxy_by) VALUES (?, ?, ?, ?, ?, 1, ?)", id, otherUid, known, ver, Date.now(), byUid);
+    return "ok";
   }
 
   /** A signed-in player opened the game (at most one write per 10 minutes). */

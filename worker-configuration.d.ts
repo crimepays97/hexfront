@@ -13,6 +13,8 @@ interface __BaseEnv_Env {
 	DISCORD_FAKE?: string;
 	/** Text variable: Discord account ids ("d<id>", comma separated) that may open /admin. */
 	ADMIN_UIDS?: string;
+	/** Account id ("d<discord id>") of the one admin who may enter both approvals at once (verbal consent of the other). Text variable; not set = nobody. */
+	PROXY_UID?: string;
 	/** "1" only on the test worker (wrangler.jsonc env.staging): the whole site is for ADMIN_UIDS only, the test cheats are on. */
 	STAGING?: string;
 	/** Optional: a read-only GitHub token, only to lift the rate limit of the "open changes" list on /admin. */
