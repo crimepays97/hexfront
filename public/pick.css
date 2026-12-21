@@ -135,3 +135,6 @@
 /* V566 (Bene 23.12.2026): Name des Drogenkartells weiss, groesser und abgehoben */
 #pick .fc-b[data-fac="cartel"] .fc-n{color:#fff;font-size:clamp(19px,1.9vw,33px);font-weight:700;letter-spacing:.1em;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.8),0 0 18px color-mix(in srgb,var(--fc) 80%,transparent)}
 #pick .fc-b[data-fac="cartel"] .fc-t{opacity:.9;font-size:clamp(12px,.95vw,15px);color:#fff}
+/* V569 (Bene 23.12.2026): Fraktionsnamen aller Karten groesser und abgehoben (Kartell bleibt weiss) */
+#pick .fc-b:not([data-fac="cartel"]) .fc-n{color:color-mix(in srgb,var(--fc) 70%,#fff);font-size:clamp(19px,1.9vw,33px);font-weight:700;letter-spacing:.1em;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.8),0 0 18px color-mix(in srgb,var(--fc) 70%,transparent)}
+#pick .fc-b:not([data-fac="cartel"]) .fc-t{opacity:.9;font-size:clamp(12px,.95vw,15px);color:#fff}

@@ -33,6 +33,7 @@
       "try": "Ein Spiel starten, auf Bereit klicken: in der Fraktionswahl ist der Kartellname groß und weiß; dahinter ist das Feld weichgezeichnet.",
       "why": "Bene (23.12.2026).",
       "details": [
+        "V569: Namen aller Fraktionen 19 bis 33 px, fett, aufgehellt mit dunklem Schatten (pick.css)",
         "pick.css: backdrop-filter blur 12 px auf #pick und #tacpick, Kartellname weiß 19 bis 33 px",
         "public/img/faction und tactic: .webp statt .jpg (sharp, Qualität 70)"
       ],
