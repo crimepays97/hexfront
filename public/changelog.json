@@ -1,6 +1,14 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    {
+      "v": 567,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "ui", "de": "Fraktions- und Taktikwahl: Weichzeichner, kleinere Bilder, Kartellname weiß und größer.", "en": "Faction and tactic pick: blur, smaller images, Cartel name white and larger." }
+      ]
+    },
     {"v":565,"date":"2026-12-22","live":false,"items":[{"k":"chg","cat":"units","de":"Rebellen: keine Chipfabrik mehr in der Leiste; Panzerfaust 250 statt 300 Schaden.","en":"Rebels: no chip factory card any more; Panzerfaust 250 damage instead of 300."}]},
     {
       "v": 566,
