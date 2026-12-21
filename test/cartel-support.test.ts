@@ -9,7 +9,7 @@ import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
 describe("Smuggler and Protection racketeer (Drug Cartel)", () => {
   it("are Tier I cards of the Cartel with the same pistol, range 600, no chips", () => {
     for (const k of ["smu", "erp"]) {
-      expect(WEAPONS[k]).toMatchObject({ d: 15, cd: 0.5, r: 600 });
+      expect(WEAPONS[k]).toMatchObject({ d: 10, cd: 0.5, r: 600 });
       expect([TIER[k], chipPrice(k)]).toEqual([1, 0]);
       expect(unitOpen(k, "cartel") && !unitOpen(k, "aegis")).toBe(true);
     }
