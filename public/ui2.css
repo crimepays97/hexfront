@@ -40,3 +40,27 @@ html:root body.ui2 #optTop #gfxMenu,html:root body.ui2 #optTop #langMenu{positio
 html:root body.ui2 #optDev{display:none !important;flex-direction:column !important;gap:5px !important;margin-top:6px !important;padding-top:6px !important;border-top:1px dashed rgba(138,109,59,.7) !important}
 html:root body.ui2 #optDev:has(button:not([hidden])){display:flex !important}
 html:root body.ui2 #optDev button{width:100% !important;height:34px !important;text-align:left !important;pointer-events:auto !important;font:700 13px/1 'Courier New',ui-monospace,monospace !important;color:#e7d9b8 !important;background:rgba(43,36,23,.92) !important;border:1px solid #8a7440 !important;border-radius:0 !important;padding:0 10px !important}
+
+/* ---------- S2: one buying band with four tabs, wave row above ---------- */
+html:root body.ui2 #bars{left:248px !important;right:8px !important;bottom:8px !important;transform:none !important;zoom:1 !important;width:auto !important;max-width:none !important;display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:flex-start !important;gap:0 !important;flex-wrap:nowrap !important;background:rgba(30,22,14,.93) !important;border:1px solid var(--u2-line) !important;box-shadow:0 2px 10px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.5) !important;pointer-events:auto !important;overflow:hidden !important}
+html:root body.ui2 #sidebars{display:contents !important}
+html:root body.ui2 #wavebar{order:0 !important;flex-direction:row !important;align-self:stretch !important;align-items:center !important;gap:5px !important;max-height:none !important;height:54px !important;padding:3px 8px !important;overflow:hidden !important;border-bottom:1px solid var(--u2-line) !important;background:rgba(0,0,0,.35) !important}
+html:root body.ui2 #wavebar[hidden]{display:none !important}
+html:root body.ui2 #wavebar::before{content:attr(data-lbl) !important;margin-right:6px !important;font-size:10px !important;letter-spacing:.14em !important;color:#9a8a66 !important}
+html:root body.ui2 #wavebar .wv{flex:none !important;width:40px !important;height:44px !important}
+html:root body.ui2 #bandtabs{order:1 !important;display:flex !important;height:30px !important;border-bottom:1px solid var(--u2-line) !important;background:rgba(0,0,0,.3) !important}
+html:root body.ui2 #bandtabs .u2tab{display:flex !important;align-items:center !important;gap:8px !important;height:100% !important;padding:0 18px !important;font:inherit !important;font-size:12px !important;letter-spacing:.12em !important;color:#9a8a66 !important;text-transform:uppercase !important;background:none !important;border:0 !important;border-right:1px solid #3a2c18 !important;border-radius:0 !important;box-shadow:none !important;position:relative !important;cursor:pointer !important}
+html:root body.ui2 #bandtabs .u2tab b{font-weight:700 !important}
+html:root body.ui2 #bandtabs .u2tab:hover{color:#e6d7a8 !important}
+html:root body.ui2 #bandtabs .u2tab.on{background:rgba(44,33,21,.95) !important;color:#f0cf7a !important}
+html:root body.ui2 #bandtabs .u2tab.on::after{content:'' !important;position:absolute !important;left:0 !important;right:0 !important;top:0 !important;height:2px !important;background:#f0cf7a !important}
+html:root body.ui2 #bandtabs .cnt{font-family:ShareTechMono,monospace !important;font-size:12px !important;color:#e6d7a8 !important;letter-spacing:0 !important}
+html:root body.ui2:not([data-u2tab="0"]) #hotbar,html:root body.ui2:not([data-u2tab="1"]) #yardbar,html:root body.ui2:not([data-u2tab="2"]) #fortbar,html:root body.ui2:not([data-u2tab="3"]) #tacbar{display:none !important}
+html:root body.ui2 #hotbar,html:root body.ui2 #fortbar,html:root body.ui2 #tacbar,html:root body.ui2 #yardbar{order:2 !important;zoom:var(--u2-z,.8) !important;translate:none !important;position:static !important;width:auto !important;max-width:none !important;margin:0 !important;padding:6px 8px 8px !important;background:none !important;border:0 !important;box-shadow:none !important;overflow-x:auto !important;overflow-y:hidden !important}
+html:root body.ui2 #bars .hb-tick{display:none !important}
+html:root body.ui2 #bars #hotbar .hb-cards{flex-direction:row !important;flex-wrap:nowrap !important;align-items:flex-end !important;gap:6px !important}
+html:root body.ui2 #bars #hotbar .hb-tier{min-height:0 !important;align-items:flex-end !important}
+html:root body.ui2 #bars #hotbar .hb-tier+.hb-tier{padding-left:6px !important;border-left:1px solid #5d4a2a !important}
+html:root body.ui2 #bars #hotbar .hb-tb{flex:0 0 26px !important;align-self:stretch !important;cursor:default !important}
+html:root body.ui2 #bars #hotbar .hb-tb .hb-tier-l{display:none !important}
+html:root body.ui2 #bars #hotbar .hb-row,html:root body.ui2 #bars #hotbar .hb-open .hb-row{max-width:none !important;visibility:visible !important;overflow:visible !important;flex-wrap:nowrap !important;padding-left:2px !important;transition:none !important}
