@@ -57,6 +57,7 @@ import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
 import { forKind } from './kind-mat.js';
 import { desertBarracks } from './desert-barracks.js';
+import { factionFront, FRONT_FACTIONS } from './base-front.js';
 
 export const WS = 0.01; // three.js units per field unit
 const S = Q * WS; // model parts are scaled by Q, like bx() did
@@ -543,6 +544,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const dock = (name, build) => {
       const m = MODULES[name], w = m.w / Q, d = m.d / Q, h = m.h / Q;
       add(-m.x / Q, m.y / Q, (k, g) => {
+        if (name === 'barracks' && skin() === 'desert' && FRONT_FACTIONS.includes(facs[tm])) { const t0 = TINT; TINT = false; try { factionFront(facs[tm], k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); } finally { TINT = t0; } return; } // no sand tint: the colours of a faction stay its own // the front of the faction (base-front.js)
         if (name === 'barracks' && skin() === 'desert') { desertBarracks(k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); return; } // infantry, vehicle halls and helicopter pads instead of the grey slab
         k.box(0, 0, w + 16, d + 16, 0, 4, SD);
         k.box(0, 0, w + 18, d + 18, 0, 1.5, A);

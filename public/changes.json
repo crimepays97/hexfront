@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "fraktions-fronten",
+      "status": "test",
+      "version": 534,
+      "theme": "Basis",
+      "icon": "🏰",
+      "title": "Jede Fraktion hat eine eigene Base-Front",
+      "what": "Statt der Militärbasis im Irak-Stil bekommt jede Fraktion eine eigene Front: Terra Firma Glas-Büros, Hangars und Solardach, Krasny Vektor Sternturm, Plattenbau und Rohrleitungen, Kartell Haciendas mit Pool und Goldtor, Rebellen Blechhütten, Container und Schrott, AURORA Monolith, Serverhallen und Schirme.",
+      "try": "Ein Spiel starten, Fraktion wählen und die Kaserne am eigenen Ende ansehen; jede Fraktion hat andere Gebäude. Ohne Fraktion (Menü, Tutorial) bleibt die alte Basis. In der Galerie: /gallery.html?k=barracks-krasny.",
+      "why": "Bene (22.12.2026): jede Fraktion soll eine eigene, zu ihren Gebäuden passende Front haben, abwechslungsreich.",
+      "details": [
+        "Neues Modul public/base-front.js mit fünf Gebäudelisten und gemeinsamer Anordnung",
+        "models3d.js wählt die Front nach der Fraktion, sonst desert-barracks.js",
+        "Gallery-Einträge barracks-<fraktion>; Farben der Fraktion ohne Sand-Tint"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T16:00:00+01:00",
+      "updated": "2026-12-22T16:00:00+01:00"
+    },
+    {
         "id":  "wellen-symbole",
         "status":  "test",
         "version":  533,
