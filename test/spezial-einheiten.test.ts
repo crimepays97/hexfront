@@ -34,13 +34,13 @@ describe("faction gate and prices", () => {
 });
 
 describe("recruit squad (Krasny Vektor)", () => {
-  it("one card spawns two soldiers with the AK and 100 HP each, one place of the order", () => {
+  it("one card spawns two soldiers with the AK and 80 HP each, one place of the order", () => {
     const b = world(["krasny", "cartel"]);
     expect(rtApply(b, 0, { type: "queue", key: "rek", d: 1 })).toBeNull();
     run(b, 21);
     const men = b.units.filter((u) => u.team === 0 && u.card === "rek");
     expect(men.length).toBe(2);
-    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(100); }
+    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(80); }
     expect(new Set(men.map((u) => u.id)).size).toBe(2);
     expect(b.units.filter((u) => u.team === 0 && u.card === "uzi").length).toBe(0);
   });
