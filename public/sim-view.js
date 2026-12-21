@@ -30,6 +30,14 @@ export function createSimView(kit) {
   const kindOf = (o) => (o.isInstancedMesh ? 1 : o.isSkinnedMesh ? 2 : 0);
   const variant = (m, o) => { const k = kindOf(o); if (!k) return m; let v = variants.get(m); if (!v) variants.set(m, (v = [m, null, null])); return (v[k] ??= m.clone()); };
   const edgeGeo = new WeakMap();
+  // The edge geometry of a mesh lives and dies with the mesh's own geometry: the briefing uploads it to the GPU, and three keeps every uploaded geometry
+  // (with its CPU arrays) until dispose() is called. Never disposed, each match left about 500 of them behind (measured 20.12.2026: +130 MB JS heap and
+  // +470 geometries per match in a tab that plays on without reloading, e.g. a rematch).
+  function edgesOf(src) {
+    let g = edgeGeo.get(src);
+    if (!g) { edgeGeo.set(src, (g = new THREE.EdgesGeometry(src, 32))); src.addEventListener('dispose', () => { edgeGeo.get(src)?.dispose(); edgeGeo.delete(src); }, { once: true }); }
+    return g;
+  }
   let grid = null;
   const recs = new Map(); // object -> how it is drawn
 
@@ -53,7 +61,7 @@ export function createSimView(kit) {
     let g = edgeGeo.get(o.geometry);
     if (!g) { // working out the edges of one mesh can take 20 ms or more: one a frame, so a camera ride does not stutter
       if (built) return;
-      built = true; edgeGeo.set(o.geometry, (g = new THREE.EdgesGeometry(o.geometry, 32)));
+      built = true; g = edgesOf(o.geometry);
     }
     rec.line = new THREE.LineSegments(g, t !== undefined ? teamEdge[t] : edge);
     rec.line.userData.sim = true; rec.line.visible = false; o.add(rec.line);
@@ -94,7 +102,7 @@ export function createSimView(kit) {
     const todo = [], seen = new Set();
     scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.sim && !o.userData.parts && hasEdges(o.geometry) && !edgeGeo.has(o.geometry) && !seen.has(o.geometry)) { seen.add(o.geometry); todo.push(o.geometry); } });
     const idle = window.requestIdleCallback ?? ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
-    const step = (dl) => { do { const g = todo.pop(); if (!edgeGeo.has(g)) edgeGeo.set(g, new THREE.EdgesGeometry(g, 32)); } while (todo.length && dl.timeRemaining() > 6); // at least one per call (up to 20 ms), more while the idle time lasts
+    const step = (dl) => { do { const g = todo.pop(); if (!edgeGeo.has(g)) edgesOf(g); } while (todo.length && dl.timeRemaining() > 6); // at least one per call (up to 20 ms), more while the idle time lasts
       if (todo.length) idle(step, { timeout: 500 }); else warming = false; };
     if (!todo.length) { warming = false; return; }
     idle(step, { timeout: 2000 });
