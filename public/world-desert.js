@@ -131,6 +131,7 @@ function dune(k, x, y, z, L, Wd, H, ang, r) { // a crescent dune (barchan): a lo
 /** The land outside the fence. k: the numbers of render3d.js (HX, HZ half sizes of the island in world units, Q). py: height of the plain. */
 const TRANSITION = !(typeof location !== 'undefined' && /[?&]edge=0/.test(location.search)); // sand drifts and rubble along the fence; ?edge=0 switches them off
 const DUNES = false; // true = the crescent dunes outside the fence
+const DRIFTS = false; // true = the sand drifts (dune waves) all round the field
 export function buildOutskirts(k, py) {
   const S = k.Q * 0.01, U = 1 / S, HX = k.HX * U, HZ = k.HZ * U, group = new THREE.Group(), r = rng(9001), R = (a, b) => a + r() * (b - a);
   const kitN = stripKit(S, 30 * U), kitF = stripKit(S, 30 * U), WM = PL.windMaterial(); // near the fence things throw shadows; further out they do not (the shadow map ends there, and it saves a third of its triangles)
@@ -156,7 +157,7 @@ export function buildOutskirts(k, py) {
     let palm = 0;
     for (let s = 0; s < P; s += STEP * T(0.7, 1.3)) {
       const q = (o) => at(s + T(-0.5, 0.5) * STEP, o * U);
-      if (tr() < 0.6) { const e = q(T(-0.1, 1.4)); dune(K2(e.x, e.y), e.x, e.y, 0.3, T(1.6, 3.2) * U, T(3, 7) * U, T(0.2, 0.5) * U, e.ang + T(-0.25, 0.25), tr); } // sand drift
+      if (tr() < 0.6) { const e = q(T(-0.1, 1.4)), L = T(1.6, 3.2) * U, W = T(3, 7) * U, H = T(0.2, 0.5) * U, an = e.ang + T(-0.25, 0.25); if (DRIFTS) dune(K2(e.x, e.y), e.x, e.y, 0.3, L, W, H, an, tr); } // sand drift (off since 21.12.: Ben, the dune waves round the map; the random stream stays the same)
       { const e = q(T(-0.3, 1.8)); PL.rocks(K2(e.x, e.y), e.x, e.y, 5 + Math.floor(tr() * 9), T(4, 11), sd()); } // rubble and stones
       if (tr() < 0.35) { const e = q(T(0.2, 2.4)); PL.rocks(K2(e.x, e.y), e.x, e.y, 6 + Math.floor(tr() * 6), T(14, 30), sd()); } // a heap of boulders
       const u = tr(), e = q(T(0.1, 3.2));
