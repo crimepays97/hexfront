@@ -5,7 +5,7 @@ import { RT } from './rt.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, loreHtml, logoSvg } from './factions.js';
 import { researchTree, drawLines } from './research-view.js';
 import { cardTip, cardStats } from './card-tip.js';
-import { statIcon } from './stat-icons.js';
+import { statTag, initStatHint } from './stat-icons.js';
 import { createCardModel } from './card-model.js';
 import { GUNSHIP, NUKE, UNITS } from './sim.js';
 import { yardText } from './yard.js';
@@ -90,7 +90,7 @@ export function openUnits(lang, back) {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', t.title);
   const card = (key) => {
-    const info = key === 'gunship' || key === 'nuke' ? `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${t[key]()}</div>` : cardTip(key, l);
+    const info = key === 'gunship' || key === 'nuke' ? `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${t[key]()}</div>` : cardTip(key, l, {}, undefined, true);
     const chips = chipPrice(key), scrap = scrapPrice(key);
     return `<article class="um-c" data-k="${key}"><div class="um-pic"></div>${info}<div class="um-foot"><b>${cardPrice(key).toLocaleString(l)} $</b>${chips ? `<b class="um-chips">${chips} ${t.chips}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div></article>`;
   };
@@ -100,8 +100,13 @@ export function openUnits(lang, back) {
   const kc = (key, fac) => {
     const st = cardStats(key), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = fac === 'krasny' ? 0 : chipPrice(key), // Krasny Vektor needs no microchips
     sc = scrapPrice(key);
+<<<<<<< HEAD
     const row = (lab, v, ic) => `<span><em>${statIcon(ic)}${lab}</em><b>${v}</b></span>`;
     return `<article class="um-k" data-k="${key}" tabindex="0"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(cardPrice(key) / 1000).toLocaleString(l)} K`}${ch ? `<i>${ch} ${t.chips}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
+=======
+    const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
+    return `<article class="um-k" data-k="${key}" tabindex="0"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${(cardPrice(key) / 1000).toLocaleString(l)} K${ch ? `<i>${ch} ${t.chips}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
+>>>>>>> orch/stat-icons-only
   };
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
@@ -140,7 +145,7 @@ export function openUnits(lang, back) {
       for (let lv = 1; lv <= RT.methMax; lv++) rows += (lv > 1 ? row(`${o.upg} → ${o.level} ${lv}`, `${n(RT.methCost[lv - 1])} $`) : '') + row(`${o.level} ${lv}`, `${o.shardUp} ${n(RT.shardTicks[lv] / 60)} ${o.s} · ${n(RT.methUpkeep[lv])} $/s`);
       foot = `<b>${n(RT.buildCost.meth)} $</b>`;
     } else {
-      rows = row(`${statIcon('hp')}${t.hp}`, n(UNITS[key].hp)) + (UNITS[key].s ? row(`${statIcon('speed')}${o.tempo}`, n(UNITS[key].s)) : '');
+      rows = row(statTag('hp', l, t.hp), n(UNITS[key].hp)) + (UNITS[key].s ? row(statTag('speed', l, o.tempo), n(UNITS[key].s)) : '');
       foot = `<span class="um-chips">${o.noCard}</span>`;
     }
     return `<article class="um-c" data-k="${key}"><div class="um-pic"></div><div class="ct-name">${name}</div><div class="ct-desc">${key === 'meth' ? o.meth(n(RT.shardValue)) : o[key]}</div>${rows}<div class="um-foot">${foot}</div></article>`;
@@ -233,11 +238,12 @@ export function openUnits(lang, back) {
     else if (e.target.closest('.um-next')) step(1);
     else if (e.target.closest('.um-back')) go(-1);
   });
-  el.addEventListener('mouseover', (e) => { const k = e.target.closest('.um-k'); if (k) showTip(k); else if (!e.target.closest('#um-tip')) tip.hidden = true; });
+  el.addEventListener('mouseover', (e) => { const k = e.target.closest('.um-k'); if (k && e.target.closest('.si-t')) tip.hidden = true; else if (k) showTip(k); else if (!e.target.closest('#um-tip')) tip.hidden = true; });
   el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) showTip(k); });
   el.addEventListener('mouseleave', () => { tip.hidden = true; });
   stage.addEventListener('scroll', () => { tip.hidden = true; }, true);
   document.body.appendChild(el);
+  initStatHint();
   const close = () => { el.remove(); back?.focus(); };
   $('.um-x').addEventListener('click', close);
   el.addEventListener('keydown', (e) => {

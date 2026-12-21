@@ -31,3 +31,72 @@ export function statIcon(key, size = 13) {
   const p = PATHS[key];
   return p ? `<svg class="si" viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" aria-hidden="true"><path d="${p}"/></svg>` : '';
 }
+
+// Name + half-sentence per symbol (de, en). The words stay only where a window cannot be reached with the mouse (card window above the bar, hover window of the unit overview).
+const HINTS = {
+  hp: ['Leben', 'Life', 'Wie viel Schaden die Einheit aushält.', 'How much damage the unit can take.'],
+  armor: ['Panzerung', 'Armor', 'Nimmt jedem Treffer einen festen Betrag ab.', 'Takes a fixed amount off every hit.'],
+  dmg: ['Schaden', 'Damage', 'Schaden pro Treffer bzw. Schuss.', 'Damage per hit or shot.'],
+  cd: ['Feuerpause', 'Cooldown', 'Zeit zwischen zwei Schüssen.', 'Time between two shots.'],
+  range: ['Reichweite', 'Range', 'So weit kann die Einheit schießen.', 'How far the unit can shoot.'],
+  minr: ['Mindestreichweite', 'Minimum range', 'Näher als das kann sie nicht treffen.', 'It cannot hit anything closer than this.'],
+  speed: ['Tempo', 'Speed', 'Wie schnell sie sich bewegt.', 'How fast it moves.'],
+  oil: ['Öl', 'Oil', 'Verbrauch bzw. Vorrat an Öl.', 'Oil use or oil stock.'],
+  ground: ['Bodenziele', 'Ground targets', 'Greift nur Bodeneinheiten an.', 'Attacks ground units only.'],
+  air: ['Luftziele', 'Air targets', 'Greift nur Luftziele an.', 'Attacks air targets only.'],
+  veh: ['Fahrzeuge', 'Vehicles', 'Trifft Bodenfahrzeuge.', 'Hits ground vehicles.'],
+  splash: ['Flächenschaden', 'Splash damage', 'Trifft auch alles um den Einschlag.', 'Also hits everything around the impact.'],
+  reload: ['Nachladen', 'Reload', 'Dauer, bis wieder geschossen werden kann.', 'Time until it can fire again.'],
+  chips: ['Mikrochips', 'Microchips', 'Kosten zusätzlich zum Preis.', 'Cost on top of the price.'],
+  scrap: ['Schrott', 'Scrap', 'Kosten zusätzlich zum Preis.', 'Cost on top of the price.'],
+  kills: ['Abschüsse', 'Kills', 'Zerstörte Gegner dieser Einheit.', 'Enemies this unit has destroyed.'],
+  life: ['Lebenszeit', 'Time left', 'Danach verschwindet die Einheit.', 'Then the unit disappears.'],
+  heal: ['Heilung', 'Healing', 'Heilt Einheiten in der Nähe.', 'Heals units nearby.'],
+  radar: ['Radar', 'Radar', 'Deckt Gegner in der Umgebung auf.', 'Reveals enemies around it.'],
+  place: ['Platz', 'Space', 'Belegte Felder.', 'Tiles taken up.'],
+  len: ['Länge', 'Length', 'Wie lang es sein darf.', 'How long it may be.'],
+};
+const escA = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/** The symbol alone, as a hover target: the hint window shows `label` (else the standard name) and a half-sentence. lang 'de' | 'en'. */
+export function statTag(key, lang, label) {
+  const h = HINTS[key], de = lang === 'de';
+  if (!h) return statIcon(key);
+  const name = label || h[de ? 0 : 1];
+  return `<span class="si-t" data-si-n="${escA(name)}" data-si-d="${escA(h[de ? 2 : 3])}" role="img" aria-label="${escA(name)}">${statIcon(key)}</span>`;
+}
+
+let hintEl = null, hintAnchor = null, hintTimer = 0, hintOn = false;
+const hintHide = () => { clearTimeout(hintTimer); hintAnchor = null; if (hintEl) hintEl.hidden = true; };
+const hintWatch = () => { if (!hintEl || hintEl.hidden) return; if (!hintAnchor?.isConnected) return hintHide(); requestAnimationFrame(hintWatch); }; // follows only while open; ends with it
+function hintShow(a) {
+  hintAnchor = a;
+  if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'si-hint'; hintEl.hidden = true; hintEl.setAttribute('role', 'tooltip'); document.body.append(hintEl); }
+  const d = a.dataset.siD;
+  hintEl.innerHTML = `<div class="sh-n"></div>${d ? '<div class="sh-d"></div>' : ''}`;
+  hintEl.firstChild.textContent = a.dataset.siN;
+  if (d) hintEl.lastChild.textContent = d;
+  hintEl.hidden = false;
+  const r = a.getBoundingClientRect(), w = hintEl.offsetWidth, h = hintEl.offsetHeight;
+  hintEl.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+  hintEl.style.top = (r.top - h - 8 < 6 ? Math.min(innerHeight - h - 6, r.bottom + 8) : r.top - h - 8) + 'px';
+  requestAnimationFrame(hintWatch);
+}
+
+/** One delegated listener set for every statTag symbol on the page (call once; later calls do nothing). Shows after 200 ms, stays put, is kept on screen. */
+export function initStatHint() {
+  if (hintOn || typeof document === 'undefined') return;
+  hintOn = true;
+  const over = (e) => {
+    const a = e.target.closest?.('.si-t');
+    if (a === hintAnchor && a) return;
+    hintHide();
+    if (a) hintTimer = setTimeout(() => { if (a.isConnected) hintShow(a); }, 200);
+  };
+  document.addEventListener('mouseover', over);
+  document.addEventListener('focusin', over);
+  document.addEventListener('focusout', hintHide);
+  document.addEventListener('scroll', hintHide, true);
+  document.addEventListener('pointerdown', hintHide, true);
+  document.addEventListener('mouseleave', hintHide);
+}
