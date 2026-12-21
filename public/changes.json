@@ -5545,7 +5545,7 @@
             "Shell Shock auf 6 s gekürzt (Datei shell-shock.wav, Mono)",
             "Atombombe: Explosionsgeräusch aus einer Aufnahme (Knall ab 12,2 s, genau auf den Einschlag gelegt), Sirene beim Fall bleibt; Shell Shock lauter (0,6)"
           ],
-          "commits": []
+          "commits": [{ "sha": "7fadabc3", "text": "Schmuggler und Schutzgelderpresser: 10 Schaden je Schuss" }]
         },
         {
           "id": "boss-umzug",
