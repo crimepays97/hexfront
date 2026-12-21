@@ -32,7 +32,7 @@ export const RT = {
   maxPerFort: 3, // of each kind of emplacement, roof guns included (Ben 17.12.2026, before 2, then 4)
   wreckTicks: 60 * 60, // wrecks of vehicles stay 60 s (the Rebels take scrap out of them meanwhile)
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
-  lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
+  lifeCycles: 7, // every spawned unit leaves after this many ticks (emplacements stay); 7 = 140 s since V537 (Bene 22.12.2026, was 8)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
   timeLimit: 30 * 60 * 60, // ticks (30 minutes, Bene 19.12.2026, before 20): then the foremost unit decides (see rtStep)

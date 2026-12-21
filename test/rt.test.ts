@@ -472,7 +472,7 @@ describe("start", () => {
 });
 
 describe("lifetime", () => {
-  it("a spawned unit leaves after RT.lifeCycles ticks (8 = 160 s) without a corpse; emplacements stay; at most that many waves are alive", () => {
+  it("a spawned unit leaves after RT.lifeCycles ticks (7 = 140 s) without a corpse; emplacements stay; at most that many waves are alive", () => {
     const b = createMatch(7);
     b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     b.queue[0] = { kol: 1 };
@@ -481,7 +481,7 @@ describe("lifetime", () => {
     const rifles = () => b.units.filter((u: any) => u.t === "kol" && !u.dead);
     rtAdvance(b, b.tick + RT.ticks * RT.lifeCycles + 10);
     const first = rifles()[0];
-    expect(RT.lifeCycles).toBe(8);
+    expect(RT.lifeCycles).toBe(7);
     expect(rifles().length).toBe(RT.lifeCycles);
     const ev: any[] = [];
     while (b.tick < RT.ticks * (RT.lifeCycles + 1)) rtStep(b, ev);
