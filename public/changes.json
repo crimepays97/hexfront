@@ -1,7 +1,27 @@
 {
-  "updated": "2026-12-22T09:00:00+01:00",
+  "updated": "2026-12-22T18:30:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "spielmenues-look",
+      "status": "test",
+      "version": 536,
+      "created": "2026-12-22T18:30:00+01:00",
+      "updated": "2026-12-22T18:30:00+01:00",
+      "theme": "Bedienung",
+      "icon": "🎨",
+      "title": "Spielmenüs im Look von Forschung und Wiki",
+      "what": "Einheiten-, Gebäude-, Befestigungs- und Taktikmenü, die Strategieleiste, die Wellen-Symbole und das Karten-Fenster sehen jetzt aus wie die Forschung und das Einheiten-Wiki: dunkle Schieferplatten mit Goldrand und Goldtiteln, größere Bildkarten, auf denen das Modell auf einem Verlauf steht, darunter gut lesbar Name und Preis.",
+      "try": "Ein Spiel starten und unten die Menüs ansehen; über eine Karte fahren (Karten-Fenster); Rechtsklick auf ein Wellen-Symbol.",
+      "why": "Bene (22.12.2026): Menüs auf den aktuellen Stand bringen, anschaulichere Bilder, bessere Lesbarkeit.",
+      "details": [
+        "Karten 92 × 86 statt 78 × 66, jetzt mit Namen (schmale Schrift)",
+        "Gold für Titel und Preise, Zähler und Chips als kleine Plaketten",
+        "Niedrige Fenster (unter 860 px) bekommen kleinere Karten",
+        "Schmale Ansicht (bis 820 px) unverändert"
+      ],
+      "commits": []
+    },
     {
       "id": "erpresser-lags",
       "status": "test",

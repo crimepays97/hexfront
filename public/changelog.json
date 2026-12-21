@@ -2,6 +2,16 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 536,
+      "date": "2026-12-22",
+      "live": false,
+      "sum": { "de": "Alle Spielmenüs im Look von Forschung und Wiki: große Bildkarten mit Name und Preis.", "en": "All game menus in the look of research and wiki: big picture cards with name and price." },
+      "items": [
+        { "k": "chg", "cat": "ui", "de": "Einheiten-, Gebäude-, Befestigungs- und Taktikmenü: Bildkarten mit Name und Preis.", "en": "Unit, building, fortification and tactic menus: picture cards with name and price." },
+        { "k": "chg", "cat": "ui", "de": "Strategieleiste, Wellen-Symbole und Karten-Fenster im selben dunklen Gold-Look.", "en": "Strategy bar, wave symbols and card pop-up in the same dark gold look." }
+      ]
+    },
+    {
       "v": 535,
       "date": "2026-12-22",
       "live": false,

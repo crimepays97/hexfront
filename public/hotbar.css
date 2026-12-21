@@ -247,3 +247,78 @@ html:root[data-skin="desert"] #console .c-head .hb-tl{color:var(--m-hi)}
 #unitbox .ub-rows span{display:inline-flex;align-items:center}
 #unitbox .ub-rows .si{margin-right:6px}
 #unitbox .ub-rows .si-t{pointer-events:auto}
+
+/* ==== V536 (Bene 22.12.2026): Spielmenüs im Look von Forschung und Einheiten-Wiki ====
+   dunkle Schiefer-Platten mit Goldrand und Goldtiteln, grosse Bildkarten (Modell auf Verlauf wie im Wiki), Name und Preis gut lesbar darunter.
+   Nur Desktop; die schmale Ansicht (max 820 px) behaelt die kleinen Karten. Farben der Menues: --m-rgb / --m-hi (siehe oben). */
+@media (min-width:821px){
+  #bars #hotbar{--m-rgb:196,150,62;--m-hi:#ffd98a}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar){
+    font-family:Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;
+    background:linear-gradient(180deg,rgba(28,27,25,.94),rgba(14,15,17,.96)) !important;
+    border:1px solid rgba(var(--m-rgb),.5);border-top:2px solid rgba(var(--m-rgb),.95);border-radius:3px;
+    box-shadow:0 10px 26px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,238,190,.05) !important;
+    padding:4px 7px 7px;gap:5px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{height:22px;line-height:22px;padding:0 1px;border-bottom:1px solid rgba(var(--m-rgb),.35);color:#b9a77c}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tl{font:700 12px/22px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--m-hi,#ffd98a)}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-ts{font:700 13px/22px Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:#f1e6c9}
+
+  /* die Bildkarte */
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{
+    flex:0 0 auto;width:92px;min-width:0;height:86px;padding:0;overflow:hidden;justify-content:flex-end;
+    background:radial-gradient(ellipse at 50% 38%,#3a4757 0,#222b37 58%,#141a22 100%) !important;
+    border:1px solid rgba(255,255,255,.13);border-top:2px solid rgba(var(--m-rgb),.85);border-radius:2px;
+    box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85);transition:border-color .12s,transform .12s,box-shadow .12s}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u:hover{border-color:#ffd98a;transform:translateY(-1px);box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85),0 3px 10px rgba(0,0,0,.55),0 0 0 1px rgba(255,217,138,.55)}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u.hb-on{border-color:rgba(255,217,138,.85);border-top-color:#ffd98a}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u.hb-sel{border-color:#ffd98a;background:radial-gradient(ellipse at 50% 38%,#58502f 0,#322e1d 58%,#1a170f 100%) !important;box-shadow:inset 0 0 0 1px #ffd98a,0 0 10px rgba(255,200,90,.55)}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u.hb-off{opacity:.62}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u.hb-off:hover{transform:none;border-color:rgba(255,255,255,.13);box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85)}
+  #bars .hb-u .hb-art{top:2px;bottom:26px;background-position:center bottom;background-size:contain}
+  #bars .hb-u .hb-img{top:8px;color:#d8c89a}
+  #bars .hb-u .hb-img svg{width:30px;height:30px}
+  #bars .hb-u .hb-name{display:block;position:absolute;left:0;right:0;bottom:15px;width:auto;height:12px;padding:0 3px;box-sizing:border-box;
+    font:700 10px/12px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;font-stretch:75%;letter-spacing:.01em;text-transform:none;color:#f4ecd6;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000,0 0 4px #000}
+  #bars .hb-u .hb-price{position:absolute;left:0;right:0;bottom:0;width:auto;height:15px;line-height:15px;text-align:center;
+    font:700 12.5px/15px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.03em;color:#ffd479;background:rgba(7,9,12,.9);border-top:1px solid rgba(var(--m-rgb),.35)}
+  #bars .hb-u.hb-off .hb-price{color:#ff9a90}
+  #bars .hb-u.hb-on .hb-price{box-shadow:inset 0 -3px 0 #ffb21a}
+  #bars .hb-u .hb-count{left:3px;top:3px;min-width:17px;height:15px;padding:0 4px;border:0;border-radius:8px;font:700 12px/15px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#1d1306;background:linear-gradient(180deg,#ffd75a,#e0a91f);box-shadow:0 1px 3px rgba(0,0,0,.6)}
+  #bars .hb-u .hb-count.hb-of{color:#f1e6c9;background:rgba(8,10,14,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+  #bars .hb-u .hb-chip{position:absolute;top:3px;right:3px;bottom:auto;left:auto;width:auto;padding:0 4px;border-radius:8px;background:rgba(8,10,14,.82);font:700 11px/15px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#cfe6ff;gap:3px}
+  #bars .hb-u .hb-chip.hb-short{color:#ff9a90}
+  #bars .hb-u .hb-disc{top:20px;right:3px;font:700 11px/11px Bahnschrift,'Segoe UI',system-ui,sans-serif}
+  html:root body #bars #sidebars .hb-card.hb-u{width:92px}
+
+  /* Hauptgebaeude-Karte: Goldrahmen wie in der Forschung */
+  html:root body #bars #yardbar .hb-card.hb-hq{margin-right:8px;border-color:#e3cd94;background:radial-gradient(ellipse at 50% 38%,#5c4a26 0,#33291a 58%,#1b150b 100%) !important;outline:0;box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85),0 0 0 1px rgba(227,205,148,.35)}
+  #yardbar .hb-hq .hb-img{top:6px}
+  #yardbar .hb-hq .hb-price{color:#ffe9a8;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  #yardbar .hb-card.hb-hq::after{display:none}
+
+  /* Einheiten: Tier-Spalte wie die Stufen-Beschriftung der Forschung */
+  #bars #hotbar .hb-tier{padding:5px 0}
+  #bars #hotbar .hb-row{gap:4px}
+  #bars #hotbar .hb-tb{flex:0 0 52px;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,.08));border-left-width:3px;margin-right:2px}
+  #bars #hotbar .hb-tb .hb-tier-l{font:700 11px/13px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.12em;color:#e8dcb8}
+  #bars #hotbar .hb-tb .hb-pts{font:700 12px/12px Bahnschrift,'Segoe UI',system-ui,sans-serif}
+  #bars #hotbar .hb-tier{border-top-color:rgba(var(--m-rgb),.28)}
+  #bars #hotbar .hb-lead{border-right-color:rgba(var(--m-rgb),.6)}
+
+  /* Menue-Farben: gleiche Goldtoene, nur der Streifen oben unterscheidet */
+  html:root body #bars #fortbar{--m-rgb:112,160,70;--m-hi:#cfe6a0}
+  html:root body #bars #tacbar{--m-rgb:196,86,52;--m-hi:#ffb08e}
+  html:root body #bars #yardbar{--m-rgb:70,124,170;--m-hi:#b4d6f0}
+}
+/* niedrige Fenster: kleinere Karten, damit die Einheitenleiste nicht die halbe Hoehe frisst */
+@media (min-width:821px) and (max-height:860px){
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{width:80px;height:72px}
+  html:root body #bars #sidebars .hb-card.hb-u{width:80px}
+  #bars .hb-u .hb-art{bottom:25px}
+  #bars .hb-u .hb-name{font-size:10px;bottom:14px;height:11px;line-height:11px}
+  #bars .hb-u .hb-price{height:14px;line-height:14px;font-size:12px}
+}
+/* V536: Kopf der Ressourcen-Platte wie die der Menues */
+@media (min-width:821px){
+  html:root body #console .c-head .hb-tl{font:700 12px/22px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ffd98a}
+}
