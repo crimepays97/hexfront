@@ -38,3 +38,11 @@
 #wavemenu .wm-b{font-size:16px;padding:7px 9px}
 #wavemenu .wm-h{font-size:13px}
 #wavemenu .wm-b kbd{font-size:13px}
+/* V539: 15 % kleiner, Schrift 15 % groesser (ohne Zoom) */
+@media (min-width:821px){
+  #wavebar .wv{width:50px;height:56px}
+  #wavebar .wv-n{font-size:14.5px;line-height:14px}
+  #wavemenu .wm-b{font-size:18px;padding:6px 8px}
+  #wavemenu .wm-h{font-size:14.5px}
+  #wavemenu .wm-b kbd{font-size:14.5px}
+}

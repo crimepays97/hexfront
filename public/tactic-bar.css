@@ -31,3 +31,13 @@
 #tmbar .tb-n{font-size:15px}
 #tmTip{font-size:14px;max-width:290px}
 #tmTip b{font-size:16px}
+/* V539: 15 % kleiner, Schrift 15 % groesser (ohne Zoom, die Lage kommt per Skript) */
+@media (min-width:821px){
+  #tmbar{padding:2px 8px 5px}
+  #tmbar .tb-head{font-size:16px;line-height:20px}
+  #tmbar .tb-b{height:34px;min-width:58px;padding:0 7px;font-size:17px}
+  #tmbar .tb-k{font-size:16px}
+  #tmbar .tb-n{font-size:17px}
+  #tmTip{font-size:16px;max-width:320px}
+  #tmTip b{font-size:18px}
+}
