@@ -35,3 +35,19 @@ Referenz-Agent: 104.000 Token, 71 s. Mock und Messung in der Hauptsitzung (nicht
 
 ## DoD
 Ben bestätigt die Richtung (Mock) → Umsetzung in `game.js`/CSS in Schritten (zuerst Leiste oben, dann Kaufband, dann Minimap) mit Standbildern gegen den Mock, Tests, Push erst nach Rückfrage.
+
+## Entscheidung Ben 21.12.2026 und Einbauplan (Runde 3)
+
+Freigabe: `docs/packages/ui-vorschlag/mock3.html` (Commit e5b5dfa9) wird ins Spiel eingebaut. Verbindlich sind:
+1. Look der ersten Fassung (Blockpanels, Farben, Schrift wie `mock.html`), nicht die Glas-Varianten aus `mock2.html`.
+2. Kaufband mit vier Reitern im Kopf (Einheiten, Gebäude, Befestigungen, Taktik), Hinweistext "Karte anklicken oder Taste drücken" entfällt.
+3. Minimap unten links, darunter die Ansichten (Normal, Analyse, Action, Kino). Strategie (3 Knöpfe, größer) in einer eigenen Leiste ÜBER der Minimap.
+4. Über dem Kaufband eine Wellen-Leiste: die Wellen nacheinander, neueste links, mit Gesundheits- und Lebensdauer-Balken. Das Verhalten bleibt wie in `public/wave-bar.js` (Bene, V533-V536: Klick wählt, Rechtsklick Strategie-Menü, Doppelklick Kamera).
+5. Obere Leiste leerer: Grafik, Sprache, UI zurücksetzen, Testknöpfe hinter das Zahnrad. Spielstand oben Mitte im Aufbau des Ist-Standes (Namen, Uhr, Häuser-Balken, Punkte-Balken, Welle-Balken).
+6. Offen, später: Minimap anklickbar (Kamera springt). Nicht Teil von Schritt 1 bis 3.
+
+Schritte (nacheinander, ein Schreiber, nach jedem Schritt Standbild gegen den Mock, Tests, lokaler Commit):
+- S1: obere Leiste (Geld/Öl/Chips, Spielstand, Zahnrad-Menü mit den verschobenen Einstellungen).
+- S2: Kaufband (Reiter im Kopf, einheitliche Karten) plus Wellen-Leiste darüber (vorhandene `wave-bar.js` umhängen, nicht neu schreiben).
+- S3: Minimap (Draufsicht, Umrisse, eigene Einheiten als Leuchtpunkte nach Gewicht, aufgedeckte Gegner, Nebel/Sicht), Ansicht darunter, Strategie-Leiste darüber.
+Grenzen: bestehende Funktionen (Tasten, Tutorial, Tablet-Ansicht, Fenster verschieben `winmgr.js`) dürfen nicht kaputtgehen; Push nur nach der Zwei-Knöpfe-Frage an Ben.
