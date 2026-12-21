@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "finale-prost",
+      "status": "test",
+      "version": 531,
+      "theme": "Spielende",
+      "icon": "🥂",
+      "title": "Spielende: Generäle stoßen am Tisch gegenüber an",
+      "what": "In der Abschlussszene mit der Statistik stehen die beiden Generäle weiter an den zwei Seiten des Tisches und prosten sich über den Tisch hinweg zu, statt zusammen an einem Ende zu stehen.",
+      "try": "Ein Spiel zu Ende spielen und die Statistik-Szene ansehen: die Kamera kreist um den Tisch, beide Generäle stehen sich gegenüber.",
+      "why": "Bene (22.12.2026): Die Generäle sollen sich am Tisch gegenüberstehen und zuprosten, nicht zusammenstehen.",
+      "details": [
+        "stage() in public/finale3d.js lässt die Generäle an ihren Plätzen, Kamera kreist um die Tischmitte",
+        "Glas beim Zuprosten weiter nach vorn gestreckt (TOAST_G)"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-22T13:10:00+01:00",
+      "updated": "2026-12-22T13:10:00+01:00"
+    },
+    {
       "id": "kartell-pistolen",
       "status": "test",
       "version": 530,
