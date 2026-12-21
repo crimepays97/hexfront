@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-22T19:00:00+01:00",
+  "updated": "2026-12-23T12:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
       "id": "durchschlag",
       "status": "test",
-      "version": 552,
+      "version": 555,
       "created": "2026-12-23T16:00:00+01:00",
       "updated": "2026-12-23T16:00:00+01:00",
       "theme": "Kampf",
@@ -24,7 +24,7 @@
     {
       "id": "taktik-bilder",
       "status": "test",
-      "version": 551,
+      "version": 554,
       "created": "2026-12-23T14:00:00+01:00",
       "updated": "2026-12-23T14:00:00+01:00",
       "theme": "Optik",
@@ -36,6 +36,26 @@
       "details": [
         "public/img/tactic/{strike,emp,gunship,nuke}.jpg (720x1080), CSS am Ende von pick.css",
         "Gerendert mit tools/faction-scenes/hero-defs3.js (nur Entwicklung); Szenen und Stimmung von der KI entworfen"
+      ],
+      "commits": []
+    },
+    {
+      "id": "performance-simulation",
+      "status": "test",
+      "version": 551,
+      "created": "2026-12-23T13:00:00+01:00",
+      "updated": "2026-12-23T13:00:00+01:00",
+      "theme": "Spiel",
+      "icon": "⚡",
+      "title": "Wegfelder der Stadt viel schneller",
+      "what": "Fällt in der Stadt ein Haus, werden die Wegfelder aller Einheiten neu berechnet. Das war ein Hänger von 80 bis 185 Millisekunden (bei Verteidigung bis 0,9 Sekunden). Die Berechnung ist jetzt rund 4 mal schneller und liefert genau dieselben Wege wie vorher; die Verteidiger-Wegsuche wird zusätzlich auf mehrere Schritte verteilt.",
+      "try": "Ein Spiel mit vielen Einheiten in der Stadt: wenn Häuser fallen, bleibt das Bild flüssig.",
+      "why": "Messung 22.12.2026 (docs/packages/performance-22-12/simulation.md), von Ben freigegeben.",
+      "details": [
+        "Wegfelder (city.js field, houseField): Eimer-Warteschlange statt Heap, gleiches Raster für beide Teams; gleiche Zahlen wie vorher (Test gegen den Stand V550)",
+        "A* der Verteidigung auf Typed Arrays mit Zeitstempel, gleicher Weg wie vorher",
+        "Spiele ohne Strategie-Modus bleiben bit-gleich (Standard-Hash unverändert)",
+        "Gemessen: Hausfall mit 30 Verteidigern längster Schritt 250–520 ms vorher, 40–120 ms nachher"
       ],
       "commits": []
     },
@@ -6589,7 +6609,7 @@
     {
       "id": "strategie-modi",
       "status": "test",
-      "version": 535,
+      "version": 551,
       "theme": "Bedienung",
       "icon": "🎯",
       "title": "Strategie-Modi: Neutral, Verteidigung, Angriff",
@@ -6657,10 +6677,27 @@
           "commits": [
             { "sha": "1734fc19", "text": "Verteidigungsbereich mit Sichtplätzen, Deckung und Vorlugen, Wegsuche, Tests, Messwerkzeug." }
           ]
+        },
+        {
+          "id": "strategie-modi-wegsuche-gestaffelt",
+          "version": 551,
+          "theme": "Bedienung",
+          "icon": "🎯",
+          "title": "Verteidigung: Wegsuche gestaffelt",
+          "what": "Wenn in der Stadt ein Haus fällt, suchten bisher alle Verteidiger im selben Augenblick ihren Weg neu (bis zu 0,8 Sekunden Standbild bei 300 Einheiten). Jetzt rechnen höchstens 4 Einheiten je Schritt neu, die anderen laufen bis zu ihrer Runde auf dem alten Weg weiter.",
+          "try": "Strg+A, Taste 2 mit vielen Einheiten in der Stadt und ein Haus zerstören: kein Ruckeln, die Verteidiger weichen dem Loch nach und nach aus.",
+          "why": "Ben: Das Spiel ruckelte bei vielen Einheiten, sobald ein Haus fiel (Messung 22.12.2026).",
+          "details": [
+            "Warteschlange je Schritt (b.pq, TACT.pathPerTick = 4), Reihenfolge der Einheitenliste = nach Einheiten-ID; deterministisch, nur Schritt und ID gehen ein",
+            "Ein gefallenes Haus macht den alten Weg nur breiter: er bleibt gültig; wer einen neuen Platz bekommt, geht bis zu seiner Runde geradeaus",
+            "Die Wegsuche selbst (A*) läuft auf wiederverwendetem Speicher, gleicher Weg wie vorher",
+            "Spiele ohne Modus bleiben bit-gleich (Standard-Hash unverändert)"
+          ],
+          "commits": []
         }
       ],
       "created": "2026-12-21T18:30:00+01:00",
-      "updated": "2026-12-22T12:00:00+01:00"
+      "updated": "2026-12-23T13:00:00+01:00"
     },
     {
       "id": "rating-untergrenze",
@@ -6682,6 +6719,28 @@
       "history": [],
       "created": "2026-12-22T09:00:00+01:00",
       "updated": "2026-12-22T09:00:00+01:00"
+    },
+    {
+      "id": "performance-grafik",
+      "status": "test",
+      "version": 551,
+      "theme": "Performance",
+      "icon": "⚡",
+      "title": "Flüssiger in großen Gefechten",
+      "what": "Wracks werden nach dem Aufsetzen zu wenigen Teilen zusammengefasst, Gefallene liegen nach 6 Sekunden fest, und beim Entfernen von Wracks und Gefallenen wird Grafikspeicher freigegeben.",
+      "try": "Ein großes Gefecht mit vielen Fahrzeugen und Gefallenen spielen (Normal-Modus) und 3-4 Minuten auf 3x laufen lassen: das Bild bleibt flüssiger, Wracks und Gefallene sehen aus wie vorher. Optional mit ?debug in der Konsole window.__hf3d.renderer.info.memory ansehen: die Zahl der Geometrien und Texturen wächst kaum noch.",
+      "why": "Messbericht docs/packages/performance-22-12/grafik.md: Wracks waren 63 % aller Draw Calls (-15 ms), Gefallene -5,7 ms, und 4 Minuten Gefecht fraßen 2 GB Speicher (Ben 22.12.2026: Paket 1 freigegeben).",
+      "details": [
+        "public/wreck-bake.js (neu): Teile eines Wracks gleichen Materials werden zu einer Geometrie gebacken, 3 statt 13 Meshes je Bodenwrack (Luftwracks 6, weil wreck-fall.js die Trümmerplatten erst nach dem Aufprall zeigt)",
+        "render3d.js syncCorpses: nach 6 s kein Neuposen, keine Vektor-Allokation und kein Matrix-Lauf mehr; fliegende und zappelnde Phase unverändert",
+        "render3d.js: beim Entfernen von Wracks und Gefallenen werden Geometrien, Skelett-Texturen, Blutlache und Halsstumpf freigegeben; gemeinsam genutzte Geometrien bleiben",
+        "Aussehen: Vorher/Nachher-Bilder gleich bis auf Teilpixel-Kantenversatz der Kamera",
+        "Messung (Normal, 1600x900, Gefecht ca. 180 Einheiten): pausiert 36 / 50 / 31 ms -> 18 / 22 / 20 ms; Leck in 4 min: Geometrien 20178 -> 4068, Texturen 1913 -> 170, Heap nach GC 1843 -> 841 MB"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-23T12:00:00+01:00",
+      "updated": "2026-12-23T12:00:00+01:00"
     }
   ]
 }

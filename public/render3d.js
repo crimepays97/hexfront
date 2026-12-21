@@ -47,7 +47,8 @@ const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a cr
 import { createYardLife } from './yard-life.js';
 import { makeDebris } from './debris-fx.js';
 import { createEmpFx } from './emp-fx.js';
-import { fallWrecks } from './wreck-fall.js';
+import { fallWrecks, AIR } from './wreck-fall.js';
+import { bakeWreck, freeOwned } from './wreck-bake.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
@@ -561,12 +562,12 @@ export function createRenderer(cv) {
   const flying = new Map(); // wreck -> its group, while the atom bomb still has it in the air
   function syncDecals(CR, WR) {
     const live = new Set([...CR, ...WR]);
-    for (const [o, g] of decals) if (!live.has(o) && !o.cp) { dyn.remove(g); decals.delete(o); }
+    for (const [o, g] of decals) if (!live.has(o) && !o.cp) { dyn.remove(g); freeOwned(g); decals.delete(o); } // freeOwned: the merged geometry of a baked wreck (wreck-bake.js)
     for (const c of CR) if (!decals.has(c)) { // a scar stays: scorched ring, the crater itself and scattered bits (a burnt vehicle leaves only the scorch)
       const g = new THREE.Group(), h = Math.abs(Math.sin(c.x * 12.9898 + c.y * 78.233)) * 43758.5453; if (c.soot) g.add(flatDisc(mSoot, c.x, c.y, c.r * 1.3, 0.1)); else g.add(craterDecal(c, h)); // a burnt vehicle leaves only the scorch
       dyn.add(g); decals.set(c, g); }
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
-      if (HAS_WRECK[w.kind]) { const body = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); }
+      if (HAS_WRECK[w.kind]) { const body = bakeWreck(buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100), !!AIR[w.kind]); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); }
       dyn.add(g); decals.set(w, g); if (w.nuke) flying.set(w, g); }
     for (const [w, g] of flying) { // the hull tumbles through the air; its scorch mark shows where it comes down
       const q = Math.min(1, (performance.now() - w.t0) / (NUKE_FLY * 1000)), disc = g.children[0], body = g.children[1];
@@ -598,12 +599,24 @@ export function createRenderer(cv) {
     d.up.rotation.z = 0.35 * air + 0.3 * wave(1); d.up.rotation.x = 0.25 * wave(4);
   }
   const corpses = new Map();
+  // What a corpse owns alone (skinned body geometry and bone texture, limb hulls, blood pool, the stump of a beheaded man) is released when it is removed.
+  // Geometries every soldier shares (the unit cubes of the kit...) are found once by building two soldiers and comparing: those stay.
+  let sharedGeo = null;
+  const geoSet = (root) => { const s = new Set(); root.traverse((o) => { if (o.geometry) s.add(o.geometry); }); return s; };
+  function freeCorpse(e) {
+    if (!sharedGeo) { const a = geoSet(buildUnit('sol', false, false, true, 'ak').group), b = geoSet(buildUnit('sol', true, false, true, 'uzi').group); sharedGeo = new Set([...a].filter((g) => b.has(g))); }
+    e.g.traverse((o) => { if (o.geometry && !sharedGeo.has(o.geometry)) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); });
+    const st = e._sd && e._sd.stump; if (st) { st.geometry.dispose(); st.material.dispose(); }
+  }
+  const FREEZE = 6; // seconds after the landing: pose, pool and weapon no longer change (soldier-death.js timelines end well before)
+  const _cdir = new THREE.Vector3(), _cax = new THREE.Vector3();
   const mBlood1 = flatMat(0x5f0a0c, 0.82), mBlood2 = flatMat(0x3c0508, 0.75), mDrop = flatMat(0x6e0c0e, 0.8);
   function syncCorpses(CP, ME, now) {
     const live = new Set(CP);
-    for (const [c, e] of corpses) if (!live.has(c)) { dyn.remove(e.g); corpses.delete(c); }
+    for (const [c, e] of corpses) if (!live.has(c)) { dyn.remove(e.g); freeCorpse(e); corpses.delete(c); }
     for (const c of CP) {
       let e = corpses.get(c);
+      if (e && e.frozen) continue; // lies still for good: no posing, no allocation, no matrix walk
       if (!e) {
         const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME, false, true, c.w || '');
         body.group.scale.setScalar(USC); pivot.add(body.group); g.add(pivot);
@@ -645,11 +658,12 @@ export function createRenderer(cv) {
         a -= FLY; // the blood only starts where the body comes down
       }
       const gr = Math.min(1, Math.max(0, (a - 0.35) / 2.2));
-      const dir = new THREE.Vector3(Math.cos(c.fd), 0, Math.sin(c.fd)), axis = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+      const dir = _cdir.set(Math.cos(c.fd), 0, Math.sin(c.fd)), axis = _cax.set(0, 1, 0).cross(dir).normalize();
       e.pivot.quaternion.setFromAxisAngle(axis, th * 0.97);
       if (!OLD_DEATH) poseDeath(e, a, c, USC); // how he goes down depends on what hit him (soldier-death.js); ?old=death shows the former plank fall
       const R = c.R * Math.pow(gr, 0.6) * WS;
       e.pool.visible = e.pool2.visible = gr > 0; e.pool.scale.setScalar(Math.max(R, 1e-4)); e.pool2.scale.setScalar(Math.max(R * 0.55, 1e-4));
+      if (a >= FREEZE) { e.g.updateMatrixWorld(true); e.g.matrixWorldAutoUpdate = false; e.frozen = true; } // the subtree keeps its last matrices
     }
   }
 

@@ -2222,7 +2222,7 @@ function patrol(u, speed, dt) {
 const PATROL_EDGE = 150;
 
 // ---- tactic modes (tactics.js, docs/packages/taktik-modi.md): 1 defence = hold the front edge of the town, 2 attack = ignore the houses, straight at the enemy line ----
-export const TACT = { arrive: 60, gap: 90, gapVeh: 170, tries: 64, window: 1400, bikeNear: 700, coverMin: 180, coverVar: 300, frontMin: 90, frontVar: 150 }; // arrive: stands when this near its place; gap: least distance of two places (foot / vehicles); tries: candidate places per unit; window: first the places within this much of its own y; cover/front: ticks in cover (3-8 s) and looking out (1.5-4 s); bikeNear: the biker only charges what stands this far in front of the line
+export const TACT = { pathPerTick: 4, arrive: 60, gap: 90, gapVeh: 170, tries: 64, window: 1400, bikeNear: 700, coverMin: 180, coverVar: 300, frontMin: 90, frontVar: 150 }; // pathPerTick: searches of a way round the houses per tick (the rest wait their turn); arrive: stands when this near its place; gap: least distance of two places (foot / vehicles); tries: candidate places per unit; window: first the places within this much of its own y; cover/front: ticks in cover (3-8 s) and looking out (1.5-4 s); bikeNear: the biker only charges what stands this far in front of the line
 /** The place of a defender (`u.tp`, kept while it defends): not a line but an AREA behind the town edge (tacBand: infantry 230..430 behind it, tanks at the edge, rocket launchers well back, the whole width of the town).
  *  Candidates are scattered by a hash of the unit id; a place has to be free of houses, `gap` away from every other place, and SEE the open field (tacView >= VIEW_OK of 5 lines free: street mouths, house corners).
  *  Infantry also gets a cover place `u.tc` (<= 100 from it, hidden from the field, VIEW_COVER) and ducks there between looks (tacDefend). No random numbers: ids and positions in the state only. */
@@ -2288,8 +2288,13 @@ function tacDefend(b, u, d, e, fast, townFast, stuck, dt) {
   let ux = dx / ds, uy = dy / ds;
   if (b.city?.length && !UNITS[u.t].air && cityBlocked(b.city, u.x, u.y, s.x, s.y, hbOf(u) + 3)) { // a house in the line: round it by the way to THIS place (A*, kept per place), not by the way to the enemy end
     const cls = townClass(u.t, u, b), pw = u.pw;
-    if (!pw || pw.x !== s.x || pw.y !== s.y || pw.v !== (b.cityVer || 0) || b.tick - pw.t > 600) u.pw = { x: s.x, y: s.y, v: b.cityVer || 0, t: b.tick, i: 0, pts: cityPath(b, cls, u.team, u.x, u.y, s.x, s.y) };
-    const w = u.pw.pts;
+    if (!pw || pw.x !== s.x || pw.y !== s.y || pw.v !== (b.cityVer || 0) || b.tick - pw.t > 600) {
+      // staggered: at most TACT.pathPerTick searches per tick (the units come in the order of the list = by id); the rest keep the old way (a house that fell only opens it) or, for a new place, go straight until their turn
+      const q = b.pq?.t === b.tick ? b.pq : (b.pq = { t: b.tick, n: 0 });
+      if (q.n < TACT.pathPerTick) { q.n++; u.pw = { x: s.x, y: s.y, v: b.cityVer || 0, t: b.tick, i: 0, pts: cityPath(b, cls, u.team, u.x, u.y, s.x, s.y) }; }
+      else if (pw && (pw.x !== s.x || pw.y !== s.y)) u.pw = undefined;
+    }
+    const w = u.pw?.pts;
     if (w) {
       while (u.pw.i < w.length - 1 && len(w[u.pw.i][0] - u.x, w[u.pw.i][1] - u.y) < 40) u.pw.i++; // (the corners are already pulled straight with room to spare: no skipping ahead)
       const wx = w[u.pw.i][0] - u.x, wy = w[u.pw.i][1] - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl;
