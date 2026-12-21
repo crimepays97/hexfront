@@ -6362,41 +6362,6 @@
       "history": [],
       "created": "2026-12-21T18:30:00+01:00",
       "updated": "2026-12-21T18:30:00+01:00"
-    },
-    {
-      "id": "neuigkeiten-aufklappbar",
-      "status": "test",
-      "version": 527,
-      "theme": "Oberfläche",
-      "icon": "📰",
-      "title": "Neuigkeiten: aufklappbar, mit Kurzfassung",
-      "what": "Die Neuigkeiten im Hauptmenü zeigen jedes Update als Karte mit einer Kurzfassung in einem Satz. Ein Klick klappt die ganze Liste auf, geordnet nach Themen (Grafik, Ton, Einheiten, Fraktionen, Kampf, Bedienung, Technik). Das neueste Update ist gelb, ältere sind grau.",
-      "try": "Hauptmenü, „Neuigkeiten“ öffnen: oben steht Version 526 in Gelb mit einem Satz; Klick auf die Karte klappt die Punkte nach Themen auf, ein zweiter Klick schließt sie. Darunter stehen die älteren Updates in Grau. Auf dem Testsystem stehen zusätzlich die kleinen Versionen (auch 527); live nur die großen.",
-      "why": "Ben: die Liste war lang und unübersichtlich; ein Satz je Update reicht zum Überfliegen, die Einzelpunkte nur auf Wunsch.",
-      "details": [
-        "Neues optionales Feld sum {de,en} je Eintrag (höchstens 160 Zeichen) und cat je Punkt (gfx, sound, units, fac, fight, ui, tech) in public/changelog.json",
-        "Ohne sum zeigt die Karte die ersten zwei Punkte",
-        "Darstellung in public/changelog-menu.js und public/start.css; Zähler mit SVG-Symbolen",
-        "Entwurf des nächsten Live-Eintrags (draft:true) nur mit ?clpreview=1 sichtbar; aktuell steht kein Entwurf in der Datei, v526 ist echt",
-        "Test test/changelog.test.ts; Regel in CLAUDE.md, Abschnitt Changelog im Hauptmenü"
-      ],
-      "commits": [
-        {
-          "sha": "ee7ed4cc",
-          "text": "Aufklappbare Karten mit Kurzansicht, sum/cat im Datenformat."
-        },
-        {
-          "sha": "2065302f",
-          "text": "Zähler mit SVG-Symbolen, auf einer Grundlinie."
-        },
-        {
-          "sha": "bc9039f4",
-          "text": "Nur das neueste Update gelb, ältere gedämpft."
-        }
-      ],
-      "history": [],
-      "created": "2026-12-21T19:30:00+01:00",
-      "updated": "2026-12-21T19:30:00+01:00"
     }
   ]
 }
