@@ -26,7 +26,7 @@
     {
       "id": "strategie-modi",
       "status": "test",
-      "version": 527,
+      "version": 529,
       "theme": "Bedienung",
       "icon": "🎯",
       "title": "Strategie-Modi: Neutral, Verteidigung, Angriff",
@@ -69,11 +69,38 @@
         {
           "sha": "28d62329",
           "text": "VERSION, Changelog-Eintrag und Karte zu den Strategie-Modi."
+        },
+        {
+          "sha": "1734fc19",
+          "text": "Verteidigung als Bereich mit Sichtplätzen, Deckung und Vorlugen."
         }
       ],
-      "history": [],
+      "history": [
+        {
+          "id": "strategie-modi-verteidigungsbereich",
+          "version": 529,
+          "theme": "Bedienung",
+          "icon": "🎯",
+          "title": "Verteidigung: Bereich statt Linie, Deckung und Vorlugen",
+          "what": "Verteidiger stehen nicht mehr in einer Reihe an der Stadtkante, sondern gestreut in einem Bereich hinter der vorderen Stadtkante, jeder an einem Platz mit Blick aufs freie Feld (Straßenmündungen, Hausecken). Panzer stehen vorn an der Kante, Raketenwerfer weit hinten. Infanterie wartet in Deckung hinter einer Hausecke und tritt in Abständen kurz vor, schießt und geht wieder zurück.",
+          "try": "Strg+A, Taste 2 (Verteidigung) mit mehreren Soldaten und Panzern: sie verteilen sich in der Stadt; man sieht Soldaten abwechselnd hinter Häusern stehen und kurz hervortreten.",
+          "why": "Ben: Eine Linie ist mit Flammenwerfer oder Flächenschlägen leicht aufgeräumt und sieht starr aus.",
+          "details": [
+            "Platz je Einheit aus einem Hash der Einheiten-ID, mindestens 90 (Infanterie) bzw. 170 (Fahrzeuge) Abstand, nur Plätze mit freier Sicht (mindestens 3 von 5 Sichtlinien)",
+            "Infanterie hat zusätzlich einen Deckungsplatz (höchstens 100 vom Sichtplatz, ohne Sicht); 3–8 s Deckung, 1,5–4 s vorn, solange ein Gegner in Reichweite ist und sie schießt, bleibt sie vorn",
+            "Wege um Häuser zum eigenen Platz per A* (cityPath), Plätze nur dort, wo man hinkommt (cityReach)",
+            "Spiele ohne Modus bleiben bit-gleich (Standard-Hash unverändert)"
+          ],
+          "commits": [
+            {
+              "sha": "1734fc19",
+              "text": "Verteidigungsbereich mit Sichtplätzen, Deckung und Vorlugen, Wegsuche, Tests, Messwerkzeug."
+            }
+          ]
+        }
+      ],
       "created": "2026-12-21T18:30:00+01:00",
-      "updated": "2026-12-21T18:30:00+01:00"
+      "updated": "2026-12-22T12:00:00+01:00"
     },
     {
       "id": "panzerung",
