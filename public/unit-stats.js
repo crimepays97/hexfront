@@ -13,13 +13,8 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn) {
   onUp = upFn || null; onBoss = bossFn || null; onRaze = razeFn || null; onFollow = followFn || null; onSpawn = spawnFn || null; razeId = info ? info.id : null;
   if (!info) { if (box) box.hidden = true; last = ''; return; }
   if (!box) {
-<<<<<<< HEAD
-    box = document.createElement('div'); box.id = 'unitbox'; document.body.append(box);
-    box.addEventListener('click', (e) => { if (e.target.closest?.('[data-boss]') && onBoss) onBoss(); if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
-=======
     box = document.createElement('div'); box.id = 'unitbox'; document.body.append(box); initStatHint();
-    box.addEventListener('click', (e) => { if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
->>>>>>> orch/stat-icons-only
+    box.addEventListener('click', (e) => { if (e.target.closest?.('[data-boss]') && onBoss) onBoss(); if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
   }
   const L = info.lang === 'de' ? 'de' : 'en', t = T[L], num = (n) => Math.round(n).toLocaleString(info.lang === 'de' ? 'de-DE' : 'en-US');
   const timed = info.left != null, secs = timed ? Math.max(0, Math.ceil(info.left)) : 0, deg = timed ? Math.round(360 * Math.max(0, info.left / info.total)) : 360;
