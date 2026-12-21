@@ -133,6 +133,12 @@ html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
 #changes li{display:flex;gap:10px;align-items:baseline;padding:3px 0;font-size:15px;line-height:1.4}
 #changes li em{flex:none;min-width:74px;font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.9}
 #changes .cl-new{color:#6fd08c}#changes .cl-chg{color:#7fb6ff}#changes .cl-fix{color:#ffb35c}
+/* only the newest card keeps the gold title; older ones are muted so it is clear the newest is on top */
+#changes .cl-r:not(.cl-top){border-color:hsl(calc(205 + var(--ui-dh,0)) calc(15% * var(--ui-sat,1)) 17%);background:hsl(calc(205 + var(--ui-dh,0)) calc(15% * var(--ui-sat,1)) 10% / .5)}
+#changes .cl-r:not(.cl-top) .cl-v b{color:hsl(210 8% 62%)}
+#changes .cl-r:not(.cl-top) .cl-cs{opacity:.6}
+#changes .cl-r:not(.cl-top) .cl-s{opacity:.7}
+#changes .cl-r:not(.cl-top).cl-open{border-color:hsl(calc(205 + var(--ui-dh,0)) calc(18% * var(--ui-sat,1)) 28%)}
 #changes .cl-e{opacity:.6;padding:30px 0}
 /* Ranked / Unranked nach "Gegner suchen" */
 .st-rk{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(4,8,12,.86)}
