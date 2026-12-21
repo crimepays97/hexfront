@@ -168,8 +168,10 @@ export function openUnits(lang, back) {
       if (!c || !el.isConnected) return;
       const k = c.dataset.k;
       try {
-        if (!pictures.has(k)) pictures.set(k, (models ??= createCardModel()).portrait(k));
-        if (pictures.get(k)) c.querySelector('.um-pic').style.backgroundImage = `url(${pictures.get(k)})`;
+        const poster = c.classList.contains('um-k'); // a unit card: the picture lies over its whole face (Bene 21.12.2026), the others keep the small picture
+        const pk = (poster ? 'p:' : '') + k;
+        if (!pictures.has(pk)) pictures.set(pk, poster ? (models ??= createCardModel()).poster(k, getComputedStyle(c).getPropertyValue('--fc').trim() || undefined) : (models ??= createCardModel()).portrait(k));
+        if (pictures.get(pk)) c.querySelector('.um-pic').style.backgroundImage = `url(${pictures.get(pk)})`;
       } catch (err) { console.warn('unit picture', k, err); }
       requestAnimationFrame(paint);
     };

@@ -210,9 +210,15 @@ body.menu #hud{z-index:12}
 #units .um-tl b{font-size:22px;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--fc)}
 #units .um-tl small{font-size:13px;color:#8fa3b3;line-height:1.3}
 #units .um-cards{display:flex;flex-wrap:wrap;gap:14px}
-#units .um-k{width:176px;display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px;background:#1d2832;border:1px solid color-mix(in srgb,var(--fc) 35%,transparent);border-top:3px solid var(--fc);font-size:14px;line-height:1.3}
-#units .um-k:hover,#units .um-k:focus-visible{background:#26343f;border-color:var(--fc);outline:0}
-#units .um-k .um-pic{height:112px;margin:0 0 4px}
+/* the unit cards: the picture (the model very large, in an action pose, see card-model.js poster) lies over the whole face, name and numbers over its calm lower part (Bene 21.12.2026) */
+#units .um-k{position:relative;overflow:hidden;width:196px;height:292px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:10px 12px 12px;background:radial-gradient(ellipse 85% 55% at 50% 38%,color-mix(in srgb,var(--fc) 38%,#1d2832),#141c23 78%);border:1px solid color-mix(in srgb,var(--fc) 35%,transparent);border-top:3px solid var(--fc);font-size:14px;line-height:1.3;transition:transform .18s,box-shadow .18s,border-color .18s}
+#units .um-k:hover,#units .um-k:focus-visible{border-color:var(--fc);outline:0;transform:translateY(-3px);box-shadow:0 10px 26px #000a,0 0 0 1px var(--fc)}
+#units .um-k .um-pic{position:absolute;inset:0;margin:0;z-index:0;background-size:100% 100%;transition:transform .35s}
+#units .um-k:hover .um-pic{transform:scale(1.045)}
+#units .um-k::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;z-index:1;background:linear-gradient(transparent,#0a1117b8 55%,#0a1117e6);pointer-events:none}
+#units .um-k>:not(.um-pic){position:relative;z-index:2}
+#units .um-k .um-kn{font-size:17px;overflow-wrap:anywhere;hyphens:auto;font-weight:600;letter-spacing:.03em;text-shadow:0 1px 6px #000}
+#units .um-k>span{text-shadow:0 1px 4px #000}
 #units .um-pic{background:center/contain no-repeat}
 #units .um-vip{display:inline-block;margin-left:8px;vertical-align:2px;font:800 11px/14px inherit;letter-spacing:.1em;color:#1a1204;background:linear-gradient(180deg,#ffe28a,#e0a82e);padding:0 5px;border-radius:2px}
 .um-kn{font-size:17px;color:#fff;line-height:1.2;min-height:20px}
@@ -516,7 +522,7 @@ body.menu #hud{z-index:12}
   #units .um-tr{grid-template-columns:1fr;gap:8px;padding:12px 0}
   #units .um-cards{gap:10px}
   #units .um-k{width:calc(50% - 5px);box-sizing:border-box}
-  #units .um-k .um-pic{height:84px}
+  #units .um-k{height:230px}
   #units .um-rg,#units .um-g{grid-template-columns:1fr}
   #units .um-og .um-c{width:100%;box-sizing:border-box}
   #units .um-page h3{font-size:16px;margin:20px 0 10px}
