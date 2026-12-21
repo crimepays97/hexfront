@@ -4,7 +4,7 @@
   "items": [
     {
       "id": "panzerung",
-      "status": "test",
+      "status": "live",
       "version": 522,
       "theme": "Spielregeln",
       "icon": "🛡️",
@@ -30,7 +30,7 @@
     },
     {
       "id": "werte-symbole",
-      "status": "test",
+      "status": "live",
       "version": 525,
       "theme": "Oberfläche",
       "icon": "🔣",
@@ -90,7 +90,7 @@
     },
     {
       "id": "zweites-spiel-friert",
-      "status": "test",
+      "status": "live",
       "version": 522,
       "theme": "Fehler behoben",
       "icon": "🧊",
@@ -114,7 +114,7 @@
     },
     {
       "id": "einheitenuebersicht-lag",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Oberfläche",
       "icon": "🪖",
@@ -138,7 +138,7 @@
     },
     {
       "id": "fahrzeuge-vorausschau",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Gefecht",
       "icon": "🚚",
@@ -163,7 +163,7 @@
     },
     {
       "id": "ranking-abbruch",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Ranking",
       "icon": "🏆",
@@ -192,7 +192,7 @@
     },
     {
       "id": "cloudflare-schreibsparen",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Server",
       "icon": "☁️",
@@ -216,7 +216,7 @@
     },
     {
       "id": "forschung-spalten",
-      "status": "test",
+      "status": "live",
       "version": 488,
       "theme": "Menü",
       "icon": "🔬",
@@ -238,7 +238,7 @@
     },
     {
       "id": "wrack-feuer",
-      "status": "test",
+      "status": "live",
       "version": 475,
       "theme": "Gefecht",
       "icon": "🔥",
@@ -255,7 +255,7 @@
     },
     {
       "id": "endscreen-3d-modell",
-      "status": "test",
+      "status": "live",
       "version": 473,
       "theme": "Oberfläche",
       "icon": "🎬",
@@ -274,7 +274,7 @@
     },
     {
       "id": "rekruten-trupp-zwei-drei",
-      "status": "test",
+      "status": "live",
       "version": 472,
       "theme": "Balance",
       "icon": "🪖",
@@ -292,7 +292,7 @@
     },
     {
       "id": "kamera-modi-1-bis-4",
-      "status": "test",
+      "status": "live",
       "version": 471,
       "theme": "Oberfläche",
       "icon": "🎥",
@@ -313,7 +313,7 @@
     },
     {
       "id": "doppelklick-hervorheben",
-      "status": "test",
+      "status": "live",
       "version": 470,
       "theme": "Oberfläche",
       "icon": "🔍",
@@ -333,7 +333,7 @@
     },
     {
       "id": "ochotnik-tier2",
-      "status": "test",
+      "status": "live",
       "version": 466,
       "theme": "Krasny Vektor",
       "icon": "🎯",
@@ -351,7 +351,7 @@
     },
     {
       "id": "hq-feuer-nacharbeit",
-      "status": "test",
+      "status": "live",
       "version": 519,
       "theme": "Optionen",
       "icon": "✨",
@@ -416,7 +416,7 @@
     },
     {
       "id": "einheitenuebersicht-fraktionen-gleich",
-      "status": "test",
+      "status": "live",
       "version": 464,
       "theme": "Oberfläche",
       "icon": "🗂️",
@@ -5465,7 +5465,7 @@
     },
     {
       "id": "forschungsbaeume",
-      "status": "test",
+      "status": "live",
       "version": 435,
       "theme": "Forschung",
       "icon": "flask",
@@ -6184,7 +6184,7 @@
     },
     {
       "id": "endbildschirm-aufgeraeumt",
-      "status": "test",
+      "status": "live",
       "version": 428,
       "theme": "Oberfläche",
       "icon": "🏆",
@@ -6204,7 +6204,7 @@
     },
     {
       "id": "einheitenmenue-fraktionsseiten",
-      "status": "test",
+      "status": "live",
       "version": 429,
       "theme": "Oberfläche",
       "icon": "📖",
@@ -6225,7 +6225,7 @@
     },
     {
       "id": "kartellboss-hacienda",
-      "status": "test",
+      "status": "live",
       "version": 438,
       "theme": "Kartell",
       "icon": "🚙",
@@ -6290,7 +6290,7 @@
     },
     {
       "id": "scrollbalken",
-      "status": "test",
+      "status": "live",
       "version": 525,
       "theme": "Oberfläche",
       "icon": "📜",
