@@ -157,7 +157,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Elitesoldat, Spezialeinheit von Krasny Vektor (Tier II, 17.12.2026)
 
-- `eli` (nach dem Speznas, ein Soldat mit der Waffe `eli`): 250.000 $ (Bene 18.12.2026, vorher 200.000), keine Chips (Bene 17.12.2026), 180 HP, Tempo 70, Reichweite 750, Boden und Luft. Dreiersalve zu je 28 Schaden (Bene 18.12.2026, vorher 20) im Abstand 0,1 s, alle 1,5 s eine Salve (`salvo`/`gap` in `WEAPONS.eli`, auf den Tick genau). **Fraktion Krasny Vektor von der KI gewählt.** Modell in `model-soldier.js` (`eliteGear`, `eliRifle`: Tarnuniform, schwarze Weste, Sturmhaube, Baskenmütze, AK mit Zielfernrohr), Test `test/elite.test.ts`.
+- `eli` (nach dem Speznas, ein Soldat mit der Waffe `eli`): 250.000 $ (Bene 18.12.2026, vorher 200.000), keine Chips (Bene 17.12.2026), 180 HP, Tempo 70, Reichweite 800 (Bene 23.12.2026, V561, vorher 750), Boden und Luft. Dreiersalve zu je 28 Schaden (Bene 18.12.2026, vorher 20) im Abstand 0,1 s, alle 1,5 s eine Salve (`salvo`/`gap` in `WEAPONS.eli`, auf den Tick genau). **Fraktion Krasny Vektor von der KI gewählt.** Modell in `model-soldier.js` (`eliteGear`, `eliRifle`: Tarnuniform, schwarze Weste, Sturmhaube, Baskenmütze, AK mit Zielfernrohr), Test `test/elite.test.ts`.
 
 ## Drogenkartell: keine Arbeiter, mehr Grundeinkommen (18.12.2026, Bene)
 

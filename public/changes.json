@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "elitesoldat-reichweite",
+      "status": "test",
+      "version": 561,
+      "created": "2026-12-23T20:00:00+01:00",
+      "updated": "2026-12-23T20:00:00+01:00",
+      "theme": "Kampf",
+      "icon": "\ud83c\udfaf",
+      "title": "Elitesoldat: Reichweite 800",
+      "what": "Der Elitesoldat von Krasny Vektor schießt jetzt auf 800 statt 750.",
+      "try": "Als Krasny Vektor einen Elitesoldaten bestellen und die Reichweite im Kartenfenster ansehen (800).",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "UNITS/WEAPONS eli in sim.js: r 750 auf 800 (Grundwert, keine neue Regel)"
+      ],
+      "commits": []
+    },
+    {
       "id": "javelin-geraeusche",
       "status": "test",
       "version": 560,
