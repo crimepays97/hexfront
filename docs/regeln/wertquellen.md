@@ -8,7 +8,7 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 
 | Fraktion | Abweichungen |
 |---|---|
-| aegis | hp: 1.1 |
+| aegis | chipMul: 0.5, hp: 1.1, workerStep: 1.05 |
 | cartel | noWorkers: 1, income: 2000 |
 | aurora | sat: 0.5, gnss: 0.5 |
 | krasny | noChips: 1, oil: 1, oilMax: 7, noIncome: 1, workerOil: 0.02, oilSell: 20, oilMoney: 800 |
