@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "taktik-bilder",
+      "status": "test",
+      "version": 551,
+      "created": "2026-12-23T14:00:00+01:00",
+      "updated": "2026-12-23T14:00:00+01:00",
+      "theme": "Optik",
+      "icon": "\ud83c\udfa8",
+      "title": "Szenen hinter den Taktik-Schlägen",
+      "what": "In der Auswahl vor dem Spiel liegt hinter jeder der vier Taktik-Karten (Luftschlag, EMP, Gunship, Atombombe) eine Action-Szene in der Wüstenstadt, im Stil der Hauptmenü-Bilder.",
+      "try": "Ein Spiel starten und in der Taktik-Wahl die vier Karten ansehen (lesbar? Auswahl-Rand sichtbar?).",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "public/img/tactic/{strike,emp,gunship,nuke}.jpg (720x1080), CSS am Ende von pick.css",
+        "Gerendert mit tools/faction-scenes/hero-defs3.js (nur Entwicklung); Szenen und Stimmung von der KI entworfen"
+      ],
+      "commits": []
+    },
+    {
       "id": "rand-snipertier-narco",
       "status": "test",
       "version": 550,

@@ -396,6 +396,8 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Scharfschützen Tier II:** Scharfschütze (`snp`), Ochotnik (`snk`) und Heckenschütze (`rsn`) sind Tier II (3 Bestellplätze); die älteren Angaben „Tier I“ bei Ochotnik und Heckenschütze oben gelten nicht mehr.
 - **Narco-Pickup 300.000 $** (vorher 250.000). **Sicario:** Panzerung 1 (`WEAPON_PZ` in `sim.js`, `armorOf`; ein Soldat mit der Waffe `sic`).
 
+- **Taktik-Szenen (Bene 23.12.2026, V551):** Hinter den vier Karten der Taktik-Wahl liegt je eine Szene (`public/img/tactic/{strike,emp,gunship,nuke}.jpg`, 720x1080, CSS am Ende von `pick.css`). Gerendert mit `tools/faction-scenes/hero-defs3.js` (nur Entwicklung, Ablauf wie bei den anderen Szenen); von der KI entworfen.
+
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
 - Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 10, davon 3 je Art, Dachstellungen auf Häusern zählen mit (seit 17.12.2026, vorher 5 und 2; `RT.maxForts`, `RT.maxPerFort`; die Leiste zeigt „n/10“ in der Kopfzeile und „n/4“ auf jeder Karte).
