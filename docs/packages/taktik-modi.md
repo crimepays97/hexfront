@@ -192,3 +192,21 @@ Danach (Hauptlinie): `changes.json`/Changelog (`CLAUDE.md`-Regeln), VERSION, `CL
 Plan geschrieben 21.12.2026. Nichts gebaut, nichts committet.
 
 Geprüft gegen: Code in `origin/staging` 21278bb (rt.js, sim.js, houses.js, city.js, game.js, render3d.js, stat-icons.js, rt-bot.js, game-room.ts, console.css, CLAUDE.md) · Offen: 2 Fragen aus Abschnitt 7; Zeilennummern der Bewegungsschleife in `sim.js` ungefähr (beim Bau nachmessen); Waffenschlüssel des Tunnelgräbers; Symbolform Angriff mit Ben abstimmen.
+
+## Paket A: gebaut (Branch `orch/tactics-a`, 21.12.2026)
+
+**Stand:** Regeln in `sim.js` (Funktionen `tacSlot`, `tacDefend`, `tacAirDef`, `tacRunFire`, `tacShoot`, Konstanten `TACT`, `TAC_*`; Einsprung in `stepBattle` über `const tm`), `houses.js` (`taker` ist für Angriff falsch), `city.js` (`cityFreeNear`), Tests `test/tactics-sim.test.ts` (16 Tests), Messskript `tools/tactics-measure.mjs`. Standard unverändert (siehe Messung). Nicht angefasst: `game.js`, `render3d.js`, `rt.js`, UI, VERSION, changelog.
+
+**Verhalten (wie gebaut):**
+- Angriff: `taker` falsch (kein Haus-Ziel, kein Einnehmen); `run` wie beim Schmuggler: Ziel in Reichweite → Schuss im Gehen (`tacRunFire`), dann weiter in den Marschzweig; kein Stehen, kein Nachlaufen. Mit Gegner in Reichweite nur Grundtempo (`fs`/`tf`), sonst Marschtempo. Keine `cityPace`/`lookRound`. Fahrzeuge richten das Rohr per `aim`, Mastodon/Mosquito schwenken das Geschütz im Bogen (`lay` ohne Rumpfdrehung) und feuern, wenn es passt. Luft: gerade zur Linie, schießt im Flug. Kein Schrottsammeln, kein Lager (`campMember` falsch bei `u.tac`), `houseShot` nur ohne Modus.
+- Verteidigung: Platz `u.tp` (Gitter 80 entlang der Linie, nächster freier Platz, zweite Reihe 60 weiter hinten, Tiefe `tacDepth`, `cityFreeNear` rückt auf begehbaren Punkt); Anmarsch wie Standard über `cityWay`, die letzten 120 gerade. Gegner in Reichweite: Standard-Kampf (stehen, schießen). Gegner in Sicht, außer Reichweite: am Platz halten (kein Vorrücken). Luft und Biker: `bikePatrol` mit Linie `defenseLine` (neuer Parameter `lx`); Biker greift nur Ziele ≤ 700 vor der Linie an (`bikeCharge`), schießende Luft bleibt auf der Bahn. Narco: kein `narRun` (steht, Besatzung schießt). Technical: kein Drift, hält `u.v` aktuell.
+- Unverändert: Bomber, Support, Schmuggler, Erpresser, Boss, Wache, Artillerie/Befestigungen, Tunnelgräber (`tacOk` falsch → `tm` = 0).
+
+**Abweichungen/Lücken (ehrlich):** (1) Verteidiger sammeln keinen Schrott (Plan: nur wenn Wrack ≤ 300 vom Platz). (2) Technical im Angriff driftet nicht (Plan: Drift bleibt; doppelte Bewegung vermieden). (3) Garnison: `house-up.js` (`canJoin`) gehört nicht zu Paket A; ein Modus-Soldat könnte in eine Besatzung gehen, dann ignoriert `tacOk` den Modus. (4) Soldaten setzen im Angriff kein `u.ga` (Wirkung im Modell unbekannt). (5) Sonderfall-Budget `spezialfall-budget` bleibt bei 139 (Einheitentabellen `TAC_TURRET/LAY/WARM` statt `u.t ===`).
+
+**Messung** (Befehle; Ausgabe auf Seed 1, 10 800–12 000 Ticks):
+- Standard gleich: `node tools/tactics-measure.mjs hash` auf Branch und `node tools/tactics-measure.mjs hash --root <Worktree von orch/tactics-p0>`: beide `b7343944668551b0 / ea589fd7cdcfefca / 450773e9e4821009` (drei Partien à 7200 Ticks, Einheiten, Treffer, Punkte). Dazu `test/tactics-sim.test.ts` (fester Hash `dcb0d1b44345c901`, am p0-Stand gemessen).
+- (a) `node tools/tactics-measure.mjs defend --seeds 1 --ticks 12000` (Team 1 hält die Stadt allein, Gegner kommt ab Tick 7200): Infanterie innerhalb ±150 der Linie, ruhige Phase 100 % (Standard 9 %), im Kampf 89 % (Standard 0 %); Panzer vor der Linie im Mittel +260 / +326 (Standard −828), 98 % davor; Hänger 0 (Standard 0).
+- (b) `node tools/tactics-measure.mjs attack --seeds 1 --ticks 10800`: gleich starke Heere: Angriff 0 Durchbrüche, Standard 1, Angriff 14 Verluste mehr; 3:1 Überlegenheit: erster Durchbruch nach 106 s statt 152 s, aber 27 statt 51 Durchbrüche und 17 statt 3 Verluste, 0 statt 96 Häuser (Punkte 970 statt 1821). Der Angriff ist schneller an der Linie, aber nicht stärker; ob das gewollt ist, entscheidet Ben beim Spielen.
+- Tests: `npx vitest run` 725 grün + 1 Lastausfall (`vehicle-lookahead`, einzeln grün).
+- Kosten: Hauptlauf ca. 1 h; Kosten Tokens nicht gemessen. Gemessen nur Seed 1 (Seeds ändern die Heere hier kaum).
