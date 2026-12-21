@@ -31,22 +31,34 @@ export function waveList(b, team) {
 export const waveSelState = (w, sel) => { let n = 0; for (const id of w.ids) if (sel.has(id)) n++; return n === 0 ? 0 : n === w.ids.length ? 2 : 1; };
 
 const TXT = {
-  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann Taste 1/2/3 oder die Leiste für die Strategie' },
-  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then key 1/2/3 or the bar for the strategy' },
+  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann Taste 1/2/3 oder die Leiste für die Strategie · Doppelklick: Kamera zur Welle' },
+  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then key 1/2/3 or the bar for the strategy · double click: camera to the wave' },
 };
 /** The glyph of a wave: three small figures in a row (a squad), drawn like the stat icons. */
 const GLYPH = '<svg class="wv-g" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4.5" r="1.7"/><path d="M1.5 14v-5.5h5V14z"/><circle cx="8" cy="3" r="1.7"/><path d="M5.5 12.5V7h5v5.5z"/><circle cx="12" cy="4.5" r="1.7"/><path d="M9.5 14V8.5h5V14z"/></svg>';
 
 /** createWaveBar({ lang, onPick(wave, add) }) -> { el, update(list, sel, lang) }; the bar only rewrites its HTML when something it shows has changed. */
-export function createWaveBar({ lang = 'de', onPick }) {
+/** Average position of the living units of a wave ({x,y}), null when none is left. */
+export function waveCenter(units, w) {
+  const ids = new Set(w.ids); let n = 0, x = 0, y = 0;
+  for (const u of units) if (ids.has(u.id) && !u.dead && !u.home) { n++; x += u.x; y += u.y; }
+  return n ? { x: x / n, y: y / n } : null;
+}
+
+export function createWaveBar({ lang = 'de', onPick, onJump }) {
   const el = document.createElement('div');
   el.id = 'wavebar'; el.hidden = true; el.setAttribute('role', 'group');
-  let sig = '', waves = [];
+  let sig = '', waves = [], last = null;
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-wt]');
     if (!b) return;
     const w = waves.find((x) => x.t === +b.dataset.wt);
-    if (w) onPick(w, e.shiftKey);
+    if (w) { last = w; onPick(w, e.shiftKey); }
+  });
+  el.addEventListener('dblclick', (e) => { // double click: the camera jumps to the average position of the wave
+    const b = e.target.closest('[data-wt]');
+    const w = (b && waves.find((x) => x.t === +b.dataset.wt)) || last;
+    if (w && onJump) onJump(w);
   });
   return {
     el,

@@ -73,7 +73,7 @@ import{createMusic}from'./music.js';
 import{selectedDesign}from'./flag-design.js';import{forbiddenIn}from'./flag-check.js';
 import{setFlag}from'./flag-skin.js';
 import{initGfxMenu}from'./gfx-menu.js';
-import{waveList,createWaveBar}from'./wave-bar.js';import{createTacBar,tacKeyMode,barState,modeAction,rectSelect,selectAll,pruneSel,prunePend,drawTacHeads,drawSelRect}from'./tactic-bar.js';
+import{waveList,waveCenter,createWaveBar}from'./wave-bar.js';import{createTacBar,tacKeyMode,barState,modeAction,rectSelect,selectAll,pruneSel,prunePend,drawTacHeads,drawSelRect}from'./tactic-bar.js';
 
 const I18N={
 de:{title:'No Man\'s Table',helpBtn:'Hilfe',
@@ -278,7 +278,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
-const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');const SIDE=document.createElement('div');SIDE.id='sidebars';SIDE.append(FB,TB,YB);const WB=createWaveBar({lang:LANG,onPick:(w,add)=>{if(SEAT===null)return;if(!add)TSEL.clear();for(const id of w.ids)TSEL.add(id)}});BARS.append(HB,WB.el,SIDE);for(const [el,id] of [[HB,'hotbar'],[FB,'fortbar'],[TB,'tacbar'],[YB,'yardbar']])winDrag(el,id,'.hb-tick'); // the bars are windows: drag by the header (winmgr.js) // one group at the bottom centre: unit bar, emplacement bar right next to it
+const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');const SIDE=document.createElement('div');SIDE.id='sidebars';SIDE.append(FB,TB,YB);const WB=createWaveBar({lang:LANG,onPick:(w,add)=>{if(SEAT===null)return;if(!add)TSEL.clear();for(const id of w.ids)TSEL.add(id)},onJump:w=>{const b=B();const c=b&&waveCenter(b.units,w);if(c)R.focus(c.x,c.y,R.cam.zoom)}});BARS.append(HB,WB.el,SIDE);for(const [el,id] of [[HB,'hotbar'],[FB,'fortbar'],[TB,'tacbar'],[YB,'yardbar']])winDrag(el,id,'.hb-tick'); // the bars are windows: drag by the header (winmgr.js) // one group at the bottom centre: unit bar, emplacement bar right next to it
 let unitsOpen=true;const artCss=document.createElement('style'),artDone=new Set();document.head.append(artCss);
 let artModel=null;function cardArt(){const fac=fctx().faction;for(const c of BARS.querySelectorAll('#hotbar .hb-open [data-card],#hotbar .hb-open [data-build],#sidebars [data-card],#sidebars [data-build],#sidebars [data-hq]')){const k=c.dataset.card||c.dataset.build||'hq',site=['oil','chip','sat','meth','fact','air','hq'].includes(k),ak=site?k+':'+fac:k;if(artDone.has(ak))continue;artDone.add(ak);ARTQ.push([k,site,fac]);}if(ARTQ.length&&!ARTT)ARTT=setTimeout(artPump,SESS.waitLoad?4:60)}
 // one card picture per turn (Ben 21.12.2026): all of them in one go (bake, render, toDataURL) froze the page for 1.4 s right at the start of the match; until a picture is there the card shows its symbol

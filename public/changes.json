@@ -10,7 +10,7 @@
         "icon":  "🪖",
         "title":  "Wellen-Symbole am Einheitenmenü",
         "what":  "Jede spawnende Welle bekommt ein kleines Symbol rechts am Einheitenmenü (neueste oben). Ein Klick wählt alle noch lebenden Einheiten der Welle aus, dann lässt sich die Strategie (Angriff/Verteidigung) für sie setzen. Ein Balken im Symbol zeigt die Gesundheit der ganzen Welle.",
-        "try":  "Einheiten bestellen, den ersten Tick abwarten, dann auf das Wellen-Symbol klicken und Taste 2 oder 3 drücken. Einheiten sterben lassen: der Balken schrumpft.",
+        "try":  "Einheiten bestellen, den ersten Tick abwarten, dann auf das Wellen-Symbol klicken und Taste 2 oder 3 drücken. Einheiten sterben lassen: der Balken schrumpft. Doppelklick auf das Symbol: Kamera springt zur Welle.",
         "why":  "Bene (22.12.2026): ganze Wellen schnell auswählen und einer Strategie zuweisen.",
         "details":  [
                         "Gesundheit der Welle = Summe der Tier-Punkte aller Einheiten (ohne Tier 1 Punkt) minus der Verluste",
@@ -20,7 +20,7 @@
         "commits":  [
     
                     ],
-        "history":  [{ "id": "wellen-symbole-leben", "version": 533, "theme": "Einheitenmenü", "icon": "🪖", "title": "Weißer Lebensdauer-Balken", "what": "Unter dem Gesundheitsbalken jeder Welle zeigt ein weißer Balken, wie lange die Welle noch lebt.", "try": "Eine Welle spawnen lassen und zusehen, wie der weiße Balken bis zum Ablauf nach 160 s schrumpft.", "why": "Bene (22.12.2026): verbleibende Lebensdauer sichtbar machen.", "details": [], "commits": [] }],
+        "history":  [{ "id": "wellen-symbole-leben", "version": 533, "theme": "Einheitenmenü", "icon": "🪖", "title": "Lebensdauer-Balken und Doppelklick-Sprung", "what": "Unter dem Gesundheitsbalken jeder Welle zeigt ein weißer Balken, wie lange die Welle noch lebt.", "try": "Eine Welle spawnen lassen und zusehen, wie der weiße Balken bis zum Ablauf nach 160 s schrumpft.", "why": "Bene (22.12.2026): verbleibende Lebensdauer sichtbar machen.", "details": [], "commits": [] }],
         "created":  "2026-12-22T14:10:00+01:00",
         "updated":  "2026-12-22T14:10:00+01:00"
     },

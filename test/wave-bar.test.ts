@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createRt, rtApply, rtStep, RT } from "../public/rt.js";
-import { waveList, waveSelState } from "../public/wave-bar.js";
+import { waveList, waveSelState, waveCenter } from "../public/wave-bar.js";
 
 describe("wave symbols", () => {
   it("records a wave per spawn and lists living units newest first", () => {
@@ -26,4 +26,10 @@ describe("wave symbols", () => {
     expect(waveSelState(w2, new Set())).toBe(0);
     expect(waveSelState(w2, new Set(w2.ids))).toBe(2);
   }, 60000);
+  it("the centre is the average position of the living units", () => {
+    const w: any = { ids: [1, 2, 3] };
+    const us: any[] = [{ id: 1, x: 100, y: 10 }, { id: 2, x: 300, y: 30 }, { id: 3, x: 900, y: 900, dead: true }];
+    expect(waveCenter(us, w)).toEqual({ x: 200, y: 20 });
+    expect(waveCenter([], w)).toBeNull();
+  });
 });
