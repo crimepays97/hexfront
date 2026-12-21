@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "la-familia",
+      "status": "test",
+      "version": 570,
+      "created": "2026-12-24T00:30:00+01:00",
+      "updated": "2026-12-24T00:30:00+01:00",
+      "theme": "Fraktionen",
+      "icon": "\ud83c\udfe0",
+      "title": "Das Drogenkartell heißt jetzt La Familia",
+      "what": "Die Fraktion Das Drogenkartell trägt jetzt den Namen La Familia (Fraktionswahl, Einheiten-Übersicht, Meldungen, Admin-Seite). Einheiten wie der Kartellboss behalten ihre Namen.",
+      "try": "Fraktionswahl öffnen und die Karte ansehen: Name La Familia. Auch in der Einheiten-Übersicht im Hauptmenü.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "factions.js, game.js, units-menu.js, tutorial.js, admin-page.html: Anzeigename",
+        "interner Schlüssel cartel bleibt"
+      ],
+      "commits": []
+    },
+    {
       "id": "rekruten-80hp",
       "status": "test",
       "version": 568,

@@ -40,8 +40,8 @@ export const FACTIONS = {
   },
   cartel: {
     color: '#08080a',
-    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['Keine Arbeiter, dafür +2.000 $/s Grundeinkommen', 'Platzhalter: weitere Vorteile folgen'], units: 'Hoodlum: billiger Schütze mit Uzi (30.000). Macheten-Biker: rast mit der Machete an Infanterie vorbei und köpft sie (70.000)', res: 'Diamantensplitter', bld: 'Boss-Versteck' },
-    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['No workers, but +2,000 $/s base income', 'Placeholder: more advantages to come'], units: 'Hoodlum: cheap gunman with an Uzi (30,000). Machete Biker: races past infantry and beheads them with a machete (70,000)', res: 'Diamond shards', bld: 'Boss hideout' },
+    de: { name: 'La Familia', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. La Familia kauft, was sie nicht erobern kann.', perks: ['Keine Arbeiter, dafür +2.000 $/s Grundeinkommen', 'Platzhalter: weitere Vorteile folgen'], units: 'Hoodlum: billiger Schütze mit Uzi (30.000). Macheten-Biker: rast mit der Machete an Infanterie vorbei und köpft sie (70.000)', res: 'Diamantensplitter', bld: 'Boss-Versteck' },
+    en: { name: 'La Familia', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. La Familia buys what it cannot conquer.', perks: ['No workers, but +2,000 $/s base income', 'Placeholder: more advantages to come'], units: 'Hoodlum: cheap gunman with an Uzi (30,000). Machete Biker: races past infantry and beheads them with a machete (70,000)', res: 'Diamond shards', bld: 'Boss hideout' },
   },
   aurora: {
     color: '#3558b0',
