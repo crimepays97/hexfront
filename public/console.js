@@ -9,6 +9,7 @@ import { uiKey, onChange, ui } from './colors.js';
 import { skin } from './skin.js';
 import { draggable } from './winmgr.js';
 import { FACTIONS, logoSvg } from './factions.js';
+import { ui2Sync, ui2Active } from './ui2.js';
 import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
@@ -141,7 +142,7 @@ export function mount() {
     ['Me', 'Foe'].map((w) => `<div class="sc-prog ${w.toLowerCase()}"><div class="sc-track"><i id="scT${w}Fill"></i></div><b class="${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b></div>`).join('') + '</div>';
   score.append(score.querySelector("#scTick")); // the 20 s ticker stays at the bottom of the box
   (document.getElementById('hud') || document.body).append(score);
-  c.addEventListener('click', (e) => { const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
+  c.addEventListener('click', (e) => { const rb = ui2Active() && e.target.closest('.rbox'); if (rb && !e.target.closest('.rqs')) { const bt = rb.querySelector('.rqs'); if (bt && !bt.disabled && !bt.hidden) bt.click(); return; } const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
   // oil and microchips sit in the same panel as the money (the row `#oilbox` above it), smaller
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
@@ -203,6 +204,7 @@ export function update(rt) {
   lang = rt.lang === 'en' ? 'en' : 'de';
   const t = txt(lang), inc = incomeModel(rt);
   const cn = document.getElementById('console'); if (cn.dataset.screen !== rt.screen) cn.dataset.screen = rt.screen;
+  ui2Sync(rt.screen);
   liftAboveBars(rt.screen === 'play'); // in play the unit bar (hotbar.js, fixed at the bottom) must not cover the console
   last = { money: moneyValue(rt), income: inc.value };
   names(rt);
@@ -219,7 +221,7 @@ export function update(rt) {
   for (const [id, v] of [['scTMeFill', sc.tMe], ['scTFoeFill', sc.tFoe]]) document.getElementById(id).style.width = Math.min(100, (100 * v) / sc.target).toFixed(1) + '%';
   const res = resourceModel(rt);
   lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipKind: res.chipKind, chipRate: res.chipRate, scrapMen: res.scrapMen, scrapPer: res.scrapPer, cartel: res.cartel, noChip: res.noChip, shards: res.shardN, shardRate: res.shardRate, shardLabel: res.shardLabel, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
-  document.getElementById('oilCv').title = lastRes.oilLabel; document.getElementById('chipCv').title = lastRes.chipLabel;
+  { const sell = ui2Active() ? (lang === 'en' ? ' · click: sell' : ' · Klick: verkaufen') : ''; document.getElementById('oilCv').title = lastRes.oilLabel + sell; document.getElementById('chipCv').title = lastRes.chipLabel + (lastRes.chipKind === 'scrap' ? '' : sell); }
   const loc = lang === 'en' ? 'en-US' : 'de-DE', rate = (id, r, v) => { const e = document.getElementById(id), tx = v === null ? '' : (r < 0 ? '− ' : '+ ') + Math.abs(r).toLocaleString(loc) + '/s'; setText(id, tx); e.classList.toggle('neg', r < 0); };
   rate('oilInc', lastRes.oilRate, lastRes.oil); rate('chipInc', lastRes.chipRate, lastRes.chips);
   { const sb = document.getElementById('shardBox'), on = !!lastRes.cartel; sb.hidden = !on; document.getElementById('chipCv').parentElement.hidden = !!lastRes.noChip; /* the Cartel and Krasny Vektor have no microchips */ if (on) { document.getElementById('shardCv').title = lastRes.shardLabel; rate('shardInc', lastRes.shardRate, lastRes.shards); } } // the Cartel's third resource: diamond shards from the drug lab
