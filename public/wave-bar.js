@@ -3,7 +3,7 @@
 // whole wave: the tier points of all its units (tierPoints, 1 for units without tier) minus the ones already lost. Pure functions first (test/wave-bar.test.ts), then the DOM part.
 import { tierPoints, RT } from './rt.js';
 import { tacOf, tacOk } from './tactics.js';
-import { tacIcon } from './tactic-icons.js';
+import { uiIcon, uiStance } from './ui-icons.js';
 
 /** The waves of a team that still have living units, newest first. b.waves[team] = [{t: tick of the spawn, n: units, p: tier points}] (rt.js spawnQueue); the units carry born = t. */
 export function waveList(b, team) {
@@ -35,7 +35,7 @@ const TXT = {
   en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then key 1/2/3 or the bar for the strategy · right click: choose the strategy of the wave · double click: camera to the wave', modes: ['Neutral', 'Defense', 'Attack'], menu: 'Strategy of the wave' },
 };
 /** The glyph of a wave: three small figures in a row (a squad), drawn like the stat icons. */
-const GLYPH = '<svg class="wv-g" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4.5" r="1.7"/><path d="M1.5 14v-5.5h5V14z"/><circle cx="8" cy="3" r="1.7"/><path d="M5.5 12.5V7h5v5.5z"/><circle cx="12" cy="4.5" r="1.7"/><path d="M9.5 14V8.5h5V14z"/></svg>';
+const GLYPH = uiIcon('wave', 18, 'wv-g');
 
 /** createWaveBar({ lang, onPick(wave, add) }) -> { el, update(list, sel, lang) }; the bar only rewrites its HTML when something it shows has changed. */
 /** Average position of the living units of a wave ({x,y}), null when none is left. */
@@ -71,7 +71,7 @@ export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {
     if (!w) return;
     menuWave = w; menu = document.createElement('div'); menu.id = 'wavemenu'; menu.setAttribute('role', 'menu');
     const T = TXT[L0];
-    menu.innerHTML = `<i class="wm-h">${T.menu}</i>` + [0, 1, 2].map((m) => `<button type="button" role="menuitem" class="wm-b${w.mode === m ? ' wm-on' : ''}" data-wm="${m}">${tacIcon(m, 16)}<span>${T.modes[m]}</span><kbd>${m === 0 ? 1 : m === 1 ? 2 : 3}</kbd></button>`).join('');
+    menu.innerHTML = `<i class="wm-h">${T.menu}</i>` + [0, 1, 2].map((m) => `<button type="button" role="menuitem" class="wm-b${w.mode === m ? ' wm-on' : ''}" data-wm="${m}">${uiStance(m, 16)}<span>${T.modes[m]}</span><kbd>${m === 0 ? 1 : m === 1 ? 2 : 3}</kbd></button>`).join('');
     document.body.appendChild(menu);
     const r = b.getBoundingClientRect();
     menu.style.left = `${Math.round(r.right + 4)}px`; menu.style.top = `${Math.round(Math.min(r.top, innerHeight - menu.offsetHeight - 6))}px`;
@@ -91,7 +91,7 @@ export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {
       el.hidden = !list.length;
       el.innerHTML = list.map((w) => {
         const f = Math.max(0, Math.min(1, w.alive / w.total)), hue = Math.round(f * 110), st = waveSelState(w, sel);
-        const mi = w.mode > 0 ? `<i class="wv-m">${tacIcon(w.mode, 11)}</i>` : '';
+        const mi = w.mode > 0 ? `<i class="wv-m">${uiStance(w.mode, 12)}</i>` : '';
         return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" title="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} % · ${T.left(Math.round(w.left * RT.lifeCycles * 20))}&#10;${T.tip}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span><span class="wv-life" aria-label="${T.life}"><span style="width:${Math.round(w.left * 100)}%"></span></span></button>`;
       }).join('');
     },

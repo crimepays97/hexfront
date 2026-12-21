@@ -3,6 +3,7 @@
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
+import { uiIcon } from './ui-icons.js';
 import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, unitOpen, needsJunta, cardName, cardPrice, chipPrice, unitPrice, buildDiscount, unitChips, unitScrap } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -46,8 +47,8 @@ export function hotbar(ctx) {
       `<span class="hb-price">${priceK(price, lang)}</span>` +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
-      (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${icon('chip', { size: 11 })}${cp}</i>` : '') +
-      (sp ? `<i class="hb-chip${noScrap ? ' hb-short' : ''}">${icon('scrap', { size: 11 })}${sp}</i>` : '') +
+      (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${uiIcon('chip', 12)}${cp}</i>` : '') +
+      (sp ? `<i class="hb-chip${noScrap ? ' hb-short' : ''}">${uiIcon('scrap', 12)}${sp}</i>` : '') +
       (MONEY_UNITS.has(key) ? usdMark : '') + (n > 0 ? `<b class="hb-count">${n}</b>` : '') + `</button>`;
   };
   const cards = [1, 2, 3, 4].map((tier) => {

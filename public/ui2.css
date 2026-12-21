@@ -83,3 +83,9 @@ html:root body.ui2 #tmbar .tb-b{flex:1!important;height:38px!important;font-size
 html:root body.ui2 #tmbar .tb-b.tb-on{background:#8a6a1f!important;border-color:#ffe9a8!important;box-shadow:0 0 8px rgba(255,214,120,.5)!important}
 html:root body.ui2 #ministrip :is(#viewbtn,.cambtn){min-width:0!important;overflow:hidden!important;font-size:9px!important;padding:0 2px!important;letter-spacing:0!important}
 html:root body.ui2 #ministrip .lb{display:none!important}
+
+/* view buttons carry a symbol before the label (V555) */
+html:root body.ui2 #ministrip :is(#viewbtn,.cambtn){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;line-height:1!important}
+html:root body.ui2 #ministrip :is(#viewbtn,.cambtn) .ui-i{flex:none;width:12px;height:12px}
+#viewbtn .ui-i,.cambtn .ui-i{vertical-align:-2px;margin-right:3px}
+html:root body.ui2 #ministrip :is(#viewbtn,.cambtn) .ui-i{margin:0}
