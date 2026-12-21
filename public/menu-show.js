@@ -1,17 +1,18 @@
-// Main-menu background slideshow (Bene 22.12.2026, V544): 20 action scenes (5 per faction, 3840x2160 in img/show/)
+// Main-menu background slideshow (Bene 22.12.2026, V544): 40 action scenes (10 per faction, 3840x2160 in img/show/)
 // crossfade slowly with a Ken-Burns drift behind the menu. Not for automated browsers (unless ?start); ?noshow switches it off.
+const PER = 10;
 export const SHOW_FILES = [];
-for (const f of ['aegis', 'cartel', 'krasny', 'freedom']) for (let i = 1; i <= 5; i++) SHOW_FILES.push(`/img/show/${f}${i}.jpg`);
+for (const f of ['aegis', 'cartel', 'krasny', 'freedom']) for (let i = 1; i <= PER; i++) SHOW_FILES.push(`/img/show/${f}${i}.jpg`);
 
 const HOLD = 9000; // ms per picture
 
 // the order alternates between the four factions and is new for every visit; a picture never repeats before the others were shown
 export function showOrder(rand = Math.random) {
-  const by = [0, 1, 2, 3].map((k) => SHOW_FILES.slice(k * 5, k * 5 + 5));
+  const by = [0, 1, 2, 3].map((k) => SHOW_FILES.slice(k * PER, k * PER + PER));
   by.forEach((a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } });
   const f = [0, 1, 2, 3]; for (let i = f.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [f[i], f[j]] = [f[j], f[i]]; }
   const out = [];
-  for (let r = 0; r < 5; r++) for (const k of f) out.push(by[k][r]);
+  for (let r = 0; r < PER; r++) for (const k of f) out.push(by[k][r]);
   return out;
 }
 

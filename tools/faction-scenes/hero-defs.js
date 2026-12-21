@@ -259,7 +259,7 @@ SCENES.krasny1 = () => { // oil city at sunset: the armoured column leaves the d
   sunI(scene, 2.2); A.ground(scene, { base: '#6a5444', dark: '#32241a', rough: 0.3, size: 1400 }); light(scene, V(0, 8, 30), '#ffb070', 9, 80);
   sunDisc(scene, V(-60, 12, -520), 120, '#fff0b8');
   town(scene, { x0: -230, x1: 230, z0: -330, z1: -190, bw: 16, gap: 9, hMin: 12, hMax: 36, tallX: 0, lit: 0.35, wall: ['#8a8680', '#7a766e', '#948e84', '#6f6a62'], glass: '#2a2824', roof: '#4a4440', rough: 0.2 });
-  for (let i = 0; i < 9; i++) { const x = -160 + i * 40 + R(-8, 8), z = -150 - (i % 3) * 22, h = 34 + (i % 3) * 8; A.derrick(scene, x, z, h); const fl = V(x + h * 0.5, h * 1.15, z); A.fire(scene, fl, 3); A.smoke(scene, fl.clone().add(V(0, 4, 0)), { n: 12, r: 5, h: 70, op: 0.75, drift: 12 }); }
+  for (let i = 0; i < 9; i++) { const x = -160 + i * 40 + R(-8, 8), z = -150 - (i % 3) * 22, h = 34 + (i % 3) * 8; const fl = A.flareStack(scene, x, z, h); A.fire(scene, fl, 3); A.smoke(scene, fl.clone().add(V(0, 4, 0)), { n: 12, r: 5, h: 70, op: 0.75, drift: 12 }); }
   for (let i = 0; i < 7; i++) refineryTank(scene, -150 + i * 46, -120 - (i % 2) * 14, 7, 9);
   chimney(scene, -60, -230, 60); chimney(scene, 80, -245, 70); chimney(scene, 150, -215, 54);
   road(scene, 0, -50, 28, 260, '#3a2e26');
@@ -324,7 +324,7 @@ SCENES.krasny5 = () => { // up close: the elite soldier, the Vostok gunships ove
   const scene = A.base([[0, '#1a1030'], [0.28, '#6a2a50'], [0.45, '#e86a3a'], [0.55, '#ffb058'], [0.6, '#ffe0a0'], [1, '#3a2a22']], '#ee9a60', 60, 600, '#ffb070', V(40, 14, -70), ['#ffd0b0', '#4a3224', 1.1]);
   sunI(scene, 2.2); A.ground(scene, { base: '#6a5440', dark: '#3a2c20', rough: 0.4, size: 1400 });
   sunDisc(scene, V(30, 14, -480), 110, '#fff0b8');
-  for (let i = 0; i < 12; i++) { const x = -190 + i * 34 + R(-8, 8), z = -170 - (i % 4) * 24, h = 40 + (i % 3) * 8; A.derrick(scene, x, z, h); const fl = V(x + h * 0.5, h * 1.15, z); A.fire(scene, fl, 3.2); A.smoke(scene, fl.clone().add(V(0, 4, 0)), { n: 12, r: 5, h: 80, op: 0.75, drift: 14 }); }
+  for (let i = 0; i < 12; i++) { const x = -190 + i * 34 + R(-8, 8), z = -170 - (i % 4) * 24, h = 40 + (i % 3) * 8; const fl = A.flareStack(scene, x, z, h); A.fire(scene, fl, 3.2); A.smoke(scene, fl.clone().add(V(0, 4, 0)), { n: 12, r: 5, h: 80, op: 0.75, drift: 14 }); }
   for (let i = 0; i < 5; i++) refineryTank(scene, -110 + i * 55, -140, 8, 10); chimney(scene, 100, -260, 80);
   put(scene, 'vos', { x: -6, y: 17, z: -46, ang: -0.9, mv: 100 }); put(scene, 'vos', { x: 26, y: 24, z: -80, ang: -1.2, mv: 100 }); put(scene, 'vos', { x: -40, y: 32, z: -120, ang: -0.7, mv: 100 });
   A.trail(scene, V(-2, 16, -44), V(-30, 10, -110), { n: 20, r: 0.4 }); A.trail(scene, V(24, 23, -78), V(48, 10, -150), { n: 20, r: 0.4 });

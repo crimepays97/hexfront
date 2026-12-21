@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 547,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "gfx", "de": "Hauptmenü-Diashow: 20 neue Szenen in der echten Wüstenstadt, mit Kartellboss.", "en": "Menu slideshow: 20 new scenes in the real desert town, incl. the cartel boss." },
+        { "k": "chg", "cat": "gfx", "de": "Krasny-Szenen ohne Spiralbauten: Pumpen und Fackeltürme statt Gittertürmen.", "en": "Krasny scenes without lattice towers: pumpjacks and flare stacks instead." }
+      ]
+    },
+    {
       "v": 546,
       "date": "2026-12-23",
       "live": false,

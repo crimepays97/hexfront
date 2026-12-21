@@ -2,6 +2,10 @@
 import * as THREE from 'three';
 import { buildUnit, poseUnit } from './models3d.js';
 import { current } from './colors.js';
+import { makeCity } from './city.js';
+import { buildCity } from './city3d.js';
+import { RT } from './rt.js';
+import { f2w } from './models3d.js';
 
 const q = new URLSearchParams(location.search);
 let W = +q.get('w') || 1920, H = +q.get('h') || 1080;
@@ -134,8 +138,19 @@ function finish(grade) {
 
 /* ---------- the scenes ---------- */
 const SCENES = {};
-window.SCENES = SCENES; window.__api = { THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
+const CITY = makeCity(RT.w, RT.h, RT.nestX);
+/** The real desert town of the game: the cross street (x = field middle) runs from the camera (+z) away (-z). k = scale against the field (5.25 = hero scale). at = where on the street (field y) the origin lies. */
+function desertCity(scene, { at = 2500, k = 5.25, dir = 1 } = {}) {
+  const cg = buildCity(CITY), wrap = new THREE.Group();
+  const p = f2w(RT.w / 2, at);
+  cg.root.position.set(-p.x, -p.y, -p.z); wrap.add(cg.root);
+  wrap.scale.setScalar(k); wrap.rotation.y = dir > 0 ? Math.PI : 0; scene.add(wrap);
+  wrap.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  return { wrap, cg };
+}
+window.SCENES = SCENES; window.__api = { desertCity, THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
 await import('./_hero-defs.js?'+Date.now());
+await import('./_hero-defs2.js?'+Date.now());
 
 const name = q.get('s');
 if (name && SCENES[name]) {
