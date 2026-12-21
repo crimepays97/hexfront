@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21T18:00:00+01:00",
+  "updated": "2026-12-21T18:30:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -6310,6 +6310,85 @@
       "history": [],
       "created": "2026-12-21T18:00:00+01:00",
       "updated": "2026-12-21T18:00:00+01:00"
+    },
+    {
+      "id": "strategie-modi",
+      "status": "test",
+      "version": 527,
+      "theme": "Bedienung",
+      "icon": "🎯",
+      "title": "Strategie-Modi: Neutral, Verteidigung, Angriff",
+      "what": "Jede Einheit kann eine Strategie haben (nicht zu verwechseln mit den Taktik-Schlägen wie Luftschlag). Verteidiger halten eine Linie vor der Stadt und schießen aus der Stellung; Angreifer laufen vor, schießen im Gehen und nehmen keine Häuser ein. Dazu eine Leiste für den Modus der nächsten Welle.",
+      "try": "Im Spiel Strg+A drücken (alle eigenen Einheiten), dann Taste 2: sie ziehen sich zur Verteidigung zurück; Taste 3: Angriff; Taste 1: wieder Neutral. Ohne Auswahl zeigt die Leiste „Nächste Welle“: dort 2 wählen, neue Einheiten kommen als Verteidiger. Strg+Rechteck wählt einen Bereich.",
+      "why": "Ben: Truppen sollen sich gezielt halten oder vorstoßen lassen, ohne jede Einheit einzeln zu steuern.",
+      "details": [
+        "Modi: Neutral (wie bisher, nichts ändert sich), Verteidigung, Angriff; Tasten 1/2/3",
+        "Auswahl: Klick, Strg+A, Strg+Rechteck; Köpfe mit Symbol des Modus nur bei eigenen Einheiten, ab Kamera-Zoom 0,9",
+        "Ohne Modus-Fähigkeit bleiben: Bomber, Support, Schmuggler, Erpresser, Boss, Wachen, Befestigungen, Tunnelgräber, Hausbesatzung",
+        "Neue Aktionen tac und tacnext im Spiel-Protokoll; Server begrenzt auf 8 je Sekunde und 600 je Spiel",
+        "Die Bots setzen keine Modi (alle Neutral)",
+        "Entfallen: die Kamera-Tasten 1–4 (siehe Karte „kamera-modi-1-bis-4“)"
+      ],
+      "commits": [
+        {
+          "sha": "3eaae65",
+          "text": "Grundlage: tactics.js, Aktionen tac/tacnext, Server-Spam-Grenze, Tests, Plan."
+        },
+        {
+          "sha": "853d686",
+          "text": "Verhalten von Angriff und Verteidigung in sim, houses, city; Messskript."
+        },
+        {
+          "sha": "9e474b6",
+          "text": "Einheiten mit Modus treten keiner Hausbesatzung bei."
+        },
+        {
+          "sha": "c6687ee",
+          "text": "Bedienung: Auswahl, Leiste, Tasten 1/2/3, Kopf-Symbole; Kamera-Tasten 1–4 entfallen."
+        },
+        {
+          "sha": "fc90d35",
+          "text": "Kopf-Symbole über den Kamera-Zoom (0,9), Strg+A."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T18:30:00+01:00",
+      "updated": "2026-12-21T18:30:00+01:00"
+    },
+    {
+      "id": "neuigkeiten-aufklappbar",
+      "status": "test",
+      "version": 527,
+      "theme": "Oberfläche",
+      "icon": "📰",
+      "title": "Neuigkeiten: aufklappbar, mit Kurzfassung",
+      "what": "Die Neuigkeiten im Hauptmenü zeigen jedes Update als Karte mit einer Kurzfassung in einem Satz. Ein Klick klappt die ganze Liste auf, geordnet nach Themen (Grafik, Ton, Einheiten, Fraktionen, Kampf, Bedienung, Technik). Das neueste Update ist gelb, ältere sind grau.",
+      "try": "Hauptmenü, „Neuigkeiten“ öffnen: oben steht Version 526 in Gelb mit einem Satz; Klick auf die Karte klappt die Punkte nach Themen auf, ein zweiter Klick schließt sie. Darunter stehen die älteren Updates in Grau. Auf dem Testsystem stehen zusätzlich die kleinen Versionen (auch 527); live nur die großen.",
+      "why": "Ben: die Liste war lang und unübersichtlich; ein Satz je Update reicht zum Überfliegen, die Einzelpunkte nur auf Wunsch.",
+      "details": [
+        "Neues optionales Feld sum {de,en} je Eintrag (höchstens 160 Zeichen) und cat je Punkt (gfx, sound, units, fac, fight, ui, tech) in public/changelog.json",
+        "Ohne sum zeigt die Karte die ersten zwei Punkte",
+        "Darstellung in public/changelog-menu.js und public/start.css; Zähler mit SVG-Symbolen",
+        "Entwurf des nächsten Live-Eintrags (draft:true) nur mit ?clpreview=1 sichtbar; aktuell steht kein Entwurf in der Datei, v526 ist echt",
+        "Test test/changelog.test.ts; Regel in CLAUDE.md, Abschnitt Changelog im Hauptmenü"
+      ],
+      "commits": [
+        {
+          "sha": "ee7ed4cc",
+          "text": "Aufklappbare Karten mit Kurzansicht, sum/cat im Datenformat."
+        },
+        {
+          "sha": "2065302f",
+          "text": "Zähler mit SVG-Symbolen, auf einer Grundlinie."
+        },
+        {
+          "sha": "bc9039f4",
+          "text": "Nur das neueste Update gelb, ältere gedämpft."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T19:30:00+01:00",
+      "updated": "2026-12-21T19:30:00+01:00"
     }
   ]
 }

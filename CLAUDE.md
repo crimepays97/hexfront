@@ -51,6 +51,16 @@ Die Frage nennt in einem Satz, was gepusht würde (Version, was sich ändert). E
 - Live stehende Einträge zusammenfassen oder umformulieren ist eine Backend-Aufgabe (siehe oben).
 - Darstellung (seit 21.12.2026, Ben): je Update eine aufklappbare Karte (Kurzansicht: Version, Datum, Zählsymbole je Art, `sum` oder die ersten zwei Punkte; neueste offen). Optional je Eintrag `sum {de,en}` (höchstens 160 Zeichen) und je Punkt `cat` (gfx, sound, units, fac, fight, ui, tech). `draft: true` (v 999) ist der Entwurf des nächsten Live-Eintrags: nur im Testsystem sichtbar, mit `?clpreview=1` auch als Live-Ansicht; beim Live-Gang wird daraus der `live: true`-Eintrag.
 
+## Strategie-Modi (21.12.2026)
+
+Plan und Stand: `docs/packages/taktik-modi.md` (Paketname bleibt, sichtbar heissen die Modi **Strategie** / Strategy). **Nicht mit den Taktik-Schlaegen verwechseln** (Luftschlag, Atombombe, Gunship, EMP; `fortbar.js`, `tacbar`, `tac-pick`): „Taktik“ steht nur dort. Code-Namen (`tactics.js`, `u.tac`, Aktionen `tac`/`tacnext`) bleiben. Kernregeln:
+- Jede Einheit hat einen Modus (`u.tac`): 0 Neutral (sichtbarer Name des Standards; wie vor den Modi, fehlendes Feld = Neutral), 1 Verteidigung, 2 Angriff. Tasten **1/2/3** setzen ihn für die Auswahl (die Kamera-Tasten 1–4 sind entfallen).
+- Auswahl: Klick, **Strg+A** (alle eigenen Einheiten auf dem Feld), **Strg+Ziehen** (Rechteck). Die Leiste unten zeigt ohne Auswahl „Nächste Welle“ (Modus fuer neu gebaute Einheiten, `b.tacNext`), mit Auswahl den Modus der Auswahl.
+- Kopf-Symbole zeigen den Modus nur bei eigenen Einheiten und erst ab Kamera-Zoom 0,9 (`ZHEAD`).
+- Ausgeschlossen (`tacOk` in `public/tactics.js`): Bomber, Support, Schmuggler, Erpresser, Boss und Wache, Befestigungen, Lager, Tunnel und Tunnelgraeber, Hausbesatzung/Dach, Einheiten im Bau. Mit Modus treten Einheiten keiner Hausbesatzung bei.
+- Aktionen `{type:"tac", ids, mode}` und `{type:"tacnext", mode}` laufen durch die normale Whitelist (`rtValid`/`rtEntry`/`applyOne`); unpassende Ids werden uebersprungen. Spam-Grenze im Server: 8 Aktionen je Sitz und Sekunde, 600 je Spiel und Seite (beide Typen zusammen); der Client drosselt auf eine Aktion je 150 ms.
+- Annahmen: Bots setzen keine Modi (immer Neutral); Neutral-Verhalten und alte Replays bleiben bitgleich (Hash in `tools/tactics-measure.mjs hash`). Verhaltensaenderung der Modi nur nach `docs/regeln/neue-mechanik.md`.
+
 ## Version im Hauptmenü (seit 18.12.2026, Bene)
 
 - Unten links im Hauptmenü steht immer die laufende `VERSION` (`.st-ver` in `start.js`, der Wert kommt als `version` aus `/api/me`, `src/auth.ts`). Es ist immer dieselbe Zahl wie `VERSION` in `src/game-room.ts`; wird sie hochgezählt, ändert sich die Anzeige von selbst.
