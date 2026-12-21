@@ -247,3 +247,237 @@ html:root[data-skin="desert"] #console .c-head .hb-tl{color:var(--m-hi)}
 #unitbox .ub-rows span{display:inline-flex;align-items:center}
 #unitbox .ub-rows .si{margin-right:6px}
 #unitbox .ub-rows .si-t{pointer-events:auto}
+
+/* ==== V536 (Bene 22.12.2026): Spielmenüs im Look von Forschung und Einheiten-Wiki ====
+   dunkle Schiefer-Platten mit Goldrand und Goldtiteln, grosse Bildkarten (Modell auf Verlauf wie im Wiki), Name und Preis gut lesbar darunter.
+   Nur Desktop; die schmale Ansicht (max 820 px) behaelt die kleinen Karten. Farben der Menues: --m-rgb / --m-hi (siehe oben). */
+@media (min-width:821px){
+  #bars #hotbar{--m-rgb:196,150,62;--m-hi:#ffd98a}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar){
+    font-family:Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;
+    background:linear-gradient(180deg,rgba(28,27,25,.94),rgba(14,15,17,.96)) !important;
+    border:1px solid rgba(var(--m-rgb),.5);border-top:2px solid rgba(var(--m-rgb),.95);border-radius:3px;
+    box-shadow:0 10px 26px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,238,190,.05) !important;
+    padding:4px 7px 7px;gap:5px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{height:22px;line-height:22px;padding:0 1px;border-bottom:1px solid rgba(var(--m-rgb),.35);color:#b9a77c}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tl{font:700 12px/22px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--m-hi,#ffd98a)}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-ts{font:700 13px/22px Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:#f1e6c9}
+
+  /* die Bildkarte */
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{
+    flex:0 0 auto;width:92px;min-width:0;height:86px;padding:0;overflow:hidden;justify-content:flex-end;
+    background:radial-gradient(ellipse at 50% 38%,#3a4757 0,#222b37 58%,#141a22 100%) !important;
+    border:1px solid rgba(255,255,255,.13);border-top:2px solid rgba(var(--m-rgb),.85);border-radius:2px;
+    box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85);transition:border-color .12s,transform .12s,box-shadow .12s}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u:hover{border-color:#ffd98a;transform:translateY(-1px);box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85),0 3px 10px rgba(0,0,0,.55),0 0 0 1px rgba(255,217,138,.55)}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u.hb-on{border-color:rgba(255,217,138,.85);border-top-color:#ffd98a}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u.hb-sel{border-color:#ffd98a;background:radial-gradient(ellipse at 50% 38%,#58502f 0,#322e1d 58%,#1a170f 100%) !important;box-shadow:inset 0 0 0 1px #ffd98a,0 0 10px rgba(255,200,90,.55)}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u.hb-off{opacity:.62}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u.hb-off:hover{transform:none;border-color:rgba(255,255,255,.13);box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85)}
+  #bars .hb-u .hb-art{top:2px;bottom:26px;background-position:center bottom;background-size:contain}
+  #bars .hb-u .hb-img{top:8px;color:#d8c89a}
+  #bars .hb-u .hb-img svg{width:30px;height:30px}
+  #bars .hb-u .hb-name{display:block;position:absolute;left:0;right:0;bottom:15px;width:auto;height:12px;padding:0 3px;box-sizing:border-box;
+    font:700 10px/12px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;font-stretch:75%;letter-spacing:.01em;text-transform:none;color:#f4ecd6;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000,0 0 4px #000}
+  #bars .hb-u .hb-price{position:absolute;left:0;right:0;bottom:0;width:auto;height:15px;line-height:15px;text-align:center;
+    font:700 12.5px/15px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.03em;color:#ffd479;background:rgba(7,9,12,.9);border-top:1px solid rgba(var(--m-rgb),.35)}
+  #bars .hb-u.hb-off .hb-price{color:#ff9a90}
+  #bars .hb-u.hb-on .hb-price{box-shadow:inset 0 -3px 0 #ffb21a}
+  #bars .hb-u .hb-count{left:3px;top:3px;min-width:17px;height:15px;padding:0 4px;border:0;border-radius:8px;font:700 12px/15px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#1d1306;background:linear-gradient(180deg,#ffd75a,#e0a91f);box-shadow:0 1px 3px rgba(0,0,0,.6)}
+  #bars .hb-u .hb-count.hb-of{color:#f1e6c9;background:rgba(8,10,14,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+  #bars .hb-u .hb-chip{position:absolute;top:3px;right:3px;bottom:auto;left:auto;width:auto;padding:0 4px;border-radius:8px;background:rgba(8,10,14,.82);font:700 11px/15px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#cfe6ff;gap:3px}
+  #bars .hb-u .hb-chip.hb-short{color:#ff9a90}
+  #bars .hb-u .hb-disc{top:20px;right:3px;font:700 11px/11px Bahnschrift,'Segoe UI',system-ui,sans-serif}
+  html:root body #bars #sidebars .hb-card.hb-u{width:92px}
+
+  /* Hauptgebaeude-Karte: Goldrahmen wie in der Forschung */
+  html:root body #bars #yardbar .hb-card.hb-hq{margin-right:8px;border-color:#e3cd94;background:radial-gradient(ellipse at 50% 38%,#5c4a26 0,#33291a 58%,#1b150b 100%) !important;outline:0;box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85),0 0 0 1px rgba(227,205,148,.35)}
+  #yardbar .hb-hq .hb-img{top:6px}
+  #yardbar .hb-hq .hb-price{color:#ffe9a8;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  #yardbar .hb-card.hb-hq::after{display:none}
+
+  /* Einheiten: Tier-Spalte wie die Stufen-Beschriftung der Forschung */
+  #bars #hotbar .hb-tier{padding:5px 0}
+  #bars #hotbar .hb-row{gap:4px}
+  #bars #hotbar .hb-tb{flex:0 0 52px;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,.08));border-left-width:3px;margin-right:2px}
+  #bars #hotbar .hb-tb .hb-tier-l{font:700 11px/13px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.12em;color:#e8dcb8}
+  #bars #hotbar .hb-tb .hb-pts{font:700 12px/12px Bahnschrift,'Segoe UI',system-ui,sans-serif}
+  #bars #hotbar .hb-tier{border-top-color:rgba(var(--m-rgb),.28)}
+  #bars #hotbar .hb-lead{border-right-color:rgba(var(--m-rgb),.6)}
+
+  /* Menue-Farben: gleiche Goldtoene, nur der Streifen oben unterscheidet */
+  html:root body #bars #fortbar{--m-rgb:112,160,70;--m-hi:#cfe6a0}
+  html:root body #bars #tacbar{--m-rgb:196,86,52;--m-hi:#ffb08e}
+  html:root body #bars #yardbar{--m-rgb:70,124,170;--m-hi:#b4d6f0}
+}
+/* niedrige Fenster: kleinere Karten, damit die Einheitenleiste nicht die halbe Hoehe frisst */
+@media (min-width:821px) and (max-height:860px){
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{width:80px;height:72px}
+  html:root body #bars #sidebars .hb-card.hb-u{width:80px}
+  #bars .hb-u .hb-art{bottom:25px}
+  #bars .hb-u .hb-name{font-size:10px;bottom:14px;height:11px;line-height:11px}
+  #bars .hb-u .hb-price{height:14px;line-height:14px;font-size:12px}
+}
+/* V536: Kopf der Ressourcen-Platte wie die der Menues */
+@media (min-width:821px){
+  html:root body #console .c-head .hb-tl{font:700 12px/22px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ffd98a}
+}
+/* V537 (Bene 22.12.2026): das Einheitenmenue ist hoeher und breiter, die Bilder gross */
+@media (min-width:821px){
+  html:root body #bars #hotbar .hb-card.hb-u{width:108px;height:118px}
+  #bars #hotbar .hb-u .hb-art{top:3px;bottom:30px}
+  #bars #hotbar .hb-u .hb-img svg{width:40px;height:40px}
+  #bars #hotbar .hb-u .hb-img{top:20px}
+  #bars #hotbar .hb-u .hb-name{bottom:17px;height:13px;font-size:11.5px;line-height:13px}
+  #bars #hotbar .hb-u .hb-price{height:17px;line-height:17px;font-size:14px}
+  #bars #hotbar .hb-tb{flex-basis:56px}
+}
+@media (min-width:821px) and (max-height:900px){
+  html:root body #bars #hotbar .hb-card.hb-u{width:96px;height:92px}
+  #bars #hotbar .hb-u .hb-art{bottom:27px}
+  #bars #hotbar .hb-u .hb-name{bottom:15px;height:12px;font-size:10.5px;line-height:12px}
+  #bars #hotbar .hb-u .hb-price{height:15px;line-height:15px;font-size:12.5px}
+}
+/* V537 (Bene 22.12.2026): Schrift groesser und kontrastreicher */
+@media (min-width:821px){
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{width:104px;height:100px}
+  html:root body #bars #sidebars .hb-card.hb-u{width:104px}
+  #bars .hb-u .hb-art{top:3px;bottom:36px}
+  #bars .hb-u .hb-name{bottom:20px;height:15px;font-size:13px;line-height:15px;font-stretch:78%;font-weight:700;color:#fff;letter-spacing:0;text-shadow:0 1px 2px #000,0 0 5px #000}
+  #bars .hb-u .hb-price{height:20px;line-height:20px;font-size:16px;color:#ffe08a}
+  #bars .hb-u .hb-count{min-width:20px;height:18px;font-size:14px;line-height:18px;border-radius:9px}
+  #bars .hb-u .hb-chip{font-size:13px;line-height:17px}
+  #bars .hb-u .hb-disc{top:24px;font-size:13px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tl{font-size:14px;line-height:24px;letter-spacing:.14em}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-ts{font-size:15px;line-height:24px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{height:24px;line-height:24px}
+  #bars #hotbar .hb-tb .hb-tier-l{font-size:13px;line-height:15px}
+  #bars #hotbar .hb-tb .hb-pts{font-size:14px;line-height:14px}
+  #bars #hotbar .hb-tb{flex-basis:62px}
+  html:root body #console .c-head .hb-tl{font-size:14px;line-height:24px}
+  #yardbar .hb-hq .hb-price{font-size:13px}
+}
+@media (min-width:821px) and (max-height:900px){
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{width:100px;height:92px}
+  html:root body #bars #sidebars .hb-card.hb-u{width:100px}
+  html:root body #bars #hotbar .hb-card.hb-u{width:100px;height:92px}
+  #bars .hb-u .hb-art,#bars #hotbar .hb-u .hb-art{bottom:33px}
+  #bars .hb-u .hb-name,#bars #hotbar .hb-u .hb-name{bottom:18px;height:14px;font-size:12.5px;line-height:14px}
+  #bars .hb-u .hb-price,#bars #hotbar .hb-u .hb-price{height:18px;line-height:18px;font-size:15px}
+}
+/* V537 (Bene 22.12.2026): jede Tier-Stufe hat ihre Farbe und Rang-Pfeile; hoehere Tiers wirken wie ein Upgrade (staerkerer Rand, Leuchten) */
+@media (min-width:821px){
+  #bars #hotbar .hb-tier:nth-child(1){--t:109,255,158}
+  #bars #hotbar .hb-tier:nth-child(2){--t:255,194,71}
+  #bars #hotbar .hb-tier:nth-child(3){--t:255,107,92}
+  #bars #hotbar .hb-tier:nth-child(4){--t:224,140,255}
+  html:root body #bars #hotbar .hb-card.hb-u{
+    background:radial-gradient(ellipse at 50% 38%,rgba(var(--t),.30) 0,rgba(34,43,55,1) 62%,#141a22 100%) !important;
+    border-top:3px solid rgb(var(--t))}
+  html:root body #bars #hotbar .hb-tier:nth-child(2) .hb-card.hb-u{border-color:rgba(var(--t),.35);border-top-width:3px;border-top-color:rgb(var(--t))}
+  html:root body #bars #hotbar .hb-tier:nth-child(3) .hb-card.hb-u{border-color:rgba(var(--t),.5);border-top-color:rgb(var(--t));box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85),0 0 7px rgba(var(--t),.30)}
+  html:root body #bars #hotbar .hb-tier:nth-child(4) .hb-card.hb-u{border-color:rgba(var(--t),.7);border-top-color:rgb(var(--t));box-shadow:inset 0 -26px 22px -14px rgba(6,8,12,.85),0 0 11px rgba(var(--t),.55)}
+  html:root body #bars #hotbar .hb-tier:nth-child(2) .hb-card.hb-u:hover,html:root body #bars #hotbar .hb-tier:nth-child(3) .hb-card.hb-u:hover,html:root body #bars #hotbar .hb-tier:nth-child(4) .hb-card.hb-u:hover{border-color:#ffd98a}
+  #bars #hotbar .hb-card.hb-u::before{content:"\25B2";position:absolute;z-index:2;top:3px;right:3px;padding:0 4px;border-radius:8px;background:rgba(8,10,14,.85);color:rgb(var(--t));font:700 9px/15px system-ui,sans-serif;letter-spacing:1px;pointer-events:none}
+  #bars #hotbar .hb-tier:nth-child(2) .hb-card.hb-u::before{content:"\25B2\25B2"}
+  #bars #hotbar .hb-tier:nth-child(3) .hb-card.hb-u::before{content:"\25B2\25B2\25B2"}
+  #bars #hotbar .hb-tier:nth-child(4) .hb-card.hb-u::before{content:"\25B2\25B2\25B2\25B2"}
+  #bars #hotbar .hb-u .hb-price{border-top:2px solid rgba(var(--t),.7);color:#ffe08a}
+  #bars #hotbar .hb-u .hb-chip{top:22px}
+  #bars #hotbar .hb-u .hb-disc{top:40px}
+  #bars #hotbar .hb-tb .hb-tier-l{color:rgb(var(--t))}
+  #bars #hotbar .hb-tb{background:linear-gradient(90deg,rgba(var(--t),.22),rgba(0,0,0,.05))}
+}
+@media (min-width:821px){
+  #bars #hotbar .hb-card.hb-u::before{font-size:11px;line-height:16px;padding:0 5px}
+  html:root body #bars .hb-u .hb-name{font-size:12px;letter-spacing:-.2px;font-stretch:75%}
+}
+/* V539 (Bene 22.12.2026): Menues im Spiel insgesamt 15 % kleiner (zoom 1.1 -> .935), Schrift darin 15 % groesser (Pixelwerte x 1.35, weil der Zoom mitrechnet); der Name liegt jetzt auf dem unteren Rand des Bildes */
+@media (min-width:821px){
+  #bars{zoom:.935}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u,
+  html:root body #bars #hotbar .hb-card.hb-u,html:root body #bars #sidebars .hb-card.hb-u{width:112px;height:108px}
+  #bars .hb-u .hb-art,#bars #hotbar .hb-u .hb-art{top:3px;bottom:27px}
+  #bars .hb-u .hb-name,#bars #hotbar .hb-u .hb-name{bottom:27px;height:22px;font-size:16.5px;line-height:22px;padding:6px 2px 0;background:linear-gradient(180deg,transparent,rgba(6,8,12,.78) 45%);text-shadow:0 1px 2px #000,0 0 6px #000}
+  #bars .hb-u .hb-price,#bars #hotbar .hb-u .hb-price{height:27px;line-height:27px;font-size:21.5px}
+  #bars .hb-u .hb-count{min-width:26px;height:24px;font-size:19px;line-height:24px;border-radius:12px;left:4px;top:4px}
+  #bars .hb-u .hb-chip{font-size:17.5px;line-height:22px;top:4px;right:4px}
+  #bars #hotbar .hb-u .hb-chip{top:28px}
+  #bars .hb-u .hb-disc,#bars #hotbar .hb-u .hb-disc{font-size:17px;line-height:17px;top:52px}
+  #bars #hotbar .hb-card.hb-u::before{font-size:15px;line-height:22px;padding:0 7px;top:4px;right:4px;border-radius:11px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tl{font-size:19px;line-height:32px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-ts{font-size:20px;line-height:32px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{height:32px;line-height:32px}
+  #bars #hotbar .hb-tb .hb-tier-l{font-size:17.5px;line-height:20px}
+  #bars #hotbar .hb-tb .hb-pts{font-size:19px;line-height:19px}
+  #bars #hotbar .hb-tb{flex-basis:80px}
+  html:root body #console .c-head .hb-tl{font-size:14px;line-height:24px}
+  #yardbar .hb-hq .hb-price{font-size:17.5px}
+  #bars .hb-u .hb-img svg{width:44px;height:44px}
+}
+@media (min-width:821px) and (max-width:1279px){#bars{zoom:.765}}
+@media (min-width:821px) and (max-height:900px){
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u,
+  html:root body #bars #hotbar .hb-card.hb-u,html:root body #bars #sidebars .hb-card.hb-u{width:108px;height:100px}
+  #bars .hb-u .hb-art,#bars #hotbar .hb-u .hb-art{bottom:25px}
+  #bars .hb-u .hb-name,#bars #hotbar .hb-u .hb-name{bottom:25px;font-size:16px}
+  #bars .hb-u .hb-price,#bars #hotbar .hb-u .hb-price{height:25px;line-height:25px;font-size:20.5px}
+}
+/* V539b: keine Dreiecke mehr; stattdessen faerbt die Tier-Farbe den ganzen Kartenhintergrund */
+@media (min-width:821px){
+  #bars #hotbar .hb-card.hb-u::before,#bars #hotbar .hb-tier:nth-child(n) .hb-card.hb-u::before{content:none;display:none}
+  #bars #hotbar .hb-u .hb-chip{top:4px}
+  #bars #hotbar .hb-u .hb-disc{top:30px}
+  html:root body #bars #hotbar .hb-card.hb-u{background:radial-gradient(ellipse at 50% 40%,rgba(var(--t),.62) 0,rgba(var(--t),.30) 52%,rgba(var(--t),.10) 78%,#0c1016 100%) !important}
+  html:root body #bars #hotbar .hb-card.hb-u.hb-off{opacity:.7}
+  html:root body #bars #hotbar .hb-card.hb-u.hb-sel{background:radial-gradient(ellipse at 50% 40%,rgba(var(--t),.8) 0,rgba(var(--t),.4) 60%,#0c1016 100%) !important}
+  #yardbar .hb-hq .hb-price{font-size:13px;letter-spacing:.02em}
+}
+@media (min-width:821px){
+  html:root body #bars .hb-u .hb-name,html:root body #bars #hotbar .hb-u .hb-name{font-size:16px;letter-spacing:-.3px}
+}
+@media (min-width:821px) and (max-height:900px){
+  html:root body #bars .hb-u .hb-name,html:root body #bars #hotbar .hb-u .hb-name{font-size:15.5px}
+}
+/* V540 (Bene 22.12.2026): Verkleinerung zurueck (Masse wie V537, Zoom wieder 1.1), Schrift bleibt 15 % groesser als in V537 */
+@media (min-width:821px){
+  #bars{zoom:1.1}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u,
+  html:root body #bars #hotbar .hb-card.hb-u,html:root body #bars #sidebars .hb-card.hb-u{width:104px;height:100px}
+  #bars .hb-u .hb-art,#bars #hotbar .hb-u .hb-art{top:3px;bottom:23px}
+  #bars .hb-u .hb-name,#bars #hotbar .hb-u .hb-name,html:root body #bars .hb-u .hb-name,html:root body #bars #hotbar .hb-u .hb-name{bottom:23px;height:17px;font-size:13.8px;line-height:17px;padding:4px 2px 0;letter-spacing:-.2px}
+  #bars .hb-u .hb-price,#bars #hotbar .hb-u .hb-price{height:23px;line-height:23px;font-size:18.4px}
+  #bars .hb-u .hb-count{min-width:22px;height:20px;font-size:16px;line-height:20px;border-radius:10px;left:3px;top:3px}
+  #bars .hb-u .hb-chip,#bars #hotbar .hb-u .hb-chip{font-size:15px;line-height:19px;top:3px;right:3px}
+  #bars .hb-u .hb-disc,#bars #hotbar .hb-u .hb-disc{font-size:14.5px;line-height:14px;top:26px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tl{font-size:16.5px;line-height:28px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-ts{font-size:17px;line-height:28px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{height:28px;line-height:28px}
+  #bars #hotbar .hb-tb .hb-tier-l{font-size:15px;line-height:17px}
+  #bars #hotbar .hb-tb .hb-pts{font-size:16px;line-height:16px}
+  #bars #hotbar .hb-tb{flex-basis:70px}
+  #yardbar .hb-hq .hb-price{font-size:12px;letter-spacing:.02em}
+  #bars .hb-u .hb-img svg{width:36px;height:36px}
+}
+@media (min-width:821px) and (max-width:1279px){#bars{zoom:.9}}
+@media (min-width:821px) and (max-height:900px){
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u,
+  html:root body #bars #hotbar .hb-card.hb-u,html:root body #bars #sidebars .hb-card.hb-u{width:100px;height:92px}
+  #bars .hb-u .hb-art,#bars #hotbar .hb-u .hb-art{bottom:21px}
+  #bars .hb-u .hb-name,#bars #hotbar .hb-u .hb-name,html:root body #bars .hb-u .hb-name,html:root body #bars #hotbar .hb-u .hb-name{bottom:21px;height:16px;font-size:13px;line-height:16px}
+  #bars .hb-u .hb-price,#bars #hotbar .hb-u .hb-price{height:21px;line-height:21px;font-size:17px}
+}
+@media (min-width:821px){
+  #bars .hb-u .hb-name,#bars #hotbar .hb-u .hb-name,html:root body #bars .hb-u .hb-name,html:root body #bars #hotbar .hb-u .hb-name{height:22px;padding-top:5px}
+  #yardbar .hb-hq .hb-price{font-size:11px;letter-spacing:0}
+}
+@media (min-width:821px) and (max-height:900px){
+  #bars .hb-u .hb-name,#bars #hotbar .hb-u .hb-name,html:root body #bars .hb-u .hb-name,html:root body #bars #hotbar .hb-u .hb-name{height:21px;padding-top:5px}
+}
+/* V541b (Bene 22.12.2026): green dollar at the top left of every card of a unit that brings money (worker, extortionist, smuggler) */
+#bars .hb-u .hb-usd{position:absolute;left:3px;top:3px;width:24px;height:24px;z-index:3;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 0 6px rgba(70,255,130,.45))}
+#bars .hb-u .hb-usd svg{display:block;width:100%;height:100%}
+#bars .hb-u .hb-usd .u-c{fill:#0b2a16;stroke:#5dff95;stroke-width:1.6}
+#bars .hb-u .hb-usd .u-r{fill:#14482a;stroke:#2fbf62;stroke-width:.8}
+#bars .hb-u .hb-usd .u-s{fill:none;stroke:#8dffb6;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#bars .hb-u.hb-money .hb-count{left:30px}

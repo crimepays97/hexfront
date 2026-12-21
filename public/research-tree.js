@@ -31,7 +31,7 @@ export const TREES = {
   ],
   cartel: [
     n('schmier', 'street', 1, 400_000, [], ['Schmiergeld-Netz', 'Bribe network'], ['+60 $/s je gehaltenem Haus (höchstens +3.000 $/s).', '+60 $/s per held house (at most +3,000 $/s).']),
-    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Schutzgelderpresser kassieren 350 statt 250 $/s.', 'Racketeers collect 350 instead of 250 $/s.']),
+    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Erpresser kassieren 350 statt 250 $/s.', 'Racketeers collect 350 instead of 250 $/s.']),
     n('konto', 'hoard', 1, 500_000, [], ['Schwarzgeld-Konto', 'Black money account'], ['Zins: +0,15 % des Kontostands pro Sekunde\nHöchstens +2.000 $/s', 'Interest: +0.15 % of the balance per second\nAt most +2,000 $/s']),
     n('fracht', 'hoard', 2, 300_000, ['konto'], ['Doppelte Fracht', 'Double freight'], ['Diamantensplitter des Schmugglers beim Durchbruch 50 % mehr wert (15.000 statt 10.000 $)\nSchmuggler +10 Tempo', "The smuggler's diamond shards are worth 50 % more on breakthrough (15,000 instead of 10,000)\nSmuggler +10 speed"]),
     n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto', 'killer'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Bestell-Limit +5 Plätze\nErpresser 500 $/s\nSchmiergeld +100 $/s je Haus\nZins bis +3.000 $/s\nHoodlums steigen nach drei Kills zum Sicario auf (Lebenszeit beginnt neu)', 'Deployment limit +5 places\nRacketeers 500 $/s\nBribes +100 $/s per house\nInterest up to +3,000 $/s\nHoodlums rise to Sicarios after three kills (life timer restarts)'], 'top'),

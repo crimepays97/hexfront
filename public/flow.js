@@ -27,7 +27,9 @@ export function vsUpdate(m) {
       vsEl.classList.add('both');
       vsEl.querySelectorAll('.vs-s').forEach((c) => c.classList.add('rdy'));
       if (!vsEl.__leave) { // gone when the flash has played (a busy browser may start the animation late), at the latest after LAUNCH_MS
-        const el = vsEl, done = () => { clearTimeout(el.__leave); el.remove(); if (vsEl === el) { vsEl = null; vsKey = ''; } };
+        const el = vsEl, gone = () => { el.remove(); if (vsEl === el) { vsEl = null; vsKey = ''; } };
+        // the flash fades out (class leaving) while the screen behind it (the faction pick) fades in: the pick stays hidden until then (Bene 22.12.2026)
+        const done = () => { if (el.__out) return; clearTimeout(el.__leave); el.__out = setTimeout(gone, 560); el.classList.add('leaving'); };
         el.__leave = setTimeout(done, LAUNCH_MS);
         el.querySelector('.vs-flash')?.addEventListener('animationend', () => setTimeout(done, 120), { once: true });
       }

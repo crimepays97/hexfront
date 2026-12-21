@@ -10,7 +10,7 @@ import { buildBomb } from './nuke-fx.js';
 import { current, teamShades } from './colors.js';
 
 const W0 = 220, H0 = 118; // css pixels of the canvas (the pop of a card)
-const PW = 138, PH = 86; // a card picture: the shape of the picture area of a card
+const PW = 140, PH = 100; // a card picture: the shape of the picture area of a card (about 104 x 74 css pixels, Bene 22.12.2026: the model fills it as far as it fits)
 const POW = 280, POH = 400; // the poster over a whole card of the units overview (units-menu.js): its shape
 let shadowT = null;
 const shadowTex = () => { // a dark soft spot (radial gradient, alpha)
@@ -265,11 +265,21 @@ export function createCardModel(opts = {}) {
         box.min.set(at.x - half, at.y, at.z - half); box.max.set(at.x + half, at.y + half * (key === 'oil' || key === 'sat' ? 1.5 : 1), at.z + half);
         box.getSize(size);
       }
-      const d = ((size.length() / 2) * fit) / Math.sin((view.fov * Math.PI) / 360); // soldiers closer: head, torso and weapon
+      // the model as large as it fits (Bene 22.12.2026): the distance is the smallest at which all eight corners of the box lie inside the picture, with a small margin;
+      // the name lies over the lower fifth of the picture, so the model sits in the upper part
       box.getCenter(mid);
-      if (m.k === 'sol') mid.y += size.y * 0.14;
-      const up = x?.site ? 0.5 : 0.3;
-      view.position.set(mid.x + Math.cos(turn) * Math.cos(up) * d, mid.y + Math.sin(up) * d, mid.z + Math.sin(turn) * Math.cos(up) * d);
+      if (m.k === 'sol') mid.y += size.y * 0.04;
+      const up = x?.site ? 0.5 : 0.3, dirv = new THREE.Vector3(Math.cos(turn) * Math.cos(up), Math.sin(up), Math.sin(turn) * Math.cos(up)), fwd = dirv.clone().negate();
+      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), upv = new THREE.Vector3().crossVectors(right, fwd).normalize();
+      const ty = Math.tan((view.fov * Math.PI) / 360), tx = ty * view.aspect, usable = 0.78, margin = 0.94; // usable: the share of the height above the name
+      let d = 0;
+      for (let i = 0; i < 8; i++) {
+        const c = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(mid);
+        const px = c.dot(right), py = c.dot(upv), pz = c.dot(dirv);
+        d = Math.max(d, Math.abs(px) / (tx * margin) + pz, Math.abs(py) / (ty * usable * margin) + pz);
+      }
+      view.position.copy(mid).addScaledVector(dirv, d);
+      mid.addScaledVector(upv, -2 * d * ty * (0.5 - usable / 2));
       view.lookAt(mid);
       if (sized !== 'card') { if (sized === 'poster') r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(PW, PH, false); sized = 'card'; } // resized only when the kind changes: a resize of the big canvas back and forth cost 60 to 130 ms for every picture
       r.render(one, view);

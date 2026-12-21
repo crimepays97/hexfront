@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createRt, rtAdvance, rtApply, RT } from "../public/rt.js";
 import { cardPrice, chipPrice, placesOf, TIER } from "../public/rt-cards.js";
-import { simUnit, UNITS, armorOf, BMB, REPAIRABLE, AIRFIELD, airPlace } from "../public/sim.js";
+import { simUnit, UNITS, armorOf, penOf, BMB, REPAIRABLE, AIRFIELD, airPlace } from "../public/sim.js";
 
 const world = (facs = ["aegis", "cartel"]) => {
   const b = createRt(3, { factions: facs, houses: false }); b.money = [9e8, 9e8]; b.oil = [9999, 9999]; b.chips = [999, 999];
@@ -69,7 +69,7 @@ describe("Bomber", () => {
     b.drops = mas.map((m, i) => ({ x0: m.x - offs[i], y0: m.y, x1: m.x - offs[i], y1: m.y, t: 0, T: 0.01, team: 0, src: bm.id }));
     const hp0 = mas.map((m) => m.hp);
     rtAdvance(b, b.tick + 1, []);
-    expect(mas.map((m, i) => Math.round(hp0[i] - m.hp))).toEqual([500 - armorOf("mas"), 500 - armorOf("mas"), 0]); // Panzerung (Ben 21.12.2026)
+    expect(mas.map((m, i) => Math.round(hp0[i] - m.hp))).toEqual([500 - Math.max(0, armorOf("mas") - penOf("bmb")), 500 - Math.max(0, armorOf("mas") - penOf("bmb")), 0]); // Panzerung (Ben 21.12.2026) minus the bomber's Durchschlag (Bene 23.12.2026: 20 cancels 20)
   });
   it("never hurts its own side or aircraft", () => {
     const b = world();

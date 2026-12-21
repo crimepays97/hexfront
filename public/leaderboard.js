@@ -1,5 +1,5 @@
 // leaderboard.js - Rangliste (Kampfkraft) im Hauptmenue. Daten: /api/leaderboard (src/stats.ts leaderboard()). Rechnung: rank.js.
-import { RANK } from './rank.js';
+import { RANK, shownRating } from './rank.js';
 const TXT = {
   de: { title: 'Rangliste', close: 'Schließen', loading: 'Lade …', fail: 'Die Rangliste konnte nicht geladen werden.', place: 'Platz', player: 'Spieler', power: 'Kampfkraft', wl: 'Siege : Niederlagen', games: 'Spiele', empty: 'Noch niemand in der Rangliste.',
     me: 'Du', placing: (n, t) => `Platzierung: noch ${n} von ${t} Ranked-Spielen, dann stehst du in der Rangliste.`, you: (r, p, g) => `Deine Kampfkraft: ${r} · Platz ${p} · ${g} Ranked-Spiele`,
@@ -32,8 +32,8 @@ export async function openBoard(lang) {
     const d = await r.json();
     if (!page) return;
     const me = d.me;
-    const mine = !me ? '' : me.place == null ? `<p class="lb-me">${esc(t.placing(me.need, RANK.placement))}</p>` : `<p class="lb-me">${esc(t.you(me.rating, me.place, me.games))}</p>`;
-    const rows = d.rows.map((x) => `<tr class="${x.uid === d.uid ? 'lb-self' : ''}"><td>${x.place}</td><td>${x.avatar ? `<img src="${esc(x.avatar)}" alt="" width="20" height="20"> ` : ''}${esc(x.name)}${x.uid === d.uid ? ` <small>(${esc(t.me)})</small>` : ''}</td><td><b>${x.rating}</b></td><td>${x.wins} : ${x.losses}</td><td>${x.games}</td></tr>`).join('');
+    const mine = !me ? '' : me.place == null ? `<p class="lb-me">${esc(t.placing(me.need, RANK.placement))}</p>` : `<p class="lb-me">${esc(t.you(shownRating(me.rating), me.place, me.games))}</p>`;
+    const rows = d.rows.map((x) => `<tr class="${x.uid === d.uid ? 'lb-self' : ''}"><td>${x.place}</td><td>${x.avatar ? `<img src="${esc(x.avatar)}" alt="" width="20" height="20"> ` : ''}${esc(x.name)}${x.uid === d.uid ? ` <small>(${esc(t.me)})</small>` : ''}</td><td><b>${shownRating(x.rating)}</b></td><td>${x.wins} : ${x.losses}</td><td>${x.games}</td></tr>`).join('');
     body.innerHTML = mine + (rows
       ? `<div class="sv-scroll"><table class="sv-t lb-t"><thead><tr><th>${esc(t.place)}</th><th>${esc(t.player)}</th><th>${esc(t.power)}</th><th>${esc(t.wl)}</th><th>${esc(t.games)}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="lb-n">${esc(t.total(d.total))}</p>`
       : `<p class="sv-none">${esc(t.empty)}</p>`);

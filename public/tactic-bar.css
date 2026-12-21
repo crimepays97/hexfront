@@ -1,0 +1,46 @@
+/* tactic-bar.css - the small bar under the 20 s ticker (tactic-bar.js). UI cyan only through the hsl rule (colors.js: --ui-dh, --ui-sat). */
+#tmbar{position:fixed;z-index:4;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 8px 5px;font-family:ShareTechMono,ui-monospace,monospace;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 94%);background:hsl(calc(195 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 10% / 0.72);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.45);user-select:none}
+#tmbar[hidden]{display:none}
+#tmbar .tb-head{font-size:11px;line-height:13px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 3px rgba(0,0,0,.8)}
+#tmbar .tb-btns{display:flex;gap:6px}
+#tmbar .tb-b{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-width:46px;height:28px;padding:0 8px;cursor:pointer;font:inherit;color:inherit;background:hsl(calc(195 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 16% / 0.7);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.35)}
+#tmbar .tb-b:hover{border-color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 70% / 0.9)}
+#tmbar .tb-b.tb-on{background:hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 40% / 0.8);border-color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 78%);box-shadow:0 0 8px hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 70% / 0.55)}
+#tmbar .tb-k{font-style:normal;font-size:11px;opacity:.7}
+#tmbar .tb-n{font-size:12px;line-height:1;color:hsl(calc(45 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 72%)}
+#tmbar.tb-dis{opacity:.5}
+#tmbar .tb-b.tb-off{cursor:default;opacity:.55}
+#tmTip{position:fixed;z-index:60;transform:translateX(-50%);display:flex;flex-direction:column;gap:2px;max-width:250px;padding:6px 9px;font:12px/1.35 ShareTechMono,ui-monospace,monospace;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 94%);background:hsl(calc(195 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 8% / 0.94);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.6);pointer-events:none}
+#tmTip[hidden]{display:none}
+#tmTip b{font-size:13px;letter-spacing:.06em}
+#tmTip .tt-key{font-size:11px;opacity:.65}
+#tmTip i{font-style:normal;font-size:11px;opacity:.6}
+
+/* V536 (Bene 22.12.2026): Strategie-Leiste im Look der Spielmenues (dunkle Schieferplatte, Goldrand, Goldtitel) */
+#tmbar{font-family:Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;color:#f1e6c9;background:linear-gradient(180deg,rgba(28,27,25,.94),rgba(14,15,17,.96));border:1px solid rgba(196,150,62,.5);border-top:2px solid rgba(196,150,62,.95);border-radius:3px;box-shadow:0 8px 20px rgba(0,0,0,.5);padding:3px 9px 6px}
+#tmbar .tb-head{font:700 12px/16px Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;letter-spacing:.16em;color:#ffd98a}
+#tmbar .tb-b{height:30px;border-radius:2px;background:radial-gradient(ellipse at 50% 30%,#364150 0,#1f2630 70%);border:1px solid rgba(255,255,255,.14);color:#e8dcb8}
+#tmbar .tb-b:hover{border-color:#ffd98a;color:#fff2c8}
+#tmbar .tb-b.tb-on{background:radial-gradient(ellipse at 50% 30%,#6a5a2c 0,#3a3018 75%);border-color:#ffd98a;color:#fff2c8;box-shadow:0 0 9px rgba(255,200,90,.5),inset 0 0 0 1px rgba(255,217,138,.5)}
+#tmbar .tb-n{color:#ffd479}
+#tmTip{font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f1e6c9;background:rgba(14,15,17,.96);border:1px solid rgba(196,150,62,.6);border-top:2px solid #c4963e}
+#tmTip b{color:#ffd98a}
+#tmbar .tb-head{font-size:14px;line-height:18px}
+#tmbar .tb-b{height:34px;min-width:54px;font-size:15px}
+#tmbar .tb-k{font-size:14px;opacity:.9}
+#tmbar .tb-n{font-size:15px}
+#tmTip{font-size:14px;max-width:290px}
+#tmTip b{font-size:16px}
+/* V539: 15 % kleiner, Schrift 15 % groesser (ohne Zoom, die Lage kommt per Skript) */
+@media (min-width:821px){
+  #tmbar{padding:2px 8px 5px}
+  #tmbar .tb-head{font-size:16px;line-height:20px}
+  #tmbar .tb-b{height:34px;min-width:58px;padding:0 7px;font-size:17px}
+  #tmbar .tb-k{font-size:16px}
+  #tmbar .tb-n{font-size:17px}
+  #tmTip{font-size:16px;max-width:320px}
+  #tmTip b{font-size:18px}
+}
+@media (min-width:821px){
+  #tmbar .tb-b{height:34px;min-width:54px}
+}

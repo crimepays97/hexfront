@@ -5,7 +5,7 @@ import { facMods, logoSvg } from './factions.js';
 import { RT, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
 import { RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
-import { esc, num, priceK } from './hotbar.js';
+import { esc, num, priceK, usdMark } from './hotbar.js';
 import { tradeWindow, pctOf, sellPlan, pinBtn } from './trade-win.js';
 
 const T = {
@@ -27,11 +27,11 @@ const price = (key, ctx) => (key === 'oil' ? RT.oilCost[0] : ctx?.prices?.[key] 
 
 /** The worker card: it stands first in the Tier I row of the unit bar (hotbar.js `ctx.lead`), bought once like before. */
 export function workerCard(ctx) {
-  const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n - (ctx.free || 0));
+  const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n - (ctx.free || 0), ctx.faction);
   const off = !ctx.live || full || ctx.money < cost;
   const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${ctx.lang === 'de' ? 'Öl' : 'oil'}` : t.hire(num(RT.workerPay, ctx.lang));
-  const worker = `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
-    `<span class="hb-art"></span><span class="hb-img">${icon('worker', { size: 26 })}</span><span class="hb-name">${esc(t.worker)}</span><span class="hb-price">${full ? '✓' : priceK(cost, ctx.lang)}</span>${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
+  const worker = `<button type="button" class="hb-card hb-u hb-money${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
+    `<span class="hb-art"></span><span class="hb-img">${icon('worker', { size: 26 })}</span><span class="hb-name">${esc(t.worker)}</span><span class="hb-price">${full ? '✓' : priceK(cost, ctx.lang)}</span>${usdMark}${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
   return worker;
 }
 
@@ -45,7 +45,7 @@ export function yardbar(ctx) {
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
   const hq = `<button type="button" class="hb-card hb-u hb-hq hb-on" data-hq="1" aria-label="${esc(t.hqName + ' · ' + t.hqSub)}"><span class="hb-art"></span><span class="hb-img">${logoSvg(ctx.faction)}</span><span class="hb-name">${esc(t.hqName)}</span><span class="hb-price">${esc(t.hqSub)}</span></button>`; // the head quarters stands first, set apart: opens the research (Ben 19.12.2026)
-  return hq + BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel') && (key !== 'chip' || (ctx.faction !== 'cartel' && ctx.faction !== 'krasny'))).map((key) => { // the drug lab belongs to the Cartel alone
+  return hq + BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel') && (key !== 'chip' || (ctx.faction !== 'cartel' && ctx.faction !== 'krasny' && ctx.faction !== 'freedom'))).map((key) => { // the drug lab belongs to the Cartel alone
     const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key, ctx));
     const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : key === 'air' && has ? `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}` : key === 'fact' && has ? `${ctx.factLv || 1}/${RT.factMax}` : key === 'meth' && has ? `${ctx.methLv || 1}/${RT.methMax}` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'chip' ? t.level(ctx.chipLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key, ctx), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key, ctx) ? t.need : t.build;
@@ -57,7 +57,7 @@ export function yardCards(ctx) {
 /** Click on a building card -> { type:'build', key } | { type:'open', key } | null. */
 export function yardClick(ctx, key) {
   if (!ctx.live) return null;
-  if (key === 'worker') return (ctx.workers || 0) < RT.maxWorkers && ctx.money >= workerPrice((ctx.workers || 0) - (ctx.free || 0)) ? { type: 'worker' } : null;
+  if (key === 'worker') return (ctx.workers || 0) < RT.maxWorkers && ctx.money >= workerPrice((ctx.workers || 0) - (ctx.free || 0), ctx.faction) ? { type: 'worker' } : null;
   if (!BUILDINGS.includes(key) || ctx.works?.[key]) return null;
   if (built(ctx, key)) return { type: 'open', key };
   return ctx.money >= price(key, ctx) ? { type: 'build', key } : null;
@@ -101,8 +101,8 @@ export function yardWindow(ctx, key) {
   if (key === 'oil' || key === 'chip') return tradeWindow(ctx, key); // one layout for both (trade-win.js, Ben 19.12.2026)
   if (key === 'chipOld') {
     const next = RT.chipCost[ctx.chipLv], lv = ctx.chipLv;
-    return `${head}<p>${esc(t.chipOut(dec2(RT.chipRate[lv], ctx.lang)))} · ${esc(t.chipHave(Math.floor(ctx.chips ?? 0)))}</p>` +
-      (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(lv + 1)} (+${dec2(RT.chipRate[lv + 1] - RT.chipRate[lv], ctx.lang)} ${ctx.lang === 'de' ? 'Chips/s' : 'chips/s'}) · ${num(next, ctx.lang)} $`, ctx.money < next || !ctx.live)) +
+    return `${head}<p>${esc(t.chipOut(dec2(RT.chipRate[lv] * facMods(ctx.faction).chipMul, ctx.lang)))} · ${esc(t.chipHave(Math.floor(ctx.chips ?? 0)))}</p>` +
+      (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(lv + 1)} (+${dec2((RT.chipRate[lv + 1] - RT.chipRate[lv]) * facMods(ctx.faction).chipMul, ctx.lang)} ${ctx.lang === 'de' ? 'Chips/s' : 'chips/s'}) · ${num(next, ctx.lang)} $`, ctx.money < next || !ctx.live)) +
       `<div class="yw-row">${button('sell', `${ctx.lang === 'de' ? `${RT.sellLot} Chips verkaufen` : `Sell ${RT.sellLot} chips`} · +${num(RT.sellLot * RT.chipPrice, ctx.lang)} $`, Math.floor(ctx.chips ?? 0) < RT.sellLot)}${button('sellAll', t.all, Math.floor(ctx.chips ?? 0) < 1)}</div>`;
   }
   if (key !== 'oil') return `${head}<p>${esc(t.later)}</p>`;

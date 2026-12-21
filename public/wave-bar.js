@@ -1,0 +1,99 @@
+// wave-bar.js - the wave symbols at the right edge of the unit menu (Bene 22.12.2026): every spawning wave gets a small symbol, newest on top, the older ones move down.
+// A click selects all units of that wave that are still alive (then the strategy keys 1/2/3 and the tactic bar act on them); the bar in the symbol shows the health of the
+// whole wave: the tier points of all its units (tierPoints, 1 for units without tier) minus the ones already lost. Pure functions first (test/wave-bar.test.ts), then the DOM part.
+import { tierPoints, RT } from './rt.js';
+import { tacOf, tacOk } from './tactics.js';
+import { uiIcon, uiStance } from './ui-icons.js';
+
+/** The waves of a team that still have living units, newest first. b.waves[team] = [{t: tick of the spawn, n: units, p: tier points}] (rt.js spawnQueue); the units carry born = t. */
+export function waveList(b, team) {
+  const recs = b.waves?.[team];
+  if (!recs?.length) return [];
+  const live = new Map();
+  for (const u of b.units) {
+    if (u.team !== team || u.dead || u.home || u.born === undefined) continue;
+    let w = live.get(u.born);
+    if (!w) live.set(u.born, w = { ids: [], pts: 0, modes: [0, 0, 0] });
+    w.ids.push(u.id); w.pts += tierPoints(u) || 1;
+    if (tacOk(u)) w.modes[tacOf(u)]++;
+  }
+  const out = [];
+  for (const r of recs) {
+    const w = live.get(r.t);
+    if (!w) continue;
+    const used = w.modes.filter((c) => c > 0).length;
+    out.push({ t: r.t, num: Math.max(1, Math.round(r.t / RT.ticks)), ids: w.ids, alive: w.pts, total: Math.max(r.p, w.pts), n: w.ids.length, left: Math.max(0, Math.min(1, 1 - (b.tick - r.t) / (RT.lifeCycles * RT.ticks))), mode: used === 1 ? w.modes.findIndex((c) => c > 0) : used > 1 ? null : -1 });
+  }
+  return out.reverse();
+}
+
+/** 0 none, 1 some, 2 all of the wave's living units are in the selection. */
+export const waveSelState = (w, sel) => { let n = 0; for (const id of w.ids) if (sel.has(id)) n++; return n === 0 ? 0 : n === w.ids.length ? 2 : 1; };
+
+const TXT = {
+  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann Taste 1/2/3 oder die Leiste für die Strategie · Rechtsklick: Strategie der Welle wählen · Doppelklick: Kamera zur Welle', modes: ['Neutral', 'Verteidigung', 'Angriff'], menu: 'Strategie der Welle' },
+  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then key 1/2/3 or the bar for the strategy · right click: choose the strategy of the wave · double click: camera to the wave', modes: ['Neutral', 'Defense', 'Attack'], menu: 'Strategy of the wave' },
+};
+/** The glyph of a wave: three small figures in a row (a squad), drawn like the stat icons. */
+const GLYPH = uiIcon('wave', 18, 'wv-g');
+
+/** createWaveBar({ lang, onPick(wave, add) }) -> { el, update(list, sel, lang) }; the bar only rewrites its HTML when something it shows has changed. */
+/** Average position of the living units of a wave ({x,y}), null when none is left. */
+export function waveCenter(units, w) {
+  const ids = new Set(w.ids); let n = 0, x = 0, y = 0;
+  for (const u of units) if (ids.has(u.id) && !u.dead && !u.home) { n++; x += u.x; y += u.y; }
+  return n ? { x: x / n, y: y / n } : null;
+}
+
+export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {
+  const el = document.createElement('div');
+  el.id = 'wavebar'; el.hidden = true; el.setAttribute('role', 'group');
+  let sig = '', waves = [], last = null;
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-wt]');
+    if (!b) return;
+    const w = waves.find((x) => x.t === +b.dataset.wt);
+    if (w) { last = w; onPick(w, e.shiftKey); }
+  });
+  el.addEventListener('dblclick', (e) => { // double click: the camera jumps to the average position of the wave
+    const b = e.target.closest('[data-wt]');
+    const w = (b && waves.find((x) => x.t === +b.dataset.wt)) || last;
+    if (w && onJump) onJump(w);
+  });
+  // right click: a small menu to the right of the wave with the three strategies for this wave (Bene 22.12.2026)
+  let menu = null, menuWave = null, L0 = 'de';
+  const closeMenu = () => { if (menu) { menu.remove(); menu = null; menuWave = null; } };
+  el.addEventListener('contextmenu', (e) => {
+    const b = e.target.closest('[data-wt]');
+    if (!b || !onMode) return;
+    e.preventDefault(); closeMenu();
+    const w = waves.find((x) => x.t === +b.dataset.wt);
+    if (!w) return;
+    menuWave = w; menu = document.createElement('div'); menu.id = 'wavemenu'; menu.setAttribute('role', 'menu');
+    const T = TXT[L0];
+    menu.innerHTML = `<i class="wm-h">${T.menu}</i>` + [0, 1, 2].map((m) => `<button type="button" role="menuitem" class="wm-b${w.mode === m ? ' wm-on' : ''}" data-wm="${m}">${uiStance(m, 16)}<span>${T.modes[m]}</span><kbd>${m === 0 ? 1 : m === 1 ? 2 : 3}</kbd></button>`).join('');
+    document.body.appendChild(menu);
+    const r = b.getBoundingClientRect();
+    menu.style.left = `${Math.round(r.right + 4)}px`; menu.style.top = `${Math.round(Math.min(r.top, innerHeight - menu.offsetHeight - 6))}px`;
+    menu.addEventListener('click', (ev) => { const mb = ev.target.closest('[data-wm]'); if (mb && menuWave) { onMode(menuWave, +mb.dataset.wm); closeMenu(); } });
+    menu.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  });
+  addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.target)) closeMenu(); }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  addEventListener('blur', closeMenu);
+  return {
+    el,
+    update(list, sel, lg) {
+      const L = lg === 'en' ? 'en' : 'de', T = TXT[L]; L0 = L;
+      const s = `${L}|` + list.map((w) => `${w.t}:${w.n}:${Math.round((100 * w.alive) / w.total)}:${w.mode}:${waveSelState(w, sel)}:${Math.round(w.left * 100)}`).join(',');
+      if (s === sig) return;
+      sig = s; waves = list;
+      el.hidden = !list.length;
+      el.innerHTML = list.map((w) => {
+        const f = Math.max(0, Math.min(1, w.alive / w.total)), hue = Math.round(f * 110), st = waveSelState(w, sel);
+        const mi = w.mode > 0 ? `<i class="wv-m">${uiStance(w.mode, 12)}</i>` : '';
+        return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" title="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} % · ${T.left(Math.round(w.left * RT.lifeCycles * 20))}&#10;${T.tip}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span><span class="wv-life" aria-label="${T.life}"><span style="width:${Math.round(w.left * 100)}%"></span></span></button>`;
+      }).join('');
+    },
+  };
+}

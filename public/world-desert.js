@@ -129,7 +129,9 @@ function dune(k, x, y, z, L, Wd, H, ang, r) { // a crescent dune (barchan): a lo
 
 
 /** The land outside the fence. k: the numbers of render3d.js (HX, HZ half sizes of the island in world units, Q). py: height of the plain. */
+const TRANSITION = !(typeof location !== 'undefined' && /[?&]edge=0/.test(location.search)); // sand drifts and rubble along the fence; ?edge=0 switches them off
 const DUNES = false; // true = the crescent dunes outside the fence
+const DRIFTS = false; // true = the sand drifts (dune waves) all round the field
 export function buildOutskirts(k, py) {
   const S = k.Q * 0.01, U = 1 / S, HX = k.HX * U, HZ = k.HZ * U, group = new THREE.Group(), r = rng(9001), R = (a, b) => a + r() * (b - a);
   const kitN = stripKit(S, 30 * U), kitF = stripKit(S, 30 * U), WM = PL.windMaterial(); // near the fence things throw shadows; further out they do not (the shadow map ends there, and it saves a third of its triangles)
@@ -139,6 +141,29 @@ export function buildOutskirts(k, py) {
   for (let i = 0; i < 34; i++) { // dunes: small ones near the fence, big ones further out (off since 16.12.: Ben found them ugly; the random stream below stays the same)
     const far = i > 13, [x, y] = ring(far ? 26 * U : 9 * U, far ? 120 * U : 30 * U), L = far ? R(1400, 3400) : R(600, 1300), a = L * R(1.3, 1.9), h = L * R(0.075, 0.11), ang = 0.35 + R(-0.2, 0.2);
     if (DUNES) dune(kitF, x, y, 0.4, L * 1.25, a, h, ang, r);
+  }
+  // the edge of the field is natural (Bene 23.12.2026, instead of the barbed-wire fence): all the way round a continuous band of sand drifts, boulders and rubble, dry shrubs, agaves,
+  // bushes and now and then a group of palms, thinning out into the land. TRANSITION = false (?edge=0): none of it. The fence itself only shows with ?fence=1 (desert3d.js).
+  if (TRANSITION) {
+    const tr = rng(7117), T = (lo, hi) => lo + tr() * (hi - lo), sd = () => rng((tr() * 4294967296) >>> 0);
+    const P = 4 * (HX + HZ), STEP = 1.7 * U;
+    const at = (s, o) => { // s: way round the field (0..P), o: distance outwards (kit units); returns the point and the angle that turns a drift's back to the outside
+      s = ((s % P) + P) % P;
+      if (s < 2 * HX) return { x: -HX + s, y: HZ + o, ang: -Math.PI / 2 };
+      s -= 2 * HX; if (s < 2 * HZ) return { x: HX + o, y: HZ - s, ang: Math.PI };
+      s -= 2 * HZ; if (s < 2 * HX) return { x: HX - s, y: -HZ - o, ang: Math.PI / 2 };
+      s -= 2 * HX; return { x: -HX - o, y: -HZ + s, ang: 0 };
+    };
+    let palm = 0;
+    for (let s = 0; s < P; s += STEP * T(0.7, 1.3)) {
+      const q = (o) => at(s + T(-0.5, 0.5) * STEP, o * U);
+      if (tr() < 0.6) { const e = q(T(-0.1, 1.4)), L = T(1.6, 3.2) * U, W = T(3, 7) * U, H = T(0.2, 0.5) * U, an = e.ang + T(-0.25, 0.25); if (DRIFTS) dune(K2(e.x, e.y), e.x, e.y, 0.3, L, W, H, an, tr); } // sand drift (off since 21.12.: Ben, the dune waves round the map; the random stream stays the same)
+      { const e = q(T(-0.3, 1.8)); PL.rocks(K2(e.x, e.y), e.x, e.y, 5 + Math.floor(tr() * 9), T(4, 11), sd()); } // rubble and stones
+      if (tr() < 0.35) { const e = q(T(0.2, 2.4)); PL.rocks(K2(e.x, e.y), e.x, e.y, 6 + Math.floor(tr() * 6), T(14, 30), sd()); } // a heap of boulders
+      const u = tr(), e = q(T(0.1, 3.2));
+      if (u < 0.34) PL.dryShrub(K2(e.x, e.y), e.x, e.y, sd(), 1 + tr() * 0.9); else if (u < 0.5) PL.agave(K2(e.x, e.y), e.x, e.y, sd(), 1 + tr() * 0.6); else if (u < 0.6) PL.opuntia(K2(e.x, e.y), e.x, e.y, sd(), 1 + tr() * 0.5); else if (u < 0.72) PL.bush(K2(e.x, e.y), e.x, e.y, sd(), 1.2 + tr() * 0.8); else if (u < 0.92) PL.grassPatch(K2(e.x, e.y), e.x, e.y, 40 + tr() * 60, 3 + Math.floor(tr() * 5), sd());
+      if (s > palm) { palm = s + T(22, 44) * U; const e2 = q(T(1, 3.5)); PL.grove(K2(e2.x, e2.y), e2.x, e2.y, sd(), 1.2); PL.grassPatch(K2(e2.x, e2.y), e2.x, e2.y, 120, 10, sd()); } // a group of palms every 20 to 40 units
+    }
   }
   for (let i = 0; i < 70; i++) { const [x, y] = ring(2.5 * U, 60 * U); PL.rocks(K2(x, y), x, y, 4 + Math.floor(r() * 9), r() < 0.3, rng((r() * 4294967296) >>> 0)); } // stone fields
   for (let i = 0; i < 640; i++) { // dry plants, thinning out with the distance

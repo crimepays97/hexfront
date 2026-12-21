@@ -1,0 +1,58 @@
+// Minimap (ui2): a small top-down 2D drawing of the field, outlines only. Own units are glowing dots in the own colour (heavier unit = bigger dot),
+// revealed enemies pop up red, the fogged half is dimmed with soft holes where the own units see. Display only: it reads the state, it changes nothing.
+import { RT } from './rt.js';
+
+const W = 232, H = 103, K = 2; // CSS size of the drawing and the pixel ratio of the canvas
+let el = null, cv = null, g = null, last = 0, fogCv = null, fogAt0 = 0;
+
+export function createMinimap() {
+  if (el) return el;
+  el = document.createElement('div'); el.id = 'mini'; el.hidden = true;
+  const w = document.createElement('div'); w.className = 'mapw';
+  cv = document.createElement('canvas'); cv.width = W * K; cv.height = H * K; g = cv.getContext('2d');
+  const strip = document.createElement('div'); strip.className = 'strip'; strip.id = 'ministrip';
+  const lb = document.createElement('span'); lb.className = 'lb'; strip.append(lb);
+  w.append(cv); el.append(w, strip);
+  (document.getElementById('hud') || document.body).append(el);
+  return el;
+}
+
+const weight = (u) => 1.2 + Math.min(3.4, Math.sqrt(u.mh || u.hp || 100) / 18);
+
+/** ctx: { b, L (visible units), me, fogAt, own, foe, lang } */
+export function drawMinimap(ctx) {
+  if (!el) return;
+  const { b, L, me } = ctx;
+  const show = !!b && !!L && document.body.classList.contains('ui2');
+  el.hidden = !show;
+  const lb = el.querySelector('.lb'); const t = ctx.lang === 'de' ? 'ANSICHT' : 'VIEW'; if (lb && lb.textContent !== t) lb.textContent = t;
+  if (!show) return;
+  const now = performance.now(); if (now - last < 180) return; last = now;
+  const sx = (x) => (x / RT.w) * (W - 8) + 4, sy = (y) => (y / RT.h) * (H - 8) + 4;
+  g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, W, H);
+  // field
+  g.fillStyle = '#17120a'; g.fillRect(sx(0), sy(0), sx(RT.w) - sx(0), sy(RT.h) - sy(0));
+  g.strokeStyle = '#8a6a35'; g.lineWidth = 1; g.strokeRect(sx(0) + .5, sy(0) + .5, sx(RT.w) - sx(0) - 1, sy(RT.h) - sy(0) - 1);
+  g.strokeStyle = 'rgba(138,106,53,.35)'; g.beginPath(); g.moveTo(sx(RT.w / 2), sy(0)); g.lineTo(sx(RT.w / 2), sy(RT.h)); g.stroke();
+  // houses: outlines, filled thin in the colour of the holder
+  const h = b.hz;
+  if (h && h.bb) for (let k = 0; k < h.bb.length; k++) {
+    const bb = h.bb[k], o = h.own[k], x = sx(bb[0]), y = sy(bb[2]), w = Math.max(2, sx(bb[1]) - x), hh = Math.max(2, sy(bb[3]) - y);
+    g.strokeStyle = o < 0 ? 'rgba(200,180,130,.45)' : o === me ? ctx.own : ctx.foe; g.lineWidth = o < 0 ? 1 : 1.3;
+    if (o >= 0) { g.globalAlpha = .22; g.fillStyle = g.strokeStyle; g.fillRect(x, y, w, hh); g.globalAlpha = 1; }
+    g.strokeRect(x + .5, y + .5, w, hh);
+  }
+  // fog: the dimmed half with soft holes, drawn on a coarse grid
+  if (ctx.fogAt) {
+    const cw = 28, ch = 13, cx = (RT.w / cw), cy = (RT.h / ch);
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+      const v = ctx.fogAt((i + .5) * cx, (j + .5) * cy);
+      if (v > .02) { g.fillStyle = `rgba(8,6,3,${(v * .6).toFixed(2)})`; g.fillRect(sx(i * cx), sy(j * cy), sx(cx) - sx(0) + .6, sy(cy) - sy(0) + .6); }
+    }
+  }
+  // units: enemies first so the own glow stays on top
+  const dot = (u, col, glow) => { const r = weight(u); g.fillStyle = col; g.shadowColor = glow; g.shadowBlur = glow ? 4 : 0; g.beginPath(); g.arc(sx(u.x), sy(u.y), r, 0, 6.2832); g.fill(); };
+  for (const u of L) if (u.team !== me && !u.dead) dot(u, '#ff4a3a', '#ff4a3a');
+  for (const u of L) if (u.team === me && !u.dead) dot(u, ctx.own, ctx.own);
+  g.shadowBlur = 0;
+}

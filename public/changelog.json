@@ -2,6 +2,817 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 567,
+      "date": "2026-12-23",
+      "live": true,
+      "sum": {
+        "de": "Das große Update seit V526: neue Oberfläche, Strategie-Modi, Embleme, Menüs und Geräusche, mehr Tempo im Gefecht und viele Werte angepasst.",
+        "en": "The big update since V526: new interface, strategy modes, emblems, menus and sounds, smoother big fights and many values tuned."
+      },
+      "items": [
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Strategie-Modi Neutral, Verteidigung, Angriff: Tasten 1/2/3, Rechtsklick auf Wellen-Symbole.",
+          "en": "Strategy modes Neutral, Defense, Attack: keys 1/2/3, right-click on wave icons."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Verteidiger warten in Deckung vor der Stadt und lugen kurz hervor.",
+          "en": "Defenders wait in cover in front of the town and peek out briefly."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Durchschlag hebt die Panzerung des Ziels auf (Tier III 10, Tier IV 20).",
+          "en": "Penetration cancels the target's armor (tier III 10, tier IV 20)."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Neue Oberfläche: Leiste oben, Kaufband mit Reitern, Wellenleiste, Minikarte.",
+          "en": "New interface: top bar, buy band with tabs, wave strip, minimap."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Neue Symbole für Geld, Rohstoffe, Strategie, Ansicht und Wellen.",
+          "en": "New icons for money, resources, strategy, view and waves."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Einheiten-, Gebäude-, Befestigungs- und Taktikmenü als Bildkarten mit Name und Preis.",
+          "en": "Unit, building, emplacement and tactics menus as picture cards with name and price."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Wellen-Symbole am Einheitenmenü: Klick wählt die Welle, Balken zeigen Leben und Lebensdauer.",
+          "en": "Wave icons at the unit menu: click selects the wave, bars show health and lifetime."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Geldanzeige größer; die Zeile Geld pro Sekunde bricht nicht mehr um.",
+          "en": "Money display larger; the money per second line no longer wraps."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Neue Fraktionsembleme: Schild, Raute, Zahnkranz und Tunnelportal.",
+          "en": "New faction emblems: shield, rhombus, cogwheel and tunnel portal."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Hauptmenü: Diashow aus 40 Action-Szenen, neue Schrift, Entwicklernachricht als Knopf.",
+          "en": "Main menu: slideshow of 40 action scenes, new lettering, developer note as a button."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Fraktionswahl: Action-Szene hinter jeder Karte, Logos im goldenen Schnitt.",
+          "en": "Faction pick: action scene behind each card, logos in the golden ratio."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Jede Fraktion hat eine eigene Base-Front, jedes Gebäude ist einzigartig.",
+          "en": "Every faction has its own base front, every building is unique."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Spielfeldrand natürlich: Geröll, Büsche und Palmen; die Sanddünenwellen sind entfernt.",
+          "en": "Natural map edge: rubble, bushes and palms; the sand dune waves are gone."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Taktik-Wahl: Action-Szenen hinter Luftschlag, EMP, Gunship und Atombombe.",
+          "en": "Tactics pick: action scenes behind airstrike, EMP, gunship and nuke."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Spielende: Die Generäle stoßen am Tisch über den Tisch hinweg an.",
+          "en": "Game end: the generals toast across the table."
+        },
+        {
+          "k": "new",
+          "cat": "sound",
+          "de": "Fahrgeräusche für Fahrzeuge, Todesschreie für Infanterie, echte Javelin-Geräusche.",
+          "en": "Engine sounds for vehicles, death screams for infantry, real Javelin sounds."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Scharfschütze, Ochotnik und Heckenschütze sind Tier II; Narco-Pickup kostet 300.000 $.",
+          "en": "Sniper, Ochotnik and Hedge Sniper are tier II; Narco pickup costs $300,000."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Babushka-Reichweite 1.450 statt 1.200; Elitesoldat 800 statt 750.",
+          "en": "Babushka range 1,450 instead of 1,200; Elite Soldier 800 instead of 750."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Schmuggler und Erpresser: Schaden 10 statt 15 je Schuss.",
+          "en": "Smuggler and Extortionist: damage 10 instead of 15 per shot."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Lebensdauer jeder Einheit 140 statt 160 Sekunden.",
+          "en": "Lifetime of every unit 140 instead of 160 seconds."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Rebellen: Panzerfaust 250 statt 300 Schaden; keine Chipfabrik mehr in der Leiste.",
+          "en": "Rebels: Panzerfaust 250 instead of 300 damage; no chip factory card any more."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Rebellen und Terra Firma: jeder weitere Arbeiter nur 5 % teurer; Terra Firma mit halben Chips.",
+          "en": "Rebels and Terra Firma: each extra worker only 5 % dearer; Terra Firma with half the chips."
+        },
+        {
+          "k": "fix",
+          "cat": "tech",
+          "de": "Flüssiger in großen Gefechten: Wegsuche viel schneller, Speicherleck behoben.",
+          "en": "Smoother in big fights: much faster pathfinding, memory leak fixed."
+        },
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Hauptmenü-Bilder als WebP, rund zehnmal kleiner: lädt schneller.",
+          "en": "Main menu images as WebP, about ten times smaller: loads faster."
+        },
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Rangliste: angezeigte Punkte fallen nie unter 100.",
+          "en": "Ranking: displayed points never fall below 100."
+        }
+      ]
+    },
+    {
+      "v": 565,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Rebellen: keine Chipfabrik mehr in der Leiste; Panzerfaust 250 statt 300 Schaden.",
+          "en": "Rebels: no chip factory card any more; Panzerfaust 250 damage instead of 300."
+        }
+      ]
+    },
+    {
+      "v": 566,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Rebellen: jeder weitere Arbeiter nur noch 5 % teurer (vorher 7,5 %).",
+          "en": "Rebels: each further worker is only 5 % dearer now (was 7.5 %)."
+        }
+      ]
+    },
+    {
+      "v": 564,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Terra Firma: Chipfabrik liefert halb so viele Chips, jeder weitere Arbeiter nur 5 % teurer.",
+          "en": "Terra Firma: chip factory makes half the chips, each further worker only 5 % dearer."
+        }
+      ]
+    },
+    {
+      "v": 563,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Hauptmenü-Bilder als WebP, rund zehnmal kleiner; hinter allen Kästen ein Weichzeichner.",
+          "en": "Main menu images as WebP, about ten times smaller; blur behind every text box."
+        }
+      ]
+    },
+    {
+      "v": 562,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "fix",
+          "cat": "ui",
+          "de": "Geldanzeige oben größer, die Zeile Geld pro Sekunde bricht nicht mehr um.",
+          "en": "Money display at the top is larger, the money-per-second line no longer wraps."
+        }
+      ]
+    },
+    {
+      "v": 561,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Elitesoldat: Reichweite 800 statt 750.",
+          "en": "Elite soldier: range 800 instead of 750."
+        }
+      ]
+    },
+    {
+      "v": 560,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "sound",
+          "de": "Javelin: echte Geräusche für Abschuss, Aufsteigen der Rakete und Einschlag.",
+          "en": "Javelin: real sounds for the launch, the missile climbing and the impact."
+        }
+      ]
+    },
+    {
+      "v": 559,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Hauptmenü-Szenen 25 % kleiner (kaum sichtbarer Qualitätsverlust), lädt schneller.",
+          "en": "Main-menu scenes 25 % smaller (barely visible quality loss), loads faster."
+        }
+      ]
+    },
+    {
+      "v": 558,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Fraktionswahl: Logos im goldenen Schnitt, Karten zeigen nur drei Vorteile.",
+          "en": "Faction pick: logos on the golden ratio, cards show only three advantages."
+        }
+      ]
+    },
+    {
+      "v": 557,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Neue Symbole fuer Geld, Rohstoffe, Strategie, Ansicht und Wellen.",
+          "en": "New symbols for money, resources, strategy, views and waves."
+        }
+      ]
+    },
+    {
+      "v": 556,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Durchschlag: hebt Panzerung des Ziels auf. Tier III hat 10, Tier IV 20, sonst 0.",
+          "en": "Penetration: cancels the target's armor. Tier III has 10, Tier IV 20, others 0."
+        }
+      ]
+    },
+    {
+      "v": 555,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Taktik-Wahl: Action-Szenen hinter Luftschlag, EMP, Gunship und Atombombe.",
+          "en": "Tactic choice: action scenes behind airstrike, EMP, gunship and nuke."
+        }
+      ]
+    },
+    {
+      "v": 554,
+      "date": "2026-12-21",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Neue Oberfläche: Leiste oben, Kaufband mit Reitern, Wellenleiste, Minikarte.",
+          "en": "New interface: top bar, buy band with tabs, wave strip, minimap."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Hauptmenü: Entwicklernachricht ist ein Knopf, der Text klappt auf.",
+          "en": "Main menu: the developer note is a button, the text unfolds."
+        }
+      ]
+    },
+    {
+      "v": 553,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Neue Fraktionsembleme: Schild, Raute, Zahnkranz und Tunnelportal.",
+          "en": "New faction emblems: shield, rhombus, cog ring and tunnel portal."
+        }
+      ]
+    },
+    {
+      "v": 552,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Sanddünenwellen rund um die Karte entfernt.",
+          "en": "Sand dune waves around the map removed."
+        }
+      ]
+    },
+    {
+      "v": 551,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "fix",
+          "cat": "tech",
+          "de": "Flüssiger in großen Gefechten: Wracks und Gefallene kosten weniger Rechenzeit, Speicherleck behoben.",
+          "en": "Smoother big battles: wrecks and fallen soldiers cost less CPU, memory leak fixed."
+        },
+        {
+          "k": "fix",
+          "cat": "tech",
+          "de": "Kein Ruckeln mehr, wenn in der Stadt ein Haus fällt: Wegsuche viel schneller.",
+          "en": "No more stutter when a house falls in the town: path finding much faster."
+        },
+        {
+          "k": "fix",
+          "cat": "fight",
+          "de": "Verteidiger suchen ihre Wege gestaffelt statt alle im selben Moment.",
+          "en": "Defenders look for their ways one after another instead of all at the same moment."
+        }
+      ]
+    },
+    {
+      "v": 550,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Spielfeldrand natürlich: Sandverwehungen, Geröll, Büsche und Palmen statt Zaun.",
+          "en": "Natural field edge: sand drifts, rubble, shrubs and palms instead of the fence."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Scharfschütze, Ochotnik und Heckenschütze sind jetzt Tier II.",
+          "en": "Sniper, Ochotnik and Hedge sniper are now Tier II."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Narco-Pickup kostet 300.000 $; Sicario hat 1 Panzerung.",
+          "en": "Narco pickup costs $300,000; Sicario has 1 armour."
+        }
+      ]
+    },
+    {
+      "v": 549,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "sound",
+          "de": "Fahrgeräusche für Mastodon, Panzer, Technical, Narco, Boss-SUV, Tigr und Biker.",
+          "en": "Engine sounds for Mastodon, tanks, Technical, Narco, boss SUV, Tigr and biker."
+        },
+        {
+          "k": "new",
+          "cat": "sound",
+          "de": "Getötete Infanteristen schreien: sechs Todesgeräusche, zufällig gewählt.",
+          "en": "Killed infantry cry out: six death sounds, picked at random."
+        }
+      ]
+    },
+    {
+      "v": 548,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Hauptmenü: Nachricht der Entwickler mittig, kleiner und weiter unten.",
+          "en": "Main menu: developer note centered, smaller and placed lower."
+        }
+      ]
+    },
+    {
+      "v": 547,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Hauptmenü-Diashow: 20 neue Szenen in der echten Wüstenstadt, mit Kartellboss.",
+          "en": "Menu slideshow: 20 new scenes in the real desert town, incl. the cartel boss."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Krasny-Szenen ohne Spiralbauten: Pumpen und Fackeltürme statt Gittertürmen.",
+          "en": "Krasny scenes without lattice towers: pumpjacks and flare stacks instead."
+        }
+      ]
+    },
+    {
+      "v": 546,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Hauptmenü: Titel in moderner, rauer Schmalschrift mit Gebrauchsspuren.",
+          "en": "Main menu: title in a modern, rough condensed face with worn edges."
+        }
+      ]
+    },
+    {
+      "v": 545,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Hauptmenü: Gegner suchen, Einladungslink und Gegen Bot sind durchsichtig, die Szenen dahinter sieht man.",
+          "en": "Main menu: Find opponent, Invite link and Vs bot are see-through so the scenes show."
+        }
+      ]
+    },
+    {
+      "v": 544,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Hauptmenü: Diashow mit 20 Action-Szenen, fünf je Fraktion, im Hintergrund.",
+          "en": "Main menu: slideshow of 20 action scenes, five per faction, in the background."
+        }
+      ]
+    },
+    {
+      "v": 543,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Fraktionswahl: Action-Szene hinter jeder Karte, Text nur noch als Liste des Besonderen.",
+          "en": "Faction pick: action scene behind every card, text only as a list of what is unique."
+        }
+      ]
+    },
+    {
+      "v": 542,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Einheitenmenü: grünes Dollar-Symbol bei Karten, die Geld bringen (Arbeiter, Erpresser …).",
+          "en": "Unit menu: green dollar sign on cards of units that earn money."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Menübilder größer: Modelle und Gebäude füllen die Karte, ohne beschnitten zu sein.",
+          "en": "Menu pictures larger: models and buildings fill the card without cropping."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Neue Logos für alle vier Fraktionen, Krasny Vektor mit kyrillischem Schriftzug.",
+          "en": "New logos for all four factions, Krasny Vektor with Cyrillic lettering."
+        }
+      ]
+    },
+    {
+      "v": 541,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Babushka: Reichweite von 1.200 auf 1.450 erhöht.",
+          "en": "Babushka: range raised from 1,200 to 1,450."
+        }
+      ]
+    },
+    {
+      "v": 540,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Menüs im Spiel wieder in der alten Größe, Schrift bleibt größer.",
+          "en": "In-game menus back to the old size, text stays larger."
+        }
+      ]
+    },
+    {
+      "v": 539,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Menüs im Spiel 15 % kleiner, Schrift darin 15 % größer.",
+          "en": "In-game menus 15% smaller, text in them 15% larger."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Einheitenmenü: die Tier-Farbe färbt den Kartenhintergrund, keine Dreiecke mehr.",
+          "en": "Unit menu: tier colour tints the card background, no more triangles."
+        }
+      ]
+    },
+    {
+      "v": 538,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Der Schutzgelderpresser heißt jetzt nur noch Erpresser.",
+          "en": "The protection racketeer is now simply called Erpresser (de)."
+        }
+      ]
+    },
+    {
+      "v": 537,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Lebensdauer jeder Einheit 1 Tick kürzer: 140 statt 160 Sekunden.",
+          "en": "Unit lifetime 1 tick shorter: 140 instead of 160 seconds."
+        }
+      ]
+    },
+    {
+      "v": 536,
+      "date": "2026-12-22",
+      "live": false,
+      "sum": {
+        "de": "Alle Spielmenüs im Look von Forschung und Wiki: große Bildkarten mit Name und Preis.",
+        "en": "All game menus in the look of research and wiki: big picture cards with name and price."
+      },
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Einheiten-, Gebäude-, Befestigungs- und Taktikmenü: Bildkarten mit Name und Preis.",
+          "en": "Unit, building, fortification and tactic menus: picture cards with name and price."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Strategieleiste, Wellen-Symbole und Karten-Fenster im selben dunklen Gold-Look.",
+          "en": "Strategy bar, wave symbols and card pop-up in the same dark gold look."
+        }
+      ]
+    },
+    {
+      "v": 535,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Base-Fronten: jedes Gebäude einzigartig, mehr Details; Rebellen wie vorher.",
+          "en": "Base fronts: every building unique, more detail; rebels as before."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Rechtsklick auf ein Wellen-Symbol: Strategie der Welle wählen.",
+          "en": "Right click a wave symbol: choose the strategy of the wave."
+        },
+        {
+          "k": "fix",
+          "cat": "tech",
+          "de": "Keine krassen Lags mehr bei vielen Schutzgelderpressern.",
+          "en": "No more heavy lag with many racketeers."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Strategie-Symbole über den Köpfen nur halb so groß; Leiste heißt „Strategie“.",
+          "en": "Strategy icons over heads half the size; the bar is titled Strategy."
+        },
+        {
+          "k": "fix",
+          "cat": "ui",
+          "de": "Fraktionswahl blendet erst mit dem Blendeffekt ein.",
+          "en": "The faction pick now fades in only with the flash effect."
+        }
+      ]
+    },
+    {
+      "v": 534,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Jede Fraktion hat eine eigene Base-Front statt der Irak-Militärbasis.",
+          "en": "Every faction has its own base front instead of the Iraq-style army camp."
+        }
+      ]
+    },
+    {
+      "v": 533,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Wellen-Symbole: Lebensdauer-Balken, Doppelklick springt zur Welle auf der Karte.",
+          "en": "Wave symbols: lifetime bar; double click jumps to the wave on the map."
+        }
+      ]
+    },
+    {
+      "v": 532,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Wellen-Symbole am Einheitenmenü: Klick wählt die Welle, Balken zeigt ihre Gesundheit.",
+          "en": "Wave symbols by the unit menu: click selects the wave, a bar shows its health."
+        }
+      ]
+    },
+    {
+      "v": 531,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Spielende: Die Generäle stehen sich am Tisch gegenüber und stoßen über den Tisch hinweg an.",
+          "en": "Match end: the generals stay face to face at the table and toast across it."
+        }
+      ]
+    },
+    {
+      "v": 530,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Schmuggler und Schutzgelderpresser: Schaden 10 statt 15 je Schuss.",
+          "en": "Smuggler and extortionist: 10 damage per shot instead of 15."
+        }
+      ]
+    },
+    {
+      "v": 529,
+      "date": "2026-12-22",
+      "live": false,
+      "sum": {
+        "de": "Verteidigung: Einheiten verteilen sich in einem Bereich vor der Stadt mit Blick aufs Feld; Panzer vorne.",
+        "en": "Defence: units spread over an area in front of the town with a view of the field; tanks at the front."
+      },
+      "items": [
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Verteidigung: Einheiten verteilen sich in einem Bereich vor der Stadt mit Blick aufs Feld; Panzer vorne.",
+          "en": "Defence: units spread over an area in front of the town with a view of the field; tanks at the front."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Verteidigende Infanterie wartet in Deckung und lugt kurz hervor.",
+          "en": "Defending infantry waits in cover and peeks out now and then."
+        }
+      ]
+    },
+    {
+      "v": 528,
+      "date": "2026-12-22",
+      "live": false,
+      "sum": {
+        "de": "Rangliste: Punkte fallen nie unter 100.",
+        "en": "Leaderboard: shown points never fall below 100."
+      },
+      "items": [
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Rangliste: angezeigte Punkte fallen nie unter 100.",
+          "en": "Leaderboard: shown points never fall below 100."
+        }
+      ]
+    },
+    {
+      "v": 527,
+      "date": "2026-12-21",
+      "live": false,
+      "sum": {
+        "de": "Strategie-Modi (Neutral, Verteidigung, Angriff).",
+        "en": "Strategy modes (Neutral, Defence, Attack)."
+      },
+      "items": [
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Strategie-Modi: Neutral, Verteidigung, Angriff. Verteidiger halten Stellung, Angreifer rücken vor.",
+          "en": "Strategy modes: Neutral, Defence, Attack. Defenders hold position, attackers push forward."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Auswahl mit Klick, Strg+A (alle) oder Strg+Ziehen; Tasten 1/2/3 setzen den Modus.",
+          "en": "Select by click, Ctrl+A (all) or Ctrl+drag; keys 1/2/3 set the mode."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Leiste „Nächste Welle“: Modus für neue Einheiten. Symbole über Köpfen ab Zoom 0,9.",
+          "en": "\"Next wave\" bar: mode for new units. Head symbols from zoom 0.9."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Kamera-Tasten 1–4 entfallen; 1/2/3 gehören jetzt den Strategie-Modi.",
+          "en": "Camera keys 1-4 are gone; 1/2/3 now belong to the strategy modes."
+        }
+      ]
+    },
+    {
       "v": 526,
       "date": "2026-12-21",
       "live": true,

@@ -48,7 +48,7 @@ export function makeHouses(city) {
 const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const g = gap(b.city[i], x, y); if (g < d) d = g; } return d; };
 
 /** A unit that can take houses: a living ground unit with a tier (not aircraft, emplacements, empty vehicles, the dead, those used up at the enemy base, or a vehicle still being built). */
-const taker = (u) => !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
+const taker = (u) => u.tac !== 2 && !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
 /** Distance from a point to the wall of a house (0 inside). */
 const gap = (c, x, y) => { const dx = Math.max(0, Math.abs(x - c.x) - c.hw), dy = Math.max(0, Math.abs(y - c.y) - c.hh); return Math.sqrt(dx * dx + dy * dy); };
 const STEP = 6; // the taking is calculated every 6 ticks (0.1 s)
@@ -120,12 +120,25 @@ export function houseKnow(b) {
 /** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
 export const houseReach = (b, u) => sightOf(u, statsFor(b, u)); // Ben 18.12.2026: a house is a goal only inside the unit's sight (range + 400, aircraft + 800), the same sight it sees enemies with; houses do not hide each other
 
+const XCLAIM = new WeakMap(); // per state: { tick, m: Map(team * 10000 + house -> racketeers that hold it) }
+function xclaims(b) {
+  let c = XCLAIM.get(b);
+  if (!c || c.tick !== b.tick) {
+    c = { tick: b.tick, m: new Map() };
+    for (const o of b.units) if (o.xk !== undefined && !o.dead && !o.home && WEAPONS[o.w]?.extort) { const q = o.team * 10000 + o.xk; c.m.set(q, (c.m.get(q) || 0) + 1); }
+    XCLAIM.set(b, c);
+  }
+  return c.m;
+}
 /** The racketeer's goal: the nearest house his side holds that no other racketeer of his side has taken (one man to a house). He stands in its zone and `extortPay` pays him. */
 export function extortGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
-  const claimed = (k) => b.units.some((o) => o !== u && !o.dead && !o.home && o.team === u.team && o.xk === k && WEAPONS[o.w]?.extort);
-  if (u.xk !== undefined && (h.own[u.xk] !== u.team || claimed(u.xk))) delete u.xk; // lost the house, or another man was there first
+  // which houses the racketeers of each side hold: counted once per tick for all racketeers (a pass over the units for every racketeer cost racketeers x units each tick, V535)
+  const cl = xclaims(b), key = (k) => u.team * 10000 + k;
+  const claimed = (k) => (cl.get(key(k)) || 0) - (u.xk === k ? 1 : 0) > 0;
+  const drop = () => { const q = key(u.xk); cl.set(q, (cl.get(q) || 1) - 1); delete u.xk; };
+  if (u.xk !== undefined && (h.own[u.xk] !== u.team || claimed(u.xk))) drop(); // lost the house, or another man was there first
   if (u.xk === undefined) {
     let best = -1, bc = 1e9;
     for (let k = 0; k < h.ids.length; k++) {
@@ -134,7 +147,7 @@ export function extortGoal(b, u) {
       if (g < bc) { bc = g; best = k; }
     }
     if (best < 0) return null;
-    u.xk = best;
+    u.xk = best; cl.set(key(best), (cl.get(key(best)) || 0) + 1);
   }
   let c = b.city[h.ids[u.xk]], cd = 1e9;
   for (const i of h.mem[u.xk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }

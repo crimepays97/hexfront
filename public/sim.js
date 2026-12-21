@@ -2,7 +2,8 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityHit, cityHouseWay, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { TUN } from "./tunnel.js";
@@ -85,7 +86,7 @@ export const UNITS = {
   // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
   // Narco-Pickup (tier II, Cartel, Bene 18.12.2026): a white double-cab pickup that drives like the Technical (drift into the fight, `drive`), only with three guns: the passenger (the main weapon: Hoodlum's Uzi, range 650)
   // fires at its target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
-  nar: { fuel: 0.4, c: 250_000, hp: 750, d: 5, r: 650, s: 110, cd: 0.1, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
+  nar: { fuel: 0.4, c: 300_000, hp: 750, d: 5, r: 650, s: 110, cd: 0.1, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
   // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 2000 HP (Ben 19.12.2026, was 5000: more than any tier IV unit has, and nobody has that much damage output), shoots nothing; enemies treat it like any enemy emplacement that is to be destroyed: the nearest target counts, and the house walls do not shield it (`shelter`, Bene 19.12.2026; before it was the last target and shut behind its own house). Boss dead when it falls.
   bun: { c: 0, hp: 2000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, armor: 1, noAir: 1 },
@@ -94,7 +95,7 @@ export const UNITS = {
   shm: { fuel: 1, c: 470000, hp: 1200, d: 350, r: 850, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
   hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
-  bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1200, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
+  bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1450, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
   lob: { fuel: 15, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 5 }, // burn: extra oil per second while the flame runs
   mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
@@ -144,7 +145,24 @@ export const UNITS = {
 export const PANZERUNG = { nar: 5, tgr: 5, tec: 5, med: 5, bsv: 5, kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
 for (const k in PANZERUNG) UNITS[k].pz = PANZERUNG[k];
 /** The armour value of a unit type (0 when it has none). */
-export const armorOf = (t) => UNITS[t]?.pz ?? 0;
+/** Armour of a soldier by weapon (Bene 23.12.2026): the Sicario takes 1 point less per hit. */
+export const WEAPON_PZ = { sic: 1 };
+export const armorOf = (t) => UNITS[t]?.pz ?? WEAPON_PZ[t] ?? 0;
+/** Durchschlag (Bene 23.12.2026): the counterpart of Panzerung. A hit of a unit with `pen` takes only max(0, Panzerung - pen) off its damage, so 5 pen cancels 5 armour completely.
+ *  Every unit has a value (`UNITS[k].pen`): Tier I and II 0, Tier III 10, Tier IV 20 (TIER in rt-cards.js; a test checks the two agree). The AI's choices: tactic strikes (air strike, gunship, nuke) and
+ *  emplacements are no units with a tier = 0; a bomb counts as its bomber's. Shown on the card as `penVal` (`cardStats`). */
+export const DURCHSCHLAG = { kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
+for (const k in UNITS) UNITS[k].pen = DURCHSCHLAG[k] ?? 0;
+export const penOf = (t) => UNITS[t]?.pen ?? 0;
+const PEN_BY_ID = new WeakMap(); // per battle and tick: unit id -> its Durchschlag (looked up only when the target has Panzerung)
+/** The Durchschlag behind a damage source: a unit's id, or a bomb ("bomb<team>:<bomber id>"); tactic strikes and anything else 0. */
+function penetration(b, src) {
+  const id = typeof src === "number" ? src : typeof src === "string" && src.startsWith("bomb") ? +src.slice(src.indexOf(":") + 1) : -1;
+  if (!(id >= 0)) return 0;
+  let c = PEN_BY_ID.get(b);
+  if (!c || c.t !== b.tick || c.n !== b.units.length) { c = { t: b.tick, n: b.units.length, m: new Map(b.units.map((u) => [u.id, UNITS[u.t].pen])) }; PEN_BY_ID.set(b, c); }
+  return c.m.get(id) ?? 0;
+}
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
  *  c = price in the shop, make = cost of producing one in the own factory. */
@@ -154,7 +172,7 @@ export const WEAPONS = {
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
   ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
   // The Elite soldier of Krasny Vektor (tier II, after the Spetsnaz): a fast burst of three rounds of 20, 0.1 s apart, then a pause so that a burst comes every 1.5 s; ground and air.
-  eli: { c: 200000, make: 60000, d: 28, r: 750, cd: 1.3, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 70, hp: 180 },
+  eli: { c: 200000, make: 60000, d: 28, r: 800, cd: 1.3, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 70, hp: 180 },
   // The Cartel's Sicario (tier II, Bene 19.12.2026): AK-47, a fast burst of three 15-damage rounds every second (0.1 s apart), range 750, 150 HP, speed 85; besides he throws a C4 charge at an enemy vehicle every 6 s (c4Step: it sticks, goes off 1 s later for 300).
   sic: { c: 250000, make: 75000, d: 15, r: 750, cd: 0.8, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 85, hp: 150 },
   // The Cartel's Smuggler (tier I): a runner. He never stops or turns to fight; he runs for the enemy end and, used up there, pays SMUG.pay in cash (plus the usual tier points).
@@ -162,9 +180,9 @@ export const WEAPONS = {
   // The Cartel boss (tier II, 350.000, Bene 18.12.2026): armed like the Smuggler. Five Hoodlums (`esc`) always stand round him. He tries to move into a house his side holds; his guards surround it; after BOSS.secs in its area he has moved in
   // and while he lives (and the house stays ours) income is +BOSS.income and every unit of his side fires BOSS.fire faster. Only one at a time; the card leaves the order after its first spawn. HP, speed and no-chips are the AI's.
   bos: { c: 350000, make: 105000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 65, hp: 450, boss: 1, noEnd: 1 },
-  smu: { c: 40000, make: 12000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 90, hp: 100, smug: 1 },
+  smu: { c: 40000, make: 12000, d: 10, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 90, hp: 100, smug: 1 },
   // The Cartel's Protection racketeer (tier I): he walks to a house his side holds (one man to a house), stands in its zone and collects EXT.rate $/s while it stays ours; a pistol to keep off trouble.
-  erp: { c: 50000, make: 15000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 70, hp: 100, extort: 1 },
+  erp: { c: 50000, make: 15000, d: 10, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 70, hp: 100, extort: 1 },
   gue: { c: 50000, make: 15000, d: 30, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): 20 damage a shot, one shot every 0.4 s (Ben 17.12.2026)
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // RPG soldier of Krasny Vektor: one rocket almost straight at anything on the ground, a small burst.
@@ -176,8 +194,8 @@ export const WEAPONS = {
   grb: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.3, bs: 2109, spread: 0.13, s: 65, hp: 100, noAir: 1 }, // the Rebels' tunnel digger: a pistol with the Hoodlum's range, walks like the assault trooper
   uzi: { c: 5000, make: 1500, d: 5, r: 600, cd: 0.1, bs: 2109, spread: 0.13, s: 75, hp: 80, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
-  // The Rebels' Panzerfaust (tier II): the Javelin's rocket (dives on vehicles, emplacements and helicopters) with 300 damage and 900 range.
-  rkt: { flat: 1, c: 195000, make: 57000, d: 300, r: 900, cd: 8, s: 50, hp: 80, jav: 1, core: 35, blast: 100, edge: 0.6 }, // shoots at everything; the burst works like the Grenadier's, only bigger and with the full 300
+  // The Rebels' Panzerfaust (tier II): the Javelin's rocket (dives on vehicles, emplacements and helicopters) with 250 damage and 900 range (Ben 22.12.2026: 300 before).
+  rkt: { flat: 1, c: 195000, make: 57000, d: 250, r: 900, cd: 8, s: 50, hp: 80, jav: 1, core: 35, blast: 100, edge: 0.6 }, // shoots at everything; the burst works like the Grenadier's, only bigger and with the full 250
   // The Rebels' Molotov thrower (tier I): the Grenadier's numbers, a burning bottle instead of a grenade.
   // The burst also lights a fire over the whole blast area (FIRE): it burns 5 s, every ground unit in it loses 15 HP per second (flat, no percent), fires do not stack.
   // Impact 30 (splash scales down with it: edge 60 % of 30), the fire does the real damage; the impact hurts the thrower's own side too (`ff`), the fire always does.
@@ -1175,7 +1193,8 @@ function researchHit(b, o, amount, src) {
 function damage(b, o, amount, src, raw) {
   if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return;
   if (b.research) amount = researchHit(b, o, amount, src);
-  const pz = raw ? 0 : UNITS[o.t].pz;
+  let pz = raw ? 0 : UNITS[o.t].pz ?? WEAPON_PZ[o.w];
+  if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
@@ -1316,6 +1335,8 @@ export function stepBattle(b, ev) {
       walkHome(u, d.s || d.rs, dt, ev);
       continue;
     }
+    const tm = u.tac ? (tacOk(u) ? u.tac : 0) : 0; // tactic mode (tactics.js, docs/packages/taktik-modi.md): 0 standard (nothing below changes), 1 defence, 2 attack
+    if (u.tp && tm !== 1) u.tp = u.tc = u.ph = u.pu = u.pn = u.pw = u.at = undefined; // the defence places are only kept while defending
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
@@ -1330,13 +1351,14 @@ export function stepBattle(b, ev) {
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
-    if (b.rt && !e && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
+    if (b.rt && !e && !tm && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
     if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
+    if (tm === 1 && b.rt && !stuck && (d.air || d.bike) && tacAirDef(b, u, d, e, fast, dt, ev)) continue; // defence: aircraft and the biker circle in front of the town edge
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
-    if (u.t === "nar" && b.rt && !stuck && (e || u.nrn) && narRun(b, u, e, d, dt, ev)) continue; // the Narco pickup: attack runs past the enemy, the crew firing as it goes
+    if (u.t === "nar" && tm !== 1 && b.rt && !stuck && (e || u.nrn) && narRun(b, u, e, d, dt, ev)) continue; // the Narco pickup: attack runs past the enemy, the crew firing as it goes
     if (u.t === "bmb" && b.rt && (stuck || bomberStep(b, u, e || bomberHunt(b, u), d, dt, ev, fast))) continue; // the bombing run: its own way of closing in
     if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
-    const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
+    const slides = u.t === "tec" && (!tm ? drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt) : (drive(u, null, 0, stuck, d, fast, dt), false)); // with a tactic mode the technical does not drift (it only keeps its speed `v` and the run-up up to date); its gun is aimed by the mode code
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.noEnd) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
       if (d.noEnd) { // the biker starts to turn in early, one turning circle before the line, so that it arrives on it already heading along it
@@ -1350,14 +1372,17 @@ export function stepBattle(b, ev) {
       }
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
-    if (!e && (u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
+    if (!e && tm !== 2 && (u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && (u.t === "mas" || u.t === "mini")) rest(u, dt);
     if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
-    const run = d.smug || d.pass || (d.boss && b.rt); // the boss does not stop to fight: he walks to his house and fires on the way, and from where he stands at it
-    if (run && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
+    let hold = false; // defence: an enemy in sight but out of range is waited for, not followed
+    if (tm === 1 && b.rt && !d.bld) { const r = tacDefend(b, u, d, e, fast, townFast, stuck, dt); if (r === 1) continue; hold = r === 2; }
+    const run = d.smug || d.pass || (d.boss && b.rt) || (tm === 2 && !d.bike); // the boss does not stop to fight: he walks to his house and fires on the way, and from where he stands at it; attack mode never stops either
+    if (run && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (tm === 2) tacRunFire(b, u, d, e, sd, jam, dt, ev); else if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
     if (!e || (run && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
+        const inR = tm === 2 && e && len(e.x - u.x, e.y - u.y) <= d.r, fs = inR ? d.s : fast, tf = inR ? d.s : townFast; // attack: with an enemy in range only the base speed, no marching bonus
         const sk = u.hk !== undefined ? b.units.find((o) => o.id === u.hk && !o.dead && o.hp > 0) : null; if (u.hk !== undefined && !sk) delete u.hk; /* the hideout of the Cartel boss: go there until it is in range, then the normal fight takes it */
         const hg = tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.smug && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
@@ -1365,17 +1390,17 @@ export function stepBattle(b, ev) {
           const way = cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
           let ux = hx / hl, uy = hy / hl;
           if (b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const hw = typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t, u, b), hg.k, u.t === "bsv") : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
-          const pace = way?.inside && u.t === "sol" && !d.smug ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside ? townFast * pace : fast) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
+          const pace = way?.inside && u.t === "sol" && !d.smug && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside ? tf * pace : fs) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
           u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
-          if (u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
+          if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
           continue;
         }
         const way = !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
         if (way?.inside) {
-          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" && !d.smug ? cityPace(b, u) : CITY_PACE, sp = townFast * pace;
+          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" && !d.smug && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = tf * pace;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
-          if (u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
-        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fast), 0), null), dt);
+          if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
+        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fs), 0), null), dt);
       }
       continue;
     }
@@ -1390,7 +1415,7 @@ export function stepBattle(b, ev) {
       if (d.pods && b.rt) podStep(b, u, d, e, dist, ev);
       if (u.t === "mini" && b.rt) miniWarm(b, u, ev); // only in the real-time game (the old round mode has no run-up)
       if (u.cd <= 0 && (u.t === "mas" || u.t === "mini" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav)) && !(u.t === "mini" && b.rt && b.tick < u.wu)) fire(b, u, e, dist, ev);
-    } else if (!d.bld && !stuck && !slides) {
+    } else if (!d.bld && !stuck && !slides && !hold) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
       const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
       let ux = dx / dist, uy = dy / dist;
@@ -1946,7 +1971,7 @@ let CAMPS = null; // id -> camp of this step (not part of the state)
 let TAKENM = null; // town camp -> the covers in use this step (campPlan), for a man who changes his cover
 let SETTLED = []; // the vehicles of the camps that stand on their places: the others walk round them
 let CAMPBODY = []; // the camps themselves: everybody walks round those
-const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile && !UNITS[u.t].support && !WEAPONS[u.w]?.boss && u.esc === undefined;
+const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile && !UNITS[u.t].support && !WEAPONS[u.w]?.boss && u.esc === undefined && !u.tac; // (a unit with a tactic mode never joins a camp)
 const inTown = (b, x) => { if (!b.city?.length) return false; const t = cityBox(b.city); return x > t.x0 - 40 && x < t.x1 + 40; }; // the town band across the whole field
 function campFree(b, p) { // a place must lie on open ground: on the field, outside the town band and clear of houses
   if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > H - 60 || inTown(b, p.x)) return false;
@@ -2167,13 +2192,13 @@ function healStep(b, dt) {
 
 /** The biker's patrol in front of the last line: it rides up and down along it on a real turning circle (no corners), and where the field ends it turns round on the
  *  side of its own base, in a half circle, never over the line. */
-function bikePatrol(b, u, d, sp, dt) {
+function bikePatrol(b, u, d, sp, dt, lx) {
   const rate = airRate(d, sp), R = sp / rate, edge = 2 * R + 100;
   u.pd ??= u.y < H / 2 ? 1 : -1;
   if (u.y > H - edge) u.pd = -1;
   else if (u.y < edge) u.pd = 1;
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
-  const lineX = u.team === 0 ? b.w - b.airLine - 20 : b.airLine + 20; // lane just in front of the line: after a half circle at the field's end he swings back on to it
+  const lineX = lx ?? (u.team === 0 ? b.w - b.airLine - 20 : b.airLine + 20); // lane just in front of the line: after a half circle at the field's end he swings back on to it
   let want = datan2(u.pd * 2 * R, lineX - u.x), df = want - u.hd;
   while (df > PI) df -= 2 * PI;
   while (df < -PI) df += 2 * PI;
@@ -2195,6 +2220,114 @@ function patrol(u, speed, dt) {
   u.y += u.vy * dt;
 }
 const PATROL_EDGE = 150;
+
+// ---- tactic modes (tactics.js, docs/packages/taktik-modi.md): 1 defence = hold the front edge of the town, 2 attack = ignore the houses, straight at the enemy line ----
+export const TACT = { pathPerTick: 4, arrive: 60, gap: 90, gapVeh: 170, tries: 64, window: 1400, bikeNear: 700, coverMin: 180, coverVar: 300, frontMin: 90, frontVar: 150 }; // pathPerTick: searches of a way round the houses per tick (the rest wait their turn); arrive: stands when this near its place; gap: least distance of two places (foot / vehicles); tries: candidate places per unit; window: first the places within this much of its own y; cover/front: ticks in cover (3-8 s) and looking out (1.5-4 s); bikeNear: the biker only charges what stands this far in front of the line
+/** The place of a defender (`u.tp`, kept while it defends): not a line but an AREA behind the town edge (tacBand: infantry 230..430 behind it, tanks at the edge, rocket launchers well back, the whole width of the town).
+ *  Candidates are scattered by a hash of the unit id; a place has to be free of houses, `gap` away from every other place, and SEE the open field (tacView >= VIEW_OK of 5 lines free: street mouths, house corners).
+ *  Infantry also gets a cover place `u.tc` (<= 100 from it, hidden from the field, VIEW_COVER) and ducks there between looks (tacDefend). No random numbers: ids and positions in the state only. */
+function tacSlot(b, u) {
+  if (u.tp) return u.tp;
+  const dir = u.team === 0 ? 1 : -1, edge = tacEdge(b, u.team), [b0, b1] = tacBand(u), foot = tacFoot(u), town = !!b.city?.length;
+  const gap = foot ? TACT.gap : TACT.gapVeh, pad = foot ? 24 : UNITS[u.t].huge ? 70 : 50, Hh = b.ch ?? H, Ww = b.w ?? W;
+  const cls = townClass(u.t, null, b), used = [];
+  for (const o of b.units) if (o !== u && o.team === u.team && o.tac === 1 && !o.dead && !o.home) { if (o.tp) used.push(o.tp); if (o.tc) used.push(o.tc); }
+  const free = (x, y, g) => x > 60 && x < Ww - 60 && y >= 80 && y <= Hh - 80 && !(town && (cityHit(b.city, x, y, pad) || !cityReach(b, cls, u.team, x, y))) && !used.some((p) => (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < g * g);
+  const coverFor = (px, py) => { // a place next to it that does not see the field
+    let best = null, bv = 9;
+    for (let j = 0; j < 28; j++) {
+      const an = tacHash(u.id, 500 + j) * 2 * PI, rr = 40 + tacHash(u.id, 600 + j) * 55, x = px + Math.cos(an) * rr, y = py + Math.sin(an) * rr;
+      if (!free(x, y, 60)) continue;
+      const v = tacView(b, x, y, u.team);
+      if (v <= VIEW_COVER) return { x, y };
+      if (v <= 2 && v < bv) { bv = v; best = { x, y }; }
+    }
+    return best;
+  };
+  let pick = null, pickV = -1, alt = null, altV = -1; // pick: a place with view AND (for infantry in a town) a cover place; alt: the best place with view
+  for (const win of [TACT.window, 1e9]) {
+    for (let i = 0; i < TACT.tries; i++) {
+      const x = edge - dir * (b0 + tacHash(u.id, i * 2) * (b1 - b0)), r = tacHash(u.id, i * 2 + 1), y = win < 1e8 ? u.y + (r * 2 - 1) * win : 80 + r * (Hh - 160);
+      if (!free(x, y, gap)) continue;
+      const v = tacView(b, x, y, u.team);
+      if (v < VIEW_OK) continue;
+      if (v > altV) { alt = { x, y }; altV = v; }
+      if (foot && town) { const c = coverFor(x, y); if (c) { pick = { x, y, c }; break; } }
+      else if (!foot && v >= 4) { pick = { x, y }; break; }
+    }
+    if (pick) break;
+    if (alt && win < 1e8 && !foot) break;
+  }
+  const p = pick ?? alt ?? cityFreeNear(b, townClass(u.t, null, b), edge - dir * (b0 + b1) / 2, Math.max(80, Math.min(Hh - 80, u.y)));
+  if (pick?.c) u.tc = pick.c;
+  return (u.tp = { x: p.x, y: p.y });
+}
+/** Defence on the ground. Returns 0: the normal fight (an enemy in range: it stands and fires), 1: handled (walks to its place or stands there), 2: at its place with an enemy in sight but out of range: it holds.
+ *  Infantry with a cover place (`u.tc`) alternates: in cover (u.ph 0, 3-8 s) -> steps out to the look-out place (u.ph 1, 1.5-4 s) -> back; the lengths come from a hash of id and cycle count (`u.pn`), the clock (`u.pu`) starts on arrival.
+ *  While it is out and an enemy is in range it keeps shooting and stays out. */
+function tacDefend(b, u, d, e, fast, townFast, stuck, dt) {
+  const s0 = tacSlot(b, u), peek = !!u.tc, inR = !!e && len(e.x - u.x, e.y - u.y) <= d.r;
+  let s = s0;
+  if (peek) {
+    u.ph ??= 0;
+    if (u.ph === 1 && inR && u.pu) u.pu = Math.max(u.pu, b.tick + 30); // out and shooting: stays out
+    if (u.pu && b.tick >= u.pu) { u.ph = u.ph ? 0 : 1; u.pu = 0; u.pn = (u.pn | 0) + 1; u.at = false; }
+    s = u.ph ? s0 : u.tc;
+    if (!u.pu && len(s.x - u.x, s.y - u.y) <= TACT.arrive) u.pu = b.tick + (u.ph ? TACT.frontMin + Math.floor(tacHash(u.id, 900 + (u.pn | 0)) * TACT.frontVar) : TACT.coverMin + Math.floor(tacHash(u.id, 800 + (u.pn | 0)) * TACT.coverVar));
+  }
+  const dx = s.x - u.x, dy = s.y - u.y, ds = len(dx, dy), here = ds <= (u.at ? TACT.arrive + 40 : TACT.arrive); // (once there it stays there: a push of a neighbour does not send it walking again)
+  u.at = here;
+  if (inR && (!peek || u.ph === 1 || here)) { if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); return 0; }
+  if (stuck) return e ? 2 : 1;
+  if (here) { // at its place: with an enemy in sight but out of range it holds and waits (the fight code turns it), otherwise turns to the enemy end
+    if (e) return 2;
+    if (!UNITS[u.t].air) u.a = turn(u, u.team === 0 ? 0 : PI, dt);
+    return 1;
+  }
+  const way = b.city?.length && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
+  let ux = dx / ds, uy = dy / ds;
+  if (b.city?.length && !UNITS[u.t].air && cityBlocked(b.city, u.x, u.y, s.x, s.y, hbOf(u) + 3)) { // a house in the line: round it by the way to THIS place (A*, kept per place), not by the way to the enemy end
+    const cls = townClass(u.t, u, b), pw = u.pw;
+    if (!pw || pw.x !== s.x || pw.y !== s.y || pw.v !== (b.cityVer || 0) || b.tick - pw.t > 600) {
+      // staggered: at most TACT.pathPerTick searches per tick (the units come in the order of the list = by id); the rest keep the old way (a house that fell only opens it) or, for a new place, go straight until their turn
+      const q = b.pq?.t === b.tick ? b.pq : (b.pq = { t: b.tick, n: 0 });
+      if (q.n < TACT.pathPerTick) { q.n++; u.pw = { x: s.x, y: s.y, v: b.cityVer || 0, t: b.tick, i: 0, pts: cityPath(b, cls, u.team, u.x, u.y, s.x, s.y) }; }
+      else if (pw && (pw.x !== s.x || pw.y !== s.y)) u.pw = undefined;
+    }
+    const w = u.pw?.pts;
+    if (w) {
+      while (u.pw.i < w.length - 1 && len(w[u.pw.i][0] - u.x, w[u.pw.i][1] - u.y) < 40) u.pw.i++; // (the corners are already pulled straight with room to spare: no skipping ahead)
+      const wx = w[u.pw.i][0] - u.x, wy = w[u.pw.i][1] - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl;
+    } else if (way?.inside) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
+  }
+  const sp = Math.min(ds > 200 ? (u.v !== undefined ? (way?.inside ? d.s : u.v) : way?.inside ? townFast : fast) : d.s, ds / dt);
+  u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
+  return 1;
+}
+/** Defence in the air (and the biker): circles in front of the town edge on the patrol lane of the line; shoots what comes in range but never follows it. Returns false for a biker that charges (enemy within `bikeNear` in front of the line, or already in a charge). */
+function tacAirDef(b, u, d, e, fast, dt, ev) {
+  const line = defenseLine(b, u.team), dir = u.team === 0 ? 1 : -1;
+  if (d.bike && (u.bk || (e && (e.x - line) * dir <= TACT.bikeNear))) return false;
+  const ed = e ? len(e.x - u.x, e.y - u.y) : 1e9, inR = ed <= d.r;
+  if (inR) tacShoot(b, u, d, e, ed, false, dt, ev);
+  bikePatrol(b, u, d, inR ? d.s : fast, dt, line);
+  return true;
+}
+/** Attack: the shot at the target in range while moving on (nothing else here moves the unit): the turret follows the target, the hull keeps the way. */
+function tacRunFire(b, u, d, e, dist, jam, dt, ev) {
+  if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); // the technical: where its gun points
+  tacShoot(b, u, d, e, dist, jam, dt, ev);
+}
+const TAC_TURRET = new Set(["btr", "pkr", "tgr", "apc"]), TAC_LAY = new Set(["mas", "mini"]), TAC_WARM = new Set(["mini"]); // only the turret turns / the gun swings in an arc inside the hull / the minigun spins up (the same cases as in the standing fight above)
+function tacShoot(b, u, d, e, dist, jam, dt, ev) {
+  const dx = e.x - u.x, dy = e.y - u.y, faces = !d.sp && !UNITS[u.t].fixed;
+  if (!faces || TAC_TURRET.has(u.t)) aim(u, e, dt);
+  else if (TAC_LAY.has(u.t)) lay(u, e.x, e.y, dt, false); // the gun swings in its arc only; the hull keeps the way
+  if (dist > d.r) return;
+  if (d.pods && b.rt) podStep(b, u, d, e, dist, ev);
+  if (TAC_WARM.has(u.t) && b.rt) miniWarm(b, u, ev);
+  if (u.cd <= 0 && (TAC_LAY.has(u.t) ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav)) && !(TAC_WARM.has(u.t) && b.rt && b.tick < u.wu)) fire(b, u, e, dist, ev);
+}
 
 /** Room every unit keeps around itself in the real-time match, on top of its size, so that a wave does not stick together. */
 export const SPACING = 22;

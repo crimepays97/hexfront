@@ -155,7 +155,7 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
     const p = tmp.copy(from.p).lerp(endP, e); p.y += Math.sin(Math.PI * Math.min(1, e)) * FZw * 1.6; // the way back swings up first
     p.lerp(endL, push * 0.18);
     // the closing minutes (Bene 21.12.2026): once the scene has run out (t = total) the statistics are on screen over the table. From then on the clock is the wall clock: the camera
-    // goes round the table very slowly, and the two generals stand together at one end of it, laugh and drink a toast with champagne
+    // goes round the table very slowly, and the two generals stay face to face at their two sides of it, laugh and toast each other across the table with champagne
     const tail = t >= FINALE.total - 1e-3;
     if (tail && tailT0 === null) tailT0 = performance.now();
     const e2 = tail ? (performance.now() - tailT0) / 1000 : 0;
@@ -163,7 +163,7 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
     look.copy(from.l).lerp(endL, settle);
     if (tail) {
       // the start is behind the black of the fade, so the camera may begin anywhere: from the long side of the end of the table, where the two stand in profile
-      const zc = TZ * 0.4, R = Math.hypot(p.x, p.z - zc) * 1.32;
+      const zc = 0, R = Math.hypot(p.x, p.z - zc) * 1.32;
       const ang = Math.PI / 2 - 0.2 + ORBIT_W * e2 * ease(e2 / 4); // eased in: no jerk at the start of the statistics
       p.x = Math.cos(ang) * R; p.z = zc + Math.sin(ang) * R; p.y = p.y * 1.3 +Math.sin(e2 * 0.17) * FZw * 0.28; // a slow rise and fall on the way round
       look.set(0, FZw * 1.0, zc);
@@ -199,11 +199,11 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
     if (on === staged) return; staged = on;
     for (const g of gens) {
       if (!on) { g.G.position.x = g.home.x; g.G.position.z = g.home.z; g.G.rotation.y = g.home.ry; continue; }
-      g.G.position.x = g.gi === 0 ? -TOAST_X : TOAST_X; g.G.position.z = TZ + 1.2; g.G.rotation.y = g.gi === 0 ? 0 : Math.PI; // the first looks along +x, the second along -x
+      g.G.position.x = g.home.x; g.G.position.z = g.home.z; g.G.rotation.y = g.home.ry; // Bene 22.12.2026: they stay at their two sides of the table, face to face, and toast across it
     }
   }
   const TOAST_X = 3.0, mix = (a, b, k) => a + (b - a) * k;
-  const REST_G = [3.4, 2.8, 10.4], TOAST_G = [4.0, 2.7, 13.6], SIP_G = [2.7, 1.0, 12.9], FREE = [2.3, 3.0, 8.8];
+  const REST_G = [3.4, 2.8, 10.4], TOAST_G = [4.0, 2.7, 15.4], SIP_G = [2.7, 1.0, 12.9], FREE = [2.3, 3.0, 8.8];
   /** Moves the hands of a general (g.hp) and the flute for the time t: before the end the glass is raised to the other across the table; at the end the toast goes round in a cycle:
    *  glasses up, a clink, a pause, the sip with the head back, glasses down. g.sip: 0..1, how far the glass is at the mouth. */
   function toast(g, t, e2, tail) {

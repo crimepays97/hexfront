@@ -33,7 +33,7 @@ describe("unit sets per faction", () => {
   it("snipers: Terra Firma a little more range, Krasny Vektor a little more damage, same price and tier", () => {
     expect(WEAPONS.snp.r).toBeGreaterThan(WEAPONS.snk.r);
     expect(WEAPONS.snk.d).toBeGreaterThan(WEAPONS.snp.d);
-    expect(TIER.snk).toBe(2); // Ben 19.12.2026: Tier II (3 order places), 200.000; the Terra Firma sniper stays tier I
+    expect(TIER.snk).toBe(2); // Ben 19.12.2026: Tier II (3 order places), 200.000; Bene 23.12.2026: the Terra Firma sniper and the Rebel sniper are tier II too
     expect(cardPrice("snk")).toBe(200_000);
   });
   it("the Rebels' Guerillero has the assault trooper's numbers except the faster, harder gun (20 damage every 0.4 s), costs the same, tier I", () => {

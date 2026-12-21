@@ -63,7 +63,7 @@ describe("Freedom Fighters", () => {
     expect(b.workers[0]).toBe(3);
     const m2 = b.money[0];
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
-    expect(m2 - b.money[0]).toBe(workerPrice(1));
+    expect(m2 - b.money[0]).toBe(workerPrice(1, "freedom")); // Rebels: +5 % per worker (V565)
     for (let i = 0; i < 100; i++) rtApply(b, 0, { type: "worker" });
     expect(b.workers[0]).toBe(RT.maxWorkers);
     for (let i = 0; i < 100; i++) rtApply(b, 0, { type: "worker", d: -1 });
@@ -72,7 +72,7 @@ describe("Freedom Fighters", () => {
   });
   it("the Rebel sniper: tier I, 110.000, a shot every 1.5 s for 60 damage (Ben 19.12.2026, vorher 40), only for the Rebels", () => {
     expect(cardPrice("rsn")).toBe(110_000);
-    expect(TIER.rsn).toBe(1);
+    expect(TIER.rsn).toBe(2); // Bene 23.12.2026: all three snipers are tier II
     expect(UNIT_FACTION.rsn).toBe("freedom");
     expect(WEAPONS.rsn.d).toBe(60);
     expect(WEAPONS.rsn.cd).toBe(1.5);

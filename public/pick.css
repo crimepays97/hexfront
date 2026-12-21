@@ -103,3 +103,30 @@
 #pick .fc-i .ti{color:var(--fc);flex:none}
 #pick .fc-go{align-self:end;justify-self:stretch}
 #pick .fc-b[data-fac="cartel"] .fc-i .ti{color:#d9dbe0}
+/* V543 (Bene 22.12.2026): a battle scene of the faction's own units behind the whole card, from top to bottom (public/img/faction/*.jpg, made with tools/faction-scenes) */
+#pick .fc-b[data-fac]:not(.fc-lock){background-color:#0b0f14;background-size:cover;background-position:center top;background-repeat:no-repeat}
+#pick .fc-b[data-fac="aegis"]:not(.fc-lock){background-image:linear-gradient(180deg,rgba(6,12,16,.10) 0,rgba(6,12,16,.55) 38%,rgba(6,12,16,.8) 100%),url(/img/faction/aegis.jpg)}
+#pick .fc-b[data-fac="cartel"]:not(.fc-lock){background-image:linear-gradient(180deg,rgba(8,6,12,.10) 0,rgba(8,6,12,.55) 38%,rgba(8,6,12,.8) 100%),url(/img/faction/cartel.jpg)}
+#pick .fc-b[data-fac="krasny"]:not(.fc-lock){background-image:linear-gradient(180deg,rgba(14,6,4,.10) 0,rgba(14,6,4,.55) 38%,rgba(14,6,4,.8) 100%),url(/img/faction/krasny.jpg)}
+#pick .fc-b[data-fac="freedom"]:not(.fc-lock){background-image:linear-gradient(180deg,rgba(14,10,6,.10) 0,rgba(14,10,6,.55) 38%,rgba(14,10,6,.8) 100%),url(/img/faction/freedom.jpg)}
+#pick .fc-b[data-fac]:not(.fc-lock) .fc-p,#pick .fc-b[data-fac]:not(.fc-lock) .fc-s,#pick .fc-b[data-fac]:not(.fc-lock) .fc-t{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7)}
+/* V544: only the list of what is unique, no lore text (Bene 22.12.2026) */
+#pick .fc-u{gap:13px}
+#pick .fc-u>span{font-size:clamp(14px,1.1vw,18px);line-height:1.35;padding-left:2px}
+#pick .fc-u b{color:color-mix(in srgb,var(--fc) 60%,#fff);font-weight:700;display:block;letter-spacing:.02em}
+#pick .fc-b[data-fac="cartel"] .fc-u b{color:#fff}
+#pick .fc-u>span::before{content:none}
+#pick .fc-b[data-fac]:not(.fc-lock) .fc-u>span{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7)}
+/* V551 (Bene 23.12.2026): a battle scene of the strike behind each card of the tactic choice (public/img/tactic/*.jpg, made with tools/faction-scenes/hero-defs3.js) */
+#tacpick .tp-c[data-tac]{background-color:#0b0f14;background-size:cover;background-position:center top;background-repeat:no-repeat}
+#tacpick .tp-c[data-tac="strike"]{background-image:linear-gradient(180deg,rgba(6,10,16,.35) 0,rgba(6,10,16,.55) 42%,rgba(6,10,16,.9) 100%),url(/img/tactic/strike.jpg)}
+#tacpick .tp-c[data-tac="strike"][aria-checked="true"]{background-image:linear-gradient(180deg,rgba(40,30,10,.18) 0,rgba(30,24,10,.45) 42%,rgba(30,24,10,.88) 100%),url(/img/tactic/strike.jpg)}
+#tacpick .tp-c[data-tac="emp"]{background-image:linear-gradient(180deg,rgba(6,10,16,.35) 0,rgba(6,10,16,.55) 42%,rgba(6,10,16,.9) 100%),url(/img/tactic/emp.jpg)}
+#tacpick .tp-c[data-tac="emp"][aria-checked="true"]{background-image:linear-gradient(180deg,rgba(40,30,10,.18) 0,rgba(30,24,10,.45) 42%,rgba(30,24,10,.88) 100%),url(/img/tactic/emp.jpg)}
+#tacpick .tp-c[data-tac="gunship"]{background-image:linear-gradient(180deg,rgba(6,10,16,.35) 0,rgba(6,10,16,.55) 42%,rgba(6,10,16,.9) 100%),url(/img/tactic/gunship.jpg)}
+#tacpick .tp-c[data-tac="gunship"][aria-checked="true"]{background-image:linear-gradient(180deg,rgba(40,30,10,.18) 0,rgba(30,24,10,.45) 42%,rgba(30,24,10,.88) 100%),url(/img/tactic/gunship.jpg)}
+#tacpick .tp-c[data-tac="nuke"]{background-image:linear-gradient(180deg,rgba(6,10,16,.35) 0,rgba(6,10,16,.55) 42%,rgba(6,10,16,.9) 100%),url(/img/tactic/nuke.jpg)}
+#tacpick .tp-c[data-tac="nuke"][aria-checked="true"]{background-image:linear-gradient(180deg,rgba(40,30,10,.18) 0,rgba(30,24,10,.45) 42%,rgba(30,24,10,.88) 100%),url(/img/tactic/nuke.jpg)}
+#tacpick .tp-c[data-tac] .tp-n,#tacpick .tp-c[data-tac] .tp-d,#tacpick .tp-c[data-tac] .tp-m{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7)}
+/* V557 (Bene 23.12.2026): the logos lie on the golden section; for that the cards show only the first three advantages, a little smaller (the rest is in the unit overview) */
+@media (min-width:1101px){#pick .fc-b .fc-u>span:nth-child(n+4){display:none}#pick .fc-b .fc-p,#pick .fc-b .fc-u,#pick .fc-b .fc-u *{font-size:13px;line-height:1.25}#pick .fc-b .fc-s{gap:2px;padding-top:4px}}

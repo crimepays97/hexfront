@@ -1,0 +1,186 @@
+// tactic-bar.js - operation of the tactic modes (docs/packages/taktik-modi.md, package B): selection logic, the small bar under the 20 s ticker,
+// the head symbols over own units. Pure functions first (tested in test/tactics-ui.test.ts), then DOM and canvas parts that game.js wires up.
+// Modes (tactics.js): 0 standard (key 1), 1 defence (key 2), 2 attack (key 3).
+import { tacOk, tacOf, TAC } from './tactics.js';
+import { TAC_PATHS } from './tactic-icons.js';
+import { uiStance } from './ui-icons.js';
+
+const KEY_MODE = { 1: TAC.STD, 2: TAC.DEF, 3: TAC.ATT };
+/** Mode of a key press (event.code like Digit2 / Numpad2): 0, 1, 2 or null for any other key. */
+export function tacKeyMode(code) {
+  const m = /^(?:Digit|Numpad)([1-3])$/.exec(code || '');
+  return m ? KEY_MODE[m[1]] : null;
+}
+
+/** The mode a unit shows: a still unconfirmed click (pend: Map id -> {mode}) wins over the match state. */
+export const shownMode = (u, pend) => pend?.get(u.id)?.mode ?? tacOf(u);
+
+/**
+ * What the bar shows.
+ *  kind 'next'     no selection: the mode of the next wave (tacNext = b.tacNext[team] as the preview sees it)
+ *  kind 'sel'      selection with at least one unit that can have a mode: n of them, counts[mode], mode = the common mode or null when mixed
+ *  kind 'disabled' selection without any unit that can have a mode (only emplacements ...): n = size of the selection
+ */
+export function barState(units, selIds, team, tacNext, pend) {
+  if (!selIds || !selIds.size) return { kind: 'next', mode: tacNext | 0, n: 0, counts: [0, 0, 0], ids: [], mixed: false };
+  const counts = [0, 0, 0], ids = [];
+  for (const u of units) {
+    if (!selIds.has(u.id) || u.team !== team || !tacOk(u)) continue;
+    ids.push(u.id);
+    counts[shownMode(u, pend)]++;
+  }
+  if (!ids.length) return { kind: 'disabled', mode: null, n: selIds.size, counts, ids, mixed: false };
+  const used = counts.filter((c) => c > 0).length;
+  return { kind: 'sel', mode: used === 1 ? counts.findIndex((c) => c > 0) : null, n: ids.length, counts, ids, mixed: used > 1 };
+}
+
+/** The action a key / a button click sends in this state; null when nothing can be set (disabled bar). */
+export function modeAction(state, mode) {
+  if (state.kind === 'next') return { type: 'tacnext', mode };
+  if (state.kind === 'sel' && state.ids.length) return { type: 'tac', ids: state.ids.slice(0, 300), mode };
+  return null;
+}
+
+/**
+ * Rectangle selection: ids of own living units on the field whose projected centre lies in the rectangle {x0,y0,x1,y1} (screen px).
+ * proj(x, y, z) -> [sx, sy]; z is the middle of the body. Units that cannot take part (dead, home, ghost, wire) are left out; emplacements may be selected (the bar greys out for them alone).
+ */
+export function rectSelect(units, rect, proj, team, mid = () => 40) {
+  const x0 = Math.min(rect.x0, rect.x1), x1 = Math.max(rect.x0, rect.x1), y0 = Math.min(rect.y0, rect.y1), y1 = Math.max(rect.y0, rect.y1), out = [];
+  for (const u of units) {
+    if (u.team !== team || u.dead || u.home || u.ghost || u.t === 'wire' || u.cons > 0) continue;
+    const p = proj(u.x, u.y, mid(u));
+    if (p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) out.push(u.id);
+  }
+  return out;
+}
+
+/** Ctrl+A: every own living unit on the field (the same ones a rectangle over the whole field would take). */
+export function selectAll(units, team) {
+  return units.filter((u) => u.team === team && !u.dead && !u.home && !u.ghost && u.t !== 'wire' && !(u.cons > 0)).map((u) => u.id);
+}
+
+/** Drop ids of units that are gone (dead, home, not in the match any more). Returns true when something was dropped. */
+export function pruneSel(sel, units) {
+  if (!sel.size) return false;
+  const live = new Set();
+  for (const u of units) if (!u.dead && !u.home) live.add(u.id);
+  let drop = false;
+  for (const id of [...sel]) if (!live.has(id)) { sel.delete(id); drop = true; }
+  return drop;
+}
+
+/** Forget pending marks that the match has caught up with (or that are older than 3 s). */
+export function prunePend(pend, units, now) {
+  if (!pend.size) return;
+  const byId = new Map();
+  for (const u of units) byId.set(u.id, u);
+  for (const [id, p] of pend) { const u = byId.get(id); if (!u || tacOf(u) === p.mode || now - p.t > 3000) pend.delete(id); }
+}
+
+// ---------- texts ----------
+const NAMES = {
+  de: [['Neutral', 'Kämpfen wie bisher: Häuser einnehmen, Gegner stellen.'], ['Verteidigung', 'Die Stadt halten: an der Stadtkante stehen, nicht vorrücken.'], ['Angriff', 'Durchbrechen: im Laufen schießen, nicht stehen bleiben, keine Häuser.']],
+  en: [['Neutral', 'Fight as before: take houses, engage the enemy.'], ['Defence', 'Hold the town: stand at the town edge, do not advance.'], ['Attack', 'Break through: shoot while moving, never stop, ignore houses.']],
+};
+const HEAD = { de: { next: 'Strategie', sel: (n) => `Auswahl: ${n}`, off: 'keine Strategie möglich', key: 'Taste', strat: 'Strategie' }, en: { next: 'Strategy', sel: (n) => `Selection: ${n}`, off: 'no strategy possible', key: 'Key', strat: 'Strategy' } };
+const nextTip = { de: 'gilt für neue Einheiten ab dem nächsten Tick', en: 'applies to new units from the next tick' };
+const selTip = { de: 'gilt für die ausgewählten Einheiten', en: 'applies to the selected units' };
+
+// ---------- the bar ----------
+/**
+ * createTacBar({ lang, onPick(mode) }) -> { el, update(state, visible, anchor), lang }
+ * The bar is a fixed box below the anchor element (the 20 s ticker); it only rewrites its HTML when the state changes.
+ */
+export function createTacBar({ lang = 'de', onPick }) {
+  const el = document.createElement('div');
+  el.id = 'tmbar'; el.hidden = true; el.setAttribute('role', 'group');
+  const tip = document.createElement('div');
+  tip.id = 'tmTip'; tip.hidden = true;
+  document.body.append(el, tip);
+  let sig = '', L = lang === 'de' ? 'de' : 'en', pos = '';
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-tm]'); if (b && !b.classList.contains('tb-off')) onPick(+b.dataset.tm); });
+  const showTip = (b) => {
+    const m = +b.dataset.tm, st = el.dataset.kind;
+    tip.innerHTML = `<b>${HEAD[L].strat}: ${NAMES[L][m][0]}</b><span class="tt-key">${HEAD[L].key} ${m + 1}</span><span>${NAMES[L][m][1]}</span><i>${st === 'next' ? nextTip[L] : selTip[L]}</i>`;
+    tip.hidden = false;
+    const r = b.getBoundingClientRect();
+    tip.style.left = Math.round(r.left + r.width / 2) + 'px'; tip.style.top = Math.round(r.bottom + 8) + 'px';
+  };
+  el.addEventListener('mouseover', (e) => { const b = e.target.closest('[data-tm]'); if (b) showTip(b); });
+  el.addEventListener('mouseout', (e) => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-tm]')) tip.hidden = true; });
+  return {
+    el,
+    set lang(v) { const n = v === 'de' ? 'de' : 'en'; if (n !== L) { L = n; sig = ''; } },
+    update(state, visible, anchor) {
+      if (!visible) { if (!el.hidden) { el.hidden = true; tip.hidden = true; } return; }
+      const s = `${L}|${state.kind}|${state.mode}|${state.n}|${state.counts.join(',')}`;
+      if (s !== sig) {
+        sig = s;
+        el.dataset.kind = state.kind;
+        el.classList.toggle('tb-dis', state.kind === 'disabled');
+        const head = state.kind === 'next' ? HEAD[L].next : HEAD[L].sel(state.n) + (state.kind === 'disabled' ? ` · ${HEAD[L].off}` : '');
+        el.setAttribute('aria-label', head);
+        el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + [0, 1, 2].map((m) => {
+          const on = state.kind !== 'disabled' && state.mode === m, off = state.kind === 'disabled';
+          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${uiStance(m, 18)}<i class="tb-k">${m + 1}</i>${state.mixed ? `<b class="tb-n">${state.counts[m]}</b>` : ''}</button>`;
+        }).join('') + '</div>';
+      }
+      el.hidden = false;
+      const r = (anchor || document.getElementById('scorebox'))?.getBoundingClientRect();
+      if (r) {
+        const p = Math.round(r.left + r.width / 2) + '/' + Math.round(r.bottom);
+        if (p !== pos) { pos = p; el.style.left = Math.round(r.left + r.width / 2) + 'px'; el.style.top = Math.round(r.bottom + 6) + 'px'; }
+      }
+    },
+  };
+}
+
+// ---------- head symbols ----------
+// A symbol is drawn once into a small canvas (dark plaque, ring in the team colour, the line symbol) and then only copied: 150 units cost 150 drawImage calls.
+const SPRITES = new Map(), PATH2D = [];
+function sprite(mode, d, dpr, color) {
+  const px = Math.max(8, Math.round(d * dpr)), k = `${mode}|${px}|${color}`;
+  let c = SPRITES.get(k);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = px;
+  const g = c.getContext('2d'), r = px / 2;
+  g.fillStyle = 'rgba(6,12,18,.88)'; g.beginPath(); g.arc(r, r, r - 0.5, 0, 6.2832); g.fill();
+  g.strokeStyle = color; g.lineWidth = Math.max(1, px * 0.075); g.beginPath(); g.arc(r, r, r - 0.5 - g.lineWidth / 2, 0, 6.2832); g.stroke();
+  const s = (px * 0.62) / 16, o = (px - 16 * s) / 2;
+  g.setTransform(s, 0, 0, s, o, o);
+  g.strokeStyle = '#f3f6f8'; g.lineWidth = 1.7; g.lineJoin = 'miter';
+  g.stroke((PATH2D[mode] ||= new Path2D(TAC_PATHS[mode])));
+  if (SPRITES.size > 64) SPRITES.clear();
+  SPRITES.set(k, c);
+  return c;
+}
+
+/**
+ * Draw the head symbols: only own units with a mode other than standard.
+ * o = { me, z (unit scale at this zoom), proj(x,y,z), far(u) -> bool, pend, color, air(u) -> bool, w, h, dpr }
+ * Returns the number of symbols drawn.
+ */
+export function drawTacHeads(ox, units, o) {
+  const d = Math.max(7.5, Math.min(13, 3.5 * o.z)); // half the size (Bene 22.12.2026)
+  let n = 0;
+  for (const u of units) {
+    if (u.team !== o.me || u.dead) continue;
+    const m = shownMode(u, o.pend);
+    if (!m || o.far(u)) continue;
+    const p = o.proj(u.x, u.y, o.air(u) ? 138 : 91);
+    if (p[0] < -d || p[0] > o.w + d || p[1] < -d || p[1] > o.h + d) continue;
+    ox.drawImage(sprite(m, d, o.dpr, o.color), p[0] - d / 2, p[1] - d - 2, d, d);
+    n++;
+  }
+  return n;
+}
+
+/** The selection rectangle while Ctrl is held and the mouse drags. */
+export function drawSelRect(ox, r, color) {
+  const x = Math.min(r.x0, r.x1), y = Math.min(r.y0, r.y1), w = Math.abs(r.x1 - r.x0), h = Math.abs(r.y1 - r.y0);
+  ox.save();
+  ox.fillStyle = color; ox.globalAlpha = 0.12; ox.fillRect(x, y, w, h);
+  ox.globalAlpha = 0.95; ox.strokeStyle = color; ox.lineWidth = 1.25; ox.setLineDash([6, 4]); ox.strokeRect(x + 0.5, y + 0.5, w, h);
+  ox.restore();
+}

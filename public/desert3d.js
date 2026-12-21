@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { PERF } from './perf.js';
 import { groundDetail, buildSky, buildOutskirts, yardGround, buildYardDeco } from './world-desert.js';
 import { buildLife } from './world-fx.js';
+const SPHERE_DUNES = false; // true = the 16 big sand humps of the plain
 const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search); // development: the desert as it was before world-desert.js
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -206,7 +207,7 @@ export function buildDesert(k) {
     m4.compose(v.set(p.x, p.y + STR[j] - 0.05, p.z), q, sc); barbs.setMatrixAt(nb++, m4);
   }
   barbs.count = nb;
-  field.add(posts, ...wires, barbs);
+  if (/[?&]fence=1/.test(typeof location !== 'undefined' ? location.search : '') || OLDW) field.add(posts, ...wires, barbs); // the barbed-wire fence: only with ?fence=1 (Bene 23.12.2026: the border is natural now, see TRANSITION in world-desert.js)
   // rocks around the field, dunes further out
   const rockGeo = new THREE.IcosahedronGeometry(1, 0), rockMat = new THREE.MeshLambertMaterial({ color: 0x8a7a64, flatShading: true });
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, 90);
@@ -224,7 +225,7 @@ export function buildDesert(k) {
     const a = (i / 16) * 6.283 + rnd() * 0.3, r = 180 + rnd() * 500;
     const d = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), duneMat);
     d.scale.set(60 + rnd() * 110, 8 + rnd() * 14, 40 + rnd() * 70); d.position.set(Math.cos(a) * r * 1.5, PY, Math.sin(a) * r); d.rotation.y = rnd() * 3;
-    env.add(d);
+    if (SPHERE_DUNES) env.add(d); // off since 21.12. (Ben: no dune waves round the map)
   }
   // ---- scenery: far mesas in the haze, dry bushes, dead trees, props along the fence, dust drifting over the field
   // far rock formations: weathered crags with ledges, a waist and banded strata, boulders and a spire at their feet

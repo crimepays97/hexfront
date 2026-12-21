@@ -124,7 +124,7 @@ export function houseTaken(b, k, team) {
   }
 }
 
-const canJoin = (u) => u.t === "sol" && !u.dead && !u.home && !u.empty && !u.flee && !(u.cons > 0) && u.hp > 0 && u.evac === undefined && u.gar === undefined && u.cp === undefined;
+const canJoin = (u) => u.t === "sol" && !u.dead && !u.home && !u.empty && !u.flee && !(u.cons > 0) && u.hp > 0 && u.evac === undefined && u.gar === undefined && u.cp === undefined && !u.tac; // (a unit with a tactic mode never joins a garrison: attack ignores houses, defence holds its place)
 const wallGap = (c, x, y) => { const dx = Math.max(0, Math.abs(x - c.x) - c.hw), dy = Math.max(0, Math.abs(y - c.y) - c.hh); return Math.sqrt(dx * dx + dy * dy); };
 
 /** Once per step: infantry of the holder close to a house with a garrison goes in (up to five). */

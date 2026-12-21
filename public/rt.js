@@ -2,6 +2,7 @@
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
+import { tacMode, tacOf, tacOk } from "./tactics.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
@@ -31,7 +32,7 @@ export const RT = {
   maxPerFort: 3, // of each kind of emplacement, roof guns included (Ben 17.12.2026, before 2, then 4)
   wreckTicks: 60 * 60, // wrecks of vehicles stay 60 s (the Rebels take scrap out of them meanwhile)
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
-  lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
+  lifeCycles: 7, // every spawned unit leaves after this many ticks (emplacements stay); 7 = 140 s since V537 (Bene 22.12.2026, was 8)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
   timeLimit: 30 * 60 * 60, // ticks (30 minutes, Bene 19.12.2026, before 20): then the foremost unit decides (see rtStep)
@@ -91,9 +92,10 @@ export const worksPos = (team, key) => { const W = WORKS[key] ?? HQ_AT; return {
 export const clampSpawnY = (y) => Math.max(RT.spawnHalf, Math.min(RT.h - RT.spawnHalf, y));
 
 /** Price of the next worker. */
-export const workerPrice = (n) => {
+export const workerPrice = (n, fac) => {
   let p = RT.workerCost;
-  for (let i = 0; i < n; i++) p *= RT.workerStep; // no Math.pow: it may differ between engines
+  const step = facMods(fac).workerStep || RT.workerStep; // faction step (Terra Firma 1.05), else the base step
+  for (let i = 0; i < n; i++) p *= step; // no Math.pow: it may differ between engines
   return Math.round(p);
 };
 /** The factor on the oil output: the research OPEC (+50 %); where the faction has `workerOil` (Krasny Vektor) every worker adds that share and all shares are ADDED (50 workers = +100 %, with OPEC +150 %). */
@@ -147,7 +149,7 @@ const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);
-export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
+export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * facMods(b.factions?.[team]).chipMul * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
 export const chipNext = (b, team) => RT.chipCost[b.chipLv[team]] ?? null;
 
 /** What a unit card spawns. */
@@ -510,13 +512,13 @@ function applyOne(b, team, a) {
   if (a?.type === "worker" && a.d === -1) {
     if (b.workers[team] <= b.free[team]) return "bad"; // the free ones cannot be sold
     b.workers[team]--;
-    b.money[team] += Math.round(workerPrice(b.workers[team] - b.free[team]) * RT.workerBack);
+    b.money[team] += Math.round(workerPrice(b.workers[team] - b.free[team], b.factions?.[team]) * RT.workerBack);
     return null;
   }
   if (a?.type === "worker") {
     if (b.fac?.[team]?.noWorkers) return "faction"; // the Cartel hires no workers (it has more base income instead)
     if (b.workers[team] >= RT.maxWorkers) return "workers";
-    const price = workerPrice(b.workers[team] - b.free[team]);
+    const price = workerPrice(b.workers[team] - b.free[team], b.factions?.[team]);
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     b.workers[team]++;
@@ -632,6 +634,27 @@ function applyOne(b, team, a) {
     b.bmove = [0, 1].map((i) => (i === team ? a.k : b.bmove?.[i] ?? null));
     return null;
   }
+  if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
+    if (!tacMode(a.mode) || !Array.isArray(a.ids)) return "bad";
+    const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && u.team === team && tacOk(u));
+    if (!hit.length) return "bad";
+    if (b.pv) return null; // rtPreview shares the unit objects with the real match: writing u.tac here would change the real simulation
+    for (const u of hit) {
+      if (tacOf(u) === a.mode) continue;
+      u.tac = a.mode; // 0 is written as 0 (no delete: the shape of the unit stays)
+      if (u.tg !== undefined) u.tg = null;
+      if (u.hg !== undefined) u.hg = null;
+      if (u.hgx !== undefined) u.hgx = undefined;
+      if (u.pat !== undefined) u.pat = undefined;
+      if (u.cp !== undefined) { u.cs = 0; u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; } // = campLeave in sim.js
+    }
+    return null;
+  }
+  if (a?.type === "tacnext") { // mode of the next waves of this side (b.tacNext[team], missing = 0): every new unit that can have a mode gets it when it spawns
+    if (!tacMode(a.mode)) return "bad";
+    b.tacNext = [0, 1].map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
+    return null;
+  }
   if (a?.type === "spawn") {
     if (!Number.isFinite(a.y)) return "bad";
     b.spawnY[team] = clampSpawnY(a.y);
@@ -683,7 +706,7 @@ function beamAway(b, ev, u) {
 
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
 function spawnQueue(b, team, ev) {
-  let j = 0;
+  let j = 0, wn = 0, wp = 0; // wn, wp: units and tier points of the wave that appears now (b.waves, the wave symbols of the unit menu)
   const total = UNIT_CARDS.reduce((n, key) => n + (b.queue[team][key] ?? 0), 0);
   for (const key of UNIT_CARDS) {
     for (let n = b.queue[team][key] ?? 0; n > 0; n--, j++) {
@@ -699,13 +722,16 @@ function spawnQueue(b, team, ev) {
         const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
         u.born = b.tick;
         u.card = key;
+        if (b.tacNext?.[team] && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
         if (u.w === "smu" && b.shards[team] > 0) { u.sh = Math.min(RT.shardCarry, Math.floor(b.shards[team])); b.shards = b.shards.map((v, i) => (i === team ? v - u.sh : v)); } // the smuggler takes up to 10 diamond shards along
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
+        wn++; wp += tierPoints(u) || 1;
         ev.push({ k: "spawn", u });
       }
     }
   }
+  if (wn) { const rec = { t: b.tick, n: wn, p: wp }; b.waves = [0, 1].map((i) => (i === team ? [...(b.waves?.[i] ?? []), rec].slice(-10) : b.waves?.[i] ?? [])); } // a new array: rtPreview works on a shallow copy
 }
 
 /** Who holds the middle: more own units on the enemy half than the enemy has on ours (by count). */
@@ -974,6 +1000,7 @@ export function rtPreview(b, team, pending = []) {
     ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], methLv: [...b.methLv], shards: [...b.shards], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }], qlog: [[...(b.qlog?.[0] ?? [])], [...(b.qlog?.[1] ?? [])]],
   };
+  p.pv = true; // preview: orders that would write into shared unit objects (tac) only check
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
   for (const a of pending) rtApply(p, team, a);
   return p;
@@ -1023,6 +1050,8 @@ export function rtValid(a) {
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
+  if (a?.type === "tac") return tacMode(a.mode) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "tacnext") return tacMode(a.mode);
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
 }
@@ -1042,6 +1071,8 @@ export function rtEntry(tick, team, a) {
     demolish: () => ({ type: "demolish", id: a.id }),
     fortup: () => ({ type: "fortup", id: a.id }),
     exitsel: () => ({ type: "exitsel", id: a.id }),
+    tacnext: () => ({ type: "tacnext", mode: a.mode }),
+    tac: () => ({ type: "tac", ids: [...new Set(a.ids)].sort((x, y) => x - y), mode: a.mode }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),
     bossmove: () => ({ type: "bossmove", k: a.k }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),

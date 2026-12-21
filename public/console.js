@@ -9,6 +9,8 @@ import { uiKey, onChange, ui } from './colors.js';
 import { skin } from './skin.js';
 import { draggable } from './winmgr.js';
 import { FACTIONS, logoSvg } from './factions.js';
+import { ui2Sync, ui2Active } from './ui2.js';
+import { uiIcon, uiIconImage } from './ui-icons.js';
 import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
@@ -18,6 +20,10 @@ let lastRes = null;
 const MONEY_W = 680, MONEY_H = 120; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
 let lang = 'de', scale = 1, last = null;
 const sig = new WeakMap();
+let iconRev = 0; // the new symbols load as images: when one arrives the faces are drawn again (V555)
+const onIcon = () => { iconRev++; if (typeof redraw === 'function') redraw(); };
+/** Draws the symbol `name` as a square of side `s` at x, y on a canvas face; false while the image still loads (the caller draws the old picture then). */
+function icon(g, name, color, x, y, s) { const im = uiIconImage(name, color, 64, onIcon); if (!im) return false; g.drawImage(im, x, y, s, s); return true; }
 
 // Plain stand-in while instruments3d.js has no 2D draw function (keeps the page usable)
 function fallbackMoney(g, w, h, value) {
@@ -29,8 +35,9 @@ function cleanFace(g, w, h, value, lang, income) {
   const hi = ui('#e8fbff'), dim = ui('#6cc8de'), base = h * 0.8, font = (px) => `${px}px ShareTechMono, 'Courier New', monospace`;
   g.textBaseline = 'alphabetic';
   const n = value === null ? '—' : Math.floor(value).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE');
-  g.font = font(h * 0.36); g.fillStyle = dim; g.textAlign = 'right'; g.fillText('$', w - 8, base);
-  const sw = g.measureText('$').width;
+  g.font = font(h * 0.36); g.fillStyle = dim; g.textAlign = 'right';
+  const isz = h * 0.42; let sw = isz; // the coin symbol instead of the $ character (V555)
+  if (!icon(g, 'money', dim, w - 8 - isz, base - isz * 0.96, isz)) { g.fillText('$', w - 8, base); sw = g.measureText('$').width; }
   g.font = font(h * 0.86); g.fillStyle = hi; g.fillText(n, w - 8 - sw - h * 0.1, base);
   g.globalAlpha = 0.45; g.fillStyle = ui('#2cc4e6'); g.fillRect(4, h - 4, w - 8, 2); g.globalAlpha = 1;
 }
@@ -50,7 +57,7 @@ function paint(canvas, lw, lh, fn) {
 function drawMoney(value) {
   const cv = document.getElementById('moneyCv');
   if (!cv.offsetWidth) return;
-  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
+  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey(), iconRev].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, MONEY_W, MONEY_H, (g, w, h) => (skin() === 'desert' && hasFaces() ? INS.drawMoneyFace(g, w, h, value, lang, AMBER) : cleanFace(g, w, h, value, lang, false)));
 }
@@ -82,7 +89,7 @@ function resFace(g, w, h, kind, value, rate, dry, lang) {
   if (skin() === 'desert' && hasFaces()) return resLed(g, w, h, kind, value, rate, dry, lang);
   const hi = ui('#e8fbff'), dim = ui('#6cc8de'), bad = '#ff9d96', base = h * 0.8, font = (px) => `${px}px ShareTechMono, 'Courier New', monospace`, loc = lang === 'en' ? 'en-US' : 'de-DE';
   const rows = PIX[kind], p = Math.max(2, Math.floor((h * 0.74) / rows.length));
-  pixels(g, rows, 8, (h - rows.length * p) / 2 - 1, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : dim);
+  const isz = h * 0.62; if (!icon(g, kind, dry && kind === 'oil' ? bad : hi, 8, (h - isz) / 2, isz)) pixels(g, rows, 8, (h - rows.length * p) / 2 - 1, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : dim);
   g.textBaseline = 'alphabetic';
   g.font = font(h * 0.86); g.fillStyle = dry && kind === 'oil' ? bad : hi; g.textAlign = 'right';
   g.fillText(value === null ? '—' : Math.floor(value).toLocaleString(loc), w - 8, base);
@@ -97,12 +104,12 @@ function resLed(g, w, h, kind, value, rate, dry, lang) {
   g.restore();
   g.strokeStyle = ui('#2cc4e6'); g.lineWidth = 2; g.save(); g.shadowColor = ui('#2cc4e6'); g.shadowBlur = 6; INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.stroke(); g.restore();
   const rows = PIX[kind], p = Math.max(2, Math.floor((h * 0.7) / rows.length)), bad = '#ff9d96', hi = AMBER.on;
-  pixels(g, rows, 10, (h - rows.length * p) / 2, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : '#a86f10');
+  const isz = h * 0.6; if (!icon(g, kind, dry && kind === 'oil' ? bad : hi, 10, (h - isz) / 2, isz)) pixels(g, rows, 10, (h - rows.length * p) / 2, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : '#a86f10');
 }
 function drawRes(id, kind, value, rate, dry) {
   const cv = document.getElementById(id);
   if (!cv || !cv.offsetWidth) return;
-  const s = [value, rate, dry, lang, cv.offsetWidth, scale, window.devicePixelRatio, uiKey()].join('|');
+  const s = [value, rate, dry, lang, cv.offsetWidth, scale, window.devicePixelRatio, uiKey(), iconRev].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, RES_W, RES_H, (g, w, h) => resFace(g, w, h, kind, value, rate, dry, lang));
 }
@@ -133,15 +140,15 @@ export function mount() {
   c.innerHTML = '<div class="cpanel" id="cMain"><div class="hb-tick c-head"><span class="hb-tl">' + (document.documentElement.lang === 'en' ? 'Resources' : 'Ressourcen') + '</span></div><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
     '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div><button type="button" class="rqs" id="oilQs" data-res="oil"></button></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div><button type="button" class="rqs" id="chipQs" data-res="chip"></button></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
-    '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
+    '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><i class="u-ic">' + uiIcon('income', 13) + '</i><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
-  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-houses" id="scHouses" hidden><span class="sc-cap" id="scHL"></span><div class="sc-hrow"><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="none" id="scHBNone"><b id="scHNone"></b></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div></div><div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>' + // the 20 s ticker: a bar running through without steps, between the houses and the points (they are paid at every tick)
-    '<div class="sc-town" id="scTown"><div class="sc-pts"><i id="scWarn" aria-hidden="true">!</i><span id="scTownL"></span> <span class="sc-goal" id="scGoal"></span></div>' +
+  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-houses" id="scHouses" hidden><span class="sc-cap"><i class="u-ic">' + uiIcon('houses', 13) + '</i><span id="scHL"></span></span><div class="sc-hrow"><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="none" id="scHBNone"><b id="scHNone"></b></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div></div><div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>' + // the 20 s ticker: a bar running through without steps, between the houses and the points (they are paid at every tick)
+    '<div class="sc-town" id="scTown"><div class="sc-pts"><i id="scWarn" aria-hidden="true">!</i><i class="u-ic">' + uiIcon('points', 13) + '</i><span id="scTownL"></span> <span class="sc-goal" id="scGoal"></span></div>' +
     ['Me', 'Foe'].map((w) => `<div class="sc-prog ${w.toLowerCase()}"><div class="sc-track"><i id="scT${w}Fill"></i></div><b class="${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b></div>`).join('') + '</div>';
   score.append(score.querySelector("#scTick")); // the 20 s ticker stays at the bottom of the box
   (document.getElementById('hud') || document.body).append(score);
-  c.addEventListener('click', (e) => { const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
+  c.addEventListener('click', (e) => { const rb = ui2Active() && e.target.closest('.rbox'); if (rb && !e.target.closest('.rqs')) { const bt = rb.querySelector('.rqs'); if (bt && !bt.disabled && !bt.hidden) bt.click(); return; } const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
   // oil and microchips sit in the same panel as the money (the row `#oilbox` above it), smaller
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
@@ -203,6 +210,7 @@ export function update(rt) {
   lang = rt.lang === 'en' ? 'en' : 'de';
   const t = txt(lang), inc = incomeModel(rt);
   const cn = document.getElementById('console'); if (cn.dataset.screen !== rt.screen) cn.dataset.screen = rt.screen;
+  ui2Sync(rt.screen);
   liftAboveBars(rt.screen === 'play'); // in play the unit bar (hotbar.js, fixed at the bottom) must not cover the console
   last = { money: moneyValue(rt), income: inc.value };
   names(rt);
@@ -219,7 +227,7 @@ export function update(rt) {
   for (const [id, v] of [['scTMeFill', sc.tMe], ['scTFoeFill', sc.tFoe]]) document.getElementById(id).style.width = Math.min(100, (100 * v) / sc.target).toFixed(1) + '%';
   const res = resourceModel(rt);
   lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipKind: res.chipKind, chipRate: res.chipRate, scrapMen: res.scrapMen, scrapPer: res.scrapPer, cartel: res.cartel, noChip: res.noChip, shards: res.shardN, shardRate: res.shardRate, shardLabel: res.shardLabel, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
-  document.getElementById('oilCv').title = lastRes.oilLabel; document.getElementById('chipCv').title = lastRes.chipLabel;
+  { const sell = ui2Active() ? (lang === 'en' ? ' · click: sell' : ' · Klick: verkaufen') : ''; document.getElementById('oilCv').title = lastRes.oilLabel + sell; document.getElementById('chipCv').title = lastRes.chipLabel + (lastRes.chipKind === 'scrap' ? '' : sell); }
   const loc = lang === 'en' ? 'en-US' : 'de-DE', rate = (id, r, v) => { const e = document.getElementById(id), tx = v === null ? '' : (r < 0 ? '− ' : '+ ') + Math.abs(r).toLocaleString(loc) + '/s'; setText(id, tx); e.classList.toggle('neg', r < 0); };
   rate('oilInc', lastRes.oilRate, lastRes.oil); rate('chipInc', lastRes.chipRate, lastRes.chips);
   { const sb = document.getElementById('shardBox'), on = !!lastRes.cartel; sb.hidden = !on; document.getElementById('chipCv').parentElement.hidden = !!lastRes.noChip; /* the Cartel and Krasny Vektor have no microchips */ if (on) { document.getElementById('shardCv').title = lastRes.shardLabel; rate('shardInc', lastRes.shardRate, lastRes.shards); } } // the Cartel's third resource: diamond shards from the drug lab
@@ -233,7 +241,7 @@ export function update(rt) {
     for (const [id, have, off] of [['oilQs', lastRes.oil, false], ['chipQs', lastRes.chips, lastRes.chipKind === 'scrap']]) {
       const q = document.getElementById(id); if (!q) continue;
       const n = have === null || have === undefined ? 0 : (pct === 100 ? have : Math.floor((have * pct) / 100));
-      setText(id, `${word} · ${pct} %`); q.hidden = off; q.disabled = rt.seat === null || rt.seat === undefined || rt.screen !== 'play' || n < 1;
+      { const lab = `${word} · ${pct} %`; if (q.dataset.lab !== lab) { q.dataset.lab = lab; q.innerHTML = uiIcon('quicksell', 13) + '<span>' + lab + '</span>'; } } q.hidden = off; q.disabled = rt.seat === null || rt.seat === undefined || rt.screen !== 'play' || n < 1;
       q.title = lang === 'en' ? `Sell ${pct} % of the stock (${n.toLocaleString('en-US')}); the percent is set in the sell window` : `${pct} % vom Lager verkaufen (${n.toLocaleString('de-DE')}); die Prozent stellst du im Verkaufsfenster ein`;
     }
   }

@@ -71,7 +71,8 @@ export function initGfxMenu(OPT, gfx, store) {
   };
   btn.onclick = (e) => {
     e.stopPropagation();
-    for (const id of ['langMenu', 'optMenu']) { const m = document.getElementById(id); if (m) m.hidden = true; }
+    const inGear = document.body.classList.contains('ui2'); // new order: the graphics button sits inside the gear panel, which must stay open
+    for (const id of ['langMenu', 'optMenu']) { const m = document.getElementById(id); if (m && !(inGear && id === 'optMenu')) m.hidden = true; }
     menu.hidden = !menu.hidden;
     btn.setAttribute('aria-expanded', String(!menu.hidden));
     if (!menu.hidden) (menu.querySelector('.sel') || menu.firstChild).focus();

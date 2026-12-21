@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>No Man's Table — UI-Vorschlag Runde 3 (Mock, kein Spielcode)</title>
+<style>
+@font-face{font-family:'ShareTechMono';src:url('../../../public/fonts/ShareTechMono-Regular.ttf')}
+:root{--bg:rgba(30,22,14,.93);--bg2:rgba(44,33,21,.95);--line:#8a6d3b;--gold:#f0cf7a;--txt:#e6d7a8;--dim:#9a8a66;--t1:#3fbf6f;--t2:#e8a93a;--t3:#d0674f;--t4:#a47ae0;--amber:#ffb62e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#17110b;color:var(--txt);font-family:Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+.ctl{display:flex;gap:6px;align-items:center;font-size:13px}
+.ctl button{background:var(--bg2);color:var(--txt);border:1px solid var(--line);padding:6px 12px;cursor:pointer;font:inherit;letter-spacing:.04em}
+.ctl button.on{background:#6b5326;color:#fff3cf;border-color:var(--gold)}
+.ctl .hint{color:var(--dim);margin-left:10px}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;background:#000 url(szene.jpg) 0 0/1280px 720px no-repeat;border:1px solid #000;user-select:none}
+#ist{position:absolute;inset:0;background:url(ist.jpg) 0 0/1280px 720px no-repeat;display:none}
+body.ist #ist{display:block}body.ist .hud,body.ist #zones{display:none}
+.hud{position:absolute}
+.panel{background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5)}
+/* ---------- obere Leiste ---------- */
+#top{left:0;top:0;width:1280px;height:44px;display:flex;align-items:center;padding:0 8px;gap:8px;border-left:0;border-right:0;border-top:0;background:linear-gradient(#241a10,rgba(36,26,16,.9))}
+.ib{width:30px;height:30px;display:grid;place-items:center;background:var(--bg2);border:1px solid #5d4a2a;color:var(--txt);font-size:14px;cursor:pointer;position:relative}
+.ib:hover,.ib.on{border-color:var(--gold);color:#fff3cf}
+.ib .k{position:absolute;right:1px;bottom:0;font-size:8px;color:var(--dim)}
+.res{display:flex;gap:4px}
+.r{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 6px;background:rgba(0,0,0,.35);border:1px solid #5d4a2a;height:32px;cursor:pointer;min-width:84px}
+.r:hover{border-color:var(--gold)}
+.r .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#241a10;font-weight:700}
+.r .n{font-family:'ShareTechMono',monospace;font-size:20px;color:var(--amber);text-shadow:0 0 6px rgba(255,182,46,.45);line-height:1}
+.r .s{font-size:10px;color:var(--dim);line-height:1.1;margin-left:auto;text-align:right}
+.r.money{min-width:150px}
+.r.money .n{font-size:24px}
+#score{position:absolute;left:450px;top:0;width:380px;height:100px;padding:5px 10px 6px;background:linear-gradient(#241a10,rgba(30,22,14,.95));border:1px solid var(--line);border-top:0;box-shadow:0 4px 12px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:2px}
+#score .row{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between;font-size:12px}#score .big{display:flex;align-items:center;gap:8px}#score .big b{font-family:"ShareTechMono",monospace;font-size:24px;line-height:1;width:34px;text-align:center}#score .big .a2{color:#6db7ff}#score .big .b2{color:#ff6f66}#score .trk{flex:1;height:12px;background:#0c0905;border:1px solid #5d4a2a;position:relative}#score .trk i{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--gold)}#score .trk.thin{height:7px}#score .wv{height:8px;background:#0c0905;border:1px solid #5d4a2a;position:relative;margin-top:2px}#score .wv span{position:absolute;left:0;top:0;bottom:0;width:38%;background:linear-gradient(90deg,#8a6a1c,#e8b83a)}#score .wv em{position:absolute;right:4px;top:-2px;font-style:normal;font-size:9px;color:#fff3cf}
+#score .a{color:#6db7ff;font-weight:700}#score .b{color:#ff7d72;font-weight:700}
+#score .clock{font-family:'ShareTechMono',monospace;font-size:17px;color:#fff3cf;background:#0c0905;border:1px solid var(--line);padding:0 8px}
+#score .bar{display:none}
+#score .bar i{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--gold)}
+#score .cap{font-size:8px;color:var(--dim);letter-spacing:.12em;text-align:center;line-height:1}
+.tools{margin-left:auto;display:flex;gap:5px;align-items:center}
+.tools .tb{height:28px;padding:0 9px;display:flex;align-items:center;background:var(--bg2);border:1px solid #5d4a2a;font-size:11px;letter-spacing:.05em;cursor:pointer}
+.tools .tb:hover{border-color:var(--gold)}
+.tools .dev{border-style:dashed;color:var(--dim)}
+/* ---------- Ecken ---------- */
+#gear{position:absolute;right:8px;top:48px;width:210px;padding:8px;display:none;z-index:8}#gear.on{display:block}#gear .cap{margin:6px 0 3px}#gear .opt{display:flex;gap:4px}#gear .opt div{flex:1;text-align:center;padding:5px 0;font-size:11px;background:var(--bg2);border:1px solid #5d4a2a;cursor:pointer}#gear .opt div.on{border-color:var(--gold);color:var(--gold)}#gear .btn{padding:6px 8px;margin-top:4px;font-size:11px;background:var(--bg2);border:1px solid #5d4a2a;cursor:pointer}#gear .dv{border-top:1px dashed #5d4a2a;margin-top:8px}
+.cap{font-size:9px;letter-spacing:.14em;color:var(--dim);margin-bottom:4px}
+.row3{display:flex;gap:4px}
+.row3 .ib{width:26px;height:26px;font-size:12px}
+#cams{right:8px;bottom:8px;width:96px;padding:5px 6px 6px}
+.cams{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.cams .ib{width:100%;height:26px;font-size:11px}
+/* ---------- Kaufband ---------- */
+#band{left:248px;bottom:8px;width:1024px;padding:0}.wvrow{display:flex;align-items:center;gap:5px;height:46px;padding:3px 8px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.35)}.wvrow .lb{font-size:10px;letter-spacing:.14em;color:var(--dim);margin-right:4px}.wvrow .nx{display:flex;align-items:center;gap:6px;height:38px;padding:0 10px;margin-right:6px;background:rgba(0,0,0,.4);border:1px dashed #75623a;font-size:11px;color:var(--dim)}.wvrow .nx b{font-family:"ShareTechMono",monospace;font-size:17px;color:var(--amber);font-weight:400}.wv1{position:relative;width:40px;height:38px;display:flex;flex-direction:column;align-items:center;padding-top:3px;color:#e8dcb8;background:rgba(16,11,4,.82);border:1px solid #75623a;border-left:3px solid #75623a;cursor:pointer}.wv1:hover{border-color:#d9b866}.wv1.on{background:rgba(120,88,26,.9);border-color:#ffd778;box-shadow:0 0 7px rgba(255,200,90,.6)}.wv1 .n{position:absolute;top:1px;right:2px;font-size:9px;font-weight:700;color:#ffc247}.wv1 .hp{position:absolute;left:2px;right:2px;bottom:6px;height:4px;background:rgba(0,0,0,.65);border:1px solid rgba(0,0,0,.8)}.wv1 .hp span{display:block;height:100%;background:#4fc46f}.wv1 .lf{position:absolute;left:2px;right:2px;bottom:2px;height:3px;background:rgba(0,0,0,.65)}.wv1 .lf span{display:block;height:100%;background:#fff}.wvrow .sp{flex:1}.wvrow .hintw{font-size:10px;color:var(--dim)}
+#mini{left:8px;bottom:8px;width:232px;height:188px;padding:0;display:flex;flex-direction:column}#mini .mapw{margin:6px 6px 0}#mini .stbar{display:flex;align-items:center;gap:6px;height:46px;padding:0 8px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.35)}#mini .stbar .lb{font-size:8px;letter-spacing:.1em;color:var(--dim);width:48px}#mini .stbar .sb{flex:1;height:34px;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--bg2);border:1px solid #5d4a2a;font-size:11px;color:var(--txt);cursor:pointer}#mini .stbar .sb:hover{border-color:var(--gold)}#mini .stbar .sb.on{border-color:var(--gold);background:#6b5326;color:#fff3cf;box-shadow:0 0 6px rgba(255,200,90,.4)}#mini .stbar .sb span{font-size:15px}
+#mini .mapw{position:relative;height:92px;perspective:420px;background:#0c0905;border:1px solid #5d4a2a;overflow:hidden}
+#mini canvas{position:absolute;left:0;top:0;width:100%;height:100%;transform:rotateX(14deg) scale(1.05);transform-origin:50% 100%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.6))}
+#mini .strip{display:flex;align-items:center;gap:3px;height:32px}
+#mini .strip .ib{width:22px;height:22px;font-size:10px}
+#mini .strip .gap{width:8px}
+#mini .strip .lb{font-size:8px;color:var(--dim);letter-spacing:.1em;margin:0 3px 0 1px}
+.tabs{display:flex;height:30px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.3)}
+.tab{padding:0 16px;display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;color:var(--dim);cursor:pointer;border-right:1px solid #3a2c18;position:relative}
+.tab b{font-weight:700;color:var(--txt)}
+.tab .hk{font-size:9px;border:1px solid #5d4a2a;padding:0 4px;color:var(--dim)}
+.tab.on{background:var(--bg2);color:var(--gold)}
+.tab.on::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--gold)}
+.tab .cnt{font-family:'ShareTechMono',monospace;font-size:12px;color:var(--txt)}
+.tabs .sp{flex:1}
+.tabs .note{display:none}
+.cards{display:none;padding:8px 8px 8px;gap:4px;align-items:flex-end;min-height:108px}
+.cards.on{display:flex}
+.sep{width:10px;flex:none}
+.card{width:84px;flex:none;background:#150f09;border:1px solid #4a3a20;position:relative;cursor:pointer}
+.card:hover{border-color:var(--gold);transform:translateY(-2px)}
+.card .art{height:46px;background-image:url(ist.jpg);background-repeat:no-repeat;background-size:1280px 720px;border-bottom:3px solid var(--tier,#666)}
+.card .nm{font-size:10.5px;text-align:center;padding:2px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.card .pr{font-size:13px;text-align:center;font-weight:700;color:#fff3cf;background:#0c0905;margin:2px 3px 3px;padding:1px 0;letter-spacing:.04em}
+.card .hk{position:absolute;left:3px;top:3px;font-size:9px;background:rgba(0,0,0,.65);color:var(--txt);padding:0 4px;border:1px solid #5d4a2a}
+.card .chip{position:absolute;right:3px;top:3px;font-size:9px;background:rgba(0,0,0,.65);color:#9ad0ff;padding:0 4px;border:1px solid #3d5a78}
+.card .lim{position:absolute;right:3px;top:3px;font-size:9px;background:rgba(0,0,0,.65);color:var(--txt);padding:0 4px;border:1px solid #5d4a2a}
+.card.lock{opacity:.45;filter:grayscale(.7)}
+.card.t1{--tier:var(--t1)}.card.t2{--tier:var(--t2)}.card.t3{--tier:var(--t3)}.card.t4{--tier:var(--t4)}.card.gen{--tier:#7b6a45}
+.tier{align-self:stretch;width:0;display:flex}
+#tip{position:absolute;display:none;width:230px;padding:8px 10px;font-size:11px;line-height:1.35;z-index:9;pointer-events:none}
+#tip h4{font-size:13px;color:var(--gold);margin-bottom:3px;letter-spacing:.06em}
+#tip .m{color:var(--dim);font-size:10px;margin-top:4px}
+/* ---------- Zonen ---------- */
+#zones{position:absolute;inset:0;display:none;pointer-events:none}
+body.zonen #zones{display:block}
+.z{position:absolute;border:2px dashed;font-size:11px;letter-spacing:.08em;padding:2px 6px;font-weight:700}
+.z.w{border-color:#ffb62e;color:#ffb62e;background:rgba(255,182,46,.10)}
+.z.k{border-color:#6db7ff;color:#6db7ff;background:rgba(109,183,255,.10)}
+.z.v{border-color:#6fe39a;color:#6fe39a;background:rgba(111,227,154,.10)}
+.z.s{border-color:#ff8a80;color:#ff8a80;background:rgba(255,138,128,.10)}
+.legend{width:1280px;font-size:12px;color:var(--dim);line-height:1.5}
+.legend b{color:var(--txt)}
+</style>
+</head>
+<body class="">
+<div class="ctl">
+  <button id="bV" class="on">Vorschlag</button><button id="bI">Ist-Stand</button><button id="bZ">Zonen zeigen</button>
+  <span class="hint">Mock, 1280×720. Tasten 1–4 wechseln die Reiter, Maus über eine Karte zeigt den Tooltip. Kein Spielcode, nur Layout.</span>
+</div>
+<div id="stage">
+  <div id="ist"></div>
+
+  <!-- obere Leiste: Wirtschaft links, Spielstand mitte, System rechts -->
+  <div class="hud panel" id="top">
+    <div class="ib" title="Menü (Esc)">☰</div>
+    <div class="res">
+      <div class="r money" title="Geld"><span class="ic" style="background:#ffb62e">$</span><span class="n">260.800</span><span class="s">+1.500<br>$/s</span></div>
+      <div class="r" title="Öl — Klick: 50 % verkaufen"><span class="ic" style="background:#e2a24a">●</span><span class="n">200</span><span class="s">+0<br>/s</span></div>
+      <div class="r" title="Chips — Klick: 50 % verkaufen"><span class="ic" style="background:#9ad0ff">▣</span><span class="n">0</span><span class="s">+0<br>/s</span></div>
+    </div>
+    <div class="tools">
+      <div class="tb">▶ 1×</div><div class="tb">♪</div><div class="tb" id="gb" title="Einstellungen">⚙</div><div class="tb">?</div>
+    </div>
+  </div>
+  <div class="hud" id="score">
+    <div class="row"><span class="a">● Ada</span><span class="clock">29:53</span><span class="b">Bot (leicht) ●</span></div>
+    <div class="big"><b class="a2">0</b><div class="trk"><i></i></div><b class="b2">0</b></div>
+    <div class="cap">HÄUSER</div>
+    <div class="big"><b class="a2" style="font-size:14px">0</b><div class="trk thin"><i></i></div><b class="b2" style="font-size:14px">0</b></div>
+    <div class="cap">PUNKTE / 4000</div>
+  </div>
+  <div class="hud panel" id="gear">
+    <div class="cap" style="margin-top:0">GRAFIK</div><div class="opt"><div>Niedrig</div><div class="on">Normal</div><div>Hoch</div></div>
+    <div class="cap">SPRACHE</div><div class="opt"><div class="on">DE</div><div>EN</div></div>
+    <div class="btn">↺ Oberfläche zurücksetzen</div>
+    <div class="dv"></div><div class="cap">NUR TESTSYSTEM</div><div class="opt"><div>+1 Mio $</div><div>−1 Mio $</div></div>
+  </div>
+
+  <!-- linke Ecke: Minimap mit Ansicht und Strategie darunter -->
+  <div class="hud panel" id="mini">
+    <div class="stbar"><span class="lb">STRATEGIE</span><div class="sb on" title="Neutral (1)"><span>◈</span>1</div><div class="sb" title="Verteidigung (2)"><span>⌂</span>2</div><div class="sb" title="Angriff (3)"><span>⇧</span>3</div></div>
+    <div class="mapw"><canvas id="mm" width="464" height="184"></canvas></div>
+    <div class="strip">
+      <span class="lb">ANSICHT</span><div class="ib on" title="Normal (1)">N</div><div class="ib" title="Analyse (2)">A</div><div class="ib" title="Action (3)">⚡</div><div class="ib" title="Kino (4)">▭</div>
+    </div>
+  </div>
+
+  <!-- ein Kaufband unten -->
+  <div class="hud panel" id="band">
+    <div class="wvrow" id="wvrow"></div>
+    <div class="tabs">
+      <div class="tab on" data-t="0"><span class="hk">1</span><b>EINHEITEN</b><span class="cnt">0/30</span></div>
+      <div class="tab" data-t="1"><span class="hk">2</span><b>GEBÄUDE</b></div>
+      <div class="tab" data-t="2"><span class="hk">3</span><b>BEFESTIGUNGEN</b><span class="cnt">0/10</span></div>
+      <div class="tab" data-t="3"><span class="hk">4</span><b>TAKTIK</b></div>
+      <div class="sp"></div>
+    </div>
+    <div class="cards on" id="c0"></div>
+    <div class="cards" id="c1"></div>
+    <div class="cards" id="c2"></div>
+    <div class="cards" id="c3"></div>
+  </div>
+  <div id="tip" class="panel"></div>
+
+  <div id="zones">
+    <div class="z w" style="left:8px;top:4px;width:402px;height:36px">WIRTSCHAFT</div><div class="z v" style="left:1100px;top:4px;width:172px;height:36px">SYSTEM (Rest im Zahnrad)</div><div class="z k" style="left:248px;top:534px;width:1026px;height:48px">WELLEN</div><div class="z s" style="left:6px;top:530px;width:236px;height:48px">STRATEGIE</div>
+    <div class="z s" style="left:448px;top:2px;width:384px;height:100px">SPIELSTAND</div>
+    
+    <div class="z k" style="left:246px;top:582px;width:1028px;height:134px">KAUFEN (4 Reiter oben)</div>
+    <div class="z s" style="left:6px;top:578px;width:236px;height:138px">MINIMAP + ANSICHT</div>
+  </div>
+</div>
+
+<div class="legend">
+  <b>Runde 3:</b> Look der ersten Fassung. Neu: Strategie-Leiste über der Minimap, Wellen-Leiste über den Reitern (Wellen mit Gesundheit und Lebensdauer wie im Spiel), Hinweistext am Kopf entfernt, Grafik/Sprache/Test hinter dem Zahnrad (anklicken), Spielstand wieder im Aufbau des Ist-Standes.<br><b>Was zusammengehört:</b> Gelb = alles, was Geld ist (Konto, Öl, Chips, Einkommen). Rot = Spielstand (Zeit, Häuser, Punkte). Grün = Einstellungen und Ansicht (ändern nichts am Spiel). Blau = alles, was man kauft (Einheiten, Gebäude, Befestigungen, Taktik).<br>
+  <b>Nicht verändert:</b> Farben, Rahmen, Schrift, Kartenbilder und der Look der 3D-Szene. Die Kartenbilder sind aus dem Ist-Screenshot ausgeschnitten.
+</div>
+
+<script>
+const D=(k)=>k;
+const U=[ // [name, preis, chip, tier, ax, ay, taste]
+ ['Arbeiter','20 K','',1,83,354,'Q'],['Sturmsoldat','60 K','',1,208,354,'W'],['Grenadier','100 K','',1,300,354,'E'],'|',
+ ['Scharfschütze','130 K','',2,83,445,'R'],['Javelin','250 K','10',2,175,445,'T'],['Sanitäts-LKW','150 K','',2,266,445,'Z'],'|',
+ ['Mosquito','500 K','40',3,83,536,'A'],['Kampfpanzer','530 K','40',3,175,536,'S'],['Cobra','620 K','50',3,266,536,'D'],'|',
+ ['Mastodon','1.600 K','125',4,83,627,'F'],['Bomber','2.000 K','150',4,175,627,'G']];
+const G=[['Hauptgebäude','FORSCHUNG','',0,716,500,'Q'],['Ölbohrturm','250 K','',0,815,500,'W'],['Chipfabrik','150 K','',0,906,500,'E'],['Satellitenstation','500 K','',0,996,500,'R','lock'],['Fahrzeugfabrik','250 K','',0,1087,500,'T'],['Flugplatz','250 K','',0,1178,500,'Z']];
+const F=[['Artillerie','430 K','0/3',0,617,624,'Q','lock'],['MG-Nest','220 K','0/3',0,708,624,'W'],['Panzerabwehr','270 K','0/3',0,797,624,'E','lock'],['Sammellager','100 K','0/3',0,889,624,'R'],['Stacheldraht','40 K','0/3',0,980,624,'T']];
+const T=[['Luftschlag','250 K','',0,1088,626,'Q'],['EMP','250 K','',0,1178,626,'W']];
+function build(id,list){const el=document.getElementById(id);list.forEach(c=>{if(c==='|'){const s=document.createElement('div');s.className='sep';el.appendChild(s);return}
+ const [n,p,x,t,ax,ay,k,lock]=c;const d=document.createElement('div');d.className='card '+(t?'t'+t:'gen')+(lock?' lock':'');
+ d.innerHTML=`<div class="art" style="background-position:-${ax+2}px -${ay+2}px"></div><span class="hk">${k}</span>${x?(/\//.test(x)?`<span class="lim">${x}</span>`:`<span class="chip">▣ ${x}</span>`):''}<div class="nm">${n}</div><div class="pr">${p}</div>`;
+ d.dataset.n=n;d.dataset.p=p;d.dataset.x=x;el.appendChild(d)})}
+build('c0',U);build('c1',G);build('c2',F);build('c3',T);
+const tabs=[...document.querySelectorAll('.tab')],cs=[0,1,2,3].map(i=>document.getElementById('c'+i));
+function sel(i){tabs.forEach((t,j)=>t.classList.toggle('on',i===j));cs.forEach((c,j)=>c.classList.toggle('on',i===j))}
+tabs.forEach(t=>t.onclick=()=>sel(+t.dataset.t));
+addEventListener('keydown',e=>{if('1234'.includes(e.key))sel(+e.key-1)});
+const tip=document.getElementById('tip'),stage=document.getElementById('stage');
+stage.addEventListener('mousemove',e=>{const c=e.target.closest('.card');if(!c){tip.style.display='none';return}
+ tip.innerHTML=`<h4>${c.dataset.n}</h4>Preis ${c.dataset.p}${c.dataset.x&&!/\//.test(c.dataset.x)?' · Chips '+c.dataset.x:''}<div class="m">Hier stehen Werte, Beschreibung und Konter (heute dauerhaft auf der Karte oder in der Übersicht). Beispiel-Tooltip, Inhalt kommt aus dem Spiel.</div>`;
+ const r=stage.getBoundingClientRect();let x=e.clientX-r.left+14,y=e.clientY-r.top-100;if(x>1040)x-=260;tip.style.left=x+'px';tip.style.top=Math.max(50,y)+'px';tip.style.display='block'});
+(function(){const c=document.getElementById('mm'),g=c.getContext('2d'),W=c.width,H=c.height;let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ g.fillStyle='#1b150d';g.fillRect(0,0,W,H);
+ const X=(u)=>12+u*(W-24),Y=(v)=>12+v*(H-24);
+ // Feldumriss
+ g.strokeStyle='#8a6d3b';g.lineWidth=2;g.beginPath();g.roundRect(X(0),Y(0),X(1)-X(0),Y(1)-Y(0),10);g.stroke();
+ // Zonen: eigene Basis blau, Gegner rot, Stadt in der Mitte
+ g.fillStyle='rgba(80,140,230,.14)';g.fillRect(X(0)+1,Y(0)+1,X(.17)-X(0),Y(1)-Y(0)-2);
+ g.fillStyle='rgba(230,90,80,.12)';g.fillRect(X(.84),Y(0)+1,X(1)-X(.84)-1,Y(1)-Y(0)-2);
+ // Haeuser als Umrisse
+ g.strokeStyle='rgba(214,190,140,.55)';g.lineWidth=1;for(let i=0;i<150;i++){const u=.42+r()*.2,v=.05+r()*.9,w=5+r()*7,h=4+r()*6;g.strokeRect(X(u),Y(v),w,h)}
+ // Strassen
+ g.strokeStyle='rgba(214,190,140,.25)';g.beginPath();g.moveTo(X(.17),Y(.5));g.lineTo(X(.84),Y(.5));g.stroke();
+ // Haus-Besitz
+ const own=[[.45,.2],[.47,.62],[.5,.4]],foe=[[.58,.3],[.6,.7]];own.forEach(([u,v])=>{g.fillStyle='rgba(90,169,255,.35)';g.fillRect(X(u)-1,Y(v)-1,10,8)});foe.forEach(([u,v])=>{g.fillStyle='rgba(255,111,102,.35)';g.fillRect(X(u)-1,Y(v)-1,10,8)});
+ // eigene Einheiten: Punkt = Gewicht
+ const dots=[[.2,.3,2],[.22,.5,2],[.24,.62,2],[.27,.42,3],[.3,.55,3],[.33,.35,4],[.36,.6,6],[.31,.7,2],[.4,.45,3]];
+ dots.forEach(([u,v,rr])=>{const x=X(u),y=Y(v);const gr=g.createRadialGradient(x,y,0,x,y,rr*3.2);gr.addColorStop(0,'rgba(120,190,255,.95)');gr.addColorStop(.35,'rgba(90,169,255,.5)');gr.addColorStop(1,'rgba(90,169,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rr*3.2,0,7);g.fill();g.fillStyle='#d8ecff';g.beginPath();g.arc(x,y,rr*.8,0,7);g.fill()});
+ // aufgedeckte Gegner
+ [[.52,.35,3],[.55,.5,2],[.5,.58,2]].forEach(([u,v,rr])=>{const x=X(u),y=Y(v);const gr=g.createRadialGradient(x,y,0,x,y,rr*3);gr.addColorStop(0,'rgba(255,120,110,.95)');gr.addColorStop(1,'rgba(255,90,80,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rr*3,0,7);g.fill();g.fillStyle='#ffd4cf';g.beginPath();g.arc(x,y,rr*.8,0,7);g.fill()});
+ // Nebel: dunkel ueber allem, weiche Sichtkreise um eigene Einheiten und Basis
+ const f=document.createElement('canvas');f.width=W;f.height=H;const q=f.getContext('2d');q.fillStyle='rgba(8,6,4,.72)';q.fillRect(0,0,W,H);q.globalCompositeOperation='destination-out';
+ const eyes=[[.09,.5,.2],...dots.map(([u,v,rr])=>[u,v,.07+rr*.012])];eyes.forEach(([u,v,rr])=>{const x=X(u),y=Y(v),R=rr*W*.55;const gr=q.createRadialGradient(x,y,R*.4,x,y,R);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gr;q.beginPath();q.arc(x,y,R,0,7);q.fill()});
+ g.drawImage(f,0,0);
+ // Kamera-Ausschnitt
+ g.strokeStyle='rgba(255,243,207,.9)';g.lineWidth=2;g.beginPath();g.moveTo(X(.12),Y(.12));g.lineTo(X(.62),Y(.12));g.lineTo(X(.7),Y(.88));g.lineTo(X(.04),Y(.88));g.closePath();g.stroke();
+})();
+const WV=[[7,'38%',92,0],[6,'75%',70,1],[5,'100%',45,0],[4,'55%',22,0]];
+document.getElementById('wvrow').innerHTML='<span class="lb">WELLEN</span><div class="nx">nächste in <b>13 s</b></div>'+WV.map(([n,hp,lf,on])=>'<div class="wv1'+(on?' on':'')+'" title="Welle '+n+'"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><circle cx="4" cy="4.5" r="1.7"/><path d="M1.5 14v-5.5h5V14z"/><circle cx="8" cy="3" r="1.7"/><path d="M5.5 12.5V7h5v5.5z"/><circle cx="12" cy="4.5" r="1.7"/><path d="M9.5 14V8.5h5V14z"/></svg><span class="n">'+n+'</span><div class="hp"><span style="width:'+hp+'"></span></div><div class="lf"><span style="width:'+lf+'%"></span></div></div>').join('')+'<div class="sp"></div><span class="hintw">neueste links · Klick wählt die Welle</span>';
+if(location.hash==='#gear')document.getElementById('gear').classList.add('on');document.getElementById('gb').onclick=()=>document.getElementById('gear').classList.toggle('on');
+const B=document.body;bV.onclick=()=>{B.classList.remove('ist');bV.classList.add('on');bI.classList.remove('on')};bI.onclick=()=>{B.classList.add('ist');bI.classList.add('on');bV.classList.remove('on')};bZ.onclick=()=>{B.classList.toggle('zonen');bZ.classList.toggle('on')};
+</script>
+</body>
+</html>
