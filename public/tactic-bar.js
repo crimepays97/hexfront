@@ -79,10 +79,10 @@ export function prunePend(pend, units, now) {
 
 // ---------- texts ----------
 const NAMES = {
-  de: [['Standard', 'Kämpfen wie bisher: Häuser einnehmen, Gegner stellen.'], ['Verteidigung', 'Die Stadt halten: an der Stadtkante stehen, nicht vorrücken.'], ['Angriff', 'Durchbrechen: im Laufen schießen, nicht stehen bleiben, keine Häuser.']],
-  en: [['Standard', 'Fight as before: take houses, engage the enemy.'], ['Defence', 'Hold the town: stand at the town edge, do not advance.'], ['Attack', 'Break through: shoot while moving, never stop, ignore houses.']],
+  de: [['Neutral', 'Kämpfen wie bisher: Häuser einnehmen, Gegner stellen.'], ['Verteidigung', 'Die Stadt halten: an der Stadtkante stehen, nicht vorrücken.'], ['Angriff', 'Durchbrechen: im Laufen schießen, nicht stehen bleiben, keine Häuser.']],
+  en: [['Neutral', 'Fight as before: take houses, engage the enemy.'], ['Defence', 'Hold the town: stand at the town edge, do not advance.'], ['Attack', 'Break through: shoot while moving, never stop, ignore houses.']],
 };
-const HEAD = { de: { next: 'Nächste Welle', sel: (n) => `Auswahl: ${n}`, off: 'keine Taktik möglich', key: 'Taste' }, en: { next: 'Next wave', sel: (n) => `Selection: ${n}`, off: 'no tactic possible', key: 'Key' } };
+const HEAD = { de: { next: 'Nächste Welle', sel: (n) => `Auswahl: ${n}`, off: 'keine Strategie möglich', key: 'Taste', strat: 'Strategie' }, en: { next: 'Next wave', sel: (n) => `Selection: ${n}`, off: 'no strategy possible', key: 'Key', strat: 'Strategy' } };
 const nextTip = { de: 'gilt für neue Einheiten ab dem nächsten Tick', en: 'applies to new units from the next tick' };
 const selTip = { de: 'gilt für die ausgewählten Einheiten', en: 'applies to the selected units' };
 
@@ -101,7 +101,7 @@ export function createTacBar({ lang = 'de', onPick }) {
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-tm]'); if (b && !b.classList.contains('tb-off')) onPick(+b.dataset.tm); });
   const showTip = (b) => {
     const m = +b.dataset.tm, st = el.dataset.kind;
-    tip.innerHTML = `<b>${NAMES[L][m][0]}</b><span class="tt-key">${HEAD[L].key} ${m + 1}</span><span>${NAMES[L][m][1]}</span><i>${st === 'next' ? nextTip[L] : selTip[L]}</i>`;
+    tip.innerHTML = `<b>${HEAD[L].strat}: ${NAMES[L][m][0]}</b><span class="tt-key">${HEAD[L].key} ${m + 1}</span><span>${NAMES[L][m][1]}</span><i>${st === 'next' ? nextTip[L] : selTip[L]}</i>`;
     tip.hidden = false;
     const r = b.getBoundingClientRect();
     tip.style.left = Math.round(r.left + r.width / 2) + 'px'; tip.style.top = Math.round(r.bottom + 8) + 'px';
@@ -122,7 +122,7 @@ export function createTacBar({ lang = 'de', onPick }) {
         el.setAttribute('aria-label', head);
         el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + [0, 1, 2].map((m) => {
           const on = state.kind !== 'disabled' && state.mode === m, off = state.kind === 'disabled';
-          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${tacIcon(m, 18)}<i class="tb-k">${m + 1}</i>${state.mixed ? `<b class="tb-n">${state.counts[m]}</b>` : ''}</button>`;
+          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${tacIcon(m, 18)}<i class="tb-k">${m + 1}</i>${state.mixed ? `<b class="tb-n">${state.counts[m]}</b>` : ''}</button>`;
         }).join('') + '</div>';
       }
       el.hidden = false;

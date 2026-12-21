@@ -1,4 +1,4 @@
-# Taktik-Modi je Einheit: Standard, Angriff, Verteidigung
+# Strategie-Modi je Einheit: Neutral, Verteidigung, Angriff (Paketname taktik-modi; "Taktik" bleibt den Taktik-Schlaegen vorbehalten)
 
 Stand: 21.12.2026. Grundlage: `origin/staging` 21278bb (V522). Nur Plan, nichts gebaut. Zeilenangaben stammen aus diesem Stand (der lokale Zweig `feature/stadt-und-effekte` liegt 340 Commits dahinter, Zeilen dort stimmen nicht).
 
