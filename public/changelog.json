@@ -9,6 +9,7 @@
         { "k": "chg", "cat": "gfx", "de": "Base-Fronten: jedes Gebäude einzigartig, mehr Details; Rebellen wie vorher.", "en": "Base fronts: every building unique, more detail; rebels as before." },
         { "k": "new", "cat": "ui", "de": "Rechtsklick auf ein Wellen-Symbol: Strategie der Welle wählen.", "en": "Right click a wave symbol: choose the strategy of the wave." },
         { "k": "fix", "cat": "tech", "de": "Keine krassen Lags mehr bei vielen Schutzgelderpressern.", "en": "No more heavy lag with many racketeers." },
+        { "k": "chg", "cat": "ui", "de": "Strategie-Symbole über den Köpfen nur halb so groß; Leiste heißt „Strategie“.", "en": "Strategy icons over heads half the size; the bar is titled Strategy." },
         { "k": "fix", "cat": "ui", "de": "Fraktionswahl blendet erst mit dem Blendeffekt ein.", "en": "The faction pick now fades in only with the flash effect." }
       ]
     },

@@ -6432,7 +6432,7 @@
     {
       "id": "strategie-modi",
       "status": "test",
-      "version": 529,
+      "version": 535,
       "theme": "Bedienung",
       "icon": "🎯",
       "title": "Strategie-Modi: Neutral, Verteidigung, Angriff",
@@ -6481,7 +6481,7 @@
           "text": "Verteidigung als Bereich mit Sichtplätzen, Deckung und Vorlugen."
         }
       ],
-      "history": [
+      "history": [{"id":"strategie-modi-kopf","version":535,"theme":"Bedienung","icon":"🎯","title":"Strategie-Symbole kleiner, Titel „Strategie“","what":"Die Strategie-Symbole über den Köpfen der Einheiten sind nur noch halb so groß. In der Strategie-Leiste steht oben „Strategie“ statt „Nächste Welle“.","try":"Einheiten mit Strategie spielen und näher heranzoomen: die kleinen Symbole über den Köpfen; die Leiste unten zeigt „Strategie“.","why":"Bene (22.12.2026): Symbole zu groß, Titel passender.","details":["drawTacHeads in tactic-bar.js: Größe 7,5 bis 13 statt 15 bis 26","HEAD.next = Strategie / Strategy"],"commits":[]},
         {
           "id": "strategie-modi-verteidigungsbereich",
           "version": 529,

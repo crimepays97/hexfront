@@ -82,7 +82,7 @@ const NAMES = {
   de: [['Neutral', 'Kämpfen wie bisher: Häuser einnehmen, Gegner stellen.'], ['Verteidigung', 'Die Stadt halten: an der Stadtkante stehen, nicht vorrücken.'], ['Angriff', 'Durchbrechen: im Laufen schießen, nicht stehen bleiben, keine Häuser.']],
   en: [['Neutral', 'Fight as before: take houses, engage the enemy.'], ['Defence', 'Hold the town: stand at the town edge, do not advance.'], ['Attack', 'Break through: shoot while moving, never stop, ignore houses.']],
 };
-const HEAD = { de: { next: 'Nächste Welle', sel: (n) => `Auswahl: ${n}`, off: 'keine Strategie möglich', key: 'Taste', strat: 'Strategie' }, en: { next: 'Next wave', sel: (n) => `Selection: ${n}`, off: 'no strategy possible', key: 'Key', strat: 'Strategy' } };
+const HEAD = { de: { next: 'Strategie', sel: (n) => `Auswahl: ${n}`, off: 'keine Strategie möglich', key: 'Taste', strat: 'Strategie' }, en: { next: 'Strategy', sel: (n) => `Selection: ${n}`, off: 'no strategy possible', key: 'Key', strat: 'Strategy' } };
 const nextTip = { de: 'gilt für neue Einheiten ab dem nächsten Tick', en: 'applies to new units from the next tick' };
 const selTip = { de: 'gilt für die ausgewählten Einheiten', en: 'applies to the selected units' };
 
@@ -161,7 +161,7 @@ function sprite(mode, d, dpr, color) {
  * Returns the number of symbols drawn.
  */
 export function drawTacHeads(ox, units, o) {
-  const d = Math.max(15, Math.min(26, 7 * o.z));
+  const d = Math.max(7.5, Math.min(13, 3.5 * o.z)); // half the size (Bene 22.12.2026)
   let n = 0;
   for (const u of units) {
     if (u.team !== o.me || u.dead) continue;
@@ -169,7 +169,7 @@ export function drawTacHeads(ox, units, o) {
     if (!m || o.far(u)) continue;
     const p = o.proj(u.x, u.y, o.air(u) ? 138 : 91);
     if (p[0] < -d || p[0] > o.w + d || p[1] < -d || p[1] > o.h + d) continue;
-    ox.drawImage(sprite(m, d, o.dpr, o.color), p[0] - d / 2, p[1] - d - 4, d, d);
+    ox.drawImage(sprite(m, d, o.dpr, o.color), p[0] - d / 2, p[1] - d - 2, d, d);
     n++;
   }
   return n;
