@@ -47,3 +47,9 @@
 #cardtip .ct-row b.ct-up{color:#ffd23f}
 #cardtip .ct-desc{color:#b9b29c;font-style:normal;font-size:13px}
 #cardtip .ct-note{color:#ffd479}
+#cardtip{font-size:16px;min-width:270px;max-width:380px}
+#cardtip .ct-name{font-size:20px;line-height:24px}
+#cardtip .ct-desc{font-size:15px;color:#d8d0b8}
+#cardtip canvas.ct-model{width:270px;height:144px}
+#cardtip .ct-row b{font-size:16px}
+#cardtip .ct-row{padding:2px 0}

@@ -338,3 +338,30 @@ html:root[data-skin="desert"] #console .c-head .hb-tl{color:var(--m-hi)}
   #bars #hotbar .hb-u .hb-name{bottom:15px;height:12px;font-size:10.5px;line-height:12px}
   #bars #hotbar .hb-u .hb-price{height:15px;line-height:15px;font-size:12.5px}
 }
+/* V537 (Bene 22.12.2026): Schrift groesser und kontrastreicher */
+@media (min-width:821px){
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{width:104px;height:100px}
+  html:root body #bars #sidebars .hb-card.hb-u{width:104px}
+  #bars .hb-u .hb-art{top:3px;bottom:36px}
+  #bars .hb-u .hb-name{bottom:20px;height:15px;font-size:13px;line-height:15px;font-stretch:78%;font-weight:700;color:#fff;letter-spacing:0;text-shadow:0 1px 2px #000,0 0 5px #000}
+  #bars .hb-u .hb-price{height:20px;line-height:20px;font-size:16px;color:#ffe08a}
+  #bars .hb-u .hb-count{min-width:20px;height:18px;font-size:14px;line-height:18px;border-radius:9px}
+  #bars .hb-u .hb-chip{font-size:13px;line-height:17px}
+  #bars .hb-u .hb-disc{top:24px;font-size:13px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tl{font-size:14px;line-height:24px;letter-spacing:.14em}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-ts{font-size:15px;line-height:24px}
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{height:24px;line-height:24px}
+  #bars #hotbar .hb-tb .hb-tier-l{font-size:13px;line-height:15px}
+  #bars #hotbar .hb-tb .hb-pts{font-size:14px;line-height:14px}
+  #bars #hotbar .hb-tb{flex-basis:62px}
+  html:root body #console .c-head .hb-tl{font-size:14px;line-height:24px}
+  #yardbar .hb-hq .hb-price{font-size:13px}
+}
+@media (min-width:821px) and (max-height:900px){
+  html:root body #bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{width:100px;height:92px}
+  html:root body #bars #sidebars .hb-card.hb-u{width:100px}
+  html:root body #bars #hotbar .hb-card.hb-u{width:100px;height:92px}
+  #bars .hb-u .hb-art,#bars #hotbar .hb-u .hb-art{bottom:33px}
+  #bars .hb-u .hb-name,#bars #hotbar .hb-u .hb-name{bottom:18px;height:14px;font-size:12.5px;line-height:14px}
+  #bars .hb-u .hb-price,#bars #hotbar .hb-u .hb-price{height:18px;line-height:18px;font-size:15px}
+}

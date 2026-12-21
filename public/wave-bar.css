@@ -33,3 +33,8 @@
 #wavemenu .wm-b{font-size:14px;border-radius:2px;color:#f1e6c9;background:radial-gradient(ellipse at 50% 30%,#364150 0,#1f2630 80%);border:1px solid rgba(255,255,255,.14)}
 #wavemenu .wm-b:hover{border-color:#ffd98a;background:radial-gradient(ellipse at 50% 30%,#6a5a2c 0,#3a3018 80%);color:#fff2c8}
 #wavemenu .wm-b kbd{color:#b9a77c}
+#wavebar .wv{width:46px;height:52px}
+#wavebar .wv-n{font-size:13px;line-height:13px}
+#wavemenu .wm-b{font-size:16px;padding:7px 9px}
+#wavemenu .wm-h{font-size:13px}
+#wavemenu .wm-b kbd{font-size:13px}

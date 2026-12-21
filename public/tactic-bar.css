@@ -25,3 +25,9 @@
 #tmbar .tb-n{color:#ffd479}
 #tmTip{font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f1e6c9;background:rgba(14,15,17,.96);border:1px solid rgba(196,150,62,.6);border-top:2px solid #c4963e}
 #tmTip b{color:#ffd98a}
+#tmbar .tb-head{font-size:14px;line-height:18px}
+#tmbar .tb-b{height:34px;min-width:54px;font-size:15px}
+#tmbar .tb-k{font-size:14px;opacity:.9}
+#tmbar .tb-n{font-size:15px}
+#tmTip{font-size:14px;max-width:290px}
+#tmTip b{font-size:16px}
