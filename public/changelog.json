@@ -11,7 +11,9 @@
           "cat": "tech",
           "de": "Flüssiger in großen Gefechten: Wracks und Gefallene kosten weniger Rechenzeit, Speicherleck behoben.",
           "en": "Smoother big battles: wrecks and fallen soldiers cost less CPU, memory leak fixed."
-        }
+        },
+        { "k": "fix", "cat": "tech", "de": "Kein Ruckeln mehr, wenn in der Stadt ein Haus fällt: Wegsuche viel schneller.", "en": "No more stutter when a house falls in the town: path finding much faster." },
+        { "k": "fix", "cat": "fight", "de": "Verteidiger suchen ihre Wege gestaffelt statt alle im selben Moment.", "en": "Defenders look for their ways one after another instead of all at the same moment." }
       ]
     },
     {

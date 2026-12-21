@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "performance-simulation",
+      "status": "test",
+      "version": 551,
+      "created": "2026-12-23T13:00:00+01:00",
+      "updated": "2026-12-23T13:00:00+01:00",
+      "theme": "Spiel",
+      "icon": "⚡",
+      "title": "Wegfelder der Stadt viel schneller",
+      "what": "Fällt in der Stadt ein Haus, werden die Wegfelder aller Einheiten neu berechnet. Das war ein Hänger von 80 bis 185 Millisekunden (bei Verteidigung bis 0,9 Sekunden). Die Berechnung ist jetzt rund 4 mal schneller und liefert genau dieselben Wege wie vorher; die Verteidiger-Wegsuche wird zusätzlich auf mehrere Schritte verteilt.",
+      "try": "Ein Spiel mit vielen Einheiten in der Stadt: wenn Häuser fallen, bleibt das Bild flüssig.",
+      "why": "Messung 22.12.2026 (docs/packages/performance-22-12/simulation.md), von Ben freigegeben.",
+      "details": [
+        "Wegfelder (city.js field, houseField): Eimer-Warteschlange statt Heap, gleiches Raster für beide Teams; gleiche Zahlen wie vorher (Test gegen den Stand V550)",
+        "A* der Verteidigung auf Typed Arrays mit Zeitstempel, gleicher Weg wie vorher",
+        "Spiele ohne Strategie-Modus bleiben bit-gleich (Standard-Hash unverändert)",
+        "Gemessen: Hausfall mit 30 Verteidigern längster Schritt 250–520 ms vorher, 40–120 ms nachher"
+      ],
+      "commits": []
+    },
+    {
       "id": "rand-snipertier-narco",
       "status": "test",
       "version": 550,
@@ -6552,7 +6572,7 @@
     {
       "id": "strategie-modi",
       "status": "test",
-      "version": 535,
+      "version": 551,
       "theme": "Bedienung",
       "icon": "🎯",
       "title": "Strategie-Modi: Neutral, Verteidigung, Angriff",
@@ -6620,10 +6640,27 @@
           "commits": [
             { "sha": "1734fc19", "text": "Verteidigungsbereich mit Sichtplätzen, Deckung und Vorlugen, Wegsuche, Tests, Messwerkzeug." }
           ]
+        },
+        {
+          "id": "strategie-modi-wegsuche-gestaffelt",
+          "version": 551,
+          "theme": "Bedienung",
+          "icon": "🎯",
+          "title": "Verteidigung: Wegsuche gestaffelt",
+          "what": "Wenn in der Stadt ein Haus fällt, suchten bisher alle Verteidiger im selben Augenblick ihren Weg neu (bis zu 0,8 Sekunden Standbild bei 300 Einheiten). Jetzt rechnen höchstens 4 Einheiten je Schritt neu, die anderen laufen bis zu ihrer Runde auf dem alten Weg weiter.",
+          "try": "Strg+A, Taste 2 mit vielen Einheiten in der Stadt und ein Haus zerstören: kein Ruckeln, die Verteidiger weichen dem Loch nach und nach aus.",
+          "why": "Ben: Das Spiel ruckelte bei vielen Einheiten, sobald ein Haus fiel (Messung 22.12.2026).",
+          "details": [
+            "Warteschlange je Schritt (b.pq, TACT.pathPerTick = 4), Reihenfolge der Einheitenliste = nach Einheiten-ID; deterministisch, nur Schritt und ID gehen ein",
+            "Ein gefallenes Haus macht den alten Weg nur breiter: er bleibt gültig; wer einen neuen Platz bekommt, geht bis zu seiner Runde geradeaus",
+            "Die Wegsuche selbst (A*) läuft auf wiederverwendetem Speicher, gleicher Weg wie vorher",
+            "Spiele ohne Modus bleiben bit-gleich (Standard-Hash unverändert)"
+          ],
+          "commits": []
         }
       ],
       "created": "2026-12-21T18:30:00+01:00",
-      "updated": "2026-12-22T12:00:00+01:00"
+      "updated": "2026-12-23T13:00:00+01:00"
     },
     {
       "id": "rating-untergrenze",

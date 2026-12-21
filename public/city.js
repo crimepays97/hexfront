@@ -266,12 +266,12 @@ const CELL = 10;
 export const PADS = [18, 48, 50]; // third: the Mastodon
 const navs = new WeakMap();
 
-function field(b, team, cls) {
+function field(b, team, cls, blockedOf) {
   const PAD = PADS[cls];
   const box = cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
   const cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
-  const blocked = new Uint8Array(cols * rows);
-  for (const c of b.city) { // every standing house, grown by PAD, marks its cells
+  const blocked = blockedOf?.[cls] ?? new Uint8Array(cols * rows);
+  if (!blockedOf?.[cls]) for (const c of b.city) { // every standing house, grown by PAD, marks its cells
     if (c.dead) continue;
     const i0 = Math.max(0, Math.floor((c.x - c.hw - PAD - X0) / CELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + PAD - X0) / CELL));
     const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD) / CELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD) / CELL));
@@ -280,31 +280,35 @@ function field(b, team, cls) {
       if (Math.abs(x - c.x) < c.hw + PAD && Math.abs(y - c.y) < c.hh + PAD) blocked[i * rows + j] = 1;
     }
   }
-  const dist = new Int32Array(cols * rows).fill(1e9), heap = [];
-  const push = (d, i) => { heap.push(d * 1000000 + i); let n = heap.length - 1; while (n) { const p = (n - 1) >> 1; if (heap[p] <= heap[n]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
-  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let m = n; if (l < heap.length && heap[l] < heap[m]) m = l; if (r < heap.length && heap[r] < heap[m]) m = r; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
+  // Dial's bucket queue: the steps cost 10 or 14, so 15 rotating buckets do; the distances are the same numbers as with a heap (they are the unique shortest ones)
+  const dist = new Int32Array(cols * rows).fill(1e9), bk = Array.from({ length: 15 }, () => []);
+  let pending = 0;
   const goal = team === 0 ? cols - 1 : 0;
-  for (let j = 0; j < rows; j++) if (!blocked[goal * rows + j]) { dist[goal * rows + j] = 0; push(0, goal * rows + j); }
-  while (heap.length) {
-    const top = pop(), d = Math.floor(top / 1000000), id = top % 1000000;
-    if (d > dist[id]) continue;
-    const ci = Math.floor(id / rows), cj = id % rows;
-    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
-      if (!di && !dj) continue;
-      const ni = ci + di, nj = cj + dj;
-      if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
-      if (di && dj && (blocked[ci * rows + nj] || blocked[ni * rows + cj])) continue; // no cutting corners
-      const nd = d + (di && dj ? 14 : 10), nid = ni * rows + nj;
-      if (nd < dist[nid]) { dist[nid] = nd; push(nd, nid); }
+  for (let j = 0; j < rows; j++) if (!blocked[goal * rows + j]) { dist[goal * rows + j] = 0; bk[0].push(goal * rows + j); pending++; }
+  for (let d = 0; pending; d++) {
+    const q = bk[d % 15];
+    while (q.length) {
+      const id = q.pop(); pending--;
+      if (dist[id] !== d) continue;
+      const ci = (id / rows) | 0, cj = id - ci * rows;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        if (!di && !dj) continue;
+        const ni = ci + di, nj = cj + dj;
+        if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
+        if (di && dj && (blocked[ci * rows + nj] || blocked[ni * rows + cj])) continue; // no cutting corners
+        const nd = d + (di && dj ? 14 : 10), nid = ni * rows + nj;
+        if (nd < dist[nid]) { dist[nid] = nd; bk[nd % 15].push(nid); pending++; }
+      }
     }
   }
+  if (blockedOf) blockedOf[cls] = blocked; // the same grid serves both teams
   return { X0, X1, cols, rows, dist, blocked };
 }
 
 function nav(b, team, cls) {
   let n = navs.get(b);
-  if (!n || n.ver !== (b.cityVer || 0)) { n = { ver: b.cityVer || 0, f: PADS.map(() => [null, null]) }; navs.set(b, n); }
-  return (n.f[cls][team] ??= field(b, team, cls));
+  if (!n || n.ver !== (b.cityVer || 0)) { n = { ver: b.cityVer || 0, f: PADS.map(() => [null, null]), bl: [] }; navs.set(b, n); }
+  return (n.f[cls][team] ??= field(b, team, cls, n.bl));
 }
 
 /** The nearest point to (x, y) where a body of path class `cls` clears every standing house (tactic modes: a defence place must lie on the paths). Rings of growing size, integer steps, no random numbers. */
@@ -333,6 +337,12 @@ export function cityReach(b, cls, team, x, y) {
   return !f.blocked[i * f.rows + j] && f.dist[i * f.rows + j] < 1e9;
 }
 
+/** Reused memory of the path search (one search at a time, never nested). */
+const AS = { stamp: 0, size: 0, cost: null, seen: null, from: null, hk: new Int32Array(1 << 14), hv: new Int32Array(1 << 14) };
+function astar(n) {
+  if (AS.size < n) { AS.size = n; AS.cost = new Int32Array(n); AS.seen = new Int32Array(n); AS.from = new Int32Array(n); AS.stamp = 0; }
+  return AS;
+}
 /** A way round the houses from (ax,ay) to (bx,by) for a body of path class `cls` (A* over the same blocked cells as the path fields, then pulled straight: only the corners stay). Returns the list of points to walk to, the last being the goal; null if there is no way or the goal lies outside the town grid.
  *  Used by the tactic modes: a defence place lies anywhere in the town, not on the way to the enemy end that cityWay follows. */
 export function cityPath(b, cls, team, ax, ay, bx, by) {
@@ -344,29 +354,47 @@ export function cityPath(b, cls, team, ax, ay, bx, by) {
   const s = near(ci(ax), cj(ay)), g = near(ci(bx), cj(by));
   if (!s || !g) return null;
   const sid = s[0] * rows + s[1], gid = g[0] * rows + g[1], gi = g[0], gj = g[1];
-  const cost = new Map([[sid, 0]]), from = new Map(), heap = [];
+  // typed arrays on reused memory (a stamp instead of a reset); the heap sifts exactly like the old array heap, so equal costs break the same way and the way found stays the same
+  const nCells = cols * rows, S = astar(nCells), stamp = ++S.stamp, cost = S.cost, seen = S.seen, from = S.from;
+  let hn = 0, hk = S.hk, hv = S.hv;
   const hf = (i, j) => { const dx = Math.abs(i - gi), dy = Math.abs(j - gj); return 10 * (dx + dy) - 6 * Math.min(dx, dy); };
-  const push = (k) => { heap.push(k); let n = heap.length - 1; while (n) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
-  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let m = n; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
-  const tight = (i, j) => { for (let di = -5; di <= 5; di += 5) for (let dj = -5; dj <= 5; dj += 5) { const ni = i + di, nj = j + dj; if ((di || dj) && ni >= 0 && nj >= 0 && ni < cols && nj < rows && blocked[ni * rows + nj]) return true; } return false; };
-  push([hf(s[0], s[1]), sid]);
+  const push = (k, v) => {
+    if (hn === hk.length) { const gk = new Int32Array(hn * 2), gv = new Int32Array(hn * 2); gk.set(hk); gv.set(hv); hk = S.hk = gk; hv = S.hv = gv; }
+    let n = hn++;
+    while (n) { const p = (n - 1) >> 1; if (hk[p] <= k) break; hk[n] = hk[p]; hv[n] = hv[p]; n = p; }
+    hk[n] = k; hv[n] = v;
+  };
+  const pop = () => { // returns the id of the smallest key
+    const top = hv[0], lk = hk[--hn], lv = hv[hn];
+    if (hn) { let n = 0; for (;;) { const l = 2 * n + 1; if (l >= hn) break; const r = l + 1, m = r < hn && hk[r] < hk[l] ? r : l; if (hk[m] >= lk) break; hk[n] = hk[m]; hv[n] = hv[m]; n = m; } hk[n] = lk; hv[n] = lv; }
+    return top;
+  };
+  const tmap = cls ? (f.tight ??= new Uint8Array(nCells)) : null; // 0 unknown, 1 open, 2 narrow: a lane that is only just wide enough (cached per field)
+  const tight = (i, j) => {
+    const q = i * rows + j, c = tmap[q]; if (c) return c === 2;
+    let r = false;
+    for (let di = -5; di <= 5 && !r; di += 5) for (let dj = -5; dj <= 5; dj += 5) { const ni = i + di, nj = j + dj; if ((di || dj) && ni >= 0 && nj >= 0 && ni < cols && nj < rows && blocked[ni * rows + nj]) { r = true; break; } }
+    tmap[q] = r ? 2 : 1; return r;
+  };
+  seen[sid] = stamp; cost[sid] = 0; from[sid] = -1;
+  push(hf(s[0], s[1]), sid);
   let found = false;
-  for (let n = 0; heap.length && n < 80000; n++) {
-    const [, id] = pop();
+  for (let n = 0; hn && n < 80000; n++) {
+    const id = pop();
     if (id === gid) { found = true; break; }
-    const i = Math.floor(id / rows), j = id % rows, c = cost.get(id);
+    const i = Math.floor(id / rows), j = id % rows, c = cost[id];
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
       if (!di && !dj) continue;
       const ni = i + di, nj = j + dj;
       if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
       if (di && dj && (blocked[i * rows + nj] || blocked[ni * rows + j])) continue;
       const nid = ni * rows + nj, nc = c + (di && dj ? 14 : 10) + (cls && tight(ni, nj) ? 40 : 0); // vehicles keep away from lanes that are only just wide enough
-      if (nc < (cost.get(nid) ?? 1e9)) { cost.set(nid, nc); from.set(nid, id); push([nc + hf(ni, nj), nid]); }
+      if (nc < (seen[nid] === stamp ? cost[nid] : 1e9)) { seen[nid] = stamp; cost[nid] = nc; from[nid] = id; push(nc + hf(ni, nj), nid); }
     }
   }
   if (!found) return null;
   const cells = [];
-  for (let id = gid; id !== undefined; id = from.get(id)) cells.push([f.X0 + (Math.floor(id / rows) + 0.5) * CELL, (id % rows + 0.5) * CELL]);
+  for (let id = gid; id !== -1; id = from[id]) cells.push([f.X0 + (Math.floor(id / rows) + 0.5) * CELL, (id % rows + 0.5) * CELL]);
   cells.reverse();
   const pts = [], pad = PAD - 2; // pulled straight: from the last corner to the farthest cell that is still in the open
   let from0 = [ax, ay], k = 0;
@@ -473,9 +501,10 @@ function houseField(b, k, cls, wide = -1) {
       if (Math.abs(x - c.x) < c.hw + PAD && Math.abs(y - c.y) < c.hh + PAD) blocked[i * rows + j] = 1;
     }
   }
-  const dist = new Uint16Array(cols * rows).fill(HINF), heap = [];
-  const push = (d, i) => { heap.push(d * 1000000 + i); let n = heap.length - 1; while (n) { const p = (n - 1) >> 1; if (heap[p] <= heap[n]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
-  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let mm = n; if (l < heap.length && heap[l] < heap[mm]) mm = l; if (r < heap.length && heap[r] < heap[mm]) mm = r; if (mm === n) break; [heap[mm], heap[n]] = [heap[n], heap[mm]]; n = mm; } } return top; };
+  const dist = new Uint16Array(cols * rows).fill(HINF), bk = Array.from({ length: 29 }, () => []); // Dial's bucket queue (steps of 10, 14, 20, 28: 29 rotating buckets), the same distances as with a heap
+  let pending = 0;
+  const push = (d, i) => { bk[d % 29].push(i); pending++; };
+
   let sources = 0;
   for (const idx of b.hz.mem[k]) { // the free cells right round the buildings of the complex are the goal
     const c = b.city[idx], reach = PAD + HCELL * 1.5;
@@ -487,10 +516,12 @@ function houseField(b, k, cls, wide = -1) {
       if (Math.hypot(Math.max(Math.abs(x - c.x) - c.hw, 0), Math.max(Math.abs(y - c.y) - c.hh, 0)) <= reach) { dist[i * rows + j] = 0; push(0, i * rows + j); sources++; }
     }
   }
-  while (heap.length) {
-    const top = pop(), d = Math.floor(top / 1000000), id = top % 1000000;
-    if (d > dist[id]) continue;
-    const ci = Math.floor(id / rows), cj = id % rows;
+  for (let d = 0; pending; d++) {
+    const q = bk[d % 29];
+    while (q.length) {
+    const id = q.pop(); pending--;
+    if (dist[id] !== d) continue;
+    const ci = (id / rows) | 0, cj = id - ci * rows;
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
       if (!di && !dj) continue;
       const ni = ci + di, nj = cj + dj;
@@ -499,6 +530,7 @@ function houseField(b, k, cls, wide = -1) {
       const foe = wide >= 0 && (wide === 0 ? X0 + (ni + 0.5) * HCELL > b.w / 2 : X0 + (ni + 0.5) * HCELL < b.w / 2); // the half of the enemy: dearer, so the drive keeps to the own half where it can
       const nd = d + (di && dj ? 14 : 10) * (foe ? 2 : 1), nid = ni * rows + nj;
       if (nd < HINF && nd < dist[nid]) { dist[nid] = nd; push(nd, nid); }
+    }
     }
   }
   const f = sources ? { X0, X1, Y0, Y1, cols, rows, dist, blocked } : null;
