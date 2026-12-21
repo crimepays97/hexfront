@@ -30,7 +30,7 @@ import{isDark,current as COL,loadColors,barColor,ui as uiCol,setFoeColor,newMatc
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{bossIn,bossBonusText}from'./houses.js';
-import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,roofEye,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';
+import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,armorOf,EMP,revealRadius,roofEye,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';
 import{decoLayout}from'./city3d.js';
 import{HOUSE,houseCounts}from'./houses.js';
 setDecoSource((c)=>c&&c.length?decoLayout(c):null); // the decoration the vehicles meet (palms stand, barrels are flattened): the same list in every browser
@@ -800,7 +800,7 @@ function unitWindow(){if(FOLLOW!==null)return unitStats(null);const b=B(),u=SEL!
 const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
 const d=statsFor(b,u);
 const ent=u.t==='tux'?b.units.find(q=>q.id===u.pair)||u:u,mine=SEAT!==null&&u.team===ME&&(FORT_CARDS.includes(ent.t))&&ent.t!=='mgx'&&!(b.raze||[]).includes(ent.id)&&live(),back=mine?(ent.paid??cardPrice(ent.t))*RT.demolishBack:undefined,upc=mine&&FORT_KINDS.has(ent.t)&&!(b.fup||[]).some(f=>f.id===ent.id)?fortUpCost(ent):null;
-unitStats({name:cardName(u.w||u.t,LANG)+((ent.lv??1)>1?(LANG==='de'?' · Stufe ':' · level ')+ent.lv:''),id:u.id,raze:back,up:upc!=null?{to:(ent.lv??1)+1,cost:upc,can:b.money[ME]>=upc}:undefined,hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,shards:u.w==='smu'&&u.sh?u.sh:undefined,shardValue:RT.shardValue,follow:u.t!=='wire'&&!u.ghost,spawn:u.t==='tex'&&SEAT!==null&&u.team===ME&&!(u.cons>0)&&live()?(spawnExit(b,ME)===u?'on':'off'):undefined,base:b.exitSel?.[ME]===-1},id=>order({type:'demolish',id}),followStart,id=>order({type:'exitsel',id}),id=>order({type:'fortup',id}))}
+unitStats({name:cardName(u.w||u.t,LANG)+((ent.lv??1)>1?(LANG==='de'?' · Stufe ':' · level ')+ent.lv:''),id:u.id,raze:back,up:upc!=null?{to:(ent.lv??1)+1,cost:upc,can:b.money[ME]>=upc}:undefined,hp:u.hp,mh:u.mh,armor:armorOf(u.t),range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,shards:u.w==='smu'&&u.sh?u.sh:undefined,shardValue:RT.shardValue,follow:u.t!=='wire'&&!u.ghost,spawn:u.t==='tex'&&SEAT!==null&&u.team===ME&&!(u.cons>0)&&live()?(spawnExit(b,ME)===u?'on':'off'):undefined,base:b.exitSel?.[ME]===-1},id=>order({type:'demolish',id}),followStart,id=>order({type:'exitsel',id}),id=>order({type:'fortup',id}))}
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=statsFor(b,u).r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:sightOf(u,statsFor(B(),u))}:null}; // the fortified nest has no sight; the ring is the sight the simulation uses (range + 400, aircraft + 800)
 // a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top

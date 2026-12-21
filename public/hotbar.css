@@ -244,3 +244,5 @@ html:root #console:not(.flat) #cMain{padding:4px 6px 6px;gap:3px}
 html:root #console:not(.flat) #cMain>:not(.c-head){margin-left:8px;margin-right:8px}
 html:root[data-skin="desert"] #console:not(.flat) #cMain{box-shadow:inset 0 0 0 100vmax rgba(var(--m-rgb),.2),inset 0 2px 0 rgba(var(--m-rgb),.95),0 8px 18px rgba(0,0,0,.45)}
 html:root[data-skin="desert"] #console .c-head .hb-tl{color:var(--m-hi)}
+#unitbox .ub-rows span{display:inline-flex;align-items:center}
+#unitbox .ub-rows .si{margin-right:6px}

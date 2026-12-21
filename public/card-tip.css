@@ -19,3 +19,7 @@
 #cardtip .ct-desc{margin:2px 0 6px;max-width:250px;font-style:italic;white-space:normal;line-height:1.3;color:hsl(calc(190 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 82%)}
 /* the pop sits clear of the bar's head line (title and counter), not on it: game.js puts it 10 px above the card, the head line is higher than that (16.12.2026) */
 #cardtip{margin-top:-34px}
+/* stat symbols (stat-icons.js): sit in front of a word, take its colour */
+.si{flex:none;vertical-align:-2px;margin-right:5px;opacity:.9}
+.ct-row>span{display:inline-flex;align-items:center}
+.ct-row>span .si{margin-right:6px;vertical-align:baseline}
