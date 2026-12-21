@@ -42,11 +42,14 @@ describe("changelog", () => {
     }
   });
   it("keeps drafts out of live and out of the NEW marker; preview shows the draft as live", () => {
-    expect(visibleReleases(data, false).some((r: { draft?: boolean }) => r.draft)).toBe(false);
-    expect(visibleReleases(data, true).some((r: { draft?: boolean }) => r.draft)).toBe(true);
-    const pv = visibleReleases(data, false, true);
+    // The file may hold no draft right now (v526 is real), so test with a synthetic one.
+    const withDraft = { ...data, releases: [{ v: 999, date: "2026-12-21", live: false, draft: true, sum: { de: "Entwurf", en: "Draft" }, items: [{ k: "new", cat: "ui", de: "Test", en: "Test" }] }, ...data.releases] };
+    expect(visibleReleases(withDraft, false).some((r: { draft?: boolean }) => r.draft)).toBe(false);
+    expect(visibleReleases(withDraft, true).some((r: { draft?: boolean }) => r.draft)).toBe(true);
+    const pv = visibleReleases(withDraft, false, true);
     expect(pv.every((r: { live: boolean; draft?: boolean }) => r.live || r.draft)).toBe(true);
-    expect(realReleases(visibleReleases(data, true)).some((r: { draft?: boolean }) => r.draft)).toBe(false);
+    expect(pv.some((r: { draft?: boolean }) => r.draft)).toBe(true);
+    expect(realReleases(visibleReleases(withDraft, true)).some((r: { draft?: boolean }) => r.draft)).toBe(false);
   });
   it("shows a short view: own sum, else the first two points", () => {
     expect(summaryOf({ sum: { de: "Kurz", en: "Short" }, items: [] }, "de")).toBe("Kurz");
