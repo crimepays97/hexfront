@@ -63,7 +63,7 @@ describe("Freedom Fighters", () => {
     expect(b.workers[0]).toBe(3);
     const m2 = b.money[0];
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
-    expect(m2 - b.money[0]).toBe(workerPrice(1));
+    expect(m2 - b.money[0]).toBe(workerPrice(1, "freedom")); // Rebels: +5 % per worker (V565)
     for (let i = 0; i < 100; i++) rtApply(b, 0, { type: "worker" });
     expect(b.workers[0]).toBe(RT.maxWorkers);
     for (let i = 0; i < 100; i++) rtApply(b, 0, { type: "worker", d: -1 });
