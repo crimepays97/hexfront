@@ -2,6 +2,19 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 551,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        {
+          "k": "fix",
+          "cat": "tech",
+          "de": "Flüssiger in großen Gefechten: Wracks und Gefallene kosten weniger Rechenzeit, Speicherleck behoben.",
+          "en": "Smoother big battles: wrecks and fallen soldiers cost less CPU, memory leak fixed."
+        }
+      ]
+    },
+    {
       "v": 550,
       "date": "2026-12-23",
       "live": false,

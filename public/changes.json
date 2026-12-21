@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T19:00:00+01:00",
+  "updated": "2026-12-23T12:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -6645,6 +6645,28 @@
       "history": [],
       "created": "2026-12-22T09:00:00+01:00",
       "updated": "2026-12-22T09:00:00+01:00"
+    },
+    {
+      "id": "performance-grafik",
+      "status": "test",
+      "version": 551,
+      "theme": "Performance",
+      "icon": "⚡",
+      "title": "Flüssiger in großen Gefechten",
+      "what": "Wracks werden nach dem Aufsetzen zu wenigen Teilen zusammengefasst, Gefallene liegen nach 6 Sekunden fest, und beim Entfernen von Wracks und Gefallenen wird Grafikspeicher freigegeben.",
+      "try": "Ein großes Gefecht mit vielen Fahrzeugen und Gefallenen spielen (Normal-Modus) und 3-4 Minuten auf 3x laufen lassen: das Bild bleibt flüssiger, Wracks und Gefallene sehen aus wie vorher. Optional mit ?debug in der Konsole window.__hf3d.renderer.info.memory ansehen: die Zahl der Geometrien und Texturen wächst kaum noch.",
+      "why": "Messbericht docs/packages/performance-22-12/grafik.md: Wracks waren 63 % aller Draw Calls (-15 ms), Gefallene -5,7 ms, und 4 Minuten Gefecht fraßen 2 GB Speicher (Ben 22.12.2026: Paket 1 freigegeben).",
+      "details": [
+        "public/wreck-bake.js (neu): Teile eines Wracks gleichen Materials werden zu einer Geometrie gebacken, 3 statt 13 Meshes je Bodenwrack (Luftwracks 6, weil wreck-fall.js die Trümmerplatten erst nach dem Aufprall zeigt)",
+        "render3d.js syncCorpses: nach 6 s kein Neuposen, keine Vektor-Allokation und kein Matrix-Lauf mehr; fliegende und zappelnde Phase unverändert",
+        "render3d.js: beim Entfernen von Wracks und Gefallenen werden Geometrien, Skelett-Texturen, Blutlache und Halsstumpf freigegeben; gemeinsam genutzte Geometrien bleiben",
+        "Aussehen: Vorher/Nachher-Bilder gleich bis auf Teilpixel-Kantenversatz der Kamera",
+        "Messung (Normal, 1600x900, Gefecht ca. 180 Einheiten): pausiert 36 / 50 / 31 ms -> 18 / 22 / 20 ms; Leck in 4 min: Geometrien 20178 -> 4068, Texturen 1913 -> 170, Heap nach GC 1843 -> 841 MB"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-23T12:00:00+01:00",
+      "updated": "2026-12-23T12:00:00+01:00"
     }
   ]
 }
