@@ -1,0 +1,66 @@
+// wave-bar.js - the wave symbols at the right edge of the unit menu (Bene 22.12.2026): every spawning wave gets a small symbol, newest on top, the older ones move down.
+// A click selects all units of that wave that are still alive (then the strategy keys 1/2/3 and the tactic bar act on them); the bar in the symbol shows the health of the
+// whole wave: the tier points of all its units (tierPoints, 1 for units without tier) minus the ones already lost. Pure functions first (test/wave-bar.test.ts), then the DOM part.
+import { tierPoints, RT } from './rt.js';
+import { tacOf, tacOk } from './tactics.js';
+import { tacIcon } from './tactic-icons.js';
+
+/** The waves of a team that still have living units, newest first. b.waves[team] = [{t: tick of the spawn, n: units, p: tier points}] (rt.js spawnQueue); the units carry born = t. */
+export function waveList(b, team) {
+  const recs = b.waves?.[team];
+  if (!recs?.length) return [];
+  const live = new Map();
+  for (const u of b.units) {
+    if (u.team !== team || u.dead || u.home || u.born === undefined) continue;
+    let w = live.get(u.born);
+    if (!w) live.set(u.born, w = { ids: [], pts: 0, modes: [0, 0, 0] });
+    w.ids.push(u.id); w.pts += tierPoints(u) || 1;
+    if (tacOk(u)) w.modes[tacOf(u)]++;
+  }
+  const out = [];
+  for (const r of recs) {
+    const w = live.get(r.t);
+    if (!w) continue;
+    const used = w.modes.filter((c) => c > 0).length;
+    out.push({ t: r.t, num: Math.max(1, Math.round(r.t / RT.ticks)), ids: w.ids, alive: w.pts, total: Math.max(r.p, w.pts), n: w.ids.length, mode: used === 1 ? w.modes.findIndex((c) => c > 0) : used > 1 ? null : -1 });
+  }
+  return out.reverse();
+}
+
+/** 0 none, 1 some, 2 all of the wave's living units are in the selection. */
+export const waveSelState = (w, sel) => { let n = 0; for (const id of w.ids) if (sel.has(id)) n++; return n === 0 ? 0 : n === w.ids.length ? 2 : 1; };
+
+const TXT = {
+  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann Taste 1/2/3 oder die Leiste für die Strategie' },
+  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', units: (n) => `${n} units`, tip: 'Click: select the wave, then key 1/2/3 or the bar for the strategy' },
+};
+/** The glyph of a wave: three small figures in a row (a squad), drawn like the stat icons. */
+const GLYPH = '<svg class="wv-g" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4.5" r="1.7"/><path d="M1.5 14v-5.5h5V14z"/><circle cx="8" cy="3" r="1.7"/><path d="M5.5 12.5V7h5v5.5z"/><circle cx="12" cy="4.5" r="1.7"/><path d="M9.5 14V8.5h5V14z"/></svg>';
+
+/** createWaveBar({ lang, onPick(wave, add) }) -> { el, update(list, sel, lang) }; the bar only rewrites its HTML when something it shows has changed. */
+export function createWaveBar({ lang = 'de', onPick }) {
+  const el = document.createElement('div');
+  el.id = 'wavebar'; el.hidden = true; el.setAttribute('role', 'group');
+  let sig = '', waves = [];
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-wt]');
+    if (!b) return;
+    const w = waves.find((x) => x.t === +b.dataset.wt);
+    if (w) onPick(w, e.shiftKey);
+  });
+  return {
+    el,
+    update(list, sel, lg) {
+      const L = lg === 'en' ? 'en' : 'de', T = TXT[L];
+      const s = `${L}|` + list.map((w) => `${w.t}:${w.n}:${Math.round((100 * w.alive) / w.total)}:${w.mode}:${waveSelState(w, sel)}`).join(',');
+      if (s === sig) return;
+      sig = s; waves = list;
+      el.hidden = !list.length;
+      el.innerHTML = list.map((w) => {
+        const f = Math.max(0, Math.min(1, w.alive / w.total)), hue = Math.round(f * 110), st = waveSelState(w, sel);
+        const mi = w.mode > 0 ? `<i class="wv-m">${tacIcon(w.mode, 11)}</i>` : '';
+        return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" title="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} %&#10;${T.tip}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span></button>`;
+      }).join('');
+    },
+  };
+}

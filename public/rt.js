@@ -705,7 +705,7 @@ function beamAway(b, ev, u) {
 
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
 function spawnQueue(b, team, ev) {
-  let j = 0;
+  let j = 0, wn = 0, wp = 0; // wn, wp: units and tier points of the wave that appears now (b.waves, the wave symbols of the unit menu)
   const total = UNIT_CARDS.reduce((n, key) => n + (b.queue[team][key] ?? 0), 0);
   for (const key of UNIT_CARDS) {
     for (let n = b.queue[team][key] ?? 0; n > 0; n--, j++) {
@@ -725,10 +725,12 @@ function spawnQueue(b, team, ev) {
         if (u.w === "smu" && b.shards[team] > 0) { u.sh = Math.min(RT.shardCarry, Math.floor(b.shards[team])); b.shards = b.shards.map((v, i) => (i === team ? v - u.sh : v)); } // the smuggler takes up to 10 diamond shards along
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
+        wn++; wp += tierPoints(u) || 1;
         ev.push({ k: "spawn", u });
       }
     }
   }
+  if (wn) { const rec = { t: b.tick, n: wn, p: wp }; b.waves = [0, 1].map((i) => (i === team ? [...(b.waves?.[i] ?? []), rec].slice(-10) : b.waves?.[i] ?? [])); } // a new array: rtPreview works on a shallow copy
 }
 
 /** Who holds the middle: more own units on the enemy half than the enemy has on ours (by count). */

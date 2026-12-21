@@ -3,6 +3,30 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+        "id":  "wellen-symbole",
+        "status":  "test",
+        "version":  532,
+        "theme":  "Einheitenmenü",
+        "icon":  "🪖",
+        "title":  "Wellen-Symbole am Einheitenmenü",
+        "what":  "Jede spawnende Welle bekommt ein kleines Symbol rechts am Einheitenmenü (neueste oben). Ein Klick wählt alle noch lebenden Einheiten der Welle aus, dann lässt sich die Strategie (Angriff/Verteidigung) für sie setzen. Ein Balken im Symbol zeigt die Gesundheit der ganzen Welle.",
+        "try":  "Einheiten bestellen, den ersten Tick abwarten, dann auf das Wellen-Symbol klicken und Taste 2 oder 3 drücken. Einheiten sterben lassen: der Balken schrumpft.",
+        "why":  "Bene (22.12.2026): ganze Wellen schnell auswählen und einer Strategie zuweisen.",
+        "details":  [
+                        "Gesundheit der Welle = Summe der Tier-Punkte aller Einheiten (ohne Tier 1 Punkt) minus der Verluste",
+                        "Umschalt-Klick fügt die Welle zur Auswahl hinzu",
+                        "Symbole verschwinden, wenn die Welle ganz tot oder abgelaufen ist; höchstens 10 Wellen"
+                    ],
+        "commits":  [
+    
+                    ],
+        "history":  [
+    
+                    ],
+        "created":  "2026-12-22T14:10:00+01:00",
+        "updated":  "2026-12-22T14:10:00+01:00"
+    },
+    {
       "id": "finale-prost",
       "status": "test",
       "version": 531,

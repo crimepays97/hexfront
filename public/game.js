@@ -73,7 +73,7 @@ import{createMusic}from'./music.js';
 import{selectedDesign}from'./flag-design.js';import{forbiddenIn}from'./flag-check.js';
 import{setFlag}from'./flag-skin.js';
 import{initGfxMenu}from'./gfx-menu.js';
-import{createTacBar,tacKeyMode,barState,modeAction,rectSelect,selectAll,pruneSel,prunePend,drawTacHeads,drawSelRect}from'./tactic-bar.js';
+import{waveList,createWaveBar}from'./wave-bar.js';import{createTacBar,tacKeyMode,barState,modeAction,rectSelect,selectAll,pruneSel,prunePend,drawTacHeads,drawSelRect}from'./tactic-bar.js';
 
 const I18N={
 de:{title:'No Man\'s Table',helpBtn:'Hilfe',
@@ -278,7 +278,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
-const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');const SIDE=document.createElement('div');SIDE.id='sidebars';SIDE.append(FB,TB,YB);BARS.append(HB,SIDE);for(const [el,id] of [[HB,'hotbar'],[FB,'fortbar'],[TB,'tacbar'],[YB,'yardbar']])winDrag(el,id,'.hb-tick'); // the bars are windows: drag by the header (winmgr.js) // one group at the bottom centre: unit bar, emplacement bar right next to it
+const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');const SIDE=document.createElement('div');SIDE.id='sidebars';SIDE.append(FB,TB,YB);const WB=createWaveBar({lang:LANG,onPick:(w,add)=>{if(SEAT===null)return;if(!add)TSEL.clear();for(const id of w.ids)TSEL.add(id)}});BARS.append(HB,WB.el,SIDE);for(const [el,id] of [[HB,'hotbar'],[FB,'fortbar'],[TB,'tacbar'],[YB,'yardbar']])winDrag(el,id,'.hb-tick'); // the bars are windows: drag by the header (winmgr.js) // one group at the bottom centre: unit bar, emplacement bar right next to it
 let unitsOpen=true;const artCss=document.createElement('style'),artDone=new Set();document.head.append(artCss);
 let artModel=null;function cardArt(){const fac=fctx().faction;for(const c of BARS.querySelectorAll('#hotbar .hb-open [data-card],#hotbar .hb-open [data-build],#sidebars [data-card],#sidebars [data-build],#sidebars [data-hq]')){const k=c.dataset.card||c.dataset.build||'hq',site=['oil','chip','sat','meth','fact','air','hq'].includes(k),ak=site?k+':'+fac:k;if(artDone.has(ak))continue;artDone.add(ak);ARTQ.push([k,site,fac]);}if(ARTQ.length&&!ARTT)ARTT=setTimeout(artPump,SESS.waitLoad?4:60)}
 // one card picture per turn (Ben 21.12.2026): all of them in one go (bake, render, toDataURL) froze the page for 1.4 s right at the start of the match; until a picture is there the card shows its symbol
@@ -794,7 +794,7 @@ function tacSet(m){const b=B();if(!live()||!b)return;const st=tacState(b);if(st.
 function tacPick(u,add){if(SEAT===null||u.team!==ME||u.ghost||u.t==='wire'){if(!add)TSEL.clear();return}if(add){TSEL.has(u.id)?TSEL.delete(u.id):TSEL.add(u.id);return}const had=TSEL.size===1&&TSEL.has(u.id);TSEL.clear();if(!had)TSEL.add(u.id)}
 function rectDone(){const r=RSEL;RSEL=null;if(!r.mv)return;NOCLICK=performance.now()+300;const b=B();if(!b||SEAT===null)return;const ids=rectSelect(b.units.filter(u=>!HID.has(u)),r,(x,y,z)=>R.projC(x,y,z),ME,u=>U[u.t].air?100:40);if(!r.add)TSEL.clear();for(const id of ids)TSEL.add(id);SEL=TSEL.size===1?[...TSEL][0]:null}
 function tacMarks(){const m=markSet();if(!TSEL.size)return m;const s=new Set(m||[]);for(const id of TSEL)s.add(id);return s}
-function tacUi(){const b=B(),vis=live()&&!!b&&FOLLOW===null;if(!vis){tbar.update(null,false);return}tbar.lang=LANG;const now=performance.now();if(TNP&&(now-TNP.t>3000||(b.tacNext?.[ME]|0)===TNP.mode))TNP=null;pruneSel(TSEL,b.units);prunePend(TACPEND,b.units,now);tbar.update(tacState(b),true,document.getElementById('scTick')&&!document.getElementById('scTick').hidden?document.getElementById('scTick'):null)}
+function tacUi(){const b=B(),vis=live()&&!!b&&FOLLOW===null;WB.update(vis&&SEAT!==null?waveList(b,ME):[],TSEL,LANG);if(!vis){tbar.update(null,false);return}tbar.lang=LANG;const now=performance.now();if(TNP&&(now-TNP.t>3000||(b.tacNext?.[ME]|0)===TNP.mode))TNP=null;pruneSel(TSEL,b.units);prunePend(TACPEND,b.units,now);tbar.update(tacState(b),true,document.getElementById('scTick')&&!document.getElementById('scTick').hidden?document.getElementById('scTick'):null)}
 function tacDraw(L,w,h,z,d){TLAST=L;if(S.ph!=='bat'||SEAT===null)return;if(RSEL?.mv)drawSelRect(ox,RSEL,COL.own);ox.globalAlpha=1;drawTacHeads(ox,L,{me:ME,z,proj:R.projC,far:()=>R.cam.zs<ZHEAD,pend:TACPEND,color:COL.own,air:u=>!!U[u.t].air,w,h,dpr:d})}
 addEventListener('keydown',e=>{if(e.code!=='KeyA'||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable||!live()||!B())return;e.preventDefault();TSEL.clear();for(const id of selectAll(B().units.filter(u=>!HID.has(u)),ME))TSEL.add(id);SEL=TSEL.size===1?[...TSEL][0]:null}); // Ctrl+A: all own units (Ben 21.12.2026)
 addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const m=tacKeyMode(e.code);if(m===null||!live())return;e.preventDefault();tacSet(m)});
