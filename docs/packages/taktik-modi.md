@@ -210,3 +210,13 @@ Geprüft gegen: Code in `origin/staging` 21278bb (rt.js, sim.js, houses.js, city
 - (b) `node tools/tactics-measure.mjs attack --seeds 1 --ticks 10800`: gleich starke Heere: Angriff 0 Durchbrüche, Standard 1, Angriff 14 Verluste mehr; 3:1 Überlegenheit: erster Durchbruch nach 106 s statt 152 s, aber 27 statt 51 Durchbrüche und 17 statt 3 Verluste, 0 statt 96 Häuser (Punkte 970 statt 1821). Der Angriff ist schneller an der Linie, aber nicht stärker; ob das gewollt ist, entscheidet Ben beim Spielen.
 - Tests: `npx vitest run` 725 grün + 1 Lastausfall (`vehicle-lookahead`, einzeln grün).
 - Kosten: Hauptlauf ca. 1 h; Kosten Tokens nicht gemessen. Gemessen nur Seed 1 (Seeds ändern die Heere hier kaum).
+
+## Paket B gebaut (Bedienung, 21.12.2026, Branch `orch/tactics-b`)
+
+- Neu: `public/tactic-bar.js` (Tastenlogik, Leistenzustände, Rechteck-Auswahl, Kopf-Symbole als Sprite-Kopien auf dem 2D-Overlay), `tactic-bar.css`, `tactic-icons.js`; Einbindung in `game.js` (`TSEL`, `TACPEND`, `TNP`, Strg+Ziehen, Tasten 1/2/3), `render3d.js` (`R.isFar(u)`), `index.html`; Test `test/tactics-ui.test.ts`.
+- Entfallen: die Kamera-Modus-Hotkeys 1–4 samt Ziffern in den Knopf-Beschriftungen. Die Kauf-Hotkeys (`HOTKEY`) waren im Basisstand schon seit 19.12.2026 weg.
+- Die Leiste heißt `#tmbar` (nicht `#tacbar`: das ist schon das Taktik-Menü der Schläge in `fortbar.js`).
+- Kopf-Symbole (Korrektur 21.12.): nicht an die Fern-Stufe gekoppelt, sondern an den Kamera-Zoom (`ZHEAD` 0,9 in `game.js`; Startansicht = 1): sichtbar ab der Startansicht, weg beim Herauszoomen darunter. `R.isFar` entfällt.
+- Messung Kopf-Symbole: 150 Symbole, 0,15–0,16 ms je Bild einschließlich Auslesen (Skript im Session-Scratchpad), Spiel-FPS mit und ohne Symbole beide 60 (Bildschirmgrenze).
+- Laufzeit Paket B: siehe Abgabebericht der Sitzung.
+- Strg+A (Ben 21.12.2026): wählt alle eigenen lebenden Einheiten auf dem Feld (`selectAll`, dieselbe Menge wie Strg+Rechteck über das ganze Feld); Leiste zeigt "Auswahl: n" mit Anzahlen je Modus. Browser-Standard unterdrückt, nur bei laufendem Match und ohne Eingabefeld-Fokus. Test in `test/tactics-ui.test.ts`.
