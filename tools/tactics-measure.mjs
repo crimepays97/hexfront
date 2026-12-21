@@ -2,6 +2,7 @@
 //   node tools/tactics-measure.mjs hash    [--root <repo>]   hash of three mode-free matches (must be identical to the base branch orch/tactics-p0)
 //   node tools/tactics-measure.mjs defend  [--seeds 3]       (a) share of the time the defenders stand within +-150 of the line, tanks in front, stuck units
 //   node tools/tactics-measure.mjs attack  [--seeds 3]       (b) breakthroughs and time to the line, attack vs standard
+//   node tools/tactics-measure.mjs area    [--seeds 3]       (c) defence AREA (22.12.2026): spread, share in the area, share with a view on the field, gaps, tanks in front, time in cover vs out, damage of an air strike on the middle
 //   node tools/tactics-measure.mjs all
 // `--root` loads the simulation of another checkout (e.g. a worktree of orch/tactics-p0) to compare hashes. `--ticks n` match length (default 14400 = 4 min).
 import { pathToFileURL } from "node:url";
@@ -115,9 +116,54 @@ function doAttack() {
   return rows;
 }
 
+
+// ---- (c) defence area: 24 infantry, 5 tanks, 2 rocket launchers walk to their places in a town (no enemy); then an enemy air strike falls on the middle of the infantry area ----
+// Works on any checkout with --root (compare the line of orch/staging before 22.12.2026 with the area): the measures only use city.js, not the new helpers.
+async function doArea() {
+  const { simUnit } = await load("sim.js");
+  const { cityBlocked, cityBox } = await load("city.js");
+  const rows = [];
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    for (const strike of [false, true]) {
+      const b = createRt(seed);
+      b.units = b.units.filter((u) => !(UNITS[u.t].bld || UNITS[u.t].fixed));
+      b.oil = [1e7, 1e7]; b.money = [9e9, 9e9];
+      const box = cityBox(b.city), edge = box.x1; // team 0 defends the east edge of the town
+      const mk = (o) => { const u = simUnit(b, { id: b.nid++, ...o }, 0); b.units.push(u); u.tac = 1; return u; };
+      const inf = [], tank = [], rkt = [];
+      for (let i = 0; i < 24; i++) inf.push(mk({ t: "sol", w: "ak", team: 0, x: 3000, y: 2100 + i * 28 + seed * 23 })); // a wave as it comes out of the base: bunched
+      for (let i = 0; i < 5; i++) tank.push(mk({ t: "kol", team: 0, x: 3000, y: 2000 + i * 120 }));
+      for (let i = 0; i < 2; i++) rkt.push(mk({ t: "bab", team: 0, x: 3000, y: 2300 + i * 150 }));
+      const all = [...inf, ...tank, ...rkt];
+      const sight = (u) => { const px = u.tp?.x ?? u.x, py = u.tp?.y ?? u.y; let n = 0; for (const off of [-500, -250, 0, 250, 500]) if (!cityBlocked(b.city, px, py, edge + 700, Math.max(0, Math.min(b.ch, py + off)), 8)) n++; return n; }; // at its PLACE (the look-out place; the cover place has no view on purpose)
+      let cover = 0, out = 0;
+      run(b, 10800, 1000, null);
+      for (let i = 0; i < 3600; i++) { rtStep(b, []); if (i % 30 === 0) for (const u of inf) if (u.ph === undefined) cover += 0; else if (u.ph === 1) out++; else cover++; }
+      const xs = inf.map((u) => u.x), ys = inf.map((u) => u.y);
+      const nn = inf.map((u) => Math.min(...inf.filter((o) => o !== u).map((o) => Math.hypot(o.x - u.x, o.y - u.y))));
+      const sorted = [...xs].sort((a, c) => a - c);
+      const row = { seed, strike: strike ? "yes" : "no", infDepthRange: Math.round(sorted[sorted.length - 1] - sorted[0]), infInArea230_430: Math.round(100 * inf.filter((u) => edge - u.x >= 200 && edge - u.x <= 460).length / inf.length), infInBand150ofLine: Math.round(100 * inf.filter((u) => Math.abs(u.x - (edge - 60)) <= 150).length / inf.length), infWithView3of5: Math.round(100 * inf.filter((u) => sight(u) >= 3).length / inf.length), meanNearest: Math.round(nn.reduce((a, c) => a + c, 0) / nn.length), minNearest: Math.round(Math.min(...nn)), tankFrontOfInf: Math.round(tank.reduce((a, u) => a + u.x, 0) / tank.length - xs.reduce((a, c) => a + c, 0) / xs.length), rocketBehindInf: Math.round(xs.reduce((a, c) => a + c, 0) / xs.length - rkt.reduce((a, u) => a + u.x, 0) / rkt.length), inCoverPct: cover + out ? Math.round(100 * cover / (cover + out)) : null, outPct: cover + out ? Math.round(100 * out / (cover + out)) : null, stuck: all.filter((u) => Math.hypot(u.x - (u.tp?.x ?? u.x), u.y - (u.tp?.y ?? u.y)) > 160 && !(u.tc && Math.hypot(u.x - u.tc.x, u.y - u.tc.y) <= 160)).length };
+      if (strike) {
+        const cx = xs.reduce((a, c) => a + c, 0) / xs.length, cy = ys.reduce((a, c) => a + c, 0) / ys.length; // the middle of the infantry (centroid)
+        for (const u of all) u.hp = u.mh = UNITS[u.t].hp;
+        b.units.push(...[]); // (attackers: team 1 has no units; its air strike is a plain action)
+        const err = rtApply(b, 1, { type: "strike", x: Math.round(cx), y: Math.round(cy) }); if (err) console.log("strike refused:", err, "over", b.over);
+        run(b, 1500, 1000, null);
+        row.hitInf = inf.filter((u) => u.dead || u.hp < u.mh).length; row.deadInf = inf.filter((u) => u.dead).length; row.hitAll = all.filter((u) => u.dead || u.hp < u.mh).length; row.hpLostInfPct = Math.round(100 * inf.reduce((a, u) => a + (u.mh - Math.max(0, u.hp)), 0) / inf.reduce((a, u) => a + u.mh, 0));
+      }
+      if (!strike) for (const u of all) if (Math.hypot(u.x - (u.tp?.x ?? u.x), u.y - (u.tp?.y ?? u.y)) > 160 && !(u.tc && Math.hypot(u.x - u.tc.x, u.y - u.tc.y) <= 160)) console.log("stuck unit", seed, u.t, Math.round(u.x), Math.round(u.y), "tp", u.tp && [Math.round(u.tp.x), Math.round(u.tp.y)], "ph", u.ph);
+      rows.push(row);
+    }
+  }
+  console.log("(c) defence area, 24 infantry + 5 tanks + 2 rocket launchers of team 0, east edge of the town; at 180-240 s: spread of the infantry depth (x range), share in the area 200..460 behind the edge, share within +-150 of the old line, share of the PLACES with a free view on the field (3 of 5 lines), nearest-neighbour distance, tanks in front of the infantry (+ = in front), rockets behind, share of the time in cover / out (infantry with a cover place), stuck = further than 160 from the place; strike rows: an enemy air strike on the middle of the infantry area, units hit / dead / hp lost");
+  console.table(rows);
+  return rows;
+}
+
 const cmd = args[0] ?? "all";
 const t0 = Date.now();
 if (cmd === "hash" || cmd === "all") doHash();
 if (cmd === "defend" || cmd === "all") doDefend();
 if (cmd === "attack" || cmd === "all") doAttack();
+if (cmd === "area" || cmd === "all") await doArea();
 console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);

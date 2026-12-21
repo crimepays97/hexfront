@@ -2,8 +2,8 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
-import { defenseLine, tacDepth, tacOk } from "./tactics.js";
+import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { TUN } from "./tunnel.js";
@@ -1318,7 +1318,7 @@ export function stepBattle(b, ev) {
       continue;
     }
     const tm = u.tac ? (tacOk(u) ? u.tac : 0) : 0; // tactic mode (tactics.js, docs/packages/taktik-modi.md): 0 standard (nothing below changes), 1 defence, 2 attack
-    if (u.tp && tm !== 1) u.tp = undefined; // the defence place is only kept while defending
+    if (u.tp && tm !== 1) u.tp = u.tc = u.ph = u.pu = u.pn = u.pw = u.at = undefined; // the defence places are only kept while defending
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
@@ -2204,43 +2204,79 @@ function patrol(u, speed, dt) {
 const PATROL_EDGE = 150;
 
 // ---- tactic modes (tactics.js, docs/packages/taktik-modi.md): 1 defence = hold the front edge of the town, 2 attack = ignore the houses, straight at the enemy line ----
-export const TACT = { arrive: 45, space: 80, rowBack: 60, bikeNear: 700 }; // arrive: stands when this near its place; space: distance of two places along the line; bikeNear: the biker only charges what stands this far in front of the line
-/** The place of a defender (`u.tp`, kept while it defends): a lattice along the line (`space` apart), the free place nearest to where the unit is, a second row `rowBack` further back
- *  when the first is full; tanks stand in front of the line, rocket launchers behind it (tacDepth). Only unit ids and positions in the state decide, no random numbers. */
+export const TACT = { arrive: 60, gap: 90, gapVeh: 170, tries: 64, window: 1400, bikeNear: 700, coverMin: 180, coverVar: 300, frontMin: 90, frontVar: 150 }; // arrive: stands when this near its place; gap: least distance of two places (foot / vehicles); tries: candidate places per unit; window: first the places within this much of its own y; cover/front: ticks in cover (3-8 s) and looking out (1.5-4 s); bikeNear: the biker only charges what stands this far in front of the line
+/** The place of a defender (`u.tp`, kept while it defends): not a line but an AREA behind the town edge (tacBand: infantry 230..430 behind it, tanks at the edge, rocket launchers well back, the whole width of the town).
+ *  Candidates are scattered by a hash of the unit id; a place has to be free of houses, `gap` away from every other place, and SEE the open field (tacView >= VIEW_OK of 5 lines free: street mouths, house corners).
+ *  Infantry also gets a cover place `u.tc` (<= 100 from it, hidden from the field, VIEW_COVER) and ducks there between looks (tacDefend). No random numbers: ids and positions in the state only. */
 function tacSlot(b, u) {
   if (u.tp) return u.tp;
-  const dir = u.team === 0 ? 1 : -1, dep = tacDepth(u), line = defenseLine(b, u.team) + dir * dep, K = Math.floor((H - 120) / TACT.space);
-  const key = (r, k) => ((dep + 300) * 10 + r) * 1000 + k, taken = new Set();
-  for (const o of b.units) if (o !== u && o.tp && o.team === u.team && o.tac === 1 && !o.dead && !o.home) taken.add(key(o.tp.r, o.tp.k));
-  const k0 = Math.max(0, Math.min(K, Math.round((u.y - 60) / TACT.space)));
-  let bk = k0, br = 0, bc = 1e18;
-  for (let r = 0; r < 4 && bc > r * 400; r++) {
-    for (let dk = 0; dk <= K; dk++) {
-      let hit = -1;
-      for (const k of dk ? [k0 - dk, k0 + dk] : [k0]) if (k >= 0 && k <= K && !taken.has(key(r, k))) { hit = k; break; }
-      if (hit < 0) continue;
-      const c = dk * TACT.space + r * 400;
-      if (c < bc) { bc = c; bk = hit; br = r; }
-      break;
+  const dir = u.team === 0 ? 1 : -1, edge = tacEdge(b, u.team), [b0, b1] = tacBand(u), foot = tacFoot(u), town = !!b.city?.length;
+  const gap = foot ? TACT.gap : TACT.gapVeh, pad = foot ? 24 : UNITS[u.t].huge ? 70 : 50, Hh = b.ch ?? H, Ww = b.w ?? W;
+  const cls = townClass(u.t, null, b), used = [];
+  for (const o of b.units) if (o !== u && o.team === u.team && o.tac === 1 && !o.dead && !o.home) { if (o.tp) used.push(o.tp); if (o.tc) used.push(o.tc); }
+  const free = (x, y, g) => x > 60 && x < Ww - 60 && y >= 80 && y <= Hh - 80 && !(town && (cityHit(b.city, x, y, pad) || !cityReach(b, cls, u.team, x, y))) && !used.some((p) => (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < g * g);
+  const coverFor = (px, py) => { // a place next to it that does not see the field
+    let best = null, bv = 9;
+    for (let j = 0; j < 28; j++) {
+      const an = tacHash(u.id, 500 + j) * 2 * PI, rr = 40 + tacHash(u.id, 600 + j) * 55, x = px + Math.cos(an) * rr, y = py + Math.sin(an) * rr;
+      if (!free(x, y, 60)) continue;
+      const v = tacView(b, x, y, u.team);
+      if (v <= VIEW_COVER) return { x, y };
+      if (v <= 2 && v < bv) { bv = v; best = { x, y }; }
     }
+    return best;
+  };
+  let pick = null, pickV = -1, alt = null, altV = -1; // pick: a place with view AND (for infantry in a town) a cover place; alt: the best place with view
+  for (const win of [TACT.window, 1e9]) {
+    for (let i = 0; i < TACT.tries; i++) {
+      const x = edge - dir * (b0 + tacHash(u.id, i * 2) * (b1 - b0)), r = tacHash(u.id, i * 2 + 1), y = win < 1e8 ? u.y + (r * 2 - 1) * win : 80 + r * (Hh - 160);
+      if (!free(x, y, gap)) continue;
+      const v = tacView(b, x, y, u.team);
+      if (v < VIEW_OK) continue;
+      if (v > altV) { alt = { x, y }; altV = v; }
+      if (foot && town) { const c = coverFor(x, y); if (c) { pick = { x, y, c }; break; } }
+      else if (!foot && v >= 4) { pick = { x, y }; break; }
+    }
+    if (pick) break;
+    if (alt && win < 1e8 && !foot) break;
   }
-  const p = cityFreeNear(b, townClass(u.t, null, b), line - dir * TACT.rowBack * br, 60 + bk * TACT.space);
-  return (u.tp = { x: p.x, y: p.y, r: br, k: bk });
+  const p = pick ?? alt ?? cityFreeNear(b, townClass(u.t, null, b), edge - dir * (b0 + b1) / 2, Math.max(80, Math.min(Hh - 80, u.y)));
+  if (pick?.c) u.tc = pick.c;
+  return (u.tp = { x: p.x, y: p.y });
 }
-/** Defence on the ground. Returns 0: the normal fight (an enemy in range: it stands and fires), 1: handled (walks to its place or stands there), 2: at its place with an enemy in sight but out of range: it holds. */
+/** Defence on the ground. Returns 0: the normal fight (an enemy in range: it stands and fires), 1: handled (walks to its place or stands there), 2: at its place with an enemy in sight but out of range: it holds.
+ *  Infantry with a cover place (`u.tc`) alternates: in cover (u.ph 0, 3-8 s) -> steps out to the look-out place (u.ph 1, 1.5-4 s) -> back; the lengths come from a hash of id and cycle count (`u.pn`), the clock (`u.pu`) starts on arrival.
+ *  While it is out and an enemy is in range it keeps shooting and stays out. */
 function tacDefend(b, u, d, e, fast, townFast, stuck, dt) {
-  const s = tacSlot(b, u), dx = s.x - u.x, dy = s.y - u.y, ds = len(dx, dy);
-  if (e && len(e.x - u.x, e.y - u.y) <= d.r) { if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); return 0; }
+  const s0 = tacSlot(b, u), peek = !!u.tc, inR = !!e && len(e.x - u.x, e.y - u.y) <= d.r;
+  let s = s0;
+  if (peek) {
+    u.ph ??= 0;
+    if (u.ph === 1 && inR && u.pu) u.pu = Math.max(u.pu, b.tick + 30); // out and shooting: stays out
+    if (u.pu && b.tick >= u.pu) { u.ph = u.ph ? 0 : 1; u.pu = 0; u.pn = (u.pn | 0) + 1; u.at = false; }
+    s = u.ph ? s0 : u.tc;
+    if (!u.pu && len(s.x - u.x, s.y - u.y) <= TACT.arrive) u.pu = b.tick + (u.ph ? TACT.frontMin + Math.floor(tacHash(u.id, 900 + (u.pn | 0)) * TACT.frontVar) : TACT.coverMin + Math.floor(tacHash(u.id, 800 + (u.pn | 0)) * TACT.coverVar));
+  }
+  const dx = s.x - u.x, dy = s.y - u.y, ds = len(dx, dy), here = ds <= (u.at ? TACT.arrive + 40 : TACT.arrive); // (once there it stays there: a push of a neighbour does not send it walking again)
+  u.at = here;
+  if (inR && (!peek || u.ph === 1 || here)) { if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); return 0; }
   if (stuck) return e ? 2 : 1;
-  if (ds <= TACT.arrive) { // at its place: with an enemy in sight but out of range it holds and waits (the fight code turns it), otherwise turns to the enemy end
+  if (here) { // at its place: with an enemy in sight but out of range it holds and waits (the fight code turns it), otherwise turns to the enemy end
     if (e) return 2;
     if (!UNITS[u.t].air) u.a = turn(u, u.team === 0 ? 0 : PI, dt);
     return 1;
   }
   const way = b.city?.length && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
   let ux = dx / ds, uy = dy / ds;
-  const ahead = dx * (u.team === 0 ? 1 : -1); // how far the place lies on towards the enemy end
-  if (way?.inside && (ahead > 120 || (ahead > 0 && cityBlocked(b.city, u.x, u.y, s.x, s.y, hbOf(u) + 3)))) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } // in the town the way round the houses (the same as the march), only the last 120 straight to the place
+  if (b.city?.length && !UNITS[u.t].air && cityBlocked(b.city, u.x, u.y, s.x, s.y, hbOf(u) + 3)) { // a house in the line: round it by the way to THIS place (A*, kept per place), not by the way to the enemy end
+    const cls = townClass(u.t, u, b), pw = u.pw;
+    if (!pw || pw.x !== s.x || pw.y !== s.y || pw.v !== (b.cityVer || 0) || b.tick - pw.t > 600) u.pw = { x: s.x, y: s.y, v: b.cityVer || 0, t: b.tick, i: 0, pts: cityPath(b, cls, u.team, u.x, u.y, s.x, s.y) };
+    const w = u.pw.pts;
+    if (w) {
+      while (u.pw.i < w.length - 1 && len(w[u.pw.i][0] - u.x, w[u.pw.i][1] - u.y) < 40) u.pw.i++; // (the corners are already pulled straight with room to spare: no skipping ahead)
+      const wx = w[u.pw.i][0] - u.x, wy = w[u.pw.i][1] - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl;
+    } else if (way?.inside) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
+  }
   const sp = Math.min(ds > 200 ? (u.v !== undefined ? (way?.inside ? d.s : u.v) : way?.inside ? townFast : fast) : d.s, ds / dt);
   u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
   return 1;

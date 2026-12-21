@@ -324,6 +324,61 @@ export function cityFreeNear(b, cls, x, y) {
   return { x, y };
 }
 
+/** Can a body of path class `cls` stand at (x, y) and walk from there to the enemy end of the town (not inside the grown houses, not in a closed yard)? Tactic modes: a defence place has to be reachable. */
+export function cityReach(b, cls, team, x, y) {
+  if (!b.city?.length) return true;
+  const f = nav(b, team, cls);
+  if (x < f.X0 || x >= f.X1) return true;
+  const i = Math.floor((x - f.X0) / CELL), j = Math.min(f.rows - 1, Math.max(0, Math.floor(y / CELL)));
+  return !f.blocked[i * f.rows + j] && f.dist[i * f.rows + j] < 1e9;
+}
+
+/** A way round the houses from (ax,ay) to (bx,by) for a body of path class `cls` (A* over the same blocked cells as the path fields, then pulled straight: only the corners stay). Returns the list of points to walk to, the last being the goal; null if there is no way or the goal lies outside the town grid.
+ *  Used by the tactic modes: a defence place lies anywhere in the town, not on the way to the enemy end that cityWay follows. */
+export function cityPath(b, cls, team, ax, ay, bx, by) {
+  if (!b.city?.length) return null;
+  const f = nav(b, team, cls), { cols, rows, blocked } = f, PAD = PADS[cls];
+  const ci = (x) => Math.max(0, Math.min(cols - 1, Math.floor((x - f.X0) / CELL))), cj = (y) => Math.max(0, Math.min(rows - 1, Math.floor(y / CELL)));
+  // the start may sit in a blocked cell (a man at a wall): the nearest free cell within 3
+  const near = (i, j) => { if (!blocked[i * rows + j]) return [i, j]; for (let r = 1; r <= 3; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) { const ni = i + di, nj = j + dj; if (ni >= 0 && nj >= 0 && ni < cols && nj < rows && !blocked[ni * rows + nj]) return [ni, nj]; } return null; };
+  const s = near(ci(ax), cj(ay)), g = near(ci(bx), cj(by));
+  if (!s || !g) return null;
+  const sid = s[0] * rows + s[1], gid = g[0] * rows + g[1], gi = g[0], gj = g[1];
+  const cost = new Map([[sid, 0]]), from = new Map(), heap = [];
+  const hf = (i, j) => { const dx = Math.abs(i - gi), dy = Math.abs(j - gj); return 10 * (dx + dy) - 6 * Math.min(dx, dy); };
+  const push = (k) => { heap.push(k); let n = heap.length - 1; while (n) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let m = n; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
+  const tight = (i, j) => { for (let di = -5; di <= 5; di += 5) for (let dj = -5; dj <= 5; dj += 5) { const ni = i + di, nj = j + dj; if ((di || dj) && ni >= 0 && nj >= 0 && ni < cols && nj < rows && blocked[ni * rows + nj]) return true; } return false; };
+  push([hf(s[0], s[1]), sid]);
+  let found = false;
+  for (let n = 0; heap.length && n < 80000; n++) {
+    const [, id] = pop();
+    if (id === gid) { found = true; break; }
+    const i = Math.floor(id / rows), j = id % rows, c = cost.get(id);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue;
+      const ni = i + di, nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
+      if (di && dj && (blocked[i * rows + nj] || blocked[ni * rows + j])) continue;
+      const nid = ni * rows + nj, nc = c + (di && dj ? 14 : 10) + (cls && tight(ni, nj) ? 40 : 0); // vehicles keep away from lanes that are only just wide enough
+      if (nc < (cost.get(nid) ?? 1e9)) { cost.set(nid, nc); from.set(nid, id); push([nc + hf(ni, nj), nid]); }
+    }
+  }
+  if (!found) return null;
+  const cells = [];
+  for (let id = gid; id !== undefined; id = from.get(id)) cells.push([f.X0 + (Math.floor(id / rows) + 0.5) * CELL, (id % rows + 0.5) * CELL]);
+  cells.reverse();
+  const pts = [], pad = PAD - 2; // pulled straight: from the last corner to the farthest cell that is still in the open
+  let from0 = [ax, ay], k = 0;
+  while (k < cells.length - 1) {
+    let far = k + 1;
+    for (let q = Math.min(cells.length - 1, k + 40); q > k + 1; q--) if (!cityBlocked(b.city, from0[0], from0[1], cells[q][0], cells[q][1], pad)) { far = q; break; }
+    pts.push(cells[far]); from0 = cells[far]; k = far;
+  }
+  pts.push([bx, by]);
+  return pts;
+}
+
 /** Where a walking unit of `team` heads for in the town: the next point of the shortest way round the houses, or null outside. */
 export function cityWay(b, u, cls = 0) {
   if (!b.city?.length) return null;
