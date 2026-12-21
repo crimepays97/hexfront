@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "rebellen-arbeiter-5",
+      "status": "test",
+      "version": 565,
+      "created": "2026-12-23T23:30:00+01:00",
+      "updated": "2026-12-23T23:30:00+01:00",
+      "theme": "Fraktionen",
+      "icon": "\ud83d\udd27",
+      "title": "Rebellen: Arbeiter nur 5 % teurer je Stufe",
+      "what": "Bei den Rebellen wird jeder weitere Arbeiter nur noch 5 % teurer (statt 7,5 %), wie bei Terra Firma. Die halbierte Chip-Produktion gilt für sie nicht, weil sie keine Chipfabrik haben (Schrott statt Chips).",
+      "try": "Als Rebellen mehrere Arbeiter anwerben: der Preis steigt je Arbeiter um 5 %.",
+      "why": "Bene (23.12.2026).",
+      "details": [
+        "factions.js MODS.freedom: workerStep 1,05",
+        "Test test/aegis-economy.test.ts"
+      ],
+      "commits": []
+    },
+    {
       "id": "aegis-chips-arbeiter",
       "status": "test",
       "version": 564,

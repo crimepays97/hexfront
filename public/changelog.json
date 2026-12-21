@@ -2,6 +2,14 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 565,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "fac", "de": "Rebellen: jeder weitere Arbeiter nur noch 5 % teurer (vorher 7,5 %).", "en": "Rebels: each further worker is only 5 % dearer now (was 7.5 %)." }
+      ]
+    },
+    {
       "v": 564,
       "date": "2026-12-23",
       "live": false,
