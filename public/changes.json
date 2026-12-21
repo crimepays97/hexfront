@@ -1,7 +1,84 @@
 {
-  "updated": "2026-12-20T22:58:00+01:00",
+  "updated": "2026-12-21T12:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "panzerung",
+      "status": "test",
+      "version": 522,
+      "theme": "Spielregeln",
+      "icon": "🛡️",
+      "title": "Panzerung: Fahrzeuge halten mehr aus",
+      "what": "Fahrzeuge und Hubschrauber haben jetzt Panzerung: Tier II 5, Tier III 10, Tier IV 20. Sie wird von jedem Treffer abgezogen, mindestens 1 Schaden kommt immer durch. Schwache Waffen (Maschinengewehr, Pistole) kratzen Panzer kaum noch, schwere Waffen merken fast nichts.",
+      "try": "Bot-Spiel starten, einen Kampfpanzer (Panzerung 10) gegen Hoodlums und Sturmsoldaten kämpfen lassen: er verliert deutlich weniger Leben als vorher. Im Kartenfenster und im Fenster der angeklickten Einheit steht „Panzerung“ unter „Leben“.",
+      "why": "Ben: schwere Fahrzeuge sollen sich gegen Infanterie-Feuer wie schwere Fahrzeuge anfühlen.",
+      "details": [
+        "Abzug je Treffer, mindestens 1 Schaden (sim.js, armorOf, Feld pz in UNITS)",
+        "Test test/armor.test.ts; alte Tests mit festen Trefferzahlen angepasst",
+        "Wert in der Einheitenübersicht, im Kartenfenster und im Einheitenfenster sichtbar (siehe Karte „Symbole bei den Werten“)",
+        "Die Zahlen der Stufen (5/10/20) sind von Ben genannt"
+      ],
+      "commits": [
+        {
+          "sha": "5802c6c",
+          "text": "Panzerung: Abzug je Treffer (Tier II 5, III 10, IV 20), mindestens 1 Schaden."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T12:00:00+01:00",
+      "updated": "2026-12-21T12:00:00+01:00"
+    },
+    {
+      "id": "werte-symbole",
+      "status": "test",
+      "version": 522,
+      "theme": "Oberfläche",
+      "icon": "🔣",
+      "title": "Symbole bei den Werten, Panzerung als Hauptwert",
+      "what": "Überall, wo Einheitenwerte stehen, steht vor dem Wort ein kleines Symbol (Leben, Panzerung, Schaden, Reichweite, Feuerrate, Tempo, Öl, Ziele, Chips, Schrott). Panzerung ist ein Hauptwert: auf den Karten der Einheitenübersicht ist sie der zweite Wert (Leben, Panzerung, Schaden, Reichweite), auch bei 0.",
+      "try": "Hauptmenü, Einheiten, Terra Firma: die Karten zeigen vier Werte mit Symbol. Mit der Maus auf eine Karte zeigen: alle Werte mit Symbolen. Im Spiel auf eine Karte der unteren Leiste zeigen und auf eine Einheit auf dem Feld klicken: dasselbe.",
+      "why": "Ben: Symbole lassen sich schneller lesen als Wörter, und Panzerung gehört zu den Hauptwerten.",
+      "details": [
+        "Ein gemeinsames Modul public/stat-icons.js (21 Symbole, Farbe vom Text)",
+        "Kartenfenster: Basiswert grau in Klammern und gelbe Forschungs-/Fraktionswerte bleiben",
+        "Panzerung steht im Kartenfenster direkt unter Leben (cardStats liefert armorVal)",
+        "Zielart (Boden, Luft, Fahrzeuge) hat ebenfalls ein Symbol",
+        "Symbole für Schaden (Fadenkreuz), Reichweite (Pfeil im Bogen) und Flächenschaden (Zackenform) nach Bens Auswahl"
+      ],
+      "commits": [
+        {
+          "sha": "e524519",
+          "text": "Symbole und Panzerung in Übersicht, Kartenfenster und Einheitenfenster; Version 522 und Changelog."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T12:00:00+01:00",
+      "updated": "2026-12-21T12:00:00+01:00"
+    },
+    {
+      "id": "zweites-spiel-friert",
+      "status": "test",
+      "version": 522,
+      "theme": "Fehler behoben",
+      "icon": "🧊",
+      "title": "Zweites Spiel im selben Tab friert nicht mehr ein",
+      "what": "Wer im selben Tab ein zweites Spiel startete, bekam ein immer zäheres Bild bis zum Stillstand. Die Analyse-Ansicht gab ihre Kanten-Geometrien nicht frei; das ist behoben.",
+      "try": "Ein Spiel gegen den Bot zu Ende spielen, im selben Tab „Nochmal spielen“ und ein drittes Mal. Das Bild bleibt flüssig. Messung: node tools/match-leak.mjs.",
+      "why": "Speicher stieg von Spiel zu Spiel, bis der Browser stehen blieb.",
+      "details": [
+        "Kanten-Geometrien der Analyse werden nach dem Spiel freigegeben (sim-view.js, world-kit.js)",
+        "Messwerkzeug tools/match-leak.mjs"
+      ],
+      "commits": [
+        {
+          "sha": "51baf91",
+          "text": "Speicherleck über mehrere Matches im selben Tab behoben, Messwerkzeug dazu."
+        }
+      ],
+      "history": [],
+      "created": "2026-12-21T12:00:00+01:00",
+      "updated": "2026-12-21T12:00:00+01:00"
+    },
     {
       "id": "einheitenuebersicht-lag",
       "status": "test",
@@ -117,10 +194,10 @@
       "details": [
         "Gilt für Übersicht und Spiel, es ist dieselbe Ansicht.",
         "Mit dem Wehrpflicht-Dekret bringt die Karte drei Männer; das Bild zeigt weiter zwei.",
-      "Der gestrichelte Verbindungsstrich läuft nicht mehr durch das ODER; der Kreis liegt darüber.",
-      "Menü „Alle Einheiten“: Schließen steht links an der Stelle des Zurück-Knopfs und fehlt auf den Fraktionsseiten.",
-      "Einheitlicher Seitenkopf: links Schließen/Zurück, daneben der Name der Seite, ein kleines Menü rechts. Gilt auch für Neuigkeiten, Flaggen-Designer, Rangliste und Statistik.",
-      "Hauptmenü neu geordnet: großer Spielname, Gegner suchen als breite Hauptkachel, flache Nebenleiste, Nachricht der Entwickler als eigene Karte. Dazu eine kompakte Konto-Karte, mittig im Menü unter dem Titel: links das Discord-Bild (ohne Bild der Anfangsbuchstabe), in der Mitte klein und gelblich „Angemeldet als <Discord-Name>“ und darunter das änderbare Namensfeld (mit dem Discord-Namen vorbelegt), rechts Statistik und Rangliste als große Knöpfe und Abmelden leise; Discord-Anmeldung als großer Knopf in Discord-Blau."
+        "Der gestrichelte Verbindungsstrich läuft nicht mehr durch das ODER; der Kreis liegt darüber.",
+        "Menü „Alle Einheiten“: Schließen steht links an der Stelle des Zurück-Knopfs und fehlt auf den Fraktionsseiten.",
+        "Einheitlicher Seitenkopf: links Schließen/Zurück, daneben der Name der Seite, ein kleines Menü rechts. Gilt auch für Neuigkeiten, Flaggen-Designer, Rangliste und Statistik.",
+        "Hauptmenü neu geordnet: großer Spielname, Gegner suchen als breite Hauptkachel, flache Nebenleiste, Nachricht der Entwickler als eigene Karte. Dazu eine kompakte Konto-Karte, mittig im Menü unter dem Titel: links das Discord-Bild (ohne Bild der Anfangsbuchstabe), in der Mitte klein und gelblich „Angemeldet als <Discord-Name>“ und darunter das änderbare Namensfeld (mit dem Discord-Namen vorbelegt), rechts Statistik und Rangliste als große Knöpfe und Abmelden leise; Discord-Anmeldung als großer Knopf in Discord-Blau."
       ],
       "commits": [],
       "created": "2026-12-19T18:54:27+00:00",
@@ -256,8 +333,51 @@
         "Bildkante bei nahem Zoom kam von den Wolkenschatten (cloud-shade.js)",
         "Offen: Atombombe, Kasten am Ziel des Flammenstrahls, Staub beim Einschlag"
       ],
-      "commits": ["534ece7","e282d8b","b5d4890","40d3ad9","3ba6caf"],
-      "history": [{"id": "hq-explosion-staub-nacharbeit", "version": 518, "theme": "Optionen", "icon": "✨", "title": "HQ-Explosion: Rauch begrenzt, Feuer ohne harte Kante, Staub in Wolken", "what": "Im HQ-Modus bleibt der Explosionsrauch eine begrenzte sandfarbene Wolke, der Feuerball (auch Atombombe) hat keine harte Bodenkante mehr, Staub steigt als mehrere Wolken auf, weisse Streifen am Boden sind weg.", "try": "HQ wählen, Bot-Spiel starten, Granaten und Bomben einschlagen lassen und nah heranzoomen: Rauch, Feuerball-Rand und Staub am Boden ansehen.", "why": "Ben: Bildabnahme-Mängel bei Explosion, Feuer und Staub.", "details": ["Atombombe: Feuerball ohne harte Bodenkante (flame-kit.js)", "Kosten je HQ-Modul gemessen (test/hq-cost-modules.mjs)"], "commits": ["534ece7","e282d8b","b5d4890","40d3ad9"]}, {"id": "hq-linse-licht-nacharbeit", "version": 519, "theme": "Optionen", "icon": "✨", "title": "Linse und Mündungslicht überarbeitet", "what": "Das Streulicht der Linse ist weicher, das Mündungsfeuer an Waffen leuchtet halb so stark und wärmer (Teamfarbe bleibt), Blitze nahe der Kamera sind gedämpft.", "try": "HQ wählen, Bot-Spiel starten, nah an schießende Einheiten zoomen: Lichtschein an der Waffe und Streulicht der Linse ansehen, nichts soll das Bild überstrahlen.", "why": "Ben: Linse und Mündungslicht waren zu hart und zu hell.", "details": ["lens.js und dyn-light.js (Werte von der KI gewählt)"], "commits": ["3ba6caf"]}],
+      "commits": [
+        "534ece7",
+        "e282d8b",
+        "b5d4890",
+        "40d3ad9",
+        "3ba6caf"
+      ],
+      "history": [
+        {
+          "id": "hq-explosion-staub-nacharbeit",
+          "version": 518,
+          "theme": "Optionen",
+          "icon": "✨",
+          "title": "HQ-Explosion: Rauch begrenzt, Feuer ohne harte Kante, Staub in Wolken",
+          "what": "Im HQ-Modus bleibt der Explosionsrauch eine begrenzte sandfarbene Wolke, der Feuerball (auch Atombombe) hat keine harte Bodenkante mehr, Staub steigt als mehrere Wolken auf, weisse Streifen am Boden sind weg.",
+          "try": "HQ wählen, Bot-Spiel starten, Granaten und Bomben einschlagen lassen und nah heranzoomen: Rauch, Feuerball-Rand und Staub am Boden ansehen.",
+          "why": "Ben: Bildabnahme-Mängel bei Explosion, Feuer und Staub.",
+          "details": [
+            "Atombombe: Feuerball ohne harte Bodenkante (flame-kit.js)",
+            "Kosten je HQ-Modul gemessen (test/hq-cost-modules.mjs)"
+          ],
+          "commits": [
+            "534ece7",
+            "e282d8b",
+            "b5d4890",
+            "40d3ad9"
+          ]
+        },
+        {
+          "id": "hq-linse-licht-nacharbeit",
+          "version": 519,
+          "theme": "Optionen",
+          "icon": "✨",
+          "title": "Linse und Mündungslicht überarbeitet",
+          "what": "Das Streulicht der Linse ist weicher, das Mündungsfeuer an Waffen leuchtet halb so stark und wärmer (Teamfarbe bleibt), Blitze nahe der Kamera sind gedämpft.",
+          "try": "HQ wählen, Bot-Spiel starten, nah an schießende Einheiten zoomen: Lichtschein an der Waffe und Streulicht der Linse ansehen, nichts soll das Bild überstrahlen.",
+          "why": "Ben: Linse und Mündungslicht waren zu hart und zu hell.",
+          "details": [
+            "lens.js und dyn-light.js (Werte von der KI gewählt)"
+          ],
+          "commits": [
+            "3ba6caf"
+          ]
+        }
+      ],
       "created": "2026-12-19T11:25:59.895Z",
       "updated": "2026-12-20T22:58:00+01:00"
     },
@@ -5359,14 +5479,39 @@
       "history": [
         {
           "id": "sound-schock-zar",
-          "version": 523,
+          "version": 524,
           "theme": "Ton",
           "icon": "🔊",
           "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",
           "what": "Wenn eine Atombombe einschlägt, hören alle Spieler ein Fiepen in den Ohren (Shell Shock), das nach ein paar Sekunden ausklingt. Die Granaten des Zar (Krasny Vektor) haben einen eigenen, echten Explosionsklang beim Einschlag.",
           "try": "Atombombe werfen (Testgeld per Cheat): beim Einschlag fiept es für beide Seiten. Mit Krasny Vektor einen Zar auf Gegner schießen lassen und den Einschlag hören.",
           "why": "Bene: zwei neue Aufnahmen für Atombombe und Zar.",
-          "details": ["Das Fiepen läuft für alle gleich laut, egal wohin die Kamera schaut, 8,6 s mit Ausblenden","Zar-Einschlag aus „Explosion Sound Effects“ ab 12 s (die erste Explosion), andere Panzer behalten ihren Klang","Artillerie: Der Einschlagknall ist die Aufnahme „Big Explosion Sound Effect“ (Abschuss und Pfeifen bleiben)","Scharfschütze Terra Firma: Schuss aus „Sniper Rifle Sounds“ bei 0:10","Splash-Schaden: dünne rote Strichlinie mit Lichtschein statt dickem grauem Kreis (Granate, Panzer, Artillerie)","Alle neuen Töne stehen auf der Sound-Seite zum Einstellen","Artillerie-Einschlag wirft Erde, Sand und kleine Steine hoch (Fontäne, flacher Sprühfächer, Steine), nach einem Zeitlupenvideo","Artillerie-Stellung: Stufe 2 steht 18 % und Stufe 3 36 % größer (nur Optik, am Boden)","Technical: M2-Browning-Aufnahme als Schussgeräusch, Feuerrate 0,15 s statt 0,3 s (passt zum Ton), Schaden 12,5 statt 25 (gleicher Schaden pro Sekunde)","Molotow-Flasche: eigenes Aufprallgeräusch aus einer Aufnahme (ab dem Glasbruch mit Flammenstoß)","Forschung fertig: englische Sprachansage bei englischem Spiel (auf die Lautstärke der deutschen angehoben, Anzeige-Rauschen nach ihrer Länge)","Sturmsoldat: dumpfer Ton im Schuss entfernt (ein Slot der Aufnahme war ein reiner 140-Hz-Ton, wird nicht mehr gespielt)","Kampfpanzer (Terra Firma): Schussgeräusch aus einer Panzerkanonen-Aufnahme; Pak und Schutzpanzer behalten den alten Klang","Mastodon: Kanonenschuss aus Geräusch Nr. 29 einer Panzerkanonen-Sammlung, Einschlag unverändert","Mastodon-Geschoss: Einschlag aus „Explosion sound effect - bomb sound - boom sound“; die Raketenschläge behalten ihren Klang","Forschungsansicht: Hintergrundbild hinter Stufe I und II jedes Zweigs (Platzhalter aus dem Industriepark-Foto, Austausch durch eine Datei je Zweig)","Stufe-III-Entscheidung: ebenfalls ein Hintergrundbild je Fraktion, rot getönt (Platzhalter)","Jede der zwei Entscheidungskarten hat ihr eigenes Bild (8 Platzhalter, Datei fork-<Forschung>.jpg)","Linien von den Stufe-II-Voraussetzungen zur Entscheidung; Hover auf einer Karte hebt ihre Linien hervor","Forschungsnamen größer; Namen der Entscheidungen groß und zentriert; Zweig-Überschriften zentriert","Eigene Fotos: Karte OPEC-Deal (Raffinerie), Feldlazarett (Sanitäter), Atomares Arsenal (Atompilz); Entscheidungstext zentriert","Neue Shell-Shock-Aufnahme nach der Atombombe (20 s, klingt bei etwa 18 s aus), Pegel von 0,7 auf 0,25 gesenkt, da die Aufnahme lauter ist","Shell Shock auf 6 s gekürzt (Datei shell-shock.wav, Mono)","Atombombe: Explosionsgeräusch aus einer Aufnahme (Knall ab 12,2 s, genau auf den Einschlag gelegt), Sirene beim Fall bleibt; Shell Shock lauter (0,6)"],
+          "details": [
+            "Das Fiepen läuft für alle gleich laut, egal wohin die Kamera schaut, 8,6 s mit Ausblenden",
+            "Zar-Einschlag aus „Explosion Sound Effects“ ab 12 s (die erste Explosion), andere Panzer behalten ihren Klang",
+            "Artillerie: Der Einschlagknall ist die Aufnahme „Big Explosion Sound Effect“ (Abschuss und Pfeifen bleiben)",
+            "Scharfschütze Terra Firma: Schuss aus „Sniper Rifle Sounds“ bei 0:10",
+            "Splash-Schaden: dünne rote Strichlinie mit Lichtschein statt dickem grauem Kreis (Granate, Panzer, Artillerie)",
+            "Alle neuen Töne stehen auf der Sound-Seite zum Einstellen",
+            "Artillerie-Einschlag wirft Erde, Sand und kleine Steine hoch (Fontäne, flacher Sprühfächer, Steine), nach einem Zeitlupenvideo",
+            "Artillerie-Stellung: Stufe 2 steht 18 % und Stufe 3 36 % größer (nur Optik, am Boden)",
+            "Technical: M2-Browning-Aufnahme als Schussgeräusch, Feuerrate 0,15 s statt 0,3 s (passt zum Ton), Schaden 12,5 statt 25 (gleicher Schaden pro Sekunde)",
+            "Molotow-Flasche: eigenes Aufprallgeräusch aus einer Aufnahme (ab dem Glasbruch mit Flammenstoß)",
+            "Forschung fertig: englische Sprachansage bei englischem Spiel (auf die Lautstärke der deutschen angehoben, Anzeige-Rauschen nach ihrer Länge)",
+            "Sturmsoldat: dumpfer Ton im Schuss entfernt (ein Slot der Aufnahme war ein reiner 140-Hz-Ton, wird nicht mehr gespielt)",
+            "Kampfpanzer (Terra Firma): Schussgeräusch aus einer Panzerkanonen-Aufnahme; Pak und Schutzpanzer behalten den alten Klang",
+            "Mastodon: Kanonenschuss aus Geräusch Nr. 29 einer Panzerkanonen-Sammlung, Einschlag unverändert",
+            "Mastodon-Geschoss: Einschlag aus „Explosion sound effect - bomb sound - boom sound“; die Raketenschläge behalten ihren Klang",
+            "Forschungsansicht: Hintergrundbild hinter Stufe I und II jedes Zweigs (Platzhalter aus dem Industriepark-Foto, Austausch durch eine Datei je Zweig)",
+            "Stufe-III-Entscheidung: ebenfalls ein Hintergrundbild je Fraktion, rot getönt (Platzhalter)",
+            "Jede der zwei Entscheidungskarten hat ihr eigenes Bild (8 Platzhalter, Datei fork-<Forschung>.jpg)",
+            "Linien von den Stufe-II-Voraussetzungen zur Entscheidung; Hover auf einer Karte hebt ihre Linien hervor",
+            "Forschungsnamen größer; Namen der Entscheidungen groß und zentriert; Zweig-Überschriften zentriert",
+            "Eigene Fotos: Karte OPEC-Deal (Raffinerie), Feldlazarett (Sanitäter), Atomares Arsenal (Atompilz); Entscheidungstext zentriert",
+            "Neue Shell-Shock-Aufnahme nach der Atombombe (20 s, klingt bei etwa 18 s aus), Pegel von 0,7 auf 0,25 gesenkt, da die Aufnahme lauter ist",
+            "Shell Shock auf 6 s gekürzt (Datei shell-shock.wav, Mono)",
+            "Atombombe: Explosionsgeräusch aus einer Aufnahme (Knall ab 12,2 s, genau auf den Einschlag gelegt), Sirene beim Fall bleibt; Shell Shock lauter (0,6)"
+          ],
           "commits": []
         },
         {
@@ -5375,9 +5520,16 @@
           "theme": "Kartell",
           "icon": "🚐",
           "title": "Boss zieht um",
-          "what": "Ein Klick auf das Boss-Versteck öffnet das Hausfenster mit dem Knopf „Evakuieren“. Danach wählst du ein Haus, das du schon hältst. Der Boss kommt heraus, steigt mit seiner Crew ins Auto und fährt dorthin; ab dort läuft alles wie beim ersten Einzug. Alle wählbaren Häuser blinken dabei in deiner Farbe. Die Boni gelten nur, solange er im Versteck sitzt.","try": "Mit dem Kartell einen Boss in ein Haus ziehen lassen, das Versteck anklicken, Evakuieren drücken und ein zweites eigenes Haus anklicken.",
+          "what": "Ein Klick auf das Boss-Versteck öffnet das Hausfenster mit dem Knopf „Evakuieren“. Danach wählst du ein Haus, das du schon hältst. Der Boss kommt heraus, steigt mit seiner Crew ins Auto und fährt dorthin; ab dort läuft alles wie beim ersten Einzug. Alle wählbaren Häuser blinken dabei in deiner Farbe. Die Boni gelten nur, solange er im Versteck sitzt.",
+          "try": "Mit dem Kartell einen Boss in ein Haus ziehen lassen, das Versteck anklicken, Evakuieren drücken und ein zweites eigenes Haus anklicken.",
           "why": "Bene: Boss-Versteck soll sich verlegen lassen.",
-          "details": ["Während der Fahrt gibt es keine Boni; das Bestelllimit sinkt dann kurz (zuletzt Bestelltes wird abbestellt)","Das Versteck wird beim Evakuieren abgebaut","Die Goons des Bosses sind ans Versteck gebunden: sie nehmen keine anderen Häuser ein und fahren beim Umzug mit","Der Boss-SUV fährt beim Umzug direkt zum Zielhaus (auch weit weg), Wachen bleiben am Haus stehen","Statt 5 Hoodlums begleiten den Boss 5 Elite-Sicarios: Werte wie ein Sicario, nur für den Boss, keine Lebensdauer, sie verschwinden mit ihm"],
+          "details": [
+            "Während der Fahrt gibt es keine Boni; das Bestelllimit sinkt dann kurz (zuletzt Bestelltes wird abbestellt)",
+            "Das Versteck wird beim Evakuieren abgebaut",
+            "Die Goons des Bosses sind ans Versteck gebunden: sie nehmen keine anderen Häuser ein und fahren beim Umzug mit",
+            "Der Boss-SUV fährt beim Umzug direkt zum Zielhaus (auch weit weg), Wachen bleiben am Haus stehen",
+            "Statt 5 Hoodlums begleiten den Boss 5 Elite-Sicarios: Werte wie ein Sicario, nur für den Boss, keine Lebensdauer, sie verschwinden mit ihm"
+          ],
           "commits": []
         },
         {
@@ -5386,7 +5538,8 @@
           "theme": "Spielregeln",
           "icon": "⏱",
           "title": "Zeitlimit 30 Minuten",
-          "what": "Das Standard-Zeitlimit eines Spiels ist 30 statt 20 Minuten. Danach entscheidet wie bisher der Punktestand. Hilfetexte, Tutorial und die Admin-Anzeige „vermutlich verlassen“ (jetzt ab 40 Minuten) sind angepasst.","try": "Ein Match starten: die Uhr oben beginnt bei 30:00.",
+          "what": "Das Standard-Zeitlimit eines Spiels ist 30 statt 20 Minuten. Danach entscheidet wie bisher der Punktestand. Hilfetexte, Tutorial und die Admin-Anzeige „vermutlich verlassen“ (jetzt ab 40 Minuten) sind angepasst.",
+          "try": "Ein Match starten: die Uhr oben beginnt bei 30:00.",
           "why": "Bene: neues Standard-Zeitlimit.",
           "details": [],
           "commits": []
@@ -5397,7 +5550,8 @@
           "theme": "Bestellung",
           "icon": "📋",
           "title": "Platz-Bonus verfällt",
-          "what": "Fällt ein Bonus auf die Bestellplätze weg (Kartellboss tot, Forschung), werden die zuletzt bestellten Einheiten automatisch abbestellt, bis die Bestellung wieder ins Limit passt. Es gibt 70 % zurück wie beim Abbestellen von Hand.","try": "Mit Boss oder Nachschubkette voll bestellen, dann den Boss verlieren.",
+          "what": "Fällt ein Bonus auf die Bestellplätze weg (Kartellboss tot, Forschung), werden die zuletzt bestellten Einheiten automatisch abbestellt, bis die Bestellung wieder ins Limit passt. Es gibt 70 % zurück wie beim Abbestellen von Hand.",
+          "try": "Mit Boss oder Nachschubkette voll bestellen, dann den Boss verlieren.",
           "why": "Bene: Einheiten über dem Limit sollen nicht bleiben.",
           "details": [],
           "commits": []
@@ -5408,7 +5562,8 @@
           "theme": "Abspann",
           "icon": "🏆",
           "title": "Sieger sofort gekürt",
-          "what": "Gleich nach Spielende wird der Sieger nach Punkten gekürt, bevor der Rest des Abspanns abläuft. Dazu stehen die Punkte beider Seiten von 4.000 (z. B. 3.200 : 1.800 von 4.000) und ein Verhältnisbalken da. Die Anzeige verschwindet nach gut vier Sekunden.","try": "Ein Match beenden und den Abspann ansehen.",
+          "what": "Gleich nach Spielende wird der Sieger nach Punkten gekürt, bevor der Rest des Abspanns abläuft. Dazu stehen die Punkte beider Seiten von 4.000 (z. B. 3.200 : 1.800 von 4.000) und ein Verhältnisbalken da. Die Anzeige verschwindet nach gut vier Sekunden.",
+          "try": "Ein Match beenden und den Abspann ansehen.",
           "why": "Bene: Sieger direkt küren, Punkteverhältnis zeigen.",
           "details": [],
           "commits": []
@@ -5419,7 +5574,8 @@
           "theme": "Spielregeln",
           "icon": "🎯",
           "title": "Punkte wieder voll",
-          "what": "Die Punkteanzeige zeigt wieder die echten Werte: Ziel 4.000, ein Haus gibt pro Tick (20 s) einen Punkt, mit Mehrheitsbonus ×1,1 und ×1,2. Die Teilung durch 40 aus V434 ist zurückgenommen (Leiste, Pluszeichen, Siegerzeile).","try": "Ein Match spielen und die Punkteleiste oben ansehen.",
+          "what": "Die Punkteanzeige zeigt wieder die echten Werte: Ziel 4.000, ein Haus gibt pro Tick (20 s) einen Punkt, mit Mehrheitsbonus ×1,1 und ×1,2. Die Teilung durch 40 aus V434 ist zurückgenommen (Leiste, Pluszeichen, Siegerzeile).",
+          "try": "Ein Match spielen und die Punkteleiste oben ansehen.",
           "why": "Bene: Punktesystem von gestern rückgängig.",
           "details": [],
           "commits": []
@@ -5430,9 +5586,12 @@
           "theme": "Kartell",
           "icon": "🏚",
           "title": "Boss-Versteck wird beschossen",
-          "what": "Gegnerische Einheiten beschießen das Boss-Versteck des Kartells jetzt wie eine feindliche Stellung, die zu zerstören ist. Vorher galt es als letztes Ziel und die Mauern seines Hauses verdeckten es, sodass niemand schoss. Fällt es, stirbt der Boss wie bisher.","try": "Als Gegner ein Kartell-Boss-Haus angreifen: die eigenen Einheiten schießen auf das Versteck.",
+          "what": "Gegnerische Einheiten beschießen das Boss-Versteck des Kartells jetzt wie eine feindliche Stellung, die zu zerstören ist. Vorher galt es als letztes Ziel und die Mauern seines Hauses verdeckten es, sodass niemand schoss. Fällt es, stirbt der Boss wie bisher.",
+          "try": "Als Gegner ein Kartell-Boss-Haus angreifen: die eigenen Einheiten schießen auf das Versteck.",
           "why": "Bene: Versteck wurde nicht korrekt angegriffen.",
-          "details": ["Es zählt jetzt nach Entfernung wie jede andere Stellung, nicht mehr als letztes Ziel (die KI hat das so gewählt)"],
+          "details": [
+            "Es zählt jetzt nach Entfernung wie jede andere Stellung, nicht mehr als letztes Ziel (die KI hat das so gewählt)"
+          ],
           "commits": []
         },
         {
@@ -5441,9 +5600,12 @@
           "theme": "Forschung",
           "icon": "🛠",
           "title": "Bau-Fehler und Rabatt-Anzeige",
-          "what": "Beim Bau von Waffenfabrik und Flugplatz warf das Spiel in jedem Bild einen Fehler (Bauplatz nicht gefunden). Das ist behoben. Außerdem kannte das Einheitenmenü die Forschungen und Gebäude-Stufen nicht und zeigte darum weder Rabatt noch den grünen Schild; jetzt zeigt es die echten Preise mit Rabatt (auch Anwerbekampagne). Das Kartell sah Tier-III-Fahrzeuge dort immer gesperrt, auch mit Narco-Junta. Waffenfabrik- und Flugplatz-Hinweis zeigen Stufe und Rabatt.","try": "Waffenfabrik bauen: nach dem Bau stehen −5 % auf Bodenfahrzeug-Karten.",
+          "what": "Beim Bau von Waffenfabrik und Flugplatz warf das Spiel in jedem Bild einen Fehler (Bauplatz nicht gefunden). Das ist behoben. Außerdem kannte das Einheitenmenü die Forschungen und Gebäude-Stufen nicht und zeigte darum weder Rabatt noch den grünen Schild; jetzt zeigt es die echten Preise mit Rabatt (auch Anwerbekampagne). Das Kartell sah Tier-III-Fahrzeuge dort immer gesperrt, auch mit Narco-Junta. Waffenfabrik- und Flugplatz-Hinweis zeigen Stufe und Rabatt.",
+          "try": "Waffenfabrik bauen: nach dem Bau stehen −5 % auf Bodenfahrzeug-Karten.",
           "why": "Bene: Rabatt wurde nicht angewendet, Fehlermeldungen beim Bau.",
-          "details": ["Der Rabatt wurde serverseitig schon abgezogen, nur die Anzeige fehlte"],
+          "details": [
+            "Der Rabatt wurde serverseitig schon abgezogen, nur die Anzeige fehlte"
+          ],
           "commits": []
         },
         {
@@ -5452,9 +5614,13 @@
           "theme": "Fraktionswahl",
           "icon": "🎴",
           "title": "Fraktionswahl aufgeräumt",
-          "what": "Terra Firma: Eigene Ressource Mikrochips mit Symbol, keine eigenen Gebäude. Kartell: Diamantensplitter und Boss-Versteck. Rebellen: Schrott und Tunnel, ohne Vorteile. Die Zeilen (Vorteile, Ressource, Gebäude) liegen bei allen Karten nebeneinander, die vier Karten sind zentriert.","try": "Ein Match starten und die Fraktionswahl ansehen.",
+          "what": "Terra Firma: Eigene Ressource Mikrochips mit Symbol, keine eigenen Gebäude. Kartell: Diamantensplitter und Boss-Versteck. Rebellen: Schrott und Tunnel, ohne Vorteile. Die Zeilen (Vorteile, Ressource, Gebäude) liegen bei allen Karten nebeneinander, die vier Karten sind zentriert.",
+          "try": "Ein Match starten und die Fraktionswahl ansehen.",
           "why": "Bene: Menü nach dem Entfernen von AURORA neu ordnen.",
-          "details": ["Krasny Vektor hat noch Platzhalter bei Ressource und Gebäude", "Symbole für Diamant, Boss-Versteck und Tunnel hat die KI gewählt"],
+          "details": [
+            "Krasny Vektor hat noch Platzhalter bei Ressource und Gebäude",
+            "Symbole für Diamant, Boss-Versteck und Tunnel hat die KI gewählt"
+          ],
           "commits": []
         },
         {
@@ -5463,7 +5629,8 @@
           "theme": "Forschung",
           "icon": "🏭",
           "title": "Rabatt nach Fahrzeugen statt Tier",
-          "what": "Die Waffenfabrik gibt 5 % je Stufe auf alle Fahrzeuge (alle Bodenfahrzeuge, auch Biker und Sanitäts-LKW), der Flugplatz 5 % je Stufe auf alle Lufteinheiten (Flugzeuge, Helikopter). Das Tier spielt keine Rolle mehr; Infanterie bleibt unverändert. Gilt für alle Fraktionen.","try": "Waffenfabrik ausbauen und Fahrzeugkarten ansehen: das grüne Schild steht jetzt auch bei niedrigen Tiers.",
+          "what": "Die Waffenfabrik gibt 5 % je Stufe auf alle Fahrzeuge (alle Bodenfahrzeuge, auch Biker und Sanitäts-LKW), der Flugplatz 5 % je Stufe auf alle Lufteinheiten (Flugzeuge, Helikopter). Das Tier spielt keine Rolle mehr; Infanterie bleibt unverändert. Gilt für alle Fraktionen.",
+          "try": "Waffenfabrik ausbauen und Fahrzeugkarten ansehen: das grüne Schild steht jetzt auch bei niedrigen Tiers.",
           "why": "Bene: Rabatt nach Fahrzeugart.",
           "details": [],
           "commits": []
@@ -5474,7 +5641,8 @@
           "theme": "Forschung",
           "icon": "🏗",
           "title": "Gebäude-Bedingung immer sichtbar",
-          "what": "Braucht eine Forschung ein Gebäude (Waffenfabrik, Flugplatz, Drogenlabor, Satellitenstation), steht es auf der Karte, z. B. „Gebäude: Waffenfabrik Stufe 3“. Im Spiel mit Haken oder Kreis, im Einheitenmenü des Hauptmenüs ohne. Bei den Entscheidungs-Karten steht es bei den Voraussetzungen.","try": "Im Hauptmenü Einheiten, eine Fraktion, Forschungsbaum ansehen.",
+          "what": "Braucht eine Forschung ein Gebäude (Waffenfabrik, Flugplatz, Drogenlabor, Satellitenstation), steht es auf der Karte, z. B. „Gebäude: Waffenfabrik Stufe 3“. Im Spiel mit Haken oder Kreis, im Einheitenmenü des Hauptmenüs ohne. Bei den Entscheidungs-Karten steht es bei den Voraussetzungen.",
+          "try": "Im Hauptmenü Einheiten, eine Fraktion, Forschungsbaum ansehen.",
           "why": "Bene: die Bedingung soll überall sichtbar sein.",
           "details": [],
           "commits": []
@@ -5485,9 +5653,12 @@
           "theme": "Forschung",
           "icon": "🏷",
           "title": "Rabatt grün auf der Karte",
-          "what": "Im Menü zum Bestellen von Einheiten steht auf Karten mit Rabatt von Waffenfabrik oder Flugplatz oben links ein grünes −5 %, −10 % oder −15 % (bei beiden Rabatten die Summe).","try": "Waffenfabrik bauen und ausbauen, dann die Tier-III-Karten ansehen.",
+          "what": "Im Menü zum Bestellen von Einheiten steht auf Karten mit Rabatt von Waffenfabrik oder Flugplatz oben links ein grünes −5 %, −10 % oder −15 % (bei beiden Rabatten die Summe).",
+          "try": "Waffenfabrik bauen und ausbauen, dann die Tier-III-Karten ansehen.",
           "why": "Bene: Spieler sollen sehen, dass der Preis ein Rabatt ist.",
-          "details": ["Das Schild steht in der Kartenecke, weil neben dem Preis kein Platz ist (die KI hat das so gewählt)"],
+          "details": [
+            "Das Schild steht in der Kartenecke, weil neben dem Preis kein Platz ist (die KI hat das so gewählt)"
+          ],
           "commits": []
         },
         {
@@ -5520,9 +5691,13 @@
           "theme": "Forschung",
           "icon": "🎖",
           "title": "Neue Bedingungen, Hoodlum-Aufstieg",
-          "what": "Krasny: Ölwalze und Atomares Arsenal brauchen Waffenfabrik Stufe 3. Terra Firma: Schwerer Stahl braucht Lieferverträge und Waffenfabrik 3, Luftkampfprogramm Javelin Block II und Flugplatz Stufe 3. Kartell: Narco-Junta braucht Schwarzmarkt-Westen und gibt kein +20 % Leben und kein −15 % Preis mehr; Pax Mafiosa braucht das Auftragskillernetz. Pax Mafiosa: Ein Hoodlum, der drei Gegner mit dem tötenden Schuss erledigt, wird zum Sicario (volle Leben, Lebenszeit beginnt neu) mit goldenem Level-up-Effekt. Der Entweder-oder-Hinweis in den Stufe-3-Texten ist weg.","try": "Als Kartell mit Pax Mafiosa Hoodlums kämpfen lassen.",
+          "what": "Krasny: Ölwalze und Atomares Arsenal brauchen Waffenfabrik Stufe 3. Terra Firma: Schwerer Stahl braucht Lieferverträge und Waffenfabrik 3, Luftkampfprogramm Javelin Block II und Flugplatz Stufe 3. Kartell: Narco-Junta braucht Schwarzmarkt-Westen und gibt kein +20 % Leben und kein −15 % Preis mehr; Pax Mafiosa braucht das Auftragskillernetz. Pax Mafiosa: Ein Hoodlum, der drei Gegner mit dem tötenden Schuss erledigt, wird zum Sicario (volle Leben, Lebenszeit beginnt neu) mit goldenem Level-up-Effekt. Der Entweder-oder-Hinweis in den Stufe-3-Texten ist weg.",
+          "try": "Als Kartell mit Pax Mafiosa Hoodlums kämpfen lassen.",
           "why": "Bene: Bedingungen straffen, Pax Mafiosa stärker machen.",
-          "details": ["Narco-Junta braucht weiter Kuhfänger & Platten und zusätzlich die Westen (die KI hat „zusätzlich“ gewählt)", "Der Effekt ist nur im Code gebaut, noch nicht im Spiel angesehen"],
+          "details": [
+            "Narco-Junta braucht weiter Kuhfänger & Platten und zusätzlich die Westen (die KI hat „zusätzlich“ gewählt)",
+            "Der Effekt ist nur im Code gebaut, noch nicht im Spiel angesehen"
+          ],
           "commits": []
         },
         {
@@ -5534,7 +5709,9 @@
           "what": "Schrott & Werkstatt: Anwerbekampagne ist Stufe I, Recycling-Werkstatt Stufe II (braucht die Anwerbekampagne). Schrottkönige brauchen weiter die Recycling-Werkstatt und stehen deshalb als Weiche in Stufe III. Volksheer braucht weiter Anwerbekampagne und Kavallerie-Ausbildung.",
           "try": "Als Rebellen das Hauptgebäude anklicken.",
           "why": "Bene: Reihenfolge tauschen.",
-          "details": ["Dass Recycling die Anwerbekampagne braucht und Schrottkönige in Stufe III rücken, hat die KI gewählt"],
+          "details": [
+            "Dass Recycling die Anwerbekampagne braucht und Schrottkönige in Stufe III rücken, hat die KI gewählt"
+          ],
           "commits": []
         },
         {
@@ -5546,7 +5723,9 @@
           "what": "Im Performance-Modus zeichnete jedes zweite Bild die normale Szene über die aufgedeckte Analyse-Ansicht und flackerte dadurch stark. Jetzt zeichnen auch diese Zwischenbilder die Analyse-Ansicht.",
           "try": "Im Performance-Modus ein Match zu Ende spielen: der Übergang in die Analyse und das Aufdecken des Tisches ruhig.",
           "why": "Bene: starkes Flackern nach dem Match.",
-          "details": ["Ursache am Code gefunden und die Zeichenpfade geprüft; im echten Spiel noch nicht bestätigt"],
+          "details": [
+            "Ursache am Code gefunden und die Zeichenpfade geprüft; im echten Spiel noch nicht bestätigt"
+          ],
           "commits": []
         },
         {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore
 import { createRt, rtApply, rtStep, RT } from "../public/rt.js";
 // @ts-ignore
-import { simUnit, WEAPONS, UNITS, C4 } from "../public/sim.js";
+import { simUnit, WEAPONS, UNITS, C4, armorOf } from "../public/sim.js";
 // @ts-ignore
 import { cardPrice, TIER, unitOpen } from "../public/rt-cards.js";
 
@@ -30,7 +30,7 @@ describe("Sicario", () => {
     for (let i = 0; i < 60 * 14; i++) {
       s.hp = s.mh; s.cd = 1e9; // he must live to throw; the rifle stays quiet so that only the charges count
       rtStep(b);
-      if (tank.hp < last) { hits.push(Math.round((b.tick - t0) / 60)); expect(last - tank.hp).toBe(C4.dm); last = tank.hp; }
+      if (tank.hp < last) { hits.push(Math.round((b.tick - t0) / 60)); expect(last - tank.hp).toBe(C4.dm - armorOf("kol")); last = tank.hp; } // Panzerung 10 (Ben 21.12.2026)
     }
     // thrown at once, goes off about 1.2 s later; the next charge 6 s after the first throw
     expect(hits.length).toBe(3);

@@ -1,7 +1,7 @@
 // Babushka, the rocket truck of Krasny Vektor: a salvo of 16, then it loads where it stands.
 import { describe, expect, it } from "vitest";
 // @ts-ignore
-import { simUnit, stepBattle, UNITS } from "../public/sim.js";
+import { simUnit, stepBattle, UNITS, armorOf } from "../public/sim.js";
 // @ts-ignore
 import { createRt } from "../public/rt.js";
 // @ts-ignore
@@ -44,6 +44,6 @@ describe("Babushka", () => {
   it("hurts everything on the ground within 100 of a hit by 50", () => {
     const { b, foe } = field(), hp = foe.hp;
     const ev = run(b, 6), near = ev.filter((e) => e.k === "rkthit" && Math.hypot(e.x - foe.x, e.y - foe.y) - UNITS.mas.rad * 0.5 <= 100).length;
-    expect(hp - foe.hp).toBe(near * 50);
+    expect(hp - foe.hp).toBe(near * (50 - armorOf("mas"))); // Panzerung (Ben 21.12.2026): the Mastodon takes 20 less per rocket
   });
 });

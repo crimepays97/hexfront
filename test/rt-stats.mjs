@@ -2,6 +2,7 @@
 // report the same result -> it counts, with their totals; a third match with different numbers counts the result but not the totals.
 // Usage: BASE_URL=http://localhost:8801 node test/rt-stats.mjs
 import assert from "node:assert/strict";
+import { passLoading, passTactics } from "./rt-helpers.mjs";
 const HTTP = process.env.BASE_URL ?? "http://localhost:8801";
 const WS = HTTP.replace(/^http/, "ws");
 const tag = Math.random().toString(36).slice(2, 7);
@@ -30,8 +31,9 @@ async function match(statsA, statsB, winner) {
   await a.open; await b.open;
   await a.until(() => a.seat !== null && b.seat !== null && a.last?.names?.[0] && a.last?.names?.[1]);
   a.send({ type: "ready" }); b.send({ type: "ready" });
-  await a.until(() => a.last.ph === "pick" || a.last.ph === "play");
+  await passLoading(a, b);
   a.send({ type: "faction", faction: "aegis" }); b.send({ type: "faction", faction: "cartel" }); // the pick screen (20 s) ends as soon as both have chosen
+  await passTactics(a, b);
   await a.until(() => a.last.ph === "play");
   a.send({ type: "over", winner, tick: 500, stats: statsA(a.seat) });
   await a.until(() => a.last.ph === "over");

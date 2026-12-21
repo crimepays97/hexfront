@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 // @ts-ignore
 import { createRt, rtAdvance, rtApply } from "../public/rt.js";
 // @ts-ignore
-import { simUnit, UNITS } from "../public/sim.js";
+import { simUnit, UNITS, armorOf } from "../public/sim.js";
 // @ts-ignore
 import { cardPrice, chipPrice, placesOf, UNIT_FACTION } from "../public/rt-cards.js";
 
@@ -35,7 +35,7 @@ describe("Lobster, the flame tank of Aegis", () => {
     const jets = ev.filter((e) => e.k === "flame" && e.id === lob.id);
     expect(jets.length).toBeGreaterThanOrEqual(9);
     expect(jets[0].hot).toBe(true);
-    expect((foe.mh - foe.hp) / jets.length).toBeCloseTo(10, 5);
+    expect((foe.mh - foe.hp) / jets.length).toBeCloseTo(Math.max(1, 10 - armorOf("mas")), 5); // Panzerung (Ben 21.12.2026): 10 - 20, at least 1
     expect(near.hp).toBeLessThan(near.mh);
   });
 });

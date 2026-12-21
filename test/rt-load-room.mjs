@@ -1,4 +1,5 @@
-// Server test of the shared loading wait before the countdown: both seats report `loaded` -> 3 s countdown starts; one slow seat -> countdown starts anyway after LOAD_MAX_MS (15 s).
+// Server test of the shared loading wait BEFORE the faction pick (since V516): the room sits in phase "pick" with loading=true and ignores `faction`;
+// both seats report `loaded` -> the 30 s of the pick start (pickEnd); one slow seat -> the pick starts anyway after LOAD_MAX_MS (15 s).
 // Usage: BASE_URL=http://localhost:8801 node test/rt-load-room.mjs
 import assert from "node:assert/strict";
 const HTTP = process.env.BASE_URL ?? "http://localhost:8801", WS = HTTP.replace(/^http/, "ws");
@@ -13,31 +14,28 @@ const client = (game, name) => {
   return c;
 };
 const ok = (n) => console.log("✓ " + n);
-const room = async (g) => { const a = client(g, "A"), b = client(g, "B"); await Promise.all([a.open, b.open]); await a.until(() => a.last?.names?.[0] && a.last?.names?.[1]); a.send({ type: "ready" }); b.send({ type: "ready" }); await a.until(() => a.last.ph === "pick"); return [a, b]; };
-const toPlay = async (g) => {
-  const [a, b] = await room(g);
-  a.send({ type: "faction", faction: "cartel" }); b.send({ type: "faction", faction: "krasny" });
-  await a.until(() => a.last.ph === "tac");
-  a.send({ type: "tactics", keys: ["emp", "nuke"] }); b.send({ type: "tactics", keys: ["gunship", "strike"] });
-  await a.until(() => a.last.ph === "play");
-  return [a, b];
-};
-// 1: both report -> countdown of 3 s starts at once
+const room = async (g) => { const a = client(g, "A"), b = client(g, "B"); await Promise.all([a.open, b.open]); await a.until(() => a.last?.names?.[0] && a.last?.names?.[1]); a.send({ type: "ready" }); b.send({ type: "ready" }); await a.until(() => a.last.ph === "pick"); return [a, b]; }; // the room is in "pick" at once, with the loading screen on
+// 1: both report -> the pick (30 s) starts at once; a faction sent while loading is ignored
 {
-  const [a, b] = await toPlay("ld1" + tag);
-  assert.equal(a.last.loading, true); assert.equal(b.last.loading, true); assert.ok(a.last.startAt - a.last.now > 10000); ok("match waits for both browsers (loading, start far ahead)");
+  const [a, b] = await room("ld1" + tag);
+  assert.equal(a.last.loading, true); assert.equal(b.last.loading, true); assert.equal(a.last.pickEnd, 0); ok("room waits for both browsers (loading, no pick timer yet)");
+  a.send({ type: "faction", faction: "cartel" }); await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(a.last.picked, [false, false]); assert.equal(a.last.ph, "pick"); ok("faction while loading is ignored");
   a.send({ type: "loaded" }); await new Promise((r) => setTimeout(r, 300));
   assert.equal(b.last.loading, true); ok("one report is not enough");
   b.send({ type: "loaded" });
   await a.until(() => a.last.loading === false);
-  const d = a.last.startAt - a.last.now; assert.ok(d > 2000 && d <= 3000, "countdown 3 s, was " + d); ok("both reported -> 3 s countdown (" + d + " ms)");
+  const d = a.last.pickEnd - a.last.now; assert.ok(d > 27000 && d <= 30000, "pick timer 30 s, was " + d); ok("both reported -> pick timer of 30 s (" + d + " ms)");
+  a.send({ type: "faction", faction: "cartel" }); b.send({ type: "faction", faction: "krasny" });
+  await a.until(() => a.last.ph === "tac"); ok("factions count after the loading");
 }
-// 2: one browser never reports -> the countdown starts anyway after 15 s
+// 2: one browser never reports -> the pick starts anyway after 15 s
 {
-  const [a, b] = await toPlay("ld2" + tag);
+  const [a, b] = await room("ld2" + tag);
   a.send({ type: "loaded" });
   const t0 = Date.now(); await a.until(() => a.last.loading === false, 20000);
   const waited = Date.now() - t0; assert.ok(waited > 12000 && waited < 18000, "timeout ~15 s, was " + waited); ok("timeout after " + waited + " ms");
+  assert.ok(a.last.pickEnd > a.last.now, "pick timer runs after the timeout");
   b.send({ type: "loaded" }); await new Promise((r) => setTimeout(r, 200)); ok("late report is harmless");
 }
 process.exit(0);

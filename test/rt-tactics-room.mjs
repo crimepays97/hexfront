@@ -1,6 +1,7 @@
 // Server test of the tactics screen: after both factions are chosen the room waits in phase "tac" (15 s); both choose two strikes -> match starts with them;
 // whoever does not choose gets two by lot. Usage: BASE_URL=http://localhost:8801 node test/rt-tactics-room.mjs
 import assert from "node:assert/strict";
+import { passLoading } from "./rt-helpers.mjs";
 const HTTP = process.env.BASE_URL ?? "http://localhost:8801", WS = HTTP.replace(/^http/, "ws");
 const tag = Math.random().toString(36).slice(2, 7);
 const client = (game, name) => {
@@ -13,7 +14,7 @@ const client = (game, name) => {
   return c;
 };
 const ok = (n) => console.log("✓ " + n);
-const room = async (g) => { const a = client(g, "A"), b = client(g, "B"); await Promise.all([a.open, b.open]); await a.until(() => a.last?.names?.[0] && a.last?.names?.[1]); a.send({ type: "ready" }); b.send({ type: "ready" }); await a.until(() => a.last.ph === "pick"); return [a, b]; };
+const room = async (g) => { const a = client(g, "A"), b = client(g, "B"); await Promise.all([a.open, b.open]); await a.until(() => a.last?.names?.[0] && a.last?.names?.[1]); a.send({ type: "ready" }); b.send({ type: "ready" }); await passLoading(a, b); return [a, b]; };
 // 1: both choose
 {
   const [a, b] = await room("tc1" + tag);
