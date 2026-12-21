@@ -2,6 +2,17 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 526,
+      "date": "2026-12-21",
+      "live": false,
+      "items": [
+        { "k": "new", "de": "Taktik-Modi: Standard, Verteidigung, Angriff. Verteidiger halten Stellung, Angreifer rücken vor.", "en": "Tactic modes: Standard, Defence, Attack. Defenders hold position, attackers push forward." },
+        { "k": "new", "de": "Auswahl mit Klick, Strg+A (alle) oder Strg+Ziehen; Tasten 1/2/3 setzen den Modus.", "en": "Select by click, Ctrl+A (all) or Ctrl+drag; keys 1/2/3 set the mode." },
+        { "k": "new", "de": "Leiste „Nächste Welle“: Modus für neue Einheiten. Symbole über Köpfen ab Zoom 0,9.", "en": "\"Next wave\" bar: mode for new units. Head symbols from zoom 0.9." },
+        { "k": "chg", "de": "Kamera-Tasten 1–4 entfallen; 1/2/3 gehören jetzt den Taktik-Modi.", "en": "Camera keys 1-4 are gone; 1/2/3 now belong to the tactic modes." }
+      ]
+    },
+    {
       "v": 525,
       "date": "2026-12-21",
       "live": false,
