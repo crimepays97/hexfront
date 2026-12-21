@@ -115,3 +115,9 @@ body:has(#vs,#pick,#loadscreen:not([hidden])) :is(#console,#bars,#scorebox){visi
 @media (prefers-reduced-motion:reduce){#vs *,#vs::before,#vs::after{animation:none !important;transition:none !important}#vs .vs-ring circle{stroke-dashoffset:0}#vs .vs-tag{opacity:1;transform:rotate(-9deg)}#vs .vs-s:not(.rdy) .vs-ring,#vs .vs-s:not(.rdy) .vs-tag{display:none}}
 /* the waiting screen ("Warte auf Mitspieler") shows no resources (Ben 19.12.2026): nothing to show there */
 html:root body #console[data-screen="lobby"]{visibility:hidden}
+
+/* Bene 22.12.2026: the faction pick must not show before the flash of the VS screen (nor behind the loading screen); it fades in while the flash fades out */
+#pick{transition:opacity .5s ease-out}
+body:has(#vs:not(.leaving)) #pick,body:has(#loadscreen:not([hidden])) #pick{opacity:0;visibility:hidden;transition:none}
+#vs.leaving{animation:vs-out .5s ease-in forwards;pointer-events:none}
+@keyframes vs-out{to{opacity:0}}
