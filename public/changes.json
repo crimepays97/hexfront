@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "babushka-reichweite",
+      "status": "test",
+      "version": 541,
+      "created": "2026-12-22T20:00:00+01:00",
+      "updated": "2026-12-22T20:00:00+01:00",
+      "theme": "Einheiten",
+      "icon": "🚀",
+      "title": "Babushka: Reichweite 1.450",
+      "what": "Der Raketenwerfer Babushka reicht jetzt 1.450 statt 1.200 weit.",
+      "try": "Eine Babushka bestellen und sehen, aus welcher Entfernung sie das Feuer eröffnet.",
+      "why": "Bene (22.12.2026): Babushka-Reichweite auf 1450 erhöhen.",
+      "details": [
+        "UNITS.bab.r 1450 (sim.js), Test angepasst"
+      ],
+      "commits": []
+    },
+    {
       "id": "lebensdauer-kuerzer",
       "status": "test",
       "version": 537,
