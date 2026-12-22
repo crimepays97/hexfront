@@ -11,6 +11,7 @@ import { FH as H } from './field-view.js';
 import { RT, YARD, YARD_SCALE, WORKS } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
+import { buildDaria, crashDaria } from './model-daria.js';
 import { buildTigr } from './model-tigr.js';
 import { buildHumr } from './model-humr.js';
 import { buildVostok } from './model-vostok.js';
@@ -23,7 +24,8 @@ import { buildHq, HQ } from './base-hq.js';
 import { DUO, laneSide, ESTATE_ROAD, ESTATE_WIDTH } from './estate.js';
 import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
-import { buildTank, buildAmx } from './model-tank.js';
+import { buildAmx } from './model-mosquito.js';
+import { buildTank } from './model-kampfpanzer.js';
 import { buildZar } from './model-zar.js';
 import { buildSherman } from './model-sherman.js';
 import { buildApc } from './model-apc.js';
@@ -281,6 +283,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildLobster({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'vol') { // the Scud launcher of Krasny Vektor, see model-volga.js
     Object.assign(dyn, buildVolga({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'dar') { // DARIA-2, the Tomahawk launcher of Terra Firma (draft, not in the game yet), see model-daria.js
+    Object.assign(dyn, buildDaria({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'bab') { // rocket truck of Krasny Vektor, see model-babushka.js
     Object.assign(dyn, buildBabushka({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'hmr') { // the armoured off-roader of Terra Firma, see model-humr.js
@@ -327,7 +331,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { bsv: 1, nar: 1, vos: 1, hal: 1, tgr: 1, hmr: 1, apc: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { dar: 1, bsv: 1, nar: 1, vos: 1, hal: 1, tgr: 1, hmr: 1, apc: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -355,6 +359,7 @@ export function buildWreck(kind, seed) {
   }
   if (kind === 'mor' && dyn.bg) { dyn.bg.rotation.z = -0.95 - 0.1 * seed; dyn.tg.rotation.x = 0.12 * s; } // the barrel dropped on the trail
   if (plane) crashBomber(body, dyn, s, seed);
+  if (dyn.daria) crashDaria(dyn, s, seed);
   wreck.add(body);
   if (dyn.tg && !fort) { // the turret sits askew beside its ring, the gun hanging
     dyn.tg.position.x += (seed * 6 - 5) * S;
@@ -450,7 +455,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'bsv' || u.t === 'nar' || (u.t === 'tgr' || u.t === 'hmr' || u.t === 'apc') || u.t === 'vol' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || (u.t === 'zar' || u.t === 'shm') || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
+  if (u.t === 'bsv' || u.t === 'nar' || (u.t === 'tgr' || u.t === 'hmr' || u.t === 'apc') || u.t === 'vol' || u.t === 'dar' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || (u.t === 'zar' || u.t === 'shm') || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn

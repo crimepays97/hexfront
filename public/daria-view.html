@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Development view of the draft "DARIA-2" (model-daria.js): turn it, drive, raise the launcher, fire, look at the wreck. Not part of the game. -->
+<html lang="de"><head><meta charset="utf-8"><title>DARIA-2 (Entwurf)</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#1b2126;color:#eef2f4;font:15px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}#cv:active{cursor:grabbing}
+header{position:fixed;left:24px;top:18px;pointer-events:none;text-shadow:0 1px 6px #0008}h1{margin:0;font-size:30px;letter-spacing:.04em}header p{margin:2px 0 0;opacity:.85}
+nav{position:fixed;left:0;right:0;bottom:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}
+button{font:inherit;color:inherit;background:#1b2126e0;border:1px solid #ffffff30;border-radius:8px;padding:10px 16px;cursor:pointer}button:hover{border-color:#ffffff80}button:focus-visible{outline:2px solid #ffd070;outline-offset:2px}
+button[aria-pressed=true]{background:#e9dcc0;color:#1b2126}button.go{background:#a8442c;border-color:#d8744c}button:disabled{opacity:.5;cursor:default}
+.gap{width:14px}#tubes{position:fixed;right:24px;top:20px;display:grid;grid-template-columns:26px 26px;gap:5px}#tubes i{height:26px;border-radius:50%;border:2px solid #ffffff70;box-sizing:border-box}#tubes i.on{background:#e9dcc0}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script></head>
+<body><canvas id="cv"></canvas><header><h1>DARIA-2</h1><p id="line">Tomahawk-Werfer von Terra Firma, Entwurf. Ziehen dreht, Mausrad zoomt.</p></header>
+<div id="tubes" aria-label="Raketen in den Rohren"><i></i><i></i><i></i><i></i></div>
+<nav><button id="drive" aria-pressed="false">Fahren</button><button id="raise" aria-pressed="false">Aufrichten</button><button id="fire" class="go">Feuern</button><button id="load">Nachladen</button><button id="wreck" aria-pressed="false">Wrack</button><span class="gap"></span><button data-cam="all">Ganz</button><button data-cam="cab">Kabine</button><button data-cam="tubes">Rohre</button><button data-cam="stern">Heck</button><button data-cam="top">Von oben</button></nav>
+<script type="module">
+import * as THREE from 'three';
+import { buildUnit, poseUnit, buildWreck, mat, WS } from './models3d.js';
+import { buildTomahawk, RISE } from './model-daria.js';
+import { current, teamShades } from './colors.js';
+import { Q } from './sim.js';
+const S = Q * WS, $ = (id) => document.getElementById(id), cv = $('cv'), V = (x, y, z) => new THREE.Vector3(x, y, z);
+const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
+const sc = new THREE.Scene(); sc.background = new THREE.Color('#c9d3d2'); sc.fog = new THREE.Fog('#d6cdb4', 260 * S, 900 * S);
+sc.add(new THREE.HemisphereLight('#eaf1ff', '#a58a5c', 1.5));
+const sun = new THREE.DirectionalLight('#fff0d4', 3.2); sun.position.set(-90 * S, 130 * S, 110 * S); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.0012;
+Object.assign(sun.shadow.camera, { left: -90 * S, right: 90 * S, top: 90 * S, bottom: -70 * S, near: 0.01, far: 400 * S }); sc.add(sun);
+const c = document.createElement('canvas'); c.width = c.height = 512; { const g = c.getContext('2d'); g.fillStyle = '#cdb68c'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 9000; i++) { g.fillStyle = i % 2 ? '#00000009' : '#ffffff0c'; g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 2); } }
+const sandTex = new THREE.CanvasTexture(c); sandTex.wrapS = sandTex.wrapT = THREE.RepeatWrapping; sandTex.repeat.set(26, 26); sandTex.colorSpace = THREE.SRGBColorSpace; sandTex.anisotropy = 8;
+const ground = new THREE.Mesh(new THREE.CircleGeometry(950 * S, 64), new THREE.MeshLambertMaterial({ map: sandTex })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
+const shade = (o) => { o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return o; };
+const unit = buildUnit('dar', false); shade(unit.group); sc.add(unit.group);
+const man = buildUnit('sol', false, false, true, 'ak'); shade(man.group); sc.add(man.group); // for the scale
+let wreck = null;
+const u = { t: 'dar', ang: 0, ta: 0, rc: 0, er: 0, ms: 4 };
+// the missile and its smoke
+const soft = document.createElement('canvas'); soft.width = soft.height = 64; { const g = soft.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(0.4, '#ffffff90'); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+const softT = new THREE.CanvasTexture(soft), puffs = Array.from({ length: 220 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softT, transparent: true, depthWrite: false })); s.visible = false; sc.add(s); return { s, t: 9, L: 1 }; }); let pi = 0;
+const puff = (p, size, L, col, op, vel) => { const q = puffs[pi++ % puffs.length]; Object.assign(q, { t: 0, L, size, op, vel }); q.s.position.copy(p); q.s.material.color.set(col); q.s.visible = true; };
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softT, color: '#ffb050', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.visible = false; sc.add(glow);
+const lamp = new THREE.PointLight('#ffb060', 0, 160 * S, 1.2); sc.add(lamp);
+const tom = { boost: new THREE.Group(), cruise: new THREE.Group() }; for (const [k, o] of [['boost', { wings: false }], ['cruise', { booster: false }]]) { buildTomahawk({ g: tom[k], mat: (col) => mat(col, false), S, sh: teamShades(current.own), ...o }); shade(tom[k]); tom[k].visible = false; sc.add(tom[k]); }
+let shot = null; const X = V(1, 0, 0);
+const st = { drive: false, raise: false, wreck: false, dist: 0, want: 0 };
+const cams = { all: [0.72, 0.24, 150, V(0, 17, 0)], cab: [1.02, 0.2, 74, V(27, 18, 0)], tubes: [1.05, -0.02, 92, V(4, 46, 0)], stern: [-2.25, 0.3, 105, V(-20, 20, 0)], top: [0.72, 1.25, 150, V(0, 14, 0)] };
+let yaw = 0.72, pitch = 0.24, d = 150, look = V(0, 17, 0), to = null, spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const view = (k) => { const q = cams[k]; spin = false; to = { yaw: q[0], pitch: q[1], d: q[2], look: q[3] }; if (k === 'tubes' && !st.wreck) set('raise', true); };
+const set = (k, v) => { st[k] = v; $(k).setAttribute('aria-pressed', v); if (k === 'drive' && v) set('raise', false); if (k === 'raise' && v) set('drive', false); };
+document.querySelectorAll('[data-cam]').forEach((b) => (b.onclick = () => view(b.dataset.cam)));
+$('drive').onclick = () => set('drive', !st.drive); $('raise').onclick = () => set('raise', !st.raise); $('load').onclick = () => { u.ms = 4; };
+$('fire').onclick = () => { if (!u.ms) u.ms = 4; set('raise', true); st.want = 1; if (d < 200) to = { yaw, pitch: 0.16, d: 235, look: V(20, 46, 0) }; spin = false; };
+$('wreck').onclick = () => { const v = !st.wreck; set('wreck', v); if (v && !wreck) { wreck = shade(buildWreck('dar', 0.7)); sc.add(wreck); } if (wreck) wreck.visible = v; unit.group.visible = !v; for (const k of ['drive', 'raise', 'fire', 'load']) $(k).disabled = v; };
+cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); spin = false; to = null; });
+cv.addEventListener('pointermove', (e) => { if (e.buttons) { yaw -= e.movementX * 0.007; pitch = Math.max(-0.05, Math.min(1.45, pitch + e.movementY * 0.006)); } });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); to = null; d = Math.max(45, Math.min(420, d * (e.deltaY > 0 ? 1.09 : 0.92))); }, { passive: false });
+const cam = new THREE.PerspectiveCamera(32, 1, 0.005, 60); let last = 0;
+function frame(now) {
+  const t = now / 1000, dt = Math.min(0.05, t - last || 0.016); last = t;
+  if (innerWidth !== frame.w || innerHeight !== frame.h) { r.setSize(frame.w = innerWidth, frame.h = innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+  if (to) { const k = 1 - Math.exp(-dt * 4), dy = Math.atan2(Math.sin(to.yaw - yaw), Math.cos(to.yaw - yaw)); yaw += dy * k; pitch += (to.pitch - pitch) * k; d += (to.d - d) * k; look.lerp(to.look, k); if (Math.abs(dy) + Math.abs(to.d - d) / 50 < 0.004) to = null; }
+  if (spin) yaw += dt * 0.12;
+  if (st.drive && u.er <= 0) { st.dist += dt * 75; sandTex.offset.x += (dt * 75 / (1.15 * 2.88)) / (1900 / 26); if (Math.random() < 0.4) puff(V(-34 * S, 2 * S, (Math.random() < 0.5 ? -12 : 12) * S), 9 * S, 1.6, '#d8c09a', 0.3, V(-26 * S, 4 * S, 0)); }
+  if (!shot) u.er = Math.max(0, Math.min(1, u.er + (st.raise ? dt : -dt) / 2.2)); u.rc = Math.max(0, u.rc - dt * 3);
+  if (st.want && u.er >= 1 && !shot) { const i = 4 - u.ms, m = unit.dyn.daria.mouth(i); st.want = 0; shot = { t: 0, p: V(m[0] * S, m[2] * S, m[1] * S), v: 60, a: RISE }; u.ms--; u.rc = 1; for (let k = 0; k < 70; k++) puff(V(-44 * S, 4 * S, (Math.random() - 0.5) * 26 * S), (12 + Math.random() * 12) * S, 2 + Math.random() * 1.6, k % 5 ? '#eadfce' : '#f6b878', 0.6, V((-40 - Math.random() * 50) * S, Math.random() * 22 * S, (Math.random() - 0.5) * 60 * S)); }
+  tom.boost.visible = tom.cruise.visible = glow.visible = false; lamp.intensity = 0;
+  if (shot) { // booster up along the rail, then the wings spread and it levels off
+    shot.t += dt; const b = shot.t < 1.5; shot.v += dt * (b ? 90 : 60); if (!b) shot.a += (0 - shot.a) * Math.min(1, dt * 1.5); const dir = V(Math.cos(shot.a), Math.sin(shot.a), 0); shot.p.addScaledVector(dir, shot.v * dt * S);
+    const o = b ? tom.boost : tom.cruise; o.visible = true; o.position.copy(shot.p); o.quaternion.setFromUnitVectors(X, dir); const tail = shot.p.clone().addScaledVector(dir, (b ? -31 : -24) * S);
+    glow.visible = true; glow.position.copy(tail); glow.scale.setScalar((b ? 42 : 9) * S); lamp.position.copy(tail); lamp.intensity = b ? 0.5 : 0; if (b) for (let k = 0; k < 2; k++) puff(tail.clone().addScaledVector(dir, -k * 5 * S), 7 * S, 1.7, k ? '#efe6d8' : '#ffd8a0', 0.55, dir.clone().multiplyScalar(-14 * S));
+    if (shot.t > 5) shot = null;
+  }
+  for (const q of puffs) if (q.s.visible) { q.t += dt; const k = q.t / q.L; if (k >= 1) { q.s.visible = false; continue; } q.s.position.addScaledVector(q.vel, dt * (1 - k)); q.s.scale.setScalar(q.size * (1 + k * 2.4)); q.s.material.opacity = q.op * (1 - k) * Math.min(1, q.t * 8); }
+  unit.mv = st.drive ? 75 : 0; unit.dist = st.dist; poseUnit(unit, u, now);
+  poseUnit(man, { t: 'sol', w: 'ak', ang: 0, ta: 0, rc: 0 }, now); man.group.position.set(24 * S, 0, 30 * S); man.group.rotation.y = -0.9;
+  document.querySelectorAll('#tubes i').forEach((e, i) => e.classList.toggle('on', !st.wreck && i >= 4 - u.ms));
+  cam.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d * S).add(look.clone().multiplyScalar(S)); cam.position.y = Math.max(cam.position.y, 3 * S); cam.lookAt(look.clone().multiplyScalar(S));
+  r.render(sc, cam); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__daria = { u, st, view, info: r.info };
+</script></body></html>

@@ -1,7 +1,48 @@
 {
-  "updated": "2026-12-23T12:00:00+01:00",
+  "updated": "2026-12-23T13:40:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+  {
+   "id": "fahrzeuge-neu",
+   "status": "test",
+   "stufe": "klein",
+   "version": 596,
+   "created": "2026-12-23T13:40:00+01:00",
+   "updated": "2026-12-23T13:40:00+01:00",
+   "theme": "Einheiten",
+   "icon": "🛡️",
+   "title": "Fünf Modelle neu gebaut: Mastodon, Kampfpanzer, Mosquito, Bomber, Sanitäts-LKW",
+   "what": "Die fünf Einheiten von Terra Firma haben neue, viel genauere 3D-Modelle samt Wrack. Der Mastodon ist wuchtiger, aber nicht größer. Der Bomber folgt der B-17, der Sanitäts-LKW einem olivgrünen Humvee mit Kastenaufbau.",
+   "try": "Als Terra Firma die fünf Einheiten bestellen und nah heranzoomen, auch als Wrack. Oder im Hauptmenü die Einheiten-Übersicht öffnen und eine Einheit anklicken.",
+   "why": "Wunsch von Bene (22.12.2026), Bomber und Sanitäts-LKW nach seinen Fotos.",
+   "details": [
+    "Reine Optik: Leben, Schaden, Preis, Tempo und Trefferflächen sind gleich.",
+    "Offen: Die kleinen Kartenbilder in der Leiste und die Bilder im Menü zeigen noch die alten Modelle.",
+    "Von der KI gewählt: Tarnmuster, Stoßzähne und Namenszug am Mastodon, Name NORDSTAR und Nummer 72013 am Bomber, Rautenzeichen, Aufschrift TIE-DOWN am Sanitäts-LKW.",
+    "Keine echten Hoheitszeichen."
+   ],
+   "commits": []
+  },
+  {
+   "id": "daria-2-entwurf",
+   "status": "test",
+   "stufe": "klein",
+   "version": 596,
+   "created": "2026-12-23T13:40:00+01:00",
+   "updated": "2026-12-23T13:40:00+01:00",
+   "theme": "Einheiten",
+   "icon": "🚀",
+   "title": "DARIA-2: Entwurf zum Ansehen, noch nicht im Spiel",
+   "what": "Konzept und 3D-Modell für einen Tomahawk-Werfer von Terra Firma (Tier III). Man kann ihn im Spiel noch nicht kaufen und er ändert keine Partie, es gibt nur die Ansicht zum Drehen.",
+   "try": "Auf dem Testsystem die Adresse /daria-view.html öffnen, das Modell drehen und die Rohre aufrichten.",
+   "why": "Wunsch von Bene (22.12.2026).",
+   "details": [
+    "Blatt mit allen Werten: docs/features/daria-2.md. Alle Zahlen darin sind von der KI gewählt und noch nicht bestätigt.",
+    "Offen sind drei Entscheidungen: wie die große Reichweite bezahlt wird, ob man die Rakete abfangen kann und welche Ziele sie zuerst nimmt.",
+    "Wird die Einheit eingebaut, bekommt sie eine eigene Karte der Stufe neu."
+   ],
+   "commits": []
+  },
     {
      "id": "menue-symbole",
      "status": "test",

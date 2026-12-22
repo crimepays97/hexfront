@@ -99,16 +99,37 @@ export function parts(S, ox = 0) {
   return P;
 }
 
+// ---------- shapes that are computed once ----------
+// A finely detailed machine takes 20 to 40 ms to build (hundreds of convex hulls), which would be a visible hitch every time one appears. Its shape is
+// the same every time, so it is computed for the first one and then shared by all of the same colours, on the graphics card as well. Never change such
+// a geometry afterwards (clone it first, as buildWorker in models3d.js does); a unit that leaves the field may call dispose(), which does nothing here.
+const KEPT = new Map(), KEEP = 6; // name -> colours -> geometry, at most this many colour sets per name (the player tries out colours)
+function kept(name, sh, make) {
+  const all = KEPT.get(name) || KEPT.set(name, new Map()).get(name), key = sh ? `${sh.C}|${sh.T}|${sh.D}` : '';
+  let geo = all.get(key);
+  if (geo) { all.delete(key); all.set(key, geo); return geo; } // the one used last goes to the end
+  if (all.size >= KEEP) { const [k0, g0] = all.entries().next().value; all.delete(k0); THREE.BufferGeometry.prototype.dispose.call(g0); } // still in use somewhere: three.js uploads it again
+  geo = make(); geo.dispose = () => {};
+  all.set(key, geo);
+  return geo;
+}
+const shapeOf = (S, ox, mat, draw) => { const tmp = new THREE.Group(), p = parts(S, ox); draw(p); p.flush(tmp, mat); return tmp.children[0].geometry; };
+/** One rigid part (one mesh) drawn by draw(p), p = parts(S, ox), computed once per name and team colours. */
+export function solid(parent, mat, S, ox, name, sh, draw) {
+  const m = new THREE.Mesh(kept(name, sh, () => shapeOf(S, ox, mat, draw)), mat('vc'));
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
 // ---------- moving running gear, instanced: one draw call for all wheels, one for all track links of a vehicle ----------
 /** Field units the vehicle travels per model unit (Q of sim.js times the unit scale USC of render3d.js): turns m.dist into model units. */
 export const ROLL = 1.15 * 2.88;
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _z = new THREE.Vector3(0, 0, 1);
 
 /** One instanced mesh from what draw(p) builds around the origin with parts(). */
-function instanced(parent, mat, S, n, draw) {
-  const tmp = new THREE.Group(), p = parts(S);
-  draw(p); p.flush(tmp, mat);
-  const src = tmp.children[0], mesh = forKind(new THREE.InstancedMesh(src.geometry, src.material, n), 'inst');
+function instanced(parent, mat, S, n, draw, name) { // name: the shape is computed once (kept above)
+  const mesh = forKind(new THREE.InstancedMesh(name ? kept(name, null, () => shapeOf(S, 0, mat, draw)) : shapeOf(S, 0, mat, draw), mat('vc'), n), 'inst');
   mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; // no shadow pass: wheels and links sit under the hull's shadow (measured: every extra shadow call costs frame time with 150 units)
   parent.add(mesh);
   return mesh;
@@ -120,8 +141,8 @@ export const noShadow = (root) => root.traverse((o) => { if (o.isMesh) o.castSha
 /** Wheels that really turn. list = [{ x, y, z, r }] (axle sideways through (x, z) at y, rolling radius r), draw(p) builds ONE wheel
  *  around the origin, axle along y. Returns { mesh, roll(dist, lift) }: dist = m.dist of the unit (field units travelled),
  *  lift(i) = optional height offset of wheel i in model units (suspension). Set every frame, nothing adds up. */
-export function wheelSet(parent, mat, S, list, draw, ox = 0) {
-  const mesh = instanced(parent, mat, S, list.length, draw);
+export function wheelSet(parent, mat, S, list, draw, ox = 0, name) {
+  const mesh = instanced(parent, mat, S, list.length, draw, name);
   let last = NaN;
   const roll = (dist = 0, lift) => {
     if (dist === last) return; // standing still: nothing to recompute or upload
@@ -140,10 +161,10 @@ export function wheelSet(parent, mat, S, list, draw, ox = 0) {
 /** Track links that run round their loop. path = closed side profile [[x, z], ...] given so that the TOP run goes forward (+x),
  *  ys = the y of each track (both sides), pitch = distance from link to link, draw(p) builds ONE link around the origin: lying
  *  along x, its outer face up (+z), as wide as the track along y. Returns { mesh, run(dist) }. */
-export function trackSet(parent, mat, S, path, ys, pitch, draw, ox = 0) {
+export function trackSet(parent, mat, S, path, ys, pitch, draw, ox = 0, name) {
   const seg = [], n0 = path.length; let total = 0;
   for (let i = 0; i < n0; i++) { const a = path[i], b = path[(i + 1) % n0], len = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push({ a, b, len, at: total }); total += len; }
-  const per = Math.max(1, Math.round(total / pitch)), step = total / per, mesh = instanced(parent, mat, S, per * ys.length, draw);
+  const per = Math.max(1, Math.round(total / pitch)), step = total / per, mesh = instanced(parent, mat, S, per * ys.length, draw, name);
   let last = NaN;
   const run = (dist = 0) => {
     if (dist === last) return; // standing still: nothing to recompute or upload
