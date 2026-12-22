@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "foto-szene-ohrfeige",
+     "status": "test",
+     "stufe": "klein",
+     "version": 593,
+     "created": "2026-12-23T12:30:00+01:00",
+     "updated": "2026-12-23T12:30:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "🎬",
+     "title": "Zwei Menübilder: Ohrfeige und Bronzestatue",
+     "what": "Neues Bild in der Diashow nach dem bekannten Foto von der Preisverleihung: Ein Sicario im schwarzen Anzug hat gerade zugeschlagen, der Moderator in blauem Samt kippt zur Seite, dahinter goldene Bögen. Dazu eine riesige Bronzestatue eines Hoodlums im langen Mantel mit ausgestreckter Uzi, davor kleine Figuren von La Familia mit Blumenkörben. Zusammen 58 Bilder.",
+     "try": "Hauptmenü öffnen und die Diashow laufen lassen; alle 9 Sekunden kommt ein neues Bild.",
+     "why": "Wunsch von Bene (22.12.2026) mit zwei Fotos.",
+     "details": [
+      "Reine Optik, keine Spielregel.",
+      "Von der KI gewählt: Figuren, Licht und Kamera. Spielfiguren, keine echten Personen und keine echten Hoheitszeichen."
+     ],
+     "commits": []
+    },
+    {
      "id": "hauptmenue-leiste",
      "status": "test",
      "stufe": "mittel",
