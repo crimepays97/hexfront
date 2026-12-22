@@ -42,8 +42,8 @@ const NO_PERKS = new Set(['freedom']), RES_ICON = { aegis: 'chip', cartel: 'diam
 // what makes a faction unique (Bene 22.12.2026, V544): the card shows only this, no lore text; "Kopf|Text" = bold lead + text
 const UNIQUE = {
   aegis: {
-    de: ['+10 % Lebenspunkte|für alle Einheiten', 'Mikrochips|eigene Ressource: Panzer, Cobra, Mastodon und Bomber brauchen sie', 'Sanitäts-LKW|heilt alle Einheiten in der Nähe, 40 HP/s', 'Luftwaffe|Mosquito, Cobra und der Bomber mit Bombenteppich', 'Schwere Technik|Kampfpanzer und Mastodon, die stärkste Kanone des Spiels', 'Javelin & Scharfschütze|stark gegen Fahrzeuge, mehr Reichweite'],
-    en: ['+10 % hit points|for all units', 'Microchips|own resource: tanks, Cobra, Mastodon and bomber need them', 'Medic truck|heals all units nearby, 40 HP/s', 'Air force|Mosquito, Cobra and the carpet-bombing bomber', 'Heavy armour|battle tank and Mastodon, the biggest gun in the game', 'Javelin & sniper|strong against vehicles, longer range'],
+    de: ['+10 % Lebenspunkte|für alle Einheiten', 'Mikrochips|eigene Ressource: Panzer, Cobra, Mastodon und Bomber brauchen sie', 'Sanitäts-LKW|heilt alle Einheiten in der Nähe, 20 HP/s', 'Luftwaffe|Mosquito, Cobra und der Bomber mit Bombenteppich', 'Schwere Technik|Kampfpanzer und Mastodon, die stärkste Kanone des Spiels', 'Javelin & Scharfschütze|stark gegen Fahrzeuge, mehr Reichweite'],
+    en: ['+10 % hit points|for all units', 'Microchips|own resource: tanks, Cobra, Mastodon and bomber need them', 'Medic truck|heals all units nearby, 20 HP/s', 'Air force|Mosquito, Cobra and the carpet-bombing bomber', 'Heavy armour|battle tank and Mastodon, the biggest gun in the game', 'Javelin & sniper|strong against vehicles, longer range'],
   },
   cartel: {
     de: ['Keine Arbeiter|dafür +2.000 $/s Grundeinkommen', 'Erpresser|kassieren 500 $/s in gehaltenen Häusern', 'Kartellboss|zieht ins Haus: +20 % Einkommen, +15 % Feuerrate', 'Schmuggler|rennt durch und zahlt 100.000 $ bar', 'Drogenlabor|15.000 $/s für 2 Mio. $', 'Bestochenes Militär|Búfalo, Matador und Halcón; dazu Biker und Narco-Pickup'],

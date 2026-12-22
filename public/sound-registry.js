@@ -84,7 +84,7 @@ export const REGISTRY = [
   Y('pick', 'build', 'Schrott aufheben', 'Pick up scrap'),
   Y('ham', 'build', 'Hammer, Haus-Ausbau', 'Hammer, house upgrade'),
   Y('site', 'build', 'Baustelle', 'Building site'),
-  Y('tex', 'build', 'Tunnelausgang der Rebellen entsteht', 'Rebel tunnel exit appears'),
+  Y('tex', 'build', 'Tunnelausgang von Nunca Voltar entsteht', 'Nunca Voltar tunnel exit appears'),
   // events
   Y('alarm', 'events', 'Alarm (Luftschlag)', 'Alarm (air strike)'),
   E('upgrade', 'Forschung fertig', 'Research complete', 'sample', 'upgrade.m4a'),

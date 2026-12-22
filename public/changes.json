@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "nunca-voltar",
+      "status": "test",
+      "version": 575,
+      "created": "2026-12-24T07:00:00+01:00",
+      "updated": "2026-12-24T07:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🏷️",
+      "title": "Rebellen heißen Nunca Voltar",
+      "what": "Die Fraktion Rebellen heißt überall sichtbar Nunca Voltar: Fraktionswahl, Einheiten-Wiki, Kartentexte, Tutorial, Meldungen und Admin-Seite.",
+      "try": "Fraktionswahl und Einheiten-Wiki ansehen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "nur der Name, keine Werte",
+        "ältere Neuigkeiten behalten den alten Namen",
+        "der Heckenschütze heißt auf Englisch jetzt Hedge sniper statt Rebel marksman"
+      ],
+      "commits": []
+    },
+    {
       "id": "vorfuehrraum",
       "status": "test",
       "version": 574,
