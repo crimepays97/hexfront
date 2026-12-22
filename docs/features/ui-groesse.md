@@ -26,5 +26,6 @@ Andere Spiele: World of Warcraft hat einen „Edit Mode“; dort zieht man Eleme
 Vorhanden und wiederverwendet: `public/winmgr.js` (Ben 19.12.2026) mit Speicher `hf-ui-layout-v1` und Knopf „↺ UI“. Beim Nachsehen gefunden: In der neuen Oberfläche (`body.ui2`, 21.12.2026) sind die Köpfe zum Ziehen ausgeblendet und `translate` ist gesperrt, Leisten und Geld waren dort nicht mehr verschiebbar. Das Verschieben kommt deshalb mit zurück, sonst könnte man Überdecktes nicht wegschieben.
 
 ## Spieltest
-Lokal gebaut (V589), noch nicht von einem Menschen gespielt. Von der KI im Browser geprüft: Geld 147 %, Leiste 60 % und nach dem Neuladen unverändert, verdeckte Strategieleiste hervorgezogen, Fenster bleibt beim Ziehen offen, „↺ UI“ stellt alles zurück.
-<!-- Urteil von Bene nach dem lokalen Ansehen woertlich eintragen. -->
+Lokal gebaut (V589), von Bene lokal angesehen. Von der KI im Browser geprüft: Geld 147 %, Leiste 60 % und nach dem Neuladen unverändert, verdeckte Strategieleiste hervorgezogen, Fenster bleibt beim Ziehen offen, „↺ UI“ stellt alles zurück.
+
+Bene nach dem lokalen Ansehen (22.12.2026): „Es sieht sehr gut aus und hilft beim anpassen des layouts an den eigenen spielstil, jetzt push endlich“
