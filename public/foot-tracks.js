@@ -78,6 +78,8 @@ export function footTracks(parent, lift, a, b) {
       o.updateMatrix(); mesh.setMatrixAt(next, o.matrix); born.array[next] = sec;
       if (!n) from = next; n++; next = (next + 1) % MAX; used = Math.min(MAX, used + 1);
     },
+    /** Fresh ground at once. */
+    clear() { wear.fill(0); pix.fill(0); tex.needsUpdate = true; worn = false; path.visible = false; born.array.fill(-1e6); used = 0; next = 0; n = 0; dirty = true; },
     /** tick = the tick of the match: when it starts anew, the ground is fresh again. */
     draw(sec, tick = 0) {
       if ((tick < 120 && lastTick > 600) || (PERF.on && path.visible)) { wear.fill(0); pix.fill(0); tex.needsUpdate = true; worn = false; path.visible = false; }

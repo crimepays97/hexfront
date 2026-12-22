@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "vorfuehrraum",
+      "status": "test",
+      "version": 574,
+      "created": "2026-12-24T06:00:00+01:00",
+      "updated": "2026-12-24T06:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🎬",
+      "title": "Einheiten-Wiki: Vorführraum",
+      "what": "Ein Klick auf eine Einheit im Einheiten-Wiki zeigt sie bildschirmfüllend in einem leeren Raum beim Schießen, mit den echten Effekten und Geräuschen des Spiels. Mit Ziehen dreht man die Ansicht, mit dem Mausrad zoomt man, mit den Pfeiltasten geht es zur nächsten Einheit. Auch Artillerie, MG-Nest und Panzerabwehr sind dabei.",
+      "try": "Hauptmenü, Einheiten, eine Fraktion öffnen, Einheit anklicken. Ton anmachen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "es läuft die echte Simulation gegen ein unsichtbares Ziel, nichts ist nachgestellt",
+        "der Sanitäts-LKW heilt einen beschädigten Panzer, der Biker greift echte Soldaten an",
+        "Halcón, Vostok-7 (MG), Panzerkarre und Planierpanzer waren auch im Match stumm; sie nutzen jetzt die Geräusche von Cobra, BTR und Panzer (von der KI gewählt)",
+        "Raumfarbe, Licht, Kamerawinkel und Zielabstand hat die KI gewählt"
+      ],
+      "commits": []
+    },
+    {
       "id": "tier34-reichweite",
       "status": "test",
       "version": 573,

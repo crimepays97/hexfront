@@ -1,0 +1,55 @@
+// stage-room.js - the empty room of the firing demonstration (unit-stage.js): a smooth floor that fades into the dark, a light of its own and a camera that keeps one unit big in the picture.
+// render3d.js owns the scene; this module only knows how to dress it up and how to put everything back.
+import * as THREE from 'three';
+
+const BG = 0x0d1216, FLOOR = 0x4a545d;
+/** c: { scene, sun, hemi, ZG, dyn, camera, hide() -> what belongs to the field and has to go } */
+export function createRoom(c) {
+  const g = new THREE.Group(), floor = new THREE.Mesh(new THREE.CircleGeometry(80 / c.K, 64).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: FLOOR }));
+  floor.receiveShadow = true; floor.position.y = -0.004; g.add(floor);
+  const fog = new THREE.Fog(BG, 6, 24), bg = new THREE.Color(BG), box = new THREE.Box3(), size = new THREE.Vector3(), at = new THREE.Vector3(), p = new THREE.Vector3();
+  let old = null, unit = null, r = 0.3, off = new THREE.Vector3(), t0 = 0;
+  const room = {
+    on: false, dist: 1, target: at,
+    enter() {
+      if (room.on) return;
+      room.on = true;
+      const cam = c.camera;
+      old = { fog: c.scene.fog, bg: c.scene.background, sun: c.sun.intensity, sunC: c.sun.color.clone(), hemi: c.hemi.intensity, hemiS: c.hemi.color.clone(), hemiG: c.hemi.groundColor.clone(), near: cam.near, far: cam.far, hid: c.hide().filter((o) => o && o.visible) };
+      for (const o of old.hid) o.visible = false;
+      c.scene.fog = fog; c.scene.background = bg;
+      c.sun.color.set(0xfff4e2); c.hemi.color.set(0xdfeaf5); c.hemi.groundColor.set(0x6a7078); c.hemi.intensity = 1.35;
+      cam.near = 0.01; cam.far = 90; cam.updateProjectionMatrix();
+      c.ZG.add(g);
+    },
+    leave() {
+      if (!room.on) return;
+      room.on = false; unit = null;
+      for (const o of old.hid) o.visible = true;
+      c.scene.fog = old.fog; c.scene.background = old.bg; c.sun.intensity = old.sun; c.sun.color.copy(old.sunC); c.hemi.intensity = old.hemi; c.hemi.color.copy(old.hemiS); c.hemi.groundColor.copy(old.hemiG);
+      const cam = c.camera; cam.near = old.near; cam.far = old.far; cam.updateProjectionMatrix();
+      c.ZG.remove(g); old = null;
+    },
+    /** The camera of this frame. e: the drawn unit, v: { yaw, pitch, zoom } as the visitor turned it, shake 0..1. */
+    look(e, v, shake) {
+      if (!e) return;
+      const now = performance.now() / 1000;
+      if (unit !== e || now - t0 < 0.6) { // measured at the start of a show, until the model stands in its pose: how big the unit is and where its middle lies
+        const first = unit !== e; if (first) { unit = e; t0 = now; } e.group.updateMatrixWorld(true); box.setFromObject(e.group); box.getSize(size);
+        r = Math.max(0.02, Math.hypot(size.x, size.y, size.z) / 2); box.getCenter(off); e.group.getWorldPosition(p); off.sub(p); off.x = off.z = 0;
+        if (first) at.copy(p).add(off);
+      }
+      e.group.getWorldPosition(p).add(off); p.x += r * 0.35; // a little room ahead of it, where the shots go
+      const far = at.distanceTo(p); if (far > r * 6) at.copy(p); else at.lerp(p, 0.12);
+      g.position.set(at.x / c.K, 0, at.z / c.K);
+      const cam = c.camera, d = room.dist = (r * 1.25) / Math.sin((cam.fov * Math.PI) / 360) / Math.min(1, cam.aspect) / v.zoom, yaw = v.yaw + (v.held ? 0 : Math.sin((now - t0) * 0.35) * 0.22), cp = Math.cos(v.pitch);
+      fog.near = d * 1.5 + 1; fog.far = d * 5 + 6;
+      if (cam.view) { cam.view.offsetY = cam.view.fullHeight * 0.05; cam.updateProjectionMatrix(); } // the field view pushes the picture far up for the bars at the bottom; here only a little, for the name
+      cam.up.set(0, 1, 0);
+      cam.position.set(at.x + d * cp * Math.sin(yaw), Math.max(0.01, at.y + d * Math.sin(v.pitch)), at.z + d * cp * Math.cos(yaw));
+      const s = shake * d * 0.012; cam.position.x += s * Math.sin(now * 53); cam.position.y += s * Math.sin(now * 71 + 1);
+      cam.lookAt(at); cam.updateMatrixWorld(true);
+    },
+  };
+  return room;
+}

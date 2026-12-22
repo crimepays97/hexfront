@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 574,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "ui", "de": "Einheiten-Wiki: Einheit anklicken und sie groß beim Schießen sehen und hören.", "en": "Units wiki: click a unit to see and hear it firing, big on the screen." },
+        { "k": "fix", "cat": "sound", "de": "Halcón, Vostok-7-MG, Panzerkarre und Planierpanzer haben jetzt ein Schussgeräusch.", "en": "Halcón, Vostok-7 gun, armoured cart and dozer tank now have a firing sound." }
+      ]
+    },
+    {
       "v": 573,
       "date": "2026-12-23",
       "live": false,

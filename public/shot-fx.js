@@ -510,6 +510,8 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   };
   api.rig = (e, t, w) => { if (!OFF) rig(e, t, w); };
   api.bullets = bullets;
+  /** Everything in the air is gone at once (another scene, e.g. the next unit of unit-stage.js). */
+  api.clear = () => { for (const o of pool) o.on = false; living = 0; flashes.length = 0; pending.length = 0; rounds.clear(); lob.clear(); realFx.clear(); };
   api.emit = emit; api.CELL = CELL; api.where = where; api.pointing = pointing; api.entry = entry;
   api.kit = { sparks, puffs, debris, groundRing, backblast, ADD, SOL };
   /** Once per frame, after the units are posed: new flashes onto their muzzles, everything a step on. */

@@ -9,12 +9,14 @@ import { statTag, initStatHint } from './stat-icons.js';
 import { createCardModel } from './card-model.js';
 import { GUNSHIP, NUKE, UNITS } from './sim.js';
 import { yardText } from './yard.js';
+import { stageable } from './unit-stage.js';
+import { openStage } from './unit-stage-view.js';
 
 const TEXT = {
-  de: { back: 'Übersicht', pick: 'Wähle eine Fraktion, um ihre Einheiten und Forschungen zu sehen.', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', keysHint: 'Pfeiltasten ← → wechseln die Fraktion, Esc geht zurück', mouseHint: 'Mit der Maus auf eine Einheit zeigen: alle Werte', allRes: 'Forschung für alle Fraktionen', title: 'Alle Einheiten', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
+  de: { back: 'Übersicht', pick: 'Wähle eine Fraktion, um ihre Einheiten und Forschungen zu sehen.', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', keysHint: 'Pfeiltasten ← → wechseln die Fraktion, Esc geht zurück', mouseHint: 'Mit der Maus auf eine Einheit zeigen: alle Werte, anklicken: Vorführung', allRes: 'Forschung für alle Fraktionen', title: 'Alle Einheiten', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
     gunship: () => `Flugzeug mit Bordwaffen: du steuerst ${GUNSHIP.secs ?? 30} s lang selbst das Feuer von oben. Jeder Einsatz macht den nächsten 50 % teurer.`,
     nuke: () => `Schlägt nach 5 s ein: ${NUKE.dmg.toLocaleString('de')} Schaden im Radius ${NUKE.r}, auch an eigenen Einheiten. Danach verstrahlt. Jeder Einsatz macht den nächsten 50 % teurer.` },
-  en: { back: 'Overview', pick: 'Pick a faction to see its units and research.', common: 'For everyone', commonSub: 'Emplacements and tactics', units: 'units', unit1: 'unit', keysHint: 'Arrow keys ← → switch faction, Esc goes back', mouseHint: 'Point at a unit to see all its numbers', allRes: 'Research for every faction', title: 'All units', lock: 'Coming soon', research: 'Research', resAll: 'For every faction', resOwn: 'This faction only', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, armor, damage per shot, range.', hp: 'Health', armor: 'Armor', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips', scrap: 'scrap',
+  en: { back: 'Overview', pick: 'Pick a faction to see its units and research.', common: 'For everyone', commonSub: 'Emplacements and tactics', units: 'units', unit1: 'unit', keysHint: 'Arrow keys ← → switch faction, Esc goes back', mouseHint: 'Point at a unit to see all its numbers, click it for a demonstration', allRes: 'Research for every faction', title: 'All units', lock: 'Coming soon', research: 'Research', resAll: 'For every faction', resOwn: 'This faction only', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, armor, damage per shot, range.', hp: 'Health', armor: 'Armor', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips', scrap: 'scrap',
     gunship: () => `An armed plane: you aim its fire from above for ${GUNSHIP.secs ?? 30} s. Every use makes the next one 50% dearer.`,
     nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The ground stays irradiated. Every use makes the next one 50% dearer.` },
 };
@@ -92,7 +94,7 @@ export function openUnits(lang, back) {
   const card = (key) => {
     const info = key === 'gunship' || key === 'nuke' ? `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${t[key]()}</div>` : cardTip(key, l, {}, undefined, true);
     const chips = chipPrice(key), scrap = scrapPrice(key);
-    return `<article class="um-c" data-k="${key}"><div class="um-pic"></div>${info}<div class="um-foot"><b>${cardPrice(key).toLocaleString(l)} $</b>${chips ? `<b class="um-chips">${chips} ${t.chips}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div></article>`;
+    return `<article class="um-c${stageable(key) ? ' um-show" tabindex="0" role="button' : ''}" data-k="${key}"><div class="um-pic"></div>${info}<div class="um-foot"><b>${cardPrice(key).toLocaleString(l)} $</b>${chips ? `<b class="um-chips">${chips} ${t.chips}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div></article>`;
   };
   const ROMAN = ['I', 'II', 'III', 'IV'];
   const of = (f, tier) => UNIT_CARDS.filter((k) => UNIT_FACTION[k] === f && TIER[k] === tier).sort((a, b) => cardPrice(a) - cardPrice(b));
@@ -101,7 +103,7 @@ export function openUnits(lang, back) {
     const st = cardStats(key), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = fac === 'krasny' ? 0 : chipPrice(key), // Krasny Vektor needs no microchips
     sc = scrapPrice(key);
     const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<article class="um-k" data-k="${key}" tabindex="0"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(cardPrice(key) / 1000).toLocaleString(l)} K`}${ch ? `<i>${ch} ${t.chips}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
+    return `<article class="um-k um-show" data-k="${key}" tabindex="0" role="button"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(cardPrice(key) / 1000).toLocaleString(l)} K`}${ch ? `<i>${ch} ${t.chips}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
   };
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
@@ -226,9 +228,16 @@ export function openUnits(lang, back) {
     (inPage ? $('.um-next') : land.querySelector('.um-tile'))?.focus({ preventScroll: true });
   };
   const step = (d) => { const j = cur + d; go(j < 0 ? PAGES.length - 1 : j >= PAGES.length ? 0 : j, j < 0 || j >= PAGES.length ? 'wrap' : 'step'); };
+  /** The big firing demonstration of a card (unit-stage.js); leafs through the units of this page. */
+  const demo = (c) => {
+    const pg = c.closest('.um-page'), list = [...pg.querySelectorAll('.um-show')].map((q) => q.dataset.k);
+    tip.hidden = true;
+    openStage(c.dataset.k, list, l, getComputedStyle(c).getPropertyValue('--fc').trim(), (k) => { pg.querySelector(`.um-show[data-k="${k}"]`)?.focus(); tip.hidden = true; });
+  };
   el.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');
     if (g) { go(PAGES.indexOf(g.dataset.go), 'open'); return; }
+    const c = e.target.closest('.um-show'); if (c) { demo(c); return; }
     if (e.target.closest('.um-prev')) step(-1);
     else if (e.target.closest('.um-next')) step(1);
     else if (e.target.closest('.um-back')) go(-1);
@@ -242,7 +251,8 @@ export function openUnits(lang, back) {
   const close = () => { el.remove(); back?.focus(); };
   $('.um-x').addEventListener('click', close);
   el.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { if (cur !== -1) go(-1); else close(); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('um-show')) { e.preventDefault(); demo(e.target); }
+    else if (e.key === 'Escape') { if (cur !== -1) go(-1); else close(); }
     else if (cur !== -1 && e.key === 'ArrowRight') { e.preventDefault(); step(1); }
     else if (cur !== -1 && e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
     e.stopPropagation();

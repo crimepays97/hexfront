@@ -13,6 +13,7 @@ export function tyreTracks(parent) {
   parent.add(mesh);
   const marks = [], o = new THREE.Object3D();
   return {
+    clear() { marks.length = 0; },
     /** e = the drawn unit (keeps where its wheels were), u = the game unit, PT = the particle list of the field. */
     drive(e, u, t, PT) {
       if (PERF.on) { e.tyres = null; return; }

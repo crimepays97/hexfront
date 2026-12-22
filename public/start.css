@@ -624,3 +624,23 @@ html[data-skin] body #start .st-note .st-nb p{margin:0 0 5px}
 html[data-skin] body #start .st-acc,html[data-skin] body #start .st-c,html[data-skin] body #start .st-b,html[data-skin] body #start .st-tut,html[data-skin] body #start .st-nt,html[data-skin] body #start .st-dcf,html[data-skin] body #start .st-note .st-nb,html[data-skin] body #start .st-note>button,html[data-skin] body #start .st-ver{-webkit-backdrop-filter:blur(10px) saturate(1.1) !important;backdrop-filter:blur(10px) saturate(1.1) !important}
 html[data-skin] body #start .st-acc,html[data-skin] body #start .st-c{-webkit-backdrop-filter:blur(14px) saturate(1.1) !important;backdrop-filter:blur(14px) saturate(1.1) !important}
 html[data-skin] body #start .st-c[data-mode=invite]{grid-template-columns:64px auto !important;justify-content:center !important;align-content:center !important}
+/* Schiessvorfuehrung einer Einheit (unit-stage-view.js, Bene 22.12.2026): das Spielbild liegt frei, Menue und Uebersicht sind solange unsichtbar */
+body.stage #start,body.stage #units,body.stage #hud,body.stage #fps,body.stage #si-hint,body.stage #helpBtn{visibility:hidden!important}
+body.stage #start *,body.stage #units *,body.stage #hud *{visibility:hidden!important}
+#stage{position:fixed;inset:0;z-index:95;touch-action:none;cursor:grab;outline:0;color:#eef5fa;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;user-select:none}
+#stage:active{cursor:grabbing}
+#stage button{font:inherit;color:inherit;cursor:pointer;background:#10161ccc;border:1px solid #ffffff44}
+#stage button:hover,#stage button:focus-visible{border-color:var(--fc);background:#1e2831;outline:0}
+#stage .sg-x{position:absolute;right:26px;top:22px;font-size:16px;padding:10px 18px}
+#stage .sg-a{position:absolute;top:50%;width:54px;height:84px;margin-top:-42px;font-size:36px;line-height:1}
+#stage .sg-a[hidden]{display:none}
+#stage .sg-p{left:22px}#stage .sg-n{right:22px}
+#stage .sg-t{position:absolute;left:max(96px,6vw);bottom:46px;max-width:min(620px,70vw);padding-left:18px;border-left:4px solid var(--fc);pointer-events:none;text-shadow:0 1px 8px #000}
+#stage .sg-t small{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--fc) 45%,#fff)}
+#stage .sg-t h2{margin:2px 0 6px;font-size:clamp(28px,4vw,54px);font-weight:600;letter-spacing:.03em;color:#fff;line-height:1.05}
+#stage .sg-t p{margin:0;font-size:16px;line-height:1.4;color:#c9d6e0}
+#stage .sg-h{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:13px;color:#93a5b3;pointer-events:none}
+@media (max-width:760px){#stage .sg-h{display:none}#stage .sg-t{left:16px;bottom:18px;max-width:calc(100vw - 32px)}#stage .sg-t p{font-size:14px}}
+#units .um-show{cursor:pointer}
+#units .um-c.um-show:hover,#units .um-c.um-show:focus-visible{border-color:var(--fc,#ffcc55);outline:0}
+#stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(transparent,#0a1015cc);pointer-events:none;z-index:-1} /* der Text bleibt auch vor einem grellen Blitz lesbar */

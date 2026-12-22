@@ -1,0 +1,60 @@
+// unit-stage.js - the firing demonstration of the units overview (Bene 22.12.2026): one unit alone in an empty room, fighting by the real rules of the game (rt.js, sim.js).
+// Nothing here is played by hand: the simulation runs with an enemy that is not drawn, never dies and never shoots; its events drive the same pictures and sounds as in a match (game.js `effect`).
+import { createRt, rtStep, spawnOf, RT } from './rt.js';
+import { REK, UNIT_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
+import { simUnit, statsFor, UNITS, WEAPONS } from './sim.js';
+
+/** Emplacements that shoot; the others (wire, camp, tunnel) have nothing to show. */
+export const STAGE_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
+export const stageable = (key) => UNIT_CARDS.includes(key) || STAGE_FORTS.includes(key);
+/** What differs from "stands in the middle and fires at a target in front of it". d: distance of the target, loop: seconds after which the show starts afresh
+ *  (units that drive or run away), foe: 'men' = visible soldiers who can die (only for the unit that needs them), ally: a damaged vehicle of its own side to be healed, yaw: where the camera stands (default: behind and beside it), pin: it stays where it is (it would walk off to a house or to its army). */
+export const STAGE = {
+  bos: { pin: 1 },
+  bik: { d: 700, loop: 9, foe: 'men' },
+  nar: { d: 700, loop: 14 }, smu: { d: 500, loop: 9 }, bmb: { d: 900, loop: 9, yaw: 0.75 },
+  med: { ally: 1, pin: 1, loop: 30 }, rad: { loop: 30 },
+};
+const FOE = { t: 'med' }; // armoured, so every weapon may aim at it, and without a gun of its own
+
+export const SHOW = {
+  b: null, key: '', acc: 0, me: null, foes: [], pinned: [], n: 0, due: false, view: { yaw: 0, pitch: 0, zoom: 1, held: false }, // view: how the visitor looks at it
+  resetView(key) { Object.assign(SHOW.view, { yaw: STAGE[key]?.yaw ?? -0.5, pitch: 0.24, zoom: 1, held: false }); },
+  start(key) {
+    const fac = UNIT_FACTION[key] ?? null, cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
+    const b = createRt(11 + SHOW.n, { factions: [fac, null], city: false, houses: false });
+    b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3];
+    const put = (u) => { const v = simUnit(b, { id: b.nid++, ...u }, 1.4); b.units.push(v); return v; };
+    const men = (key === 'rek' ? REK.off : [[0, 0]]).map(([ox, oy]) => { const u = put({ ...spawnOf(key), team: 0, x: x + ox, y: y + oy }); u.card = key; return u; });
+    SHOW.me = men[0]; SHOW.foes = []; SHOW.pinned = cfg.pin ? [men[0]] : [];
+    const d = cfg.d ?? stageRange(b, men[0]);
+    if (cfg.ally) { const a = put({ t: 'kol', team: 0, x: x + 150, y: y - 60 }); a.hp = a.mh * 0.3; SHOW.pinned.push(a); }
+    else if (cfg.foe === 'men') for (const [ox, oy] of [[0, 0], [60, 45], [110, -40]]) SHOW.foes.push(put({ t: 'sol', w: 'ak', team: 1, x: x + d + ox, y: y + oy }));
+    else if (key !== 'rad') SHOW.foes.push(put({ ...FOE, team: 1, x: x + d, y }));
+    for (const p of SHOW.pinned) { p.px = p.x; p.py = p.y; }
+    for (const f of SHOW.foes) { f.px = f.x; f.py = f.y; f.unseen = cfg.foe !== 'men'; }
+    SHOW.b = b; SHOW.key = key; SHOW.acc = 0; SHOW.n++; SHOW.due = false;
+    return b;
+  },
+  stop() { SHOW.b = null; SHOW.me = null; SHOW.foes = []; SHOW.pinned = []; SHOW.key = ''; },
+  /** Plays `dt` real seconds on and returns the events. */
+  step(dt) {
+    const b = SHOW.b, ev = [];
+    if (!b) return ev;
+    SHOW.acc = Math.min(SHOW.acc + dt, 0.2);
+    for (; SHOW.acc >= 1 / 60; SHOW.acc -= 1 / 60) {
+      for (const t of [0, 1]) { b.money[t] = 9e9; b.oil[t] = 9e5; }
+      for (const f of SHOW.foes) { f.cd = 1e9; f.x = f.px; f.y = f.py; if (f.unseen) f.hp = f.mh; }
+      rtStep(b, ev);
+      for (const p of SHOW.pinned) { p.x = p.px; p.y = p.py; p.vx = p.vy = 0; p.a = 0; }
+    }
+    const loop = STAGE[SHOW.key]?.loop;
+    if (b.over || SHOW.me.dead || SHOW.me.home || b.tick > 60 * (loop ?? 300)) SHOW.due = true; // game.js clears the field and starts it again (`roomSync`)
+    return ev;
+  },
+};
+/** Within reach, beyond the minimum range, and near enough for the shot and the hit to be in one picture. */
+function stageRange(b, u) {
+  const s = statsFor(b, u), min = UNITS[u.t].min ?? WEAPONS[u.w]?.min ?? 0;
+  return Math.max(min + 60, Math.min(s.r * 0.8, u.t === 'sol' ? 330 : 520));
+}

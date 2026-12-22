@@ -46,6 +46,7 @@ import { createYardCrew } from './yard-crew.js';
 import { createTankShells } from './tank-shells.js';
 const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: it wears its faction's standard man (CREW in model-soldier.js)
 import { createYardLife } from './yard-life.js';
+import { createRoom } from './stage-room.js';
 import { makeDebris } from './debris-fx.js';
 import { createEmpFx } from './emp-fx.js';
 import { fallWrecks, AIR } from './wreck-fall.js';
@@ -176,10 +177,10 @@ export function createRenderer(cv) {
   // camera pans. Outside the mode nothing changes: the box is the whole field, the sun stands where setDesign put it.
   const HQ_SUN = 0.72, HQ_SUN_GAIN = 1.15, sunBase = sun.position.clone(), _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sc = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
   let sunInt = sun.intensity, shE = ext;
-  function shadowFit(centre, dist) {
+  function shadowFit(centre, dist, fix = 0) { // fix: this half width whatever the mode (the empty room of unit-stage.js)
     const hq = HQ.on; _sd.copy(sunBase); if (hq) _sd.y *= HQ_SUN; const len = sunBase.length(); _sd.normalize(); let e = ext; _sc.set(0, 0, 0);
-    if (hq && centre) {
-      e = Math.min(ext, Math.max(ext * 0.22, dist * 1.5)); e = Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
+    if ((hq || fix) && centre) {
+      e = Math.min(ext, Math.max(ext * 0.22, dist * 1.5)); e = fix || Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
       if (e < ext) { _sr.crossVectors(_up, _sd).normalize(); _su.crossVectors(_sd, _sr); const tx = (2 * e) / 4096; _sc.addScaledVector(_sr, Math.round(centre.dot(_sr) / tx) * tx).addScaledVector(_su, Math.round(centre.dot(_su) / tx) * tx); }
     }
     sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq ? HQ_SUN_GAIN : 1);
@@ -715,7 +716,8 @@ export function createRenderer(cv) {
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
   // the yard: workers at their work site (yard-crew.js) and the traffic between the buildings (yard-life.js); ?old=workers shows the former figures
   const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
-  const yardCrew = OLD_CREW ? null : createYardCrew({ parent: dyn, usc: USC, picks, fx: shot }), yardLife = OLD_CREW ? null : createYardLife({ parent: dyn, usc: USC, fx: shot });
+  const yardG = new THREE.Group(); dyn.add(yardG);
+  const yardCrew = OLD_CREW ? null : createYardCrew({ parent: yardG, usc: USC, picks, fx: shot }), yardLife = OLD_CREW ? null : createYardLife({ parent: yardG, usc: USC, fx: shot });
   const empFx3 = createEmpFx(dyn); // the EMP on the ground: marker, dome, shock ring, arcs (emp-fx.js)
   let boom = 0; // 0..1: the table shaking under an atom bomb, on top of the ordinary shake and past its limit
   const SHELL_N = 18;
@@ -1180,6 +1182,9 @@ export function createRenderer(cv) {
     }
     if (lift > 0) { p.y = lift; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
   }
+  // ----- the empty room of the firing demonstration (stage-room.js): the field is hidden, one unit stands big in the picture -----
+  const room = createRoom({ scene, sun, hemi, ZG, dyn, camera, K, hide: () => [ground, basesG, desert?.field, desert?.env, cityG?.root, yardG, ...crews] }); let roomSt = null;
+  function roomLook() { for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -1196,6 +1201,7 @@ export function createRenderer(cv) {
     const calm = simReveal > 0 || finT !== null; // the briefing and the closing scene replay shots and blasts: no camera shake there (it read as flicker)
     if (boom > 0 && !calm) { const t = performance.now() / 1000, amp = boom * 90 * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 53) + 0.6 * Math.sin(t * 89 + 2)) / 1.6; camera.position.y += amp * 0.5 * Math.sin(t * 71 + 1); camera.position.z += amp * (Math.sin(t * 61 + 4) + 0.6 * Math.sin(t * 37)) / 1.6; }
     if (finT !== null) fin.apply(finT, camera);
+    if (roomSt) { roomLook(); return; }
     if (quake > 0.3 && !calm) { const t = performance.now() / 1000, amp = quake * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 41) + 0.5 * Math.sin(t * 67 + 1.3)) / 1.5; camera.position.z += amp * (Math.sin(t * 47 + 2.1) + 0.5 * Math.sin(t * 29)) / 1.5; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
   }
   const _pl = new THREE.Plane(), _lv = new THREE.Vector3();
@@ -1288,6 +1294,8 @@ export function createRenderer(cv) {
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the in-between frame draws the model view too: without it the normal scene covered the uncovered part every second frame (flicker during the wipe to the analysis and the closing scene)
     },
+    /** The empty room: { u, view } shows this unit alone, null brings the field back. */
+    room(s) { if (s) room.enter(); else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s?.u !== roomSt?.u) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     frame(st) {
@@ -1404,11 +1412,11 @@ export function createRenderer(cv) {
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
-      syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
+      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);
-      if (yardCrew) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
+      if (yardCrew && !roomSt) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
         const y = st.yard, yt = ((st.ctick || 0) * 1000) / 60; // the time of the match, so both browsers show the same
         yardCrew.sync(tm, st.workers[tm], yt, camera, ME);
         yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], meth: !!(extra[4] && extra[4][tm]), gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME);
@@ -1447,7 +1455,7 @@ export function createRenderer(cv) {
       }
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-      _sv.set(sp.x, HGY, sp.z); shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
+      if (roomSt) shadowFit(room.target, 0, Math.min(ext, Math.max(0.6, room.dist * 1.1))); else _sv.set(sp.x, HGY, sp.z), shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       glowStep(st.glows, now);
       followStep(dt);
