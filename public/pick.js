@@ -1,11 +1,10 @@
 // pick.js - Fraktionswahl nach "Bereit" (Server-Phase "pick"): ein Overlay über dem sichtbaren Spielfeld, 30 s Zeit.
 // Wer bis dahin nicht gewählt hat, bekommt vom Server eine zufällige Fraktion; dann beginnt das Spiel.
-import { icon } from './tablet-icons.js';
 import { FACTION_IDS, PLAYABLE_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
 
 const T = {
-  de: { uniq: 'Das macht uns aus', head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.' },
-  en: { uniq: 'What sets us apart', head: 'Choose your faction', sub: 'It decides how you play this game.', go: 'Choose', soon: 'Still to come', lock: 'Coming soon', perks: 'Advantages', units: 'Special units', res: 'Own resource', bld: 'Own buildings', wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a choice, lots are drawn.', s: 's', col: 'Your colour', own: 'Custom mix', first: 'Choose the colour first, then the faction. It stays fixed during the game.' },
+  de: { style: 'Spielstil', eco: 'Wirtschaft', army: 'Einheiten', head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.' },
+  en: { style: 'Playstyle', eco: 'Economy', army: 'Units', head: 'Choose your faction', sub: 'It decides how you play this game.', go: 'Choose', soon: 'Still to come', lock: 'Coming soon', perks: 'Advantages', units: 'Special units', res: 'Own resource', bld: 'Own buildings', wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a choice, lots are drawn.', s: 's', col: 'Your colour', own: 'Custom mix', first: 'Choose the colour first, then the faction. It stays fixed during the game.' },
 };
 export const PICK_SECONDS = 30;
 // the own colour is chosen here, before the game, and nowhere else; the last one used is preselected
@@ -36,37 +35,32 @@ function goldenLogos() {
 }
 
 // one tall card per faction with everything on it: the choice is a way of playing, not a badge
-// what a card shows: the advantages of the Rebels are left out (Bene 19.12.2026); the symbols of the own resource and the own building
-const NO_PERKS = new Set(['freedom']), RES_ICON = { aegis: 'chip', cartel: 'diamond', freedom: 'scrap' }, BLD_ICON = { cartel: 'bunker', freedom: 'tunnel' };
-
-// what makes a faction unique (Bene 22.12.2026, V544): the card shows only this, no lore text; "Kopf|Text" = bold lead + text
-const UNIQUE = {
+// What a card tells (Bene 22.12.2026, V591): the playstyle in two blocks, economy and units. The numbers are checked against the game in test/pick-texts.test.ts.
+export const STYLE = {
   aegis: {
-    de: ['+10 % Lebenspunkte|für alle Einheiten', 'Mikrochips|eigene Ressource: Panzer, Cobra, Mastodon und Bomber brauchen sie', 'Sanitäts-LKW|heilt alle Einheiten in der Nähe, 20 HP/s', 'Luftwaffe|Mosquito, Cobra und der Bomber mit Bombenteppich', 'Schwere Technik|Kampfpanzer und Mastodon, die stärkste Kanone des Spiels', 'Javelin & Scharfschütze|stark gegen Fahrzeuge, mehr Reichweite'],
-    en: ['+10 % hit points|for all units', 'Microchips|own resource: tanks, Cobra, Mastodon and bomber need them', 'Medic truck|heals all units nearby, 20 HP/s', 'Air force|Mosquito, Cobra and the carpet-bombing bomber', 'Heavy armour|battle tank and Mastodon, the biggest gun in the game', 'Javelin & sniper|strong against vehicles, longer range'],
+    de: { eco: ['Mikrochips für Panzer, Luftwaffe und Javelin nötig', 'Arbeiter werden langsamer teurer', 'Eigene Chipfabrik liefert nur die Hälfte'], army: ['Solider Allrounder mit Panzern und Luftwaffe', 'Alle Einheiten +10 % Lebenspunkte', 'Exklusiv: Sanitäts-LKW und Bomber'] },
+    en: { eco: ['Microchips needed for tanks, aircraft and Javelin', 'Workers get dearer more slowly', 'Own chip factory delivers only half'], army: ['Solid all-rounder with tanks and aircraft', 'All units +10% hit points', 'Exclusive: medic truck and bomber'] },
   },
   cartel: {
-    de: ['Keine Arbeiter|dafür +2.000 $/s Grundeinkommen', 'Erpresser|kassieren 500 $/s in gehaltenen Häusern', 'Kartellboss|zieht ins Haus: +20 % Einkommen, +15 % Feuerrate', 'Schmuggler|rennt durch und zahlt 100.000 $ bar', 'Drogenlabor|15.000 $/s für 2 Mio. $', 'Bestochenes Militär|Búfalo, Matador und Halcón; dazu Biker und Narco-Pickup'],
-    en: ['No workers|but +2,000 $/s base income', 'Extortioners|collect 500 $/s in held houses', 'Cartel boss|moves into a house: +20 % income, +15 % fire rate', 'Smuggler|runs through and pays 100,000 $ cash', 'Drug lab|15,000 $/s for 2M $', 'Bribed military|Búfalo, Matador and Halcón; plus bikers and the Narco pickup'],
+    de: { eco: ['Keine Arbeiter, dafür +2.000 $/s Grundeinkommen', 'Erpresser kassieren 250 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +20 % Einkommen', 'Exklusiv: Drogenlabor'], army: ['Schnell und billig, auf Stadtkontrolle angewiesen', 'Bestochenes Militär: Panzer und Hubschrauber'] },
+    en: { eco: ['No workers, but +2,000 $/s base income', 'Extortioners collect 250 $/s in held houses', 'Cartel boss in a house: +20% income', 'Exclusive: drug lab'], army: ['Fast and cheap, dependent on holding the town', 'Bribed military: tanks and helicopter'] },
   },
   krasny: {
-    de: ['Öl treibt alles an|Fahrzeuge verbrauchen Öl, ohne Öl stehen sie', 'Bohrturm Stufe 1 zum Start|Stufe 7 mit 80 Öl/s nur hier', 'Jede Bohrturmstufe|bringt zusätzlich Geld pro Sekunde', 'K2-Volga|Scud mit 2000 Reichweite, auf Wunsch mit Atomsprengkopf', 'Babushka|Raketensalve, Zar-Panzer, Lobster-Flammpanzer', 'Rekruten-Trupp|drei Mann je Karte'],
-    en: ['Oil drives everything|vehicles burn oil, without it they stop', 'Derrick level 1 at start|level 7 with 80 oil/s only here', 'Every derrick level|also adds money per second', 'K2-Volga|Scud with 2000 range, with a nuclear warhead on demand', 'Babushka|rocket salvos, Zar tank, Lobster flame tank', 'Recruit squad|three men per card'],
+    de: { eco: ['Ölverkaufspreis: 2.000 %', 'Arbeiter steigern Ölproduktion', 'Exklusiv: Bohrturm Lvl. 7', 'Bohrturmstufe steigert regelmäßiges Einkommen'], army: ['Rohe Feuerkraft, schwere Fahrzeuge, auf starke Ölproduktion angewiesen', 'Billige Infanterie'] },
+    en: { eco: ['Oil selling price: 2,000%', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Oil tower level raises regular income'], army: ['Raw firepower, heavy vehicles, dependent on strong oil production', 'Cheap infantry'] },
   },
   freedom: {
-    de: ['Zwei Arbeiter gratis|und +100 Reichweite für alle Einheiten', 'Schrott|eigene Ressource: Einheiten plündern Wracks', 'Tunnel|Eingang, Ausgang überall im Feld, Infanterie läuft doppelt so schnell', 'Großer Tunnelausgang|neuer Spawn-Punkt mitten im Feld', 'Improvisierte Fahrzeuge|Technical, Panzerkarre, Planierpanzer, DIY-Hubschrauber', 'Berittene, Molotow, Panzerfaust|und 20 % billiger durch die Anwerbekampagne'],
-    en: ['Two free workers|and +100 range for all units', 'Scrap|own resource: units loot wrecks', 'Tunnels|entrance, exit anywhere on the field, infantry runs twice as fast', 'Big tunnel exit|a new spawn point in the middle of the field', 'Improvised vehicles|technical, armoured wreck-cart, bulldozer tank, DIY helicopter', 'Riders, Molotov, Panzerfaust|and 20 % cheaper through the recruitment drive'],
+    de: { eco: ['Zwei Arbeiter gratis zum Start', 'Arbeiter werden langsamer teurer', 'Schrott aus Wracks statt Mikrochips', 'Exklusiv: Anwerbekampagne, Einheiten 15 % billiger'], army: ['Guerillakrieg mit improvisierten Fahrzeugen', 'Alle Einheiten +100 Reichweite', 'Exklusiv: Tunnel quer durchs Feld'] },
+    en: { eco: ['Two free workers at the start', 'Workers get dearer more slowly', 'Scrap from wrecks instead of microchips', 'Exclusive: recruitment drive, units 15% cheaper'], army: ['Guerrilla war with improvised vehicles', 'All units +100 range', 'Exclusive: tunnels across the field'] },
   },
 };
 const card = (id, lang, i) => {
   const F = FACTIONS[id], t = F[lang], x = T[lang];
-  const open = (v) => /^(Platzhalter|Placeholder)/.test(v), one = (v) => (open(v) ? `<span class="fc-soon">${x.soon}</span>` : `<span>${v}</span>`);
   const sec = (head, body) => (body ? `<span class="fc-s"><em>${head}</em>${body}</span>` : '<span class="fc-s fc-empty"></span>'); // an empty one keeps its row: the same lines of all cards lie side by side
-  const named = (v, ic) => (open(v) ? one(v) : v ? `<span class="fc-i">${ic ? icon(ic, { size: 18 }) : ''}${v}</span>` : '');
-  const lock = FACTION_SOON.includes(id);
+  const lock = FACTION_SOON.includes(id), st = STYLE[id]?.[lang], list = (a) => `<span class="fc-l fc-ul">${a.map((v) => `<span>${v}</span>`).join('')}</span>`;
   const lore = LORE[id], dots = lore?.diff ? `<span class="fc-diff" title="${DIFF_TXT[lang][lore.diff]}">${[1, 2, 3].map((n) => `<i class="${n <= lore.diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[lang][lore.diff]}</em></span>` : '<span class="fc-diff"></span>';
   return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span>${dots}` +
-    sec(x.uniq, UNIQUE[id] ? `<span class="fc-l fc-u">${UNIQUE[id][lang].map((s) => { const [h, r] = s.split('|'); return `<span><b>${h}</b> ${r}</span>`; }).join('')}</span>` : `<span class="fc-soon">${x.soon}</span>`) +
+    (st ? sec(x.style, `<b class="fc-k">${x.eco}:</b>${list(st.eco)}`) + sec(x.army, list(st.army)) : sec(x.style, `<span class="fc-soon">${x.soon}</span>`) + sec('', '')) +
     `<span class="fc-go">${lock ? x.lock : `${x.go} <kbd>${i + 1}</kbd>`}</span></button>`;
 };
 

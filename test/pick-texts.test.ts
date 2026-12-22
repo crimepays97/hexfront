@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest"
+import { STYLE } from "../public/pick.js"
+import { facMods, PLAYABLE_IDS } from "../public/factions.js"
+import { RECRUIT } from "../public/rt-cards.js"
+import { BOSS, EXT } from "../public/sim.js"
+
+// The cards of the faction choice name numbers: they have to be the numbers of the game.
+const text = (id: string, lang: string) => { const s = (STYLE as any)[id][lang]; return [...s.eco, ...s.army].join(" | ").replaceAll("\u00a0", " ") }
+const n = (v: number, lang: string) => v.toLocaleString(lang === "de" ? "de-DE" : "en-US")
+
+describe("texts of the faction choice", () => {
+  it("every playable faction has economy and units in both languages, equally many lines", () => {
+    for (const id of PLAYABLE_IDS) { const s = (STYLE as any)[id]; for (const k of ["eco", "army"]) { expect(s.de[k].length, id).toBeGreaterThan(1); expect(s.en[k].length, id).toBe(s.de[k].length) } }
+  })
+  it("the numbers are those of the game", () => {
+    for (const lang of ["de", "en"]) {
+      const pc = (v: number) => `${n(Math.round(v * 100), lang)}${lang === "de" ? " " : ""}%`
+      expect(text("aegis", lang)).toContain("+" + pc(facMods("aegis").hp - 1))
+      expect(facMods("aegis").chipMul).toBe(0.5)
+      expect(text("cartel", lang)).toContain(`+${n(facMods("cartel").income, lang)} $/s`)
+      expect(text("cartel", lang)).toContain(` ${EXT.rate} $/s`)
+      expect(text("cartel", lang)).toContain("+" + pc(BOSS.income))
+      expect(text("krasny", lang)).toContain(pc(facMods("krasny").oilSell))
+      expect(facMods("krasny")).toMatchObject({ oilMax: 7 }); expect(facMods("krasny").workerOil).toBeGreaterThan(0); expect(facMods("krasny").oilMoney).toBeGreaterThan(0)
+      expect(text("freedom", lang)).toContain("+" + facMods("freedom").range)
+      expect(text("freedom", lang)).toContain(pc(1 - RECRUIT))
+      expect(facMods("freedom").startWorkers).toBe(2)
+    }
+  })
+})

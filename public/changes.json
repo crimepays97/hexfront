@@ -3,6 +3,27 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "fraktionswahl-spielstil",
+     "status": "test",
+     "stufe": "klein",
+     "version": 591,
+     "created": "2026-12-22T23:55:00+01:00",
+     "updated": "2026-12-22T23:55:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "🎴",
+     "title": "Fraktionswahl zeigt den Spielstil",
+     "what": "Statt „Das macht uns aus“ steht auf jeder Karte „Spielstil“ mit Wirtschaft und darunter „Einheiten“, jeweils als kurze Liste.",
+     "try": "Spiel gegen den Bot starten, „Bereit“ klicken und die vier Karten lesen.",
+     "why": "Wunsch von Bene (22.12.2026), Text von Krasny Vektor von ihm.",
+     "details": [
+      "Reine Anzeige, keine Spielregel.",
+      "Von der KI gewählt: Texte der anderen drei Fraktionen. Ein Test vergleicht die Zahlen mit dem Spiel.",
+      "Nebenbei berichtigt: Erpresser 250 statt 500 $/s, Anwerbekampagne 15 statt 20 %.",
+      "Ölverkaufspreis steht als „2.000 %“ (20-facher Preis), nicht „+2.000 %“."
+     ],
+     "commits": []
+    },
+    {
      "id": "foto-szenen",
      "status": "test",
      "stufe": "klein",
