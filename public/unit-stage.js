@@ -2,6 +2,7 @@
 // Nothing here is played by hand: the simulation runs with an enemy that is not drawn, never dies and never shoots; its events drive the same pictures and sounds as in a match (game.js `effect`).
 import { createRt, rtStep, spawnOf, RT } from './rt.js';
 import { REK, UNIT_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
+import { duelStep } from './duel-sim.js';
 import { simUnit, statsFor, UNITS, WEAPONS } from './sim.js';
 
 /** Emplacements that shoot; the others (wire, camp, tunnel) have nothing to show. */
@@ -18,8 +19,10 @@ export const STAGE = {
 const FOE = { t: 'med' }; // armoured, so every weapon may aim at it, and without a gun of its own
 
 export const SHOW = {
-  b: null, key: '', acc: 0, me: null, foes: [], pinned: [], n: 0, due: false, view: { yaw: 0, pitch: 0, zoom: 1, held: false }, // view: how the visitor looks at it
-  resetView(key) { Object.assign(SHOW.view, { yaw: STAGE[key]?.yaw ?? -0.5, pitch: 0.24, zoom: 1, held: false }); },
+  b: null, key: '', acc: 0, me: null, foes: [], pinned: [], n: 0, due: false, view: { yaw: 0, pitch: 0, zoom: 1, held: false, px: 0, py: 0 }, // view: how the visitor looks at it
+  resetView(key) { const d = key === 'duel'; Object.assign(SHOW.view, { yaw: d ? 0 : STAGE[key]?.yaw ?? -0.5, pitch: d ? 0.62 : 0.24, zoom: 1, held: false, px: 0, py: 0 }); },
+  duel: null, onOver: null, // the duel simulator (duel-view.js): { f: the fight of duel-sim.js, running, speed, tail: seconds it still runs after the decision }
+  startDuel(f) { SHOW.stop(); SHOW.duel = { f, running: false, speed: 1, tail: 2.5 }; SHOW.b = f.b; SHOW.key = 'duel'; SHOW.acc = 0; SHOW.n++; },
   start(key) {
     const fac = UNIT_FACTION[key] ?? null, cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
     const b = createRt(11 + SHOW.n, { factions: [fac, null], city: false, houses: false });
@@ -36,11 +39,23 @@ export const SHOW = {
     SHOW.b = b; SHOW.key = key; SHOW.acc = 0; SHOW.n++; SHOW.due = false;
     return b;
   },
-  stop() { SHOW.b = null; SHOW.me = null; SHOW.foes = []; SHOW.pinned = []; SHOW.key = ''; },
+  stop() { SHOW.b = null; SHOW.duel = null; SHOW.due = false; SHOW.me = null; SHOW.foes = []; SHOW.pinned = []; SHOW.key = ''; },
+  stepDuel(dt, ev) {
+    const d = SHOW.duel;
+    if (!d.running) return ev;
+    SHOW.acc = Math.min(SHOW.acc + dt * d.speed, 0.2 * d.speed);
+    for (; SHOW.acc >= 1 / 60 && d.running; SHOW.acc -= 1 / 60) {
+      const was = d.f.over; duelStep(d.f, ev);
+      if (d.f.over && !was) SHOW.onOver?.();
+      if (d.f.over && (d.tail -= 1 / 60) <= 0) { d.running = false; SHOW.acc = 0; }
+    }
+    return ev;
+  },
   /** Plays `dt` real seconds on and returns the events. */
   step(dt) {
     const b = SHOW.b, ev = [];
     if (!b) return ev;
+    if (SHOW.duel) return SHOW.stepDuel(dt, ev);
     SHOW.acc = Math.min(SHOW.acc + dt, 0.2);
     for (; SHOW.acc >= 1 / 60; SHOW.acc -= 1 / 60) {
       for (const t of [0, 1]) { b.money[t] = 9e9; b.oil[t] = 9e5; }

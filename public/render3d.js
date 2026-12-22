@@ -1184,7 +1184,7 @@ export function createRenderer(cv) {
   }
   // ----- the empty room of the firing demonstration (stage-room.js): the field is hidden, one unit stands big in the picture -----
   const room = createRoom({ scene, sun, hemi, ZG, dyn, camera, K, hide: () => [ground, basesG, desert?.field, desert?.env, cityG?.root, yardG, ...crews] }); let roomSt = null;
-  function roomLook() { for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
+  function roomLook() { for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -1294,8 +1294,9 @@ export function createRenderer(cv) {
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the in-between frame draws the model view too: without it the normal scene covered the uncovered part every second frame (flicker during the wipe to the analysis and the closing scene)
     },
-    /** The empty room: { u, view } shows this unit alone, null brings the field back. */
-    room(s) { if (s) room.enter(); else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s?.u !== roomSt?.u) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
+    /** The empty room: { u, view, run } shows this unit alone, { all: true, view, run, fresh } every unit (the duel simulator), null brings the field back. run: another number = another scene; fresh: the camera jumps there. */
+    roomZoom: () => def.D / room.dist,
+    room(s) { if (s) room.enter(); else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s && roomSt && s.run === roomSt.run) s.fresh = roomSt.fresh; if (s?.run !== roomSt?.run) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     frame(st) {

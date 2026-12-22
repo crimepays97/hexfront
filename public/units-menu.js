@@ -11,6 +11,7 @@ import { GUNSHIP, NUKE, UNITS } from './sim.js';
 import { yardText } from './yard.js';
 import { stageable } from './unit-stage.js';
 import { openStage } from './unit-stage-view.js';
+import { openDuel } from './duel-view.js';
 
 const TEXT = {
   de: { back: 'Übersicht', pick: 'Wähle eine Fraktion, um ihre Einheiten und Forschungen zu sehen.', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', keysHint: 'Pfeiltasten ← → wechseln die Fraktion, Esc geht zurück', mouseHint: 'Mit der Maus auf eine Einheit zeigen: alle Werte, anklicken: Vorführung', allRes: 'Forschung für alle Fraktionen', title: 'Alle Einheiten', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
@@ -157,7 +158,7 @@ export function openUnits(lang, back) {
   };
   const tile = (p) => `<button type="button" class="um-tile${p === 'common' ? ' um-wide' : ''} um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`; // only logo and name (Bene 19.12.2026)
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}">${logo(p)}<span>${label(p)}</span></button>`;
-  el.innerHTML = `<header><button type="button" class="um-x">✕ ${t.close}</button><button type="button" class="um-back" hidden>‹ ${t.back}</button><h2>${t.title}</h2><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><p class="um-pick">${t.pick}</p><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-hint" hidden>${t.keysHint} · ${t.mouseHint}</div><div id="um-tip" hidden></div>`;
+  el.innerHTML = `<header><button type="button" class="um-x">✕ ${t.close}</button><button type="button" class="um-back" hidden>‹ ${t.back}</button><h2>${t.title}</h2><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button></header><div class="um-stage"><div class="um-page um-land"><p class="um-pick">${t.pick}</p><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-hint" hidden>${t.keysHint} · ${t.mouseHint}</div><div id="um-tip" hidden></div>`;
   const stage = el.querySelector('.um-stage'), tip = el.querySelector('#um-tip'), hint = el.querySelector('.um-hint');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
@@ -237,6 +238,7 @@ export function openUnits(lang, back) {
   el.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');
     if (g) { go(PAGES.indexOf(g.dataset.go), 'open'); return; }
+    if (e.target.closest('.um-duel')) { tip.hidden = true; openDuel(l, () => { $('.um-duel').focus(); tip.hidden = true; }); return; }
     const c = e.target.closest('.um-show'); if (c) { demo(c); return; }
     if (e.target.closest('.um-prev')) step(-1);
     else if (e.target.closest('.um-next')) step(1);

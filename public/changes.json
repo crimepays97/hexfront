@@ -3,6 +3,28 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "duell-simulator",
+      "status": "test",
+      "version": 576,
+      "created": "2026-12-24T08:00:00+01:00",
+      "updated": "2026-12-24T08:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "⚔️",
+      "title": "Duell-Simulator im Einheiten-Wiki",
+      "what": "Im Einheiten-Wiki stellt man zwei Armeen aus beliebigen Einheiten auf, wählt je Team Fraktion und Forschungen und lässt sie im leeren Raum gegeneinander kämpfen. Danach stehen Sieger, Verluste, Schaden und Abschüsse je Einheit da. Für das Balancing rechnet ein Knopf 20 Duelle am Stück und zeigt die Siegquote.",
+      "try": "Hauptmenü, Einheiten, oben rechts Duell-Simulator. Für beide Teams Karten anklicken, Forschungen einschalten, Start.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "echte Spielregeln samt Fraktionsbonus; Geld und Öl sind unbegrenzt, keine Häuser, keine Taktik-Schläge",
+        "„Alle“ statt einer Fraktion: jede Einheit und jede Forschung, ohne Fraktionsbonus",
+        "Forschungen schalten ihre Voraussetzungen mit ein; graue Namen wirken im Duell nicht",
+        "Serie: jedes zweite Duell mit vertauschten Feldseiten",
+        "von der KI gewählt: höchstens 30 je Einheit und 80 Karten je Team, Abbruch nach 3 Minuten, Abstand 300 bis 4000, 20 Duelle je Serie, Aufstellung nach Reichweite",
+        "nebenbei: Rekruten-Trupp stand in zwei Texten noch mit 5 Mann je Karte"
+      ],
+      "commits": []
+    },
+    {
       "id": "nunca-voltar",
       "status": "test",
       "version": 575,

@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 576,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "ui", "de": "Duell-Simulator im Einheiten-Wiki: Armeen und Forschungen frei wählen und kämpfen lassen.", "en": "Duel simulator in the units wiki: pick armies and research freely and let them fight." },
+        { "k": "fix", "cat": "ui", "de": "Rekruten-Trupp: Die Texte nennen jetzt die richtige Zahl von 2 Mann je Karte.", "en": "Recruit squad: the texts now give the right number of 2 men per card." }
+      ]
+    },
+    {
       "v": 575,
       "date": "2026-12-23",
       "live": false,
