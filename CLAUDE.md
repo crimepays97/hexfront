@@ -188,6 +188,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Vorführraum im Einheiten-Wiki (Bene 22.12.2026, V574)
 
 - Klick oder Enter auf eine Einheit (und Artillerie, MG-Nest, PaK) in `units-menu.js` öffnet `openStage` (`unit-stage-view.js`: Rahmen, Name, Pfeile, Esc). `SHOW` in `unit-stage.js` spielt die **echte Simulation** (`rtStep`) mit einem Gegner, der nicht gezeichnet wird (`u.unseen`), nicht stirbt und nicht schießt; `game.js` nimmt `SHOW.b` vor `DEMO.b` (`roomSync`: Feld leeren, Ton der Einheit sofort laden, Musik auf 25 %). Raum, Licht und Kamera: `stage-room.js` (`R.room`). Sonderfälle nur in der Tabelle `STAGE`; eine neue Einheit braucht dort nur dann eine Zeile, wenn sie nicht im Stand schießt. Eigener Ton: `ROOMSFX` in `game.js`. Test `test/unit-stage.test.ts`.
+- **Werte-Tafel (V577):** `statsHtml` in `unit-stage-view.js` liest die Zeilen aus `cardTip` (`data-s` = Hauptwert mit Balken, `data-i` = Symbol); eine neue Zeile dort erscheint von selbst. Balken = Rang unter allen Karten (`statRank` in `card-tip.js`, bei der Feuerrate ist kurz gut; von der KI gewählt). Die Kamera rückt das Bild dafür nach links (`offsetX` in `stage-room.js`).
 - Stumme Fahrzeuge (`QUIET` in `sound-keys.js`): Halcón und Vostok-7 klingen wie die Cobra, Panzerkarre wie der BTR-97, Planierpanzer wie die Panzerkanone (von der KI gewählt). Raumfarbe, Licht, Winkel, Abstände von der KI gewählt.
 
 ## Tier III und IV +100 Reichweite, Sanitäts-LKW (Bene 22.12.2026, V573)

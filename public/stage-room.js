@@ -27,7 +27,7 @@ export function createRoom(c) {
       room.on = false; unit = null;
       for (const o of old.hid) o.visible = true;
       c.scene.fog = old.fog; c.scene.background = old.bg; c.sun.intensity = old.sun; c.sun.color.copy(old.sunC); c.hemi.intensity = old.hemi; c.hemi.color.copy(old.hemiS); c.hemi.groundColor.copy(old.hemiG);
-      const cam = c.camera; cam.near = old.near; cam.far = old.far; cam.updateProjectionMatrix();
+      const cam = c.camera; cam.near = old.near; cam.far = old.far; if (cam.view) cam.view.offsetX = 0; cam.updateProjectionMatrix();
       c.ZG.remove(g); old = null;
     },
     /** The camera over a whole fight: every unit alive is in the picture, between the two panels of the duel simulator. list: the drawn units, v: { yaw, pitch, zoom, px, py }, snap: at once instead of gliding. */
@@ -42,7 +42,7 @@ export function createRoom(c) {
       const d = room.dist = Math.max(0.5, room.fit / v.zoom), pan = d * tv * 2, cp = Math.cos(v.pitch);
       at.set(mid.x + (v.px * cy + v.py * sy) * pan, mid.y, mid.z + (-v.px * sy + v.py * cy) * pan);
       g.position.set(at.x / c.K, 0, at.z / c.K); unit = null; fog.near = d * 1.5 + 2; fog.far = d * 5 + 10;
-      if (cam.view) { cam.view.offsetY = 0; cam.updateProjectionMatrix(); }
+      if (cam.view) { cam.view.offsetY = cam.view.offsetX = 0; cam.updateProjectionMatrix(); }
       cam.up.set(0, 1, 0); cam.position.set(at.x + d * cp * sy, at.y + d * Math.sin(v.pitch), at.z + d * cp * cy); cam.lookAt(at); cam.updateMatrixWorld(true);
     },
     /** The camera of this frame. e: the drawn unit, v: { yaw, pitch, zoom } as the visitor turned it, shake 0..1. */
@@ -59,7 +59,7 @@ export function createRoom(c) {
       g.position.set(at.x / c.K, 0, at.z / c.K);
       const cam = c.camera, d = room.dist = (r * 1.25) / Math.sin((cam.fov * Math.PI) / 360) / Math.min(1, cam.aspect) / v.zoom, yaw = v.yaw + (v.held ? 0 : Math.sin((now - t0) * 0.35) * 0.22), cp = Math.cos(v.pitch);
       fog.near = d * 1.5 + 1; fog.far = d * 5 + 6;
-      if (cam.view) { cam.view.offsetY = cam.view.fullHeight * 0.05; cam.updateProjectionMatrix(); } // the field view pushes the picture far up for the bars at the bottom; here only a little, for the name
+      if (cam.view) { cam.view.offsetY = cam.view.fullHeight * (cam.view.fullWidth > 900 ? 0.05 : -0.1); cam.view.offsetX = cam.view.fullWidth > 900 ? cam.view.fullWidth * 0.1 : 0; /* the stats stand on the right */ cam.updateProjectionMatrix(); } // the field view pushes the picture far up for the bars at the bottom; here only a little, for the name
       cam.up.set(0, 1, 0);
       cam.position.set(at.x + d * cp * Math.sin(yaw), Math.max(0.01, at.y + d * Math.sin(v.pitch)), at.z + d * cp * Math.cos(yaw));
       const s = shake * d * 0.012; cam.position.x += s * Math.sin(now * 53); cam.position.y += s * Math.sin(now * 71 + 1);

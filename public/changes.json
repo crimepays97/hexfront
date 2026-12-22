@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "vorfuehrraum-werte",
+      "status": "test",
+      "version": 577,
+      "created": "2026-12-24T09:00:00+01:00",
+      "updated": "2026-12-24T09:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "📊",
+      "title": "Vorführraum: große Werte mit Balken",
+      "what": "Neben der schießenden Einheit stehen jetzt groß Preis, Schaden, Leben, Panzerung, Durchschlag, Feuerrate, Reichweite und Tempo. Jeder Wert hat einen Balken, der zeigt, wo die Einheit unter allen Einheiten steht. Darunter Flächenschaden, Öl, Ziele und Besonderheiten.",
+      "try": "Hauptmenü, Einheiten, eine Fraktion öffnen, Einheit anklicken und mit den Pfeiltasten blättern.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "die Zahlen kommen aus demselben Kartenfenster wie bisher, ohne Fraktionsbonus",
+        "von der KI gewählt: die Balken zeigen den Rang, nicht das Verhältnis (sonst drückt der Mastodon alle anderen flach); bei der Feuerrate ist kurz gut",
+        "die Einheit steht dafür etwas weiter links"
+      ],
+      "commits": []
+    },
+    {
       "id": "duell-simulator",
       "status": "test",
       "version": 576,

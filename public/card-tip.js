@@ -2,7 +2,7 @@
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, penOf } from './sim.js';
 import { statIcon, statTag } from './stat-icons.js';
-import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK } from './rt-cards.js';
+import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK, UNIT_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
 import { facMods } from './factions.js';
@@ -36,6 +36,15 @@ function baseStats(key) {
   if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, fuel: w.burn, hits: w.aa ? 'air' : w.armorOnly ? (w.antiAir ? 'vehair' : 'veh') : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
   return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, fuel: u.fuel, burn: u.burn, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
+}
+
+/** Where a number of a card stands among all cards: 0 (has none) to 1 (the best); a short attack interval is good. k: dmg, hp, cd, range, speed, armorVal, penVal. By rank, not by size: a few giants would otherwise press every other bar flat. */
+const RANKS = {};
+export function statRank(key, k) {
+  const val = (q) => (k === 'dmg' && q === 'bmb' ? BMB.dmg : cardStats(q)?.[k] ?? 0), v = val(key);
+  if (!v) return 0;
+  const all = (RANKS[k] ??= [...new Set([...UNIT_CARDS, ...FORT_KINDS].map(val).filter((x) => x > 0))].sort((a, b) => (k === 'cd' ? b - a : a - b)));
+  return (all.indexOf(v) + 1) / all.length;
 }
 
 /** Splash of one card as [damage, radius] rings, inner first; null when it only hurts its target. */
@@ -179,15 +188,15 @@ const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de
 export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
   // was: the value without any upgrade; then the current one is yellow and the base stands behind it in grey
-  const row = (k, v, was, ic) => `<div class="ct-row"><span>${ic ? (iconsOnly ? statTag(ic, l, k) : statIcon(ic) + esc(k)) : esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
+  const row = (k, v, was, ic, main) => `<div class="ct-row"${ic ? ` data-i="${ic}"` : ''}${main ? ` data-s="${main}"` : ''}><span>${ic ? (iconsOnly ? statTag(ic, l, k) : statIcon(ic) + esc(k)) : esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
   const ringText = (r) => r.map(([d, x]) => `${fmt(d, l)} (${t.radius} ${fmt(x, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '');
   const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction, research), l), fmt(chipPrice(key), l), 'chips');
   const rings = cardSplash(key, research);
   const splash = rings ? row(t.splash, ringText(rings), ringText(cardSplash(key)), 'splash') : '';
   // a row of one of the card's own numbers, with the base value behind it when something changed it
-  const up = (label, k, unit = '') => row(label, `${fmt(s[k], l)}${unit}`, `${fmt(base[k], l)}${unit}`, k);
-  const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen');
-  const armor = () => row(t.armor, fmt(s.armorVal, l), undefined, 'armor'); // a main value: shown even at 0, directly under the health
+  const up = (label, k, unit = '') => row(label, `${fmt(s[k], l)}${unit}`, `${fmt(base[k], l)}${unit}`, k, k);
+  const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen', 'penVal');
+  const armor = () => row(t.armor, fmt(s.armorVal, l), undefined, 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `${STRIKE.bombs} Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.` : `${STRIKE.bombs} bombs on the clicked area. Devastating against anything unarmored.`}</div>` + splash;
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
   const s = cardStats(key, research, faction), base = cardStats(key);
@@ -196,18 +205,18 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
     const de = l === 'de', u = UNITS[key];
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
       (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`, undefined, 'heal') : row('Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`, undefined, 'radar')) +
-      up(t.hp, 'hp') + armor() + row(t.range, fmt(s.range, l), undefined, 'range') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'greift nie an' : 'never attacks', undefined, 'ground');
+      up(t.hp, 'hp') + armor() + up(t.range, 'range') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'greift nie an' : 'never attacks', undefined, 'ground');
   }
   if (key === 'bmb') { // no gun: the numbers of its carpet of bombs instead
     const de = l === 'de';
-    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`, undefined, 'dmg') + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`, undefined, 'splash') +
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`, undefined, 'splash') +
       up(t.hp, 'hp') + armor() + pen() + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only', undefined, 'ground') + chips();
   }
   if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 3000' : '200 to 3000', undefined, 'len') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
   if (key === 'bab') { // no gun: the numbers of its salvo
     const de = l === 'de', R = UNITS.bab.rockets;
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
-      row(t.dmg, `${R.n} × ${fmt(s.dmg, l)}`, undefined, 'dmg') + row(t.splash, `${fmt(s.dmg, l)} (${t.radius} ${fmt(R.splash, l)})`, undefined, 'splash') + row(de ? 'Streuung' : 'Scatter', `${t.radius} ${fmt(R.scatter, l)}`, undefined, 'range') +
+      row(t.dmg, `${R.n} × ${fmt(s.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(s.dmg, l)} (${t.radius} ${fmt(R.splash, l)})`, undefined, 'splash') + row(de ? 'Streuung' : 'Scatter', `${t.radius} ${fmt(R.scatter, l)}`, undefined, 'range') +
       up(t.hp, 'hp') + armor() + pen() + up(t.range, 'range') + row(de ? 'Salve / Nachladen' : 'Salvo / reload', `${fmt(R.n * R.gap, l)} ${t.s} / ${fmt(R.load, l)} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') +
       row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
   }

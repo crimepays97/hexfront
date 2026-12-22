@@ -31,3 +31,20 @@ describe("unit stage", () => {
   });
   it("wire, camp and tunnels have nothing to show", () => { for (const k of ["wire", "camp", "tun", "tex"]) expect(stageable(k)).toBe(false); SHOW.stop(); expect(SHOW.b).toBeNull(); });
 });
+
+describe("stats of the firing demonstration", () => {
+  it("every shown card has its main numbers marked in the card window, and a rank between 0 and 1", async () => {
+    const { cardTip, cardStats, statRank } = await import("../public/card-tip.js");
+    const { UNIT_CARDS } = await import("../public/rt-cards.js");
+    for (const k of [...UNIT_CARDS, "mor", "mg", "pak"]) {
+      const tip = cardTip(k, "de");
+      expect(tip, k).toContain('data-s="hp"');
+      for (const s of [...tip.matchAll(/data-s="(\w+)"/g)].map((m) => m[1])) {
+        const r = statRank(k, s); expect(r, k + s).toBeGreaterThanOrEqual(0); expect(r).toBeLessThanOrEqual(1);
+        if (cardStats(k)![s as "hp"] > 0) expect(r, k + s).toBeGreaterThan(0);
+      }
+    }
+    expect(statRank("kol", "penVal")).toBe(0.5); expect(statRank("mas", "dmg")).toBe(1); expect(statRank("mas", "hp")).toBe(1); expect(statRank("ak", "armorVal")).toBe(0);
+    expect(statRank("dhe", "cd")).toBe(1); // the shortest attack interval is the best
+  });
+});
