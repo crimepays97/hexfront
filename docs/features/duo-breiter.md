@@ -10,13 +10,15 @@
 6. Woran sehen wir im Test, dass es gut ist? Bene (22.12.2026): „Nachgebessert werden muss noch die Statistikansicht nach dem Spiel - hier werden spieler aktuell nur als Team zusammengefasst und nicht einzeln ihre besten einheiten usw. präsentiert. Spielerisch läuft es schon so, wie wir es erwarten“
 
 ## Urteil
-<!-- Offen, folgt nach dem Gespraech. -->
+Bauen (Urteil der KI nach dem Gespräch). Grund: Die Feldgröße ist ein Grundwert und keine Sonderregel, und Bene begründet sie aus dem Playtest: mehr Raum für Flanken, und zwei Spieler nehmen die kleine Stadt sonst zu schnell ein.
+Einwände der KI: (1) Beide Gegner auf derselben Außenseite: widerlegt, jeder spawnt nur vom Außenrand bis zur Mitte. (2) Rechnerisch lassen die Start-Nester am Rand je rund 230 Einheiten frei: laut Bene kommen frühe, kleine Wellen trotzdem nicht vorbei; für spätere, große Wellen offen. (3) Spieldauer mit 5.000 Punkten und Nachteil langsamer Einheiten auf dem breiten Feld: nicht gemessen. Punkte 2 und 3 beim Playtest mit anderen Spielern beobachten, danach balancieren.
 
 ## Einpassung
 2 gegen 2 nutzt dieselben Regeln, Einheiten und Töne wie 1 gegen 1; neu sind nur Ziel (`HOUSE.targetDuo` 5000), Feldbreite (`RT.hDuo`) und die Endseite je Spieler. 1 gegen 1 bleibt bitgleich. Die Action-Bilder sind reine Optik aus vorhandenen Modellen und Effekten (Hacienda, Atompilz, Wrack, Bomber); keine Werte geändert.
 
 ## Spieltest
 - Bene nach dem lokalen Ansehen von V587 (22.12.2026): „sieht alles gut aus, kannst pushen“ und „Die Menübilder fügen sich sehr gut in die restliche Slideshow ein. 2 gegen 2 kann noch nachbalanciert werden aber erst nach playtest mit anderen spielern. framework stimmt.“
+- Statistik nach dem Spiel: Die KI hat Bene Bilder der Endseite gezeigt (Reiter „Zahlen“ zeigt alle vier Spieler einzeln mit bester Einheit, „Verlauf“ und Lagebriefing nur Teams). Bene: „Passt so“. Nichts geändert.
 - Offen: Balance des 2 gegen 2 nach einem Playtest mit anderen Spielern.
 
 Zu früheren Zwischenständen:
