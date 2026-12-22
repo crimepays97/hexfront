@@ -51,6 +51,7 @@ import { buildCamp } from './model-camp.js';
 import { buildMg } from './model-mg.js';
 import { buildChip } from './base-chip.js';
 import { buildLab } from './base-lab.js';
+import { buildSilo } from './base-silo.js';
 import { buildOil } from './base-oil.js';
 import { detailSat } from './base-sat.js';
 import { buildSoldier, poseSoldier, poseGunner, CREW } from './model-soldier.js';
@@ -62,7 +63,7 @@ import { desertBarracks } from './desert-barracks.js';
 import { factionFront, FRONT_FACTIONS } from './base-front.js';
 
 export const WS = 0.01; // three.js units per field unit
-const S = Q * WS; // model parts are scaled by Q, like bx() did
+export const KIT = Q * WS, S = KIT; // model parts are scaled by Q, like bx() did
 // development: ?old=mor,pak shows the former block model of these units (before/after pictures in the gallery)
 const OLD = new Set(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('old') || '').split(',') : []);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -498,7 +499,7 @@ export function poseUnit(m, u, t) {
 // The finer buildings of the yard, one file each (base-*.js): key of the site -> build({ P, g, A, tm, lv, S, mat, fx, machine }).
 // P = parts(S) in the units of the old kit (the pad is 250 x 250), A = the team colour, fx = flags, rotors, lights, flames, steam,
 // machine(make) = moving parts: make(group) builds them at the site after baking and returns tick(t, dt, on). ?old=chip shows the old one.
-const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil };
+const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil, silo: buildSilo };
 const EXTRA_SITE = { sat: detailSat }; // finer detail added to a building that keeps its model
 export const BASE_DEPTH = 2350; // the yard behind the barracks
 export const MODULES = {
@@ -513,14 +514,14 @@ export const moduleAt = (name, team) => {
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key, fac = null) { // fac: the player's faction, so the picture shows ITS works and head quarters (Ben 19.12.2026)
-  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false], [fac, null], [1, 0], [true, false]), air = key === 'air', { back, side } = key === 'hq' ? HQ : air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
+  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false], [fac, null], [1, 0], [true, false], [key === 'silo' ? 1 : 0, 0]), air = key === 'air', { back, side } = key === 'hq' ? HQ : air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
   return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : key === 'hq' ? 165 : key === 'fact' ? 170 : 122) * S * YARD_SCALE };
 }
 export function buildBases(...args) {
   TINT = skin() === 'desert';
   try { return buildBasesInner(...args); } finally { TINT = false; }
 }
-function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false], facs = [null, null], fact = [0, 0], airB = [true, true]) {
+function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false], facs = [null, null], fact = [0, 0], airB = [true, true], silo = [0, 0]) { // silo: 1 = the missile stands ready, 2 = launched
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -579,7 +580,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         const road = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE; // to the barracks, in the (scaled) units of the site
         k.box(road / 2 + 62, 0, road - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
         const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
-        if (fine) { const P = parts(S); fine({ P, g, A, tm, lv: oil[tm], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) }); P.flush(g, mat); }
+        if (fine) { const P = parts(S); fine({ P, g, A, tm, fac: facs[tm], lv: key === 'silo' ? silo[tm] : oil[tm], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) }); P.flush(g, mat); }
         else build?.(k, g);
         if (build && !fine && EXTRA_SITE[key] && !OLD.has(key)) { const P = parts(S); EXTRA_SITE[key]({ P, g, A, tm, S, mat }); P.flush(g, mat); }
       });
@@ -651,7 +652,8 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.box(-98, 0, 14, 120, 4, 56, '#d6dee4'); for (const s of [-1, 0, 1]) { k.box(-106, s * 38, 1.5, 28, 4, 42, DK); k.box(-107, s * 38, 1, 30, 46, 4, '#ffd75a'); } // loading dock: three shutters
       for (let j = -1; j <= 1; j++) k.box(-120 + 6, j * 38 + 2, 14, 16, 4, 15, j % 2 ? '#8a5a3a' : '#4d5a3a'); // crates by the dock
     } : null);
-    site('lab', lab[tm] ? (k, g) => { // research center: a main hall, a tower with a turning radar, a dome of stacked discs, a water tank
+    if (silo[tm]) site('silo', () => {}); // on the plot of the former research centre
+    else site('lab', lab[tm] ? (k, g) => { // research center: a main hall, a tower with a turning radar, a dome of stacked discs, a water tank
       const fx = fxOf(g);
       k.box(20, 0, 110, 190, 4, 72, SAND); k.box(20, 0, 114, 194, 76, 6, A);
       for (const s of [-2, -1, 0, 1, 2]) { k.box(76, s * 34, 1.5, 18, 34, 24, WN); k.box(76.4, s * 34, 1.2, 22, 31, 2.5, CON); } // windows with sills

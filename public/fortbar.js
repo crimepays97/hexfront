@@ -1,6 +1,6 @@
 // fortbar.js - second menu next to the unit bar: emplacements (click card, then click own half). Same look as hotbar.js.
 // ctx = { L, lang, money, live, forts, maxForts, placing } ; hook data-card="KEY" on .hb-card (delegation on #fortbar).
-import { FORT_CARDS, cardName, cardPrice, fortOpen, needsJunta } from './rt-cards.js';
+import { FORT_CARDS, cardName, cardPrice, fortOpen, needsJunta, tacOpen } from './rt-cards.js';
 import { esc, num, priceK, sceneArt } from './hotbar.js';
 
 const T = {
@@ -27,19 +27,20 @@ export function fortbar(ctx) {
     `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
 
-const TT = { de: { title: 'Taktik', off: 'nicht im Kampf', need: 'zu teuer', aim: 'Klick, dann das Ziel anklicken', put: 'Ziel anklicken', cool: (n) => `bereit in ${n} s` },
-  en: { title: 'Tactics', off: 'not in battle', need: 'too expensive', aim: 'Click, then click the target', put: 'click the target', cool: (n) => `ready in ${n} s` } };
+const TT = { de: { title: 'Taktik', off: 'nicht im Kampf', need: 'zu teuer', aim: 'Klick, dann das Ziel anklicken', put: 'Ziel anklicken', silo: 'braucht ein Raketensilo', used: 'schon eingesetzt', noSilo: 'Silo fehlt', cool: (n) => `bereit in ${n} s` },
+  en: { title: 'Tactics', off: 'not in battle', need: 'too expensive', aim: 'Click, then click the target', put: 'click the target', silo: 'needs a missile silo', used: 'already used', noSilo: 'No silo', cool: (n) => `ready in ${n} s` } };
 export const TAC_CARDS = ['strike', 'emp', 'gunship', 'nuke'];
 const NOW = { de: 'Klick: sofort anfordern, du steuerst es selbst', en: 'Click to call it in; you control it' };
-const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.empCd : key === 'gunship' ? c.gunCd : key === 'nuke' ? c.nukeCd : 0) || 0;
+const blocked = (c, key) => (key === 'nuke' ? c.nukeNo : '') || ''; // the atom bomb: 'silo' (none built yet), 'used' (one per match)
+const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.empCd : key === 'gunship' ? c.gunCd : 0) || 0;
 /** Third menu: tactics (for now only the air strike: click, then click the target). Never counts towards the emplacements. */
 export function tacbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en', t = TT[lang], money = Number(ctx.money) || 0;
-  const cards = TAC_CARDS.filter((key) => !ctx.tactics || ctx.tactics.includes(key)).map((key) => { // only the two strikes chosen before the match
-    const price = ctx.tacPrices?.[key] ?? cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), off = !ctx.live || cd > 0 || (money < price && !sel), name = cardName(key, lang);
-    const why = !ctx.live ? t.off : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
+  const cards = TAC_CARDS.filter((key) => tacOpen(key, ctx.faction) && (!ctx.tactics || ctx.tactics.includes(key))).map((key) => { // only the two strikes chosen before the match
+    const price = ctx.tacPrices?.[key] ?? cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), no = blocked(ctx, key), off = !ctx.live || cd > 0 || !!no || (money < price && !sel), name = cardName(key, lang);
+    const why = !ctx.live ? t.off : no ? t[no] : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
-      `${sceneArt(key, ctx.faction)}<span class="hb-price">${cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
+      `${sceneArt(key, ctx.faction)}<span class="hb-price">${no ? (no === 'used' ? '✓' : t.noSilo) : cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
   }).join('');
   return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
@@ -50,7 +51,7 @@ export function fortbarClick(ctx, el) {
   const key = card?.dataset?.card;
   if (!ctx.live || !(FORT_CARDS.includes(key) || TAC_CARDS.includes(key))) return null;
   if (ctx.placing === key) return { type: 'fortSel', key };
-  if (cooling(ctx, key) > 0) return null;
+  if (cooling(ctx, key) > 0 || blocked(ctx, key)) return null;
   if ((!TAC_CARDS.includes(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= perKind(ctx))) || (Number(ctx.money) || 0) < (ctx.tacPrices?.[key] ?? cardPrice(key))) return null;
   return { type: 'fortSel', key };
 }

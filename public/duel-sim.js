@@ -1,7 +1,7 @@
 // duel-sim.js - the duel simulator (Bene 22.12.2026): two armies of free choice, with the faction and the researches of each side, fight in the empty room by the real rules (rt.js, sim.js).
 // Pure rules, no DOM and no three: the page (duel-view.js) shows one fight on the stage of unit-stage.js; `Series` plays many fights without a picture for balancing.
 import { createRt, rtApply, rtStep, spawnOf, RT, TACTICS } from './rt.js';
-import { REK, UNIT_CARDS, FORT_CARDS, unitOpen, unitPrice, unitChips, unitScrap, cardPrice } from './rt-cards.js';
+import { REK, UNIT_CARDS, FORT_CARDS, unitOpen, tacOpen, unitPrice, unitChips, unitScrap, cardPrice } from './rt-cards.js';
 import { nodesOf } from './research-tree.js';
 import { simUnit, statsFor, UNITS, BODY, EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 
@@ -33,11 +33,14 @@ export function cleanSetup(s) {
     const q = s.sides[i] ?? {}, fac = q.fac === null || ['aegis', 'cartel', 'krasny', 'freedom'].includes(q.fac) ? q.fac : d.sides[i].fac, units = {}, tac = {}; let all = 0, res = {};
     for (const k of duelCards(fac)) { const n = Math.min(DUEL.perCard, DUEL.perTeam - all, Math.max(0, Math.floor(+q.units?.[k] || 0))); if (n > 0) { units[k] = n; all += n; } }
     for (const n of duelNodes(fac)) if (q.res?.[n.k] && !res[n.k]) res = toggleResearch(res, n.k, fac);
-    for (const k of TACTICS) { const n = Math.min(DUEL.perTac, Math.max(0, Math.floor(+q.tac?.[k] || 0))); if (n) tac[k] = n; }
+    for (const k of duelTacs(fac)) { const n = Math.min(tacMax(k), Math.max(0, Math.floor(+q.tac?.[k] || 0))); if (n) tac[k] = n; }
     return { fac, units, res, tac };
   }) };
 }
 export const countOf = (side) => Object.values(side.units).reduce((a, n) => a + n, 0);
+/** The strikes a side may call in, and how many of one (the atom bomb: one per match, as in the real rules). */
+export const duelTacs = (fac) => TACTICS.filter((k) => tacOpen(k, fac));
+export const tacMax = (k) => (k === 'nuke' ? 1 : DUEL.perTac);
 /** How often a side calls in tactical strikes. */
 export const tacsOf = (side) => Object.values(side.tac ?? {}).reduce((a, n) => a + n, 0);
 /** A duel can start: both sides bring units or strikes, and at least one of them units. */
@@ -48,14 +51,14 @@ export function costOf(side) {
   const c = { money: 0, chips: 0, scrap: 0, res: 0, tac: 0 };
   for (const [k, n] of Object.entries(side.units)) { c.money += n * priceOf(k, side); if (UNIT_CARDS.includes(k)) { c.chips += n * unitChips(k, side.fac, side.res); c.scrap += n * unitScrap(k, side.fac, side.res); } }
   for (const n of duelNodes(side.fac)) if (side.res[n.k]) c.res += n.c;
-  for (const [k, n] of Object.entries(side.tac ?? {})) for (let i = 0; i < n; i++) c.tac += Math.round(cardPrice(k) * (k === 'nuke' || k === 'gunship' ? RT.tacGrow ** i : 1)); // as tacPrice in rt.js
+  for (const [k, n] of Object.entries(side.tac ?? {})) for (let i = 0; i < n; i++) c.tac += Math.round(cardPrice(k) * (k === 'gunship' ? RT.tacGrow ** i : 1)) + (k === 'nuke' ? RT.buildCost.silo : 0); // as tacPrice in rt.js; the bomb with its silo
   return c;
 }
 
 /** Puts both armies on the field: the short ranges in front, the long ones behind, emplacements in the first row. swap: side 0 starts on the right (to take out any advantage of a side of the field). */
 export function setUp(setup, seed = 1, swap = false) {
   const sides = swap ? [setup.sides[1], setup.sides[0]] : setup.sides, b = createRt(seed, { factions: sides.map((s) => s.fac), city: false, houses: false });
-  b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
+  b.units = []; b.gnss = [true, true]; b.silo = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
   b.research = sides.map((s) => ({ ...s.res }));
   const men = [];
   for (const team of [0, 1]) {

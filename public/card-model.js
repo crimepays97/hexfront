@@ -194,7 +194,7 @@ const EXTRA = {
 };
 for (const [k, make] of Object.entries(RESEARCH)) EXTRA['r_' + k] = () => ({ o: make(), fit: 0.74, turn: 0.28 });
 let artFac = null; // faction of the pictured buildings (set by portrait)
-for (const key of ['oil', 'chip', 'lab', 'sat', 'meth', 'fact', 'air', 'hq']) EXTRA[key] = () => { const s = siteModel(key, artFac); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };
+for (const key of ['oil', 'chip', 'lab', 'sat', 'meth', 'fact', 'air', 'hq', 'silo']) EXTRA[key] = () => { const s = siteModel(key, artFac); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };
 
 /** opts.w / opts.h: canvas size in css pixels (default the pop of a card); opts.stage: a stage on the end screen: soldiers look from side to side, the loop ends and frees the context once the canvas has left the page. */
 export function createCardModel(opts = {}) {

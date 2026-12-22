@@ -10,7 +10,7 @@ import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { HQ_AT, estatePts } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
-import { cardPrice, chipPrice, needsJunta, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { cardPrice, chipPrice, needsJunta, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, siloOpen, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -50,15 +50,14 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 10_000, fact: 250_000, air: 250_000 }, buildCostCheap: 150_000, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 10_000, fact: 250_000, air: 250_000, silo: 500_000 }, buildCostCheap: 150_000, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
   methUpkeep: [0, 500, 1500, 5000], // $/s the drug lab costs to run on level 1, 2, 3 (Bene 19.12.2026, replaces the 15,000 $/s income)
   methCost: [0, 500_000, 1_200_000], methMax: 3, // upgrade to level 2 and 3
   shardTicks: [0, 300, 150, 75], // one diamond shard every 5 s on level 1, twice as fast on 2 and again on 3
   shardValue: 10_000, shardCarry: 10, // a shard pays 10,000 $ when the smuggler gets through; one smuggler takes up to 10 along
   strikeCool: 60 * 60,
-  tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
+  tacGrow: 1.5, // gunship: every use makes the next one of this side 50 % dearer (tacPrice)
   gunCool: 90 * 60, // ticks between two gunships of a team
-  nukeCool: 180 * 60, // ticks between two atom bombs of a team
   empCool: 60 * 60,
   // research center: every research is bought once per team, takes researchTicks and then works, also on units already in the field
   researchTicks: 20 * 60,
@@ -78,7 +77,7 @@ export const RT = {
 };
 
 /** The fixed building sites in the yard behind the barracks: `back` behind the own end line, `side` seen from the own end. */
-export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 }, meth: { back: 720, side: 0 } };
+export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 }, meth: { back: 720, side: 0 }, silo: { back: 720, side: 540 } }; // the silo stands on the plot of the former research centre
 /** The buildings of the yard are drawn this much larger than their kit sizes (looks only). */
 export const YARD_SCALE = 1.5;
 export { HQ_AT }; // the head quarters of the faction (base-hq.js), between the yard and the weapons factory
@@ -161,10 +160,12 @@ const newStats = () => ({
   bought: [{}, {}], spawned: [{}, {}], placed: [{}, {}], byCard: [{}, {}],
   hired: [0, 0], smug: [0, 0], smugPay: [0, 0], extorted: [0, 0], income: [0, 0], oilSales: [0, 0], oilSold: [0, 0], oilMade: [0, 0], oilUsed: [0, 0], given: [0, 0], gnssPaid: [0, 0],
 });
-/** What the next gunship or atom bomb costs this side: the card price, times RT.tacGrow for every one it has already called in. */
 /** The four tactical strikes; each side takes two of them into the match (`opts.tactics`, chosen after the faction). */
 export const TACTICS = ["strike", "emp", "gunship", "nuke"];
-export const tacPrice = (b, team, key) => Math.round(cardPrice(key) * RT.tacGrow ** (b?.st?.placed?.[team]?.[key] ?? 0));
+/** Why this side cannot launch the atom bomb: "silo" (no missile silo yet), "used" (one per match), "" = ready (Bene 22.12.2026, V585). */
+export const nukeBlock = (b, team) => (!b.silo?.[team] ? "silo" : b.nukeAt[team] >= 0 ? "used" : "");
+/** What the next gunship costs this side: the card price, times RT.tacGrow for every one it has already called in. */
+export const tacPrice = (b, team, key) => Math.round(cardPrice(key) * (key === 'gunship' ? RT.tacGrow ** (b?.st?.placed?.[team]?.[key] ?? 0) : 1)); // the bomb flies once, its price stands
 const bumpKey = (arr, team, key, n = 1) => arr.map((o, i) => (i === team ? { ...o, [key]: (o[key] ?? 0) + n } : o));
 const bumpNum = (arr, team, n) => arr.map((v, i) => (i === team ? v + n : v));
 /** Adds what a unit that leaves the match did (damage, kills, lost) to the totals of its card. */
@@ -220,6 +221,7 @@ export function createRt(seed, opts = {}) {
   b.series = []; // one sample every RT.sampleTicks ticks for the graphs of the statistics page (sample())
   b.lab = [false, false];
   b.sat = [false, false];
+  b.silo = [false, false]; // the missile silo: without it no atom bomb (Terra Firma and Krasny Vektor)
   b.meth = [false, false]; // the drug lab of the Cartel
   b.methLv = [0, 0]; b.shards = [0, 0]; // its level and the diamond shards in store (exclusive to the Cartel)
   b.factLv = [0, 0]; // level of the weapons factory, 0 = not built
@@ -415,6 +417,7 @@ function applyOne(b, team, a) {
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, a.key, 1) };
     return null;
   }
+  if (TACTICS.includes(a?.type) && !tacOpen(a.type, b.factions?.[team])) return "faction";
   if (TACTICS.includes(a?.type) && b.tactics?.[team] && !b.tactics[team].includes(a.type)) return "tactic"; // not one of the two chosen strikes
   if (a?.type === "strike") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
@@ -441,7 +444,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "nuke") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
-    if (b.tick - b.nukeAt[team] < coolOf(b, team, RT.nukeCool)) return "cool";
+    if (nukeBlock(b, team)) return nukeBlock(b, team);
     if (b.money[team] < tacPrice(b, team, "nuke")) return "money";
     b.nukeAt = b.nukeAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
     b.money[team] -= tacPrice(b, team, "nuke");
@@ -489,6 +492,7 @@ function applyOne(b, team, a) {
     if (a.key === "lab") return "bad"; // the research center is gone (Bene 18.12.2026)
     if (!Object.hasOwn(YARD, a.key) && a.key !== "fact" && a.key !== "air") return "bad";
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
+    if (a.key === "silo" && !siloOpen(b.factions?.[team], b.tactics?.[team])) return tacOpen("nuke", b.factions?.[team]) ? "tactic" : "faction";
     if (a.key === "chip" && (b.factions?.[team] === "freedom" || b.factions?.[team] === "cartel" || b.factions?.[team] === "krasny")) return "faction"; // the Rebels collect scrap, the Cartel and Krasny Vektor have no microchips at all (Bene 19.12.2026)
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
     const price = a.key === "oil" ? RT.oilCost[0] : buildPrice(b, team, a.key);
@@ -997,7 +1001,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], methLv: [...b.methLv], shards: [...b.shards], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], methLv: [...b.methLv], shards: [...b.shards], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], silo: [...(b.silo ?? [false, false])], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }], qlog: [[...(b.qlog?.[0] ?? [])], [...(b.qlog?.[1] ?? [])]],
   };
   p.pv = true; // preview: orders that would write into shared unit objects (tac) only check

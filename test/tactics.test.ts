@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createRt, rtApply, TACTICS } from "../public/rt.js";
 
-const rich = (tactics?: (string[] | null)[]) => { const b: any = (createRt as any)(7, { houses: false, tactics }); b.money = [9e9, 9e9]; return b; };
+const rich = (tactics?: (string[] | null)[]) => { const b: any = (createRt as any)(7, { houses: false, tactics }); b.money = [9e9, 9e9]; b.silo = [true, true]; return b; };
 const fire = (b: any, team: number, type: string) => (rtApply as any)(b, team, type === "gunship" ? { type } : { type, x: 3000, y: 800 });
 
 describe("tactical strikes: two of four", () => {

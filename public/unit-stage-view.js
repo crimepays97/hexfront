@@ -22,15 +22,15 @@ function statsHtml(key, tip, t, lang) {
 }
 /** The numbers of a tactical strike, straight from the rules. */
 function tacHtml(key, lang) {
-  const de = lang === 'de', n = (v) => v.toLocaleString(de ? 'de-DE' : 'en-US'), s = (v) => n(Math.round(v * 10) / 10) + ' s', L = (a, b) => (de ? a : b), G = GUNSHIP.guns, cool = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool, nuke: RT.nukeCool }[key] / 60;
+  const de = lang === 'de', n = (v) => v.toLocaleString(de ? 'de-DE' : 'en-US'), s = (v) => n(Math.round(v * 10) / 10) + ' s', L = (a, b) => (de ? a : b), G = GUNSHIP.guns, cool = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool }[key] / 60;
   const big = { strike: [[L('Bomben', 'Bombs'), STRIKE.bombs], [L('Schaden je Bombe', 'Damage per bomb'), n(STRIKE.dmg)], [L('Radius', 'Radius'), n(STRIKE.r)]],
     emp: [[L('Tempo der Gegner', 'Enemy speed'), '−' + Math.round((1 - EMP.slow) * 100) + ' %'], [L('Dauer', 'Duration'), s(EMP.secs)], [L('Radius', 'Radius'), n(EMP.r)]],
     gunship: [[L('Dauer', 'Duration'), s(GUNSHIP.secs)], [L('Leichtes Geschütz', 'Light gun'), `${G[0].rounds} × ${n(G[0].dmg)}`], [L('Schweres Geschütz', 'Heavy gun'), n(G[1].dmg)]],
     nuke: [[L('Schaden', 'Damage'), n(NUKE.dmg)], [L('Radius', 'Radius'), n(NUKE.r)], [L('Druckwelle', 'Blast wave'), n(NUKE.wave.r)]] }[key];
   const rest = { strike: [[L('Einschlag nach', 'Impact after'), s(STRIKE.from)]], emp: [[L('Wirkt nach', 'Works after'), s(EMP.delay)]], gunship: [[L('Radius leicht / schwer', 'Radius light / heavy'), `${G[0].r} / ${G[1].r}`]],
     nuke: [[L('Einschlag nach', 'Impact after'), s(NUKE.delay)], [L('Druckwelle tötet unter', 'Blast wave kills below'), n(NUKE.wave.kill) + ' HP'], [L('Strahlung', 'Radiation'), `${Math.round(NUKE.hurt * 100)} % HP/s, ${s(NUKE.secs)}`], [L('Trifft auch eigene', 'Hits your own too'), L('ja', 'yes')]] }[key];
-  if (key === 'gunship' || key === 'nuke') rest.push([L('Jeder weitere Einsatz', 'Every further use'), '+' + Math.round((RT.tacGrow - 1) * 100) + ' %']);
-  rest.push([L('Abklingzeit', 'Cooldown'), s(cool)]);
+  if (key === 'gunship') rest.push([L('Jeder weitere Einsatz', 'Every further use'), '+' + Math.round((RT.tacGrow - 1) * 100) + ' %']);
+  rest.push(...(cool ? [[L('Abklingzeit', 'Cooldown'), s(cool)]] : [[L('Einsätze je Spiel', 'Uses per match'), 1], [L('Braucht Raketensilo', 'Needs missile silo'), n(RT.buildCost.silo) + ' $']]));
   return `<div class="sg-pr"><b>${n(cardPrice(key))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
 /** Opens the show for `key`; `list`: the units of the same page to leaf through; `done(key)` after closing. */

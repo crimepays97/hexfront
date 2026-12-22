@@ -34,7 +34,7 @@ export const SHOW = {
   /** A strike on enemies in the empty room; the fight goes by the real rules, only the enemies neither move (except under the EMP) nor shoot. */
   startTac(key) {
     const c = STAGE_TAC[key], x = RT.w / 2, y = RT.h / 2, b = createRt(11 + SHOW.n, { factions: [null, null], city: false, houses: false });
-    b.units = []; b.gnss = [true, true]; b.money = [9e9, 9e9]; b.oil = [9e5, 9e5];
+    b.units = []; b.gnss = [true, true]; b.silo = [true, true]; b.money = [9e9, 9e9]; b.oil = [9e5, 9e5];
     SHOW.foes = c.foes.map(([k, dx, dy]) => { const u = simUnit(b, { id: b.nid++, ...spawnOf(k), team: 1, x: x + dx, y: y + dy }, 1.4); u.card = k; b.units.push(u); return u; });
     SHOW.pinned = c.march ? [] : SHOW.foes; for (const f of SHOW.foes) { f.px = f.x; f.py = f.y; }
     SHOW.me = SHOW.foes[0]; SHOW.b = b; SHOW.key = key; SHOW.acc = 0; SHOW.n++; SHOW.due = false; SHOW.frame = { x, y, r: c.r, up: c.up };

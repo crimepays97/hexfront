@@ -23,18 +23,18 @@ const room = async (g) => { const a = client(g, "A"), b = client(g, "B"); await 
   assert.ok(a.last.tacEnd > Date.now() - 1000);
   a.send({ type: "tactics", keys: ["strike", "strike"] }); a.send({ type: "tactics", keys: ["strike", "bogus"] }); a.send({ type: "tactics", keys: ["strike"] });
   await new Promise((r) => setTimeout(r, 300)); assert.equal(a.last.ph, "tac"); ok("invalid choices ignored");
-  a.send({ type: "tactics", keys: ["nuke", "emp"] }); await new Promise((r) => setTimeout(r, 300)); assert.equal(a.last.ph, "tac"); assert.equal(a.last.tacPicked[a.seat], true);
+  a.send({ type: "tactics", keys: ["strike", "emp"] }); await new Promise((r) => setTimeout(r, 300)); assert.equal(a.last.ph, "tac"); assert.equal(a.last.tacPicked[a.seat], true);
   b.send({ type: "tactics", keys: ["gunship", "strike"] });
   await a.until(() => a.last.ph === "play");
-  assert.deepEqual(a.last.tactics[a.seat], ["nuke", "emp"]); assert.deepEqual(a.last.tactics[b.seat], ["gunship", "strike"]); ok("match starts with the chosen strikes");
+  assert.deepEqual(a.last.tactics[a.seat], ["strike", "emp"]); assert.deepEqual(a.last.tactics[b.seat], ["gunship", "strike"]); ok("match starts with the chosen strikes");
 }
 // 2: one does not choose -> two by lot after 15 s
 {
   const [a, b] = await room("tc2" + tag);
   a.send({ type: "faction", faction: "cartel" }); b.send({ type: "faction", faction: "krasny" });
   await a.until(() => a.last.ph === "tac");
-  a.send({ type: "tactics", keys: ["emp", "nuke"] });
+  a.send({ type: "tactics", keys: ["emp", "strike"] });
   await a.until(() => a.last.ph === "play", 20000);
-  assert.deepEqual(a.last.tactics[a.seat], ["emp", "nuke"]); const t = a.last.tactics[b.seat]; assert.equal(t.length, 2); assert.notEqual(t[0], t[1]); ok("draw by lot after the timer");
+  assert.deepEqual(a.last.tactics[a.seat], ["emp", "strike"]); const t = a.last.tactics[b.seat]; assert.equal(t.length, 2); assert.notEqual(t[0], t[1]); ok("draw by lot after the timer");
 }
 process.exit(0);

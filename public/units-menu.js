@@ -1,6 +1,6 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js, card-model.js), so a new unit or a changed number shows up here by itself. German and English.
-import { UNIT_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
+import { UNIT_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
 import { RT } from './rt.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, loreHtml, logoSvg } from './factions.js';
 import { researchTree, drawLines } from './research-view.js';
@@ -16,21 +16,21 @@ import { openDuel } from './duel-view.js';
 const TEXT = {
   de: { back: 'Übersicht', pick: 'Wähle eine Fraktion, um ihre Einheiten und Forschungen zu sehen.', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', keysHint: 'Pfeiltasten ← → wechseln die Fraktion, Esc geht zurück', mouseHint: 'Mit der Maus auf eine Einheit zeigen: alle Werte, anklicken: Vorführung', allRes: 'Forschung für alle Fraktionen', title: 'Alle Einheiten', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
     gunship: () => `Flugzeug mit Bordwaffen: du steuerst ${GUNSHIP.secs ?? 30} s lang selbst das Feuer von oben. Jeder Einsatz macht den nächsten 50 % teurer.`,
-    nuke: () => `Schlägt nach 5 s ein: ${NUKE.dmg.toLocaleString('de')} Schaden im Radius ${NUKE.r}, auch an eigenen Einheiten. Die Druckwelle läuft ${NUKE.wave.r.toLocaleString('de')} weit: Häuser stürzen ein, Einheiten unter ${NUKE.wave.kill.toLocaleString('de')} HP sterben. Danach verstrahlt. Jeder Einsatz macht den nächsten 50 % teurer.` },
+    nuke: () => `Schlägt nach 5 s ein: ${NUKE.dmg.toLocaleString('de')} Schaden im Radius ${NUKE.r}, auch an eigenen Einheiten. Die Druckwelle läuft ${NUKE.wave.r.toLocaleString('de')} weit: Häuser stürzen ein, Einheiten unter ${NUKE.wave.kill.toLocaleString('de')} HP sterben. Danach verstrahlt. Braucht ein Raketensilo, nur einmal je Spiel.` },
   en: { back: 'Overview', pick: 'Pick a faction to see its units and research.', common: 'For everyone', commonSub: 'Emplacements and tactics', units: 'units', unit1: 'unit', keysHint: 'Arrow keys ← → switch faction, Esc goes back', mouseHint: 'Point at a unit to see all its numbers, click it for a demonstration', allRes: 'Research for every faction', title: 'All units', lock: 'Coming soon', research: 'Research', resAll: 'For every faction', resOwn: 'This faction only', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, armor, damage per shot, range.', hp: 'Health', armor: 'Armor', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips', scrap: 'scrap',
     gunship: () => `An armed plane: you aim its fire from above for ${GUNSHIP.secs ?? 30} s. Every use makes the next one 50% dearer.`,
-    nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The blast wave runs ${NUKE.wave.r.toLocaleString('en')} far: houses collapse, units below ${NUKE.wave.kill.toLocaleString('en')} HP die. The ground stays irradiated. Every use makes the next one 50% dearer.` },
+    nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The blast wave runs ${NUKE.wave.r.toLocaleString('en')} far: houses collapse, units below ${NUKE.wave.kill.toLocaleString('en')} HP die. The ground stays irradiated. Needs a missile silo, only once per match.` },
 };
 /** Every faction page has the same four blocks in the same order (Ben 19.12.2026): properties, units, own emplacements and buildings, research. The own block holds
  *  what only this faction can place: the emplacements of FORT_FACTION (Rebels: tunnel) plus EXTRA, buildings and helper units that have no unit card (Cartel: drug lab, boss SUV, boss hideout). */
-const EXTRA = { cartel: ['meth', 'bsv', 'bun'] };
+const EXTRA = { cartel: ['meth', 'bsv', 'bun'], aegis: ['silo'], krasny: ['silo'] };
 const OWN = {
-  de: { props: 'Eigenschaften', units: 'Einheiten', own: 'Eigene Befestigungen und Gebäude', none: 'Keine eigenen. Diese Fraktion setzt die Befestigungen unter „Für alle“.', commonNote: 'Das kann jede Fraktion setzen. Was nur eine Fraktion setzen darf (zum Beispiel der Tunnel von Nunca Voltar), steht auf ihrer Seite.', noCard: 'keine Karte', price: 'Preis', build: 'Bauzeit', level: 'Stufe', upg: 'Ausbau', shardUp: 'Splitter', tempo: 'Tempo', s: 's',
+  de: { props: 'Eigenschaften', units: 'Einheiten', own: 'Eigene Befestigungen, Gebäude und Schläge', none: 'Keine eigenen. Diese Fraktion setzt die Befestigungen unter „Für alle“.', commonNote: 'Das kann jede Fraktion setzen. Was nur eine Fraktion setzen darf (zum Beispiel der Tunnel von Nunca Voltar), steht auf ihrer Seite.', noCard: 'keine Karte', price: 'Preis', build: 'Bauzeit', level: 'Stufe', upg: 'Ausbau', shardUp: 'Splitter', tempo: 'Tempo', s: 's',
     meth: (v) => `Nur La Familia kann es bauen. Stellt Diamantensplitter her. Ein Schmuggler nimmt beim Erscheinen Splitter mit, jeder bringt beim Durchbruch ${v} $.`,
     bsv: 'Bringt den Boss mit seiner Leibwache zum nächsten Haus. Hat keine Karte: er steht von Beginn an mit dem Boss in der Hacienda und fährt auf deinen Befehl los. Im Hausbereich steigen alle aus.',
     bun: 'Sobald der Boss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt den Unterschlupf. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist.',
     hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, range: (n) => `+${n} Reichweite aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, oilMoney: (n) => `+${n} $/s je Stufe des Ölbohrturms`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks' },
-  en: { props: 'Properties', units: 'Units', own: 'Own emplacements and buildings', none: 'None of its own. This faction places the emplacements under “For everyone”.', commonNote: 'Every faction can place these. What only one faction may place (for example Nunca Voltar’s tunnel) is on that faction’s page.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
+  en: { props: 'Properties', units: 'Units', own: 'Own emplacements, buildings and strikes', none: 'None of its own. This faction places the emplacements under “For everyone”.', commonNote: 'Every faction can place these. What only one faction may place (for example Nunca Voltar’s tunnel) is on that faction’s page.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
     meth: (v) => `Only La Familia can build it. Makes diamond shards. A smuggler takes shards along when he appears, each one brings ${v} $ at the breakthrough.`,
     bsv: 'Takes the boss and his bodyguard to the nearest house. It has no card: it stands in the hacienda with the boss from the start and drives off on your order. Everyone gets out in the house area.',
     bun: 'As soon as the boss steps into his house he is no longer a unit: the house carries the hideout. The boss only dies when the hideout falls. Enemies only attack it when nothing else is near.',
@@ -136,21 +136,23 @@ export function openUnits(lang, back) {
   const row = (a, b) => `<div class="ct-row"><span>${a}</span><b>${b}</b></div>`;
   /** A card for what has no unit card: the drug lab, the boss SUV, the boss hideout. All numbers come from RT and UNITS. */
   const extraCard = (key) => {
-    const y = yardText(l), name = key === 'meth' ? y.meth : cardName(key, l);
+    const y = yardText(l), name = y[key] ? y[key] : cardName(key, l);
     let rows = '', foot = '';
     if (key === 'meth') {
       rows = row(o.build, RT.buildTicks / 60 + ' ' + o.s);
       for (let lv = 1; lv <= RT.methMax; lv++) rows += (lv > 1 ? row(`${o.upg} → ${o.level} ${lv}`, `${n(RT.methCost[lv - 1])} $`) : '') + row(`${o.level} ${lv}`, `${o.shardUp} ${n(RT.shardTicks[lv] / 60)} ${o.s} · ${n(RT.methUpkeep[lv])} $/s`);
       foot = `<b>${n(RT.buildCost.meth)} $</b>`;
+    } else if (key === 'silo') {
+      rows = row(o.build, RT.buildTicks / 60 + ' ' + o.s); foot = `<b>${n(RT.buildCost.silo)} $</b>`;
     } else {
       rows = row(statTag('hp', l, t.hp), n(UNITS[key].hp)) + (UNITS[key].s ? row(statTag('speed', l, o.tempo), n(UNITS[key].s)) : '');
       foot = `<span class="um-chips">${o.noCard}</span>`;
     }
-    return `<article class="um-c" data-k="${key}"><div class="um-pic"></div><div class="ct-name">${name}</div><div class="ct-desc">${key === 'meth' ? o.meth(n(RT.shardValue)) : o[key]}</div>${rows}<div class="um-foot">${foot}</div></article>`;
+    return `<article class="um-c" data-k="${key}"><div class="um-pic"></div><div class="ct-name">${name}</div><div class="ct-desc">${key === 'meth' ? o.meth(n(RT.shardValue)) : key === 'silo' ? y.siloWhat : o[key]}</div>${rows}<div class="um-foot">${foot}</div></article>`;
   };
-  const ownHtml = (p) => { const cards = [...FORT_CARDS.filter((k) => FORT_FACTION[k] === p).map(card), ...(EXTRA[p] || []).map(extraCard)]; return cards.length ? `<div class="um-og">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
+  const ownHtml = (p) => { const cards = [...FORT_CARDS.filter((k) => FORT_FACTION[k] === p).map(card), ...(EXTRA[p] || []).map(extraCard), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-og">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
   const pageHtml = (p) => {
-    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><p class="um-none">${o.commonNote}</p><div class="um-g">${FORT_CARDS.filter((k) => !FORT_FACTION[k]).map(card).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.map(card).join('')}</div>`;
+    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><p class="um-none">${o.commonNote}</p><div class="um-g">${FORT_CARDS.filter((k) => !FORT_FACTION[k]).map(card).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)

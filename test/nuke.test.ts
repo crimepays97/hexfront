@@ -7,7 +7,7 @@ import { NUKE } from "../public/sim.js";
 const run = (b: any, n: number) => { const ev: any[] = []; for (let i = 0; i < n; i++) rtStep(b, ev); return ev; };
 const spawned = () => {
   const b = createRt(1);
-  b.money = [5_000_000, 5_000_000];
+  b.money = [5_000_000, 5_000_000]; b.silo = [true, true];
   for (const team of [0, 1]) rtApply(b, team, { type: "queue", key: "ak", d: 1, n: 3 });
   run(b, RT.ticks + 1);
   return b;
@@ -19,7 +19,7 @@ describe("atom bomb", () => {
     const b = spawned(), [foe] = of(b, 1), before = b.money[0];
     expect(rtApply(b, 0, { type: "nuke", x: foe.x, y: foe.y })).toBeNull();
     expect(before - b.money[0]).toBe(1_000_000);
-    expect(rtApply(b, 0, { type: "nuke", x: 1, y: 1 })).toBe("cool");
+    expect(rtApply(b, 0, { type: "nuke", x: 1, y: 1 })).toBe("used");
     expect(run(b, NUKE.delay * 60 - 2).some((e) => e.k === "nukehit")).toBe(false);
     // whoever stands there when it goes off, friend or foe
     const [mine] = of(b, 0), [there] = of(b, 1);

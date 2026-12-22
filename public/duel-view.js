@@ -1,6 +1,6 @@
 // duel-view.js - the page of the duel simulator (rules: duel-sim.js, picture: the empty room of unit-stage.js): one panel per team (faction, units, researches), the fight in the middle, the result and the series below.
 import { SHOW } from './unit-stage.js';
-import { DUEL, duelCards, duelNodes, NO_EFFECT, COST_ONLY, toggleResearch, emptySide, cleanSetup, newSetup, canStart, countOf, costOf, setUp, tally, Series } from './duel-sim.js';
+import { DUEL, duelCards, duelTacs, tacMax, duelNodes, NO_EFFECT, COST_ONLY, toggleResearch, emptySide, cleanSetup, newSetup, canStart, countOf, costOf, setUp, tally, Series } from './duel-sim.js';
 import { cardName, cardPrice, TIER } from './rt-cards.js';
 import { cardTip } from './card-tip.js';
 import { TACTICS } from './rt.js';
@@ -42,7 +42,7 @@ export function openDuel(lang, done) {
   function draw(i, lists) {
     const s = setup.sides[i], p = box(i), c = costOf(s);
     if (lists) {
-      const cards = (list) => list.map((k) => `<div class="du-k" data-k="${k}" role="button" tabindex="0" aria-label="${plain(k)}"><i></i><b></b><span>${plain(k)}</span><em>${TIER[k] ? ROMAN[TIER[k]] : ''}</em><button type="button" class="du-m" tabindex="-1" aria-label="${t.minus}">−</button></div>`).join(''); p.querySelector('.du-un').innerHTML = cards(duelCards(s.fac)); p.querySelector('.du-ta').innerHTML = cards(TACTICS);
+      const cards = (list) => list.map((k) => `<div class="du-k" data-k="${k}" role="button" tabindex="0" aria-label="${plain(k)}"><i></i><b></b><span>${plain(k)}</span><em>${TIER[k] ? ROMAN[TIER[k]] : ''}</em><button type="button" class="du-m" tabindex="-1" aria-label="${t.minus}">−</button></div>`).join(''); p.querySelector('.du-un').innerHTML = cards(duelCards(s.fac)); p.querySelector('.du-ta').innerHTML = cards(duelTacs(s.fac));
       p.querySelector('.du-r').innerHTML = duelNodes(s.fac).map((n) => `<button type="button" data-r="${n.k}" class="${NO_EFFECT.has(n.k) ? 'du-0' : ''}"><span>${n.nm[l === 'de' ? 0 : 1]}</span><em>${ROMAN[n.t]}</em></button>`).join('');
       pictures();
     }
@@ -59,7 +59,7 @@ export function openDuel(lang, done) {
   }
   const change = (i, s, lists) => { setup = { ...setup, sides: setup.sides.map((o, j) => (j === i ? s : o)) }; draw(i, lists); stand(); };
   function add(i, k, d) {
-    if (TACTICS.includes(k)) { const s = setup.sides[i], n = Math.max(0, Math.min(DUEL.perTac, (s.tac[k] ?? 0) + d)), tac = { ...s.tac, [k]: n }; if (!n) delete tac[k]; if (n !== (s.tac[k] ?? 0)) change(i, { ...s, tac }); return; }
+    if (TACTICS.includes(k)) { const s = setup.sides[i], n = Math.max(0, Math.min(tacMax(k), (s.tac[k] ?? 0) + d)), tac = { ...s.tac, [k]: n }; if (!n) delete tac[k]; if (n !== (s.tac[k] ?? 0)) change(i, { ...s, tac }); return; }
     const s = setup.sides[i], had = s.units[k] ?? 0, n = Math.max(0, Math.min(DUEL.perCard, DUEL.perTeam - countOf(s) + had, had + d)), units = { ...s.units, [k]: n };
     if (!n) delete units[k];
     if (n !== had) change(i, { ...s, units });

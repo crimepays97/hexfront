@@ -10,6 +10,8 @@ const TRACKS = [
 ];
 /* the end of a match belongs to Frenemies: its piano outro runs from OUTRO.from to OUTRO.to (measured in the decoded file: from
    52.36 s on the drums are gone). The briefing loops what comes before, the closing scene (finale.js) puts the outro under its title. */
+/** The main menu, the lobby and the choices before a match always play this one, round and round (Bene 22.12.2026, V585). With the match the playlist starts from its top; the order of the list stays. */
+export const MENU_TRACK = 'Krasny 01';
 export const END_TRACK = 'Frenemies';
 export const OUTRO = { from: 52.36, to: 69.9, hold: 8 }; // hold: seconds the title of the closing scene stands; the track is started so that it ends with it (Bene 17.12.2026)
 const FADE = 0.8; // seconds of cross fade when the end of a match takes the radio over
@@ -18,7 +20,7 @@ const MASTER = 0.49; // the master peaks near 0 dB; this keeps the loudness of t
 
 export function createMusic() {
   let ac = null, master = null, quiet = null, quietTo = 0, started = false, level = 0, index = 0;
-  let src = null, trackGain = null, startedAt = 0, offset = 0, paused = false, run = 0, loopEnd = 0; // loopEnd > 0: the track turns round there
+  let src = null, trackGain = null, startedAt = 0, offset = 0, paused = false, run = 0, menuOn = false, turn = 0, loopEnd = 0; // turn: length after which the current track goes round (0: it ends); loopEnd > 0: the track turns round there
   const buffers = new Map(), listeners = new Set();
   let endTimer = 0;
   const apply = () => { if (master) master.gain.value = level * MASTER; };
@@ -58,13 +60,14 @@ export function createMusic() {
     trackGain.gain.value = t.gain;
     if (fade) { trackGain.gain.setValueAtTime(0, ac.currentTime); trackGain.gain.linearRampToValueAtTime(t.gain, ac.currentTime + fade); }
     src.connect(trackGain); trackGain.connect(master);
-    offset = Math.min(at + (moving ? ac.currentTime - asked : 0), (loopEnd || length) - 0.05);
+    turn = loopEnd || (menuOn && t.name === MENU_TRACK ? length : 0);
+    offset = Math.min(at + (moving ? ac.currentTime - asked : 0), (turn || length) - 0.05);
     startedAt = ac.currentTime - offset;
     src.onended = () => { if (me === run && !paused) next(); };
-    if (loopEnd) { src.loop = true; src.loopStart = from; src.loopEnd = from + loopEnd; src.start(0, from + offset); }
+    if (turn) { src.loop = true; src.loopStart = from; src.loopEnd = from + turn; src.start(0, from + offset); }
     else src.start(0, from + offset, length - offset);
     // the next track is fetched only shortly before this one ends (Ben 21.12.2026: no loading in advance; 3 to 4 MB each). A track that loops (the briefing) fetches none.
-    if (me === run && TRACKS.length > 1 && !loopEnd) setTimeout(() => me === run && load((index + 1) % TRACKS.length).catch(() => {}), Math.max(8, length - offset - 20) * 1000);
+    if (me === run && TRACKS.length > 1 && !turn) setTimeout(() => me === run && load((index + 1) % TRACKS.length).catch(() => {}), Math.max(8, length - offset - 20) * 1000);
     if (!endTimer && TRACKS.length > 1) endTimer = setTimeout(() => { const i = TRACKS.findIndex((x) => x.name === END_TRACK); if (i >= 0) load(i).catch(() => {}); }, 100000); // the closing scene needs the end track: ready after about 100 s of the match
     tell();
   }
@@ -87,6 +90,14 @@ export function createMusic() {
     if (paused) tell(); else play(at, FADE, moving);
   }
   return {
+    /** In the main menu (true) or in a match (false); only a change does anything. */
+    menu(on) {
+      if (on === menuOn) return;
+      menuOn = on; index = on ? TRACKS.findIndex((t) => t.name === MENU_TRACK) : 0; offset = 0; loopEnd = 0;
+      if (!started) return tell();
+      silence(FADE);
+      if (paused) tell(); else play(0, FADE);
+    },
     /** The match is over: Frenemies from the start, going round before the outro for as long as the briefing takes. */
     endBriefing() { cue(0, OUTRO.from, false); },
     /** The closing scene begins and its title comes in `lead` seconds: the last `hold` seconds of the piano outro play under it. */
@@ -108,7 +119,7 @@ export function createMusic() {
     /** Stops or goes on where it stopped. */
     toggle() {
       if (!started) return;
-      if (paused) { paused = false; play(offset); } else { offset = ac.currentTime - startedAt; if (loopEnd) offset %= loopEnd; paused = true; silence(); tell(); }
+      if (paused) { paused = false; play(offset); } else { offset = ac.currentTime - startedAt; if (turn) offset %= turn; paused = true; silence(); tell(); }
     },
     /** The next track (also while paused: it then waits for the button). */
     next() { if (started) next(); },

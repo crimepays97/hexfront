@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "raketensilo",
+      "status": "test",
+      "version": 585,
+      "created": "2026-12-25T13:00:00+01:00",
+      "updated": "2026-12-25T13:00:00+01:00",
+      "theme": "Taktik",
+      "icon": "🚀",
+      "title": "Raketensilo für die Atombombe, neue Menümusik",
+      "what": "Die Atombombe gibt es nur noch für Terra Firma und Krasny Vektor. Beide müssen dafür ein Raketensilo (500.000 $) bauen, die Rakete startet dann einmal je Spiel. Im Hauptmenü läuft immer Krasny 01.",
+      "try": "Bot-Spiel mit Terra Firma oder Krasny Vektor, Atombombe wählen, unter Gebäude das Silo bauen und die Bombe setzen: Im Hof steigt die Rakete auf. Danach ist die Karte gesperrt.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Die Bombe selbst kostet weiter 1.000.000 $ (von der KI so gelassen).",
+        "Das Silo erscheint nur, wenn man die Atombombe als Taktikschlag gewählt hat (von der KI gewählt).",
+        "La Familia und Nunca Voltar wählen zwei aus drei Schlägen.",
+        "Die Reihenfolge der Playlist ist unverändert."
+      ],
+      "commits": []
+    },
+    {
       "id": "action-bilder-gebaeude-taktik",
       "status": "test",
       "version": 584,
