@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "action-bilder-gebaeude-taktik",
+      "status": "test",
+      "version": 584,
+      "created": "2026-12-25T12:00:00+01:00",
+      "updated": "2026-12-25T12:00:00+01:00",
+      "theme": "Bedienung",
+      "icon": "🏭",
+      "title": "Action-Bilder für Gebäude, Befestigungen und Taktik",
+      "what": "Auch diese Karten zeigen jetzt eine Action-Szene statt Symbol und Name. Gebäude und besetzte Stellungen sehen bei jeder Fraktion anders aus.",
+      "try": "Ein Bot-Spiel starten, unten die Reiter Gebäude, Befestigungen und Taktik öffnen und über die Karten fahren. Mit jeder Fraktion einmal.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "45 Bilder, je rund 11 KB, aus den echten Modellen gerendert, Aufbau von der KI entworfen",
+        "Gunship, Atombombe und Hauptgebäude hatten kein Infofenster, das ist ergänzt"
+      ],
+      "commits": []
+    },
+    {
       "id": "einheiten-action-bilder",
       "status": "test",
       "version": 583,

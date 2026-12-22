@@ -29,8 +29,9 @@ const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.tec, 3: CARD_ICON.kol, 4: CARD
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
 /** The action scene behind a unit card or the worker card: public/img/card/<key>.webp, rendered by tools/faction-scenes/cards.mjs. */
-export const sceneUrl = (key) => `/img/card/${key}.webp`;
-export const sceneArt = (key) => `<span class="hb-art hb-scene" aria-hidden="true" style="background-image:url(${sceneUrl(key)})"></span>`;
+const OWN = new Set(['mor', 'mg', 'pak', 'camp', 'hq', 'oil', 'chip', 'sat', 'meth', 'fact', 'air']), DRAWN = new Set(['aegis', 'cartel', 'krasny', 'freedom']); // each faction has its own picture of these (its crew, its buildings); without one (tutorial) Terra Firma's
+export const sceneUrl = (key, faction) => `/img/card/${OWN.has(key) ? `${key}-${key === 'meth' ? 'cartel' : key === 'chip' || !DRAWN.has(faction) ? 'aegis' : faction}` : key}.webp`;
+export const sceneArt = (key, faction) => `<span class="hb-art hb-scene" aria-hidden="true" style="background-image:url(${sceneUrl(key, faction)})"></span>`;
 export const MONEY_UNITS = new Set(['erp', 'smu']); // cards of units that bring the player money (a worker has its own card in yard.js): they wear the green dollar
 export const usdMark = '<i class="hb-usd" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="u-c"/><circle cx="12" cy="12" r="8" class="u-r"/><path d="M12 5.2v1.9M12 16.9v1.9M15.2 9.3c-.4-1.200-1.600-1.800-3.200-1.800-1.900 0-3.100.9-3.100 2.300 0 3.200 6.400 1.600 6.400 4.700 0 1.500-1.300 2.500-3.300 2.500-1.800 0-3.100-.7-3.500-2" class="u-s"/></svg></i>';
 export function hotbar(ctx) {

@@ -1,7 +1,6 @@
 // yard.js - buildings in the yard behind the barracks: the two cards in the right menu and the window of a built building.
 // Pure HTML-string functions plus click functions, like hotbar.js. ctx = { lang, money, live, oil, oilLv, chip, rate, demand }.
-import { icon } from './tablet-icons.js';
-import { facMods, logoSvg } from './factions.js';
+import { facMods } from './factions.js';
 import { RT, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
 import { RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
@@ -21,7 +20,6 @@ export const yardText = (lang) => (lang === 'de' ? T.de : T.en);
 const dec2 = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de' : 'en');
 export const BUILDINGS = ['oil', 'chip', 'sat', 'meth', 'fact', 'air']; // 'fact' and 'air': vehicle factory and airfield, bought first except by the Cartel and the Rebels (the research centre is gone, Bene 18.12.2026)
-const ICONS = { oil: 'oil', chip: 'chip', lab: 'lab', sat: 'sat', meth: 'lab', fact: 'lab', air: 'airstrike' };
 const built = (c, key) => (key === 'oil' ? c.oilLv > 0 : !!c[key]);
 const price = (key, ctx) => (key === 'oil' ? RT.oilCost[0] : ctx?.prices?.[key] ?? RT.buildCost[key]);
 
@@ -44,13 +42,13 @@ export function yardbar(ctx) {
 /** The two building cards. Built ones open their window, the others are bought with one click. */
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
-  const hq = `<button type="button" class="hb-card hb-u hb-hq hb-on" data-hq="1" aria-label="${esc(t.hqName + ' · ' + t.hqSub)}"><span class="hb-art"></span><span class="hb-img">${logoSvg(ctx.faction)}</span><span class="hb-name">${esc(t.hqName)}</span><span class="hb-price">${esc(t.hqSub)}</span></button>`; // the head quarters stands first, set apart: opens the research (Ben 19.12.2026)
+  const hq = `<button type="button" class="hb-card hb-u hb-hq hb-on" data-hq="1" aria-label="${esc(t.hqName + ' · ' + t.hqSub)}">${sceneArt('hq', ctx.faction)}<span class="hb-price">${esc(t.hqSub)}</span></button>`; // the head quarters stands first, set apart: opens the research (Ben 19.12.2026)
   return hq + BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel') && (key !== 'chip' || (ctx.faction !== 'cartel' && ctx.faction !== 'krasny' && ctx.faction !== 'freedom'))).map((key) => { // the drug lab belongs to the Cartel alone
     const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key, ctx));
     const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : key === 'air' && has ? `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}` : key === 'fact' && has ? `${ctx.factLv || 1}/${RT.factMax}` : key === 'meth' && has ? `${ctx.methLv || 1}/${RT.methMax}` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'chip' ? t.level(ctx.chipLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key, ctx), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key, ctx) ? t.need : t.build;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" aria-label="${esc(`${t[key]} · ${under} · ${why}`)}">` +
-      `<span class="hb-art"></span><span class="hb-img">${icon(ICONS[key], { size: 26 })}</span><span class="hb-name">${esc(t[key])}</span><span class="hb-price">${under}</span></button>`;
+      `${sceneArt(key, ctx.faction)}<span class="hb-price">${under}</span></button>`;
   }).join('');
 }
 

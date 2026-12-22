@@ -142,6 +142,7 @@ describe("menus are separate", () => {
     const y = yardbar({ lang: "de", money: 1_000_000, live: true, oil: 0, oilLv: 0, chip: false, demand: 0 });
     expect(f).not.toContain("data-build");
     expect(f).not.toContain("Ölbohrturm");
+    expect(f + y).not.toContain("hb-name"); // pictures instead of names (V584)
     expect(y).toContain("Gebäude");
     expect(y).toContain('data-build="oil"');
     expect(y).not.toContain("data-card");
@@ -194,5 +195,26 @@ describe("card tip with research", () => {
     expect(up("kol", { kevlar: true })).toEqual([]);
     expect(up("kol", { stahl: true })).toEqual(["1.380"]); // heavy steel +15 % (the shared "armor" research is gone)
     expect(up("flame", { napalm: true }).length).toBe(2);
+  });
+});
+
+describe("card pictures (V584)", () => {
+  it("every card of the fortifications, tactics and buildings has its picture for every faction", async () => {
+    // @ts-ignore no type file
+    const { yardbar } = await import("../public/yard.js");
+    const { existsSync } = await import("node:fs");
+    for (const faction of ["aegis", "cartel", "krasny", "freedom", undefined]) {
+      const html = fortbar(ctx({ faction })) + tacbar(ctx({ faction })) + yardbar({ lang: "de", money: 1_000_000, live: true, oil: 0, oilLv: 0, chip: false, demand: 0, faction });
+      const urls = [...html.matchAll(/url\((\/img\/card\/[^)]+)\)/g)].map((m) => m[1]);
+      expect(urls.length).toBe((html.match(/<button/g) ?? []).length);
+      for (const u of urls) expect(existsSync("public" + u), u).toBe(true);
+    }
+    // the name left the card, so every card needs its hover window
+    // @ts-ignore no type file
+    const { cardTip, buildTip } = await import("../public/card-tip.js");
+    for (const l of ["de", "en"]) {
+      for (const k of ["mor", "mg", "pak", "camp", "wire", "tun", "tex", "strike", "emp", "gunship", "nuke"]) expect(cardTip(k, l), k).toContain("ct-name");
+      for (const k of ["hq", "oil", "chip", "sat", "meth", "fact", "air"]) expect(buildTip(k, l, {}), k).toContain("ct-name");
+    }
   });
 });

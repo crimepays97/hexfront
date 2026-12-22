@@ -1,6 +1,6 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, penOf } from './sim.js';
+import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, penOf, GUNSHIP, NUKE } from './sim.js';
 import { statIcon, statTag } from './stat-icons.js';
 import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK, UNIT_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
@@ -198,6 +198,8 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
   const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen', 'penVal');
   const armor = () => row(t.armor, fmt(s.armorVal, l), undefined, 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `${STRIKE.bombs} Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.` : `${STRIKE.bombs} bombs on the clicked area. Devastating against anything unarmored.`}</div>` + splash;
+  if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet 50 % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field without fog. ${RT.gunCool / 60} s cooldown, every further use costs 50 % more.`}</div>`;
+  if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis ${NUKE.r}, auch Eigenes. Die Druckwelle (${NUKE.wave.r}) tötet alles unter ${NUKE.wave.kill} HP. ${RT.nukeCool / 60} s Abklingzeit, jeder weitere Einsatz kostet 50 % mehr.` : `After ${NUKE.delay} s it destroys everything within ${NUKE.r}, your own units too. The blast wave (${NUKE.wave.r}) kills everything below ${NUKE.wave.kill} HP. ${RT.nukeCool / 60} s cooldown, every further use costs 50 % more.`}</div>`;
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
   const s = cardStats(key, research, faction), base = cardStats(key);
   if (!s) return '';
@@ -239,6 +241,7 @@ const B = {
 export function buildTip(key, lang, ctx = {}) {
   const l = lang === "de" ? "de" : "en", b = B[l], y = yardText(l);
   const row = (k, v) => `<div class="ct-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  if (key === "hq") return `<div class="ct-name">${esc(y.hqName)}</div><div class="ct-desc">${l === "de" ? "Klick öffnet die Forschung." : "Click to open the research."}</div>`;
   const name = (key === "worker" ? y.worker : y[key]);
   if (!name) return "";
   const head = `<div class="ct-name">${esc(name)}</div>`;
