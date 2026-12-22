@@ -51,25 +51,20 @@ SCENES.krasny = () => {
   return { scene, cam, grade: { tint: '#ff8a40', tintA: 0.3, bloom: 0.28 } };
 };
 
-SCENES.cartel = () => {
+SCENES.cartel = () => { // by day in front of the hacienda, in the same Miami pastel as the unit cards (Bene 22.12.2026)
   A.current.own = '#3c3c48'; A.current.enemy = '#6f747c';
-  const scene = A.base([[0, '#150a22'], [0.26, '#4a1a52'], [0.46, '#c0443c'], [0.6, '#f58a3a'], [0.68, '#ffc060'], [1, '#2a1a12']], '#c46a3a', 55, 210, '#ffc482', V(-18, 16, 14), ['#ffd2b0', '#3a2418', 1.05]);
-  A.ground(scene, { base: '#a07a4e', dark: '#5e4228', rough: 0.35 });
-  A.sprite(scene, A.glowTex, V(-30, 6, -120), 130, '#ff9a40', 0.8); A.sprite(scene, A.glowTex, V(-30, 6, -120), 28, '#fff2c0', 1);
-  A.ridge(scene, -150, 16, '#4a1c30', 180); A.ridge(scene, -105, 9, '#321422', 180, 12);
-  // hacienda
-  A.box(scene, 28, 7, 10, '#e6d2b0', 28, 0, -70); A.box(scene, 30, 1.6, 12, '#8a2a1a', 28, 7, -70); A.box(scene, 8, 11, 8, '#e6d2b0', 12, 0, -72); A.box(scene, 9, 1.5, 9, '#8a2a1a', 12, 11, -72);
-  for (let i = 0; i < 6; i++) A.box(scene, 2.2, 3.2, 0.4, '#2a1410', 18 + i * 4.2, 0, -64.6);
-  for (let i = 0; i < 9; i++) A.palm(scene, -50 + i * 13 + R(-3, 3), -58 - (i % 3) * 9, 9 + (i % 4) * 2, R(-0.25, 0.25));
- 
+  const scene = A.base([[0, '#8fd0e2'], [0.06, '#b9d6e6'], [0.13, '#ffc6d4'], [0.2, '#ffd8cc'], [1, '#ffd9c8']], '#ffdcd8', 90, 1600, '#fff0dc', V(-14, 26, 24), ['#ffffff', '#6a5a48', 1.35]);
+  A.ground(scene, { base: '#cf9379', dark: '#bb7f67', rough: 0 }).position.y = -0.02;
+  const K = 0.05, KIT = 0.0115, w = new THREE.Group(), mats = new Map(), nop = new Proxy({}, { get: () => () => {} }), front = 6.5;
+  window.__site.buildHq('cartel', { P: window.__site.parts(KIT), g: w, A: '#c9a24a', tm: 0, S: KIT, mat: (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true, color: '#ffd0d2' } : { color: c })).get(c), fx: nop, machine: () => {} });
+  w.scale.setScalar(K / KIT); w.rotation.y = -Math.PI / 2; w.position.set(0, -2.5 * K, -3); w.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(w); A.prune(w, (top, c) => c.z > front && top > 0.1 * K); A.BASES.push(w);
   // close-up: the boss and his Sicarios in front of the black car, money in the air (power, arrogance, menace)
-  const cam = A.stage(1.45, 0.205, 1250);
-  A.sprite(scene, A.glowTex, V(3, 7, -60), 60, '#ff9a60', 0.6);
-  A.pic(scene, 'bsv', 0.60, 14.2, { ang: 0.72 }); A.pic(scene, 'sol', 0.46, 4.7, { ang: 1.45, w: 'bos', ex: { tg: 0, rc: 0 } });
-  for (const [x, z, a] of [[0.19, 5.9, 1.2], [0.87, 6.0, 1.95], [0.10, 9.0, 1.0]]) A.pic(scene, 'sol', x, z, { ang: a, w: 'sic', ex: { tg: 0, rc: 0 } });
-  A.pic(scene, 'hal', 0.26, 34, { y: 4.1, ang: 0.6, mv: 100 }); A.pic(scene, 'nar', 0.31, 25, { ang: 0.9 });
-  for (let i = 0; i < 46; i++) bill(scene, V(R(-5, 5), R(1.6, 6), R(4, 16))); for (let i = 0; i < 30; i++) bill(scene, V(R(-9, 9), R(2, 9), R(-14, 4)));
-  return { scene, cam, grade: { tint: '#ff7a50', tintA: 0.28, bloom: 0.3 } };
+  const cam = A.stage(1.75, 0.18, 1250);
+  A.pic(scene, 'bsv', 0.66, 13.6, { ang: 0.72 }); A.pic(scene, 'sol', 0.46, 5.1, { ang: 1.45, w: 'bos', ex: { tg: 0, rc: 0 } });
+  for (const [x, z, a] of [[0.2, 6.3, 1.2], [0.84, 6.4, 1.95], [0.13, 9.4, 1.0]]) A.pic(scene, 'sol', x, z, { ang: a, w: 'sic', ex: { tg: 0, rc: 0 } });
+  A.pic(scene, 'hal', 0.25, 24, { y: 1.5, ang: 0.6, mv: 100 });
+  for (let i = 0; i < 40; i++) bill(scene, V(R(-5, 5), R(1.8, 6), R(4, 16)));
+  return { scene, cam, grade: { tint: '#ffc4d0', tintA: 0.14, bloom: 0.1, vig: 0.1, lift: 'brightness(1.06) contrast(1.04) saturate(1.08)' } };
 };
 
 SCENES.freedom = () => {
