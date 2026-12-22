@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 580,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "gfx", "de": "Fraktionswahl: Szenen neu aufgebaut, alle Einheiten ganz im Bild und nicht mehr hinter dem Text.", "en": "Faction choice: scenes rebuilt, every unit fully in view and no longer behind the text." },
+        { "k": "chg", "cat": "ui", "de": "Fraktionswahl: breitere Karten, Knopf „Wählen“ am unteren Rand.", "en": "Faction choice: wider cards, the choose button sits at the bottom edge." }
+      ]
+    },
+    {
       "v": 579,
       "date": "2026-12-23",
       "live": false,

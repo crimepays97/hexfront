@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "fraktions-szenen-ausschnitt",
+      "status": "test",
+      "version": 580,
+      "created": "2026-12-24T12:00:00+01:00",
+      "updated": "2026-12-24T12:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🎬",
+      "title": "Fraktionswahl: bessere Bildausschnitte",
+      "what": "Die vier Action-Szenen sind neu aufgebaut: Fahrzeuge und Hubschrauber stehen ganz im freien oberen Teil der Karte, zwei Soldaten neben dem Logo. Der Text liegt darunter auf dunklem Grund, die Karten sind breiter.",
+      "try": "Spiel gegen den Bot starten und die Fraktionswahl ansehen, auch in einem kleineren Fenster.",
+      "why": "Bene (22.12.2026): Einheiten waren abgeschnitten, die Szene schwer zu erkennen.",
+      "details": [
+        "Logo jetzt auch bei 1600 x 900 im goldenen Schnitt",
+        "Auswahl der Einheiten, Aufstellung und Licht von der KI gewählt"
+      ],
+      "commits": []
+    },
+    {
       "id": "logo-nunca-voltar",
       "status": "test",
       "version": 579,

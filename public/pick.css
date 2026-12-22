@@ -105,10 +105,6 @@
 #pick .fc-b[data-fac="cartel"] .fc-i .ti{color:#d9dbe0}
 /* V543 (Bene 22.12.2026): a battle scene of the faction's own units behind the whole card, from top to bottom (public/img/faction/*.jpg, made with tools/faction-scenes) */
 #pick .fc-b[data-fac]:not(.fc-lock){background-color:#0b0f14;background-size:cover;background-position:center top;background-repeat:no-repeat}
-#pick .fc-b[data-fac="aegis"]:not(.fc-lock){background-image:linear-gradient(180deg,rgba(6,12,16,.10) 0,rgba(6,12,16,.55) 38%,rgba(6,12,16,.8) 100%),url(/img/faction/aegis.webp)}
-#pick .fc-b[data-fac="cartel"]:not(.fc-lock){background-image:linear-gradient(180deg,rgba(8,6,12,.10) 0,rgba(8,6,12,.55) 38%,rgba(8,6,12,.8) 100%),url(/img/faction/cartel.webp)}
-#pick .fc-b[data-fac="krasny"]:not(.fc-lock){background-image:linear-gradient(180deg,rgba(14,6,4,.10) 0,rgba(14,6,4,.55) 38%,rgba(14,6,4,.8) 100%),url(/img/faction/krasny.webp)}
-#pick .fc-b[data-fac="freedom"]:not(.fc-lock){background-image:linear-gradient(180deg,rgba(14,10,6,.10) 0,rgba(14,10,6,.55) 38%,rgba(14,10,6,.8) 100%),url(/img/faction/freedom.webp)}
 #pick .fc-b[data-fac]:not(.fc-lock) .fc-p,#pick .fc-b[data-fac]:not(.fc-lock) .fc-s,#pick .fc-b[data-fac]:not(.fc-lock) .fc-t{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7)}
 /* V544: only the list of what is unique, no lore text (Bene 22.12.2026) */
 #pick .fc-u{gap:13px}
@@ -138,3 +134,19 @@
 /* V569 (Bene 23.12.2026): Fraktionsnamen aller Karten groesser und abgehoben (Kartell bleibt weiss) */
 #pick .fc-b:not([data-fac="cartel"]) .fc-n{color:color-mix(in srgb,var(--fc) 70%,#fff);font-size:clamp(19px,1.9vw,33px);font-weight:700;letter-spacing:.1em;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.8),0 0 18px color-mix(in srgb,var(--fc) 70%,transparent)}
 #pick .fc-b:not([data-fac="cartel"]) .fc-t{opacity:.9;font-size:clamp(12px,.95vw,15px);color:#fff}
+/* V580 (Bene 22.12.2026): wider cards, and the scene (units in the upper 45 % of the picture, tools/faction-scenes) stays clear there: it only gets dark where the text begins */
+#pick{padding-inline:clamp(8px,.8vw,20px)}
+#pick .fc-row,#pick .pk-top{width:min(2400px,100%)}
+#pick .fc-row{gap:clamp(6px,.6vw,12px)}
+#pick .fc-b{grid-row:span 5}
+#pick .fc-b[data-fac]:not(.fc-lock){--sc:8,10,14;--img:none;background-image:linear-gradient(180deg,rgba(var(--sc),0) 0,rgba(var(--sc),0) 30%,rgba(var(--sc),.5) 47%,rgba(var(--sc),.8) 62%,rgba(var(--sc),.88) 100%),var(--img)}
+#pick .fc-b[data-fac="aegis"]:not(.fc-lock){--sc:6,12,16;--img:url(/img/faction/aegis.webp)}
+#pick .fc-b[data-fac="cartel"]:not(.fc-lock){--sc:8,6,12;--img:url(/img/faction/cartel.webp)}
+#pick .fc-b[data-fac="krasny"]:not(.fc-lock){--sc:14,6,4;--img:url(/img/faction/krasny.webp)}
+#pick .fc-b[data-fac="freedom"]:not(.fc-lock){--sc:14,10,6;--img:url(/img/faction/freedom.webp)}
+@media (min-width:1101px){#pick .fc-b{gap:clamp(3px,.9vh,12px)}#pick .fc-u{gap:clamp(4px,1vh,13px)}#pick .fc-go{padding:clamp(6px,1.1vh,14px)}}
+#pick .pk-top{box-sizing:border-box;padding-inline:clamp(0px,1.2vw,28px)}
+#pick .fc-b:not([data-fac="cartel"]) .fc-logo{filter:drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 1px 5px rgba(0,0,0,.85)) drop-shadow(0 0 14px rgba(0,0,0,.6))}
+#pick .fc-b[data-fac="aegis"] .fc-logo{color:color-mix(in srgb,var(--fc) 72%,#fff)}
+/* one card below the other (phone): the logo moves under the units here too */
+@media (max-width:1100px){#pick .fc-b .fc-logo{margin-top:62%}}

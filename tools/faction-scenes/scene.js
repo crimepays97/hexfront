@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildUnit, poseUnit } from './models3d.js';
 import { current } from './colors.js';
 
-const W = 640, H = 1160;
+const W = 900, H = 1374, FOCAL = 965, HORIZON = 0.225; // V580: the horizon lies high in the picture: the units fill the free upper part of the card, below it is only ground for the text
 const q = new URLSearchParams(location.search);
 const rnd = (() => { let s = 12345; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
 const R = (a, b) => a + (b - a) * rnd();
@@ -120,6 +120,13 @@ function base(skyStops, fogCol, fogNear, fogFar, sunCol, sunPos, hemi) {
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); sun.shadow.bias = -0.0006; scene.add(sun);
   return scene;
 }
+/** Level camera at height h (z 26) with a shifted lens: the horizon sits at HORIZON of the picture height, uprights stay upright. */
+function stage(h = 2.7) { const full = 2 * (1 - HORIZON) * H, c = new THREE.PerspectiveCamera(2 * Math.atan(full / 2 / FOCAL) * 180 / Math.PI, W / full, 0.1, 600); c.setViewOffset(W, full, 0, full - H, W, H); c.position.set(0, h, 26); c.lookAt(0, h, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(true); return c; }
+/** Puts a unit at a place in the picture: fx = 0..1 across, d = distance from the camera. */
+const SEEN = [];
+function pic(scene, k, fx, d, o = {}) { const u = place(scene, k, { s: 10, x: (fx - 0.5) * W * d / FOCAL, z: 26 - d, ...o }); SEEN.push([k, u]); return u; }
+/** Where every unit lands in the picture (fractions of width and height): nothing may be cut off. */
+const report = (cam) => SEEN.splice(0).map(([k, u]) => { const b = [9, 9, -9, -9], v = V(0, 0, 0); u.group.traverseVisible((m) => { if (!m.isMesh || m.material?.transparent || !m.geometry?.attributes?.position) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).project(cam); const x = (v.x + 1) / 2, y = (1 - v.y) / 2; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } }); return k + ' x ' + b[0].toFixed(2) + '-' + b[2].toFixed(2) + ' y ' + b[1].toFixed(2) + '-' + b[3].toFixed(2); });
 function camera(pos, look, fov = 46) { const c = new THREE.PerspectiveCamera(fov, W / H, 0.1, 600); c.position.copy(pos); c.lookAt(look); return c; }
 
 /* ---------- finishing on a 2D canvas: bloom-ish glow, grading, vignette, grain ---------- */
@@ -134,7 +141,7 @@ function finish(grade) {
 
 /* ---------- the scenes ---------- */
 const SCENES = {};
-window.SCENES = SCENES; window.__api = { THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, W, H };
+window.SCENES = SCENES; window.__api = { THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, stage, pic, finish, renderer, V, R, current, lam, bas, W, H };
 await import('./_scene-defs.js?'+Date.now());
 
 const name = q.get('s');
@@ -142,5 +149,5 @@ if (name && SCENES[name]) {
   const { scene, cam, grade } = SCENES[name]();
   renderer.render(scene, cam); finish(grade); window.__done = name;
 }
-window.renderScene = (n) => { const { scene, cam, grade } = SCENES[n](); renderer.render(scene, cam); finish(grade); return document.getElementById('out').toDataURL('image/jpeg', 0.84); };
+window.renderScene = (n) => { const { scene, cam, grade } = SCENES[n](); window.__report = report(cam); renderer.render(scene, cam); finish(grade); return document.getElementById('out').toDataURL('image/png'); };
 
