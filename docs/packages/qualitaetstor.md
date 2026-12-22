@@ -1,5 +1,7 @@
 # Paket: Qualitätstor für neue Features (Fassung 2, 22.12.2026)
 
+> **Abgelöst (22.12.2026):** Diese Fassung gilt nicht mehr. Es gilt `CLAUDE.md`, Abschnitt „Neues und Änderungen im Spiel“. Alles darunter ist Verlauf.
+
 > **Ausgesetzt (22.12.2026):** Laut Bene mit Ben vereinbart: In der Kreativphase gelten vorerst keine Regeln vor dem Push auf `staging`. Der Abschnitt „Neues ins Spiel“ ist aus `CLAUDE.md` entfernt.
 
 ## Problem · Intent · Goal

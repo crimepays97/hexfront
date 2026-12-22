@@ -17,10 +17,10 @@ Kurz und messbar, keine Dauerläufe. Ergebnis als EINE Tabelle (Fraktion, Wert) 
 ## Spannweite statt Punktwert (21.12.2026)
 
 `tools/balance-check.mjs` misst je Fraktion drei Spielweisen (`POLICIES`: niedrig = 20 Arbeiter und Ölturm bis Stufe 3, mittel = 35 und Stufe 5, hoch = 50 und Stufe 7 mit OPEC-Forschung). Das Kartell wird in `tools/balance-report.mjs` aus den Konstanten gerechnet (ohne Haus nur Grundeinkommen, mit Boss und Erpressern bis zur Obergrenze von 96 Häusern). Gewollt: Boden und Decke jeder Fraktion liegen in derselben Größenordnung. Die Spielweisen sind Annahmen, keine Messung echter Partien.
-6. **Kleine Schritte.** Pro Runde höchstens etwa 10 bis 20 % je Wert und höchstens drei Werte; danach neu messen. Ein größerer Sprung braucht Begründung und die Zustimmung von Ben und Bene.
+6. **Kleine Schritte.** Pro Runde möglichst höchstens etwa 10 bis 20 % je Wert und höchstens drei Werte; danach neu messen. Größer oder mehr ist Stufe mittel (CLAUDE.md, „Neues und Änderungen im Spiel“): Folgen in drei Sätzen und Messung, keine Zustimmung vor dem Bau.
 7. **Stärkenprofil mitliefern.** Jede Balance-Auswertung zeigt je Fraktion die Stärke über die Spielphase (wenig bis viel Geld), je Bot-Stufe, und nennt, was Bots nicht prüfen können (Probespiele für Ben und Bene). Schwierigkeitsgrade der Fraktionen werden aus Wirtschaftsspannweite und Bot-Kompetenz-Leiter abgeleitet, nicht geschätzt.
 
 ## Kleine Schritte und Stärkenprofil (21.12.2026)
 
-1. **Kleine Schritte.** Pro Runde höchstens etwa 10 bis 20 % je Wert und höchstens drei Werte; danach neu messen. Ein größerer Sprung braucht Begründung und die Zustimmung von Ben und Bene.
+1. **Kleine Schritte.** Pro Runde möglichst höchstens etwa 10 bis 20 % je Wert und höchstens drei Werte; danach neu messen. Größer oder mehr ist Stufe mittel (CLAUDE.md, „Neues und Änderungen im Spiel“): Folgen in drei Sätzen und Messung, keine Zustimmung vor dem Bau.
 2. **Stärkenprofil mitliefern.** Jede Balance-Auswertung zeigt je Fraktion die Stärke über die Spielphase (wenig bis viel Geld), je Bot-Stufe, und nennt, was Bots nicht prüfen können (Probespiele für Ben und Bene). Schwierigkeitsgrade der Fraktionen werden aus Wirtschaftsspannweite und Bot-Kompetenz-Leiter abgeleitet, nicht geschätzt.

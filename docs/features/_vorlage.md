@@ -1,13 +1,19 @@
 # <Feature>  (Datei: docs/features/<karten-id>.md)
 
-## Antworten
-<!-- Die sechs Fragen aus CLAUDE.md, Antworten des Menschen woertlich. -->
+<!-- Für Karten der Stufe neu und gross. Die KI füllt das Blatt aus Code und Auftrag vor; kein Abschnitt bleibt leer.
+     Bei einem neuen Modus statt "Stark und schwach gegen" diese drei Abschnitte: "## Ablauf", "## Sieg", "## Gehört nicht dazu". -->
 
-## Urteil
-<!-- bauen / in Vorhandenes einbauen, mit Grund und Einwaenden der KI. -->
+## Zweck
+<!-- Wozu es da ist, in ein bis drei Sätzen. -->
 
-## Einpassung
-<!-- Vorbild aus anderen Spielen; benutzte Effekte/Modelle/Toene; was neu ist und warum; Werte neben Einheiten desselben Tiers. -->
+## Werte
+<!-- Preis, Dauer, Voraussetzung, Zahlen aus den Spielwerten, neben Vergleichbarem. -->
 
-## Spieltest
-<!-- Je Runde: was der Mensch gesehen hat, was ihn stoerte, was geaendert wurde. -->
+## Spielertext
+<!-- Was der Spieler liest, Deutsch und Englisch. -->
+
+## Stark und schwach gegen
+<!-- Wogegen es hilft und was es kontert. -->
+
+## Entscheidungen
+<!-- Was der Mensch entschieden hat und was "von der KI gewählt" ist. -->

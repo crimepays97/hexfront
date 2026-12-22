@@ -1,6 +1,6 @@
 # Checkliste: neue Mechanik, Folgen zuerst
 
-Vor dem Bau durchgehen, Antworten in eine Zeile je Frage ins Paket (`docs/packages/<paket>.md`) schreiben. Fehlt eine Antwort: als Frage an den Auftraggeber zurückgeben, nicht raten.
+Vor dem Bau durchgehen, Antworten in eine Zeile je Frage ins Paket (`docs/packages/<paket>.md`) schreiben. Die KI beantwortet sie selbst (Code lesen, rechnen); nur wichtige offene Punkte legt sie nach CLAUDE.md, „Neues und Änderungen im Spiel“, vor.
 
 1. **Lebenszyklus.** Was passiert beim Betreten, Bleiben, Verlassen? Und bei jedem Ende von außen: Das Gebäude stürzt ein, wird erobert, zerstört oder verkauft; die Einheit stirbt, flieht, wird umgeleitet, das Spiel endet? Beispiel: Einheiten besetzen ein Haus und schießen heraus: Was geschieht mit den Insassen, wenn das Haus einstürzt oder fällt?
 2. **Beteiligte.** Welche Einheiten dürfen, welche nicht, wie viele, was gilt für Fahrzeuge, Helden, Gegner, Luft, Hilfseinheiten?
