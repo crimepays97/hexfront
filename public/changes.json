@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "menuebilder-schule-bandshirt",
+     "status": "test",
+     "stufe": "klein",
+     "version": 598,
+     "created": "2026-12-22T21:05:00+01:00",
+     "updated": "2026-12-22T21:05:00+01:00",
+     "theme": "Grafik",
+     "icon": "🎓",
+     "title": "Zwei Menübilder: Hoodlums als Abschlussklasse und Sicario im Bandshirt",
+     "what": "Die Schule aus Benes Zeichnung (Schild, Ringstraße, roter Bau mit runder Glashalle) steht jetzt in 3D da, davor posieren dreizehn Hoodlums ohne Waffen mit schwarzen Absolventenhüten. Im zweiten Bild trägt ein Sicario vor der Hacienda ein schwarzes Shirt mit „FAMOUS 90s GRUNGE BAND“ in schmalen gelben Buchstaben.",
+     "try": "Hauptmenü öffnen und die Bilder durchlaufen lassen, die Reihenfolge ist zufällig.",
+     "why": "Wunsch von Bene (22.12.2026), das Schulbild nach seiner Vorlage.",
+     "details": [
+      "Statt der US-Flagge hängt die Flagge von La Familia am Mast.",
+      "Von der KI gewählt: Aufstellung und Posen der Klasse, das eigene Gesicht mit Dollar-Augen auf dem Shirt, Goldkette, Gewehr auf der Schulter, Geldscheine, Wagen und Wachen."
+     ],
+     "commits": []
+    },
+    {
      "id": "menue-knoepfe-player",
      "status": "test",
      "stufe": "klein",
