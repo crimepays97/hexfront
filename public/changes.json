@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "wiki-symbole",
+      "status": "test",
+      "version": 578,
+      "created": "2026-12-24T10:00:00+01:00",
+      "updated": "2026-12-24T10:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🔣",
+      "title": "Einheiten-Wiki: Symbole an den Zahlen",
+      "what": "Auf den Karten im Einheiten-Wiki stehen die Symbole für Leben, Panzerung, Schaden und Reichweite direkt neben ihrer Zahl statt am linken Rand.",
+      "try": "Hauptmenü, Einheiten, eine Fraktion öffnen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "gilt auch für Befestigungen und Gebäude"
+      ],
+      "commits": []
+    },
+    {
       "id": "vorfuehrraum-werte",
       "status": "test",
       "version": 577,

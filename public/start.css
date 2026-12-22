@@ -731,3 +731,7 @@ body.stage #start *,body.stage #units *,body.stage #hud *{visibility:hidden!impo
 #duel .du-tip .rv-li{display:block}#duel .du-w{margin-top:6px;color:#ffd23f}
 @media (max-width:1240px){#duel .du-p{width:230px;bottom:128px}#duel .du-u{grid-template-columns:1fr 1fr}#duel .du-hint{display:none}#duel .du-res{width:min(620px,calc(100vw - 500px))}#duel .du-tb,#duel .du-sh{grid-template-columns:1fr}}
 @media (max-width:760px){#duel .du-p{top:auto;bottom:120px;height:44vh;width:calc(50vw - 9px)}#duel .du-p[data-side="0"]{left:6px}#duel .du-p[data-side="1"]{right:6px}#duel .du-res{width:calc(100vw - 16px);max-height:34vh}#duel .du-bar{bottom:6px;gap:5px}#duel .du-bar button,#duel .du-bar label{padding:8px 9px;font-size:13px}}
+/* Wiki-Karten: das Symbol steht direkt neben seiner Zahl (Bene 22.12.2026) */
+#units .um-k>span,#units .um-c .ct-row:has(.si-t){justify-content:flex-end;align-items:center;gap:7px}
+#units .um-k>span em .si{margin-right:0}
+#units .um-c .ct-row:has(.si-t) .si{margin-right:0}
