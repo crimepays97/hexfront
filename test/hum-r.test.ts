@@ -12,11 +12,11 @@ const field = () => { const b: any = createRt(1, { factions: ["aegis", "krasny"]
 const put = (b: any, u: any) => { const s = simUnit(b, { id: b.nid++, y: 2500, ...u }, 0); b.units.push(s); return s; };
 
 describe("HUM-R", () => {
-  it("has the Tigr's numbers with 100 more health, half the oil and a price of 320,000", () => {
-    const { hp, fuel, c, ...rest } = UNITS.hmr, { hp: th, fuel: tf, c: _c, ...tigr } = UNITS.tgr;
+  it("has the Tigr's drive with 100 more health, twice the damage, range 800 and a price of 350,000", () => {
+    const { hp, fuel, c, d, r, ...rest } = UNITS.hmr, { hp: th, fuel: tf, c: _c, d: td, r: _r, ...tigr } = UNITS.tgr;
     expect(rest).toEqual(tigr);
-    expect([hp - th, fuel / tf]).toEqual([100, 0.5]);
-    expect([TIER.hmr, cardPrice("hmr"), chipPrice("hmr")]).toEqual([2, 320_000, 0]);
+    expect([hp - th, fuel / tf, d / td, r]).toEqual([100, 1, 2, 800]);
+    expect([TIER.hmr, cardPrice("hmr"), chipPrice("hmr")]).toEqual([2, 350_000, 0]);
   });
   it("belongs to Terra Firma only", () => {
     expect(["aegis", "krasny", "freedom", "cartel", "aurora", null].map((f) => unitOpen("hmr", f))).toEqual([true, false, false, false, false, false]);

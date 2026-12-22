@@ -68,6 +68,6 @@ describe("Krasny Vektor: no microchips, 50 % more oil on the units", () => {
       return oilDemand(b, 0);
     };
     expect(mk("krasny", "btr")).toBeCloseTo(8, 5);
-    expect(mk("aegis", "kol")).toBeCloseTo(1, 5); // the Aegis tank is unchanged
+    expect(mk("aegis", "kol")).toBeCloseTo(2, 5); // Terra Firma: double oil (Bene 22.12.2026)
   });
 });

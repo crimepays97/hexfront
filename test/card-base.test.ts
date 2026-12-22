@@ -43,8 +43,8 @@ describe("card tip", () => {
   });
   it("shows the base value in grey behind a changed one, and nothing otherwise", () => {
     expect(cardTip("kol", "de")).not.toContain("ct-base");
-    expect(cardTip("kol", "de", {}, "aegis")).toContain('<b class="ct-up">1.320 <i class="ct-base">(1.200)</i></b>');
-    expect(cardTip("kol", "de", { stahl: true })).toContain('<i class="ct-base">(1.200)</i>');
+    expect(cardTip("kol", "de", {}, "aegis")).toContain('<b class="ct-up">1.375 <i class="ct-base">(1.250)</i></b>');
+    expect(cardTip("kol", "de", { stahl: true })).toContain('<i class="ct-base">(1.250)</i>');
     expect(cardTip("flame", "de", { napalm: true })).toContain('<i class="ct-base">(5)</i>');
   });
 });

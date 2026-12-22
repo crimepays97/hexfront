@@ -31,7 +31,7 @@ export const unitOpen = (key, faction) => !UNIT_FACTION[key] || (faction ? UNIT_
  *  off: where the men stand behind the leader (forward is negative = behind, y sideways, field units). */
 export const REK = { ...REKGUN, off: [[0, 0], [-30, 26]], offWehr: [[0, 0], [-30, -26], [-30, 26]] };
 // card prices of the soldiers in the real-time match
-const SOLDIER_PRICE = { sic: 250_000, bos: 350_000, erp: 50_000, smu: 40_000, eli: 250_000, rsn: 110_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 110_000, mol: 100_000, rkt: 200_000, rpg: 150_000, grb: 30_000, flame: 180_000, gl: 100_000, snp: 130_000, snk: 200_000, jav: 250_000 };
+const SOLDIER_PRICE = { sic: 200_000, bos: 350_000, erp: 50_000, smu: 40_000, eli: 250_000, rsn: 110_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 110_000, mol: 100_000, rkt: 200_000, rpg: 150_000, grb: 30_000, flame: 180_000, gl: 100_000, snp: 200_000, snk: 200_000, jav: 250_000 };
 /** The Cartel's Tier III vehicles and artillery emplacements are only open with the research 'Narco-Junta' (Bene 19.12.2026); Pax Mafiosa is the other fork top and gives +5 order places instead. */
 export const JUNTA_GATE = new Set(['apc', 'shm', 'hal', 'mor']);
 export const needsJunta = (key, faction, res) => faction === 'cartel' && JUNTA_GATE.has(key) && !res?.junta;
@@ -53,7 +53,8 @@ export const RESEARCH_FACTIONS = Object.fromEntries(RESEARCH_KEYS.map((k) => [k,
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
 export function cardPrice(key) {
-  if (key === 'strike' || key === 'emp') return 250_000;
+  if (key === 'strike') return 150_000;
+  if (key === 'emp') return 100_000;
   if (key === 'gunship') return 1_500_000;
   if (key === 'nuke') return 1_000_000;
   if (SOLDIER_PRICE[key]) return SOLDIER_PRICE[key];

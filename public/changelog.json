@@ -2,6 +2,19 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 606,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "fight", "de": "Atombombe: Die Druckwelle macht jetzt 1.100 Schaden statt alles unter 1.000 Leben zu töten.", "en": "Atom bomb: the blast wave now deals 1,100 damage instead of killing everything below 1,000 health." },
+        { "k": "chg", "cat": "units", "de": "Luftschlag kostet 150.000, EMP 100.000.", "en": "Air strike costs 150,000, EMP 100,000." },
+        { "k": "chg", "cat": "units", "de": "HUM-R: doppelter Schaden, Reichweite 800, 350.000. K2-Volga lädt in 12 s.", "en": "HUM-R: double damage, range 800, 350,000. K2-Volga reloads in 12 s." },
+        { "k": "chg", "cat": "fac", "de": "Terra Firma: Fahrzeuge verbrauchen doppelt so viel Öl. Kampfpanzer 1.250 HP, Mastodon 1.300 Schaden.", "en": "Terra Firma: vehicles use twice the oil. Battle tank 1,250 HP, Mastodon 1,300 damage." },
+        { "k": "chg", "cat": "units", "de": "Sturmsoldat Reichweite 750, Panzerabwehr 1.100. Scharfschütze 200.000. Sanitäts-LKW 280.000, 700.", "en": "Assault trooper range 750, anti-tank 1,100. Sniper 200,000. Ambulance 280,000, range 700." },
+        { "k": "chg", "cat": "fac", "de": "La Familia: Biker 350 HP, 100.000. Sicario 200.000, 20 Schaden, 180 HP.", "en": "La Familia: biker 350 HP, 100,000. Sicario 200,000, 20 damage, 180 HP." }
+      ]
+    },
+    {
       "v": 605,
       "date": "2026-12-22",
       "live": false,

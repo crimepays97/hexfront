@@ -68,7 +68,7 @@ export function hullRoom(a, c) {
 }
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
-  kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 1000, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { fuel: 2, c: 500000, hp: 1250, d: 400, r: 1000, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // Zar (Tier III, Krasny Vektor only, after the T-90): the battle tank with 20 % more damage, a 15 % lower rate of fire (cd 3.5 / 0.85), 0.5 more oil, slower
   zar: { fuel: 8, c: 500000, hp: 1200, d: 480, r: 1000, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
@@ -83,7 +83,7 @@ export const UNITS = {
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
   // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
   // between `min` and `r`, and drives on only with the missile laid down again. Full damage within `inner`, falling to `edge` x d at `splash`.
-  vol: { fuel: 15, c: 1_170_000, hp: 900, d: 1000, r: 2100, min: 750, s: 40, cd: 20, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 600, inner: 200, edge: 0.4, z: 40, back: 50 } },
+  vol: { fuel: 15, c: 1_170_000, hp: 900, d: 1000, r: 2100, min: 750, s: 40, cd: 12, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 600, inner: 200, edge: 0.4, z: 40, back: 50 } },
   // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
   // Narco-Pickup (tier II, Cartel, Bene 18.12.2026): a white double-cab pickup that drives like the Technical (drift into the fight, `drive`), only with three guns: the passenger (the main weapon: Hoodlum's Uzi, range 650)
   // fires at its target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
@@ -98,22 +98,22 @@ export const UNITS = {
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   // DARIA-2 (Tier III, Terra Firma, draft: only in the unit wiki and the duel simulator, docs/features/daria-2.md): four Tomahawks one after the other, each follows its target.
   // look: sees only 1200 itself (x FOG_SIGHT); first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
-  dar: { fuel: 4, c: 620_000, hp: 800, d: 250, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 500, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
+  dar: { fuel: 8, c: 620_000, hp: 800, d: 250, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 500, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
   // HUM-R (Tier II, Terra Firma only, after an up-armoured Humvee with a remote weapon station, Bene 22.12.2026): the Tigr's numbers with 100 more health and half the oil; card 320,000.
-  hmr: { fuel: 1.5, c: 300_000, hp: 500, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
+  hmr: { fuel: 3, c: 330_000, hp: 500, d: 20, r: 800, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1550, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 900 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
   lob: { fuel: 15, c: 960_000, hp: 3000, d: 10, r: 900, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 5 }, // burn: extra oil per second while the flame runs
-  mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1100, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
+  mas: { fuel: 5, c: 1560000, hp: 3600, d: 1300, r: 1100, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
   tec: { fuel: 0.3, c: 130000, hp: 350, d: 12.5, r: 800, s: 110, cd: 0.15, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
-  bik: { fuel: 0.15, c: 70000, hp: 250, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
+  bik: { fuel: 0.15, c: 100000, hp: 350, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
   // Field ambulance (special unit of Aegis, docs/packages/spezialeinheiten-krasny-aegis-aurora.md): no weapon. Every own unit within r (vehicles and emplacements too) gets `heal` HP per second back
   // (`healStep`, never stacked). It follows the own army and stands in its middle (`supportStep`). `look`: how far it clears the fog (a truck sees little).
-  med: { fuel: 0.2, c: 150000, hp: 450, d: 0, r: 600, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 300 },
+  med: { fuel: 0.4, c: 280000, hp: 450, d: 0, r: 700, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 300 },
   // Radar truck (special unit of AURORA): no weapon. Its radar (public/radar.js) reaches r; a beam sweeps round and whatever enemy it crosses shows up as a ping for the owner, fog or not (drawing only).
   rad: { fuel: 0.2, c: 180000, hp: 350, d: 0, r: 1400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, radar: 1, look: 300 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
@@ -124,13 +124,13 @@ export const UNITS = {
   // Vostok-7 (Tier III, Krasny Vektor only, after the Mi-24): a gunship with a chin machine gun (10 every 0.1 s, ground and air, range 900) and two rocket pods:
   // every 5 s a volley of 4 rockets 0.15 s apart, alternately left and right, at the target in front of it (ground and air, range 900), each 125 with a splash of 100 (podStep).
   vos: { fuel: 10, c: 780000, hp: 900, d: 5, r: 900, s: 120, cd: 0.1, rad: 7, air: 1, crew: 2, pods: { n: 4, gap: 0.15, cd: 5, d: 125, splash: 100, inner: 30, edge: 0.4, speed: 1400, side: 11, out: 8, z: 60 } },
-  dro: { fuel: 1.5, c: 600000, hp: 650, d: 20, r: 750, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
+  dro: { fuel: 3, c: 600000, hp: 650, d: 20, r: 750, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
-  bmb: { fuel: 4, c: 1_970_000, hp: 1500, d: 0, r: 800, s: 350, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 300 },
+  bmb: { fuel: 8, c: 1_970_000, hp: 1500, d: 0, r: 800, s: 350, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 300 },
   // Mosquito minigun (Bene 18.12.2026): 15 rounds a second (every 4th tick, the pulse of the recording) with 5 damage = the old 20 x 3.75 = 75 a second; it must run up first (MINI).
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { fuel: 0.6, c: 480000, hp: 900, d: 5, r: 900, s: 85, cd: 1 / 15, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
+  mini: { fuel: 1.2, c: 480000, hp: 900, d: 5, r: 900, s: 85, cd: 1 / 15, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
@@ -143,7 +143,7 @@ export const UNITS = {
   tux: { c: 0, hp: 100, d: 0, r: 0, s: 0, immobile: 1, wire: 1, tunnel: 1, rad: 14, cd: 1 },
   camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
-  pak: { first: 1 /* takes a vehicle in range before any soldier (target) */, c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
+  pak: { first: 1 /* takes a vehicle in range before any soldier (target) */, c: 250000, hp: 675, d: 200, r: 1100, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
 /** Panzerung (Ben 21.12.2026): every vehicle (ground and air) takes this many points less damage per hit, but at least 1 (`damage`). Tier II = 5, Tier III = 10, Tier IV = 20 (TIER in rt-cards.js; a test checks the two agree).
  *  Everything not listed has 0: soldiers, emplacements, buildings, Tier I vehicles (Biker, Radar truck). NOT the same as the flag `armor` (= "is a vehicle": Javelin, Panzerfaust, PaK lock on to it). Shown on the card as `armorVal` (`cardStats`).
@@ -176,11 +176,11 @@ export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range.
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
-  ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
+  ak: { c: 50000, make: 15000, d: 15, r: 750, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
   // The Elite soldier of Krasny Vektor (tier II, after the Spetsnaz): a fast burst of three rounds of 20, 0.1 s apart, then a pause so that a burst comes every 1.5 s; ground and air.
   eli: { c: 200000, make: 60000, d: 28, r: 800, cd: 1.3, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 70, hp: 180 },
   // The Cartel's Sicario (tier II, Bene 19.12.2026): AK-47, a fast burst of three 15-damage rounds every second (0.1 s apart), range 750, 150 HP, speed 85; besides he throws a C4 charge at an enemy vehicle every 6 s (c4Step: it sticks, goes off 1 s later for 300).
-  sic: { c: 250000, make: 75000, d: 15, r: 750, cd: 0.8, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 85, hp: 150 },
+  sic: { c: 200000, make: 75000, d: 20, r: 750, cd: 0.8, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 85, hp: 180 },
   // The Cartel's Smuggler (tier I): a runner. He never stops or turns to fight; he runs for the enemy end and, used up there, pays SMUG.pay in cash (plus the usual tier points).
   // His pistol only fires on the move at whatever is in range.
   // The Cartel boss (tier II, 350.000, Bene 18.12.2026): armed like the Smuggler. Five Hoodlums (`esc`) always stand round him. He tries to move into a house his side holds; his guards surround it; after BOSS.secs in its area he has moved in
@@ -284,10 +284,10 @@ function falloutStep(b) {
     damage(b, o, o.mh * FALLOUT.hurt * 15 * DT, "nuke" + s.team, true);
   }
 }
-export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.07, wave: { r: 4500, speed: 2250, kill: 1000 } };
+export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.07, wave: { r: 4500, speed: 2250, dmg: 1100 } };
 /** The front of the blast wave, `t` seconds after the impact (Bene 22.12.2026): it starts at the edge of the fire and runs out to NUKE.wave.r. */
 export const nukeFront = (t) => NUKE.r + NUKE.wave.speed * t;
-/** The wave brings down every house it reaches and kills every unit, on both sides, that has less than NUKE.wave.kill health at that moment; the others stand it unhurt.
+/** The wave brings down every house it reaches and hits every unit, on both sides, once for NUKE.wave.dmg, flat: no armour, no falloff (Bene 22.12.2026).
  *  Houses fall every 6th tick only: each fall makes the paths of the town be found again. No state of its own: the front follows from the tick. */
 function nukeWave(b, s, since, ev) {
   const W = NUKE.wave, f = nukeFront(since * DT), last = f - W.speed * DT;
@@ -295,10 +295,11 @@ function nukeWave(b, s, since, ev) {
   const front = Math.min(f, W.r);
   if (since % 6 === 0 || f >= W.r) cityBlast(b, s.x, s.y, front, Infinity, ev, true);
   for (const o of b.units) {
-    if (o.dead || o.home || o.hp >= W.kill) continue;
+    if (o.dead || o.home || o.nw === s.tick * 4 + s.team) continue; // once per bomb: the bands of two ticks overlap
     const d = len(o.x - s.x, o.y - s.y);
     if (d > front || d < last - 10) continue; // 10: whoever runs towards the front must not slip through between two ticks
-    damage(b, o, NUKE.dmg, "nuke" + s.team, true);
+    o.nw = s.tick * 4 + s.team;
+    damage(b, o, W.dmg, "nuke" + s.team, true);
     if (o.hp <= 0) o.blown = { x: s.x, y: s.y, nuke: 1 };
   }
 }

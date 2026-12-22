@@ -93,7 +93,7 @@ const DESC = {
     apc: 'Schützenpanzer aus bestochenem Militär: Kette, Dach-MG gegen Boden und Luft, hält mehr aus als ein Jeep.',
     shm: 'Kampfpanzer aus bestochenem Militär (Sherman-Bauart): schwere Granate, nur gegen Boden.',
     hal: 'Hubschrauber aus bestochenem Militär: schnell, MG-Salven gegen Boden und Luft.',
-    hmr: 'Gepanzerter Geländewagen mit ferngesteuertem MG auf dem Dach: trifft Boden- und Luftziele, braucht wenig Öl.',
+    hmr: 'Gepanzerter Geländewagen mit ferngesteuertem MG auf dem Dach: trifft Boden- und Luftziele.',
     tgr: 'Allzweck-Jeep mit MG auf dem Dach: trifft Boden- und Luftziele.',
     dar: 'Mobiler Werfer für vier Tomahawk-Raketen: hält an, richtet die Rohre auf und trifft einzelne Ziele am Boden und in der Luft aus großer Ferne. Wehrlos unter 750 und beim Nachladen.',
     vol: 'Scud-Werfer: richtet die Rakete auf und schlägt aus großer Ferne ein. Unter 750 kann er nicht feuern.',
@@ -151,7 +151,7 @@ const DESC = {
     apc: 'APC from bribed military: tracks, roof machine gun against ground and air, tougher than a jeep.',
     shm: 'Battle tank from bribed military (Sherman type): heavy shell, ground only.',
     hal: 'Helicopter from bribed military: fast, machine-gun salvos against ground and air.',
-    hmr: 'Armoured off-roader with a remote machine gun on the roof: hits ground and air targets, needs little oil.',
+    hmr: 'Armoured off-roader with a remote machine gun on the roof: hits ground and air targets.',
     tgr: 'All-round jeep with a roof machine gun: hits ground and air targets.',
     dar: 'Mobile launcher for four Tomahawk missiles: stops, raises its tubes and hits single targets on the ground and in the air at long range. Defenceless below 750 and while reloading.',
     vol: 'Scud launcher: raises its missile and strikes from far away. It cannot fire below 750.',
@@ -201,7 +201,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
   const armor = () => row(t.armor, fmt(s.armorVal, l), undefined, 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `${STRIKE.bombs} Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.` : `${STRIKE.bombs} bombs on the clicked area. Devastating against anything unarmored.`}</div>` + splash;
   if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet 50 % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field without fog. ${RT.gunCool / 60} s cooldown, every further use costs 50 % more.`}</div>`;
-  if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis ${NUKE.r}, auch Eigenes. Die Druckwelle (${NUKE.wave.r}) tötet alles unter ${NUKE.wave.kill} HP. Braucht ein Raketensilo (Gebäude), nur einmal je Spiel.` : `After ${NUKE.delay} s it destroys everything within ${NUKE.r}, your own units too. The blast wave (${NUKE.wave.r}) kills everything below ${NUKE.wave.kill} HP. Needs a missile silo (building), only once per match.`}</div>`;
+  if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis ${NUKE.r}, auch Eigenes. Die Druckwelle (${NUKE.wave.r}) trifft jede Einheit für ${NUKE.wave.dmg} Schaden. Braucht ein Raketensilo (Gebäude), nur einmal je Spiel.` : `After ${NUKE.delay} s it destroys everything within ${NUKE.r}, your own units too. The blast wave (${NUKE.wave.r}) hits every unit for ${NUKE.wave.dmg} damage. Needs a missile silo (building), only once per match.`}</div>`;
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
   const s = cardStats(key, research, faction), base = cardStats(key);
   if (!s) return '';

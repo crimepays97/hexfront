@@ -23,7 +23,7 @@ describe("rt-cards", () => {
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("mas")).toBe(1_600_000);
     expect(cardPrice("rek")).toBe(100_000); // the squad of two
-    expect(cardPrice("med")).toBe(150_000);
+    expect(cardPrice("med")).toBe(280_000);
     expect(cardPrice("rad")).toBe(180_000);
     expect(cardPrice("dro")).toBe(620_000);
     expect(cardPrice("mini")).toBe(500_000);
@@ -59,7 +59,7 @@ describe("hotbar", () => {
     expect(hotbar(ctx())).toContain("530.000");
   });
   it("shows the Machete Biker only for the cartel, last in tier I, in gold", () => {
-    expect(cardPrice("bik")).toBe(70_000);
+    expect(cardPrice("bik")).toBe(100_000);
     expect(hotbar(ctx({ faction: "aegis" }))).not.toContain('data-card="bik"');
     expect(hotbar(ctx())).not.toContain('data-card="bik"');
     const h = hotbar(ctx({ faction: "cartel" }));
@@ -191,9 +191,9 @@ describe("card tip with research", () => {
     const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*) <i /g)].map((m) => m[1]);
     expect(up("uzi", {})).toEqual([]);
     expect(up("uzi", { diy: true })).toEqual(["0,08 s"]);
-    expect(up("ak", { combat: true })).toEqual(["800", "75"]);
+    expect(up("ak", { combat: true })).toEqual(["850", "75"]);
     expect(up("kol", { kevlar: true })).toEqual([]);
-    expect(up("kol", { stahl: true })).toEqual(["1.380"]); // heavy steel +15 % (the shared "armor" research is gone)
+    expect(up("kol", { stahl: true })).toEqual(["1.437,5"]); // heavy steel +15 % (the shared "armor" research is gone)
     expect(up("flame", { napalm: true }).length).toBe(2);
   });
 });

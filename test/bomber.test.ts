@@ -14,7 +14,7 @@ const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvanc
 
 describe("Bomber", () => {
   it("has the agreed numbers", () => {
-    expect(UNITS.bmb).toMatchObject({ hp: 1500, s: 350, fuel: 4, air: 1 });
+    expect(UNITS.bmb).toMatchObject({ hp: 1500, s: 350, fuel: 8, air: 1 });
     expect(cardPrice("bmb")).toBe(2_000_000);
     expect(chipPrice("bmb")).toBe(150);
     expect(TIER.bmb).toBe(4);

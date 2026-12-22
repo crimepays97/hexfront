@@ -8,13 +8,13 @@ import { simUnit, WEAPONS, UNITS, C4, armorOf } from "../public/sim.js";
 import { cardPrice, TIER, unitOpen } from "../public/rt-cards.js";
 
 describe("Sicario", () => {
-  it("is a Cartel tier II card for 250.000 $", () => {
-    expect(cardPrice("sic")).toBe(250_000);
+  it("is a Cartel tier II card for 200.000 $", () => {
+    expect(cardPrice("sic")).toBe(200_000);
     expect(TIER.sic).toBe(2);
     expect(unitOpen("sic", "cartel")).toBe(true);
     expect(unitOpen("sic", "aegis")).toBe(false);
     const w = WEAPONS.sic;
-    expect([w.hp, w.s, w.d, w.r, w.salvo]).toEqual([150, 85, 15, 750, 3]);
+    expect([w.hp, w.s, w.d, w.r, w.salvo]).toEqual([180, 85, 20, 750, 3]);
   });
   it("throws C4 at an enemy vehicle every 6 s; it goes off 1 s after it sticks for 300", () => {
     const b: any = createRt(3, { factions: ["cartel", "aegis"], houses: false, city: false });

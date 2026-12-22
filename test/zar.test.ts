@@ -9,7 +9,7 @@ import { createRt, rtApply } from "../public/rt.js";
 describe("Zar", () => {
   it("is the battle tank with 20 % more damage, a 15 % lower rate of fire, more thirst, fewer chips and speed 60", () => {
     const kol = UNITS.kol, zar = UNITS.zar;
-    expect(zar).toMatchObject({ hp: kol.hp, r: kol.r, d: kol.d * 1.2, s: 60, fuel: 8, noAir: 1, armor: 1, crew: kol.crew });
+    expect(zar).toMatchObject({ hp: 1200, r: kol.r, d: kol.d * 1.2, s: 60, fuel: 8, noAir: 1, armor: 1, crew: kol.crew });
     expect(kol.cd / zar.cd).toBeCloseTo(0.85, 2);
     expect(cardPrice("zar")).toBe(cardPrice("kol"));
     expect(chipPrice("zar")).toBe(chipPrice("kol") - 20);

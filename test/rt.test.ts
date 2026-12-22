@@ -181,7 +181,7 @@ describe("oil and the yard", () => {
     run(b, 20);
     const before = b.oil[0];
     run(b, 10);
-    expect(before - b.oil[0]).toBeCloseTo(20, 0);
+    expect(before - b.oil[0]).toBeCloseTo(40, 0);
     b.oil[0] = 0;
     const x = mine(b, 0).map((u: any) => u.x);
     run(b, 5);
@@ -213,6 +213,7 @@ describe("oil and the yard", () => {
     expect(rtApply(c, 0, { type: "build", key: "oil" })).toBeNull();
     give(c, 0, "dro");
     run(c, 20);
+    c.oilLv[0] = 2; // the Cobra burns 3 oil/s: more than the first tower makes
     c.oil[0] = 0;
     run(c, 3);
     expect(mine(c, 0).length).toBe(1);
@@ -768,9 +769,9 @@ describe("research center", () => {
     expect(rate(b, 0)).toBe(before[0]);
     expect(oilRate(b, 0)).toBe(before[1]);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });
-    expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([800, 75, 6.25]);
+    expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([850, 75, 6.25]);
     expect(s("uzi").cd).toBeCloseTo(0.1 / 1.2, 9);
-    expect(s("ak", 1).r).toBe(700);
+    expect(s("ak", 1).r).toBe(750);
   });
 });
 

@@ -37,7 +37,8 @@ describe("unit sets per faction", () => {
     expect(cardPrice("snk")).toBe(200_000);
   });
   it("the Rebels' Guerillero has the assault trooper's numbers except the faster, harder gun (20 damage every 0.4 s), costs the same, tier I", () => {
-    for (const f of ["r", "s", "bs", "spread", "hp"]) expect((WEAPONS as any).gue[f]).toEqual((WEAPONS as any).ak[f]);
+    expect([(WEAPONS as any).gue.r, (WEAPONS as any).ak.r]).toEqual([700, 750]); // only the assault trooper got more range (Bene 22.12.2026)
+    for (const f of ["s", "bs", "spread", "hp"]) expect((WEAPONS as any).gue[f]).toEqual((WEAPONS as any).ak[f]);
     expect((WEAPONS as any).gue).toMatchObject({ d: 30, cd: 0.4 });
     expect(cardPrice("gue")).toBe(cardPrice("ak"));
     expect(TIER.gue).toBe(1);

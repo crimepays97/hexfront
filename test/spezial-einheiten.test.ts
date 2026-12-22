@@ -24,8 +24,8 @@ describe("faction gate and prices", () => {
       }
     }
   });
-  it("prices: 100.000, 100.000, 180.000, charged once", () => {
-    for (const [key, fac, price] of [["rek", "krasny", 100_000], ["med", "aegis", 150_000], ["rad", "aurora", 180_000]]) {
+  it("prices: 100.000, 280.000, 180.000, charged once", () => {
+    for (const [key, fac, price] of [["rek", "krasny", 100_000], ["med", "aegis", 280_000], ["rad", "aurora", 180_000]]) {
       const b = world([fac, "cartel"]); const m0 = b.money[0];
       expect(rtApply(b, 0, { type: "queue", key, d: 1 })).toBeNull();
       expect(m0 - b.money[0]).toBe(price);
@@ -69,13 +69,13 @@ describe("recruit squad (Krasny Vektor)", () => {
 });
 
 describe("field ambulance (Aegis)", () => {
-  it("heals every own unit within 600, 20 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
+  it("heals every own unit within 700, 20 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
     const b = world(["aegis", "cartel"]);
     const med = mk(b, { t: "med", team: 0, x: 3000, y: 2500 });
     const sol = mk(b, { t: "sol", w: "ak", team: 0, x: 3100, y: 2500 });
     const tank = mk(b, { t: "kol", team: 0, x: 3000, y: 2800 });
     const nest = mk(b, { t: "mg", team: 0, x: 2800, y: 2500 });
-    const far = mk(b, { t: "sol", w: "ak", team: 0, x: 3000, y: 3200 }); // 700 away
+    const far = mk(b, { t: "sol", w: "ak", team: 0, x: 3000, y: 3300 }); // 800 away
     const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3050, y: 2500 });
     for (const u of b.units) u.cd = 1e9; // nobody fires in this test
     const all = [sol, tank, nest, far, foe];
@@ -102,14 +102,14 @@ describe("field ambulance (Aegis)", () => {
     for (let i = 0; i < 60; i++) stepBattle(b, []);
     expect(sol.hp - h).toBeCloseTo(20, 1); // one second, once
   });
-  it("the field hospital adds to the truck: 30 HP per second and 700 range, never less than without it", () => {
+  it("the field hospital adds to the truck: 30 HP per second and 800 range, never less than without it", () => {
     for (const [res, at650, near] of [[{}, 0, 20], [{ lazarett: 1 }, 30, 30]] as const) {
       const b = world(["aegis", "cartel"]); b.research = [res, {}];
-      mk(b, { t: "med", team: 0, x: 3000, y: 2500 });
-      const [a, c] = [2700, 3150].map((y) => mk(b, { t: "kol", team: 0, x: 3000, y }));
+      const truck = mk(b, { t: "med", team: 0, x: 3000, y: 2500 });
+      const [a, c] = [2700, 3250].map((y) => mk(b, { t: "kol", team: 0, x: 3000, y }));
       for (const u of b.units) u.cd = 1e9;
       a.hp = c.hp = 100;
-      for (let i = 0; i < 60; i++) stepBattle(b, []);
+      for (let i = 0; i < 60; i++) { stepBattle(b, []); truck.x = 3000; truck.y = 2500; } // the truck stays put: only its range is measured
       expect(a.hp - 100).toBeCloseTo(near, 1); expect(c.hp - 100).toBeCloseTo(at650, 1);
     }
   });
@@ -127,7 +127,7 @@ describe("field ambulance (Aegis)", () => {
   });
   it("has no weapon, and stays behind the middle of the own army", () => {
     const b = world(["aegis", "cartel"]);
-    expect(UNITS.med).toMatchObject({ d: 0, r: 600, s: 80, c: 150_000, heal: 20 });
+    expect(UNITS.med).toMatchObject({ d: 0, r: 700, s: 80, c: 280_000, heal: 20 });
     const med = mk(b, { t: "med", team: 0, x: 2700, y: 2500 });
     const men = [0, 1, 2, 3].map((i) => mk(b, { t: "sol", w: "ak", team: 0, x: 3200 + i * 20, y: 2300 + i * 120 }));
     run(b, 25);

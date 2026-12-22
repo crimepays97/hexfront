@@ -3,6 +3,27 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "balance-606",
+     "status": "test",
+     "stufe": "mittel",
+     "version": 606,
+     "created": "2026-12-22T23:59:30+01:00",
+     "updated": "2026-12-22T23:59:30+01:00",
+     "theme": "Balance",
+     "icon": "⚖️",
+     "title": "Balance: Atombombe, Schläge, HUM-R, Volga, Öl von Terra Firma",
+     "what": "Druckwelle der Atombombe 1.100 Schaden flach; Luftschlag 150k, EMP 100k; HUM-R Schaden 20, Reichweite 800, 350k; K2-Volga 12 s; Terra-Firma-Fahrzeuge doppelter Ölverbrauch; Panzerabwehr 1.100; Sturmsoldat 750; Scharfschütze 200k; Sanitäts-LKW 280k/700; Kampfpanzer 1.250 HP; Mastodon 1.300; Biker 350 HP/100k; Sicario 200k/20/180.",
+     "try": "Als Terra Firma Cobra und Bomber fliegen und auf das Öl achten; eine Atombombe auf eine gemischte Armee werfen.",
+     "why": "Wunsch von Bene (22.12.2026).",
+     "details": [
+      "Cobra verbraucht jetzt 3 Öl/s, der erste Bohrturm liefert 2: Bei leerem Lager stürzt sie ab. Bomber 8 Öl/s (Bohrturm Stufe 3 liefert 10).",
+      "Narco-Pickup kostete schon 300.000.",
+      "Von der KI gewählt: Die Druckwelle ignoriert die Panzerung und trifft jede Einheit nur einmal; die DARIA-2 (Entwurf) zählt beim Öl mit; der Guerillero behält Reichweite 700; das Feldlazarett gibt dem LKW jetzt 800.",
+      "Die Sicario-Werte gelten auch für die Wache des Kartellbosses."
+     ],
+     "commits": []
+    },
+    {
      "id": "menue-optionen-tasten",
      "status": "test",
      "stufe": "mittel",

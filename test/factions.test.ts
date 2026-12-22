@@ -23,8 +23,8 @@ describe("factions", () => {
   it("Aegis: +10 % hit points for its own units only", () => {
     const b = play(["aegis", "krasny"])
     const a = b.units.find((u: any) => u.team === 0 && u.t === "kol"), f = b.units.find((u: any) => u.team === 1 && u.t === "kol")
-    expect(a.mh).toBeCloseTo(1320)
-    expect(f.mh).toBe(1200)
+    expect(a.mh).toBeCloseTo(1375)
+    expect(f.mh).toBe(1250)
   })
 
   it("Cartel: no speed bonus any more (Ben 20.12.2026), same speed as everybody", () => {
