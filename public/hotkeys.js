@@ -1,6 +1,8 @@
 // hotkeys.js - own key bindings for the cards of the bottom bars (Bene 22.12.2026): the store with presets per faction, the mapper in the options window and
 // the keys in a match. A key on a card does what a click on it does (Shift: five units, Alt: one back); a key on a category opens it, then 1-9 pick the card.
 import { UNIT_CARDS, FORT_CARDS, TIER, unitOpen, fortOpen, tacOpen, cardName } from './rt-cards.js';
+import { LOGO } from './faction-logos.js';
+const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
 import { sceneUrl } from './hotbar.js';
 import { BUILDINGS, yardText } from './yard.js';
 import { ui2Tab, ui2Active } from './ui2.js';
@@ -116,14 +118,14 @@ function paint() {
   const card = (id) => `<button type="button" class="km-card${M.sel === id ? ' on' : ''}" data-k="sel" data-v="${id}" title="${esc(labelOf(id))}" style="background-image:url(${artOf(id, M.fac)})">${badge(id)}<span>${esc(labelOf(id))}</span></button>`;
   const bar = ([cat]) => `<div class="km-bar"><button type="button" class="km-cat${M.sel === 'c:' + cat ? ' on' : ''}" data-k="sel" data-v="c:${cat}">${esc(t.cat[cat])}${badge('c:' + cat)}</button><div class="km-row">${cardsOf(M.fac, cat).map(card).join('')}</div></div>`;
   M.host.innerHTML =
-    `<div class="km-top"><div class="km-facs">${FACS.map(([f, n]) => `<button type="button" data-k="fac" data-v="${f}" aria-pressed="${f === M.fac}">${n}</button>`).join('')}</div>` +
-    `<div class="km-pre"><label>${t.preset} <select data-k="preset">${list.map((p, i) => `<option value="${p.id}"${p === cur ? ' selected' : ''}>${esc(pname(p, i))}</option>`).join('')}</select></label>` +
+    `<div class="km-top"><div class="km-facs">${FACS.map(([f, n]) => `<button type="button" data-k="fac" data-v="${f}" aria-pressed="${f === M.fac}" aria-label="${n}" title="${n}"><svg viewBox="0 0 128 128" aria-hidden="true">${LOGO[f]}</svg></button>`).join('')}</div>` +
+    `<div class="km-pre"><select data-k="preset" aria-label="${t.preset}">${list.map((p, i) => `<option value="${p.id}"${p === cur ? ' selected' : ''}>${esc(pname(p, i))}</option>`).join('')}</select>` +
     `<input data-k="name" type="text" maxlength="24" placeholder="${t.name}" value="${esc(cur.name)}"><button type="button" class="ow-btn" data-k="new">${t.neu}</button>` +
-    `<button type="button" class="ow-btn" data-k="del"${list.length > 1 ? '' : ' disabled'}>${t.del}</button><button type="button" class="ow-btn" data-k="reset">${t.reset}</button></div></div>` +
+    `<button type="button" class="ow-btn" data-k="del"${list.length > 1 ? '' : ' disabled'}>${t.del}</button><button type="button" class="ow-btn km-trash" data-k="reset" aria-label="${t.reset}" title="${t.reset}">${TRASH}</button></div></div>` +
     `<div class="km-set${M.rec ? ' rec' : ''}" aria-live="polite">` + (M.sel
       ? `<b>${esc(labelOf(M.sel))}</b><span>${t.key}: <kbd>${esc(keyName(map[M.sel], s.names) || t.none)}</kbd></span><button type="button" class="ow-btn" data-k="rec">${M.rec ? t.press : t.record}</button><button type="button" class="ow-btn" data-k="remove"${map[M.sel] ? '' : ' disabled'}>${t.remove}</button>`
       : `<span>${t.pick}</span>`) + (M.note ? `<em>${esc(M.note)}</em>` : '') + '</div>' +
-    `<div class="km-hud">${CATS.map(bar).join('')}</div><p class="km-help">${t.help} ${t.saved}</p>`;
+    `<div class="km-hud">${CATS.map(bar).join('')}</div>`;
 }
 
 // ---------- in a match ----------

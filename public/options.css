@@ -39,8 +39,11 @@ html:root body:has(#start) :is(#tools #optBox,#tools #gfxBox,#tools #langBox,#to
 /* the key mapper (hotkeys.js): a picture of the bars at the bottom of a match */
 #optwin .km-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 #optwin :is(.km-facs,.km-pre){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#optwin .km-facs button{min-height:38px;padding:0 14px;font-weight:700;letter-spacing:.05em;background:none;border:1px solid rgba(227,190,110,.35)}
+#optwin .km-facs button{width:62px;height:54px;padding:5px;display:grid;place-items:center;background:none;border:1px solid rgba(227,190,110,.35)}
 #optwin .km-facs button[aria-pressed="true"]{color:#1a1206;background:linear-gradient(180deg,#f2cc78,#c8923c)}
+#optwin .km-facs svg{width:42px;height:42px}
+#optwin .km-trash{display:grid;place-items:center;width:44px;padding:0}
+#optwin .km-trash svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #optwin .km-pre input{width:130px;padding:9px 10px;font:inherit;color:#f3ead2;background:rgba(0,0,0,.45);border:1px solid rgba(227,190,110,.55)}
 #optwin .ow-btn:disabled{opacity:.4;pointer-events:none}
 #optwin .km-set{display:flex;flex-wrap:wrap;align-items:center;gap:14px;min-height:46px;margin:12px 0;padding:6px 14px;border:1px solid rgba(227,190,110,.35);background:rgba(0,0,0,.28)}
