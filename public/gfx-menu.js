@@ -18,6 +18,7 @@ export function gfxLang() {
 }
 export const gfxText = () => TEXT[gfxLang()];
 
+const RESET_IC = '<svg class="ui-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900 M4 4v5h5"/></svg>';
 /** Loads gfx-menu.css once (dropdown, benchmark button and the benchmark windows live in this one file). */
 export function loadGfxCss() {
   if (typeof document === 'undefined' || document.getElementById('gfxCss')) return;
@@ -64,9 +65,9 @@ export function initGfxMenu(OPT, gfx, store) {
   const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   const paint = () => {
     const t = gfxText(), cur = currentLevel();
-    btn.innerHTML = '<span class="gx-p">' + t.title + ': </span>' + t[cur] + ' \u25be';
+    btn.innerHTML = '<span class="gx-p">' + t.title + ': </span>' + t[cur];
     btn.title = t.tip;
-    const rb2 = document.getElementById('uiResetBtn'); if (rb2) { rb2.textContent = '\u21ba UI'; rb2.title = t.resetTip; rb2.setAttribute('aria-label', t.reset); }
+    const rb2 = document.getElementById('uiResetBtn'); if (rb2) { rb2.innerHTML = RESET_IC + 'UI'; rb2.title = t.resetTip; rb2.setAttribute('aria-label', t.reset); }
     for (const b of menu.children) { const k = b.dataset.g; b.textContent = t[k]; const on = k === cur; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); }
   };
   btn.onclick = (e) => {

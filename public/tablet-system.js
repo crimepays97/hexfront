@@ -28,7 +28,7 @@ export default {
   update(m) {
     const t = T[m.lang] || T.de;
     const set = (id, text, title) => { const el = $(id); if (el.textContent !== text) el.textContent = text; el.title = title; };
-    set('langBtn', m.lang.toUpperCase() + ' ▾', t.lang);
+    set('langBtn', m.lang.toUpperCase(), t.lang);
     { const b = $('sn'), k = m.mute ? '0' : '1'; if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = uiIcon('sound', 17) + (m.mute ? '<svg class="ui-i ui-mute" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : ''); } b.title = t.sn; }
     $('optBtn').title = t.opt;
     for (const s of $('optMenu').querySelectorAll('[data-t]')) if (s.textContent !== t[s.dataset.t]) s.textContent = t[s.dataset.t];

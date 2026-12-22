@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "menue-knoepfe-player",
+     "status": "test",
+     "stufe": "klein",
+     "version": 597,
+     "created": "2026-12-22T20:15:00+01:00",
+     "updated": "2026-12-22T20:15:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "🎵",
+     "title": "Musik-Player repariert, kleine Menüknöpfe im neuen Stil",
+     "what": "Der Musik-Player öffnete seit der neuen Menüleiste hinter ihr und unter den Knöpfen. Er hängt jetzt immer direkt unter dem Lautsprecher, im Menü, im Spiel und auf dem Handy. Die braunen Knöpfe (Grafik, UI, Sprache, Optionen, Ton, Hilfe) sind eine zusammenhängende dunkle Leiste mit goldenen Linien, ihre Fenster, der Player und das Fenster „Wie möchtest du spielen?“ sehen genauso aus.",
+     "try": "Hauptmenü öffnen, auf den Lautsprecher klicken, Lied wechseln und Lautstärke ziehen. Danach Grafik, Sprache und Optionen öffnen, einmal auch auf dem Handy.",
+     "why": "Fehlermeldung und Wunsch von Bene (22.12.2026).",
+     "details": [
+      "Im laufenden Spiel bleibt das Aussehen der Leiste wie bisher.",
+      "Auf dem Handy sind die Knöpfe größer als vorher (38 statt 24 Pixel hoch).",
+      "Von der KI gewählt: Größen, Abstände, runder goldener Pausenknopf."
+     ],
+     "commits": []
+    },
+    {
      "id": "foto-szenen-wueste-panzer",
      "status": "test",
      "stufe": "klein",

@@ -609,7 +609,10 @@ tn(MG,t+1.45,.35,90,40,.22);nz(MG,t+1.45,.25,'lowpass',300,.18)}
 function drumroll(){return drumroll0(kb('ev:drumroll'))}function drumroll0(MG){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;for(let i=0;i<20;i++){const at=t+i*.032;nz(MG,at,.05,'highpass',1800,.1+i*.011);tn(MG,at,.03,230,170,.05)}
 nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 for(const k of['pointerdown','pointerup','touchend','click'])addEventListener(k,()=>{if(!MUTE)au()},true); // capture: every click anywhere counts; a finger only counts for the browser when it is lifted
-$('sn').onclick=e=>{e.stopPropagation();au();RADIO.classList.toggle('open')}; // the speaker opens the music panel (no longer mutes)
+$('sn').onclick=e=>{e.stopPropagation();au();RADIO.classList.toggle('open');radioPlace()}; // the speaker opens the music panel (no longer mutes)
+// the music panel hangs under its button wherever that stands (menu bar, match, phone)
+function radioPlace(){if(!RADIO.classList.contains('open'))return;const r=$('sn').getBoundingClientRect();RADIO.style.top=Math.round(r.bottom+6)+'px';RADIO.style.right=Math.max(8,Math.min(innerWidth-RADIO.offsetWidth-8,Math.round(innerWidth-r.right)))+'px'}
+addEventListener('resize',radioPlace);
 addEventListener('pointerdown',e=>{if(RADIO.classList.contains('open')&&!e.target.closest('#radio,#sn'))RADIO.classList.remove('open')});
 // test cheats: +/-1,000,000 $ for the own side (a logged action, the opponent sees it too)
 // a new version went live while this one runs: a running match goes on with the old rules (game-room.ts load); a notice says so, a click reloads
