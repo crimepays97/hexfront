@@ -10,13 +10,13 @@
       "updated": "2026-12-22T20:00:00+01:00",
       "theme": "Modus",
       "icon": "👥",
-      "title": "2 gegen 2 größer, Menümusik von selbst, drei Menü-Szenen",
-      "what": "2 gegen 2 geht bis 5.000 Punkte, das Feld ist 25 % breiter, die Stadt hat 122 statt 96 Häuser, und die Endseite zeigt jeden Spieler einzeln. Die Menümusik startet ohne Klick, wenn der Browser es erlaubt. Drei neue Bilder hinter dem Hauptmenü.",
-      "try": "Hauptmenü öffnen und ohne Klick auf die Musik achten. Dann 2 gegen 2 mit drei Bots spielen, die Kamera bis an den breiteren Rand fahren und am Ende die Zahlen der vier Spieler ansehen.",
+      "title": "2 gegen 2 größer, Menümusik ab dem ersten Klick, drei Menü-Szenen",
+      "what": "2 gegen 2 geht bis 5.000 Punkte, das Feld ist 25 % breiter, die Stadt hat 122 statt 96 Häuser, und die Endseite zeigt jeden Spieler einzeln. Die Menümusik startet beim ersten Klick oder Tastendruck irgendwo, ohne Klick nur, wenn der Browser es erlaubt. Drei neue Bilder hinter dem Hauptmenü.",
+      "try": "Hauptmenü öffnen, irgendwo klicken: Die Musik setzt sofort ein. Dann 2 gegen 2 mit drei Bots spielen, die Kamera bis an den breiteren Rand fahren und am Ende die Zahlen der vier Spieler ansehen.",
       "why": "Bene (22.12.2026).",
       "details": [
         "1 gegen 1 ist unverändert (bitgleich nachgemessen).",
-        "Beim ersten Besuch kann der Browser Ton bis zum ersten Klick sperren; das kann keine Webseite abschalten.",
+        "Browser sperren Ton meist bis zum ersten Klick; das kann keine Webseite abschalten. Bene: so lassen (22.12.2026).",
         "Hofplätze der Partner, zwei Start-Nester je Seite und der Aufbau der Szenen sind von der KI gewählt. Die Balance im 2 gegen 2 ist noch nicht gemessen."
       ],
       "commits": []
