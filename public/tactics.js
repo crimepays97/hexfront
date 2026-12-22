@@ -40,7 +40,7 @@ export function defenseLine(b, team) {
 
 const MID = new Set(["kol", "zar", "shm", "plz", "lob", "btr", "pkr", "apc", "mini"]);
 const LIGHT = new Set(["tgr", "hmr", "tec", "nar", "pkr"]);
-const ROCKET = new Set(["bab", "vol"]);
+const ROCKET = new Set(["bab", "vol", "dar"]);
 /** How far in front of the defence line (towards the enemy) a unit stands: infantry 0, light vehicles +150, tanks +350, Mastodon +300, rocket launchers -300. */
 export function tacDepth(u) {
   const t = u.t, d = UNITS[t];

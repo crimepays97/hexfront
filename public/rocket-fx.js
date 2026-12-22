@@ -57,6 +57,7 @@ export function createRocketFx(scene, f2w, flash) {
   /** where the rocket is after the share k of its flight: straight over the ground, on a parabola in height */
   const at = (e, k) => {
     const g = e.big ? k * k * (3 - 2 * k) : k; // the missile leaves almost straight up and comes down almost straight
+    if (e.cruise) return [e.x0 + (e.x1 - e.x0) * k, e.y0 + (e.y1 - e.y0) * k, e.z0 * (1 - k) + 6 * k + 150 * Math.min(1, k * 4, (1 - k) * 4)]; // a cruise missile: climbs, flies level, dives
     if (e.flat) return [e.x0 + (e.x1 - e.x0) * k, e.y0 + (e.y1 - e.y0) * k, e.z0 * (1 - k) + (e.z1 ?? 6) * k]; // the pods of the Vostok-7: a nearly straight shot to the target's height
     return [e.x0 + (e.x1 - e.x0) * g, e.y0 + (e.y1 - e.y0) * g, e.z0 * (1 - k) + 4 * k * (1 - k) * (e.big ? 1150 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.35 : 170 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.14)];
   };

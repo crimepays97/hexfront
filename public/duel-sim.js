@@ -1,14 +1,14 @@
 // duel-sim.js - the duel simulator (Bene 22.12.2026): two armies of free choice, with the faction and the researches of each side, fight in the empty room by the real rules (rt.js, sim.js).
 // Pure rules, no DOM and no three: the page (duel-view.js) shows one fight on the stage of unit-stage.js; `Series` plays many fights without a picture for balancing.
 import { createRt, rtApply, rtStep, spawnOf, RT, TACTICS } from './rt.js';
-import { REK, UNIT_CARDS, FORT_CARDS, unitOpen, tacOpen, unitPrice, unitChips, unitScrap, cardPrice } from './rt-cards.js';
+import { REK, WIKI_CARDS, FORT_CARDS, unitOpen, tacOpen, unitPrice, unitChips, unitScrap, cardPrice } from './rt-cards.js';
 import { nodesOf } from './research-tree.js';
 import { simUnit, statsFor, UNITS, BODY, EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 
 export const DUEL = { perTac: 3, perCard: 30, perTeam: 80, limit: 180, gap: 1500, gapMin: 300, gapMax: 4000, runs: 20 }; // most of one card and of all cards a side; time limit in seconds; distance of the front rows (all chosen by the AI)
 export const DUEL_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
 /** The cards a side may field: its faction's, or without a faction all of them. AURORA has no army yet. */
-export const duelCards = (fac) => [...UNIT_CARDS.filter((k) => !fac || unitOpen(k, fac)), ...DUEL_FORTS];
+export const duelCards = (fac) => [...WIKI_CARDS.filter((k) => !fac || unitOpen(k, fac)), ...DUEL_FORTS];
 /** Researches that change nothing in a fight in an empty room (income, oil, chips, tunnels, unlocking cards): they can be switched on, because others need them. */
 export const NO_EFFECT = new Set(['fabrik', 'schmier', 'erpresserring', 'konto', 'junta', 'opec', 'stuetz', 'recycling']);
 /** ... and these only make cards cheaper: they change the costs shown. */
@@ -45,11 +45,11 @@ export const tacMax = (k) => (k === 'nuke' ? 1 : DUEL.perTac);
 export const tacsOf = (side) => Object.values(side.tac ?? {}).reduce((a, n) => a + n, 0);
 /** A duel can start: both sides bring units or strikes, and at least one of them units. */
 export const canStart = (setup) => setup.sides.every((s) => countOf(s) + tacsOf(s) > 0) && setup.sides.some((s) => countOf(s) > 0);
-const priceOf = (k, side) => (UNIT_CARDS.includes(k) ? unitPrice(k, side.fac, side.res) : cardPrice(k));
+const priceOf = (k, side) => (WIKI_CARDS.includes(k) ? unitPrice(k, side.fac, side.res) : cardPrice(k));
 /** What the army of a side costs: money, chips and scrap, with the discounts of its faction and researches; `res`: the researches themselves. */
 export function costOf(side) {
   const c = { money: 0, chips: 0, scrap: 0, res: 0, tac: 0 };
-  for (const [k, n] of Object.entries(side.units)) { c.money += n * priceOf(k, side); if (UNIT_CARDS.includes(k)) { c.chips += n * unitChips(k, side.fac, side.res); c.scrap += n * unitScrap(k, side.fac, side.res); } }
+  for (const [k, n] of Object.entries(side.units)) { c.money += n * priceOf(k, side); if (WIKI_CARDS.includes(k)) { c.chips += n * unitChips(k, side.fac, side.res); c.scrap += n * unitScrap(k, side.fac, side.res); } }
   for (const n of duelNodes(side.fac)) if (side.res[n.k]) c.res += n.c;
   for (const [k, n] of Object.entries(side.tac ?? {})) for (let i = 0; i < n; i++) c.tac += Math.round(cardPrice(k) * (k === 'gunship' ? RT.tacGrow ** i : 1)) + (k === 'nuke' ? RT.buildCost.silo : 0); // as tacPrice in rt.js; the bomb with its silo
   return c;
@@ -64,7 +64,7 @@ export function setUp(setup, seed = 1, swap = false) {
   for (const team of [0, 1]) {
     const side = sides[team], fwd = team === 0 ? 1 : -1, list = [];
     for (const [k, n] of Object.entries(side.units)) for (let i = 0; i < n; i++) list.push(k);
-    const probe = new Map(), look = (k) => { if (!probe.has(k)) { const s = UNIT_CARDS.includes(k) ? spawnOf(k) : { t: k }, u = simUnit(b, { id: 0, ...s, team, x: 0, y: 0 }, 0); u.card = k; probe.set(k, { r: UNITS[u.t].bld ? -1 : statsFor(b, u).r || 1, w: u.t === 'sol' ? 64 : 2 * (BODY[u.t]?.[1] ?? 50) + 50, l: u.t === 'sol' ? 70 : 2 * (BODY[u.t]?.[0] ?? 60) + 60 }); } return probe.get(k); };
+    const probe = new Map(), look = (k) => { if (!probe.has(k)) { const s = WIKI_CARDS.includes(k) ? spawnOf(k) : { t: k }, u = simUnit(b, { id: 0, ...s, team, x: 0, y: 0 }, 0); u.card = k; probe.set(k, { r: UNITS[u.t].bld ? -1 : statsFor(b, u).r || 1, w: u.t === 'sol' ? 64 : 2 * (BODY[u.t]?.[1] ?? 50) + 50, l: u.t === 'sol' ? 70 : 2 * (BODY[u.t]?.[0] ?? 60) + 60 }); } return probe.get(k); };
     list.sort((a, c) => look(a).r - look(c).r || (a < c ? -1 : a > c ? 1 : 0));
     const rows = []; let row = null;
     for (const k of list) { const m = look(k); if (!row || row.w + m.w > 1300 || Math.abs(m.l - row.l) > 60) rows.push((row = { w: 0, l: 0, ks: [] })); row.ks.push(k); row.w += m.w; row.l = Math.max(row.l, m.l); }
@@ -75,7 +75,7 @@ export function setUp(setup, seed = 1, swap = false) {
         const m = look(k), x = RT.w / 2 - fwd * back; y += m.w / 2;
         const offs = k === 'rek' ? (side.res.wehr ? REK.offWehr : REK.off) : [[0, 0]], cost = priceOf(k, side) / offs.length;
         for (const [ox, oy] of offs) {
-          const u = simUnit(b, { id: b.nid++, ...(UNIT_CARDS.includes(k) ? spawnOf(k) : { t: k }), team, x: x + fwd * ox + (b.rng() - 0.5) * 30, y: y + oy + (b.rng() - 0.5) * 30 }, b.rng() * 0.5); // a little disorder: otherwise two equal armies kill each other to the last man in the same instant
+          const u = simUnit(b, { id: b.nid++, ...(WIKI_CARDS.includes(k) ? spawnOf(k) : { t: k }), team, x: x + fwd * ox + (b.rng() - 0.5) * 30, y: y + oy + (b.rng() - 0.5) * 30 }, b.rng() * 0.5); // a little disorder: otherwise two equal armies kill each other to the last man in the same instant
           u.card = k; b.units.push(u); men.push({ u, side: swap ? 1 - team : team, k, cost, s: null });
         }
         y += m.w / 2;

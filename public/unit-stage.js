@@ -1,13 +1,13 @@
 // unit-stage.js - the firing demonstration of the units overview (Bene 22.12.2026): one unit alone in an empty room, fighting by the real rules of the game (rt.js, sim.js).
 // Nothing here is played by hand: the simulation runs with an enemy that is not drawn, never dies and never shoots; its events drive the same pictures and sounds as in a match (game.js `effect`).
 import { createRt, rtApply, rtStep, spawnOf, RT, TACTICS } from './rt.js';
-import { REK, UNIT_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
+import { REK, WIKI_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
 import { duelStep, gunner } from './duel-sim.js';
 import { simUnit, statsFor, UNITS, WEAPONS } from './sim.js';
 
 /** Emplacements that shoot; the others (wire, camp, tunnel) have nothing to show. */
 export const STAGE_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
-export const stageable = (key) => UNIT_CARDS.includes(key) || STAGE_FORTS.includes(key) || TACTICS.includes(key);
+export const stageable = (key) => WIKI_CARDS.includes(key) || STAGE_FORTS.includes(key) || TACTICS.includes(key);
 /** The tactical strikes (Bene 22.12.2026): a real strike on enemies who stand still (EMP: who march through). loop: seconds, r: radius of the picture in field units, up: how high its middle lies, foes: [card, dx, dy] round the target. */
 const crowd = [...Array.from({ length: 14 }, (_, i) => ['ak', Math.round(Math.cos(i * 2.4) * 48 * Math.sqrt(i + 1)), Math.round(Math.sin(i * 2.4) * 48 * Math.sqrt(i + 1))]), ['tgr', 120, -190], ['tgr', -170, 160]];
 export const STAGE_TAC = {
@@ -19,7 +19,7 @@ export const STAGE_TAC = {
 /** What differs from "stands in the middle and fires at a target in front of it". d: distance of the target, loop: seconds after which the show starts afresh
  *  (units that drive or run away), foe: 'men' = visible soldiers who can die (only for the unit that needs them), ally: a damaged vehicle of its own side to be healed, yaw: where the camera stands (default: behind and beside it), pin: it stays where it is (it would walk off to a house or to its army). */
 export const STAGE = {
-  bos: { pin: 1 },
+  bos: { pin: 1 }, dar: { d: 1000, loop: 26 },
   bik: { d: 700, loop: 9, foe: 'men' },
   nar: { d: 700, loop: 14 }, smu: { d: 500, loop: 9 }, bmb: { d: 900, loop: 9, yaw: 0.75 },
   med: { ally: 1, pin: 1, loop: 30 }, rad: { loop: 30 },

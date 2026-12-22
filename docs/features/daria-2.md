@@ -1,4 +1,4 @@
-# DARIA-2, Tomahawk-Werfer von Terra Firma (Entwurf, noch nicht im Spiel)
+# DARIA-2, Tomahawk-Werfer von Terra Firma (im Wiki und Duell-Simulator, noch nicht im Spiel)
 
 Auftrag: Bene, 22.12.2026. Vorgabe: Tier III, Terra Firma, Tomahawk-System, Name DARIA-2 (erst „Daria II“). Alle Zahlen unten sind **von der KI gewählt**, bis Bene sie bestätigt. Modell `public/model-daria.js`, Ansicht `/daria-view.html`.
 
@@ -50,7 +50,7 @@ Folgerung: Im offenen Panzerkampf ist dasselbe Geld in Kampfpanzern besser angel
 - **Schwach gegen:** K2-Volga (reicht 400 weiter), Hubschrauber und Bomber, alles, was näher als 750 kommt, billige Massen (eine Rakete auf einen Hoodlum mit 80 Leben ist verschwendet).
 
 ## Entscheidungen
-**Von Bene:** Name, Tier III, Fraktion, Tomahawk.
+**Von Bene:** Name, Tier III, Fraktion, Tomahawk. Stand V602: „erstmal so einbauen, wie sie ist“, nur Einheiten-Wiki und Duell-Simulator; Werte werden nach dem Testen abgestimmt. Die drei Fragen unten sind dafür vorläufig mit A umgesetzt (von der KI gewählt).
 
 **Offen, drei Fragen.** Du kannst Vorschläge mischen oder etwas Eigenes schreiben, dann unter Sonstiges.
 

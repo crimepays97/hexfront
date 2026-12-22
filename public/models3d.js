@@ -283,7 +283,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildLobster({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'vol') { // the Scud launcher of Krasny Vektor, see model-volga.js
     Object.assign(dyn, buildVolga({ g, mat: (col) => mat(col, ghost), S, sh }));
-  } else if (k === 'dar') { // DARIA-2, the Tomahawk launcher of Terra Firma (draft, not in the game yet), see model-daria.js
+  } else if (k === 'dar') { // DARIA-2, the Tomahawk launcher of Terra Firma (draft: unit wiki and duel simulator only), see model-daria.js
     Object.assign(dyn, buildDaria({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'bab') { // rocket truck of Krasny Vektor, see model-babushka.js
     Object.assign(dyn, buildBabushka({ g, mat: (col) => mat(col, ghost), S, sh }));

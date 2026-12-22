@@ -2,7 +2,7 @@
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, penOf, GUNSHIP, NUKE } from './sim.js';
 import { statIcon, statTag } from './stat-icons.js';
-import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK, UNIT_CARDS } from './rt-cards.js';
+import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
 import { facMods } from './factions.js';
@@ -43,7 +43,7 @@ const RANKS = {};
 export function statRank(key, k) {
   const val = (q) => (k === 'dmg' && q === 'bmb' ? BMB.dmg : cardStats(q)?.[k] ?? 0), v = val(key);
   if (!v) return 0;
-  const all = (RANKS[k] ??= [...new Set([...UNIT_CARDS, ...FORT_KINDS].map(val).filter((x) => x > 0))].sort((a, b) => (k === 'cd' ? b - a : a - b)));
+  const all = (RANKS[k] ??= [...new Set([...WIKI_CARDS, ...FORT_KINDS].map(val).filter((x) => x > 0))].sort((a, b) => (k === 'cd' ? b - a : a - b)));
   return (all.indexOf(v) + 1) / all.length;
 }
 
@@ -95,6 +95,7 @@ const DESC = {
     hal: 'Hubschrauber aus bestochenem Militär: schnell, MG-Salven gegen Boden und Luft.',
     hmr: 'Gepanzerter Geländewagen mit ferngesteuertem MG auf dem Dach: trifft Boden- und Luftziele, braucht wenig Öl.',
     tgr: 'Allzweck-Jeep mit MG auf dem Dach: trifft Boden- und Luftziele.',
+    dar: 'Mobiler Werfer für vier Tomahawk-Raketen: hält an, richtet die Rohre auf und trifft einzelne Bodenziele aus großer Ferne. Wehrlos unter 750, gegen Luft und beim Nachladen.',
     vol: 'Scud-Werfer: richtet die Rakete auf und schlägt aus großer Ferne ein. Unter 750 kann er nicht feuern.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
@@ -152,6 +153,7 @@ const DESC = {
     hal: 'Helicopter from bribed military: fast, machine-gun salvos against ground and air.',
     hmr: 'Armoured off-roader with a remote machine gun on the roof: hits ground and air targets, needs little oil.',
     tgr: 'All-round jeep with a roof machine gun: hits ground and air targets.',
+    dar: 'Mobile launcher for four Tomahawk missiles: stops, raises its tubes and hits single ground targets at long range. Defenceless below 750, against aircraft and while reloading.',
     vol: 'Scud launcher: raises its missile and strikes from far away. It cannot fire below 750.',
     gl: 'Area damage: blows tight infantry groups apart.',
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
@@ -215,6 +217,13 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
       up(t.hp, 'hp') + armor() + pen() + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only', undefined, 'ground') + chips();
   }
   if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 3000' : '200 to 3000', undefined, 'len') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
+  if (key === 'dar') { // the numbers of its four missiles
+    const de = l === 'de', M = UNITS.dar.cruise;
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
+      row(t.dmg, `${M.n} × ${fmt(s.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(s.dmg, l)} (${t.radius} ${fmt(M.splash, l)})`, undefined, 'splash') +
+      up(t.hp, 'hp') + armor() + pen() + up(t.range, 'range') + row(de ? 'Mindestreichweite' : 'Minimum range', fmt(UNITS.dar.min, l), undefined, 'range') + row(de ? 'Abstand / Nachladen' : 'Between / reload', `${fmt(s.cd, l)} ${t.s} / ${fmt(M.load, l)} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') +
+      row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'nur Boden, Fahrzeuge und Stellungen zuerst' : 'ground only, vehicles and emplacements first', undefined, 'ground') + chips();
+  }
   if (key === 'bab') { // no gun: the numbers of its salvo
     const de = l === 'de', R = UNITS.bab.rockets;
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +

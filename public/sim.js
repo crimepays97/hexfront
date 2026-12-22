@@ -41,11 +41,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bun: 60, bsv: 28, nar: 26, tgr: 28, hmr: 28, apc: 28, vol: 44, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bun: 60, bsv: 28, nar: 26, tgr: 28, hmr: 28, apc: 28, vol: 44, dar: 40, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { bsv: [74, 38], nar: [68, 34], med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], shm: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], hmr: [62, 38], apc: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
+export const BODY = { bsv: [74, 38], nar: [68, 34], med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], shm: [82, 54], bab: [63, 36], dar: [84, 40], vol: [118, 56], tgr: [64, 36], hmr: [62, 38], apc: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -96,6 +96,9 @@ export const UNITS = {
   shm: { fuel: 1, c: 470000, hp: 1200, d: 350, r: 950, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
   hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 750, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
+  // DARIA-2 (Tier III, Terra Firma, draft: only in the unit wiki and the duel simulator, docs/features/daria-2.md): four Tomahawks one after the other, each follows its target.
+  // look: sees only 1200 itself (x FOG_SIGHT); first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
+  dar: { fuel: 4, c: 620_000, hp: 800, d: 400, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 500, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 100, inner: 40, edge: 0.4, speed: 700, z: 40, back: 20 } },
   // HUM-R (Tier II, Terra Firma only, after an up-armoured Humvee with a remote weapon station, Bene 22.12.2026): the Tigr's numbers with 100 more health and half the oil; card 320,000.
   hmr: { fuel: 1.5, c: 300_000, hp: 500, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1550, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
@@ -140,12 +143,12 @@ export const UNITS = {
   tux: { c: 0, hp: 100, d: 0, r: 0, s: 0, immobile: 1, wire: 1, tunnel: 1, rad: 14, cd: 1 },
   camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
-  pak: { c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
+  pak: { first: 1 /* takes a vehicle in range before any soldier (target) */, c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
 /** Panzerung (Ben 21.12.2026): every vehicle (ground and air) takes this many points less damage per hit, but at least 1 (`damage`). Tier II = 5, Tier III = 10, Tier IV = 20 (TIER in rt-cards.js; a test checks the two agree).
  *  Everything not listed has 0: soldiers, emplacements, buildings, Tier I vehicles (Biker, Radar truck). NOT the same as the flag `armor` (= "is a vehicle": Javelin, Panzerfaust, PaK lock on to it). Shown on the card as `armorVal` (`cardStats`).
  *  The AI's choices: the Boss SUV (no card) counts as Tier II = 5; the mounted Guerillero is a soldier on a horse = 0; the Biker is Tier I = 0. */
-export const PANZERUNG = { nar: 5, tgr: 5, hmr: 5, tec: 5, med: 5, bsv: 5, kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
+export const PANZERUNG = { nar: 5, tgr: 5, hmr: 5, tec: 5, med: 5, bsv: 5, kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, dar: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
 for (const k in PANZERUNG) UNITS[k].pz = PANZERUNG[k];
 /** The armour value of a unit type (0 when it has none). */
 /** Armour of a soldier by weapon (Bene 23.12.2026): the Sicario takes 1 point less per hit. */
@@ -154,7 +157,7 @@ export const armorOf = (t) => UNITS[t]?.pz ?? WEAPON_PZ[t] ?? 0;
 /** Durchschlag (Bene 23.12.2026): the counterpart of Panzerung. A hit of a unit with `pen` takes only max(0, Panzerung - pen) off its damage, so 5 pen cancels 5 armour completely.
  *  Every unit has a value (`UNITS[k].pen`): Tier I and II 0, Tier III 10, Tier IV 20 (TIER in rt-cards.js; a test checks the two agree). The AI's choices: tactic strikes (air strike, gunship, nuke) and
  *  emplacements are no units with a tier = 0; a bomb counts as its bomber's. Shown on the card as `penVal` (`cardStats`). */
-export const DURCHSCHLAG = { kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
+export const DURCHSCHLAG = { kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, dar: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
 for (const k in UNITS) UNITS[k].pen = DURCHSCHLAG[k] ?? 0;
 export const penOf = (t) => UNITS[t]?.pen ?? 0;
 const PEN_BY_ID = new WeakMap(); // per battle and tick: unit id -> its Durchschlag (looked up only when the target has Panzerung)
@@ -360,7 +363,7 @@ export const scrapOf = (hp) => Math.max(1, Math.round(hp / SCRAP.hp)); // 1 scra
 /** Vehicles that leave a wreck (60 s, scrap in it). */
 /** Vehicles whose hull keeps its way while only the gun on the roof turns, all round: [height, length] of the muzzle over the vehicle's centre. */
 export const TOPGUN = { tgr: [27, 17], apc: [27, 17], hmr: [30, 19] };
-export const REPAIRABLE = new Set(["bsv", "nar", "tgr", "hmr", "vol", "bab", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
+export const REPAIRABLE = new Set(["bsv", "nar", "tgr", "hmr", "vol", "bab", "dar", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
@@ -966,7 +969,7 @@ const townClass = (t, u, b) => (u && u.nc > b.tick ? 0 : UNITS[t].huge ? 2 : UNI
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
   if (u.roof !== undefined || u.gar !== undefined || e.gar !== undefined || e.roof !== undefined || UNITS[e.t].shelter) return false; // the hideout of the Cartel boss is on the roof of its house: it is seen and shot at like a roof emplacement // the roof sees over the houses and is seen
-  if (!b.city || a.sp || a.rockets || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
+  if (!b.city || a.sp || a.rockets || a.cruise || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
   return cityBlocked(b.city, u.x, u.y, e.x, e.y);
 }
 
@@ -978,8 +981,9 @@ function target(b, u) {
   const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 && !camoOf(b, t) ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
-  const vehFirst = u.t === "pak"; // the anti-tank emplacement takes a vehicle in range before any soldier, however near the soldier stands
-  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked) && !(vehFirst && !UNITS[locked.t].armor)) return locked;
+  const first = UNITS[u.t].first; // 1: vehicles before soldiers, however near the soldier stands (anti-tank emplacement); 2: vehicles and emplacements (DARIA-2)
+  const prime = (e) => UNITS[e.t].armor || (first === 2 && UNITS[e.t].bld);
+  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked) && !(first && !prime(locked))) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
@@ -994,7 +998,7 @@ function target(b, u) {
     if (near(e)) return;
     if (camoOf(b, e)) return; // Volksheer: the camouflaged Hedge sniper cannot be aimed at
     // an empty machine counts as twice as far
-    const d = dist2(e) * (e.empty ? 4 : 1) + (vehFirst && !(UNITS[e.t].armor && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every vehicle that is in range
+    const d = dist2(e) * (e.empty ? 4 : 1) + (first && !(prime(e) && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every prime target that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
       bd = d;
       best = e;
@@ -1126,7 +1130,7 @@ export const camoOf = (b, u) => u.t === "sol" && u.w === "rsn" && !!b.research?.
 function fire(b, u, e, dist, ev) {
   const d = statsFor(b, u);
   u.fa = b.tick; // the tick of his last shot (camouflage)
-  if (d.scud) return; // the K2-Volga fires in scudStep, with the missile raised
+  if (d.scud || d.cruise) return; // the K2-Volga and DARIA-2 fire in their own steps, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   u.cd = d.cd;
   if (u.t === "mini" || u.t === "dhe" || u.t === "vos") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): DIY heli and Vostok: exactly every 3rd tick, 20 rounds a second; the Mosquito (cd 1/15) every 4th, 15 a second
@@ -1370,6 +1374,7 @@ export function stepBattle(b, ev) {
     if (u.t === "nar" && b.rt) narGuns(b, u, dt, ev);
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
     if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };
+    if (d.cruise && b.rt && cruiseStep(b, u, d, dt, ev)) continue;
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
     let e = u.esc !== undefined && escortFar(b, u) ? null : target(b, u); // a guard far from the boss ignores the enemy and goes back
     if (e && u.esc !== undefined && len(e.x - u.x, e.y - u.y) > d.r && !(u.ht !== undefined && b.tick - u.ht < 180)) e = null; // a guard only defends: he shoots what is in range, and goes after an enemy farther away only when he is under fire himself (Bene 19.12.2026)
@@ -1808,6 +1813,27 @@ function scudStep(b, u, d, dt, ev) {
   }
   if (!(u.er > 0)) return false;
   u.er = Math.max(0, u.er - dt / S.raise);
+  return true;
+}
+/** DARIA-2: with a target between `min` and `r` it stands, raises its canisters and fires one missile every `cd` seconds; each follows its target. Empty, it lies down and loads. True while it may not drive. */
+function cruiseStep(b, u, d, dt, ev) {
+  const M = d.cruise, lower = () => { u.er = Math.max(0, (u.er ?? 0) - dt / M.raise); };
+  u.ms ??= M.n;
+  if (u.load > 0) { u.load = Math.max(0, u.load - dt); lower(); if (!u.load) u.ms = M.n; return true; }
+  const e = u.gar === undefined ? target(b, u) : null, dist = e ? len(e.x - u.x, e.y - u.y) : 0;
+  if (e && dist <= d.r && dist >= d.min) {
+    u.er = Math.min(1, (u.er ?? 0) + dt / M.raise);
+    if (u.er >= 1 && !(u.cd > 0)) {
+      const a = u.a ?? (u.team === 1 ? PI : 0), x0 = u.x - dcos(a) * M.back, y0 = u.y - dsin(a) * M.back, T = Math.max(0.4, dist / M.speed);
+      u.cd = d.cd;
+      (b.rockets ??= []).push({ x1: e.x, y1: e.y, tg: e.id, t: 0, T, dm: d.d, splash: M.splash, inner: M.inner, edge: M.edge, team: u.team, src: u.id });
+      ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: M.z, T, cruise: 1, team: u.team, src: u.id });
+      if (--u.ms <= 0) { u.load = u.loadT = M.load; delete u.tg; }
+    }
+    return true;
+  }
+  if (!(u.er > 0)) return false;
+  lower();
   return true;
 }
 function moveRockets(b, dt, ev) {

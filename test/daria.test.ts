@@ -1,0 +1,59 @@
+// DARIA-2 (docs/features/daria-2.md): a draft that only the unit wiki and the duel simulator know.
+import { describe, it, expect } from 'vitest';
+import { createRt, rtApply, rtStep, spawnOf } from '../public/rt.js';
+import { UNIT_CARDS, WIKI_CARDS } from '../public/rt-cards.js';
+import { duelCards, setUp, duelStep, newSetup } from '../public/duel-sim.js';
+import { simUnit, UNITS } from '../public/sim.js';
+
+function field(foes: [string, number][]) {
+  const b: any = createRt(3, { factions: ['aegis', 'krasny'], city: false, houses: false });
+  b.units = []; b.gnss = [true, true]; b.oil = [9e5, 9e5];
+  const put = (k: string, team: number, x: number) => { const u: any = simUnit(b, { id: b.nid++, ...spawnOf(k), team, x, y: 2500 }, 1.4); u.card = k; b.units.push(u); return u; };
+  const me = put('dar', 0, 3000), them = foes.map(([k, d]) => put(k, 1, 3000 + d));
+  for (const f of them) { f.cd = 1e9; f.hp = f.mh = 1e6; }
+  const shots: { tick: number; at: number }[] = [];
+  const run = (secs: number) => { for (let i = 0; i < secs * 60; i++) { for (const f of them) { f.x = f.x0 ??= f.x; f.y = 2500; } const ev: any[] = []; rtStep(b, ev); for (const e of ev) if (e.k === 'rkt' && e.src === me.id) shots.push({ tick: b.tick, at: e.x1 }); } };
+  return { b, me, them, shots, run };
+}
+
+describe('DARIA-2', () => {
+  it('is in no match: not a card of the bar, the order is refused', () => {
+    expect(UNIT_CARDS).not.toContain('dar');
+    expect(WIKI_CARDS).toContain('dar');
+    const b = createRt(1, { factions: ['aegis', 'krasny'] });
+    expect(rtApply(b, 0, { type: 'queue', key: 'dar', d: 1 })).toBe('bad');
+    expect(duelCards('aegis')).toContain('dar');
+    expect(duelCards('krasny')).not.toContain('dar');
+  });
+  it('fires four missiles 1.5 s apart, loads 14 s and fires again', () => {
+    const f = field([['kol', 1400]]);
+    f.run(12);
+    expect(f.shots.length).toBe(4);
+    expect(f.shots[1].tick - f.shots[0].tick).toBeGreaterThanOrEqual(89);
+    expect(f.them[0].hp).toBeLessThan(f.them[0].mh);
+    f.run(20);
+    expect(f.shots.length).toBeGreaterThan(4);
+  });
+  it('takes a vehicle before a nearer soldier, and a soldier when nothing else is there', () => {
+    const f = field([['ak', 900], ['kol', 1500]]);
+    f.run(5);
+    expect(f.shots[0].at).toBeCloseTo(f.them[1].x, -1);
+    const g = field([['ak', 900]]);
+    g.run(5);
+    expect(g.shots.length).toBeGreaterThan(0);
+  });
+  it('cannot fire below its minimum range and sees only 1200 itself', () => {
+    const f = field([['kol', 500]]);
+    f.run(5);
+    expect(f.shots.length).toBe(0);
+    expect((UNITS as any).dar.look * 2.4).toBe(1200);
+  });
+  it('fights in the duel simulator', () => {
+    const s: any = newSetup();
+    s.sides[0].units = { dar: 2 }; s.sides[1].units = { bab: 2 };
+    const f: any = setUp(s, 7);
+    for (let i = 0; i < 60 * 200 && !f.over; i++) duelStep(f, []);
+    expect(f.over).toBeTruthy();
+    expect(f.men.filter((m: any) => m.k === 'dar').some((m: any) => m.s?.dmg > 0)).toBe(true);
+  });
+});
