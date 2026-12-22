@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "logo-nunca-voltar",
+      "status": "test",
+      "version": 579,
+      "created": "2026-12-24T11:00:00+01:00",
+      "updated": "2026-12-24T11:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "✊",
+      "title": "Neues Logo für Nunca Voltar",
+      "what": "Nunca Voltar („niemals zurück“) trägt jetzt das Abzeichen einer Revolutionsgarde: erhobene Faust vor zwei Bajonetten, Stern darüber, Lorbeerkranz als Rahmen.",
+      "try": "Fraktionswahl und Einheiten-Wiki ansehen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "ersetzt den Tunnel mit Sonne, gilt überall, wo das Logo steht",
+        "Motiv von der KI entworfen",
+        "nebenbei: das Logo von La Familia war im Wiki eine leere Fläche ohne Augen und Zähne"
+      ],
+      "commits": []
+    },
+    {
       "id": "wiki-symbole",
       "status": "test",
       "version": 578,

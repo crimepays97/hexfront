@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 579,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "fac", "de": "Nunca Voltar hat ein neues Logo: erhobene Faust, Bajonette, Stern und Lorbeerkranz.", "en": "Nunca Voltar has a new emblem: raised fist, bayonets, star and laurel wreath." },
+        { "k": "fix", "cat": "ui", "de": "Das Logo von La Familia zeigt im Einheiten-Wiki wieder den Totenkopf.", "en": "The La Familia emblem shows its skull again in the units wiki." }
+      ]
+    },
+    {
       "v": 578,
       "date": "2026-12-23",
       "live": false,
