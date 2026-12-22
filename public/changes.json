@@ -2,6 +2,27 @@
   "updated": "2026-12-22T23:59:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+  {
+   "id": "regelwerk-seite",
+   "status": "test",
+   "stufe": "klein",
+   "version": 606,
+   "created": "2026-12-23T01:00:00+01:00",
+   "updated": "2026-12-23T01:00:00+01:00",
+   "theme": "Bedienung",
+   "icon": "📋",
+   "title": "Regelwerk-Seite: alle Spielwerte als Tabellen (nur Testsystem)",
+   "what": "Neue interne Seite /regelwerk: acht Tabellen (Einheiten, Forschung, Explosionen, Ereignisse, Geräusche, Taktikschläge, Fraktionen, Fensterliste) und eine Liste der Auffälligkeiten. Die Werte liest die Seite bei jedem Öffnen aus dem laufenden Spiel. Nur für Admins, auf Live nicht vorhanden. Ändern merkt sich die Werte nur im eigenen Browser.",
+   "try": "Auf dem Testsystem /regelwerk öffnen, eine Tabelle wählen, einen Wert ändern, Übernehmen, Rückgängig.",
+   "why": "Ben (23.12.2026): alle Werte an einem Ort.",
+   "details": [
+    "public/regelwerk-page.html, regelwerk-ui.js, regelwerk-data.js; src/index.ts; wrangler.jsonc (run_worker_first)",
+    "Angaben zu Tests, Handskripten, Kamera-Knöpfen und /sound-page sind ein fester Stand mit Datum",
+    "Kopf zeigt Version, Lesezeit und ob der Stand noch dem der Staging-Seite entspricht; von Hand gepflegte Angaben sind mit Datum markiert",
+    "offen: gemeinsames Speichern geänderter Werte"
+   ],
+   "commits": []
+  },
     {
      "id": "balance-606",
      "status": "test",

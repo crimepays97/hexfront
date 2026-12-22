@@ -8,6 +8,8 @@ export { GameRoom } from "./game-room";
 export { Lobby } from "./lobby";
 export { Stats } from "./stats";
 
+/** Address of the internal value tables; the files of the page are public/regelwerk-*. */
+const REGELWERK = "/regelwerk";
 const GAME_ID = /^[a-z0-9]{6,32}$/;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -183,6 +185,22 @@ export default {
       if (!isAdmin(env, user.uid)) return denied(user.name, user.uid);
       const page = await env.ASSETS.fetch(new Request(`${url.origin}/sound-page.html`));
       return new Response(page.body, { status: page.status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
+    // Internal page "Regelwerk" (all game values as tables, built in the browser from the shipped modules). Test system only, accounts in
+    // ADMIN_UIDS; on live every file of the page is a 404. The paths must also be listed in "run_worker_first" (wrangler.jsonc), otherwise
+    // live serves the files straight from ./public without asking this code.
+    if (url.pathname.startsWith(REGELWERK)) {
+      if (env.STAGING !== "1") return new Response("Not found", { status: 404 });
+      const user = await userOf(request, env);
+      if (!user) return Response.redirect(`${url.origin}/api/auth/discord/login`, 302);
+      if (!isAdmin(env, user.uid)) return denied(user.name, user.uid);
+      const isPage = [REGELWERK, `${REGELWERK}.html`, `${REGELWERK}-page`, `${REGELWERK}-page.html`].includes(url.pathname);
+      const file = await env.ASSETS.fetch(isPage ? new Request(`${url.origin}${REGELWERK}-page`) : request);
+      const res = new Response(file.body, file);
+      res.headers.set("Cache-Control", "no-store");
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      if (isPage) res.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:");
+      return res;
     }
     if (url.pathname === "/api/sound-levels") {
       if (env.STAGING !== "1") return Response.json({ levels: { trim: {}, group: {}, master: 0 }, live: true }, { headers: { "Cache-Control": "no-store" } });
