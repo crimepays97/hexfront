@@ -2,6 +2,14 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 594,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "gfx", "de": "Hauptmenü: Die Bilder laufen in zufälliger Reihenfolge und werden nach jedem Durchlauf neu gemischt.", "en": "Main menu: the pictures run in random order and are shuffled again after every round." }
+      ]
+    },
+    {
       "v": 593,
       "date": "2026-12-22",
       "live": false,

@@ -6,15 +6,20 @@ for (const f in PER) for (let i = 1; i <= PER[f]; i++) SHOW_FILES.push(`/img/sho
 
 const HOLD = 9000; // ms per picture
 
-// never the same faction twice in a row, new for every visit; a picture never repeats before the others were shown.
-// Always one of the factions with the most pictures left (not the last one): that way unequal counts come out even.
-export function showOrder(rand = Math.random) {
+const facOf = (s) => s.match(/([a-z]+)\d+\.webp$/)[1];
+
+// Pure chance (Bene 22.12.2026, V594): every picture is equally likely to come first, new for every visit and after every round; a picture never repeats before
+// the others were shown. The next faction is drawn by the number of its pictures left, never the same one twice in a row (`before`: the faction shown last).
+export function showOrder(rand = Math.random, before = null) {
   const by = Object.keys(PER).map((f) => SHOW_FILES.filter((s) => s.startsWith(`/img/show/${f}`)));
   by.forEach((a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } });
   const out = [];
-  for (let last = null; out.length < SHOW_FILES.length;) {
-    const free = by.filter((a) => a !== last && a.length), most = Math.max(...free.map((a) => a.length)), top = free.filter((a) => a.length === most);
-    last = top[Math.floor(rand() * top.length)]; out.push(last.pop());
+  let last = by[Object.keys(PER).indexOf(before)];
+  while (out.length < SHOW_FILES.length) {
+    const left = SHOW_FILES.length - out.length, free = by.filter((a) => a !== last && a.length);
+    let pick = free.find((a) => a.length * 2 > left); // more than half of the rest: it has to come now, or two of them would meet at the end
+    if (!pick) { let r = rand() * free.reduce((n, a) => n + a.length, 0); pick = free.find((a) => (r -= a.length) < 0) || free[free.length - 1]; }
+    last = pick; out.push(pick.pop());
   }
   return out;
 }
@@ -27,11 +32,12 @@ export function mountShow(host) {
   const layers = [document.createElement('img'), document.createElement('img')];
   layers.forEach((im) => { im.alt = ''; im.decoding = 'async'; root.appendChild(im); });
   host.insertBefore(root, host.firstChild);
-  const order = showOrder();
+  let order = showOrder();
   let n = 0, cur = 0, first = true;
   async function next() {
     if (!root.isConnected) return;
-    const src = order[n++ % order.length];
+    if (n === order.length) { order = showOrder(Math.random, facOf(order[n - 1])); n = 0; } // a new mix for every round
+    const src = order[n++];
     const im = layers[cur ^ 1];
     im.src = src;
     const got = await im.decode().then(() => true, () => false); // decoded off the main thread before it is shown: no hitch when it fades in

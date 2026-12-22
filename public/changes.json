@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "diashow-zufall",
+     "status": "test",
+     "stufe": "klein",
+     "version": 594,
+     "created": "2026-12-23T13:00:00+01:00",
+     "updated": "2026-12-23T13:00:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "🔀",
+     "title": "Menübilder in zufälliger Reihenfolge",
+     "what": "Jedes der 58 Bilder kann als erstes kommen, und nach jedem Durchlauf wird neu gemischt. Vorher begann jeder Besuch mit La Familia, weil sie die meisten Bilder hat.",
+     "try": "Hauptmenü mehrmals neu laden und auf das erste Bild achten.",
+     "why": "Wunsch von Bene (22.12.2026).",
+     "details": [
+      "Reine Optik, keine Spielregel.",
+      "Kein Bild wiederholt sich, bevor alle anderen dran waren.",
+      "Von der KI gewählt: Zwei Bilder derselben Fraktion folgen nie direkt aufeinander."
+     ],
+     "commits": []
+    },
+    {
      "id": "foto-szene-ohrfeige",
      "status": "test",
      "stufe": "klein",
