@@ -14,11 +14,13 @@ import { pathToFileURL } from 'node:url';
 export const MIN_SAW = 60; // so viele Zeichen muss die Beobachtung mindestens haben
 export const SECTIONS = ['Antworten', 'Urteil', 'Einpassung', 'Spieltest'];
 const STAMP = '.gate/look.json';
-const SKIP = new Set(['public/changelog.json', 'public/changes.json', 'public/messprotokoll.json', 'public/admin-page.html', 'src/admin-ext.ts']);
+const SKIP = new Set(['public/changelog.json', 'public/changes.json', 'public/messprotokoll.json', 'public/admin-page.html', 'src/admin-ext.ts',
+  'public/changelog-menu.js', 'public/changelog-menu.css']);
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
 const clean = (file, text) => {
   const t = text.replace(/\r/g, '');
+  if (file === 'public/start.js') return t.replace(/^.*DISCORD_INVITE *=.*$/m, ''); // Backend: nur der Einladungslink
   return file === 'src/game-room.ts' ? t.replace(/^export const VERSION = .*$/m, '') : t;
 };
 const atBase = (file) => { try { return git('show', `origin/staging:${file}`); } catch { return null; } };
@@ -47,6 +49,7 @@ export function section(md, name) {
 /** Reine Entscheidung. Gibt die Liste der Gruende zurueck; leer = Push frei. */
 export function judge({ files, hash, stamp, newCards, sheets }) {
   const why = [];
+  if (!files.length) return why; // nur Backend, Doku, Werkzeug, Tests: die Sperre gilt nicht
   if (files.length && (!stamp || stamp.hash !== hash)) {
     why.push(stamp
       ? 'Seit dem letzten Ansehen hat sich der Spielcode geaendert. Starte das Spiel lokal, sieh es dir an und halte es neu fest.'

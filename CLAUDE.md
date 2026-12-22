@@ -41,6 +41,8 @@ Weiteres:
 
 Das Spiel ist schon sehr umfangreich. Neues muss in diese Umgebung passen. „Ich glaube, das wäre besser“ reicht nicht. Lieber an einem Abend ein fertiges Feature als zehn halbe.
 
+**Gilt nicht für Backend-Aufgaben** (Abschnitt „Backend-Aufgaben“ oben): weder Gespräch noch Feature-Blatt noch Sperre.
+
 Kommt eine neue Idee (Einheit, Gebäude, Effekt, Regel, Oberfläche), baut die KI **nicht** sofort, sondern:
 
 1. **Sie fragt, eine Frage je Nachricht, mit freier Antwort (keine Knöpfe):** In welcher Partie hat dir das gefehlt? Welche Entscheidung trifft der Spieler dadurch anders? Das hier macht fast dasselbe (vorher im Code suchen): warum nicht das verbessern? Wie kontert der Gegner das? Was wird dadurch unübersichtlicher oder überflüssig? Woran sehen wir im Test, dass es gut ist?
