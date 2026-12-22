@@ -90,7 +90,7 @@ html:root body:has(#start) #fps{display:none}
   .mb-x b{letter-spacing:.04em}
   .mb-acc .mb-x b{max-width:6.5em}
 }
-/* ---------- the small buttons and what they open, in the look of the bar (Bene 22.12.2026, V597): one strip of dark glass with gold hairlines.
+/* ---------- the small buttons and what they open, in the look of the bar (Bene 22.12.2026, V598): one strip of dark glass with gold hairlines.
    Only outside a match (main menu, opponent found, faction choice, waiting room); in a match the toolbar keeps the look of ui2.css ---------- */
 :is(#gfxBtn,#langBtn)::after{content:'';display:inline-block;width:6px;height:6px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.7}
 #gfxBtn .gx-p{margin-right:.35em}
