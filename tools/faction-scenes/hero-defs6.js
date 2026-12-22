@@ -170,32 +170,35 @@ SC.cartel16 = () => { fac('#3b3b44');
   light(scene, V(-3, 5, 12), '#ffe6c4', 45, 34); light(scene, V(6, 5, 11), '#ffd8a8', 40, 30);
   return { scene, cam: A.camera(V(0.1, 4.2, 12.5), V(0.1, 1.75, 0), 46), grade: { vig: 0.36, tint: '#c8a860', tintA: 0.24, bloom: 0.24 } }; };
 
-/* the speech: the boss at the microphones before the hacienda, blood on his cheek, the fist up, his men around him */
+/* the fist: after the well-known press photo, with the boss of the family: seen from below against the bare blue sky, blood on his cheek, his men close around him, the black mast and the hanging flag behind (Bene 22.12.2026) */
 SC.cartel17 = () => { fac('#3b3b44');
-  const scene = A.base([[0, '#2f74c4'], [0.35, '#6fa8e0'], [0.52, '#bcdcf0'], [0.6, '#f0e6d4'], [1, '#c8b08a']], '#dfe2dc', 90, 520, '#fff2d8', V(30, 44, 52), ['#eaf2ff', '#b89a78', 1.15]);
-  sunI(scene, 3.0, '#fff0d4'); A.ground(scene, { base: '#c8a878', dark: '#96784e', rough: 0, size: 900 });
-  const K = 0.068, KIT = 0.0115, w = new THREE.Group(), nop = new Proxy({}, { get: () => () => {} }), mats = new Map(); buildHq('cartel', { P: parts(KIT), g: w, A: '#c9a24a', tm: 0, S: KIT, mat: (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true } : { color: c })).get(c), fx: nop, machine: () => {} });
-  w.scale.setScalar(K / KIT); w.rotation.y = -Math.PI / 2; w.position.set(-4, 0, -26); w.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(w); A.BASES.push(w);
-  const T = 2.4, g = kit(scene, 0, 0, 12); slab(g, 2.6, 0.03, 0.9, '#6b4a30', 'woodOld', 0, T / 10 - 0.015, 0); slab(g, 2.6, T / 10 - 0.03, 0.02, '#8a2a24', 'cloth', 0, T / 20 - 0.015, 0.43); 
-  for (let i = 0; i < 17; i++) { const m = mesh(g, new THREE.SphereGeometry(0.085, 20, 10, 0, 6.29, Math.PI / 2, Math.PI / 2), surf(['#f4efe2', '#c9a24a', '#3b3b44'][i % 3], 'cloth', { side: THREE.DoubleSide }), -1.24 + i * 0.155, T / 10 - 0.02, 0.442); m.scale.z = 0.12; } // the bunting
-  const bx = 2.1, bz = 14.2, boss = noGun(soldier(scene, bx, bz, 1.3, 'bos', { y: T, s: 13, ...IDLE })); bend(boss, { hips: [0.02, -0.04], knees: [0.03, 0.05], out: 0.06, lean: 0.06, nod: -0.12, turn: -0.1, sink: 8.35 }); arm(boss, 0, [0.3, 0.75, 0.85], [0.18, 1, -0.06]); arm(boss, 1, [0.35, -0.9, -0.3], [0.9, -0.05, 0.3]);
+  const scene = A.base([[0, '#1f55a6'], [0.45, '#2f6cbc'], [0.8, '#4a86cf'], [1, '#6a9ddb']], '#4a86cf', 200, 900, '#fff4e0', V(-16, 34, 40), ['#dfeaff', '#8a7a6c', 1.0]);
+  sunI(scene, 3.3, '#fff2dc'); const cam = A.camera(V(0, 0.55, 19), V(0, 2.3, 14.3), 30); cam.updateMatrixWorld(true);
+  const F = cam.getWorldDirection(V(0, 0, 0)), pt = (u, v, d) => { const r = V(u * 2 - 1, 1 - v * 2, 0.5).unproject(cam).sub(cam.position); return cam.position.clone().addScaledVector(r, d / r.dot(F)); }; // the point at (u, v) of the picture, d away
+  const face = (m) => m.dyn.hd.localToWorld(V(0, 1.2 * m.dyn.S, 0)), who = (w2, a, u, v, d, o, ar = []) => { const m = noGun(soldier(scene, 0, 14, a, w2, { s: 13, ...IDLE })); bend(m, { sink: 8.3, ...o }); m.group.position.add(pt(u, v, d).sub(face(m))); m.group.updateMatrixWorld(true); ar.forEach((q, i) => q && arm(m, i, ...q)); m.group.updateMatrixWorld(true); return m; };
+  // the boss: fist to the sky, chin up, looks past us
+  const boss = who('bos', 1.3, 0.485, 0.45, 4.7, { lean: 0.05, nod: -0.06, turn: 0.42 }, [[[0.15, 0.9, 0.5], [0.12, 1, -0.12]], [[0.2, -1, -0.25], [0.7, -0.6, 0.3]]]);
   // blood on the cheek and the ear: thin runs, laid on the skin of the head by rays from the side of the camera
   { const hd = boss.dyn.hd, U = boss.dyn.S, L = (x, y, z) => hd.localToWorld(V(x * U, (y - 15) * U, z * U)), ray = new THREE.Raycaster(), red = new THREE.MeshStandardMaterial({ color: '#8e0c0c', roughness: 0.3 }), meshes = []; boss.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-    const dab = (y, z, r, s) => { const from = L(6, y, s * 3.2 + z * 0.4), to = L(0.35, y, z * s); ray.set(from, to.clone().sub(from).normalize()); const h = ray.intersectObjects(meshes, false)[0]; if (!h) return; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld), m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), red); m.position.copy(h.point); m.quaternion.setFromUnitVectors(V(0, 0, 1), n); m.scale.set(1, 1.25, 0.16); scene.add(m); window.__blood = (window.__blood || 0) + 1; };
-    const run = (y0, z0, y1, z1, r, s) => { for (let i = 0; i <= 26; i++) { const t = i / 26; dab(y0 + (y1 - y0) * t, z0 + (z1 - z0) * t + Math.sin(t * 7) * 0.03, r * (1 - t * 0.45) * R(0.85, 1.1), s); } };
-    for (const s of [1]) { run(16.45, 1.12, 16.05, 1.14, 0.022, s); run(16.15, 1.0, 15.55, 0.5, 0.013, s); run(16.1, 0.8, 15.75, 0.25, 0.01, s); run(16.0, 1.1, 15.25, 0.8, 0.012, s); for (let i = 0; i < 9; i++) dab(R(15.6, 16.2), R(0.35, 1.0), R(0.005, 0.01), s); } }
-  // the desk with the arms of the family and the microphones
-  { const d = kit(scene, bx - 0.1, T, bz + 1.0, 0.1); slab(d, 0.15, 0.115, 0.07, '#4a2f1e', 'woodPaint', 0, 0.0575, 0); slab(d, 0.18, 0.012, 0.1, '#5e3d27', 'woodPaint', 0, 0.12, 0); const s = mesh(d, new THREE.PlaneGeometry(0.13, 0.085), new THREE.MeshLambertMaterial({ map: signTex('cartel', '#26262d', 512, 335, 290) }), 0, 0.062, 0.036); s.castShadow = false; d.updateMatrixWorld(true);
-    for (const x of [-0.035, 0.035]) { const a = d.localToWorld(V(x, 0.125, 0.01)), e = d.localToWorld(V(x * 0.7, 0.168, -0.022)); rod(scene, a, e, 0.012, '#141518'); const q = e.clone().sub(a).normalize(), h = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.07, 6, 14), new THREE.MeshLambertMaterial({ color: '#0f1012' })); h.position.copy(e).addScaledVector(q, 0.03); h.quaternion.setFromUnitVectors(V(0, 1, 0), q); h.castShadow = true; scene.add(h); } }
-  // his men: they shield him and look for the marksman
-  const guard = (x, z, a, w2, o, ar = []) => { const m = soldier(scene, x, z, a, w2, { y: T, s: 13, ...IDLE }); bend(m, { sink: 8.0, ...o }); ar.forEach((q, i) => q && arm(m, i, ...q)); m.group.updateMatrixWorld(true); return m; };
-  noGun(guard(bx - 1.15, bz - 0.25, 0.5, 'sic', { hips: [0.7, 0.2], knees: [0.8, 0.5], lean: 0.5, nod: -0.2, out: 0.15, sink: 7.4 }, [[[0.85, 0.1, 0.2], [1, 0.1, -0.1]], [[0.8, -0.2, -0.2], [1, 0.1, 0.2]]]));
-  noGun(guard(bx + 1.15, bz - 0.4, 2.6, 'sic', { hips: [0.3, 0.6], knees: [0.6, 0.8], lean: 0.42, nod: -0.1, out: 0.15, sink: 7.5 }, [[[0.8, -0.2, 0.2], [1, 0.1, -0.2]], [[0.85, 0.1, -0.2], [1, 0.1, 0.1]]]));
-  soldier(scene, bx + 2.3, bz - 1.4, 1.1, 'sic', { y: T, s: 13, ex: { tg: 1, rc: 0 } }); soldier(scene, -2.6, bz + 0.2, 2.0, 'sic', { y: T, s: 13, ex: { tg: 1, rc: 0 } }); const lk = noGun(soldier(scene, -4.9, bz - 1.8, 1.2, 'uzi', { y: T, s: 13, ...IDLE })); arm(lk, 1, [0.75, 0.55, -0.4], [1, 0.4, 0]);
-  // the flag of the family over the stage
-  { const y = 9.6; for (const x of [-9.4, -0.9]) rod(scene, V(x, 0, 7.2), V(x, y + 0.6, 7.2), 0.1, '#c9a24a'); const f = cloth(8.2, 4.9, signTex('cartel', '#2b2b33', 1024, 612, 470), 0.42, 0.9, 0); f.position.set(-9.1, y - 2.2, 7.2); scene.add(f); }
-  window.__info = { man: +(boss.box.max.y - T).toFixed(2), blood: window.__blood };
-  return { scene, cam: A.camera(V(-0.1, T + 1.55, 20.4), V(-0.1, T + 1.95, 14), 40), grade: { vig: 0.32, tint: '#ffd8a0', tintA: 0.18, bloom: 0.2 } }; };
+    const dab = (y, z, r) => { const from = L(6, y, 3.2 + z * 0.4), to = L(0.35, y, z); ray.set(from, to.clone().sub(from).normalize()); const h = ray.intersectObjects(meshes, false)[0]; if (!h) return; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld), m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), red); m.position.copy(h.point); m.quaternion.setFromUnitVectors(V(0, 0, 1), n); m.scale.set(1, 1.25, 0.16); scene.add(m); };
+    const run = (y0, z0, y1, z1, r) => { for (let i = 0; i <= 40; i++) { const t = i / 40; dab(y0 + (y1 - y0) * t + Math.sin(t * 5) * 0.012, z0 + (z1 - z0) * t, r * (1 - t * 0.5) * R(0.85, 1.1)); } };
+    run(16.4, 1.14, 15.8, 1.14, 0.024); run(16.12, 1.08, 16.0, 0.2, 0.009); run(15.8, 1.05, 15.5, 0.25, 0.01); run(15.9, 1.1, 15.1, 0.95, 0.011); for (let i = 0; i < 10; i++) dab(R(15.6, 16.2), R(0.5, 1.05), R(0.004, 0.008)); }
+  // his men: one bends across him in front, one at his shoulder looks at us, two hold him from behind
+  who('sic', 0.3, 0.395, 0.665, 3.95, { lean: 1.0, nod: 0.12, turn: -0.25 }, [[[0.86, 0.5, 0.25], [0.6, 0.8, -0.12]], [[1, 0.1, -0.1], [1, 0.1, 0.1]]]);
+  who('sic', 1.75, 0.665, 0.6, 4.85, { lean: 0.05, nod: 0.02, turn: -0.12 }, [[[0.3, -0.8, 0.5], [0.7, -0.3, 0.5]], [[0.1, -1, -0.25], [0.3, -0.9, 0]]]);
+  who('sic', 1.35, 0.16, 0.66, 4.9, { lean: 0.3, nod: 0.12, turn: 0.1 }, [[[0.4, -0.8, 0.2], [0.9, -0.2, -0.2]], [[0.75, 0.1, -0.3], [1, 0.1, 0]]]);
+  who('sic', -0.9, 0.3, 0.575, 5.9, { lean: 0.2, nod: 0.1 });
+  // the black mast with its lamps, the pulley, the prompter glass
+  { const a = pt(0.2, 0.64, 14), b = pt(0.375, -0.06, 14); rod(scene, a, b, 0.085, '#15171b'); for (let i = 1; i < 26; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: '#c8ccd2' })); m.position.copy(a).lerp(b, i / 26).addScaledVector(F, -0.09); scene.add(m); }
+    rod(scene, pt(0.485, -0.02, 11.9), pt(0.492, 0.095, 11.9), 0.008, '#30343a'); rod(scene, pt(0.491, 0.085, 11.9), pt(0.503, 0.122, 11.9), 0.05, '#1c1e22'); rod(scene, pt(0.502, 0.12, 11.9), pt(0.812, -0.01, 11.9), 0.02, '#1c1e22');
+    const q = new THREE.BufferGeometry().setFromPoints([pt(-0.01, 0.5, 6), pt(0.047, 0.522, 6), pt(0.022, 0.577, 6), pt(-0.01, 0.572, 6)]); q.setIndex([0, 1, 2, 0, 2, 3]); scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ color: '#8c9ba0', side: THREE.DoubleSide }))); }
+  // the flag hangs from its short side: the arms of the family in the corner, stripes in its colours
+  { const c = document.createElement('canvas'); c.width = 700; c.height = 1200; const x = c.getContext('2d'); for (let i = 0; i < 13; i++) { x.fillStyle = i % 2 ? '#e2c67e' : '#25252c'; x.fillRect(i * 700 / 13, 0, 700 / 13 + 1, 1200); } x.fillStyle = '#1b1b21'; x.fillRect(0, 0, 700 * 7 / 13, 500); x.drawImage(pics.cartel, 700 * 3.5 / 13 - 172, 250 - 172, 344, 344); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const geo = new THREE.PlaneGeometry(1, 1, 60, 60), p = geo.attributes.position, uv = geo.attributes.uv, C = [[0.513, 0.12], [0.806, -0.005], [0.835, 0.63], [0.715, 0.725]];
+    for (let i = 0; i < p.count; i++) { const s = uv.getX(i), t = 1 - uv.getY(i), mix = (k) => (C[0][k] * (1 - s) + C[1][k] * s) * (1 - t) + (C[3][k] * (1 - s) + C[2][k] * s) * t, w = Math.sin(s * 11 + t * 3.5) * 0.16 * (0.25 + t) + Math.sin(t * 7 + s * 2) * 0.12 * t; const q = pt(mix(0) - Math.sin(t * Math.PI) * 0.012 * (1 - s) + Math.sin(t * 8) * 0.004, mix(1) + Math.sin(s * 9) * 0.012 * t, 12 + w); p.setXYZ(i, q.x, q.y, q.z); }
+    geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m); }
+  light(scene, V(1.5, 1.2, 18.5), '#dfe8ff', 6, 9); light(scene, V(-3.2, 3.6, 16.6), '#fff0d8', 16, 7); light(scene, V(3.4, 3.4, 16.4), '#fff0d8', 12, 7);
+  return { scene, cam, grade: { vig: 0.22, tint: '#ffe2b8', tintA: 0.08, bloom: 0.12, lift: 'contrast(1.05) saturate(1.06)' } }; };
 
 /* the bow: the smuggler spreads his arms at the very front of the ship, a Sicario sits on the railing on each side, behind them the four funnels, the sun goes down */
 SC.cartel18 = () => { fac('#3b3b44');
