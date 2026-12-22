@@ -285,6 +285,6 @@ button.sel{outline:2px solid var(--ac)}
 <!-- preload:end -->
 <script type="module" src="/tablet.js"></script>
 <script type="module" src="/start.js"></script>
-<script type="module">/* the menu (start.js) is painted first; then the heavy game code runs */await new Promise((r)=>requestAnimationFrame(()=>setTimeout(r,0)));await import("/game.js");</script>
+<script type="module">/* the menu (start.js) is painted first; then the heavy game code runs */await new Promise((r)=>requestAnimationFrame(()=>setTimeout(r,0)));await globalThis.menuIn;/* its fade is over (start.js) */await import("/game.js");</script>
 </body>
 </html>

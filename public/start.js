@@ -40,6 +40,7 @@ function buildStart() {
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.id = 'start';
+    el.className = 'st-wait'; // writing and buttons stay hidden until menuIn below
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', "No Man's Table");
@@ -91,6 +92,11 @@ function buildStart() {
       }
     };
     loadMe().then(paintMe);
+    // account and fonts first (at most `wait` ms), then everything fades in together; the heavy game code (index.html) waits for menuIn, otherwise it freezes the fade
+    const wait = 300, fade = 200; // ms; fade like the animation at the end of start.css
+    void el.offsetWidth; // the fonts start loading
+    globalThis.menuIn = Promise.race([Promise.all([loadMe(), document.fonts?.ready]).catch(() => {}), new Promise((r) => setTimeout(r, wait))])
+      .then(() => new Promise((r) => { el.classList.remove('st-wait'); setTimeout(r, fade + 30); }));
     loadMe().then(async (me) => { // the changes button: newest version of this system in the line below, a marker while the player has not opened it
       const m = await import('./changelog-menu.js'), rel = m.visibleReleases(await m.loadChangelog(), !!me?.cheats), b = el.querySelector('[data-changes]');
       el.dataset.test = me?.cheats ? '1' : '';

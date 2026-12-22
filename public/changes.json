@@ -5,14 +5,14 @@
     {
       "id": "duo-breiter",
       "status": "test",
-      "version": 587,
+      "version": 588,
       "created": "2026-12-22T20:00:00+01:00",
       "updated": "2026-12-22T20:00:00+01:00",
       "theme": "Modus",
       "icon": "👥",
       "title": "2 gegen 2 größer, Menümusik ab dem ersten Klick, Action-Bilder in HQ",
-      "what": "2 gegen 2 geht bis 5.000 Punkte, das Feld ist 25 % breiter, die Stadt hat 122 statt 96 Häuser, und die Endseite zeigt jeden Spieler einzeln. Die Menümusik startet beim ersten Klick oder Tastendruck irgendwo, ohne Klick nur, wenn der Browser es erlaubt. Neun neue Bilder hinter dem Hauptmenü, alle Action-Bilder (Menü, Fraktions- und Taktikwahl, Karten) in High Quality neu gerendert, die Karten von La Familia vor der Hacienda.",
-      "try": "Hauptmenü öffnen, irgendwo klicken: Die Musik setzt sofort ein. Dann 2 gegen 2 mit drei Bots spielen, die Kamera bis an den breiteren Rand fahren und am Ende die Zahlen der vier Spieler ansehen. Mit La Familia spielen und die Karten unten ansehen: Hacienda bei Tag, der Schmuggler rennt und verliert Scheine.",
+      "what": "2 gegen 2 geht bis 5.000 Punkte, das Feld ist 25 % breiter, die Stadt hat 122 statt 96 Häuser, und die Endseite zeigt jeden Spieler einzeln. Die Menümusik startet beim ersten Klick oder Tastendruck irgendwo, ohne Klick nur, wenn der Browser es erlaubt. Neun neue Bilder hinter dem Hauptmenü, alle Action-Bilder (Menü, Fraktions- und Taktikwahl, Karten) in High Quality neu gerendert, die Karten von La Familia vor der Hacienda. Schrift und Knöpfe im Hauptmenü blenden bei jedem Laden in 0,2 s ein (V588).",
+      "try": "Hauptmenü öffnen und neu laden: Alles blendet weich ein. Irgendwo klicken: Die Musik setzt sofort ein. Dann 2 gegen 2 mit drei Bots spielen, die Kamera bis an den breiteren Rand fahren und am Ende die Zahlen der vier Spieler ansehen. Mit La Familia spielen und die Karten unten ansehen: Hacienda bei Tag, der Schmuggler rennt und verliert Scheine.",
       "why": "Bene (22.12.2026).",
       "details": [
         "1 gegen 1 ist unverändert (bitgleich nachgemessen).",
