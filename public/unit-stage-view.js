@@ -3,6 +3,9 @@ import { SHOW } from './unit-stage.js';
 import { cardName, cardPrice, chipPrice, scrapPrice, TIER, UNIT_FACTION } from './rt-cards.js';
 import { statIcon } from './stat-icons.js';
 import { cardTip, statRank } from './card-tip.js';
+import { RT, TACTICS } from './rt.js';
+import { EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
+import { tacText } from './tac-pick.js';
 
 const T = {
   de: { close: 'Schließen', prev: 'Vorherige Einheit', next: 'Nächste Einheit', hint: 'Ziehen: drehen · Mausrad: Zoom · ← → nächste Einheit · Esc: schließen', tier: 'Tier', stats: 'Werte', best: 'Balken: Platz unter allen Einheiten, voll = Bestwert', chips: 'Chips', scrap: 'Schrott', boss: 'Von Beginn an dabei' },
@@ -17,6 +20,19 @@ function statsHtml(key, tip, t, lang) {
     + big.map((r, i) => `<div class="sg-r">${statIcon(r.dataset.i, 26)}<span>${lab(r)}</span><b>${val(r)}</b><i style="--v:${(statRank(key, r.dataset.s) * 100).toFixed(1)}%;--d:${i * 60}ms"></i></div>`).join('')
     + `<div class="sg-m">${rest.map((r) => `<div>${r.dataset.i ? statIcon(r.dataset.i, 17) : ''}<span>${lab(r)}</span><b>${val(r)}</b></div>`).join('')}</div><small>${t.best}</small>`;
 }
+/** The numbers of a tactical strike, straight from the rules. */
+function tacHtml(key, lang) {
+  const de = lang === 'de', n = (v) => v.toLocaleString(de ? 'de-DE' : 'en-US'), s = (v) => n(Math.round(v * 10) / 10) + ' s', L = (a, b) => (de ? a : b), G = GUNSHIP.guns, cool = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool, nuke: RT.nukeCool }[key] / 60;
+  const big = { strike: [[L('Bomben', 'Bombs'), STRIKE.bombs], [L('Schaden je Bombe', 'Damage per bomb'), n(STRIKE.dmg)], [L('Radius', 'Radius'), n(STRIKE.r)]],
+    emp: [[L('Tempo der Gegner', 'Enemy speed'), '−' + Math.round((1 - EMP.slow) * 100) + ' %'], [L('Dauer', 'Duration'), s(EMP.secs)], [L('Radius', 'Radius'), n(EMP.r)]],
+    gunship: [[L('Dauer', 'Duration'), s(GUNSHIP.secs)], [L('Leichtes Geschütz', 'Light gun'), `${G[0].rounds} × ${n(G[0].dmg)}`], [L('Schweres Geschütz', 'Heavy gun'), n(G[1].dmg)]],
+    nuke: [[L('Schaden', 'Damage'), n(NUKE.dmg)], [L('Radius', 'Radius'), n(NUKE.r)], [L('Druckwelle', 'Blast wave'), n(NUKE.wave.r)]] }[key];
+  const rest = { strike: [[L('Einschlag nach', 'Impact after'), s(STRIKE.from)]], emp: [[L('Wirkt nach', 'Works after'), s(EMP.delay)]], gunship: [[L('Radius leicht / schwer', 'Radius light / heavy'), `${G[0].r} / ${G[1].r}`]],
+    nuke: [[L('Einschlag nach', 'Impact after'), s(NUKE.delay)], [L('Druckwelle tötet unter', 'Blast wave kills below'), n(NUKE.wave.kill) + ' HP'], [L('Strahlung', 'Radiation'), `${Math.round(NUKE.hurt * 100)} % HP/s, ${s(NUKE.secs)}`], [L('Trifft auch eigene', 'Hits your own too'), L('ja', 'yes')]] }[key];
+  if (key === 'gunship' || key === 'nuke') rest.push([L('Jeder weitere Einsatz', 'Every further use'), '+' + Math.round((RT.tacGrow - 1) * 100) + ' %']);
+  rest.push([L('Abklingzeit', 'Cooldown'), s(cool)]);
+  return `<div class="sg-pr"><b>${n(cardPrice(key))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
+}
 /** Opens the show for `key`; `list`: the units of the same page to leaf through; `done(key)` after closing. */
 export function openStage(key, list, lang, color, done) {
   const t = T[lang] ?? T.en, el = document.createElement('div');
@@ -26,9 +42,9 @@ export function openStage(key, list, lang, color, done) {
   const $ = (s) => el.querySelector(s), view = SHOW.view;
   const show = (k) => {
     key = k;
-    const name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); tmp.innerHTML = cardTip(k, lang);
-    $('h2').textContent = name; el.setAttribute('aria-label', name); $('small').textContent = TIER[k] ? `${t.tier} ${ROMAN[TIER[k]]}` : ''; $('p').textContent = tmp.querySelector('.ct-desc')?.textContent ?? '';
-    $('.sg-s').innerHTML = statsHtml(k, tmp, t, lang); $('.sg-s').scrollTop = 0;
+    const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); if (!tac) tmp.innerHTML = cardTip(k, lang);
+    $('h2').textContent = name; el.setAttribute('aria-label', name); $('small').textContent = tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : TIER[k] ? `${t.tier} ${ROMAN[TIER[k]]}` : ''; $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
+    $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang); $('.sg-s').scrollTop = 0;
     SHOW.resetView(k); SHOW.start(k);
   };
   const step = (d) => { if (list.length > 1) show(list[(list.indexOf(key) + d + list.length) % list.length]); };

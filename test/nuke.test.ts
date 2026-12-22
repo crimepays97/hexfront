@@ -53,4 +53,27 @@ describe("atom bomb", () => {
     expect(rtEntry(10, 0, { type: "nuke", x: 10.4, y: 1 }).a).toEqual({ type: "nuke", x: 10, y: 1 });
     expect(rtEntry(10, 0, { type: "nuke", x: -5, y: 1 })).toBeNull();
   });
+  const wave = (b: any) => { const n = { id: b.nid++, team: 0, x: 3000, y: 2500, tick: b.tick - NUKE.delay * 60 }; b.nukes = [n]; return n; };
+  const put = (b: any, team: number, d: number, hp: number) => { const u = { ...b.units.find((o: any) => o.card === "ak"), id: b.nid++, team, x: 3000 + d, y: 2500, hp, mh: Math.max(hp, 100), dead: false }; b.units.push(u); return u; };
+  it("sends out a wave: up to 4500 away, friend and foe below 1000 health die, the others stand it", () => {
+    const b = spawned(); b.units = b.units.filter((u: any) => u.card === "ak");
+    const near = put(b, 1, 1500, 999), own = put(b, 0, 3000, 200), tough = put(b, 1, 3000, 4000), out = put(b, 1, 5200, 100);
+    wave(b); run(b, 10);
+    expect(near.dead).toBe(false); // it takes its time to get there
+    run(b, 120);
+    expect([near.dead, own.dead, tough.dead, out.dead]).toEqual([true, true, false, false]);
+    expect(near.blown.nuke).toBe(1);
+  });
+  it("brings down the houses in its way, one after the other, and only those", () => {
+    const b = spawned(), s = wave(b), far = (c: any) => Math.hypot(Math.max(Math.abs(s.x - c.x) - c.hw, 0), Math.max(Math.abs(s.y - c.y) - c.hh, 0));
+    const ev = run(b, 130), fell = ev.filter((e) => e.k === "bld");
+    expect(fell.length).toBeGreaterThan(20);
+    for (const c of b.city) expect(!!c.dead, `house at ${far(c)}`).toBe(far(c) <= NUKE.wave.r);
+    expect(new Set(b.city.filter((c: any) => c.dead).map((c: any) => c.dieTick)).size).toBeGreaterThan(5);
+  });
+  it("nobody who runs towards the front slips through", () => {
+    const b = spawned(), u = put(b, 1, 2600, 300); wave(b);
+    for (let i = 0; i < 130; i++) { if (!u.dead) u.x -= 3; rtStep(b, []); }
+    expect(u.dead).toBe(true);
+  });
 });

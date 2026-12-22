@@ -5,6 +5,7 @@
 //   buildDesert(k)              { field, env }: berm and barbed wire fence around the field (field), wide sand plain with rocks and dunes (env)
 //   skyTexture()                the gradient behind everything
 // k carries the numbers and helpers of render3d.js (sizes, outline, loft, zoneTint, current colours), so nothing is defined twice.
+import { DAY_AIR } from './day-cycle.js';
 import * as THREE from 'three';
 import { PERF } from './perf.js';
 import { groundDetail, buildSky, buildOutskirts, yardGround, buildYardDeco } from './world-desert.js';
@@ -300,6 +301,7 @@ export function buildDesert(k) {
   const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
   const dc = document.createElement('canvas'); dc.width = dc.height = 32; { const g = dc.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
   const dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xf0dfba, size: 0.45, map: new THREE.CanvasTexture(dc), transparent: true, opacity: 0.16, depthWrite: false }));
+  const dustC = dust.material.color.clone(); dust.onBeforeRender = () => { const a = DAY_AIR.value; dust.material.color.setRGB(dustC.r * a.x * a.x, dustC.g * a.y * a.y, dustC.b * a.z * a.z); }; // the motes darken with the evening
   dust.frustumCulled = false; deko.add(dust);
   let lastT = 0;
   const update = (t) => {

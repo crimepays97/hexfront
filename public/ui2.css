@@ -90,3 +90,9 @@ html:root body.ui2 #ministrip :is(#viewbtn,.cambtn){display:inline-flex!importan
 html:root body.ui2 #ministrip :is(#viewbtn,.cambtn) .ui-i{flex:none;width:12px;height:12px}
 #viewbtn .ui-i,.cambtn .ui-i{vertical-align:-2px;margin-right:3px}
 html:root body.ui2 #ministrip :is(#viewbtn,.cambtn) .ui-i{margin:0}
+
+/* ---- money display above the strategy bar, bottom left, on the same plate (Bene 22.12.2026, V582); oil and chips stay in the top bar ---- */
+html:root body.ui2 #cMoney{position:fixed!important;left:8px!important;top:auto!important;bottom:252px!important;width:232px!important;box-sizing:border-box!important;padding:5px 8px 6px!important;background:linear-gradient(180deg,#3a2c18,#2a2010)!important;border:1px solid #8a6a35!important;box-shadow:0 4px 14px rgba(0,0,0,.55)!important}
+html:root body.ui2 #moneyCv{width:100%!important}
+html:root body.ui2 #cInc{margin-top:3px!important;font-size:15px!important;line-height:17px!important}
+html:root body.ui2 #cInc #incBonus{font-size:12px!important}

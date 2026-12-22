@@ -1,13 +1,21 @@
 // unit-stage.js - the firing demonstration of the units overview (Bene 22.12.2026): one unit alone in an empty room, fighting by the real rules of the game (rt.js, sim.js).
 // Nothing here is played by hand: the simulation runs with an enemy that is not drawn, never dies and never shoots; its events drive the same pictures and sounds as in a match (game.js `effect`).
-import { createRt, rtStep, spawnOf, RT } from './rt.js';
+import { createRt, rtApply, rtStep, spawnOf, RT, TACTICS } from './rt.js';
 import { REK, UNIT_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
-import { duelStep } from './duel-sim.js';
+import { duelStep, gunner } from './duel-sim.js';
 import { simUnit, statsFor, UNITS, WEAPONS } from './sim.js';
 
 /** Emplacements that shoot; the others (wire, camp, tunnel) have nothing to show. */
 export const STAGE_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
-export const stageable = (key) => UNIT_CARDS.includes(key) || STAGE_FORTS.includes(key);
+export const stageable = (key) => UNIT_CARDS.includes(key) || STAGE_FORTS.includes(key) || TACTICS.includes(key);
+/** The tactical strikes (Bene 22.12.2026): a real strike on enemies who stand still (EMP: who march through). loop: seconds, r: radius of the picture in field units, up: how high its middle lies, foes: [card, dx, dy] round the target. */
+const crowd = [...Array.from({ length: 14 }, (_, i) => ['ak', Math.round(Math.cos(i * 2.4) * 48 * Math.sqrt(i + 1)), Math.round(Math.sin(i * 2.4) * 48 * Math.sqrt(i + 1))]), ['tgr', 120, -190], ['tgr', -170, 160]];
+export const STAGE_TAC = {
+  strike: { loop: 8.5, r: 560, up: 190, foes: crowd },
+  emp: { loop: 17, r: 620, up: 40, march: 1, foes: [['kol', 700, -130], ['kol', 830, 120], ['tgr', 960, -10], ['ak', 640, 0], ['ak', 700, 60], ['ak', 760, -50], ['ak', 820, 20]] },
+  gunship: { loop: 26, r: 760, up: 270, near: 950, foes: [...crowd, ['kol', 260, 40], ['kol', -280, -60]] },
+  nuke: { loop: 27, r: 2300, up: 800, foes: [...crowd, ...Array.from({ length: 26 }, (_, i) => ['ak', Math.round(Math.cos(i * 0.9) * (1200 + i * 45)), Math.round(Math.sin(i * 0.9) * (1200 + i * 45))]), ['mas', 1300, 350], ['mas', -1250, -300], ['kol', 1500, -500]] },
+};
 /** What differs from "stands in the middle and fires at a target in front of it". d: distance of the target, loop: seconds after which the show starts afresh
  *  (units that drive or run away), foe: 'men' = visible soldiers who can die (only for the unit that needs them), ally: a damaged vehicle of its own side to be healed, yaw: where the camera stands (default: behind and beside it), pin: it stays where it is (it would walk off to a house or to its army). */
 export const STAGE = {
@@ -20,10 +28,23 @@ const FOE = { t: 'med' }; // armoured, so every weapon may aim at it, and withou
 
 export const SHOW = {
   b: null, key: '', acc: 0, me: null, foes: [], pinned: [], n: 0, due: false, view: { yaw: 0, pitch: 0, zoom: 1, held: false, px: 0, py: 0 }, // view: how the visitor looks at it
-  resetView(key) { const d = key === 'duel'; Object.assign(SHOW.view, { yaw: d ? 0 : STAGE[key]?.yaw ?? -0.5, pitch: d ? 0.62 : 0.24, zoom: 1, held: false, px: 0, py: 0 }); },
+  resetView(key) { const d = key === 'duel'; if (STAGE_TAC[key]) { Object.assign(SHOW.view, { yaw: -0.35, pitch: key === 'nuke' ? 0.2 : 0.42, zoom: 1, held: false, px: 0, py: 0 }); return; } Object.assign(SHOW.view, { yaw: d ? 0 : STAGE[key]?.yaw ?? -0.5, pitch: d ? 0.62 : 0.24, zoom: 1, held: false, px: 0, py: 0 }); },
   duel: null, onOver: null, // the duel simulator (duel-view.js): { f: the fight of duel-sim.js, running, speed, tail: seconds it still runs after the decision }
   startDuel(f) { SHOW.stop(); SHOW.duel = { f, running: false, speed: 1, tail: 2.5 }; SHOW.b = f.b; SHOW.key = 'duel'; SHOW.acc = 0; SHOW.n++; },
+  /** A strike on enemies in the empty room; the fight goes by the real rules, only the enemies neither move (except under the EMP) nor shoot. */
+  startTac(key) {
+    const c = STAGE_TAC[key], x = RT.w / 2, y = RT.h / 2, b = createRt(11 + SHOW.n, { factions: [null, null], city: false, houses: false });
+    b.units = []; b.gnss = [true, true]; b.money = [9e9, 9e9]; b.oil = [9e5, 9e5];
+    SHOW.foes = c.foes.map(([k, dx, dy]) => { const u = simUnit(b, { id: b.nid++, ...spawnOf(k), team: 1, x: x + dx, y: y + dy }, 1.4); u.card = k; b.units.push(u); return u; });
+    SHOW.pinned = c.march ? [] : SHOW.foes; for (const f of SHOW.foes) { f.px = f.x; f.py = f.y; }
+    SHOW.me = SHOW.foes[0]; SHOW.b = b; SHOW.key = key; SHOW.acc = 0; SHOW.n++; SHOW.due = false; SHOW.frame = { x, y, r: c.r, up: c.up };
+    rtApply(b, 0, key === 'gunship' ? { type: key } : { type: key, x, y });
+    if (c.near) b.gunships[0].near = c.near; // it circles inside the picture; looks only
+    return b;
+  },
+  frame: null, // the piece of field the camera shows during a strike
   start(key) {
+    SHOW.frame = null; if (STAGE_TAC[key]) return SHOW.startTac(key);
     const fac = UNIT_FACTION[key] ?? null, cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
     const b = createRt(11 + SHOW.n, { factions: [fac, null], city: false, houses: false });
     b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3];
@@ -39,7 +60,7 @@ export const SHOW = {
     SHOW.b = b; SHOW.key = key; SHOW.acc = 0; SHOW.n++; SHOW.due = false;
     return b;
   },
-  stop() { SHOW.b = null; SHOW.duel = null; SHOW.due = false; SHOW.me = null; SHOW.foes = []; SHOW.pinned = []; SHOW.key = ''; },
+  stop() { SHOW.b = null; SHOW.duel = null; SHOW.due = false; SHOW.me = null; SHOW.foes = []; SHOW.pinned = []; SHOW.key = ''; SHOW.frame = null; },
   stepDuel(dt, ev) {
     const d = SHOW.duel;
     if (!d.running) return ev;
@@ -59,10 +80,12 @@ export const SHOW = {
     SHOW.acc = Math.min(SHOW.acc + dt, 0.2);
     for (; SHOW.acc >= 1 / 60; SHOW.acc -= 1 / 60) {
       for (const t of [0, 1]) { b.money[t] = 9e9; b.oil[t] = 9e5; }
+      if (SHOW.frame) { for (const f of SHOW.foes) f.cd = 1e9; if (SHOW.key === 'gunship') gunner(b, 0, SHOW.foes.filter((f) => !f.dead)); } else
       for (const f of SHOW.foes) { f.cd = 1e9; f.x = f.px; f.y = f.py; if (f.unseen) f.hp = f.mh; }
       rtStep(b, ev);
-      for (const p of SHOW.pinned) { p.x = p.px; p.y = p.py; p.vx = p.vy = 0; p.a = 0; }
+      for (const p of SHOW.pinned) { if (SHOW.frame && p.dead) continue; p.x = p.px; p.y = p.py; p.vx = p.vy = 0; p.a = 0; }
     }
+    if (SHOW.frame) { if (b.tick > 60 * STAGE_TAC[SHOW.key].loop) SHOW.due = true; return ev; }
     const loop = STAGE[SHOW.key]?.loop;
     if (b.over || SHOW.me.dead || SHOW.me.home || b.tick > 60 * (loop ?? 300)) SHOW.due = true; // game.js clears the field and starts it again (`roomSync`)
     return ev;

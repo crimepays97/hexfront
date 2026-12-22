@@ -88,7 +88,9 @@ export const REGISTRY = [
   // events
   Y('alarm', 'events', 'Alarm (Luftschlag)', 'Alarm (air strike)'),
   E('upgrade', 'Forschung fertig', 'Research complete', 'sample', 'upgrade.m4a'),
-  E('nuke', 'Atombombe: Explosion (Einschlag)', 'Atomic bomb: explosion (impact)', 'sample', 'nuke-blast.mp3'),
+  E('nuke', 'Atombombe: Explosion (Einschlag)', 'Atomic bomb: explosion (impact)', 'sample', 'nuke-blast2.mp3'),
+  E('nukewave', 'Atombombe: Druckwelle', 'Atomic bomb: blast wave', 'sample', 'nuke-wave.mp3'),
+  E('nukewarn', 'Atombombe: Warnsignal (ab dem Auslösen)', 'Atomic bomb: warning signal (from the drop)', 'sample', 'nuke-warning.mp3'),
   E('shock', 'Atombombe: Ohrenfiepen (Shell Shock)', 'Atomic bomb: ringing in the ears (shell shock)', 'sample', 'shell-shock.m4a'),
   E('tick', 'Tick-Klang (20 s)', 'Tick chime (20 s)', 'synth'),
   E('countdown', 'Countdown: 3-2-1', 'Countdown: 3-2-1', 'synth'),

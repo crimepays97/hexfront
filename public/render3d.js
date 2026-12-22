@@ -2,6 +2,7 @@
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import { PERF, HQ } from './perf.js';
+import { DAY_AIR, SKYU, hazeOf, lightAt, setSky } from './day-cycle.js'; // the hour of the day
 import { fogTile } from './real-fx.js';
 import { REAL } from './real.js'; // the column of smoke of a fire comes from real-fx.js (burn) while REAL is on
 import { WIND } from './world-plants.js'; // the one wind: the smoke of fires and wrecks drifts with it (Ben 19.12.2026)
@@ -178,12 +179,12 @@ export function createRenderer(cv) {
   const HQ_SUN = 0.72, HQ_SUN_GAIN = 1.15, sunBase = sun.position.clone(), _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sc = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
   let sunInt = sun.intensity, shE = ext;
   function shadowFit(centre, dist, fix = 0) { // fix: this half width whatever the mode (the empty room of unit-stage.js)
-    const hq = HQ.on; _sd.copy(sunBase); if (hq) _sd.y *= HQ_SUN; const len = sunBase.length(); _sd.normalize(); let e = ext; _sc.set(0, 0, 0);
+    const hq = HQ.on; _sd.copy(sunBase); if (hq && !dayOn) _sd.y *= HQ_SUN; const len = sunBase.length(); _sd.normalize(); let e = ext; _sc.set(0, 0, 0);
     if ((hq || fix) && centre) {
       e = Math.min(ext, Math.max(ext * 0.22, dist * 1.5)); e = fix || Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
       if (e < ext) { _sr.crossVectors(_up, _sd).normalize(); _su.crossVectors(_sd, _sr); const tx = (2 * e) / 4096; _sc.addScaledVector(_sr, Math.round(centre.dot(_sr) / tx) * tx).addScaledVector(_su, Math.round(centre.dot(_su) / tx) * tx); }
     }
-    sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq ? HQ_SUN_GAIN : 1);
+    sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq && !dayOn ? HQ_SUN_GAIN : 1) * (1 - 0.72 * glare);
     if (e !== shE) { shE = e; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix(); }
   }
 
@@ -236,6 +237,20 @@ export function createRenderer(cv) {
     repaint();
   }
   onSkin(applySkin);
+  // the day (day-cycle.js, option "Tag und Nacht"): sun or moon, sky, haze and fog of war for this hour. null: the look without the cycle comes back
+  // the glare of an atom bomb (nuke-fx.js): for some seconds the fire is the light of the scene, everything else sinks into red dusk
+  let glare = 0, glareOld = null; const GLARE = new THREE.Color(0xff3a12), GLARE_AIR = new THREE.Vector3(0.82, 0.42, 0.32);
+  function glareOff() { if (!glareOld) return; hemi.color.copy(glareOld.c); hemi.intensity = glareOld.i; desertFog.color.copy(glareOld.f); DAY_AIR.value.copy(glareOld.a); glareOld = null; }
+  function glareOn() { if (glare < 0.004) return; glareOld = { c: hemi.color.clone(), i: hemi.intensity, f: desertFog.color.clone(), a: DAY_AIR.value.clone() }; DAY_AIR.value.lerp(GLARE_AIR, 0.85 * glare); hemi.color.lerp(GLARE, 0.8 * glare); hemi.intensity *= 1 - 0.35 * glare; desertFog.color.lerp(new THREE.Color(0x3a0a04), 0.85 * glare); SKYU.uGlare.value = glare; }
+  let dayOn = false; const dayDir = new THREE.Vector3();
+  function daylight(hour) {
+    if (hour === null) {
+      if (!dayOn) return; dayOn = false; setSky(null); desertFog.color.set(DESERT.fog);
+      hemi.color.set(DESERT.sky); hemi.groundColor.set(DESERT.ground); hemi.intensity = 1.25; sun.color.set(DESERT.sun); sunInt = 3.1; sunBase.set(-13, 11, -6); return;
+    }
+    dayOn = true; const l = lightAt(hour); setSky(l); hazeOf(DESERT.fog, l, desertFog.color);
+    hemi.color.copy(l.sky); hemi.groundColor.copy(l.ground); hemi.intensity = l.amb; sun.color.copy(l.sun); sunInt = l.int; sunBase.copy(dayDir.fromArray(l.dir)).multiplyScalar(HX * K * 1.03 * Math.abs(l.dir[0]) + HZ * K * 1.03 * Math.abs(l.dir[2]) + 2.5); // just far enough for the field: the rocks outside throw no shadow over it when the sun is low
+  }
   const fin = createFinale({ scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale3d.js)
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
@@ -353,10 +368,10 @@ export function createRenderer(cv) {
   const FOG_LIFT = [2.2, 8, 17, 30, 46, 68, 5, 12.5, 23, 38], FOG_A = [1, 0.5, 0.5, 0.42, 0.2, 0.1, 0.5, 0.5, 0.46, 0.3], FOG_L = [0, 1, 2, 3, 4, 5, 0.6, 1.5, 2.5, 3.5], FOG_BASE = 6; // the last four lie between the others and are drawn only in the high-quality mode (Ben 18.12.2026: the fog shall look like fog, with more body and more life)
   // // layer 0 = mist on the ground, the rest rolling banks above it
   const FOG2 = /[?&]fog2/.test(location.search);
-  const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
+  const fogU = { uAir: DAY_AIR, uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
     uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 }, uF2: { value: FOG2 ? 1 : 0 }, uTile: { value: FOG2 ? fogTile() : null } };
-  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq; uniform float uF2; uniform sampler2D uTile;
+  const fogFrag = `uniform vec3 uAir; uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq; uniform float uF2; uniform sampler2D uTile;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -418,7 +433,7 @@ export function createRenderer(cv) {
             alpha = uA * 0.8 * cloud * (0.7 + 0.6 * g) * edge * vis * gone;
           }
         }
-        gl_FragColor = vec4(col, alpha * isl);
+        gl_FragColor = vec4(col * uAir * uAir, alpha * isl);
       }`;
   const fogMats = FOG_LIFT.map((_, i) => new THREE.ShaderMaterial({
     uniforms: { ...fogU, uL: { value: FOG_L[i] }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -707,7 +722,9 @@ export function createRenderer(cv) {
   };
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
-  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
+  /** Builds the shaders of an effect that is not visible yet, in the background: the bomb falls for 5 s, by then they are ready (else the picture froze at the blast). */
+  function warmUp(o) { const t = renderer.getRenderTarget(); try { renderer.setRenderTarget(composer.readBuffer); renderer.compileAsync(o, camera, scene).catch(() => {}); } catch { /* built at the blast then */ } renderer.setRenderTarget(t); }
+  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn, warmUp), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
   attachFlames(dyn, { hq: HQ.on, skip: () => PERF.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
   const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); shot.burn(p, size, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
@@ -1184,7 +1201,7 @@ export function createRenderer(cv) {
   }
   // ----- the empty room of the firing demonstration (stage-room.js): the field is hidden, one unit stands big in the picture -----
   const room = createRoom({ scene, sun, hemi, ZG, dyn, camera, K, hide: () => [ground, basesG, desert?.field, desert?.env, cityG?.root, yardG, ...crews] }); let roomSt = null;
-  function roomLook() { for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
+  function roomLook() { for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -1296,13 +1313,15 @@ export function createRenderer(cv) {
     },
     /** The empty room: { u, view, run } shows this unit alone, { all: true, view, run, fresh } every unit (the duel simulator), null brings the field back. run: another number = another scene; fresh: the camera jumps there. */
     roomZoom: () => def.D / room.dist,
-    room(s) { if (s) room.enter(); else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s && roomSt && s.run === roomSt.run) s.fresh = roomSt.fresh; if (s?.run !== roomSt?.run) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
+    room(s) { if (s) { daylight(null); room.enter(); } else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s && roomSt && s.run === roomSt.run) s.fresh = roomSt.fresh; if (s?.run !== roomSt?.run) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     frame(st) {
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
+      glareOff(); SKYU.uGlare.value = 0; if (roomSt || finT !== null) glare = 0;
+      if (!roomSt && finT === null) daylight(window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
@@ -1435,7 +1454,7 @@ export function createRenderer(cv) {
       syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
-      nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, now);
+      { const g = nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick); glare = roomSt || finT !== null ? 0 : g; } glareOn();
       falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);
       molotovFx.update(S.ph === 'bat' ? st.fires : null, st.ctick || 0, now, st.fogAt);
       bombFx.update(now, shot.slow); rocketFx.update(now, shot.slow);
@@ -1481,7 +1500,7 @@ export function createRenderer(cv) {
     },
     /** How far the model view is uncovered (0: the game as it is, 1: all of it). */
     /** The closing scene at time t seconds (null: off, the game's look comes back). colors: [own, enemy] for the armbands. */
-    finale(t, colors) { if (t === null) { if (finT !== null) { finT = null; fin.stop(); applySkin(); } return; } if (finT === null) fin.start(colors); finT = t; },
+    finale(t, colors) { if (t === null) { if (finT !== null) { finT = null; fin.stop(); applySkin(); } return; } if (finT === null) { daylight(null); fin.start(colors); } finT = t; },
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;

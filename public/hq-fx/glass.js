@@ -10,6 +10,7 @@
 // A pane on a wall mirrors what lies in front of the house; seen from above that is the street. So the mirrored direction is lifted towards
 // the horizon (LIFT): the pane shows the bright band of sky over the roofs opposite, as a window does for someone standing in the street.
 // Off: every hook is taken away again and the materials compile as hq-tex.js made them.
+import { DAY_AIR } from '../day-cycle.js';
 import { register } from './index.js';
 import { SKY_GLSL } from './sky-env.js';
 import { GLASS } from '../world-mats.js';
@@ -24,7 +25,7 @@ const BLOCK = `
     float hqgC = clamp(dot(hqgNn, hqgE), 0.0, 1.0), hqgF = ${f(F0)} + ${f(1 - F0)} * pow(1.0 - hqgC, 5.0);
     vec3 hqgR = inverseTransformDirection(reflect(-hqgE, hqgNn), viewMatrix);
     hqgR.y = mix(hqgR.y, abs(hqgR.y), ${f(LIFT)}) + ${f(UP)};
-    vec3 hqgP = max(outgoingLight, vec3(0.0)), hqgS = min(hqSkyColor(hqgR), vec3(4.0));
+    vec3 hqgP = max(outgoingLight, vec3(0.0)), hqgS = min(hqSkyColor(hqgR), vec3(4.0)) * uAir * uAir;
     hqgP = mix(hqgP, vec3(dot(hqgP, vec3(0.2126, 0.7152, 0.0722))), ${f(GREY)});
     hqgS = mix(hqgS, vec3(dot(hqgS, vec3(0.2126, 0.7152, 0.0722))), ${f(GREY)});
     outgoingLight = hqgP * ${f(KEEP)} + hqgS * (hqgF * ${f(GAIN)});
@@ -37,7 +38,8 @@ function hook(s, m) {
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
     if (!m.userData.hqOn || !sh.fragmentShader.includes('hqIsGlass') || sh.fragmentShader.includes('hqSkyColor')) return; // only while hq-tex.js has its own step in the shader
-    sh.fragmentShader = SKY_GLSL + sh.fragmentShader.replace(FAKE, '').replace('#include <opaque_fragment>', BLOCK);
+    sh.uniforms.uAir = DAY_AIR; // the mirrored sky darkens with the evening (day-cycle.js)
+    sh.fragmentShader = 'uniform vec3 uAir;\n' + SKY_GLSL + sh.fragmentShader.replace(FAKE, '').replace('#include <opaque_fragment>', BLOCK);
   };
   m.customProgramCacheKey = () => key.call(m) + (m.userData.hqOn ? '|hqgl' : '');
   m.userData.hqGlass = true; m.needsUpdate = true;

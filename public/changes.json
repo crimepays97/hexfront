@@ -3,6 +3,78 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "geldanzeige-unten-links",
+      "status": "test",
+      "version": 582,
+      "created": "2026-12-24T18:00:00+01:00",
+      "updated": "2026-12-24T18:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "💵",
+      "title": "Geldanzeige unten links",
+      "what": "Die Geldanzeige steht jetzt größer über dem Strategie-Menü unten links. Öl und Chips bleiben oben.",
+      "try": "Ein Spiel starten und unten links schauen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Größe von der KI gewählt"
+      ],
+      "commits": []
+    },
+    {
+      "id": "taktik-im-wiki",
+      "status": "test",
+      "version": 582,
+      "created": "2026-12-24T18:00:00+01:00",
+      "updated": "2026-12-24T18:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🎯",
+      "title": "Taktikschläge im Vorführraum und im Duell-Simulator",
+      "what": "Luftschlag, EMP, Gunship und Atombombe lassen sich im Einheiten-Wiki groß anschauen. Im Duell-Simulator kann jedes Team sie dazunehmen, auch ganz ohne Einheiten.",
+      "try": "Hauptmenü, Einheiten, Für alle: eine Taktik anklicken. Danach im Duell-Simulator unter Taktik einen Schlag dazunehmen und starten.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Von der KI gewählt: höchstens 3 Einsätze je Taktik und Team; der Simulator wählt das Ziel selbst, dort wo der Schlag am meisten bringt",
+        "Tests: test/unit-stage.test.ts, test/duel-sim.test.ts"
+      ],
+      "commits": []
+    },
+    {
+      "id": "atombombe-druckwelle",
+      "status": "test",
+      "version": 582,
+      "created": "2026-12-24T18:00:00+01:00",
+      "updated": "2026-12-24T18:00:00+01:00",
+      "theme": "Kampf",
+      "icon": "☢️",
+      "title": "Atombombe: Druckwelle, Atompilz und neue Geräusche",
+      "what": "Vor dem Einschlag ertönt laut ein Warnsignal. Dann steigt ein glühender Atompilz auf und der Boden verglüht. Eine Druckwelle läuft 4.500 weit, lässt Häuser einstürzen und tötet beide Seiten unter 1.000 Leben.",
+      "try": "Gegen den Bot die Taktik Atombombe wählen, Test-Geld nehmen und sie auf die Stadt werfen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Drei unangenehme Fälle geprüft: die Welle trifft auch eigene Einheiten; Einheiten mit genau 1.000 Leben überleben; die ganze Stadt fällt ohne Ruckeln (60 Bilder pro Sekunde)",
+        "Test: test/nuke.test.ts",
+        "Von der KI gewählt: Tempo der Welle (2.250 pro Sekunde), es zählt das aktuelle Leben, Freund und Feind, Überlebende nehmen keinen Schaden"
+      ],
+      "commits": []
+    },
+    {
+      "id": "tag-nacht-zyklus",
+      "status": "test",
+      "version": 582,
+      "created": "2026-12-24T18:00:00+01:00",
+      "updated": "2026-12-24T18:00:00+01:00",
+      "theme": "Grafik",
+      "icon": "🌅",
+      "title": "Tag- und Nachtzyklus",
+      "what": "Das Match beginnt um 6 Uhr mit Morgenrot, mittags steht die Sonne hoch, abends wird das Licht golden, nachts scheint nur der Mond. Am Ende des Zeitlimits ist Mitternacht.",
+      "try": "Ein Spiel starten und das Licht über die Spielzeit beobachten. Grafik-Optionen: Tag/Nacht aus- und einschalten.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Reine Optik, hängt nur von der Spielzeit ab, bei beiden Spielern gleich",
+        "Farben und Helligkeiten von der KI gewählt"
+      ],
+      "commits": []
+    },
+    {
       "id": "fraktions-szenen-eigen",
       "status": "test",
       "version": 581,

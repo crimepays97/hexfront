@@ -61,4 +61,19 @@ describe("duel simulator", () => {
     expect(cleanSetup(null).sides.length).toBe(2); expect(cleanSetup({ sides: [null, 3] }).sides.length).toBe(2);
     expect(costOf(side("aegis", { ak: 2 })).money).toBe(2 * costOf(side("aegis", { ak: 1 })).money);
   });
+
+  it("calls in the tactical strikes, for the right team, and counts what they did", () => {
+    for (const k of ["strike", "gunship", "nuke"]) for (const swap of [false, true]) {
+      const s = make({ ...side("aegis", { ak: 4 }), tac: { [k]: 1 } }, side("krasny", { rek: 6, zar: 1 }), 3000), f = play(s, 4, swap), row: any = tally(f)[0][k];
+      expect(row, k).toMatchObject({ n: 1, tac: 1 }); expect(row.dmg, k).toBeGreaterThan(0); expect(tally(f)[1][k as any]).toBeUndefined();
+      expect(costOf(s.sides[0]).tac).toBeGreaterThan(0);
+    }
+    const e = make({ ...side("aegis", { ak: 4 }), tac: { emp: 9 } }, side("krasny", { zar: 2 }));
+    expect(e.sides[0].tac.emp).toBe(DUEL.perTac); expect((tally(play(e))[0].emp as any).n).toBeGreaterThan(0);
+    expect(cleanSetup({ gap: 900, sides: [{ fac: null, tac: { foo: 2, nuke: -1 } }, {}] }).sides[0].tac).toEqual({});
+  }, 30000);
+  it("lets a side fight with strikes alone", () => {
+    const won = play(make({ ...side("aegis", {}), tac: { nuke: 1 } }, side("krasny", { rek: 3 }))); expect(won.over.winner).toBe(0);
+    const lost = play(make({ ...side("aegis", {}), tac: { emp: 1 } }, side("krasny", { lob: 1 }))); expect(lost.over.winner).toBe(1);
+  }, 30000);
 });

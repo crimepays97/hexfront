@@ -2,6 +2,18 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 582,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "gfx", "de": "Tag und Nacht: Start um 6 Uhr, Mitternacht am Ende des Zeitlimits. In den Grafik-Optionen abschaltbar.", "en": "Day and night: start at 6 am, midnight at the time limit. Can be switched off in the graphics options." },
+        { "k": "new", "cat": "fight", "de": "Atombombe: Druckwelle über 4.500, Häuser stürzen ein, alles unter 1.000 Leben stirbt, auch Eigene.", "en": "Atom bomb: blast wave over 4,500, houses collapse, all below 1,000 health die, your own too." },
+        { "k": "chg", "cat": "gfx", "de": "Atombombe: glühender Atompilz, verglühender Boden, Warnsignal vor dem Einschlag, neue Explosion.", "en": "Atom bomb: glowing mushroom cloud, burning ground, warning signal before impact, new explosion." },
+        { "k": "new", "cat": "ui", "de": "Taktikschläge im Einheiten-Menü groß ansehen und im Duell-Simulator einsetzen.", "en": "Watch tactical strikes in the units menu and use them in the duel simulator." },
+        { "k": "chg", "cat": "ui", "de": "Geldanzeige steht jetzt größer unten links über der Strategie.", "en": "The money display is now bigger, bottom left above the strategy bar." }
+      ]
+    },
+    {
       "v": 581,
       "date": "2026-12-23",
       "live": false,

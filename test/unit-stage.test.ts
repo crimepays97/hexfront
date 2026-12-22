@@ -48,3 +48,17 @@ describe("stats of the firing demonstration", () => {
     expect(statRank("dhe", "cd")).toBe(1); // the shortest attack interval is the best
   });
 });
+
+describe("tactical strikes in the show room (Bene 22.12.2026)", () => {
+  it("every strike is ordered by the real rules, hits something and starts again", () => {
+    for (const k of ["strike", "emp", "gunship", "nuke"]) {
+      expect(stageable(k), k).toBe(true); SHOW.start(k);
+      const b = SHOW.b; expect(b.strikes.length + b.emps.length + b.gunships.length + b.nukes.length, k).toBe(1);
+      let slowed = false;
+      for (let i = 0; i < 30 * 60 && !SHOW.due; i++) { SHOW.step(1 / 60 + 1e-9); if (b.emps.length && b.tick > 240) slowed = true; }
+      expect(SHOW.due, k).toBe(true);
+      if (k === "emp") expect(slowed).toBe(true); else expect(SHOW.foes.filter((f: { dead: boolean }) => f.dead).length, k).toBeGreaterThan(3);
+    }
+    SHOW.start("ak"); expect(SHOW.frame).toBeNull(); SHOW.stop();
+  }, 20000);
+});

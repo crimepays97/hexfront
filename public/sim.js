@@ -280,10 +280,28 @@ function falloutStep(b) {
     damage(b, o, o.mh * FALLOUT.hurt * 15 * DT, "nuke" + s.team, true);
   }
 }
-export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.07 };
+export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.07, wave: { r: 4500, speed: 2250, kill: 1000 } };
+/** The front of the blast wave, `t` seconds after the impact (Bene 22.12.2026): it starts at the edge of the fire and runs out to NUKE.wave.r. */
+export const nukeFront = (t) => NUKE.r + NUKE.wave.speed * t;
+/** The wave brings down every house it reaches and kills every unit, on both sides, that has less than NUKE.wave.kill health at that moment; the others stand it unhurt.
+ *  Houses fall every 6th tick only: each fall makes the paths of the town be found again. No state of its own: the front follows from the tick. */
+function nukeWave(b, s, since, ev) {
+  const W = NUKE.wave, f = nukeFront(since * DT), last = f - W.speed * DT;
+  if (last > W.r) return;
+  const front = Math.min(f, W.r);
+  if (since % 6 === 0 || f >= W.r) cityBlast(b, s.x, s.y, front, Infinity, ev, true);
+  for (const o of b.units) {
+    if (o.dead || o.home || o.hp >= W.kill) continue;
+    const d = len(o.x - s.x, o.y - s.y);
+    if (d > front || d < last - 10) continue; // 10: whoever runs towards the front must not slip through between two ticks
+    damage(b, o, NUKE.dmg, "nuke" + s.team, true);
+    if (o.hp <= 0) o.blown = { x: s.x, y: s.y, nuke: 1 };
+  }
+}
 function nukeStep(b, ev) {
   for (const s of b.nukes) {
     const since = b.tick - s.tick - Math.round(NUKE.delay / DT);
+    if (since > 0) nukeWave(b, s, since, ev);
     if (since < 0 || since > Math.round(NUKE.secs / DT) || since % 15) continue;
     if (since === 0) { ev.push({ k: "nukehit", x: s.x, y: s.y, team: s.team }); cityBlast(b, s.x, s.y, NUKE.r, NUKE.dmg, ev); }
     for (const o of b.units) {

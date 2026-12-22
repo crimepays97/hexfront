@@ -10,9 +10,11 @@ const T = {
   en: { head: 'Choose two tactical strikes', sub: 'Only these two are available to you for the whole match.', ok: 'Confirm', left: (n) => `Choose ${n} more`, wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a confirmation, lots are drawn.', price: 'Price', cool: 'Cooldown', s: 's' },
 };
 const DESC = {
-  de: { strike: 'Jet wirft 40 Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.', emp: 'Störimpuls im Kreis: alle Einheiten 15 s lang 75 % langsamer, Javelins feuern nicht.', gunship: 'Du steuerst 30 s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel.', nuke: 'Zerstört nach 5 s alles im großen Radius, auch Eigenes, und verstrahlt das Gebiet.' },
-  en: { strike: 'A jet drops 40 bombs on the clicked area. Devastating against anything unarmored.', emp: 'Pulse in a circle: every unit 75 % slower for 15 s, Javelins cannot fire.', gunship: 'You steer a gunship for 30 s and see the whole field without fog.', nuke: 'After 5 s it destroys everything in a wide radius, your own units too, and irradiates the area.' },
+  de: { strike: 'Jet wirft 40 Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.', emp: 'Störimpuls im Kreis: alle Einheiten 15 s lang 75 % langsamer, Javelins feuern nicht.', gunship: 'Du steuerst 30 s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel.', nuke: 'Zerstört nach 5 s alles im großen Radius, auch Eigenes, und verstrahlt das Gebiet. Die Druckwelle reißt weithin Häuser ein.' },
+  en: { strike: 'A jet drops 40 bombs on the clicked area. Devastating against anything unarmored.', emp: 'Pulse in a circle: every unit 75 % slower for 15 s, Javelins cannot fire.', gunship: 'You steer a gunship for 30 s and see the whole field without fog.', nuke: 'After 5 s it destroys everything in a wide radius, your own units too, and irradiates the area. The blast wave brings down houses far around.' },
 };
+/** What a strike does, in one or two sentences (also for the units overview and the duel simulator). */
+export const tacText = (key, lang) => T[lang === 'de' ? 'de' : 'en'][key];
 const COOL = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool, nuke: RT.nukeCool };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n, lang) => Math.round(n).toLocaleString(lang === 'de' ? 'de' : 'en');

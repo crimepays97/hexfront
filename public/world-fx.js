@@ -3,6 +3,7 @@
 //   smokeSources(list)            { points, update(t, alive) }: thin smoke over chimneys, ovens and fires (positions in world units)
 //   buildLife(HX, HZ, py)         { group, update(t) }: cloud shadows, circling birds, dust whirls and sand drifting low over the ground
 // Everything runs on the time handed in and on fixed seeds; nothing uses Math.random, so the motion is the same on every screen.
+import { DAY_AIR } from './day-cycle.js'; // dust and smoke darken with the evening
 import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { rng } from './world-kit.js';
@@ -23,9 +24,9 @@ export function makePuffs(max, color = 0xffffff) {
   const pos = new Float32Array(max * 3), dat = new Float32Array(max * 3), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aDat', new THREE.BufferAttribute(dat, 3));
   const m = new THREE.ShaderMaterial({
-    uniforms: { tMap: { value: softTex() }, uCol: { value: new THREE.Color(color) }, uH: { value: 900 } },
+    uniforms: { tMap: { value: softTex() }, uCol: { value: new THREE.Color(color) }, uAir: DAY_AIR, uH: { value: 900 } },
     vertexShader: 'attribute vec3 aDat; uniform float uH; varying vec2 vD; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vD = aDat.yz; gl_PointSize = min(240.0, aDat.x * length(modelViewMatrix[0].xyz) * projectionMatrix[1][1] * uH * 0.5 / max(0.05, -mv.z)); }',
-    fragmentShader: 'uniform sampler2D tMap; uniform vec3 uCol; varying vec2 vD; void main(){ float a = texture2D(tMap, gl_PointCoord).a * vD.x; if (a < 0.004) discard; gl_FragColor = vec4(uCol * vD.y, a); }',
+    fragmentShader: 'uniform sampler2D tMap; uniform vec3 uCol, uAir; varying vec2 vD; void main(){ float a = texture2D(tMap, gl_PointCoord).a * vD.x; if (a < 0.004) discard; gl_FragColor = vec4(uCol * vD.y * uAir * uAir, a); }',
     transparent: true, depthWrite: false,
   });
   const points = new THREE.Points(geo, m); points.frustumCulled = false; points.renderOrder = 3;

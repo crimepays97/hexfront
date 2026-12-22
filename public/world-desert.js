@@ -4,6 +4,7 @@
 //   buildOutskirts(k)    { group, update(t) }: crescent dunes, stone fields, dry plants and palms outside the fence, cloud shadows, birds
 // Everything is placed by fixed seeds (never Math.random), so both players see the same world. Nothing here is known to the simulation.
 import * as THREE from 'three';
+import { litSky } from './day-cycle.js';
 import { stripKit, makeWorldKit, rng, mixc, shade, pick, mt } from './world-kit.js';
 import { M } from './world-mats.js';
 import * as PL from './world-plants.js';
@@ -76,15 +77,7 @@ export function buildSky() {
   gr.addColorStop(0, '#4a7fbd'); gr.addColorStop(at(40), '#5f93c9'); gr.addColorStop(at(12), '#7fadd6'); gr.addColorStop(at(5), '#a6c8de'); gr.addColorStop(at(2.2), '#cfdcd6'); gr.addColorStop(at(0.6), '#e6dcc2'); gr.addColorStop(HOR, HAZE); gr.addColorStop(1, HAZE);
   g.fillStyle = gr; g.fillRect(0, 0, TW, TH);
   const wrap = (fn) => { for (const dx of [-TW, 0, TW]) fn(dx); };
-  // the sun stands where the light of the scene comes from (render3d.js: sun.position -13, 11, -6)
-  const SUN = [-13, 11, -6], sl = Math.hypot(...SUN), elev = Math.asin(SUN[1] / sl), phi = Math.atan2(SUN[2], -SUN[0]);
-  const sx = ((phi / 6.2832 + 1) % 1) * TW, sy = hy - (elev * 180 / Math.PI) * deg, st = 1 / Math.cos(elev);
-  wrap((dx) => {
-    g.save(); g.translate(sx + dx, sy); g.scale(st, 1);
-    for (const [rad, a] of [[520, 0.16], [250, 0.22], [90, 0.5]]) { const q = g.createRadialGradient(0, 0, 0, 0, 0, rad); q.addColorStop(0, `rgba(255,244,214,${a})`); q.addColorStop(1, 'rgba(255,244,214,0)'); g.fillStyle = q; g.fillRect(-rad, -rad, rad * 2, rad * 2); }
-    g.fillStyle = '#fffbe9'; g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill();
-    g.restore();
-  });
+  // the sun itself is drawn by the material (day-cycle.js litSky): it moves with the hour of the day
   // thin high clouds: long streaks made of many faint strokes, and a few small puffs lower down
   for (let i = 0; i < 46; i++) {
     const x = r() * TW, el = R(7, 55), y = hy - el * deg, len = R(160, 620) * (1 + el / 60), th = R(5, 16), tilt = R(-0.06, 0.06), n = 26;
@@ -105,7 +98,7 @@ export function buildSky() {
   const hz = g.createLinearGradient(0, hy - 2.4 * deg, 0, hy + 1); hz.addColorStop(0.3, 'rgba(226,210,178,0)'); hz.addColorStop(1, 'rgba(226,210,178,1)'); // the haze over the feet of the ridges
   g.fillStyle = hz; g.fillRect(0, hy - 2.4 * deg, TW, 2.4 * deg + 1); g.fillStyle = HAZE; g.fillRect(0, hy, TW, TH - hy);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(1300, 48, 20, 0, Math.PI * 2, 0, Math.PI * SPAN), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1300, 48, 20, 0, Math.PI * 2, 0, Math.PI * SPAN), litSky(new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })));
   dome.renderOrder = -10; dome.frustumCulled = false;
   return dome;
 }

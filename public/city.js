@@ -239,12 +239,14 @@ export function cityPush(city, u, rad) {
 }
 
 /** A blast hurts every standing house it reaches; a house that runs out of HP falls (the picture reads `dieTick`). */
-export function cityBlast(b, x, y, reach, dm, ev) {
+/** wave: the blast wave of the atom bomb; the house then falls away from it (c.wv = the direction, looks only). */
+export function cityBlast(b, x, y, reach, dm, ev, wave) {
   if (!b.city) return;
   for (const c of b.city) {
     if (c.dead) continue;
     const dx = Math.max(Math.abs(x - c.x) - c.hw, 0), dy = Math.max(Math.abs(y - c.y) - c.hh, 0);
     if (dx * dx + dy * dy > reach * reach) continue;
+    if (wave) c.wv = Math.atan2(c.y - y, c.x - x);
     hurt(b, c, dm, ev);
   }
 }
@@ -256,7 +258,7 @@ function hurt(b, c, dm, ev) {
   c.dieTick = b.tick;
   for (const u of b.units) if (!u.dead && (u.roof === c.id || u.gar === c.id)) u.hp = 0; // the roof emplacements and the garrison go down with the house
   b.cityVer = (b.cityVer || 0) + 1; // the paths of the infantry have to be found again
-  ev.push({ k: "bld", id: c.id, x: c.x, y: c.y, hw: c.hw, hh: c.hh });
+  ev.push({ k: "bld", id: c.id, x: c.x, y: c.y, hw: c.hw, hh: c.hh, ...(c.wv === undefined ? {} : { wv: c.wv }) });
 }
 
 // ---- paths: one distance field per direction over the cells of the town, found again whenever a house falls ----

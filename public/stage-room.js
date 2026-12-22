@@ -45,6 +45,13 @@ export function createRoom(c) {
       if (cam.view) { cam.view.offsetY = cam.view.offsetX = 0; cam.updateProjectionMatrix(); }
       cam.up.set(0, 1, 0); cam.position.set(at.x + d * cp * sy, at.y + d * Math.sin(v.pitch), at.z + d * cp * cy); cam.lookAt(at); cam.updateMatrixWorld(true);
     },
+    /** The camera over a fixed piece of ground (a tactical strike). o: its middle in the world, r: radius, up: height of the middle of the picture (world units). */
+    lookFrame(o, r, up, v) {
+      const now = performance.now() / 1000, cam = c.camera, d = room.dist = r / Math.tan((cam.fov * Math.PI) / 360) / Math.min(1, cam.aspect) / v.zoom, yaw = v.yaw + (v.held ? 0 : Math.sin(now * 0.2) * 0.12), cp = Math.cos(v.pitch);
+      at.set(o.x, o.y + up, o.z); g.position.set(o.x / c.K, 0, o.z / c.K); unit = null; fog.near = d * 1.5 + 2; fog.far = d * 5 + 10;
+      if (cam.view) { cam.view.offsetY = 0; cam.view.offsetX = cam.view.fullWidth > 900 ? cam.view.fullWidth * 0.1 : 0; cam.updateProjectionMatrix(); }
+      cam.up.set(0, 1, 0); cam.position.set(at.x + d * cp * Math.sin(yaw), Math.max(o.y + 0.05, at.y + d * Math.sin(v.pitch)), at.z + d * cp * Math.cos(yaw)); cam.lookAt(at); cam.updateMatrixWorld(true);
+    },
     /** The camera of this frame. e: the drawn unit, v: { yaw, pitch, zoom } as the visitor turned it, shake 0..1. */
     look(e, v, shake) {
       if (!e) return;

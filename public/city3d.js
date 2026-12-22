@@ -756,6 +756,12 @@ export function buildCity(city) {
         if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
         if (!it.rb) { const k = makeWorldKit(S); rubble(k, c, P); it.rb = new THREE.Mesh(k.done(), WM); it.rb.castShadow = it.rb.receiveShadow = true; it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);
+        if (c.wv !== undefined && !it.gone && !PERF.on && age < 0.95) { // the blast wave: the whole house is pushed over and flattened. Only its placing moves: a hundred at once, storey by storey, held the picture up for seconds
+          const q = age / 0.95, e = q * q * (3 - 2 * q), lean = 0.6 * Math.sin(Math.min(1, q * 1.4) * 1.5708);
+          it.hb.visible = true; it.hb.scale.set(1 + 0.15 * e, 1 - 0.9 * e, 1 + 0.15 * e); it.hb.rotation.set(Math.sin(c.wv) * lean, 0, -Math.cos(c.wv) * lean);
+          it.rb.visible = q > 0.45; it.rb.scale.set(1, Math.max(0.05, (q - 0.45) / 0.55), 1); continue;
+        }
+        if (c.wv !== undefined) it.gone = true;
         // the fall itself: storey by storey from the top, see house-fall.js (the former squash of the whole house is gone)
         if (it.gone || PERF.on || !fallHouse(it, age, c, FL * S)) { it.gone = true; it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
         it.hb.visible = true;

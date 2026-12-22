@@ -7,6 +7,7 @@
 // every corner (table below, like hq-base.js does for the bases) and stored per corner in the attribute aPbr (roughness, metal, coat, glass).
 // Normal mode: untouched. The originals stay in the cache of models3d.js; going off puts them back, frees the copies and deletes aPbr.
 // Chosen by the AI (CLAUDE.md "von der KI gewählt"): every value of KIND, which colour is which material (HEX, guess()).
+import { DAY_AIR } from '../day-cycle.js';
 import * as THREE from 'three';
 import { register } from './index.js';
 import { skyEnv } from './sky-env.js';
@@ -79,7 +80,8 @@ function patch(m, sh) {
   const vc = !!m.userData.pbrV;
   if (vc) sh.vertexShader = 'attribute vec4 aPbr; varying vec4 vPbr;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPbr = aPbr;');
   else sh.uniforms.uPbr = { value: new THREE.Vector4(...KIND[m.userData.pbrK || 'cloth']) };
-  sh.fragmentShader = (vc ? 'varying vec4 vPbr;\n' : 'uniform vec4 uPbr;\n#define vPbr uPbr\n') + sh.fragmentShader
+  sh.uniforms.uAir = DAY_AIR; // the mirrored sky darkens with the evening (day-cycle.js)
+  sh.fragmentShader = 'uniform vec3 uAir;\n' + (vc ? 'varying vec4 vPbr;\n' : 'uniform vec4 uPbr;\n#define vPbr uPbr\n') + sh.fragmentShader
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(vPbr.x, 0.04, 1.0);')
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = clamp(vPbr.y, 0.0, 1.0);')
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
@@ -92,9 +94,9 @@ function patch(m, sh) {
  #endif`)
     .replace('#include <lights_fragment_maps>', MAPS + `
  #if defined( RE_IndirectSpecular )
- radiance = mix(vec3(dot(radiance, vec3(0.2126, 0.7152, 0.0722))), radiance, mix(${TINT.toFixed(2)}, ${TINT_MG.toFixed(2)}, hqMG)) * hqEnv;
+ radiance = mix(vec3(dot(radiance, vec3(0.2126, 0.7152, 0.0722))), radiance, mix(${TINT.toFixed(2)}, ${TINT_MG.toFixed(2)}, hqMG)) * hqEnv * uAir * uAir;
  #ifdef USE_CLEARCOAT
- clearcoatRadiance = mix(vec3(dot(clearcoatRadiance, vec3(0.2126, 0.7152, 0.0722))), clearcoatRadiance, mix(${TINT.toFixed(2)}, ${TINT_MG.toFixed(2)}, hqMG)) * hqEnv;
+ clearcoatRadiance = mix(vec3(dot(clearcoatRadiance, vec3(0.2126, 0.7152, 0.0722))), clearcoatRadiance, mix(${TINT.toFixed(2)}, ${TINT_MG.toFixed(2)}, hqMG)) * hqEnv * uAir * uAir;
  #endif
  #endif`)
     .replace('#include <opaque_fragment>', ' outgoingLight = min(max(outgoingLight, vec3(0.0)), vec3(24.0));\n#include <opaque_fragment>'); // half-float picture: never negative, never endless

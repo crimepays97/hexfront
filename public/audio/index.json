@@ -209,8 +209,24 @@
    ]
   },
   {
-   "file": "nuke-blast.mp3",
-   "bytes": 596454,
+   "file": "nuke-blast2.mp3",
+   "bytes": 361197,
+   "seconds": null,
+   "usedBy": [
+    "nuke-sfx.js"
+   ]
+  },
+  {
+   "file": "nuke-warning.mp3",
+   "bytes": 193581,
+   "seconds": null,
+   "usedBy": [
+    "nuke-sfx.js"
+   ]
+  },
+  {
+   "file": "nuke-wave.mp3",
+   "bytes": 361197,
    "seconds": null,
    "usedBy": [
     "nuke-sfx.js"

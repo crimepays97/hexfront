@@ -9,7 +9,7 @@ const LAP = 40 * 60, HEIGHT = 650; // ticks for one round of the map
 /** Where gunship g is at `tick`: { x, y, z, a } (a: angle on its orbit). */
 export function shipAt(g, tick) {
   const a = (g.team ? 0 : Math.PI) + Math.PI / 4 + ((tick - g.tick) / LAP) * Math.PI * 2;
-  return { x: RT.w / 2 + Math.cos(a) * RT.w * 0.4, y: RT.h / 2 + Math.sin(a) * RT.h * 0.62, z: HEIGHT, a };
+  return { x: RT.w / 2 + Math.cos(a) * (g.near ?? RT.w * 0.4), y: RT.h / 2 + Math.sin(a) * (g.near ?? RT.h * 0.62), z: HEIGHT, a }; // near: the narrow circle of the show room (unit-stage.js)
 }
 
 export function buildPlane(color) {
