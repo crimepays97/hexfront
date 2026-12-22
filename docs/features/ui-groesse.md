@@ -3,7 +3,7 @@
 Wunsch, Bene (22.12.2026): „spieler erlauben, alle einzelnen UI-elemente im spiel durch click and drag größer oder kleiner zu machen und so auf seine bedürfnisse anzupassen“. Danach: „mach das ui-elemente ding bitte nochmal und beachte, dass ben neue regeln festgelegt hat“.
 
 ## Antworten
-<!-- Gespraech laeuft, Fragen 5 und 6 offen. Antworten nur woertlich eintragen. -->
+<!-- Gespraech laeuft, Frage 6 offen. Antworten nur woertlich eintragen. -->
 1. In welcher Partie hat dir das gefehlt? Welches Element war zu groß oder zu klein?
    Bene: „Geldanzeige ist zu klein während Einheitenleiste zu groß ist, das lässt sich schwer richtig balancen ohne individuelles tool“
 2. Welche Entscheidung trifft der Spieler dadurch anders?
@@ -12,6 +12,8 @@ Wunsch, Bene (22.12.2026): „spieler erlauben, alle einzelnen UI-elemente im sp
    Bene: „erste variante bitte“
 4. Wie kontert der Gegner das? (Hier: Kann sich jemand einen Vorteil verschaffen? Vorschlag Grenze etwa 60 % bis 160 %, von der KI gewählt)
    Bene: „nein, niemand kann sich einen vorteil verschaffen, aber eine begrenzung ist auch gut“
+5. Was wird unübersichtlicher oder überflüssig? (Vorschlag der KI: Nachbarn weichen nicht aus, der Spieler schiebt selbst; Ecke nur sichtbar, wenn die Maus am Rand ist; „↺ UI“ setzt auch die Größen zurück; überflüssig wird nichts)
+   Bene: „passt so“
 
 ## Urteil
 <!-- Offen, folgt nach dem Gespraech. -->
