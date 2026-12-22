@@ -1,0 +1,3 @@
+// show-webp.mjs - encodes the 40 pictures of the main menu from the sharp 4K originals in the history (commit 3cbfbc40): 1600 px wide, quality 52.
+import {execFileSync} from 'child_process';import s from 'sharp';let a=0;const P=new URL('../../',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1');
+await Promise.all(['aegis','cartel','krasny','freedom'].map(async f=>{for(let i=1;i<=10;i++){const src=execFileSync('git',['show',`3cbfbc40:public/img/show/${f}${i}.jpg`],{cwd:P,maxBuffer:3e7});const o=await s(src).resize({width:1600,kernel:'lanczos3'}).webp({quality:52,effort:6,smartSubsample:true}).toFile(`${P}public/img/show/${f}${i}.webp`);a+=o.size}}));console.log(Math.round(a/1024),'KB gesamt',Math.round(a/40960),'KB je Bild');

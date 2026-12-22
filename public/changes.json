@@ -3,6 +3,77 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "einheiten-action-bilder",
+      "status": "test",
+      "version": 583,
+      "created": "2026-12-24T20:00:00+01:00",
+      "updated": "2026-12-24T20:00:00+01:00",
+      "theme": "Bedienung",
+      "icon": "🎬",
+      "title": "Action-Bilder im Einheiten-Menü",
+      "what": "Jede Einheitenkarte zeigt die Einheit mit ihrer Waffe in Aktion, das Bild füllt das ganze Kästchen. Der Name steht nur noch im Fenster beim Darüberfahren.",
+      "try": "Ein Spiel starten und die Leiste unten ansehen, mit jeder Fraktion einmal. Mit der Maus über die Karten fahren.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "42 Bilder, je rund 9 KB, aus den echten Modellen gerendert",
+        "Bildaufbau und Stimmung von der KI entworfen"
+      ],
+      "commits": []
+    },
+    {
+      "id": "rohstoffe-am-geld",
+      "status": "test",
+      "version": 583,
+      "created": "2026-12-24T20:00:00+01:00",
+      "updated": "2026-12-24T20:00:00+01:00",
+      "theme": "Bedienung",
+      "icon": "🛢️",
+      "title": "Öl und Chips direkt unter dem Geld",
+      "what": "Die Rohstoffe sind von oben nach unten links gewandert und hängen am Geld.",
+      "try": "Ein Spiel starten und unten links schauen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Oben links bleibt nur der Menü-Knopf"
+      ],
+      "commits": []
+    },
+    {
+      "id": "atombombe-musik-haeuser",
+      "status": "test",
+      "version": 583,
+      "created": "2026-12-24T20:00:00+01:00",
+      "updated": "2026-12-24T20:00:00+01:00",
+      "theme": "Ton",
+      "icon": "🏚️",
+      "title": "Atombombe: Musik schweigt, Häuser stürzen hörbar ein",
+      "what": "Mit der Sirene geht die Musik aus und kommt erst nach der Druckwelle langsam zurück. Umgeblasene Häuser haben ein eigenes Einsturzgeräusch.",
+      "try": "Musik an, gegen den Bot eine Atombombe auf die Stadt werfen und zuhören.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Höchstens sechs Einstürze sind je Bombe gleichzeitig zu hören, drei Aufnahmen im Wechsel",
+        "Von der KI gewählt: Musik kommt 6 s nach dem Einschlag zurück und braucht dafür 8 s, Lautstärken"
+      ],
+      "commits": []
+    },
+    {
+      "id": "menue-ohne-ruckeln",
+      "status": "test",
+      "version": 583,
+      "created": "2026-12-24T20:00:00+01:00",
+      "updated": "2026-12-24T20:00:00+01:00",
+      "theme": "Technik",
+      "icon": "⚡",
+      "title": "Hauptmenü lädt ohne Einfrieren",
+      "what": "Das Hauptmenü fror nach dem Laden rund 3,5 Sekunden ein, weil dahinter unsichtbar das Spielfeld gebaut wurde. Das passiert jetzt erst im Ladebildschirm. Die Bilder sind 60 Prozent kleiner.",
+      "try": "Die Seite neu laden und sofort klicken. Danach ein Bot-Spiel starten, den Vorführraum öffnen und einen Einladungslink erstellen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Gemessen: längste Blockade 62 statt 3.555 Millisekunden, Menübilder zusammen 0,9 statt 2,2 MB",
+        "Das Laden verschiebt sich hinter den Ladebildschirm, der erste Matchstart dauert dadurch etwas länger"
+      ],
+      "commits": []
+    },
+    {
       "id": "geldanzeige-unten-links",
       "status": "test",
       "version": 582,

@@ -1,4 +1,4 @@
-// Main-menu background slideshow (Bene 22.12.2026, V544): 40 action scenes (10 per faction, 2560x1440 WebP in img/show/)
+// Main-menu background slideshow (Bene 22.12.2026, V544): 40 action scenes (10 per faction, 1600x900 WebP in img/show/, about 23 KB each; `node tools/faction-scenes/show-webp.mjs` encodes them)
 // crossfade slowly with a Ken-Burns drift behind the menu. Not for automated browsers (unless ?start); ?noshow switches it off.
 const PER = 10;
 export const SHOW_FILES = [];
@@ -25,19 +25,19 @@ export function mountShow(host) {
   layers.forEach((im) => { im.alt = ''; im.decoding = 'async'; root.appendChild(im); });
   host.insertBefore(root, host.firstChild);
   const order = showOrder();
-  let n = 0, cur = 0;
-  const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(src); im.onerror = () => ok(null); im.src = src; });
+  let n = 0, cur = 0, first = true;
   async function next() {
     if (!root.isConnected) return;
     const src = order[n++ % order.length];
-    const got = await load(src);
+    const im = layers[cur ^ 1];
+    im.src = src;
+    const got = await im.decode().then(() => true, () => false); // decoded off the main thread before it is shown: no hitch when it fades in
     if (!root.isConnected) return;
     if (got) {
-      const im = layers[cur ^ 1];
-      im.src = got;
       im.classList.remove('on'); void im.offsetWidth; // restart the drift animation
       im.style.setProperty('--dx', (Math.random() < .5 ? -1 : 1) * (1 + Math.random() * 1.5) + '%');
       im.style.setProperty('--dy', (Math.random() < .5 ? -1 : 1) * (.5 + Math.random()) + '%');
+      im.style.transitionDuration = first ? '.5s' : ''; first = false; // the first picture is there quickly
       im.classList.add('on');
       layers[cur].classList.remove('on-top');
       im.classList.add('on-top');

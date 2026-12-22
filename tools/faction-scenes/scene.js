@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildUnit, poseUnit } from './models3d.js';
 import { current } from './colors.js';
 
-const W = 900, H = 1374, LENS = { f: 965, hz: 0.225 }; // V580: the horizon lies high in the picture: the units fill the free upper part of the card, below it is only ground for the text
+const [W, H] = window.__size || [900, 1374], LENS = { f: 965, hz: 0.225 }; // V580: the horizon lies high in the picture: the units fill the free upper part of the card, below it is only ground for the text
 const q = new URLSearchParams(location.search);
 const rnd = (() => { let s = 12345; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
 const R = (a, b) => a + (b - a) * rnd();
@@ -134,10 +134,10 @@ function camera(pos, look, fov = 46) { const c = new THREE.PerspectiveCamera(fov
 /* ---------- finishing on a 2D canvas: bloom-ish glow, grading, vignette, grain ---------- */
 function finish(grade) {
   const out = document.getElementById('out'); out.width = W; out.height = H; const g = out.getContext('2d');
-  g.drawImage(renderer.domElement, 0, 0);
+  if (grade.lift) g.filter = grade.lift; g.drawImage(renderer.domElement, 0, 0); g.filter = 'none';
   g.save(); g.globalCompositeOperation = 'screen'; g.filter = 'blur(14px) brightness(1.15) contrast(1.4)'; g.globalAlpha = grade.bloom ?? 0.35; g.drawImage(renderer.domElement, 0, 0); g.restore();
   g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = grade.tint; g.globalAlpha = grade.tintA ?? 0.4; g.fillRect(0, 0, W, H); g.restore();
-  const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.5, H * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.5, H * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${grade.vig ?? 0.55})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
   const id = g.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0);
 }
 

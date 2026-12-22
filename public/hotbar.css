@@ -481,3 +481,10 @@ html:root[data-skin="desert"] #console .c-head .hb-tl{color:var(--m-hi)}
 #bars .hb-u .hb-usd .u-r{fill:#14482a;stroke:#2fbf62;stroke-width:.8}
 #bars .hb-u .hb-usd .u-s{fill:none;stroke:#8dffb6;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #bars .hb-u.hb-money .hb-count{left:30px}
+
+/* V583 (Bene 22.12.2026): an action scene fills the whole unit card (worker included), the name stands only in the hover window; the shade keeps price and badges readable */
+html:root body #bars .hb-u .hb-art.hb-scene,html:root body #bars #hotbar .hb-u .hb-art.hb-scene{inset:0;background-size:cover;background-position:50% 40%;border-radius:inherit}
+html:root body #bars .hb-u .hb-art.hb-scene::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,3,.28),transparent 26%,transparent 62%,rgba(8,6,3,.82) 86%,rgba(8,6,3,.92))}
+html:root body #bars .hb-u:not(.hb-off):hover .hb-art.hb-scene{filter:brightness(1.12)}
+html:root body #bars .hb-u.hb-off .hb-art.hb-scene{filter:grayscale(.85) brightness(.6)}
+html:root body #bars .hb-u .hb-scene~.hb-price,html:root body #bars #hotbar .hb-u .hb-scene~.hb-price{background:none!important;border-top:0!important;text-shadow:0 1px 2px #000,0 0 5px #000}

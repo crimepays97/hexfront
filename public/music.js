@@ -17,11 +17,19 @@ const ARTIST = 'CRIMEPAYS97';
 const MASTER = 0.49; // the master peaks near 0 dB; this keeps the loudness of the old track
 
 export function createMusic() {
-  let ac = null, master = null, started = false, level = 0, index = 0;
+  let ac = null, master = null, quiet = null, quietTo = 0, started = false, level = 0, index = 0;
   let src = null, trackGain = null, startedAt = 0, offset = 0, paused = false, run = 0, loopEnd = 0; // loopEnd > 0: the track turns round there
   const buffers = new Map(), listeners = new Set();
   let endTimer = 0;
   const apply = () => { if (master) master.gain.value = level * MASTER; };
+  /** The music goes out (`out` seconds) and comes back slowly (`back` seconds) once `hold` seconds are over; a second call in between only makes it longer. Works beside volume and pause, so neither is touched. */
+  const hush = (hold, back, out = 0.35) => {
+    if (!quiet) return;
+    const t = ac.currentTime, g = quiet.gain; quietTo = Math.max(quietTo, t + hold);
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + out);
+    g.setValueAtTime(0, Math.max(t + out, quietTo)); g.linearRampToValueAtTime(1, Math.max(t + out, quietTo) + back);
+  };
+  const unhush = (back = 1.5) => { if (!quiet || !quietTo) return; const t = ac.currentTime, g = quiet.gain; quietTo = 0; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(1, t + back); };
   const info = () => ({ name: TRACKS[index].name, artist: ARTIST, index, count: TRACKS.length, paused, on: started });
   const tell = () => listeners.forEach((f) => f(info()));
   const load = (i) => {
@@ -74,6 +82,7 @@ export function createMusic() {
   function cue(at, loop, moving) {
     const end = TRACKS.findIndex((t) => t.name === END_TRACK);
     if (!started) return;
+    unhush(); // the end of the match has its own music
     silence(FADE); index = end; offset = at; loopEnd = loop;
     if (paused) tell(); else play(at, FADE, moving);
   }
@@ -90,10 +99,12 @@ export function createMusic() {
     async start(audio) {
       if (started || !audio) return;
       started = true; ac = audio;
-      master = ac.createGain(); apply(); master.connect(ac.destination);
+      master = ac.createGain(); apply(); quiet = ac.createGain(); master.connect(quiet); quiet.connect(ac.destination);
       await play(0);
       this.playing = !!src;
     },
+    hush, unhush,
+    get hushed() { return quiet ? 1 - quiet.gain.value : 0; },
     /** Stops or goes on where it stopped. */
     toggle() {
       if (!started) return;

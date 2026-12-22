@@ -89,6 +89,30 @@
    ]
   },
   {
+   "file": "house-collapse1.mp3",
+   "bytes": 361197,
+   "seconds": null,
+   "usedBy": [
+    "nuke-sfx.js"
+   ]
+  },
+  {
+   "file": "house-collapse2.mp3",
+   "bytes": 361197,
+   "seconds": null,
+   "usedBy": [
+    "nuke-sfx.js"
+   ]
+  },
+  {
+   "file": "house-collapse3.mp3",
+   "bytes": 361197,
+   "seconds": null,
+   "usedBy": [
+    "nuke-sfx.js"
+   ]
+  },
+  {
    "file": "javelin-flight.mp3",
    "bytes": 73197,
    "seconds": null,

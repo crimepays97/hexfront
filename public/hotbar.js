@@ -28,6 +28,9 @@ const queueSum = (q) => Object.entries(q || {}).reduce((a, [k, v]) => a + (v > 0
 const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.tec, 3: CARD_ICON.kol, 4: CARD_ICON.mas };
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
+/** The action scene behind a unit card or the worker card: public/img/card/<key>.webp, rendered by tools/faction-scenes/cards.mjs. */
+export const sceneUrl = (key) => `/img/card/${key}.webp`;
+export const sceneArt = (key) => `<span class="hb-art hb-scene" aria-hidden="true" style="background-image:url(${sceneUrl(key)})"></span>`;
 export const MONEY_UNITS = new Set(['erp', 'smu']); // cards of units that bring the player money (a worker has its own card in yard.js): they wear the green dollar
 export const usdMark = '<i class="hb-usd" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="u-c"/><circle cx="12" cy="12" r="8" class="u-r"/><path d="M12 5.2v1.9M12 16.9v1.9M15.2 9.3c-.4-1.200-1.600-1.800-3.200-1.800-1.900 0-3.100.9-3.100 2.300 0 3.200 6.400 1.600 6.400 4.700 0 1.500-1.300 2.500-3.300 2.500-1.800 0-3.100-.7-3.500-2" class="u-s"/></svg></i>';
 export function hotbar(ctx) {
@@ -43,7 +46,7 @@ export function hotbar(ctx) {
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : gate ? t.junta : noRoom ? t.full : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${t.tip}`;
     return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
-      `<span class="hb-art" aria-hidden="true"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 30 })}</span><span class="hb-name">${esc(name)}</span>` + // the picture (card-art, game.js) covers the icon; no name on the card: it stands in the hover window and in the aria label
+      `${sceneArt(key)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
       `<span class="hb-price">${priceK(price, lang)}</span>` +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +

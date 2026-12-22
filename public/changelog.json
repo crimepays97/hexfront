@@ -2,6 +2,17 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 583,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "ui", "de": "Einheiten-Menü: Action-Bilder füllen die Karten, der Name steht beim Darüberfahren.", "en": "Unit bar: action pictures fill the cards, the name shows on hover." },
+        { "k": "chg", "cat": "ui", "de": "Öl und Chips stehen jetzt unten links direkt unter dem Geld.", "en": "Oil and chips now sit at the bottom left, right below your money." },
+        { "k": "new", "cat": "sound", "de": "Atombombe: Häuser stürzen hörbar ein, die Musik schweigt bis nach der Druckwelle.", "en": "Atomic bomb: houses collapse audibly, the music stays silent until the wave is over." },
+        { "k": "fix", "cat": "tech", "de": "Das Hauptmenü lädt schneller und friert nicht mehr ein.", "en": "The main menu loads faster and no longer freezes." }
+      ]
+    },
+    {
       "v": 582,
       "date": "2026-12-23",
       "live": false,
