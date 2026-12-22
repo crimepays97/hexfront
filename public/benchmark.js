@@ -41,21 +41,20 @@ export function lastResult() {
 }
 const saveResult = (r) => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} };
 
-/** The button in the main menu (bottom right) and the line with the last result next to it. */
+/** The button in the main menu (bottom right); the last result stands in its tooltip. */
 export function mountBenchButton(startEl) {
   loadGfxCss();
-  if (!startEl || startEl.querySelector('.st-bench')) return;
-  const w = document.createElement('div');
-  w.className = 'st-bench';
-  w.innerHTML = '<span class="st-bl"></span><button type="button" class="st-b" data-bench="1"></button>';
-  startEl.appendChild(w);
+  if (!startEl || startEl.querySelector('[data-bench]')) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'mb-f mb-s'; b.dataset.bench = '1';
+  startEl.querySelector('.mb-dc').before(b);
   const paint = () => {
     const t = T(), r = lastResult(), lang = gfxLang();
-    w.querySelector('button').textContent = t.btn; w.querySelector('button').title = t.tip;
-    w.querySelector('.st-bl').textContent = r ? t.last + ': ' + new Date(r.t).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (r.level ? ' · ' + t.lv[r.level] + ' ' + t.rec1 : '') : '';
+    b.textContent = t.btn;
+    b.title = t.tip + (r ? '\n' + t.last + ': ' + new Date(r.t).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (r.level ? ' · ' + t.lv[r.level] + ' ' + t.rec1 : '') : '');
   };
   paint();
-  w.querySelector('button').onclick = () => startBench(startEl, paint);
+  b.onclick = () => startBench(startEl, paint);
 }
 
 let running = false;

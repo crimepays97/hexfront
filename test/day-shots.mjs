@@ -8,7 +8,7 @@ const p = await (await browser.newContext({ locale: "de-DE", viewport: { width: 
 await p.addInitScript(([hq, off]) => { localStorage.setItem("wf_name", "Ada"); localStorage.setItem("wf_lang", "de"); localStorage.setItem("wf_mute", "1"); if (hq) localStorage.setItem("wf_hq", "1"); if (off) localStorage.setItem("wf_day", "0"); }, [!!process.env.HQ, !!process.env.OFF]);
 p.on("pageerror", (e) => { console.log("pageerror " + e.message); process.exit(1); }); p.on("console", (m) => { if (m.type() === "error" || /THREE|shader/i.test(m.text())) log.push(m.text().slice(0, 400)); });
 await p.goto(BASE + "/api/auth/fake?name=Ada"); await p.goto(BASE + "/?start"); // the bot match needs a login await p.waitForSelector("#start", { timeout: 30000 }); await p.waitForTimeout(1000);
-await p.click('#start .st-b[data-level="hard"]'); await p.waitForFunction(() => window.hexfront?.session?.b?.tick > 30, null, { timeout: 25000 });
+await p.click('#start [data-drop="bot"]'); await p.click('#start [data-level="hard"]'); await p.waitForFunction(() => window.hexfront?.session?.b?.tick > 30, null, { timeout: 25000 });
 await p.evaluate(() => { for (const key of ["ak", "kol", "gl", "dro"]) window.hexfront.order({ type: "queue", key, d: 1 }); });
 await p.waitForTimeout(Number(process.env.WAIT ?? 20) * 1000);
 if (process.env.PITCH) await p.evaluate((v) => { const c = window.__hf3d.cam; c.tiltT = v; c.zoom = 1.8; }, Number(process.env.PITCH));

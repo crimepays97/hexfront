@@ -14,7 +14,7 @@ const FAC = process.env.FACTION; // aegis | cartel | krasny | freedom; without i
 await p.goto(BASE + "/?start" + (FAC ? "&pick" : ""));
 await p.waitForSelector("#start", { timeout: 30000 });
 await p.waitForTimeout(1200);
-await p.click(`#start .st-b[data-level="${process.env.LEVEL ?? "hard"}"]`);
+await p.click('#start [data-drop="bot"]'); await p.click(`#start [data-level="${process.env.LEVEL ?? "hard"}"]`);
 if (FAC) {
   await p.click("#vsGo", { timeout: 60000 }); // with ?pick the lobby waits for "ready"
   await p.click(`#pick [data-fac="${FAC}"]`, { timeout: 60000 });

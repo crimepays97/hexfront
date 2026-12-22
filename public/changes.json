@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "hauptmenue-leiste",
+     "status": "test",
+     "stufe": "mittel",
+     "version": 592,
+     "created": "2026-12-22T23:58:00+01:00",
+     "updated": "2026-12-22T23:58:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "🧭",
+     "title": "Hauptmenü mit Leiste oben",
+     "what": "Spielname, Gegner suchen, Einladungslink, 2 gegen 2, Gegen Bot und Konto stehen in einer Leiste am oberen Rand, alles Kleinere in einer Zeile unten. Die Mitte gehört den Bildern.",
+     "try": "Hauptmenü öffnen, „Gegen Bot“ aufklappen, oben rechts auf den Namen klicken, einmal auf dem Handy ansehen.",
+     "why": "Wunsch von Bene (22.12.2026) nach einem Vorschlag mit Bildern.",
+     "details": [
+      "Folgen (vorab gesagt): Bot-Spiel, Statistik und Rangliste brauchen einen Klick mehr. Der große Schriftzug steht nicht mehr dauerhaft in der Mitte.",
+      "Von der KI gewählt: Der große Schriftzug erscheint einmal je Besuch für gut 2 Sekunden. Ohne Namen öffnet sich das Namensfeld von selbst.",
+      "Von der KI gewählt: Handy und Tablet zeigen die Leiste zweizeilig."
+     ],
+     "commits": []
+    },
+    {
      "id": "fraktionswahl-spielstil",
      "status": "test",
      "stufe": "klein",

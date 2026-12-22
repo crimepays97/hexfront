@@ -34,7 +34,7 @@ p.on("console", (m) => { if (m.type() === "error") log.push("console " + m.text(
 await p.goto(BASE + "/?start" + (process.env.QUERY ? "&" + process.env.QUERY : ""));
 await p.waitForSelector("#start", { timeout: 30000 });
 await p.waitForTimeout(1200);
-await p.click('#start .st-b[data-level="easy"]');
+await p.click('#start [data-drop="bot"]'); await p.click('#start [data-level="easy"]');
 await p.waitForSelector("#hotbar .hb-card", { timeout: 60000 });
 await p.waitForFunction(() => window.hexfront?.session?.b?.tick > 30, null, { timeout: 60000 });
 await p.addStyleTag({ content: "#hud,#bars,#console,#scorebox,#menubtn,#spd,#cheat,#help,#msg,#cv+canvas{display:none!important}" });

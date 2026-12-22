@@ -43,7 +43,7 @@ html[data-skin="desert"] #incT{color:#ffb21a;font-size:18px;letter-spacing:.1em}
 html:root[data-skin="desert"] #console:not(.flat){background:none;border:0;box-shadow:none}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar,#ywh .ywin,#cardtip,#pausebox,#unitbox,#scorebox,#oilbox),
 html:root[data-skin="desert"] #console:not(.flat) .cpanel,
-html:root[data-skin="desert"] #start :is(.st-c,.st-tut,.st-stats){
+html:root[data-skin="desert"] #start .st-c{
   background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10);border:1px solid #8a7440;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:inset 0 1px 0 rgba(255,238,190,.2),inset 0 0 0 1px #14100a,inset 0 -14px 22px rgba(0,0,0,.22),0 2px 0 #120d06,0 10px 20px rgba(0,0,0,.5)}
 html:root[data-skin="desert"] #cardtip::after{display:none}
@@ -77,12 +77,8 @@ html:root[data-skin="desert"] :is(#ywh .ywin button,#pausebox .pb-go,#tools>butt
 html:root[data-skin="desert"] :is(#ywh .ywin button,#start .st-b):disabled:not(.yw-done){opacity:1;filter:saturate(.45) brightness(.7);background:repeating-linear-gradient(135deg,#231d12 0 5px,#1d180e 5px 10px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
 html:root[data-skin="desert"] #start .st-top .st-b[aria-pressed="true"]{border-color:#ffe9a8;box-shadow:inset 0 0 0 1px #ffe9a8,0 0 14px rgba(255,214,120,.45)}
 /* Start menu: the big cards lift on hover and sink when pressed; the name field is sunk */
-html:root[data-skin="desert"] #start :is(.st-c,.st-tut){transition:transform .1s ease-out,box-shadow .1s,border-color .1s}
-html:root[data-skin="desert"] #start .st-c:not(.st-box):not(:disabled):hover,html:root[data-skin="desert"] #start .st-tut:hover{background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#4d4129,#362d1c 55%,#2a2215);border-color:#e3cd94;transform:translateY(-2px);
-  box-shadow:inset 0 1px 0 rgba(255,238,190,.3),inset 0 0 0 1px #14100a,0 4px 0 #120d06,0 16px 28px rgba(0,0,0,.55)}
-html:root[data-skin="desert"] #start .st-c:not(.st-box):not(:disabled):active,html:root[data-skin="desert"] #start .st-tut:active{transform:translateY(1px);box-shadow:inset 0 2px 6px rgba(0,0,0,.6),inset 0 0 0 1px #14100a}
-html:root[data-skin="desert"] #start #stName{background:#120d06;border-color:#5a4a26;box-shadow:inset 0 3px 6px rgba(0,0,0,.8),0 1px 0 rgba(255,238,190,.16)}
-@media (prefers-reduced-motion:reduce){html:root[data-skin="desert"] :is(.hb-card,button,.st-c,.st-tut){transition:none !important;transform:none !important}}
+html:root[data-skin="desert"] #start .st-c{transition:transform .1s ease-out,box-shadow .1s,border-color .1s}
+@media (prefers-reduced-motion:reduce){html:root[data-skin="desert"] :is(.hb-card,button,.st-c){transition:none !important;transform:none !important}}
 
 /* ---- Second pass (15.12.2026): the remaining windows in the same material - waiting room, tutorial, ready screen, end window, spectator and replay bars.
    The briefing at the end of the match (tally.js, .bf) keeps its own analyst look. ---- */
@@ -150,7 +146,6 @@ html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb
 html:root[data-skin="desert"] #scTime{justify-self:center;padding:1px 12px 0;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 40%),#0d0a05;border:1px solid #5a4a26;box-shadow:inset 0 3px 6px rgba(0,0,0,.9),0 1px 0 rgba(255,238,190,.16)}
 html:root[data-skin="desert"] #scorebox .sc-row b{text-shadow:0 1px 0 #120d06,0 0 8px currentColor}
 html:root[data-skin="desert"] #start .st-c{background:radial-gradient(circle at 9px 9px,#e6cf96 0 1.5px,#5a4824 2.5px,transparent 3.5px),radial-gradient(circle at calc(100% - 9px) 9px,#e6cf96 0 1.5px,#5a4824 2.5px,transparent 3.5px),radial-gradient(circle at 9px calc(100% - 9px),#e6cf96 0 1.5px,#5a4824 2.5px,transparent 3.5px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#e6cf96 0 1.5px,#5a4824 2.5px,transparent 3.5px),linear-gradient(rgba(217,194,138,.24),rgba(217,194,138,.24)) 18px 9px/calc(100% - 36px) 1px no-repeat,linear-gradient(rgba(217,194,138,.24),rgba(217,194,138,.24)) 18px calc(100% - 9px)/calc(100% - 36px) 1px no-repeat,linear-gradient(rgba(217,194,138,.24),rgba(217,194,138,.24)) 9px 18px/1px calc(100% - 36px) no-repeat,linear-gradient(rgba(217,194,138,.24),rgba(217,194,138,.24)) calc(100% - 9px) 18px/1px calc(100% - 36px) no-repeat,repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10)}
-html:root[data-skin="desert"] #start .st-c:not(.st-box):not(:disabled):hover{background:radial-gradient(circle at 9px 9px,#e6cf96 0 1.5px,#5a4824 2.5px,transparent 3.5px),radial-gradient(circle at calc(100% - 9px) 9px,#e6cf96 0 1.5px,#5a4824 2.5px,transparent 3.5px),radial-gradient(circle at 9px calc(100% - 9px),#e6cf96 0 1.5px,#5a4824 2.5px,transparent 3.5px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#e6cf96 0 1.5px,#5a4824 2.5px,transparent 3.5px),linear-gradient(rgba(217,194,138,.24),rgba(217,194,138,.24)) 18px 9px/calc(100% - 36px) 1px no-repeat,linear-gradient(rgba(217,194,138,.24),rgba(217,194,138,.24)) 18px calc(100% - 9px)/calc(100% - 36px) 1px no-repeat,linear-gradient(rgba(217,194,138,.24),rgba(217,194,138,.24)) 9px 18px/1px calc(100% - 36px) no-repeat,linear-gradient(rgba(217,194,138,.24),rgba(217,194,138,.24)) calc(100% - 9px) 18px/1px calc(100% - 36px) no-repeat,repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#4d4129,#362d1c 55%,#2a2215)}
 /* ---- Fifth pass (16.12.2026, second critical round).
    1 locked cards were hard to read (price nearly gone): they stay hatched and sunk, but name and price keep a readable sand tone.
    2 the tier head (label and, on main, the deployment points +1/+3/+5) is one sunk strip.
@@ -169,38 +164,8 @@ html:root[data-skin="desert"] #radio :is(.rd-v,.rd-f){accent-color:#d9b26a}
 
 /* Startseite zweite Fassung (Paket startseite-layout): grosser Titel, flache Nebenleiste */
 html:root[data-skin="desert"] body #start .st-t{font-size:clamp(30px,6.4vw,96px);letter-spacing:.08em;text-indent:.08em;line-height:1.02;white-space:nowrap}
-@media (min-width:761px){
-  html:root[data-skin="desert"] #start .st-tut{background:none;box-shadow:none;border:0;border-top:1px solid rgba(255,238,190,.28)}
-  html:root[data-skin="desert"] #start .st-tut:hover,html:root[data-skin="desert"] #start .st-tut:focus-visible{background:rgba(255,238,190,.08);border-top-color:#e8d6a4;outline:0}
-}
-@media (min-width:761px){
-  html:root[data-skin="desert"] #start .st-tut{background:rgba(14,10,6,.66);border:1px solid rgba(255,238,190,.14);border-bottom:2px solid rgba(255,238,190,.2)}
-  html:root[data-skin="desert"] #start .st-tut:hover,html:root[data-skin="desert"] #start .st-tut:focus-visible{background:rgba(52,36,18,.82);border-color:rgba(255,238,190,.3);border-bottom-color:#e0b25a}
-}
 
 @keyframes st-shine{0%{transform:translateX(-140%) skewX(-20deg)}60%,100%{transform:translateX(560%) skewX(-20deg)}}
-@media (min-width:761px){
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1){min-height:clamp(104px,15vh,150px);overflow:hidden;background:linear-gradient(100deg,#d9962a 0%,#b9741a 55%,#8a5314 100%);border:2px solid #ffd98e;box-shadow:0 0 0 1px rgba(60,30,0,.6),0 0 46px rgba(240,170,60,.45),0 16px 36px rgba(0,0,0,.55);color:#fff8e6}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1):hover,html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1):focus-visible{background:linear-gradient(100deg,#e8a634 0%,#c8821f 55%,#9a5f19 100%);transform:translateY(-3px);box-shadow:0 0 0 1px rgba(60,30,0,.6),0 0 64px rgba(255,190,80,.65),0 20px 40px rgba(0,0,0,.6)}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .st-n{color:#fffaf0;font-size:clamp(28px,3.6vw,48px);text-shadow:0 2px 0 rgba(90,45,0,.55)}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .st-d{color:#ffeccb;opacity:.95;font-weight:600}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) svg{filter:drop-shadow(0 2px 0 rgba(90,45,0,.5))}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .c{border-color:#fff1cf}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::before{content:"";position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);animation:st-shine 4.5s linear infinite;pointer-events:none}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::after{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fffaf0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M10 10l14 14-14 14'/><path d='M26 10l14 14-14 14' opacity='.6'/></svg>");filter:drop-shadow(0 2px 0 rgba(90,45,0,.55))}
-}
-@media (prefers-reduced-motion:reduce){html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::before{animation:none;display:none}}
 
 /* schmal: gleicher Goldknopf */
 @keyframes st-shine{0%{transform:translateX(-140%) skewX(-20deg)}60%,100%{transform:translateX(560%) skewX(-20deg)}}
-@media (max-width:760px){
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1){min-height:clamp(104px,15vh,150px);overflow:hidden;background:linear-gradient(100deg,#d9962a 0%,#b9741a 55%,#8a5314 100%);border:2px solid #ffd98e;box-shadow:0 0 0 1px rgba(60,30,0,.6),0 0 46px rgba(240,170,60,.45),0 16px 36px rgba(0,0,0,.55);color:#fff8e6}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1):hover,html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1):focus-visible{background:linear-gradient(100deg,#e8a634 0%,#c8821f 55%,#9a5f19 100%);transform:translateY(-3px);box-shadow:0 0 0 1px rgba(60,30,0,.6),0 0 64px rgba(255,190,80,.65),0 20px 40px rgba(0,0,0,.6)}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .st-n{color:#fffaf0;font-size:clamp(28px,3.6vw,48px);text-shadow:0 2px 0 rgba(90,45,0,.55)}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .st-d{color:#ffeccb;opacity:.95;font-weight:600}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) svg{filter:drop-shadow(0 2px 0 rgba(90,45,0,.5))}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .c{border-color:#fff1cf}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::before{content:"";position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);animation:st-shine 4.5s linear infinite;pointer-events:none}
-  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::after{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fffaf0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M10 10l14 14-14 14'/><path d='M26 10l14 14-14 14' opacity='.6'/></svg>");filter:drop-shadow(0 2px 0 rgba(90,45,0,.55))}
-}
-@media (prefers-reduced-motion:reduce){html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::before{animation:none;display:none}}

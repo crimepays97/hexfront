@@ -36,21 +36,21 @@ const js = (p, sel, i = 0) => p.evaluate(([s, i]) => document.querySelectorAll(s
 
 if (ONLY.includes("wait")) await step("wait", async () => {
   const p = await open();
-  await p.click('#start .st-c[data-mode="invite"]');
+  await p.click('#start [data-mode="invite"]');
   await p.waitForTimeout(4000);
   await shot(p, "40-warten");
   await p.context().close();
 });
 if (ONLY.includes("tut")) await step("tut", async () => {
   const p = await open();
-  await p.click('#start .st-tut');
+  await p.click('#start .mb-f');
   await p.waitForTimeout(9000);
   await shot(p, "41-tutorial");
   await p.context().close();
 });
 if (ONLY.includes("match") || ONLY.includes("end")) {
   const p = await open();
-  await p.click('#start .st-b[data-level="easy"]');
+  await p.click('#start [data-drop="bot"]'); await p.click('#start [data-level="easy"]');
   await p.waitForSelector("#hotbar .hb-card", { timeout: 60000 });
   if (CSS) await p.addStyleTag({ content: CSS });
   await p.waitForTimeout(7000);
