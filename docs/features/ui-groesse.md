@@ -3,9 +3,11 @@
 Wunsch, Bene (22.12.2026): „spieler erlauben, alle einzelnen UI-elemente im spiel durch click and drag größer oder kleiner zu machen und so auf seine bedürfnisse anzupassen“. Danach: „mach das ui-elemente ding bitte nochmal und beachte, dass ben neue regeln festgelegt hat“.
 
 ## Antworten
-<!-- Gespraech laeuft, Fragen 2 bis 6 offen. Antworten nur woertlich eintragen. -->
+<!-- Gespraech laeuft, Fragen 3 bis 6 offen. Antworten nur woertlich eintragen. -->
 1. In welcher Partie hat dir das gefehlt? Welches Element war zu groß oder zu klein?
    Bene: „Geldanzeige ist zu klein während Einheitenleiste zu groß ist, das lässt sich schwer richtig balancen ohne individuelles tool“
+2. Welche Entscheidung trifft der Spieler dadurch anders?
+   Bene: „er trifft nicht unbedingt andere Entscheidungen, es geht hier vor allem um Bedienkomfort für die Augen“
 
 ## Urteil
 <!-- Offen, folgt nach dem Gespraech. -->
