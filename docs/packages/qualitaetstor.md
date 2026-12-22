@@ -1,5 +1,7 @@
 # Paket: Qualitätstor für neue Features (Fassung 2, 22.12.2026)
 
+> **Ausgesetzt (22.12.2026):** Laut Bene mit Ben vereinbart: In der Kreativphase gelten vorerst keine Regeln vor dem Push auf `staging`. Der Abschnitt „Neues ins Spiel“ ist aus `CLAUDE.md` entfernt.
+
 ## Problem · Intent · Goal
 - **Problem:** Ideen gehen roh auf `staging`: 21 Commits in 3,6 Stunden, 25 ungeprüfte Karten. Die Push-Frage wird weggeklickt. Neues passt nicht zum Vorhandenen (Atombombe: eigene Materialien in `nuke-look.js`, nutzt `bomb-fx.js` nicht).
 - **Intent:** Das Spiel ist umfangreich. Wer etwas hinzufügt, denkt es vorher durch, passt es ein und macht es fertig. Die KI führt den Menschen dabei und widerspricht.
