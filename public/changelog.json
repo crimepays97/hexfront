@@ -2,6 +2,14 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 601,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "gfx", "de": "Große Bilder im Menü, bei Fraktions- und Taktikwahl zeigen die neuen Fahrzeugmodelle.", "en": "Large pictures in the menu, faction and tactic choice show the new vehicle models." }
+      ]
+    },
+    {
       "v": 600,
       "date": "2026-12-22",
       "live": false,

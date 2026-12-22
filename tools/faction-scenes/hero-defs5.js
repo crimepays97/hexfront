@@ -36,10 +36,10 @@ const bomb = (scene, p, dir, s) => { const g = new THREE.Group(), st = new THREE
 SC.aegis11 = () => { fac('#3fa34d');
   const scene = A.base([[0, '#2f6cae'], [0.35, '#7fb0dc'], [0.5, '#d8e2e2'], [0.57, '#f6e6c4'], [1, '#b49a6c']], '#e2d2b0', 120, 760, '#fff0d0', V(-50, 80, 60), ['#e8f0ff', '#b9a37a', 1.1]);
   A.ground(scene, SAND); A.ridge(scene, -640, 60, '#b8a07c', 1100); A.ridge(scene, -560, 28, '#c4ac84', 1000, 90); A.desertCity(scene, { at: 2500 });
-  const p = V(17, 57, 4), an = 2.75, s = 30, F = V(Math.cos(an), 0, Math.sin(an)), b = put(scene, 'bmb', { x: p.x, y: p.y, z: p.z, ang: an, mv: 100, s, ex: { rc: 1 } }), c = b.box.getCenter(V(0, 0, 0));
+  const p = V(15, 51.5, 4), an = 2.75, s = 30, F = V(Math.cos(an), 0, Math.sin(an)), b = put(scene, 'bmb', { x: p.x, y: p.y, z: p.z, ang: an, mv: 100, s, ex: { rc: 1 } }), c = b.box.getCenter(V(0, 0, 0));
   for (let i = 0; i < 9; i++) { const t = 0.5 + i * 0.62, q = c.clone().addScaledVector(F, -t * 2.6).add(V(0, -3.4 - t * t * 2.1, 0)); bomb(scene, q, F.clone().multiplyScalar(2.6).add(V(0, -t * 4.2, 0)), 3.4); }
   for (const [x, z, r] of [[30, -46, 5], [44, -70, 6], [12, -84, 5], [52, -40, 4.4], [-56, -78, 5], [-30, -120, 6]]) { A.boom(scene, V(x, 3, z), r); light(scene, V(x, 9, z), '#ff8a30', 30, 60); }
-  put(scene, 'bmb', { x: -62, y: 66, z: -60, ang: an, mv: 100, s: 30, ex: { rc: 1 } }); for (let i = 0; i < 6; i++) { const t = 0.6 + i * 0.7; bomb(scene, V(-62, 73, -60).addScaledVector(F, -t * 2.6).add(V(0, -t * t * 2.1, 0)), F.clone().multiplyScalar(2.6).add(V(0, -t * 4.2, 0)), 3.4); }
+  put(scene, 'bmb', { x: -56, y: 56, z: -60, ang: an, mv: 100, s: 30, ex: { rc: 1 } }); for (let i = 0; i < 6; i++) { const t = 0.6 + i * 0.7; bomb(scene, V(-56, 63, -60).addScaledVector(F, -t * 2.6).add(V(0, -t * t * 2.1, 0)), F.clone().multiplyScalar(2.6).add(V(0, -t * 4.2, 0)), 3.4); }
   return { scene, cam: A.camera(V(-6, 58, 46), V(-1, 52, -10), 50), grade: { tint: '#ffd9a0', tintA: 0.18, bloom: 0.22 } }; };
 
 /* the salvo: the Babushka in the street, half its rails are empty, rockets everywhere */
