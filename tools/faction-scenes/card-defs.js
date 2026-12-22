@@ -1,6 +1,7 @@
 // card-defs.js - one action scene per unit card of the unit bar (Bene 22.12.2026): the unit fills the picture, its weapon in action. Rendered by cards.mjs, dev only.
 // A new unit needs a line in U: a = heading (0 = to the right, + = towards the camera), do = what it does, from = the lowest part shown (0 = whole body, 0.35 = from the thigh up),
-// up = the muzzle is searched above this part of the height (roof guns), m = the muzzle by hand [forward, up, side].
+// up = the muzzle is searched above this part of the height (roof guns), m = the muzzle by hand [forward, up, side],
+// to = the highest part measured (0.8 = antennas may stick out of the frame), tilt = how far the camera looks down (default 0.2), room = [left, right], top = the space the unit fills.
 const A = window.__api, { THREE, V, R } = A;
 const FAC = { // sky, ground, light: the moods of the faction scenes
   aegis: { own: '#4c7d4a', sky: [[0, '#1c6a74'], [0.5, '#6fc0b0'], [0.72, '#f0d7a0'], [1, '#8a8a6c']], fog: '#cfd8b8', sun: '#fff1d0', g: ['#a9a27c', '#7e7a58'], tint: '#7fffe0' },
@@ -21,8 +22,8 @@ const U = {
   worker: { f: 'aegis', a: 0.7, do: 'none', from: 0 },
   uzi: man({ f: 'cartel' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), bos: man({ f: 'cartel', do: 'shot' }),
   nar: car({ f: 'cartel', up: 0.8, a: 0.4 }), bik: car({ f: 'cartel', do: 'none', a: 0.35, mv: 200 }), apc: car({ f: 'cartel', up: 0.8 }), shm: tank({ f: 'cartel' }), hal: heli({ f: 'cartel' }),
-  ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal' }),
-  mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 0.65 }), bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
+  ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal', to: 0.74 }),
+  mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 1.1, to: 0.8, tilt: 0.06, room: [0.02, 0.97] }), bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
   flame: man({ f: 'krasny', do: 'flame', a: 0.4 }), rpg: man({ f: 'krasny', do: 'rocket' }), snk: man({ f: 'krasny', do: 'snipe', a: 0.35 }), eli: man({ f: 'krasny' }), rek: man({ f: 'krasny', w: 'rek0', two: 'rek1' }),
   tgr: car({ f: 'krasny', up: 0.75 }), btr: car({ f: 'krasny', up: 0.7 }), zar: tank({ f: 'krasny' }), bab: { f: 'krasny', a: 0.6, do: 'salvo', dust: 1 }, vos: heli({ f: 'krasny' }), lob: tank({ f: 'krasny', do: 'flame', big: 1, a: 0.7 }), vol: { f: 'krasny', a: 0.45, do: 'launch', dust: 1, ex: { er: 1 } },
   gue: man({ f: 'freedom' }), rsn: man({ f: 'freedom', do: 'snipe', a: 0.35 }), grb: man({ f: 'freedom', do: 'dirt', from: 0 }), mol: man({ f: 'freedom', do: 'bottle', from: 0.2 }), rkt: man({ f: 'freedom', do: 'rocket' }), gur: man({ f: 'freedom', a: 0.55, from: 0.02, up: 0.76, dust: 1 }),
@@ -56,8 +57,8 @@ for (const [key, c] of Object.entries(U)) SCENES[key] = () => {
   for (const v of own) if (v.y > lo + h * (c.up ?? (sol ? 0.45 : 0))) { const q = v.clone().sub(base).dot(fwd); if (q > best) { best = q; mz = v; } }
   mz = mz.clone();
   // frame: the camera closes in until the unit fills the picture
-  const cut = all.filter((v) => v.y >= lo + h * (c.from || 0)), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 900), mid = new THREE.Box3().setFromPoints(cut).getCenter(V(0, 0, 0)), dir = V(0, c.air ? -0.10 : sol ? 0.03 : 0.2, 1).normalize();
-  const room = c.do === 'run' ? [0.4, 0.93] : c.do === 'none' || c.do === 'heal' || c.do === 'radar' ? [0.05, 0.95] : c.do === 'flame' ? [0.02, 0.68] : c.do === 'cannon' ? [0.03, 0.93] : sol ? [0.03, 0.8] : [0.04, 0.9], top = { launch: 0.1, salvo: 0.3, bottle: 0.2, bombs: 0.08, heal: 0.24, radar: 0.16 }[c.do] ?? (sol ? 0.12 : 0.1), bot = sol && c.from ? 1.02 : 0.80; let D = h * 3;
+  const cut = all.filter((v) => v.y >= lo + h * (c.from || 0) && v.y <= lo + h * (c.to || 1)), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 900), mid = new THREE.Box3().setFromPoints(cut).getCenter(V(0, 0, 0)), dir = V(0, c.tilt ?? (c.air ? -0.10 : sol ? 0.03 : 0.2), 1).normalize();
+  const room = c.room ? c.room : c.do === 'run' ? [0.4, 0.93] : c.do === 'none' || c.do === 'heal' || c.do === 'radar' ? [0.05, 0.95] : c.do === 'flame' ? [0.02, 0.68] : c.do === 'cannon' ? [0.03, 0.93] : sol ? [0.03, 0.8] : [0.04, 0.9], top = c.top ?? { launch: 0.1, salvo: 0.3, bottle: 0.2, bombs: 0.08, heal: 0.24, radar: 0.16 }[c.do] ?? (sol ? 0.12 : 0.1), bot = sol && c.from ? 1.02 : 0.80; let D = h * 3;
   for (let i = 0; i < 40; i++) {
     cam.position.copy(mid).addScaledVector(dir, D); cam.lookAt(mid); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
     const b = [9, 9, -9, -9]; for (const p of cut) { const q = p.clone().project(cam), x = (q.x + 1) / 2, yy = (1 - q.y) / 2; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], yy); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], yy); }
