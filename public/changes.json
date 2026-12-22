@@ -2,6 +2,25 @@
   "updated": "2026-12-22T23:14:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+     "id": "menuebilder-scharf",
+     "status": "test",
+     "stufe": "klein",
+     "version": 603,
+     "created": "2026-12-22T22:00:00+01:00",
+     "updated": "2026-12-22T22:00:00+01:00",
+     "theme": "Grafik",
+     "icon": "🖼️",
+     "title": "Schärfere Menübilder",
+     "what": "Alle 60 Bilder der Diashow sind neu gerendert, jetzt 2560 Pixel breit im Format AVIF statt 1600 Pixel WebP. Ein Bild wiegt im Schnitt rund 80 KB (vorher rund 32), alle zusammen 4,7 MB. Geladen wird wie bisher immer nur das nächste.",
+     "try": "Hauptmenü auf einem großen Bildschirm öffnen und die Bilder ein paar Mal wechseln lassen: Kanten und Schriften sollten scharf sein, ohne Ruckeln beim Überblenden.",
+     "why": "Wunsch von Bene (22.12.2026); die Stufe 2560 AVIF hat er ausgewählt.",
+     "details": [
+      "Zufällige Kleinigkeiten (Geldscheine, Trümmer, Lichter) liegen in manchen Bildern etwas anders, und auf Panzerbildern sind die neu gebauten Fahrzeuge zu sehen.",
+      "Von der KI gewählt: AVIF-Qualität 50, je Bild die Render-Fassung, die dem alten Bild am nächsten ist."
+     ],
+     "commits": []
+    },
   {
    "id": "daria-2-probe",
    "status": "test",

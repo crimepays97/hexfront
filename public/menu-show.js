@@ -1,12 +1,12 @@
-// Main-menu background slideshow (Bene 22.12.2026, V544): 60 action scenes (`PER` per faction, 1600x900 WebP in img/show/, about 25 KB each; `node tools/faction-scenes/show-webp.mjs` and `show-new.mjs` encode them)
+// Main-menu background slideshow (Bene 22.12.2026, V544): 60 action scenes (`PER` per faction, 2560x1440 AVIF in img/show/, about 80 KB each; `node tools/faction-scenes/show-webp.mjs` and `show-new.mjs` encode them)
 // crossfade slowly with a Ken-Burns drift behind the menu. Not for automated browsers (unless ?start); ?noshow switches it off.
 const PER = { aegis: 14, cartel: 21, krasny: 12, freedom: 13 }; // a new picture only needs the higher number here
 export const SHOW_FILES = [];
-for (const f in PER) for (let i = 1; i <= PER[f]; i++) SHOW_FILES.push(`/img/show/${f}${i}.webp`);
+for (const f in PER) for (let i = 1; i <= PER[f]; i++) SHOW_FILES.push(`/img/show/${f}${i}.avif`);
 
 const HOLD = 9000; // ms per picture
 
-const facOf = (s) => s.match(/([a-z]+)\d+\.webp$/)[1];
+const facOf = (s) => s.match(/([a-z]+)\d+\.avif$/)[1];
 
 // Pure chance (Bene 22.12.2026, V594): every picture is equally likely to come first, new for every visit and after every round; a picture never repeats before
 // the others were shown. The next faction is drawn by the number of its pictures left, never the same one twice in a row (`before`: the faction shown last).
