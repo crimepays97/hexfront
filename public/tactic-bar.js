@@ -4,6 +4,7 @@
 import { tacOk, tacOf, TAC } from './tactics.js';
 import { TAC_PATHS } from './tactic-icons.js';
 import { uiStance } from './ui-icons.js';
+import { sizable } from './winmgr.js';
 
 const KEY_MODE = { 1: TAC.STD, 2: TAC.DEF, 3: TAC.ATT };
 /** Mode of a key press (event.code like Digit2 / Numpad2): 0, 1, 2 or null for any other key. */
@@ -98,6 +99,7 @@ export function createTacBar({ lang = 'de', onPick }) {
   const tip = document.createElement('div');
   tip.id = 'tmTip'; tip.hidden = true;
   document.body.append(el, tip);
+  sizable(el, { hud: true, ox: 0, oy: 1 }, 'u2:tmbar'); // size and place chosen by the player
   let sig = '', L = lang === 'de' ? 'de' : 'en', pos = '';
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-tm]'); if (b && !b.classList.contains('tb-off')) onPick(+b.dataset.tm); });
   const showTip = (b) => {

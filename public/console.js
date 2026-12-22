@@ -7,7 +7,7 @@ import * as INS from './instruments3d.js';
 import { drawLedInt } from './instruments.js';
 import { uiKey, onChange, ui } from './colors.js';
 import { skin } from './skin.js';
-import { draggable } from './winmgr.js';
+import { draggable, sizable, sizeOf } from './winmgr.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { ui2Sync, ui2Active } from './ui2.js';
 import { uiIcon, uiIconImage } from './ui-icons.js';
@@ -19,7 +19,7 @@ const RES_W = 230, RES_H = 56; // the resource faces: a third of the money face 
 let lastRes = null;
 const MONEY_W = 680, MONEY_H = 120; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
 let lang = 'de', scale = 1, last = null;
-const sig = new WeakMap();
+let sig = new WeakMap();
 let iconRev = 0; // the new symbols load as images: when one arrives the faces are drawn again (V555)
 const onIcon = () => { iconRev++; if (typeof redraw === 'function') redraw(); };
 /** Draws the symbol `name` as a square of side `s` at x, y on a canvas face; false while the image still loads (the caller draws the old picture then). */
@@ -45,7 +45,7 @@ export const hasFaces = () => typeof INS.drawMoneyFace === 'function';
 
 /** Draws onto a canvas whose CSS size is its layout size: backing store = CSS size * device pixel ratio * layout scale, logical size lw x lh. */
 function paint(canvas, lw, lh, fn) {
-  const r = Math.min(3, (window.devicePixelRatio || 1) * scale);
+  const r = Math.min(3, (window.devicePixelRatio || 1) * scale * Math.max(1, ui2Active() ? sizeOf('console') : 1)); // sharper when the player made it bigger
   const bw = Math.max(1, Math.round(canvas.offsetWidth * r)), bh = Math.max(1, Math.round(canvas.offsetHeight * r));
   if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
   const g = canvas.getContext('2d');
@@ -136,7 +136,7 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  if (!c.dataset.drag) { c.dataset.drag = '1'; draggable(c, 'console', '.c-head'); } // the resources can be moved like the other panels (Ben 19.12.2026)
+  if (!c.dataset.drag) { c.dataset.drag = '1'; draggable(c, 'console', '.c-head'); sizable(c, { hud: true, ox: 0, oy: 1 }); addEventListener('hf-layout-change', () => { sig = new WeakMap(); redraw(); }); } // the resources can be moved like the other panels (Ben 19.12.2026)
   c.innerHTML = '<div class="cpanel" id="cMain"><div class="hb-tick c-head"><span class="hb-tl">' + (document.documentElement.lang === 'en' ? 'Resources' : 'Ressourcen') + '</span></div><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
     '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div><button type="button" class="rqs" id="oilQs" data-res="oil"></button></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div><button type="button" class="rqs" id="chipQs" data-res="chip"></button></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
@@ -199,7 +199,7 @@ function players(rt) {
 function liftAboveBars(play) {
   let h = 0;
   // the console stands lower left: it is lifted above the bars that lie under it, not above those in the right half
-  const cn = document.getElementById('console'), cr = cn ? cn.getBoundingClientRect() : { left: 0, right: window.innerWidth };
+  const cn = document.getElementById('console'), r0 = cn && cn.getBoundingClientRect(), cr = cn ? { left: r0.left, right: r0.left + (ui2Active() ? cn.offsetWidth : r0.width) } : { left: 0, right: window.innerWidth };
   if (play) for (const id of ['hotbar', 'fortbar', 'tacbar', 'yardbar']) { const e = document.getElementById(id); if (!e || !e.offsetHeight) continue; const r = e.getBoundingClientRect(); if (r.left < cr.right && r.right > cr.left) h = Math.max(h, Math.round(window.innerHeight - r.top)); }
   const st = document.documentElement.style;
   if (st.getPropertyValue('--hb-h') !== h + 'px') st.setProperty('--hb-h', h + 'px');

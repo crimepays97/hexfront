@@ -10,6 +10,7 @@
 3. Forschung `#rtree`: ohne Abdunklung, 860×580, ziehbar, Pinnadel; Scrollbar im Panel-Look. **Fertig.**
 4. Einheitenleiste: Tiers immer offen als Zeilen; vier Leisten am Kopf ziehbar; Ressourcen gerade und ziehbar; einheitlicher schlanker Look, Griff mit sechs Punkten mittig. **Fertig.**
 5. Hauptgebäude-Karte (`data-hq`) ganz links im Gebäudemenü. **Fertig.**
+6. Größe ziehen (`sizable`, V589, Bene 22.12.2026), dazu Verschieben in der neuen Oberfläche: `docs/features/ui-groesse.md`. **Lokal, Test durch Bene offen.**
 
 ## Messungen
 - `npx vitest run --exclude ".claude/**" --exclude "node_modules/**"`

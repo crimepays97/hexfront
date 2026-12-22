@@ -7,8 +7,8 @@ import { LEVELS } from './gfx-bench-logic.js';
 import { resetLayout, isMoved } from './winmgr.js';
 
 const TEXT = {
-  de: { title: 'Grafik', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Grafik-Stufe: Performance, Normal oder HQ (High Quality)', reset: 'UI zurücksetzen', resetTip: 'Alle Fenster und Leisten zurück an ihren Standardplatz' },
-  en: { title: 'Graphics', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Graphics level: Performance, Normal or HQ (high quality)', reset: 'Reset UI', resetTip: 'Put every window and bar back at its default place' },
+  de: { title: 'Grafik', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Grafik-Stufe: Performance, Normal oder HQ (High Quality)', reset: 'UI zurücksetzen', resetTip: 'Alle Fenster und Leisten zurück an ihren Standardplatz und auf normale Größe' },
+  en: { title: 'Graphics', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Graphics level: Performance, Normal or HQ (high quality)', reset: 'Reset UI', resetTip: 'Put every window and bar back at its default place and size' },
 };
 
 /** The language the same way start.js reads it (setLang() in game.js writes wf_lang before it sets <html lang>). */

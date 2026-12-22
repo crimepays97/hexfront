@@ -103,3 +103,18 @@ html:root body.ui2 #console #cMain #oilbox{margin-top:5px!important;padding-top:
 html:root body.ui2 #oilbox .rbox{flex:0 0 calc(50% - 4px)!important;width:auto!important;min-width:0!important}
 html:root body.ui2 #oilbox canvas{width:100%!important}
 html:root body.ui2 #oilbox .rinc{font-size:12px!important;line-height:14px!important}
+
+/* ---- size and place chosen by the player (winmgr.js sets --us, --ux, --uy; Bene 22.12.2026, V589) ---- */
+html:root body.ui2 :is(#console,#tmbar,#mini){translate:var(--ux,0px) var(--uy,0px)!important;scale:var(--us,1)!important;transform-origin:0 100%!important}
+html:root body.ui2 #bars{zoom:var(--us,1)!important;left:calc((248px + var(--ux,0px)) / var(--us,1))!important;right:calc(8px / var(--us,1))!important;bottom:calc(8px / var(--us,1))!important}
+.ui-grip{position:fixed;z-index:70;width:22px;height:22px;box-sizing:border-box;border:1px solid #ffe9a8;border-radius:3px;background:rgba(43,33,18,.94);box-shadow:0 2px 6px rgba(0,0,0,.6);touch-action:none;pointer-events:auto}
+.ui-grip[hidden]{display:none}
+.ui-grip:hover,.ui-grip.on{background:#8a6a1f}
+.ui-grip::before{content:'';position:absolute;inset:4px}
+#uiGripSize[data-dir=nesw]{cursor:nesw-resize}#uiGripSize[data-dir=nwse]{cursor:nwse-resize}
+#uiGripSize::before{background:linear-gradient(#ffe9a8,#ffe9a8) center/2px 100% no-repeat;transform:rotate(45deg)}
+#uiGripSize[data-dir=nwse]::before{transform:rotate(-45deg)}
+#uiGripSize::after{content:'';position:absolute;inset:3px;border:solid #ffe9a8;border-width:2px 2px 0 0;clip-path:polygon(50% 0,100% 0,100% 50%,100% 100%,50% 50%);}
+#uiGripMove{cursor:move}
+#uiGripMove::before{background:radial-gradient(circle,#ffe9a8 1.3px,transparent 1.8px) 0 0/6px 6px}
+#uiGripSize[data-pct]::after{content:attr(data-pct);inset:auto;clip-path:none;left:50%;bottom:26px;transform:translateX(-50%);padding:2px 6px;border:1px solid #8a6a35;background:#2a2010;color:#ffe9a8;font:700 13px/1.2 ShareTechMono,monospace;white-space:nowrap}
