@@ -94,6 +94,7 @@ html:root body:has(#start) #fps{display:none}
    Only outside a match (main menu, opponent found, faction choice, waiting room); in a match the toolbar keeps the look of ui2.css ---------- */
 :is(#gfxBtn,#langBtn)::after{content:'';display:inline-block;width:6px;height:6px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.7}
 #gfxBtn .gx-p{margin-right:.35em}
+#sn .ui-mute{margin-left:-17px}/* the slash lies on the speaker, not beside it */
 #uiResetBtn .ui-i{margin-right:6px;vertical-align:-3px;flex:none}
 :is(#tools,#radio) [hidden]{display:none!important}
 body:has(:is(#start,#vs,#pick,#wwait)){--tb-line:rgba(227,190,110,.28);--tb-edge:rgba(227,190,110,.55);--tb-gold:#e3be6e;--tb-ink:#f3ead2;--tb-font:Bahnschrift,'Segoe UI',system-ui,sans-serif}
