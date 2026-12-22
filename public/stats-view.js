@@ -291,7 +291,15 @@ const MATCH_ROWS = [
   ['oilMade', (f) => get(f, 'g.oilmade'), 'big'],
   ['oilSold', (f) => get(f, 'g.oilsold'), 'big'],
 ];
+/** The box of one player (or side): his best unit on its stage and the three cards he trained most. */
+function playerCard(f, title, cls, t, lang) {
+  const top = UNIT_CARDS.map((k) => ({ key: k, label: cardName(k, lang), value: get(f, 's.' + k) })).filter((r) => r.value > 0).sort((x, y) => y.value - x.value).slice(0, 3);
+  const b = ALL_CARDS.map((k) => ({ k, kills: get(f, 'k.' + k), dmg: get(f, 'd.' + k) })).filter((r) => r.dmg > 0 || r.kills > 0).sort((x, y) => y.kills - x.kills || y.dmg - x.dmg)[0];
+  const hero = b ? `<div class="sv-hero2"><div class="sv-stage" data-model="${esc(b.k)}"></div><div class="sv-hn">${esc(cardName(b.k, lang))}</div><div class="sv-hs"><span><b>${int(b.kills, lang)}</b> ${esc(t.kills2)}</span><span><b>${big(b.dmg, lang)}</b> ${esc(t.dmg2)}</span></div></div>` : '<div class="sv-hero2"><div class="sv-hn">–</div></div>';
+  return `<div class="sv-mc ${cls}"><h3>${esc(title)}</h3><h4>${esc(t.bestUnit)}</h4>${hero}<h4>${esc(t.topTrained)}</h4>${top.length ? `<ol class="sv-top">${top.map((r, i) => `<li><i>${i + 1}</i><span class="sv-bi">${cardIcon(r.key, 30)}</span><span class="sv-bn">${esc(r.label)}</span><b>${int(r.value, lang)}×</b></li>`).join('')}</ol>` : '<p class="sv-none">–</p>'}</div>`;
+}
 function matchBody(o) {
+  if (o.players) return duoBody(o);
   const { lang, me, foe } = o, t = L(lang);
   const fmt = (v, kind) => (kind === 'money' ? big(v, lang) + ' $' : kind === 'big' ? big(v, lang) : int(v, lang));
   const rows = MATCH_ROWS.map(([key, fn, kind, lowerIsBetter, cartelOnly]) => {
@@ -300,15 +308,27 @@ function matchBody(o) {
     const aw = a !== b && (lowerIsBetter ? a < b : a > b), bw = a !== b && !aw;
     return `<tr><td class="${aw ? 'lead' : ''}">${fmt(a, kind)}</td><th>${esc(t[key])}</th><td class="${bw ? 'lead' : ''}">${fmt(b, kind)}</td></tr>`;
   }).join('');
-  const unitsOf = (f) => UNIT_CARDS.map((k) => ({ key: k, label: cardName(k, lang), value: get(f, 's.' + k) })).filter((r) => r.value > 0).sort((x, y) => y.value - x.value).slice(0, 3);
-  const best = (f) => ALL_CARDS.map((k) => ({ k, kills: get(f, 'k.' + k), dmg: get(f, 'd.' + k) })).filter((r) => r.dmg > 0 || r.kills > 0).sort((x, y) => y.kills - x.kills || y.dmg - x.dmg)[0];
-  const col = (f, title, cls) => {
-    const b = best(f), top = unitsOf(f);
-    const hero = b ? `<div class="sv-hero2"><div class="sv-stage" data-model="${esc(b.k)}"></div><div class="sv-hn">${esc(cardName(b.k, lang))}</div><div class="sv-hs"><span><b>${int(b.kills, lang)}</b> ${esc(t.kills2)}</span><span><b>${big(b.dmg, lang)}</b> ${esc(t.dmg2)}</span></div></div>` : '<div class="sv-hero2"><div class="sv-hn">–</div></div>';
-    return `<div class="sv-mc ${cls}"><h3>${esc(title)}</h3><h4>${esc(t.bestUnit)}</h4>${hero}<h4>${esc(t.topTrained)}</h4>${top.length ? `<ol class="sv-top">${top.map((r, i) => `<li><i>${i + 1}</i><span class="sv-bi">${cardIcon(r.key, 30)}</span><span class="sv-bn">${esc(r.label)}</span><b>${int(r.value, lang)}×</b></li>`).join('')}</ol>` : '<p class="sv-none">–</p>'}</div>`;
-  };
   return `<table class="sv-t sv-cmp"><thead><tr><th class="me">${esc(o.meName || t.you2)}</th><th></th><th class="foe">${esc(o.foeName || t.foe)}</th></tr></thead><tbody>${rows}</tbody></table>` +
-    `<div class="sv-two">${col(me, o.meName || t.you2, 'me')}${col(foe, o.foeName || t.foe, 'foe')}</div>`;
+    `<div class="sv-two">${playerCard(me, o.meName || t.you2, 'me', t, lang)}${playerCard(foe, o.foeName || t.foe, 'foe', t, lang)}</div>`;
+}
+
+/** Two against two (Bene 22.12.2026, V587): every one of the four players in his own column, the total of his side beside him; below his best unit and what he trained most.
+ *  o.players: [me, partner, enemy, enemy], each { name, you, foe, fac, flat }. */
+function duoBody(o) {
+  const { lang, players: ps } = o, t = L(lang), de = lang === 'de';
+  const fmt = (v, kind) => (kind === 'money' ? big(v, lang) + ' $' : kind === 'big' ? big(v, lang) : int(v, lang));
+  const best = (vs, low) => { const top = low ? Math.min(...vs) : Math.max(...vs); return vs.some((v) => v !== top) ? top : null; }; // nobody leads when all are level
+  const rows = MATCH_ROWS.map(([key, fn, kind, low, cartelOnly]) => {
+    const v = ps.map((p) => fn(p.flat)), sum = [v[0] + v[1], v[2] + v[3]];
+    if (cartelOnly && !v.some(Boolean)) return '';
+    const bp = best(v, low), bs = best(sum, low), td = (x, lead, cls = '') => `<td class="${cls}${lead ? ' lead' : ''}">${fmt(x, kind)}</td>`;
+    return `<tr>${td(v[0], v[0] === bp)}${td(v[1], v[1] === bp)}${td(sum[0], sum[0] === bs, 'sum')}<th>${esc(t[key])}</th>${td(sum[1], sum[1] === bs, 'sum')}${td(v[2], v[2] === bp)}${td(v[3], v[3] === bp)}</tr>`;
+  }).join('');
+  const facName = (p) => FACTIONS[p.fac]?.[de ? 'de' : 'en'].name ?? '';
+  const head = (p) => `<th class="${p.foe ? 'foe' : 'me'}"><span class="sv-pn">${esc(p.name)}</span><small>${esc(p.you ? (de ? 'Du · ' : 'You · ') : '')}${esc(facName(p))}</small></th>`;
+  const team = (foe) => `<th class="${foe ? 'foe' : 'me'} sum">Team<small>${foe ? (de ? 'Gegner' : 'Enemy') : (de ? 'Ihr zusammen' : 'You two')}</small></th>`;
+  return `<table class="sv-t sv-cmp sv-duo"><thead><tr>${head(ps[0])}${head(ps[1])}${team(false)}<th></th>${team(true)}${head(ps[2])}${head(ps[3])}</tr></thead><tbody>${rows}</tbody></table>` +
+    `<div class="sv-two sv-four">${ps.map((p) => playerCard(p.flat, p.name, p.foe ? 'foe' : 'me', t, lang)).join('')}</div>`;
 }
 
 /** The best unit on its stage: the live 3D model (walking on the spot, soldiers glance left and right, vehicles drive, helicopters fly), 60 % of the size of the old still picture. One after the other so the page opens at once. */
@@ -341,7 +361,7 @@ export function showMatchEnd(o) {
   const t = L(o.lang);
   endEl = document.createElement('div');
   endEl.id = 'svEnd';
-  endEl.className = `sv-over sv-end ${o.kind}`;
+  endEl.className = `sv-over sv-end ${o.kind}${o.players ? ' sv-p4' : ''}`;
   endEl.setAttribute('role', 'dialog');
   endEl.setAttribute('aria-modal', 'true');
   const title = o.kind === 'won' ? t.victory : o.kind === 'lost' ? t.defeat : t.over;

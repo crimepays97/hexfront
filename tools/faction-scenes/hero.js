@@ -67,10 +67,10 @@ const trail = (scene, a, b, { n = 30, r = 0.35, color = '#d8d2c8', op = 0.55, he
 
 /* ---------- unit placing ---------- */
 let CUR_SCENE = null;
-function place(scene, k, { x = 0, y = 0, z = 0, ang = 0, w = '', s = 1, ex = {}, mv = 0, lk = 0, st = 0, t = 1000 } = {}) {
+function place(scene, k, { x = 0, y = 0, z = 0, ang = 0, w = '', s = 1, ex = {}, mv = 0, lk = 0, st = 0, t = 1000, n = 40 } = {}) {
   const o = buildUnit(k, false, false, true, w), u = { t: k, ang, ta: ang, rc: 0, lk, st, ...ex };
   if (mv) { o.mv = mv; o.dist = 30; o.acc = 0; }
-  for (let i = 0; i < 40; i++) poseUnit(o, u, t + i * 40);
+  for (let i = 0; i < n; i++) poseUnit(o, u, t + i * 40);
   o.group.rotation.y = -ang; o.group.position.set(x, y, z); o.group.scale.multiplyScalar(s);
   o.group.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   scene.add(o.group); o.group.updateMatrixWorld(true);
@@ -151,7 +151,7 @@ function desertCity(scene, { at = 2500, k = 5.25, dir = 1 } = {}) {
 window.SCENES = SCENES; window.__api = { desertCity, THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
 await import('./_hero-defs.js?'+Date.now());
 await import('./_hero-defs2.js?'+Date.now());
-await import('./_hero-defs3.js?'+Date.now());
+await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now());
 
 const name = q.get('s');
 if (name && SCENES[name]) {

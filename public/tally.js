@@ -2,6 +2,8 @@
 // into untextured models, sim-view.js), the field is read sector by sector, every living unit is taken up as an object with its value,
 // and the assessment below adds it up - the winner first, then the loser. strength() in rt.js does the arithmetic.
 // A canvas over the field carries the markers, three panels the text; the camera may still be moved.
+import { FH } from './field-view.js';
+import { goalOf } from './houses.js';
 import { RT, SCORE, front, strength } from './rt.js';
 import { cardName } from './rt-cards.js';
 import { FACTIONS, logoSvg } from './factions.js';
@@ -111,7 +113,7 @@ export function runTally(o) {
     crowned = panel('bfWin', `<span class="cap">${t.result}</span>${FACTIONS[fac] ? logoSvg(fac) : ''}<b></b><span class="tag">${draw ? t.draw : t.winner}</span><div class="rule"></div><div class="sub mono">${t.points} ${Math.floor(b.town[0])} : ${Math.floor(b.town[1])}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}</div>`);
     crowned.style.setProperty('--c', colour);
     crowned.querySelector('b').textContent = draw ? `${o.names[0]} · ${o.names[1]}` : o.names[team];
-    const a = draw ? 0 : team, goal = num0(b.target || 4000), pa = Math.min(100, (100 * b.town[a]) / (b.target || 4000)), pc = Math.min(100 - pa, (100 * b.town[1 - a]) / (b.target || 4000)); // the winner's points first
+    const a = draw ? 0 : team, goal = num0(goalOf(b)), pa = Math.min(100, (100 * b.town[a]) / (goalOf(b))), pc = Math.min(100 - pa, (100 * b.town[1 - a]) / (goalOf(b))); // the winner's points first
     crowned.querySelector('.sub').textContent = `${t.points} ${num0(b.town[a])} : ${num0(b.town[1 - a])} ${t.ofGoal} ${goal}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}`;
     const bar = document.createElement('div'); bar.className = 'ratio'; bar.innerHTML = `<i style="width:${pa}%;background:${draw ? o.colors[0] : o.colors[team]}"></i><i style="width:${pc}%;background:${draw ? o.colors[1] : o.colors[1 - team]}"></i>`; crowned.querySelector('.sub').after(bar);
     document.body.append(crowned);
@@ -169,7 +171,7 @@ export function runTally(o) {
   }
   const P = (x, y, z = 2) => o.project(x, y, z);
   function path(pts) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); }
-  const across = (x) => Array.from({ length: 13 }, (_, i) => P(x, (RT.h * i) / 12));
+  const across = (x) => Array.from({ length: 13 }, (_, i) => P(x, (FH * i) / 12));
   function line(x, colour, width, dash = []) { path(across(x)); g.strokeStyle = colour; g.lineWidth = width; g.setLineDash(dash); g.stroke(); g.setLineDash([]); }
   function write(str, x, y, colour, size = 11, align = 'left', face = MONO, box = true) {
     g.font = `500 ${size}px ${face}`; g.textAlign = align; g.textBaseline = 'middle';
@@ -193,12 +195,12 @@ export function runTally(o) {
       path([...across(X(Math.max(0, swept - 520))), ...across(X(swept)).reverse()]); g.closePath();
       g.fillStyle = 'rgba(111,208,255,.09)'; g.fill();
       line(X(swept), CYAN, 1.5);
-      const p = P(X(swept), RT.h);
+      const p = P(X(swept), FH);
       write(`${String(Math.min(100, Math.round((100 * swept) / (RT.w - RT.zone)))).padStart(2, '0')} %`, p[0], p[1] + 14, CYAN, 11, 'center');
     }
     if (lead[tm.team] > 0 && swept >= lead[tm.team] - 1) {
       line(X(lead[tm.team]), o.colors[tm.team], 1.5, [10, 4]);
-      const p = P(X(lead[tm.team]), RT.h);
+      const p = P(X(lead[tm.team]), FH);
       write(`${t.front} ${Math.round(100 * Math.min(1, lead[tm.team] / (RT.w - RT.zone)))} %`, p[0], p[1] + 30, o.colors[tm.team], 11, 'center');
     }
     return swept;
@@ -250,7 +252,7 @@ export function runTally(o) {
         status.textContent = `${t.scan}: ${o.names[tm.team]}`;
         const swept = field(tm, at);
         const x = Math.max(0.27 * RT.w, Math.min(0.73 * RT.w, tm.team === 0 ? swept : RT.w - swept)); // the camera goes along with the reading line, close enough to see the models
-        o.focus(x, RT.h / 2, 1.8);
+        o.focus(x, FH / 2, 1.8);
         while (at >= INTRO && tm.done < tm.units.length && swept >= tm.units[tm.done].d - 0.5) lock(tm, phase);
         while (at >= INTRO && tm.seen < tm.houses.length && swept >= tm.houses[tm.seen].d - 0.5) {
           tm.houses[tm.seen++].at = clock;
@@ -264,7 +266,7 @@ export function runTally(o) {
         if (at >= span(tm)) phase++;
       } else {
         if (!finalPlayed) {
-          finalPlayed = true; o.focus(RT.w / 2, RT.h / 2, 1); o.sound('total', 1); status.textContent = t.done;
+          finalPlayed = true; o.focus(RT.w / 2, FH / 2, 1); o.sound('total', 1); status.textContent = t.done;
           const [a, c] = [teams[0].sum, teams[1].sum], sum = a + c, top = a >= c ? 0 : 1, low = Math.min(a, c);
           teams.forEach((tm, i) => { q(`[data-bar="${i}"]`).style.width = `${sum ? (100 * tm.sum) / sum : 50}%`; });
           q('[data-verdict]').textContent = a === c ? t.even : t.verdict(o.names[teams[top].team], low ? num(Math.max(a, c) / low) : '');

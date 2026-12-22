@@ -14,7 +14,8 @@ import { REKGUN } from "./rek.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
-export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
+export const H = 5064; // (the match on the field may be wider: b.ch, FH below)
+let FH = H; // width of the match being stepped (b.ch; two against two is wider), set at the start of stepBattle // // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
 export const DT = 1 / 60;
 /** The Mosquito's minigun must spin up before it fires (Bene 18.12.2026): `warm` ticks (1.5 s) at the first shot and whenever more than `gap` ticks (3 s) passed since it last had a target in range. */
 export const MINI = { warm: 90, gap: 180 };
@@ -592,7 +593,7 @@ const SLACK = 8; // units move a little after the grid was built
 let foes = null; // per team, built at the start of a step of the real-time match
 
 function makeGrid(size, w) {
-  const cols = Math.ceil(w / size) + 1, rows = Math.ceil(H / size) + 1;
+  const cols = Math.ceil(w / size) + 1, rows = Math.ceil(FH / size) + 1;
   const col = (x) => Math.max(0, Math.min(cols - 1, Math.floor(x / size)));
   const row = (y) => Math.max(0, Math.min(rows - 1, Math.floor(y / size)));
   return { size, cols, rows, col, row, cells: new Array(cols * rows) };
@@ -917,7 +918,7 @@ function steer(b, u, vx, vy, goal) {
     // away from it; next to a side line always towards the middle of the field, so nobody is squeezed against the edge
     let push = side > 0 ? -1 : side < 0 ? 1 : u.id % 2 ? 1 : -1;
     if (f.y < 2 * c) push = ny > 0 ? 1 : -1;
-    else if (f.y > H - 2 * c) push = ny > 0 ? -1 : 1;
+    else if (f.y > FH - 2 * c) push = ny > 0 ? -1 : 1;
     const w = ((c - Math.abs(side)) / c) * (along < c ? 2.5 : 1);
     sx += nx * push * w;
     sy += ny * push * w;
@@ -930,7 +931,7 @@ function steer(b, u, vx, vy, goal) {
       const side = dx * nx + dy * ny;
       if (side >= c || side <= -c) return;
       let push = side > 0 ? -1 : side < 0 ? 1 : (u.id + id) % 2 ? 1 : -1;
-      if (d.y < 2 * c) push = ny > 0 ? 1 : -1; else if (d.y > H - 2 * c) push = ny > 0 ? -1 : 1; // next to a side line towards the middle
+      if (d.y < 2 * c) push = ny > 0 ? 1 : -1; else if (d.y > FH - 2 * c) push = ny > 0 ? -1 : 1; // next to a side line towards the middle
       const w = ((c - Math.abs(side)) / c) * (along < c ? 2.5 : 1);
       sx += nx * push * w; sy += ny * push * w;
     };
@@ -947,7 +948,7 @@ function steer(b, u, vx, vy, goal) {
       else { hi = Math.max(hi, z); n++; }
     }
     if (n > 1 && lo < 0 && hi > 0) {
-      const inside = (s) => u.y + ny * s > 20 && u.y + ny * s < H - 20;
+      const inside = (s) => u.y + ny * s > 20 && u.y + ny * s < FH - 20;
       let end = hi < -lo || (hi === -lo && u.id % 2) ? hi : lo;
       if (!inside(end)) end = end === hi ? lo : hi;
       sx = nx * Math.sign(end) * 2.5;
@@ -1310,6 +1311,7 @@ function hideInFog(b) {
 /** Advances the battle by one tick and appends what happened (for effects) to ev. */
 export function stepBattle(b, ev) {
   if (b.over) return;
+  FH = b.ch ?? H;
   const dt = DT;
   b.t += dt;
   b.tick++;
@@ -1465,7 +1467,7 @@ export function stepBattle(b, ev) {
     if (u.home) continue;
     if (!u.away && u.est === undefined && !u.haz) u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
     if (b.rt && !u.away && UNITS[u.t].noEnd) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
-    u.y = Math.max(5, Math.min(H - 5, u.y));
+    u.y = Math.max(5, Math.min(FH - 5, u.y));
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
       u.deadAt = b.tick;
@@ -1567,7 +1569,7 @@ export const AIRFIELD = {
   pads: [-200, 150, 500, 850, 1200, 1550].map((side) => ({ back: 1220, side })),
   hold: { back: 1300, side: 500, r: 700 },
 };
-export const airPlace = (b, player, p) => ({ x: (player & 1) === 0 ? -p.back : b.w + p.back, y: H / 2 + ((player & 1) === 0 ? 1 : -1) * laneSide(player, p.side, b.duo) }); // the airfield of this player
+export const airPlace = (b, player, p) => ({ x: (player & 1) === 0 ? -p.back : b.w + p.back, y: (b.ch ?? H) / 2 + ((player & 1) === 0 ? 1 : -1) * laneSide(player, p.side, b.duo) }); // the airfield of this player
 /** The side guns of the BTR: damage, range, rate of fire and half the angle each side covers (90 degrees in all). */
 /** The Narco-Pickup's two bed gunners: each covers his side (100 degrees from `from` 40 to 140) and goes on round to the rear (to 180); Uzi shots. */
 export const NAR = { pass: 110, gas: 1.6, accel: 240, past: 260, outT: 2, grace: 1.5,  d: 5, r: 650, cd: 0.1, from: (40 * PI) / 180, out: 14 };
@@ -1722,7 +1724,7 @@ function bomberStep(b, u, e, d, dt, ev, fast) {
     want = k.a0;
     const px = u.x + hx * BMB.R * 1.3, py = u.y + hy * BMB.R * 1.3, lo = 60, hi = b.w - 60;
     const past = u.team === 0 ? px > b.w - b.airLine - 40 : px < b.airLine + 40;
-    if (past || px < lo || px > hi || py < 60 || py > H - 60) want = datan2(H / 2 - u.y, b.w / 2 - u.x); // too close to an edge: swing in towards the middle
+    if (past || px < lo || px > hi || py < 60 || py > FH - 60) want = datan2(FH / 2 - u.y, b.w / 2 - u.x); // too close to an edge: swing in towards the middle
     else k.a0 = u.hd;
     if (k.t >= k.T) u.bm = k.lx === undefined ? undefined : { ph: "seek", t: 0, lx: k.lx, ly: k.ly };
   } else if (k) { // seek: back to where the target was last seen (it is out of sight after the long leg), until it shows again or the place is reached
@@ -1998,7 +2000,7 @@ let CAMPBODY = []; // the camps themselves: everybody walks round those
 const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile && !UNITS[u.t].support && !WEAPONS[u.w]?.boss && u.esc === undefined && !u.tac; // (a unit with a tactic mode never joins a camp)
 const inTown = (b, x) => { if (!b.city?.length) return false; const t = cityBox(b.city); return x > t.x0 - 40 && x < t.x1 + 40; }; // the town band across the whole field
 function campFree(b, p) { // a place must lie on open ground: on the field, outside the town band and clear of houses
-  if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > H - 60 || inTown(b, p.x)) return false;
+  if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > (b.ch ?? H) - 60 || inTown(b, p.x)) return false;
   return !(b.city && cityHit(b.city, p.x, p.y, 50));
 }
 /** A camp in the town: a man (or machine) in its range takes cover instead of a row place: the free corner of a house that he can walk to in a straight line,
@@ -2010,7 +2012,7 @@ function townSpot(b, c, u, taken) {
   // candidates: the four corners of every house in range and (for men) the middle of each wall: more spots to spread over, and a man who enters at the edge of the range
   // still finds cover a good walk away instead of stopping where he stands (Ben 17.12.2026: units stopped too soon when they ran into the range)
   const reach = sol ? 520 : 340;
-  const okAt = (x, y, needLine) => len(x - c.x, y - c.y) <= R && x >= 60 && x <= (b.w ?? W) - 60 && y >= 60 && y <= H - 60 && !cityHit(b.city, x, y, pad - 2) && !taken.some((t) => len(t.x - x, t.y - y) < gap) && !(needLine && cityBlocked(b.city, u.x, u.y, x, y, 12));
+  const okAt = (x, y, needLine) => len(x - c.x, y - c.y) <= R && x >= 60 && x <= (b.w ?? W) - 60 && y >= 60 && y <= (b.ch ?? H) - 60 && !cityHit(b.city, x, y, pad - 2) && !taken.some((t) => len(t.x - x, t.y - y) < gap) && !(needLine && cityBlocked(b.city, u.x, u.y, x, y, 12));
   const search = (needLine) => {
     let best = null, bs = Infinity;
     for (const h of b.city) {
@@ -2218,8 +2220,8 @@ function healStep(b, dt) {
  *  side of its own base, in a half circle, never over the line. */
 function bikePatrol(b, u, d, sp, dt, lx) {
   const rate = airRate(d, sp), R = sp / rate, edge = 2 * R + 100;
-  u.pd ??= u.y < H / 2 ? 1 : -1;
-  if (u.y > H - edge) u.pd = -1;
+  u.pd ??= u.y < FH / 2 ? 1 : -1;
+  if (u.y > FH - edge) u.pd = -1;
   else if (u.y < edge) u.pd = 1;
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
   const lineX = lx ?? (u.team === 0 ? b.w - b.airLine - 20 : b.airLine + 20); // lane just in front of the line: after a half circle at the field's end he swings back on to it
@@ -2233,8 +2235,8 @@ function bikePatrol(b, u, d, sp, dt, lx) {
 
 /** Flies up and down in front of the enemy base. */
 function patrol(u, speed, dt) {
-  u.pd ??= u.y < H / 2 ? 1 : -1;
-  if (u.y > H - PATROL_EDGE) u.pd = -1;
+  u.pd ??= u.y < FH / 2 ? 1 : -1;
+  if (u.y > FH - PATROL_EDGE) u.pd = -1;
   if (u.y < PATROL_EDGE) u.pd = 1;
   // two that meet head on would push each other back for ever: whoever made no headway turns round
   if (u.lastY !== undefined && Math.abs(u.y - u.lastY) < speed * dt * 0.3) u.pd = -u.pd;

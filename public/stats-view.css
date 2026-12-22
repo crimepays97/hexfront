@@ -254,3 +254,18 @@ text.sc-who.sc-me{fill:var(--sc-me,var(--sv-ac))}text.sc-who.sc-foe{fill:var(--s
 .sc-more:hover,.sc-more:focus-visible{color:var(--sv-ac);border-color:var(--sv-ac);outline:none}
 .sv-end #svHist{padding-right:4px}
 .sv-end .sc-grid-cards{gap:10px}
+
+/* Matchende 2 gegen 2 (Bene 22.12.2026, V587): vier Spieler nebeneinander, die Summe jedes Teams in der Mitte */
+.sv-end.sv-p4 .sv-wrap{width:min(1280px,100%)}
+.sv-end .sv-duo{table-layout:fixed}
+.sv-end .sv-duo th,.sv-end .sv-duo td{padding-left:6px;padding-right:6px}
+.sv-end .sv-duo thead th{vertical-align:bottom}
+.sv-duo .sv-pn{display:block;overflow:hidden;text-overflow:ellipsis}
+.sv-duo thead small{display:block;font-size:clamp(10px,1.4vh,12px);font-weight:400;letter-spacing:.04em;color:var(--sv-dim);overflow:hidden;text-overflow:ellipsis}
+.sv-duo .sum{background:rgba(255,255,255,.05)}
+.sv-duo td.sum{font-weight:700}
+.sv-duo th:first-child,.sv-duo td:first-child{text-align:center}
+.sv-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sv-four .sv-mc h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-four .sv-hn{text-align:center}
+@media (max-width:760px){.sv-four{grid-template-columns:repeat(2,minmax(0,1fr))}}

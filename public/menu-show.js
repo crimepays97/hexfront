@@ -1,18 +1,21 @@
-// Main-menu background slideshow (Bene 22.12.2026, V544): 40 action scenes (10 per faction, 1600x900 WebP in img/show/, about 23 KB each; `node tools/faction-scenes/show-webp.mjs` encodes them)
+// Main-menu background slideshow (Bene 22.12.2026, V544): 43 action scenes (`PER` per faction, 1600x900 WebP in img/show/, about 25 KB each; `node tools/faction-scenes/show-webp.mjs` and `show-new.mjs` encode them)
 // crossfade slowly with a Ken-Burns drift behind the menu. Not for automated browsers (unless ?start); ?noshow switches it off.
-const PER = 10;
+const PER = { aegis: 10, cartel: 12, krasny: 10, freedom: 11 }; // a new picture only needs the higher number here
 export const SHOW_FILES = [];
-for (const f of ['aegis', 'cartel', 'krasny', 'freedom']) for (let i = 1; i <= PER; i++) SHOW_FILES.push(`/img/show/${f}${i}.webp`);
+for (const f in PER) for (let i = 1; i <= PER[f]; i++) SHOW_FILES.push(`/img/show/${f}${i}.webp`);
 
 const HOLD = 9000; // ms per picture
 
-// the order alternates between the four factions and is new for every visit; a picture never repeats before the others were shown
+// never the same faction twice in a row, new for every visit; a picture never repeats before the others were shown.
+// Always one of the factions with the most pictures left (not the last one): that way unequal counts come out even.
 export function showOrder(rand = Math.random) {
-  const by = [0, 1, 2, 3].map((k) => SHOW_FILES.slice(k * PER, k * PER + PER));
+  const by = Object.keys(PER).map((f) => SHOW_FILES.filter((s) => s.startsWith(`/img/show/${f}`)));
   by.forEach((a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } });
-  const f = [0, 1, 2, 3]; for (let i = f.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [f[i], f[j]] = [f[j], f[i]]; }
   const out = [];
-  for (let r = 0; r < PER; r++) for (const k of f) out.push(by[k][r]);
+  for (let last = null; out.length < SHOW_FILES.length;) {
+    const free = by.filter((a) => a !== last && a.length), most = Math.max(...free.map((a) => a.length)), top = free.filter((a) => a.length === most);
+    last = top[Math.floor(rand() * top.length)]; out.push(last.pop());
+  }
   return out;
 }
 

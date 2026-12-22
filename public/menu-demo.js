@@ -17,7 +17,7 @@ const SPECIAL = { freedom: 'rsn', aurora: 'rad', aegis: 'med', cartel: 'bik', kr
 let n = 0;
 export const DEMO = {
   b: null, on: false, pinned: undefined,
-  rnd: null, memo: null, acc: 0, wave: -1, seed: 0,
+  wide: false, /* the wider field of two against two (game.js) */ rnd: null, memo: null, acc: 0, wave: -1, seed: 0,
   /** Startet ein Gefecht (oder ein neues). */
   start(seed) {
     DEMO.on = true;
@@ -25,7 +25,7 @@ export const DEMO = {
     if (DEMO.pin !== undefined) n = DEMO.pin; // the graphics benchmark (benchmark.js) pins seed and factions
     DEMO.seed = DEMO.pinned ?? 7000 + (n++ % 5);
     const fac = FACS[n % FACS.length];
-    const b = createRt(DEMO.seed, { factions: fac, houses: false }); // endless show: no house objective (it would end the match at 1000 points)
+    const b = createRt(DEMO.seed, { factions: fac, houses: false, wide: DEMO.wide }); // endless show: no house objective (it would end the match at 1000 points)
     b.money = [9e9, 9e9]; b.chips = [9e6, 9e6]; b.oil = [9e6, 9e6];
     DEMO.b = b;
         DEMO.acc = WARM / 60 / SPEED;

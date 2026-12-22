@@ -1,6 +1,6 @@
 // Types for rt.js (not served, see .assetsignore).
 export const RT: {
-  w: number; h: number; zone: number; airGap: number; inset: number; tickSecs: number; ticks: number; income: number; bonus: number;
+  w: number; h: number; hDuo: number; zone: number; airGap: number; inset: number; tickSecs: number; ticks: number; income: number; bonus: number;
   start: number; maxForts: number; maxUnits: number; rowSize: number; fortMargin: number; timeLimit: number;
   oilStart: number; oilRate: number[]; oilCost: number[]; oilPrice: number; buildCost: Record<"chip" | "lab" | "sat", number>; sellLot: number; workerCost: number; workerStep: number; workerPay: number; maxWorkers: number;
 };

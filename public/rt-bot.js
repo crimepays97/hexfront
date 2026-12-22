@@ -138,7 +138,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   if (L.spread) out.push({ type: "spawn", y: Math.round(y0 + 200 + rnd() * (y1 - y0 - 400)) });
   else {
     memo.lane ??= (y0 + y1) / 2;
-    const target = I.enY.length >= 3 ? medianY(I.enY, RT.h / 2) : (y0 + y1) / 2;
+    const target = I.enY.length >= 3 ? medianY(I.enY, b.ch / 2) : (y0 + y1) / 2;
     memo.lane += (target - memo.lane) * 0.5;
     out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo)) });
   }
@@ -209,7 +209,7 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
       const key = I.enArmor + I.enAir >= 3 ? "pak" : "mg";
       const order = key === "pak" ? ["pak", "mg", "mor"] : ["mg", "pak", "mor"];
       const x = side === 0 ? zone[1] - 120 : zone[0] + 120;
-      const y = Math.max(60, Math.min(RT.h - 60, medianY(I.enY, RT.h / 2) + (rnd() - 0.5) * 300));
+      const y = Math.max(60, Math.min(b.ch - 60, medianY(I.enY, b.ch / 2) + (rnd() - 0.5) * 300));
       for (const k of order) {
         if (money < cardPrice(k) + 100_000 || fortCheck(b, team, { key: k, x, y })) continue;
         out.push({ type: "fort", key: k, x: Math.round(x), y: Math.round(y) });

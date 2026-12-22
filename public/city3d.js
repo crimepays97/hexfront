@@ -6,7 +6,8 @@ import { fallHouse, standHouse, fallDust } from './house-fall.js';
 import { f2w, mat } from './models3d.js';
 import { terrainH } from './terrain.js';
 import { WS } from './models3d.js';
-import { Q, H } from './sim.js';
+import { Q } from './sim.js';
+import { FH } from './field-view.js';
 import { RT } from './rt.js';
 import { FLAGS, hasFlag } from './flag-skin.js';
 import { cityHit } from './city.js';
@@ -295,6 +296,7 @@ function ground(k, city, P, rec) {
   mt(M.none);
   FIRES = [];
   REC = rec ? (rec.kit = k, rec) : null;
+  const H = city.h ?? RT.h, DENS = H / RT.h, LH = H > RT.h ? H : 3376; // the width this town was made for; a wider one gets as many more pieces. LH: how far across the landmarks reach
   const r = rng(4242), box = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
   for (const c of city) { box.x0 = Math.min(box.x0, c.x - c.hw); box.x1 = Math.max(box.x1, c.x + c.hw); box.y0 = Math.min(box.y0, c.y - c.hh); box.y1 = Math.max(box.y1, c.y + c.hh); }
   const cx = (box.x0 + box.x1) / 2, cy = H / 2; // the kit is centred on the middle of the town (in length) and of the field (in width)
@@ -335,8 +337,8 @@ function ground(k, city, P, rec) {
   for (const side of [-1, 1]) {
     const kinds = ['grove', 'rocks', 'wall', 'camp', 'grove', 'wall', 'well', 'rocks', 'grove', 'camp', 'wall', 'grove'];
     for (let i = 0; i < 12; i++) for (let tries = 0; tries < 6; tries++) {
-      const d = 90 + r() * 470, x = (side < 0 ? box.x0 : box.x1) + side * d, y = 120 + (i + 0.15 + r() * 0.7) * 260;
-      if (y > 3260 || !free(x, y, 70) || !clear(x, y, 130)) continue;
+      const d = 90 + r() * 470, x = (side < 0 ? box.x0 : box.x1) + side * d, y = 120 + (i + 0.15 + r() * 0.7) * 260 * (LH / 3376);
+      if (y > LH - 116 || !free(x, y, 70) || !clear(x, y, 130)) continue;
       mark(x, y); const X = kx(x), Y = ky(y), q0 = kinds[(i + (side > 0 ? 5 : 0)) % 12], q = OLDW ? q0 : q0 === 'rocks' && r() < 0.45 ? 'wreck' : q0 === 'wall' && r() < 0.35 ? 'shelter' : q0;
       if (q === 'wreck') { note('carWreck', X, Y, () => PR.carWreck(k, X, Y, r() * 6.283, sub(r))); note('tyrePile', X + 60, Y + 30, () => PR.tyrePile(k, X + 60, Y + 30, sub(r))); stones(k, X - 50, Y + 40, 4, 10, r); grass(k, X, Y, 60, 12, r); break; }
       if (q === 'shelter') { note('tarpShelter', X, Y, () => PR.tarpShelter(k, X, Y, r() * 3.14, sub(r))); note('firePit', X + 52, Y + 34, () => fire(PR.firePit(k, X + 52, Y + 34, sub(r)))); note('sacks', X - 46, Y + 30, () => PR.sacks(k, X - 46, Y + 30, sub(r))); note('hayStack', X + 30, Y - 50, () => PR.hayStack(k, X + 30, Y - 50, sub(r))); break; }
@@ -345,7 +347,7 @@ function ground(k, city, P, rec) {
       break;
     }
     // drifts of dry grass and pebbles that thin out into the open desert
-    for (let i = 0; i < 130; i++) { const d = Math.pow(r(), 1.4) * 720, x = (side < 0 ? box.x0 : box.x1) + side * (d - 30), y = 40 + r() * 3290; if (!free(x, y, 24)) continue; const X = kx(x), Y = ky(y); if (r() < 0.65) grass(k, X, Y, 8 + r() * 18, 4 + Math.floor(r() * 9 * (1 - d / 760)), r); else stones(k, X, Y, 2 + Math.floor(r() * 3), 3 + r() * 4, r); }
+    for (let i = 0; i < 130 * (LH / 3376); i++) { const d = Math.pow(r(), 1.4) * 720, x = (side < 0 ? box.x0 : box.x1) + side * (d - 30), y = 40 + r() * (LH - 86); if (!free(x, y, 24)) continue; const X = kx(x), Y = ky(y); if (r() < 0.65) grass(k, X, Y, 8 + r() * 18, 4 + Math.floor(r() * 9 * (1 - d / 760)), r); else stones(k, X, Y, 2 + Math.floor(r() * 3), 3 + r() * 4, r); }
   }
   // the transition: round both ends of the town a long, thinning scatter (480 units, no denser than at the edge itself): palms, bushes, tufts, sandbags, crates, barrels, jars,
   // broken wall pieces, an abandoned cart now and then, a lantern; the nearer the town, the denser
@@ -363,20 +365,20 @@ function ground(k, city, P, rec) {
     else if (d < 200) lantern(k, X, Y, r() < 0.5 ? 1 : -1, 0);
     else bush(k, X, Y, r);
   };
-  for (const side of [-1, 1]) for (let i = 0; i < 190; i++) {
+  for (const side of [-1, 1]) for (let i = 0; i < 190 * DENS; i++) {
     const d = r() * 480, x = (side < 0 ? box.x0 : box.x1) + side * (d - 40), y = 50 + r() * (H - 106);
     if (r() > 1 - d / 480 || !free(x, y, 16) || !clear(x, y, 30)) continue; mark(x, y);
     drop(x, y, d);
   }
   // inside the town: a loose scatter in the lanes, alleys and yards as well, away from the middle of the avenues (the tanks drive there)
-  for (let i = 0; i < 520; i++) {
+  for (let i = 0; i < 520 * DENS; i++) {
     const x = box.x0 + r() * (box.x1 - box.x0), y = 60 + r() * (H - 126);
     if (!free(x, y, 20) || !clear(x, y, 34) || (city.avenues || []).some((a) => Math.abs(x - a.x) < a.hw - 30 && Math.abs(y - a.y) < a.hh - 30 && (a.hh > a.hw ? Math.abs(x - a.x) < 50 : Math.abs(y - a.y) < 50))) continue;
     mark(x, y); drop(x, y, 0);
   }
   // the rest of the battlefield: a few palms and boxes, widely scattered as a backdrop (nothing stands in the way: nests, the end strips, the town and the lanes of the units keep clear)
-  const nests = [0, 1].flatMap((t) => RT.nestRows.map((f) => [t ? RT.w - RT.nestX : RT.nestX, RT.h * (t ? 1 - f : f)]));
-  for (let i = 0; i < 700; i++) {
+  const nests = [0, 1].flatMap((t) => RT.nestRows.map((f) => [t ? RT.w - RT.nestX : RT.nestX, H * (t ? 1 - f : f)]));
+  for (let i = 0; i < 700 * DENS; i++) {
     const x = 420 + r() * (RT.w - 840), y = 90 + r() * (H - 180);
     if (x > box.x0 - 520 && x < box.x1 + 520) continue; // the town and its transition have their own scatter
     if (nests.some((n) => Math.hypot(n[0] - x, n[1] - y) < 260) || !clear(x, y, 330)) continue;
@@ -518,7 +520,7 @@ export function buildCity(city) {
     const W = RT.w, h0 = terrainH(cx, cy);
     for (const { gm, gp, gy, gx0, gz0 } of gInfo) {
       gm.position.copy(f2w(cx, cy));
-      for (let j = 0; j < gp.count; j++) gp.setY(j, gy[j] + (terrainH((gx0 + gp.getX(j)) / WS + W / 2, (gz0 + gp.getZ(j)) / WS + H / 2) - h0) * WS);
+      for (let j = 0; j < gp.count; j++) gp.setY(j, gy[j] + (terrainH((gx0 + gp.getX(j)) / WS + W / 2, (gz0 + gp.getZ(j)) / WS + FH / 2) - h0) * WS);
       gp.needsUpdate = true; gm.geometry.computeBoundingSphere();
     }
   };

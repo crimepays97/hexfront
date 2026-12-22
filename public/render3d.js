@@ -19,10 +19,12 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
+import { FH } from './field-view.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
 import { WIRE } from './wire.js';
 import { createRadarFx } from './radar-fx.js';
-const W = RT.w, H = RT.h; // real-time field (rt.js)
+const W = RT.w; // real-time field (rt.js)
+let H = FH; // its width: set by sizeField() when the view is built (two against two is wider, field-view.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
 import { createFinale } from './finale3d.js';
@@ -60,11 +62,11 @@ import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
-const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
+const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH; let GH; // room for the building modules behind both bases // margin around the field (field units), ground texture size
 const TS = Math.min(0.5, 8000 / GW); // ground texture resolution: pixels per field unit (kept apart from field units; the floor must stay below 8192 px wide)
-const TW = Math.round(GW * TS), TH = Math.round(GH * TS);
-const HX = (GW / 2) * 0.01, HZ = (GH / 2) * 0.01; // island half sizes in world units (WS = 0.01)
-const RC = Math.min(HX, HZ) * 0.14; // corner radius
+const TW = Math.round(GW * TS); let TH;
+const HX = (GW / 2) * 0.01; let HZ; // island half sizes in world units (WS = 0.01)
+let RC; // corner radius
 /** The ground of the island as a grid (one cell a field unit hundred), corners pulled onto the rounded outline, lifted by the relief (terrain.js). The texture mapping is the one of the flat shape. */
 function groundGeometry() {
   const nx = Math.round(2 * HX / 1), nz = Math.round(2 * HZ / 1), pos = [], uv = [], idx = [];
@@ -100,9 +102,12 @@ const SHAKE_MAX = 22, SHAKE_GAIN = 0.09; // how hard the table can shake at most
 const ZMIN = 0.5, ZMAX = 14, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
 // Fixed room: the camera never depends on the field. Only the field follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the field footprint (world units)
-const K = Math.min(FX / HX, FZ / HZ); // field scale
+let K; // field scale
 const HGY = 0; // height of the field plane (y = 0)
-const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
+let HL; const BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
+/** Everything that follows from the width of the field. */
+function sizeField() { H = FH; GH = H + 2 * PAD; TH = Math.round(GH * TS); HZ = (GH / 2) * 0.01; RC = Math.min(HX, HZ) * 0.14; K = Math.min(FX / HX, FZ / HZ); HL = H / 2 / Q; }
+sizeField();
 
 
 // ---------- ground zones ----------
@@ -145,6 +150,7 @@ const FLAT = new THREE.CircleGeometry(1, 40);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 
 export function createRenderer(cv) {
+  sizeField(); // the width may have been set since this file was loaded (two against two)
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); }); // let the browser restore the context instead of leaving a dead canvas

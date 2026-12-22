@@ -6,7 +6,8 @@ import { FLAGS } from './flag-skin.js';
 import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { UNITS, H, Q, ART_EL } from './sim.js';
+import { UNITS, Q, ART_EL } from './sim.js';
+import { FH as H } from './field-view.js';
 import { RT, YARD, YARD_SCALE, WORKS } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
@@ -503,7 +504,7 @@ const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil, silo: buildSil
 const EXTRA_SITE = { sat: detailSat }; // finer detail added to a building that keeps its model
 export const BASE_DEPTH = 2350; // the yard behind the barracks
 export const MODULES = {
-  barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field
+  barracks: { x: 170, y: 0, w: 200, get d() { return H - 80; }, h: 105 }, // spans the whole width of the field
 };
 /** Field position of a team's module (team 1 is rotated by 180 degrees). */
 export const moduleAt = (name, team) => {

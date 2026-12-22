@@ -2,6 +2,17 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 587,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "fight", "de": "2 gegen 2: Sieg erst bei 5.000 Punkten, Feld 25 % breiter, Stadt mit 26 Häusern mehr.", "en": "2 vs 2: victory at 5,000 points, field 25 % wider, town with 26 more houses." },
+        { "k": "new", "cat": "ui", "de": "2 gegen 2: Die Endseite zeigt die Zahlen jedes einzelnen Spielers.", "en": "2 vs 2: the end page shows the numbers of every single player." },
+        { "k": "chg", "cat": "sound", "de": "Die Musik im Hauptmenü startet von selbst, sobald der Browser es erlaubt.", "en": "The music in the main menu starts by itself as soon as the browser allows it." },
+        { "k": "new", "cat": "gfx", "de": "Drei neue Szenen im Hauptmenü: Pool-Party, Versammlung am Tunnel, Schmuggler auf der Flucht.", "en": "Three new scenes in the main menu: pool party, gathering at the tunnel, smuggler on the run." }
+      ]
+    },
+    {
       "v": 586,
       "date": "2026-12-23",
       "live": false,

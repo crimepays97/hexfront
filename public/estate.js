@@ -10,7 +10,7 @@ export const playersOf = (b) => (b.duo ? P4 : P2);
 /** The marks of something a player puts into the match: its side and, two against two, its owner. */
 export const mark = (b, player) => (b.duo ? { team: player & 1, own: player } : { team: player });
 /** The shared base: each partner has one half of the width. `k` moves the building sites together, `size` is how large the buildings are drawn, `mid` the distance of the middle of a half from the middle of the field. */
-export const DUO = { k: 0.87, size: 0.8, mid: 1266 };
+export const DUO = { k: 0.9, size: 0.9, mid: 1582.5 }; // mid: a quarter of RT.hDuo; k 0.9: the outermost landing place (side 1550) still lies inside the half
 /** A place across the base (`side`, seen from the own end) for this player: in a shared base it moves into the player's own half. */
 export const laneSide = (player, side, duo) => (duo ? (player < 2 ? -DUO.mid : DUO.mid) + side * DUO.k : side);
 /** The head quarters of a faction: `back` behind the own end line, `side` seen from the own end (the hacienda is drawn 1.5 times larger, base-hq.js). */
@@ -22,7 +22,7 @@ export const ESTATE_WIDTH = 46; // field units
 export const estatePts = (player, w, h, duo) => ESTATE_ROAD.map(([u, v0]) => { const v = laneSide(player, v0, duo), t = player & 1; return { x: t === 0 ? u : w - u, y: h / 2 + (t === 0 ? v : -v) }; });
 /** The next point the boss's car drives to, or null when it has reached the field (the flag `u.est`, the index of the point, is then deleted). */
 export function estateGoal(b, u) {
-  const pts = estatePts(own(u), b.w, b.h ?? 5064, b.duo);
+  const pts = estatePts(own(u), b.w, b.ch ?? 5064, b.duo);
   for (;;) {
     const p = pts[u.est];
     if (!p) { delete u.est; return null; }

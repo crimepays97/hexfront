@@ -35,8 +35,8 @@ export function makeCity(w, h, nestX) {
     const m = (o) => (sw ? { ...o, x: px + sv * o.y, y: py + o.x, hw: o.hh, hh: o.hw } : { ...o, x: px + o.x, y: py + sv * o.y });
     return [ws.map(m), ys.map(m)];
   };
-  let comps = 0;
-  for (let n = 0; n < 5000 && comps < 46; n++) {
+  let comps = 0; const groups = Math.round((46 * h) / 5064); // a wider field (two against two) has as many more groups of houses
+  for (let n = 0; n < 5000 && comps < groups; n++) {
     const px = xMin + r() * (xMax - xMin), py = yMin + r() * (yMax - yMin), kind = r(), sw = r() < 0.5, sv = r() < 0.5 ? -1 : 1;
     let ws = [], ys = [];
     if (kind < 0.45) ws = [{ x: 0, y: 0, ...sz() }];
@@ -58,7 +58,8 @@ export function makeCity(w, h, nestX) {
     for (const q of ws) wings.push({ ...q, comp });
     for (const q of ys) yards.push({ x: Math.round(q.x), y: Math.round(q.y), hw: q.hw, hh: q.hh, comp });
   }
-  const city = [], mk = (q, mirror) => {
+  const city = []; city.h = h; // (the width the town was made for)
+  const mk = (q, mirror) => {
     const x = mirror ? w - q.x : q.x, y = mirror ? h - q.y : q.y, k = r();
     const fl = k < 0.35 ? 1 : k < 0.9 ? 2 : 3; // like the base: mostly one or two storeys, rarely three
     return { x, y, hw: q.hw, hh: q.hh, fl, roof: Math.floor(r() * 5), seed: Math.floor(r() * 1e6), comp: q.comp + (mirror ? 100 : 0), mirror, mh: 500 + fl * 300, hp: 500 + fl * 300, dead: false, dieTick: -1 };

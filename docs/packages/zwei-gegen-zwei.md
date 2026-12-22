@@ -24,3 +24,16 @@ Plätze: wer eintritt, sitzt zuerst neben dem Gastgeber und darf wechseln; Bots 
 3. Beide Partner sind La Familia: zwei Bosse, nie im selben Haus.
 
 Tests: `test/zwei-gegen-zwei.test.ts`, Server `node test/rt-duo-room.mjs`.
+
+## Nachtrag V587 (Bene 22.12.2026): 5.000 Punkte, breiteres Feld, Statistik je Spieler
+
+- **Mittel:** Grundwerte (`HOUSE.targetDuo` 5000, `RT.hDuo` 6330 = 5064 × 1,25). Logik nur dort, wo die Breite bisher fest im Code stand: sie kommt jetzt aus dem Spielstand (`b.ch`).
+- **Häuser:** die Zahl der Hausgruppen wächst mit der Breite; gemessen 122 statt 96 einnehmbare Häuser (+27 %), 172 statt 134 Gebäude (+28 %).
+- **Endseite:** je Spieler eine Spalte, dazu die Summe je Seite, darunter je Spieler beste Einheit und meist ausgebildete Einheiten.
+- **Von der KI gewählt:** Hofplätze der Partner auf dem breiteren Hof (`DUO` in `estate.js`), weiter zwei Start-Nester je Seite bei 25 % und 75 % der Breite (die Lücken dazwischen sind etwas größer).
+- **Offen:** Balance (Spieldauer bis 5.000 Punkte mit mehr Häusern) nicht gemessen, noch nicht mit vier Menschen gespielt.
+
+### Abschlussfeld
+1. **Zwei Browser mit verschiedener Breite** (vom 1 gegen 1 ins 2 gegen 2 und zurück): die Regeln lesen die Breite aus dem Spielstand, nie aus der Ansicht; das Bild lädt bei anderer Breite neu. Browser-Lauf 2 gegen 2 und 1 gegen 1 angesehen.
+2. **Befehl in den zusätzlichen Streifen** (y über 5064): im 2 gegen 2 gültig, im 1 gegen 1 abgelehnt. Test „added width“ in `test/zwei-gegen-zwei.test.ts`.
+3. **1 gegen 1 darf sich nicht ändern:** `node tools/tactics-measure.mjs hash` gibt dieselben drei Prüfsummen wie vorher.

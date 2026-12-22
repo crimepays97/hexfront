@@ -2,6 +2,7 @@
 // terrainH(x, y) is the height of the ground in field units at a field point. It is zero in the town, in front of the bases and along the edge, and
 // rises up to TERRAIN_AMP in between: long, soft swells, no hills. Everything that stands on the ground (units, props, shots)
 // is lifted by it in f2w (models3d.js); the ground mesh, the scenery mesh and the mouse pick use it directly.
+import { FH } from './field-view.js';
 import { RT } from './rt.js';
 import { CITY_REACH } from './city.js';
 
@@ -24,7 +25,7 @@ export function terrainH(x, y) {
   if (flatSide && (x - RT.w / 2) * flatSide > 0) return 0;
   const town = ramp((Math.abs(x - RT.w / 2) - TOWN) / 1100); // flat across the town, rising to full over 1100
   const base = ramp((Math.min(x, RT.w - x) - 900) / 1300); // flat in front of the bases
-  const side = ramp(Math.min(y, RT.h - y) / 260); // and along the long edges, where the berm and the fence stand
+  const side = ramp(Math.min(y, FH - y) / 260); // and along the long edges, where the berm and the fence stand
   const m = town * base * side;
   if (m <= 0) return 0;
   const n = 0.62 * noise(x / 2300 + 3.1, y / 2300 + 7.7, 1) + 0.28 * noise(x / 1050 + 11.3, y / 1050 + 2.9, 2) + 0.1 * noise(x / 430 + 5.5, y / 430 + 9.1, 3);
