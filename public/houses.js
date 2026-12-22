@@ -8,6 +8,7 @@ import { fogReach, houseTop } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
 import { houseTaken } from "./house-up.js";
+import { own, playersOf } from "./estate.js";
 
 /** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
 export const HOUSE = {
@@ -38,11 +39,11 @@ export function houseComplexes(city) {
 }
 
 /** The complexes of a town: `ids` are the main buildings (indexes into the city), `mem` all buildings of each complex; parallel lists hold the owner (-1 nobody), the side that is taking it, the seconds taken so far and what each side last saw. */
-export function makeHouses(city) {
+export function makeHouses(city, players = 2) {
   const list = city ?? [], cx = list.length ? houseComplexes(list) : { mem: [], main: [] };
   const ids = cx.main, mem = cx.mem, n = ids.length, fill = (v) => new Array(n).fill(v);
   const bb = mem.map((m) => [Math.min(...m.map((i) => list[i].x - list[i].hw)), Math.max(...m.map((i) => list[i].x + list[i].hw)), Math.min(...m.map((i) => list[i].y - list[i].hh)), Math.max(...m.map((i) => list[i].y + list[i].hh))]);
-  return { boss: [null, null], inside: [null, null], ids, mem, bb, own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
+  return { boss: new Array(players).fill(null), inside: new Array(players).fill(null), ids, mem, bb, own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
 }
 /** Distance from a point to the nearest wall of a complex. */
 const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const g = gap(b.city[i], x, y); if (g < d) d = g; } return d; };
@@ -79,7 +80,7 @@ export function houseStep(b, ev) {
       if (!a && !e) { if (h.cs[k] > 0) { h.cs[k] = Math.max(0, h.cs[k] - dt * 0.5); if (!h.cs[k]) h.ct[k] = -1; } continue; } // nobody there: the progress fades slowly
       const t = a ? 0 : 1;
       if (h.own[k] === t) { h.cs[k] = 0; h.ct[k] = -1; continue; }
-      if (h.inside && (h.inside[0]?.k === k || h.inside[1]?.k === k)) { h.cs[k] = 0; h.ct[k] = -1; continue; } // the Cartel boss sits inside (Bene 19.12.2026): the house can only be destroyed, not taken
+      if (h.inside && h.inside.some((ins) => ins?.k === k)) { h.cs[k] = 0; h.ct[k] = -1; continue; } // the Cartel boss sits inside (Bene 19.12.2026): the house can only be destroyed, not taken
       if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
       h.cs[k] += dt;
       const need = HOUSE.secs; // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
@@ -105,7 +106,7 @@ export function houseKnow(b) {
   if (!h || !h.ids.length || b.tick % 15 !== 0) return;
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
   for (const t of [0, 1]) {
-    const eyes = b.gnss?.[t] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx").map((u) => ({ x: u.x, y: u.y, r: 0.8 * revealRadius(u, b.city) }));
+    const eyes = b.gnss?.[t] || b.gnss?.[t + 2] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx").map((u) => ({ x: u.x, y: u.y, r: 0.8 * revealRadius(u, b.city) }));
     const s = t === 0 ? 1 : -1;
     for (let k = 0; k < h.ids.length; k++) {
       const c = b.city[h.ids[k]];
@@ -164,7 +165,7 @@ export function extortRate(b, team, rate) {
   const h = b.hz;
   if (!h || !h.ids.length) return 0;
   let n = 0;
-  for (const u of b.units) if (u.team === team && collecting(b, u)) n++;
+  for (const u of b.units) if (own(u) === team && collecting(b, u)) n++;
   return n * rate;
 }
 /** The racketeers' take is booked with the income (`rate`, every second); here only the +N over their heads, every 5 s as the sum of those 5 s (Bene 18.12.2026). */
@@ -174,9 +175,9 @@ export function extortPay(b, dt, rate, ev) {
   if (!h || !h.ids.length) return;
   for (const u of b.units) {
     if (!collecting(b, u)) continue;
-    const rt = typeof rate === "function" ? rate(u.team) : rate;
+    const rt = typeof rate === "function" ? rate(own(u)) : rate;
     u.xp = (u.xp ?? 0) + rt * dt;
-    if (ev && u.xp >= rt * EXT_SHOW - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, every 5 s
+    if (ev && u.xp >= rt * EXT_SHOW - 1e-6) { ev.push({ k: "bounty", team: u.team, own: u.own, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, every 5 s
   }
 }
 /** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */
@@ -184,16 +185,16 @@ export const bossIn = (b, team) => !!b.hz?.boss?.[team];
 /** The boss's hideout (Bene 19.12.2026): from the moment he steps into his house he is no longer a unit on the field; the house carries the hideout `bun` (2000 HP) in his place.
  *  He lives while the hideout stands and dies with it (or when the house falls); his guards and his SUV have nothing to do with it. */
 export function enterBoss(b, u, k) {
-  const h = b.hz, bb = h.bb[k], team = u.team;
+  const h = b.hz, bb = h.bb[k], team = u.team, pl = own(u);
   let top = 0;
   for (const i of h.mem[k]) top = Math.max(top, houseTop(b.city[i]));
   b.units = b.units.filter((o) => o !== u);
-  const sh = simUnit(b, { id: b.nid++, t: "bun", team, x: (bb[0] + bb[1]) / 2, y: (bb[2] + bb[3]) / 2, a: team === 0 ? 0 : Math.PI }, 0);
+  const sh = simUnit(b, { id: b.nid++, t: "bun", team, own: u.own, x: (bb[0] + bb[1]) / 2, y: (bb[2] + bb[3]) / 2, a: team === 0 ? 0 : Math.PI }, 0);
   sh.rz = top;
   if (h.mem[k].some((i) => b.city[i]?.up?.pool)) sh.pool = 1; // the pool belongs to the house: a hideout that moves in here later has it too
   b.units.push(sh);
   u.x = sh.x; u.y = sh.y; u.bk = k; u.bin = 1;
-  h.inside[team] = { k, u, sid: sh.id, at: b.tick };
+  h.inside[pl] = { k, u, sid: sh.id, at: b.tick };
   return sh;
 }
 /** Puts the boss back on the field (the house changed hands) or lets him die (the hideout or the house fell). */
@@ -203,33 +204,35 @@ function bossLeave(b, team, dies) {
   const sh = b.units.find((o) => o.id === ins.sid), u = ins.u;
   h.inside[team] = null; h.boss[team] = null;
   if (sh && !sh.dead) { if (dies) sh.hp = 0; else b.units = b.units.filter((o) => o !== sh); }
-  if (dies) { u.hp = 0; u.killer = sh?.killer; } else { u.bin = 0; delete u.bk; u.x += team === 0 ? -50 : 50; }
+  if (dies) { u.hp = 0; u.killer = sh?.killer; } else { u.bin = 0; delete u.bk; u.x += (team & 1) === 0 ? -50 : 50; }
   b.units.push(u);
 }
 /** Can the boss of this team move out of his hideout to house k (Bene 19.12.2026)? He is inside, k is a house the side holds, and not the one he sits in. */
 export const bossMoveOk = (b, team, k) => {
   const h = b.hz, ins = h?.inside?.[team];
-  if (!h || !Number.isInteger(k) || k < 0 || k >= h.ids.length || h.own[k] !== team) return false;
+  if (!h || !Number.isInteger(k) || k < 0 || k >= h.ids.length || h.own[k] !== (team & 1)) return false;
+  if (h.inside?.some((o, i) => o && i !== team && o.k === k)) return false; // two against two: the boss of the partner lives there
   return ins ? k !== ins.k : !!bossWaits(b, team); // the same order sends the boss out of his hacienda (Bene 21.12.2026) and out of a hideout (evacuation)
 };
 /** The Cartel boss who stands in his hacienda and waits for the order to a house (Bene 21.12.2026: he is there from the start and cannot be bought, he lives once). */
-export const bossWaits = (b, team) => b.units.find((o) => o.team === team && o.wait && !o.dead && !o.home && o.hp > 0 && WEAPONS[o.w]?.boss);
+export const bossWaits = (b, team) => b.units.find((o) => own(o) === team && o.wait && !o.dead && !o.home && o.hp > 0 && WEAPONS[o.w]?.boss);
 /** The boss leaves his hideout (it is gone with the evacuation), gets into his SUV with the guards who are still alive and drives to house k; from there everything runs as at the first move-in.
  *  The bonuses are gone from the moment he is out and come back ten seconds after he has moved in. The empty SUV of the first drive is used again, or a new one comes if it was shot up. */
-function bossMove(b, team, k) {
+function bossMove(b, team, k) { // team: the player
+  const side = team & 1;
   const h = b.hz, ins = h.inside[team], waiting = !ins;
   const boss = ins ? ins.u : bossWaits(b, team);
   let x, y;
   if (ins) {
     const old = h.bb[ins.k];
     bossLeave(b, team, false); // he stands in the open for a moment, the hideout is taken away
-    x = (old[0] + old[1]) / 2 + (team === 0 ? -1 : 1) * ((old[1] - old[0]) / 2 + 70); y = (old[2] + old[3]) / 2;
+    x = (old[0] + old[1]) / 2 + (side === 0 ? -1 : 1) * ((old[1] - old[0]) / 2 + 70); y = (old[2] + old[3]) / 2;
   }
-  let car = b.units.find((o) => o.t === "bsv" && o.team === team && o.bid === boss.id && !o.dead && o.hp > 0 && !o.cargo);
-  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team, x: x ?? boss.x, y: y ?? boss.y, a: team === 0 ? 0 : Math.PI }, 0); b.units.push(car); }
+  let car = b.units.find((o) => o.t === "bsv" && own(o) === team && o.bid === boss.id && !o.dead && o.hp > 0 && !o.cargo);
+  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team: side, own: boss.own, x: x ?? boss.x, y: y ?? boss.y, a: side === 0 ? 0 : Math.PI }, 0); b.units.push(car); }
   if (waiting) { delete boss.wait; delete car.haz; car.est = 1; } // out of the courtyard, through the gate and along the country road (estate.js), the same way he once drove out of the barracks
-  else { car.x = x; car.y = y; car.a = team === 0 ? 0 : Math.PI; }
-  const guards = b.units.filter((o) => o.team === team && o.esc === boss.id && !o.dead && !o.home && o.hp > 0).slice(0, BOSS.guards);
+  else { car.x = x; car.y = y; car.a = side === 0 ? 0 : Math.PI; }
+  const guards = b.units.filter((o) => own(o) === team && o.esc === boss.id && !o.dead && !o.home && o.hp > 0).slice(0, BOSS.guards);
   b.units = b.units.filter((o) => o !== boss && !guards.includes(o));
   for (const o of [boss, ...guards]) delete o.haz;
   car.cargo = [boss, ...guards]; car.empty = false; delete car.left; delete car.gone;
@@ -258,12 +261,12 @@ export function bossGoal(b, u) {
   return { k: u.bk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
 }
 const SLOT = [[1, 0], [0.309, 0.951], [-0.809, 0.588], [-0.809, -0.588], [0.309, -0.951]]; // five places round the boss or his house
-const bossOf = (b, u) => b.units.find((o) => o.id === u.esc && !o.dead && !o.home) ?? (b.hz?.inside?.[u.team]?.u.id === u.esc ? b.hz.inside[u.team].u : undefined);
+const bossOf = (b, u) => b.units.find((o) => o.id === u.esc && !o.dead && !o.home) ?? (b.hz?.inside?.[own(u)]?.u.id === u.esc ? b.hz.inside[own(u)].u : undefined);
 /** Where a guard stands: round the house while the boss is moving in or has moved in, otherwise round the boss. */
 function guardSpot(b, u, o) {
   const h = b.hz, s = SLOT[(u.esi ?? 0) % 5];
-  if (h && o.bk !== undefined && o.bin > 0 || (h && h.boss[u.team])) {
-    const k = h.boss[u.team]?.k ?? o.bk, bb = h.bb[k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2;
+  if (h && o.bk !== undefined && o.bin > 0 || (h && h.boss[own(u)])) {
+    const k = h.boss[own(u)]?.k ?? o.bk, bb = h.bb[k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2;
     let r = Math.hypot(bb[1] - bb[0], bb[3] - bb[2]) / 2 + 70, x = cx + s[0] * r, y = cy + s[1] * r;
     for (let i = 0; i < 20 && Math.hypot(Math.max(0, bb[0] - x, x - bb[1]), Math.max(0, bb[2] - y, y - bb[3])) < 90; i++) { r += 15; x = cx + s[0] * r; y = cy + s[1] * r; } // clear of the wall: a place close to it cannot be reached (the men keep away from walls) and the guard would shuffle for ever
     return { k, x, y };
@@ -286,18 +289,18 @@ export function escortFar(b, u) {
 /** The boss moves in: BOSS.secs in the area of his house. Dead, or the house lost: the bonuses are gone until the next one moves in. */
 export function bossStep(b) {
   const h = b.hz;
-  for (const team of [0, 1]) {
+  for (const team of playersOf(b)) { // every player's own boss
     const ins = h.inside[team], mv = b.bmove?.[team];
     if (mv != null) { b.bmove = b.bmove.map((v, i) => (i === team ? null : v)); if (bossMoveOk(b, team, mv)) { bossMove(b, team, mv); continue; } } // the player has had him evacuated (rt.js, action `bossmove`)
     if (h.inside[team]) { // inside: the hideout and the house decide
       const sh = b.units.find((o) => o.id === ins.sid), c = b.city[h.ids[ins.k]];
       if (!sh || sh.dead || sh.hp <= 0 || !c || c.dead) { bossLeave(b, team, true); continue; }
-      if (h.own[ins.k] !== team) { bossLeave(b, team, false); continue; } // the house was taken: he comes out and looks for another
+      if (h.own[ins.k] !== (team & 1)) { bossLeave(b, team, false); continue; } // the house was taken: he comes out and looks for another
       if (!h.boss[team] && b.tick - ins.at >= BOSS_SECS * 60) h.boss[team] = { k: ins.k, id: ins.u.id }; // moved in: the bonuses start
       continue;
     }
-    const u = b.units.find((o) => o.team === team && !o.dead && !o.home && WEAPONS[o.w]?.boss);
-    if (!u || u.bk === undefined || h.own[u.bk] !== team) { h.boss[team] = null; if (u) u.bin = 0; continue; }
+    const u = b.units.find((o) => own(o) === team && !o.dead && !o.home && WEAPONS[o.w]?.boss);
+    if (!u || u.bk === undefined || h.own[u.bk] !== (team & 1)) { h.boss[team] = null; if (u) u.bin = 0; continue; }
     if (gapK(b, u.bk, u.x, u.y) > HOUSE.zone) { u.bin = 0; continue; }
     enterBoss(b, u, u.bk); // he steps in at once
   }
@@ -329,13 +332,13 @@ const DOORS = [[8, 1], [8, -1], [-6, 1], [-6, -1], [-20, 1], [-20, -1]]; // wher
 export function bossCarStep(b, ev) {
   let gone = false;
   for (const u of b.units) {
-    if (u.t === "bsv" && u.empty && !u.dead && !b.units.some((o) => o.id === u.bid && !o.dead && o.hp > 0) && b.hz?.inside?.[u.team]?.u.id !== u.bid) gone = u.gone = true; // the boss is dead: the car goes
+    if (u.t === "bsv" && u.empty && !u.dead && !b.units.some((o) => o.id === u.bid && !o.dead && o.hp > 0) && b.hz?.inside?.[own(u)]?.u.id !== u.bid) gone = u.gone = true; // the boss is dead: the car goes
     if (u.t !== "bsv" || !u.cargo) continue;
     if (u.est !== undefined && !u.dead && u.hp > 0) continue; // still on the road out of the hacienda
     const h = b.hz, at = !h || !h.ids.length || (u.ck !== undefined && gapK(b, u.ck, u.x, u.y) <= HOUSE.zone);
     if (!u.dead && u.hp > 0 && !at) continue;
     const a = u.a ?? (u.team === 1 ? Math.PI : 0), ca = dcos(a), sa = dsin(a);
-    const wreck = u.dead || u.hp <= 0, hideout = wreck && h?.ids.length && u.ck !== undefined && h.own[u.ck] === u.team && !h.inside[u.team] ? u.ck : -1; // the car was shot up: the boss does not get out in the open, he is in his house at once
+    const wreck = u.dead || u.hp <= 0, hideout = wreck && h?.ids.length && u.ck !== undefined && h.own[u.ck] === u.team && !h.inside[own(u)] ? u.ck : -1; // the car was shot up: the boss does not get out in the open, he is in his house at once
     u.cargo.forEach((o, i) => {
       if (i === 0 && hideout >= 0) { const sh = enterBoss(b, o, hideout); for (const id of u.hb ?? []) { const s = b.units.find((q) => q.id === id && !q.dead && q.team !== u.team); if (s) s.hk = sh.id; } /* whoever shot the car now knows where he is */ ev.push({ k: "carout", u: o, car: u.id }); return; }
       const [fx, side] = DOORS[i % DOORS.length], sy = side * (i >= 4 ? 8 : 26) * (u.dead ? 2.2 : 1), fxx = u.dead ? fx * 1.6 : fx; // out of a wreck they step well clear of it

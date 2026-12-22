@@ -4,7 +4,7 @@ import { WS } from './models3d.js';
 import { WIND } from './world-plants.js';
 import { PERF } from './perf.js';
 
-const swing = [0, 0]; // how long each dish has been swinging
+const swing = [0, 0, 0, 0]; // how long each dish has been swinging
 export function animateBases(list, t, gnss, dt) {
   const G = WIND.gust.value, amp = 0.4 + 0.6 * G, sag = 0.1 + 0.14 * Math.max(0, 1 - G); // the one wind of the picture: a gust lifts the cloth and makes it beat harder, in a lull it hangs lower
   for (const p of list) {

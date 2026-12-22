@@ -3,6 +3,7 @@
 // The order only books the upgrade (`b.hup`, a new array each time because rtPreview works on a shallow copy); `houseUpStep` makes it real in the next step.
 import { Q, UNITS, simUnit } from "./sim.js";
 import { cardPrice } from "./rt-cards.js";
+import { mark, own } from "./estate.js";
 
 export const UP = {
   keys: ["mor", "mg", "pak", "bunker", "pool"], // no rally camp on a house (Ben 17.12.2026); of the three emplacements only ONE per house, the bunker and the pool always on top
@@ -57,7 +58,7 @@ export function houseUpCheck(b, team, a) {
   const c = Number.isInteger(a?.i) ? b.city?.[a.i] : null;
   if (!c || c.stall || c.dead || !UP.keys.includes(a.key)) return "bad";
   const k = complexOf(b, a.i);
-  if (k < 0 || b.hz.own[k] !== team) return "own"; // only houses the own side holds
+  if (k < 0 || b.hz.own[k] !== (team & 1)) return "own"; // only houses the own side holds
   const has = upsOf(b, a.i);
   if (has[a.key]) return "built";
   if (isRoofKey(a.key) && (has.mor || has.mg || has.pak)) return "built"; // one emplacement on the roof
@@ -80,7 +81,7 @@ export function garrisonSpot(c, slot) {
 /** Books the order (money out, upgrade pending). */
 export function houseUpBook(b, team, a) {
   b.money[team] -= upPrice(a.key);
-  b.hup = [...(b.hup ?? []), { i: a.i, key: a.key, team }];
+  b.hup = [...(b.hup ?? []), { i: a.i, key: a.key, ...mark(b, team) }];
 }
 
 /** Once per step, before the fight: pending upgrades become real. */
@@ -94,13 +95,13 @@ export function houseUpStep(b) {
     if (o.key === "bunker") { c.bk = 1; c.hp += c.mh; c.mh *= UP.bunkerHp; continue; }
     if (o.key === "pool") { // an extension of the hideout's model (model-shelter.js), no unit of its own: the hideout `bun` on this house gets `pool`, a later hideout on this house too (enterBoss)
       c.up = { ...(c.up ?? {}), pool: 1 };
-      const ins = b.hz.inside?.[o.team], sh = ins && ins.k === complexOf(b, o.i) ? b.units.find((u) => u.id === ins.sid) : null;
+      const ins = b.hz.inside?.[own(o)], sh = ins && ins.k === complexOf(b, o.i) ? b.units.find((u) => u.id === ins.sid) : null;
       if (sh) sh.pool = 1;
       continue;
     }
     c.up = { ...(c.up ?? {}), [o.key]: 1 };
     if (o.key === "camp") { if (!(b.hcamp ?? []).includes(o.i)) b.hcamp = [...(b.hcamp ?? []), o.i]; continue; }
-    const p = roofSpot(c, o.key), u = simUnit(b, { id: b.nid++, t: o.key, team: o.team, x: p.x, y: p.y }, 0.25);
+    const p = roofSpot(c, o.key), u = simUnit(b, { id: b.nid++, t: o.key, team: o.team, own: o.own, x: p.x, y: p.y }, 0.25);
     u.card = o.key;
     u.roof = o.i;
     u.rz = roofZ(c); // drawn this high (render3d.js)
@@ -117,9 +118,11 @@ export function houseFell(b, i) {
 /** The house changed hands: the emplacements on the roof go to the new holder, the old garrison leaves. */
 export function houseTaken(b, k, team) {
   const mem = b.hz.mem[k];
+  let heir; // two against two: the partner whose man stands closest to the house gets what is on its roof
+  if (b.duo) { const bb = b.hz.bb[k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2; let bd = 1e18; for (const u of b.units) { if (u.team !== team || u.dead || u.home || UNITS[u.t].bld) continue; const d = (u.x - cx) * (u.x - cx) + (u.y - cy) * (u.y - cy); if (d < bd) { bd = d; heir = own(u); } } heir ??= team; }
   for (const u of b.units) {
     if (u.dead) continue;
-    if (mem.includes(u.roof) && u.team !== team) { u.team = team; u.tg = null; }
+    if (mem.includes(u.roof) && u.team !== team) { u.team = team; u.tg = null; if (heir !== undefined) u.own = heir; }
     if (mem.includes(u.gar) && u.team !== team) { u.gar = undefined; u.gs = undefined; u.rz = undefined; }
   }
 }

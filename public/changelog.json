@@ -2,6 +2,16 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 586,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "fight", "de": "Neuer Modus 2 gegen 2: mit Freunden oder Bots, zu finden im Hauptmenü.", "en": "New mode 2 vs 2: with friends or bots, in the main menu." },
+        { "k": "new", "cat": "fight", "de": "Partner teilen sich die Basis: eigene Hälfte, eigenes Geld, eigene Fraktion.", "en": "Partners share the base: own half, own money, own faction." },
+        { "k": "new", "cat": "fight", "de": "Im 2 gegen 2 hat jeder 20 Bestellplätze und schickt Einheiten nur auf seiner Feldhälfte los.", "en": "In 2 vs 2 everybody has 20 order places and sends units only from his half of the field." }
+      ]
+    },
+    {
       "v": 585,
       "date": "2026-12-23",
       "live": false,

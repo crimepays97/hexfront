@@ -19,7 +19,7 @@ import { WORKS_FACTIONS } from './research-tree.js';
 import { ALT_FACTORY, ALT_AIRFIELD } from './base-works-alt.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
 import { buildHq, HQ } from './base-hq.js';
-import { ESTATE_ROAD, ESTATE_WIDTH } from './estate.js';
+import { DUO, laneSide, ESTATE_ROAD, ESTATE_WIDTH } from './estate.js';
 import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
@@ -524,7 +524,9 @@ export function buildBases(...args) {
 function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false], facs = [null, null], fact = [0, 0], airB = [true, true], silo = [0, 0]) { // silo: 1 = the missile stands ready, 2 = launched
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
-  for (const tm of [0, 1]) {
+  const duo = oil.length === 4, SZ = duo ? DUO.size : 1, YS = YARD_SCALE * SZ; // two against two: every partner has his half of the base, the buildings a little smaller (estate.js DUO)
+  for (const pl of duo ? [0, 1, 2, 3] : [0, 1]) {
+    const tm = pl & 1, lane = (side) => laneSide(pl, side, duo); // pl: the player, tm: his side
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
     // small moving parts, created after baking (see below): flags that wave, rotors, blinking lights, flames, steam
     const fxOf = (g) => ({
@@ -541,12 +543,12 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       root.add(g);
       fn(kit(g, false), g);
     };
-    for (let j = -Math.floor((H / 2 - 168) / 52); j <= Math.floor((H / 2 - 168) / 52); j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); }
+    if (pl < 2) for (let j = -Math.floor((H / 2 - 168) / 52); j <= Math.floor((H / 2 - 168) / 52); j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); }
     // A module: a platform with a corridor to the base line; the building stands on it. Sizes in kit units.
     const dock = (name, build) => {
-      const m = MODULES[name], w = m.w / Q, d = m.d / Q, h = m.h / Q;
-      add(-m.x / Q, m.y / Q, (k, g) => {
-        if (name === 'barracks' && skin() === 'desert' && FRONT_FACTIONS.includes(facs[tm])) { const t0 = TINT; TINT = false; try { factionFront(facs[tm], k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); } finally { TINT = t0; } return; } // no sand tint: the colours of a faction stay its own // the front of the faction (base-front.js)
+      const m = MODULES[name], w = m.w / Q, d = (duo ? m.d / 2 - 40 : m.d) / Q, h = m.h / Q;
+      add(-m.x / Q, (duo ? (pl < 2 ? -1 : 1) * (m.d / 4 + 10) : m.y) / Q, (k, g) => {
+        if (name === 'barracks' && skin() === 'desert' && FRONT_FACTIONS.includes(facs[pl])) { const t0 = TINT; TINT = false; try { factionFront(facs[pl], k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); } finally { TINT = t0; } return; } // no sand tint: the colours of a faction stay its own // the front of the faction (base-front.js)
         if (name === 'barracks' && skin() === 'desert') { desertBarracks(k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); return; } // infantry, vehicle halls and helicopter pads instead of the grey slab
         k.box(0, 0, w + 16, d + 16, 0, 4, SD);
         k.box(0, 0, w + 18, d + 18, 0, 1.5, A);
@@ -571,21 +573,21 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     // the yard: four building sites, empty pads until bought
     const site = (key, build) => {
       const { back, side } = YARD[key];
-      add(-back / Q, side / Q, (k, g) => {
-        g.scale.setScalar(YARD_SCALE);
+      add(-back / Q, lane(side) / Q, (k, g) => {
+        g.scale.setScalar(YS);
         const ds = skin() === 'desert'; // packed earth instead of grey-blue slabs in the desert
         k.box(0, 0, 250, 250, 0, 3, ds ? '#b59a6e' : SD);
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
-        const road = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE; // to the barracks, in the (scaled) units of the site
+        const road = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YS; // to the barracks, in the (scaled) units of the site
         k.box(road / 2 + 62, 0, road - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
         const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
-        if (fine) { const P = parts(S); fine({ P, g, A, tm, fac: facs[tm], lv: key === 'silo' ? silo[tm] : oil[tm], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) }); P.flush(g, mat); }
+        if (fine) { const P = parts(S); fine({ P, g, A, tm, fac: facs[pl], lv: key === 'silo' ? silo[pl] : oil[pl], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: pl, make }) }); P.flush(g, mat); }
         else build?.(k, g);
         if (build && !fine && EXTRA_SITE[key] && !OLD.has(key)) { const P = parts(S); EXTRA_SITE[key]({ P, g, A, tm, S, mat }); P.flush(g, mat); }
       });
     };
-    const lv = oil[tm];
+    const lv = oil[pl];
     // level 5: a refinery on a second slab behind the site - three distillation columns with walkways and a pipe bridge to the derrick
     const refinery = (k, g, A, fx, tm) => {
       k.box(-186, 0, 122, 250, 0, 3, skin() === 'desert' ? '#b59a6e' : SD); k.box(-186, 0, 126, 254, 0, 1.2, A);
@@ -638,7 +640,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       if (lv >= 6) megaField(k, g, A, fxOf(g), tm, top);
       if (lv >= 4) { k.cyl(-78, -66, 9, 4, 170, DK); k.cyl(-78, -66, 14, 174, 22, '#ff9b3d'); k.cyl(-78, -66, 7, 196, 18, '#ffd75a'); k.box(-30, -75, 60, 44, 4, 34, '#d3dce3'); k.box(-30, -75, 62, 46, 38, 5, A); } // flare and refinery block
     } : null);
-    site('chip', chip[tm] ? (k, g) => { // chip factory: a hall with a sawtooth roof, rooftop fans, two chimneys with steam, a loading dock
+    site('chip', chip[pl] ? (k, g) => { // chip factory: a hall with a sawtooth roof, rooftop fans, two chimneys with steam, a loading dock
       const fx = fxOf(g);
       k.box(0, 0, 190, 190, 4, 80, '#e8eef2');
       k.box(0, 0, 194, 194, 84, 6, A);
@@ -652,8 +654,8 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.box(-98, 0, 14, 120, 4, 56, '#d6dee4'); for (const s of [-1, 0, 1]) { k.box(-106, s * 38, 1.5, 28, 4, 42, DK); k.box(-107, s * 38, 1, 30, 46, 4, '#ffd75a'); } // loading dock: three shutters
       for (let j = -1; j <= 1; j++) k.box(-120 + 6, j * 38 + 2, 14, 16, 4, 15, j % 2 ? '#8a5a3a' : '#4d5a3a'); // crates by the dock
     } : null);
-    if (silo[tm]) site('silo', () => {}); // on the plot of the former research centre
-    else site('lab', lab[tm] ? (k, g) => { // research center: a main hall, a tower with a turning radar, a dome of stacked discs, a water tank
+    if (silo[pl]) site('silo', () => {}); // on the plot of the former research centre
+    else site('lab', lab[pl] ? (k, g) => { // research center: a main hall, a tower with a turning radar, a dome of stacked discs, a water tank
       const fx = fxOf(g);
       k.box(20, 0, 110, 190, 4, 72, SAND); k.box(20, 0, 114, 194, 76, 6, A);
       for (const s of [-2, -1, 0, 1, 2]) { k.box(76, s * 34, 1.5, 18, 34, 24, WN); k.box(76.4, s * 34, 1.2, 22, 31, 2.5, CON); } // windows with sills
@@ -668,7 +670,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.box(48, -84, 40, 24, 4, 44, DK); k.box(48, -84, 38, 22, 48, 2, A); // equipment shed
       fx.rotor(30, 45, 90, 18, 10, 'cross'); k.box(30, 45, 18, 18, 82, 6, SL); // rooftop fan
     } : null);
-    if (meth[tm]) site('meth', (k, g) => { // drug lab (Cartel only): the cream-and-brown camper from the desert, a chimney with a hood, a lamp, barrels and a canopy
+    if (meth[pl]) site('meth', (k, g) => { // drug lab (Cartel only): the cream-and-brown camper from the desert, a chimney with a hood, a lamp, barrels and a canopy
       const fx = fxOf(g), CREAM = '#e6dcc0', BR = '#7a5a3a', RUST = '#8a4b2a';
       k.box(0, 0, 66, 150, 14, 52, CREAM); k.box(0, 0, 68, 152, 66, 5, '#d4c9aa'); // body and roof
       k.box(0, 0, 68, 152, 36, 7, BR); // brown stripe along the side
@@ -719,7 +721,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.box(60, -30, 22, 30, 4, 1.2, '#55602c'); k.box(60, -30, 26, 34, 4, 0.6, '#8f8a72'); // stained ground where the waste goes
       k.box(-36.4, -70, 1.2, 14, 30, 16, '#d8b53a'); k.box(-37.2, -70, 0.6, 3, 34, 9, DK); // warning sign on the wall
       fx.blink(-14, 20, 125, '#b8e03a', tm + 1.3);
-      const lv = meth[tm] === true ? 1 : meth[tm]; // level of the drug lab (1 camper, 2 adds a container lab with a still, 3 a reaction tower and a crystal vault)
+      const lv = meth[pl] === true ? 1 : meth[pl]; // level of the drug lab (1 camper, 2 adds a container lab with a still, 3 a reaction tower and a crystal vault)
       const CRY = '#8fe3ff', CRY_D = '#3fa8d8', STEEL = '#8a949b', CONT = '#e9e4d2';
       if (lv >= 2) { // a white container lab on the right, linked by pipes; three steel vats with glass domes on the left, crates of finished shards
         k.box(96, -50, 34, 100, 3, 36, CONT); k.box(96, -50, 36, 102, 39, 3, '#cfc9b4'); // container and its roof
@@ -746,7 +748,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         for (const y of [-6, 14]) k.box(110, y, 1.6, 18, 6, 6, '#c9bf9f'); // sandbags
       }
     });
-    site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
+    site('sat', sat[pl] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
       const WH = '#eef2f5', v = (x, y, z) => new THREE.Vector3(x * S, z * S, y * S);
       const beam = (par, a, b, t, col) => { // a square bar from a to b (vectors in the parent's space)
         const m = new THREE.Mesh(BOX, mat(col, false)), d = b.clone().sub(a), len = d.length();
@@ -760,7 +762,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       for (let i = 0; i < 4; i++) beam(g, v(16, -12 + (i % 2) * 24, 58 + i * 12), v(16, 12 - (i % 2) * 24, 70 + i * 12), 2, SL); // zigzag stairs up the side
       for (const s2 of [-1, 1]) { k.box(-2, s2 * 20, 16, 6, 112, 40, WH); } // the yoke
       const az = new THREE.Group(); az.position.copy(v(0, 0, 146)); az.rotation.y = 0.55; // turned a little to the side; it swings while the GNSS licence is on, so it is not baked
-      movers.push({ kind: 'dish', g, team: tm, x: 0, y: 0, az });
+      movers.push({ kind: 'dish', g, team: pl, x: 0, y: 0, az });
       { const fx = fxOf(g); // a beacon on the column, a mast with a light, cable runs to the hut
         fx.blink(0, 0, 118, '#ff3b2a', tm); k.cyl(100, 30, 2, 4, 76, SL); fx.blink(100, 30, 82, '#ff3b2a', tm + 1); k.box(36, 55, 60, 3, 4, 2, DK); k.box(70, 45, 3, 28, 4, 2, DK);
         k.box(70, 70, 1.2, 14, 14, 10, WN); k.box(70, 70, 14, 1.2, 14, 10, WN); }
@@ -777,28 +779,28 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       const feed = new THREE.Mesh(BOX, mat(DK, false)); feed.scale.set(12 * S, 14 * S, 12 * S); feed.position.y = 124 * S; el.add(feed);
     } : null);
     // the weapons factory and the airfield at the back, each with its road to the barracks
-    const mustBuild = WORKS_FACTIONS.includes(facs[tm] ?? ''); // the works show only once they have been bought; Cartel and Rebels have their own improvised ones (base-works-alt.js)
-    const altOf = (key) => (key === 'factory' ? ALT_FACTORY : ALT_AIRFIELD)[facs[tm] ?? ''];
+    const mustBuild = WORKS_FACTIONS.includes(facs[pl] ?? ''); // the works show only once they have been bought; Cartel and Rebels have their own improvised ones (base-works-alt.js)
+    const altOf = (key) => (key === 'factory' ? ALT_FACTORY : ALT_AIRFIELD)[facs[pl] ?? ''];
     for (const [key, make] of [['factory', buildFactory], ['airfield', buildAirfield]]) {
-      if (mustBuild && !(key === 'factory' ? fact?.[tm] > 0 : airB?.[tm])) continue;
+      if (mustBuild && !(key === 'factory' ? fact?.[pl] > 0 : airB?.[pl])) continue;
       const { back, side } = WORKS[key];
-      add(-back / Q, side / Q, (k, g) => {
-        g.scale.setScalar(YARD_SCALE);
-        const edge = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE, half = 215;
+      add(-back / Q, lane(side) / Q, (k, g) => {
+        g.scale.setScalar(YS);
+        const edge = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YS, half = 215;
         k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
-        (altOf(key) ?? make)({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g), lv: Math.max(1, fact?.[tm] ?? 0) });
+        (altOf(key) ?? make)({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g), lv: Math.max(1, fact?.[pl] ?? 0) });
       });
     }
     // the head quarters of the faction (base-hq.js), between the yard and the factory; AURORA has none yet
-    if (facs[tm]) add(-HQ.back / Q, HQ.side / Q, (k, g) => {
-      g.scale.setScalar(YARD_SCALE);
-      const edge = (HQ.back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE, half = 150;
+    if (facs[pl]) add(-HQ.back / Q, lane(HQ.side) / Q, (k, g) => {
+      g.scale.setScalar(YS);
+      const edge = (HQ.back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YS, half = 150;
       k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
-      buildHq(facs[tm], { P: parts(S), g, A, tm, S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) });
+      buildHq(facs[pl], { P: parts(S), g, A, tm, S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: pl, make }) });
     });
     // the country road of the Cartel boss: from the gate of the hacienda to the field (estate.js); only for the Cartel
-    if (facs[tm] === 'cartel') for (let i = 0; i + 1 < ESTATE_ROAD.length; i++) {
-      const [u0, v0] = ESTATE_ROAD[i], [u1, v1] = ESTATE_ROAD[i + 1], len = Math.hypot(u1 - u0, v1 - v0), phi = Math.atan2(v1 - v0, u1 - u0), over = u1 > -300 && u0 < -40; // over: crosses the barracks line (its patches are higher)
+    if (facs[pl] === 'cartel') for (let i = 0; i + 1 < ESTATE_ROAD.length; i++) {
+      const [u0, a0] = ESTATE_ROAD[i], [u1, a1] = ESTATE_ROAD[i + 1], v0 = lane(a0), v1 = lane(a1), len = Math.hypot(u1 - u0, v1 - v0), phi = Math.atan2(v1 - v0, u1 - u0), over = u1 > -300 && u0 < -40; // over: crosses the barracks line (its patches are higher)
       add((u0 + u1) / 2 / Q, (v0 + v1) / 2 / Q, (k, g) => {
         const seg = new THREE.Group(); seg.rotation.y = -phi; g.add(seg);
         const kk = kit(seg, false), z = over ? 3.2 : 0.15;
@@ -808,10 +810,12 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       });
     }
     // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
-    for (let i = 0; i <= (air[tm] || 0) && !(mustBuild && !airB?.[tm]) && !altOf('airfield'); i++) {
+    for (let i = 0; i <= (air[pl] || 0) && !(mustBuild && !airB?.[pl]) && !altOf('airfield'); i++) {
       const { back, side } = AIRFIELD.pads[i];
-      add(-back / Q, side / Q, (k, g) => buildPad({ P: parts(S), g, A, i, mat, fx: fxOf(g) }));
+      add(-back / Q, lane(side) / Q, (k, g) => { g.scale.setScalar(SZ); buildPad({ P: parts(S), g, A, i, mat, fx: fxOf(g) }); });
     }
+    if (duo && pl > 1) for (let u = 330; u < BASE_DEPTH - 60; u += 26) add(-u / Q, 0, (k) => { k.box(0, 0, 2.4, 2.4, 0, 13, '#6f6a5c'); k.box(0, 0, 26 / Q, 0.7, 11, 0.8, '#8c8674'); k.box(0, 0, 26 / Q, 0.7, 6, 0.8, '#8c8674'); }); // the fence between the partners
+    if (pl > 1) continue;
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;
     for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-back, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });

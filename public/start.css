@@ -736,3 +736,23 @@ body.stage #start *,body.stage #units *,body.stage #hud *{visibility:hidden!impo
 #units .um-k>span,#units .um-c .ct-row:has(.si-t){justify-content:flex-end;align-items:center;gap:7px}
 #units .um-k>span em .si{margin-right:0}
 #units .um-c .ct-row:has(.si-t) .si{margin-right:0}
+/* V586: "2 gegen 2" between invite link and bot: three cards in one row */
+@media (min-width:761px){
+  html #start .st-g>button.st-c.st-duo,html #start .st-g>button.st-c:nth-of-type(2),html #start .st-g>.st-c.st-box{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:14px;row-gap:4px;align-content:start;justify-items:start;text-align:left;padding:18px 18px 16px;min-height:clamp(100px,14vh,140px)}
+  html #start .st-g>button.st-c:nth-of-type(2),html #start .st-g>button.st-c.st-duo{grid-column:span 3}
+  html #start .st-g>.st-c.st-box{grid-column:span 4}
+  html #start .st-g>button.st-c.st-duo svg,html #start .st-g>button.st-c:nth-of-type(2) svg,html #start .st-g>.st-c.st-box svg{grid-row:1/3;grid-column:1;width:42px;height:42px;justify-self:center;align-self:center}
+  html #start .st-g>button.st-c.st-duo .st-n,html #start .st-g>button.st-c:nth-of-type(2) .st-n,html #start .st-g>.st-c.st-box .st-n{grid-column:2;align-self:end;font-size:clamp(17px,1.4vw,21px);letter-spacing:.08em;line-height:1.1}
+  html #start .st-g>button.st-c.st-duo .st-d,html #start .st-g>button.st-c:nth-of-type(2) .st-d,html #start .st-g>.st-c.st-box .st-d{grid-column:2;align-self:start;font-size:13px;letter-spacing:.03em;text-transform:none;text-align:left;opacity:.85}
+}
+#start .st-g>.st-c.st-duo{background:rgba(14,9,4,.22)!important}
+#start .st-g>.st-c.st-duo:hover,#start .st-g>.st-c.st-duo:focus-visible{background:rgba(14,9,4,.45)!important}
+@media (max-width:760px){
+  #start .st-g>button.st-c.st-duo{grid-column:1/-1;display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:16px;row-gap:3px;align-content:start;justify-items:start;text-align:left;min-height:0}
+  #start .st-g>button.st-c.st-duo svg{grid-row:1/3;width:42px;height:42px;justify-self:center;align-self:center}
+}
+@media (min-width:761px){
+  html #start .st-g>button.st-c:nth-of-type(2),html #start .st-g>button.st-c.st-duo{align-self:stretch;align-content:center}
+  html #start .st-g>.st-c.st-box .st-l{flex-wrap:nowrap;gap:6px}
+  html #start .st-g>.st-c.st-box .st-l .st-b{padding:8px 9px;font-size:12px;letter-spacing:.03em;white-space:nowrap}
+}

@@ -207,9 +207,9 @@ export function createRenderer(cv) {
   // yard buildings of both teams; rebuilt only when something was built or upgraded
   let facs = [null, null]; // the faction of each team: its head quarters (base-hq.js)
   function setBuildings(o, e = [[false, false], [false, false], [false, false], [0, 0]], f = [null, null]) {
-    const fk = String([f?.[0] ?? '', f?.[1] ?? '']);
-    if (o[0] === oil[0] && o[1] === oil[1] && String(e) === String(extra) && fk === String(facs)) return;
-    oil = [...o]; extra = e.map((x) => [...x]); facs = [f?.[0] ?? null, f?.[1] ?? null];
+    f = o.map((_, i) => f?.[i] ?? null); const fk = String(f);
+    if (String(o) === String(oil) && String(e) === String(extra) && fk === String(facs)) return;
+    oil = [...o]; extra = e.map((x) => [...x]); facs = f;
     rebuildBases();
   }
   function setSeat(me) {
@@ -1324,7 +1324,7 @@ export function createRenderer(cv) {
       if (!roomSt && finT === null) daylight(window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
-      animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
+      animateBases(basePumps, now / 1000, st.gnss || [], dt);
       DETAIL.on.value = skin() === 'desert' && !PERF.on ? 1 : 0; // performance mode: no fine ground detail texture
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
       if (!yardCrew) syncWorkers(0, st.workers[0], t);
@@ -1335,7 +1335,7 @@ export function createRenderer(cv) {
         if (PERF.on && u.rc) u.rc = 0; // performance mode (Bene 18.12.2026): no recoil animation when a unit fires (rc is only drawn)
         const en = u.team !== ME;
         let e = unitMap.get(u);
-        const wk = u.t === 'bun' ? (u.pool ? 'pool' : '') : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
+        const wk = u.t === 'bun' ? (u.pool ? 'pool' : '') : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
         if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.t === 'wire' && u.wa !== undefined ? Math.atan2(WIRE.dirs[u.wa & 3][1], WIRE.dirs[u.wa & 3][0]) : u.team === 1 ? Math.PI : 0; // a barricade lies as it was turned when it was placed
@@ -1404,7 +1404,7 @@ export function createRenderer(cv) {
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }
       // placement preview
       if (ghost) {
-        const gw = (ghost.w || '') + (MANNED.has(ghost.t) ? '@' + (fac?.[ghost.team] || '') : ''), key = ghost.t + gw + (ghost.team !== ME ? 'e' : 'm'); 
+        const gw = (ghost.w || '') + (MANNED.has(ghost.t) ? '@' + (fac?.[ghost.own ?? ghost.team] || '') : ''), key = ghost.t + gw + (ghost.team !== ME ? 'e' : 'm'); 
         if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, gw); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
         const ang = ghost.ang !== undefined ? ghost.ang : ghost.team === 1 ? Math.PI : 0;
         ghostE.group.visible = true; ghostE.group.position.copy(f2w(ghost.x, ghost.y)); ghostE.group.rotation.y = -ang;
@@ -1436,10 +1436,12 @@ export function createRenderer(cv) {
       syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);
-      if (yardCrew && !roomSt) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
+      if (yardCrew && !roomSt) for (const T of yardCrew.teams.slice(oil.length)) T.g.visible = false;
+      if (yardLife && !roomSt) for (const T of yardLife.teams.slice(oil.length)) T.g.visible = false;
+      if (yardCrew && !roomSt) for (const tm of oil.length === 4 ? [0, 1, 2, 3] : [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
         const y = st.yard, yt = ((st.ctick || 0) * 1000) / 60; // the time of the match, so both browsers show the same
-        yardCrew.sync(tm, st.workers[tm], yt, camera, ME);
-        yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], silo: !!(extra[7] && extra[7][tm]), meth: !!(extra[4] && extra[4][tm]), gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME);
+        yardCrew.sync(tm, st.workers[tm] || 0, yt, camera, ME, oil.length === 4);
+        yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], silo: !!(extra[7] && extra[7][tm]), meth: !!(extra[4] && extra[4][tm]), gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME, oil.length === 4);
       }
       flamesBegin(dt, now / 1000, camera.position);
       syncFx(S, ME, PT, CR, WR, dt);

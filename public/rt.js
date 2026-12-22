@@ -8,7 +8,7 @@ import { HOUSE, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseSte
 import { houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
-import { HQ_AT, estatePts } from "./estate.js";
+import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { cardPrice, chipPrice, needsJunta, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, siloOpen, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
@@ -29,6 +29,7 @@ export const RT = {
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 10, // Ben 17.12.2026 (before 5)
   maxQueue: 30, // deployment points of a player's standing order (what appears at each tick), a unit takes 1, 3, 5 or 7 by its tier (TIER_PLACES); it does not limit what stands on the field
+  maxQueueDuo: 20, // two against two: places of each player's standing order (Bene 22.12.2026, V586)
   maxPerFort: 3, // of each kind of emplacement, roof guns included (Ben 17.12.2026, before 2, then 4)
   wreckTicks: 60 * 60, // wrecks of vehicles stay 60 s (the Rebels take scrap out of them meanwhile)
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
@@ -80,15 +81,18 @@ export const RT = {
 export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 }, meth: { back: 720, side: 0 }, silo: { back: 720, side: 540 } }; // the silo stands on the plot of the former research centre
 /** The buildings of the yard are drawn this much larger than their kit sizes (looks only). */
 export const YARD_SCALE = 1.5;
-export { HQ_AT }; // the head quarters of the faction (base-hq.js), between the yard and the weapons factory
+export { DUO, HQ_AT, own, playersOf, sideOf }; // the head quarters of the faction (base-hq.js), between the yard and the weapons factory
 /** The two works at the back of every yard (base-military.js): scenery, they cannot be bought, hit or used. */
 export const WORKS = { factory: { back: 1800, side: -900 }, airfield: { back: 1850, side: 780 } };
-/** Field position of a building site of a team. */
-export const sitePos = (team, key) => key === "fact" || key === "air" ? worksPos(team, key === "fact" ? "factory" : "airfield") : ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
+const behind = (player, at, duo) => ({ x: sideOf(player) === 0 ? -at.back : RT.w + at.back, y: RT.h / 2 + (sideOf(player) === 0 ? 1 : -1) * laneSide(player, at.side, duo) });
+/** Field position of a building site of a player (`duo`: the base is shared by two partners, each has his half). */
+export const sitePos = (player, key, duo) => key === "fact" || key === "air" ? worksPos(player, key === "fact" ? "factory" : "airfield", duo) : behind(player, YARD[key], duo);
 /** Field position of one of the two works at the back. */
-export const worksPos = (team, key) => { const W = WORKS[key] ?? HQ_AT; return { x: team === 0 ? -W.back : RT.w + W.back, y: RT.h / 2 + (team === 0 ? 1 : -1) * W.side }; };
+export const worksPos = (player, key, duo) => behind(player, WORKS[key] ?? HQ_AT, duo);
 /** Where a wave can be centred (the whole row stays on the field). */
-export const clampSpawnY = (y) => Math.max(RT.spawnHalf, Math.min(RT.h - RT.spawnHalf, y));
+export const clampSpawnY = (y, player = 0, duo = false) => { const [lo, hi] = spawnRange(player, duo); return Math.max(lo + RT.spawnHalf, Math.min(hi - RT.spawnHalf, y)); };
+/** The part of the width where this player's units may appear: the whole field, two against two only the player's own half, at most up to the middle (Bene 22.12.2026). */
+export const spawnRange = (player, duo) => (!duo ? [0, RT.h] : (player < 2) === (sideOf(player) === 0) ? [0, RT.h / 2] : [RT.h / 2, RT.h]);
 
 /** Price of the next worker. */
 export const workerPrice = (n, fac) => {
@@ -130,7 +134,7 @@ export function hpFactor(r, u) {
 function harden(b) {
   for (const u of b.units) {
     if (u.dead) continue;
-    const f = hpFactor(b.research[u.team], u), cur = u.rf ?? 1;
+    const f = hpFactor(b.research[own(u)], u), cur = u.rf ?? 1;
     if (f === cur) continue;
     u.rf = f; u.boost = true;
     u.mh *= f / cur;
@@ -145,7 +149,7 @@ export const fortUpCost = (u) => { const lv = u.lv ?? 1; if (lv >= 3) return nul
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
-export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);
 export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * facMods(b.factions?.[team]).chipMul * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
@@ -156,10 +160,12 @@ export const spawnOf = (key) => (key === "rek" ? { t: "sol", w: "ak", hpMax: REK
 
 /** Counters of the match (what the statistics page shows). Orders change them by building NEW objects (rtPreview runs orders on a shallow copy);
  *  the step of the match, which only runs on the real match, may count in place. */
-const newStats = () => ({
-  bought: [{}, {}], spawned: [{}, {}], placed: [{}, {}], byCard: [{}, {}],
-  hired: [0, 0], smug: [0, 0], smugPay: [0, 0], extorted: [0, 0], income: [0, 0], oilSales: [0, 0], oilSold: [0, 0], oilMade: [0, 0], oilUsed: [0, 0], given: [0, 0], gnssPaid: [0, 0],
-});
+const newStats = (players) => {
+  const st = {}, n = [...new Array(players)];
+  for (const k of ["bought", "spawned", "placed", "byCard"]) st[k] = n.map(() => ({}));
+  for (const k of ["hired", "smug", "smugPay", "extorted", "income", "oilSales", "oilSold", "oilMade", "oilUsed", "given", "gnssPaid"]) st[k] = n.map(() => 0);
+  return st;
+};
 /** The four tactical strikes; each side takes two of them into the match (`opts.tactics`, chosen after the faction). */
 export const TACTICS = ["strike", "emp", "gunship", "nuke"];
 /** Why this side cannot launch the atom bomb: "silo" (no missile silo yet), "used" (one per match), "" = ready (Bene 22.12.2026, V585). */
@@ -171,7 +177,7 @@ const bumpNum = (arr, team, n) => arr.map((v, i) => (i === team ? v + n : v));
 /** Adds what a unit that leaves the match did (damage, kills, lost) to the totals of its card. */
 function foldUnit(st, u, lost) {
   if (!u.card) return;
-  const c = ((st.byCard[u.team] ??= {})[u.card] ??= { dmg: 0, kills: 0, lost: 0 });
+  const c = ((st.byCard[own(u)] ??= {})[u.card] ??= { dmg: 0, kills: 0, lost: 0 });
   c.lost += lost ? 1 : 0;
 }
 
@@ -180,7 +186,7 @@ function foldStat(b, u) {
   if (!u.card) return;
   const s = b.stat[u.id];
   if (!s) return;
-  const c = ((b.st.byCard[u.team] ??= {})[u.card] ??= { dmg: 0, kills: 0, lost: 0 });
+  const c = ((b.st.byCard[own(u)] ??= {})[u.card] ??= { dmg: 0, kills: 0, lost: 0 });
   c.dmg += s.dmg;
   c.kills += s.kills;
 }
@@ -188,6 +194,8 @@ function foldStat(b, u) {
 export function createRt(seed, opts = {}) {
   const b = createBattle([[], []], {}, seed);
   b.rt = true;
+  const duo = opts.players === 4 || opts.factions?.length === 4, pl = duo ? [0, 1, 2, 3] : [0, 1], per = (v) => pl.map(() => v), perObj = () => pl.map(() => ({})); // one entry per player; what belongs to a side (town, holder, bonusOf, houses) keeps two
+  if (duo) b.duo = true;
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = RT.w;
   b.city = (opts.city ?? RT.city) ? makeCity(RT.w, RT.h, RT.nestX) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
@@ -196,83 +204,83 @@ export function createRt(seed, opts = {}) {
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
   b.nid = 1;
   b.strikes = [];
-  b.money = [RT.start, RT.start];
-  b.queue = [{}, {}];
+  b.money = per(RT.start);
+  b.queue = perObj();
   b.bonusOf = [false, false];
   b.town = [0, 0]; // points collected so far (houses and breakthroughs; the first to HOUSE.target wins)
-  b.airLv = [0, 0]; // airfield upgrades (landing places beyond the first)
+  b.airLv = per(0); // airfield upgrades (landing places beyond the first)
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
-  b.hz = makeHouses(opts.houses === false ? [] : b.city); // who holds which house (houses.js; `houses: false` only for tests of other rules)
+  b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
   b.holder = null;
-  b.oil = [RT.oilStart, RT.oilStart];
-  b.tactics = [opts.tactics?.[0] ?? null, opts.tactics?.[1] ?? null]; // the two strikes each side may use (null: all four)
-  b.factions = [opts.factions?.[0] ?? null, opts.factions?.[1] ?? null]; // what each side chose before the match (factions.js)
+  b.oil = per(RT.oilStart);
+  b.tactics = pl.map((p) => opts.tactics?.[p] ?? null); // the two strikes each side may use (null: all four)
+  b.factions = pl.map((p) => opts.factions?.[p] ?? null); // what each side chose before the match (factions.js)
   b.fac = b.factions.map(facMods);
   b.oilLv = b.fac.map((f) => f.oil);
-  b.chip = [false, false];
-  b.chips = [RT.chipStart, RT.chipStart]; // microchips in the storage
-  b.chipLv = [0, 0]; // level of the chip factory
-  b.scrap = [0, 0]; // scrap, the Rebels' own resource (instead of microchips): taken out of wrecks, see SCRAP in sim.js
+  b.chip = per(false);
+  b.chips = per(RT.chipStart); // microchips in the storage
+  b.chipLv = per(0); // level of the chip factory
+  b.scrap = per(0); // scrap, the Rebels' own resource (instead of microchips): taken out of wrecks, see SCRAP in sim.js
   b.events = []; // marks for the statistics page: { t, team, k, key }
   b.series = []; // one sample every RT.sampleTicks ticks for the graphs of the statistics page (sample())
-  b.lab = [false, false];
-  b.sat = [false, false];
-  b.silo = [false, false]; // the missile silo: without it no atom bomb (Terra Firma and Krasny Vektor)
-  b.meth = [false, false]; // the drug lab of the Cartel
-  b.methLv = [0, 0]; b.shards = [0, 0]; // its level and the diamond shards in store (exclusive to the Cartel)
-  b.factLv = [0, 0]; // level of the weapons factory, 0 = not built
-  b.air = [false, false]; // the airfield: 250,000, for the Cartel and the Rebels 150,000 (their own improvised models)
-  b.fact = [false, false]; // the weapons factory (400,000): the armour research needs it (Bene 18.12.2026)
-  b.gnss = [false, false];
-  b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
-  b.works = [{}, {}]; // yard buildings going up: key -> ticks left
-  b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool)
-  b.gunAt = [-1e9, -1e9];
-  b.nukeAt = [-1e9, -1e9];
+  b.lab = per(false);
+  b.sat = per(false);
+  b.silo = per(false); // the missile silo: without it no atom bomb (Terra Firma and Krasny Vektor)
+  b.meth = per(false); // the drug lab of the Cartel
+  b.methLv = per(0); b.shards = per(0); // its level and the diamond shards in store (exclusive to the Cartel)
+  b.factLv = per(0); // level of the weapons factory, 0 = not built
+  b.air = per(false); // the airfield: 250,000, for the Cartel and the Rebels 150,000 (their own improvised models)
+  b.fact = per(false); // the weapons factory (400,000): the armour research needs it (Bene 18.12.2026)
+  b.gnss = per(false);
+  b.gnssAt = per(-1e9); // tick of the last order or cancellation (RT.gnssLock)
+  b.works = perObj(); // yard buildings going up: key -> ticks left
+  b.strikeAt = per(-1e9); // tick of the last air strike per team (cooldown RT.strikeCool)
+  b.gunAt = per(-1e9);
+  b.nukeAt = per(-1e9);
   b.fallout = []; // ground a nuclear warhead of the K2-Volga has contaminated: { id, team, x, y, r, tick } (sim.js falloutStep)
   b.nukes = []; // falling or with the ground still contaminated: { id, team, x, y, tick }
   b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs gnssPrice(b, team) per second)
-  b.research = [{}, {}];
-  b.study = [{}, {}]; // research under way: key -> ticks left
+  b.research = perObj();
+  b.study = perObj(); // research under way: key -> ticks left
   b.emps = [];
-  b.empAt = [-1e9, -1e9];
+  b.empAt = per(-1e9);
   b.free = b.factions.map((f) => facMods(f).startWorkers); // workers a faction owns from the start: they count to the 50, but the price steps count only the bought ones
   b.workers = [...b.free];
-  b.dry = [false, false];
-  b.spawnY = [RT.h / 2, RT.h / 2];
-  b.exitSel = [null, null]; // id of the large tunnel exit each side chose as its spawn point (null: the first finished one, -1: the base)
+  b.dry = per(false);
+  b.spawnY = pl.map((p) => { const [lo, hi] = spawnRange(p, duo); return (lo + hi) / 2; });
+  b.exitSel = per(null); // id of the large tunnel exit each side chose as its spawn point (null: the first finished one, -1: the base)
   b.winner = null;
   b.raze = []; // ids of own emplacements ordered to be torn down (done at the start of the next step)
   b.fup = []; // emplacement upgrades ordered this tick: { id, cost } (applied at the start of the next step)
-  b.st = newStats();
+  b.st = newStats(pl.length);
   b.log = [];
   b.li = 0;
   // the starting MG nests: too far apart to reach each other
   // two per side, evenly spread over the width (at 1/4 and 3/4): with range 1350 their circles overlap, so together they cover the whole width in front of them
   for (const team of [0, 1]) for (const f of RT.nestRows) {
-    const nest = simUnit(b, { id: b.nid++, t: "mgx", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h * (team ? 1 - f : f) }, b.rng() * 0.5);
+    const nest = simUnit(b, { id: b.nid++, t: "mgx", ...mark(b, duo && f > 0.5 ? team + 2 : team) /* each partner has the nest of his half */, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h * (team ? 1 - f : f) }, b.rng() * 0.5);
     nest.card = "mgx";
     b.units.push(nest);
   }
-  if (b.hz.ids.length) for (const team of [0, 1]) if (b.factions[team] === "cartel") startBoss(b, team);
+  if (b.hz.ids.length) for (const team of pl) if (b.factions[team] === "cartel") startBoss(b, team);
   return b;
 }
 
 /** The Cartel boss is no card any more (Bene 21.12.2026): he stands in his hacienda from the start of the match in front of his parked SUV, his five Elite Sicarios round him,
  *  and waits for the player's order to a house (`bossmove`, houses.js). He is the only unit the player commands. Once dead he never comes back. Neither he nor his gang ever run out. */
 function startBoss(b, team) {
-  const st = estatePts(team, RT.w, RT.h)[0], fwd = team === 0 ? 1 : -1;
-  const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: st.x, y: st.y, a: team === 0 ? 0 : Math.PI }, 0);
-  const boss = simUnit(b, { id: b.nid++, ...spawnOf("bos"), team, x: st.x + fwd * 170, y: st.y }, 0);
+  const st = estatePts(team, RT.w, RT.h, b.duo)[0], side = sideOf(team), fwd = side === 0 ? 1 : -1;
+  const car = simUnit(b, { id: b.nid++, t: "bsv", ...mark(b, team), x: st.x, y: st.y, a: side === 0 ? 0 : Math.PI }, 0);
+  const boss = simUnit(b, { id: b.nid++, ...spawnOf("bos"), ...mark(b, team), x: st.x + fwd * 170, y: st.y }, 0);
   boss.card = "bos"; boss.wait = 1; boss.haz = 1; // haz: stands in the hacienda behind the end line, the field edge does not push him in
   car.empty = true; car.bid = boss.id; car.left = 0; car.haz = 1;
   b.units.push(car, boss);
   for (let i = 0; i < BOSS.guards; i++) {
-    const g = simUnit(b, { id: b.nid++, ...spawnOf("sic"), team, x: boss.x + 55 * Math.cos((i * 2 * Math.PI) / 5), y: boss.y + 55 * Math.sin((i * 2 * Math.PI) / 5) }, b.rng() * 0.5); // Elite Sicarios (Bene 19.12.2026): a Sicario like any other, but never run out, bound to the boss, gone with him; they stand on their five places round him from the first tick (guardSpot)
+    const g = simUnit(b, { id: b.nid++, ...spawnOf("sic"), ...mark(b, team), x: boss.x + 55 * Math.cos((i * 2 * Math.PI) / 5), y: boss.y + 55 * Math.sin((i * 2 * Math.PI) / 5) }, b.rng() * 0.5); // Elite Sicarios (Bene 19.12.2026): a Sicario like any other, but never run out, bound to the boss, gone with him; they stand on their five places round him from the first tick (guardSpot)
     g.card = "sic"; g.esc = boss.id; g.esi = i; g.haz = 1;
     b.units.push(g);
   }
@@ -282,10 +290,10 @@ function startBoss(b, team) {
 const noEnd = (u) => UNITS[u.t].noEnd || WEAPONS[u.w]?.noEnd; // (the Cartel boss never leaves for the enemy end) // aircraft cross the last line like ground units (used up, tier points); only the bomber, biker and support trucks never do
 const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
 /** Roof emplacements that are booked but not yet standing (house-up.js). */
-const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => o.team === team && isRoofKey(o.key) && (!key || o.key === key)).length;
+const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => own(o) === team && isRoofKey(o.key) && (!key || o.key === key)).length;
 /** Emplacements of a side: on the field AND on the roofs of houses (Ben 17.12.2026: the roof guns count to the limit). */
-const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
-const kindCount = (b, team, key) => b.units.filter((u) => u.team === team && !u.dead && u.t === key).length + roofPending(b, team, key);
+const fortCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
+const kindCount = (b, team, key) => b.units.filter((u) => own(u) === team && !u.dead && u.t === key).length + roofPending(b, team, key);
 
 /** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
 export function fortCheck(b, team, a) {
@@ -296,6 +304,7 @@ export function fortCheck(b, team, a) {
   const zone = fortZoneFor(b, team, a.key);
   if (a.key === "tun" ? a.x < 200 || a.x > RT.w - 200 || a.y < 40 || a.y > RT.h - 40 : !zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half"; // the tunnel entrance may also lie ahead of the own units (Ben 17.12.2026)
   if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + (HB[a.key] ?? 30) + 10 && Math.abs(a.y - c.y) < c.hh + (HB[a.key] ?? 30) + 10)) return "half"; // not inside a house
+  if (a.key === "tex" && b.duo) { const [lo, hi] = spawnRange(team, true); if (a.y < lo || a.y > hi) return "lane"; } // the large exit is a spawn point: only in the player's own half (Bene 22.12.2026)
   if (a.key === "wire") { // barbed wire: at least WIRE.gap between two barricades (and not across a house)
     const [e0, e1] = wireEnds(a.x, a.y, a.r);
     if (e0[1] < 40 || e1[1] < 40 || e0[1] > RT.h - 40 || e1[1] > RT.h - 40 || e0[0] < zone[0] - 150 || e1[0] > zone[1] + 150) return "half";
@@ -326,7 +335,7 @@ export const refund = (key, fac, res) => (unitPrice(key, fac, res) * 7) / 10; //
 /** The order of the standing order as it was bought (oldest first), as a list of card keys; reconciled with the counters, so a card that left the order (the boss) or came in some other way is handled. */
 function qlogOf(b, team) {
   const q = b.queue[team], seen = {}, kept = [];
-  b.qlog ??= [[], []];
+  b.qlog ??= b.queue.map(() => []);
   for (const k of b.qlog[team]) { seen[k] = (seen[k] ?? 0) + 1; if (seen[k] <= (q[k] ?? 0)) kept.push(k); }
   for (const k of Object.keys(q)) for (let n = Math.min(seen[k] ?? 0, q[k]); n < q[k]; n++) kept.push(k);
   return (b.qlog[team] = kept);
@@ -351,10 +360,11 @@ function trimQueue(b, team) {
 }
 
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
-export function rtApply(b, team, a) {
+export function rtApply(b, team, a) { // team: the player (one against one the same number as the side)
+  if (!(team >= 0 && team < b.money.length)) return "bad";
   const err = applyOne(b, team, a);
   const k = err === null && a ? EVENT_KIND[a.type] : null;
-  if (k && !(a.type === "gnss" && !a.on) && a.key !== "air" && a.key !== "fact" && a.key !== "meth") b.events = [...b.events, { t: b.tick, team, k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
+  if (k && !(a.type === "gnss" && !a.on) && a.key !== "air" && a.key !== "fact" && a.key !== "meth") b.events = [...b.events, { t: b.tick, ...mark(b, team), k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
   return err;
 }
 /** Orders that show up as marks on the time axis of the statistics page. */
@@ -402,10 +412,10 @@ function applyOne(b, team, a) {
     const err = fortCheck(b, team, a);
     if (err) return err;
     b.money[team] -= fortPrice(a);
-    const fort = simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5);
+    const fort = simUnit(b, { id: b.nid++, t: a.key, ...mark(b, team), x: a.x, y: a.y }, b.rng() * 0.5);
     fort.card = a.key;
     if (a.key === "tun") { // the exit is a second, camouflaged unit; the entrance carries the numbers (length, dug so far, price)
-      const exit = simUnit(b, { id: b.nid++, t: "tux", team, x: a.x2, y: a.y2 }, 0);
+      const exit = simUnit(b, { id: b.nid++, t: "tux", ...mark(b, team), x: a.x2, y: a.y2 }, 0);
       exit.pair = fort.id;
       exit.ghost = true; fort.ghost = true; // both ends are only a ghost (own side sees it, nobody can hit it) until a digger is in (entrance) and the tunnel is through (exit)
       b.units.push(exit);
@@ -427,10 +437,10 @@ function applyOne(b, team, a) {
     b.money[team] -= cardPrice("strike");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "strike", 1) };
     // new arrays, never changed in place: rtPreview runs orders on a shallow copy
-    const bombs = strikeBombs({ team, x: a.x, y: a.y });
+    const bombs = strikeBombs({ team: sideOf(team), x: a.x, y: a.y });
     b.bombs = [...b.bombs.slice(b.bomb), ...bombs.map((o) => ({ ...o, tick: o.tick + b.tick }))].sort((p, q) => p.tick - q.tick);
     b.bomb = 0;
-    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick, bombs }];
+    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), { id: b.nid++, ...mark(b, team), x: a.x, y: a.y, tick: b.tick, bombs }];
     return null;
   }
   if (a?.type === "gunship") {
@@ -439,7 +449,7 @@ function applyOne(b, team, a) {
     b.gunAt = b.gunAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
     b.money[team] -= tacPrice(b, team, "gunship");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "gunship", 1) };
-    b.gunships = [...b.gunships.filter((g) => b.tick < g.until), { id: b.nid++, team, tick: b.tick, until: b.tick + GUNSHIP.secs * 60, next: [0, 0] }];
+    b.gunships = [...b.gunships.filter((g) => b.tick < g.until), { id: b.nid++, ...mark(b, team), tick: b.tick, until: b.tick + GUNSHIP.secs * 60, next: [0, 0] }];
     return null;
   }
   if (a?.type === "nuke") {
@@ -449,16 +459,16 @@ function applyOne(b, team, a) {
     b.nukeAt = b.nukeAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
     b.money[team] -= tacPrice(b, team, "nuke");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "nuke", 1) };
-    b.nukes = [...b.nukes.filter((n) => (b.tick - n.tick) * DT <= NUKE.delay + NUKE.secs), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick }];
+    b.nukes = [...b.nukes.filter((n) => (b.tick - n.tick) * DT <= NUKE.delay + NUKE.secs), { id: b.nid++, ...mark(b, team), x: a.x, y: a.y, tick: b.tick }];
     return null;
   }
   if (a?.type === "shot") {
-    const gun = GUNSHIP.guns[a.gun], g = b.gunships.find((s) => s.team === team && b.tick >= s.tick && b.tick < s.until);
+    const gun = GUNSHIP.guns[a.gun], g = b.gunships.find((s) => own(s) === team && b.tick >= s.tick && b.tick < s.until);
     if (!gun || !g || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
     if (b.tick < g.next[a.gun] - 12) return "cool"; // some slack: the server stamps two clicks a little closer than they were made
     const next = g.next.map((v, i) => (i === a.gun ? Math.max(b.tick, v) + gun.every : v));
     b.gunships = b.gunships.map((s) => (s === g ? { ...g, next } : s));
-    b.bombs = [...b.bombs.slice(b.bomb), ...gunShells(team, a.gun, a.x, a.y, b.tick)].sort((p, q) => p.tick - q.tick);
+    b.bombs = [...b.bombs.slice(b.bomb), ...gunShells(sideOf(team), a.gun, a.x, a.y, b.tick)].sort((p, q) => p.tick - q.tick);
     b.bomb = 0;
     return null;
   }
@@ -469,7 +479,7 @@ function applyOne(b, team, a) {
     b.empAt = b.empAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
     b.money[team] -= cardPrice("emp");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "emp", 1) };
-    b.emps = [...b.emps.filter((e) => (b.tick - e.tick) * DT < EMP.delay + EMP.secs), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick }];
+    b.emps = [...b.emps.filter((e) => (b.tick - e.tick) * DT < EMP.delay + EMP.secs), { id: b.nid++, ...mark(b, team), x: a.x, y: a.y, tick: b.tick }];
     return null;
   }
   if (a?.type === "research") {
@@ -503,7 +513,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "give") {
-    if ((a.res !== "money" && a.res !== "oil" && a.res !== "chips" && a.res !== "scrap") || !Number.isInteger(a.amount) || a.amount === 0 || (a.res !== "money" && a.amount < 0) || (a.to !== 0 && a.to !== 1)) return "bad";
+    if ((a.res !== "money" && a.res !== "oil" && a.res !== "chips" && a.res !== "scrap") || !Number.isInteger(a.amount) || a.amount === 0 || (a.res !== "money" && a.amount < 0) || !Number.isInteger(a.to) || a.to < 0 || a.to >= b.money.length) return "bad";
     if (a.res === "money") {
       const n = Math.max(a.amount, -Math.max(0, b.money[a.to])); // taking money away stops at an empty account
       b.money[a.to] += n; b.st = { ...b.st, given: bumpNum(b.st.given, a.to, n) };
@@ -598,23 +608,23 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "exitsel") { // choose which finished large tunnel exit is the spawn point; id -1 = spawn at the base again (Ben 19.12.2026)
-    if (a.id === -1) { b.exitSel = [0, 1].map((i) => (i === team ? -1 : (b.exitSel ?? [null, null])[i])); return null; }
+    if (a.id === -1) { b.exitSel = b.money.map((_, i) => (i === team ? -1 : b.exitSel?.[i] ?? null)); return null; }
     const u = b.units.find((q) => q.id === a.id);
-    if (!u || u.team !== team || u.t !== "tex" || u.dead || u.home || u.cons > 0) return "bad";
-    b.exitSel = [0, 1].map((i) => (i === team ? u.id : (b.exitSel ?? [null, null])[i])); // a new array: rtPreview works on a shallow copy
+    if (!u || own(u) !== team || u.t !== "tex" || u.dead || u.home || u.cons > 0) return "bad";
+    b.exitSel = b.money.map((_, i) => (i === team ? u.id : b.exitSel?.[i] ?? null)); // a new array: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
     let u = b.units.find((q) => q.id === a.id);
     if (u?.t === "tux") u = b.units.find((q) => q.id === u.pair); // either end tears the whole tunnel down
-    if (!u || u.team !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t) || u.roof !== undefined) return "bad";
+    if (!u || own(u) !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t) || u.roof !== undefined) return "bad";
     if ((b.raze ?? []).includes(u.id)) return "bad";
     b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
     return null;
   }
   if (a?.type === "fortup") { // upgrade one own emplacement by one level against money (Bene 19.12.2026)
     const u = b.units.find((q) => q.id === a.id);
-    if (!u || u.team !== team || u.dead || u.home || !FORT_KINDS.has(u.t) || !UNITS[u.t].bld || u.roof !== undefined) return "bad";
+    if (!u || own(u) !== team || u.dead || u.home || !FORT_KINDS.has(u.t) || !UNITS[u.t].bld || u.roof !== undefined) return "bad";
     const cost = fortUpCost(u);
     if (cost === null || (b.fup ?? []).some((f) => f.id === u.id)) return "bad";
     if (b.money[team] < cost) return "money";
@@ -635,12 +645,12 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "bossmove") { // the Cartel boss is to move to another house of this side (houses.js bossMove, done in the next house step)
     if (!bossMoveOk(b, team, a.k)) return "bad";
-    b.bmove = [0, 1].map((i) => (i === team ? a.k : b.bmove?.[i] ?? null));
+    b.bmove = b.money.map((_, i) => i).map((i) => (i === team ? a.k : b.bmove?.[i] ?? null));
     return null;
   }
   if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
     if (!tacMode(a.mode) || !Array.isArray(a.ids)) return "bad";
-    const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && u.team === team && tacOk(u));
+    const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && own(u) === team && tacOk(u));
     if (!hit.length) return "bad";
     if (b.pv) return null; // rtPreview shares the unit objects with the real match: writing u.tac here would change the real simulation
     for (const u of hit) {
@@ -656,12 +666,12 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "tacnext") { // mode of the next waves of this side (b.tacNext[team], missing = 0): every new unit that can have a mode gets it when it spawns
     if (!tacMode(a.mode)) return "bad";
-    b.tacNext = [0, 1].map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
+    b.tacNext = b.money.map((_, i) => i).map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "spawn") {
     if (!Number.isFinite(a.y)) return "bad";
-    b.spawnY[team] = clampSpawnY(a.y);
+    b.spawnY[team] = clampSpawnY(a.y, team, b.duo);
     return null;
   }
   return "bad";
@@ -676,7 +686,7 @@ function burnOil(b, team) {
   const have = b.oil[team] + (oilRate(b, team) - need) * DT;
   b.oil[team] = Math.max(0, have);
   b.dry[team] = need > 0 && have < 1;
-  if (have <= 0 && need > oilRate(b, team)) for (const u of b.units) if (u.team === team && !u.dead && UNITS[u.t].air && UNITS[u.t].fuel) u.hp = 0;
+  if (have <= 0 && need > oilRate(b, team)) for (const u of b.units) if (own(u) === team && !u.dead && UNITS[u.t].air && UNITS[u.t].fuel) u.hp = 0;
 }
 
 /** Units whose time is up are beamed away (no corpse, no wreck), before the next wave comes out. */
@@ -685,7 +695,7 @@ function guardsGo(b, ev) {
   if (!b.units.some((u) => u.esc !== undefined && !u.dead)) return;
   const bosses = new Set(b.units.filter((o) => !o.dead && o.hp > 0 && WEAPONS[o.w]?.boss).map((o) => o.id)); // the living Cartel bosses in the field, in a car, in the hideout
   for (const o of b.units) for (const c of o.cargo ?? []) bosses.add(c.id);
-  for (const t of [0, 1]) { const ins = b.hz?.inside?.[t]; if (ins) bosses.add(ins.u.id); }
+  for (const t of playersOf(b)) { const ins = b.hz?.inside?.[t]; if (ins) bosses.add(ins.u.id); }
   b.units = b.units.filter((u) => {
     if (u.esc === undefined || u.dead || u.home || bosses.has(u.esc)) return true;
     beamAway(b, ev, u);
@@ -710,20 +720,21 @@ function beamAway(b, ev, u) {
 
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
 function spawnQueue(b, team, ev) {
+  const side = sideOf(team);
   let j = 0, wn = 0, wp = 0; // wn, wp: units and tier points of the wave that appears now (b.waves, the wave symbols of the unit menu)
   const total = UNIT_CARDS.reduce((n, key) => n + (b.queue[team][key] ?? 0), 0);
   for (const key of UNIT_CARDS) {
     for (let n = b.queue[team][key] ?? 0; n > 0; n--, j++) {
       const row = Math.floor(j / RT.rowSize);
       const col = j % RT.rowSize;
-      const fwd = team === 0 ? 1 : -1;
+      const fwd = side === 0 ? 1 : -1;
       const ex = spawnExit(b, team); // a finished large tunnel exit is the new spawn point
-      const x = ex ? Math.max(60, Math.min(RT.w - 60, ex.x - fwd * row * 80)) : (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 80;
+      const x = ex ? Math.max(60, Math.min(RT.w - 60, ex.x - fwd * row * 80)) : (side === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 80;
       // each row is centred on the arrow, also a row that is not full
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
       const y = ex ? Math.max(60, Math.min(RT.h - 60, ex.y + (col - (inRow - 1) / 2) * 84)) : b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
       for (const [ox, oy] of key === "rek" ? (b.research[team].wehr ? REK.offWehr : REK.off) : [[0, 0]]) { // wehr (Wehrpflicht-Dekret): three men on a card instead of two // the squad of Krasny Vektor: two men round the place of one
-        const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
+        const u = simUnit(b, { id: b.nid++, ...spawnOf(key), ...mark(b, team), x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
         u.born = b.tick;
         u.card = key;
         if (b.tacNext?.[team] && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
@@ -735,7 +746,7 @@ function spawnQueue(b, team, ev) {
       }
     }
   }
-  if (wn) { const rec = { t: b.tick, n: wn, p: wp }; b.waves = [0, 1].map((i) => (i === team ? [...(b.waves?.[i] ?? []), rec].slice(-10) : b.waves?.[i] ?? [])); } // a new array: rtPreview works on a shallow copy
+  if (wn) { const rec = { t: b.tick, n: wn, p: wp }; b.waves = b.money.map((_, i) => i).map((i) => (i === team ? [...(b.waves?.[i] ?? []), rec].slice(-10) : b.waves?.[i] ?? [])); } // a new array: rtPreview works on a shallow copy
 }
 
 /** Who holds the middle: more own units on the enemy half than the enemy has on ours (by count). */
@@ -765,7 +776,7 @@ function totals(b, team) {
   let kills = 0, lost = 0, dmg = 0;
   for (const c of Object.values(b.st.byCard[team] ?? {})) { kills += c.kills; lost += c.lost; dmg += c.dmg; }
   for (const u of b.units) {
-    if (u.team !== team || !u.card) continue;
+    if (own(u) !== team || !u.card) continue;
     const s = b.stat[u.id];
     if (s) { kills += s.kills; dmg += s.dmg; }
     if (u.dead && !u.home) lost += 1;
@@ -786,6 +797,11 @@ export function sample(b) {
     if (box && u.x > box.x0 && u.x < box.x1) town[u.team][p - 1]++;
   }
   const power = strength(b).total;
+  if (b.duo) { // the statistics page compares the two sides: the partners together
+    const sum = (i, f) => Math.round(f(i) + f(i + 2));
+    return { t: b.tick, holder: b.holder, teams: [0, 1].map((i) => { const p = totals(b, i), q = totals(b, i + 2); return { field: field[i], town: town[i], power: Math.round(power[i]), kills: p.kills + q.kills, lost: p.lost + q.lost, dmg: p.dmg + q.dmg, spent: p.spent + q.spent,
+      queue: sum(i, (k) => queueTotal(b.queue[k])), townPts: Math.round(b.town[i]), money: sum(i, (k) => b.money[k]), inc: sum(i, (k) => rate(b, k)), oil: sum(i, (k) => b.oil[k]), chips: sum(i, (k) => b.chips[k]), workers: sum(i, (k) => b.workers[k]) }; }) };
+  }
   return { t: b.tick, holder: b.holder, teams: [0, 1].map((i) => ({ field: field[i], town: town[i], power: Math.round(power[i]), ...totals(b, i), queue: queueTotal(b.queue[i]), townPts: Math.round(b.town[i]), money: Math.round(b.money[i]), inc: Math.round(rate(b, i)), oil: Math.round(b.oil[i]), chips: Math.round(b.chips[i]), workers: b.workers[i] })) };
 }
 
@@ -824,7 +840,8 @@ export function strength(b) {
 }
 
 /** Where a team may build emplacements: from its own end up to its foremost ground unit, as [lo, hi]; null without one. */
-export function fortZone(b, team) { // up to the foremost own ground unit, the biker included (he never crosses the last line, `noEnd`, but he is ahead)
+export function fortZone(b, player) { const team = sideOf(player); // the front of the side, the partner's units included
+  // up to the foremost own ground unit, the biker included (he never crosses the last line, `noEnd`, but he is ahead)
   let front = null;
   for (const u of b.units) if (u.team === team && mobile(u) && !UNITS[u.t].air && (front === null || (team === 0 ? u.x > front : u.x < front))) front = u.x;
   if (front === null) return null;
@@ -834,18 +851,18 @@ export function fortZone(b, team) { // up to the foremost own ground unit, the b
 
 /** The zone for one kind of emplacement: the large tunnel exit may go no further than the own edge of the town (Ben 17.12.2026). */
 export function fortZoneFor(b, team, key) {
-  const z = fortZone(b, team);
+  const z = fortZone(b, team), side = sideOf(team);
   if (!z || key !== "tex" || !b.city?.length) return z;
   const box = cityBox(b.city);
-  const [lo, hi] = team === 0 ? [z[0], Math.min(z[1], box.x0)] : [Math.max(z[0], box.x1), z[1]];
+  const [lo, hi] = side === 0 ? [z[0], Math.min(z[1], box.x0)] : [Math.max(z[0], box.x1), z[1]];
   return lo <= hi ? [lo, hi] : null;
 }
 /** Where the own units appear: the finished large tunnel exit, else null (the barracks). */
 export const spawnExit = (b, team) => {
-  const own = b.units.filter((u) => u.team === team && u.t === "tex" && !u.dead && !u.home && !(u.cons > 0));
+  const mine = b.units.filter((u) => own(u) === team && u.t === "tex" && !u.dead && !u.home && !(u.cons > 0));
   const sel = b.exitSel?.[team];
   if (sel === -1) return null; // the side chose the base
-  return own.find((u) => u.id === sel) ?? own[0] ?? null; // the chosen exit, else the first finished one
+  return mine.find((u) => u.id === sel) ?? mine[0] ?? null; // the chosen exit, else the first finished one
 };
 
 /** What a yard building costs this team (a faction can make it cheaper). */
@@ -859,36 +876,38 @@ export const coolOf = (b, team, base) => base;
 
 /** Income per second of a team now. */
 /** The deployment limit of a team: 30, and 40 while its Cartel boss is moved in (Bene 18.12.2026). */
-export const maxQueueOf = (b, team) => RT.maxQueue + (bossIn(b, team) ? BOSS.queue : 0) + (b.research?.[team]?.supply ? 4 : 0) + (b.research?.[team]?.pax ? 5 : 0); // Pax Mafiosa: +5 places // supply (Nachschubkette): +4 places
+export const maxQueueOf = (b, team) => baseQueueOf(b) + (bossIn(b, team) ? BOSS.queue : 0) + (b.research?.[team]?.supply ? 4 : 0) + (b.research?.[team]?.pax ? 5 : 0); // Pax Mafiosa: +5 places // supply (Nachschubkette): +4 places
+/** The places of a standing order without any bonus: 30, two against two 20 for each player (Bene 22.12.2026). */
+export const baseQueueOf = (b) => (b?.duo ? RT.maxQueueDuo : RT.maxQueue);
 /** Money per second from research that depends on the state of the game: bribes (per held house), interest on the balance (concept 18.12.2026). */
 export function researchIncome(b, team) {
   const r = b.research?.[team];
   if (!r) return 0;
   let m = 0;
-  const held = b.hz?.n?.[team] ?? 0;
+  const held = b.hz?.n?.[sideOf(team)] ?? 0;
   if (r.schmier) m += Math.min(3000, held * (r.pax ? 160 : 60)); // Schmiergeld-Netz: 60 per house (100 more with Pax Mafiosa)
   if (r.konto) m += Math.min(r.pax ? 3000 : 2000, Math.max(0, b.money[team]) * 0.0015); // Schwarzgeld-Konto: 0.15 % of the balance per second
   return m;
 }
 export const extortPer = (b, team) => (b.research?.[team]?.pax ? 500 : b.research?.[team]?.erpresserring ? 350 : EXT.rate);
 export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + b.oilLv[team] * (b.fac?.[team]?.oilMoney ?? 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + b.oilLv[team] * (b.fac?.[team]?.oilMoney ?? 0) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
   for (const u of b.units) if (u.cons > 0 && !u.dead && --u.cons === 0) ev.push({ k: "built", u });
-  for (const team of [0, 1]) for (const key of Object.keys(b.study[team])) {
+  for (const team of playersOf(b)) for (const key of Object.keys(b.study[team])) {
     if (--b.study[team][key] > 0) continue;
     delete b.study[team][key];
     b.research = b.research.map((r, i) => (i === team ? { ...r, [key]: true } : r));
-    ev.push({ k: "researched", team, key });
+    ev.push({ k: "researched", ...mark(b, team), key });
   }
-  for (const team of [0, 1]) for (const key of Object.keys(b.works[team])) {
+  for (const team of playersOf(b)) for (const key of Object.keys(b.works[team])) {
     if (--b.works[team][key] > 0) continue;
     delete b.works[team][key];
     if (key === "oil") b.oilLv[team] = 1;
     else { b[key][team] = true; if (key === "meth") b.methLv[team] = 1; if (key === "chip") b.chipLv[team] = 1; if (key === "fact") { b.factLv[team] = 1; b.research = b.research.map((r, i) => (i === team ? { ...r, fd: 1 } : r)); } if (key === "air") b.research = b.research.map((r, i) => (i === team ? { ...r, ad: 1 } : r)); }
-    ev.push({ k: "built", team, key });
+    ev.push({ k: "built", ...mark(b, team), key });
   }
 }
 
@@ -910,7 +929,7 @@ function tearDown(b) {
   for (const id of b.raze) {
     const u = b.units.find((q) => q.id === id);
     if (!u || u.dead) continue;
-    b.money[u.team] += (u.paid ?? cardPrice(u.t)) * RT.demolishBack;
+    b.money[own(u)] += (u.paid ?? cardPrice(u.t)) * RT.demolishBack;
     if (u.t === "tun") { // gone at once, both ends; the men inside come up (tunnelStep)
       u.home = true; u.torn = true;
       const exit = b.units.find((q) => q.id === u.pair);
@@ -925,11 +944,11 @@ function tearDown(b) {
 export function rtStep(b, ev = []) {
   if (b.over) return;
   fortUps(b);
-  for (const team of [0, 1]) trimQueue(b, team);
+  for (const team of playersOf(b)) trimQueue(b, team);
   tearDown(b);
   houseUpStep(b);
   construct(b, ev);
-  for (const team of [0, 1]) burnOil(b, team);
+  for (const team of playersOf(b)) burnOil(b, team);
   for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
   for (const n of b.nukes) if (n.tick === b.tick) ev.push({ k: "nuke", x: n.x, y: n.y, team: n.team });
   for (const g of b.gunships) if (g.tick === b.tick) ev.push({ k: "gunship", team: g.team });
@@ -949,15 +968,15 @@ export function rtStep(b, ev = []) {
       return false;
     });
   }
-  for (const team of [0, 1]) if (b.meth[team] && b.tick % RT.shardTicks[b.methLv[team] || 1] === 0) b.shards[team]++; // the drug lab: a diamond shard every 5 / 2.5 / 1.25 s
+  for (const team of playersOf(b)) if (b.meth[team] && b.tick % RT.shardTicks[b.methLv[team] || 1] === 0) b.shards[team]++; // the drug lab: a diamond shard every 5 / 2.5 / 1.25 s
   if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.2 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
-    for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
+    for (const team of playersOf(b)) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
     extortPay(b, dt, (t) => extortPer(b, t), ev); // the Cartel's racketeers at their houses
-    for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; b.st.extorted[team] += extortRate(b, team, extortPer(b, team)) * dt; /* statistics: money extorted */ }
-    for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
+    for (const team of playersOf(b)) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; b.st.extorted[team] += extortRate(b, team, extortPer(b, team)) * dt; /* statistics: money extorted */ }
+    for (const team of playersOf(b)) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
-      else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
+      else { b.gnss[team] = false; ev.push({ k: "gnssOff", ...mark(b, team) }); }
     }
   }
   if (bossCarStep(b, ev)) b.units = b.units.filter((u) => !u.gone || (beamAway(b, ev, u), false)); // the boss and his guards get out of the SUV at their house; the empty car stays until he dies
@@ -967,7 +986,7 @@ export function rtStep(b, ev = []) {
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));
   if (b.tick % RT.ticks === 0) {
     expire(b, ev);
-    for (const team of [0, 1]) spawnQueue(b, team, ev);
+    for (const team of playersOf(b)) spawnQueue(b, team, ev);
   }
   // a ground unit that gets into the enemy end strip is used up and scores points by its tier (no longer ends the match)
   for (const u of b.units) {
@@ -975,7 +994,7 @@ export function rtStep(b, ev = []) {
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
     const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
-    if (WEAPONS[u.w]?.smug) { /* Bene 19.12.2026: only the diamond shards pay (no flat 100,000 any more); "Double freight" makes them worth 50 % more */ const pay = (u.sh ?? 0) * RT.shardValue * (b.research?.[u.team]?.fracht ? 1.5 : 1); b.money[u.team] += pay; b.st.income[u.team] += pay; b.st.smug[u.team]++; b.st.smugPay[u.team] += pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
+    if (WEAPONS[u.w]?.smug) { /* Bene 19.12.2026: only the diamond shards pay (no flat 100,000 any more); "Double freight" makes them worth 50 % more */ const pay = (u.sh ?? 0) * RT.shardValue * (b.research?.[own(u)]?.fracht ? 1.5 : 1); b.money[own(u)] += pay; b.st.income[own(u)] += pay; b.st.smug[own(u)]++; b.st.smugPay[own(u)] += pay; ev.push({ k: "bounty", team: u.team, own: u.own, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }
@@ -1002,7 +1021,7 @@ export function rtStep(b, ev = []) {
 export function rtPreview(b, team, pending = []) {
   const p = {
     ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], methLv: [...b.methLv], shards: [...b.shards], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], silo: [...(b.silo ?? [false, false])], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
-    workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }], qlog: [[...(b.qlog?.[0] ?? [])], [...(b.qlog?.[1] ?? [])]],
+    workers: [...b.workers], spawnY: [...b.spawnY], exitSel: b.money.map((_, i) => b.exitSel?.[i] ?? null), bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: b.queue.map((q) => ({ ...q })), qlog: b.queue.map((_, i) => [...(b.qlog?.[i] ?? [])]),
   };
   p.pv = true; // preview: orders that would write into shared unit objects (tac) only check
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -1050,7 +1069,7 @@ export function rtValid(a) {
   if (a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
-  if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
+  if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && Number.isInteger(a.to) && a.to >= 0 && a.to <= 3;
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
@@ -1062,7 +1081,7 @@ export function rtValid(a) {
 
 /** A log entry for an action, to be applied at `tick` (the server stamps it with its clock + LEAD); null if the action is malformed. */
 export function rtEntry(tick, team, a) {
-  if (!rtValid(a) || (team !== 0 && team !== 1)) return null;
+  if (!rtValid(a) || !Number.isInteger(team) || team < 0 || team > 3) return null;
   const clean = {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),

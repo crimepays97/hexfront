@@ -12,6 +12,7 @@ import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { Q } from './sim.js';
 import { RT, YARD } from './rt.js';
 import { current } from './colors.js';
+import { inYard, toHalf } from './yard-half.js';
 
 const S = Q * WS, frac = (x) => x - Math.floor(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -87,7 +88,7 @@ const COAT = { T: '#e9e9e4', C: '#f6f6f1', D: '#e9e6dc' }, TECH = { T: '#3d4650'
 export function createYardLife({ parent, usc, fx }) {
   const W = RT.w, H = RT.h, m = (col) => mat(col, false);
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sphere = new THREE.Sphere(), _p = new THREE.Vector3();
-  const teams = [0, 1].map(() => ({ g: new THREE.Group(), key: '', lorries: [], lift: null, walkers: [], masts: {} }));
+  const teams = [0, 1, 2, 3].map(() => ({ g: new THREE.Group(), key: '', lorries: [], lift: null, walkers: [], masts: {} }));
   for (const T of teams) parent.add(T.g);
   const X = (team, u) => (team ? W + u : -u), Y = (team, v) => H / 2 + (team ? -v : v);
   const place = (team, o, u, v, du, dv) => { o.position.copy(f2w(X(team, u), Y(team, v), 0)); o.rotation.y = -Math.atan2(team ? -dv : dv, team ? du : -du); };
@@ -98,8 +99,8 @@ export function createYardLife({ parent, usc, fx }) {
    * Once per frame and team. st = { oil: level, chip, lab, sat, gnss, dry, works: { key: ticks left } } as this browser may see it
    * (the hidden enemy yard arrives empty), t = time in ms, me = the viewer's team.
    */
-  function sync(team, st, t, camera, me = 0) {
-    const T = teams[team], key = [current.own, current.enemy, me].join();
+  function sync(pl, st, t, camera, me = 0, duo = false) { // pl: the player, team: his side
+    const team = pl & 1, T = teams[pl]; toHalf(T.g, pl, duo); const key = [current.own, current.enemy, me].join();
     if (T.key !== key) { T.g.clear(); T.lorries = []; T.lift = null; T.walkers = []; T.masts = {}; T.key = key; }
     const any = st.oil > 0 || st.chip || st.lab || st.sat || st.silo || st.meth || Object.keys(st.works || {}).length > 0;
     T.g.visible = any;
@@ -119,7 +120,7 @@ export function createYardLife({ parent, usc, fx }) {
     // drug lab: yellow-green smoke from the chimney of the camper (the same time in both browsers)
     if (st.meth && fx) {
       const n = Math.floor(tt * 5);
-      if (n !== T.methPuff) { T.methPuff = n; fx.kit.puffs(f2w(X(team, YARD.meth.back + 24), Y(team, YARD.meth.side + 34), 205), 2, 26, 8, 30, 2.6, [0.66, 0.78, 0.16], 0.6, fx.CELL.smoke); }
+      if (n !== T.methPuff) { T.methPuff = n; fx.kit.puffs(inYard(T.g, f2w(X(team, YARD.meth.back + 24), Y(team, YARD.meth.side + 34), 205)), 2, 26, 8, 30, 2.6, [0.66, 0.78, 0.16], 0.6, fx.CELL.smoke); }
     }
     // tank lorries: rig (v = -1150) <-> the lane in front of the barracks; they stand while there is no oil left
     const nL = st.oil > 0 ? (st.oil >= 4 ? 2 : 1) : 0;
@@ -131,7 +132,7 @@ export function createYardLife({ parent, usc, fx }) {
       const q = withStops(tt - L.held + i * 17, 74, len, [fill, 120], 3.2), [u, v, du, dv] = track(u0, u1, v0, v1, q.s);
       place(team, L.g, u, v, du, dv);
       L.g.position.y = q.stopped < 0 && !st.dry ? 0.25 * WS * Math.sin(tt * 23 + i) : 0; // it shakes a little while it drives
-      if (fx && q.stopped < 0 && !st.dry && Math.floor(tt * 7 + i) !== L.puff) { L.puff = Math.floor(tt * 7 + i); fx.kit.puffs(f2w(X(team, u - du * 40), Y(team, v - dv * 40), 3), 1, 13, 8, 10, 0.9, [0.66, 0.57, 0.42], 0.4, fx.CELL.dust); }
+      if (fx && q.stopped < 0 && !st.dry && Math.floor(tt * 7 + i) !== L.puff) { L.puff = Math.floor(tt * 7 + i); fx.kit.puffs(inYard(T.g, f2w(X(team, u - du * 40), Y(team, v - dv * 40), 3)), 1, 13, 8, 10, 0.9, [0.66, 0.57, 0.42], 0.4, fx.CELL.dust); }
     });
     // fork lift: chip factory (v = -540) -> stack at the barracks, the crate goes up at one end and down at the other
     if (!st.chip && T.lift) { T.g.remove(T.lift.g); T.lift = null; }

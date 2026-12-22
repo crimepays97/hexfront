@@ -11,7 +11,7 @@ export function waveList(b, team) {
   if (!recs?.length) return [];
   const live = new Map();
   for (const u of b.units) {
-    if (u.team !== team || u.dead || u.home || u.born === undefined) continue;
+    if ((u.own ?? u.team) !== team || u.dead || u.home || u.born === undefined) continue;
     let w = live.get(u.born);
     if (!w) live.set(u.born, w = { ids: [], pts: 0, modes: [0, 0, 0] });
     w.ids.push(u.id); w.pts += tierPoints(u) || 1;

@@ -249,3 +249,5 @@ body:has(#scorebox:not([hidden])) #wspect{top:150px}
 .u-ic .ui-i{display:block}
 #oilbox .rqs .ui-i{display:inline-block;vertical-align:-2px;margin-right:3px}
 #cInc .u-ic{margin-right:0}
+/* V586: two names on each side of the score box (two against two) */
+body.duo #scorebox .sc-nm .nm{font-size:12px;letter-spacing:0;line-height:1.1;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

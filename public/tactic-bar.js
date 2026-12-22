@@ -25,7 +25,7 @@ export function barState(units, selIds, team, tacNext, pend) {
   if (!selIds || !selIds.size) return { kind: 'next', mode: tacNext | 0, n: 0, counts: [0, 0, 0], ids: [], mixed: false };
   const counts = [0, 0, 0], ids = [];
   for (const u of units) {
-    if (!selIds.has(u.id) || u.team !== team || !tacOk(u)) continue;
+    if (!selIds.has(u.id) || (u.own ?? u.team) !== team || !tacOk(u)) continue;
     ids.push(u.id);
     counts[shownMode(u, pend)]++;
   }
@@ -48,7 +48,7 @@ export function modeAction(state, mode) {
 export function rectSelect(units, rect, proj, team, mid = () => 40) {
   const x0 = Math.min(rect.x0, rect.x1), x1 = Math.max(rect.x0, rect.x1), y0 = Math.min(rect.y0, rect.y1), y1 = Math.max(rect.y0, rect.y1), out = [];
   for (const u of units) {
-    if (u.team !== team || u.dead || u.home || u.ghost || u.t === 'wire' || u.cons > 0) continue;
+    if ((u.own ?? u.team) !== team || u.dead || u.home || u.ghost || u.t === 'wire' || u.cons > 0) continue;
     const p = proj(u.x, u.y, mid(u));
     if (p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) out.push(u.id);
   }
@@ -57,7 +57,7 @@ export function rectSelect(units, rect, proj, team, mid = () => 40) {
 
 /** Ctrl+A: every own living unit on the field (the same ones a rectangle over the whole field would take). */
 export function selectAll(units, team) {
-  return units.filter((u) => u.team === team && !u.dead && !u.home && !u.ghost && u.t !== 'wire' && !(u.cons > 0)).map((u) => u.id);
+  return units.filter((u) => (u.own ?? u.team) === team && !u.dead && !u.home && !u.ghost && u.t !== 'wire' && !(u.cons > 0)).map((u) => u.id);
 }
 
 /** Drop ids of units that are gone (dead, home, not in the match any more). Returns true when something was dropped. */
@@ -165,7 +165,7 @@ export function drawTacHeads(ox, units, o) {
   const d = Math.max(7.5, Math.min(13, 3.5 * o.z)); // half the size (Bene 22.12.2026)
   let n = 0;
   for (const u of units) {
-    if (u.team !== o.me || u.dead) continue;
+    if ((u.own ?? u.team) !== o.me || u.dead) continue;
     const m = shownMode(u, o.pend);
     if (!m || o.far(u)) continue;
     const p = o.proj(u.x, u.y, o.air(u) ? 138 : 91);

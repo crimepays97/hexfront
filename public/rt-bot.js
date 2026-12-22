@@ -8,7 +8,7 @@
 //  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
 //  - the Javelin only hurts machines and aircraft, anti-aircraft only aircraft: buy them against what the enemy actually has;
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
-import { maxQueueOf, chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
+import { clampSpawnY, own, sideOf, spawnRange, maxQueueOf, chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
 import { UNITS } from "./sim.js";
 import { bossWaits } from "./houses.js";
 import { cardPrice, chipPrice, placesOf, TIER, unitOpen, unitScrap } from "./rt-cards.js";
@@ -53,7 +53,8 @@ const mobile = (u) => alive(u) && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].imm
 const kindOf = (u) => (u.t === "sol" ? u.w || "none" : u.t);
 
 /** What the bot can see: both armies by kind, where the fronts are, where the enemy mass stands. */
-export function scout(b, team) {
+export function scout(b, player) {
+  const team = sideOf(player); // two against two: the partner's army counts as the own one
   const I = { en: {}, me: {}, enN: 0, meN: 0, enArmor: 0, enAir: 0, enFront: null, meFront: null, enY: [], enFortY: [], clusters: [] };
   for (const u of b.units) {
     if (!mobile(u)) continue;
@@ -97,14 +98,14 @@ function weights(L, I, faction) {
 
 /** Returns the actions the bot orders now; `rnd` gives 0..1; `memo` is the bot's own notebook (not part of the match). */
 export function botPlan(b, team, rnd, level = "easy", memo = {}) {
-  const L = BOT_TUNE[level] ?? BOT_TUNE.easy;
+  const L = BOT_TUNE[level] ?? BOT_TUNE.easy, side = sideOf(team), [y0, y1] = spawnRange(team, b.duo); // team: the player this bot is; y0, y1: where its units may appear
   const I = scout(b, team);
   const out = [];
   let budget = b.money[team];
-  if (bossWaits(b, team)) { const k = b.hz.own.findIndex((o) => o === team); if (k >= 0) out.push({ type: "bossmove", k }); } // the Cartel boss in his hacienda goes to the first house this side holds
+  if (bossWaits(b, team)) { const k = b.hz.own.findIndex((o, i) => o === side && !b.hz.inside.some((s) => s?.k === i)); if (k >= 0) out.push({ type: "bossmove", k }); } // the Cartel boss in his hacienda goes to the first house this side holds
   const period = botPeriod(b);
   // the enemy stands close to the barracks: the army first, no economy now
-  const danger = I.enFront !== null && (team === 0 ? I.enFront.x < L.danger : I.enFront.x > RT.w - L.danger);
+  const danger = I.enFront !== null && (side === 0 ? I.enFront.x < L.danger : I.enFront.x > RT.w - L.danger);
   // economy: a few workers per wave while they pay back quickly and do not eat the army's money
   const start = budget;
   for (let g = 0; g < Math.round(L.hire) && !danger && !b.fac?.[team]?.noWorkers; g++) { // the Cartel hires none
@@ -134,12 +135,12 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   }
   if (b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
-  if (L.spread) out.push({ type: "spawn", y: Math.round(200 + rnd() * (RT.h - 400)) });
+  if (L.spread) out.push({ type: "spawn", y: Math.round(y0 + 200 + rnd() * (y1 - y0 - 400)) });
   else {
-    memo.lane ??= RT.h / 2;
-    const target = I.enY.length >= 3 ? medianY(I.enY, RT.h / 2) : RT.h / 2;
+    memo.lane ??= (y0 + y1) / 2;
+    const target = I.enY.length >= 3 ? medianY(I.enY, RT.h / 2) : (y0 + y1) / 2;
     memo.lane += (target - memo.lane) * 0.5;
-    out.push({ type: "spawn", y: Math.round(memo.lane) });
+    out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo)) });
   }
   budget = Math.min(budget, b.money[team]) * L.spend;
   // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for
@@ -180,7 +181,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
 
 /** What the bot does between the waves (every few seconds): emplacements at its front, air strikes at dense groups (hard). */
 export function botReact(b, team, rnd, level = "easy", memo = {}) {
-  const L = BOT_TUNE[level] ?? BOT_TUNE.easy;
+  const L = BOT_TUNE[level] ?? BOT_TUNE.easy, side = sideOf(team);
   const out = [];
   if (b.over || (!L.forts && !L.strike)) return out;
   const I = scout(b, team);
@@ -189,9 +190,9 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
     // the densest group of enemy ground units within the blast radius of a strike
     let best = null;
     for (const u of b.units) {
-      if (!mobile(u) || u.team === team) continue;
+      if (!mobile(u) || u.team === side) continue;
       let value = 0;
-      for (const e of b.units) if (mobile(e) && e.team !== team && Math.hypot(e.x - u.x, e.y - u.y) < 110) value += cardPrice(kindOf(e));
+      for (const e of b.units) if (mobile(e) && e.team !== side && Math.hypot(e.x - u.x, e.y - u.y) < 110) value += cardPrice(kindOf(e));
       if (best === null || value > best.value) best = { value, x: u.x, y: u.y };
     }
     if (best && best.value >= cardPrice("strike") * 0.9 * L.strikeF) {
@@ -201,13 +202,13 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
     }
   }
   if (L.forts) {
-    const have = b.units.filter((u) => u.team === team && alive(u) && UNITS[u.t].bld && u.t !== "mgx").length;
+    const have = b.units.filter((u) => own(u) === team && alive(u) && UNITS[u.t].bld && u.t !== "mgx").length;
     const zone = fortZone(b, team);
     if (have < L.forts && zone && I.enN >= 4) {
       // armour or aircraft in front: the anti-tank gun (hits aircraft too); otherwise the machine-gun nest, later artillery
       const key = I.enArmor + I.enAir >= 3 ? "pak" : "mg";
       const order = key === "pak" ? ["pak", "mg", "mor"] : ["mg", "pak", "mor"];
-      const x = team === 0 ? zone[1] - 120 : zone[0] + 120;
+      const x = side === 0 ? zone[1] - 120 : zone[0] + 120;
       const y = Math.max(60, Math.min(RT.h - 60, medianY(I.enY, RT.h / 2) + (rnd() - 0.5) * 300));
       for (const k of order) {
         if (money < cardPrice(k) + 100_000 || fortCheck(b, team, { key: k, x, y })) continue;

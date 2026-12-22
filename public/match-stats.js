@@ -12,13 +12,13 @@
 //   b.<karte> bestellt (netto)   s.<karte> an der Kaserne erschienen   f.<karte> Befestigung gesetzt
 //   k.<karte> Abschuesse   d.<karte> Schaden   l.<karte> verloren
 //   m.* (nur in der Summe: Hoechstwert eines Matches, kein Zaehler)
-import { RT } from './rt.js';
+import { RT, own } from './rt.js';
 import { UNIT_CARDS, FORT_CARDS } from './rt-cards.js';
 
 const CARDS = new Set([...UNIT_CARDS, ...FORT_CARDS, 'mgx']);
 const r = (v) => Math.round(v);
 
-/** Flat statistics of one team at the current state of the match. */
+/** Flat statistics of one player at the current state of the match (one against one: of a side). */
 export function flatStats(b, team) {
   const st = b.st;
   const out = {};
@@ -27,7 +27,7 @@ export function flatStats(b, team) {
   const by = {};
   for (const [k, c] of Object.entries(st.byCard[team] ?? {})) by[k] = { ...c };
   for (const u of b.units) {
-    if (u.team !== team || !u.card) continue;
+    if (own(u) !== team || !u.card) continue;
     const c = (by[u.card] ??= { dmg: 0, kills: 0, lost: 0 });
     const s = b.stat[u.id];
     if (s) { c.dmg += s.dmg; c.kills += s.kills; }
@@ -65,7 +65,11 @@ export function flatStats(b, team) {
 }
 
 /** Both teams of a match: [flat team 0, flat team 1]. */
-export const matchStats = (b) => [flatStats(b, 0), flatStats(b, 1)];
+export const matchStats = (b) => [0, 1].map((side) => {
+  const flat = flatStats(b, side);
+  if (b.duo) for (const [k, v] of Object.entries(flatStats(b, side + 2))) if (k !== 'g.time') flat[k] = (flat[k] ?? 0) + v; // two against two: the partners together
+  return flat;
+});
 
 /** Keys whose total is the highest value of one match, not the sum. */
 const MAX_KEYS = ['g.dmg', 'g.kills', 'g.income', 'g.units', 'g.oilmade', 'g.lost'];

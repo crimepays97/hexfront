@@ -2,7 +2,7 @@
 // table, and for 20 s the ground burns out (Bene 22.12.2026; materials in nuke-look.js). Looks only: sim.js decides when it goes off and whom it hurts.
 import * as THREE from 'three';
 import { DT, NUKE, nukeFront } from './sim.js';
-import { sitePos, YARD_SCALE } from './rt.js';
+import { DUO, sitePos, YARD_SCALE } from './rt.js';
 import { drawMissile, SHAFT } from './base-silo.js';
 import { parts } from './model-parts.js';
 import { f2w, KIT, WS } from './models3d.js';
@@ -28,8 +28,8 @@ const UP = 3.2, PUFFS = 16, climb = (t) => 420 * t * t + 90 * t; // field units 
 const PUFF = new THREE.IcosahedronGeometry(1, 1);
 /** The missile that rises out of the silo of the side that gave the order (Bene 22.12.2026, V585): fire, a column of smoke. All a function of the time since the order. */
 function launch(n, facs, kit) {
-  const g = new THREE.Group(), body = new THREE.Group(), P = parts(kit), at = sitePos(n.team, 'silo'), dir = n.team ? -1 : 1, k = YARD_SCALE * kit / WS;
-  drawMissile(P, 0, 0, 0, 116, facs?.[n.team] ?? 'aegis'); P.flush(body, () => new THREE.MeshLambertMaterial({ vertexColors: true })); body.scale.setScalar(YARD_SCALE);
+  const g = new THREE.Group(), body = new THREE.Group(), P = parts(kit), duo = n.own !== undefined, at = sitePos(n.own ?? n.team, 'silo', duo), dir = n.team ? -1 : 1, size = YARD_SCALE * (duo ? DUO.size : 1), k = size * kit / WS;
+  drawMissile(P, 0, 0, 0, 116, facs?.[n.own ?? n.team] ?? 'aegis'); P.flush(body, () => new THREE.MeshLambertMaterial({ vertexColors: true })); body.scale.setScalar(size);
   const cone = (r, h, c, o) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r * k * WS, h * k * WS, 12, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = Math.PI; m.userData.h = h * k * WS; return m; };
   const fire = [cone(9, 74, '#ff8a2a', 0.85), cone(5, 44, '#fff0b0', 1)], smoke = PERF.on ? [] : Array.from({ length: PUFFS }, () => new THREE.Mesh(PUFF, new THREE.MeshLambertMaterial({ color: 0xcfc6b6, transparent: true, depthWrite: false })));
   g.position.copy(f2w(at.x + dir * SHAFT.x * k, at.y, 0)); g.add(body, ...fire, ...smoke);

@@ -10,6 +10,7 @@ import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { Q } from './sim.js';
 import { RT } from './rt.js';
 import { current } from './colors.js';
+import { inYard, toHalf, yardY } from './yard-half.js';
 
 const S = Q * WS;
 const HIPZ = 8.4, HIPY = 1.08, KNEEZ = 4.5, ANK = 1.0, L1 = HIPZ - KNEEZ, L2 = KNEEZ - ANK, SHY = 2.45, SHZ = 14.2, LA = 3.4, LF = 3.3; // the measures of the soldier's body (model-soldier.js)
@@ -96,7 +97,7 @@ function buildProps(n, m, team) {
 export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
   const usc = unitScale * CREW_SCALE;
   const W = RT.w, H = RT.h, m = (col) => mat(col, false);
-  const teams = [0, 1].map(() => ({ g: new THREE.Group(), men: [], props: null, n: -1, key: '' }));
+  const teams = [0, 1, 2, 3].map(() => ({ g: new THREE.Group(), men: [], props: null, n: -1, key: '' }));
   for (const T of teams) parent.add(T.g);
   let seat = 0; // which team the viewer plays: his own colour is current.own
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sphere = new THREE.Sphere(), _p = new THREE.Vector3();
@@ -104,7 +105,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
   const lightMat = new THREE.SpriteMaterial({ map: glare, transparent: true, depthWrite: false });
 
   function make(team, i) {
-    const job = JOBS[i % JOBS.length], j = Math.floor(i / JOBS.length), look = job === 'boss' ? { ...LOOKS[(j * 2 + 1) % LOOKS.length], D: team === seat ? current.own : current.enemy } : LOOKS[(i * 3 + j) % LOOKS.length];
+    const pl = team; team &= 1; const job = JOBS[i % JOBS.length], j = Math.floor(i / JOBS.length), look = job === 'boss' ? { ...LOOKS[(j * 2 + 1) % LOOKS.length], D: team === seat ? current.own : current.enemy } : LOOKS[(i * 3 + j) % LOOKS.length];
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const wear = (col) => m(col === '#4a5238' ? look.C : col === '#2a2e30' ? '#4d4a44' : col); // the soldier's olive kit in the colour of the vest, his dark pack as a grey tool bag
     const d = buildSoldier({ g: body, mat: wear, S, sh: { T: look.T, C: look.C, D: look.D }, armed: false, weapon: '' });
@@ -113,7 +114,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     const chest = d.up.children[0], tool = new THREE.Group(); chest.add(tool);
     const kind = { pick: 'pick', shovel: 'shovel', carry: 'crate', weld: 'torch', hammer: 'hammer', boss: 'board' }[job];
     if (kind) { const c = collector(S); TOOLS[kind](c); c.flush(tool, m); }
-    const w = { team, i, j, job, g, d, tool, s1: hsh(i, 1), s2: hsh(i, 2), hits: -1, spark: 0 };
+    const w = { team, pl, i, j, job, g, d, tool, s1: hsh(i, 1), s2: hsh(i, 2), hits: -1, spark: 0 };
     if (job === 'barrow') w.barrow = barrow(g, m);
     if (job === 'weld') { w.light = new THREE.Sprite(lightMat); w.light.scale.setScalar(5 * S); tool.add(w.light); w.light.position.set(4 * S, -1 * S, 0); }
     return w;
@@ -142,7 +143,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
   // his place and his way, the single joints are not drawn. That is 1 draw call per man instead of about 15.
   let farNow = false;
   const pose = (w, mv, a, b, t, s1, s2, aim, gv) => { w.d.lod = farNow; if (farNow) poseSoldier(w.d, mv, 0, 0, t, s1, s2, false, gv || 0); else poseSoldier(w.d, mv, a, b, t, s1, s2, aim, gv, 0, undefined, -1); };
-  const dustAt = (w, x, y, n, size) => { if (fx) fx.kit.puffs(f2w(x, y, 4), n, size, 14, 16, 0.7, [0.62, 0.55, 0.45], 0.5, fx.CELL.dust); };
+  const dustAt = (w, x, y, n, size) => { if (fx) fx.kit.puffs(inYard(teams[w.pl].g, f2w(x, y, 4)), n, size, 14, 16, 0.7, [0.62, 0.55, 0.45], 0.5, fx.CELL.dust); };
 
   // ----- the jobs: tt = seconds, each returns nothing and poses the man -----
   const ACT = {
@@ -156,7 +157,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
       grip2(w, mix(mix(3.4, 0.4, k), 4.6, low), mix(mix(9.4, 15.6, k), 8.6, low), 0.5, mix(mix(0.75, -0.35, k), 0.92, low), mix(mix(0.6, 1, k), -0.42, low), -0.25, 3.2);
       w.d.hd.rotation.z = -0.25 * low + 0.2 * k;
       if (w.hits < 0) w.hits = hits;
-      if (hits > w.hits) { w.hits = hits; const x = fx_(w.team, u - 8), y = fy_(w.team, v); if (picks.length < 60) picks.push({ x, y }); dustAt(w, x, y, 2, 9); if (fx) fx.kit.debris(f2w(x, y, 9), 2, 70, 110, [0.5, 0.48, 0.45], 1.8); }
+      if (hits > w.hits) { w.hits = hits; const x = fx_(w.team, u - 8), y = fy_(w.team, v); if (picks.length < 60) picks.push({ x, y: yardY(teams[w.pl].g, y, H) }); dustAt(w, x, y, 2, 9); if (fx) fx.kit.debris(inYard(teams[w.pl].g, f2w(x, y, 9)), 2, 70, 110, [0.5, 0.48, 0.45], 1.8); }
     },
     shovel(w, tt) { // digs into the heap, lifts, throws it over his shoulder side
       const [u, v] = PILE(w.j), sd = w.j & 1 ? 1 : -1, T = 2.5 + 0.7 * w.s1, p = frac(tt / T + w.s2);
@@ -207,7 +208,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
       hand(w, -1, 3.4, 8.2, -2.2, -0.4, -0.5, -1);
       d.hd.rotation.z = on ? -0.3 : 0.12;
       const fl = on ? 0.55 + 0.45 * hsh(Math.floor(tt * 28), w.i) : 0; w.light.visible = on; w.light.scale.setScalar((4 + 7 * fl) * S); // the glare of the arc flickers
-      if (on && fx && Math.floor(tt * 14) !== w.spark) { w.spark = Math.floor(tt * 14); fx.kit.sparks(f2w(fx_(w.team, u + 7), fy_(w.team, v), 15), 2, 130, 90, 0.35); }
+      if (on && fx && Math.floor(tt * 14) !== w.spark) { w.spark = Math.floor(tt * 14); fx.kit.sparks(inYard(teams[w.pl].g, f2w(fx_(w.team, u + 7), fy_(w.team, v), 15)), 2, 130, 90, 0.35); }
     },
     hammer(w, tt) { // holds a piece on the bench and hammers it: four blows, then he turns it over
       const u = 500, v = BENCH(w.j) + 25, T = 3.6 + 0.8 * w.s1, p = frac(tt / T + w.s2), blows = p < 0.72;
@@ -218,7 +219,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
       hand(w, 1, mix(5.2, 3.2, upK), mix(9.6, 14.6, upK), 2.0, -0.6, -0.2, 1); toolAt(w, mix(5.2, 3.2, upK), mix(9.6, 14.6, upK), 2.0, mix(0.95, 0.25, upK), mix(-0.3, 0.97, upK), 0);
       hand(w, -1, 5.0, 9.0, -1.6 + (blows ? 0 : 0.8 * Math.sin((p - 0.72) / 0.28 * Math.PI)), -0.5, -0.5, -1);
       w.d.hd.rotation.z = -0.28;
-      const n = Math.floor((tt / T + w.s2) * 4); if (blows && n !== w.spark && b > 0.9) { w.spark = n; if (fx) fx.kit.sparks(f2w(fx_(w.team, u + 11), fy_(w.team, v - 4), 22), 1, 90, 60, 0.2); }
+      const n = Math.floor((tt / T + w.s2) * 4); if (blows && n !== w.spark && b > 0.9) { w.spark = n; if (fx) fx.kit.sparks(inYard(teams[w.pl].g, f2w(fx_(w.team, u + 11), fy_(w.team, v - 4), 22)), 1, 90, 60, 0.2); }
     },
     boss(w, tt) { // the foreman: clipboard in his left hand, looks round, writes, now and then points at something
       const u = 475 + (w.j % 7) * 38, side = w.j & 1 ? 1 : -1, v = side * 200, T = 9 + 3 * w.s1, p = frac(tt / T + w.s2), yaw = 0.7 * Math.sin(tt * 0.31 + w.i);
@@ -248,11 +249,11 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
   /**
    * Called every frame per team: n workers, t = time in ms, camera = the scene camera (workers out of sight are not posed).
    */
-  function sync(team, n, t, camera, me = 0) {
-    const T = teams[team], key = current.own + current.enemy + me; seat = me;
+  function sync(pl, n, t, camera, me = 0, duo = false) { // pl: the player, team: his side
+    const team = pl & 1, T = teams[pl]; toHalf(T.g, pl, duo); const key = current.own + current.enemy + me; seat = me;
     if (T.key !== key) { for (const w of T.men) T.g.remove(w.g); T.men.length = 0; T.key = key; }
     while (T.men.length > n) T.g.remove(T.men.pop().g);
-    while (T.men.length < n) { const w = make(team, T.men.length); T.men.push(w); T.g.add(w.g); }
+    while (T.men.length < n) { const w = make(pl, T.men.length); T.men.push(w); T.g.add(w.g); }
     if (T.n !== n) { if (T.props) { T.g.remove(T.props); T.props.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } T.props = null; T.n = n; if (n) { T.props = buildProps(n, m, team); T.props.position.copy(f2w(team ? W : 0, H / 2, 0)); T.g.add(T.props); } }
     if (!n) return;
     let seen = true;

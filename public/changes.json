@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "zwei-gegen-zwei",
+      "status": "test",
+      "version": 586,
+      "created": "2026-12-22T14:00:00+01:00",
+      "updated": "2026-12-22T14:00:00+01:00",
+      "theme": "Modus",
+      "icon": "👥",
+      "title": "2 gegen 2",
+      "what": "Vier Spieler, zwei Seiten. Zwei Partner teilen sich eine Basis, jeder hat seine Hälfte, sein Geld, seine Fraktion und 20 Bestellplätze.",
+      "try": "Hauptmenü, 2 gegen 2, den Link an Freunde schicken oder leere Plätze mit Bots füllen, alle auf Bereit. Den Spawn-Pfeil über die Mitte ziehen: Er bleibt an der Mitte stehen.",
+      "why": "Bene (22.12.2026).",
+      "details": [
+        "Zählt in keiner Statistik und nicht für den Rang (von der KI gewählt).",
+        "Verlässt ein Mensch das Spiel, übernimmt kein Bot (von der KI gewählt).",
+        "Die Balance ist noch nicht gemessen."
+      ],
+      "commits": []
+    },
+    {
       "id": "raketensilo",
       "status": "test",
       "version": 585,

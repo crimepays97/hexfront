@@ -736,7 +736,7 @@ export function buildCity(city) {
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, qq / RING_STEPS, col); }
           rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.6, it.hb.position.z + f.sz); rg.sp.visible = true;
         } else rg.sp.visible = false;
-        const bsn = hz.boss && me !== null && me !== undefined ? hz.boss[me] : null, crown = crownFor(k, flagG);
+        const bsn = hz.boss && me !== null && me !== undefined ? [hz.boss[me], hz.boss[me + 2]].find((o) => o?.k === k) /* two against two: the partner's too */ : null, crown = crownFor(k, flagG);
         crown.visible = !!(bsn && bsn.k === k && !c.dead);
         if (crown.visible) crown.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 1.7, it.hb.position.z + f.sz);
         const zn = showRing ? zoneFor(k, hz, '#' + (tk === me ? FM.own : FM.foe).color.getHexString()) : zoneOf.get(k);
