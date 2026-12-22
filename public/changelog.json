@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 590,
+      "date": "2026-12-22",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "gfx", "de": "Sieben neue Bilder im Hauptmenü, nachgestellt nach bekannten Fotos und Filmszenen.", "en": "Seven new pictures in the main menu, modelled on well-known photos and film scenes." },
+        { "k": "chg", "cat": "gfx", "de": "Fraktionswahl: La Familia steht jetzt vor ihrer Hacienda bei Tag, wie auf den Karten.", "en": "Faction choice: La Familia now stands at its hacienda by day, as on the cards." }
+      ]
+    },
+    {
       "v": 589,
       "date": "2026-12-22",
       "live": false,
