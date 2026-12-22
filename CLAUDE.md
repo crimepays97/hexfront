@@ -37,6 +37,22 @@ Weiteres:
 - Das Testsystem hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
 - `VERSION` in `src/game-room.ts` hochzählen wie bisher, auf `staging`.
 
+## Neues ins Spiel: erst durchdenken, dann einpassen, dann fertig machen (seit 22.12.2026, Ben, gilt für Bene, Ben und jede KI)
+
+Das Spiel ist schon sehr umfangreich. Neues muss in diese Umgebung passen. „Ich glaube, das wäre besser“ reicht nicht. Lieber an einem Abend ein fertiges Feature als zehn halbe.
+
+**Gilt nicht für Backend-Aufgaben** (Abschnitt „Backend-Aufgaben“ oben): weder Gespräch noch Feature-Blatt noch Sperre.
+
+Kommt eine neue Idee (Einheit, Gebäude, Effekt, Regel, Oberfläche), baut die KI **nicht** sofort, sondern:
+
+1. **Sie fragt, eine Frage je Nachricht, mit freier Antwort (keine Knöpfe):** In welcher Partie hat dir das gefehlt? Welche Entscheidung trifft der Spieler dadurch anders? Das hier macht fast dasselbe (vorher im Code suchen): warum nicht das verbessern? Wie kontert der Gegner das? Was wird dadurch unübersichtlicher oder überflüssig? Woran sehen wir im Test, dass es gut ist?
+2. **Sie widerspricht, wo es Grund gibt.** Dünne Antworten bekommen eine Nachfrage mit Beispiel. Am Ende steht ein Urteil: bauen, in Vorhandenes einbauen, auf die Ideenliste, lassen.
+3. **Vor dem Bau:** Wie lösen erfolgreiche Spiele das? Welche Effekte, Modelle, Töne gibt es schon (Explosion, Rauch, Feuer nicht neu erfinden)? Passen die Werte zu den anderen Einheiten desselben Tiers? Dazu `docs/regeln/neue-mechanik.md`. Alles in `docs/features/<karten-id>.md`, die Antworten des Menschen wörtlich. Die KI erfindet keine Antworten.
+4. **Ein Feature zur Zeit.** Neue Ideen währenddessen kommen als Zeile in `docs/ideen.md`, gebaut wird erst das laufende fertig.
+5. **Schleifen vor dem Push:** lokal ansehen, mit dem Menschen nachbessern (Aussehen, Ton, Spielgefühl, Balance), seine Sätze dazu ins Blatt. Gepusht wird ein fertiges Feature, nicht jeder Zwischenstand.
+
+**Die Sperre (`tools/push-gate.mjs`, Hook in `.claude/settings.json`):** Ein Push auf `staging` geht nur durch, wenn (1) der Mensch genau diesen Stand lokal angesehen hat, (2) hoechstens ein neues Feature (eine neue Karte) dabei ist und (3) dessen Feature-Blatt ausgefuellt ist (Vorlage `docs/features/_vorlage.md`). Nach dem Ansehen haelt die KI fest, was der Mensch **selbst** gesagt hat: `node tools/push-gate.mjs looked "<seine Saetze>" --port <dev-port>`. Die KI erfindet diese Saetze nie, umgeht die Sperre nicht und aendert sie nur mit Bens Wort.
+
 ## Vor jedem Push auf `staging`: erst fragen, ob lokal angesehen werden soll (seit 19.12.2026, Ben, gilt für Bene, Ben und jede KI)
 
 Eine KI pusht nie von sich aus auf `staging`, auch nicht nach grünen Tests und auch nicht, wenn die Arbeit „fertig“ aussieht. Vorher stellt sie dem Menschen genau **eine Frage mit zwei Knöpfen** (in Claude Code: `AskUserQuestion` oder der Knopf des Abschluss-Kastens; ohne Knöpfe: zwei klar benannte Antworten):
