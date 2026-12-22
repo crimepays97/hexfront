@@ -13,14 +13,15 @@ SCENES.aegis = () => {
   A.ridge(scene, -150, 14, '#4f7f78', 180); A.ridge(scene, -118, 9, '#5d8c80', 180, 20);
   for (let i = 0; i < 9; i++) A.turbine(scene, -70 + i * 16 + R(-3, 3), -95 - (i % 3) * 14, 17 + (i % 2) * 3, '#eef3f2', R(0, 6));
   for (let i = 0; i < 6; i++) { const p = A.box(scene, 6, 0.3, 3, '#1d3552', 30 + i * 7, 1.2, -60 - (i % 2) * 5, 0); p.rotation.z = -0.35; }
-  // V580: every unit whole in the upper part of the card, two soldiers beside the logo
-  A.fire(scene, V(20, 0, -46), 1.6); A.smoke(scene, V(20, 1, -46), { n: 14, r: 2.6, h: 20, op: 0.7 }); A.boom(scene, V(27, 1.5, -56), 2.4);
-  const mas = A.pic(scene, 'mas', 0.36, 24, { ang: 0.12, ex: { rc: 0.7, ta: 0.12 } }), mz = at(mas, 6.3, 3.0); A.flash(scene, mz, fwd(0.12), 1.6, '#ffe2a0');
-  const kol = A.pic(scene, 'kol', 0.80, 43, { ang: 0.25, ex: { rc: 0.5, ta: 0.25 } }); A.flash(scene, at(kol, 4.5, 2.4), fwd(0.25), 1.2, '#ffe2a0');
-  A.pic(scene, 'dro', 0.68, 25, { y: 3.9, ang: 0.25, mv: 100, ex: { rc: 0.2 } }); A.pic(scene, 'bmb', 0.27, 60, { y: 11, ang: 0.2, mv: 100 });
-  const s1 = A.pic(scene, 'sol', 0.16, 7.7, { ang: 0.15, w: 'ak', ex: { tg: 1, rc: 0.35 } }), s2 = A.pic(scene, 'sol', 0.74, 8.2, { ang: 0.95, w: 'ak', ex: { tg: 1, rc: 0.35 } });
-  shoot(scene, s1, { f: 1.3, up: 1.5, to: V(30, 6, -30), s: 0.35, n: 1 }); shoot(scene, s2, { f: 1.3, up: 1.5, to: V(20, 1.6, 46), s: 0.35, n: 0 });
-  return { scene, cam: A.stage(), grade: { tint: '#7fffe0', tintA: 0.22, bloom: 0.2 } };
+  // the Mastodon as the hero: infantry on all sides, Cobras and bombers above it in formation (technology, order, air power)
+  const cam = A.stage(1.9, 0.29, 1000);
+  A.smoke(scene, V(26, 1, -50), { n: 14, r: 2.6, h: 22, op: 0.6 }); A.boom(scene, V(24, 1.5, -56), 2.2);
+  A.pic(scene, 'mas', 0.5, 16.5, { ang: 1.22, ex: { rc: 0, ta: 1.22 } });
+  for (const [x, z, a, w] of [[0.16, 8.6, 1.0, 'ak'], [0.84, 8.6, 1.9, 'ak'], [0.27, 12, 1.1, 'jav'], [0.76, 12, 1.8, 'snp'], [0.12, 15, 1.1, 'gl'], [0.89, 15, 1.7, 'ak'], [0.22, 21, 1.2, 'ak'], [0.80, 21, 1.6, 'ak']]) A.pic(scene, 'sol', x, z, { ang: a, w, mv: 60, ex: { tg: w === 'ak' ? 1 : 0, rc: 0 } });
+  A.pic(scene, 'dro', 0.22, 24, { y: 6.3, ang: 1.0, mv: 100 }); A.pic(scene, 'dro', 0.79, 24, { y: 6.3, ang: 2.1, mv: 100 });
+  A.pic(scene, 'bmb', 0.5, 52, { y: 17, ang: 1.5, mv: 100 }); A.pic(scene, 'bmb', 0.36, 66, { y: 17.5, ang: 1.5, mv: 100 }); A.pic(scene, 'bmb', 0.64, 66, { y: 17.5, ang: 1.5, mv: 100 });
+  for (const x of [-5, 5]) A.smoke(scene, V(x, 0.3, 8), { n: 6, r: 1.5, h: 1.2, color: '#cfc4a0', op: 0.4, drift: x > 0 ? 2 : -2 });
+  return { scene, cam, grade: { tint: '#7fffe0', tintA: 0.22, bloom: 0.2 } };
 };
 
 /* ---------- more helpers ---------- */
@@ -37,16 +38,17 @@ SCENES.krasny = () => {
   A.ground(scene, { base: '#44352b', dark: '#1d1511', rough: 0.3 });
   A.sprite(scene, A.glowTex, V(30, 8, -110), 120, '#ff8a30', 0.8); A.sprite(scene, A.glowTex, V(30, 8, -110), 26, '#fff0b0', 1);
   A.ridge(scene, -140, 12, '#2a120c', 180);
-  for (let i = 0; i < 7; i++) { const x = -60 + i * 20 + R(-4, 4), z = -85 - (i % 3) * 12, d = A.derrick(scene, x, z, 20 + (i % 2) * 6); const fl = V(x + 7, 20 + (i % 2) * 6, z); A.fire(scene, fl, 3.2); A.smoke(scene, fl.clone().add(V(0, 3, 0)), { n: 12, r: 4, h: 40, op: 0.75, drift: 5 }); }
+  for (const i of [0, 1, 4, 5, 6]) { const x = -56 + i * 20 + R(-4, 4), z = -85 - (i % 3) * 12, d = A.derrick(scene, x, z, 20 + (i % 2) * 6); const fl = V(x + 7, 20 + (i % 2) * 6, z); A.fire(scene, fl, 3.2); A.smoke(scene, fl.clone().add(V(0, 3, 0)), { n: 12, r: 4, h: 40, op: 0.75, drift: 5 }); }
   for (let i = 0; i < 5; i++) { const b = A.box(scene, 6, 5, 6, '#2a2220', -50 + i * 26, 0, -70, 0); }
-  // V580: every unit whole in the upper part of the card, two soldiers beside the logo
-  A.boom(scene, V(27, 1.5, -56), 2.4); A.smoke(scene, V(27, 1, -56), { n: 14, r: 3, h: 24, op: 0.8 });
-  const zr = A.pic(scene, 'zar', 0.41, 21, { ang: 0.15, ex: { rc: 0.8, ta: 0.15 } }), zm = at(zr, 4.8, 2.5); A.flash(scene, zm, fwd(0.15), 1.3, '#ffc060');
-  A.pic(scene, 'bab', 0.80, 34, { ang: 0.3 }); for (let i = 0; i < 5; i++) A.trail(scene, V(11 + i * 0.3, 3.6, -9), V(9 + i * 2.4, 11 + i * 1.6, -44), { n: 22, r: 0.16, op: 0.5 });
-  A.pic(scene, 'vos', 0.50, 24, { y: 4.0, ang: 0.25, mv: 100, ex: { rc: 0.2 } });
-  const fl = A.pic(scene, 'sol', 0.16, 7.7, { ang: 0.2, w: 'flame', ex: { tg: 1, rc: 0.3 } }); jet(scene, at(fl, 1.7, 1.35), V(1.0, 1.0, 16.5), 0.1, 7, 0.34);
-  const re = A.pic(scene, 'sol', 0.74, 8.2, { ang: 0.95, w: 'rek0', ex: { tg: 1, rc: 0.35 } }); shoot(scene, re, { f: 1.3, up: 1.5, to: V(20, 1.6, 46), s: 0.35, n: 0, col: '#ffb860' });
-  return { scene, cam: A.stage(), grade: { tint: '#ff8a40', tintA: 0.3, bloom: 0.28 } };
+  // the Lobster burns the way clear, behind it the K2-Volga has raised its rocket (oil, fire, brute force)
+  const cam = A.stage(4.8, 0.19, 1000);
+  A.sprite(scene, A.glowTex, V(6, 9, -100), 90, '#ff7a28', 0.7);
+  A.pic(scene, 'vol', 0.66, 29, { ang: 0.3, ex: { er: 1 } });
+  const lob = A.pic(scene, 'lob', 0.35, 18, { ang: 0.68, ex: { ta: 0.68 } });
+  jet(scene, at(lob, 5.9, 2.2), at(lob, 12, 1.1), 0.2, 9, 0.7);
+  A.pic(scene, 'vos', 0.27, 27, { y: 6.6, ang: 0.8, mv: 100 });
+  for (const x of [-9, -4.5, 6]) A.smoke(scene, V(x, 0.4, 6), { n: 6, r: 1.8, h: 1.6, color: '#6a3a20', op: 0.4, drift: 1 });
+  return { scene, cam, grade: { tint: '#ff8a40', tintA: 0.3, bloom: 0.28 } };
 };
 
 SCENES.cartel = () => {
@@ -60,15 +62,14 @@ SCENES.cartel = () => {
   for (let i = 0; i < 6; i++) A.box(scene, 2.2, 3.2, 0.4, '#2a1410', 18 + i * 4.2, 0, -64.6);
   for (let i = 0; i < 9; i++) A.palm(scene, -50 + i * 13 + R(-3, 3), -58 - (i % 3) * 9, 9 + (i % 4) * 2, R(-0.25, 0.25));
  
-  // V580: every unit whole in the upper part of the card, two soldiers beside the logo
-  A.boom(scene, V(-24, 1.5, -56), 2.2);
-  const nar = A.pic(scene, 'nar', 0.45, 18, { ang: 0.3, mv: 100, ex: { rc: 0.2 } }); A.smoke(scene, V(-4.6, 0.4, 7.5), { n: 8, r: 1.3, h: 1.4, color: '#c9a574', op: 0.55, drift: -2 }); A.tracer(scene, at(nar, 1, 2.4, 0.4), V(30, 6, -30), '#ffe9a0', 0.03);
-  const sh = A.pic(scene, 'shm', 0.80, 35, { ang: 0.3, ex: { rc: 0.6, ta: 0.3 } }); A.flash(scene, at(sh, 4.4, 2.2), fwd(0.3), 1.2, '#ffd890');
-  A.pic(scene, 'hal', 0.66, 25, { y: 3.9, ang: 0.25, mv: 100, ex: { rc: 0.2 } });
-  const u1 = A.pic(scene, 'sol', 0.16, 7.7, { ang: 0.15, w: 'uzi', ex: { tg: 1, rc: 0.4 } }), u2 = A.pic(scene, 'sol', 0.77, 8.2, { ang: 0.95, w: 'uzi', ex: { tg: 1, rc: 0.4 } });
-  shoot(scene, u1, { f: 1.3, up: 1.5, to: V(30, 6, -30), s: 0.35, n: 1, col: '#ffcc66' }); shoot(scene, u2, { f: 1.3, up: 1.5, to: V(20, 1.6, 46), s: 0.35, n: 0, col: '#ffcc66' });
-  for (let i = 0; i < 70; i++) bill(scene, V(R(-14, 14), R(3, 16), R(-14, 8)));
-  return { scene, cam: A.stage(), grade: { tint: '#ff7a50', tintA: 0.28, bloom: 0.3 } };
+  // close-up: the boss and his Sicarios in front of the black car, money in the air (power, arrogance, menace)
+  const cam = A.stage(1.45, 0.205, 1250);
+  A.sprite(scene, A.glowTex, V(3, 7, -60), 60, '#ff9a60', 0.6);
+  A.pic(scene, 'bsv', 0.60, 14.2, { ang: 0.72 }); A.pic(scene, 'sol', 0.46, 4.7, { ang: 1.45, w: 'bos', ex: { tg: 0, rc: 0 } });
+  for (const [x, z, a] of [[0.19, 5.9, 1.2], [0.87, 6.0, 1.95], [0.10, 9.0, 1.0]]) A.pic(scene, 'sol', x, z, { ang: a, w: 'sic', ex: { tg: 0, rc: 0 } });
+  A.pic(scene, 'hal', 0.26, 34, { y: 4.1, ang: 0.6, mv: 100 }); A.pic(scene, 'nar', 0.31, 25, { ang: 0.9 });
+  for (let i = 0; i < 46; i++) bill(scene, V(R(-5, 5), R(1.6, 6), R(4, 16))); for (let i = 0; i < 30; i++) bill(scene, V(R(-9, 9), R(2, 9), R(-14, 4)));
+  return { scene, cam, grade: { tint: '#ff7a50', tintA: 0.28, bloom: 0.3 } };
 };
 
 SCENES.freedom = () => {
@@ -81,13 +82,18 @@ SCENES.freedom = () => {
   wall(scene, -22, -48, 9, 5, '#6e5d46'); wall(scene, -9, -52, 7, 7, '#7a6850'); wall(scene, 18, -50, 10, 4.5, '#6e5d46'); A.box(scene, 8, 6, 7, '#7a6850', -34, 0, -60);
   for (const [x, z] of [[-22, -47.4], [-9, -51.4], [18, -49.4]]) A.box(scene, 1.4, 1.6, 0.3, '#1a130d', x, 1.6, z);
   flag(scene, -4, -34, 9, '#d8382f'); flag(scene, 26, -42, 7, '#d8382f');
-  // V580: every unit whole in the upper part of the card, two soldiers beside the logo
-  A.boom(scene, V(27, 1.5, -56), 2.4); A.smoke(scene, V(27, 1, -56), { n: 14, r: 2.6, h: 22, op: 0.8 });
-  const pk = A.pic(scene, 'pkr', 0.42, 21, { ang: 0.15, ex: { rc: 0.5 } }); A.flash(scene, at(pk, 3.8, 2.4, 0.8), fwd(0.15), 1.1, '#ffd890');
-  const tc = A.pic(scene, 'tec', 0.80, 29, { ang: 0.3, mv: 100, ex: { rc: 0.2 } }); A.flash(scene, at(tc, 1.6, 3.2), fwd(0.25), 1.1, '#ffd890');
-  A.pic(scene, 'dhe', 0.62, 25, { y: 4, ang: 0.25, mv: 100, ex: { rc: 0.2 } });
-  const ml = A.pic(scene, 'sol', 0.20, 7.9, { ang: 0.35, w: 'mol', ex: { tg: 1, rc: 0.4 } }); void ml;
-  const gu = A.pic(scene, 'sol', 0.75, 8.2, { ang: 0.95, w: 'gue', ex: { tg: 1, rc: 0.35 } }); shoot(scene, gu, { f: 1.3, up: 1.5, to: V(20, 1.6, 46), s: 0.35, n: 0 });
-  return { scene, cam: A.stage(), grade: { tint: '#ffb070', tintA: 0.28, bloom: 0.24 } };
+  // the uprising: the rider lifts his fist against the sun, behind him his people and what they built themselves (pride, defiance)
+  const cam = A.stage(1.0, 0.37, 1080), HILL = (x, z) => Math.max(0, 2.3 * Math.cos(Math.min(1.57, Math.abs(z - 2) / 8.5)) * (0.75 + 0.25 * Math.cos(x * 0.25)));
+  { const g = new THREE.PlaneGeometry(90, 28, 60, 28); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, HILL(p.getX(i), p.getZ(i) + 2) - 0.05); g.computeVertexNormals(); const m = new THREE.Mesh(g, A.lam('#94794e')); m.position.z = 2; m.receiveShadow = true; scene.add(m); }
+  A.sprite(scene, A.glowTex, V(-4, 34, -110), 95, '#ffce80', 0.9); A.sprite(scene, A.glowTex, V(-4, 34, -110), 34, '#fff4d0', 1);
+  const on = (k, fx, dist, o) => A.pic(scene, k, fx, dist, { y: HILL((fx - 0.5) * 900 * dist / 1080, 26 - dist), ...o });
+  const ri = A.pic(scene, 'sol', 0.40, 7.0, { ang: 2.3, w: 'gur', ex: { tg: 0, rc: 0 } }); A.raise(ri, 1, [0.08, 1, -0.12], [0.02, 1, 0.05]);
+  for (const [x, z, a, w, up] of [[0.11, 15, 1.2, 'gue', 1], [0.20, 17, 1.3, 'mol', 0], [0.28, 16, 1.5, 'gue', 1], [0.64, 17, 1.7, 'gue', 1], [0.92, 17, 2.0, 'rkt', 0]]) { const o = on('sol', x, z, { ang: a, w, ex: { tg: 0, rc: 0 } }); if (up) A.raise(o, 1, [0.1, 1, -0.1]); }
+  on('tec', 0.17, 23, { ang: 1.0 }); on('pkr', 0.79, 25, { ang: 2.2 });
+  A.pic(scene, 'dhe', 0.80, 28, { y: 7.6, ang: 2.5, mv: 100 });
+  // the tunnel: one of them climbs out of the ground right beside the rider
+  A.pic(scene, 'tun', 0.80, 9.6, { ang: 1.75 }); { const m = A.pic(scene, 'sol', 0.80, 9.4, { y: -0.55, ang: 1.75, w: 'gue', ex: { tg: 0, rc: 0 } }); A.raise(m, 1, [0.3, 1, -0.4], [0.2, 1, 0]); }
+  flag(scene, -6.4, 5, 7.2, '#d8382f'); flag(scene, 4.6, 4, 7.8, '#d8382f');
+  return { scene, cam, grade: { tint: '#ffb070', tintA: 0.28, bloom: 0.24 } };
 };
 

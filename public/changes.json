@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "fraktions-szenen-eigen",
+      "status": "test",
+      "version": 581,
+      "created": "2026-12-24T13:00:00+01:00",
+      "updated": "2026-12-24T13:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🎬",
+      "title": "Fraktionswahl: eigenes Bild je Fraktion",
+      "what": "Terra Firma: der Mastodon, umgeben von Infanterie, Cobras und Bombern. La Familia: Nahaufnahme vom Boss mit Sicarios vor dem schwarzen Wagen. Krasny Vektor: Lobster mit Flammenstrahl, dahinter der K2-Volga mit aufgerichteter Rakete. Nunca Voltar: Reiter mit erhobener Faust, daneben klettert ein Guerillero aus dem Tunnel.",
+      "try": "Spiel gegen den Bot starten und die Fraktionswahl ansehen.",
+      "why": "Bene (22.12.2026): die Bilder waren alle nach demselben Schema aufgebaut.",
+      "details": [
+        "Motive von Bene vorgegeben, Kamera, Aufstellung und Licht von der KI gewählt"
+      ],
+      "commits": []
+    },
+    {
       "id": "fraktions-szenen-ausschnitt",
       "status": "test",
       "version": 580,
