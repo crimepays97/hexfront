@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 const ROOT = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const BACKEND = new Set(["public/admin-page.html", "public/changes.json", "public/messprotokoll.json", "src/admin-ext.ts"]);
 const exempt = (f: string) =>
-  /^(test|docs|tools)\//.test(f) || /\.md$/i.test(f) || BACKEND.has(f) || f === "public/changelog.json";
+  /^(test|docs|tools|\.claude)\//.test(f) || f === ".gitignore" || /\.md$/i.test(f) || BACKEND.has(f) || f === "public/changelog.json";
 
 function git(args: string[]): string | null {
   try {
