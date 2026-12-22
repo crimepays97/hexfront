@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "kategorie-tasten-609",
+     "status": "test",
+     "stufe": "klein",
+     "version": 609,
+     "created": "2026-12-23T01:30:00+01:00",
+     "updated": "2026-12-23T01:30:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "⌨️",
+     "title": "Kategorie-Taste wechselt nur das Menü",
+     "what": "Die Wahltasten nach einer Kategorie (Zahlen über den Karten) sind entfernt: Die Taste öffnet nur das Menü. Gehaltene belegte Tasten bewegen die Kamera nicht mehr.",
+     "try": "Einheiten auf 1, Gebäude auf 2 legen und im Match mehrmals abwechselnd drücken.",
+     "why": "Fehlermeldung von Bene (23.12.2026): 1 bildete manchmal einen Hoodlum aus.",
+     "details": [
+      "Karten bestellt man per Klick oder mit einer eigenen Taste je Karte."
+     ],
+     "commits": []
+    },
+    {
      "id": "tastenmenue-608",
      "status": "test",
      "stufe": "klein",

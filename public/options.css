@@ -60,10 +60,7 @@ html:root body:has(#start) :is(#tools #optBox,#tools #gfxBox,#tools #langBox,#to
 #optwin :is(.km-card,.km-cat):hover{border-color:#ffd98e}
 #optwin :is(.km-card,.km-cat).on{border:2px solid #ffd98e;box-shadow:0 0 0 2px rgba(255,217,142,.35),0 0 14px rgba(255,217,142,.5)}
 #optwin .km-help{margin:12px 0 0;font-size:13px;opacity:.7}
-/* the bound key on a card in a match, and the numbers after a category key */
+/* the bound key on a card in a match */
 #bars [data-hk]{position:relative}
 html:root body [data-hk]::after{content:attr(data-hk);position:absolute;top:2px;right:2px;z-index:4;min-width:14px;padding:1px 4px;font:700 11px/1.3 Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#1a1206;background:#f3ead2;border-radius:3px;pointer-events:none}
-body[data-hk-arm="units"] #hotbar{counter-reset:hk}body[data-hk-arm="build"] #yardbar{counter-reset:hk}body[data-hk-arm="forts"] #fortbar{counter-reset:hk}body[data-hk-arm="tac"] #tacbar{counter-reset:hk}
-html:root body[data-hk-arm="units"] #hotbar :is([data-card],[data-build])::before,html:root body[data-hk-arm="build"] #yardbar [data-build]::before,html:root body[data-hk-arm="forts"] #fortbar [data-card]::before,html:root body[data-hk-arm="tac"] #tacbar [data-card]::before{counter-increment:hk;content:counter(hk,hk-pick)!important;display:grid!important;position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:none!important;z-index:5;width:28px!important;height:28px!important;margin:-14px 0 0 -14px!important;translate:none;place-items:center;font:700 16px Bahnschrift,'Segoe UI',system-ui,sans-serif!important;color:#1a1206!important;background:#ffd98e!important;border-radius:50%!important;opacity:1!important;pointer-events:none}
 html:root body #optwin #gfxBtn{display:none!important}
-@counter-style hk-pick{system:fixed;symbols:'1' '2' '3' '4' '5' '6' '7' '8' '9' '0' 'T' 'U' 'I' 'O';suffix:''}

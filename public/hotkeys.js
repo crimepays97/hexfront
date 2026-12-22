@@ -129,10 +129,7 @@ function paint() {
 }
 
 // ---------- in a match ----------
-/** After a category key: the keys for its 1st to 14th card (the labels are the counter style hk-pick in options.css). */
-const PICK = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((d) => 'Digit' + d).concat('KeyT', 'KeyU', 'KeyI', 'KeyO');
-let ctx = null, armed = null, armT = 0;
-const disarm = () => { armed = null; clearTimeout(armT); delete document.body.dataset.hkArm; };
+let ctx = null;
 const current = () => presetsOf(loadKeys(), ctx.faction() ?? 'aegis').cur.map;
 const elOf = (id) => { const [kind, k] = id.split(':'), bar = { u: 'hotbar', b: 'yardbar', f: 'fortbar', t: 'tacbar' }[kind]; return document.querySelector(`#${bar} [${kind === 'b' ? 'data-build' : 'data-card'}="${k}"]`) ?? (kind === 'b' ? document.querySelector(`#hotbar [data-build="${k}"]`) : null); }; // the worker card stands at the front of the units bar
 const reveal = (cat) => { if (ui2Active()) ui2Tab(CATS.findIndex((c) => c[0] === cat)); };
@@ -148,18 +145,12 @@ function press(id, e) {
 export function mountHotkeys(c) {
   ctx = c;
   addEventListener('keydown', (e) => {
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.repeat || MODS.test(e.code) || !ctx.live()) return;
-    const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (armed) {
-      const n = PICK.indexOf(e.code.replace('Numpad', 'Digit'));
-      if (n >= 0) { stop(); const el = document.querySelectorAll(`#${CATS.find((x) => x[0] === armed)[1]} :is([data-card],[data-build])`)[n]; disarm(); el?.dispatchEvent(new MouseEvent(e.altKey ? 'contextmenu' : 'click', { bubbles: true, cancelable: true, shiftKey: e.shiftKey })); return; }
-      if (e.code === 'Escape') { stop(); disarm(); return; }
-      disarm();
-    }
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || e.ctrlKey || e.metaKey || MODS.test(e.code) || !ctx.live()) return;
     const map = current(), id = Object.keys(map).find((k) => map[k] === e.code);
     if (!id) return;
-    stop();
-    if (id.startsWith('c:')) { armed = id.slice(2); reveal(armed); document.body.dataset.hkArm = armed; armT = setTimeout(disarm, 4000); }
+    e.preventDefault(); e.stopImmediatePropagation(); // also for a held key: the repeats must not reach the camera or the strategy modes
+    if (e.repeat) return;
+    if (id.startsWith('c:')) reveal(id.slice(2)); // a category key only opens its menu, it never orders (Bene 23.12.2026)
     else press(id, e);
   }, true);
 }
