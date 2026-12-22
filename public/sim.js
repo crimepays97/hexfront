@@ -98,7 +98,7 @@ export const UNITS = {
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   // DARIA-2 (Tier III, Terra Firma, draft: only in the unit wiki and the duel simulator, docs/features/daria-2.md): four Tomahawks one after the other, each follows its target.
   // look: sees only 1200 itself (x FOG_SIGHT); first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
-  dar: { fuel: 4, c: 620_000, hp: 800, d: 400, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 500, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 100, inner: 40, edge: 0.4, speed: 700, z: 40, back: 20 } },
+  dar: { fuel: 4, c: 620_000, hp: 800, d: 250, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 500, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
   // HUM-R (Tier II, Terra Firma only, after an up-armoured Humvee with a remote weapon station, Bene 22.12.2026): the Tigr's numbers with 100 more health and half the oil; card 320,000.
   hmr: { fuel: 1.5, c: 300_000, hp: 500, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1550, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
@@ -1824,10 +1824,10 @@ function cruiseStep(b, u, d, dt, ev) {
   if (e && dist <= d.r && dist >= d.min) {
     u.er = Math.min(1, (u.er ?? 0) + dt / M.raise);
     if (u.er >= 1 && !(u.cd > 0)) {
-      const a = u.a ?? (u.team === 1 ? PI : 0), x0 = u.x - dcos(a) * M.back, y0 = u.y - dsin(a) * M.back, T = Math.max(0.4, dist / M.speed);
+      const a = u.a ?? (u.team === 1 ? PI : 0), x0 = u.x - dcos(a) * M.back, y0 = u.y - dsin(a) * M.back, T = Math.max(0.2, dist / M.speed);
       u.cd = d.cd;
-      (b.rockets ??= []).push({ x1: e.x, y1: e.y, tg: e.id, t: 0, T, dm: d.d, splash: M.splash, inner: M.inner, edge: M.edge, team: u.team, src: u.id });
-      ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: M.z, T, cruise: 1, team: u.team, src: u.id });
+      (b.rockets ??= []).push({ x1: e.x, y1: e.y, tg: e.id, t: 0, T, dm: d.d, splash: M.splash, inner: M.inner, edge: M.edge, all: 1, team: u.team, src: u.id });
+      ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: M.z, z1: UNITS[e.t].air ? UNITS.vos.pods.z : 6, T, cruise: 1, team: u.team, src: u.id });
       if (--u.ms <= 0) { u.load = u.loadT = M.load; delete u.tg; }
     }
     return true;

@@ -42,6 +42,12 @@ describe('DARIA-2', () => {
     g.run(5);
     expect(g.shots.length).toBeGreaterThan(0);
   });
+  it('fires at aircraft too and hurts them', () => {
+    const f = field([['vos', 1400]]);
+    f.run(8);
+    expect(f.shots.length).toBeGreaterThan(0);
+    expect(f.them[0].hp).toBeLessThan(f.them[0].mh);
+  });
   it('cannot fire below its minimum range and sees only 1200 itself', () => {
     const f = field([['kol', 500]]);
     f.run(5);

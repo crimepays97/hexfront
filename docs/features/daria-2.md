@@ -14,11 +14,11 @@ Ablauf: Ziel in Reichweite, anhalten, vier Stützen ausfahren, Rohre in 2,5 s au
 | Preis | 650.000 $ + 60 Chips | 600.000 $ | 530.000 $ + 40 Chips | 1.200.000 $ + 100 Chips | 400.000 $ |
 | Leben | 800 | 800 | 1200 | 900 | 750 |
 | Reichweite | 750 bis 1700 | bis 1550 | bis 1000 | 750 bis 2100 | 750 bis 1750 |
-| Schaden | 4 × 400 | 16 × 50, gestreut | 400 alle 3,5 s | 1000 alle 20 s | 120 alle 5,33 s |
-| Umkreis | 100 (voll bis 40, Rand 40 %) | 100 | klein | 600 | 250 |
+| Schaden | 4 × 250 (V604) | 16 × 50, gestreut | 400 alle 3,5 s | 1000 alle 20 s | 120 alle 5,33 s |
+| Umkreis | 50 (voll bis 20, Rand 40 %) | 100 | klein | 600 | 250 |
 | Tempo | 50 | 70 | 70 | 40 | steht |
 
-Dazu: Panzerung 10 und Durchschlag 10 wie jede Tier-III-Einheit, Öl 4/s, nur Bodenziele, Flug 700/s (auf volle Reichweite 2,4 s), 5 Bestellplätze.
+Dazu: Panzerung 10 und Durchschlag 10 wie jede Tier-III-Einheit, Öl 4/s, Boden- und Luftziele (seit V604), Flug 2100/s (auf volle Reichweite 0,8 s), 5 Bestellplätze.
 
 Die Chips wiegen schwerer als der Preis: Die Chipfabrik von Terra Firma liefert nur die Hälfte (`MODS.aegis.chipMul` 0,5 in `public/factions.js`).
 
@@ -42,14 +42,16 @@ Gerechnet mit dem Duell-Simulator in einer Kopie des Spiels, freies Feld ohne H�
 Folgerung: Im offenen Panzerkampf ist dasselbe Geld in Kampfpanzern besser angelegt. DARIA-2 lohnt sich gegen Stellungen, Raketenwerfer und leichte Fahrzeuge. Nicht geprüft: Kämpfe zwischen Häusern, ganze Partien, echte Spieler.
 
 ## Spielertext
-- **DE:** Mobiler Werfer für vier Tomahawk-Raketen. Hält an, richtet die Rohre auf und trifft einzelne Bodenziele auf große Entfernung. Wehrlos unter 750, gegen Luftangriffe und beim Nachladen.
-- **EN:** Mobile launcher for four Tomahawk missiles. Stops, raises its tubes and hits single ground targets at long range. Defenceless below 750, against aircraft and while reloading.
+- **DE:** Mobiler Werfer für vier Tomahawk-Raketen. Hält an, richtet die Rohre auf und trifft einzelne Ziele am Boden und in der Luft auf große Entfernung. Wehrlos unter 750 und beim Nachladen.
+- **EN:** Mobile launcher for four Tomahawk missiles. Stops, raises its tubes and hits single targets on the ground and in the air at long range. Defenceless below 750 and while reloading.
 
 ## Stark und schwach gegen
 - **Stark gegen:** Babushka, Artillerie und Panzerabwehr, Jeeps, einzelne schwere Fahrzeuge vor der eigenen Panzerlinie.
-- **Schwach gegen:** K2-Volga (reicht 400 weiter), Hubschrauber und Bomber, alles, was näher als 750 kommt, billige Massen (eine Rakete auf einen Hoodlum mit 80 Leben ist verschwendet).
+- **Schwach gegen:** K2-Volga (reicht 400 weiter), alles, was näher als 750 kommt, billige Massen (eine Rakete auf einen Hoodlum mit 80 Leben ist verschwendet).
 
 ## Entscheidungen
+**V604, von Bene nach dem ersten Testen (ersetzt die Werte oben):** Raketentempo verdreifacht (2100), 250 Schaden je Rakete, weniger Streuung, auch gegen Luftziele. Als Streuung hat die KI den Einschlag-Umkreis gelesen: 50 statt 100 (voll bis 20). Die Probekämpfe unten gelten für die alten Werte.
+
 **Von Bene:** Name, Tier III, Fraktion, Tomahawk. Stand V602: „erstmal so einbauen, wie sie ist“, nur Einheiten-Wiki und Duell-Simulator; Werte werden nach dem Testen abgestimmt. Die drei Fragen unten sind dafür vorläufig mit A umgesetzt (von der KI gewählt).
 
 **Offen, drei Fragen.** Du kannst Vorschläge mischen oder etwas Eigenes schreiben, dann unter Sonstiges.

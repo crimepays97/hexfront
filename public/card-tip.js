@@ -95,7 +95,7 @@ const DESC = {
     hal: 'Hubschrauber aus bestochenem Militär: schnell, MG-Salven gegen Boden und Luft.',
     hmr: 'Gepanzerter Geländewagen mit ferngesteuertem MG auf dem Dach: trifft Boden- und Luftziele, braucht wenig Öl.',
     tgr: 'Allzweck-Jeep mit MG auf dem Dach: trifft Boden- und Luftziele.',
-    dar: 'Mobiler Werfer für vier Tomahawk-Raketen: hält an, richtet die Rohre auf und trifft einzelne Bodenziele aus großer Ferne. Wehrlos unter 750, gegen Luft und beim Nachladen.',
+    dar: 'Mobiler Werfer für vier Tomahawk-Raketen: hält an, richtet die Rohre auf und trifft einzelne Ziele am Boden und in der Luft aus großer Ferne. Wehrlos unter 750 und beim Nachladen.',
     vol: 'Scud-Werfer: richtet die Rakete auf und schlägt aus großer Ferne ein. Unter 750 kann er nicht feuern.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
@@ -153,7 +153,7 @@ const DESC = {
     hal: 'Helicopter from bribed military: fast, machine-gun salvos against ground and air.',
     hmr: 'Armoured off-roader with a remote machine gun on the roof: hits ground and air targets, needs little oil.',
     tgr: 'All-round jeep with a roof machine gun: hits ground and air targets.',
-    dar: 'Mobile launcher for four Tomahawk missiles: stops, raises its tubes and hits single ground targets at long range. Defenceless below 750, against aircraft and while reloading.',
+    dar: 'Mobile launcher for four Tomahawk missiles: stops, raises its tubes and hits single targets on the ground and in the air at long range. Defenceless below 750 and while reloading.',
     vol: 'Scud launcher: raises its missile and strikes from far away. It cannot fire below 750.',
     gl: 'Area damage: blows tight infantry groups apart.',
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
@@ -222,7 +222,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
       row(t.dmg, `${M.n} × ${fmt(s.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(s.dmg, l)} (${t.radius} ${fmt(M.splash, l)})`, undefined, 'splash') +
       up(t.hp, 'hp') + armor() + pen() + up(t.range, 'range') + row(de ? 'Mindestreichweite' : 'Minimum range', fmt(UNITS.dar.min, l), undefined, 'range') + row(de ? 'Abstand / Nachladen' : 'Between / reload', `${fmt(s.cd, l)} ${t.s} / ${fmt(M.load, l)} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') +
-      row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'nur Boden, Fahrzeuge und Stellungen zuerst' : 'ground only, vehicles and emplacements first', undefined, 'ground') + chips();
+      row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'Boden und Luft, Fahrzeuge und Stellungen zuerst' : 'ground and air, vehicles and emplacements first', undefined, 'ground') + chips();
   }
   if (key === 'bab') { // no gun: the numbers of its salvo
     const de = l === 'de', R = UNITS.bab.rockets;

@@ -25,9 +25,9 @@
    "id": "daria-2-probe",
    "status": "test",
    "stufe": "klein",
-   "version": 602,
+   "version": 604,
    "created": "2026-12-22T23:14:00+01:00",
-   "updated": "2026-12-22T23:14:00+01:00",
+   "updated": "2026-12-22T23:22:57+01:00",
    "theme": "Einheiten",
    "icon": "🚀",
    "title": "DARIA-2 im Einheiten-Wiki und Duell-Simulator",
@@ -38,6 +38,8 @@
     "Alle Werte sind von der KI gewählt und noch nicht abgestimmt.",
     "Vorläufig wie im Entwurf empfohlen: eigene Sicht 1200, Raketen nicht abwehrbar, Fahrzeuge und Stellungen zuerst.",
     "Von der KI gewählt: Flugbahn, Trefferfläche, Aufbau im Vorführraum, Abschussgeräusch wie beim Stinger.",
+    "V604 (Bene): Raketen dreimal so schnell, 250 Schaden, auch gegen Luft, weniger Streuung.",
+    "Von der KI gewählt: Streuung = Einschlag-Umkreis, jetzt 50 statt 100.",
     "Offen: Kauf im Spiel kommt erst nach der Abstimmung (dann Stufe neu)."
    ],
    "commits": []
