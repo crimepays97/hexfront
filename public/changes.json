@@ -24,6 +24,61 @@
    "commits": []
   },
     {
+     "id": "kategorie-tasten-609",
+     "status": "test",
+     "stufe": "klein",
+     "version": 609,
+     "created": "2026-12-23T01:30:00+01:00",
+     "updated": "2026-12-23T01:30:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "⌨️",
+     "title": "Kategorie-Taste wechselt nur das Menü",
+     "what": "Die Wahltasten nach einer Kategorie (Zahlen über den Karten) sind entfernt: Die Taste öffnet nur das Menü. Gehaltene belegte Tasten bewegen die Kamera nicht mehr.",
+     "try": "Einheiten auf 1, Gebäude auf 2 legen und im Match mehrmals abwechselnd drücken.",
+     "why": "Fehlermeldung von Bene (23.12.2026): 1 bildete manchmal einen Hoodlum aus.",
+     "details": [
+      "Karten bestellt man per Klick oder mit einer eigenen Taste je Karte."
+     ],
+     "commits": []
+    },
+    {
+     "id": "tastenmenue-608",
+     "status": "test",
+     "stufe": "klein",
+     "version": 608,
+     "created": "2026-12-23T01:00:00+01:00",
+     "updated": "2026-12-23T01:00:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "⌨️",
+     "title": "Tastenmenü aufgeräumt",
+     "what": "Fraktions-Logos statt Namen, Mülleimer statt „Alle Tasten leeren“, ohne die Beschriftung „Preset“ und ohne den Hinweis ganz unten.",
+     "try": "Optionen → Tastenbelegung öffnen.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Die Namen stehen noch als Hinweis beim Draufzeigen."
+     ],
+     "commits": []
+    },
+    {
+     "id": "tasten-frei",
+     "status": "test",
+     "stufe": "klein",
+     "version": 607,
+     "created": "2026-12-23T00:30:00+01:00",
+     "updated": "2026-12-23T00:30:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "⌨️",
+     "title": "Alle Tasten frei belegbar",
+     "what": "Die Sperre „gehört dem Spiel“ ist weg. Liegt eine Kamera-, Modus-, Pause- oder Chat-Taste auf einer Karte, gilt im Match die eigene Belegung; der Mapper sagt, was sie ersetzt. Die Tasten werden so angezeigt, wie sie auf der Tastatur stehen (z. B. Z).",
+     "try": "Unter Optionen → Tastenbelegung einer Einheit W geben, gegen den Bot spielen und W drücken.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Frei bleiben Esc (bricht ab) und Umschalt, Strg, Alt (Umschalt = 5, Alt = 1 zurück).",
+      "Eine neu belegte Kamerataste bewegt die Kamera dann nicht mehr; Maus und übrige Tasten bleiben."
+     ],
+     "commits": []
+    },
+    {
      "id": "balance-606",
      "status": "test",
      "stufe": "mittel",
