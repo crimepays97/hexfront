@@ -10,6 +10,7 @@ function arm(o, i, dir, fore = dir) {
 }
 /** Where the hand of an arm is in the world. */
 const hand = (o, i) => { const v = V(0, 0, 0); let n = 0; o.dyn.arms[i].e.traverse((m) => { if (!m.isMesh || !m.geometry?.attributes?.position) return; const p = m.geometry.attributes.position; let lo = 1e9; for (let j = 0; j < p.count; j++) lo = Math.min(lo, p.getY(j)); for (let j = 0; j < p.count; j++) if (p.getY(j) < lo + 0.004) { v.add(V(p.getX(j), p.getY(j), p.getZ(j)).applyMatrix4(m.matrixWorld)); n++; } }); return v.divideScalar(n || 1); };
+Object.assign(H, { arm, hand }); // also for hero-defs5.js
 const mesh = (scene, g, col, p, o = {}) => { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: col, ...o })); m.position.copy(p); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
 const bottle = (scene, p, col = '#2f6b3a') => { mesh(scene, new THREE.CylinderGeometry(0.07, 0.07, 0.34, 8), col, p.clone().add(V(0, 0.12, 0))); mesh(scene, new THREE.CylinderGeometry(0.028, 0.04, 0.2, 8), col, p.clone().add(V(0, 0.38, 0))); };
 const bill = (scene, p, s = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34 * s, 0.15 * s), new THREE.MeshLambertMaterial({ color: R(0, 1) < 0.5 ? '#5fae6a' : '#8cc98c', emissive: '#1c3a20', side: THREE.DoubleSide })); m.position.copy(p); m.rotation.set(R(0, 3), R(0, 3), R(0, 3)); scene.add(m); };
@@ -18,9 +19,9 @@ const bill = (scene, p, s = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeom
 SC.cartel11 = () => { fac('#3b3b44');
   const scene = A.base([[0, '#160b30'], [0.28, '#4a1f60'], [0.44, '#c04a72'], [0.54, '#ff9050'], [0.62, '#ffcf7a'], [1, '#2a1a12']], '#a8606a', 70, 420, '#ffb070', V(40, 34, 60), ['#ffc8c0', '#4a2c20', 1.0]);
   sunI(scene, 1.7, '#ffb888'); A.ground(scene, { base: '#a3825a', dark: '#6a4c30', rough: 0, size: 900 }); A.ridge(scene, -330, 46, '#4a1c3a', 700);
-  const K = 0.068, w = new THREE.Group(), nop = new Proxy({}, { get: () => () => {} }), mats = new Map(); // K: world units per unit of the building kit
-  const { buildHq, parts } = window.__site; buildHq('cartel', { P: parts(K), g: w, A: '#c9a24a', tm: 0, S: K, mat: (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true } : { color: c })).get(c), fx: nop, machine: () => {} });
-  w.rotation.y = -Math.PI / 2; w.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(w); // the house at the back, the pool towards the camera
+  const K = 0.068, KIT = 0.0115, w = new THREE.Group(), nop = new Proxy({}, { get: () => () => {} }), mats = new Map(); // K: world units per unit of the building kit; KIT: its size in the game (the grain of the high-quality mode needs it)
+  const { buildHq, parts } = window.__site; buildHq('cartel', { P: parts(KIT), g: w, A: '#c9a24a', tm: 0, S: KIT, mat: (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true } : { color: c })).get(c), fx: nop, machine: () => {} });
+  w.scale.setScalar(K / KIT); w.rotation.y = -Math.PI / 2; w.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(w); A.BASES.push(w); // the house at the back, the pool towards the camera
   const P = (x, y, z = 0) => V(-y * K, z * K, x * K); // the estate's own frame (x to the gate, y along the house) -> world
   const guest = (x, y, a, wp, arms = [], o = {}) => { const p = P(x, y, 2.4), m = soldier(scene, p.x, p.z, a, wp, { y: p.y, ex: { tg: 0, rc: 0 }, ...o }); arms.forEach((q, i) => q && arm(m, i, ...q)); return m; };
   const UP = [[0.15, 1, 0.25]], UPL = [[0.15, 1, -0.25]], TOAST = [[0.7, 0.35, 0.1], [0.5, 1, 0]], HIP = [[-0.25, -1, -0.5], [0.3, -0.6, 0.7]];

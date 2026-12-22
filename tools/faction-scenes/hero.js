@@ -5,10 +5,19 @@ import { current } from './colors.js';
 import { makeCity } from './city.js';
 import { buildCity } from './city3d.js';
 import { RT } from './rt.js';
-import { f2w } from './models3d.js';
+import { f2w, buildWreck } from './models3d.js';
+import { HQ } from './perf.js';
+import { hqSet } from './hq-tex.js';
+import { hqGround } from './hq-ground.js';
+import { hqBases } from './hq-base.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+// The scenes are rendered in the high-quality mode of the game only (Bene 22.12.2026). Of its effects (hq-fx) these four change the surfaces; the others need a running match.
+const SURFACES = ['sky-env', 'pbr', 'glass', 'facade-depth'];
+localStorage.setItem('wf_hqfx_off', JSON.stringify(['contact', 'dyn-light', 'lamps', 'house-damage', 'town-life', 'dust', 'oil', 'smoke', 'blast', 'unit-life', 'heat', 'sunrays', 'dof', 'lens', 'grade', 'aa']));
+const { hqFxAttach, hqFxSet, hqFxFrame, hqFxCosts } = await import('./hq-fx/index.js');
 
 const q = new URLSearchParams(location.search);
-let W = +q.get('w') || 1920, H = +q.get('h') || 1080;
+let [W, H] = window.__size || [+q.get('w') || 1920, +q.get('h') || 1080]; // __size: the small cards of the unit bar (cards.mjs)
 const rnd = (() => { let s = 12345; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
 const R = (a, b) => a + (b - a) * rnd();
 
@@ -66,7 +75,9 @@ const trail = (scene, a, b, { n = 30, r = 0.35, color = '#d8d2c8', op = 0.55, he
 };
 
 /* ---------- unit placing ---------- */
-let CUR_SCENE = null;
+const UNITS = new Map(), WRECKS = { children: [] }, GROUNDS = [], BASES = []; // what the high-quality mode dresses, emptied for every scene
+/** A burnt-out wreck of the game. */
+function wreckOf(scene, k, { x = 0, y = 0, z = 0, ang = 0, s = 1, seed = 0.3 } = {}) { const g = buildWreck(k, seed); g.position.set(x, y, z); g.rotation.y = -ang; g.scale.multiplyScalar(s); g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(g); WRECKS.children.push(g); g.updateMatrixWorld(true); return g; }
 function place(scene, k, { x = 0, y = 0, z = 0, ang = 0, w = '', s = 1, ex = {}, mv = 0, lk = 0, st = 0, t = 1000, n = 40 } = {}) {
   const o = buildUnit(k, false, false, true, w), u = { t: k, ang, ta: ang, rc: 0, lk, st, ...ex };
   if (mv) { o.mv = mv; o.dist = 30; o.acc = 0; }
@@ -74,10 +85,15 @@ function place(scene, k, { x = 0, y = 0, z = 0, ang = 0, w = '', s = 1, ex = {},
   o.group.rotation.y = -ang; o.group.position.set(x, y, z); o.group.scale.multiplyScalar(s);
   o.group.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   scene.add(o.group); o.group.updateMatrixWorld(true);
-  o.box = new THREE.Box3().setFromObject(o.group);
+  o.box = new THREE.Box3().setFromObject(o.group); UNITS.set(u, o);
   return o;
 }
 
+/** Takes triangles out of a finished model: `out(top, middle)` gets the highest point and the middle of each in the world. */
+function prune(root, out) {
+  root.updateMatrixWorld(true); const v = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)], c = V(0, 0, 0);
+  root.traverse((m) => { if (!m.isMesh || m.isInstancedMesh) return; const g = m.geometry.clone(), p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, keep = []; for (let i = 0; i < n; i += 3) { const id = [0, 1, 2].map((k) => (ix ? ix.getX(i + k) : i + k)); id.forEach((j, k) => v[k].fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld)); c.copy(v[0]).add(v[1]).add(v[2]).divideScalar(3); if (!out(Math.max(v[0].y, v[1].y, v[2].y), c)) keep.push(...id); } g.setIndex(keep); g.clearGroups(); m.geometry = g; });
+}
 /* ---------- environment pieces ---------- */
 function skyTex(stops) {
   const c = document.createElement('canvas'); c.width = 16; c.height = 512; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
@@ -89,7 +105,9 @@ function ground(scene, { base = '#b8975c', dark = '#8a6d3e', size = 400, rough =
   g.globalAlpha = 1; const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(size / 14, size / 14); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size, 80, 80), new THREE.MeshLambertMaterial({ map: t })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
   const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, (Math.sin(x * 0.11) * Math.cos(y * 0.09) * 0.5 + Math.sin(x * 0.31 + y * 0.2) * 0.18) * rough * Math.min(1, Math.hypot(x, y - 100) / 25)); }
-  m.geometry.computeVertexNormals(); scene.add(m); return m;
+  m.geometry.computeVertexNormals(); scene.add(m);
+  m.material.onBeforeCompile = (sh) => { sh.vertexShader = 'varying vec3 vDW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDW = (modelMatrix * vec4(position, 1.0)).xyz / 5.25;'); sh.fragmentShader = 'varying vec3 vDW;\n' + sh.fragmentShader; }; // 5.25: the scale of the town in the scenes
+  GROUNDS.push(hqGround(m.material)); return m;
 }
 const rock = (scene, x, z, s = 1, col = '#7a6a54') => { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), lam(col)); m.position.set(x, s * 0.45, z); m.scale.set(1.3, 0.8, 1); m.rotation.y = R(0, 6); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
 const ridge = (scene, z, h, col, w = 120, x = 0) => { const sh = new THREE.Shape(); sh.moveTo(-w, 0); for (let i = 0; i <= 24; i++) { const px = -w + (i / 24) * 2 * w; sh.lineTo(px, h * (0.55 + 0.45 * Math.sin(i * 1.7 + z) * Math.cos(i * 0.6)) * (0.5 + 0.5 * Math.sin(i * 0.37 + 1))); } sh.lineTo(w, 0); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: col, fog: true })); m.position.set(x, 0, z); scene.add(m); return m; };
@@ -126,13 +144,53 @@ function base(skyStops, fogCol, fogNear, fogFar, sunCol, sunPos, hemi) {
 }
 function camera(pos, look, fov = 46) { const c = new THREE.PerspectiveCamera(fov, W / H, 0.1, 900); c.position.copy(pos); c.lookAt(look); return c; }
 
+/* ---------- only for the pictures of the faction choice (render.mjs) ---------- */
+const LENS = { f: 965, hz: 0.225 };
+/** Level camera at height h (z 26) with a shifted lens: the horizon sits at hz of the picture height, f = focal length in pixels. Call it before pic(). */
+function stage(h = 2.7, hz = 0.225, f = 965) { LENS.f = f; LENS.hz = hz; const full = 2 * (1 - hz) * H, c = new THREE.PerspectiveCamera(2 * Math.atan(full / 2 / f) * 180 / Math.PI, W / full, 0.1, 600); c.setViewOffset(W, full, 0, full - H, W, H); c.position.set(0, h, 26); c.lookAt(0, h, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(true); return c; }
+/** Raises an arm of a soldier (0 = right, 1 = left) after he was posed: dir and fore = upper arm and forearm in his own directions (forward, up, right). */
+function raise(o, i, dir = [0.1, 1, 0], fore = dir) { const a = (o.dyn || o).arms[i], dn = V(0, -1, 0), d = V(...dir).normalize(); a.s.quaternion.setFromUnitVectors(dn, d); a.e.quaternion.setFromUnitVectors(dn, V(...fore).normalize().applyQuaternion(a.s.quaternion.clone().invert())); o.group.updateMatrixWorld(true); }
+/** Puts a unit at a place in the picture: fx = 0..1 across, d = distance from the camera. */
+const SEEN = [];
+function pic(scene, k, fx, d, o = {}) { const u = place(scene, k, { s: 10, x: (fx - 0.5) * W * d / LENS.f, z: 26 - d, ...o }); SEEN.push([k, u]); return u; }
+/** Where every unit lands in the picture (fractions of width and height): nothing may be cut off. */
+const report = (cam) => SEEN.splice(0).map(([k, u]) => { const b = [9, 9, -9, -9], v = V(0, 0, 0); u.group.traverseVisible((m) => { if (!m.isMesh || m.material?.transparent || !m.geometry?.attributes?.position) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).project(cam); const x = (v.x + 1) / 2, y = (1 - v.y) / 2; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } }); return k + ' x ' + b[0].toFixed(2) + '-' + b[2].toFixed(2) + ' y ' + b[1].toFixed(2) + '-' + b[3].toFixed(2); });
+
+/* ---------- the high-quality mode of the game ---------- */
+const PIC = document.createElement('canvas'), AO = { radius: 0.08 * 5.25, strength: 0.85, clear: 0.92 }; // the values of render3d.js, the radius in the scale of the town
+const HQC = { THREE, renderer, scene: null, camera: null, sun: null, composer: { passes: [{}] }, dyn: WRECKS, units: () => UNITS, following: () => null, skin: () => 'desert', lightParent: new THREE.Group(), anchors: {}, flashLights: [], f2w };
+let hqOn = false;
+async function hqStart(scene) {
+  HQC.scene = scene; HQC.sun = scene.children.find((c) => c.isDirectionalLight);
+  if (hqOn) return;
+  HQ.on = true; if (!await hqSet(true, { anisotropy: renderer.capabilities.getMaxAnisotropy() })) throw new Error('the pictures of the high-quality mode did not load');
+  hqFxAttach(HQC); hqFxSet(true);
+  for (let i = 0; i < 200 && !SURFACES.every((n) => hqFxCosts()[n]?.live); i++) await new Promise((r) => setTimeout(r, 50));
+  const dead = SURFACES.filter((n) => !hqFxCosts()[n]?.live); if (dead.length) throw new Error('high-quality effects missing: ' + dead); hqOn = true;
+}
+/** Draws a scene in the high-quality mode into PIC. */
+async function draw(scene, cam) {
+  await hqStart(scene); HQC.camera = cam;
+  for (const b of BASES) hqBases(b, true); for (const t of GROUNDS) t();
+  scene.traverse((o) => { if (o.isLOD) for (const l of o.levels) if (l.distance > 0) l.distance = 1e9; }); // every house with all its small parts
+  scene.updateMatrixWorld(true); for (let i = 0; i < 120; i++) hqFxFrame({}, i * 16, 0.016, i * 0.016); // the effects dress what is new; the depth of the facades is worked out over some frames
+  PIC.width = W; PIC.height = H; const g = PIC.getContext('2d'); renderer.setRenderTarget(null); renderer.render(scene, cam); g.drawImage(renderer.domElement, 0, 0);
+  // soft shade where things meet, laid over the picture as in the game (GTAOPass, only solid lit bodies)
+  const ao = new GTAOPass(scene, cam, W, H, undefined, { radius: AO.radius, distanceExponent: 1, thickness: 0.6, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false }); ao.output = GTAOPass.OUTPUT.Denoise; ao.renderToScreen = true;
+  ao.copyMaterial.fragmentShader = 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { float a = clamp(texture2D(tDiffuse, vUv).r / ' + AO.clear.toFixed(2) + ', 0.0, 1.0); gl_FragColor = vec4(vec3(pow(mix(1.0, a * a, ' + AO.strength.toFixed(2) + '), 0.4545)), 1.0); }';
+  const hide = ao.overrideVisibility.bind(ao), show = ao.restoreVisibility.bind(ao), sky = scene.background, body = (m) => m && (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.transparent && m.depthWrite && m.visible;
+  ao.overrideVisibility = () => { hide(); scene.background = null; scene.traverse((o) => { if (o.visible && (o.isSprite || (o.isMesh && (o.isInstancedMesh || !o.geometry.attributes.normal || !body(o.material))))) o.visible = false; }); }; ao.restoreVisibility = () => { show(); scene.background = sky; };
+  ao.normalMaterial.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( packNormalToRGB( normal )', 'if (!(dot(vNormal, vNormal) > 1e-8) || !(dot(normal, normal) > 0.5)) normal = vec3(0.0, 0.0, 1.0);\n gl_FragColor = vec4( packNormalToRGB( normal )'); };
+  ao.render(renderer, null, null); g.globalCompositeOperation = 'multiply'; g.drawImage(renderer.domElement, 0, 0); g.globalCompositeOperation = 'source-over'; ao.dispose();
+}
+
 /* ---------- finishing on a 2D canvas: bloom-ish glow, grading, vignette, grain ---------- */
 function finish(grade) {
   const out = document.getElementById('out'); out.width = W; out.height = H; const g = out.getContext('2d');
-  g.drawImage(renderer.domElement, 0, 0);
-  g.save(); g.globalCompositeOperation = 'screen'; g.filter = `blur(${Math.round(W / 1920 * 22)}px) brightness(1.15) contrast(1.4)`; g.globalAlpha = grade.bloom ?? 0.35; g.drawImage(renderer.domElement, 0, 0); g.restore();
+  if (grade.lift) g.filter = grade.lift; g.drawImage(PIC, 0, 0); g.filter = 'none';
+  g.save(); g.globalCompositeOperation = 'screen'; g.filter = `blur(${window.__size ? 14 : Math.round(W / 1920 * 22)}px) brightness(1.15) contrast(1.4)`; g.globalAlpha = grade.bloom ?? 0.35; g.drawImage(PIC, 0, 0); g.restore();
   g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = grade.tint; g.globalAlpha = grade.tintA ?? 0.4; g.fillRect(0, 0, W, H); g.restore();
-  const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.5, H * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.5, H * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${grade.vig ?? 0.55})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
   const id = g.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0);
 }
 
@@ -148,15 +206,13 @@ function desertCity(scene, { at = 2500, k = 5.25, dir = 1 } = {}) {
   wrap.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
   return { wrap, cg };
 }
-window.SCENES = SCENES; window.__api = { desertCity, THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
+window.SCENES = SCENES; window.__api = { stage, pic, raise, prune, UNITS, BASES, wreckOf, desertCity, THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
 await import('./_hero-defs.js?'+Date.now());
 await import('./_hero-defs2.js?'+Date.now());
-await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now());
+await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now()); await import('./_hero-defs5.js?'+Date.now());
 
-const name = q.get('s');
-if (name && SCENES[name]) {
-  const { scene, cam, grade } = SCENES[name]();
-  renderer.render(scene, cam); finish(grade); window.__done = name;
-}
-window.renderScene = (n, w, h, qual = 0.88) => { if (w) { W = w; H = h; renderer.setSize(W, H, false); } const { scene, cam, grade } = SCENES[n](); renderer.render(scene, cam); finish(grade); return document.getElementById('out').toDataURL('image/jpeg', qual); };
-
+window.renderScene = async (n, w, h, qual = 0.88) => {
+  if (w) { W = w; H = h; renderer.setSize(W, H, false); } UNITS.clear(); WRECKS.children.length = GROUNDS.length = BASES.length = 0;
+  const { scene, cam, grade } = SCENES[n](); window.__report = report(cam); await draw(scene, cam); finish(grade); return document.getElementById('out').toDataURL('image/jpeg', qual);
+};
+const name = q.get('s'); if (name && SCENES[name]) { await window.renderScene(name); window.__done = name; }

@@ -9,7 +9,8 @@
         { "k": "chg", "cat": "fight", "de": "2 gegen 2: Sieg erst bei 5.000 Punkten, Feld 25 % breiter, Stadt mit 26 Häusern mehr.", "en": "2 vs 2: victory at 5,000 points, field 25 % wider, town with 26 more houses." },
         { "k": "new", "cat": "ui", "de": "2 gegen 2: Die Endseite zeigt die Zahlen jedes einzelnen Spielers.", "en": "2 vs 2: the end page shows the numbers of every single player." },
         { "k": "chg", "cat": "sound", "de": "Die Musik im Hauptmenü startet sofort beim ersten Klick oder Tastendruck.", "en": "The music in the main menu starts right at the first click or key press." },
-        { "k": "new", "cat": "gfx", "de": "Drei neue Szenen im Hauptmenü: Pool-Party, Versammlung am Tunnel, Schmuggler auf der Flucht.", "en": "Three new scenes in the main menu: pool party, gathering at the tunnel, smuggler on the run." }
+        { "k": "new", "cat": "gfx", "de": "Neun neue Szenen im Hauptmenü, darunter Atompilz, Bomberabwurf und Pool-Party.", "en": "Nine new scenes in the main menu, among them a mushroom cloud, a bomber run and a pool party." },
+        { "k": "chg", "cat": "gfx", "de": "Alle Action-Bilder in High Quality neu gerendert; La Familia steht jetzt vor ihrer Hacienda.", "en": "All action pictures re-rendered in high quality; La Familia now stands at its hacienda." }
       ]
     },
     {

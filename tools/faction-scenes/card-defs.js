@@ -4,15 +4,22 @@
 const A = window.__api, { THREE, V, R } = A;
 const FAC = { // sky, ground, light: the moods of the faction scenes
   aegis: { own: '#4c7d4a', sky: [[0, '#1c6a74'], [0.5, '#6fc0b0'], [0.72, '#f0d7a0'], [1, '#8a8a6c']], fog: '#cfd8b8', sun: '#fff1d0', g: ['#a9a27c', '#7e7a58'], tint: '#7fffe0' },
-  cartel: { own: '#3c3c48', sky: [[0, '#4a1a52'], [0.4, '#c0443c'], [0.65, '#f58a3a'], [0.8, '#ffc060'], [1, '#2a1a12']], fog: '#c46a3a', sun: '#ffd8a8', g: ['#a07a4e', '#5e4228'], tint: '#ffb070' },
+  cartel: { own: '#3c3c48', sky: [[0, '#8fd0e2'], [0.22, '#d9d6e6'], [0.42, '#ffbfd0'], [0.75, '#ffd8cc'], [1, '#ffd9c8']], fog: '#ffdcd8', sun: '#fff0dc', g: ['#cf9379', '#bb7f67'], tint: '#ffc4d0', villa: 1 } /* La Familia: always at its hacienda, by day, Miami pastel (Bene 22.12.2026) */,
   krasny: { own: '#e2ae1c', sky: [[0, '#3b130c'], [0.45, '#9a3414'], [0.7, '#e8741e'], [0.85, '#f6a640'], [1, '#2a1a12']], fog: '#a4502a', sun: '#ffd0a0', g: ['#6a5040', '#2d211a'], tint: '#ff9a50' },
   freedom: { own: '#c0392b', sky: [[0, '#26445e'], [0.45, '#7f9a94'], [0.7, '#f1c878'], [0.85, '#f7dca0'], [1, '#6a5a3a']], fog: '#d8bc8a', sun: '#ffe6b8', g: ['#a58b58', '#6f5a34'], tint: '#ffe08a' },
   aurora: { own: '#3558b0', sky: [[0, '#101c3a'], [0.5, '#3f6a9a'], [0.8, '#a8cbe0'], [1, '#4a5a6a']], fog: '#8fb0c8', sun: '#e8f2ff', g: ['#8a8f8c', '#5c6260'], tint: '#a0d0ff' },
 };
+const PASTEL = { tint: '#ffc4d0', tintA: 0.14, bloom: 0.1, vig: 0.1, lift: 'brightness(1.06) contrast(1.04) saturate(1.08)' };
+/** The hacienda of La Familia behind the unit: house with the pool in front, sized after the distance D of the camera. Its front wall and gate are cut away, the paving stays under the unit. */
+function villa(scene, mid, D, air, back = 0) {
+  const K = 0.0074 * D, KIT = 0.0115, w = new THREE.Group(), mats = new Map(), nop = new Proxy({}, { get: () => () => {} }), y0 = air ? mid.y - D * 0.8 : -2.5 * K, front = mid.z - D * (0.3 + back);
+  window.__site.buildHq('cartel', { P: window.__site.parts(KIT), g: w, A: '#c9a24a', tm: 0, S: KIT, mat: (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true, color: '#ffd0d2' } : { color: c })).get(c), fx: nop, machine: () => {} });
+  w.scale.setScalar(K / KIT); w.rotation.y = -Math.PI / 2; w.position.set(mid.x, y0, mid.z - D * (0.85 + back)); w.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(w); A.prune(w, (top, c) => c.z > front && top > y0 + 2.6 * K); A.BASES.push(w);
+}
 const man = (o = {}) => ({ from: 0.42, a: 0.55, do: 'burst', ...o }), car = (o = {}) => ({ a: 0.55, do: 'burst', dust: 1, mv: 100, ...o }), tank = (o = {}) => ({ a: 0.8, do: 'cannon', dust: 1, ...o }), heli = (o = {}) => ({ a: 0.55, do: 'burst', air: 1, mv: 60, ...o });
 const U = {
   worker: { f: 'aegis', a: 0.7, do: 'none', from: 0 },
-  uzi: man({ f: 'cartel' }), smu: man({ f: 'cartel', do: 'shot', mv: 130, from: 0 }), erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), bos: man({ f: 'cartel', do: 'shot' }),
+  uzi: man({ f: 'cartel' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), bos: man({ f: 'cartel', do: 'shot' }),
   nar: car({ f: 'cartel', up: 0.8, a: 0.4 }), bik: car({ f: 'cartel', do: 'none', a: 0.35, mv: 200 }), apc: car({ f: 'cartel', up: 0.8 }), shm: tank({ f: 'cartel' }), hal: heli({ f: 'cartel' }),
   ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal' }),
   mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 0.65 }), bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
@@ -34,11 +41,12 @@ const jet = (scene, a, dir, L, k) => { for (let i = 0; i < 16; i++) { const t = 
 for (const [key, c] of Object.entries(U)) SCENES[key] = () => {
   const F = FAC[c.f], W = A.W, H = A.H; A.current.own = F.own;
   const scene = A.base(F.sky, F.fog, 60, 260, F.sun, V(14, 24, 24), ['#ffffff', '#6a5a48', 1.7]);
-  A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0 });
+  A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0 }).position.y = F.villa ? -0.4 : 0;
   const sol = c.from !== undefined && key !== 'worker', y = c.air ? 30 : 0, ex = { tg: 1, ...c.ex };
   let o;
   if (key === 'worker') { const g = window.__worker(); g.scale.multiplyScalar(10); g.rotation.y = -c.a; scene.add(g); g.traverse((m) => { if (m.isMesh) m.castShadow = true; }); o = { group: g }; }
-  else o = A.place(scene, sol ? 'sol' : c.k || key, { s: 10, y, ang: c.a, w: sol ? c.w || key : c.w || '', mv: c.mv || 0, ex });
+  else o = A.place(scene, sol ? 'sol' : c.k || key, { s: 10, y, ang: c.a, w: sol ? c.w || key : c.w || '', mv: c.mv || 0, n: c.n, ex });
+  if (c.do === 'run') { o.dyn.wg?.scale.setScalar(0.0001); o.group.rotation.z = -0.1; o.group.updateMatrixWorld(true); }
   const fwd = V(Math.cos(c.a), 0, Math.sin(c.a)), all = []; verts(o, (v) => all.push(v.clone()));
   const lo = Math.min(...sample(all).map((v) => v.y)), hi = Math.max(...sample(all).map((v) => v.y)), h = hi - lo, base = o.group.position;
   if (c.add) for (const m of ADD[c.add](scene, F, fwd, h)) verts(m, (v) => all.push(v.clone()));
@@ -49,7 +57,7 @@ for (const [key, c] of Object.entries(U)) SCENES[key] = () => {
   mz = mz.clone();
   // frame: the camera closes in until the unit fills the picture
   const cut = all.filter((v) => v.y >= lo + h * (c.from || 0)), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 900), mid = new THREE.Box3().setFromPoints(cut).getCenter(V(0, 0, 0)), dir = V(0, c.air ? -0.10 : sol ? 0.03 : 0.2, 1).normalize();
-  const room = c.do === 'none' || c.do === 'heal' || c.do === 'radar' ? [0.05, 0.95] : c.do === 'flame' ? [0.02, 0.68] : c.do === 'cannon' ? [0.03, 0.93] : sol ? [0.03, 0.8] : [0.04, 0.9], top = { launch: 0.1, salvo: 0.3, bottle: 0.2, bombs: 0.08, heal: 0.24, radar: 0.16 }[c.do] ?? (sol ? 0.12 : 0.1), bot = sol && c.from ? 1.02 : 0.80; let D = h * 3;
+  const room = c.do === 'run' ? [0.4, 0.93] : c.do === 'none' || c.do === 'heal' || c.do === 'radar' ? [0.05, 0.95] : c.do === 'flame' ? [0.02, 0.68] : c.do === 'cannon' ? [0.03, 0.93] : sol ? [0.03, 0.8] : [0.04, 0.9], top = { launch: 0.1, salvo: 0.3, bottle: 0.2, bombs: 0.08, heal: 0.24, radar: 0.16 }[c.do] ?? (sol ? 0.12 : 0.1), bot = sol && c.from ? 1.02 : 0.80; let D = h * 3;
   for (let i = 0; i < 40; i++) {
     cam.position.copy(mid).addScaledVector(dir, D); cam.lookAt(mid); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
     const b = [9, 9, -9, -9]; for (const p of cut) { const q = p.clone().project(cam), x = (q.x + 1) / 2, yy = (1 - q.y) / 2; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], yy); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], yy); }
@@ -58,10 +66,12 @@ for (const [key, c] of Object.entries(U)) SCENES[key] = () => {
   }
   const u = D * 0.03, far = (x, yy, z) => mid.clone().add(V(x * D * 0.5, 0, 0)).setY(yy).add(V(0, 0, -z)); // u: a length that looks the same on every card
   A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.7, F.sun, 0.55);
-  if (!c.air) { A.ridge(scene, -120, 10 + D * 0.12, F.sky[1][1], 200); A.smoke(scene, V(mid.x - D * 0.42, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.5, drift: u * 0.5 }); A.boom(scene, V(mid.x + D * 0.38, u, mid.z - D * 1.2), u * 1.3); }
+  if (F.villa) villa(scene, mid, D, c.air);
+  else if (!c.air) { A.ridge(scene, -120, 10 + D * 0.12, F.sky[1][1], 200); A.smoke(scene, V(mid.x - D * 0.42, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.5, drift: u * 0.5 }); A.boom(scene, V(mid.x + D * 0.38, u, mid.z - D * 1.2), u * 1.3); }
   if (c.dust && !c.air) for (let i = 0; i < 7; i++) A.sprite(scene, A.puffTex, base.clone().addScaledVector(fwd, -best * (0.6 + i * 0.16)).add(V(0, u * (0.6 + i * 0.12), -u)), u * (2.2 + i * 0.6), F.g[0], 0.4, false);
   const flash = (p, d, s) => { A.flash(scene, p, d, s); }, trace = (n, sp = 0.12) => { for (let i = 0; i < n; i++) { const d = fwd.clone().add(V(0, R(-sp, sp) * 0.5, R(-sp, sp))).normalize(), a = mz.clone().addScaledVector(d, u * (2 + i * 3)); A.tracer(scene, a, a.clone().addScaledVector(d, u * 3.5), '#fff1a8', u * 0.06); } };
   switch (c.do) {
+    case 'run': for (let i = 0; i < 22; i++) { const t = (i + R(0, 1)) / 22, s = u * R(1.5, 2.2), p = new THREE.PlaneGeometry(s, s * 0.46, 6, 1), q = p.attributes.position, m = new THREE.Mesh(p, new THREE.MeshLambertMaterial({ color: i % 3 ? '#4fb863' : '#94dc9a', emissive: '#123a1c', side: THREE.DoubleSide })); for (let j = 0; j < q.count; j++) q.setZ(j, Math.sin(q.getX(j) / s * 5) * s * 0.12); p.computeVertexNormals(); m.position.set(base.x, lo + h * (0.66 + R(-0.12, 0.12) * (0.4 + t) + t * 0.12), base.z).addScaledVector(fwd, -h * (0.2 + t * 1.0)).add(V(0, R(-0.42, 0.34) * h * t, R(-1.5, 2.5) * u)); m.rotation.set(R(-0.9, 0.9), R(-0.9, 0.9), R(0, 3)); m.castShadow = true; scene.add(m); } break;
     case 'burst': flash(mz, fwd, u * 1.5); trace(3); break;
     case 'shot': flash(mz, fwd, u * 1.3); trace(1, 0); break;
     case 'snipe': flash(mz, fwd, u * 1.5); A.tracer(scene, mz.clone().addScaledVector(fwd, u), mz.clone().addScaledVector(fwd, u * 14), '#ffffff', u * 0.07); break;
@@ -81,7 +91,7 @@ for (const [key, c] of Object.entries(U)) SCENES[key] = () => {
   }
   if (c.air) { A.sprite(scene, A.puffTex, mid.clone().add(V(-D * 0.3, -D * 0.12, -D)), D * 0.7, '#ffffff', 0.35, false); A.sprite(scene, A.puffTex, mid.clone().add(V(D * 0.45, D * 0.18, -D * 1.4)), D * 0.8, '#ffffff', 0.3, false); }
   scene.traverse((m) => { if (m.isSprite && m.material.blending === THREE.AdditiveBlending && m.position.distanceTo(mz) < u * 8) m.material.depthTest = false; }); // no hard edge where a glow meets the ground
-  return { scene, cam, grade: { tint: F.tint, tintA: 0.12, bloom: 0.2, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.1)' } };
+  return { scene, cam, grade: F.villa ? PASTEL : { tint: F.tint, tintA: 0.12, bloom: 0.2, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.1)' } };
 };
 function sample(a) { const n = Math.max(1, Math.floor(a.length / 20000)); return n === 1 && a.length < 60000 ? a : a.filter((_, i) => i % n === 0); }
 
@@ -99,7 +109,7 @@ const { siteModel, fineJet, buildPlane } = window.__site;
 const FULL = { oil: 1, sat: 1 };
 const site = (key, f) => () => {
   const F = FAC[f], W = A.W, H = A.H; A.current.own = F.own; A.renderer.localClippingEnabled = true;
-  const scene = A.base(F.sky, F.fog, 90, 420, F.sun, V(-14, 26, 24), ['#ffffff', '#6a5a48', 1.35]), S = 10, turn = { hq: 0.35, fact: 0.4, air: 0.55 }[key] ?? 0.75;
+  const scene = A.base(F.sky, F.fog, 90, F.villa ? 1600 : 420, F.sun, V(-14, 26, 24), ['#ffffff', '#6a5a48', 1.35]), S = 10, turn = { hq: 0.35, fact: 0.4, air: 0.55 }[key] ?? 0.75;
   const { root, at, half } = siteModel(key, f), g = new THREE.Group(), in1 = new THREE.Group(); in1.add(root); root.position.sub(at); g.add(in1); g.scale.setScalar(S); g.rotation.y = turn - Math.PI / 2; scene.add(g); g.updateMatrixWorld(true);
   const planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => new THREE.Plane(V(x, 0, z), half).applyMatrix4(g.matrixWorld)), pts = [], v = V(0, 0, 0), inv = g.matrixWorld.clone().invert(), l = V(0, 0, 0);
   g.traverse((m) => { if (!m.isMesh) return; if (m.geometry.type === 'SphereGeometry' && m.material.transparent) { m.visible = false; return; } /* the steam of the yard, only right once it is animated */ m.castShadow = m.receiveShadow = true; m.material = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => { const c = x.clone(); c.onBeforeCompile = x.onBeforeCompile; c.customProgramCacheKey = x.customProgramCacheKey; c.clippingPlanes = planes; c.clipShadows = true; return c; }); if (m.material.length === 1) m.material = m.material[0];
@@ -114,11 +124,11 @@ const site = (key, f) => () => {
     mid.x += ((b[0] + b[2]) / 2 - 0.5) * vh * W / H * 0.8; mid.y -= ((b[1] + b[3]) / 2 - 0.45) * vh * 0.8; D *= 1 + (s - 1) * 0.7;
   }
   const u = D * 0.03, top = box.max.y, hiP = pts.reduce((a, b) => (b.y > a.y ? b : a)).clone();
-  A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.5, F.sun, 0.3); A.ridge(scene, -160, 10 + D * 0.1, F.sky[1][1], 260);
-  A.smoke(scene, V(mid.x - D * 0.45, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.45, drift: u * 0.5 });
+  A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.5, F.sun, F.villa ? 0 : 0.3); if (F.villa) { if (key !== 'hq') villa(scene, mid, D, 0, 0.16); } else { A.ridge(scene, -160, 10 + D * 0.1, F.sky[1][1], 260);
+  A.smoke(scene, V(mid.x - D * 0.45, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.45, drift: u * 0.5 }); }
   const at2 = (x, y, z) => { const p = V(x * 2 - 1, 1 - y * 2, 0.5).unproject(cam).sub(cam.position).normalize(); return cam.position.clone().addScaledVector(p, D * z); }; // a point at a place of the picture, z = share of the camera distance
   SITE_FX[key]?.({ scene, at2, F, f, u, D, mid, top, hiP, half: half * S, box });
-  return { scene, cam, grade: { tint: F.tint, tintA: 0.12, bloom: 0.22, vig: 0.3, lift: 'brightness(1.15) contrast(1.1) saturate(1.12)' } };
+  return { scene, cam, grade: F.villa ? PASTEL : { tint: F.tint, tintA: 0.12, bloom: 0.22, vig: 0.3, lift: 'brightness(1.15) contrast(1.1) saturate(1.12)' } };
 };
 const front = (o) => { const p = V(o.mid.x, 0, o.box.max.z); return p; };
 const SITE_FX = {
