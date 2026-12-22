@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "menue-symbole",
+     "status": "test",
+     "stufe": "klein",
+     "version": 595,
+     "created": "2026-12-23T13:20:00+01:00",
+     "updated": "2026-12-23T13:20:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "🔍",
+     "title": "Neue Symbole in der Menüleiste",
+     "what": "Die pixeligen Symbole neben „Gegner suchen“, „Einladungslink“, „2 gegen 2“ und „Gegen Bot“ sind durch klare Liniensymbole ersetzt, im selben Stil und Goldton wie die Symbole in der unteren Zeile.",
+     "try": "Hauptmenü öffnen und die Leiste oben ansehen, einmal auch auf dem Handy.",
+     "why": "Wunsch von Bene (22.12.2026).",
+     "details": [
+      "Reine Optik, Funktionen und Texte sind gleich.",
+      "Von der KI gewählt: Motive (Lupe mit Spieler, Kette, zwei Spieler, Roboter) und Größe."
+     ],
+     "commits": []
+    },
+    {
      "id": "diashow-zufall",
      "status": "test",
      "stufe": "klein",

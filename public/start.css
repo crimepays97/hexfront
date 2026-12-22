@@ -10,7 +10,6 @@
 #start .c{position:absolute;width:16px;height:16px;border:0 solid var(--ln);pointer-events:none}
 #start .c1{left:8px;top:8px;border-width:2px 0 0 2px}#start .c2{right:8px;top:8px;border-width:2px 2px 0 0}
 #start .c3{left:8px;bottom:8px;border-width:0 0 2px 2px}#start .c4{right:8px;bottom:8px;border-width:0 2px 2px 0}
-#start .st-i{width:54px;height:54px;color:var(--ac)}
 #start .st-n{font-size:clamp(18px,2.2vw,26px);letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}
 #start .st-d{font-size:clamp(12px,1.3vw,14px);letter-spacing:.1em;color:hsl(calc(190.3 + var(--ui-dh,0)) calc(70.99% * var(--ui-sat,1)) 74.31%)}
 #start .st-b{min-width:84px;padding:8px 12px;background:hsl(calc(201.0 + var(--ui-dh,0)) calc(83.33% * var(--ui-sat,1)) 9.41% / .7);border:1px solid var(--ln);border-radius:0;color:hsl(calc(186.2 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 92.35%);font:inherit;font-size:14px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:border-color .15s,background-color .15s}
@@ -22,7 +21,6 @@
 @media (max-width:760px){
   #start{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 20px)}
   #start .st-c{min-height:0;flex-direction:column;padding:18px 14px;gap:8px}
-  #start .st-i{width:34px;height:34px}
 }
 @media (prefers-reduced-motion:reduce){#start{animation:none}#start .st-c,#start .st-b{transition:none}}
 /* No Man's Table (14.12.2026): the calm palette of the table instead of neon turquoise - ice white on dark slate, hairlines, no glow */

@@ -14,26 +14,19 @@ const lang = () => {
   try { const v = localStorage.getItem('wf_lang'); if (v === 'de' || v === 'en') return v; } catch (e) {}
   return (navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en';
 };
-// pixel pictures (seit 17.12.2026): drawn square by square, like the letters of the menu; '#' = filled
-const ICON = {
-  find: ['...#####.....', '..#.....#....', '.#...#...#...', '.#...#...#...', '.#.#####.#...', '.#...#...#...', '.#...#...#...', '..#.....#....', '...#####.....', '........##...', '.........##..', '..........##.', '...........##'],
-  inv: ['..#####...#####..', '.#.....#.#.....#.', '#.......#.......#', '#...#########...#', '#.......#.......#', '.#.....#.#.....#.', '..#####...#####..'],
-  duo: ['..##..##...##..##..', '.####.####.####.###', '.####.####.####.###', '..##..##...##..##..', '...................', '.#######...#######.', '#########.#########', '#########.#########', '#########.#########'],
-  bot: ['......#......', '......#......', '..#########..', '.#.........#.', '.#..##.##..#.', '##..##.##..##', '##.........##', '.#..#####..#.', '.#.........#.', '..#########..'],
-};
-const svg = (k) => {
-  const rows = ICON[k];
-  let r = '';
-  rows.forEach((row, y) => { for (const m of row.matchAll(/#+/g)) r += `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1"/>`; });
-  return `<svg class="st-i" viewBox="0 0 ${rows[0].length} ${rows.length}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
-};
 // V592: the menu is a bar at the top and a line at the bottom, the pictures stay free (styles: menu-bar.css)
+// line pictures, all drawn alike: 24 x 24, one stroke, round ends (V595: also the buttons of the bar, before that squares)
+const line = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const LINE = {
-  news: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12h6M7.5 15h4"/></svg>',
-  units: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>',
-  flags: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></svg>',
-  tut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>',
-  note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+  find: line('<circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5 5"/><circle cx="10.5" cy="8.6" r="1.9"/><path d="M7 14.2a3.6 3.6 0 0 1 7 0"/>'), // a player under the magnifying glass
+  inv: line('<path d="M10 14a4.3 4.3 0 0 0 6.1 0l3.3-3.3a4.3 4.3 0 0 0-6.1-6.1L11.7 6.2M14 10a4.3 4.3 0 0 0-6.1 0l-3.3 3.3a4.3 4.3 0 0 0 6.1 6.1l1.6-1.6"/>'), // two links of a chain
+  duo: line('<circle cx="7.2" cy="8" r="2.9"/><circle cx="16.8" cy="8" r="2.9"/><path d="M2.4 19v-.7a4.8 4.8 0 0 1 9.6 0 4.8 4.8 0 0 1 9.6 0v.7M12 18.3v.7"/>'), // two shoulder to shoulder
+  bot: line('<rect x="4.8" y="8" width="14.4" height="11.5" rx="3"/><path d="M12 8V5M2.2 12.5v3M21.8 12.5v3M9.2 12.3v1.2M14.8 12.3v1.2M9.6 16.4h4.8"/><circle cx="12" cy="3.8" r="1.1"/>'),
+  news: line('<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12h6M7.5 15h4"/>'),
+  units: line('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>'),
+  flags: line('<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>'),
+  tut: line('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'),
+  note: line('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
   dc: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>',
 };
 const TITLE_KEY = 'nmt_title'; // sessionStorage: the big title comes once per visit
@@ -49,7 +42,7 @@ function buildStart() {
   return new Promise((resolve) => {
     let big = true;
     try { big = !sessionStorage.getItem(TITLE_KEY); sessionStorage.setItem(TITLE_KEY, '1'); } catch (e) {}
-    const tab = (attr, ic, head, sub, tip, cls = '') => `<button type="button" class="mb-t${cls}" ${attr} title="${tip}">${svg(ic)}<span class="mb-x"><b>${head}</b><small>${sub}</small></span></button>`;
+    const tab = (attr, ic, head, sub, tip, cls = '') => `<button type="button" class="mb-t${cls}" ${attr} title="${tip}">${LINE[ic]}<span class="mb-x"><b>${head}</b><small>${sub}</small></span></button>`;
     const el = document.createElement('div');
     el.id = 'start';
     el.className = 'st-wait'; // writing and buttons stay hidden until menuIn below

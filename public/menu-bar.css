@@ -9,7 +9,8 @@
 .mb-nav{flex:1;min-width:0;display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;border-left:1px solid var(--mb-line)}
 .mb-w{position:relative;display:flex}
 .mb-t{position:relative;flex:1;min-width:0;height:clamp(76px,10.2vh,110px);display:flex;align-items:center;justify-content:center;gap:clamp(8px,.9vw,18px);padding:0 10px;font-size:clamp(14px,1.12vw,22px);background:none;border:0;border-right:1px solid var(--mb-line);transition:background .15s}
-#start .mb-t svg{width:clamp(24px,1.9vw,40px);height:clamp(24px,1.9vw,40px);margin:0;flex:none;color:inherit;filter:none}
+#start .mb-t svg{width:clamp(26px,2.1vw,42px);height:clamp(26px,2.1vw,42px);margin:0;flex:none;color:var(--mb-gold);filter:none}
+#start .mb-go svg{color:inherit}
 .mb-x{display:grid;gap:4px;min-width:0;text-align:left}
 .mb-x b{font-weight:700;letter-spacing:.07em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb-x small{font-size:clamp(11.5px,.78vw,15px);letter-spacing:.03em;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
