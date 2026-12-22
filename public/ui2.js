@@ -8,14 +8,9 @@ let screen = '';
 
 const $ = (id) => document.getElementById(id);
 
-/** Graphics menu, UI reset, language and the test buttons live behind the gear (one panel instead of ten buttons in the bar). */
+/** The test buttons live in the options window. */
 function gearContents() {
-  const menu = $('optMenu'); if (!menu) return;
-  let box = $('optTop');
-  if (!box) { box = document.createElement('div'); box.id = 'optTop'; menu.prepend(box); }
-  for (const id of ['gfxBox', 'uiResetBtn', 'langBox']) { const e = $(id); if (e && e.parentElement !== box) box.append(e); }
-  let dev = $('optDev');
-  if (!dev) { dev = document.createElement('div'); dev.id = 'optDev'; menu.append(dev); }
+  const dev = $('optDev'); if (!dev) return;
   for (const id of ['cheat', 'cheatm']) { const e = $(id); if (e && e.parentElement !== dev) dev.append(e); }
 }
 

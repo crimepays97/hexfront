@@ -185,11 +185,14 @@ html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u
 .hb-vip{position:absolute;top:2px;left:3px;font:800 9px/10px inherit;font-style:normal;letter-spacing:.08em;color:#1a1204;background:linear-gradient(180deg,#ffe28a,#e0a82e);padding:0 3px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.6);z-index:2;pointer-events:none}
 
 /* shared loading screen before the countdown (both players build the field first) */
-#loadscreen{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,8,4,.82);color:#f1dfb4;font-family:ShareTechMono,ui-monospace,'Courier New',monospace;text-align:center;pointer-events:auto}
+/* loading screens (Bene 22.12.2026): a ring in the middle that keeps turning while the page is busy (loader.js, #loadscreen in game.js) */
+#loadscreen,#spinload{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 20px;background:rgba(10,8,4,.86);color:#f3ead2;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;text-align:center}
+#spinload{z-index:120}
 #loadscreen[hidden]{display:none}
-#loadscreen b{font-size:clamp(20px,3.4vw,38px);letter-spacing:.14em;font-weight:700}
-#loadscreen span{font-size:clamp(14px,1.8vw,20px);opacity:.8}
-#loadscreen i{display:block;width:min(320px,60vw);height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#d9962a,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:ldslide 1.2s ease-in-out infinite}
+#loadscreen b,#spinload b{font-size:clamp(20px,3vw,32px);letter-spacing:.14em;font-weight:700;color:#ffe9b4}
+#loadscreen span,#spinload span{font-size:clamp(14px,1.6vw,18px);opacity:.8}
+#loadscreen i,#spinload i{order:-1;display:block;width:74px;height:74px;margin-bottom:12px;border-radius:50%;border:6px solid rgba(227,190,110,.2);border-top-color:#f2cc78;border-right-color:#c8923c;animation:ldspin .9s linear infinite;will-change:transform}
+@keyframes ldspin{to{transform:rotate(360deg)}}
 @keyframes ldslide{0%{background-position:-60% 0}100%{background-position:160% 0}}
 
 /* ---- windows (Ben 19.12.2026): the four bars can be dragged by their header (winmgr.js); the tiers are always open and are plain rows ---- */

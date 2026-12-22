@@ -1,7 +1,7 @@
 // Hexfront three.js renderer: the battlefield as a model on a table in the desert.
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
-import { PERF, HQ } from './perf.js';
+import { PERF, HQ, BLOOD } from './perf.js';
 import { DAY_AIR, SKYU, hazeOf, lightAt, setSky } from './day-cycle.js'; // the hour of the day
 import { fogTile } from './real-fx.js';
 import { REAL } from './real.js'; // the column of smoke of a fire comes from real-fx.js (burn) while REAL is on
@@ -685,7 +685,7 @@ export function createRenderer(cv) {
       e.pivot.quaternion.setFromAxisAngle(axis, th * 0.97);
       if (!OLD_DEATH) poseDeath(e, a, c, USC); // how he goes down depends on what hit him (soldier-death.js); ?old=death shows the former plank fall
       const R = c.R * Math.pow(gr, 0.6) * WS;
-      e.pool.visible = e.pool2.visible = gr > 0; e.pool.scale.setScalar(Math.max(R, 1e-4)); e.pool2.scale.setScalar(Math.max(R * 0.55, 1e-4));
+      e.pool.visible = e.pool2.visible = gr > 0 && BLOOD.on; e.pool.scale.setScalar(Math.max(R, 1e-4)); e.pool2.scale.setScalar(Math.max(R * 0.55, 1e-4));
       if (a >= FREEZE) { e.g.updateMatrixWorld(true); e.g.matrixWorldAutoUpdate = false; e.frozen = true; } // the subtree keeps its last matrices
     }
   }
@@ -1280,7 +1280,7 @@ export function createRenderer(cv) {
       wantedPose(); const P = groundAt(tcam, n);
       cam.zoom = z1;
       if (P) { for (let i = 0; i < 3; i++) { wantedPose(); const P2 = groundAt(tcam, n); if (!P2) break; cam.px += P.x - P2.x; cam.py += P.z - P2.z; clampPan(); } }
-      if (f < 1 && z1 < 1) { const k0 = (Math.min(z0, 1) - ZMIN) / (1 - ZMIN), k1 = (z1 - ZMIN) / (1 - ZMIN); if (k0 > 0) { cam.px *= k1 / k0; cam.py *= k1 / k0; } } // zooming out below 1 draws the view back to the centre of the picture
+      // zooming in and out both keep the point under the cursor (Bene 22.12.2026): no drawing back to the middle of the picture
     },
     pulse(x, y, size, col = '#ff6a3a', dur = 900, z = 30) { GLOW.once.push({ x, y, z, size, col, dur, t0: performance.now() }); }, // one soft flash over a field point
     follow(u) { if (!u) { endFollow(); return; } FL = { u }; camera.near = 0.02; }, // the camera rides in this unit until endFollow / R.follow(null)

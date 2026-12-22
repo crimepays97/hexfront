@@ -10,6 +10,7 @@
 // The body is turned about the pelvis (pitch, roll, yaw), the limbs are rotated at their joints, and finally the whole body is lowered or
 // lifted so that its lowest point is exactly on the ground (a list of sample points per joint is transformed every frame): nothing sinks in,
 // nothing floats (except the jump of the sniper's hit, which is added on top). The weapon leaves the hand, flies a short arc and lies beside him.
+import { BLOOD } from './perf.js';
 import * as THREE from 'three';
 
 const HIPZ = 8.4; // hip height in field units (model-soldier.js)
@@ -275,7 +276,7 @@ function psiFor(fd, pitch, roll) {
 function initD(e, d, c) {
   const s = c.s && c.s.length ? c.s : [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], by = c.by || '', tank = !!c.tank || !!c.nuke, // a body flung by the atom bomb flails like one hit by a tank shell (render3d.js)
   thrown = tank || c.fx !== undefined;
-  const beh = by === 'bik' && !thrown;
+  const beh = by === 'bik' && !thrown && BLOOD.on; // without blood nobody loses a head
   const D = { beh, d, s, thrown, tank, samples: mkSamples(d), q0: new Map(), wg: d.wg || null, wgS: 'body', mir: rs(s, 1) >= 0.5 ? 1 : 0, ts: 0.92 + 0.16 * rs(s, 2) };
   const keep = [d.up, d.hd, ...d.legs.flatMap((l) => [l.hip, l.knee, l.foot]), ...d.arms.flatMap((a) => [a.s, a.e])];
   for (const o of keep) D.q0.set(o, o.quaternion.clone());

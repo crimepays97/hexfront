@@ -1,7 +1,27 @@
 {
-  "updated": "2026-12-22T23:14:00+01:00",
+  "updated": "2026-12-22T23:59:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+     "id": "menue-optionen-tasten",
+     "status": "test",
+     "stufe": "mittel",
+     "version": 605,
+     "created": "2026-12-22T23:59:00+01:00",
+     "updated": "2026-12-22T23:59:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "⚙️",
+     "title": "Optionen-Fenster, eigene Tasten, Zoom zum Mauszeiger",
+     "what": "Die kleinen Knöpfe des Hauptmenüs sind in ein Optionen-Fenster unten links gewandert (Grafik mit Benchmark, Sound, Tastenbelegung, Gameplay mit Blut an/aus). Eigene Tasten für Karten und Kategorien mit Presets je Fraktion. Zoom geht zum Mauszeiger. Ladekreis beim Suchen und Laden. Einladung, Warteraum und Ingame-Leisten im Stil der Menüleiste.",
+     "try": "Unten links „Optionen“ öffnen, einer Einheit eine Taste geben, gegen den Bot spielen und die Taste drücken; mit dem Mausrad auf eine Ecke des Felds zoomen.",
+     "why": "Wunsch von Bene (22.12.2026).",
+     "details": [
+      "Die festen Tasten (Kamera, 1/2/3, P, C) bleiben und lassen sich nicht belegen.",
+      "Von der KI gewählt: Umschalt = 5, Alt = 1 zurück, nach einer Kategorie-Taste zeigen die Karten 1–9, 0, T, U, I, O.",
+      "Von der KI gewählt: ohne eigene Belegung sind keine Tasten gesetzt; Griffe zum Ziehen 17 statt 22 px."
+     ],
+     "commits": []
+    },
     {
      "id": "menuebilder-scharf",
      "status": "test",

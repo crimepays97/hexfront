@@ -95,7 +95,7 @@ listen('resize', () => { for (const el of els.values()) keepInside(el); });
 // ---------- size by dragging a corner (Bene 22.12.2026, docs/features/ui-groesse.md) ----------
 // Two small grips (one pair for all panels) appear while the mouse is at the edge of a panel: the corner changes the size, the dots move it.
 export const SIZE_MIN = 0.6, SIZE_MAX = 1.6; // chosen by the AI
-const EDGE = 12, GRIP = 22, HIDE_MS = 350; // px around the edge that wakes the grips, size of a grip, how long they stay (chosen by the AI)
+const EDGE = 12, GRIP = 17, HIDE_MS = 350; // px around the edge that wakes the grips, size of a grip (a quarter smaller since 22.12.2026, Bene), how long they stay (chosen by the AI)
 export function clampSize(f) { return Number.isFinite(f) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, f)) : 1; }
 /** Size of a panel by id (the money canvas is drawn sharper when it is bigger). */
 export const sizeOf = (id) => els.get(id)?._ws || 1;

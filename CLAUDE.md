@@ -109,6 +109,8 @@ Plan und Stand: `docs/packages/taktik-modi.md` (Paketname bleibt, sichtbar heiss
 - Aktionen `{type:"tac", ids, mode}` und `{type:"tacnext", mode}` laufen durch die normale Whitelist (`rtValid`/`rtEntry`/`applyOne`); unpassende Ids werden uebersprungen. Spam-Grenze im Server: 8 Aktionen je Sitz und Sekunde, 600 je Spiel und Seite (beide Typen zusammen); der Client drosselt auf eine Aktion je 150 ms.
 - Annahmen: Bots setzen keine Modi (immer Neutral); Neutral-Verhalten und alte Replays bleiben bitgleich (Hash in `tools/tactics-measure.mjs hash`). Verhaltensaenderung der Modi nur nach `docs/regeln/neue-mechanik.md`.
 
+- **Optionen-Fenster, eigene Tasten (Bene 22.12.2026, V605):** Alle Einstellungen stehen in `#optwin` (`options-menu.js`, `options.css`, Inhalt in `tablet-system.js`), geöffnet über „Optionen“ unten links im Hauptmenü oder das Zahnrad im Spiel; neue Einstellungen gehören dort in einen der vier Reiter, nicht als eigener Knopf. Tasten: `hotkeys.js` (`wf_keys`, Presets je Fraktion; `FIXED` = Tasten des Spiels, nicht belegbar). Eine neue Karte erscheint im Mapper von selbst; ein neues Gebäude gehört in die Filter von `cardsOf`. Blut: `BLOOD` in `perf.js`, neue Blut-Effekte müssen es beachten. Ladekreis: `loader.js` (`spinner`, `spinnerDone`). Zoom geht immer zum Mauszeiger (`zoomAt` in `render3d.js`, `view.cursor` in `stage-room.js`). Von der KI gewählt: Umschalt = 5, Alt = 1 zurück, Wahltasten nach einer Kategorie.
+
 ## Version im Hauptmenü (seit 18.12.2026, Bene)
 
 - Unten links im Hauptmenü steht immer die laufende `VERSION` (`.mb-ver` in `start.js`, der Wert kommt als `version` aus `/api/me`, `src/auth.ts`). Es ist immer dieselbe Zahl wie `VERSION` in `src/game-room.ts`; wird sie hochgezählt, ändert sich die Anzeige von selbst.

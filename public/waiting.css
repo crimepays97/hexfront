@@ -58,3 +58,21 @@ body:has(#scorebox:not([hidden])) #wspect{top:132px}
 .dl-f{display:flex;gap:14px;align-items:center;justify-content:center}
 .dl-f .wx-bt:disabled{opacity:.45;cursor:default}
 @media (max-width:760px){.dl-t{grid-template-columns:1fr}.dl-t .wx-vs{display:none}}
+/* invite, waiting room and lobby in the look of the main menu bar (Bene 22.12.2026): dark glass, gold hairlines, Bahnschrift, square */
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby){--ac:#e3be6e;--ln:rgba(227,190,110,.28);color:#f3ead2;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;background:rgba(10,8,4,.55);backdrop-filter:blur(10px)}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-b{background:rgba(22,17,10,.86);border:1px solid rgba(227,190,110,.55);border-radius:0;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-t{color:#ffe9b4;text-transform:uppercase;letter-spacing:.09em;text-shadow:none}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-h{color:#e3be6e}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) :is(.wx-s2,.dl-p){background:rgba(0,0,0,.28);border:1px solid var(--ln)}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) :is(.wx-s2,.dl-p).me{background:rgba(227,190,110,.1);border-color:#e3be6e}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .dl-p.free{border-style:dashed}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-av{border-color:rgba(227,190,110,.6);background-color:rgba(0,0,0,.4)}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-vs{color:#ffab3d}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) :is(input,select){font:600 16px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(227,190,110,.55);border-radius:0;box-shadow:none}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt{font:700 15px Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.09em;color:#f3ead2;background:none;border:1px solid rgba(227,190,110,.55);border-radius:0;box-shadow:none;text-shadow:none;filter:none;transition:background .12s,color .12s}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt:hover:not(:disabled){color:#1a1206;background:#d9a64e}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt.wx-pr{color:#1a1206;background:linear-gradient(180deg,#f2cc78,#c8923c);border-color:#e3be6e}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt.wx-pr:hover:not(:disabled){background:linear-gradient(180deg,#ffdf97,#dba44a)}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt:disabled{opacity:.45}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt:focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
+html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .dl-a .wx-bt{font-size:12.5px;letter-spacing:.04em}

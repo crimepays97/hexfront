@@ -33,11 +33,6 @@ html:root body.ui2 #scorebox .sc-town .sc-prog b{font-size:14px !important;line-
 html:root body.ui2 #tools{top:6px !important;right:50px !important;gap:5px !important;z-index:45 !important}
 html:root body.ui2 #tools #spd{order:1}body.ui2 #tools #sn{order:2}body.ui2 #tools #optBox{order:3 !important}
 html:root body.ui2 #helpBtn{top:6px !important}
-html:root body.ui2 #optMenu{width:262px !important;max-height:calc(100vh - 70px) !important;overflow:auto !important}
-html:root body.ui2 #optTop{display:flex !important;flex-direction:column !important;gap:6px !important;padding:4px 0 8px !important;margin-bottom:4px !important;border-bottom:1px solid rgba(138,109,59,.55) !important}
-html:root body.ui2 #optTop #gfxBox,html:root body.ui2 #optTop #langBox{position:static !important;display:flex !important;flex-direction:column !important;gap:2px !important}
-html:root body.ui2 #optTop #gfxBtn,html:root body.ui2 #optTop #langBtn,html:root body.ui2 #optTop #uiResetBtn{width:100% !important;text-align:left !important}
-html:root body.ui2 #optTop #gfxMenu,html:root body.ui2 #optTop #langMenu{position:static !important;margin:0 !important;min-width:0 !important;box-shadow:none !important}
 html:root body.ui2 #optDev{display:none !important;flex-direction:column !important;gap:5px !important;margin-top:6px !important;padding-top:6px !important;border-top:1px dashed rgba(138,109,59,.7) !important}
 html:root body.ui2 #optDev:has(button:not([hidden])){display:flex !important}
 html:root body.ui2 #optDev button{width:100% !important;height:34px !important;text-align:left !important;pointer-events:auto !important;font:700 13px/1 'Courier New',ui-monospace,monospace !important;color:#e7d9b8 !important;background:rgba(43,36,23,.92) !important;border:1px solid #8a7440 !important;border-radius:0 !important;padding:0 10px !important}
@@ -107,14 +102,31 @@ html:root body.ui2 #oilbox .rinc{font-size:12px!important;line-height:14px!impor
 /* ---- size and place chosen by the player (winmgr.js sets --us, --ux, --uy; Bene 22.12.2026, V589) ---- */
 html:root body.ui2 :is(#console,#tmbar,#mini){translate:var(--ux,0px) var(--uy,0px)!important;scale:var(--us,1)!important;transform-origin:0 100%!important}
 html:root body.ui2 #bars{zoom:var(--us,1)!important;left:calc((248px + var(--ux,0px)) / var(--us,1))!important;right:calc(8px / var(--us,1))!important;bottom:calc(8px / var(--us,1))!important}
-.ui-grip{position:fixed;z-index:70;width:22px;height:22px;box-sizing:border-box;border:1px solid #ffe9a8;border-radius:3px;background:rgba(43,33,18,.94);box-shadow:0 2px 6px rgba(0,0,0,.6);touch-action:none;pointer-events:auto}
+.ui-grip{position:fixed;z-index:70;width:17px;height:17px;box-sizing:border-box;border:1px solid #ffe9a8;border-radius:3px;background:rgba(43,33,18,.94);box-shadow:0 2px 6px rgba(0,0,0,.6);touch-action:none;pointer-events:auto}
 .ui-grip[hidden]{display:none}
 .ui-grip:hover,.ui-grip.on{background:#8a6a1f}
-.ui-grip::before{content:'';position:absolute;inset:4px}
+.ui-grip::before{content:'';position:absolute;inset:3px}
 #uiGripSize[data-dir=nesw]{cursor:nesw-resize}#uiGripSize[data-dir=nwse]{cursor:nwse-resize}
-#uiGripSize::before{background:linear-gradient(#ffe9a8,#ffe9a8) center/2px 100% no-repeat;transform:rotate(45deg)}
+#uiGripSize::before{background:linear-gradient(#ffe9a8,#ffe9a8) center/1.5px 100% no-repeat;transform:rotate(45deg)}
 #uiGripSize[data-dir=nwse]::before{transform:rotate(-45deg)}
-#uiGripSize::after{content:'';position:absolute;inset:3px;border:solid #ffe9a8;border-width:2px 2px 0 0;clip-path:polygon(50% 0,100% 0,100% 50%,100% 100%,50% 50%);}
+#uiGripSize::after{content:'';position:absolute;inset:2px;border:solid #ffe9a8;border-width:2px 2px 0 0;clip-path:polygon(50% 0,100% 0,100% 50%,100% 100%,50% 50%);}
 #uiGripMove{cursor:move}
-#uiGripMove::before{background:radial-gradient(circle,#ffe9a8 1.3px,transparent 1.8px) 0 0/6px 6px}
-#uiGripSize[data-pct]::after{content:attr(data-pct);inset:auto;clip-path:none;left:50%;bottom:26px;transform:translateX(-50%);padding:2px 6px;border:1px solid #8a6a35;background:#2a2010;color:#ffe9a8;font:700 13px/1.2 ShareTechMono,monospace;white-space:nowrap}
+#uiGripMove::before{background:radial-gradient(circle,#ffe9a8 1px,transparent 1.4px) 0 0/4.5px 4.5px}
+#uiGripSize[data-pct]::after{content:attr(data-pct);inset:auto;clip-path:none;left:50%;bottom:21px;transform:translateX(-50%);padding:2px 6px;border:1px solid #8a6a35;background:#2a2010;color:#ffe9a8;font:700 13px/1.2 ShareTechMono,monospace;white-space:nowrap}
+
+/* ---- the look of the main menu bar in a match too (Bene 22.12.2026): see-through dark glass with gold hairlines instead of the brown plates.
+   Only paint: place and size stay with the rules above and with winmgr.js. */
+html:root body.ui2{--u2-line:rgba(227,190,110,.4) !important;--u2-glass:linear-gradient(180deg,rgba(24,19,11,.76),rgba(20,16,9,.62))}
+html:root body.ui2 #topbar{background:var(--u2-glass) !important;border-bottom:1px solid var(--u2-line) !important;box-shadow:0 2px 14px rgba(0,0,0,.35) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
+html:root body.ui2 #scorebox{background:linear-gradient(180deg,rgba(24,19,11,.8),rgba(20,16,9,.66)) !important;border:1px solid var(--u2-line) !important;border-top:0 !important;box-shadow:0 6px 18px rgba(0,0,0,.35) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
+html:root body.ui2 :is(#tools>button,#tools #optBtn,#radio button,#helpBtn,#menubtn){background:rgba(0,0,0,.3) !important;border:1px solid var(--u2-line) !important;border-radius:0 !important;box-shadow:none !important;color:#f3ead2 !important}
+html:root body.ui2 :is(#tools>button,#tools #optBtn,#radio button,#helpBtn,#menubtn):hover:not(:disabled){background:rgba(227,190,110,.22) !important;border-color:#e3be6e !important}
+html:root body.ui2 :is(#mini,#tmbar,#console #cMain){background:var(--u2-glass) !important;border:1px solid var(--u2-line) !important;box-shadow:0 4px 16px rgba(0,0,0,.35) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
+html:root body.ui2 #console #cMain #oilbox{border-top-color:var(--u2-line) !important;background:none !important}
+html:root body.ui2 #bars{background:var(--u2-glass) !important;border-color:var(--u2-line) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
+html:root body.ui2 #bandtabs{background:rgba(20,16,9,.62) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
+html:root body.ui2 #bandtabs .u2tab{border-right-color:var(--u2-line) !important}
+html:root body.ui2 #bandtabs .u2tab.on{background:rgba(227,190,110,.16) !important;color:#ffe9b4 !important}
+html:root body.ui2 #tmbar .tb-b{background:rgba(0,0,0,.34) !important;border-color:var(--u2-line) !important}
+html:root body.ui2 #tmbar .tb-b.tb-on{background:linear-gradient(180deg,#f2cc78,#c8923c) !important;border-color:#ffe9a8 !important;color:#1a1206 !important}
+html:root body.ui2 #mini .mapw{border-color:var(--u2-line) !important}

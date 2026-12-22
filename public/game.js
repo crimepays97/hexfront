@@ -53,7 +53,7 @@ import{cardPrice,chipPrice,FORT_CARDS,UNIT_CARDS,unitOpen,fortOpen,unitPrice,uni
 import{createSession}from'./rt-session.js';
 import{idbStore}from'./snap-store.js';
 import{botDue,botPeriod,botPlan,botReact}from'./rt-bot.js';
-import{hotbar,hotbarClick,sceneUrl}from'./hotbar.js';
+import{spinner,spinnerDone}from'./loader.js';import{openOptions}from'./options-menu.js';import{mountHotkeys,paintKeys}from'./hotkeys.js';import{hotbar,hotbarClick,sceneUrl}from'./hotbar.js';
 import{fortbar,fortbarClick,tacbar,TAC_CARDS}from'./fortbar.js';
 import{update as tabUpdate}from'./tablet.js';
 import{FLAT_BELOW}from'./console.js';
@@ -124,7 +124,7 @@ const DEMO_OK=!(navigator.webdriver&&!/[?&](start|demo)\b/.test(location.search)
 async function boot(){let id=location.hash.slice(1).toLowerCase();
 if(DEMO_OK){if(window.HFStart&&!/^[a-z0-9]{6,32}$/.test(id)){setTimeout(()=>{if(!menuCovered())DEMO.start()},1500)}else DEMO.start()}
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));setTimeout(()=>document.documentElement.classList.add('ready'),4000);/* interface appears once the page is built (index.html) */if(!/^[a-z0-9]{6,32}$/.test(id)){document.body.classList.add('menu');const ch=window.HFStart?await window.HFStart():{mode:'invite'};document.body.classList.remove('menu');
-try{sessionStorage.setItem('hf_ranked',ch.mode==='match'&&ch.ranked?'1':'0')}catch(e){}const r=await fetch(ch.mode==='match'?'/api/match'+(ch.ranked?'?ranked=1':''):'/api/games',{method:'POST'});const rj=await r.json();if(!rj.id){alert(ch.ranked?'Ranked ist mit diesem Konto nicht möglich. / Ranked is not available for this account.':'Error');location.reload();throw new Error('match')}id=rj.id;if(ch.mode==='bot')BOTREQ=ch.level;DUOREQ=ch.mode==='duo';if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
+try{sessionStorage.setItem('hf_ranked',ch.mode==='match'&&ch.ranked?'1':'0')}catch(e){}{const l=localStorage.getItem('wf_lang'),de=l?l==='de':(navigator.language||'').startsWith('de');spinner(ch.mode==='match'?(de?'SPIEL WIRD GESUCHT':'LOOKING FOR A MATCH'):(de?'SPIEL WIRD VORBEREITET':'SETTING UP THE MATCH'),de?'Einen Moment …':'One moment …')}const r=await fetch(ch.mode==='match'?'/api/match'+(ch.ranked?'?ranked=1':''):'/api/games',{method:'POST'});const rj=await r.json();if(!rj.id){alert(ch.ranked?'Ranked ist mit diesem Konto nicht möglich. / Ranked is not available for this account.':'Error');location.reload();throw new Error('match')}id=rj.id;if(ch.mode==='bot')BOTREQ=ch.level;DUOREQ=ch.mode==='duo';if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
 GAME=id;LDJ=performance.now();try{if(!R3&&(DUOREQ||sessionStorage.getItem('hf_wide')===id))setFieldView(RT.hDuo)}catch(e){}
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
 GATE=true;ui()}
@@ -222,7 +222,7 @@ for(const m of[1,2,3,4]){const e=CAMBTN[m];e.innerHTML=uiIcon(VIEW_NAMES[m],13)+
 const row2=innerWidth<1320;let x=row2?MB.offsetLeft:MB.offsetLeft+MB.offsetWidth+8,y=MB.offsetTop+MB.offsetHeight+24;for(const m of[1,2,3,4]){const e=CAMBTN[m];e.style.left=x+'px';e.style.top=row2?y+'px':'';if(row2)y+=e.offsetHeight+6;else x+=e.offsetWidth+8}camPaint()}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
-function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();{const pl=st.seat??0,me=pl&1,fs=st.flags||[],cs=st.colors||[];setFoeColor(cs[1-me]??cs[3-me]);setFlag(me,fs[pl]||selectedDesign());setFlag(1-me,fs[1-me]||fs[3-me]||null)}SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
+function onState(st){spinnerDone();const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();{const pl=st.seat??0,me=pl&1,fs=st.flags||[],cs=st.colors||[];setFoeColor(cs[1-me]??cs[3-me]);setFlag(me,fs[pl]||selectedDesign());setFlag(1-me,fs[1-me]||fs[3-me]||null)}SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
 // an old address of a finished game: ask first, nothing starts by itself
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();stopTally();ENDWAIT=0;ENDSEEN=true}
@@ -286,7 +286,7 @@ if(!botDue(b)||botPeriod(b)===M.due)return;M.due=botPeriod(b);for(const a of bot
 
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
-const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');const SIDE=document.createElement('div');SIDE.id='sidebars';SIDE.append(FB,TB,YB);const WB=createWaveBar({lang:LANG,onPick:(w,add)=>{if(SEAT===null)return;if(!add)TSEL.clear();for(const id of w.ids)TSEL.add(id)},onJump:w=>{const b=B();const c=b&&waveCenter(b.units,w);if(c)R.focus(c.x,c.y,R.cam.zoom)},onMode:(w,m)=>{const b=B();if(!live()||!b||SEAT===null)return;const now=performance.now();if(now-TACT<150)return;const a={type:'tac',ids:w.ids.slice(0,300),mode:m};TACT=now;if(!order(a))return;for(const id of a.ids)TACPEND.set(id,{mode:m,t:now})}});BARS.append(HB,WB.el,SIDE);for(const [el,id] of [[HB,'hotbar'],[FB,'fortbar'],[TB,'tacbar'],[YB,'yardbar']])winDrag(el,id,'.hb-tick');winSize(BARS,{hud:true,band:true,ox:0,oy:1},'u2:bars'); // the bars are windows: drag by the header (winmgr.js) // one group at the bottom centre: unit bar, emplacement bar right next to it
+mountHotkeys({live:()=>!!live(),faction:()=>B()?.factions?.[PL]});const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');const SIDE=document.createElement('div');SIDE.id='sidebars';SIDE.append(FB,TB,YB);const WB=createWaveBar({lang:LANG,onPick:(w,add)=>{if(SEAT===null)return;if(!add)TSEL.clear();for(const id of w.ids)TSEL.add(id)},onJump:w=>{const b=B();const c=b&&waveCenter(b.units,w);if(c)R.focus(c.x,c.y,R.cam.zoom)},onMode:(w,m)=>{const b=B();if(!live()||!b||SEAT===null)return;const now=performance.now();if(now-TACT<150)return;const a={type:'tac',ids:w.ids.slice(0,300),mode:m};TACT=now;if(!order(a))return;for(const id of a.ids)TACPEND.set(id,{mode:m,t:now})}});BARS.append(HB,WB.el,SIDE);for(const [el,id] of [[HB,'hotbar'],[FB,'fortbar'],[TB,'tacbar'],[YB,'yardbar']])winDrag(el,id,'.hb-tick');winSize(BARS,{hud:true,band:true,ox:0,oy:1},'u2:bars'); // the bars are windows: drag by the header (winmgr.js) // one group at the bottom centre: unit bar, emplacement bar right next to it
 let unitsOpen=true;const artCss=document.createElement('style');document.head.append(artCss);
 let artModel=null,ARTFAC=null;
 /* the action scenes of all cards are files (V583, V584): fetched when the faction is known, so the bar is never empty */
@@ -347,7 +347,7 @@ RTREE.addEventListener('click',e=>{if(e.target===RTREE){closeTree();return}const
 RTREE.addEventListener('click',e=>{if(!e.target.closest('[data-act="pin"]'))return;au();TREEPIN=!TREEPIN;renderTree(true)},true);
 addEventListener('keydown',e=>{if(BPICK&&e.key==='Escape'){BPICK=false;MK=null;e.stopPropagation()}if(TREE&&e.key==='Escape'){closeTree();e.stopPropagation()}},true);
 function renderBars(){renderTree();if(PLACING!=='tun')TUNP=null;renderStudy();renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=TB.hidden=YB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=TB.innerHTML=YB.innerHTML='';HB.dataset.h=FB.dataset.h=TB.dataset.h=YB.dataset.h='';return}
-const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}const tb=tacbar(fctx());if(TB.dataset.h!==tb){morph(TB,tb);TB.dataset.h=tb}const y=yardbar(fctx());if(YB.dataset.h!==y){morph(YB,y);YB.dataset.h=y}}
+const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}const tb=tacbar(fctx());if(TB.dataset.h!==tb){morph(TB,tb);TB.dataset.h=tb}const y=yardbar(fctx());if(YB.dataset.h!==y){morph(YB,y);YB.dataset.h=y}paintKeys()}
 // Updates the bars in place (attributes, text, added or removed nodes) instead of replacing them: a card under the mouse keeps its hover and its click.
 function morphNode(o,n){if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName)return o.replaceWith(n.cloneNode(true));
 if(o.nodeType===3){if(o.data!==n.data)o.data=n.data;return}
@@ -637,7 +637,7 @@ function autoMusic(){if(AC||PAC||MUTE)return;try{PAC=new(window.AudioContext||wi
 if(!navigator.webdriver||/[?&]start\b/.test(location.search))setTimeout(autoMusic,0);
 function mix(){MUSIC.volume(MUTE?0:OPT.music);if(MG)MG.gain.value=.5*OPT.fx}
 // the radio in the top right corner: which track is on, pause and next
-const RADIO=document.createElement('div');RADIO.id='radio';RADIO.innerHTML='<span class="rd-t" aria-live="off">\u266a</span><div class="rd-b"><button type="button" class="rd-b0"></button><button type="button" class="rd-p"></button><button type="button" class="rd-n"></button></div><label class="rd-l"><span class="rd-n1"></span><input type="range" class="rd-v" min="0" max="100" step="1" aria-label="Music volume"></label><label class="rd-l"><span class="rd-n2"></span><input type="range" class="rd-f" min="0" max="100" step="1" aria-label="Effects volume"></label>';($('hud')||document.body).appendChild(RADIO);
+const RADIO=document.createElement('div');RADIO.id='radio';RADIO.innerHTML='<span class="rd-t" aria-live="off">\u266a</span><div class="rd-b"><button type="button" class="rd-b0"></button><button type="button" class="rd-p"></button><button type="button" class="rd-n"></button></div><label class="rd-l"><span class="rd-n1"></span><input type="range" class="rd-v" min="0" max="100" step="1" aria-label="Music volume"></label><label class="rd-l"><span class="rd-n2"></span><input type="range" class="rd-f" min="0" max="100" step="1" aria-label="Effects volume"></label><p class="rd-note">Unlike the game itself, No Man\'s Table\'s soundtrack was made without using any AI. &lt;3</p>';($('hud')||document.body).appendChild(RADIO);
 const RD_PLAY='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 2.500v11l9-5.500z" fill="currentColor"/></svg>',RD_PAUSE='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.500 2h3.200v12H3.500zM9.300 2h3.200v12H9.300z" fill="currentColor"/></svg>',RD_PREV='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M13.500 2.500v11l-8-5.500zM4.500 2.500H2v11h2.500z" fill="currentColor"/></svg>',RD_NEXT='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.500 2.500v11l8-5.500zM11.500 2.500h2.500v11h-2.500z" fill="currentColor"/></svg>';
 RADIO.querySelector('.rd-n').innerHTML=RD_NEXT;RADIO.querySelector('.rd-b0').innerHTML=RD_PREV;
 MUSIC.onChange(i=>{RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RADIO.querySelector('.rd-t').title=i.artist+' \u2013 '+i.name;const p=RADIO.querySelector('.rd-p');p.innerHTML=i.paused?RD_PLAY:RD_PAUSE;const l=i.paused?(LANG==='de'?'Radio weiter':'Resume radio'):(LANG==='de'?'Radio anhalten':'Pause radio');p.title=p.ariaLabel=l;RADIO.querySelector('.rd-n').title=RADIO.querySelector('.rd-n').ariaLabel=LANG==='de'?'Nächster Titel':'Next track';RADIO.querySelector('.rd-b0').title=RADIO.querySelector('.rd-b0').ariaLabel=LANG==='de'?'Vorheriger Titel':'Previous track';RADIO.querySelector('.rd-v').ariaLabel=RADIO.querySelector('.rd-v').title=LANG==='de'?'Lautstärke Musik':'Music volume';RADIO.querySelector('.rd-f').ariaLabel=RADIO.querySelector('.rd-f').title=LANG==='de'?'Lautstärke Soundeffekte':'Sound effects volume';RADIO.querySelector('.rd-n1').textContent=LANG==='de'?'Musik':'Music';RADIO.querySelector('.rd-n2').textContent=LANG==='de'?'Effekte':'Effects';RADIO.dataset.off=i.paused?'1':''});
@@ -652,8 +652,8 @@ $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.s
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
 $('gfxDay').onchange=e=>{OPT.day=e.target.checked;store.set('wf_day',OPT.day?'1':'0')}; // the hour goes to R.frame (day-cycle.js)
 $('gfxShadows').onchange=e=>{OPT.shadows=e.target.checked;store.set('wf_shadows',OPT.shadows?'1':'0');gfx()};
-$('optBtn').onclick=e=>{e.stopPropagation();$('langMenu').hidden=true;$('optMenu').hidden=!$('optMenu').hidden};
-addEventListener('click',e=>{if(!e.target.closest('#optBox'))$('optMenu').hidden=true});
+$('optBtn').onclick=e=>{e.stopPropagation();openOptions()};
+window.hfOptionsReady=true; // the options window may open now (options-menu.js)
 mountColorPickers(store);mix();gfx()}
 
 // ---------- fog of war: the enemy half stays classified until the GNSS licence runs (b.gnss); own units see as far as they shoot ----------
@@ -873,11 +873,10 @@ function loadUi(){if(LDQ)return;if(S.ph==='pick'&&SESS.waitLoad&&SEAT!==null){/*
 function countdownUi(){loadUi();{const f=S.ph==='tac'?SESS.facs?.[PL]:null;if(f&&ARTFAC!==f){ARTFAC=f;sceneWarm(f)}}const c=S.ph==='bat'&&!SESS.waitLoad?SESS.countdown():null,v=c===null?null:Math.ceil(c);if(v===CDV)return;CDV=v;
 if(v!==null&&v>0){CDE.textContent=String(v);CDE.hidden=false;CDE.classList.remove('pop');void CDE.offsetWidth;CDE.classList.add('pop');beep(false)}
 else{CDE.hidden=true;if(CDW){CDW=false;beep(true);showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400})}}}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='r'||e.key==='R')&&PLACING==='wire'){WROT=(WROT+1)&3;e.preventDefault();return}if(e.key==='Escape'){PLACING=null;YW=null;SEL=null;TSEL.clear();RSEL=null;for(const m of['langMenu','optMenu']){const el=$(m);if(el)el.hidden=true}ui()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='r'||e.key==='R')&&PLACING==='wire'){WROT=(WROT+1)&3;e.preventDefault();return}if(e.key==='Escape'){PLACING=null;YW=null;SEL=null;TSEL.clear();RSEL=null;ui()}});
 on('helpBtn','onclick',()=>{$('help').hidden=!$('help').hidden});
-on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o&&!document.body.classList.contains('ui2'))o.hidden=true;$('langMenu').hidden=!$('langMenu').hidden});
-on('langMenu','onclick',e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}});
-addEventListener('click',e=>{if(!e.target.closest('#langBox')){const m=$('langMenu');if(m)m.hidden=true}});
+on('langMenu','onclick',e=>{const b=e.target.closest('button');if(b)setLang(b.dataset.l)});
+
 on('finAgain','onclick',()=>{if(S.ph==='over')send({type:'restart'})});
 addEventListener('hf-end-stats',showEnd);
 // quick sell button under oil / chips in the resources panel: sells the last chosen percent of the stock

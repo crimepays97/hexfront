@@ -42,19 +42,19 @@ export function lastResult() {
 const saveResult = (r) => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} };
 
 /** The button in the main menu (bottom right); the last result stands in its tooltip. */
-export function mountBenchButton(startEl) {
+export function mountBenchButton(startEl, before) { // before: called first (the options window closes)
   loadGfxCss();
   if (!startEl || startEl.querySelector('[data-bench]')) return;
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'mb-f mb-s'; b.dataset.bench = '1';
-  startEl.querySelector('.mb-dc').before(b);
+  b.type = 'button'; b.className = 'ow-btn'; b.dataset.bench = '1';
+  startEl.appendChild(b);
   const paint = () => {
     const t = T(), r = lastResult(), lang = gfxLang();
     b.textContent = t.btn;
     b.title = t.tip + (r ? '\n' + t.last + ': ' + new Date(r.t).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (r.level ? ' · ' + t.lv[r.level] + ' ' + t.rec1 : '') : '');
   };
   paint();
-  b.onclick = () => startBench(startEl, paint);
+  b.onclick = () => { before?.(); startBench(startEl, paint); };
 }
 
 let running = false;

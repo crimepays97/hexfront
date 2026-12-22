@@ -8,6 +8,7 @@ export function createRoom(c) {
   const g = new THREE.Group(), floor = new THREE.Mesh(new THREE.CircleGeometry(80 / c.K, 64).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: FLOOR }));
   floor.receiveShadow = true; floor.position.y = -0.004; g.add(floor);
   const fog = new THREE.Fog(BG, 6, 24), bg = new THREE.Color(BG), box = new THREE.Box3(), size = new THREE.Vector3(), at = new THREE.Vector3(), p = new THREE.Vector3(), mid = new THREE.Vector3();
+  const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   let old = null, unit = null, r = 0.3, off = new THREE.Vector3(), t0 = 0;
   const room = {
     on: false, dist: 1, fit: 0, target: at,
@@ -39,7 +40,18 @@ export function createRoom(c) {
       const wide = Math.abs(cy) * hx + Math.abs(sy) * hz, deep = Math.abs(sy) * hx + Math.abs(cy) * hz, want = Math.max(wide / th + deep * Math.cos(v.pitch) * 0.6, (deep * Math.sin(v.pitch) + 0.3) / (tv * 0.72));
       const k = snap ? 1 : 0.05; room.fit = snap || !room.fit ? want : room.fit + (want - room.fit) * k;
       p.set((x0 + x1) / 2, 0.12, (z0 + z1) / 2); mid.lerp(p, k); if (snap) mid.copy(p);
-      const d = room.dist = Math.max(0.5, room.fit / v.zoom), pan = d * tv * 2, cp = Math.cos(v.pitch);
+      const d0 = room.dist, d = room.dist = Math.max(0.5, room.fit / v.zoom), pan = d * tv * 2, cp = Math.cos(v.pitch);
+      if (v.cursor) { // a turn of the wheel: the ground under the cursor stays under it (measured with the camera of the last picture)
+        // the field view has posed the camera in between: set it back to the last picture of this room first
+        if (cam.view) { cam.view.offsetY = cam.view.offsetX = 0; cam.updateProjectionMatrix(); }
+        cam.up.set(0, 1, 0); cam.position.set(at.x + d0 * cp * sy, at.y + d0 * Math.sin(v.pitch), at.z + d0 * cp * cy); cam.lookAt(at); cam.updateMatrixWorld(true);
+        ray.setFromCamera(v.cursor, cam);
+        if (ray.ray.intersectPlane(ground, hit)) {
+          const k = 1 - d / d0, x = at.x + (hit.x - at.x) * k - mid.x, z = at.z + (hit.z - at.z) * k - mid.z;
+          v.px = (x * cy - z * sy) / pan; v.py = (x * sy + z * cy) / pan;
+        }
+        v.cursor = null;
+      }
       at.set(mid.x + (v.px * cy + v.py * sy) * pan, mid.y, mid.z + (-v.px * sy + v.py * cy) * pan);
       g.position.set(at.x / c.K, 0, at.z / c.K); unit = null; fog.near = d * 1.5 + 2; fog.far = d * 5 + 10;
       if (cam.view) { cam.view.offsetY = cam.view.offsetX = 0; cam.updateProjectionMatrix(); }

@@ -12,15 +12,7 @@
 #tools>button,#langBtn,#optBtn{pointer-events:auto;height:34px;padding:0 10px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:rgba(43,36,23,.92);border:1px solid #8a7440;border-radius:0;white-space:nowrap}
 #optBtn:hover{background:#4c4028}
 #optBox{position:relative;pointer-events:auto}
-#optMenu{position:absolute;right:0;top:100%;margin-top:4px;display:flex;flex-direction:column;gap:2px;width:250px;padding:6px 12px;background:rgba(43,36,23,.97);border:1px solid #8a7440;color:#e7d9b8;font:700 13px/1 'Courier New',ui-monospace,monospace}
-#optMenu label{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:36px}
-#optMenu input[type=range]{width:130px}
-#optMenu input[type=checkbox]{width:18px;height:18px}
-#optMenu select{font:inherit;color:#e7d9b8;background:#120d06;border:1px solid #8a7440;padding:4px}
 /* colour choice: a swatch per colour, the wheel opens under the rows (color-picker.js) */
-#optMenu .colRow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:36px}
-#optMenu .sw{width:44px;height:26px;padding:0;border:2px solid #e7d9b8;border-radius:0;cursor:pointer}
-#optMenu .sw.on{outline:2px solid #fff;outline-offset:2px}
 #colPop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 4px;border-top:1px solid #5a4a26;margin-top:4px}
 #colWheel{position:static;inset:auto;display:block;width:132px;height:132px;cursor:crosshair;touch-action:none}
 #colPop label{width:100%}

@@ -50,13 +50,13 @@ export function setLevel(level, persist = true) {
 export function initGfxMenu(OPT, gfx, store) {
   ctx = { OPT, gfx, store };
   loadGfxCss();
-  const tools = document.getElementById('tools');
-  if (!tools || document.getElementById('gfxBox')) return;
+  const host = document.getElementById('optGfx');
+  if (!host || document.getElementById('gfxBox')) return;
   const box = document.createElement('div');
   box.id = 'gfxBox';
   box.innerHTML = '<button id="gfxBtn" type="button" aria-haspopup="true" aria-expanded="false"></button><div id="gfxMenu" role="menu" hidden>' +
     LEVELS.map((k) => '<button type="button" role="menuitemradio" data-g="' + k + '"></button>').join('') + '</div>';
-  tools.insertBefore(box, tools.firstChild);
+  host.appendChild(box);
   const rb = document.createElement('button'); rb.id = 'uiResetBtn'; rb.type = 'button'; rb.onclick = () => resetLayout(); // next to the graphics menu (Ben 19.12.2026)
   box.after(rb);
   const mark = () => rb.classList.toggle('moved', isMoved()); // yellow as soon as something is not at its original place
@@ -67,13 +67,11 @@ export function initGfxMenu(OPT, gfx, store) {
     const t = gfxText(), cur = currentLevel();
     btn.innerHTML = '<span class="gx-p">' + t.title + ': </span>' + t[cur];
     btn.title = t.tip;
-    const rb2 = document.getElementById('uiResetBtn'); if (rb2) { rb2.innerHTML = RESET_IC + 'UI'; rb2.title = t.resetTip; rb2.setAttribute('aria-label', t.reset); }
+    const rb2 = document.getElementById('uiResetBtn'); if (rb2) { rb2.innerHTML = RESET_IC + t.reset; rb2.title = t.resetTip; rb2.setAttribute('aria-label', t.reset); }
     for (const b of menu.children) { const k = b.dataset.g; b.textContent = t[k]; const on = k === cur; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); }
   };
   btn.onclick = (e) => {
     e.stopPropagation();
-    const inGear = document.body.classList.contains('ui2'); // new order: the graphics button sits inside the gear panel, which must stay open
-    for (const id of ['langMenu', 'optMenu']) { const m = document.getElementById(id); if (m && !(inGear && id === 'optMenu')) m.hidden = true; }
     menu.hidden = !menu.hidden;
     btn.setAttribute('aria-expanded', String(!menu.hidden));
     if (!menu.hidden) (menu.querySelector('.sel') || menu.firstChild).focus();

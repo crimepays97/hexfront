@@ -28,7 +28,7 @@ function wheel(ctx, v) {
 
 export function mountColorPickers(store) {
   const cv = $('colWheel'), ctx = cv.getContext('2d'), pop = $('colPop'), slider = $('colV'), valRow = $('colVal');
-  const swatches = [...document.querySelectorAll('#optMenu .sw')];
+  const swatches = [...document.querySelectorAll('#optwin .sw')];
   let kind = null, hsv = { h: 0, s: 0, v: 1 }, queued = false;
 
   const draw = () => {

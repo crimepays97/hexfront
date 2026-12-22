@@ -108,17 +108,13 @@ html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#tools button,#h
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #tools #uiResetBtn.moved{color:#1a1206!important;background:linear-gradient(180deg,#f2cc78,#c8923c)!important;border-color:var(--tb-edge)!important}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #tools #uiResetBtn.moved .ui-i{color:inherit}
 /* the windows below them */
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu,#optMenu,#radio,#help.panel){margin-top:6px;color:var(--tb-ink);font-family:var(--tb-font);background:rgba(22,17,10,.97);border:1px solid var(--tb-edge);border-radius:0;box-shadow:0 16px 34px rgba(0,0,0,.5)}
+html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu,#radio,#help.panel){margin-top:6px;color:var(--tb-ink);font-family:var(--tb-font);background:rgba(22,17,10,.97);border:1px solid var(--tb-edge);border-radius:0;box-shadow:0 16px 34px rgba(0,0,0,.5)}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu){min-width:170px}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button{min-height:44px;padding:0 18px;font:600 15px/1 var(--tb-font);letter-spacing:.06em;color:inherit;background:none;border:0;border-top:1px solid rgba(227,190,110,.16);outline-offset:-3px}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button:first-child{border-top:0}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button.sel{color:#ffd98e;font-weight:700;background:rgba(227,190,110,.14);box-shadow:inset 3px 0 var(--tb-gold)}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button.sel:not(:focus-visible){outline:0}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button:hover{color:#1a1206;background:#d9a64e}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #optMenu{width:290px;padding:10px 18px 14px;gap:0;font:600 15px/1.2 var(--tb-font);letter-spacing:.03em}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #optMenu :is(label,.colRow){min-height:42px}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #optMenu select{padding:7px 10px;color:var(--tb-ink);background:rgba(0,0,0,.45);border:1px solid var(--tb-edge);border-radius:0;box-shadow:none}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #optMenu .sw{width:46px;height:24px;border:1px solid #f3ead2;box-shadow:none}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #colReset{min-height:36px;padding:0 16px;font:600 14px/1 var(--tb-font);color:var(--tb-ink);background:none;border:1px solid var(--tb-edge);box-shadow:none}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #colReset:hover{color:#1a1206;background:#d9a64e}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #help.panel{padding:16px 20px;font-size:15px;line-height:1.55}
@@ -132,11 +128,10 @@ html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #radio .rd-p{width:5
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #radio .rd-p:hover{color:#1a1206;background:linear-gradient(180deg,#ffdf97,#dba44a)}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #radio .rd-p svg{width:20px;height:20px}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #radio .rd-l{gap:8px;font:600 14px/1 var(--tb-font);letter-spacing:.04em;text-transform:none;color:var(--tb-ink)}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#radio,#optMenu) input{accent-color:var(--tb-gold)}
+html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#radio) input{accent-color:var(--tb-gold)}
 @media (max-width:640px){
   html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#tools>button,#gfxBtn,#langBtn,#optBtn){min-width:40px;padding:0 9px;font-size:13px}
   html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #gfxMenu{left:0;right:auto}
-  html:root[data-skin] body:has(#start) #optMenu{position:fixed;right:8px;top:calc(var(--mb-h,92px) + 50px);max-height:calc(100vh - var(--mb-h,92px) - 64px);overflow:auto}
 }
 /* the window "How do you want to play?" in the same look */
 html:root[data-skin] body #start#start .st-rk{color:var(--mb-ink);font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;background:rgba(10,8,4,.72)}
@@ -154,3 +149,6 @@ html:root[data-skin] body #start#start .st-rkb button:focus-visible{outline:2px 
 /* outside the menu touch.css zooms the toolbar and "?" differently: the same factor keeps them one strip */
 @media (max-height:520px),(max-width:900px){html:root[data-skin] body:has(:is(#vs,#pick,#wwait)):not(:has(#start)) #helpBtn#helpBtn{zoom:.72}}
 @media (min-width:901px) and (max-width:1279px) and (min-height:521px){html:root[data-skin] body:has(:is(#vs,#pick,#wwait)):not(:has(#start)) #helpBtn#helpBtn{zoom:.9}}
+/* headings only, centred in their boxes (Bene 22.12.2026) */
+.mb-t .mb-x{text-align:center;align-content:center}
+.mb-acc .mb-x{text-align:left}

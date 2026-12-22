@@ -142,7 +142,7 @@ export function openDuel(lang, done) {
     if (drag === 1) { view.yaw -= e.movementX * 0.006; view.pitch = Math.max(0.05, Math.min(1.5, view.pitch + e.movementY * 0.005)); }
     else { view.px -= e.movementX / innerHeight; view.py -= e.movementY / innerHeight; }
   });
-  el.addEventListener('wheel', (e) => { if (!free(e)) return; e.preventDefault(); view.zoom = Math.max(0.3, Math.min(8, view.zoom * (e.deltaY > 0 ? 0.88 : 1.14))); }, { passive: false });
+  el.addEventListener('wheel', (e) => { if (!free(e)) return; e.preventDefault(); view.zoom = Math.max(0.3, Math.min(8, view.zoom * (e.deltaY > 0 ? 0.88 : 1.14))); view.cursor = { x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 }; /* towards the cursor: stage-room.js lookAll */ }, { passive: false });
   document.body.append(el); document.body.classList.add('stage');
   SHOW.resetView('duel'); draw(0, true); draw(1, true); stand(); $('.du-x').focus({ preventScroll: true });
 }
