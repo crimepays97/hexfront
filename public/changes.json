@@ -1,7 +1,27 @@
 {
-  "updated": "2026-12-23T23:59:30+01:00",
+  "updated": "2026-12-23T23:59:40+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "stellungen-stufe2-629",
+      "status": "test",
+      "stufe": "mittel",
+      "version": 629,
+      "created": "2026-12-23T23:59:40+01:00",
+      "updated": "2026-12-23T23:59:40+01:00",
+      "theme": "Balance",
+      "icon": "🛡️",
+      "title": "Stufe 2 für MG-Nest und Panzerabwehr",
+      "what": "MG-Nest und Panzerabwehr lassen sich für je 200.000 $ auf Stufe 2 ausbauen (20 / 1.000 und 350 / 1.200 statt Faktoren) und tragen dann eine neue Waffe je Fraktion. Stufe 3 liegt darüber (23 / 1.075 und 420 / 1.290).",
+      "try": "Mit jeder Fraktion MG-Nest und Panzerabwehr bauen, anklicken, auf Stufe 2 und 3 ausbauen und beim Schießen zusehen.",
+      "why": "Wunsch von Bene (23.12.2026); Stufe 3 mit angehoben, Wahl von Bene.",
+      "details": [
+        "Folgen: Stufe 2 macht beim MG-Nest 100 statt 78 Schaden je Sekunde (Reichweite 1.000 statt 972), bei der Panzerabwehr rund 146 statt 100 (1.200 statt 1.188).",
+        "Stufe 2 kostet 200.000 $ statt 110.000 (MG) bzw. 135.000 (Panzerabwehr); Stufe 3 kostet weiter 220.000 bzw. 270.000 $, Leben unverändert.",
+        "Offen: Stellungen auf Stufe 3 sind spät im Spiel deutlich stärker als bisher; nicht in echten Partien gemessen.",
+        "Die Waffenentwürfe und die Darstellung der Werte sind von der KI gewählt. Vorführraum und Wiki-Bilder zeigen weiter Stufe 1, die Stufen stehen im Kartenfenster."
+      ]
+    },
     {
       "id": "stellungen-fraktionen-628",
       "status": "test",

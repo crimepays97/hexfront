@@ -370,11 +370,14 @@ export const REPAIRABLE = new Set(["bsv", "nar", "tgr", "hmr", "vol", "bab", "da
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
+/** MG nest and anti-tank gun: damage per shot and range of the upgraded stages are set values, not factors (Bene 23.12.2026: stage 2; stage 3 raised by
+ *  the same order so that it is never the weaker one). Health and rate of fire still follow FORT_LV. */
+export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
 const FORTY = new Map();
-function fortStats(d, lv) {
+function fortStats(d, lv, set) {
   let m = FORTY.get(d); if (!m) FORTY.set(d, (m = new Map()));
   let o = m.get(lv);
-  if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd })); }
+  if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd, ...set?.[lv] })); }
   return o;
 }
 /** The recruits of Krasny Vektor carry the AK, but with their own range and rate of fire (Bene 17.12.2026). */
@@ -403,7 +406,7 @@ export function statsFor(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // the Rebels: every unit +200 range (Ben 19.12.2026), not the emplacements
   if (u.card === "rek") d = rekStats(d);
-  if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv);
+  if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv, FORT_STATS[u.t]);
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[own(u)];
   if (!r) return d;
@@ -439,7 +442,7 @@ const RSTAT = {
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 /** For tools/wertquellen.mjs: the tables that change a unit's numbers (research, fortification level). */
-export const statSources = () => ({ RSTAT, FORT_LV });
+export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS });
 const PI = Math.PI;
 const TAU = 2 * PI;
 

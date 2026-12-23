@@ -394,6 +394,14 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Sitzende Schützen:** `drop` 6,8 (Ladeschütze 4,4), damit die Hüfte auf dem Sitz liegt; bei größeren Soldaten neu messen.
 - **Seitenschützen** (Narco-Ladefläche, Seitenschlitze BTR-97 und Panzerkarre): kein Punktlicht mehr, sondern Mündungsfeuer an ihrer Waffe. Ihr `muzzle`-Ereignis trägt `src` und `i`; das Modell liefert die Stellen (`ports`, beim Pickup die Waffen der beiden Männer). Ein Punktlicht je Schuss gehört zu keiner Waffe mit schneller Folge.
 
+## Stufe 2 und 3 für MG-Nest und Panzerabwehr (Bene 23.12.2026, V629; gilt vor älteren Angaben zu fort2/fort3 bei diesen beiden)
+
+- **Feste Werte je Stufe** (`FORT_STATS` in `sim.js`, ersetzt die Faktoren aus `FORT_LV` für Schaden und Reichweite; HP-Faktor bleibt): MG-Nest Stufe 2 = 20 Schaden / 1.000 Reichweite, Stufe 3 = 23 / 1.075; Panzerabwehr Stufe 2 = 350 / 1.200, Stufe 3 = 420 / 1.290. Dach: Reichweite +100 obendrauf. Mörser unverändert.
+- **Preis** auf dem Feld: Stufe 2 je 200.000 $ (`FORT_UP_PRICE` in `rt.js`), Stufe 3 der Kartenpreis (220.000 / 270.000).
+- **Neue Waffen ab Stufe 2** je Fraktion in `model-fort-heavy.js`; Stufe 1 unverändert. Ein Modell mit mehreren Rohren nennt seine Mündungen selbst (`nest.muzzles` / `nest.backs`), `shot-fx.js` feuert sie reihum.
+- Ausbauknopf (`unit-stats.js`) und Kartenfenster (`card-tip.js`) zeigen Schaden und Reichweite aus den Spielwerten. Test `test/fort-stufen.test.ts`.
+- Von der KI gewählt: Waffenentwürfe, Darstellung der Zeilen.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

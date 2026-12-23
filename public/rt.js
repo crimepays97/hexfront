@@ -147,10 +147,17 @@ function harden(b) {
     u.hp *= f / cur;
   }
 }
-/** Upgrading ONE emplacement (mortar, MG nest, anti-tank) costs money, no research any more (Bene 19.12.2026): level 2 half the card price, level 3 the whole price. */
+/** Upgrading ONE emplacement (mortar, MG nest, anti-tank) costs money, no research any more (Bene 19.12.2026): level 2 half the card price, level 3 the whole price.
+ *  Level 2 of the MG nest and the anti-tank gun has a set price instead (Bene 23.12.2026). */
 export const FORT_UP_SHARE = [0, 0, 0.5, 1];
-/* level 2 = 50 %, level 3 = 100 % of the price of the card itself (paid grows with each upgrade, so it is taken back out) */
-export const fortUpCost = (u) => { const lv = u.lv ?? 1; if (lv >= 3) return null; const paid = u.paid ?? cardPrice(u.t); let base = paid; for (let l = 2; l <= lv; l++) base /= 1 + FORT_UP_SHARE[l]; return Math.round(base * FORT_UP_SHARE[lv + 1]); };
+export const FORT_UP_PRICE = { mg: 200_000, pak: 200_000 };
+/* level 2 = 50 % of the card (MG nest and anti-tank: FORT_UP_PRICE), level 3 = 100 % of the card. `paid` grows with each upgrade, so the card's own price is taken back out of it. */
+export const fortUpCost = (u) => {
+  const lv = u.lv ?? 1, set = FORT_UP_PRICE[u.t], paid = u.paid ?? cardPrice(u.t);
+  if (lv >= 3) return null;
+  if (lv === 1) return set ?? Math.round(paid * FORT_UP_SHARE[2]);
+  return Math.round((set ? paid - set : paid / (1 + FORT_UP_SHARE[2])) * FORT_UP_SHARE[3]);
+};
 /** Oil per second the living motorized units of a team burn. */
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */

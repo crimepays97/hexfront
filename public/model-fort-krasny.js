@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL } from './model-parts.js';
+import { heavyGun } from './model-fort-heavy.js';
 import { flinchAt } from './tank-recoil.js';
 import { GZ, seatGunner, standMan, ground, log, stone, spokedWheel, roadWheel, drum, pennant, brass, ammoBelt, mgPose, grow } from './model-fort-kit.js';
 
@@ -99,15 +100,17 @@ export function mgKrasny({ g, mat, S, sh, compact = false, lv = 1, crew = '' }) 
   maximMount(t, AZ, sh);
   t.bev(MANX - 0.2, 0, 4.4, 5, GZ, 2.6, PAL.WOOD, 0.2); t.box(MANX - 0.2, 0, 4.8, 5.4, GZ + 2.6, 0.4, PAL.WOOD_D);
   t.flush(tg, mat);
-  const r = parts(S); maximGun(r, AZ, sh); r.flush(gun, mat);
+  const heavy = lv > 1 ? heavyGun('mg', 'krasny', { S, mat, sh, gun, z: AZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
+  if (!heavy) { const r = parts(S); maximGun(r, AZ, sh); r.flush(gun, mat); }
   const bp = parts(S);
   ammoBelt(bp, [[1.0, -6.2, GZ + 3.2], [0.9, -5.0, 4.8], [0.6, -3.8, 6.2], [0.3, -2.5, 7.5], [0.1, -1.3, AZ + 0.1]], 10, '#b59a5c'); // a canvas belt
   bp.flush(belt, mat);
+  belt.visible = !heavy; // the heavy guns feed from their own can, drum or pan
   const { d, lean } = seatGunner({ tg, mat, S, sh, crew, x: MANX, grips: [[-4.6, 1.35, AZ + 0.3], [-4.6, -1.35, AZ + 0.3]] });
   if (lv > 1) levelKrasny({ lv, kind: 'mg', compact, base, tg, mat, S, sh });
   const pose = mgPose(lean, belt, S);
   pose();
-  return { nest: { base, tg, gun }, crew: [d], pose, variant: 'krasny' };
+  return { nest: { base, tg, gun, ...(heavy && { one: !!heavy.one, muzzles: heavy.muzzles, backs: heavy.backs }) }, crew: [d], pose, variant: heavy ? 'krasny2' : 'krasny' };
 }
 
 /** A recoilless round with fins, lying along dir from p. */
@@ -145,20 +148,23 @@ export function pakKrasny({ g, mat, S, sh, compact = false, lv = 1, crew = '' })
   t.bev(0, 0, 4.6, 3.6, TZ - 2.0, 0.9, GRN_D, 0.2);
   t.bev(-3.6, 5.0, 3.4, 3.4, GZ, 2.6, PAL.WOOD, 0.18); // the gunner's box beside the tube
   t.flush(tg, mat);
-  const r = parts(S);
-  r.tube([-5.8, 0, TZ], [13.2, 0, TZ], 1.2, 1.12, GRN, 10); // the long smooth tube
-  r.tube([-6.4, 0, TZ], [-2.0, 0, TZ], 1.75, 1.75, GRN_D, 10); // the chamber
-  r.tube([-9.4, 0, TZ], [-6.4, 0, TZ], 2.35, 1.3, PAL.STEEL, 10); r.tube([-9.46, 0, TZ], [-9.4, 0, TZ], 1.6, 1.6, PAL.BLACK, 10); // the flared nozzle
-  r.tube([-6.6, 0, TZ], [-6.2, 0, TZ], 1.95, 1.95, PAL.BRASS, 10);
-  r.tube([12.4, 0, TZ], [13.4, 0, TZ], 1.34, 1.34, PAL.STEEL, 10); r.tube([13.4, 0, TZ], [13.46, 0, TZ], 0.85, 0.85, PAL.BLACK, 8);
-  for (const x of [1.6, 8.2]) r.tube([x, 0, TZ], [x + 0.9, 0, TZ], 1.36, 1.36, sh.C, 10);
-  r.bev(-0.2, 2.1, 3.4, 1.3, TZ + 0.3, 2.0, PAL.BLACK, 0.2); r.tube([1.5, 2.1, TZ + 1.4], [2.8, 2.1, TZ + 1.4], 0.65, 0.65, PAL.GUN, 8); r.tube([-1.9, 2.1, TZ + 1.4], [-2.8, 2.1, TZ + 1.4], 0.45, 0.6, PAL.BLACK, 8); // the sight
-  r.tube([-1.4, 1.2, TZ - 1.2], [-1.4, 3.0, TZ - 1.6], 0.3, 0.3, PAL.STEEL, 5); r.tube([-1.4, 3.0, TZ - 1.6], [-1.4, 3.4, TZ - 1.65], 1.1, 1.1, PAL.BLACK, 8); // the laying wheel
-  r.flush(gun, mat);
+  const heavy = lv > 1 ? heavyGun('pak', 'krasny', { S, mat, sh, gun, z: TZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
+  if (!heavy) {
+    const r = parts(S);
+    r.tube([-5.8, 0, TZ], [13.2, 0, TZ], 1.2, 1.12, GRN, 10); // the long smooth tube
+    r.tube([-6.4, 0, TZ], [-2.0, 0, TZ], 1.75, 1.75, GRN_D, 10); // the chamber
+    r.tube([-9.4, 0, TZ], [-6.4, 0, TZ], 2.35, 1.3, PAL.STEEL, 10); r.tube([-9.46, 0, TZ], [-9.4, 0, TZ], 1.6, 1.6, PAL.BLACK, 10); // the flared nozzle
+    r.tube([-6.6, 0, TZ], [-6.2, 0, TZ], 1.95, 1.95, PAL.BRASS, 10);
+    r.tube([12.4, 0, TZ], [13.4, 0, TZ], 1.34, 1.34, PAL.STEEL, 10); r.tube([13.4, 0, TZ], [13.46, 0, TZ], 0.85, 0.85, PAL.BLACK, 8);
+    for (const x of [1.6, 8.2]) r.tube([x, 0, TZ], [x + 0.9, 0, TZ], 1.36, 1.36, sh.C, 10);
+    r.bev(-0.2, 2.1, 3.4, 1.3, TZ + 0.3, 2.0, PAL.BLACK, 0.2); r.tube([1.5, 2.1, TZ + 1.4], [2.8, 2.1, TZ + 1.4], 0.65, 0.65, PAL.GUN, 8); r.tube([-1.9, 2.1, TZ + 1.4], [-2.8, 2.1, TZ + 1.4], 0.45, 0.6, PAL.BLACK, 8); // the sight
+    r.tube([-1.4, 1.2, TZ - 1.2], [-1.4, 3.0, TZ - 1.6], 0.3, 0.3, PAL.STEEL, 5); r.tube([-1.4, 3.0, TZ - 1.6], [-1.4, 3.4, TZ - 1.65], 1.1, 1.1, PAL.BLACK, 8); // the laying wheel
+    r.flush(gun, mat);
+  }
   const { d, lean } = seatGunner({ tg, mat, S, sh, crew, x: -3.8, y: 5.0, grips: [[0, 2.8, TZ + 0.6], [-1.4, 3.6, TZ - 1.6]] });
   if (lv > 1) levelKrasny({ lv, kind: 'pak', compact, base, tg, mat, S, sh });
   const pose = (u = {}) => { const k = u.rc || 0; lean.rotation.z = 0.12 * k; lean.rotation.x = -0.05 * k; };
-  return { nest: { base, tg, gun, one: true }, crew: [d], pose, variant: 'krasny' };
+  return { nest: { base, tg, gun, one: true, ...(heavy && { one: !!heavy.one, muzzles: heavy.muzzles, backs: heavy.backs }) }, crew: [d], pose, variant: heavy ? 'krasny2' : 'krasny' };
 }
 
 export function artKrasny({ g, mat, S, sh, compact = false, lv = 1, crew = '' }, scales) {

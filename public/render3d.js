@@ -596,7 +596,7 @@ export function createRenderer(cv) {
       const g = new THREE.Group(), h = Math.abs(Math.sin(c.x * 12.9898 + c.y * 78.233)) * 43758.5453; if (c.soot) g.add(flatDisc(mSoot, c.x, c.y, c.r * 1.3, 0.1)); else g.add(craterDecal(c, h)); // a burnt vehicle leaves only the scorch
       dyn.add(g); decals.set(c, g); }
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
-      if (HAS_WRECK[w.kind]) { const body = bakeWreck(buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100, MANNED.has(w.kind) ? '@' + (w.fac || '') : ''), !!AIR[w.kind]); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); }
+      if (HAS_WRECK[w.kind]) { const body = bakeWreck(buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100, MANNED.has(w.kind) ? (w.lv > 1 ? 'L' + w.lv : '') + '@' + (w.fac || '') : ''), !!AIR[w.kind]); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); }
       dyn.add(g); decals.set(w, g); if (w.nuke) flying.set(w, g); }
     for (const [w, g] of flying) { // the hull tumbles through the air; its scorch mark shows where it comes down
       const q = Math.min(1, (performance.now() - w.t0) / (NUKE_FLY * 1000)), disc = g.children[0], body = g.children[1];

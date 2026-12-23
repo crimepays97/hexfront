@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL } from './model-parts.js';
+import { heavyGun } from './model-fort-heavy.js';
 import { flinchAt } from './tank-recoil.js';
 import { GZ, seatGunner, standMan, ground, log, stone, spokedWheel, pennant, brass, ammoBelt, mgPose, grow } from './model-fort-kit.js';
 
@@ -93,15 +94,17 @@ export function mgFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' })
   for (const s of [-1, 1]) { t.tube([1, 0, AZ - 2.2], [1, s * 1.35, AZ - 0.8], 0.35, 0.35, RUST, 6); t.tube([1, s * 1.35, AZ - 0.8], [1, s * 1.35, AZ + 0.6], 0.35, 0.35, RUST, 6); }
   t.disc(MANX - 0.2, 0, GZ, 2.6, 2.6, WOOD_D, 8, 2.3); t.disc(MANX - 0.2, 0, GZ + 2.6, 0.4, 2.4, CUT, 8); // the gunner sits on a block of wood
   t.flush(tg, mat);
-  const r = parts(S); oldGun(r, AZ, sh); r.flush(gun, mat);
+  const heavy = lv > 1 ? heavyGun('mg', 'freedom', { S, mat, sh, gun, z: AZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
+  if (!heavy) { const r = parts(S); oldGun(r, AZ, sh); r.flush(gun, mat); }
   const bp = parts(S);
   ammoBelt(bp, [[1.0, -6.2, GZ + 3.2], [0.9, -5.0, 4.8], [0.6, -3.8, 6.2], [0.3, -2.4, 7.5], [0.1, -1.2, AZ + 0.1]], 10, CLOTH);
   bp.flush(belt, mat);
+  belt.visible = !heavy; // the heavy guns feed from their own can, drum or pan
   const { d, lean } = seatGunner({ tg, mat, S, sh, crew, x: MANX, grips: [[-4.8, 1.2, AZ - 0.6], [-4.8, -1.2, AZ - 0.6]] });
   if (lv > 1) levelFreedom({ lv, kind: 'mg', compact, base, tg, mat, S, sh });
   const pose = mgPose(lean, belt, S);
   pose();
-  return { nest: { base, tg, gun }, crew: [d], pose, variant: 'freedom' };
+  return { nest: { base, tg, gun, ...(heavy && { one: !!heavy.one, muzzles: heavy.muzzles, backs: heavy.backs }) }, crew: [d], pose, variant: heavy ? 'freedom2' : 'freedom' };
 }
 
 export function pakFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' }) {
@@ -133,21 +136,24 @@ export function pakFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' }
   t.tube([0.4, 0, GZ + 5.3], [0.4, 0, TZ - 0.9], 0.9, 0.8, RUST, 8);
   t.disc(-3.8, 5.0, GZ, 2.6, 2.1, WOOD_D, 8, 1.8);
   t.flush(tg, mat);
-  const r = parts(S);
-  r.tube([-5.4, 0, TZ], [14.2, 0, TZ], 1.22, 1.1, '#5a6140', 10);
-  r.tube([-7.0, 0, TZ], [-2.4, 0, TZ], 1.8, 1.8, '#474d33', 10);
-  r.tube([-9.0, 0, TZ], [-7.0, 0, TZ], 2.0, 1.4, RUST, 10); r.tube([-9.06, 0, TZ], [-9.0, 0, TZ], 1.3, 1.3, PAL.BLACK, 10);
-  for (const x of [-1.6, 5.6]) r.tube([x, 0, TZ], [x + 1.2, 0, TZ], 1.34, 1.34, CLOTH, 10); // sacking wound round the tube
-  r.tube([9.6, 0, TZ], [10.5, 0, TZ], 1.3, 1.3, sh.C, 10);
-  r.tube([13.4, 0, TZ], [14.4, 0, TZ], 1.3, 1.3, PAL.STEEL, 10); r.tube([14.4, 0, TZ], [14.46, 0, TZ], 0.82, 0.82, PAL.BLACK, 8);
-  r.tube([-0.8, 0.6, TZ + 1.5], [4.4, 0.6, TZ + 1.5], 0.42, 0.42, PAL.GUN, 6); // the spotting rifle on top
-  r.tube([-0.2, 1.9, TZ + 0.8], [1.8, 1.9, TZ + 0.8], 0.65, 0.65, PAL.BLACK, 8); r.tube([0.8, 1.2, TZ], [0.8, 1.9, TZ + 0.8], 0.25, 0.25, PAL.STEEL, 5);
-  r.tube([-1.4, 1.2, TZ - 1.2], [-1.4, 3.0, TZ - 1.6], 0.3, 0.3, PAL.STEEL, 5); r.tube([-1.4, 3.0, TZ - 1.6], [-1.4, 3.4, TZ - 1.65], 1.1, 1.1, RUST, 8);
-  r.flush(gun, mat);
+  const heavy = lv > 1 ? heavyGun('pak', 'freedom', { S, mat, sh, gun, z: TZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
+  if (!heavy) {
+    const r = parts(S);
+    r.tube([-5.4, 0, TZ], [14.2, 0, TZ], 1.22, 1.1, '#5a6140', 10);
+    r.tube([-7.0, 0, TZ], [-2.4, 0, TZ], 1.8, 1.8, '#474d33', 10);
+    r.tube([-9.0, 0, TZ], [-7.0, 0, TZ], 2.0, 1.4, RUST, 10); r.tube([-9.06, 0, TZ], [-9.0, 0, TZ], 1.3, 1.3, PAL.BLACK, 10);
+    for (const x of [-1.6, 5.6]) r.tube([x, 0, TZ], [x + 1.2, 0, TZ], 1.34, 1.34, CLOTH, 10); // sacking wound round the tube
+    r.tube([9.6, 0, TZ], [10.5, 0, TZ], 1.3, 1.3, sh.C, 10);
+    r.tube([13.4, 0, TZ], [14.4, 0, TZ], 1.3, 1.3, PAL.STEEL, 10); r.tube([14.4, 0, TZ], [14.46, 0, TZ], 0.82, 0.82, PAL.BLACK, 8);
+    r.tube([-0.8, 0.6, TZ + 1.5], [4.4, 0.6, TZ + 1.5], 0.42, 0.42, PAL.GUN, 6); // the spotting rifle on top
+    r.tube([-0.2, 1.9, TZ + 0.8], [1.8, 1.9, TZ + 0.8], 0.65, 0.65, PAL.BLACK, 8); r.tube([0.8, 1.2, TZ], [0.8, 1.9, TZ + 0.8], 0.25, 0.25, PAL.STEEL, 5);
+    r.tube([-1.4, 1.2, TZ - 1.2], [-1.4, 3.0, TZ - 1.6], 0.3, 0.3, PAL.STEEL, 5); r.tube([-1.4, 3.0, TZ - 1.6], [-1.4, 3.4, TZ - 1.65], 1.1, 1.1, RUST, 8);
+    r.flush(gun, mat);
+  }
   const { d, lean } = seatGunner({ tg, mat, S, sh, crew, x: -3.8, y: 5.0, grips: [[0, 2.6, TZ + 0.5], [-1.4, 3.6, TZ - 1.6]] });
   if (lv > 1) levelFreedom({ lv, kind: 'pak', compact, base, tg, mat, S, sh });
   const pose = (u = {}) => { const k = u.rc || 0; lean.rotation.z = 0.12 * k; lean.rotation.x = -0.05 * k; };
-  return { nest: { base, tg, gun, one: true }, crew: [d], pose, variant: 'freedom' };
+  return { nest: { base, tg, gun, one: true, ...(heavy && { one: !!heavy.one, muzzles: heavy.muzzles, backs: heavy.backs }) }, crew: [d], pose, variant: heavy ? 'freedom2' : 'freedom' };
 }
 
 export function artFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' }, scales) {

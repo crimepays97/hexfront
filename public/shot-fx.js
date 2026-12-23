@@ -170,7 +170,8 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     let tp = tips.get(key);
     if (!tp) {
       tp = { front: [], back: [] };
-      if (t === 'mgx') tp.front.push(new THREE.Vector3(26.4 * S, 10.7 * S, 0)); // the heavy MG at the front wall (model-mgx.js); the nest never turns
+      if ((t === 'mg' || t === 'pak') && d.nest.muzzles) { tp.front = d.nest.muzzles; tp.back = d.nest.backs || []; } // the upgraded weapons name their barrels themselves
+      else if (t === 'mgx') tp.front.push(new THREE.Vector3(26.4 * S, 10.7 * S, 0)); // the heavy MG at the front wall (model-mgx.js); the nest never turns
       else if (two) { for (const s of [-1, 1]) { const side = (v) => v.z * s > 0.4 * S && v.y > 0; const a = tipOf(par, dir, side), b = tipOf(par, XN, side); if (a) tp.front.push(a); if (b) tp.back.push(b); } }
       else { const a = tipOf(par, dir); if (a) tp.front.push(a); if (GUNS[gunKey(t, w)]?.tube) { const b = tipOf(par, XN); if (b) tp.back.push(b); } }
       tips.set(key, tp);
@@ -283,7 +284,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       const pair = e.side?.[f.side]; o = pair && (pair[hit.u.sk && pair[1] ? 1 : 0] || pair[0]);
       if (!o || !inScene(o)) return;
       spec = GUNS.nar; key = 'nar'; dir = o.userData.dir;
-    } else { const i = e.mzKey === 'pak' ? (e.mzN++ & 1) % e.mz.length : 0; o = e.mz[i]; back = e.mzBack[i] || e.mzBack[0]; }
+    } else { const i = e.mz.length > 1 ? e.mzN++ % e.mz.length : 0; o = e.mz[i]; back = e.mzBack[i] || e.mzBack[0]; }
     if (flashes.length >= FX_LIMITS.flashes) flashes.shift();
     const fl = { o, back, dir, spec, t: 0, life: spec.big ? 0.18 : spec.tube ? 0.22 : 0.085, seed: rnd() * 6.283, key, e };
     flashes.push(fl);

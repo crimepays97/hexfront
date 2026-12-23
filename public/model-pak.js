@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { UNITS } from './sim.js';
 import { parts, PAL, styleOf, noShadow } from './model-parts.js';
+import { heavyGun } from './model-fort-heavy.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { addFortLevel } from './model-fortlv.js';
 
@@ -85,28 +86,31 @@ export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv
   t.flush(tg, mat);
 
   // ---- the tubes and sight (they kick back as one) ----
-  const r = parts(S);
-  for (const s of [-1, 1]) {
-    const y = s * TY;
-    r.tube([TX0, y, TZ], [TX1, y, TZ], 1.45, 1.4, BODY, 8); // launch tube
-    r.tube([TX0 - 1.2, y, TZ], [TX0, y, TZ], 1.95, 1.55, PAL.STEEL, 8); // flared rear nozzle
-    r.tube([TX0 - 1.25, y, TZ], [TX0 - 1.2, y, TZ], 1.05, 1.05, PAL.BLACK, 8); // its dark throat
-    r.tube([TX1 - 1.6, y, TZ], [TX1 + 0.1, y, TZ], 1.62, 1.62, PAL.STEEL, 8); // front collar
-    r.tube([TX1 + 0.1, y, TZ], [TX1 + 0.16, y, TZ], 1.15, 1.15, PAL.BLACK, 8); // the dark mouth, seen when the tube is empty
-    for (const x of [0, 5.2, 9.6]) r.tube([x, y, TZ], [x + 0.8, y, TZ], 1.6, 1.6, camo ? sh.T : sh.C, 8); // bands in the team colour
-    r.tube([-1.6, y, TZ + 1.4], [3.6, y, TZ + 1.4], 0.35, 0.35, PAL.GUN, 6); // a rail on top
+  const heavy = lv > 1 ? heavyGun('pak', 'aegis', { S, mat, sh, gun, z: TZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
+  if (!heavy) {
+    const r = parts(S);
+    for (const s of [-1, 1]) {
+      const y = s * TY;
+      r.tube([TX0, y, TZ], [TX1, y, TZ], 1.45, 1.4, BODY, 8); // launch tube
+      r.tube([TX0 - 1.2, y, TZ], [TX0, y, TZ], 1.95, 1.55, PAL.STEEL, 8); // flared rear nozzle
+      r.tube([TX0 - 1.25, y, TZ], [TX0 - 1.2, y, TZ], 1.05, 1.05, PAL.BLACK, 8); // its dark throat
+      r.tube([TX1 - 1.6, y, TZ], [TX1 + 0.1, y, TZ], 1.62, 1.62, PAL.STEEL, 8); // front collar
+      r.tube([TX1 + 0.1, y, TZ], [TX1 + 0.16, y, TZ], 1.15, 1.15, PAL.BLACK, 8); // the dark mouth, seen when the tube is empty
+      for (const x of [0, 5.2, 9.6]) r.tube([x, y, TZ], [x + 0.8, y, TZ], 1.6, 1.6, camo ? sh.T : sh.C, 8); // bands in the team colour
+      r.tube([-1.6, y, TZ + 1.4], [3.6, y, TZ + 1.4], 0.35, 0.35, PAL.GUN, 6); // a rail on top
+    }
+    // the optical sight between the tubes: body, objective lens, eyepiece with a rubber cup
+    r.bev(0.6, 0, 6.4, 2.2, TZ + 0.6, 2.4, PAL.BLACK, 0.3);
+    r.tube([3.8, 0, TZ + 1.9], [6.4, 0, TZ + 1.9], 0.95, 0.85, PAL.GUN, 8);
+    r.tube([6.4, 0, TZ + 1.9], [6.5, 0, TZ + 1.9], 0.6, 0.6, PAL.BRASS, 8);
+    r.tube([-2.6, 0, TZ + 1.9], [-4.9, 0, TZ + 1.9], 0.6, 0.85, PAL.GUN, 8);
+    r.tube([-4.9, 0, TZ + 1.9], [-5.4, 0, TZ + 1.9], 0.95, 0.95, PAL.BLACK, 8);
+    r.box(0.6, 0, 1.2, 1.2, TZ + 3, 0.6, PAL.STEEL); // the top knob of the sight
+    r.flush(gun, mat);
   }
-  // the optical sight between the tubes: body, objective lens, eyepiece with a rubber cup
-  r.bev(0.6, 0, 6.4, 2.2, TZ + 0.6, 2.4, PAL.BLACK, 0.3);
-  r.tube([3.8, 0, TZ + 1.9], [6.4, 0, TZ + 1.9], 0.95, 0.85, PAL.GUN, 8);
-  r.tube([6.4, 0, TZ + 1.9], [6.5, 0, TZ + 1.9], 0.6, 0.6, PAL.BRASS, 8);
-  r.tube([-2.6, 0, TZ + 1.9], [-4.9, 0, TZ + 1.9], 0.6, 0.85, PAL.GUN, 8);
-  r.tube([-4.9, 0, TZ + 1.9], [-5.4, 0, TZ + 1.9], 0.95, 0.95, PAL.BLACK, 8);
-  r.box(0.6, 0, 1.2, 1.2, TZ + 3, 0.6, PAL.STEEL); // the top knob of the sight
-  r.flush(gun, mat);
 
   // ---- the missile tips: one per tube, shown while it is loaded ----
-  const tips = [-1, 1].map((s) => {
+  const tips = heavy ? heavy.tips : [-1, 1].map((s) => {
     const G = new THREE.Group(), p = parts(S), y = s * TY;
     p.tube([TX1 - 2.2, y, TZ], [TX1 + 1.4, y, TZ], 1.02, 0.95, PAL.OLIVE_D, 8);
     p.tube([TX1 + 0.3, y, TZ], [TX1 + 0.9, y, TZ], 1.06, 1.02, sh.C, 8);
@@ -131,12 +135,12 @@ export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv
   /** Every frame: the gunner flinches with the shot, the fired tube is empty until the next missile is in (about 1 s before the shot). */
   const pose = (u = {}) => {
     const k = u.rc || 0, cd = u.cd || 0;
-    if (cd > lastCd + 0.5) { fired = nextTube; nextTube = 1 - nextTube; } // cd jumped up: a shot has just left
+    if (cd > lastCd + 0.5) { fired = nextTube; nextTube = (nextTube + 1) % tips.length; } // cd jumped up: a shot has just left
     lastCd = cd;
     lean.rotation.z = 0.14 * k; lean.rotation.x = -0.05 * k;
     const empty = fired >= 0 && cd > Math.min(1, CD * 0.4);
     tips.forEach((G, i) => { G.visible = !(empty && i === fired); });
   };
   if (lv > 1) addFortLevel({ lv, kind: 'pak', compact, base, tg, mat, S, sh });
-  return { nest: { base, tg, gun }, crew: [d], pose };
+  return { nest: { base, tg, gun, ...(heavy && { one: !!heavy.one, muzzles: heavy.muzzles, backs: heavy.backs }) }, crew: [d], pose, variant: heavy ? 'tf2' : undefined };
 }

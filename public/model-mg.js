@@ -7,6 +7,7 @@
 // Looks only. Units are field units: x forward, y sideways, z height.
 import * as THREE from 'three';
 import { parts, PAL, styleOf, noShadow } from './model-parts.js';
+import { heavyGun } from './model-fort-heavy.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { addFortLevel } from './model-fortlv.js';
 
@@ -103,34 +104,37 @@ export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false, lv 
   t.flush(tg, mat);
 
   // ---- the gun that kicks back (about 15 long, back plate to muzzle): receiver, jacket, caps, plug, barrel, booster, hider, hose, grips, sight ----
-  const r = parts(S);
-  r.bev(0.0, 0, 6.0, 2.0, AZ - 1.1, 2.2, PAL.GUN, 0.3); // receiver
-  r.slab([-2.6, 2.6, -0.8, 0.8, AZ + 1.1], [-2.2, 2.2, -0.6, 0.6, AZ + 1.4], PAL.STEEL); // its top cover
-  r.bev(-3.2, 0, 0.8, 2.6, AZ - 0.9, 1.8, PAL.BLACK, 0.15); // back plate
-  r.box(-2.4, 0, 1.0, 0.8, AZ - 1.5, 0.45, PAL.STEEL); // trigger housing
-  for (const s of [-1, 1]) { // spade grips
-    r.tube([-3.4, s * 0.7, AZ + 0.1], [-4.6, s * 1.4, AZ + 0.4], 0.32, 0.32, PAL.GUN, 6);
-    r.tube([-4.6, s * 1.4, AZ - 0.1], [-4.6, s * 1.4, AZ + 0.9], 0.32, 0.32, PAL.BLACK, 6);
+  const heavy = lv > 1 ? heavyGun('mg', 'aegis', { S, mat, sh, gun, z: AZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
+  if (!heavy) {
+    const r = parts(S);
+    r.bev(0.0, 0, 6.0, 2.0, AZ - 1.1, 2.2, PAL.GUN, 0.3); // receiver
+    r.slab([-2.6, 2.6, -0.8, 0.8, AZ + 1.1], [-2.2, 2.2, -0.6, 0.6, AZ + 1.4], PAL.STEEL); // its top cover
+    r.bev(-3.2, 0, 0.8, 2.6, AZ - 0.9, 1.8, PAL.BLACK, 0.15); // back plate
+    r.box(-2.4, 0, 1.0, 0.8, AZ - 1.5, 0.45, PAL.STEEL); // trigger housing
+    for (const s of [-1, 1]) { // spade grips
+      r.tube([-3.4, s * 0.7, AZ + 0.1], [-4.6, s * 1.4, AZ + 0.4], 0.32, 0.32, PAL.GUN, 6);
+      r.tube([-4.6, s * 1.4, AZ - 0.1], [-4.6, s * 1.4, AZ + 0.9], 0.32, 0.32, PAL.BLACK, 6);
+    }
+    const JC = team ? sh.T : PAL.OLIVE_D;
+    r.tube([2.4, 0, AZ], [8.4, 0, AZ], 1.25, 1.25, JC, 8); // the fat cooling jacket
+    r.tube([4.6, 0, AZ], [5.8, 0, AZ], 1.33, 1.33, camo ? sh.T : sh.C, 8); // team band
+    for (const [x0, x1] of [[2.2, 3.0], [7.9, 8.8]]) r.tube([x0, 0, AZ], [x1, 0, AZ], 1.45, 1.45, PAL.STEEL, 8); // end caps
+    r.tube([6.7, 0, AZ + 1.1], [6.7, 0, AZ + 1.5], 0.5, 0.5, PAL.STEEL, 8); r.tube([6.7, 0, AZ + 1.5], [6.7, 0, AZ + 1.8], 0.35, 0.35, PAL.BRASS, 8); // filler plug
+    r.tube([7.4, 0, AZ + 1.2], [7.4, 0, AZ + 2.0], 0.28, 0.28, PAL.GUN, 6); // front sight post
+    r.tube([8.8, 0, AZ], [9.6, 0, AZ], 0.42, 0.42, PAL.GUN, 8); // bare barrel
+    r.tube([9.6, 0, AZ], [10.8, 0, AZ], 0.75, 0.9, PAL.STEEL, 8); // muzzle booster
+    r.tube([10.8, 0, AZ], [12.0, 0, AZ], 0.62, 0.5, PAL.GUN, 6); // flash hider
+    r.tube([12.0, 0, AZ], [12.06, 0, AZ], 0.32, 0.32, PAL.BLACK, 6); // its dark mouth
+    // the hose from the jacket down into the water can
+    r.tube([7.8, -0.9, AZ - 1.1], [7.9, -2.2, AZ - 3.0], 0.3, 0.3, PAL.BLACK, 6);
+    r.tube([7.9, -2.2, AZ - 3.0], [7.8, -3.0, GZ + 4.2], 0.3, 0.3, PAL.BLACK, 6);
+    // tangent sight on the right rear of the receiver
+    r.bev(-0.5, 0.5, 1.4, 0.9, AZ + 1.1, 0.5, PAL.STEEL, 0.12);
+    r.tube([-0.4, 0.5, AZ + 1.6], [-0.6, 0.5, AZ + 3.0], 0.26, 0.26, PAL.GUN, 6); // the leaf
+    r.box(-0.55, 0.5, 0.8, 0.6, AZ + 2.4, 0.4, PAL.BRASS); // the slider
+    r.box(0.2, -1.2, 1.4, 0.4, AZ - 0.3, 0.7, PAL.STEEL); // the feed block cover on the belt side
+    r.flush(gun, mat);
   }
-  const JC = team ? sh.T : PAL.OLIVE_D;
-  r.tube([2.4, 0, AZ], [8.4, 0, AZ], 1.25, 1.25, JC, 8); // the fat cooling jacket
-  r.tube([4.6, 0, AZ], [5.8, 0, AZ], 1.33, 1.33, camo ? sh.T : sh.C, 8); // team band
-  for (const [x0, x1] of [[2.2, 3.0], [7.9, 8.8]]) r.tube([x0, 0, AZ], [x1, 0, AZ], 1.45, 1.45, PAL.STEEL, 8); // end caps
-  r.tube([6.7, 0, AZ + 1.1], [6.7, 0, AZ + 1.5], 0.5, 0.5, PAL.STEEL, 8); r.tube([6.7, 0, AZ + 1.5], [6.7, 0, AZ + 1.8], 0.35, 0.35, PAL.BRASS, 8); // filler plug
-  r.tube([7.4, 0, AZ + 1.2], [7.4, 0, AZ + 2.0], 0.28, 0.28, PAL.GUN, 6); // front sight post
-  r.tube([8.8, 0, AZ], [9.6, 0, AZ], 0.42, 0.42, PAL.GUN, 8); // bare barrel
-  r.tube([9.6, 0, AZ], [10.8, 0, AZ], 0.75, 0.9, PAL.STEEL, 8); // muzzle booster
-  r.tube([10.8, 0, AZ], [12.0, 0, AZ], 0.62, 0.5, PAL.GUN, 6); // flash hider
-  r.tube([12.0, 0, AZ], [12.06, 0, AZ], 0.32, 0.32, PAL.BLACK, 6); // its dark mouth
-  // the hose from the jacket down into the water can
-  r.tube([7.8, -0.9, AZ - 1.1], [7.9, -2.2, AZ - 3.0], 0.3, 0.3, PAL.BLACK, 6);
-  r.tube([7.9, -2.2, AZ - 3.0], [7.8, -3.0, GZ + 4.2], 0.3, 0.3, PAL.BLACK, 6);
-  // tangent sight on the right rear of the receiver
-  r.bev(-0.5, 0.5, 1.4, 0.9, AZ + 1.1, 0.5, PAL.STEEL, 0.12);
-  r.tube([-0.4, 0.5, AZ + 1.6], [-0.6, 0.5, AZ + 3.0], 0.26, 0.26, PAL.GUN, 6); // the leaf
-  r.box(-0.55, 0.5, 0.8, 0.6, AZ + 2.4, 0.4, PAL.BRASS); // the slider
-  r.box(0.2, -1.2, 1.4, 0.4, AZ - 0.3, 0.7, PAL.STEEL); // the feed block cover on the belt side
-  r.flush(gun, mat);
 
   // ---- the belt: brass cartridges in steel links from the open box up into the feed block ----
   const path = [[1.0, -5.6, GZ + 3.2], [0.9, -4.9, 4.6], [0.6, -3.8, 6.0], [0.3, -2.5, 7.4], [0.1, -1.3, AZ + 0.1]];
@@ -146,6 +150,7 @@ export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false, lv 
     bp.box(x - 0.1, y, 0.4, 0.45, z - 0.5, 0.3, PAL.STEEL); // the link under it
   }
   bp.flush(belt, mat);
+  belt.visible = !heavy; // the heavy guns feed from their own can, drum or pan
 
   // ---- the gunner: sits on the chest behind the gun, both hands on the spade grips ----
   const man = new THREE.Group(), lean = new THREE.Group(), drop = 6.8, mz = GZ + 2.6 - drop; // his hips (9.3 above his origin) rest on the chest
@@ -168,5 +173,5 @@ export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false, lv 
   };
   pose();
   if (lv > 1) addFortLevel({ lv, kind: 'mg', compact, base, tg, mat, S, sh });
-  return { nest: { base, tg, gun }, crew: [d], pose };
+  return { nest: { base, tg, gun, ...(heavy && { one: !!heavy.one, muzzles: heavy.muzzles, backs: heavy.backs }) }, crew: [d], pose, variant: heavy ? 'tf2' : undefined };
 }

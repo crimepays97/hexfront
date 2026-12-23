@@ -974,7 +974,7 @@ describe("oil of vehicles that are gone", () => {
 });
 
 describe("fortification levels", () => {
-  it("one emplacement is upgraded against money, no research (Bene 19.12.2026): level 2 half, level 3 the whole card price", () => {
+  it("one emplacement is upgraded against money, no research (Bene 19.12.2026): level 2 of the MG nest 200.000 (Bene 23.12.2026), level 3 the whole card price", () => {
     const b: any = createRt(22, { houses: false });
     b.money[0] = 50_000_000;
     rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
@@ -987,7 +987,7 @@ describe("fortification levels", () => {
     expect(Object.hasOwn(RT.research, "fort2")).toBe(false);
     let m = b.money[0];
     expect(rtApply(b, 0, { type: "fortup", id })).toBeNull();
-    expect(m - b.money[0]).toBe(Math.round(price * 0.5));
+    expect(m - b.money[0]).toBe(200_000);
     expect(rtApply(b, 0, { type: "fortup", id })).toBe("bad"); // already ordered this tick
     run(b, 2);
     expect(nest().lv).toBe(2);

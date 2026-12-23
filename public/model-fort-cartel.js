@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL } from './model-parts.js';
+import { heavyGun } from './model-fort-heavy.js';
 import { flinchAt } from './tank-recoil.js';
 import { GZ, seatGunner, standMan, ground, flatTyre, roadWheel, cinder, drum, pennant, brass, ammoBelt, mgPose, grow } from './model-fort-kit.js';
 
@@ -83,24 +84,29 @@ export function mgCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' }) 
   for (const [y, z] of [[-4.4, 7.6], [-2.6, 4.6], [2.4, 7.0]]) t.tube([4.95, y, z], [5.15, y, z], 0.34, 0.34, PAL.BLACK, 6); // bullet holes
   chair(t, MANX - 0.2, 0);
   t.flush(tg, mat);
-  const r = parts(S);
-  r.bev(0.4, 0, 7.4, 2.1, AZ - 1.1, 2.3, PAL.GUN, 0.25); // a long receiver
-  r.bev(1.0, 0, 4.4, 1.5, AZ + 1.2, 0.45, PAL.STEEL, 0.12);
-  r.bev(-3.6, 0, 0.8, 2.7, AZ - 0.9, 1.8, PAL.BLACK, 0.15);
-  for (const s of [-1, 1]) { r.tube([-4.0, s * 0.7, AZ], [-4.9, s * 1.35, AZ], 0.28, 0.28, PAL.STEEL, 5); r.tube([-4.9, s * 1.35, AZ - 0.8], [-4.9, s * 1.35, AZ + 1.0], 0.42, 0.42, PAL.BLACK, 6); }
-  r.tube([4.1, 0, AZ], [7.6, 0, AZ], 0.9, 0.9, PAL.STEEL, 8); for (let i = 0; i < 4; i++) r.tube([4.6 + i * 0.75, 0, AZ], [4.9 + i * 0.75, 0, AZ], 1.02, 1.02, PAL.BLACK, 8);
-  r.tube([7.6, 0, AZ], [13.4, 0, AZ], 0.52, 0.46, PAL.GUN, 8); r.tube([13.4, 0, AZ], [14.8, 0, AZ], 0.72, 0.64, PAL.STEEL, 8); r.tube([14.8, 0, AZ], [14.86, 0, AZ], 0.34, 0.34, PAL.BLACK, 6);
-  r.tube([7.8, 0, AZ], [8.6, 0, AZ], 0.95, 0.95, TAPE, 8); // tape round the barrel
-  r.tube([2.4, 0, AZ + 1.4], [2.4, 0, AZ + 2.6], 0.22, 0.22, PAL.BLACK, 5); r.tube([-2.2, 0, AZ + 1.6], [-1.0, 0, AZ + 1.6], 0.75, 0.75, PAL.BLACK, 8); // a hunting optic
-  r.flush(gun, mat);
+  const heavy = lv > 1 ? heavyGun('mg', 'cartel', { S, mat, sh, gun, z: AZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
+  if (!heavy) {
+    const r = parts(S);
+    r.bev(0.4, 0, 7.4, 2.1, AZ - 1.1, 2.3, PAL.GUN, 0.25); // a long receiver
+    r.bev(1.0, 0, 4.4, 1.5, AZ + 1.2, 0.45, PAL.STEEL, 0.12);
+    r.bev(-3.6, 0, 0.8, 2.7, AZ - 0.9, 1.8, PAL.BLACK, 0.15);
+    for (const s of [-1, 1]) { r.tube([-4.0, s * 0.7, AZ], [-4.9, s * 1.35, AZ], 0.28, 0.28, PAL.STEEL, 5); r.tube([-4.9, s * 1.35, AZ - 0.8], [-4.9, s * 1.35, AZ + 1.0], 0.42, 0.42, PAL.BLACK, 6); }
+    r.tube([4.1, 0, AZ], [7.6, 0, AZ], 0.9, 0.9, PAL.STEEL, 8); for (let i = 0; i < 4; i++) r.tube([4.6 + i * 0.75, 0, AZ], [4.9 + i * 0.75, 0, AZ], 1.02, 1.02, PAL.BLACK, 8);
+    r.tube([7.6, 0, AZ], [13.4, 0, AZ], 0.52, 0.46, PAL.GUN, 8); r.tube([13.4, 0, AZ], [14.8, 0, AZ], 0.72, 0.64, PAL.STEEL, 8); r.tube([14.8, 0, AZ], [14.86, 0, AZ], 0.34, 0.34, PAL.BLACK, 6);
+    r.tube([7.8, 0, AZ], [8.6, 0, AZ], 0.95, 0.95, TAPE, 8); // tape round the barrel
+    r.tube([2.4, 0, AZ + 1.4], [2.4, 0, AZ + 2.6], 0.22, 0.22, PAL.BLACK, 5); r.tube([-2.2, 0, AZ + 1.6], [-1.0, 0, AZ + 1.6], 0.75, 0.75, PAL.BLACK, 8); // a hunting optic
+    r.flush(gun, mat);
+  }
   const bp = parts(S);
   ammoBelt(bp, [[1.0, -6.0, GZ + 3.4], [0.9, -4.9, 5.0], [0.6, -3.7, 6.4], [0.3, -2.4, 7.7], [0.1, -1.3, AZ + 0.1]], 10);
   bp.flush(belt, mat);
+  belt.visible = !heavy; // the heavy guns feed from their own can, drum or pan
   const { d, lean } = seatGunner({ tg, mat, S, sh, crew, x: MANX, seatTop: GZ + 3.0, grips: [[-4.9, 1.35, AZ], [-4.9, -1.35, AZ]] });
   if (lv > 1) levelCartel({ lv, kind: 'mg', compact, base, tg, mat, S, sh });
-  const pose = mgPose(lean, belt, S);
+  const shake = mgPose(lean, belt, S);
+  const pose = (u = {}, t = 0) => { shake(u); if (heavy && (u.rc || 0) > 0.02) heavy.spin.rotation.x = t / 30; }; // the barrels of the home-made gatling turn while it fires
   pose();
-  return { nest: { base, tg, gun }, crew: [d], pose, variant: 'cartel' };
+  return { nest: { base, tg, gun, ...(heavy && { one: !!heavy.one, muzzles: heavy.muzzles, backs: heavy.backs }) }, crew: [d], pose, variant: heavy ? 'cartel2' : 'cartel' };
 }
 
 export function pakCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' }) {
@@ -136,20 +142,23 @@ export function pakCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' })
   for (const [y, z] of [[-5.2, 8.6], [-5.0, 5.0], [5.2, 6.8], [1.8, 4.6]]) t.tube([5.3, y, z], [5.7, y, z], 0.34, 0.34, PAL.BLACK, 6);
   chair(t, -10.4, 0);
   t.flush(tg, mat);
-  const r = parts(S);
-  for (const s of [-1, 1]) {
-    const y = s * TY;
-    r.tube([TX0, y, TZ], [TX1, y, TZ], 1.35, 1.35, s > 0 ? PIPE : RUST, 10); // two pipes that were not bought together
-    r.tube([TX0 - 0.9, y, TZ], [TX0, y, TZ], 1.6, 1.4, PIPE_D, 8); r.tube([TX0 - 0.96, y, TZ], [TX0 - 0.9, y, TZ], 1.0, 1.0, PAL.BLACK, 8);
-    r.tube([TX1 - 0.9, y, TZ], [TX1 + 0.1, y, TZ], 1.58, 1.58, PIPE_D, 10); r.tube([TX1 + 0.1, y, TZ], [TX1 + 0.16, y, TZ], 1.05, 1.05, PAL.BLACK, 8);
-    for (const x of [-1.6, 6.4]) r.tube([x, y, TZ], [x + 1.1, y, TZ], 1.48, 1.48, TAPE, 10);
-    r.tube([3.0, y, TZ], [3.8, y, TZ], 1.46, 1.46, sh.C, 10);
+  const heavy = lv > 1 ? heavyGun('pak', 'cartel', { S, mat, sh, gun, z: TZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
+  if (!heavy) {
+    const r = parts(S);
+    for (const s of [-1, 1]) {
+      const y = s * TY;
+      r.tube([TX0, y, TZ], [TX1, y, TZ], 1.35, 1.35, s > 0 ? PIPE : RUST, 10); // two pipes that were not bought together
+      r.tube([TX0 - 0.9, y, TZ], [TX0, y, TZ], 1.6, 1.4, PIPE_D, 8); r.tube([TX0 - 0.96, y, TZ], [TX0 - 0.9, y, TZ], 1.0, 1.0, PAL.BLACK, 8);
+      r.tube([TX1 - 0.9, y, TZ], [TX1 + 0.1, y, TZ], 1.58, 1.58, PIPE_D, 10); r.tube([TX1 + 0.1, y, TZ], [TX1 + 0.16, y, TZ], 1.05, 1.05, PAL.BLACK, 8);
+      for (const x of [-1.6, 6.4]) r.tube([x, y, TZ], [x + 1.1, y, TZ], 1.48, 1.48, TAPE, 10);
+      r.tube([3.0, y, TZ], [3.8, y, TZ], 1.46, 1.46, sh.C, 10);
+    }
+    for (const x of [-3.0, 8.4]) r.bev(x, 0, 1.0, TY * 2 + 1.4, TZ - 1.9, 0.6, RUST, 0.1); // welded straps under both pipes
+    r.tube([1.0, 0, TZ + 0.2], [1.0, 0, TZ + 2.4], 0.3, 0.3, PIPE_D, 5); r.tube([-1.4, 0, TZ + 2.6], [3.4, 0, TZ + 2.6], 0.75, 0.75, PAL.BLACK, 8); // the optic of a hunting rifle
+    r.tube([-5.6, -3.6, 9.2], [-5.6, 3.6, 9.2], 0.34, 0.34, PAL.STEEL, 6); for (const s of [-1, 1]) r.tube([-5.6, s * 2.6, 9.2], [-3.6, s * TY, 9.0], 0.3, 0.3, PAL.STEEL, 5);
+    r.flush(gun, mat);
   }
-  for (const x of [-3.0, 8.4]) r.bev(x, 0, 1.0, TY * 2 + 1.4, TZ - 1.9, 0.6, RUST, 0.1); // welded straps under both pipes
-  r.tube([1.0, 0, TZ + 0.2], [1.0, 0, TZ + 2.4], 0.3, 0.3, PIPE_D, 5); r.tube([-1.4, 0, TZ + 2.6], [3.4, 0, TZ + 2.6], 0.75, 0.75, PAL.BLACK, 8); // the optic of a hunting rifle
-  r.tube([-5.6, -3.6, 9.2], [-5.6, 3.6, 9.2], 0.34, 0.34, PAL.STEEL, 6); for (const s of [-1, 1]) r.tube([-5.6, s * 2.6, 9.2], [-3.6, s * TY, 9.0], 0.3, 0.3, PAL.STEEL, 5);
-  r.flush(gun, mat);
-  const tips = [-1, 1].map((s) => {
+  const tips = heavy ? heavy.tips : [-1, 1].map((s) => {
     const G = new THREE.Group(), p = parts(S), y = s * TY;
     p.tube([TX1 - 1.6, y, TZ], [TX1 + 1.4, y, TZ], 0.95, 0.9, RUST, 8); p.tube([TX1 + 0.4, y, TZ], [TX1 + 1.0, y, TZ], 1.0, 0.98, sh.C, 8);
     p.tube([TX1 + 1.4, y, TZ], [TX1 + 3.6, y, TZ], 0.9, 0.15, PIPE_D, 8);
@@ -162,13 +171,13 @@ export function pakCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' })
   let fired = -1, lastCd = 0, next = 0;
   const pose = (u = {}) => {
     const k = u.rc || 0, cd = u.cd || 0;
-    if (cd > lastCd + 0.5) { fired = next; next = 1 - next; }
+    if (cd > lastCd + 0.5) { fired = next; next = (next + 1) % tips.length; }
     lastCd = cd;
     lean.rotation.z = 0.14 * k; lean.rotation.x = -0.05 * k;
     const empty = fired >= 0 && cd > Math.min(1, CD * 0.4);
     tips.forEach((G, i) => { G.visible = !(empty && i === fired); });
   };
-  return { nest: { base, tg, gun }, crew: [d], pose, variant: 'cartel' };
+  return { nest: { base, tg, gun, ...(heavy && { one: !!heavy.one, muzzles: heavy.muzzles, backs: heavy.backs }) }, crew: [d], pose, variant: heavy ? 'cartel2' : 'cartel' };
 }
 
 export function artCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' }, scales) {
