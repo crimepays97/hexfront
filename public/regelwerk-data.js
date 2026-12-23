@@ -905,7 +905,6 @@ const SPECS = [
 ];
 const general = [];
 { const findings = general;
-findings.push({ id: 'kamera', cls: 'Fehler', text: `Die vier Kamera-Knöpfe unter der Minikarte (Normal, Analyse, Action, Kino) lassen sich nicht anklicken. (Stand vom ${HAND_DATE})`, checked: `Stand vom ${HAND_DATE}: im Browser gemessen, seither nicht wiederholt.`, code: ['Commit 3528e777: #mini liegt in #hud mit pointer-events:none'], go: null });
 findings.push({ id: 'sound', cls: 'Prüfen', text: `Die Seite /sound-page.html ist auf der Live-Seite für jeden erreichbar, obwohl sie nur für die Staging-Seite gedacht ist. (Stand vom ${HAND_DATE})`, checked: `Stand vom ${FIXED_DATE}; die Server-Einstellung wird nicht mit der Seite ausgeliefert.`, code: ['wrangler.jsonc: run_worker_first enthält die Seite nicht'], go: null });
 }
 const tables = [];

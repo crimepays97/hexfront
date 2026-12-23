@@ -192,6 +192,7 @@ function setSimV(on){if(on===SIMV)return;SIMV=on;if(!TALLY&&!HL&&!GUNV)R.sim(on?
 function camPaint(){for(const m of[1,2,3,4]){const e=CAMBTN[m];e.classList.toggle('on',m===CAMM);e.setAttribute('aria-pressed',m===CAMM?'true':'false')}}
 function setCamMode(m,keep){if(m===2&&CAMM===2)m=1;if(m===CAMM)return;const was=CAMM;CAMM=m;setSimV(m===2);CAMA.hold=0;CAMA.shot=-1;CAMA.on=0;CAMA.cz=2.7;CAMA.vx=0;CAMA.vy=0;if(m>2)CAMA.yaw0=R.cam.yawT;if(was>2&&m<3&&!keep)dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));camPaint()}
 VB.onclick=()=>setCamMode(2);
+for(const e of Object.values(CAMBTN))e.onmousedown=v=>v.preventDefault(); // a mouse click leaves no focus behind: Space and Enter stay with the game
 // damage seen per frame: a hit is where a unit lost hit points (w = how many)
 const CAMA={seen:new Map(),hits:[],hold:0,x:0,y:0,cx:0,cy:0,vx:0,vy:0,zs:3,ts:.5,ys:0,cz:2.7,last:0,on:0,start:0,shot:-1,t0:0,yaw0:0,tilt:0.5};
 function camHits(b,now){const sn=CAMA.seen;for(const u of b.units){if(u.home||u.ghost||HID.has(u)){sn.delete(u.id);continue}const p=sn.get(u.id);if(u.dead){if(p>0)CAMA.hits.push({x:u.x,y:u.y,w:p,t:now});sn.delete(u.id);continue}if(p!==undefined&&u.hp<p-.5)CAMA.hits.push({x:u.x,y:u.y,w:p-u.hp,t:now});sn.set(u.id,u.hp)}CAMA.hits=CAMA.hits.filter(h=>now-h.t<9000)}

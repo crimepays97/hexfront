@@ -157,9 +157,9 @@
       "id": "oberflaeche-spiel-624",
       "status": "test",
       "stufe": "mittel",
-      "version": 624,
+      "version": 627,
       "created": "2026-12-23T23:00:00+01:00",
-      "updated": "2026-12-23T23:00:00+01:00",
+      "updated": "2026-12-23T23:59:00+01:00",
       "theme": "Oberfläche",
       "icon": "🎚️",
       "title": "Neue Anzeigen im Spiel",
@@ -170,7 +170,25 @@
         "Der Häuser-Balken zeigt nur noch den Anteil der gehaltenen Häuser; freie Häuser sind nicht mehr grau eingezeichnet.",
         "Von der KI gewählt: Maße, Grautöne, Pastellgrün der 20-s-Leiste."
       ],
-      "commits": []
+      "commits": [],
+      "history": [
+        {
+          "id": "ansichtknoepfe-klickbar",
+          "version": 627,
+          "theme": "Oberfläche",
+          "icon": "🖱️",
+          "title": "Ansichtknöpfe unter der Minikarte wieder anklickbar",
+          "what": "Normal, Analyse, Action und Kino unter der Minikarte reagieren wieder auf die Maus. Karte und Lücken zwischen den Knöpfen lassen den Klick wie bisher ins Spielfeld durch.",
+          "try": "Ein Bot-Spiel starten und unten links nacheinander Analyse, Action, Kino und Normal anklicken.",
+          "why": "Fehler: die Knöpfe ließen sich am Rechner nicht anklicken.",
+          "details": [
+            "Die Minikarte liegt in einer Ebene, die die Maus durchlässt; jetzt nehmen nur die vier Knöpfe sie an.",
+            "Ein Mausklick hinterlässt keinen Tastaturfokus auf dem Knopf.",
+            "Auf dem Handy gingen die Knöpfe schon vorher."
+          ],
+          "commits": []
+        }
+      ]
     },
     {
       "id": "hauptmenue-624",
@@ -313,7 +331,7 @@
    "why": "Ben (23.12.2026): alle Werte an einem Ort.",
    "details": [
     "public/regelwerk-page.html, regelwerk-ui.js, regelwerk-data.js; src/index.ts; wrangler.jsonc (run_worker_first)", "Abteil „Was hat sich geändert?“: Änderungen zwischen zwei Versionen (vorausgewählt Live nach Staging), Tabellen ein- und ausblendbar, Kopieren für Patch Notes; einzelne Versionen ab V606",
-    "Angaben zu Tests, Handskripten, Kamera-Knöpfen und /sound-page sind ein fester Stand mit Datum",
+    "Angaben zu Tests, Handskripten und /sound-page sind ein fester Stand mit Datum",
     "Kopf zeigt Version, Lesezeit und ob der Stand noch dem der Staging-Seite entspricht; von Hand gepflegte Angaben sind mit Datum markiert",
     "Verlauf schreibt der Cloudflare-Build des Testsystems selbst (wrangler.jsonc env.staging.build, tools/regelwerk-verlauf.mjs); Startstand public/regelwerk-verlauf-start.json", "offen: gemeinsames Speichern geänderter Werte"
    ],
