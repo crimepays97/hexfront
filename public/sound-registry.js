@@ -52,7 +52,7 @@ export const REGISTRY = [
   Y('gl', 'guns', 'Granatwerfer', 'Grenade launcher', ['gl']),
   S('flame', 'guns', 'Scorcher, Flammenwerfer (Schleife)', 'Scorcher flamethrower (loop)', 'flame-sco.wav', ['flame']),
   S('flob', 'guns', 'Lobster, Flammenwerfer (Schleife)', 'Lobster flamethrower (loop)', 'flame-lob.wav', ['lob']),
-  S('kpz', 'guns', 'Kampfpanzer (Terra Firma)', 'Battle tank (Terra Firma)', 'kampfpanzer-shot.mp3', ['kol']),
+  S('kpz', 'guns', 'Kampfpanzer (Terra Firma)', 'Battle tank (Terra Firma)', 'kampfpanzer-shot.mp3', ['kol', 'plz']),
   Y('kol', 'guns', 'Panzerkanone (Pak, Schutzpanzer)', 'Cannon (anti-tank gun, other tanks)', ['pak', 'shm']),
   E('drvmas', 'Mastodon, Fahrgeräusch (Schleife)', 'Mastodon engine (loop)', 'sample', 'mastodon-drive.wav'),
   E('drvtank', 'Kampfpanzer und Zar, Fahrgeräusch (Schleife)', 'Battle tank and Zar engine (loop)', 'sample', 'tank-drive.wav'),
