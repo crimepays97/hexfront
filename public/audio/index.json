@@ -66,8 +66,8 @@
   },
   {
    "file": "c4-boom.wav",
-   "bytes": 155276,
-   "seconds": 1.76,
+   "bytes": 152278,
+   "seconds": 1.73,
    "usedBy": [
     "c4-sfx.js"
    ]
