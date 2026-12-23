@@ -97,6 +97,8 @@ export const REGISTRY = [
   E('shock', 'Atombombe: Ohrenfiepen (Shell Shock)', 'Atomic bomb: ringing in the ears (shell shock)', 'sample', 'shell-shock.m4a'),
   E('tick', 'Tick-Klang (20 s)', 'Tick chime (20 s)', 'synth'),
   E('countdown', 'Countdown: 3-2-1', 'Countdown: 3-2-1', 'synth'),
+  E('strikevoice', 'Luftschlag: Funkspruch des Piloten', 'Air strike: the pilot\'s call', 'sample', 'strike-order.mp3'),
+  E('strikebomb', 'Luftschlag: Anflug und Explosion', 'Air strike: approach and explosion', 'sample', 'strike-bomb.mp3'),
   E('hiss', 'Luftschlag: Jet-Überflug (Zischen)', 'Air strike: jet fly-over (hiss)', 'synth'),
   E('countdownGo', 'Countdown: Start', 'Countdown: go', 'synth'),
   E('fanfare', 'Fanfare', 'Fanfare', 'synth'),

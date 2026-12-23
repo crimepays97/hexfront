@@ -384,8 +384,7 @@ describe("rules", () => {
     const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the salvo arrives about 5 s after the order
     for (let i = 0; i < 6 * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
     const lost = (id: number) => { const u = b.units.find((o) => o.id === id)!; return u.mh - u.hp; };
-    expect(lost(1)).toBeGreaterThan(600); // the tank under it survives, badly hurt
-    expect(lost(1)).toBeLessThan(1500);
+    expect(lost(1)).toBe(290); // one bomb: 300 less the armour of the tank
     expect(lost(2)).toBe(0); // 320 away: outside the circle
   });
 

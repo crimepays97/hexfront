@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 611,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "chg", "cat": "fight", "de": "Luftschlag: eine einzige Bombe mit 300 Schaden im Zielkreis, sie trifft nach 5,5 Sekunden.", "en": "Air strike: one single bomb with 300 damage in the target circle, it hits after 5.5 seconds." },
+        { "k": "new", "cat": "sound", "de": "Luftschlag: Funkspruch des Piloten, neuer Anflug und neue Explosion.", "en": "Air strike: the pilot's radio call, a new approach and a new explosion." }
+      ]
+    },
+    {
       "v": 610,
       "date": "2026-12-23",
       "live": false,

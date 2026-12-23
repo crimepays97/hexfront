@@ -106,11 +106,12 @@ function tactician(f) {
     const T = f.tac[team], foes = b.units.filter((u) => u.team !== team && !out(u));
     gunner(b, team, foes, cost);
     if (b.tick < 60 || b.tick % 30 || !foes.length) continue;
-    const at = (u, s) => { const p = f.seen.get(u.id), m = p ? Math.min(1, 400 / Math.max(1, near(u, p.x, p.y) * 2 * s)) * 2 * s : 0; return { u, x: u.x + (p ? (u.x - p.x) * m : 0), y: u.y + (p ? (u.y - p.y) * m : 0) }; };
+    const at = (u, s, cap = 400) => { const p = f.seen.get(u.id), m = p ? Math.min(1, cap / Math.max(1, near(u, p.x, p.y) * 2 * s)) * 2 * s : 0; return { u, x: u.x + (p ? (u.x - p.x) * m : 0), y: u.y + (p ? (u.y - p.y) * m : 0) }; };
     for (const k of Object.keys(T.left)) {
       let a = { type: k };
       if (k !== 'gunship') {
-        const E = foes.map((u) => at(u, LEAD[k])), own = k === 'nuke' ? b.units.filter((u) => u.team === team && !out(u)).map((u) => at(u, LEAD[k])) : [], fwd = team === 0 ? 1 : -1, step = Math.ceil(E.length / 40);
+        const E = foes.map((u) => at(u, LEAD[k], k === 'strike' ? 900 : 400)), // the air strike takes 5.5 s: marching units get further in that time
+           own = k === 'nuke' ? b.units.filter((u) => u.team === team && !out(u)).map((u) => at(u, LEAD[k])) : [], fwd = team === 0 ? 1 : -1, step = Math.ceil(E.length / 40);
         const hit = (q, x, y) => { const d = near(q, x, y); return k === 'nuke' ? d <= NUKE.r || (q.u.hp <= NUKE.wave.dmg && d <= NUKE.wave.r) : d <= (k === 'emp' ? EMP.r : STRIKE.r); };
         let top = -Infinity;
         for (let i = 0; i < E.length; i += step) for (const off of k === 'nuke' ? [0, 800, 1800, 3000, 4000] : [0]) {

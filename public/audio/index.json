@@ -313,6 +313,22 @@
    ]
   },
   {
+   "file": "strike-bomb.mp3",
+   "bytes": 241389,
+   "seconds": null,
+   "usedBy": [
+    "strike-sfx.js"
+   ]
+  },
+  {
+   "file": "strike-order.mp3",
+   "bytes": 145197,
+   "seconds": null,
+   "usedBy": [
+    "strike-sfx.js"
+   ]
+  },
+  {
    "file": "tank-drive.wav",
    "bytes": 384044,
    "seconds": 6,

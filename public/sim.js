@@ -252,7 +252,9 @@ function weaponStats(kit) {
 export const REPAIR = 0.7;
 /** When one side holds the field alone, it has this long to destroy the abandoned machines the other side left. */
 export const CLEANUP_SECONDS = 12;
-export const STRIKE = { r: 230, splash: 83, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
+// one bomb (Bene 23.12.2026): 300 in the whole target circle. from/to: seconds after the order until it hits (so long the pilot's call and the approach last, strike-sfx.js);
+// fall: how long the bomb falls; pre/past: the jet shows up `pre` s before the impact and is over the target `past` s after it (view only)
+export const STRIKE = { r: 230, splash: 230, dmg: 300, bombs: 1, from: 5.5, to: 5.5, fall: 1.2, pre: 2.6, past: 0.2, cruise: 1800, height: 480, edge: 700 };
 /** The gunship: `secs` over the map, two guns fired by hand. A light burst is `rounds` small shells close together, the heavy gun one
  *  big one. `every`: ticks between two shots of a gun, `flight`: ticks from the shot to the impact. */
 export const GUNSHIP = {
@@ -514,7 +516,7 @@ export function strikeBombs(s) {
 /** One bomb of an air strike: devastating for everything without armor. */
 function explodeBomb(b, s, ev) {
   const gun = s.gun !== undefined, r = s.r ?? STRIKE.splash, dm = s.dmg ?? STRIKE.dmg;
-  ev.push(gun ? { k: "gunhit", x: s.x, y: s.y, gun: s.gun, team: s.team } : { k: "impact", x: s.x, y: s.y, air: 1 });
+  ev.push(gun ? { k: "gunhit", x: s.x, y: s.y, gun: s.gun, team: s.team } : { k: "bmbhit", x: s.x, y: s.y, r1: r * 0.6, r2: r, team: s.team, strike: 1 });
   cityBlast(b, s.x, s.y, r, s.house ?? dm, ev);
   for (const o of b.units) {
     if (o.team === s.team || o.dead || o.home || len(o.x - s.x, o.y - s.y) > r) continue;

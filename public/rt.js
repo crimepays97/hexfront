@@ -1,6 +1,6 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
 import { tacMode, tacOf, tacOk } from "./tactics.js";
 import { cityBox, makeCity } from "./city.js";
@@ -954,7 +954,13 @@ export function rtStep(b, ev = []) {
   houseUpStep(b);
   construct(b, ev);
   for (const team of playersOf(b)) burnOil(b, team);
-  for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
+  for (const s of b.strikes) {
+    if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
+    else if (b.tick === s.tick + Math.round((STRIKE.from - STRIKE.fall) / DT)) { // the bomb leaves the jet (view only): from where the jet of strike-fx.js is
+      const dir = s.team === 0 ? 1 : -1, v = Math.max(STRIKE.cruise, ((dir > 0 ? s.x : RT.w - s.x) + STRIKE.edge) / (STRIKE.pre + STRIKE.past));
+      ev.push({ k: "bmbdrop", x: s.x - dir * v * (STRIKE.fall + STRIKE.past), y: s.y, x1: s.x, y1: s.y, z0: STRIKE.height, T: STRIKE.fall, team: s.team, strike: 1 });
+    }
+  }
   for (const n of b.nukes) if (n.tick === b.tick) ev.push({ k: "nuke", x: n.x, y: n.y, team: n.team });
   for (const g of b.gunships) if (g.tick === b.tick) ev.push({ k: "gunship", team: g.team });
   for (let i = b.bomb; i < b.bombs.length; i++) if (b.bombs[i].from === b.tick) ev.push({ k: "gunfire", x: b.bombs[i].x, y: b.bombs[i].y, gun: b.bombs[i].gun, team: b.bombs[i].team });

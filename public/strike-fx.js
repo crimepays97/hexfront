@@ -1,16 +1,14 @@
-// The air strike: a jet comes in from its own side and fires the salvo. Looks only: the hits are decided by sim.js,
-// every rocket is timed so that it arrives at the tick of its bomb.
+// The air strike: a jet comes in from its own side and drops one bomb. Looks only: the hit is decided by sim.js,
+// the falling bomb and the explosion are bomb-fx.js (events bmbdrop / bmbhit).
 import * as THREE from 'three';
-import { DT } from './sim.js';
+import { STRIKE } from './sim.js';
 import { RT } from './rt.js';
 import { f2w, WS, mat as unitMat } from './models3d.js';
 import { buildJet as buildFineJet } from './model-jet.js';
 import { current, teamShades } from './colors.js';
 
-const HEIGHT = 480;
-// one strafing run at an even speed: in from beyond the own end of the map, firing down and ahead while still short of the target,
-// over it after OVER seconds, out beyond the other end
-const ARRIVE = 2.2, OVER = 4.7, EDGE = 700, CRUISE = 1800, FLIGHT = 0.22, UP = 4.35; // ARRIVE: the jet flies in; FLIGHT: muzzle to ground
+// one run at an even speed: in from beyond the own end of the map, the bomb goes STRIKE.fall before the impact, then the jet climbs out
+const HEIGHT = STRIKE.height, ARRIVE = STRIKE.from - STRIKE.pre, OVER = STRIKE.from + STRIKE.past, EDGE = STRIKE.edge, CRUISE = STRIKE.cruise, UP = STRIKE.from - STRIKE.fall + 0.15;
 const speedOf = (strike) => Math.max(CRUISE, ((strike.dir > 0 ? strike.x : RT.w - strike.x) + EDGE) / (OVER - ARRIVE));
 
 /** Where the jet of a strike is at time t (seconds since the order). */
@@ -28,18 +26,6 @@ export function strikesOf(bombs) {
     if (!own.length) return [];
     const mean = (k) => own.reduce((s, b) => s + b[k], 0) / own.length;
     return [{ team, dir: team === 0 ? 1 : -1, x: mean('x'), y: mean('y'), bombs: own }];
-  });
-}
-
-/** Rounds in the air at time t, as [from, to] field points (head last): each leaves a gun pod of the jet and goes straight
- *  into the ground, arriving at the tick of its hit. */
-export function rocketsAt(strike, t) {
-  return strike.bombs.flatMap((b, i) => {
-    const hit = b.tick * DT, k = (t - (hit - FLIGHT)) / FLIGHT;
-    if (k < 0 || k > 1) return [];
-    const a = jetAt(strike, hit - FLIGHT), x = a.x + strike.dir * 70, y = a.y + (i % 2 ? 30 : -30);
-    const at = (q) => ({ x: x + (b.x - x) * q, y: y + (b.y - y) * q, z: a.z * (1 - q) });
-    return [[at(Math.max(0, k - 0.3)), at(k)]];
   });
 }
 
@@ -91,15 +77,13 @@ export function createStrikeFx(scene) {
       e.jet.visible = a.t >= ARRIVE && !jetGone(e.strike, a.t);
       const p = jetAt(e.strike, a.t);
       e.jet.position.copy(f2w(p.x, p.y, p.z));
-      const firing = e.strike.bombs.some((b) => Math.abs(b.tick * DT - FLIGHT / 2 - a.t) < 0.2);
-      e.jet.rotation.z = a.t > UP ? 0.2 : firing ? -0.18 : 0; // nose down while firing, up on the way out
+      e.jet.rotation.z = a.t > UP ? 0.2 : 0; // nose up once the bomb is gone
       e.jet.rotation.x = a.t > UP ? Math.min(0.5, (a.t - UP) * 0.9) : 0; // and it banks away after the run
       if (e.jet.userData.glow) for (const [i, m] of e.jet.userData.glow.entries()) m.scale.set(1, (a.t > UP ? 1.9 : 1.15) + 0.3 * Math.sin(a.t * 70 + i * 2), 1); // afterburners flicker, longer on the climb out
       if (e.jet.visible) { // two hot streaks behind the engines: you see how fast it is
         const back = jetAt(e.strike, Math.max(0, a.t - 0.07));
         for (const side of [-22, 22]) beam(f2w(back.x, back.y + side, back.z), f2w(p.x - e.strike.dir * 45, p.y + side, p.z));
       }
-      for (const [from, to] of rocketsAt(e.strike, a.t)) beam(f2w(from.x, from.y, from.z), f2w(to.x, to.y, to.z));
     }
   };
 }

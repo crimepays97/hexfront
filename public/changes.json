@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "luftschlag-611",
+     "status": "test",
+     "stufe": "mittel",
+     "version": 611,
+     "created": "2026-12-23T03:00:00+01:00",
+     "updated": "2026-12-23T03:00:00+01:00",
+     "theme": "Balance",
+     "icon": "💣",
+     "title": "Luftschlag: eine Bombe, Funkspruch, neuer Ton",
+     "what": "Statt 40 Geschossen eine Bombe: 300 Schaden für jede gegnerische Einheit im Zielkreis (Radius 230), Panzerung wird abgezogen, Häuser 300. Einschlag 5,5 s nach dem Befehl (vorher 3,7 bis 4,5). Funkspruch für den, der ihn ruft, dann Anflug und Explosion.",
+     "try": "Als Spieler einen Luftschlag auf eine Gruppe rufen, einmal bei 1x und einmal bei 3x.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Folgen: Fahrzeuge bekommen jetzt 300 einmal statt bis zu mehrerer Treffer zu 200, Häuser fallen deutlich seltener, der Gegner hat rund 1,4 s mehr zum Ausweichen.",
+      "Von der KI gewählt: Einschlag nach 5,5 s, damit Funkspruch und Anflug ganz zu hören sind; die Bombe und Explosion sind die des Bombers; der Gegner hört weiter den Alarm, aber keinen Funkspruch."
+     ],
+     "commits": []
+    },
+    {
      "id": "volga-klang-610",
      "status": "test",
      "stufe": "klein",

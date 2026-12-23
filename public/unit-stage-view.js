@@ -23,7 +23,7 @@ function statsHtml(key, tip, t, lang) {
 /** The numbers of a tactical strike, straight from the rules. */
 function tacHtml(key, lang) {
   const de = lang === 'de', n = (v) => v.toLocaleString(de ? 'de-DE' : 'en-US'), s = (v) => n(Math.round(v * 10) / 10) + ' s', L = (a, b) => (de ? a : b), G = GUNSHIP.guns, cool = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool }[key] / 60;
-  const big = { strike: [[L('Bomben', 'Bombs'), STRIKE.bombs], [L('Schaden je Bombe', 'Damage per bomb'), n(STRIKE.dmg)], [L('Radius', 'Radius'), n(STRIKE.r)]],
+  const big = { strike: [[L('Schaden', 'Damage'), n(STRIKE.dmg)], [L('Radius', 'Radius'), n(STRIKE.r)]],
     emp: [[L('Tempo der Gegner', 'Enemy speed'), '−' + Math.round((1 - EMP.slow) * 100) + ' %'], [L('Dauer', 'Duration'), s(EMP.secs)], [L('Radius', 'Radius'), n(EMP.r)]],
     gunship: [[L('Dauer', 'Duration'), s(GUNSHIP.secs)], [L('Leichtes Geschütz', 'Light gun'), `${G[0].rounds} × ${n(G[0].dmg)}`], [L('Schweres Geschütz', 'Heavy gun'), n(G[1].dmg)]],
     nuke: [[L('Schaden', 'Damage'), n(NUKE.dmg)], [L('Radius', 'Radius'), n(NUKE.r)], [L('Druckwelle', 'Blast wave'), n(NUKE.wave.r)]] }[key];

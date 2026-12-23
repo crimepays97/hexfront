@@ -348,6 +348,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
 
+## Luftschlag mit einer Bombe (Bene 23.12.2026, V611; gilt vor den Angaben zu 40 Geschossen weiter unten)
+
+- `STRIKE` in `sim.js`: eine Bombe, 300 Schaden im ganzen Zielkreis (230), Einschlag 5,5 s nach dem Befehl. Bombe und Explosion = `bomb-fx.js` (Ereignisse `bmbdrop`/`bmbhit` mit `strike`), Jet in `strike-fx.js`. Ton: `strike-sfx.js` (`strike-order.mp3` Funkspruch beim Ereignis `jet` für den Rufenden, `strike-bomb.mp3` nach Spielzeit gestartet, `strikeAudio` in `game.js`, damit die Explosion bei jedem Tempo auf den Einschlag fällt).
+
 ## K2-Volga-Geräusche (Bene 23.12.2026, V610)
 
 - `public/audio/volga-launch.mp3` (Start und Flug, beim Ereignis `rkt` mit `big`) und `volga-hit.mp3` (Einschlag ab Sekunde 6, `rkthit` mit `big`), unverändert übernommen; Modul `volga-sfx.js`. Bis beide geladen sind, gilt der alte Synth-Klang. Von der KI gewählt: Lautstärken 0,9 / 1,5, Ausblenden des Flugs 5,5 bis 8 s.
