@@ -402,6 +402,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Ausbauknopf (`unit-stats.js`) und Kartenfenster (`card-tip.js`) zeigen Schaden und Reichweite aus den Spielwerten. Test `test/fort-stufen.test.ts`.
 - Von der KI gewählt: Waffenentwürfe, Darstellung der Zeilen.
 
+## DARIA-2: Start aus den Kanistern (Bene 23.12.2026, V630)
+
+- Geschosse entstehen nie frei in der Luft: `launch(ev, from)` in `rocket-fx.js` nimmt sie aus dem Modell. Bei der DARIA-2 liefert `daria.tube(i)` / `daria.missile()` (`model-daria.js`) das Rohr und den Tomahawk; welches Rohr, folgt aus `u.ms`. Ein neuer Werfer braucht dasselbe. Flugbahn von der KI gewählt.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

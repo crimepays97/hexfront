@@ -1,7 +1,25 @@
 {
-  "updated": "2026-12-23T23:59:40+01:00",
+  "updated": "2026-12-23T23:59:50+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "daria-start-630",
+      "status": "test",
+      "stufe": "klein",
+      "version": 630,
+      "created": "2026-12-23T23:59:50+01:00",
+      "updated": "2026-12-23T23:59:50+01:00",
+      "theme": "Optik",
+      "icon": "🚀",
+      "title": "DARIA-2: Start aus den Kanistern",
+      "what": "Die vier Marschflugkörper der DARIA-2 gleiten einzeln aus ihrem Kanister, steigen in Rohrrichtung und kippen im Bogen auf ihr Ziel.",
+      "try": "Im Wiki bei Terra Firma die DARIA-2 anklicken und beim Schießen zusehen, oder im Duell-Simulator.",
+      "why": "Meldung von Bene (23.12.2026): die Geschosse erschienen in der Luft.",
+      "details": [
+        "Nur Darstellung: Flugzeit, Schaden und Ziel wie bisher.",
+        "In der Luft fliegt jetzt derselbe Tomahawk wie im Modell, der Booster fällt nach gut einem Drittel ab. Flugbahn von der KI gewählt."
+      ]
+    },
     {
       "id": "stellungen-stufe2-629",
       "status": "test",

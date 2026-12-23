@@ -61,6 +61,7 @@ export function createRocketFx(scene, f2w, flash) {
     const m = from?.model;
     if (!m) return null;
     const big = !!ev.big;
+    if (ev.cruise && m.daria) return liftCruise(m.daria, from.u);
     if (big ? !m.missile : ev.pod || ev.cruise || !m.rocketSrc) return null;
     const node = big ? m.missile : m.rockets;
     scene.updateWorldMatrix(true, false); node.updateWorldMatrix(true, false);
@@ -83,9 +84,34 @@ export function createRocketFx(scene, f2w, flash) {
     const fire = sprite(true); fire.material.color.set(big ? 0xffb050 : 0xffa040); fire.scale.setScalar((big ? 150 : 46) * WS);
     return { g, fire, c0, q0, axis0: axis.clone().applyQuaternion(q0).normalize(), tail: tail * _s.x, big };
   }
+  /** DARIA-2: the Tomahawk lies in the tube that fires now (u.ms = what is left after this shot) and slides out of its mouth. */
+  function liftCruise(d, u) {
+    const i = Math.max(0, Math.min(3, 3 - (u?.ms ?? 3))), t = d.tube(i);
+    scene.updateWorldMatrix(true, false); d.inner.updateWorldMatrix(true, false);
+    _m.copy(scene.matrixWorld).invert().multiply(d.inner.matrixWorld);
+    const g = new THREE.Group(), pos = new THREE.Vector3(), q0 = new THREE.Quaternion();
+    _m.decompose(pos, q0, _s);
+    const [boost, glide] = d.missile(); glide.visible = false; g.add(boost, glide); g.scale.copy(_s); g.quaternion.copy(q0);
+    const c0 = t.start.clone().applyMatrix4(_m);
+    g.position.copy(c0); scene.add(g);
+    const fire = sprite(true); fire.material.color.set(0xffb050); fire.scale.setScalar(70 * WS);
+    return { g, fire, c0, q0, axis0: _ax.clone().applyQuaternion(q0).normalize(), tail: (t.mouth.x - t.start.x) * _s.x * 1.1, big: false, cruise: [boost, glide], mouth: t.mouth.clone().applyMatrix4(_m), rear: t.rear.clone().applyMatrix4(_m) };
+  }
   /** Where a lifted rocket is after the share k of its flight (scene coordinates) into _p, which way it points into _d. */
   function fly(r, k) {
     const e = r.ev, c = r.c0, smooth = (x) => x * x * (3 - 2 * x);
+    if (r.cruise) { // out of the tube along its axis, then over in an arc and down onto the target: a curve through four points
+      const t = f2w(e.x1, e.y1, e.z1 ?? 6), flat = _s.set(t.x - c.x, 0, t.z - c.z), far = flat.length();
+      flat.normalize();
+      const u = 0.35 * k + 0.65 * k * k, v = 1 - u, l = Math.min(far * 0.45, 420 * WS); // slow out of the tube, then fast
+      const p1x = c.x + r.axis0.x * l, p1y = c.y + r.axis0.y * l, p1z = c.z + r.axis0.z * l, back = Math.min(far * 0.3, 260 * WS);
+      const p2x = t.x - flat.x * back, p2y = t.y + 260 * WS, p2z = t.z - flat.z * back;
+      const b0 = v * v * v, b1 = 3 * v * v * u, b2 = 3 * v * u * u, b3 = u * u * u;
+      _p.set(b0 * c.x + b1 * p1x + b2 * p2x + b3 * t.x, b0 * c.y + b1 * p1y + b2 * p2y + b3 * t.y, b0 * c.z + b1 * p1z + b2 * p2z + b3 * t.z);
+      const d0 = 3 * v * v, d1 = 6 * v * u, d2 = 3 * u * u;
+      _d.set(d0 * (p1x - c.x) + d1 * (p2x - p1x) + d2 * (t.x - p2x), d0 * (p1y - c.y) + d1 * (p2y - p1y) + d2 * (t.y - p2y), d0 * (p1z - c.z) + d1 * (p2z - p1z) + d2 * (t.z - p2z)).normalize();
+      return;
+    }
     if (r.big) { // straight up out of the vehicle, over in a high arc, straight down onto the target: a curve through four points
       const t = f2w(e.x1, e.y1, 6), far = Math.hypot(e.x1 - e.x0, e.y1 - e.y0), h0 = c.y + 1400 * WS, h1 = t.y + (1500 + far * 0.3) * WS;
       const u = 1.5 * k * k - 0.5 * k * k * k, v = 1 - u; // it starts from rest and gains speed
@@ -114,6 +140,13 @@ export function createRocketFx(scene, f2w, flash) {
     launch(ev, from) {
       const real = lift(ev, from);
       if (real) own.push(Object.assign(real, { t0: clk, T: ev.T, ev, next: 0 }));
+      if (real?.cruise) { // out of the canister: flame and smoke at its mouth, the back blast behind the frame
+        const [mx, my, mz] = field(real.mouth), [bx, by, bz] = field(real.rear);
+        for (let i = 0; i < 6; i++) puff(mx + (Math.random() - 0.5) * 14, my + (Math.random() - 0.5) * 14, mz + (Math.random() - 0.5) * 10, 16 + Math.random() * 16, 1 + Math.random(), 0xe6dccb, 18);
+        for (let i = 0; i < 12; i++) puff(bx + (Math.random() - 0.5) * 40, by + (Math.random() - 0.5) * 40, Math.max(3, bz - 18 + Math.random() * 20), 26 + Math.random() * 30, 1.8 + Math.random() * 1.2, i % 4 ? 0xd8cdb4 : 0xffc27a, 14, 2.4);
+        flash?.(mx, my, mz, '#ffb050', 7, 0.1);
+        return;
+      }
       else {
         const r = ev.big ? missiles[mi++ % missiles.length] : rockets[ri++ % ROCKETS];
         Object.assign(r, { on: true, t0: clk, T: ev.T, ev, next: 0 });
@@ -154,7 +187,8 @@ export function createRocketFx(scene, f2w, flash) {
         fly(r, k);
         r.g.position.copy(_p); r.g.quaternion.setFromUnitVectors(r.axis0, _d).multiply(r.q0);
         r.fire.position.copy(_p).addScaledVector(_d, -r.tail - (r.big ? 26 : 8) * WS); r.fire.visible = true;
-        if (k >= r.next) { r.next = k + (r.big ? 0.012 : 0.055); const [x, y, z] = field(r.fire.position); puff(x, y, z, r.big ? 46 + Math.random() * 30 : 17 + Math.random() * 9, r.big ? 3.2 : 1.4, 0xcfc8bc, 6, 3); }
+        if (r.cruise) { const out = k > 0.4; r.cruise[0].visible = !out; r.cruise[1].visible = out; } // the booster falls away, the wings open
+        if (k >= r.next) { r.next = k + (r.big ? 0.012 : r.cruise ? 0.022 : 0.055); const [x, y, z] = field(r.fire.position); puff(x, y, z, r.big ? 46 + Math.random() * 30 : 17 + Math.random() * 9, r.big ? 3.2 : 1.4, 0xcfc8bc, 6, 3); }
       }
       for (const p of puffs) {
         if (!p.on) continue;
