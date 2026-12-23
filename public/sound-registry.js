@@ -35,7 +35,7 @@ export const REGISTRY = [
   S('babhit', 'guns', 'Babushka: Raketeneinschlag (Anflug und Explosion)', 'Babushka: rocket impact (approach and explosion)', 'babushka-impact.m4a', ['babhit']),
   S('rek', 'guns', 'Rekrutentrupp (Halbautomat)', 'Recruit squad (semi-auto)', 'rek-shots.m4a', ['rek']),
   S('uzi', 'guns', 'Uzi / Kleinkaliber (Schleife)', 'Uzi / small calibre (loop)', 'uzi-loop.wav', ['uzi']),
-  S('pis', 'guns', 'Pistole', 'Pistol', 'pistol-shots.m4a', ['pis']),
+  S('pis', 'guns', 'Pistole', 'Pistol', 'pistol-shots.wav', ['pis']),
   S('och', 'guns', 'Ochotnik, Scharfschütze', 'Ochotnik sniper', 'ochotnik.m4a', ['och']),
   S('rsn', 'guns', 'Heckenschütze', 'Hedge sniper', 'rsn-shot.mp3', ['rsn']),
   S('mgn', 'guns', 'MG-Nest (Browning)', 'MG nest (Browning)', 'm1919-shot.mp3', ['mgn']),

@@ -369,9 +369,9 @@
    ]
   },
   {
-   "file": "pistol-shots.m4a",
-   "bytes": 54914,
-   "seconds": null,
+   "file": "pistol-shots.wav",
+   "bytes": 222308,
+   "seconds": 2.52,
    "usedBy": [
     "pistol-sfx.js"
    ]

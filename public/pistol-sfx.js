@@ -1,13 +1,13 @@
-// pistol-sfx.js - the pistol's gun (Bene 18.12.2026): ten real shots of one recording (public/audio/pistol-shots.m4a, every shot 0.42 s, all
-// at the same peak), one drawn at random for every shot of the racketeer, the smuggler, the boss and the tunnel digger. The same one never twice in a row.
-const N = 10, SLOT = 0.42;
+// pistol-sfx.js - the pistol's gun (Bene 18.12.2026): six real shots of one recording (public/audio/pistol-shots.wav, every shot 0.42 s, all
+// at the same peak; V647: four of the former ten slots were clicks or a late, cut-off shot), one drawn at random for every shot of the racketeer, the smuggler, the boss and the tunnel digger. The same one never twice in a row.
+const N = 6, SLOT = 0.42;
 let buf = null, loading = false, last = -1;
 
 /** Starts loading the recording (called when the audio starts). */
 export function preloadPistol(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/pistol-shots.m4a').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/pistol-shots.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 /** One pistol shot into `dest` (a gain/panner of the caller) at time t. False while the file is not loaded (the caller then synthesises). */
