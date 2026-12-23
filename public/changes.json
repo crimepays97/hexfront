@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "bereit-klang-622",
+     "status": "test",
+     "stufe": "klein",
+     "version": 622,
+     "created": "2026-12-23T12:30:00+01:00",
+     "updated": "2026-12-23T12:30:00+01:00",
+     "theme": "Ton",
+     "icon": "🔔",
+     "title": "Ton, wenn beide bereit sind",
+     "what": "Wenn beide Spieler bereit sind, kommt mit dem Lichtblitz in die Fraktionswahl ein metallischer Schlag.",
+     "try": "Ein Match mit zwei Spielern starten und beide auf Bereit drücken.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Von der KI gewählt: Lautstärke. Folgt dem Effekt-Regler."
+     ],
+     "commits": []
+    },
+    {
      "id": "mg-schleifen-621",
      "status": "test",
      "stufe": "klein",

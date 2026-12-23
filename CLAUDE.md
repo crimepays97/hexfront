@@ -348,6 +348,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
 
+## Bereit-Ton (Bene 23.12.2026, V622)
+
+- `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.
+
 ## MG-Schleifen (Bene 23.12.2026, V621; gilt vor den Angaben zu Einzelschüssen bei Tigr, HUM-R und den Maschinenwaffen)
 
 - `tgr`, `hmr`, `apc`, `tec`, `btr`, `vosmg`, `dhe`: `loopFire` in `autogun-sfx.js`, Dateien `*-loop.wav` (16 Schüsse genau im Abstand des `cd`, dann Ausklang; `dhe` ein durchgehendes Stück). Ändert sich ein `cd`, die Schleife neu bauen. Keine Drossel in `NT` für Schleifen-Schlüssel, sonst reißen Stimmen ab. `humr-sfx.js` und `tigr-sfx.js` sind weg.

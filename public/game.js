@@ -70,6 +70,7 @@ import{createTutorial}from'./tutorial.js';
 import{gateUpdate,waitUpdate,spectUpdate}from'./waiting.js';
 import{pickUpdate}from'./pick.js';
 import{tacUpdate}from'./tac-pick.js';
+import{vsHit,preloadVs}from'./vs-sfx.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
 import{selectedDesign}from'./flag-design.js';import{forbiddenIn}from'./flag-check.js';
@@ -244,6 +245,7 @@ const fortsOf=p=>p?p.units.filter(u=>isMine(u)&&!u.dead&&U[u.t].bld&&u.t!=='mgx'
 // short sounds of the interface: ordering, building, research, unfolding the unit menu, hovering a card. Hovering never wakes the audio by itself.
 let hoverEl=null,hoverAt=0;function uiSnd(k){if(!MUTE&&k!=='hover')au();return uiSnd0(k,AC&&MG?kb('ui:'+k):MG)}function HOVERRESET(){hoverAt=-9}function uiSnd0(k,MG){if(MUTE||!(k==='hover'?AC:au())||!MG)return;const t=AC.currentTime,n=(d,f0,f1,g,ty,at=0)=>tn(MG,t+at,d,f0,f1,g,ty);
 if(k==='hover'){if(t-hoverAt<.04)return;hoverAt=t;n(.03,2600,2200,.045,'triangle')}
+else if(k==='vsgo'){vsHit(AC,MG,.9)} // both ready, the flash of the ready screen (vs-sfx.js)
 else if(k==='order'){n(.035,2100,1400,.13,'square');n(.7,1046,1046,.09);n(.45,2093,2093,.022);n(.25,2900,2900,.012)} // a soft bell: one stroke, pure partials that ring out
 else if(k==='unorder'){n(.035,1400,900,.13,'square');n(.07,620,620,.1,'square');n(.12,390,390,.1,'square',.06)}
 else if(k==='open'){[0,.085,.17].forEach((at,i)=>{n(.04,620+i*90,360+i*60,.2,'square',at);nz(MG,t+at,.025,'bandpass',1100,.14,2)})}
@@ -386,7 +388,7 @@ function vsRefresh(){duoRefresh();const me=ME,foe=1-ME,bot=!!SESS.bots[foe],show
 if(show&&bot&&!SESS.ready[me]&&navigator.webdriver&&!/[?&]pick\b/.test(location.search))send({type:'ready'}); // automated browsers are ready at once
 pickUpdate({show:SEAT!==null&&SESS.ph==='pick'&&!SESS.waitLoad&&!GATE,lang:LANG,endAt:SESS.pickEnd-SESS.off,chosen:SESS.facs&&SESS.facs[PL]||null,color:COL.own,onHover:()=>{if(au()&&!MUTE){const t=AC.currentTime;tn(MG,t,.035,2100,1500,.14,'square');tn(MG,t,.05,320,200,.12,'triangle')}},onColor:c=>{setColor('own',c,store);ui()},onPick:f=>send({type:'faction',faction:f,color:COL.own})});
 MUSIC.menu(SESS.ph!=='play'&&SESS.ph!=='over');tacUpdate({show:SEAT!==null&&SESS.ph==='tac'&&!GATE,lang:LANG,endAt:SESS.tacEnd-SESS.off,chosen:SESS.tacChosen||null,faction:SESS.facs?.[PL],onPick:k=>send({type:'tactics',keys:k})});
-vsUpdate({show,lang:LANG,meName:SESS.names[me]||'',foeName:SESS.names[foe]||'',meAvatar:SESS.avatars[me],foeAvatar:SESS.avatars[foe],meReady:!!SESS.ready[me],foeReady:bot||!!SESS.ready[foe],foeOnline:bot||!!SESS.online[foe],onReady:()=>send({type:'ready'})})}
+vsUpdate({show,lang:LANG,meName:SESS.names[me]||'',foeName:SESS.names[foe]||'',meAvatar:SESS.avatars[me],foeAvatar:SESS.avatars[foe],meReady:!!SESS.ready[me],foeReady:bot||!!SESS.ready[foe],foeOnline:bot||!!SESS.online[foe],onReady:()=>send({type:'ready'}),onFlash:()=>uiSnd('vsgo')})}
 
 // ---------- effects: the simulation's events become sound, particles and wrecks ----------
 // whom the atom bomb kills is thrown through the air, away from where it went off
@@ -523,7 +525,7 @@ let AC=null,PAC=null/* the sound of the page before anybody clicked (autoMusic) 
 // The sound effects are not all fetched at once at the start (Ben 21.12.2026: no loading in advance, nothing that blocks): one every 400 ms in the order they are needed,
 // the heavy ones later, the atomic bomb only when its siren starts (event 'nuke', 5 s before the blast; until then the synthesised booms stand in).
 let DRIP=0;
-function dripSfx(ac){if(DRIP)return;DRIP=1;const q=[preloadNukeWarning,preloadFlesh,preloadPistol,preloadUzi,preloadM16,preloadFal,preloadRek,a=>['btr','apc','vosmg','sic','eli','tec','dhe','hmr','fsco','flob'].forEach(k=>preloadGun(a,k)),preloadSniper,preloadRpg,preloadMg,preloadMini,preloadUpgrade,preloadShock,preloadMortar,preloadOchotnik,preloadZar,preloadZarHit,preloadKpzHit,preloadBombFall,preloadVosRocket,a=>preloadGun(a,'tgr'),preloadMastodon,preloadDrive,preloadDeath,preloadMastodonHit,preloadKampfpanzer,preloadJavelin,preloadMolotov,preloadBabushka,preloadVolga,preloadStrike];let i=0;const go=()=>{if(i>=q.length)return;try{q[i++](ac)}catch(e){}setTimeout(go,400)};setTimeout(go,600)}
+function dripSfx(ac){if(DRIP)return;DRIP=1;const q=[preloadNukeWarning,preloadFlesh,preloadPistol,preloadUzi,preloadM16,preloadFal,preloadRek,a=>['btr','apc','vosmg','sic','eli','tec','dhe','hmr','fsco','flob'].forEach(k=>preloadGun(a,k)),preloadSniper,preloadRpg,preloadMg,preloadMini,preloadUpgrade,preloadShock,preloadMortar,preloadOchotnik,preloadZar,preloadZarHit,preloadKpzHit,preloadBombFall,preloadVosRocket,a=>preloadGun(a,'tgr'),preloadVs,preloadMastodon,preloadDrive,preloadDeath,preloadMastodonHit,preloadKampfpanzer,preloadJavelin,preloadMolotov,preloadBabushka,preloadVolga,preloadStrike];let i=0;const go=()=>{if(i>=q.length)return;try{q[i++](ac)}catch(e){}setTimeout(go,400)};setTimeout(go,600)}
 function au(){if(!AC){try{AC=PAC||new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;dripSfx(AC);MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}

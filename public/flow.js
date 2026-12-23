@@ -46,10 +46,13 @@ export function vsUpdate(m) {
     vsEl.setAttribute('role', 'dialog');
     vsEl.setAttribute('aria-modal', 'true');
     document.body.appendChild(vsEl);
+    const el = vsEl; // the light flash that carries over into the faction pick begins: its sound (Bene 23.12.2026)
+    el.addEventListener('animationstart', (e) => { if (e.animationName === 'vs-flash') el.__flash?.(); });
     vsEl.addEventListener('click', (e) => { const g = e.target.closest('#vsGo'); if (g && !g.disabled) { vsEl.__clicked = true; vsEl.__ready(); } });
     vsKey = '';
   }
   vsEl.__ready = m.onReady;
+  vsEl.__flash = m.onFlash;
   if (key !== vsKey) {
     vsKey = key;
     const mk = (cls, name, av, label) => {
@@ -68,7 +71,9 @@ export function vsUpdate(m) {
   setSide('me', m.meReady, m.meReady ? t.youReady : '');
   setSide('foe', m.foeReady, !m.foeOnline ? t.foeOff : m.foeReady ? t.foeReady : t.foeNot);
   vsEl.querySelector('.vs-s.foe').classList.toggle('off', !m.foeOnline);
+  const was = vsEl.classList.contains('both');
   vsEl.classList.toggle('both', !!(m.meReady && m.foeReady));
+  if (!was && vsEl.classList.contains('both') && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) vsEl.__flash?.(); // no animations: no flash to wait for
   vsEl.classList.toggle('foe-left', !m.foeOnline);
   const go = $('vsGo');
   go.disabled = !!m.meReady;
