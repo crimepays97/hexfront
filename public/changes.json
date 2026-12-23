@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "bomben-klang-615",
+     "status": "test",
+     "stufe": "klein",
+     "version": 615,
+     "created": "2026-12-23T06:30:00+01:00",
+     "updated": "2026-12-23T06:30:00+01:00",
+     "theme": "Ton",
+     "icon": "💣",
+     "title": "Bomber: Pfeifen und Explosion",
+     "what": "Jede Bombe des Bombers pfeift beim Fall (0,9 s) und explodiert beim Aufprall mit der neuen Aufnahme.",
+     "try": "Bomber bestellen und den Teppich ansehen, auch bei 3x.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Von der KI gewählt: Lautstärke 0,7; die Bombe fällt nur 0,9 s, deshalb ist nur das Ende des Pfeifens zu hören."
+     ],
+     "commits": []
+    },
+    {
      "id": "kpz-einschlag-614",
      "status": "test",
      "stufe": "klein",

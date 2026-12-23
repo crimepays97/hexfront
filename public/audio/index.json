@@ -41,6 +41,14 @@
    ]
   },
   {
+   "file": "bomb-fall.mp3",
+   "bytes": 145197,
+   "seconds": null,
+   "usedBy": [
+    "bomb-fall-sfx.js"
+   ]
+  },
+  {
    "file": "car-drive.wav",
    "bytes": 384044,
    "seconds": 6,

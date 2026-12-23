@@ -348,6 +348,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
 
+## Bomber-Bomben (Bene 23.12.2026, V615)
+
+- `bomb-fall-sfx.js`, `bomb-fall.mp3` (Pfeifen und Explosion, Knall bei 3,095 s): beim Ereignis `bmbdrop` so gestartet, dass der Knall auf den Einschlag fällt (`e.T` durch Spieltempo). Schlüssel `bfall`; `bomb`/`boom`/`whi` nur noch als Ersatz.
+
 ## Kampfpanzer-Einschlag (Bene 23.12.2026, V614)
 
 - `kampfpanzer-hit-sfx.js`, `kpz-hit.mp3`, Schlüssel `kpzhit`: Treffer mit `kp` (nur `kol`). Matador und Planierpanzer behalten `shell`.
