@@ -2,7 +2,7 @@
 // (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
 import { WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
 import { RT } from './rt.js';
-import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, loreHtml, logoSvg } from './factions.js';
+import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, logoSvg } from './factions.js';
 import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
 import { createCardModel } from './card-model.js';
 import { cardTip, cardStats, fortPrice, levelSwitch } from './card-tip.js';
@@ -30,12 +30,12 @@ const OWN = {
     meth: (v) => `Nur La Familia kann es bauen. Stellt Diamantensplitter her. Schmuggler bringen die Splitter ins Schmuggler-Lager; zurück an deiner Linie gibt es ${v} $ je Splitter.`,
     bsv: 'Bringt den Boss mit seiner Leibwache zum nächsten Haus. Hat keine Karte: er steht von Beginn an mit dem Boss in der Hacienda und fährt auf deinen Befehl los. Im Hausbereich steigen alle aus.',
     bun: 'Sobald der Boss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt den Unterschlupf. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist.',
-    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, oilMoney: (n) => `+${n} $/s je Stufe des Ölbohrturms`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks' },
+    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, oilMoney: (n) => `+${n} $/s je Stufe des Ölbohrturms`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks', tech: 'Technologisierte Kriegsführung', onlyChips: (icon) => `Exklusive Ressource: ${icon} Mikrochips`, allround: 'Allrounder' },
   en: { props: 'Properties', units: 'Units', own: 'Own emplacements, buildings and strikes', none: 'None of its own. This faction places the emplacements under “For everyone”.', commonNote: 'Every faction can place these. What only one faction may place (for example Nunca Voltar’s tunnel) is on that faction’s page. Artillery, MG nest and anti-tank guns look different per faction: pick the faction below.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
     meth: (v) => `Only La Familia can build it. Makes diamond shards. Smugglers carry the shards to the smuggler warehouse; back at your line each one pays ${v} $.`,
     bsv: 'Takes the boss and his bodyguard to the nearest house. It has no card: it stands in the hacienda with the boss from the start and drives off on your order. Everyone gets out in the house area.',
     bun: 'As soon as the boss steps into his house he is no longer a unit: the house carries the hideout. The boss only dies when the hideout falls. Enemies only attack it when nothing else is near.',
-    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', startWorkers: (n) => `Starts with ${n} workers`, noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, oilMoney: (n) => `+${n} $/s for every oil tower level`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks' },
+    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', startWorkers: (n) => `Starts with ${n} workers`, noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, oilMoney: (n) => `+${n} $/s for every oil tower level`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks', tech: 'Technology-driven warfare', onlyChips: (icon) => `Exclusive resource: ${icon} microchips`, allround: 'All-rounder' },
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
 // fortification and building cards whose picture differs by faction (img/wiki/build/<key>-<faction>[-<level>].webp)
@@ -122,8 +122,9 @@ export function openUnits(lang, back) {
   const logo = (p) => (p === 'common' ? '<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 20 6v6c0 4.6-3.2 8.2-8 9.5C7.2 20.2 4 16.6 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>' : logoSvg(p));
   const colorOf = (p) => (p === 'common' ? '#ffcc55' : p === 'cartel' ? '#d9dbe0' : FACTIONS[p].color); // the cartel's own colour is black: a light grey on the dark menu
   const o = OWN[l], n = (x) => x.toLocaleString(l), pct = (f) => (f >= 1 ? '+' : '−') + Math.round(Math.abs(f - 1) * 100) + ' %';
-  /** The numbers of a faction's rule values (MODS in factions.js) that differ from the standard, one chip each. */
+  /** The numbers of a faction's rule values (MODS in factions.js) that differ from the standard, one chip each. The pages carry no description text (Bene, V669). */
   const propsOf = (p) => {
+    if (p === 'aegis') return [o.tech, o.onlyChips(statIcon('chips', 16)), o.allround]; // Terra Magnum is described in words, not in numbers (Bene, V669)
     const m = facMods(p), r = [];
     if (m.hp !== 1) r.push(o.hp(pct(m.hp)));
     if (m.spd !== 1) r.push(o.spd(pct(m.spd)));
@@ -163,7 +164,7 @@ export function openUnits(lang, back) {
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
-    return `<div class="um-banner um-f-${p}"><div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div><h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree" data-fac="${p}">${researchTree(wikiTree(p))}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
+    return `<div class="um-banner um-f-${p}"><div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div><h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree" data-fac="${p}">${researchTree(wikiTree(p))}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
   // only logo and name (Bene 19.12.2026); the factions on big tiles with a picture of theirs, other ones than in the faction pick (Bene 23.12.2026, img/wiki/)
   const ART = ['aegis', 'cartel', 'krasny', 'freedom'];

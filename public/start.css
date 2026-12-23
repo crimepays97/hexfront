@@ -176,10 +176,6 @@ html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
 #units .um-pl .fc-logo{width:120px;height:120px;color:var(--fc);filter:drop-shadow(0 0 18px color-mix(in srgb,var(--fc) 45%,transparent))}
 #units .um-ph h2{font-size:36px;color:#fff;letter-spacing:.1em}
 #units .um-tag{margin:4px 0 8px;font-size:17px;color:#bfb29a}
-#units .um-lore{flex:1 1 380px;max-width:760px;margin:0;font-size:17px;line-height:1.55;color:#d9cfbc}
-#units .um-lore .hl{font-weight:400}
-#units .um-lore .lore-style,#units .um-lore .lore-style .hl{font-weight:700}
-#units .um-lore .lore-style{color:#f1ebdd}
 #units .hl-money{color:#7fe08a}#units .hl-oil{color:#ffb43a}#units .hl-scrap{color:#e9863a}#units .hl-life{color:#ff7b86}#units .hl-heal{color:#6fe3c1}#units .hl-speed{color:#7ec8ff}#units .hl-tun{color:#d6b4ff}
 #units .um-diff{display:flex;align-items:center;gap:6px}
 #units .um-diff i{width:13px;height:13px;border-radius:50%;border:1.5px solid #9c9079}
@@ -220,6 +216,7 @@ html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
 #units .um-all summary:hover{color:#fff}
 #units .um-all .um-rg{margin-top:12px;--fc:#ffcc55}
 #units .um-props{display:flex;flex-wrap:wrap;gap:8px}
+#units .um-props span svg{vertical-align:-3px;color:var(--fc)}
 #units .um-props span{padding:6px 12px;background:#231d12;border:1px solid color-mix(in srgb,var(--fc) 35%,transparent);border-left:3px solid var(--fc);font-size:15px;color:#f1ebdd}
 #units .um-og{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
 #units .um-og .um-c{width:248px;padding:9px 12px 11px;font-size:13px;line-height:1.35;background:linear-gradient(90deg,color-mix(in srgb,var(--fc) 16%,#231d12),#231d12 55%);border:1px solid color-mix(in srgb,var(--fc) 28%,transparent);border-left:5px solid var(--fc)}
@@ -343,7 +340,6 @@ html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
   #units .um-ph{gap:14px;margin-bottom:16px}
   #units .um-pl .fc-logo{width:72px;height:72px}
   #units .um-ph h2{font-size:24px}
-  #units .um-lore{flex:1 1 100%;font-size:15px}
   #units .um-tr{grid-template-columns:1fr;gap:8px;padding:12px 0}
   #units .um-cards{gap:10px}
   #units .um-k{width:calc(50% - 5px);box-sizing:border-box}
@@ -569,9 +565,7 @@ html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backw
 #units .um-banner::before,#units .um-banner::after{content:"";position:absolute;pointer-events:none;z-index:-1}
 #units .um-banner::before{inset:0}
 #units .um-banner .um-ph{margin-bottom:6px}
-#units .um-banner .um-lore{text-shadow:0 1px 2px #000,0 0 12px #000c}
 #units .um-banner h3{margin:12px 0 8px}
-#units .um-banner .um-lore{color:#f3ecdc}
 #units .um-banner .um-tag{color:#e0d5be}
 /* Terra Firma: a situation map, green grid and hazard stripes */
 #units .um-banner.um-f-aegis{--bimg:url(/img/wiki/banner/aegis.webp)}
