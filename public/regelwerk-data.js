@@ -70,12 +70,8 @@ const TEST_STAND = {
   "galerie": [false, "ja", "gallery-shots.mjs"],
   "soldaten": [false, "ja", "model-shots.mjs"],
   "schuss": [false, "ja", "fx-lab-shots.mjs"],
-  "truemmer": [false, "nein", null],
-  "tode": [false, "nein", null],
   "daria": [false, "nein", null],
   "welt": [false, "ja", "world-shots.mjs"],
-  "requisiten": [false, "ja", "props-shots.mjs"],
-  "rt": [false, "ja", "render-rt.mjs"],
   "leistung": [false, "ja", "perf.mjs"],
 };
 
@@ -831,12 +827,8 @@ const VIEWS = [
   ['galerie', 'Entwickler-Ansichten', 'Modell-Galerie', 'Adresse /gallery.html', 'de', 'gallery.html: Modell-Galerie', ['gallery-shots.mjs', 'gallery']],
   ['soldaten', 'Entwickler-Ansichten', 'Soldaten-Ansicht', 'Adresse /model-view.html', 'de', 'model-view.html: Soldaten-Ansicht', ['model-shots.mjs', 'model-view']],
   ['schuss', 'Entwickler-Ansichten', 'Schuss-Ansicht', 'Adresse /fx-lab.html', 'de', 'fx-lab.html: Schuss-Ansicht', ['fx-lab-shots.mjs', 'fx-lab']],
-  ['truemmer', 'Entwickler-Ansichten', 'Trümmer-Ansicht', 'Adresse /debris-view.html', 'de', 'debris-view.html: Trümmer-Ansicht', null],
-  ['tode', 'Entwickler-Ansichten', 'Todes-Animationen', 'Adresse /death-view.html', 'en', 'death-view.html: Death animations', null],
   ['daria', 'Entwickler-Ansichten', 'Entwurf „DARIA-2“', 'Adresse /daria-view.html', 'de', 'daria-view.html: DARIA-2', null],
   ['welt', 'Entwickler-Ansichten', 'Welt-Ansicht', 'Adresse /world-view.html', '?', 'world-view.html: <html', ['world-shots.mjs', 'world-view']],
-  ['requisiten', 'Entwickler-Ansichten', 'Requisiten-Ansicht', 'Adresse /props-view.html', '?', 'props-view.html: <html', ['props-shots.mjs', 'props-view']],
-  ['rt', 'Entwickler-Ansichten', 'Spielfeld-Testansicht', 'Adresse /rt-view.html', '?', 'rt-view.html: <html', ['render-rt.mjs', 'rt-view']],
   ['leistung', 'Entwickler-Ansichten', 'Leistungs-Messansicht', 'Adresse /perf-view.html', '?', 'perf-view.html: <html', ['perf.mjs', 'perf-view']],
 ];
   await Promise.all(VIEWS.map((v) => pull(v[5].slice(0, v[5].indexOf(': ')))));

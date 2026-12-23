@@ -221,4 +221,4 @@ Kosten: etwa 2000 statt 1500 Dreiecke je Soldat, Zeichenaufrufe unverändert (25
 
 ### Bekannte Reste (kein Goal-Punkt)
 - In Tragehaltung ist die Kolbenspitze des Sturmgewehrs zwischen Schulterkappe und Brust als kleiner dunkler Keil zu sehen (`img/soldaten-mappe/nah-gesicht.png`); der Kolben liegt dort an der Schulter an.
-- Die Entwicklungsansicht `flail=12` in `model-view.js` zeigt noch die alten Gliederwerte; maßgeblich ist jetzt `/death-view.html?by=kol`.
+- Die Entwicklungsansicht `flail=12` in `model-view.js` zeigt noch die alten Gliederwerte; maßgeblich war `/death-view.html?by=kol` (entfernt am 23.12.2026).
