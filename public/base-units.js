@@ -47,8 +47,9 @@ function template(key, enemy, dark = false) {
 
 /** p: the record of fx.unit ({ g: the site, key, x, y, z, ang, enemy, size }), out: the finished base. */
 export function parkUnit(p, out) {
+  const look = p.key === 'man:uzi' ? `man:uzi${Math.abs(Math.round(p.x * 5 + p.y * 11)) % 10}` : p.key; // the Hoodlums standing about wear different things
   const dark = p.key === 'man:tf' && Math.abs(Math.round(p.x * 7 + p.y * 3)) % 5 === 0; // one in five of the men standing about
-  const t = template(p.key, p.enemy, dark), u = clone(t), k = (p.key === 'jet' ? SIZE.jet : p.key.startsWith('man:') ? SIZE.man : SIZE.unit) * p.size;
+  const t = template(look, p.enemy, dark), u = clone(t), k = (p.key === 'jet' ? SIZE.jet : p.key.startsWith('man:') ? SIZE.man : SIZE.unit) * p.size;
   const S = Q * WS; // the kit unit of models3d.js
   u.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, p.z * S, p.y * S)));
   u.position.y += t.userData.lift * k;

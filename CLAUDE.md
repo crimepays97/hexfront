@@ -371,7 +371,15 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Menüleiste** flacher (etwa 56 px statt 92). **Wiki und Duell-Simulator** hängen darunter (`top:var(--mb-h)`, Ende von `menu-bar.css`), die Leiste bleibt bedienbar. Das Wiki hat die Farben der Leiste, keinen eigenen Titel, Reiter nur mit Logo (Name beim Darüberfahren), den Duell-Knopf unten (`.um-bottom`).
 - **Strategie-Zeichen:** weißer Kreis, gelbes Schild, zwei rote Pfeile nach oben (`tactic-icons.js`, `stance_*` in `icons-src.mjs`), ohne Ziffern; die Tasten 1 bis 3 bleiben. Kein Symbol neben dem Einkommen. Alle Reiter der Kaufleiste sind gleich hoch.
 - **Abspann:** keine Nahaufnahme in Zeitlupe mehr (`highlight.js`: Ortung, Draufsicht, Bilanz).
-- **Menübilder** `cartel22` (Mauerfall) und `freedom14` (Konzert in der Turnhalle), beide am Ende von `hero-defs6.js`, zusammen 62. Eigene Schriftzüge, kein Bandname, kein Logo, keine echten Personen. Von der KI gewählt: Aufbau, Figuren, Schriftzüge.
+- **Menübild** `cartel22` (Mauerfall) am Ende von `hero-defs6.js`, zusammen 61. Eigene Schriftzüge, keine echten Personen. Von der KI gewählt: Aufbau, Figuren, Schriftzüge. Das Konzert in der Turnhalle (`freedom14`) hat Bene am selben Tag wieder herausgenommen; nicht wieder einbauen.
+
+## Fahrzeuge von La Familia neu, zehn Hoodlums, Matador-Klang, Endfenster (Bene 23.12.2026, V626; gilt vor älteren Angaben zum Aussehen)
+
+- **Fahrzeuge** Narco-Pickup, Boss-SUV, Matador, Búfalo, Halcón und Macheten-Biker auf dem Detailstand der übrigen Einheiten (`model-narco/suv/sherman/apc/halcon/biker.js`). **Matador und Búfalo sind dunkel tannengrün** (ersetzt „Tarnfarben“ und Oliv), nicht mehr mit `sand()` aufgehellt. Gelenke, Drehturm, Türen, Wracks wie bisher.
+- **Matador** klingt wie der Kampfpanzer: Schuss `kpz`, Einschlag `kpzhit` (`kp: 1`), `tank-drive.wav` (ersetzt „Matador behält `shell`“).
+- **Hoodlum: zehn Outfits** (`uzi0` bis `uzi9` in `model-cartel.js`; `uzi0` ist das Blumenhemd). Welches ein Mann trägt, würfelt `hoodRoll` (`model-soldier.js`) aus der Einheiten-Nummer (`SKIN_ROLL.seed`), er behält es als Toter; gilt auch für Biker, Pickup-Besatzung und Stellungen. Ohne Nummer (Wiki-Karte) das erste; die Simulation weiß davon nichts. Ein Bild, das genau das Blumenhemd braucht, nimmt `uzi0`. Teamfarbe: Armbinde und ein Stück an Kopf oder Brust.
+- **Endfenster** (`stats-view.js`, Ende von `stats-view.css`) im Stil der Menüleiste: Titelleiste oben, flaches dunkles Glas mit feinen Goldlinien, Reiter mit Goldstrich, Knöpfe als eine Leiste (ersetzt hier das Wüsten-Relief aus `skin-desert.css`; die Statistikseite im Hauptmenü bleibt). **Oben stehen die Punkte beider Seiten**, weil sie den Sieg entscheiden (`scoreBlock`; im Spiel mit Balken bis zum Ziel, in der Historie aus dem letzten Messpunkt). Die Zeile „Kampfkraft“ und die Angabe des Punkteziels hat Bene dort herausgenommen (ersetzt „Kampfkraft groß über der Tabelle“).
+- Von der KI gewählt: alle neun neuen Outfits, Bauteile, Tannengrün-Ton (`#2a4a33`), Aufbau des Endfensters. Nicht auf schwachen Rechnern gemessen.
 
 ## Bereit-Ton (Bene 23.12.2026, V622)
 

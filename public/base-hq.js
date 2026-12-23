@@ -360,7 +360,7 @@ function cartel({ P, A, fx, machine, S, mat, tm }) {
   // the goons on their rounds (machine): they walk along the inside of the wall, two of them stand at the gate and look about
   machine((at) => {
     // the goons are the Sicarios of the field, as one skinned body each (base-units.js); every fourth a Hoodlum with his Uzi
-    const man = (i) => { const g = baseMan(false, i % 4 === 3 ? 'uzi' : 'sic'); g.scale.setScalar(1.4); g.userData.i = i; return g; };
+    const man = (i) => { const g = baseMan(false, i % 4 === 3 ? `uzi${(i * 3) % 10}` : 'sic'); g.scale.setScalar(1.4); g.userData.i = i; return g; };
     // round paths: [x, y] corners of a loop (kit units, the estate's own frame), speed in units per second
     const loopA = [[-140, -218], [118, -218], [118, -60], [-140, -60]];
     const loopB = [[118, 218], [-140, 218], [-140, 60], [118, 60]];

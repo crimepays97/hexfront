@@ -20,7 +20,7 @@ function villa(scene, mid, D, air, back = 0) {
 const man = (o = {}) => ({ from: 0.42, a: 0.55, do: 'burst', ...o }), car = (o = {}) => ({ a: 0.55, do: 'burst', dust: 1, mv: 100, ...o }), tank = (o = {}) => ({ a: 0.8, do: 'cannon', dust: 1, ...o }), heli = (o = {}) => ({ a: 0.55, do: 'burst', air: 1, mv: 60, ...o });
 const U = {
   worker: { f: 'aegis', a: 0.7, do: 'none', from: 0 },
-  uzi: man({ f: 'cartel' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), bos: man({ f: 'cartel', do: 'shot' }),
+  uzi: man({ f: 'cartel', w: 'uzi0' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), bos: man({ f: 'cartel', do: 'shot' }),
   nar: car({ f: 'cartel', up: 0.8, a: 0.4 }), bik: car({ f: 'cartel', do: 'none', a: 0.35, mv: 200 }), apc: car({ f: 'cartel', up: 0.8 }), shm: tank({ f: 'cartel' }), hal: heli({ f: 'cartel' }),
   ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal', to: 0.74 }),
   mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 1.1, to: 0.8, tilt: 0.06, room: [0.02, 0.97] }), bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },

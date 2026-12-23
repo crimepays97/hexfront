@@ -196,10 +196,17 @@ body.endscene #svEnd{background:rgba(14,10,4,.62)}
 .sv-end .sv-tab:not(.on):hover{background:rgba(217,178,106,.16)}
 .sv-end #svNum,.sv-end #svHist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:clamp(4px,1vh,10px)}
 .sv-end #svNum[hidden],.sv-end #svHist[hidden]{display:none}
-.sv-end #svNum>section{margin:0!important}
-.sv-end #svNum>section h3{margin:0!important;font-size:clamp(11px,1.6vh,14px)}
-.sv-end #svNum>section b{font-size:clamp(20px,3.6vh,32px)!important;line-height:1.15!important}
 .sv-end .sv-cmp{width:100%;margin:0}
+/* the points of both sides above the table: they decide the match */
+.sv-score{text-align:center}
+.sv-score h3{margin:0;font-size:clamp(10px,1.5vh,13px)}
+.sv-score>div{display:flex}
+.sv-sc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:0 12px}
+.sv-sc>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,1.8vh,16px)}
+.sv-sc>b{font-size:clamp(24px,4.6vh,42px);line-height:1.05}
+.sv-sc.me>b,.sv-sc.me u{color:var(--sv-ac)}.sv-sc.foe>b,.sv-sc.foe u{color:var(--sv-foe)}
+.sv-sc>i{width:min(260px,80%);height:4px;margin:2px 0 3px;background:rgba(227,190,110,.16)}
+.sv-sc>i>u{display:block;height:100%;background:currentColor;text-decoration:none}
 .sv-end .sv-cmp th,.sv-end .sv-cmp td{font-size:clamp(14px,2.4vh,20px);padding:clamp(2px,.6vh,6px) 12px}
 .sv-end .sv-cmp tbody th{font-size:clamp(10px,1.5vh,13px)}
 .sv-end .sv-cmp thead th{font-size:clamp(15px,2.6vh,21px)}
@@ -222,8 +229,6 @@ body:has(#svEnd) .cambtn,body:has(#svEnd) #viewbtn{display:none!important} /* th
 /* enger (damit es auch bei 768 px Hoehe ohne Scrollen passt) */
 .sv-end .sv-cmp th,.sv-end .sv-cmp td{font-size:clamp(13px,2.05vh,19px);padding:clamp(1px,.35vh,5px) 12px}
 .sv-end .sv-cmp thead th{font-size:clamp(14px,2.3vh,20px)}
-.sv-end #svNum>section b{font-size:clamp(18px,3vh,28px)!important}
-.sv-end #svNum>section>div{gap:12px!important}
 .sv-end .sv-stage{height:clamp(60px,11vh,144px)}
 .sv-end .sv-mc{padding:clamp(4px,.9vh,12px) 12px}
 .sv-end .sv-mc h4{margin:clamp(2px,.5vh,8px) 0 clamp(1px,.3vh,5px)}
@@ -269,3 +274,42 @@ text.sc-who.sc-me{fill:var(--sc-me,var(--sv-ac))}text.sc-who.sc-foe{fill:var(--s
 .sv-four .sv-mc h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sv-four .sv-hn{text-align:center}
 @media (max-width:760px){.sv-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Matchende im Stil der Menueleiste (Bene 23.12.2026, V626): dunkles Glas, feine Goldlinien, flach und eckig; ersetzt nur hier das Wuesten-Relief aus skin-desert.css. */
+body #svEnd{--sv-ac:#e3be6e;--sv-ln:rgba(227,190,110,.26);--sv-edge:rgba(227,190,110,.55);--sv-bg:rgba(14,11,6,.94);--sv-card:rgba(22,17,10,.92);--sv-tx:#f3ead2;--sv-dim:rgba(243,234,210,.66);font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
+body #svEnd :is(button,select,input,svg text){font-family:inherit}
+body #svEnd .sv-wrap{padding-top:66px}
+/* the title as a bar at the top, like the bar of the main menu */
+body #svEnd .sv-ehead{position:fixed;z-index:1;left:0;right:0;top:0;height:56px;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 16px 0 16px;flex-wrap:nowrap;justify-content:center;align-items:center;gap:0 18px;background:linear-gradient(180deg,rgba(24,19,11,.95),rgba(20,16,9,.86));border-bottom:1px solid var(--sv-edge);box-shadow:0 10px 34px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body #svEnd .sv-ehead h1{font-size:30px;line-height:1;font-weight:800;letter-spacing:.07em;white-space:nowrap}
+body #svEnd .sv-ehead .sv-sub{min-width:0;padding-left:18px;border-left:1px solid var(--sv-ln);font-size:15px;line-height:28px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* numbers / timeline: two segments, the open one underlined in gold */
+body #svEnd .sv-tabs{box-sizing:border-box;background:var(--sv-card);border:1px solid var(--sv-edge)}
+body #svEnd :is(.sv-tab,.sv-b,.sc-bt){border-radius:0;transform:none}
+body #svEnd .sv-tab{border:0;color:var(--sv-tx);background:none;letter-spacing:.07em;box-shadow:none;outline-offset:-3px}
+body #svEnd .sv-tab+.sv-tab{border-left:1px solid var(--sv-ln)}
+body #svEnd :is(.sv-tab.on,.sv-tab:not(.on):hover){color:var(--sv-tx);background:rgba(227,190,110,.16);box-shadow:inset 0 -3px var(--sv-ac)}
+body #svEnd .sv-tab:not(.on):hover{box-shadow:none}
+/* flat panes with hairlines */
+body #svEnd :is(.sv-cmp,.sv-mc,.sc-card,.sc-bar,#svNum>section){background:var(--sv-card);border:1px solid var(--sv-ln);box-shadow:none}
+body #svEnd .sv-cmp :is(th,td){border-top-color:rgba(227,190,110,.14)}
+body #svEnd .sv-cmp thead th{background:none;border-bottom:1px solid var(--sv-edge)}
+body #svEnd .sv-cmp tbody tr:nth-child(even){background:rgba(227,190,110,.05)}
+body #svEnd .sv-mc{border-top:2px solid var(--sv-edge)}
+body #svEnd .sv-hero2{border:0;border-bottom:1px solid var(--sv-ln);background:radial-gradient(ellipse at 50% 80%,rgba(227,190,110,.13),transparent 65%)}
+body #svEnd .sv-top{gap:0}
+body #svEnd .sv-top li{background:none;border:0;border-top:1px solid rgba(227,190,110,.16);padding-top:clamp(2px,.5vh,5px);padding-bottom:clamp(2px,.5vh,5px)}
+body #svEnd .sv-top li:first-child{border-top:0}
+/* the points: one pane, the two sides parted by a hairline */
+body #svEnd #svNum>section{padding:4px 0 6px}
+body #svEnd #svNum>section h3{color:var(--sv-dim);font-weight:400;letter-spacing:.16em;text-transform:uppercase}
+body #svEnd #svNum>section>div>div+div{border-left:1px solid var(--sv-ln)}
+/* the actions as one strip; "play again" in the gold of "find opponent" */
+body #svEnd .sv-foot{gap:0}
+body #svEnd .sv-foot .sv-b{margin:0 0 0 -1px;color:var(--sv-tx);background:var(--sv-card);border:1px solid var(--sv-edge);box-shadow:none;text-shadow:none;transform:none;letter-spacing:.07em;transition:background .15s,color .15s;outline-offset:-3px}
+body #svEnd .sv-foot .sv-b:hover:not(:disabled){color:#1a1206;background:#d9a64e;filter:none}
+body #svEnd .sv-foot .sv-b.main{color:#1a1206;background:linear-gradient(180deg,#f2cc78,#c8923c);text-shadow:none;box-shadow:none}
+body #svEnd .sv-foot .sv-b.main:hover:not(:disabled){background:linear-gradient(180deg,#ffdf97,#dba44a)}
+body #svEnd .sv-foot .sv-b.main:focus-visible{outline-color:#1a1206}
+body #svEnd .sc-bt.on{background:rgba(227,190,110,.16);box-shadow:inset 0 -2px var(--sv-ac)}
+@media (max-width:640px){body #svEnd .sv-ehead{justify-content:flex-start;gap:0 10px;padding-left:12px}body #svEnd .sv-ehead h1{font-size:22px}body #svEnd .sv-ehead .sv-sub{padding-left:10px;font-size:13px}}

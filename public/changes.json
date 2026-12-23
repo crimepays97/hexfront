@@ -3,6 +3,79 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "endfenster-626",
+      "status": "test",
+      "stufe": "klein",
+      "version": 626,
+      "created": "2026-12-23T23:58:00+01:00",
+      "updated": "2026-12-23T23:58:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🏁",
+      "title": "Endfenster mit Punkten, im Stil des Menüs",
+      "what": "Die Auswertung nach dem Spiel im Stil der Menüleiste; oben die Punkte beider Seiten mit Balken statt der Kampfkraft.",
+      "try": "Ein Spiel gegen den Bot beenden; Reiter Zahlen und Verlauf ansehen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Die Punkte entscheiden das Spiel, deshalb stehen sie oben."
+      ],
+      "commits": []
+    },
+    {
+      "id": "kartell-fahrzeuge-626",
+      "status": "test",
+      "stufe": "klein",
+      "version": 626,
+      "created": "2026-12-23T23:55:00+01:00",
+      "updated": "2026-12-23T23:55:00+01:00",
+      "theme": "Grafik",
+      "icon": "🚚",
+      "title": "Fahrzeuge von La Familia neu",
+      "what": "Narco-Pickup, Boss-SUV, Matador, Búfalo, Halcón und Biker mit deutlich mehr Details; Matador und Búfalo in dunklem Tannengrün; Karten und Menübilder neu.",
+      "try": "Als La Familia spielen oder die Fahrzeuge im Wiki öffnen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Reine Optik, Werte unverändert."
+      ],
+      "commits": []
+    },
+    {
+      "id": "hoodlum-outfits-626",
+      "status": "test",
+      "stufe": "klein",
+      "version": 626,
+      "created": "2026-12-23T23:55:00+01:00",
+      "updated": "2026-12-23T23:55:00+01:00",
+      "theme": "Grafik",
+      "icon": "🧢",
+      "title": "Zehn Outfits für Hoodlums",
+      "what": "Jeder Hoodlum bekommt zufällig eines von zehn Outfits; er behält es auch, wenn er fällt. Biker, Pickup-Besatzung, Stellungen und Basis mit.",
+      "try": "Viele Hoodlums bestellen und nah heranzoomen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Die neun neuen Outfits sind von der KI entworfen.",
+        "Die Wiki-Karte zeigt das Blumenhemd."
+      ],
+      "commits": []
+    },
+    {
+      "id": "matador-klang-626",
+      "status": "test",
+      "stufe": "klein",
+      "version": 626,
+      "created": "2026-12-23T23:55:00+01:00",
+      "updated": "2026-12-23T23:55:00+01:00",
+      "theme": "Ton",
+      "icon": "🔊",
+      "title": "Matador klingt wie der Kampfpanzer",
+      "what": "Schuss, Einschlag und Fahrgeräusch wie beim Kampfpanzer von Terra Firma.",
+      "try": "Einen Matador bestellen und nah heranzoomen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Werte und Feuerrate unverändert."
+      ],
+      "commits": []
+    },
+    {
       "id": "menue-wiki-625",
       "status": "test",
       "stufe": "klein",
@@ -49,12 +122,12 @@
       "updated": "2026-12-23T23:30:00+01:00",
       "theme": "Grafik",
       "icon": "🖼",
-      "title": "Zwei neue Menübilder",
-      "what": "Sicarios auf der bemalten Mauer mit Krasny als Polizei davor; Nunca Voltar als Band in einer Turnhalle.",
-      "try": "Die Diashow im Hauptmenü laufen lassen (cartel22, freedom14).",
+      "title": "Neues Menübild: Mauerfall",
+      "what": "Sicarios auf der bemalten Mauer mit Krasny als Polizei davor.",
+      "try": "Die Diashow im Hauptmenü laufen lassen (cartel22).",
       "why": "Wunsch von Bene (23.12.2026).",
       "details": [
-        "Hommagen mit eigenen Figuren, eigenen Schriftzügen und ohne Bandnamen oder Logo.",
+        "Hommage mit eigenen Figuren und eigenen Schriftzügen.",
         "Aufbau, Schriftzüge an der Mauer und Figuren von der KI gewählt."
       ],
       "commits": []

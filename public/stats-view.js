@@ -20,6 +20,7 @@ const T = {
     fastest: 'Schnellster Sieg', longest: 'Längstes Spiel', kd: 'Abschüsse je verlorene Einheit', fodder: 'Meiste Verluste', none: 'noch nichts',
     board: 'Rangliste', player: 'Spieler', recent: 'Letzte Spiele', won: 'Sieg', lostG: 'Niederlage', you: 'Du', noGames: 'Noch keine gezählten Spiele.', vs: 'gegen', botN: { easy: 'Bot leicht', medium: 'Bot mittel', hard: 'Bot schwer', veryhard: 'Bot sehr schwer' },
     // end of a match
+    pts: 'Punkte',
     smug: 'Schmuggler versendet', smugPay: 'Schmuggler-Umsatz', extorted: 'Geld erpresst', bestUnit: 'Beste Einheit', topTrained: 'Meist ausgebildet', trainedN: 'ausgebildet', kills2: 'Abschüsse', dmg2: 'Schaden', victory: 'Sieg', defeat: 'Niederlage', over: 'Spiel beendet', duration: 'Dauer', again: 'Nochmal spielen', againWait: 'Warte auf {n} … (abbrechen)', againAccept: 'Annehmen', againOffer: '{n} möchte noch einmal spielen. Du kannst dir in Ruhe die Auswertung ansehen.', againMine: 'Du hast eine Revanche angeboten. Das Spiel startet, wenn {n} zustimmt.', againGone: '{n} hat das Spiel verlassen.', menu: 'Hauptmenü', replay: 'Replay ansehen', field: 'Spielfeld ansehen', mvp: 'Beste Einheit', placedUnits: 'Einheiten im Einsatz', you2: 'Du',
     hint: 'Alle Zahlen zählen nur für dieses Spiel.',
     warn: 'Achtung: Die Statistik wird immer wieder zurückgesetzt, weil noch am Spiel gearbeitet wird. Ältere Kämpfe sind für das aktuelle Spiel nur eingeschränkt aussagekräftig.',
@@ -38,6 +39,7 @@ const T = {
     fun: 'Records and trivia', fav: 'Favourite unit', topKiller: 'Most kills with', bestDmg: 'Most damage in one game', bestKills: 'Most kills in one game', bestIncome: 'Most income in one game',
     fastest: 'Fastest win', longest: 'Longest game', kd: 'Kills per unit lost', fodder: 'Most units lost', none: 'nothing yet',
     board: 'Leaderboard', player: 'Player', recent: 'Recent games', won: 'Win', lostG: 'Loss', you: 'You', noGames: 'No counted games yet.', vs: 'vs', botN: { easy: 'Bot easy', medium: 'Bot medium', hard: 'Bot hard', veryhard: 'Bot very hard' },
+    pts: 'Points',
     smug: 'Smugglers sent', smugPay: 'Smuggler revenue', extorted: 'Money extorted', bestUnit: 'Best unit', topTrained: 'Most trained', trainedN: 'trained', kills2: 'kills', dmg2: 'damage', victory: 'Victory', defeat: 'Defeat', over: 'Game over', duration: 'Duration', again: 'Play again', againWait: 'Waiting for {n} … (cancel)', againAccept: 'Accept', againOffer: '{n} wants to play again. Take all the time you need for the statistics.', againMine: 'You offered a rematch. The match starts when {n} agrees.', againGone: '{n} has left the match.', menu: 'Main menu', replay: 'Watch replay', field: 'Look at the field', mvp: 'Best unit', placedUnits: 'Units fielded', you2: 'You',
     hint: 'All numbers count for this game only.',
     warn: 'Warning: the statistics are reset from time to time because the game is still being worked on. Older fights say only so much about the current game.',
@@ -219,7 +221,6 @@ async function openMatch(id) {
     showMatchEnd({
       lang: PS.lang, series: detail.series || [], events: detail.events || [], seat, readonly: true,
       onMenu: () => { if (page) page.style.display = ''; },
-      power: detail.power ? { me: detail.power[seat], foe: detail.power[1 - seat] } : null,
       kind: row.won ? 'won' : 'lost', me: st[seat] || {}, foe: st[1 - seat] || {},
       meName: names[seat] || PS.d.me.name, foeName: names[1 - seat] || row.opp, secs: detail.secs || row.dur,
     });
@@ -348,11 +349,14 @@ function paintStages(root) {
 }
 let stageModels = null;
 
-/** The combat strength of both sides (strength() in rt.js), large above the table. */
-function powerBlock(o, t) {
-  if (!o.power) return '';
-  const one = (v, name, cls) => `<div class="${cls}" style="flex:1;text-align:center"><div>${esc(name)}</div><b style="font-size:44px;line-height:1.2">${v.toLocaleString(o.lang === 'en' ? 'en' : 'de')}</b></div>`;
-  return `<section style="margin:0 0 14px;text-align:center"><h3>${o.lang === 'en' ? 'Combat strength' : 'Kampfkraft'}</h3><div style="display:flex;gap:24px">${one(o.power.me, o.meName || t.you2, 'me')}${one(o.power.foe, o.foeName || t.foe, 'foe')}</div></section>`;
+/** The points of both sides above the table: they decide the match. Without o.points (a review from the history) they come from the last sample. */
+function scoreBlock(o, t) {
+  const last = o.series?.at(-1)?.teams, seat = o.seat === 1 ? 1 : 0;
+  const pts = o.points ?? (last?.[seat]?.townPts != null ? { me: last[seat].townPts, foe: last[1 - seat].townPts } : null);
+  if (!pts) return '';
+  const num = (v) => Math.floor(v).toLocaleString(o.lang === 'en' ? 'en' : 'de');
+  const side = (cls, name) => `<div class="sv-sc ${cls}"><span>${esc(name)}</span><b>${num(pts[cls])}</b>${o.goal ? `<i><u style="width:${Math.min(100, (100 * pts[cls]) / o.goal)}%"></u></i>` : ''}</div>`;
+  return `<section class="sv-score"><h3>${esc(t.pts)}</h3><div>${side('me', o.meName || t.you2)}${side('foe', o.foeName || t.foe)}</div></section>`;
 }
 
 /** o: { lang, kind: 'won'|'lost'|'over', me, foe (flat tables), meName, foeName, secs, onAgain, onMenu, onReplay, onField }. */
@@ -365,7 +369,7 @@ export function showMatchEnd(o) {
   endEl.setAttribute('role', 'dialog');
   endEl.setAttribute('aria-modal', 'true');
   const title = o.kind === 'won' ? t.victory : o.kind === 'lost' ? t.defeat : t.over;
-  endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${o.series?.length > 1 ? `<div class="sv-tabs" role="tablist"><button type="button" class="sv-tab on" role="tab" data-tab="num">${o.lang === 'de' ? 'Zahlen' : 'Numbers'}</button><button type="button" class="sv-tab" role="tab" data-tab="hist">${o.lang === 'de' ? 'Verlauf' : 'Timeline'}</button></div>` : ''}<div id="svNum">${powerBlock(o, t)}${matchBody(o)}</div><div id="svHist" hidden></div></div>` +
+  endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${o.series?.length > 1 ? `<div class="sv-tabs" role="tablist"><button type="button" class="sv-tab on" role="tab" data-tab="num">${o.lang === 'de' ? 'Zahlen' : 'Numbers'}</button><button type="button" class="sv-tab" role="tab" data-tab="hist">${o.lang === 'de' ? 'Verlauf' : 'Timeline'}</button></div>` : ''}<div id="svNum">${scoreBlock(o, t)}${matchBody(o)}</div><div id="svHist" hidden></div></div>` +
     `<footer class="sv-foot"><span class="sv-note" id="svAgainNote"></span>${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}${o.readonly ? '' : `<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button>`}<button type="button" class="sv-b" id="svMenu">${esc(o.readonly ? t.backHist : t.menu)}</button></footer></div>`;
   document.body.appendChild(endEl);
   const on = (id, fn) => { const b = endEl.querySelector(id); if (b) b.onclick = () => { fn?.(); }; };

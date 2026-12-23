@@ -5,6 +5,7 @@ import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
 import { sand } from './model-parts.js';
+import * as K from './model-kit.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 
 const OLIVE = sand('#707c5f', 0.5), OLIVE_D = sand('#4d5530', 0.5), LEATHER = '#9a6a35', LEATHER_D = '#6d4824', STEEL = '#565c60', CHROME = '#aeb2b0', BLACK = '#141414', DARK = '#2b2b2c';
@@ -38,6 +39,49 @@ function ringOf(c, x, r, t, col, S, y = 0) { const g = new THREE.TorusGeometry(r
 function coil(c, p, q, r, n, col) { for (let i = 0; i < n; i++) { const f0 = (i + 0.15) / n, f1 = (i + 0.75) / n; c.rod([lerp(p[0], q[0], f0), lerp(p[1], q[1], f0), lerp(p[2], q[2], f0)], [lerp(p[0], q[0], f1), lerp(p[1], q[1], f1), lerp(p[2], q[2], f1)], r, r, col, 6); } }
 /** A pipe through points (a smooth bend: round segments with a ball at every joint). */
 function pipe(c, pts, r, col) { for (let i = 0; i < pts.length - 1; i++) c.rod(pts[i], pts[i + 1], r, r, col, 8); for (let i = 1; i < pts.length - 1; i++) c.ball(...pts[i], r, r, r, col, 7); }
+
+// ---- the fine layer (Bene 23.12.2026): tread blocks, guards, weapons, loot and wear ----
+const TREAD = '#0b0b0c', RUST = '#6a4426', MUD = '#7a6646', WOOD = '#7a4f2a', WRAP = '#b8a57c', NOTE = '#6f9a5a', BAND = '#d8d2b4', GUNM = '#2e3134';
+function treads(p, x) {
+  const n = 26;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, o = i % 2 ? 0.16 : -0.16, at = (b, r, y) => pt(x + Math.cos(b) * r, y + o, R + Math.sin(b) * r);
+    p.hull([0, 0.11].flatMap((d) => [at(a + d, R - 0.12, -0.5), at(a + d, R - 0.12, 0.5), at(a + d, R + 0.2, -0.42), at(a + d, R + 0.2, 0.42)]), TREAD);
+  }
+  p.tube([x, -0.55, R - 1.5], [x, -0.55, R - 0.95], 0.11, 0.11, BRASS, 5); // valve
+}
+function bikeDetail(p) {
+  // heat wrap round the exhaust, rust and straps on the silencer
+  for (const [a, b] of [[[1.05, 5.3, 4.0], [1.0, 5.75, 3.45]], [[0.6, 5.72, 3.3], [-0.4, 5.45, 2.65]], [[-1.2, 5.0, 2.55], [-2.8, 4.3, 2.42]]]) for (let i = 0; i < 5; i++) { const k0 = i / 5, k1 = k0 + 0.13; p.tube(a.map((v, j) => lerp(v, b[j], k0)), a.map((v, j) => lerp(v, b[j], k1)), 0.52, 0.52, WRAP, 9); }
+  for (const x of [-5.8, -9.0]) p.tube([x, 2.9, 2.55], [x - 0.3, 2.9, 2.55], 1.02, 1.02, BLACK, 10);
+  K.chips(p, (u, v, d) => [u, 2.9 + Math.sqrt(Math.max(0, 0.9 - (v - 2.55) ** 2)) + d, v], -9.8, -5.2, 2.2, 2.9, 0, 7, [RUST], 3, 0.6);
+  // a sawn-off shotgun in its leather boot along the left saddlebag
+  p.tube([-9.9, -5.35, 4.9], [-5.6, -5.45, 6.4], 0.55, 0.62, LEATHER_D, 9); p.tube([-10.5, -5.33, 4.7], [-9.9, -5.35, 4.9], 0.42, 0.42, GUNM, 8);
+  for (const o of [-0.2, 0.2]) p.tube([-5.8, -5.45 + o, 6.35], [-3.9, -5.5 + o, 7.0], 0.2, 0.2, GUNM, 6);
+  p.hull([[-4.2, -5.1, 6.6], [-4.2, -5.85, 6.6], [-2.6, -5.2, 7.9], [-2.6, -5.75, 7.9], [-2.0, -5.2, 6.9], [-2.0, -5.75, 6.9], [-4.0, -5.1, 7.1], [-4.0, -5.85, 7.1]], WOOD);
+  for (const x of [-6.4, -8.8]) { const z = 4.9 + ((x + 9.9) / 4.3) * 1.5; p.tube([x, -4.9, z + 0.7], [x, -5.95, z], 0.16, 0.16, BLACK, 5); }
+  // the machete's sheath and a canteen on the right saddlebag
+  p.hull([[-4.8, 5.0, 4.6], [-10.2, 5.0, 5.0], [-4.8, 5.45, 4.6], [-10.2, 5.45, 5.0], [-4.8, 5.0, 5.8], [-10.8, 5.0, 6.2], [-4.8, 5.45, 5.8], [-10.8, 5.45, 6.2]], LEATHER);
+  for (const x of [-5.6, -7.6, -9.4]) p.tube([x, 5.5, 4.6], [x, 5.5, 6.2], 0.14, 0.14, BRASS, 5);
+  p.tube([-6.4, 4.9, 3.0], [-6.4, 5.7, 3.0], 1.05, 1.05, '#5d6444', 12); p.tube([-6.4, 5.3, 4.0], [-6.4, 5.3, 4.5], 0.25, 0.22, STEEL, 6);
+  // the loot: a duffel bag on the pillion, open, with bundles of notes
+  p.tube([-6.9, -2.5, 9.0], [-6.9, 2.5, 9.0], 0.95, 0.95, '#3d3f34', 12); for (const s of [-1, 1]) p.tube([-6.9, s * 2.5, 9.0], [-6.9, s * 2.95, 9.0], 0.95, 0.5, '#33352c', 12);
+  for (const [dx, y] of [[0, -1.0], [-0.5, 0.2], [0.35, 1.1]]) { p.bev(-6.9 + dx, y, 0.75, 1.2, 9.75, 0.55, NOTE, 0.08); p.box(-6.9 + dx, y, 0.8, 0.25, 9.95, 0.38, BAND); }
+  p.tube([-6.9, -1.6, 9.95], [-6.9, -2.3, 8.2], 0.12, 0.12, BLACK, 5); p.tube([-6.9, 1.7, 9.95], [-6.9, 2.3, 8.2], 0.12, 0.12, BLACK, 5);
+  // rivets on the chain guard and the tool box, welds at the frame joints, dust on bags and guard
+  K.rivets(p, [-6.8, 1.92, R + 1.0], [-2.0, 1.92, R + 0.55], 5, [0, 1, 0], STEEL, 0.14);
+  K.rivets(p, [-2.0, -3.2, 5.3], [0.2, -3.2, 5.3], 3, [0, -1, 0], BRASS, 0.14);
+  for (const q of [[HEAD[0] - 0.4, 0, HEAD[1] - 0.4], [1.0, 0, 3.8], [-3.6, 0, 7.4]]) p.tube([q[0] - 0.3, 0, q[2]], [q[0] + 0.3, 0, q[2]], 0.52, 0.52, DARK, 8);
+  for (const s of [-1, 1]) K.chips(p, (u, v, d) => [u, s * (4.62 + d), v], -9.2, -5.4, 3.9, 5.0, 0, 9, [MUD, '#8d7a56'], 7 + s, 0.9);
+}
+function forkDetail(p) {
+  const x = HEAD[0] + 3.5, z = HEAD[1] + 1.8;
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, b = ((i + 1) / 16) * Math.PI * 2; p.tube([x, Math.cos(a) * 1.35, z + Math.sin(a) * 1.35], [x, Math.cos(b) * 1.35, z + Math.sin(b) * 1.35], 0.12, 0.12, DARK, 5); }
+  for (const y of [-0.7, 0, 0.7]) p.tube([x + 0.02, y, z - 1.2], [x + 0.02, y, z + 1.2], 0.09, 0.09, DARK, 4);
+  p.tube([x, -1.3, z], [x, 1.3, z], 0.09, 0.09, DARK, 4);
+  p.tube([HEAD[0] - 0.7, -3.4, HEAD[1] + 2.0], [HEAD[0] - 1.6, -3.9, HEAD[1] + 0.4], 0.14, 0.08, RED, 5); p.tube([HEAD[0] - 0.7, -3.1, HEAD[1] + 2.0], [HEAD[0] - 1.9, -3.0, HEAD[1] + 0.9], 0.14, 0.08, RED, 5); // a red bandana on the bar
+  p.box(FX - 2.3, 0, 0.2, 1.7, R + 3.4, 1.1, BAND); // plate on the front guard
+}
 
 /** Builds the biker into group g. Returns { pose } and the parts the pose moves (see poseBiker). */
 export function buildBiker({ g, mat, S, sh }) {
@@ -112,6 +156,7 @@ export function buildBiker({ g, mat, S, sh }) {
   // toolbox on the left side under the saddle, with a latch
   h.hull([pt(-2.4, -2.2, 3.6), pt(0.6, -2.2, 3.6), pt(-2.4, -3.2, 3.8), pt(0.6, -3.2, 3.8), pt(-2.4, -2.2, 5.8), pt(0.6, -2.2, 5.8), pt(-2.4, -3.1, 5.6), pt(0.6, -3.1, 5.6)], OLIVE_D); h.box(-0.9, -3.25, 0.5, 0.3, 4.4, 0.7, BRASS);
   h.flush(g, mat);
+  K.detail(g, mat, S, 0, 'bik-detail', sh, bikeDetail);
 
   // ---- wheels: round tyres, steel rims, many spokes, drum brakes ----
   const wheels = [];
@@ -124,6 +169,7 @@ export function buildBiker({ g, mat, S, sh }) {
     c.wheel(x, R, 1.15, -0.85, 0.85, CHROME); c.wheel(x, R, 0.55, -1.15, 1.15, STEEL); // hub drum and axle nut
     for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; c.rod([x + Math.cos(a) * 0.5, -0.9, R + Math.sin(a) * 0.5], [x + Math.cos(a) * 1.05, -0.9, R + Math.sin(a) * 1.05], 0.06, 0.06, DARK, 4); } // cooling fins of the drum
     c.flush(w.I, mat);
+    K.detail(w.I, mat, S, 0, `bik-wheel|${x}`, null, (p) => treads(p, x));
     wheels.push(w.G);
     return w;
   };
@@ -159,6 +205,7 @@ export function buildBiker({ g, mat, S, sh }) {
   for (const s of [-1, 1]) for (const a of [-0.6, 1.1]) { const r = R + 0.55; f.rod([FX, s * 1.55, R], [FX + Math.sin(a) * r, s * 1.1, R + Math.cos(a) * r], 0.1, 0.1, STEEL, 4); } // fender stays from the axle plate to the guard
   f.ball(FX + 3.1, 0, R + 1.0, 0.35, 0.8, 0.25, sh.C, 6); // a flag colour on the nose of the mudguard
   f.flush(fk.I, mat);
+  K.detail(fk.I, mat, S, 0, 'bik-fork', sh, forkDetail);
   wheel(fk.I, FX);
 
   // ---- the rider: the Hoodlum look, hands on the bars (the right one with the machete), seated ----

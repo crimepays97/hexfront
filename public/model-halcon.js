@@ -6,10 +6,12 @@
 import * as THREE from 'three';
 import { buildCockpit } from './model-cockpit.js';
 import { parts, PAL, sand } from './model-parts.js';
+import * as KIT from './model-kit.js';
 
 const Z = 26;
 const GLASS = '#1b323f', GLASS_L = '#2d4a58', HULL = sand('#59613f', 0.45), HULL_L = sand('#6b7450', 0.45), HULL_D = sand('#444b30', 0.45), TAN = '#8d7f58', TAN_D = '#74683f';
 const DARK = '#26291f', GREY = '#7d8074', STEEL = '#5b6064', LAMP = '#ffe2a0', RUST = '#5d4a2e', WIRE = '#1a1b17', PANEL = sand('#4f5736', 0.45);
+const SOOT = '#14130f', NAV_R = '#e03a2a', NAV_G = '#3fc86a', BRASS = '#d0a548', PAINT = '#d8d2b4';
 const RX = 0.6, RZ = 11.6, R = 19; // mast x, hub height, rotor radius
 const GX = 12.8, GZ = 1.1; // pivot of the chin gun
 const FX = -23.4, FZ = 10.2, FR = 3.3; // fenestron centre and radius
@@ -122,6 +124,49 @@ export function buildHalcon({ g, mat, S, sh }) {
   });
   P.flush(g, mat);
 
+  // ---- the fine layer (Bene 23.12.2026): rivets and panels, lights, the weapons' details, wear ----
+  KIT.detail(g, mat, S, 0, 'hal-detail', sh, (p) => p.at(0, 0, 0, Z, () => {
+    for (const s of [-1, 1]) {
+      KIT.rivets(p, [6.2, s * 3.24, 3.4], [-6.6, s * 3.2, 3.4], 16, [0, s, 0], STEEL, 0.16);
+      KIT.rivets(p, [6, s * 3.2, 4.0], [-5.4, s * 3.2, 4.0], 12, [0, s, 0], DARK, 0.13);
+      KIT.rivets(p, [4, s * 2.3, 9.4], [-7.4, s * 1.9, 8.9], 12, [0, s, 0.4], DARK, 0.15);
+      // engine cowling: louvred panel, latches, the soot behind the exhaust on the boom
+      for (let i = 0; i < 6; i++) p.box(-5.6 - i * 0.5, s * 1.95, 0.22, 0.14, 9.0, 0.8, DARK);
+      for (const x of [2.8, 0, -2.8]) p.box(x, s * 2.34, 0.55, 0.14, 9.25, 0.25, STEEL);
+      for (let i = 0; i < 7; i++) p.hull([[-11.4 - i * 0.9, s * (1.55 - i * 0.075), 6.4 - i * 0.05], [-12.1 - i * 0.9, s * (1.5 - i * 0.075), 6.35 - i * 0.05], [-11.5 - i * 0.9, s * (1.45 - i * 0.075), 6.9 - i * 0.07], [-12.0 - i * 0.9, s * (1.42 - i * 0.075), 6.85 - i * 0.07]], SOOT);
+      // fuel filler, hand holds, the foot steps up to the engine deck
+      p.tube([-7.6, s * 2.7, 4.2], [-7.6, s * 2.92, 4.2], 0.65, 0.6, STEEL, 12); p.tube([-7.6, s * 2.9, 4.2], [-7.6, s * 3.0, 4.2], 0.35, 0.3, DARK, 10);
+      KIT.rail(p, [1.4, s * 3.2, 8.0], [-0.6, s * 3.2, 8.0], [0, s * 0.6, 0], STEEL, 0.13);
+      for (const z of [2.6, 4.2]) p.box(7.2, s * 3.12, 0.9, 0.35, z, 0.22, STEEL);
+      // kill marks of the crew and a stencil stripe
+      for (let i = 0; i < 4; i++) p.box(-3.4 - i * 0.45, s * 3.27, 0.14, 0.1, 5.0, 1.0, PAINT);
+      p.tube([-5.2, s * 3.3, 5.1], [-3.0, s * 3.3, 5.9], 0.07, 0.07, PAINT, 4);
+      KIT.chips(p, (u, v, d) => [u, s * (3.22 + d), v], -6, 6, 2.6, 3.8, 0, 14, [RUST, TAN_D, '#a89f86'], 4 + s, 0.8);
+      KIT.chips(p, (u, v, d) => [u, s * (3.2 + d), v], -5.6, 6, 5.4, 6.8, 0, 7, [TAN_D, DARK], 8 + s, 1.0);
+      // skids: abrasion shoes, a handling step, mud
+      for (const x of [6.6, -6.6]) p.tube([x - 0.9, s * 4.0, -1.8], [x + 0.9, s * 4.0, -1.8], 0.52, 0.52, STEEL, 8);
+      p.bev(1.6, s * 4.3, 4.4, 1.1, -1.55, 0.3, DARK, 0.08); for (const x of [0, 1.6, 3.2]) p.box(x, s * 4.3, 0.2, 0.9, -1.25, 0.1, STEEL);
+      for (const x of [-8.2, 8.4]) p.bev(x, s * 4.0, 1.4, 1.1, -2.3, 0.45, '#6a5a3d', 0.15);
+      // navigation lights: red to port, green to starboard, white at the tail
+      p.tube([0.6, s * 9.4, 5.0], [0.6, s * 9.85, 5.0], 0.42, 0.22, s < 0 ? NAV_R : NAV_G, 8);
+      p.hull([[1.7, s * 9.25, 3.9], [-1.2, s * 9.25, 3.9], [1.7, s * 9.55, 3.9], [-1.2, s * 9.55, 3.9], [1.2, s * 9.25, 6.3], [-0.8, s * 9.25, 6.3], [1.2, s * 9.55, 6.3], [-0.8, s * 9.55, 6.3]], HULL_D); // winglet
+      // rocket pod: seven tubes in the open face, bands, warheads; gun pod: feed chute and belt
+      for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; p.tube([5.35, s * 8.6 + Math.cos(a) * 0.55, 3.9 + Math.sin(a) * 0.55], [5.55, s * 8.6 + Math.cos(a) * 0.55, 3.9 + Math.sin(a) * 0.55], 0.23, 0.23, SOOT, 8); p.tube([5.55, s * 8.6 + Math.cos(a) * 0.55, 3.9 + Math.sin(a) * 0.55], [5.95, s * 8.6 + Math.cos(a) * 0.55, 3.9 + Math.sin(a) * 0.55], 0.16, 0.03, '#b23a2a', 7); }
+      for (const x of [3.6, 1, -1.4]) { p.tube([x, s * 8.6, 3.9], [x + 0.3, s * 8.6, 3.9], 0.93, 0.93, DARK, 12); p.tube([x, s * 6.2, 3.7], [x + 0.3, s * 6.2, 3.7], 0.88, 0.88, STEEL, 12); }
+      for (let i = 0; i < 9; i++) p.box(0.4, s * (3.4 + i * 0.27), 0.9, 0.2, 3.5 + Math.sin(i * 0.4) * 0.35, 0.2, BRASS);
+      p.bev(0.4, s * 3.5, 1.6, 0.9, 2.9, 1.4, DARK, 0.2);
+    }
+    // nose: wiper, sensor ball lenses and yoke, the second pitot, a blade antenna, the tail skid
+    p.tube([12.6, -0.5, 5.6], [11.0, -1.8, 7.0], 0.09, 0.09, DARK, 4);
+    p.tube([12.45, -0.45, 1.1], [12.8, -0.45, 1.1], 0.52, 0.45, STEEL, 12); p.tube([12.78, -0.45, 1.1], [12.85, -0.45, 1.1], 0.34, 0.3, '#3a6c86', 10);
+    p.tube([12.45, 0.65, 1.4], [12.75, 0.65, 1.4], 0.3, 0.26, DARK, 9); for (const s of [-1, 1]) p.tube([11.2, s * 1.55, 2.0], [11.2, s * 1.55, 0.9], 0.2, 0.2, STEEL, 6);
+    p.tube([-25.4, 0, 4.6], [-27.2, 0, 2.8], 0.22, 0.16, STEEL, 5); p.tube([-27.2, 0, 2.8], [-28.2, 0, 3.1], 0.16, 0.1, STEEL, 5);
+    p.tube([-27.3, 0, 7.2], [-27.75, 0, 7.2], 0.35, 0.2, '#fffbe4', 8);
+    for (const x of [-12.6, -16.2]) p.hull([[x, -0.08, 6.9 + (x + 12) * 0.1], [x, 0.08, 6.9 + (x + 12) * 0.1], [x - 1.1, -0.08, 6.9 + (x + 12) * 0.1], [x - 1.1, 0.08, 6.9 + (x + 12) * 0.1], [x - 1.0, -0.05, 8.3 + (x + 12) * 0.1], [x - 1.0, 0.05, 8.3 + (x + 12) * 0.1], [x - 1.4, -0.05, 8.3 + (x + 12) * 0.1], [x - 1.4, 0.05, 8.3 + (x + 12) * 0.1]], DARK);
+    // the cargo hoist over the right sliding door
+    p.tube([2.0, 2.9, 8.3], [2.0, 4.6, 8.6], 0.22, 0.22, STEEL, 6); p.tube([1.2, 4.4, 8.6], [2.8, 4.4, 8.6], 0.55, 0.55, DARK, 10); p.tube([2.0, 4.6, 8.5], [2.0, 4.65, 6.4], 0.05, 0.05, WIRE, 4); p.tube([2.0, 4.65, 6.4], [2.0, 4.65, 5.9], 0.22, 0.16, STEEL, 6);
+  }));
+
   // ---- chin gun beside the sensor ball: turns to its target (aimed by the game), barrel along +x ----
   const gun = new THREE.Group();
   gun.position.set(GX * S, (Z + GZ) * S, 0);
@@ -146,6 +191,15 @@ export function buildHalcon({ g, mat, S, sh }) {
     seg(b, 3.4, 6, M); seg(b, 6, 16.4, GREY); seg(b, 16.4, R - 1.4, HULL_D); seg(b, R - 1.4, R, A); // blade with a tip in the side colour
   });
   h.flush(rg, mat);
+  // the hub's pitch links, dampers, blade bolts and the trim tabs
+  KIT.detail(rg, mat, S, 0, 'hal-hub', sh, (p) => {
+    p.disc(0, 0, 1.3, 0.45, 0.55, DARK, 10, 0.35);
+    for (let i = 0; i < 4; i++) p.at(0, 0, (i * Math.PI) / 2, 0, (b) => {
+      b.tube([1.1, 0.95, -0.5], [2.4, 0.75, 0.25], 0.13, 0.13, STEEL, 5); b.tube([1.2, -1.1, 0.25], [3.2, -0.65, 0.3], 0.24, 0.24, M, 7); b.tube([2.0, -0.95, 0.27], [2.6, -0.8, 0.28], 0.32, 0.32, DARK, 7);
+      for (const x of [2.1, 2.9]) b.disc(x, 0, 0.6, 0.28, 0.22, STEEL, 7);
+      b.box(13.5, -0.85, 2.2, 0.3, -0.12, 0.08, DARK);
+    });
+  });
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ color: '#141414', transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
   disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(R * S);
   rg.add(disc);

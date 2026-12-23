@@ -1115,13 +1115,16 @@ const GUNS = { pil: pistol, bos: pistol, smu: pistol, erp: pistol, agt: machineP
 export const SKIN_ROLL = { seed: null, n: 0, force: false };
 const darkRoll = () => { if (SKIN_ROLL.force) return true; if (SKIN_ROLL.seed === null || SKIN_ROLL.seed === undefined) return false; const v = Math.sin(SKIN_ROLL.seed * 127.1 + SKIN_ROLL.n++ * 311.7 + 17.3) * 43758.5453; return v - Math.floor(v) < 0.2; };
 
+// The Hoodlum has ten looks (Bene 23.12.2026), rolled like the skin from his unit, so he keeps it when he is rebuilt or falls. No unit, no roll: the first.
+const hoodRoll = () => { if (SKIN_ROLL.seed === null || SKIN_ROLL.seed === undefined) return 0; const v = Math.sin(SKIN_ROLL.seed * 93.17 + SKIN_ROLL.n++ * 57.31 + 2.9) * 43758.5453; return Math.floor((v - Math.floor(v)) * 10); };
+
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 /** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
 export const CREW = { aegis: 'tf', cartel: 'uzi', aurora: 'agt', krasny: 'ama', freedom: 'gue' };
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
   const key = rek ? (general ? 'uzi' : 'ak') : weapon && weapon !== 'tf' ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const tf = weapon === 'tf' ? 'crew' : rk >= 0 ? `rek${rk}` : !general && key && hasRole(weapon) ? weapon : !general && key && hasRole(key) ? key : null; // weapon itself first: a picture may dress its own variant ('sic19') // the detailed soldiers have their own parts (model-tf.js and the faction files), on the same joints
+  const tf = weapon === 'tf' ? 'crew' : rk >= 0 ? `rek${rk}` : weapon === 'uzi' && !general ? `uzi${hoodRoll()}` : !general && key && hasRole(weapon) ? weapon : !general && key && hasRole(key) ? key : null; // weapon itself first: a picture may dress its own variant ('sic19') // the detailed soldiers have their own parts (model-tf.js and the faction files), on the same joints
   const ride = key === 'gur', che = key === 'gue' || key === 'rsn' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', eli = key === 'eli', smu = key === 'smu' ? 'smu' : key === 'erp' ? 'erp' : key === 'bos' ? 'bos' : key === 'sic' ? 'sic' : false, smuC = smu === 'sic' ? SIC_JACKET : smu === 'erp' ? ERP_JACKET : smu === 'bos' ? BOSS_SUIT : SMU_COAT, smuP = smu === 'sic' ? SIC_PANTS : smu === 'erp' ? ERP_PANTS : smu === 'bos' ? BOSS_PANTS : SMU_PANTS, agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt || smu, gun = armed && key ? GUNS[key] : null, H = gun ? (tf ? TF_HOLD[tf] : HOLD[key]) : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest

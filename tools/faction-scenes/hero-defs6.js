@@ -173,10 +173,10 @@ SC.cartel16 = () => { fac('#3b3b44');
   for (let i = 0; i < 80; i++) { const s = R(0, 1) < 0.6; L.push({ p: V(s ? R(-8, 8) : (R(0, 1) < 0.5 ? -1 : 1) * R(5.9, 7.6), BH / 2 + 0.01, s ? Z1 + R(0.3, 2.4) : R(-3, 4)), q: turn(0, R(0, 6.28), 0), k: R(0.8, 1.05) }); }
   bundles(scene, L);
   // he lies on his back across the pile, arms spread, head to the right; his skin is dark brown
-  const man = noGun(soldier(scene, 0, 0, 0, 'uzi', { s: 13, ...IDLE })); skin(man, '#4b3222'); bend(man, { hips: [0.12, 0.5], knees: [0.1, 0.75], feet: [-0.3, -0.2], out: 0.2, nod: 0.28, turn: 0.25, sink: 8.3 });
+  const man = noGun(soldier(scene, 0, 0, 0, 'uzi0', { s: 13, ...IDLE })); skin(man, '#4b3222'); bend(man, { hips: [0.12, 0.5], knees: [0.1, 0.75], feet: [-0.3, -0.2], out: 0.2, nod: 0.28, turn: 0.25, sink: 8.3 });
   lay(man, V(1.7, H0 + 0.24, 1.5), V(1, 0.07, -0.16), V(0.02, 1, 0.42)); arm(man, 0, [0.0, 0.55, 1], [0.12, 0.8, 0.9]); arm(man, 1, [0.0, 0.5, -1], [0.1, 0.75, -0.8]);
   // his friend on the left looks at him and cannot believe it, an armed man at the wall
-  const pal = noGun(soldier(scene, -4.5, 6.0, -0.45, 'uzi', { s: 13, ...IDLE })); bend(pal, { hips: [0.05, -0.05], knees: [0.05, 0.05], out: 0.08, lean: -0.05, nod: -0.02, turn: 0.35, sink: 8.35 }); arm(pal, 0, [0.35, -0.8, 0.6], [0.9, 0.35, 0.35]); arm(pal, 1, [0.35, -0.8, -0.6], [0.9, 0.35, -0.35]);
+  const pal = noGun(soldier(scene, -4.5, 6.0, -0.45, 'uzi0', { s: 13, ...IDLE })); bend(pal, { hips: [0.05, -0.05], knees: [0.05, 0.05], out: 0.08, lean: -0.05, nod: -0.02, turn: 0.35, sink: 8.35 }); arm(pal, 0, [0.35, -0.8, 0.6], [0.9, 0.35, 0.35]); arm(pal, 1, [0.35, -0.8, -0.6], [0.9, 0.35, -0.35]);
   soldier(scene, 7.2, 2.4, 2.4, 'sic', { s: 13, ...IDLE });
   for (let i = 0; i < 30; i++) { const m = mesh(scene, new THREE.PlaneGeometry(0.5, 0.22, 6, 1), new THREE.MeshLambertMaterial({ map: cash, side: THREE.DoubleSide })), p = m.geometry.attributes.position, u = m.geometry.attributes.uv; for (let j = 0; j < p.count; j++) { p.setZ(j, Math.sin(p.getX(j) * 6) * 0.05); u.setX(j, u.getX(j) / 2); } m.geometry.computeVertexNormals(); m.position.set(R(0.6, 5.6), H0 + R(0.7, 3), R(-0.6, 3)); m.rotation.set(R(0, 6), R(0, 6), R(0, 6)); } // he has just thrown a handful
   { const p = V(1.5, 6.9, 0.5); rod(scene, p, p.clone().add(V(0, 8, 0)), 0.04, '#1a1a1a'); mesh(scene, new THREE.ConeGeometry(0.8, 0.5, 24, 1, true), new THREE.MeshLambertMaterial({ color: '#2f4a3c', side: THREE.DoubleSide }), p.x, p.y, p.z); A.sprite(scene, A.glowTex, p.clone().add(V(0, -0.35, 0)), 2.8, '#ffe0a0', 0.8); light(scene, p.clone().add(V(0, -0.9, 0)), '#ffd898', 60, 40); }
@@ -291,7 +291,7 @@ SC.cartel20 = () => { fac('#3b3b44');
   const sky = paint(1024, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); [[0, '#4a7aa4'], [0.42, '#b9cdd2'], [0.5, '#fff0d0'], [0.53, '#a58a68'], [1, '#54402c']].forEach(([p, c]) => g.addColorStop(p, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); for (const [u, v, r, c] of [[0.12, 0.3, 150, 'rgba(255,236,190,1)'], [0.62, 0.34, 90, 'rgba(255,240,215,.55)'], [0.85, 0.2, 120, 'rgba(200,225,240,.6)']]) { const q = x.createRadialGradient(u * w, v * h, 0, u * w, v * h, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(255,240,210,0)'); x.fillStyle = q; x.fillRect(0, 0, w, h); } }); sky.mapping = THREE.EquirectangularReflectionMapping;
   const bronze = (o = {}) => new THREE.MeshStandardMaterial({ color: '#9a5a2e', metalness: 0.95, roughness: 0.3, envMap: sky, envMapIntensity: 1.0, ...o });
   // the giant
-  const HM = 32, FEET = 7.4, m = soldier(scene, 0, 0, 1.5, 'uzi', { s: 13, ...IDLE }), U = m.dyn.S; bend(m, { sink: 8.36, out: 0.085, nod: -0.07, turn: 0.06 });
+  const HM = 32, FEET = 7.4, m = soldier(scene, 0, 0, 1.5, 'uzi0', { s: 13, ...IDLE }), U = m.dyn.S; bend(m, { sink: 8.36, out: 0.085, nod: -0.07, turn: 0.06 });
   arm(m, 0, [0.3, 0.55, 0.85], [0.34, 0.62, 0.76]); arm(m, 1, [-0.16, -0.86, -0.5], [-0.62, -0.42, 0.7]);
   { const w = m.dyn.wg, q = w.parent, x = V(0.36, 0.5, 0.82).normalize(), z = x.clone().cross(V(0, 1, 0)).normalize(), y = z.clone().cross(x); m.group.updateMatrixWorld(true); w.position.copy(q.worldToLocal(hand(m, 0))); w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); w.scale.setScalar(m.dyn.ws * 1.1); }
   { const mat = bronze({ vertexColors: true }), c = new THREE.Color(); m.group.traverse((o) => { if (!o.isMesh) return; const a = o.geometry.attributes.color; if (!a) { o.material = bronze(); return; } const g = o.geometry.clone(), q = g.attributes.color; for (let i = 0; i < q.count; i++) { c.setRGB(q.getX(i), q.getY(i), q.getZ(i)); const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = 0.34 + 0.66 * Math.min(1, Math.sqrt(l) * 1.6); q.setXYZ(i, k, k, k); } o.geometry = g; o.material = mat; }); }
@@ -514,86 +514,3 @@ SC.cartel22 = () => { fac('#c03a32');
   for (let i = 0; i < 260; i++) A.sprite(scene, A.glowTex, at(R(-6, 9), R(2.5, 8), R(-6, 3)), R(0.04, 0.09) * M, ['#f2c230', '#d8423a', '#ffffff', '#2bb3b8'][i % 4], 0.9, false);
   const cam = A.camera(at(1.3, 2.25, 10.6), at(1.2, 3.2, -1.5), 37);
   return { scene, cam, grade: { vig: 0.2, tint: '#dce4f0', tintA: 0.12, bloom: 0.1, lift: 'contrast(1.02) saturate(0.95)' } }; };
-
-/* the school gym (Bene 23.12.2026, after a music video of the early nineties): the men of Nunca Voltar play in an orange haze, the others jump on the bleachers, a man with a mop looks on. Own men and instruments, no band, no logo, no real people. */
-SC.freedom14 = () => { fac('#e2ae1c');
-  const scene = A.base([[0, '#6a3410'], [1, '#8a4a18']], '#a85c1e', 30, 190, '#ffd090', V(-30, 34, 18), ['#ffcf8e', '#5a2e12', 0.85]);
-  const sun = sunI(scene, 1.7, '#ffc070'); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 }); sun.shadow.camera.updateProjectionMatrix();
-  const probe = soldier(scene, 0, 0, 0, 'gue', { s: 13, ...IDLE }), M = probe.dyn.S * probe.group.scale.x * 10; scene.remove(probe.group);
-  const at = (x, y, z) => V(x * M, y * M, z * M), lamb = (col, o = {}) => new THREE.MeshLambertMaterial({ color: col, ...o });
-  const box = (w, h, d, col, x, y, z, ry = 0, o = {}) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w * M, h * M, d * M), lamb(col, o)); q.position.set(x * M, y * M, z * M); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; scene.add(q); return q; };
-  const cyl = (rt, rb, h, col, p, o = {}, open = false) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(rt * M, rb * M, h * M, 28, 1, open), lamb(col, o)); q.position.copy(p); q.castShadow = q.receiveShadow = true; scene.add(q); return q; };
-  const stick = (a, b, r, col) => rod(scene, a, b, r * M, col);
-  const paint = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
-  // the floor: boards and the lines of the court
-  { const tex = paint(2048, 2048, (g) => { const P = 2048 / 24; for (let i = 0; i < 2048; i += 22) { for (let j = -R(0, 300); j < 2048; j += R(160, 420)) { g.fillStyle = ['#b9783a', '#a96a30', '#c4863f', '#9c5f2a'][(R(0, 4)) | 0]; g.fillRect(j, i, 420, 22); } g.fillStyle = 'rgba(60,30,10,.45)'; g.fillRect(0, i, 2048, 2); }
-      g.strokeStyle = '#e8d9b4'; g.lineWidth = 0.07 * P; g.strokeRect(5 * P, 7 * P, 14 * P, 12 * P); g.beginPath(); g.arc(12 * P, 13 * P, 2.2 * P, 0, 6.3); g.stroke(); g.beginPath(); g.moveTo(5 * P, 13 * P); g.lineTo(19 * P, 13 * P); g.stroke(); g.fillStyle = 'rgba(130,40,20,.55)'; g.fillRect(9.5 * P, 7 * P, 5 * P, 3.5 * P); });
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(24 * M, 24 * M), lamb('#ffffff', { map: tex })); q.rotation.x = -Math.PI / 2; q.receiveShadow = true; scene.add(q); }
-  // the wall of bricks with its high windows
-  { const tex = paint(2048, 768, (g) => { g.fillStyle = '#6d3a1c'; g.fillRect(0, 0, 2048, 768); for (let y = 0, r = 0; y < 768; y += 17, r++) for (let x = (r % 2) * -26; x < 2048; x += 52) { g.fillStyle = ['#8a4a24', '#7c4020', '#98562a', '#73391c'][(R(0, 4)) | 0]; g.fillRect(x + 2, y + 2, 48, 13); } });
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(26 * M, 9.75 * M), lamb('#ffffff', { map: tex })); q.position.set(0, 4.87 * M, -9.6 * M); q.receiveShadow = true; scene.add(q);
-    for (let i = -4; i <= 4; i++) { const x = i * 2.5 + 0.4; box(1.7, 1.25, 0.06, '#ffdc9a', x, 5.0, -9.55, 0, { emissive: '#c98a3c' }); box(0.07, 1.3, 0.09, '#3a2414', x, 5.0, -9.5); box(1.8, 0.07, 0.09, '#3a2414', x, 5.0, -9.5); A.sprite(scene, A.glowTex, at(x, 5.0, -9.2), 2.6 * M, '#ffb45a', 0.32); } }
-  // the bleachers
-  const STEP = (i) => ({ y: 0.35 + i * 0.45, z: -5.2 - i * 0.75 });
-  for (let i = 0; i < 5; i++) { const { y, z } = STEP(i); box(17, 0.09, 0.42, ['#a5682e', '#955a27'][i % 2], 0, y, z + 0.12); box(17, y, 0.06, '#4a2a14', 0, y / 2, z - 0.28); }
-  // basket: board, ring and net, hung from above
-  { const BX = -0.55, BY = 3.72, BZ = -3.4; box(1.6, 1.0, 0.07, '#e9e2d2', BX, BY, BZ, 0, { emissive: '#3a3024' }); for (const [w, h, x, y] of [[1.66, 0.05, 0, 0.5], [1.66, 0.05, 0, -0.5], [0.05, 1.0, -0.81, 0], [0.05, 1.0, 0.81, 0]]) box(w, h, 0.09, '#8a3418', BX + x, BY + y, BZ); for (const [w, h, x, y] of [[0.62, 0.035, 0, 0.1], [0.62, 0.035, 0, -0.33], [0.035, 0.45, -0.31, -0.11], [0.035, 0.45, 0.31, -0.11]]) box(w, h, 0.02, '#c0481c', BX + x, BY + y, BZ + 0.05);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24 * M, 0.022 * M, 8, 32), lamb('#e2601c')); ring.rotation.x = Math.PI / 2; ring.position.copy(at(BX, BY - 0.36, BZ + 0.34)); scene.add(ring);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = a + 0.5, p = at(BX + Math.cos(a) * 0.24, BY - 0.36, BZ + 0.34 + Math.sin(a) * 0.24), q = at(BX + Math.cos(b) * 0.13, BY - 0.82, BZ + 0.34 + Math.sin(b) * 0.13), q2 = at(BX + Math.cos(a - 0.5) * 0.13, BY - 0.82, BZ + 0.34 + Math.sin(a - 0.5) * 0.13); stick(p, q, 0.006, '#e8e0cc'); stick(p, q2, 0.006, '#e8e0cc'); }
-    stick(at(BX - 0.5, BY + 0.5, BZ - 0.06), at(BX - 0.9, 8, BZ - 1.2), 0.035, '#3a2a1c'); stick(at(BX + 0.5, BY + 0.5, BZ - 0.06), at(BX + 0.9, 8, BZ - 1.2), 0.035, '#3a2a1c'); }
-  // the men
-  const man = (kind, x, z, ang, y = 0) => { const m = noGun(soldier(scene, 0, 0, ang, kind, { s: 13, ...IDLE })); m.group.position.copy(at(x, y, z)); m.group.updateMatrixWorld(true); return m; };
-  const hair = (col, long = true) => (b, sh, R2) => { face(b, R2, false);
-    b.body(0.32, 0, [[14.95, 0.95, 1.1, 0.4], [15.2, 1.5, 1.7, 0.24], [15.55, 1.85, 2.06, 0.1], [15.8, 1.7, 1.7, -0.15]], col, 0.9, 14); // beard
-    b.body(-0.06, 0, [[17.0, 2.28, 2.62], [17.55, 2.24, 2.55, -0.03], [18.05, 1.8, 2.15, -0.1], [18.34, 0.9, 1.15, -0.14]], col, 1, 20); // the top
-    b.body(long ? -0.55 : -0.4, 0, long ? [[14.0, 1.2, 2.3], [14.9, 1.55, 2.85], [16.0, 1.75, 2.8], [17.1, 1.7, 2.6]] : [[15.5, 1.3, 2.2], [16.3, 1.55, 2.6], [17.0, 1.5, 2.55]], col, 1, 18);
-    if (long) for (const s2 of [-1, 1]) { // the long hair in thick round locks down both sides and across the forehead
-      b.tube([[0.35, s2 * 0.95, 17.75, 0.42], [0.62, s2 * 1.24, 16.7, 0.4], [0.55, s2 * 1.34, 15.4, 0.32], [0.62, s2 * 1.28, 14.3, 0.08]], col, 10, 60);
-      b.tube([[-0.15, s2 * 1.0, 17.8, 0.5], [-0.1, s2 * 1.36, 16.4, 0.52], [-0.2, s2 * 1.45, 15.0, 0.42], [-0.05, s2 * 1.6, 13.9, 0.1]], col, 10, 60);
-      b.tube([[-0.8, s2 * 0.8, 17.6, 0.55], [-1.05, s2 * 1.2, 16.0, 0.55], [-1.1, s2 * 1.2, 14.4, 0.2]], col, 10, 60);
-      b.tube([[0.25, s2 * 0.1, 18.2, 0.3], [1.02, s2 * 0.6, 17.55, 0.3], [1.22, s2 * 1.04, 16.65, 0.2], [1.15, s2 * 1.24, 15.5, 0.05]], col, 8, 60); }
-    if (long) b.tube([[0.5, -0.2, 18.15, 0.24], [1.34, 0.18, 17.35, 0.16], [1.55, 0.7, 16.45, 0.03]], col, 5); };
-  const W2 = [[9.8, 3.45, 2.25], [10.9, 3.55, 2.35], [12.1, 4.25, 2.8], [13.25, 4.85, 3.0], [14.05, 4.65, 2.65]], wd = (z) => { const i = Math.max(1, W2.findIndex((r) => r[0] >= z)), a = W2[i - 1], b = W2[i], t = (z - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
-  const stripes = (col, zs) => (b, sh, R2) => { torsoBase(b, R2); for (const z of zs) { const [w0, d0] = wd(z), [w1, d1] = wd(z + 0.42); b.body(0, 0, [[z, w0 + 0.07, d0 + 0.07], [z + 0.42, w1 + 0.07, d1 + 0.07]], col, 0.78); } };
-  const rings = (m, col, list) => { for (const a of m.dyn.arms) for (const [j, y] of list) on(m, a[j], 0, y, a.side * 2.45, j === 's' ? 1.5 : 1.2, 0.4, j === 's' ? 1.52 : 1.24, col); };
-  const lead = variant('gym_gtr', 'gue', { cloth: '#6b7040', pants: '#33486b', boot: '#26211c', armband: false, chest: stripes('#2c3122', [10.3, 11.5, 12.7, 13.7]), head: hair('#a98a4c') });
-  const bass = variant('gym_bas', 'gue', { cloth: '#e6e0d0', pants: '#2a2c33', boot: '#1c1a18', armband: false, chest: (b, sh, R2) => torsoBase(b, R2), head: hair('#2a1d14') });
-  const drum = variant('gym_drm', 'gue', { cloth: '#3a3a40', pants: '#26303f', boot: '#1c1a18', armband: false, chest: (b, sh, R2) => torsoBase(b, R2), head: hair('#4a2e1a') });
-  // a guitar between his two hands: body, neck, head, strings and the strap
-  const guitar = (m, col, plate, len, strings = 6) => { const r = hand(m, 0), l = hand(m, 1), ax = l.clone().sub(r).normalize(), fw = V(1, 0, 0).applyQuaternion(m.group.quaternion); fw.addScaledVector(ax, -fw.dot(ax)).normalize(); const up = fw.clone().cross(ax).normalize(), g = new THREE.Group();
-    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax, up, fw)); g.position.copy(r).addScaledVector(fw, 0.015 * M); scene.add(g);
-    const shape = (k) => { const q = new THREE.Shape(), P = (x, y) => [x * M * k, y * M * k]; q.moveTo(...P(-0.27, 0)); q.bezierCurveTo(...P(-0.29, 0.2), ...P(-0.08, 0.2), ...P(-0.02, 0.11)); q.bezierCurveTo(...P(0.03, 0.08), ...P(0.07, 0.17), ...P(0.19, 0.17)); q.bezierCurveTo(...P(0.13, 0.08), ...P(0.11, 0.05), ...P(0.12, 0)); q.bezierCurveTo(...P(0.12, -0.06), ...P(0.17, -0.1), ...P(0.12, -0.12)); q.bezierCurveTo(...P(0.02, -0.08), ...P(0.0, -0.19), ...P(-0.13, -0.19)); q.bezierCurveTo(...P(-0.24, -0.19), ...P(-0.27, -0.1), ...P(-0.27, 0)); return q; };
-    const add = (geo, c, x = 0, y = 0, z = 0, o = {}) => { const q = new THREE.Mesh(geo, lamb(c, o)); q.position.set(x * M, y * M, z * M); q.castShadow = true; g.add(q); return q; }, ex = (k, d) => new THREE.ExtrudeGeometry(shape(k), { depth: d * M, bevelEnabled: true, bevelSize: 0.008 * M, bevelThickness: 0.008 * M, bevelSegments: 2 });
-    add(ex(1, 0.045), col, 0, 0, -0.022); add(ex(0.62, 0.006), plate, -0.02, -0.02, 0.03);
-    add(new THREE.BoxGeometry(len * M, 0.052 * M, 0.03 * M), '#c8934e', 0.08 + len / 2, 0, 0.012); add(new THREE.BoxGeometry(len * M, 0.04 * M, 0.008 * M), '#3a2416', 0.08 + len / 2, 0, 0.03);
-    add(new THREE.BoxGeometry(0.17 * M, 0.085 * M, 0.024 * M), '#c8934e', 0.08 + len + 0.075, 0.016, 0.008); for (let i = 0; i < strings; i++) add(new THREE.CylinderGeometry(0.006 * M, 0.006 * M, 0.02 * M, 8), '#d8d8dc', 0.1 + len + i * 0.024, 0.07, 0.008);
-    for (const x of [-0.09, 0.01]) add(new THREE.BoxGeometry(0.05 * M, 0.12 * M, 0.016 * M), '#e8e4da', x, 0, 0.045); add(new THREE.BoxGeometry(0.035 * M, 0.1 * M, 0.03 * M), '#c9c9ce', -0.19, 0, 0.04);
-    for (let i = 0; i < strings; i++) add(new THREE.BoxGeometry((len + 0.3) * M, 0.0018 * M, 0.0018 * M), '#f4efe2', (len + 0.08 - 0.22) / 2 + 0.0, (i - (strings - 1) / 2) * 0.0064, 0.056);
-    g.updateMatrixWorld(true); const sh2 = m.dyn.arms[1].s.getWorldPosition(V(0, 0, 0)).add(V(0, 0.1 * M, 0)); stick(g.localToWorld(at(-0.25, 0.05, 0)), sh2, 0.012, '#1c1a16'); stick(sh2, g.localToWorld(at(0.1, 0.14, 0)), 0.012, '#1c1a16'); };
-  const strum = (m, reach = 0) => { arm(m, 0, [0.05, -1, 0.4], [0.8, -0.3, -0.62]); arm(m, 1, [0.35, -0.85, -0.55], [0.72, 0.16 + reach, -0.5]); };
-  // the guitarist in front on the right, head down, hair in his face
-  { const m = man(lead, 1.0, 1.75, 1.95); bend(m, { sink: 8.1, out: 0.17, hips: [0.12, -0.2], knees: [0.22, 0.12], lean: 0.2, nod: 0.3, turn: 0.2, twist: -0.1 }); strum(m, 0.1); rings(m, '#2c3122', [['e', 8.9], ['e', 10.0], ['s', 11.6], ['s', 13.0]]); guitar(m, '#d8cdb4', '#8a2c20', 0.5); }
-  // the bass player further back on the left
-  { const m = man(bass, -1.75, -0.7, 1.25); bend(m, { sink: 8.25, out: 0.12, lean: -0.05, nod: 0.18, turn: -0.3 }); strum(m, -0.02); guitar(m, '#2a1c14', '#d8cdb4', 0.66, 4); }
-  // the drummer and his kit
-  { const DX = -0.15, DZ = -2.9, head = '#efe8d6', shell = '#b8862c', chrome = '#d8d4cc';
-    const m = man(drum, DX, DZ - 0.45, 1.57, 0); bend(m, { hips: [1.5, 1.45], knees: [1.5, 1.45], out: 0.3, sink: 5.6, lean: 0.12, nod: 0.2 }); arm(m, 0, [0.25, 0.55, 0.7], [0.45, 0.85, -0.1]); arm(m, 1, [0.45, -0.55, -0.5], [0.9, 0.05, 0.2]);
-    for (const i of [0, 1]) { const p = hand(m, i); stick(p.clone().add(V(0, -0.04 * M, 0)), p.clone().add(at(i ? 0.14 : -0.08, i ? -0.06 : 0.3, i ? 0.26 : 0.1)), 0.009, '#e8cf9c'); }
-    const bd = cyl(0.36, 0.36, 0.4, shell, at(DX, 0.4, DZ + 0.3)); bd.rotation.x = Math.PI / 2; const bh = cyl(0.34, 0.34, 0.02, head, at(DX, 0.4, DZ + 0.51)); bh.rotation.x = Math.PI / 2;
-    for (const [x, y, z, r, h, rx] of [[-0.25, 0.92, 0.2, 0.16, 0.2, 0.45], [0.17, 0.92, 0.2, 0.16, 0.2, 0.45], [0.66, 0.58, -0.05, 0.22, 0.4, 0.1], [-0.62, 0.72, -0.02, 0.19, 0.14, 0.1]]) { const t = cyl(r, r, h, shell, at(DX + x, y, DZ + z)); t.rotation.x = rx; const hd = cyl(r * 0.94, r * 0.94, 0.012, head, at(DX + x, y + Math.cos(rx) * (h / 2 + 0.008), DZ + z + Math.sin(rx) * (h / 2 + 0.008))); hd.rotation.x = rx; stick(at(DX + x, 0, DZ + z), at(DX + x, y - h / 2, DZ + z), 0.014, chrome); }
-    for (const [x, y, z, r, tz] of [[-0.85, 1.25, 0.15, 0.24, 0.22], [0.82, 1.35, 0.1, 0.27, -0.25], [-0.95, 0.98, -0.1, 0.17, 0.05]]) { const c = cyl(r * 0.12, r, 0.035, '#d9a83c', at(DX + x, y, DZ + z), { emissive: '#3a2808' }); c.rotation.set(0.16, 0, tz); stick(at(DX + x, 0, DZ + z), at(DX + x, y, DZ + z), 0.012, chrome); } }
-  // amplifiers
-  for (const [x, z, a, h] of [[-3.15, -1.9, 0.3, 1.15], [2.35, -1.4, -0.35, 1.3]]) { box(0.85, h, 0.45, '#1c1712', x, h / 2, z, a); box(0.72, h * 0.62, 0.02, '#4a3c2c', x + Math.sin(a) * 0.235, h * 0.4, z + Math.cos(a) * 0.235, a); box(0.72, 0.1, 0.02, '#c9b27a', x + Math.sin(a) * 0.235, h * 0.83, z + Math.cos(a) * 0.235, a); }
-  // the crowd on the bleachers and in front of them: every faction, arms up, heads banging
-  const crowd = ['gue', 'uzi', 'mol', 'rsn', 'smu', 'grb', 'rek2', 'erp', 'gue', 'rkt', 'sic', 'gl', 'ak', 'uzi', 'gue'];
-  let n = 0;
-  for (let i = 0; i < 5; i++) { const { y, z } = STEP(i); for (let x = -6.6 + (i % 2) * 0.4; x < 6.8; x += R(0.72, 1.05)) { const m = man(crowd[(n * 7 + i) % crowd.length], x, z + 0.12, 1.57 + R(-0.4, 0.4), y + 0.04), sit = i % 2 === 0 && n % 3 === 0;
-      if (sit) { bend(m, { hips: [1.5, 1.4], knees: [1.45, 1.6], out: 0.14, sink: 3.4, lean: 0.25, nod: R(-0.1, 0.35) }); } else bend(m, { sink: 8.3, out: R(0.03, 0.16), lean: R(-0.1, 0.25), nod: R(-0.15, 0.45), turn: R(-0.4, 0.4) });
-      const w = n % 5; if (w < 2) { arm(m, 0, [0.2, 0.85, 0.5], [0.15, 1, 0.1]); arm(m, 1, [0.2, 0.85, -0.5], [0.15, 1, -0.1]); } else if (w === 2) { arm(m, 0, [0.35, 0.7, 0.3], [0.2, 1, -0.1]); } else if (w === 3) { arm(m, 0, [0.7, -0.4, 0.25], [0.8, 0.5, -0.4]); arm(m, 1, [0.7, -0.4, -0.25], [0.8, 0.5, 0.4]); } n++; } }
-  // the man with the mop
-  { const m = man(variant('gym_jan', 'sic', { cloth: '#5a6470', pants: '#3f454d', boot: '#26211c', armband: false, chest: (b, sh, R2) => torsoBase(b, R2), head: hair('#b8b4ac', false) }), 3.25, -2.6, 1.95); bend(m, { sink: 8.2, out: 0.06, lean: 0.14, nod: 0.12 }); arm(m, 0, [0.55, -0.65, 0.1], [0.85, 0.1, -0.5]); arm(m, 1, [0.35, -0.85, -0.2], [0.75, -0.45, 0.5]); const a = hand(m, 0), b = hand(m, 1), d = b.clone().sub(a).normalize(); if (d.y > 0) d.negate(); const top = a.clone().addScaledVector(d, -0.55 * M), foot = a.clone().addScaledVector(d, (0.08 * M - a.y) / Math.min(-0.2, d.y)); stick(top, foot, 0.016, '#c99a55'); for (let i = 0; i < 40; i++) stick(foot.clone().add(at(R(-0.05, 0.05), 0.02, R(-0.05, 0.05))), foot.clone().add(at(R(-0.22, 0.22), -0.07, R(-0.16, 0.16))), 0.009, ['#d8d0bc', '#c4bca8'][i % 2]); }
-  // the haze and the smoke
-  for (let i = 0; i < 70; i++) A.sprite(scene, A.puffTex, at(R(-7, 7), R(0.3, 3.8), R(-8.5, -3)), R(1.2, 3.2) * M, ['#e8934a', '#c9702c', '#f0b060'][i % 3], 0.075, false);
-  for (const [x, y, z, s2, o] of [[-4.5, 4.4, -7, 5, 0.3], [3.8, 3.6, -6, 4, 0.22], [0.4, 0.5, -4.2, 3, 0.16]]) A.sprite(scene, A.glowTex, at(x, y, z), s2 * M, '#ff9a3c', o);
-  const cam = A.camera(at(0.05, 1.28, 5.3), at(0.0, 1.8, 0), 39);
-  return { scene, cam, grade: { vig: 0.42, tint: '#ff8a20', tintA: 0.34, bloom: 0.3, lift: 'sepia(0.28) saturate(1.2) contrast(1.03)' } }; };

@@ -333,7 +333,7 @@ const LIFE = {
 function crowd(at, list, size, enemy) {
   const men = list.map((spec, i) => {
     SKIN_ROLL.force = i % 5 === 1;
-    const m = baseMan(enemy, spec.w, !!spec.armed), p = { i: 0, off: hsh(i + 1, spec.w.length + list.length), ...spec, m, d: m.userData.d, things: {} };
+    const m = baseMan(enemy, spec.w === 'uzi' ? `uzi${(i * 3 + 1) % 10}` : spec.w, !!spec.armed), p = { i: 0, off: hsh(i + 1, spec.w.length + list.length), ...spec, m, d: m.userData.d, things: {} };
     SKIN_ROLL.force = false;
     p.s1 = (i % 5) / 5; p.s2 = (i % 3) / 3; p.gv = i % 5;
     m.scale.setScalar(2.1 * size); at.add(m);

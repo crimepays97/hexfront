@@ -7,104 +7,201 @@
 // Units: field units as in model-technical.js: x forward, y sideways, z height.
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
+import { solid } from './model-parts.js';
+import * as K from './model-kit.js';
+import { PERF } from './perf.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 
 const BODY = '#eceeeb', BODY_L = '#f7f8f6', BODY_D = '#c9cdca', ROOF = '#1b1c1e', GLASS = '#1d2a33', DARK = '#262729', BLACK = '#121213', BED = '#2f3134', STEEL = '#6b7076';
-const LED = '#f5f2dc', LAMP = '#2a2d31', MUD = '#7a6646', CREAM = '#dcd6bd', RED = '#a3271c', SEAT = '#252628';
+const LED = '#f5f2dc', LAMP = '#2a2d31', MUD = '#7a6646', CREAM = '#dcd6bd', RED = '#a3271c', SEAT = '#252628', CHROME = '#b9bec3', SKIN = '#b07d58';
 const R = 5.6, WX = [16.5, -15.5], WY = 9.9;
 const HIP = 8.4; // the soldier's hip height (model-soldier.js HIPZ)
 const TWIST = 1.75, SEAT_HIP = 10.6, SILL_HIP = 17.2, WIN_Y = 8.9; // the passenger: hips on the seat, or on the window frame of his door
 const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, l) => Math.max(-l, Math.min(l, v));
 
-export function buildNarco({ g, mat, S, sh }) {
-  S *= 0.95; // smaller (Bene 18.12.2026; was 1.1)
-  const h = collector(S), both = [-1, 1];
-  // ---- chassis, lower body, bonnet ----
-  h.box(0, 0, 50, 15, 3.2, 2.4, DARK);
-  h.box(19.8, 0, 15.2, 18, 5, 6.8, BODY); // front: wings and nose up to the bonnet line
-  h.box(2, 0, 20, 18, 5, 8.4, BODY); // the four doors up to the waistline
-  h.prism([[12.4, 11.8], [12.4, 14.0], [24.6, 13.3], [27.4, 12.3], [27.4, 11.8]], -8.9, 8.9, BODY); // bonnet, falling to the nose
-  h.prism([[13.4, 14.0], [13.4, 14.6], [22.6, 13.9], [22.6, 13.3]], -4.6, 4.6, BODY_L); // the power bulge
-  for (const y of [-2.4, 0, 2.4]) h.box(19.4, y, 3.4, 1.1, 14.05, 0.3, BLACK); // its vents
-  // ---- cab: raked windscreen, black roof, open passenger window, the floor and seats inside ----
-  h.prism([[12.4, 13.4], [8.9, 21.6], [8.1, 21.6], [11.6, 13.4]], -8.4, 8.4, GLASS); // windscreen
-  h.prism([[9.3, 21.4], [8.6, 22.6], [-5.6, 22.6], [-6.5, 21.4]], -8.8, 8.8, ROOF); // roof
-  h.prism([[-8.4, 13.4], [-6.5, 21.4], [-7.2, 21.4], [-9.1, 13.4]], -8.1, 8.1, GLASS); // rear window
-  h.box(1.5, 0, 18, 16, 6.4, 0.4, SEAT); h.box(10.6, 0, 2.4, 16, 12.2, 1.9, '#1c1d1f'); // floor, dashboard
-  for (const y of [-4.4, 4.4]) { h.box(-0.6, y, 4.4, 4.6, 6.8, 3.6, SEAT); h.prism([[-1.6, 10.4], [-2.8, 18.6], [-1.4, 18.6], [-0.2, 10.4]], y - 2.2, y + 2.2, SEAT); } // front seats
-  h.box(-6.4, 0, 3.6, 15, 6.8, 3.6, SEAT); h.box(-7.4, 0, 1.4, 15, 10.4, 7, SEAT); // rear bench
-  h.box(-0.4, 4.4, 2.4, 3.6, 10.4, 5.4, '#2b2c30'); h.box(-0.2, 4.4, 2.2, 2.2, 15.8, 2.6, '#3a2d24'); h.box(-0.2, 4.4, 2.6, 2.6, 18.2, 0.8, BLACK); // the driver: a dark figure with a cap
-  h.limb([10.2, 4.4, 14.6], [8.4, 4.4, 15.4], 1.2, BLACK); // steering wheel
+// ---- the bodywork is lofted: cross-sections joined to each other, so that nothing is a plain box (as on the Technical) ----
+const lerp = (a, b, k) => a + (b - a) * k;
+const along = (tab, z) => { let i = 1; while (i < tab.length - 1 && tab[i][0] < z) i++; const [z0, y0] = tab[i - 1], [z1, y1] = tab[i]; return lerp(y0, y1, Math.max(0, Math.min(1, (z - z0) / (z1 - z0)))); };
+const SIDE = [[5, 8.55], [6.4, 9.2], [9.4, 9.45], [12.2, 9.25], [13.6, 8.8]]; // half width of the flanks by height
+const GH = [[13.4, 8.75], [21.4, 8.05]]; // half width of the glasshouse: it leans in a little
+const ring = (x, half) => half.flatMap(([y, z]) => [[x, y, z], [x, -y, z]]);
+const loft = (p, list, col) => { for (let i = 0; i + 1 < list.length; i++) p.hull([...list[i], ...list[i + 1]], col); };
+/** A cross-section of the lower body at x, narrowed by k; top = its height. */
+const flank = (x, k = 0, top = 13.6, z0 = 5) => ring(x, SIDE.map(([z, y]) => [y - k, Math.max(z0, Math.min(top, z))]));
+/** The nose at x: half width, height of the shoulder and of the crown. */
+const nose = (x, w, zs, zc, z0 = 5) => ring(x, [[w * 0.9, z0], [w, z0 + 1.4], [w * 1.01, zs - 1], [w * 0.92, zs + 0.2], [w * 0.68, zc - 0.2], [w * 0.34, zc]]);
+/** An arched flare over the wheel at x on side s. */
+function arch(p, x, s, col) {
+  const at = (a, r, y) => [x + Math.cos(a) * r, s * y, R + Math.sin(a) * r];
+  const cut = (a) => [at(a, 5.95, 8.9), at(a, 6.45, 9.0), at(a, 7.05, 10.3), at(a, 6.75, 11.2), at(a, 6.2, 11.35), at(a, 5.95, 10.9)];
+  const n = 10, a0 = 0.02 * Math.PI, a1 = 0.98 * Math.PI;
+  for (let i = 0; i < n; i++) p.hull([...cut(a0 + ((a1 - a0) * i) / n), ...cut(a0 + ((a1 - a0) * (i + 1)) / n)], col);
+}
+/** The dark opening behind a wheel. */
+const well = (p, x, s) => p.hull([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((i) => { const a = (i / 8) * Math.PI; return [9.3, 9.52].map((y) => [x + Math.cos(a) * 6.2, s * y, Math.max(5, R + Math.sin(a) * 6.2)]); }).concat([9.3, 9.52].flatMap((y) => [[x - 6.2, s * y, 5], [x + 6.2, s * y, 5]])), BLACK);
+
+function drawBody(p, sh) {
+  const both = [-1, 1];
+  // ---- chassis, flanks, nose ----
+  p.bev(0, 0, 50, 14, 3.2, 2.2, DARK, 0.6);
+  loft(p, [flank(-8.8), flank(1.5), flank(12.6, 0.02)], BODY); // the four doors up to the waistline, bulging
+  loft(p, [nose(12.4, 9.3, 12.3, 13.85), nose(18, 9.35, 12.15, 13.65), nose(23.6, 9.1, 11.75, 13.05), nose(26.4, 8.7, 11.2, 12.3), nose(27.5, 7.9, 10.5, 11.5, 5.6)], BODY);
+  p.hull([[13, 3.4, 13.95], [13, -3.4, 13.95], [13.6, 3.6, 14.55], [13.6, -3.6, 14.55], [22.4, 3.1, 13.75], [22.4, -3.1, 13.75], [23.6, 2.7, 13.1], [23.6, -2.7, 13.1], [13, 4.4, 13.4], [13, -4.4, 13.4], [23.6, 3.6, 12.7], [23.6, -3.6, 12.7]], BODY_L); // the power bulge
+  for (const y of [-2.2, 0, 2.2]) p.slab([17.6, 20.8, y - 0.55, y + 0.55, 13.9], [17.9, 20.5, y - 0.4, y + 0.4, 14.35], BLACK); // its vents
+  p.hull([[5.9, 3.0, 22.62], [5.9, -3.0, 22.62], [-4.6, 3.0, 22.62], [-4.6, -3.0, 22.62], [5.4, 2.6, 22.95], [5.4, -2.6, 22.95], [-4.2, 2.6, 22.95], [-4.2, -2.6, 22.95]], sh.C); // the team colour on the roof
+  // ---- cab: raked windscreen, domed black roof, the floor and seats inside ----
+  p.hull([[12.4, 8.5, 13.4], [12.4, -8.5, 13.4], [11.6, 8.5, 13.4], [11.6, -8.5, 13.4], [12.9, 0, 13.45], [9.0, 7.9, 21.5], [9.0, -7.9, 21.5], [8.2, 7.9, 21.5], [8.2, -7.9, 21.5], [9.45, 0, 21.55]], GLASS); // windscreen, slightly curved
+  const roof = (z, x0, x1, y) => [...ring(x0, [[y * 0.88, z]]), ...ring(x1, [[y * 0.88, z]]), ...ring((x0 + x1) / 2, [[y, z]]), ...ring(x0 + 0.7, [[y * 0.98, z]]), ...ring(x1 - 0.7, [[y * 0.98, z]])];
+  loft(p, [roof(21.3, -6.7, 9.3, 8.45), roof(21.95, -6.4, 9.0, 8.2), roof(22.45, -5.6, 8.2, 7.1), roof(22.65, -4.8, 7.2, 5)], ROOF);
+  p.hull([[-8.6, 8.1, 13.4], [-8.6, -8.1, 13.4], [-9.3, 8.1, 13.4], [-9.3, -8.1, 13.4], [-6.5, 7.8, 21.4], [-6.5, -7.8, 21.4], [-7.2, 7.8, 21.4], [-7.2, -7.8, 21.4]], GLASS); // rear window
+  p.box(1.5, 0, 18, 16, 6.4, 0.4, SEAT); p.bev(10.8, 0, 2.6, 16, 12.2, 2.1, '#1c1d1f', 0.7); // floor, dashboard
+  p.box(10, 1.2, 0.5, 2.6, 13.8, 1.5, '#2e4b63'); // the screen in the dashboard
+  for (const y of [-4.4, 4.4]) { // front seats with headrests
+    p.bev(-0.6, y, 4.6, 4.8, 6.8, 3.6, SEAT, 0.9);
+    p.hull([[-1.7, y - 2.3, 10.4], [-1.7, y + 2.3, 10.4], [-0.2, y - 2.3, 10.4], [-0.2, y + 2.3, 10.4], [-2.9, y - 2, 18.4], [-2.9, y + 2, 18.4], [-1.6, y - 2, 18.4], [-1.6, y + 2, 18.4]], SEAT);
+    p.bev(-2.6, y, 1.3, 2.6, 18.9, 1.8, SEAT, 0.4);
+  }
+  p.bev(-6.4, 0, 3.6, 15, 6.8, 3.6, SEAT, 0.9); p.bev(-7.4, 0, 1.6, 15, 10.4, 7, SEAT, 0.5); // rear bench
+  // the driver: jacket, head, cap, both arms to the wheel
+  p.hull([[-1.2, 2.6, 10.4], [-1.2, 6.2, 10.4], [1.0, 2.8, 10.4], [1.0, 6.0, 10.4], [-1.6, 2.2, 15.4], [-1.6, 6.6, 15.4], [0.4, 2.6, 15.6], [0.4, 6.2, 15.6]], '#31343a');
+  p.tube([-0.5, 4.4, 15.4], [-0.3, 4.4, 17.0], 0.75, 0.7, SKIN, 7);
+  p.hull([[-1.4, 3.3, 17], [-1.4, 5.5, 17], [0.7, 3.4, 16.8], [0.7, 5.4, 16.8], [-1.5, 3.2, 18.6], [-1.5, 5.6, 18.6], [0.8, 3.4, 18.4], [0.8, 5.4, 18.4], [1.1, 4.4, 17.6]], SKIN);
+  p.tube([-0.35, 4.4, 18.45], [-0.35, 4.4, 19.45], 1.35, 1.0, BLACK, 9); p.box(1.1, 4.4, 1.2, 1.8, 18.55, 0.25, BLACK); // cap with its peak
+  p.box(0.85, 4.4, 0.2, 1.9, 17.7, 0.45, BLACK); // dark glasses
+  for (const d of [-2, 2]) { p.tube([-0.4, 4.4 + d, 15], [3.4, 4.4 + d * 1.05, 13.2], 0.75, 0.62, '#31343a', 7); p.tube([3.4, 4.4 + d * 1.05, 13.2], [7.9, 4.4 + d * 0.65, 14.9], 0.6, 0.45, '#31343a', 7); p.bev(8.2, 4.4 + d * 0.65, 0.9, 0.8, 14.5, 0.8, SKIN, 0.2); }
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, c = (i + 1) / 12 * Math.PI * 2; p.tube([8.4 + Math.sin(a) * 0.9, 4.4 + Math.cos(a) * 2, 15 + Math.sin(a) * 1.7], [8.4 + Math.sin(c) * 0.9, 4.4 + Math.cos(c) * 2, 15 + Math.sin(c) * 1.7], 0.28, 0.28, BLACK, 5); } // steering wheel
+  p.tube([8.4, 4.4, 15], [10.2, 4.4, 14.2], 0.35, 0.35, BLACK, 5);
   for (const s of both) {
     const full = s > 0; // the driver's side has all its glass; the passenger's front window is wound down
-    h.prism(full ? [[11.9, 13.6], [8.7, 21.3], [-6.3, 21.3], [-8.3, 13.6]] : [[1.0, 13.6], [1.0, 21.3], [-6.3, 21.3], [-8.3, 13.6]], s * 8.6 - 0.25, s * 8.6 + 0.25, GLASS); // side windows
-    if (!full) h.box(6.4, s * 8.7, 10.6, 0.4, 13.2, 0.4, BLACK); // the top edge of the wound-down glass in the door
-    h.limb([12.3, s * 8.7, 13.4], [8.9, s * 8.7, 21.6], 0.85, BLACK); h.box(1.2, s * 8.75, 1.2, 0.45, 13.4, 8.2, BLACK); h.limb([-8.5, s * 8.6, 13.4], [-6.6, s * 8.6, 21.6], 1.1, BLACK); // A, B, C pillars
-    h.box(2.2, s * 9.06, 20.4, 0.25, 12.7, 0.45, BODY_D); // the waistline crease
-    h.box(1.2, s * 9.06, 0.35, 0.2, 5.6, 7.6, BODY_D); h.box(12.2, s * 9.06, 0.3, 0.2, 5.6, 7.6, BODY_D); h.box(-8.1, s * 9.06, 0.3, 0.2, 5.6, 7.6, BODY_D); // door shut lines
-    for (const x of [7, -4.6]) h.box(x, s * 9.15, 1.4, 0.35, 11.4, 0.5, BLACK); // door handles
-    h.box(10.9, s * 10.4, 2, 2, 14.6, 1.8, BLACK); h.limb([11.4, s * 9, 15], [11, s * 10, 15.4], 0.4, BLACK); // mirrors
-    h.box(4, s * 9.12, 42, 0.2, 9.3, 1.1, sh.C); h.box(4, s * 9.12, 42, 0.2, 8.6, 0.35, BLACK); // a sporty side stripe in the team colour
-    h.box(17.4, s * 9.1, 3.4, 0.2, 10.6, 1.4, BLACK); // fender vent
-    for (const x of WX) { // wide black flares, mud behind the wheels
-      h.box(x, s * 9.7, 13.6, 2.1, 10.9, 1.5, BLACK);
-      h.limb([x + 6.6, s * 9.7, 11], [x + 7.9, s * 9.7, 5.6], 1, BLACK); h.limb([x - 6.6, s * 9.7, 11], [x - 7.9, s * 9.7, 5.6], 1, BLACK);
-      h.box(x - 8.2, s * 9.2, 1.4, 0.3, 5.2, 2.6, MUD);
-    }
-    h.box(0.4, s * 10, 15.6, 2.2, 4.8, 0.8, BLACK); // side steps
-    h.box(27.25, s * 7.4, 0.9, 3.8, 10, 2.2, LAMP); h.box(27.75, s * 7.4, 0.25, 3.2, 11.7, 0.32, LED); h.box(27.75, s * 7.4, 0.25, 3.2, 10.1, 0.32, LED); h.box(27.75, s * 5.95, 0.25, 0.32, 10.1, 1.9, LED); // C-shaped LED lamps
-    h.box(28.85, s * 6.6, 0.25, 1.8, 5.5, 1, '#fff3c4'); h.box(28.6, s * 3.6, 1.2, 0.8, 5.2, 1.2, RED); // fog lamp, red tow hook
-    h.box(-27.3, s * 8.1, 0.6, 1.5, 8.4, 4.8, RED); h.box(-27.6, s * 8.1, 0.2, 1.1, 11, 0.4, '#ff6a55'); // tail lamps
+    const gl = (xb0, xb1, xt1, xt0) => p.hull([[xb0, 13.5], [xb1, 13.5], [xt1, 21.35], [xt0, 21.35]].flatMap(([x, z]) => [-0.2, 0.2].map((d) => [x, s * (along(GH, z) - 0.1 + d), z])), GLASS);
+    if (full) { gl(1.4, 11.9, 8.7, 1.4); gl(-8.3, 1.0, 1.0, -6.3); }
+    else { gl(-8.3, 1.0, 1.0, -6.3); p.box(6.4, s * 8.8, 10.6, 0.4, 13.2, 0.4, BLACK); } // the top edge of the wound-down glass in the door
+    p.tube([12.3, s * 8.75, 13.4], [8.9, s * 8.0, 21.6], 0.5, 0.45, BLACK, 7); // A pillar
+    p.tube([1.2, s * 8.75, 13.4], [1.2, s * 8.05, 21.5], 0.62, 0.55, BLACK, 6); // B pillar
+    p.tube([-8.6, s * 8.7, 13.4], [-6.6, s * 8.0, 21.6], 0.65, 0.55, BLACK, 7); // C pillar
+    p.tube([8.9, s * 8.05, 21.5], [-6.5, s * 8.05, 21.5], 0.32, 0.32, BLACK, 6); // gutter
+    p.tube([-8.6, s * 8.85, 13.55], [12.4, s * 8.85, 13.55], 0.28, 0.28, BLACK, 6); // window sill
+    // ---- flanks: the sporty stripe in the team colour, shut lines, handles ----
+    const onSide = (x0, x1, z0, z1, col, lift = 0.06) => p.hull([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].flatMap(([x, z]) => [-0.1, lift].map((d) => [x, s * (along(SIDE, z) + d), z])), col);
+    onSide(-8.8, 12.6, 9.3, 10.4, sh.C, 0.14); onSide(-8.8, 12.6, 8.55, 8.95, BLACK, 0.12);
+    for (const x of [-8.1, 1.2, 12.2]) { onSide(x - 0.14, x + 0.14, 5.7, 9.4, BODY_D, 0.1); onSide(x - 0.14, x + 0.14, 10.5, 13.3, BODY_D, 0.1); }
+    for (const x of [-5.6, 6]) { p.bev(x, s * 9.3, 2.2, 0.7, 11.4, 0.75, BLACK, 0.2); p.box(x - 0.5, s * 9.68, 0.9, 0.12, 11.6, 0.35, CHROME); } // door handles
+    p.tube([-8.6, s * 9.36, 12.5], [12.5, s * 9.36, 12.5], 0.12, 0.12, BODY_L, 5); // the waist crease
+    // mirrors on stalks, with glass
+    p.tube([11.2, s * 8.8, 14.6], [10.9, s * 10.4, 15.2], 0.35, 0.35, BLACK, 6); p.bev(10.9, s * 11.1, 1.7, 1.9, 14.5, 2.2, BODY, 0.55); p.box(10.0, s * 11.1, 0.15, 1.5, 14.8, 1.5, '#9db4bd'); p.box(11.75, s * 11.4, 0.2, 0.9, 15.3, 0.4, '#e08a2a');
+    for (const x of WX) { well(p, x, s); arch(p, x, s, BLACK); p.box(x - 7.4, s * 9.7, 0.4, 2.4, 2.4, 4.2, BLACK); p.box(x - 7.6, s * 9.9, 0.1, 1.6, 3, 1.4, BODY_D); } // wheel wells, flares, mud flaps
+    // tube side steps
+    p.tube([-8.4, s * 10.7, 4.6], [9.4, s * 10.7, 4.6], 0.75, 0.75, BLACK, 10); for (const x of [-6, 0.5, 7]) p.tube([x, s * 10.7, 4.6], [x, s * 7, 4.6], 0.4, 0.4, DARK, 6);
+    for (const x of [-4, 3]) p.box(x, s * 10.7, 4.4, 1.1, 5.25, 0.18, STEEL);
+    // lamps: C-shaped LEDs, fog lamps, red tow hooks, tail lamps in two parts
+    p.hull([[27.1, s * 5.2, 9.7], [27.1, s * 8.6, 9.7], [27.1, s * 5.2, 12.1], [27.1, s * 8.2, 12.1], [27.75, s * 5.4, 9.85], [27.75, s * 8.3, 9.85], [27.75, s * 5.4, 11.9], [27.75, s * 8.0, 11.9]], LAMP);
+    p.box(27.85, s * 6.9, 0.18, 2.9, 11.5, 0.34, LED); p.box(27.85, s * 6.9, 0.18, 2.9, 10.05, 0.34, LED); p.box(27.85, s * 5.6, 0.18, 0.34, 10.05, 1.8, LED);
+    p.tube([27.7, s * 7.4, 10.95], [28.05, s * 7.4, 10.95], 0.55, 0.42, '#fffbe4', 10);
+    p.tube([28.3, s * 6.8, 6.1], [28.95, s * 6.8, 6.1], 0.85, 0.75, BLACK, 10); p.tube([28.9, s * 6.8, 6.1], [29.05, s * 6.8, 6.1], 0.55, 0.45, '#fff3c4', 10);
+    p.bev(28.9, s * 3.4, 1.1, 0.7, 4.6, 1.2, RED, 0.2);
+    p.bev(-27.45, s * 8.0, 0.6, 1.7, 8.2, 5, RED, 0.2); p.box(-27.8, s * 8.0, 0.12, 1.3, 9.6, 0.9, LED); p.box(-27.8, s * 8.0, 0.12, 1.3, 11.7, 0.6, '#ff6a55');
+    // bumpers bent round the corners
+    p.tube([28.2, s * 0.1, 5.5], [28.2, s * 7.2, 5.5], 1.25, 1.25, BLACK, 10); p.tube([28.2, s * 7.2, 5.5], [26.2, s * 9.3, 5.7], 1.25, 1.0, BLACK, 10);
+    p.tube([-27.9, s * 0.1, 5.3], [-27.9, s * 7.6, 5.3], 1.0, 1.0, BLACK, 10); p.tube([-27.9, s * 7.6, 5.3], [-26.4, s * 9.2, 5.3], 1.0, 0.85, BLACK, 10);
+    // the bed walls, rounded outside, with a rail on top
+    const wall = (x, k) => [...SIDE.map(([z, y]) => [x, s * (y - k), Math.min(13.2, z + 0.4)]), [x, s * 7.9, 5.4], [x, s * 7.9, 13.2]];
+    loft(p, [wall(-27, 0.6), wall(-26, 0.05), wall(-9.4, 0)], BODY);
+    p.tube([-27, s * 8.45, 13.45], [-9, s * 8.55, 13.45], 0.55, 0.55, BLACK, 8);
+    onSide(-26, -9.6, 9.3, 10.4, sh.C, 0.14); onSide(-26, -9.6, 8.55, 8.95, BLACK, 0.12);
+    onSide(-20.6, -18.2, 11, 12.9, BODY_D, 0.1); // fuel flap
   }
-  h.box(27.3, 0, 0.8, 13.6, 7.4, 4.4, BLACK); // the big grille
-  for (const z of [8.2, 9.4, 10.6]) for (const y of [-4.8, -1.6, 1.6, 4.8]) h.box(27.7, y, 0.3, 2.6, z, 0.7, '#2e3033'); // its mesh
-  h.box(27.75, 0, 0.3, 13.2, 9.75, 0.6, BODY_D); // a bar across it
-  h.box(27.6, 0, 2.4, 18.6, 4.8, 2.6, BLACK); h.box(27.4, 0, 2.6, 11, 3.2, 1.6, STEEL); // bumper, skid plate
-  // light bar on the roof, roof rails, a shark-fin antenna
-  h.box(7.4, 0, 1.4, 13, 22.6, 1.1, BLACK); h.box(8.15, 0, 0.2, 12.2, 22.8, 0.6, LED);
-  for (const s of both) h.box(1.2, s * 6.9, 13, 0.6, 22.6, 0.6, BLACK);
-  h.box(-4.6, 0, 2.2, 0.8, 22.6, 0.9, BLACK);
-  // ---- the bed and the sports bar ----
-  h.box(-17.9, 0, 18.4, 16.8, 5.6, 0.6, BED);
-  for (const s of both) { h.box(-17.9, s * 8.6, 18.4, 1.4, 6.2, 7.2, BODY); h.box(-17.9, s * 8.6, 18.6, 1.6, 13.4, 0.45, BLACK); }
-  h.box(-26.9, 0, 1.2, 17.6, 6.2, 7.2, BODY); h.box(-27.55, 0, 0.2, 12, 8.4, 3.2, BLACK); h.box(-27.6, 0, 0.25, 2.6, 12, 0.8, DARK); // tailgate
-  h.box(-8.8, 0, 0.6, 16.8, 6.2, 7.2, BODY_D); // bulkhead
-  h.box(-27.8, 0, 1.6, 18, 4.6, 1.8, BLACK); // rear bumper
-  for (const s of both) { h.limb([-11.4, s * 8.3, 13.4], [-11.4, s * 7.7, 24.8], 1, BLACK); h.limb([-11.4, s * 7.7, 24.8], [-16, s * 8.4, 13.6], 0.7, BLACK); }
-  h.limb([-11.4, -7.7, 24.8], [-11.4, 7.7, 24.8], 1, BLACK); h.box(-11.4, 0, 0.6, 4.6, 25.4, 0.7, RED); // bar, its brake light
-  h.box(-24.6, 5.2, 3, 3, 6.2, 2.6, '#5a4b33'); // a sack in the corner
-  h.limb([-18, -6.6, 3.6], [-28.4, -6.6, 3.6], 0.45, STEEL); // exhaust
-  h.box(1, 0, 10, 7, 22.6, 0.3, sh.C); // the team colour on the roof
-  h.flush(g, mat);
+  // ---- nose: hexagonal grille with mesh and bar, skid plate, number plates ----
+  p.hull([[27.2, 4.4, 7.1], [27.2, -4.4, 7.1], [27.2, 5.0, 9.6], [27.2, -5.0, 9.6], [27.2, 4.2, 11.7], [27.2, -4.2, 11.7], [27.85, 4.1, 7.35], [27.85, -4.1, 7.35], [27.85, 4.6, 9.6], [27.85, -4.6, 9.6], [27.85, 3.9, 11.45], [27.85, -3.9, 11.45]], BLACK);
+  for (let i = 0; i < 5; i++) p.tube([27.95, -4.2, 7.75 + i * 0.82], [27.95, 4.2, 7.75 + i * 0.82], 0.13, 0.13, '#43464b', 5);
+  for (let i = -3; i <= 3; i++) p.tube([27.93, i * 1.2, 7.5], [27.93, i * 1.2, 11.3], 0.09, 0.09, '#43464b', 4);
+  p.tube([28.15, -4.4, 9.95], [28.15, 4.4, 9.95], 0.28, 0.28, CHROME, 7); p.tube([28.1, -1.6, 9.95], [28.55, -1.6, 9.95], 0.4, 0.3, CHROME, 8); p.tube([28.1, 1.6, 9.95], [28.55, 1.6, 9.95], 0.4, 0.3, CHROME, 8);
+  p.hull([[28.6, 4.4, 4.4], [28.6, -4.4, 4.4], [29.2, 4.2, 4.4], [29.2, -4.2, 4.4], [27.2, 3.6, 2.6], [27.2, -3.6, 2.6], [26.2, 3.6, 2.8], [26.2, -3.6, 2.8]], STEEL); // skid plate
+  p.box(29.45, 0, 0.18, 4.6, 5.1, 1.3, CREAM);
+  // ---- roof: light bar with six lamps, rails, shark fin; the snorkel up the driver's A pillar ----
+  p.bev(7.4, 0, 1.5, 13.4, 22.75, 1.3, BLACK, 0.35);
+  for (let i = 0; i < 6; i++) { const y = -5.25 + i * 2.1; p.tube([8.0, y, 23.4], [8.35, y, 23.4], 0.72, 0.62, LED, 10); p.tube([8.3, y, 23.4], [8.45, y, 23.4], 0.26, 0.2, '#fffbe4', 8); }
+  for (const s of both) { p.tube([6.4, s * 6.9, 22.2], [7.3, s * 6.6, 23.0], 0.3, 0.3, BLACK, 5); p.tube([5, s * 7.1, 23.0], [-5, s * 7.1, 23.0], 0.3, 0.3, BLACK, 7); for (const x of [-5, -0.2, 4.8]) p.tube([x, s * 7.1, 21.9], [x, s * 7.1, 23.0], 0.32, 0.32, BLACK, 6); }
+  p.hull([[-4.6, -0.35, 22.5], [-4.6, 0.35, 22.5], [-2.2, -0.3, 22.6], [-2.2, 0.3, 22.6], [-4.8, -0.12, 24.2], [-4.8, 0.12, 24.2], [-4.1, -0.1, 24.1], [-4.1, 0.1, 24.1]], BLACK);
+  p.tube([14.6, 9.5, 11.4], [12.6, 9.7, 13.6], 0.75, 0.75, DARK, 9); p.tube([12.6, 9.7, 13.6], [9.9, 9.0, 21.6], 0.62, 0.62, DARK, 9); p.tube([9.9, 9.0, 21.6], [9.9, 9.0, 23.2], 0.62, 0.62, DARK, 9);
+  p.bev(10.4, 9.0, 2.0, 1.6, 22.6, 1.6, BLACK, 0.45); p.box(11.45, 9.0, 0.15, 1.2, 22.85, 1.1, '#43464b');
+  for (const y of [-3.6, 3.2]) p.tube([12.7, y, 14.1], [10.9, y - 2.6, 17.6], 0.14, 0.14, BLACK, 5); // wipers
+  // ---- the bed: ribbed floor, bulkhead, tailgate, the sports bar ----
+  p.box(-17.9, 0, 18.4, 16.6, 5.6, 0.6, BED);
+  for (let i = 0; i < 7; i++) p.box(-17.9, -6 + i * 2, 17.6, 0.5, 6.2, 0.2, '#43464a');
+  p.bev(-8.9, 0, 0.8, 16.6, 5.6, 8, BODY_D, 0.25);
+  loft(p, [ring(-27.5, [[7.4, 5.8], [7.9, 9], [7.7, 13]]), ring(-26.9, [[8.2, 5.4], [8.7, 9], [8.2, 13.4]]), ring(-26, [[8.2, 5.4], [8.5, 9], [8.1, 13.3]])], BODY); // tailgate
+  p.tube([-27.1, -7.8, 13.5], [-27.1, 7.8, 13.5], 0.5, 0.5, BLACK, 8); p.bev(-27.65, 0, 0.3, 3.2, 11.2, 1, DARK, 0.1); p.box(-27.7, 0, 0.15, 12, 8.3, 0.25, BODY_D);
+  p.box(-28.95, 0, 0.18, 4.6, 6.4, 1.4, CREAM);
+  for (const s of both) {
+    p.tube([-10.6, s * 8.4, 12.8], [-10.8, s * 7.6, 25], 0.7, 0.62, BLACK, 8); p.tube([-12.6, s * 8.4, 12.8], [-12.4, s * 7.6, 24.6], 0.55, 0.5, BLACK, 8);
+    p.tube([-12.4, s * 7.8, 22], [-18.4, s * 8.4, 13.4], 0.5, 0.5, BLACK, 8); // braces down to the bed walls
+    for (const z of [16, 20]) p.tube([-10.7, s * (8.4 - (z - 12.8) * 0.066), z], [-12.5, s * (8.4 - (z - 12.8) * 0.066), z], 0.3, 0.3, BLACK, 6);
+  }
+  p.tube([-10.8, -7.6, 25], [-10.8, 7.6, 25], 0.7, 0.7, BLACK, 8); p.tube([-12.4, -7.6, 24.6], [-12.4, 7.6, 24.6], 0.55, 0.55, BLACK, 8);
+  p.bev(-11.2, 0, 1.2, 4.6, 25.4, 0.7, RED, 0.2); // brake light on the bar
+  for (const y of [-5.4, -3.4, 3.4, 5.4]) { p.tube([-11.6, y, 26], [-10.4, y, 26], 0.55, 0.85, DARK, 10); p.tube([-10.4, y, 26], [-10.2, y, 26], 0.7, 0.6, LED, 10); }
+  // exhaust
+  p.tube([-18, -6.6, 3.4], [-28.2, -6.6, 3.4], 0.5, 0.5, STEEL, 8); p.tube([-28.2, -6.6, 3.4], [-29.4, -6.6, 3.4], 0.75, 0.75, CHROME, 10); p.tube([-29.35, -6.6, 3.4], [-29.5, -6.6, 3.4], 0.55, 0.55, BLACK, 10);
+}
+
+/** What lies in the bed and on the body besides: cargo in the corners (the gunners stand in the middle), antenna, wear, rivets. */
+function drawDetail(p) {
+  for (const [x, y, a, col] of [[-11.4, 5.9, 1.2, '#2b2f2c'], [-24.4, -5.4, 0.3, '#57503c']]) p.at(x, y, a, 6.2, () => { // duffel bags, one gapes: bundles of notes
+    p.tube([-2.2, 0, 1.3], [2.2, 0, 1.3], 1.45, 1.45, col, 10); p.tube([-2.8, 0, 1.2], [-2.2, 0, 1.3], 0.7, 1.45, col, 10); p.tube([2.2, 0, 1.3], [2.8, 0, 1.2], 1.45, 0.7, col, 10);
+    for (const o of [-1, 1]) p.tube([o, -1.5, 1.3], [o, 0, 2.9], 0.18, 0.18, BLACK, 5), p.tube([o, 0, 2.9], [o, 1.5, 1.3], 0.18, 0.18, BLACK, 5);
+    for (let i = 0; i < 3; i++) { p.bev(-0.9 + i * 0.9, 0.15 * (i - 1), 0.75, 1.5, 2.55, 0.55, '#6f8f5a', 0.1); p.box(-0.9 + i * 0.9, 0.15 * (i - 1), 0.8, 0.3, 3.1, 0.06, CREAM); }
+  });
+  K.jerrycan(p, -24.4, 5.6, 6.2, Math.PI / 2, '#8a2f22'); K.jerrycan(p, -24.4, 3.6, 6.2, Math.PI / 2, '#4d5530');
+  K.ammoCan(p, -11.4, -5.8, 6.2, 0.2); K.ammoCan(p, -11.2, -5.6, 8.75, -0.2, '#5b6146');
+  K.tarp(p, [-10.4, -3.2, 7.2], [-10.4, 3, 7.2], 1.05, '#8c8663');
+  K.antenna(p, -8.6, -7.8, 13.6, 17, -0.14);
+  for (const s of [-1, 1]) {
+    K.chips(p, (u, v, d) => [u, s * (along(SIDE, v) + 0.08 + d), v], -7.8, 11.8, 5.4, 7.6, 0, 16, [MUD, '#8d7a56', '#6b5a3c'], 4 + s, 1.3); // dust and mud low on the flanks
+    K.chips(p, (u, v, d) => [u, s * (along(SIDE, v) + 0.08 + d), v], -25.5, -10, 5.8, 7.8, 0, 9, [MUD, '#8d7a56'], 8 + s, 1.2);
+    for (let i = 1; i < 10; i += 2) for (const x of WX) { const a = (i / 10) * Math.PI, c = [x + Math.cos(a) * 6.55, s * 11.2, R + Math.sin(a) * 6.55]; K.rivets(p, c, c, 1, [0, s, 0], STEEL, 0.2); }
+    for (const x of [-25, -18, -11]) p.tube([x, s * 8.2, 12.4], [x, s * 7.7, 11.8], 0.2, 0.2, STEEL, 6); // tie-down hooks
+  }
+  K.chain(p, [-28.3, -6, 8], [-28.3, -1.5, 8], 1.4, 8);
+}
+
+/** Builds the pickup into group g. */
+export function buildNarco({ g, mat, S, sh }) {
+  S *= 0.95; // smaller (Bene 18.12.2026; was 1.1)
+  const both = [-1, 1];
+  solid(g, mat, S, 0, 'nar-body', sh, (p) => drawBody(p, sh));
+  K.detail(g, mat, S, 0, 'nar-detail', sh, drawDetail);
   // ---- improvised armour (research 'kuh', Kuhfänger & Platten): a bull bar, welded steel sheets on doors and bed, a plate with a slit on the windscreen; u.rf > 1 shows it ----
   const armor = new THREE.Group(); g.add(armor);
-  const a = collector(S), PLATE = '#575b55', PLATE2 = '#6a5742', WELD = '#232323', BOLT = '#9a9ea2', RUSTY = '#7a4a2c';
-  for (const y of [-8.4, -4.2, 0, 4.2, 8.4]) a.box(29.4, y, 1, 1, 3.4, 7.4, PLATE); // bull bar: uprights
-  a.box(29.8, 0, 1.3, 18.6, 3.2, 1, PLATE); a.box(29.8, 0, 1.3, 18.6, 9.4, 1, PLATE); a.box(30.1, 0, 1.2, 18, 6.2, 0.8, RUSTY); // bull bar: rails
-  for (const s of both) { a.limb([27.6, s * 8.6, 4.4], [29.4, s * 8.6, 4.4], 0.7, PLATE); a.limb([27.6, s * 8.6, 9.6], [29.4, s * 8.6, 9.6], 0.7, PLATE); }
-  for (const s of both) {
-    a.box(2.4, s * 9.4, 17, 0.7, 5.1, 7.9, PLATE); a.box(2.4, s * 9.8, 8, 0.4, 5.9, 4.4, PLATE2); // a sheet over both doors, a patch on it
-    for (const x of [-5.6, 10.2]) a.box(x, s * 9.95, 0.5, 0.3, 5.3, 7.5, WELD); // weld seams
-    for (const x of [-5.2, 9.8]) for (const z of [6, 11.8]) a.box(x, s * 10, 0.9, 0.5, z, 0.9, BOLT); // bolts
-    a.box(-17.9, s * 9.3, 17.4, 0.7, 6.3, 7, PLATE2); a.box(-17.9, s * 9.7, 6, 0.35, 8.2, 3, PLATE); a.box(-17.9, s * 9.95, 17.4, 0.3, 6.3, 0.5, WELD); // sheets on the bed
-    a.box(-24.4, s * 9.7, 0.6, 0.4, 7, 5.6, WELD);
-  }
-  a.prism([[13.0, 13.4], [11.5, 17.6], [10.6, 17.6], [12.1, 13.4]], -8.3, 8.3, PLATE); // plate over the lower windscreen
-  a.box(11.2, 0, 0.7, 14, 15.5, 0.5, GLASS); // the vision slit
-  a.flush(armor, mat);
+  const PLATE = '#575b55', PLATE2 = '#6a5742', WELD = '#232323', BOLT = '#9a9ea2', RUSTY = '#7a4a2c';
+  solid(armor, mat, S, 0, 'nar-armor', sh, (a) => {
+    for (const y of [-8.4, -4.2, 0, 4.2, 8.4]) a.tube([29.8, y, 3.2], [29.8, y, 10.8], 0.6, 0.6, PLATE, 8); // bull bar: uprights
+    for (const [z, col, r] of [[3.6, PLATE, 0.65], [6.6, RUSTY, 0.45], [9.9, PLATE, 0.65]]) { a.tube([29.9, -9.2, z], [29.9, 9.2, z], r, r, col, 8); for (const s of both) a.tube([29.9, s * 9.2, z], [27.6, s * 9.8, z], r, r, col, 8); }
+    for (const s of both) { a.tube([27.4, s * 8.6, 4.8], [29.8, s * 8.4, 4.8], 0.45, 0.45, PLATE, 6); a.tube([27.4, s * 8.6, 9.6], [29.8, s * 8.4, 9.6], 0.45, 0.45, PLATE, 6); }
+    for (const s of both) {
+      a.bev(2.4, s * 9.75, 17, 0.65, 5.1, 7.9, PLATE, 0.18); a.bev(2.4, s * 10.15, 8, 0.35, 5.9, 4.4, PLATE2, 0.1); // a sheet over both doors, a patch on it
+      for (const x of [-5.7, 10.5]) K.weld(a, [x, s * 10.1, 5.4], [x, s * 10.1, 12.7], WELD, 0.28);
+      K.weld(a, [-1.4, s * 10.4, 5.9], [-1.4, s * 10.4, 10.3], WELD, 0.2); K.weld(a, [6.2, s * 10.4, 5.9], [6.2, s * 10.4, 10.3], WELD, 0.2);
+      K.rivets(a, [-5, s * 10.05, 6], [9.8, s * 10.05, 6], 7, [0, s, 0], BOLT, 0.36); K.rivets(a, [-5, s * 10.05, 12.2], [9.8, s * 10.05, 12.2], 7, [0, s, 0], BOLT, 0.36);
+      a.bev(-17.9, s * 9.75, 17.4, 0.65, 6.3, 7, PLATE2, 0.18); a.bev(-17.9, s * 10.15, 6, 0.3, 8.2, 3, PLATE, 0.08); K.weld(a, [-26.4, s * 10.1, 6.6], [-9.4, s * 10.1, 6.6], WELD, 0.25);
+      K.rivets(a, [-25.6, s * 10.05, 12.4], [-10.2, s * 10.05, 12.4], 8, [0, s, 0], BOLT, 0.36);
+      K.chips(a, 'side', -5, 10, 6, 12, s * 10.1, 12, [RUSTY, '#8a5a36'], 3 + s, 1);
+    }
+    a.hull([[13.3, -8.4, 13.4], [13.3, 8.4, 13.4], [11.7, -8.1, 17.6], [11.7, 8.1, 17.6], [10.9, -8.1, 17.6], [10.9, 8.1, 17.6], [12.5, -8.4, 13.4], [12.5, 8.4, 13.4]], PLATE); // plate over the lower windscreen
+    a.box(11.95, 0, 0.5, 13.6, 15.7, 0.55, GLASS); // the vision slit
+    K.rivets(a, [12.9, -7.6, 14.4], [12.9, 7.6, 14.4], 9, [1, 0, 0], BOLT, 0.32);
+  });
   armor.visible = false;
-  // ---- wheels: chunky tread, black alloys ----
+  // ---- wheels: chunky all-terrain tyres on gunmetal alloys ----
   const wheels = [];
   for (const s of both) for (const x of WX) {
-    const w = pivotGroup(g, [x, s * WY, R], [x, s * WY, R], S), c = collector(S), y = s * WY, out = (d) => y + s * d;
-    c.wheel(x, R, R - 0.2, y - 2.3, y + 2.3, BLACK);
-    for (let i = 0; i < 22; i++) { const a = (i * Math.PI) / 11; c.box(x + Math.cos(a) * (R - 0.55), y + (i % 2 ? 0.5 : -0.5), 1.1, 3.6, R + Math.sin(a) * (R - 0.55) - 0.35, 0.7, '#1c1c1e'); } // staggered tread blocks
-    c.wheel(x, R, 3.3, out(2.3) - 0.15, out(2.3) + 0.15, '#141415');
-    for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; c.limb([x + Math.cos(a) * 0.9, out(2.45), R + Math.sin(a) * 0.9], [x + Math.cos(a) * 3, out(2.45), R + Math.sin(a) * 3], 0.45, '#3a3d42'); } // spokes
-    c.wheel(x, R, 0.9, out(2.5) - 0.15, out(2.5) + 0.15, STEEL);
-    c.box(x, y, 1.6, 4.9, R + R - 0.7, 0.5, MUD);
-    c.flush(w.I, mat);
+    const w = pivotGroup(g, [x, s * WY, R], [x, s * WY, R], S), c = collector(S), y = s * WY;
+    if (!PERF.on) K.detail(w.I, mat, S, 0, 'nar-wheel|' + x + '|' + s, null, (p) => p.at(x, y, 0, R, () => {
+      K.tyre(p, R, 4.6, '#585d63', { blocks: 16 });
+      for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.52; p.tube([Math.cos(a) * 0.9, d * 2.82, Math.sin(a) * 0.9], [Math.cos(a) * 3.1, d * 2.64, Math.sin(a) * 3.1], 0.5, 0.36, '#585d63', 6); } // six spokes, they show the rolling
+    }));
+    else { c.wheel(x, R, R, y - 2.3, y + 2.3, BLACK); c.wheel(x, R, 3, y + s * 2.3 - 0.15, y + s * 2.3 + 0.15, '#585d63'); c.box(x, y + s * 2.5, 5, 0.2, R - 0.35, 0.7, DARK); c.flush(w.I, mat); }
+    if (w.I.children[0]) w.I.children[0].castShadow = true;
     wheels.push(w.G);
   }
   // ---- the three Hoodlums: each in a lean group about his hips (sway, leaning out), inside it the body that turns to the target ----

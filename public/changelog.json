@@ -1,12 +1,13 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    {"v":626,"date":"2026-12-23","live":false,"items":[{"k":"new","cat":"ui","de":"Endfenster zeigt die Punkte beider Seiten statt der Kampfkraft.","en":"The end screen shows both sides' points instead of combat strength."},{"k":"chg","cat":"ui","de":"Endfenster im Stil der Menüleiste.","en":"End screen in the look of the menu bar."},{"k":"chg","cat":"gfx","de":"Alle Fahrzeuge von La Familia neu modelliert, auch als Wracks.","en":"All of La Familia's vehicles remodelled, wrecks included."},{"k":"chg","cat":"gfx","de":"Matador und Búfalo sind jetzt dunkel tannengrün.","en":"Matador and Búfalo are now a dark fir green."},{"k":"new","cat":"gfx","de":"Hoodlums tragen eines von zehn Outfits, zufällig verteilt.","en":"Hoodlums wear one of ten outfits, handed out at random."},{"k":"chg","cat":"sound","de":"Matador klingt wie der Kampfpanzer: Schuss, Einschlag, Fahrt.","en":"The Matador sounds like the battle tank: shot, impact, driving."}]},
     {
       "v": 625,
       "date": "2026-12-23",
       "live": false,
       "items": [
-        { "k": "new", "cat": "gfx", "de": "Zwei neue Bilder im Hauptmenü: der Fall der Mauer und ein Konzert in der Turnhalle.", "en": "Two new main menu pictures: the fall of the wall and a concert in the school gym." },
+        { "k": "new", "cat": "gfx", "de": "Neues Bild im Hauptmenü: der Fall der Mauer.", "en": "New main menu picture: the fall of the wall." },
         { "k": "chg", "cat": "ui", "de": "Menüleiste flacher; Wiki und Duell-Simulator öffnen sich darunter.", "en": "Lower menu bar; the wiki and the duel simulator open below it." },
         { "k": "chg", "cat": "ui", "de": "Wiki in den Farben der Leiste: Fraktionen als Logos, Duell-Simulator unten.", "en": "Wiki in the colours of the bar: factions as logos, duel simulator at the foot." },
         { "k": "chg", "cat": "ui", "de": "Strategien: weißer Kreis, gelbes Schild, rote Doppelpfeile, ohne Ziffern.", "en": "Strategies: white circle, yellow shield, red double arrow, without digits." },

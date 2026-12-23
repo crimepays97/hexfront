@@ -11,7 +11,7 @@ import { PERF } from './perf.js';
 const HIPZ = 8.4, HIPY = 1.08, SHY = 2.45, SHZ = 14.2, LA = 3.4; // the joints of model-soldier.js
 
 // ---- colours ----
-const PATTERNS = [], COLS = 4, ROWS = 8;
+const PATTERNS = [], COLS = 4, ROWS = 12;
 /** A cloth pattern of up to four colours [ground, second, third, patches] with its own tile; kind: blotch (default), digi, tiger, print, check, pin. */
 export const pattern = (kind, ...c) => { const cl = { camo: c, tile: PATTERNS.length, kind }; if (cl.tile >= COLS * ROWS - 1) throw new Error('camouflage atlas full'); PATTERNS.push(cl); return cl; };
 const camo = (kind, ...c) => pattern(kind || 'blotch', ...c);
@@ -274,6 +274,13 @@ export function tfThigh(b, role, side) {
 
 export function tfShin(b, role, side) {
   const R = ROLES[role], y = side * HIPY;
+  if (R.shorts) { // the hem of the shorts, a bare calf, a sock, the high shoe
+    b.body(0, y, [[4.9, 1.7, 1.85, 0.05], [4.3, 1.8, 2.0, 0.08]], R.pants, 0.9, 12);
+    b.body(0, y, [[4.35, 1.3, 1.44, 0.02], [3.9, 1.42, 1.78, -0.1], [3.15, 1.46, 1.82, -0.22], [2.7, 1.16, 1.4, -0.1]], R.skin, 0.9, 12);
+    b.body(0, y, [[2.75, 1.2, 1.44, -0.1], [2.15, 1.18, 1.44, -0.02], [1.85, 1.3, 1.55]], '#e8e4da', 0.9, 12);
+    b.body(0, y, [[0.95, 1.42, 1.62], [1.5, 1.32, 1.48], [2.0, 1.44, 1.62, -0.02]], R.boot, 0.85, 12);
+    return;
+  }
   b.body(0, y, [[4.9, 1.55, 1.7, 0.05], [4.5, 1.72, 1.92, 0.08], [3.9, 1.66, 2.0, -0.1], [3.15, 1.74, 2.1, -0.22], [2.45, 1.48, 1.72, -0.08], [2.15, 1.7, 1.98, -0.02], [1.85, 1.5, 1.75]], R.pants || R.cloth, 0.9, 12); // calf, then bloused over the boot
   b.body(0, y, [[0.95, 1.42, 1.62], [1.5, 1.32, 1.48], [2.05, 1.46, 1.66, -0.02]], R.boot, 0.85, 12); // boot shaft
   if (!R.civil) b.hull([0.45, -0.45].flatMap((d) => [[1.0, y + d * 1.35, 3.85], [1.0, y + d * 1.35, 4.95], [1.3, y + d, 4.1], [1.3, y + d, 4.75]]), R.gearD, 40); // knee pad
