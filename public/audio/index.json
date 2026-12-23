@@ -1,9 +1,9 @@
 {
  "files": [
   {
-   "file": "apc-gun.wav",
-   "bytes": 156684,
-   "seconds": 1.78,
+   "file": "apc-loop.wav",
+   "bytes": 197024,
+   "seconds": 2.23,
    "usedBy": [
     "autogun-sfx.js"
    ]
@@ -49,9 +49,9 @@
    ]
   },
   {
-   "file": "btr-gun.wav",
-   "bytes": 190572,
-   "seconds": 2.16,
+   "file": "btr-loop.wav",
+   "bytes": 232304,
+   "seconds": 2.63,
    "usedBy": [
     "autogun-sfx.js"
    ]
@@ -73,9 +73,9 @@
    ]
   },
   {
-   "file": "dhe-gun.wav",
-   "bytes": 344024,
-   "seconds": 3.9,
+   "file": "dhe-loop.wav",
+   "bytes": 272656,
+   "seconds": 3.09,
    "usedBy": [
     "autogun-sfx.js"
    ]
@@ -169,11 +169,11 @@
    ]
   },
   {
-   "file": "humr-mg.wav",
-   "bytes": 176460,
-   "seconds": 2,
+   "file": "humr-loop.wav",
+   "bytes": 220544,
+   "seconds": 2.5,
    "usedBy": [
-    "humr-sfx.js"
+    "autogun-sfx.js"
    ]
   },
   {
@@ -441,9 +441,9 @@
    ]
   },
   {
-   "file": "tec-gun.wav",
-   "bytes": 129868,
-   "seconds": 1.47,
+   "file": "tec-loop.wav",
+   "bytes": 173504,
+   "seconds": 1.97,
    "usedBy": [
     "autogun-sfx.js"
    ]
@@ -455,12 +455,18 @@
    "usedBy": []
   },
   {
+   "file": "tigr-loop.wav",
+   "bytes": 178796,
+   "seconds": 2.03,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
    "file": "tigr-mg.m4a",
    "bytes": 24288,
    "seconds": null,
-   "usedBy": [
-    "tigr-sfx.js"
-   ]
+   "usedBy": []
   },
   {
    "file": "upgrade-en.m4a",
@@ -511,9 +517,9 @@
    ]
   },
   {
-   "file": "vos-mg.wav",
-   "bytes": 146796,
-   "seconds": 1.66,
+   "file": "vos-loop.wav",
+   "bytes": 185264,
+   "seconds": 2.1,
    "usedBy": [
     "autogun-sfx.js"
    ]

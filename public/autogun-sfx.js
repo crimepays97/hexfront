@@ -1,12 +1,13 @@
-// autogun-sfx.js - the automatic guns of six units from recordings of Bene (23.12.2026). Every fire event plays one single shot, so sound and muzzle flash
-// always run together; each unit's cooldown follows the shot rhythm of its recording (Búfalo, Technical, BTR-97) or the recording follows the gun.
+// autogun-sfx.js - the automatic guns from recordings of Bene (23.12.2026). The machine guns of the vehicles and helicopters and the two flamethrowers
+// are loops, [intro][loop][tail], that run as long as fire events of that kind arrive. Fire events come only in steps of a tick and of a drawn frame, so
+// one sound per event stumbles; in a loop every shot sits exactly on the grid `period` = the unit's cooldown (V621: built from the cleanest shots of each
+// recording), and the loop is left just before the next shot would fall, then the ring-out (tail) plays.
 // The bursts (Sicario, Elite soldier): four short shots, then the last shot of the recorded burst with its whole ring, played for the last round of a burst.
-// Loops, like the Hoodlum's uzi (uzi-sfx.js): [intro][loop][tail], running as long as fire events arrive: the DIY helicopter's minigun and the two
-// flamethrowers (Lobster `flob`, Scorcher `fsco`).
-const KITS = { apc: { file: '/audio/apc-gun.wav', n: 16, slot: 0.111 }, tec: { file: '/audio/tec-gun.wav', n: 16, slot: 0.092 }, btr: { file: '/audio/btr-gun.wav', n: 16, slot: 0.135 },
-  vosmg: { file: '/audio/vos-mg.wav', n: 16, slot: 0.104 }, sic: { file: '/audio/sic-burst.wav', n: 4, slot: 0.09, tail: 0.45 }, eli: { file: '/audio/eli-burst.wav', n: 4, slot: 0.09, tail: 0.45 } };
-const LOOPS = { dhe: { file: '/audio/dhe-gun.wav', intro: 0.4, loop: 2.8, tail: 0.7, hold: 0.12 }, flob: { file: '/audio/flame-lob.wav', intro: 0.45, loop: 3.8, tail: 1, hold: 0.28 },
-  fsco: { file: '/audio/flame-sco.wav', intro: 0.45, loop: 4.4, tail: 0.95, hold: 0.28 } };
+const KITS = { sic: { file: '/audio/sic-burst.wav', n: 4, slot: 0.09, tail: 0.45 }, eli: { file: '/audio/eli-burst.wav', n: 4, slot: 0.09, tail: 0.45 } };
+const gunLoop = (file, period, tail = 0.5) => ({ file, intro: 0, loop: 16 * period, tail, period, hold: period + 0.09 });
+const LOOPS = { apc: gunLoop('/audio/apc-loop.wav', 6.5 / 60), tec: gunLoop('/audio/tec-loop.wav', 5.5 / 60), btr: gunLoop('/audio/btr-loop.wav', 8 / 60), vosmg: gunLoop('/audio/vos-loop.wav', 0.1),
+  hmr: gunLoop('/audio/humr-loop.wav', 0.125), tgr: gunLoop('/audio/tigr-loop.wav', 7 / 60, 0.16), dhe: { file: '/audio/dhe-loop.wav', intro: 0, loop: 2.39084, tail: 0.7, hold: 0.14 },
+  flob: { file: '/audio/flame-lob.wav', intro: 0.45, loop: 3.8, tail: 1, hold: 0.28 }, fsco: { file: '/audio/flame-sco.wav', intro: 0.45, loop: 4.4, tail: 0.95, hold: 0.28 } };
 const VOICE_R = 400, MAX = 2; // voices per kind
 const BUF = {}, V = [];
 let timer = 0;
@@ -33,10 +34,13 @@ export function gunShot(ac, dest, t, gain, key, end) {
 }
 
 function release(ac, v, now) {
-  v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(v.g.gain.value, now); v.g.gain.linearRampToValueAtTime(0, now + 0.06);
-  try { v.src.stop(now + 0.07); } catch (e) { /* already stopped */ }
-  const L = LOOPS[v.key], t = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
-  t.buffer = BUF[L.file]; g.gain.value = v.gain; p.pan.value = v.pan; t.connect(g); g.connect(p); p.connect(v.dest); t.start(now, L.intro + L.loop, L.tail);
+  const L = LOOPS[v.key];
+  let at = now; // a gun is left just before its next shot
+  if (L.period) at = v.t0 + Math.ceil((now + 0.02 - v.t0) / L.period) * L.period - 0.005;
+  v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(v.gain, at); v.g.gain.linearRampToValueAtTime(0, at + (L.period ? 0.006 : 0.06));
+  try { v.src.stop(at + 0.08); } catch (e) { /* already stopped */ }
+  const t = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
+  t.buffer = BUF[L.file]; g.gain.value = v.gain; p.pan.value = v.pan; t.connect(g); g.connect(p); p.connect(v.dest); t.start(at, L.intro + L.loop, L.tail);
 }
 
 function tick(ac) {
@@ -60,9 +64,11 @@ export function loopFire(ac, dest, key, x, y, gain, pan) {
   if (!v) {
     const src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
     src.buffer = buf; src.loop = true; src.loopStart = L.intro; src.loopEnd = L.intro + L.loop;
-    g.gain.value = gain; p.pan.value = pan; src.connect(g); g.connect(p); p.connect(dest); src.start(now + 0.005);
-    v = { src, g, p, dest, key }; V.push(v);
-    if (!timer) timer = setInterval(() => tick(ac), 50);
+    g.gain.value = gain; p.pan.value = pan; src.connect(g); g.connect(p); p.connect(dest);
+    const k = L.period ? Math.floor(Math.random() * 16) : 0, from = L.period ? (k * L.period - 0.004 + L.loop) % L.loop : 0; // a gun begins at one of its shots
+    src.start(now + 0.005, from);
+    v = { src, g, p, dest, key, t0: now + 0.005 + 0.004 }; V.push(v);
+    if (!timer) timer = setInterval(() => tick(ac), 25);
   }
   v.last = now; v.x = x; v.y = y; v.gain = gain; v.pan = pan;
   v.g.gain.setTargetAtTime(gain, now, 0.06); v.p.pan.setTargetAtTime(pan, now, 0.06);
