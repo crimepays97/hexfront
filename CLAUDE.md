@@ -1283,3 +1283,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Der Schmuggler wird **nicht** mehr beim Durchbruch bezahlt (`SMUG` ist weg). La Familia baut ein gehaltenes Haus zum Lager um (`houseup` `depot`, 200.000 $, eines je Spieler, `c.dp`; `undepot` gibt 50 % zurück). Genommen oder eingestürzt: Lager weg.
 - Mit Lager (`smuggleStep` in `rt.js`, `errand` in `sim.js`): bis zu 10 Splitter an der eigenen Linie laden, ins Lager, zurück, 10.000 $ je Splitter (mit `fracht` 15.000), neu laden, bis er abläuft oder stirbt. Ohne Lager ein normaler Soldat. Modell `model-depot.js`. Blatt `docs/features/karte-schmuggler-lager-665.md`, Test `test/schmuggler-lager.test.ts`.
 - Von Bene: Preis, nur eins, 10.000 $ je Splitter, Splitter zurück in den Vorrat. Alles andere von der KI gewählt.
+
+## Terra-Firma-Karte pausiert (Bene 23.12.2026, V667; gilt vor V644)
+
+- Bene: die grüne Karte erstmal aus dem Spiel, bis sie weiterentwickelt wird. `terra` trägt in `MAP_THEMES` (`map-theme.js`) `off: true`, ausgelost wird nur, was nicht `off` ist; `?map=terra` zeigt sie zum Weiterbauen. Nicht ohne Benes Wort wieder einschalten.

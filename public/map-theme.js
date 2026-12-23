@@ -2,18 +2,20 @@
 // heights in the rules, the obstacles (deco.js) and every number of the simulation are the same in all of them (Bene 23.12.2026).
 //   desert  the desert town (the original)
 //   terra   the home of Terra Firma: meadows, wind turbines, asphalt, tall modern flats (world-terra.js, house-modern.js, props-modern.js)
-// The game picks one at random for every match, from all that are listed here. The pick follows from the seed of the match, so both players
+// The game picks one at random for every match, from all listed here that are not `off`. The pick follows from the seed of the match, so both players
 // (and every replay) see the same place, and nothing has to be sent. A new theme: one line in MAP_THEMES, its look in LOOKS (render3d.js),
-// its ground and surroundings (ENVS there) and its houses (city3d.js). No three.js in here. ?map=terra or ?map=desert fixes the theme.
+// its ground and surroundings (ENVS there) and its houses (city3d.js). No three.js in here. ?map=terra or ?map=desert fixes the theme (also one that is off).
+// terra is off until it is developed further (Bene 23.12.2026, V667): to bring it back, take `off` away.
 
 /** lift: how much taller the houses are DRAWN than the rules count them. Everything that stands on a roof is lifted with them (roofLift). */
-export const MAP_THEMES = [{ id: 'desert', lift: 1 }, { id: 'terra', lift: 1.6 }];
+export const MAP_THEMES = [{ id: 'desert', lift: 1 }, { id: 'terra', lift: 1.6, off: true }];
 const FIXED = typeof location !== 'undefined' ? (/[?&]map=([a-z]+)/.exec(location.search || '') || [])[1] : null;
 
-/** The theme of a match, from its seed: every theme has the same chance. */
+/** The theme of a match, from its seed: every theme that is not off has the same chance. */
 export function themeOf(seed) {
   let h = seed >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0; h = (h ^ (h >>> 16)) >>> 0;
-  return MAP_THEMES[h % MAP_THEMES.length].id;
+  const open = MAP_THEMES.filter((t) => !t.off);
+  return open[h % open.length].id;
 }
 
 /** The theme that is drawn now. */
