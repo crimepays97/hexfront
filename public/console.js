@@ -147,11 +147,12 @@ export function mount() {
   const line = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
   const CUP = line('M8 4h8v5.5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.6 3.8 4.9M16 6h3.5c0 3-1.5 4.6-3.8 4.9M12 13.500v3.500M8.500 20h7M10 20l.500-3h3l.500 3'), HOUSE_IC = line('M3 11.500L12 4l9 7.500M5.500 10v10h13V10M10 20v-5h4v5');
   const num = (w) => `<b class="sc-num ${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b>`, track = (w) => `<div class="sc-track ${w.toLowerCase()}"><i id="scT${w}Fill"></i></div>`;
-  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div>' +
+  // Bene 23.12.2026: the points sit in the top row between the two names; the match clock rides on the middle of the ticker below
+  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span>' +
     '<div class="sc-town" id="scTown">' + num('Me') + track('Me') + '<span class="sc-cup">' + CUP + '<i id="scWarn" aria-hidden="true">!</i></span>' + track('Foe') + num('Foe') + '</div>' +
+    '<span class="sc-nm foe" id="scNmFoe"></span></div>' +
     '<div class="sc-houses" id="scHouses" hidden><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="foe" id="scHBFoe"></i><span class="sc-house" id="scHouse">' + HOUSE_IC + '</span></div><b class="foe" id="scHFoe"></b></div>' +
-    '<div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>'; // the 20 s ticker: the houses are paid at every tick
-  score.append(score.querySelector("#scTick")); // the 20 s ticker stays at the bottom of the box
+    '<div class="sc-clock"><div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div><div id="scTime" role="timer"></div></div>'; // the 20 s ticker: the houses are paid at every tick
   (document.getElementById('hud') || document.body).append(score);
   sizable(score, { ox: 0.5, oy: 0 }, 'u2:score'); // the player can make it bigger or smaller; it stays at the top centre, there is no move grip (Bene 23.12.2026)
   c.addEventListener('click', (e) => { const rb = ui2Active() && e.target.closest('.rbox'); if (rb && !e.target.closest('.rqs')) { const bt = rb.querySelector('.rqs'); if (bt && !bt.disabled && !bt.hidden) bt.click(); return; } const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });

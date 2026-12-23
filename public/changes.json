@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
   {
+   "id": "punkteanzeige-schlank-641",
+   "status": "test",
+   "stufe": "klein",
+   "version": 641,
+   "created": "2026-12-23T23:59:59+01:00",
+   "updated": "2026-12-23T23:59:59+01:00",
+   "theme": "Oberfläche",
+   "icon": "🏆",
+   "title": "Anzeige oben: Punkte zwischen den Namen",
+   "what": "Die Punkte mit dem Pokal stehen in der obersten Zeile zwischen den Spielernamen, alles darunter ist nachgerückt. Fraktionslogos 20 % kleiner.",
+   "try": "Ein Spiel starten und oben in die Mitte schauen.",
+   "why": "Wunsch von Bene (23.12.2026).",
+   "details": [
+    "Die Uhr stand zwischen den Namen und sitzt jetzt mittig auf der Tick-Leiste (von der KI gewählt).",
+    "Auf schmalen Handys bleiben die Punkte in einer eigenen Zeile."
+   ],
+   "commits": []
+  },
+  {
    "id": "patchnotes-x-640",
    "status": "test",
    "stufe": "klein",

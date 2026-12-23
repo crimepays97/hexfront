@@ -2,6 +2,25 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
   {
+   "v": 641,
+   "date": "2026-12-23",
+   "live": false,
+   "items": [
+    {
+     "k": "chg",
+     "cat": "ui",
+     "de": "Anzeige oben schlanker: Punkte stehen zwischen den Spielernamen, die Uhr auf der Tick-Leiste.",
+     "en": "Slimmer score box: points sit between the player names, the clock on the tick bar."
+    },
+    {
+     "k": "chg",
+     "cat": "ui",
+     "de": "Fraktionslogos in der Anzeige oben 20 % kleiner.",
+     "en": "Faction logos in the score box are 20 % smaller."
+    }
+   ]
+  },
+  {
    "v": 640,
    "date": "2026-12-23",
    "live": false,

@@ -432,6 +432,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Flugzeuge fliegen doppelt so hoch wie früher, Helikopter nicht** (Bene, gilt für jedes künftige Flugzeug): jede Lufteinheit außerhalb von `HELIS` hebt `render3d.js` mit `planeLift` an; was an einem Flugzeug gezeichnet wird (Bomben, Raketen, Balken, Klick, Treffer, Wrack), fragt `plane-height.js` (`planeZ`, `planeNear`), nie eine feste Höhe. Jet: `STRIKE.height` 960, Gunship: `HEIGHT` 1300 in `gunship-fx.js`. Test `test/plane-height.test.ts`.
 - **Cobra Reichweite 1000** (vorher 750; ersetzt die Angabe bei V573). Gemessen und offen auf der Karte `cobra-reichweite-637`. Der Duell-Simulator führt `recycling` nicht mehr in `NO_EFFECT` (mehr Schrott im Wrack hält Rebellen länger dort).
 
+## Anzeige oben schlanker (Bene 23.12.2026, V641; gilt vor V624 und V304 beim Aufbau)
+
+- Oberste Zeile: Logo und Name, die Punkte mit Pokal (`#scTown`), Name und Logo; darunter Häuser-Balken, dann die 20-s-Leiste mit der Uhr mittig darauf (`#scTime` in `.sc-clock`; Platz von der KI gewählt). Fraktionslogos 30 px (vorher 38). Unter 700 px Breite stehen die Punkte in einer eigenen Zeile.
+
 ## Fenster des Hauptmenüs unter der Leiste (Bene 23.12.2026, V640)
 
 - Wiki, Duell, Vorführraum und Patchnotes (`#changes`) beginnen unter der Menüleiste (`menu-bar.css`), ein Klick auf die Leiste schließt sie. Vorführraum und Patchnotes haben oben links nur ein X, kein „Schließen“ (Bene).

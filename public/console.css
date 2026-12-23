@@ -204,7 +204,24 @@ html:root body #scorebox#scorebox #scTickFill{background:#8fae93!important;box-s
 html:root body #scorebox#scorebox #scTickT{color:#fff;text-shadow:0 1px 2px #000}
 #scorebox#scorebox :is(#scTMe,#scTFoe){animation:none!important;text-shadow:none!important}
 #scorebox#scorebox .sc-nm .fac{filter:none}
-body:has(#scorebox:not([hidden])) #wspect{top:170px}
+/* Bene 23.12.2026, slimmer: the points between the names, faction logos 20 % smaller (38 -> 30), the clock on the ticker */
+#scorebox#scorebox .sc-top{grid-template-columns:1fr auto 1fr;column-gap:16px}
+#scorebox#scorebox .sc-nm .fac,#scorebox#scorebox .sc-nm .fac .fc-logo{width:30px;height:30px}
+#scorebox#scorebox #scTown{grid-template-columns:auto 56px auto 56px auto;padding:2px 8px}
+#scorebox#scorebox #scTown .sc-num{font-size:28px;line-height:30px}
+#scorebox#scorebox .sc-cup{width:30px;height:30px}
+#scorebox#scorebox .sc-cup svg{width:22px;height:22px}
+#scorebox .sc-town .plus{bottom:auto;top:100%;animation-name:scPlusDown} /* the counter is at the top edge of the screen now */
+@keyframes scPlusDown{0%{opacity:0;transform:translateY(-6px)}15%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
+#scorebox .sc-clock{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:17px}
+#scorebox#scorebox #scTick{height:17px}
+#scorebox#scorebox #scTickT{text-align:right;padding-right:6px;line-height:17px}
+html:root body #scorebox#scorebox #scTime{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0 8px;font-size:15px;line-height:15px}
+@media (max-width:900px){#scorebox#scorebox #scTown{grid-template-columns:auto 34px auto 34px auto}#scorebox#scorebox #scTown .sc-num{font-size:22px;line-height:24px}}
+@media (min-width:901px){#scorebox#scorebox .sc-nm .nm{overflow:hidden;text-overflow:ellipsis;max-width:max(120px,calc(50vw - 330px))}} /* very long names must not push the box under the buttons at the top right */
+/* too narrow for one row (phones held upright): the points take their own row under the names */
+@media (max-width:700px){#scorebox#scorebox .sc-top{grid-template-columns:1fr 1fr;row-gap:5px}#scorebox#scorebox .sc-nm.me{grid-area:1/1}#scorebox#scorebox .sc-nm.foe{grid-area:1/2}#scorebox#scorebox #scTown{grid-area:2/1/3/3;justify-self:center}}
+body:has(#scorebox:not([hidden])) #wspect{top:125px}
 #console .c-head{cursor:grab}
 #console.dragging{cursor:grabbing}
 
