@@ -11,6 +11,7 @@ import { parts, PAL } from './model-parts.js';
 import { flameAnchor } from './flame-kit.js';
 import { PERF } from './perf.js';
 import { baseMan } from './base-units.js';
+import { walkers } from './base-life.js';
 import { poseSoldier } from './model-soldier.js';
 
 /** Where the head quarters stand (the same numbers as YARD / WORKS in rt.js, in field units) and how big they may be. */
@@ -360,6 +361,7 @@ function cartel({ P, A, fx, machine, S, mat, tm }) {
   // the goons on their rounds (machine): they walk along the inside of the wall, two of them stand at the gate and look about
   machine((at) => {
     // the goons are the Sicarios of the field, as one skinned body each (base-units.js); every fourth a Hoodlum with his Uzi
+    const who = walkers(at, 18 * S * 1.4);
     const man = (i) => { const g = baseMan(false, i % 4 === 3 ? `uzi${(i * 3) % 10}` : 'sic'); g.scale.setScalar(1.4); g.userData.i = i; return g; };
     // round paths: [x, y] corners of a loop (kit units, the estate's own frame), speed in units per second
     const loopA = [[-140, -218], [118, -218], [118, -60], [-140, -60]];
@@ -372,7 +374,7 @@ function cartel({ P, A, fx, machine, S, mat, tm }) {
       { stand: [118, -22, 3.14, 0.4], i: 0 }, { stand: [118, 22, 3.14, -0.5], i: 1 }, { stand: [-122, 0, 0, 0.3], i: 2 },
     ];
     for (const c of crew) {
-      c.m = man(crew.indexOf(c)); at.add(c.m);
+      c.m = man(crew.indexOf(c)); who.holder.add(c.m);
       if (c.path) { c.len = c.path.map((p, j) => Math.hypot(c.path[(j + 1) % c.path.length][0] - p[0], c.path[(j + 1) % c.path.length][1] - p[1])); c.tot = c.len.reduce((a, b) => a + b, 0); c.s = c.at * c.tot; }
     }
     const place = (c, x, y, a, speed, t) => { // speed in field units, for the stride
@@ -381,6 +383,7 @@ function cartel({ P, A, fx, machine, S, mat, tm }) {
       poseSoldier(u.d, speed, speed * t, 0, t * 1000, (u.i % 5) / 5, (u.i % 3) / 3, false, u.i % 5, speed ? 0 : 0.8 * Math.sin(t * 0.4 + u.i), undefined, -1);
     };
     return (t, dt) => {
+      if (!who.shown()) return; // only close up (base-life.js)
       for (const c of crew) {
         if (c.stand) { const [x, y, a, w] = c.stand; place(c, x, y, a + Math.sin(t * 0.2 + w * 7) * w, 0, t); continue; }
         c.s = (c.s + c.sp * Math.min(dt, 0.1)) % c.tot;

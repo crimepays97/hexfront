@@ -254,7 +254,8 @@ export function openUnits(lang, back) {
   // the menu bar stays usable above the wiki: a click there closes the wiki (the wiki button only closes it)
   const onBar = (e) => { const b = e.target.closest?.('.mb button'); if (!b || !el.isConnected) return; if (b.dataset.units) { e.stopPropagation(); e.preventDefault(); } close(); };
   document.addEventListener('click', onBar, true);
-  const close = () => { document.removeEventListener('click', onBar, true); el.remove(); back?.focus(); };
+  let gone = false; // it fades out like the rest of the menu (start.css), then it is taken down
+  const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); el.classList.add('um-gone'); el.inert = true; tip.hidden = true; setTimeout(() => el.remove(), 200); back?.focus(); };
   $('.um-x').addEventListener('click', close);
   el.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('um-show')) { e.preventDefault(); demo(e.target); }

@@ -55,15 +55,15 @@ export function ballisticMissile(body = '#525c44', nose = '#69745a', tip = '#d9b
     paint(new THREE.BoxGeometry(17, 0.55, 0.9).translate(1.5, 3.3, 0), '#3a422f'),
   ]);
 }
-/** A free-fall bomb: fat body with a rounded nose and fuse, a tail cone and a box of fins with its ring. */
-export function ironBomb(body = '#4a5138', band = '#d9b72f', finCol = '#3c4230') {
-  const tail = fins(-19, -10, 1.8, 6.2, finCol, 4, Math.PI / 4, 0.4, 0.05);
+/** A free-fall bomb (Bene 23.12.2026: slim, not like a cartoon), after a low-drag general purpose bomb: a long thin body with a pointed ogive
+ *  nose and fuse, a tapering tail cone and four flat fins. Length 40, radius 2.5; drab, one thin dull band behind the nose, two lugs. */
+export function ironBomb(body = '#41463a', band = '#a8904a', finCol = '#393e33') {
   return merged([
-    turned([[-19, 0.1], [-19, 1.2], [-13, 2.4], [-7, 4.1], [-2, 4.8], [6, 4.8], [10, 4.3], [13.5, 3.0], [15.6, 1.4], [16, 0.9]], body, 24),
-    turned([[16, 0.95], [17.6, 0.8], [18.4, 0.05]], '#8d9296', 12), // the fuse
-    turned([[7.4, 4.84], [8.8, 4.6]], band, 24), turned([[-1, 4.86], [-0.4, 4.86]], '#2c3122', 24),
-    ...tail,
-    turned([[-19.4, 4.6], [-19.4, 5.1], [-16.4, 5.1], [-16.4, 4.6], [-19.4, 4.6]], finCol, 24), // the ring round the fins
-    paint(new THREE.TorusGeometry(1, 0.28, 8, 14).translate(1.5, 5.4, 0), '#2a2c2e'), // the lug
+    turned([[-20, 0.1], [-20, 0.7], [-16, 0.95], [-11, 1.75], [-6, 2.35], [-1, 2.5], [6, 2.5], [10, 2.25], [14, 1.7], [17, 1.0], [18.4, 0.55]], body, 24),
+    turned([[18.4, 0.55], [19.4, 0.45], [20, 0.05]], '#6c7072', 10), // the fuse
+    turned([[9.2, 2.38], [9.8, 2.32]], band, 24),
+    turned([[-5.6, 2.42], [-5.2, 2.45]], '#2c3028', 24), turned([[2, 2.53], [2.3, 2.53]], '#2c3028', 24), // welded joints
+    ...fins(-20.4, -11.5, 1.4, 4.2, finCol, 4, Math.PI / 4, 0.28, 0.5),
+    ...[-2.6, 4.2].map((x) => paint(new THREE.TorusGeometry(0.55, 0.16, 6, 12).translate(x, 2.75, 0), '#232527')), // the lugs
   ]);
 }

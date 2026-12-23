@@ -34,7 +34,15 @@ async function play(g, na, ca, nb, cb, winnerIsA) {
   a.send({ type: "ready" }); b.send({ type: "ready" });
   await a.until(() => a.last.ph === "pick" || a.last.ph === "play");
   a.send({ type: "loaded" }); b.send({ type: "loaded" }); await a.until(() => a.last.loading === false); // since V516 the shared loading screen comes before the faction pick
-  a.send({ type: "faction", faction: "aegis" }); b.send({ type: "faction", faction: "cartel" });
+  const choose = [[a, "aegis"], [b, "cartel"]];
+  if (a.last.draft) { // ranked: one after the other, who goes first is drawn by lot
+    if (a.last.draft.turn !== a.seat) choose.reverse();
+    const [[first, fa], [second, fb]] = choose;
+    second.send({ type: "faction", faction: fb }); // out of turn: ignored
+    first.send({ type: "faction", faction: fa });
+    await second.until(() => second.last.draft?.turn === second.seat && second.last.factions[first.seat] === fa && !second.last.factions[second.seat]); // the choice is visible to the other one
+    second.send({ type: "faction", faction: fb });
+  } else for (const [c, f] of choose) c.send({ type: "faction", faction: f });
   await a.until(() => a.last.ph === "tac" || a.last.ph === "play");
   if (a.last.ph === "tac") { a.send({ type: "tactics", keys: ["strike", "emp"] }); b.send({ type: "tactics", keys: ["strike", "emp"] }); } // the tactics screen (15 s) ends as soon as both have chosen
   await a.until(() => a.last.ph === "play");

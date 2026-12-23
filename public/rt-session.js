@@ -32,7 +32,7 @@ export function createSession(now = () => Date.now(), store = null) {
       s.again = st.again || [false, false]; s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
       if (st.ph !== "over") { s.replaying = false; s.film(null); }
       s.waitLoad = !!st.loading; // the server waits for the browsers to build the field (not the same as `loading`, the restore of a saved state)
-      s.pickEnd = st.pickEnd || 0; s.picked = st.picked || [false, false];
+      s.pickEnd = st.pickEnd || 0; s.picked = st.picked || [false, false]; s.draft = st.draft || null;
       s.tacEnd = st.tacEnd || 0; s.tacPicked = st.tacPicked || [false, false]; s.tacChosen = st.tacChosen || null; s.tacs = st.tactics || [null, null];
       if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; s.pickSeed = st.ph === "lobby" ? null : st.seed ?? null; return; } // pickSeed: the town of this match is built behind the loading screen before the pick
       if (!s.b || s.seed !== st.seed) {

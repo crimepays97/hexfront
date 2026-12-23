@@ -31,7 +31,7 @@ async function open(pre) {
   await page.goto(`${BASE}/?start&debug`);
   await page.waitForTimeout(3000);
   await page.fill("#stName", "Tester"); // the bot buttons need a name
-  await page.getByText("leicht", { exact: true }).click();
+  await page.click('#start [data-drop="bot"]'); await page.click('#start [data-level="easy"]');
   await page.waitForFunction(() => window.hexfront?.state?.units?.length > 0 || window.__hf?.B?.()?.units?.length > 0 || document.querySelector("#hotbar [data-card]"), null, { timeout: 90000 });
   await page.waitForTimeout(9000); // faction choice, tactics, countdown
   return page;
@@ -46,8 +46,9 @@ async function shot(page, view, name, frozen = false) {
   await css.evaluate((e) => e.remove());
   if (frozen) await page.evaluate(() => window.__clock.thaw());
 }
-async function toggle(page) { // the way a player does it: gear, checkbox, gear
-  await page.click("#gfxBtn"); await page.click(`#gfxMenu [data-g="${(await page.getAttribute("#gfxMenu .sel","data-g"))==="hq"?"normal":"hq"}"]`); // dropdown (AAA point 19) replaced the HQ checkbox
+async function toggle(page) { // the way a player does it: options window, graphics level, close
+  await page.click("#optBtn"); await page.click(`#gfxMenu [data-g="${(await page.getAttribute("#gfxMenu .sel","data-g"))==="hq"?"normal":"hq"}"]`); // dropdown (AAA point 19) replaced the HQ checkbox
+  await page.evaluate(() => window.hfOptions.close());
   await page.waitForTimeout(6000);
 }
 const NOISE = 2.5; // percent of the pixels: the noise limit of two pictures of the same state (measured 2.0 to 3.5 % for aus/aus2, see above)

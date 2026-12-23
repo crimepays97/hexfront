@@ -381,6 +381,13 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Endfenster** (`stats-view.js`, Ende von `stats-view.css`) im Stil der Menüleiste: Titelleiste oben, flaches dunkles Glas mit feinen Goldlinien, Reiter mit Goldstrich, Knöpfe als eine Leiste (ersetzt hier das Wüsten-Relief aus `skin-desert.css`; die Statistikseite im Hauptmenü bleibt). **Oben stehen die Punkte beider Seiten**, weil sie den Sieg entscheiden (`scoreBlock`; im Spiel mit Balken bis zum Ziel, in der Historie aus dem letzten Messpunkt). Die Zeile „Kampfkraft“ und die Angabe des Punkteziels hat Bene dort herausgenommen (ersetzt „Kampfkraft groß über der Tabelle“).
 - Von der KI gewählt: alle neun neuen Outfits, Bauteile, Tannengrün-Ton (`#2a4a33`), Aufbau des Endfensters. Nicht auf schwachen Rechnern gemessen.
 
+## Tempo der Basen, Abschüsse, Ranked-Draft (Bene 23.12.2026, V627; gilt vor älteren Angaben)
+
+- **Basen:** `rebuildBases` baut je Spieler in Teilen (`buildBasesCached` in `models3d.js`; ein Teil entsteht nur neu, wenn sich sein Zustand ändert: ein neuer Bauteil gehört in `part(name, state, build)` mit allem, wovon er abhängt). Stehende Figuren und Fahrzeuge sind Instanzen je Vorlage (`parkUnits` in `base-units.js`; HQ-Materialien über `userData.hqInst`). Laufende Leute nur ab `LIFE_VIEW.px` (7 Pixel, von der KI gewählt; `walkers` in `base-life.js`).
+- **Abschüsse (nur Darstellung):** die K2-Volga und die Babushka feuern die Geometrie ihres Modells ab (`missile`/`rocketSrc`, `launch(ev, from)` in `rocket-fx.js`); ein Modell mit wechselndem Raketenstand braucht `userData.noFar` (sonst friert `far-batch.js` es ein). Die Javelin startet an der Mündung des Modells (`muzzleOf`/`javPath` in `shot-fx.js`), Panzerfaust und RPG fliegen wie bisher flach.
+- **Ranked-Draft:** nur 1 gegen 1 aus der Ranked-Suche (`draftIfRanked` in `game-room.ts`): das Los bestimmt, wer zuerst wählt, je 30 s (`PICK_MS`), wer nicht wählt, bekommt eine per Los; nach der zweiten Wahl stehen beide 3 s da (`DRAFT_SHOW_MS`). `state.draft` = `{first, turn, done}`, `myTurn` in `pick.js`. Gleiche Fraktion auf beiden Seiten bleibt erlaubt (von der KI so gelassen). Test `node test/rt-rank.mjs` (Server ohne `STAGING`, `.dev.vars` mit `ADMIN_UIDS=fake:ada`).
+- **Wiki** blendet in 0,2 s ein und aus (`#units` am Ende von `start.css`).
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

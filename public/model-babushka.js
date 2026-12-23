@@ -118,8 +118,10 @@ export function buildBabushka({ g, mat, S, sh }) {
     rockets.setMatrixAt(k, m4.makeTranslation(x * S, (railZ(x) + (f % 2 ? -2.8 : 2.8)) * S, y * S));
   }
   rockets.castShadow = false; rockets.frustumCulled = false;
+  rockets.userData.noFar = true; // how many lie on the rails changes: never drawn from the baked far copy (far-batch.js)
   g.add(rockets);
 
   const pose = (u, time, m) => { rockets.count = loadedRockets(u); if (!PERF.on) wheels.roll((m && m.dist) || 0); };
-  return { bg: new THREE.Group(), rockets, ec: 1, es: 0, pose };
+  // the rocket that flies is a copy of one of these (rocket-fx.js): its shape, the way its nose points and how far the nozzle is behind its middle
+  return { bg: new THREE.Group(), rockets, rocketSrc: src, rocketAxis: new THREE.Vector3(1, SLOPE, 0).normalize(), rocketTail: 13.2 * S, ec: 1, es: 0, pose };
 }

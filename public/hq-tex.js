@@ -107,7 +107,8 @@ function wrap(m, attr) {
     if (!m.userData.hqOn) return;
     sh.uniforms.tHqC = U.tHqC; sh.uniforms.tHqN = U.tHqN; sh.uniforms.uHqK = U.uHqK;
     if (!attr) sh.uniforms.uHqM = { value: m.userData.hqId };
-    sh.vertexShader = HEAD_V(attr) + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vHqP = position; vHqO = normal;${m.userData.hqFlat ? `
+    const inst = !!m.userData.hqInst; // a copy for parked units drawn by instancing (base-units.js): their turn has to reach the normal of the grain
+    sh.vertexShader = HEAD_V(attr) + (inst ? 'varying mat3 vHqI;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vHqP = position; vHqO = normal;${inst ? `\n #ifdef USE_INSTANCING\n vHqI = mat3(instanceMatrix);\n #else\n vHqI = mat3(1.0);\n #endif\n` : ''}${m.userData.hqFlat ? `
  #ifdef USE_INSTANCING
  vHqP = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) * ${FLAT_FINE.toFixed(1)}; // flags, banners, roof awnings: the weave has one size whatever the size of the cloth (FLAT_FINE)
  #endif
@@ -116,10 +117,10 @@ function wrap(m, attr) {
  else if (aLay > 0.5) { // thin pieces on a face (world-kit.js ly): each layer is lifted off it, more the farther the camera is, as far as the depth buffer needs to tell them apart (at most 2 kit units a layer)
    float hqS = length(modelMatrix[0].xyz), hqD = distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz);
    transformed += normalize(normal) * aLay * clamp(hqD * hqD * 9e-7, 0.006, 0.023) / hqS; }` : ''}`);
-    sh.fragmentShader = (m.userData.hqFlat ? '#define HQ_FLAT\n' : '') + HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);
+    sh.fragmentShader = (m.userData.hqFlat ? '#define HQ_FLAT\n' : '') + (inst ? 'varying mat3 vHqI;\n' : '') + HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : inst ? NORMAL_F.replace('normalMatrix * hqNew', 'normalMatrix * (vHqI * hqNew)') : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);
     if (hqExt.mod) hqExt.mod(sh, attr);
   };
-  m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId + (m.userData.hqFlat ? 'f' : '')) : '') + (m.userData.hqOn && hqExt.mod ? hqExt.key : '');
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId + (m.userData.hqFlat ? 'f' : '')) : '') + (m.userData.hqOn && m.userData.hqInst ? 'i' : '') + (m.userData.hqOn && hqExt.mod ? hqExt.key : '');
   mats.add(m);
   if (on) { m.userData.hqOn = true; m.needsUpdate = true; }
   return m;
@@ -127,15 +128,15 @@ function wrap(m, attr) {
 /** A material whose geometries carry aMat (everything built with the world kit). */
 export const hqMat = (m) => wrap(m, true);
 /** The high-quality copy of a one-material material (bases): the same material, drawn as `id` (world-mats.js M). */
-export function hqMatFor(m, id) {
-  const k = m.uuid + ':' + id; let c = copies.get(k);
-  if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, hqId: id, hqOf: m }; wrap(c, false); copies.set(k, c); }
+export function hqMatFor(m, id, inst = false) { // inst: for an instanced mesh
+  const k = m.uuid + ':' + id + (inst ? ':i' : ''); let c = copies.get(k);
+  if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, hqId: id, hqOf: m, hqInst: inst }; wrap(c, false); copies.set(k, c); }
   return c;
 }
 /** The high-quality copy of a vertex-coloured material whose geometries were given aMat afterwards (hq-base.js). */
-export function hqMatAttr(m) {
-  const k = m.uuid + ':a'; let c = copies.get(k);
-  if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, hqOf: m }; wrap(c, true); copies.set(k, c); }
+export function hqMatAttr(m, inst = false) {
+  const k = m.uuid + ':a' + (inst ? ':i' : ''); let c = copies.get(k);
+  if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, hqOf: m, hqInst: inst }; wrap(c, true); copies.set(k, c); }
   return c;
 }
 /** A weave for an instanced cloth material (the flags of the houses): changed in place, its colour and its own normals stay. */

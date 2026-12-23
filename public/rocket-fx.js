@@ -1,8 +1,9 @@
-// rocket-fx.js - the rockets of the Babushka as they are seen: a grey rocket with a glowing tail on a high arc, a smoke trail behind it, a flash and
-// smoke at the rail when it leaves, and at the end a fireball, a ring out to the edge of the splash and a puff of dirty smoke.
+// rocket-fx.js - the rockets as they are seen: a rocket with a glowing tail on a high arc, a smoke trail behind it, a flash and smoke where it
+// leaves, and at the end a fireball, a ring out to the edge of the splash and a puff of dirty smoke. The rockets of the Babushka and the missile of the
+// K2-Volga are the very ones that lie on the vehicle: copies of its model, starting at their place on it.
 // Looks only: sim.js decides where each rocket lands and whom it hurts. Math.random is fine here. Everything is pooled.
 // API: const fx = createRocketFx(scene, f2w, flash);  fx.launch(ev)  fx.hit(ev)  fx.update(now, slow)  fx.clear()
-//   ev of 'rkt' = { x0, y0, x1, y1, z0, T };  ev of 'rkthit' = { x, y, r };
+//   ev of 'rkt' = { x0, y0, x1, y1, z0, T };  ev of 'rkthit' = { x, y, r };  from = { model: the pose model of the firing vehicle, u } or nothing
 import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
@@ -53,6 +54,54 @@ export function createRocketFx(scene, f2w, flash) {
     Object.assign(p, { on: true, t0: clk, L, sz, grow, up, x, y, z }); p.s.material.color.set(col); p.s.material.depthTest = !top;
   };
   const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _ax = new THREE.Vector3(1, 0, 0);
+  const own = [], _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _s = new THREE.Vector3(), _q = new THREE.Quaternion();
+  const drop = (r) => { scene.remove(r.g); scene.remove(r.fire); r.fire.material.dispose(); };
+  /** The rocket of the vehicle itself, lifted off its place: { g, child, c0 (where it lies), q0, axis0 (its nose), tail, fire } or null. */
+  function lift(ev, from) {
+    const m = from?.model;
+    if (!m) return null;
+    const big = !!ev.big;
+    if (big ? !m.missile : ev.pod || ev.cruise || !m.rocketSrc) return null;
+    const node = big ? m.missile : m.rockets;
+    scene.updateWorldMatrix(true, false); node.updateWorldMatrix(true, false);
+    _m.copy(scene.matrixWorld).invert().multiply(node.matrixWorld);
+    let child, at, axis, tail;
+    if (big) {
+      child = node.clone(true); child.position.set(0, 0, 0); child.quaternion.identity(); child.scale.set(1, 1, 1); child.visible = true;
+      at = m.missileAt; axis = _ax; tail = m.missileTail;
+    } else {
+      const k = from.u?.sal ? node.instanceMatrix.count - from.u.sal.n : 0; // the one that has just left its rail (the last of a salvo is number 0)
+      node.getMatrixAt(Math.max(0, Math.min(node.instanceMatrix.count - 1, k)), _n); _m.multiply(_n);
+      child = new THREE.Mesh(m.rocketSrc.geometry, m.rocketSrc.material);
+      at = new THREE.Vector3(); axis = m.rocketAxis; tail = m.rocketTail;
+    }
+    const g = new THREE.Group(), pos = new THREE.Vector3(), q0 = new THREE.Quaternion();
+    _m.decompose(pos, q0, _s);
+    child.position.copy(at).negate(); g.add(child); g.scale.copy(_s); g.quaternion.copy(q0);
+    const c0 = at.clone().multiply(_s).applyQuaternion(q0).add(pos);
+    g.position.copy(c0); scene.add(g);
+    const fire = sprite(true); fire.material.color.set(big ? 0xffb050 : 0xffa040); fire.scale.setScalar((big ? 150 : 46) * WS);
+    return { g, fire, c0, q0, axis0: axis.clone().applyQuaternion(q0).normalize(), tail: tail * _s.x, big };
+  }
+  /** Where a lifted rocket is after the share k of its flight (scene coordinates) into _p, which way it points into _d. */
+  function fly(r, k) {
+    const e = r.ev, c = r.c0, smooth = (x) => x * x * (3 - 2 * x);
+    if (r.big) { // straight up out of the vehicle, over in a high arc, straight down onto the target: a curve through four points
+      const t = f2w(e.x1, e.y1, 6), far = Math.hypot(e.x1 - e.x0, e.y1 - e.y0), h0 = c.y + 1400 * WS, h1 = t.y + (1500 + far * 0.3) * WS;
+      const u = 1.5 * k * k - 0.5 * k * k * k, v = 1 - u; // it starts from rest and gains speed
+      const along = u * u * (3 - 2 * u);
+      _p.set(c.x + (t.x - c.x) * along, v * v * v * c.y + 3 * v * v * u * h0 + 3 * v * u * u * h1 + u * u * u * t.y, c.z + (t.z - c.z) * along);
+      _d.set((t.x - c.x) * 6 * u * v, 3 * v * v * (h0 - c.y) + 6 * v * u * (h1 - h0) + 3 * u * u * (t.y - h1), (t.z - c.z) * 6 * u * v).normalize();
+      return;
+    }
+    const [x, y, z] = at(e, k), [x2, y2, z2] = at(e, Math.min(1, k + 0.02)), [x0, y0, z0] = at(e, 0);
+    _p.copy(f2w(x, y, z)); _d.copy(f2w(x2, y2, z2)).sub(_p).normalize();
+    const off = Math.max(0, 1 - k / 0.35) ** 2; // it leaves its own rail and swings into the arc
+    _p.addScaledVector(_s.copy(c).sub(f2w(x0, y0, z0)), off);
+    _d.lerp(r.axis0, 1 - smooth(Math.min(1, k / 0.2))).normalize();
+  }
+  /** Field coordinates of a point of the scene (for the smoke). */
+  const field = (p) => { const o = f2w(0, 0, 0), x = (p.x - o.x) / WS, y = (p.z - o.z) / WS; return [x, y, p.y / WS - f2w(x, y, 0).y / WS]; };
   /** where the rocket is after the share k of its flight: straight over the ground, on a parabola in height */
   const at = (e, k) => {
     const g = e.big ? k * k * (3 - 2 * k) : k; // the missile leaves almost straight up and comes down almost straight
@@ -62,9 +111,13 @@ export function createRocketFx(scene, f2w, flash) {
   };
 
   return {
-    launch(ev) {
-      const r = ev.big ? missiles[mi++ % missiles.length] : rockets[ri++ % ROCKETS];
-      Object.assign(r, { on: true, t0: clk, T: ev.T, ev, next: 0 });
+    launch(ev, from) {
+      const real = lift(ev, from);
+      if (real) own.push(Object.assign(real, { t0: clk, T: ev.T, ev, next: 0 }));
+      else {
+        const r = ev.big ? missiles[mi++ % missiles.length] : rockets[ri++ % ROCKETS];
+        Object.assign(r, { on: true, t0: clk, T: ev.T, ev, next: 0 });
+      }
       for (let i = 0; i < 5; i++) puff(ev.x0 + (Math.random() - 0.5) * 26, ev.y0 + (Math.random() - 0.5) * 26, ev.z0 - 6 + Math.random() * 10, 22 + Math.random() * 20, 1.4 + Math.random(), 0xd8cdb4, 16);
       if (ev.big) for (let i = 0; i < 22; i++) puff(ev.x0 + (Math.random() - 0.5) * 150, ev.y0 + (Math.random() - 0.5) * 150, 4 + Math.random() * 30, 60 + Math.random() * 70, 2.8 + Math.random() * 1.6, i % 4 ? 0xd8cdb4 : 0xffc27a, 40, 2.2, true);
       flash?.(ev.x0, ev.y0, ev.z0, '#ffb050', ev.big ? 40 : 9, ev.big ? 0.45 : 0.1);
@@ -95,6 +148,14 @@ export function createRocketFx(scene, f2w, flash) {
         r.fire.position.copy(_p).addScaledVector(_d, -18 * WS); r.g.visible = r.fire.visible = true;
         if (k >= r.next) { const big = r.ev.big; r.next = k + (big ? 0.018 : 0.055); puff(x, y, z, big ? 55 + Math.random() * 30 : 17 + Math.random() * 9, big ? 3.2 : 1.4, 0xcfc8bc, 6, 3); }
       }
+      for (let i = own.length - 1; i >= 0; i--) {
+        const r = own[i], k = (clk - r.t0) / r.T;
+        if (k >= 1) { drop(r); own.splice(i, 1); continue; }
+        fly(r, k);
+        r.g.position.copy(_p); r.g.quaternion.setFromUnitVectors(r.axis0, _d).multiply(r.q0);
+        r.fire.position.copy(_p).addScaledVector(_d, -r.tail - (r.big ? 26 : 8) * WS); r.fire.visible = true;
+        if (k >= r.next) { r.next = k + (r.big ? 0.012 : 0.055); const [x, y, z] = field(r.fire.position); puff(x, y, z, r.big ? 46 + Math.random() * 30 : 17 + Math.random() * 9, r.big ? 3.2 : 1.4, 0xcfc8bc, 6, 3); }
+      }
       for (const p of puffs) {
         if (!p.on) continue;
         const a = (clk - p.t0) / p.L;
@@ -114,6 +175,7 @@ export function createRocketFx(scene, f2w, flash) {
     },
     clear() {
       for (const r of [...rockets, ...missiles]) r.on = r.g.visible = r.fire.visible = false;
+      own.forEach(drop); own.length = 0;
       for (const p of puffs) p.on = p.s.visible = false;
       for (const h of hits) h.on = h.ball.visible = h.ring.visible = false;
     },

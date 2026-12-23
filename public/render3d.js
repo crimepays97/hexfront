@@ -56,12 +56,12 @@ import { fallWrecks, AIR } from './wreck-fall.js';
 import { bakeWreck, freeOwned } from './wreck-bake.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
-import { GATE_CARS } from './base-life.js';
+import { GATE_CARS, LIFE_VIEW } from './base-life.js';
 import { SKIN_ROLL } from './model-soldier.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
 import { onFlags } from './flag-skin.js';
 import { createFarBatch } from './far-batch.js';
-import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, BASE_DEPTH } from './models3d.js';
+import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBasesCached, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH; let GH; // room for the building modules behind both bases // margin around the field (field units), ground texture size
@@ -260,9 +260,12 @@ export function createRenderer(cv) {
     hemi.color.copy(l.sky); hemi.groundColor.copy(l.ground); hemi.intensity = l.amb; sun.color.copy(l.sun); sunInt = l.int; sunBase.copy(dayDir.fromArray(l.dir)).multiplyScalar(HX * K * 1.03 * Math.abs(l.dir[0]) + HZ * K * 1.03 * Math.abs(l.dir[2]) + 2.5); // just far enough for the field: the rocks outside throw no shadow over it when the sun is low
   }
   const fin = createFinale({ scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale3d.js)
+  const baseSections = new Map(); // the sections of the bases as they were built: only the one that changes is built again
   function rebuildBases() {
-    if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
-    const b = buildBases(seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6], extra[7]);
+    const old = basesG;
+    const b = buildBasesCached(baseSections, seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6], extra[7]);
+    // taken down after the new one is built: what it carries over has left the old tree by then
+    if (old) { ZG.remove(old); old.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
     basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
     if (hqReady()) hqBases(basesG, true);
     ZG.add(basesG);
@@ -1336,6 +1339,7 @@ export function createRenderer(cv) {
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       GATE_CARS.length = 0; for (const u of L || []) if (u.t === 'bsv' && u.est !== undefined) GATE_CARS.push(f2w(u.x, u.y, 0)); // the boss's gate opens for his car on the country road
+      LIFE_VIEW.cam = camera; LIFE_VIEW.h = cv.height / renderer.getPixelRatio(); // the walking people of the bases show only close up
       animateBases(basePumps, now / 1000, st.gnss || [], dt);
       DETAIL.on.value = skin() === 'desert' && !PERF.on ? 1 : 0; // performance mode: no fine ground detail texture
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
@@ -1558,7 +1562,12 @@ export function createRenderer(cv) {
   composer.addPass(new OutputPass());
   hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
   applySkin(); // the saved choice
-  R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
+  R.flash = flashLight; R.shot = shot; R.bomb = bombFx;
+  R.rocket = { ...rocketFx, launch(ev) { // the rocket leaves the model of the vehicle that fires it
+    let from = null;
+    for (const [u, e] of unitMap) if (u.id === ev.src) { from = { u, model: e.dyn }; break; }
+    rocketFx.launch(ev, from);
+  } };
   { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = debris.clear;
   window.__hf3d = { craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)), lodVeh: (v) => (v === undefined ? LOD_VEH_PX : (LOD_VEH_PX = v)) }; // measuring hook for tests and the camera tools

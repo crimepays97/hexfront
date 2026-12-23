@@ -3,6 +3,82 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "ranked-draft-627",
+      "status": "test",
+      "stufe": "mittel",
+      "version": 627,
+      "created": "2026-12-23T23:59:00+01:00",
+      "updated": "2026-12-23T23:59:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🗳️",
+      "title": "Ranked: Fraktionen nacheinander wählen",
+      "what": "In Ranked-Spielen wählt erst der eine, dann der andere; das Los bestimmt, wer beginnt, und die erste Wahl ist für beide sichtbar.",
+      "try": "Mit zwei Accounts „Gegner finden“, Ranked, und die Fraktionen wählen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "30 s je Spieler, danach 3 s Anzeige beider Wahlen (Zeiten von der KI gewählt).",
+        "Beide dürfen dieselbe Fraktion nehmen (von der KI so gelassen).",
+        "Einladungslink, 2 gegen 2 und Bot wählen wie bisher gleichzeitig."
+      ],
+      "commits": []
+    },
+    {
+      "id": "abschuesse-bomben-627",
+      "status": "test",
+      "stufe": "klein",
+      "version": 627,
+      "created": "2026-12-23T23:59:00+01:00",
+      "updated": "2026-12-23T23:59:00+01:00",
+      "theme": "Grafik",
+      "icon": "🚀",
+      "title": "Raketen starten aus Fahrzeug und Rohr, Bomben schmaler",
+      "what": "Volga und Babushka feuern die Raketen ab, die man auf ihnen sieht; die Javelin kommt aus dem Rohr und fliegt im hohen Bogen; Fliegerbomben sind schlanker.",
+      "try": "K2-Volga, Babushka, Javelin und Bomber im Wiki oder im Spiel ansehen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Die Rakete der Volga erscheint 2 s vor dem nächsten Schuss wieder (von der KI gewählt).",
+        "Maße der Bomben von der KI gewählt. Reine Optik, Werte unverändert."
+      ],
+      "commits": []
+    },
+    {
+      "id": "basen-tempo-627",
+      "status": "test",
+      "stufe": "klein",
+      "version": 627,
+      "created": "2026-12-23T23:59:00+01:00",
+      "updated": "2026-12-23T23:59:00+01:00",
+      "theme": "Technik",
+      "icon": "⚡",
+      "title": "Basen wieder flüssig",
+      "what": "Stehende Figuren und Fahrzeuge in den Basen werden gebündelt gezeichnet, beim Bauen entsteht nur das Geänderte, laufende Leute sieht man erst herangezoomt.",
+      "try": "Lange Partie mit vollen Basen; Gebäude bauen und auf die eigene Basis zoomen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Laufende Leute ab etwa 7 Pixel Größe im Bild (Schwelle von der KI gewählt).",
+        "Gemessen auf einer RTX 4070; nicht auf schwachen Rechnern."
+      ],
+      "commits": []
+    },
+    {
+      "id": "wiki-blende-627",
+      "status": "test",
+      "stufe": "klein",
+      "version": 627,
+      "created": "2026-12-23T23:59:00+01:00",
+      "updated": "2026-12-23T23:59:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "📖",
+      "title": "Wiki blendet ein und aus",
+      "what": "Das Wiki erscheint und verschwindet in 0,2 s wie der Rest des Hauptmenüs.",
+      "try": "Im Hauptmenü das Wiki öffnen und schließen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Reine Optik."
+      ],
+      "commits": []
+    },
+    {
       "id": "endfenster-626",
       "status": "test",
       "stufe": "klein",

@@ -6,7 +6,7 @@
 import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { WS, f2w } from './models3d.js';
-import { Q, UNITS } from './sim.js';
+import { Q, UNITS, JAV } from './sim.js';
 import { REAL } from './real.js'; import { realFx } from './real-fx.js'; // real
 
 const S = Q * WS; // one model unit (as in models3d.js)
@@ -411,6 +411,30 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   // ----- lobbed rounds: the grenade of the grenadier and the Javelin's missile -----
   const lob = new Map(), ORIGIN = f2w(0, 0, 0);
   const startOff = (o, sim, far) => { const e = entry(o.src)?.e; return e && e.lastMz && clock - e.lastMz.at < 0.3 && e.lastMz.p.distanceTo(sim) < far * WS ? e.lastMz.p.clone().sub(sim) : new THREE.Vector3(); };
+  // The muzzle of the man who has just fired a missile, taken from his model the first time the missile is seen (the flash of the shot is set off
+  // later in the frame, too late to start from): where the tube ends and which way it points, or null.
+  const muzzleOf = (o) => {
+    const hit = entry(o.src);
+    if (!hit?.e?.dyn || !hit.e.group.visible) return null;
+    rig(hit.e, hit.u.t, hit.u.w);
+    const m = hit.e.mz?.[0];
+    return m ? { p: where(m, new THREE.Vector3()), d: pointing(m, hit.e.mzDir, new THREE.Vector3()) } : null;
+  };
+  // The Javelin's flight as it is seen: straight out of the tube along the barrel, up in a high arc, and down onto the target. The simulation's
+  // missile (up, then a straight dive) only sets the pace: the picture reaches the target when that one does.
+  const JA = new THREE.Vector3(), JB = new THREE.Vector3(), JC = new THREE.Vector3(), JD = new THREE.Vector3();
+  function javPath(o, st, out) {
+    const foe = entry(o.tg)?.u;
+    if (foe) { st.tx = foe.x; st.ty = foe.y; }
+    const tx = st.tx ?? o.x, ty = st.ty ?? o.y, climbing = o.t < JAV.climb, z = climbing ? JAV.up : o.z;
+    const left = (climbing ? JAV.climb - o.t : 0) + Math.hypot(tx - o.x, ty - o.y, z - 8) / JAV.speed;
+    const u = Math.max(st.u || 0, Math.min(1, o.t / Math.max(1e-3, o.t + left))), v = 1 - u; st.u = u;
+    JA.copy(st.mz.p).addScaledVector(st.mz.d, -20 * WS); // the tail still in the tube
+    JB.copy(st.mz.p).addScaledVector(st.mz.d, 330 * WS);
+    JD.copy(f2w(tx, ty, st.air ? 75 : 8));
+    JC.copy(JD).lerp(JA, 0.18); JC.y = Math.max(JD.y, JA.y) + 1400 * WS;
+    return out.set(0, 0, 0).addScaledVector(JA, v * v * v).addScaledVector(JB, 3 * v * v * u).addScaledVector(JC, 3 * v * u * u).addScaledVector(JD, u * u * u);
+  }
   /** Draws grenades and Javelin missiles (not the Stinger's, which keeps its own picture); false with ?fxold=1. */
   function lobbed(nades, missiles, dt) {
     if (OFF) return false;
@@ -432,15 +456,20 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       if (o.sting) continue;
       seen.add(o);
       const sim = f2w(o.x, o.y, o.z);
-      let st = lob.get(o); if (!st) { st = { off: startOff(o, sim, 90), last: null, dir: new THREE.Vector3(0, 1, 0), smoke: 0, lit: false, roll: rnd() * 6 }; lob.set(o, st); }
+      let st = lob.get(o);
+      if (!st) {
+        const mz = muzzleOf(o), arcs = !o.flat && !!mz; // the Javelin; the Panzerfaust and the RPG fly their almost straight line from the muzzle
+        st = { mz: arcs ? mz : null, off: !arcs && mz && o.t < 0.3 ? mz.p.clone().sub(sim) : new THREE.Vector3(), air: !!UNITS[entry(o.tg)?.u.t]?.air, last: null, dir: mz ? mz.d.clone() : new THREE.Vector3(0, 1, 0), smoke: 0, lit: false, roll: rnd() * 6 };
+        lob.set(o, st);
+      }
       const COLD = 0.2, lit = o.t > COLD; // thrown out of the tube by a small charge, the motor lights a moment later
-      _p.copy(sim).addScaledVector(st.off, Math.max(0, 1 - o.t / 0.45));
+      if (st.mz) javPath(o, st, _p); else _p.copy(sim).addScaledVector(st.off, Math.max(0, 1 - o.t / 0.45));
       const moved = st.last ? _p.distanceTo(st.last) : 0;
       if (st.last && moved > 1e-6) st.dir.lerp(_dir.copy(_p).sub(st.last).normalize(), 0.5).normalize();
       (st.last ||= new THREE.Vector3()).copy(_p);
       const d = st.dir, L = 58 * WS, dive = o.t > 0.9 ? 1 : 0;
       SOL.put(CELL.rocket, _p.x, _p.y, _p.z, 23 * WS, 0, 0.5, 0.56, 0.42, 1, 1, d.x * L, d.y * L, d.z * L); // olive body, dark nose, fins at the tail
-      if (lit && !st.lit) { st.lit = true; for (let j = 0; j < 7; j++) emit({ x: _p.x - d.x * L * 0.5, y: _p.y - d.y * L * 0.5, z: _p.z - d.z * L * 0.5, vx: (rnd() - 0.5) * 70, vy: -30 - rnd() * 60, vz: (rnd() - 0.5) * 70, dr: 3, life: 0.5 + rnd() * 0.5, s0: 6, s1: 22 + rnd() * 12, c: [0.9, 0.88, 0.84], a: 0.5, in: 0.03, pw: 1.3, cell: CELL.smoke }); emit({ x: _p.x - d.x * L * 0.6, y: _p.y - d.y * L * 0.6, z: _p.z - d.z * L * 0.6, life: 0.12, s0: 20, s1: 44, c: HOT, a: 1, add: true, cell: CELL.blast }); if (flash) flash(o.x, o.y, o.z, '#ffd9a0', 7, 0.12); }
+      if (lit && !st.lit) { st.lit = true; for (let j = 0; j < 7; j++) emit({ x: _p.x - d.x * L * 0.5, y: _p.y - d.y * L * 0.5, z: _p.z - d.z * L * 0.5, vx: (rnd() - 0.5) * 70, vy: -30 - rnd() * 60, vz: (rnd() - 0.5) * 70, dr: 3, life: 0.5 + rnd() * 0.5, s0: 6, s1: 22 + rnd() * 12, c: [0.9, 0.88, 0.84], a: 0.5, in: 0.03, pw: 1.3, cell: CELL.smoke }); emit({ x: _p.x - d.x * L * 0.6, y: _p.y - d.y * L * 0.6, z: _p.z - d.z * L * 0.6, life: 0.12, s0: 20, s1: 44, c: HOT, a: 1, add: true, cell: CELL.blast }); if (flash) flash((_p.x - ORIGIN.x) / WS, (_p.z - ORIGIN.z) / WS, _p.y / WS, '#ffd9a0', 7, 0.12); }
       if (lit) {
         const F = (56 + 24 * dive + 12 * Math.sin(clock * 80 + st.roll)) * WS, bx = _p.x - d.x * L * 0.5, by = _p.y - d.y * L * 0.5, bz = _p.z - d.z * L * 0.5;
         SOL.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 17 * WS, 0, 1, 0.7, 0.25, 1, 1, -d.x * F, -d.y * F, -d.z * F); ADD.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 19 * WS, 0, 1, 0.72, 0.3, 1, 1, -d.x * F, -d.y * F, -d.z * F);
