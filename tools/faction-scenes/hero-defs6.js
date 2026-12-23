@@ -531,26 +531,3 @@ SC.wikiAegis = () => { fac('#3fa34d');
   [[-3.6, 9, 1.5], [3.7, 7.5, 1.66]].forEach(([x, z, a]) => soldier(scene, x, z, a, 'ak', { ex: { tg: 0, rc: 0 }, mv: 40 }));
   put(scene, 'dro', { x: -2.4, y: 12.5, z: -8, ang: 1.75, mv: 100 }); put(scene, 'dro', { x: 5, y: 16, z: -30, ang: 1.55, mv: 100 });
   return { scene, cam: A.camera(V(0, 2.0, 29), V(0, 5.4, -6), 42), grade: { tint: '#fff0d8', tintA: 0.14, bloom: 0.22, vig: 0.34 } }; };
-
-/* the background of Terra Firma's wiki page (Bene 23.12.2026, V650): the fight in the green town by day, 16:9; the text lies on its left, so the action stands right of the middle */
-SC.wikiAegisWide = () => { fac('#3fa34d');
-  const scene = A.base([[0, '#2f66b0'], [0.3, '#5f9ad4'], [0.5, '#a9cbe4'], [0.62, '#d5e4e4'], [1, '#6f8a52']], '#c4d5cf', 90, 620, '#fff2dc', V(-34, 62, 46), ['#dcebff', '#7a8a62', 1.05]);
-  sunI(scene, 2.9, '#fff2dc'); A.ground(scene, { base: '#6c9a40', dark: '#4c7a2e', rough: 0.08, size: 1600 });
-  const flat = (w, d, col, x, y, z) => A.box(scene, w, 0.02, d, col, x, y, z);
-  flat(17, 700, '#b9bcb6', 0, 0.01, -270); flat(11.6, 700, '#54585b', 0, 0.03, -270);
-  for (const x of [-5.3, 5.3]) flat(0.14, 700, '#e8e8de', x, 0.05, -270);
-  for (let z = 70; z > -420; z -= 6.5) flat(0.18, 3.2, '#e8e8de', 0, 0.05, z);
-  setMap('terra'); A.desertCity(scene, { at: 2500 }); setMap('desert');
-  [[-60, -220, 46, 0.3], [34, -230, 52, 1.4], [8, -330, 60, 0.9]].forEach(([x, z, h, a]) => A.turbine(scene, x, z, h, '#eef2f2', a));
-  // the tank fires down the street, the enemy burns at its end
-  put(scene, 'kol', { x: 2.2, z: 6, ang: -1.55, mv: 40, ex: { rc: 0.6 } }); A.flash(scene, V(2.0, 2.9, 0.4), V(0, 0.02, -1), 2.6, '#ffd890');
-  A.boom(scene, V(-0.6, 3.4, -46), 3.6); A.wreckOf(scene, 'zar', { x: -0.6, z: -46, ang: 0.6, s: 1 }); fire(scene, V(-0.4, 0.4, -46), 2.2);
-  A.smoke(scene, V(-7, 6, -70), { n: 16, r: 3, h: 24, color: '#2a2724', op: 0.6, drift: 1.6 });
-  // Javelin in front, its missile climbing; riflemen firing from the back
-  const jv = soldier(scene, 3.4, 18.5, -1.9, 'jav', { ex: { tg: 1, rc: 0.6 } });
-  A.trail(scene, V(3.7, 3.2, 17), V(6.5, 13.5, -8), { n: 30, r: 0.32, op: 0.6, head: '#ffb84a' });
-  A.smoke(scene, V(3.3, 2.2, 21.5), { n: 7, r: 0.9, h: 1.2, color: '#efe8da', op: 0.3, drift: 1.4 });
-  [[-0.9, 17.5, -1.62], [1.4, 15, -1.5], [-3.8, 12, -1.55], [5.8, 12, -1.7], [-5.6, 4, -1.5]].forEach(([x, z, a], i) => { soldier(scene, x, z, a, 'ak', { ex: { tg: 1, rc: 0.4 } }); if (i < 3) { A.flash(scene, V(x + 0.1, 2.15, z - 1.9), V(0, 0, -1), 0.8, '#ffd890'); A.tracer(scene, V(x, 2.2, z - 3), V(x * 0.6, 2.6, z - 26), '#fff1a8', 0.03); } });
-  put(scene, 'dro', { x: 7, y: 11.5, z: -6, ang: -1.75, mv: 100 }); put(scene, 'dro', { x: -5, y: 15, z: -26, ang: -1.45, mv: 100 });
-  A.trail(scene, V(6.6, 11, -9), V(0.6, 5, -40), { n: 36, r: 0.3, op: 0.55, head: '#ffb84a' });
-  return { scene, cam: A.camera(V(-0.6, 3.7, 29), V(-5.8, 5.2, -24), 42), grade: { tint: '#fff0d8', tintA: 0.14, bloom: 0.3, vig: 0.3 } }; };

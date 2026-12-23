@@ -437,9 +437,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
-## Wiki: Action-Bild hinter Terra Firma (Bene 23.12.2026, V650)
+## Wiki: Action-Bilder auf den Einheitenkarten (Bene 23.12.2026, V650)
 
-- Die ganze Seite von Terra Firma im Wiki liegt auf `public/img/wiki/aegis-wide.webp` (1920x1080, Gefecht in der grünen Stadt bei Tag; `SC.wikiAegisWide` in `hero-defs6.js`, rendern mit `show-new.mjs … public/img/wiki wikiAegisWide`), Stil am Ende von `start.css`: das Bild steht beim Scrollen still, links stärker abgedunkelt, auf dem Handy gleichmäßig. **Alles muss gut lesbar bleiben.** Nur Terra Firma (so von Bene verlangt). Bild und Abdunkelung von der KI gewählt.
+- Jede Einheitenkarte im Wiki (`.um-k`) trägt ein Action-Bild in Hochformat (`public/img/wiki/card/<key>.webp`, 400x600), dieselbe Szene wie in der Kaufleiste; es ersetzt das beim Öffnen gerenderte Posenbild (`poster()` in `card-model.js` ist weg, die Angaben bei V522 gelten nicht mehr). Rendern bei laufendem Dev-Server: `WIKI=1 node tools/faction-scenes/cards.mjs [adresse] "" <key,...>` (ohne Schlüssel alle aus `WIKI_CARDS`). Eine neue Einheit braucht beide Bilder (Leiste und Wiki).
+- Die Einheit muss klar erkennbar bleiben (Bene): Fahrzeuge drehen sich dafür zur Kamera (`upright` in `card-defs.js`, Sonderfälle unter `wiki` je Einheit), sie steht in den oberen 70 %; Name, Preis und Werte liegen nur am unteren Rand (Werte in einer Zeile), Karten 240 x 360. Maße und Ausschnitte von der KI gewählt.
 
 ## Wiki: Fraktionskästen mit Bild (Bene 23.12.2026, V649)
 

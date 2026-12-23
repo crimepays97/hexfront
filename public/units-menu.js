@@ -180,9 +180,9 @@ export function openUnits(lang, back) {
   const paintOne = (c) => {
     const k = c.dataset.k, lv = +(c.dataset.lv || 1);
     try {
-      const poster = c.classList.contains('um-k'); // a unit card: the picture lies over its whole face (Bene 21.12.2026), the others keep the small picture
-      const pk = (poster ? 'p:' : '') + k + (c.dataset.fac ? '@' + c.dataset.fac : '') + (lv > 1 ? '+' + lv : '');
-      if (!pictures.has(pk)) pictures.set(pk, poster ? (models ??= createCardModel()).poster(k, getComputedStyle(c).getPropertyValue('--fc').trim() || undefined) : (models ??= createCardModel()).portrait(k, c.dataset.fac || null, lv));
+      if (c.classList.contains('um-k')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${k}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
+      const pk = k + (c.dataset.fac ? '@' + c.dataset.fac : '') + (lv > 1 ? '+' + lv : '');
+      if (!pictures.has(pk)) pictures.set(pk, (models ??= createCardModel()).portrait(k, c.dataset.fac || null, lv));
       if (pictures.get(pk)) c.querySelector('.um-pic').style.backgroundImage = `url(${pictures.get(pk)})`;
     } catch (err) { console.warn('unit picture', k, err); }
   };

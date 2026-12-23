@@ -11,15 +11,6 @@ import { current, teamShades } from './colors.js';
 
 const W0 = 220, H0 = 118; // css pixels of the canvas (the pop of a card)
 const PW = 140, PH = 100; // a card picture: the shape of the picture area of a card (about 104 x 74 css pixels, Bene 22.12.2026: the model fills it as far as it fits)
-const POW = 280, POH = 400; // the poster over a whole card of the units overview (units-menu.js): its shape
-let shadowT = null;
-const shadowTex = () => { // a dark soft spot (radial gradient, alpha)
-  if (shadowT) return shadowT;
-  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  return (shadowT = new THREE.CanvasTexture(c));
-};
-
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
 const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
 export function modelOf(key) {
@@ -228,7 +219,7 @@ export function createCardModel(opts = {}) {
     canvas,
     /** Shows the model of a card; returns false when the card has none (the canvas stays out of the pop). */
     show(key) {
-      if (sized !== 'big') { if (sized === 'poster') r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(W, H, false); sized = 'big'; }
+      if (sized !== 'big') { r.setSize(W, H, false); sized = 'big'; }
       const m = modelOf(key);
       if (!m) { this.hide(); return false; }
       if (cur) sc.remove(cur.group);
@@ -281,51 +272,10 @@ export function createCardModel(opts = {}) {
       view.position.copy(mid).addScaledVector(dirv, d);
       mid.addScaledVector(upv, -2 * d * ty * (0.5 - usable / 2));
       view.lookAt(mid);
-      if (sized !== 'card') { if (sized === 'poster') r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(PW, PH, false); sized = 'card'; } // resized only when the kind changes: a resize of the big canvas back and forth cost 60 to 130 ms for every picture
+      if (sized !== 'card') { r.setSize(PW, PH, false); sized = 'card'; } // resized only when the kind changes: a resize of the big canvas back and forth cost 60 to 130 ms for every picture
       r.render(one, view);
       const url = canvas.toDataURL('image/png'); // same task as the draw: the buffer is still there
       r.clippingPlanes = [];
-      return url;
-    },
-    /** The picture over the whole face of a card in the units overview (Bene 21.12.2026): the model very large, low and from a slanting front, in an action pose
-     *  (soldiers aim and fire, vehicles with the turret turned and the gun just kicked back, helicopters banking), lit from the front with a coloured rim light
-     *  from behind. The lower third stays calm: the name and the numbers lie over it. Transparent PNG; '' when the card has no model. */
-    poster(key, color = '#8fb8d8') {
-      const m = modelOf(key);
-      if (!m) return '';
-      const o = cardUnit(m, 0.7), one = new THREE.Scene(), view = new THREE.PerspectiveCamera(32, POW / POH, 0.01, 80);
-      const h = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), sgn = h & 1 ? 1 : -1, var1 = ((h >> 3) % 100) / 100; // a fixed look for every card: which side, a little different each
-      const soldier = m.k === 'sol', air = ['dro', 'dhe', 'vos', 'hal'].includes(m.k), plane = m.k === 'bmb', fort = MANNED.has(m.k) || m.k === 'mor' || m.k === 'tun' || m.k === 'tux';
-      const turn = sgn * ((soldier ? 0.5 : 1.0) + 0.2 * var1), el = air || plane ? -0.05 : soldier ? 0.04 : 0.1;
-      one.add(new THREE.HemisphereLight('#fff1d6', '#3a2c1c', 1.25));
-      const key1 = new THREE.DirectionalLight('#fff4e0', 2.6); key1.position.set(Math.cos(turn - sgn * 0.9) * 5, 4, Math.sin(turn - sgn * 0.9) * 5); one.add(key1);
-      const rim = new THREE.DirectionalLight(color, 2.4); rim.position.set(-Math.cos(turn) * 5 + Math.sin(turn) * 2 * sgn, 3.5, -Math.sin(turn) * 5 - Math.cos(turn) * 2 * sgn); one.add(rim); // the rim light in the colour of the faction: the outline stands out of the dark
-      one.add(o.group);
-      if (UNITS[m.k]?.s > 0) for (const u of o.men) { u.mv = air ? 100 : soldier ? 0 : 55; u.dist = 40 + 30 * var1; u.acc = air ? 0 : 160; u.yr = air ? sgn * 1.4 : sgn * 0.8; } // wheels turned, the nose up a little, the lean into a bend
-      const ex = soldier ? { tg: 1, rc: 0.35 } : air ? { rc: 0.2 } : fort ? { rc: 0.25, ta: -sgn * 0.3 } : { rc: 0.16, ta: -sgn * 0.42 }; // the gun a little to the side of the line of travel
-      for (let i = 0; i < 40; i++) o.pose(1000 + 400 * var1 + i * 40, 0, 0, ex); // the pose is eased in over several frames (aiming, lean): let it settle
-      o.group.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(o.group), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-      const dir = new THREE.Vector3(Math.cos(turn) * Math.cos(el), Math.sin(el), Math.sin(turn) * Math.cos(el)), fwd = dir.clone().negate();
-      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), upv = new THREE.Vector3().crossVectors(right, fwd).normalize();
-      const ty = Math.tan((view.fov * Math.PI) / 360), tx = ty * view.aspect;
-      let dx = 0, dy = 0; // the distance at which the box fills the width (it may run over the edge a little: wide machines) and the upper part of the height
-      for (let i = 0; i < 8; i++) {
-        const c = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(mid);
-        const x = c.dot(right), y = c.dot(upv), z = c.dot(dir);
-        dx = Math.max(dx, Math.abs(x) / tx + z); dy = Math.max(dy, Math.abs(y) / (ty * 1.0) + z);
-      }
-      const d = Math.max(dy, dx / (soldier ? 1.15 : air || plane ? 1.1 : 0.95)); // the height decides; only wide machines may leave the picture sideways
-      const vis = 2 * d * ty, target = mid.clone().addScaledVector(upv, -vis * 0.1); // the unit stands a little above the middle: below it the writing
-      view.position.copy(mid).addScaledVector(dir, d); view.lookAt(target);
-      // a soft ground shadow under the feet
-      const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false }));
-      sh.rotation.x = -Math.PI / 2; sh.position.set(mid.x, box.min.y + 0.01, mid.z); sh.scale.setScalar(Math.max(size.x, size.z) * (air || plane ? 0.0 : 0.8)); one.add(sh);
-      if (sized !== 'poster') { r.setPixelRatio(1.5); r.setSize(POW, POH, false); sized = 'poster'; }
-      r.clippingPlanes = [];
-      r.render(one, view);
-      const url = canvas.toDataURL('image/png');
-      sh.geometry.dispose(); sh.material.dispose();
       return url;
     },
     hide() { if (cur) sc.remove(cur.group); cur = null; if (raf) cancelAnimationFrame(raf); raf = 0; },
