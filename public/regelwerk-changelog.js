@@ -91,7 +91,7 @@ export function mountChangelog(el, A, notes = []) {
     shown = all.filter((c) => !hidden.has(c.t) && pass(c));
     const off = all.filter((c) => hidden.has(c.t)).length;
     const filtered = all.length - off - shown.length;
-    q('sum').innerHTML = `<b>${all.length}</b> Änderungen von V${A.stands[a].v} nach V${A.stands[b].v}, <b>${shown.length}</b> angezeigt${off ? `, ${off} in ausgeblendeten Tabellen` : ''}${filtered ? `, ${filtered} durch Filter verdeckt` : ''}.`;
+    q('sum').innerHTML = `<b>${all.length}</b> ${all.length === 1 ? 'Änderung' : 'Änderungen'} von V${A.stands[a].v} nach V${A.stands[b].v}, <b>${shown.length}</b> angezeigt${off ? `, ${off} in ausgeblendeten Tabellen` : ''}${filtered ? `, ${filtered} durch Filter verdeckt` : ''}.`;
     q('tabs').innerHTML = Object.entries(TABS).map(([t, n]) => `<label><input type="checkbox" data-tab="${t}"${hidden.has(t) ? '' : ' checked'}> ${n} <b>${gaps.some((g) => g.t === t && g.all) ? 'Lücke' : all.filter((c) => c.t === t).length}</b></label>`).join('');
     q('gaps').innerHTML = gaps.map((g) => `<li><b>Lücke ${TABS[g.t]}:</b> ${g.all ? 'nicht vergleichbar, ' : ''}${escHtml(g.why)}</li>`).join('');
     q('list').innerHTML = Object.entries(TABS).map(([t, title]) => {
@@ -155,6 +155,17 @@ export function withFresh(data, state, version, now) {
   return { data: { ...data, names: { ...data.names, ...state.names }, stands: [...data.stands, { v: version, c: 'Browser', d: now, set, del, st }] }, freshIndex: data.stands.length };
 }
 
+/** Läuft auf Live inzwischen eine andere, hier festgehaltene Version, gilt deren Stand als Live-Stand (sonst bleibt der alte). */
+export function withLive(data, version) {
+  if (version === data.live.v) return data;
+  const at = data.stands.findLastIndex((s) => s.v === version && s.c !== 'Browser');
+  if (at < 0) return data;
+  const full = {}; let st = {};
+  for (const s of data.stands.slice(0, at + 1)) { for (const k of s.del) delete full[k]; Object.assign(full, s.set); st = { ...st, ...s.st }; }
+  const { v, c, d } = data.stands[at];
+  return { ...data, live: { v, c, d, equal: false, full, st } };
+}
+
 export async function start(el) {
   const notes = [];
   let data = await getJson('/regelwerk-verlauf.json');
@@ -175,7 +186,8 @@ export async function start(el) {
   try {
     const live = await getJson('/regelwerk-live');
     if (!live.ok) throw new Error('Live nicht erreichbar');
-    notes.push(live.version === data.live.v ? `Live läuft V${live.version} (gerade abgefragt).` : `Live läuft inzwischen V${live.version}. Verglichen wird mit dem festgehaltenen Live-Stand V${data.live.v} vom ${whenOf(data.live.d)}.`);
+    data = withLive(data, live.version);
+    if (live.version !== data.live.v) notes.push(`Live läuft inzwischen V${live.version}. Verglichen wird mit dem festgehaltenen Live-Stand V${data.live.v} vom ${whenOf(data.live.d)}.`);
   } catch { notes.push(`Live nicht erreichbar: letzter bekannter Live-Stand V${data.live.v} vom ${whenOf(data.live.d)}.`); }
   const A = createArchive(data);
   A.freshIndex = freshIndex;

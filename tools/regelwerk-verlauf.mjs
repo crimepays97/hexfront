@@ -78,18 +78,29 @@ async function lesen(dir) {
   process.stdout.write(JSON.stringify(state), () => process.exit(0));
 }
 
-/** Holt von staging die Geschichte seit dem Start und von main die Spitze, auch in einem flachen Klon. */
-export function fetchHistory(git, since, remotes = ['origin', PUBLIC_REPO]) {
+/**
+ * Holt von staging die Geschichte seit dem Start und von main die Spitze, auch in einem flachen Klon. Erst nur Commits und
+ * Ordnerlisten, dann gezielt die gebrauchten Code-Dateien: mit allen Bildern und Tönen wären es rund 60 MB je Tag.
+ */
+export function fetchHistory(git, since, known, remotes = ['origin', PUBLIC_REPO]) {
   const shallow = git(['rev-parse', '--is-shallow-repository']).toString().trim() === 'true';
   let error;
   for (const remote of remotes) {
     try {
-      git(['fetch', '--no-tags', '--quiet', ...(shallow ? [`--shallow-since=${since}`] : []), remote, '+refs/heads/staging:refs/regelwerk/staging']);
-      git(['fetch', '--no-tags', '--quiet', ...(shallow ? ['--depth=1'] : []), remote, '+refs/heads/main:refs/regelwerk/main']);
+      const get = (...a) => git(['fetch', '--no-tags', '--quiet', ...(shallow ? ['--filter=blob:none', ...a.slice(1)] : []), remote, a[0]]);
+      get('+refs/heads/staging:refs/regelwerk/staging', `--shallow-since=${since}`);
+      get('+refs/heads/main:refs/regelwerk/main', '--depth=1');
+      if (shallow) fetchCode(git, remote, [...git(['rev-list', `${known}..HEAD`]).toString().split('\n').filter(Boolean), 'refs/regelwerk/main']);
       return;
     } catch (e) { error = e; }
   }
   throw error;
+}
+/** Lädt alle Code-Dateien dieser Commits in einem Zug (einzeln nachgeladen dauerte jede eine Anfrage). */
+function fetchCode(git, remote, commits) {
+  const oids = (c) => git(['ls-tree', '-r', c, 'public', 'src/game-room.ts']).toString().split('\n').map((l) => l.match(/^\d+ blob (\w+)\t(?:src\/game-room\.ts|public\/.+\.(?:js|html))$/)?.[1]).filter(Boolean);
+  const have = new Set(oids('HEAD')), want = new Set(commits.flatMap(oids).filter((o) => !have.has(o)));
+  if (want.size) git(['-c', 'fetch.negotiationAlgorithm=noop', 'fetch', '--no-tags', '--quiet', '--no-write-fetch-head', '--filter=blob:none', '--stdin', remote], { input: [...want].join('\n') + '\n' });
 }
 
 /**
@@ -169,8 +180,8 @@ export async function main(argv, env, root = path.resolve(path.dirname(SELF), '.
   if (!shouldRun(env)) return 'übersprungen (nicht der staging-Build von Cloudflare)';
   const data = JSON.parse(readFileSync(path.join(root, START_FILE), 'utf8'));
   if (data.reader !== READER) throw new Error('Startstand passt nicht zum Ausleseweg: mit --neuer-start neu erzeugen');
-  const since = new Date(new Date(data.stands[0].d) - 2 * 864e5).toISOString();
-  fetchHistory(git, since);
+  const since = new Date(new Date(data.staging.d) - 864e5).toISOString();
+  fetchHistory(git, since, data.done);
   // Gelesen wird bis zum gebauten Commit (HEAD), nicht darüber hinaus.
   const done = await collect(git, data, 'HEAD');
   await setLive(git, data, 'refs/regelwerk/main');

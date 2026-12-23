@@ -8,6 +8,8 @@ import { COOKIE, signSession } from "../src/auth";
 // @ts-expect-error plain JS module without types
 import { createArchive, patchText, ruleName, listDiff } from "../public/regelwerk-vergleich.js";
 // @ts-expect-error plain JS module without types
+import { withLive } from "../public/regelwerk-changelog.js";
+// @ts-expect-error plain JS module without types
 import { append, cli, mainline, shouldRun } from "../tools/regelwerk-verlauf.mjs";
 
 const state = (flat: Record<string, unknown>, status: Record<string, string> = {}) => ({ flat, names: {}, status: { einheiten: "ok", regeln: "ok", ...status } });
@@ -63,6 +65,17 @@ describe("changelog: build step", () => {
     await cli([], cloud, tmpdir() + "/nowhere-regelwerk");
     expect(warn).toHaveBeenCalled();
     expect(process.exitCode).toBe(0);
+  });
+});
+
+describe("changelog: live moves on", () => {
+  const stand = (v: number, set: object, del: string[] = []) => ({ v, c: `c${v}`, d: "2026-12-23T00:00:00Z", set, del, st: { einheiten: "ok" } });
+  const data = { stands: [stand(1, { a: 1, b: 2 }), stand(2, { a: 5 }, ["b"]), stand(3, { a: 9 })], live: { v: 0, full: {}, st: {} } };
+  it("compares with the recorded state of the version now on live", () => {
+    expect(withLive(data, 2).live).toMatchObject({ v: 2, c: "c2", full: { a: 5 } });
+  });
+  it("keeps the old live state when that version was never recorded", () => {
+    expect(withLive(data, 7).live.v).toBe(0);
   });
 });
 
