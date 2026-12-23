@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 // @ts-ignore
-import { createRt, rtApply, rtStep, maxQueueOf, queueTotal, refund, RT, TRIM_BACK } from "../public/rt.js";
+import { createRt, rtApply, rtStep, maxQueueOf, queueTotal, RT } from "../public/rt.js";
+// @ts-ignore
+import { unitPrice } from "../public/rt-cards.js";
 
 describe("what comes back (Bene 23.12.2026)", () => {
   it("a sale returns 30 % of money, chips and scrap", () => {
@@ -17,9 +19,17 @@ describe("what comes back (Bene 23.12.2026)", () => {
       expect(paid[0]).toBeGreaterThan(0);
     }
   });
-  it("a card the game removes is no sale: 70 %", () => {
-    expect(TRIM_BACK).toBe(7);
-    expect(refund("uzi", "cartel", undefined, TRIM_BACK)).toBeCloseTo((refund("uzi", "cartel") * 7) / 3);
+  it("a card the game removes returns 30 % too, so the bonus cannot be used to sell dearer", () => {
+    const b: any = createRt(3, { factions: ["cartel", "aegis"] });
+    b.money = [10_000_000, 10_000_000];
+    b.research[0].supply = true;
+    while (queueTotal(b.queue[0]) < RT.maxQueue + 4) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
+    const n = b.queue[0].uzi, m = b.money[0], price = unitPrice("uzi", "cartel");
+    b.research[0].supply = false;
+    rtStep(b);
+    const gone = n - b.queue[0].uzi;
+    expect(gone).toBeGreaterThan(0);
+    expect(b.money[0] - m).toBeCloseTo(gone * price * 0.3);
   });
 });
 
