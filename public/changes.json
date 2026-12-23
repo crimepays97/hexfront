@@ -3,6 +3,27 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
   {
+   "id": "karte-terra-644",
+   "status": "test",
+   "stufe": "klein",
+   "version": 644,
+   "created": "2026-12-23T23:59:59+01:00",
+   "updated": "2026-12-23T23:59:59+01:00",
+   "theme": "Karte",
+   "icon": "🌳",
+   "title": "Neue Karte: Terra Firma (grün)",
+   "what": "Zweite Umgebung für dasselbe Spielfeld: saftige Wiesen, Asphaltstraßen mit Zebrastreifen, höhere moderne Wohnhäuser, Bäume und Windräder. Welche Karte eine Partie bekommt, wird zufällig gewählt, beide Spieler sehen dieselbe.",
+   "try": "Ein paar Bot-Spiele starten. Zum gezielten Ansehen an die Adresse ?map=terra oder ?map=desert anhängen.",
+   "why": "Wunsch von Bene (23.12.2026). Auf Dauer soll jede Fraktion ihr eigenes Karten-Thema bekommen.",
+   "details": [
+    "Die Spielregeln sind auf beiden Karten dieselben: Häuser an denselben Plätzen, gleiche Größe am Boden, gleiche Deckung, Sichtlinien und Dachplätze.",
+    "Höher sind die Häuser nur im Bild (1,6-fach, von der KI gewählt). Dadurch verdecken sie aus der Kamera etwas mehr von dem, was dahinter steht (offen).",
+    "Aussehen der Häuser, Straßen, Bäume und des Umlands von der KI gewählt.",
+    "Auf dem Testrechner weniger Dreiecke als die Wüste; auf einem schwachen Rechner nicht gemessen."
+   ],
+   "commits": []
+  },
+  {
    "id": "punkteanzeige-breit-643",
    "status": "test",
    "stufe": "klein",

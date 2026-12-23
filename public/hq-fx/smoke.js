@@ -11,6 +11,7 @@
 // while it is alive; switched off, everything is as before. Looks only: no Math.random (a hash of slot and particle gives every value), the
 // simulation never reads anything of it. Everything written to the picture is clamped (no NaN or infinity into the half-float buffers).
 import { register } from './index.js';
+import { MAP } from '../map-theme.js';
 import { UNITS } from '../sim.js';
 import { WIND } from '../world-plants.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
@@ -134,7 +135,7 @@ register('smoke', {
       for (const c of st.city || []) {
         if (c.dead || c.stall || !(c.mh > 0) || c.hp >= c.mh * 0.5) continue;
         const r = c.hp / c.mh, v = vis(c.x, c.y);
-        add('h' + c.x + ',' + c.y, f2(c.x, c.y, (c.fl || 1) * 75 + 20), (0.5 + (0.5 - r)) * v, r < 0.25 ? 1 : 0, 0.25, 1.5);
+        add('h' + c.x + ',' + c.y, f2(c.x, c.y, (c.fl || 1) * 75 * MAP.lift + 20), (0.5 + (0.5 - r)) * v, r < 0.25 ? 1 : 0, 0.25, 1.5);
       }
     }
     for (let i = 0; i < pending.length; i += 5) { const k = 'x' + Math.round(pending[i] * 20) + ',' + Math.round(pending[i + 2] * 20); list.push({ key: k, x: pending[i], y: pending[i + 1], z: pending[i + 2], str: pending[i + 3], fire: pending[i + 4], tone: 0.1, sc: 1, world: true }); }

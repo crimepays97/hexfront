@@ -9,10 +9,12 @@
 // The geometry of the walls is the one of world-house.js buildHouse (kit units, a kit unit = Q field units): body w x d, storeys of 58, windows on the grid of storeys().
 // Smoke: there is no smoke interface yet (smoke.js is empty), so no plume is reported from here.
 import { register } from './index.js';
+import { MAP } from '../map-theme.js';
 import { Q } from '../sim.js';
 import { topBox } from '../house-up.js';
 
-const FL = 58, MAXN = 40, CELL = 256, COLS = 4, ROWS = 2, OUT = 0.9; // MAXN: marks of one house at the most (the whole town at 164 houses: 6560, cap 8192); OUT: how far in front of the wall the marks lie (kit units)
+let FL = 58; // height of a storey as drawn: higher in the green theme (map-theme.js)
+const MAXN = 40, CELL = 256, COLS = 4, ROWS = 2, OUT = 0.9; // MAXN: marks of one house at the most (the whole town at 164 houses: 6560, cap 8192); OUT: how far in front of the wall the marks lie (kit units)
 const NRM = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // the faces of buildHouse
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** A number 0..1 from two integers (the same everywhere, no random generator). */
@@ -170,7 +172,8 @@ register('house-damage', {
   },
   update(s, frame) {
     const city = frame.st && frame.st.city; if (!city || !city.length) return;
-    const last = city[city.length - 1], key = city.length + ':' + city[0].seed + ':' + last.seed;
+    const last = city[city.length - 1], key = city.length + ':' + city[0].seed + ':' + last.seed + ':' + MAP.id;
+    FL = 58 * MAP.lift;
     if (key !== s.key) { s.key = key; s.layouts.clear(); s.dmax = city.map(() => 0); s.cnt = city.map(() => 0); s.dead = city.map(() => false); s.dirty = true; } // another town (a new match): start again
     if ((s.frame++ % 3) && !s.dirty) return;
     let changed = s.dirty;

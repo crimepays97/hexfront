@@ -30,6 +30,8 @@ import { skin, onSkin } from './skin.js';
 import { createFinale } from './finale3d.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { buildCity, paintTown } from './city3d.js';
+import { MAP, roofLift, wallTop } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
+import { TERRA_LOOK, mkbgTerra, paintGroundTerra, paintTownTerra, buildTerra } from './world-terra.js';
 import { createStrikeFx } from './strike-fx.js';
 import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
@@ -228,21 +230,32 @@ export function createRenderer(cv) {
     repaint();
   }
   const KD = { outline, loft, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
-  let bgDesert = null, desert = null, cityKey = null; // cityKey: the houses whose ground is painted into the texture
+  let desert = null, envId = null, cityKey = null; // desert: the surroundings that stand now (of the theme envId); cityKey: the houses whose ground is painted into the texture
+  // the themes (map-theme.js): their light, their ground and what stands round the field. The names of the desert stay where the code means "the surroundings".
+  const LOOKS = { desert: { ...DESERT, fogOfWar: 0xe0d6c2, track: 0xcdb58c, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra } };
+  const look = () => LOOKS[MAP.id] || LOOKS.desert, bgs = {};
   function repaint() { // the ground in the look that is on now
-    bgDesert = bgDesert || mkbgDesert(KD); paintGroundDesert(gctx, bgDesert.canvas, seat, KD); if (cityKey) paintTown(gctx, cityKey, KD);
+    const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey) L.town(gctx, cityKey, KD);
     gtex.needsUpdate = true;
   }
   const skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
-  function applySkin() { // the desert look: what is shown, the light, the haze, the ground
-    if (!desert) { desert = buildDesert(KD); ZG.add(desert.field, desert.env); }
+  function dropSurroundings() { // another theme: the old surroundings go, with what they hold on the graphics card
+    if (!desert) return;
+    for (const root of [desert.field, desert.env]) { ZG.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.map?.dispose(); /* the materials themselves are not disposed: their shaders may still be in the making (compileAsync), and both themes share them anyway */ if (o.isInstancedMesh) o.dispose(); }); }
+    desert = null;
+  }
+  function applySkin() { // the look of the theme: what is shown, the light, the haze, the ground
+    const L = look();
+    if (envId !== MAP.id) dropSurroundings();
+    if (!desert) { desert = L.build(KD); envId = MAP.id; ZG.add(desert.field, desert.env); }
     DETAIL.on.value = 1;
     desert.field.visible = desert.env.visible = true;
     scene.fog = desertFog; scene.background = skyTex;
-    hemi.color.set(DESERT.sky); hemi.groundColor.set(DESERT.ground); hemi.intensity = 1.25;
-    sun.color.set(DESERT.sun); sun.intensity = 3.1; sun.position.set(-13, 11, -6); sunBase.copy(sun.position); sunInt = sun.intensity;
+    desertFog.color.set(L.fog); TRK_SAND.set(L.track);
+    hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = 1.25;
+    sun.color.set(L.sun); sun.intensity = 3.1; sun.position.set(-13, 11, -6); sunBase.copy(sun.position); sunInt = sun.intensity;
     bloom.strength = 0.1;
-    fogU.uCol.value.set(0xe0d6c2); // the fog takes the colour of the air: dusty in the desert
+    fogU.uCol.value.set(L.fogOfWar); // the fog takes the colour of the air: dusty in the desert, clear over the meadows
     rebuildBases(); // the barracks looks different in the desert
     repaint();
   }
@@ -255,10 +268,10 @@ export function createRenderer(cv) {
   let dayOn = false; const dayDir = new THREE.Vector3();
   function daylight(hour) {
     if (hour === null) {
-      if (!dayOn) return; dayOn = false; setSky(null); desertFog.color.set(DESERT.fog);
-      hemi.color.set(DESERT.sky); hemi.groundColor.set(DESERT.ground); hemi.intensity = 1.25; sun.color.set(DESERT.sun); sunInt = 3.1; sunBase.set(-13, 11, -6); return;
+      if (!dayOn) return; dayOn = false; setSky(null); desertFog.color.set(look().fog);
+      hemi.color.set(look().sky); hemi.groundColor.set(look().ground); hemi.intensity = 1.25; sun.color.set(look().sun); sunInt = 3.1; sunBase.set(-13, 11, -6); return;
     }
-    dayOn = true; const l = lightAt(hour); setSky(l); hazeOf(DESERT.fog, l, desertFog.color);
+    dayOn = true; const l = lightAt(hour); setSky(l); hazeOf(look().fog, l, desertFog.color);
     hemi.color.copy(l.sky); hemi.groundColor.copy(l.ground); hemi.intensity = l.amb; sun.color.copy(l.sun); sunInt = l.int; sunBase.copy(dayDir.fromArray(l.dir)).multiplyScalar(HX * K * 1.03 * Math.abs(l.dir[0]) + HZ * K * 1.03 * Math.abs(l.dir[2]) + 2.5); // just far enough for the field: the rocks outside throw no shadow over it when the sun is low
   }
   const fin = createFinale({ scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale3d.js)
@@ -519,9 +532,10 @@ export function createRenderer(cv) {
 
   // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
   let cityG = null;
+  // the town is built per theme as well: rebuilt when the theme changes
   const sameTown = (a, b) => a.length === b.length && a[0].x === b[0].x && a[0].y === b[0].y && a[a.length - 1].x === b[b.length - 1].x && a[a.length - 1].seed === b[b.length - 1].seed;
   function syncCity(city, tick, PT, dt, dc, hz, hk, me) {
-    const key = city && city.length ? city : null, sk = 1;
+    const key = city && city.length ? city : null, sk = MAP.id;
     if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
@@ -1184,7 +1198,7 @@ export function createRenderer(cv) {
     for (const c of colCity) {
       if (c.dead || c.stall) continue;
       _cw.set((c.x - W / 2) * WS, 0, (c.y - H / 2) * WS); HG.localToWorld(_cw);
-      const top = _cw.y + ((2 + c.fl * 58) * Q * WS + 0.3) * K + m;
+      const top = _cw.y + (wallTop(c) * Q * WS + 0.3) * K + m;
       if (p.y < top && Math.abs(p.x - _cw.x) < c.hw * k + m && Math.abs(p.z - _cw.z) < c.hh * k + m && top > lift) lift = top;
     }
     if (lift > 0) { p.y = lift; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
@@ -1307,6 +1321,7 @@ export function createRenderer(cv) {
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     frame(st) {
+      if (envId !== MAP.id && finT === null) applySkin(); // another match, another surroundings (map-theme.js)
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
@@ -1335,7 +1350,7 @@ export function createRenderer(cv) {
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
         const lag = u.lag, ux = u.x + (lag?.x || 0), uy = u.y + (lag?.y || 0); // lag: the show room draws between two steps of the simulation (unit-stage.js)
-        e.group.position.copy(f2w(ux, uy, u.rz || 0)); e.group.rotation.set(0, -(u.ang + (lag?.a || 0) + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
+        e.group.position.copy(f2w(ux, uy, roofLift(u.rz || 0))); e.group.rotation.set(0, -(u.ang + (lag?.a || 0) + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
         if (e.lx === undefined) { e.lx = ux; e.ly = uy; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
         { const ddx = ux - e.lx, ddy = uy - e.ly; e.lx = ux; e.ly = uy;
           if (dt > 0 && Math.hypot(ddx, ddy) < 80) { const a = Math.min(1, dt * 5); e.vx += (ddx / dt - e.vx) * a; e.vy += (ddy / dt - e.vy) * a; } // smoothed velocity: jostling back and forth cancels out
@@ -1384,7 +1399,7 @@ export function createRenderer(cv) {
         if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
         if ((u.t === 'dro' || u.t === 'dhe' || (u.t === 'vos' || u.t === 'hal') || u.t === 'bmb') && !u.yard) {
-          if (airT !== t) { airT = t; airTop = 0; for (const c of st.city || []) if (!c.dead) airTop = Math.max(airTop, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); } // storeys and roof fittings of the highest house
+          if (airT !== t) { airT = t; airTop = 0; for (const c of st.city || []) if (!c.dead) airTop = Math.max(airTop, wallTop(c) * Q * WS + (c.stall ? 0 : 0.3)); } // storeys and roof fittings of the highest house
           const want = airLift(), nt = performance.now();
           e.lift ??= want;
           e.lift += (want - e.lift) * Math.min(1, ((nt - (e.lt ?? nt)) / 1000) * (want > e.lift ? 3.5 : 1.8)); e.lt = nt;

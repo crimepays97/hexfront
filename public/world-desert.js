@@ -68,13 +68,14 @@ export function groundDetail(c, k) {
 }
 
 /** The sky: a dome that covers the screen-fixed gradient. u runs round the horizon, v from below the horizon (0) to the zenith (1). */
-export function buildSky() {
+export function buildSky(o = {}) { // o: the colours of another theme (world-terra.js); without it the desert sky
+  const haze = o.haze || HAZE, hzc = o.hazeRgb || '226,210,178', c = o.sky || ['#4a7fbd', '#5f93c9', '#7fadd6', '#a6c8de', '#cfdcd6', '#e6dcc2'];
   const TW = 4096, TH = 1024, SPAN = 0.62, HOR = 0.5 / SPAN; // SPAN: share of the half turn the dome covers; HOR: where the horizon lies in the picture (from the top)
   const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH;
   const g = cv.getContext('2d'), r = rng(2203), R = (a, b) => a + r() * (b - a), hy = TH * HOR, deg = TH / (180 * SPAN);
   const gr = g.createLinearGradient(0, 0, 0, TH);
   const at = (el) => (hy - el * deg) / TH; // the camera never looks far up, so the blue has to begin low over the horizon
-  gr.addColorStop(0, '#4a7fbd'); gr.addColorStop(at(40), '#5f93c9'); gr.addColorStop(at(12), '#7fadd6'); gr.addColorStop(at(5), '#a6c8de'); gr.addColorStop(at(2.2), '#cfdcd6'); gr.addColorStop(at(0.6), '#e6dcc2'); gr.addColorStop(HOR, HAZE); gr.addColorStop(1, HAZE);
+  gr.addColorStop(0, c[0]); gr.addColorStop(at(40), c[1]); gr.addColorStop(at(12), c[2]); gr.addColorStop(at(5), c[3]); gr.addColorStop(at(2.2), c[4]); gr.addColorStop(at(0.6), c[5]); gr.addColorStop(HOR, haze); gr.addColorStop(1, haze);
   g.fillStyle = gr; g.fillRect(0, 0, TW, TH);
   const wrap = (fn) => { for (const dx of [-TW, 0, TW]) fn(dx); };
   // the sun itself is drawn by the material (day-cycle.js litSky): it moves with the hour of the day
@@ -89,14 +90,14 @@ export function buildSky() {
       g.fillStyle = 'rgba(170,160,150,.07)'; g.beginPath(); g.ellipse(x + dx, y + w * 0.05, w * 0.8, w * 0.07, 0, 0, 7); g.fill(); }); // a flat grey base
   }
   // far ridges: three rows, each nearer one a little darker and warmer; the haze swallows their feet
-  for (const [amp, base, col, seed] of [[3.4, 0.5, 'rgba(176,170,172,.55)', 11], [2.5, 0.25, 'rgba(178,160,140,.7)', 23], [1.5, 0.05, 'rgba(184,158,124,.8)', 37]]) {
+  for (const [amp, base, col, seed] of o.ridges || [[3.4, 0.5, 'rgba(176,170,172,.55)', 11], [2.5, 0.25, 'rgba(178,160,140,.7)', 23], [1.5, 0.05, 'rgba(184,158,124,.8)', 37]]) {
     const h = rng(seed), ph = [h() * 6, h() * 6, h() * 6, h() * 6], f = [3, 7, 17, 41];
     g.fillStyle = col; g.beginPath(); g.moveTo(0, hy + 2);
     for (let x = 0; x <= TW; x += 4) { const a = (x / TW) * 6.2832; let v = 0; f.forEach((q, j) => { v += Math.abs(Math.sin(a * q + ph[j])) / (j + 1.2); }); v = Math.max(0, v - 0.75) * (0.55 + 0.45 * Math.sin(a * 2 + ph[0])); g.lineTo(x, hy - (base + v * amp) * deg); }
     g.lineTo(TW, hy + 2); g.closePath(); g.fill();
   }
-  const hz = g.createLinearGradient(0, hy - 2.4 * deg, 0, hy + 1); hz.addColorStop(0.3, 'rgba(226,210,178,0)'); hz.addColorStop(1, 'rgba(226,210,178,1)'); // the haze over the feet of the ridges
-  g.fillStyle = hz; g.fillRect(0, hy - 2.4 * deg, TW, 2.4 * deg + 1); g.fillStyle = HAZE; g.fillRect(0, hy, TW, TH - hy);
+  const hz = g.createLinearGradient(0, hy - 2.4 * deg, 0, hy + 1); hz.addColorStop(0.3, `rgba(${hzc},0)`); hz.addColorStop(1, `rgba(${hzc},1)`); // the haze over the feet of the ridges
+  g.fillStyle = hz; g.fillRect(0, hy - 2.4 * deg, TW, 2.4 * deg + 1); g.fillStyle = haze; g.fillRect(0, hy, TW, TH - hy);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1300, 48, 20, 0, Math.PI * 2, 0, Math.PI * SPAN), litSky(new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })));
   dome.renderOrder = -10; dome.frustumCulled = false;

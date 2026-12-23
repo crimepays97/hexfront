@@ -139,7 +139,7 @@ function sandTile() { // sand texture of the wide plain, repeated: grain, soft p
 
 /** Everything around the field. field: berm, barbed wire fence (fixed to the field); env: the sand plain with rocks and dunes. */
 /** Scenery that never moves: one mesh per material instead of hundreds. */
-function mergeStill(root) {
+export function mergeStill(root) {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), by = new Map();
   root.traverse((o) => {

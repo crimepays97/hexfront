@@ -7,6 +7,7 @@
 // the frame, one window per house from its box and a hash of its index. Looks only; the flicker comes from a hash of the source and the time.
 // By day (AI's choice, Ben has not confirmed it): lanterns and windows glow faintly with a low priority, fires and burning wrecks strongly.
 import { register } from './index.js';
+import { MAP } from '../map-theme.js';
 import { decoLayout } from '../city3d.js';
 import { HAS_WRECK } from '../models3d.js';
 
@@ -35,7 +36,7 @@ export function windowSpots(city) { // one window per house, on a wall chosen by
   city.forEach((c, i) => {
     if (c.dead) return;
     const r = hash(i * 31 + 7), side = Math.floor(hash(i * 17 + 3) * 4), f = (hash(i * 13 + 5) - 0.5) * 1.3, floor = Math.floor(hash(i * 29 + 1) * Math.max(1, (c.fl || 0) + 1));
-    const z = 1.15 * (2 + floor * 58 + 26), out0 = 7;
+    const z = 1.15 * (2 + floor * 58 * MAP.lift + 26), out0 = 7;
     const x = side < 2 ? c.x + f * c.hw : c.x + (side === 2 ? 1 : -1) * (c.hw + out0), y = side < 2 ? c.y + (side === 0 ? 1 : -1) * (c.hh + out0) : c.y + f * c.hh;
     out.push({ x, y, z, seed: i * 7 + Math.floor(r * 1000), i });
   });

@@ -1,0 +1,31 @@
+// map-theme.js - which surroundings the field wears. A theme is a picture and a piece of lore, nothing else: the field, the houses, their
+// heights in the rules, the obstacles (deco.js) and every number of the simulation are the same in all of them (Bene 23.12.2026).
+//   desert  the desert town (the original)
+//   terra   the home of Terra Firma: meadows, wind turbines, asphalt, tall modern flats (world-terra.js, house-modern.js, props-modern.js)
+// The game picks one at random for every match, from all that are listed here. The pick follows from the seed of the match, so both players
+// (and every replay) see the same place, and nothing has to be sent. A new theme: one line in MAP_THEMES, its look in LOOKS (render3d.js),
+// its ground and surroundings (ENVS there) and its houses (city3d.js). No three.js in here. ?map=terra or ?map=desert fixes the theme.
+
+/** lift: how much taller the houses are DRAWN than the rules count them. Everything that stands on a roof is lifted with them (roofLift). */
+export const MAP_THEMES = [{ id: 'desert', lift: 1 }, { id: 'terra', lift: 1.6 }];
+const FIXED = typeof location !== 'undefined' ? (/[?&]map=([a-z]+)/.exec(location.search || '') || [])[1] : null;
+
+/** The theme of a match, from its seed: every theme has the same chance. */
+export function themeOf(seed) {
+  let h = seed >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0; h = (h ^ (h >>> 16)) >>> 0;
+  return MAP_THEMES[h % MAP_THEMES.length].id;
+}
+
+/** The theme that is drawn now. */
+export const MAP = { id: 'desert', lift: 1 };
+export function setMap(id) {
+  const t = MAP_THEMES.find((m) => m.id === FIXED) || MAP_THEMES.find((m) => m.id === id) || MAP_THEMES[0];
+  MAP.id = t.id; MAP.lift = t.lift;
+}
+setMap(MAP.id);
+
+const STOREY = 58, BASE = 3.5 * 1.15; // a storey in kit units (city3d.js); what lies under the first storey and on the deck, in field units (house-up.js topBox)
+/** Drawn height of the walls of a house in kit units. */
+export const wallTop = (c) => 2 + c.fl * STOREY * MAP.lift;
+/** Where something on a roof is drawn: rz is the height in the rules (u.rz), the answer the height in the picture (field units). */
+export const roofLift = (rz) => (rz > BASE ? BASE + (rz - BASE) * MAP.lift : rz);

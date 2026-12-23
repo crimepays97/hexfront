@@ -432,6 +432,15 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Flugzeuge fliegen doppelt so hoch wie früher, Helikopter nicht** (Bene, gilt für jedes künftige Flugzeug): jede Lufteinheit außerhalb von `HELIS` hebt `render3d.js` mit `planeLift` an; was an einem Flugzeug gezeichnet wird (Bomben, Raketen, Balken, Klick, Treffer, Wrack), fragt `plane-height.js` (`planeZ`, `planeNear`), nie eine feste Höhe. Jet: `STRIKE.height` 960, Gunship: `HEIGHT` 1300 in `gunship-fx.js`. Test `test/plane-height.test.ts`.
 - **Cobra Reichweite 1000** (vorher 750; ersetzt die Angabe bei V573). Gemessen und offen auf der Karte `cobra-reichweite-637`. Der Duell-Simulator führt `recycling` nicht mehr in `NO_EFFECT` (mehr Schrott im Wrack hält Rebellen länger dort).
 
+## Karten-Themen: Wüste und Terra Firma (Bene 23.12.2026, V644)
+
+- **Regel von Bene:** Das Karten-Thema wird immer zufällig aus **allen verfügbaren** gewählt. Die Funktionsweise der Karte ist in jedem Thema **absolut identisch**, ein Thema ist nur eine neue Umgebung mit Lore. Auf Dauer soll jede Fraktion ihr eigenes Thema bekommen.
+- `map-theme.js`: Liste `MAP_THEMES`, `themeOf(seed)` aus dem Seed der Partie (beide Spieler gleich), `MAP` (laufend), `?map=desert|terra` zum Ansehen. Die Regeln kennen die Datei nicht (Test `test/map-theme.test.ts`).
+- **Neues Thema:** eine Zeile in `MAP_THEMES`, Aussehen in `LOOKS` (`render3d.js`: Licht, Boden, Stadtboden, Umland), Häuser und Stadtmöbel in `city3d.js`. Stadtmöbel zeichnen dieselben Stücke aus `decoLayout` an denselben Plätzen (die Simulation zählt sie).
+- **Sparmodus wie beim Original:** Fern-Modell je Haus, Streifen fürs Aussortieren, Kleinzeug und Umland im Performance-Modus aus, Ebene einfarbig. Ein neues Thema braucht alles davon.
+- **Höhen:** Terra zeichnet Häuser 1,6-fach (`MAP.lift`); wer am Haus in Höhe zeichnet, nimmt `wallTop`/`roofLift` oder `MAP.lift`. Die Simulation rechnet unverändert.
+- Grün: `world-terra.js` (Wiesen, Straßen, Umland, Windräder), `house-modern.js`, `props-modern.js`. Aussehen und Höhenfaktor von der KI gewählt.
+
 ## Anzeige oben breiter (Bene 23.12.2026, V643; gilt vor V641, V624 und V304 beim Aufbau)
 
 - Kein Rahmen um die Punkte (`#scTown`), **kein Haus-Symbol** auf dem Häuser-Balken (nicht wieder einbauen), ab 901 px Fensterbreite mindestens `min(760px, 100vw - 360px)` breit. Der Tick ist ein 5 px dünner Balken (`#scTick`), seine Sekunden (`#scTickT`) stehen rechts daneben, die Uhr liegt mittig darauf. Die Strategie-Leiste hängt unter dem ganzen Kasten. Maße von der KI gewählt.

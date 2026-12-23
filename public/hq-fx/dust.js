@@ -7,6 +7,7 @@
 // st.S.fx, writes nothing of the game. The dust of the normal mode (PT particles, tyre-tracks.js, debris-fx.js) stays as it is and is drawn as well;
 // this effect adds the volume: those are flat sprites of 4 sizes, these are dozens of overlapping, sun-lit, depth-faded puffs.
 import { register } from './index.js';
+import { MAP } from '../map-theme.js';
 import { WIND } from '../world-plants.js';
 
 const MAXP = 960; // the fixed ceiling of particles alive at once (one instanced draw call)
@@ -35,7 +36,7 @@ void main(){
 }`;
 
 const FRAG = /* glsl */ `
-uniform sampler2D tDepth; uniform vec2 uRes; uniform vec3 uSunV; uniform float uHaveDepth;
+uniform sampler2D tDepth; uniform vec2 uRes; uniform vec3 uSunV; uniform float uHaveDepth; uniform vec3 uDust;
 varying vec2 vUv; varying vec4 vD; varying float vZ;
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -53,7 +54,7 @@ void main(){
   vec3 nrm = normalize(vec3(p + (n - 0.5) * 0.5, sqrt(max(1.0 - rr, 0.04))));
   float lam = dot(nrm, uSunV) * 0.5 + 0.5;
   float fwd = pow(max(-uSunV.z, 0.0), 3.0);                         // the sun behind the puff: it glows
-  vec3 albedo = vec3(0.50, 0.41, 0.30);                             // dry sand in linear light, the colour of the ground (not orange)
+  vec3 albedo = uDust;                                              // the colour of the ground in linear light: dry sand, or the earth under a meadow
   vec3 col = albedo * (vec3(1.0, 0.9, 0.72) * (0.35 + 1.3 * lam) + vec3(0.5, 0.58, 0.72) * 0.35);
   col *= mix(1.0, 0.7, dens * (1.0 - age) * 0.6);                    // a thick core is darker inside
   col += vec3(1.0, 0.82, 0.58) * fwd * (1.0 - dens * 0.55) * 0.5;
@@ -78,7 +79,7 @@ register('dust', {
     aPos.setUsage(T.DynamicDrawUsage); aD.setUsage(T.DynamicDrawUsage); geo.setAttribute('aPos', aPos); geo.setAttribute('aD', aD); geo.instanceCount = 0;
     const depth = ctx.depth.acquire();
     const mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true,
-      uniforms: { tDepth: { value: depth.texture }, uRes: { value: new T.Vector2(1, 1) }, uSunV: { value: new T.Vector3(0, 1, 0) }, uHaveDepth: { value: 0 } } });
+      uniforms: { tDepth: { value: depth.texture }, uRes: { value: new T.Vector2(1, 1) }, uSunV: { value: new T.Vector3(0, 1, 0) }, uHaveDepth: { value: 0 }, uDust: { value: new T.Vector3() } } });
     const mesh = new T.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.name = 'hq-dust'; mesh.castShadow = false; mesh.receiveShadow = false;
     ctx.dyn.add(mesh);
     const P = { x: new Float32Array(MAXP), y: new Float32Array(MAXP), z: new Float32Array(MAXP), vx: new Float32Array(MAXP), vy: new Float32Array(MAXP), vz: new Float32Array(MAXP),
@@ -174,6 +175,7 @@ register('dust', {
     s.geo.instanceCount = n; s.aPos.needsUpdate = true; s.aD.needsUpdate = true;
     // --- uniforms ---
     ctx.sun.getWorldPosition(s.sun); ctx.sun.target.getWorldPosition(s.tgt);
+    if (MAP.id === 'terra') s.mat.uniforms.uDust.value.set(0.24, 0.22, 0.15); else s.mat.uniforms.uDust.value.set(0.50, 0.41, 0.30);
     s.mat.uniforms.uSunV.value.copy(s.sun).sub(s.tgt).normalize().transformDirection(ctx.camera.matrixWorldInverse);
     const d = s.depth;
     if (d.texture && d.target) { s.mat.uniforms.tDepth.value = d.texture; s.mat.uniforms.uRes.value.set(d.target.width, d.target.height); s.mat.uniforms.uHaveDepth.value = 1; }

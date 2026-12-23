@@ -10,6 +10,7 @@
 // in front of a fire does not shimmer; the displaced look-up is checked against the depth again). Nothing is random; the waves depend on the
 // time and on a fixed phase per source. With no source on screen the pass is off and costs nothing. All results are clamped.
 import { register } from './index.js';
+import { MAP } from '../map-theme.js';
 import { UNITS } from '../sim.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
@@ -87,7 +88,7 @@ register('heat', {
     const n = Math.min(MAX, scored.length);
     for (let i = 0; i < n; i++) { const c = scored[i]; s.src[i].set(c.x, c.y, c.r, Math.min(2.5, c.str)); s.src2[i].set(c.dist, c.ph, 0, 0); }
     mat.uniforms.uN.value = n; mat.uniforms.uT.value = (frame.now || 0) / 1000;
-    s.pass.enabled = n > 0 && ctx.skin() === 'desert';
+    s.pass.enabled = n > 0 && ctx.skin() === 'desert' && MAP.id === 'desert'; // no heat shimmer over the meadows
   },
   dispose(s, ctx) { active = false; pending.length = 0; if (window.__hqfx) delete window.__hqfx.heatAt; ctx.post.remove(s.pass); s.depth.release(); },
   cost: 0.15, // ms with one source on screen, 0 without (node test/hq-post2.mjs cost heat), under load

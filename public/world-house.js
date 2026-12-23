@@ -18,17 +18,17 @@ const WASH = ['#e8e0cc', '#c8d0d8', '#d8b0a0', '#b8c8a8', '#e0d0a0', '#9ab0c0', 
 const CLAY = ['#a5643c', '#b8744a', '#8e5535', '#c08a5a'], BRICK = ['#9a6a44', '#a87850', '#8a5c3a', '#b08458'];
 
 // ---- a wall face: u runs along it, z up, `out` is the distance in front of it
-const mkFace = (cx, cy, w, d, fi, z0, z1) => { const [nx, ny] = NRM[fi]; return { nx, ny, tx: -ny, ty: nx, cx, cy, half: nx ? w / 2 : d / 2, len: nx ? d : w, z0, z1, fi, blk: [] }; };
-const fp = (f, u, z, out = 0, w = 0) => [f.cx + f.nx * (f.half + out) + f.tx * u, f.cy + f.ny * (f.half + out) + f.ty * u, z, w];
-const fq = (k, f, u0, z0, u1, z1, out, col, cols) => k.quad(fp(f, u0, z0, out), fp(f, u1, z0, out), fp(f, u1, z1, out), fp(f, u0, z1, out), col, [f.cx, f.cy, (z0 + z1) / 2], cols);
-const fb = (k, f, u, z, wu, hz, dep, col, out = 0, cb) => { const m = f.half + out + dep / 2; k.box(f.cx + f.nx * m + f.tx * u, f.cy + f.ny * m + f.ty * u, f.nx ? dep : wu, f.nx ? wu : dep, z, hz, col, 0, cb); };
+export const mkFace = (cx, cy, w, d, fi, z0, z1) => { const [nx, ny] = NRM[fi]; return { nx, ny, tx: -ny, ty: nx, cx, cy, half: nx ? w / 2 : d / 2, len: nx ? d : w, z0, z1, fi, blk: [] }; };
+export const fp = (f, u, z, out = 0, w = 0) => [f.cx + f.nx * (f.half + out) + f.tx * u, f.cy + f.ny * (f.half + out) + f.ty * u, z, w];
+export const fq = (k, f, u0, z0, u1, z1, out, col, cols) => k.quad(fp(f, u0, z0, out), fp(f, u1, z0, out), fp(f, u1, z1, out), fp(f, u0, z1, out), col, [f.cx, f.cy, (z0 + z1) / 2], cols);
+export const fb = (k, f, u, z, wu, hz, dep, col, out = 0, cb) => { const m = f.half + out + dep / 2; k.box(f.cx + f.nx * m + f.tx * u, f.cy + f.ny * m + f.ty * u, f.nx ? dep : wu, f.nx ? wu : dep, z, hz, col, 0, cb); };
 const blocked = (f, u, pad, s = 0) => f.blk.some((b) => u + pad > b[0] && u - pad < b[1] && b[2] > s);
 const post = (k, x, y, z, h, rad, c) => k.frustum(x, y, z, rad, rad, h, c, 4, { rot: 0.785 });
 const wire = (k, a, b, wid, c) => k.quad(a, b, [b[0], b[1], b[2] + wid, b[3] || 0], [a[0], a[1], a[2] + wid, a[3] || 0], c);
 const rod = (k, A, B, rad, c, seg = 5) => tube(k, A, B, rad, rad, c, null, { seg, v: 0 }); // a thin round rod; draws no random number
 
 // ---- things on a roof. (x, y) is the middle of the thing, z the roof it stands on.
-function tank(k, x, y, z, q, P) {
+export function tank(k, x, y, z, q, P) {
   const R = 8 + q() * 3, hh = 13 + q() * 5, leg = 8 + q() * 5, c = pick(q, [P.steel, '#7a7468', '#8a8f92', '#5f6a70']);
   mt(M.rust); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * R * 0.62, y + sy * R * 0.62, z, leg, 1.1, '#4a443c');
   k.box(x, y, R * 1.5, 1.2, z + leg * 0.5, 1.2, '#4a443c'); k.box(x, y, 1.2, R * 1.5, z + leg * 0.5, 1.2, '#4a443c');
@@ -39,7 +39,7 @@ function tank(k, x, y, z, q, P) {
   mt(M.steel); k.box(x + R + 1, y, 1.4, 1.4, z, leg + hh * 0.4, '#5a5a58'); k.box(x + R * 0.5 + 0.8, y, R + 1.2, 1.4, z + leg + hh * 0.4, 1.4, '#5a5a58'); k.box(x, y + R + 0.8, 1, 2.4, z + leg + hh * 0.82, 1, '#4f4f4d'); // the pipe down with its elbow into the tank, the overflow
   for (const s of [-1, 1]) k.box(x - R - 0.9, y + s * 2, 0.6, 0.6, z, leg + hh + 1, '#4f4f4d'); for (let zz = z + 3; zz < z + leg + hh; zz += 3.4) k.box(x - R - 0.9, y, 0.5, 4, zz, 0.5, '#5f5f5d'); // the ladder
 }
-function antenna(k, x, y, z, q) { // Ben 18.12.2026 (roof things finer): a bolted foot, a mast in two sections, a Yagi with boom, elements and folded dipole, a second small aerial, the cable, three guys with anchors
+export function antenna(k, x, y, z, q) { // Ben 18.12.2026 (roof things finer): a bolted foot, a mast in two sections, a Yagi with boom, elements and folded dipole, a second small aerial, the cable, three guys with anchors
   const h = 40 + q() * 18, zb = z + h * 0.88, z2 = z + h * 0.66;
   mt(M.rust); k.box(x, y, 6, 6, z, 1, '#4a443c'); for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.frustum(x + sx * 2.2, y + sy * 2.2, z + 1, 0.5, 0.5, 0.5, '#2f2c28', 5);
   mt(M.steel); k.frustum(x, y, z + 1, 1.5, 1.2, 2.2, '#4a4d4f', 8, { cap: false });
@@ -55,7 +55,7 @@ function antenna(k, x, y, z, q) { // Ben 18.12.2026 (roof things finer): a bolte
     mt(M.rock); k.box(e[0], e[1], 2.6, 2.6, z, 1.4, '#6a6458', a);
   }
 }
-function acUnit(k, x, y, z, q) {
+export function acUnit(k, x, y, z, q) {
   const a = q() < 0.5 ? 0 : 1.5708, c = pick(q, ['#9b9788', '#a8a498', '#8a8678']);
   mt(M.metalPaint); k.box(x, y, 13, 10, z + 2, 9, c, a, shade(c, 0.85)); k.box(x, y, 14, 11, z, 2, '#4a443c', a); mt(M.none); k.disc(x, y, z + 11.2, 3.8, '#2a2a28', 12);
   mt(M.none); k.box(x + (a ? 0 : 7.2), y + (a ? 7.2 : 0), a ? 9 : 0.6, a ? 0.6 : 9, z + 4, 5, '#3a3a38');
@@ -63,7 +63,7 @@ function acUnit(k, x, y, z, q) {
   k.frustum(x, y, z + 11, 4.5, 4.5, 0.9, shade(c, 0.7), 12, { cap: false }); mt(M.steel); k.box(x, y, 7.4, 1.3, z + 11.5, 0.3, '#55585a', 0.5); k.box(x, y, 7.4, 1.3, z + 11.5, 0.3, '#55585a', 2.07); k.frustum(x, y, z + 11.3, 1.1, 1.1, 0.8, '#3a3a38', 6); // the fan: its ring, two blades, the hub
   k.box(x - (a ? 5 : 0), y - (a ? 0 : 4), 1, 1, z, 6, '#3f3f3d'); mt(M.rust); k.box(x, y, 14.6, 11.6, z, 0.6, '#5a4634', a); // the cable duct, a rusty foot
 }
-function dish(k, x, y, z, q) { // Ben 18.12.2026: a hollow bowl of two rings with a rim and a dark back, a bracket on the post, the feed on three struts
+export function dish(k, x, y, z, q) { // Ben 18.12.2026: a hollow bowl of two rings with a rim and a dark back, a bracket on the post, the feed on three struts
   const a = q() * 6.283, R = 6.5 + q() * 3, ca = Math.cos(a), sa = Math.sin(a), el = 0.62, c = pick(q, ['#b8b4a8', '#a8a49a', '#c4beae']), N = 12;
   const n = [ca * Math.cos(el), sa * Math.cos(el), Math.sin(el)], e1 = [-sa, ca, 0], e2 = [-ca * Math.sin(el), -sa * Math.sin(el), Math.cos(el)];
   const C = [x + ca * 2.4, y + sa * 2.4, z + 11.5], P = (r, b, d) => [C[0] + e1[0] * r * Math.cos(b) + e2[0] * r * Math.sin(b) + n[0] * d, C[1] + e1[1] * r * Math.cos(b) + e2[1] * r * Math.sin(b) + n[1] * d, C[2] + e2[2] * r * Math.sin(b) + n[2] * d];
@@ -82,7 +82,7 @@ function dish(k, x, y, z, q) { // Ben 18.12.2026: a hollow bowl of two rings wit
   mt(M.steel); for (const b of [-1.5708, 0.6, 2.54]) rod(k, P(R * 0.98, b, deep(R)), F, 0.22, '#3a3a38', 4);
   mt(M.none); rod(k, [F[0] - n[0] * 1.6, F[1] - n[1] * 1.6, F[2] - n[2] * 1.6], [F[0] + n[0] * 0.8, F[1] + n[1] * 0.8, F[2] + n[2] * 0.8], 0.9, '#2f2f2d', 6); rod(k, [F[0] - n[0] * 2.2, F[1] - n[1] * 2.2, F[2] - n[2] * 2.2], [F[0] - n[0] * 1.6, F[1] - n[1] * 1.6, F[2] - n[2] * 1.6], 1.2, '#d8d4c8', 6);
 }
-function solar(k, x, y, z, q) { // Ben 18.12.2026: single cells in a frame of aluminium, a rack with braces, a lying boiler on saddles with its pipes
+export function solar(k, x, y, z, q) { // Ben 18.12.2026: single cells in a frame of aluminium, a rack with braces, a lying boiler on saddles with its pipes
   const a = q() < 0.5 ? 0 : 1.5708, ca = Math.cos(a), sa = Math.sin(a), L = 16, Wd = 11, lo = z + 2, hi = z + 10;
   const zAt = (v) => lo + ((hi - lo) * (v + Wd / 2)) / Wd, p = (u, v, d = 0) => [x + ca * u - sa * v, y + sa * u + ca * v, zAt(v) + d], g = (u, v, zz) => [x + ca * u - sa * v, y + sa * u + ca * v, zz];
   mt(M.steel); k.quad(p(-L / 2, -Wd / 2, -0.6), p(L / 2, -Wd / 2, -0.6), p(L / 2, Wd / 2, -0.6), p(-L / 2, Wd / 2, -0.6), '#5a5a58', [x, y, z + 40]);
@@ -104,7 +104,7 @@ function solar(k, x, y, z, q) { // Ben 18.12.2026: single cells in a frame of al
   mt(M.steel); for (const t of [0.12, 0.5, 0.88]) { const m = [b0[0] + (b1[0] - b0[0]) * t, b0[1] + (b1[1] - b0[1]) * t]; k.box(m[0], m[1], a ? 5.8 : 0.7, a ? 0.7 : 5.8, z + 8.1, 0.5, '#6a6e70'); }
   for (const u of [-L / 2 + 2.5, L / 2 - 2.5]) { rod(k, g(u, Wd / 2 + 3.4, z), g(u, Wd / 2 + 3.4, z + 8.4), 0.45, '#4a4a48'); rod(k, g(u, Wd / 2 + 3.4, z + 9.2), g(u, Wd / 2 - 0.2, hi - 0.2), 0.3, '#7a5a3a', 4); }
 }
-function vent(k, x, y, z, q) { const h = 7 + q() * 8, c = pick(q, ['#8a8678', '#77736a', '#9b9788']); mt(M.rust); k.frustum(x, y, z, 3.6, 3.2, 0.8, '#5a4a3a', 10, { cap: false }); mt(M.metalPaint); k.frustum(x, y, z + 0.8, 2.4, 2.2, h - 0.8, shade(c, 0.85), 10, { c1: c, cap: false }); k.frustum(x, y, z + h * 0.55, 2.5, 2.5, 0.7, shade(c, 0.7), 10, { cap: false }); k.frustum(x, y, z + h, 2.2, 2.2, 0.4, '#2a2a28', 10); mt(M.steel); for (const [sx, sy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.box(x + sx * 1.9, y + sy * 1.9, 0.4, 0.4, z + h, 1.4, '#4a4a48'); mt(M.metalPaint); k.frustum(x, y, z + h + 1.4, 3.9, 3.6, 0.5, shade(c, 0.9), 10, { cap: false }); k.frustum(x, y, z + h + 1.9, 3.6, 0.5, 2.4, shade(c, 1.1), 10); } // a foot flange, a band, an open mouth, a rain cap on four stays
+export function vent(k, x, y, z, q) { const h = 7 + q() * 8, c = pick(q, ['#8a8678', '#77736a', '#9b9788']); mt(M.rust); k.frustum(x, y, z, 3.6, 3.2, 0.8, '#5a4a3a', 10, { cap: false }); mt(M.metalPaint); k.frustum(x, y, z + 0.8, 2.4, 2.2, h - 0.8, shade(c, 0.85), 10, { c1: c, cap: false }); k.frustum(x, y, z + h * 0.55, 2.5, 2.5, 0.7, shade(c, 0.7), 10, { cap: false }); k.frustum(x, y, z + h, 2.2, 2.2, 0.4, '#2a2a28', 10); mt(M.steel); for (const [sx, sy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.box(x + sx * 1.9, y + sy * 1.9, 0.4, 0.4, z + h, 1.4, '#4a4a48'); mt(M.metalPaint); k.frustum(x, y, z + h + 1.4, 3.9, 3.6, 0.5, shade(c, 0.9), 10, { cap: false }); k.frustum(x, y, z + h + 1.9, 3.6, 0.5, 2.4, shade(c, 1.1), 10); } // a foot flange, a band, an open mouth, a rain cap on four stays
 function rugFlat(k, x, y, z, q, L = 26, Wd = 15) {
   const a = q() * 3.14, ca = Math.cos(a), sa = Math.sin(a), cs = pick(q, RUGS), n = 5, p = (u, v) => [x + ca * u - sa * v, y + sa * u + ca * v, z + 0.4];
   mt(M.rug); for (let i = 0; i < n; i++) { const u0 = -L / 2 + (L * i) / n, u1 = u0 + L / n; k.quad(p(u0, -Wd / 2), p(u1, -Wd / 2), p(u1, Wd / 2), p(u0, Wd / 2), i === 0 || i === n - 1 ? cs[1] : i === 2 ? cs[2] : cs[0], [x, y, z - 9]); }
@@ -168,7 +168,7 @@ function tarp(k, x, y, z, q) { // Ben 18.12.2026: the heap under the tarp shows 
     mt(M.steel); rod(k, [e[0] - sx * 0.6, e[1] - sy * 0.6, z], [e[0] + sx * 0.5, e[1] + sy * 0.5, z + 2.2], 0.3, '#4a4a48', 4);
   }
 }
-function hatch(k, x, y, z, q) { const c = vary('#7a5a38', q, 0.2); mt(M.woodOld); for (const s of [-1, 1]) { k.box(x, y + s * 5, 12, 1.6, z, 2.8, '#5a4630'); k.box(x + s * 5, y, 1.6, 8.4, z, 2.8, '#54412c'); } mt(M.woodPlank); for (let i = 0; i < 4; i++) k.box(x - 3.45 + i * 2.3, y, 2.1, 9.6, z + 2.8, 0.8, shade(c, 0.9 + (i % 2) * 0.14)); mt(M.woodOld); for (const s of [-1, 1]) k.box(x, y + s * 3, 9.4, 1.1, z + 3.6, 0.4, shade(c, 0.72)); mt(M.rust); for (const s of [-1, 1]) k.box(x - 4.4, y + s * 3, 2.2, 0.9, z + 3.7, 0.5, '#2f2a26'); k.box(x + 3.4, y, 0.5, 2.6, z + 4.2, 0.5, '#2f2a26'); for (const s of [-1, 1]) k.box(x + 3.4, y + s * 1.3, 0.5, 0.5, z + 3.6, 0.8, '#2f2a26'); } // a frame of four beams, four planks, two battens, strap hinges, a handle
+export function hatch(k, x, y, z, q) { const c = vary('#7a5a38', q, 0.2); mt(M.woodOld); for (const s of [-1, 1]) { k.box(x, y + s * 5, 12, 1.6, z, 2.8, '#5a4630'); k.box(x + s * 5, y, 1.6, 8.4, z, 2.8, '#54412c'); } mt(M.woodPlank); for (let i = 0; i < 4; i++) k.box(x - 3.45 + i * 2.3, y, 2.1, 9.6, z + 2.8, 0.8, shade(c, 0.9 + (i % 2) * 0.14)); mt(M.woodOld); for (const s of [-1, 1]) k.box(x, y + s * 3, 9.4, 1.1, z + 3.6, 0.4, shade(c, 0.72)); mt(M.rust); for (const s of [-1, 1]) k.box(x - 4.4, y + s * 3, 2.2, 0.9, z + 3.7, 0.5, '#2f2a26'); k.box(x + 3.4, y, 0.5, 2.6, z + 4.2, 0.5, '#2f2a26'); for (const s of [-1, 1]) k.box(x + 3.4, y + s * 1.3, 0.5, 0.5, z + 3.6, 0.8, '#2f2a26'); } // a frame of four beams, four planks, two battens, strap hinges, a handle
 function washing(k, x, y, z, q, L = 30) {
   const a = q() * 3.14, ca = Math.cos(a), sa = Math.sin(a), hh = 24, S = k.S, e0 = [x - ca * L / 2, y - sa * L / 2], e1 = [x + ca * L / 2, y + sa * L / 2];
   mt(M.woodOld); post(k, e0[0], e0[1], z, hh + 2, 0.8, '#5a4a38'); post(k, e1[0], e1[1], z, hh + 2, 0.8, '#5a4a38');

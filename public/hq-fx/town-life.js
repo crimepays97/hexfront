@@ -12,6 +12,7 @@
 // same field that hides units) every single piece fades out (a dithered fade, like units): nothing is drawn where the player may not look,
 // and nothing here reacts to a shot or an explosion in the fog.
 import { register } from './index.js';
+import { MAP } from '../map-theme.js';
 import { WIND } from '../world-plants.js';
 import { houseTop } from '../city.js';
 import { RT } from '../rt.js';
@@ -279,7 +280,8 @@ function build(s, city) {
   for (const c of city) { const x0 = Math.max(0, Math.floor((c.x - c.hw - 6) / CELL)), x1 = Math.min(s.gw - 1, Math.floor((c.x + c.hw + 6) / CELL)), y0 = Math.max(0, Math.floor((c.y - c.hh - 6) / CELL)), y1 = Math.min(s.gh - 1, Math.floor((c.y + c.hh + 6) / CELL)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) s.block[y * s.gw + x] = 1; }
   // washing
   const A = s.aA.array, B = s.aB.array, C = s.aC.array, K = s.aCol.array;
-  s.lines = washingLines(city); let n = 0;
+  s.green = MAP.id === 'terra'; // the green town: pigeons on the taller roofs, no washing across the lanes, no drifting sand
+  s.lines = s.green ? [] : washingLines(city); let n = 0;
   s.lines.forEach((L, li) => {
     const dx = L.axis === 0 ? 1 : 0, dz = L.axis === 0 ? 0 : 1, len = L.len, sag = 0.02 * len + 1.5;
     L.rope = n; const w = ctx.f2w(L.x0, L.y0, L.z);
@@ -304,7 +306,7 @@ function build(s, city) {
     for (let j = 0; j < NSLOT; j++) {
       const side = Math.floor(hash(i * 11 + j * 5) * 4), fr = (hash(i * 7 + j * 13) - 0.5) * 1.6, inset = 11;
       const x = side < 2 ? c.x + fr * (c.hw - inset) : c.x + (side === 2 ? 1 : -1) * (c.hw - inset), y = side < 2 ? c.y + (side === 0 ? 1 : -1) * (c.hh - inset) : c.y + fr * (c.hh - inset);
-      s.perches.push({ ci: i, x, y, z: houseTop(c) + PERCH_DZ, by: -1, hot: -1e9 });
+      s.perches.push({ ci: i, x, y, z: (s.green ? 1.15 * (2 + c.fl * 58 * MAP.lift + 1.5) : houseTop(c)) + PERCH_DZ, by: -1, hot: -1e9 });
     }
   });
   s.perches.forEach((p, k) => { if (s.pigeons.length < MAXG && hash(k * 29 + 5) < 0.62) { const g = { i: s.pigeons.length, perch: k, x: p.x, y: p.y, z: p.z, yaw: hash(k * 3) * 6.283, pitch: 0, state: 0, t0: 0, dur: 1, A: [0, 0, 0], Bx: [0, 0, 0], H: 0, delay: 0, next: 20 + hash(k * 17) * 80, fl: 0, ph: hash(k * 37) * 6.283, gen: 0, fp: 0, tint: [1, 1, 1], px: p.x, py: p.y, pz: p.z, ysit: hash(k * 3) * 6.283, ynext: 2 + hash(k * 5) * 6 }; const m = hash(k * 53 + 1); g.tint = m < 0.08 ? [2.3, 2.3, 2.2] : m < 0.22 ? [1.5, 1.0, 0.8] : [0.85 + 0.3 * hash(k * 59), 0.85 + 0.3 * hash(k * 59), 0.9 + 0.3 * hash(k * 59)]; p.by = g.i; s.pigeons.push(g); } });
@@ -405,6 +407,7 @@ function drift(s, t, dt, gust, wang, vis) {
   });
   const P = s.sP.array, Q = s.sQ.array;
   s.sand.forEach((p, i) => {
+    if (s.green) { Q[i * 4 + 3] = 0; return; }
     if (!p.on || p.age > p.life || Math.hypot(p.x - s.fx, p.y - s.fy) > s.R * 1.2 || blocked(p.x, p.y)) { const old = p.on && p.age > p.life; p.life = 6 + hash(i * 3 + p.gen) * 7; p.L = 110 + hash(i * 5 + p.gen) * 110; p.Wd = 22 + hash(i * 9 + p.gen) * 22; place(p, 1, i + 500, old); }
     if (!p.on) { Q[i * 4 + 3] = 0; return; }
     p.age += dt; const sp = 38 * gust * (0.8 + 0.4 * Math.sin(p.age * 0.9 + i)); p.x += wx * sp * dt; p.y += wy * sp * dt;

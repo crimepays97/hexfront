@@ -66,7 +66,7 @@ export function smokeSources(list) { // the smoke drifts with the one wind of th
 }
 
 /** The life over the land. HX, HZ: half sizes of the island in world units; py: height of the plain outside. */
-export function buildLife(HX, HZ, py) {
+export function buildLife(HX, HZ, py, o = {}) { // o.dry: false = no dust whirls and no running sand (the green theme)
   const group = new THREE.Group(), r = rng(5151), R = (a, b) => a + r() * (b - a);
   // cloud shadows: a few wide soft patches wandering with the wind just over the ground
   const cc = document.createElement('canvas'); cc.width = cc.height = 128;
@@ -83,9 +83,9 @@ export function buildLife(HX, HZ, py) {
   for (let g = 0; g < 3; g++) { const cx = R(-HX * 0.7, HX * 0.7), cz = (g % 2 ? 1 : -1) * (HZ + R(8, 20)); /* outside the fence: nothing dark may circle over the fight */ for (let i = 0; i < 3; i++) B.push({ cx, cz, rad: R(4, 9), h: R(7, 11), w: R(0.1, 0.16) * (r() < 0.5 ? 1 : -1), ph: R(0, 6.28), span: 0.3, flap: 0.5, glide: 1 }); }
   for (let i = 0; i < 5; i++) B.push({ cx: R(-8, 8), cz: R(-HZ * 0.7, HZ * 0.7), rad: R(2, 6), h: R(1.6, 3), w: R(0.5, 0.9) * (r() < 0.5 ? 1 : -1), ph: R(0, 6.28), span: 0.06, flap: 9, glide: 0 }); // swifts over the town: tiny, far smaller than any unit
   const bpos = new Float32Array(B.length * 4 * 9), bgeo = new THREE.BufferGeometry(); bgeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3));
-  const birds = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ color: 0x5a4c3e, side: THREE.DoubleSide })); birds.frustumCulled = false; group.add(birds);
+  const birds = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ color: o.bird ?? 0x5a4c3e, side: THREE.DoubleSide })); birds.frustumCulled = false; group.add(birds);
   // dust: two whirls wandering outside the fence, and sand running low over the ground in gusts
-  const WH = 2, WN = 46, SN = 90, P = makePuffs(WH * WN + SN, 0xe6d2a8); group.add(P.points);
+  const dry = o.dry !== false, WH = 2, WN = 46, SN = 90, P = makePuffs(WH * WN + SN, 0xe6d2a8); if (dry) group.add(P.points);
   const whirl = Array.from({ length: WH }, (_, i) => ({ ax: R(0, 6.28), az: R(0, 6.28), side: i ? 1 : -1 }));
   const sand = Array.from({ length: SN }, () => ({ x: R(-1, 1), z: R(-1, 1), ph: R(0, 6.28), v: R(2.2, 4.2), y: R(0.06, 0.3) }));
   const put = (i, x, y, z) => { bpos[i] = x; bpos[i + 1] = y; bpos[i + 2] = z; };
@@ -107,7 +107,7 @@ export function buildLife(HX, HZ, py) {
       }
       bgeo.attributes.position.needsUpdate = true;
       P.points.visible = !PERF.on;
-      if (PERF.on) return;
+      if (PERF.on || !dry) return;
       let n = 0;
       whirl.forEach((w, wi) => { // a whirl: a leaning column of puffs turning round its axis; it wanders along the long side outside the fence and comes and goes
         const life = Math.max(0, Math.sin(t * 0.045 + wi * 2.4)), wx = Math.sin(t * 0.021 + w.ax) * HX * 0.9, wz = w.side * (HZ + 9 + Math.sin(t * 0.033 + w.az) * 5);

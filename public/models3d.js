@@ -2,6 +2,7 @@
 // (drawUnit, mkbase, groundBase), so sizes stay exactly as they were. Units are in field
 // units; local x points forward, local y sideways, z is the height (as in bx()).
 import { PERF } from './perf.js';
+import { MAP } from './map-theme.js';
 import { FLAGS } from './flag-skin.js';
 import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
@@ -554,7 +555,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
   let root, movers; // of the section being built; movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   const duo = oil.length === 4, SZ = duo ? DUO.size : 1, YS = YARD_SCALE * SZ; // two against two: every partner has his half of the base, the buildings a little smaller (estate.js DUO)
-  const look = [ME, duo, current.own, current.enemy, skin(), PERF.on].join();
+  const look = [ME, duo, current.own, current.enemy, skin(), PERF.on, MAP.id].join();
   for (const pl of duo ? [0, 1, 2, 3] : [0, 1]) {
     const tm = pl & 1, lane = (side) => laneSide(pl, side, duo); // pl: the player, tm: his side
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
@@ -615,10 +616,10 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       const { back, side } = YARD[key];
       add(-back / Q, lane(side) / Q, (k, g) => {
         g.scale.setScalar(YS);
-        const ds = skin() === 'desert'; // packed earth instead of grey-blue slabs in the desert
-        k.box(0, 0, 250, 250, 0, 3, ds ? '#b59a6e' : SD);
+        const ds = skin() === 'desert', green = MAP.id === 'terra'; // packed earth instead of grey-blue slabs in the desert, concrete in the green theme
+        k.box(0, 0, 250, 250, 0, 3, green ? '#8b8d86' : ds ? '#b59a6e' : SD);
         k.box(0, 0, 254, 254, 0, 1.2, A);
-        k.box(0, 0, 232, 232, 3, 0.6, ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
+        k.box(0, 0, 232, 232, 3, 0.6, green ? (build ? '#a9aba3' : '#8f928a') : ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
         const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
         if (fine) { const P = parts(S); fine({ P, g, A, tm, fac: facs[pl], lv: key === 'silo' ? silo[pl] : oil[pl], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: pl, make }) }); P.flush(g, mat); }
         else build?.(k, g);
@@ -628,7 +629,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const lv = oil[pl];
     // level 5: a refinery on a second slab behind the site - three distillation columns with walkways and a pipe bridge to the derrick
     const refinery = (k, g, A, fx, tm) => {
-      k.box(-186, 0, 122, 250, 0, 3, skin() === 'desert' ? '#b59a6e' : SD); k.box(-186, 0, 126, 254, 0, 1.2, A);
+      k.box(-186, 0, 122, 250, 0, 3, MAP.id === 'terra' ? '#8b8d86' : skin() === 'desert' ? '#b59a6e' : SD); k.box(-186, 0, 126, 254, 0, 1.2, A);
       for (const [x, y, r, h] of [[-160, -92, 15, 190], [-200, -62, 19, 250], [-160, -30, 12, 150]]) {
         k.cyl(x, y, r, 3, h, CON); k.cyl(x, y, r * 0.55, 3 + h, 12, DK);
         for (let z = 50; z < h; z += 55) { k.cyl(x, y, r + 5, z, 3, DK); k.cyl(x, y, r + 1, z + 12, 7, A); } // ring walkways and team bands
