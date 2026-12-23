@@ -57,6 +57,22 @@
    ]
   },
   {
+   "file": "c4-beep.wav",
+   "bytes": 33560,
+   "seconds": 0.38,
+   "usedBy": [
+    "c4-sfx.js"
+   ]
+  },
+  {
+   "file": "c4-boom.wav",
+   "bytes": 155276,
+   "seconds": 1.76,
+   "usedBy": [
+    "c4-sfx.js"
+   ]
+  },
+  {
    "file": "car-drive.wav",
    "bytes": 384044,
    "seconds": 6,

@@ -2515,7 +2515,7 @@ function moveNades(b, dt, ev) {
     s.done = 1;
     if (s.c4 !== undefined) { // the Sicario's C4 sticks to the vehicle it was thrown at and goes off C4.fuse s later (c4Step)
       (b.c4 ||= []).push({ tg: s.c4, at: b.tick + Math.round(C4.fuse * 60), dm: s.dm, team: s.team, src: s.src, x: s.x1, y: s.y1 });
-      ev.push({ k: "c4", x: s.x1, y: s.y1, team: s.team });
+      ev.push({ k: "c4", x: s.x1, y: s.y1, team: s.team, T: C4.fuse });
       continue;
     }
     ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast, fire: s.fire ? 1 : undefined }); // fire: the Molotov bottle (own impact sound)
@@ -2559,7 +2559,7 @@ function c4Step(b, ev) {
     c.done = 1;
     const o = b.units.find((q) => q.id === c.tg);
     if (!o || o.dead || o.home) continue;
-    ev.push({ k: "rkthit", x: o.x, y: o.y, r: C4.rad, team: c.team });
+    ev.push({ k: "rkthit", x: o.x, y: o.y, r: C4.rad, team: c.team, c4: 1 });
     damage(b, o, c.dm, c.src);
   }
   b.c4 = b.c4.filter((c) => !c.done);
