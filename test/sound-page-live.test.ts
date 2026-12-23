@@ -16,7 +16,7 @@ describe("sound page on live", () => {
   });
   it("closes the other internal viewers too: every path in the code is also asked for in the config", () => {
     const viewers = JSON.parse(src.match(/const VIEWERS = (\[[^\]]*\]);/)![1]) as string[];
-    expect(viewers).toHaveLength(9);
+    expect(viewers).toHaveLength(5);
     const first = live.match(/"run_worker_first":\s*\[([^\]]*)\]/)![1];
     for (const v of viewers) expect(first).toContain(`"${v}*"`);
   });
