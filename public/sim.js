@@ -181,8 +181,7 @@ export const WEAPONS = {
   eli: { c: 200000, make: 60000, d: 28, r: 800, cd: 1.3, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 70, hp: 180 },
   // The Cartel's Sicario (tier II, Bene 19.12.2026): AK-47, a fast burst of three 15-damage rounds every second (0.1 s apart), range 750, 150 HP, speed 85; besides he throws a C4 charge at an enemy vehicle every 6 s (c4Step: it sticks, goes off 1 s later for 300).
   sic: { c: 200000, make: 75000, d: 20, r: 750, cd: 0.8, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 85, hp: 180 },
-  // The Cartel's Smuggler (tier I): a runner. He never stops or turns to fight; he runs for the enemy end and, used up there, pays SMUG.pay in cash (plus the usual tier points).
-  // His pistol only fires on the move at whatever is in range.
+  // The Cartel's Smuggler (tier I): the courier of the smugglers' warehouse (house-up.js, smuggleStep in rt.js, `u.sm`); without a warehouse an ordinary man on foot.
   // The Cartel boss (tier II, 350.000, Bene 18.12.2026): armed like the Smuggler. Five Hoodlums (`esc`) always stand round him. He tries to move into a house his side holds; his guards surround it; after BOSS.secs in its area he has moved in
   // and while he lives (and the house stays ours) income is +BOSS.income and every unit of his side fires BOSS.fire faster. Only one at a time; the card leaves the order after its first spawn. HP, speed and no-chips are the AI's.
   bos: { c: 350000, make: 105000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 65, hp: 450, boss: 1, noEnd: 1 },
@@ -277,7 +276,6 @@ export function gunShells(team, gun, x, y, tick) {
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
 export const BOSS = { queue: 10, secs: 10, income: 0.2, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
 export const EXT = { rate: 250 }; // $/s per racketeer standing at a house of his side (Bene 19.12.2026: 250, so +1.000 every 4 s; was 200, 500, 600, 250)
-export const SMUG = { pay: 100_000 }; // cash paid when a Smuggler gets through to the enemy end (Bene 17.12.2026 idea; the number is the AI's)
 export const FALLOUT = { secs: 12, hurt: 0.07 }; // the nuclear warhead of the K2-Volga (research 'warhead'): the ground within the splash radius stays contaminated for secs, as under the atom bomb
 function falloutStep(b) {
   b.fallout = b.fallout.filter((s) => (b.tick - s.tick) * DT <= FALLOUT.secs);
@@ -1420,27 +1418,28 @@ export function stepBattle(b, ev) {
     if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
     let hold = false; // defence: an enemy in sight but out of range is waited for, not followed
     if (tm === 1 && b.rt && !d.bld) { const r = tacDefend(b, u, d, e, fast, townFast, stuck, dt); if (r === 1) continue; hold = r === 2; }
-    const run = d.smug || d.pass || (d.boss && b.rt) || (tm === 2 && !d.bike); // the boss does not stop to fight: he walks to his house and fires on the way, and from where he stands at it; attack mode never stops either
-    if (run && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (tm === 2) tacRunFire(b, u, d, e, sd, jam, dt, ev); else if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
+    if (u.sm && b.rt) { errand(b, u, d, e, fast, townFast, stuck, dt, ev); continue; }
+    const run = d.pass || (d.boss && b.rt) || (tm === 2 && !d.bike); // the boss does not stop to fight: he walks to his house and fires on the way, and from where he stands at it; attack mode never stops either (the Smuggler without a warehouse fights like any man on foot)
+    if (run && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (tm === 2) tacRunFire(b, u, d, e, sd, jam, dt, ev); else if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); }
     if (!e || (run && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
         const inR = tm === 2 && e && len(e.x - u.x, e.y - u.y) <= d.r, fs = inR ? d.s : fast, tf = inR ? d.s : townFast; // attack: with an enemy in range only the base speed, no marching bonus
         const sk = u.hk !== undefined ? b.units.find((o) => o.id === u.hk && !o.dead && o.hp > 0) : null; if (u.hk !== undefined && !sk) delete u.hk; /* the hideout of the Cartel boss: go there until it is in range, then the normal fight takes it */
-        const hg = tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.smug && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
           let ux = hx / hl, uy = hy / hl;
           if (b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const hw = typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t, u, b), hg.k, u.t === "bsv") : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
-          const pace = way?.inside && u.t === "sol" && !d.smug && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside ? tf * pace : fs) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
+          const pace = way?.inside && u.t === "sol" && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside ? tf * pace : fs) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
           u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
           if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
           continue;
         }
         const way = !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
         if (way?.inside) {
-          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" && !d.smug && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = tf * pace;
+          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = tf * pace;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
           if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
         } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fs), 0), null), dt);
@@ -2397,6 +2396,13 @@ function tacDefend(b, u, d, e, fast, townFast, stuck, dt) {
   }
   const way = b.city?.length && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
   let ux = dx / ds, uy = dy / ds;
+  [ux, uy] = pathDir(b, u, s, way, ux, uy);
+  const sp = Math.min(ds > 200 ? (u.v !== undefined ? (way?.inside ? d.s : u.v) : way?.inside ? townFast : fast) : d.s, ds / dt);
+  u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
+  return 1;
+}
+/** The direction to walk in towards the place s: straight, or round the houses. */
+function pathDir(b, u, s, way, ux, uy) {
   if (b.city?.length && !UNITS[u.t].air && cityBlocked(b.city, u.x, u.y, s.x, s.y, hbOf(u) + 3)) { // a house in the line: round it by the way to THIS place (A*, kept per place), not by the way to the enemy end
     const cls = townClass(u.t, u, b), pw = u.pw;
     if (!pw || pw.x !== s.x || pw.y !== s.y || pw.v !== (b.cityVer || 0) || b.tick - pw.t > 600) {
@@ -2411,9 +2417,17 @@ function tacDefend(b, u, d, e, fast, townFast, stuck, dt) {
       const wx = w[u.pw.i][0] - u.x, wy = w[u.pw.i][1] - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl;
     } else if (way?.inside) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
   }
-  const sp = Math.min(ds > 200 ? (u.v !== undefined ? (way?.inside ? d.s : u.v) : way?.inside ? townFast : fast) : d.s, ds / dt);
+  return [ux, uy];
+}
+/** A unit on an errand (`u.sm`, the Smuggler's round, set by rt.js): it walks to the place, shoots on the way at what comes in range and never stops for it; there it waits. */
+function errand(b, u, d, e, fast, townFast, stuck, dt, ev) {
+  if (e) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); }
+  if (stuck) return;
+  const s = u.sm, dx = s.x - u.x, dy = s.y - u.y, ds = len(dx, dy);
+  if (ds <= 20) { if (!e) u.a = turn(u, u.team === 0 ? 0 : PI, dt); return; }
+  const way = b.city?.length ? cityWay(b, u, townClass(u.t, u, b)) : null;
+  const [ux, uy] = pathDir(b, u, s, null, dx / ds, dy / ds), sp = Math.min(way?.inside ? townFast * CITY_PACE : fast, ds / dt);
   u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
-  return 1;
 }
 /** Defence in the air (and the biker): circles in front of the town edge on the patrol lane of the line; shoots what comes in range but never follows it. Returns false for a biker that charges (enemy within `bikeNear` in front of the line, or already in a charge). */
 function tacAirDef(b, u, d, e, fast, dt, ev) {

@@ -22,6 +22,7 @@ import { PERF } from './perf.js';
 import { hqMat, hqCloth } from './hq-tex.js';
 import { mv } from './world-kit.js';
 import { HOUSE, houseComplexes } from './houses.js';
+import { depot } from './model-depot.js';
 import { topBox } from './house-up.js'; // the top roof of a house: from two storeys up it is smaller and sits against a corner, the flag must stand on it (Ben 20.12.2026: flags floated one storey above the lower roof)
 import { flameAnchor } from './flame-kit.js'; // flames over fire pits and in clay ovens
 import { MAP } from './map-theme.js'; // the surroundings of this match: desert or green (terra); the town plan and the rules are the same
@@ -725,6 +726,19 @@ export function buildCity(city) {
   const smoke = fires.length ? smokeSources(fires) : null;
   if (smoke) root.add(smoke.points);
   for (const f of fires) { const m = new THREE.Object3D(), oven = f.y > 12 * S; m.position.set(f.x, f.y - 2 * S, f.z); root.add(m); flameAnchor(m, (oven ? 2.4 : 4.2) * S, 0.6, oven ? 14 : 26); } // flame-kit.js: a flame over every fire pit and in the mouth of every clay oven (removed with the town)
+  // the smugglers' warehouse on a house of La Familia (`c.dp` = its player, house-up.js): gate and goods round the walls, a load on a free roof
+  function depotMesh(it, c, id) {
+    if (c.dp === undefined || c.dead) { if (it.dp) it.dp.visible = false; return; }
+    const team = c.dp & 1, roof = !(c.up?.mor || c.up?.mg || c.up?.pak || c.up?.pool) && !lastFlags?.hz.inside?.some((o) => o && lastFlags.hz.mem[o.k]?.includes(id));
+    const col = '#' + (lastFlags && team !== lastFlags.me ? FM.foe : FM.own).color.getHexString(), key = team + col + roof;
+    if (it.dpKey !== key) {
+      if (it.dp) { it.hb.remove(it.dp); it.dp.geometry.dispose(); }
+      const dk = makeWorldKit(S);
+      depot(dk, c, team, col, storey, roof);
+      it.dp = new THREE.Mesh(dk.done(), WM); it.dp.castShadow = it.dp.receiveShadow = true; it.hb.add(it.dp); it.dpKey = key;
+    }
+    it.dp.visible = true;
+  }
   let lastFlags = null;
   return {
     root, relief,
@@ -788,10 +802,11 @@ export function buildCity(city) {
     update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
       PL.tickWind(); // the one wind of the picture: palms, grass, cloth, flags, smoke (picture only, the browser's clock)
       if (smoke) smoke.update(PL.WIND.t.value, (i) => !fires[i].c.dead); // a fallen house smokes no more
-      for (const it of items) {
-        const c = it.c;
+      for (let id = 0; id < items.length; id++) {
+        const it = items[id], c = it.c;
         if (c.bk && !it.pl) { const pk = makeWorldKit(S); plates(pk, c, P, storey); it.pl = new THREE.Mesh(pk.done(), WM); it.pl.castShadow = it.pl.receiveShadow = true; it.hb.add(it.pl); }
         if (it.pl) it.pl.visible = !!c.bk;
+        depotMesh(it, c, id);
         if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
         if (!it.rb) { const k = makeWorldKit(S); rubble(k, c, P); it.rb = new THREE.Mesh(k.done(), WM); it.rb.castShadow = it.rb.receiveShadow = true; it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);

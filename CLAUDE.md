@@ -1277,3 +1277,9 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Macheten-Biker:** Gas ab 875 (`see`, klärt 656 weit auf, `look`), Spitze `BIKE.gas` 3,9, Gasgeben als S-Kurve (`bikeGas`, `BIKE.jerk`), Motor dreht mit dem Tempo hoch (`bikeRev` in `drive-sfx.js`).
 - **Macheten-Ton (Bene):** `machete-sfx.js`, Ereignisse `swish` (Ausholen, `sim.js`) und `chop` (Treffer); Aufnahmen `machete-swing.mp3`, `machete-hit1/2.mp3` unverändert.
 - **Musik-Blende:** `MUSIC.volume(v, fade)`; Vorführraum und Duell-Simulator blenden 1,8 s (`ROOM_FADE` in `game.js`). Regler wirken sofort.
+
+## Schmuggler-Lager (Bene 23.12.2026, V665; gilt vor allen älteren Angaben zum Schmuggler und seinem Geld)
+
+- Der Schmuggler wird **nicht** mehr beim Durchbruch bezahlt (`SMUG` ist weg). La Familia baut ein gehaltenes Haus zum Lager um (`houseup` `depot`, 200.000 $, eines je Spieler, `c.dp`; `undepot` gibt 50 % zurück). Genommen oder eingestürzt: Lager weg.
+- Mit Lager (`smuggleStep` in `rt.js`, `errand` in `sim.js`): bis zu 10 Splitter an der eigenen Linie laden, ins Lager, zurück, 10.000 $ je Splitter (mit `fracht` 15.000), neu laden, bis er abläuft oder stirbt. Ohne Lager ein normaler Soldat. Modell `model-depot.js`. Blatt `docs/features/karte-schmuggler-lager-665.md`, Test `test/schmuggler-lager.test.ts`.
+- Von Bene: Preis, nur eins, 10.000 $ je Splitter, Splitter zurück in den Vorrat. Alles andere von der KI gewählt.

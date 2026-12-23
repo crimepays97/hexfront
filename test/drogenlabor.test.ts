@@ -57,15 +57,4 @@ describe("Drug lab", () => {
     expect(RT.methUpkeep).toEqual([0, 500, 1500, 5000]);
     expect(t0).toBeGreaterThan(0);
   });
-  it("a smuggler takes up to 10 shards along, each worth 10.000 $", () => {
-    const b = built();
-    b.shards[0] = 14;
-    b.money[0] = 5_000_000;
-    expect(rtApply(b, 0, { type: "queue", key: "smu", d: 1 })).toBeNull();
-    for (let i = 0; i < RT.ticks + 5; i++) rtStep(b);
-    const u = b.units.find((q: any) => q.team === 0 && q.w === "smu");
-    expect(u).toBeTruthy();
-    expect(u.sh).toBe(10);
-    expect(b.shards[0]).toBeLessThanOrEqual(10);
-  });
 });

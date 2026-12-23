@@ -11,6 +11,7 @@
 import { clampSpawnY, own, sideOf, spawnRange, maxQueueOf, chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
 import { UNITS } from "./sim.js";
 import { bossWaits } from "./houses.js";
+import { depotOf, UP } from "./house-up.js";
 import { cardPrice, chipPrice, placesOf, TIER, unitOpen, unitScrap } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
@@ -133,6 +134,18 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     out.push({ type: "build", key: "meth" });
     budget -= RT.buildCost.meth;
   }
+  // the smugglers' warehouse (La Familia): with a lab, on the held house nearest the own end; then one courier stays in the standing order (a new one every wave)
+  let courier = false, keep = 0; // keep: a place of the standing order held free for the courier, the army would fill them all
+  if (b.factions?.[team] === "cartel" && b.meth?.[team] && b.hz) {
+    const has = depotOf(b, team) >= 0;
+    if (!has && !danger && budget >= UP.depotPrice + 100_000) {
+      const near = b.hz.ids.map((_, k) => k).filter((k) => b.hz.own[k] === side).sort((x, y) => (side === 0 ? b.hz.bb[x][0] - b.hz.bb[y][0] : b.hz.bb[y][1] - b.hz.bb[x][1]));
+      const i = near.length ? b.hz.mem[near[0]].find((m) => !b.city[m].dead && !b.city[m].stall) : undefined;
+      if (i !== undefined) { out.push({ type: "houseup", i, key: "depot" }); budget -= UP.depotPrice; }
+    }
+    if (has && !b.queue[team].smu && budget >= cardPrice("smu") && queueTotal(b.queue[team]) < maxQueueOf(b, team)) { courier = true; budget -= cardPrice("smu"); }
+    if (!courier && !b.queue[team].smu) keep = 1;
+  }
   if (b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
   if (L.spread) out.push({ type: "spawn", y: Math.round(y0 + 200 + rnd() * (y1 - y0 - 400)) });
@@ -146,10 +159,10 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for
   let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;
   const ws = weights(L, I, b.factions?.[team]);
-  const count = {};
+  const count = courier ? { smu: 1 } : {};
   let chips = b.chips[team]; // microchips left for this wave
   let scrap = b.scrap?.[team] ?? 0; // the Rebels' scrap left for this wave
-  const room = Math.min(maxQueueOf(b, team), L.cap ?? 1e9) - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units
+  const room = Math.min(maxQueueOf(b, team), L.cap ?? 1e9) - queueTotal(b.queue[team]) - keep - (courier ? 1 : 0); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
     const left = room - queueTotal(count); // places still free: a unit takes 1, 3 or 5 by its tier
     const affordable = ws.filter(([k]) => cardPrice(k) <= budget && chipPrice(k) <= chips && unitScrap(k, b.factions?.[team]) <= scrap && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));

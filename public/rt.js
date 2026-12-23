@@ -1,11 +1,11 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
+import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
 import { tacMode, tacOf, tacOk } from "./tactics.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
-import { houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
+import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
@@ -57,7 +57,8 @@ export const RT = {
   methUpkeep: [0, 500, 1500, 5000], // $/s the drug lab costs to run on level 1, 2, 3 (Bene 19.12.2026, replaces the 15,000 $/s income)
   methCost: [0, 500_000, 1_200_000], methMax: 3, // upgrade to level 2 and 3
   shardTicks: [0, 300, 150, 75], // one diamond shard every 5 s on level 1, twice as fast on 2 and again on 3
-  shardValue: 10_000, shardCarry: 10, // a shard pays 10,000 $ when the smuggler gets through; one smuggler takes up to 10 along
+  shardValue: 10_000, shardCarry: 10, // a shard pays 10,000 $ once the smuggler has carried it to the warehouse and walked back; one smuggler takes up to 10 along
+  smugLine: 180, smugReach: 60, // where he loads and is paid (this far from the own end), and how close to the warehouse he has to come
   strikeCool: 60 * 60,
   tacGrow: 1.5, // gunship: every use makes the next one of this side 50 % dearer (tacPrice)
   gunCool: 90 * 60, // ticks between two gunships of a team
@@ -716,10 +717,46 @@ function guardsGo(b, ev) {
     return false;
   });
 }
+/** The Smuggler's round (Bene 23.12.2026, V665): with a warehouse of his player he loads up to 10 diamond shards at the own line, carries them to the warehouse, drops them, walks
+ *  back and is paid at the line for what he carried, then loads again. The warehouse gone on the way there: back to the line, the shards go back into the store. Without a
+ *  warehouse and with nothing to bring home he is an ordinary man on foot. */
+function smuggleStep(b, ev) {
+  const dep = [];
+  let box = null;
+  for (const u of b.units) {
+    if (!WEAPONS[u.w]?.smug || u.dead || u.home) continue;
+    const p = own(u), i = (dep[p] ??= depotOf(b, p)), dir = u.team === 0 ? 1 : -1;
+    if (i < 0 && !u.sh && !u.dl) { delete u.sm; continue; }
+    const line = u.team === 0 ? RT.smugLine : b.w - RT.smugLine;
+    u.ly ??= Math.max(60, Math.min((b.ch ?? RT.h) - 60, u.y)); // the lane he loads in
+    if (u.sh > 0 && i >= 0) {
+      const c = b.city[i], gx = Math.max(Math.abs(u.x - c.x) - c.hw, 0), gy = Math.max(Math.abs(u.y - c.y) - c.hh, 0);
+      if (gx * gx + gy * gy <= RT.smugReach * RT.smugReach) { u.dl = u.sh; u.sh = 0; } // dropped: now back for the money
+    } else if ((u.x - line) * dir <= 40) {
+      if (u.sh > 0) { b.shards = b.shards.map((v, k) => (k === p ? v + u.sh : v)); u.sh = 0; } // no warehouse to take them to any more
+      if (u.dl > 0) {
+        const pay = u.dl * RT.shardValue * (b.research?.[p]?.fracht ? 1.5 : 1); // "Double freight": 50 % more
+        b.money[p] += pay; b.st.income[p] += pay; b.st.smug[p]++; b.st.smugPay[p] += pay;
+        ev.push({ k: "bounty", team: u.team, own: u.own, id: u.id, x: u.x, y: u.y, air: 0, amount: pay });
+        u.dl = 0;
+        if (u.lt !== undefined) u.tt = b.tick - u.lt; // how long his round took
+      }
+      // no new load for a man whose time would be up on the way (his last round tells him): delivered shards with nobody left to collect would be lost
+      const stays = u.born === undefined || u.tt === undefined || RT.lifeCycles * RT.ticks - (b.tick - u.born) >= u.tt;
+      if (i >= 0 && !u.sh && stays && b.shards[p] >= 1) { u.sh = Math.min(RT.shardCarry, Math.floor(b.shards[p])); u.lt = b.tick; b.shards = b.shards.map((v, k) => (k === p ? v - u.sh : v)); }
+    }
+    if (u.sh > 0 && i >= 0) { const c = b.city[i]; u.sm = { x: c.x - dir * (c.hw + 30), y: c.y }; continue; } // to the gate, which faces the own base
+    box ??= cityBox(b.city);
+    const edge = u.team === 0 ? box.x0 - 100 : box.x1 + 100; // still in the town: first out of it on the own side (the paths are searched inside the town only)
+    u.sm = (u.x - edge) * dir > 20 ? { x: edge, y: u.ly } : { x: line, y: u.ly };
+  }
+}
+
 function expire(b, ev) {
   b.units = b.units.filter((u) => {
     if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
     if (u.dead && !u.home && REPAIRABLE.has(u.t) && u.deadAt !== undefined && b.tick - u.deadAt < RT.wreckTicks) return true; // a wreck lies its 60 s whatever the age of the unit
+    if (u.sh > 0 && !u.dead) b.shards = b.shards.map((v, k) => (k === own(u) ? v + u.sh : v)); // a smuggler whose time is up: what he still carries stays in the store
     beamAway(b, ev, u);
     return false;
   });
@@ -752,7 +789,6 @@ function spawnQueue(b, team, ev) {
         u.born = b.tick;
         u.card = key;
         if (b.tacNext?.[team] && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
-        if (u.w === "smu" && b.shards[team] > 0) { u.sh = Math.min(RT.shardCarry, Math.floor(b.shards[team])); b.shards = b.shards.map((v, i) => (i === team ? v - u.sh : v)); } // the smuggler takes up to 10 diamond shards along
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
         wn++; wp += tierPoints(u) || 1;
@@ -961,6 +997,7 @@ export function rtStep(b, ev = []) {
   for (const team of playersOf(b)) trimQueue(b, team);
   tearDown(b);
   houseUpStep(b);
+  if (b.hz?.ids.length) smuggleStep(b, ev);
   construct(b, ev);
   for (const team of playersOf(b)) burnOil(b, team);
   for (const s of b.strikes) {
@@ -1014,7 +1051,6 @@ export function rtStep(b, ev = []) {
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
     const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
-    if (WEAPONS[u.w]?.smug) { /* Bene 19.12.2026: only the diamond shards pay (no flat 100,000 any more); "Double freight" makes them worth 50 % more */ const pay = (u.sh ?? 0) * RT.shardValue * (b.research?.[own(u)]?.fracht ? 1.5 : 1); b.money[own(u)] += pay; b.st.income[own(u)] += pay; b.st.smug[own(u)]++; b.st.smugPay[own(u)] += pay; ev.push({ k: "bounty", team: u.team, own: u.own, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }

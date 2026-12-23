@@ -8,7 +8,7 @@
 //   g.oilsold Oel verkauft                   g.oilused Oel verbraucht                g.dmg       Schaden gesamt
 //   g.kills  Abschuesse gesamt               g.lost    eigene Einheiten verloren     g.units     Einheiten gespawnt
 //   g.forts  Befestigungen gebaut            g.strikes Luftschlaege                  g.builds    Gebaeude (Hof)
-//   g.smug   Schmuggler durchgekommen       g.smugpay Umsatz der Schmuggler        g.extorted  Geld erpresst (nur Kartell)
+//   g.smug   bezahlte Lieferungen              g.smugpay Umsatz der Schmuggler        g.extorted  Geld erpresst (nur Kartell)
 //   b.<karte> bestellt (netto)   s.<karte> an der Kaserne erschienen   f.<karte> Befestigung gesetzt
 //   k.<karte> Abschuesse   d.<karte> Schaden   l.<karte> verloren
 //   m.* (nur in der Summe: Hoechstwert eines Matches, kein Zaehler)

@@ -6,7 +6,8 @@ import { cardPrice } from "./rt-cards.js";
 import { mark, own } from "./estate.js";
 
 export const UP = {
-  keys: ["mor", "mg", "pak", "bunker", "pool"], // no rally camp on a house (Ben 17.12.2026); of the three emplacements only ONE per house, the bunker and the pool always on top
+  keys: ["mor", "mg", "pak", "bunker", "pool", "depot", "undepot"], // depot: the smugglers' warehouse of the Cartel, one per player (Bene 23.12.2026, V665); undepot gives it up
+  depotPrice: 200_000, depotBack: 0.5, // building it, and the share that comes back when it is given up // no rally camp on a house (Ben 17.12.2026); of the three emplacements only ONE per house, the bunker and the pool always on top
   bunkerPrice: 200_000, // steel plates round the façade (Ben 17.12.2026)
   poolPrice: 1_000_000, // a pool on the roof of the Cartel boss's hideout (Bene 20.12.2026): "A pool. Only for the flex." Pure show, no effect on the fight
   bunkerHp: 2, // times the health of the house
@@ -17,9 +18,17 @@ export const UP = {
 };
 
 /** Price of an upgrade: the card price of the emplacement, or the fixed price of the bunker plates or the pool. */
-export const upPrice = (key) => (key === "bunker" ? UP.bunkerPrice : key === "pool" ? UP.poolPrice : cardPrice(key));
+const FIXED = { bunker: UP.bunkerPrice, pool: UP.poolPrice, depot: UP.depotPrice, undepot: 0 };
+export const upPrice = (key) => FIXED[key] ?? cardPrice(key);
 /** Is the upgrade an emplacement on the roof (one per house, counts to the limits of the fortifications)? The bunker plates and the pool are not. */
-export const isRoofKey = (key) => key !== "bunker" && key !== "pool";
+export const isRoofKey = (key) => FIXED[key] === undefined;
+/** The smugglers' warehouse of a player: the index of the building, -1 when he has none. It goes with the house: fallen, or taken by the enemy (houseTaken). */
+export function depotOf(b, player) {
+  const city = b.city;
+  if (!city) return -1;
+  for (let i = 0; i < city.length; i++) if (city[i].dp === player && !city[i].dead) return i;
+  return -1;
+}
 
 const lcg = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }; // the generator of world-kit.js (the sim must not import the picture)
 /** The top roof of a building in field units: its middle, half sizes and height (a kit unit is Q field units, a storey 58, the deck 1.5). From two storeys up the top storey is smaller and
@@ -60,7 +69,12 @@ export function houseUpCheck(b, team, a) {
   const k = complexOf(b, a.i);
   if (k < 0 || b.hz.own[k] !== (team & 1)) return "own"; // only houses the own side holds
   const has = upsOf(b, a.i);
+  if (a.key === "undepot") return c.dp === team ? null : "bad";
   if (has[a.key]) return "built";
+  if (a.key === "depot") {
+    if (b.factions?.[team] !== "cartel") return "faction";
+    if (depotOf(b, team) >= 0 || (b.hup ?? []).some((o) => o.key === "depot" && own(o) === team)) return "depot"; // one per player
+  }
   if (isRoofKey(a.key) && (has.mor || has.mg || has.pak)) return "built"; // one emplacement on the roof
   if (a.key === "pool" && b.hz.inside?.[team]?.k !== k) return "pool"; // only the house that carries the boss's hideout
   if (b.money[team] < upPrice(a.key)) return "money";
@@ -80,7 +94,7 @@ export function garrisonSpot(c, slot) {
 
 /** Books the order (money out, upgrade pending). */
 export function houseUpBook(b, team, a) {
-  b.money[team] -= upPrice(a.key);
+  b.money[team] -= a.key === "undepot" ? -UP.depotPrice * UP.depotBack : upPrice(a.key);
   b.hup = [...(b.hup ?? []), { i: a.i, key: a.key, ...mark(b, team) }];
 }
 
@@ -92,6 +106,8 @@ export function houseUpStep(b) {
   for (const o of todo) {
     const c = b.city[o.i];
     if (!c || c.dead) continue;
+    if (o.key === "depot") { c.dp = own(o); c.up = { ...(c.up ?? {}), depot: 1 }; continue; }
+    if (o.key === "undepot") { dropDepot(c); continue; }
     if (o.key === "bunker") { c.bk = 1; c.hp += c.mh; c.mh *= UP.bunkerHp; continue; }
     if (o.key === "pool") { // an extension of the hideout's model (model-shelter.js), no unit of its own: the hideout `bun` on this house gets `pool`, a later hideout on this house too (enterBoss)
       c.up = { ...(c.up ?? {}), pool: 1 };
@@ -110,6 +126,14 @@ export function houseUpStep(b) {
   }
 }
 
+function dropDepot(c) {
+  if (c.dp === undefined) return;
+  delete c.dp;
+  const up = { ...c.up };
+  delete up.depot;
+  c.up = up;
+}
+
 /** A house falls: everything on its roof and in it goes down with it. */
 export function houseFell(b, i) {
   for (const u of b.units) if (!u.dead && (u.roof === i || u.gar === i)) u.hp = 0;
@@ -118,6 +142,7 @@ export function houseFell(b, i) {
 /** The house changed hands: the emplacements on the roof go to the new holder, the old garrison leaves. */
 export function houseTaken(b, k, team) {
   const mem = b.hz.mem[k];
+  for (const i of mem) if (b.city[i].dp !== undefined && (b.city[i].dp & 1) !== team) dropDepot(b.city[i]); // a warehouse does not change hands: it is lost
   let heir; // two against two: the partner whose man stands closest to the house gets what is on its roof
   if (b.duo) { const bb = b.hz.bb[k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2; let bd = 1e18; for (const u of b.units) { if (u.team !== team || u.dead || u.home || UNITS[u.t].bld) continue; const d = (u.x - cx) * (u.x - cx) + (u.y - cy) * (u.y - cy); if (d < bd) { bd = d; heir = own(u); } } heir ??= team; }
   for (const u of b.units) {
