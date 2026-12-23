@@ -3,6 +3,23 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "wiki-stellungen-636",
+      "status": "test",
+      "stufe": "klein",
+      "version": 636,
+      "created": "2026-12-23T23:59:59+01:00",
+      "updated": "2026-12-23T23:59:59+01:00",
+      "theme": "Oberfläche",
+      "icon": "🏰",
+      "title": "Wiki: Stellungen je Fraktion und Stufe",
+      "what": "Artillerie, MG-Nest und Panzerabwehr haben im Wiki und in der Vorführung einen Umschalter für Stufe 1 bis 3: Modell, Werte und Preis folgen ihm. Gezeigt wird immer das Modell der Fraktion, unter „Für alle“ mit Fraktionswahl.",
+      "try": "Wiki öffnen, bei einer Fraktion eine Stellung auf Stufe 3 stellen und anklicken; danach „Für alle“ und dort die Fraktion wechseln.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Aufbau des Umschalters und der Fraktionswahl von der KI gewählt."
+      ]
+    },
+    {
       "id": "krasny-anstrich-635",
       "status": "test",
       "stufe": "klein",

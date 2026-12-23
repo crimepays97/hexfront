@@ -6,7 +6,7 @@ import { cardName, cardPrice, chipPrice, unitChips, unitScrap, scrapPrice, REK, 
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
 import { facMods } from './factions.js';
-import { RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE } from './rt.js';
+import { RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
@@ -15,11 +15,11 @@ const T = {
 };
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
-export function cardStats(key, research = {}, faction) {
+export function cardStats(key, research = {}, faction, level = 1) { // level: of an emplacement (1 to 3)
   if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
-  const fl = FORT_KINDS.has(key) ? 1 : undefined; // the level of the emplacements
+  const fl = FORT_KINDS.has(key) ? level : undefined; // the level of the emplacements
   const soldier = !!WEAPONS[key], d = statsFor({ research: [research], fac: [facMods(faction)] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
   // only what a research or the faction changed is taken over, everything else stays the card's own number
   for (const [own, sim] of [['dmg', 'd'], ['cd', 'cd'], ['range', 'r'], ['speed', 's']]) if (d[sim] !== base[sim]) s[own] = d[sim];
@@ -40,21 +40,30 @@ function baseStats(key) {
 
 /** Where a number of a card stands among all cards: 0 (has none) to 1 (the best); a short attack interval is good. k: dmg, hp, cd, range, speed, armorVal, penVal. By rank, not by size: a few giants would otherwise press every other bar flat. */
 const RANKS = {};
-export function statRank(key, k) {
-  const val = (q) => (k === 'dmg' && q === 'bmb' ? BMB.dmg : cardStats(q)?.[k] ?? 0), v = val(key);
+export function statRank(key, k, level = 1) {
+  const val = (q, lv = 1) => (k === 'dmg' && q === 'bmb' ? BMB.dmg : cardStats(q, {}, undefined, lv)?.[k] ?? 0), v = val(key, level);
   if (!v) return 0;
-  const all = (RANKS[k] ??= [...new Set([...WIKI_CARDS, ...FORT_KINDS].map(val).filter((x) => x > 0))].sort((a, b) => (k === 'cd' ? b - a : a - b)));
-  return (all.indexOf(v) + 1) / all.length;
+  const all = (RANKS[k] ??= [...new Set([...WIKI_CARDS, ...FORT_KINDS].map((q) => val(q)).filter((x) => x > 0))].sort((a, b) => (k === 'cd' ? b - a : a - b)));
+  return all.filter((x) => (k === 'cd' ? x >= v : x <= v)).length / all.length; // an upgraded emplacement has a number no card has
 }
 
+/** What level `level` of an emplacement costs: `up` the step from the level below, `total` everything paid up to there. */
+export function fortPrice(key, level) {
+  let total = cardPrice(key), up = total;
+  for (let n = 1; n < level; n++) { up = fortUpCost({ t: key, lv: n, paid: total }); total += up; }
+  return { up, total };
+}
+/** The switch between the levels of an emplacement (wiki card and show room). */
+export const levelSwitch = (level, lang) => `<div class="lv-sw" role="group" aria-label="${lang === 'de' ? 'Ausbaustufe' : 'Upgrade level'}">${[1, 2, 3].map((n) => `<button type="button" data-lv="${n}" aria-pressed="${n === level}">${lang === 'de' ? 'Stufe' : 'Level'} ${n}</button>`).join('')}</div>`;
+
 /** Splash of one card as [damage, radius] rings, inner first; null when it only hurts its target. */
-export function cardSplash(key, research = {}) {
+export function cardSplash(key, research = {}, dmg) { // dmg: of a shell of an upgraded mortar
   const u = UNITS[key], w = WEAPONS[key]?.flame && research.napalm ? { ...WEAPONS[key], d: cardStats(key, research).dmg } : WEAPONS[key];
   if (key === 'strike') return [[STRIKE.dmg, STRIKE.splash]];
   if (w?.nade) return [[w.d, w.core], [w.d * w.edge, w.blast]];
   if (w?.flame) return [[w.d * w.splash, w.blast]];
   if (w) return null;
-  if (u?.spl) return [[u.d, u.sp], [u.d * u.splF, u.spl]];
+  if (u?.spl) return [[dmg ?? u.d, u.sp], [(dmg ?? u.d) * u.splF, u.spl]];
   if (u?.burst) return [[u.d, u.burst]];
   if (key === 'kol' || key === 'zar' || key === 'plz') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
   if (key === 'lob') return [[u.d * u.splash, u.blast]];
@@ -187,14 +196,14 @@ const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de
 
 /** Inner HTML of the pop; '' for an unknown card. */
 /** iconsOnly: the rows with a symbol show the symbol alone (its name appears on hover, stat-icons.js); only for windows the mouse can reach. */
-export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
+export function cardTip(key, lang, research = {}, faction, iconsOnly = false, level) { // level: this level of an emplacement is shown (the switch in the wiki); without it the upgrades are listed below
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
   // was: the value without any upgrade; then the current one is yellow and the base stands behind it in grey
   const row = (k, v, was, ic, main) => `<div class="ct-row"${ic ? ` data-i="${ic}"` : ''}${main ? ` data-s="${main}"` : ''}><span>${ic ? (iconsOnly ? statTag(ic, l, k) : statIcon(ic) + esc(k)) : esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
   const ringText = (r) => r.map(([d, x]) => `${fmt(d, l)} (${t.radius} ${fmt(x, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '');
   const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction, research), l), fmt(chipPrice(key), l), 'chips');
-  const rings = cardSplash(key, research);
-  const splash = rings ? row(t.splash, ringText(rings), ringText(cardSplash(key)), 'splash') : '';
+  const rings = level > 1 && UNITS[key]?.spl ? cardSplash(key, research, cardStats(key, research, faction, level).dmg) : cardSplash(key, research);
+  const splash = rings ? row(t.splash, ringText(rings), level > 1 ? undefined : ringText(cardSplash(key)), 'splash') : ''; // of an upgraded mortar only its own rings: twice the long line does not fit
   // a row of one of the card's own numbers, with the base value behind it when something changed it
   const up = (label, k, unit = '') => row(label, `${fmt(s[k], l)}${unit}`, `${fmt(base[k], l)}${unit}`, k, k);
   const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen', 'penVal');
@@ -203,7 +212,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
   if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet 50 % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field without fog. ${RT.gunCool / 60} s cooldown, every further use costs 50 % more.`}</div>`;
   if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis ${NUKE.r}, auch Eigenes. Die Druckwelle (${NUKE.wave.r}) trifft jede Einheit für ${NUKE.wave.dmg} Schaden. Braucht ein Raketensilo (Gebäude), nur einmal je Spiel.` : `After ${NUKE.delay} s it destroys everything within ${NUKE.r}, your own units too. The blast wave (${NUKE.wave.r}) hits every unit for ${NUKE.wave.dmg} damage. Needs a missile silo (building), only once per match.`}</div>`;
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
-  const s = cardStats(key, research, faction), base = cardStats(key);
+  const s = cardStats(key, research, faction, level), base = cardStats(key);
   if (!s) return '';
   if (key === 'med' || key === 'rad') { // no weapon: the tip shows what the truck does instead of a damage of 0
     const de = l === 'de', u = UNITS[key];
@@ -233,7 +242,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false) {
   }
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200', undefined, 'len');
   // MG nest and anti-tank gun: what the two upgrades on the field give and cost (a heading row, then one row per level)
-  const stages = FORT_STATS[key] ? row(l === 'de' ? 'Ausbau' : 'Upgrade', l === 'de' ? 'Schaden / Reichweite' : 'damage / range') + [2, 3].map((n) => row(`${l === 'de' ? 'Stufe' : 'Level'} ${n} · ${fmt(n === 2 ? FORT_UP_PRICE[key] : cardPrice(key), l)} $`, `${fmt(FORT_STATS[key][n].d, l)} / ${fmt(FORT_STATS[key][n].r, l)}`)).join('') : '';
+  const stages = FORT_STATS[key] && !level ? row(l === 'de' ? 'Ausbau' : 'Upgrade', l === 'de' ? 'Schaden / Reichweite' : 'damage / range') + [2, 3].map((n) => row(`${l === 'de' ? 'Stufe' : 'Level'} ${n} · ${fmt(n === 2 ? FORT_UP_PRICE[key] : cardPrice(key), l)} $`, `${fmt(FORT_STATS[key][n].d, l)} / ${fmt(FORT_STATS[key][n].r, l)}`)).join('') : '';
   if (key === 'tex') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor();
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor() + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l), undefined, 'range');
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') +

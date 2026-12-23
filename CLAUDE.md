@@ -419,6 +419,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - BTR-97 und Tigr dunkel anthrazit, Zar, K2-Volga und Babushka in entsättigtem Olivgrün (muss sich vom Sandton von Terra Firma und vom Tannengrün von La Familia abheben), Vostok-7 schwarz. Die Farben stehen ohne `sand()` (keine Sand-Aufhellung mehr) in `model-{btr,tigr,zar,volga,babushka,vostok}.js`. Genaue Töne von der KI gewählt.
 
+## Stellungen im Wiki: Fraktionsmodell und Stufen (Bene 23.12.2026, V636)
+
+- Artillerie, MG-Nest, Panzerabwehr haben auf ihren Wiki-Karten und im Vorführraum einen Umschalter Stufe 1 bis 3 (`levelSwitch`, `fortPrice` in `card-tip.js`; `cardTip(…, level)`, `cardStats(…, level)`, `portrait(key, fac, level)`, `SHOW.lv`). Welche Karten: `FORT_KINDS`.
+- Immer das Modell der Fraktion: Die Vorführung bekommt die Fraktion der Seite, auch wenn man von einer Einheit dorthin blättert; „Für alle“ hat eine Fraktionswahl (`um-facpick`, Start: die zuletzt angesehene Seite). Aufbau von der KI gewählt.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

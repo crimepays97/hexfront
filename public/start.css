@@ -543,3 +543,21 @@ html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backw
 #units{animation:st-fade .2s ease-out backwards}
 @keyframes st-gone{to{opacity:0}}
 #units.um-gone{animation:st-gone .2s ease-out forwards;pointer-events:none}
+
+/* Emplacements in the wiki (Bene 23.12.2026): the switch for level 1 to 3 on their cards and in the show room, and the faction of the page "for everyone" */
+.lv-sw{display:flex;gap:0;margin:0 0 8px}
+.lv-sw button{flex:1 1 0;font:inherit;font-size:13px;letter-spacing:.04em;padding:4px 6px;background:#0000004d;border:1px solid #ffffff2b;border-left-width:0;color:#aebdc9;cursor:pointer}
+.lv-sw button:first-child{border-left-width:1px}
+.lv-sw button:hover{color:#fff;background:#ffffff14}
+.lv-sw button:focus-visible{outline:2px solid var(--fc,#ffcc55);outline-offset:-2px}
+.lv-sw button[aria-pressed="true"]{background:color-mix(in srgb,var(--fc,#ffcc55) 30%,#000);color:#fff;box-shadow:inset 0 -2px 0 var(--fc,#ffcc55)}
+#stage .lv-sw{margin-bottom:12px}
+#stage .lv-sw button{font-size:15px;padding:7px 6px}
+#units .um-foot small{font-size:12px;color:#aebdc9}
+#units .um-facpick{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+#units .um-facpick button{width:52px;height:44px;display:grid;place-items:center;background:#0000004d;border:1px solid #ffffff2b;color:var(--fc);cursor:pointer;opacity:.55;padding:4px}
+#units .um-facpick button svg{width:30px;height:30px}
+#units .um-facpick button:hover{opacity:1}
+#units .um-facpick button:focus-visible{outline:2px solid var(--fc);outline-offset:-2px;opacity:1}
+#units .um-facpick button[aria-pressed="true"]{opacity:1;background:color-mix(in srgb,var(--fc) 20%,#000);box-shadow:inset 0 -3px 0 var(--fc)}
+#units .um-facpick b{margin-left:8px;font-size:19px;font-weight:600;letter-spacing:.04em}

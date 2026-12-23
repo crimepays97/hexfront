@@ -2,22 +2,24 @@
 import { SHOW } from './unit-stage.js';
 import { FORT_CARDS, cardName, cardPrice, chipPrice, scrapPrice, TIER, UNIT_FACTION } from './rt-cards.js';
 import { statIcon } from './stat-icons.js';
-import { cardTip, statRank } from './card-tip.js';
+import { cardTip, statRank, fortPrice, levelSwitch } from './card-tip.js';
 import { RT, TACTICS } from './rt.js';
+import { FORT_KINDS } from './sim.js';
 import { EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 import { tacText } from './tac-pick.js';
 
 const T = {
-  de: { close: 'Schließen', prev: 'Vorherige Einheit', next: 'Nächste Einheit', hint: 'Ziehen: drehen · Mausrad: Zoom · ← → nächste Einheit · Esc: schließen', tier: 'Tier', stats: 'Werte', best: 'Balken: Platz unter allen Einheiten, voll = Bestwert', chips: 'Chips', scrap: 'Schrott', boss: 'Von Beginn an dabei' },
-  en: { close: 'Close', prev: 'Previous unit', next: 'Next unit', hint: 'Drag: turn · Wheel: zoom · ← → next unit · Esc: close', tier: 'Tier', stats: 'Stats', best: 'Bars: rank among all units, full = best', chips: 'chips', scrap: 'scrap', boss: 'There from the start' },
+  de: { close: 'Schließen', prev: 'Vorherige Einheit', next: 'Nächste Einheit', hint: 'Ziehen: drehen · Mausrad: Zoom · ← → nächste Einheit · Esc: schließen', tier: 'Tier', stats: 'Werte', best: 'Balken: Platz unter allen Einheiten, voll = Bestwert', chips: 'Chips', scrap: 'Schrott', boss: 'Von Beginn an dabei', total: 'gesamt' },
+  en: { close: 'Close', prev: 'Previous unit', next: 'Next unit', hint: 'Drag: turn · Wheel: zoom · ← → next unit · Esc: close', tier: 'Tier', stats: 'Stats', best: 'Bars: rank among all units, full = best', chips: 'chips', scrap: 'scrap', boss: 'There from the start', total: 'total' },
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 /** The big stats of `key`, read from the card window (card-tip.js), so that both always say the same: the main numbers with a bar, the rest as small rows below. */
-function statsHtml(key, tip, t, lang) {
+function statsHtml(key, tip, t, lang, level) { // level: 1 to 3 for an emplacement with upgrades, else 0
   const rows = [...tip.querySelectorAll('.ct-row')].filter((r) => !['chips', 'scrap'].includes(r.dataset.i)), big = rows.filter((r) => r.dataset.s && !(r.dataset.s === 'speed' && !r.querySelector('b').textContent)), rest = rows.filter((r) => !r.dataset.s);
   const n = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), chips = UNIT_FACTION[key] === 'krasny' ? 0 : chipPrice(key), scrap = scrapPrice(key), lab = (r) => r.querySelector('span').textContent, val = (r) => r.querySelector('b').textContent;
-  return `<div class="sg-pr">${key === 'bos' ? `<b>${t.boss}</b>` : `<b>${n(cardPrice(key))} $</b>`}${chips ? `<span>${statIcon('chips', 18)}${n(chips)} ${t.chips}</span>` : ''}${scrap ? `<span>${statIcon('scrap', 18)}${n(scrap)} ${t.scrap}</span>` : ''}</div>`
-    + big.map((r, i) => `<div class="sg-r">${statIcon(r.dataset.i, 26)}<span>${lab(r)}</span><b>${val(r)}</b><i style="--v:${(statRank(key, r.dataset.s) * 100).toFixed(1)}%;--d:${i * 60}ms"></i></div>`).join('')
+  const up = level > 1 ? fortPrice(key, level) : null;
+  return (level ? levelSwitch(level, lang) : '') + `<div class="sg-pr">${key === 'bos' ? `<b>${t.boss}</b>` : up ? `<b>+${n(up.up)} $</b><span>${t.total} ${n(up.total)} $</span>` : `<b>${n(cardPrice(key))} $</b>`}${chips ? `<span>${statIcon('chips', 18)}${n(chips)} ${t.chips}</span>` : ''}${scrap ? `<span>${statIcon('scrap', 18)}${n(scrap)} ${t.scrap}</span>` : ''}</div>`
+    + big.map((r, i) => `<div class="sg-r">${statIcon(r.dataset.i, 26)}<span>${lab(r)}</span><b>${val(r)}</b><i style="--v:${(statRank(key, r.dataset.s, level || 1) * 100).toFixed(1)}%;--d:${i * 60}ms"></i></div>`).join('')
     + `<div class="sg-m">${rest.map((r) => `<div>${r.dataset.i ? statIcon(r.dataset.i, 17) : ''}<span>${lab(r)}</span><b>${val(r)}</b></div>`).join('')}</div><small>${t.best}</small>`;
 }
 /** The numbers of a tactical strike, straight from the rules. */
@@ -34,22 +36,23 @@ function tacHtml(key, lang) {
   return `<div class="sg-pr"><b>${n(cardPrice(key))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
 /** Opens the show for `key`; `list`: the units of the same page to leaf through; `done(key)` after closing. */
-export function openStage(key, list, lang, color, done, fac = null) { // fac: whose emplacements the show builds
-  SHOW.fac = fac;
+export function openStage(key, list, lang, color, done, fac = null, level = 1) { // fac: whose emplacements the show builds, level: their upgrade
+  SHOW.fac = fac; SHOW.lv = level;
   const t = T[lang] ?? T.en, el = document.createElement('div');
   el.id = 'stage'; el.tabIndex = -1; el.style.setProperty('--fc', color || '#ffcc55');
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.innerHTML = `<button type="button" class="sg-x">✕ ${t.close}</button><button type="button" class="sg-a sg-p" aria-label="${t.prev}">‹</button><button type="button" class="sg-a sg-n" aria-label="${t.next}">›</button><div class="sg-t"><small></small><h2></h2><p></p></div><aside class="sg-s" aria-label="${t.stats}"></aside><div class="sg-h">${t.hint}</div>`;
   const $ = (s) => el.querySelector(s), view = SHOW.view;
-  const show = (k) => {
+  const show = (k, keep = false) => { // keep: the camera stays (another level of the same emplacement)
     key = k;
-    const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); if (!tac) tmp.innerHTML = cardTip(k, lang, {}, fac && FORT_CARDS.includes(k) ? fac : undefined);
+    const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); const lv = FORT_KINDS.has(k) ? SHOW.lv : 0; if (!tac) tmp.innerHTML = cardTip(k, lang, {}, fac && FORT_CARDS.includes(k) ? fac : undefined, false, lv || undefined);
     $('h2').textContent = name; el.setAttribute('aria-label', name); $('small').textContent = tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : TIER[k] ? `${t.tier} ${ROMAN[TIER[k]]}` : ''; $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
-    $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang); $('.sg-s').scrollTop = 0;
-    SHOW.resetView(k); SHOW.start(k);
+    $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang, lv); $('.sg-s').scrollTop = 0;
+    if (!keep) SHOW.resetView(k); SHOW.start(k);
   };
   const step = (d) => { if (list.length > 1) show(list[(list.indexOf(key) + d + list.length) % list.length]); };
   const close = () => { SHOW.stop(); document.body.classList.remove('stage'); el.remove(); done?.(key); };
+  $('.sg-s').addEventListener('click', (e) => { const b = e.target.closest('.lv-sw button'); if (!b) return; SHOW.lv = +b.dataset.lv; show(key, true); $(`.lv-sw button[data-lv="${SHOW.lv}"]`).focus({ preventScroll: true }); });
   $('.sg-x').onclick = close; $('.sg-p').onclick = () => step(-1); $('.sg-n').onclick = () => step(1);
   $('.sg-p').hidden = $('.sg-n').hidden = list.length < 2;
   el.addEventListener('keydown', (e) => {
