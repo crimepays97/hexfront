@@ -31,7 +31,7 @@ describe("Machete Biker", () => {
     expect(bik.hp).toBeGreaterThan(0);
   });
   it("swings out and strikes again", () => {
-    const b = world();
+    const b = world(); b.gnss = [true, true]; // without fog: only the strikes are looked at, not who sees whom
     const bk = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); bk.hp = bk.mh = 1e5; // the Hoodlums got stronger: here only the strikes are counted
     for (const [x, y] of [[4300, 2500], [4450, 2700]]) mk(b, { t: "sol", w: "uzi", team: 1, x, y });
     const ev = run(b, 20);
@@ -39,7 +39,7 @@ describe("Machete Biker", () => {
   });
   it("passes the target on its right and the blade is where the target is when it hits", () => {
     for (const [x, y] of [[4300, 2500], [4300, 2300], [4500, 2800]]) {
-      const b = world();
+      const b = world(); b.gnss = [true, true];
       const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
       const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3700, y: 2500 });
       foe.x = x; foe.y = y; foe.hp = 1e9; // stays alive: only the geometry is looked at

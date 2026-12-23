@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cityBox, fogReach, makeCity, townSight } from "../public/city.js";
 import { buildFogGrid, fogGridAt, FOG_FADE, FOG_HOLD } from "../public/fog.js";
 import { createRt, RT, rtStep } from "../public/rt.js";
-import { gazeEye, revealRadius, simUnit } from "../public/sim.js";
+import { FOG_SIGHT, gazeEye, revealRadius, SIGHT_BARE, SIGHT_MAX, simUnit, UNITS, WEAPONS } from "../public/sim.js";
 
 const wall = (x: number, y: number) => ({ x, y, hw: 40, hh: 300 });
 const clearAt = (g: any, x: number, y: number) => 1 - fogGridAt(g, x, y);
@@ -114,5 +114,18 @@ describe("fog from a roof", () => {
     const own: any = house(1500, 1000, 2), tall = house(2000, 1000, 4), lowH = house(2000, 1000, 1), z = 1.15 * (2 + 2 * 58 + 1.5) + 8;
     expect(clearAt(buildFogGrid([own, lowH], [[1500, 1000, 2000, z, own]], 11400, 5064), 2500, 1000)).toBeGreaterThan(0.1);
     expect(clearAt(buildFogGrid([own, tall], [[1500, 1000, 2000, z, own]], 11400, 5064), 2500, 1000)).toBeLessThan(0.1);
+  });
+});
+
+describe("sight is 1.75 times the range for every unit (Ben 23.12.2026)", () => {
+  const all: any[] = [...Object.keys(UNITS).filter((t) => t !== "sol").map((t) => ({ t, r: (UNITS as any)[t].r, look: (UNITS as any)[t].look })), ...Object.keys(WEAPONS).map((w) => ({ t: "sol", w, r: (WEAPONS as any)[w].r }))];
+  it("infantry, vehicles, aircraft and emplacements alike; capped at the top, a set value only without a gun or with `look`", () => {
+    expect(FOG_SIGHT).toBe(1.75);
+    for (const u of all) {
+      const want = u.look ?? (u.r > 0 ? Math.min(SIGHT_MAX, 1.75 * u.r) : SIGHT_BARE);
+      expect(revealRadius({ ...u, x: 3000, y: 2000 } as any, []), u.w ?? u.t).toBeCloseTo(want, 6);
+    }
+    expect(FOG_SIGHT * 0.75 * 0.8, "in the town an enemy in the fog is found before he is in range").toBeGreaterThan(1);
+    expect(all.filter((u) => u.look).map((u) => u.t).sort()).toEqual(["bmb", "dar", "med", "rad"]);
   });
 });

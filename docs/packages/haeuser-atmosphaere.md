@@ -107,7 +107,7 @@ Aus der Nahansicht (Zoom bis 14) und aus der Übersicht soll eine glaubwürdige,
 | Bewegung: Anteil geänderter Bildpunkte | `node test/world-shots.mjs motion [ansichten]` |
 | Bildfolge, 12 Bilder über 2 s | `node test/world-shots.mjs strip <ordner> <ansicht> <x> <y>` |
 | Echtes Spiel mit Nebel | `node test/world-game-shots.mjs <ordner>` |
-| Deko-Stücke einzeln | `/props-view.html`, `node test/props-shots.mjs all` |
+| Deko-Stücke einzeln | entfernt am 23.12.2026 (Ben); Stadt und Deko zeigt `/world-view.html` |
 
 ## Dateien
 1. Neu von mir: `public/world-kit.js`, `world-plants.js`, `world-house.js`, `world-props.js`, `world-desert.js`, `world-fx.js`, `world-view.html`, `props-view.html`, `test/world-shots.mjs`, `test/world-game-shots.mjs`, `test/props-shots.mjs`.
