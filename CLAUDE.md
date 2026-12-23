@@ -437,6 +437,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Wiki: Banner im Kopf der Fraktionsseiten (Bene 23.12.2026, V655)
+
+- Zwischen der Fraktionsleiste und „Einheiten“ liegt je Fraktion ein Banner (`.um-banner`, Ende von `start.css`; Bild `public/img/wiki/banner/<fraktion>.webp`, 1920x420, Streifen aus den Menüszenen aegis1, cartel11, krasny12, freedom11): Terra Firma Lagekarte mit Warnstreifen, La Familia Pink und Gold, Krasny Vektor Plakat mit Strahlen, Nunca Voltar körniges Papier mit Risskante. Links dunkel für die Schrift, rechts das Motiv. Die Seite „Für alle“ hat keinen Banner. Eine neue Fraktion braucht Bild und Regeln dort. Gestaltung von der KI.
+
 ## Boss-Versteck als Dachvilla (Bene 23.12.2026, V654; gilt vor älteren Angaben zu seinem Aussehen)
 
 - `bun` (`model-shelter.js`) ist keine Sandsack-Stellung mehr: Fliesenterrasse hinter weißer Gartenmauer mit offenem Tor, pastellfarbene Casita mit Bögen und Ziegeldach, zwei Palmen, Schüssel und Kameras, Geld, Gold und Taschen, schwarze Fahne mit goldener Krone; Teamfarbe nur an Markise, Lampen, Mauertüchern und Fahnenkante. Der Pool-Ausbau sitzt an der Stelle von Teppich und Tisch. Grundfläche und Regeln unverändert. Entwurf von der KI. Ansicht: `/model-view.html?k=bun` bzw. `k=bun:pool`.

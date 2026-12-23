@@ -565,3 +565,31 @@ html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backw
 @media (max-width:700px){#units .um-k{width:calc(50% - 5px);height:264px;column-gap:8px;padding:8px}}
 /* chip costs: the symbol, then the number (Bene 23.12.2026) */
 #units .um-chip{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+/* the head of a faction page lies on a banner in the style of the faction (Bene 23.12.2026): a strip out of a menu scene, dark behind the writing */
+#units .um-banner{position:relative;isolation:isolate;overflow:hidden;margin:-26px calc(-1 * max(76px,6vw)) 0;padding:26px max(76px,6vw) 30px;background:var(--bimg) center/cover no-repeat;text-shadow:0 1px 4px #000d}
+#units .um-banner::before,#units .um-banner::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+#units .um-banner::before{inset:0}
+#units .um-banner .um-ph{margin-bottom:6px}
+#units .um-banner .um-lore{text-shadow:0 1px 2px #000,0 0 12px #000c}
+#units .um-banner h3{margin:12px 0 8px}
+#units .um-banner .um-lore{color:#f3ecdc}
+#units .um-banner .um-tag{color:#e0d5be}
+/* Terra Firma: a situation map, green grid and hazard stripes */
+#units .um-banner.um-f-aegis{--bimg:url(/img/wiki/banner/aegis.webp)}
+#units .um-banner.um-f-aegis::before{background:repeating-linear-gradient(0deg,#7fe39a14 0 1px,transparent 1px 34px),repeating-linear-gradient(90deg,#7fe39a14 0 1px,transparent 1px 34px),linear-gradient(90deg,#06120bf0 0,#06120bcc 40%,#06120b59 70%,#06120b0d)}
+#units .um-banner.um-f-aegis::after{left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(135deg,var(--fc) 0 12px,#06120b 12px 24px);z-index:0}
+/* La Familia: a night club, plum and pink neon between two gold lines */
+#units .um-banner.um-f-cartel{--bimg:url(/img/wiki/banner/cartel.webp);box-shadow:inset 0 2px 0 #d3a93e,inset 0 5px 0 #0a0408,inset 0 6px 0 #d3a93e99,inset 0 -2px 0 #d3a93e,inset 0 -5px 0 #0a0408,inset 0 -6px 0 #d3a93e99}
+#units .um-banner.um-f-cartel::before{background:radial-gradient(ellipse 34% 90% at 4% 40%,#ff4fa366,transparent),linear-gradient(90deg,#14060ff2 0,#1c0716cc 40%,#1c071652 70%,#1c07160a)}
+#units .um-banner.um-f-cartel h2{font-family:Georgia,serif;font-style:italic;color:#f6e3a8;text-shadow:0 0 18px #ff4fa3aa}
+/* Krasny Vektor: a propaganda poster, sun rays and a red band */
+#units .um-banner.um-f-krasny{--bimg:url(/img/wiki/banner/krasny.webp)}
+#units .um-banner.um-f-krasny::before{background:repeating-conic-gradient(from 0deg at 9% 42%,#ff3a2a2e 0 7deg,transparent 7deg 14deg),linear-gradient(90deg,#220604f2 0,#2a0805d1 40%,#2a080559 70%,#2a08050d)}
+#units .um-banner.um-f-krasny::after{left:0;right:0;bottom:0;height:12px;background:linear-gradient(180deg,#f4e6cc 0 3px,#c8261c 3px);z-index:0}
+#units .um-banner.um-f-krasny h2{color:#f4e6cc;text-shadow:3px 3px 0 #c8261c}
+/* Nunca Voltar: a field notice, grainy olive paper with a torn lower edge */
+#units .um-banner.um-f-freedom{--bimg:url(/img/wiki/banner/freedom.webp);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),94% calc(100% - 3px),88% calc(100% - 11px),81% calc(100% - 2px),73% calc(100% - 8px),66% 100%,58% calc(100% - 10px),51% calc(100% - 4px),43% calc(100% - 12px),36% calc(100% - 3px),28% calc(100% - 9px),21% 100%,14% calc(100% - 7px),7% calc(100% - 2px),0 calc(100% - 10px))}
+#units .um-banner.um-f-freedom::before{background:radial-gradient(#f6efdc1c 1px,transparent 1.5px) 0 0/7px 7px,linear-gradient(90deg,#14120af0 0,#1d1a0ecc 40%,#1d1a0e52 70%,#1d1a0e0a)}
+#units .um-banner.um-f-freedom h2{font-family:"Segoe Print","Bradley Hand",cursive;color:#f6efdc;letter-spacing:.04em}
+@media (max-width:900px){#units .um-banner{margin:-20px -60px 0;padding:20px 60px 26px}}
+@media (max-width:760px){#units .um-banner{margin:-14px -12px 0;padding:14px 12px 22px}#units .um-banner::before{background-color:#0b0905a8}}
