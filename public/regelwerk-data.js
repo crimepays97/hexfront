@@ -204,7 +204,7 @@ for (const f of ['aegis', 'cartel', 'krasny', 'freedom']) {
       name: n.nm[0], fac: facName(f), branch: branchName(f, n.br), tier: roman[n.t], price: tree.researchCost(n.k, f), secs: tree.researchTime(n.k, f) / 60,
       req: [...n.req.map((r) => tree.nodeOf(r, f)?.nm[0] ?? r), ...(nb ? [needs[nb[0]] + (nb[1] > 1 ? ` Stufe ${nb[1]}` : '')] : [])].join(', ') || null,
       fork: other ? other.nm[0] : null,
-      desc: segments(n.wh[0], `r:${n.k}`, 'forschung', id, 'desc', n.nm[0]),
+      desc: segments(n.wh[0].replace(/[{}]/g, ''), `r:${n.k}`, 'forschung', id, 'desc', n.nm[0]),
     } });
   }
 }

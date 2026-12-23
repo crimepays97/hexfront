@@ -212,7 +212,7 @@ function desertCity(scene, { at = 2500, k = 5.25, dir = 1 } = {}) {
 window.SCENES = SCENES; window.__api = { stage, pic, raise, prune, UNITS, BASES, wreckOf, desertCity, THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
 await import('./_hero-defs.js?'+Date.now());
 await import('./_hero-defs2.js?'+Date.now());
-await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now()); await import('./_hero-defs5.js?'+Date.now()); await import('./_hero-defs6.js?'+Date.now()); await import('./_hero-defs7.js?'+Date.now());
+await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now()); await import('./_hero-defs5.js?'+Date.now()); await import('./_hero-defs6.js?'+Date.now()); await import('./_hero-defs7.js?'+Date.now()); await import('./_hero-defs8.js?'+Date.now());
 
 window.renderScene = async (n, w, h, qual = 0.88) => {
   men = 0;

@@ -437,6 +437,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Forschungsbäume aller Fraktionen nach dem Vorbild Nunca Voltar, Pax Mafiosa (Bene 24.12.2026, V672; gilt vor älteren Angaben)
+
+- **Jeder Baum sieht gleich aus:** Stufe I sind Kurz-Kästchen (`SYMBOL_CARDS`, `SYMBOL_PICS`, `SYMBOL_TITLE` und `symbolStats` in `research-view.js`; Zahlen aus den Spielwerten), Farbe der Fraktion als `--rc` (La Familia pink `#ff4fa3`), Bild je Spalte `textures/research/<fraktion><zweig>.jpg` (Nunca Voltar: `<zweig>.jpg`), je Entscheidung `fork-<forschung>.jpg`. **Eine neue Forschung braucht eine Zeile in `SYMBOL_CARDS` und `symbolStats`** (Test `test/research-symbols.test.ts`).
+- Bilder: `node tools/faction-scenes/show-new.mjs <adresse> public/textures/research <namen>` (`hero-defs8.js`; `res…` Spalte, `fork…` Entscheidung, das Werkzeug dunkelt sie unten selbst ab). Szenen von der KI.
+- **Pax Mafiosa:** Bestell-Limit +5, Zins bis +3.000 $/s, alle Soldaten und Fahrzeuge Panzerung +5 (`paxArmor` in `sim.js`). Schmiergeld und Schutzgeld erhöht sie nicht mehr, Hoodlums steigen nicht mehr auf.
+
 ## Jedes Fahrzeug stirbt auf seine Art (Bene 23.12.2026, V661)
 
 - Abläufe in `death-scripts.js` (einer je Fahrzeug, 26), abgespielt von `death-fx.js`; nur Darstellung, alles aus dem Tick des Todes. Solange ein Ablauf läuft, behält das Wrack seine Einzelteile (`buildWreck(…, true)` → `userData.rig`), danach wird es wie jedes Wrack zusammengefasst. Hubschrauber und Nordstar stürzen je auf ihre Art (`FALL` in `wreck-fall.js`), am Boden brennt erst beim Aufschlag etwas.

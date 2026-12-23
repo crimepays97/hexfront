@@ -104,7 +104,7 @@ async function forschung() {
       const nb = tree.NEEDS_BUILD?.[n.k];
       set(c, 'req', [...(n.req ?? []).map((r) => attempt(() => tree.nodeOf(r, f).nm[0]) ?? r), ...(nb ? [(needs[nb[0]] ?? nb[0]) + (nb[1] > 1 ? ` Stufe ${nb[1]}` : '')] : [])].join(', ') || null);
       if (tree.forkOther) set(c, 'fork', attempt(() => tree.forkOther(n.k, f)?.nm[0] ?? null));
-      if (n.wh) set(c, 'desc', plain(n.wh[0]));
+      if (n.wh) set(c, 'desc', plain(n.wh[0]).replace?.(/[{}]/g, '') ?? plain(n.wh[0]));
       rows[key] = { n: plain(n.nm[0]), en: plain(n.nm[1] ?? n.nm[0]), g: shared ? 'Alle' : facName(f), ge: shared ? 'All' : facName(f, 'en'), f: c };
     }
   }

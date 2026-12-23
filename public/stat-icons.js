@@ -25,6 +25,9 @@ const PATHS = {
   heal: 'M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M7 4.5h2V7h2.5v2H9v2.5H7V9H4.5V7H7z',
   radar: 'M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8 8l4-4',
   place: 'M2 2h5v5H2z M9 2h5v5H9z M2 9h5v5H2z M9 9h5v5H9z',
+  house: 'M2 8L8 2.5 14 8 M3.8 7v6.5h8.4V7 M6.6 13.5V9.6h2.8v3.9', // research cards: per held house
+  cap: 'M3 2.5h10 M8 14V5 M4.3 8.6L8 5l3.7 3.6', // research cards: at most
+  men: 'M5.5 7a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z M1.5 13.5c0-2.6 1.8-4.3 4-4.3s4 1.7 4 4.3 M11 7.3a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8z M10.8 9.3c2.2 0 3.7 1.6 3.7 4.2', // research cards: men per card
   len: 'M2 3v10 M14 3v10 M4.5 8h7 M6.5 5.7L4.2 8l2.3 2.3 M9.5 5.7L11.8 8l-2.3 2.3',
 };
 export const STAT_ICON_KEYS = Object.keys(PATHS);
@@ -60,6 +63,9 @@ const HINTS = {
   heal: ['Heilung', 'Healing', 'Heilt Einheiten in der Nähe.', 'Heals units nearby.'],
   radar: ['Radar', 'Radar', 'Deckt Gegner in der Umgebung auf.', 'Reveals enemies around it.'],
   place: ['Platz', 'Space', 'Belegte Felder.', 'Tiles taken up.'],
+  house: ['Haus', 'House', 'Je gehaltenem Haus.', 'Per held house.'],
+  cap: ['Höchstens', 'At most', 'Obergrenze.', 'Upper limit.'],
+  men: ['Mann', 'Men', 'Soldaten je Karte.', 'Soldiers per card.'],
   len: ['Länge', 'Length', 'Wie lang es sein darf.', 'How long it may be.'],
 };
 const escA = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 // @ts-ignore
 import { createRt, rtApply } from "../public/rt.js";
 // @ts-ignore
-import { simUnit, stepBattle, UNITS, HOOD_KILLS } from "../public/sim.js";
+import { cardStats } from "../public/card-tip.js";
+// @ts-ignore plain JS modules
+import { simUnit, stepBattle, UNITS, armorOf, paxArmor } from "../public/sim.js";
 // @ts-ignore
 import { nodesOf, NEEDS_BUILD } from "../public/research-tree.js";
 // @ts-ignore
@@ -36,26 +38,33 @@ describe("new research conditions (Bene 19.12.2026)", () => {
   });
 });
 
-describe("Pax Mafiosa: a Hoodlum rises to a Sicario after three kills", () => {
-  const run = (pax: boolean) => {
-    const b: any = createRt(5, { factions: ["cartel", "aegis"], houses: false, city: false });
-    b.units = [];
-    b.research[0].pax = pax;
-    const h = simUnit(b, { id: 900, t: "sol", w: "uzi", team: 0, x: 1000, y: 2500 }, 0); h.card = "uzi"; h.born = 1; h.hp = 30; b.units.push(h);
-    for (let i = 0; i < 4; i++) { const e = simUnit(b, { id: 910 + i, t: "sol", w: "ak", team: 1, x: 1300 + i * 20, y: 2500 + i * 10 }, 99); e.hp = 1; e.cd = 999; b.units.push(e); }
-    for (let i = 0; i < 400; i++) stepBattle(b, []);
-    return { h, b };
-  };
-  it("kills are counted by the killing shot; the third makes him a Sicario with full health and a new timer", () => {
-    const { h, b } = run(true);
-    expect(HOOD_KILLS).toBe(3);
-    expect(h.w).toBe("sic");
-    expect(h.hp).toBeGreaterThan(30);
-    expect(h.born).toBeGreaterThan(1);
-    expect(h.lv).toBeDefined();
-    expect(b.units.filter((u: any) => u.team === 1 && u.hp > 0).length).toBeLessThanOrEqual(1);
+describe("Pax Mafiosa: +5 Panzerung for every unit, nothing else for soldiers, racketeers and bribes", () => {
+  it("adds 5 to soldiers and vehicles, not to emplacements", () => {
+    const on = { pax: true };
+    for (const k of ["uzi", "smu", "erp", "bik", "sic", "nar", "apc", "shm", "hal"]) expect(paxArmor(on, k), k).toBe(5);
+    for (const k of ["mor", "mg", "pak", "camp"]) expect(paxArmor(on, k), k).toBe(0);
+    expect(paxArmor({}, "uzi")).toBe(0);
+    expect(cardStats("uzi", on, "cartel").armorVal).toBe(5);
+    expect(cardStats("nar", on, "cartel").armorVal).toBe(armorOf("nar") + 5);
   });
-  it("without Pax Mafiosa he stays a Hoodlum", () => {
-    expect(run(false).h.w).toBe("uzi");
+  it("takes 5 points off every hit a Hoodlum of the Cartel takes", () => {
+    const lost = (pax: boolean) => {
+      const b: any = createRt(5, { factions: ["cartel", "aegis"], houses: false, city: false });
+      b.units = [];
+      b.research[0].pax = pax;
+      const h = simUnit(b, { id: 900, t: "sol", w: "uzi", team: 0, x: 1000, y: 2500 }, 0); h.card = "uzi"; h.cd = 999; h.hp = h.mh = 1000; b.units.push(h);
+      const e = simUnit(b, { id: 910, t: "sol", w: "ak", team: 1, x: 1300, y: 2500 }, 0); b.units.push(e);
+      for (let i = 0; i < 300; i++) stepBattle(b, []);
+      return { lost: 1000 - h.hp, hits: b.stat[910]?.dmg ?? 0 };
+    };
+    const off = lost(false), on = lost(true);
+    expect(off.lost).toBeGreaterThan(0);
+    expect(on.lost).toBeGreaterThan(0);
+    expect(on.lost).toBeLessThan(off.lost);
+  });
+  it("the text names the armour and no racketeers, bribes or promotion", () => {
+    const tx = String(by("cartel", "pax").wh[0]);
+    expect(tx).toContain("{Panzerung} +5");
+    expect(tx).not.toMatch(/Erpresser|Schmiergeld|Sicario/);
   });
 });

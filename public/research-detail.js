@@ -10,7 +10,7 @@ export const RESEARCH_SHOWS = {
   // Terra Firma
   fabrik: ['b:chip'], liefer: ['jav', 'mini', 'kol', 'dro', 'dar', 'mas', 'bmb'], lazarett: ['med'], sanis: ['ak', 'gl', 'snp', 'jav'], combat: ['ak'], javblock: ['jav'], stahl: ['mas', 'kol'], luftkampf: ['mini', 'dro'],
   // La Familia
-  schmier: ['b:hq'], erpresserring: ['erp'], konto: ['b:hq'], fracht: ['smu'], pax: ['erp', 'uzi'], killer: ['nar'], diy: ['uzi'], westen: ['uzi', 'smu', 'erp', 'bik'], kuh: ['nar', 'bik'], junta: ['apc', 'shm', 'hal', 'mor'],
+  schmier: ['b:hq'], erpresserring: ['erp'], konto: ['b:hq'], fracht: ['smu'], pax: ['uzi', 'smu', 'erp', 'bik', 'sic', 'bos', 'nar', 'apc', 'shm', 'hal'], killer: ['nar'], diy: ['uzi'], westen: ['uzi', 'smu', 'erp', 'bik'], kuh: ['nar', 'bik'], junta: ['apc', 'shm', 'hal', 'mor'],
   // Krasny Vektor
   opec: ['b:oil'], napalm: ['flame', 'lob'], thermo: ['lob'], wehr: ['rek'], speznas: ['eli', 'snk'], warhead: ['vol'], walze: ['zar', 'btr', 'lob', 'bab'],
   // Nunca Voltar
@@ -40,6 +40,7 @@ export function changedValues(k, u, faction, research, lang) {
   if (!a || !b) return out;
   const push = (key, x, y) => { if (x !== y) out.push([key, STAT[key][l], num(x), num(y)]); };
   for (const key of ['hp', 'dmg', 'range', 'speed']) if (a[key] && b[key]) push(key, Math.round(a[key]), Math.round(b[key]));
+  push('armorVal', a.armorVal ?? 0, b.armorVal ?? 0); // may start at 0
   if (a.dmg && a.cd && b.cd) push('rate', Math.round(10 / a.cd) / 10, Math.round(10 / b.cd) / 10);
   if (UNIT_CARDS.includes(u)) for (const [nm, price, unit] of [[T[lang === 'de' ? 'de' : 'en'].price, unitPrice, ' $'], ['Chips', unitChips, ''], [l ? 'Scrap' : 'Schrott', unitScrap, '']]) {
     const x = price(u, faction, without), y = price(u, faction, withIt);

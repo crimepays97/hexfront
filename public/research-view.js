@@ -3,16 +3,14 @@
 import { pinBtn } from './trade-win.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { statIcon } from './stat-icons.js';
-import { statSources, WEAPONS, UNITS, SCRAP, MINE } from './sim.js';
+import { statSources, statsFor, WEAPONS, UNITS, SCRAP, MINE, NAR, NARK, LAZ, SANIS } from './sim.js';
 import { TUN } from './tunnel.js';
-import { hpFactor } from './rt.js';
-import { cardName, RECRUIT } from './rt-cards.js';
+import { RT, hpFactor, chipRate, extortPer, oilMul, researchIncome } from './rt.js';
+import { cardName, unitChips, RECRUIT, REK } from './rt-cards.js';
 import { detailHtml, mountModel } from './research-detail.js';
 export { mountModel };
 
-/** Single research cards with their own picture: textures/research/card-<key>.jpg (add the key here together with the file). */
-const CARD_BG = new Set(['opec', 'lazarett', 'thermo']);
-import { BRANCHES, MAX_STUDY, NEEDS_BUILD, bonusHtml, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
+import { BRANCHES, MAX_STUDY, NEEDS_BUILD, bonusHtml, plainBonus, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
@@ -24,11 +22,22 @@ const T = {
 };
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
 
-/** Test of a short card (Bene 23.12.2026, V659): the unit the research changes and its changes as symbols, the words only on hover. Research -> unit card. */
-export const SYMBOL_CARDS = { schule: 'rsn', kav: 'gur', drill: 'gue', recruit: 'gue', recycling: 'gue', stuetz: 'tun', spreng: 'pkr' }; // the picture on the card (all three rebel columns, V663)
-const SYMBOL_PICS = { recruit: ['gue', 'rkt', 'tec', 'dhe'] }; // every unit is meant: four small pictures
-const SYMBOL_TITLE = { recruit: ['Alle Einheitenkarten', 'All unit cards'], recycling: ['Infanterie und Wracks', 'Infantry and wrecks'], spreng: ['Fahrzeugwracks', 'Vehicle wrecks'] };
-const STAT_NAME = { range: ['Reichweite', 'Range'], dmg: ['Schaden', 'Damage'], hp: ['Leben', 'Health'], speed: ['Tempo', 'Speed'], rate: ['Schüsse je Sekunde', 'Shots per second'] };
+/** Short cards (Bene 23.12.2026, V659; every tree since V672): the unit or building the research changes and its changes as symbols, the words only on hover. Research -> picture in /img/card/. */
+export const SYMBOL_CARDS = {
+  fabrik: 'chip-aegis', liefer: 'mas', lazarett: 'med', sanis: 'ak', combat: 'ak', javblock: 'jav',
+  schmier: 'hq-cartel', erpresserring: 'erp', konto: 'hq-cartel', fracht: 'smu', diy: 'uzi', westen: 'uzi', kuh: 'nar', killer: 'nar',
+  opec: 'oil-krasny', napalm: 'lob', thermo: 'lob', wehr: 'rek', speznas: 'eli',
+  schule: 'rsn', kav: 'gur', drill: 'gue', recruit: 'gue', recycling: 'gue', stuetz: 'tun', spreng: 'pkr',
+};
+/** More than one unit is meant: four small pictures, or two, one beside each of its two values. */
+const SYMBOL_PICS = { recruit: ['gue', 'rkt', 'tec', 'dhe'], liefer: ['jav', 'kol', 'mas', 'dar'], sanis: ['ak', 'gl', 'snp', 'jav'], westen: ['uzi', 'smu', 'erp', 'bik'], kuh: ['nar', 'bik'], napalm: ['flame', 'lob'], speznas: ['eli', 'snk'] };
+const SYMBOL_TITLE = {
+  recruit: ['Alle Einheitenkarten', 'All unit cards'], recycling: ['Infanterie und Wracks', 'Infantry and wrecks'], spreng: ['Fahrzeugwracks', 'Vehicle wrecks'],
+  fabrik: ['Chipfabrik', 'Chip factory'], liefer: ['Karten mit Mikrochips', 'Cards with microchips'], sanis: ['Infanterie', 'Infantry'],
+  schmier: ['Je gehaltenem Haus', 'Per held house'], konto: ['Zins auf den Kontostand', 'Interest on the balance'], westen: ['Hoodlum, Schmuggler, Erpresser, Biker', 'Hoodlum, smuggler, racketeer, biker'], kuh: ['Narco-Pickup und Biker', 'Narco pickup and biker'],
+  opec: ['Bohrturm', 'Oil derrick'], napalm: ['Scorcher und Lobster', 'Scorcher and Lobster'], speznas: ['Elitesoldat und Ochotnik', 'Elite soldier and Ochotnik'],
+};
+const STAT_NAME = { men: ['Mann je Karte', 'Men per card'], range: ['Reichweite', 'Range'], dmg: ['Schaden', 'Damage'], hp: ['Leben', 'Health'], speed: ['Tempo', 'Speed'], rate: ['Schüsse je Sekunde', 'Shots per second'] };
 
 /** What the research `k` changes on the soldier `unit`, from the values of the game: [symbol, short, before, after]. */
 export function symbolStats(k, unit, lang = 'de') {
@@ -38,12 +47,35 @@ export function symbolStats(k, unit, lang = 'de') {
   if (k === 'recycling') return [['scrap', `+${num(SCRAP.passive)}/s`, `${num(SCRAP.passive)}/s`, `${num(SCRAP.passive * 2)}/s`, ['Schrott je Infanterist', 'Scrap per infantryman']], ['veh', '+25 %', pct(100), pct(125), ['Schrott aus Wracks', 'Scrap from wrecks']]];
   if (k === 'stuetz') { const hp = UNITS.tun.hp, up = Math.round(hp * hpFactor({ stuetz: 1 }, { t: 'tun', card: 'tun' })); return [['hp', `+${num(up - hp)}`, hp, up, ['Leben Eingang', 'Entrance health']], ['speed', '+50 %', TUN.dig, TUN.dig * 1.5, ['Graben je Sekunde', 'Dug per second']]]; }
   if (k === 'spreng') return [['dmg', num(MINE.dm), null, MINE.dm, ['Schaden, einmal je Wrack', 'Damage, once per wreck']], ['splash', num(MINE.r), null, MINE.r, ['Auslöser und Radius', 'Trigger and radius']]];
+  // what stands for itself: read from the same functions the game plays by
+  const res = { research: [{ [k]: true }] }, more = (x) => `+${pct(Math.round((x - 1) * 100))}`, plus = (n) => `+${num(n)}`;
+  const rise = (key, x, name, label) => [key, label ?? more(x), pct(100), pct(Math.round(x * 100)), name];
+  if (k === 'fabrik') { const b = { chipLv: [1], factions: ['aegis'] }; return [rise('chips', chipRate({ ...b, ...res }, 0) / chipRate({ ...b, research: [{}] }, 0), ['Chips je Sekunde', 'Chips per second'])]; }
+  if (k === 'liefer') { const x = unitChips('bmb', 'aegis', res.research[0]) / unitChips('bmb', 'aegis', {}), off = Math.round((1 - x) * 100); return [['chips', `−${pct(off)}`, pct(100), pct(100 - off), ['Chips je Karte', 'Chips per card']]]; }
+  if (k === 'lazarett') { const d = UNITS.med; return [['heal', `+${num(d.heal * (LAZ.heal - 1))}/s`, `${num(d.heal)}/s`, `${num(d.heal * LAZ.heal)}/s`, ['Heilung', 'Healing']], ['range', plus(LAZ.range), d.r, d.r + LAZ.range]]; }
+  if (k === 'sanis') return [['heal', `+${num(SANIS.hp)}/s`, null, `${num(SANIS.hp)}/s`, ['Leben zurück', 'Health back']], ['cd', `${num(SANIS.ticks / 60)} s`, null, `${num(SANIS.ticks / 60)} s`, ['ohne Treffer', 'without a hit']]];
+  if (k === 'schmier') { const at = (n) => researchIncome({ ...res, hz: { n: [n, 0] }, money: [0] }, 0); return [['house', `+${num(at(1))}/s`, null, `${num(at(1))} $/s`, ['Je gehaltenem Haus', 'Per held house']], ['cap', `${num(at(1e4))}/s`, null, `${num(at(1e4))} $/s`, ['Höchstens', 'At most']]]; }
+  if (k === 'konto') { const at = (m) => researchIncome({ ...res, money: [m] }, 0), share = `${num(at(1e4) / 100)} %`; return [['money', `+${share}`, null, `${share}/s`, ['Zins je Sekunde', 'Interest per second']], ['cap', `${num(at(1e12))}/s`, null, `${num(at(1e12))} $/s`, ['Höchstens', 'At most']]]; }
+  if (k === 'erpresserring') { const was = extortPer({ research: [{}] }, 0), now = extortPer(res, 0); return [['money', `+${num(now - was)}/s`, `${num(was)} $/s`, `${num(now)} $/s`, ['Je Erpresser', 'Per racketeer']]]; }
+  if (k === 'fracht') { const now = RT.shardValue * 1.5, s = WEAPONS.smu.s, up = statSources().RSTAT.smu.find(([r]) => r === k)[1].s; return [rise('money', now / RT.shardValue, ['Wert je Splitter', 'Value per shard']), ['speed', plus(up), s, s + up]]; }
+  if (k === 'westen') return [rise('hp', hpFactor({ westen: 1 }, { card: 'uzi' }), ['Leben', 'Health'])];
+  if (k === 'kuh') return ['nar', 'bik'].map((u) => { const hp = u === 'nar' ? UNITS.nar.hp : UNITS.bik.hp, x = hpFactor({ kuh: 1 }, { card: u }); return ['hp', more(x), hp, Math.round(hp * x), [`Leben ${cardName(u, 'de')}`, `Health ${cardName(u, 'en')}`]]; });
+  if (k === 'killer') { const x = (NARK.d / NARK.cd) / (NAR.d / NAR.cd); return [['dmg', more(x), pct(100), pct(Math.round(x * 100)), ['Feuerkraft (Sicarios an Bord)', 'Firepower (Sicarios aboard)']], ['range', plus(NARK.r - NAR.r), NAR.r, NARK.r]]; }
+  if (k === 'opec') { const b = { workers: [0], fac: [{}] }; return [rise('oil', oilMul({ ...b, ...res }, 0), ['Ölförderung', 'Oil output'])]; }
+  if (k === 'napalm') return [rise('dmg', statsFor(res, { t: 'lob', team: 0 }).d / UNITS.lob.d, ['Schaden', 'Damage'])];
+  if (k === 'thermo') { const a = UNITS.lob, b = statsFor(res, { t: 'lob', team: 0 }); return [['dmg', pct(Math.round(b.splash * 100)), pct(Math.round(a.splash * 100)), pct(Math.round(b.splash * 100)), ['Splash-Schaden', 'Splash damage']], ['splash', plus(b.blast - a.blast), a.blast, b.blast, ['Splash-Radius', 'Splash radius']]]; }
+  if (k === 'wehr') return [['men', plus(REK.offWehr.length - REK.off.length), REK.off.length, REK.offWehr.length]];
+  if (k === 'speznas') {
+    const row = (u) => statSources().RSTAT[u].find(([r]) => r === k)[1].set, salvo = row('eli').salvo, cd = row('snk').cd, secs = (n) => `${num(n)} s`;
+    return [['rate', more(salvo / WEAPONS.eli.salvo), WEAPONS.eli.salvo, salvo, ['Schüsse je Salve (Elite)', 'Shots per burst (elite)']], ['reload', `−${secs(WEAPONS.snk.cd - cd)}`, secs(WEAPONS.snk.cd), secs(cd), ['Nachladen (Ochotnik)', 'Reload (Ochotnik)']]];
+  }
   const base = WEAPONS[unit], rs = statSources().RSTAT[unit]?.find(([r]) => r === k)?.[1] ?? {}, hp = hpFactor({ [k]: 1 }, { card: unit }), out = [];
   const add = (key, after, was, pct) => out.push([key, pct ? `+${Math.round((after / was - 1) * 100)} %` : `+${Math.round(after - was)}`, Math.round(was), Math.round(after)]);
   if (hp > 1) add('hp', base.hp * hp, base.hp, false);
   if (rs.r) add('range', base.r + rs.r, base.r, false);
   if (rs.dm) add('dmg', base.d * rs.dm, base.d, true);
   if (rs.sm) add('speed', base.s * rs.sm, base.s, true);
+  if (rs.s) add('speed', base.s + rs.s, base.s, false);
   if (rs.cdm) out.push(['rate', `+${Math.round((1 / rs.cdm - 1) * 100)} %`, Math.round(10 / base.cd) / 10, Math.round(10 / (base.cd * rs.cdm)) / 10]); // fire rate: shots per second, one decimal
   return out;
 }
@@ -51,10 +83,10 @@ export function symbolStats(k, unit, lang = 'de') {
 function symbolHtml(nd, ctx, t, st, note) {
   const l = ctx.lang === 'de' ? 0 : 1, unit = SYMBOL_CARDS[nd.k], stats = symbolStats(nd.k, unit, ctx.lang), num = (n) => (typeof n === 'string' ? n : n.toLocaleString(l ? 'en-US' : 'de-DE')), secs = researchTime(nd.k, ctx.faction) / 60;
   const pics = SYMBOL_PICS[nd.k], pic = (u) => `background-image:url(/img/card/${u}.webp)`;
-  const face = pics ? `<span class="rv-unit rv-unit4">${pics.map((u) => `<i style="${pic(u)}"></i>`).join('')}</span>` : `<span class="rv-unit" style="${pic(unit)}"></span>`;
+  const face = pics ? `<span class="rv-unit rv-unit${pics.length}">${pics.map((u) => `<i style="${pic(u)}"></i>`).join('')}</span>` : `<span class="rv-unit" style="${pic(unit)}"></span>`;
   const card = `<span class="rv-sym">${face}<span class="rv-stats">${stats.map(([key, short]) => `<span class="rv-stat">${statIcon(key, 21)}<em>${short}</em></span>`).join('')}</span></span>`;
   const more = `<span class="rv-more" aria-hidden="true"><strong>${esc(SYMBOL_TITLE[nd.k]?.[l] ?? cardName(unit, l ? 'en' : 'de'))}</strong>${stats.map(([key, , was, now, name]) => `<span>${statIcon(key, 14)}${(name ?? STAT_NAME[key])[l]}<em>${was === null ? num(now) : `${num(was)} → ${num(now)}`}</em></span>`).join('')}<span>${l ? 'Research time' : 'Forschungszeit'}<em>${secs} s</em></span>${note ? `<small>${esc(note)}</small>` : ''}</span>`;
-  return { card, more, label: `${nd.nm[l]}: ${nd.wh[l].replace(/\n/g, ', ')}` };
+  return { card, more, label: `${nd.nm[l]}: ${plainBonus(nd.wh[l]).replace(/\n/g, ', ')}` };
 }
 
 /** State of one node: done | busy | fork | req | air | nolab | poor | ready. */
@@ -79,7 +111,7 @@ function nodeHtml(nd, ctx, t) {
   const bk = buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 }); // which building the research needs at all ('' none); met: it stands in a match (the main menu has no match: no mark)
   const bm = bk && (!ctx.live ? '' : buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }) ? 'no' : 'ok');
   const bi = bk ? `<i class="${bm === 'ok' ? 'ok' : ''}">${bm === 'ok' ? '✓ ' : bm === 'no' ? '○ ' : ''}${esc(t.bld[bk](NEEDS_BUILD[nd.k][1]))}</i>` : '';
-  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}${sym ? ' rv-symc' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : CARD_BG.has(nd.k) ? ` style="--cbg:url(/textures/research/card-${nd.k}.jpg)"` : ''} data-act="open:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}" ${sym ? `aria-label="${esc(sym.label)}"` : `title="${esc(nd.wh[l])}"`}>` +
+  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}${sym ? ' rv-symc' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : ''} data-act="open:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}" ${sym ? `aria-label="${esc(sym.label)}"` : `title="${esc(nd.wh[l])}"`}>` +
     `${nd.fork ? `<span class="rv-tier"><em>${t.tier[nd.t - 1]}</em></span>` : ''}` +
     `<b>${esc(nd.nm[l])}</b>${sym ? sym.card : `<span class="rv-what">${bonusHtml(nd.wh[l])}</span>`}` +
     (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`) +
@@ -108,7 +140,7 @@ export function researchTree(ctx) {
   const heads = brs.map(([, de, en], i) => `<h4 style="grid-column:${i + 2};grid-row:1"><b>${esc(l ? en : de)}</b></h4>`).join('');
   const tiers = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all'));
   const tierCells = tiers.map((tier, ti) => (ti ? '' : `<div class="rv-tl" style="grid-column:1;grid-row:2 / span ${tiers.length}"><b>${t.tier[tier - 1]}</b></div>`) + brs.map(([id], i) => `<div class="rv-cell rv-cell-${id}" style="grid-column:${i + 2};grid-row:${ti + 2}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
-  const nTiers = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).length, colBg = brs.map((_, i) => `<div class="rv-colbg rv-colbg${i % 2} rv-bg-${brs[i][0]}" style="grid-column:${i + 2};grid-row:1 / span ${nTiers + 1};--bg:url(/textures/research/${brs[i][0]}.jpg)"></div>`).join('');
+  const nTiers = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).length, colBg = brs.map((_, i) => `<div class="rv-colbg rv-colbg${i % 2} rv-bg-${brs[i][0]}" style="grid-column:${i + 2};grid-row:1 / span ${nTiers + 1};--bg:url(/textures/research/${ctx.faction === 'freedom' ? '' : ctx.faction}${brs[i][0]}.jpg)"></div>`).join('');
   const open = ctx.open ? all.find((nd) => nd.k === ctx.open) : null, col = open && !open.fork ? brs.findIndex(([id]) => id === open.br) : -1;
   const inCol = col >= 0 ? openHtml(open, ctx, t, brs, `grid-column:${col + 2};grid-row:1 / span ${nTiers + 1}`, '') : '';
   const rows = `<section class="rv-tree${inCol ? ' rv-open' : ''}" data-fac="${ctx.faction}" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${colBg}${heads}${tierCells}${inCol}</section>`;
@@ -150,7 +182,8 @@ export function drawLines(root) {
     }
     if (n.dataset.fork && n.dataset.k < n.dataset.fork) { const o = el(n.dataset.fork); if (o) { const nr = n.getBoundingClientRect(), orr = o.getBoundingClientRect(); if (Math.abs(nr.left - orr.left) < 4) { const [x0, y0] = at(n, 'l'), [x1, y1] = at(o, 'l'); fk += `<path d="M${x0},${y0} C${x0 - 30},${y0} ${x1 - 30},${y1} ${x1},${y1}" class="fk"/>`; } else { const [a, c] = nr.left < orr.left ? [n, o] : [o, n], [x0, y0] = at(a, 'r'), [x1, y1] = at(c, 'l'), mx = (x0 + x1) / 2; fk += `<path d="M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1}" class="fk"/>`; } } }
   }
-  svg.setAttribute('width', body.scrollWidth); svg.setAttribute('height', body.scrollHeight);
+  svg.setAttribute('width', 0); svg.setAttribute('height', 0); /* measure without the old lines; one px less, or a fractional width keeps a sideways scrollbar alive */
+  svg.setAttribute('width', body.scrollWidth - 1); svg.setAttribute('height', body.scrollHeight);
   svg.innerHTML = d + fk;
   /* hovering a decision card lights up the lines that lead to it */
   for (const n of body.querySelectorAll('.rv-fork-box .rv-n')) {

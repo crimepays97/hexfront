@@ -1,6 +1,6 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { statsFor, FORT_KINDS, FORT_LV, FORT_STATS, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, penOf, GUNSHIP, NUKE } from './sim.js';
+import { statsFor, FORT_KINDS, FORT_LV, FORT_STATS, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
 import { statIcon, statTag } from './stat-icons.js';
 import { cardName, cardPrice, chipPrice, unitChips, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
@@ -27,7 +27,7 @@ export function cardStats(key, research = {}, faction, level = 1) { // level: of
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   s.hp *= facMods(faction).hp;
   s.penVal = penOf(key); // Durchschlag: cancels that much Panzerung of the target (Bene 23.12.2026)
-  s.armorVal = armorOf(key); // armour is taken off every hit (tier II 5, III 10, IV 20; at least 1 damage gets through); no research or faction changes it
+  s.armorVal = armorOf(key) + paxArmor(research, key); // armour is taken off every hit (tier II 5, III 10, IV 20; at least 1 damage gets through); only Pax Mafiosa adds to it
   return s;
 }
 
@@ -208,7 +208,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   // a row of one of the card's own numbers, with the base value behind it when something changed it
   const up = (label, k, unit = '') => row(label, `${fmt(s[k], l)}${unit}`, `${fmt(base[k], l)}${unit}`, k, k);
   const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen', 'penVal');
-  const armor = () => row(t.armor, fmt(s.armorVal, l), undefined, 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
+  const armor = () => row(t.armor, fmt(s.armorVal, l), fmt(base.armorVal, l), 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Eine Bombe auf das angeklickte Gebiet, trifft alles im Zielkreis.` : `One bomb on the clicked area, hits everything in the target circle.`}</div>` + splash;
   if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet 50 % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field without fog. ${RT.gunCool / 60} s cooldown, every further use costs 50 % more.`}</div>`;
   if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis ${NUKE.r}, auch Eigenes. Die Druckwelle (${NUKE.wave.r}) trifft jede Einheit für ${NUKE.wave.dmg} Schaden. Nur einmal je Spiel.` : `After ${NUKE.delay} s it destroys everything within ${NUKE.r}, your own units too. The blast wave (${NUKE.wave.r}) hits every unit for ${NUKE.wave.dmg} damage. Only once per match.`}</div>`;

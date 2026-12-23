@@ -154,6 +154,11 @@ for (const k in PANZERUNG) UNITS[k].pz = PANZERUNG[k];
 /** Armour of a soldier by weapon (Bene 23.12.2026): the Sicario takes 1 point less per hit. */
 export const WEAPON_PZ = { sic: 1 };
 export const armorOf = (t) => UNITS[t]?.pz ?? WEAPON_PZ[t] ?? 0;
+/** Pax Mafiosa (Bene 24.12.2026, V672): every unit of its side has PAX_ARMOR more Panzerung. Emplacements and buildings are no units (the AI's choice). t: unit type or card key. */
+export const PAX_ARMOR = 5;
+/** Field hospital (medic truck: healing x, range +) and combat medics (HP/s after `ticks` without a hit); the research cards read them. */
+export const LAZ = { heal: 1.5, range: 100 }, SANIS = { hp: 3, ticks: 300 };
+export const paxArmor = (research, t) => (research?.pax && !UNITS[t]?.immobile && !UNITS[t]?.bld ? PAX_ARMOR : 0);
 /** Durchschlag (Bene 23.12.2026): the counterpart of Panzerung. A hit of a unit with `pen` takes only max(0, Panzerung - pen) off its damage, so 5 pen cancels 5 armour completely.
  *  Every unit has a value (`UNITS[k].pen`): Tier I and II 0, Tier III 10, Tier IV 20 (TIER in rt-cards.js; a test checks the two agree). The AI's choices: tactic strikes (air strike, gunship, nuke) and
  *  emplacements are no units with a tier = 0; a bomb counts as its bomber's. Shown on the card as `penVal` (`cardStats`). */
@@ -1230,7 +1235,7 @@ function researchHit(b, o, amount, src) {
 function damage(b, o, amount, src, raw) {
   if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return;
   if (b.research) amount = researchHit(b, o, amount, src);
-  let pz = raw ? 0 : UNITS[o.t].pz ?? WEAPON_PZ[o.w];
+  let pz = raw ? 0 : (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t);
   if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
@@ -1240,20 +1245,7 @@ function damage(b, o, amount, src, raw) {
   if (o.t === "bsv" && o.cargo && typeof src === "number" && !(o.hb ??= []).includes(src)) o.hb.push(src); // who shot the boss's car (they learn where he went)
   if (o.hp <= 0) o.killer = src; // a unit's id or the name of a tactic (kills pay nothing since Bene 18.12.2026)
   if (o.hp <= 0) s.kills += 1 + (o.crew?.length ?? 0);
-  if (o.hp <= 0 && typeof src === "number") hoodlumKill(b, src);
 }
-/** Pax Mafiosa (Bene 19.12.2026): a Hoodlum who fires the killing shot counts it; after HOOD_KILLS kills he rises to a Sicario (full health, his life timer restarts). u.lv: the tick of the level-up (the picture). */
-export const HOOD_KILLS = 3;
-function hoodlumKill(b, id) {
-  const u = b.units.find((x) => x.id === id);
-  if (!u || u.dead || u.t !== "sol" || u.w !== "uzi" || !b.research?.[own(u)]?.pax) return;
-  u.vk = (u.vk ?? 0) + 1;
-  if (u.vk < HOOD_KILLS) return;
-  u.vk = 0; u.w = "sic"; u.lv = b.tick;
-  u.mh = statsOf("sol", "sic").hp * (b.fac?.[own(u)]?.hp ?? 1) * (u.rf ?? 1); u.hp = u.mh;
-  if (u.born !== undefined) u.born = b.tick; // the despawn timer starts anew
-}
-
 /** A player's order; ignored if the unit can no longer follow it. */
 function command(b, c, ev) {
   const u = b.units.find((o) => o.id === c.id && o.team === c.team);
@@ -2284,8 +2276,8 @@ function supportStep(b, u, d, fast, dt) {
  *  Never stacked: with several ambulances in reach a unit gets the 20 once (`u.hlt` marks the tick, the client draws from it). */
 function healStep(b, dt) {
   for (const u of b.units) { // Kampfsanitäter: infantry that has not been hit for 5 s regenerates 3 HP/s
-    if (u.t !== "sol" || u.dead || u.home || u.hp >= u.mh || u.hp <= 0 || !b.research?.[own(u)]?.sanis || b.tick - (u.ht ?? -1e9) < 300) continue;
-    u.hp = Math.min(u.mh, u.hp + 3 * dt);
+    if (u.t !== "sol" || u.dead || u.home || u.hp >= u.mh || u.hp <= 0 || !b.research?.[own(u)]?.sanis || b.tick - (u.ht ?? -1e9) < SANIS.ticks) continue;
+    u.hp = Math.min(u.mh, u.hp + SANIS.hp * dt);
   }
   for (const m of b.units) {
     const d = UNITS[m.t];
@@ -2293,8 +2285,8 @@ function healStep(b, dt) {
     for (const u of b.units) {
       if (u === m || u.team !== m.team || u.dead || u.home || u.hp <= 0 || u.cons > 0 || u.empty || u.hlt === b.tick) continue;
       const lz = b.research?.[own(m)]?.lazarett; // Feldlazarett: half as much again (30 instead of 20 HP/s), range +100
-      if (u.hp >= u.mh || len(u.x - m.x, u.y - m.y) > d.r + (lz ? 100 : 0)) continue;
-      u.hp = Math.min(u.mh, u.hp + d.heal * (lz ? 1.5 : 1) * dt);
+      if (u.hp >= u.mh || len(u.x - m.x, u.y - m.y) > d.r + (lz ? LAZ.range : 0)) continue;
+      u.hp = Math.min(u.mh, u.hp + d.heal * (lz ? LAZ.heal : 1) * dt);
       u.hlt = b.tick;
     }
   }

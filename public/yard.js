@@ -3,7 +3,7 @@
 import { facMods } from './factions.js';
 import { RT, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
-import { RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
+import { plainBonus, RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
 import { esc, num, priceK, sceneArt, usdMark } from './hotbar.js';
 import { tradeWindow, pctOf, sellPlan, pinBtn } from './trade-win.js';
 
@@ -15,7 +15,7 @@ const T = {
     out: (n) => `Output ${n} oil/s`, use: (n) => `Demand ${n} oil/s`, up: (n) => `Upgrade to level ${n}`, chipOut: (n) => `Output ${n} microchips/s`, chipHave: (n) => `Stock ${n}`, max: 'Fully upgraded', sell: (n) => `Sell ${n} oil`, all: 'Sell all', close: 'Close', later: 'What it does comes later.',
     air: 'Airfield', airWhat: 'Air units 5 % cheaper per level. The Nordstar lands here to reload. Without a free place it circles until one is free.', places: (n, m) => `${n} of ${m} landing places`, place: 'Build a landing place', gnss: 'GNSS satellite licence', gnssWhat: 'Lifts the fog of war over the enemy half while it runs.', gnssBuy: (n) => `Buy licence · ${n} $/s`, gnssStop: 'Cancel licence', gnssOn: 'Active: the enemy half is revealed.' },
 };
-for (const k of RESEARCH_KEYS) { const nd = nodeOf(k, undefined); T.de.res[k] = [nd.nm[0], nd.wh[0]]; T.en.res[k] = [nd.nm[1], nd.wh[1]]; } // the names and texts of every research come from the trees (research-tree.js)
+for (const k of RESEARCH_KEYS) { const nd = nodeOf(k, undefined); T.de.res[k] = [nd.nm[0], plainBonus(nd.wh[0])]; T.en.res[k] = [nd.nm[1], plainBonus(nd.wh[1])]; } // the names and texts of every research come from the trees (research-tree.js)
 export const yardText = (lang) => (lang === 'de' ? T.de : T.en);
 const dec2 = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de' : 'en');

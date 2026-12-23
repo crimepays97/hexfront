@@ -83,7 +83,6 @@ sim.CAMO.wert | Heckenschütze wieder getarnt nach (Sekunden ohne Schuss) | snip
 sim.CLEANUP_SECONDS.wert | Zeit zum Zerstören verlassener Fahrzeuge am Ende (Sekunden) | time to destroy abandoned vehicles (seconds)
 sim.EXT.rate | Schutzgeld je Erpresser und Sekunde ($) | protection money per racketeer and second ($)
 sim.FOG_SIGHT.wert | Sichtweite im Nebel ohne GNSS (mal Reichweite) | fog clearing without GNSS (times range)
-sim.HOOD_KILLS.wert | Abschüsse, bis der Hoodlum zum Sicario wird | kills until a hoodlum becomes a sicario
 sim.MARCH_ADD.wert | Zusatz-Tempo fern vom Gegner | extra speed far from the enemy
 sim.MARCH_ADD_TOWN.wert | Zusatz-Tempo in der Stadt (Fahrzeuge) | extra speed in town (vehicles)
 sim.MARCH_ADD_TOWN_SOL.wert | Zusatz-Tempo in der Stadt (Soldaten) | extra speed in town (soldiers)

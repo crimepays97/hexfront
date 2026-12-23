@@ -1,9 +1,13 @@
-// The cards of the rebel research tree show the unit and symbols instead of text (Bene 23.12.2026, two cards as a test in V659, all three columns in V663).
+// The research cards show the unit and symbols instead of text (Bene 23.12.2026: Nunca Voltar, V659 to V663; every faction since V672).
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { researchTree, symbolStats, SYMBOL_CARDS } from "../public/research-view.js";
+import { existsSync } from "node:fs";
+// @ts-ignore
+import { nodesOf } from "../public/research-tree.js";
 
-const html = (lang: string) => researchTree({ lang, faction: "freedom", research: {}, study: {}, money: 9e6, live: true });
+const FACS = ["aegis", "cartel", "krasny", "freedom"];
+const html = (lang: string, faction = "freedom") => researchTree({ lang, faction, research: {}, study: {}, money: 9e6, live: true });
 
 describe("research cards with symbols", () => {
   it("takes its numbers from the values of the game", () => {
@@ -20,7 +24,10 @@ describe("research cards with symbols", () => {
   });
   it("shows the unit and the symbols, the words only in the hover window", () => {
     const de = html("de");
-    for (const unit of Object.values(SYMBOL_CARDS)) expect(de).toContain(`/img/card/${unit}.webp`);
+    for (const f of FACS) for (const nd of nodesOf(f).filter((x: any) => !x.fork && !x.hide)) {
+      expect(SYMBOL_CARDS[nd.k], `${f} ${nd.k}`).toBeTruthy();
+      expect(existsSync(`public/img/card/${SYMBOL_CARDS[nd.k]}.webp`)).toBe(true);
+    }
     const card = de.slice(de.indexOf('data-k="schule"'), de.indexOf("</button>", de.indexOf('data-k="schule"')));
     expect(card).not.toContain("rv-what");
     expect(card.slice(0, card.indexOf('class="rv-more"'))).not.toContain(">Reichweite<");
@@ -28,7 +35,25 @@ describe("research cards with symbols", () => {
     expect(html("en")).toContain("1,200 → 1,300");
   });
   it("leaves the two cards of the decision with their words", () => {
-    expect((html("de").match(/rv-symc/g) || []).length).toBe(7);
-    expect(html("de")).toContain("rv-what");
+    for (const f of FACS) {
+      expect((html("de", f).match(/rv-symc/g) || []).length, f).toBe(nodesOf(f).filter((x: any) => !x.fork && !x.hide).length);
+      expect(html("de", f)).toContain("rv-what");
+    }
+  });
+  it("reads the numbers of the other three trees from the game", () => {
+    const short = (k: string) => symbolStats(k, SYMBOL_CARDS[k]).map((r: any) => [r[0], r[1]]);
+    const want: Record<string, string[][]> = {
+      fabrik: [["chips", "+30 %"]], liefer: [["chips", "−15 %"]], lazarett: [["heal", "+10/s"], ["range", "+100"]], sanis: [["heal", "+3/s"], ["cd", "5 s"]], combat: [["range", "+100"], ["speed", "+10"]], javblock: [["range", "+150"], ["dmg", "+25 %"]],
+      schmier: [["house", "+60/s"], ["cap", "3.000/s"]], erpresserring: [["money", "+100/s"]], konto: [["money", "+0,15 %"], ["cap", "2.000/s"]], fracht: [["money", "+50 %"], ["speed", "+10"]], killer: [["dmg", "+20 %"], ["range", "+100"]], diy: [["rate", "+20 %"]], westen: [["hp", "+30 %"]], kuh: [["hp", "+35 %"], ["hp", "+25 %"]],
+      opec: [["oil", "+50 %"]], napalm: [["dmg", "+25 %"]], thermo: [["dmg", "80 %"], ["splash", "+30"]], wehr: [["men", "+1"]], speznas: [["rate", "+33 %"], ["reload", "−1 s"]],
+    };
+    for (const [k, rows] of Object.entries(want)) expect(short(k), k).toEqual(rows);
+  });
+  it("gives every faction its own pictures behind the columns and on the two big cards", () => {
+    for (const f of FACS) {
+      const h = html("de", f), pics = [...h.matchAll(/url\((\/textures\/research\/[^)]+)\)/g)].map((m) => m[1]);
+      expect(pics.length, f).toBeGreaterThanOrEqual(5);
+      for (const p of pics) expect(existsSync(`public${p}`), p).toBe(true);
+    }
   });
 });

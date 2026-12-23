@@ -2,6 +2,7 @@
 // Every faction has its own tree of three tiers (I needs nothing, II needs tier I of its branch, III needs what `req` names); in each tree two tier-III tops are a fork:
 // only one of them can be researched (final). No research is shared between factions any more (Bene 19.12.2026); COMMON only holds the hidden radio research (satellite station). AURORA has only the common ones until it has units of its own.
 // The numbers are the concept's start values, not balanced yet. Effects sit in sim.js (statsFor, hpFactor), rt.js (income, oil, limits) and houses.js.
+import { statIcon } from './stat-icons.js';
 const n = (k, br, t, c, req, nm, wh, fork, extra) => ({ k, br, t, c, req, nm, wh, fork, ...extra });
 
 /** Open to every faction (Bene 19.12.2026: only the hidden radio research is left). `not`: factions that cannot use it. t = tier (research time 20 / 30 / 45 s). */
@@ -34,7 +35,7 @@ export const TREES = {
     n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Erpresser kassieren 350 statt 250 $/s.', 'Racketeers collect 350 instead of 250 $/s.']),
     n('konto', 'hoard', 1, 500_000, [], ['Schwarzgeld-Konto', 'Black money account'], ['Zins: +0,15 % des Kontostands pro Sekunde\nHöchstens +2.000 $/s', 'Interest: +0.15 % of the balance per second\nAt most +2,000 $/s']),
     n('fracht', 'hoard', 2, 300_000, ['konto'], ['Doppelte Fracht', 'Double freight'], ['Diamantensplitter der Schmuggler 50 % mehr wert (15.000 statt 10.000 $)\nSchmuggler +10 Tempo', "The smugglers' diamond shards are worth 50 % more (15,000 instead of 10,000)\nSmuggler +10 speed"]),
-    n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto', 'killer'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Bestell-Limit +5 Plätze\nErpresser 500 $/s\nSchmiergeld +100 $/s je Haus\nZins bis +3.000 $/s\nHoodlums steigen nach drei Kills zum Sicario auf (Lebenszeit beginnt neu)', 'Deployment limit +5 places\nRacketeers 500 $/s\nBribes +100 $/s per house\nInterest up to +3,000 $/s\nHoodlums rise to Sicarios after three kills (life timer restarts)'], 'top'),
+    n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto', 'killer'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Bestell-Limit +5 Plätze\nZins bis +3.000 $/s\nAlle Einheiten: {Panzerung} +5', 'Deployment limit +5 places\nInterest up to +3,000 $/s\nAll units: {Armor} +5'], 'top'),
     n('killer', 'veh', 2, 750_000, ['kuh'], ['Auftragskillernetz', 'Hitman network'], ['Narco-Pickup ist mit Sicarios statt Hoodlums besetzt\n+20 % Feuerkraft\nReichweite 650 → 750', 'Narco pickup is crewed by Sicarios instead of Hoodlums\n+20 % firepower\nRange 650 → 750']),
     n('diy', 'fight', 1, 250_000, [], ['Handfeuerwaffen DIY', 'DIY firearms'], ['Hoodlum +20 % Feuerrate.', 'Hoodlum +20 % fire rate.']),
     n('westen', 'fight', 2, 300_000, ['diy'], ['Schwarzmarkt-Westen', 'Black market vests'], ['Hoodlum, Schmuggler, Erpresser und Biker +30 % Leben.', 'Hoodlum, smuggler, racketeer and biker +30 % health.']),
@@ -64,7 +65,9 @@ export const TREES = {
 };
 
 /** The text of a research as HTML: one line per bonus (the texts hold \n between the bonuses; Bene 19.12.2026), every line its own block. */
-export const bonusHtml = (s) => String(s).split('\n').map((x) => `<span class="rv-li">${x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`).join('');
+export const bonusHtml = (s) => String(s).split('\n').map((x) => `<span class="rv-li">${x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{([^}]*)\}/g, (_, w) => `<i class="rv-ic" title="${w}">${statIcon('armor', 14)}</i>`)}</span>`).join('');
+/** The same text where only words can stand: {Panzerung} is read as the word. */
+export const plainBonus = (s) => String(s).replace(/\{([^}]*)\}/g, '$1');
 const ALL = new Map(); // key -> the node as the concept lists it for a faction without an override
 for (const nd of COMMON) ALL.set(nd.k, nd);
 for (const list of Object.values(TREES)) for (const nd of list) if (!ALL.has(nd.k)) ALL.set(nd.k, nd);

@@ -935,11 +935,11 @@ export function researchIncome(b, team) {
   if (!r) return 0;
   let m = 0;
   const held = b.hz?.n?.[sideOf(team)] ?? 0;
-  if (r.schmier) m += Math.min(3000, held * (r.pax ? 160 : 60)); // Schmiergeld-Netz: 60 per house (100 more with Pax Mafiosa)
+  if (r.schmier) m += Math.min(3000, held * 60); // Schmiergeld-Netz: 60 per house
   if (r.konto) m += Math.min(r.pax ? 3000 : 2000, Math.max(0, b.money[team]) * 0.0015); // Schwarzgeld-Konto: 0.15 % of the balance per second
   return m;
 }
-export const extortPer = (b, team) => (b.research?.[team]?.pax ? 500 : b.research?.[team]?.erpresserring ? 350 : EXT.rate);
+export const extortPer = (b, team) => (b.research?.[team]?.erpresserring ? 350 : EXT.rate);
 export const bossIncome = (b, team) => BOSS.income;
 export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + b.oilLv[team] * (b.fac?.[team]?.oilMoney ?? 0) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
