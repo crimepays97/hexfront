@@ -176,6 +176,8 @@ export default {
 
     // Sound page /sound and the saved sound levels (package docs/packages/sound-mixer.md). The page exists on the test system only
     // (STAGING=1, accounts in ADMIN_UIDS); on live it is a 404 and the levels route answers with 0 dB for everything.
+    // The paths must also be listed in "run_worker_first" (wrangler.jsonc), otherwise live serves the files straight from ./public.
+    if (env.STAGING !== "1" && url.pathname.startsWith("/sound-page")) return new Response("Not found", { status: 404 });
     if (url.pathname === "/sound" || url.pathname === "/sound.html" || url.pathname === "/sound-page.html") {
       if (env.STAGING !== "1") return new Response("Not found", { status: 404 });
       const user = await userOf(request, env);
