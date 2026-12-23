@@ -415,6 +415,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Hilfseinheiten tragen oben links auf der Karte einen Schraubenschlüssel (`TOOL_UNITS`, `toolMark` in `hotbar.js`; bisher nur der Tunnelgräber). Eine neue Hilfseinheit gehört dort hinein.
 - Karten von La Familia: statt der Hacienda ein ruhiger Strand in Miami-Pastell bei Tag, nie die Wüste (`shore` in `card-defs.js`; ersetzt die Angaben bei V587 zu den Karten). Scharf, ohne Weichzeichner und ohne Umrandung (Bene: „nicht so mit umrandung“). Die Fraktionswahl zeigt weiter die Hacienda. Strand und Farben von der KI gewählt.
 
+## Anstrich der Fahrzeuge von Krasny Vektor (Bene 23.12.2026, V635; gilt vor älteren Angaben)
+
+- BTR-97 und Tigr dunkel anthrazit, Zar, K2-Volga und Babushka in entsättigtem Olivgrün (muss sich vom Sandton von Terra Firma und vom Tannengrün von La Familia abheben), Vostok-7 schwarz. Die Farben stehen ohne `sand()` (keine Sand-Aufhellung mehr) in `model-{btr,tigr,zar,volga,babushka,vostok}.js`. Genaue Töne von der KI gewählt.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

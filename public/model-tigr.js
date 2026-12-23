@@ -3,12 +3,12 @@
 // roof hatch. The hatch ring, gunner and gun turn to the target (tg), the gun kicks (bg).
 // Units: field units as in model-btr.js, x forward, y sideways, z height, drawn at SIZE.
 import * as THREE from 'three';
-import { parts, wheelSet, PAL, sand } from './model-parts.js';
+import { parts, wheelSet, PAL } from './model-parts.js';
 import { commander } from './model-tank.js';
 import { PERF } from './perf.js';
 
-const HULL = sand('#8b9180', 0.5), HULL_L = sand('#9da28f', 0.5), HULL_D = sand('#6a705f', 0.5), CAMO = sand('#4b5045', 0.5), DARK = '#2b2d28', BLACK = '#151617', RUB = '#242426';
-const GLASS = '#31434a', LAMP = '#ffe7b0', AMBER = '#d98a2a', TAN = '#b9a67e', SKIN = '#c99a78', BOX = '#4d5436';
+const HULL = '#2b3035', HULL_L = '#373d44', HULL_D = '#1f2327', CAMO = '#252a30' /* anthracite (Bene 23.12.2026) */, DARK = '#22262a', BLACK = '#151617', RUB = '#242426';
+const GLASS = '#31434a', LAMP = '#ffe7b0', AMBER = '#d98a2a', TAN = '#b9a67e', SKIN = '#c99a78', BOX = '#3f464e';
 const SIZE = 0.52, both = [-1, 1], OX = -4;
 
 export function buildTigr({ g, mat, S, sh }) {
@@ -58,7 +58,7 @@ export function buildTigr({ g, mat, S, sh }) {
     h.box(16, s * 13.6, 1.4, 0.5, 27.2, 1, BLACK); // bonnet latch
     for (const x of [21, -21]) { h.box(x, s * 11, 9, 2, 11.4, 1.2, PAL.STEEL); h.tube([x + 3, s * 12.6, 10], [x + 2, s * 12.6, 19], 0.8, 0.8, PAL.GUN, 6); } // leaf spring and damper
     h.tube([10.6, s * 9.4, 31], [8.6, s * 3.6, 34.5], 0.3, 0.3, BLACK, 4); // wiper
-    h.hull([[-33, s * 17.2, 13.2], [-24, s * 17.2, 13.2], [-27, s * 17.2, 17], [-32, s * 17.2, 16]], '#8f8a72'); h.hull([[12, s * 17.2, 13.2], [3, s * 17.2, 13.2], [6, s * 17.2, 16.4]], '#8f8a72'); // dust thrown up behind the wheels
+    h.hull([[-33, s * 17.2, 13.2], [-24, s * 17.2, 13.2], [-27, s * 17.2, 17], [-32, s * 17.2, 16]], '#98a2ad'); h.hull([[12, s * 17.2, 13.2], [3, s * 17.2, 13.2], [6, s * 17.2, 16.4]], '#98a2ad'); // dust thrown up behind the wheels
     h.box(-30.5, s * 17.2, 2.2, 0.2, 36.5, 1.4, PAL.RUST); h.box(9.5, s * 17.2, 1.6, 0.2, 18, 2.2, PAL.RUST); // rust at the seams
   }
   for (const x of [21, -21]) { h.tube([x, -16.4, 10], [x, 16.4, 10], 1.5, 1.5, PAL.GUN, 6); h.disc(x, 0, 8, 4, 2.8, DARK, 8); } // axles with their differentials

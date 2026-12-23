@@ -2,11 +2,11 @@
 // with firing slits, eight big wheels, a small conical turret with a heavy machine gun well forward, smoke tubes behind it, grilles on the stern.
 // Units are field units: x forward, y sideways, z height. Same interface as buildTank: { tg, bg, ec, es, pose }.
 import * as THREE from 'three';
-import { parts, wheelSet, sand } from './model-parts.js';
+import { parts, wheelSet } from './model-parts.js';
 import { PERF } from './perf.js';
 import * as KIT from './model-kit.js';
 
-const HULL = sand('#56603f', 0.62), HULL_L = sand('#667049', 0.62), HULL_D = sand('#414a30', 0.62), DARK = '#272a22', BLACK = '#131413', RUB = '#232325', TREAD = '#37373a';
+const HULL = '#2b3035', HULL_L = '#373d44', HULL_D = '#1f2327' /* anthracite (Bene 23.12.2026) */, DARK = '#22262a', BLACK = '#131413', RUB = '#232325', TREAD = '#37373a';
 const RUST = '#6f4527', STEEL = '#60666a', LAMP = '#ffe2a0', WHITE = '#e8e6da', WOOD = '#b08a42';
 const SIZE = 0.57, both = [-1, 1];
 /** where the two side guns stick out (kit units; y is mirrored) */
@@ -52,10 +52,10 @@ export function buildBtr({ g, mat, S, sh }) {
   KIT.detail(g, mat, S, 0, 'btr-detail', sh, (p) => {
     const yAt = (z) => 22 - ((z - 17.5) * 6) / 11.5;
     for (const s of both) {
-      KIT.rivets(p, [-49, s * (yAt(18.6) + 0.1), 18.6], [40, s * (yAt(18.6) + 0.1), 18.6], 46, [0, s, 0], '#3b3f30', 0.5);
-      KIT.rivets(p, [-49, s * (yAt(27.9) + 0.1), 27.9], [30, s * (yAt(27.9) + 0.1), 27.9], 40, [0, s, 0], '#3b3f30', 0.5);
-      for (const x of [-48, -28, 14, 33]) KIT.weld(p, [x, s * (yAt(18) + 0.15), 18], [x, s * (yAt(28.6) + 0.15), 28.6], '#3a4029', 0.45);
-      KIT.chips(p, (u, v, d) => [u, s * (yAt(v) + d), v], -54, 36, 17.8, 21, 0, 46, [KIT.RUST, '#8f8a72', '#343a26'], 91 + s, 1.3);
+      KIT.rivets(p, [-49, s * (yAt(18.6) + 0.1), 18.6], [40, s * (yAt(18.6) + 0.1), 18.6], 46, [0, s, 0], '#5a636d', 0.5);
+      KIT.rivets(p, [-49, s * (yAt(27.9) + 0.1), 27.9], [30, s * (yAt(27.9) + 0.1), 27.9], 40, [0, s, 0], '#5a636d', 0.5);
+      for (const x of [-48, -28, 14, 33]) KIT.weld(p, [x, s * (yAt(18) + 0.15), 18], [x, s * (yAt(28.6) + 0.15), 28.6], '#59616b', 0.45);
+      KIT.chips(p, (u, v, d) => [u, s * (yAt(v) + d), v], -54, 36, 17.8, 21, 0, 46, [KIT.RUST, '#98a2ad', '#1b1e22'], 91 + s, 1.3);
       for (const x of [-26, -15, -4, 7, 18]) for (const dx of [-2.4, 2.4]) for (const z of [21.9, 24.1]) p.disc(x + dx, s * (yAt(z) + 0.7), z - 0.3, 0.6, 0.35, STEEL, 6);
       for (const x of [-41, -32]) for (const z of [19.4, 26]) p.bev(x, s * (yAt(z) + 1.1), 2.2, 0.8, z, 0.9, DARK, 0.15); // door hinges and latches
       KIT.rail(p, [-40, s * (yAt(23) + 0.8), 23], [-35, s * (yAt(23) + 0.8), 23], [0, s * 1.2, 0], STEEL, 0.4);
@@ -67,10 +67,10 @@ export function buildBtr({ g, mat, S, sh }) {
       KIT.jerrycan(p, -52.5, s * 4, 29.4, Math.PI / 2, s > 0 ? HULL_L : '#7c2a22', 1.7);
     }
     KIT.hatch(p, 6, -9, 29.9, 5, HULL_D); KIT.hatch(p, 6, 9, 29.9, 5, HULL_D);
-    KIT.tarp(p, [-44, -13, 33.6], [-44, 13, 33.6], 2.6, '#8c8663');
+    KIT.tarp(p, [-44, -13, 33.6], [-44, 13, 33.6], 2.6, '#4a5058');
     KIT.net(p, -30, -12, -13, 13, 31, 14);
     KIT.grille(p, -38, -8, 31.4, 14, 9, 9); KIT.grille(p, -38, 8, 31.4, 14, 9, 9);
-    KIT.chips(p, 'top', -12, 30, -14, 14, 29.05, 30, [KIT.RUST, '#343a26'], 93, 1.3);
+    KIT.chips(p, 'top', -12, 30, -14, 14, 29.05, 30, [KIT.RUST, '#1b1e22'], 93, 1.3);
     KIT.antenna(p, 27, 13, 29, 30, -0.2);
   });
 
@@ -116,7 +116,7 @@ export function buildBtr({ g, mat, S, sh }) {
   KIT.detail(bg, mat, S, OX, 'btr-gun-detail', sh, (p) => {
     for (let x = 25.5; x < 34.5; x += 1.5) p.tube([OX + x, 0, 35], [OX + x + 0.6, 0, 35], 1.4, 1.4, DARK, 14); // cooling rings
     p.tube([OX + 38.5, 0, 35], [OX + 38.8, 0, 35], 0.9, 0.9, '#050505', 12);
-    KIT.ammoCan(p, OX + 11, -4.6, 33, 0, '#4d5530');
+    KIT.ammoCan(p, OX + 11, -4.6, 33, 0, '#3f464e');
     KIT.boltRing(p, OX + 10, -3.6, 35, 1.7, 8, -1, STEEL, 0.4); KIT.boltRing(p, OX + 10, 3.6, 35, 1.7, 8, 1, STEEL, 0.4);
   });
   // the barrels of the men inside, out of one slit on each side

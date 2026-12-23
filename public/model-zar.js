@@ -3,11 +3,11 @@
 // arrow-shaped armour points forward, a long 125 mm gun with a yellow muzzle cap, sights and a remote machine gun on the roof.
 // Same size and interface as buildTank in model-tank.js: { tg, bg, ec, es, pose }. Units: x forward, y sideways, z height.
 import * as THREE from 'three';
-import { parts, wheelSet, trackSet, sand } from './model-parts.js';
+import { parts, wheelSet, trackSet } from './model-parts.js';
 import { PERF } from './perf.js';
 import * as KIT from './model-kit.js';
 
-const HULL = sand('#4b5638', 0.62), HULL_L = sand('#5c6845', 0.62), HULL_D = sand('#38422b', 0.62), DARK = '#262a21', BLACK = '#141513', RUB = '#232325', TRACK = '#3a342c';
+const HULL = '#57573f', HULL_L = '#66664b', HULL_D = '#434330' /* army green, muted olive: apart from the sand of Terra Firma and the fir green of La Familia (Bene 23.12.2026) */, DARK = '#262a21', BLACK = '#141513', RUB = '#232325', TRACK = '#3a342c';
 const STEEL = '#5b6064', LAMP = '#ffe2a0', CAP = '#b9a53a', GLASS = '#7fa9b8';
 const both = [-1, 1], ZW = 3.6, TY = 11.4;
 

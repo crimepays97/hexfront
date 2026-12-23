@@ -1,7 +1,24 @@
 {
-  "updated": "2026-12-23T23:59:58+01:00",
+  "updated": "2026-12-23T23:59:59+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "krasny-anstrich-635",
+      "status": "test",
+      "stufe": "klein",
+      "version": 635,
+      "created": "2026-12-23T23:59:59+01:00",
+      "updated": "2026-12-23T23:59:59+01:00",
+      "theme": "Grafik",
+      "icon": "🎨",
+      "title": "Krasny Vektor: neuer Anstrich der Fahrzeuge",
+      "what": "BTR-97 und Tigr sind dunkel anthrazit, Zar, K2-Volga und Babushka in gedämpftem Oliv (abgesetzt vom Sandton von Terra Firma und vom Tannengrün von La Familia), der Vostok-7 schwarz. Die Karten und Bilder mit diesen Fahrzeugen sind neu gerendert.",
+      "try": "Mit Krasny Vektor spielen, dazu die Fraktionswahl und das Wiki ansehen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Die genauen Töne sind von der KI gewählt. Teamfarbe bleibt als Markierung."
+      ]
+    },
     {
       "id": "tunnel-schluessel-632",
       "status": "test",

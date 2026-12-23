@@ -2,12 +2,12 @@
 // an armoured cab and a slotted radiator, eight drilled launch rails slanting up over the cab on a tube frame, sixteen grey rockets (above and below each rail).
 // Units are field units: x forward, y sideways (+y is the right side), z height. pose() shows how many rockets are still on the rails.
 import * as THREE from 'three';
-import { parts, wheelSet, sand } from './model-parts.js';
+import { parts, wheelSet } from './model-parts.js';
 import { forKind } from './kind-mat.js';
 import { PERF } from './perf.js';
 import * as K from './model-kit.js';
 
-const HULL = sand('#59613f', 0.62), HULL_L = sand('#68714b', 0.62), HULL_D = sand('#434a31', 0.62), DARK = '#23261e', BLACK = '#141516', RUB = '#232325', TREAD = '#38383b';
+const HULL = '#57573f', HULL_L = '#66664b', HULL_D = '#434330' /* army green, muted olive: apart from the sand of Terra Firma and the fir green of La Familia (Bene 23.12.2026) */, DARK = '#23261e', BLACK = '#141516', RUB = '#232325', TREAD = '#38383b';
 const RAIL = '#1d1f21', GREY = '#c3c7c4', GREY_D = '#8c9294', RED = '#b8261d', GOLD = '#dba534', LAMP = '#ffe2a0';
 const SIZE = 0.485, both = [-1, 1];
 export const BAB_ROCKETS = 16;

@@ -3,11 +3,11 @@
 // forward; to fire it is stood upright behind the stern (u.er 0..1, sim.js scudStep). After the shot the cradle is empty until it is reloaded.
 // Units: x forward, y sideways, z height (model units, like buildTank).
 import * as THREE from 'three';
-import { parts, wheelSet, sand } from './model-parts.js';
+import { parts, wheelSet } from './model-parts.js';
 import { PERF } from './perf.js';
 import * as K from './model-kit.js';
 
-const HULL = sand('#47523a', 0.62), HULL_L = sand('#576349', 0.62), HULL_D = sand('#343d2a', 0.62), DARK = '#23271e', BLACK = '#141516', RUB = '#222224', STEEL = '#8d949a';
+const HULL = '#57573f', HULL_L = '#66664b', HULL_D = '#434330' /* army green, muted olive: apart from the sand of Terra Firma and the fir green of La Familia (Bene 23.12.2026) */, DARK = '#23271e', BLACK = '#141516', RUB = '#222224', STEEL = '#8d949a';
 const GLASS = '#86a9b4', LAMP = '#ffe2a0', TIP = '#d9b72f';
 const both = [-1, 1], PX = -27, PZ = 16; // the hinge of the erector arm
 

@@ -5,10 +5,10 @@
 // (x forward, y sideways, z height).
 import * as THREE from 'three';
 import { buildCockpit } from './model-cockpit.js';
-import { parts, PAL, sand } from './model-parts.js';
+import { parts, PAL } from './model-parts.js';
 
 const Z = 26; // flying height (the same as the Cobra)
-const GLASS = '#1a3340', HULL = sand('#6d7266', 0.5), HULL_L = sand('#7d8174', 0.5), HULL_D = sand('#585d52', 0.5), CAMO = sand('#4f5a43', 0.5), GREY = '#8a8d86';
+const GLASS = '#1a3340', HULL = '#202328', HULL_L = '#363d45', HULL_D = '#121417', CAMO = '#252a2f', GREY = '#3d4247' /* black (Bene 23.12.2026) */;
 const RX = -2.0, RZ = 12.6, R = 21; // main rotor: x of the mast, height of the hub, radius
 const GX = 11.5, GZ = 1.0; // pivot of the chin gun
 
