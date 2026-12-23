@@ -10,7 +10,7 @@ const SETS: Record<string, string[]> = {
   cartel: ["uzi", "bik", "smu", "erp", "nar", "sic", "bos", "apc", "shm", "hal"],
   freedom: ["rsn", "pkr", "plz", "tec", "gue", "gur", "grb", "mol", "rkt", "dhe"],
   krasny: ["flame", "rek", "snk", "lob", "btr", "bab", "zar", "rpg", "vol", "tgr", "eli", "vos"],
-  aegis: ["ak", "gl", "snp", "med", "jav", "hmr", "mini", "kol", "dro", "mas", "bmb"],
+  aegis: ["ak", "gl", "snp", "med", "jav", "hmr", "mini", "kol", "dro", "mas", "bmb", "dar"],
   aurora: ["rad"],
 };
 describe("unit sets per faction", () => {

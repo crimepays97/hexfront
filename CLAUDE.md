@@ -406,6 +406,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Geschosse entstehen nie frei in der Luft: `launch(ev, from)` in `rocket-fx.js` nimmt sie aus dem Modell. Bei der DARIA-2 liefert `daria.tube(i)` / `daria.missile()` (`model-daria.js`) das Rohr und den Tomahawk; welches Rohr, folgt aus `u.ms`. Ein neuer Werfer braucht dasselbe. Flugbahn von der KI gewählt.
 
+## DARIA-2 im Spiel (Bene 23.12.2026, V631; gilt vor den Angaben zum Entwurf bei V596/V602)
+
+- Karte `dar` steht in `UNIT_CARDS` (nur Terra Firma); `DRAFT_CARDS` ist leer. Blatt `docs/features/daria-2.md`; die drei Fragen dort laufen mit A (von der KI gewählt, offen). Der Bot kauft sie nicht.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

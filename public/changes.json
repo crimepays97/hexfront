@@ -1,7 +1,26 @@
 {
-  "updated": "2026-12-23T23:59:50+01:00",
+  "updated": "2026-12-23T23:59:55+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "daria-kaufbar-631",
+      "status": "test",
+      "stufe": "neu",
+      "version": 631,
+      "created": "2026-12-23T23:59:55+01:00",
+      "updated": "2026-12-23T23:59:55+01:00",
+      "theme": "Einheit",
+      "icon": "🚀",
+      "title": "DARIA-2 im Spiel",
+      "what": "Terra Firma kann die DARIA-2 kaufen (Tier III, 650.000 $ + 60 Chips): vier Tomahawk-Raketen auf 750 bis 1.700, je 250 Schaden, gegen Boden und Luft, dann 14 s laden.",
+      "try": "Mit Terra Firma Chipfabrik und Bohrtürme bauen, DARIA-2 bestellen und gegen Stellungen, Raketenwerfer und Panzer einsetzen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Feature-Blatt: docs/features/daria-2.md. Sie verbraucht 8 Öl/s und braucht Aufklärer (eigene Sicht 1.200).",
+        "Offen: die drei Fragen im Blatt (Aufklärer, keine Raketenabwehr, Fahrzeuge zuerst) laufen mit Antwort A, von der KI gewählt, noch nicht bestätigt.",
+        "Nicht in echten Partien gespielt. Der Bot kauft sie nicht. Kartenbild, Fahrgeräusch (wie Babushka) und Abschusston (wie Stinger) von der KI gewählt."
+      ]
+    },
     {
       "id": "daria-start-630",
       "status": "test",

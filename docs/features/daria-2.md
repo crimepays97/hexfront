@@ -1,4 +1,4 @@
-# DARIA-2, Tomahawk-Werfer von Terra Firma (im Wiki und Duell-Simulator, noch nicht im Spiel)
+# DARIA-2, Tomahawk-Werfer von Terra Firma (im Spiel seit V631, Testsystem)
 
 Auftrag: Bene, 22.12.2026. Vorgabe: Tier III, Terra Firma, Tomahawk-System, Name DARIA-2 (erst „Daria II“). Alle Zahlen unten sind **von der KI gewählt**, bis Bene sie bestätigt. Modell `public/model-daria.js`, Ansicht `/daria-view.html`.
 
@@ -17,6 +17,8 @@ Ablauf: Ziel in Reichweite, anhalten, vier Stützen ausfahren, Rohre in 2,5 s au
 | Schaden | 4 × 250 (V604) | 16 × 50, gestreut | 400 alle 3,5 s | 1000 alle 20 s | 120 alle 5,33 s |
 | Umkreis | 50 (voll bis 20, Rand 40 %) | 100 | klein | 600 | 250 |
 | Tempo | 50 | 70 | 70 | 40 | steht |
+
+Stand V631: Öl **8/s** (seit V606 der doppelte Verbrauch der Fahrzeuge von Terra Firma; ersetzt die 4/s unten), eigene Sicht 1200.
 
 Dazu: Panzerung 10 und Durchschlag 10 wie jede Tier-III-Einheit, Öl 4/s, Boden- und Luftziele (seit V604), Flug 2100/s (auf volle Reichweite 0,8 s), 5 Bestellplätze.
 
@@ -53,6 +55,8 @@ Folgerung: Im offenen Panzerkampf ist dasselbe Geld in Kampfpanzern besser angel
 **V604, von Bene nach dem ersten Testen (ersetzt die Werte oben):** Raketentempo verdreifacht (2100), 250 Schaden je Rakete, weniger Streuung, auch gegen Luftziele. Als Streuung hat die KI den Einschlag-Umkreis gelesen: 50 statt 100 (voll bis 20). Die Probekämpfe unten gelten für die alten Werte.
 
 **Von Bene:** Name, Tier III, Fraktion, Tomahawk. Stand V602: „erstmal so einbauen, wie sie ist“, nur Einheiten-Wiki und Duell-Simulator; Werte werden nach dem Testen abgestimmt. Die drei Fragen unten sind dafür vorläufig mit A umgesetzt (von der KI gewählt).
+
+**V631, Bene: kaufbar („daria kaufbar machen und pushen“).** Das Spiel läuft weiter mit den Antworten A auf die drei Fragen; die hat die KI gewählt, Bene hat sie noch nicht beantwortet.
 
 **Offen, drei Fragen.** Du kannst Vorschläge mischen oder etwas Eigenes schreiben, dann unter Sonstiges.
 
