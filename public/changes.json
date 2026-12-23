@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "volga-klang-610",
+     "status": "test",
+     "stufe": "klein",
+     "version": 610,
+     "created": "2026-12-23T02:00:00+01:00",
+     "updated": "2026-12-23T02:00:00+01:00",
+     "theme": "Ton",
+     "icon": "🔊",
+     "title": "K2-Volga: neuer Raketenklang",
+     "what": "Start und Flug sowie Einschlag der Volga-Rakete aus zwei Aufnahmen von Bene; der Einschlag beginnt nach Sekunde 6 der Datei.",
+     "try": "Als Krasny Vektor eine K2-Volga bauen und auf den ersten Schuss warten.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Von der KI gewählt: Lautstärken, Ausblenden des Fluggeräuschs zwischen 5,5 und 8 s, gleicher Einschlag auch mit Atomsprengkopf."
+     ],
+     "commits": []
+    },
+    {
      "id": "kategorie-tasten-609",
      "status": "test",
      "stufe": "klein",

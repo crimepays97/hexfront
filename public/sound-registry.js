@@ -71,6 +71,8 @@ export const REGISTRY = [
   S('zarhit', 'blasts', 'Zar, Granaten-Einschlag', 'Zar shell impact', 'zar-hit.mp3'),
   Y('imp', 'blasts', 'Treffer (Luft)', 'Impact (air)'),
   S('javx', 'blasts', 'Javelin, Einschlag', 'Javelin impact', 'javelin-hit.mp3'),
+  S('volgaf', 'blasts', 'K2-Volga: Start und Flug', 'K2-Volga: launch and flight', 'volga-launch.mp3'),
+  S('volgax', 'blasts', 'K2-Volga: Einschlag', 'K2-Volga: impact', 'volga-hit.mp3'),
   S('masi', 'blasts', 'Mastodon, Einschlag', 'Mastodon impact', 'mastodon-hit.mp3'),
   Y('masx', 'blasts', 'Raketenschlag, Einschlag', 'Rocket strike impact'),
   Y('empset', 'blasts', 'EMP, Aufbau', 'EMP charge'),

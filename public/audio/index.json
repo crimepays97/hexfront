@@ -369,6 +369,22 @@
    ]
   },
   {
+   "file": "volga-hit.mp3",
+   "bytes": 481581,
+   "seconds": null,
+   "usedBy": [
+    "volga-sfx.js"
+   ]
+  },
+  {
+   "file": "volga-launch.mp3",
+   "bytes": 361197,
+   "seconds": null,
+   "usedBy": [
+    "volga-sfx.js"
+   ]
+  },
+  {
    "file": "zar-hit.mp3",
    "bytes": 48631,
    "seconds": null,
