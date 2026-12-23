@@ -342,8 +342,10 @@ export const fortPrice = (a) => (a.key === "tun" ? tunPrice(tunLen(a.x, a.y, a.x
 /** The places a standing order takes: every unit as many as its tier. */
 export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
 
-/** Taking a unit out of the order gives back only half of its price. */
-export const refund = (key, fac, res) => (unitPrice(key, fac, res) * 7) / 10; // taking an order back returns 70 % (Bene 17.12.2026; 80 % before)
+/** Tenths of the price (money, chips, scrap) that come back: a sale by the player, and a card the game removes because a bonus on the places is gone. */
+export const SELL_BACK = 3, TRIM_BACK = 7; // selling returns 30 % (Bene 23.12.2026; 70 % before). A removal by the game is no sale and stays at 70 %.
+/** The money for taking a unit out of the order. */
+export const refund = (key, fac, res, tenths = SELL_BACK) => (unitPrice(key, fac, res) * tenths) / 10;
 
 /** The order of the standing order as it was bought (oldest first), as a list of card keys; reconciled with the counters, so a card that left the order (the boss) or came in some other way is handled. */
 function qlogOf(b, team) {
@@ -353,22 +355,22 @@ function qlogOf(b, team) {
   for (const k of Object.keys(q)) for (let n = Math.min(seen[k] ?? 0, q[k]); n < q[k]; n++) kept.push(k);
   return (b.qlog[team] = kept);
 }
-/** Takes one card of the order back: 70 % of money, chips and scrap come back. */
-function takeBack(b, team, key) {
+/** Takes one card of the order back: `tenths` of money, chips and scrap come back. */
+function takeBack(b, team, key, tenths = SELL_BACK) {
   b.queue[team][key]--;
   b.st = { ...b.st, bought: bumpKey(b.st.bought, team, key, -1) };
-  b.money[team] += refund(key, b.factions?.[team], b.research?.[team]);
-  b.chips[team] += (unitChips(key, b.factions?.[team], b.research?.[team]) * 7) / 10;
-  b.scrap[team] += (unitScrap(key, b.factions?.[team], b.research?.[team]) * 7) / 10;
+  b.money[team] += refund(key, b.factions?.[team], b.research?.[team], tenths);
+  b.chips[team] += (unitChips(key, b.factions?.[team], b.research?.[team]) * tenths) / 10;
+  b.scrap[team] += (unitScrap(key, b.factions?.[team], b.research?.[team]) * tenths) / 10;
   qlogOf(b, team);
 }
-/** A bonus on the places (boss, research) that is gone: the most recently ordered cards are taken back (refund as usual) until the order fits again (Bene 19.12.2026). */
+/** A bonus on the places (boss, research) that is gone: the most recently ordered cards are taken back (TRIM_BACK comes back) until the order fits again (Bene 19.12.2026). */
 function trimQueue(b, team) {
   const max = maxQueueOf(b, team);
   while (queueTotal(b.queue[team]) > max) {
     const log = qlogOf(b, team), key = log[log.length - 1];
     if (key === undefined) break;
-    takeBack(b, team, key);
+    takeBack(b, team, key, TRIM_BACK);
   }
 }
 

@@ -17,7 +17,7 @@ const put = (b: any, t: string, team: number, x: number, y: number, extra: any =
 const rifle = (b: any, team: number, x: number, y: number) => put(b, "sol", team, x, y, { w: "gue", hp: 100, mh: 100 });
 
 describe("Freedom Fighters", () => {
-  it("units cost the full price by default; others pay full price; taking an order back returns 70 % of what was paid", () => {
+  it("units cost the full price by default; others pay full price; taking an order back returns 30 % of what was paid", () => {
     expect(unitPrice("kol", "freedom")).toBe(cardPrice("kol"));
     expect(unitChips("kol", "freedom")).toBe(chipPrice("kol"));
     expect(unitPrice("kol", "aegis")).toBe(cardPrice("kol"));
@@ -35,8 +35,8 @@ describe("Freedom Fighters", () => {
     expect(rtApply(b, 1, { type: "queue", key: "kol", d: 1 })).toBeNull();
     expect(9e7 - b.money[1]).toBe(cardPrice("kol"));
     rtApply(b, 0, { type: "queue", key: "tec", d: -1 });
-    expect(b.money[0]).toBe(m - unitPrice("tec", "freedom") + (unitPrice("tec", "freedom") * 7) / 10);
-    expect(b.scrap[0]).toBe(600 + 280); // 70 % of the scrap comes back, like the money and the chips
+    expect(b.money[0]).toBe(m - unitPrice("tec", "freedom") + (unitPrice("tec", "freedom") * 3) / 10);
+    expect(b.scrap[0]).toBe(600 + 120); // 30 % of the scrap comes back, like the money and the chips
   });
   it("the research 'Anwerbekampagne' makes every unit 15 % cheaper in money and chips, only for the Rebels", () => {
     expect(RT.research.recruit).toBe(500_000);
@@ -51,7 +51,7 @@ describe("Freedom Fighters", () => {
     expect(rtApply(b, 0, { type: "queue", key: "tec", d: 1 })).toBeNull();
     expect(m - b.money[0]).toBe(unitPrice("tec", "freedom", res));
     rtApply(b, 0, { type: "queue", key: "tec", d: -1 });
-    expect(b.money[0]).toBe(m - unitPrice("tec", "freedom", res) + (unitPrice("tec", "freedom", res) * 7) / 10);
+    expect(b.money[0]).toBe(m - unitPrice("tec", "freedom", res) + (unitPrice("tec", "freedom", res) * 3) / 10);
   });
   it("the Rebels start with two workers; the first one bought still costs 20.000, the price climbs as usual, 50 stay the maximum, the free ones cannot be sold", () => {
     const b = world(); const a = world(["aegis", "freedom"]);
@@ -84,7 +84,7 @@ describe("Freedom Fighters", () => {
     expect(UNITS.sol && (WEAPONS as any).pio).toBeUndefined();
     expect(() => cardPrice("pio")).toThrow();
   });
-  it("the two improvised vehicles cost 150.000 less than their models and scrap instead of chips; without scrap the card is refused, 70 % of the scrap comes back", () => {
+  it("the two improvised vehicles cost 150.000 less than their models and scrap instead of chips; without scrap the card is refused, 30 % of the scrap comes back", () => {
     expect(cardPrice("pkr")).toBe(cardPrice("btr") - 150_000);
     expect(cardPrice("plz")).toBe(350_000); // Ben 17.12.2026 (the Zar costs 530.000)
     expect(chipPrice("pkr")).toBe(0);
@@ -103,7 +103,7 @@ describe("Freedom Fighters", () => {
     expect(b.scrap[0]).toBe(1000);
     expect(m - b.money[0]).toBe(300_000);
     expect(rtApply(b, 0, { type: "queue", key: "pkr", d: -1 })).toBeNull();
-    expect(b.scrap[0]).toBeCloseTo(1000 + 700, 5);
+    expect(b.scrap[0]).toBeCloseTo(1000 + 300, 5);
     expect(rtApply(b, 1, { type: "queue", key: "pkr", d: 1 })).toBe("faction");
   });
   it("the Rebels cannot build a chip factory (they have scrap instead)", () => {

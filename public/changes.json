@@ -3,6 +3,27 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
   {
+   "id": "verkauf-30-642",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 642,
+   "created": "2026-12-23T23:59:59+01:00",
+   "updated": "2026-12-23T23:59:59+01:00",
+   "theme": "Wirtschaft",
+   "icon": "💸",
+   "title": "Einheiten verkaufen: nur noch 30 % zurück",
+   "what": "Wer eine Einheit aus der Bestellung nimmt, bekommt 30 % von Geld, Chips und Schrott zurück (vorher 70 %).",
+   "try": "Eine Einheit bestellen und per Rechtsklick wieder abbestellen.",
+   "why": "Regeländerung von Bene (23.12.2026).",
+   "details": [
+    "Beispiel Kampfpanzer: 159.000 statt 371.000 $ zurück.",
+    "Offen: Karten, die das Spiel selbst entfernt (Bonus auf Bestellplätze weg), geben weiter 70 %. Dadurch bringt ein Umzug des Kartellbosses 70 % für die zuletzt bestellten Karten.",
+    "Gerechnet wird mit dem aktuellen Kartenpreis: Wer nach dem Bestellen die Anwerbekampagne erforscht, bekommt 30 % des verbilligten Preises.",
+    "Arbeiter (70 %) und Abreißen (50 %) bleiben."
+   ],
+   "commits": []
+  },
+  {
    "id": "punkteanzeige-schlank-641",
    "status": "test",
    "stufe": "klein",
