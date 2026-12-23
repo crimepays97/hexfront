@@ -3,9 +3,10 @@
 import { pinBtn } from './trade-win.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { statIcon } from './stat-icons.js';
-import { statSources, WEAPONS } from './sim.js';
+import { statSources, WEAPONS, UNITS, SCRAP, MINE } from './sim.js';
+import { TUN } from './tunnel.js';
 import { hpFactor } from './rt.js';
-import { cardName } from './rt-cards.js';
+import { cardName, RECRUIT } from './rt-cards.js';
 import { detailHtml, mountModel } from './research-detail.js';
 export { mountModel };
 
@@ -24,11 +25,19 @@ const T = {
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
 
 /** Test of a short card (Bene 23.12.2026, V659): the unit the research changes and its changes as symbols, the words only on hover. Research -> unit card. */
-export const SYMBOL_CARDS = { schule: 'rsn', kav: 'gur', drill: 'gue' };
+export const SYMBOL_CARDS = { schule: 'rsn', kav: 'gur', drill: 'gue', recruit: 'gue', recycling: 'gue', stuetz: 'tun', spreng: 'pkr' }; // the picture on the card (all three rebel columns, V663)
+const SYMBOL_PICS = { recruit: ['gue', 'rkt', 'tec', 'dhe'] }; // every unit is meant: four small pictures
+const SYMBOL_TITLE = { recruit: ['Alle Einheitenkarten', 'All unit cards'], recycling: ['Infanterie und Wracks', 'Infantry and wrecks'], spreng: ['Fahrzeugwracks', 'Vehicle wrecks'] };
 const STAT_NAME = { range: ['Reichweite', 'Range'], dmg: ['Schaden', 'Damage'], hp: ['Leben', 'Health'], speed: ['Tempo', 'Speed'], rate: ['Schüsse je Sekunde', 'Shots per second'] };
 
 /** What the research `k` changes on the soldier `unit`, from the values of the game: [symbol, short, before, after]. */
-export function symbolStats(k, unit) {
+export function symbolStats(k, unit, lang = 'de') {
+  const num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), off = Math.round((1 - RECRUIT) * 100), pct = (n) => `${num(n)} %`;
+  // researches that change no soldier: [symbol, short, before (null = new), after, [name de, en]]
+  if (k === 'recruit') return [['money', `−${off} %`, pct(100), pct(100 - off), ['Geld je Karte', 'Money per card']], ['scrap', `−${off} %`, pct(100), pct(100 - off), ['Schrott je Karte', 'Scrap per card']]];
+  if (k === 'recycling') return [['scrap', `+${num(SCRAP.passive)}/s`, `${num(SCRAP.passive)}/s`, `${num(SCRAP.passive * 2)}/s`, ['Schrott je Infanterist', 'Scrap per infantryman']], ['veh', '+25 %', pct(100), pct(125), ['Schrott aus Wracks', 'Scrap from wrecks']]];
+  if (k === 'stuetz') { const hp = UNITS.tun.hp, up = Math.round(hp * hpFactor({ stuetz: 1 }, { t: 'tun', card: 'tun' })); return [['hp', `+${num(up - hp)}`, hp, up, ['Leben Eingang', 'Entrance health']], ['speed', '+50 %', TUN.dig, TUN.dig * 1.5, ['Graben je Sekunde', 'Dug per second']]]; }
+  if (k === 'spreng') return [['dmg', num(MINE.dm), null, MINE.dm, ['Schaden, einmal je Wrack', 'Damage, once per wreck']], ['splash', num(MINE.r), null, MINE.r, ['Auslöser und Radius', 'Trigger and radius']]];
   const base = WEAPONS[unit], rs = statSources().RSTAT[unit]?.find(([r]) => r === k)?.[1] ?? {}, hp = hpFactor({ [k]: 1 }, { card: unit }), out = [];
   const add = (key, after, was, pct) => out.push([key, pct ? `+${Math.round((after / was - 1) * 100)} %` : `+${Math.round(after - was)}`, Math.round(was), Math.round(after)]);
   if (hp > 1) add('hp', base.hp * hp, base.hp, false);
@@ -40,9 +49,11 @@ export function symbolStats(k, unit) {
 }
 
 function symbolHtml(nd, ctx, t, st, note) {
-  const l = ctx.lang === 'de' ? 0 : 1, unit = SYMBOL_CARDS[nd.k], stats = symbolStats(nd.k, unit), num = (n) => n.toLocaleString(l ? 'en-US' : 'de-DE'), secs = researchTime(nd.k, ctx.faction) / 60;
-  const card = `<span class="rv-sym"><span class="rv-unit" style="background-image:url(/img/card/${unit}.webp)"></span><span class="rv-stats">${stats.map(([key, short]) => `<span class="rv-stat">${statIcon(key, 21)}<em>${short}</em></span>`).join('')}</span></span>`;
-  const more = `<span class="rv-more" aria-hidden="true"><strong>${esc(cardName(unit, l ? 'en' : 'de'))}</strong>${stats.map(([key, , a, b]) => `<span>${statIcon(key, 14)}${STAT_NAME[key][l]}<em>${num(a)} → ${num(b)}</em></span>`).join('')}<span>${l ? 'Research time' : 'Forschungszeit'}<em>${secs} s</em></span>${note ? `<small>${esc(note)}</small>` : ''}</span>`;
+  const l = ctx.lang === 'de' ? 0 : 1, unit = SYMBOL_CARDS[nd.k], stats = symbolStats(nd.k, unit, ctx.lang), num = (n) => (typeof n === 'string' ? n : n.toLocaleString(l ? 'en-US' : 'de-DE')), secs = researchTime(nd.k, ctx.faction) / 60;
+  const pics = SYMBOL_PICS[nd.k], pic = (u) => `background-image:url(/img/card/${u}.webp)`;
+  const face = pics ? `<span class="rv-unit rv-unit4">${pics.map((u) => `<i style="${pic(u)}"></i>`).join('')}</span>` : `<span class="rv-unit" style="${pic(unit)}"></span>`;
+  const card = `<span class="rv-sym">${face}<span class="rv-stats">${stats.map(([key, short]) => `<span class="rv-stat">${statIcon(key, 21)}<em>${short}</em></span>`).join('')}</span></span>`;
+  const more = `<span class="rv-more" aria-hidden="true"><strong>${esc(SYMBOL_TITLE[nd.k]?.[l] ?? cardName(unit, l ? 'en' : 'de'))}</strong>${stats.map(([key, , was, now, name]) => `<span>${statIcon(key, 14)}${(name ?? STAT_NAME[key])[l]}<em>${was === null ? num(now) : `${num(was)} → ${num(now)}`}</em></span>`).join('')}<span>${l ? 'Research time' : 'Forschungszeit'}<em>${secs} s</em></span>${note ? `<small>${esc(note)}</small>` : ''}</span>`;
   return { card, more, label: `${nd.nm[l]}: ${nd.wh[l].replace(/\n/g, ', ')}` };
 }
 

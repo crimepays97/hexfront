@@ -19,6 +19,7 @@ const PATHS = {
   reload: 'M13 8a5 5 0 1 1-1.5-3.6 M13.5 2v3.5H10',
   chips: 'M4.5 4.5h7v7h-7z M6.5 1.5v3 M9.5 1.5v3 M6.5 11.5v3 M9.5 11.5v3 M1.5 6.5h3 M1.5 9.5h3 M11.5 6.5h3 M11.5 9.5h3',
   scrap: 'M8 1.5l5.2 3v6L8 13.5l-5.2-3v-6z M8 9.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z',
+  money: 'M8 1v14 M11 4.6C10.3 3.6 9.3 3.1 8 3.1c-1.8 0-3 .9-3 2.4S6.2 7.6 8 8s3 1 3 2.5-1.2 2.4-3 2.4c-1.4 0-2.4-.6-3.1-1.6', // dollar (Bene 23.12.2026, research cards)
   kills: 'M2.5 6.5L8 2.5l5.5 4 M2.5 11L8 7l5.5 4',
   life: 'M4.5 1.5h7 M4.5 14.5h7 M5 1.5v2.7L8 8l-3 3.8v2.7 M11 1.5v2.7L8 8l3 3.8v2.7',
   heal: 'M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M7 4.5h2V7h2.5v2H9v2.5H7V9H4.5V7H7z',
@@ -53,6 +54,7 @@ const HINTS = {
   reload: ['Nachladen', 'Reload', 'Dauer, bis wieder geschossen werden kann.', 'Time until it can fire again.'],
   chips: ['Mikrochips', 'Microchips', 'Kosten zusätzlich zum Preis.', 'Cost on top of the price.'],
   scrap: ['Schrott', 'Scrap', 'Kosten zusätzlich zum Preis.', 'Cost on top of the price.'],
+  money: ['Geld', 'Money', 'Der Preis in Dollar.', 'The price in dollars.'],
   kills: ['Abschüsse', 'Kills', 'Zerstörte Gegner dieser Einheit.', 'Enemies this unit has destroyed.'],
   life: ['Lebenszeit', 'Time left', 'Danach verschwindet die Einheit.', 'Then the unit disappears.'],
   heal: ['Heilung', 'Healing', 'Heilt Einheiten in der Nähe.', 'Heals units nearby.'],

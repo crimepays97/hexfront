@@ -1265,3 +1265,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Eine neue Forschung braucht eine Zeile in `RESEARCH_SHOWS`** mit allen Einheiten, deren Werte sie ändert (Test `test/research-detail.test.ts`).
 - Die zwei oberen Reihen heißen zusammen **Stufe I**, die Entscheidung **Stufe II**. Keine Hinweiszeilen zur Bedienung.
 - **Kein Braun im Forschungsfenster** (Bene): Graphitgrau, Gold für Preis und Knopf.
+
+## Macheten-Biker setzt sich ab, Forschungs-Symbole (Bene 23.12.2026, V663; gilt vor V642-Angaben zum Biker und vor V659 „Test an zwei Kästchen“)
+
+- Biker: `BIKE.accel` 840 (vorher 420), gebremst wird wie vorher (`BIKE.brake`). Tötet der Hieb, fährt er mit vollem Tempo aus der Reichweite (Phase `flee`, `bikeThreat`), dreht den Bogen und fährt zum nächsten Infanteristen, den seine Seite sieht (Phase `back`, `bikeNext`, auch außerhalb der eigenen Sicht). Überlebt das Opfer, bleibt die alte Schleife. In der Verteidigung keine Jagd. Blatt `docs/packages/guerilla-biker.md`.
+- Forschungsbaum Nunca Voltar: alle Kästchen der drei Spalten sind Kurz-Kästchen (`SYMBOL_CARDS`, `symbolStats` in `research-view.js`); eine neue Forschung dort braucht Eintrag und Zahlen aus den Spielwerten. Die Weiche (Stufe II) behält Bild und Text.

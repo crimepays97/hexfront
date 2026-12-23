@@ -2,6 +2,47 @@
   "updated": "2026-12-23T23:59:59+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+  {
+   "id": "karte-biker-663",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 663,
+   "created": "2026-12-23T23:59:59+01:00",
+   "updated": "2026-12-23T23:59:59+01:00",
+   "theme": "Balance",
+   "icon": "🏍️",
+   "title": "Macheten-Biker setzt sich nach dem Kill ab",
+   "what": "Doppelte Beschleunigung. Nach dem Kill fährt er mit vollem Tempo aus der Reichweite, dreht einen Bogen und sucht das nächste Ziel.",
+   "try": "Biker gegen einzeln stehende Schützen schicken und zusehen.",
+   "why": "Wunsch von Bene (23.12.2026).",
+   "details": [
+    "Gemessen: ein Biker ist 2 s nach dem Kill 354 statt 101 vom nächsten Schützen weg.",
+    "Gemessen: 8 Biker gegen 16 Sturmsoldaten holen 5 statt 9 Kills; in Gruppen stirbt er oft beim zweiten Anlauf.",
+    "Bleibt das Opfer am Leben, schwenkt er wie bisher sofort wieder herum.",
+    "In der Verteidigung jagt er nicht, sondern kehrt auf seinen Posten zurück.",
+    "Von der KI gewählt: Wegfahren 0,6 bis 3 s, Abstand 80 über der Reichweite, Suche bis 3000."
+   ]
+  },
+  {
+   "id": "karte-forschung-symbole-663",
+   "status": "test",
+   "stufe": "klein",
+   "version": 663,
+   "created": "2026-12-23T23:59:59+01:00",
+   "updated": "2026-12-23T23:59:59+01:00",
+   "theme": "Forschung",
+   "icon": "🔣",
+   "title": "Nunca Voltar: alle Forschungsspalten mit Symbolen",
+   "what": "Auch Schrott & Werkstatt und Tunnel & Täuschung zeigen Bild, Symbole und Preis; die Worte erst beim Darüberfahren.",
+   "try": "Als Nunca Voltar das Forschungsfenster öffnen.",
+   "why": "Wunsch von Bene (23.12.2026).",
+   "details": [
+    "Neues Dollar-Symbol für den Preisnachlass.",
+    "Die Anwerbekampagne zeigt vier kleine Einheitenbilder, weil sie alle Karten betrifft.",
+    "Die zwei Kästchen der Stufe II bleiben mit Text.",
+    "Von der KI gewählt: Bilder und Symbole je Forschung."
+   ]
+  },
 {"id":"karte-forschung-detail-662","status":"test","stufe":"mittel","version":662,"created":"2026-12-23T23:59:59+01:00","updated":"2026-12-23T23:59:59+01:00","theme":"Oberfläche","icon":"🔬","title":"Detailansicht zur Forschung","what":"Ein Klick auf eine Forschung füllt ihre Spalte mit Text, Einheitenmodell, Werten, Preis und Forschen-Knopf.","try":"Im Match und im Wiki eine Forschung anklicken.","why":"Wunsch von Bene (23.12.2026).","details":["Erforschen braucht jetzt zwei Klicks: Karte, dann „Erforschen“.","Auch gesperrte und fertige Forschungen lassen sich ansehen; im Wiki ohne Knopf.","Von der KI gewählt: Aufbau, drehendes Modell, die Entscheidung öffnet sich über beide Karten.","Kästen und Fenster behalten beim Öffnen ihre Größe."]},
 {"id":"karte-forschung-stufen-662","status":"test","stufe":"klein","version":662,"created":"2026-12-23T23:59:59+01:00","updated":"2026-12-23T23:59:59+01:00","theme":"Oberfläche","icon":"🏷️","title":"Stufe I und II, keine Hinweise","what":"Die zwei oberen Reihen heißen zusammen „Stufe I“, die Entscheidung „Stufe II“; die Bedienhinweise sind weg.","try":"Forschungsbaum öffnen.","why":"Wunsch von Bene (23.12.2026).","details":["Gilt für alle Fraktionen, im Match und im Wiki.","Auch die Hinweise zu Pfeiltasten und Maus unten im Wiki sind entfernt."]},
 {"id":"karte-forschung-grau-662","status":"test","stufe":"klein","version":662,"created":"2026-12-23T23:59:59+01:00","updated":"2026-12-23T23:59:59+01:00","theme":"Oberfläche","icon":"🎨","title":"Forschungsfenster ohne Braun","what":"Fenster, Kästchen und Detailansicht der Forschung sind graphitgrau.","try":"Forschungsbaum öffnen.","why":"Wunsch von Bene (23.12.2026).","details":["Von der KI gewählt: die Grautöne; Gold, Grün und Rot bleiben.","Die übrigen Fenster und das Hauptmenü sind unverändert."]},

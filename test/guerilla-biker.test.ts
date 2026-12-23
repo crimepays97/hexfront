@@ -106,3 +106,52 @@ describe("Befestigung abreissen", () => {
     expect(fortZone(b, 0)[1]).toBe(bik.x);
   });
 });
+
+describe("Machete Biker after a kill", () => {
+  // V663 (Bene 23.12.2026): twice the acceleration, and after a kill it gets out of reach before it turns for the next one
+  const kill = (rest, start = { x: 3000, y: 2500 }) => {
+    const b = world(); b.gnss = [true, true]; b.units.length = 0;
+    const bik = mk(b, { t: "bik", team: 0, ...start }); bik.hp = bik.mh = 1e5;
+    const foe = mk(b, { t: "sol", w: "ak", team: 1, x: start.x + 800, y: start.y });
+    const others = rest.map(([x, y]) => mk(b, { t: "sol", w: "ak", team: 1, x, y }));
+    for (let s = 0; s < 60 * 12 && foe.hp > 0; s++) rtAdvance(b, b.tick + 1, []);
+    expect(foe.hp).toBeLessThanOrEqual(0);
+    return { b, bik, others };
+  };
+  const near = (bik, men) => Math.min(...men.map((f) => Math.hypot(f.x - bik.x, f.y - bik.y)));
+  it("rides on flat out after a kill until nobody can reach him", () => {
+    const { b, bik, others } = kill([[3900, 2100]]);
+    const before = near(bik, others);
+    run(b, 0.8); expect(bik.bk?.ph).toBe("flee"); expect(bik.bsp).toBeCloseTo(390, 0);
+    for (let s = 0; s < 60 * 4 && bik.bk?.ph === "flee"; s++) rtAdvance(b, b.tick + 1, []);
+    expect(bik.bk?.ph).toBe("out"); // then the bank and the next target
+    expect(near(bik, others)).toBeGreaterThan(before + 200);
+  });
+  it("takes the loop as before when the man survives the blow", () => {
+    const b = world(); b.gnss = [true, true]; b.units.length = 0;
+    const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); bik.hp = bik.mh = 1e5;
+    const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3800, y: 2500 }); foe.hp = foe.mh = 1e9;
+    const seen = new Set(); for (let s = 0; s < 60 * 8; s++) { rtAdvance(b, b.tick + 1, []); if (bik.bk) seen.add(bik.bk.ph); }
+    expect(seen.has("out")).toBe(true); expect(seen.has("flee")).toBe(false);
+  });
+  it("does not flee over the enemy’s last line", () => {
+    const { b, bik } = kill([], { x: 9800, y: 2500 }); // the man stands 800 short of the end of the field
+    let fled = 0;
+    for (let s = 0; s < 60 * 3; s++) { rtAdvance(b, b.tick + 1, []); if (bik.bk?.ph === "flee") { fled++; expect(bik.x).toBeLessThan(b.w - 240); } }
+    expect(fled).toBeLessThan(60); // cut short there
+  });
+  it("banks round and comes back for the next man, one after the other, also round the houses of the town", () => {
+    const b = world(); b.gnss = [true, true]; b.units.length = 0;
+    const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); bik.hp = bik.mh = 1e6;
+    const men = [[4200, 2400], [4400, 2900], [4600, 2100], [4800, 2600]].map(([x, y]) => mk(b, { t: "sol", w: "ak", team: 1, x, y }));
+    const seen = new Set(); for (let s = 0; s < 60 * 40 && men.some((m) => m.hp > 0); s++) { rtAdvance(b, b.tick + 1, []); if (bik.bk) seen.add(bik.bk.ph); }
+    expect(men.filter((m) => m.hp > 0)).toEqual([]);
+    expect([...seen].sort()).toEqual(["back", "flee", "out", "swing"]);
+  });
+  it("returns to its post in defence mode instead of hunting", () => {
+    const b = world(); b.gnss = [true, true]; b.units.length = 0;
+    const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); bik.hp = bik.mh = 1e6; bik.tac = 1;
+    mk(b, { t: "sol", w: "ak", team: 1, x: 3900, y: 2500 }); mk(b, { t: "sol", w: "ak", team: 1, x: 6500, y: 2500 });
+    for (let s = 0; s < 60 * 20; s++) { rtAdvance(b, b.tick + 1, []); expect(bik.bk?.ph).not.toBe("back"); }
+  });
+});

@@ -48,3 +48,21 @@ Live geprüft (Bot-Match, `?pick&debug`): Biker tötet einen Soldaten (`lh.by ==
 - **Wendekreis wächst mit dem Tempo:** Drehrate `bikeRate` = Basistempo² / (`BIKE.r0` 60 · Tempo), höchstens `BIKE.turn` 3,4: bei Tempo 130 etwa 2,2 rad/s (Radius 60), bei Vollgas 221 etwa 1,3 (Radius 170), im Marsch 245 etwa 1,15 (Radius 210). Gilt im Angriff, beim Ausschwenken und im normalen Marsch (`turn` in `sim.js`).
 - **Patrouille ohne Kanten (`bikePatrol`):** Er biegt eine Kurvenlänge vor der Linie ein, kommt längs der Linie an, fährt auf einer Bahn 20 vor der Linie auf und ab und wendet am Feldende im Halbkreis über die eigene Seite (Rand `2R + 100`); danach schwenkt er auf die Bahn zurück. Gemessen (200 s, Messskript in der Sitzung): größte Drehrate 2,17 rad/s, Bahn x 11100 bei Linie 11120, y 304 bis 4762 im Feld 5064, nie über die Linie.
 - **Bauzone:** Der Biker zählt für `fortZone` (rt.js) wie jede Bodeneinheit, die Zone reicht bis zu ihm, auch wenn er vor den anderen steht; Lufteinheiten zählen weiter nicht.
+
+## Absetzen und wiederkommen (Bene 23.12.2026, V663)
+
+Wunsch: doppelte Beschleunigung beim Anfahren; nach dem Kill in hohem Tempo weiter aus der Kampfreichweite, dann Bogen und nächstes Ziel.
+
+**Mittel:** Die Beschleunigung ist ein Grundwert (`BIKE.accel`). Das Absetzen braucht Logik: kein Wert beschreibt „erst weg, dann zurück“. Keine neue Sonderabfrage nach Einheit oder Fraktion; alles steckt in `bikeCharge`.
+
+- **Lebenszyklus:** Hieb tötet → `flee` (0,6 bis 3 s) → `out` (1 s Bogen) → `back` (höchstens 8 s) → Anfahrt. Stirbt das gemerkte Ziel, verschwindet es oder geht es im Nebel verloren, endet `back`. Stirbt der Biker, endet alles mit ihm.
+- **Beteiligte:** nur `bik`; Ziele nur Infanterie. Weggefahren wird vor allem, was schießen kann und ihn erreicht (keine Klingen, keine reinen Flugabwehrraketen).
+- **Wechselwirkungen:** Verteidigung: keine Jagd, zurück auf den Posten. Letzte Linie: nahe davor bricht das Wegfahren ab, damit er nicht versehentlich verbraucht wird. Häuser: beim Zurückfahren kein Stadtweg, der nach vorn führt. Ohne Modus bleiben Spiele ohne Biker bitgleich (`tactics-measure.mjs hash`: cartel-krasny und plain-city-b unverändert).
+- **Sinnprobe:** (a) anderes Spielgefühl: ja, Schlag-und-weg statt Dauerkreisen; (b) ohne die Regel bliebe er im Getümmel; (c) eine Einheit; (d) „Nach jedem Kill fährt er weg und kommt dann wieder.“
+
+**Messung** (fünf Saaten, 90 s): Abstand 2 s nach dem Kill 101 → 354 (ein Biker), 153 → 367 (drei). Kills 1 / 3 / 3 / 9 → 1 / 3 / 3 / 5 (1, 3, 5, 8 Biker gegen 4, 8, 20, 16 Sturmsoldaten): in Gruppen wird er schwächer, weil der zweite Anlauf wieder durchs Feuer führt.
+
+**Abschlussfeld** (Test `test/guerilla-biker.test.ts`):
+1. Häuser zwischen ihm und dem nächsten Ziel: er verliert es nicht („comes back for the next man … round the houses“).
+2. Kill kurz vor der gegnerischen Linie: er fährt nicht hinüber („does not flee over the enemy’s last line“).
+3. Verteidigung: er jagt nicht über das Feld („returns to its post in defence mode“).

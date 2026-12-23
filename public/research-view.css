@@ -404,3 +404,8 @@ html:root #rtree .yw-pin.on svg{transform:rotate(-35deg)}
 :is(#rtree,.um-rtree) .rv-buy{padding:6px}
 :is(#rtree,.um-rtree) .rv-dcost{font-size:16px}
 }
+/* a research that concerns every unit: four small pictures in the one box */
+:is(#rtree,.um-rtree) .rv-unit4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;overflow:hidden}
+:is(#rtree,.um-rtree) .rv-unit4 i{background:center/cover;min-width:0}
+/* values keep their own spelling ("s" is not "S") and stay in one line (V663) */
+:is(#rtree,.um-rtree) .rv-stat em,:is(#rtree,.um-rtree) .rv-more em{text-transform:none;white-space:nowrap}

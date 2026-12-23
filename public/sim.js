@@ -1572,8 +1572,10 @@ function drive(u, e, dist, stuck, d, fast, dt) {
  *  cocked back and sweeps out to the right; at k.t = tHit the blade is where the target is, and only then the blow is judged from the real positions: the target must be
  *  within dF ahead/behind and dR sideways of the blade line (one hit kills an infantryman). After tSwing the phase 'out' starts: it banks away to the left in an arc and,
  *  after outT s, picks its next target. Turn rate is limited, so the loops come out as real arcs. Returns true: the biker has moved.
+ *  After a kill (Bene 23.12.2026, V663) it first rides on flat out until nobody he sees can reach him (phase 'flee', BIKE.fleeMin to fleeMax s), then banks round as above and heads
+ *  back to the nearest infantryman his side sees (phase 'back'), however far behind him he now is; in defence mode he returns to his post instead.
  *  Lengths are field units (one model unit of the biker is 3.3). */
-export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 3, accel: 420, lined: 0.8, turn: 3.4, outT: 1.0, bank: 1.5, r0: 60 };
+export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 3, accel: 840, brake: 840, lined: 0.8, turn: 3.4, outT: 1.0, bank: 1.5, r0: 60, fleeMin: 0.6, fleeMax: 3, clear: 80, endRoom: 900, side: 300, hunt: 3000, backMax: 8 }; // accel doubled (V663), braking as before
 /** Turn rate (rad/s) of the biker at speed sp: the turning circle grows with the square of the speed (what the tyres can hold sideways stays the same),
  *  radius r0 at its base speed, 4 x as wide at twice that; never faster than BIKE.turn. */
 /** The bomber (docs/packages/bomber.md). R: radius of its turning circle (turn rate = speed / R, so the circle grows with the speed), fall: seconds a bomb falls (it keeps the
@@ -1926,25 +1928,63 @@ function narRun(b, u, e, d, dt, ev) {
   u.a = roll(u, v[0], v[1], dt, bikeRate(d, sp));
   return true;
 }
+/** Where the biker pushes away to after a kill: from every enemy his side sees that can still reach him (the deeper inside its range, the harder) and from the sides of the field.
+ *  [x, y, hot]: the push, and whether anybody can still reach him. */
+function bikeThreat(b, u) {
+  let x = 0, y = 0, hot = false;
+  for (const o of b.units) {
+    if (o.team === u.team || o.dead || o.home || o.hid || o.away || o.hp <= 0) continue;
+    const a = statsFor(b, o);
+    if (!(a.d > 0 && a.r > 0) || a.foot || a.sting) continue; // unarmed, blades, and missiles for aircraft only
+    const reach = a.r + BIKE.clear, dx = u.x - o.x, dy = u.y - o.y;
+    if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
+    const l = len(dx, dy) || 1;
+    if (l >= reach) continue;
+    const w = (reach - l) / reach / l; hot = true; x += dx * w; y += dy * w;
+  }
+  const m = len(x, y); if (m > 1.5) { x *= 1.5 / m; y *= 1.5 / m; } // however many there are: the way he is going still counts
+  if (u.y < BIKE.side) y += 2 * (1 - u.y / BIKE.side); else if (u.y > FH - BIKE.side) y -= 2 * (1 - (FH - u.y) / BIKE.side);
+  return [x, y, hot];
+}
+/** The next man for a biker that has got away: the nearest enemy infantryman his side sees, also out of his own sight. */
+function bikeNext(b, u) {
+  let best = null, bd = BIKE.hunt;
+  for (const o of b.units) {
+    if (o.t !== "sol" || o.team === u.team || o.dead || o.home || o.hid || o.away || o.roof !== undefined || o.hp <= 0 || camoOf(b, o)) continue;
+    const l = len(o.x - u.x, o.y - u.y); if (l < bd) { bd = l; best = o; }
+  }
+  return best;
+}
 function bikeCharge(b, u, e, d, dt, ev) {
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
   let k = u.bk;
   let want = u.hd, sp = d.s;
+  if (k && k.ph === "back") { // on the way back: the man he has in mind counts although he does not see him (a house in the line); the run-up and the swing are the usual ones
+    k.t += dt;
+    if (k.tg.dead || k.tg.home || k.tg.hid || k.t >= BIKE.backMax) u.bk = k = undefined; else e ??= k.tg;
+  }
   if (k && k.ph === "out") {
     k.t += dt;
     want = k.a0 - BIKE.bank * Math.min(1, k.t / 0.5); // banks left, away from the blade side
     sp = d.s * (1 + (BIKE.gas - 1) * Math.max(0, 1 - k.t / 0.35)); // the throttle comes back (brakes sooner than before: at 3 x speed the turning circle is wide, the biker must slow down to come back round)
     u.bsp = sp;
-    if (k.t >= BIKE.outT) u.bk = undefined;
+    if (k.t >= BIKE.outT) { const next = k.hunt && u.tac !== 1 ? bikeNext(b, u) : null; u.bk = next ? { ph: "back", t: 0, tg: next } : undefined; }
+  } else if (k && k.ph === "flee") {
+    k.t += dt;
+    const [ax, ay, hot] = bikeThreat(b, u);
+    want = datan2(dsin(u.hd) + ay, dcos(u.hd) + ax); // on the way he is going, bent away from whoever can reach him
+    sp = u.bsp = Math.min(d.s * BIKE.gas, (u.bsp ?? d.s) + BIKE.accel * dt);
+    const room = u.team === 0 ? b.w - u.x : u.x, onward = dcos(u.hd) * (u.team === 0 ? 1 : -1) > 0; // never over the enemy's last line at this pace (it would use him up): there he brakes into the bank at once
+    if (k.t >= BIKE.fleeMax || (k.t >= BIKE.fleeMin && !hot) || (room < BIKE.endRoom && onward)) u.bk = { ph: "out", t: 0, a0: u.hd, hunt: 1 };
   } else {
     if (e) {
       const dx = e.x - u.x, dy = e.y - u.y, dist = len(dx, dy) || 1, nx = -dy / dist, ny = dx / dist; // n: to the right of the line to the target
       const px = e.x - nx * BIKE.pass - u.x, py = e.y - ny * BIKE.pass - u.y; // the aim point lies to the left of the target, so the target ends up on the right
       want = datan2(py, px);
       const lined = dcos(want) * dcos(u.hd) + dsin(want) * dsin(u.hd) > BIKE.lined, top = d.s * (lined ? BIKE.gas : 1.3), was = u.bsp ?? d.s + MARCH_ADD;
-      sp = u.bsp = was < top ? Math.min(top, was + BIKE.accel * dt) : Math.max(top, was - 2 * BIKE.accel * dt); // an enemy in sight and lined up: full throttle; it brakes into a turn
+      sp = u.bsp = was < top ? Math.min(top, was + BIKE.accel * dt) : Math.max(top, was - BIKE.brake * dt); // an enemy in sight and lined up: full throttle; it brakes into a turn
       const hx = dcos(u.hd), hy = dsin(u.hd), f = dx * hx + dy * hy, r = -dx * hy + dy * hx; // target ahead (f) and to the right (r) of the bike
-      if (!k) {
+      if (!k || k.ph === "back") {
         if (dist < 130 && f <= BIKE.hitF + sp * BIKE.tHit && f > -20 && Math.abs(r - BIKE.pass) < 24) u.bk = k = { ph: "swing", t: 0, tg: e.id, hit: 0 };
         else if (f < -30 && dist < 120) u.bk = { ph: "out", t: 0, a0: u.hd }; // went past without a swing: round again
       }
@@ -1952,6 +1992,7 @@ function bikeCharge(b, u, e, d, dt, ev) {
         k.hit = 1;
         if (e.hp > 0 && Math.abs(f - BIKE.hitF) <= BIKE.dF && Math.abs(r - BIKE.pass) <= BIKE.dR) {
           damage(b, e, d.d, u.id);
+          if (e.hp <= 0) k.kill = 1;
           e.lh = { x: u.x, y: u.y, by: "bik" }; // `by`: the client names the killer from this (the biker has moved on by the time the death is drawn)
           ev.push({ k: "chop", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, src: u.id, tg: e.id });
         }
@@ -1959,17 +2000,17 @@ function bikeCharge(b, u, e, d, dt, ev) {
     }
     if (k && k.ph === "swing") {
       k.t += dt;
-      if (k.t >= BIKE.tSwing) u.bk = { ph: "out", t: 0, a0: u.hd };
+      if (k.t >= BIKE.tSwing) u.bk = k.kill ? { ph: "flee", t: 0 } : { ph: "out", t: 0, a0: u.hd };
     }
   }
   // a house between him and the man: along the paths of the town, not at the wall
-  if (e && b.city && (!u.bk || u.bk.ph !== "swing") && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) {
+  if (e && b.city && (!u.bk || (u.bk.ph !== "swing" && u.bk.ph !== "flee")) && !(u.bk?.ph === "back" && (e.x - u.x) * (u.team === 0 ? 1 : -1) < 0) /* the town's paths lead forward, not back */ && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) {
     const way = cityWay(b, u, townClass(u.t, u, b));
     if (way?.inside && u.bk?.ph !== "out") want = datan2(way.y - u.y, way.x - u.x);
   }
   // round the palms and the rest; in the swing only what is right in front of the wheel counts, so that the blow stays true
-  want = bikeWay(b, u, want, sp, u.bk?.ph === "swing" ? 40 : e && u.bk?.ph !== "out" ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
-  if (u.av) { sp = bikeSwing(u, sp); u.bsp = sp; } // only the strike manoeuvre (swing out, come back for the next strike) still slows down in a swerve
+  want = bikeWay(b, u, want, sp, u.bk?.ph === "swing" ? 40 : e && u.bk?.ph !== "out" && u.bk?.ph !== "flee" ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
+  if (u.av && u.bk?.ph !== "flee") { sp = bikeSwing(u, sp); u.bsp = sp; } // only the strike manoeuvre (swing out, come back for the next strike) still slows down in a swerve
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp); // houses and walls: round them
   u.a = roll(u, v[0], v[1], dt, u.av ? BIKE.turn : bikeRate(d, sp));
   return true;
