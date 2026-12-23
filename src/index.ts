@@ -8,6 +8,8 @@ export { GameRoom } from "./game-room";
 export { Lobby } from "./lobby";
 export { Stats } from "./stats";
 
+/** Address of the internal value tables; the files of the page are public/regelwerk-*. */
+const REGELWERK = "/regelwerk";
 const GAME_ID = /^[a-z0-9]{6,32}$/;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -60,6 +62,18 @@ const LIVE = "https://nomanstable.winningson.workers.dev";
 /** The test worker keeps no votes of its own when APPROVAL_SECRET is set: they live on the live worker, so a vote counts on both pages. */
 const shared = (env: Env) => env.STAGING === "1" && !!env.APPROVAL_SECRET;
 const liveSync = (env: Env, init?: RequestInit) => fetch(`${env.LIVE_ORIGIN || LIVE}/api/approvals-sync`, { ...init, headers: { "x-approval-secret": env.APPROVAL_SECRET!, "Content-Type": "application/json" } });
+/** The VERSION running on live, for the changelog of /regelwerk: asked server side (no CORS on live), fixed address, short timeout, kept for a minute. */
+let liveSeen: { at: number; value: { ok: boolean; version?: number } } | null = null;
+async function liveVersion(): Promise<{ ok: boolean; version?: number }> {
+  if (liveSeen && Date.now() - liveSeen.at < 60_000) return liveSeen.value;
+  try {
+    const r = await fetch(`${LIVE}/api/me`, { signal: AbortSignal.timeout(3000) });
+    const version = ((await r.json()) as { version?: unknown }).version;
+    if (!r.ok || typeof version !== "number") return { ok: false };
+    liveSeen = { at: Date.now(), value: { ok: true, version } };
+    return liveSeen.value;
+  } catch { return { ok: false }; }
+}
 /** Compares two strings in constant time. */
 function same(a: string, b: string): boolean { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
@@ -183,6 +197,25 @@ export default {
       if (!isAdmin(env, user.uid)) return denied(user.name, user.uid);
       const page = await env.ASSETS.fetch(new Request(`${url.origin}/sound-page.html`));
       return new Response(page.body, { status: page.status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
+    // Internal page "Regelwerk" (all game values as tables, built in the browser from the shipped modules). Test system only, accounts in
+    // ADMIN_UIDS; on live every file of the page is a 404. The paths must also be listed in "run_worker_first" (wrangler.jsonc), otherwise
+    // live serves the files straight from ./public without asking this code.
+    if (url.pathname.startsWith(REGELWERK)) {
+      if (env.STAGING !== "1") return new Response("Not found", { status: 404 });
+      const user = await userOf(request, env);
+      if (!user) return Response.redirect(`${url.origin}/api/auth/discord/login`, 302);
+      if (!isAdmin(env, user.uid)) return denied(user.name, user.uid);
+      if (url.pathname === `${REGELWERK}-live`) return Response.json(await liveVersion(), { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+      const isPage = [REGELWERK, `${REGELWERK}.html`, `${REGELWERK}-page`, `${REGELWERK}-page.html`].includes(url.pathname);
+      let file = await env.ASSETS.fetch(isPage ? new Request(`${url.origin}${REGELWERK}-page`) : request);
+      // The full history is written by the staging build only; without it the committed start state answers, so the page never sees a 404.
+      if (url.pathname === `${REGELWERK}-verlauf.json` && file.status === 404) file = await env.ASSETS.fetch(new Request(`${url.origin}${REGELWERK}-verlauf-start.json`));
+      const res = new Response(file.body, file);
+      res.headers.set("Cache-Control", "no-store");
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      if (isPage) res.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:");
+      return res;
     }
     if (url.pathname === "/api/sound-levels") {
       if (env.STAGING !== "1") return Response.json({ levels: { trim: {}, group: {}, master: 0 }, live: true }, { headers: { "Cache-Control": "no-store" } });
