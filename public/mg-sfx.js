@@ -1,6 +1,6 @@
 // mg-sfx.js - the machine-gun nests (Bene 18.12.2026): one real shot, the LAST shot of the recording "Browning M1919A4 machine gun sound effects"
 // (public/audio/m1919-shot.mp3, 0.8 s with its room echo, cut at a frame boundary from 10.19 s of the source; the source file is not in the repo).
-// Played for `mg` (the bought MG nest, on the field and on a roof) and `mgx` (the fortified nests of the start). One slice per fire event,
+// Played for `mg` on level 2 (level 1 and 3 have their own loops, autogun-sfx.js) and for `mgx` (the fortified nests of the start). One slice per fire event,
 // so a burst is the same gun again and again; only a very little random pitch and loudness, so it does not sound like a machine.
 let buf = null, loading = false;
 

@@ -131,7 +131,7 @@ export const UNITS = {
   // Mosquito minigun (Bene 18.12.2026): 15 rounds a second (every 4th tick, the pulse of the recording) with 5 damage = the old 20 x 3.75 = 75 a second; it must run up first (MINI).
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 1.2, c: 480000, hp: 900, d: 5, r: 900, s: 85, cd: 1 / 15, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
-  mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.125, exact: 1, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Rally camp: a small supply depot that does not shoot. Own units that pass within r gather round it in a formation and hold the position (campHold).
@@ -373,7 +373,7 @@ export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, 
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
 /** MG nest and anti-tank gun: damage per shot and range of the upgraded stages are set values, not factors (Bene 23.12.2026: stage 2; stage 3 raised by
  *  the same order so that it is never the weaker one). Health and rate of fire still follow FORT_LV. */
-export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
+export const FORT_STATS = { mg: { 2: { d: 20, r: 1000, cd: 0.2, exact: 0 }, 3: { d: 23, r: 1075, cd: 0.1094 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
 const FORTY = new Map();
 function fortStats(d, lv, set) {
   let m = FORTY.get(d); if (!m) FORTY.set(d, (m = new Map()));

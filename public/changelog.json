@@ -1,6 +1,10 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 660, "date": "2026-12-23", "live": false, "items": [
+      { "k": "chg", "cat": "fight", "de": "MG-Nest feuert schneller: Stufe 1 achtmal, Stufe 3 neunmal pro Sekunde.", "en": "MG nest fires faster: level 1 eight, level 3 nine shots a second." },
+      { "k": "new", "cat": "sound", "de": "MG-Nest Stufe 1 und 3 mit eigenem Dauerfeuer-Sound.", "en": "MG nest level 1 and 3 have their own sustained fire sound." }
+    ] },
     { "v": 659, "date": "2026-12-23", "live": false, "items": [
       { "k": "chg", "cat": "ui", "de": "Nunca Voltar: gelbe statt blaue Balken im Forschungsbaum.", "en": "Nunca Voltar: yellow instead of blue bars in the research tree." },
       { "k": "chg", "cat": "ui", "de": "Test: zwei Guerilla-Forschungen zeigen Einheit und Symbole statt Text, Details beim Darüberfahren.", "en": "Test: two Guerrilla researches show the unit and symbols instead of text, details on hover." }

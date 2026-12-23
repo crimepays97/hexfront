@@ -437,6 +437,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## MG-Nest Stufe 1 und 3: Dauerfeuer und Feuerrate (Bene 23.12.2026, V660; gilt vor älteren Angaben)
+
+- Benes zwei Aufnahmen als Schleifen (`loopFire`, `mg1-loop.wav`, `mg3-loop.wav`; Schlüssel `mg1`, `mg3`). Gebautes MG-Nest, Feld und Dach, alle Fraktionen. Stufe 2 und die Start-Nester (`mgx`) behalten den Einzelschuss `mgn`.
+- `cd` im Takt des Tons: Stufe 1 0,125 s (`exact`, 8 Schuss/s statt im Kampf 4,6), Stufe 3 0,1094 s (9,1 statt 5,5); Schaden je Schuss unverändert. Stufe 2 bleibt (`FORT_STATS` nennt ihr `cd` 0,2 ausdrücklich, 4,6 Schuss/s). Schaden je Sekunde: 104 / 92 / 210.
+- **Offen:** Stufe 1 liegt damit beim Schaden je Sekunde über Stufe 2, die 200.000 mehr kostet (Stufe 2 hat Reichweite 1000 statt 900, 20 statt 13 je Treffer und mehr Leben). Test `test/mg-rate.test.ts`.
+
 ## Forschungsbaum Nunca Voltar: gelbe Balken, zwei Kurz-Kästchen (Bene 23.12.2026, V659)
 
 - Die Balken über den drei Spalten und die Spaltenrahmen sind im Baum von Nunca Voltar im Gelb der Fraktion (`.rv-tree[data-fac="freedom"]`, Ende von `research-view.css`); die anderen Fraktionen behalten Blau.

@@ -313,6 +313,22 @@
    ]
   },
   {
+   "file": "mg1-loop.wav",
+   "bytes": 220544,
+   "seconds": 2.5,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
+   "file": "mg3-loop.wav",
+   "bytes": 198530,
+   "seconds": 2.25,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
    "file": "mini-fire.mp3",
    "bytes": 69634,
    "seconds": null,
