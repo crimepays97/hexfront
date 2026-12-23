@@ -563,3 +563,5 @@ html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backw
 #units .um-k>span{flex:0 0 auto;justify-content:flex-start;gap:4px}
 #units .um-k .um-kp i{display:inline-block;margin-left:10px}
 @media (max-width:700px){#units .um-k{width:calc(50% - 5px);height:264px;column-gap:8px;padding:8px}}
+/* chip costs: the symbol, then the number (Bene 23.12.2026) */
+#units .um-chip{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}

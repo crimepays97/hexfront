@@ -17,7 +17,7 @@ function field(foes: [string, number][]) {
 }
 
 describe('DARIA-2', () => {
-  it('is a card of the bar for Terra Firma only, 650.000 $ and 60 chips', () => {
+  it('is a card of the bar for Terra Firma only, 650.000 $ and 200 chips (Bene 23.12.2026, tier IV)', () => {
     expect(UNIT_CARDS).toContain('dar');
     expect(WIKI_CARDS).toContain('dar');
     const b: any = createRt(1, { factions: ['aegis', 'krasny'] });
@@ -25,7 +25,7 @@ describe('DARIA-2', () => {
     expect(rtApply(b, 1, { type: 'queue', key: 'dar', d: 1 })).toBe('faction');
     expect(rtApply(b, 0, { type: 'queue', key: 'dar', d: 1 })).toBe(null);
     expect(b.money[0]).toBe(2e6 - 650_000);
-    expect(b.chips[0]).toBe(140);
+    expect(b.chips[0]).toBe(0);
     expect(duelCards('aegis')).toContain('dar');
     expect(duelCards('krasny')).not.toContain('dar');
   });

@@ -6,7 +6,7 @@ import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, loreHtml,
 import { researchTree, drawLines } from './research-view.js';
 import { cardTip, cardStats, fortPrice, levelSwitch } from './card-tip.js';
 import { FORT_KINDS } from './sim.js';
-import { statTag, initStatHint } from './stat-icons.js';
+import { statTag, initStatHint, statIcon } from './stat-icons.js';
 import { createCardModel } from './card-model.js';
 import { GUNSHIP, NUKE, UNITS } from './sim.js';
 import { yardText } from './yard.js';
@@ -93,11 +93,12 @@ export function openUnits(lang, back) {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', t.title);
+  const chipTag = (n) => `<span class="um-chip" title="${l === 'de' ? 'Mikrochips' : 'Microchips'}">${statIcon('chips', 14)}${n}</span>`; // a chip price: the symbol, then the number (Bene 23.12.2026)
   // an emplacement with upgrades (artillery, MG nest, anti-tank) has a switch for level 1 to 3: picture, numbers and price follow it (Bene 23.12.2026)
   const cardBody = (key, fac, lv) => { // lv: 1 to 3, or 0 for a card without levels
     const info = key === 'gunship' || key === 'nuke' ? `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${t[key]()}</div>` : cardTip(key, l, {}, fac, true, lv || undefined);
     const chips = chipPrice(key), scrap = scrapPrice(key), up = lv > 1 ? fortPrice(key, lv) : null;
-    return `<div class="um-pic"></div>${lv ? levelSwitch(lv, l) : ''}${info}<div class="um-foot"><b>${up ? '+' : ''}${(up ? up.up : cardPrice(key)).toLocaleString(l)} $</b>${up ? `<small>${l === 'de' ? 'gesamt' : 'total'} ${up.total.toLocaleString(l)} $</small>` : ''}${chips ? `<b class="um-chips">${chips} ${t.chips}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div>`;
+    return `<div class="um-pic"></div>${lv ? levelSwitch(lv, l) : ''}${info}<div class="um-foot"><b>${up ? '+' : ''}${(up ? up.up : cardPrice(key)).toLocaleString(l)} $</b>${up ? `<small>${l === 'de' ? 'gesamt' : 'total'} ${up.total.toLocaleString(l)} $</small>` : ''}${chips ? `<b class="um-chips">${chipTag(chips)}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div>`;
   };
   const card = (key, fac) => { // fac: an emplacement in this faction's look
     const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;
@@ -110,7 +111,7 @@ export function openUnits(lang, back) {
     const st = cardStats(key), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = fac === 'krasny' ? 0 : chipPrice(key), // Krasny Vektor needs no microchips
     sc = scrapPrice(key);
     const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<article class="um-k um-show" data-k="${key}" tabindex="0" role="button"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(cardPrice(key) / 1000).toLocaleString(l)} K`}${ch ? `<i>${ch} ${t.chips}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
+    return `<article class="um-k um-show" data-k="${key}" tabindex="0" role="button"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(cardPrice(key) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
   };
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');

@@ -77,3 +77,5 @@ Folgerung: Im offenen Panzerkampf ist dasselbe Geld in Kampfpanzern besser angel
 
 ## Abnahme des Modells
 Angesehen in `/model-view.html?k=dar` neben K2-Volga und Mastodon, fahrend, aufgerichtet, mit 0 bis 4 Raketen und als Wrack: keine Fehler in der Konsole. Beweglich: Räder, Stützen, Rohrrahmen mit zwei Zylindern, vier Klappen. Die Probekämpfe liefen mit der Zielwahl „nächster Gegner“ (Frage 3, B) und voller Sicht.
+
+**V653, Bene: Tier IV** („DARIA-2 in Tier IV verlegen“). 7 Bestellplätze, Panzerung 20, Durchschlag 20; ersetzt die Angaben zu Tier III oben.

@@ -148,7 +148,7 @@ export const UNITS = {
 /** Panzerung (Ben 21.12.2026): every vehicle (ground and air) takes this many points less damage per hit, but at least 1 (`damage`). Tier II = 5, Tier III = 10, Tier IV = 20 (TIER in rt-cards.js; a test checks the two agree).
  *  Everything not listed has 0: soldiers, emplacements, buildings, Tier I vehicles (Biker, Radar truck). NOT the same as the flag `armor` (= "is a vehicle": Javelin, Panzerfaust, PaK lock on to it). Shown on the card as `armorVal` (`cardStats`).
  *  The AI's choices: the Boss SUV (no card) counts as Tier II = 5; the mounted Guerillero is a soldier on a horse = 0; the Biker is Tier I = 0. */
-export const PANZERUNG = { nar: 5, tgr: 5, hmr: 5, tec: 5, med: 5, bsv: 5, kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, dar: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
+export const PANZERUNG = { nar: 5, tgr: 5, hmr: 5, tec: 5, med: 5, bsv: 5, kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, dar: 20, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
 for (const k in PANZERUNG) UNITS[k].pz = PANZERUNG[k];
 /** The armour value of a unit type (0 when it has none). */
 /** Armour of a soldier by weapon (Bene 23.12.2026): the Sicario takes 1 point less per hit. */
@@ -157,7 +157,7 @@ export const armorOf = (t) => UNITS[t]?.pz ?? WEAPON_PZ[t] ?? 0;
 /** Durchschlag (Bene 23.12.2026): the counterpart of Panzerung. A hit of a unit with `pen` takes only max(0, Panzerung - pen) off its damage, so 5 pen cancels 5 armour completely.
  *  Every unit has a value (`UNITS[k].pen`): Tier I and II 0, Tier III 10, Tier IV 20 (TIER in rt-cards.js; a test checks the two agree). The AI's choices: tactic strikes (air strike, gunship, nuke) and
  *  emplacements are no units with a tier = 0; a bomb counts as its bomber's. Shown on the card as `penVal` (`cardStats`). */
-export const DURCHSCHLAG = { kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, dar: 10, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
+export const DURCHSCHLAG = { kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, dar: 20, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
 for (const k in UNITS) UNITS[k].pen = DURCHSCHLAG[k] ?? 0;
 export const penOf = (t) => UNITS[t]?.pen ?? 0;
 const PEN_BY_ID = new WeakMap(); // per battle and tick: unit id -> its Durchschlag (looked up only when the target has Panzerung)

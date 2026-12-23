@@ -10,7 +10,7 @@ export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'rpg', 'gl', 'snp', 'snk', 'rsn
 export const DRAFT_CARDS = [];
 export const WIKI_CARDS = [...UNIT_CARDS, ...DRAFT_CARDS];
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
-export const TIER = { apc: 3, shm: 3, hal: 3, bos: 2, nar: 2, erp: 1, smu: 1, uzi: 1, ak: 1, flame: 1, gl: 1, snp: 2, snk: 2, rsn: 2, gue: 1, grb: 1, mol: 1, gur: 2, rkt: 2, tgr: 2, hmr: 2, eli: 2, sic: 2, rpg: 1, vol: 4, tec: 2, jav: 2, btr: 3, pkr: 3, plz: 3, bab: 3, dar: 3, bik: 1, rek: 1, med: 2, rad: 1, mini: 3, dhe: 3, kol: 3, zar: 3, dro: 3, vos: 3, mas: 4, lob: 4, bmb: 4 };
+export const TIER = { apc: 3, shm: 3, hal: 3, bos: 2, nar: 2, erp: 1, smu: 1, uzi: 1, ak: 1, flame: 1, gl: 1, snp: 2, snk: 2, rsn: 2, gue: 1, grb: 1, mol: 1, gur: 2, rkt: 2, tgr: 2, hmr: 2, eli: 2, sic: 2, rpg: 1, vol: 4, tec: 2, jav: 2, btr: 3, pkr: 3, plz: 3, bab: 3, dar: 4, bik: 1, rek: 1, med: 2, rad: 1, mini: 3, dhe: 3, kol: 3, zar: 3, dro: 3, vos: 3, mas: 4, lob: 4, bmb: 4 };
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
 export const TIER_PLACES = [0, 1, 3, 5, 7];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
@@ -65,7 +65,7 @@ export function cardPrice(key) {
 }
 
 /** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
-export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, zar: 20, vol: 100, vos: 30, dro: 50, btr: 20, mas: 125, lob: 150, bmb: 150, dar: 60 };
+export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, zar: 20, vol: 100, vos: 30, dro: 50, btr: 20, mas: 125, lob: 150, bmb: 150, dar: 200 };
 export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
 /** Scrap a card costs on top of its price in money: only the Rebels' improvised vehicles (Ben 17.12.2026). Ben 17.12.2026: Panzerkarre 1000, Planierpanzer 1200. A wreck holds 1 scrap per 10 hit points of the vehicle (`scrapOf` in sim.js). */
 export const SCRAP_PRICE = { pkr: 1000, plz: 1200, dhe: 800, tec: 400 };

@@ -437,6 +437,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## DARIA-2 ist Tier IV (Bene 23.12.2026, V653; gilt vor älteren Angaben zu ihrem Tier)
+
+- `TIER.dar` 4: 7 Bestellplätze (statt 5), Panzerung 20 und Durchschlag 20 wie jede Tier-IV-Einheit. 200 Chips (vorher 60). Preis und alle anderen Werte unverändert.
+- Im Wiki stehen Chip-Kosten als Mikrochip-Symbol mit Zahl, ohne das Wort „Chips“ (`chipTag` in `units-menu.js`).
+
 ## Forschungsbaum von Nunca Voltar: eigene Action-Bilder (Bene 23.12.2026, V652)
 
 - `textures/research/{scrap,tunnel,guer}.jpg` sind eigene Szenen (Schrott sammeln an Wracks, Kämpfer vor dem Tunnel, Trupp im Dschungel), gerendert mit `node tools/faction-scenes/show-new.mjs <adresse> public/textures/research resScrap,resTunnel,resGuer` (`hero-defs7.js`, 720 x 750; die Handlung steht oben in der Mitte, darunter liegen die Karten). In diesen drei Spalten ist unter der Überschrift Platz fürs Bild (Ende von `research-view.css`). Aufbau, Figuren und Maße von der KI gewählt.
