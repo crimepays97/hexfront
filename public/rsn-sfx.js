@@ -1,4 +1,4 @@
-// rsn-sfx.js - the Hedge sniper (Heckenschütze, Bene 23.12.2026): one shot of his recording (public/audio/rsn-shot.mp3, unchanged; it begins with the bang)
+// rsn-sfx.js - the Hedge sniper (Heckenschütze, Bene 23.12.2026): one shot of his recording (public/audio/rsn-shot.mp3, unchanged; since V651 the new "chunky" shot)
 // for every fire event. Pitch ±3 % and loudness ±10 % vary, so that several men do not sound like one sample.
 let buf = null, loading = false;
 

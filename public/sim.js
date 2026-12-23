@@ -189,14 +189,14 @@ export const WEAPONS = {
   smu: { c: 40000, make: 12000, d: 10, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 90, hp: 100, smug: 1 },
   // The Cartel's Protection racketeer (tier I): he walks to a house his side holds (one man to a house), stands in its zone and collects EXT.rate $/s while it stays ours; a pistol to keep off trouble.
   erp: { c: 50000, make: 15000, d: 10, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 70, hp: 100, extort: 1 },
-  gue: { c: 50000, make: 15000, d: 30, r: 800, cd: 0.4, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): 20 damage a shot, one shot every 0.4 s (Ben 17.12.2026)
+  gue: { c: 50000, make: 15000, d: 20, r: 800, cd: 0.4, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): 20 damage a shot, one shot every 0.4 s (Ben 17.12.2026)
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // RPG soldier of Krasny Vektor: one rocket almost straight at anything on the ground, a small burst.
   rpg: { flat: 1, c: 65000, make: 22000, d: 150, r: 750, cd: 3.5, s: 60, hp: 150, jav: 1, core: 20, blast: 60, edge: 0.6, noAir: 1 },
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // The Rebels' mounted Guerillero (tier II): the Guerillero on a horse. 300 HP in all, the horse's 200 are shot first; when they are gone the rider fights on at foot as a
   // normal Guerillero (`gue`: 100 HP, speed 65), see MOUNT. Rides at 110.
-  gur: { c: 50000, make: 15000, d: 30, r: 800, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
+  gur: { c: 50000, make: 15000, d: 20, r: 800, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
   grb: { c: 5000, make: 1500, d: 5, r: 600, cd: 0.3, bs: 2109, spread: 0.13, s: 65, hp: 100, noAir: 1 }, // the Rebels' tunnel digger: a pistol with the Hoodlum's range, walks like the assault trooper
   // Bene 23.12.2026: the rate of his new recording, 65 ms a shot, damage with it (50 a second as before). `exact`: see fire()
   uzi: { c: 5000, make: 1500, d: 3.25, r: 600, cd: 0.065, exact: 1, bs: 2109, spread: 0.13, s: 75, hp: 80, noAir: 1 },
@@ -216,7 +216,7 @@ export const WEAPONS = {
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
   snp: { c: 110000, make: 33000, d: 150, r: 1375, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Terra Firma's sniper: a little more range than the Ochotnik
   // The Rebels' sniper (tier I, Ben 17.12.2026): like the sniper, but a shot every 1.5 s for 50 damage (Ben 23.12.2026, before 60; 33 damage per second, `snp` 27); range and price are the AI's choice
-  rsn: { c: 90000, make: 27000, d: 50, r: 1200, cd: 1.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 },
+  rsn: { c: 90000, make: 27000, d: 50, r: 1200, cd: 2, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   snk: { c: 110000, make: 33000, d: 170, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Krasny Vektor's Ochotnik: a little more damage than the sniper
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.

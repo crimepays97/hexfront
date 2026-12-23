@@ -36,10 +36,11 @@ describe("unit sets per faction", () => {
     expect(TIER.snk).toBe(2); // Ben 19.12.2026: Tier II (3 order places), 200.000; Bene 23.12.2026: the Terra Firma sniper and the Rebel sniper are tier II too
     expect(cardPrice("snk")).toBe(200_000);
   });
-  it("the Rebels' Guerillero has the assault trooper's numbers except the faster, harder gun (20 damage every 0.4 s), costs the same, tier I", () => {
+  it("the Rebels' Guerillero has the assault trooper's numbers except the faster gun (20 damage every 0.4 s, Bene 23.12.2026), costs the same, tier I", () => {
     expect([(WEAPONS as any).gue.r, (WEAPONS as any).ak.r]).toEqual([800, 750]); // only the assault trooper got more range (Bene 22.12.2026)
     for (const f of ["s", "bs", "spread", "hp"]) expect((WEAPONS as any).gue[f]).toEqual((WEAPONS as any).ak[f]);
-    expect((WEAPONS as any).gue).toMatchObject({ d: 30, cd: 0.4 });
+    expect((WEAPONS as any).gue).toMatchObject({ d: 20, cd: 0.4 });
+    expect((WEAPONS as any).gur).toMatchObject({ d: 20, cd: 0.4 }); // the mounted one carries the same gun
     expect(cardPrice("gue")).toBe(cardPrice("ak"));
     expect(TIER.gue).toBe(1);
   });

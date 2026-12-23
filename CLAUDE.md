@@ -437,6 +437,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Guerillero-Schaden, Heckenschützen-Takt und -Schuss (Bene 23.12.2026, V651; gilt vor älteren Zahlen)
+
+- `gue` und `gur` 20 Schaden je Schuss (vorher 30 in der Tabelle), weiter alle 0,4 s. Der Berittene mit derselben Waffe zieht mit (von der KI gewählt: Bene nannte nur den Guerillero).
+- `rsn` ein Schuss alle 2 s (vorher 1,5 s), weiter 50 Schaden.
+- Neue Aufnahme in `public/audio/rsn-shot.mp3` (Benes Datei, unverändert; ersetzt die von V645).
+
 ## Wiki: Action-Bilder auf den Einheitenkarten (Bene 23.12.2026, V650)
 
 - Jede Einheitenkarte im Wiki (`.um-k`) trägt ein Action-Bild in Hochformat (`public/img/wiki/card/<key>.webp`, 400x600), dieselbe Szene wie in der Kaufleiste; es ersetzt das beim Öffnen gerenderte Posenbild (`poster()` in `card-model.js` ist weg, die Angaben bei V522 gelten nicht mehr). Rendern bei laufendem Dev-Server: `WIKI=1 node tools/faction-scenes/cards.mjs [adresse] "" <key,...>` (ohne Schlüssel alle aus `WIKI_CARDS`). Eine neue Einheit braucht beide Bilder (Leiste und Wiki).
