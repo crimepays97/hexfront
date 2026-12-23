@@ -49,3 +49,12 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 | 1 | hp: 1, d: 1, r: 1, cd: 1 |
 | 2 | hp: 1.35, d: 1.2, r: 1.08, cd: 1 |
 | 3 | hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 |
+
+## Feste Werte je Stufe (FORT_STATS: ersetzen Schaden und Reichweite aus den Faktoren)
+
+| Stellung | Stufe | Werte |
+|---|---|---|
+| mg | 2 | d: 20, r: 1000 |
+| mg | 3 | d: 23, r: 1075 |
+| pak | 2 | d: 350, r: 1200 |
+| pak | 3 | d: 420, r: 1290 |

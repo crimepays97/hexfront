@@ -157,6 +157,7 @@ export function buildPkr({ g, mat, S, sh }) {
   const side = parts(S);
   for (const s of both) { side.tube([PKR_PORT.x, s * 17, 23], [PKR_PORT.x, s * 27, 23], 0.8, 0.7, BLACK, 6); side.tube([PKR_PORT.x, s * 25, 23], [PKR_PORT.x, s * 27.4, 23], 1.1, 1.1, DARK, 6); }
   side.flush(g, mat);
+  const ports = [1, -1].map((s) => { const o = new THREE.Object3D(); o.position.set(PKR_PORT.x * S, 23 * S, s * 27.4 * S); o.userData.dir = new THREE.Vector3(0, 0, s); g.add(o); return o; }); // where the two side slits fire from (shot-fx.js)
   K.detail(tg, mat, S, OX, 'pkr-turret-detail', sh, (p) => {
     for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); K.rivets(p, [OX + c * 11.5, sn * 11.5, 32], [OX + c * 11.3, sn * 11.3, 36.8], 3, [c, sn, 0], '#3b3b39', 0.45); }
     for (const y of [-7, 0, 7]) K.periscope(p, OX - 9.6, y, 38.4, Math.PI, STEEL_D);
@@ -165,5 +166,5 @@ export function buildPkr({ g, mat, S, sh }) {
   });
 
   const pose = (u, time, m) => { if (!PERF.on) { const d = (m && m.dist) || 0; wA.roll(d); wB.roll(d); } };
-  return { tg, bg, ec: 1, es: 0, pose };
+  return { tg, bg, ec: 1, es: 0, pose, ports };
 }

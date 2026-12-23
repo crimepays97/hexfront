@@ -35,17 +35,16 @@ export function createBombFx(scene, f2w, flash) {
   const fireMap = fireTexture(), smokeMap = smokeTexture();
   let clk = 0, last = 0, fdt = 0;
 
-  // ---- the falling bomb: a fat olive body with a fuse and ringed tail fins, two bands in the colour of the team ----
-  const LEN = 58, RAD = 11;
-  const bodyGeo = ironBomb().scale((LEN / 37.8) * WS, (RAD / 4.8) * WS, (RAD / 4.8) * WS); // nose towards +X
-  const bandGeo = new THREE.CylinderGeometry(RAD * 1.03 * WS, RAD * 1.03 * WS, 4 * WS, 24, 1, true); bandGeo.rotateZ(Math.PI / 2); bandGeo.translate(-0.04 * LEN * WS, 0, 0);
-  const tailGeo = new THREE.CylinderGeometry(RAD * 1.09 * WS, RAD * 1.09 * WS, 3 * WS, 24, 1, true); tailGeo.rotateZ(Math.PI / 2); tailGeo.translate(-0.43 * LEN * WS, 0, 0);
+  // ---- the falling bomb: slim and drab (model-ordnance.js), one narrow ring in the colour of the team ----
+  const LEN = 52, RAD = 5; // field units: length and radius of the body
+  const bodyGeo = ironBomb().scale((LEN / 40) * WS, (RAD / 2.5) * WS, (RAD / 2.5) * WS); // nose towards +X
+  const bandGeo = new THREE.CylinderGeometry(RAD * 1.02 * WS, RAD * 1.02 * WS, 1.8 * WS, 24, 1, true); bandGeo.rotateZ(Math.PI / 2); bandGeo.translate(-0.06 * LEN * WS, 0, 0);
   const steel = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x0b0b0a });
   const bombs = [];
   for (let i = 0; i < BOMBS; i++) {
     const g = new THREE.Group(), spin = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0xff3b3b, emissive: 0x401010 });
     mat.side = THREE.DoubleSide;
-    spin.add(new THREE.Mesh(bodyGeo, steel), new THREE.Mesh(bandGeo, mat), new THREE.Mesh(tailGeo, mat));
+    spin.add(new THREE.Mesh(bodyGeo, steel), new THREE.Mesh(bandGeo, mat));
     g.add(spin); g.visible = false; scene.add(g);
     bombs.push({ g, spin, mat, on: false, t0: 0, x: 0, y: 0, x1: 0, y1: 0, z0: 70, T: 0.9 });
   }

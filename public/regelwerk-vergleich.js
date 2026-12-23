@@ -119,6 +119,8 @@ const PATTERNS = [
   [/^rt\.RT\.shardTicks\.([123])$/, (n) => [`Ein Diamantsplitter alle (60 = 1 Sekunde), Labor Stufe ${n}`, `one diamond shard every (60 = 1 second), lab level ${n}`]],
   [/^rt\.SCORE\.thirds\.(\d)$/, (n) => [`Punktefaktor im ${+n + 1}. Feld-Drittel`, `score factor in field third ${+n + 1}`]],
   [/^rt\.FORT_UP_SHARE\.([23])$/, (n) => [`Stellung auf Stufe ${n} ausbauen (Anteil vom Kartenpreis)`, `upgrade emplacement to level ${n} (share of card price)`]],
+  [/^rt\.FORT_UP_PRICE\.(mg|pak)$/, (k) => [`${k === 'mg' ? 'MG-Nest' : 'Panzerabwehr'} auf Stufe 2 ausbauen, Preis`, `upgrade ${k === 'mg' ? 'MG nest' : 'anti-tank gun'} to level 2, price`]],
+  [/^sim\.FORT_STATS\.(mg|pak)\.([23])\.(d|r)$/, (k, n, f) => [`${k === 'mg' ? 'MG-Nest' : 'Panzerabwehr'} Stufe ${n}: ${f === 'd' ? 'Schaden pro Schuss' : 'Reichweite'}`, `${k === 'mg' ? 'MG nest' : 'anti-tank gun'} level ${n}: ${f === 'd' ? 'damage per shot' : 'range'}`]],
   [/^rt-cards\.TIER_PLACES\.([1-4])$/, stufe('Aufstellplätze je Einheit der Stufe', 'deployment points per unit of tier')],
   [/^sim\.FORT_LV\.([23])\.(hp|d|r|cd)$/, (n, f) => { const w = { hp: ['Leben', 'health'], d: ['Schaden', 'damage'], r: ['Reichweite', 'range'], cd: ['Schusspause', 'time between shots'] }[f]; return [`Befestigung Stufe ${n}: ${w[0]} (Faktor)`, `fortification level ${n}: ${w[1]} (factor)`]; }],
   [/^rt\.RT\.buildCost\.(chip|lab|sat|meth|fact|air|silo)$/, (k) => { const w = { chip: ['Chipfabrik', 'chip factory'], lab: ['Forschungszentrum', 'research center'], sat: ['Satellitenstation', 'satellite station'], meth: ['Drogenlabor', 'drug lab'], fact: ['Waffenfabrik', 'weapons factory'], air: ['Flugplatz', 'airfield'], silo: ['Raketensilo', 'missile silo'] }[k]; return [`Baupreis ${w[0]} ($)`, `build price ${w[1]} ($)`]; }],
@@ -153,7 +155,7 @@ export const fmt = (v, f, l = 'de') => {
 const ONE = new Set(['x.hp', 'x.spd', 'x.sat', 'x.gnss', 'x.disc', 'x.fuel', 'x.chipMul', 'x.oilSell']);
 const same = (t, f, a, b) => {
   if (a === b) return true;
-  // Ab V627 steckt der frühere Reichweiten-Bonus in den Grundwerten der Einheiten (deren Zeilen zeigen die wirksame Reichweite): sein Wegfall ist kein Verlust.
+  // Ab V632 steckt der frühere Reichweiten-Bonus in den Grundwerten der Einheiten (deren Zeilen zeigen die wirksame Reichweite): sein Wegfall ist kein Verlust.
   if (t === 'fraktionen' && f === 'x.range' && !b) return true;
   // Fraktions-Schalter, den es im alten Stand nicht gab: gleichbedeutend mit "kein Bonus".
   if (t === 'fraktionen' && f.startsWith('x.') && (a === null || b === null)) { const d = ONE.has(f) ? 1 : 0; return (a ?? d) === (b ?? d); }

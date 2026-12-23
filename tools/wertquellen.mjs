@@ -8,7 +8,7 @@ import { FACTION_IDS, facMods } from "../public/factions.js"
 const fmt = (m) => Object.entries(m).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(", ")
 
 export function build() {
-  const { RSTAT, FORT_LV } = statSources()
+  const { RSTAT, FORT_LV, FORT_STATS } = statSources()
   const base = facMods(null)
   const out = [
     "# Wertquellen (erzeugt, nicht von Hand ändern)",
@@ -36,6 +36,12 @@ export function build() {
     "| Stufe | Faktoren |",
     "|---|---|",
     ...FORT_LV.map((f, i) => (f ? `| ${i} | ${fmt(f)} |` : null)).filter(Boolean),
+    "",
+    "## Feste Werte je Stufe (FORT_STATS: ersetzen Schaden und Reichweite aus den Faktoren)",
+    "",
+    "| Stellung | Stufe | Werte |",
+    "|---|---|---|",
+    ...Object.entries(FORT_STATS).flatMap(([k, m]) => Object.entries(m).map(([lv, v]) => `| ${k} | ${lv} | ${fmt(v)} |`)),
     "",
   ]
   return out.join("\n")

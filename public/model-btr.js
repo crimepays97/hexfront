@@ -123,7 +123,8 @@ export function buildBtr({ g, mat, S, sh }) {
   const side = parts(S);
   for (const s of both) { side.tube([BTR_PORT.x, s * 17, 23], [BTR_PORT.x, s * 27, 23], 0.8, 0.7, BLACK, 6); side.tube([BTR_PORT.x, s * 25, 23], [BTR_PORT.x, s * 27.4, 23], 1.1, 1.1, DARK, 6); }
   side.flush(g, mat);
+  const ports = [1, -1].map((s) => { const o = new THREE.Object3D(); o.position.set(BTR_PORT.x * S, 23 * S, s * 27.4 * S); o.userData.dir = new THREE.Vector3(0, 0, s); g.add(o); return o; }); // where the two side slits fire from (shot-fx.js)
 
   const pose = (u, time, m) => { if (!PERF.on) wheels.roll((m && m.dist) || 0); };
-  return { tg, bg, ec: 1, es: 0, pose };
+  return { tg, bg, ec: 1, es: 0, pose, ports };
 }

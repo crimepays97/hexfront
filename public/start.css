@@ -538,3 +538,8 @@ body.stage #start *,body.stage #units *,body.stage #hud *{visibility:hidden!impo
 html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backwards}
 @media (prefers-reduced-motion:reduce){html.ready:has(#start) :is(#tools,#helpBtn){animation:none}}
 @keyframes st-fade{from{opacity:0}} /* no end value: version, note and locked buttons stay dimmed */
+
+/* the wiki fades in and out in 0.2 s like the rest of the menu (Bene 23.12.2026) */
+#units{animation:st-fade .2s ease-out backwards}
+@keyframes st-gone{to{opacity:0}}
+#units.um-gone{animation:st-gone .2s ease-out forwards;pointer-events:none}

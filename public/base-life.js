@@ -14,6 +14,29 @@ import { Q } from './sim.js';
 /** Where the boss's cars on their country road are right now (world points), written by render3d.js each frame. */
 export const GATE_CARS = [];
 
+// The people who walk about are drawn only where one of them is big enough to see (performance, V627): in the view of the whole field a man is
+// a few pixels, and posing and drawing them cost as much there as close up. The men standing about stay.
+export const LIFE_VIEW = { cam: null, h: 0, px: 7 }; // render3d.js sets the camera and the height of the picture; px: from this height of a man on
+/** A holder for walking men at the site `at` (height: of one of them in the site's own units) and shown(): whether they are to be seen now. */
+export function walkers(at, height) {
+  const holder = new THREE.Group(), mid = new THREE.Vector3(), size = new THREE.Vector3();
+  let seen = true;
+  at.add(holder);
+  holder.updateMatrixWorld = function (force) { if (this.visible) THREE.Group.prototype.updateMatrixWorld.call(this, force); }; // hidden: no work on their joints either
+  const shown = () => {
+    const { cam, h, px } = LIFE_VIEW;
+    if (PERF.on) seen = false;
+    else if (!cam) seen = true; // the gallery: always
+    else {
+      at.getWorldPosition(mid); at.getWorldScale(size);
+      const on = (height * size.y * h * cam.projectionMatrix.elements[5]) / (2 * cam.position.distanceTo(mid));
+      seen = on > (seen ? px * 0.85 : px); // a little give, so that they do not flicker at the edge
+    }
+    return (holder.visible = seen);
+  };
+  return { holder, shown };
+}
+
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), frac = (x) => x - Math.floor(x);
 const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const hsh = (a, b) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
@@ -331,19 +354,20 @@ const LIFE = {
 
 /** The people of one spot: built into `at` (the site), returns tick(t, dt). size = the size of the base's figures, enemy = whose colour. */
 function crowd(at, list, size, enemy) {
+  const who = walkers(at, 18 * Q * 0.01 * 2.1 * size);
   const men = list.map((spec, i) => {
     SKIN_ROLL.force = i % 5 === 1;
     const m = baseMan(enemy, spec.w === 'uzi' ? `uzi${(i * 3 + 1) % 10}` : spec.w, !!spec.armed), p = { i: 0, off: hsh(i + 1, spec.w.length + list.length), ...spec, m, d: m.userData.d, things: {} };
     SKIN_ROLL.force = false;
     p.s1 = (i % 5) / 5; p.s2 = (i % 3) / 3; p.gv = i % 5;
-    m.scale.setScalar(2.1 * size); at.add(m);
-    if (p.ball) { p.ball = new THREE.Mesh(new THREE.SphereGeometry(3.4 * Q * 0.01, 10, 8), untinted(() => mat('#ece6d6'))); p.ball.castShadow = true; at.add(p.ball); }
+    m.scale.setScalar(2.1 * size); who.holder.add(m);
+    if (p.ball) { p.ball = new THREE.Mesh(new THREE.SphereGeometry(3.4 * Q * 0.01, 10, 8), untinted(() => mat('#ece6d6'))); p.ball.castShadow = true; who.holder.add(p.ball); }
     return p;
   });
   let wait = 0;
   return (t, dt) => {
-    at.visible = !PERF.on;
-    if (PERF.on || (wait -= dt) > 0) return;
+    if (!who.shown()) { wait = 0; return; } // posed again the moment they are back
+    if ((wait -= dt) > 0) return;
     wait = 1 / 40; // the yard behind the line needs no more
     for (const p of men) DO[p.do](p, t);
   };

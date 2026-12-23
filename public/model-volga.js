@@ -11,8 +11,8 @@ const HULL = sand('#47523a', 0.62), HULL_L = sand('#576349', 0.62), HULL_D = san
 const GLASS = '#86a9b4', LAMP = '#ffe2a0', TIP = '#d9b72f';
 const both = [-1, 1], PX = -27, PZ = 16; // the hinge of the erector arm
 
-/** Is the missile on its cradle? Gone after the shot until it has been loaded again (the last 12 s of the 20 before the next one). */
-export const hasMissile = (u) => !(u.cd > 12);
+/** Is the missile on its cradle? Gone from the shot until the loading is through (2 s before the next one can go). */
+export const hasMissile = (u) => !(u.cd > 2);
 
 export function buildVolga({ g, mat, S, sh }) {
   const h = parts(S);
@@ -174,5 +174,7 @@ export function buildVolga({ g, mat, S, sh }) {
     if (!PERF.on) wheels.roll(m.dist || 0);
   };
   pose();
-  return { bg: new THREE.Group(), ec: 1, es: 0, pose };
+  rocket.traverse((o) => { if (o.isMesh) o.userData.noFar = true; }); // missile and arm change: never drawn from the baked far copy (far-batch.js)
+  // the missile that flies is a copy of this one (rocket-fx.js): the group, its middle and how far the nozzle is behind it, in its own units
+  return { bg: new THREE.Group(), ec: 1, es: 0, pose, missile: rocket, missileAt: new THREE.Vector3(3 * S, Z * S, 0), missileTail: 35 * S };
 }

@@ -130,7 +130,7 @@ function drawFront(F, sh) {
   F.disc(-12.2, 0, -2.75, 0.5, 1.95, UNDER_D, 14); ball(F, -12.2, 0, -3.75, 1.65, UNDER, -1, 1, 14); for (const s of both) { F.tube([-12.2, s * 0.5, -3.75], [-12.2, s * 1.78, -3.75], 0.85, 0.7, UNDER_D, 10); F.tube([-13, s * 0.62, -4.3], [-15.6, s * 0.62, -5.3], 0.15, 0.13, BLACK, 6); } F.tube([-13.0, 0, -4.35], [-13.75, 0, -4.7], 0.62, 0.55, GLASS, 10); F.tube([-13, 0, -4.35], [-13.6, 0, -4.63], 0.72, 0.66, DARK, 10);
   // ---- inside the bomb bay: ceiling, racks, bombs in two layers ----
   F.box(0, 0, BAY_X * 2, BAY_W * 2, -0.97, 0.08, INSIDE); F.box(0, 0, BAY_X * 2, 0.3, -2.5, 1.55, STEEL); for (const x of [-6.6, -2.2, 2.2, 6.6]) for (const s of both) F.box(x, s * 1.66, 0.3, 0.12, -2.1, 1.15, INSIDE);
-  for (const x of [-6.8, -1.6, 3.6]) for (const y of [-0.95, 0.95]) for (const z of [-1.42, -2.16]) { lathe(F, y, z, [[x, 0.22], [x + 0.7, 0.36], [x + 2.6, 0.36], [x + 3.2, 0.12]], [PAL.OLIVE, PAL.OLIVE, PAL.OLIVE_D], 8); F.tube([x + 2.2, y, z], [x + 2.4, y, z], 0.38, 0.38, YELLOW, 8); F.box(x + 0.1, y, 0.5, 0.66, z - 0.04, 0.08, STEEL); F.box(x + 0.1, y, 0.5, 0.08, z - 0.33, 0.66, STEEL); }
+  for (const x of [-6.8, -1.6, 3.6]) for (const y of [-0.95, 0.95]) for (const z of [-1.42, -2.16]) { lathe(F, y, z, [[x, 0.14], [x + 1.0, 0.24], [x + 3.2, 0.24], [x + 4.2, 0.05]], [PAL.OLIVE_D, PAL.OLIVE_D, PAL.OLIVE_D], 10); F.tube([x + 2.9, y, z], [x + 3.0, y, z], 0.255, 0.255, YELLOW, 10); F.box(x + 0.1, y, 0.6, 0.52, z - 0.03, 0.06, STEEL); F.box(x + 0.1, y, 0.6, 0.06, z - 0.26, 0.52, STEEL); }
 }
 
 // fin: leading edge [height, x] from the back of the fuselage up to the round tip, rudder hinge and trailing edge

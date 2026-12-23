@@ -52,8 +52,8 @@ export function guess(hex) {
 function tag(g) { // a vertex-coloured part: the material of every corner from its colour (once per geometry)
   const col = g.attributes.color, a = new Uint8Array(col.count), memo = new Map();
   for (let i = 0; i < col.count; i++) {
-    const hex = _c.setRGB(col.getX(i), col.getY(i), col.getZ(i)).getHexString();
-    let id = memo.get(hex); if (id === undefined) memo.set(hex, id = guess(hex));
+    const r = col.getX(i), gr = col.getY(i), bl = col.getZ(i), k = ((r * 4095 + 0.5) | 0) * 16777216 + ((gr * 4095 + 0.5) | 0) * 4096 + ((bl * 4095 + 0.5) | 0); // a number per colour: the text of the colour only once each (a text per corner was most of the time of a new building)
+    let id = memo.get(k); if (id === undefined) memo.set(k, id = guess(_c.setRGB(r, gr, bl).getHexString()));
     a[i] = id;
   }
   g.setAttribute('aMat', new THREE.BufferAttribute(a, 1));
@@ -61,14 +61,15 @@ function tag(g) { // a vertex-coloured part: the material of every corner from i
 export function hqBases(root, on) {
   if (!root) return;
   root.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh) return;
+    if (!o.isMesh || (o.isInstancedMesh && !o.userData.hqInst)) return; // of the instanced meshes only the parked units (base-units.js)
+    const inst = !!o.isInstancedMesh;
     if (!on) { if (o.userData.hqWas) { o.material = o.userData.hqWas; o.userData.hqWas = null; } return; }
     const m = o.material;
     if (o.userData.hqWas || !m || !m.isMeshLambertMaterial || m.transparent || m.map) return;
     if (Math.abs(o.scale.x - 1) > 1e-6 || Math.abs(o.scale.y - 1) > 1e-6 || Math.abs(o.scale.z - 1) > 1e-6) return; // turning parts are unit shapes blown up: the grain would be stretched, they stay plain
     let copy;
-    if (m.vertexColors) { if (!o.geometry.attributes.color) return; if (!o.geometry.attributes.aMat) tag(o.geometry); copy = hqMatAttr(m); }
-    else copy = hqMatFor(m, guess(String(m.userData.src || '#' + m.color.getHexString()).replace('#', '').toLowerCase()));
+    if (m.vertexColors) { if (!o.geometry.attributes.color) return; if (!o.geometry.attributes.aMat) tag(o.geometry); copy = hqMatAttr(m, inst); }
+    else copy = hqMatFor(m, guess(String(m.userData.src || '#' + m.color.getHexString()).replace('#', '').toLowerCase()), inst);
     o.userData.hqWas = m; o.material = copy;
   });
 }

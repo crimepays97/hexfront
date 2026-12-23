@@ -370,11 +370,14 @@ export const REPAIRABLE = new Set(["bsv", "nar", "tgr", "hmr", "vol", "bab", "da
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
+/** MG nest and anti-tank gun: damage per shot and range of the upgraded stages are set values, not factors (Bene 23.12.2026: stage 2; stage 3 raised by
+ *  the same order so that it is never the weaker one). Health and rate of fire still follow FORT_LV. */
+export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
 const FORTY = new Map();
-function fortStats(d, lv) {
+function fortStats(d, lv, set) {
   let m = FORTY.get(d); if (!m) FORTY.set(d, (m = new Map()));
   let o = m.get(lv);
-  if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd })); }
+  if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd, ...set?.[lv] })); }
   return o;
 }
 /** The recruits of Krasny Vektor carry the AK, but with their own range and rate of fire (Bene 17.12.2026). */
@@ -403,7 +406,7 @@ export function statsFor(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
   if (u.card === "rek") d = rekStats(d);
-  if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv);
+  if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv, FORT_STATS[u.t]);
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[own(u)];
   if (!r) return d;
@@ -439,7 +442,7 @@ const RSTAT = {
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 /** For tools/wertquellen.mjs: the tables that change a unit's numbers (research, fortification level). */
-export const statSources = () => ({ RSTAT, FORT_LV });
+export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS });
 const PI = Math.PI;
 const TAU = 2 * PI;
 
@@ -1605,7 +1608,7 @@ function sideGuns(b, u, dt, ev) {
     if (!foe) continue;
     const x = u.x + nx * S.out, y = u.y + ny * S.out, an = datan2(foe.y - y, foe.x - x), BS = 2109;
     b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 20, ng: true, tl: 12.6 / BS, tg: foe.id });
-    ev.push({ k: "muzzle", x, y, z: 20, a: an, side: true, team: u.team });
+    ev.push({ k: "muzzle", x, y, z: 20, a: an, side: true, team: u.team, src: u.id, i: k });
   }
 }
 /** The bed gunners of the Narco-Pickup: the left one takes the nearest enemy to the left and behind, the right one to the right and behind; `u.na[k]` is the angle he fires at (for the model). */
@@ -1643,7 +1646,7 @@ function narGuns(b, u, dt, ev) {
     u.na[k] = an;
     (u.ns ??= [0, 0])[k]++; // the model counts the shots for the recoil of each gunner
     b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 16, ng: true, tl: 12.6 / BS, tg: foe.id });
-    ev.push({ k: "muzzle", x, y, z: 16, a: an, side: true, team: u.team });
+    ev.push({ k: "muzzle", x, y, z: 16, a: an, side: true, team: u.team, src: u.id, i: k });
   }
 }
 /** A bomber on its way home, on the ground or taking off again. Returns true: it has moved (or stands). */

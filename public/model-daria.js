@@ -245,7 +245,19 @@ export function buildDaria({ g, mat, S, sh }) {
   pose();
   /** Where the mouth of tube i is, in units of the model at the height of the raised frame: [x, y, z]. */
   const mouth = (i, ang = RISE) => { const [s, k] = TUBES[i], dx = XF - PX, dz = ROWS[k] + H / 2 - PZ; return [PX + dx * Math.cos(ang) - dz * Math.sin(ang), s * CY, PZ + dx * Math.sin(ang) + dz * Math.cos(ang)]; };
-  return { bg: new THREE.Group(), ec: 1, es: 0, pose, daria: { boom, lids, noses, jacks, ram, rod, mouth } };
+  noses.forEach((n) => n.traverse((o) => { o.userData.noFar = true; })); // tubes and lids change: never drawn from the baked far copy (far-batch.js)
+  // for the shot (rocket-fx.js): the missile that leaves tube i is the same Tomahawk, built once per vehicle when it first fires
+  let proto = null;
+  const missile = () => {
+    proto ??= [true, false].map((boost) => buildTomahawk({ g: new THREE.Group(), mat, S, sh, wings: !boost, booster: boost }));
+    return proto.map((p) => p.clone()); // [with booster and wings folded, wings out]: the clones share their geometry
+  };
+  /** Tube i in the units of `inner` (the raised frame turns it): where the middle of the missile lies before the shot, the open mouth, the rear lid. */
+  const tube = (i) => {
+    const [s, k] = TUBES[i], at = (x) => new THREE.Vector3(x * S, (ROWS[k] + H / 2) * S, s * CY * S);
+    return { start: at(XF - 22.8), mouth: at(XF + 0.5), rear: at(XB - 4) };
+  };
+  return { bg: new THREE.Group(), ec: 1, es: 0, pose, daria: { boom, inner, lids, noses, jacks, ram, rod, mouth, tube, missile } };
 }
 
 /** The wreck: the frame has fallen askew off its hinge, one lid is torn open, the jacks hang down (called by buildWreck after charring). */

@@ -5,9 +5,9 @@ import { TEXT } from './base.js';
 import { facMods } from './factions.js';
 import { REKGUN } from './rek.js';
 
-export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'rpg', 'gl', 'snp', 'snk', 'rsn', 'gue', 'gur', 'grb', 'mol', 'rkt', 'tec', 'smu', 'erp', 'tgr', 'nar', 'sic', 'eli', 'bos', 'jav', 'hmr', 'bik', 'rek', 'med', 'rad', 'btr', 'pkr', 'dhe', 'mini', 'apc', 'shm', 'kol', 'zar', 'plz', 'bab', 'hal', 'dro', 'vos', 'mas', 'lob', 'vol', 'bmb']; // from the cheapest to the dearest
-/** Drafts: only the unit wiki and the duel simulator know them (WIKI_CARDS); no match can order them. DARIA-2 until its numbers are tuned (Bene 22.12.2026). */
-export const DRAFT_CARDS = ['dar'];
+export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'rpg', 'gl', 'snp', 'snk', 'rsn', 'gue', 'gur', 'grb', 'mol', 'rkt', 'tec', 'smu', 'erp', 'tgr', 'nar', 'sic', 'eli', 'bos', 'jav', 'hmr', 'bik', 'rek', 'med', 'rad', 'btr', 'pkr', 'dhe', 'mini', 'apc', 'shm', 'kol', 'zar', 'plz', 'bab', 'hal', 'dro', 'dar', 'vos', 'mas', 'lob', 'vol', 'bmb']; // from the cheapest to the dearest
+/** Drafts: only the unit wiki and the duel simulator know them (WIKI_CARDS); no match can order them. None at the moment (DARIA-2 can be bought since V631). */
+export const DRAFT_CARDS = [];
 export const WIKI_CARDS = [...UNIT_CARDS, ...DRAFT_CARDS];
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
 export const TIER = { apc: 3, shm: 3, hal: 3, bos: 2, nar: 2, erp: 1, smu: 1, uzi: 1, ak: 1, flame: 1, gl: 1, snp: 2, snk: 2, rsn: 2, gue: 1, grb: 1, mol: 1, gur: 2, rkt: 2, tgr: 2, hmr: 2, eli: 2, sic: 2, rpg: 1, vol: 4, tec: 2, jav: 2, btr: 3, pkr: 3, plz: 3, bab: 3, dar: 3, bik: 1, rek: 1, med: 2, rad: 1, mini: 3, dhe: 3, kol: 3, zar: 3, dro: 3, vos: 3, mas: 4, lob: 4, bmb: 4 };

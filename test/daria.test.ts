@@ -1,4 +1,4 @@
-// DARIA-2 (docs/features/daria-2.md): a draft that only the unit wiki and the duel simulator know.
+// DARIA-2 (docs/features/daria-2.md): the Tomahawk launcher of Terra Firma, a card of the bar since V631.
 import { describe, it, expect } from 'vitest';
 import { createRt, rtApply, rtStep, spawnOf } from '../public/rt.js';
 import { UNIT_CARDS, WIKI_CARDS } from '../public/rt-cards.js';
@@ -17,11 +17,15 @@ function field(foes: [string, number][]) {
 }
 
 describe('DARIA-2', () => {
-  it('is in no match: not a card of the bar, the order is refused', () => {
-    expect(UNIT_CARDS).not.toContain('dar');
+  it('is a card of the bar for Terra Firma only, 650.000 $ and 60 chips', () => {
+    expect(UNIT_CARDS).toContain('dar');
     expect(WIKI_CARDS).toContain('dar');
-    const b = createRt(1, { factions: ['aegis', 'krasny'] });
-    expect(rtApply(b, 0, { type: 'queue', key: 'dar', d: 1 })).toBe('bad');
+    const b: any = createRt(1, { factions: ['aegis', 'krasny'] });
+    b.money = [2e6, 2e6]; b.chips = [200, 200];
+    expect(rtApply(b, 1, { type: 'queue', key: 'dar', d: 1 })).toBe('faction');
+    expect(rtApply(b, 0, { type: 'queue', key: 'dar', d: 1 })).toBe(null);
+    expect(b.money[0]).toBe(2e6 - 650_000);
+    expect(b.chips[0]).toBe(140);
     expect(duelCards('aegis')).toContain('dar');
     expect(duelCards('krasny')).not.toContain('dar');
   });

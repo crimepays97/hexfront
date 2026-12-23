@@ -244,7 +244,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Grundwert `r` in `UNITS` für alle 17 Karten der Tiers III und IV um 100 erhöht: Kampfpanzer, Zar, Panzerkarre 1000, Planierpanzer und Mastodon 1100, Matador 950, BTR-97, Búfalo, Mosquito, Vostok-7, Lobster 900, DIY-Helikopter 850, Bomber 800, Cobra, Halcón 750, Babushka 1550, K2-Volga 2100. **Ältere Reichweiten in dieser Datei gelten für diese Einheiten nicht mehr.** Seiten-MGs (`BTR.side` 700) und die Mindestreichweite der Volga bleiben (von der KI so gelassen).
 - Sanitäts-LKW `med`: heilt 20 HP/s (vorher 40), Reichweite 600 (vorher 400). Feldlazarett (`lazarett`): 1,5-fache Heilung und +100 Reichweite auf den Grundwert, also 30 HP/s und 700 (vorher fest 500, wäre sonst weniger als ohne Forschung; von der KI gewählt).
 - Nebenbei behoben: Der Bot des alten Rundenmodus (`src/bot.ts`) wollte mehr als `MAX_STRUCTURES` Stellungen setzen und blieb hängen; `test/bot.test.ts` war deshalb zufällig rot.
-- Geprüfte unangenehme Fälle: Feldlazarett darf den Kreis nie verkleinern, zwei LKW stapeln nicht (beide `test/spezial-einheiten.test.ts`), der frühere Rebellen-Bonus steckt seit V627 in den Grundwerten (Panzerkarre 1100, DIY-Helikopter 950, Planierpanzer 1200; `test/rebel-range.test.ts`).
+- Geprüfte unangenehme Fälle: Feldlazarett darf den Kreis nie verkleinern, zwei LKW stapeln nicht (beide `test/spezial-einheiten.test.ts`), der frühere Rebellen-Bonus steckt seit V632 in den Grundwerten (Panzerkarre 1100, DIY-Helikopter 950, Planierpanzer 1200; `test/rebel-range.test.ts`).
 
 ## HUM-R, Geländewagen von Terra Firma (Tier II, Bene 22.12.2026, V572)
 
@@ -301,7 +301,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Rebellen: Reichweite (19.12.2026, V426, Ben)
 
-- **Seit V627 (Ben 23.12.2026) gibt es keinen Reichweiten-Bonus mehr:** die +100 stecken in den Grundwerten der zehn Rebellen-Einheiten, im Spiel reicht alles so weit wie vorher. Grundreichweiten (`sim.js`): Heckenschütze 1200, Guerillero und Berittener 800, Tunnelgräber und Molotow 600, Panzerfaust 1000, Technical 900, Panzerkarre 1100, Planierpanzer 1200, DIY-Helikopter 950. `b.fac[].range` liest nur noch die Rechnung in `tools/` (keine Fraktion setzt es). Nebel: Guerillero, Berittener, Tunnelgräber, Molotow, Panzerfaust, Technical und DIY-Helikopter klären passend zur Reichweite etwas weiter auf (`revealRadius`). Heckenschütze 50 Schaden (vorher 60). Alles Folgende in diesem Abschnitt ist Geschichte: bis V626 galt +100 Reichweite für jede Einheit (`MODS.freedom.range`, vorher +200). Die Fahrzeuge der Rebellen hatten zusätzlich 100 mehr Grundreichweite (`UNITS` in `sim.js`): Technical 800, Panzerkarre 900, Planierpanzer 1000, DIY-Helikopter 750. **Von der KI gewählt:** der DIY-Helikopter zählt als Fahrzeug, der Berittene Guerillero nicht; die Seiten-MGs der Panzerkarre (`BTR.side`, 700, geteilt mit dem BTR-97) bleiben. Test `test/rebel-range.test.ts`.
+- **Seit V632 (Ben 23.12.2026) gibt es keinen Reichweiten-Bonus mehr:** die +100 stecken in den Grundwerten der zehn Rebellen-Einheiten, im Spiel reicht alles so weit wie vorher. Grundreichweiten (`sim.js`): Heckenschütze 1200, Guerillero und Berittener 800, Tunnelgräber und Molotow 600, Panzerfaust 1000, Technical 900, Panzerkarre 1100, Planierpanzer 1200, DIY-Helikopter 950. `b.fac[].range` liest nur noch die Rechnung in `tools/` (keine Fraktion setzt es). Nebel: Guerillero, Berittener, Tunnelgräber, Molotow, Panzerfaust, Technical und DIY-Helikopter klären passend zur Reichweite etwas weiter auf (`revealRadius`). Heckenschütze 50 Schaden (vorher 60). Alles Folgende in diesem Abschnitt ist Geschichte: bis V626 galt +100 Reichweite für jede Einheit (`MODS.freedom.range`, vorher +200). Die Fahrzeuge der Rebellen hatten zusätzlich 100 mehr Grundreichweite (`UNITS` in `sim.js`): Technical 800, Panzerkarre 900, Planierpanzer 1000, DIY-Helikopter 750. **Von der KI gewählt:** der DIY-Helikopter zählt als Fahrzeug, der Berittene Guerillero nicht; die Seiten-MGs der Panzerkarre (`BTR.side`, 700, geteilt mit dem BTR-97) bleiben. Test `test/rebel-range.test.ts`.
 
 ## Tunnel der Rebellen (seit 17.12.2026, V256, Paket `docs/packages/tunnel.md`)
 
@@ -380,6 +380,35 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Hoodlum: zehn Outfits** (`uzi0` bis `uzi9` in `model-cartel.js`; `uzi0` ist das Blumenhemd). Welches ein Mann trägt, würfelt `hoodRoll` (`model-soldier.js`) aus der Einheiten-Nummer (`SKIN_ROLL.seed`), er behält es als Toter; gilt auch für Biker, Pickup-Besatzung und Stellungen. Ohne Nummer (Wiki-Karte) das erste; die Simulation weiß davon nichts. Ein Bild, das genau das Blumenhemd braucht, nimmt `uzi0`. Teamfarbe: Armbinde und ein Stück an Kopf oder Brust.
 - **Endfenster** (`stats-view.js`, Ende von `stats-view.css`) im Stil der Menüleiste: Titelleiste oben, flaches dunkles Glas mit feinen Goldlinien, Reiter mit Goldstrich, Knöpfe als eine Leiste (ersetzt hier das Wüsten-Relief aus `skin-desert.css`; die Statistikseite im Hauptmenü bleibt). **Oben stehen die Punkte beider Seiten**, weil sie den Sieg entscheiden (`scoreBlock`; im Spiel mit Balken bis zum Ziel, in der Historie aus dem letzten Messpunkt). Die Zeile „Kampfkraft“ und die Angabe des Punkteziels hat Bene dort herausgenommen (ersetzt „Kampfkraft groß über der Tabelle“).
 - Von der KI gewählt: alle neun neuen Outfits, Bauteile, Tannengrün-Ton (`#2a4a33`), Aufbau des Endfensters. Nicht auf schwachen Rechnern gemessen.
+
+## Tempo der Basen, Abschüsse, Ranked-Draft (Bene 23.12.2026, V627; gilt vor älteren Angaben)
+
+- **Basen:** `rebuildBases` baut je Spieler in Teilen (`buildBasesCached` in `models3d.js`; ein Teil entsteht nur neu, wenn sich sein Zustand ändert: ein neuer Bauteil gehört in `part(name, state, build)` mit allem, wovon er abhängt). Stehende Figuren und Fahrzeuge sind Instanzen je Vorlage (`parkUnits` in `base-units.js`; HQ-Materialien über `userData.hqInst`). Laufende Leute nur ab `LIFE_VIEW.px` (7 Pixel, von der KI gewählt; `walkers` in `base-life.js`).
+- **Abschüsse (nur Darstellung):** die K2-Volga und die Babushka feuern die Geometrie ihres Modells ab (`missile`/`rocketSrc`, `launch(ev, from)` in `rocket-fx.js`); ein Modell mit wechselndem Raketenstand braucht `userData.noFar` (sonst friert `far-batch.js` es ein). Die Javelin startet an der Mündung des Modells (`muzzleOf`/`javPath` in `shot-fx.js`), Panzerfaust und RPG fliegen wie bisher flach.
+- **Ranked-Draft:** nur 1 gegen 1 aus der Ranked-Suche (`draftIfRanked` in `game-room.ts`): das Los bestimmt, wer zuerst wählt, je 30 s (`PICK_MS`), wer nicht wählt, bekommt eine per Los; nach der zweiten Wahl stehen beide 3 s da (`DRAFT_SHOW_MS`). `state.draft` = `{first, turn, done}`, `myTurn` in `pick.js`. Gleiche Fraktion auf beiden Seiten bleibt erlaubt (von der KI so gelassen). Test `node test/rt-rank.mjs` (Server ohne `STAGING`, `.dev.vars` mit `ADMIN_UIDS=fake:ada`).
+- **Wiki** blendet in 0,2 s ein und aus (`#units` am Ende von `start.css`).
+
+## Stellungen je Fraktion, kein Blitz der Seitenschützen (Bene 23.12.2026, V628; gilt vor älteren Angaben)
+
+- **MG-Nest, Panzerabwehr, Artillerie** haben je Fraktion eigene Modelle: Terra Firma wie bisher (`model-mg/pak/artillery.js`), Krasny Vektor rustikal (`model-fort-krasny.js`), La Familia (`model-fort-cartel.js`) und Nunca Voltar (`model-fort-freedom.js`) improvisiert; Gemeinsames in `model-fort-kit.js`. Auswahl über `FORT_LOOK`/`fortOf` in `models3d.js` (Fraktion aus `@…` in der Waffen-Angabe; ohne Fraktion Terra Firma). Stufe 2/3, Dach (`compact`) und Wrack je Fraktion (`w.fac`, `buildWreck(kind, seed, '@fraktion')`). Ein neues Stellungs-Modell braucht `variant` (eigene Mündungen in `shot-fx.js`) und bei einem Rohr `nest.one`. Wiki, Vorführraum und Kartenbilder zeigen die Version der Fraktion (`card-model.js` mit `@fraktion nomen`, `openStage(…, fac)`). Entwürfe von der KI.
+- **Sitzende Schützen:** `drop` 6,8 (Ladeschütze 4,4), damit die Hüfte auf dem Sitz liegt; bei größeren Soldaten neu messen.
+- **Seitenschützen** (Narco-Ladefläche, Seitenschlitze BTR-97 und Panzerkarre): kein Punktlicht mehr, sondern Mündungsfeuer an ihrer Waffe. Ihr `muzzle`-Ereignis trägt `src` und `i`; das Modell liefert die Stellen (`ports`, beim Pickup die Waffen der beiden Männer). Ein Punktlicht je Schuss gehört zu keiner Waffe mit schneller Folge.
+
+## Stufe 2 und 3 für MG-Nest und Panzerabwehr (Bene 23.12.2026, V629; gilt vor älteren Angaben zu fort2/fort3 bei diesen beiden)
+
+- **Feste Werte je Stufe** (`FORT_STATS` in `sim.js`, ersetzt die Faktoren aus `FORT_LV` für Schaden und Reichweite; HP-Faktor bleibt): MG-Nest Stufe 2 = 20 Schaden / 1.000 Reichweite, Stufe 3 = 23 / 1.075; Panzerabwehr Stufe 2 = 350 / 1.200, Stufe 3 = 420 / 1.290. Dach: Reichweite +100 obendrauf. Mörser unverändert.
+- **Preis** auf dem Feld: Stufe 2 je 200.000 $ (`FORT_UP_PRICE` in `rt.js`), Stufe 3 der Kartenpreis (220.000 / 270.000).
+- **Neue Waffen ab Stufe 2** je Fraktion in `model-fort-heavy.js`; Stufe 1 unverändert. Ein Modell mit mehreren Rohren nennt seine Mündungen selbst (`nest.muzzles` / `nest.backs`), `shot-fx.js` feuert sie reihum.
+- Ausbauknopf (`unit-stats.js`) und Kartenfenster (`card-tip.js`) zeigen Schaden und Reichweite aus den Spielwerten. Test `test/fort-stufen.test.ts`.
+- Von der KI gewählt: Waffenentwürfe, Darstellung der Zeilen.
+
+## DARIA-2: Start aus den Kanistern (Bene 23.12.2026, V630)
+
+- Geschosse entstehen nie frei in der Luft: `launch(ev, from)` in `rocket-fx.js` nimmt sie aus dem Modell. Bei der DARIA-2 liefert `daria.tube(i)` / `daria.missile()` (`model-daria.js`) das Rohr und den Tomahawk; welches Rohr, folgt aus `u.ms`. Ein neuer Werfer braucht dasselbe. Flugbahn von der KI gewählt.
+
+## DARIA-2 im Spiel (Bene 23.12.2026, V631; gilt vor den Angaben zum Entwurf bei V596/V602)
+
+- Karte `dar` steht in `UNIT_CARDS` (nur Terra Firma); `DRAFT_CARDS` ist leer. Blatt `docs/features/daria-2.md`; die drei Fragen dort laufen mit A (von der KI gewählt, offen). Der Bot kauft sie nicht.
 
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
@@ -495,7 +524,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `gur` Berittener Guerillero (Tier II, 3 Plätze, 130.000 (Ben 17.12.2026, vorher 150.000)): Werte des Guerilleros (20 Schaden alle 0,4 s, Ben 17.12.2026, gilt auch für den Guerillero selbst), Tempo 121 (Pferd 10 % schneller), 300 HP, davon 200 das Pferd (`MOUNT.rider` 1/3 in `sim.js`): fällt die Gesamtzahl auf ein Drittel, steigt der Reiter ab und kämpft als `gue` weiter (100 HP, Tempo 65, Schlag, der das Pferd tötet, geht ganz ins Pferd; Ereignis `dismount`). Reiter gehen nicht in den Tunnel. Test `test/mounted.test.ts`.
 - `rkt` Panzerfaust (Tier II, 3 Plätze, 200.000, Rebellen [Fraktion Annahme]): wie der Javelin (Sturzflug-Rakete, nur Fahrzeuge, Stellungen, Hubschrauber, alle 8 s [Annahme: Feuerrate vom Javelin]), 250 Schaden (seit V565), Reichweite 1000 (seit V627 samt früherem Bonus), keine Chips [Annahme]. Schießt auf alles, auch Infanterie, und sprengt beim Einschlag wie die Granate, nur größer (Kern 35 voll mit 300, Rand 100 mit 60 % [Ben 17.12.2026: Sprengradius halbiert, vorher 70 / 200], nur Boden, kein Eigenbeschuss) (Ben 17.12.2026). Flugbahn (Ben 17.12.2026): fast gerade zum Ziel mit leichtem Bogen (`flat` in `WEAPONS.rkt`, `FLAT` in `sim.js`: kein Steigflug, Bogenhöhe 5 % der Strecke, höchstens 45), nicht wie der Javelin. Test `test/panzerfaust.test.ts`.
 
-- `mol` Molotow-Werfer (Tier I, 100.000 [Annahme: Preis wie Grenadier], Rebellen [Fraktion Annahme]): Werte wie der Grenadier, aber Reichweite 600 [seit V627 samt früherem Bonus; Grenadier 800], aber Einschlag nur 30 Schaden (Splash skaliert mit: Rand 60 %), Einschlag trifft auch das eigene Team (`ff`), Feuer 5 s lang 15 Leben/s fest, keine Prozente (Ben: vorher 5 %, dann 2 %), eigenes Modell mit Wurfanimation (`molotov` in `model-soldier.js`).
+- `mol` Molotow-Werfer (Tier I, 100.000 [Annahme: Preis wie Grenadier], Rebellen [Fraktion Annahme]): Werte wie der Grenadier, aber Reichweite 600 [seit V632 samt früherem Bonus; Grenadier 800], aber Einschlag nur 30 Schaden (Splash skaliert mit: Rand 60 %), Einschlag trifft auch das eigene Team (`ff`), Feuer 5 s lang 15 Leben/s fest, keine Prozente (Ben: vorher 5 %, dann 2 %), eigenes Modell mit Wurfanimation (`molotov` in `model-soldier.js`).
 
 ## Taktik-Wahl: zwei von vier Schlägen (seit 17.12.2026, V253)
 

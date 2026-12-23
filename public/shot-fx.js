@@ -6,7 +6,7 @@
 import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { WS, f2w } from './models3d.js';
-import { Q, UNITS } from './sim.js';
+import { Q, UNITS, JAV } from './sim.js';
 import { REAL } from './real.js'; import { realFx } from './real-fx.js'; // real
 
 const S = Q * WS; // one model unit (as in models3d.js)
@@ -155,7 +155,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   /** Gives a freshly built unit model its muzzle anchors: e.mz (one per barrel), e.mzBack (rear end of a launch tube), e.mzDir (barrel direction in the anchor's parent). */
   function rig(e, t, w) {
     if (!e || !e.dyn || e.mz) return;
-    const d = e.dyn, key = gunKey(t, w) + (t === 'sol' ? '' : ':' + t);
+    const d = e.dyn, key = gunKey(t, w) + (t === 'sol' ? '' : ':' + t) + (d.variant ? '@' + d.variant : ''); // an emplacement looks different per faction
     let par = null, dir = X1, two = false;
     if (t === 'sol') par = d.wg;
     else if (t === 'kol' || (t === 'zar' || t === 'shm') || t === 'mas' || t === 'lob' || t === 'btr' || t === 'pkr' || t === 'plz' || (t === 'tgr' || t === 'hmr' || t === 'apc') || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
@@ -163,18 +163,22 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     else if (t === 'tec') par = d.tec?.gun;
     else if (t === 'nar') par = d.nar?.crew?.[2]?.d.wg; // the passenger's Uzi
     else if (t === 'mg') par = d.nest?.gun;
-    else if (t === 'pak') { par = d.nest?.gun; two = true; }
+    else if (t === 'pak') { par = d.nest?.gun; two = !d.nest?.one; }
     else if (t === 'dro' || t === 'dhe' || (t === 'vos' || t === 'hal')) par = d.gun;
     else if (t === 'mgx') par = e.group;
     if (!par) return;
     let tp = tips.get(key);
     if (!tp) {
       tp = { front: [], back: [] };
-      if (t === 'mgx') tp.front.push(new THREE.Vector3(26.4 * S, 10.7 * S, 0)); // the heavy MG at the front wall (model-mgx.js); the nest never turns
+      if ((t === 'mg' || t === 'pak') && d.nest.muzzles) { tp.front = d.nest.muzzles; tp.back = d.nest.backs || []; } // the upgraded weapons name their barrels themselves
+      else if (t === 'mgx') tp.front.push(new THREE.Vector3(26.4 * S, 10.7 * S, 0)); // the heavy MG at the front wall (model-mgx.js); the nest never turns
       else if (two) { for (const s of [-1, 1]) { const side = (v) => v.z * s > 0.4 * S && v.y > 0; const a = tipOf(par, dir, side), b = tipOf(par, XN, side); if (a) tp.front.push(a); if (b) tp.back.push(b); } }
       else { const a = tipOf(par, dir); if (a) tp.front.push(a); if (GUNS[gunKey(t, w)]?.tube) { const b = tipOf(par, XN); if (b) tp.back.push(b); } }
       tips.set(key, tp);
     }
+    // the second gunners of a vehicle: the two men in the pickup's bed (Hoodlum or Sicario), the two side slits of the BTR and the Panzerkarre
+    if (t === 'nar' && d.nar) e.side = d.nar.crew.slice(0, 2).map((c) => [c.d, c.d2].map((man) => { const p = man?.wg && tipOf(man.wg, X1); if (!p) return null; const o = anchor(man.wg, p, 'muzzle'); o.userData.dir = X1; return o; }));
+    if (d.ports) e.side = d.ports.map((o) => [o]);
     e.mz = tp.front.map((p) => anchor(par, p, 'muzzle')); e.mzBack = tp.back.map((p) => anchor(par, p, 'back')); if (t === 'sol') for (const o of [...e.mz, ...e.mzBack]) o.userData.e = e; e.mzDir = dir; e.mzKey = gunKey(t, w); e.mzN = 0;
   }
   const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -275,14 +279,19 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   function ignite(f) {
     const hit = entry(f.u.id), e = hit?.e;
     if (!e || !e.mz || !e.mz.length || e.group.visible === false) return;
-    const spec = GUNS[e.mzKey] || GUNS.ak, i = e.mzKey === 'pak' ? (e.mzN++ & 1) % e.mz.length : 0, o = e.mz[i];
+    let spec = GUNS[e.mzKey] || GUNS.ak, key = e.mzKey, dir = e.mzDir, o, back;
+    if (f.side !== undefined) { // one of the second gunners: at his own barrel; none if he is not drawn (a far vehicle without its men)
+      const pair = e.side?.[f.side]; o = pair && (pair[hit.u.sk && pair[1] ? 1 : 0] || pair[0]);
+      if (!o || !inScene(o)) return;
+      spec = GUNS.nar; key = 'nar'; dir = o.userData.dir;
+    } else { const i = e.mz.length > 1 ? e.mzN++ % e.mz.length : 0; o = e.mz[i]; back = e.mzBack[i] || e.mzBack[0]; }
     if (flashes.length >= FX_LIMITS.flashes) flashes.shift();
-    const fl = { o, back: e.mzBack[i] || e.mzBack[0], dir: e.mzDir, spec, t: 0, life: spec.big ? 0.18 : spec.tube ? 0.22 : 0.085, seed: rnd() * 6.283, key: e.mzKey, e };
+    const fl = { o, back, dir, spec, t: 0, life: spec.big ? 0.18 : spec.tube ? 0.22 : 0.085, seed: rnd() * 6.283, key, e };
     flashes.push(fl);
-    const p = where(o, new THREE.Vector3()), d = pointing(o, e.mzDir, new THREE.Vector3());
-    e.lastMz = { p: p.clone(), d: d.clone(), at: clock };
+    const p = where(o, new THREE.Vector3()), d = pointing(o, dir, new THREE.Vector3());
+    if (f.side === undefined) e.lastMz = { p: p.clone(), d: d.clone(), at: clock };
     if (spec.smoke) puffs(p, Math.min(8, Math.ceil(spec.smoke)), 5 + spec.smoke * 2.2, 6 + spec.smoke * 2, 8, 0.7 + spec.smoke * 0.08, [0.72, 0.7, 0.66], 0.34, CELL.puff, { x: d.x * (20 + spec.smoke * 6), y: d.y * 20 + 4, z: d.z * (20 + spec.smoke * 6) });
-    if (spec.case && (spec.case >= 1 || rnd() < spec.case)) { _w.copy(p).addScaledVector(d, -(e.mzKey === 'mini' || e.mzKey === 'dhe' ? 16 : 13) * WS * (hit.u.t === 'sol' ? 2.2 : 1.5)); casing(_w, d, hit.u.t !== 'sol'); }
+    if (spec.case && (spec.case >= 1 || rnd() < spec.case)) { _w.copy(p).addScaledVector(d, -(key === 'mini' || key === 'dhe' ? 16 : 13) * WS * (hit.u.t === 'sol' ? 2.2 : 1.5)); casing(_w, d, hit.u.t !== 'sol'); }
     if (spec.ring) groundRing(p, 6, 34, 0.5, DUST, 0.35);
     if (spec.thump) emit({ x: p.x, y: p.y, z: p.z, vx: d.x * 40, vy: d.y * 40, vz: d.z * 40, life: 0.6, s0: 8, s1: 30, c: [0.93, 0.93, 0.9], a: 0.8, cell: CELL.ring, dr: 3 });
     if (spec.big && REAL && realFx.ready) realFx.muzzle(p, d, spec.fl * 0.6, spec.big); // real: fireball, smoke and dust of a cannon (real-fx.js)
@@ -411,6 +420,30 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   // ----- lobbed rounds: the grenade of the grenadier and the Javelin's missile -----
   const lob = new Map(), ORIGIN = f2w(0, 0, 0);
   const startOff = (o, sim, far) => { const e = entry(o.src)?.e; return e && e.lastMz && clock - e.lastMz.at < 0.3 && e.lastMz.p.distanceTo(sim) < far * WS ? e.lastMz.p.clone().sub(sim) : new THREE.Vector3(); };
+  // The muzzle of the man who has just fired a missile, taken from his model the first time the missile is seen (the flash of the shot is set off
+  // later in the frame, too late to start from): where the tube ends and which way it points, or null.
+  const muzzleOf = (o) => {
+    const hit = entry(o.src);
+    if (!hit?.e?.dyn || !hit.e.group.visible) return null;
+    rig(hit.e, hit.u.t, hit.u.w);
+    const m = hit.e.mz?.[0];
+    return m ? { p: where(m, new THREE.Vector3()), d: pointing(m, hit.e.mzDir, new THREE.Vector3()) } : null;
+  };
+  // The Javelin's flight as it is seen: straight out of the tube along the barrel, up in a high arc, and down onto the target. The simulation's
+  // missile (up, then a straight dive) only sets the pace: the picture reaches the target when that one does.
+  const JA = new THREE.Vector3(), JB = new THREE.Vector3(), JC = new THREE.Vector3(), JD = new THREE.Vector3();
+  function javPath(o, st, out) {
+    const foe = entry(o.tg)?.u;
+    if (foe) { st.tx = foe.x; st.ty = foe.y; }
+    const tx = st.tx ?? o.x, ty = st.ty ?? o.y, climbing = o.t < JAV.climb, z = climbing ? JAV.up : o.z;
+    const left = (climbing ? JAV.climb - o.t : 0) + Math.hypot(tx - o.x, ty - o.y, z - 8) / JAV.speed;
+    const u = Math.max(st.u || 0, Math.min(1, o.t / Math.max(1e-3, o.t + left))), v = 1 - u; st.u = u;
+    JA.copy(st.mz.p).addScaledVector(st.mz.d, -20 * WS); // the tail still in the tube
+    JB.copy(st.mz.p).addScaledVector(st.mz.d, 330 * WS);
+    JD.copy(f2w(tx, ty, st.air ? 75 : 8));
+    JC.copy(JD).lerp(JA, 0.18); JC.y = Math.max(JD.y, JA.y) + 1400 * WS;
+    return out.set(0, 0, 0).addScaledVector(JA, v * v * v).addScaledVector(JB, 3 * v * v * u).addScaledVector(JC, 3 * v * u * u).addScaledVector(JD, u * u * u);
+  }
   /** Draws grenades and Javelin missiles (not the Stinger's, which keeps its own picture); false with ?fxold=1. */
   function lobbed(nades, missiles, dt) {
     if (OFF) return false;
@@ -432,15 +465,20 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       if (o.sting) continue;
       seen.add(o);
       const sim = f2w(o.x, o.y, o.z);
-      let st = lob.get(o); if (!st) { st = { off: startOff(o, sim, 90), last: null, dir: new THREE.Vector3(0, 1, 0), smoke: 0, lit: false, roll: rnd() * 6 }; lob.set(o, st); }
+      let st = lob.get(o);
+      if (!st) {
+        const mz = muzzleOf(o), arcs = !o.flat && !!mz; // the Javelin; the Panzerfaust and the RPG fly their almost straight line from the muzzle
+        st = { mz: arcs ? mz : null, off: !arcs && mz && o.t < 0.3 ? mz.p.clone().sub(sim) : new THREE.Vector3(), air: !!UNITS[entry(o.tg)?.u.t]?.air, last: null, dir: mz ? mz.d.clone() : new THREE.Vector3(0, 1, 0), smoke: 0, lit: false, roll: rnd() * 6 };
+        lob.set(o, st);
+      }
       const COLD = 0.2, lit = o.t > COLD; // thrown out of the tube by a small charge, the motor lights a moment later
-      _p.copy(sim).addScaledVector(st.off, Math.max(0, 1 - o.t / 0.45));
+      if (st.mz) javPath(o, st, _p); else _p.copy(sim).addScaledVector(st.off, Math.max(0, 1 - o.t / 0.45));
       const moved = st.last ? _p.distanceTo(st.last) : 0;
       if (st.last && moved > 1e-6) st.dir.lerp(_dir.copy(_p).sub(st.last).normalize(), 0.5).normalize();
       (st.last ||= new THREE.Vector3()).copy(_p);
       const d = st.dir, L = 58 * WS, dive = o.t > 0.9 ? 1 : 0;
       SOL.put(CELL.rocket, _p.x, _p.y, _p.z, 23 * WS, 0, 0.5, 0.56, 0.42, 1, 1, d.x * L, d.y * L, d.z * L); // olive body, dark nose, fins at the tail
-      if (lit && !st.lit) { st.lit = true; for (let j = 0; j < 7; j++) emit({ x: _p.x - d.x * L * 0.5, y: _p.y - d.y * L * 0.5, z: _p.z - d.z * L * 0.5, vx: (rnd() - 0.5) * 70, vy: -30 - rnd() * 60, vz: (rnd() - 0.5) * 70, dr: 3, life: 0.5 + rnd() * 0.5, s0: 6, s1: 22 + rnd() * 12, c: [0.9, 0.88, 0.84], a: 0.5, in: 0.03, pw: 1.3, cell: CELL.smoke }); emit({ x: _p.x - d.x * L * 0.6, y: _p.y - d.y * L * 0.6, z: _p.z - d.z * L * 0.6, life: 0.12, s0: 20, s1: 44, c: HOT, a: 1, add: true, cell: CELL.blast }); if (flash) flash(o.x, o.y, o.z, '#ffd9a0', 7, 0.12); }
+      if (lit && !st.lit) { st.lit = true; for (let j = 0; j < 7; j++) emit({ x: _p.x - d.x * L * 0.5, y: _p.y - d.y * L * 0.5, z: _p.z - d.z * L * 0.5, vx: (rnd() - 0.5) * 70, vy: -30 - rnd() * 60, vz: (rnd() - 0.5) * 70, dr: 3, life: 0.5 + rnd() * 0.5, s0: 6, s1: 22 + rnd() * 12, c: [0.9, 0.88, 0.84], a: 0.5, in: 0.03, pw: 1.3, cell: CELL.smoke }); emit({ x: _p.x - d.x * L * 0.6, y: _p.y - d.y * L * 0.6, z: _p.z - d.z * L * 0.6, life: 0.12, s0: 20, s1: 44, c: HOT, a: 1, add: true, cell: CELL.blast }); if (flash) flash((_p.x - ORIGIN.x) / WS, (_p.z - ORIGIN.z) / WS, _p.y / WS, '#ffd9a0', 7, 0.12); }
       if (lit) {
         const F = (56 + 24 * dive + 12 * Math.sin(clock * 80 + st.roll)) * WS, bx = _p.x - d.x * L * 0.5, by = _p.y - d.y * L * 0.5, bz = _p.z - d.z * L * 0.5;
         SOL.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 17 * WS, 0, 1, 0.7, 0.25, 1, 1, -d.x * F, -d.y * F, -d.z * F); ADD.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 19 * WS, 0, 1, 0.72, 0.3, 1, 1, -d.x * F, -d.y * F, -d.z * F);
@@ -492,7 +530,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   api.ev = (e) => {
     if (OFF) return false;
     if (e.k === 'fire') { lastShooter = e.u; if (!(e.u.w || '').startsWith('gl') && !(e.u.w || '').startsWith('rkt') && !(e.u.w || '').startsWith('rpg') && !(e.u.w || '').startsWith('jav') && e.u.t !== 'mor') { fired(e.u); return true; } if ((e.u.w || '').startsWith('gl') || (e.u.w || '').startsWith('rkt') || (e.u.w || '').startsWith('rpg')) fired(e.u); return false; }
-    if (e.k === 'muzzle') return !!lastShooter;
+    if (e.k === 'muzzle') { if (e.side && e.src !== undefined) { fired({ id: e.src }, { side: e.i }); return true; } return !!lastShooter; }
     if (e.k === 'mortar') { fired(e.u); return false; }
     if (e.k === 'javfire') { if (lastShooter) fired(lastShooter); return false; }
     if (e.k === 'nade') { burst(e.x, e.y, 3, REAL ? 0.7 : 1); return false; }

@@ -30,8 +30,8 @@ export function modelOf(key) {
 }
 
 /** The model of a card: one unit, or the men of a squad side by side (`turn`: the camera's heading, they stand across it). pose() poses them all. */
-function cardUnit(m, turn) {
-  const one = (w) => buildUnit(m.k, false, false, true, w + (MANNED.has(m.k) ? '@none' : ''));
+function cardUnit(m, turn, fac = null) { // fac: an emplacement in this faction's look
+  const one = (w) => buildUnit(m.k, false, false, true, w + (MANNED.has(m.k) ? (fac ? `@${fac} nomen` : '@none') : ''));
   if (!m.squad) { const o = one(m.w); return { ...o, pose: (now, lk = 0, st = 0, ex) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk, st, ...ex }, now), men: [o] }; }
   const group = new THREE.Group(), men = m.squad.map(one);
   poseUnit(men[0], { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
@@ -251,7 +251,7 @@ export function createCardModel(opts = {}) {
       artFac = fac;
       const x = EXTRA[key]?.(), m = x ? { k: '' } : modelOf(key);
       if (!m) return '';
-      const o = x ? { group: x.o, men: [] } : cardUnit(m, 0.75), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
+      const o = x ? { group: x.o, men: [] } : cardUnit(m, 0.75, fac), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
       one.add(new THREE.HemisphereLight('#fff1d6', '#4a3418', 1.6));
       const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-3, 6, 4); one.add(sun, o.group);
       if (UNITS[m.k]?.s > 0) for (const u of o.men) { u.mv = 30; u.dist = 8; }

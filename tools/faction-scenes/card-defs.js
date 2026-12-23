@@ -23,7 +23,7 @@ const U = {
   uzi: man({ f: 'cartel', w: 'uzi0' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), bos: man({ f: 'cartel', do: 'shot' }),
   nar: car({ f: 'cartel', up: 0.8, a: 0.4 }), bik: car({ f: 'cartel', do: 'none', a: 0.35, mv: 200 }), apc: car({ f: 'cartel', up: 0.8 }), shm: tank({ f: 'cartel' }), hal: heli({ f: 'cartel' }),
   ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal', to: 0.74 }),
-  mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 1.1, to: 0.8, tilt: 0.06, room: [0.02, 0.97] }), bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
+  mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 1.1, to: 0.8, tilt: 0.06, room: [0.02, 0.97] }), dar: { f: 'aegis', a: 0.55, do: 'cruise', add: 'cruise', dust: 1, to: 2.2, top: 0.07, ex: { er: 1, ms: 3 } }, bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
   flame: man({ f: 'krasny', do: 'flame', a: 0.4 }), rpg: man({ f: 'krasny', do: 'rocket' }), snk: man({ f: 'krasny', do: 'snipe', a: 0.35 }), eli: man({ f: 'krasny' }), rek: man({ f: 'krasny', w: 'rek0', two: 'rek1' }),
   tgr: car({ f: 'krasny', up: 0.75 }), btr: car({ f: 'krasny', up: 0.7 }), zar: tank({ f: 'krasny' }), bab: { f: 'krasny', a: 0.6, do: 'salvo', dust: 1 }, vos: heli({ f: 'krasny' }), lob: tank({ f: 'krasny', do: 'flame', big: 1, a: 0.7 }), vol: { f: 'krasny', a: 0.45, do: 'launch', dust: 1, ex: { er: 1 } },
   gue: man({ f: 'freedom' }), rsn: man({ f: 'freedom', do: 'snipe', a: 0.35 }), grb: man({ f: 'freedom', do: 'dirt', from: 0 }), mol: man({ f: 'freedom', do: 'bottle', from: 0.2 }), rkt: man({ f: 'freedom', do: 'rocket' }), gur: man({ f: 'freedom', a: 0.55, from: 0.02, up: 0.76, dust: 1 }),
@@ -50,7 +50,7 @@ for (const [key, c] of Object.entries(U)) SCENES[key] = () => {
   if (c.do === 'run') { o.dyn.wg?.scale.setScalar(0.0001); o.group.rotation.z = -0.1; o.group.updateMatrixWorld(true); }
   const fwd = V(Math.cos(c.a), 0, Math.sin(c.a)), all = []; verts(o, (v) => all.push(v.clone()));
   const lo = Math.min(...sample(all).map((v) => v.y)), hi = Math.max(...sample(all).map((v) => v.y)), h = hi - lo, base = o.group.position;
-  if (c.add) for (const m of ADD[c.add](scene, F, fwd, h)) verts(m, (v) => all.push(v.clone()));
+  if (c.add) for (const m of ADD[c.add](scene, F, fwd, h, o)) verts(m, (v) => all.push(v.clone()));
   if (c.two) { const m = A.place(scene, 'sol', { s: 10, ang: c.a, w: c.two, ex }); m.group.position.addScaledVector(V(-fwd.z, 0, fwd.x), -h * 0.42).addScaledVector(fwd, -h * 0.28); m.group.updateMatrixWorld(true); verts(m, (v) => all.push(v.clone())); }
   // the muzzle: the foremost point of the unit (above `up` of its height)
   let mz = all[0], best = -1e9; const own = c.two ? all.filter((v) => v.distanceTo(base) < h * 1.6) : all;
@@ -82,6 +82,7 @@ for (const [key, c] of Object.entries(U)) SCENES[key] = () => {
     case 'flame': jet(scene, mz, fwd.clone().add(V(0, c.big ? -0.06 : 0.02, 0)).normalize(), u * (c.big ? 13 : 12), u * 1.9); break;
     case 'lob': flash(mz, fwd.clone().add(V(0, 0.3, 0)), u * 1.7); A.trail(scene, mz.clone(), mz.clone().addScaledVector(fwd, u * 5).add(V(0, u * 1.6, 0)), { n: 14, r: u * 0.3, head: '#ffcf70' }); break;
     case 'rocket': { const e = mz.clone().addScaledVector(fwd, u * 4.4).add(V(0, u * (c.rise ? 2.2 : 0.5), 0)); A.trail(scene, mz.clone(), e, { n: 22, r: u * 0.55, head: '#ffb84a' }); A.sprite(scene, A.glowTex, mz, u * 6, '#ff9a3a', 0.7); for (let i = 0; i < 7; i++) A.sprite(scene, A.puffTex, base.clone().setY(mz.y).addScaledVector(fwd, -best * (0.7 + i * 0.22)).add(V(0, 0, -u)), u * (1.6 + i * 0.4), '#e6dcc8', 0.55, false); break; }
+    case 'cruise': { const d = o.dyn.daria, t = d.tube(0); o.group.updateMatrixWorld(true); const a = d.inner.localToWorld(t.mouth.clone()), e = o.shot.localToWorld(V(-o.shot.position.x * 0, 0, 0)), tail = a.clone().lerp(e, 0.45), back = d.inner.localToWorld(t.rear.clone()); A.trail(scene, a, tail, { n: 16, r: u * 0.55, head: '#ffb84a' }); A.sprite(scene, A.glowTex, tail, u * 7, '#ff9a3a', 0.8); for (let i = 0; i < 12; i++) A.sprite(scene, A.puffTex, back.clone().add(V(R(-2.2, 1) * u, R(-2.5, 0.8) * u, R(-1.5, 1.5) * u)), u * R(2, 3.6), '#efe0c8', 0.6, false); break; }
     case 'salvo': for (let i = 0; i < 4; i++) { const a = V(mid.x, lo + h * 0.85, mid.z).addScaledVector(fwd, u * (i * 1.4 - 1)), d = fwd.clone().add(V(0, 0.75, 0)).normalize(), e = a.clone().addScaledVector(d, u * (3 + i * 3)).add(V(0, 0, (i % 2 ? 1 : -1) * u)); A.trail(scene, a, e, { n: 24, r: u * 0.45, head: '#ffb84a' }); } break;
     case 'launch': A.sprite(scene, A.glowTex, V(base.x, u * 1.5, base.z).addScaledVector(fwd, -best * 0.8), u * 12, '#ff8a2a', 0.9); for (let i = 0; i < 14; i++) A.sprite(scene, A.puffTex, V(base.x + R(-1, 1) * best * 0.6, u * R(0.4, 2), base.z).addScaledVector(fwd, -best * R(0.4, 1.3)), u * R(2.5, 4.5), '#efe0c8', 0.5, false); break;
     case 'bombs': for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(u * 0.42, u * 1.2, 4, 10), A.lam('#2c3228')); m.position.copy(mid).add(V(-u * (i * 1.3 - 1), -u * (3 + i * 1.7), h)); m.rotation.z = Math.PI / 2 - 0.5 - i * 0.12; scene.add(m); } break;
@@ -100,6 +101,7 @@ function sample(a) { const n = Math.max(1, Math.floor(a.length / 20000)); return
 const ADD = {
   squad: (s, F, fwd, h) => [[1.0, 0.75], [1.25, -0.35], [0.55, 1.35]].map(([x, z], i) => man3(s, { [FAC.cartel.own]: 'uzi', [FAC.krasny.own]: 'eli', [FAC.freedom.own]: 'gue' }[F.own] || 'ak', V(x * h * 0.55, 0, z * h * 0.55), 0.5 + i * 0.15, 60, 1)),
   assault: (s, F, fwd, h) => { const own = A.current.own; A.current.own = '#b03a30'; const m = [[-0.9, -1.5], [0.7, -2.1]].map(([x, z], i) => man3(s, 'ak', V(x * h * 1.6, 0, z * h * 1.2), 1.4 - i * 0.2, 0, 1)); A.current.own = own; return m; },
+  cruise: (s, F, fwd, h, o) => { const d = o.dyn.daria, t = d.tube(0), m = d.missile()[0]; m.position.copy(t.start); m.position.x += (t.mouth.x - t.start.x) * 1.45; d.inner.add(m); o.shot = m; return [{ group: m }]; }, // the first Tomahawk on its way out of its tube
   digger: (s, F, fwd, h) => [man3(s, 'grb', V(h * 1.1, 0, h * 0.8), 0.6, 0, 1), man3(s, 'gue', V(-h * 0.2, 0, h * 1.5), 0.6, 90, 1)],
   truck: (s, F, fwd, h) => [A.place(s, 'tec', { s: 10, x: fwd.x * h * 0.9, z: fwd.z * h * 0.9, ang: 0.7, mv: 110, ex: { tg: 1 } })],
 };

@@ -1,6 +1,6 @@
 // unit-stage-view.js - the frame round the firing demonstration (unit-stage.js): name, short text, close, previous and next unit. The picture itself is the canvas of the game behind it.
 import { SHOW } from './unit-stage.js';
-import { cardName, cardPrice, chipPrice, scrapPrice, TIER, UNIT_FACTION } from './rt-cards.js';
+import { FORT_CARDS, cardName, cardPrice, chipPrice, scrapPrice, TIER, UNIT_FACTION } from './rt-cards.js';
 import { statIcon } from './stat-icons.js';
 import { cardTip, statRank } from './card-tip.js';
 import { RT, TACTICS } from './rt.js';
@@ -34,7 +34,8 @@ function tacHtml(key, lang) {
   return `<div class="sg-pr"><b>${n(cardPrice(key))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
 /** Opens the show for `key`; `list`: the units of the same page to leaf through; `done(key)` after closing. */
-export function openStage(key, list, lang, color, done) {
+export function openStage(key, list, lang, color, done, fac = null) { // fac: whose emplacements the show builds
+  SHOW.fac = fac;
   const t = T[lang] ?? T.en, el = document.createElement('div');
   el.id = 'stage'; el.tabIndex = -1; el.style.setProperty('--fc', color || '#ffcc55');
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
@@ -42,7 +43,7 @@ export function openStage(key, list, lang, color, done) {
   const $ = (s) => el.querySelector(s), view = SHOW.view;
   const show = (k) => {
     key = k;
-    const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); if (!tac) tmp.innerHTML = cardTip(k, lang);
+    const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); if (!tac) tmp.innerHTML = cardTip(k, lang, {}, fac && FORT_CARDS.includes(k) ? fac : undefined);
     $('h2').textContent = name; el.setAttribute('aria-label', name); $('small').textContent = tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : TIER[k] ? `${t.tier} ${ROMAN[TIER[k]]}` : ''; $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
     $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang); $('.sg-s').scrollTop = 0;
     SHOW.resetView(k); SHOW.start(k);

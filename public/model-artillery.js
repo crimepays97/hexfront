@@ -89,7 +89,7 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
     return { d, lean };
   };
   const layer = man(-6.2, 7.4, -0.35, 0.6, [[4.6, 0.5, 9.6], [4.6, -0.9, 8.6]]); // stands at the elevating wheel
-  const drop = 2.2, loader = man(-10, -6.5, 0.3, 0.6 - drop, [[3.6, 1, 8.6 + drop], [3.6, -1, 8.6 + drop]]); // sits on the crate, the next round across his knees
+  const drop = 4.4, loader = man(-10, -6.5, 0.3, 0.6 - drop, [[3.6, 1, 8.6 + drop], [3.6, -1, 8.6 + drop]]); // sits on the crate, the next round across his knees
   for (const l of loader.d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }
   const round = new THREE.Group(), rc = parts(S);
   rc.shell([-3.4, 0, 0], [1, 0, 0], PAL.OLIVE_D, sh.C, 0.9, 7.4);
