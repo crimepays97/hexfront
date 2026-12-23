@@ -143,16 +143,16 @@ export function mount() {
     '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
-  // Bene 23.12.2026: no captions; the points are the big numbers running towards the cup in the middle, the house symbol is the middle of the house bar
+  // Bene 23.12.2026: no captions; the points are the big numbers running towards the cup in the middle, the house bar carries no symbol (removed V643)
   const line = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
-  const CUP = line('M8 4h8v5.5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.6 3.8 4.9M16 6h3.5c0 3-1.5 4.6-3.8 4.9M12 13.500v3.500M8.500 20h7M10 20l.500-3h3l.500 3'), HOUSE_IC = line('M3 11.500L12 4l9 7.500M5.500 10v10h13V10M10 20v-5h4v5');
+  const CUP = line('M8 4h8v5.5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.6 3.8 4.9M16 6h3.5c0 3-1.5 4.6-3.8 4.9M12 13.500v3.500M8.500 20h7M10 20l.500-3h3l.500 3');
   const num = (w) => `<b class="sc-num ${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b>`, track = (w) => `<div class="sc-track ${w.toLowerCase()}"><i id="scT${w}Fill"></i></div>`;
   // Bene 23.12.2026: the points sit in the top row between the two names; the match clock rides on the middle of the ticker below
   score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span>' +
     '<div class="sc-town" id="scTown">' + num('Me') + track('Me') + '<span class="sc-cup">' + CUP + '<i id="scWarn" aria-hidden="true">!</i></span>' + track('Foe') + num('Foe') + '</div>' +
     '<span class="sc-nm foe" id="scNmFoe"></span></div>' +
-    '<div class="sc-houses" id="scHouses" hidden><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="foe" id="scHBFoe"></i><span class="sc-house" id="scHouse">' + HOUSE_IC + '</span></div><b class="foe" id="scHFoe"></b></div>' +
-    '<div class="sc-clock"><div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div><div id="scTime" role="timer"></div></div>'; // the 20 s ticker: the houses are paid at every tick
+    '<div class="sc-houses" id="scHouses" hidden><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div>' +
+    '<div class="sc-clock"><div id="scTick" role="timer" hidden><i id="scTickFill"></i></div><span id="scTickT"></span><div id="scTime" role="timer"></div></div>'; // the 20 s ticker: the houses are paid at every tick
   (document.getElementById('hud') || document.body).append(score);
   sizable(score, { ox: 0.5, oy: 0 }, 'u2:score'); // the player can make it bigger or smaller; it stays at the top centre, there is no move grip (Bene 23.12.2026)
   c.addEventListener('click', (e) => { const rb = ui2Active() && e.target.closest('.rbox'); if (rb && !e.target.closest('.rqs')) { const bt = rb.querySelector('.rqs'); if (bt && !bt.disabled && !bt.hidden) bt.click(); return; } const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
@@ -226,11 +226,11 @@ export function update(rt) {
   setText('scTime', sc.time); document.getElementById('scTime').title = sc.timeAria;
   // the town points: the holder's number glows, and every point earned floats up as a +1 (the score box is the one place where the player sees that the town pays)
   const hs = document.getElementById('scHouses'); hs.hidden = !sc.hasHouses; hs.title = sc.housesTip; setText('scHMe', String(sc.hMe)); setText('scHFoe', String(sc.hFoe));
-  { // the two colours share the whole bar by the houses held; the house symbol rides on the border between them (Bene 23.12.2026)
+  { // the two colours share the whole bar by the houses held; the border between them is where the two shares meet
     const sum = sc.hMe + sc.hFoe, me = sum ? sc.hMe / sum : 0.5;
     for (const [id, v] of [['scHBMe', me], ['scHBFoe', 1 - me]]) document.getElementById(id).style.flexGrow = String(v);
     const hs2 = document.getElementById('scHouses'); hs2.dataset.none = sum ? '' : '1';
-    document.getElementById('scHouse').style.left = 'clamp(14px, ' + (me * 100).toFixed(2) + '%, calc(100% - 14px))'; }
+ }
   setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));
   const tw = document.getElementById('scTown'); tw.title = (sc.contest ? sc.warn : sc.townTip) + ' (' + sc.target + ')'; tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
   if (lastTown) for (const [id, v, p] of [['scTMe', sc.tMe, lastTown[0]], ['scTFoe', sc.tFoe, lastTown[1]]]) if (v > p && v - p <= 5) { const el = document.createElement('i'); el.className = 'plus'; el.textContent = '+' + (v - p); document.getElementById(id).append(el); setTimeout(() => el.remove(), 1100); }

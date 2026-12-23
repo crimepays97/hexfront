@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
   {
+   "id": "punkteanzeige-breit-643",
+   "status": "test",
+   "stufe": "klein",
+   "version": 643,
+   "created": "2026-12-23T23:59:59+01:00",
+   "updated": "2026-12-23T23:59:59+01:00",
+   "theme": "Oberfläche",
+   "icon": "📏",
+   "title": "Anzeige oben: breiter und ruhiger",
+   "what": "Kein grauer Kasten mehr um die Punkte, kein Haus-Symbol auf dem Häuser-Balken, die ganze Anzeige breiter, der 20-s-Balken dünn.",
+   "try": "Ein Spiel starten und oben in die Mitte schauen.",
+   "why": "Wunsch von Bene (23.12.2026).",
+   "details": [
+    "Die Sekunden des Ticks stehen jetzt rechts neben dem dünnen Balken (von der KI gewählt).",
+    "Breite und Balkenstärke von der KI gewählt."
+   ],
+   "commits": []
+  },
+  {
    "id": "verkauf-30-642",
    "status": "test",
    "stufe": "mittel",
