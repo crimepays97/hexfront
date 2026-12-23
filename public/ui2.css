@@ -23,12 +23,7 @@ html:root body.ui2 #oilbox .rinc{font-size:10px !important;line-height:11px !imp
 html:root body.ui2 #oilbox .rqs{display:none !important}
 html:root body.ui2 #oilbox .rbox:hover canvas{filter:brightness(1.18) !important}
 /* score: hangs from the bar at the centre */
-html:root body.ui2 #scorebox{top:0 !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;width:380px !important;padding:5px 12px 6px !important;gap:3px !important;border-top:0 !important;border-radius:0 0 4px 4px !important;z-index:4 !important;background:linear-gradient(#2a1f13,rgba(30,22,14,.95)) !important;border-color:var(--u2-line) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-html:root body.ui2 #scorebox .sc-nm{font-size:14px !important;gap:6px !important}
-html:root body.ui2 #scorebox .sc-nm .fac,html:root body.ui2 #scorebox .sc-nm .fac .fc-logo{width:20px !important;height:20px !important}
-html:root body.ui2 #scorebox .sc-hrow>b{font-size:24px !important;line-height:22px !important;min-width:2ch !important}
-html:root body.ui2 #scorebox .sc-hbar{height:16px !important}
-html:root body.ui2 #scorebox .sc-town .sc-prog b{font-size:14px !important;line-height:12px !important}
+html:root body.ui2 #scorebox{top:0 !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;border-top:0 !important;border-radius:0 0 4px 4px !important;z-index:4 !important;background:linear-gradient(#2a1f13,rgba(30,22,14,.95)) !important;border-color:var(--u2-line) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 /* tools: speed, sound, gear, help; the rest sits behind the gear */
 html:root body.ui2 #tools{top:6px !important;right:50px !important;gap:5px !important;z-index:45 !important}
 html:root body.ui2 #tools #spd{order:1}body.ui2 #tools #sn{order:2}body.ui2 #tools #optBox{order:3 !important}
@@ -130,3 +125,31 @@ html:root body.ui2 #bandtabs .u2tab.on{background:rgba(227,190,110,.16) !importa
 html:root body.ui2 #tmbar .tb-b{background:rgba(0,0,0,.34) !important;border-color:var(--u2-line) !important}
 html:root body.ui2 #tmbar .tb-b.tb-on{background:linear-gradient(180deg,#f2cc78,#c8923c) !important;border-color:#ffe9a8 !important;color:#1a1206 !important}
 html:root body.ui2 #mini .mapw{border-color:var(--u2-line) !important}
+/* speed (Bene 23.12.2026): only arrows, no text; the same neutral look as the score box */
+html:root body #tools #spd#spd{display:inline-flex !important;align-items:center;justify-content:center;width:48px !important;min-width:48px !important;padding:0 !important;color:#f2f3f4 !important}
+html:root body #tools #spd#spd[hidden]{display:none !important}
+#spd svg{width:30px;height:18px;overflow:visible}
+#spd path{stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+#spd path.on{fill:currentColor}
+#spd path.off{fill:none;opacity:.38}
+#spd path.ask{fill:currentColor;animation:spdAsk .9s ease-in-out infinite}
+@keyframes spdAsk{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){#spd path.ask{animation:none;opacity:.55}}
+
+/* money, strategy and minimap in the look of the score box (Bene 23.12.2026): neutral greys, no yellow, no glow; the numbers of money and resources stay as they are */
+html:root body.ui2 :is(#mini#mini,#tmbar#tmbar,#console#console #cMain){background:rgba(19,20,22,.9)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:0!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
+html:root body.ui2 #console #cMain #cMoney#cMoney{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html:root body.ui2 #console #cMain #oilbox#oilbox{border-top-color:rgba(255,255,255,.16)!important}
+html:root body.ui2 #tmbar#tmbar .tb-head{font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif!important;color:#c9ccd1!important;text-shadow:none!important}
+html:root body.ui2 #tmbar#tmbar .tb-b{font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif!important;color:#f2f3f4!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important}
+html:root body.ui2 #tmbar#tmbar .tb-b.tb-on{color:#17181a!important;background:#e9eaec!important;border-color:#e9eaec!important}
+html:root body.ui2 #mini#mini .mapw{border-color:rgba(255,255,255,.18)!important;border-radius:0!important;background:#0f1011!important}
+html:root body.ui2 #mini#mini #ministrip :is(#viewbtn,.cambtn){font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif!important;color:#f2f3f4!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}
+html:root body.ui2 #mini#mini #ministrip :is(#viewbtn,.cambtn).on{color:#17181a!important;background:#e9eaec!important;border-color:#e9eaec!important}
+/* the score box can be resized (winmgr.js): with the origin at its left top corner translateX(-50%) keeps it centred at every size */
+html:root body.ui2 #scorebox#scorebox{transform-origin:0 0!important}
+
+/* the way out (top left) shows a door, no word (Bene 23.12.2026) */
+html:root body #menubtn#menubtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:42px;padding:0 10px}
+html:root body #menubtn#menubtn[hidden]{display:none}
+#menubtn svg{width:19px;height:19px;flex:none}

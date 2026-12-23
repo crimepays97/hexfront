@@ -124,6 +124,7 @@ const site = (key, f) => () => {
     const n = pts.length, b = [xs[n * 0.02 | 0], ys[0], xs[n * 0.98 | 0], ys[n * 0.98 | 0]], s = Math.max((b[2] - b[0]) / 0.98, (b[3] - b[1]) / 0.74), vh = 2 * Math.tan(13 * Math.PI / 180) * D;
     mid.x += ((b[0] + b[2]) / 2 - 0.5) * vh * W / H * 0.8; mid.y -= ((b[1] + b[3]) / 2 - 0.45) * vh * 0.8; D *= 1 + (s - 1) * 0.7;
   }
+  if (scene.fog && scene.fog.near < D * 1.15) { const span = scene.fog.far - scene.fog.near; scene.fog.near = D * 1.15; scene.fog.far = scene.fog.near + span; } // a tall headquarters must not vanish in the haze
   const u = D * 0.03, top = box.max.y, hiP = pts.reduce((a, b) => (b.y > a.y ? b : a)).clone();
   A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.5, F.sun, F.villa ? 0 : 0.3); if (F.villa) { if (key !== 'hq') villa(scene, mid, D, 0, 0.16); } else { A.ridge(scene, -160, 10 + D * 0.1, F.sky[1][1], 260);
   A.smoke(scene, V(mid.x - D * 0.45, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.45, drift: u * 0.5 }); }

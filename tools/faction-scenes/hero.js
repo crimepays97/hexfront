@@ -1,6 +1,7 @@
 // _scene.js - renders the action scenes behind the faction cards of the faction choice (dev tool, not shipped; copy kept in tools/faction-scenes).
 import * as THREE from 'three';
 import { buildUnit, poseUnit } from './models3d.js';
+import { SKIN_ROLL } from './model-soldier.js';
 import { current } from './colors.js';
 import { makeCity } from './city.js';
 import { buildCity } from './city3d.js';
@@ -78,7 +79,9 @@ const trail = (scene, a, b, { n = 30, r = 0.35, color = '#d8d2c8', op = 0.55, he
 const UNITS = new Map(), WRECKS = { children: [] }, GROUNDS = [], BASES = []; // what the high-quality mode dresses, emptied for every scene
 /** A burnt-out wreck of the game. */
 function wreckOf(scene, k, { x = 0, y = 0, z = 0, ang = 0, s = 1, seed = 0.3 } = {}) { const g = buildWreck(k, seed); g.position.set(x, y, z); g.rotation.y = -ang; g.scale.multiplyScalar(s); g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(g); WRECKS.children.push(g); g.updateMatrixWorld(true); return g; }
+let men = 0;
 function place(scene, k, { x = 0, y = 0, z = 0, ang = 0, w = '', s = 1, ex = {}, mv = 0, lk = 0, st = 0, t = 1000, n = 40 } = {}) {
+  SKIN_ROLL.seed = ++men; SKIN_ROLL.n = 0; // about every fifth Terra Firma soldier of a picture has dark skin, the same one each time
   const o = buildUnit(k, false, false, true, w), u = { t: k, ang, ta: ang, rc: 0, lk, st, ...ex };
   if (mv) { o.mv = mv; o.dist = 30; o.acc = 0; }
   for (let i = 0; i < n; i++) poseUnit(o, u, t + i * 40);
@@ -212,6 +215,7 @@ await import('./_hero-defs2.js?'+Date.now());
 await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now()); await import('./_hero-defs5.js?'+Date.now()); await import('./_hero-defs6.js?'+Date.now());
 
 window.renderScene = async (n, w, h, qual = 0.88) => {
+  men = 0;
   if (w) { W = w; H = h; renderer.setSize(W, H, false); } UNITS.clear(); WRECKS.children.length = GROUNDS.length = BASES.length = 0;
   const { scene, cam, grade } = SCENES[n](); window.__report = report(cam); await draw(scene, cam); finish(grade); return document.getElementById('out').toDataURL('image/jpeg', qual);
 };

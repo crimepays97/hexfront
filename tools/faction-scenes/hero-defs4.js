@@ -22,6 +22,11 @@ SC.cartel11 = () => { fac('#3b3b44');
   const K = 0.068, KIT = 0.0115, w = new THREE.Group(), nop = new Proxy({}, { get: () => () => {} }), mats = new Map(); // K: world units per unit of the building kit; KIT: its size in the game (the grain of the high-quality mode needs it)
   const { buildHq, parts } = window.__site; buildHq('cartel', { P: parts(KIT), g: w, A: '#c9a24a', tm: 0, S: KIT, mat: (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true } : { color: c })).get(c), fx: nop, machine: () => {} });
   w.scale.setScalar(K / KIT); w.rotation.y = -Math.PI / 2; w.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(w); A.BASES.push(w); // the house at the back, the pool towards the camera
+  { // the great gate of the headquarters stands right before this camera: take its towers and arch out of the picture (estate frame x > 96, |y| < 75, above the ground)
+    w.updateMatrixWorld(true); const v = V(0, 0, 0), c = V(0, 0, 0);
+    w.traverse((m) => { if (!m.isMesh) return; const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), p = g.attributes.position;
+      for (let i = 0; i + 2 < p.count; i += 3) { c.set(0, 0, 0); for (let j = 0; j < 3; j++) c.add(v.fromBufferAttribute(p, i + j).applyMatrix4(m.matrixWorld)); c.divideScalar(3); if (c.z / K > 96 && Math.abs(c.x / K) < 75 && c.y / K > 3) for (let j = 0; j < 3; j++) p.setXYZ(i + j, 0, 0, 0); }
+      m.geometry = g; }); }
   const P = (x, y, z = 0) => V(-y * K, z * K, x * K); // the estate's own frame (x to the gate, y along the house) -> world
   const guest = (x, y, a, wp, arms = [], o = {}) => { const p = P(x, y, 2.4), m = soldier(scene, p.x, p.z, a, wp, { y: p.y, ex: { tg: 0, rc: 0 }, ...o }); arms.forEach((q, i) => q && arm(m, i, ...q)); return m; };
   const UP = [[0.15, 1, 0.25]], UPL = [[0.15, 1, -0.25]], TOAST = [[0.7, 0.35, 0.1], [0.5, 1, 0]], HIP = [[-0.25, -1, -0.5], [0.3, -0.6, 0.7]];

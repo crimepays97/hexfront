@@ -6,9 +6,10 @@
 import * as THREE from 'three';
 import { parts, wheelSet, trackSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
+import * as KIT from './model-kit.js';
 
-const HULL = sand('#3d3a37', 0.55), BLOCK = sand('#57514b', 0.55), BARE = sand('#80766a', 0.55), DARK = '#2a2827', BLACK = '#141414', TRACK = '#35302c', CLEAT = '#544a40';
-const RUB = '#1c1c1d', RUST = '#6b4128', LAMP = '#ffd98a', GLASS = '#c9932e', WHITE = '#e6e1d6';
+const HULL = '#343a42', BLOCK = '#48505a', BARE = '#98a2ad', DARK = '#24282d', BLACK = '#121315', TRACK = '#2c3035', CLEAT = '#4b525a'; // anthracite metallic (Bene 23.12.2026)
+const RUB = '#1c1c1d', RUST = '#565c63', LAMP = '#ffd98a', GLASS = '#c9932e', WHITE = '#e6e1d6';
 const SIZE = 0.648;
 
 const both = [-1, 1];
@@ -43,18 +44,21 @@ function emblem(p, face, s) {
 
 const ax = (s, a, b) => [[0, s * a, 0], [0, s * b, 0]];
 function roadDraw(p) {
+  if (!PERF.on) { for (const s of both) p.at(0, s * 25.4, 0, 0, () => KIT.roadWheel(p, 4.4, 8.2, BLOCK)); return; }
   for (const s of both) {
     p.tube(...ax(s, 21, 29.4), 4.4, 4.4, RUB, 12); p.tube(...ax(s, 29.4, 29.9), 3.4, 3.4, BARE, 12); p.tube(...ax(s, 29.9, 30.8), 1.5, 1.5, DARK, 8);
     for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; p.tube([Math.cos(a) * 2.4, s * 29.9, Math.sin(a) * 2.4], [Math.cos(a) * 2.4, s * 30.3, Math.sin(a) * 2.4], 0.4, 0.4, BARE, 4); }
   }
 }
 function cogDraw(p) {
+  if (!PERF.on) { for (const s of both) p.at(0, s * 25.6, 0, 0, () => KIT.sprocket(p, 5.3, 6.4, BLOCK, 11)); return; }
   for (const s of both) {
     p.tube(...ax(s, 22, 29), 4.6, 4.6, DARK, 12); p.tube(...ax(s, 29, 30.6), 1.8, 1.8, BARE, 8);
     for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5; p.tube([0, s * 28, 0], [Math.cos(a) * 5.6, s * 28, Math.sin(a) * 5.6], 0.7, 0.4, BLOCK, 4); }
   }
 }
 function linkDraw(p) {
+  if (!PERF.on) return KIT.trackLink(p, 10, TRACK, CLEAT, 1.25);
   p.box(0, 0, 2.3, 10, -0.1, 0.7, CLEAT);
   for (const s of both) p.box(0, s * 4.6, 1.8, 1, -1.3, 1.6, TRACK);
 }
@@ -110,6 +114,28 @@ export function buildLobster({ g, mat, S, sh }) {
     else h.box(x, s * (3 + rnd() * 14), L, 0.5 + rnd(), 20, 0.12 + rnd() * 0.1, col);
   }
   h.flush(g, mat);
+  KIT.detail(g, mat, S, 0, 'lob-detail', sh, (p) => {
+    for (const s of both) {
+      for (const [x0, x1, z1] of [[14, 27, 19.5], [1, 13, 21.5], [-12, 0, 20.5], [-24, -13, 22], [-37, -25, 21], [-50, -38, 23.5]]) {
+        KIT.rivets(p, [x0 + 2, s * 31.05, z1 - 0.8], [x1 - 2, s * 31.05, z1 - 0.8], 7, [0, s, 0], BARE, 0.4);
+        KIT.weld(p, [x0 + 1, s * 27.2, z1 + 0.05], [x1 - 1, s * 27.2, z1 + 0.05], '#59616b', 0.5);
+      }
+      KIT.chips(p, 'side', -48, 25, 14.6, 17, s * 31.1, 40, [BARE, '#6d757e', '#1b1e22'], 95 + s, 1.3);
+      KIT.tools(p, -36, -16, s * 16.6, 22.4, s);
+      KIT.cable(p, [[31, s * 16.6, 18.6], [16, s * 19, 21.4], [-8, s * 18.6, 21.4], [-30, s * 16, 21.2]], '#4a4640', 0.7);
+      KIT.chain(p, [46, s * 15, 17], [46, s * 19, 16], 4, 12); KIT.chain(p, [31, s * 6, 18], [42, s * 10.5, 17], 3, 12);
+      for (const k of both) KIT.headlight(p, 43.8, s * 10.5 + k * 1.6, 15.1, 1.25, DARK, false);
+      p.tube([43.6, s * 7.6, 17.6], [45.4, s * 13.4, 17.6], 0.45, 0.45, BLACK, 6); for (const y of [7.6, 10.5, 13.4]) p.tube([45, s * y, 17.6], [44.6, s * y, 12.6], 0.35, 0.35, BLACK, 6); // lamp guard
+      KIT.tailLight(p, -51, s * 13.4, 12);
+      KIT.jerrycan(p, -52.4, s * 6, 10, Math.PI / 2, s > 0 ? '#3f464e' : '#7c2a22', 1.6);
+      p.tube([-55.6, s * 10, 18.2], [-56.4, s * 10, 18.5], 2.6, 2.4, '#565c63', 12);
+    }
+    KIT.spareLinks(p, 8, 17.6, 20, 3, 3.6, 1);
+    KIT.grille(p, -40, 0, 21.6, 13, 18, 10);
+    KIT.hatch(p, 12, -4.4, 20, 3.4, HULL); KIT.hatch(p, 12, 4.4, 20, 3.4, HULL);
+    for (const y of [-6, -2.4, 2.4, 6]) KIT.periscope(p, 17.4, y, 20, 0, BLOCK);
+    KIT.chips(p, 'top', -30, 24, -15, 15, 20.05, 44, [BARE, '#6d757e', '#1b1e22'], 97, 1.3);
+  });
 
   // ---- running gear: track loops, eight road wheels, sprocket in front, idler behind ----
   const arc = (cx, cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [cx + r * Math.cos(a), cz + r * Math.sin(a)]; });
@@ -151,6 +177,21 @@ export function buildLobster({ g, mat, S, sh }) {
   for (const k of both) { t.tube([-8, 7.5 + k * 2.3, 41], [-6.8, 7.5 + k * 2.3, 41], 1.2, 1.2, BLACK, 8); t.tube([-6.8, 7.5 + k * 2.3, 41], [-6.6, 7.5 + k * 2.3, 41], 0.8, 0.8, GLASS, 8); }
   for (const x of [-5, -1.5]) t.box(x, -4, 2, 4, 35.2, 1.4, DARK);
   t.flush(tg, mat);
+  KIT.detail(tg, mat, S, OX, 'lob-turret-detail', sh, (p) => {
+    for (const s of both) {
+      KIT.smokePots(p, -4, s * 8.6, 36.8, s, 4, DARK);
+      KIT.rivets(p, [-21, s * 13.6, 35.4], [-5, s * 13.6, 35.4], 12, [0, s * 0.94, 0.33], BARE, 0.4);
+      KIT.rail(p, [-20, s * 12, 36], [-15, s * 12, 36], [0, s * 0.6, 1.6], BARE, 0.4);
+      KIT.weld(p, [-26, s * 10, 36.05], [-21, s * 13.6, 36.05], '#59616b', 0.5);
+      KIT.rivets(p, [-31.4, s * 16.1, 29.6], [-23.6, s * 16.1, 29.6], 6, [0, s, 0], BARE, 0.4);
+    }
+    for (let i = 0; i < 6; i++) { const a = -2.6 + i * 1.04; KIT.periscope(p, -13 + Math.cos(a) * 4.2, -7 + Math.sin(a) * 4.2, 37.6, a, DARK); }
+    KIT.hatch(p, -13, -7, 37.8, 2.6, BLOCK);
+    KIT.tarp(p, [-31, -9, 32.6], [-31, 9, 32.6], 2.4, '#4a5058');
+    KIT.ammoCan(p, -19, 5, 36, 0.4); KIT.ammoCan(p, -18, -1, 36, -0.2);
+    KIT.antenna(p, -20, -12, 36, 22, -0.25);
+    KIT.chips(p, 'top', -22, -3, -10, 10, 36.05, 18, [BARE, '#6d757e'], 99, 1.1);
+  });
 
   // ---- the gun: mantlet, sleeves, long barrel with a collar at the muzzle ----
   const bg = new THREE.Group();
@@ -163,6 +204,13 @@ export function buildLobster({ g, mat, S, sh }) {
   tube(58, 68, 2.1, DARK); tube(68, 76, 3.3, HULL, 8); tube(69.5, 70.6, 3.6, BARE, 8); tube(76, 76.3, 2.1, BLACK);
   for (let x = 15; x < 26; x += 3.4) b.box(x, 0, 1.4, 2.4, 33, 0.9, DARK);
   b.flush(bg, mat);
+  KIT.detail(bg, mat, S, OX, 'lob-gun-detail', sh, (p) => {
+    for (const x of [31, 36, 41, 48, 61, 65]) { const r = x < 45 ? 3.25 : x < 57 ? 2.55 : 2.25; p.tube([x, 0, 29.5], [x + 0.7, 0, 29.5], r, r, BARE, 18); p.box(x + 0.35, 0, 0.7, 1, 29.3 + r, 0.9, DARK); }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; for (const x of [69.9, 74.5]) p.tube([x, Math.cos(a) * 3.3, 29.5 + Math.sin(a) * 3.3], [x, Math.cos(a) * 3.85, 29.5 + Math.sin(a) * 3.85], 0.45, 0.3, DARK, 5); }
+    p.tube([76.3, 0, 29.5], [76.5, 0, 29.5], 1.5, 1.5, '#050505', 14);
+    KIT.boltRing(p, 7, -5.6, 29.5, 3, 8, -1, BARE, 0.6); KIT.boltRing(p, 7, 5.6, 29.5, 3, 8, 1, BARE, 0.6);
+    p.tube([2, -4, 26], [20, -3, 27.4], 0.7, 0.7, KIT.STEEL, 8); p.tube([20, -3, 27.4], [44, -2.6, 27.4], 0.55, 0.55, KIT.BLACK, 8); // fuel line of the burner
+  });
 
   /** Called every frame after poseUnit: wheels and links run with the distance travelled. */
   const pose = (u, time, m) => {

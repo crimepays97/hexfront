@@ -12,7 +12,7 @@ const vis = (p, s) => p.evaluate((s) => [...document.querySelectorAll(s)].some((
 
 const a = await page("Ben", BASE + "/?start");
 await a.waitForSelector("#start"); await a.waitForTimeout(1000);
-await a.click('#start [data-mode="invite"]'); await a.waitForTimeout(3500);
+await a.click('#start [data-mode="match"]'); await a.click('.st-rk [data-mode="invite"]'); await a.waitForTimeout(3500);
 const url = a.url(); console.log("raum", url.includes("#"));
 const b = await page("Leon", url); await b.waitForTimeout(5000);
 await step("vs", async () => { await shot(a, "80-bereit"); if (await vis(a, "#vs .vs-go")) { await a.hover("#vs .vs-go"); await a.waitForTimeout(300); await shot(a, "81-bereit-hover"); await a.click("#vs .vs-go"); await a.waitForTimeout(800); await shot(b, "82-bereit-gegner-ist-bereit"); await b.click("#vs .vs-go"); } });

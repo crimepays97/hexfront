@@ -1,6 +1,8 @@
 // base-military.js - the two big works at the back of every yard: the weapons factory and the airfield. Scenery only: they cannot be bought, hit or used.
 // Units: kit units of the site (x towards the barracks, y sideways, z up); the ground is at 0.
 import { parts } from './model-parts.js';
+import { PERF } from './perf.js';
+import { factoryDetail, airfieldDetail, padDetail } from './base-works-detail.js';
 
 const K = {
   APRON: '#a59d8a', APRON_D: '#938b79', WALL: '#c6b68e', WALL_B: '#b3a37b', ROOF: '#8f8062', ROOF_D: '#7a6d54',
@@ -23,7 +25,8 @@ function hall(P, A, x, y, L, W, h) {
 }
 
 /** A tank on the line: hull, tracks, turret and gun (nose towards +x). */
-function tank(P, x, y, turret = true) {
+function tank(P, x, y, turret = true, park = null) {
+  if (park) { park(x, y); return; } // the real model of the faction's own tank (base-units.js)
   for (const s of [-1, 1]) P.bev(x, y + s * 17, 66, 11, 0, 13, K.DARK, 4);
   P.slab([x - 30, x + 30, y - 12, y + 12, 7], [x - 30, x + 20, y - 14, y + 14, 21], K.OLIVE);
   if (!turret) { P.disc(x, y, 21, 2, 10, K.DARK, 10); return; }
@@ -31,13 +34,16 @@ function tank(P, x, y, turret = true) {
   P.tube([x + 8, y, 27], [x + 48, y, 27], 2.4, 2.2, K.STEEL_D);
 }
 
-export function buildFactory({ P, g, A, tm, S, mat, fx, lv = 1 }) {
+export function buildFactory({ P, g, A, tm, S, mat, fx, lv = 1, fac = null }) {
+  const real = PERF.on ? null : fx.unit, kr = fac === 'krasny';
+  const main = real && ((x, y) => real(kr ? 'zar' : 'kol', x, y, 0, 3)), aux = real && ((x, y) => real(kr ? 'btr' : 'hmr', x, y, 0, 3));
+  if (real) { real(kr ? 'tgr' : 'med', 196, 60, Math.PI / 2, 3); for (let i = 0; i < 3; i++) real(kr ? 'man:ama' : 'man:tf', 176 + i * 8, -110 + i * 24, 0.6 * i - 0.5, 3); }
   P.bev(0, 0, 430, 660, 0, 3, K.APRON);
   for (const s of [-1, 1]) { P.box(s * 214, 0, 4, 664, 3, 1.5, A); P.box(0, s * 330, 432, 4, 3, 1.5, A); }
   hall(P, A, -52, -170, 250, 200, 92);
   hall(P, A, -52, 60, 250, 200, 92);
   // the finished ones roll out in front of the halls
-  P.at(0, 0, 0, 3, () => { tank(P, 118, -170); tank(P, 100, 60, false); tank(P, 176, -250); });
+  P.at(0, 0, 0, 3, () => { tank(P, 118, -170, true, main); tank(P, 100, 60, false, aux); tank(P, 176, -250, true, main); });
   // gantry crane over the second line, a turret on its hook
   for (const x of [104, 186]) { for (const y of [-2, 126]) P.box(x, y, 7, 7, 3, 96, K.YEL); P.box(x, 62, 8, 140, 99, 9, K.YEL); }
   P.box(145, 62, 90, 9, 101, 7, K.YEL); P.box(145, 62, 2, 2, 62, 40, K.DARK);
@@ -52,19 +58,20 @@ export function buildFactory({ P, g, A, tm, S, mat, fx, lv = 1 }) {
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) P.disc(120 + i * 12, 232 + j * 12, 3, 24, 4.2, K.YEL, 8, 1);
   for (let i = 0; i < 4; i++) P.bev(188, 186 + i * 26, 22, 22, 3, 18 + (i % 2) * 16, K.WOOD, 1);
   fx.flag(-200, -305, 150, 44, 26, 0, tm); P.box(-200, -305, 3, 3, 3, 176, K.STEEL_D);
-  if (lv >= 2) factoryTwo({ P, A, tm, fx });
+  if (lv >= 2) factoryTwo({ P, A, tm, fx, main });
   if (lv >= 3) factoryThree({ P, A, tm, fx });
+  if (!PERF.on) factoryDetail(P, A, fx);
   P.flush(g, mat);
 }
 
 /** Level 2 of the weapons factory: a second works yard towards +y (away from the airfield) with a taller third hall, a second gantry, a row of finished tanks, floodlight masts, two more chimneys on the boiler house and shell stacks. */
-function factoryTwo({ P, A, tm, fx }) {
+function factoryTwo({ P, A, tm, fx, main }) {
   P.bev(0, 465, 430, 270, 0, 3, K.APRON);
   for (const s of [-1, 1]) P.box(s * 214, 465, 4, 270, 3, 1.5, A);
   P.box(0, 598, 432, 4, 3, 1.5, A);
   hall(P, A, -52, 465, 250, 200, 112);
   for (let i = -2; i <= 2; i++) P.box(-52 + i * 46, 465, 14, 70, 112 + 5, 9, K.GLASS); // skylight strip
-  P.at(0, 0, 0, 3, () => { for (let i = 0; i < 4; i++) tank(P, 150, 400 + i * 46, i % 2 === 0); }); // the finished ones in a row in front of it
+  P.at(0, 0, 0, 3, () => { for (let i = 0; i < 4; i++) tank(P, 150, 400 + i * 46, i % 2 === 0, main); }); // the finished ones in a row in front of it
   for (const x of [104, 186]) for (const y of [330, 590]) P.box(x, y, 7, 7, 3, 110, K.YEL);
   P.box(104, 460, 8, 270, 113, 9, K.YEL); P.box(186, 460, 8, 270, 113, 9, K.YEL); P.box(145, 460, 90, 9, 115, 7, K.YEL);
   P.bev(141, 430, 30, 24, 66, 11, K.OLIVE_D, 3); P.tube([153, 430, 72], [190, 430, 72], 2.4, 2.2, K.STEEL_D);
@@ -80,7 +87,7 @@ function factoryTwo({ P, A, tm, fx }) {
 
 /** Level 3: far too much. A stepped cathedral of an assembly hall behind everything, four giant chimneys with fire and steam, a radar, two gantries over the whole works and a colossal tank on its crown. */
 function factoryThree({ P, A, tm, fx }) {
-  const Y = 160; // the back block sits on the +y side, away from the airfield
+  const Y = 160; // the back block sits towards +y, short of the airfield
   P.bev(-300, Y, 180, 520, 0, 6, K.APRON_D);
   P.bev(-300, Y, 150, 470, 6, 150, K.WALL, 3);
   P.bev(-300, Y, 118, 380, 156, 80, K.WALL_B, 3);
@@ -118,7 +125,9 @@ function jet(P, A, x, y) {
   for (const [wx, wy] of [[32, 0], [-20, -12], [-20, 12]]) { P.box(x + wx, y + wy, 2, 2, 4, 10, K.STEEL_D); P.tube([x + wx, y + wy - 2, 4], [x + wx, y + wy + 2, 4], 4, 4, K.DARK, 8); }
 }
 
-export function buildAirfield({ P, g, A, tm, mat, fx }) {
+export function buildAirfield({ P, g, A, tm, mat, fx, fac = null }) {
+  const real = PERF.on ? null : fx.unit, plane = (x, y) => (real ? real('jet', x, y, 0, 2) : jet(P, A, x, y));
+  if (real) { real(fac === 'krasny' ? 'vos' : 'dro', 70, 450, Math.PI / 2, 4); real(fac === 'krasny' ? 'tgr' : 'rad', 182, 140, Math.PI / 2, 2); for (const [x, y, a] of [[100, 420, 3.6], [62, -250, 0.4], [45, 110, 2.2], [120, 290, 1.2]]) real(fac === 'krasny' ? 'man:ama' : 'man:tf', x, y, a, 2); }
   P.bev(0, 0, 440, 1180, 0, 2, K.APRON);
   // runway along the back, across the yard
   P.box(-120, 0, 140, 1160, 2, 1, K.ASPHALT);
@@ -133,9 +142,9 @@ export function buildAirfield({ P, g, A, tm, mat, fx }) {
     for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; arc.push([Math.cos(a) * R, Math.sin(a) * R * 0.85]); }
     for (let i = 0; i < 8; i++) { const [y0, z0] = arc[i], [y1, z1] = arc[i + 1]; const p = []; for (const x of [15, 150]) p.push([x, y + y0, z0 + 2], [x, y + y1, z1 + 2], [x, y + y0 * 0.9, z0 * 0.9 + 2], [x, y + y1 * 0.9, z1 * 0.9 + 2]); P.hull(p, i === 3 || i === 4 ? A : i % 2 ? K.ROOF : K.ROOF_D); }
     P.box(18, y, 4, 116, 2, 46, K.DARK); // the dark back wall
-    jet(P, A, 130, y);
+    plane(130, y);
   }
-  jet(P, A, 70, 90);
+  plane(70, 90);
   // control tower: shaft, gallery, glass cab, a turning radar
   P.bev(80, 300, 52, 52, 2, 130, K.WALL, 2); for (const z of [36, 72, 108]) P.box(106.5, 300, 1.5, 24, z, 12, K.GLASS);
   P.disc(80, 300, 132, 7, 50, K.STEEL_D, 8); P.disc(80, 300, 139, 32, 34, K.GLASS, 8, 44); P.disc(80, 300, 171, 7, 47, A, 8);
@@ -146,6 +155,7 @@ export function buildAirfield({ P, g, A, tm, mat, fx }) {
   // fuel depot and windsock
   for (const y of [190, 235]) { P.tube([150, y, 22], [200, y, 22], 18, 18, K.TANK, 10); for (const x of [158, 192]) P.box(x, y, 6, 30, 2, 10, K.STEEL_D); P.box(175, y, 8, 38, 20, 4, A); }
   P.box(185, 540, 3, 3, 2, 84, K.STEEL_D); fx.flag(185, 540, 74, 44, 16, 0, tm + 1.5);
+  if (!PERF.on) airfieldDetail(P, A, fx);
   P.flush(g, mat);
 }
 
@@ -160,5 +170,6 @@ export function buildPad({ P, g, A, i, mat, fx }) {
   for (let n = 0; n < 3; n++) P.disc(-108 + n * 12, -58, 2.4, 14, 5, n % 2 ? K.OLIVE : K.YEL, 8);
   P.box(-116, 112, 3, 3, 2.4, 60, K.STEEL_D); P.box(-112, 112, 10, 14, 60, 6, K.DARK); // flood light
   for (const [x, y] of [[-118, -118], [118, -118], [118, 118], [-118, 118]]) fx.blink(x, y, 8, '#ffd75a', i + x * 0.01);
+  if (!PERF.on) { padDetail(P, A, fx, i); if (fx.unit) { fx.unit('man:tf', 52, -66, 2.3, 1.3); fx.unit('man:tf', -44, 70, -0.9, 1.3); } }
   P.flush(g, mat);
 }

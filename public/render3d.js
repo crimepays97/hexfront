@@ -56,6 +56,8 @@ import { fallWrecks, AIR } from './wreck-fall.js';
 import { bakeWreck, freeOwned } from './wreck-bake.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
+import { GATE_CARS } from './base-life.js';
+import { SKIN_ROLL } from './model-soldier.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
 import { onFlags } from './flag-skin.js';
 import { createFarBatch } from './far-batch.js';
@@ -259,7 +261,7 @@ export function createRenderer(cv) {
   }
   const fin = createFinale({ scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale3d.js)
   function rebuildBases() {
-    if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
     const b = buildBases(seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6], extra[7]);
     basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
     if (hqReady()) hqBases(basesG, true);
@@ -642,7 +644,9 @@ export function createRenderer(cv) {
       let e = corpses.get(c);
       if (e && e.frozen) continue; // lies still for good: no posing, no allocation, no matrix walk
       if (!e) {
+        SKIN_ROLL.seed = c.id; SKIN_ROLL.n = 0; // the fallen man keeps his look
         const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME, false, true, c.w || '');
+        SKIN_ROLL.seed = null;
         body.group.scale.setScalar(USC); pivot.add(body.group); g.add(pivot);
         const shape = new THREE.Shape(), br = c.br;
         for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; const p = [Math.cos(an) * br[i], Math.sin(an) * br[i]]; i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1]); }
@@ -1331,6 +1335,7 @@ export function createRenderer(cv) {
       if (!roomSt && finT === null) daylight(window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
+      GATE_CARS.length = 0; for (const u of L || []) if (u.t === 'bsv' && u.est !== undefined) GATE_CARS.push(f2w(u.x, u.y, 0)); // the boss's gate opens for his car on the country road
       animateBases(basePumps, now / 1000, st.gnss || [], dt);
       DETAIL.on.value = skin() === 'desert' && !PERF.on ? 1 : 0; // performance mode: no fine ground detail texture
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
@@ -1343,7 +1348,7 @@ export function createRenderer(cv) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = u.t === 'bun' ? (u.pool ? 'pool' : '') : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.t === 'wire' && u.wa !== undefined ? Math.atan2(WIRE.dirs[u.wa & 3][1], WIRE.dirs[u.wa & 3][0]) : u.team === 1 ? Math.PI : 0; // a barricade lies as it was turned when it was placed
         e.fort = !en && (FORT_CARDS.includes(u.card) || u.t === 'mgx' || u.roof !== undefined); // an own emplacement: orange in the analysis view

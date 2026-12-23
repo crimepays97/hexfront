@@ -187,7 +187,7 @@ const RESEARCH = {
 /** Pictures of the cards without a unit: tactics and yard buildings. fit = how close the camera comes, turn = heading of the camera. */
 const EXTRA = {
   strike: () => ({ o: fineJet(current.own), fit: 0.72, turn: 0.9 }),
-  gunship: () => ({ o: buildPlane(teamShades(current.own).T), fit: 0.7, turn: 0.9 }),
+  gunship: () => ({ o: buildPlane(teamShades(current.own).C), fit: 0.7, turn: 0.9 }),
   nuke: () => { const o = buildBomb(); o.rotation.z = 1.15; return { o, fit: 0.72, turn: 1.3 }; },
   emp: () => ({ o: buildEmp(), fit: 0.78, turn: 0.75 }),
   worker: () => ({ o: buildCardWorker(), fit: 0.62, turn: 0.75 }), // the jointed yard worker (yard-crew.js), no longer the block figure

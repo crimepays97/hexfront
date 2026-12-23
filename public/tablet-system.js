@@ -13,7 +13,7 @@ export default {
   id: 'system',
   mount() {
     $('tools').innerHTML =
-      '<div id="optBox"><button id="optBtn" aria-haspopup="dialog">' + uiIcon('settings', 18) + '</button></div>' +
+      '<div id="optBox"><button id="optBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>' + // three thick lines (Bene 23.12.2026)
       '<button id="cheat" hidden title="Test: +1.000.000 $">+1 Mio $</button><button id="cheatm" hidden title="Test: −1.000.000 $">−1 Mio $</button><button id="spd" hidden></button><button id="sn"></button><button id="find" hidden></button><button id="inv" hidden></button>';
     const tab = (k, t) => '<button type="button" role="tab" data-ow="' + k + '" data-t="' + t + '"></button>';
     const slider = (id, t) => '<label class="ow-row"><span data-t="' + t + '"></span><input id="' + id + '" type="range" min="0" max="100" step="5"></label>';

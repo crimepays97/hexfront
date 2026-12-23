@@ -8,47 +8,51 @@
 // Scenery only (no obstacle, no hit box). Units are the kit units of desert-barracks.js: a soldier is 35 tall, a door 42, a storey 58, a tank 115 x 50 x 38.
 // k = kit of models3d.js (box, cyl, prism, pyr; the prism ridge runs along y), x points to the field, y along the line, z up.
 // Every compound is fn(k, c, y, L, r): c = { B back, w, h, A team colour, fx, f front line }, y its middle, L its length, r the random stream.
+import { PERF } from './perf.js';
+import { Q } from './sim.js';
+import { laneSide } from './estate.js';
+import { MORE, bossGate } from './base-front-more.js'; // five more compounds, eleven small scenes and the boss's gate per faction
 
 function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
-const pick = (r, a) => a[Math.floor(r() * a.length)];
+export const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 // ---------- shared small parts ----------
-const post = (k, x, y, z, h, col = '#4a4a44', r = 1.2) => k.cyl(x, y, r, z, h, col);
-const fence = (k, x, y0, y1, z, h, col = '#5a5e60') => { // chain-link fence: posts, a top rail and a mid rail
+export const post = (k, x, y, z, h, col = '#4a4a44', r = 1.2) => k.cyl(x, y, r, z, h, col);
+export const fence = (k, x, y0, y1, z, h, col = '#5a5e60') => { // chain-link fence: posts, a top rail and a mid rail
   const len = Math.abs(y1 - y0), n = Math.max(1, Math.round(len / 22)), ym = (y0 + y1) / 2;
   for (let i = 0; i <= n; i++) post(k, x, y0 + ((y1 - y0) * i) / n, z, h, col, 0.9);
   k.box(x, ym, 0.8, len, z + h - 1, 1, col); k.box(x, ym, 0.5, len, z + h * 0.5, 0.6, col); k.box(x, ym, 0.3, len, z + 1, 0.5, col);
 };
-const palm = (k, x, y, h, leaf = '#4f7f3a', bark = '#7a6044') => {
+export const palm = (k, x, y, h, leaf = '#4f7f3a', bark = '#7a6044') => {
   for (let i = 0; i < 4; i++) k.cyl(x + i * h * 0.02, y, 2.6 - i * 0.3, 2 + (h / 4) * i, h / 4 + 0.4, bark);
   const tx = x + h * 0.08, tz = 2 + h;
   for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, dx = Math.cos(a), dy = Math.sin(a); k.box(tx + dx * 9, y + dy * 9, 20, 3.4, tz - 1, 1.4, leaf, a); k.box(tx + dx * 21, y + dy * 21, 14, 3, tz - 7, 1.2, leaf, a); }
   k.cyl(tx, y, 2.4, tz - 3, 3.5, '#6b512c');
 };
-const win = (k, x, y, z, ww, wh, col) => k.box(x + 0.5, y, 1.2, ww, z, wh, col); // a flat window on a wall that faces the field
-const rows = (k, x, y, W, z, nr, nc, ww, wh, pz, col, mull = null) => { // a grid of windows over a wall front
+export const win = (k, x, y, z, ww, wh, col) => k.box(x + 0.5, y, 1.2, ww, z, wh, col); // a flat window on a wall that faces the field
+export const rows = (k, x, y, W, z, nr, nc, ww, wh, pz, col, mull = null) => { // a grid of windows over a wall front
   for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) win(k, x, y - W / 2 + (W / nc) * (j + 0.5), z + i * pz, ww, wh, col);
   if (mull) for (let j = 0; j <= nc; j++) k.box(x + 0.7, y - W / 2 + (W / nc) * j, 1.4, 1.6, z - 1, nr * pz, mull);
 };
-const car = (k, x, y, col, o = {}) => { // a car / pickup of about 50 x 22, driving along x (v: along y)
+export const car = (k, x, y, col, o = {}) => { // a car / pickup of about 50 x 22, driving along x (v: along y)
   const { v = false, L = 50, W = 22, hh = 11, cab = '#27313a', pickup = false } = o, m = (dx, dy, l, w) => (v ? [x + dy, y + dx, w, l] : [x + dx, y + dy, l, w]);
   k.box(...m(0, 0, L, W), 3, hh, col);
   if (pickup) { k.box(...m(L * 0.18, 0, L * 0.4, W - 2), 3 + hh, 7, col); k.box(...m(-L * 0.24, 0, L * 0.46, W - 3), hh - 1, 5, col); } else k.box(...m(-L * 0.06, 0, L * 0.52, W - 3), 3 + hh, 9, cab);
   for (const dx of [-L * 0.32, L * 0.32]) for (const s of [-1, 1]) k.box(...m(dx, s * (W / 2 - 1), 9, 3), 2, 8.5, '#1a1a18');
   k.box(...m(L / 2, 0, 1, W - 4), 6, 3, '#2a2a28'); for (const s of [-1, 1]) k.box(...m(L / 2 - 0.2, s * (W / 2 - 3.5), 1, 4), 8.5, 2.5, '#f1e6b0');
 };
-const flagPole = (k, c, x, y, h, ph, len = 34, hgt = 20, col = '#aab0b3') => { k.cyl(x, y, 1.3, 2, h, col); k.cyl(x, y, 2.2, 2, 3, '#4a4a44'); c.fx.flag(x, y, h - 4, len, hgt, -Math.PI / 2, ph); k.cyl(x, y, 1.8, h, 2.5, '#d3a93e'); };
-const lamp = (k, x, y, h = 46, col = '#4a4a44') => { k.cyl(x, y, 1.3, 2, h, col); k.box(x + 3, y, 8, 3.4, h, 1.8, col); k.box(x + 5, y, 4, 2.6, h - 1.4, 1.2, '#f0e8b8'); };
-const barrel = (k, x, y, col, z = 2, hh = 17) => { k.cyl(x, y, 5.5, z, hh, col); k.cyl(x, y, 5.8, z + hh * 0.3, 1.1, '#2a2620'); k.cyl(x, y, 5.8, z + hh * 0.68, 1.1, '#2a2620'); };
-const crate = (k, x, y, s, z, col, da = 0) => { k.box(x, y, s, s * 1.1, z, s, col, da); k.box(x, y, s + 0.8, s * 1.1 + 0.8, z + s - 2.2, 2.2, '#b39668', da); };
-const tyre = (k, x, y, z = 2, col = '#26241f') => { k.cyl(x, y, 8, z, 5, col); k.cyl(x, y, 4, z + 5, 0.6, '#3a3834'); };
-const dishOn = (k, x, y, z, r, col = '#e6e2d4') => { k.cyl(x, y, 1.6, z, 8, '#6b6f72'); k.cyl(x, y, r, z + 8, 1.6, col); k.cyl(x, y, r * 0.5, z + 9.6, 1.2, '#c8c2b0'); k.cyl(x, y, 0.6, z + 10, 6, '#4a4a44'); };
-const lattice = (k, x, y, h, w0, col = '#6b6f72') => { // a lattice mast: four legs that narrow, with cross bars
+export const flagPole = (k, c, x, y, h, ph, len = 34, hgt = 20, col = '#aab0b3') => { k.cyl(x, y, 1.3, 2, h, col); k.cyl(x, y, 2.2, 2, 3, '#4a4a44'); c.fx.flag(x, y, h - 4, len, hgt, -Math.PI / 2, ph); k.cyl(x, y, 1.8, h, 2.5, '#d3a93e'); };
+export const lamp = (k, x, y, h = 46, col = '#4a4a44') => { k.cyl(x, y, 1.3, 2, h, col); k.box(x + 3, y, 8, 3.4, h, 1.8, col); k.box(x + 5, y, 4, 2.6, h - 1.4, 1.2, '#f0e8b8'); };
+export const barrel = (k, x, y, col, z = 2, hh = 17) => { k.cyl(x, y, 5.5, z, hh, col); k.cyl(x, y, 5.8, z + hh * 0.3, 1.1, '#2a2620'); k.cyl(x, y, 5.8, z + hh * 0.68, 1.1, '#2a2620'); };
+export const crate = (k, x, y, s, z, col, da = 0) => { k.box(x, y, s, s * 1.1, z, s, col, da); k.box(x, y, s + 0.8, s * 1.1 + 0.8, z + s - 2.2, 2.2, '#b39668', da); };
+export const tyre = (k, x, y, z = 2, col = '#26241f') => { k.cyl(x, y, 8, z, 5, col); k.cyl(x, y, 4, z + 5, 0.6, '#3a3834'); };
+export const dishOn = (k, x, y, z, r, col = '#e6e2d4') => { k.cyl(x, y, 1.6, z, 8, '#6b6f72'); k.cyl(x, y, r, z + 8, 1.6, col); k.cyl(x, y, r * 0.5, z + 9.6, 1.2, '#c8c2b0'); k.cyl(x, y, 0.6, z + 10, 6, '#4a4a44'); };
+export const lattice = (k, x, y, h, w0, col = '#6b6f72') => { // a lattice mast: four legs that narrow, with cross bars
   const n = Math.max(2, Math.round(h / 22));
   for (let i = 0; i < n; i++) { const w = w0 * (1 - (i / n) * 0.7), z = 2 + (h / n) * i, hh = h / n + 0.6; for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.box(x + (sx * w) / 2, y + (sy * w) / 2, 1.4, 1.4, z, hh, col); k.box(x, y, w, 1, z + hh * 0.5, 0.9, col); k.box(x, y, 1, w, z + hh * 0.5 + 3, 0.9, col); }
   k.cyl(x, y, 0.7, 2 + h, 18, col);
 };
-const bags = (k, x, y, L, W, z = 2, col1 = '#b9a679', col2 = '#a8956a') => { // three courses of sandbags in a bond
+export const bags = (k, x, y, L, W, z = 2, col1 = '#b9a679', col2 = '#a8956a') => { // three courses of sandbags in a bond
   const along = W >= L, len = along ? W : L, n = Math.max(1, Math.round(len / 15)), step = len / n;
   for (let c = 0; c < 3; c++) for (let i = 0; i < n - (c % 2); i++) {
     const o = -len / 2 + step * (i + 0.5 + (c % 2) * 0.5), bl = step + 1.6, bw = (along ? L : W) - c * 1.2 + 1, col = (i + c) % 2 ? col1 : col2, w = Math.sin(i * 12.9 + c * 4.1 + x + y);
@@ -59,7 +63,7 @@ const bags = (k, x, y, L, W, z = 2, col1 = '#b9a679', col2 = '#a8956a') => { // 
 // =====================================================================================================================
 // TERRA FIRMA (aegis): a modern western base
 // =====================================================================================================================
-const AE = { CON: '#cfd2d3', CON2: '#b3b8ba', WHT: '#ecebe4', GLS: '#4f7fa6', GLS2: '#86aecb', STL: '#868f94', DRK: '#2f373d', LAWN: '#6c8a4c', LAWN2: '#587640', ASPH: '#62666a', OLV: '#6f7452', SOL: '#1f3550', TAN: '#b8a77c' };
+export const AE = { CON: '#cfd2d3', CON2: '#b3b8ba', WHT: '#ecebe4', GLS: '#4f7fa6', GLS2: '#86aecb', STL: '#868f94', DRK: '#2f373d', LAWN: '#6c8a4c', LAWN2: '#587640', ASPH: '#62666a', OLV: '#6f7452', SOL: '#1f3550', TAN: '#b8a77c' };
 const aeLawn = (k, x, y, L, W) => { k.box(x, y, L, W, 2, 0.9, AE.LAWN); k.box(x + 3, y - W * 0.2, L * 0.5, W * 0.3, 2.9, 0.4, AE.LAWN2); };
 const aeTruck = (k, x, y, col, v = false) => { // a boxy military truck, 80 long
   const m = (dx, dy, l, w) => (v ? [x + dy, y + dx, w, l] : [x + dx, y + dy, l, w]);
@@ -140,14 +144,14 @@ const AEGIS = [
     fence(k, c.f - 6, y - L * 0.46, y + L * 0.46, 2, 22); for (let i = 0; i < 3; i++) barrel(k, c.B + 80, y - 30 + i * 10, pick(r, ['#4d6a8a', '#7a7752', '#b8b6a8']));
   },
 ];
-const bench = (k, x, y) => { k.box(x, y, 6, 22, 9, 1.6, '#8a6a3c'); for (const s of [-1, 1]) k.box(x, y + s * 9, 5, 2, 2, 7, '#4a4a44'); };
+export const bench = (k, x, y) => { k.box(x, y, 6, 22, 9, 1.6, '#8a6a3c'); for (const s of [-1, 1]) k.box(x, y + s * 9, 5, 2, 2, 7, '#4a4a44'); };
 function A_(c) { return c.A; }
 
 // =====================================================================================================================
 // KRASNY VEKTOR: an oil-and-gas security company compound
 // =====================================================================================================================
-const KR = { PAN: '#a8aaa6', PAN2: '#8f9490', PAN3: '#b8b9b2', RED: '#b02a2a', OLV: '#55603f', BLU: '#4a5e72', GLS: '#5f7f96', GLS2: '#9fb8c6', STL: '#6b7378', DRK: '#262a2c', PIPE: '#7a8085', YEL: '#c9a52c', SNOW: '#dfe3e4' };
-const krStar = (k, x, y, z, s = 14) => { k.box(x, y, 1.6, s, z, s, KR.RED); k.box(x + 0.4, y, 1.6, s * 0.36, z + s * 0.32, s * 0.36, '#e8d27a'); k.box(x + 0.4, y, 1.6, s * 0.7, z + s * 0.42, s * 0.14, '#e8d27a'); };
+export const KR = { PAN: '#a8aaa6', PAN2: '#8f9490', PAN3: '#b8b9b2', RED: '#b02a2a', OLV: '#55603f', BLU: '#4a5e72', GLS: '#5f7f96', GLS2: '#9fb8c6', STL: '#6b7378', DRK: '#262a2c', PIPE: '#7a8085', YEL: '#c9a52c', SNOW: '#dfe3e4' };
+export const krStar = (k, x, y, z, s = 14) => { k.box(x, y, 1.6, s, z, s, KR.RED); k.box(x + 0.4, y, 1.6, s * 0.36, z + s * 0.32, s * 0.36, '#e8d27a'); k.box(x + 0.4, y, 1.6, s * 0.7, z + s * 0.42, s * 0.14, '#e8d27a'); };
 const krWire = (k, x, y0, y1, z = 2) => { const len = Math.abs(y1 - y0); for (let i = 0; i <= Math.round(len / 24); i++) k.box(x, y0 + (i * 24 * Math.sign(y1 - y0)), 1, 1, z, 14, '#3a3a34'); for (let i = 0; i < 4; i++) k.cyl(x - 1, (y0 + y1) / 2 + (i - 1.5) * len * 0.2, 4, z + 14, 1.6, '#4a4a44'); k.box(x, (y0 + y1) / 2, 0.5, len, z + 14, 0.6, '#4a4a44'); };
 const krTruck = (k, x, y, col, v = false) => { const m = (dx, dy, l, w) => (v ? [x + dy, y + dx, w, l] : [x + dx, y + dy, l, w]); k.box(...m(26, 0, 24, 30), 5, 26, col); k.box(...m(33, 0, 5, 26), 20, 9, '#2a3a40'); k.box(...m(-12, 0, 58, 32), 5, 26, KR.OLV); for (const dx of [-30, -8, 28]) for (const s of [-1, 1]) k.box(...m(dx, s * 16, 15, 6), 2, 14, '#1a1a18'); };
 const KRASNY = [
@@ -209,10 +213,10 @@ const KRASNY_CARS = ['#2b2f33', '#c0c4c6', '#4a5e72'];
 // =====================================================================================================================
 // DROGENKARTELL: a luxury hacienda estate
 // =====================================================================================================================
-const CA = { STU: '#efe4cd', STU2: '#d9ccb0', TILE: '#b4532f', TILE2: '#964221', YEL: '#e3b94c', PINK: '#c2307a', TURQ: '#3aa8cc', TURQ2: '#2a86a8', WOOD: '#6b512c', WOOD2: '#8a6a3c', GOLD: '#d3a93e', LEAF: '#4f7f3a', BLK: '#17191a', WHT: '#f4f1e8', LIME: '#8ab04a' };
-const caArch = (k, x, y, ww, hh, z, col) => { k.box(x, y, 1.6, ww, z, hh - ww * 0.4, col); for (let i = 0; i < 4; i++) { const a = (i / 4) * 1.5708, w2 = ww * Math.cos(a); k.box(x, y, 1.6, Math.max(2, w2), z + hh - ww * 0.4 + ww * 0.5 * Math.sin(a), ww * 0.5 * (Math.sin(((i + 1) / 4) * 1.5708) - Math.sin(a)) + 0.3, col); } }; // an arched opening
-const caRoof = (k, x, y, L, W, z, h, col = CA.TILE) => { k.prism(x, y, L, W, z, h, col, 0); for (let i = 0; i < 4; i++) k.box(x + (i - 1.5) * (L / 4.4), y, 1, W, z + h * 0.3, 1, CA.TILE2); };
-const caBush = (k, x, y, col = CA.PINK) => { k.cyl(x, y, 6, 2, 8, CA.LEAF); k.cyl(x, y, 5, 8, 5, col); k.cyl(x + 3, y - 2, 3, 12, 3, col); };
+export const CA = { STU: '#efe4cd', STU2: '#d9ccb0', TILE: '#b4532f', TILE2: '#964221', YEL: '#e3b94c', PINK: '#c2307a', TURQ: '#3aa8cc', TURQ2: '#2a86a8', WOOD: '#6b512c', WOOD2: '#8a6a3c', GOLD: '#d3a93e', LEAF: '#4f7f3a', BLK: '#17191a', WHT: '#f4f1e8', LIME: '#8ab04a' };
+export const caArch = (k, x, y, ww, hh, z, col) => { k.box(x, y, 1.6, ww, z, hh - ww * 0.4, col); for (let i = 0; i < 4; i++) { const a = (i / 4) * 1.5708, w2 = ww * Math.cos(a); k.box(x, y, 1.6, Math.max(2, w2), z + hh - ww * 0.4 + ww * 0.5 * Math.sin(a), ww * 0.5 * (Math.sin(((i + 1) / 4) * 1.5708) - Math.sin(a)) + 0.3, col); } }; // an arched opening
+export const caRoof = (k, x, y, L, W, z, h, col = CA.TILE) => { k.prism(x, y, L, W, z, h, col, 0); for (let i = 0; i < 4; i++) k.box(x + (i - 1.5) * (L / 4.4), y, 1, W, z + h * 0.3, 1, CA.TILE2); };
+export const caBush = (k, x, y, col = CA.PINK) => { k.cyl(x, y, 6, 2, 8, CA.LEAF); k.cyl(x, y, 5, 8, 5, col); k.cyl(x + 3, y - 2, 3, 12, 3, col); };
 const caCar = (k, x, y, col, v = true) => car(k, x, y, col, { v, L: 52, W: 22, hh: 10 });
 const caSuv = (k, x, y, v = true) => car(k, x, y, CA.BLK, { v, L: 54, W: 24, hh: 15, cab: '#222b30' });
 const CARTEL = [
@@ -329,6 +333,7 @@ function unique(k, fx, A, yc, seed, ZW) {
     bag(x, y, L, W, z, hh, col, da = 0) { return k.bag(tx(x), ty(y), L * sx, W * sy, z * sz, hh * sz, tc(col), da * mir); },
     cyl(x, y, r, z, hh, col) { return k.cyl(tx(x), ty(y), r, z * sz, hh * sz, tc(col)); },
   };
+  if (fx.unit && !PERF.on) kk.unit = (key, x, y, ang = 0) => fx.unit(key, tx(x), ty(y), ang * mir, 2.7); // a real unit model (base-units.js)
   const fxx = { flag: (x, y, z, ...a) => fx.flag(tx(x), ty(y), z * sz, ...a), blink: (x, y, z, ...a) => fx.blink(tx(x), ty(y), z * sz, ...a), pulse: (x, y, z, ...a) => fx.pulse(tx(x), ty(y), z * sz, ...a), steam: (x, y, z, ...a) => fx.steam(tx(x), ty(y), z * sz, ...a), rotor: (x, y, z, ...a) => fx.rotor(tx(x), ty(y), z * sz, ...a) };
   const finish = (f) => {
     big.sort((a, b) => b.L * b.W * b.h - a.L * a.W * a.h);
@@ -371,21 +376,53 @@ const SETS = {
 const FRONT = [4, 8, -4, 12, 2, 10, 6, -2, 8, -6, 12, 0, 6, 10];
 export const FRONT_FACTIONS = Object.keys(SETS); // the rebels keep the army camp (Bene 22.12.2026)
 
-/** The front of a base for a faction; same arguments as desertBarracks(k, w, d, h, A, gap, fx). */
-export function factionFront(fac, k, w, d, h, A, gap, fx) {
-  const S = SETS[fac], list = S.list, r = rng(1031 + fac.length * 17);
+/** The front of a base for a faction; same arguments as desertBarracks(k, w, d, h, A, gap, fx). `o`: { pl, duo, mid } - the player, two against
+ *  two, and where the middle of this stretch lies across the field (field units, own view). Aegis, Krasny and the Cartel never show a building twice
+ *  (Bene 23.12.2026): compounds and small scenes take turns; the Cartel keeps the boss's gate free where his country road leaves the base. */
+export function factionFront(fac, k, w, d, h, A, gap, fx, o = {}) {
+  const S = SETS[fac], extra = MORE[fac];
   k.box(0, 0, w + 44, d + 40, 0, 2, S.ground[0]); // the ground under everything
   k.box(w / 2 + 8 + gap / 2, 0, gap + 24, 34, 0, 2.4, S.track); // the track to the field
   k.box(w / 2 + 26, 0, 3, d + 40, 2, 0.8, A); // thin team stripe
-  const n = Math.max(list.length, Math.round(d / 205)), order = [0, ...Array.from({ length: n - 2 }, (_, j) => 1 + (j % (list.length - 2))), list.length - 1];
-  const wt = (ci) => S.weights[ci % S.weights.length], tot = order.reduce((a, ci) => a + wt(ci), 0);
-  let y = -d / 2;
-  order.forEach((ci, i0) => {
-    const L = (wt(ci) / tot) * d, yc = y + L / 2, fr = FRONT[i0 % FRONT.length], f = w / 2 + fr;
-    k.box(fr * 0.5, yc, w + 6 + Math.abs(fr), L - 6, 2, 0.7, S.ground[(ci + i0) % S.ground.length]);
+  const unit = PERF.on || !fx.unit ? undefined : (key, x, y, ang = 0) => fx.unit(key, x, y, ang, 2.7);
+  // one item of the row: a compound (with its roof plant, unique()) or a small scene between two of them
+  const item = (it, i0, yc, L) => {
+    const fr = FRONT[i0 % FRONT.length], f = w / 2 + fr, r = rng(1031 + i0 * 97 + fac.length * 17);
+    k.box(fr * 0.5, yc, w + 6 + Math.abs(fr), L - 6, 2, 0.7, S.ground[(it.i + i0) % S.ground.length]);
+    const c = { B: -w / 2 - 6, w, h, A, f };
+    if (it.small) { extra.inter[it.i](Object.assign(Object.create(k), { unit }), { ...c, fx }, yc, L - 8, r); return; }
     const U = unique(k, fx, A, yc, 4001 + i0 * 7919 + fac.length * 131, w);
-    list[ci](U.k, { B: -w / 2 - 6, w, h, A, fx: U.fx, f }, yc, L - 8, r);
+    it.fn(U.k, { ...c, fx: U.fx }, yc, L - 8, r);
     U.finish(f);
-    y += L;
-  });
+  };
+  if (!extra) { // AURORA has its seven compounds only: they repeat
+    const list = S.list, n = Math.max(list.length, Math.round(d / 205)), order = [0, ...Array.from({ length: n - 2 }, (_, j) => 1 + (j % (list.length - 2))), list.length - 1];
+    const wt = (ci) => S.weights[ci % S.weights.length], tot = order.reduce((a, ci) => a + wt(ci), 0);
+    let y = -d / 2;
+    order.forEach((ci, i0) => { const L = (wt(ci) / tot) * d; item({ fn: list[ci], i: ci }, i0, y + L / 2, L); y += L; });
+    return;
+  }
+  const all = [...S.list, ...extra.list], seq = [], WC = 230, WI = 143; // the old and the new compounds take turns
+  for (let i = 0; i < Math.max(S.list.length, extra.list.length); i++) { if (i < S.list.length) seq.push(i); if (i < extra.list.length) seq.push(S.list.length + i); }
+  // where the boss drives through: the country road crosses this stretch near `v` (estate.js ESTATE_ROAD, 80 behind the own end line)
+  const gateY = fac === 'cartel' ? (laneSide(o.pl ?? 0, -502, o.duo) - (o.mid ?? 0)) / Q : null;
+  const slot = gateY === null || Math.abs(gateY) > d / 2 - 40 ? null : [gateY - 144, gateY + 144];
+  const free = d - (slot ? slot[1] - slot[0] : 0), nc = free > 3000 ? seq.length : Math.max(3, Math.round((free + WI) / (WC + WI))), first = o.duo && (o.pl ?? 0) >= 2 ? 6 : 0;
+  const row = [];
+  for (let j = 0; j < nc; j++) {
+    const ci = seq[(first + j) % seq.length];
+    if (j) row.push({ small: true, i: (first + j - 1) % extra.inter.length, wt: WI });
+    row.push({ fn: all[ci], i: ci, wt: WC });
+  }
+  const fill = (items, y0, y1, i0) => { let y = y0; const tot = items.reduce((a, it) => a + it.wt, 0); items.forEach((it, j) => { const L = (it.wt / tot) * (y1 - y0); item(it, i0 + j, y + L / 2, L); y += L; }); };
+  if (!slot) { fill(row, -d / 2, d / 2, 0); return; }
+  // cut the row where it matches the two free stretches best
+  const low = Math.max(0, slot[0] + d / 2), total = row.reduce((a, it) => a + it.wt, 0);
+  let cut = 0, sum = 0;
+  while (cut < row.length && sum + row[cut].wt / 2 < (low / free) * total) sum += row[cut++].wt;
+  if (low < 150) cut = 0;
+  if (cut) fill(row.slice(0, cut), -d / 2, slot[0], 0);
+  if (cut < row.length && d / 2 - slot[1] > 150) fill(row.slice(cut), slot[1], d / 2, cut);
+  k.box(0, gateY, w + 10, slot[1] - slot[0] - 4, 2, 0.6, S.ground[1]);
+  bossGate(k, { B: -w / 2 - 6, w, h, A, fx, f: w / 2 + 4 }, gateY);
 }

@@ -9,8 +9,8 @@ import { M } from './world-mats.js';
 import { hqMatFor, hqMatAttr } from './hq-tex.js';
 
 const NAMED = {
-  steel: '868f94 4a5257 4f585d 6f777b b8c0c4 98a3ab 6f7a83 2b3033 2b2e30',
-  concrete: 'a59d8a b9b19c a29b88 857f6e a9a08a 8c846f',
+  steel: '5d6a52 46503e 868f94 4a5257 4f585d 6f777b b8c0c4 98a3ab 6f7a83 2b3033 2b2e30',
+  concrete: '77706a 5a544f 948c83 a59d8a b9b19c a29b88 857f6e a9a08a 8c846f',
   wallBase: 'c6b68e b6a67e a39470 c6b58a ab9a70 d5c6a0 b3a37b',
   concreteFloor: '938b79 4b4f52',
   corrugated: '8f8062 9e8f6f 7a6d54',
@@ -18,7 +18,7 @@ const NAMED = {
   metalPaint: 'c9c2ab a6b1b0 cfc5a6 b0b6b0 e6e9ea e6e2d3 5b7f93 c9993f d0a548 c9a640 e0a030 6c7248 535938 5b6146 5d6a4a',
   woodPlank: '8a6a3c 6b512c',
   rust: '8a5230 8a3a2a',
-  sand: 'b59a6e c4ae85',
+  sand: '8f7650 7a6342 a38a60 756f63 8b8374 5f594e b59a6e c4ae85',
   none: 'fff1c0',
 };
 // the barracks row of the desert (desert-barracks.js): its sand tones lie so close together that the rule of thumb below took adobe walls, sandbags and

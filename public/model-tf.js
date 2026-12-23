@@ -11,24 +11,28 @@ import { PERF } from './perf.js';
 const HIPZ = 8.4, HIPY = 1.08, SHY = 2.45, SHZ = 14.2, LA = 3.4; // the joints of model-soldier.js
 
 // ---- colours ----
-const camo = (tile, ...c) => ({ camo: c, tile });
-const MULTI = camo(0, '#8d8160', '#6d6c46', '#aa9d79', '#574732'); // tan, olive, sand, brown
-const DESERT = camo(1, '#9b8965', '#7a6b4b', '#b7a883', '#655640');
-const WOODLAND = camo(2, '#6f7049', '#4f5638', '#8d8560', '#4a3d2b');
-const NET = camo(3, '#6b6b42', '#8a7c54', '#4d5034', '#a0905f');
-const SCARF = camo(4, '#9a8a66', '#7d6d4c', '#b3a37e', '#66563c');
+const PATTERNS = [], COLS = 4, ROWS = 8;
+/** A cloth pattern of up to four colours [ground, second, third, patches] with its own tile; kind: blotch (default), digi, tiger, print, check, pin. */
+export const pattern = (kind, ...c) => { const cl = { camo: c, tile: PATTERNS.length, kind }; if (cl.tile >= COLS * ROWS - 1) throw new Error('camouflage atlas full'); PATTERNS.push(cl); return cl; };
+const camo = (kind, ...c) => pattern(kind || 'blotch', ...c);
+const MULTI = camo('', '#8d8160', '#6d6c46', '#aa9d79', '#574732'); // tan, olive, sand, brown
+const DESERT = camo('', '#9b8965', '#7a6b4b', '#b7a883', '#655640');
+const WOODLAND = camo('', '#6f7049', '#4f5638', '#8d8560', '#4a3d2b');
+const NET = camo('', '#6b6b42', '#8a7c54', '#4d5034', '#a0905f');
+const SCARF = camo('', '#9a8a66', '#7d6d4c', '#b3a37e', '#66563c');
 const COYOTE = '#83704f', COYOTE_D = '#665639', RANGER = '#565c41', RANGER_D = '#434932', TANB = '#9a8561', TAN_D = '#74603f';
 const BLACK = '#161718', DARK = '#2b2e2f', GUN = '#34383a', STEEL = '#5b6266', GLASS = '#14242c', LENS = '#3a2e1c', BRASS = '#c79a3e';
 const SKIN = '#c4956f', SKIN_D = '#9a6a48', SKIN_L = '#d2a684', LIP = '#8f5647', HAIR = '#2c2016';
-const TATTOOED = camo(5, SKIN_D, '#46545c', SKIN_D, '#53606a');
+// about one man in five of Terra Firma has dark skin (Bene 23.12.2026): his parts are computed with these tones in place of the light ones
+const DARK_SKIN = { [SKIN]: '#7a5237', [SKIN_D]: '#56392a', [SKIN_L]: '#8d6042', [LIP]: '#6a3b33', [HAIR]: '#15100c' };
+const TATTOOED = camo('', SKIN_D, '#46545c', SKIN_D, '#53606a');
 const FDE = '#8f7a55', FDE_D = '#6e5c3f', OD = '#4d533a', SOLE = '#2c251c', LEATHER = '#8c7350', LEATHER_D = '#6b5639';
 
 // ---- the camouflage texture ----
-// One atlas for all patterns (4 x 2 tiles of 256 pixels). A tile is ${SPAN} field units wide and repeats every 8, so a triangle of up to 2
+// One atlas for all patterns (COLS x ROWS tiles of 256 pixels). A tile is ${SPAN} field units wide and repeats every 8, so a triangle of up to 2
 // units can lie anywhere on it. The vertex colour is the lightest tone of the cloth, the texture darkens it into the four colours: without
 // the texture (a ghost, a plain view) the man is still dressed in his cloth colour. The last tile is white, for everything else.
-const SPAN = 10.5, TILE = 256, PLAIN_UV = [(3 * TILE + 128) / (4 * TILE), 1 - (TILE + 128) / (2 * TILE)];
-const PATTERNS = [MULTI, DESERT, WOODLAND, NET, SCARF, TATTOOED];
+const SPAN = 10.5, TILE = 256, PLAIN_UV = [1 - 0.5 / COLS, 0.5 / ROWS]; // the last tile stays white
 const frac = (v) => v - Math.floor(v);
 const h3 = (i, j, k) => frac(Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453);
 /** Value noise that repeats every P cells. */
@@ -39,10 +43,19 @@ function noise(x, y, P, seed) {
 }
 const lightest = (cl) => cl.base ??= '#' + cl.camo.reduce((m, h) => { const c = new THREE.Color(h); return m.setRGB(Math.max(m.r, c.r), Math.max(m.g, c.g), Math.max(m.b, c.b)); }, new THREE.Color(0, 0, 0)).getHexString();
 
+// which of the four colours lies at (u, v) field units of a tile; every pattern repeats every 8 units. n, m = two layers of torn noise
+const TONE = {
+  blotch: (u, v, n, m) => (m > 0.7 ? 3 : n > 0.56 ? 1 : n < 0.4 ? 2 : 0),
+  digi: (u, v, n, m, s) => { const q = 0.25, x = Math.floor(u / q) * q, y = Math.floor(v / q) * q, a = noise(x, y, 8, s + 3), c = noise(x * 1.75, y * 1.75, 14, s + 4); return c > 0.66 ? 3 : a > 0.55 ? 1 : a < 0.42 ? 2 : 0; }, // pixels
+  tiger: (u, v, n, m, s) => { const w = v + (noise(u, v, 8, s + 6) - 0.5) * 2.2, f = frac(w * 0.75 + noise(u * 0.5, v * 2, 4, s + 7) * 0.5); return f < 0.2 ? 3 : f < 0.36 ? (m > 0.5 ? 1 : 0) : f > 0.74 ? 2 : 1; }, // torn horizontal stripes
+  print: (u, v, n, m, s) => { const gx = Math.floor(u / 1.6), gy = Math.floor(v / 1.6), h = h3(gx % 5, gy % 5, s), x = frac(u / 1.6) - 0.3 - 0.4 * h, y = frac(v / 1.6) - 0.3 - 0.4 * h3(gy % 5, gx % 5, s + 1), r = Math.hypot(x, y) * (1 + 0.35 * Math.cos(5 * Math.atan2(y, x) + h * 9)); return r < 0.08 ? 3 : r < 0.3 ? (h > 0.5 ? 1 : 2) : 0; }, // flowers on a shirt
+  check: (u, v) => { const a = frac(u / 0.8) < 0.32 ? 1 : 0, c = frac(v / 0.8) < 0.32 ? 1 : 0; return a && c ? 3 : a ? 1 : c ? 2 : 0; }, // a woven scarf or a plaid shirt
+  pin: (u) => (frac(u / 0.5) < 0.16 ? 1 : 0), // pinstripes
+};
 let TEX_MAT = null;
 function camoMaterial() {
   if (TEX_MAT || typeof document === 'undefined') return TEX_MAT;
-  const cv = document.createElement('canvas'); cv.width = 4 * TILE; cv.height = 2 * TILE;
+  const cv = document.createElement('canvas'); cv.width = COLS * TILE; cv.height = ROWS * TILE;
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   const enc = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.min(1, v), 1 / 2.4) - 0.055));
   for (const cl of PATTERNS) {
@@ -52,10 +65,10 @@ function camoMaterial() {
       const u = (px / TILE) * SPAN, v = (py / TILE) * SPAN;
       const wu = u + (noise(u * 1.5, v * 1.5, 12, s + 1) - 0.5) * 1.1, wv = v + (noise(u * 1.5, v * 1.5, 12, s + 2) - 0.5) * 1.1; // bent, so the patches look torn, not round
       const n = noise(wu, wv, 8, s + 3), m = noise(wu * 1.75, wv * 1.75, 14, s + 4);
-      const t = tones[m > 0.7 ? 3 : n > 0.56 ? 1 : n < 0.4 ? 2 : 0], grain = 0.95 + 0.05 * h3(px, py, s), o = (py * TILE + px) * 4;
+      const t = tones[TONE[cl.kind || 'blotch'](u, v, n, m, s) % tones.length], grain = 0.95 + 0.05 * h3(px, py, s), o = (py * TILE + px) * 4;
       img.data[o] = t[0] * grain; img.data[o + 1] = t[1] * grain; img.data[o + 2] = t[2] * grain; img.data[o + 3] = 255;
     }
-    g.putImageData(img, (cl.tile % 4) * TILE, Math.floor(cl.tile / 4) * TILE);
+    g.putImageData(img, (cl.tile % COLS) * TILE, Math.floor(cl.tile / COLS) * TILE);
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   TEX_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex });
@@ -68,7 +81,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const unit = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const CUT = 2.0; // longest edge of a camouflaged triangle, field units: more does not fit on the texture tile
 
-function builder(S, lite) {
+function builder(S, lite, swap = null) {
   const P = [], N = [], C = [], U = [], col = new THREE.Color(), WHITE = [PLAIN_UV, PLAIN_UV, PLAIN_UV];
   const put = (p, n, c, uv) => { col.set(c); P.push(p[0] * S, p[2] * S, p[1] * S); N.push(n[0], n[2], n[1]); C.push(col.r, col.g, col.b); U.push(uv[0], uv[1]); };
   // one triangle in field coordinates with its normals; (x, y, z) -> (x, z, y) mirrors, so the order is turned where needed
@@ -77,7 +90,7 @@ function builder(S, lite) {
     for (const i of dot(f, out) > 0 ? [0, 2, 1] : [0, 1, 2]) put(v[i], n[i], c, uv[i]);
   };
   const paint = (v, n, c, depth = 0) => {
-    if (typeof c === 'string') return emit(v, n, c);
+    if (typeof c === 'string') return emit(v, n, swap?.[c] ?? c);
     const len = [0, 1, 2].map((i) => Math.hypot(...sub(v[(i + 1) % 3], v[i])));
     const i = len[0] >= len[1] && len[0] >= len[2] ? 0 : len[1] >= len[2] ? 1 : 2;
     if (len[i] > CUT && depth < 9) {
@@ -87,8 +100,8 @@ function builder(S, lite) {
     }
     // laid onto the texture from the side the triangle faces most (box mapping)
     const f = cross(sub(v[1], v[0]), sub(v[2], v[0])).map(Math.abs), axis = f[0] >= f[1] && f[0] >= f[2] ? 0 : f[1] >= f[2] ? 1 : 2, a = axis === 0 ? 1 : 0, b = axis === 2 ? 1 : 2;
-    const u0 = Math.floor(Math.min(v[0][a], v[1][a], v[2][a]) / 8) * 8, v0 = Math.floor(Math.min(v[0][b], v[1][b], v[2][b]) / 8) * 8, tx = c.tile % 4, ty = Math.floor(c.tile / 4);
-    emit(v, n, lightest(c), v.map((p) => [(tx + (p[a] - u0 + 0.2) / SPAN) / 4, 1 - (ty + (p[b] - v0 + 0.2) / SPAN) / 2]));
+    const u0 = Math.floor(Math.min(v[0][a], v[1][a], v[2][a]) / 8) * 8, v0 = Math.floor(Math.min(v[0][b], v[1][b], v[2][b]) / 8) * 8, tx = c.tile % COLS, ty = Math.floor(c.tile / COLS);
+    emit(v, n, lightest(c), v.map((p) => [(tx + (p[a] - u0 + 0.2) / SPAN) / COLS, 1 - (ty + (p[b] - v0 + 0.2) / SPAN) / ROWS]));
   };
   /** Triangles [[a, b, c], ...] with their outward face normals; crease = up to which angle neighbours are shaded as one round surface. */
   const mesh = (tris, faces, c, crease) => {
@@ -182,11 +195,11 @@ function builder(S, lite) {
 
 const KEPT = new Map();
 /** One rigid part as a mesh, computed once per name; its far-away version hangs on it (userData.lite, used by bakeFar in model-soldier.js). */
-export function tfMesh(parent, mat, S, name, draw) {
-  const key = `${name}|${S}|${PERF.on ? 1 : 0}`;
+export function tfMesh(parent, mat, S, name, draw, dark = false) {
+  const key = `${name}|${S}|${PERF.on ? 1 : 0}${dark ? '|d' : ''}`;
   let g = KEPT.get(key);
   if (!g) {
-    const build = (lite) => { const b = builder(S, lite); draw(b); const geo = b.geometry(); geo.dispose = () => {}; return geo; }; // shared: nobody may free it
+    const build = (lite) => { const b = builder(S, lite, dark ? DARK_SKIN : null); draw(b); const geo = b.geometry(); geo.dispose = () => {}; return geo; }; // shared: nobody may free it
     g = build(PERF.on);
     g.userData.tf = true; g.userData.lite = build(true);
     KEPT.set(key, g);
@@ -199,13 +212,16 @@ export function tfMesh(parent, mat, S, name, draw) {
 
 // ---- who wears what ----
 const ROLES = {
-  ak: { cloth: MULTI, gear: COYOTE, gearD: COYOTE_D, skin: SKIN, glove: FDE_D, boot: LEATHER, helm: MULTI, beard: false }, // assault trooper
-  gl: { cloth: DESERT, gear: RANGER, gearD: RANGER_D, skin: SKIN_D, glove: BLACK, boot: LEATHER_D, helm: RANGER, beard: true }, // grenadier: bare forearms, scarf
-  snp: { cloth: WOODLAND, gear: OD, gearD: RANGER_D, skin: SKIN, glove: OD, boot: LEATHER_D, helm: null, beard: false }, // sniper: cap, netting cape
-  jav: { cloth: MULTI, gear: RANGER, gearD: RANGER_D, skin: SKIN_L, glove: FDE_D, boot: LEATHER, helm: MULTI, beard: true }, // anti-tank: huge rucksack
-  crew: { cloth: DESERT, gear: COYOTE, gearD: COYOTE_D, skin: SKIN, glove: FDE_D, boot: LEATHER, helm: DESERT, beard: false }, // gun crews
+  ak: { tf: true, cloth: MULTI, gear: COYOTE, gearD: COYOTE_D, skin: SKIN, glove: FDE_D, boot: LEATHER, helm: MULTI, beard: false, holster: true, elbow: true }, // assault trooper
+  gl: { tf: true, cloth: DESERT, gear: RANGER, gearD: RANGER_D, skin: SKIN_D, glove: BLACK, boot: LEATHER_D, helm: RANGER, beard: true, holster: true, rounds: true, bare: true }, // grenadier: bare forearms, scarf
+  snp: { tf: true, cloth: WOODLAND, gear: OD, gearD: RANGER_D, skin: SKIN, glove: OD, boot: LEATHER_D, helm: null, beard: false, holster: true, elbow: true, anim: 'bolt', kneels: true }, // sniper: cap, netting cape
+  jav: { tf: true, cloth: MULTI, gear: RANGER, gearD: RANGER_D, skin: SKIN_L, glove: FDE_D, boot: LEATHER, helm: MULTI, beard: true, holster: true, anim: 'jav', kneels: true }, // anti-tank: huge rucksack
+  crew: { tf: true, cloth: DESERT, gear: COYOTE, gearD: COYOTE_D, skin: SKIN, glove: FDE_D, boot: LEATHER, helm: DESERT, beard: false, holster: true }, // gun crews
 };
-export const TF_ROLES = Object.keys(ROLES);
+export const hasRole = (key) => Object.hasOwn(ROLES, key);
+export const roleOf = (key) => ROLES[key];
+/** A faction file adds its soldiers: what they wear, and if the common chest or head will not do, its own (chest(b, sh, R), head(b, sh, R)). */
+export const addRoles = (roles) => Object.assign(ROLES, roles);
 
 /** Where the hands hold the new weapons (same frame as HOLD in model-soldier.js). */
 export const TF_HOLD = {
@@ -218,7 +234,8 @@ export const TF_HOLD = {
 // ---------------------------------------------------------------- hips and legs ----
 export function tfPelvis(b, role, sh) {
   const R = ROLES[role];
-  b.body(0, 0, [[7.75, 2.5, 1.8], [8.3, 3.7, 2.35], [9.1, 4.05, 2.6, -0.05], [10.0, 3.6, 2.35], [10.35, 3.45, 2.25]], R.cloth, 0.8);
+  b.body(0, 0, [[7.75, 2.5, 1.8], [8.3, 3.7, 2.35], [9.1, 4.05, 2.6, -0.05], [10.0, 3.6, 2.35], [10.35, 3.45, 2.25]], R.pants || R.cloth, 0.8);
+  if (R.civil) { b.body(0, 0, [[9.75, 3.82, 2.56], [10.2, 3.7, 2.48]], R.belt || BLACK, 0.75); b.box(1.34, 0, 9.74, 0.14, 0.72, 0.46, R.buckle || BRASS); return; }
   b.body(0, 0, [[9.35, 4.02, 2.66, -0.02], [10.0, 3.76, 2.5]], R.gearD, 0.7); // battle belt
   b.box(1.36, 0, 9.42, 0.14, 0.7, 0.45, BLACK); // buckle
   b.box(-1.5, -0.55, 8.6, 0.75, 1.5, 1.25, R.gear, 0.22); // first aid kit at the back
@@ -233,20 +250,22 @@ export function tfPelvis(b, role, sh) {
 }
 
 export function tfThigh(b, role, side) {
-  const R = ROLES[role], y = side * HIPY;
-  b.body(0, y, [[8.85, 1.9, 2.0], [8.2, 2.25, 2.5], [6.9, 2.15, 2.4, 0.08], [5.4, 1.72, 1.92, 0.05], [4.75, 1.62, 1.8, 0.08], [4.25, 1.66, 1.86, 0.1]], R.cloth, 0.9, 12);
+  const R = ROLES[role], y = side * HIPY, leg = R.pants || R.cloth, seam = leg.camo ? leg.camo.at(-1) : DARK;
+  b.body(0, y, [[8.85, 1.9, 2.0], [8.2, 2.25, 2.5], [6.9, 2.15, 2.4, 0.08], [5.4, 1.72, 1.92, 0.05], [4.75, 1.62, 1.8, 0.08], [4.25, 1.66, 1.86, 0.1]], leg, 0.9, 12);
   const out = y + side * 1.08;
-  b.box(0.05, out, 5.25, 1.55, 0.36, 1.55, R.cloth, 0.14); // cargo pocket
+  if (R.thighPlate) b.hull([[0.75, 7.9, 0.95], [1.3, 7.3, 0.75], [1.35, 6.0, 0.7], [0.9, 5.4, 0.85]].flatMap(([x, z, w]) => [[x, y - w, z], [x, y + w, z], [x - 0.3, y - w, z], [x - 0.3, y + w, z]]), R.gear, 25);
+  if (R.civil) { b.fine(() => b.tube([[1.18, y - side * 0.3, 8.2, 0.05], [1.17, y - side * 0.1, 4.6, 0.05]], seam, 5)); if (R.stripe) b.strap([[0.1, y + side * 1.12, 8.4], [0.15, y + side * 1.14, 6.6], [0.1, y + side * 0.9, 4.6]], 0.34, 0.08, R.stripe, [1, 0, 0]); return; }
+  b.box(0.05, out, 5.25, 1.55, 0.36, 1.55, leg, 0.14); // cargo pocket
   b.fine(() => {
-    b.box(0.05, out + side * 0.08, 6.55, 1.68, 0.34, 0.38, R.cloth, 0.08); // its flap
+    b.box(0.05, out + side * 0.08, 6.55, 1.68, 0.34, 0.38, leg, 0.08); // its flap
     b.box(0.5, out + side * 0.28, 6.62, 0.2, 0.08, 0.2, DARK, 0.02); b.box(-0.4, out + side * 0.28, 6.62, 0.2, 0.08, 0.2, DARK, 0.02); // buttons
-    b.tube([[1.18, y - side * 0.3, 8.2, 0.05], [1.17, y - side * 0.1, 6.4, 0.05]], R.cloth.camo[3], 5); // the seam down the front
+    b.tube([[1.18, y - side * 0.3, 8.2, 0.05], [1.17, y - side * 0.1, 6.4, 0.05]], seam, 5); // the seam down the front
   });
-  if (side > 0) { // drop holster with the pistol on the right thigh
+  if (side > 0 && R.holster) { // drop holster with the pistol on the right thigh
     b.box(0.25, y + 1.3, 6.1, 1.15, 0.45, 1.75, DARK, 0.16);
     b.box(0.0, y + 1.4, 7.75, 0.6, 0.34, 0.85, BLACK, 0.1); // grip
     b.fine(() => { b.strap([[1.15, y + 0.9, 6.7], [1.25, y, 6.75], [0.3, y - 1.05, 6.75], [-1.2, y, 6.75], [-0.9, y + 1.1, 6.7]], 0.34, 0.1, BLACK, [0, 0, 1]); b.strap([[0.2, y + 1.3, 7.8], [0.15, y + 0.9, 9.3]], 0.4, 0.1, BLACK, [1, 0, 0]); });
-  } else if (role === 'gl') { // the grenadier carries more rounds on the left thigh
+  } else if (side < 0 && R.rounds) { // the grenadier carries more rounds on the left thigh
     b.box(0.3, y - 1.3, 5.6, 1.6, 0.65, 2.0, R.gear, 0.2);
     for (const x of [-0.15, 0.3, 0.75]) b.tube([[x, y - 1.42, 7.5, 0.2], [x, y - 1.42, 7.95, 0.2], [x, y - 1.42, 8.2, 0.08]], BRASS, 8);
     b.fine(() => b.strap([[1.0, y - 0.9, 6.3], [1.2, y, 6.35], [0.2, y + 1.05, 6.35], [-1.15, y, 6.35], [-0.6, y - 1.1, 6.3]], 0.3, 0.1, BLACK, [0, 0, 1]));
@@ -255,10 +274,11 @@ export function tfThigh(b, role, side) {
 
 export function tfShin(b, role, side) {
   const R = ROLES[role], y = side * HIPY;
-  b.body(0, y, [[4.9, 1.55, 1.7, 0.05], [4.5, 1.72, 1.92, 0.08], [3.9, 1.66, 2.0, -0.1], [3.15, 1.74, 2.1, -0.22], [2.45, 1.48, 1.72, -0.08], [2.15, 1.7, 1.98, -0.02], [1.85, 1.5, 1.75]], R.cloth, 0.9, 12); // calf, then bloused over the boot
+  b.body(0, y, [[4.9, 1.55, 1.7, 0.05], [4.5, 1.72, 1.92, 0.08], [3.9, 1.66, 2.0, -0.1], [3.15, 1.74, 2.1, -0.22], [2.45, 1.48, 1.72, -0.08], [2.15, 1.7, 1.98, -0.02], [1.85, 1.5, 1.75]], R.pants || R.cloth, 0.9, 12); // calf, then bloused over the boot
   b.body(0, y, [[0.95, 1.42, 1.62], [1.5, 1.32, 1.48], [2.05, 1.46, 1.66, -0.02]], R.boot, 0.85, 12); // boot shaft
-  b.hull([0.45, -0.45].flatMap((d) => [[1.0, y + d * 1.35, 3.85], [1.0, y + d * 1.35, 4.95], [1.3, y + d, 4.1], [1.3, y + d, 4.75]]), R.gearD, 40); // knee pad
+  if (!R.civil) b.hull([0.45, -0.45].flatMap((d) => [[1.0, y + d * 1.35, 3.85], [1.0, y + d * 1.35, 4.95], [1.3, y + d, 4.1], [1.3, y + d, 4.75]]), R.gearD, 40); // knee pad
   b.fine(() => {
+    if (R.civil) return;
     b.box(1.33, y, 4.2, 0.1, 0.75, 0.5, R.gear, 0.03); // the hard cap of the pad
     for (const z of [3.95, 4.8]) b.strap([[1.0, y + 0.7, z], [0.2, y + 0.94, z], [-1.02, y, z], [0.2, y - 0.94, z], [1.0, y - 0.7, z]], 0.22, 0.08, BLACK, [0, 0, 1]);
     for (const z of [1.2, 1.55, 1.9]) b.box(0.76, y, z, 0.1, 0.62, 0.11, SOLE, 0.02); // laces
@@ -270,11 +290,11 @@ export function tfFoot(b, role, side) {
   const prof = (rows, c, crease = 45) => b.hull(rows.flatMap(([x, w, z]) => [[x, y - w, z], [x, y + w, z]]), c, crease);
   prof([[-0.92, 0.55, 0.34], [-0.95, 0.66, 0.95], [-0.82, 0.68, 1.4], [0.0, 0.7, 1.55], [0.65, 0.66, 1.42], [0.7, 0.7, 0.34]], R.boot); // heel and ankle
   prof([[0.55, 0.72, 0.34], [0.55, 0.66, 1.4], [1.25, 0.7, 1.12], [1.95, 0.68, 0.92], [2.3, 0.54, 0.68], [2.35, 0.55, 0.34]], R.boot); // instep and toe
-  prof([[-1.0, 0.7, 0.02], [-1.0, 0.72, 0.36], [0.35, 0.74, 0.36], [0.35, 0.72, 0.02]], SOLE, 20); // heel of the sole
-  prof([[0.5, 0.74, 0.05], [0.5, 0.78, 0.36], [2.42, 0.62, 0.38], [2.3, 0.56, 0.1], [1.9, 0.68, 0.02]], SOLE, 20); // its front
+  prof([[-1.0, 0.7, 0.02], [-1.0, 0.72, 0.36], [0.35, 0.74, 0.36], [0.35, 0.72, 0.02]], R.sole || SOLE, 20); // heel of the sole
+  prof([[0.5, 0.74, 0.05], [0.5, 0.78, 0.36], [2.42, 0.62, 0.38], [2.3, 0.56, 0.1], [1.9, 0.68, 0.02]], R.sole || SOLE, 20); // its front
   b.fine(() => {
     for (const x of [0.6, 0.95, 1.3]) b.box(x, y, 1.62 - x * 0.4, 0.14, 0.68, 0.1, SOLE, 0.02); // laces
-    prof([[1.75, 0.72, 0.36], [1.75, 0.72, 0.82], [2.4, 0.58, 0.62], [2.42, 0.58, 0.36]], LEATHER_D); // toe cap
+    if (!R.sole) prof([[1.75, 0.72, 0.36], [1.75, 0.72, 0.82], [2.4, 0.58, 0.62], [2.42, 0.58, 0.36]], LEATHER_D); // toe cap
   });
 }
 
@@ -291,12 +311,14 @@ function cape(b) {
   }
 }
 
-export function tfChest(b, role, sh) {
-  const R = ROLES[role], team = sh.C;
-  b.body(0, 0, [[9.8, 3.45, 2.25], [10.9, 3.55, 2.35], [12.1, 4.25, 2.8], [13.25, 4.85, 3.0], [14.05, 4.65, 2.65], [14.55, 3.6, 2.05], [14.85, 1.9, 1.6, 0.05]], R.cloth, 0.78);
+/** The upper body in cloth with neck and collar; fat > 1 = a jacket that is too big. */
+export function torsoBase(b, R, fat = 1) {
+  b.body(0, 0, [[9.8, 3.45, 2.25], [10.9, 3.55, 2.35], [12.1, 4.25, 2.8], [13.25, 4.85, 3.0], [14.05, 4.65, 2.65], [14.55, 3.6, 2.05], [14.85, 1.9, 1.6, 0.05]].map(([z, w, d, dx = 0]) => [z, w * fat, d * fat, dx]), R.cloth, 0.78);
   b.body(0.12, 0, [[14.55, 1.55, 1.6], [15.35, 1.35, 1.45, 0.08]], R.skin, 1, 12); // neck
   b.body(0.05, 0, [[14.45, 2.2, 2.15], [14.95, 1.75, 1.85]], R.cloth, 0.95, 12); // collar
-  // plate carrier: front and back plate, the straps over the shoulders, the band round the waist
+}
+/** Plate carrier: front and back plate, the straps over the shoulders, the band round the waist, webbing. */
+export function carrier(b, R) {
   const plate = (x0, x1, c) => b.hull([[1.55, 10.85], [1.75, 11.3], [1.72, 13.05], [1.15, 14.0]].flatMap(([w, z]) => [-1, 1].flatMap((s) => [[x0, s * w, z], [x1, s * (w - 0.18), z]])), c, 25);
   plate(1.05, 1.92, R.gear);
   plate(-1.0, -1.88, R.gear);
@@ -309,6 +331,30 @@ export function tfChest(b, role, sh) {
     b.box(1.95, 0, 13.2, 0.1, 2.3, 0.16, R.gearD, 0.03);
     for (const s of [-1, 1]) b.box(1.5, s * 1.18, 14.2, 0.2, 0.3, 0.2, BLACK, 0.04); // buckles
   });
+}
+/** Magazine pouches in a row, the magazines standing out of them. */
+export function magRow(b, R, ys = [-1.05, 0, 1.05], x = 2.2, mag = GUN) {
+  for (const y of ys) {
+    b.box(x, y, 10.85, 0.6, 0.92, 1.5, R.gear, 0.12);
+    b.box(x - 0.02, y, 12.35, 0.34, 0.62, 0.42, mag, 0.08);
+    b.fine(() => b.box(x + 0.35, y, 11.55, 0.08, 0.26, 0.85, R.gearD, 0.02)); // the strap that holds the magazine
+  }
+}
+/** Radio on the left side with its whip antenna; top = how high the antenna ends. */
+export function radio(b, R, top = 18.6) {
+  b.box(-0.55, -2.35, 11.6, 0.9, 0.55, 1.6, R.gearD, 0.14);
+  b.box(-0.55, -2.35, 13.2, 0.62, 0.4, 0.3, BLACK, 0.08);
+  b.tube([[-0.8, -2.35, 13.45, 0.09], [-1.15, -2.45, 16.2, 0.07], [-1.75, -2.5, top, 0.045]], BLACK, 5);
+  b.fine(() => b.tube([[-0.3, -2.35, 13.45, 0.06], [0.7, -1.75, 14.4, 0.06], [1.5, -1.35, 14.0, 0.06]], BLACK, 5)); // the cable to the headset
+}
+/** Tourniquet on the carrier. */
+export const tourniquet = (b) => b.fine(() => { b.box(2.0, -1.35, 12.95, 0.3, 0.45, 0.95, BLACK, 0.08); b.box(2.17, -1.35, 13.65, 0.06, 0.34, 0.16, '#a4251f', 0.02); });
+
+export function tfChest(b, role, sh) {
+  const R = ROLES[role], team = sh.C;
+  if (R.chest) return R.chest(b, sh, R);
+  torsoBase(b, R);
+  carrier(b, R);
   // rows of pouches on the front
   if (role === 'snp') { // a flat chest rig with four short pouches
     for (const y of [-1.2, -0.4, 0.4, 1.2]) b.box(2.12, y, 11.0, 0.42, 0.7, 1.15, R.gearD, 0.12);
@@ -322,23 +368,11 @@ export function tfChest(b, role, sh) {
     }
     for (const y of [-1.0, 1.0]) b.box(2.15, y, 10.85, 0.5, 0.85, 1.0, R.gear, 0.16);
   } else { // three magazine pouches, the magazines standing out of them, and a flat pouch above
-    for (const y of [-1.05, 0, 1.05]) {
-      b.box(2.2, y, 10.85, 0.6, 0.92, 1.5, R.gear, 0.12);
-      b.box(2.18, y, 12.35, 0.34, 0.62, 0.42, GUN, 0.08);
-      b.fine(() => b.box(2.55, y, 11.55, 0.08, 0.26, 0.85, R.gearD, 0.02)); // the strap that holds the magazine
-    }
+    magRow(b, R);
     b.box(2.08, 0.35, 12.85, 0.34, 1.6, 0.75, R.gearD, 0.14);
   }
-  // radio on the left side with its whip antenna
-  if (role !== 'snp') {
-    b.box(-0.55, -2.35, 11.6, 0.9, 0.55, 1.6, R.gearD, 0.14);
-    b.box(-0.55, -2.35, 13.2, 0.62, 0.4, 0.3, BLACK, 0.08);
-    b.tube([[-0.8, -2.35, 13.45, 0.09], [-1.15, -2.45, 16.2, 0.07], [-1.75, -2.5, role === 'jav' ? 21.0 : 18.6, 0.045]], BLACK, 5);
-    b.fine(() => b.tube([[-0.3, -2.35, 13.45, 0.06], [0.7, -1.75, 14.4, 0.06], [1.5, -1.35, 14.0, 0.06]], BLACK, 5)); // the cable to the headset
-  }
-  b.fine(() => { // tourniquet and a knife on the carrier
-    b.box(2.0, -1.35, 12.95, 0.3, 0.45, 0.95, BLACK, 0.08); b.box(2.17, -1.35, 13.65, 0.06, 0.34, 0.16, '#a4251f', 0.02);
-  });
+  if (role !== 'snp') radio(b, R, role === 'jav' ? 21.0 : 18.6);
+  tourniquet(b);
   // what he carries on his back
   if (role === 'ak') { // small assault pack
     b.body(-2.55, 0, [[10.9, 2.5, 1.0], [11.4, 2.95, 1.35], [13.2, 2.8, 1.3], [13.95, 2.2, 0.95]], R.gear, 0.65);
@@ -369,7 +403,7 @@ export function tfChest(b, role, sh) {
 
 // ---------------------------------------------------------------- head ----
 /** A high-cut combat helmet in a cloth cover: the rim is higher over the ears than at the back. */
-function helmet(b, c, team) {
+export function helmet(b, c, team) {
   const m = b.lite ? 10 : 20;
   const rim = (a) => { const f = Math.cos(a); return f > 0 ? 16.82 + 0.02 * f : 16.82 + 0.55 * f + 0.28 * Math.sin(a) ** 2 * (f > -0.5 ? 1 : 0); };
   const ring = (z, sx, sy, dx = 0) => Array.from({ length: m }, (_, i) => { const a = ((i + 0.5) / m) * 6.283185; return [0.18 + dx + Math.cos(a) * sx, Math.sin(a) * sy, typeof z === 'function' ? z(a) : z]; });
@@ -385,14 +419,14 @@ function helmet(b, c, team) {
   });
 }
 /** A flipped-up monocular on the mount. */
-function monocular(b) {
+export function monocular(b) {
   b.box(1.9, 0, 17.55, 0.3, 0.34, 0.45, BLACK, 0.06);
   b.tube([[1.55, -0.05, 18.15, 0.34], [2.35, -0.05, 18.38, 0.34]], DARK, 12, 40);
   b.tube([[2.35, -0.05, 18.38, 0.4], [2.62, -0.05, 18.46, 0.4]], BLACK, 12, 40);
   b.fine(() => b.tube([[2.62, -0.05, 18.46, 0.28], [2.65, -0.05, 18.47, 0.28]], '#3f7a52', 12, 40));
 }
 /** Ear cups of a headset with the microphone on its arm. */
-function headset(b, c, over) {
+export function headset(b, c, over) {
   for (const s of [-1, 1]) {
     b.tube([[0.05, s * 1.0, 16.22, 0.52, 0.42], [0.05, s * 1.38, 16.22, 0.6, 0.48], [0.05, s * 1.56, 16.22, 0.36, 0.3]], c, 12, 45);
     b.fine(() => b.box(0.05, s * 1.62, 16.0, 0.3, 0.1, 0.45, DARK, 0.04));
@@ -402,8 +436,9 @@ function headset(b, c, over) {
   b.box(1.88, -0.3, 15.38, 0.24, 0.38, 0.26, BLACK, 0.08);
 }
 
-export function tfHead(b, role, sh) {
-  const R = ROLES[role], team = sh.C, sk = R.skin;
+/** The bare head: skull, nose, ears, mouth, eyes, beard, hair. hair = false under a hood or a full mask. */
+export function face(b, R, hair = true) {
+  const sk = R.skin;
   b.body(0.3, 0, [[15.02, 0.95, 1.1, 0.34], [15.22, 1.4, 1.62, 0.22], [15.55, 1.78, 2.05, 0.1], [16.1, 2.0, 2.3], [16.6, 2.04, 2.36], [17.15, 1.9, 2.22, -0.04], [17.55, 1.5, 1.78, -0.08], [17.76, 0.8, 0.95, -0.08]], sk, 0.9, 16);
   b.hull([[1.42, -0.2, 15.93], [1.42, 0.2, 15.93], [1.4, -0.11, 16.55], [1.4, 0.11, 16.55], [1.74, -0.15, 16.0], [1.74, 0.15, 16.0], [1.68, 0, 16.12]], sk, 40); // nose
   for (const s of [-1, 1]) b.hull([[0.36, s * 0.98, 15.92], [0.36, s * 0.98, 16.5], [-0.06, s * 1.0, 16.02], [-0.02, s * 1.0, 16.46], [0.1, s * 1.18, 16.08], [0.1, s * 1.18, 16.42]], sk, 40); // ears
@@ -411,11 +446,16 @@ export function tfHead(b, role, sh) {
   b.fine(() => {
     for (const s of [-1, 1]) {
       b.box(1.41, s * 0.45, 16.27, 0.1, 0.34, 0.17, '#e4ddd2', 0.03); b.box(1.47, s * 0.45, 16.28, 0.05, 0.15, 0.15, HAIR, 0.02); // eyes
-      b.box(1.42, s * 0.45, 16.52, 0.14, 0.52, 0.1, HAIR, 0.02); // brows
+      b.box(1.42, s * 0.45, 16.52, 0.14, 0.52, 0.1, R.hair || HAIR, 0.02); // brows
     }
   });
-  if (R.beard) b.body(0.34, 0, [[14.92, 0.9, 1.05, 0.42], [15.18, 1.55, 1.75, 0.24], [15.55, 1.86, 2.1, 0.1], [15.82, 1.7, 1.7, -0.18]], HAIR, 0.9);
-  if (R.helm) b.body(-0.35, 0, [[15.85, 1.5, 1.1, 0.05], [16.5, 2.12, 1.55], [17.2, 1.96, 1.55, 0.05]], HAIR, 0.9); // hair at the back and sides
+  if (R.beard) b.body(0.34, 0, [[14.92, 0.9, 1.05, 0.42], [15.18, 1.55, 1.75, 0.24], [15.55, 1.86, 2.1, 0.1], [15.82, 1.7, 1.7, -0.18]], R.hair || HAIR, 0.9);
+  if (hair) b.body(-0.35, 0, [[15.85, 1.5, 1.1, 0.05], [16.5, 2.12, 1.55], [17.2, 1.96, 1.55, 0.05]], R.hair || HAIR, 0.9); // hair at the back and sides
+}
+export function tfHead(b, role, sh) {
+  const R = ROLES[role], team = sh.C;
+  if (R.head) return R.head(b, sh, R);
+  face(b, R, !!R.helm);
   if (role === 'snp') { // cap, headset, dark glasses, a gaiter up to the nose
     b.body(0.24, 0, [[16.95, 2.3, 2.66, -0.02], [17.55, 2.18, 2.45, -0.1], [18.05, 1.5, 1.66, -0.2], [18.18, 0.7, 0.8, -0.22]], R.cloth, 0.95, 16);
     b.hull([[1.35, -0.9, 16.98], [1.35, 0.9, 16.98], [2.45, -0.55, 16.88], [2.45, 0.55, 16.88], [1.35, -0.9, 17.14], [1.35, 0.9, 17.14], [2.45, -0.55, 17.0], [2.45, 0.55, 17.0]], R.cloth, 30); // peak
@@ -450,6 +490,13 @@ export function tfUpperArm(b, role, side, sh) {
   b.body(0, y, [[10.55, 1.42, 1.5], [11.4, 1.6, 1.75], [12.6, 1.82, 2.0], [13.55, 2.08, 2.22, 0, side * 0.06], [14.3, 2.0, 2.15], [14.75, 1.4, 1.55, 0, -side * 0.22], [14.95, 0.6, 0.7, 0, -side * 0.45]], R.cloth, 0.92, 12);
   // the team marking: a velcro patch on the outer side of the shoulder
   const oy = (d) => y + side * d;
+  if (R.armband) b.body(0, y, [[11.7, 1.76, 1.92], [12.55, 1.92, 2.1]], sh.C, 0.92, 12); // a cloth band round the sleeve
+  if (R.plates) { // a cap of armour on the shoulder
+    const h = R.plates === 'heavy' ? 1.4 : 1;
+    b.hull([[14.0, 1.12 * h, 1.05 * h], [14.75, 1.02 * h, 0.95 * h], [15.15 + 0.2 * (h - 1), 0.45, 0.5]].flatMap(([z, o, x]) => [[x, oy(o), z], [-x, oy(o), z], [x, oy(-0.35), z + 0.12], [-x, oy(-0.35), z + 0.12]]), R.gear, 35);
+    b.fine(() => { for (const x of [-0.6, 0.6]) b.box(x, oy(1.08 * h), 14.15, 0.2, 0.12, 0.2, R.gearD, 0.03); });
+  }
+  if (R.civil) return;
   b.hull([[-0.55, oy(0.95), 13.05], [0.55, oy(0.95), 13.05], [-0.55, oy(1.09), 13.6], [0.55, oy(1.09), 13.6], [-0.48, oy(1.04), 14.3], [0.48, oy(1.04), 14.3], [-0.5, oy(0.8), 13.05], [0.5, oy(0.8), 13.05], [-0.45, oy(0.8), 14.3], [0.45, oy(0.8), 14.3]], sh.C, 20);
   b.fine(() => {
     b.box(0.95, oy(0.35), 11.7, 0.16, 0.95, 1.0, R.cloth, 0.06); // sleeve pocket
@@ -468,11 +515,11 @@ function hand(b, role, side, bare) {
     b.tube([[x, y, 7.42, r], [x, y + in_ * 0.12, 6.88, r], [x, y + in_ * 0.55, 6.78, r * 0.95], [x, y + in_ * 0.8, 7.15, r * 0.85]], tip, 6);
   }
   b.tube([[0.45, y + in_ * 0.1, 8.0, 0.24], [0.74, y + in_ * 0.34, 7.6, 0.2], [0.72, y + in_ * 0.6, 7.25, 0.16]], tip, 6); // thumb
-  b.fine(() => b.box(0, y - in_ * 0.36, 7.45, 0.95, 0.16, 0.34, BLACK, 0.05)); // knuckle guard
+  if (R.glove !== R.skin) b.fine(() => b.box(0, y - in_ * 0.36, 7.45, 0.95, 0.16, 0.34, BLACK, 0.05)); // knuckle guard
 }
 
 export function tfForearm(b, role, side) {
-  const R = ROLES[role], y = side * SHY, elb = SHZ - LA, bare = role === 'gl';
+  const R = ROLES[role], y = side * SHY, elb = SHZ - LA, bare = !!R.bare;
   b.body(0, y, [[elb + 0.55, 1.35, 1.45, -0.05], [elb, 1.56, 1.7, -0.08], [elb - 0.55, 1.5, 1.62, -0.03]], R.cloth, 0.95, 12); // elbow
   if (bare) { // rolled sleeve, a bare tattooed forearm
     b.body(0, y, [[10.45, 1.5, 1.62], [10.15, 1.62, 1.74], [9.85, 1.42, 1.52]], R.cloth, 0.95, 12);
@@ -482,19 +529,19 @@ export function tfForearm(b, role, side) {
     b.tube([[0, y, 8.42, 0.6, 0.63], [0, y, 8.72, 0.6, 0.63]], R.gearD, 12, 40); // cuff
   }
   if (side < 0) { b.fine(() => b.box(0, y + side * 0.62, 8.75, 0.55, 0.2, 0.55, BLACK, 0.06)); } // watch on the left wrist
-  if (role === 'ak' || role === 'snp') b.hull([[-0.95, y - 0.55, 10.35], [-0.95, y + 0.55, 10.35], [-0.95, y - 0.55, 11.3], [-0.95, y + 0.55, 11.3], [-0.6, y - 0.75, 10.2], [-0.6, y + 0.75, 10.2], [-0.6, y - 0.75, 11.45], [-0.6, y + 0.75, 11.45]], R.gearD, 30); // elbow pad
+  if (R.elbow) b.hull([[-0.95, y - 0.55, 10.35], [-0.95, y + 0.55, 10.35], [-0.95, y - 0.55, 11.3], [-0.95, y + 0.55, 11.3], [-0.6, y - 0.75, 10.2], [-0.6, y + 0.75, 10.2], [-0.6, y - 0.75, 11.45], [-0.6, y + 0.75, 11.45]], R.gearD, 30); // elbow pad
   hand(b, role, side, bare);
 }
 
 // ---------------------------------------------------------------- weapons ----
 // In the frame of TF_HOLD: x forward, y 1.3 = the middle of the weapon, the bore at z 6.9. A man holds it scaled by ws.
-const Y = 1.3;
+export const Y = 1.3;
 /** A round bar along the weapon. */
-const bar = (b, x0, x1, z, r, c, y = Y, n = 10) => b.tube([[x0, y, z, r], [x1, y, z, r]], c, n, 40);
+export const bar = (b, x0, x1, z, r, c, y = Y, n = 10) => b.tube([[x0, y, z, r], [x1, y, z, r]], c, n, 40);
 /** A side profile pulled out sideways. */
-const slab = (b, pts, w, c, y = Y) => b.hull(pts.flatMap(([x, z]) => [[x, y - w / 2, z], [x, y + w / 2, z]]), c, 20);
+export const slab = (b, pts, w, c, y = Y) => b.hull(pts.flatMap(([x, z]) => [[x, y - w / 2, z], [x, y + w / 2, z]]), c, 20);
 /** Teeth of an accessory rail. */
-const rail = (b, x0, x1, z) => { b.box((x0 + x1) / 2, Y, z, x1 - x0, 0.7, 0.18, BLACK, 0.02); b.fine(() => { for (let x = x0 + 0.2; x < x1; x += 0.55) b.box(x, Y, z + 0.18, 0.28, 0.82, 0.16, BLACK, 0.02); }); };
+export const rail = (b, x0, x1, z) => { b.box((x0 + x1) / 2, Y, z, x1 - x0, 0.7, 0.18, BLACK, 0.02); b.fine(() => { for (let x = x0 + 0.2; x < x1; x += 0.55) b.box(x, Y, z + 0.18, 0.28, 0.82, 0.16, BLACK, 0.02); }); };
 
 /** Carbine of the assault trooper: rail, holographic sight, laser box, light, fore grip, suppressor. */
 function carbineTF(b) {
@@ -607,3 +654,8 @@ function javelinTF(b) {
 }
 
 export const TF_GUNS = { ak: carbineTF, gl: launcherTF, snp: sniperTF, jav: javelinTF };
+/** Parts of a weapon that move on their own, by role: what to draw and round which point. */
+export const TF_EXTRA = { gl: { draw: tfDrum, at: DRUM_AT } };
+/** Tools carried on the back that a man takes into his hands now and then (the digger's spade). */
+export const TF_BACK = {};
+export { h3, BLACK, DARK, GUN, STEEL, GLASS, BRASS, SKIN, SKIN_D, SKIN_L, HAIR, LIP, SOLE, HIPY, SHY, SHZ, LA };

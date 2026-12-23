@@ -178,7 +178,10 @@ keep:!solo(),onAgain:()=>{if(S.ph==='over')send({type:'restart',cancel:!!SESS.ag
 const toMenu=()=>location.assign(location.pathname+location.search);
 // always there outside the start menu (top left, above every overlay); in a running match the first click only asks
 const MB=document.createElement('button');MB.id='menubtn';MB.type='button';MB.hidden=true;document.body.append(MB);let MBASK=0;
-function menuBtn(){const t='☰ '+(MBASK?(LANG==='de'?'Match verlassen?':'Leave match?'):(LANG==='de'?'Menü':'Menu'));MB.hidden=!GAME;if(MB.textContent!==t)MB.textContent=t}
+// the way out of a game, top left: a door, no word (Bene 23.12.2026)
+const EXIT_IC='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5M15 12H4M8 7.500L3.500 12 8 16.500"/></svg>';
+function menuBtn(){MB.hidden=!GAME;
+const t=MBASK?(LANG==='de'?'Match verlassen?':'Leave match?'):'',k=LANG+t;if(MB.dataset.k===k)return;MB.dataset.k=k;MB.innerHTML=EXIT_IC+(t?'<span>'+t+'</span>':'');MB.title=LANG==='de'?'Match verlassen':'Leave match';MB.setAttribute('aria-label',t||MB.title)}
 MB.onclick=()=>{if(MBASK||SEAT===null||SESS.ph!=='play'||SESS.replaying)return toMenu();MBASK=setTimeout(()=>{MBASK=0;menuBtn()},3000);menuBtn()};
 // ---------- analysis view: the model view of the briefing at the end, on demand (button beside the menu button, top left) ----------
 // Everything fogged stays out of it: the scene never holds enemy units, buildings or wrecks under the fog (HID, fogMask), the model view only redraws what is there.
@@ -321,7 +324,7 @@ const h=yardWindow({...c,canPin:canPin(YW)},YW);if(YP.dataset.h!==h){morph(YP,h)
 // hologram pop over a hovered card of the unit and fortification bars (damage per shot, health, interval, targets)
 const TIP=document.createElement('div');TIP.id='cardtip';TIP.hidden=true;($('hud')||document.body).appendChild(TIP);let TIPK=null,CM=null;/* made with the first hover: its WebGL context cost 0.5 s of the menu's start (V583) */
 function tipShow(el){const bk=el.dataset.hq?'hq':el.dataset.build,key=bk||el.dataset.card,h=bk?buildTip(bk,LANG,fctx()):cardTip(key,LANG,fctx().research,fctx().faction);if(!h)return tipHide();if(TIPK!==h){TIP.innerHTML=h;TIPK=h;CM??=createCardModel();if(!bk&&CM.show(key))TIP.prepend(CM.canvas);else CM.hide()}TIP.hidden=false;const r=el.getBoundingClientRect(),w=TIP.offsetWidth,hh=TIP.offsetHeight;TIP.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';TIP.style.top=Math.max(8,r.top-hh-10)+'px'}
-function tipHide(){TIP.hidden=true;TIPK=null;CM.hide()}
+function tipHide(){TIP.hidden=true;TIPK=null;CM?.hide()}
 for(const bar of[HB,FB,TB,YB,YP])bar.addEventListener('mouseover',hoverSnd);
 for(const bar of[HB,FB,TB,YB]){bar.addEventListener('mouseover',e=>{const c=e.target.closest('[data-card],[data-build],[data-hq]');c?tipShow(c):tipHide()});bar.addEventListener('mouseleave',tipHide)}
 const DC=document.createElement('div');DC.id='wq7';DC.hidden=true;DC.innerHTML='<button type="button" class="c-x" aria-label="×">×</button><div class="c-out"></div><input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="">';($('hud')||document.body).appendChild(DC);
@@ -636,9 +639,11 @@ let CHEATS=false;import('./account.js').then(m=>m.loadMe()).then(me=>{CHEATS=!!m
 const CHB=$('cheat'),CHM=$('cheatm');for(const [el,amount] of [[CHB,1_000_000],[CHM,-1_000_000]])el.onclick=()=>{if(SEAT===null)return;au();order({type:'give',res:'money',amount,to:PL});if(amount>0){order({type:'give',res:'chips',amount:500,to:PL});order({type:'give',res:'scrap',amount:100,to:PL})}};
 // speed of the match (1x, 2x, 3x): against the bot at once, against a human once both chose the same
 const SPDB=$('spd');SPDB.onclick=()=>{if(SESS.ph!=='play'||SEAT===null)return;const mine=SPDV&&SPDV.at>Date.now()-1500?SPDV.v:SESS.votes[SEAT]||1;const v=SPEEDS[(SPEEDS.indexOf(mine)+1)%SPEEDS.length];SPDV={v,at:Date.now()};au();send({type:'speed',v})};let SPDV=null;
+// the speed button shows no text (Bene 23.12.2026): three arrows, as many lit as the game is fast; arrows somebody asked for but that are not agreed yet blink
+function spdFace(sp,want){const k=sp+'/'+want;if(SPDB.dataset.k===k)return;SPDB.dataset.k=k;SPDB.innerHTML='<svg viewBox="0 0 30 18" aria-hidden="true">'+[0,1,2].map(i=>'<path class="'+(i<Math.min(sp,want)?'on':i<Math.max(sp,want)?'ask':'off')+'" d="M'+(3+i*9)+' 3l7 6-7 6z"/>').join('')+'</svg>'}
 function spdUpdate(){const show=SESS.ph==='play'&&SEAT!==null;if(SPDB.hidden===show)SPDB.hidden=!show;const cs=show&&CHEATS;if(CHB.hidden===cs)CHB.hidden=CHM.hidden=!cs;if(!show)return;const sp=SESS.speed||1,mine=SESS.votes[SEAT]||1,foe=humans().filter(i=>i!==PL).map(i=>SESS.votes[i]||1).find(v=>v!==(SESS.speed||1))??(SESS.speed||1),bot=solo();
-const txt='⏩ '+sp+'×'+(mine!==sp?' → '+mine+'×?':(!bot&&foe!==sp?' ('+foe+'×?)':''));if(SPDB.textContent!==txt)SPDB.textContent=txt;
-SPDB.title=LANG==='de'?(mine!==sp?'Tempo '+mine+'×: wartet auf den Gegner':!bot&&foe!==sp?'Der Gegner möchte '+foe+'×: klicken bis '+foe+'× zum Annehmen':'Spieltempo (klicken: 1×, 2×, 3×)'):(mine!==sp?'Speed '+mine+'×: waiting for the opponent':!bot&&foe!==sp?'The opponent wants '+foe+'×: click to '+foe+'× to accept':'Game speed (click: 1×, 2×, 3×)');SPDB.classList.toggle('on',sp>1)}
+spdFace(sp,mine!==sp?mine:!bot&&foe!==sp?foe:sp);
+SPDB.title=LANG==='de'?(mine!==sp?'Tempo '+mine+'×: wartet auf den Gegner':!bot&&foe!==sp?'Der Gegner möchte '+foe+'×: klicken bis '+foe+'× zum Annehmen':'Spieltempo (klicken: 1×, 2×, 3×)'):(mine!==sp?'Speed '+mine+'×: waiting for the opponent':!bot&&foe!==sp?'The opponent wants '+foe+'×: click to '+foe+'× to accept':'Game speed (click: 1×, 2×, 3×)');SPDB.setAttribute('aria-label',SPDB.title);SPDB.classList.toggle('on',sp>1)}
 addEventListener('keydown',()=>{if(!MUTE)au()},true);
 // the keys 1 to 4 switch the camera mode (see CAMM); the old hotkeys of the unit bar are gone (Ben 19.12.2026)
 
@@ -709,7 +714,7 @@ const wreck=u=>{const w=wreck0(u);if(u.blown?.nuke){const to=flung(u);w.fx=w.x;w
 function blownCp(c,u){if(u.blown.nuke){const to=flung(u);c.nuke=1;c.fx=c.x;c.fy=c.y;c.x=to.x;c.y=to.y;c.fd=to.a;return c}const d=Math.hypot(u.x-u.blown.x,u.y-u.blown.y),far=u.blown.tank?190+70*Math.random():45+60*Math.max(0,1-d/75);c.tank=!!u.blown.tank;c.fx=c.x;c.fy=c.y;c.x=Math.max(30,Math.min(RT.w-30,c.x+Math.cos(c.fd)*far));c.y=Math.max(10,Math.min(RT.h-10,c.y+Math.sin(c.fd)*far));return c}
 // what killed him, for the way he falls (looks only): the enemy standing where the last hit came from
 function killerOf(u){const lh=u.lh,b=B();if(lh?.by)return lh.by;if(!lh||!b)return'';let best=null,bd=90*90;for(const o of b.units){if(o.team===u.team)continue;const d=(o.x-lh.x)**2+(o.y-lh.y)**2;if(d<bd){bd=d;best=o}}return best?(best.t==='sol'?best.w:best.t):''}
-function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,x:u.x,y:u.y,team:u.team,w:skinOf(u),by:killerOf(u),fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
+function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,id:u.id,x:u.x,y:u.y,team:u.team,w:skinOf(u),by:killerOf(u),fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
 
 // ---------- the field: follows the server clock, effects from the simulation's events ----------
 // a short two-note chime each time a 20 s tick is through (not while catching up, replaying or after the end)

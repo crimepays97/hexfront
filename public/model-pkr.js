@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { parts, wheelSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
+import * as K from './model-kit.js';
 
 const STEEL = sand('#7b7f80', 0.5), STEEL_D = sand('#5d6163', 0.5), STEEL_L = sand('#92948f', 0.5), RAW = '#a39b8a', RUST = '#7a4a2b', RUST_D = '#5a3520', RUST_L = '#94603a';
 const DARK = '#2a2a2a', BLACK = '#131313', RUB = '#202022', TREAD = '#36363a', BAG = '#b6a37a', BAG_D = '#9c8a62', GLASS = '#1d2428';
@@ -77,9 +78,39 @@ export function buildPkr({ g, mat, S, sh }) {
   // tow hook / shovel / jerrycans on the cab
   h.tube([40, 20.6, 29], [28, 20.6, 29], 0.5, 0.5, WOOD, 5); h.box(44, 20.6, 4, 1, 28.6, 2.6, STEEL);
   h.flush(g, mat);
+  K.detail(g, mat, S, 0, 'pkr-detail', sh, (p) => {
+    for (const s of [-1, 1]) {
+      for (const [x0, x1] of [[-52, -40], [-40, -24], [-24, -8], [-8, 6], [6, 20]]) {
+        K.weld(p, [x1, s * 21.4, 17.4], [x1, s * 21.4, 29], '#453f37', 0.4);
+        K.rivets(p, [x0 + 1.4, s * 20.6, 19], [x0 + 1.4, s * 20.6, 27.6], 6, [0, s, 0], '#3b3b39', 0.5);
+      }
+      K.weld(p, [-52, s * 20.5, 17.2], [20, s * 20.5, 17.2], '#453f37', 0.45); K.weld(p, [-52, s * 20.2, 29.6], [20, s * 20.2, 29.6], '#453f37', 0.4);
+      K.chips(p, 'side', -52, 20, 17.5, 29, s * 20.75, 60, [K.RUST, '#5a3520', '#b7ae9c'], 7 + s, 1.6);
+      K.chips(p, 'side', 22, 46, 16, 27, s * 19.15, 24, [K.RUST, '#5a3520', '#b7ae9c'], 13 + s, 1.6);
+      K.tools(p, -22, -2, s * 23.4, 31.6, s);
+      p.tube([20, s * 20, 16], [46, s * 20, 16], 1.4, 1.4, '#3a3a38', 10); for (const x of [22, 32, 44]) p.tube([x, s * 20, 16], [x, s * 17, 15], 0.7, 0.7, '#2c2c2b', 6); // step pipe
+      K.headlight(p, 54, s * 16, 24.6, 2.6, '#3d3a36', true);
+      K.tailLight(p, -56.4, s * 16.5, 19);
+      for (const x of [-38, -12, 24]) for (let i = 0; i < 9; i++) { const a = Math.PI * (0.06 + i * 0.11), b = a + Math.PI * 0.11, pt = (q) => [x + Math.cos(q) * 12.4, s * 23, 9.6 + Math.sin(q) * 12.4]; p.tube(pt(a), pt(b), 0.8, 0.8, '#5a3520', 6); } // arches
+      K.chain(p, [20.5, s * 21.6, 29], [34, s * 20.6, 29], 3, 14);
+      rod(p, s);
+    }
+    K.jerrycan(p, -52, -8, 31.4, 0, '#6c6f3a', 2); K.jerrycan(p, -52, 0, 31.4, 0, '#8a2f22', 2); K.jerrycan(p, -52, 8, 31.4, 0, '#6c6f3a', 2);
+    K.tarp(p, [-40, -15, 34.4], [-40, 15, 34.4], 3, '#8c8663');
+    K.net(p, -52, -36, -18, 18, 31.6, 9);
+    K.grille(p, 47.5, -9, 28.8, 7, 14, 6); K.grille(p, 47.5, 11, 26.8, 7, 11, 6);
+    K.cable(p, [[53, -14, 14], [55, -5, 10.5], [55, 5, 10.5], [53, 14, 14]], '#4a4640', 0.8);
+    K.chips(p, 'top', 24, 46, -16, 16, 31.05, 20, [K.RUST, '#5a3520'], 31, 1.6);
+    K.antenna(p, 24, -16, 31, 26, -0.14);
+    for (const y of [-18, -9, 9, 18]) { p.tube([54, y, 12], [58, y, 13.4], 0.9, 0.25, '#2a2a2a', 6); } // spikes on the ram
+  });
+  function rod(p, s) { // hinge rods and latches of the firing flaps
+    for (const x of [-34, -14]) { p.tube([x - 3.6, s * 23, 26.6], [x + 3.6, s * 23, 26.6], 0.3, 0.3, '#2c2c2b', 6); p.tube([x + 2.6, s * 23, 26], [x + 2.6, s * 24.4, 28], 0.25, 0.25, '#2c2c2b', 5); }
+  }
 
   // ---- six wheels: two small ones in front, four bigger behind, each with its own rim colour ----
   const mk = (rr, rim) => (p) => {
+    if (!PERF.on) { K.tyre(p, rr, 8.4, rim, { blocks: 20 }); p.box(0, 4.9, 1.1, 0.4, rr * 0.45, 2.4, STEEL_L); return; }
     p.tube([0, -4.4, 0], [0, -2.8, 0], rr - 1.2, rr, RUB, 12); p.tube([0, -2.8, 0], [0, 2.8, 0], rr, rr, RUB, 12); p.tube([0, 2.8, 0], [0, 4.4, 0], rr, rr - 1.2, RUB, 12);
     for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5; p.tube([Math.cos(a) * (rr - 0.1), -3.4, Math.sin(a) * (rr - 0.1)], [Math.cos(a) * (rr - 0.1), 3.4, Math.sin(a) * (rr - 0.1)], 0.8, 0.8, TREAD, 4); }
     for (const k of both) { p.tube([0, k * 4.2, 0], [0, k * 4.9, 0], rr * 0.5, rr * 0.46, rim, 10); p.tube([0, k * 4.9, 0], [0, k * 5.6, 0], 2, 1.4, STEEL_D, 6); }
@@ -126,6 +157,12 @@ export function buildPkr({ g, mat, S, sh }) {
   const side = parts(S);
   for (const s of both) { side.tube([PKR_PORT.x, s * 17, 23], [PKR_PORT.x, s * 27, 23], 0.8, 0.7, BLACK, 6); side.tube([PKR_PORT.x, s * 25, 23], [PKR_PORT.x, s * 27.4, 23], 1.1, 1.1, DARK, 6); }
   side.flush(g, mat);
+  K.detail(tg, mat, S, OX, 'pkr-turret-detail', sh, (p) => {
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); K.rivets(p, [OX + c * 11.5, sn * 11.5, 32], [OX + c * 11.3, sn * 11.3, 36.8], 3, [c, sn, 0], '#3b3b39', 0.45); }
+    for (const y of [-7, 0, 7]) K.periscope(p, OX - 9.6, y, 38.4, Math.PI, STEEL_D);
+    K.ammoCan(p, OX - 3, -7.4, 38.4, 0.3, CAN); K.hatch(p, OX - 7, 2, 44.4, 3.4, RUST_D);
+    K.chips(p, 'end', -13, 13, 31, 37, OX + 11.15, 14, [K.RUST, '#5a3520'], 41, 1.2);
+  });
 
   const pose = (u, time, m) => { if (!PERF.on) { const d = (m && m.dist) || 0; wA.roll(d); wB.roll(d); } };
   return { tg, bg, ec: 1, es: 0, pose };

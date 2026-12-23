@@ -5,27 +5,18 @@ import { FH } from './field-view.js';
 import { RT } from './rt.js';
 import { f2w, WS } from './models3d.js';
 import { current, teamShades } from './colors.js';
+import { buildGunship } from './model-gunship.js';
 
 const LAP = 40 * 60, HEIGHT = 650; // ticks for one round of the map
 /** Where gunship g is at `tick`: { x, y, z, a } (a: angle on its orbit). */
 export function shipAt(g, tick) {
-  const a = (g.team ? 0 : Math.PI) + Math.PI / 4 + ((tick - g.tick) / LAP) * Math.PI * 2;
+  const a = (g.team ? 0 : Math.PI) + Math.PI / 4 - ((tick - g.tick) / LAP) * Math.PI * 2; // this way round its left side, with the guns, looks in at the field
   return { x: RT.w / 2 + Math.cos(a) * (g.near ?? RT.w * 0.4), y: FH / 2 + Math.sin(a) * (g.near ?? FH * 0.62), z: HEIGHT, a }; // near: the narrow circle of the show room (unit-stage.js)
 }
 
+/** The gunship as a model (model-gunship.js), at the size it circles in. */
 export function buildPlane(color) {
-  const g = new THREE.Group(), S = WS;
-  const mat = (c) => { return new THREE.MeshLambertMaterial({ color: c }); };
-  const body = mat(color), dark = mat('#1b222b');
-  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x * S, y * S, z * S); g.add(o); return o; };
-  const box = (w, h, d, m, x, y, z) => add(new THREE.BoxGeometry(w * S, h * S, d * S), m, x, y, z);
-  add(new THREE.CylinderGeometry(13 * S, 13 * S, 120 * S, 10), body, 0, 0, 0).rotation.z = Math.PI / 2;
-  add(new THREE.SphereGeometry(13 * S, 10, 8), body, 60, 0, 0);
-  add(new THREE.ConeGeometry(13 * S, 45 * S, 10), body, -82, 0, 0).rotation.z = Math.PI / 2;
-  box(30, 4, 190, body, 8, 12, 0); // high straight wing
-  box(18, 3, 66, body, -82, 6, 0); box(22, 34, 3, body, -86, 22, 0); // tail
-  for (const z of [-62, -34, 34, 62]) { box(26, 9, 9, dark, 16, 7, z); box(1.5, 34, 4, dark, 30, 7, z); } // engines and propellers
-  for (const x of [30, 2, -26]) box(5, 5, 22, dark, x, -5, 20); // the guns look out of the left side, towards the field
+  const g = buildGunship(color);
   g.scale.setScalar(3.6);
   return g;
 }
@@ -39,11 +30,12 @@ export function createGunshipFx(scene) {
     for (const [id, p] of planes) if (!ids.has(id)) { scene.remove(p); planes.delete(id); }
     for (const s of ships) {
       let p = planes.get(s.id);
-      if (!p) { planes.set(s.id, (p = buildPlane(teamShades(s.team === me ? current.own : current.enemy).T))); scene.add(p); }
+      if (!p) { planes.set(s.id, (p = buildPlane(teamShades(s.team === me ? current.own : current.enemy).C))); scene.add(p); }
       const at = shipAt(s, air.tick), next = shipAt(s, air.tick + 30);
       p.position.copy(f2w(at.x, at.y, at.z));
       p.rotation.set(0, Math.atan2(-(next.y - at.y), next.x - at.x), 0);
       p.rotateX(-0.28); // banked into the turn, the guns down
+      for (const prop of p.userData.props) prop.rotation.x = air.tick * 1.7;
       p.visible = s.id !== air.own;
     }
     for (const b of air?.shells ?? []) {

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, Q, ART_EL } from './sim.js';
 import { FH as H } from './field-view.js';
-import { RT, YARD, YARD_SCALE, WORKS } from './rt.js';
+import { RT, YARD, YARD_SCALE, WORKS, WORKS_DUO } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
 import { buildDaria, crashDaria } from './model-daria.js';
@@ -21,6 +21,10 @@ import { WORKS_FACTIONS } from './research-tree.js';
 import { ALT_FACTORY, ALT_AIRFIELD } from './base-works-alt.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
 import { buildHq, HQ } from './base-hq.js';
+import { drawRoads } from './base-roads.js';
+import { parkUnit } from './base-units.js';
+import { sceneryOf } from './base-scene.js';
+import { lifeOf, gateLeaves } from './base-life.js';
 import { DUO, laneSide, ESTATE_ROAD, ESTATE_WIDTH } from './estate.js';
 import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
@@ -99,6 +103,8 @@ function warm(col) {
   _tc.setHSL(0.095, 0.3 + _hsl.s * 0.3, Math.min(0.92, _hsl.l * 0.97));
   return '#' + _tc.getHexString();
 }
+let METAL = null; // the lacquer of the Lobster: the same vertex colours, but it catches the light like metal
+const metal = () => { if (!METAL) { METAL = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8793a1, shininess: 36 }); METAL.userData.src = 'vc'; } return METAL; };
 export function mat(col0, ghost) {
   const col = TINT ? warm(col0) : col0;
   const key = col + (ghost ? 'g' : '');
@@ -280,7 +286,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'plz') { // the improvised dozer tank of the Rebels, see model-plz.js
     Object.assign(dyn, buildPlz({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'lob') { // Aegis flame tank, see model-lobster.js
-    Object.assign(dyn, buildLobster({ g, mat: (col) => mat(col, ghost), S, sh }));
+    Object.assign(dyn, buildLobster({ g, mat: (col) => (col === 'vc' && !ghost ? metal() : mat(col, ghost)), S, sh }));
   } else if (k === 'vol') { // the Scud launcher of Krasny Vektor, see model-volga.js
     Object.assign(dyn, buildVolga({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'dar') { // DARIA-2, the Tomahawk launcher of Terra Firma (draft: unit wiki and duel simulator only), see model-daria.js
@@ -523,6 +529,8 @@ export function siteModel(key, fac = null) { // fac: the player's faction, so th
   const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false], [fac, null], [1, 0], [true, false], [key === 'silo' ? 1 : 0, 0]), air = key === 'air', { back, side } = key === 'hq' ? HQ : air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
   return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : key === 'hq' ? 165 : key === 'fact' ? 170 : 122) * S * YARD_SCALE };
 }
+/** Runs fn with the desert tint of the bases off: unit models standing in a base keep their own colours. */
+export const untinted = (fn) => { const t0 = TINT; TINT = false; try { return fn(); } finally { TINT = t0; } };
 export function buildBases(...args) {
   TINT = skin() === 'desert';
   try { return buildBasesInner(...args); } finally { TINT = false; }
@@ -536,11 +544,13 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
     // small moving parts, created after baking (see below): flags that wave, rotors, blinking lights, flames, steam
     const fxOf = (g) => ({
+      unit: (key, x, y, ang = 0, z = 0) => movers.push({ kind: 'unit', g, key, x, y, z, ang, enemy: tm !== ME, size: SZ }), // a real unit model standing about in the base (base-units.js)
       flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A, team: tm }),
       rotor: (x, y, z, len, rate, shape = 'cross') => movers.push({ kind: 'rotor', g, x, y, z, len, rate, shape }),
       blink: (x, y, z, col2, phase = 0) => movers.push({ kind: 'blink', g, x, y, z, col2, phase }),
       pulse: (x, y, z, wd, hgt, col2, phase = 0) => movers.push({ kind: 'pulse', g, x, y, z, wd, hgt, col2, phase }),
       steam: (x, y, z, phase = 0) => movers.push({ kind: 'steam', g, x, y, z, phase }),
+      gate: (x, y) => movers.push({ kind: 'fn', g, team: pl, make: (at) => gateLeaves(at, x, y) }), // the Cartel boss's gate (base-life.js)
     });
     const add = (lx, ly, fn) => {
       const g = new THREE.Group();
@@ -554,7 +564,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const dock = (name, build) => {
       const m = MODULES[name], w = m.w / Q, d = (duo ? m.d / 2 - 40 : m.d) / Q, h = m.h / Q;
       add(-m.x / Q, (duo ? (pl < 2 ? -1 : 1) * (m.d / 4 + 10) : m.y) / Q, (k, g) => {
-        if (name === 'barracks' && skin() === 'desert' && FRONT_FACTIONS.includes(facs[pl])) { const t0 = TINT; TINT = false; try { factionFront(facs[pl], k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); } finally { TINT = t0; } return; } // no sand tint: the colours of a faction stay its own // the front of the faction (base-front.js)
+        if (name === 'barracks' && skin() === 'desert' && FRONT_FACTIONS.includes(facs[pl])) { const t0 = TINT; TINT = false; try { factionFront(facs[pl], k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g), { pl, duo, mid: duo ? (pl < 2 ? -1 : 1) * (m.d / 4 + 10) : m.y }); } finally { TINT = t0; } return; } // no sand tint: the colours of a faction stay its own // the front of the faction (base-front.js)
         if (name === 'barracks' && skin() === 'desert') { desertBarracks(k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); return; } // infantry, vehicle halls and helicopter pads instead of the grey slab
         k.box(0, 0, w + 16, d + 16, 0, 4, SD);
         k.box(0, 0, w + 18, d + 18, 0, 1.5, A);
@@ -585,8 +595,6 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         k.box(0, 0, 250, 250, 0, 3, ds ? '#b59a6e' : SD);
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
-        const road = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YS; // to the barracks, in the (scaled) units of the site
-        k.box(road / 2 + 62, 0, road - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
         const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
         if (fine) { const P = parts(S); fine({ P, g, A, tm, fac: facs[pl], lv: key === 'silo' ? silo[pl] : oil[pl], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: pl, make }) }); P.flush(g, mat); }
         else build?.(k, g);
@@ -789,32 +797,21 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const altOf = (key) => (key === 'factory' ? ALT_FACTORY : ALT_AIRFIELD)[facs[pl] ?? ''];
     for (const [key, make] of [['factory', buildFactory], ['airfield', buildAirfield]]) {
       if (mustBuild && !(key === 'factory' ? fact?.[pl] > 0 : airB?.[pl])) continue;
-      const { back, side } = WORKS[key];
+      const { back, side } = (duo ? WORKS_DUO : WORKS)[key];
       add(-back / Q, lane(side) / Q, (k, g) => {
-        g.scale.setScalar(YS);
-        const edge = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YS, half = 215;
-        k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
-        (altOf(key) ?? make)({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g), lv: Math.max(1, fact?.[pl] ?? 0) });
+        g.scale.setScalar(duo ? YS * 0.8 : YS);
+        (altOf(key) ?? make)({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g), lv: Math.max(1, fact?.[pl] ?? 0), fac: facs[pl] });
       });
     }
     // the head quarters of the faction (base-hq.js), between the yard and the factory; AURORA has none yet
     if (facs[pl]) add(-HQ.back / Q, lane(HQ.side) / Q, (k, g) => {
       g.scale.setScalar(YS);
-      const edge = (HQ.back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YS, half = 150;
-      k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
       buildHq(facs[pl], { P: parts(S), g, A, tm, S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: pl, make }) });
     });
-    // the country road of the Cartel boss: from the gate of the hacienda to the field (estate.js); only for the Cartel
-    if (facs[pl] === 'cartel') for (let i = 0; i + 1 < ESTATE_ROAD.length; i++) {
-      const [u0, a0] = ESTATE_ROAD[i], [u1, a1] = ESTATE_ROAD[i + 1], v0 = lane(a0), v1 = lane(a1), len = Math.hypot(u1 - u0, v1 - v0), phi = Math.atan2(v1 - v0, u1 - u0), over = u1 > -300 && u0 < -40; // over: crosses the barracks line (its patches are higher)
-      add((u0 + u1) / 2 / Q, (v0 + v1) / 2 / Q, (k, g) => {
-        const seg = new THREE.Group(); seg.rotation.y = -phi; g.add(seg);
-        const kk = kit(seg, false), z = over ? 3.2 : 0.15;
-        kk.box(0, 0, len / Q + 3, (ESTATE_WIDTH + 14) / Q, z, 0.5, '#8d7448'); // the verge
-        kk.box(0, 0, len / Q + 3, ESTATE_WIDTH / Q, z + 0.5, 0.4, '#a98c60'); // the packed gravel
-        for (let s = 0; s < len; s += 90) kk.box(s - len / 2 + 22, 0, 40 / Q, 3 / Q, z + 0.9, 0.2, '#d9cfa8'); // the dashed middle line
-      });
-    }
+    // roads and paths between the buildings (each faction its own paving), the Cartel boss's road included, and the scenery of the open ground
+    drawRoads(facs[pl], { add, kit, lane, duo, air: air[pl] || 0 });
+    sceneryOf(facs[pl], { add, lane, duo, A, tm, S, mat, fxOf });
+    lifeOf(facs[pl], { add, lane, duo, enemy: tm !== ME, size: SZ, machine: (g, make) => movers.push({ kind: 'fn', g, team: pl, make }) }); // the people who move (base-life.js)
     // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
     for (let i = 0; i <= (air[pl] || 0) && !(mustBuild && !airB?.[pl]) && !altOf('airfield'); i++) {
       const { back, side } = AIRFIELD.pads[i];
@@ -832,7 +829,8 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
   }
   const out = bake(root), spins = [];
   out.traverse((o) => { if (o.userData.rate) spins.push(o); });
-  const pumps = movers.map((p) => { // added after baking, so they stay free to move
+  if (!PERF.on) for (const p of movers) if (p.kind === 'unit') parkUnit(p, out);
+  const pumps = movers.filter((p) => p.kind !== 'unit').map((p) => { // added after baking, so they stay free to move
     if (FX_KINDS.has(p.kind)) return makeFx(p, out);
     if (p.kind === 'fn') { // a building's own machinery (base-*.js): make(group) builds it at the site after baking and returns tick(t, dt, on)
       const at = new THREE.Group(); at.position.copy(p.g.position); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale); out.add(at);

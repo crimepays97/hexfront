@@ -80,19 +80,21 @@ export const RT = {
 };
 
 /** The fixed building sites in the yard behind the barracks: `back` behind the own end line, `side` seen from the own end. */
-export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 }, meth: { back: 720, side: 0 }, silo: { back: 720, side: 540 } }; // the silo stands on the plot of the former research centre
+export const YARD = { oil: { back: 600, side: -1500 }, chip: { back: 600, side: -330 }, lab: { back: 600, side: 820 }, sat: { back: 600, side: 1420 }, meth: { back: 600, side: 240 }, silo: { back: 600, side: 820 } }; // the silo stands on the plot of the former research centre; spaced so that no two buildings touch (base-roads.js)
 /** The buildings of the yard are drawn this much larger than their kit sizes (looks only). */
 export const YARD_SCALE = 1.5;
 export { DUO, HQ_AT, own, playersOf, sideOf }; // the head quarters of the faction (base-hq.js), between the yard and the weapons factory
 /** The two works at the back of every yard (base-military.js): scenery, they cannot be bought, hit or used. */
-export const WORKS = { factory: { back: 1800, side: -900 }, airfield: { back: 1850, side: 780 } };
+export const WORKS = { factory: { back: 1920, side: -1500 }, airfield: { back: 1930, side: 700 } };
+/** In a shared base (two against two) the works stand closer to the middle of their half and are drawn smaller. */
+export const WORKS_DUO = { factory: { back: 1920, side: -900 }, airfield: { back: 1930, side: 760 } };
 /** Width of the field: two against two plays on a wider one. */
 export const fieldH = (duo) => (duo ? RT.hDuo : RT.h);
 const behind = (player, at, duo) => ({ x: sideOf(player) === 0 ? -at.back : RT.w + at.back, y: fieldH(duo) / 2 + (sideOf(player) === 0 ? 1 : -1) * laneSide(player, at.side, duo) });
 /** Field position of a building site of a player (`duo`: the base is shared by two partners, each has his half). */
 export const sitePos = (player, key, duo) => key === "fact" || key === "air" ? worksPos(player, key === "fact" ? "factory" : "airfield", duo) : behind(player, YARD[key], duo);
 /** Field position of one of the two works at the back. */
-export const worksPos = (player, key, duo) => behind(player, WORKS[key] ?? HQ_AT, duo);
+export const worksPos = (player, key, duo) => behind(player, (duo ? WORKS_DUO : WORKS)[key] ?? HQ_AT, duo);
 /** Where a wave can be centred (the whole row stays on the field). */
 export const clampSpawnY = (y, player = 0, duo = false) => { const [lo, hi] = spawnRange(player, duo); return Math.max(lo + RT.spawnHalf, Math.min(hi - RT.spawnHalf, y)); };
 /** The part of the width where this player's units may appear: the whole field, two against two only the player's own half, at most up to the middle (Bene 22.12.2026). */

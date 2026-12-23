@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
+import { salvoRocket, ballisticMissile } from './model-ordnance.js';
 import { REAL } from './real.js'; import { realFx } from './real-fx.js'; // real
 
 const ROCKETS = 64, PUFFS = 700, HITS = 40;
@@ -25,17 +26,15 @@ export function createRocketFx(scene, f2w, flash) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
     s.renderOrder = 31; s.visible = false; scene.add(s); return s;
   };
-  const body = new THREE.CylinderGeometry(3.2 * WS, 3.2 * WS, 26 * WS, 8); body.rotateZ(-Math.PI / 2);
-  const nose = new THREE.ConeGeometry(3.2 * WS, 9 * WS, 8); nose.rotateZ(-Math.PI / 2); nose.translate(17.5 * WS, 0, 0);
-  const grey = new THREE.MeshLambertMaterial({ color: 0xc3c7c4, emissive: 0x2a2a28 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x46523a, emissive: 0x161a10 });
+  const salvo = salvoRocket().scale(WS, WS, WS), scud = ballisticMissile().scale(WS, WS, WS);
+  const paint = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x181816 });
   const rockets = Array.from({ length: ROCKETS }, () => { // drawn a little larger than on the rails, so that the salvo reads from far away
-    const g = new THREE.Group(), fire = sprite(true); g.scale.setScalar(1.6); g.add(new THREE.Mesh(body, grey), new THREE.Mesh(nose, grey)); g.visible = false; scene.add(g);
+    const g = new THREE.Group(), fire = sprite(true); g.scale.setScalar(1.6); g.add(new THREE.Mesh(salvo, paint)); g.visible = false; scene.add(g);
     fire.material.color.set(0xffa040); fire.scale.setScalar(56 * WS);
     return { g, fire, on: false, t0: 0, T: 1, ev: null, next: 0 };
   });
   const missiles = Array.from({ length: 8 }, () => { // the ballistic missile of the K2-Volga, the same pieces, much larger
-    const g = new THREE.Group(), fire = sprite(true); g.scale.set(5, 3.8, 3.8); g.add(new THREE.Mesh(body, dark), new THREE.Mesh(nose, dark)); g.visible = false; scene.add(g);
+    const g = new THREE.Group(), fire = sprite(true); g.scale.set(5, 3.8, 3.8); g.add(new THREE.Mesh(scud, paint)); g.visible = false; scene.add(g);
     fire.material.color.set(0xffb050); fire.scale.setScalar(280 * WS);
     return { g, fire, on: false, t0: 0, T: 1, ev: null, next: 0 };
   });

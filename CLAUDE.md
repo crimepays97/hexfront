@@ -356,6 +356,16 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Nach Änderungen am Aussehen die Bilder neu rendern: Karten (`cards.mjs`), Fraktionswahl (`render.mjs`), Taktik (`show-new.mjs`, eigener Lauf), Menü (`aegis*`, `cartel13`). Von der KI gewählt: Muster, Ausrüstung, Animationen.
 - Karte des Sanitäts-LKW: rotes Kreuz oben links (`HEAL_UNITS`, `healMark` in `hotbar.js`); eine neue Heil-Einheit gehört dort hinein.
 
+## Detailstufe aller Einheiten und Basen, neue Spielanzeigen (Bene 23.12.2026, V624; gilt vor älteren Angaben zu Aussehen und Oberfläche)
+
+- **Infanterie aller Fraktionen** baut auf `model-tf.js` auf (`model-krasny.js`, `model-cartel.js`, `model-freedom.js`, `model-guns.js`, `model-kit.js`, `model-wear.js`). Etwa jeder fünfte Soldat von Terra Firma ist dunkelhäutig (`SKIN_ROLL`).
+- **Fahrzeuge** (Technical, Panzerkarre, Planierpanzer, DIY-Heli, Jet, Gunship als AC-130 in `model-gunship.js`, K2-Volga, Babushka, Zar, BTR-97, Lobster, Raketen und Bomben in `model-ordnance.js`) neu.
+- **Basen:** Wege (`base-roads.js`), Szenerie und Fronten (`base-scene.js`, `base-front-more.js`, `base-works-detail.js`), Leben (`base-life.js`), Figuren (`base-units.js`). Nur Darstellung; Flugplatz-Plätze und `ESTATE_ROAD` unverändert (Prüfsummen der Simulation gleich).
+- **Anzeige oben** (`scorebox`): neutrale Grautöne ohne Gelb und Leuchten, große Punkte, Häuser-Balken nur Blau und Rot mit Haus-Symbol auf der Grenze, Breite ab 300 px (wächst mit den Namen), größer/kleiner ziehbar, bleibt oben mittig. Online-Punkt nur, wenn jemand weg ist.
+- **Im Spiel:** Ausgang oben links (Tür, Pfeil nach außen), Optionen oben rechts (drei dicke Striche), Tempo nur mit Pfeilen, Geld/Strategie/Minikarte neutral grau.
+- **Hauptmenü:** „Gegner finden“ (1 gegen 1, 2 gegen 2, Einladungslink), „Wiki“ oben, „Patchnotes“.
+- Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

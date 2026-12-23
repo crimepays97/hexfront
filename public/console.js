@@ -97,12 +97,12 @@ function resFace(g, w, h, kind, value, rate, dry, lang) {
 /** Desert skin: the same face as the money (dark glass with scanlines, amber seven-segment digits), smaller; the pixel picture stands where the $ stands. */
 function resLed(g, w, h, kind, value, rate, dry, lang) {
   const on = dry && kind === 'oil' ? '#ff6a5a' : AMBER.on, off = dry && kind === 'oil' ? 'rgba(255,106,90,0.08)' : AMBER.off, loc = lang === 'en' ? 'en-US' : 'de-DE';
-  INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.fillStyle = ui('#021019'); g.fill();
+  INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.fillStyle = '#0f1011'; g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(79,230,255,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
   const cells = 5, dh = h * 0.62, cw = 24;
   g.shadowColor = on; g.shadowBlur = 5; drawLedInt(g, value, w - 12, (h - dh) / 2, cw, dh, cells, on, off); g.shadowBlur = 0;
   g.restore();
-  g.strokeStyle = ui('#2cc4e6'); g.lineWidth = 2; g.save(); g.shadowColor = ui('#2cc4e6'); g.shadowBlur = 6; INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.stroke(); g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 2; INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.stroke();
   const rows = PIX[kind], p = Math.max(2, Math.floor((h * 0.7) / rows.length)), bad = '#ff9d96', hi = AMBER.on;
   const isz = h * 0.6; if (!icon(g, kind, dry && kind === 'oil' ? bad : hi, 10, (h - isz) / 2, isz)) pixels(g, rows, 10, (h - rows.length * p) / 2, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : '#a86f10');
 }
@@ -143,11 +143,17 @@ export function mount() {
     '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><i class="u-ic">' + uiIcon('income', 13) + '</i><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
-  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-houses" id="scHouses" hidden><span class="sc-cap"><i class="u-ic">' + uiIcon('houses', 13) + '</i><span id="scHL"></span></span><div class="sc-hrow"><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="none" id="scHBNone"><b id="scHNone"></b></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div></div><div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>' + // the 20 s ticker: a bar running through without steps, between the houses and the points (they are paid at every tick)
-    '<div class="sc-town" id="scTown"><div class="sc-pts"><i id="scWarn" aria-hidden="true">!</i><i class="u-ic">' + uiIcon('points', 13) + '</i><span id="scTownL"></span> <span class="sc-goal" id="scGoal"></span></div>' +
-    ['Me', 'Foe'].map((w) => `<div class="sc-prog ${w.toLowerCase()}"><div class="sc-track"><i id="scT${w}Fill"></i></div><b class="${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b></div>`).join('') + '</div>';
+  // Bene 23.12.2026: no captions; the points are the big numbers running towards the cup in the middle, the house symbol is the middle of the house bar
+  const line = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+  const CUP = line('M8 4h8v5.5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.6 3.8 4.9M16 6h3.5c0 3-1.5 4.6-3.8 4.9M12 13.500v3.500M8.500 20h7M10 20l.500-3h3l.500 3'), HOUSE_IC = line('M3 11.500L12 4l9 7.500M5.500 10v10h13V10M10 20v-5h4v5');
+  const num = (w) => `<b class="sc-num ${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b>`, track = (w) => `<div class="sc-track ${w.toLowerCase()}"><i id="scT${w}Fill"></i></div>`;
+  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div>' +
+    '<div class="sc-town" id="scTown">' + num('Me') + track('Me') + '<span class="sc-cup">' + CUP + '<i id="scWarn" aria-hidden="true">!</i></span>' + track('Foe') + num('Foe') + '</div>' +
+    '<div class="sc-houses" id="scHouses" hidden><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="foe" id="scHBFoe"></i><span class="sc-house" id="scHouse">' + HOUSE_IC + '</span></div><b class="foe" id="scHFoe"></b></div>' +
+    '<div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>'; // the 20 s ticker: the houses are paid at every tick
   score.append(score.querySelector("#scTick")); // the 20 s ticker stays at the bottom of the box
   (document.getElementById('hud') || document.body).append(score);
+  sizable(score, { ox: 0.5, oy: 0 }, 'u2:score'); // the player can make it bigger or smaller; it stays at the top centre, there is no move grip (Bene 23.12.2026)
   c.addEventListener('click', (e) => { const rb = ui2Active() && e.target.closest('.rbox'); if (rb && !e.target.closest('.rqs')) { const bt = rb.querySelector('.rqs'); if (bt && !bt.disabled && !bt.hidden) bt.click(); return; } const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
   // oil and microchips sit in the same panel as the money (the row `#oilbox` above it), smaller
   window.addEventListener('resize', layout);
@@ -172,7 +178,7 @@ function names(rt) {
     const dot = document.createElement('i'); dot.className = 'dot ' + (r.online ? 'on' : 'off'); dot.title = r.online ? t.online : t.offline; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', dot.title);
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; nm.title = r.name;
     el.append(dot);
-    if (r.fac && FACTIONS[r.fac]) { const f = document.createElement('span'); f.className = 'fac'; f.style.color = FACTIONS[r.fac].color; f.dataset.fac = r.fac; f.title = FACTIONS[r.fac][rt.lang === 'en' ? 'en' : 'de'].name; f.innerHTML = logoSvg(r.fac); el.append(f); }
+    if (r.fac && FACTIONS[r.fac]) { const f = document.createElement('span'); f.className = 'fac'; f.style.color = r.fac === 'cartel' ? '#e4e6ea' : `color-mix(in srgb, ${FACTIONS[r.fac].color} 82%, #fff)`; /* the cartel's own colour is black: light on the dark box */ f.dataset.fac = r.fac; f.title = FACTIONS[r.fac][rt.lang === 'en' ? 'en' : 'de'].name; f.innerHTML = logoSvg(r.fac); el.append(f); }
     el.append(nm);
     if (r.bonus) { const b = document.createElement('span'); b.className = 'bonus'; b.textContent = t.bonus; b.title = t.bonusTip; el.append(b); }
   }
@@ -218,10 +224,14 @@ export function update(rt) {
   sb.hidden = rt.screen !== 'play' && rt.screen !== 'spect'; sb.classList.toggle('urgent', sc.urgent);
   setText('scTime', sc.time); document.getElementById('scTime').title = sc.timeAria;
   // the town points: the holder's number glows, and every point earned floats up as a +1 (the score box is the one place where the player sees that the town pays)
-  const hs = document.getElementById('scHouses'); hs.hidden = !sc.hasHouses; hs.title = sc.housesTip; setText('scHL', sc.housesL); setText('scHMe', String(sc.hMe)); setText('scHNone', String(sc.hNone)); setText('scHFoe', String(sc.hFoe));
-  { const tot = Math.max(1, sc.hMe + sc.hNone + sc.hFoe); for (const [id, v] of [['scHBMe', sc.hMe], ['scHBNone', sc.hNone], ['scHBFoe', sc.hFoe]]) document.getElementById(id).style.flexGrow = String(v); document.getElementById('scHouses').style.setProperty('--tot', String(tot)); } setText('scGoal', '/ ' + sc.target);
-  setText('scTownL', sc.town); setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));
-  const tw = document.getElementById('scTown'); tw.title = sc.contest ? sc.warn : sc.townTip; tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
+  const hs = document.getElementById('scHouses'); hs.hidden = !sc.hasHouses; hs.title = sc.housesTip; setText('scHMe', String(sc.hMe)); setText('scHFoe', String(sc.hFoe));
+  { // the two colours share the whole bar by the houses held; the house symbol rides on the border between them (Bene 23.12.2026)
+    const sum = sc.hMe + sc.hFoe, me = sum ? sc.hMe / sum : 0.5;
+    for (const [id, v] of [['scHBMe', me], ['scHBFoe', 1 - me]]) document.getElementById(id).style.flexGrow = String(v);
+    const hs2 = document.getElementById('scHouses'); hs2.dataset.none = sum ? '' : '1';
+    document.getElementById('scHouse').style.left = 'clamp(14px, ' + (me * 100).toFixed(2) + '%, calc(100% - 14px))'; }
+  setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));
+  const tw = document.getElementById('scTown'); tw.title = (sc.contest ? sc.warn : sc.townTip) + ' (' + sc.target + ')'; tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
   if (lastTown) for (const [id, v, p] of [['scTMe', sc.tMe, lastTown[0]], ['scTFoe', sc.tFoe, lastTown[1]]]) if (v > p && v - p <= 5) { const el = document.createElement('i'); el.className = 'plus'; el.textContent = '+' + (v - p); document.getElementById(id).append(el); setTimeout(() => el.remove(), 1100); }
   lastTown = [sc.tMe, sc.tFoe];
   for (const [id, v] of [['scTMeFill', sc.tMe], ['scTFoeFill', sc.tFoe]]) document.getElementById(id).style.width = Math.min(100, (100 * v) / sc.target).toFixed(1) + '%';

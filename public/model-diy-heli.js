@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { buildCockpit } from './model-cockpit.js';
 import { parts, PAL } from './model-parts.js';
 import { pivotGroup } from './model-tank.js';
+import * as KIT from './model-kit.js';
+import { buildSoldier } from './model-soldier.js';
 
 const Z = 26; // flying height (as the Cobra: the wreck and the flight height of render3d.js rely on it)
 const RX = -3.5, RZ = 22.8, R = 15; // main rotor: x of the mast, height of the hub, radius
@@ -102,6 +104,35 @@ export function buildDiyHeli({ g, mat, S, sh }) {
     tube([-33.2, 0, 10.0], [-34.2, 0, 9.0], 0.5, M); // tail skid stub
   });
   P.flush(g, mat);
+  KIT.detail(g, mat, S, 0, 'dhe-detail', sh, (p) => p.at(0, 0, 0, Z, () => {
+    // weld clamps where the tubes meet, hose clamps, diamond plate
+    for (const x of [-9, -3, 3, 9.5]) for (const s of [-1, 1]) p.tube([x - 0.45, s * 4.2, 5], [x + 0.45, s * 4.2, 5], 0.68, 0.68, '#6a5a44', 10);
+    for (const s of [-1, 1]) for (const x of [-6.5, 6.5]) { p.tube([x, s * 4.85, 1], [x, s * 4.75, 1.9], 0.68, 0.68, KIT.STEEL, 10); KIT.boltRing(p, x, s * 5.5, 0.4, 0.3, 4, s, KIT.STEEL, 0.14); }
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) p.tube([2.2 + i * 1.2, -2 + j * 1.35, 4.92], [2.7 + i * 1.2, -1.7 + j * 1.35 - (i % 2) * 0.5, 4.92], 0.13, 0.13, KIT.STEEL, 4);
+    // engine: cooling fins, spark plug leads, fuel line, belt
+    for (let z = 6; z < 10.8; z += 0.75) p.box(-6.6, 0, 5.4, 6, z, 0.18, '#22282b');
+    for (const s of [-1, 1]) {
+      for (let z = 7.3; z < 10; z += 0.55) p.disc(-6.6, s * 4.8, z, 0.2, 1.35, KIT.STEEL_D, 12);
+      p.tube([-6.6, s * 4.8, 10.2], [-6.6, s * 4.8, 10.9], 0.3, 0.2, '#d9d4c4', 8); p.tube([-6.6, s * 4.8, 10.9], [-4.6, s * 1.6, 11.6], 0.14, 0.14, KIT.RED, 5); p.tube([-4.6, s * 1.6, 11.6], [-4, 0, 9.4], 0.14, 0.14, KIT.RED, 5);
+      for (let i = 0; i < 6; i++) p.tube([-10.2 - i * 0.4, s * 5.4, 7.55 - i * 0.36], [-10.35 - i * 0.4, s * 5.4, 7.4 - i * 0.36], 0.9, 0.9, '#8a6a3c', 8); // wrapped exhaust
+    }
+    p.tube([-2, -4.9, 9.4], [-3.6, -1.6, 9.8], 0.16, 0.16, '#c9a23c', 6); p.tube([-3.6, -1.6, 9.8], [-3.6, 0, 9.3], 0.16, 0.16, '#c9a23c', 6);
+    p.disc(RX, 0, 12.0, 1.0, 2.4, '#1c1c1c', 18); KIT.boltRing(p, RX, 0, 12.5, 1.4, 6, 1, KIT.STEEL, 0.2);
+    // jerry cans with their pressed crosses, rope coil, tool roll
+    KIT.jerrycan(p, -2, -6.3, 5.4, 0, '#5b6146', 0.8); KIT.jerrycan(p, 3.4, -5.9, 5.4, 0, '#a99a6a', 0.7);
+    KIT.ammoCan(p, 4, 5.4, 8.6, 0.1); KIT.ammoCan(p, 0.8, 5.4, 8.6, -0.15, '#6b4a2a');
+    KIT.tarp(p, [-9.6, -3.6, 12.2], [-9.6, 3.6, 12.2], 1.1, '#8c8663');
+    // landing lamp, mirrors, pitot wire, tail light and prayer ribbons
+    KIT.headlight(p, 11.4, -4.4, 5.8, 1.1, '#2f3436', true);
+    p.tube([9.5, 4.2, 5], [10.4, 6.2, 11.6], 0.18, 0.18, KIT.STEEL_D, 6); p.bev(10.5, 6.5, 0.6, 1.8, 11.4, 1.8, KIT.STEEL_D, 0.2); p.box(10.18, 6.5, 0.08, 1.4, 11.6, 1.4, '#9db4bd');
+    p.tube([13, -5, 3], [13.6, -5, 5.4], 0.12, 0.12, KIT.STEEL, 5);
+    for (let i = 0; i < 5; i++) p.hull([[-33.6 - i * 0.2, -0.05, 9.4 - i * 0.55], [-34.6 - i * 0.2, 0.05, 9.2 - i * 0.55], [-34.2 - i * 0.2, 0, 8.6 - i * 0.55]], i % 2 ? A : '#d8cdb0');
+    KIT.antenna(p, -12, 0, 10.8, 9, -0.35);
+    // rivets along the fin, chipped paint
+    KIT.rivets(p, [-28, 0.25, 11.2], [-29.6, 0.25, 17], 8, [0, 1, 0], '#2f3436', 0.16); KIT.rivets(p, [-32.6, 0.25, 11.2], [-32.4, 0.25, 17], 8, [0, 1, 0], '#2f3436', 0.16);
+    KIT.chips(p, 'side', -32.5, -28, 11, 17, 0.27, 8, [KIT.RUST, '#d8cdb0'], 51, 0.6);
+    KIT.chips(p, 'side', -8.6, -4.6, 6, 10.4, 2.83, 8, [KIT.RUST, '#5a3823'], 57, 0.6);
+  }));
 
   // ---- the pilot: seated, hands on the stick and the lever; separate group so that the wreck drops him ----
   const pg = new THREE.Group();
@@ -109,33 +140,14 @@ export function buildDiyHeli({ g, mat, S, sh }) {
   g.add(pg);
   const q = parts(S);
   q.at(0, 0, 0, Z, () => {
-    const hip = [0.8, 0, 7.4];
-    q.bev(hip[0] - 0.1, 0, 3.0, 4.2, 7.2, 6.8, SHIRT, 0.7); // torso
-    q.bev(hip[0] - 0.1, 0, 2.6, 4.0, 7.0, 1.4, JEANS, 0.4); // belt line
-    q.tube([hip[0], 0, 13.8], [hip[0], 0, 14.6], 0.8, 0.7, SKIN, 6); // neck
-    q.bev(hip[0] + 0.5, 0, 3.4, 3.4, 14.3, 3.3, SKIN, 1.0); // head
-    q.bev(hip[0] + 0.2, 0, 3.8, 3.8, 16.4, 1.5, HELM, 0.6); // thick dark hair under the beret
-    q.bev(hip[0] - 0.4, 0, 3.4, 3.8, 14.8, 2.4, HELM, 0.8); // curls at the back
-    q.bev(hip[0] + 1.9, 0, 1.6, 3.0, 14.2, 1.7, HELM, 0.5); // full beard
-    q.box(hip[0] + 2.4, 0, 0.5, 2.2, 15.6, 0.5, HELM); // moustache
-    for (const s of [-1, 1]) q.box(hip[0] + 2.3, s * 0.9, 0.5, 0.7, 16.3, 0.5, GLASS); // eyes
-    q.bev(hip[0] + 0.1, 0.2, 4.6, 4.8, 17.2, 1.3, BERET, 0.5); // black beret, wide and flat, pushed back
-    q.box(hip[0] + 2.5, 0, 0.5, 0.7, 17.6, 0.7, STAR); q.box(hip[0] + 2.6, 0, 0.3, 0.3, 17.6, 0.3, GOLD); // small star badge
-    for (const s of [-1, 1]) q.bev(hip[0] - 0.1, s * 1.65, 3.3, 2.0, 7.3, 6.0, JACKET, 0.4); // open olive field jacket, two halves
-    for (const s of [-1, 1]) {
-      q.tube([hip[0], s * 2.2, 12.5], [hip[0] + 2.2, s * 2.5, 10.8], 0.85, 0.7, JACKET, 6); // upper arm
-    }
-    q.tube([hip[0] + 2.2, 2.5, 10.8], [5.2, 0.5, 11.6], 0.62, 0.55, SKIN, 6); // right forearm to the stick
-    q.tube([hip[0] + 2.2, -2.5, 10.8], [1.9, -3.2, 9.6], 0.62, 0.55, SKIN, 6); // left forearm to the lever
-    q.tube([4.5, 0, 5.2], [5.2, 0.4, 11.4], 0.28, 0.28, K, 6); q.box(5.2, 0.4, 0.8, 0.8, 11.0, 0.9, K); // cyclic stick and grip
-    q.tube([1.9, -3.5, 6.4], [1.9, -3.2, 9.5], 0.22, 0.22, K, 6); // collective lever
-    for (const s of [-1, 1]) {
-      const knee = [6.4, s * 1.5, 8.8], ank = [8.2, s * 1.5, 6.4];
-      q.tube([hip[0] + 0.4, s * 1.3, 8.4], knee, 1.15, 1.0, JEANS, 6); // thigh
-      q.tube(knee, ank, 0.95, 0.8, JEANS, 6); // shin
-      q.bev(ank[0] + 0.9, s * 1.5, 3.6, 1.9, 5.5, 1.5, BOOT, 0.35); // boot
-    }
+    q.tube([4.5, 0, 5.2], [5.2, 0.4, 11.4], 0.28, 0.28, K, 8); q.box(5.2, 0.4, 0.8, 0.8, 11.0, 0.9, K); // cyclic stick and grip
+    q.tube([1.9, -3.5, 6.4], [1.9, -3.2, 9.5], 0.22, 0.22, K, 8); // collective lever
+    q.bev(0.7, 0, 3.6, 4.4, 5.2, 1.4, '#4a3a26', 0.35); q.bev(-1.2, 0, 1.0, 4.2, 6.4, 7.0, '#4a3a26', 0.35); // the seat and its back
+    for (const s of [-1, 1]) q.tube([-1.2, s * 1.9, 5.0], [-1.2, s * 1.9, 13.2], 0.3, 0.3, M, 8);
   });
+  const man = new THREE.Group(); man.position.set(0.8 * S, (Z - 1) * S, 0); pg.add(man);
+  const d = buildSoldier({ g: man, mat, S, sh, armed: false, weapon: 'pil', grip: [[4.4, 0.4, 12.0], [1.1, -3.2, 10.6]] });
+  for (const l of d.legs) { l.hip.rotation.set(0, 0, 1.8); l.knee.rotation.z = -1.05; l.foot.rotation.set(0, 0, -0.75); } // sitting, feet on the plate
   q.flush(pg, mat);
 
   // ---- minigun: six barrels on a spinning shaft; `gun` tips, `spin` turns (as the Mosquito's) ----

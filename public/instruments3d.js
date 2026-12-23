@@ -98,11 +98,11 @@ export function drawMoneyFace(ctx, cw, ch, value, lang = 'de', opts = {}) {
   const off = moneyOff;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.restore();
   g.save(); g.scale(cw / w, ch / h);
-  bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.fillStyle = ui('#021019'); g.fill();
+  bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.fillStyle = '#0f1011'; g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(79,230,255,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
   drawSegments(off.g, MW, MH, value, opts); g.globalCompositeOperation = 'lighten'; g.drawImage(off.c, 0, 0); g.restore();
-  g.strokeStyle = ui('#2cc4e6'); g.lineWidth = 3; g.lineJoin = 'miter'; g.lineCap = 'round';
-  g.save(); g.shadowColor = ui('#2cc4e6'); g.shadowBlur = 8; bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.stroke(); g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 3; g.lineJoin = 'miter'; g.lineCap = 'round'; // neutral frame, no glow (Bene 23.12.2026)
+  bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.stroke();
   g.lineWidth = 2; cornerMarks(g, 0, 0, w, h, 16);
   g.restore();
 }

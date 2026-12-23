@@ -2,6 +2,7 @@
 // aegis12 Terra Firma watches the atom test, aegis13 the ramp goes down, aegis14 three men raise their flag in the rubble, krasny12 the flag over the burning town, cartel16 a Hoodlum lies on the money, cartel17 the boss at the microphone after the shot, cartel18 the smuggler at the bow of the great steamer, cartel19 the slap on the stage, cartel20 the bronze giant with the Uzi, cartel21 the smuggler without trousers in the desert, freedom13 the Guerrillero in front of the tanks.
 // Homages: own town, own flags, no real people. The buttons of the menu cover the middle: what matters stands in the margins.
 import { LOGO } from '/faction-logos.js';
+import { addRoles, roleOf, torsoBase, TF_HOLD, TF_GUNS, SKIN as TF_SKIN, SKIN_D as TF_SKIN_D, SKIN_L as TF_SKIN_L } from '/model-tf.js';
 const A = window.__api, { THREE, V, R } = A, H = window.__hero;
 const { put, soldier, fire, light, sunI, arm, hand } = H, SC = window.SCENES;
 const { buildHq, parts, hqMatFor, M, mushroom, ring, wave } = window.__site;
@@ -23,7 +24,8 @@ const bend = (m, { hips = [0, 0], knees = [0, 0], feet = [0, 0], out = 0, lean =
 const lay = (m, p, up, face) => { const y = up.clone().normalize(), x = face.clone().addScaledVector(y, -face.dot(y)).normalize(), z = x.clone().cross(y); m.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); m.group.position.copy(p); m.group.updateMatrixWorld(true); return m; };
 const noGun = (m) => { m.dyn.wg?.scale.setScalar(0.0001); return m; };
 /** Another colour of skin: only what has the hue of the game's skin tone. */
-const skin = (m, col) => { const s = new THREE.Color('#c9a07e'), c = new THREE.Color(col), near = (r, g, b) => r > 0.05 && Math.abs(g / r - s.g / s.r) < 0.035 && Math.abs(b / r - s.b / s.r) < 0.035; let n = 0;
+const skin = (m, col) => { const S = [TF_SKIN, TF_SKIN_D, TF_SKIN_L, '#c9a07e'].map((x) => new THREE.Color(x)), c = new THREE.Color(col), tone = (r, g, b) => r > 0.05 && S.find((s) => Math.abs(g / r - s.g / s.r) < 0.012 && Math.abs(b / r - s.b / s.r) < 0.012); let n = 0, s = S[0];
+  const near = (r, g, b) => { const t = tone(r, g, b); if (t) s = t; return !!t; };
   m.group.traverse((o) => { const a = o.isMesh && o.geometry.attributes.color; if (!a) { if (o.isMesh && o.material.color && near(o.material.color.r, o.material.color.g, o.material.color.b)) { const k = o.material.color.r / s.r; o.material = o.material.clone(); o.material.color.setRGB(c.r * k, c.g * k, c.b * k); n++; } return; }
     const geo = o.geometry.clone(), q = geo.attributes.color; for (let i = 0; i < q.count; i++) if (near(q.getX(i), q.getY(i), q.getZ(i))) { const k = q.getX(i) / s.r; q.setXYZ(i, c.r * k, c.g * k, c.b * k); n++; } o.geometry = geo; });
   if (!n) throw new Error('no skin found'); return m; };
@@ -39,6 +41,9 @@ const dress = (m, map) => { const L = Object.entries(map).map(([k, v]) => [new T
 const on = (m, up, x, y, z, w, h, d, col, rz = 0) => { const U = m.dyn.S, q = new THREE.Mesh(new THREE.BoxGeometry(w * U, h * U, d * U), new THREE.MeshLambertMaterial({ color: col })); q.position.set(x * U, y * U, z * U); q.rotation.z = rz; q.castShadow = q.receiveShadow = true; (up.isObject3D ? up : up ? m.dyn.up : m.dyn.hd).children[0].add(q); return q; }; // a part in the measures of model-soldier.js: on the chest (true), the head (false) or a joint
 // takes parts away: the vertices of one joint that pass the test (the figure is drawn as one skinned mesh, its joints are the bones)
 const cut = (m, joint, test, to) => { const U = m.dyn.S, mine = new Set(), c = new THREE.Color(); joint.traverse((o) => mine.add(o)); let n = 0; m.group.traverse((o) => { if (!o.isSkinnedMesh) return; const id = new Set(o.userData.parts.map((p, i) => mine.has(p) ? i : -1)), g = o.geometry.clone(), p = g.attributes.position, q = g.attributes.color, si = g.attributes.skinIndex; for (let i = 0; i < p.count; i++) if (id.has(si.getX(i)) && test(p.getY(i) / U, q && c.setRGB(q.getX(i), q.getY(i), q.getZ(i)).getHexString())) { p.setXYZ(i, to[0] * U, to[1] * U, to[2] * U); n++; } o.geometry = g; }); if (!n) throw new Error('nothing to cut'); };
+
+/** A man of the game in other clothes: his own role with some of its parts swapped, under his own name so that no other picture gets them. */
+const variant = (name, base, over) => { addRoles({ [name]: { ...roleOf(base), ...over } }); TF_HOLD[name] = TF_HOLD[base]; TF_GUNS[name] = TF_GUNS[base]; return name; };
 
 /* ---------- cloth with a sign ---------- */
 const pics = {}; for (const f of ['aegis', 'cartel', 'krasny']) { const im = new Image(); im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" color="${{ aegis: '#f2efe2', cartel: '#e8cf8a', krasny: '#f0c22e' }[f]}">${LOGO[f]}</svg>`); await im.decode(); pics[f] = im; }
@@ -249,7 +254,7 @@ SC.cartel19 = () => { fac('#3b3b44');
   const face = (m) => m.dyn.hd.localToWorld(V(0, 1.2 * m.dyn.S, 0)), who = (w2, a, u, v, d, o, ar = []) => { const m = noGun(soldier(scene, 0, 14, a, w2, { s: 13, ...IDLE })); bend(m, { sink: 8.3, ...o }); m.group.position.add(pt(u, v, d).sub(face(m))); m.group.updateMatrixWorld(true); ar.forEach((q, i) => q && arm(m, i, ...q)); m.group.updateMatrixWorld(true); return m; };
   const cuffs = (m) => m.dyn.arms.forEach((a) => on(m, a.e, 0, 8.12, a.side * 2.45, 1.16, 0.46, 1.22, '#f1efe8'));
   // an open hand instead of the fist
-  const palm = (m, i) => { const a = m.dyn.arms[i], z = a.side * 2.45, k = '#c9a07e'; cut(m, a.e, (y, c) => '#' + c === k, [0, 8.3, z]);
+  const palm = (m, i) => { const a = m.dyn.arms[i], z = a.side * 2.45, k = TF_SKIN; cut(m, a.e, (y, c) => '#' + c === k, [0, 8.3, z]);
     on(m, a.e, 0, 7.45, z, 1.45, 1.5, 0.55, k); for (let f = 0; f < 4; f++) { const x = -0.54 + f * 0.36, l = [1.1, 1.35, 1.45, 1.25][f]; on(m, a.e, x + (f - 1.5) * 0.07, 6.75 - l / 2, z - a.side * 0.05, 0.31, l, 0.4, k, (f - 1.5) * 0.09); } on(m, a.e, 1.0, 7.2, z - a.side * 0.1, 0.36, 1.25, 0.42, k, 0.55); };
   const suit = (m, x) => { on(m, true, x, 12.1, 0, 0.6, 4.4, 2.1, '#f1efe8', 0.02); on(m, true, 0.02, 14.8, 0, 1.75, 0.95, 2.1, '#f1efe8', 0.06); for (const s of [-1, 1]) { const q = on(m, true, 1.02, 14.62, s * 0.62, 0.62, 1.0, 1.0, '#f1efe8', 0.12); q.rotation.x = s * 0.55; } }; // shirt front and collar
   const curls = (m, x, y, w, h, d, col) => { const U = m.dyn.S, q = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ color: col, flatShading: true })); q.scale.set(w * U, h * U, d * U); q.position.set(x * U, y * U, 0); q.castShadow = q.receiveShadow = true; m.dyn.hd.children[0].add(q); };
@@ -260,8 +265,8 @@ SC.cartel19 = () => { fac('#3b3b44');
   cut(host, host.dyn.hd, (y, c) => c === '1b140f' && (y > 16.92 || Math.abs(y - 16.7) < 0.01), [0.2, 17.2, 0]); // short curls instead of the side parting
   suit(host, 1.6); on(host, true, 2.15, 13.9, 0, 0.5, 0.75, 1.7, '#0b0b0d'); on(host, true, 2.25, 13.9, 0, 0.5, 0.45, 0.5, '#24242a');
   // the Sicario without his vest, a black tie on the white shirt
-  const sic = who('sic', 2.3, 0.535, 0.375, 3.05, { lean: 0.2, nod: 0.02, turn: -1.72, twist: 0.05 }, [[[0.95, -0.5, 0.15], [0.98, -0.14, 0.05]], [[-0.5, -0.6, -0.65], [-0.4, -0.75, -0.55]]]);
-  dress(sic, { '#2c3036': null, '#1b1e22': null, '#3a3f46': null, '#3b3b44': null, '#d9b441': null, '#ecebe4': null }); cuffs(sic); palm(sic, 0);
+  const sic = who(variant('sic19', 'sic', { armband: false, chest: (b, sh, R) => torsoBase(b, R) }), 2.3, 0.535, 0.375, 3.05, { lean: 0.2, nod: 0.02, turn: -1.72, twist: 0.05 }, [[[0.95, -0.5, 0.15], [0.98, -0.14, 0.05]], [[-0.5, -0.6, -0.65], [-0.4, -0.75, -0.55]]]);
+  cuffs(sic); palm(sic, 0);
   { // cropped hair down to the neck
     const U = sic.dyn.S, q = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.86, 1.5, 8), new THREE.MeshLambertMaterial({ color: '#17120f', flatShading: true })); q.rotation.y = Math.PI / 8; q.scale.setScalar(U); const k = new THREE.Group(); k.scale.set(0.86, 1, 1.32); k.position.set(-0.28 * U, 16.62 * U, 0); k.add(q); sic.dyn.hd.children[0].add(k); }
   suit(sic, 1.75); on(sic, true, 2.12, 11.9, 0, 0.3, 4.2, 0.62, '#1a1a21', 0.02); on(sic, true, 2.12, 14.0, 0, 0.5, 0.62, 0.72, '#22222a');
@@ -339,9 +344,9 @@ SC.cartel21 = () => { fac('#3b3b44');
   const sun = sunI(scene, 4.2, '#ffeccb'); Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 30, bottom: -30, near: 1, far: 140 }); sun.shadow.camera.updateProjectionMatrix();
   A.ground(scene, { base: '#b88a68', dark: '#8f6248', rough: 0.1, size: 900 });
   // the smuggler; M = one metre in the scene (he is 18 units of his model tall, 1.8 m)
-  const m = soldier(scene, 0, 0, 1.78, 'smu', { s: 13, ...IDLE }), U = m.dyn.S, k = U * m.group.scale.x, M = k * 10, SKIN = '#c9a07e', LEG = '#c0906e', GREEN = '#5d7855', GREEN_D = '#526b4b'; noGun(bend(m, { sink: 8.37, out: 0.15, turn: -0.3, nod: -0.02, twist: 0.05 }));
-  dress(m, { '#2b2a2e': LEG, '#554730': null, '#d8d2c0': null, '#3b4a3a': null, '#6fa86a': null, '#444f43': null, '#2f3a2e': null, '#d9b441': null });
-  cut(m, m.dyn.up.children[0].children.find((o) => o.isMesh), (y, c) => c === '6b5a3c', [0, 10, 0]); dress(m, { '#6b5a3c': GREEN });
+  const SKIN = TF_SKIN, LEG = '#bb8c68', smu21 = variant('smu21', 'smu', { armband: false, cloth: '#5d7855', pants: LEG, glove: TF_SKIN, chest: (b, sh, R) => torsoBase(b, R) });
+  const m = soldier(scene, 0, 0, 1.78, smu21, { s: 13, ...IDLE }), U = m.dyn.S, k = U * m.group.scale.x, M = k * 10, GREEN = '#5d7855', GREEN_D = '#526b4b'; noGun(bend(m, { sink: 8.37, out: 0.15, turn: -0.3, nod: -0.02, twist: 0.05 }));
+  for (const l of m.dyn.legs) { const th = l.hip.children[0]?.children.find((o) => o.isMesh); if (th) cut(m, th, (y, c) => parseInt(c.slice(0, 2), 16) < 0x70, [0, 8, l.side * 1.08]); } // no straps on bare thighs
   for (const l of m.dyn.legs) { const z = l.side * 1.08, tube = (r0, r1, h0, h1, col, dx = 0) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r0 * U, r1 * U, (h0 - h1) * U, 11), new THREE.MeshLambertMaterial({ color: col, flatShading: true })); q.position.set(dx * U, (h0 + h1) / 2 * U, z * U); q.castShadow = q.receiveShadow = true; l.knee.children[0].add(q); }; cut(m, l.knee.children[0].children.find((o) => o.isMesh), () => true, [0, 3.5, z]); tube(0.84, 0.92, 5.0, 4.2, LEG, 0.06); on(m, l.knee, 0.78, 4.45, z, 0.4, 0.6, 0.8, '#b98a69'); tube(0.92, 0.98, 4.2, 3.3, LEG, -0.02); tube(0.98, 0.66, 3.3, 1.9, LEG, -0.08); tube(0.74, 0.72, 2.0, 1.2, '#3a3630', -0.08); } // bare legs, dark socks in the boots
   arm(m, 0, [0.5, 0.27, 0.86], [0.56, 0.35, 0.8]); arm(m, 1, [0.12, -1, -0.34], [0.32, -0.95, -0.22]);
   // the silver pistol, in metres: x along the barrel

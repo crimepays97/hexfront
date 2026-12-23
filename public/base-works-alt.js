@@ -1,6 +1,8 @@
 // base-works-alt.js - the weapons factories and airfields of the two factions that do not build them in concrete (Bene 18.12.2026):
 // the Rebels (scrap workshop, sand airstrip) and the Cartel (disguised plant, big camouflaged helipad). Scenery like base-military.js.
 // Units: kit units of the site (x towards the barracks, y sideways, z up); the ground is at 0. Factory 430 x 660, airfield 440 x 1180.
+import { PERF } from './perf.js';
+import { wheel, rebelFactoryDetail, rebelStripDetail, cartelFactoryDetail, cartelPadDetail } from './base-works-detail.js';
 const K = {
   SAND: '#cdb98a', SAND_D: '#b9a173', DIRT: '#9c8461', RUST: '#8d5a3a', RUST_D: '#6e4630', TIN: '#9aa09b', TIN_D: '#7d847f', TARP: '#6f7a4c', TARP_D: '#5a653d',
   WOOD: '#8a6a3c', WOOD_D: '#6d5230', STEEL: '#868f94', STEEL_D: '#4a5257', DARK: '#2b3033', TIRE: '#26292b', DRUM_R: '#9a4630', DRUM_B: '#3f5f7a', DRUM_G: '#5f6f3c',
@@ -9,8 +11,12 @@ const K = {
 };
 
 /** A standing man (about 30 high): legs, body in `col`, head. */
-function man(P, x, y, col, head = K.SKIN) {
-  P.box(x, y, 5, 8, 0, 13, K.DARK); P.box(x, y, 7, 11, 13, 13, col); P.disc(x, y, 26, 6, 7, head, 8);
+function man(P, x, y, col, head = K.SKIN, fx = null) {
+  if (fx?.unit && !PERF.on) { // a real soldier of the faction (base-units.js): the Cartel's goons in suits, the rebels' fighters
+    const cartel = head === 'cartel', list = cartel ? ['sic', 'uzi', 'sic'] : ['gue', 'rsn', 'gue'], n = Math.abs(Math.round(x * 3 + y));
+    fx.unit('man:' + list[n % 3], x, y, ((n % 7) - 3) * 0.4, 2); return;
+  }
+  P.box(x, y, 5, 8, 0, 13, K.DARK); P.box(x, y, 7, 11, 13, 13, col); P.disc(x, y, 26, 6, 7, head === 'cartel' || !head ? K.SKIN : head, 8);
 }
 
 /** A palm: a bent trunk and a crown of fronds. */
@@ -20,10 +26,10 @@ function palm(P, x, y, h = 90) {
 }
 
 /** A barrel or a drum. */
-const drum = (P, x, y, c = K.DRUM_R, h = 17) => { P.disc(x, y, 0, h, 11, c, 8); P.disc(x, y, h, 1.2, 11.5, K.STEEL_D, 8); };
+const drum = (P, x, y, c = K.DRUM_R, h = 17) => { P.disc(x, y, 0, h, 6, c, 10); for (const z of [h * 0.3, h * 0.65]) P.disc(x, y, z, 1, 6.5, K.STEEL_D, 10); P.disc(x, y, h, 1, 5.4, K.STEEL_D, 10); };
 
 /** A stack of tyres. */
-const tyres = (P, x, y, n = 4) => { for (let i = 0; i < n; i++) P.disc(x + (i % 2) * 1.5, y, i * 7, 7, 22, K.TIRE, 10); };
+const tyres = (P, x, y, n = 4) => { for (let i = 0; i < n; i++) { P.disc(x + (i % 2) * 1.5, y, i * 6.4, 6, 10, K.TIRE, 12); P.disc(x + (i % 2) * 1.5, y, i * 6.4 + 6, 0.4, 4.4, K.DARK, 8); } };
 
 /** A tarp or a net: a low pitched sheet over the rectangle w x l at height h (ridge a little higher). */
 function sheet(P, x, y, w, l, h, rise, col) {
@@ -46,7 +52,7 @@ function duster(P, x, y, body, tarp = false) {
   if (tarp) P.box(x + 2, y + 34, 15, 38, 32.4, 1.4, K.TARP);
   for (const s of [-1, 1]) P.tube([x + 2, y + s * 7, 22], [x + 2, y + s * 38, 30], 1.6, 1.6, K.STEEL_D, 4); // wing struts
   P.box(x - 38, y, 8, 44, 22, 2, K.CREAM); P.box(x - 38, y, 2, 2, 22, 22, body); // tail plane and fin
-  for (const s of [-1, 1]) { P.tube([x + 10, y + s * 6, 14], [x + 10, y + s * 8, 4], 1.6, 1.6, K.STEEL_D, 4); P.disc(x + 10, y + s * 8 - 2, 2, 4, 10, K.TIRE, 8); } // wheels
+  for (const s of [-1, 1]) { P.tube([x + 10, y + s * 6, 14], [x + 10, y + s * 8, 4], 1.6, 1.6, K.STEEL_D, 4); wheel(P, x + 10, y + s * 8, 5, 3); } // wheels
   P.bev(x - 3, y, 14, 9, 25, 7, K.GLASS, 2);
 }
 
@@ -74,10 +80,12 @@ export function buildRebelFactory({ P, g, A, tm, mat, fx }) {
   sheet(P, -60, -190, 40, 200, 44, 8, K.TARP_D);
   P.box(-62, 60, 80, 6, 46, 14, K.RUST); // a patch of other tin on the roof
   // a welded-together fighting vehicle on blocks (a technical being armoured), another one half built
-  P.at(0, 0, 0, 0, () => {
+  const real = PERF.on ? null : fx.unit;
+  if (real) { real('tec', 80, -190, 0.04, 3); real('plz', 90, 40, -0.05, 3); }
+  else P.at(0, 0, 0, 0, () => {
     for (const [x, y, a] of [[80, -190, 1], [90, 40, 0]]) {
       P.box(x, y, 64, 34, 8, 10, a ? K.OLIVE_D : K.RUST_D); P.box(x - 10, y, 30, 30, 18, 12, K.TIN); // chassis and cab
-      for (const sx of [-22, 22]) for (const sy of [-17, 17]) { P.disc(x + sx, y + sy - 3, 2, 6, 16, K.TIRE, 8); }
+      for (const sx of [-22, 22]) for (const sy of [-17, 17]) wheel(P, x + sx, y + sy, 8, 6);
       if (a) { P.tube([x + 4, y, 36], [x + 44, y, 36], 2.4, 2.2, K.STEEL_D); P.box(x - 14, y, 14, 14, 30, 8, K.STEEL); } // a machine gun on a post, a gun shield
       else P.box(x + 8, y, 36, 28, 18, 4, K.TIN_D); // a plate waiting to be bolted on
     }
@@ -96,9 +104,10 @@ export function buildRebelFactory({ P, g, A, tm, mat, fx }) {
   // welding sparks and a work lamp
   fx.blink(80, -190, 22, '#9fd6ff', tm); fx.blink(92, 40, 24, '#9fd6ff', tm + 1.3); fx.blink(-110, -190, 56, '#ffcf6a', tm + 2.1);
   // the crew: six men, one in team colour
-  man(P, 120, -140, A); man(P, 104, -150, K.OLIVE); man(P, 100, 70, K.RUST); man(P, 126, 20, K.OLIVE_D); man(P, 70, 200, K.TARP); man(P, 40, -296, K.RUST_D);
+  man(P, 120, -140, A, undefined, fx); man(P, 104, -150, K.OLIVE, undefined, fx); man(P, 100, 70, K.RUST, undefined, fx); man(P, 126, 20, K.OLIVE_D, undefined, fx); man(P, 70, 200, K.TARP, undefined, fx); man(P, 40, -296, K.RUST_D, undefined, fx);
   // flag on a pole of two pipes
   P.tube([-200, -300, 0], [-200, -300, 118], 3, 3, K.STEEL_D, 4); fx.flag(-200, -300, 108, 44, 26, 0, tm);
+  if (!PERF.on) rebelFactoryDetail(P, A, fx);
   P.flush(g, mat);
 }
 
@@ -127,14 +136,16 @@ export function buildRebelAirstrip({ P, g, A, tm, mat, fx }) {
   for (const [x, y] of [[100, 420], [128, 420], [100, 448], [128, 448]]) P.tube([x, y, 0], [x, y, 70], 3, 3, K.WOOD, 4);
   P.box(114, 434, 40, 40, 70, 3, K.WOOD_D); for (const s of [-1, 1]) { P.box(114 + s * 18, 434, 3, 40, 73, 9, K.SAND_D); P.box(114, 434 + s * 18, 40, 3, 73, 9, K.SAND_D); }
   P.tube([114, 434, 70], [114, 434, 130], 2.4, 1.6, K.STEEL_D, 4); fx.blink(114, 434, 132, '#ff3b2a', tm);
-  man(P, 114, 434, A); P.at(0, 0, 0, 73, () => {});
+  man(P, 114, 434, A, undefined, fx); P.at(0, 0, 0, 73, () => {});
   P.tube([-30, 560, 0], [-30, 560, 80], 2.4, 2.4, K.STEEL_D, 4); fx.flag(-30, 560, 74, 36, 12, 0, tm + 1.2);
   // the ground crew: seven men and a pickup that tows
-  man(P, 90, -330, K.RUST); man(P, 94, -140, K.OLIVE_D); man(P, 80, 0, A); man(P, 36, -190, K.TARP); man(P, 150, 210, K.RUST_D); man(P, 20, 70, K.OLIVE); man(P, 176, 300, K.CAMO);
-  P.box(-10, 150, 50, 24, 4, 10, K.RUST_D); P.box(-10, 148, 26, 24, 14, 10, K.TIN); for (const sx of [-24, 6]) for (const sy of [-14, 12]) P.disc(sx - 4, 150 + sy, 0, 7, 14, K.TIRE, 8);
+  man(P, 90, -330, K.RUST, undefined, fx); man(P, 94, -140, K.OLIVE_D, undefined, fx); man(P, 80, 0, A, undefined, fx); man(P, 36, -190, K.TARP, undefined, fx); man(P, 150, 210, K.RUST_D, undefined, fx); man(P, 20, 70, K.OLIVE, undefined, fx); man(P, 176, 300, K.CAMO, undefined, fx);
+  if (fx.unit && !PERF.on) fx.unit('tec', -10, 150, 0.1, 2.4);
+  else { P.box(-10, 150, 50, 24, 4, 10, K.RUST_D); P.box(-10, 148, 26, 24, 14, 10, K.TIN); for (const sx of [-24, 6]) for (const sy of [-14, 12]) P.disc(sx - 4, 150 + sy, 0, 7, 14, K.TIRE, 8); }
   // sandbag ring and a mounted gun against air raids
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; if (i % 4 !== 1) P.box(180 + Math.cos(a) * 20, -420 + Math.sin(a) * 20, 12, 8, 0, 9, K.SAND_D); }
   P.tube([180, -420, 14], [210, -420, 30], 2.4, 2, K.STEEL_D, 6);
+  if (!PERF.on) rebelStripDetail(P, A, fx);
   P.flush(g, mat);
 }
 
@@ -158,12 +169,14 @@ export function buildCartelFactory({ P, g, A, tm, mat, fx }) {
   for (let i = 0; i < 6; i++) for (const z of [3, 25]) P.box(-190, -300 + i * 52, 22, 48, z, 22, cc[(i + (z > 3 ? 2 : 0)) % 5]);
   for (let i = 0; i < 3; i++) P.box(150 + i * 26, 296, 22, 48, 3, 22, cc[(i + 1) % 5]);
   // the line of armoured pickups: trucks with welded plates and roof guns, the thing they actually build here
-  P.at(0, 0, 0, 3, () => {
+  const real = PERF.on ? null : fx.unit;
+  if (real) for (let i = 0; i < 5; i++) real('nar', 40, -250 + i * 62, 0.03 * (i - 2), 2.6);
+  else P.at(0, 0, 0, 3, () => {
     for (let i = 0; i < 5; i++) {
       const y = -250 + i * 62, x = 40;
       P.bev(x, y, 62, 28, 6, 14, i % 2 ? K.CREAM : K.CAMO, 4); P.bev(x - 10, y, 28, 26, 20, 12, i % 2 ? K.CAMO : K.CREAM, 3);
       P.box(x + 4, y, 36, 26, 20, 3, K.STEEL); // a plate over the bed
-      for (const sx of [-20, 20]) for (const sy of [-16, 16]) P.disc(x + sx, y + sy - 3, 0, 6, 16, K.TIRE, 8);
+      for (const sx of [-20, 20]) for (const sy of [-16, 16]) wheel(P, x + sx, y + sy, 8, 6);
       if (i % 2 === 0) { P.tube([x + 4, y, 34], [x + 34, y, 36], 2.4, 2, K.STEEL_D, 6); P.box(x - 4, y, 10, 10, 30, 6, K.DARK); } // roof gun
     }
   });
@@ -171,13 +184,15 @@ export function buildCartelFactory({ P, g, A, tm, mat, fx }) {
   for (const [x, y] of [[100, 40], [190, 40], [100, 160], [190, 160]]) P.tube([x, y, 3], [x, y, 70], 3, 3, K.WOOD, 4);
   sheet(P, 145, 100, 100, 150, 66, 14, K.CAMO); sheet(P, 145, 100, 96, 146, 70, 10, K.CAMO_D);
   for (const [x, y] of [[125, 70], [165, 130], [140, 110]]) P.box(x, y, 28, 36, 84, 1.2, K.CAMO_S);
-  P.at(0, 0, 0, 3, () => { P.bev(145, 100, 64, 28, 6, 16, K.CAMO_D, 4); P.bev(135, 100, 26, 24, 22, 10, K.CAMO, 3); }); // an unfinished vehicle under it
+  if (real) real('nar', 145, 100, 0.2, 2.6);
+  else P.at(0, 0, 0, 3, () => { P.bev(145, 100, 64, 28, 6, 16, K.CAMO_D, 4); P.bev(135, 100, 26, 24, 22, 10, K.CAMO, 3); }); // an unfinished vehicle under it
   // palms, a guarded gate, goons in white suits
   for (const [x, y] of [[-200, -330], [200, -320], [-200, 330], [200, 330], [10, -320], [10, 320]]) palm(P, x, y, 80 + ((x + y) % 24));
   P.box(190, -150, 6, 6, 3, 30, K.STEEL_D); P.box(190, -150 + 46, 6, 6, 3, 30, K.STEEL_D); P.box(190, -128, 4, 46, 28, 3, K.RED);
-  man(P, 180, -170, K.SUIT, K.SKIN); man(P, 180, -104, K.SUIT); man(P, 60, 5, K.SUIT); man(P, 120, -40, A, K.SKIN); man(P, 20, 270, K.SUIT);
+  man(P, 180, -170, K.SUIT, 'cartel', fx); man(P, 180, -104, K.SUIT, 'cartel', fx); man(P, 60, 5, K.SUIT, 'cartel', fx); man(P, 120, -40, A, 'cartel', fx); man(P, 20, 270, K.SUIT, 'cartel', fx);
   // smoke: the vents are never quite cold, a small flag of the family on the sign pole
   fx.steam(-110, -170, 90, tm); P.tube([-200, 0, 3], [-200, 0, 120], 3, 3, K.STEEL_D, 4); fx.flag(-200, 0, 110, 44, 26, 0, tm);
+  if (!PERF.on) cartelFactoryDetail(P, A, fx);
   P.flush(g, mat);
 }
 
@@ -190,24 +205,28 @@ export function buildCartelHelipad({ P, g, A, tm, mat, fx }) {
   for (const s of [-1, 1]) P.box(-40, 20 + s * 40, 100, 18, 6, 0.4, K.WHITE); P.box(-40, 20, 28, 100, 6, 0.4, K.WHITE);
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; fx.blink(-40 + Math.cos(a) * 150, 20 + Math.sin(a) * 150, 8, i % 2 ? '#ffd75a' : '#ff7a3a', i * 0.4); }
   // two helicopters on the pad, one under a net held up on poles
-  heli(P, A, -40, 20, K.CAMO, fx, 1); heli(P, A, 70, -120, K.CREAM, fx, 2);
+  const real = PERF.on ? null : fx.unit;
+  if (real) { real('hal', -40, 20, -0.15, 3.4); real('hal', 70, -120, 0.35, 3.4); }
+  else { heli(P, A, -40, 20, K.CAMO, fx, 1); heli(P, A, 70, -120, K.CREAM, fx, 2); }
   // the surrounding camouflage: big nets on poles around the rim, with scrub and palms to break the outline
   for (const [cx, cy, w, l] of [[-40, 260, 230, 150], [-40, -230, 230, 130], [160, 20, 100, 200]]) {
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) P.tube([cx + sx * (w / 2 - 6), cy + sy * (l / 2 - 6), 2], [cx + sx * (w / 2 - 6), cy + sy * (l / 2 - 6), 58], 3, 3, K.WOOD, 4);
     sheet(P, cx, cy, w, l, 56, 12, K.CAMO); sheet(P, cx, cy, w - 6, l - 6, 60, 10, K.CAMO_D);
     for (let i = 0; i < 3; i++) P.box(cx - w / 4 + i * (w / 4), cy + ((i % 2) ? 20 : -20), 40, 46, 70, 1.2, K.CAMO_S);
   }
-  P.at(0, 0, 0, 3, () => { heli(P, A, -40, 260, K.OLIVE_D, null); }); // a third machine under the net, not turning
+  if (real) real('hal', -40, 260, Math.PI / 2, 3.4);
+  else P.at(0, 0, 0, 3, () => { heli(P, A, -40, 260, K.OLIVE_D, null); }); // a third machine under the net, not turning
   for (const [x, y] of [[-190, -90], [-200, 170], [120, 330], [150, -330], [-190, 420], [180, 420], [-20, 520], [-170, -380]]) palm(P, x, y, 76 + ((x * y) % 28 + 28) % 28);
   // fuel truck, a hut for the guards, ammunition crates and drums
   P.bev(150, 230, 70, 26, 6, 12, K.CREAM, 3); P.tube([140, 230, 22], [176, 230, 22], 18, 18, K.TANK, 10); P.bev(184, 230, 20, 24, 10, 16, K.RED, 3);
-  for (const sx of [150, 176]) for (const sy of [-14, 14]) P.disc(sx, 230 + sy - 3, 0, 6, 15, K.TIRE, 8);
+  for (const sx of [150, 176]) for (const sy of [-14, 14]) wheel(P, sx, 230 + sy, 7.5, 6);
   P.bev(140, -250, 60, 50, 2, 34, K.WHITE, 2); P.box(140, -250, 66, 56, 36, 4, K.CAMO_S); P.box(171, -250, 2, 14, 2, 22, K.DARK);
   for (let i = 0; i < 4; i++) drum(P, 90 + i * 13, -330, K.DRUM_G); for (let i = 0; i < 3; i++) P.box(180, -330 + i * 14, 12, 10, 2, 8 + (i % 2) * 4, K.WOOD);
   // goons in white suits, one with a rifle; a lookout with binoculars on the guard hut roof; the family flag
-  man(P, 60, 60, K.SUIT); man(P, 30, -60, K.SUIT); man(P, 120, -40, A); man(P, 140, -250, K.SUIT, K.SKIN); man(P, 100, 250, K.SUIT);
+  man(P, 60, 60, K.SUIT, 'cartel', fx); man(P, 30, -60, K.SUIT, 'cartel', fx); man(P, 120, -40, A, 'cartel', fx); man(P, 140, -250, K.SUIT, 'cartel', fx); man(P, 100, 250, K.SUIT, 'cartel', fx);
   P.tube([62, 62, 22], [62, 74, 34], 1.4, 1.4, K.DARK, 4);
   P.tube([-30, 520, 0], [-30, 520, 100], 3, 3, K.STEEL_D, 4); fx.flag(-30, 520, 90, 44, 26, 0, tm + 1.2);
+  if (!PERF.on) cartelPadDetail(P, A, fx);
   P.flush(g, mat);
 }
 

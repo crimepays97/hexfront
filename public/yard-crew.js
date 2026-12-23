@@ -74,11 +74,13 @@ function barrow(g, m) {
 /** The work site of one team: what stands there depends on how many workers there are. u = how far behind the own end, v = across (model: field units). */
 // From the barracks outwards: crate stacks and carriers (u 425-465), work benches (500), welding plates (550), earth heaps (600),
 // the way of the wheelbarrows (640-705) and the rock face at the back (745). Across: v -175..175, the free ground between the buildings.
+// CREW_V: where its middle lies across the field, on the plot of the drug lab (only the Cartel builds one, and it has no workers).
+const CREW_V = 240;
 const ROCKS = (j) => [745, -175 + (j % 8) * 50], PILE = (j) => [600, -150 + ((j >> 1) % 4) * 100], LANE = [-150, -50, 50, 150, -100, 0, 100], BENCH = (j) => -150 + (j % 7) * 50;
 export const CREW_SCALE = 0.72; // against a soldier on the field: the yard is built smaller than the battlefield figures
 function buildProps(n, m, team) {
   const g = new THREE.Group(), c0 = collector(WS), per = (job) => Math.ceil(Math.max(0, n - JOBS.indexOf(job)) / JOBS.length);
-  const tu = (u) => (team ? u : -u), tv = (v) => (team ? -v : v); // u: behind the own end, v: across - as the field sees it for this team
+  const tu = (u) => (team ? u : -u), tv = (v) => (team ? -1 : 1) * (v + CREW_V); // u: behind the own end, v: across - as the field sees it for this team
   const c = { box: (u, v, L, Wd, z, h, col) => c0.box(tu(u), tv(v), L, Wd, z, h, col), hull: (pts, col) => c0.hull(pts.map((p) => [tu(p[0]), tv(p[1]), p[2]]), col), flush: (a, b) => c0.flush(a, b) };
   const blob = (u, v, r, h, col, seed, k = 7) => { const pts = []; for (let i = 0; i < k; i++) { const a = (i / k) * 6.283 + hsh(seed, i) * 0.7, rr = r * (0.6 + 0.5 * hsh(seed, i + 9)); pts.push([u + Math.cos(a) * rr, v + Math.sin(a) * rr, 0], [u + Math.cos(a) * rr * 0.55, v + Math.sin(a) * rr * 0.55, h * (0.6 + 0.5 * hsh(seed, i + 20))]); } c.hull(pts, col); };
   for (let j = 0; j < per('pick'); j++) { const [u, v] = ROCKS(j); blob(u + 4, v, 19, 22, ROCK[j % 3], j + 1); blob(u + 12, v + 10, 12, 13, ROCK[(j + 1) % 3], j + 31, 6); blob(u - 9, v - 11, 6, 5, ROCK[(j + 2) % 3], j + 61, 5); blob(u - 12, v + 9, 4, 3, ROCK[j % 3], j + 71, 5); }
@@ -121,7 +123,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     return w;
   }
   // where a point of the yard (u behind the end, v across) is on the field, and which way "away from the field" points for this team
-  const fx_ = (team, u) => (team ? W + u : -u), fy_ = (team, v) => H / 2 + (team ? -v : v);
+  const fx_ = (team, u) => (team ? W + u : -u), fy_ = (team, v) => H / 2 + (team ? -1 : 1) * (v + CREW_V);
   const put = (w, u, v, du, dv, z = 0) => { w.g.position.copy(f2w(fx_(w.team, u), fy_(w.team, v), z)); const hx = w.team ? du : -du, hy = w.team ? -dv : dv; w.g.rotation.y = -Math.atan2(hy, hx); w.u = u; w.v = v; };
   const H3 = new THREE.Vector3(), H4 = new THREE.Vector3(), dir = new THREE.Vector3();
   /** Both hands on a tool: rear hand at R, the other `gap` further along the handle direction (hx, hy, hz); the tool lies in them. */

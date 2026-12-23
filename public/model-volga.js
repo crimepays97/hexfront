@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { parts, wheelSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
+import * as K from './model-kit.js';
 
 const HULL = sand('#47523a', 0.62), HULL_L = sand('#576349', 0.62), HULL_D = sand('#343d2a', 0.62), DARK = '#23271e', BLACK = '#141516', RUB = '#222224', STEEL = '#8d949a';
 const GLASS = '#86a9b4', LAMP = '#ffe2a0', TIP = '#d9b72f';
@@ -69,9 +70,37 @@ export function buildVolga({ g, mat, S, sh }) {
   h.tube([36.6, -3, 8.6], [36.6, 3, 8.6], 1.4, 1.4, STEEL, 8); h.box(36.2, 0, 1.8, 8, 9.9, 0.5, DARK); // winch on the bumper
   for (const x of [-26, -14, -2]) h.box(x, 0, 1, 14.6, 10.6, 0.5, HULL_L); // cross members of the deck
   h.flush(g, mat);
+  K.detail(g, mat, S, 0, 'volga-detail', sh, (p) => {
+    for (const s of [-1, 1]) {
+      // cabs: rivets round the panels, wipers, grab rails, lamp guards
+      K.rivets(p, [20.8, s * 14.1, 10], [33.2, s * 14.1, 10], 9, [0, s, 0], DARK, 0.3); K.rivets(p, [20.8, s * 14.1, 21], [29, s * 14.1, 21], 7, [0, s, 0], DARK, 0.3);
+      for (const y of [7, 11]) { p.tube([33.9, s * y, 16.9], [32.2, s * (y + 2), 19.6], 0.16, 0.16, BLACK, 5); }
+      p.box(32.2, s * 9, 0.3, 0.4, 16.8, 4.8, HULL_D);
+      K.rail(p, [22, s * 14.1, 13], [22, s * 14.1, 19], [0, s * 0.9, 0], STEEL);
+      K.headlight(p, 36.9, s * 11.6, 9.8, 1.5, HULL_D, true);
+      K.tailLight(p, -36, s * 8.5, 8);
+      // equipment body and side boxes: louvres, hinges, stowage
+      for (let z = 12.4; z <= 16.2; z += 0.75) p.box(17, s * 13.95, 3.4, 0.25, z, 0.3, DARK);
+      for (let x = -19; x <= 1; x += 1.4) p.box(x, s * 13.95, 0.5, 0.18, 10.4, 0.4, BLACK);
+      K.rivets(p, [-19.5, s * 13.85, 12.6], [1.5, s * 13.85, 12.6], 18, [0, s, 0], DARK, 0.26);
+      K.tools(p, -18, -2, s * 14.6, 14.4, s);
+      K.cable(p, [[36, s * 13, 8], [30, s * 15.4, 8.6], [22, s * 15.2, 9], [16, s * 14.4, 9.4]], '#4a4640', 0.3);
+      K.chips(p, 'side', 20, 34, 9.4, 21, s * 14.06, 14, [K.RUST, '#8f8a72', '#3a3f2c'], 61 + s, 0.8);
+      K.chips(p, 'side', -20, 17, 9.8, 13, s * 13.86, 26, [K.RUST, '#8f8a72', '#3a3f2c'], 67 + s, 0.8);
+      for (const x of [25, 13, -9, -21]) { // fenders over the wheels, bolted
+        for (let i = 0; i < 8; i++) { const a = Math.PI * (0.1 + i * 0.1), b = a + Math.PI * 0.1, pt = (q) => [x + Math.cos(q) * 7.6, s * 13.6, 6.4 + Math.sin(q) * 7.6]; p.tube(pt(a), pt(b), 0.45, 0.45, HULL_D, 6); }
+      }
+      K.jerrycan(p, -26, s * 11.6, 13, 0, HULL_L); K.jerrycan(p, -22.4, s * 11.6, 13, 0, '#7c2a22');
+      p.tube([3, s * 12.8, 13.2], [3, s * 12.8, 18.4], 1.1, 1.1, '#a02a20', 12); p.tube([3, s * 12.8, 18.4], [3, s * 12.8, 19], 0.5, 0.4, BLACK, 8); // extinguisher
+    }
+    K.net(p, 5, 18, -8, 8, 19.4, 12);
+    K.antenna(p, 20, 11, 22, 17, -0.2);
+    K.chain(p, [36.9, -5, 8], [36.9, 5, 8], 2, 12);
+  });
 
   // ---- four axles, two ahead and two behind ----
   const wheels = wheelSet(g, mat, S, both.flatMap((s) => [25, 13, -9, -21].map((x) => ({ x, y: s * 12.6, z: 6.4, r: 6.4 }))), (p) => {
+    if (!PERF.on) return K.tyre(p, 6.4, 4.8, HULL_D);
     p.tube([0, -2.4, 0], [0, 2.4, 0], 6.4, 6.4, RUB, 14); p.tube([0, -2.6, 0], [0, 2.6, 0], 3.2, 3.2, HULL_D, 10); p.tube([0, -3, 0], [0, 3, 0], 1.1, 1.1, DARK, 6);
     for (let k = 0; k < 10; k++) { const a = (k * Math.PI) / 5; p.tube([Math.cos(a) * 6.3, -2.2, Math.sin(a) * 6.3], [Math.cos(a) * 6.3, 2.2, Math.sin(a) * 6.3], 0.55, 0.55, BLACK, 4); }
   });
@@ -90,16 +119,35 @@ export function buildVolga({ g, mat, S, sh }) {
   }
   for (const x of [-16, 2, 20]) { a.box(x, 0, 1.6, 12.8, PZ, 1.6, HULL_D); for (const s of both) a.box(x, s * 5.2, 1.4, 1.2, PZ + 1.6, 4.4, HULL); } // cross bars and clamps
   a.flush(arm, mat);
+  K.detail(arm, mat, S, 0, 'volga-arm', sh, (p) => {
+    for (const s of [-1, 1]) {
+      K.rivets(p, [-25, s * 6.4, PZ + 1], [31, s * 6.4, PZ + 1], 24, [0, s, 0], DARK, 0.3);
+      p.tube([-24, s * 4.4, PZ + 2.3], [28, s * 4.4, PZ + 2.3], 0.28, 0.28, BLACK, 6); // hydraulic line
+      for (const x of [-16, 2, 20]) { p.tube([x, s * 5.2, PZ + 6], [x, s * 3.6, PZ + 9.4], 0.45, 0.45, HULL_D, 8); K.boltRing(p, x, s * 6.45, PZ + 3.8, 0.9, 5, s, STEEL, 0.3); }
+      K.boltRing(p, PX, s * 6.7, PZ + 1, 2.4, 8, s, STEEL, 0.4);
+    }
+    for (let x = -22; x <= 26; x += 6) p.tube([x, -5.6, PZ + 0.7], [x + 3, 5.6, PZ + 0.7], 0.3, 0.3, HULL_D, 5);
+  });
   const r = parts(S), Z = PZ + 7.6, R = 4.4;
-  r.tube([-29, 0, Z], [22, 0, Z], R, R, HULL, 14);
-  for (const x of [-18, 2, 21]) r.tube([x, 0, Z], [x + 1, 0, Z], R + 0.25, R + 0.25, DARK, 14);
-  r.tube([-31, 0, Z], [-29, 0, Z], 2.6, 3.6, BLACK, 10); // nozzle
+  r.tube([-29, 0, Z], [22, 0, Z], R, R, HULL, 28);
+  for (const x of [-18, 2, 21]) r.tube([x, 0, Z], [x + 1, 0, Z], R + 0.25, R + 0.25, DARK, 28);
+  r.tube([-31, 0, Z], [-29, 0, Z], 2.6, 3.6, BLACK, 20); // nozzle
   for (const [dy, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) r.hull([0, 1].flatMap((k) => { const t = k ? 0.35 : -0.35, ex = dz ? t : 0, ez = dy ? t : 0; return [[-29, dy * R + ex, Z + dz * R + ez], [-20, dy * R + ex, Z + dz * R + ez], [-29, dy * (R + 4.4) + ex, Z + dz * (R + 4.4) + ez], [-26, dy * (R + 4.4) + ex, Z + dz * (R + 4.4) + ez]]; }), HULL_D); // fins
-  r.tube([-8, 0, Z], [-6, 0, Z], R + 0.2, R + 0.2, sh.C, 14); // a band in the colour of the side
+  r.tube([-8, 0, Z], [-6, 0, Z], R + 0.2, R + 0.2, sh.C, 28); // a band in the colour of the side
   r.flush(rocket, mat);
+  K.detail(rocket, mat, S, 0, 'volga-missile', sh, (p) => {
+    for (const x of [-28, -23, -13, -2.6, 9, 16, 21.6]) for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); p.tube([x, c * R, Z + sn * R], [x, c * (R + 0.22), Z + sn * (R + 0.22)], 0.2, 0.14, STEEL, 5); }
+    p.box(-4, 0, 34, 0.9, Z + R - 0.1, 0.55, HULL_D); for (let x = -19; x <= 12; x += 3.4) p.box(x, 0, 0.6, 1.5, Z + R - 0.1, 0.7, DARK); // cable raceway
+    for (const s of [-1, 1]) {
+      p.box(11, s * (R - 0.06), 4.4, 0.18, Z - 1.3, 2.6, HULL_L); K.boltRing(p, 11, s * (R + 0.02), Z, 1.5, 8, s, DARK, 0.18); // access hatch
+      p.box(-14, s * (R + 0.02), 6, 0.1, Z + 0.6, 0.55, '#d9d6c8'); for (let i = 0; i < 4; i++) p.box(-16.4 + i * 1.6, s * (R + 0.04), 0.7, 0.1, Z - 0.7, 0.9, '#d9d6c8'); // stencilled markings
+    }
+    for (const [dy, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { p.tube([-28, dy * R, Z + dz * R], [-22, dy * (R + 2.6), Z + dz * (R + 2.6)], 0.25, 0.25, DARK, 6); }
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.79; p.tube([-31.4, Math.cos(a) * 1.9, Z + Math.sin(a) * 1.9], [-32.4, Math.cos(a) * 2.2, Z + Math.sin(a) * 2.2], 0.55, 0.4, '#3a3d40', 8); } // vernier nozzles
+  });
   const headA = new THREE.Group(), headB = new THREE.Group(), hp = parts(S), hn = parts(S); // conventional head / nuclear head (u.nk, research 'warhead'), one of them shows
   rocket.add(headA, headB); // the rocket group is already moved to the hinge: its heads must not be moved again (they lay on the ground ahead of the truck)
-  hp.tube([22, 0, Z], [36, 0, Z], R, 1.2, HULL_L, 14); hp.tube([36, 0, Z], [39, 0, Z], 1.2, 0.1, TIP, 10); // the pointed head with its yellow tip
+  hp.tube([22, 0, Z], [27, 0, Z], R, R * 0.9, HULL_L, 28); hp.tube([27, 0, Z], [32, 0, Z], R * 0.9, R * 0.62, HULL_L, 28); hp.tube([32, 0, Z], [36, 0, Z], R * 0.62, 1.2, HULL_L, 28); hp.tube([36, 0, Z], [39, 0, Z], 1.2, 0.1, TIP, 16); hp.tube([23.4, 0, Z], [24.2, 0, Z], R + 0.1, R + 0.05, DARK, 28); // the pointed head with its yellow tip
   hp.flush(headA, mat);
   hn.tube([22, 0, Z], [26, 0, Z], R, R + 2.2, DARK, 16); hn.tube([26, 0, Z], [35, 0, Z], R + 2.2, R + 2.2, STEEL, 16); // the fat warhead
   hn.tube([29, 0, Z], [31, 0, Z], R + 2.4, R + 2.4, TIP, 16); hn.tube([33, 0, Z], [34, 0, Z], R + 2.4, R + 2.4, BLACK, 16); // hazard bands

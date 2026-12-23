@@ -1,7 +1,65 @@
 {
-  "updated": "2026-12-22T23:59:00+01:00",
+  "updated": "2026-12-23T23:00:00+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "modelle-basen-624",
+      "status": "test",
+      "stufe": "klein",
+      "version": 624,
+      "created": "2026-12-23T23:00:00+01:00",
+      "updated": "2026-12-23T23:00:00+01:00",
+      "theme": "Grafik",
+      "icon": "🏛️",
+      "title": "Alle Einheiten und Basen detaillierter",
+      "what": "Die Infanterie aller Fraktionen, die Fahrzeuge, die Hauptgebäude und die Basen sind neu gebaut, mit Wegen, Leben in der Basis und einem Tor für den Kartellboss. Karten, Wiki, Fraktions-, Taktik- und Menübilder sind neu gerendert.",
+      "try": "Mit jeder Fraktion ein Bot-Spiel starten, nah an die Basis zoomen und beim Kartell den Boss auf ein Haus schicken.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Von der KI gewählt: Aussehen der Modelle, Aufbau und Leben der Basen, Hautfarben in den Bildern.",
+        "Die Teamfarbe ist nur noch als Marke zu sehen.",
+        "Offen: Ein naher Soldat hat rund 10.000 Dreiecke, dazu kommen die Figuren in der Basis. Auf schwachen Rechnern nicht gemessen.",
+        "Das AC-130-Gunship kreist jetzt in die andere Richtung."
+      ],
+      "commits": []
+    },
+    {
+      "id": "oberflaeche-spiel-624",
+      "status": "test",
+      "stufe": "mittel",
+      "version": 624,
+      "created": "2026-12-23T23:00:00+01:00",
+      "updated": "2026-12-23T23:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🎚️",
+      "title": "Neue Anzeigen im Spiel",
+      "what": "Anzeige oben neu (große Punkte, Haus-Symbol auf der Grenze zwischen Blau und Rot, größer ziehbar), Tempo-Knopf nur mit Pfeilen, Geld/Strategie/Minikarte neutral grau, Ausgang oben links, Optionen oben rechts.",
+      "try": "Ein Bot-Spiel starten: Anzeige oben am Rand größer ziehen, Häuser einnehmen, Tempo klicken, Tür oben links zweimal klicken.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Der Häuser-Balken zeigt nur noch den Anteil der gehaltenen Häuser; freie Häuser sind nicht mehr grau eingezeichnet.",
+        "Von der KI gewählt: Maße, Grautöne, Pastellgrün der 20-s-Leiste."
+      ],
+      "commits": []
+    },
+    {
+      "id": "hauptmenue-624",
+      "status": "test",
+      "stufe": "mittel",
+      "version": 624,
+      "created": "2026-12-23T23:00:00+01:00",
+      "updated": "2026-12-23T23:00:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "🧭",
+      "title": "Hauptmenü umgeräumt",
+      "what": "Schriftzug größer unten links; „Gegner finden“ enthält 1 gegen 1, 2 gegen 2 und den Einladungslink; „Einheiten“ heißt „Wiki“ und steht oben; „Neuigkeiten“ heißt „Patchnotes“; neue Symbole.",
+      "try": "Hauptmenü öffnen und „Gegner finden“ aufklappen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "2 gegen 2 hat keine Zufallssuche: die Karte öffnet die Lobby."
+      ],
+      "commits": []
+    },
     {
      "id": "tf-infanterie-623",
      "status": "test",

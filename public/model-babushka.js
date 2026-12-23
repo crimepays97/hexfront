@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { parts, wheelSet, sand } from './model-parts.js';
 import { forKind } from './kind-mat.js';
 import { PERF } from './perf.js';
+import * as K from './model-kit.js';
 
 const HULL = sand('#59613f', 0.62), HULL_L = sand('#68714b', 0.62), HULL_D = sand('#434a31', 0.62), DARK = '#23261e', BLACK = '#141516', RUB = '#232325', TREAD = '#38383b';
 const RAIL = '#1d1f21', GREY = '#c3c7c4', GREY_D = '#8c9294', RED = '#b8261d', GOLD = '#dba534', LAMP = '#ffe2a0';
@@ -58,12 +59,44 @@ export function buildBabushka({ g, mat, S, sh }) {
     for (let x = -40; x <= 32; x += 8) h.tube([x, y, railZ(x) + 0.9], [x + 2.4, y, railZ(x + 2.4) + 0.9], 0.55, 0.55, '#5a5f62', 4); // the holes, seen as light marks
   }
   h.flush(g, mat);
+  K.detail(g, mat, S, 0, 'bab-detail', sh, (p) => {
+    for (const s of [-1, 1]) {
+      // hood louvres and latches, cab rivets, hinges, wipers
+      for (let x = 31; x <= 46; x += 2.2) p.tube([x, s * 12.6, 22], [x - 0.5, s * 11.9, 28.4], 0.3, 0.3, DARK, 5);
+      K.rivets(p, [8.6, s * 17.1, 34], [27.6, s * 17.1, 34], 14, [0, s, 0], DARK, 0.4); K.rivets(p, [8.6, s * 17.1, 18], [27.6, s * 17.1, 18], 14, [0, s, 0], DARK, 0.4);
+      for (const z of [20, 31]) p.box(9.6, s * 17.6, 1.6, 0.8, z, 2.4, BLACK);
+      p.box(26, s * 17.5, 2.2, 0.8, 27, 0.7, BLACK);
+      K.rail(p, [11, s * 17.1, 37], [24, s * 16.4, 37], [0, s * 1.6, 0], '#2c2f33', 0.45);
+      p.tube([28.4, s * 4, 40], [28.4, s * 10, 42.6], 0.3, 0.3, BLACK, 5);
+      p.tube([27, s * 17, 38], [29, s * 21.4, 39], 0.5, 0.5, BLACK, 6); p.bev(29.2, s * 22, 1.4, 3, 36.6, 5.4, HULL_D, 0.4); p.box(28.42, s * 22, 0.14, 2.4, 37.1, 4.4, '#9db4bd'); // mirrors
+      K.headlight(p, 50.4, s * 17, 25.4, 2.8, HULL_D, true);
+      K.tailLight(p, -56, s * 13, 14);
+      K.chips(p, 'side', 9, 27, 18, 33, s * 17.12, 18, [K.RUST, '#8f8a72', '#343a28'], 71 + s, 1.3);
+      K.chips(p, 'side', -52, -10, 22.8, 24.6, s * 26.05, 22, [K.RUST, '#8f8a72', '#343a28'], 77 + s, 1.1);
+      K.tools(p, -30, -12, s * 27, 21.6, s);
+      K.jerrycan(p, 3, s * 22, 18, 0, HULL_D, 2); K.jerrycan(p, -47, s * 21, 24.8, 0, HULL, 2);
+      K.cable(p, [[52, s * 20, 14], [46, s * 23, 15], [34, s * 23, 15.6]], '#4a4640', 0.8);
+      for (const x of [-42, -20, 38]) for (let i = 0; i < 9; i++) { const a = Math.PI * (0.08 + i * 0.105), b = a + Math.PI * 0.105, pt = (q) => [x + Math.cos(q) * 12, s * 25, 10 + Math.sin(q) * 12]; p.tube(pt(a), pt(b), 0.8, 0.8, HULL_D, 6); }
+      // firing cable along the frame, elevation screw and its handwheel
+      p.tube([10, s * 10, 46], [-8, s * 12.6, railZ(-8) - 4], 0.45, 0.45, BLACK, 6); p.tube([-8, s * 12.6, railZ(-8) - 4], [-36, s * 12.6, railZ(-36) - 4], 0.45, 0.45, BLACK, 6);
+    }
+    p.tube([-24, 0, 18], [-24, 0, railZ(-24) - 3], 2, 2, DARK, 12); for (let z = 20; z < railZ(-24) - 5; z += 2) p.tube([-24, 0, z], [-24, 0, z + 0.7], 2.5, 2.5, '#6a7175', 12);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, b = ((i + 1) / 12) * Math.PI * 2, pt = (q) => [-24 + Math.cos(q) * 4.4, -15, 24 + Math.sin(q) * 4.4]; p.tube(pt(a), pt(b), 0.55, 0.55, '#8a2f22', 8); }
+    for (const x of [-28, -18, 12, 22]) for (let r = 0; r < 7; r++) p.tube([x, 14 - r * 4, railZ(x) - 0.6], [x, 10 - r * 4, railZ(x) - 0.6], 0.35, 0.35, '#3a3e42', 5); // braces between the rails
+    for (let r = 0; r < 8; r++) { const y = 14 - r * 4; p.tube([34, y, railZ(34)], [36.4, y, railZ(36.4)], 1.5, 1.5, '#565b5e', 8); p.tube([-46, y, railZ(-46)], [-48, y, railZ(-48) - 0.2], 1.6, 1.6, '#565b5e', 8); }
+    K.tarp(p, [6, -14, 47.4], [6, 14, 47.4], 2.2, '#8c8663');
+    K.hatch(p, 18, -6, 45, 4.4, HULL); K.periscope(p, 22, 6, 45, 0, HULL_D);
+    K.grille(p, 36, 0, 32.6, 12, 14, 8);
+    K.antenna(p, 9, 14, 45, 34, -0.2);
+    K.chain(p, [54.4, -16, 16], [54.4, 16, 16], 5, 16);
+  });
 
   // ---- six wheels ----
   const xs = [-42, -20, 38], under = parts(S);
   for (const s of both) for (const x of xs) under.tube([x, s * 10, 10], [x, s * 19, 10], 1.7, 1.7, DARK, 6);
   under.flush(g, mat);
   const wheels = wheelSet(g, mat, S, both.flatMap((s) => xs.map((x) => ({ x, y: s * 22, z: 10, r: 10 }))), (p) => {
+    if (!PERF.on) return K.tyre(p, 10, 8, HULL, { blocks: 20 });
     p.tube([0, -4.2, 0], [0, -2.6, 0], 8.8, 10, RUB, 14); p.tube([0, -2.6, 0], [0, 2.6, 0], 10, 10, RUB, 14); p.tube([0, 2.6, 0], [0, 4.2, 0], 10, 8.8, RUB, 14);
     for (let i = 0; i < 14; i++) { const a = (i * Math.PI) / 7; p.tube([Math.cos(a) * 9.9, -2.8, Math.sin(a) * 9.9], [Math.cos(a) * 9.9, 2.8, Math.sin(a) * 9.9], 0.8, 0.8, TREAD, 4); }
     for (const k of both) { p.tube([0, k * 4, 0], [0, k * 4.8, 0], 5.4, 5, HULL, 10); p.tube([0, k * 4.8, 0], [0, k * 5.8, 0], 2.2, 1.6, HULL_D, 8); }
@@ -72,7 +105,11 @@ export function buildBabushka({ g, mat, S, sh }) {
 
   // ---- the rockets: one instanced mesh, instance k is the one fired as number 15 - k (right to left, the upper one first) ----
   const tmp = new THREE.Group(), r = parts(S);
-  r.tube([-12, 0, -12 * SLOPE], [6, 0, 6 * SLOPE], 1.5, 1.5, GREY, 8); r.tube([6, 0, 6 * SLOPE], [13, 0, 13 * SLOPE], 1.5, 0.3, GREY, 8);
+  r.tube([-12, 0, -12 * SLOPE], [6, 0, 6 * SLOPE], 1.5, 1.5, GREY, 16); r.tube([6, 0, 6 * SLOPE], [10, 0, 10 * SLOPE], 1.5, 1.15, GREY, 16); r.tube([10, 0, 10 * SLOPE], [13, 0, 13 * SLOPE], 1.15, 0.3, GREY, 16);
+  r.tube([13, 0, 13 * SLOPE], [14.4, 0, 14.4 * SLOPE], 0.4, 0.15, GREY_D, 8); // the fuse
+  for (const x of [-10, -2, 4.6]) r.tube([x, 0, x * SLOPE], [x + 0.6, 0, (x + 0.6) * SLOPE], 1.62, 1.62, x === 4.6 ? RED : GREY_D, 16);
+  r.tube([-13.2, 0, -13.2 * SLOPE], [-12, 0, -12 * SLOPE], 1.15, 0.8, BLACK, 12); // nozzle
+  for (const d of [-1.9, 1.9]) r.hull([-12, -8].flatMap((x) => [[x, -0.16, x * SLOPE + d * 0.5], [x, 0.16, x * SLOPE + d * 0.5], [x - (x === -8 ? 1.4 : 0), -0.12, x * SLOPE + d * 1.4], [x - (x === -8 ? 1.4 : 0), 0.12, x * SLOPE + d * 1.4]]), GREY_D); // upper and lower fin
   r.tube([-12, -2.6, -12 * SLOPE], [-8, -2.6, -8 * SLOPE], 0.35, 0.35, GREY_D, 4); r.tube([-12, 2.6, -12 * SLOPE], [-8, 2.6, -8 * SLOPE], 0.35, 0.35, GREY_D, 4);
   r.flush(tmp, mat);
   const src = tmp.children[0], rockets = forKind(new THREE.InstancedMesh(src.geometry, src.material, BAB_ROCKETS), 'inst'), m4 = new THREE.Matrix4();
