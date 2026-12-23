@@ -66,3 +66,12 @@ Wunsch: doppelte Beschleunigung beim Anfahren; nach dem Kill in hohem Tempo weit
 1. Häuser zwischen ihm und dem nächsten Ziel: er verliert es nicht („comes back for the next man … round the houses“).
 2. Kill kurz vor der gegnerischen Linie: er fährt nicht hinüber („does not flee over the enemy’s last line“).
 3. Verteidigung: er jagt nicht über das Feld („returns to its post in defence mode“).
+
+## Längere, weichere Anfahrt (V664, Bene 23.12.2026)
+
+Wunsch: 25 % früher Gas, weichere Kurve, 30 % höhere Spitze, Motor heult beim Beschleunigen auf.
+
+- Grundwerte: `see` 875 (vorher Sicht 700), `look` 656 (vorher 525), `BIKE.gas` 3,9 (vorher 3). Neu in der Logik: `BIKE.jerk` 1600, weil eine konstante Beschleunigung keine Kurve ergeben kann; `sightOf` liest `see` (eine Tabellen-Stelle statt einer Sonderabfrage).
+- Sinnprobe: gilt nur für den Biker, ändert das Spielgefühl (sichtbarer Anlauf), ein Satz ohne „außer“: „Der Biker sieht seine Beute 875 weit und zieht weich auf 507 hoch.“
+- Gemessen (5 Seeds): Gas ab 869 statt 693, steilste Zunahme 642 statt 840 je s; Kills 1/4/3/6 statt 1/3/3/5 (1v4, 3v8, 5v20, 8v16), Verluste gleich.
+- Abschlussfeld: (1) Ziel taucht erst nahe auf: die Kurve beginnt bei 0 Beschleunigung und ist nach 0,8 s oben, der Schlag bleibt an `BIKE.tHit` und dem Tempo ausgerichtet; (2) nach dem Ausrollen wieder Gas: `u.bac` wird in der Kehre auf 0 gesetzt, kein Ruck; (3) zwei gleiche Partien bleiben bitgleich (`Math.sqrt` ist exakt). Test `test/guerilla-biker.test.ts` („on the run-up“).

@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { describe, expect, it } from "vitest";
 import { createRt, rtAdvance, rtApply, fortZone } from "../public/rt.js";
-import { simUnit, UNITS } from "../public/sim.js";
+import { simUnit, UNITS, BIKE } from "../public/sim.js";
+import { bikeRev } from "../public/drive-sfx.js";
 
 const world = (facs = ["cartel", "aegis"]) => {
   const b = createRt(3, { factions: facs, houses: false }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
@@ -26,6 +27,9 @@ describe("Machete Biker", () => {
     const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3900, y: 2500 });
     const ev = run(b, 14);
     expect(ev.some((e) => e.k === "chop")).toBe(true);
+    const swish = ev.findIndex((e) => e.k === "swish"); // the swing is heard first (Bene 23.12.2026)
+    expect(swish).toBeGreaterThanOrEqual(0);
+    expect(swish).toBeLessThan(ev.findIndex((e) => e.k === "chop"));
     expect(foe.hp).toBeLessThanOrEqual(0);
     expect(foe.lh?.by).toBe("bik"); // the client names the killer from this: the beheading is drawn only for a biker's kill
     expect(bik.hp).toBeGreaterThan(0);
@@ -122,7 +126,7 @@ describe("Machete Biker after a kill", () => {
   it("rides on flat out after a kill until nobody can reach him", () => {
     const { b, bik, others } = kill([[3900, 2100]]);
     const before = near(bik, others);
-    run(b, 0.8); expect(bik.bk?.ph).toBe("flee"); expect(bik.bsp).toBeCloseTo(390, 0);
+    run(b, 0.8); expect(bik.bk?.ph).toBe("flee"); expect(bik.bsp).toBeGreaterThan(470);
     for (let s = 0; s < 60 * 4 && bik.bk?.ph === "flee"; s++) rtAdvance(b, b.tick + 1, []);
     expect(bik.bk?.ph).toBe("out"); // then the bank and the next target
     expect(near(bik, others)).toBeGreaterThan(before + 200);
@@ -153,5 +157,30 @@ describe("Machete Biker after a kill", () => {
     const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); bik.hp = bik.mh = 1e6; bik.tac = 1;
     mk(b, { t: "sol", w: "ak", team: 1, x: 3900, y: 2500 }); mk(b, { t: "sol", w: "ak", team: 1, x: 6500, y: 2500 });
     for (let s = 0; s < 60 * 20; s++) { rtAdvance(b, b.tick + 1, []); expect(bik.bk?.ph).not.toBe("back"); }
+  });
+});
+// Bene 23.12.2026 (V664): the throttle opens 25 % earlier, the top speed is 30 % higher, it comes on in a curve, and the engine howls up with it.
+describe("Machete Biker on the run-up", () => {
+  it("opens the throttle from about 875 field units, reaches 3.9 times his pace and never jumps", () => {
+    const b = world(), k = mk(b, { t: "bik", team: 0, x: 2000, y: 2500 }), m = mk(b, { t: "sol", w: "ak", team: 1, x: 4200, y: 2500 });
+    m.hp = m.mh = 1e6;
+    let open = 0, top = 0, steep = 0, prev = 0;
+    for (let s = 0; s < 12 * 60 && Math.hypot(m.x - k.x, m.y - k.y) > 60; s++) {
+      run(b, 1 / 60); m.x = 4200; m.y = 2500;
+      if (k.bsp === undefined) continue;
+      open ||= Math.hypot(m.x - k.x, m.y - k.y);
+      top = Math.max(top, k.bsp); if (prev) steep = Math.max(steep, (k.bsp - prev) * 60); prev = k.bsp;
+    }
+    expect(open).toBeGreaterThan(840); expect(open).toBeLessThan(880);
+    expect(top).toBeCloseTo(130 * BIKE.gas, 0); expect(BIKE.gas).toBe(3.9);
+    expect(steep).toBeLessThan(700); // before: 840 from the first tick
+  });
+
+  it("revs the engine with the speed: quiet and low at his pace, high and louder at full throttle", () => {
+    expect(bikeRev(130).rate).toBeLessThan(1.01);
+    expect(bikeRev(245).gain).toBe(1);
+    expect(bikeRev(390).rate).toBeGreaterThan(1.35);
+    expect(bikeRev(507).rate).toBeGreaterThan(1.7);
+    expect(bikeRev(900).rate).toBe(bikeRev(507).rate);
   });
 });

@@ -14,7 +14,7 @@ SCENES.aegis = () => {
   for (let i = 0; i < 9; i++) A.turbine(scene, -70 + i * 16 + R(-3, 3), -95 - (i % 3) * 14, 17 + (i % 2) * 3, '#eef3f2', R(0, 6));
   for (let i = 0; i < 6; i++) { const p = A.box(scene, 6, 0.3, 3, '#1d3552', 30 + i * 7, 1.2, -60 - (i % 2) * 5, 0); p.rotation.z = -0.35; }
   // the Mastodon as the hero: infantry on all sides, Cobras and bombers above it in formation (technology, order, air power)
-  const cam = A.stage(1.9, 0.29, 1000);
+  const cam = A.stage(1.05, 0.382, 1000);
   A.smoke(scene, V(26, 1, -50), { n: 14, r: 2.6, h: 22, op: 0.6 }); A.boom(scene, V(24, 1.5, -56), 2.2);
   A.pic(scene, 'mas', 0.5, 16.5, { ang: 1.22, ex: { rc: 0, ta: 1.22 } });
   for (const [x, z, a, w] of [[0.16, 8.6, 1.0, 'ak'], [0.84, 8.6, 1.9, 'ak'], [0.27, 12, 1.1, 'jav'], [0.76, 12, 1.8, 'snp'], [0.12, 15, 1.1, 'gl'], [0.89, 15, 1.7, 'ak'], [0.22, 21, 1.2, 'ak'], [0.80, 21, 1.6, 'ak']]) A.pic(scene, 'sol', x, z, { ang: a, w, mv: 60, ex: { tg: w === 'ak' ? 1 : 0, rc: 0 } });
@@ -41,7 +41,7 @@ SCENES.krasny = () => {
   for (const i of [0, 1, 4, 5, 6]) { const x = -56 + i * 20 + R(-4, 4), z = -85 - (i % 3) * 12, d = A.derrick(scene, x, z, 20 + (i % 2) * 6); const fl = V(x + 7, 20 + (i % 2) * 6, z); A.fire(scene, fl, 3.2); A.smoke(scene, fl.clone().add(V(0, 3, 0)), { n: 12, r: 4, h: 40, op: 0.75, drift: 5 }); }
   for (let i = 0; i < 5; i++) { const b = A.box(scene, 6, 5, 6, '#2a2220', -50 + i * 26, 0, -70, 0); }
   // the Lobster burns the way clear, behind it the K2-Volga has raised its rocket (oil, fire, brute force)
-  const cam = A.stage(4.8, 0.19, 1000);
+  const cam = A.stage(1.85, 0.382, 1000);
   A.sprite(scene, A.glowTex, V(6, 9, -100), 90, '#ff7a28', 0.7);
   A.pic(scene, 'vol', 0.66, 29, { ang: 0.3, ex: { er: 1 } });
   const lob = A.pic(scene, 'lob', 0.35, 18, { ang: 0.68, ex: { ta: 0.68 } });
@@ -59,7 +59,7 @@ SCENES.cartel = () => { // by day in front of the hacienda, in the same Miami pa
   window.__site.buildHq('cartel', { P: window.__site.parts(KIT), g: w, A: '#c9a24a', tm: 0, S: KIT, mat: (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true, color: '#ffd0d2' } : { color: c })).get(c), fx: nop, machine: () => {} });
   w.scale.setScalar(K / KIT); w.rotation.y = -Math.PI / 2; w.position.set(0, -2.5 * K, -3); w.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(w); A.prune(w, (top, c) => c.z > front && top > 0.1 * K); A.BASES.push(w);
   // close-up: the boss and his Sicarios in front of the black car, money in the air (power, arrogance, menace)
-  const cam = A.stage(1.75, 0.18, 1250);
+  const cam = A.stage(0.5, 0.382, 1250);
   A.pic(scene, 'bsv', 0.66, 13.6, { ang: 0.72 }); A.pic(scene, 'sol', 0.46, 5.1, { ang: 1.45, w: 'bos', ex: { tg: 0, rc: 0 } });
   for (const [x, z, a] of [[0.2, 6.3, 1.2], [0.84, 6.4, 1.95], [0.13, 9.4, 1.0]]) A.pic(scene, 'sol', x, z, { ang: a, w: 'sic', ex: { tg: 0, rc: 0 } });
   A.pic(scene, 'hal', 0.25, 24, { y: 1.5, ang: 0.6, mv: 100 });
@@ -78,7 +78,7 @@ SCENES.freedom = () => {
   for (const [x, z] of [[-22, -47.4], [-9, -51.4], [18, -49.4]]) A.box(scene, 1.4, 1.6, 0.3, '#1a130d', x, 1.6, z);
   flag(scene, -4, -34, 9, '#d8382f'); flag(scene, 26, -42, 7, '#d8382f');
   // the uprising: the rider lifts his fist against the sun, behind him his people and what they built themselves (pride, defiance)
-  const cam = A.stage(1.0, 0.37, 1080), HILL = (x, z) => Math.max(0, 2.3 * Math.cos(Math.min(1.57, Math.abs(z - 2) / 8.5)) * (0.75 + 0.25 * Math.cos(x * 0.25)));
+  const cam = A.stage(0.66, 0.382, 1080), HILL = (x, z) => Math.max(0, 2.3 * Math.cos(Math.min(1.57, Math.abs(z - 2) / 8.5)) * (0.75 + 0.25 * Math.cos(x * 0.25)));
   { const g = new THREE.PlaneGeometry(90, 28, 60, 28); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, HILL(p.getX(i), p.getZ(i) + 2) - 0.05); g.computeVertexNormals(); const m = new THREE.Mesh(g, A.lam('#94794e')); m.position.z = 2; m.receiveShadow = true; scene.add(m); }
   A.sprite(scene, A.glowTex, V(-4, 34, -110), 95, '#ffce80', 0.9); A.sprite(scene, A.glowTex, V(-4, 34, -110), 34, '#fff4d0', 1);
   const on = (k, fx, dist, o) => A.pic(scene, k, fx, dist, { y: HILL((fx - 0.5) * 900 * dist / 1080, 26 - dist), ...o });

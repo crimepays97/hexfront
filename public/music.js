@@ -23,7 +23,13 @@ export function createMusic() {
   let src = null, trackGain = null, startedAt = 0, offset = 0, paused = false, run = 0, menuOn = false, turn = 0, loopEnd = 0; // turn: length after which the current track goes round (0: it ends); loopEnd > 0: the track turns round there
   const buffers = new Map(), listeners = new Set();
   let endTimer = 0;
-  const apply = () => { if (master) master.gain.value = level * MASTER; };
+  /** fade: seconds in which the loudness glides to its new value (the showroom and the duel simulator, Bene 23.12.2026), 0 at once (slider, mute). */
+  const apply = (fade = 0) => {
+    if (!master) return;
+    const g = master.gain, now = g.value, t = ac.currentTime, to = level * MASTER;
+    g.cancelScheduledValues?.(t);
+    if (fade) { g.setValueAtTime(now, t); g.linearRampToValueAtTime(to, t + fade); } else g.value = to;
+  };
   /** The music goes out (`out` seconds) and comes back slowly (`back` seconds) once `hold` seconds are over; a second call in between only makes it longer. Works beside volume and pause, so neither is touched. */
   const hush = (hold, back, out = 0.35) => {
     if (!quiet) return;
@@ -104,8 +110,8 @@ export function createMusic() {
     endTitle(lead) { cue(Math.max(0, OUTRO.to - OUTRO.hold - lead), 0, true); },
     /** The end of the match was left early: the track plays on like any other. */
     endLeave() { if (started && loopEnd) { const at = (ac.currentTime - startedAt) % loopEnd; loopEnd = 0; if (paused) return; silence(FADE); play(at, FADE, true); } },
-    /** Volume 0..1 (0 while muted). */
-    volume(v) { level = v; apply(); },
+    /** Volume 0..1 (0 while muted), reached in `fade` seconds. */
+    volume(v, fade = 0) { level = v; apply(fade); },
     /** Call from a user gesture with the running AudioContext; only the first call does anything. */
     async start(audio) {
       if (started || !audio) return;

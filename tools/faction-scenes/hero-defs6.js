@@ -517,6 +517,8 @@ SC.cartel22 = () => { fac('#c03a32');
   return { scene, cam, grade: { vig: 0.2, tint: '#dce4f0', tintA: 0.12, bloom: 0.1, lift: 'contrast(1.02) saturate(0.95)' } }; };
 
 /* ---------- the wiki's picture of Terra Firma (Bene 23.12.2026, V649): its own green town by day, upright 2:3 ---------- */
+/** The camera with the horizon on the golden section, 38.2 % from the top (Bene 23.12.2026, V664): it looks only at the direction of `look`, the pitch follows from the lens. */
+const gold = (pos, look, fov) => A.camera(pos, V(look.x, pos.y - Math.hypot(look.x - pos.x, look.z - pos.z) * 0.236 * Math.tan(fov * Math.PI / 360), look.z), fov);
 SC.wikiAegis = () => { fac('#3fa34d');
   const scene = A.base([[0, '#2f66b0'], [0.3, '#5f9ad4'], [0.5, '#a9cbe4'], [0.62, '#d5e4e4'], [1, '#6f8a52']], '#c4d5cf', 90, 620, '#fff2dc', V(-34, 62, 46), ['#dcebff', '#7a8a62', 1.05]);
   sunI(scene, 2.9, '#fff2dc'); A.ground(scene, { base: '#6c9a40', dark: '#4c7a2e', rough: 0.08, size: 1600 });
@@ -530,4 +532,13 @@ SC.wikiAegis = () => { fac('#3fa34d');
   [[-2.0, 17.5, 1.42], [1.9, 16, 1.74]].forEach(([x, z, a]) => soldier(scene, x, z, a, 'ak', { ex: { tg: 0, rc: 0 }, mv: 40 }));
   [[-3.6, 9, 1.5], [3.7, 7.5, 1.66]].forEach(([x, z, a]) => soldier(scene, x, z, a, 'ak', { ex: { tg: 0, rc: 0 }, mv: 40 }));
   put(scene, 'dro', { x: -2.4, y: 12.5, z: -8, ang: 1.75, mv: 100 }); put(scene, 'dro', { x: 5, y: 16, z: -30, ang: 1.55, mv: 100 });
-  return { scene, cam: A.camera(V(0, 2.0, 29), V(0, 5.4, -6), 42), grade: { tint: '#fff0d8', tintA: 0.14, bloom: 0.22, vig: 0.34 } }; };
+  return { scene, cam: gold(V(0, 5.2, 30), V(0, 5.4, -6), 50), grade: { tint: '#fff0d8', tintA: 0.14, bloom: 0.22, vig: 0.34 } }; };
+
+/* The other three faction tiles of the wiki: their menu scenes seen upright, the horizon on the golden section like everywhere (V664; they were crops of the menu pictures).
+ * The eye is raised, so that the men stand below the logo, whose middle lies on the horizon. */
+const tile = (name, from, pos, look, fov) => { SC[name] = () => { const r = SC[from](); r.cam = gold(pos, look, fov); return r; }; };
+tile('wikiCartel', 'cartel14', V(0.4, 4.6, 27), V(2.6, 0, 6), 50);
+tile('wikiKrasny', 'krasny11', V(-1.4, 4.8, 30), V(7, 0, -4), 56);
+tile('wikiFreedom', 'freedom9', V(1.4, 5.2, 37), V(0.2, 0, 12), 56);
+// the wiki's Krasny banner is the strip 392..952 of this 2560 x 1440 picture (horizon 214 px = 38.2 % below its top), scaled to 1920 x 420
+tile('bannerKrasny', 'krasny12', V(-4.4, 27 + 7.3, 24.5), V(-4.6, 0, 0), 53);

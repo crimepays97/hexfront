@@ -289,6 +289,30 @@
    ]
   },
   {
+   "file": "machete-hit1.mp3",
+   "bytes": 49581,
+   "seconds": null,
+   "usedBy": [
+    "machete-sfx.js"
+   ]
+  },
+  {
+   "file": "machete-hit2.mp3",
+   "bytes": 49581,
+   "seconds": null,
+   "usedBy": [
+    "machete-sfx.js"
+   ]
+  },
+  {
+   "file": "machete-swing.mp3",
+   "bytes": 36909,
+   "seconds": null,
+   "usedBy": [
+    "machete-sfx.js"
+   ]
+  },
+  {
    "file": "mastodon-drive.wav",
    "bytes": 384044,
    "seconds": 6,

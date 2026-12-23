@@ -7,8 +7,8 @@ const fac = () => { A.current.own = '#d8382f'; A.current.enemy = '#6f747c'; };
 const IDLE = { ex: { tg: 0, rc: 0 } };
 const mat = (col, o = {}) => new THREE.MeshLambertMaterial({ color: col, ...o });
 const mesh = (scene, geo, col, p, o = {}) => { const m = new THREE.Mesh(geo, mat(col, o)); m.position.copy(p); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
-/** The camera of all three: the horizon high, so that the men stand in the upper part and the ground fills the rest. */
-const view = (eye = 3.1, dist = 13) => A.camera(V(0, eye, dist), V(0, eye - dist * 0.262, 0), 40);
+/** The camera of all three: the horizon on the golden section (V664), the eye low, so that the men stand above it, in the upper part of the picture. */
+const view = (eye = 0.9, dist = 13) => A.camera(V(0, eye, dist), V(0, eye - dist * GOLD40, 0), 40);
 /** A man on one knee (hips and knees as in the other scenes). */
 const kneel = (m, { lean = 0.32, nod = 0.25 } = {}) => {
   const d = m.dyn; for (const l of d.legs) { const i = l.side > 0 ? 0 : 1; l.hip.rotation.set(0, 0, [1.5, 0.1][i], 'YXZ'); l.knee.rotation.set(0, 0, -[1.5, 1.62][i]); l.foot.rotation.set(0, 0, 0); }

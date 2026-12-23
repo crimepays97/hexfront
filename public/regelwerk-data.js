@@ -277,7 +277,7 @@ async function tabelleEreignisse() {
 // HAND: Ereignis -> [deutscher Name, Gruppe]
 const NAMES = {
   fire: ['Schuss', 'Kampf'], muzzle: ['Mündungsfeuer', 'Kampf'], hit: ['Geschoss trifft', 'Kampf'], ground: ['Geschoss schlägt im Boden ein', 'Kampf'],
-  death: ['Einheit wird zerstört oder stirbt', 'Kampf'], chop: ['Macheten-Hieb des Bikers', 'Kampf'], flame: ['Flammenwerfer-Strahl', 'Kampf'],
+  death: ['Einheit wird zerstört oder stirbt', 'Kampf'], swish: ['Macheten-Biker holt aus', 'Kampf'], chop: ['Macheten-Hieb des Bikers', 'Kampf'], flame: ['Flammenwerfer-Strahl', 'Kampf'],
   zap: ['Schuss mit sichtbarer Linie', 'Kampf'], spin: ['Minigun läuft an', 'Kampf'], mortar: ['Artillerie oder Mörser feuert', 'Kampf'],
   javfire: ['Panzerabwehr-Rakete startet', 'Kampf'], javhit: ['Panzerabwehr-Rakete schlägt ein', 'Kampf'], airhit: ['Rakete platzt in der Luft', 'Kampf'],
   stfire: ['Rauchwolke an der Abschussstelle', 'Kampf'], rkt: ['Rakete fliegt los', 'Kampf'], rkthit: ['Rakete oder Sprengsatz explodiert', 'Kampf'],
@@ -359,7 +359,7 @@ const COLS = [
   // HAND: nachgelesen, weil das Spiel hier nicht über die Meldung reagiert, sondern über den Spielzustand.
   const need = (file, snippet) => { const t = src(file); const i = t.indexOf(snippet); return i < 0 ? null : `${file}:${lineOf(t, i)}`; };
   const CHECKED_AT = {
-    chop: { v: { ton: 'nein', bild: 'ja', boden: 'nein', wackeln: 'nein', text: 'nein' }, code: [`${need('public/model-biker.js', "bk.ph === 'swing'")}: die Figur holt aus`] },
+    chop: { v: { bild: 'ja' }, code: [`${need('public/model-biker.js', "bk.ph === 'swing'")}: die Figur holt aus`] },
     win: { v: { ton: 'ja', bild: 'ja', text: 'ja' }, code: [`${need('public/game.js', 'if(won)fanfare()')}: Banner, beim Sieg mit Fanfare`] },
     molfire: { v: { bild: 'ja' }, code: [`${need('public/render3d.js', 'molotovFx.update(')}: Feuer am Boden`] },
     nukehit: { v: { umwelt: 'ja', boden: 'ungeprüft' }, code: [`${need('public/sim.js', 'cityBlast(b, s.x, s.y, NUKE.r')}: Häuser nehmen Schaden`] },
@@ -393,8 +393,6 @@ const COLS = [
   const by = Object.fromEntries(rows.map((r) => [r.id, r]));
   const findings = [];
   const F = (id, row, col, want, text, checked, cls = 'Prüfen') => { if (by[row]?.c[col] === want) findings.push({ id, cls, text, checked, code: by[row].code, go: { table: 'ereignisse', row, col } }); };
-  // Der einzige Eintrag zum Macheten-Hieb (früher dreimal: Einheiten, Ereignisse, Geräusche).
-  F('hieb', 'chop', 'ton', 'nein', 'Macheten-Hieb: Das Ausholen ist zu sehen, es fehlen Ton und Treffer-Effekt.', 'Nachgelesen: Die Anzeige wertet die Meldung „chop“ nicht aus, nur die Bewegung der Figur ist gezeichnet.');
   F('luft', 'airhit', 'wackeln', 'nein', 'Platzt eine Rakete in der Luft, knallt und raucht es, aber das Bild wackelt nicht wie bei vielen anderen Explosionen. Absicht?', 'Zweig in effect() gelesen.');
   F('navi', 'gnssOff', 'ton', 'nein', 'Fällt die Satellitennavigation aus, weil das Geld fehlt, erscheint nur eine Schrift. Es gibt keinen Warnton. Absicht?', 'Zweig in effect() und die Funktion msg() gelesen.');
 

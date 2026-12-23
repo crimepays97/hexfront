@@ -13,8 +13,11 @@ describe("sight = range + 400 (aircraft + 800)", () => {
     const b = fresh();
     for (const t of Object.keys(UNITS)) {
       const u = simUnit(b, { id: b.nid++, t, team: 0, x: 3000, y: 2000, w: t === "sol" ? "ak" : undefined }, 0);
-      expect(sightOf(u, statsFor(b, u))).toBe(statsFor(b, u).r + (UNITS[t].air ? SIGHT_PAD_AIR : SIGHT_PAD));
+      expect(sightOf(u, statsFor(b, u))).toBe((UNITS as any)[t].see ?? statsFor(b, u).r + (UNITS[t].air ? SIGHT_PAD_AIR : SIGHT_PAD));
     }
+  });
+  it("only the Machete Biker has a set sight (Bene 23.12.2026, V664: earlier on the throttle)", () => {
+    expect(Object.keys(UNITS).filter((t) => (UNITS as any)[t].see !== undefined)).toEqual(["bik"]);
   });
 });
 

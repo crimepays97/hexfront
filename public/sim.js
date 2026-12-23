@@ -27,7 +27,7 @@ export const MARCH_GAP = 300; // ... until an enemy is within its own range plus
 export const marchGap = (u) => (u.w === "uzi" ? MARCH_GAP * 0.2 : MARCH_GAP); // the Hoodlum brakes 80 % later (Bene 19.12.2026): only 60 instead of 300 before his range
 export const SIGHT_PAD = 400; // real-time match: sight = range + 400 for everything on the ground, houses and enemies alike (Ben 18.12.2026, docs/packages/pathfinding-targeting.md)
 export const SIGHT_PAD_AIR = 800; // aircraft see further: range + 800
-export const sightOf = (u, a) => a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
+export const sightOf = (u, a) => UNITS[u.t].see ?? a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
 export const ART_FA = 0.09;
@@ -110,7 +110,7 @@ export const UNITS = {
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
-  bik: { fuel: 0.15, c: 100000, hp: 350, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
+  bik: { fuel: 0.15, c: 100000, hp: 350, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1, see: 875, look: 656 }, // see: a set sight for picking the man to charge; he opens the throttle 25 % earlier than before (Bene 23.12.2026, V664: see 700 -> 875, look 525 -> 656)
   // Field ambulance (special unit of Aegis, docs/packages/spezialeinheiten-krasny-aegis-aurora.md): no weapon. Every own unit within r (vehicles and emplacements too) gets `heal` HP per second back
   // (`healStep`, never stacked). It follows the own army and stands in its middle (`supportStep`). `look`: how far it clears the fog (a truck sees little).
   med: { fuel: 0.4, c: 280000, hp: 450, d: 0, r: 700, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 720 },
@@ -1575,7 +1575,7 @@ function drive(u, e, dist, stuck, d, fast, dt) {
  *  After a kill (Bene 23.12.2026, V663) it first rides on flat out until nobody he sees can reach him (phase 'flee', BIKE.fleeMin to fleeMax s), then banks round as above and heads
  *  back to the nearest infantryman his side sees (phase 'back'), however far behind him he now is; in defence mode he returns to his post instead.
  *  Lengths are field units (one model unit of the biker is 3.3). */
-export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 3, accel: 840, brake: 840, lined: 0.8, turn: 3.4, outT: 1.0, bank: 1.5, r0: 60, fleeMin: 0.6, fleeMax: 3, clear: 80, endRoom: 900, side: 300, hunt: 3000, backMax: 8 }; // accel doubled (V663), braking as before
+export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 3.9, accel: 840, jerk: 1600, brake: 840, lined: 0.8, turn: 3.4, ease: 0.45, outT: 1.0, bank: 1.5, r0: 60, fleeMin: 0.6, fleeMax: 3, clear: 80, endRoom: 900, side: 300, hunt: 3000, backMax: 8 }; // accel doubled (V663), braking as before; V664: top speed 30 % higher (gas 3 -> 3.9) and the throttle opens in an S curve (jerk: how fast the acceleration itself builds up and dies down)
 /** Turn rate (rad/s) of the biker at speed sp: the turning circle grows with the square of the speed (what the tyres can hold sideways stays the same),
  *  radius r0 at its base speed, 4 x as wide at twice that; never faster than BIKE.turn. */
 /** The bomber (docs/packages/bomber.md). R: radius of its turning circle (turn rate = speed / R, so the circle grows with the speed), fall: seconds a bomb falls (it keeps the
@@ -1955,6 +1955,11 @@ function bikeNext(b, u) {
   }
   return best;
 }
+/** Opening the throttle from `was` towards `top`: the acceleration builds up, holds at most BIKE.accel and dies down again as the top speed comes, so nothing jumps. */
+function bikeGas(u, was, top, dt) {
+  u.bac = Math.min(BIKE.accel, (u.bac ?? 0) + BIKE.jerk * dt, Math.max(BIKE.jerk * dt, Math.sqrt(2 * BIKE.jerk * (top - was))));
+  return Math.min(top, was + u.bac * dt);
+}
 function bikeCharge(b, u, e, d, dt, ev) {
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
   let k = u.bk;
@@ -1966,14 +1971,14 @@ function bikeCharge(b, u, e, d, dt, ev) {
   if (k && k.ph === "out") {
     k.t += dt;
     want = k.a0 - BIKE.bank * Math.min(1, k.t / 0.5); // banks left, away from the blade side
-    sp = d.s * (1 + (BIKE.gas - 1) * Math.max(0, 1 - k.t / 0.35)); // the throttle comes back (brakes sooner than before: at 3 x speed the turning circle is wide, the biker must slow down to come back round)
-    u.bsp = sp;
+    sp = d.s * (1 + (BIKE.gas - 1) * Math.max(0, 1 - k.t / BIKE.ease)); // the throttle comes back (brakes sooner than before: at 3 x speed the turning circle is wide, the biker must slow down to come back round)
+    u.bsp = sp; u.bac = 0;
     if (k.t >= BIKE.outT) { const next = k.hunt && u.tac !== 1 ? bikeNext(b, u) : null; u.bk = next ? { ph: "back", t: 0, tg: next } : undefined; }
   } else if (k && k.ph === "flee") {
     k.t += dt;
     const [ax, ay, hot] = bikeThreat(b, u);
     want = datan2(dsin(u.hd) + ay, dcos(u.hd) + ax); // on the way he is going, bent away from whoever can reach him
-    sp = u.bsp = Math.min(d.s * BIKE.gas, (u.bsp ?? d.s) + BIKE.accel * dt);
+    sp = u.bsp = bikeGas(u, u.bsp ?? d.s, d.s * BIKE.gas, dt);
     const room = u.team === 0 ? b.w - u.x : u.x, onward = dcos(u.hd) * (u.team === 0 ? 1 : -1) > 0; // never over the enemy's last line at this pace (it would use him up): there he brakes into the bank at once
     if (k.t >= BIKE.fleeMax || (k.t >= BIKE.fleeMin && !hot) || (room < BIKE.endRoom && onward)) u.bk = { ph: "out", t: 0, a0: u.hd, hunt: 1 };
   } else {
@@ -1982,10 +1987,10 @@ function bikeCharge(b, u, e, d, dt, ev) {
       const px = e.x - nx * BIKE.pass - u.x, py = e.y - ny * BIKE.pass - u.y; // the aim point lies to the left of the target, so the target ends up on the right
       want = datan2(py, px);
       const lined = dcos(want) * dcos(u.hd) + dsin(want) * dsin(u.hd) > BIKE.lined, top = d.s * (lined ? BIKE.gas : 1.3), was = u.bsp ?? d.s + MARCH_ADD;
-      sp = u.bsp = was < top ? Math.min(top, was + BIKE.accel * dt) : Math.max(top, was - BIKE.brake * dt); // an enemy in sight and lined up: full throttle; it brakes into a turn
+      if (was < top) sp = u.bsp = bikeGas(u, was, top, dt); else { u.bac = 0; sp = u.bsp = Math.max(top, was - BIKE.brake * dt); } // an enemy in sight and lined up: full throttle; it brakes into a turn
       const hx = dcos(u.hd), hy = dsin(u.hd), f = dx * hx + dy * hy, r = -dx * hy + dy * hx; // target ahead (f) and to the right (r) of the bike
       if (!k || k.ph === "back") {
-        if (dist < 130 && f <= BIKE.hitF + sp * BIKE.tHit && f > -20 && Math.abs(r - BIKE.pass) < 24) u.bk = k = { ph: "swing", t: 0, tg: e.id, hit: 0 };
+        if (dist < 130 && f <= BIKE.hitF + sp * BIKE.tHit && f > -20 && Math.abs(r - BIKE.pass) < 24) { u.bk = k = { ph: "swing", t: 0, tg: e.id, hit: 0 }; ev.push({ k: "swish", x: u.x, y: u.y, T: BIKE.tHit, team: u.team, src: u.id }); } // the blade goes back: heard before it arrives
         else if (f < -30 && dist < 120) u.bk = { ph: "out", t: 0, a0: u.hd }; // went past without a swing: round again
       }
       if (k && k.ph === "swing" && !k.hit && k.t + dt >= BIKE.tHit && e.id === k.tg) {

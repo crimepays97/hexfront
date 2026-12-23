@@ -1,8 +1,12 @@
 // card-defs.js - one action scene per unit card of the unit bar (Bene 22.12.2026): the unit fills the picture, its weapon in action. Rendered by cards.mjs, dev only.
 // A new unit needs a line in U: a = heading (0 = to the right, + = towards the camera), do = what it does, from = the lowest part shown (0 = whole body, 0.35 = from the thigh up),
 // up = the muzzle is searched above this part of the height (roof guns), m = the muzzle by hand [forward, up, side],
-// to = the highest part measured (0.8 = antennas may stick out of the frame), tilt = how far the camera looks down (default 0.2), room = [left, right], top = the space the unit fills.
+// to = the highest part measured (0.8 = antennas may stick out of the frame), room = [left, right], top = the space the unit fills.
 const A = window.__api, { THREE, V, R } = A;
+// The horizon of every action picture sits on the golden section, 38.2 % from the top (Bene 23.12.2026, V664): a camera with vertical angle  looking down by
+// this much per unit of depth does that. All cards use it, whatever they show.
+const GOLD = (fov) => 0.236 * Math.tan(fov * Math.PI / 360);
+const WIDE = 3000; // the ground reaches so far that its visible edge is the horizon
 const FAC = { // sky, ground, light: the moods of the faction scenes
   aegis: { own: '#4c7d4a', sky: [[0, '#1c6a74'], [0.5, '#6fc0b0'], [0.72, '#f0d7a0'], [1, '#8a8a6c']], fog: '#cfd8b8', sun: '#fff1d0', g: ['#a9a27c', '#7e7a58'], tint: '#7fffe0' },
   cartel: { own: '#3c3c48', sky: [[0, '#8fd0e2'], [0.22, '#d9d6e6'], [0.42, '#ffbfd0'], [0.75, '#ffd8cc'], [1, '#ffd9c8']], fog: '#ffdcd8', sun: '#fff0dc', g: ['#dea48b', '#d89c83'], tint: '#ffc4d0', villa: 1 } /* La Familia: by day, Miami pastel, never the desert (Bene 22.12.2026), at a calm shore (23.12.2026) */,
@@ -29,7 +33,7 @@ const U = {
   uzi: man({ f: 'cartel', w: 'uzi0' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), bos: man({ f: 'cartel', do: 'shot' }),
   nar: car({ f: 'cartel', up: 0.8, a: 0.4 }), bik: car({ f: 'cartel', do: 'none', a: 0.35, mv: 200 }), apc: car({ f: 'cartel', up: 0.8, wiki: { up: 0.6 } }), shm: tank({ f: 'cartel' }), hal: heli({ f: 'cartel' }),
   ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal', to: 0.74 }),
-  mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 1.1, to: 0.8, tilt: 0.06, room: [0.02, 0.97] }), dar: { f: 'aegis', a: 0.55, do: 'cruise', add: 'cruise', dust: 1, to: 2.2, top: 0.07, ex: { er: 1, ms: 3 } }, bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
+  mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 1.1, to: 0.8, room: [0.02, 0.97] }), dar: { f: 'aegis', a: 0.55, do: 'cruise', add: 'cruise', dust: 1, to: 2.2, top: 0.07, ex: { er: 1, ms: 3 } }, bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
   flame: man({ f: 'krasny', do: 'flame', a: 0.4 }), rpg: man({ f: 'krasny', do: 'rocket' }), snk: man({ f: 'krasny', do: 'snipe', a: 0.35 }), eli: man({ f: 'krasny' }), rek: man({ f: 'krasny', w: 'rek0', two: 'rek1' }),
   tgr: car({ f: 'krasny', up: 0.75 }), btr: car({ f: 'krasny', up: 0.7 }), zar: tank({ f: 'krasny' }), bab: { f: 'krasny', a: 0.6, do: 'salvo', dust: 1 }, vos: heli({ f: 'krasny' }), lob: tank({ f: 'krasny', do: 'flame', big: 1, a: 0.7 }), vol: { f: 'krasny', a: 0.45, do: 'launch', dust: 1, wiki: { a: 1.3 }, ex: { er: 1 } },
   gue: man({ f: 'freedom' }), rsn: man({ f: 'freedom', do: 'snipe', a: 0.35 }), grb: man({ f: 'freedom', do: 'dirt', from: 0 }), mol: man({ f: 'freedom', do: 'bottle', from: 0.2 }), rkt: man({ f: 'freedom', do: 'rocket' }), gur: man({ f: 'freedom', a: 0.55, from: 0.02, up: 0.76, dust: 1 }),
@@ -50,12 +54,12 @@ const jet = (scene, a, dir, L, k) => { for (let i = 0; i < 16; i++) { const t = 
 const upright = (key, c) => (window.__wiki ? { ...c, ...(c.from === undefined && c.do !== 'cruise' ? { a: Math.max(c.a, c.air ? 1.1 : 1.15) } : {}), ...(c.wiki || {}) } : c);
 // The wiki cards of fortifications and buildings (Bene 23.12.2026): every level of an emplacement, the boss's hideout and his SUV.
 for (const f of FACS) for (const k of ['mor', 'mg', 'pak']) for (const lv of [2, 3]) U[k + '-' + f + '-' + lv] = { ...U[k + '-' + f], w: '@' + f + ' L' + lv };
-U.bun = { f: 'cartel', k: 'bun', a: 0.75, do: 'none', tilt: 0.55 }; U.bsv = { f: 'cartel', k: 'bsv', a: 0.8, do: 'none' };
+U.bun = { f: 'cartel', k: 'bun', a: 0.75, do: 'none' }; U.bsv = { f: 'cartel', k: 'bsv', a: 0.8, do: 'none' };
 for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   const c = upright(key, c0);
   const F = FAC[c.f], W = A.W, H = A.H; A.current.own = F.own;
-  const scene = A.base(F.sky, F.fog, 60, 260, F.sun, V(14, 24, 24), ['#ffffff', '#6a5a48', 1.7]);
-  A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0 }).position.y = F.villa ? -0.4 : 0;
+  const scene = A.base(F.sky, F.fog, 90, 1300, F.sun, V(14, 24, 24), ['#ffffff', '#6a5a48', 1.7]);
+  A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0, size: WIDE }).position.y = F.villa ? -0.4 : 0;
   const sol = c.from !== undefined && key !== 'worker', y = c.air ? 30 : 0, ex = { tg: 1, ...c.ex };
   let o;
   if (key === 'worker') { const g = window.__worker(); g.scale.multiplyScalar(10); g.rotation.y = -c.a; scene.add(g); g.traverse((m) => { if (m.isMesh) m.castShadow = true; }); o = { group: g }; }
@@ -70,7 +74,7 @@ for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   for (const v of own) if (v.y > lo + h * (c.up ?? (sol ? 0.45 : 0))) { const q = v.clone().sub(base).dot(fwd); if (q > best) { best = q; mz = v; } }
   mz = mz.clone();
   // frame: the camera closes in until the unit fills the picture
-  const cut = all.filter((v) => v.y >= lo + h * (c.from || 0) && v.y <= lo + h * (c.to || 1)), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 900), mid = new THREE.Box3().setFromPoints(cut).getCenter(V(0, 0, 0)), dir = V(0, c.tilt ?? (c.air ? -0.10 : sol ? 0.03 : 0.2), 1).normalize();
+  const cut = all.filter((v) => v.y >= lo + h * (c.from || 0) && v.y <= lo + h * (c.to || 1)), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 4000), mid = new THREE.Box3().setFromPoints(cut).getCenter(V(0, 0, 0)), dir = V(0, GOLD(26), 1).normalize();
   let room = c.room ? c.room : c.do === 'run' ? [0.4, 0.93] : c.do === 'none' || c.do === 'heal' || c.do === 'radar' ? [0.05, 0.95] : c.do === 'flame' ? [0.02, 0.68] : c.do === 'cannon' ? [0.03, 0.93] : sol ? [0.03, 0.8] : [0.04, 0.9], top = c.top ?? { launch: 0.1, salvo: 0.3, bottle: 0.2, bombs: 0.08, heal: 0.24, radar: 0.16 }[c.do] ?? (sol ? 0.12 : 0.1), bot = sol && c.from ? 1.02 : 0.80; let D = h * 3;
   if (window.__wiki) { room = sol ? [0.05, c.do === 'flame' ? 0.74 : 0.86] : [0.0, 1.0]; top = c.wtop ?? (c.do === 'salvo' || c.do === 'launch' ? 0.2 : c.do === 'bombs' ? 0.1 : c.air ? 0.14 : 0.08); bot = c.wbot ?? (sol && c.from ? 0.74 : 0.7); }
   for (let i = 0; i < 40; i++) {
@@ -126,13 +130,13 @@ const { siteModel, fineJet, buildPlane } = window.__site;
 const FULL = { oil: 1, sat: 1 };
 const site = (key, f) => () => {
   const F = FAC[f], W = A.W, H = A.H; A.current.own = F.own; A.renderer.localClippingEnabled = true;
-  const scene = A.base(F.sky, F.fog, 90, F.villa ? 1600 : 420, F.sun, V(-14, 26, 24), ['#ffffff', '#6a5a48', 1.35]), S = 10, turn = { hq: 0.35, fact: 0.4, air: 0.55 }[key] ?? 0.75;
+  const scene = A.base(F.sky, F.fog, 90, F.villa ? 1600 : 1300, F.sun, V(-14, 26, 24), ['#ffffff', '#6a5a48', 1.35]), S = 10, turn = { hq: 0.35, fact: 0.4, air: 0.55 }[key] ?? 0.75;
   const { root, at, half } = siteModel(key, f), g = new THREE.Group(), in1 = new THREE.Group(); in1.add(root); root.position.sub(at); g.add(in1); g.scale.setScalar(S); g.rotation.y = turn - Math.PI / 2; scene.add(g); g.updateMatrixWorld(true);
   const planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => new THREE.Plane(V(x, 0, z), half).applyMatrix4(g.matrixWorld)), pts = [], v = V(0, 0, 0), inv = g.matrixWorld.clone().invert(), l = V(0, 0, 0);
   g.traverse((m) => { if (!m.isMesh) return; if (m.geometry.type === 'SphereGeometry' && m.material.transparent) { m.visible = false; return; } /* the steam of the yard, only right once it is animated */ m.castShadow = m.receiveShadow = true; m.material = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => { const c = x.clone(); c.onBeforeCompile = x.onBeforeCompile; c.customProgramCacheKey = x.customProgramCacheKey; c.clippingPlanes = planes; c.clipShadows = true; return c; }); if (m.material.length === 1) m.material = m.material[0];
     const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); l.copy(v).applyMatrix4(inv); if (Math.abs(l.x) < half && Math.abs(l.z) < half && l.y > half * 0.05) pts.push(v.clone()); } });
-  A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0 }).position.y = -0.05;
-  const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 2000), box = new THREE.Box3().setFromPoints(pts), mid = box.getCenter(V(0, 0, 0)), dir = V(0, { air: 0.5, hq: 0.32 }[key] ?? 0.28, 1).normalize(); let D = half * S * 5;
+  A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0, size: WIDE }).position.y = -0.05;
+  const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 4000), box = new THREE.Box3().setFromPoints(pts), mid = box.getCenter(V(0, 0, 0)), dir = V(0, GOLD(26), 1).normalize(); let D = half * S * 5;
   const xs = [], ys = [];
   for (let i = 0; i < 40; i++) {
     cam.position.copy(mid).addScaledVector(dir, D); cam.lookAt(mid); cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); xs.length = ys.length = 0;
@@ -165,22 +169,22 @@ for (const f of FACS) for (const k of SITES[f]) SCENES[k + '-' + f] = site(k, f)
 /* ---------- the tactic strikes ---------- */
 const NIGHT = [[0, '#060a18'], [0.5, '#1c2c54'], [0.75, '#5a5a78'], [1, '#1a1a24']], DAY = [[0, '#2a5a96'], [0.5, '#8ab4d4'], [0.75, '#ffd9a0'], [1, '#a88a5c']], DUSK2 = [[0, '#3a1430'], [0.45, '#b0402c'], [0.7, '#ff9a48'], [1, '#4a2a1c']];
 const ship = (scene, m, size, p, yaw, bank, pitch = 0) => { const g = new THREE.Group(); g.add(m); const b = new THREE.Box3().setFromObject(m), s = b.getSize(V(0, 0, 0)); m.position.sub(b.getCenter(V(0, 0, 0))); g.scale.setScalar(size / Math.max(s.x, s.z)); g.rotation.set(bank, yaw, pitch, 'YZX'); g.position.copy(p); g.traverse((x) => { if (x.isMesh) x.castShadow = true; }); scene.add(g); return g; };
-const tac = (sky, fog, sun, hemi, fn, tint) => () => { const scene = A.base(sky, fog, 60, 400, sun, V(-14, 24, 24), hemi), cam = A.camera(V(0, 4, 30), V(0, 6, 0), 26); A.ground(scene, { base: '#a58b58', dark: '#6f5a34', rough: 0 }); A.ridge(scene, -120, 12, sky[1][1], 200); fn(scene); return { scene, cam, grade: { tint, tintA: 0.14, bloom: 0.25, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.12)' } }; };
+const tac = (sky, fog, sun, hemi, fn, tint) => () => { const scene = A.base(sky, fog, 90, 1300, sun, V(-14, 24, 24), hemi), cam = A.camera(V(0, 4, 30), V(0, 4 - 30 * GOLD(26), 0), 26); A.ground(scene, { base: '#a58b58', dark: '#6f5a34', rough: 0, size: WIDE }); A.ridge(scene, -120, 12, sky[1][1], 200); fn(scene); return { scene, cam, grade: { tint, tintA: 0.14, bloom: 0.25, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.12)' } }; };
 const block = (scene, x, z, s) => { for (let i = 0; i < 4; i++) A.box(scene, s * R(0.7, 1.2), s * R(0.7, 1.7), s, i % 2 ? '#c8a878' : '#a88860', x + (i - 1.5) * s * 1.1, 0, z + R(-1, 1)); };
 SCENES.strike = tac(DAY, '#d8c8a0', '#fff0d0', ['#ffffff', '#8a7450', 1.9], (s) => {
-  block(s, 2, -14, 3); const p = V(-1, 8.6, 6); ship(s, fineJet('#5d7f9e'), 9.6, p, -0.5, 0.45, -0.32);
-  for (const [x, y, z] of [[1.6, 5.6, 7], [3.2, 4.4, 6], [2.6, 6.6, 3]]) A.trail(s, p.clone().add(V(0.6, -0.4, 0.6)), V(x, y, z), { n: 18, r: 0.16, head: '#ffb84a' });
+  block(s, 2, -14, 3); const p = V(-1, 6.1, 6); ship(s, fineJet('#5d7f9e'), 9.6, p, -0.5, 0.45, -0.32);
+  for (const [x, y, z] of [[1.6, 3.4, 7], [3.2, 2.4, 6], [2.6, 4.2, 3]]) A.trail(s, p.clone().add(V(0.6, -0.4, 0.6)), V(x, y, z), { n: 18, r: 0.16, head: '#ffb84a' });
   A.boom(s, V(3.6, 0.6, -2), 1.5); A.boom(s, V(-1.4, 0.5, -6), 1.2); A.boom(s, V(6, 0.6, -9), 1.6);
 }, '#ffd9a0');
 SCENES.gunship = tac(NIGHT, '#1a2238', '#b8ccff', ['#a8bcf0', '#3a3444', 2.2], (s) => {
-  block(s, 1, -14, 3); const p = V(-0.8, 9.2, 4); ship(s, buildPlane('#8d98a6'), 12, p, 0.35, 0.35); const m = p.clone().add(V(0.2, -0.9, 1.4));
+  block(s, 1, -14, 3); const p = V(-0.8, 6.7, 4); ship(s, buildPlane('#8d98a6'), 12, p, 0.35, 0.35); const m = p.clone().add(V(0.2, -0.9, 1.4));
   A.sprite(s, A.glowTex, m, 3, '#ffcf80', 1); for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) { const e = V(1.6 + k * 1.3, 0.4, -1 - k), t = (i + k * 0.3) / 9; A.tracer(s, m.clone().lerp(e, t), m.clone().lerp(e, Math.min(1, t + 0.07)), i % 3 ? '#ffc070' : '#ff7a44', 0.05); }
   for (let k = 0; k < 3; k++) A.boom(s, V(1.6 + k * 1.3, 0.4, -1 - k), 0.75 + k * 0.15);
 }, '#6a8aff');
 SCENES.nuke = tac(DUSK2, '#c06838', '#ffcf90', ['#ffd8b0', '#5a3828', 1.6], (s) => {
-  const z = -20, P = (x, y, r, c, o = 0.9) => A.sprite(s, A.puffTex, V(x, y, z + R(-1, 1)), r, c, o, false); A.sprite(s, A.glowTex, V(0, 8, z - 3), 34, '#ff8a30', 0.8);
+  const z = -20, K = 0.66 /* the whole cloud fits under the upper edge, the horizon being on the golden section */, P = (x, y, r, c, o = 0.9) => A.sprite(s, A.puffTex, V(x * K, y * K, z + R(-1, 1)), r * K, c, o, false); A.sprite(s, A.glowTex, V(0, 8 * K, z - 3), 34 * K, '#ff8a30', 0.8);
   for (let i = 0; i < 16; i++) P(R(-0.5, 0.5), 0.5 + i * 0.72, 4.4 - Math.sin(i / 15 * 3.1) * 1.3, i < 5 ? '#ffb050' : '#9a5230'); for (let i = 0; i < 22; i++) P(R(-9, 9), R(0, 1.2), R(3, 5), i % 2 ? '#c87a48' : '#8a4c30', 0.8);
-  for (let i = 0; i < 34; i++) { const a = i / 34 * 6.28; P(Math.cos(a) * 4.8, 13 + Math.sin(a) * 1.9, R(4.4, 6), Math.sin(a) < -0.2 ? '#ffa648' : '#a05430'); } for (let i = 0; i < 12; i++) P(R(-3.4, 3.4), R(13.4, 16.2), R(4, 5.6), '#7a3c28'); A.sprite(s, A.glowTex, V(0, 11.2, z + 2), 9, '#ffe0a0', 0.8); A.sprite(s, A.glowTex, V(0, 1.5, z + 2), 14, '#ffd080', 0.9);
+  for (let i = 0; i < 34; i++) { const a = i / 34 * 6.28; P(Math.cos(a) * 4.8, 13 + Math.sin(a) * 1.9, R(4.4, 6), Math.sin(a) < -0.2 ? '#ffa648' : '#a05430'); } for (let i = 0; i < 12; i++) P(R(-3.4, 3.4), R(13.4, 16.2), R(4, 5.6), '#7a3c28'); A.sprite(s, A.glowTex, V(0, 11.2 * K, z + 2), 9 * K, '#ffe0a0', 0.8); A.sprite(s, A.glowTex, V(0, 1.5 * K, z + 2), 14 * K, '#ffd080', 0.9);
   for (const x of [-7, -4.6, 4.4, 7]) A.box(s, 1.8, R(1.4, 2.8), 1.8, '#2c1a14', x, 0, z + 9);
 }, '#ff9a50');
 SCENES.emp = tac(NIGHT, '#101a34', '#9ab8ff', ['#90b0ff', '#28304a', 2.2], (s) => {

@@ -126,6 +126,6 @@ describe("sight is 1.75 times the range for every unit (Ben 23.12.2026)", () => 
       expect(revealRadius({ ...u, x: 3000, y: 2000 } as any, []), u.w ?? u.t).toBeCloseTo(want, 6);
     }
     expect(FOG_SIGHT * 0.75 * 0.8, "in the town an enemy in the fog is found before he is in range").toBeGreaterThan(1);
-    expect(all.filter((u) => u.look).map((u) => u.t).sort()).toEqual(["bmb", "dar", "med", "rad"]);
+    expect(all.filter((u) => u.look).map((u) => u.t).sort()).toEqual(["bik", "bmb", "dar", "med", "rad"]); // bik: he opens the throttle earlier and clears a little further (Bene 23.12.2026, V664)
   });
 });

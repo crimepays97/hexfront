@@ -72,6 +72,8 @@ export const REGISTRY = [
   Y('heli', 'guns', 'Hubschrauber, Bordwaffe', 'Helicopter gun', ['heli']),
   // blasts and impacts
   S('fle', 'blasts', 'Fleisch-Treffer', 'Flesh hit', 'flesh-hits.m4a'),
+  S('swish', 'guns', 'Macheten-Biker: Klinge schwingt', 'Machete Biker: the blade swings', 'machete-swing.mp3', ['bik']),
+  S('chop', 'blasts', 'Macheten-Biker: Hieb trifft', 'Machete Biker: the blade lands', 'machete-hit1.mp3', ['bik']),
   S('rpgx', 'blasts', 'RPG, Einschlag', 'RPG impact', 'rpg.m4a'),
   S('mfall', 'blasts', 'Mörser, Pfeifen', 'Mortar whistle', 'mortar.mp3'),
   S('mbang', 'blasts', 'Artillerie, Einschlag', 'Artillery bang', 'artillery-hit.mp3'),
