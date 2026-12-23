@@ -74,7 +74,7 @@ export const UNITS = {
   // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
   // BTR-97 (Tier III, Krasny Vektor only): wheeled troop carrier. The heavy machine gun on the turret (d, r, cd) turns all round and leads: it picks the target and the way.
   // The men inside fire through the slits of both sides (BTR.side), only as support.
-  btr: { fuel: 8, c: 420_000, hp: 1500, d: 30, r: 900, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  btr: { fuel: 8, c: 420_000, hp: 1500, d: 13.3, r: 900, s: 60, cd: 0.1333, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Panzerkarre (Tier III, Rebels, Ben 17.12.2026): the Rebels' answer to the BTR-97, 150.000 cheaper (card 300.000) and it costs scrap instead of chips. Same turret gun and side guns, a little less armour.
   pkr: { fuel: 1, c: 270_000, hp: 1300, d: 30, r: 1000, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Planierpanzer (Tier III, Rebels): the Rebels' answer to the Zar, 150.000 cheaper (card 380.000), costs scrap. Same damage per second, a little less armour.
@@ -92,7 +92,7 @@ export const UNITS = {
   // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 2000 HP (Ben 19.12.2026, was 5000: more than any tier IV unit has, and nobody has that much damage output), shoots nothing; enemies treat it like any enemy emplacement that is to be destroyed: the nearest target counts, and the house walls do not shield it (`shelter`, Bene 19.12.2026; before it was the last target and shut behind its own house). Boss dead when it falls.
   bun: { c: 0, hp: 2000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, armor: 1, noAir: 1 },
   bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
-  apc: { fuel: 1.2, c: 480000, hp: 1000, d: 15, r: 900, s: 80, cd: 0.2, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
+  apc: { fuel: 1.2, c: 480000, hp: 1000, d: 8.1, r: 900, s: 80, cd: 0.1083, half: 1, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
   shm: { fuel: 1, c: 470000, hp: 1200, d: 350, r: 950, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
   hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 750, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
@@ -106,7 +106,7 @@ export const UNITS = {
   lob: { fuel: 15, c: 960_000, hp: 3000, d: 10, r: 900, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 5 }, // burn: extra oil per second while the flame runs
   mas: { fuel: 5, c: 1560000, hp: 3600, d: 1300, r: 1100, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
-  tec: { fuel: 0.3, c: 130000, hp: 350, d: 12.5, r: 800, s: 110, cd: 0.15, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
+  tec: { fuel: 0.3, c: 130000, hp: 350, d: 7.6, r: 800, s: 110, cd: 0.0917, half: 1, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.

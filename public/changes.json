@@ -3,6 +3,25 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "geschuetze-616",
+     "status": "test",
+     "stufe": "mittel",
+     "version": 616,
+     "created": "2026-12-23T07:00:00+01:00",
+     "updated": "2026-12-23T07:00:00+01:00",
+     "theme": "Balance",
+     "icon": "🔫",
+     "title": "Neue Schüsse für sieben Einheiten, Feuerraten zum Ton",
+     "what": "Búfalo 9,2 Schuss je Sekunde zu 8,1 Schaden (vorher 5 zu 15), Technical 10,9 zu 7,6 (6,7 zu 12,5), BTR-97 7,5 zu 13,3 (3,3 zu 30). Schaden je Sekunde ohne Panzerung gleich. Sicario und Elitesoldat mit neuem Feuerstoß, Vostok-7 und DIY-Helikopter mit neuem Ton.",
+     "try": "Die Einheiten feuern lassen: Ton und Mündungsfeuer laufen zusammen. Technical gegen leichte Fahrzeuge, BTR-97 und Búfalo gegen Tier IV prüfen.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Folgen: Panzerung zieht je Treffer ab, kleinere Schüsse wirken darum schwächer. Technical gegen Panzerung 5 rund 29 statt 50 je Sekunde, gegen 10 rund 11 statt 17; Búfalo gegen Panzerung 20 rund 9 statt 25; BTR-97 gegen 20 rund 25 statt 67.",
+      "Von der KI gewählt: Schaden je Sekunde ohne Panzerung gleich gehalten; Vostok-7, DIY-Helikopter, Sicario und Elitesoldat behalten ihre Feuerrate."
+     ],
+     "commits": []
+    },
+    {
      "id": "bomben-klang-615",
      "status": "test",
      "stufe": "klein",

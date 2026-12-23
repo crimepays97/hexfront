@@ -24,7 +24,12 @@ const E = (key, de, en, kind, file) => ({ key, fn: 'ev', group: 'events', de, en
 export const REGISTRY = [
   // gunshots
   S('m16', 'guns', 'Sturmgewehr M16', 'M16 assault rifle', 'm16-shots.m4a', ['m16']),
-  S('eli', 'guns', 'Elitesoldat AK-47', 'Elite AK-47', 'ak-shot.m4a', ['eli']),
+  S('eli', 'guns', 'Elitesoldat, 3er-Feuerstoß', 'Elite soldier burst', 'eli-burst.wav', ['eli']),
+  S('sic', 'guns', 'Sicario, Feuerstoß', 'Sicario burst', 'sic-burst.wav', ['sic']),
+  S('btr', 'guns', 'BTR-97, Maschinenkanone', 'BTR-97 autocannon', 'btr-gun.wav', ['btr']),
+  S('apc', 'guns', 'Búfalo, Maschinenkanone', 'Búfalo autocannon', 'apc-gun.wav', ['apc']),
+  S('vosmg', 'guns', 'Vostok-7, Bug-MG', 'Vostok-7 nose gun', 'vos-mg.wav', ['vos']),
+  S('dhe', 'guns', 'DIY-Helikopter, Minigun (Schleife)', 'DIY helicopter minigun (loop)', 'dhe-gun.wav', ['dhe']),
   S('fal', 'guns', 'Guerillero FAL', 'Guerrilla FAL', 'fal-shots.m4a', ['fal']),
   S('bab', 'guns', 'Babushka: Raketenstart (13 Katjuscha-Starts)', 'Babushka: rocket launch (13 Katyusha launches)', 'babushka-rockets.m4a', ['bab']),
   S('babhit', 'guns', 'Babushka: Raketeneinschlag (Anflug und Explosion)', 'Babushka: rocket impact (approach and explosion)', 'babushka-impact.m4a', ['babhit']),
@@ -35,7 +40,7 @@ export const REGISTRY = [
   S('mgn', 'guns', 'MG-Nest (Browning)', 'MG nest (Browning)', 'm1919-shot.mp3', ['mgn']),
   S('hmr', 'guns', 'HUM-R, Maschinenkanone', 'HUM-R autocannon', 'humr-mg.wav', ['hmr']),
   S('tgr', 'guns', 'Tigr, Maschinengewehr', 'Tigr machine gun', 'tigr-mg.m4a', ['tgr']),
-  S('tec', 'guns', 'Technical, M2 Browning', 'Technical, M2 Browning', 'tec-mg.m4a', ['tec']),
+  S('tec', 'guns', 'Technical, M2 Browning', 'Technical, M2 Browning', 'tec-gun.wav', ['tec']),
   S('min', 'guns', 'Mosquito, Minigun (Feuer)', 'Mosquito minigun (fire)', 'mini-fire.mp3', ['min']),
   S('minw', 'guns', 'Mosquito, Minigun (Anlauf)', 'Mosquito minigun (spin-up)', 'mini-spin.mp3', ['minw']),
   S('zar', 'guns', 'Zar, Kampfpanzer', 'Zar battle tank', 'zar-shot.mp3', ['zar']),

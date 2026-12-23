@@ -348,6 +348,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
 
+## Maschinenwaffen (Bene 23.12.2026, V616; gilt vor älteren Zahlen)
+
+- `autogun-sfx.js`: je Feuer-Ereignis ein Einzelschuss (`apc`, `btr`, `tec`, `vosmg`; Feuerstöße `sic`, `eli`, letzter Schuss mit Nachhall), DIY-Helikopter als Schleife `dhe`. `eli-sfx.js` und `tec-sfx.js` sind weg.
+- Feuerraten zum Ton: Búfalo `cd` 0,1083 / 8,1; Technical 0,0917 / 7,6; BTR-97 0,1333 / 13,3 (Schaden je Sekunde wie vorher, gegen starke Panzerung schwächer).
+
 ## Bomber-Bomben (Bene 23.12.2026, V615)
 
 - `bomb-fall-sfx.js`, `bomb-fall.mp3` (Pfeifen und Explosion, Knall bei 3,095 s): beim Ereignis `bmbdrop` so gestartet, dass der Knall auf den Einschlag fällt (`e.T` durch Spieltempo). Schlüssel `bfall`; `bomb`/`boom`/`whi` nur noch als Ersatz.

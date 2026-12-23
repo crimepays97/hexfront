@@ -1,11 +1,11 @@
 {
  "files": [
   {
-   "file": "ak-shot.m4a",
-   "bytes": 17306,
-   "seconds": null,
+   "file": "apc-gun.wav",
+   "bytes": 156684,
+   "seconds": 1.78,
    "usedBy": [
-    "eli-sfx.js"
+    "autogun-sfx.js"
    ]
   },
   {
@@ -49,6 +49,14 @@
    ]
   },
   {
+   "file": "btr-gun.wav",
+   "bytes": 190572,
+   "seconds": 2.16,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
    "file": "car-drive.wav",
    "bytes": 384044,
    "seconds": 6,
@@ -65,11 +73,27 @@
    ]
   },
   {
+   "file": "dhe-gun.wav",
+   "bytes": 344024,
+   "seconds": 3.9,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
    "file": "diplomacy-fails.m4a",
    "bytes": 2195464,
    "seconds": null,
    "usedBy": [
     "music.js"
+   ]
+  },
+  {
+   "file": "eli-burst.wav",
+   "bytes": 71486,
+   "seconds": 0.81,
+   "usedBy": [
+    "autogun-sfx.js"
    ]
   },
   {
@@ -345,6 +369,14 @@
    ]
   },
   {
+   "file": "sic-burst.wav",
+   "bytes": 71486,
+   "seconds": 0.81,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
    "file": "sniper-shot.mp3",
    "bytes": 36719,
    "seconds": null,
@@ -385,11 +417,11 @@
    ]
   },
   {
-   "file": "tec-mg.m4a",
-   "bytes": 30444,
-   "seconds": null,
+   "file": "tec-gun.wav",
+   "bytes": 129868,
+   "seconds": 1.47,
    "usedBy": [
-    "tec-sfx.js"
+    "autogun-sfx.js"
    ]
   },
   {
@@ -444,6 +476,14 @@
    "seconds": null,
    "usedBy": [
     "volga-sfx.js"
+   ]
+  },
+  {
+   "file": "vos-mg.wav",
+   "bytes": 146796,
+   "seconds": 1.66,
+   "usedBy": [
+    "autogun-sfx.js"
    ]
   },
   {
