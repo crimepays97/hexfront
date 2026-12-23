@@ -3,6 +3,63 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "menue-wiki-625",
+      "status": "test",
+      "stufe": "klein",
+      "version": 625,
+      "created": "2026-12-23T23:30:00+01:00",
+      "updated": "2026-12-23T23:30:00+01:00",
+      "theme": "Oberfläche",
+      "icon": "📚",
+      "title": "Menüleiste, Wiki und kleine Anzeigen",
+      "what": "Menüleiste flacher; Wiki und Duell-Simulator hängen darunter, in warmen Tönen, ohne eigenen Titel, mit Logo-Reitern; neue Strategie-Zeichen ohne Ziffern; kein Symbol neben dem Einkommen; Geldanzeige wieder in Bernstein.",
+      "try": "Im Hauptmenü das Wiki öffnen; im Spiel unten links ansehen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Die Tasten 1, 2 und 3 für die Strategien gelten weiter.",
+        "Die Namen der Reiter im Wiki erscheinen beim Darüberfahren."
+      ],
+      "commits": []
+    },
+    {
+      "id": "abspann-625",
+      "status": "test",
+      "stufe": "mittel",
+      "version": 625,
+      "created": "2026-12-23T23:30:00+01:00",
+      "updated": "2026-12-23T23:30:00+01:00",
+      "theme": "Spielende",
+      "icon": "⏱",
+      "title": "Abspann ohne Zeitlupe",
+      "what": "Ein Schlüsselmoment zeigt nur noch Ortung, Draufsicht und Bilanz; die Nahaufnahme in Zeitlupe entfällt.",
+      "try": "Ein Match zu Ende spielen und die Schlüsselmomente ansehen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Jeder Moment ist rund 10 Sekunden kürzer.",
+        "Die Nahaufnahme wird auch nicht mehr vorab berechnet."
+      ],
+      "commits": []
+    },
+    {
+      "id": "menuebilder-625",
+      "status": "test",
+      "stufe": "klein",
+      "version": 625,
+      "created": "2026-12-23T23:30:00+01:00",
+      "updated": "2026-12-23T23:30:00+01:00",
+      "theme": "Grafik",
+      "icon": "🖼",
+      "title": "Zwei neue Menübilder",
+      "what": "Sicarios auf der bemalten Mauer mit Krasny als Polizei davor; Nunca Voltar als Band in einer Turnhalle.",
+      "try": "Die Diashow im Hauptmenü laufen lassen (cartel22, freedom14).",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Hommagen mit eigenen Figuren, eigenen Schriftzügen und ohne Bandnamen oder Logo.",
+        "Aufbau, Schriftzüge an der Mauer und Figuren von der KI gewählt."
+      ],
+      "commits": []
+    },
+    {
       "id": "modelle-basen-624",
       "status": "test",
       "stufe": "klein",

@@ -27,9 +27,9 @@ describe("key moment from the notes of the running match", () => {
     const full = await prepareHighlight(11, s.b.log, s.b.tick, undefined);
     const fast = await prepareHighlight(11, s.b.log, s.b.tick, undefined, rec);
     expect(full).not.toBeNull();
-    for (const k of ["x", "y", "cx", "cy", "from", "to", "coreFrom", "coreTo", "value"]) expect(fast[k]).toBe(full[k]);
+    for (const k of ["x", "y", "from", "to", "value"]) expect(fast[k]).toBe(full[k]);
     expect(fast.list.length).toBe(full.list.length);
-    for (const k of ["wide", "near"]) {
+    for (const k of ["wide"]) {
       expect(fast[k].tick).toBe(full[k].tick);
       expect(fast[k].units.length).toBe(full[k].units.length);
       expect(JSON.stringify(fast[k].units.map((u: any) => [u.id, u.x, u.y, u.hp]))).toBe(JSON.stringify(full[k].units.map((u: any) => [u.id, u.x, u.y, u.hp])));

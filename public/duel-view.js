@@ -102,7 +102,9 @@ export function openDuel(lang, done) {
     SHOW.duel.running = !SHOW.duel.running; result(); bar();
   }
   SHOW.onOver = () => { if (!el.isConnected) return; result(); bar(); };
-  const close = () => { stopSeries(); SHOW.onOver = null; SHOW.stop(); document.body.classList.remove('stage'); el.remove(); done?.(); };
+  const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(); }; // the menu bar above closes the duel too
+  document.addEventListener('click', onBar, true);
+  const close = () => { document.removeEventListener('click', onBar, true); stopSeries(); SHOW.onOver = null; SHOW.stop(); document.body.classList.remove('stage'); el.remove(); done?.(); };
 
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button,.du-k'); if (!b) return;

@@ -136,10 +136,8 @@ html:root body #tools #spd#spd[hidden]{display:none !important}
 @keyframes spdAsk{50%{opacity:.2}}
 @media (prefers-reduced-motion:reduce){#spd path.ask{animation:none;opacity:.55}}
 
-/* money, strategy and minimap in the look of the score box (Bene 23.12.2026): neutral greys, no yellow, no glow; the numbers of money and resources stay as they are */
-html:root body.ui2 :is(#mini#mini,#tmbar#tmbar,#console#console #cMain){background:rgba(19,20,22,.9)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:0!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
-html:root body.ui2 #console #cMain #cMoney#cMoney{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
-html:root body.ui2 #console #cMain #oilbox#oilbox{border-top-color:rgba(255,255,255,.16)!important}
+/* strategy and minimap in the look of the score box (Bene 23.12.2026): neutral greys, no yellow, no glow; the money panel keeps its own colours */
+html:root body.ui2 :is(#mini#mini,#tmbar#tmbar){background:rgba(19,20,22,.9)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:0!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
 html:root body.ui2 #tmbar#tmbar .tb-head{font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif!important;color:#c9ccd1!important;text-shadow:none!important}
 html:root body.ui2 #tmbar#tmbar .tb-b{font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif!important;color:#f2f3f4!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important}
 html:root body.ui2 #tmbar#tmbar .tb-b.tb-on{color:#17181a!important;background:#e9eaec!important;border-color:#e9eaec!important}
@@ -153,3 +151,8 @@ html:root body.ui2 #scorebox#scorebox{transform-origin:0 0!important}
 html:root body #menubtn#menubtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:42px;padding:0 10px}
 html:root body #menubtn#menubtn[hidden]{display:none}
 #menubtn svg{width:19px;height:19px;flex:none}
+/* one height for all four tabs (Bene 23.12.2026): the tiers of the unit tab drop the padding of the stacked layout */
+html:root body.ui2 #bars #hotbar .hb-tier{padding-top:0 !important;padding-bottom:0 !important;margin-top:0 !important;margin-bottom:0 !important;border-top:0 !important}
+
+/* the chosen stance stays dark with a white frame, so the white circle, the yellow shield and the red arrows stay readable (Bene 23.12.2026) */
+html:root body.ui2 #tmbar#tmbar#tmbar .tb-b.tb-on{color:#f2f3f4!important;background:rgba(255,255,255,.24)!important;border:2px solid #f2f3f4!important}

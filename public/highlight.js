@@ -1,5 +1,5 @@
 // highlight.js - after the briefing: the most consequential moment of the match, shown again the way an analyst would: where it was on
-// the map, what happened seen from straight above, the core of it close up in slow motion, then the account. The match is rebuilt
+// the map, what happened seen from straight above, then the account. The match is rebuilt
 // from its seed and log (the same deterministic sim), so this is what really happened. The picture is the untextured model view
 // (sim-view.js); fire, impacts and losses are drawn on a canvas over it. game.js lets the field follow `playhead`.
 import { FH } from './field-view.js';
@@ -9,8 +9,8 @@ import { cardName, cardPrice } from './rt-cards.js';
 import { CSS } from './tally.js';
 
 const TXT = {
-  de: { title: 'SCHLÜSSELMOMENT', op: 'Rekonstruktion aus dem Gefechtsprotokoll', load: 'Protokoll wird rekonstruiert', shots: ['Lokalisierung', 'Draufsicht · Echtzeit', 'Nahaufnahme · Zeitlupe', 'Bilanz'], skip: 'Überspringen (Esc)', time: 'Spielzeit', sector: 'Sektor', feed: 'Verlustmeldungen', col: ['Zeit', 'Objekt', 'Wert'], lost: 'VERLUST', account: 'Schadensbilanz', total: 'Verlorener Wert', finding: (s, v, n) => `Befund: schwerster Schlagabtausch der Partie in Sektor ${s}: ${n} Verluste, ${v}`, house: 'Gebäude zerstört', none: 'keine Verluste' },
-  en: { title: 'KEY MOMENT', op: 'Reconstructed from the battle log', load: 'Reconstructing the log', shots: ['Locating', 'Top view · real time', 'Close-up · slow motion', 'Account'], skip: 'Skip (Esc)', time: 'Match time', sector: 'Sector', feed: 'Loss reports', col: ['Time', 'Object', 'Value'], lost: 'LOSS', account: 'Damage account', total: 'Value lost', finding: (s, v, n) => `Finding: the heaviest exchange of the match in sector ${s}: ${n} losses, ${v}`, house: 'Building destroyed', none: 'no losses' },
+  de: { title: 'SCHLÜSSELMOMENT', op: 'Rekonstruktion aus dem Gefechtsprotokoll', load: 'Protokoll wird rekonstruiert', shots: ['Lokalisierung', 'Draufsicht · Echtzeit', 'Bilanz'], skip: 'Überspringen (Esc)', time: 'Spielzeit', sector: 'Sektor', feed: 'Verlustmeldungen', col: ['Zeit', 'Objekt', 'Wert'], lost: 'VERLUST', account: 'Schadensbilanz', total: 'Verlorener Wert', finding: (s, v, n) => `Befund: schwerster Schlagabtausch der Partie in Sektor ${s}: ${n} Verluste, ${v}`, house: 'Gebäude zerstört', none: 'keine Verluste' },
+  en: { title: 'KEY MOMENT', op: 'Reconstructed from the battle log', load: 'Reconstructing the log', shots: ['Locating', 'Top view · real time', 'Account'], skip: 'Skip (Esc)', time: 'Match time', sector: 'Sector', feed: 'Loss reports', col: ['Time', 'Object', 'Value'], lost: 'LOSS', account: 'Damage account', total: 'Value lost', finding: (s, v, n) => `Finding: the heaviest exchange of the match in sector ${s}: ${n} losses, ${v}`, house: 'Building destroyed', none: 'no losses' },
 };
 const WINDOW = 8 * 60, RADIUS = 900, STEP = 6, SLICE = 6; // the moment: 8 s of the match within this circle
 const INK = '#dbe6ee', CYAN = '#6fd0ff', ALERT = '#ff5c4d', AMBER = '#ffbe55';
@@ -55,13 +55,7 @@ export async function prepareHighlight(seed, log, end, factions, rec) {
   const list = best.near, value = list.reduce((s, l) => s + l.val, 0);
   const x = list.reduce((s, l) => s + l.x * l.val, 0) / value, y = list.reduce((s, l) => s + l.y * l.val, 0) / value;
   const from = Math.max(1, list[0].tick - 3 * 60), to = Math.min(end, list[list.length - 1].tick + 2 * 60);
-  // the core: where the value falls fastest (2.5 s)
-  let core = list[0], top = 0;
-  for (const a of list) { const v = list.filter((l) => l.tick >= a.tick && l.tick < a.tick + 150).reduce((s, l) => s + l.val, 0); if (v > top) { top = v; core = a; } }
-  const close = list.filter((l) => l.tick >= core.tick && l.tick < core.tick + 150);
-  const cx = close.reduce((s, l) => s + l.x * l.val, 0) / top, cy = close.reduce((s, l) => s + l.y * l.val, 0) / top;
-  const coreFrom = Math.max(1, core.tick - 75);
-  return { x, y, cx, cy, from, to: Math.max(to, from + 5 * 60), coreFrom, coreTo: coreFrom + 4 * 60, list, value, wide: await rebuild(seed, log, from, undefined, factions, rec && rec.copies), near: await rebuild(seed, log, coreFrom, undefined, factions, rec && rec.copies) };
+  return { x, y, from, to: Math.max(to, from + 5 * 60), list, value, wide: await rebuild(seed, log, from, undefined, factions, rec && rec.copies) };
 }
 
 /** o: { lang, names, colors, prepared (promise), field: { show(battle), seek(tick), clear() }, camera: { focus, orbit, yaw, project }, sim, sound, onDone } */
@@ -98,8 +92,8 @@ export function runHighlight(o) {
 
   let hl = null, over = false, raf = 0, last = null, clock = 0, shot = -1, shotAt = 0, head_ = 0;
   let marks = [], rings = [], beams = [];
-  const LEN = [2.8, 0, 0, 4.5]; // seconds; shots 1 and 2 last as long as their piece of the match
-  const SPEED = [0, 1, 0.4, 0];
+  const LEN = [2.8, 0, 4.5]; // seconds; shot 1 lasts as long as its piece of the match (the close-up in slow motion is gone: Bene 23.12.2026)
+  const SPEED = [0, 1, 0];
 
   function stop() {
     if (over) return;
@@ -120,8 +114,7 @@ export function runHighlight(o) {
     marks = []; rings = []; beams = [];
     if (i === 0) { o.field.show(hl.wide); head_ = hl.from; o.camera.orbit(o.camera.yaw, 1.53); o.camera.focus(RT.w / 2, FH / 2, 1); o.sound('reveal', 1); }
     if (i === 1) { o.camera.focus(hl.x, hl.y, 4.2); o.sound('count', 1); }
-    if (i === 2) { body.innerHTML = ''; o.field.show(hl.near); head_ = hl.coreFrom; o.camera.focus(hl.cx, hl.cy, 7); o.camera.orbit(o.camera.yaw - 0.75, 0.46); o.sound('bonus', 1); }
-    if (i === 3) {
+    if (i === 2) {
       o.camera.orbit(o.camera.yaw, 1.45); o.camera.focus(hl.x, hl.y, 4.2); o.sound('total', 1);
       marks = hl.list.map((l) => ({ ...l, at: clock }));
       const rows = [0, 1].map((team) => {
@@ -204,7 +197,7 @@ export function runHighlight(o) {
       const a = clock - l.at, p = P(l.x, l.y, 10), k = Math.min(1, a / 0.25), r = 7 + 16 * (1 - k);
       seg([p[0] - r, p[1] - r], [p[0] + r, p[1] + r], ALERT, 2.5); seg([p[0] + r, p[1] - r], [p[0] - r, p[1] + r], ALERT, 2.5);
       g.strokeStyle = o.colors[l.team]; g.lineWidth = 1; g.strokeRect(p[0] - r - 4, p[1] - r - 4, 2 * r + 8, 2 * r + 8);
-      if (a < 1.6 && shot !== 3) write(`${t.lost} · ${name(l.key)}`, p[0], p[1] - r - 16, ALERT, shot === 2 ? 13 : 11, 'center');
+      if (a < 1.6 && shot !== 2) write(`${t.lost} · ${name(l.key)}`, p[0], p[1] - r - 16, ALERT, 11, 'center');
     }
   }
 
@@ -218,12 +211,11 @@ export function runHighlight(o) {
     o.sim(1);
     if (hl) {
       clock += dt;
-      const age = clock - shotAt, end = shot === 1 ? hl.to : hl.coreTo;
+      const age = clock - shotAt, end = hl.to;
       if (SPEED[shot]) { head_ = Math.min(end, head_ + dt * 60 * SPEED[shot]); o.field.seek(Math.floor(head_)); }
-      if (shot === 2) o.camera.orbit(o.camera.yaw + dt * 0.09);
       q(head, '[data-meta]').textContent = `${t.time} ${clockOf(head_)} · ${t.sector} ${sector(hl.x)}`;
-      if (SPEED[shot] ? head_ >= end && age > 1 : age >= LEN[shot]) { if (shot === 3) return finish(); enter(shot + 1); }
-      overlay(shot === 2 ? hl.near : hl.wide);
+      if (SPEED[shot] ? head_ >= end && age > 1 : age >= LEN[shot]) { if (shot === 2) return finish(); enter(shot + 1); }
+      overlay(hl.wide);
     }
     raf = requestAnimationFrame(frame);
   }

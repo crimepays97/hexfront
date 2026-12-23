@@ -159,8 +159,8 @@ export function openUnits(lang, back) {
     return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}<h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree">${researchTree({ lang: l, faction: p, research: {}, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true })}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
   const tile = (p) => `<button type="button" class="um-tile${p === 'common' ? ' um-wide' : ''} um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`; // only logo and name (Bene 19.12.2026)
-  const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}">${logo(p)}<span>${label(p)}</span></button>`;
-  el.innerHTML = `<header><button type="button" class="um-x">✕ ${t.close}</button><button type="button" class="um-back" hidden>‹ ${t.back}</button><h2>${t.title}</h2><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button></header><div class="um-stage"><div class="um-page um-land"><p class="um-pick">${t.pick}</p><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-hint" hidden>${t.keysHint} · ${t.mouseHint}</div><div id="um-tip" hidden></div>`;
+  const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
+  el.innerHTML = `<header><button type="button" class="um-x">✕ ${t.close}</button><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><p class="um-pick">${t.pick}</p><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><div class="um-hint" hidden>${t.keysHint} · ${t.mouseHint}</div><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button></div><div id="um-tip" hidden></div>`;
   const stage = el.querySelector('.um-stage'), tip = el.querySelector('#um-tip'), hint = el.querySelector('.um-hint');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
@@ -220,7 +220,6 @@ export function openUnits(lang, back) {
     cur = i; tip.hidden = true;
     const inPage = i !== -1;
     $('.um-back').hidden = !inPage; $('.um-x').hidden = inPage; $('.um-tabs').hidden = !inPage; hint.hidden = !inPage;
-    $('h2').hidden = inPage;
     $('.um-prev').hidden = $('.um-next').hidden = !inPage;
     if (inPage) {
       $('.um-prev span').textContent = label(PAGES[(i + n - 1) % n]); $('.um-next span').textContent = label(PAGES[(i + 1) % n]);
@@ -252,7 +251,10 @@ export function openUnits(lang, back) {
   stage.addEventListener('scroll', () => { tip.hidden = true; }, true);
   document.body.appendChild(el);
   initStatHint();
-  const close = () => { el.remove(); back?.focus(); };
+  // the menu bar stays usable above the wiki: a click there closes the wiki (the wiki button only closes it)
+  const onBar = (e) => { const b = e.target.closest?.('.mb button'); if (!b || !el.isConnected) return; if (b.dataset.units) { e.stopPropagation(); e.preventDefault(); } close(); };
+  document.addEventListener('click', onBar, true);
+  const close = () => { document.removeEventListener('click', onBar, true); el.remove(); back?.focus(); };
   $('.um-x').addEventListener('click', close);
   el.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('um-show')) { e.preventDefault(); demo(e.target); }

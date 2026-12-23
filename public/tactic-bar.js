@@ -2,7 +2,7 @@
 // the head symbols over own units. Pure functions first (tested in test/tactics-ui.test.ts), then DOM and canvas parts that game.js wires up.
 // Modes (tactics.js): 0 standard (key 1), 1 defence (key 2), 2 attack (key 3).
 import { tacOk, tacOf, TAC } from './tactics.js';
-import { TAC_PATHS } from './tactic-icons.js';
+import { TAC_PATHS, TAC_COLORS } from './tactic-icons.js';
 import { uiStance } from './ui-icons.js';
 import { sizable } from './winmgr.js';
 
@@ -125,7 +125,7 @@ export function createTacBar({ lang = 'de', onPick }) {
         el.setAttribute('aria-label', head);
         el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + [0, 1, 2].map((m) => {
           const on = state.kind !== 'disabled' && state.mode === m, off = state.kind === 'disabled';
-          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${uiStance(m, 18)}<i class="tb-k">${m + 1}</i>${state.mixed ? `<b class="tb-n">${state.counts[m]}</b>` : ''}</button>`;
+          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${uiStance(m, 18)}${state.mixed ? `<b class="tb-n">${state.counts[m]}</b>` : ''}</button>`;
         }).join('') + '</div>';
       }
       el.hidden = false;
@@ -151,8 +151,8 @@ function sprite(mode, d, dpr, color) {
   g.strokeStyle = color; g.lineWidth = Math.max(1, px * 0.075); g.beginPath(); g.arc(r, r, r - 0.5 - g.lineWidth / 2, 0, 6.2832); g.stroke();
   const s = (px * 0.62) / 16, o = (px - 16 * s) / 2;
   g.setTransform(s, 0, 0, s, o, o);
-  g.strokeStyle = '#f3f6f8'; g.lineWidth = 1.7; g.lineJoin = 'miter';
-  g.stroke((PATH2D[mode] ||= new Path2D(TAC_PATHS[mode])));
+  g.fillStyle = TAC_COLORS[mode];
+  g.fill((PATH2D[mode] ||= new Path2D(TAC_PATHS[mode])));
   if (SPRITES.size > 64) SPRITES.clear();
   SPRITES.set(k, c);
   return c;

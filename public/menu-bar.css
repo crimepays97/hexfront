@@ -7,7 +7,7 @@
 .mb-nav{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,clamp(240px,21vw,420px)));border-left:1px solid var(--mb-line)}
 .mb-w{position:relative;display:flex}
 .mb-aw{margin-left:auto}
-.mb-t{position:relative;flex:1;min-width:0;height:clamp(76px,10.2vh,110px);display:flex;align-items:center;justify-content:center;gap:clamp(8px,.9vw,18px);padding:0 10px;font-size:clamp(14px,1.12vw,22px);background:none;border:0;border-right:1px solid var(--mb-line);transition:background .15s}
+.mb-t{position:relative;flex:1;min-width:0;height:clamp(50px,6.2vh,66px);display:flex;align-items:center;justify-content:center;gap:clamp(8px,.7vw,14px);padding:0 10px;font-size:clamp(13px,.9vw,18px);background:none;border:0;border-right:1px solid var(--mb-line);transition:background .15s}
 #start .mb-t svg{width:clamp(26px,2.1vw,42px);height:clamp(26px,2.1vw,42px);margin:0;flex:none;color:var(--mb-gold);filter:none}
 #start .mb-go svg{color:inherit}
 .mb-x{display:grid;gap:4px;min-width:0;text-align:left}
@@ -22,7 +22,7 @@
 #start .mb-go:focus-visible{outline-color:#1a1206}
 .mb-acc{border-right:0;padding:0 clamp(12px,1.2vw,24px)}
 .mb-acc .mb-x b{max-width:11em}
-.mb-av{flex:none;width:42px;height:42px;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:2px solid #cfd3ff;background:#2f35b8;color:#fff;font-size:20px;font-weight:700}
+.mb-av{flex:none;width:32px;height:32px;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:2px solid #cfd3ff;background:#2f35b8;color:#fff;font-size:16px;font-weight:700}
 .mb-av img{width:100%;height:100%;object-fit:cover}
 .mb-drop{position:absolute;z-index:5;top:100%;left:0;right:0;display:grid;background:rgba(22,17,10,.97);border:1px solid rgba(227,190,110,.55);border-top:0;box-shadow:0 16px 34px rgba(0,0,0,.5)}
 .mb-drop[hidden]{display:none}
@@ -156,3 +156,24 @@ html:root[data-skin] body #start#start .st-rkb button:focus-visible{outline:2px 
 /* headings only, centred in their boxes (Bene 22.12.2026) */
 .mb-t .mb-x{text-align:center;align-content:center}
 .mb-acc .mb-x{text-align:left}
+
+/* wiki and duel simulator hang below the bar of the main menu instead of taking the whole window (Bene 23.12.2026) */
+body:has(#start) :is(#units,#duel){top:var(--mb-h,92px)}
+html:root body:has(#start):has(#units,#duel) :is(#tools,#helpBtn){display:none!important}
+body:has(#start):has(#units) .mb-nav [data-units]{background:rgba(227,190,110,.22)}
+/* the duel shows the field behind it: of the menu only the bar stays */
+body.stage:has(#duel) #start{visibility:visible!important;background:none!important;backdrop-filter:none!important}
+body.stage:has(#duel) #start>:not(.mb){display:none!important}
+body.stage:has(#duel) #start .mb,body.stage:has(#duel) #start .mb *{visibility:visible!important}
+
+/* the wiki looks like the bar it hangs from: dark and warm with fine gold lines, no title of its own, the duel simulator at its foot (Bene 23.12.2026) */
+#units{background:linear-gradient(180deg,#1a150c,#110d07 60%)}
+#units header{justify-content:space-between;border-bottom-color:rgba(227,190,110,.28)}
+#units header:has(.um-tabs[hidden]){justify-content:flex-end;border-bottom:0;padding-bottom:0}
+#units .um-x,#units .um-back{border-color:rgba(227,190,110,.38)}
+#units .um-x:hover,#units .um-x:focus-visible,#units .um-back:hover,#units .um-back:focus-visible{border-color:var(--mb-gold,#e3be6e);background:rgba(227,190,110,.16)}
+#units .um-bottom{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 26px;border-top:1px solid rgba(227,190,110,.28)}
+#units .um-bottom .um-hint{flex:1;padding:0;border:0}
+/* the tabs of the wiki carry the logos only, the name shows on hover (Bene 23.12.2026) */
+#units .um-tab{justify-content:center;min-width:62px;padding:5px 14px}
+#units .um-tab .fc-logo,#units .um-tab svg{width:32px;height:32px}

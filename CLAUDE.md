@@ -362,9 +362,16 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Fahrzeuge** (Technical, Panzerkarre, Planierpanzer, DIY-Heli, Jet, Gunship als AC-130 in `model-gunship.js`, K2-Volga, Babushka, Zar, BTR-97, Lobster, Raketen und Bomben in `model-ordnance.js`) neu.
 - **Basen:** Wege (`base-roads.js`), Szenerie und Fronten (`base-scene.js`, `base-front-more.js`, `base-works-detail.js`), Leben (`base-life.js`), Figuren (`base-units.js`). Nur Darstellung; Flugplatz-Plätze und `ESTATE_ROAD` unverändert (Prüfsummen der Simulation gleich).
 - **Anzeige oben** (`scorebox`): neutrale Grautöne ohne Gelb und Leuchten, große Punkte, Häuser-Balken nur Blau und Rot mit Haus-Symbol auf der Grenze, Breite ab 300 px (wächst mit den Namen), größer/kleiner ziehbar, bleibt oben mittig. Online-Punkt nur, wenn jemand weg ist.
-- **Im Spiel:** Ausgang oben links (Tür, Pfeil nach außen), Optionen oben rechts (drei dicke Striche), Tempo nur mit Pfeilen, Geld/Strategie/Minikarte neutral grau.
+- **Im Spiel:** Ausgang oben links (Tür, Pfeil nach außen), Optionen oben rechts (drei dicke Striche), Tempo nur mit Pfeilen, Strategie und Minikarte neutral grau (die Geldanzeige behält seit V625 ihre Bernstein-Farben).
 - **Hauptmenü:** „Gegner finden“ (1 gegen 1, 2 gegen 2, Einladungslink), „Wiki“ oben, „Patchnotes“.
 - Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
+
+## Menüleiste, Wiki, Anzeigen und zwei Menübilder (Bene 23.12.2026, V625; gilt vor älteren Angaben)
+
+- **Menüleiste** flacher (etwa 56 px statt 92). **Wiki und Duell-Simulator** hängen darunter (`top:var(--mb-h)`, Ende von `menu-bar.css`), die Leiste bleibt bedienbar. Das Wiki hat die Farben der Leiste, keinen eigenen Titel, Reiter nur mit Logo (Name beim Darüberfahren), den Duell-Knopf unten (`.um-bottom`).
+- **Strategie-Zeichen:** weißer Kreis, gelbes Schild, zwei rote Pfeile nach oben (`tactic-icons.js`, `stance_*` in `icons-src.mjs`), ohne Ziffern; die Tasten 1 bis 3 bleiben. Kein Symbol neben dem Einkommen. Alle Reiter der Kaufleiste sind gleich hoch.
+- **Abspann:** keine Nahaufnahme in Zeitlupe mehr (`highlight.js`: Ortung, Draufsicht, Bilanz).
+- **Menübilder** `cartel22` (Mauerfall) und `freedom14` (Konzert in der Turnhalle), beide am Ende von `hero-defs6.js`, zusammen 62. Eigene Schriftzüge, kein Bandname, kein Logo, keine echten Personen. Von der KI gewählt: Aufbau, Figuren, Schriftzüge.
 
 ## Bereit-Ton (Bene 23.12.2026, V622)
 

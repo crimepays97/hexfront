@@ -97,12 +97,12 @@ function resFace(g, w, h, kind, value, rate, dry, lang) {
 /** Desert skin: the same face as the money (dark glass with scanlines, amber seven-segment digits), smaller; the pixel picture stands where the $ stands. */
 function resLed(g, w, h, kind, value, rate, dry, lang) {
   const on = dry && kind === 'oil' ? '#ff6a5a' : AMBER.on, off = dry && kind === 'oil' ? 'rgba(255,106,90,0.08)' : AMBER.off, loc = lang === 'en' ? 'en-US' : 'de-DE';
-  INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.fillStyle = '#0f1011'; g.fill();
+  INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.fillStyle = ui('#021019'); g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(79,230,255,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
   const cells = 5, dh = h * 0.62, cw = 24;
   g.shadowColor = on; g.shadowBlur = 5; drawLedInt(g, value, w - 12, (h - dh) / 2, cw, dh, cells, on, off); g.shadowBlur = 0;
   g.restore();
-  g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 2; INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.stroke();
+  g.strokeStyle = ui('#2cc4e6'); g.lineWidth = 2; g.save(); g.shadowColor = ui('#2cc4e6'); g.shadowBlur = 6; INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.stroke(); g.restore();
   const rows = PIX[kind], p = Math.max(2, Math.floor((h * 0.7) / rows.length)), bad = '#ff9d96', hi = AMBER.on;
   const isz = h * 0.6; if (!icon(g, kind, dry && kind === 'oil' ? bad : hi, 10, (h - isz) / 2, isz)) pixels(g, rows, 10, (h - rows.length * p) / 2, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : '#a86f10');
 }
@@ -140,7 +140,7 @@ export function mount() {
   c.innerHTML = '<div class="cpanel" id="cMain"><div class="hb-tick c-head"><span class="hb-tl">' + (document.documentElement.lang === 'en' ? 'Resources' : 'Ressourcen') + '</span></div><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
     '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div><button type="button" class="rqs" id="oilQs" data-res="oil"></button></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div><button type="button" class="rqs" id="chipQs" data-res="chip"></button></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
-    '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><i class="u-ic">' + uiIcon('income', 13) + '</i><span id="incT"></span></div></div></div>';
+    '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
   // Bene 23.12.2026: no captions; the points are the big numbers running towards the cup in the middle, the house symbol is the middle of the house bar
