@@ -495,6 +495,7 @@ export function createRenderer(cv) {
   const FARB = !/[?&]nofarbatch/.test(location.search), farBatch = createFarBatch(scene); // far stage in batches; ?nofarbatch switches it off (to compare)
   const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'hmr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad']); // vehicles that get the far stage (crew away, running gear frozen)
   let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
+  const TF_NEAR = 64; // CSS pixels: a Terra Firma soldier smaller than this is drawn without pouch straps, laces and the like (model-tf.js)
   let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
   function unitFade(e, a) {
     if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
@@ -1373,6 +1374,10 @@ export function createRenderer(cv) {
           const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z); // his height and distance in the world, from the last frame
           const px = (18 * e.dyn.S * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd);
           lodV.set(mw[12], mw[13], mw[14]).project(camera); // outside the picture he is not posed either
+          if (e.dyn.tf) { // Terra Firma's detailed man: the small things only when he is big on the screen (or selected or followed)
+            const sm = e.skin ??= e.group.children.find((c) => c.isSkinnedMesh), k = sm?.geometry.userData.plain && (px < TF_NEAR && u.id !== st.sel && !(FL && FL.u === u) ? 'plain' : 'near');
+            if (k && sm.geometry !== sm.geometry.userData[k]) sm.geometry = sm.geometry.userData[k];
+          }
           const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }

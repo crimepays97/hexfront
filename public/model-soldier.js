@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildHorse, poseHorse, SEAT_HIP, RIDE } from './model-horse.js';
+import { TF_ROLES, TF_HOLD, TF_GUNS, DRUM_AT, tfMesh, tfPelvis, tfThigh, tfShin, tfFoot, tfChest, tfHead, tfUpperArm, tfForearm, tfDrum } from './model-tf.js';
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 
@@ -523,7 +524,7 @@ const KICK = { sic: 0.8, rsn: 1, bos: 0.5, smu: 0.5, erp: 0.5, ak: 0.8, eli: 0.8
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DOWN = new THREE.Vector3(0, -1, 0);
 const HIPC = new THREE.Vector3(0, HIPZ, 0), WAIST = new THREE.Vector3(0, WAISTZ, 0); // three's order: x forward, y up, z right
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vE = new THREE.Vector3(), vH = new THREE.Vector3(), vG = new THREE.Vector3(), vL = new THREE.Vector3(), vO = new THREE.Vector3();
+const vB = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vE = new THREE.Vector3(), vH = new THREE.Vector3(), vG = new THREE.Vector3(), vL = new THREE.Vector3(), vO = new THREE.Vector3();
 const q1 = new THREE.Quaternion(), qPi = new THREE.Quaternion(), qCi = new THREE.Quaternion(), qW = new THREE.Quaternion(), qA = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YZX');
 const FT = [{}, {}];
 
@@ -618,7 +619,7 @@ function bakeFar(d) {
     poseSoldier(d, mv, 0, 0, 1, 0.5, 0.5, aim, 0, 0, gph, -1);
     d.rig.updateMatrixWorld(true); mI.copy(d.rig.matrixWorld).invert();
     const gs = [];
-    d.rig.traverse((o) => { if (o.isMesh) gs.push(o.geometry.clone().applyMatrix4(mT.multiplyMatrices(mI, o.matrixWorld))); });
+    d.rig.traverse((o) => { if (o.isMesh) gs.push((o.geometry.userData.lite || o.geometry).clone().applyMatrix4(mT.multiplyMatrices(mI, o.matrixWorld))); });
     const g = mergeGeometries(gs, false); for (const x of gs) x.dispose();
     out.push(g);
   };
@@ -681,6 +682,16 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const quiet = (1 - ak) * (1 - looking), n1 = V.wob * Math.sin((t / 1000) * V.f1 + sd), n2 = V.wob * Math.sin((t / 1000) * V.f2 + sd * 1.7); // slow drift
   eShift *= quiet; eLook *= quiet;
 
+  // ---- Terra Firma: how he stands to the enemy, and what he does after a shot ----
+  const ready = d.tf && !d.grip && d.wg && aim ? 1 : 0, stands = mv < 12 ? 1 : 0;
+  const ease = (now, want, rate) => (dt ? now + (want - now) * Math.min(1, dt * rate) : want);
+  d.kn = ease(d.kn || 0, d.kneels ? ready * stands : 0, 3.2); // sniper and anti-tank man go down on the right knee
+  d.st = ease(d.st || 0, d.kneels ? 0 : ready * stands, 4); // the others take a low, staggered stance
+  d.tc = ease(d.tc || 0, ready * (1 - stands), 4); // and walk bent while they have a target
+  const kn = d.kn * d.kn * (3 - 2 * d.kn), sta = d.st, tac = d.tc;
+  if (d.tf) { const hot = rc > 0.5; if (hot && !d.rcHi) { d.shotT = t; d.shots = (d.shots || 0) + 1; } d.rcHi = hot; }
+  const since = d.shotT === undefined ? 99 : (t - d.shotT) / 1000;
+
   // ---- the step ----
   const rid = !!d.horse; // the mounted Guerrillero: the horse walks, the man sits (k = 0 for him), see poseHorse in model-horse.js
   const k = d.grip || rid ? 0 : Math.min(1, mv / 14), v = mv / FIELD; // k: 0 = standing, 1 = moving
@@ -710,18 +721,21 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const wp = 6.283 * (s2p - 0.13);
   const bob = G.bob * Y.bob * k * (1 + 0.4 * eTrot) * ((1 - rf) * -0.29 * (Math.cos(wp) + 0.22 * Math.cos(2 * wp)) + rf * -0.36 * Math.cos(6.283 * (s2p - sf)));
   const sink = ((0.4 + 0.18 * rf) * Y.flex * V.flex + 0.38 * eTrip) * k;
-  let hz = 8.12 - 0.07 * (1 - k) - 1.25 * cr * (1 - 0.4 * k) - 0.1 * rf - sink + bob - 0.04 * Math.abs(idle) - 2.3 * cwk; // bent over: deep in the knees
+  let hz = 8.12 - 0.07 * (1 - k) - 1.25 * cr * (1 - 0.4 * k) - 0.1 * rf - sink + bob - 0.04 * Math.abs(idle) - 2.3 * cwk - 0.5 * sta - 0.65 * tac; // bent over: deep in the knees
   const wide = 0.7 + Y.wide * (1 - 0.5 * rf);
   const st = g ? [[0.5, -1.45], [-0.3, 1.45]] : d.grip ? [[0.2, -1.0], [0.2, 1.0]] : [[0.95, -1.2], [-1.3, 1.25]]; // standing: left foot, right foot
   const full = L1 + L2 - 0.06 - 0.05 * k; // a leg on the ground is never quite straight
   for (let i = 0; i < 2; i++) { // where each ankle has to be (body coordinates), and the hip no higher than a standing leg can reach
     const o = FT[i], side = i ? 1 : -1;
     o.tx = st[i][0] + (o.x - st[i][0]) * k; o.ty = st[i][1] + (side * wide - st[i][1]) * k; o.tz = ANK + (o.z - ANK) * k; o.tp = o.p * k;
+    if (sta) { const q = sta * (1 - k); o.tx += (side < 0 ? 0.8 : -0.5) * q; o.ty += side * 0.3 * q; } // feet apart, the left one forward
+    if (kn) { o.tx += ((side < 0 ? 3.0 : -3.3) - o.tx) * kn; o.ty += (side * 1.2 - o.ty) * kn; o.tz += ((side < 0 ? ANK : 1.6) - o.tz) * kn; o.tp += ((side < 0 ? 0 : -1.05) - o.tp) * kn; }
     const free = k < 0.5 ? 0 : 1.5 * o.fr; // a foot in the air, just touching down or rolling off does not pull the hip down (it did: a twitch twice a step)
     hz = smin(hz, o.tz + free + Math.sqrt(Math.max(0.1, full * full - o.tx * o.tx - (o.ty - side * HIPY - sy) ** 2)), 0.14);
   }
   if (d.grip) hz = HIPZ;
-  d.pel.rotation.set(rid ? 0 : pRoll, pYaw, rid ? hp.pitch : 0);
+  hz += (4.75 - hz) * kn; // the right knee on the ground
+  d.pel.rotation.set(rid ? 0 : pRoll * (1 - kn), pYaw, rid ? hp.pitch : 0);
   d.pel.position.set(0, (rid ? SEAT_HIP + hp.bob : hz) * S, rid ? 0 : sy * S);
   qPi.copy(d.pel.quaternion).invert();
   for (const l of d.legs) {
@@ -738,7 +752,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const P = M && M !== 'gang' ? MODE[M] : null, lean0 = d.lean || 0, glance = eLook * dir * (g ? 0.95 : 0.8);
   const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak) + (TH ? 1.0 * TH.sk : 0) + dgy;
   const cLean = -0.03 - 0.09 * gg * km - (0.02 + 0.22 * rf * rf) * k - (G.lean + Y.lean + 0.03 * eLong + 0.03 * eTrot + 0.16 * eTrip) * k - (M === 'rifle' ? 0.1 * ak : 0) - 0.2 * cr + 0.07 * kick - (TH ? 0.22 * TH.sk + 0.08 * ak : 0)
-    + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.5 * cwk - dgb - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak); // he nods forward a little as each foot lands
+    + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.5 * cwk - dgb - 0.1 * sta - 0.14 * tac - 0.04 * kn - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak); // he nods forward a little as each foot lands
   const cRoll = -0.7 * pRoll + 0.02 * sw + 0.014 * n2 * (1 - ak) + 0.03 * glance;
   d.up.rotation.set(cRoll, cYaw - (pYaw - tw) * 0.5, cLean);
   vO.set(-0.25 * kick, (1 - k) * 0.05 * Math.sin(t / 430 + s1 * 6) + 0.1 * eShift, 0); // a shot pushes the chest back; breathing at rest; a shrug when he shifts his weapon
@@ -783,12 +797,23 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     qW.setFromEuler(eu.set(c.roll + 0.1 * tube * eShift, c.yaw + (0.28 * hl + (0.05 + 0.1 * rf) * sw) * run + 0.22 * eShift * (1 - tube),
       c.pitch + (0.05 * run + 0.035 * tube) * Math.sin(ph * 2) * k + (tube ? 0.07 : 0.4) * eShift));
     qW.slerp(qA.setFromEuler(eu.set(a.roll, a.yaw + 0.01 * n2, a.pitch + 0.06 * kick + 0.01 * n1)), ak); // aiming, the muzzle is never quite still
+    const down = d.tf === 'jav' ? bump(clamp((since - 0.9) / 4.6, 0, 1), 0.2) : 0; // a new round: the empty tube comes off the shoulder
+    if (down) { vG.y -= 2.3 * down; vG.x += 0.5 * down; qW.multiply(qA.setFromEuler(eu.set(0, 0, -0.55 * down))); }
     vG.addScaledVector(v1.set(1, 0, 0).applyQuaternion(qW), -0.5 * kick); // the weapon kicks back along its barrel
     toChest(vG); qW.premultiply(qCi);
     armIK(aR, vG, -0.35, -1, 0.75);
     d.wg.position.copy(v3).multiplyScalar(S); d.wg.quaternion.copy(qW); // the weapon sits in the right hand (also when the hand had to be pulled in)
     vL.copy(d.lrel).applyQuaternion(qW).add(v3);
+    const fetch = d.tf === 'jav' ? bump(clamp((since - 1.6) / 2.6, 0, 1), 0.3) : 0; // the left hand reaches back to the rucksack
+    if (fetch) vL.lerp(toChest(vG.set(-2.6, 11.4, -3.0)), fetch);
     armIK(aL, vL, -0.2, -1, -0.7);
+    const bolt = d.tf === 'snp' ? bump(clamp((since - 0.4) / 1.0, 0, 1), 0.25) : 0; // the sniper works the bolt: the right hand leaves the grip
+    if (bolt) {
+      const pull = bump(clamp((since - 0.65) / 0.5, 0, 1), 0.5);
+      vB.set(8.0 - 2.4 * pull - d.grb[0], 6.4 - d.grb[2], 2.9 - d.grb[1]).multiplyScalar(d.ws).applyQuaternion(qW);
+      vH.copy(d.wg.position).divideScalar(S); vB.add(vH); vH.lerp(vB, bolt); armIK(aR, vH, -0.35, -1, 0.75);
+    }
+    if (d.drum) { d.drumA = ease(d.drumA || 0, (d.shots || 0) * 1.0472, 9); d.drum.rotation.x = d.drumA; }
   }
   if (d.sp) { // the digger: spade out of the straps into both hands (digPose), the machine pistol is holstered
     if (dg >= 0) { digPose(d, dg, toChest, aR, aL); if (d.wg) d.wg.visible = false; }
@@ -1081,37 +1106,57 @@ const GUNS = { bos: pistol, smu: pistol, erp: pistol, agt: machinePistol, ama: r
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 /** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
-export const CREW = { aegis: '', cartel: 'uzi', aurora: 'agt', krasny: 'ama', freedom: 'gue' };
+export const CREW = { aegis: 'tf', cartel: 'uzi', aurora: 'agt', krasny: 'ama', freedom: 'gue' };
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
-  const key = rek ? (general ? 'uzi' : 'ak') : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const ride = key === 'gur', che = key === 'gue' || key === 'rsn' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', eli = key === 'eli', smu = key === 'smu' ? 'smu' : key === 'erp' ? 'erp' : key === 'bos' ? 'bos' : key === 'sic' ? 'sic' : false, smuC = smu === 'sic' ? SIC_JACKET : smu === 'erp' ? ERP_JACKET : smu === 'bos' ? BOSS_SUIT : SMU_COAT, smuP = smu === 'sic' ? SIC_PANTS : smu === 'erp' ? ERP_PANTS : smu === 'bos' ? BOSS_PANTS : SMU_PANTS, agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt || smu, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
+  const key = rek ? (general ? 'uzi' : 'ak') : weapon && weapon !== 'tf' ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
+  const tf = rek ? null : weapon === 'tf' ? 'crew' : key && TF_ROLES.includes(key) ? key : null; // Terra Firma's soldiers have their own parts (model-tf.js), on the same joints
+  const ride = key === 'gur', che = key === 'gue' || key === 'rsn' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', eli = key === 'eli', smu = key === 'smu' ? 'smu' : key === 'erp' ? 'erp' : key === 'bos' ? 'bos' : key === 'sic' ? 'sic' : false, smuC = smu === 'sic' ? SIC_JACKET : smu === 'erp' ? ERP_JACKET : smu === 'bos' ? BOSS_SUIT : SMU_COAT, smuP = smu === 'sic' ? SIC_PANTS : smu === 'erp' ? ERP_PANTS : smu === 'bos' ? BOSS_PANTS : SMU_PANTS, agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt || smu, gun = armed && key ? GUNS[key] : null, H = gun ? (tf ? TF_HOLD[tf] : HOLD[key]) : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
-  pelvis(pc, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt); pc.flush(pel.I, mat);
+  const part = (parent, name, draw) => tfMesh(parent, mat, S, `${tf}|${name}|${sh.C}`, draw);
+  if (tf) part(pel.I, 'pelvis', (b) => tfPelvis(b, tf, sh));
+  else pelvis(pc, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt); pc.flush(pel.I, mat);
   const horse = ride ? buildHorse({ parent: rig, mat, S }) : null; // the mounted Guerrillero: his horse stands in the same rig (it is posed with him)
-  const legs = legRig(pel.I, mat, S, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt);
+  const legs = tf ? [-1, 1].map((side) => { // the same joints as legRig
+    const y = side * HIPY, hip = [0, y, HIPZ], knee = [0, y, KNEEZ], ank = [0, y, ANK];
+    const h = pivotGroup(pel.I, hip, hip, S), k = pivotGroup(h.I, knee, knee, S), f = pivotGroup(k.I, ank, ank, S);
+    part(h.I, `thigh${side}`, (b) => tfThigh(b, tf, side)); part(k.I, `shin${side}`, (b) => tfShin(b, tf, side)); part(f.I, `foot${side}`, (b) => tfFoot(b, tf, side));
+    return { side, hip: h.G, knee: k.G, foot: f.G };
+  }) : legRig(pel.I, mat, S, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
-  torso(tc, rek ? rek.shirt : smu ? smuC : eli ? ELI_CAM : che ? CHE_SHIRT : dig ? DIG_JACKET : agt ? AG_SHIRT : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig, agt, ama, eli, smu); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
+  if (tf) part(up.I, 'chest', (b) => tfChest(b, tf, sh));
+  else torso(tc, rek ? rek.shirt : smu ? smuC : eli ? ELI_CAM : che ? CHE_SHIRT : dig ? DIG_JACKET : agt ? AG_SHIRT : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig, agt, ama, eli, smu); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
   if (key === 'mol') molGear(tc);
   if (key === 'flame' && gun) { flameTanks(tc); scorcherArmor(tc, hc); }
   tc.flush(up.I, mat);
   let sp = null; // the digger's spade: a part of its own on the chest, carried on his back, in his hands while he digs
   if (dig) { const spc = collector(S); diggerSpade(spc); const SP = pivotGroup(up.I, [0, 0, 0], [0, 0, 0], S); spc.flush(SP.I, mat); sp = SP.G; }
   const HG = pivotGroup(up.I, NECKP, NECKP, S); hc.flush(HG.I, mat); HG.G.rotation.order = 'YZX'; // the head turns on the neck
+  if (tf) part(HG.I, 'head', (b) => tfHead(b, tf, sh));
   // arms: with a weapon in both hands they share one group with it (hinged between the shoulders); otherwise each arm has its own
   const two = !!gun && !gang && key !== 'mol', shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
   const A = pivotGroup(up.I, two ? mid : shR, two ? mid : shR, S), LAg = two ? null : pivotGroup(up.I, shL, shL, S);
   const hand = eli ? ELI_GLOVE : dig ? DIG_GLOVE : gang || agt ? SKIN : BLACK;
   const cap = rek ? rek.jacket : smu ? smuC : eli ? ELI_CAM : che ? CHE_JACKET : dig ? DIG_JACKET : agt ? AG_SUIT : sh.C;
   const sleeve = rek ? rek.jacket : smu ? smuC : eli ? ELI_CAM : che ? CHE_JACKET : dig ? DIG_JACKET : agt ? AG_SUIT : gang ? sh.C : sh.T, band = rek ? sh.C : key === 'snk' ? KRED : che || dig ? sh.C : null;
-  const arms = [armRig(A.I, 1, mat, S, sleeve, cap, hand, !gang && !agt, band), armRig((LAg || A).I, -1, mat, S, sleeve, cap, hand, !gang && !agt, band)];
-  let wg = null, lrel = null, fl = null;
+  const tfArm = (parent, side) => { // the same joints as armRig
+    const y = side * SHY, sho = [0, y, SHZ], elb = [0, y, SHZ - LA];
+    const s = pivotGroup(parent, sho, sho, S), e = pivotGroup(s.I, elb, elb, S);
+    part(s.I, `upper${side}`, (b) => tfUpperArm(b, tf, side, sh)); part(e.I, `fore${side}`, (b) => tfForearm(b, tf, side));
+    return { side, s: s.G, e: e.G, sho: new THREE.Vector3(0, SHZ, y) };
+  };
+  const arms = tf ? [tfArm(A.I, 1), tfArm((LAg || A).I, -1)] : [armRig(A.I, 1, mat, S, sleeve, cap, hand, !gang && !agt, band), armRig((LAg || A).I, -1, mat, S, sleeve, cap, hand, !gang && !agt, band)];
+  let wg = null, lrel = null, fl = null, drum = null;
   if (gun) {
-    const wc = collector(S); gun(wc);
+    const wc = collector(S);
     const W = pivotGroup(A.I, H.R, H.R, S); // hinged at the grip; poseSoldier puts it into the right hand
-    wc.flush(W.I, mat); wg = W.G; wg.scale.setScalar(H.ws);
+    if (tf) {
+      part(W.I, 'gun', TF_GUNS[tf]);
+      if (tf === 'gl') { const D = pivotGroup(W.I, DRUM_AT, DRUM_AT, S); part(D.I, 'drum', tfDrum); drum = D.G; } // turns one chamber with every shot
+    } else { gun(wc); wc.flush(W.I, mat); }
+    wg = W.G; wg.scale.setScalar(H.ws);
     if (key === 'mol') { // the flame on the bottle: its own group, drawn unlit
       const F = pivotGroup(W.I, [3.2, 1.3, 11.3], [3.2, 1.3, 11.3], S), fc = collector(S); molFlame(fc);
       FLAME_MAT = FLAME_MAT || new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -1119,11 +1164,11 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
     }
     if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws, (H.L[2] - H.R[2]) * H.ws, (H.L[1] - H.R[1]) * H.ws);
   }
-  const d = { sp, legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
+  const d = { tf, drum, kneels: tf === 'snp' || tf === 'jav', grb: H ? H.R : null, kn: 0, st: 0, tc: 0, sp, legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
   d.rig = rig; d.host = g;
   if (!d.grip && !ride) { // a man on his own feet can be drawn as one baked mesh (not the rider: his horse has its own stride) when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
-    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, rk, armed ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid].join('|'); }
+    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, tf, rk, armed ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid].join('|'); }
   }
   if (d.grip) { // lean towards a grip that the arms could not reach from upright
     for (d.lean = 0; d.lean < 0.6; d.lean += 0.06) {

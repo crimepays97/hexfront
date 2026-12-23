@@ -129,8 +129,8 @@ export function buildFortNest({ g, mat, ghost, S, sh, R, crew: look = '' }) {
   // ---- three men: the gunner, one watching at the side, one at the back
   const man = (x, y, an, o, par = g) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; par.add(sg); sg.userData.crew = true; const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); crew.push(d); }, crew = [];
   man(-4.5, -0.6, 0, { armed: false, weapon: look, grip: [[6.8, 1.3, 11.2], [8.6, -1.4, 11.6]] }, TI);
-  man(2, -15, -1.1, { armed: true, weapon: look || 'ak' });
-  man(-4, 6.5, 2.6, { armed: true, weapon: look || 'ak' });
+  man(2, -15, -1.1, { armed: true, weapon: look && look !== 'tf' ? look : 'ak' });
+  man(-4, 6.5, 2.6, { armed: true, weapon: look && look !== 'tf' ? look : 'ak' });
 
   // ---- the net: one sheet on four poles, highest at the poles, sagging between them, with a thick edge in the team colour
   const H0 = 27, X0 = -R - 3, X1 = R + 1, Y0 = -R - 2, Y1 = R + 2, n = 20;

@@ -3,6 +3,43 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "tf-infanterie-623",
+     "status": "test",
+     "stufe": "klein",
+     "version": 623,
+     "created": "2026-12-23T16:00:00+01:00",
+     "updated": "2026-12-23T16:00:00+01:00",
+     "theme": "Grafik",
+     "icon": "🪖",
+     "title": "Terra Firma: neue Infanterie",
+     "what": "Sturmsoldat, Grenadier, Scharfschütze, Javelin und die Geschützbesatzungen tragen Tarnuniform und Kampfausrüstung. Scharfschütze und Javelin schießen kniend, mit Repetieren und Nachladen. Die Spielerfarbe sitzt an Helm und Schultern.",
+     "try": "Terra Firma wählen, alle vier Soldaten bestellen und einem mit „Folgen“ zusehen. Im Einheitenwiki die Vorführung öffnen.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Von der KI gewählt: Tarnmuster, Ausrüstung je Rolle, Animationen.",
+      "Offen: Ein naher Soldat hat rund 10.000 Dreiecke (vorher etwa 2.000). Auf schwachen Rechnern nicht gemessen."
+     ],
+     "commits": []
+    },
+    {
+     "id": "sani-kreuz-623",
+     "status": "test",
+     "stufe": "klein",
+     "version": 623,
+     "created": "2026-12-23T16:00:00+01:00",
+     "updated": "2026-12-23T16:00:00+01:00",
+     "theme": "Oberfläche",
+     "icon": "➕",
+     "title": "Rotes Kreuz am Sanitäts-LKW",
+     "what": "Die Karte des Sanitäts-LKW trägt oben links ein rotes Kreuz.",
+     "try": "Terra Firma wählen und die Karte des Sanitäts-LKW ansehen.",
+     "why": "Wunsch von Bene (23.12.2026): man soll sehen, dass die Einheit heilt.",
+     "details": [
+      "Offen: Das rote Kreuz ist ein gesetzlich geschütztes Zeichen; andere Spiele mussten es schon austauschen. Vor einer Veröffentlichung klären."
+     ],
+     "commits": []
+    },
+    {
      "id": "bereit-klang-622",
      "status": "test",
      "stufe": "klein",

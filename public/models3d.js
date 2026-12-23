@@ -220,7 +220,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const { box } = kit(g, ghost, false, C);
   const T = sh.T, D = sh.D, G = '#2a2822', M = '#161616', TK = '#2b2a26';
   const dyn = {};
-  const facTok = /@(\w*)/.exec(weapon)?.[1] ?? '', crew = CREW[facTok] ?? ''; // '@aurora': the fortifications are manned by that faction's standard man; '@none': no men at all (card pictures)
+  const facTok = /@(\w*)/.exec(weapon)?.[1] ?? '', crew = CREW[facTok || 'aegis'] ?? ''; // '@aurora': the fortifications are manned by that faction's standard man, without a faction by Terra Firma's (show room, tutorial); '@none': no men at all (card pictures)
   if (k === 'sol') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
   } else if ((k === 'mg' || k === 'pak' || k === 'mor') && /roof/.test(weapon)) { // the compact models of the emplacements on a house roof: half the size, no pit around them
@@ -892,6 +892,7 @@ function makeFx(p, out) {
 
 /** A figure of rigid parts as one skinned mesh per material: the parts keep moving as before and serve as its bones, but are no longer
  *  drawn themselves (layer 31, which the camera does not show). */
+const SKINS = new Map();
 export function skinify(root) {
   const by = new Map();
   root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) (by.get(o.material) || by.set(o.material, []).get(o.material)).push(o); });
@@ -903,7 +904,21 @@ export function skinify(root) {
       g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
       return g;
     });
-    const geo = mergeGeometries(geos, false);
+    const shared = parts.every((p) => p.geometry.userData.tf) ? parts.map((p) => p.geometry.id).join() : null; // Terra Firma's parts are computed once: so is the body made of them
+    let geo = shared && SKINS.get(shared);
+    if (!geo) {
+      geo = mergeGeometries(geos, false);
+      if (geo && shared) { // and a plain body without the small things, for a man who is not close (render3d.js takes it)
+        const low = mergeGeometries(parts.map((p, i) => {
+          const g = p.geometry.userData.lite.clone(), n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+          for (let v = 0; v < n; v++) { si[v * 4] = i; sw[v * 4] = 1; }
+          g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+          return g;
+        }), false);
+        geo.dispose = () => {}; low.dispose = () => {}; geo.userData.near = geo; geo.userData.plain = low; low.userData = geo.userData;
+        SKINS.set(shared, geo);
+      }
+    }
     if (!geo) continue;
     const mesh = forKind(new THREE.SkinnedMesh(geo, m), 'skin');
     mesh.bind(new THREE.Skeleton(parts, parts.map(() => new THREE.Matrix4())), new THREE.Matrix4());

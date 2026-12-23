@@ -348,6 +348,14 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
 
+## Terra-Firma-Infanterie (Bene 23.12.2026, V623; gilt vor älteren Angaben zum Aussehen dieser Soldaten)
+
+- Bene will weg vom strengen Low-Poly: Terra Firmas Soldaten (`ak`, `gl`, `snp`, `jav`, Besatzung der Stellungen `CREW.aegis` = 'tf', auch ohne Fraktion) zeichnet `model-tf.js` auf denselben Gelenken wie `model-soldier.js`: weiche Formen, Tarnmuster als kleine Textur (ein Atlas, Kachel je Muster), Ausrüstung je Rolle. Teamfarbe nur als Marke an Helm, Mütze und Schultern.
+- Jedes Teil wird einmal je Name und Teamfarbe berechnet (`tfMesh`) und geteilt; nie die Geometrie ändern. Drei Stufen: nah voll, unter 64 px ohne Kleinteile (`TF_NEAR` in `render3d.js`), unter `LOD_PX` gebacken aus der schlichten Fassung. Im Performance-Modus nur die schlichte.
+- Verhalten (nur Darstellung, `poseSoldier`): Scharfschütze und Javelin knien beim Schießen im Stand, die anderen stehen tief und versetzt; nach dem Schuss repetiert der Scharfschütze, der Javelin lädt nach, die Granattrommel dreht weiter.
+- Nach Änderungen am Aussehen die Bilder neu rendern: Karten (`cards.mjs`), Fraktionswahl (`render.mjs`), Taktik (`show-new.mjs`, eigener Lauf), Menü (`aegis*`, `cartel13`). Von der KI gewählt: Muster, Ausrüstung, Animationen.
+- Karte des Sanitäts-LKW: rotes Kreuz oben links (`HEAL_UNITS`, `healMark` in `hotbar.js`); eine neue Heil-Einheit gehört dort hinein.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.
