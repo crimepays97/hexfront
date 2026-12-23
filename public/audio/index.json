@@ -393,6 +393,14 @@
    ]
   },
   {
+   "file": "rsn-shot.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "rsn-sfx.js"
+   ]
+  },
+  {
    "file": "shell-shock.m4a",
    "bytes": 75014,
    "seconds": null,

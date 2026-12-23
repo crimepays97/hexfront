@@ -5,7 +5,7 @@
 // Bene 23.12.2026 (V612): three jeep recordings of his for the light and wheeled vehicles (jeep-drive1 deepest, 3 brightest) and a new one for the biker.
 const J1 = '/audio/jeep-drive1.wav', J2 = '/audio/jeep-drive2.wav', J3 = '/audio/jeep-drive3.wav';
 export const KINDS = { mas: '/audio/mastodon-drive.wav', kol: '/audio/tank-drive.wav', zar: '/audio/tank-drive.wav', plz: '/audio/tank-drive.wav', shm: '/audio/tank-drive.wav', dro: '/audio/heli-rotor.wav', dhe: '/audio/heli-rotor.wav', vos: '/audio/heli-rotor.wav', hal: '/audio/heli-rotor.wav', tec: J3, nar: J3, bsv: '/audio/car-drive.wav', tgr: J2, hmr: J2, med: J2, mini: J1, btr: J1, bab: J1, dar: J1, bik: '/audio/biker-drive.wav' };
-export const LEVEL = { mas: 0.45, kol: 0.38, zar: 0.38, plz: 0.38, shm: 0.38, tec: 0.3, nar: 0.3, bsv: 0.3, tgr: 0.3, hmr: 0.3, med: 0.3, mini: 0.36, btr: 0.36, bab: 0.36, dar: 0.36, bik: 0.3, dro: 0.4, dhe: 0.34, vos: 0.45, hal: 0.4 }; // loudness of each kind before distance and zoom
+export const LEVEL = { mas: 0.63, kol: 0.53, zar: 0.53, plz: 0.53, shm: 0.53, tec: 0.42, nar: 0.42, bsv: 0.42, tgr: 0.42, hmr: 0.42, med: 0.42, mini: 0.5, btr: 0.5, bab: 0.5, dar: 0.5, bik: 0.42, dro: 0.56, dhe: 0.48, vos: 0.63, hal: 0.56 }; // loudness of each kind before distance and zoom (V645: all 40 % up)
 /** Helicopters (Bene 23.12.2026): their rotor is heard also while they hover. */
 export const HOVER = { dro: 1, dhe: 1, vos: 1, hal: 1 };
 const MAX = 5, BUF = {};

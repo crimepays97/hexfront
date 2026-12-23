@@ -432,6 +432,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Flugzeuge fliegen doppelt so hoch wie früher, Helikopter nicht** (Bene, gilt für jedes künftige Flugzeug): jede Lufteinheit außerhalb von `HELIS` hebt `render3d.js` mit `planeLift` an; was an einem Flugzeug gezeichnet wird (Bomben, Raketen, Balken, Klick, Treffer, Wrack), fragt `plane-height.js` (`planeZ`, `planeNear`), nie eine feste Höhe. Jet: `STRIKE.height` 960, Gunship: `HEIGHT` 1300 in `gunship-fx.js`. Test `test/plane-height.test.ts`.
 - **Cobra Reichweite 1000** (vorher 750; ersetzt die Angabe bei V573). Gemessen und offen auf der Karte `cobra-reichweite-637`. Der Duell-Simulator führt `recycling` nicht mehr in `NO_EFFECT` (mehr Schrott im Wrack hält Rebellen länger dort).
 
+## Sound-Mix und Schuss des Heckenschützen (Bene 23.12.2026, V645)
+
+- Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
+- Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
+
 ## Karten-Themen: Wüste und Terra Firma (Bene 23.12.2026, V644)
 
 - **Regel von Bene:** Das Karten-Thema wird immer zufällig aus **allen verfügbaren** gewählt. Die Funktionsweise der Karte ist in jedem Thema **absolut identisch**, ein Thema ist nur eine neue Umgebung mit Lore. Auf Dauer soll jede Fraktion ihr eigenes Thema bekommen.
