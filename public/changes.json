@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "hum-r-kanone-613",
+     "status": "test",
+     "stufe": "klein",
+     "version": 613,
+     "created": "2026-12-23T05:00:00+01:00",
+     "updated": "2026-12-23T05:00:00+01:00",
+     "theme": "Ton",
+     "icon": "🔫",
+     "title": "HUM-R: Maschinenkanone, Feuerrate zum Ton",
+     "what": "Der HUM-R schießt mit eigener Aufnahme 8 Mal je Sekunde (vorher 8,6), jeder Schuss 21,4 statt 20 Schaden. Schaden je Sekunde bleibt gleich (171).",
+     "try": "HUM-R feuern lassen: Ton und Mündungsfeuer laufen zusammen.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Von der KI gewählt: 0,125 s je Schuss (7 und 8 Ticks im Wechsel) zur Aufnahme mit 0,124 s. Gegen Panzerung wirkt der größere Treffer rund 2 % stärker."
+     ],
+     "commits": []
+    },
+    {
      "id": "fahrklang-612",
      "status": "test",
      "stufe": "klein",

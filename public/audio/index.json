@@ -113,6 +113,14 @@
    ]
   },
   {
+   "file": "humr-mg.wav",
+   "bytes": 176460,
+   "seconds": 2,
+   "usedBy": [
+    "humr-sfx.js"
+   ]
+  },
+  {
    "file": "javelin-flight.mp3",
    "bytes": 73197,
    "seconds": null,

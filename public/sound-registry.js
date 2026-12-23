@@ -33,6 +33,7 @@ export const REGISTRY = [
   S('pis', 'guns', 'Pistole', 'Pistol', 'pistol-shots.m4a', ['pis']),
   S('och', 'guns', 'Ochotnik, Scharfschütze', 'Ochotnik sniper', 'ochotnik.m4a', ['och']),
   S('mgn', 'guns', 'MG-Nest (Browning)', 'MG nest (Browning)', 'm1919-shot.mp3', ['mgn']),
+  S('hmr', 'guns', 'HUM-R, Maschinenkanone', 'HUM-R autocannon', 'humr-mg.wav', ['hmr']),
   S('tgr', 'guns', 'Tigr, Maschinengewehr', 'Tigr machine gun', 'tigr-mg.m4a', ['tgr']),
   S('tec', 'guns', 'Technical, M2 Browning', 'Technical, M2 Browning', 'tec-mg.m4a', ['tec']),
   S('min', 'guns', 'Mosquito, Minigun (Feuer)', 'Mosquito minigun (fire)', 'mini-fire.mp3', ['min']),

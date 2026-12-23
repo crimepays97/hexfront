@@ -100,7 +100,7 @@ export const UNITS = {
   // look: sees only 1200 itself (x FOG_SIGHT); first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
   dar: { fuel: 8, c: 620_000, hp: 800, d: 250, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 500, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
   // HUM-R (Tier II, Terra Firma only, after an up-armoured Humvee with a remote weapon station, Bene 22.12.2026): the Tigr's numbers with 100 more health and half the oil; card 320,000.
-  hmr: { fuel: 3, c: 330_000, hp: 500, d: 20, r: 800, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
+  hmr: { fuel: 3, c: 330_000, hp: 500, d: 21.4, r: 800, s: 90, cd: 0.125, half: 1, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1550, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 900 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
   lob: { fuel: 15, c: 960_000, hp: 3000, d: 10, r: 900, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 5 }, // burn: extra oil per second while the flame runs
@@ -1136,6 +1136,7 @@ function fire(b, u, e, dist, ev) {
   if (d.scud || d.cruise) return; // the K2-Volga and DARIA-2 fire in their own steps, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   u.cd = d.cd;
+  if (d.half) { u.hx = u.hx ? 0 : 1; if (u.hx) u.cd -= DT; } // half a tick in the cooldown: 7 and 8 ticks in turn
   if (u.t === "mini" || u.t === "dhe" || u.t === "vos") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): DIY heli and Vostok: exactly every 3rd tick, 20 rounds a second; the Mosquito (cd 1/15) every 4th, 15 a second
   if (d.salvo) { u.sv = (u.sv || d.salvo) - 1; if (u.sv > 0) u.cd = d.gap; } // rounds of a salvo come quickly, the pause after the last
   if (u.t === "sol" && d.salvo) u.cd -= DT / 2; // the Elite soldier's burst: exactly every 6th tick inside it, every 90th from burst to burst
