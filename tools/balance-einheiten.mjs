@@ -345,7 +345,7 @@ table{border-collapse:collapse;width:100%;margin:4px 0;font-size:10px}th,td{bord
 ul{margin:3px 0 3px 16px;padding:0}li{margin:1px 0}.foot{position:absolute;bottom:5mm;left:13mm;right:13mm;font-size:8.5px;color:#8a93a5;display:flex;justify-content:space-between}.pill{display:inline-block;border-radius:9px;padding:0 7px;font-size:9px;color:#fff;margin-right:3px}code{font-size:9.5px}`
 const pg = (n, body) => `<div class="page">${body}<div class="foot"><span>Hexfront Balance-Bericht · Stand 21.12.2026 · Staging V507 · kein Spielwert geändert</span><span>Seite ${n} von 11</span></div></div>`
 const dVos = D.vos, dDhe = D.dhe
-const trait = { aegis: "Leben ×1,1", cartel: "+2.000 $/s, keine Arbeiter", krasny: "nur Öl-Einkommen, Öl 25-fach, Turm bis Stufe 7", freedom: "+100 Reichweite für jede Einheit, 2 Arbeiter am Start" }
+const trait = { aegis: "Leben ×1,1", cartel: "+2.000 $/s, keine Arbeiter", krasny: "nur Öl-Einkommen, Öl 25-fach, Turm bis Stufe 7", freedom: "2 Arbeiter am Start" }
 const verdict = { aegis: "Mittelfeld, ohne starke Karte; die Infanterie ist bei gleichem Preis schwächer als die der Rebellen (Sturmsoldat 30 gegen Guerillero 75 Schaden/s).", cartel: "Mittelfeld, ausgeglichen. Hoodlum sehr stark für 30.000 $, Sicario zu schwach; Luftabwehr fehlt.", krasny: "Frühe Karten schwach, Vostok-7 zu stark; Wirtschaft startet schlecht und wird später ein Vielfaches der anderen.", freedom: "Klar vorn, breit über viele Karten (Guerillero, DIY-Helikopter, Panzerkarre); kein einzelner Wert erklärt es." }
 const strongest = (f) => cards.filter((c) => c.fac === f)[0], weakest = (f) => cards.filter((c) => c.fac === f).slice(-1)[0]
 const outliers = flagged.length

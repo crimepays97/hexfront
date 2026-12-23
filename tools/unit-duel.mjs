@@ -29,7 +29,7 @@ export function countFor(k, budget) { return Math.max(1, Math.min(Math.floor(bud
 export function duel(kx, ky, budget, seed = 1, swap = false, lane = 2532) {
   if (swap) { const r = duel(ky, kx, budget, seed, false, lane); return r.err ? r : { ...r, n: [...r.n].reverse(), rest: [...r.rest].reverse() } }
   const fx = facOf(kx), fy = facOf(ky), b = createRt(seed, { factions: [fx, fy], city: !!process.env.CITY })
-  if (process.env.FRANGE !== undefined) for (const t of [0, 1]) if (b.factions[t] === "freedom") b.fac[t].range = Number(process.env.FRANGE) // nur Rechnung: Reichweiten-Bonus der Freedom-Rebellen
+  if (process.env.FRANGE !== undefined) for (const t of [0, 1]) if (b.factions[t] === "freedom") b.fac[t].range = Number(process.env.FRANGE) // nur Rechnung: Zuschlag auf die Grundreichweite der Freedom-Rebellen (im Spiel 0, seit V627)
   if (!process.env.KEEPNEST) b.units = b.units.filter((u) => !u.card?.startsWith?.("mg") && u.t !== "mgx")
   b.research = b.research.map((r) => ({ ...r, junta: true })) // Kartell-Fahrzeuge der Stufe III brauchen Narco-Junta
   b.money = [1e12, 1e12]; b.oil = [1e7, 1e7]; b.chips = [1e7, 1e7]; b.scrap = [1e7, 1e7]

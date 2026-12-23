@@ -22,7 +22,7 @@ describe("texts of the faction choice", () => {
       expect(text("cartel", lang)).toContain("+" + pc(BOSS.income))
       expect(text("krasny", lang)).toContain(pc(facMods("krasny").oilSell))
       expect(facMods("krasny")).toMatchObject({ oilMax: 7 }); expect(facMods("krasny").workerOil).toBeGreaterThan(0); expect(facMods("krasny").oilMoney).toBeGreaterThan(0)
-      expect(text("freedom", lang)).toContain("+" + facMods("freedom").range)
+      expect(text("freedom", lang)).not.toMatch(/Reichweite|range/i) // no range bonus: it is in the base numbers (Ben 23.12.2026)
       expect(text("freedom", lang)).toContain(pc(1 - RECRUIT))
       expect(facMods("freedom").startWorkers).toBe(2)
     }

@@ -12,11 +12,11 @@ const put = (b: any, t: string, w: string | undefined, team: number, x: number, 
 
 describe("Panzerfaust", () => {
   it("has the agreed numbers: tier II, 200K, 250 damage, range 900, a cheaper Javelin", () => {
-    expect(WEAPONS.rkt).toMatchObject({ d: 250, r: 900, jav: 1 });
+    expect(WEAPONS.rkt).toMatchObject({ d: 250, r: 1000, jav: 1 });
     expect(WEAPONS.rkt.armorOnly).toBeUndefined(); // it shoots at everything
     expect(WEAPONS.rkt).toMatchObject({ core: 35, blast: 100 }); // Ben 17.12.2026: the burst radius halved (70 / 200 before)
     expect(WEAPONS.rkt.d).toBeLessThan(WEAPONS.jav.d);
-    expect(WEAPONS.rkt.r).toBeLessThan(WEAPONS.jav.r);
+    expect(WEAPONS.rkt.r).toBe(WEAPONS.jav.r); // as far as the Javelin (the former Rebel bonus is in the base number)
     expect(cardPrice("rkt")).toBe(200_000);
     expect(cardPrice("rkt")).toBeLessThan(cardPrice("jav"));
     expect(chipPrice("rkt")).toBe(0);

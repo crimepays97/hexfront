@@ -56,7 +56,7 @@ describe("decoration and vehicles", () => {
     }
     // a technical drifting in a fight does not steer round anything: the palm only holds it off, and it slides past
     const list = [piece("palm", 1500, 1688)];
-    const c = field([{ id: 1, t: "tec", team: 0, x: 1100, y: 1688 }, { id: 2, t: "kol", team: 1, x: 3000, y: 1688 }], list);
+    const c = field([{ id: 1, t: "tec", team: 0, x: 1100, y: 1688 }, { id: 2, t: "kol", team: 1, x: 3100, y: 1688 }], list); // 100 further off: the Technical reaches 100 further (base number)
     run(c, 15);
     expect(c.units[0].x).toBeGreaterThan(1700);
   });

@@ -29,12 +29,12 @@ const OWN = {
     meth: (v) => `Nur La Familia kann es bauen. Stellt Diamantensplitter her. Ein Schmuggler nimmt beim Erscheinen Splitter mit, jeder bringt beim Durchbruch ${v} $.`,
     bsv: 'Bringt den Boss mit seiner Leibwache zum nächsten Haus. Hat keine Karte: er steht von Beginn an mit dem Boss in der Hacienda und fährt auf deinen Befehl los. Im Hausbereich steigen alle aus.',
     bun: 'Sobald der Boss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt den Unterschlupf. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist.',
-    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, range: (n) => `+${n} Reichweite aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, oilMoney: (n) => `+${n} $/s je Stufe des Ölbohrturms`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks' },
+    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, oilMoney: (n) => `+${n} $/s je Stufe des Ölbohrturms`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks' },
   en: { props: 'Properties', units: 'Units', own: 'Own emplacements, buildings and strikes', none: 'None of its own. This faction places the emplacements under “For everyone”.', commonNote: 'Every faction can place these. What only one faction may place (for example Nunca Voltar’s tunnel) is on that faction’s page.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
     meth: (v) => `Only La Familia can build it. Makes diamond shards. A smuggler takes shards along when he appears, each one brings ${v} $ at the breakthrough.`,
     bsv: 'Takes the boss and his bodyguard to the nearest house. It has no card: it stands in the hacienda with the boss from the start and drives off on your order. Everyone gets out in the house area.',
     bun: 'As soon as the boss steps into his house he is no longer a unit: the house carries the hideout. The boss only dies when the hideout falls. Enemies only attack it when nothing else is near.',
-    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, range: (n) => `+${n} range for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', startWorkers: (n) => `Starts with ${n} workers`, noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, oilMoney: (n) => `+${n} $/s for every oil tower level`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks' },
+    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', startWorkers: (n) => `Starts with ${n} workers`, noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, oilMoney: (n) => `+${n} $/s for every oil tower level`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks' },
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
 let models = null;
@@ -120,7 +120,6 @@ export function openUnits(lang, back) {
     const m = facMods(p), r = [];
     if (m.hp !== 1) r.push(o.hp(pct(m.hp)));
     if (m.spd !== 1) r.push(o.spd(pct(m.spd)));
-    if (m.range) r.push(o.range(m.range));
     if (m.income) r.push(o.income(n(m.income)));
     if (m.noWorkers) r.push(o.noWorkers);
     if (m.startWorkers) r.push(o.startWorkers(m.startWorkers));

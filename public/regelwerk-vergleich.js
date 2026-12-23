@@ -153,6 +153,8 @@ export const fmt = (v, f, l = 'de') => {
 const ONE = new Set(['x.hp', 'x.spd', 'x.sat', 'x.gnss', 'x.disc', 'x.fuel', 'x.chipMul', 'x.oilSell']);
 const same = (t, f, a, b) => {
   if (a === b) return true;
+  // Ab V627 steckt der frühere Reichweiten-Bonus in den Grundwerten der Einheiten (deren Zeilen zeigen die wirksame Reichweite): sein Wegfall ist kein Verlust.
+  if (t === 'fraktionen' && f === 'x.range' && !b) return true;
   // Fraktions-Schalter, den es im alten Stand nicht gab: gleichbedeutend mit "kein Bonus".
   if (t === 'fraktionen' && f.startsWith('x.') && (a === null || b === null)) { const d = ONE.has(f) ? 1 : 0; return (a ?? d) === (b ?? d); }
   return false;

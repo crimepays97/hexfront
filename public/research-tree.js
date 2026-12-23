@@ -58,7 +58,7 @@ export const TREES = {
     n('volk', 'scrap', 3, 1_200_000, ['recruit', 'kav'], ['Volksheer', 'People’s army'], ['Guerillero, Molotow, Panzerfaust, Heckenschütze +25 % Leben\nGuerillero, Molotow, Panzerfaust +10 % Tempo\nHeckenschütze ist getarnt und nicht anvisierbar, wenn er 5 s nicht geschossen hat', 'Guerrilla, Molotov, Panzerfaust, Hedge sniper +25 % health\nGuerrilla, Molotov, Panzerfaust +10 % speed\nThe hedge sniper is camouflaged and cannot be targeted when he has not fired for 5 s'], 'top'),
     n('stuetz', 'tunnel', 1, 250_000, [], ['Stützbalken', 'Support beams'], ['Tunneleingang 400 statt 100 Leben\nGräber 75 statt 50 Länge/s', 'Tunnel entrance 400 instead of 100 health\nDigger 75 instead of 50 length/s']),
     n('spreng', 'tunnel', 2, 800_000, ['stuetz'], ['Sprengfallen', 'Booby traps'], ['Eigene Fahrzeugwracks explodieren einmal, wenn ein Gegner näher als 100 kommt: 300 Schaden.', 'Own vehicle wrecks explode once when an enemy comes closer than 100: 300 damage.']),
-    n('schule', 'guer', 1, 350_000, [], ['Scharfschützen-Schule', 'Sniper school'], ['Heckenschütze +100 Reichweite (1.100 → 1.200)\nHeckenschütze +20 % Schaden', 'Hedge sniper +100 range (1,100 → 1,200)\nHedge sniper +20 % damage']),
+    n('schule', 'guer', 1, 350_000, [], ['Scharfschützen-Schule', 'Sniper school'], ['Heckenschütze +100 Reichweite (1.200 → 1.300)\nHeckenschütze +20 % Schaden', 'Hedge sniper +100 range (1,200 → 1,300)\nHedge sniper +20 % damage']),
   ],
 };
 

@@ -50,8 +50,8 @@ export const STYLE = {
     en: { eco: ['Oil selling price: 2,000%', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Oil tower level raises regular income'], army: ['Raw firepower, heavy vehicles, dependent on strong oil production', 'Cheap infantry'] },
   },
   freedom: {
-    de: { eco: ['Zwei Arbeiter gratis zum Start', 'Arbeiter werden langsamer teurer', 'Schrott aus Wracks statt Mikrochips', 'Exklusiv: Anwerbekampagne, Einheiten 15 % billiger'], army: ['Guerillakrieg mit improvisierten Fahrzeugen', 'Alle Einheiten +100 Reichweite', 'Exklusiv: Tunnel quer durchs Feld'] },
-    en: { eco: ['Two free workers at the start', 'Workers get dearer more slowly', 'Scrap from wrecks instead of microchips', 'Exclusive: recruitment drive, units 15% cheaper'], army: ['Guerrilla war with improvised vehicles', 'All units +100 range', 'Exclusive: tunnels across the field'] },
+    de: { eco: ['Zwei Arbeiter gratis zum Start', 'Arbeiter werden langsamer teurer', 'Schrott aus Wracks statt Mikrochips', 'Exklusiv: Anwerbekampagne, Einheiten 15 % billiger'], army: ['Guerillakrieg mit improvisierten Fahrzeugen', 'Exklusiv: Tunnel quer durchs Feld'] },
+    en: { eco: ['Two free workers at the start', 'Workers get dearer more slowly', 'Scrap from wrecks instead of microchips', 'Exclusive: recruitment drive, units 15% cheaper'], army: ['Guerrilla war with improvised vehicles', 'Exclusive: tunnels across the field'] },
   },
 };
 const card = (id, lang, i) => {

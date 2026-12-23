@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "nv-grundreichweite-627",
+      "status": "test",
+      "stufe": "mittel",
+      "version": 627,
+      "created": "2026-12-23T11:00:00+01:00",
+      "updated": "2026-12-23T11:00:00+01:00",
+      "theme": "Balance",
+      "icon": "🎯",
+      "title": "Nunca Voltar: Reichweite in den Grundwerten, Heckenschütze 50 Schaden",
+      "what": "Die +100 Reichweite sind kein Zuschlag mehr, sondern stehen in den Werten der zehn Einheiten; im Spiel reichen sie so weit wie vorher. Der Heckenschütze macht 50 statt 60 Schaden.",
+      "try": "Als Nunca Voltar spielen: Fraktionswahl ohne „+100 Reichweite“, Karte Heckenschütze 50 Schaden und 1.200 Reichweite, Scharfschützen-Schule nennt 1.200 → 1.300.",
+      "why": "Ben 23.12.2026: ein Zuschlag für alle eigenen Einheiten verwirrt; jede Fraktion hat ihr eigenes Einheiten-Set.",
+      "details": [
+        "Folgen: Schussweite, Befestigungen und andere Fraktionen bleiben gleich. Guerillero, Berittener, Tunnelgräber, Molotow, Panzerfaust, Technical und DIY-Helikopter klären den Nebel etwas weiter auf (Sicht rechnete bisher ohne den Zuschlag). Das Wiki zeigt jetzt die wirksamen Reichweiten.",
+        "Geprüft: Reichweite aller Fraktionen, Einheiten, Forschungen und Dächer vorher und nachher gleich; ohne Fraktion (nur Tutorial, Tests) reicht das Technical 100 weiter.",
+        "Heckenschütze: 33 statt 40 Schaden je Sekunde (mit Forschung 40 statt 48)."
+      ],
+      "commits": []
+    },
+    {
       "id": "endfenster-626",
       "status": "test",
       "stufe": "klein",

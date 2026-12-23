@@ -15,7 +15,7 @@ describe("DIY helicopter", () => {
     const d = UNITS.dhe;
     expect(cardPrice("dhe")).toBe(320_000); // Ben 17.12.2026: 320.000 + 800 scrap (was 450.000)
     expect(scrapPrice("dhe")).toBe(800);
-    expect(d).toMatchObject({ hp: 500, air: 1, d: 3.75, cd: 0.05, r: UNITS.dro.r + 100, s: UNITS.dro.s, fuel: 1.5 });
+    expect(d).toMatchObject({ hp: 500, air: 1, d: 3.75, cd: 0.05, r: UNITS.dro.r + 200 /* 100 of its own, 100 the former Rebel bonus, now in the base number */, s: UNITS.dro.s, fuel: 1.5 });
     expect(TIER.dhe).toBe(3);
     expect(unitOpen("dhe", "freedom")).toBe(true);
     expect(unitOpen("dhe", "aegis")).toBe(false);
