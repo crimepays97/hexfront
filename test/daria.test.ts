@@ -56,7 +56,7 @@ describe('DARIA-2', () => {
     const f = field([['kol', 500]]);
     f.run(5);
     expect(f.shots.length).toBe(0);
-    expect((UNITS as any).dar.look * 2.4).toBe(1200);
+    expect((UNITS as any).dar.look).toBe(1200);
   });
   it('fights in the duel simulator', () => {
     const s: any = newSetup();

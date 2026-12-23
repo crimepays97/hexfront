@@ -97,8 +97,8 @@ export const UNITS = {
   hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 750, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   // DARIA-2 (Tier III, Terra Firma, draft: only in the unit wiki and the duel simulator, docs/features/daria-2.md): four Tomahawks one after the other, each follows its target.
-  // look: sees only 1200 itself (x FOG_SIGHT); first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
-  dar: { fuel: 8, c: 620_000, hp: 800, d: 250, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 500, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
+  // look: sees only 1200 itself; first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
+  dar: { fuel: 8, c: 620_000, hp: 800, d: 250, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 1200, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
   // HUM-R (Tier II, Terra Firma only, after an up-armoured Humvee with a remote weapon station, Bene 22.12.2026): the Tigr's numbers with 100 more health and half the oil; card 320,000.
   hmr: { fuel: 3, c: 330_000, hp: 500, d: 21.4, r: 800, s: 90, cd: 0.125, half: 1, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1550, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
@@ -113,9 +113,9 @@ export const UNITS = {
   bik: { fuel: 0.15, c: 100000, hp: 350, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
   // Field ambulance (special unit of Aegis, docs/packages/spezialeinheiten-krasny-aegis-aurora.md): no weapon. Every own unit within r (vehicles and emplacements too) gets `heal` HP per second back
   // (`healStep`, never stacked). It follows the own army and stands in its middle (`supportStep`). `look`: how far it clears the fog (a truck sees little).
-  med: { fuel: 0.4, c: 280000, hp: 450, d: 0, r: 700, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 300 },
+  med: { fuel: 0.4, c: 280000, hp: 450, d: 0, r: 700, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 720 },
   // Radar truck (special unit of AURORA): no weapon. Its radar (public/radar.js) reaches r; a beam sweeps round and whatever enemy it crosses shows up as a ping for the owner, fog or not (drawing only).
-  rad: { fuel: 0.2, c: 180000, hp: 350, d: 0, r: 1400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, radar: 1, look: 300 },
+  rad: { fuel: 0.2, c: 180000, hp: 350, d: 0, r: 1400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, radar: 1, look: 720 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -127,7 +127,7 @@ export const UNITS = {
   dro: { fuel: 3, c: 600000, hp: 650, d: 20, r: 750, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
-  bmb: { fuel: 8, c: 1_970_000, hp: 1500, d: 0, r: 800, s: 350, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 300 },
+  bmb: { fuel: 8, c: 1_970_000, hp: 1500, d: 0, r: 800, s: 350, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 720 },
   // Mosquito minigun (Bene 18.12.2026): 15 rounds a second (every 4th tick, the pulse of the recording) with 5 damage = the old 20 x 3.75 = 75 a second; it must run up first (MINI).
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 1.2, c: 480000, hp: 900, d: 5, r: 900, s: 85, cd: 1 / 15, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
@@ -1292,11 +1292,13 @@ function walkHome(u, speed, dt, ev) {
   }
 }
 
-/** Fog of war: without the GNSS licence a unit clears the fog on the enemy half only this many times its range around itself. */
-export const FOG_SIGHT = 2.4;
+/** Fog of war: without the GNSS licence every unit sees FOG_SIGHT times its base range (Ben 23.12.2026: 1.5, before 2.4). A unit without a gun sees SIGHT_BARE,
+ *  nobody further than SIGHT_MAX; `look` in UNITS is a set sight in field units (DARIA-2, ambulance, radar truck, bomber: far below or without their own range). */
+export const FOG_SIGHT = 1.5, SIGHT_BARE = 600, SIGHT_MAX = 2400;
 /** Eye height of a unit on a roof (emplacement or garrison man), 0 for everyone else: from up there the view only stops at houses higher than the line of sight. */
 export const roofEye = (u) => (u.roof !== undefined || u.gar !== undefined) && u.rz ? u.rz + 8 : 0;
-export const revealRadius = (u, city = []) => FOG_SIGHT * townSight(city, u.x) * (UNITS[u.t].look ?? Math.min(1000, Math.max(250, (u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0)));
+const sightBase = (u) => { const r = u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r; return r > 0 ? Math.min(SIGHT_MAX, FOG_SIGHT * r) : SIGHT_BARE; };
+export const revealRadius = (u, city = []) => townSight(city, u.x) * (UNITS[u.t].look ?? sightBase(u));
 /** Looking round pays: while a soldier turns his head to the side (u.lk, set in lookRound), he sees further in the direction of the head: a second, forward clearing
  *  (centre GAZE.at r ahead, radius GAZE.r r, so up to 35 % further than normal). It grows with how far the head is turned. Screen (game.js) and rules (hideInFog) use the same. */
 export const GAZE = { min: 0.25, full: 0.6, at: 0.55, r: 0.8 };

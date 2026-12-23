@@ -902,9 +902,6 @@ const SPECS = [
   ['fenster', 'Fensterliste', 'windows', async () => layout(await tabelleFenster(), { icon: 'windows', noun: 'Ansichten', show: ['where'], only: ['where', 'de', 'en', 'test', 'hand'] })],
 ];
 const general = [];
-{ const findings = general;
-findings.push({ id: 'kamera', cls: 'Fehler', text: `Die vier Kamera-Knöpfe unter der Minikarte (Normal, Analyse, Action, Kino) lassen sich nicht anklicken. (Stand vom ${HAND_DATE})`, checked: `Stand vom ${HAND_DATE}: im Browser gemessen, seither nicht wiederholt.`, code: ['Commit 3528e777: #mini liegt in #hud mit pointer-events:none'], go: null });
-}
 const tables = [];
 for (const [id, title, icon, make] of SPECS) {
   try {
