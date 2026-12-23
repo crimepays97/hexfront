@@ -40,8 +40,8 @@ function goldenLogos() {
 // What a card tells (Bene 22.12.2026, V591): the playstyle in two blocks, economy and units. The numbers are checked against the game in test/pick-texts.test.ts.
 export const STYLE = {
   aegis: {
-    de: { eco: ['Mikrochips für Panzer, Luftwaffe und Javelin nötig', 'Arbeiter werden langsamer teurer', 'Eigene Chipfabrik liefert nur die Hälfte'], army: ['Solider Allrounder mit Panzern und Luftwaffe', 'Alle Einheiten +10 % Lebenspunkte', 'Exklusiv: Sanitäts-LKW und Bomber'] },
-    en: { eco: ['Microchips needed for tanks, aircraft and Javelin', 'Workers get dearer more slowly', 'Own chip factory delivers only half'], army: ['Solid all-rounder with tanks and aircraft', 'All units +10% hit points', 'Exclusive: medic truck and bomber'] },
+    de: { eco: ['Mikrochips für Panzer, Luftwaffe und Javelin nötig', 'Arbeiter werden langsamer teurer', 'Eigene Chipfabrik liefert nur die Hälfte'], army: ['Solider Allrounder mit Panzern und Luftwaffe', 'Alle Einheiten +10 % Lebenspunkte', 'Exklusiv: Sanitäts-LKW und Nordstar'] },
+    en: { eco: ['Microchips needed for tanks, aircraft and Javelin', 'Workers get dearer more slowly', 'Own chip factory delivers only half'], army: ['Solid all-rounder with tanks and aircraft', 'All units +10% hit points', 'Exclusive: medic truck and Nordstar'] },
   },
   cartel: {
     de: { eco: ['Keine Arbeiter, dafür +2.000 $/s Grundeinkommen', 'Erpresser kassieren 250 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +20 % Einkommen', 'Exklusiv: Drogenlabor'], army: ['Schnell und billig, auf Stadtkontrolle angewiesen', 'Bestochenes Militär: Panzer und Hubschrauber'] },

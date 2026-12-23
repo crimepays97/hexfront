@@ -39,6 +39,8 @@ import { createMolotovFx } from './molotov-fx.js';
 import { attachFlames, flamesBegin, flamesEnd, flamesSetHq, flameFire, flamePuff } from './flame-kit.js'; // one flame look for every fire (docs/packages/aaa-grafik/feuer.md)
 import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
+import { heliSway, HELIS } from './heli-sway.js';
+import { CENTRE, planeLift, notePlane, forgetPlane, planeZ, planeNear } from './plane-height.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { footTracks } from './foot-tracks.js';
 import { cloudShade } from './cloud-shade.js';
@@ -767,7 +769,8 @@ export function createRenderer(cv) {
   const lobbed = new Map();
   // the Stinger's missile: a dark body with a red nose along its flight, a flame behind it and a smoke trail that widens
   function stinger(o) {
-    const T = (o.trail ??= []), p = f2w(o.x, o.y, o.z), last = T[T.length - 1];
+    const high = planeZ(o.tg), z = high === undefined ? o.z : o.z * (1 + (high / 75 - 1) * Math.min(1, o.z / 75)); // 75: the height the rules let it climb to (STINGER.air)
+    const T = (o.trail ??= []), p = f2w(o.x, o.y, z), last = T[T.length - 1];
     if (!last || !last.equals(p)) T.push(p);
     if (T.length > 24) T.shift();
     for (let i = 1; !PERF.on && i < T.length; i++) beam(smokeBeams, T[i - 1], T[i], (3 + 9 * (1 - i / T.length)) * WS);
@@ -1165,7 +1168,7 @@ export function createRenderer(cv) {
     const tg = u.tg && !u.tg.dead ? u.tg : null, mv = Math.hypot(e.vx || 0, e.vy || 0);
     const head = sol && mv > 12 ? Math.atan2(e.vy, e.vx) : u.ang + (u.yaw || 0); // where it faces: a walking soldier looks along his path
     let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) : head + (sol ? u.lk || 0 : 0), pit = air ? -0.1 : -0.03;
-    if (tg) { const d = Math.max(60, Math.hypot(tg.x - u.x, tg.y - u.y)), dz = (U[tg.t]?.air ? 100 : 0) - (air ? 100 : 0); pit = Math.max(-0.45, Math.min(0.45, Math.atan2(dz, d) - (dz ? 0 : 0.02))); }
+    if (tg) { const d = Math.max(60, Math.hypot(tg.x - u.x, tg.y - u.y)), dz = (U[tg.t]?.air ? planeZ(tg.id) ?? 100 : 0) - (air ? planeZ(u.id) ?? 100 : 0); pit = Math.max(planeZ(u.id) === undefined ? -0.45 : -1, /* a plane looks steeply down */ Math.min(0.45, Math.atan2(dz, d) - (dz ? 0 : 0.02))); }
     if (FL.yaw === undefined) { FL.yaw = want; FL.pit = pit; }
     const k = 1 - Math.pow(1 - (sol ? 0.14 : 0.1), Math.min(0.1, dt || 0.016) * 60);
     FL.yaw += angDiff(want, FL.yaw) * k; FL.pit += (pit - FL.pit) * k;
@@ -1411,16 +1414,24 @@ export function createRenderer(cv) {
           const want = airLift(), nt = performance.now();
           e.lift ??= want;
           e.lift += (want - e.lift) * Math.min(1, ((nt - (e.lt ?? nt)) / 1000) * (want > e.lift ? 3.5 : 1.8)); e.lt = nt;
-          const alt = u.alt ?? 1; // a bomber on its airfield sits on the ground (sim.js: u.alt)
-          e.group.position.y += e.lift * alt - (1 - alt) * 20 * Q * WS * USC;
+          const alt = u.alt ?? 1, plane = !HELIS.has(u.t); // a bomber on its airfield sits on the ground (sim.js: u.alt)
+          e.group.position.y += (plane ? planeLift(e.lift, CENTRE * WS) : e.lift) * alt - (1 - alt) * 20 * Q * WS * USC;
+          if (plane) notePlane(u.id, u.x, u.y, (e.group.position.y - f2w(u.x, u.y, 0).y) / WS + CENTRE);
         }
         // a helicopter comes down when its crew has to get out
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
+        // a helicopter drifts, yaws and tilts, hovering as well as fighting (heli-sway.js, looks only); not on the stage of the end screen
+        if (HELIS.has(u.t) && !u.yard && !u.st) {
+          const w = heliSway(t / 1000, e.s1, e.s2, e.mvs), calm = down === undefined ? 1 : Math.max(0, 1 - down / 1.5), c = Math.cos(u.ang), s = Math.sin(u.ang), p = e.group.position;
+          p.x += (c * w.fwd - s * w.side) * calm * WS; p.z += (s * w.fwd + c * w.side) * calm * WS; p.y += w.up * calm * WS;
+          const r = e.group.rotation; r.order = 'YXZ'; // roll and pitch about its own axes, whichever way it heads
+          r.y -= w.yaw * calm; r.x += w.roll * calm; r.z += w.pitch * calm;
+        }
       }
       farBatch.run(farList); farBatch.runSoldiers(solList);
       tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq();
-      for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
+      for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); forgetPlane(u.id); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }
       // placement preview
       if (ghost) {
@@ -1453,7 +1464,7 @@ export function createRenderer(cv) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
-      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
+      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);
       if (yardCrew && !roomSt) for (const T of yardCrew.teams.slice(oil.length)) T.g.visible = false;
@@ -1562,11 +1573,27 @@ export function createRenderer(cv) {
   composer.addPass(new OutputPass());
   hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
   applySkin(); // the saved choice
-  R.flash = flashLight; R.shot = shot; R.bomb = bombFx;
+  R.flash = flashLight; R.shot = shot;
+  R.bomb = { ...bombFx, drop(ev, hex) { // a bomb of the Nordstar leaves the plane where it is drawn
+    const h = ev.strike ? undefined : planeZ(ev.src) ?? planeNear(ev.x, ev.y, 160);
+    bombFx.drop(h === undefined ? ev : { ...ev, z0: h - 20 }, hex);
+  } };
+  // a rocket of the Vostok-7 starts at the mouth of its pod, wherever the helicopter has drifted to: left and right as the rules say, inner and outer in turn
+  const podStart = (e, u, ev) => {
+    const a = u.a ?? (u.team === 1 ? Math.PI : 0), side = Math.sign(Math.cos(a) * (ev.y0 - u.y) - Math.sin(a) * (ev.x0 - u.x)) || 1;
+    e.podN = (e.podN || 0) + 1;
+    const p = e.dyn.pods[((e.podN - 1) >> 1) & 1].clone(); p.z *= side;
+    e.group.updateMatrix(); p.applyMatrix4(e.group.matrix);
+    const o = f2w(0, 0, 0), x0 = (p.x - o.x) / WS, y0 = (p.z - o.z) / WS;
+    return { ...ev, x0, y0, z0: (p.y - f2w(x0, y0, 0).y) / WS };
+  };
   R.rocket = { ...rocketFx, launch(ev) { // the rocket leaves the model of the vehicle that fires it
-    let from = null;
-    for (const [u, e] of unitMap) if (u.id === ev.src) { from = { u, model: e.dyn }; break; }
-    rocketFx.launch(ev, from);
+    let from = null, me = null;
+    for (const [u, e] of unitMap) if (u.id === ev.src) { from = { u, model: e.dyn }; me = e; break; }
+    let e = ev.pod && me?.dyn.pods ? podStart(me, from.u, ev) : ev;
+    const high = e.z1 > 6 ? planeNear(e.x1, e.y1) : undefined; // a rocket sent after a plane flies up to it
+    if (high !== undefined) e = { ...e, z1: high };
+    rocketFx.launch(e, from);
   } };
   { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = debris.clear;

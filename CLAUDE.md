@@ -424,6 +424,14 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Artillerie, MG-Nest, Panzerabwehr haben auf ihren Wiki-Karten und im Vorführraum einen Umschalter Stufe 1 bis 3 (`levelSwitch`, `fortPrice` in `card-tip.js`; `cardTip(…, level)`, `cardStats(…, level)`, `portrait(key, fac, level)`, `SHOW.lv`). Welche Karten: `FORT_KINDS`.
 - Immer das Modell der Fraktion: Die Vorführung bekommt die Fraktion der Seite, auch wenn man von einer Einheit dorthin blättert; „Für alle“ hat eine Fraktionswahl (`um-facpick`, Start: die zuletzt angesehene Seite). Aufbau von der KI gewählt.
 
+## Helikopter, Nordstar, Flughöhe, Cobra (Bene 23.12.2026, V637; gilt vor älteren Angaben)
+
+- **Cobra und Vostok-7** neu modelliert (`model-heli.js` nach dem AH-1Z, armeegrün; `model-vostok.js` nach dem Mi-24/35, schwarz; liefert `pods`, daraus starten die Raketen). Vorbilder und Bauteile von der KI gewählt.
+- **Helikopter driften und schwenken** (`heli-sway.js`, `HELIS`): nur Darstellung, die Simulation kennt den Versatz nicht. Ein neuer Helikopter gehört in `HELIS` (Test `test/heli-sway.test.ts`).
+- **Der Bomber heißt sichtbar Nordstar** (Schlüssel `bmb` bleibt; Texte in dieser Datei sagen weiter „Bomber“).
+- **Flugzeuge fliegen doppelt so hoch wie früher, Helikopter nicht** (Bene, gilt für jedes künftige Flugzeug): jede Lufteinheit außerhalb von `HELIS` hebt `render3d.js` mit `planeLift` an; was an einem Flugzeug gezeichnet wird (Bomben, Raketen, Balken, Klick, Treffer, Wrack), fragt `plane-height.js` (`planeZ`, `planeNear`), nie eine feste Höhe. Jet: `STRIKE.height` 960, Gunship: `HEIGHT` 1300 in `gunship-fx.js`. Test `test/plane-height.test.ts`.
+- **Cobra Reichweite 1000** (vorher 750; ersetzt die Angabe bei V573). Gemessen und offen auf der Karte `cobra-reichweite-637`. Der Duell-Simulator führt `recycling` nicht mehr in `NO_EFFECT` (mehr Schrott im Wrack hält Rebellen länger dort).
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

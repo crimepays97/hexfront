@@ -124,7 +124,7 @@ export const UNITS = {
   // Vostok-7 (Tier III, Krasny Vektor only, after the Mi-24): a gunship with a chin machine gun (10 every 0.1 s, ground and air, range 900) and two rocket pods:
   // every 5 s a volley of 4 rockets 0.15 s apart, alternately left and right, at the target in front of it (ground and air, range 900), each 125 with a splash of 100 (podStep).
   vos: { fuel: 10, c: 780000, hp: 900, d: 5, r: 900, s: 120, cd: 0.1, rad: 7, air: 1, crew: 2, pods: { n: 4, gap: 0.15, cd: 5, d: 125, splash: 100, inner: 30, edge: 0.4, speed: 1400, side: 11, out: 8, z: 60 } },
-  dro: { fuel: 3, c: 600000, hp: 650, d: 20, r: 750, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
+  dro: { fuel: 3, c: 600000, hp: 650, d: 20, r: 1000, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
   bmb: { fuel: 8, c: 1_970_000, hp: 1500, d: 0, r: 800, s: 350, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 720 },
@@ -254,7 +254,7 @@ export const REPAIR = 0.7;
 export const CLEANUP_SECONDS = 12;
 // one bomb (Bene 23.12.2026): 300 in the whole target circle. from/to: seconds after the order until it hits (so long the pilot's call and the approach last, strike-sfx.js);
 // fall: how long the bomb falls; pre/past: the jet shows up `pre` s before the impact and is over the target `past` s after it (view only)
-export const STRIKE = { r: 230, splash: 230, dmg: 300, bombs: 1, from: 5.5, to: 5.5, fall: 1.2, pre: 2.6, past: 0.2, cruise: 1800, height: 480, edge: 700 };
+export const STRIKE = { r: 230, splash: 230, dmg: 300, bombs: 1, from: 5.5, to: 5.5, fall: 1.2, pre: 2.6, past: 0.2, cruise: 1800, height: 960, edge: 700 };
 /** The gunship: `secs` over the map, two guns fired by hand. A light burst is `rounds` small shells close together, the heavy gun one
  *  big one. `every`: ticks between two shots of a gun, `flight`: ticks from the shot to the impact. */
 export const GUNSHIP = {

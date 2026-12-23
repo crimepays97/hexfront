@@ -7,6 +7,7 @@ import { DT, GUNSHIP, NUKE, UNITS } from './sim.js';
 import { cardName } from './rt-cards.js';
 import { CSS } from './tally.js';
 import { shipAt } from './gunship-fx.js';
+import { planeZ } from './plane-height.js';
 
 const INK = '#dbe6ee', CYAN = '#6fd0ff', AMBER = '#ffbe55', ALERT = '#ff5c4d', MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
 const TXT = {
@@ -98,7 +99,7 @@ export function createGunshipView(o) {
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     for (const u of b.units) { // every unit framed in its team's colour
       if (u.dead || u.home) continue;
-      const p = P(u.x, u.y, UNITS[u.t].air ? 100 : 20), r = zoom ? 14 : 7;
+      const p = P(u.x, u.y, UNITS[u.t].air ? planeZ(u.id) ?? 100 : 20), r = zoom ? 14 : 7;
       g.strokeStyle = o.colors[u.team]; g.lineWidth = u.team === o.team ? 1 : 1.6; g.strokeRect(p[0] - r, p[1] - r, 2 * r, 2 * r);
       if (zoom && u.team !== o.team && Math.hypot(p[0] - mouse[0], p[1] - mouse[1]) < 90) write(name(u), p[0], p[1] + r + 10, INK, 10);
     }

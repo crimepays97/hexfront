@@ -10,7 +10,7 @@ export const DUEL_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
 /** The cards a side may field: its faction's, or without a faction all of them. AURORA has no army yet. */
 export const duelCards = (fac) => [...WIKI_CARDS.filter((k) => !fac || unitOpen(k, fac)), ...DUEL_FORTS];
 /** Researches that change nothing in a fight in an empty room (income, oil, chips, tunnels, unlocking cards): they can be switched on, because others need them. */
-export const NO_EFFECT = new Set(['fabrik', 'schmier', 'erpresserring', 'konto', 'junta', 'opec', 'stuetz', 'recycling']);
+export const NO_EFFECT = new Set(['fabrik', 'schmier', 'erpresserring', 'konto', 'junta', 'opec', 'stuetz']); // not 'recycling': a wreck then holds more scrap, so a Rebel stays at it longer
 /** ... and these only make cards cheaper: they change the costs shown. */
 export const COST_ONLY = new Set(['liefer', 'recruit']);
 export const duelNodes = (fac) => nodesOf(fac).filter((n) => !n.hide);

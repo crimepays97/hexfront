@@ -7,7 +7,7 @@ import { f2w, WS } from './models3d.js';
 import { current, teamShades } from './colors.js';
 import { buildGunship } from './model-gunship.js';
 
-const LAP = 40 * 60, HEIGHT = 650; // ticks for one round of the map
+const LAP = 40 * 60, HEIGHT = 1300; // ticks for one round of the map
 /** Where gunship g is at `tick`: { x, y, z, a } (a: angle on its orbit). */
 export function shipAt(g, tick) {
   const a = (g.team ? 0 : Math.PI) + Math.PI / 4 - ((tick - g.tick) / LAP) * Math.PI * 2; // this way round its left side, with the guns, looks in at the field

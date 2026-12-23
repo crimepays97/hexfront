@@ -46,7 +46,7 @@ SCENES.krasny = () => {
   A.pic(scene, 'vol', 0.66, 29, { ang: 0.3, ex: { er: 1 } });
   const lob = A.pic(scene, 'lob', 0.35, 18, { ang: 0.68, ex: { ta: 0.68 } });
   jet(scene, at(lob, 5.9, 2.2), at(lob, 12, 1.1), 0.2, 9, 0.7);
-  A.pic(scene, 'vos', 0.27, 27, { y: 6.6, ang: 0.8, mv: 100 });
+  A.pic(scene, 'vos', 0.29, 27, { y: 6.2, ang: 0.8, mv: 100 });
   for (const x of [-9, -4.5, 6]) A.smoke(scene, V(x, 0.4, 6), { n: 6, r: 1.8, h: 1.6, color: '#6a3a20', op: 0.4, drift: 1 });
   return { scene, cam, grade: { tint: '#ff8a40', tintA: 0.3, bloom: 0.28 } };
 };

@@ -13,7 +13,7 @@ const crowd = [...Array.from({ length: 14 }, (_, i) => ['ak', Math.round(Math.co
 export const STAGE_TAC = {
   strike: { loop: 10, r: 560, up: 190, foes: crowd },
   emp: { loop: 17, r: 620, up: 40, march: 1, foes: [['kol', 700, -130], ['kol', 830, 120], ['tgr', 960, -10], ['ak', 640, 0], ['ak', 700, 60], ['ak', 760, -50], ['ak', 820, 20]] },
-  gunship: { loop: 26, r: 760, up: 270, near: 950, foes: [...crowd, ['kol', 260, 40], ['kol', -280, -60]] },
+  gunship: { loop: 26, r: 1050, up: 560, near: 950, foes: [...crowd, ['kol', 260, 40], ['kol', -280, -60]] },
   nuke: { loop: 27, r: 2300, up: 800, foes: [...crowd, ...Array.from({ length: 26 }, (_, i) => ['ak', Math.round(Math.cos(i * 0.9) * (1200 + i * 45)), Math.round(Math.sin(i * 0.9) * (1200 + i * 45))]), ['mas', 1300, 350], ['mas', -1250, -300], ['kol', 1500, -500]] },
 };
 /** What differs from "stands in the middle and fires at a target in front of it". d: distance of the target, loop: seconds after which the show starts afresh

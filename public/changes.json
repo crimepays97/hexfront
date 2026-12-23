@@ -3,6 +3,90 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "heli-modelle-637",
+      "status": "test",
+      "version": 637,
+      "created": "2026-12-23T23:59:59+01:00",
+      "updated": "2026-12-23T23:59:59+01:00",
+      "stufe": "klein",
+      "theme": "Grafik",
+      "icon": "🚁",
+      "title": "Cobra und Vostok-7 neu modelliert",
+      "what": "Beide Kampfhubschrauber neu, die Cobra nach dem AH-1Z, der Vostok-7 nach dem Mi-24/35. Die Raketen des Vostok-7 starten aus den Behältern des Modells.",
+      "try": "Wiki öffnen und Cobra und Vostok-7 anklicken.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Vorbilder, Bauteile und Farbtöne von der KI gewählt."
+      ]
+    },
+    {
+      "id": "heli-flug-637",
+      "status": "test",
+      "version": 637,
+      "created": "2026-12-23T23:59:59+01:00",
+      "updated": "2026-12-23T23:59:59+01:00",
+      "stufe": "klein",
+      "theme": "Grafik",
+      "icon": "🌀",
+      "title": "Helikopter driften und schwenken",
+      "what": "Nur Darstellung: Helikopter treiben leicht, gieren und neigen sich, auch im Stand und beim Feuern. Reichweite und Zielwahl rechnen mit dem unveränderten Standort.",
+      "try": "Ein Match mit Helikoptern ansehen, die auf der Stelle kämpfen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Ausschläge von der KI gewählt (höchstens 24 Feldeinheiten zur Seite)."
+      ]
+    },
+    {
+      "id": "nordstar-637",
+      "status": "test",
+      "version": 637,
+      "created": "2026-12-23T23:59:59+01:00",
+      "updated": "2026-12-23T23:59:59+01:00",
+      "stufe": "klein",
+      "theme": "Einheiten",
+      "icon": "✈️",
+      "title": "Bomber heißt Nordstar",
+      "what": "Neuer sichtbarer Name in Karten, Wiki, Regelwerk, Ton-Seite und Admin. Schlüssel bmb unverändert.",
+      "try": "Die Karte in der Leiste ansehen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": []
+    },
+    {
+      "id": "flughoehe-637",
+      "status": "test",
+      "version": 637,
+      "created": "2026-12-23T23:59:59+01:00",
+      "updated": "2026-12-23T23:59:59+01:00",
+      "stufe": "klein",
+      "theme": "Grafik",
+      "icon": "🛫",
+      "title": "Flugzeuge doppelt so hoch",
+      "what": "Nur Darstellung: Nordstar, Jet und Gunship fliegen doppelt so hoch, Bomben, Balken, Klickfläche und Treffer folgen. Gilt für jedes künftige Flugzeug, nicht für Helikopter.",
+      "try": "Nordstar bestellen, anklicken und beim Bombenabwurf zusehen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Ein Flugzeug ist jede Lufteinheit, die nicht in HELIS steht (heli-sway.js)."
+      ]
+    },
+    {
+      "id": "cobra-reichweite-637",
+      "status": "test",
+      "version": 637,
+      "created": "2026-12-23T23:59:59+01:00",
+      "updated": "2026-12-23T23:59:59+01:00",
+      "stufe": "mittel",
+      "theme": "Einheiten",
+      "icon": "🎯",
+      "title": "Cobra: Reichweite 1.000",
+      "what": "Reichweite der Cobra 750 → 1.000. Sie reicht damit weiter als Mosquito, Vostok-7 und Búfalo (je 900) und der Selbstbau-Helikopter (950).",
+      "try": "Cobras gegen Búfalos oder Vostok-7 kämpfen lassen (Duell-Simulator).",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Gemessen (40 Duelle, etwa gleiches Geld): 4 Cobra gegen 4 Búfalo vorher 0 %, jetzt 50 % Siege; gegen 3 Vostok-7 vorher 0 %, jetzt 20 %; gegen 5 Mosquito unverändert 0 %.",
+        "Offen: Die Cobra ist gegen ihre Gegenkarten deutlich stärker; in echten Partien prüfen."
+      ]
+    },
+    {
       "id": "wiki-stellungen-636",
       "status": "test",
       "stufe": "klein",

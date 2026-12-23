@@ -33,13 +33,13 @@ export function createRoom(c) {
     },
     /** The camera over a whole fight: every unit alive is in the picture, between the two panels of the duel simulator. list: the drawn units, v: { yaw, pitch, zoom, px, py }, snap: at once instead of gliding. */
     lookAll(list, v, snap) {
-      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-      for (const e of list) { e.group.getWorldPosition(p); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0;
+      for (const e of list) { e.group.getWorldPosition(p); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); y1 = Math.max(y1, p.y); }
       if (x0 > x1) { x0 = x1 = at.x; z0 = z1 = at.z; }
       const cam = c.camera, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), hx = (x1 - x0) / 2 + 0.45, hz = (z1 - z0) / 2 + 0.35, tv = Math.tan((cam.fov * Math.PI) / 360), th = tv * cam.aspect * (cam.aspect > 1.2 ? 0.56 : 0.9);
-      const wide = Math.abs(cy) * hx + Math.abs(sy) * hz, deep = Math.abs(sy) * hx + Math.abs(cy) * hz, want = Math.max(wide / th + deep * Math.cos(v.pitch) * 0.6, (deep * Math.sin(v.pitch) + 0.3) / (tv * 0.72));
+      const wide = Math.abs(cy) * hx + Math.abs(sy) * hz, deep = Math.abs(sy) * hx + Math.abs(cy) * hz, high = y1 > 1.2 ? y1 + 0.9 : 0, want = Math.max(wide / th + deep * Math.cos(v.pitch) * 0.6, (deep * Math.sin(v.pitch) + 0.3) / (tv * 0.72), high / (tv * 1.4)); // a plane flies high above the fight
       const k = snap ? 1 : 0.05; room.fit = snap || !room.fit ? want : room.fit + (want - room.fit) * k;
-      p.set((x0 + x1) / 2, 0.12, (z0 + z1) / 2); mid.lerp(p, k); if (snap) mid.copy(p);
+      p.set((x0 + x1) / 2, Math.max(0.12, high * 0.45), (z0 + z1) / 2); mid.lerp(p, k); if (snap) mid.copy(p);
       const d0 = room.dist, d = room.dist = Math.max(0.5, room.fit / v.zoom), pan = d * tv * 2, cp = Math.cos(v.pitch);
       if (v.cursor) { // a turn of the wheel: the ground under the cursor stays under it (measured with the camera of the last picture)
         // the field view has posed the camera in between: set it back to the last picture of this room first

@@ -405,11 +405,11 @@ const wreck0=u=>({id:u.id,x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),tea
 // fire and now and then a puff of black smoke above a burning vehicle
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke,wd:smoke?1:0}};
 // a damaged machine keeps working: below 40 % of its health it smokes, below 20 % it burns as well (looks only)
-function damaged(u,dt){const up=U[u.t].air?62:0,put=p=>{p.h+=up;PT.push(p)};
+function damaged(u,dt){const up=U[u.t].air?(planeZ(u.id)??86)-24:0,put=p=>{p.h+=up;PT.push(p)};
 if(!window.__hqSmoke&&Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0,wd:1});
 if(!window.__hqSmoke&&u.hp<.2*u.mh)R.flameAt(u.x,u.y,12+up,20,1,dt)} // flame-kit.js: soft, rising tongues (the high-quality mode: hq-fx/smoke.js)
 // a destroyed machine blows up: a flash, a ball of fire, sparks flying off and a column of black smoke
-function blowUp(u){const up=U[u.t].air?62:0,R=Math.random,put=(n,p)=>{for(let i=0;i<n;i++){const a=R()*6.283,q=p(Math.cos(a),Math.sin(a));PT.push({x:u.x+(R()-.5)*24,y:u.y+(R()-.5)*18,...q,h:q.h+up,m:q.l})}};
+function blowUp(u){const up=U[u.t].air?(planeZ(u.id)??86)-24:0,R=Math.random,put=(n,p)=>{for(let i=0;i<n;i++){const a=R()*6.283,q=p(Math.cos(a),Math.sin(a));PT.push({x:u.x+(R()-.5)*24,y:u.y+(R()-.5)*18,...q,h:q.h+up,m:q.l})}};
 put(1,()=>({vx:0,vy:0,h:35,vh:0,l:.3,s:190,k:1}));
 put(34,(c,s)=>({vx:c*(40+R()*200),vy:s*(30+R()*150),h:20+R()*40,vh:60+R()*180,l:.6+R()*.6,s:42+R()*36,k:1,burn:1}));
 put(34,(c,s)=>({vx:c*(200+R()*420),vy:s*(160+R()*320),h:20,vh:100+R()*260,l:.7+R()*.7,s:6+R()*6,k:1}));
@@ -768,7 +768,7 @@ ox.save();ox.globalAlpha=fade*(.45+.35*R2());ox.strokeStyle='#7fd8ff';ox.lineWid
 // what a unit has just earned for a kill: small green figures that rise from it and fade
 let BOUNTY=[];
 function bounties(L){const now=performance.now();if(HL||S.ph!=='bat'&&!SESS.replaying){BOUNTY=[];return}BOUNTY=BOUNTY.filter(q=>now-q.t<1300);if(!BOUNTY.length)return;ox.save();ox.font='400 '+Math.round(Math.max(8,Math.min(11,6.5*R.cam.zs)))+"px 'ShareTechMono','Cascadia Mono',Consolas,monospace";ox.textAlign='center';ox.textBaseline='bottom';ox.lineWidth=2.5;ox.lineJoin='round';
-for(const q of BOUNTY){const u=L.find(v=>v.id===q.id),k=(now-q.t)/1300,p=R.projC(u?u.x:q.x,u?u.y:q.y,q.air?150:100),y=p[1]-4-18*k;ox.globalAlpha=Math.min(1,k*8,(1-k)*2.5);ox.strokeStyle='rgba(0,20,0,.85)';ox.strokeText('+'+q.amount,p[0],y);ox.fillStyle='#5dff8a';ox.fillText('+'+q.amount,p[0],y)}ox.restore()}
+for(const q of BOUNTY){const u=L.find(v=>v.id===q.id),k=(now-q.t)/1300,p=R.projC(u?u.x:q.x,u?u.y:q.y,q.air?(planeZ(q.id)??86)+64:100),y=p[1]-4-18*k;ox.globalAlpha=Math.min(1,k*8,(1-k)*2.5);ox.strokeStyle='rgba(0,20,0,.85)';ox.strokeText('+'+q.amount,p[0],y);ox.fillStyle='#5dff8a';ox.fillText('+'+q.amount,p[0],y)}ox.restore()}
 // health bars of units: only after damage (2 s, then they fade out over 0.6 s), or while the mouse is over the unit or it is selected (Ben 16.12.)
 const DMG=new WeakMap(),RLB=new WeakMap();let HOV=null;const BAR_HOLD=2000,BAR_FADE=600;
 function barAlpha(u,now){let m=DMG.get(u);if(!m){m={hp:u.hp,t:-1e9};DMG.set(u,m)}else{if(u.hp<m.hp)m.t=now;m.hp=u.hp}
@@ -779,12 +779,12 @@ ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(SHOW.b?!SHOW.duel:S.ph!=='
 empFx();
 const z=SHOW.duel?Math.max(1.6,Math.min(7,.42*R.roomZoom()*R.unitScale)):.42*R.cam.zs*R.unitScale;
 const nowB=performance.now();
-for(const u of L){const ba=barAlpha(u,nowB);if(ba<=0.01)continue;ox.globalAlpha=ba;const p=R.projC(u.x,u.y,U[u.t].air?138:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?(isMine(u)||SEAT===null?barColor(COL.own,true):MATE()):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
+for(const u of L){const ba=barAlpha(u,nowB);if(ba<=0.01)continue;ox.globalAlpha=ba;const p=R.projC(u.x,u.y,U[u.t].air?(planeZ(u.id)??86)+52:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?(isMine(u)||SEAT===null?barColor(COL.own,true):MATE()):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
 const bw=9*z,bh=Math.max(1.5,.8*z),x=p[0]-bw/2; // a short, flat bar
 if(dark){ox.fillStyle='#fff';ox.fillRect(x-1,p[1]-1,bw+2,bh+2)}else{ox.fillStyle='#111';ox.fillRect(x,p[1],bw,bh)}ox.fillStyle=col;ox.fillRect(x,p[1],bw*f,bh)}
 ox.globalAlpha=1;
 // the reload: a tiny white bar pinned right under the health bar, just as long and much thinner; it runs from empty to full between two shots (units with a reload from 0.5 s, reload-bar.js)
-for(const u of L){if(u.load>0||u.sal)continue;let m=RLB.get(u);if(!m){m=newReloadMemory(nowB);RLB.set(u,m)}const q=reloadFill(m,u,nowB);if(q<0)continue;const p=R.projC(u.x,u.y,U[u.t].air?138:91),bw=9*z,bh=Math.max(1.5,.8*z),rh=Math.max(.8,bh*.35),x=p[0]-bw/2,y=p[1]+bh;ox.fillStyle='rgba(0,0,0,.4)';ox.fillRect(x,y,bw,rh);ox.fillStyle='#fff';ox.fillRect(x,y,bw*q,rh)}
+for(const u of L){if(u.load>0||u.sal)continue;let m=RLB.get(u);if(!m){m=newReloadMemory(nowB);RLB.set(u,m)}const q=reloadFill(m,u,nowB);if(q<0)continue;const p=R.projC(u.x,u.y,U[u.t].air?(planeZ(u.id)??86)+52:91),bw=9*z,bh=Math.max(1.5,.8*z),rh=Math.max(.8,bh*.35),x=p[0]-bw/2,y=p[1]+bh;ox.fillStyle='rgba(0,0,0,.4)';ox.fillRect(x,y,bw,rh);ox.fillStyle='#fff';ox.fillRect(x,y,bw*q,rh)}
 for(const u of L){if(!(u.load>0||u.sal))continue;const p=R.projC(u.x,u.y,138),bw=16*z,bh=Math.max(2.5,1.6*z),x=p[0]-bw/2,y=p[1]+Math.max(3,2.4*z),N=(U[u.t].rockets??U[u.t].cruise).n;ox.fillStyle='rgba(6,12,18,.85)';ox.fillRect(x-1,y-1,bw+2,bh+2);ox.fillStyle=u.sal?'#ff7a3c':'#ffc94a';ox.fillRect(x,y,bw*(u.sal?1-u.sal.n/N:1-u.load/(u.loadT||1)),bh)}
 for(const s of siteList()){const p=R.projC(s.x,s.y,s.u?135:175),bw=30*z,bh=3.6*z,q=1-s.left/RT.buildTicks;ox.fillStyle='rgba(6,12,18,.85)';ox.fillRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3);ox.fillStyle='#ffc94a';ox.fillRect(p[0]-bw/2,p[1],bw*q,bh);ox.strokeStyle='rgba(255,201,74,.8)';ox.lineWidth=1;ox.strokeRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3)}tacDraw(L,w,h,z,d)}
 // what is going up right now and may be seen: emplacements (u) and yard buildings (key)
@@ -859,7 +859,7 @@ function followEnd(){FOLLOW=null;if(HURT)HURT.style.opacity=0;if(followBar)follo
 function followStart(id){const b=B(),u=b&&b.units.find(q=>q.id===id&&!q.dead&&!q.home);if(!u||u.t==='wire'||u.ghost)return;FOLLOW=id;SEL=null;R.follow(u);unitStats(null);if(!followBar){followBar=document.createElement('button');followBar.id='followbar';followBar.type='button';document.body.append(followBar);followBar.onclick=()=>R.follow(null)}followBar.innerHTML=CAMERA_ICON+'<span>'+(LANG==='de'?'Folgen beenden · Esc':'Stop following · Esc')+'</span>';followBar.hidden=false}
 addEventListener('hexfront-follow-end',followEnd);addEventListener('keydown',e=>{if(FOLLOW!==null&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();R.follow(null)}},true);
 function unitWindow(){if(FOLLOW!==null)return unitStats(null);const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
-const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
+const p=R.projC(u.x,u.y,U[u.t].air?(planeZ(u.id)??86)+14:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
 const d=statsFor(b,u);
 const ent=u.t==='tux'?b.units.find(q=>q.id===u.pair)||u:u,mine=SEAT!==null&&isMine(u)&&(FORT_CARDS.includes(ent.t))&&ent.t!=='mgx'&&!(b.raze||[]).includes(ent.id)&&live(),back=mine?(ent.paid??cardPrice(ent.t))*RT.demolishBack:undefined,upc=mine&&FORT_KINDS.has(ent.t)&&!(b.fup||[]).some(f=>f.id===ent.id)?fortUpCost(ent):null;
 unitStats({name:cardName(u.w||u.t,LANG)+((ent.lv??1)>1?(LANG==='de'?' · Stufe ':' · level ')+ent.lv:''),id:u.id,raze:back,up:upc!=null?{to:(ent.lv??1)+1,cost:upc,can:b.money[PL]>=upc,gain:upGain(b,ent)}:undefined,hp:u.hp,mh:u.mh,armor:armorOf(u.t==='sol'?u.w:u.t),pen:penOf(u.t),range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,shards:u.w==='smu'&&u.sh?u.sh:undefined,shardValue:RT.shardValue,follow:u.t!=='wire'&&!u.ghost,spawn:u.t==='tex'&&SEAT!==null&&isMine(u)&&!(u.cons>0)&&live()?(spawnExit(b,PL)===u?'on':'off'):undefined,base:b.exitSel?.[PL]===-1,boss:!!u.wait&&isMine(u)&&SEAT!==null&&live()},id=>order({type:'demolish',id}),followStart,id=>order({type:'exitsel',id}),id=>order({type:'fortup',id}),()=>{BPICK=true;msg('bpick')})}
@@ -867,7 +867,7 @@ const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dea
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:sightOf(u,statsFor(B(),u))}:null}; // the fortified nest has no sight; the ring is the sight the simulation uses (range + 400, aircraft + 800)
 // a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top
 function pickUnit(cx,cy){const b=B();let best=null,bd=1;if(b)for(const u of b.units){if(u.dead||u.home||HID.has(u))continue;
-const d=UNITS[u.t],wide=d.fixed?90:Math.max(55,d.rad*5),z0=d.air?R.airZ()*(u.alt??1):0,top=d.air?z0+110:u.t==='sol'?45:60; /* an aircraft hangs high above its ground point: the line to click starts at its own height (Ben 19.12.2026) */
+const d=UNITS[u.t],wide=d.fixed?90:Math.max(55,d.rad*5),z0=d.air?(planeZ(u.id)!==undefined?planeZ(u.id)-CENTRE:R.airZ()*(u.alt??1)):0,top=d.air?z0+110:u.t==='sol'?45:60; /* an aircraft hangs high above its ground point: the line to click starts at its own height (Ben 19.12.2026) */
 const[ax,ay]=R.projC(u.x,u.y,z0),[tx,ty]=R.projC(u.x,u.y,top),[ex,ey]=R.projC(u.x+wide,u.y,z0),reach=Math.max(18,Math.hypot(ex-ax,ey-ay));
 const vx=tx-ax,vy=ty-ay,q=Math.max(0,Math.min(1,((cx-ax)*vx+(cy-ay)*vy)/(vx*vx+vy*vy||1))),k=Math.hypot(cx-ax-q*vx,cy-ay-q*vy)/reach;
 if(k<bd){bd=k;best=u}}return best}
@@ -959,4 +959,5 @@ try{if(light){R.camFrame({shk:SHK+JSHK,boom:boomShake(B()),dt:cdt});bars(LASTL);
 strikeAudio(b);R.frame({hour:OPT.day&&b&&b===B()?hourAt(b.tick,RT.timeLimit):null,glows:glowList(b),fac:b?b.factions:null,tun:tunView(b),radar:radarView(b,now),fires:b?b.fires:null,fogAt,TR,S:SHOW.b?{...S,ph:'bat'}:S,ME,city:b?b.city:null,dc:b?b.dc:null,hz:b?b.hz:null,hk:SEAT===null?null:ME,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>(i&1)===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,fallout:b?b.fallout:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?b.gnss.map(Boolean):null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,marks:tacMarks(),ghost:ghost(),ghost2:ghost2()});bars(L);bounties(L);drawArrow();markUi();tacUi();unitWindow();countdownUi();pauseUi();
 pickSounds();stepSounds();driveSounds();if(!SHOW.b)R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat,b.airLv,b.methLv||[0,0],b.factLv||[0,0],b.air||[false,false],b.money.map((_,i)=>b.silo?.[i]?b.nukeAt[i]>=0&&(b.tick-b.nukeAt[i])*DT>=NUKE_LIFT?2:1:0)].map(fogMask):undefined,b?.factions);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui();miniMap(b)}}}catch(err){console.error(err);loopFail(err)}
-if(!light){SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0}yardPos();requestAnimationFrame(loop)})();
+if(!light){SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0}yardPos();requestAnimationFrame(loop)})();import { CENTRE, planeZ } from './plane-height.js';
+

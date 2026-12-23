@@ -7,6 +7,7 @@ import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { WS, f2w } from './models3d.js';
 import { Q, UNITS, JAV } from './sim.js';
+import { planeZ, planeNear } from './plane-height.js';
 import { REAL } from './real.js'; import { realFx } from './real-fx.js'; // real
 
 const S = Q * WS; // one model unit (as in models3d.js)
@@ -351,7 +352,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       if (!st) {
         st = { off: new THREE.Vector3(), end: new THREE.Vector3(), d0: 1, age: 0, kind: null, last: sim.clone(), smoke: 0, jit: hash3(b.src, b.x + b.y), jit2: hash3(b.y, b.src + b.x) };
         const src = entry(b.src), e = src?.e;
-        if (tgt) { st.kind = tgt.u.t; const hb = Math.min(18, (UNITS[tgt.u.t].rad || 8) * 0.9); st.end.set(0, (bodyHigh(tgt.u) * (0.55 + 0.6 * st.jit) - b.z) * WS, 0); st.side = (st.jit2 - 0.5) * hb * WS; st.d0 = Math.max(1, Math.hypot(tgt.u.x - b.x, tgt.u.y - b.y)); }
+        if (tgt) { st.kind = tgt.u.t; const hb = Math.min(18, (UNITS[tgt.u.t].rad || 8) * 0.9); const high = planeZ(tgt.u.id); st.end.set(0, (high === undefined ? bodyHigh(tgt.u) * (0.55 + 0.6 * st.jit) - b.z : high + (st.jit - 0.5) * 30 - b.z) * WS, 0); st.side = (st.jit2 - 0.5) * hb * WS; st.d0 = Math.max(1, Math.hypot(tgt.u.x - b.x, tgt.u.y - b.y)); }
         if (e && e.lastMz && clock - e.lastMz.at < 0.25 && e.lastMz.p.distanceTo(sim) < Math.max(160 * WS, st.d0 * WS * 0.6)) st.off.copy(e.lastMz.p).sub(sim); // the picture of this round starts in the muzzle
         st.bow = (st.jit - 0.5) * (b.mini ? 14 : b.big || b.rk ? 0 : 5) * WS; // rounds of a burst fan out a little on the way (looks only)
         rounds.set(b, st);
@@ -440,7 +441,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const u = Math.max(st.u || 0, Math.min(1, o.t / Math.max(1e-3, o.t + left))), v = 1 - u; st.u = u;
     JA.copy(st.mz.p).addScaledVector(st.mz.d, -20 * WS); // the tail still in the tube
     JB.copy(st.mz.p).addScaledVector(st.mz.d, 330 * WS);
-    JD.copy(f2w(tx, ty, st.air ? 75 : 8));
+    JD.copy(f2w(tx, ty, planeZ(o.tg) ?? (st.air ? 75 : 8)));
     JC.copy(JD).lerp(JA, 0.18); JC.y = Math.max(JD.y, JA.y) + 1400 * WS;
     return out.set(0, 0, 0).addScaledVector(JA, v * v * v).addScaledVector(JB, 3 * v * v * u).addScaledVector(JC, 3 * v * u * u).addScaledVector(JD, u * u * u);
   }
@@ -537,7 +538,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (e.k === 'javhit') { burst(e.x, e.y, e.z || 8, 1.5); return false; }
     if (REAL && realFx.ready) { // real: every other explosion of game.js gets the same realistic blast (the old sprite balls of game.js are dropped in render3d.js)
       if (e.k === 'impact') { burst(e.x, e.y, 0, e.air ? 0.8 : 1.2); return false; }
-      if (e.k === 'airhit') { burst(e.x, e.y, 75, 0.7); return false; }
+      if (e.k === 'airhit') { burst(e.x, e.y, planeNear(e.x, e.y) ?? 75, 0.7); return false; }
       if (e.k === 'ground') { burst(e.x, e.y, 0, 0.5); return false; }
       if (e.k === 'rkthit' && !e.nuke) { burst(e.x, e.y, 0, 1.3); return false; }
       if (e.k === 'gunhit' && e.gun) { burst(e.x, e.y, 0, 0.6); burst(e.x + 40, e.y - 30, 0, 0.6); burst(e.x - 35, e.y + 25, 0, 0.6); return false; }
