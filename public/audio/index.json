@@ -105,6 +105,22 @@
    ]
   },
   {
+   "file": "flame-lob.wav",
+   "bytes": 463094,
+   "seconds": 5.25,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
+   "file": "flame-sco.wav",
+   "bytes": 511604,
+   "seconds": 5.8,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
    "file": "flesh-hits.m4a",
    "bytes": 53102,
    "seconds": null,
