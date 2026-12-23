@@ -437,6 +437,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Forschungsbaum Nunca Voltar: gelbe Balken, zwei Kurz-Kästchen (Bene 23.12.2026, V659)
+
+- Die Balken über den drei Spalten und die Spaltenrahmen sind im Baum von Nunca Voltar im Gelb der Fraktion (`.rv-tree[data-fac="freedom"]`, Ende von `research-view.css`); die anderen Fraktionen behalten Blau.
+- **Test an zwei Kästchen** (Scharfschützen-Schule, Kavallerie-Ausbildung): nur Name, Bild der betroffenen Einheit, die Änderungen als Symbol mit Zahl und der Preis; die Worte stehen erst beim Darüberfahren (Werte vorher → nachher, Forschungszeit, was fehlt). Tabelle `SYMBOL_CARDS` und `symbolStats` in `research-view.js`, Zahlen aus den Spielwerten. Weitere Kästchen erst, wenn Bene den Test gut findet. Aufbau von der KI. Test `test/research-symbols.test.ts`.
+
 ## Kein Raketensilo mehr (Bene 23.12.2026, V658; gilt vor V585)
 
 - Das Gebäude `silo` ist aus dem Spiel entfernt (nicht wieder einbauen): die Atombombe braucht nur die Taktikwahl und 1.000.000 $, weiter einmal je Spiel (`nukeBlock`: nur noch `used`). Sie fällt wieder über die vollen 5 s vom Himmel (`nuke-fx.js`), der sichtbare Raketenstart aus der Basis ist mit dem Silo weg (von der KI so gelöst). Test `test/atombombe.test.ts`.

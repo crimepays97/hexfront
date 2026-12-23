@@ -2,6 +2,10 @@
 // Pure HTML-string functions plus the line drawing (SVG over the tree), like yard.js. ctx = { lang, faction, research, study, money, live, lab, airLv, radar }.
 import { pinBtn } from './trade-win.js';
 import { FACTIONS, logoSvg } from './factions.js';
+import { statIcon } from './stat-icons.js';
+import { statSources, WEAPONS } from './sim.js';
+import { hpFactor } from './rt.js';
+import { cardName } from './rt-cards.js';
 
 /** Single research cards with their own picture: textures/research/card-<key>.jpg (add the key here together with the file). */
 const CARD_BG = new Set(['opec', 'lazarett', 'thermo']);
@@ -16,6 +20,28 @@ const T = {
     hint: 'Red frame = decision: only one of the two cards can be researched.', radio: 'Signals intelligence: enemy tactics', none: 'nothing known yet', cd: 's cooldown', ready: 'ready', used: 'used up', tact: { strike: 'Air strike', emp: 'EMP', gunship: 'Gunship', nuke: 'Nuke' } },
 };
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
+
+/** Test of a short card (Bene 23.12.2026, V659): the unit the research changes and its changes as symbols, the words only on hover. Research -> unit card. */
+export const SYMBOL_CARDS = { schule: 'rsn', kav: 'gur' };
+const STAT_NAME = { range: ['Reichweite', 'Range'], dmg: ['Schaden', 'Damage'], hp: ['Leben', 'Health'], speed: ['Tempo', 'Speed'] };
+
+/** What the research `k` changes on the soldier `unit`, from the values of the game: [symbol, short, before, after]. */
+export function symbolStats(k, unit) {
+  const base = WEAPONS[unit], rs = statSources().RSTAT[unit]?.find(([r]) => r === k)?.[1] ?? {}, hp = hpFactor({ [k]: 1 }, { card: unit }), out = [];
+  const add = (key, after, was, pct) => out.push([key, pct ? `+${Math.round((after / was - 1) * 100)} %` : `+${Math.round(after - was)}`, Math.round(was), Math.round(after)]);
+  if (hp > 1) add('hp', base.hp * hp, base.hp, false);
+  if (rs.r) add('range', base.r + rs.r, base.r, false);
+  if (rs.dm) add('dmg', base.d * rs.dm, base.d, true);
+  if (rs.sm) add('speed', base.s * rs.sm, base.s, true);
+  return out;
+}
+
+function symbolHtml(nd, ctx, t, st, note) {
+  const l = ctx.lang === 'de' ? 0 : 1, unit = SYMBOL_CARDS[nd.k], stats = symbolStats(nd.k, unit), num = (n) => n.toLocaleString(l ? 'en-US' : 'de-DE'), secs = researchTime(nd.k, ctx.faction) / 60;
+  const card = `<span class="rv-sym"><span class="rv-unit" style="background-image:url(/img/card/${unit}.webp)"></span><span class="rv-stats">${stats.map(([key, short]) => `<span class="rv-stat">${statIcon(key, 21)}<em>${short}</em></span>`).join('')}</span></span>`;
+  const more = `<span class="rv-more" aria-hidden="true"><strong>${esc(cardName(unit, l ? 'en' : 'de'))}</strong>${stats.map(([key, , a, b]) => `<span>${statIcon(key, 14)}${STAT_NAME[key][l]}<em>${num(a)} → ${num(b)}</em></span>`).join('')}<span>${l ? 'Research time' : 'Forschungszeit'}<em>${secs} s</em></span>${note ? `<small>${esc(note)}</small>` : ''}</span>`;
+  return { card, more, label: `${nd.nm[l]}: ${nd.wh[l].replace(/\n/g, ', ')}` };
+}
 
 /** State of one node: done | busy | fork | req | air | nolab | poor | ready. */
 export function nodeState(nd, ctx) {
@@ -36,16 +62,17 @@ function nodeHtml(nd, ctx, t) {
   const other = nd.fork ? forkOther(nd.k, ctx.faction) : null;
   const note = st === 'req' ? `${t.req}: ${nd.req.filter((k) => !ctx.research?.[k]).map((k) => nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k).join(', ')}` : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'poor' ? t.poor : st === 'wait' ? t.wait : '';
   const off = st !== 'ready' || !ctx.live;
+  const sym = SYMBOL_CARDS[nd.k] ? symbolHtml(nd, ctx, t, st, note) : null;
   const bk = buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 }); // which building the research needs at all ('' none); met: it stands in a match (the main menu has no match: no mark)
   const bm = bk && (!ctx.live ? '' : buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }) ? 'no' : 'ok');
   const bi = bk ? `<i class="${bm === 'ok' ? 'ok' : ''}">${bm === 'ok' ? '✓ ' : bm === 'no' ? '○ ' : ''}${esc(t.bld[bk](NEEDS_BUILD[nd.k][1]))}</i>` : '';
-  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : CARD_BG.has(nd.k) ? ` style="--cbg:url(/textures/research/card-${nd.k}.jpg)"` : ''} data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} title="${esc(nd.wh[l])}">` +
+  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}${sym ? ' rv-symc' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : CARD_BG.has(nd.k) ? ` style="--cbg:url(/textures/research/card-${nd.k}.jpg)"` : ''} data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} ${sym ? `aria-label="${esc(sym.label)}"` : `title="${esc(nd.wh[l])}"`}>` +
     `${nd.fork ? `<span class="rv-tier"><em>${t.tier[nd.t - 1]}</em></span>` : ''}` +
-    `<b>${esc(nd.nm[l])}</b><span class="rv-what">${bonusHtml(nd.wh[l])}</span>` +
+    `<b>${esc(nd.nm[l])}</b>${sym ? sym.card : `<span class="rv-what">${bonusHtml(nd.wh[l])}</span>`}` +
     (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`) +
     (nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.forkNeeds}:</small>${nd.req.length ? nd.req.map((k) => `<i class="${ctx.research?.[k] ? 'ok' : ''}">${ctx.research?.[k] ? '✓' : '○'} ${esc(nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k)}</i>`).join('') : `<i class="ok">–</i>`}${bi}</span>` : '') +
     (bk && !nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.bld.head}:</small>${bi}</span>` : '') +
-    (note && !(nd.fork && st === 'req') ? `<small class="rv-note">${esc(note)}</small>` : '') + `</button>`;
+    (sym ? sym.more : note && !(nd.fork && st === 'req') ? `<small class="rv-note">${esc(note)}</small>` : '') + `</button>`;
 }
 
 /** The whole tree of the faction as HTML. */
@@ -56,7 +83,7 @@ export function researchTree(ctx) {
   const heads = brs.map(([, de, en], i) => `<h4 style="grid-column:${i + 2};grid-row:1"><b>${esc(l ? en : de)}</b></h4>`).join('');
   const tierCells = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).map((tier, ti) => `<div class="rv-tl" style="grid-column:1;grid-row:${ti + 2}"><b>${t.tier[tier - 1]}</b></div>` + brs.map(([id], i) => `<div class="rv-cell rv-cell-${id}" style="grid-column:${i + 2};grid-row:${ti + 2}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
   const nTiers = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).length, colBg = brs.map((_, i) => `<div class="rv-colbg rv-colbg${i % 2} rv-bg-${brs[i][0]}" style="grid-column:${i + 2};grid-row:1 / span ${nTiers + 1};--bg:url(/textures/research/${brs[i][0]}.jpg)"></div>`).join('');
-  const rows = `<section class="rv-tree" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${colBg}${heads}${tierCells}</section>`;
+  const rows = `<section class="rv-tree" data-fac="${ctx.faction}" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${colBg}${heads}${tierCells}</section>`;
   const common = nodes.filter((nd) => nd.br === 'all');
   const forkTier = t.tier[Math.max(...forks.map((nd) => nd.t || 3)) - 1];
   const forkBox = forks.length ? `<div class="rv-fork-wrap"><div class="rv-tl rv-fork-tl"><b>${forkTier}</b><small>${t.forkTitle}</small></div><section class="rv-fork-box" style="--bg:url(/textures/research/fork-${ctx.faction}.jpg)"><h3><span>⚖</span> ${forkTier} · ${t.forkTitle}<small>${t.forkSub}</small></h3><div class="rv-fork-row">${forks.map((nd, i) => (i ? `<div class="rv-or"><b>${t.forkOr}</b></div>` : '') + nodeHtml(nd, ctx, t)).join('')}</div></section></div>` : '';
