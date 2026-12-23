@@ -8,7 +8,7 @@ import { BUILDINGS, yardText } from './yard.js';
 import { ui2Tab, ui2Active } from './ui2.js';
 
 export const KEY_STORE = 'wf_keys';
-export const FACS = [['aegis', 'Terra Firma'], ['cartel', 'La Familia'], ['krasny', 'Krasny Vektor'], ['freedom', 'Nunca Voltar']];
+export const FACS = [['aegis', 'Terra Magnum'], ['cartel', 'La Familia'], ['krasny', 'Krasny Vektor'], ['freedom', 'Nunca Voltar']];
 /** The bars in the order of their tabs in a match (ui2.js TABS): category, the element that holds it. */
 export const CATS = [['units', 'hotbar'], ['build', 'yardbar'], ['forts', 'fortbar'], ['tac', 'tacbar']];
 const TACS = ['strike', 'emp', 'gunship', 'nuke'];

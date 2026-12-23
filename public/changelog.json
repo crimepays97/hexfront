@@ -1,8 +1,11 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 668, "date": "2026-12-24", "live": false, "items": [
+      { "k": "chg", "cat": "fac", "de": "Die Fraktion Terra Firma heißt jetzt Terra Magnum.", "en": "The faction Terra Firma is now called Terra Magnum." }
+    ] },
     { "v": 667, "date": "2026-12-23", "live": false, "items": [
-      { "k": "chg", "cat": "gfx", "de": "Die grüne Terra-Firma-Karte pausiert, gespielt wird wieder in der Wüste.", "en": "The green Terra Firma map is paused; matches are played in the desert again." }
+      { "k": "chg", "cat": "gfx", "de": "Die grüne Terra-Firma-Karte pausiert, gespielt wird wieder in der Wüste.", "en": "The green Terra Magnum map is paused; matches are played in the desert again." }
     ] },
     { "v": 666, "date": "2026-12-23", "live": false, "items": [
       { "k": "fix", "cat": "ui", "de": "Haus-Fenster: Auf dem Dach sind es 100 mehr Reichweite, nicht 200.", "en": "House window: the roof gives 100 more range, not 200." }
@@ -190,8 +193,8 @@
     {
      "k": "new",
      "cat": "gfx",
-     "de": "Zweite Karte für Terra Firma: Wiesen, Asphaltstraßen, hohe Wohnhäuser, Windräder.",
-     "en": "Second map for Terra Firma: meadows, asphalt roads, tall flats, wind turbines."
+     "de": "Zweite Karte für Terra Magnum: Wiesen, Asphaltstraßen, hohe Wohnhäuser, Windräder.",
+     "en": "Second map for Terra Magnum: meadows, asphalt roads, tall flats, wind turbines."
     },
     {
      "k": "chg",
@@ -339,7 +342,7 @@
     {"v": 634, "date": "2026-12-23", "live": false, "items": [{"k": "chg", "cat": "fight", "de": "Sicht im Nebel: Jede Einheit sieht 1,75-mal so weit, wie sie schießt (vorher 2,4-mal).", "en": "Sight in the fog: every unit sees 1.75 times as far as it shoots (was 2.4 times)."}, {"k": "fix", "cat": "ui", "de": "Die Ansichtknöpfe unter der Minikarte lassen sich wieder anklicken.", "en": "The view buttons below the minimap can be clicked again."}]},
     {"v":633,"date":"2026-12-23","live":false,"items":[{"k":"new","cat":"ui","de":"Die Karte des Tunnelgräbers trägt oben links einen Schraubenschlüssel (Hilfseinheit).","en":"The tunnel digger card shows a wrench at the top left (utility unit)."},{"k":"chg","cat":"gfx","de":"Karten von La Familia: ruhiger Strand statt Hacienda, Einheiten sind klar zu erkennen.","en":"La Familia cards: a calm shore instead of the hacienda, units are easy to make out."}]},
     {"v": 632, "date": "2026-12-23", "live": false, "items": [{"k": "chg", "cat": "units", "de": "Heckenschütze: 50 statt 60 Schaden.", "en": "Hedge sniper: 50 damage instead of 60."}, {"k": "chg", "cat": "fac", "de": "Nunca Voltar: +100 Reichweite steckt nun in den Einheitenwerten. Schussweite im Spiel unverändert.", "en": "Nunca Voltar: the +100 range is now in the unit values. Reach in the match is unchanged."}, {"k": "chg", "cat": "fac", "de": "Manche Einheiten von Nunca Voltar klären den Nebel etwas weiter auf.", "en": "Some Nunca Voltar units now clear the fog a little further."}, {"k": "fix", "cat": "ui", "de": "Texte zu Heckenschütze, Scharfschützen-Schule und Panzerfaust berichtigt.", "en": "Corrected texts for the hedge sniper, sniper school and Panzerfaust."}]},
-    {"v":631,"date":"2026-12-23","live":false,"items":[{"k":"new","cat":"units","de":"Neu: DARIA-2, Tomahawk-Werfer von Terra Firma (Tier III, 650.000 $ + 60 Chips, 8 Öl/s).","en":"New: DARIA-2, the Tomahawk launcher of Terra Firma (tier III, $650,000 + 60 chips, 8 oil/s)."}]},
+    {"v":631,"date":"2026-12-23","live":false,"items":[{"k":"new","cat":"units","de":"Neu: DARIA-2, Tomahawk-Werfer von Terra Magnum (Tier III, 650.000 $ + 60 Chips, 8 Öl/s).","en":"New: DARIA-2, the Tomahawk launcher of Terra Magnum (tier III, $650,000 + 60 chips, 8 oil/s)."}]},
     {"v":630,"date":"2026-12-23","live":false,"items":[{"k":"fix","cat":"gfx","de":"DARIA-2 (Wiki, Duell): Die Marschflugkörper starten aus ihren Kanistern statt in der Luft aufzutauchen.","en":"DARIA-2 (wiki, duel): the cruise missiles leave their canisters instead of appearing in mid-air."}]},
     {"v":629,"date":"2026-12-23","live":false,"items":[{"k":"chg","cat":"fight","de":"MG-Nest Stufe 2 für 200.000 $: 20 Schaden, Reichweite 1.000. Stufe 3: 23 und 1.075.","en":"MG nest level 2 for $200,000: 20 damage, range 1,000. Level 3: 23 and 1,075."},{"k":"chg","cat":"fight","de":"Panzerabwehr Stufe 2 für 200.000 $: 350 Schaden, Reichweite 1.200. Stufe 3: 420 und 1.290.","en":"Anti-tank gun level 2 for $200,000: 350 damage, range 1,200. Level 3: 420 and 1,290."},{"k":"new","cat":"gfx","de":"MG-Nest und Panzerabwehr bekommen ab Stufe 2 eine neue Waffe, je Fraktion eine eigene.","en":"From level 2 the MG nest and anti-tank gun carry a new weapon, a different one per faction."},{"k":"new","cat":"ui","de":"Ausbauknopf und Kartenfenster zeigen Schaden und Reichweite jeder Stufe.","en":"Upgrade button and card window show damage and range of every level."}]},
     {"v":628,"date":"2026-12-23","live":false,"items":[{"k":"chg","cat":"gfx","de":"MG-Nest, Panzerabwehr und Artillerie sehen je Fraktion anders aus, auch auf Stufe 2 und 3.","en":"MG nest, anti-tank gun and artillery look different per faction, also at level 2 and 3."},{"k":"fix","cat":"gfx","de":"Schützen in den Stellungen sitzen auf ihrem Platz, statt darüber zu schweben.","en":"Gunners in the emplacements sit on their seats instead of floating above them."},{"k":"chg","cat":"ui","de":"Wiki: Jede Fraktionsseite zeigt ihre eigenen Stellungen, auch im Vorführraum.","en":"Wiki: each faction page shows its own emplacements, in the show room too."},{"k":"fix","cat":"gfx","de":"Narco-Pickup, BTR-97 und Panzerkarre blitzen beim Schießen nicht mehr ganz auf.","en":"Narco pickup, BTR-97 and armoured cart no longer light up all over when they fire."}]},
@@ -366,7 +369,7 @@
       "items": [
         { "k": "chg", "cat": "gfx", "de": "Alle Infanterie, viele Fahrzeuge und alle Hauptgebäude mit viel mehr Details; Bilder neu.", "en": "All infantry, many vehicles and all headquarters with far more detail; pictures redone." },
         { "k": "chg", "cat": "gfx", "de": "Basen mit Wegen, Leben und eigener Szenerie; der Kartellboss fährt durch ein Tor aus.", "en": "Bases with roads, life and their own scenery; the cartel boss drives out through a gate." },
-        { "k": "chg", "cat": "gfx", "de": "Jeder fünfte Soldat von Terra Firma ist dunkelhäutig.", "en": "About every fifth Terra Firma soldier has dark skin." },
+        { "k": "chg", "cat": "gfx", "de": "Jeder fünfte Soldat von Terra Magnum ist dunkelhäutig.", "en": "About every fifth Terra Magnum soldier has dark skin." },
         { "k": "chg", "cat": "ui", "de": "Neue Anzeige oben: große Punkte, Haus-Symbol an der Häuser-Grenze, größer oder kleiner ziehbar.", "en": "New score box: big points, a house symbol on the house border, resizable." },
         { "k": "chg", "cat": "ui", "de": "Tempo-Knopf nur mit Pfeilen; Strategie und Karte unten links in neutralem Grau.", "en": "Speed button with arrows only; strategy and map bottom left in neutral grey." },
         { "k": "chg", "cat": "ui", "de": "Im Spiel: Ausgang oben links als Tür-Symbol, Optionen oben rechts als drei Striche.", "en": "In game: the way out top left as a door, options top right as three lines." },
@@ -378,7 +381,7 @@
       "date": "2026-12-23",
       "live": false,
       "items": [
-        { "k": "chg", "cat": "gfx", "de": "Terra Firma: neue Soldaten mit Tarnuniform, Ausrüstung, Knien und Nachladen; Bilder neu.", "en": "Terra Firma: new soldiers with camouflage, gear, kneeling and reloading; pictures redone." },
+        { "k": "chg", "cat": "gfx", "de": "Terra Magnum: neue Soldaten mit Tarnuniform, Ausrüstung, Knien und Nachladen; Bilder neu.", "en": "Terra Magnum: new soldiers with camouflage, gear, kneeling and reloading; pictures redone." },
         { "k": "new", "cat": "ui", "de": "Sanitäts-LKW: Rotes Kreuz auf der Karte zeigt die Heil-Einheit.", "en": "Medic truck: a red cross on its card marks the healing unit." }
       ]
     },
@@ -522,7 +525,7 @@
         { "k": "chg", "cat": "fight", "de": "Atombombe: Die Druckwelle macht jetzt 1.100 Schaden statt alles unter 1.000 Leben zu töten.", "en": "Atom bomb: the blast wave now deals 1,100 damage instead of killing everything below 1,000 health." },
         { "k": "chg", "cat": "units", "de": "Luftschlag kostet 150.000, EMP 100.000.", "en": "Air strike costs 150,000, EMP 100,000." },
         { "k": "chg", "cat": "units", "de": "HUM-R: doppelter Schaden, Reichweite 800, 350.000. K2-Volga lädt in 12 s.", "en": "HUM-R: double damage, range 800, 350,000. K2-Volga reloads in 12 s." },
-        { "k": "chg", "cat": "fac", "de": "Terra Firma: Fahrzeuge verbrauchen doppelt so viel Öl. Kampfpanzer 1.250 HP, Mastodon 1.300 Schaden.", "en": "Terra Firma: vehicles use twice the oil. Battle tank 1,250 HP, Mastodon 1,300 damage." },
+        { "k": "chg", "cat": "fac", "de": "Terra Magnum: Fahrzeuge verbrauchen doppelt so viel Öl. Kampfpanzer 1.250 HP, Mastodon 1.300 Schaden.", "en": "Terra Magnum: vehicles use twice the oil. Battle tank 1,250 HP, Mastodon 1,300 damage." },
         { "k": "chg", "cat": "units", "de": "Sturmsoldat Reichweite 750, Panzerabwehr 1.100. Scharfschütze 200.000. Sanitäts-LKW 280.000, 700.", "en": "Assault trooper range 750, anti-tank 1,100. Sniper 200,000. Ambulance 280,000, range 700." },
         { "k": "chg", "cat": "fac", "de": "La Familia: Biker 350 HP, 100.000. Sicario 200.000, 20 Schaden, 180 HP.", "en": "La Familia: biker 350 HP, 100,000. Sicario 200,000, 20 damage, 180 HP." }
       ]
@@ -702,7 +705,7 @@
       "date": "2026-12-23",
       "live": false,
       "items": [
-        { "k": "chg", "cat": "fight", "de": "Atombombe nur noch für Terra Firma und Krasny Vektor, einmal je Spiel.", "en": "Atom bomb only for Terra Firma and Krasny Vektor, once per match." },
+        { "k": "chg", "cat": "fight", "de": "Atombombe nur noch für Terra Magnum und Krasny Vektor, einmal je Spiel.", "en": "Atom bomb only for Terra Magnum and Krasny Vektor, once per match." },
         { "k": "new", "cat": "fight", "de": "Neues Gebäude Raketensilo (500.000 $): Ohne Silo keine Atombombe.", "en": "New building: missile silo ($500,000). No silo, no atom bomb." },
         { "k": "chg", "cat": "sound", "de": "Im Hauptmenü läuft jetzt „Krasny 01“.", "en": "“Krasny 01” now plays in the main menu." }
       ]
@@ -822,7 +825,7 @@
       "date": "2026-12-23",
       "live": false,
       "items": [
-        { "k": "new", "cat": "units", "de": "Terra Firma: HUM-R (Tier II, 320.000 $), Geländewagen mit ferngesteuertem MG gegen Boden und Luft.", "en": "Terra Firma: HUM-R (Tier II, $320,000), off-roader with a remote machine gun against ground and air." }
+        { "k": "new", "cat": "units", "de": "Terra Magnum: HUM-R (Tier II, 320.000 $), Geländewagen mit ferngesteuertem MG gegen Boden und Luft.", "en": "Terra Magnum: HUM-R (Tier II, $320,000), off-roader with a remote machine gun against ground and air." }
       ]
     },
     {
@@ -1074,8 +1077,8 @@
         {
           "k": "chg",
           "cat": "fac",
-          "de": "Terra Firma: Chipfabrik liefert halb so viele Chips, jeder weitere Arbeiter nur 5 % teurer.",
-          "en": "Terra Firma: chip factory makes half the chips, each further worker only 5 % dearer."
+          "de": "Terra Magnum: Chipfabrik liefert halb so viele Chips, jeder weitere Arbeiter nur 5 % teurer.",
+          "en": "Terra Magnum: chip factory makes half the chips, each further worker only 5 % dearer."
         }
       ]
     },
@@ -2545,8 +2548,8 @@
       "items": [
         {
           "k": "chg",
-          "de": "Kampfpanzer (Terra Firma): neues, echtes Schussgeräusch.",
-          "en": "Battle tank (Terra Firma): new, real shot sound."
+          "de": "Kampfpanzer (Terra Magnum): neues, echtes Schussgeräusch.",
+          "en": "Battle tank (Terra Magnum): new, real shot sound."
         }
       ]
     },
@@ -2644,8 +2647,8 @@
         },
         {
           "k": "chg",
-          "de": "Scharfschütze (Terra Firma): neues, echtes Schussgeräusch.",
-          "en": "Sniper (Terra Firma): new, real rifle shot sound."
+          "de": "Scharfschütze (Terra Magnum): neues, echtes Schussgeräusch.",
+          "en": "Sniper (Terra Magnum): new, real rifle shot sound."
         },
         {
           "k": "chg",
@@ -3025,8 +3028,8 @@
       "items": [
         {
           "k": "chg",
-          "de": "Forschung: neue Bedingungen bei Krasny, Terra Firma und Kartell; Junta ohne Leben/Preis-Bonus.",
-          "en": "Research: new conditions for Krasny, Terra Firma and Cartel; Junta without health/price bonus."
+          "de": "Forschung: neue Bedingungen bei Krasny, Terra Magnum und Kartell; Junta ohne Leben/Preis-Bonus.",
+          "en": "Research: new conditions for Krasny, Terra Magnum and Cartel; Junta without health/price bonus."
         },
         {
           "k": "new",
@@ -3162,8 +3165,8 @@
       "items": [
         {
           "k": "chg",
-          "de": "Terra Firma: Reaktivpanzerung entfernt, Reiter Panzer im Forschungsbaum entfällt.",
-          "en": "Terra Firma: reactive armor removed, Armour column gone from the research tree."
+          "de": "Terra Magnum: Reaktivpanzerung entfernt, Reiter Panzer im Forschungsbaum entfällt.",
+          "en": "Terra Magnum: reactive armor removed, Armour column gone from the research tree."
         }
       ]
     },

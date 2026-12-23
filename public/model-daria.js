@@ -1,4 +1,4 @@
-// model-daria.js - "DARIA-2" (Tier III, Terra Firma), a launcher for Tomahawk cruise missiles after the American Gryphon and Typhon launchers: an
+// model-daria.js - "DARIA-2" (Tier III, Terra Magnum), a launcher for Tomahawk cruise missiles after the American Gryphon and Typhon launchers: an
 // eight-wheeled armoured carrier with a low cab over the first axle, a power and launch-control module behind it and four square canisters in a tilting
 // frame. Driving, the canisters lie flat over the deck; to fire, four jacks go down, two rams push the frame up to 45 degrees (u.er 0..1) and the lid
 // of the next canister swings open. u.ms = missiles still in the tubes (0..4, missing = 4): empty tubes stay open and black.
@@ -18,7 +18,7 @@ const CLAMPS = [-36.4, -23.6, 1.8, 9.4]; // where the frame holds the canisters;
 /** The four tubes in the order they fire: upper left, upper right, lower left, lower right; [side, row]. */
 const TUBES = [[-1, 1], [1, 1], [-1, 0], [1, 0]];
 
-const FONT = { D: ['1110', '1001', '1001', '1001', '1110'], A: ['0110', '1001', '1111', '1001', '1001'], R: ['1110', '1001', '1110', '1010', '1001'], I: ['1', '1', '1', '1', '1'], ' ': ['00', '00', '00', '00', '00'], T: ['111', '010', '010', '010', '010'], F: ['111', '100', '110', '100', '100'], 0: ['111', '101', '101', '101', '111'], 7: ['111', '001', '010', '010', '010'], 2: ['1110', '0001', '0110', '1000', '1111'], '-': ['00', '00', '11', '00', '00'] };
+const FONT = { D: ['1110', '1001', '1001', '1001', '1110'], A: ['0110', '1001', '1111', '1001', '1001'], R: ['1110', '1001', '1110', '1010', '1001'], I: ['1', '1', '1', '1', '1'], ' ': ['00', '00', '00', '00', '00'], T: ['111', '010', '010', '010', '010'], F: ['111', '100', '110', '100', '100'], M: ['10001', '11011', '10101', '10001', '10001'], 0: ['111', '101', '101', '101', '111'], 7: ['111', '001', '010', '010', '010'], 2: ['1110', '0001', '0110', '1000', '1111'], '-': ['00', '00', '11', '00', '00'] };
 /** Stencilled letters on a side wall: starts at x0 for somebody who stands on that side s and looks at it, u = size of one dot. */
 function stencil(p, text, x0, s, y, z, u, col) {
   let k = 0;
@@ -196,7 +196,7 @@ export function buildDaria({ g, mat, S, sh }) {
     a.box(6.2, s * wall, 2.2, 0.14, z + 0.9, H - 1.8, sh.C); // band in the colour of the side
     a.box(-35, s * wall, 1.1, 0.14, z + 0.9, H - 1.8, WARN);
     if (k) stencil(a, 'DARIA-2', s > 0 ? -21 : -0.8, s, wall + 0.12, z + 1.95, 0.72, STENCIL); // her name, readable from both sides
-    else { stencil(a, 'TF-07', s > 0 ? -21 : -13.2, s, wall + 0.12, z + 2.5, 0.46, STENCIL); a.box(-27, s * wall, 2.6, 0.12, z + 1.6, 1.7, '#d9d6c8'); for (const q of [2.1, 2.7]) a.box(-27, s * (wall + 0.05), 2, 0.12, z + q, 0.2, STENCIL); } // number and data plate
+    else { stencil(a, 'TM-07', s > 0 ? -21 : -13.2, s, wall + 0.12, z + 2.5, 0.46, STENCIL); a.box(-27, s * wall, 2.6, 0.12, z + 1.6, 1.7, '#d9d6c8'); for (const q of [2.1, 2.7]) a.box(-27, s * (wall + 0.05), 2, 0.12, z + q, 0.2, STENCIL); } // number and data plate
   }
   a.hull([[-20, 1.4, 32.62], [-13, 1.2, 32.62], [-19, 5.6, 32.62], [-14, 6.2, 32.62], [-17, 3, 32.68]], PATCH);
   a.hull([[3, 8.42, 18.2], [5, 8.42, 18.2], [3.2, 8.42, 19.6], [4.4, 8.42, 19.4], [4, 8.5, 18.8]], PAL.RUST); a.hull([[-34, -8.36, 18.4], [-30.6, -8.36, 18.4], [-33.4, -8.36, 19.8], [-31, -8.36, 19.4], [-32, -8.42, 19]], PAL.RUST);

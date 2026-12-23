@@ -17,7 +17,7 @@ export const PLAYABLE_IDS = FACTION_IDS.filter((f) => !FACTION_SOON.includes(f))
 
 /** Rule changes of a faction: noWorkers: cannot hire workers, income: added to the base income per second; hp and spd multiply, sat / gnss multiply the price of the satellite station / of the GNSS licence, oil: starts with that oil tower level, noIncome: no money per second at all (no base income, workers pay nothing), workerOil: share of the oil output every worker adds (added up), oilSell: multiplies the price of the oil sold. */
 const MODS = {
-  aegis: { hp: 1.1, chipMul: 0.5, workerStep: 1.05 }, // Terra Firma: half the chips per factory level, each further worker only 5 % dearer (Bene 23.12.2026; Rebels too: workers +5 %, they have no chips)
+  aegis: { hp: 1.1, chipMul: 0.5, workerStep: 1.05 }, // Terra Magnum: half the chips per factory level, each further worker only 5 % dearer (Bene 23.12.2026; Rebels too: workers +5 %, they have no chips)
   cartel: { noWorkers: 1, income: 2000 }, // no workers at all, for that 2.000 $/s more base income (Bene 18.12.2026)
   aurora: { sat: 0.5, gnss: 0.5 },
   krasny: { oil: 1, oilMax: 7, noChips: 1, noIncome: 1, workerOil: 0.02, oilSell: 20, oilMoney: 800 }, // Ben 19.12.2026: no money per second (no base income, workers pay nothing), only oil: every worker adds 2 % to the oil output (added up, 50 workers = +100 %), oil sells for 20 times the price, and every oil tower level pays 800 $ per second (the former Gazprom research, now a trait, Ben 19.12.2026). Before: one derrick upgrade more than everyone else; no microchips at all (no chip factory, no unit costs chips), for that every unit burns 25 % more oil (Bene 19.12.2026)
@@ -35,8 +35,8 @@ export const logoSvg = (id) => `<svg class="fc-logo" viewBox="0 0 128 128" aria-
 export const FACTIONS = {
   aegis: {
     color: '#3fa34d',
-    de: { name: 'Terra Firma', tag: 'Private Militärfirma, westlicher Stil', desc: 'Platzhalter: Eine professionelle, gut ausgerüstete Söldnerfirma. Schwer zu brechen, teuer im Unterhalt.', perks: ['+10 % Lebenspunkte für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Sturmsoldat, Grenadier, Scharfschütze (etwas mehr Reichweite als der Ochotnik), Sanitäts-LKW (heilt 20 HP/s), Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber', res: 'Mikrochips', bld: '' },
-    en: { name: 'Terra Firma', tag: 'Private military company, western style', desc: 'Placeholder: a professional, well equipped mercenary firm. Hard to break, expensive to keep.', perks: ['+10% hit points for all units', 'Placeholder: more advantages to come'], units: 'Assault trooper, grenadier, sniper (a little more range than the Ochotnik), medic truck (heals 20 HP/s), Javelin, Mosquito, battle tank, Cobra, Mastodon, bomber', res: 'Microchips', bld: '' },
+    de: { name: 'Terra Magnum', tag: 'Private Militärfirma, westlicher Stil', desc: 'Platzhalter: Eine professionelle, gut ausgerüstete Söldnerfirma. Schwer zu brechen, teuer im Unterhalt.', perks: ['+10 % Lebenspunkte für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Sturmsoldat, Grenadier, Scharfschütze (etwas mehr Reichweite als der Ochotnik), Sanitäts-LKW (heilt 20 HP/s), Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber', res: 'Mikrochips', bld: '' },
+    en: { name: 'Terra Magnum', tag: 'Private military company, western style', desc: 'Placeholder: a professional, well equipped mercenary firm. Hard to break, expensive to keep.', perks: ['+10% hit points for all units', 'Placeholder: more advantages to come'], units: 'Assault trooper, grenadier, sniper (a little more range than the Ochotnik), medic truck (heals 20 HP/s), Javelin, Mosquito, battle tank, Cobra, Mastodon, bomber', res: 'Microchips', bld: '' },
   },
   cartel: {
     color: '#08080a',

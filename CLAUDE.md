@@ -1287,3 +1287,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 ## Terra-Firma-Karte pausiert (Bene 23.12.2026, V667; gilt vor V644)
 
 - Bene: die grüne Karte erstmal aus dem Spiel, bis sie weiterentwickelt wird. `terra` trägt in `MAP_THEMES` (`map-theme.js`) `off: true`, ausgelost wird nur, was nicht `off` ist; `?map=terra` zeigt sie zum Weiterbauen. Nicht ohne Benes Wort wieder einschalten.
+
+## Terra Firma heißt Terra Magnum (Bene 24.12.2026, V668)
+
+- Die Fraktion `aegis` heißt sichtbar **Terra Magnum**; ältere Texte in dieser Datei sagen weiter „Terra Firma“. Ids, Dateinamen und Kürzel (`tf`, `terra` für die grüne Karte) bleiben. Neue sichtbare Texte nehmen den neuen Namen.
