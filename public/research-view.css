@@ -286,3 +286,9 @@ html:root #rtree .yw-pin.on svg{transform:rotate(-35deg)}
 #rtree .rv-n .rv-cost{font-size:12.5px}
 #rtree .rv-fork-row .rv-n b{font-size:clamp(20px,2vw,26px);margin:2px 0 8px}
 #rtree .rv-foot{padding:6px 16px 10px;font-size:12px}
+
+/* Nunca Voltar: the three branches have their own action pictures (Bene 23.12.2026): room under the headings, where the picture shows clear, the cards below it */
+:is(#rtree,.um-rtree) .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:168px}
+#rtree .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:108px}
+:is(#rtree,.um-rtree) .rv-colbg:is(.rv-bg-scrap,.rv-bg-tunnel,.rv-bg-guer)[style*="--bg"]{background:linear-gradient(180deg,rgba(10,16,24,.7) 0,rgba(10,16,24,0) 13%,rgba(10,16,24,0) 44%,rgba(10,16,24,.5) 100%),var(--bg) center top/cover no-repeat}
+@media (max-width:700px){:is(#rtree,.um-rtree) .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:96px}}

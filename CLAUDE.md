@@ -437,6 +437,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Forschungsbaum von Nunca Voltar: eigene Action-Bilder (Bene 23.12.2026, V652)
+
+- `textures/research/{scrap,tunnel,guer}.jpg` sind eigene Szenen (Schrott sammeln an Wracks, Kämpfer vor dem Tunnel, Trupp im Dschungel), gerendert mit `node tools/faction-scenes/show-new.mjs <adresse> public/textures/research resScrap,resTunnel,resGuer` (`hero-defs7.js`, 720 x 750; die Handlung steht oben in der Mitte, darunter liegen die Karten). In diesen drei Spalten ist unter der Überschrift Platz fürs Bild (Ende von `research-view.css`). Aufbau, Figuren und Maße von der KI gewählt.
+
 ## Guerillero-Schaden, Heckenschützen-Takt und -Schuss (Bene 23.12.2026, V651; gilt vor älteren Zahlen)
 
 - `gue` und `gur` 20 Schaden je Schuss (vorher 30 in der Tabelle), weiter alle 0,4 s. Der Berittene mit derselben Waffe zieht mit (von der KI gewählt: Bene nannte nur den Guerillero).
