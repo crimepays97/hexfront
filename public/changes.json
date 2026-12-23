@@ -17,7 +17,7 @@
       "why": "Ben 23.12.2026: Die Sicht war im Verhältnis zur Reichweite zu groß.",
       "details": [
         "Folgen: Gegner im Nebel tauchen später auf. Entdeckt wird ab 80 % der Sicht, also ab dem 1,2-Fachen der Reichweite, in der Stadt (25 % weniger Sicht) ab dem 0,9-Fachen: Dort sieht eine Einheit einen Gegner im Nebel erst kurz nach der vollen Schussweite. Späher, Kopfdrehen und die GNSS-Lizenz werden wichtiger.",
-        "Gleich geblieben: Obergrenze 2.400 (nur K2-Volga und Mörser liegen darüber), 600 für Einheiten ohne Waffe, feste Werte für DARIA-2 (1.200), Sanitäts-LKW, Radar-LKW und Bomber (720).",
+        "Gleich geblieben: Obergrenze 2.400 (nur K2-Volga und Mörser liegen darüber), 600 für Einheiten ohne Waffe, feste Werte für DARIA-2 (1.200), Sanitäts-LKW, Radar-LKW und Bomber (720). Gemessen: Der Macheten-Biker (Sicht 450) trifft auf freiem Feld wie vorher, in der Stadt bei 52 statt 55 von 60 Anfahrten.",
         "Test: test/fog.test.ts prüft den Faktor für alle Einheiten."
       ],
       "commits": []
