@@ -5,17 +5,23 @@
 const A = window.__api, { THREE, V, R } = A;
 const FAC = { // sky, ground, light: the moods of the faction scenes
   aegis: { own: '#4c7d4a', sky: [[0, '#1c6a74'], [0.5, '#6fc0b0'], [0.72, '#f0d7a0'], [1, '#8a8a6c']], fog: '#cfd8b8', sun: '#fff1d0', g: ['#a9a27c', '#7e7a58'], tint: '#7fffe0' },
-  cartel: { own: '#3c3c48', sky: [[0, '#8fd0e2'], [0.22, '#d9d6e6'], [0.42, '#ffbfd0'], [0.75, '#ffd8cc'], [1, '#ffd9c8']], fog: '#ffdcd8', sun: '#fff0dc', g: ['#cf9379', '#bb7f67'], tint: '#ffc4d0', villa: 1 } /* La Familia: always at its hacienda, by day, Miami pastel (Bene 22.12.2026) */,
+  cartel: { own: '#3c3c48', sky: [[0, '#8fd0e2'], [0.22, '#d9d6e6'], [0.42, '#ffbfd0'], [0.75, '#ffd8cc'], [1, '#ffd9c8']], fog: '#ffdcd8', sun: '#fff0dc', g: ['#dea48b', '#d89c83'], tint: '#ffc4d0', villa: 1 } /* La Familia: by day, Miami pastel, never the desert (Bene 22.12.2026), at a calm shore (23.12.2026) */,
   krasny: { own: '#e2ae1c', sky: [[0, '#3b130c'], [0.45, '#9a3414'], [0.7, '#e8741e'], [0.85, '#f6a640'], [1, '#2a1a12']], fog: '#a4502a', sun: '#ffd0a0', g: ['#6a5040', '#2d211a'], tint: '#ff9a50' },
   freedom: { own: '#c0392b', sky: [[0, '#26445e'], [0.45, '#7f9a94'], [0.7, '#f1c878'], [0.85, '#f7dca0'], [1, '#6a5a3a']], fog: '#d8bc8a', sun: '#ffe6b8', g: ['#a58b58', '#6f5a34'], tint: '#ffe08a' },
   aurora: { own: '#3558b0', sky: [[0, '#101c3a'], [0.5, '#3f6a9a'], [0.8, '#a8cbe0'], [1, '#4a5a6a']], fog: '#8fb0c8', sun: '#e8f2ff', g: ['#8a8f8c', '#5c6260'], tint: '#a0d0ff' },
 };
 const PASTEL = { tint: '#ffc4d0', tintA: 0.14, bloom: 0.1, vig: 0.1, lift: 'brightness(1.06) contrast(1.04) saturate(1.08)' };
-/** The hacienda of La Familia behind the unit: house with the pool in front, sized after the distance D of the camera. Its front wall and gate are cut away, the paving stays under the unit. */
-function villa(scene, mid, D, air, back = 0) {
-  const K = 0.0074 * D, KIT = 0.0115, w = new THREE.Group(), mats = new Map(), nop = new Proxy({}, { get: () => () => {} }), y0 = air ? mid.y - D * 0.8 : -2.5 * K, front = mid.z - D * (0.3 + back);
-  window.__site.buildHq('cartel', { P: window.__site.parts(KIT), g: w, A: '#c9a24a', tm: 0, S: KIT, mat: (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true, color: '#ffd0d2' } : { color: c })).get(c), fx: nop, machine: () => {} });
-  w.scale.setScalar(K / KIT); w.rotation.y = -Math.PI / 2; w.position.set(mid.x, y0, mid.z - D * (0.85 + back)); w.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(w); A.prune(w, (top, c) => c.z > front && top > y0 + 2.6 * K); A.BASES.push(w);
+/** Behind the unit of La Familia: a calm Miami shore (Bene 23.12.2026: the hacienda was too busy): the plain terrace, a low white kerb, the sea up to the sky and one
+ *  palm at each edge of the picture. Sized after the distance D of the camera. */
+function shore(scene, mid, D, back = 0) {
+  const edge = mid.z - D * (0.75 + back), add = (geo, col, x, y, z) => { const m = new THREE.Mesh(geo, A.lam(col)); m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
+  add(new THREE.PlaneGeometry(D * 60, D * 30), '#5fc4cf', mid.x, -0.38, edge - D * 15).rotation.x = -Math.PI / 2;
+  add(new THREE.BoxGeometry(D * 8, D * 0.016, D * 0.02), '#fff1ea', mid.x, -0.4 + D * 0.008, edge);
+  for (const side of [-1, 1]) {
+    const x = mid.x + side * D * 0.37, z = edge + D * 0.04, h = D * (side < 0 ? 0.3 : 0.24), top = V(x - side * h * 0.1, -0.4 + h, z);
+    const trunk = add(new THREE.CylinderGeometry(h * 0.018, h * 0.032, h, 7), '#c9a184', x - side * h * 0.05, -0.4 + h / 2, z); trunk.rotation.z = side * 0.1;
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, leaf = add(new THREE.ConeGeometry(h * 0.055, h * 0.42, 4), i % 2 ? '#4fae8f' : '#3f9d84', top.x + Math.cos(a) * h * 0.17, top.y - h * 0.035, top.z + Math.sin(a) * h * 0.17); leaf.rotation.set(Math.sin(a) * 1.85, 0, -Math.cos(a) * 1.85); leaf.scale.z = 0.3; }
+  }
 }
 const man = (o = {}) => ({ from: 0.42, a: 0.55, do: 'burst', ...o }), car = (o = {}) => ({ a: 0.55, do: 'burst', dust: 1, mv: 100, ...o }), tank = (o = {}) => ({ a: 0.8, do: 'cannon', dust: 1, ...o }), heli = (o = {}) => ({ a: 0.55, do: 'burst', air: 1, mv: 60, ...o });
 const U = {
@@ -67,7 +73,7 @@ for (const [key, c] of Object.entries(U)) SCENES[key] = () => {
   }
   const u = D * 0.03, far = (x, yy, z) => mid.clone().add(V(x * D * 0.5, 0, 0)).setY(yy).add(V(0, 0, -z)); // u: a length that looks the same on every card
   A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.7, F.sun, 0.55);
-  if (F.villa) villa(scene, mid, D, c.air);
+  if (F.villa) shore(scene, mid, D);
   else if (!c.air) { A.ridge(scene, -120, 10 + D * 0.12, F.sky[1][1], 200); A.smoke(scene, V(mid.x - D * 0.42, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.5, drift: u * 0.5 }); A.boom(scene, V(mid.x + D * 0.38, u, mid.z - D * 1.2), u * 1.3); }
   if (c.dust && !c.air) for (let i = 0; i < 7; i++) A.sprite(scene, A.puffTex, base.clone().addScaledVector(fwd, -best * (0.6 + i * 0.16)).add(V(0, u * (0.6 + i * 0.12), -u)), u * (2.2 + i * 0.6), F.g[0], 0.4, false);
   const flash = (p, d, s) => { A.flash(scene, p, d, s); }, trace = (n, sp = 0.12) => { for (let i = 0; i < n; i++) { const d = fwd.clone().add(V(0, R(-sp, sp) * 0.5, R(-sp, sp))).normalize(), a = mz.clone().addScaledVector(d, u * (2 + i * 3)); A.tracer(scene, a, a.clone().addScaledVector(d, u * 3.5), '#fff1a8', u * 0.06); } };
@@ -128,7 +134,7 @@ const site = (key, f) => () => {
   }
   if (scene.fog && scene.fog.near < D * 1.15) { const span = scene.fog.far - scene.fog.near; scene.fog.near = D * 1.15; scene.fog.far = scene.fog.near + span; } // a tall headquarters must not vanish in the haze
   const u = D * 0.03, top = box.max.y, hiP = pts.reduce((a, b) => (b.y > a.y ? b : a)).clone();
-  A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.5, F.sun, F.villa ? 0 : 0.3); if (F.villa) { if (key !== 'hq') villa(scene, mid, D, 0, 0.16); } else { A.ridge(scene, -160, 10 + D * 0.1, F.sky[1][1], 260);
+  A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.5, F.sun, F.villa ? 0 : 0.3); if (F.villa) { if (key !== 'hq') shore(scene, mid, D, 0.16); } else { A.ridge(scene, -160, 10 + D * 0.1, F.sky[1][1], 260);
   A.smoke(scene, V(mid.x - D * 0.45, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.45, drift: u * 0.5 }); }
   const at2 = (x, y, z) => { const p = V(x * 2 - 1, 1 - y * 2, 0.5).unproject(cam).sub(cam.position).normalize(); return cam.position.clone().addScaledVector(p, D * z); }; // a point at a place of the picture, z = share of the camera distance
   SITE_FX[key]?.({ scene, at2, F, f, u, D, mid, top, hiP, half: half * S, box });

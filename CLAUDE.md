@@ -410,6 +410,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Karte `dar` steht in `UNIT_CARDS` (nur Terra Firma); `DRAFT_CARDS` ist leer. Blatt `docs/features/daria-2.md`; die drei Fragen dort laufen mit A (von der KI gewählt, offen). Der Bot kauft sie nicht.
 
+## Schraubenschlüssel und ruhige Karten von La Familia (Bene 23.12.2026, V632; gilt vor V587 „vor der Hacienda“ bei den Karten)
+
+- Hilfseinheiten tragen oben links auf der Karte einen Schraubenschlüssel (`TOOL_UNITS`, `toolMark` in `hotbar.js`; bisher nur der Tunnelgräber). Eine neue Hilfseinheit gehört dort hinein.
+- Karten von La Familia: statt der Hacienda ein ruhiger Strand in Miami-Pastell bei Tag, nie die Wüste (`shore` in `card-defs.js`; ersetzt die Angaben bei V587 zu den Karten). Scharf, ohne Weichzeichner und ohne Umrandung (Bene: „nicht so mit umrandung“). Die Fraktionswahl zeigt weiter die Hacienda. Strand und Farben von der KI gewählt.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

@@ -108,6 +108,12 @@ describe("hotbar", () => {
     expect(med.slice(0, med.indexOf("</button>"))).toContain("hb-heal");
     expect(h).toContain("hb-healer"); // the order counter moves to the right of it
   });
+  it("marks the tunnel digger, a utility unit, with a wrench", () => {
+    const h = hotbar(ctx({ faction: "freedom", queue: { grb: 2 } })), grb = h.slice(h.indexOf('data-card="grb"'));
+    expect(h.match(/class="hb-tool"/g)?.length).toBe(1);
+    expect(grb.slice(0, grb.indexOf("</button>"))).toContain("hb-tool");
+    expect(h).toContain("hb-utility"); // the order counter moves to the right of it
+  });
   it("marks unaffordable and not-live cards as off", () => {
     expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(12);
     expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(9);
