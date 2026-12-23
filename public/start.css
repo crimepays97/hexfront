@@ -593,3 +593,7 @@ html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backw
 #units .um-banner.um-f-freedom h2{font-family:"Segoe Print","Bradley Hand",cursive;color:#f6efdc;letter-spacing:.04em}
 @media (max-width:900px){#units .um-banner{margin:-20px -60px 0;padding:20px 60px 26px}}
 @media (max-width:760px){#units .um-banner{margin:-14px -12px 0;padding:14px 12px 22px}#units .um-banner::before{background-color:#0b0905a8}}
+
+/* fortification, building and strike cards: the action picture covers the top of the card and fades into it (Bene 23.12.2026) */
+#units .um-c .um-pic{height:auto;aspect-ratio:16/15;flex:none;margin:-12px -16px 6px;background-size:cover;background-position:center;-webkit-mask-image:linear-gradient(#000 76%,#0000);mask-image:linear-gradient(#000 76%,#0000)}
+#units .um-og .um-c .um-pic{height:auto;margin:-9px -12px 4px}

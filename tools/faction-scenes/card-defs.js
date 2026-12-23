@@ -48,6 +48,9 @@ const jet = (scene, a, dir, L, k) => { for (let i = 0; i < 16; i++) { const t = 
 // The wiki's unit cards (window.__wiki, cards.mjs with WIKI=1) are upright: vehicles turn towards the camera so that they stay big in a narrow picture, and the unit
 // stands in the upper part, above the name and the values that lie over the lower half.
 const upright = (key, c) => (window.__wiki ? { ...c, ...(c.from === undefined && c.do !== 'cruise' ? { a: Math.max(c.a, c.air ? 1.1 : 1.15) } : {}), ...(c.wiki || {}) } : c);
+// The wiki cards of fortifications and buildings (Bene 23.12.2026): every level of an emplacement, the boss's hideout and his SUV.
+for (const f of FACS) for (const k of ['mor', 'mg', 'pak']) for (const lv of [2, 3]) U[k + '-' + f + '-' + lv] = { ...U[k + '-' + f], w: '@' + f + ' L' + lv };
+U.bun = { f: 'cartel', k: 'bun', a: 0.75, do: 'none', tilt: 0.55 }; U.bsv = { f: 'cartel', k: 'bsv', a: 0.8, do: 'none' };
 for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   const c = upright(key, c0);
   const F = FAC[c.f], W = A.W, H = A.H; A.current.own = F.own;

@@ -437,6 +437,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Wiki: Action-Bilder auf den Karten für Befestigungen, Gebäude und Schläge (Bene 23.12.2026, V656)
+
+- Diese Wiki-Karten (`.um-c`) tragen oben ein Action-Bild (`public/img/wiki/build/<name>.webp`, 640x600, läuft nach unten in die Karte aus). Mörser, MG-Nest, Panzerabwehr: `<key>-<fraktion>`, Stufe 2/3 mit `-2`/`-3`; Sammellager, Drogenlabor, Silo: je Fraktion (`PER_FAC` in `units-menu.js`); der Rest hat eins für alle. Auf „Für alle“ folgen sie der Fraktionswahl. Ersetzt dort das gerenderte Modellbild (die Angaben zu `portrait()` bei V636 gelten fürs Wiki nicht mehr).
+- Rendern bei laufendem Dev-Server: `BIG=1 node tools/faction-scenes/cards.mjs [adresse] "" <name,...>`; Szenen in `card-defs.js`. Ein neues Gebäude, eine Befestigung oder ein Schlag braucht hier sein Bild (Test `test/wiki-build-pics.test.ts`). Ausschnitte und Maße von der KI gewählt.
+
 ## Wiki: Banner im Kopf der Fraktionsseiten (Bene 23.12.2026, V655)
 
 - Zwischen der Fraktionsleiste und „Einheiten“ liegt je Fraktion ein Banner (`.um-banner`, Ende von `start.css`; Bild `public/img/wiki/banner/<fraktion>.webp`, 1920x420, Streifen aus den Menüszenen aegis1, cartel11, krasny12, freedom11): Terra Firma Lagekarte mit Warnstreifen, La Familia Pink und Gold, Krasny Vektor Plakat mit Strahlen, Nunca Voltar körniges Papier mit Risskante. Links dunkel für die Schrift, rechts das Motiv. Die Seite „Für alle“ hat keinen Banner. Eine neue Fraktion braucht Bild und Regeln dort. Gestaltung von der KI.

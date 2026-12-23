@@ -1,5 +1,5 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
-// (rt-cards.js, card-tip.js, card-model.js), so a new unit or a changed number shows up here by itself. German and English.
+// (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
 import { WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
 import { RT } from './rt.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, loreHtml, logoSvg } from './factions.js';
@@ -7,7 +7,6 @@ import { researchTree, drawLines } from './research-view.js';
 import { cardTip, cardStats, fortPrice, levelSwitch } from './card-tip.js';
 import { FORT_KINDS } from './sim.js';
 import { statTag, initStatHint, statIcon } from './stat-icons.js';
-import { createCardModel } from './card-model.js';
 import { GUNSHIP, NUKE, UNITS } from './sim.js';
 import { yardText } from './yard.js';
 import { stageable } from './unit-stage.js';
@@ -38,8 +37,8 @@ const OWN = {
     hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', startWorkers: (n) => `Starts with ${n} workers`, noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, oilMoney: (n) => `+${n} $/s for every oil tower level`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks' },
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
-let models = null;
-const pictures = new Map();
+// fortification and building cards whose picture differs by faction (img/wiki/build/<key>-<faction>[-<level>].webp)
+const PER_FAC = new Set(['mor', 'mg', 'pak', 'camp', 'silo', 'meth']);
 
 const CASCADE = { wait: 0.5, total: 1.7, step: 0.045, rise: 22 }; // seconds; the step shrinks when there are many cards so that the whole rain lasts at most `total`
 let sndCtx = null;
@@ -161,7 +160,7 @@ export function openUnits(lang, back) {
   let cfac = PAGES[0];
   const facPick = () => `<div class="um-facpick" role="group" aria-label="${l === 'de' ? 'Fraktion' : 'Faction'}">${PAGES.filter((p) => p !== 'common').map((p) => `<button type="button" class="um-fpick um-f-${p}" data-fpick="${p}" aria-pressed="${p === cfac}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`).join('')}<b>${label(cfac)}</b></div>`;
   const pageHtml = (p) => {
-    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><p class="um-none">${o.commonNote}</p>${facPick()}<div class="um-g">${FORT_CARDS.filter((k) => !FORT_FACTION[k]).map((k) => card(k, FORT_KINDS.has(k) ? cfac : undefined)).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div>`;
+    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><p class="um-none">${o.commonNote}</p>${facPick()}<div class="um-g">${FORT_CARDS.filter((k) => !FORT_FACTION[k]).map((k) => card(k, FORT_KINDS.has(k) || k === 'camp' ? cfac : undefined)).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
@@ -182,9 +181,10 @@ export function openUnits(lang, back) {
     const k = c.dataset.k, lv = +(c.dataset.lv || 1);
     try {
       if (c.classList.contains('um-k')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${k}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
-      const pk = k + (c.dataset.fac ? '@' + c.dataset.fac : '') + (lv > 1 ? '+' + lv : '');
-      if (!pictures.has(pk)) pictures.set(pk, (models ??= createCardModel()).portrait(k, c.dataset.fac || null, lv));
-      if (pictures.get(pk)) c.querySelector('.um-pic').style.backgroundImage = `url(${pictures.get(pk)})`;
+      // fortification, building and strike cards: an action picture with the models of the faction of the page, on "for everyone" of the chosen one (Bene 23.12.2026)
+      const page = c.closest('.um-page'), own = PAGES.find((p) => p !== 'common' && page.classList.contains('um-f-' + p));
+      const name = PER_FAC.has(k) ? `${k}-${k === 'meth' ? 'cartel' : c.dataset.fac || own || cfac}${lv > 1 ? '-' + lv : ''}` : k;
+      c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/build/${name}.webp)`;
     } catch (err) { console.warn('unit picture', k, err); }
   };
   const redraw = (c) => { c.innerHTML = cardBody(c.dataset.k, c.dataset.fac, +(c.dataset.lv || 0)); paintOne(c); }; // another level or another faction
