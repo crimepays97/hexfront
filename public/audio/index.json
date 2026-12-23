@@ -177,6 +177,14 @@
    ]
   },
   {
+   "file": "kpz-hit.mp3",
+   "bytes": 193581,
+   "seconds": null,
+   "usedBy": [
+    "kampfpanzer-hit-sfx.js"
+   ]
+  },
+  {
    "file": "krasny-01.mp3",
    "bytes": 1897159,
    "seconds": null,

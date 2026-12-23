@@ -348,6 +348,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
 
+## Kampfpanzer-Einschlag (Bene 23.12.2026, V614)
+
+- `kampfpanzer-hit-sfx.js`, `kpz-hit.mp3`, Schlüssel `kpzhit`: Treffer mit `kp` (nur `kol`). Matador und Planierpanzer behalten `shell`.
+
 ## HUM-R-Maschinenkanone (Bene 23.12.2026, V613)
 
 - HUM-R: `cd` 0,125 (`half: 1`, 7 und 8 Ticks im Wechsel), 21,4 Schaden: gleicher Schaden je Sekunde wie vorher, aber nicht mehr dieselbe Waffe wie der Tigr. Ton `humr-sfx.js`, `humr-mg.wav` (16 Einzelschüsse zu 0,125 s).

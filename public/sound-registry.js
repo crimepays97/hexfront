@@ -71,6 +71,7 @@ export const REGISTRY = [
   Y('nade', 'blasts', 'Handgranate', 'Hand grenade'),
   Y('c4', 'blasts', 'C4 haftet (Sicario)', 'C4 sticks (Sicario)'),
   Y('shell', 'blasts', 'Panzergranate, Einschlag', 'Tank shell impact'),
+  S('kpzhit', 'blasts', 'Kampfpanzer, Granaten-Einschlag', 'Battle tank shell impact', 'kpz-hit.mp3'),
   S('zarhit', 'blasts', 'Zar, Granaten-Einschlag', 'Zar shell impact', 'zar-hit.mp3'),
   Y('imp', 'blasts', 'Treffer (Luft)', 'Impact (air)'),
   S('javx', 'blasts', 'Javelin, Einschlag', 'Javelin impact', 'javelin-hit.mp3'),
