@@ -102,6 +102,12 @@ describe("hotbar", () => {
     expect(hotbar(ctx({ money: 9e9, chips: 150 })).match(/hb-short/g)).toBeNull();
     expect(hotbar(ctx({ money: 9e9, chips: 50 })).match(/hb-short/g)?.length).toBe(2); // the Mastodon (125) and the Bomber (150) are out of reach
   });
+  it("marks the medic truck, the unit that heals, with a red cross", () => {
+    const h = hotbar(ctx({ faction: "aegis", queue: { med: 2 } })), med = h.slice(h.indexOf('data-card="med"'));
+    expect(h.match(/class="hb-heal"/g)?.length).toBe(1);
+    expect(med.slice(0, med.indexOf("</button>"))).toContain("hb-heal");
+    expect(h).toContain("hb-healer"); // the order counter moves to the right of it
+  });
   it("marks unaffordable and not-live cards as off", () => {
     expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(12);
     expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(9);
