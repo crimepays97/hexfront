@@ -432,6 +432,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Flugzeuge fliegen doppelt so hoch wie früher, Helikopter nicht** (Bene, gilt für jedes künftige Flugzeug): jede Lufteinheit außerhalb von `HELIS` hebt `render3d.js` mit `planeLift` an; was an einem Flugzeug gezeichnet wird (Bomben, Raketen, Balken, Klick, Treffer, Wrack), fragt `plane-height.js` (`planeZ`, `planeNear`), nie eine feste Höhe. Jet: `STRIKE.height` 960, Gunship: `HEIGHT` 1300 in `gunship-fx.js`. Test `test/plane-height.test.ts`.
 - **Cobra Reichweite 1000** (vorher 750; ersetzt die Angabe bei V573). Gemessen und offen auf der Karte `cobra-reichweite-637`. Der Duell-Simulator führt `recycling` nicht mehr in `NO_EFFECT` (mehr Schrott im Wrack hält Rebellen länger dort).
 
+## Hauptmenü ohne Titel in der Mitte (Bene 23.12.2026, V638)
+
+- Der große Titel beim ersten Laden je Sitzung (`.st-h`, „Winning Son Studios presents“) ist entfernt, samt Stilen; er ersetzt die Angaben dazu bei V546 und V592. Der einzige Schriftzug ist `.mb-brand` über der Fußleiste; nicht wieder einbauen.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.

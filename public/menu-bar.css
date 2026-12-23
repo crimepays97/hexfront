@@ -44,7 +44,6 @@
 .mb-foot .mb-brand{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(100% + 4px);display:flex;align-items:baseline;gap:.22em;margin:0;padding:0 .5em .17em 0;font:800 clamp(38px,min(6.8vw,13vh),168px)/.9 Bahnschrift,'Arial Narrow',Impact,sans-serif;font-stretch:75%;letter-spacing:.035em;text-transform:uppercase;white-space:nowrap;color:#f6efdc;text-shadow:0 .035em 0 rgba(0,0,0,.35),0 .05em .3em rgba(0,0,0,.6);pointer-events:none}
 .mb-brand::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--mb-gold),rgba(227,190,110,.4) 62%,transparent)}
 .mb-brand i{font-style:normal;color:#ffab3d}
-#start .st-h~.mb-foot .mb-brand{animation:st-fade .5s 1.9s ease-out backwards}/* not while the big title of the first visit is on */
 .mb-f{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 10px;font-size:clamp(13px,.9vw,17px);font-weight:700;letter-spacing:.06em;white-space:nowrap;text-decoration:none;text-shadow:0 1px 4px #000;background:none;border:0;border-bottom:2px solid transparent}
 .mb-f svg{width:20px;height:20px;flex:none;color:var(--mb-gold)}
 .mb-foot .mb-f:hover,.mb-foot .mb-f[aria-expanded="true"]{color:#ffd98e;border-bottom-color:var(--mb-gold)}
@@ -59,11 +58,9 @@
 .mb-note p{margin:0 0 10px}
 @media (max-width:1500px){.mb-t{gap:9px;padding:0 6px}.mb-x small{letter-spacing:0}.mb-acc{padding:0 12px}}
 /* the big title: once per visit, two seconds, then the picture is free */
-#start .st-h{position:absolute;z-index:1;inset:0;display:grid;place-content:center;padding:0;pointer-events:none;animation:mb-title 2.4s ease-in-out both}
-@keyframes mb-title{0%{opacity:0}9%,80%{opacity:1}100%{opacity:0}}
 /* everything appears together in 0.2 s (V588); the boxes fade themselves, not #start, otherwise their blur jumps on at the end */
 #start :is(.mb,.mb-foot){animation:st-fade .2s ease-out backwards}
-#start.st-wait :is(.st-h,.mb,.mb-foot){animation:none;opacity:0!important}
+#start.st-wait :is(.mb,.mb-foot){animation:none;opacity:0!important}
 @media (prefers-reduced-motion:reduce){#start :is(.mb,.mb-foot){animation:none}}
 /* the small buttons (graphics, language, sound, help) hang below the bar and give way to an open menu */
 html:root body:has(#start) :is(#tools,#helpBtn){top:calc(var(--mb-h,92px) + 12px)!important;zoom:1;transition:opacity .12s}

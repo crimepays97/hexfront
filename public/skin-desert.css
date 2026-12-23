@@ -7,9 +7,7 @@ html[data-skin="desert"] body *:not(canvas):not(svg):not(path){
   font-family:'Bahnschrift','DIN Alternate','Roboto Condensed','Arial Narrow',system-ui,sans-serif !important;
   text-shadow:0 1px 1px rgba(20,12,4,.85);
 }
-html[data-skin="desert"] body #start .st-t{font-family:'Courier New',ui-monospace,monospace !important;font-weight:700;line-height:1.1;color:#e8d8b0;text-shadow:0 2px 18px rgba(0,0,0,.75)}
-html[data-skin="desert"] :is(button,.cl,#start .st-n,#start .st-t,#start .st-pre,#start .st-sl,#scTime,#tickT,.bonus,#incBonus){text-transform:uppercase;letter-spacing:.04em}
-html[data-skin="desert"] #start .st-t{letter-spacing:.14em;text-indent:.14em;font-size:clamp(28px,5vw,56px)}
+html[data-skin="desert"] :is(button,.cl,#start .st-n,#start .st-sl,#scTime,#tickT,.bonus,#incBonus){text-transform:uppercase;letter-spacing:.04em}
 
 /* Plates: square steel plates with a bevel and four rivets instead of glass with corner brackets */
 html[data-skin="desert"] :is(#console,#oilbox,#scorebox,#start .st-c){
@@ -159,7 +157,6 @@ html:root[data-skin="desert"] #radio .rd-t{color:#ffe9a8;text-shadow:0 1px 0 #12
 html:root[data-skin="desert"] #radio :is(.rd-v,.rd-f){accent-color:#d9b26a}
 
 /* Startseite zweite Fassung (Paket startseite-layout): grosser Titel, flache Nebenleiste */
-html:root[data-skin="desert"] body #start .st-t{font-size:clamp(30px,6.4vw,96px);letter-spacing:.08em;text-indent:.08em;line-height:1.02;white-space:nowrap}
 
 @keyframes st-shine{0%{transform:translateX(-140%) skewX(-20deg)}60%,100%{transform:translateX(560%) skewX(-20deg)}}
 

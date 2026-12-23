@@ -3,6 +3,21 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "menue-titel-638",
+      "status": "test",
+      "stufe": "klein",
+      "version": 638,
+      "created": "2026-12-23T23:59:59+01:00",
+      "updated": "2026-12-23T23:59:59+01:00",
+      "theme": "Oberfläche",
+      "icon": "🏷️",
+      "title": "Hauptmenü ohne Titel in der Bildmitte",
+      "what": "Der große Titel „Winning Son Studios presents / No Man’s Table“, der beim ersten Laden je Sitzung 2,4 s in der Mitte stand, ist entfernt. Der Schriftzug über der Fußleiste bleibt.",
+      "try": "Spiel in einem neuen Tab öffnen.",
+      "why": "Wunsch von Bene (23.12.2026): er wirkte wie das alte Logo.",
+      "details": []
+    },
+    {
       "id": "heli-modelle-637",
       "status": "test",
       "version": 637,
