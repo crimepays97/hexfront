@@ -207,6 +207,7 @@ export function createCardModel(opts = {}) {
   const draw = (now) => {
     if (!cur) { raf = 0; return; }
     if (opts.stage && !canvas.isConnected) { cur = null; raf = 0; r.dispose(); r.forceContextLoss(); return; }
+    if (opts.idle && !canvas.isConnected) { raf = 0; return; } // the view it sat in is gone: rest until the next show()
     const a = opts.stage ? 0.6 : ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38; // on the end screen the camera stands still: the unit walks diagonally towards the viewer (Ben 19.12.2026), it does not turn
     cam.position.set(look.x + Math.cos(a) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z + Math.sin(a) * Math.cos(e) * dist);
     cam.lookAt(look);
@@ -218,13 +219,13 @@ export function createCardModel(opts = {}) {
   return {
     canvas,
     /** Shows the model of a card; returns false when the card has none (the canvas stays out of the pop). */
-    show(key) {
+    show(key, fac = null) { // fac: an emplacement in this faction's look
       if (sized !== 'big') { r.setSize(W, H, false); sized = 'big'; }
       const m = modelOf(key);
       if (!m) { this.hide(); return false; }
       if (cur) sc.remove(cur.group);
-      cur = cache.get(key);
-      if (!cur) { cur = cardUnit(m, 0.75); cache.set(key, cur); }
+      cur = cache.get(`${key}|${fac ?? ''}`);
+      if (!cur) { cur = cardUnit(m, 0.75, fac); cache.set(`${key}|${fac ?? ''}`, cur); }
       sc.add(cur.group);
       curK = m.k;
       curMoves = !!(UNITS[m.k] && UNITS[m.k].s > 0);

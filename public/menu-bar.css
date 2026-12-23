@@ -173,7 +173,6 @@ body.stage:has(#duel,#stage) #start .mb,body.stage:has(#duel,#stage) #start .mb 
 #units .um-back{border-color:rgba(227,190,110,.38)}
 #units .um-back:hover,#units .um-back:focus-visible{border-color:var(--mb-gold,#e3be6e);background:rgba(227,190,110,.16)}
 #units .um-bottom{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 26px;border-top:1px solid rgba(227,190,110,.28)}
-#units .um-bottom .um-hint{flex:1;padding:0;border:0}
 /* the tabs of the wiki carry the logos only, the name shows on hover (Bene 23.12.2026) */
 #units .um-tab{justify-content:center;min-width:62px;padding:5px 14px}
 #units .um-tab .fc-logo,#units .um-tab svg{width:32px;height:32px}

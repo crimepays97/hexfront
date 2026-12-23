@@ -88,7 +88,7 @@ const DESC = {
     mol: 'Wirft Brandflaschen: Flächenschaden wie der Grenadier, sprengt dichte Infanteriegruppen auseinander. Nur Boden.',
     grb: 'Gräbt für Nunca Voltar Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort 50 Länge pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
     tex: 'Ein Klick. Bis zu 3 Stück. Bis zur eigenen Stadtgrenze, aber nur hinter deinen Einheiten. Nach 5 s Bau kannst du ihn anklicken und als Spawn-Punkt wählen: alle neuen Einheiten erscheinen dann hier statt an deiner Basis. 1000 Leben, kann zerstört werden, läuft nie ab. Fällt der gewählte, nimmt der nächste fertige seinen Platz, sonst die Basis.',
-    tun: 'Zwei Klicks: erst den Eingang setzen, dann den Ausgang (bis 3000 weit). 5.000 je 100 Länge. Auch vor deinen Einheiten setzbar, bis ein Gräber drin ist nur ein Geist (Eingang), der Ausgang erst wenn der Tunnel durch ist. Danach nutzt ihn nur eigene Infanterie in einer Richtung, unterirdisch und unsichtbar. Der Eingang hat 100 Leben: stirbt er vor dem Durchbruch, stirbt der Gräber mit.',
+    tun: 'Gräbt per 2 Klicks (Eingang → Ausgang) einen unsichtbaren Einweg-Tunnel für eigene Infanterie. Bis zum Durchbruch existiert nur der Eingang (100 LP) – fällt er vorher, stirbt der Gräber.',
     gue: 'Kampferfahrener Zivilist von Nunca Voltar mit M2-Karabiner: ohne Uniform, aber mit viel Erfahrung.',
     pzf: 'Holt Hubschrauber vom Himmel.',
     rpg: 'Raketenschütze mit RPG: trifft Ziele am Boden und in der Luft mit kleiner Sprengwirkung.',
@@ -146,7 +146,7 @@ const DESC = {
     mol: 'Throws fire bottles: area damage like the grenadier, breaks up tight infantry groups. Ground only.',
     grb: 'Digs tunnels for Nunca Voltar: with an own tunnel entrance in range he goes underground and digs 50 length per second. Sidearm, range of the Hoodlum.',
     tex: 'One click. Up to 3. Up to your own edge of the town, but only behind your units. After 5 s of building click it to choose it as the spawn point: every new unit then appears here instead of at your base. 1000 HP, can be destroyed, never expires. If the chosen one falls, the next finished one takes over, else the base.',
-    tun: 'Two clicks: place the entrance, then the exit (up to 3000 away). 5,000 per 100 of length. Can be placed ahead of your units too; a ghost (entrance) until a digger is in, the exit until the tunnel is through. Then only own infantry uses it, one way, underground and unseen. The entrance has 100 HP: if it dies before the breakthrough, the digger dies with it.',
+    tun: 'Two clicks (entrance → exit) dig an invisible one-way tunnel for your own infantry. Until the breakthrough only the entrance exists (100 HP) – if it falls before that, the digger dies.',
     gue: "Battle-hardened civilian of Nunca Voltar with an M2 carbine: no uniform, but plenty of experience.",
     pzf: 'Brings helicopters down.',
     rpg: 'Rocket soldier with an RPG: hits targets on the ground and in the air with a small burst.',
@@ -226,7 +226,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`, undefined, 'splash') +
       up(t.hp, 'hp') + armor() + pen() + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only', undefined, 'ground') + chips();
   }
-  if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 3000' : '200 to 3000', undefined, 'len') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
+  if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key].replace('100', fmt(s.hp, l)))}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 3000' : '200 to 3000', undefined, 'len') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
   if (key === 'dar') { // the numbers of its four missiles
     const de = l === 'de', M = UNITS.dar.cruise;
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +

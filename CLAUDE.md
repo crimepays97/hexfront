@@ -1258,3 +1258,10 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Boss-SUV fährt direkt (19.12.2026, Bene, V474):** Der Weg ums Haus (`cityHouseWay` in `city.js`) kannte nur ein Fenster von 1900 um das Ziel; war der SUV weiter weg und eine Mauer im Weg, nahm er die Straße zum Gegner (fuhr quer in die Feindlinie). Für `bsv` gilt jetzt ein Feld über das ganze Spielfeld (`far`-Parameter, `houseField` mit `wide` = Team), die gegnerische Hälfte kostet doppelt, so weicht er bei Bedarf zur eigenen Seite aus. **Gefahr durch Einheiten kennt das Feld nicht** (es wird einmal berechnet und gemerkt). Test „boss move: the SUV takes the direct way“.
 - **Live-Stand V428 (Ben 19.12.2026):** `staging` bis V426 ist auf `main`, auch der Rebellen-Patch (Reichweitenbonus +100 mit `freedom.range`, Fahrzeug-Grundreichweiten Technical 800 / Panzerkarre 900 / Planierpanzer 1000 / DIY-Heli 750, Guerillero und Berittener 30 Schaden, Heckenschütze 60, Berittener 110.000, `test/rebel-range.test.ts`). Ben: beide haben bis V425 zugestimmt, die Stimmen auf der Admin-Seite wurden wegen Versionssprüngen nicht gezählt (laut Ben im Chat). Alles ab V428 auf `staging` (Bene) bleibt dort, bis beide es abgenommen haben.
 
+
+## Forschung: Detailansicht in der Spalte (Bene 23.12.2026, V662; gilt vor älteren Angaben zum Forschungsbaum)
+
+- Ein Klick auf eine Forschung füllt ihre Spalte mit der Detailansicht (`research-detail.js`), die Entscheidung liegt über beiden Karten; im Match mit „Erforschen“, im Wiki ohne. **Fenster und Kästen ändern dabei ihre Größe nicht** (Bene): die Ansicht liegt darüber und packt sich bei Platzmangel enger.
+- **Eine neue Forschung braucht eine Zeile in `RESEARCH_SHOWS`** mit allen Einheiten, deren Werte sie ändert (Test `test/research-detail.test.ts`).
+- Die zwei oberen Reihen heißen zusammen **Stufe I**, die Entscheidung **Stufe II**. Keine Hinweiszeilen zur Bedienung.
+- **Kein Braun im Forschungsfenster** (Bene): Graphitgrau, Gold für Preis und Knopf.

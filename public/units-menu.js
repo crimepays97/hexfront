@@ -3,7 +3,8 @@
 import { WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
 import { RT } from './rt.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, loreHtml, logoSvg } from './factions.js';
-import { researchTree, drawLines } from './research-view.js';
+import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
+import { createCardModel } from './card-model.js';
 import { cardTip, cardStats, fortPrice, levelSwitch } from './card-tip.js';
 import { FORT_KINDS } from './sim.js';
 import { statTag, initStatHint, statIcon } from './stat-icons.js';
@@ -14,10 +15,10 @@ import { openStage } from './unit-stage-view.js';
 import { openDuel } from './duel-view.js';
 
 const TEXT = {
-  de: { back: 'Übersicht', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', keysHint: 'Pfeiltasten ← → wechseln die Fraktion, Esc geht zurück', mouseHint: 'Mit der Maus auf eine Einheit zeigen: alle Werte, anklicken: Vorführung', allRes: 'Forschung für alle Fraktionen', title: 'Wiki', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
+  de: { back: 'Übersicht', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', allRes: 'Forschung für alle Fraktionen', title: 'Wiki', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
     gunship: () => `Flugzeug mit Bordwaffen: du steuerst ${GUNSHIP.secs ?? 30} s lang selbst das Feuer von oben. Jeder Einsatz macht den nächsten 50 % teurer.`,
     nuke: () => `Schlägt nach 5 s ein: ${NUKE.dmg.toLocaleString('de')} Schaden im Radius ${NUKE.r}, auch an eigenen Einheiten. Die Druckwelle läuft ${NUKE.wave.r.toLocaleString('de')} weit: Häuser stürzen ein, jede Einheit darin nimmt ${NUKE.wave.dmg.toLocaleString('de')} Schaden. Danach verstrahlt. Nur einmal je Spiel.` },
-  en: { back: 'Overview', common: 'For everyone', commonSub: 'Emplacements and tactics', units: 'units', unit1: 'unit', keysHint: 'Arrow keys ← → switch faction, Esc goes back', mouseHint: 'Point at a unit to see all its numbers, click it for a demonstration', allRes: 'Research for every faction', title: 'Wiki', lock: 'Coming soon', research: 'Research', resAll: 'For every faction', resOwn: 'This faction only', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, armor, damage per shot, range.', hp: 'Health', armor: 'Armor', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips', scrap: 'scrap',
+  en: { back: 'Overview', common: 'For everyone', commonSub: 'Emplacements and tactics', units: 'units', unit1: 'unit', allRes: 'Research for every faction', title: 'Wiki', lock: 'Coming soon', research: 'Research', resAll: 'For every faction', resOwn: 'This faction only', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, armor, damage per shot, range.', hp: 'Health', armor: 'Armor', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips', scrap: 'scrap',
     gunship: () => `An armed plane: you aim its fire from above for ${GUNSHIP.secs ?? 30} s. Every use makes the next one 50% dearer.`,
     nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The blast wave runs ${NUKE.wave.r.toLocaleString('en')} far: houses collapse, every unit in it takes ${NUKE.wave.dmg.toLocaleString('en')} damage. The ground stays irradiated. Only once per match.` },
 };
@@ -162,14 +163,14 @@ export function openUnits(lang, back) {
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
-    return `<div class="um-banner um-f-${p}"><div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div><h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree">${researchTree({ lang: l, faction: p, research: {}, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true })}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
+    return `<div class="um-banner um-f-${p}"><div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div><h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree" data-fac="${p}">${researchTree(wikiTree(p))}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
   // only logo and name (Bene 19.12.2026); the factions on big tiles with a picture of theirs, other ones than in the faction pick (Bene 23.12.2026, img/wiki/)
   const ART = ['aegis', 'cartel', 'krasny', 'freedom'];
   const tile = (p) => `<button type="button" class="um-tile${p === 'common' ? ' um-wide' : ''}${ART.includes(p) ? ' um-art' : ''} um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}${ART.includes(p) ? `;--pic:url(/img/wiki/${p}.webp)` : ''}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`;
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
-  el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><div class="um-hint" hidden>${t.keysHint} · ${t.mouseHint}</div><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button></div><div id="um-tip" hidden></div>`;
-  const stage = el.querySelector('.um-stage'), tip = el.querySelector('#um-tip'), hint = el.querySelector('.um-hint');
+  el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button></div><div id="um-tip" hidden></div>`;
+  const stage = el.querySelector('.um-stage'), tip = el.querySelector('#um-tip');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -233,7 +234,7 @@ export function openUnits(lang, back) {
     if (i !== -1 && how === 'open' && first) { first = false; requestAnimationFrame(() => cascade(pg)); }
     cur = i; tip.hidden = true;
     const inPage = i !== -1;
-    $('.um-back').hidden = !inPage; $('.um-tabs').hidden = !inPage; hint.hidden = !inPage;
+    $('.um-back').hidden = !inPage; $('.um-tabs').hidden = !inPage;
     $('.um-prev').hidden = $('.um-next').hidden = !inPage;
     if (inPage) {
       $('.um-prev span').textContent = label(PAGES[(i + n - 1) % n]); $('.um-next span').textContent = label(PAGES[(i + 1) % n]);
@@ -250,6 +251,19 @@ export function openUnits(lang, back) {
     tip.hidden = true;
     const fac = PAGES[cur] === 'common' ? cfac : PAGES[cur]; // the faction of the page, also for an emplacement leafed to from a unit
     openStage(c.dataset.k, list, l, getComputedStyle(c).getPropertyValue('--fc').trim(), (k) => { pg.querySelector(`.um-show[data-k="${k}"]`)?.focus(); tip.hidden = true; }, fac, +(c.dataset.lv || 1));
+  };
+  // the detail view of a research, as in the head quarters but without the button (Bene 23.12.2026)
+  let treeModel = null;
+  const wikiTree = (p, open = '', unit = '') => ({ lang: l, faction: p, research: {}, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true, open, unit });
+  const showResearch = (rt, a) => {
+    const before = rt.dataset.open;
+    if (a.type === 'open') { rt.dataset.open = a.key; rt.dataset.unit = ''; } else if (a.type === 'unit') rt.dataset.unit = a.key; else return;
+    rt.innerHTML = researchTree(wikiTree(rt.dataset.fac, rt.dataset.open, rt.dataset.unit));
+    drawLines(rt);
+    if (rt.querySelector('.rv-model')) mountModel(rt, treeModel ??= createCardModel({ w: 320, h: 190, idle: true })); else treeModel?.hide();
+    const view = rt.querySelector('.rv-detail');
+    if (view) { view.scrollIntoView({ block: 'nearest' }); view.querySelector(a.type === 'unit' ? '.rv-units [aria-pressed="true"]' : '.rv-back')?.focus({ preventScroll: true }); }
+    else rt.querySelector(`.rv-n[data-k="${before}"]`)?.focus({ preventScroll: true });
   };
   el.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');
@@ -269,6 +283,8 @@ export function openUnits(lang, back) {
       for (const c of pg.querySelectorAll('.um-c[data-fac]')) { c.dataset.fac = cfac; redraw(c); }
       return;
     }
+    const rt = e.target.closest('.um-rtree'); // the research tree: a card opens its detail view, nothing can be researched here
+    if (rt) { const b = e.target.closest('[data-act]'), a = b && researchClick(wikiTree(rt.dataset.fac, rt.dataset.open, rt.dataset.unit), b.dataset.act); if (a) showResearch(rt, a); return; }
     const c = e.target.closest('.um-show'); if (c) { demo(c); return; }
     if (e.target.closest('.um-prev')) step(-1);
     else if (e.target.closest('.um-next')) step(1);
@@ -287,7 +303,7 @@ export function openUnits(lang, back) {
   const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); el.classList.add('um-gone'); el.inert = true; tip.hidden = true; setTimeout(() => el.remove(), 200); back?.focus(); };
   el.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('um-show')) { e.preventDefault(); demo(e.target); }
-    else if (e.key === 'Escape') { if (cur !== -1) go(-1); else close(); }
+    else if (e.key === 'Escape') { const rt = stage.querySelector('.um-page:not(.out) .um-rtree[data-open]:not([data-open=""])'); if (rt) showResearch(rt, { type: 'open', key: '' }); else if (cur !== -1) go(-1); else close(); }
     else if (cur !== -1 && e.key === 'ArrowRight') { e.preventDefault(); step(1); }
     else if (cur !== -1 && e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
     e.stopPropagation();
