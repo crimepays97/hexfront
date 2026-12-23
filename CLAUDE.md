@@ -437,6 +437,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Boss-Versteck als Dachvilla (Bene 23.12.2026, V654; gilt vor älteren Angaben zu seinem Aussehen)
+
+- `bun` (`model-shelter.js`) ist keine Sandsack-Stellung mehr: Fliesenterrasse hinter weißer Gartenmauer mit offenem Tor, pastellfarbene Casita mit Bögen und Ziegeldach, zwei Palmen, Schüssel und Kameras, Geld, Gold und Taschen, schwarze Fahne mit goldener Krone; Teamfarbe nur an Markise, Lampen, Mauertüchern und Fahnenkante. Der Pool-Ausbau sitzt an der Stelle von Teppich und Tisch. Grundfläche und Regeln unverändert. Entwurf von der KI. Ansicht: `/model-view.html?k=bun` bzw. `k=bun:pool`.
+
 ## DARIA-2 ist Tier IV (Bene 23.12.2026, V653; gilt vor älteren Angaben zu ihrem Tier)
 
 - `TIER.dar` 4: 7 Bestellplätze (statt 5), Panzerung 20 und Durchschlag 20 wie jede Tier-IV-Einheit. 200 Chips (vorher 60). Preis und alle anderen Werte unverändert.
