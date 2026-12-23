@@ -70,7 +70,7 @@ export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { kp: 1, fuel: 2, c: 500000, hp: 1250, d: 400, r: 1000, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // Zar (Tier III, Krasny Vektor only, after the T-90): the battle tank with 20 % more damage, a 15 % lower rate of fire (cd 3.5 / 0.85), 0.5 more oil, slower
-  zar: { fuel: 8, c: 500000, hp: 1200, d: 480, r: 1000, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  zar: { fuel: 8, c: 500000, hp: 1500, d: 480, r: 1000, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
   // BTR-97 (Tier III, Krasny Vektor only): wheeled troop carrier. The heavy machine gun on the turret (d, r, cd) turns all round and leads: it picks the target and the way.
   // The men inside fire through the slits of both sides (BTR.side), only as support.

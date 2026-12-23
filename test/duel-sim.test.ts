@@ -32,7 +32,7 @@ describe("duel simulator", () => {
   });
 
   it("lets research decide a fight, and marks only those without effect as such", () => {
-    const S = (res: any) => { const q = new Series(make(side("aegis", { kol: 2 }), side("krasny", { zar: 2 }, res)), 10); q.step(1e9); return q.sum().wins[1]; };
+    const S = (res: any) => { const q = new Series(make(side("aegis", { kol: 5 }), side("krasny", { zar: 4 }, res)), 10); q.step(1e9); return q.sum().wins[1]; };
     expect(S({ walze: true })).toBeGreaterThan(S({}));
     for (const fac of ["aegis", "cartel", "krasny", "freedom"]) {
       const army = Object.fromEntries(duelCards(fac).map((k: string) => [k, 2]));
