@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "fahrklang-612",
+     "status": "test",
+     "stufe": "klein",
+     "version": 612,
+     "created": "2026-12-23T04:00:00+01:00",
+     "updated": "2026-12-23T04:00:00+01:00",
+     "theme": "Ton",
+     "icon": "🚙",
+     "title": "Neue Fahrgeräusche",
+     "what": "Tigr, HUM-R und Sanitäts-LKW, Narco-Pickup und Technical, Mosquito, BTR-97 und Babushka fahren mit drei neuen Aufnahmen, der Macheten-Biker mit einer eigenen neuen.",
+     "try": "Einheiten fahren lassen und nah heranzoomen.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Von der KI gewählt: welche Jeep-Aufnahme zu welchem Fahrzeug gehört (tief: Mosquito, BTR-97, Babushka; mittel: Tigr, HUM-R, Sanitäts-LKW; hell: Narco, Technical). Der Boss-SUV behält den alten Klang."
+     ],
+     "commits": []
+    },
+    {
      "id": "luftschlag-611",
      "status": "test",
      "stufe": "mittel",

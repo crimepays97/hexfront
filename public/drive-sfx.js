@@ -2,8 +2,10 @@
 // cut from long recordings and crossfaded at the seam): Mastodon, battle tanks (Kampfpanzer, Zar), light cars (Technical, Narco pickup, boss SUV), Tigr, machete biker.
 // A voice plays only while its vehicle rolls. game.js calls driveSound() every frame with the audible, moving vehicles (gain and pan from the
 // screen position); at most MAX voices, each follows one vehicle, fades in and out, and the pitch rises a little with the speed.
-export const KINDS = { mas: '/audio/mastodon-drive.wav', kol: '/audio/tank-drive.wav', zar: '/audio/tank-drive.wav', tec: '/audio/car-drive.wav', nar: '/audio/car-drive.wav', bsv: '/audio/car-drive.wav', tgr: '/audio/tigr-drive.wav', hmr: '/audio/tigr-drive.wav', bik: '/audio/biker-drive.wav' };
-export const LEVEL = { mas: 0.45, kol: 0.38, zar: 0.38, tec: 0.3, nar: 0.3, bsv: 0.3, tgr: 0.3, hmr: 0.3, bik: 0.3 }; // loudness of each kind before distance and zoom
+// Bene 23.12.2026 (V612): three jeep recordings of his for the light and wheeled vehicles (jeep-drive1 deepest, 3 brightest) and a new one for the biker.
+const J1 = '/audio/jeep-drive1.wav', J2 = '/audio/jeep-drive2.wav', J3 = '/audio/jeep-drive3.wav';
+export const KINDS = { mas: '/audio/mastodon-drive.wav', kol: '/audio/tank-drive.wav', zar: '/audio/tank-drive.wav', tec: J3, nar: J3, bsv: '/audio/car-drive.wav', tgr: J2, hmr: J2, med: J2, mini: J1, btr: J1, bab: J1, bik: '/audio/biker-drive.wav' };
+export const LEVEL = { mas: 0.45, kol: 0.38, zar: 0.38, tec: 0.3, nar: 0.3, bsv: 0.3, tgr: 0.3, hmr: 0.3, med: 0.3, mini: 0.36, btr: 0.36, bab: 0.36, bik: 0.3 }; // loudness of each kind before distance and zoom
 const MAX = 4, BUF = {};
 const V = [];
 

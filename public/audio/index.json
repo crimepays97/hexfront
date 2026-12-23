@@ -34,8 +34,8 @@
   },
   {
    "file": "biker-drive.wav",
-   "bytes": 352044,
-   "seconds": 5.5,
+   "bytes": 384044,
+   "seconds": 6,
    "usedBy": [
     "drive-sfx.js"
    ]
@@ -134,6 +134,30 @@
    "seconds": null,
    "usedBy": [
     "javelin-sfx.js"
+   ]
+  },
+  {
+   "file": "jeep-drive1.wav",
+   "bytes": 384044,
+   "seconds": 6,
+   "usedBy": [
+    "drive-sfx.js"
+   ]
+  },
+  {
+   "file": "jeep-drive2.wav",
+   "bytes": 384044,
+   "seconds": 6,
+   "usedBy": [
+    "drive-sfx.js"
+   ]
+  },
+  {
+   "file": "jeep-drive3.wav",
+   "bytes": 384044,
+   "seconds": 6,
+   "usedBy": [
+    "drive-sfx.js"
    ]
   },
   {
@@ -348,9 +372,7 @@
    "file": "tigr-drive.wav",
    "bytes": 384044,
    "seconds": 6,
-   "usedBy": [
-    "drive-sfx.js"
-   ]
+   "usedBy": []
   },
   {
    "file": "tigr-mg.m4a",

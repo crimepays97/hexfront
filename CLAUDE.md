@@ -348,6 +348,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
 
+## Fahrgeräusche (Bene 23.12.2026, V612)
+
+- `drive-sfx.js`: `jeep-drive1.wav` (tief: Mosquito, BTR-97, Babushka), `jeep-drive2.wav` (Tigr, HUM-R, Sanitäts-LKW), `jeep-drive3.wav` (Narco-Pickup, Technical), `biker-drive.wav` neu; je eine nahtlose 6-s-Schleife aus Benes Aufnahmen. Boss-SUV bleibt bei `car-drive.wav`. Zuordnung der drei Jeep-Aufnahmen von der KI gewählt.
+
 ## Luftschlag mit einer Bombe (Bene 23.12.2026, V611; gilt vor den Angaben zu 40 Geschossen weiter unten)
 
 - `STRIKE` in `sim.js`: eine Bombe, 300 Schaden im ganzen Zielkreis (230), Einschlag 5,5 s nach dem Befehl. Bombe und Explosion = `bomb-fx.js` (Ereignisse `bmbdrop`/`bmbhit` mit `strike`), Jet in `strike-fx.js`. Ton: `strike-sfx.js` (`strike-order.mp3` Funkspruch beim Ereignis `jet` für den Rufenden, `strike-bomb.mp3` nach Spielzeit gestartet, `strikeAudio` in `game.js`, damit die Explosion bei jedem Tempo auf den Einschlag fällt).
