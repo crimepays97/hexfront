@@ -3,6 +3,7 @@
 // Homages: own town, own flags, no real people. The buttons of the menu cover the middle: what matters stands in the margins.
 import { LOGO } from '/faction-logos.js';
 import { addRoles, roleOf, torsoBase, face, TF_HOLD, TF_GUNS, SKIN as TF_SKIN, SKIN_D as TF_SKIN_D, SKIN_L as TF_SKIN_L } from '/model-tf.js';
+import { setMap } from '/map-theme.js';
 const A = window.__api, { THREE, V, R } = A, H = window.__hero;
 const { put, soldier, fire, light, sunI, arm, hand } = H, SC = window.SCENES;
 const { buildHq, parts, hqMatFor, M, mushroom, ring, wave } = window.__site;
@@ -514,3 +515,19 @@ SC.cartel22 = () => { fac('#c03a32');
   for (let i = 0; i < 260; i++) A.sprite(scene, A.glowTex, at(R(-6, 9), R(2.5, 8), R(-6, 3)), R(0.04, 0.09) * M, ['#f2c230', '#d8423a', '#ffffff', '#2bb3b8'][i % 4], 0.9, false);
   const cam = A.camera(at(1.3, 2.25, 10.6), at(1.2, 3.2, -1.5), 37);
   return { scene, cam, grade: { vig: 0.2, tint: '#dce4f0', tintA: 0.12, bloom: 0.1, lift: 'contrast(1.02) saturate(0.95)' } }; };
+
+/* ---------- the wiki's picture of Terra Firma (Bene 23.12.2026, V649): its own green town by day, upright 2:3 ---------- */
+SC.wikiAegis = () => { fac('#3fa34d');
+  const scene = A.base([[0, '#2f66b0'], [0.3, '#5f9ad4'], [0.5, '#a9cbe4'], [0.62, '#d5e4e4'], [1, '#6f8a52']], '#c4d5cf', 90, 620, '#fff2dc', V(-34, 62, 46), ['#dcebff', '#7a8a62', 1.05]);
+  sunI(scene, 2.9, '#fff2dc'); A.ground(scene, { base: '#6c9a40', dark: '#4c7a2e', rough: 0.08, size: 1600 });
+  const flat = (w, d, col, x, y, z) => A.box(scene, w, 0.02, d, col, x, y, z);
+  flat(17, 700, '#b9bcb6', 0, 0.01, -270); flat(11.6, 700, '#54585b', 0, 0.03, -270); // pavements, the asphalt
+  for (const x of [-5.3, 5.3]) flat(0.14, 700, '#e8e8de', x, 0.05, -270);
+  for (let z = 70; z > -420; z -= 6.5) flat(0.18, 3.2, '#e8e8de', 0, 0.05, z);
+  setMap('terra'); A.desertCity(scene, { at: 2500 }); setMap('desert');
+  [[-40, -190, 46, 0.3], [34, -230, 52, 1.4], [8, -330, 60, 0.9]].forEach(([x, z, h, a]) => A.turbine(scene, x, z, h, '#eef2f2', a));
+  put(scene, 'kol', { x: 0.7, z: 3, ang: 1.66, ex: { ta: 1.57 } });
+  [[-2.0, 17.5, 1.42], [1.9, 16, 1.74]].forEach(([x, z, a]) => soldier(scene, x, z, a, 'ak', { ex: { tg: 0, rc: 0 }, mv: 40 }));
+  [[-3.6, 9, 1.5], [3.7, 7.5, 1.66]].forEach(([x, z, a]) => soldier(scene, x, z, a, 'ak', { ex: { tg: 0, rc: 0 }, mv: 40 }));
+  put(scene, 'dro', { x: -2.4, y: 12.5, z: -8, ang: 1.75, mv: 100 }); put(scene, 'dro', { x: 5, y: 16, z: -30, ang: 1.55, mv: 100 });
+  return { scene, cam: A.camera(V(0, 2.0, 29), V(0, 5.4, -6), 42), grade: { tint: '#fff0d8', tintA: 0.14, bloom: 0.22, vig: 0.34 } }; };

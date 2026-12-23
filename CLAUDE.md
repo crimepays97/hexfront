@@ -437,6 +437,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Wiki: Fraktionskästen mit Bild (Bene 23.12.2026, V649)
+
+- Die Wiki-Startseite zeigt je Fraktion einen großen Kasten mit Action-Bild (`public/img/wiki/<fraktion>.webp`, 640x960), darauf nur Logo und Name (Logo groß, seine Mitte auf 61,8 % der Höhe von unten, goldener Schnitt wie in der Fraktionswahl; der Name unten); **kein** Satz „Wähle eine Fraktion …“ und kein anderer Text (nicht wieder einbauen). Regel von Bene: im Wiki ein **anderes** Bild als in der Fraktionswahl. Terra Firma ist eine eigene Szene in der grünen Stadt bei Tag (`SC.wikiAegis` in `hero-defs6.js`, Wunsch von Bene; rendern: `node tools/faction-scenes/show-new.mjs <adresse> public/img/wiki wikiAegis`, Aufbau von der KI); die drei anderen sind Ausschnitte aus `img/show/` (cartel14, krasny11, freedom9; Kartell und Krasny nach Benes Wunsch getauscht, Auswahl von der KI). Eine neue Fraktion braucht hier ein Bild und einen Eintrag in `ART` (`units-menu.js`).
+
 ## C4 des Sicario (Bene 23.12.2026, V648)
 
 - `c4-sfx.js`: `c4-beep.wav` (ein Piep aus Benes Aufnahme, dreimal im Abstand 0,13 s; endet kurz vor dem Zünden, Ereignis `c4` trägt `T`) und `c4-boom.wav` (seine Explosion ab 3,2 s; Ereignis `rkthit` mit `c4`). Schlüssel `c4` und `c4x`.
