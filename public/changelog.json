@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 617,
+      "date": "2026-12-23",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "sound", "de": "Alle Helikopter: neues Rotorgeräusch im Flug.", "en": "All helicopters: a new rotor sound in flight." },
+        { "k": "new", "cat": "sound", "de": "Vostok-7: neuer Raketenabschuss, der in den Einschlag übergeht.", "en": "Vostok-7: a new rocket launch that runs into the impact." }
+      ]
+    },
+    {
       "v": 616,
       "date": "2026-12-23",
       "live": false,

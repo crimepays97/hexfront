@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+     "id": "heli-klang-617",
+     "status": "test",
+     "stufe": "klein",
+     "version": 617,
+     "created": "2026-12-23T08:00:00+01:00",
+     "updated": "2026-12-23T08:00:00+01:00",
+     "theme": "Ton",
+     "icon": "🚁",
+     "title": "Helikopter-Rotor und Vostok-Raketen",
+     "what": "Cobra, Halcón, Vostok-7 und DIY-Helikopter haben ein Rotorgeräusch, auch im Schwebeflug. Die Raketen des Vostok-7 haben einen eigenen Abschuss, der beim Einschlag abbricht, und einen eigenen Einschlag.",
+     "try": "Helikopter nah heranzoomen; Vostok-7 auf Ziele feuern lassen.",
+     "why": "Wunsch von Bene (23.12.2026).",
+     "details": [
+      "Von der KI gewählt: Lautstärken, höchstens 5 Motorstimmen zugleich (vorher 4)."
+     ],
+     "commits": []
+    },
+    {
      "id": "geschuetze-616",
      "status": "test",
      "stufe": "mittel",

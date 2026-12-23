@@ -1796,8 +1796,8 @@ function podStep(b, u, d, e, dist, ev) {
   const foe = k.id === e.id ? e : b.units.find((o) => o.id === k.id && !o.dead && o.hp > 0) ?? e;
   const a = u.a ?? (u.team === 1 ? PI : 0), off = (k.i % 2 ? -1 : 1) * P.side;
   const x0 = u.x + dcos(a) * P.out - dsin(a) * off, y0 = u.y + dsin(a) * P.out + dcos(a) * off, T = Math.max(0.2, len(foe.x - x0, foe.y - y0) / P.speed);
-  (b.rockets ??= []).push({ x1: foe.x, y1: foe.y, tg: foe.id, t: 0, T, dm: P.d, splash: P.splash, inner: P.inner, edge: P.edge, all: 1, team: u.team, src: u.id });
-  ev.push({ k: "rkt", x0, y0, x1: foe.x, y1: foe.y, z0: P.z, z1: UNITS[foe.t].air ? P.z : 6, flat: 1, T, team: u.team, src: u.id });
+  (b.rockets ??= []).push({ x1: foe.x, y1: foe.y, tg: foe.id, t: 0, T, dm: P.d, splash: P.splash, inner: P.inner, edge: P.edge, all: 1, pod: 1, team: u.team, src: u.id });
+  ev.push({ k: "rkt", x0, y0, x1: foe.x, y1: foe.y, z0: P.z, z1: UNITS[foe.t].air ? P.z : 6, flat: 1, pod: 1, T, team: u.team, src: u.id });
   u.rc = 1;
   k.i++; k.n--; k.at = b.tick + Math.round(P.gap * 60);
 }
@@ -1847,7 +1847,7 @@ function moveRockets(b, dt, ev) {
     if (s.t < s.T) continue;
     s.done = 1;
     if (s.tg !== undefined) { const f = b.units.find((o) => o.id === s.tg); if (f && !f.dead) { s.x1 = f.x; s.y1 = f.y; } } // a rocket of the Vostok-7 lands where its target is now
-    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big, nuke: s.nuke, bab: s.bab });
+    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big, nuke: s.nuke, bab: s.bab, pod: s.pod });
     if (s.nuke) (b.fallout ??= []).push({ id: b.nid++, team: s.team, x: s.x1, y: s.y1, r: s.splash, tick: b.tick });
     cityBlast(b, s.x1, s.y1, s.splash, s.dm, ev);
     for (const o of b.units) {

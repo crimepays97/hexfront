@@ -121,6 +121,14 @@
    ]
   },
   {
+   "file": "heli-rotor.wav",
+   "bytes": 705644,
+   "seconds": 8,
+   "usedBy": [
+    "drive-sfx.js"
+   ]
+  },
+  {
    "file": "house-collapse1.mp3",
    "bytes": 361197,
    "seconds": null,
@@ -479,11 +487,27 @@
    ]
   },
   {
+   "file": "vos-hit.mp3",
+   "bytes": 193581,
+   "seconds": null,
+   "usedBy": [
+    "vos-rocket-sfx.js"
+   ]
+  },
+  {
    "file": "vos-mg.wav",
    "bytes": 146796,
    "seconds": 1.66,
    "usedBy": [
     "autogun-sfx.js"
+   ]
+  },
+  {
+   "file": "vos-rocket.mp3",
+   "bytes": 193581,
+   "seconds": null,
+   "usedBy": [
+    "vos-rocket-sfx.js"
    ]
   },
   {
