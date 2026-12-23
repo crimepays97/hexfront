@@ -56,8 +56,11 @@ export async function openChangelog(lang, test) {
   const el = document.createElement('div');
   el.id = 'changes'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   const body = rel.length ? rel.map((r, i) => card(r, i, l, t, test && !prev, false)).join('') : `<p class="cl-e">${t.empty}</p>`;
-  el.innerHTML = `<header><button type="button" class="cl-x">✕ ${t.close}</button><h2>${t.title}</h2>${prev ? `<small>${t.prev}</small>` : test ? `<small>${t.test}</small>` : ''}</header><div class="cl-body">${body}</div>`;
-  const close = () => { document.removeEventListener('keydown', onKey, true); el.remove(); };
+  el.innerHTML = `<header><button type="button" class="cl-x" aria-label="${t.close}" title="${t.close}">✕</button><h2>${t.title}</h2>${prev ? `<small>${t.prev}</small>` : test ? `<small>${t.test}</small>` : ''}</header><div class="cl-body">${body}</div>`;
+  // it hangs below the bar of the main menu, which stays usable: a click there closes it
+  const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(); };
+  const close = () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('click', onBar, true); el.remove(); };
+  document.addEventListener('click', onBar, true);
   const heads = () => [...el.querySelectorAll('.cl-h')];
   const onKey = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); return; }

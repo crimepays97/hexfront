@@ -155,8 +155,8 @@ html:root[data-skin] body #start#start .st-rkb button:focus-visible{outline:2px 
 .mb-acc .mb-x{text-align:left}
 
 /* wiki and duel simulator hang below the bar of the main menu instead of taking the whole window (Bene 23.12.2026) */
-body:has(#start) :is(#units,#duel,#stage){top:var(--mb-h,92px)}
-html:root body:has(#start):has(#units,#duel,#stage) :is(#tools,#helpBtn){display:none!important}
+body:has(#start) :is(#units,#duel,#stage,#changes){top:var(--mb-h,92px)}
+html:root body:has(#start):has(#units,#duel,#stage,#changes) :is(#tools,#helpBtn){display:none!important}
 /* the show room hangs below the bar too (Bene 23.12.2026): its parts keep clear of it */
 body:has(#start) #stage .sg-s{max-height:calc(100vh - var(--mb-h,92px) - 130px)}
 body:has(#start):has(#units) .mb-nav [data-units]{background:rgba(227,190,110,.22)}

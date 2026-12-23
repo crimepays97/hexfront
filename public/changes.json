@@ -3,6 +3,22 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
   {
+   "id": "patchnotes-x-640",
+   "status": "test",
+   "stufe": "klein",
+   "version": 640,
+   "created": "2026-12-23T23:59:59+01:00",
+   "updated": "2026-12-23T23:59:59+01:00",
+   "theme": "Oberfläche",
+   "icon": "✖️",
+   "title": "Patchnotes: X und unter der Menüleiste",
+   "what": "Die Patchnotes haben oben links ein X statt „Schließen“ und beginnen unter der oberen Leiste, die bedienbar bleibt.",
+   "try": "Im Hauptmenü unten Patchnotes öffnen.",
+   "why": "Wunsch von Bene (23.12.2026).",
+   "details": [],
+   "commits": []
+  },
+  {
    "id": "babushka-schiene-639",
    "status": "test",
    "stufe": "klein",

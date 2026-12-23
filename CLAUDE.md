@@ -432,6 +432,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Flugzeuge fliegen doppelt so hoch wie früher, Helikopter nicht** (Bene, gilt für jedes künftige Flugzeug): jede Lufteinheit außerhalb von `HELIS` hebt `render3d.js` mit `planeLift` an; was an einem Flugzeug gezeichnet wird (Bomben, Raketen, Balken, Klick, Treffer, Wrack), fragt `plane-height.js` (`planeZ`, `planeNear`), nie eine feste Höhe. Jet: `STRIKE.height` 960, Gunship: `HEIGHT` 1300 in `gunship-fx.js`. Test `test/plane-height.test.ts`.
 - **Cobra Reichweite 1000** (vorher 750; ersetzt die Angabe bei V573). Gemessen und offen auf der Karte `cobra-reichweite-637`. Der Duell-Simulator führt `recycling` nicht mehr in `NO_EFFECT` (mehr Schrott im Wrack hält Rebellen länger dort).
 
+## Fenster des Hauptmenüs unter der Leiste (Bene 23.12.2026, V640)
+
+- Wiki, Duell, Vorführraum und Patchnotes (`#changes`) beginnen unter der Menüleiste (`menu-bar.css`), ein Klick auf die Leiste schließt sie. Vorführraum und Patchnotes haben oben links nur ein X, kein „Schließen“ (Bene).
+
 ## Uzi im Takt, DARIA-2-Klang, Geschütze, Ringe, Vorführraum (Bene 23.12.2026, V639; gilt vor älteren Angaben)
 
 - **Uzi:** `cd` 0,065 (Takt der Aufnahme), 3,25 Schaden (Hoodlum, Narco-Pickup, Wache). `exact: 1` in `fire`/`narGuns`: 65 ms ist keine ganze Zahl an Ticks, der Überhang wird von der nächsten Pause abgezogen. Ton: `uzi-loop.wav` über `loopFire` (ersetzt `uzi-sfx.js` und `uzi-loop.m4a`); ändert sich der `cd`, die Schleife neu bauen.

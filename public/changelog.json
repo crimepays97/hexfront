@@ -2,6 +2,19 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
   {
+   "v": 640,
+   "date": "2026-12-23",
+   "live": false,
+   "items": [
+    {
+     "k": "chg",
+     "cat": "ui",
+     "de": "Patchnotes: X oben links statt „Schließen“, das Fenster hängt unter der Menüleiste.",
+     "en": "Patch notes: an X at the top left instead of “Close”, the window hangs below the menu bar."
+    }
+   ]
+  },
+  {
    "v": 639,
    "date": "2026-12-23",
    "live": false,
