@@ -14,4 +14,10 @@ describe("sound page on live", () => {
     expect(lock).toBeGreaterThan(0);
     expect(lock).toBeLessThan(src.indexOf('url.pathname === "/sound-page.html"'));
   });
+  it("closes the other internal viewers too: every path in the code is also asked for in the config", () => {
+    const viewers = JSON.parse(src.match(/const VIEWERS = (\[[^\]]*\]);/)![1]) as string[];
+    expect(viewers).toHaveLength(9);
+    const first = live.match(/"run_worker_first":\s*\[([^\]]*)\]/)![1];
+    for (const v of viewers) expect(first).toContain(`"${v}*"`);
+  });
 });

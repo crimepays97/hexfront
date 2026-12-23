@@ -52,6 +52,8 @@ function verdict(rows: { id: string; uid: string; ver: number; vote: number; pro
 }
 
 type Vote = { id: string; uid: string; name: string; ver: number; at: number; vote: number; proxy_by?: string | null };
+/** Internal viewer pages (html and script): test system and local only. */
+const VIEWERS = ["/death-view", "/debris-view", "/fx-lab", "/gallery", "/model-view", "/perf-view", "/props-view", "/rt-view", "/world-view"];
 /** The one account (PROXY_UID, an admin too) that may enter both approvals at once when the second admin agreed verbally. Nobody when the variable is not set. */
 const isProxy = (env: Env, uid: string) => !!env.PROXY_UID && env.PROXY_UID.trim() === uid && isAdmin(env, uid);
 /** The second admin account for the proxy: the first one in ADMIN_UIDS that is not the proxy itself. */
@@ -178,6 +180,9 @@ export default {
     // (STAGING=1, accounts in ADMIN_UIDS); on live it is a 404 and the levels route answers with 0 dB for everything.
     // The paths must also be listed in "run_worker_first" (wrangler.jsonc), otherwise live serves the files straight from ./public.
     if (env.STAGING !== "1" && url.pathname.startsWith("/sound-page")) return new Response("Not found", { status: 404 });
+    // The other internal viewers (gallery, effects lab, measuring pages) are closed on live as well (Ben 23.12.2026). The check scripts in
+    // test/ open them on a local `wrangler dev`, so localhost stays open. Same rule: list the paths in "run_worker_first".
+    if (env.STAGING !== "1" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1" && VIEWERS.some((v) => url.pathname.startsWith(v))) return new Response("Not found", { status: 404 });
     if (url.pathname === "/sound" || url.pathname === "/sound.html" || url.pathname === "/sound-page.html") {
       if (env.STAGING !== "1") return new Response("Not found", { status: 404 });
       const user = await userOf(request, env);
