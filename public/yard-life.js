@@ -103,13 +103,13 @@ export function createYardLife({ parent, usc, fx }) {
   function sync(pl, st, t, camera, me = 0, duo = false) { // pl: the player, team: his side
     const team = pl & 1, T = teams[pl]; toHalf(T.g, pl, duo); const key = [current.own, current.enemy, me].join();
     if (T.key !== key) { T.g.clear(); T.lorries = []; T.lift = null; T.walkers = []; T.masts = {}; T.key = key; }
-    const any = st.oil > 0 || st.chip || st.lab || st.sat || st.silo || st.meth || Object.keys(st.works || {}).length > 0;
+    const any = st.oil > 0 || st.chip || st.lab || st.sat || st.meth || Object.keys(st.works || {}).length > 0;
     T.g.visible = any;
     if (!any) return;
     if (camera) { pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm); T.g.updateWorldMatrix(true, false); sphere.center.copy(f2w(X(team, 450), H / 2, 0)).applyMatrix4(T.g.matrixWorld); sphere.radius = 950 * WS * T.g.getWorldScale(_p).x; if (!fr.intersectsSphere(sphere)) { T.g.visible = false; return; } }
     const tt = t / 1000;
     // signal masts
-    for (const k of ['oil', 'chip', 'lab', 'sat', 'silo', 'meth']) {
+    for (const k of ['oil', 'chip', 'lab', 'sat', 'meth']) {
       const built = k === 'oil' ? st.oil > 0 : !!st[k], building = !!(st.works && st.works[k] > 0);
       let M = T.masts[k];
       if (!built && !building) { if (M) M.g.visible = false; continue; }

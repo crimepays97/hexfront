@@ -188,7 +188,7 @@ async function taktik() {
     if (k === 'strike' && STRIKE) { set(c, 'cool', sec(RT.strikeCool)); set(c, 'delay', STRIKE.from); set(c, 'dmg', STRIKE.dmg); set(c, 'count', STRIKE.bombs); set(c, 'r', STRIKE.r); set(c, 'hit', STRIKE.splash); }
     if (k === 'emp' && EMP) { set(c, 'cool', sec(RT.empCool)); set(c, 'delay', EMP.delay); set(c, 'secs', EMP.secs); set(c, 'r', EMP.r); set(c, 'slow', EMP.slow === undefined ? undefined : Math.round((1 - EMP.slow) * 100)); }
     if (k === 'gunship' && GUNSHIP) { set(c, 'grow', RT.tacGrow === undefined ? undefined : Math.round((RT.tacGrow - 1) * 100)); set(c, 'cool', sec(RT.gunCool)); set(c, 'secs', GUNSHIP.secs); }
-    if (k === 'nuke' && NUKE) { set(c, 'silo', RT.buildCost?.silo ?? null); set(c, 'delay', NUKE.delay); set(c, 'secs', NUKE.secs); set(c, 'dmg', NUKE.dmg); set(c, 'r', NUKE.r); set(c, 'wave', NUKE.wave?.r ?? null); set(c, 'kill', NUKE.wave?.kill ?? null); set(c, 'wdmg', NUKE.wave?.dmg ?? null); }
+    if (k === 'nuke' && NUKE) { set(c, 'delay', NUKE.delay); set(c, 'secs', NUKE.secs); set(c, 'dmg', NUKE.dmg); set(c, 'r', NUKE.r); set(c, 'wave', NUKE.wave?.r ?? null); set(c, 'kill', NUKE.wave?.kill ?? null); set(c, 'wdmg', NUKE.wave?.dmg ?? null); }
     const d = attempt(() => pick?.tacText?.(k, 'de'));
     if (d) c.desc = plain(d);
     rows[k] = { n: EN[k]?.[0] ?? k, en: EN[k]?.[1] ?? k, g: 'Taktikschläge', ge: 'Tactical strikes', f: c };

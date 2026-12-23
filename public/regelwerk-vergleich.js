@@ -16,7 +16,7 @@ export const FIELDS = {
   radsecs: F('Verstrahlung dauert', 'fallout lasts', 's'), rad: F('Verstrahlung je Sekunde (Anteil Leben)', 'fallout per second (share of health)'), burnsecs: F('Brennt', 'burns', 's'), burn: F('Brandschaden je Sekunde', 'burn damage per second'),
   group: F('Gruppe', 'group'), source: F('Herkunft', 'source'), file: F('Tondatei', 'sound file'), level: F('Lautstärke', 'volume'),
   cool: F('Abklingzeit', 'cooldown', 's'), delay: F('Einschlag nach', 'delay', 's'), count: F('Geschosse', 'projectiles'), hit: F('Umkreis je Einschlag', 'radius per impact'), grow: F('Teurer je Einsatz', 'price increase per use', '%'),
-  slow: F('Verlangsamung', 'slowdown', '%'), silo: F('Raketensilo (Preis)', 'missile silo price'), kill: F('Druckwelle tötet unter (Leben)', 'blast wave kills below (health)'), house: F('Schaden an Häusern', 'damage to houses'), reload: F('Nachladen', 'reload', 's'), flight: F('Flugzeit', 'flight time', 's'),
+  slow: F('Verlangsamung', 'slowdown', '%'), kill: F('Druckwelle tötet unter (Leben)', 'blast wave kills below (health)'), house: F('Schaden an Häusern', 'damage to houses'), reload: F('Nachladen', 'reload', 's'), flight: F('Flugzeit', 'flight time', 's'),
   diff: F('Schwierigkeit', 'difficulty'), unitCount: F('Zahl eigener Einheiten', 'number of own units'), units: F('Eigene Einheiten', 'own units'), research: F('Zahl der Forschungen', 'number of researches'), researchSum: F('Forschung zusammen', 'total research cost'), worksPrice: F('Preis Waffenfabrik / Flugplatz', 'factory / airfield price'), nuke: F('Atombombe', 'atom bomb'),
   // Rohwerte, die Spieler verstehen (alles andere unter x. gilt als intern)
   'x.splash': F('Splitterkreis', 'splash radius'), 'x.blast': F('Explosionskreis', 'blast radius'), 'x.min': F('Mindestabstand', 'minimum range'), 'x.heal': F('Heilung', 'healing'),
@@ -123,7 +123,7 @@ const PATTERNS = [
   [/^sim\.FORT_STATS\.(mg|pak)\.([23])\.(d|r)$/, (k, n, f) => [`${k === 'mg' ? 'MG-Nest' : 'Panzerabwehr'} Stufe ${n}: ${f === 'd' ? 'Schaden pro Schuss' : 'Reichweite'}`, `${k === 'mg' ? 'MG nest' : 'anti-tank gun'} level ${n}: ${f === 'd' ? 'damage per shot' : 'range'}`]],
   [/^rt-cards\.TIER_PLACES\.([1-4])$/, stufe('Aufstellplätze je Einheit der Stufe', 'deployment points per unit of tier')],
   [/^sim\.FORT_LV\.([23])\.(hp|d|r|cd)$/, (n, f) => { const w = { hp: ['Leben', 'health'], d: ['Schaden', 'damage'], r: ['Reichweite', 'range'], cd: ['Schusspause', 'time between shots'] }[f]; return [`Befestigung Stufe ${n}: ${w[0]} (Faktor)`, `fortification level ${n}: ${w[1]} (factor)`]; }],
-  [/^rt\.RT\.buildCost\.(chip|lab|sat|meth|fact|air|silo)$/, (k) => { const w = { chip: ['Chipfabrik', 'chip factory'], lab: ['Forschungszentrum', 'research center'], sat: ['Satellitenstation', 'satellite station'], meth: ['Drogenlabor', 'drug lab'], fact: ['Waffenfabrik', 'weapons factory'], air: ['Flugplatz', 'airfield'], silo: ['Raketensilo', 'missile silo'] }[k]; return [`Baupreis ${w[0]} ($)`, `build price ${w[1]} ($)`]; }],
+  [/^rt\.RT\.buildCost\.(chip|lab|sat|meth|fact|air)$/, (k) => { const w = { chip: ['Chipfabrik', 'chip factory'], lab: ['Forschungszentrum', 'research center'], sat: ['Satellitenstation', 'satellite station'], meth: ['Drogenlabor', 'drug lab'], fact: ['Waffenfabrik', 'weapons factory'], air: ['Flugplatz', 'airfield'] }[k]; return [`Baupreis ${w[0]} ($)`, `build price ${w[1]} ($)`]; }],
 ];
 /** Werte je Einheit: der Name der Einheit kommt aus dem Verlauf; ohne ihn bleibt der Wert technisch. */
 const PER_UNIT = {

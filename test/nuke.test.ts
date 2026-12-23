@@ -7,7 +7,7 @@ import { NUKE } from "../public/sim.js";
 const run = (b: any, n: number) => { const ev: any[] = []; for (let i = 0; i < n; i++) rtStep(b, ev); return ev; };
 const spawned = () => {
   const b = createRt(1);
-  b.money = [5_000_000, 5_000_000]; b.silo = [true, true];
+  b.money = [5_000_000, 5_000_000];
   for (const team of [0, 1]) rtApply(b, team, { type: "queue", key: "ak", d: 1, n: 3 });
   run(b, RT.ticks + 1);
   return b;

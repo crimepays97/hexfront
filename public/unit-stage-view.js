@@ -32,7 +32,7 @@ function tacHtml(key, lang) {
   const rest = { strike: [[L('Einschlag nach', 'Impact after'), s(STRIKE.from)]], emp: [[L('Wirkt nach', 'Works after'), s(EMP.delay)]], gunship: [[L('Radius leicht / schwer', 'Radius light / heavy'), `${G[0].r} / ${G[1].r}`]],
     nuke: [[L('Einschlag nach', 'Impact after'), s(NUKE.delay)], [L('Schaden der Druckwelle', 'Blast wave damage'), n(NUKE.wave.dmg)], [L('Strahlung', 'Radiation'), `${Math.round(NUKE.hurt * 100)} % HP/s, ${s(NUKE.secs)}`], [L('Trifft auch eigene', 'Hits your own too'), L('ja', 'yes')]] }[key];
   if (key === 'gunship') rest.push([L('Jeder weitere Einsatz', 'Every further use'), '+' + Math.round((RT.tacGrow - 1) * 100) + ' %']);
-  rest.push(...(cool ? [[L('Abklingzeit', 'Cooldown'), s(cool)]] : [[L('Einsätze je Spiel', 'Uses per match'), 1], [L('Braucht Raketensilo', 'Needs missile silo'), n(RT.buildCost.silo) + ' $']]));
+  rest.push(...(cool ? [[L('Abklingzeit', 'Cooldown'), s(cool)]] : [[L('Einsätze je Spiel', 'Uses per match'), 1]]));
   return `<div class="sg-pr"><b>${n(cardPrice(key))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
 let leaving = null; // the show that is fading out: taken down at once if another one is opened

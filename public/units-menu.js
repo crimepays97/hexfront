@@ -16,14 +16,14 @@ import { openDuel } from './duel-view.js';
 const TEXT = {
   de: { back: 'Übersicht', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', keysHint: 'Pfeiltasten ← → wechseln die Fraktion, Esc geht zurück', mouseHint: 'Mit der Maus auf eine Einheit zeigen: alle Werte, anklicken: Vorführung', allRes: 'Forschung für alle Fraktionen', title: 'Wiki', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
     gunship: () => `Flugzeug mit Bordwaffen: du steuerst ${GUNSHIP.secs ?? 30} s lang selbst das Feuer von oben. Jeder Einsatz macht den nächsten 50 % teurer.`,
-    nuke: () => `Schlägt nach 5 s ein: ${NUKE.dmg.toLocaleString('de')} Schaden im Radius ${NUKE.r}, auch an eigenen Einheiten. Die Druckwelle läuft ${NUKE.wave.r.toLocaleString('de')} weit: Häuser stürzen ein, jede Einheit darin nimmt ${NUKE.wave.dmg.toLocaleString('de')} Schaden. Danach verstrahlt. Braucht ein Raketensilo, nur einmal je Spiel.` },
+    nuke: () => `Schlägt nach 5 s ein: ${NUKE.dmg.toLocaleString('de')} Schaden im Radius ${NUKE.r}, auch an eigenen Einheiten. Die Druckwelle läuft ${NUKE.wave.r.toLocaleString('de')} weit: Häuser stürzen ein, jede Einheit darin nimmt ${NUKE.wave.dmg.toLocaleString('de')} Schaden. Danach verstrahlt. Nur einmal je Spiel.` },
   en: { back: 'Overview', common: 'For everyone', commonSub: 'Emplacements and tactics', units: 'units', unit1: 'unit', keysHint: 'Arrow keys ← → switch faction, Esc goes back', mouseHint: 'Point at a unit to see all its numbers, click it for a demonstration', allRes: 'Research for every faction', title: 'Wiki', lock: 'Coming soon', research: 'Research', resAll: 'For every faction', resOwn: 'This faction only', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, armor, damage per shot, range.', hp: 'Health', armor: 'Armor', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips', scrap: 'scrap',
     gunship: () => `An armed plane: you aim its fire from above for ${GUNSHIP.secs ?? 30} s. Every use makes the next one 50% dearer.`,
-    nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The blast wave runs ${NUKE.wave.r.toLocaleString('en')} far: houses collapse, every unit in it takes ${NUKE.wave.dmg.toLocaleString('en')} damage. The ground stays irradiated. Needs a missile silo, only once per match.` },
+    nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The blast wave runs ${NUKE.wave.r.toLocaleString('en')} far: houses collapse, every unit in it takes ${NUKE.wave.dmg.toLocaleString('en')} damage. The ground stays irradiated. Only once per match.` },
 };
 /** Every faction page has the same four blocks in the same order (Ben 19.12.2026): properties, units, own emplacements and buildings, research. The own block holds
  *  what only this faction can place: the emplacements of FORT_FACTION (Rebels: tunnel) plus EXTRA, buildings and helper units that have no unit card (Cartel: drug lab, boss SUV, boss hideout). */
-const EXTRA = { cartel: ['meth', 'bsv', 'bun', 'silo'], aegis: ['silo'], krasny: ['silo'], freedom: ['silo'] };
+const EXTRA = { cartel: ['meth', 'bsv', 'bun'] };
 const OWN = {
   de: { props: 'Eigenschaften', units: 'Einheiten', own: 'Eigene Befestigungen, Gebäude und Schläge', none: 'Keine eigenen. Diese Fraktion setzt die Befestigungen unter „Für alle“.', commonNote: 'Das kann jede Fraktion setzen. Was nur eine Fraktion setzen darf (zum Beispiel der Tunnel von Nunca Voltar), steht auf ihrer Seite. Artillerie, MG-Nest und Panzerabwehr sehen je Fraktion anders aus: Wähle unten die Fraktion.', noCard: 'keine Karte', price: 'Preis', build: 'Bauzeit', level: 'Stufe', upg: 'Ausbau', shardUp: 'Splitter', tempo: 'Tempo', s: 's',
     meth: (v) => `Nur La Familia kann es bauen. Stellt Diamantensplitter her. Ein Schmuggler nimmt beim Erscheinen Splitter mit, jeder bringt beim Durchbruch ${v} $.`,
@@ -38,7 +38,7 @@ const OWN = {
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
 // fortification and building cards whose picture differs by faction (img/wiki/build/<key>-<faction>[-<level>].webp)
-const PER_FAC = new Set(['mor', 'mg', 'pak', 'camp', 'silo', 'meth']);
+const PER_FAC = new Set(['mor', 'mg', 'pak', 'camp', 'meth']);
 
 const CASCADE = { wait: 0.5, total: 1.7, step: 0.045, rise: 22 }; // seconds; the step shrinks when there are many cards so that the whole rain lasts at most `total`
 let sndCtx = null;
@@ -147,13 +147,11 @@ export function openUnits(lang, back) {
       rows = row(o.build, RT.buildTicks / 60 + ' ' + o.s);
       for (let lv = 1; lv <= RT.methMax; lv++) rows += (lv > 1 ? row(`${o.upg} → ${o.level} ${lv}`, `${n(RT.methCost[lv - 1])} $`) : '') + row(`${o.level} ${lv}`, `${o.shardUp} ${n(RT.shardTicks[lv] / 60)} ${o.s} · ${n(RT.methUpkeep[lv])} $/s`);
       foot = `<b>${n(RT.buildCost.meth)} $</b>`;
-    } else if (key === 'silo') {
-      rows = row(o.build, RT.buildTicks / 60 + ' ' + o.s); foot = `<b>${n(RT.buildCost.silo)} $</b>`;
     } else {
       rows = row(statTag('hp', l, t.hp), n(UNITS[key].hp)) + (UNITS[key].s ? row(statTag('speed', l, o.tempo), n(UNITS[key].s)) : '');
       foot = `<span class="um-chips">${o.noCard}</span>`;
     }
-    return `<article class="um-c" data-k="${key}"><div class="um-pic"></div><div class="ct-name">${name}</div><div class="ct-desc">${key === 'meth' ? o.meth(n(RT.shardValue)) : key === 'silo' ? y.siloWhat : o[key]}</div>${rows}<div class="um-foot">${foot}</div></article>`;
+    return `<article class="um-c" data-k="${key}"><div class="um-pic"></div><div class="ct-name">${name}</div><div class="ct-desc">${key === 'meth' ? o.meth(n(RT.shardValue)) : o[key]}</div>${rows}<div class="um-foot">${foot}</div></article>`;
   };
   const ownHtml = (p) => { const cards = [...['mor', 'mg', 'pak'].map((k) => card(k, p)), ...FORT_CARDS.filter((k) => FORT_FACTION[k] === p).map(card), ...(EXTRA[p] || []).map(extraCard), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-og">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
   // "for everyone" belongs to no faction: its emplacements show the look of the faction chosen here, at first that of the page seen last

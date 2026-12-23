@@ -51,14 +51,14 @@ export function costOf(side) {
   const c = { money: 0, chips: 0, scrap: 0, res: 0, tac: 0 };
   for (const [k, n] of Object.entries(side.units)) { c.money += n * priceOf(k, side); if (WIKI_CARDS.includes(k)) { c.chips += n * unitChips(k, side.fac, side.res); c.scrap += n * unitScrap(k, side.fac, side.res); } }
   for (const n of duelNodes(side.fac)) if (side.res[n.k]) c.res += n.c;
-  for (const [k, n] of Object.entries(side.tac ?? {})) for (let i = 0; i < n; i++) c.tac += Math.round(cardPrice(k) * (k === 'gunship' ? RT.tacGrow ** i : 1)) + (k === 'nuke' ? RT.buildCost.silo : 0); // as tacPrice in rt.js; the bomb with its silo
+  for (const [k, n] of Object.entries(side.tac ?? {})) for (let i = 0; i < n; i++) c.tac += Math.round(cardPrice(k) * (k === 'gunship' ? RT.tacGrow ** i : 1)); // as tacPrice in rt.js
   return c;
 }
 
 /** Puts both armies on the field: the short ranges in front, the long ones behind, emplacements in the first row. swap: side 0 starts on the right (to take out any advantage of a side of the field). */
 export function setUp(setup, seed = 1, swap = false) {
   const sides = swap ? [setup.sides[1], setup.sides[0]] : setup.sides, b = createRt(seed, { factions: sides.map((s) => s.fac), city: false, houses: false });
-  b.units = []; b.gnss = [true, true]; b.silo = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
+  b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
   b.research = sides.map((s) => ({ ...s.res }));
   const men = [];
   for (const team of [0, 1]) {

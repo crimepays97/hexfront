@@ -278,7 +278,7 @@ export function createRenderer(cv) {
   const baseSections = new Map(); // the sections of the bases as they were built: only the one that changes is built again
   function rebuildBases() {
     const old = basesG;
-    const b = buildBasesCached(baseSections, seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6], extra[7]);
+    const b = buildBasesCached(baseSections, seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6]);
     // taken down after the new one is built: what it carries over has left the old tree by then
     if (old) { ZG.remove(old); old.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
     basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
@@ -1461,7 +1461,7 @@ export function createRenderer(cv) {
       if (yardCrew && !roomSt) for (const tm of oil.length === 4 ? [0, 1, 2, 3] : [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
         const y = st.yard, yt = ((st.ctick || 0) * 1000) / 60; // the time of the match, so both browsers show the same
         yardCrew.sync(tm, st.workers[tm] || 0, yt, camera, ME, oil.length === 4);
-        yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], silo: !!(extra[7] && extra[7][tm]), meth: !!(extra[4] && extra[4][tm]), gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME, oil.length === 4);
+        yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], meth: !!(extra[4] && extra[4][tm]), gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME, oil.length === 4);
       }
       flamesBegin(dt, now / 1000, camera.position);
       syncFx(S, ME, PT, CR, WR, dt);
@@ -1476,7 +1476,7 @@ export function createRenderer(cv) {
       syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
-      { const g = nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, facs); glare = roomSt || finT !== null ? 0 : g; } glareOn();
+      { const g = nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick); glare = roomSt || finT !== null ? 0 : g; } glareOn();
       falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);
       molotovFx.update(S.ph === 'bat' ? st.fires : null, st.ctick || 0, now, st.fogAt);
       bombFx.update(now, shot.slow); rocketFx.update(now, shot.slow);

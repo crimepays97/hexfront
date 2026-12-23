@@ -14,7 +14,7 @@ describe('wiki pictures of fortifications, buildings and strikes', () => {
     for (const f of FACS) expect(has(`camp-${f}`), `camp-${f}`).toBe(true);
   });
   it('the other cards', () => {
-    const rest = [...FORT_CARDS.filter((k: string) => !['mor', 'mg', 'pak', 'camp'].includes(k)), ...TACTICS, 'bun', 'bsv', 'meth-cartel', 'silo-aegis', 'silo-krasny'];
+    const rest = [...FORT_CARDS.filter((k: string) => !['mor', 'mg', 'pak', 'camp'].includes(k)), ...TACTICS, 'bun', 'bsv', 'meth-cartel'];
     for (const k of rest) expect(has(k), k).toBe(true);
   });
 });

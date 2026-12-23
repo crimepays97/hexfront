@@ -41,8 +41,6 @@ export const FORT_FACTION = { tun: 'freedom', tex: 'freedom' };
 /** Strikes only some factions have. Empty since Bene 23.12.2026: every faction has the atom bomb again. Without a faction (tutorial, tests) everything is open. */
 export const TAC_FACTIONS = {};
 export const tacOpen = (key, faction) => !faction || !TAC_FACTIONS[key] || TAC_FACTIONS[key].includes(faction);
-/** The missile silo is worth building only for a side that can and did choose the atom bomb; tactics: its two strikes, null = all. */
-export const siloOpen = (faction, tactics) => tacOpen('nuke', faction) && (!tactics || tactics.includes('nuke'));
 export const fortOpen = (key, faction) => !FORT_FACTION[key] || FORT_FACTION[key] === faction;
 /** Which research a faction has: the trees of research-tree.js (concept 18.12.2026). Without a faction (tutorial, tests) everything is open. */
 import { researchOpen, RESEARCH_KEYS } from './research-tree.js';

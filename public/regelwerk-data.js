@@ -557,7 +557,7 @@ async function tabelleTaktik() {
 
   const rows = [];
   const add = (id, group, c, code) => rows.push({ id, group, c, code });
-  const blank = { name: null, price: null, grow: null, silo: null, cool: null, uses: null, delay: null, secs: null, dmg: null, house: null, count: null, r: null, hit: null, reload: null, flight: null, slow: null, wave: null, kill: null, rad: null, own: null, houses: null, who: null, effect: null, desc: null };
+  const blank = { name: null, price: null, grow: null, cool: null, uses: null, delay: null, secs: null, dmg: null, house: null, count: null, r: null, hit: null, reload: null, flight: null, slow: null, wave: null, kill: null, rad: null, own: null, houses: null, who: null, effect: null, desc: null };
   const strike = (k, c, code) => add(k, 'Taktikschläge', { ...blank, name: name(k), price: tacPrice(null, 0, k), who: who(k), desc: pick.tacText(k, 'de'), ...c }, code);
   const price = 'rt-cards.js: cardPrice()';
   const g = GUNSHIP.guns;
@@ -565,7 +565,7 @@ async function tabelleTaktik() {
     strike: () => strike('strike', { cool: sec(RT.strikeCool), uses: 'beliebig oft', delay: STRIKE.from, secs: Math.round((STRIKE.to - STRIKE.from) * 100) / 100, dmg: STRIKE.dmg, house: STRIKE.dmg, count: STRIKE.bombs, r: STRIKE.r, hit: STRIKE.splash, own: 'nein', houses: 'ja', effect: `${STRIKE.bombs} Bomben fallen nacheinander ins Zielgebiet. Panzerung verringert den Schaden jeder Bombe.` }, ['sim.js: STRIKE, strikeBombs(), explodeBomb()', 'rt.js: RT.strikeCool', price]),
     emp: () => strike('emp', { cool: sec(RT.empCool), uses: 'beliebig oft', delay: EMP.delay, secs: EMP.secs, r: EMP.r, slow: Math.round((1 - EMP.slow) * 100), own: 'ja', houses: 'nein', effect: `Kein Schaden. Alle Einheiten im Kreis sind langsamer, auch eigene. Nicht feuern können: ${jamNames}.` }, ['sim.js: EMP, jammed(), stepBattle()', 'rt.js: RT.empCool', price]),
     gunship: () => strike('gunship', { grow: Math.round((RT.tacGrow - 1) * 100), cool: sec(RT.gunCool), uses: 'beliebig oft, wird teurer', secs: GUNSHIP.secs, own: 'nein', houses: 'ja', effect: 'Du feuerst selbst mit zwei Geschützen (eigene Zeilen darunter) und siehst das ganze Feld ohne Nebel.' }, ['sim.js: GUNSHIP', 'rt.js: RT.gunCool, RT.tacGrow, tacPrice()', 'game.js: fogUpdate()', price]),
-    nuke: () => strike('nuke', { silo: RT.buildCost.silo, uses: 'einmal je Spiel', delay: NUKE.delay, secs: NUKE.secs, dmg: NUKE.dmg, house: NUKE.dmg, r: NUKE.r, wave: NUKE.wave.r, kill: NUKE.wave.dmg ?? null, rad: `${num(NUKE.hurt * 100)} % des vollen Lebens je Sekunde`, own: 'ja', houses: 'ja', effect: `Trifft alle im Kreis. Die Druckwelle läuft weiter, reißt Häuser ein${NUKE.wave.dmg ? ` und trifft jede Einheit einmal für ${num(NUKE.wave.dmg)} Schaden, ohne Abzug der Panzerung` : ''}. Danach bleibt der Kreis verstrahlt. Braucht ein Raketensilo.` }, ['sim.js: NUKE, nukeStep(), nukeWave()', 'rt.js: nukeBlock(), RT.buildCost.silo', 'rt-cards.js: TAC_FACTIONS, cardPrice()']),
+    nuke: () => strike('nuke', { uses: 'einmal je Spiel', delay: NUKE.delay, secs: NUKE.secs, dmg: NUKE.dmg, house: NUKE.dmg, r: NUKE.r, wave: NUKE.wave.r, kill: NUKE.wave.dmg ?? null, rad: `${num(NUKE.hurt * 100)} % des vollen Lebens je Sekunde`, own: 'ja', houses: 'ja', effect: `Trifft alle im Kreis. Die Druckwelle läuft weiter, reißt Häuser ein${NUKE.wave.dmg ? ` und trifft jede Einheit einmal für ${num(NUKE.wave.dmg)} Schaden, ohne Abzug der Panzerung` : ''}. Danach bleibt der Kreis verstrahlt.` }, ['sim.js: NUKE, nukeStep(), nukeWave()', 'rt.js: nukeBlock()', 'rt-cards.js: TAC_FACTIONS, cardPrice()']),
   };
   for (const k of TACTICS) {
     if (rule[k]) rule[k]();
@@ -608,7 +608,6 @@ async function tabelleTaktik() {
     col('name', 'Name', 'text', 'So heißt es im Spiel.'),
     col('price', 'Preis', 'num', 'Kosten für einen Einsatz; Strategien sind kostenlos.', true, '$'),
     col('grow', 'Teurer je Einsatz', 'num', 'Um so viel wird jeder weitere Einsatz teurer, jeweils auf den vorigen Preis.', false, '%'),
-    col('silo', 'Raketensilo', 'num', 'Einmalige Baukosten des Gebäudes, das vorher stehen muss.', true, '$'),
     col('cool', 'Abklingzeit', 'num', 'So lange musst du nach dem Auslösen bis zum nächsten Einsatz warten.', true, 's'),
     col('uses', 'Wie oft', 'text', 'Wie oft du es in einem Spiel einsetzen kannst.'),
     col('delay', 'Einschlag nach', 'num', 'Zeit vom Klick bis zur Wirkung.', true, 's'),
@@ -703,7 +702,6 @@ async function tabelleFraktionen() {
     const chips = !noChipIds.includes(id);
     const buildings = [
       ...(chips ? ['Chipfabrik'] : []),
-      ...(rc.tacOpen('nuke', id) ? ['Raketensilo (für die Atombombe)'] : []),
       ...(id === 'cartel' ? ['Drogenlabor', 'Boss-Versteck (der Boss zieht in ein Haus)'] : []),
       ...rc.FORT_CARDS.filter((k) => rc.FORT_FACTION[k] === id).map(name),
     ];

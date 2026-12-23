@@ -6,12 +6,12 @@ import { icon } from './tablet-icons.js';
 
 export const TAC_SECONDS = 15;
 const T = {
-  de: { head: 'Wähle zwei Taktikschläge', sub: 'Nur diese beiden stehen dir im ganzen Spiel zur Verfügung.', ok: 'Bestätigen', left: (n) => `Noch ${n} wählen`, wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Bestätigung entscheidet das Los.', price: 'Preis', cool: 'Abklingzeit', silo: 'Raketensilo', s: 's' },
-  en: { head: 'Choose two tactical strikes', sub: 'Only these two are available to you for the whole match.', ok: 'Confirm', left: (n) => `Choose ${n} more`, wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a confirmation, lots are drawn.', price: 'Price', cool: 'Cooldown', silo: 'Missile silo', s: 's' },
+  de: { head: 'Wähle zwei Taktikschläge', sub: 'Nur diese beiden stehen dir im ganzen Spiel zur Verfügung.', ok: 'Bestätigen', left: (n) => `Noch ${n} wählen`, wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Bestätigung entscheidet das Los.', price: 'Preis', cool: 'Abklingzeit', once: 'Einsätze je Spiel', s: 's' },
+  en: { head: 'Choose two tactical strikes', sub: 'Only these two are available to you for the whole match.', ok: 'Confirm', left: (n) => `Choose ${n} more`, wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a confirmation, lots are drawn.', price: 'Price', cool: 'Cooldown', once: 'Uses per match', s: 's' },
 };
 const DESC = {
-  de: { strike: 'Jet wirft eine schwere Bombe: 300 Schaden für alles im angeklickten Kreis.', emp: 'Störimpuls im Kreis: alle Einheiten 15 s lang 75 % langsamer, Javelins feuern nicht.', gunship: 'Du steuerst 30 s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel.', nuke: 'Zerstört nach 5 s alles im großen Radius, auch Eigenes; die Druckwelle reißt weithin Häuser ein. Braucht ein Raketensilo, einmal je Spiel.' },
-  en: { strike: 'A jet drops one heavy bomb: 300 damage to everything in the clicked circle.', emp: 'Pulse in a circle: every unit 75 % slower for 15 s, Javelins cannot fire.', gunship: 'You steer a gunship for 30 s and see the whole field without fog.', nuke: 'After 5 s it destroys everything in a wide radius, your own units too; the blast wave brings down houses far around. Needs a missile silo, once per match.' },
+  de: { strike: 'Jet wirft eine schwere Bombe: 300 Schaden für alles im angeklickten Kreis.', emp: 'Störimpuls im Kreis: alle Einheiten 15 s lang 75 % langsamer, Javelins feuern nicht.', gunship: 'Du steuerst 30 s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel.', nuke: 'Zerstört nach 5 s alles im großen Radius, auch Eigenes; die Druckwelle reißt weithin Häuser ein. Nur einmal je Spiel.' },
+  en: { strike: 'A jet drops one heavy bomb: 300 damage to everything in the clicked circle.', emp: 'Pulse in a circle: every unit 75 % slower for 15 s, Javelins cannot fire.', gunship: 'You steer a gunship for 30 s and see the whole field without fog.', nuke: 'After 5 s it destroys everything in a wide radius, your own units too; the blast wave brings down houses far around. Only once per match.' },
 };
 /** What a strike does, in one or two sentences (also for the units overview and the duel simulator). */
 export const tacText = (key, lang) => DESC[lang === 'de' ? 'de' : 'en'][key];
@@ -34,7 +34,7 @@ export function tacUpdate(o) {
     el.id = 'tacpick';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', x.head);
-    const cards = list.map((k, i) => `<button type="button" class="tp-c" role="checkbox" data-tac="${k}" aria-checked="false"><span class="tp-i">${icon(CARD_ICON[k], { size: 72 })}</span><span class="tp-n">${esc(cardName(k, lang))}</span><span class="tp-d">${esc(DESC[lang][k])}</span><span class="tp-m"><span>${x.price} <b>${fmt(cardPrice(k), lang)} $</b></span>${COOL[k] ? `<span>${x.cool} <b>${Math.round(COOL[k] / 60)} ${x.s}</b></span>` : `<span>${x.silo} <b>${fmt(RT.buildCost.silo, lang)} $</b></span>`}</span><kbd>${i + 1}</kbd></button>`).join('');
+    const cards = list.map((k, i) => `<button type="button" class="tp-c" role="checkbox" data-tac="${k}" aria-checked="false"><span class="tp-i">${icon(CARD_ICON[k], { size: 72 })}</span><span class="tp-n">${esc(cardName(k, lang))}</span><span class="tp-d">${esc(DESC[lang][k])}</span><span class="tp-m"><span>${x.price} <b>${fmt(cardPrice(k), lang)} $</b></span>${COOL[k] ? `<span>${x.cool} <b>${Math.round(COOL[k] / 60)} ${x.s}</b></span>` : `<span>${x.once} <b>1</b></span>`}</span><kbd>${i + 1}</kbd></button>`).join('');
     el.innerHTML = `<div class="tp-top"><div class="tp-h"><b>${x.head}</b><span>${x.sub}</span></div><div class="tp-bar"><i></i></div><div class="tp-s">${TAC_SECONDS}</div></div><div class="tp-row" style="--n:${list.length}" role="group" aria-label="${x.head}">${cards}</div><button type="button" class="tp-ok" disabled></button><div class="tp-w"></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {

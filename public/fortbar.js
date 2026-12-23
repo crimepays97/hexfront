@@ -27,11 +27,11 @@ export function fortbar(ctx) {
     `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
 
-const TT = { de: { title: 'Taktik', off: 'nicht im Kampf', need: 'zu teuer', aim: 'Klick, dann das Ziel anklicken', put: 'Ziel anklicken', silo: 'braucht ein Raketensilo', used: 'schon eingesetzt', noSilo: 'Silo fehlt', cool: (n) => `bereit in ${n} s` },
-  en: { title: 'Tactics', off: 'not in battle', need: 'too expensive', aim: 'Click, then click the target', put: 'click the target', silo: 'needs a missile silo', used: 'already used', noSilo: 'No silo', cool: (n) => `ready in ${n} s` } };
+const TT = { de: { title: 'Taktik', off: 'nicht im Kampf', need: 'zu teuer', aim: 'Klick, dann das Ziel anklicken', put: 'Ziel anklicken', used: 'schon eingesetzt', cool: (n) => `bereit in ${n} s` },
+  en: { title: 'Tactics', off: 'not in battle', need: 'too expensive', aim: 'Click, then click the target', put: 'click the target', used: 'already used', cool: (n) => `ready in ${n} s` } };
 export const TAC_CARDS = ['strike', 'emp', 'gunship', 'nuke'];
 const NOW = { de: 'Klick: sofort anfordern, du steuerst es selbst', en: 'Click to call it in; you control it' };
-const blocked = (c, key) => (key === 'nuke' ? c.nukeNo : '') || ''; // the atom bomb: 'silo' (none built yet), 'used' (one per match)
+const blocked = (c, key) => (key === 'nuke' ? c.nukeNo : '') || ''; // the atom bomb: 'used' (one per match)
 const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.empCd : key === 'gunship' ? c.gunCd : 0) || 0;
 /** Third menu: tactics (for now only the air strike: click, then click the target). Never counts towards the emplacements. */
 export function tacbar(ctx) {
@@ -40,7 +40,7 @@ export function tacbar(ctx) {
     const price = ctx.tacPrices?.[key] ?? cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), no = blocked(ctx, key), off = !ctx.live || cd > 0 || !!no || (money < price && !sel), name = cardName(key, lang);
     const why = !ctx.live ? t.off : no ? t[no] : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
-      `${sceneArt(key, ctx.faction)}<span class="hb-price">${no ? (no === 'used' ? '✓' : t.noSilo) : cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
+      `${sceneArt(key, ctx.faction)}<span class="hb-price">${no ? '✓' : cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
   }).join('');
   return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }

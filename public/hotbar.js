@@ -29,7 +29,7 @@ const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.tec, 3: CARD_ICON.kol, 4: CARD
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
 /** The action scene behind a unit card or the worker card: public/img/card/<key>.webp, rendered by tools/faction-scenes/cards.mjs. */
-const OWN = new Set(['mor', 'mg', 'pak', 'camp', 'hq', 'oil', 'chip', 'sat', 'meth', 'fact', 'air', 'silo']), DRAWN = new Set(['aegis', 'cartel', 'krasny', 'freedom']); // each faction has its own picture of these (its crew, its buildings); without one (tutorial) Terra Firma's
+const OWN = new Set(['mor', 'mg', 'pak', 'camp', 'hq', 'oil', 'chip', 'sat', 'meth', 'fact', 'air']), DRAWN = new Set(['aegis', 'cartel', 'krasny', 'freedom']); // each faction has its own picture of these (its crew, its buildings); without one (tutorial) Terra Firma's
 export const sceneUrl = (key, faction) => `/img/card/${OWN.has(key) ? `${key}-${key === 'meth' ? 'cartel' : key === 'chip' || !DRAWN.has(faction) ? 'aegis' : faction}` : key}.webp`;
 export const sceneArt = (key, faction) => `<span class="hb-art hb-scene" aria-hidden="true" style="background-image:url(${sceneUrl(key, faction)})"></span>`;
 export const MONEY_UNITS = new Set(['erp', 'smu']); // cards of units that bring the player money (a worker has its own card in yard.js): they wear the green dollar

@@ -82,7 +82,7 @@ describe("two against two", () => {
   it("puts the buildings of partners side by side, each inside his half", () => {
     for (const p of [0, 1, 2, 3]) {
       const [lo, hi] = spawnRange(p, true);
-      for (const at of [...["oil", "chip", "sat", "meth", "silo"].map((k) => sitePos(p, k, true)), ...["factory", "airfield", "hq"].map((k) => worksPos(p, k, true))]) {
+      for (const at of [...["oil", "chip", "sat", "meth"].map((k) => sitePos(p, k, true)), ...["factory", "airfield", "hq"].map((k) => worksPos(p, k, true))]) {
         expect(at.y).toBeGreaterThan(lo); expect(at.y).toBeLessThan(hi);
         expect(p % 2 ? at.x > RT.w : at.x < 0).toBe(true);
       }
