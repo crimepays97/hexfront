@@ -121,22 +121,25 @@ function chain(git, known, tip) {
   return mainline(commits, git(['rev-parse', tip]).toString().trim());
 }
 
-/** Ergänzt den Startstand um alles danach. Neueste zuerst gelesen: reicht die Zeit nicht, fehlen nur Zwischenschritte. */
+/** Ergänzt den Startstand um alles danach. Zuerst der Endstand jeder Version (neueste vorn), dann die Zwischenstände, solange Zeit ist. */
 export async function collect(git, data, tip, { budget = BUDGET_MS, read = readCommit } = {}) {
   const began = Date.now();
   const commits = chain(git, data.done, tip);
   // Gelesen wird nur, wenn sich seit dem vorigen Stand eine Spieldatei unter public/ geändert hat.
   const changed = (a, b) => git(['diff', '--name-only', a, b, '--', 'public']).toString().split('\n').some((f) => /^public\/(?!regelwerk).*\.(js|html)$/.test(f));
   const todo = commits.map((c, i) => ({ c, read: changed(i ? commits[i - 1] : data.done, c) }));
-  const states = new Map();
-  const queue = todo.filter((t) => t.read).reverse();
+  const states = new Map(), infos = new Map(commits.map((c) => [c, info(git, c)]));
+  // Endstand einer Version: der letzte gelesene Commit mit dieser Nummer. Nur sein Fehlen ist eine Lücke im Verlauf.
+  const reads = todo.filter((t) => t.read);
+  const isEnd = new Set(reads.filter((t, i) => infos.get(reads[i + 1]?.c)?.v !== infos.get(t.c).v));
+  const queue = [...reads.filter((t) => isEnd.has(t)).reverse(), ...reads.filter((t) => !isEnd.has(t)).reverse()];
   await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, async () => {
     while (queue.length && Date.now() - began < budget) { const t = queue.shift(); states.set(t.c, await read(git, t.c)); }
   }));
   let left = 0;
   for (const t of todo) {
-    if (t.read && !states.has(t.c)) { left++; continue; }
-    append(data, info(git, t.c), t.read ? states.get(t.c) : null);
+    if (t.read && !states.has(t.c)) { if (isEnd.has(t)) left++; continue; }
+    append(data, infos.get(t.c), t.read ? states.get(t.c) : null);
   }
   if (left) data.notes = [`${left} Zwischenstände fehlen einzeln (Zeitgrenze beim Bauen); ihre Änderungen stecken in der jeweils nächsten Version.`];
   data.done = git(['rev-parse', tip]).toString().trim();
