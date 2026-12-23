@@ -1,12 +1,12 @@
 {
-  "updated": "2026-12-23T23:59:55+01:00",
+  "updated": "2026-12-23T23:59:58+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
       "id": "sicht-faktor-633",
       "status": "test",
       "stufe": "mittel",
-      "version": 633,
+      "version": 634,
       "created": "2026-12-23T11:09:00+01:00",
       "updated": "2026-12-23T11:09:00+01:00",
       "theme": "Balance",
@@ -21,6 +21,40 @@
         "Test: test/fog.test.ts prüft den Faktor für alle Einheiten."
       ],
       "commits": []
+    },
+    {
+      "id": "tunnel-schluessel-632",
+      "status": "test",
+      "stufe": "klein",
+      "version": 633,
+      "created": "2026-12-23T23:59:58+01:00",
+      "updated": "2026-12-23T23:59:58+01:00",
+      "theme": "Oberfläche",
+      "icon": "🔧",
+      "title": "Schraubenschlüssel beim Tunnelgräber",
+      "what": "Die Karte des Tunnelgräbers trägt im Spiel oben links einen Schraubenschlüssel: eine Hilfseinheit.",
+      "try": "Mit Nunca Voltar spielen und die Leiste ansehen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Aussehen des Zeichens von der KI gewählt."
+      ]
+    },
+    {
+      "id": "familia-karten-632",
+      "status": "test",
+      "stufe": "klein",
+      "version": 633,
+      "created": "2026-12-23T23:59:58+01:00",
+      "updated": "2026-12-23T23:59:58+01:00",
+      "theme": "Grafik",
+      "icon": "🖼️",
+      "title": "La Familia: Kartenbilder mit ruhigem Hintergrund",
+      "what": "Statt der Hacienda liegt hinter den Karten ein ruhiger Miami-Strand: Terrasse, Meer, Himmel, zwei Palmen.",
+      "try": "Mit La Familia spielen und die Leisten Einheiten, Gebäude und Befestigungen ansehen.",
+      "why": "Wunsch von Bene (23.12.2026): der Hintergrund war zu unruhig.",
+      "details": [
+        "18 Bilder neu gerendert. Strand, Farben und Palmen von der KI gewählt. Das Bild des Hauptgebäudes blieb (die Hacienda ist dort das Motiv), ebenso die Fraktionswahl."
+      ]
     },
     {
       "id": "nv-grundreichweite-627",
@@ -369,7 +403,7 @@
       "id": "oberflaeche-spiel-624",
       "status": "test",
       "stufe": "mittel",
-      "version": 633,
+      "version": 634,
       "created": "2026-12-23T23:00:00+01:00",
       "updated": "2026-12-23T23:59:00+01:00",
       "theme": "Oberfläche",
@@ -386,7 +420,7 @@
       "history": [
         {
           "id": "ansichtknoepfe-klickbar",
-          "version": 633,
+          "version": 634,
           "theme": "Oberfläche",
           "icon": "🖱️",
           "title": "Ansichtknöpfe unter der Minikarte wieder anklickbar",

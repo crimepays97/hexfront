@@ -483,12 +483,17 @@ html:root[data-skin="desert"] #console .c-head .hb-tl{color:var(--m-hi)}
 #bars .hb-u .hb-usd .u-c{fill:#0b2a16;stroke:#5dff95;stroke-width:1.6}
 #bars .hb-u .hb-usd .u-r{fill:#14482a;stroke:#2fbf62;stroke-width:.8}
 #bars .hb-u .hb-usd .u-s{fill:none;stroke:#8dffb6;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#bars .hb-u.hb-money .hb-count,#bars .hb-u.hb-healer .hb-count{left:30px}
+#bars .hb-u.hb-money .hb-count,#bars .hb-u.hb-healer .hb-count,#bars .hb-u.hb-utility .hb-count{left:30px}
 /* V623 (Bene 23.12.2026): a red cross at the top left of the card of a unit that heals (medic truck) */
 #bars .hb-u .hb-heal{position:absolute;left:3px;top:3px;width:24px;height:24px;z-index:3;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 #bars .hb-u .hb-heal svg{display:block;width:100%;height:100%}
 #bars .hb-u .hb-heal .h-c{fill:#f6f3ea;stroke:#b9b3a4;stroke-width:1}
 #bars .hb-u .hb-heal .h-x{fill:#d5232b}
+/* V632 (Bene 23.12.2026): a wrench at the top left of the card of a utility unit (tunnel digger) */
+#bars .hb-u .hb-tool{position:absolute;left:3px;top:3px;width:24px;height:24px;z-index:3;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+#bars .hb-u .hb-tool svg{display:block;width:100%;height:100%}
+#bars .hb-u .hb-tool .t-c{fill:#f2b632;stroke:#7a5410;stroke-width:1.2}
+#bars .hb-u .hb-tool .t-w{fill:#1d242c}
 
 /* V583 (Bene 22.12.2026): an action scene fills the whole unit card (worker included), the name stands only in the hover window; the shade keeps price and badges readable */
 html:root body #bars .hb-u .hb-art.hb-scene,html:root body #bars #hotbar .hb-u .hb-art.hb-scene{inset:0;background-size:cover;background-position:50% 40%;border-radius:inherit}
