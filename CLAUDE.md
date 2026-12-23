@@ -1295,3 +1295,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 ## Wiki: Fraktionsseiten ohne Beschreibung (Bene 24.12.2026, V669)
 
 - Die Fraktionsseiten im Wiki tragen **erstmal keinen Beschreibungstext**: nur Logo, Name, Untertitel, Schwierigkeit und Eigenschaften (nicht ohne Benes Wort wieder einbauen). Terra Magnum hat feste Eigenschaften in Benes Worten (`propsOf` in `units-menu.js`), die anderen zeigen weiter die Werte aus `MODS`. `LORE` bleibt für Schwierigkeit, Fraktionswahl und Regelwerk.
+
+## Wiki: Eigenschaften von La Familia, Dollarzeichen (Bene 24.12.2026, V670)
+
+- La Familia hat im Wiki feste Eigenschaften in Benes Worten (`propsOf` in `units-menu.js`, Boss-Zahlen aus `BOSS`). Das grüne Dollarzeichen steht auch auf den Wiki-Karten aller Einheiten aus `MONEY_UNITS` (Erpresser, Schmuggler, Kartellboss); eine neue Geld-Einheit gehört dort hinein.

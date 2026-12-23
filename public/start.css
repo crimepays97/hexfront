@@ -217,6 +217,9 @@ html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
 #units .um-all .um-rg{margin-top:12px;--fc:#ffcc55}
 #units .um-props{display:flex;flex-wrap:wrap;gap:8px}
 #units .um-props span svg{vertical-align:-3px;color:var(--fc)}
+#units .um-k>.hb-usd{position:absolute;left:8px;top:8px;width:30px;height:30px;z-index:3;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 0 6px rgba(70,255,130,.45))}
+#units .um-k>.hb-usd svg{display:block;width:100%;height:100%}
+#units .um-k>.hb-usd .u-c{fill:#0b2a16;stroke:#5dff95;stroke-width:1.6}#units .um-k>.hb-usd .u-r{fill:#14482a;stroke:#2fbf62;stroke-width:.8}#units .um-k>.hb-usd .u-s{fill:none;stroke:#8dffb6;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #units .um-props span{padding:6px 12px;background:#231d12;border:1px solid color-mix(in srgb,var(--fc) 35%,transparent);border-left:3px solid var(--fc);font-size:15px;color:#f1ebdd}
 #units .um-og{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
 #units .um-og .um-c{width:248px;padding:9px 12px 11px;font-size:13px;line-height:1.35;background:linear-gradient(90deg,color-mix(in srgb,var(--fc) 16%,#231d12),#231d12 55%);border:1px solid color-mix(in srgb,var(--fc) 28%,transparent);border-left:5px solid var(--fc)}
