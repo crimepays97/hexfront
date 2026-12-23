@@ -11,7 +11,7 @@ import { CARDS, facOf, priceOf, MULT, EFFBASE } from "./unit-duel.mjs"
 
 // nur Rechnung (Umgebungsvariable GMUL): Schaden der Guerillero-Linie (gue, gur) vervielfachen; gilt fuer den ganzen Prozess
 if (process.env.GMUL) for (const k of ["gue", "gur"]) statsOf("sol", k).d *= Number(process.env.GMUL)
-export const OPT = { fr: process.env.FRANGE !== undefined ? Number(process.env.FRANGE) : undefined } // nur fuer Rechnungen: Reichweiten-Wert der Freedom-Fraktion ueberschreiben (aendert nichts im Spiel)
+export const OPT = { fr: process.env.FRANGE !== undefined ? Number(process.env.FRANGE) : undefined } // nur fuer Rechnungen: Zuschlag auf die Grundreichweite der Freedom-Fraktion (im Spiel 0, seit V627; aendert nichts im Spiel)
 export const FACS = ["aegis", "cartel", "krasny", "freedom"]
 export const MIX = { billig: (k) => placesOf(k) === 1, voll: () => true, schwer: (k) => placesOf(k) >= 3 }
 const cardsOf = (f, mix) => CARDS.filter((k) => facOf(k) === f && MIX[mix](k))

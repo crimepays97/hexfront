@@ -111,7 +111,7 @@ describe("Rebels' tunnel", () => {
     expect(x.hp).toBe(UNITS.tux.hp);
   });
   it("a digger at the unfinished entrance goes under and digs 50 a second", () => {
-    expect(WEAPONS.grb).toMatchObject({ d: 5, cd: 0.3, r: 500, s: 65 });
+    expect(WEAPONS.grb).toMatchObject({ d: 5, cd: 0.3, r: 600, s: 65 });
     const b = world(); dig(b);
     const e = b.units.find((u: any) => u.t === "tun");
     expect(e.ghost).toBe(true); // built only when the digger is in

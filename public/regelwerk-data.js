@@ -116,12 +116,11 @@ const soft = (f, or) => { try { return f(); } catch (e) { console.warn(e); retur
 const per = (research) => soft(() => rtm.extortPer({ research: [research] }, 0), null);
 const card = (k, r, f) => soft(() => tip.cardStats(k, r, f), undefined);
 const rsnBase = card('rsn', {}, undefined), rsnFac = card('rsn', {}, 'freedom'), rsnRes = card('rsn', { schule: 1 }, 'freedom');
-const rebelRange = soft(() => fac.facMods('freedom').range, 0);
 const javBase = card('jav', {}, 'aegis'), javRes = card('jav', { javblock: 1 }, 'aegis');
 const snpS = card('snp', {}, 'aegis');
 V('fallout', () => ({ title: 'Dauer der Verstrahlung', meaning: 'So lange bleibt der Boden nach einem Atomsprengkopf der K2-Volga verstrahlt. Wer darauf steht, verliert Leben.', unit: ' s', game: FALLOUT.secs, steps: [['Grundwert', `${FALLOUT.secs} s`], ['Fraktion', 'ändert nichts'], ['Forschung', '„Atomares Arsenal“ schaltet den Sprengkopf frei, ändert die Dauer nicht']], code: ['public/sim.js: FALLOUT = { secs, hurt }', 'public/research-tree.js: Text von „warhead“ (Zahl dort von Hand geschrieben)'] }));
-V('rsnRange', () => ({ title: 'Reichweite Heckenschütze (mit Forschung)', meaning: 'So weit schießt der Heckenschütze, wenn „Scharfschützen-Schule“ erforscht ist.', unit: '', game: rsnRes.range, steps: [['Grundwert der Waffe', num(rsnBase.range)], [`Fraktion ${facName('freedom')}`, `+${rebelRange} → ${num(rsnFac.range)}`], ['Forschung „Scharfschützen-Schule“', `+${rsnRes.range - rsnFac.range} → ${num(rsnRes.range)}`]], code: ['public/sim.js: WEAPONS.rsn.r, RSTAT.rsn, statsFor()', 'public/factions.js: MODS.freedom.range'] }));
-V('rsnRange0', () => ({ title: 'Reichweite Heckenschütze (ohne Forschung)', meaning: 'So weit schießt der Heckenschütze ohne Forschung.', unit: '', game: rsnFac.range, steps: [['Grundwert der Waffe', num(rsnBase.range)], [`Fraktion ${facName('freedom')}`, `+${rebelRange} → ${num(rsnFac.range)}`], ['Forschung', 'noch keine']], code: ['public/sim.js: WEAPONS.rsn.r, statsFor()', 'public/factions.js: MODS.freedom.range'] }));
+V('rsnRange', () => ({ title: 'Reichweite Heckenschütze (mit Forschung)', meaning: 'So weit schießt der Heckenschütze, wenn „Scharfschützen-Schule“ erforscht ist.', unit: '', game: rsnRes.range, steps: [['Grundwert der Waffe', num(rsnBase.range)], ['Forschung „Scharfschützen-Schule“', `+${rsnRes.range - rsnFac.range} → ${num(rsnRes.range)}`]], code: ['public/sim.js: WEAPONS.rsn.r, RSTAT.rsn, statsFor()'] }));
+V('rsnRange0', () => ({ title: 'Reichweite Heckenschütze (ohne Forschung)', meaning: 'So weit schießt der Heckenschütze ohne Forschung.', unit: '', game: rsnFac.range, steps: [['Grundwert der Waffe', num(rsnBase.range)], ['Forschung', 'noch keine']], code: ['public/sim.js: WEAPONS.rsn.r, statsFor()'] }));
 V('rsnDmg', () => ({ title: 'Schaden pro Schuss, Heckenschütze', meaning: 'So viel Leben nimmt ein Treffer (vor Abzug der Panzerung).', unit: '', game: rsnFac.dmg, steps: [['Grundwert der Waffe', num(rsnFac.dmg)], ['Fraktion', 'ändert den Schaden nicht'], ['Forschung „Scharfschützen-Schule“', `× ${num(rsnRes.dmg / rsnFac.dmg)} → ${num(rsnRes.dmg)}`]], code: ['public/sim.js: WEAPONS.rsn.d', 'public/card-tip.js: Beschreibung „rsn“'] }));
 V('snpDmg', () => ({ title: 'Schaden pro Schuss, Scharfschütze', meaning: 'So viel Leben nimmt ein Treffer des Scharfschützen (vor Abzug der Panzerung).', unit: '', game: snpS.dmg, steps: [['Grundwert der Waffe', num(snpS.dmg)], ['Fraktion', 'ändert den Schaden nicht'], ['Forschung', 'ändert den Schaden nicht']], code: ['public/sim.js: WEAPONS.snp.d'] }));
 V('c4dmg', () => ({ title: 'Schaden der C4-Ladung', meaning: 'So viel Schaden macht die Ladung des Sicario an dem Fahrzeug, an dem sie klebt.', unit: '', game: C4.dm, steps: [['Grundwert', num(C4.dm)], ['Fraktion', 'ändert nichts'], ['Forschung', 'ändert nichts']], code: ['public/sim.js: C4.dm'] }));
@@ -220,7 +219,7 @@ if (tree.buildBlock('radio', 'aegis', {}) === '') findings.push({ id: 'funk', cl
 const promised = deNum(research.find((r) => r.id === 'krasny-warhead')?.c.desc.map((s) => s.t ?? s).join('').match(/Fallout ([\d.]+) s/)?.[1]);
 if (promised != null && promised !== FALLOUT.secs) findings.push({ id: 'arsenal', cls: 'Widerspruch', text: `„Atomares Arsenal“: Der Text verspricht ${num(promised)} Sekunden Verstrahlung, im Spiel sind es ${FALLOUT.secs}.`, checked: NOW, code: ['research-tree.js: Text von „warhead“', `sim.js: FALLOUT.secs = ${FALLOUT.secs}`], go: { table: 'forschung', row: 'krasny-warhead', col: 'desc' } });
 const span2 = research.find((r) => r.id === 'freedom-schule')?.c.desc.map((s) => s.t ?? s).join('').match(/([\d.]+) → ([\d.]+)/);
-if (span2 && rsnFac && rsnRes && (deNum(span2[1]) !== rsnFac.range || deNum(span2[2]) !== rsnRes.range)) findings.push({ id: 'hecke', cls: 'Widerspruch', text: `Heckenschütze: Der Forschungstext nennt Reichweite ${span2[1]} → ${span2[2]}, im Spiel sind es ${num(rsnFac.range)} → ${num(rsnRes.range)}.`, checked: NOW, code: ['research-tree.js: Text von „schule“', 'factions.js: Nunca Voltar +100 Reichweite'], go: { table: 'forschung', row: 'freedom-schule', col: 'desc' } });
+if (span2 && rsnFac && rsnRes && (deNum(span2[1]) !== rsnFac.range || deNum(span2[2]) !== rsnRes.range)) findings.push({ id: 'hecke', cls: 'Widerspruch', text: `Heckenschütze: Der Forschungstext nennt Reichweite ${span2[1]} → ${span2[2]}, im Spiel sind es ${num(rsnFac.range)} → ${num(rsnRes.range)}.`, checked: NOW, code: ['research-tree.js: Text von „schule“'], go: { table: 'forschung', row: 'freedom-schule', col: 'desc' } });
   return { id: 'forschung', title: 'Forschung', noun: 'Forschungen', nameLabel: 'Forschung', groupBy: 'Fraktion', note: 'Jede Fraktion hat ihren eigenen Forschungsbaum.',
     columns: [
       C('tier', 'Stufe', 'tier', { edit: false, help: 'Stufe im Forschungsbaum, I bis III.' }), C('price', 'Preis $', 'num', { bar: true, full: 'Preis in $' }), C('secs', 'Dauer s', 'num', { full: 'Dauer in Sekunden' }),
@@ -675,7 +674,6 @@ async function tabelleFraktionen() {
     col('style', 'Spielstil', 'long', 'So beschreibt das Spiel die Spielweise.', false),
     col('desc', 'Beschreibung', 'long', 'Der Hintergrundtext, den Spieler im Spiel lesen.', false),
     col('hp', 'Leben-Bonus', 'num', 'So viel mehr Leben haben alle eigenen Einheiten.', false, '%'),
-    col('range', 'Reichweiten-Bonus', 'num', 'So viel weiter schießen alle eigenen Einheiten (nicht die fest gebauten Stellungen).', true),
     col('startWorkers', 'Arbeiter zu Beginn', 'num', 'So viele Arbeiter hat man, ohne einen zu kaufen.', true),
     col('workers', 'Arbeiter kaufbar', 'yn', 'Ob man Arbeiter einstellen kann, die Geld oder Öl bringen.', false),
     col('workerStep', 'Aufpreis je weiterem Arbeiter', 'num', 'Um so viel wird jeder weitere gekaufte Arbeiter teurer.', false, '%'),
@@ -718,7 +716,7 @@ async function tabelleFraktionen() {
       c: {
         name: F.de.name, tag: F.de.tag, diff: fac.DIFF_TXT.de[lore.diff] || 'ungeprüft',
         style: cut >= 0 ? text.slice(cut + 'Spielstil: '.length) : 'ungeprüft', desc: cut >= 0 ? text.slice(0, cut).trim() : text,
-        hp: pct(m.hp), range: m.range, startWorkers: m.startWorkers, workers: m.noWorkers ? 'nein' : 'ja',
+        hp: pct(m.hp), startWorkers: m.startWorkers, workers: m.noWorkers ? 'nein' : 'ja',
         workerStep: m.noWorkers ? null : Math.round(((m.workerStep || RT.workerStep) - 1) * 1000) / 10,
         workerPay: m.noWorkers || m.noIncome ? 0 : RT.workerPay, workerOil: Math.round(m.workerOil * 100),
         baseIncome: m.noIncome ? 0 : RT.income + m.income, extraIncome: m.income,
@@ -886,7 +884,7 @@ function layout(t, { icon, show = [], only, ...extra }) {
 }
 // Fraktionen stehen nebeneinander; die Eigenschaften darunter in diesen Gruppen.
 const SECTIONS = {
-  Auftreten: ['tag', 'diff'], Kampf: ['hp', 'range', 'unitCount', 'units'],
+  Auftreten: ['tag', 'diff'], Kampf: ['hp', 'unitCount', 'units'],
   'Arbeiter und Geld': ['startWorkers', 'workers', 'workerStep', 'workerPay', 'workerOil', 'baseIncome', 'extraIncome'],
   'Öl und Rohstoffe': ['oilStart', 'oilMax', 'oilMoney', 'oilSell', 'chips', 'chipMul', 'resource'],
   'Bauen und Forschung': ['nuke', 'worksPrice', 'buildings', 'research', 'researchSum'],
@@ -906,7 +904,6 @@ const SPECS = [
 const general = [];
 { const findings = general;
 findings.push({ id: 'kamera', cls: 'Fehler', text: `Die vier Kamera-Knöpfe unter der Minikarte (Normal, Analyse, Action, Kino) lassen sich nicht anklicken. (Stand vom ${HAND_DATE})`, checked: `Stand vom ${HAND_DATE}: im Browser gemessen, seither nicht wiederholt.`, code: ['Commit 3528e777: #mini liegt in #hud mit pointer-events:none'], go: null });
-findings.push({ id: 'sound', cls: 'Prüfen', text: `Die Seite /sound-page.html ist auf der Live-Seite für jeden erreichbar, obwohl sie nur für die Staging-Seite gedacht ist. (Stand vom ${HAND_DATE})`, checked: `Stand vom ${FIXED_DATE}; die Server-Einstellung wird nicht mit der Seite ausgeliefert.`, code: ['wrangler.jsonc: run_worker_first enthält die Seite nicht'], go: null });
 }
 const tables = [];
 for (const [id, title, icon, make] of SPECS) {

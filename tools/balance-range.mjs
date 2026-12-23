@@ -1,3 +1,4 @@
+// HISTORISCH (vor V627): seit der Bonus in den Grundwerten steckt, sind die Werte unten ein Zuschlag obendrauf.
 // Freedom-Reichweitenbonus 100 / 50 / 0 und Schaden der Guerillero-Linie x1 / 0,75 / 0,5 im Armee-Kampf (nur Rechnung). Aufruf: node tools/balance-range.mjs  ->  docs/balance/data/reichweite.json
 import { Worker, isMainThread } from "node:worker_threads"
 import { cpus } from "node:os"

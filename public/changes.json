@@ -6,7 +6,7 @@
       "id": "tunnel-schluessel-632",
       "status": "test",
       "stufe": "klein",
-      "version": 632,
+      "version": 633,
       "created": "2026-12-23T23:59:58+01:00",
       "updated": "2026-12-23T23:59:58+01:00",
       "theme": "Oberfläche",
@@ -23,7 +23,7 @@
       "id": "familia-karten-632",
       "status": "test",
       "stufe": "klein",
-      "version": 632,
+      "version": 633,
       "created": "2026-12-23T23:59:58+01:00",
       "updated": "2026-12-23T23:59:58+01:00",
       "theme": "Grafik",
@@ -35,6 +35,26 @@
       "details": [
         "18 Bilder neu gerendert. Strand, Farben und Palmen von der KI gewählt. Das Bild des Hauptgebäudes blieb (die Hacienda ist dort das Motiv), ebenso die Fraktionswahl."
       ]
+    },
+    {
+      "id": "nv-grundreichweite-627",
+      "status": "test",
+      "stufe": "mittel",
+      "version": 632,
+      "created": "2026-12-23T11:00:00+01:00",
+      "updated": "2026-12-23T11:00:00+01:00",
+      "theme": "Balance",
+      "icon": "🎯",
+      "title": "Nunca Voltar: Reichweite in den Grundwerten, Heckenschütze 50 Schaden",
+      "what": "Die +100 Reichweite sind kein Zuschlag mehr, sondern stehen in den Werten der zehn Einheiten; im Spiel reichen sie so weit wie vorher. Der Heckenschütze macht 50 statt 60 Schaden.",
+      "try": "Als Nunca Voltar spielen: Fraktionswahl ohne „+100 Reichweite“, Karte Heckenschütze 50 Schaden und 1.200 Reichweite, Scharfschützen-Schule nennt 1.200 → 1.300.",
+      "why": "Ben 23.12.2026: ein Zuschlag für alle eigenen Einheiten verwirrt; jede Fraktion hat ihr eigenes Einheiten-Set.",
+      "details": [
+        "Folgen: Schussweite, Befestigungen und andere Fraktionen bleiben gleich. Guerillero, Berittener, Tunnelgräber, Molotow, Panzerfaust, Technical und DIY-Helikopter klären den Nebel etwas weiter auf (Sicht rechnete bisher ohne den Zuschlag). Das Wiki zeigt jetzt die wirksamen Reichweiten.",
+        "Geprüft: Reichweite aller Fraktionen, Einheiten, Forschungen und Dächer vorher und nachher gleich; ohne Fraktion (nur Tutorial, Tests) reicht das Technical 100 weiter.",
+        "Heckenschütze: 33 statt 40 Schaden je Sekunde (mit Forschung 40 statt 48)."
+      ],
+      "commits": []
     },
     {
       "id": "daria-kaufbar-631",

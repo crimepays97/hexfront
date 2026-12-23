@@ -74,7 +74,7 @@ describe("Freedom Fighters", () => {
     expect(cardPrice("rsn")).toBe(110_000);
     expect(TIER.rsn).toBe(2); // Bene 23.12.2026: all three snipers are tier II
     expect(UNIT_FACTION.rsn).toBe("freedom");
-    expect(WEAPONS.rsn.d).toBe(60);
+    expect(WEAPONS.rsn.d).toBe(50); // Ben 23.12.2026
     expect(WEAPONS.rsn.cd).toBe(1.5);
     const b = world();
     expect(rtApply(b, 0, { type: "queue", key: "rsn", d: 1 })).toBeNull();
