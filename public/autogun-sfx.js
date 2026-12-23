@@ -5,7 +5,8 @@
 // The bursts (Sicario, Elite soldier): four short shots, then the last shot of the recorded burst with its whole ring, played for the last round of a burst.
 const KITS = { sic: { file: '/audio/sic-burst.wav', n: 4, slot: 0.09, tail: 0.45 }, eli: { file: '/audio/eli-burst.wav', n: 4, slot: 0.09, tail: 0.45 } };
 const gunLoop = (file, period, tail = 0.5) => ({ file, intro: 0, loop: 16 * period, tail, period, hold: period + 0.09 });
-const LOOPS = { apc: gunLoop('/audio/apc-loop.wav', 6.5 / 60), tec: gunLoop('/audio/tec-loop.wav', 5.5 / 60), btr: gunLoop('/audio/btr-loop.wav', 8 / 60), vosmg: gunLoop('/audio/vos-loop.wav', 0.1),
+// uzi: the Hoodlum and the men on the Narco-Pickup (Bene 23.12.2026, his new recording); three groups of them are heard at once
+const LOOPS = { uzi: { ...gunLoop('/audio/uzi-loop.wav', 0.065, 0.55), max: 3 }, apc: gunLoop('/audio/apc-loop.wav', 6.5 / 60), tec: gunLoop('/audio/tec-loop.wav', 5.5 / 60), btr: gunLoop('/audio/btr-loop.wav', 8 / 60), vosmg: gunLoop('/audio/vos-loop.wav', 0.1),
   hmr: gunLoop('/audio/humr-loop.wav', 0.125), tgr: gunLoop('/audio/tigr-loop.wav', 7 / 60, 0.16), dhe: { file: '/audio/dhe-loop.wav', intro: 0, loop: 2.39084, tail: 0.7, hold: 0.14 },
   flob: { file: '/audio/flame-lob.wav', intro: 0.45, loop: 3.8, tail: 1, hold: 0.28 }, fsco: { file: '/audio/flame-sco.wav', intro: 0.45, loop: 4.4, tail: 0.95, hold: 0.28 } };
 const VOICE_R = 400, MAX = 2; // voices per kind
@@ -60,7 +61,7 @@ export function loopFire(ac, dest, key, x, y, gain, pan) {
     mine++; if (!old || o.last < old.last) old = o;
     const d = Math.hypot(o.x - x, o.y - y); if (d < best) { best = d; v = o; }
   }
-  if (!v && mine >= MAX) v = old;
+  if (!v && mine >= (L.max ?? MAX)) v = old;
   if (!v) {
     const src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
     src.buffer = buf; src.loop = true; src.loopStart = L.intro; src.loopEnd = L.intro + L.loop;

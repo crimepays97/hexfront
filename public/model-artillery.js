@@ -9,6 +9,7 @@ import { parts, PAL, styleOf, noShadow } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { flinchAt } from './tank-recoil.js';
 import { addFortLevel } from './model-fortlv.js';
+import { howitzerUp, shellScale } from './model-fort-howitzer.js';
 
 const PIV = [1.5, 8.6]; // the trunnion: x and height
 export const LV_SCALE = [1, 1, 1.18, 1.36]; // size of the ground emplacement by research level (1..3)
@@ -70,14 +71,17 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
   // ---- the barrel: breech block, a thick and a thin length, the band in the team colour, a double-baffle muzzle brake ----
   const bg = new THREE.Group();
   tg.add(bg);
-  const r = parts(S, -1);
-  r.tube(A(-4.8), A(-0.2), 2.55, 2.55, PAL.GUN, 6); r.tube(A(-5.6), A(-4.8), 1.5, 1.7, PAL.STEEL, 8);
-  r.tube(A(-0.2), A(12), 1.9, 1.7, camo ? sh.T : BODY, 8); r.tube(A(12), A(27), 1.45, 1.25, BODY, 8);
-  r.tube(A(14), A(15.8), 1.56, 1.52, sh.C, 8);
-  r.tube(A(27), A(31), 1.95, 1.95, PAL.GUN, 8);
-  for (const s0 of [27.7, 29.4]) r.tube(A(s0), A(s0 + 0.7), 2.35, 2.35, PAL.BLACK, 8);
-  r.tube(A(31), A(31.12), 1.05, 1.05, PAL.BLACK, 8);
-  r.flush(bg, mat);
+  const r = parts(S, -1), up = parts(S, -1);
+  if (lv > 1) howitzerUp('aegis', lv, { r, t: up, sh, A, BODY, BODY_D, BODY_L }); // level 2 and 3: a longer, heavier gun (model-fort-howitzer.js)
+  else {
+    r.tube(A(-4.8), A(-0.2), 2.55, 2.55, PAL.GUN, 6); r.tube(A(-5.6), A(-4.8), 1.5, 1.7, PAL.STEEL, 8);
+    r.tube(A(-0.2), A(12), 1.9, 1.7, camo ? sh.T : BODY, 8); r.tube(A(12), A(27), 1.45, 1.25, BODY, 8);
+    r.tube(A(14), A(15.8), 1.56, 1.52, sh.C, 8);
+    r.tube(A(27), A(31), 1.95, 1.95, PAL.GUN, 8);
+    for (const s0 of [27.7, 29.4]) r.tube(A(s0), A(s0 + 0.7), 2.35, 2.35, PAL.BLACK, 8);
+    r.tube(A(31), A(31.12), 1.05, 1.05, PAL.BLACK, 8);
+  }
+  r.flush(bg, mat); up.flush(tg, mat);
 
   // ---- the crew (they turn with the gun) ----
   const man = (x, y, ang, z, grip) => {
@@ -94,6 +98,7 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
   const round = new THREE.Group(), rc = parts(S);
   rc.shell([-3.4, 0, 0], [1, 0, 0], PAL.OLIVE_D, sh.C, 0.9, 7.4);
   rc.flush(round, mat);
+  round.scale.setScalar(shellScale(lv));
   round.position.set(3.4 * S, (8.4 + drop) * S, 0); round.rotation.y = Math.PI / 2;
   loader.lean.add(round);
 
@@ -111,5 +116,5 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
     for (const c of [...g.children]) w.add(c);
     w.scale.setScalar(f); g.add(w);
   }
-  return { tg, bg, ec, es, piv: [(PIV[0] + 1) * S, PIV[1] * S], pose, crew: [layer.d, loader.d] };
+  return { tg, bg, ec, es, piv: [(PIV[0] + 1) * S, PIV[1] * S], pose, crew: [layer.d, loader.d], variant: lv > 1 ? 'tf' + lv : undefined };
 }

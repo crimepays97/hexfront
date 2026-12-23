@@ -432,6 +432,17 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Flugzeuge fliegen doppelt so hoch wie früher, Helikopter nicht** (Bene, gilt für jedes künftige Flugzeug): jede Lufteinheit außerhalb von `HELIS` hebt `render3d.js` mit `planeLift` an; was an einem Flugzeug gezeichnet wird (Bomben, Raketen, Balken, Klick, Treffer, Wrack), fragt `plane-height.js` (`planeZ`, `planeNear`), nie eine feste Höhe. Jet: `STRIKE.height` 960, Gunship: `HEIGHT` 1300 in `gunship-fx.js`. Test `test/plane-height.test.ts`.
 - **Cobra Reichweite 1000** (vorher 750; ersetzt die Angabe bei V573). Gemessen und offen auf der Karte `cobra-reichweite-637`. Der Duell-Simulator führt `recycling` nicht mehr in `NO_EFFECT` (mehr Schrott im Wrack hält Rebellen länger dort).
 
+## Uzi im Takt, DARIA-2-Klang, Geschütze, Ringe, Vorführraum (Bene 23.12.2026, V639; gilt vor älteren Angaben)
+
+- **Uzi:** `cd` 0,065 (Takt der Aufnahme), 3,25 Schaden (Hoodlum, Narco-Pickup, Wache). `exact: 1` in `fire`/`narGuns`: 65 ms ist keine ganze Zahl an Ticks, der Überhang wird von der nächsten Pause abgezogen. Ton: `uzi-loop.wav` über `loopFire` (ersetzt `uzi-sfx.js` und `uzi-loop.m4a`); ändert sich der `cd`, die Schleife neu bauen.
+- **Geprüfte Fälle** (Test `test/uzi-rate.test.ts`, `test/narco.test.ts`): (1) Forschung DIY bringt trotz Tick-Raster +20 %; (2) gegen Panzerung ab 5 jetzt 15 statt 10 Schaden je Sekunde (Mindestschaden 1, offen auf der Karte); (3) Pickup mit Sicarios unverändert 15 alle 0,25 s.
+- **Reichweiten:** K2-Volga 2500 (Sicht endet bei `SIGHT_MAX` 2400), Scorcher 700.
+- **DARIA-2:** `daria-sfx.js`, `daria.mp3` (bis 2,3 s Flug, danach Explosion), Schlüssel `darf`/`darx`; die Ereignisse `rkt`/`rkthit` tragen `cruise`.
+- **Artillerie Stufe 2/3:** `model-fort-howitzer.js`, je Fraktion und Stufe ein eigenes, größeres Geschütz mit eigener `variant`. Entwürfe von der KI.
+- **Keine Ringe** am Boden für Explosionen und Flächenschaden (Grafikstil; ersetzt die Regel vom 19.12. zum roten Splash-Ring). Nicht wieder einbauen. Mündungsringe und die EMP-Zone bleiben.
+- **Vorführraum** unter der Menüleiste (`menu-bar.css`), blendet 0,2 s; Einheiten werden zwischen zwei Ticks gezeichnet (`u.lag`), Helikopter rucken dort nicht beim Schuss (`u.calm`). Schließen ist ein X oben links; keine Hinweiszeile zur Bedienung (Bene).
+- **Raketen aus dem Modell:** fliegt die Rakete des Fahrzeugs (`lift` in `rocket-fx.js`), darf nie zusätzlich eine gemalte aus dem Vorrat starten (war seit V630 so). Die Babushka-Rakete rutscht erst ihre Schiene hoch (`rocketRun` im Modell).
+
 ## Hauptmenü ohne Titel in der Mitte (Bene 23.12.2026, V638)
 
 - Der große Titel beim ersten Laden je Sitzung (`.st-h`, „Winning Son Studios presents“) ist entfernt, samt Stilen; er ersetzt die Angaben dazu bei V546 und V592. Der einzige Schriftzug ist `.mb-brand` über der Fußleiste; nicht wieder einbauen.

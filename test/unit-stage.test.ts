@@ -61,4 +61,17 @@ describe("tactical strikes in the show room (Bene 22.12.2026)", () => {
     }
     SHOW.start("ak"); expect(SHOW.frame).toBeNull(); SHOW.stop();
   }, 20000);
+  // Bene 23.12.2026: the camera shook with the fliers. The simulation takes 60 steps a second, a 144 Hz screen draws between them
+  it("a flying unit is drawn moving evenly, whatever the picture rate", () => {
+    SHOW.start("bmb"); const at = () => ({ x: SHOW.me.x + (SHOW.me.lag?.x ?? 0), y: SHOW.me.y + (SHOW.me.lag?.y ?? 0) });
+    for (let i = 0; i < 144; i++) SHOW.step(1 / 144);
+    let p = at(); const d: number[] = [];
+    for (let i = 0; i < 72; i++) { SHOW.step(1 / 144); const q = at(); d.push(Math.hypot(q.x - p.x, q.y - p.y)); p = q; }
+    expect(Math.min(...d)).toBeGreaterThan(1); expect(Math.max(...d) / Math.min(...d)).toBeLessThan(1.2); // stepped it would be 0 or 5.8
+    SHOW.stop();
+  });
+  it("a helicopter in the show room is not jolted by its own shots", () => {
+    for (const k of ["dro", "vos", "hal", "dhe"]) { SHOW.start(k); expect(SHOW.me.calm, k).toBe(true); }
+    SHOW.start("mini"); expect(SHOW.me.calm).toBeFalsy(); SHOW.stop();
+  });
 });

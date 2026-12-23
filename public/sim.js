@@ -83,11 +83,11 @@ export const UNITS = {
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
   // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
   // between `min` and `r`, and drives on only with the missile laid down again. Full damage within `inner`, falling to `edge` x d at `splash`.
-  vol: { fuel: 15, c: 1_170_000, hp: 900, d: 1000, r: 2100, min: 750, s: 40, cd: 12, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 600, inner: 200, edge: 0.4, z: 40, back: 50 } },
+  vol: { fuel: 15, c: 1_170_000, hp: 900, d: 1000, r: 2500, min: 750, s: 40, cd: 12, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 600, inner: 200, edge: 0.4, z: 40, back: 50 } },
   // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
   // Narco-Pickup (tier II, Cartel, Bene 18.12.2026): a white double-cab pickup that drives like the Technical (drift into the fight, `drive`), only with three guns: the passenger (the main weapon: Hoodlum's Uzi, range 650)
   // fires at its target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
-  nar: { fuel: 0.4, c: 300_000, hp: 750, d: 5, r: 650, s: 110, cd: 0.1, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
+  nar: { fuel: 0.4, c: 300_000, hp: 750, d: 3.25, r: 650, s: 110, cd: 0.065, exact: 1, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
   // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 2000 HP (Ben 19.12.2026, was 5000: more than any tier IV unit has, and nobody has that much damage output), shoots nothing; enemies treat it like any enemy emplacement that is to be destroyed: the nearest target counts, and the house walls do not shield it (`shelter`, Bene 19.12.2026; before it was the last target and shut behind its own house). Boss dead when it falls.
   bun: { c: 0, hp: 2000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, armor: 1, noAir: 1 },
@@ -198,7 +198,8 @@ export const WEAPONS = {
   // normal Guerillero (`gue`: 100 HP, speed 65), see MOUNT. Rides at 110.
   gur: { c: 50000, make: 15000, d: 30, r: 800, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
   grb: { c: 5000, make: 1500, d: 5, r: 600, cd: 0.3, bs: 2109, spread: 0.13, s: 65, hp: 100, noAir: 1 }, // the Rebels' tunnel digger: a pistol with the Hoodlum's range, walks like the assault trooper
-  uzi: { c: 5000, make: 1500, d: 5, r: 600, cd: 0.1, bs: 2109, spread: 0.13, s: 75, hp: 80, noAir: 1 },
+  // Bene 23.12.2026: the rate of his new recording, 65 ms a shot, damage with it (50 a second as before). `exact`: see fire()
+  uzi: { c: 5000, make: 1500, d: 3.25, r: 600, cd: 0.065, exact: 1, bs: 2109, spread: 0.13, s: 75, hp: 80, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   // The Rebels' Panzerfaust (tier II): the Javelin's rocket (dives on vehicles, emplacements and helicopters) with 250 damage and 900 range (Ben 22.12.2026: 300 before).
   rkt: { flat: 1, c: 195000, make: 57000, d: 250, r: 1000, cd: 8, s: 50, hp: 80, jav: 1, core: 35, blast: 100, edge: 0.6 }, // shoots at everything; the burst works like the Grenadier's, only bigger and with the full 250
@@ -219,7 +220,7 @@ export const WEAPONS = {
   snk: { c: 110000, make: 33000, d: 170, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Krasny Vektor's Ochotnik: a little more damage than the sniper
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
-  flame: { c: 40000, make: 33000, d: 5, r: 600, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.5 }, // burn: oil per second, only while he shoots
+  flame: { c: 40000, make: 33000, d: 5, r: 700, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.5 }, // burn: oil per second, only while he shoots
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -435,7 +436,7 @@ const RCACHE = new WeakMap();
 export const cacheSizes = () => ({ speedy: SPEEDY.size, sol: SOL_STATS.size, fort: FORTY.size });
 const WALZE_UP = ["walze", { sm: 1.1 }], VOLK_UP = ["volk", { sm: 1.1 }];
 const RSTAT = {
-  ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]], nar: [["killer", { dm: 3, cdm: 2.5, r: 100 }]],
+  ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]], nar: [["killer", { set: { d: 15, cd: 0.25 }, r: 100 }]],
   jav: [["javblock", { dm: 1.25, r: 150 }]], zar: [WALZE_UP], btr: [WALZE_UP],
   lob: [["thermo", { set: { splash: 0.8, blast: 130 } }], WALZE_UP], bab: [WALZE_UP], smu: [["fracht", { s: 10 }]],
   rsn: [["schule", { r: 100, dm: 1.2 }]], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
@@ -1138,7 +1139,9 @@ function fire(b, u, e, dist, ev) {
   u.fa = b.tick; // the tick of his last shot (camouflage)
   if (d.scud || d.cruise) return; // the K2-Volga and DARIA-2 fire in their own steps, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
-  u.cd = d.cd;
+  // `exact`: 65 ms is no whole number of 1/60 steps. What the last pause ran over is taken off the next one, so the rate is met to the tick on
+  // average (and faster research still shows). Only while he keeps firing; after a break the full pause runs.
+  u.cd = d.exact ? d.cd + (u.cd > -1.5 * DT ? u.cd : 0) : d.cd;
   if (d.half) { u.hx = u.hx ? 0 : 1; if (u.hx) u.cd -= DT; } // half a tick in the cooldown: 7 and 8 ticks in turn
   if (u.t === "mini" || u.t === "dhe" || u.t === "vos") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): DIY heli and Vostok: exactly every 3rd tick, 20 rounds a second; the Mosquito (cd 1/15) every 4th, 15 a second
   if (d.salvo) { u.sv = (u.sv || d.salvo) - 1; if (u.sv > 0) u.cd = d.gap; } // rounds of a salvo come quickly, the pause after the last
@@ -1586,7 +1589,7 @@ export const AIRFIELD = {
 export const airPlace = (b, player, p) => ({ x: (player & 1) === 0 ? -p.back : b.w + p.back, y: (b.ch ?? H) / 2 + ((player & 1) === 0 ? 1 : -1) * laneSide(player, p.side, b.duo) }); // the airfield of this player
 /** The side guns of the BTR: damage, range, rate of fire and half the angle each side covers (90 degrees in all). */
 /** The Narco-Pickup's two bed gunners: each covers his side (100 degrees from `from` 40 to 140) and goes on round to the rear (to 180); Uzi shots. */
-export const NAR = { pass: 110, gas: 1.6, accel: 240, past: 260, outT: 2, grace: 1.5,  d: 5, r: 650, cd: 0.1, from: (40 * PI) / 180, out: 14 };
+export const NAR = { pass: 110, gas: 1.6, accel: 240, past: 260, outT: 2, grace: 1.5,  d: 3.25, r: 650, cd: 0.065, from: (40 * PI) / 180, out: 14 };
 export const NARK = { ...NAR, d: 15, r: 750, cd: 0.25 }; // the gunners of the pickup with the research 'killer' (Sicarios: 15 damage every 0.25 s, range 750)
 export const BTR = { side: { d: 10, r: 700, cd: 0.15, half: PI / 4, out: 17 } };
 /** One gun per side, each on the nearest enemy on the ground inside its own arc; it never turns or stops the carrier. */
@@ -1621,8 +1624,9 @@ function narGuns(b, u, dt, ev) {
   u.sg ??= [0, 0];
   u.na ??= [undefined, undefined];
   for (let k = 0; k < 2; k++) {
-    u.sg[k] = Math.max(0, u.sg[k] - dt);
+    u.sg[k] -= dt;
     if (u.sg[k] > 1e-9) continue;
+    const over = u.sg[k] > -1.5 * DT ? u.sg[k] : 0; // the rate to the tick on average, as in fire()
     // 360 degrees (Bene 18.12.2026): each gunner picks his own target, independent of the other: he keeps his target while it is in range and in sight,
     // and otherwise takes the nearest one the other does not shoot at (with only one foe both shoot it)
     u.nt ??= [undefined, undefined];
@@ -1642,7 +1646,7 @@ function narGuns(b, u, dt, ev) {
       }
     }
     u.nt[k] = foe ? foe.id : undefined;
-    u.sg[k] = S.cd - DT / 2;
+    u.sg[k] = S.cd + over;
     if (!foe) { u.na[k] = undefined; continue; }
     const an = datan2(foe.y - u.y, foe.x - u.x), x = u.x + dcos(an) * S.out, y = u.y + dsin(an) * S.out, BS = 2109;
     u.na[k] = an;
@@ -1835,7 +1839,7 @@ function cruiseStep(b, u, d, dt, ev) {
     if (u.er >= 1 && !(u.cd > 0)) {
       const a = u.a ?? (u.team === 1 ? PI : 0), x0 = u.x - dcos(a) * M.back, y0 = u.y - dsin(a) * M.back, T = Math.max(0.2, dist / M.speed);
       u.cd = d.cd;
-      (b.rockets ??= []).push({ x1: e.x, y1: e.y, tg: e.id, t: 0, T, dm: d.d, splash: M.splash, inner: M.inner, edge: M.edge, all: 1, team: u.team, src: u.id });
+      (b.rockets ??= []).push({ x1: e.x, y1: e.y, tg: e.id, t: 0, T, dm: d.d, splash: M.splash, inner: M.inner, edge: M.edge, all: 1, cruise: 1, team: u.team, src: u.id });
       ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: M.z, z1: UNITS[e.t].air ? UNITS.vos.pods.z : 6, T, cruise: 1, team: u.team, src: u.id });
       if (--u.ms <= 0) { u.load = u.loadT = M.load; delete u.tg; }
     }
@@ -1852,7 +1856,7 @@ function moveRockets(b, dt, ev) {
     if (s.t < s.T) continue;
     s.done = 1;
     if (s.tg !== undefined) { const f = b.units.find((o) => o.id === s.tg); if (f && !f.dead) { s.x1 = f.x; s.y1 = f.y; } } // a rocket of the Vostok-7 lands where its target is now
-    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big, nuke: s.nuke, bab: s.bab, pod: s.pod });
+    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big, nuke: s.nuke, bab: s.bab, pod: s.pod, cruise: s.cruise });
     if (s.nuke) (b.fallout ??= []).push({ id: b.nid++, team: s.team, x: s.x1, y: s.y1, r: s.splash, tick: b.tick });
     cityBlast(b, s.x1, s.y1, s.splash, s.dm, ev);
     for (const o of b.units) {

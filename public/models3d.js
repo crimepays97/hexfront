@@ -485,7 +485,7 @@ export function poseUnit(m, u, t) {
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
   const kv = d.legs ? 0 : { tec: 0.15, mini: 0.45, dro: 0.4, vos: 0.3, hal: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7 }[u.t] || 0;
-  if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
+  if (kv && u.rc && !u.calm) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (u.t === 'mor' && d.piv) poseGun(m, d, u, UNITS.mor.cd, S, PERF.on); // the howitzer (tank-recoil.js)
   if (RECOIL[u.t] && d.piv) poseRecoil(m, d, u, UNITS[u.t].cd, S, sc, PERF.on); // the tanks: barrel, hull and empty case (tank-recoil.js)
   if (d.rg) d.rg.rotation.y = -t / 35;

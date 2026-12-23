@@ -123,5 +123,5 @@ export function buildBabushka({ g, mat, S, sh }) {
 
   const pose = (u, time, m) => { rockets.count = loadedRockets(u); if (!PERF.on) wheels.roll((m && m.dist) || 0); };
   // the rocket that flies is a copy of one of these (rocket-fx.js): its shape, the way its nose points and how far the nozzle is behind its middle
-  return { bg: new THREE.Group(), rockets, rocketSrc: src, rocketAxis: new THREE.Vector3(1, SLOPE, 0).normalize(), rocketTail: 13.2 * S, ec: 1, es: 0, pose };
+  return { bg: new THREE.Group(), rockets, rocketSrc: src, rocketAxis: new THREE.Vector3(1, SLOPE, 0).normalize(), rocketTail: 13.2 * S, rocketRun: (34 - -34 + 13.2) * Math.hypot(1, SLOPE) * S, ec: 1, es: 0, pose };
 }

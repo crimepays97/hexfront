@@ -192,7 +192,8 @@ const DESC = {
 };
 
 const HITS_ICON = { ground: 'ground', air: 'air', veh: 'veh', vehair: 'veh', both: 'ground' };
-const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
+// pauses under 0.1 s with three places: the Hoodlum's 0.065 s would read 0.07, with research 0.05
+const fmt = (v, lang) => { const k = v && Math.abs(v) < 0.1 ? 1000 : 100; return (Math.round(v * k) / k).toLocaleString(lang === 'de' ? 'de' : 'en', { maximumFractionDigits: 3 }); };
 
 /** Inner HTML of the pop; '' for an unknown card. */
 /** iconsOnly: the rows with a symbol show the symbol alone (its name appears on hover, stat-icons.js); only for windows the mouse can reach. */

@@ -516,13 +516,10 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     debris(g, Math.round(7 * k), 170 * k, 240, [0.28, 0.24, 0.19], 3.2);
     for (let j = 0; j < 8 * k; j++) { const a = rnd() * 6.283, v = 40 + rnd() * 120; emit({ x: g.x, y: g.y, z: g.z, vx: Math.cos(a) * v, vy: 30 + rnd() * 110, vz: Math.sin(a) * v, g: 160, dr: 1.6, life: 0.9 + rnd() * 0.8, s0: 10 * k, s1: (34 + 22 * rnd()) * k, vr: rnd() - 0.5, c: DUST, a: 0.5, in: 0.04, pw: 1.4, cell: CELL.dust }); } // earth thrown up
     for (let j = 0; j < 5 * k; j++) emit({ x: p.x + (rnd() - 0.5) * 16 * WS, y: p.y + rnd() * 10 * WS, z: p.z + (rnd() - 0.5) * 16 * WS, vx: (rnd() - 0.5) * 16 + 9, vy: 22 + rnd() * 26, vz: (rnd() - 0.5) * 16, dr: 0.6, life: 1.8 + rnd() * 1.6, s0: 14 * k, s1: (44 + 24 * rnd()) * k, vr: (rnd() - 0.5) * 0.6, c: [0.25, 0.23, 0.21], c1: [0.5, 0.48, 0.45], a: 0.55, in: 0.12, pw: 1.5, cell: CELL.smoke }); // the dark smoke that stays
-    groundRing(g, 14 * k, 120 * k, 0.55, DUST, 0.4);
     emit({ x: g.x, y: 1.3 * WS, z: g.z, life: 0.5, s0: 90 * k, s1: 120 * k, c: [1, 0.6, 0.25], a: 0.4, add: true, cell: CELL.soft, mode: 2 }); // light on the ground
-    // second stage (Ben 16.12.: explosions could look better): a fireball that climbs and cools into dark smoke, a smoke column, shock rings, slag in arcs
+    // second stage (Ben 16.12.: explosions could look better): a fireball that climbs and cools into dark smoke, a smoke column, slag in arcs
     for (let j = 0, n = Math.round(6 * k); j < n; j++) { const a = rnd() * 6.283, r = rnd() * 9 * k, h = j / Math.max(1, n - 1); emit({ x: p.x + Math.cos(a) * r * WS, y: p.y + (1 + h * 7) * WS * k, z: p.z + Math.sin(a) * r * WS, vx: Math.cos(a) * 12, vy: 45 + 70 * h * k + rnd() * 30, vz: Math.sin(a) * 12, dr: 1.2, life: 0.5 + rnd() * 0.5 + 0.2 * h, s0: (14 + 6 * h) * k, s1: (40 + 28 * rnd()) * k, c: [1, 0.8, 0.4], c1: [0.5, 0.1, 0.03], a: 0.85, add: true, cell: CELL.puff, in: 0.03 }); }
     for (let j = 0, n = Math.round(7 * k); j < n; j++) { const a = rnd() * 6.283, r = rnd() * 6 * k; emit({ x: p.x + Math.cos(a) * r * WS, y: p.y + (2 + rnd() * 8) * WS * k, z: p.z + Math.sin(a) * r * WS, vx: Math.cos(a) * (6 + 10 * rnd()), vy: 38 + rnd() * 60, vz: Math.sin(a) * (6 + 10 * rnd()), dr: 0.55, life: 2.4 + rnd() * 1.8, s0: 12 * k, s1: (38 + 30 * rnd()) * k, vr: (rnd() - 0.5) * 0.8, c: [0.2, 0.19, 0.18], a: 0.5, in: 0.15, cell: CELL.smoke }); }
-    groundRing(g, 8 * k, 190 * k, 0.4, [1, 0.93, 0.78], 0.5);
-    groundRing(g, 20 * k, 125 * k, 0.95, DUST, 0.3);
     sparks(p, Math.round(10 * k), 250 * k, 380, 1.2);
   }
   api.burst = burst; api.real = realFx; // real

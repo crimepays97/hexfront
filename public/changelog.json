@@ -1,6 +1,79 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+  {
+   "v": 639,
+   "date": "2026-12-23",
+   "live": false,
+   "items": [
+    {
+     "k": "fix",
+     "cat": "gfx",
+     "de": "Babushka, K2-Volga: Es fliegt nur noch die echte Rakete, keine zweite daneben.",
+     "en": "Babushka, K2-Volga: only the real rocket flies, no second one beside it."
+    },
+    {
+     "k": "chg",
+     "cat": "gfx",
+     "de": "Babushka: Jede Rakete rutscht ihre Schiene hoch und fliegt von dort ins Ziel.",
+     "en": "Babushka: every rocket slides up its rail and flies from there to the target."
+    },
+    {
+     "k": "chg",
+     "cat": "ui",
+     "de": "Vorführraum: X oben links statt „Schließen“, der Bedienhinweis unten ist weg.",
+     "en": "Show room: an X at the top left instead of “Close”, the controls hint is gone."
+    },
+    {
+     "k": "chg",
+     "cat": "gfx",
+     "de": "Artillerie Stufe 2 und 3: eigene, größere Geschütze je Fraktion.",
+     "en": "Artillery levels 2 and 3: own, bigger guns for every faction."
+    },
+    {
+     "k": "chg",
+     "cat": "units",
+     "de": "Hoodlum: neuer Uzi-Ton, 15 statt 10 Schuss/s, 3,25 statt 5 Schaden (gegen Fahrzeuge stärker).",
+     "en": "Hoodlum: new Uzi sound, 15 not 10 rounds/s, 3.25 not 5 damage (stronger vs vehicles)."
+    },
+    {
+     "k": "chg",
+     "cat": "units",
+     "de": "K2-Volga: Reichweite 2.100 → 2.500.",
+     "en": "K2-Volga: range 2,100 → 2,500."
+    },
+    {
+     "k": "chg",
+     "cat": "units",
+     "de": "Scorcher: Reichweite 600 → 700.",
+     "en": "Scorcher: range 600 → 700."
+    },
+    {
+     "k": "new",
+     "cat": "sound",
+     "de": "DARIA-2: eigene Geräusche für den Flug der Raketen und ihre Explosion.",
+     "en": "DARIA-2: own sounds for the missiles’ flight and their explosion."
+    },
+    {
+     "k": "chg",
+     "cat": "gfx",
+     "de": "Keine farbigen Ringe mehr am Boden bei Explosionen und Flächenschaden.",
+     "en": "No more coloured rings on the ground for explosions and splash damage."
+    },
+    {
+     "k": "chg",
+     "cat": "ui",
+     "de": "Vorführraum: hängt unter der Menüleiste und blendet weich ein und aus.",
+     "en": "Show room: sits below the menu bar and fades in and out."
+    },
+    {
+     "k": "fix",
+     "cat": "ui",
+     "de": "Vorführraum: Bei fliegenden Einheiten zittert die Kamera nicht mehr.",
+     "en": "Show room: the camera no longer jitters with flying units."
+    }
+   ]
+  },
     {"v":638,"date":"2026-12-23","live":false,"items":[{"k":"fix","cat":"ui","de":"Hauptmenü: Der alte Schriftzug in der Bildmitte beim ersten Laden ist weg.","en":"Main menu: the old title in the middle of the screen on the first load is gone."}]},
     {"v":637,"date":"2026-12-23","live":false,"items":[{"k":"chg","cat":"gfx","de":"Cobra und Vostok-7 neu modelliert, mit viel mehr Details (Armeegrün und Schwarz wie bisher).","en":"Cobra and Vostok-7 remodelled with far more detail (army green and black as before)."},{"k":"chg","cat":"gfx","de":"Helikopter driften und schwenken immer leicht, auch im Stand und im Kampf.","en":"Helicopters always drift and swing a little, also while hovering and fighting."},{"k":"chg","cat":"units","de":"Der Bomber heißt jetzt Nordstar.","en":"The Bomber is now called Nordstar."},{"k":"chg","cat":"gfx","de":"Flugzeuge (Nordstar, Gunship, Jet) fliegen doppelt so hoch, Helikopter wie bisher.","en":"Planes (Nordstar, gunship, jet) fly twice as high, helicopters as before."},{"k":"chg","cat":"units","de":"Cobra: Reichweite 750 → 1.000.","en":"Cobra: range 750 → 1,000."},{"k":"fix","cat":"ui","de":"Duell-Simulator: Recycling wird nicht mehr als wirkungslos angezeigt.","en":"Duel simulator: Recycling is no longer marked as having no effect."}]},
     {"v":636,"date":"2026-12-23","live":false,"items":[{"k":"new","cat":"ui","de":"Wiki: Artillerie, MG-Nest und Panzerabwehr mit Umschalter für Stufe 1 bis 3, Modell und Werte.","en":"Wiki: artillery, MG nest and anti-tank guns with a switch for level 1 to 3, model and numbers."},{"k":"fix","cat":"ui","de":"Wiki: Stellungen zeigen immer das Modell der Fraktion, auch unter „Für alle“ und beim Durchblättern.","en":"Wiki: emplacements always show the faction’s model, also under “For everyone” and when leafing through."}]},

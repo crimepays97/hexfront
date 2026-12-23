@@ -1,6 +1,6 @@
 // bomb-fx.js - the bomber's bomb as it is seen: it falls on a parabola (nose following the flight path, whistling), and where it lands a
-// proper explosion goes off: a white flash, a fireball, a column of black smoke, a pressure ring that runs out to the edge of the damage
-// area (bright at the core radius r1, faint at the outer radius r2), sparks, flying chunks and a skirt of dust.
+// proper explosion goes off: a white flash, a fireball, a column of black smoke (no rings
+// on the ground, Bene 23.12.2026), sparks, flying chunks and a skirt of dust.
 // Looks only: sim.js decides when and where the bomb falls and whom it hurts. Math.random is fine here (not part of the simulation).
 // API: const fx = createBombFx(scene, f2w, flash);  fx.drop(ev, teamHex)  fx.hit(ev)  fx.update(now, slow)  fx.step(dt)  fx.clear()
 //   ev of 'bmbdrop' = { x, y, x1, y1, z0, T, team };  ev of 'bmbhit' = { x, y, r1, r2, team };  flash(x, y, z, colour, intensity, seconds) is optional.
@@ -61,7 +61,7 @@ export function createBombFx(scene, f2w, flash) {
 
   // ---- the explosions ----
   const C = { white: new THREE.Color(0xfff2c8), yel: new THREE.Color(0xffc65a), org: new THREE.Color(0xff7a1c), red: new THREE.Color(0x7a1e08), ember: new THREE.Color(0x7a3a14), dark: new THREE.Color(0x232120), grey: new THREE.Color(0x6a6663), tan: new THREE.Color(0xb59a6e), dust2: new THREE.Color(0x8a7a5e) };
-  const flatGeo = new THREE.PlaneGeometry(2, 2), ringGeoThin = new THREE.RingGeometry(0.93, 1, 72), ringGeoWide = new THREE.RingGeometry(0.84, 1, 72);
+  const flatGeo = new THREE.PlaneGeometry(2, 2);
   function sprite(g, map, additive) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
     s.renderOrder = 31; s.visible = false; g.add(s); return s;
@@ -80,9 +80,9 @@ export function createBombFx(scene, f2w, flash) {
   for (let i = 0; i < HITS; i++) {
     const g = new THREE.Group(); g.visible = false; scene.add(g);
     const h = {
-      g, on: false, t0: 0, r1: 100, r2: 150, x: 0, y: 0, tR1: 0, tR2: 0,
+      g, on: false, t0: 0, r1: 100, x: 0, y: 0,
       flash: sprite(g, fireMap, true), core: [sprite(g, fireMap, true), sprite(g, fireMap, true), sprite(g, fireMap, true)],
-      glow: flatMesh(g, flatGeo, 0xff8a30, 5), wave: flatMesh(g, ringGeoWide, 0xffe9c0, 7), ring1: flatMesh(g, ringGeoThin, 0xffd890, 8), ring2: flatMesh(g, ringGeoThin, 0xff9c50, 8),
+      glow: flatMesh(g, flatGeo, 0xff8a30, 5),
       fire: [], smoke: [], dust: [],
       sparks: pointsOf(g, SPARKS, true, true, 3.2, 0xffffff), chunks: pointsOf(g, CHUNKS, false, false, 5, 0x30261c),
       sv: new Float32Array(SPARKS * 3), sl: new Float32Array(SPARKS), cv: new Float32Array(CHUNKS * 3), cl: new Float32Array(CHUNKS), cs: new Float32Array(CHUNKS),
@@ -94,23 +94,22 @@ export function createBombFx(scene, f2w, flash) {
     hits.push(h);
   }
   function startHit(h, ev) {
-    const R = Math.random, r1 = ev.r1 || 100, r2 = ev.r2 || 150;
+    const R = Math.random, r1 = ev.r1 || 100;
     if (REAL && !PERF.on && realFx.ready) { const q = f2w(ev.x, ev.y, 0); realFx.blast({ x: q.x, y: 0, z: q.z }, Math.min(90, r1 * 0.42)); if (flash) flash(ev.x, ev.y, 60, '#ffb060', 44, 0.85); h.on = false; h.g.visible = false; return; }
-    h.on = true; h.t0 = clk; h.r1 = r1; h.r2 = r2; h.x = ev.x; h.y = ev.y;
+    h.on = true; h.t0 = clk; h.r1 = r1; h.x = ev.x; h.y = ev.y;
     h.g.position.copy(f2w(ev.x, ev.y, 0)); h.g.visible = true;
-    h.tR1 = 0.55 * (1 - Math.sqrt(Math.max(0, 1 - r1 / r2))); h.tR2 = 0.55; // when the pressure wave passes r1 and r2
     for (const f of h.fire) { f.a = R() * 6.283; f.v = 150 + R() * 300; f.up = 40 + R() * 200; f.L = 0.5 + R() * 0.65; f.sz = 0.55 + R() * 0.6; }
     for (const s of h.smoke) { s.a = R() * 6.283; s.d = R() * 0.75; s.H = 90 + R() * R() * 380 + R() * 40; s.r = Math.sqrt(R()); s.sz = 0.8 + R() * 0.45; s.sw = (R() < 0.5 ? -1 : 1) * (0.3 + R() * 0.4); }
     for (const d of h.dust) { d.a = R() * 6.283; d.sz = 0.7 + R() * 0.6; d.ph = R(); d.rr = 0.75 + R() * 0.4; }
     for (let i = 0; i < SPARKS; i++) { const a = R() * 6.283, v = 90 + R() * 430; h.sv[i * 3] = Math.cos(a) * v; h.sv[i * 3 + 1] = 160 + R() * 460; h.sv[i * 3 + 2] = Math.sin(a) * v; h.sl[i] = 0.45 + R() * 1.0; }
     for (let i = 0; i < CHUNKS; i++) { const a = R() * 6.283, v = 70 + R() * 260; h.cv[i * 3] = Math.cos(a) * v; h.cv[i * 3 + 1] = 200 + R() * 380; h.cv[i * 3 + 2] = Math.sin(a) * v; h.cl[i] = 0.6 + R() * 0.7; h.cs[i] = 0.7 + R() * 0.6; }
-    h.sparks.visible = h.chunks.visible = h.glow.visible = h.wave.visible = h.ring1.visible = h.ring2.visible = true;
+    h.sparks.visible = h.chunks.visible = h.glow.visible = true;
     if (flash) flash(ev.x, ev.y, 60, '#ffb060', 44, 0.85);
   }
   function stepHit(h) {
     const age = clk - h.t0;
     if (age >= LIFE) { h.on = false; h.g.visible = false; return; }
-    const R1 = h.r1 * WS, R2 = h.r2 * WS;
+    const R1 = h.r1 * WS;
     // flash: a white burst, gone in a fifth of a second
     const fl = h.flash; fl.visible = age < 0.24;
     if (fl.visible) { const k = age / 0.24, sz = R1 * (2.6 + 3.4 * k); fl.scale.set(sz, sz, 1); fl.position.y = 55 * WS; fl.material.color.copy(C.white); fl.material.opacity = (1 - k) * (1 - k); }
@@ -147,7 +146,7 @@ export function createBombFx(scene, f2w, flash) {
       s.material.color.copy(C.ember).lerp(C.dark, smooth(l / 0.7)).lerp(C.grey, smooth((l - 0.9) / 3.2));
       s.material.opacity = smooth(l / 0.3) * 0.9 * thin;
     }
-    // dust skirt on the ground, running out with the pressure wave
+    // dust skirt on the ground, running out from the blast
     const dd = smooth(age / 0.12) * (1 - smooth((age - 1.0) / 1.7));
     for (const d of h.dust) {
       const s = d.s; s.visible = dd > 0;
@@ -156,15 +155,9 @@ export function createBombFx(scene, f2w, flash) {
       s.position.set(Math.cos(d.a) * dist, (9 + 20 * d.ph * Math.min(1, age)) * WS, Math.sin(d.a) * dist); s.scale.set(sz, sz, 1);
       s.material.color.copy(C.tan).lerp(C.dust2, smooth(age / 2)); s.material.opacity = 0.55 * dd;
     }
-    // ground: a scorch glow over the whole core area and the pressure rings
+    // ground: a scorch glow over the whole core area
     const gl = h.glow; gl.visible = age < 1.3;
     if (gl.visible) { const sz = R1 * 1.45; gl.scale.set(sz, sz, 1); gl.material.opacity = 0.85 * (1 - smooth(age / 1.3)); }
-    const wv = h.wave, wk = Math.min(1, age / 0.55); wv.visible = age < 0.6;
-    if (wv.visible) { const r = R2 * (1 - (1 - wk) * (1 - wk)); wv.scale.set(r, r, 1); wv.material.opacity = 0.9 * (1 - wk) * smooth(age / 0.03); }
-    const r1 = h.ring1, t1 = age - h.tR1; r1.visible = t1 >= 0 && t1 < 1.6;
-    if (r1.visible) { r1.scale.set(R1, R1, 1); r1.material.opacity = 0.95 * (1 - smooth(t1 / 1.6)); }
-    const r2 = h.ring2, t2 = age - h.tR2; r2.visible = t2 >= 0 && t2 < 1.2;
-    if (r2.visible) { r2.scale.set(R2, R2, 1); r2.material.opacity = 0.42 * (1 - smooth(t2 / 1.2)); }
     // sparks (additive, fade by colour) and chunks (dark, fade by opacity)
     const sp = h.sparks.geometry.attributes.position, sc = h.sparks.geometry.attributes.color;
     for (let i = 0; i < SPARKS; i++) {

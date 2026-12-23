@@ -155,13 +155,16 @@ html:root[data-skin] body #start#start .st-rkb button:focus-visible{outline:2px 
 .mb-acc .mb-x{text-align:left}
 
 /* wiki and duel simulator hang below the bar of the main menu instead of taking the whole window (Bene 23.12.2026) */
-body:has(#start) :is(#units,#duel){top:var(--mb-h,92px)}
-html:root body:has(#start):has(#units,#duel) :is(#tools,#helpBtn){display:none!important}
+body:has(#start) :is(#units,#duel,#stage){top:var(--mb-h,92px)}
+html:root body:has(#start):has(#units,#duel,#stage) :is(#tools,#helpBtn){display:none!important}
+/* the show room hangs below the bar too (Bene 23.12.2026): its parts keep clear of it */
+body:has(#start) #stage .sg-s{max-height:calc(100vh - var(--mb-h,92px) - 130px)}
 body:has(#start):has(#units) .mb-nav [data-units]{background:rgba(227,190,110,.22)}
-/* the duel shows the field behind it: of the menu only the bar stays */
-body.stage:has(#duel) #start{visibility:visible!important;background:none!important;backdrop-filter:none!important}
-body.stage:has(#duel) #start>:not(.mb){display:none!important}
-body.stage:has(#duel) #start .mb,body.stage:has(#duel) #start .mb *{visibility:visible!important}
+/* the duel and the show room show the field behind them: of the menu only the bar stays; when the show room closes the menu comes back in the same 0.2 s */
+body.stage:has(#duel,#stage) #start{visibility:visible!important;background:none!important;backdrop-filter:none!important}
+body.stage:not(.stage-out):has(#duel,#stage) #start>:not(.mb){display:none!important}
+body.stage.stage-out #start>:not(.mb){animation:st-fade .2s ease-out backwards}
+body.stage:has(#duel,#stage) #start .mb,body.stage:has(#duel,#stage) #start .mb *{visibility:visible!important}
 
 /* the wiki looks like the bar it hangs from: dark and warm with fine gold lines, no title of its own, the duel simulator at its foot (Bene 23.12.2026) */
 #units{background:linear-gradient(180deg,#1a150c,#110d07 60%)}

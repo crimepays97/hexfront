@@ -1,7 +1,7 @@
 // emp-fx.js - the EMP in the 3D scene (game.js draws the interference on the screen, this is what happens on the ground).
 // Looks only; everything is a pure function of the strike and the time since the order, so both browsers show the same.
 //   before the hit (EMP.delay): a marker ring that closes in on the target and a beam coming down
-//   the hit: a flash dome that expands and fades, a shock ring running out over the ground
+//   the hit: a flash dome that expands and fades, no ring running out over the ground (Bene 23.12.2026)
 //   while it works (EMP.secs): the rim of the zone glows faintly and arcs crawl over the ground, jumping every 0.1 s
 // createEmpFx(group) -> update(emps, tick): emps = b.emps [{ id, x, y, tick }], tick = b.tick; null clears everything.
 import * as THREE from 'three';
@@ -18,7 +18,7 @@ function ringGeo(inner, n = 48) { // a flat ring in the ground plane, outer radi
 
 export function createEmpFx(group) {
   const live = new Map(); // strike id -> its objects
-  const gDisc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), gRing = ringGeo(0.93), gThin = ringGeo(0.985), gDome = new THREE.IcosahedronGeometry(1, 2), gBeam = new THREE.CylinderGeometry(0.35, 1, 1, 6, 1, true);
+  const gDisc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), gThin = ringGeo(0.985), gDome = new THREE.IcosahedronGeometry(1, 2), gBeam = new THREE.CylinderGeometry(0.35, 1, 1, 6, 1, true);
   gBeam.translate(0, 0.5, 0);
   const make = (s) => {
     const g = new THREE.Group();
@@ -31,7 +31,6 @@ export function createEmpFx(group) {
       dome: mk(gDome, new THREE.MeshBasicMaterial({ color: COL, wireframe: true })),
       glow: mk(gDome, new THREE.MeshBasicMaterial({ color: COL, side: THREE.DoubleSide })), // the body of the flash inside the wire dome
       floor: mk(gDisc, new THREE.MeshBasicMaterial({ color: COL, side: THREE.DoubleSide })), // a faint sheet over the zone while it works
-      shock: mk(gRing, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })),
       rim: mk(gThin, new THREE.MeshBasicMaterial({ color: COL, side: THREE.DoubleSide })),
       arcs: new THREE.LineSegments(new THREE.BufferGeometry(), add(new THREE.LineBasicMaterial({ color: 0xcfeeff }))),
     };
@@ -40,7 +39,7 @@ export function createEmpFx(group) {
     group.add(g);
     return e;
   };
-  const drop = (e) => { group.remove(e.g); for (const k of ['mark', 'beam', 'dome', 'glow', 'floor', 'shock', 'rim']) e[k].material.dispose(); e.arcs.geometry.dispose(); e.arcs.material.dispose(); };
+  const drop = (e) => { group.remove(e.g); for (const k of ['mark', 'beam', 'dome', 'glow', 'floor', 'rim']) e[k].material.dispose(); e.arcs.geometry.dispose(); e.arcs.material.dispose(); };
   return function update(emps, tick) {
     const list = emps ?? [], ids = new Set(list.map((s) => s.id));
     for (const [id, e] of live) if (!ids.has(id)) { drop(e); live.delete(id); }
@@ -57,14 +56,12 @@ export function createEmpFx(group) {
         e.mark.scale.setScalar(R * (2 - q)); e.mark.material.opacity = 0.25 + 0.5 * q;
         const w = (4 + 10 * q) * WS; e.beam.scale.set(w, 900 * WS, w); e.beam.material.opacity = 0.1 + 0.5 * q * q;
       }
-      // the hit: dome and shock ring within the first second
-      const b1 = Math.min(1, Math.max(0, age / 0.55)), b2 = Math.min(1, Math.max(0, age / 0.9));
+      // the hit: the dome within the first second
+      const b1 = Math.min(1, Math.max(0, age / 0.55));
       e.dome.visible = !coming && b1 < 1;
       if (e.dome.visible) { const k = 1 - (1 - b1) ** 3; e.dome.scale.set(R * k, R * 0.55 * k, R * k); e.dome.material.opacity = 0.8 * (1 - b1); e.dome.rotation.y = age * 2; }
       e.glow.visible = e.dome.visible;
       if (e.glow.visible) { e.glow.scale.copy(e.dome.scale).multiplyScalar(0.98); e.glow.material.opacity = 0.42 * (1 - b1) ** 2; }
-      e.shock.visible = !coming && b2 < 1;
-      if (e.shock.visible) { e.shock.scale.setScalar(R * 1.6 * (1 - (1 - b2) ** 2)); e.shock.material.opacity = 0.9 * (1 - b2); }
       // while it works: a faint rim that breathes slowly (1/3 Hz, nothing flickers fast over a large area) and arcs on the ground
       const on = !coming, fade = on ? Math.min(1, age * 3, (EMP.secs - age) * 1.2) : 0;
       e.rim.visible = e.arcs.visible = e.floor.visible = on;

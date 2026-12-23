@@ -724,19 +724,7 @@ export function createRenderer(cv) {
   const fxMeshes = new Map(); // S.fx entries that draw something flat or glowing
   const gradTex = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(([o, col]) => r.addColorStop(o, col)); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const blastTex = gradTex([[0, 'rgba(255,200,90,1)'], [1, 'rgba(255,90,20,0)']]);
-  // the splash of an area blast (Bene 19.12.2026): a thin red dashed line at the rim and a soft red glow that grows towards it; everything in unit size, scaled to the radius
-  const glowTex = gradTex([[0, 'rgba(255,60,30,0)'], [0.55, 'rgba(255,60,30,0.1)'], [0.9, 'rgba(255,80,45,0.5)'], [1, 'rgba(255,80,45,0)']]);
-  const splashPts = []; for (let i = 0; i < 96; i++) { const an = (i * Math.PI) / 48; splashPts.push(new THREE.Vector3(Math.cos(an), 0, Math.sin(an))); }
-  const splashMesh = () => {
-    const g = new THREE.Group();
-    const fill = new THREE.Mesh(FLAT, new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.988, 1, 96), new THREE.MeshBasicMaterial({ color: 0xff4538, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-    const dash = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(splashPts), new THREE.LineDashedMaterial({ color: 0xff6a52, dashSize: 0.07, gapSize: 0.05, transparent: true, depthWrite: false })); dash.computeLineDistances();
-    fill.rotation.x = ring.rotation.x = -Math.PI / 2;
-    g.add(fill, ring, dash);
-    return { g, fill, ring, dash };
-  };
-  const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  // no flat rings on the ground round a blast or an area hit (Bene 23.12.2026): smoke, dust, fire and the crater show it
   const shells = new Map();
   /** Builds the shaders of an effect that is not visible yet, in the background: the bomb falls for 5 s, by then they are ready (else the picture froze at the blast). */
   function warmUp(o) { const t = renderer.getRenderTarget(); try { renderer.setRenderTarget(composer.readBuffer); renderer.compileAsync(o, camera, scene).catch(() => {}); } catch { /* built at the blast then */ } renderer.setRenderTarget(t); }
@@ -830,10 +818,8 @@ export function createRenderer(cv) {
         const nose = new THREE.Mesh(shellBody, new THREE.MeshBasicMaterial({ color: 0x8d8166 }));
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: 0xffbe5a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
         const trail = Array.from({ length: SHELL_N }, () => { const t = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: rgb('205,198,182'), transparent: true, depthWrite: false })); g.add(t); return t; });
-        const mk = (r, op, dashed) => { const pts = []; for (let i = 0; i < 48; i++) { const a = (i * Math.PI) / 24; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), dashed ? new THREE.LineDashedMaterial({ color: 0xff8240, transparent: true, opacity: op, dashSize: 6 * WS, gapSize: 6 * WS }) : new THREE.LineBasicMaterial({ color: 0xff8240, transparent: true, opacity: op })); if (dashed) l.computeLineDistances(); l.position.copy(f2w(s.x1, s.y1, 1)); return l; };
-        const r1 = mk(U.mor.sp, 0.35, false), r2 = mk(U.mor.spl, 0.18, true);
         const shadow = new THREE.Mesh(FLAT, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.visible = false;
-        g.add(body, nose, glow, r1, r2, shadow);
+        g.add(body, nose, glow, shadow);
         dyn.add(g);
         e = { g, body, nose, glow, trail, shadow };
         shells.set(s, e);
@@ -977,19 +963,12 @@ export function createRenderer(cv) {
     const live = new Set(S.fx);
     for (const [f, e] of fxMeshes) if (!live.has(f)) { dyn.remove(e.g); fxMeshes.delete(f); }
     for (const f of S.fx) {
-      if (PERF.on && !f.wave && (f.sp || f.spl || f.dust)) continue; // performance mode (Bene 18.12.2026): no explosions, smoke and dust, only the grey ring of the splash
-      if (f.wave) { // pressure wave of a grenade: a ring racing out to the edge of the area damage
-        const a = Math.max(0, f.l / f.m), R = f.wave * (0.15 + 0.85 * (1 - a * a * a));
+      if (PERF.on && (f.wave || f.sp || f.spl || f.dust)) continue; // performance mode (Bene 18.12.2026): no explosions, smoke and dust; the crater stays
+      if (f.wave) { // pressure wave of a grenade: earth thrown outward, each clod its own way, so no ring forms
         if (!f.p) {
           f.p = 1;
-          if (!PERF.on) for (let i = 0; i < 18; i++) { const an = (i / 18) * 6.283 + Math.random() * 0.3, v = f.wave * (2 + Math.random()); PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l: 0.45, m: 0.45, s: 6, k: 0, c: '190,160,120', flat: 1 }); }
+          for (let i = 0; i < 18; i++) { const an = Math.random() * 6.283, v = f.wave * (0.6 + 2.4 * Math.random()), l = 0.3 + Math.random() * 0.3; PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l, m: l, s: 4 + Math.random() * 5, k: 0, c: '190,160,120', flat: 1 }); }
         }
-        let e = fxMeshes.get(f);
-        if (!e) {
-          e = splashMesh(); e.g.position.copy(f2w(f.x, f.y, 2)); dyn.add(e.g); fxMeshes.set(f, e);
-        }
-        for (const o of [e.fill, e.ring, e.dash]) o.scale.setScalar(R * WS);
-        e.fill.material.opacity = (PERF.on ? 0 : 1) * a; e.ring.material.opacity = 0.4 * a; e.dash.material.opacity = 0.95 * a; // a thin red dashed line and a soft red glow towards the rim (Bene 19.12.2026)
       } else if (f.dust) { // dust thrown up where a round went into the ground: it billows out, rises and settles
         if (!f.p) {
           f.p = 1;
@@ -1006,18 +985,12 @@ export function createRenderer(cv) {
         let e = fxMeshes.get(f);
         if (!e) { const g = new THREE.Group(), d = new THREE.Mesh(FLAT, new THREE.MeshBasicMaterial({ map: blastTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); d.rotation.x = -Math.PI / 2; d.scale.setScalar(f.sp * 0.8 * WS); d.position.copy(f2w(f.x, f.y, 1)); g.add(d); dyn.add(g); e = { g, d }; fxMeshes.set(f, e); }
         e.d.material.opacity = Math.max(0, f.l / 0.3);
-      } else if (f.spl) {
-        const a = Math.max(0, f.l / f.m), ee = 1 - a * a, R0 = U.mor.sp, R = R0 + (f.spl - R0) * ee;
+      } else if (f.spl) { // the outer part of an area blast: sand kicked up all over it
         if (!f.p) {
           f.p = 1;
-          for (let i = 0; i < 28; i++) { const an = (i / 28) * 6.283 + Math.random() * 0.2, v = ((f.spl - R0) / 0.7) * (0.85 + Math.random() * 0.3); PT.push({ x: f.x + Math.cos(an) * R0, y: f.y + Math.sin(an) * R0, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l: 0.7, m: 0.7, s: 7, k: 0, c: '205,170,115', flat: 1 }); }
+          const R0 = U.mor.sp;
+          for (let i = 0; i < 28; i++) { const an = Math.random() * 6.283, r = R0 * (0.3 + Math.random()), v = ((f.spl - R0) / 0.7) * (0.2 + 1.1 * Math.random()), l = 0.45 + Math.random() * 0.5; PT.push({ x: f.x + Math.cos(an) * r, y: f.y + Math.sin(an) * r, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l, m: l, s: 5 + Math.random() * 6, k: 0, c: '205,170,115', flat: 1 }); }
         }
-        let e = fxMeshes.get(f);
-        if (!e) {
-          e = splashMesh(); e.g.position.copy(f2w(f.x, f.y, 1)); dyn.add(e.g); fxMeshes.set(f, e);
-        }
-        for (const o of [e.fill, e.ring, e.dash]) o.scale.setScalar(R * WS);
-        e.fill.material.opacity = (PERF.on ? 0 : 1) * a; e.ring.material.opacity = 0.4 * a; e.dash.material.opacity = 0.95 * a;
       } else if (f.mg) { // a short burst of small rounds, one behind the other, out of the gun under the helicopter into its target
         if (!f.from) aimGun(f);
         const done = (1 - f.l / f.m) * 1.6, at = (q) => f.from.clone().lerp(f.to, q);
@@ -1361,9 +1334,10 @@ export function createRenderer(cv) {
         e.fort = !en && (FORT_CARDS.includes(u.card) || u.t === 'mgx' || u.roof !== undefined); // an own emplacement: orange in the analysis view
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
-        e.group.position.copy(f2w(u.x, u.y, u.rz || 0)); e.group.rotation.set(0, -(u.ang + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
-        if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
-        { const ddx = u.x - e.lx, ddy = u.y - e.ly; e.lx = u.x; e.ly = u.y;
+        const lag = u.lag, ux = u.x + (lag?.x || 0), uy = u.y + (lag?.y || 0); // lag: the show room draws between two steps of the simulation (unit-stage.js)
+        e.group.position.copy(f2w(ux, uy, u.rz || 0)); e.group.rotation.set(0, -(u.ang + (lag?.a || 0) + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
+        if (e.lx === undefined) { e.lx = ux; e.ly = uy; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
+        { const ddx = ux - e.lx, ddy = uy - e.ly; e.lx = ux; e.ly = uy;
           if (dt > 0 && Math.hypot(ddx, ddy) < 80) { const a = Math.min(1, dt * 5); e.vx += (ddx / dt - e.vx) * a; e.vy += (ddy / dt - e.vy) * a; } // smoothed velocity: jostling back and forth cancels out
           e.mv = Math.hypot(e.vx, e.vy); if (e.mv < 4) e.mv = 0;
           // wheels turn no faster than at the marching bonus of before (2.535), however much the field and the bonus grow

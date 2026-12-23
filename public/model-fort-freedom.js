@@ -7,6 +7,7 @@ import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL } from './model-parts.js';
 import { heavyGun } from './model-fort-heavy.js';
 import { flinchAt } from './tank-recoil.js';
+import { howitzerUp, shellScale } from './model-fort-howitzer.js';
 import { GZ, seatGunner, standMan, ground, log, stone, spokedWheel, pennant, brass, ammoBelt, mgPose, grow } from './model-fort-kit.js';
 
 const SOIL = '#967852', SOIL_D = '#7f6343', PEBBLE = '#a89a82';
@@ -195,19 +196,22 @@ export function artFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' }
   t.crate(-10, -6.5, 0.6, 0.3, 4.6, 5, 2.6, WOOD, WOOD_D);
   t.flush(tg, mat);
   const bg = new THREE.Group(); tg.add(bg);
-  const r = parts(S, -1);
-  r.tube(A(-4.6), A(-0.2), 2.3, 2.3, PAL.GUN, 10); r.tube(A(-5.6), A(-4.6), 0.9, 1.7, PAL.BRASS, 10); // a brass breech
-  r.tube(A(-0.2), A(9), 1.85, 1.6, '#474d33', 10); r.tube(A(9), A(24), 1.35, 1.1, '#5a6140', 10);
-  for (const s0 of [0.2, 8.6, 22.6]) r.tube(A(s0), A(s0 + 0.9), s0 > 20 ? 1.45 : 2.0, s0 > 20 ? 1.45 : 2.0, PAL.BRASS, 10);
-  r.tube(A(11), A(12.6), 1.5, 1.46, sh.C, 10);
-  r.tube(A(24), A(24.14), 0.8, 0.8, PAL.BLACK, 8);
-  r.flush(bg, mat);
+  const r = parts(S, -1), up = parts(S, -1);
+  if (lv > 1) howitzerUp('freedom', lv, { r, t: up, sh, A }); // level 2 and 3: a longer, heavier gun (model-fort-howitzer.js)
+  else {
+    r.tube(A(-4.6), A(-0.2), 2.3, 2.3, PAL.GUN, 10); r.tube(A(-5.6), A(-4.6), 0.9, 1.7, PAL.BRASS, 10); // a brass breech
+    r.tube(A(-0.2), A(9), 1.85, 1.6, '#474d33', 10); r.tube(A(9), A(24), 1.35, 1.1, '#5a6140', 10);
+    for (const s0 of [0.2, 8.6, 22.6]) r.tube(A(s0), A(s0 + 0.9), s0 > 20 ? 1.45 : 2.0, s0 > 20 ? 1.45 : 2.0, PAL.BRASS, 10);
+    r.tube(A(11), A(12.6), 1.5, 1.46, sh.C, 10);
+    r.tube(A(24), A(24.14), 0.8, 0.8, PAL.BLACK, 8);
+  }
+  r.flush(bg, mat); up.flush(tg, mat);
   const layer = standMan({ tg, mat, S, sh, crew, x: -7.4, y: 6.6, ang: -0.35, grip: [[4.6, 0.3, 9.4], [4.6, -1.1, 8.4]] });
   const drop = 4.4, loader = standMan({ tg, mat, S, sh, crew, x: -9, y: -6.5, z: 0.6 - drop, ang: 0.3, grip: [[3.6, 1, 8.6 + drop], [3.6, -1, 8.6 + drop]] });
   for (const l of loader.d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }
   const held = new THREE.Group(), rc = parts(S);
   rc.shell([-3.4, 0, 0], [1, 0, 0], '#5a6140', sh.C, 0.85, 7.0); rc.flush(held, mat);
-  held.position.set(3.4 * S, (8.4 + drop) * S, 0); held.rotation.y = Math.PI / 2; loader.lean.add(held);
+  held.scale.setScalar(shellScale(lv)); held.position.set(3.4 * S, (8.4 + drop) * S, 0); held.rotation.y = Math.PI / 2; loader.lean.add(held);
   const CD = UNITS.mor.cd;
   const pose = (u, t2, m = {}) => {
     const k = flinchAt(m.shot ?? -1), since = m.shot >= 0 ? m.shot : u.cd > 0 ? CD - u.cd : 99;
@@ -215,7 +219,7 @@ export function artFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' }
   };
   if (lv > 1) levelFreedom({ lv, kind: 'mor', compact, base: g, tg, mat, S, sh });
   if (lv > 1 && !compact) grow(g, lv, scales);
-  return { tg, bg, ec, es, piv: [(PIV[0] + 1) * S, PIV[1] * S], pose, crew: [layer.d, loader.d], variant: 'freedom' };
+  return { tg, bg, ec, es, piv: [(PIV[0] + 1) * S, PIV[1] * S], pose, crew: [layer.d, loader.d], variant: lv > 1 ? 'freedom' + lv : 'freedom' }; // its own muzzle per level (shot-fx.js)
 }
 
 /** A palm frond: a midrib with pairs of leaves, from p towards angle a, drooping. */

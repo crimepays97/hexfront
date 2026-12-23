@@ -9,7 +9,7 @@ export function createRoom(c) {
   floor.receiveShadow = true; floor.position.y = -0.004; g.add(floor);
   const fog = new THREE.Fog(BG, 6, 24), bg = new THREE.Color(BG), box = new THREE.Box3(), size = new THREE.Vector3(), at = new THREE.Vector3(), p = new THREE.Vector3(), mid = new THREE.Vector3();
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
-  let old = null, unit = null, r = 0.3, off = new THREE.Vector3(), t0 = 0;
+  let old = null, unit = null, r = 0.3, off = new THREE.Vector3(), t0 = 0, tl = 0;
   const room = {
     on: false, dist: 1, fit: 0, target: at,
     enter() {
@@ -74,7 +74,8 @@ export function createRoom(c) {
         if (first) at.copy(p).add(off);
       }
       e.group.getWorldPosition(p).add(off); p.x += r * 0.35; // a little room ahead of it, where the shots go
-      const far = at.distanceTo(p); if (far > r * 6) at.copy(p); else at.lerp(p, 0.12);
+      const far = at.distanceTo(p), ease = 1 - Math.exp(-Math.min(0.1, now - tl) * 7.7); tl = now; // by the time passed, so an uneven picture rate does not shake it
+      if (far > r * 6) at.copy(p); else at.lerp(p, ease);
       g.position.set(at.x / c.K, 0, at.z / c.K);
       const cam = c.camera, d = room.dist = (r * 1.25) / Math.sin((cam.fov * Math.PI) / 360) / Math.min(1, cam.aspect) / v.zoom, yaw = v.yaw + (v.held ? 0 : Math.sin((now - t0) * 0.35) * 0.22), cp = Math.cos(v.pitch);
       fog.near = d * 1.5 + 1; fog.far = d * 5 + 6;

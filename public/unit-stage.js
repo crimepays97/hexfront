@@ -1,5 +1,6 @@
 // unit-stage.js - the firing demonstration of the units overview (Bene 22.12.2026): one unit alone in an empty room, fighting by the real rules of the game (rt.js, sim.js).
 // Nothing here is played by hand: the simulation runs with an enemy that is not drawn, never dies and never shoots; its events drive the same pictures and sounds as in a match (game.js `effect`).
+import { HELIS } from './heli-sway.js';
 import { createRt, rtApply, rtStep, spawnOf, RT, TACTICS } from './rt.js';
 import { REK, WIKI_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
 import { duelStep, gunner } from './duel-sim.js';
@@ -52,6 +53,7 @@ export const SHOW = {
     const men = (key === 'rek' ? REK.off : [[0, 0]]).map(([ox, oy]) => { const u = put({ ...spawnOf(key), team: 0, x: x + ox, y: y + oy }); u.card = key; return u; });
     if (FORT_KINDS.has(key) && SHOW.lv > 1) for (const u of men) { u.lv = SHOW.lv; u.mh *= FORT_LV[SHOW.lv].hp; u.hp = u.mh; } // the chosen upgrade fights with its own numbers
     SHOW.me = men[0]; SHOW.foes = []; SHOW.pinned = cfg.pin ? [men[0]] : [];
+    for (const u of men) if (HELIS.has(u.t)) u.calm = true; // no jolt of the whole airframe on every shot: that close it reads as a shaking camera
     const d = cfg.d ?? stageRange(b, men[0]);
     if (cfg.ally) { const a = put({ t: 'kol', team: 0, x: x + 150, y: y - 60 }); a.hp = a.mh * 0.3; SHOW.pinned.push(a); }
     else if (cfg.foe === 'men') for (const [ox, oy] of [[0, 0], [60, 45], [110, -40]]) SHOW.foes.push(put({ t: 'sol', w: 'ak', team: 1, x: x + d + ox, y: y + oy }));
@@ -83,15 +85,26 @@ export const SHOW = {
       for (const t of [0, 1]) { b.money[t] = 9e9; b.oil[t] = 9e5; }
       if (SHOW.frame) { for (const f of SHOW.foes) f.cd = 1e9; if (SHOW.key === 'gunship') gunner(b, 0, SHOW.foes.filter((f) => !f.dead)); } else
       for (const f of SHOW.foes) { f.cd = 1e9; f.x = f.px; f.y = f.py; if (f.unseen) f.hp = f.mh; }
+      for (const u of b.units) { u.bx = u.x; u.by = u.y; u.ba = u.ang; }
       rtStep(b, ev);
       for (const p of SHOW.pinned) { if (SHOW.frame && p.dead) continue; p.x = p.px; p.y = p.py; p.vx = p.vy = 0; p.a = 0; }
     }
+    between(b.units, SHOW.acc * 60);
     if (SHOW.frame) { if (b.tick > 60 * STAGE_TAC[SHOW.key].loop) SHOW.due = true; return ev; }
     const loop = STAGE[SHOW.key]?.loop;
     if (b.over || SHOW.me.dead || SHOW.me.home || b.tick > 60 * (loop ?? 300)) SHOW.due = true; // game.js clears the field and starts it again (`roomSync`)
     return ev;
   },
 };
+/** The simulation takes 60 steps a second, a picture falls between two of them: on some pictures none has passed, on others two. Whatever
+ *  moves is drawn between its last two places (`lag`, only in this room), or it would stutter against the gliding camera (a bomber, above all). */
+function between(units, f) {
+  for (const u of units) {
+    if (u.bx === undefined || Math.hypot(u.x - u.bx, u.y - u.by) > 80) { u.lag = undefined; continue; } // new, or set down somewhere else
+    const k = 1 - Math.max(0, Math.min(1, f));
+    u.lag = { x: (u.bx - u.x) * k, y: (u.by - u.y) * k, a: Math.atan2(Math.sin(u.ba - u.ang), Math.cos(u.ba - u.ang)) * k };
+  }
+}
 /** Within reach, beyond the minimum range, and near enough for the shot and the hit to be in one picture. */
 function stageRange(b, u) {
   const s = statsFor(b, u), min = UNITS[u.t].min ?? WEAPONS[u.w]?.min ?? 0;

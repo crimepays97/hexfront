@@ -9,8 +9,8 @@ import { EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 import { tacText } from './tac-pick.js';
 
 const T = {
-  de: { close: 'Schließen', prev: 'Vorherige Einheit', next: 'Nächste Einheit', hint: 'Ziehen: drehen · Mausrad: Zoom · ← → nächste Einheit · Esc: schließen', tier: 'Tier', stats: 'Werte', best: 'Balken: Platz unter allen Einheiten, voll = Bestwert', chips: 'Chips', scrap: 'Schrott', boss: 'Von Beginn an dabei', total: 'gesamt' },
-  en: { close: 'Close', prev: 'Previous unit', next: 'Next unit', hint: 'Drag: turn · Wheel: zoom · ← → next unit · Esc: close', tier: 'Tier', stats: 'Stats', best: 'Bars: rank among all units, full = best', chips: 'chips', scrap: 'scrap', boss: 'There from the start', total: 'total' },
+  de: { close: 'Schließen', prev: 'Vorherige Einheit', next: 'Nächste Einheit', tier: 'Tier', stats: 'Werte', best: 'Balken: Platz unter allen Einheiten, voll = Bestwert', chips: 'Chips', scrap: 'Schrott', boss: 'Von Beginn an dabei', total: 'gesamt' },
+  en: { close: 'Close', prev: 'Previous unit', next: 'Next unit', tier: 'Tier', stats: 'Stats', best: 'Bars: rank among all units, full = best', chips: 'chips', scrap: 'scrap', boss: 'There from the start', total: 'total' },
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 /** The big stats of `key`, read from the card window (card-tip.js), so that both always say the same: the main numbers with a bar, the rest as small rows below. */
@@ -35,13 +35,15 @@ function tacHtml(key, lang) {
   rest.push(...(cool ? [[L('Abklingzeit', 'Cooldown'), s(cool)]] : [[L('Einsätze je Spiel', 'Uses per match'), 1], [L('Braucht Raketensilo', 'Needs missile silo'), n(RT.buildCost.silo) + ' $']]));
   return `<div class="sg-pr"><b>${n(cardPrice(key))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
+let leaving = null; // the show that is fading out: taken down at once if another one is opened
 /** Opens the show for `key`; `list`: the units of the same page to leaf through; `done(key)` after closing. */
 export function openStage(key, list, lang, color, done, fac = null, level = 1) { // fac: whose emplacements the show builds, level: their upgrade
+  leaving?.();
   SHOW.fac = fac; SHOW.lv = level;
   const t = T[lang] ?? T.en, el = document.createElement('div');
   el.id = 'stage'; el.tabIndex = -1; el.style.setProperty('--fc', color || '#ffcc55');
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = `<button type="button" class="sg-x">✕ ${t.close}</button><button type="button" class="sg-a sg-p" aria-label="${t.prev}">‹</button><button type="button" class="sg-a sg-n" aria-label="${t.next}">›</button><div class="sg-t"><small></small><h2></h2><p></p></div><aside class="sg-s" aria-label="${t.stats}"></aside><div class="sg-h">${t.hint}</div>`;
+  el.innerHTML = `<button type="button" class="sg-x" aria-label="${t.close}" title="${t.close}">✕</button><button type="button" class="sg-a sg-p" aria-label="${t.prev}">‹</button><button type="button" class="sg-a sg-n" aria-label="${t.next}">›</button><div class="sg-t"><small></small><h2></h2><p></p></div><aside class="sg-s" aria-label="${t.stats}"></aside>`;
   const $ = (s) => el.querySelector(s), view = SHOW.view;
   const show = (k, keep = false) => { // keep: the camera stays (another level of the same emplacement)
     key = k;
@@ -51,9 +53,21 @@ export function openStage(key, list, lang, color, done, fac = null, level = 1) {
     if (!keep) SHOW.resetView(k); SHOW.start(k);
   };
   const step = (d) => { if (list.length > 1) show(list[(list.indexOf(key) + d + list.length) % list.length]); };
-  const close = () => { SHOW.stop(); document.body.classList.remove('stage'); el.remove(); done?.(key); };
+  // in the main menu it hangs below the bar, which stays usable; it fades in and out in 0.2 s and the wiki under it the other way round (start.css)
+  const wiki = document.getElementById('units'); if (wiki) wiki.inert = true;
+  const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(true); };
+  document.addEventListener('click', onBar, true);
+  let gone = false;
+  const close = (fromBar = false) => {
+    if (gone) return; gone = true; document.removeEventListener('click', onBar, true);
+    el.classList.add('sg-gone'); el.inert = true; document.body.classList.add('stage-out');
+    if (wiki && !wiki.classList.contains('um-gone')) wiki.inert = false;
+    const down = () => { if (leaving !== down) return; leaving = null; clearTimeout(timer); SHOW.stop(); document.body.classList.remove('stage', 'stage-out'); el.remove(); }; // the show plays on while it fades
+    leaving = down; const timer = setTimeout(down, 200);
+    if (!fromBar) done?.(key);
+  };
   $('.sg-s').addEventListener('click', (e) => { const b = e.target.closest('.lv-sw button'); if (!b) return; SHOW.lv = +b.dataset.lv; show(key, true); $(`.lv-sw button[data-lv="${SHOW.lv}"]`).focus({ preventScroll: true }); });
-  $('.sg-x').onclick = close; $('.sg-p').onclick = () => step(-1); $('.sg-n').onclick = () => step(1);
+  $('.sg-x').onclick = () => close(); $('.sg-p').onclick = () => step(-1); $('.sg-n').onclick = () => step(1);
   $('.sg-p').hidden = $('.sg-n').hidden = list.length < 2;
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key !== 'Tab') return;

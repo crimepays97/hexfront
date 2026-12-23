@@ -7,6 +7,7 @@ import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL } from './model-parts.js';
 import { heavyGun } from './model-fort-heavy.js';
 import { flinchAt } from './tank-recoil.js';
+import { howitzerUp, shellScale } from './model-fort-howitzer.js';
 import { GZ, seatGunner, standMan, ground, log, stone, spokedWheel, roadWheel, drum, pennant, brass, ammoBelt, mgPose, grow } from './model-fort-kit.js';
 
 const LOG = '#6e5334', LOG_D = '#57412a', CUT = '#a8865a', EARTH = '#8b6e48', EARTH_D = '#765c3c', STRAW = '#b59a5c';
@@ -209,18 +210,21 @@ export function artKrasny({ g, mat, S, sh, compact = false, lv = 1, crew = '' },
   t.crate(-10, -6.5, 0.6, 0.3, 4.6, 5, 2.6);
   t.flush(tg, mat);
   const bg = new THREE.Group(); tg.add(bg);
-  const r = parts(S, -1);
-  r.tube(A(-5.0), A(-0.2), 2.75, 2.75, PAL.GUN, 8); r.tube(A(-5.8), A(-5.0), 1.6, 1.8, PAL.STEEL, 8);
-  r.tube(A(-0.2), A(14), 2.15, 1.95, GRN, 10); r.tube(A(14), A(25.5), 1.75, 1.55, GRN_L, 10); // shorter and thicker than the western gun
-  r.tube(A(15.4), A(17.2), 1.9, 1.86, sh.C, 10);
-  r.tube(A(25.5), A(27.2), 2.0, 2.0, PAL.STEEL, 10); r.tube(A(27.2), A(27.34), 1.2, 1.2, PAL.BLACK, 10); // a plain muzzle ring
-  r.flush(bg, mat);
+  const r = parts(S, -1), up = parts(S, -1);
+  if (lv > 1) howitzerUp('krasny', lv, { r, t: up, sh, A }); // level 2 and 3: a longer, heavier gun (model-fort-howitzer.js)
+  else {
+    r.tube(A(-5.0), A(-0.2), 2.75, 2.75, PAL.GUN, 8); r.tube(A(-5.8), A(-5.0), 1.6, 1.8, PAL.STEEL, 8);
+    r.tube(A(-0.2), A(14), 2.15, 1.95, GRN, 10); r.tube(A(14), A(25.5), 1.75, 1.55, GRN_L, 10); // shorter and thicker than the western gun
+    r.tube(A(15.4), A(17.2), 1.9, 1.86, sh.C, 10);
+    r.tube(A(25.5), A(27.2), 2.0, 2.0, PAL.STEEL, 10); r.tube(A(27.2), A(27.34), 1.2, 1.2, PAL.BLACK, 10); // a plain muzzle ring
+  }
+  r.flush(bg, mat); up.flush(tg, mat);
   const layer = standMan({ tg, mat, S, sh, crew, x: -7.0, y: 7.4, ang: -0.35, grip: [[4.4, 0.4, 9.4], [4.4, -1.0, 8.4]] });
   const drop = 4.4, loader = standMan({ tg, mat, S, sh, crew, x: -9, y: -6.5, z: 0.6 - drop, ang: 0.3, grip: [[3.6, 1, 8.6 + drop], [3.6, -1, 8.6 + drop]] });
   for (const l of loader.d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }
   const held = new THREE.Group(), rc = parts(S);
   rc.shell([-3.4, 0, 0], [1, 0, 0], GRN, sh.C, 1.0, 7.4); rc.flush(held, mat);
-  held.position.set(3.4 * S, (8.4 + drop) * S, 0); held.rotation.y = Math.PI / 2; loader.lean.add(held);
+  held.scale.setScalar(shellScale(lv)); held.position.set(3.4 * S, (8.4 + drop) * S, 0); held.rotation.y = Math.PI / 2; loader.lean.add(held);
   const CD = UNITS.mor.cd;
   const pose = (u, t2, m = {}) => {
     const k = flinchAt(m.shot ?? -1), since = m.shot >= 0 ? m.shot : u.cd > 0 ? CD - u.cd : 99;
@@ -228,7 +232,7 @@ export function artKrasny({ g, mat, S, sh, compact = false, lv = 1, crew = '' },
   };
   if (lv > 1) levelKrasny({ lv, kind: 'mor', compact, base: g, tg, mat, S, sh });
   if (lv > 1 && !compact) grow(g, lv, scales);
-  return { tg, bg, ec, es, piv: [(PIV[0] + 1) * S, PIV[1] * S], pose, crew: [layer.d, loader.d], variant: 'krasny' };
+  return { tg, bg, ec, es, piv: [(PIV[0] + 1) * S, PIV[1] * S], pose, crew: [layer.d, loader.d], variant: lv > 1 ? 'krasny' + lv : 'krasny' }; // its own muzzle per level (shot-fx.js)
 }
 
 /** Level 2: a second ring of timber with sandbags on it and a riveted plate on the gun. Level 3: a roof of logs and earth on posts. */

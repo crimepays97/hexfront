@@ -246,15 +246,13 @@ function blast(p, R, opt = {}) {
   p = { x: p.x, y: Math.max(p.y, R * 0.35 * WS), z: p.z };
   const bud = budget(), S = R / 34, cnt = (n, pw = 0.8) => Math.max(1, Math.round(n * Math.pow(S, pw) * bud)), air = clamp(p.y / WS / 80, 0, 1), gk = 1 - 0.85 * air, TAU = 6.283;
   const g = { x: p.x, y: 1.2 * WS, z: p.z }, up = (h) => p.y + h * WS;
-  // 1. the flash: white, then a warm glow over the whole place, light on the ground, a ring of pressure
+  // 1. the flash: white, then a warm glow over the whole place, light on the ground
   E({ x: p.x, y: up(R * 0.3), z: p.z, life: 0.1, s0: R * 2.0, s1: R * 4.6, c: [1, 0.95, 0.78], a: 0.95, pw: 1.2, add: true, cell: RC.flash, keep: 1 });
   E({ x: p.x, y: up(R * 0.3), z: p.z, life: 0.4, s0: R * 4.5, s1: R * 9, c: [1, 0.62, 0.25], c1: [0.9, 0.3, 0.08], a: 0.6, pw: 1.4, add: true, cell: RC.glow, keep: 1 });
   E({ x: p.x, y: up(R * 0.3), z: p.z, life: 0.1, s0: R * 2.5, s1: R * 4.6, c: [1, 0.9, 0.6], a: 0.9, add: true, cell: RC.star, keep: 1 });
   if (gk > 0.2) {
     E({ x: g.x, y: g.y, z: g.z, life: 0.9, s0: R * 5.5, s1: R * 8.5, c: [1, 0.56, 0.22], a: 0.55, pw: 1.4, add: true, cell: RC.glow, mode: 2, keep: 1 });
     E({ x: g.x, y: g.y, z: g.z, life: 3.4, s0: R * 3.4, s1: R * 3.8, c: [1, 0.4, 0.12], c1: [0.55, 0.12, 0.03], c2: [0.15, 0.03, 0.01], ck: 0.3, a: 0.4, pw: 1.8, add: true, cell: RC.glow, mode: 2 }); // the ground glows on
-    E({ x: g.x, y: g.y, z: g.z, life: 0.42, s0: R * 1.2, s1: R * 11, c: [1, 0.94, 0.82], a: 0.6, pw: 1.3, add: true, cell: RC.shock, mode: 2, keep: 1 });
-    E({ x: g.x, y: g.y - 0.2 * WS, z: g.z, life: 0.9, s0: R * 1.0, s1: R * 9.5, c: DUSTC, c1: DUSTC1, a: 0.75, pw: 1.7, cell: RC.wave, mode: 2, sh: 0.6, keep: 1 }); // the ring of dust running out over the ground
     // soot spot that stays (a few at most)
     const d = E({ x: g.x, y: 0.9 * WS, z: g.z, life: 45, s0: R * 0.8, s1: R * 1.9, c: [0.1, 0.09, 0.08], a: 0.65, in: 0.4, pw: 9, cell: RC.scorch, mode: 2, sp: 4, decal: true, keep: 1 });
     if (d) { decals.push(d); if (decals.length > 16) { const o = decals.shift(); if (o.decal) o.on = false; } }

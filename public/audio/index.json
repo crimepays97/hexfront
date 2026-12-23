@@ -65,6 +65,14 @@
    ]
   },
   {
+   "file": "daria.mp3",
+   "bytes": 361197,
+   "seconds": null,
+   "usedBy": [
+    "daria-sfx.js"
+   ]
+  },
+  {
    "file": "death-kit.wav",
    "bytes": 385322,
    "seconds": 6.02,
@@ -485,11 +493,11 @@
    ]
   },
   {
-   "file": "uzi-loop.m4a",
-   "bytes": 50060,
-   "seconds": null,
+   "file": "uzi-loop.wav",
+   "bytes": 140282,
+   "seconds": 1.59,
    "usedBy": [
-    "uzi-sfx.js"
+    "autogun-sfx.js"
    ]
   },
   {

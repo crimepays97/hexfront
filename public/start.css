@@ -401,13 +401,19 @@ html[data-skin] body #start .st-c,html[data-skin] body #start .st-b{-webkit-back
 html[data-skin] body #start .st-c{-webkit-backdrop-filter:blur(14px) saturate(1.1) !important;backdrop-filter:blur(14px) saturate(1.1) !important}
 html[data-skin] body #start .st-c[data-mode=invite]{grid-template-columns:64px auto !important;justify-content:center !important;align-content:center !important}
 /* Schiessvorfuehrung einer Einheit (unit-stage-view.js, Bene 22.12.2026): das Spielbild liegt frei, Menue und Uebersicht sind solange unsichtbar */
-body.stage #start,body.stage #units,body.stage #hud,body.stage #fps,body.stage #si-hint,body.stage #helpBtn{visibility:hidden!important}
-body.stage #start *,body.stage #units *,body.stage #hud *{visibility:hidden!important}
+body.stage:not(.stage-out) #start,body.stage:has(#duel) #units,body.stage #hud,body.stage #fps,body.stage #si-hint,body.stage #helpBtn{visibility:hidden!important}
+body.stage:not(.stage-out) #start *,body.stage:has(#duel) #units *,body.stage #hud *{visibility:hidden!important}
+/* the show room and the wiki under it change places in 0.2 s (Bene 23.12.2026) */
+#units{transition:opacity .2s ease-out}
+body.stage:has(#stage) #units{opacity:0;pointer-events:none}
+body.stage.stage-out:has(#stage) #units{opacity:1}
+#stage{animation:st-fade .2s ease-out backwards}
+#stage.sg-gone{animation:st-gone .2s ease-out forwards;pointer-events:none}
 #stage{position:fixed;inset:0;z-index:95;touch-action:none;cursor:grab;outline:0;color:#eef5fa;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;user-select:none}
 #stage:active{cursor:grabbing}
 #stage button{font:inherit;color:inherit;cursor:pointer;background:#10161ccc;border:1px solid #ffffff44}
 #stage button:hover,#stage button:focus-visible{border-color:var(--fc);background:#1e2831;outline:0}
-#stage .sg-x{position:absolute;right:26px;top:22px;font-size:16px;padding:10px 18px}
+#stage .sg-x{position:absolute;left:22px;top:18px;width:46px;height:46px;font-size:20px;line-height:1;padding:0}
 #stage .sg-a{position:absolute;top:50%;width:54px;height:84px;margin-top:-42px;font-size:36px;line-height:1}
 #stage .sg-a[hidden]{display:none}
 #stage .sg-p{left:22px}#stage .sg-n{right:22px}
@@ -438,8 +444,7 @@ body.stage #start *,body.stage #units *,body.stage #hud *{visibility:hidden!impo
 @media (max-height:820px){#stage .sg-s{padding:10px 18px}#stage .sg-r{padding:4px 0}#stage .sg-r b{font-size:23px}#stage .sg-r i{height:8px}#stage .sg-pr b{font-size:26px}}
 @media (min-width:901px){#stage .sg-t{max-width:min(620px,calc(100vw - 600px))}}
 @media (max-width:900px){#stage .sg-s{left:12px;right:12px;top:72px;width:auto;max-height:36vh;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#stage .sg-pr,#stage .sg-m,#stage .sg-s small{grid-column:1/-1}#stage .sg-r span{font-size:13px}#stage .sg-r b{font-size:19px}}
-#stage .sg-h{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:13px;color:#93a5b3;pointer-events:none}
-@media (max-width:760px){#stage .sg-h{display:none}#stage .sg-t{left:16px;bottom:18px;max-width:calc(100vw - 32px)}#stage .sg-t p{font-size:14px}}
+@media (max-width:760px){#stage .sg-t{left:16px;bottom:18px;max-width:calc(100vw - 32px)}#stage .sg-t p{font-size:14px}}
 #units .um-show{cursor:pointer}
 #units .um-c.um-show:hover,#units .um-c.um-show:focus-visible{border-color:var(--fc,#ffcc55);outline:0}
 #stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(transparent,#0a1015cc);pointer-events:none;z-index:-1} /* der Text bleibt auch vor einem grellen Blitz lesbar */

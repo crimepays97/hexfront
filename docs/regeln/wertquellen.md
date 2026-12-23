@@ -26,7 +26,7 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 | gur | combat | r: 100, s: 10 |
 | gur | kav | sm: 1.1 |
 | uzi | diy | cdm: 0.8333333333333334 |
-| nar | killer | dm: 3, cdm: 2.5, r: 100 |
+| nar | killer | set: {"d":15,"cd":0.25}, r: 100 |
 | jav | javblock | dm: 1.25, r: 150 |
 | zar | walze | sm: 1.1 |
 | btr | walze | sm: 1.1 |

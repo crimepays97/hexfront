@@ -1,5 +1,5 @@
 // rocket-fx.js - the rockets as they are seen: a rocket with a glowing tail on a high arc, a smoke trail behind it, a flash and smoke where it
-// leaves, and at the end a fireball, a ring out to the edge of the splash and a puff of dirty smoke. The rockets of the Babushka and the missile of the
+// leaves, and at the end a fireball and a puff of dirty smoke. The rockets of the Babushka and the missile of the
 // K2-Volga are the very ones that lie on the vehicle: copies of its model, starting at their place on it.
 // Looks only: sim.js decides where each rocket lands and whom it hurts. Math.random is fine here. Everything is pooled.
 // API: const fx = createRocketFx(scene, f2w, flash);  fx.launch(ev)  fx.hit(ev)  fx.update(now, slow)  fx.clear()
@@ -41,11 +41,8 @@ export function createRocketFx(scene, f2w, flash) {
   });
   let mi = 0, mute = false; // real: mute = the old smoke of a hit is not drawn, real-fx.js draws the blast
   const puffs = Array.from({ length: PUFFS }, () => ({ s: sprite(false), on: false, t0: 0, L: 1, sz: 1, grow: 1, up: 0, x: 0, y: 0, z: 0 }));
-  const flatRing = new THREE.RingGeometry(0.86, 1, 40);
   const hits = Array.from({ length: HITS }, () => {
-    const ring = new THREE.Mesh(flatRing, new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
-    ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
-    return { ball: sprite(true), ring, on: false, t0: 0, r: 100, x: 0, y: 0 };
+    return { ball: sprite(true), on: false, t0: 0, r: 100, x: 0, y: 0 };
   });
   const puff = (x, y, z, sz, L, col, up = 30, grow = 2.2, top = false) => { // top: drawn over everything, also over the fog (the blast of the K2-Volga is seen where it lands)
     if (PERF.on) return;
@@ -82,7 +79,7 @@ export function createRocketFx(scene, f2w, flash) {
     const c0 = at.clone().multiply(_s).applyQuaternion(q0).add(pos);
     g.position.copy(c0); scene.add(g);
     const fire = sprite(true); fire.material.color.set(big ? 0xffb050 : 0xffa040); fire.scale.setScalar((big ? 150 : 46) * WS);
-    return { g, fire, c0, q0, axis0: axis.clone().applyQuaternion(q0).normalize(), tail: tail * _s.x, big };
+    return { g, fire, c0, q0, axis0: axis.clone().applyQuaternion(q0).normalize(), tail: tail * _s.x, run: big ? 0 : (m.rocketRun || 0) * _s.x, big };
   }
   /** DARIA-2: the Tomahawk lies in the tube that fires now (u.ms = what is left after this shot) and slides out of its mouth. */
   function liftCruise(d, u) {
@@ -120,6 +117,21 @@ export function createRocketFx(scene, f2w, flash) {
       _d.set((t.x - c.x) * 6 * u * v, 3 * v * v * (h0 - c.y) + 6 * v * u * (h1 - h0) + 3 * u * u * (t.y - h1), (t.z - c.z) * 6 * u * v).normalize();
       return;
     }
+    if (r.run) { // the Babushka: first it slides up its own rail, faster and faster, then it flies on from the rail's end in one arc onto the target
+      const RAIL = 0.16; // share of the flight on the rail
+      if (k < RAIL) { const s = k / RAIL; _p.copy(c).addScaledVector(r.axis0, r.run * s * s); _d.copy(r.axis0); return; }
+      const t = f2w(e.x1, e.y1, e.z1 ?? 6), ex = c.x + r.axis0.x * r.run, ey = c.y + r.axis0.y * r.run, ez = c.z + r.axis0.z * r.run;
+      const flat = _s.set(t.x - ex, 0, t.z - ez), far = flat.length(); flat.normalize();
+      const l = Math.max(r.run, Math.min(far * 0.38, 380 * WS)), back = Math.min(far * 0.4, 560 * WS), up = (340 + (far / WS) * 0.28) * WS;
+      const w = (k - RAIL) / (1 - RAIL), lead = Math.min(1, Math.max(0.05, (2 * r.run * (1 - RAIL)) / (RAIL * 3 * l))), u = lead * w + (1 - lead) * w * w, v = 1 - u; // it leaves the rail at the speed it gained there
+      const p1x = ex + r.axis0.x * l, p1y = ey + r.axis0.y * l, p1z = ez + r.axis0.z * l; // along the rail first: no kink at its end
+      const p2x = t.x - flat.x * back, p2y = t.y + up, p2z = t.z - flat.z * back;
+      const b0 = v * v * v, b1 = 3 * v * v * u, b2 = 3 * v * u * u, b3 = u * u * u;
+      _p.set(b0 * ex + b1 * p1x + b2 * p2x + b3 * t.x, b0 * ey + b1 * p1y + b2 * p2y + b3 * t.y, b0 * ez + b1 * p1z + b2 * p2z + b3 * t.z);
+      const d0 = 3 * v * v, d1 = 6 * v * u, d2 = 3 * u * u;
+      _d.set(d0 * (p1x - ex) + d1 * (p2x - p1x) + d2 * (t.x - p2x), d0 * (p1y - ey) + d1 * (p2y - p1y) + d2 * (t.y - p2y), d0 * (p1z - ez) + d1 * (p2z - p1z) + d2 * (t.z - p2z)).normalize();
+      return;
+    }
     const [x, y, z] = at(e, k), [x2, y2, z2] = at(e, Math.min(1, k + 0.02)), [x0, y0, z0] = at(e, 0);
     _p.copy(f2w(x, y, z)); _d.copy(f2w(x2, y2, z2)).sub(_p).normalize();
     const off = Math.max(0, 1 - k / 0.35) ** 2; // it leaves its own rail and swings into the arc
@@ -140,6 +152,10 @@ export function createRocketFx(scene, f2w, flash) {
     launch(ev, from) {
       const real = lift(ev, from);
       if (real) own.push(Object.assign(real, { t0: clk, T: ev.T, ev, next: 0 }));
+      else { // only when there is no model to take it from (hidden in the fog, pods of the Vostok-7): a painted one. Never both.
+        const r = ev.big ? missiles[mi++ % missiles.length] : rockets[ri++ % ROCKETS];
+        Object.assign(r, { on: true, t0: clk, T: ev.T, ev, next: 0 });
+      }
       if (real?.cruise) { // out of the canister: flame and smoke at its mouth, the back blast behind the frame
         const [mx, my, mz] = field(real.mouth), [bx, by, bz] = field(real.rear);
         for (let i = 0; i < 6; i++) puff(mx + (Math.random() - 0.5) * 14, my + (Math.random() - 0.5) * 14, mz + (Math.random() - 0.5) * 10, 16 + Math.random() * 16, 1 + Math.random(), 0xe6dccb, 18);
@@ -147,9 +163,11 @@ export function createRocketFx(scene, f2w, flash) {
         flash?.(mx, my, mz, '#ffb050', 2.5, 0.12);
         return;
       }
-      else {
-        const r = ev.big ? missiles[mi++ % missiles.length] : rockets[ri++ % ROCKETS];
-        Object.assign(r, { on: true, t0: clk, T: ev.T, ev, next: 0 });
+      if (real?.run) { // off its rail: the back blast behind the nozzle, not somewhere beside the truck
+        const [bx, by, bz] = field(_p.copy(real.c0).addScaledVector(real.axis0, -real.tail));
+        for (let i = 0; i < 6; i++) puff(bx + (Math.random() - 0.5) * 14, by + (Math.random() - 0.5) * 14, Math.max(3, bz - 6 + Math.random() * 10), 18 + Math.random() * 18, 1.3 + Math.random(), i % 3 ? 0xd8cdb4 : 0xffc27a, 14, 2.2);
+        flash?.(bx, by, bz, '#ffb050', 9, 0.1);
+        return;
       }
       for (let i = 0; i < 5; i++) puff(ev.x0 + (Math.random() - 0.5) * 26, ev.y0 + (Math.random() - 0.5) * 26, ev.z0 - 6 + Math.random() * 10, 22 + Math.random() * 20, 1.4 + Math.random(), 0xd8cdb4, 16);
       if (ev.big) for (let i = 0; i < 22; i++) puff(ev.x0 + (Math.random() - 0.5) * 150, ev.y0 + (Math.random() - 0.5) * 150, 4 + Math.random() * 30, 60 + Math.random() * 70, 2.8 + Math.random() * 1.6, i % 4 ? 0xd8cdb4 : 0xffc27a, 40, 2.2, true);
@@ -158,13 +176,13 @@ export function createRocketFx(scene, f2w, flash) {
     hit(ev) {
       const h = hits[hi++ % HITS];
       mute = REAL && realFx.ready; if (mute) { const w = f2w(ev.x, ev.y, 0); realFx.blast({ x: w.x, y: w.y + 12 * WS, z: w.z }, ev.big ? 90 : Math.max(24, (ev.r || 60) * 0.42)); } // real
-      Object.assign(h, { on: true, t0: clk, r: ev.r, x: ev.x, y: ev.y, L: ev.big ? 1.5 : 0.55, big: !!ev.big }); h.ball.material.depthTest = h.ring.material.depthTest = !ev.big;
+      Object.assign(h, { on: true, t0: clk, r: ev.r, x: ev.x, y: ev.y, L: ev.big ? 1.5 : 0.55, big: !!ev.big }); h.ball.material.depthTest = !ev.big;
       if (ev.big) for (let i = 0; i < 26; i++) puff(ev.x + (Math.random() - 0.5) * ev.r * 1.2, ev.y + (Math.random() - 0.5) * ev.r * 1.2, 10 + Math.random() * 120, 80 + Math.random() * 90, 2.6 + Math.random() * 2, i % 3 ? 0x54483a : 0xb59a6a, 90);
       for (let i = 0; i < 6; i++) puff(ev.x + (Math.random() - 0.5) * ev.r, ev.y + (Math.random() - 0.5) * ev.r, 6 + Math.random() * 20, 36 + Math.random() * 34, 1.8 + Math.random() * 1.4, i % 2 ? 0x4a4038 : 0x9a8660, 40);
       if (ev.big) {
         for (let i = 0; i < 30; i++) puff(ev.x + (Math.random() - 0.5) * 130, ev.y + (Math.random() - 0.5) * 130, 20 + i * 14, 90 + i * 4 + Math.random() * 60, 3 + Math.random() * 2, i % 3 ? 0x3e352c : 0x8a5a2a, 130, 1.6, true); // the column
         for (let i = 0; i < 28; i++) { const a = (i / 28) * 6.283, d = ev.r * (0.55 + Math.random() * 0.4); puff(ev.x + Math.cos(a) * d, ev.y + Math.sin(a) * d, 8, 70 + Math.random() * 60, 2.2 + Math.random(), 0xb59a6c, 30, 2.2, true); } // the dust thrown to the rim
-        const second = hits[hi++ % HITS]; Object.assign(second, { on: true, t0: clk + 0.18, r: ev.r * 1.35, x: ev.x, y: ev.y, L: 1.4, big: true }); second.ball.material.depthTest = second.ring.material.depthTest = false;
+        const second = hits[hi++ % HITS]; Object.assign(second, { on: true, t0: clk + 0.18, r: ev.r * 1.35, x: ev.x, y: ev.y, L: 1.4, big: true }); second.ball.material.depthTest = false;
       }
       mute = false; // real
       flash?.(ev.x, ev.y, ev.big ? 90 : 20, ev.big ? '#ffd9a0' : '#ff9a40', ev.big ? 90 : 14, ev.big ? 0.8 : 0.18);
@@ -199,19 +217,18 @@ export function createRocketFx(scene, f2w, flash) {
       for (const h of hits) {
         if (!h.on) continue;
         const a = (clk - h.t0) / h.L;
-        if (a < 0) { h.ball.visible = h.ring.visible = false; continue; }
-        if (a >= 1) { h.on = h.ball.visible = h.ring.visible = false; continue; }
+        if (a < 0) { h.ball.visible = false; continue; }
+        if (a >= 1) { h.on = h.ball.visible = false; continue; }
         h.ball.position.copy(f2w(h.x, h.y, 14 + (h.big ? 220 : 20) * a)); h.ball.scale.setScalar(h.r * (0.7 + 1.1 * a) * WS); h.ball.material.opacity = 1 - a * a;
         h.ball.material.color.setRGB(1, 0.85 - 0.6 * a, 0.5 - 0.45 * a);
-        h.ring.position.copy(f2w(h.x, h.y, 6)); h.ring.scale.setScalar(h.r * (0.25 + 0.75 * Math.sqrt(a)) * WS); h.ring.material.opacity = 0.8 * (1 - a);
-        h.ball.visible = h.ring.visible = true; if (REAL && realFx.ready) h.ball.visible = false; // real
+        h.ball.visible = true; if (REAL && realFx.ready) h.ball.visible = false; // real
       }
     },
     clear() {
       for (const r of [...rockets, ...missiles]) r.on = r.g.visible = r.fire.visible = false;
       own.forEach(drop); own.length = 0;
       for (const p of puffs) p.on = p.s.visible = false;
-      for (const h of hits) h.on = h.ball.visible = h.ring.visible = false;
+      for (const h of hits) h.on = h.ball.visible = false;
     },
   };
 }
