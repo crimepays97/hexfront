@@ -437,6 +437,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Wiki ohne „Schließen“-Knopf (Bene 23.12.2026, V646)
+
+- Das Wiki hat keinen Schließen-Knopf mehr (nicht wieder einbauen): ein zweiter Klick auf „Wiki“ in der Menüleiste oder Esc schließt es. „Zurück“ in einer Fraktionsseite bleibt.
+
 ## Karten-Themen: Wüste und Terra Firma (Bene 23.12.2026, V644)
 
 - **Regel von Bene:** Das Karten-Thema wird immer zufällig aus **allen verfügbaren** gewählt. Die Funktionsweise der Karte ist in jedem Thema **absolut identisch**, ein Thema ist nur eine neue Umgebung mit Lore. Auf Dauer soll jede Fraktion ihr eigenes Thema bekommen.

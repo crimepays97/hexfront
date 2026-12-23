@@ -170,8 +170,8 @@ body.stage:has(#duel,#stage) #start .mb,body.stage:has(#duel,#stage) #start .mb 
 #units{background:linear-gradient(180deg,#1a150c,#110d07 60%)}
 #units header{justify-content:space-between;border-bottom-color:rgba(227,190,110,.28)}
 #units header:has(.um-tabs[hidden]){justify-content:flex-end;border-bottom:0;padding-bottom:0}
-#units .um-x,#units .um-back{border-color:rgba(227,190,110,.38)}
-#units .um-x:hover,#units .um-x:focus-visible,#units .um-back:hover,#units .um-back:focus-visible{border-color:var(--mb-gold,#e3be6e);background:rgba(227,190,110,.16)}
+#units .um-back{border-color:rgba(227,190,110,.38)}
+#units .um-back:hover,#units .um-back:focus-visible{border-color:var(--mb-gold,#e3be6e);background:rgba(227,190,110,.16)}
 #units .um-bottom{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 26px;border-top:1px solid rgba(227,190,110,.28)}
 #units .um-bottom .um-hint{flex:1;padding:0;border:0}
 /* the tabs of the wiki carry the logos only, the name shows on hover (Bene 23.12.2026) */
