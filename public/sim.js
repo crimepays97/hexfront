@@ -1605,7 +1605,7 @@ function sideGuns(b, u, dt, ev) {
     if (!foe) continue;
     const x = u.x + nx * S.out, y = u.y + ny * S.out, an = datan2(foe.y - y, foe.x - x), BS = 2109;
     b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 20, ng: true, tl: 12.6 / BS, tg: foe.id });
-    ev.push({ k: "muzzle", x, y, z: 20, a: an, side: true, team: u.team });
+    ev.push({ k: "muzzle", x, y, z: 20, a: an, side: true, team: u.team, src: u.id, i: k });
   }
 }
 /** The bed gunners of the Narco-Pickup: the left one takes the nearest enemy to the left and behind, the right one to the right and behind; `u.na[k]` is the angle he fires at (for the model). */
@@ -1643,7 +1643,7 @@ function narGuns(b, u, dt, ev) {
     u.na[k] = an;
     (u.ns ??= [0, 0])[k]++; // the model counts the shots for the recoil of each gunner
     b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 16, ng: true, tl: 12.6 / BS, tg: foe.id });
-    ev.push({ k: "muzzle", x, y, z: 16, a: an, side: true, team: u.team });
+    ev.push({ k: "muzzle", x, y, z: 16, a: an, side: true, team: u.team, src: u.id, i: k });
   }
 }
 /** A bomber on its way home, on the ground or taking off again. Returns true: it has moved (or stands). */

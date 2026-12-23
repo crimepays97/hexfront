@@ -398,7 +398,7 @@ const flung=u=>{const dx=u.x-u.blown.x,dy=u.y-u.blown.y,d=Math.hypot(dx,dy),a=d>
 // two seconds of a table that shakes itself apart
 const boomShake=b=>{let k=0;for(const n of b?.nukes??[]){const age=(b.tick-n.tick)*DT-NUKE.delay;if(age>=0&&age<2)k=Math.max(k,Math.min(1,(2-age)*1.3))}return k};
 function nukeFlash(){const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:44;pointer-events:none;background:#fff6e0;opacity:.96;transition:opacity 1.3s ease-out';document.body.append(el);setTimeout(()=>el.style.opacity='0',110);setTimeout(()=>el.remove(),1600)}
-const wreck0=u=>({id:u.id,x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),team:u.team,fire:u.t!=='sol',t:B()?.tick??0});
+const wreck0=u=>({id:u.id,x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),team:u.team,fac:B()?.factions?.[u.own??u.team]||'',fire:u.t!=='sol',t:B()?.tick??0});
 // fire and now and then a puff of black smoke above a burning vehicle
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke,wd:smoke?1:0}};
 // a damaged machine keeps working: below 40 % of its health it smokes, below 20 % it burns as well (looks only)
@@ -415,7 +415,7 @@ SHK=Math.min(14,SHK+5)}
 // Turns the simulation's events into sound, particles and wrecks.
 const EXPL=new Set(['nade','javhit','airhit','rkthit','gunhit','ground','bld','hit','mortar','masx','death']); // events whose smoke and fireball particles performance mode drops (the grey splash ring stays: it is a map effect, not a particle)
 function effect(e){const u=e.u,NEW=R.shot.ev(e);/* shot-fx.js draws muzzle flash and bullet strike itself */if(e.k==='empset'){sfx('empset',e.x,e.y);return}if(e.k==='emphit'){sfx('emphit',e.x,e.y);SHK=Math.min(14,SHK+3);return}if(e.k==='gnssOff'){if(isMine(e)&&SEAT!==null)msg('gnssOff');return}
-if(e.k==='spin')sfx('minw',u.x,u.y);/* the Mosquito's minigun starts to run up (1.5 s, MINI in sim.js) */if(e.k==='muzzle'&&e.side&&!PERF.on)R.flash(e.x,e.y,e.z,'#ffd9a0',7,.05);if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire')sfx(fireKey(u),u.x,u.y,u.sv===0?1:0/* the last round of a burst */);
+if(e.k==='spin')sfx('minw',u.x,u.y);/* the Mosquito's minigun starts to run up (1.5 s, MINI in sim.js) */if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire')sfx(fireKey(u),u.x,u.y,u.sv===0?1:0/* the last round of a burst */);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('mfall',e.x1,e.y1,e.T)}
 else if(e.k==='flame'){sfx(e.hot?'flob':'flame',e.x,e.y);S.fl.set(e.id,Object.assign(S.fl.get(e.id)??{seed:e.id*1.7},{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,hot:e.hot,l:.25})); // the same jet goes on, so it keeps how far it has reached // one lasting jet per flame trooper, refreshed by every shot
 if(Math.random()<(e.hot?.45:.22))PT.push(flame(e.x2,e.y2))}

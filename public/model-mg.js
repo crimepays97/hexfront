@@ -148,7 +148,7 @@ export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false, lv 
   bp.flush(belt, mat);
 
   // ---- the gunner: sits on the chest behind the gun, both hands on the spade grips ----
-  const man = new THREE.Group(), lean = new THREE.Group(), drop = 2.2, mz = GZ + 2.6 - drop;
+  const man = new THREE.Group(), lean = new THREE.Group(), drop = 6.8, mz = GZ + 2.6 - drop; // his hips (9.3 above his origin) rest on the chest
   man.position.set(MANX * S, mz * S, 0);
   man.userData.crew = true; // marks the gunner's group for wrecks
   man.add(lean); tg.add(man);

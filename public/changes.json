@@ -1,7 +1,46 @@
 {
-  "updated": "2026-12-23T23:00:00+01:00",
+  "updated": "2026-12-23T23:59:30+01:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "stellungen-fraktionen-628",
+      "status": "test",
+      "stufe": "klein",
+      "version": 628,
+      "created": "2026-12-23T23:59:30+01:00",
+      "updated": "2026-12-23T23:59:30+01:00",
+      "theme": "Optik",
+      "icon": "🛡️",
+      "title": "Stellungen je Fraktion",
+      "what": "MG-Nest, Panzerabwehr und Artillerie haben je Fraktion ein eigenes Modell, auch auf Stufe 2 und 3, auf Dächern und als Wrack; Wiki und Kartenbilder zeigen sie.",
+      "try": "Mit jeder Fraktion die drei Stellungen bauen, in der Forschung auf Stufe 3 ausbauen und eine auf ein Haus setzen.",
+      "why": "Wunsch von Bene (23.12.2026).",
+      "details": [
+        "Terra Firma bleibt klassisch, Krasny Vektor rustikal (Stämme), La Familia und Nunca Voltar improvisiert. Alle Entwürfe von der KI.",
+        "Werte, Trefferflächen und Preise unverändert.",
+        "Die sitzenden Schützen schwebten in allen Fraktionen (auch Terra Firma) seit den größeren Soldaten aus V623."
+      ],
+      "commits": []
+    },
+    {
+      "id": "seitenschuetzen-blitz-628",
+      "status": "test",
+      "stufe": "klein",
+      "version": 628,
+      "created": "2026-12-23T23:59:30+01:00",
+      "updated": "2026-12-23T23:59:30+01:00",
+      "theme": "Optik",
+      "icon": "💥",
+      "title": "Kein Aufblitzen mehr beim Narco-Pickup",
+      "what": "Die Ladeflächen-Schützen und die Seiten-MGs setzen kein Punktlicht mehr, sondern kleines Mündungsfeuer an ihrer Waffe.",
+      "try": "Narco-Pickup gegen mehrere Gegner fahren und schießen lassen; BTR-97 und Panzerkarre mit Gegnern seitlich.",
+      "why": "Meldung von Bene (23.12.2026): blitzt beim Fahren und Schießen dauernd auf.",
+      "details": [
+        "Rund 20 Lichtblitze je Sekunde überstrahlten Fahrzeug und Boden.",
+        "BTR-97 und Panzerkarre hatten dasselbe Licht und sind mitgeändert."
+      ],
+      "commits": []
+    },
     {
       "id": "ranked-draft-627",
       "status": "test",

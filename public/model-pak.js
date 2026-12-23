@@ -117,7 +117,7 @@ export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv
   });
 
   // ---- the gunner: sits on the chest behind the sight, both hands on the grip bar ----
-  const man = new THREE.Group(), lean = new THREE.Group(), drop = 2.2, mz = GZ + 2.6 - drop; // sits at seat height
+  const man = new THREE.Group(), lean = new THREE.Group(), drop = 6.8, mz = GZ + 2.6 - drop; // his hips (9.3 above his origin) rest on the chest
   man.position.set(-10.4 * S, mz * S, 0);
   man.add(lean); tg.add(man);
   const gz = 9.4 - mz; // the grip bar relative to his origin

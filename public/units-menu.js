@@ -25,12 +25,12 @@ const TEXT = {
  *  what only this faction can place: the emplacements of FORT_FACTION (Rebels: tunnel) plus EXTRA, buildings and helper units that have no unit card (Cartel: drug lab, boss SUV, boss hideout). */
 const EXTRA = { cartel: ['meth', 'bsv', 'bun'], aegis: ['silo'], krasny: ['silo'] };
 const OWN = {
-  de: { props: 'Eigenschaften', units: 'Einheiten', own: 'Eigene Befestigungen, Gebäude und Schläge', none: 'Keine eigenen. Diese Fraktion setzt die Befestigungen unter „Für alle“.', commonNote: 'Das kann jede Fraktion setzen. Was nur eine Fraktion setzen darf (zum Beispiel der Tunnel von Nunca Voltar), steht auf ihrer Seite.', noCard: 'keine Karte', price: 'Preis', build: 'Bauzeit', level: 'Stufe', upg: 'Ausbau', shardUp: 'Splitter', tempo: 'Tempo', s: 's',
+  de: { props: 'Eigenschaften', units: 'Einheiten', own: 'Eigene Befestigungen, Gebäude und Schläge', none: 'Keine eigenen. Diese Fraktion setzt die Befestigungen unter „Für alle“.', commonNote: 'Das kann jede Fraktion setzen. Was nur eine Fraktion setzen darf (zum Beispiel der Tunnel von Nunca Voltar), steht auf ihrer Seite. Artillerie, MG-Nest und Panzerabwehr sehen je Fraktion anders aus; die eigene Version steht dort.', noCard: 'keine Karte', price: 'Preis', build: 'Bauzeit', level: 'Stufe', upg: 'Ausbau', shardUp: 'Splitter', tempo: 'Tempo', s: 's',
     meth: (v) => `Nur La Familia kann es bauen. Stellt Diamantensplitter her. Ein Schmuggler nimmt beim Erscheinen Splitter mit, jeder bringt beim Durchbruch ${v} $.`,
     bsv: 'Bringt den Boss mit seiner Leibwache zum nächsten Haus. Hat keine Karte: er steht von Beginn an mit dem Boss in der Hacienda und fährt auf deinen Befehl los. Im Hausbereich steigen alle aus.',
     bun: 'Sobald der Boss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt den Unterschlupf. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist.',
     hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, range: (n) => `+${n} Reichweite aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, oilMoney: (n) => `+${n} $/s je Stufe des Ölbohrturms`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks' },
-  en: { props: 'Properties', units: 'Units', own: 'Own emplacements, buildings and strikes', none: 'None of its own. This faction places the emplacements under “For everyone”.', commonNote: 'Every faction can place these. What only one faction may place (for example Nunca Voltar’s tunnel) is on that faction’s page.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
+  en: { props: 'Properties', units: 'Units', own: 'Own emplacements, buildings and strikes', none: 'None of its own. This faction places the emplacements under “For everyone”.', commonNote: 'Every faction can place these. What only one faction may place (for example Nunca Voltar’s tunnel) is on that faction’s page. Artillery, MG nest and anti-tank guns look different per faction; each version is shown there.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
     meth: (v) => `Only La Familia can build it. Makes diamond shards. A smuggler takes shards along when he appears, each one brings ${v} $ at the breakthrough.`,
     bsv: 'Takes the boss and his bodyguard to the nearest house. It has no card: it stands in the hacienda with the boss from the start and drives off on your order. Everyone gets out in the house area.',
     bun: 'As soon as the boss steps into his house he is no longer a unit: the house carries the hideout. The boss only dies when the hideout falls. Enemies only attack it when nothing else is near.',
@@ -92,10 +92,10 @@ export function openUnits(lang, back) {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', t.title);
-  const card = (key) => {
-    const info = key === 'gunship' || key === 'nuke' ? `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${t[key]()}</div>` : cardTip(key, l, {}, undefined, true);
+  const card = (key, fac) => { // fac: an emplacement on a faction's page, shown in that faction's look
+    const info = key === 'gunship' || key === 'nuke' ? `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${t[key]()}</div>` : cardTip(key, l, {}, typeof fac === 'string' ? fac : undefined, true);
     const chips = chipPrice(key), scrap = scrapPrice(key);
-    return `<article class="um-c${stageable(key) ? ' um-show" tabindex="0" role="button' : ''}" data-k="${key}"><div class="um-pic"></div>${info}<div class="um-foot"><b>${cardPrice(key).toLocaleString(l)} $</b>${chips ? `<b class="um-chips">${chips} ${t.chips}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div></article>`;
+    return `<article class="um-c${stageable(key) ? ' um-show" tabindex="0" role="button' : ''}" data-k="${key}"${typeof fac === 'string' ? ` data-fac="${fac}"` : ''}><div class="um-pic"></div>${info}<div class="um-foot"><b>${cardPrice(key).toLocaleString(l)} $</b>${chips ? `<b class="um-chips">${chips} ${t.chips}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div></article>`;
   };
   const ROMAN = ['I', 'II', 'III', 'IV'];
   const of = (f, tier) => WIKI_CARDS.filter((k) => UNIT_FACTION[k] === f && TIER[k] === tier).sort((a, b) => cardPrice(a) - cardPrice(b));
@@ -150,7 +150,7 @@ export function openUnits(lang, back) {
     }
     return `<article class="um-c" data-k="${key}"><div class="um-pic"></div><div class="ct-name">${name}</div><div class="ct-desc">${key === 'meth' ? o.meth(n(RT.shardValue)) : key === 'silo' ? y.siloWhat : o[key]}</div>${rows}<div class="um-foot">${foot}</div></article>`;
   };
-  const ownHtml = (p) => { const cards = [...FORT_CARDS.filter((k) => FORT_FACTION[k] === p).map(card), ...(EXTRA[p] || []).map(extraCard), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-og">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
+  const ownHtml = (p) => { const cards = [...['mor', 'mg', 'pak'].map((k) => card(k, p)), ...FORT_CARDS.filter((k) => FORT_FACTION[k] === p).map(card), ...(EXTRA[p] || []).map(extraCard), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-og">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
   const pageHtml = (p) => {
     if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><p class="um-none">${o.commonNote}</p><div class="um-g">${FORT_CARDS.filter((k) => !FORT_FACTION[k]).map(card).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
@@ -175,8 +175,8 @@ export function openUnits(lang, back) {
       const k = c.dataset.k;
       try {
         const poster = c.classList.contains('um-k'); // a unit card: the picture lies over its whole face (Bene 21.12.2026), the others keep the small picture
-        const pk = (poster ? 'p:' : '') + k;
-        if (!pictures.has(pk)) pictures.set(pk, poster ? (models ??= createCardModel()).poster(k, getComputedStyle(c).getPropertyValue('--fc').trim() || undefined) : (models ??= createCardModel()).portrait(k));
+        const pk = (poster ? 'p:' : '') + k + (c.dataset.fac ? '@' + c.dataset.fac : '');
+        if (!pictures.has(pk)) pictures.set(pk, poster ? (models ??= createCardModel()).poster(k, getComputedStyle(c).getPropertyValue('--fc').trim() || undefined) : (models ??= createCardModel()).portrait(k, c.dataset.fac || null));
         if (pictures.get(pk)) c.querySelector('.um-pic').style.backgroundImage = `url(${pictures.get(pk)})`;
       } catch (err) { console.warn('unit picture', k, err); }
       requestAnimationFrame(paint);
@@ -234,7 +234,7 @@ export function openUnits(lang, back) {
   const demo = (c) => {
     const pg = c.closest('.um-page'), list = [...pg.querySelectorAll('.um-show')].map((q) => q.dataset.k);
     tip.hidden = true;
-    openStage(c.dataset.k, list, l, getComputedStyle(c).getPropertyValue('--fc').trim(), (k) => { pg.querySelector(`.um-show[data-k="${k}"]`)?.focus(); tip.hidden = true; });
+    openStage(c.dataset.k, list, l, getComputedStyle(c).getPropertyValue('--fc').trim(), (k) => { pg.querySelector(`.um-show[data-k="${k}"]`)?.focus(); tip.hidden = true; }, c.dataset.fac || null);
   };
   el.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');

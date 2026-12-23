@@ -49,13 +49,16 @@ import { buildRadar, poseRadar } from './model-radar.js';
 import { buildApache } from './model-heli.js';
 import { buildDiyHeli } from './model-diy-heli.js';
 import { buildBomber } from './model-bomber.js';
-import { buildArtillery } from './model-artillery.js';
+import { buildArtillery, LV_SCALE } from './model-artillery.js';
 import { parts } from './model-parts.js';
 import { buildPak } from './model-pak.js';
 import { buildWire } from './model-wire.js';
 import { buildTunnel } from './model-tunnel.js';
 import { buildCamp } from './model-camp.js';
 import { buildMg } from './model-mg.js';
+import { mgKrasny, pakKrasny, artKrasny } from './model-fort-krasny.js';
+import { mgCartel, pakCartel, artCartel } from './model-fort-cartel.js';
+import { mgFreedom, pakFreedom, artFreedom } from './model-fort-freedom.js';
 import { buildChip } from './base-chip.js';
 import { buildLab } from './base-lab.js';
 import { buildSilo } from './base-silo.js';
@@ -216,6 +219,10 @@ function buildMgNest({ g, ghost, sh }) {
   return { nest: { base, tg, gun }, crew: [d] };
 }
 
+// The emplacements have their own look per faction (Bene 23.12.2026); Terra Firma, and whoever has no own one, gets model-mg/pak/artillery.js.
+const FORT_LOOK = { krasny: { mg: mgKrasny, pak: pakKrasny, mor: artKrasny }, cartel: { mg: mgCartel, pak: pakCartel, mor: artCartel }, freedom: { mg: mgFreedom, pak: pakFreedom, mor: artFreedom } };
+const fortOf = (fac, k) => FORT_LOOK[fac]?.[k] ?? { mg: buildMg, pak: buildPak, mor: buildArtillery }[k];
+
 // ---------- units ----------
 // Returns {group, dyn}; group origin is the unit's ground point, group.rotation.y = -heading.
 export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
@@ -234,10 +241,10 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     g.add(inner);
     inner.scale.setScalar(k === 'mor' ? 0.5 : 0.58);
     const o = { g: inner, mat: (col) => mat(col, ghost), S, sh, compact: true, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) };
-    Object.assign(dyn, k === 'mg' ? buildMg({ ...o, crew }) : k === 'pak' ? buildPak({ ...o, crew }) : buildArtillery({ ...o, crew }));
+    Object.assign(dyn, fortOf(facTok, k)({ ...o, crew }, LV_SCALE));
   } else if (k === 'mg' && !OLD.has('mg')) {
-    // sandbag horseshoe, water-cooled machine gun on a tripod, seated gunner: model-mg.js (one mesh per rigid part)
-    Object.assign(dyn, buildMg({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    // Terra Firma: sandbag horseshoe, water-cooled machine gun on a tripod, seated gunner (model-mg.js); the others: model-fort-*.js
+    Object.assign(dyn, fortOf(facTok, k)({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'mg') { // the former nest, kept for comparison (?old=mg)
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'wire') { // barbed-wire barricade, see model-wire.js
@@ -249,7 +256,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js
     Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4, crew }));
   } else if (k === 'pak' && !OLD.has('pak')) { // twin missile launcher behind sandbags with its gunner, see model-pak.js
-    Object.assign(dyn, buildPak({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    Object.assign(dyn, fortOf(facTok, k)({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
@@ -302,7 +309,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'mas') {
     Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mor' && !OLD.has('mor')) { // howitzer in a sandbag pit with its crew, see model-artillery.js
-    Object.assign(dyn, buildArtillery({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    Object.assign(dyn, fortOf(facTok, k)({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }, LV_SCALE));
   } else if (k === 'mor') {
     box(0, 0, 2 * r + 22, 2 * r + 22, 0, 2, '#7d776a'); box(0, 0, 2 * r + 4, 2 * r + 4, 2, 3, '#8d8a7c');
     for (let i = 0; i < 14; i++) { const an = (i * Math.PI) / 7; box(Math.cos(an) * (r + 8), Math.sin(an) * (r + 8), 5, 7.5, 2, 5.5, i % 2 ? '#a39373' : '#958668', an); }
@@ -329,7 +336,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildBomber({ g, mat: (col) => mat(col, ghost), S, sh }));
   }
   if (k === 'sol' && !ghost) skinify(g);
-  if (facTok === 'none' && dyn.crew) { // card pictures show the fortification without its men
+  if ((facTok === 'none' || / nomen/.test(weapon)) && dyn.crew) { // card pictures show the fortification without its men
     const gone = []; g.traverse((o) => { if (o.userData.crew) gone.push(o); }); for (const o of gone) o.removeFromParent(); dyn.crew = [];
   }
   return { group: g, dyn };
@@ -339,8 +346,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 // seed (0..1) makes every wreck lie a little differently.
 export const HAS_WRECK = { dar: 1, bsv: 1, nar: 1, vos: 1, hal: 1, tgr: 1, hmr: 1, apc: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
-export function buildWreck(kind, seed) {
-  const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
+export function buildWreck(kind, seed, weapon = '') { // weapon: '@faction' for the wreck of an emplacement, it keeps its faction's look
+  const { group, dyn } = buildUnit(kind, false, false, true, weapon), s = seed < 0.5 ? -1 : 1;
   let n = 0;
   const gone = [];
   group.traverse((o) => { if (o.userData.crew || (o.isMesh && o.material.transparent)) gone.push(o); }); // no crew in a wreck, no rotor disc, no glass glow

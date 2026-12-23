@@ -45,7 +45,7 @@ export const SHOW = {
   frame: null, // the piece of field the camera shows during a strike
   start(key) {
     SHOW.frame = null; if (STAGE_TAC[key]) return SHOW.startTac(key);
-    const fac = UNIT_FACTION[key] ?? null, cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
+    const fac = UNIT_FACTION[key] ?? (FORT_CARDS.includes(key) ? SHOW.fac ?? null : null), cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
     const b = createRt(11 + SHOW.n, { factions: [fac, null], city: false, houses: false });
     b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3];
     const put = (u) => { const v = simUnit(b, { id: b.nid++, ...u }, 1.4); b.units.push(v); return v; };

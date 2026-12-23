@@ -388,6 +388,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Ranked-Draft:** nur 1 gegen 1 aus der Ranked-Suche (`draftIfRanked` in `game-room.ts`): das Los bestimmt, wer zuerst wählt, je 30 s (`PICK_MS`), wer nicht wählt, bekommt eine per Los; nach der zweiten Wahl stehen beide 3 s da (`DRAFT_SHOW_MS`). `state.draft` = `{first, turn, done}`, `myTurn` in `pick.js`. Gleiche Fraktion auf beiden Seiten bleibt erlaubt (von der KI so gelassen). Test `node test/rt-rank.mjs` (Server ohne `STAGING`, `.dev.vars` mit `ADMIN_UIDS=fake:ada`).
 - **Wiki** blendet in 0,2 s ein und aus (`#units` am Ende von `start.css`).
 
+## Stellungen je Fraktion, kein Blitz der Seitenschützen (Bene 23.12.2026, V628; gilt vor älteren Angaben)
+
+- **MG-Nest, Panzerabwehr, Artillerie** haben je Fraktion eigene Modelle: Terra Firma wie bisher (`model-mg/pak/artillery.js`), Krasny Vektor rustikal (`model-fort-krasny.js`), La Familia (`model-fort-cartel.js`) und Nunca Voltar (`model-fort-freedom.js`) improvisiert; Gemeinsames in `model-fort-kit.js`. Auswahl über `FORT_LOOK`/`fortOf` in `models3d.js` (Fraktion aus `@…` in der Waffen-Angabe; ohne Fraktion Terra Firma). Stufe 2/3, Dach (`compact`) und Wrack je Fraktion (`w.fac`, `buildWreck(kind, seed, '@fraktion')`). Ein neues Stellungs-Modell braucht `variant` (eigene Mündungen in `shot-fx.js`) und bei einem Rohr `nest.one`. Wiki, Vorführraum und Kartenbilder zeigen die Version der Fraktion (`card-model.js` mit `@fraktion nomen`, `openStage(…, fac)`). Entwürfe von der KI.
+- **Sitzende Schützen:** `drop` 6,8 (Ladeschütze 4,4), damit die Hüfte auf dem Sitz liegt; bei größeren Soldaten neu messen.
+- **Seitenschützen** (Narco-Ladefläche, Seitenschlitze BTR-97 und Panzerkarre): kein Punktlicht mehr, sondern Mündungsfeuer an ihrer Waffe. Ihr `muzzle`-Ereignis trägt `src` und `i`; das Modell liefert die Stellen (`ports`, beim Pickup die Waffen der beiden Männer). Ein Punktlicht je Schuss gehört zu keiner Waffe mit schneller Folge.
+
 ## Bereit-Ton (Bene 23.12.2026, V622)
 
 - `vs-sfx.js`, `vs-go.mp3`, `uiSnd('vsgo')`: `flow.js` ruft `onFlash`, wenn der Blitz des Bereit-Bildschirms (`vs-flash`) beginnt.
