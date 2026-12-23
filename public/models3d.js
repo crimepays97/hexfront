@@ -346,15 +346,19 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 // seed (0..1) makes every wreck lie a little differently.
 export const HAS_WRECK = { dar: 1, bsv: 1, nar: 1, vos: 1, hal: 1, tgr: 1, hmr: 1, apc: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
-export function buildWreck(kind, seed, weapon = '') { // weapon: '@faction' for the wreck of an emplacement, it keeps its faction's look
+export function buildWreck(kind, seed, weapon = '', keep = false) { // weapon: '@faction' for the wreck of an emplacement, it keeps its faction's look; keep: userData.rig names the parts that move while it dies (death-fx.js)
   const { group, dyn } = buildUnit(kind, false, false, true, weapon), s = seed < 0.5 ? -1 : 1;
   let n = 0;
   const gone = [];
   group.traverse((o) => { if (o.userData.crew || (o.isMesh && o.material.transparent)) gone.push(o); }); // no crew in a wreck, no rotor disc, no glass glow
   for (const o of gone) o.removeFromParent();
   const burnt = dyn.nest ? dyn.nest.tg : kind === 'mor' ? dyn.tg : group; // of an emplacement only the gun burns out; sandbags and earth stay
-  burnt.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
+  const at = (o) => ({ p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() });
+  const moving = keep ? Object.entries({ turret: dyn.tg ?? dyn.tec?.tg ?? dyn.dish, gun: dyn.gun ?? dyn.tec?.gun, missile: dyn.missile }).filter(([, o]) => o?.isObject3D).map(([name, o]) => [name, o, at(o)]) : [];
+  const chars = [], load = dyn.rockets?.count ?? 0; // how it looked alive: paint and rockets
+  burnt.traverse((o) => { if (o.isMesh) { const m = charred[n++ % charred.length]; if (keep) chars.push([o, m]); else o.material = m; o.castShadow = o.receiveShadow = true; } });
   const body = new THREE.Group(), wreck = new THREE.Group();
+  const bodyAlive = keep ? at(body) : null;
   body.add(...group.children);
   const air = kind === 'dro' || kind === 'dhe' || (kind === 'vos' || kind === 'hal'), plane = kind === 'bmb', fort = !!dyn.nest || kind === 'mor';
   body.scale.set(1, fort ? 0.85 : 0.62, 1.06); // caved in (an emplacement only sags)
@@ -388,6 +392,11 @@ export function buildWreck(kind, seed, weapon = '') { // weapon: '@faction' for 
     const a = seed * 40 + i * 2.4, r = 17 + ((i * 7) % 9);
     const m = k.box(Math.cos(a) * r, Math.sin(a) * r, 3 + (i % 3) * 2, 2 + (i % 2) * 2, 0, 0.8, '#1d1a18', a * 1.7);
     m.material = charred[i % charred.length];
+  }
+  if (keep) {
+    const parts = { body: { o: body, alive: bodyAlive, dead: at(body) } };
+    for (const [name, o, alive] of moving) parts[name] = { o, alive, dead: at(o) };
+    wreck.userData.rig = { parts, char: chars, plates: wreck.children.slice(1), rockets: dyn.rockets && load ? { o: dyn.rockets, n: load } : null };
   }
   return wreck;
 }

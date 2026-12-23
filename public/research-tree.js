@@ -59,6 +59,7 @@ export const TREES = {
     n('stuetz', 'tunnel', 1, 250_000, [], ['Stützbalken', 'Support beams'], ['Tunneleingang 400 statt 100 Leben\nGräber 75 statt 50 Länge/s', 'Tunnel entrance 400 instead of 100 health\nDigger 75 instead of 50 length/s']),
     n('spreng', 'tunnel', 2, 800_000, ['stuetz'], ['Sprengfallen', 'Booby traps'], ['Eigene Fahrzeugwracks explodieren einmal, wenn ein Gegner näher als 100 kommt: 300 Schaden.', 'Own vehicle wrecks explode once when an enemy comes closer than 100: 300 damage.']),
     n('schule', 'guer', 1, 350_000, [], ['Scharfschützen-Schule', 'Sniper school'], ['Heckenschütze +100 Reichweite (1.200 → 1.300)\nHeckenschütze +20 % Schaden', 'Hedge sniper +100 range (1,200 → 1,300)\nHedge sniper +20 % damage']),
+    n('drill', 'guer', 2, 400_000, ['schule'], ['Taktisches Training', 'Tactical training'], ['Guerillero +10 % Tempo\nGuerillero +15 % Feuerrate', 'Guerrilla +10 % speed\nGuerrilla +15 % fire rate']),
   ],
 };
 
@@ -100,6 +101,8 @@ export const researchOpen = (key, faction) => !faction || !!nodeOf(key, faction)
 export const researchCost = (key, faction) => nodeOf(key, faction)?.c ?? RESEARCH_BASE[key];
 /** Research time in ticks: always 20 s, whatever the tier (Bene 19.12.2026). */
 export const researchTime = () => 20 * 60;
+/** How many researches one side may have under way at the same time (Bene 23.12.2026, V661; before: one). */
+export const MAX_STUDY = 2;
 /** Why a research cannot be started: '' (it can), 'req' (a precondition is missing), 'fork' (the other top was chosen). `have` = done and under way, `done` = researched. */
 export function researchBlock(key, faction, done = {}, study = {}) {
   const nd = faction ? nodeOf(key, faction) : null;

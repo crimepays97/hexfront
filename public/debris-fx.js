@@ -266,13 +266,13 @@ export function makeDebris(scene, { cap = 160 } = {}) {
   const yawQ = (a) => new THREE.Quaternion().setFromAxisAngle(_Y, -a);
   const randQ = (r) => { const u1 = r(), u2 = r() * 6.2832, u3 = r() * 6.2832, a = Math.sqrt(1 - u1), b = Math.sqrt(u1); return new THREE.Quaternion(a * Math.sin(u2), a * Math.cos(u2), b * Math.sin(u3), b * Math.cos(u3)); };
 
-  function burst({ kind = 'kol', x = 0, y = 0, a = 0, id = 0, h = 0 } = {}) {
+  function burst({ kind = 'kol', x = 0, y = 0, a = 0, id = 0, h = 0, plan } = {}) { // plan: what flies, instead of the usual list of the kind (death-fx.js)
     const K = KINDS[KIND_OF[kind] || kind] || KINDS.kol, r = mulberry32((Math.imul((id | 0) ^ 0x9e3779b9, 2654435761) ^ hashStr(kind)) >>> 0);
     const rr = (lo, hi) => lo + (hi - lo) * r();
     const base = f2w(x, y, h), fx = Math.cos(a), fz = Math.sin(a), sx = -fz, sz = fx; // heading and sideways in the ground plane
     // 1. list what flies
     const list = [];
-    for (const [type, [lo, hi]] of Object.entries(K.plan)) { const n = lo + Math.floor(r() * (hi - lo + 1)); for (let i = 0; i < n; i++) list.push(type); }
+    for (const [type, [lo, hi]] of Object.entries(plan ?? K.plan)) { const n = lo + Math.floor(r() * (hi - lo + 1)); for (let i = 0; i < n; i++) list.push(type); }
     // 2. throw it: directions spread evenly round the circle (wheels and tracks keep to their side)
     const a0 = r() * 6.2832, nOut = list.filter((t) => t !== 'lid' && t !== 'fuse' && t !== 'wheel' && t !== 'track').length;
     let io = 0, side = r() < 0.5 ? 1 : -1;

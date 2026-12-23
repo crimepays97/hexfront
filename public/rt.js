@@ -9,7 +9,7 @@ import { houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-u
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
-import { buildBlock, CHEAP_WORKS, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
+import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { cardPrice, chipPrice, needsJunta, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
 export const RT = {
@@ -502,7 +502,7 @@ function applyOne(b, team, a) {
     if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
     const fac = b.factions?.[team];
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
-    if (Object.keys(b.study[team]).length) return "busy"; // only one research at a time (Bene 19.12.2026)
+    if (Object.keys(b.study[team]).length >= MAX_STUDY) return "busy"; // two at a time (Bene 23.12.2026)
     const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
     if (why) return why;
     const bb = buildBlock(a.key, fac, { fact: b.factLv?.[team] ?? 0, air: b.air?.[team] ? 1 + (b.airLv?.[team] ?? 0) : 0, meth: b.meth?.[team] ? 1 : 0, sat: b.sat?.[team] ? 1 : 0 }); // the weapons factory, the airfield or (radio) the satellite station must stand

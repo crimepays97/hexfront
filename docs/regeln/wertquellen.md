@@ -23,6 +23,7 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 | ak | combat | r: 100, s: 10 |
 | gue | combat | r: 100, s: 10 |
 | gue | volk | sm: 1.1 |
+| gue | drill | sm: 1.1, cdm: 0.8695652173913044 |
 | gur | combat | r: 100, s: 10 |
 | gur | kav | sm: 1.1 |
 | uzi | diy | cdm: 0.8333333333333334 |
@@ -54,7 +55,7 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 
 | Stellung | Stufe | Werte |
 |---|---|---|
-| mg | 2 | d: 20, r: 1000, cd: 0.2, exact: 0 |
+| mg | 2 | d: 20, r: 1000 |
 | mg | 3 | d: 23, r: 1075, cd: 0.1094 |
 | pak | 2 | d: 350, r: 1200 |
 | pak | 3 | d: 420, r: 1290 |

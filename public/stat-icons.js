@@ -10,6 +10,7 @@ const PATHS = {
   range: 'M2 13.5C3.5 6 10 3.5 13.5 11 M13.5 11l-3.1-.9 M13.5 11l.6-3.2', // arrow flying in an arc (Ben 21.12.2026)
   minr: 'M2 13.5C3.5 6 10 3.5 13.5 11 M13.5 11l-3.1-.9 M13.5 11l.6-3.2 M1 9.6h5', // the same arc with a cross stroke near the start
   speed: 'M2.5 3l5 5-5 5 M8.5 3l5 5-5 5',
+  rate: 'M2 14V7l1.5-4L5 7v7z M6.5 14V7L8 3l1.5 4v7z M11 14V7l1.5-4L14 7v7z', // three cartridges: fire rate (Bene 23.12.2026, V661)
   oil: 'M8 1.5c2.8 3.2 4.5 5.4 4.5 7.5a4.5 4.5 0 0 1-9 0c0-2.1 1.7-4.3 4.5-7.5z',
   ground: 'M2 13.5h12 M3.5 13.5l.7-3h7.6l.7 3 M5.5 10.5V8h4.5v2.5 M10 9h4',
   air: 'M8 1.5l1.3 4.7 4.7 3.3v1.5l-4.7-1.5-.5 3 1.7 1.3v1L8 14l-2.5.8v-1l1.7-1.3-.5-3L2 11V9.5l4.7-3.3z',
@@ -43,6 +44,7 @@ const HINTS = {
   range: ['Reichweite', 'Range', 'So weit kann die Einheit schießen.', 'How far the unit can shoot.'],
   minr: ['Mindestreichweite', 'Minimum range', 'Näher als das kann sie nicht treffen.', 'It cannot hit anything closer than this.'],
   speed: ['Tempo', 'Speed', 'Wie schnell sie sich bewegt.', 'How fast it moves.'],
+  rate: ['Feuerrate', 'Fire rate', 'Schüsse je Sekunde.', 'Shots per second.'],
   oil: ['Öl', 'Oil', 'Verbrauch bzw. Vorrat an Öl.', 'Oil use or oil stock.'],
   ground: ['Bodenziele', 'Ground targets', 'Greift nur Bodeneinheiten an.', 'Attacks ground units only.'],
   air: ['Luftziele', 'Air targets', 'Greift nur Luftziele an.', 'Attacks air targets only.'],

@@ -108,3 +108,69 @@ SC.resGuer = () => { fac();
   for (let k = 0; k < 6; k++) { const x0 = -10 + k * 4.2 + R(-1, 1); for (let i = 0; i < 26; i++) { const t = i / 25; A.sprite(scene, A.glowTex, V(x0 + t * 3.4, 10 - t * 9.4, -5 - k % 3), 0.9 + t * 0.8, '#f4ffc0', 0.07); } }
   for (let i = 0; i < 90; i++) A.sprite(scene, A.glowTex, V(R(-8, 8), R(0.3, 5), R(-6, 7)), R(0.03, 0.09), '#f0ffb0', 0.8);
   return { scene, cam: view(), grade: { tint: '#a0ffb0', tintA: 0.12, bloom: 0.35 } }; };
+
+/** Pitch (rise per length) that puts the horizon on the golden section, 38.2 % from the top, with a lens of 40 degrees (Bene 23.12.2026). */
+const GOLD40 = 0.236 * Math.tan(20 * Math.PI / 180);
+/* ---------- the two tier III cards: the name lies over the top fifth and the words over the lower 45 %, the action stands in between ---------- */
+/** A crown of gold for the scrap king. */
+const crown = (scene, p, r = 0.3) => { const gold = { emissive: '#5a3c00' }; mesh(scene, new THREE.CylinderGeometry(r, r, r * 0.55, 12, 1, true), '#ffc830', p, { ...gold, side: THREE.DoubleSide });
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; mesh(scene, new THREE.ConeGeometry(r * 0.24, r * 0.75, 6), '#ffd94a', p.clone().add(V(Math.cos(a) * r, r * 0.6, Math.sin(a) * r)), gold); } };
+/* Scrap kings: one of them stands crowned on a mountain of scrap, his two improved war machines at his sides. */
+SC.forkKoenige = () => { fac();
+  const scene = A.base([[0, '#3a2c48'], [0.08, '#a8584a'], [0.2, '#f09a50'], [0.3, '#ffd090'], [1, '#8a6040']], '#d89060', 46, 240, '#ffb060', V(-26, 24, 30), ['#e0c8e0', '#80603c', 1.05]);
+  sunI(scene, 3.1, '#ffd090'); A.ground(scene, { base: '#9a7a52', dark: '#5a4028', rough: 0.3, size: 700 });
+  H.sunDisc(scene, V(0, 6, -60), 7, '#ffb050');
+  A.place(scene, 'pkr', { s: 10.5, x: -5.0, z: -2.2, ang: 0.95 }); A.place(scene, 'plz', { s: 10.5, x: 5.1, z: -2.4, ang: 2.2 });
+  rusty(A.wreckOf(scene, 'hmr', { x: -9.5, z: -12, ang: 1.0, s: 11, seed: 0.3 })); rusty(A.wreckOf(scene, 'kol', { x: 10, z: -14, ang: 2.2, s: 11, seed: 0.7 }));
+  // the mountain
+  rusty(A.wreckOf(scene, 'kol', { x: 0, z: -1.6, ang: 0.15, s: 11, seed: 0.55 }));
+  const rust = ['#8a5a3c', '#6f7468', '#a0704a', '#54504a', '#b07448'];
+  for (let i = 0; i < 190; i++) { const a = R(0, 6.28), r = Math.sqrt(R(0, 1)) * 2.7, y = R(0, Math.max(0.15, 2.2 - r * 0.8)); plate(scene, V(Math.cos(a) * r, y, -0.6 + Math.sin(a) * r * 0.65), R(0.3, 0.9), R(0.2, 0.6), rust[i % 5], R(-1.7, 1.7), R(-1.7, 1.7), R(0, 3)); }
+  for (let i = 0; i < 26; i++) { const a = R(0, 6.28), r = R(0.4, 2.8); const t = mesh(scene, new THREE.TorusGeometry(R(0.22, 0.38), R(0.08, 0.15), 8, 14), i % 3 ? '#242220' : '#7a6a58', V(Math.cos(a) * r, Math.max(0.12, 1.9 - r * 0.7) + R(-0.2, 0.2), -0.4 + Math.sin(a) * r * 0.6)); t.rotation.set(R(-1.6, 1.6), R(-1.6, 1.6), 0); }
+  for (let i = 0; i < 18; i++) { const a = R(0, 6.28), r = R(0.5, 2.6); const m = mesh(scene, new THREE.CylinderGeometry(0.07, 0.07, R(0.8, 1.9), 8), ['#8a5a3c', '#77756c'][i % 2], V(Math.cos(a) * r, Math.max(0.1, 1.7 - r * 0.6), -0.3 + Math.sin(a) * r * 0.6)); m.rotation.set(R(-1.5, 1.5), 0, R(-1.5, 1.5)); }
+  // the throne: a backrest of plates and two tyres, a flag to each side
+  plate(scene, V(0, 3.0, -1.15), 1.7, 2.1, '#8a5a3c', 0, 0, 0.04); plate(scene, V(0, 3.9, -1.2), 1.1, 0.8, '#6f7468', 0, 0, -0.1);
+  for (const x of [-0.95, 0.95]) { const t = mesh(scene, new THREE.TorusGeometry(0.42, 0.17, 10, 18), '#201e1c', V(x, 3.55, -1.05)); t.rotation.set(0, 0, 0); }
+  H.flag(scene, -2.4, -2.4, 5.2, '#d8382f', 0.62); H.flag(scene, 2.5, -2.6, 5.6, '#d8382f', 0.62);
+  // the king
+  { const m = noGun(soldier(scene, 0, -0.35, 1.57, 'grb', { s: 15, y: 2.0, ...IDLE })); arm(m, 0, [0.15, 1, 0.55], [0.1, 1, 0.1]); arm(m, 1, [0.25, -0.8, -0.55], [0.7, -0.3, 0.3]);
+    const h0 = hand(m, 0), w = mesh(scene, new THREE.BoxGeometry(0.14, 1.2, 0.1), '#c8ccd0', h0.clone().add(V(0, 0.45, 0)), { emissive: '#30343a' }); w.rotation.z = -0.15;
+    const jaw = mesh(scene, new THREE.TorusGeometry(0.22, 0.09, 8, 14, 4.6), '#c8ccd0', h0.clone().add(V(0.14, 1.15, 0)), { emissive: '#30343a' }); jaw.rotation.z = 2.4;
+    const head = new THREE.Vector3(); m.dyn.hd.getWorldPosition(head); crown(scene, head.add(V(0, 0.52, 0)), 0.31); }
+  // two of his men at the foot of the mountain
+  soldier(scene, -2.6, 1.3, 1.25, 'gue', { s: 13, ex: { tg: 1, rc: 0 } }); soldier(scene, 2.7, 1.2, 1.9, 'rkt', { s: 13, ex: { tg: 1, rc: 0 } });
+  light(scene, V(-2, 6, 4), '#ffe0b8', 10, 22); light(scene, V(3, 4, 3), '#ffd0a0', 6, 16);
+  for (const [x, z] of [[-3.6, 1.6], [3.7, 1.5]]) { mesh(scene, new THREE.CylinderGeometry(0.32, 0.32, 0.8, 12), '#5a3a28', V(x, 0.4, z)); A.fire(scene, V(x, 0.95, z), 0.55); light(scene, V(x, 1.4, z), '#ff9a40', 4, 6); }
+  A.smoke(scene, V(-9.4, 2, -12), { n: 14, r: 1.6, h: 10, op: 0.5, drift: 2 }); A.smoke(scene, V(9.8, 2, -14), { n: 14, r: 1.7, h: 11, op: 0.45, drift: 3 });
+  for (let i = 0; i < 60; i++) A.rock(scene, R(-8, 8), R(1.5, 9), R(0.05, 0.14), rust[i % 5]);
+  return { scene, cam: A.camera(V(0, 3.6, 15), V(0, 3.6 - 15 * GOLD40, 0), 40), grade: { tint: '#ffa860', tintA: 0.18, bloom: 0.45 } }; };
+
+/* The people's army: a sea of guerrillas with raised rifles and red flags up to the horizon. */
+SC.forkVolk = () => { fac();
+  const scene = A.base([[0, '#2a3450'], [0.07, '#8a6a70'], [0.15, '#f0b070'], [0.2, '#ffe0a8'], [1, '#6a5438']], '#d8a878', 34, 120, '#ffd098', V(-20, 30, 34), ['#e8d8e8', '#6a5030', 1.15]);
+  sunI(scene, 3.0, '#ffe0b0'); A.ground(scene, { base: '#8a7048', dark: '#4a3a24', rough: 0.3, size: 700 });
+  // twenty men as patterns (rifle held high, fist up, or as they stand); the crowd are instances of their parts, so that hundreds cost no more than twenty
+  const WHO = ['gue', 'gue', 'gue', 'gue', 'gue', 'gue', 'mol', 'gue', 'gue', 'rsn', 'gue', 'gue', 'rkt', 'gue', 'gue', 'grb', 'gue', 'gue', 'gue', 'gue'];
+  const patterns = WHO.map((w, i) => { const m = soldier(scene, 0, 0, 0, w, { s: 13, t: 1000 + i * 373, ex: { tg: 1, rc: 0 } });
+    if (i % 3 === 0) { noGun(m); const k = i % 2; arm(m, k, [0.2, 1, k ? -0.3 : 0.3], [0.05, 1, 0]); const h = hand(m, k);
+      const rifle = new THREE.Group(); const part = (geo, col, y, x = 0) => { const p = new THREE.Mesh(geo, mat(col)); p.position.set(x, y, 0); p.castShadow = true; rifle.add(p); };
+      part(new THREE.BoxGeometry(0.07, 0.75, 0.07), '#22242a', 0.45); part(new THREE.BoxGeometry(0.11, 0.55, 0.09), '#6a4426', -0.12); part(new THREE.BoxGeometry(0.06, 0.3, 0.14), '#22242a', 0.1, 0.09);
+      rifle.position.copy(h); rifle.rotation.z = (k ? -1 : 1) * R(0.05, 0.35); scene.add(rifle); m.group.attach(rifle); }
+    else if (i % 3 === 1) { const k = (i >> 1) % 2; arm(m, k, [0.25, 0.95, k ? -0.45 : 0.45], [0.1, 1, 0]); }
+    m.group.updateMatrixWorld(true); const parts = [];
+    m.group.traverseVisible((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.isSprite && !o.material?.transparent) parts.push({ geo: o.geometry, mat: o.material, at: o.matrixWorld.clone() }); });
+    scene.remove(m.group); return { parts, spots: [] }; });
+  let n = 0;
+  const q = new THREE.Quaternion(), up = V(0, 1, 0);
+  for (let z = 6, row = 0; z > -46; z -= 1.25 + row * 0.06, row++) {
+    const half = (13 - z) * 0.55 + 1;
+    for (let x = -half + R(0, 0.8); x < half; x += R(1.0, 1.55) + row * 0.015) {
+      const k = R(0.93, 1.07); patterns[(n * 7 + row * 3 + Math.floor(R(0, 3))) % patterns.length].spots.push(new THREE.Matrix4().compose(V(x, R(-0.05, 0.1), z + R(-0.45, 0.45)), q.setFromAxisAngle(up, -(1.57 + R(-0.35, 0.35))), V(k, k, k))); n++; } }
+  const tmp = new THREE.Matrix4();
+  for (const p of patterns) for (const part of p.parts) { const im = new THREE.InstancedMesh(part.geo, part.mat, p.spots.length); p.spots.forEach((spot, i) => im.setMatrixAt(i, tmp.multiplyMatrices(spot, part.at))); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im); }
+  for (const [x, z, h, big] of [[-4.4, -1, 5.0, 0.75], [4.1, -3.5, 5.6, 0.8], [-1.2, -10, 6.4, 1], [7.5, -14, 6.4, 1], [-9, -18, 6.8, 1.1], [2.4, -24, 7.4, 1.2], [-16, -34, 8, 1.4], [14, -36, 8, 1.4], [-3, -44, 8.6, 1.5]]) H.flag(scene, x, z, h, '#d8382f', big);
+  light(scene, V(0, 7, 6), '#ffe8c8', 8, 24);
+  for (let i = 0; i < 9; i++) A.sprite(scene, A.glowTex, V(R(-30, 30), R(1, 4), R(-55, -25)), R(10, 20), '#ffc890', 0.16);
+  A.ridge(scene, -130, 8, '#5a4050', 320); A.ridge(scene, -100, 4, '#43303c', 280, 40);
+  return { scene, cam: A.camera(V(0, 5.6, 13), V(0, 5.6 - 16 * GOLD40, -3), 40), grade: { tint: '#ffb070', tintA: 0.16, bloom: 0.4 } }; };
+

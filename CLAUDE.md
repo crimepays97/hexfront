@@ -437,6 +437,40 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Jedes Fahrzeug stirbt auf seine Art (Bene 23.12.2026, V661)
+
+- Abläufe in `death-scripts.js` (einer je Fahrzeug, 26), abgespielt von `death-fx.js`; nur Darstellung, alles aus dem Tick des Todes. Solange ein Ablauf läuft, behält das Wrack seine Einzelteile (`buildWreck(…, true)` → `userData.rig`), danach wird es wie jedes Wrack zusammengefasst. Hubschrauber und Nordstar stürzen je auf ihre Art (`FALL` in `wreck-fall.js`), am Boden brennt erst beim Aufschlag etwas.
+- **Ein neues Fahrzeug braucht einen Ablauf** (Test `test/death-fx.test.ts`); das Wrack bleibt höchstens 12 Modelleinheiten neben dem Todesort (dort liegen Schrott, Feuer und Ruß).
+- Aus im Performance-Modus, beim Atomschlag, beim Nachholen und ab zehn gleichzeitigen (dann liegt sofort das Wrack). Die Wrack-Regel vom 17.12. (60 s, Schrott) bleibt; „explodieren nicht mehr“ gilt fürs Bild nicht mehr. Abläufe von der KI entworfen.
+
+## Zwei Forschungen gleichzeitig, Forschungskästchen (Bene 23.12.2026, V661; gilt vor „nur eine zur selben Zeit“ vom 19.12.)
+
+- `MAX_STUDY` = 2 in `research-tree.js`; die dritte wird mit `busy` abgelehnt. Voraussetzungen müssen weiter fertig sein, die zwei Spitzen einer Weiche laufen nie zugleich.
+- Kästchen, Linien und Fenster des Forschungsbaums in den warmen Tönen der Oberfläche statt blaugrau (`research-view.css`); die Balken über den Spalten bleiben (bei Nunca Voltar gelb, sonst blau).
+- Nunca Voltar: Kästchen in allen drei Spalten nur zwei Drittel breit, unter den Überschriften kaum Leerraum (Ende von `research-view.css`; ersetzt den Platz fürs Bild aus V652). Andere Fraktionen unverändert.
+
+- Stufe III bei Nunca Voltar: kein Kasten um die Weiche mehr, nur die zwei großen Kästchen mit eigenem Bild (`fork-koenige.jpg`, `fork-volk.jpg`, 960 x 720; Name oben, darunter das ganze Bild, dann der Text; das Bild läuft unten dunkel aus, das Abdunkeln ist in die Datei gerechnet, die Rohbilder des Werkzeugs haben es nicht). Die Menge im Volksheer sind Instanzen von 20 Vorlagen (einzeln gebaut lief das Rendern nicht durch). Rendern: `node tools/faction-scenes/show-new.mjs <adresse> public/textures/research forkKoenige,forkVolk` (`hero-defs7.js`). Bilder von der KI entworfen.
+
+## Taktisches Training (Nunca Voltar, Bene 23.12.2026, V661)
+
+- Forschung `drill` (Guerilla, Stufe II, 400.000, braucht die Scharfschützen-Schule): Guerillero +10 % Tempo, +15 % Feuerrate (im Tick-Raster 21 statt 24 Ticks je Schuss). Kurz-Kästchen mit Symbolen, neues Symbol `rate` (drei Patronen). Blatt `docs/features/karte-taktisches-training-661.md`. **Von der KI gewählt:** Stufe und Voraussetzung, Berittene ohne Bonus. Terra Firma hat eine eigene Forschung gleichen Namens (`combat`).
+
+## DARIA-2: 500 Schaden je Rakete (Bene 23.12.2026, V661; gilt vor V604)
+
+- `UNITS.dar.d` 500 (vorher 250), alles andere gleich.
+
+## RPG-Schütze alle 4,8 s (Bene 23.12.2026, V661; gilt vor „alle 3,5 s“)
+
+- `UNITS.rpg.cd` 4,8 und 200 Schaden (vorher 150; 42 Schaden je Sekunde). Sprengradius halbiert: RPG 30 (voll bis 10), Panzerfaust 50 (voll bis 17,5); ersetzt 60 und 100. Er trifft auch Lufteinheiten (ersetzt „nur Boden“). Der Splash bleibt auf Bodeneinheiten, auch unter einem Luftziel.
+
+## Panzerabwehr klingt wie die Panzerfaust (Bene 23.12.2026, V661)
+
+- Schuss `stg` + `jav` + `javf`, Einschlag `javx` + `nade` (Treffer-Ereignis mit `pfs`, `UNITS.pak.pfs`). Nur Ton.
+
+## MG-Nest Stufe 2 wie Stufe 1 (Bene 23.12.2026, V661; gilt vor V660 bei Stufe 2)
+
+- Stufe 2 hat Klang (`mg1`) und Takt (`cd` 0,125, `exact`) der Stufe 1, weiter 20 Schaden je Schuss: 160 Schaden je Sekunde (vorher 92). Stufen 104 / 160 / 210, der offene Punkt aus V660 ist damit erledigt. Den alten Einzelschuss `mgn` haben nur noch die Start-Nester.
+
 ## MG-Nest Stufe 1 und 3: Dauerfeuer und Feuerrate (Bene 23.12.2026, V660; gilt vor älteren Angaben)
 
 - Benes zwei Aufnahmen als Schleifen (`loopFire`, `mg1-loop.wav`, `mg3-loop.wav`; Schlüssel `mg1`, `mg3`). Gebautes MG-Nest, Feld und Dach, alle Fraktionen. Stufe 2 und die Start-Nester (`mgx`) behalten den Einzelschuss `mgn`.

@@ -57,6 +57,7 @@ import { createRoom } from './stage-room.js';
 import { makeDebris } from './debris-fx.js';
 import { createEmpFx } from './emp-fx.js';
 import { fallWrecks, AIR } from './wreck-fall.js';
+import { makeDeaths, DEATHS } from './death-fx.js';
 import { bakeWreck, freeOwned } from './wreck-bake.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
@@ -605,15 +606,16 @@ export function createRenderer(cv) {
   }
   function flatDisc(m, x, y, r, lift) { const o = new THREE.Mesh(FLAT, m); o.rotation.x = -Math.PI / 2; o.scale.setScalar(r * WS); o.position.copy(f2w(x, y, lift)); return o; }
   const flying = new Map(); // wreck -> its group, while the atom bomb still has it in the air
-  function syncDecals(CR, WR) {
+  function syncDecals(CR, WR, tick) {
     const live = new Set([...CR, ...WR]);
     for (const [o, g] of decals) if (!live.has(o) && !o.cp) { dyn.remove(g); freeOwned(g); decals.delete(o); } // freeOwned: the merged geometry of a baked wreck (wreck-bake.js)
     for (const c of CR) if (!decals.has(c)) { // a scar stays: scorched ring, the crater itself and scattered bits (a burnt vehicle leaves only the scorch)
       const g = new THREE.Group(), h = Math.abs(Math.sin(c.x * 12.9898 + c.y * 78.233)) * 43758.5453; if (c.soot) g.add(flatDisc(mSoot, c.x, c.y, c.r * 1.3, 0.1)); else g.add(craterDecal(c, h)); // a burnt vehicle leaves only the scorch
       dyn.add(g); decals.set(c, g); }
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
-      if (HAS_WRECK[w.kind]) { const body = bakeWreck(buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100, MANNED.has(w.kind) ? (w.lv > 1 ? 'L' + w.lv : '') + '@' + (w.fac || '') : ''), !!AIR[w.kind]); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); }
-      dyn.add(g); decals.set(w, g); if (w.nuke) flying.set(w, g); }
+      let live = null; // a vehicle that has just died keeps its parts and plays its own destruction (death-fx.js); afterwards it is merged like any wreck
+      if (HAS_WRECK[w.kind]) { const moves = !PERF.on && deaths.wants(w, tick), raw = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100, MANNED.has(w.kind) ? (w.lv > 1 ? 'L' + w.lv : '') + '@' + (w.fac || '') : '', moves), body = moves ? raw : bakeWreck(raw, !!AIR[w.kind]); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); if (moves) live = body; }
+      dyn.add(g); if (live) deaths.add(w, live); decals.set(w, g); if (w.nuke) flying.set(w, g); }
     for (const [w, g] of flying) { // the hull tumbles through the air; its scorch mark shows where it comes down
       const q = Math.min(1, (performance.now() - w.t0) / (NUKE_FLY * 1000)), disc = g.children[0], body = g.children[1];
       disc.visible = q >= 1;
@@ -749,6 +751,7 @@ export function createRenderer(cv) {
   const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
   const tankShells = createTankShells({ dyn, S: Q * WS, scale: USC }); // empty cases thrown out by the tanks (tank-recoil.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
+  const deaths = makeDeaths({ burst: (x, y, z, k) => shot.burst(x, y, z, k), emit: shot.emit, CELL: shot.CELL, sparks: shot.kit.sparks, flameAt: (x, y, h, size, power, dt) => flameAt(x, y, h, size, power, dt), debris: (o) => debris.burst(o) });
   // the yard: workers at their work site (yard-crew.js) and the traffic between the buildings (yard-life.js); ?old=workers shows the former figures
   const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
   const yardG = new THREE.Group(); dyn.add(yardG);
@@ -1023,7 +1026,7 @@ export function createRenderer(cv) {
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
       }
     }
-    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire) flameAt(w.x, w.y, 4, 14, 0.7, dt); // flame-kit.js (the high-quality mode: hq-fx/smoke.js)
+    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire && !w.falling) flameAt(w.x, w.y, 4, 14, 0.7, dt); // flame-kit.js (the high-quality mode: hq-fx/smoke.js)
     if (S.ph === 'bat' && !window.__hqSmoke && !REAL) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0, wd: 1 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
@@ -1453,7 +1456,7 @@ export function createRenderer(cv) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
-      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
+      syncDecals(CR, WR, st.ctick || 0); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); deaths.step(st.ctick || 0, PT, st.cue); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);
       if (yardCrew && !roomSt) for (const T of yardCrew.teams.slice(oil.length)) T.g.visible = false;
@@ -1585,7 +1588,8 @@ export function createRenderer(cv) {
     rocketFx.launch(e, from);
   } };
   { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
-  R.debris = debris.burst; R.debrisClear = debris.clear;
+  R.debris = debris.burst; R.debrisClear = () => { debris.clear(); deaths.clear(); };
+  R.dies = (kind) => !!DEATHS[kind]; // this vehicle has a destruction of its own (death-fx.js)
   window.__hf3d = { craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)), lodVeh: (v) => (v === undefined ? LOD_VEH_PX : (LOD_VEH_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;

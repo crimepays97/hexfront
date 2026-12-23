@@ -98,7 +98,7 @@ export const UNITS = {
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   // DARIA-2 (Tier III, Terra Firma, draft: only in the unit wiki and the duel simulator, docs/features/daria-2.md): four Tomahawks one after the other, each follows its target.
   // look: sees only 1200 itself; first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
-  dar: { fuel: 8, c: 620_000, hp: 800, d: 250, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 1200, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
+  dar: { fuel: 8, c: 620_000, hp: 800, d: 500, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 1200, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
   // HUM-R (Tier II, Terra Firma only, after an up-armoured Humvee with a remote weapon station, Bene 22.12.2026): the Tigr's numbers with 100 more health and half the oil; card 320,000.
   hmr: { fuel: 3, c: 330_000, hp: 500, d: 21.4, r: 800, s: 90, cd: 0.125, half: 1, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 8, c: 570_000, hp: 800, d: 50, r: 1550, s: 70, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 7.5, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
@@ -143,7 +143,7 @@ export const UNITS = {
   tux: { c: 0, hp: 100, d: 0, r: 0, s: 0, immobile: 1, wire: 1, tunnel: 1, rad: 14, cd: 1 },
   camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
-  pak: { first: 1 /* takes a vehicle in range before any soldier (target) */, c: 250000, hp: 675, d: 200, r: 1100, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
+  pak: { first: 1 /* takes a vehicle in range before any soldier (target) */, c: 250000, hp: 675, d: 200, r: 1100, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1, pfs: 1 /* shot and burst sound like the Panzerfaust (Bene 23.12.2026) */ },
 };
 /** Panzerung (Ben 21.12.2026): every vehicle (ground and air) takes this many points less damage per hit, but at least 1 (`damage`). Tier II = 5, Tier III = 10, Tier IV = 20 (TIER in rt-cards.js; a test checks the two agree).
  *  Everything not listed has 0: soldiers, emplacements, buildings, Tier I vehicles (Biker, Radar truck). NOT the same as the flag `armor` (= "is a vehicle": Javelin, Panzerfaust, PaK lock on to it). Shown on the card as `armorVal` (`cardStats`).
@@ -192,7 +192,7 @@ export const WEAPONS = {
   gue: { c: 50000, make: 15000, d: 20, r: 800, cd: 0.4, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): 20 damage a shot, one shot every 0.4 s (Ben 17.12.2026)
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // RPG soldier of Krasny Vektor: one rocket almost straight at anything on the ground, a small burst.
-  rpg: { flat: 1, c: 65000, make: 22000, d: 150, r: 750, cd: 3.5, s: 60, hp: 150, jav: 1, core: 20, blast: 60, edge: 0.6, noAir: 1 },
+  rpg: { flat: 1, c: 65000, make: 22000, d: 200, r: 750, cd: 4.8, s: 60, hp: 150, jav: 1, core: 10, blast: 30, edge: 0.6 }, // ground and air (Bene 23.12.2026)
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // The Rebels' mounted Guerillero (tier II): the Guerillero on a horse. 300 HP in all, the horse's 200 are shot first; when they are gone the rider fights on at foot as a
   // normal Guerillero (`gue`: 100 HP, speed 65), see MOUNT. Rides at 110.
@@ -202,7 +202,7 @@ export const WEAPONS = {
   uzi: { c: 5000, make: 1500, d: 3.25, r: 600, cd: 0.065, exact: 1, bs: 2109, spread: 0.13, s: 75, hp: 80, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   // The Rebels' Panzerfaust (tier II): the Javelin's rocket (dives on vehicles, emplacements and helicopters) with 250 damage and 900 range (Ben 22.12.2026: 300 before).
-  rkt: { flat: 1, c: 195000, make: 57000, d: 250, r: 1000, cd: 8, s: 50, hp: 80, jav: 1, core: 35, blast: 100, edge: 0.6 }, // shoots at everything; the burst works like the Grenadier's, only bigger and with the full 250
+  rkt: { flat: 1, c: 195000, make: 57000, d: 250, r: 1000, cd: 8, s: 50, hp: 80, jav: 1, core: 17.5, blast: 50, edge: 0.6 }, // burst radius halved (Bene 23.12.2026); shoots at everything; the burst works like the Grenadier's, only bigger and with the full 250
   // The Rebels' Molotov thrower (tier I): the Grenadier's numbers, a burning bottle instead of a grenade.
   // The burst also lights a fire over the whole blast area (FIRE): it burns 5 s, every ground unit in it loses 15 HP per second (flat, no percent), fires do not stack.
   // Impact 30 (splash scales down with it: edge 60 % of 30), the fire does the real damage; the impact hurts the thrower's own side too (`ff`), the fire always does.
@@ -373,7 +373,7 @@ export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, 
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
 /** MG nest and anti-tank gun: damage per shot and range of the upgraded stages are set values, not factors (Bene 23.12.2026: stage 2; stage 3 raised by
  *  the same order so that it is never the weaker one). Health and rate of fire still follow FORT_LV. */
-export const FORT_STATS = { mg: { 2: { d: 20, r: 1000, cd: 0.2, exact: 0 }, 3: { d: 23, r: 1075, cd: 0.1094 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
+export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075, cd: 0.1094 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
 const FORTY = new Map();
 function fortStats(d, lv, set) {
   let m = FORTY.get(d); if (!m) FORTY.set(d, (m = new Map()));
@@ -436,7 +436,7 @@ const RCACHE = new WeakMap();
 export const cacheSizes = () => ({ speedy: SPEEDY.size, sol: SOL_STATS.size, fort: FORTY.size });
 const WALZE_UP = ["walze", { sm: 1.1 }], VOLK_UP = ["volk", { sm: 1.1 }];
 const RSTAT = {
-  ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]], nar: [["killer", { set: { d: 15, cd: 0.25 }, r: 100 }]],
+  ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP, ["drill", { sm: 1.1, cdm: 1 / 1.15 }]], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]], nar: [["killer", { set: { d: 15, cd: 0.25 }, r: 100 }]],
   jav: [["javblock", { dm: 1.25, r: 150 }]], zar: [WALZE_UP], btr: [WALZE_UP],
   lob: [["thermo", { set: { splash: 0.8, blast: 130 } }], WALZE_UP], bab: [WALZE_UP], smu: [["fracht", { s: 10 }]],
   rsn: [["schule", { r: 100, dm: 1.2 }]], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
@@ -1205,7 +1205,7 @@ function fire(b, u, e, dist, ev) {
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
       l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : u.t === "tec" ? 10 : undefined, vz: tk ? (6 - zm) / ft + (TANK_G * ft) / 2 : 0, mas: ms,
-      big: tk, rk, mini: mt, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id, zar: u.t === "zar" ? true : undefined, kp: d.kp,
+      big: tk, rk, mini: mt, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id, zar: u.t === "zar" ? true : undefined, kp: d.kp, ...(d.pfs ? { pfs: 1 } : {}),
     });
     ev.push({ k: "muzzle", x: mx, y: my, z: mt || ms ? zm : 10, big: tk, mas: ms, a: an, team: u.team });
   } else {
@@ -2703,7 +2703,7 @@ function moveBullets(b, dt, ev) {
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
           if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o, ev); } // a tank shell still bursts around the target
-          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, mas: s.mas, zar: s.zar, kp: s.kp, team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined }); // sm: a small-calibre bullet in an unarmoured body (the sound of the hit)
+          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, mas: s.mas, zar: s.zar, kp: s.kp, ...(s.pfs ? { pfs: 1 } : {}), team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined }); // sm: a small-calibre bullet in an unarmoured body (the sound of the hit)
           continue;
         }
         s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
@@ -2752,7 +2752,7 @@ function moveBullets(b, dt, ev) {
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       if (s.big) { thrown(o, hx, hy); splash(b, s, hx, hy, o, ev); }
       s.l = -1;
-      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, mas: s.mas, zar: s.zar, kp: s.kp, team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined });
+      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, mas: s.mas, zar: s.zar, kp: s.kp, ...(s.pfs ? { pfs: 1 } : {}), team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined });
       break;
     }
   }

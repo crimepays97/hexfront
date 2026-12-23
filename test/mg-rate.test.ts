@@ -1,4 +1,4 @@
-// The bought MG nest fires at the rate of its recordings on level 1 and 3 (Bene 23.12.2026, V660).
+// The bought MG nest fires at the rate of its recordings (Bene 23.12.2026, V660); level 2 like level 1 (V661).
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { simUnit, stepBattle, DT } from "../public/sim.js";
@@ -21,13 +21,13 @@ function shotsPerSecond(lv: number) {
 }
 
 describe("MG nest fire rate", () => {
-  it("level 1 fires 8 a second, level 2 stays as it was, level 3 fires 9.14", () => {
+  it("level 1 and 2 fire 8 a second, level 3 fires 9.14", () => {
     expect(shotsPerSecond(1)).toBeCloseTo(8, 1);
-    expect(shotsPerSecond(2)).toBeCloseTo(60 / 13, 1); // as before: 0.2 s without `exact` is 13 ticks
+    expect(shotsPerSecond(2)).toBeCloseTo(8, 1); // Bene 23.12.2026, V661: the cadence of level 1
     expect(shotsPerSecond(3)).toBeCloseTo(1 / 0.1094, 1);
   });
   it("sounds by level; the start nests keep the old shot", () => {
-    expect([1, 2, 3].map((lv) => fireKey({ t: "mg", w: "mg", lv }))).toEqual(["mg1", "mgn", "mg3"]);
+    expect([1, 2, 3].map((lv) => fireKey({ t: "mg", w: "mg", lv }))).toEqual(["mg1", "mg1", "mg3"]);
     expect(fireKey({ t: "mg" })).toBe("mg1");
     expect(fireKey({ t: "mgx" })).toBe("mgn");
   });

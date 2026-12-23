@@ -1,17 +1,17 @@
 /* research-view.css - the research tree window of the head quarters (research-view.js). Same glass look as the other windows (yard.css). */
 #rtree{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(4,8,12,.62);backdrop-filter:blur(3px)}
 #rtree[hidden]{display:none}
-:is(#rtree,.um-rtree) .rv-win{width:min(94vw,1360px);height:min(88vh,820px);display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(18,26,34,.96),rgba(10,15,20,.97));border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 38%);box-shadow:0 20px 70px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.04);border-radius:6px;color:#dfe7ec;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
+:is(#rtree,.um-rtree) .rv-win{width:min(94vw,1360px);height:min(88vh,820px);display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(61,51,33,.97),rgba(33,27,16,.98));border:1px solid #8a7440;box-shadow:0 20px 70px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.04);border-radius:6px;color:#f1e8d2;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
 :is(#rtree,.um-rtree) .rv-head{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
 :is(#rtree,.um-rtree) .rv-head .fc-logo{width:44px;height:44px}
 :is(#rtree,.um-rtree) .rv-head div b{display:block;font-size:20px;letter-spacing:.06em;text-transform:uppercase}
 :is(#rtree,.um-rtree) .rv-head div span{font-size:12px;opacity:.65;letter-spacing:.12em;text-transform:uppercase}
 :is(#rtree,.um-rtree) .rv-money{margin-left:auto;font-style:normal;font-size:18px;font-variant-numeric:tabular-nums;color:#ffd75a}
-:is(#rtree,.um-rtree) .rv-x{background:none;border:1px solid rgba(255,255,255,.2);color:#dfe7ec;width:34px;height:34px;font-size:22px;border-radius:4px;cursor:pointer}
+:is(#rtree,.um-rtree) .rv-x{background:none;border:1px solid rgba(255,255,255,.2);color:#f1e8d2;width:34px;height:34px;font-size:22px;border-radius:4px;cursor:pointer}
 :is(#rtree,.um-rtree) .rv-x:hover{background:rgba(255,255,255,.1)}
 :is(#rtree,.um-rtree) .rv-body{position:relative;flex:1;overflow:auto;padding:14px 18px 6px;display:flex;flex-direction:column;gap:12px}
 :is(#rtree,.um-rtree) .rv-lines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
-:is(#rtree,.um-rtree) .rv-lines path{fill:none;stroke:rgba(150,190,210,.3);stroke-width:2}
+:is(#rtree,.um-rtree) .rv-lines path{fill:none;stroke:rgba(217,194,138,.3);stroke-width:2}
 :is(#rtree,.um-rtree) .rv-lines path.on{stroke:#6fd28a}
 :is(#rtree,.um-rtree) .rv-lines path.fk{stroke:#ff6b5a;stroke-dasharray:5 5;stroke-width:2}
 :is(#rtree,.um-rtree) .rv-row{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:stretch;position:relative}
@@ -19,7 +19,7 @@
 :is(#rtree,.um-rtree) .rv-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:46px}
 :is(#rtree,.um-rtree) .rv-col{display:flex;flex-direction:column;gap:8px;min-height:10px}
 :is(#rtree,.um-rtree) .rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-:is(#rtree,.um-rtree) .rv-n{position:relative;text-align:left;display:flex;flex-direction:column;gap:3px;padding:9px 11px 9px;background:rgba(32,44,54,.92);border:1px solid rgba(150,190,210,.25);border-radius:4px;color:inherit;font:inherit;cursor:pointer;overflow:hidden}
+:is(#rtree,.um-rtree) .rv-n{position:relative;text-align:left;display:flex;flex-direction:column;gap:3px;padding:9px 11px 9px;background:rgba(44,36,22,.92);border:1px solid rgba(217,194,138,.25);border-radius:4px;color:inherit;font:inherit;cursor:pointer;overflow:hidden}
 :is(#rtree,.um-rtree) .rv-n b{font-size:14px;letter-spacing:.02em}
 :is(#rtree,.um-rtree) .rv-n .rv-tier{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
 :is(#rtree,.um-rtree) .rv-n .rv-tier em{font-style:normal;color:#ff9a8a;opacity:1}
@@ -28,7 +28,7 @@
 :is(#rtree,.um-rtree) .rv-n .rv-note{font-size:11px;color:#ff9a8a}
 :is(#rtree,.um-rtree) .rv-n u{position:absolute;left:0;bottom:0;height:3px;background:#6fd28a}
 :is(#rtree,.um-rtree) .rv-n:disabled{cursor:default}
-:is(#rtree,.um-rtree) .rv-ready:hover{border-color:#ffd75a;background:rgba(46,60,72,.96)}
+:is(#rtree,.um-rtree) .rv-ready:hover{border-color:#ffd75a;background:rgba(64,52,29,.96)}
 :is(#rtree,.um-rtree) .rv-ready{border-color:rgba(255,215,90,.55)}
 :is(#rtree,.um-rtree) .rv-done{border-color:#6fd28a;background:rgba(36,70,52,.85)}
 :is(#rtree,.um-rtree) .rv-done .rv-cost{color:#6fd28a}
@@ -39,7 +39,7 @@
 :is(#rtree,.um-rtree) .rv-top{box-shadow:inset 3px 0 0 #ff6b5a}
 :is(#rtree,.um-rtree) .rv-foot{display:flex;gap:18px;align-items:center;padding:8px 18px 12px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;opacity:.85;flex-wrap:wrap}
 :is(#rtree,.um-rtree) .rv-radio{display:flex;gap:10px;align-items:center;margin-left:auto}
-:is(#rtree,.um-rtree) .rv-radio span{padding:2px 8px;border:1px solid rgba(150,190,210,.35);border-radius:3px}
+:is(#rtree,.um-rtree) .rv-radio span{padding:2px 8px;border:1px solid rgba(217,194,138,.35);border-radius:3px}
 @media (max-width:1100px){:is(#rtree,.um-rtree) .rv-row{grid-template-columns:1fr}:is(#rtree,.um-rtree) .rv-cols{gap:20px}}
 
 /* klarer gegliedert (19.12.2026): groesseres Fenster, jeder Zweig ein eigener Block, Stufen-Kopf einmal oben statt an jedem Knoten, grosse Schrift */
@@ -48,10 +48,10 @@
 :is(#rtree,.um-rtree) .rv-tiers{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:190px 1fr;gap:16px;align-items:end;padding:14px 18px 10px;margin:0 -22px;background:linear-gradient(180deg,rgba(14,20,26,.99) 80%,rgba(14,20,26,0));pointer-events:none}
 :is(#rtree,.um-rtree) .rv-tiers>span{font-size:13px;line-height:1.4;color:#9fb6c4}
 :is(#rtree,.um-rtree) .rv-tiers .rv-cols{grid-template-columns:repeat(3,1fr);gap:70px}
-:is(#rtree,.um-rtree) .rv-tiers .rv-cols div{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;border-bottom:2px solid rgba(150,190,210,.35)}
+:is(#rtree,.um-rtree) .rv-tiers .rv-cols div{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;border-bottom:2px solid rgba(217,194,138,.35)}
 :is(#rtree,.um-rtree) .rv-tiers .rv-cols b{font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:#fff}
 :is(#rtree,.um-rtree) .rv-tiers .rv-cols small{font-size:13px;color:#9fb6c4}
-:is(#rtree,.um-rtree) .rv-row{grid-template-columns:190px 1fr;gap:16px;padding:18px;background:rgba(255,255,255,.035);border:1px solid rgba(150,190,210,.14);border-radius:6px}
+:is(#rtree,.um-rtree) .rv-row{grid-template-columns:190px 1fr;gap:16px;padding:18px;background:rgba(255,255,255,.035);border:1px solid rgba(217,194,138,.14);border-radius:6px}
 :is(#rtree,.um-rtree) .rv-row h4{display:flex;flex-direction:column;gap:4px;align-self:start;padding-top:6px}
 :is(#rtree,.um-rtree) .rv-row h4 b{font-size:17px;letter-spacing:.1em;color:#fff}
 :is(#rtree,.um-rtree) .rv-row h4 small{font-size:13px;letter-spacing:.02em;text-transform:none;font-weight:400;color:#9fb6c4}
@@ -68,13 +68,13 @@
 :is(#rtree,.um-rtree) .rv-foot{padding:10px 22px 14px;font-size:13.5px;gap:22px}
 :is(#rtree,.um-rtree) .rv-leg{display:flex;align-items:center;gap:8px}
 :is(#rtree,.um-rtree) .rv-leg i{width:14px;height:14px;border-radius:3px;border:2px solid;margin-left:10px}
-:is(#rtree,.um-rtree) .rv-leg .lg-ready{border-color:rgba(255,215,90,.8)}:is(#rtree,.um-rtree) .rv-leg .lg-done{border-color:#6fd28a;background:rgba(36,70,52,.85)}:is(#rtree,.um-rtree) .rv-leg .lg-lock{border-color:rgba(150,190,210,.4);opacity:.5}
+:is(#rtree,.um-rtree) .rv-leg .lg-ready{border-color:rgba(255,215,90,.8)}:is(#rtree,.um-rtree) .rv-leg .lg-done{border-color:#6fd28a;background:rgba(36,70,52,.85)}:is(#rtree,.um-rtree) .rv-leg .lg-lock{border-color:rgba(217,194,138,.4);opacity:.5}
 :is(#rtree,.um-rtree) .rv-head{padding:14px 22px}:is(#rtree,.um-rtree) .rv-head div b{font-size:24px}:is(#rtree,.um-rtree) .rv-money{font-size:22px}
 @media (max-width:1100px){:is(#rtree,.um-rtree) .rv-tiers{grid-template-columns:1fr}:is(#rtree,.um-rtree) .rv-tiers .rv-cols{gap:20px}}
 /* senkrecht (19.12.2026): Allgemeines klein in einer Reihe ganz oben, darunter die Fraktion gross, Stufe I oben bis Stufe III unten, ein Zweig je Spalte */
 :is(#rtree,.um-rtree) .rv-body{gap:14px;padding:16px 22px 14px}
 :is(#rtree,.um-rtree) .rv-tiers,:is(#rtree,.um-rtree) .rv-row{display:none}
-:is(#rtree,.um-rtree) .rv-all{display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(150,190,210,.14);border-radius:6px}
+:is(#rtree,.um-rtree) .rv-all{display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(217,194,138,.14);border-radius:6px}
 :is(#rtree,.um-rtree) .rv-all h4{margin:0;display:flex;align-items:baseline;gap:12px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#9fb6c4}
 :is(#rtree,.um-rtree) .rv-all h4 small{font-size:12px;letter-spacing:.02em;text-transform:none;font-weight:400}
 :is(#rtree,.um-rtree) .rv-strip{display:grid;gap:10px}
@@ -86,7 +86,7 @@
 :is(#rtree,.um-rtree) .rv-fh{margin:6px 0 0;font-size:20px;letter-spacing:.1em;text-transform:uppercase;color:#fff;display:flex;align-items:baseline;gap:14px}
 :is(#rtree,.um-rtree) .rv-fh small{font-size:13px;letter-spacing:.02em;text-transform:none;font-weight:400;color:#9fb6c4}
 :is(#rtree,.um-rtree) .rv-tree{display:grid;column-gap:26px;row-gap:22px;position:relative;padding:6px 0 10px}
-:is(#rtree,.um-rtree) .rv-tree h4{margin:0;align-self:end;padding-bottom:8px;border-bottom:2px solid rgba(150,190,210,.35);font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#fff;line-height:1.25}
+:is(#rtree,.um-rtree) .rv-tree h4{margin:0;align-self:end;padding-bottom:8px;border-bottom:2px solid rgba(217,194,138,.35);font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#fff;line-height:1.25}
 :is(#rtree,.um-rtree) .rv-tl{align-self:start;display:flex;flex-direction:column;gap:2px;padding-top:14px}
 :is(#rtree,.um-rtree) .rv-tl b{font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:#fff}
 :is(#rtree,.um-rtree) .rv-tl small{font-size:13px;color:#9fb6c4}
@@ -138,19 +138,19 @@
 #units .um-rtree .rv-body{overflow:visible;padding:8px 0 10px;flex:none}
 #units .um-rtree .rv-n{cursor:default}
 #units .um-rtree .rv-fh{display:none}
-#units .um-rtree .rv-ready,#units .um-rtree .rv-ready:hover{border-color:rgba(150,190,210,.35);background:rgba(32,44,54,.92)}
+#units .um-rtree .rv-ready,#units .um-rtree .rv-ready:hover{border-color:rgba(217,194,138,.35);background:rgba(44,36,22,.92)}
 #units .um-rtree .rv-n:disabled{opacity:1}
 #units .um-rtree .rv-n,#units .um-rtree .rv-n *{text-transform:none;letter-spacing:normal}
 #units .um-rtree .rv-n b{letter-spacing:.01em}
 #units .um-rtree .rv-leg{display:none}
-#rtree .rv-head{background:linear-gradient(180deg,rgba(74,112,142,.7),rgba(46,76,100,.65));border-bottom:1px solid rgba(150,200,230,.35);border-radius:4px 4px 0 0}
+#rtree .rv-head{background:linear-gradient(180deg,rgba(74,112,142,.7),rgba(46,76,100,.65));border-bottom:1px solid rgba(217,194,138,.35);border-radius:4px 4px 0 0}
 :is(#rtree,.um-rtree) .rv-wait{opacity:.6}
 .rv-li{display:block;padding-left:.9em;text-indent:-.9em}
 .rv-li::before{content:"\25B8\00a0";opacity:.55}
 
 /* Spalten klar trennen (19.12.2026): jede Spalte ein eigenes Band, die Ueberschrift mit Farbbalken; Stufe III steht links wie die anderen Stufen */
 :is(#rtree,.um-rtree) .rv-tree>*{position:relative;z-index:1}
-:is(#rtree,.um-rtree) .rv-tree>.rv-colbg{z-index:0;margin:-6px -10px;border-radius:8px;border:1px solid rgba(150,190,210,.22)}
+:is(#rtree,.um-rtree) .rv-tree>.rv-colbg{z-index:0;margin:-6px -10px;border-radius:8px;border:1px solid rgba(217,194,138,.22)}
 :is(#rtree,.um-rtree) .rv-colbg0{background:rgba(110,160,200,.09)}
 :is(#rtree,.um-rtree) .rv-colbg1{background:rgba(110,160,200,.03)}
 :is(#rtree,.um-rtree) .rv-tree h4{border-bottom:0;border-top:4px solid #6fb2e0;padding:8px 0 8px;font-size:16px}
@@ -167,8 +167,8 @@
 
 /* Hintergrundbild je Zweig (19.12.2026, Bene): ein gemeinsames Bild hinter Stufe I und II, in den Farben des Spiels abgedunkelt; die Karten bleiben lesbar darueber.
    Das Bild kommt aus public/textures/research/<Zweig>.jpg (Zweig-Id aus research-tree.js, per --bg am Band); fehlt es, bleibt das Band wie vorher. */
-:is(#rtree,.um-rtree) .rv-colbg[style*="--bg"]{background:linear-gradient(180deg,rgba(10,16,24,.80) 0,rgba(10,16,24,.18) 34%,rgba(10,16,24,.45) 100%),var(--bg) center 62%/cover no-repeat;border-color:rgba(111,178,224,.35)}
-:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n{background:rgba(22,32,42,.7);backdrop-filter:blur(3px)}
+:is(#rtree,.um-rtree) .rv-colbg[style*="--bg"]{background:linear-gradient(180deg,rgba(22,17,9,.80) 0,rgba(22,17,9,.18) 34%,rgba(22,17,9,.45) 100%),var(--bg) center 62%/cover no-repeat;border-color:rgba(111,178,224,.35)}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n{background:rgba(40,32,19,.72);backdrop-filter:blur(3px)}
 :is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-done{background:rgba(30,66,48,.72)}
 
 /* dasselbe fuer die Stufe-III-Entscheidung (19.12.2026, Bene): ein Bild je Fraktion (textures/research/fork-<Fraktion>.jpg), rot getoent, hinter den zwei Karten */
@@ -181,7 +181,7 @@
 :is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-done[style*="--bg"]{background:linear-gradient(90deg,rgba(18,52,36,.92) 0,rgba(18,52,36,.62) 55%,rgba(18,52,36,.30) 100%),var(--bg) center/cover no-repeat}
 
 /* Linien von den Stufe-II-Voraussetzungen zur Stufe-III-Entscheidung (19.12.2026, Bene) */
-:is(#rtree,.um-rtree) .rv-lines circle{fill:rgba(150,190,210,.55)}
+:is(#rtree,.um-rtree) .rv-lines circle{fill:rgba(217,194,138,.55)}
 :is(#rtree,.um-rtree) .rv-lines circle.on{fill:#6fd28a}
 :is(#rtree,.um-rtree) .rv-lines path.fkreq{stroke:rgba(255,160,140,.55)}
 :is(#rtree,.um-rtree) .rv-lines path.fkreq.on{stroke:#6fd28a}
@@ -191,7 +191,7 @@
 
 /* Spalten klar trennen (19.12.2026): jede Spalte ein eigenes Band, die Ueberschrift mit Farbbalken; Stufe III steht links wie die anderen Stufen */
 :is(#rtree,.um-rtree) .rv-tree>*{position:relative;z-index:1}
-:is(#rtree,.um-rtree) .rv-tree>.rv-colbg{z-index:0;margin:-6px -10px;border-radius:8px;border:1px solid rgba(150,190,210,.22)}
+:is(#rtree,.um-rtree) .rv-tree>.rv-colbg{z-index:0;margin:-6px -10px;border-radius:8px;border:1px solid rgba(217,194,138,.22)}
 :is(#rtree,.um-rtree) .rv-colbg0{background:rgba(110,160,200,.09)}
 :is(#rtree,.um-rtree) .rv-colbg1{background:rgba(110,160,200,.03)}
 :is(#rtree,.um-rtree) .rv-tree h4{border-bottom:0;border-top:4px solid #6fb2e0;padding:8px 0 8px;font-size:16px}
@@ -215,7 +215,7 @@
 #rtree .rv-head div b{font-size:15px}
 #rtree .rv-head div span{font-size:10px}
 #rtree .rv-money{font-size:14px}
-#rtree .rv-x,#rtree .yw-pin{width:28px;height:28px;font-size:18px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid rgba(255,255,255,.2);color:#dfe7ec;border-radius:4px;cursor:pointer}
+#rtree .rv-x,#rtree .yw-pin{width:28px;height:28px;font-size:18px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid rgba(255,255,255,.2);color:#f1e8d2;border-radius:4px;cursor:pointer}
 #rtree .yw-pin:hover{background:rgba(255,255,255,.1)}
 #rtree .yw-pin.on{background:rgba(255,215,90,.22);border-color:#ffd75a;color:#ffe9a8}
 #rtree .rv-body{padding:8px 12px 4px;gap:8px}
@@ -261,7 +261,7 @@
 :is(#rtree,.um-rtree) .rv-fork-row .rv-n b,:is(#rtree,.um-rtree) .rv-fork-row .rv-n .rv-what,:is(#rtree,.um-rtree) .rv-fork-row .rv-n .rv-cost{text-shadow:0 1px 4px rgba(0,0,0,.85)}
 
 /* einzelne Karte mit eigenem Bild (research-view.js CARD_BG): Bild unter einem dunklen Schleier, Text bleibt lesbar */
-:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n[style*="--cbg"]{background:linear-gradient(180deg,rgba(14,22,32,.62),rgba(14,22,32,.34) 55%,rgba(14,22,32,.62)),var(--cbg) center/cover no-repeat;backdrop-filter:none}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n[style*="--cbg"]{background:linear-gradient(180deg,rgba(28,21,10,.62),rgba(28,21,10,.34) 55%,rgba(28,21,10,.62)),var(--cbg) center/cover no-repeat;backdrop-filter:none}
 :is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-done[style*="--cbg"]{background:linear-gradient(180deg,rgba(18,52,36,.74),rgba(18,52,36,.52) 55%,rgba(18,52,36,.72)),var(--cbg) center/cover no-repeat}
 :is(#rtree,.um-rtree) .rv-n[style*="--cbg"] b,:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] .rv-what,:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] .rv-cost{text-shadow:0 1px 4px rgba(0,0,0,.85)}
 html:root #rtree .yw-pin.on{color:#1d1306;background:linear-gradient(180deg,#ffd75a,#e0a91f);box-shadow:0 0 8px rgba(255,214,120,.55)}
@@ -288,10 +288,10 @@ html:root #rtree .yw-pin.on svg{transform:rotate(-35deg)}
 #rtree .rv-foot{padding:6px 16px 10px;font-size:12px}
 
 /* Nunca Voltar: the three branches have their own action pictures (Bene 23.12.2026): room under the headings, where the picture shows clear, the cards below it */
-:is(#rtree,.um-rtree) .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:168px}
-#rtree .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:108px}
-:is(#rtree,.um-rtree) .rv-colbg:is(.rv-bg-scrap,.rv-bg-tunnel,.rv-bg-guer)[style*="--bg"]{background:linear-gradient(180deg,rgba(10,16,24,.7) 0,rgba(10,16,24,0) 13%,rgba(10,16,24,0) 44%,rgba(10,16,24,.5) 100%),var(--bg) center top/cover no-repeat}
-@media (max-width:700px){:is(#rtree,.um-rtree) .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:96px}}
+:is(#rtree,.um-rtree) .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:40px}
+#rtree .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:14px}
+:is(#rtree,.um-rtree) .rv-colbg:is(.rv-bg-scrap,.rv-bg-tunnel,.rv-bg-guer)[style*="--bg"]{background:linear-gradient(180deg,rgba(22,17,9,.7) 0,rgba(22,17,9,0) 13%,rgba(22,17,9,0) 44%,rgba(22,17,9,.5) 100%),var(--bg) center top/cover no-repeat}
+@media (max-width:700px){:is(#rtree,.um-rtree) .rv-tree:has(>.rv-bg-scrap)>h4{margin-bottom:14px}}
 
 /* Nunca Voltar: the bars over the columns in the yellow of the faction instead of blue (Bene 23.12.2026) */
 :is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] h4{border-top-color:#f2cb1d}
@@ -315,3 +315,26 @@ html:root #rtree .yw-pin.on svg{transform:rotate(-35deg)}
 :is(#rtree,.um-rtree) .rv-more em{margin-left:auto;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 :is(#rtree,.um-rtree) .rv-more small{color:#ff9a8a;font-size:11.5px}
 :is(#rtree,.um-rtree) .rv-symc:hover .rv-more,:is(#rtree,.um-rtree) .rv-symc:focus-visible .rv-more{opacity:1;visibility:visible}
+
+/* Nunca Voltar: smaller cards in every column, two thirds of its width, the picture shows at the sides (Bene 23.12.2026, V661) */
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell{align-items:center;gap:8px}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-n{width:66.7%;box-sizing:border-box;padding:6px 8px;gap:2px}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-n b{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-n .rv-what{font-size:11px;line-height:1.3}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-n .rv-cost{font-size:11.5px}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-sym{gap:9px;margin:3px 0 0}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-unit{width:54px;height:48px}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-stats{gap:5px}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-stat{gap:6px;font-size:14px}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-stat .si{width:16px;height:16px}
+:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-more{left:-25%;right:-25%} /* the hover window keeps the width of the column */
+@media (max-width:700px){:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-n{width:100%}:is(#rtree,.um-rtree) .rv-tree[data-fac="freedom"] .rv-cell .rv-more{left:-1px;right:-1px}}
+
+/* Nunca Voltar, tier III: no picture in a picture, only the two big cards with "or" between them, each with its own scene (Bene 23.12.2026, V661) */
+:is(#rtree,.um-rtree) .rv-fork-wrap[data-fac="freedom"] .rv-fork-box{border:0;padding:0;background:none}
+:is(#rtree,.um-rtree) .rv-fork-wrap[data-fac="freedom"] .rv-fork-box h3{display:none}
+:is(#rtree,.um-rtree) .rv-fork-wrap[data-fac="freedom"] .rv-fork-box .rv-fork-row .rv-n{border-width:2px;padding-top:12px}
+:is(#rtree,.um-rtree) .rv-fork-wrap[data-fac="freedom"] .rv-fork-box .rv-fork-row .rv-n .rv-what{margin-top:calc(75cqw - 50px)} /* name over the sky, then the whole picture (4:3), then the words */
+:is(#rtree,.um-rtree) .rv-fork-wrap[data-fac="freedom"] .rv-fork-box .rv-fork-row .rv-n{container-type:inline-size}
+:is(#rtree,.um-rtree) .rv-fork-wrap[data-fac="freedom"] .rv-fork-box .rv-fork-row .rv-n[style*="--bg"]{background:linear-gradient(180deg,rgba(22,14,10,.66) 0,rgba(22,14,10,0) 17%,rgba(22,14,10,0) 100%),var(--bg) center top/100% auto no-repeat,rgb(22,14,10)}
+:is(#rtree,.um-rtree) .rv-fork-wrap[data-fac="freedom"] .rv-fork-box .rv-fork-row .rv-done[style*="--bg"]{background:linear-gradient(180deg,rgba(14,48,32,.66) 0,rgba(14,48,32,0) 17%,rgba(14,48,32,0) 100%),var(--bg) center top/100% auto no-repeat,rgb(14,48,32)}

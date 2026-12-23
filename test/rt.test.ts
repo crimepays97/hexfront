@@ -763,7 +763,8 @@ describe("research center", () => {
     b.oilLv[0] = 1;
     const before = [rate(b, 0), oilRate(b, 0)];
     expect(rtApply(b, 0, { type: "research", key: "diy" })).toBeNull();
-    expect(rtApply(b, 0, { type: "research", key: "napalm" })).toBe("busy"); // only one research at a time (Bene 19.12.2026)
+    expect(rtApply(b, 0, { type: "research", key: "napalm" })).toBeNull(); // two researches at a time (Bene 23.12.2026)
+    expect(rtApply(b, 0, { type: "research", key: "combat" })).toBe("busy"); // the third one waits
     for (const key of ["diy", "napalm", "combat"]) { rtAdvance(b, b.tick + 3000); if (!b.research[0][key]) expect(rtApply(b, 0, { type: "research", key })).toBeNull(); }
     rtAdvance(b, b.tick + 3000);
     expect(rate(b, 0)).toBe(before[0]);

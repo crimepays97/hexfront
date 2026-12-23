@@ -9,21 +9,21 @@ import { cardName } from './rt-cards.js';
 
 /** Single research cards with their own picture: textures/research/card-<key>.jpg (add the key here together with the file). */
 const CARD_BG = new Set(['opec', 'lazarett', 'thermo']);
-import { BRANCHES, NEEDS_BUILD, bonusHtml, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
+import { BRANCHES, MAX_STUDY, NEEDS_BUILD, bonusHtml, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
 const T = {
-  de: { bld: { head: 'Gebäude', fact: (n) => `Fahrzeugfabrik Stufe ${n}`, airf: (n) => `Flugplatz Stufe ${n}`, meth: () => 'Drogenlabor', sat: () => 'Satellitenstation' }, title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz Stufe 3 fehlt (Gebäude-Menü)', noSat: 'Satellitenstation fehlt (Gebäude-Menü)', wait: 'Eine andere Forschung läuft', forkTitle: 'Entscheidung', forkSub: 'Nur EINE dieser beiden Forschungen ist möglich. Wer eine erforscht, sperrt die andere für immer.', forkOr: 'ODER', forkNeeds: 'Voraussetzung', branchHint: 'Von oben nach unten erforschen: jede Stufe baut auf der vorigen auf.', allHint: 'Für alle Fraktionen', tierSub: ['Grundlagen', 'Aufbauend', 'Spitze'], legend: { ready: 'bereit', done: 'erforscht', locked: 'noch gesperrt' }, noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Fahrzeugfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Fahrzeugfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe II', 'Stufe III'],
+  de: { bld: { head: 'Gebäude', fact: (n) => `Fahrzeugfabrik Stufe ${n}`, airf: (n) => `Flugplatz Stufe ${n}`, meth: () => 'Drogenlabor', sat: () => 'Satellitenstation' }, title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz Stufe 3 fehlt (Gebäude-Menü)', noSat: 'Satellitenstation fehlt (Gebäude-Menü)', wait: 'Schon zwei Forschungen laufen', forkTitle: 'Entscheidung', forkSub: 'Nur EINE dieser beiden Forschungen ist möglich. Wer eine erforscht, sperrt die andere für immer.', forkOr: 'ODER', forkNeeds: 'Voraussetzung', branchHint: 'Von oben nach unten erforschen: jede Stufe baut auf der vorigen auf.', allHint: 'Für alle Fraktionen', tierSub: ['Grundlagen', 'Aufbauend', 'Spitze'], legend: { ready: 'bereit', done: 'erforscht', locked: 'noch gesperrt' }, noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Fahrzeugfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Fahrzeugfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe II', 'Stufe III'],
     hint: 'Rot umrahmt = Entscheidung: von den zwei Karten kann nur eine erforscht werden.', radio: 'Funkaufklärung: Taktiken des Gegners', none: 'noch nichts bekannt', cd: 's Abklingzeit', ready: 'bereit', used: 'verbraucht', tact: { strike: 'Luftschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atombombe' } },
-  en: { bld: { head: 'Building', fact: (n) => `Vehicle factory level ${n}`, airf: (n) => `Airfield level ${n}`, meth: () => 'Drug lab', sat: () => 'Satellite station' }, title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield level 3 missing (building menu)', noSat: 'Satellite station missing (building menu)', wait: 'Another research is running', forkTitle: 'Decision', forkSub: 'Only ONE of these two researches is possible. Researching one locks the other for good.', forkOr: 'OR', forkNeeds: 'Requires', branchHint: 'Research from top to bottom: every tier builds on the one before.', allHint: 'For every faction', tierSub: ['Basics', 'Advanced', 'Top'], legend: { ready: 'ready', done: 'researched', locked: 'still locked' }, noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Vehicle factory level ${n} needed (building menu)` : 'Vehicle factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier II', 'Tier III'],
+  en: { bld: { head: 'Building', fact: (n) => `Vehicle factory level ${n}`, airf: (n) => `Airfield level ${n}`, meth: () => 'Drug lab', sat: () => 'Satellite station' }, title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield level 3 missing (building menu)', noSat: 'Satellite station missing (building menu)', wait: 'Two researches are already running', forkTitle: 'Decision', forkSub: 'Only ONE of these two researches is possible. Researching one locks the other for good.', forkOr: 'OR', forkNeeds: 'Requires', branchHint: 'Research from top to bottom: every tier builds on the one before.', allHint: 'For every faction', tierSub: ['Basics', 'Advanced', 'Top'], legend: { ready: 'ready', done: 'researched', locked: 'still locked' }, noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Vehicle factory level ${n} needed (building menu)` : 'Vehicle factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier II', 'Tier III'],
     hint: 'Red frame = decision: only one of the two cards can be researched.', radio: 'Signals intelligence: enemy tactics', none: 'nothing known yet', cd: 's cooldown', ready: 'ready', used: 'used up', tact: { strike: 'Air strike', emp: 'EMP', gunship: 'Gunship', nuke: 'Nuke' } },
 };
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
 
 /** Test of a short card (Bene 23.12.2026, V659): the unit the research changes and its changes as symbols, the words only on hover. Research -> unit card. */
-export const SYMBOL_CARDS = { schule: 'rsn', kav: 'gur' };
-const STAT_NAME = { range: ['Reichweite', 'Range'], dmg: ['Schaden', 'Damage'], hp: ['Leben', 'Health'], speed: ['Tempo', 'Speed'] };
+export const SYMBOL_CARDS = { schule: 'rsn', kav: 'gur', drill: 'gue' };
+const STAT_NAME = { range: ['Reichweite', 'Range'], dmg: ['Schaden', 'Damage'], hp: ['Leben', 'Health'], speed: ['Tempo', 'Speed'], rate: ['Schüsse je Sekunde', 'Shots per second'] };
 
 /** What the research `k` changes on the soldier `unit`, from the values of the game: [symbol, short, before, after]. */
 export function symbolStats(k, unit) {
@@ -33,6 +33,7 @@ export function symbolStats(k, unit) {
   if (rs.r) add('range', base.r + rs.r, base.r, false);
   if (rs.dm) add('dmg', base.d * rs.dm, base.d, true);
   if (rs.sm) add('speed', base.s * rs.sm, base.s, true);
+  if (rs.cdm) out.push(['rate', `+${Math.round((1 / rs.cdm - 1) * 100)} %`, Math.round(10 / base.cd) / 10, Math.round(10 / (base.cd * rs.cdm)) / 10]); // fire rate: shots per second, one decimal
   return out;
 }
 
@@ -49,7 +50,7 @@ export function nodeState(nd, ctx) {
   if (ctx.study?.[nd.k] !== undefined) return 'busy';
   const why = researchBlock(nd.k, ctx.faction, ctx.research, ctx.study);
   if (why) return why;
-  if (ctx.study && Object.keys(ctx.study).length) return 'wait'; // only one research at a time
+  if (ctx.study && Object.keys(ctx.study).length >= MAX_STUDY) return 'wait'; // two at a time (Bene 23.12.2026)
   const bb = buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }); // the vehicle factory / the airfield must stand
   if (bb) return bb;
   if (ctx.money < researchCost(nd.k, ctx.faction)) return 'poor';
@@ -86,7 +87,7 @@ export function researchTree(ctx) {
   const rows = `<section class="rv-tree" data-fac="${ctx.faction}" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${colBg}${heads}${tierCells}</section>`;
   const common = nodes.filter((nd) => nd.br === 'all');
   const forkTier = t.tier[Math.max(...forks.map((nd) => nd.t || 3)) - 1];
-  const forkBox = forks.length ? `<div class="rv-fork-wrap"><div class="rv-tl rv-fork-tl"><b>${forkTier}</b><small>${t.forkTitle}</small></div><section class="rv-fork-box" style="--bg:url(/textures/research/fork-${ctx.faction}.jpg)"><h3><span>⚖</span> ${forkTier} · ${t.forkTitle}<small>${t.forkSub}</small></h3><div class="rv-fork-row">${forks.map((nd, i) => (i ? `<div class="rv-or"><b>${t.forkOr}</b></div>` : '') + nodeHtml(nd, ctx, t)).join('')}</div></section></div>` : '';
+  const forkBox = forks.length ? `<div class="rv-fork-wrap" data-fac="${ctx.faction}"><div class="rv-tl rv-fork-tl"><b>${forkTier}</b><small>${t.forkTitle}</small></div><section class="rv-fork-box" style="--bg:url(/textures/research/fork-${ctx.faction}.jpg)"><h3><span>⚖</span> ${forkTier} · ${t.forkTitle}<small>${t.forkSub}</small></h3><div class="rv-fork-row">${forks.map((nd, i) => (i ? `<div class="rv-or"><b>${t.forkOr}</b></div>` : '') + nodeHtml(nd, ctx, t)).join('')}</div></section></div>` : '';
   const radar = ctx.research?.radio && ctx.radar ? `<div class="rv-radio"><b>${t.radio}</b>${ctx.radar.length ? ctx.radar.map((r) => `<span>${esc(t.tact[r.key] ?? r.key)} · ${r.no ? t[r.no] : r.cd > 0 ? `${r.cd} ${t.cd}` : t.ready}</span>`).join('') : `<span>${t.none}</span>`}</div>` : '';
   return `<div class="rv-head">${logoSvg(ctx.faction)}<div><b>${esc(fname)}</b><span>${t.hq} · ${t.title}</span></div><i class="rv-money">${money(ctx.money, ctx.lang)}</i>${ctx.canPin ? pinBtn(ctx) : ''}<button type="button" class="rv-x" data-act="close" aria-label="${t.close}">×</button></div>` +
     `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg>${common.length ? `<section class="rv-all"><h4><b>${l ? 'General' : 'Allgemein'}</b><small>${t.allHint}</small></h4><div class="rv-strip" style="grid-template-columns:repeat(${Math.max(1, common.length)},minmax(0,1fr))">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section>` : ''}${rows}${forkBox}</div>` +

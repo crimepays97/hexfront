@@ -1,6 +1,17 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 661, "date": "2026-12-23", "live": false, "items": [
+      { "k": "new", "cat": "gfx", "de": "Jedes Fahrzeug hat eine eigene Zerstörung: fliegende Türme, Überschläge, Abstürze.", "en": "Every vehicle dies its own way: flying turrets, somersaults, crashes." },
+      { "k": "new", "cat": "fac", "de": "Nunca Voltar, Taktisches Training: Guerillero +10 % Tempo, +15 % Feuerrate (400.000).", "en": "Nunca Voltar, Tactical training: guerrilla +10 % speed, +15 % fire rate (400,000)." },
+      { "k": "chg", "cat": "tech", "de": "Zwei Forschungen können gleichzeitig laufen (vorher eine).", "en": "Two researches can run at the same time (one before)." },
+      { "k": "chg", "cat": "fight", "de": "MG-Nest Stufe 2: Klang und Takt wie Stufe 1, damit 160 statt 92 Schaden je Sekunde.", "en": "MG nest level 2: sound and rate of level 1, so 160 instead of 92 damage a second." },
+      { "k": "chg", "cat": "sound", "de": "Panzerabwehr: Schuss und Einschlag klingen wie die Panzerfaust.", "en": "Anti-tank gun: shot and burst sound like the Panzerfaust." },
+      { "k": "chg", "cat": "fight", "de": "RPG-Schütze: 200 statt 150 Schaden, alle 4,8 statt 3,5 s, trifft auch Lufteinheiten.", "en": "RPG gunner: 200 instead of 150 damage, every 4.8 instead of 3.5 s, hits aircraft too." },
+      { "k": "chg", "cat": "fight", "de": "Panzerfaust und RPG-Schütze: Sprengradius halbiert.", "en": "Panzerfaust and RPG gunner: burst radius halved." },
+      { "k": "chg", "cat": "fight", "de": "DARIA-2: 500 statt 250 Schaden je Rakete.", "en": "DARIA-2: 500 instead of 250 damage per missile." },
+      { "k": "chg", "cat": "ui", "de": "Forschungsfenster nicht mehr blau; Nunca Voltar: schmalere Kästchen, Stufe III mit zwei Bildern.", "en": "Research window no longer blue; Nunca Voltar: slimmer cards, tier III with two pictures." }
+    ] },
     { "v": 660, "date": "2026-12-23", "live": false, "items": [
       { "k": "chg", "cat": "fight", "de": "MG-Nest feuert schneller: Stufe 1 achtmal, Stufe 3 neunmal pro Sekunde.", "en": "MG nest fires faster: level 1 eight, level 3 nine shots a second." },
       { "k": "new", "cat": "sound", "de": "MG-Nest Stufe 1 und 3 mit eigenem Dauerfeuer-Sound.", "en": "MG nest level 1 and 3 have their own sustained fire sound." }

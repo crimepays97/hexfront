@@ -125,7 +125,8 @@ register('smoke', {
     // ---- sources of the picture state (field coordinates), then those other effects reported through smokeAt (world units)
     const add = (key, p, str, fire, tone, sc) => { if (str > 0.02) list.push({ key, x: p.x, y: p.y, z: p.z, str, fire, tone, sc }); };
     if (S.ph === 'bat') {
-      for (const w of st.WR || []) { const v = vis(w.x, w.y); add('w' + w.id, f2(w.x, w.y, 14), (w.fire ? 1.2 : 0.35) * v, w.fire ? 1 : 0, w.fire ? 0.0 : 0.55, 1); }
+      for (const w of st.WR || []) { if (w.falling) continue; // an aircraft still in the air (wreck-fall.js)
+      const v = vis(w.x, w.y); add('w' + w.id, f2(w.x, w.y, 14), (w.fire ? 1.2 : 0.35) * v, w.fire ? 1 : 0, w.fire ? 0.0 : 0.55, 1); }
       for (const f of st.fires || []) { if (st.ctick !== undefined && f.until !== undefined && f.until < st.ctick) continue; add('f' + Math.round(f.x) + ',' + Math.round(f.y), f2(f.x, f.y, 6), 0.5 * vis(f.x, f.y), 0, 0.25, 0.8); }
       for (const [u] of ctx.units()) {
         if (u.dead || u.home || !(u.mh > 0) || (UNITS[u.t] && UNITS[u.t].inf) || u.t === 'sol' || u.hp >= u.mh * 0.4) continue;

@@ -46,8 +46,9 @@ describe("K2-Volga", () => {
 });
 
 describe("RPG soldier", () => {
-  it("is a Tier I card of Krasny Vektor for 150,000: range 750, 150 damage every 3.5 s, 150 HP", () => {
-    expect(WEAPONS.rpg).toMatchObject({ d: 150, r: 750, cd: 3.5, hp: 150 });
+  it("is a Tier I card of Krasny Vektor for 150,000: range 750, 200 damage every 4.8 s, 150 HP, ground and air", () => {
+    expect(WEAPONS.rpg).toMatchObject({ d: 200, r: 750, cd: 4.8, hp: 150, core: 10, blast: 30 });
+    expect((WEAPONS.rpg as any).noAir).toBeUndefined();
     expect([TIER.rpg, cardPrice("rpg"), chipPrice("rpg")]).toEqual([1, 150_000, 0]);
     const b = createRt(1, { factions: ["krasny", "aegis"] });
     b.money = [1_000_000, 0];

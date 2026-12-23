@@ -14,7 +14,7 @@ Ablauf: Ziel in Reichweite, anhalten, vier Stützen ausfahren, Rohre in 2,5 s au
 | Preis | 650.000 $ + 60 Chips | 600.000 $ | 530.000 $ + 40 Chips | 1.200.000 $ + 100 Chips | 400.000 $ |
 | Leben | 800 | 800 | 1200 | 900 | 750 |
 | Reichweite | 750 bis 1700 | bis 1550 | bis 1000 | 750 bis 2100 | 750 bis 1750 |
-| Schaden | 4 × 250 (V604) | 16 × 50, gestreut | 400 alle 3,5 s | 1000 alle 20 s | 120 alle 5,33 s |
+| Schaden | 4 × 500 (V661) | 16 × 50, gestreut | 400 alle 3,5 s | 1000 alle 20 s | 120 alle 5,33 s |
 | Umkreis | 50 (voll bis 20, Rand 40 %) | 100 | klein | 600 | 250 |
 | Tempo | 50 | 70 | 70 | 40 | steht |
 
@@ -79,3 +79,5 @@ Folgerung: Im offenen Panzerkampf ist dasselbe Geld in Kampfpanzern besser angel
 Angesehen in `/model-view.html?k=dar` neben K2-Volga und Mastodon, fahrend, aufgerichtet, mit 0 bis 4 Raketen und als Wrack: keine Fehler in der Konsole. Beweglich: Räder, Stützen, Rohrrahmen mit zwei Zylindern, vier Klappen. Die Probekämpfe liefen mit der Zielwahl „nächster Gegner“ (Frage 3, B) und voller Sicht.
 
 **V653, Bene: Tier IV** („DARIA-2 in Tier IV verlegen“). 7 Bestellplätze, Panzerung 20, Durchschlag 20; ersetzt die Angaben zu Tier III oben.
+
+**V661, von Bene (23.12.2026):** 500 Schaden je Rakete.
