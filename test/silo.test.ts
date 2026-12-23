@@ -31,10 +31,10 @@ describe("missile silo", () => {
     expect(rtApply(b, 0, NUKE)).toBe("used");
     expect(rtApply(b, 0, BUILD)).toBe("built");
   });
-  it("is refused to La Familia and Nunca Voltar", () => {
+  it("is open to every faction (Bene 23.12.2026)", () => {
     const b = make(["cartel", "freedom"]);
-    for (const t of [0, 1]) { expect(rtApply(b, t, BUILD)).toBe("faction"); expect(rtApply(b, t, NUKE)).toBe("faction"); }
-    expect(["aegis", "krasny", "cartel", "freedom", null].map((f) => tacOpen("nuke", f))).toEqual([true, true, false, false, true]);
+    for (const t of [0, 1]) { expect(rtApply(b, t, NUKE)).toBe("silo"); expect(rtApply(b, t, BUILD)).toBeNull(); }
+    expect(["aegis", "krasny", "cartel", "freedom", null].map((f) => tacOpen("nuke", f))).toEqual([true, true, true, true, true]);
   });
   it("cannot be bought by a side that chose other strikes: it would be of no use", () => {
     const b = make(["aegis", "krasny"], [["strike", "emp"], ["nuke", "emp"]]);
@@ -54,9 +54,9 @@ describe("missile silo", () => {
     expect(fortbarClick(c({ nukeNo: "silo" }), el)).toBeNull();
     expect(fortbarClick(c({ nukeNo: "used" }), el)).toBeNull();
     expect(fortbarClick(c({ nukeNo: "" }), el)).toEqual({ type: "fortSel", key: "nuke" });
-    expect(tacbar(c({ faction: "cartel" }))).not.toContain('data-card="nuke"');
+    expect(tacbar(c({ faction: "cartel" }))).toContain('data-card="nuke"');
     expect(yardCards(c({}))).toContain('data-build="silo"');
-    expect(yardCards(c({ faction: "freedom" }))).not.toContain('data-build="silo"');
+    expect(yardCards(c({ faction: "freedom" }))).toContain('data-build="silo"');
     expect(yardCards(c({ tactics: ["strike", "emp"] }))).not.toContain('data-build="silo"');
   });
 });

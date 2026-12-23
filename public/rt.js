@@ -242,7 +242,7 @@ export function createRt(seed, opts = {}) {
   b.series = []; // one sample every RT.sampleTicks ticks for the graphs of the statistics page (sample())
   b.lab = per(false);
   b.sat = per(false);
-  b.silo = per(false); // the missile silo: without it no atom bomb (Terra Firma and Krasny Vektor)
+  b.silo = per(false); // the missile silo: without it no atom bomb (every faction)
   b.meth = per(false); // the drug lab of the Cartel
   b.methLv = per(0); b.shards = per(0); // its level and the diamond shards in store (exclusive to the Cartel)
   b.factLv = per(0); // level of the weapons factory, 0 = not built

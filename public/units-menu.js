@@ -23,7 +23,7 @@ const TEXT = {
 };
 /** Every faction page has the same four blocks in the same order (Ben 19.12.2026): properties, units, own emplacements and buildings, research. The own block holds
  *  what only this faction can place: the emplacements of FORT_FACTION (Rebels: tunnel) plus EXTRA, buildings and helper units that have no unit card (Cartel: drug lab, boss SUV, boss hideout). */
-const EXTRA = { cartel: ['meth', 'bsv', 'bun'], aegis: ['silo'], krasny: ['silo'] };
+const EXTRA = { cartel: ['meth', 'bsv', 'bun', 'silo'], aegis: ['silo'], krasny: ['silo'], freedom: ['silo'] };
 const OWN = {
   de: { props: 'Eigenschaften', units: 'Einheiten', own: 'Eigene Befestigungen, Gebäude und Schläge', none: 'Keine eigenen. Diese Fraktion setzt die Befestigungen unter „Für alle“.', commonNote: 'Das kann jede Fraktion setzen. Was nur eine Fraktion setzen darf (zum Beispiel der Tunnel von Nunca Voltar), steht auf ihrer Seite. Artillerie, MG-Nest und Panzerabwehr sehen je Fraktion anders aus: Wähle unten die Fraktion.', noCard: 'keine Karte', price: 'Preis', build: 'Bauzeit', level: 'Stufe', upg: 'Ausbau', shardUp: 'Splitter', tempo: 'Tempo', s: 's',
     meth: (v) => `Nur La Familia kann es bauen. Stellt Diamantensplitter her. Ein Schmuggler nimmt beim Erscheinen Splitter mit, jeder bringt beim Durchbruch ${v} $.`,

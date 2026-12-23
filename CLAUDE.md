@@ -437,6 +437,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Atombombe wieder für alle Fraktionen (Bene 23.12.2026, V657; gilt vor V585 bei der Fraktion)
+
+- `TAC_FACTIONS` ist leer: auch La Familia und Nunca Voltar wählen die Atombombe und bauen das Raketensilo (gleicher Platz, eigene Raketenfarbe in `base-silo.js`, eigene Kartenbilder). Sonst gilt V585 weiter: Silo nötig, einmal je Spiel, Silo nur mit gewählter Bombe. Silo beibehalten und Farben von der KI gewählt.
+
 ## Wiki: Action-Bilder auf den Karten für Befestigungen, Gebäude und Schläge (Bene 23.12.2026, V656)
 
 - Diese Wiki-Karten (`.um-c`) tragen oben ein Action-Bild (`public/img/wiki/build/<name>.webp`, 640x600, läuft nach unten in die Karte aus). Mörser, MG-Nest, Panzerabwehr: `<key>-<fraktion>`, Stufe 2/3 mit `-2`/`-3`; Sammellager, Drogenlabor, Silo: je Fraktion (`PER_FAC` in `units-menu.js`); der Rest hat eins für alle. Auf „Für alle“ folgen sie der Fraktionswahl. Ersetzt dort das gerenderte Modellbild (die Angaben zu `portrait()` bei V636 gelten fürs Wiki nicht mehr).

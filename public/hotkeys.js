@@ -54,7 +54,7 @@ export function cardsOf(fac, cat) {
   if (cat === 'units') return UNIT_CARDS.filter((k) => k !== 'bos' && unitOpen(k, fac)).sort((a, b) => TIER[a] - TIER[b]).map((k) => 'u:' + k);
   if (cat === 'forts') return FORT_CARDS.filter((k) => fortOpen(k, fac)).map((k) => 'f:' + k);
   if (cat === 'tac') return TACS.filter((k) => tacOpen(k, fac)).map((k) => 't:' + k);
-  const b = BUILDINGS.filter((k) => (k !== 'meth' || fac === 'cartel') && (k !== 'chip' || fac === 'aegis') && (k !== 'silo' || fac === 'aegis' || fac === 'krasny'));
+  const b = BUILDINGS.filter((k) => (k !== 'meth' || fac === 'cartel') && (k !== 'chip' || fac === 'aegis'));
   return [...(fac === 'cartel' ? [] : ['b:worker']), ...b.map((k) => 'b:' + k)];
 }
 export function labelOf(id, l = lang()) {

@@ -38,8 +38,8 @@ export const needsJunta = (key, faction, res) => faction === 'cartel' && JUNTA_G
 export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun', 'tex'];
 /** Emplacements that only one faction can place (the Rebels' tunnel). Without a faction (tutorial, tests) they are closed. */
 export const FORT_FACTION = { tun: 'freedom', tex: 'freedom' };
-/** Strikes only some factions have (Bene 22.12.2026, V585): the atom bomb belongs to Terra Firma and Krasny Vektor. Without a faction (tutorial, tests) everything is open. */
-export const TAC_FACTIONS = { nuke: ['aegis', 'krasny'] };
+/** Strikes only some factions have. Empty since Bene 23.12.2026: every faction has the atom bomb again. Without a faction (tutorial, tests) everything is open. */
+export const TAC_FACTIONS = {};
 export const tacOpen = (key, faction) => !faction || !TAC_FACTIONS[key] || TAC_FACTIONS[key].includes(faction);
 /** The missile silo is worth building only for a side that can and did choose the atom bomb; tactics: its two strikes, null = all. */
 export const siloOpen = (faction, tactics) => tacOpen('nuke', faction) && (!tactics || tactics.includes('nuke'));

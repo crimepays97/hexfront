@@ -1,6 +1,9 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 657, "date": "2026-12-23", "live": false, "items": [
+      { "k": "chg", "cat": "fac", "de": "Atombombe wieder für alle Fraktionen, auch La Familia und Nunca Voltar (mit Raketensilo).", "en": "Atom bomb for every faction again, La Familia and Nunca Voltar included (with missile silo)." }
+    ] },
     { "v": 656, "date": "2026-12-23", "live": false, "items": [
       { "k": "new", "cat": "ui", "de": "Wiki: Befestigungen, Gebäude und Schläge haben Action-Bilder, je Fraktion und Stufe.", "en": "Wiki: fortifications, buildings and strikes have action pictures, per faction and level." }
     ] },

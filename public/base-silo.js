@@ -1,4 +1,4 @@
-// base-silo.js - the missile silo of the base yard (Bene 22.12.2026, V585): only Terra Firma and Krasny Vektor, the atom bomb is launched from here.
+// base-silo.js - the missile silo of the base yard (Bene 22.12.2026, V585; every faction since 23.12.2026): the atom bomb is launched from here.
 // A raised concrete shaft with two open blast doors, the missile looking out of it, a service tower with a swing arm, a launch bunker,
 // a fuel store with pipes, floodlights and a fence. lv 1: the missile stands ready, lv 2: it has flown, the rim is burnt.
 // build({ P, g, A, tm, fac, lv, S, mat, fx, machine }) - units of the old kit like base-lab.js: x towards the barracks, y sideways, z up, pad 250 x 250.
@@ -7,7 +7,7 @@ import { PAL } from './model-parts.js';
 const Z0 = 3.6; // top of the pad
 const CON = '#a29b88', CON_D = '#857f6e', CON_L = '#b9b19b', WALL = '#b8a77e', WALL_D = '#9c8d68', DARK = '#1c1f20', BURN = '#4a4238', HAZ = '#c9a640', GLASS = '#2f4b58';
 /** The missile of each faction: hull, bands, tip (also the one that flies, nuke-fx.js). */
-export const MISSILE = { aegis: { hull: '#c9ccc6', dark: '#3b4247', tip: '#8d2f24' }, krasny: { hull: '#5f6a4a', dark: '#39402d', tip: '#a8322a' } };
+export const MISSILE = { aegis: { hull: '#c9ccc6', dark: '#3b4247', tip: '#8d2f24' }, krasny: { hull: '#5f6a4a', dark: '#39402d', tip: '#a8322a' }, cartel: { hull: '#2c2c30', dark: '#161618', tip: '#c9a640' }, freedom: { hull: '#8a7a55', dark: '#4a3f2a', tip: '#b0432b' } };
 export const SHAFT = { x: 8, y: 0, top: Z0 + 40, r: 21 }; // where the missile stands on the pad
 
 /** The missile, its foot at (x, y, z), `h` high; drawn into parts P. */

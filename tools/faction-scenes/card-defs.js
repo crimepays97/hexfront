@@ -163,7 +163,7 @@ const SITE_FX = {
   hq: (o) => { const ws = { aegis: ['ak', 'ak'], cartel: ['uzi', 'uzi'], krasny: ['eli', 'eli'], freedom: ['gue', 'gue'] }[o.f], p = front(o); ws.forEach((w, i) => { const t = man3(o.scene, w, V(0, 0, 0), i ? 2.2 : 0.9, 0, 0); fitTo(t, o.D * 0.1, 'y'); t.group.position.copy(o.at2(i ? 0.86 : 0.14, 0.82, 0.8)); }); },
 };
 const fitTo = (o, size, ax) => { const b = new THREE.Box3().setFromObject(o.group).getSize(V(0, 0, 0)); o.group.scale.multiplyScalar(size / (ax ? b[ax] : Math.max(b.x, b.z))); };
-const SITES = { aegis: ['hq', 'oil', 'chip', 'sat', 'fact', 'air', 'silo'], cartel: ['hq', 'oil', 'sat', 'meth', 'fact', 'air'], krasny: ['hq', 'oil', 'sat', 'fact', 'air', 'silo'], freedom: ['hq', 'oil', 'sat', 'fact', 'air'] };
+const SITES = { aegis: ['hq', 'oil', 'chip', 'sat', 'fact', 'air', 'silo'], cartel: ['hq', 'oil', 'sat', 'meth', 'fact', 'air', 'silo'], krasny: ['hq', 'oil', 'sat', 'fact', 'air', 'silo'], freedom: ['hq', 'oil', 'sat', 'fact', 'air', 'silo'] };
 for (const f of FACS) for (const k of SITES[f]) SCENES[k + '-' + f] = site(k, f);
 
 /* ---------- the tactic strikes ---------- */
