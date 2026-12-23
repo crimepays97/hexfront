@@ -189,6 +189,7 @@ html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
 #units .um-cards{display:flex;flex-wrap:wrap;gap:14px}
 /* the unit cards: the picture (the model very large, in an action pose, see card-model.js poster) lies over the whole face, name and numbers over its calm lower part (Bene 21.12.2026) */
 #units .um-k{position:relative;overflow:hidden;width:196px;height:292px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:10px 12px 12px;background:radial-gradient(ellipse 85% 55% at 50% 38%,color-mix(in srgb,var(--fc) 38%,#231d12),#141c23 78%);border:1px solid color-mix(in srgb,var(--fc) 35%,transparent);border-top:3px solid var(--fc);font-size:14px;line-height:1.3;transition:transform .18s,box-shadow .18s,border-color .18s}
+#units .um-k.um-still{cursor:default} /* the worker: no show room to open */
 #units .um-k:hover,#units .um-k:focus-visible{border-color:var(--fc);outline:0;transform:translateY(-3px);box-shadow:0 10px 26px #000a,0 0 0 1px var(--fc)}
 #units .um-k .um-pic{position:absolute;inset:0;margin:0;z-index:0;background-size:cover;transition:transform .35s}
 #units .um-k:hover .um-pic{transform:scale(1.045)}

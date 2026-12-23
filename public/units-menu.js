@@ -1,11 +1,11 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
 import { WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
-import { RT } from './rt.js';
+import { RT, workerPrice } from './rt.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, logoSvg } from './factions.js';
 import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
 import { createCardModel } from './card-model.js';
-import { cardTip, cardStats, fortPrice, levelSwitch } from './card-tip.js';
+import { cardTip, cardStats, fortPrice, levelSwitch, buildTip } from './card-tip.js';
 import { FORT_KINDS } from './sim.js';
 import { statTag, initStatHint, statIcon } from './stat-icons.js';
 import { GUNSHIP, NUKE, UNITS, BOSS } from './sim.js';
@@ -114,6 +114,13 @@ export function openUnits(lang, back) {
     const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
     return `<article class="um-k um-show" data-k="${key}" tabindex="0" role="button"><div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(cardPrice(key) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
   };
+  // the worker is no unit card but leads the Tier I row, as in the unit bar; La Familia hires none (Bene 24.12.2026)
+  const workerCtx = (p) => ({ faction: p, workers: facMods(p).startWorkers, free: facMods(p).startWorkers });
+  const workerKc = (p) => {
+    const m = facMods(p); if (m.noWorkers) return '';
+    const de = l === 'de', row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
+    return `<article class="um-k um-still" data-k="worker" data-fac="${p}" tabindex="0"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp">${de ? 'ab' : 'from'} ${(workerPrice(0, p) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${RT.workerPay.toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
+  };
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
@@ -164,7 +171,7 @@ export function openUnits(lang, back) {
   const pageHtml = (p) => {
     if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><p class="um-none">${o.commonNote}</p>${facPick()}<div class="um-g">${FORT_CARDS.filter((k) => !FORT_FACTION[k]).map((k) => card(k, FORT_KINDS.has(k) || k === 'camp' ? cfac : undefined)).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
-    const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
+    const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${i ? '' : workerKc(p)}${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
     return `<div class="um-banner um-f-${p}"><div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div><h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree" data-fac="${p}">${researchTree(wikiTree(p))}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
@@ -201,7 +208,7 @@ export function openUnits(lang, back) {
     requestAnimationFrame(paint);
   };
   const showTip = (k) => {
-    tip.innerHTML = cardTip(k.dataset.k, l); tip.hidden = false;
+    tip.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l); tip.hidden = false;
     const r = k.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
     tip.style.top = (r.bottom + 8 + h > innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8) + 'px';

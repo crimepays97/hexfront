@@ -53,17 +53,17 @@ describe("Freedom Fighters", () => {
     rtApply(b, 0, { type: "queue", key: "tec", d: -1 });
     expect(b.money[0]).toBe(m - unitPrice("tec", "freedom", res) + (unitPrice("tec", "freedom", res) * 3) / 10);
   });
-  it("the Rebels start with two workers; the first one bought still costs 20.000, the price climbs as usual, 50 stay the maximum, the free ones cannot be sold", () => {
+  it("the Rebels start with two workers; the first one bought still costs the base price, the price climbs as usual, 50 stay the maximum, the free ones cannot be sold", () => {
     const b = world(); const a = world(["aegis", "freedom"]);
     expect(b.workers).toEqual([2, 0]); expect(a.workers).toEqual([0, 2]);
     expect(rate(b, 0) - rate(a, 0)).toBe(2 * RT.workerPay);
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
-    expect(m - b.money[0]).toBe(20_000);
+    expect(m - b.money[0]).toBe(40_000);
     expect(b.workers[0]).toBe(3);
     const m2 = b.money[0];
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
-    expect(m2 - b.money[0]).toBe(workerPrice(1, "freedom")); // Rebels: +5 % per worker (V565)
+    expect(m2 - b.money[0]).toBe(workerPrice(1, "freedom")); // 2.5 % more per worker (V673)
     for (let i = 0; i < 100; i++) rtApply(b, 0, { type: "worker" });
     expect(b.workers[0]).toBe(RT.maxWorkers);
     for (let i = 0; i < 100; i++) rtApply(b, 0, { type: "worker", d: -1 });

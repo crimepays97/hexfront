@@ -23,7 +23,7 @@ export const BOT_TUNE = {
   easy: {
     // a dummy to learn on (Bene 18.12.2026): it spends little, keeps a small standing order (`cap` places, a unit takes 1, 3 or 5 by its tier), hires hardly any workers and fields only cheap infantry
     spend: 0.3, cap: 8,
-    hire: 1, hireShare: 0.3, workers: 2, payback: 90, // workers hired per wave, the largest share of the money one hire may cost, how many in all, longest payback (s)
+    hire: 1, hireShare: 0.3, workers: 2, payback: 110, // workers hired per wave, the largest share of the money one hire may cost, how many in all, longest payback (s)
     counter: 0.3, // how strongly the mix follows the enemy army
     lane: false, // all waves from one lane
     forts: 0, strike: false, strikeF: 1, danger: 1800, exact: false, spread: true, // random spawn arrow like before

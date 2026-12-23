@@ -73,8 +73,8 @@ export const RT = {
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
-  workerCost: 20_000,
-  workerStep: 1.075,
+  workerCost: 40_000, // Bene 24.12.2026, V673 (before 20.000)
+  workerStep: 1.025, // every further bought worker 2,5 % dearer, for every faction (Bene 24.12.2026; before 7,5 %, Terra Magnum and Rebels 5 %)
   workerPay: 400, // money per second
   maxWorkers: 50,
   workerBack: 0.7, // selling a worker gives back this share of the price of that worker; price step and income go back one step with it
@@ -104,7 +104,7 @@ export const spawnRange = (player, duo) => (!duo ? [0, RT.h] : (player < 2) === 
 /** Price of the next worker. */
 export const workerPrice = (n, fac) => {
   let p = RT.workerCost;
-  const step = facMods(fac).workerStep || RT.workerStep; // faction step (Terra Firma 1.05), else the base step
+  const step = facMods(fac).workerStep || RT.workerStep; // a faction may set its own step (none does since V673), else the base step
   for (let i = 0; i < n; i++) p *= step; // no Math.pow: it may differ between engines
   return Math.round(p);
 };

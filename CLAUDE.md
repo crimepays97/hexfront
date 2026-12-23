@@ -443,6 +443,14 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Bilder: `node tools/faction-scenes/show-new.mjs <adresse> public/textures/research <namen>` (`hero-defs8.js`; `res…` Spalte, `fork…` Entscheidung, das Werkzeug dunkelt sie unten selbst ab). Szenen von der KI.
 - **Pax Mafiosa:** Bestell-Limit +5, Zins bis +3.000 $/s, alle Soldaten und Fahrzeuge Panzerung +5 (`paxArmor` in `sim.js`). Schmiergeld und Schutzgeld erhöht sie nicht mehr, Hoodlums steigen nicht mehr auf.
 
+## Arbeiter: 40.000 $, 2,5 % Anstieg (Bene 24.12.2026, V673; gilt vor allen älteren Angaben zum Arbeiterpreis)
+
+- `RT.workerCost` 40.000 (vorher 20.000), `RT.workerStep` 1,025 (vorher 1,075) für jede Fraktion; die 5 % von Terra Magnum und Nunca Voltar sind weg (Lesart der KI). Lohn 400 $/s, höchstens 50, Verkauf 70 % unverändert. Der einfache Bot hat dafür `payback` 110 (vorher 90).
+
+## Wiki: Arbeiter bei den Einheiten (Bene 24.12.2026, V673)
+
+- Der Arbeiter steht auf den Fraktionsseiten als erste Karte in Tier I (`workerKc` in `units-menu.js`, Bild `img/wiki/card/worker.webp`, Fenster = `buildTip` wie in der Kaufleiste, kein Vorführraum). La Familia hat ihn nicht (`noWorkers`). Aufbau der Karte von der KI.
+
 ## Jedes Fahrzeug stirbt auf seine Art (Bene 23.12.2026, V661)
 
 - Abläufe in `death-scripts.js` (einer je Fahrzeug, 26), abgespielt von `death-fx.js`; nur Darstellung, alles aus dem Tick des Todes. Solange ein Ablauf läuft, behält das Wrack seine Einzelteile (`buildWreck(…, true)` → `userData.rig`), danach wird es wie jedes Wrack zusammengefasst. Hubschrauber und Nordstar stürzen je auf ihre Art (`FALL` in `wreck-fall.js`), am Boden brennt erst beim Aufschlag etwas.

@@ -254,8 +254,8 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
 }
 
 const B = {
-  de: { price: "Preis", next: "Nächster Preis", pay: "Lohn pro Arbeiter", count: "Arbeiter", step: "Jeder weitere Arbeiter", pct: "7,5 % teurer", level: "Stufe", out: "Förderung", outAll: "Förderung je Stufe", up: "Nächster Ausbau", sell: "Verkaufspreis", perOil: "je Öl", built: "Gebaut", yes: "ja", no: "nein", maxed: "voll ausgebaut", fn: "Funktion", later: "folgt später", unitOil: "Öl/s", unitMoney: "$/s" },
-  en: { price: "Price", next: "Next price", pay: "Pay per worker", count: "Workers", step: "Every further worker", pct: "7.5 % dearer", level: "Level", out: "Output", outAll: "Output per level", up: "Next upgrade", sell: "Sale price", perOil: "per oil", built: "Built", yes: "yes", no: "no", maxed: "fully upgraded", fn: "Function", later: "comes later", unitOil: "oil/s", unitMoney: "$/s" },
+  de: { price: "Preis", next: "Nächster Preis", pay: "Lohn pro Arbeiter", count: "Arbeiter", step: "Jeder weitere Arbeiter", pct: "% teurer", level: "Stufe", out: "Förderung", outAll: "Förderung je Stufe", up: "Nächster Ausbau", sell: "Verkaufspreis", perOil: "je Öl", built: "Gebaut", yes: "ja", no: "nein", maxed: "voll ausgebaut", fn: "Funktion", later: "folgt später", unitOil: "Öl/s", unitMoney: "$/s" },
+  en: { price: "Price", next: "Next price", pay: "Pay per worker", count: "Workers", step: "Every further worker", pct: "% dearer", level: "Level", out: "Output", outAll: "Output per level", up: "Next upgrade", sell: "Sale price", perOil: "per oil", built: "Built", yes: "yes", no: "no", maxed: "fully upgraded", fn: "Function", later: "comes later", unitOil: "oil/s", unitMoney: "$/s" },
 };
 
 /** Pop of a building card (worker, oil tower, chip factory, research center, satellite station); ctx = the state of the yard menu. */
@@ -268,7 +268,7 @@ export function buildTip(key, lang, ctx = {}) {
   const head = `<div class="ct-name">${esc(name)}</div>`;
   if (key === "worker") {
     const n = ctx.workers || 0;
-    return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num(RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0), ctx.faction), l)} $`)) + row(b.step, facMods(ctx.faction).workerStep === 1.05 ? (l === "de" ? "5 % teurer" : "5 % dearer") : b.pct);
+    return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num(RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0), ctx.faction), l)} $`)) + row(b.step, `${(Math.round(((facMods(ctx.faction).workerStep || RT.workerStep) - 1) * 1000) / 10).toLocaleString(l)} ${b.pct}`);
   }
   if (key === "oil") {
     const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined;

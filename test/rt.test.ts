@@ -327,12 +327,12 @@ describe("workers", () => {
     expect(rtApply(b, 0, { type: "worker", d: -1 })).toBeNull();
     expect(rtApply(b, 0, { type: "worker", d: -1 })).toBe("bad");
   });
-  it("cost 7.5 % more each and raise the income", () => {
+  it("cost 2.5 % more each and raise the income", () => {
     const b = createRt(41);
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
-    expect(RT.start - b.money[0]).toBe(20_000 + 21_500 + 23_113);
+    expect(RT.start - b.money[0]).toBe(40_000 + 41_000 + 42_025);
     const m = b.money[0];
     run(b, 10);
     expect(b.money[0] - m).toBeCloseTo((RT.income + 3 * RT.workerPay) * 10, 0);
