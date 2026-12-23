@@ -62,6 +62,18 @@ const LIVE = "https://nomanstable.winningson.workers.dev";
 /** The test worker keeps no votes of its own when APPROVAL_SECRET is set: they live on the live worker, so a vote counts on both pages. */
 const shared = (env: Env) => env.STAGING === "1" && !!env.APPROVAL_SECRET;
 const liveSync = (env: Env, init?: RequestInit) => fetch(`${env.LIVE_ORIGIN || LIVE}/api/approvals-sync`, { ...init, headers: { "x-approval-secret": env.APPROVAL_SECRET!, "Content-Type": "application/json" } });
+/** The VERSION running on live, for the changelog of /regelwerk: asked server side (no CORS on live), fixed address, short timeout, kept for a minute. */
+let liveSeen: { at: number; value: { ok: boolean; version?: number } } | null = null;
+async function liveVersion(): Promise<{ ok: boolean; version?: number }> {
+  if (liveSeen && Date.now() - liveSeen.at < 60_000) return liveSeen.value;
+  try {
+    const r = await fetch(`${LIVE}/api/me`, { signal: AbortSignal.timeout(3000) });
+    const version = ((await r.json()) as { version?: unknown }).version;
+    if (!r.ok || typeof version !== "number") return { ok: false };
+    liveSeen = { at: Date.now(), value: { ok: true, version } };
+    return liveSeen.value;
+  } catch { return { ok: false }; }
+}
 /** Compares two strings in constant time. */
 function same(a: string, b: string): boolean { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
@@ -194,8 +206,11 @@ export default {
       const user = await userOf(request, env);
       if (!user) return Response.redirect(`${url.origin}/api/auth/discord/login`, 302);
       if (!isAdmin(env, user.uid)) return denied(user.name, user.uid);
+      if (url.pathname === `${REGELWERK}-live`) return Response.json(await liveVersion(), { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
       const isPage = [REGELWERK, `${REGELWERK}.html`, `${REGELWERK}-page`, `${REGELWERK}-page.html`].includes(url.pathname);
-      const file = await env.ASSETS.fetch(isPage ? new Request(`${url.origin}${REGELWERK}-page`) : request);
+      let file = await env.ASSETS.fetch(isPage ? new Request(`${url.origin}${REGELWERK}-page`) : request);
+      // The full history is written by the staging build only; without it the committed start state answers, so the page never sees a 404.
+      if (url.pathname === `${REGELWERK}-verlauf.json` && file.status === 404) file = await env.ASSETS.fetch(new Request(`${url.origin}${REGELWERK}-verlauf-start.json`));
       const res = new Response(file.body, file);
       res.headers.set("Cache-Control", "no-store");
       res.headers.set("X-Robots-Tag", "noindex, nofollow");

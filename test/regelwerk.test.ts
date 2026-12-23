@@ -11,7 +11,8 @@ import { build } from "../public/regelwerk-data.js";
 
 const PAGE = "/regelwerk";
 const files = readdirSync("public").filter((f) => f.startsWith("regelwerk"));
-const paths = [PAGE, `${PAGE}.html`, `${PAGE}-page`, ...files.map((f) => `/${f}`)];
+// The history file is written by Cloudflare's build only, so it is named here; it must be as closed as every other file.
+const paths = [...new Set([PAGE, `${PAGE}.html`, `${PAGE}-page`, `${PAGE}-verlauf.json`, ...files.map((f) => `/${f}`)])];
 const env = (extra: object = {}) => ({
   STAGING: "1", SESSION_SECRET: "test-secret", ADMIN_UIDS: "1",
   ASSETS: { fetch: async (r: Request) => new Response(`asset ${new URL(r.url).pathname}`) }, ...extra,

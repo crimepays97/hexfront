@@ -16,10 +16,10 @@
    "try": "Auf dem Testsystem /regelwerk öffnen, eine Tabelle wählen, einen Wert ändern, Übernehmen, Rückgängig.",
    "why": "Ben (23.12.2026): alle Werte an einem Ort.",
    "details": [
-    "public/regelwerk-page.html, regelwerk-ui.js, regelwerk-data.js; src/index.ts; wrangler.jsonc (run_worker_first)",
+    "public/regelwerk-page.html, regelwerk-ui.js, regelwerk-data.js; src/index.ts; wrangler.jsonc (run_worker_first)", "Abteil „Was hat sich geändert?“: Änderungen zwischen zwei Versionen (vorausgewählt Live nach Staging), Tabellen ein- und ausblendbar, Kopieren für Patch Notes; einzelne Versionen ab V606",
     "Angaben zu Tests, Handskripten, Kamera-Knöpfen und /sound-page sind ein fester Stand mit Datum",
     "Kopf zeigt Version, Lesezeit und ob der Stand noch dem der Staging-Seite entspricht; von Hand gepflegte Angaben sind mit Datum markiert",
-    "offen: gemeinsames Speichern geänderter Werte"
+    "Verlauf schreibt der Cloudflare-Build des Testsystems selbst (wrangler.jsonc env.staging.build, tools/regelwerk-verlauf.mjs); Startstand public/regelwerk-verlauf-start.json", "offen: gemeinsames Speichern geänderter Werte"
    ],
    "commits": []
   },

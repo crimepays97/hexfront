@@ -29,6 +29,8 @@
     "staging": {
       "name": "nomanstable-test",
       "vars": { "STAGING": "1" },
+      // Changelog der Seite /regelwerk: schreibt den Versionsverlauf beim Bauen (nur in Cloudflares Build, lokal tut er nichts, endet immer mit 0).
+      "build": { "command": "node -e \"import('./tools/regelwerk-verlauf.mjs').then(m=>m.cli()).catch(e=>console.warn(String(e)))\"", "watch_dir": "tools" },
       "assets": {
         "directory": "./public",
         "binding": "ASSETS",
