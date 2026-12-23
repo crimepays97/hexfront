@@ -144,7 +144,7 @@ export function createRocketFx(scene, f2w, flash) {
         const [mx, my, mz] = field(real.mouth), [bx, by, bz] = field(real.rear);
         for (let i = 0; i < 6; i++) puff(mx + (Math.random() - 0.5) * 14, my + (Math.random() - 0.5) * 14, mz + (Math.random() - 0.5) * 10, 16 + Math.random() * 16, 1 + Math.random(), 0xe6dccb, 18);
         for (let i = 0; i < 12; i++) puff(bx + (Math.random() - 0.5) * 40, by + (Math.random() - 0.5) * 40, Math.max(3, bz - 18 + Math.random() * 20), 26 + Math.random() * 30, 1.8 + Math.random() * 1.2, i % 4 ? 0xd8cdb4 : 0xffc27a, 14, 2.4);
-        flash?.(mx, my, mz, '#ffb050', 7, 0.1);
+        flash?.(mx, my, mz, '#ffb050', 2.5, 0.12);
         return;
       }
       else {
