@@ -1292,9 +1292,9 @@ function walkHome(u, speed, dt, ev) {
   }
 }
 
-/** Fog of war: without the GNSS licence every unit sees FOG_SIGHT times its base range (Ben 23.12.2026: 1.5, before 2.4). A unit without a gun sees SIGHT_BARE,
+/** Fog of war: without the GNSS licence every unit sees FOG_SIGHT times its base range (Ben 23.12.2026: 1.75, before 2.4; in the town 1.75 x 0.75 x 0.8 = 1.05: an enemy is found just before he is in range). A unit without a gun sees SIGHT_BARE,
  *  nobody further than SIGHT_MAX; `look` in UNITS is a set sight in field units (DARIA-2, ambulance, radar truck, bomber: far below or without their own range). */
-export const FOG_SIGHT = 1.5, SIGHT_BARE = 600, SIGHT_MAX = 2400;
+export const FOG_SIGHT = 1.75, SIGHT_BARE = 600, SIGHT_MAX = 2400;
 /** Eye height of a unit on a roof (emplacement or garrison man), 0 for everyone else: from up there the view only stops at houses higher than the line of sight. */
 export const roofEye = (u) => (u.roof !== undefined || u.gar !== undefined) && u.rz ? u.rz + 8 : 0;
 const sightBase = (u) => { const r = u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r; return r > 0 ? Math.min(SIGHT_MAX, FOG_SIGHT * r) : SIGHT_BARE; };

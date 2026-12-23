@@ -835,7 +835,7 @@ describe("fog of war in the rules", () => {
   const meet = (gnss: boolean, scout: boolean) => {
     const b: any = createRt(28);
     const at = (id: number, team: number, t: string, x: number, w?: string) => ({ id, team, t, w, x, y: 1600 });
-    const n: any = createBattle([[at(1, 0, "sol", 3600, "snp"), ...(scout ? [at(3, 0, "sol", 4400, "snp")] : [])], [at(2, 1, "sol", 6000, "ak")]] as any, [{}, {}], 1);
+    const n: any = createBattle([[at(1, 0, "sol", 3600, "snp"), ...(scout ? [at(3, 0, "sol", 4300, "snp")] : [])], [at(2, 1, "sol", 6000, "ak")]] as any, [{}, {}], 1);
     for (const u of n.units) { u.cd = 1e9; b.units.push(u); }
     b.gnss = [gnss, false];
     rtStep(b, []);

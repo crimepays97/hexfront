@@ -117,14 +117,15 @@ describe("fog from a roof", () => {
   });
 });
 
-describe("sight is 1.5 times the range for every unit (Ben 23.12.2026)", () => {
+describe("sight is 1.75 times the range for every unit (Ben 23.12.2026)", () => {
   const all: any[] = [...Object.keys(UNITS).filter((t) => t !== "sol").map((t) => ({ t, r: (UNITS as any)[t].r, look: (UNITS as any)[t].look })), ...Object.keys(WEAPONS).map((w) => ({ t: "sol", w, r: (WEAPONS as any)[w].r }))];
   it("infantry, vehicles, aircraft and emplacements alike; capped at the top, a set value only without a gun or with `look`", () => {
-    expect(FOG_SIGHT).toBe(1.5);
+    expect(FOG_SIGHT).toBe(1.75);
     for (const u of all) {
-      const want = u.look ?? (u.r > 0 ? Math.min(SIGHT_MAX, 1.5 * u.r) : SIGHT_BARE);
+      const want = u.look ?? (u.r > 0 ? Math.min(SIGHT_MAX, 1.75 * u.r) : SIGHT_BARE);
       expect(revealRadius({ ...u, x: 3000, y: 2000 } as any, []), u.w ?? u.t).toBeCloseTo(want, 6);
     }
+    expect(FOG_SIGHT * 0.75 * 0.8, "in the town an enemy in the fog is found before he is in range").toBeGreaterThan(1);
     expect(all.filter((u) => u.look).map((u) => u.t).sort()).toEqual(["bmb", "dar", "med", "rad"]);
   });
 });

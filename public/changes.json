@@ -11,13 +11,13 @@
       "updated": "2026-12-23T11:09:00+01:00",
       "theme": "Balance",
       "icon": "👁️",
-      "title": "Sicht im Nebel: 1,5-mal die Reichweite, für alle Einheiten",
-      "what": "Jede Einheit sieht im Nebel 1,5-mal so weit, wie sie schießt. Vorher waren es 2,4-mal.",
-      "try": "Ein Match ohne GNSS-Lizenz: Die Lichtung um einen Guerillero ist deutlich kleiner (1.200 statt 1.920).",
+      "title": "Sicht im Nebel: 1,75-mal die Reichweite, für alle Einheiten",
+      "what": "Jede Einheit sieht im Nebel 1,75-mal so weit, wie sie schießt. Vorher waren es 2,4-mal.",
+      "try": "Ein Match ohne GNSS-Lizenz: Die Lichtung um einen Guerillero ist deutlich kleiner (1.400 statt 1.920).",
       "why": "Ben 23.12.2026: Die Sicht war im Verhältnis zur Reichweite zu groß.",
       "details": [
-        "Folgen: Gegner im Nebel tauchen später auf. Entdeckt wird ab 80 % der Sicht, also ab dem 1,2-Fachen der Reichweite, in der Stadt (25 % weniger Sicht) ab dem 0,9-Fachen: Dort sieht eine Einheit einen Gegner im Nebel erst kurz nach der vollen Schussweite. Späher, Kopfdrehen und die GNSS-Lizenz werden wichtiger.",
-        "Gleich geblieben: Obergrenze 2.400 (nur K2-Volga und Mörser liegen darüber), 600 für Einheiten ohne Waffe, feste Werte für DARIA-2 (1.200), Sanitäts-LKW, Radar-LKW und Bomber (720). Gemessen: Der Macheten-Biker (Sicht 450) trifft auf freiem Feld wie vorher, in der Stadt bei 52 statt 55 von 60 Anfahrten.",
+        "Folgen: Gegner im Nebel tauchen später auf. Entdeckt wird ab 80 % der Sicht, also ab dem 1,4-Fachen der Reichweite, in der Stadt (25 % weniger Sicht) ab dem 1,05-Fachen: Die volle Grundschussweite bleibt nutzbar (Ausnahmen wie bisher: Babushka, K2-Volga, Mörser und DARIA-2 schießen weiter, als sie selbst sehen).",
+        "Gleich geblieben: Obergrenze 2.400 (Scharfschütze, Babushka, K2-Volga, Mörser), 600 für Einheiten ohne Waffe, feste Werte für DARIA-2 (1.200), Sanitäts-LKW, Radar-LKW und Bomber (720). Gemessen in der Stadt: Der Macheten-Biker trifft bei 56 statt 55 von 60 Anfahrten, also wie vorher.",
         "Test: test/fog.test.ts prüft den Faktor für alle Einheiten."
       ],
       "commits": []
