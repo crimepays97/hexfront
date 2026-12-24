@@ -20,10 +20,10 @@ describe("factions", () => {
     expect(facMods(null).hp).toBe(1)
   })
 
-  it("Aegis: +10 % hit points for its own units only", () => {
+  it("Terra Magnum: no health bonus any more, a tank has the same hit points on both sides", () => {
     const b = play(["aegis", "krasny"])
     const a = b.units.find((u: any) => u.team === 0 && u.t === "kol"), f = b.units.find((u: any) => u.team === 1 && u.t === "kol")
-    expect(a.mh).toBeCloseTo(1375)
+    expect(a.mh).toBe(1250)
     expect(f.mh).toBe(1250)
   })
 

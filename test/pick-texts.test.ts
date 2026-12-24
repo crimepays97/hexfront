@@ -1,3 +1,5 @@
+// @ts-ignore
+import { researchOpen } from "../public/rt-cards.js";
 import { describe, expect, it } from "vitest"
 import { STYLE } from "../public/pick.js"
 import { facMods, PLAYABLE_IDS } from "../public/factions.js"
@@ -15,13 +17,13 @@ describe("texts of the faction choice", () => {
   it("the numbers are those of the game", () => {
     for (const lang of ["de", "en"]) {
       const pc = (v: number) => `${n(Math.round(v * 100), lang)}${lang === "de" ? " " : ""}%`
-      expect(text("aegis", lang)).toContain("+" + pc(facMods("aegis").hp - 1))
+      expect(text("aegis", lang)).not.toMatch(/\+10\s?%/); expect(facMods("aegis").hp).toBe(1); // no health bonus any more (Bene, V675)
       expect(facMods("aegis").chipMul).toBe(0.5)
       expect(text("cartel", lang)).toContain(`+${n(facMods("cartel").income, lang)} $/s`)
       expect(text("cartel", lang)).toContain(` ${EXT.rate} $/s`)
       expect(text("cartel", lang)).toContain("+" + pc(BOSS.income))
       expect(text("krasny", lang)).toContain(pc(facMods("krasny").oilSell))
-      expect(facMods("krasny")).toMatchObject({ oilMax: 7 }); expect(facMods("krasny").workerOil).toBeGreaterThan(0); expect(facMods("krasny").oilMoney).toBeGreaterThan(0)
+      expect(facMods("krasny")).toMatchObject({ oilMax: 7 }); expect(facMods("krasny").workerOil).toBeGreaterThan(0); expect(researchOpen("gazprom", "krasny")).toBe(true)
       expect(text("freedom", lang)).not.toMatch(/Reichweite|range/i) // no range bonus: it is in the base numbers (Ben 23.12.2026)
       expect(text("freedom", lang)).toContain(pc(1 - RECRUIT))
       expect(facMods("freedom").startWorkers).toBe(2)

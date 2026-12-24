@@ -189,9 +189,9 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Karte `zar` (nach dem T-90): wie der Kampfpanzer (530.000 $, HP 1200, Reichweite 900), aber Schaden 480, ein Schuss alle 4,12 s (15 % weniger Feuerrate), Öl 1,5/s, 20 Chips, Tempo 60. Überall wie `kol` behandelt (Panzergranate, Häuser unter Dachstellungen). Modell `model-zar.js`.
 
-## Forschung „Gazprom-Aktien kaufen“ (nur Krasny Vektor, 17.12.2026)
+## Forschung „Gazprom-Aktien“ (nur Krasny Vektor)
 
-- 500.000 $ im Forschungszentrum (Reiter Hinterhof): +1.000 $/s für jede Stufe des eigenen Bohrturms (`RT.gazprom`, `rate` in `rt.js`). Test `test/gazprom.test.ts`.
+- 500.000 $ im Forschungsbaum, Spalte Ölmacht: +800 $/s für jede Stufe des eigenen Bohrturms (`RT.gazprom`, `researchIncome` in `rt.js`). Siehe V675 oben. Test `test/gazprom.test.ts`.
 
 ## K2-Volga und RPG-Schütze (Krasny Vektor, 17.12.2026)
 
@@ -442,6 +442,15 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Jeder Baum sieht gleich aus:** Stufe I sind Kurz-Kästchen (`SYMBOL_CARDS`, `SYMBOL_PICS`, `SYMBOL_TITLE` und `symbolStats` in `research-view.js`; Zahlen aus den Spielwerten), Farbe der Fraktion als `--rc` (La Familia pink `#ff4fa3`), Bild je Spalte `textures/research/<fraktion><zweig>.jpg` (Nunca Voltar: `<zweig>.jpg`), je Entscheidung `fork-<forschung>.jpg`. **Eine neue Forschung braucht eine Zeile in `SYMBOL_CARDS` und `symbolStats`** (Test `test/research-symbols.test.ts`).
 - Bilder: `node tools/faction-scenes/show-new.mjs <adresse> public/textures/research <namen>` (`hero-defs8.js`; `res…` Spalte, `fork…` Entscheidung, das Werkzeug dunkelt sie unten selbst ab). Szenen von der KI.
 - **Pax Mafiosa:** Bestell-Limit +5, Zins bis +3.000 $/s, alle Soldaten und Fahrzeuge Panzerung +5 (`paxArmor` in `sim.js`). Schmiergeld und Schutzgeld erhöht sie nicht mehr, Hoodlums steigen nicht mehr auf.
+
+## Terra Magnum ohne +10 % Leben (Bene 24.12.2026, V675; gilt vor allen älteren Angaben zu diesem Bonus)
+
+- `MODS.aegis` hat kein `hp` mehr, keine Fraktion bekommt einen Lebensbonus auf alle Einheiten. Der Bonus kommt nicht zurück (Wort von Bene); nicht wieder einbauen.
+
+## Gazprom-Aktien wieder als Forschung, Wiki Krasny und Nunca (Bene 24.12.2026, V675; gilt vor der Eigenschaft vom 19.12.)
+
+- Krasny Vektor bekommt die 800 $/s je Bohrturmstufe nur mit der Forschung `gazprom` (500.000 $, Spalte Ölmacht, keine Voraussetzung; `RT.gazprom`, `researchIncome`). `oilMoney` gibt es nicht mehr. Der Krasny-Bot (`rt-bot.js`) verkauft laufend Öl und baut in dieser Reihenfolge: Bohrturm bis 3, Gazprom, Bohrturm bis 5 (Reihenfolge nach Benes Wunsch, Stufen von der KI). Blatt `docs/features/karte-gazprom-675.md`; Voraussetzung und Bot von der KI gewählt.
+- Wiki (`units-menu.js`): Unterzeile Terra Magnum „Technologisierte Kriegsführung“, Krasny Vektor „Ölkonglomerat“; die Eigenschaften von Krasny und die zwei neuen Zeilen von Nunca Voltar sind Benes Wortlaut, nicht aus den Regelwerten erzeugt.
 
 ## Arbeiter: 40.000 $, 2,5 % Anstieg (Bene 24.12.2026, V673; gilt vor allen älteren Angaben zum Arbeiterpreis)
 

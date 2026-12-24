@@ -68,6 +68,7 @@ export const RT = {
   research: RESEARCH_BASE, // every key and its base price (research-tree.js: the price can differ per faction, researchCost)
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.2 s). */
+  gazprom: 800, // research "Gazprom-Aktien" of Krasny Vektor: money per second for every level of the own oil tower (a trait from 19.12. to V674)
   payTicks: 12, // ticks: after an air strike the next one of that team waits 30 s
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
@@ -936,12 +937,13 @@ export function researchIncome(b, team) {
   let m = 0;
   const held = b.hz?.n?.[sideOf(team)] ?? 0;
   if (r.schmier) m += Math.min(3000, held * 60); // Schmiergeld-Netz: 60 per house
+  if (r.gazprom) m += (b.oilLv?.[team] ?? 0) * RT.gazprom; // Gazprom shares: per oil tower level
   if (r.konto) m += Math.min(r.pax ? 3000 : 2000, Math.max(0, b.money[team]) * 0.0015); // Schwarzgeld-Konto: 0.15 % of the balance per second
   return m;
 }
 export const extortPer = (b, team) => (b.research?.[team]?.erpresserring ? 350 : EXT.rate);
 export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + b.oilLv[team] * (b.fac?.[team]?.oilMoney ?? 0) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {

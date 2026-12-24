@@ -44,6 +44,7 @@ export const TREES = {
   ],
   krasny: [
       n('opec', 'oil', 1, 750_000, [], ['OPEC-Deal', 'OPEC deal'], ['Ölförderung +50 %.', 'Oil output +50 %.'], undefined, { only: ['krasny'] }),
+    n('gazprom', 'oil', 2, 500_000, [], ['Gazprom-Aktien', 'Gazprom shares'], ['+800 $/s für jede Stufe des Bohrturms.', '+800 $/s for every level of the oil tower.'], undefined, { only: ['krasny'] }),
     n('napalm', 'fire', 1, 250_000, [], ['Napalm', 'Napalm'], ['Scorcher und Lobster +25 % Schaden.', 'Scorcher and Lobster +25 % damage.']),
     n('thermo', 'fire', 2, 800_000, ['napalm'], ['Thermobarische Ladung', 'Thermobaric charge'], ['Lobster-Flamme: Splash 50 → 80 %\nLobster-Flamme: Radius +30', 'Lobster flame: splash 50 → 80 %\nLobster flame: radius +30']),
     n('wehr', 'inf', 1, 400_000, [], ['Wehrpflicht-Dekret', 'Conscription decree'], ['Rekruten-Trupp: 3 statt 2 Mann je Karte\nGleicher Preis', 'Recruit squad: 3 instead of 2 men per card\nSame price']),

@@ -12,10 +12,12 @@ import { sellPlan, tradeWindow } from "../public/trade-win.js";
 const world = (facs: any) => { const b: any = createRt(3, { factions: facs, houses: false, city: false }); b.money = [9e7, 9e7]; return b; };
 
 describe("Krasny Vektor oil economy", () => {
-  it("has no base income and workers pay nothing; only the oil tower pays 800 $/s per level", () => {
+  it("has no base income and workers pay nothing; the oil tower pays 800 $/s per level only with the Gazprom shares", () => {
     const b = world(["krasny", "aegis"]);
-    expect(rate(b, 0)).toBe(800 * b.oilLv[0]);
+    expect(rate(b, 0)).toBe(0);
     b.workers[0] = 10;
+    expect(rate(b, 0)).toBe(0);
+    b.research[0] = { ...b.research[0], gazprom: true };
     expect(rate(b, 0)).toBe(800 * b.oilLv[0]);
     expect(rate(b, 1)).toBe(RT.income); // the other side keeps the base income
   });

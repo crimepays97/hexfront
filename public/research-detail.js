@@ -12,7 +12,7 @@ export const RESEARCH_SHOWS = {
   // La Familia
   schmier: ['b:hq'], erpresserring: ['erp'], konto: ['b:hq'], fracht: ['smu'], pax: ['uzi', 'smu', 'erp', 'bik', 'sic', 'bos', 'nar', 'apc', 'shm', 'hal'], killer: ['nar'], diy: ['uzi'], westen: ['uzi', 'smu', 'erp', 'bik'], kuh: ['nar', 'bik'], junta: ['apc', 'shm', 'hal', 'mor'],
   // Krasny Vektor
-  opec: ['b:oil'], napalm: ['flame', 'lob'], thermo: ['lob'], wehr: ['rek'], speznas: ['eli', 'snk'], warhead: ['vol'], walze: ['zar', 'btr', 'lob', 'bab'],
+  opec: ['b:oil'], gazprom: ['b:oil'], napalm: ['flame', 'lob'], thermo: ['lob'], wehr: ['rek'], speznas: ['eli', 'snk'], warhead: ['vol'], walze: ['zar', 'btr', 'lob', 'bab'],
   // Nunca Voltar
   recycling: ['gue', 'rsn', 'mol', 'rkt'], koenige: ['pkr', 'plz', 'dhe', 'tec'], recruit: ['gue', 'rsn', 'gur', 'grb', 'mol', 'rkt', 'tec', 'pkr', 'dhe', 'plz'], kav: ['gur'], volk: ['gue', 'mol', 'rkt', 'rsn'], stuetz: ['tun', 'grb'], spreng: ['tec', 'pkr', 'plz'], schule: ['rsn'], drill: ['gue'],
 };

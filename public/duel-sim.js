@@ -10,7 +10,7 @@ export const DUEL_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
 /** The cards a side may field: its faction's, or without a faction all of them. AURORA has no army yet. */
 export const duelCards = (fac) => [...WIKI_CARDS.filter((k) => !fac || unitOpen(k, fac)), ...DUEL_FORTS];
 /** Researches that change nothing in a fight in an empty room (income, oil, chips, tunnels, unlocking cards): they can be switched on, because others need them. */
-export const NO_EFFECT = new Set(['fabrik', 'schmier', 'erpresserring', 'konto', 'junta', 'opec', 'stuetz']); // not 'recycling': a wreck then holds more scrap, so a Rebel stays at it longer
+export const NO_EFFECT = new Set(['fabrik', 'schmier', 'erpresserring', 'konto', 'junta', 'opec', 'gazprom', 'stuetz']); // not 'recycling': a wreck then holds more scrap, so a Rebel stays at it longer
 /** ... and these only make cards cheaper: they change the costs shown. */
 export const COST_ONLY = new Set(['liefer', 'recruit']);
 export const duelNodes = (fac) => nodesOf(fac).filter((n) => !n.hide);
@@ -45,7 +45,7 @@ export const tacMax = (k) => (k === 'nuke' ? 1 : DUEL.perTac);
 export const tacsOf = (side) => Object.values(side.tac ?? {}).reduce((a, n) => a + n, 0);
 /** A duel can start: both sides bring units or strikes, and at least one of them units. */
 export const canStart = (setup) => setup.sides.every((s) => countOf(s) + tacsOf(s) > 0) && setup.sides.some((s) => countOf(s) > 0);
-const priceOf = (k, side) => (WIKI_CARDS.includes(k) ? unitPrice(k, side.fac, side.res) : cardPrice(k));
+export const priceOf = (k, side) => (WIKI_CARDS.includes(k) ? unitPrice(k, side.fac, side.res) : cardPrice(k));
 /** What the army of a side costs: money, chips and scrap, with the discounts of its faction and researches; `res`: the researches themselves. */
 export function costOf(side) {
   const c = { money: 0, chips: 0, scrap: 0, res: 0, tac: 0 };

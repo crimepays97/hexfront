@@ -25,7 +25,7 @@ export const FIELDS = {
   'x.pods.n': F('Raketen je Anflug', 'rockets per run'), 'x.pods.d': F('Raketenschaden', 'rocket damage'), 'x.pods.cd': F('Raketen-Pause', 'rocket cooldown', 's'), 'x.pods.splash': F('Wirkkreis je Rakete', 'radius per rocket'),
   'x.cruise.n': F('Marschflugkörper', 'cruise missiles'), 'x.cruise.load': F('Nachladen', 'reload', 's'), 'x.cruise.splash': F('Wirkkreis', 'blast radius'), 'x.cruise.speed': F('Tempo der Rakete', 'missile speed'),
   'x.hp': F('Leben-Faktor', 'health multiplier', '×'), 'x.range': F('Reichweiten-Bonus', 'range bonus'), 'x.disc': F('Preis-Faktor', 'price multiplier', '×'), 'x.spd': F('Tempo-Faktor', 'speed multiplier', '×'), 'x.fuel': F('Ölverbrauch-Faktor', 'oil consumption multiplier', '×'),
-  'x.startWorkers': F('Arbeiter zu Beginn', 'starting workers'), 'x.income': F('Zusatz-Einkommen je Sekunde', 'extra income per second'), 'x.oil': F('Bohrturm zu Beginn', 'starting derrick level'), 'x.oilMax': F('Bohrturm höchstens', 'maximum derrick level'), 'x.oilMoney': F('Geld je Bohrturm-Stufe', 'money per derrick level'), 'x.oilSell': F('Öl-Verkaufspreis-Faktor', 'oil sale multiplier', '×'), 'x.chipMul': F('Chip-Ausstoß-Faktor', 'chip output multiplier', '×'), 'x.workerStep': F('Aufpreis-Faktor je Arbeiter', 'worker price step', '×'), 'x.workerOil': F('Öl-Plus je Arbeiter', 'oil bonus per worker'), 'x.noWorkers': F('Keine Arbeiter', 'no workers'), 'x.noChips': F('Keine Chips', 'no chips'),
+  'x.startWorkers': F('Arbeiter zu Beginn', 'starting workers'), 'x.income': F('Zusatz-Einkommen je Sekunde', 'extra income per second'), 'x.oil': F('Bohrturm zu Beginn', 'starting derrick level'), 'x.oilMax': F('Bohrturm höchstens', 'maximum derrick level'), 'x.oilSell': F('Öl-Verkaufspreis-Faktor', 'oil sale multiplier', '×'), 'x.chipMul': F('Chip-Ausstoß-Faktor', 'chip output multiplier', '×'), 'x.workerStep': F('Aufpreis-Faktor je Arbeiter', 'worker price step', '×'), 'x.workerOil': F('Öl-Plus je Arbeiter', 'oil bonus per worker'), 'x.noWorkers': F('Keine Arbeiter', 'no workers'), 'x.noChips': F('Keine Chips', 'no chips'),
 };
 // "Weitere Regelwerte": nur Werte, deren Bedeutung am Kommentar im Spielcode geprüft ist, bekommen einen Namen.
 // Alles andere (Technik wie Mündungslage, Maße, Unsicheres) bleibt "technisch": eingeklappt, mit Codename, nicht in den Patch Notes.
@@ -70,6 +70,7 @@ rt.RT.researchTicks | Forschungsdauer (60 = 1 Sekunde) | research time (60 = 1 s
 rt.RT.buildTicks | Bauzeit von Stellungen und Gebäuden (60 = 1 Sekunde) | build time (60 = 1 second)
 rt.RT.gnssCost | GNSS-Lizenz: Kosten je Sekunde ($) | GNSS licence per second ($)
 rt.RT.gnssLock | GNSS-Lizenz: Sperrzeit nach dem Umschalten (60 = 1 Sekunde) | GNSS licence: lock after switching (60 = 1 second)
+rt.RT.gazprom | Gazprom-Aktien: Geld je Bohrturm-Stufe ($/s) | Gazprom shares: money per derrick level ($/s)
 rt.RT.workerCost | Preis eines Arbeiters ($) | price of a worker ($)
 rt.RT.workerStep | Preisfaktor je weiterem Arbeiter | price factor per further worker
 rt.RT.workerPay | Einkommen je Arbeiter und Sekunde ($) | income per worker and second ($)

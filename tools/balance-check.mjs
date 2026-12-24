@@ -12,8 +12,8 @@ const earned = (b) => b.st.income[0] + b.st.oilSales[0]
 // Spielweisen (von-bis): wie gut ein Spieler seine Wirtschaft ausbaut. Die Grenzen sind Annahmen, keine Messung von Spielern.
 export const POLICIES = {
   niedrig: { label: "wenig ausgebaut", workerCap: 20, oilCap: 3, research: [] },
-  mittel: { label: "solide", workerCap: 35, oilCap: 5, research: [] },
-  hoch: { label: "voll ausgebaut + Wirtschafts-Forschung", workerCap: 50, oilCap: 7, research: ["opec"] },
+  mittel: { label: "solide", workerCap: 35, oilCap: 5, research: ["gazprom"] },
+  hoch: { label: "voll ausgebaut + Wirtschafts-Forschung", workerCap: 50, oilCap: 7, research: ["opec", "gazprom"] },
 }
 export function measure(faction, policy = POLICIES.hoch) {
   const b = createRt(SEED, { factions: [faction, faction] })

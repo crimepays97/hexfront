@@ -40,16 +40,16 @@ function goldenLogos() {
 // What a card tells (Bene 22.12.2026, V591): the playstyle in two blocks, economy and units. The numbers are checked against the game in test/pick-texts.test.ts.
 export const STYLE = {
   aegis: {
-    de: { eco: ['Mikrochips für Panzer, Luftwaffe und Javelin nötig', 'Eigene Chipfabrik liefert nur die Hälfte'], army: ['Solider Allrounder mit Panzern und Luftwaffe', 'Alle Einheiten +10 % Lebenspunkte', 'Exklusiv: Sanitäts-LKW und Nordstar'] },
-    en: { eco: ['Microchips needed for tanks, aircraft and Javelin', 'Own chip factory delivers only half'], army: ['Solid all-rounder with tanks and aircraft', 'All units +10% hit points', 'Exclusive: medic truck and Nordstar'] },
+    de: { eco: ['Mikrochips für Panzer, Luftwaffe und Javelin nötig', 'Eigene Chipfabrik liefert nur die Hälfte'], army: ['Solider Allrounder mit Panzern und Luftwaffe', 'Exklusiv: Sanitäts-LKW und Nordstar'] },
+    en: { eco: ['Microchips needed for tanks, aircraft and Javelin', 'Own chip factory delivers only half'], army: ['Solid all-rounder with tanks and aircraft', 'Exclusive: medic truck and Nordstar'] },
   },
   cartel: {
     de: { eco: ['Keine Arbeiter, dafür +2.000 $/s Grundeinkommen', 'Erpresser kassieren 250 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +20 % Einkommen', 'Exklusiv: Drogenlabor'], army: ['Schnell und billig, auf Stadtkontrolle angewiesen', 'Bestochenes Militär: Panzer und Hubschrauber'] },
     en: { eco: ['No workers, but +2,000 $/s base income', 'Extortioners collect 250 $/s in held houses', 'Cartel boss in a house: +20% income', 'Exclusive: drug lab'], army: ['Fast and cheap, dependent on holding the town', 'Bribed military: tanks and helicopter'] },
   },
   krasny: {
-    de: { eco: ['Ölverkaufspreis: 2.000 %', 'Arbeiter steigern Ölproduktion', 'Exklusiv: Bohrturm Lvl. 7', 'Bohrturmstufe steigert regelmäßiges Einkommen'], army: ['Rohe Feuerkraft, schwere Fahrzeuge, auf starke Ölproduktion angewiesen', 'Billige Infanterie'] },
-    en: { eco: ['Oil selling price: 2,000%', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Oil tower level raises regular income'], army: ['Raw firepower, heavy vehicles, dependent on strong oil production', 'Cheap infantry'] },
+    de: { eco: ['Ölverkaufspreis: 2.000 %', 'Arbeiter steigern Ölproduktion', 'Exklusiv: Bohrturm Lvl. 7', 'Gazprom-Aktien: Einkommen je Bohrturmstufe'], army: ['Rohe Feuerkraft, schwere Fahrzeuge, auf starke Ölproduktion angewiesen', 'Billige Infanterie'] },
+    en: { eco: ['Oil selling price: 2,000%', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Gazprom shares: income per oil tower level'], army: ['Raw firepower, heavy vehicles, dependent on strong oil production', 'Cheap infantry'] },
   },
   freedom: {
     de: { eco: ['Zwei Arbeiter gratis zum Start', 'Schrott aus Wracks statt Mikrochips', 'Exklusiv: Anwerbekampagne, Einheiten 15 % billiger'], army: ['Guerillakrieg mit improvisierten Fahrzeugen', 'Exklusiv: Tunnel quer durchs Feld'] },

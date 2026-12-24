@@ -474,18 +474,19 @@ body.stage.stage-out:has(#stage) #units{opacity:1}
 #duel .du-p h3{display:flex;justify-content:space-between;align-items:center;margin:12px 0 6px;font-size:14px;color:#ffcc55;font-weight:600}
 #duel .du-p h3 span{display:flex;gap:6px}
 #duel .du-u{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#duel .du-k{position:relative;height:82px;background:#1a232c;border:1px solid #ffffff24;border-radius:4px;overflow:hidden;cursor:pointer}
+#duel .du-k{position:relative;height:96px;background:#1a232c;border:1px solid #ffffff24;border-radius:4px;overflow:hidden;cursor:pointer}
 #duel .du-k:hover,#duel .du-k:focus-visible{border-color:#fff;outline:0}
 #duel .du-k.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 26%,#1a232c)}
 #duel .du-k i{position:absolute;inset:0;background:center 4px/88px auto no-repeat}
 #duel .du-k span{position:absolute;left:0;right:0;bottom:0;padding:9px 3px 3px;text-align:center;font-size:12px;line-height:1.05;background:linear-gradient(transparent,#0a1015e0 45%);color:#fff}
+#duel .du-pr{display:block;margin-top:1px;font-size:11px;color:#ffd23f;white-space:nowrap}#duel .du-pr svg{vertical-align:-1px}
 #duel .du-k em{position:absolute;left:5px;top:3px;font-style:normal;font-size:11px;color:#a9bac7}
 #duel .du-k b{position:absolute;right:4px;top:2px;font-size:20px;color:#fff;text-shadow:0 1px 4px #000,0 0 3px #000}
 #duel .du-m{display:none;position:absolute;left:3px;top:20px;width:24px;height:24px;padding:0!important;line-height:1;font-size:17px!important}
 #duel .du-k.on .du-m{display:block}
 #duel .du-r{display:grid;grid-template-columns:1fr;gap:4px}
 #duel .du-r button{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:6px 10px}
-#duel .du-r em{font-style:normal;color:#8fa3b3}
+#duel .du-r em{font-style:normal;color:#8fa3b3}#duel .du-r{grid-template-columns:minmax(0,1fr)}#duel .du-r span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
 #duel .du-r .du-0 span{color:#8fa3b3}
 #duel .du-bar{position:absolute;left:0;right:0;bottom:12px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;cursor:default;pointer-events:none}
 #duel .du-bar>*{pointer-events:auto}

@@ -26,7 +26,7 @@ export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
 export const SYMBOL_CARDS = {
   fabrik: 'chip-aegis', liefer: 'mas', lazarett: 'med', sanis: 'ak', combat: 'ak', javblock: 'jav',
   schmier: 'hq-cartel', erpresserring: 'erp', konto: 'hq-cartel', fracht: 'smu', diy: 'uzi', westen: 'uzi', kuh: 'nar', killer: 'nar',
-  opec: 'oil-krasny', napalm: 'lob', thermo: 'lob', wehr: 'rek', speznas: 'eli',
+  opec: 'oil-krasny', gazprom: 'oil-krasny', napalm: 'lob', thermo: 'lob', wehr: 'rek', speznas: 'eli',
   schule: 'rsn', kav: 'gur', drill: 'gue', recruit: 'gue', recycling: 'gue', stuetz: 'tun', spreng: 'pkr',
 };
 /** More than one unit is meant: four small pictures, or two, one beside each of its two values. */
@@ -35,7 +35,7 @@ const SYMBOL_TITLE = {
   recruit: ['Alle Einheitenkarten', 'All unit cards'], recycling: ['Infanterie und Wracks', 'Infantry and wrecks'], spreng: ['Fahrzeugwracks', 'Vehicle wrecks'],
   fabrik: ['Chipfabrik', 'Chip factory'], liefer: ['Karten mit Mikrochips', 'Cards with microchips'], sanis: ['Infanterie', 'Infantry'],
   schmier: ['Je gehaltenem Haus', 'Per held house'], konto: ['Zins auf den Kontostand', 'Interest on the balance'], westen: ['Hoodlum, Schmuggler, Erpresser, Biker', 'Hoodlum, smuggler, racketeer, biker'], kuh: ['Narco-Pickup und Biker', 'Narco pickup and biker'],
-  opec: ['Bohrturm', 'Oil derrick'], napalm: ['Scorcher und Lobster', 'Scorcher and Lobster'], speznas: ['Elitesoldat und Ochotnik', 'Elite soldier and Ochotnik'],
+  opec: ['Bohrturm', 'Oil derrick'], gazprom: ['Bohrturm', 'Oil derrick'], napalm: ['Scorcher und Lobster', 'Scorcher and Lobster'], speznas: ['Elitesoldat und Ochotnik', 'Elite soldier and Ochotnik'],
 };
 const STAT_NAME = { men: ['Mann je Karte', 'Men per card'], range: ['Reichweite', 'Range'], dmg: ['Schaden', 'Damage'], hp: ['Leben', 'Health'], speed: ['Tempo', 'Speed'], rate: ['Schüsse je Sekunde', 'Shots per second'] };
 
@@ -62,6 +62,7 @@ export function symbolStats(k, unit, lang = 'de') {
   if (k === 'kuh') return ['nar', 'bik'].map((u) => { const hp = u === 'nar' ? UNITS.nar.hp : UNITS.bik.hp, x = hpFactor({ kuh: 1 }, { card: u }); return ['hp', more(x), hp, Math.round(hp * x), [`Leben ${cardName(u, 'de')}`, `Health ${cardName(u, 'en')}`]]; });
   if (k === 'killer') { const x = (NARK.d / NARK.cd) / (NAR.d / NAR.cd); return [['dmg', more(x), pct(100), pct(Math.round(x * 100)), ['Feuerkraft (Sicarios an Bord)', 'Firepower (Sicarios aboard)']], ['range', plus(NARK.r - NAR.r), NAR.r, NARK.r]]; }
   if (k === 'opec') { const b = { workers: [0], fac: [{}] }; return [rise('oil', oilMul({ ...b, ...res }, 0), ['Ölförderung', 'Oil output'])]; }
+  if (k === 'gazprom') { const n = researchIncome({ ...res, oilLv: [1], money: [0] }, 0); return [['money', `+${num(n)}/s`, null, `${num(n)} $/s`, ['Je Bohrturmstufe', 'Per derrick level']]]; }
   if (k === 'napalm') return [rise('dmg', statsFor(res, { t: 'lob', team: 0 }).d / UNITS.lob.d, ['Schaden', 'Damage'])];
   if (k === 'thermo') { const a = UNITS.lob, b = statsFor(res, { t: 'lob', team: 0 }); return [['dmg', pct(Math.round(b.splash * 100)), pct(Math.round(a.splash * 100)), pct(Math.round(b.splash * 100)), ['Splash-Schaden', 'Splash damage']], ['splash', plus(b.blast - a.blast), a.blast, b.blast, ['Splash-Radius', 'Splash radius']]]; }
   if (k === 'wehr') return [['men', plus(REK.offWehr.length - REK.off.length), REK.off.length, REK.offWehr.length]];

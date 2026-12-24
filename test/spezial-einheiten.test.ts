@@ -61,10 +61,10 @@ describe("recruit squad (Krasny Vektor)", () => {
     expect(statsFor(b, rek)).toMatchObject({ d: 12, r: 700, cd: 0.7 });
     expect(rek.mh).toBe(80); // V568: 80 HP per recruit
   });
-  it("Aegis bonus (+10 % HP) applies on top: 88", () => {
+  it("Terra Magnum gives no health bonus any more: the own maximum stays", () => {
     const b = world(["aegis", "cartel"]);
     const u = simUnit(b, { id: 1, t: "sol", w: "uzi", hpMax: 40, team: 0, x: 0, y: 0 }, 0);
-    expect(u.mh).toBeCloseTo(44, 5);
+    expect(u.mh).toBe(40);
   });
 });
 

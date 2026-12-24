@@ -1,6 +1,13 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 675, "date": "2026-12-24", "live": false, "items": [
+      {"k":"chg","cat":"fight","de":"Krasny-Bot: baut erst den Bohrturm aus und verkauft Öl.","en":"Krasny bot: upgrades its oil tower and sells oil first."},
+      {"k":"new","cat":"ui","de":"Duell-Simulator: jede Karte zeigt ihren Kaufpreis.","en":"Duel simulator: every card shows its price."},
+      {"k":"chg","cat":"fac","de":"Terra Magnum: Die 10 % mehr Lebenspunkte für alle Einheiten entfallen.","en":"Terra Magnum: the 10% extra hit points for all units are gone."},
+      {"k":"chg","cat":"fac","de":"Krasny Vektor: 800 $/s je Bohrturmstufe nur noch mit der Forschung Gazprom-Aktien (500.000 $).","en":"Krasny Vektor: $800/s per oil tower level only with the Gazprom shares research ($500,000)."},
+      {"k":"chg","cat":"ui","de":"Wiki: neue Unterzeile und Eigenschaften für Krasny Vektor und Nunca Voltar.","en":"Wiki: new subtitle and properties for Krasny Vektor and Nunca Voltar."}
+    ] },
     { "v": 674, "date": "2026-12-24", "live": false, "items": [
       {"k":"chg","cat":"ui","de":"Wiki: „Technologisierte Kriegsführung“ steht jetzt direkt unter dem Namen Terra Magnum.","en":"Wiki: “Technology-driven warfare” now stands right under the name Terra Magnum."}
     ] },

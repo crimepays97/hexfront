@@ -1,7 +1,8 @@
 // duel-view.js - the page of the duel simulator (rules: duel-sim.js, picture: the empty room of unit-stage.js): one panel per team (faction, units, researches), the fight in the middle, the result and the series below.
 import { SHOW } from './unit-stage.js';
-import { DUEL, duelCards, duelTacs, tacMax, duelNodes, NO_EFFECT, COST_ONLY, toggleResearch, emptySide, cleanSetup, newSetup, canStart, countOf, costOf, setUp, tally, Series } from './duel-sim.js';
-import { cardName, cardPrice, TIER } from './rt-cards.js';
+import { DUEL, duelCards, duelTacs, tacMax, duelNodes, NO_EFFECT, COST_ONLY, toggleResearch, emptySide, cleanSetup, newSetup, canStart, countOf, costOf, priceOf, setUp, tally, Series } from './duel-sim.js';
+import { cardName, cardPrice, unitChips, unitScrap, TIER } from './rt-cards.js';
+import { statIcon } from './stat-icons.js';
 import { cardTip } from './card-tip.js';
 import { TACTICS } from './rt.js';
 import { tacText } from './tac-pick.js';
@@ -42,14 +43,20 @@ export function openDuel(lang, done) {
   function draw(i, lists) {
     const s = setup.sides[i], p = box(i), c = costOf(s);
     if (lists) {
-      const cards = (list) => list.map((k) => `<div class="du-k" data-k="${k}" role="button" tabindex="0" aria-label="${plain(k)}"><i></i><b></b><span>${plain(k)}</span><em>${TIER[k] ? ROMAN[TIER[k]] : ''}</em><button type="button" class="du-m" tabindex="-1" aria-label="${t.minus}">−</button></div>`).join(''); p.querySelector('.du-un').innerHTML = cards(duelCards(s.fac)); p.querySelector('.du-ta').innerHTML = cards(duelTacs(s.fac));
+      const cards = (list) => list.map((k) => `<div class="du-k" data-k="${k}" role="button" tabindex="0" aria-label="${plain(k)}"><i></i><b></b><span>${plain(k)}<small class="du-pr"></small></span><em>${TIER[k] ? ROMAN[TIER[k]] : ''}</em><button type="button" class="du-m" tabindex="-1" aria-label="${t.minus}">−</button></div>`).join(''); p.querySelector('.du-un').innerHTML = cards(duelCards(s.fac)); p.querySelector('.du-ta').innerHTML = cards(duelTacs(s.fac));
       p.querySelector('.du-r').innerHTML = duelNodes(s.fac).map((n) => `<button type="button" data-r="${n.k}" class="${NO_EFFECT.has(n.k) ? 'du-0' : ''}"><span>${n.nm[l === 'de' ? 0 : 1]}</span><em>${ROMAN[n.t]}</em></button>`).join('');
       pictures();
     }
     for (const b of p.querySelectorAll('[data-fac]')) b.setAttribute('aria-pressed', String((b.dataset.fac || null) === s.fac));
-    for (const k of p.querySelectorAll('.du-k')) { const n = s.units[k.dataset.k] ?? s.tac[k.dataset.k] ?? 0; k.classList.toggle('on', n > 0); k.querySelector('b').textContent = n || ''; }
+    for (const k of p.querySelectorAll('.du-k')) { const n = s.units[k.dataset.k] ?? s.tac[k.dataset.k] ?? 0; k.classList.toggle('on', n > 0); k.querySelector('b').textContent = n || ''; price(k, s); }
     for (const r of p.querySelectorAll('[data-r]')) r.setAttribute('aria-pressed', String(!!s.res[r.dataset.r]));
     p.querySelector('.du-c').innerHTML = `<b>${kilo(c.money)}</b>${c.chips ? `<span>${num(c.chips)} ${t.chips}</span>` : ''}${c.scrap ? `<span>${num(c.scrap)} ${t.scrap}</span>` : ''}${c.tac ? `<span>${t.tac} ${kilo(c.tac)}</span>` : ''}${c.res ? `<span>${t.resCost} ${kilo(c.res)}</span>` : ''}`;
+  }
+  /** What one card costs for this side (discounts of faction and research included): money, and chips or scrap where the card needs them. */
+  function price(k, side) {
+    const key = k.dataset.k, money = kilo(priceOf(key, side)).replace(' $', ''), extra = [['chips', unitChips(key, side.fac, side.res), t.chips], ['scrap', unitScrap(key, side.fac, side.res), t.scrap]].filter(([, n]) => n);
+    k.querySelector('.du-pr').innerHTML = money + extra.map(([icon, n]) => ` ${statIcon(icon, 11)}${num(n)}`).join('');
+    k.setAttribute('aria-label', [plain(key), money, ...extra.map(([, n, name]) => `${num(n)} ${name}`)].join(', '));
   }
   const ready = () => canStart(setup);
   /** Stands both armies up again; the old fight is gone. */

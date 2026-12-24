@@ -7,7 +7,7 @@ export const READER = 1;
 export const TABLES = ['einheiten', 'forschung', 'explosionen', 'ereignisse', 'geraeusche', 'taktik', 'fraktionen', 'fenster', 'regeln'];
 // Rohwerte mit verständlichem Namen (Feldnamen in regelwerk-vergleich.js). Alles andere ist intern und steht unter "regeln".
 export const UNIT_EXTRA = ['splash', 'blast', 'min', 'heal', 'rocket', 'rocketCd', 'scud.splash', 'scud.raise', 'scud.back', 'scud.flight', 'rockets.n', 'rockets.splash', 'rockets.load', 'pods.n', 'pods.d', 'pods.cd', 'pods.splash', 'cruise.n', 'cruise.load', 'cruise.splash', 'cruise.speed'];
-export const FAC_EXTRA = ['hp', 'range', 'disc', 'spd', 'fuel', 'startWorkers', 'income', 'oil', 'oilMax', 'oilMoney', 'oilSell', 'chipMul', 'workerStep', 'workerOil', 'noWorkers', 'noChips'];
+export const FAC_EXTRA = ['hp', 'range', 'disc', 'spd', 'fuel', 'startWorkers', 'income', 'oil', 'oilMax', 'oilSell', 'chipMul', 'workerStep', 'workerOil', 'noWorkers', 'noChips'];
 
 /**
  * text(datei): Inhalt aus public/ oder null, wenn es die Datei nicht gibt. load(datei): das Modul.

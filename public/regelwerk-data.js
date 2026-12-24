@@ -676,7 +676,6 @@ async function tabelleFraktionen() {
     col('extraIncome', 'Davon Fraktionszuschlag', 'num', 'Zusätzliches Grundeinkommen, das nur diese Fraktion hat.', true, '$/s'),
     col('oilStart', 'Bohrturm zu Beginn', 'num', 'Stufe des Ölbohrturms, mit der man startet.', true, 'Stufe'),
     col('oilMax', 'Bohrturm höchstens', 'num', 'Höchste Ausbaustufe des Ölbohrturms.', true, 'Stufe'),
-    col('oilMoney', 'Geld je Bohrturm-Stufe', 'num', 'Geld pro Sekunde, das jede Stufe des Bohrturms zusätzlich bringt.', true, '$/s'),
     col('oilSell', 'Öl-Verkaufspreis mal', 'num', 'Mit dieser Zahl wird der Erlös beim Ölverkauf vervielfacht.', true, '×'),
     col('chips', 'Chipfabrik', 'yn', 'Ob man eine Fabrik für Mikrochips bauen kann.', false),
     col('chipMul', 'Chip-Ausstoß mal', 'num', 'Anteil der normalen Chipmenge je Fabrikstufe (0,5 = halb so viele).', true, '×'),
@@ -712,7 +711,7 @@ async function tabelleFraktionen() {
         workerStep: m.noWorkers ? null : Math.round(((m.workerStep || RT.workerStep) - 1) * 1000) / 10,
         workerPay: m.noWorkers || m.noIncome ? 0 : RT.workerPay, workerOil: Math.round(m.workerOil * 100),
         baseIncome: m.noIncome ? 0 : RT.income + m.income, extraIncome: m.income,
-        oilStart: m.oil, oilMax: m.oilMax, oilMoney: m.oilMoney, oilSell: m.oilSell,
+        oilStart: m.oil, oilMax: m.oilMax, oilSell: m.oilSell,
         chips: chips ? 'ja' : 'nein', chipMul: chips ? m.chipMul : null,
         resource: id in resource ? resource[id] ?? 'keiner' : 'ungeprüft', nuke: rc.tacOpen('nuke', id) ? 'ja' : 'nein',
         worksPrice: tree.CHEAP_WORKS.includes(id) ? RT.buildCostCheap : RT.buildCost.fact,
@@ -874,7 +873,7 @@ function layout(t, { icon, show = [], only, ...extra }) {
 const SECTIONS = {
   Auftreten: ['tag', 'diff'], Kampf: ['hp', 'unitCount', 'units'],
   'Arbeiter und Geld': ['startWorkers', 'workers', 'workerStep', 'workerPay', 'workerOil', 'baseIncome', 'extraIncome'],
-  'Öl und Rohstoffe': ['oilStart', 'oilMax', 'oilMoney', 'oilSell', 'chips', 'chipMul', 'resource'],
+  'Öl und Rohstoffe': ['oilStart', 'oilMax', 'oilSell', 'chips', 'chipMul', 'resource'],
   'Bauen und Forschung': ['nuke', 'worksPrice', 'buildings', 'research', 'researchSum'],
   Texte: ['style', 'desc'],
 };
