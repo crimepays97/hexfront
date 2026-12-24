@@ -771,13 +771,14 @@ const SH = 'ui-shots.mjs', EX = 'ui-shots-extra.mjs', DU = 'ui-shots-duo.mjs', S
 // Sprache: 'beide' | 'de' | 'en' | '?' (nicht nachgesehen)
 const VIEWS = [
   ['start', 'Hauptmenü', 'Startmenü', 'Spielseite aufrufen', 'beide', 'start.js: class="mb-brand"', [SH, '#start']],
-  ['bot', 'Hauptmenü', 'Auswahl der Computer-Stärke', 'Startmenü, Knopf für das Spiel gegen den Computer', 'beide', 'start.js: data-drop="bot"', [SH, 'data-drop="bot"']],
+  ['bot', 'Hauptmenü', 'Auswahl der Computer-Stärke', 'Startmenü, Knopf für das Spiel gegen den Computer', 'beide', 'start.js: data-go="bot"', [SH, 'data-go="bot"']],
   ['konto', 'Hauptmenü', 'Konto-Klappfeld (Name, Anmeldung)', 'Startmenü, oben rechts', 'beide', 'start.js: data-drop="acc"', null],
   ['notiz', 'Hauptmenü', 'Notiz der Entwickler', 'Startmenü, unten rechts', 'beide', 'start.js: data-drop="note"', null],
   ['neu', 'Hauptmenü', 'Neuigkeiten', 'Startmenü, unten links', 'beide', 'changelog-menu.js: export async function openChangelog', null, 'openChangelog'],
   ['einheiten', 'Wiki', 'Einheiten-Übersicht (Wiki)', 'Startmenü, „Einheiten“', 'beide', 'units-menu.js: export function openUnits', null, 'openUnits'],
   ['vorfuehr', 'Wiki', 'Vorführraum (eine Einheit schießt vor)', 'In der Einheiten-Übersicht', 'beide', 'unit-stage-view.js: export function openStage', null, 'openStage'],
   ['duell', 'Wiki', 'Duell-Simulator', 'In der Einheiten-Übersicht', 'beide', 'duel-view.js: export function openDuel', null, 'openDuel'],
+  ['mapeditor', 'Hauptmenü', 'Map-Editor', 'Startmenü, „Map-Editor“', 'beide', 'map-editor.js: export function openMapEditor', null, 'openMapEditor'],
   ['flaggen', 'Hauptmenü', 'Flaggen-Designer', 'Startmenü, „Flaggen“', 'beide', 'flag-designer.js: export function openFlagDesigner', null, 'openFlagDesigner'],
   ['statistik', 'Statistik', 'Eigene Statistik (Profil)', 'Konto-Klappfeld, angemeldet', 'beide', 'stats-view.js: export async function openProfile', null, 'openProfile'],
   ['rangliste', 'Statistik', 'Rangliste', 'Konto-Klappfeld, angemeldet', 'beide', 'leaderboard.js: export async function openBoard', null, 'openBoard'],

@@ -12,12 +12,13 @@ export function createRoom(c) {
   let old = null, unit = null, r = 0.3, off = new THREE.Vector3(), t0 = 0, tl = 0;
   const room = {
     on: false, dist: 1, fit: 0, target: at,
-    enter() {
+    enter(plain) { // plain: only the field goes, the light of the day stays and nothing is put in its place (a scene brings its own: map-view3d.js)
       if (room.on) return;
       room.on = true;
       const cam = c.camera;
       old = { fog: c.scene.fog, bg: c.scene.background, sun: c.sun.intensity, sunC: c.sun.color.clone(), hemi: c.hemi.intensity, hemiS: c.hemi.color.clone(), hemiG: c.hemi.groundColor.clone(), near: cam.near, far: cam.far, hid: c.hide().filter((o) => o && o.visible) };
       for (const o of old.hid) o.visible = false;
+      if (plain) { cam.near = 0.05; cam.far = 2500; cam.updateProjectionMatrix(); return; }
       c.scene.fog = fog; c.scene.background = bg;
       c.sun.color.set(0xfff4e2); c.hemi.color.set(0xdfeaf5); c.hemi.groundColor.set(0x6a7078); c.hemi.intensity = 1.35;
       cam.near = 0.01; cam.far = 90; cam.updateProjectionMatrix();
@@ -56,6 +57,15 @@ export function createRoom(c) {
       g.position.set(at.x / c.K, 0, at.z / c.K); unit = null; fog.near = d * 1.5 + 2; fog.far = d * 5 + 10;
       if (cam.view) { cam.view.offsetY = cam.view.offsetX = 0; cam.updateProjectionMatrix(); }
       cam.up.set(0, 1, 0); cam.position.set(at.x + d * cp * sy, at.y + d * Math.sin(v.pitch), at.z + d * cp * cy); cam.lookAt(at); cam.updateMatrixWorld(true);
+    },
+    /** The free camera of a map (map-editor.js). v: { x, y, d, yaw, pitch } in the units of the field, shift: how much of the width a panel on the left covers, grab: { cx, cy, x, y }: the point of the ground that stays under the pointer (as -1..1 of the picture). */
+    lookFree(v, toWorld, toField) {
+      const cam = c.camera, d = room.dist = v.d * toWorld(0, 0).distanceTo(toWorld(1, 0)), cp = Math.cos(v.pitch); unit = null;
+      if (cam.view) { cam.view.offsetY = 0; cam.view.offsetX = -cam.view.fullWidth * (v.shift || 0) * 0.5; }
+      cam.near = Math.max(0.03, d * 0.02); cam.far = 2500; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0);
+      const pose = () => { at.copy(toWorld(v.x, v.y)); cam.position.set(at.x + d * cp * Math.sin(v.yaw), at.y + d * Math.sin(v.pitch), at.z + d * cp * Math.cos(v.yaw)); cam.lookAt(at); cam.updateMatrixWorld(true); };
+      pose();
+      if (v.grab) { ray.setFromCamera({ x: v.grab.cx, y: v.grab.cy }, cam); if (ray.ray.intersectPlane(ground, hit)) { const q = toField(hit); v.x = Math.max(v.lim[0], Math.min(v.lim[1], v.x + v.grab.x - q[0])); v.y = Math.max(v.lim[2], Math.min(v.lim[3], v.y + v.grab.y - q[1])); pose(); } }
     },
     /** The camera over a fixed piece of ground (a tactical strike). o: its middle in the world, r: radius, up: height of the middle of the picture (world units). */
     lookFrame(o, r, up, v) {

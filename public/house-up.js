@@ -34,6 +34,7 @@ const lcg = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664
 /** The top roof of a building in field units: its middle, half sizes and height (a kit unit is Q field units, a storey 58, the deck 1.5). From two storeys up the top storey is smaller and
  *  sits against a corner; its place is drawn from the seed in the same order as buildHouse in world-house.js, so everything on the roof stands ON that top roof, not inside the storey. */
 export function topBox(c) {
+  if (c.top) return { x: c.x + c.top[0], y: c.y + c.top[1], hw: c.top[2], hh: c.top[3], z: Q * (2 + c.fl * 58 + 1.5) }; // a large building of the map editor names its own roof (map-assets.js)
   const w = (2 * c.hw) / Q - 2, d = (2 * c.hh) / Q - 2;
   let tx = 0, ty = 0, tw = w, td = d;
   if (c.fl >= 2) {

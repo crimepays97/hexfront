@@ -9,6 +9,8 @@ import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
 import { houseTaken } from "./house-up.js";
 import { own, playersOf } from "./estate.js";
+import { pointsMult } from "./probe.js";
+import { sitPay, sitSight, sitTake } from "./situation.js";
 
 /** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
 export const HOUSE = {
@@ -53,7 +55,7 @@ export function makeHouses(city, players = 2) {
 const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const g = gap(b.city[i], x, y); if (g < d) d = g; } return d; };
 
 /** A unit that can take houses: a living ground unit with a tier (not aircraft, emplacements, empty vehicles, the dead, those used up at the enemy base, or a vehicle still being built). */
-const taker = (u) => u.tac !== 2 && !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
+export const taker = (u) => u.tac !== 2 && !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
 /** Distance from a point to the wall of a house (0 inside). */
 const gap = (c, x, y) => { const dx = Math.max(0, Math.abs(x - c.x) - c.hw), dy = Math.max(0, Math.abs(y - c.y) - c.hh); return Math.sqrt(dx * dx + dy * dy); };
 const STEP = 6; // the taking is calculated every 6 ticks (0.1 s)
@@ -92,6 +94,7 @@ export function houseStep(b, ev) {
         h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t;
         houseTaken(b, k, t);
         const c = city[h.ids[k]];
+        b.town[t] += sitTake(b, t); // situation card "Zwangsräumung"
         ev.push({ k: "take", team: t, house: h.ids[k], x: c.x, y: c.y });
       }
     }
@@ -101,7 +104,7 @@ export function houseStep(b, ev) {
     b.holder = h.n[0] > h.n[1] ? 0 : h.n[1] > h.n[0] ? 1 : null;
     b.bonusOf = [b.holder === 0, b.holder === 1];
   }
-  if (b.tick > 0 && b.tick % Math.round(HOUSE.every / DT) === 0) for (const t of [0, 1]) b.town[t] += h.n[t] * HOUSE.pts * HOUSE.every * h.mult[t]; // the ticker pays: 2 points a house at 0.1 per second
+  if (b.tick > 0 && b.tick % Math.round(HOUSE.every / DT) === 0) for (const t of [0, 1]) b.town[t] += h.n[t] * HOUSE.pts * HOUSE.every * h.mult[t] * pointsMult(b, b.tick - 1) * sitPay(b) /* the 20 s that end now */; // the ticker pays: 2 points a house at 0.1 per second
 }
 
 /** What each side knows of the owners of the houses: updated while it sees the house (its own half of the field is always seen; a GNSS licence shows everything). */
@@ -110,7 +113,7 @@ export function houseKnow(b) {
   if (!h || !h.ids.length || b.tick % 15 !== 0) return;
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
   for (const t of [0, 1]) {
-    const eyes = b.gnss?.[t] || b.gnss?.[t + 2] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx").map((u) => ({ x: u.x, y: u.y, r: 0.8 * revealRadius(u, b.city) }));
+    const eyes = b.gnss?.[t] || b.gnss?.[t + 2] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx").map((u) => ({ x: u.x, y: u.y, r: 0.8 * revealRadius(u, b.city, sitSight(b, t)) }));
     const s = t === 0 ? 1 : -1;
     for (let k = 0; k < h.ids.length; k++) {
       const c = b.city[h.ids[k]];

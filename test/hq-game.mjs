@@ -31,7 +31,7 @@ async function open(pre) {
   await page.goto(`${BASE}/?start&debug`);
   await page.waitForTimeout(3000);
   await page.fill("#stName", "Tester"); // the bot buttons need a name
-  await page.click('#start [data-drop="bot"]'); await page.click('#start [data-level="easy"]');
+  await page.click('#start [data-go="bot"]'); await page.click('#start [data-game="classic"]'); await page.click('#start [data-level="easy"]');
   await page.waitForFunction(() => window.hexfront?.state?.units?.length > 0 || window.__hf?.B?.()?.units?.length > 0 || document.querySelector("#hotbar [data-card]"), null, { timeout: 90000 });
   await page.waitForTimeout(9000); // faction choice, tactics, countdown
   return page;

@@ -356,7 +356,8 @@ function scoreBlock(o, t) {
   if (!pts) return '';
   const num = (v) => Math.floor(v).toLocaleString(o.lang === 'en' ? 'en' : 'de');
   const side = (cls, name) => `<div class="sv-sc ${cls}"><span>${esc(name)}</span><b>${num(pts[cls])}</b>${o.goal ? `<i><u style="width:${Math.min(100, (100 * pts[cls]) / o.goal)}%"></u></i>` : ''}</div>`;
-  return `<section class="sv-score"><h3>${esc(t.pts)}</h3><div>${side('me', o.meName || t.you2)}${side('foe', o.foeName || t.foe)}</div></section>`;
+  const says = [o.lines?.swing, o.lines?.near, o.lines?.today].filter(Boolean); // the mode Classic (probe.js): what decided the match, how close it was, the score of the day
+  return (says.length ? `<div class="sv-says">${says.map((s, i) => `<p${i ? '' : ' class="first"'}>${esc(s)}</p>`).join('')}</div>` : '') + `<section class="sv-score"><h3>${esc(t.pts)}</h3><div>${side('me', o.meName || t.you2)}${side('foe', o.foeName || t.foe)}</div></section>`;
 }
 
 /** o: { lang, kind: 'won'|'lost'|'over', me, foe (flat tables), meName, foeName, secs, onAgain, onMenu, onReplay, onField }. */
@@ -370,10 +371,11 @@ export function showMatchEnd(o) {
   endEl.setAttribute('aria-modal', 'true');
   const title = o.kind === 'won' ? t.victory : o.kind === 'lost' ? t.defeat : t.over;
   endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${o.series?.length > 1 ? `<div class="sv-tabs" role="tablist"><button type="button" class="sv-tab on" role="tab" data-tab="num">${o.lang === 'de' ? 'Zahlen' : 'Numbers'}</button><button type="button" class="sv-tab" role="tab" data-tab="hist">${o.lang === 'de' ? 'Verlauf' : 'Timeline'}</button></div>` : ''}<div id="svNum">${scoreBlock(o, t)}${matchBody(o)}</div><div id="svHist" hidden></div></div>` +
-    `<footer class="sv-foot"><span class="sv-note" id="svAgainNote"></span>${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}${o.readonly ? '' : `<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button>`}<button type="button" class="sv-b" id="svMenu">${esc(o.readonly ? t.backHist : t.menu)}</button></footer></div>`;
+    `<footer class="sv-foot"><span class="sv-note" id="svAgainNote"></span>${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}${o.onOther ? `<button type="button" class="sv-b" id="svOther">${esc(o.lang === 'de' ? 'Fraktion wechseln' : 'Change faction')}</button>` : ''}${o.readonly ? '' : `<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button>`}<button type="button" class="sv-b" id="svMenu">${esc(o.readonly ? t.backHist : t.menu)}</button></footer></div>`;
   document.body.appendChild(endEl);
   const on = (id, fn) => { const b = endEl.querySelector(id); if (b) b.onclick = () => { fn?.(); }; };
   on('#svAgain', () => { if (!o.keep) hideMatchEnd(); o.onAgain(); }); // against a human the page stays: the rematch needs both and nobody is pulled away
+  on('#svOther', () => { if (!o.keep) hideMatchEnd(); o.onOther(); });
   on('#svReplay', () => { hideMatchEnd(); o.onReplay?.(); });
   on('#svField', () => { hideMatchEnd(); o.onField?.(); });
   on('#svMenu', () => { if (o.readonly) hideMatchEnd(); o.onMenu?.(); });

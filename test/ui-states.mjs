@@ -38,11 +38,11 @@ for (const [W, H] of SIZES) {
   await p.goto(BASE + "/?start"); await p.waitForSelector("#start"); await p.waitForTimeout(1500);
   await step("start", async () => {
     await away(); await p.evaluate(() => document.activeElement?.blur()); await tile("Startmenü · Ruhe", ["#start .mb"], 16);
-    await p.hover('#start [data-mode="match"]'); await p.waitForTimeout(350); await tile("Startmenü · Karte Hover", ["#start .mb"], 16);
+    await p.hover('#start [data-go="match"]'); await p.waitForTimeout(350); await tile("Startmenü · Karte Hover", ["#start .mb"], 16);
     await p.mouse.down(); await p.waitForTimeout(200); await tile("Startmenü · Karte gedrückt", ["#start .mb"], 16); await away(); await p.mouse.up();
-    await p.click('#start [data-drop="bot"]'); await p.hover('#start [data-level="medium"]'); await p.waitForTimeout(300); await tile("Startmenü · Taste Hover", ['#start .mb'], 10);
-    await p.mouse.down(); await p.waitForTimeout(200); await tile("Startmenü · Taste gedrückt", ['#start .mb'], 10); await away(); await p.mouse.up();
-    await p.focus('#start [data-level="hard"]'); await p.keyboard.press("Shift"); await p.waitForTimeout(250); await tile("Startmenü · Taste Fokus", ['#start .mb'], 10);
+    await p.click('#start [data-go="bot"]'); await p.click('#start [data-game="classic"]'); await p.hover('#start [data-level="medium"]'); await p.waitForTimeout(300); await tile("Startmenü · Taste Hover", ['#start .st-rkb'], 10);
+    await p.mouse.down(); await p.waitForTimeout(200); await tile("Startmenü · Taste gedrückt", ['#start .st-rkb'], 10); await away(); await p.mouse.up();
+    await p.focus('#start [data-level="hard"]'); await p.keyboard.press("Shift"); await p.waitForTimeout(250); await tile("Startmenü · Taste Fokus", ['#start .st-rkb'], 10);
     await p.evaluate(() => { const n = document.getElementById("stName"); n.value = ""; n.dispatchEvent(new Event("input", { bubbles: true })); }); await p.waitForTimeout(300); await tile("Startmenü · gesperrt (kein Name)", ["#start .st-id", "#start .mb"], 16);
     await p.evaluate(() => { const n = document.getElementById("stName"); n.value = "Ben"; n.dispatchEvent(new Event("input", { bubbles: true })); });
   });

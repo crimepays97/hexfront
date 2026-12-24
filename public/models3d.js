@@ -545,8 +545,18 @@ export function siteModel(key, fac = null) { // fac: the player's faction, so th
   const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false], [fac, null], [1, 0], [true, false]), air = key === 'air', { back, side } = key === 'hq' ? HQ : air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
   return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : key === 'hq' ? 165 : key === 'fact' ? 170 : 122) * S * YARD_SCALE };
 }
+/** One building of a base on its own, for the map editor: key as in siteModel, or 'front' (a piece of the barracks of the faction, `d` field units long). Returns make() -> { root, spins, pumps }: the building round (0, 0), looking along +x.
+ *  enemy: in the colours of the enemy. */
+export function siteSection(key, fac = null, enemy = false, d = 800) {
+  const name = { lab: 'core', fact: 'factory', air: 'airfield', front: 'barracks' }[key] ?? key, B = MODULES.barracks, was = Object.getOwnPropertyDescriptor(B, 'd'); let sec;
+  ONLY = { name }; if (key === 'front') Object.defineProperty(B, 'd', { get: () => d, configurable: true, enumerable: true });
+  try { sec = buildBases(enemy ? 1 : 0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false], [fac, null], [1, 0], [true, false]); } finally { ONLY = null; Object.defineProperty(B, 'd', { ...was, configurable: true }); }
+  const { back, side } = key === 'front' ? { back: B.x, side: 0 } : key === 'hq' ? HQ : key === 'air' ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key], at = f2w(-back, H / 2 + side);
+  return () => { const m = standUp([sec], false), root = new THREE.Group(); m.root.position.copy(at).negate(); root.add(m.root); return { root, spins: m.spins, pumps: m.pumps }; };
+}
 /** Runs fn with the desert tint of the bases off: unit models standing in a base keep their own colours. */
 export const untinted = (fn) => { const t0 = TINT; TINT = false; try { return fn(); } finally { TINT = t0; } };
+let ONLY = null; // siteSection: build just this section
 let SECTIONS = null; // the cache of the call that is running (buildBasesCached)
 export function buildBases(...args) {
   TINT = skin() === 'desert';
@@ -570,6 +580,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     // A section of this base (a yard building, the front row, the roads ...): built and merged on its own and kept while its state stays the
     // same. `state` must name everything the section depends on beyond the player, his faction, the colours and the look (see `look`).
     const part = (name, state, build) => {
+      if (ONLY && (pl !== 0 || name !== ONLY.name)) return;
       const id = pl + ':' + name, key = `${look}|${facs[pl]}|${state}`;
       let c = cache?.get(id);
       if (!c || c.key !== key) { root = new THREE.Group(); movers = []; build(); c = { key, movers, ...bakePart(root, true) }; cache?.set(id, c); }
@@ -861,19 +872,24 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     root.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#5f7a8c', transparent: true, opacity: 0.7 })));
     });
   }
+  return ONLY ? used[0] : standUp(used, true);
+}
+/** Puts sections together to something that stands on the field. keep: the machinery of a section is made once and travels with it (the bases); without, every call makes its own (map-models.js places a building several times). */
+function standUp(used, keep) {
   const out = assemble(used), spins = [], all = used.flatMap((c) => c.movers);
   out.traverse((o) => { if (o.userData.rate) spins.push(o); });
   if (!PERF.on) parkUnits(all.filter((p) => p.kind === 'unit'), out);
   const pumps = all.filter((p) => p.kind !== 'unit').map((p) => { // added after baking, so they stay free to move
     if (FX_KINDS.has(p.kind)) return makeFx(p, out);
     if (p.kind === 'fn') { // a building's own machinery (base-*.js): make(group) builds it at the site after baking and returns tick(t, dt, on)
-      if (!p.made) { // once: a section that is kept brings its machinery (and its people) along
+      let made = keep ? p.made : null;
+      if (!made) { // once: a section that is kept brings its machinery (and its people) along
         const at = new THREE.Group(); at.position.copy(p.g.position); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale);
         out.add(at);
-        p.made = { at, tick: p.make(at) };
+        made = { at, tick: p.make(at) }; if (keep) p.made = made;
       }
-      out.add(p.made.at);
-      return { kind: 'fn', team: p.team, tick: p.made.tick };
+      out.add(made.at);
+      return { kind: 'fn', team: p.team, tick: made.tick };
     }
     const at = new THREE.Group(), part = new THREE.Group();
     at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale);

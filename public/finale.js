@@ -1,6 +1,6 @@
 // finale.js - the run of the closing scene after the briefing and the key moment: the analysis look is put on again for a breath, the camera
 // swings out, the simulation dissolves, the table with the two laughing generals appears, then it goes dark, the name stands there, and the
-// statistics page follows (onDone). Esc, a click or a key skips it. The pictures come from finale3d.js through R.finale(t).
+// statistics page follows (onDone). With o.skip (the mode Classic (probe.js), from the second time on) Esc, a click or a key skips it. The pictures come from finale3d.js through R.finale(t).
 import { FINALE } from './finale3d.js';
 import { OUTRO } from './music.js';
 
@@ -11,28 +11,30 @@ export const FINALE_LENGTH = TITLE_AT + OUTRO.hold;
 const TXT = { de: { title: 'No Man’s Table', sub: 'Das Spiel ist aus.', skip: 'Überspringen (Esc)' }, en: { title: 'No Man’s Table', sub: 'The game is over.', skip: 'Skip (Esc)' } };
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
-/** o: { lang, R: { finale, sim }, colors: [own, enemy], sound(kind), keep (leave the table standing behind what follows), onDone(skipped) } */
+/** o: { lang, R: { finale, sim }, colors: [own, enemy], sound(kind), skip (may be skipped), keep (leave the table standing behind what follows), onDone(skipped) } */
 export function runFinale(o) {
   const t = TXT[o.lang] || TXT.en, total = FINALE_LENGTH;
   const root = document.createElement('div');
-  root.className = 'fin'; root.style.cssText = 'position:fixed;inset:0;z-index:70;pointer-events:auto;cursor:default'; // it is short: nothing skips it
+  root.className = 'fin'; root.style.cssText = 'position:fixed;inset:0;z-index:70;pointer-events:auto;cursor:default'; // without o.skip nothing skips it
   root.innerHTML = '<div data-fade style="position:absolute;inset:0;background:#000;opacity:0"></div>' +
     '<div data-title style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;color:#e8d8b0;text-align:center">' +
     `<b style="font:700 clamp(28px,5vw,56px)/1.1 'Courier New',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase">${t.title}</b>` +
     `<span style="font:14px/1 'Courier New',ui-monospace,monospace;letter-spacing:.2em;color:#a69468;text-transform:uppercase">${t.sub}</span></div>` +
-    '';
+    (o.skip ? `<div style="position:absolute;right:18px;bottom:16px;font:13px/1 Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#d8d3c6;text-shadow:0 1px 3px #000">${t.skip}</div>` : '');
   document.body.append(root); document.body.classList.add('finale');
   if (!document.getElementById('finaleCss')) { const st = document.createElement('style'); st.id = 'finaleCss'; st.textContent = 'body.finale>*:not(#cv):not(.fin){visibility:hidden}body.endscene>*:not(#cv):not(#svEnd):not(#menubtn){visibility:hidden}'; document.head.append(st); }
   const fade = root.querySelector('[data-fade]'), title = root.querySelector('[data-title]');
   let raf = 0, last = null, T = 0, over = false, wiped = false, laughed = false, rumbled = false, warmed = 0;
   function end(skipped) {
-    if (over) return; over = true; cancelAnimationFrame(raf);
+    if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', key, true);
     root.remove(); document.body.classList.remove('finale');
     if (o.keep && !skipped) document.body.classList.add('endscene'); // the table stays on the field, dimmed, behind the statistics (game.js lets it go when they close)
     else o.R.finale(null);
     o.R.sim(0);
     o.onDone(skipped);
   }
+  const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); end(true); } };
+  if (o.skip) { root.addEventListener('pointerdown', () => end(true)); addEventListener('keydown', key, true); }
   function frame(ms) {
     if (over) return;
     // the clock may not jump (Ben 19.12.2026: the scene lagged at the end and the change to the table was not seen): a frame that took long counts as at most 50 ms,
@@ -59,5 +61,5 @@ export function runFinale(o) {
   }
   raf = requestAnimationFrame(frame);
   /** Cancels without going on to the statistics (the player left the match). */
-  return { stop() { if (over) return; over = true; cancelAnimationFrame(raf); root.remove(); document.body.classList.remove('finale'); o.R.finale(null); o.R.sim(0); } };
+  return { stop() { if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', key, true); root.remove(); document.body.classList.remove('finale'); o.R.finale(null); o.R.sim(0); } };
 }

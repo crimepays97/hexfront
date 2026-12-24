@@ -29,7 +29,7 @@ import { MAP } from './map-theme.js'; // the surroundings of this match: desert 
 import { buildModern, kiosk, TERRA } from './house-modern.js';
 import { drawPiece, grass as meadowGrass, flowers as meadowFlowers } from './props-modern.js';
 
-const DESERT = {
+export const DESERT = {
   walls: ['#c49a6c', '#b98a5f', '#a8794f', '#cfa878', '#b8895c', '#d2b088', '#9f7550', '#c8a47a', '#d8bd92'],
   roof: ['#9a7650', '#a88960', '#8f6c49'], trim: '#dcc29a', edge: '#8a6342', dark: '#2a2018', wood: '#5a3f28', shut: ['#4f6a4a', '#7a4a32', '#3f5a6a', '#8a6a3a'],
   cloth: ['#a39a6c', '#c8b98c', '#8f8a62', '#9a5a3a'], steel: '#6b6f72', char: '#3b3027',
@@ -113,7 +113,7 @@ function house(k, c, P) {
 
 // ---------- what is left of it (Ben 17.12.2026: less low-poly): a lumpy heap with ash round it, many chunks of masonry of all sizes, leaning wall slabs,
 // splintered beams sticking out, roof tiles lying about and wall stumps with a broken top. Drawn with the world kit (flat faces like the houses).
-function rubble(k, c, P) {
+export function rubble(k, c, P) {
   const r = rng(c.seed + 77), w = (2 * c.hw) / Q, d = (2 * c.hh) / Q, cols = [...P.walls, ...P.walls, ...P.roof, P.trim], dirt = P.dirt || '#7d6246';
   const rise = (u, v) => Math.max(0, 1 - Math.hypot(u / w, v / d) * 1.5); // 1 in the middle, 0 at the rim: the heap is highest in the middle
   mt(M.ash);
@@ -511,11 +511,11 @@ function terraGround(k, city, rec, extra) {
 }
 
 /** Builds the town from the houses of the battle (b.city); returns the root and update(tick) that plays the falls. */
-export function buildCity(city) {
+export function buildCity(city, o = {}) { // o.made(house): the houses are there already and nothing else is drawn (map-view3d.js: the map editor)
   const terra = MAP.id === 'terra', storey = FL * MAP.lift; // the green theme: other drawings, taller houses (picture only)
   const P = terra ? TERRA : DESERT, root = new THREE.Group(), items = [], M_VC = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M_VC); m.castShadow = m.receiveShadow = true; return m; };
-  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, extra = terra ? stripKit(S, 1500 / Q) : null, { cx, cy, fires: gf } = terra ? terraGround(gk, city, rec, extra) : ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
+  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, extra = terra ? stripKit(S, 1500 / Q) : null, { cx, cy, fires: gf } = o.made ? { cx: 0, cy: 0, fires: [] } : terra ? terraGround(gk, city, rec, extra) : ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
   const loose = []; // the meadow of the green town (grass, flowers): strips of their own, so that the performance mode can simply hide them
@@ -540,7 +540,7 @@ export function buildCity(city) {
     });
   };
   const flat = new Map(); // id of a flattened piece -> the functions that stand it up again
-  const decoOk = decoLayout(city).length === rec.items.length; // false under ?oldworld=1 (another drawing, other numbers): the picture then stays as it is
+  const decoOk = !o.made && decoLayout(city).length === rec.items.length; // false under ?oldworld=1 (another drawing, other numbers): the picture then stays as it is
   const flatten = (id) => {
     const undo = [], d = rec.items[id];
     for (const [key, a, b] of d && d.rg ? d.rg : []) {
@@ -574,6 +574,7 @@ export function buildCity(city) {
     variant.set(c, best);
   }
   for (const c of city) {
+    if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
     if (terra) { if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; kiosk(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else { buildModern(k, c, city); buildModern(far, c, city, true); } }
@@ -804,6 +805,7 @@ export function buildCity(city) {
       if (smoke) smoke.update(PL.WIND.t.value, (i) => !fires[i].c.dead); // a fallen house smokes no more
       for (let id = 0; id < items.length; id++) {
         const it = items[id], c = it.c;
+        if (o.made && c.stall) continue; // water, main buildings and low walls of a built map: there is nothing here to bend
         if (c.bk && !it.pl) { const pk = makeWorldKit(S); plates(pk, c, P, storey); it.pl = new THREE.Mesh(pk.done(), WM); it.pl.castShadow = it.pl.receiveShadow = true; it.hb.add(it.pl); }
         if (it.pl) it.pl.visible = !!c.bk;
         depotMesh(it, c, id);
@@ -832,6 +834,6 @@ export function buildCity(city) {
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }
       for (const id in want) if (!flat.has(+id)) flat.set(+id, flatten(+id));
     },
-    dispose() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },
+    dispose() { if (o.made) for (const it of items) root.remove(it.hb); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },
   };
 }

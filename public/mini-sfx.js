@@ -4,8 +4,9 @@
 // As in uzi-sfx.js a group of shooters has one voice: the burst plays and loops while fire events keep coming; 0.15 s after the last one it is faded out
 // and the tail (last rounds, barrels running down) plays. The loud places (start of the burst, end of the burst) are searched in the decoded sound, and the
 // loop end is moved to where the waveform matches the one at the loop start best, so there is no click at the seam.
+import { lateBy, voiceStep } from './autogun-sfx.js';
 const SPIN = 1.5, LOOP = 2.0, VOICE_R = 400, HOLD = 0.15, MAX = 4;
-let spin = null, fire = null, loading = false, timer = 0, on = 0, loopA = 0, loopB = 0, tailA = 0;
+let spin = null, fire = null, loading = false, timer = 0, was = 0, on = 0, loopA = 0, loopB = 0, tailA = 0;
 const V = [];
 
 /** RMS in windows of 10 ms: the first window from `from` (s) onwards whose level is above `lim` (backwards: the last one before `from`). */
@@ -62,7 +63,8 @@ function release(ac, v, now) {
 }
 
 function tick(ac) {
-  const now = ac.currentTime;
+  const now = ac.currentTime, late = lateBy(was, now, 0.05); was = now;
+  if (late) for (const v of V) { v.last += late; v.at += late; }
   for (let i = V.length - 1; i >= 0; i--) if (now - V[i].last > HOLD) { release(ac, V[i], now); V.splice(i, 1); }
   if (!V.length) { clearInterval(timer); timer = 0; }
 }
@@ -74,15 +76,19 @@ export function miniFire(ac, dest, x, y, gain, pan) {
   const now = ac.currentTime;
   let v = null, best = VOICE_R;
   for (const o of V) { const d = Math.hypot(o.x - x, o.y - y); if (d < best) { best = d; v = o; } }
+  let own = !!v;
   if (!v && V.length >= MAX) v = V.reduce((a, o) => (o.last < a.last ? o : a));
   if (!v) {
     const src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), rate = 0.98 + Math.random() * 0.04;
     src.buffer = fire; src.loop = true; src.loopStart = loopA; src.loopEnd = loopB; src.playbackRate.value = rate;
     g.gain.value = gain; p.pan.value = pan; src.connect(g); g.connect(p); p.connect(dest); src.start(now + 0.005, on);
-    v = { src, g, p, x, y, last: now, rate, gain, pan, dest }; V.push(v);
-    if (!timer) timer = setInterval(() => tick(ac), 50);
+    v = { src, g, p, x, y, last: now, at: now, rate, gain: 0, pan, dest }; V.push(v); own = true;
+    if (!timer) { was = now; timer = setInterval(() => tick(ac), 50); }
   }
-  v.last = now; v.x = x; v.y = y; v.gain = gain; v.pan = pan;
+  const step = voiceStep(v, own, gain, now, HOLD, 0.1);
+  if (step === 'skip') return true;
+  v.last = now; if (step === 'keep') return true;
+  v.at = now; v.x = x; v.y = y; v.gain = gain; v.pan = pan;
   v.g.gain.setTargetAtTime(gain, now, 0.06); v.p.pan.setTargetAtTime(pan, now, 0.06);
   return true;
 }

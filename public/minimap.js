@@ -58,4 +58,9 @@ export function drawMinimap(ctx) {
   for (const u of L) if (u.team !== me && !u.dead) dot(u, '#ff4a3a', '#ff4a3a');
   for (const u of L) if (u.team === me && !u.dead) dot(u, ctx.own, ctx.own);
   g.shadowBlur = 0;
+  if (b.drop) { // the supply crate of Classic (probe.js): a white cross on its place, both sides see it
+    const x = sx(b.drop.x), y = sy(b.drop.y);
+    g.strokeStyle = '#000'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+  }
 }

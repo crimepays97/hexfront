@@ -14,39 +14,40 @@ import { ESTATE_ROAD, ESTATE_WIDTH } from './estate.js';
 const hsh = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // ---------- one straight stretch in each paving: along x of the rotated frame, L long and W wide (kit units), z = its height class ----------
-const PAVE = {
-  aegis(k, L, W, z) {
+export const PAVE = { // n: how many lanes (cells of the map editor) lie side by side; 1 everywhere else
+  aegis(k, L, W, z, n = 1) {
     k.box(0, 0, L, W + 5, z, 0.5, '#b7b1a1'); // shoulder
     k.box(0, 0, L, W, z + 0.5, 0.45, '#4c4b47');
     for (const s of [-1, 1]) k.box(0, s * (W / 2 - 1), L, 1.4, z + 0.95, 0.12, '#d8d2bd'); // edge lines
-    for (let x = -L / 2 + 16; x < L / 2 - 10; x += 46) k.box(x, 0, 20, 1.6, z + 0.95, 0.12, '#e8d27a');
+    for (let j = 1; j < Math.max(2, n); j++) { const y = n === 1 ? 0 : -W / 2 + (W * j) / n; if (n === 4 && j === 2) { for (const s of [-1, 1]) k.box(0, y + s * 1.8, L, 1.5, z + 0.95, 0.12, '#e8d27a'); continue; } for (let x = -L / 2 + 16; x < L / 2 - 10; x += 46) k.box(x, y, 20, 1.6, z + 0.95, 0.12, n === 4 ? '#d8d2bd' : '#e8d27a'); } // four lanes: two each way with a double line between
     for (let x = -L / 2 + 40, i = 0; x < L / 2 - 20; x += 150, i++) k.box(x, (hsh(i, L) - 0.5) * W * 0.5, 22, 9, z + 0.96, 0.1, '#45443f'); // patched tar
   },
-  krasny(k, L, W, z) {
+  krasny(k, L, W, z, n = 1, kerb = true) { // kerb: false in the map editor, which sets the stones itself and leaves junctions open
     k.box(0, 0, L, W + 4, z, 0.5, '#76736a');
     k.box(0, 0, L, W, z + 0.5, 0.45, '#969287');
     for (let x = -L / 2 + 34, i = 0; x < L / 2; x += 62, i++) { k.box(x, 0, 1.4, W, z + 0.95, 0.12, '#5e5b52'); if (i % 3 === 1) k.box(x - 24, (hsh(i, W) - 0.5) * W * 0.5, 16, 1, z + 0.96, 0.1, '#5e5b52'); } // slab joints and cracks
-    k.box(0, 0, L, 0.9, z + 0.96, 0.1, '#6c695f');
-    for (let x = -L / 2 + 20, i = 0; x < L / 2 - 8; x += 40, i++) for (const s of [-1, 1]) k.box(x, s * (W / 2 + 3), 12, 3.4, z, 3.2, i % 2 ? '#a8352b' : '#d8d4c8'); // kerb stones
+    for (let j = 1; j < 2 * n; j++) k.box(0, -W / 2 + (W * j) / (2 * n), L, j % 2 ? 0.9 : 1.6, z + 0.96, 0.1, '#6c695f');
+    if (kerb) for (let x = -L / 2 + 20, i = 0; x < L / 2 - 8; x += 40, i++) for (const s of [-1, 1]) k.box(x, s * (W / 2 + 3), 12, 3.4, z, 3.2, i % 2 ? '#a8352b' : '#d8d4c8'); // kerb stones
   },
-  cartel(k, L, W, z) {
+  cartel(k, L, W, z, n = 1) {
     k.box(0, 0, L, W + 7, z, 0.5, '#e0cfae'); // cream border
     k.box(0, 0, L, W, z + 0.5, 0.45, '#b4684a');
     for (const s of [-1, 1]) k.box(0, s * (W / 2 - 3), L, 1.6, z + 0.95, 0.12, '#e0cfae');
-    for (let x = -L / 2 + 8, i = 0; x < L / 2 - 4; x += 15, i++) for (let j = -1; j <= 1; j++) if ((i + j + 2) % 2) k.box(x, j * W * 0.25, 13, W * 0.2, z + 0.95, 0.1, i % 7 === 3 ? '#c27a55' : '#9c563c'); // pavers
+    for (let x = -L / 2 + 8, i = 0; x < L / 2 - 4; x += 15, i++) for (let l = 0, w = W / n; l < n; l++) for (let j = -1; j <= 1; j++) if ((i + j + l + 2) % 2) k.box(x, -W / 2 + w * (l + 0.5) + j * w * 0.25, 13, w * 0.2, z + 0.95, 0.1, i % 7 === 3 ? '#c27a55' : '#9c563c'); // pavers
+    if (n > 1) for (let j = 1; j < n; j++) k.box(0, -W / 2 + (W * j) / n, L, 2.2, z + 0.96, 0.12, '#e0cfae');
     for (let x = -L / 2 + 50; x < L / 2 - 30; x += 160) { k.box(x, 0, 14, 14, z + 1.05, 0.12, '#e0cfae', Math.PI / 4); k.box(x, 0, 7, 7, z + 1.17, 0.12, '#2e8a9a', Math.PI / 4); } // tiled stars
   },
-  freedom(k, L, W, z) {
-    const n = Math.max(1, Math.round(L / 46)), l = L / n;
-    for (let i = 0; i < n; i++) { const w = W * (0.82 + 0.34 * hsh(i, L)); k.box(-L / 2 + l * (i + 0.5), (hsh(i, 3) - 0.5) * 7, l + 5, w, z + (i % 2) * 0.06, 0.55, i % 3 ? '#8e6f49' : '#86683f'); } // uneven earth
-    for (const s of [-1, 1]) for (let i = 0; i < n; i++) k.box(-L / 2 + l * (i + 0.5), s * W * 0.22 + (hsh(i, s + 5) - 0.5) * 4, l + 2, 4.6, z + 0.62, 0.12, '#6a5034'); // two ruts
+  freedom(k, L, W, z, lanes = 1) {
+    const n = Math.max(1, Math.round(L / 46)), l = L / n, W1 = W / lanes;
+    for (let i = 0; i < n; i++) { const w = W - W1 + W1 * (0.82 + 0.34 * hsh(i, L)); k.box(-L / 2 + l * (i + 0.5), (hsh(i, 3) - 0.5) * 7, l + 5, w, z + (i % 2) * 0.06, 0.55, i % 3 ? '#8e6f49' : '#86683f'); } // uneven earth
+    for (let q = 0; q < lanes; q++) for (const s of [-1, 1]) for (let i = 0; i < n; i++) k.box(-L / 2 + l * (i + 0.5), -W / 2 + W1 * (q + 0.5) + s * W1 * 0.22 + (hsh(i, s + 5 + q * 7) - 0.5) * 4, l + 2, 4.6, z + 0.62, 0.12, '#6a5034'); // two ruts
     for (let x = -L / 2 + 70, i = 0; x < L / 2 - 30; x += 190, i++) for (let j = 0; j < 6; j++) k.box(x + j * 6.4, (hsh(i, j) - 0.5) * 3, 5, W * (0.9 + 0.2 * hsh(j, i)), z + 0.75, 0.9, j % 2 ? '#7d5d38' : '#6d5030'); // planks over the mud
     for (let i = 0; i < L / 34; i++) k.box((hsh(i, 11) - 0.5) * L, (i % 2 ? 1 : -1) * (W / 2 + 2 + 3 * hsh(i, 12)), 3 + 4 * hsh(i, 13), 3 + 3 * hsh(i, 14), z, 2 + 2 * hsh(i, 15), '#9a8f7c', hsh(i, 16) * 3); // stones at the edge
   },
 };
 
 // ---------- lights along the roads (kit units; a soldier is 35 tall) ----------
-const LAMP = {
+export const LAMP = {
   aegis(k) { k.cyl(0, 0, 2.6, 0, 3, '#8b8f8c'); k.cyl(0, 0, 1.1, 3, 66, '#5b605c'); k.box(5, 0, 11, 2, 67, 1.6, '#5b605c'); k.box(9, 0, 8, 4.6, 65.4, 2.6, '#3b3f3c'); k.box(9, 0, 6, 3.4, 64.6, 0.9, '#ffe7a8'); },
   krasny(k) { k.box(0, 0, 6, 6, 0, 8, '#7d7a70'); k.box(0, 0, 3.4, 3.4, 8, 52, '#a39f93'); k.box(0, 0, 3, 14, 60, 2, '#6c695f'); for (const s of [-1, 1]) { k.box(0, s * 7, 5, 5, 56, 4, '#4a4a44'); k.box(0, s * 7, 3.6, 3.6, 55.2, 0.9, '#fff0c0'); } },
   cartel(k) { k.cyl(0, 0, 3, 0, 4, '#d9ccb0'); k.cyl(0, 0, 1.2, 4, 40, '#22221f'); k.box(0, 0, 8, 8, 44, 1.2, '#22221f'); k.box(0, 0, 6, 6, 45, 8, '#ffd890'); for (const s of [-1, 1]) for (const t of [-1, 1]) k.box(s * 3.2, t * 3.2, 0.9, 0.9, 45, 8, '#22221f'); k.pyr(0, 0, 10, 10, 53, 5, '#22221f'); k.cyl(0, 0, 0.9, 58, 3, '#d3a93e'); },

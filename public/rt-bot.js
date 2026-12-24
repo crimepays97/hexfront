@@ -10,6 +10,8 @@
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
 import { oilPriceOf, clampSpawnY, own, sideOf, spawnRange, maxQueueOf, chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
 import { UNITS } from "./sim.js";
+import { botCard } from "./situation.js";
+import { botNow } from "./probe-army.js";
 import { bossWaits } from "./houses.js";
 import { depotOf, UP } from "./house-up.js";
 import { cardPrice, chipPrice, placesOf, TIER, unitOpen, unitScrap } from "./rt-cards.js";
@@ -169,7 +171,8 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   }
   if (b.factions?.[team] !== "krasny" && b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
-  if (L.spread) out.push({ type: "spawn", y: Math.round(y0 + 200 + rnd() * (y1 - y0 - 400)) });
+  if (b.drop && b.tick < b.drop.at + 600) out.push({ type: "spawn", y: Math.round(clampSpawnY(b.drop.y, team, b.duo)) }); // a supply crate is coming (probe.js): the next waves march towards it
+  else if (L.spread) out.push({ type: "spawn", y: Math.round(y0 + 200 + rnd() * (y1 - y0 - 400)) });
   else {
     memo.lane ??= (y0 + y1) / 2;
     const target = I.enY.length >= 3 ? medianY(I.enY, b.ch / 2) : (y0 + y1) / 2;
@@ -209,6 +212,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     scrap -= unitScrap(pick, b.factions?.[team]);
     fuel -= UNITS[pick]?.fuel ?? 0;
   }
+  out.push(...botNow(b, team, budget, rnd)); // the instant order of Classic: what is left over
   // one action per card type (one message each), not one per unit
   return [...out, ...Object.entries(count).map(([key, n]) => ({ type: "queue", key, d: 1, n }))];
 }
@@ -217,6 +221,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
 export function botReact(b, team, rnd, level = "easy", memo = {}) {
   const L = BOT_TUNE[level] ?? BOT_TUNE.easy, side = sideOf(team);
   const out = [];
+  if (b.sit?.open && !b.over) { const a = botCard(b, team, rnd); if (a) out.push(a); } // the situation cards of Classic
   if (b.over || (!L.forts && !L.strike)) return out;
   const I = scout(b, team);
   const money = b.money[team];

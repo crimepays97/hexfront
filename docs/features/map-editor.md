@@ -1,0 +1,49 @@
+# Map-Editor  (Datei: docs/features/map-editor.md)
+
+Stufe: Neu. Seit 24.12.2026 (Bene). Werkzeug zum Testen und Entwickeln neuer Modi und Ideen, im Hauptmenü unter „Map-Editor“.
+
+## Zweck
+Der Spieler baut in einer leeren Wüste auf einem Raster von 100 Einheiten eine eigene Karte, stellt Einheiten auf und lässt das Gefecht laufen. Echte Partien benutzen diese Karten nicht.
+
+## Ablauf
+1. Größe frei wählen: Breite 1.000 bis 20.000, Höhe 1.000 bis 10.000, in Schritten von 100. Was außerhalb liegt, fällt weg.
+2. Malen und setzen: Wasser, Brücken, Straßen, Beläge zellenweise mit Pinsel 100 bis 500; Häuser, Basis, Öffentliches, Plätze, Pflanzen, Deko einzeln. Drehen in Vierteln, Deko auch ohne Raster (Umschalt). Rückgängig, Wiederholen, Radieren.
+3. Einheiten beider Teams stellen, Fraktion und Forschung je Team wählen.
+4. „Testen“: dieselbe Simulation wie im Duell-Simulator (`duelStep`), Tempo 1, 2, 4, Taktikschläge per Klick, Ergebnistabelle. „Zurück zum Bauen“ stellt alles wieder her.
+5. Speichern unter einem Namen im Browser, dazu Datei speichern und öffnen. Der letzte Entwurf bleibt von selbst liegen.
+
+## Werte
+- **Wasser:** für Bodeneinheiten nicht passierbar, Hubschrauber und Schüsse gehen darüber. Brücken nur über Wasser.
+- **Straßen:** 1 bis 4 Zellen derselben Art nebeneinander sind eine Straße dieser Breite, ab 5 beginnt eine zweite. Gilt für alle fünf Arten, auch Feldweg und Bohlenweg. Kreuzungen derselben Art sind offen. Straßen ändern nur das Bild, nicht das Tempo.
+- **Häuser:** Lebenspunkte 500 + 300 je Stockwerk wie in der Stadt; Häuser über 60.000 Quadrat-Einheiten entsprechend mehr, höchstens dreimal so viel. Höchstens 6 Stockwerke. Alle sind einnehmbar.
+- **Unzerstörbar, auch durch die Atombombe:** Wasser, Hauptgebäude, Stadtmauer, Stadttor, Mauerturm, Torbogen, Tankstelle.
+- **Zerstörbar ohne Einnahme:** Marktplatz 600 je Teil, Marktstand und Kiosk 220, Säulengang 1.200, Container 1.500, Betonwand 1.200, Schanzkorb, Podest und großer Brunnen 900, Becken, Obelisk und Denkmal 700.
+- Grenzen: 4.000 Teile, 300 Einheiten.
+
+## Spielertext
+Deutsch: „Map-Editor“, „Testen“, „Zurück zum Bauen“, Namen der Bausteine. Englisch: „Map editor“, „Test“, „Back to building“. Alle Namen stehen zweisprachig in `public/map-assets.js`.
+
+## Sieg
+Wie im Duell-Simulator: Wer zuletzt noch Einheiten hat, gewinnt das Testgefecht. Es zählt in keiner Statistik.
+
+## Gehört nicht dazu
+Mehrspieler auf eigenen Karten, Karten teilen über den Server, Höhenunterschiede, eigene Siegbedingungen.
+
+## Erweitern
+| Was | Wo |
+|---|---|
+| Neues Deko-Stück | Zeichnung in `PIECES` (`plaza-models.js`) oder `DRAW` (`map-models.js`), Zeile in `map-assets.js` mit derselben id |
+| Neues großes Haus | Funktion in `big-houses.js` oder `public-houses.js` (Bauteile in `arch-kit.js`), Zeile mit `model(...)`: Größe, Stockwerke, Dachstück für die Fahne |
+| Teil mit offenen Wegen | `boxes` in der Zeile: nur diese Rechtecke stehen im Weg |
+| Neue Straßen- oder Belagsart | Name in `LAYERS`, Bild in `PAVE` (`base-roads.js`) oder `paveCell` (`plaza-models.js`) |
+| Neue Ebene | `LAYERS`, `LAYER_AT`, `LAYER_NOT`, Bild in `map-view3d.js`, Wirkung in `mapCity` (`map-data.js`) |
+| Neue Kartenregel | `map-data.js` (ohne 3D, läuft auch in node) |
+
+Format der Karte: Kopf von `map-data.js`. Es trägt eine Versionsnummer; `cleanMap` liest alte und fremde Karten und wirft Unbekanntes weg.
+
+Prüfen: `npx vitest run test/map-editor.test.ts` (Regeln) und `node test/map-editor-check.mjs` (zeichnet jeden Baustein in jeder Form im Browser).
+
+## Entscheidungen
+- Bene (24.12.2026): Editor aus allen vorhandenen Bausteinen, freie Maße, Raster 100, Flüsse und Brücken, Start in leerer Wüste, Einheiten und Gefechte wie im Duell-Simulator, Zugang über das Hauptmenü.
+- Bene (24.12.2026): größere Wohnhäuser, öffentliche Gebäude, Beläge für Plätze, viel Deko; 2, 3 oder 4 Straßenzellen nebeneinander werden eine große Straße, ebenso Feldwege.
+- Von der KI gewählt: Auswahl und Aussehen der Gebäude, alle Lebenspunkte und Größen, Grenzen der Kartengröße, die vier Ansichten je Deko-Stück, was unzerstörbar ist. Es gibt bewusst keine Moschee, weil man sie im Spiel zerstören könnte.

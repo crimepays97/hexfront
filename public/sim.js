@@ -2,7 +2,7 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
 import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
@@ -10,6 +10,8 @@ import { TUN } from "./tunnel.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { estateGoal, laneSide, own } from "./estate.js";
 import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, houseGoal } from "./houses.js";
+import { dropGoal } from "./probe.js";
+import { sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
@@ -834,9 +836,9 @@ let decoSrc = null, deco = null, decoCity = null;
 const NO_CITY = [];
 export const setDecoSource = (fn) => { decoSrc = fn; decoCity = null; deco = null; };
 function decoFor(b) {
-  if (!b.rt || !decoSrc) return null;
+  if (!b.rt || (!decoSrc && !b.city?.deco)) return null;
   const key = b.city || NO_CITY;
-  if (decoCity !== key) { decoCity = key; const l = decoSrc(b.city); deco = l ? (deco && deco.list === l ? deco : makeDecoIndex(l)) : null; }
+  if (decoCity !== key) { decoCity = key; const l = b.city?.deco ?? decoSrc(b.city) /* a map of the editor brings its own scenery */; deco = l ? (deco && deco.list === l ? deco : makeDecoIndex(l)) : null; }
   return deco;
 }
 /** The motorbike cannot flatten anything and its turns are wide at speed, so it does not get pushed round things like the others: it looks ahead and takes the heading nearest to the
@@ -1047,7 +1049,7 @@ function houseShot(b, u, d, dt, ev) {
       const dd = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
       if (dd >= bestD) continue;
       const c = cityFirst(b.city, u.x, u.y, e.x, e.y);
-      if (!c || !spotted(b, u, e)) continue;
+      if (!c || c.hp === Infinity || !spotted(b, u, e)) continue; // (Infinity: a building of an editor map that cannot be shot down)
       const hx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), hy = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
       if ((hx - u.x) * (hx - u.x) + (hy - u.y) * (hy - u.y) > d.r * d.r) continue;
       bestD = dd; hs = c.id;
@@ -1291,14 +1293,14 @@ export const FOG_SIGHT = 1.75, SIGHT_BARE = 600, SIGHT_MAX = 2400;
 /** Eye height of a unit on a roof (emplacement or garrison man), 0 for everyone else: from up there the view only stops at houses higher than the line of sight. */
 export const roofEye = (u) => (u.roof !== undefined || u.gar !== undefined) && u.rz ? u.rz + 8 : 0;
 const sightBase = (u) => { const r = u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r; return r > 0 ? Math.min(SIGHT_MAX, FOG_SIGHT * r) : SIGHT_BARE; };
-export const revealRadius = (u, city = []) => townSight(city, u.x) * (UNITS[u.t].look ?? sightBase(u));
+export const revealRadius = (u, city = [], cap = Infinity) => Math.min(cap, townSight(city, u.x) * (UNITS[u.t].look ?? sightBase(u))); // cap: the situation card "Funkstille"
 /** Looking round pays: while a soldier turns his head to the side (u.lk, set in lookRound), he sees further in the direction of the head: a second, forward clearing
  *  (centre GAZE.at r ahead, radius GAZE.r r, so up to 35 % further than normal). It grows with how far the head is turned. Screen (game.js) and rules (hideInFog) use the same. */
 export const GAZE = { min: 0.25, full: 0.6, at: 0.55, r: 0.8 };
-export function gazeEye(u, city = []) {
+export function gazeEye(u, city = [], cap = Infinity) {
   const m = Math.abs(u.lk || 0);
   if (m < GAZE.min) return null;
-  const k = Math.min(1, (m - GAZE.min) / (GAZE.full - GAZE.min)), r = revealRadius(u, city), ang = u.a - u.lk; // the head turns against the heading angle (see poseSoldier)
+  const k = Math.min(1, (m - GAZE.min) / (GAZE.full - GAZE.min)), r = revealRadius(u, city, cap), ang = u.a - u.lk; // the head turns against the heading angle (see poseSoldier)
   return [u.x + Math.cos(ang) * GAZE.at * r * k, u.y + Math.sin(ang) * GAZE.at * r * k, GAZE.r * r * (0.5 + 0.5 * k)];
 }
 /** Sets e.hid on every unit the other side cannot know of: it stands in the fog (from the edge of the town on the far side of the middle), deeper than the thin edge of the fog, and no
@@ -1307,7 +1309,7 @@ function hideInFog(b) {
   const eyes = [0, 1].map((t) => (b.gnss?.[t] || b.gnss?.[t + 2] /* the partner's licence shows both the enemy */ ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
   // every eye: [unit x, unit y, squared radius, centre x, centre y]; a head turned to the side adds a forward eye (the line of sight starts at the unit)
-  const sight = eyes.map((l) => l && l.flatMap((u) => { const r = 0.8 * revealRadius(u, b.city), g = gazeEye(u, b.city), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, out = [[u.x, u.y, r * r, u.x, u.y, ez, own]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own]); return out; })); // beyond 0.8 r the fog is more than half as thick
+  const sight = eyes.map((l) => l && l.flatMap((u) => { const cap = sitSight(b, u.team), r = 0.8 * revealRadius(u, b.city, cap), g = gazeEye(u, b.city, cap), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, out = [[u.x, u.y, r * r, u.x, u.y, ez, own]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own]); return out; })); // beyond 0.8 r the fog is more than half as thick
   for (const e of b.units) {
     const list = sight[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1) + reach;
     e.hid = !!list && into > 80 && !list.some((s) => (s[3] - e.x) * (s[3] - e.x) + (s[4] - e.y) * (s[4] - e.y) <= s[2] && !(b.city?.length && !UNITS[e.t].shelter /* the hideout sits on the roof of its house: the house does not hide it (Bene 19.12.2026) */ && (s[5] ? cityBlockedHigh(b.city, s[0], s[1], s[5], e.x, e.y, e.rz || 0, s[6]) : cityBlocked(b.city, s[0], s[1], e.x, e.y))));
@@ -1418,20 +1420,20 @@ export function stepBattle(b, ev) {
       if (b.rt && !d.bld && !stuck) {
         const inR = tm === 2 && e && len(e.x - u.x, e.y - u.y) <= d.r, fs = inR ? d.s : fast, tf = inR ? d.s : townFast; // attack: with an enemy in range only the base speed, no marching bonus
         const sk = u.hk !== undefined ? b.units.find((o) => o.id === u.hk && !o.dead && o.hp > 0) : null; if (u.hk !== undefined && !sk) delete u.hk; /* the hideout of the Cartel boss: go there until it is in range, then the normal fight takes it */
-        const hg = tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? dropGoal(b, u) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
           let ux = hx / hl, uy = hy / hl;
           if (b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const hw = typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t, u, b), hg.k, u.t === "bsv") : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
-          const pace = way?.inside && u.t === "sol" && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside ? tf * pace : fs) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
+          const pace = way?.inside && !way.open && u.t === "sol" && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside && !way.open ? tf * pace : fs) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
           u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
           if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
           continue;
         }
         const way = !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
         if (way?.inside) {
-          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = tf * pace;
+          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" && tm !== 2 && !way.open ? cityPace(b, u) : CITY_PACE, sp = way.open ? (u.t === "tec" ? u.v : fs) : tf * pace;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
           if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
         } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fs), 0), null), dt);
@@ -1453,9 +1455,10 @@ export function stepBattle(b, ev) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
       const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
       let ux = dx / dist, uy = dy / dist;
-      if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
-      const pace = town?.inside && u.t === "sol" && b.rt && dist > d.r + marchGap(u) ? cityPace(b, u) : CITY_PACE;
-      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + marchGap(u) ? (town?.inside ? townFast * pace : fast) : d.s;
+      const det = b.sand && town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3) ? cityTo(b, u, townClass(u.t, u, b), e.x, e.y) : null; // a map of the editor: to THIS enemy, over the bridge
+      if (det) { const wx = det.x - u.x, wy = det.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } else if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
+      const pace = town?.inside && !town.open && u.t === "sol" && b.rt && dist > d.r + marchGap(u) ? cityPace(b, u) : CITY_PACE;
+      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + marchGap(u) ? (town?.inside && !town.open ? townFast * pace : fast) : d.s;
       const h = roll(u, ...steer(b, u, ...detour(b, u, ux * speed, uy * speed), e), dt);
       if (faces) u.a = h;
       if (u.t === "sol" && u.pz && pace < CITY_PACE && b.tick < u.pz.until) lookRound(b, u);

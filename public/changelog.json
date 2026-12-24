@@ -1,6 +1,17 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 677, "date": "2026-12-24", "live": false, "items": [
+      {"k":"new","cat":"ui","de":"Map-Editor im Hauptmenü: eigene Karte bauen, Einheiten aufstellen, Gefecht testen.","en":"Map editor in the main menu: build your own map, place units, test the battle."},
+      {"k":"new","cat":"ui","de":"Map-Editor: Flüsse, Brücken, Plätze, 20 große Gebäude und breite Straßen.","en":"Map editor: rivers, bridges, squares, 20 large buildings and wide roads."},
+      {"k":"new","cat":"fight","de":"Spielmodus Classic: Alle 3 Minuten fällt eine Kiste auf die Mittellinie.","en":"Classic mode: every 3 minutes a crate lands on the centre line."},
+      {"k":"new","cat":"fight","de":"Classic: Dreimal je Partie wählt jeder verdeckt eine von drei Lagekarten.","en":"Classic: three times a match each side secretly picks one of three situation cards."},
+      {"k":"new","cat":"fight","de":"Classic: Siegpunkte zählen erst halb, später anderthalbfach und dreifach.","en":"Classic: points count half at first, later one and a half times and triple."},
+      {"k":"new","cat":"fight","de":"Classic: Veteranen nach 5 Abschüssen, Sofortbefehl für ein Viertel des Preises.","en":"Classic: veterans after 5 kills, instant order for a quarter of the price."},
+      {"k":"new","cat":"ui","de":"Neun neue Bilder im Hauptmenü.","en":"Nine new pictures in the main menu."},
+      {"k":"fix","cat":"ui","de":"Im Abspann erscheint keine Bestellleiste mehr.","en":"The order bar no longer shows during the credits."},
+      {"k":"fix","cat":"sound","de":"Keine Tonaussetzer mehr in großen Gefechten.","en":"No more sound dropouts in large battles."}
+    ]},
     { "v": 676, "date": "2026-12-24", "live": false, "items": [
       {"k":"chg","cat":"tech","de":"Große Gefechte laufen flüssiger, das Bild bleibt gleich.","en":"Large battles run more smoothly, the picture stays the same."}
     ]},

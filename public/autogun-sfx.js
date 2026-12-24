@@ -12,7 +12,17 @@ const LOOPS = { mg1: { ...gunLoop('/audio/mg1-loop.wav', 0.125), max: 3 }, mg3: 
   flob: { file: '/audio/flame-lob.wav', intro: 0.45, loop: 3.8, tail: 1, hold: 0.28 }, fsco: { file: '/audio/flame-sco.wav', intro: 0.45, loop: 4.4, tail: 0.95, hold: 0.28 } };
 const VOICE_R = 400, MAX = 2; // voices per kind
 const BUF = {}, V = [];
-let timer = 0;
+let timer = 0, was = 0;
+
+/** Seconds a clock that should tick every `step` seconds comes too late: the page was busy (a slow picture) and no fire event could arrive, so the guns have not stopped. */
+export const lateBy = (was, now, step) => (now - was > step * 1.6 ? now - was - step : 0);
+/** Which voice a fire event moves: a quiet shot (outside the picture) does not pull a voice away from loud ones, and with all voices taken a busy one stays with its shooters.
+ *  'move' the voice goes to this shot, 'keep' it only runs on, 'skip' the event changes nothing. */
+export function voiceStep(v, mine, gain, now, hold, busy) {
+  const quiet = gain < v.gain * 0.7 && now - v.at < hold;
+  if (mine) return quiet ? 'keep' : 'move';
+  return quiet || (now - v.last < busy && gain <= v.gain * 1.4) ? 'skip' : 'move';
+}
 
 function load(ac, file) {
   if (BUF[file] !== undefined) return BUF[file];
@@ -46,7 +56,8 @@ function release(ac, v, now) {
 }
 
 function tick(ac) {
-  const now = ac.currentTime;
+  const now = ac.currentTime, late = lateBy(was, now, 0.025); was = now;
+  if (late) for (const v of V) { v.last += late; v.at += late; }
   for (let i = V.length - 1; i >= 0; i--) if (now - V[i].last > LOOPS[V[i].key].hold) { release(ac, V[i], now); V.splice(i, 1); }
   if (!V.length) { clearInterval(timer); timer = 0; }
 }
@@ -62,6 +73,7 @@ export function loopFire(ac, dest, key, x, y, gain, pan) {
     mine++; if (!old || o.last < old.last) old = o;
     const d = Math.hypot(o.x - x, o.y - y); if (d < best) { best = d; v = o; }
   }
+  let own = !!v;
   if (!v && mine >= (L.max ?? MAX)) v = old;
   if (!v) {
     const src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
@@ -69,10 +81,13 @@ export function loopFire(ac, dest, key, x, y, gain, pan) {
     g.gain.value = gain; p.pan.value = pan; src.connect(g); g.connect(p); p.connect(dest);
     const k = L.period ? Math.floor(Math.random() * 16) : 0, from = L.period ? (k * L.period - 0.004 + L.loop) % L.loop : 0; // a gun begins at one of its shots
     src.start(now + 0.005, from);
-    v = { src, g, p, dest, key, t0: now + 0.005 + 0.004 }; V.push(v);
-    if (!timer) timer = setInterval(() => tick(ac), 25);
+    v = { src, g, p, dest, key, t0: now + 0.005 + 0.004 }; V.push(v); own = true; v.gain = 0; v.at = now;
+    if (!timer) { was = now; timer = setInterval(() => tick(ac), 25); }
   }
-  v.last = now; v.x = x; v.y = y; v.gain = gain; v.pan = pan;
+  const step = voiceStep(v, own, gain, now, L.hold, (L.period ?? 0.1) * 1.5);
+  if (step === 'skip') return true;
+  v.last = now; if (step === 'keep') return true;
+  v.at = now; v.x = x; v.y = y; v.gain = gain; v.pan = pan;
   v.g.gain.setTargetAtTime(gain, now, 0.06); v.p.pan.setTargetAtTime(pan, now, 0.06);
   return true;
 }

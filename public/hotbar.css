@@ -501,3 +501,7 @@ html:root body #bars .hb-u .hb-art.hb-scene::after{content:'';position:absolute;
 html:root body #bars .hb-u:not(.hb-off):hover .hb-art.hb-scene{filter:brightness(1.12)}
 html:root body #bars .hb-u.hb-off .hb-art.hb-scene{filter:grayscale(.85) brightness(.6)}
 html:root body #bars .hb-u .hb-scene~.hb-price,html:root body #bars #hotbar .hb-u .hb-scene~.hb-price{background:none!important;border-top:0!important;text-shadow:0 1px 2px #000,0 0 5px #000}
+/* the instant order of the trial (probe-army.js): the badge on a card, the cards while Ctrl is held */
+#bars .hb-u .hb-count.hb-once{left:auto;right:2px;display:flex;align-items:center;gap:1px;color:#131416;background:#eceae2;border-color:#eceae2}
+#bars .hb-u.hb-1x{outline:1px solid #eceae2;outline-offset:-1px}#bars .hb-u.hb-1x .hb-price{color:#131416;background:#eceae2}#bars .hb-u.hb-1x.hb-off{outline-color:transparent}#bars .hb-u.hb-1x.hb-off .hb-price{opacity:.6}
+.ct-once{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.18)}.ct-once b{margin-left:auto}

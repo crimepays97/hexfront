@@ -158,3 +158,7 @@ html:root body.ui2 #bars #hotbar .hb-tier{padding-top:0 !important;padding-botto
 
 /* the chosen stance stays dark with a white frame, so the white circle, the yellow shield and the red arrows stay readable (Bene 23.12.2026) */
 html:root body.ui2 #tmbar#tmbar#tmbar .tb-b.tb-on{color:#f2f3f4!important;background:rgba(255,255,255,.24)!important;border:2px solid #f2f3f4!important}
+
+/* after the match (credits, field view) the order of the play screen is off: neither its tabs nor the old money panel show then (Bene 24.12.2026) */
+html:root body:not(.ui2) #bandtabs{display:none !important}
+html:root body #console[data-screen="over"]{visibility:hidden}

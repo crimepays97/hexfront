@@ -363,7 +363,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Basen:** Wege (`base-roads.js`), Szenerie und Fronten (`base-scene.js`, `base-front-more.js`, `base-works-detail.js`), Leben (`base-life.js`), Figuren (`base-units.js`). Nur Darstellung; Flugplatz-Plätze und `ESTATE_ROAD` unverändert (Prüfsummen der Simulation gleich).
 - **Anzeige oben** (`scorebox`): neutrale Grautöne ohne Gelb und Leuchten, große Punkte, Häuser-Balken nur Blau und Rot mit Haus-Symbol auf der Grenze, Breite ab 300 px (wächst mit den Namen), größer/kleiner ziehbar, bleibt oben mittig. Online-Punkt nur, wenn jemand weg ist.
 - **Im Spiel:** Ausgang oben links (Tür, Pfeil nach außen), Optionen oben rechts (drei dicke Striche), Tempo nur mit Pfeilen, Strategie und Minikarte neutral grau (die Geldanzeige behält seit V625 ihre Bernstein-Farben).
-- **Hauptmenü:** „Gegner finden“ (1 gegen 1, 2 gegen 2, Einladungslink), „Wiki“ oben, „Patchnotes“.
+- **Hauptmenü:** „Gegner finden“ und „Gegen Bot“ öffnen zuerst das Fenster „Spielmodus wählen“ (`MODES` in `start.js`), danach Gegner (1 gegen 1, 2 gegen 2, Einladungslink) oder Bot-Stärke; „Wiki“ oben, „Patchnotes“.
 - Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
 
 ## Menüleiste, Wiki, Anzeigen und zwei Menübilder (Bene 23.12.2026, V625; gilt vor älteren Angaben)
@@ -1328,3 +1328,22 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 ## Wiki: Eigenschaften von La Familia, Dollarzeichen (Bene 24.12.2026, V670)
 
 - La Familia hat im Wiki feste Eigenschaften in Benes Worten (`propsOf` in `units-menu.js`, Boss-Zahlen aus `BOSS`). Das grüne Dollarzeichen steht auch auf den Wiki-Karten aller Einheiten aus `MONEY_UNITS` (Erpresser, Schmuggler, Kartellboss); eine neue Geld-Einheit gehört dort hinein.
+
+## Spielmodus „Classic“ (Bene 24.12.2026)
+
+- „Classic“ = die Regeln aus `probe.js`, `situation.js`, `probe-army.js` (Kisten, steigender Einsatz, Lagekarten, Sofortbefehl, Veteranen; Blatt `docs/features/probe-abwurf-akte.md`). Der Server gibt sie jeder Partie 1 gegen 1 (`g.probe` in `begin`), auch Ranked, und sie zählt in Statistik und Rangliste. 2 gegen 2, Tutorial und Duell-Simulator laufen ohne (`b.probe` fehlt).
+- Zwei Plätze im Moduswahl-Fenster sind leer („COMING SOON“). Ein neuer Modus braucht einen Eintrag in `MODES` und einen Weg zum Server (heute schickt der Browser keinen Modus).
+- Skripte klicken im Menü: `[data-go="bot"]`, `[data-game="classic"]`, `[data-level="easy"]`.
+
+## Tonaussetzer (Bene 24.12.2026)
+
+- `newAC` in `game.js`: Tonpuffer 60 ms statt 10 ms (`latencyHint`); mit 10 ms lief er in großen Gefechten leer. Neue Tonausgaben des Spiels darüber anlegen.
+- Schleifenwaffen stehen in `LOOPK` (`game.js`), `sfx()` ruft `loopFire` einmal oben auf. `lateBy` schenkt den Schleifen die Zeit eines Bildhängers, `voiceStep` verhindert, dass ein leiser Schuss außerhalb des Bildes eine laute Stimme verdrängt. `LG`: ein leiser Ton sperrt keinen lauten.
+
+## Map-Editor (Bene 24.12.2026, V677)
+
+- Hauptmenü „Map-Editor“ (`openMapEditor` in `map-editor.js`): Werkzeug für neue Modi und Ideen, echte Partien benutzen die Karten nicht. Blatt mit Regeln, Werten und Anleitung zum Erweitern: `docs/features/map-editor.md`.
+- Aufbau: `map-assets.js` (Tabelle aller Bausteine), `map-data.js` (Format und Regeln, ohne 3D), `map-models.js` (Bilder), `map-view3d.js` (Szene), `map-editor.js` (Oberfläche). Häuser: `arch-kit.js`, `big-houses.js`, `public-houses.js`; Plätze und Deko: `plaza-models.js`.
+- Neue Gebäude und Deko des Spiels dort auch eintragen, damit der Editor sie kennt.
+- Unendliche Lebenspunkte (`hp: Infinity`) heißt unzerstörbar, auch für die Atombombe (`hurt` in `city.js`): Wasser, Hauptgebäude, Mauern. Solche Zellen gibt es nur auf Editor-Karten.
+- Prüfen: `test/map-editor.test.ts` und `node test/map-editor-check.mjs`.

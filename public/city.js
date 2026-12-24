@@ -91,6 +91,7 @@ export function makeCity(w, h, nestX) {
 
 /** The part of the field the town occupies. */
 export function cityBox(city) {
+  if (city.$town) return city.$town; // a map of the editor (map-data.js): only its houses are the town, not its water
   if (city.$box && city.$boxN === city.length) return city.$box; // cached on the list: fog asks for it for every pair of units
   let x0 = 1e9, x1 = -1e9;
   for (const c of city) { x0 = Math.min(x0, c.x - c.hw); x1 = Math.max(x1, c.x + c.hw); }
@@ -253,6 +254,7 @@ export function cityBlast(b, x, y, reach, dm, ev, wave) {
 }
 
 function hurt(b, c, dm, ev) {
+  if (c.hp === Infinity) return; // water, main buildings and town walls of an editor map: not even the atom bomb (map-data.js)
   c.hp -= dm;
   if (c.hp > 0) return;
   c.dead = true;
@@ -271,7 +273,7 @@ const navs = new WeakMap();
 
 function field(b, team, cls, blockedOf) {
   const PAD = PADS[cls];
-  const box = cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
+  const box = b.city.$nav ?? cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
   const cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
   const blocked = blockedOf?.[cls] ?? new Uint8Array(cols * rows);
   if (!blockedOf?.[cls]) for (const c of b.city) { // every standing house, grown by PAD, marks its cells
@@ -382,7 +384,7 @@ export function cityPath(b, cls, team, ax, ay, bx, by) {
   seen[sid] = stamp; cost[sid] = 0; from[sid] = -1;
   push(hf(s[0], s[1]), sid);
   let found = false;
-  for (let n = 0; hn && n < 80000; n++) {
+  for (let n = 0; hn && n < (b.sand ? 600000 : 80000); n++) {
     const id = pop();
     if (id === gid) { found = true; break; }
     const i = Math.floor(id / rows), j = id % rows, c = cost[id];
@@ -442,6 +444,7 @@ export function cityWay(b, u, cls = 0) {
     }
     if (bi >= 0) { ci = bi; cj = bj; pocket = true; }
   }
+  if (b.sand && f.dist[ci * f.rows + cj] >= 1e9) return { x: u.x, y: u.y, inside: true, open: true }; // a map of the editor: no way through (water without a bridge), so it stays where it is
   const way = [[ci, cj]]; // the motorbike turns wide: it aims further ahead, else it circles a point 50 px away
   for (let n = 0, far = u.t === "bik" ? 18 : 7; n < far; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
   let pick = way.length > 1 && !pocket ? 1 : 0;
@@ -452,7 +455,32 @@ export function cityWay(b, u, cls = 0) {
   const [wi, wj] = way[pick];
   const inside = u.x > f.X0 + 80 && u.x < f.X1 - 80;
   if (inside) u.cwt = b.tick; // (the lane look-ahead of a vehicle, `houseAhead` in sim.js, leaves the walls to the path field in the tick it was asked)
-  return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside };
+  if (!b.sand) return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside };
+  const t = cityBox(b.city); // open: the path field covers this place, but it is no town (water): marching speed, nobody stops at corners
+  return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside, open: !(u.x > t.x0 - 40 && u.x < t.x1 + 40) };
+}
+
+/** Which free cells hang together (maps of the editor only): a number per cell, so that a place beyond water without a bridge is known at once instead of searching the whole map. */
+function parts(f) {
+  if (f.part) return f.part;
+  const { cols, rows, blocked } = f, part = (f.part = new Int32Array(cols * rows)), st = []; let n = 0;
+  for (let q = 0; q < part.length; q++) {
+    if (part[q] || blocked[q]) continue;
+    part[q] = ++n; st.push(q);
+    while (st.length) { const id = st.pop(), j = id % rows; for (const o of [j ? id - 1 : -1, j < rows - 1 ? id + 1 : -1, id - rows, id + rows]) if (o >= 0 && o < part.length && !part[o] && !blocked[o]) { part[o] = n; st.push(o); } }
+  }
+  return part;
+}
+/** A fight on a map of the editor: the next point of the way round water and walls to (x, y), wherever that lies. The way is kept for half a second. { hold: true }: there is none, the unit waits. */
+export function cityTo(b, u, cls, x, y) {
+  const ver = b.cityVer || 0; let p = u.mw;
+  if (!p || p.ver !== ver || b.tick >= p.t || Math.hypot(p.x - x, p.y - y) > 150) {
+    const f = nav(b, u.team, cls), part = parts(f), at = (ax, ay) => { const i = Math.floor((ax - f.X0) / CELL), j = Math.floor(ay / CELL); for (let r = 0; r <= 6; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) { const ni = Math.max(0, Math.min(f.cols - 1, i + di)), nj = Math.max(0, Math.min(f.rows - 1, j + dj)), v = part[ni * f.rows + nj]; if (v) return v; } return 0; };
+    p = u.mw = { t: b.tick + 30 + (u.id % 15), ver, x, y, i: 0, pts: at(u.x, u.y) === at(x, y) ? cityPath(b, cls, u.team, u.x, u.y, x, y) : null };
+  }
+  if (!p.pts) return { x: u.x, y: u.y, hold: true };
+  while (p.i < p.pts.length - 1 && Math.hypot(p.pts[p.i][0] - u.x, p.pts[p.i][1] - u.y) < 26) p.i++;
+  return { x: p.pts[p.i][0], y: p.pts[p.i][1] };
 }
 
 // every man in the town runs on, stops for a moment at a house corner to look round and clear it, and runs on: at irregular intervals (2.5 to 9.5 s)

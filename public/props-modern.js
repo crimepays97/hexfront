@@ -49,7 +49,7 @@ export function boulders(k, x, y, r, big, n = 4) {
     mt(M.rock); k.blob(px, py, s * 0.25, s, s * (0.7 + r() * 0.4), s * (0.55 + r() * 0.3), vary(pick(r, ['#8c8e88', '#7a7c78', '#a0a29a']), r, 0.2), r, 0.45, s < 6, 0.28);
     if (r() < 0.5) { mt(M.leaf); k.blob(px, py, s * 0.7, s * 0.6, s * 0.5, s * 0.14, '#5f7a3a', r, 0.4, true, 0.2); } } // moss
 }
-function car(k, x, y, a, r, L = 56) {
+export function car(k, x, y, a, r, L = 56) {
   const col = pick(r, CARS), co = Math.cos(a), si = Math.sin(a), at = (u, v) => [x + co * u - si * v, y + si * u + co * v], W = L * 0.46;
   mt(M.rubber); for (const u of [-L * 0.32, L * 0.32]) for (const v of [-W / 2, W / 2]) { const p = at(u, v); k.box(p[0], p[1], L * 0.19, 4, 0.5, L * 0.17, '#22221f', a); }
   mt(M.metalPaint); k.box(x, y, L, W, 4.5, 9.5, col, a, shade(col, 0.75));

@@ -37,6 +37,7 @@ export function scan(file = join(root, "public", "game.js")) {
   const s = branches(lines, sfxAt, sfxEnd, fns), u = branches(lines, uiAt, uiEnd, fns);
   const fnsBy = { ...(s.__fns || {}), ...(u.__fns || {}) };
   delete s.__fns; delete u.__fns;
+  for (const m of (src.match(/LOOPK=\{([^}]*)\}/)?.[1] ?? "").matchAll(/(\w+):\[/g)) { s[m[1]] = "sample"; fnsBy[m[1]] = ["loopFire"]; } // the machine weapons: their loop is called at the top of sfx()
   return { sfx: s, ui: u, fns: fnsBy };
 }
 

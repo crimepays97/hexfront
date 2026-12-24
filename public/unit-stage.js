@@ -31,6 +31,7 @@ export const SHOW = {
   b: null, key: '', acc: 0, me: null, foes: [], pinned: [], n: 0, due: false, view: { yaw: 0, pitch: 0, zoom: 1, held: false, px: 0, py: 0 }, // view: how the visitor looks at it
   resetView(key) { const d = key === 'duel'; if (STAGE_TAC[key]) { Object.assign(SHOW.view, { yaw: -0.35, pitch: key === 'nuke' ? 0.2 : 0.42, zoom: 1, held: false, px: 0, py: 0 }); return; } Object.assign(SHOW.view, { yaw: d ? 0 : STAGE[key]?.yaw ?? -0.5, pitch: d ? 0.62 : 0.24, zoom: 1, held: false, px: 0, py: 0 }); },
   duel: null, onOver: null, // the duel simulator (duel-view.js): { f: the fight of duel-sim.js, running, speed, tail: seconds it still runs after the decision }
+  scene: null, // the surroundings of the fight instead of the empty room: a map of the editor (map-view3d.js, R.room)
   startDuel(f) { SHOW.stop(); SHOW.duel = { f, running: false, speed: 1, tail: 2.5 }; SHOW.b = f.b; SHOW.key = 'duel'; SHOW.acc = 0; SHOW.n++; },
   /** A strike on enemies in the empty room; the fight goes by the real rules, only the enemies neither move (except under the EMP) nor shoot. */
   startTac(key) {

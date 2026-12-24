@@ -16,7 +16,7 @@ const say = (s) => { console.log(s); notes.push(s); };
 await p.goto(BASE + "/?start&pick");
 await p.waitForSelector("#start", { timeout: 30000 });
 await p.waitForTimeout(1200);
-await p.click('#start [data-drop="bot"]'); await p.click(`#start [data-level="${process.env.LEVEL ?? "medium"}"]`);
+await p.click('#start [data-go="bot"]'); await p.click('#start [data-game="classic"]'); await p.click(`#start [data-level="${process.env.LEVEL ?? "medium"}"]`);
 await p.click("#vsGo", { timeout: 60000 });
 await p.waitForSelector(`#pick [data-fac="${FAC}"]`, { timeout: 60000 });
 if (process.env.PICK_SOON) await p.evaluate((f) => { const b = document.querySelector(`#pick [data-fac="${f}"]`); b.disabled = false; }, FAC);

@@ -13,7 +13,7 @@ p.on("console", (m) => { if (m.type() === "error") log.push("console " + m.text(
 await p.goto(BASE + "/?start" + (process.env.QUERY ? "&" + process.env.QUERY : ""));
 await p.waitForSelector("#start", { timeout: 30000 });
 await p.waitForTimeout(1200);
-await p.click('#start [data-drop="bot"]'); await p.click('#start [data-level="easy"]');
+await p.click('#start [data-go="bot"]'); await p.click('#start [data-game="classic"]'); await p.click('#start [data-level="easy"]');
 await p.waitForSelector("#hotbar .hb-card", { timeout: 60000 });
 await p.waitForFunction(() => window.hexfront?.session?.b?.tick > 30, null, { timeout: 60000 });
 const cards = await p.$$("#hotbar .hb-card");

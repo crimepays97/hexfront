@@ -4,7 +4,7 @@
 .st-show::after{background:linear-gradient(180deg,rgba(8,6,3,.5) 0,rgba(8,6,3,.1) 22%,transparent 36%,transparent 72%,rgba(8,6,3,.8) 100%)}
 .mb{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:stretch;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:linear-gradient(180deg,rgba(24,19,11,.92),rgba(20,16,9,.8));border-bottom:1px solid rgba(227,190,110,.55);box-shadow:0 10px 34px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .mb button,.mb-foot button,.mb-foot a{font-family:inherit;color:inherit;cursor:pointer;text-transform:uppercase;border-radius:0}
-.mb-nav{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,clamp(240px,21vw,420px)));border-left:1px solid var(--mb-line)}
+.mb-nav{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,clamp(200px,16vw,340px)));border-left:1px solid var(--mb-line)}
 .mb-w{position:relative;display:flex}
 .mb-aw{margin-left:auto}
 .mb-t{position:relative;flex:1;min-width:0;height:clamp(50px,6.2vh,66px);display:flex;align-items:center;justify-content:center;gap:clamp(8px,.7vw,14px);padding:0 10px;font-size:clamp(13px,.9vw,18px);background:none;border:0;border-right:1px solid var(--mb-line);transition:background .15s}
@@ -72,7 +72,7 @@ html:root body:has(#start) #fps{display:none}
 @media (max-width:980px){
   .mb{flex-wrap:wrap}
   .mb-t{height:clamp(50px,10vh,64px)}
-  .mb-nav{order:3;flex:0 0 100%;grid-template-columns:1.25fr 1fr 1fr;border-left:0;border-top:1px solid var(--mb-line)}
+  .mb-nav{order:3;flex:0 0 100%;grid-template-columns:1.25fr 1fr 1fr 1fr;border-left:0;border-top:1px solid var(--mb-line)}
   .mb-av{width:34px;height:34px;font-size:16px}
   .mb-ad{right:0}
 }
@@ -82,7 +82,7 @@ html:root body:has(#start) #fps{display:none}
   .mb-f{min-height:44px}
 }
 @media (max-width:560px){
-  .mb-nav{grid-template-columns:1fr 1fr}
+  .mb-nav{grid-template-columns:1fr 1fr 1fr}
   .mb-nav>.mb-go{grid-column:1/-1;border-bottom:1px solid var(--mb-line)}
   .mb-t{padding:0 6px;font-size:14px}
   .mb-go .mb-x b{font-size:1.06em}
@@ -176,3 +176,21 @@ body.stage:has(#duel,#stage) #start .mb,body.stage:has(#duel,#stage) #start .mb 
 /* the tabs of the wiki carry the logos only, the name shows on hover (Bene 23.12.2026) */
 #units .um-tab{justify-content:center;min-width:62px;padding:5px 14px}
 #units .um-tab .fc-logo,#units .um-tab svg{width:32px;height:32px}
+
+/* the game modes before a match (Bene 24.12.2026): three pictures side by side, the empty places dark */
+html:root[data-skin] body #start#start .st-gmb{width:min(1080px,calc(100vw - 24px));max-width:none}
+#start .st-gms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#start .st-gm{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;height:clamp(240px,52vh,460px);padding:20px;text-align:left;font:400 15px/1.35 Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.01em;text-transform:none;color:var(--mb-ink);background:#0d0a06;border:1px solid rgba(227,190,110,.4);border-radius:0;box-shadow:none;cursor:pointer}
+#start .st-gm i{position:absolute;inset:0;background:center/cover no-repeat;transition:transform .5s ease-out}
+#start .st-gm::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(10,8,4,.9))}
+html:root[data-skin] body #start .st-gm span{text-transform:none;letter-spacing:.01em}
+#start .st-gm :is(b,span){position:relative;z-index:1;text-shadow:0 1px 4px #000}
+#start .st-gm b{font:700 30px/1.05 Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.04em;color:#ffe9b4}
+#start .st-gm:hover:not(:disabled),#start .st-gm:focus-visible{border-color:var(--mb-gold)}
+#start .st-gm:hover:not(:disabled) i{transform:scale(1.04)}
+#start .st-gm:disabled{justify-content:center;align-items:center;cursor:default;opacity:1;border-color:rgba(227,190,110,.16)}
+#start .st-gm:disabled i{filter:grayscale(1) brightness(.24) blur(3px);inset:-8px}
+#start .st-gm:disabled::after{display:none}
+#start .st-gm:disabled b{font-size:19px;letter-spacing:.16em;color:#a89a7c}
+@media (max-width:760px){#start .st-gms{grid-template-columns:1fr}#start .st-gm{height:200px}#start .st-gm:disabled{height:84px}}
+@media (prefers-reduced-motion:reduce){#start .st-gm i{transition:none}}

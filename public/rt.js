@@ -6,6 +6,9 @@ import { tacMode, tacOf, tacOk } from "./tactics.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
+import { dropStep, pointsMult, PROBE } from "./probe.js";
+import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
+import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
@@ -186,7 +189,9 @@ export const TACTICS = ["strike", "emp", "gunship", "nuke"];
 /** Why this side cannot launch the atom bomb: "used" (one per match), "" = ready. It needs no building (Bene 23.12.2026, V658). */
 export const nukeBlock = (b, team) => (b.nukeAt[team] >= 0 ? "used" : "");
 /** What the next gunship costs this side: the card price, times RT.tacGrow for every one it has already called in. */
-export const tacPrice = (b, team, key) => Math.round(cardPrice(key) * (key === 'gunship' ? RT.tacGrow ** (b?.st?.placed?.[team]?.[key] ?? 0) : 1)); // the bomb flies once, its price stands
+export const tacPrice = (b, team, key) => Math.max(0, Math.round(cardPrice(key) * (key === 'gunship' ? RT.tacGrow ** (b?.st?.placed?.[team]?.[key] ?? 0) : 1)) - (b?.vouch?.[team] ?? 0)); // vouch: the voucher from a supply crate (probe.js)
+/** A strike is paid; the voucher, if there was one, is used up. */
+const payStrike = (b, team, key) => { b.money[team] -= tacPrice(b, team, key); if (b.vouch?.[team]) b.vouch = b.vouch.map((v, i) => (i === team ? 0 : v)); };
 const bumpKey = (arr, team, key, n = 1) => arr.map((o, i) => (i === team ? { ...o, [key]: (o[key] ?? 0) + n } : o));
 const bumpNum = (arr, team, n) => arr.map((v, i) => (i === team ? v + n : v));
 /** Adds what a unit that leaves the match did (damage, kills, lost) to the totals of its card. */
@@ -211,6 +216,7 @@ export function createRt(seed, opts = {}) {
   b.rt = true;
   const duo = opts.players === 4 || opts.factions?.length === 4, pl = duo ? [0, 1, 2, 3] : [0, 1], per = (v) => pl.map(() => v), perObj = () => pl.map(() => ({})); // one entry per player; what belongs to a side (town, holder, bonusOf, houses) keeps two
   if (duo) b.duo = true;
+  else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; } // the mode "Classic" (probe.js), one against one only
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = RT.w;
   b.city = (opts.city ?? RT.city) ? makeCity(RT.w, fieldH(duo || opts.wide), RT.nestX) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
@@ -356,13 +362,13 @@ function qlogOf(b, team) {
   for (const k of Object.keys(q)) for (let n = Math.min(seen[k] ?? 0, q[k]); n < q[k]; n++) kept.push(k);
   return (b.qlog[team] = kept);
 }
-/** Takes one card of the order back: 30 % of money, chips and scrap come back. */
-function takeBack(b, team, key) {
+/** Takes one card of the order back: 30 % of money, chips and scrap come back (`share` in tenths). */
+function takeBack(b, team, key, share = SELL_BACK) {
   b.queue[team][key]--;
   b.st = { ...b.st, bought: bumpKey(b.st.bought, team, key, -1) };
-  b.money[team] += refund(key, b.factions?.[team], b.research?.[team]);
-  b.chips[team] += (unitChips(key, b.factions?.[team], b.research?.[team]) * SELL_BACK) / 10;
-  b.scrap[team] += (unitScrap(key, b.factions?.[team], b.research?.[team]) * SELL_BACK) / 10;
+  b.money[team] += (unitPrice(key, b.factions?.[team], b.research?.[team]) * share) / 10;
+  b.chips[team] += (unitChips(key, b.factions?.[team], b.research?.[team]) * share) / 10;
+  b.scrap[team] += (unitScrap(key, b.factions?.[team], b.research?.[team]) * share) / 10;
   qlogOf(b, team);
 }
 /** A bonus on the places (boss, research) that is gone: the most recently ordered cards are taken back (refund as usual) until the order fits again (Bene 19.12.2026). */
@@ -388,6 +394,8 @@ const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "e
 function applyOne(b, team, a) {
   if (b.over) return "over";
   if (a?.y > b.ch && a.type !== "fort") return "bad"; // beyond this field (rtValid only knows the widest one)
+  if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
+  if (a?.type === "now") return nowApply(b, team, a);
   if (a?.type === "queue" && a.n > 1) {
     // one message for several clicks: applied one by one, stops at the first one that is refused
     let err = "bad";
@@ -449,9 +457,9 @@ function applyOne(b, team, a) {
   if (a?.type === "strike") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
     if (b.tick - b.strikeAt[team] < coolOf(b, team, RT.strikeCool)) return "cool";
-    if (b.money[team] < cardPrice("strike")) return "money";
+    if (b.money[team] < tacPrice(b, team, "strike")) return "money";
     b.strikeAt = b.strikeAt.map((v, i) => (i === team ? b.tick : v)); // new array: rtPreview works on a shallow copy
-    b.money[team] -= cardPrice("strike");
+    payStrike(b, team, "strike");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "strike", 1) };
     // new arrays, never changed in place: rtPreview runs orders on a shallow copy
     const bombs = strikeBombs({ team: sideOf(team), x: a.x, y: a.y });
@@ -464,7 +472,7 @@ function applyOne(b, team, a) {
     if (b.tick - b.gunAt[team] < coolOf(b, team, RT.gunCool)) return "cool";
     if (b.money[team] < tacPrice(b, team, "gunship")) return "money";
     b.gunAt = b.gunAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
-    b.money[team] -= tacPrice(b, team, "gunship");
+    payStrike(b, team, "gunship");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "gunship", 1) };
     b.gunships = [...b.gunships.filter((g) => b.tick < g.until), { id: b.nid++, ...mark(b, team), tick: b.tick, until: b.tick + GUNSHIP.secs * 60, next: [0, 0] }];
     return null;
@@ -474,7 +482,7 @@ function applyOne(b, team, a) {
     if (nukeBlock(b, team)) return nukeBlock(b, team);
     if (b.money[team] < tacPrice(b, team, "nuke")) return "money";
     b.nukeAt = b.nukeAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
-    b.money[team] -= tacPrice(b, team, "nuke");
+    payStrike(b, team, "nuke");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "nuke", 1) };
     b.nukes = [...b.nukes.filter((n) => (b.tick - n.tick) * DT <= NUKE.delay + NUKE.secs), { id: b.nid++, ...mark(b, team), x: a.x, y: a.y, tick: b.tick }];
     return null;
@@ -492,9 +500,9 @@ function applyOne(b, team, a) {
   if (a?.type === "emp") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
     if (b.tick - b.empAt[team] < coolOf(b, team, RT.empCool)) return "cool";
-    if (b.money[team] < cardPrice("emp")) return "money";
+    if (b.money[team] < tacPrice(b, team, "emp")) return "money";
     b.empAt = b.empAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
-    b.money[team] -= cardPrice("emp");
+    payStrike(b, team, "emp");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "emp", 1) };
     b.emps = [...b.emps.filter((e) => (b.tick - e.tick) * DT < EMP.delay + EMP.secs), { id: b.nid++, ...mark(b, team), x: a.x, y: a.y, tick: b.tick }];
     return null;
@@ -743,7 +751,7 @@ function smuggleStep(b, ev) {
         if (u.lt !== undefined) u.tt = b.tick - u.lt; // how long his round took
       }
       // no new load for a man whose time would be up on the way (his last round tells him): delivered shards with nobody left to collect would be lost
-      const stays = u.born === undefined || u.tt === undefined || RT.lifeCycles * RT.ticks - (b.tick - u.born) >= u.tt;
+      const stays = u.born === undefined || u.tt === undefined || sitLife(b, p, RT.lifeCycles) * RT.ticks - (b.tick - u.born) >= u.tt;
       if (i >= 0 && !u.sh && stays && b.shards[p] >= 1) { u.sh = Math.min(RT.shardCarry, Math.floor(b.shards[p])); u.lt = b.tick; b.shards = b.shards.map((v, k) => (k === p ? v - u.sh : v)); }
     }
     if (u.sh > 0 && i >= 0) { const c = b.city[i]; u.sm = { x: c.x - dir * (c.hw + 30), y: c.y }; continue; } // to the gate, which faces the own base
@@ -755,7 +763,7 @@ function smuggleStep(b, ev) {
 
 function expire(b, ev) {
   b.units = b.units.filter((u) => {
-    if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
+    if (u.born === undefined || u.vet || b.tick - u.born < sitLife(b, own(u), RT.lifeCycles) * RT.ticks) return true; // vet: a veteran stays (probe-army.js)
     if (u.dead && !u.home && REPAIRABLE.has(u.t) && u.deadAt !== undefined && b.tick - u.deadAt < RT.wreckTicks) return true; // a wreck lies its 60 s whatever the age of the unit
     if (u.sh > 0 && !u.dead) b.shards = b.shards.map((v, k) => (k === own(u) ? v + u.sh : v)); // a smuggler whose time is up: what he still carries stays in the store
     beamAway(b, ev, u);
@@ -771,16 +779,16 @@ function beamAway(b, ev, u) {
 }
 
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
-function spawnQueue(b, team, ev) {
+function spawnQueue(b, team, ev, order = b.queue[team]) {
   const side = sideOf(team);
   let j = 0, wn = 0, wp = 0; // wn, wp: units and tier points of the wave that appears now (b.waves, the wave symbols of the unit menu)
-  const total = UNIT_CARDS.reduce((n, key) => n + (b.queue[team][key] ?? 0), 0);
+  const total = UNIT_CARDS.reduce((n, key) => n + (order[key] ?? 0), 0), post = sitPost(b, team);
   for (const key of UNIT_CARDS) {
-    for (let n = b.queue[team][key] ?? 0; n > 0; n--, j++) {
+    for (let n = order[key] ?? 0; n > 0; n--, j++) {
       const row = Math.floor(j / RT.rowSize);
       const col = j % RT.rowSize;
       const fwd = side === 0 ? 1 : -1;
-      const ex = spawnExit(b, team); // a finished large tunnel exit is the new spawn point
+      const ex = post ?? spawnExit(b, team); // an outpost (situation card) or a finished large tunnel exit is the new spawn point
       const x = ex ? Math.max(60, Math.min(RT.w - 60, ex.x - fwd * row * 80)) : (side === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 80;
       // each row is centred on the arrow, also a row that is not full
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
@@ -798,6 +806,22 @@ function spawnQueue(b, team, ev) {
     }
   }
   if (wn) { const rec = { t: b.tick, n: wn, p: wp }; b.waves = b.money.map((_, i) => i).map((i) => (i === team ? [...(b.waves?.[i] ?? []), rec].slice(-10) : b.waves?.[i] ?? [])); } // a new array: rtPreview works on a shallow copy
+}
+
+/** Books the content of a supply crate for the side that took it (probe.js; one against one: the side is the player). */
+function giveLoot(b, team, key, ev) {
+  const L = PROBE.loot[key], tank = PROBE.loot.tank[b.factions[team]];
+  if (key === "money" || (key === "tank" && !tank)) b.money[team] += PROBE.loot.money.n; // no tank for a match without factions
+  else if (key === "points") b.town[team] += L.n * pointsMult(b);
+  else if (key === "strike") b.vouch = b.vouch.map((v, i) => (i === team ? L.n : v));
+  else if (key === "supply") { b.oil[team] += L.oil; if (b.factions[team] === "freedom") b.scrap[team] += L.scrap; else b.chips[team] += L.chips; }
+  else {
+    const u = simUnit(b, { id: b.nid++, ...spawnOf(tank), ...mark(b, team), x: team ? RT.w - RT.inset : RT.inset, y: b.spawnY[team] }, b.rng() * 0.5);
+    u.born = b.tick; u.card = tank;
+    b.st.spawned[team][tank] = (b.st.spawned[team][tank] ?? 0) + 1;
+    b.units.push(u);
+    ev.push({ k: "spawn", u });
+  }
 }
 
 /** Who holds the middle: more own units on the enemy half than the enemy has on ours (by count). */
@@ -853,13 +877,13 @@ export function sample(b) {
     return { t: b.tick, holder: b.holder, teams: [0, 1].map((i) => { const p = totals(b, i), q = totals(b, i + 2); return { field: field[i], town: town[i], power: Math.round(power[i]), kills: p.kills + q.kills, lost: p.lost + q.lost, dmg: p.dmg + q.dmg, spent: p.spent + q.spent,
       queue: sum(i, (k) => queueTotal(b.queue[k])), townPts: Math.round(b.town[i]), money: sum(i, (k) => b.money[k]), inc: sum(i, (k) => rate(b, k)), oil: sum(i, (k) => b.oil[k]), chips: sum(i, (k) => b.chips[k]), workers: sum(i, (k) => b.workers[k]) }; }) };
   }
-  return { t: b.tick, holder: b.holder, teams: [0, 1].map((i) => ({ field: field[i], town: town[i], power: Math.round(power[i]), ...totals(b, i), queue: queueTotal(b.queue[i]), townPts: Math.round(b.town[i]), money: Math.round(b.money[i]), inc: Math.round(rate(b, i)), oil: Math.round(b.oil[i]), chips: Math.round(b.chips[i]), workers: b.workers[i] })) };
+  return { t: b.tick, holder: b.holder, teams: [0, 1].map((i) => ({ field: field[i], town: town[i], power: Math.round(power[i]), ...totals(b, i), queue: queueTotal(b.queue[i]), townPts: Math.round(b.town[i]), money: Math.round(b.money[i]), inc: Math.round(rate(b, i)), oil: Math.round(b.oil[i]), chips: Math.round(b.chips[i]), workers: b.workers[i] })), ...(b.probe && b.hz ? { houses: [...b.hz.n] } : {}) }; // houses: for the sentence about the turning point (probe-ui.js)
 }
 
 /** Factors of the score at the end: by the third of the field a unit has reached (seen from its own end), and for the breakthrough. */
 export const SCORE = { thirds: [1, 1.5, 2], through: 10, bonus: 10 }; // bonus: added once for a win by breakthrough
 /** How far a unit has advanced from its own end of the field. */
-export const advance = (b, u) => (u.team === 0 ? u.x : RT.w - u.x);
+export const advance = (b, u) => (u.team === 0 ? u.x : b.w - u.x);
 /** Points of a unit: its tier; 0 for whatever does not count (emplacements, the dead, empty vehicles). */
 export const tierPoints = (u) => (mobile(u) ? TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0) : 0);
 /** The balance of forces during the match: tier points of the living units per team. */
@@ -927,7 +951,7 @@ export const coolOf = (b, team, base) => base;
 
 /** Income per second of a team now. */
 /** The deployment limit of a team: 30, and 40 while its Cartel boss is moved in (Bene 18.12.2026). */
-export const maxQueueOf = (b, team) => baseQueueOf(b) + (bossIn(b, team) ? BOSS.queue : 0) + (b.research?.[team]?.supply ? 4 : 0) + (b.research?.[team]?.pax ? 5 : 0); // Pax Mafiosa: +5 places // supply (Nachschubkette): +4 places
+export const maxQueueOf = (b, team) => baseQueueOf(b) + (bossIn(b, team) ? BOSS.queue : 0) + (b.research?.[team]?.supply ? 4 : 0) + (b.research?.[team]?.pax ? 5 : 0) - sitPlaces(b, team); // Pax Mafiosa: +5 places // supply (Nachschubkette): +4 places
 /** The places of a standing order without any bonus: 30, two against two 20 for each player (Bene 22.12.2026). */
 export const baseQueueOf = (b) => (b?.duo ? RT.maxQueueDuo : RT.maxQueue);
 /** Money per second from research that depends on the state of the game: bribes (per held house), interest on the balance (concept 18.12.2026). */
@@ -970,8 +994,7 @@ function fortUps(b) {
   for (const { id, cost } of b.fup) {
     const u = b.units.find((q) => q.id === id);
     if (!u || u.dead || (u.lv ?? 1) >= 3) continue;
-    const lv = (u.lv ?? 1) + 1, k = FORT_LV[lv].hp / FORT_LV[lv - 1].hp;
-    u.paid = (u.paid ?? cardPrice(u.t)) + cost; u.lv = lv; u.mh *= k; u.hp *= k;
+    levelUp(u, cost);
   }
   b.fup = [];
 }
@@ -1005,7 +1028,7 @@ export function rtStep(b, ev = []) {
   for (const s of b.strikes) {
     if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
     else if (b.tick === s.tick + Math.round((STRIKE.from - STRIKE.fall) / DT)) { // the bomb leaves the jet (view only): from where the jet of strike-fx.js is
-      const dir = s.team === 0 ? 1 : -1, v = Math.max(STRIKE.cruise, ((dir > 0 ? s.x : RT.w - s.x) + STRIKE.edge) / (STRIKE.pre + STRIKE.past));
+      const dir = s.team === 0 ? 1 : -1, v = Math.max(STRIKE.cruise, ((dir > 0 ? s.x : b.w - s.x) + STRIKE.edge) / (STRIKE.pre + STRIKE.past));
       ev.push({ k: "bmbdrop", x: s.x - dir * v * (STRIKE.fall + STRIKE.past), y: s.y, x1: s.x, y1: s.y, z0: STRIKE.height, T: STRIKE.fall, team: s.team, strike: 1 });
     }
   }
@@ -1040,18 +1063,21 @@ export function rtStep(b, ev = []) {
   }
   if (bossCarStep(b, ev)) b.units = b.units.filter((u) => !u.gone || (beamAway(b, ev, u), false)); // the boss and his guards get out of the SUV at their house; the empty car stays until he dies
   houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
+  dropStep(b, ev, (team, key) => giveLoot(b, team, key, ev)); // the supply crate (only in Classic)
   if (b.tick % 6 === 0) guardsGo(b, ev);
   houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));
   if (b.tick % RT.ticks === 0) {
     expire(b, ev);
-    for (const team of playersOf(b)) spawnQueue(b, team, ev);
+    for (const team of playersOf(b)) spawnQueue(b, team, ev, nowWave(b, team));
+    if (b.sit) for (const o of b.sit.on) if (o.post > 0) o.post--;
   }
+  if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order) }); }
   // a ground unit that gets into the enemy end strip is used up and scores points by its tier (no longer ends the match)
-  for (const u of b.units) {
+  if (!b.sand) for (const u of b.units) { // (a map of the editor has no end strips)
     if (!mobile(u) || noEnd(u) || u.cons > 0) continue;
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
-    const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
+    const p = (u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0) * pointsMult(b); // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
@@ -1063,7 +1089,7 @@ export function rtStep(b, ev = []) {
     ev.push({ k: "win", team: b.winner });
     return;
   }
-  if (b.tick >= RT.timeLimit) {
+  if (b.tick >= RT.timeLimit && !b.sand) {
     if (b.town[0] !== b.town[1]) b.winner = b.town[0] > b.town[1] ? 0 : 1; // Bene 19.12.2026: the points (houses) alone crown the winner; strength is only looked at on a tie (and is calculated as before)
     else { const f = front(b), s = strength(b).total; b.winner = f[0] !== f[1] ? (f[0] > f[1] ? 0 : 1) : s[0] >= s[1] ? 0 : 1; }
     b.over = true;
@@ -1124,7 +1150,9 @@ export function rtValid(a) {
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
   if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth";
   if (a?.type === "bossmove") return Number.isInteger(a.k) && a.k >= 0 && a.k < 1000;
-  if (a?.type === "worker") return true;
+  if (a?.type === "worker" || a?.type === "sitnew") return true;
+  if (a?.type === "sit") return a.i === 0 || a.i === 1 || a.i === 2;
+  if (a?.type === "now") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1);
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && Number.isInteger(a.to) && a.to >= 0 && a.to <= 3;
@@ -1143,6 +1171,7 @@ export function rtEntry(tick, team, a) {
   const clean = {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
+    sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), now: () => ({ type: "now", key: a.key, d: a.d }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),

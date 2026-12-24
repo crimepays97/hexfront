@@ -34,6 +34,7 @@ import { buildCity, paintTown } from './city3d.js';
 import { MAP, roofLift, wallTop } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
 import { TERRA_LOOK, mkbgTerra, paintGroundTerra, paintTownTerra, buildTerra } from './world-terra.js';
 import { createStrikeFx } from './strike-fx.js';
+import { createCrateFx } from './crate-fx.js';
 import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
 import { createFalloutFx } from './fallout-fx.js';
@@ -745,7 +746,7 @@ export function createRenderer(cv) {
   const shells = new Map();
   /** Builds the shaders of an effect that is not visible yet, in the background: the bomb falls for 5 s, by then they are ready (else the picture froze at the blast). */
   function warmUp(o) { const t = renderer.getRenderTarget(); try { renderer.setRenderTarget(composer.readBuffer); renderer.compileAsync(o, camera, scene).catch(() => {}); } catch { /* built at the blast then */ } renderer.setRenderTarget(t); }
-  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn, warmUp), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
+  const crateFx = createCrateFx(dyn), strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn, warmUp), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
   attachFlames(dyn, { hq: HQ.on, skip: () => PERF.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
   const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); shot.burn(p, size, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
@@ -1209,7 +1210,9 @@ export function createRenderer(cv) {
   }
   // ----- the empty room of the firing demonstration (stage-room.js): the field is hidden, one unit stands big in the picture -----
   const room = createRoom({ scene, sun, hemi, ZG, dyn, camera, K, hide: () => [ground, basesG, desert?.field, desert?.env, cityG?.root, yardG, ...crews] }); let roomSt = null;
-  function roomLook() { for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
+  let sharp = null; // while a map is built the picture is sharp up to its edges: the blur it had before
+  const toWorld = (x, y) => ZG.localToWorld(f2w(x, y, 0)), toField = (p) => { const q = ZG.worldToLocal(_cw.copy(p)); return [q.x / WS + W / 2, q.z / WS + H / 2]; };
+  function roomLook() { if (roomSt.scene) { sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateWorldMatrix(true, false); ZG.updateWorldMatrix(false, false); // only these two: the parts below them follow when the picture is drawn
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -1321,7 +1324,7 @@ export function createRenderer(cv) {
     },
     /** The empty room: { u, view, run } shows this unit alone, { all: true, view, run, fresh } every unit (the duel simulator), null brings the field back. run: another number = another scene; fresh: the camera jumps there. */
     roomZoom: () => def.D / room.dist,
-    room(s) { if (s) { daylight(null); room.enter(); } else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s && roomSt && s.run === roomSt.run) s.fresh = roomSt.fresh; if (s?.run !== roomSt?.run) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
+    room(s) { const was = roomSt?.scene, sc = s?.scene; if (was && was !== sc) { was.detach(); room.leave(); if (sharp !== null) { tilt.uniforms.uAmt.value = sharp; sharp = null; } } if (s) { daylight(null); room.enter(!!sc); if (sc && was !== sc) sc.attach({ scene, ZG, camera, canvas: cv, toField, dist: () => room.dist }); } else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s && roomSt && s.run === roomSt.run) s.fresh = roomSt.fresh; if (s?.run !== roomSt?.run) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     frame(st) {
@@ -1456,6 +1459,7 @@ export function createRenderer(cv) {
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
+      if (roomSt?.scene) roomSt.scene.frame({ ...st, running: roomSt.running }, now);
       if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR, st.ctick || 0); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); deaths.step(st.ctick || 0, PT, st.cue); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
@@ -1478,6 +1482,7 @@ export function createRenderer(cv) {
       tunnelView.frame(S.ph === 'bat' ? st.tun || null : null, { PT, dt, now, speed: st.speed || 1, fogAt: st.fogAt });
       const lobNew = S.ph === 'bat' && shot.lobbed(S.na || [], S.mi || [], dt * shot.slow); // grenades and Javelin missiles: shot-fx.js; the former picture with ?fxold=1
       syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
+      crateFx(S.ph === 'bat' ? st.drop : null, st.ctick || 0, now); // the supply crate of Classic (probe.js)
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       { const g = nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick); glare = roomSt || finT !== null ? 0 : g; } glareOn();
@@ -1501,7 +1506,7 @@ export function createRenderer(cv) {
       }
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-      if (roomSt) shadowFit(room.target, 0, Math.min(ext, Math.max(0.6, room.dist * 1.1))); else _sv.set(sp.x, HGY, sp.z), shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
+      if (roomSt) shadowFit(room.target, 0, Math.min(ext, Math.max(0.6, room.dist * (roomSt.scene ? 1.35 : 1.1)))); else _sv.set(sp.x, HGY, sp.z), shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       glowStep(st.glows, now);
       followStep(dt);

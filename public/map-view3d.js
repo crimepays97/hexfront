@@ -1,0 +1,219 @@
+// map-view3d.js - a map of the editor in the picture: sand, water with banks, bridges, roads, houses, buildings and scenery, the grid and the marks of the tools.
+// It is a `scene` for the room mode of render3d.js (R.room({ scene })): attach(ctx) hangs it into the picture, frame(st, now) runs once a picture, detach() takes it out. render3d.js knows nothing else about it.
+import * as THREE from 'three';
+import { Q } from './sim.js';
+import { WS, f2w } from './models3d.js';
+import { makeWorldKit, rng } from './world-kit.js';
+import { WIND, tickWind } from './world-plants.js';
+import { DETAIL, detailize, sandTile, DESERT } from './desert3d.js';
+import { buildSky } from './world-desert.js';
+import { hqGround } from './hq-ground.js';
+import { hqReady } from './hq-tex.js';
+import { hqBases } from './hq-base.js';
+import { animateBases } from './base-anim.js';
+import { buildCity } from './city3d.js';
+import { SOFT_CRUSH } from './deco.js';
+import { PERF } from './perf.js';
+import { current } from './colors.js';
+import { ASSETS, footOf } from './map-assets.js';
+import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras } from './map-data.js';
+import { VARIANTS, materials, shapeOf, houseMesh, siteMesh, forgetSites, roadMesh, roadJoints, bridgeCell, paveCell } from './map-models.js';
+
+const DEEP = 46, LEVEL = -15, SUB = 6, S = Q * WS; // depth of the bed, height of the water (field units), pieces of a shore cell
+const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const wave = (x, y) => { const X = x / 62, Y = y / 62, i = Math.floor(X), j = Math.floor(Y), u = smooth(X - i), v = smooth(Y - j); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v - 0.5; };
+
+const SOFT = 40, erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x < 0 ? -y : y; };
+/** About how far (x, y) lies inside the water (negative: outside; at most 50 either way). The cells are blurred (SOFT), so straight banks stay on the grid and steps become bends; the rules go by the cells. */
+function inside(water, x, y, c = Math.floor(x / CELL), r = Math.floor(y / CELL)) {
+  const w = (v, at) => { const q = [-1, 0, 1, 2].map((e) => 0.5 + 0.5 * erf(((v + e) * CELL - at) / (SOFT * 1.41421))); return [q[0], q[1] - q[0], q[2] - q[1], q[3] - q[2], 1 - q[3]]; }, wx = w(c, x), wy = w(r, y); let sum = 0;
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (c + i >= 2 && r + j >= 2 && keyOf(c + i - 2, r + j - 2) in water) sum += wx[i] * wy[j]; // two cells each way: what neighbouring cells work out for the edge they share is the same
+  return (sum - 0.5) * SOFT * 2.5066;
+}
+/** Height of the ground (field units, 0 or below). */
+export const bedAt = (water, x, y, c, r) => { const d = inside(water, x, y, c, r); return d <= -8 ? 0 : -DEEP * smooth((d + 8 * wave(x, y) * smooth((d + 8) / 16)) / 44); };
+
+function waterMaterial() {
+  const m = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x8d8166, shininess: 120, transparent: true, depthWrite: false });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWT = WIND.t;
+    sh.vertexShader = 'attribute float aDeep; varying float vDeep; varying vec2 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDeep = aDeep; vWp = position.xz;');
+    sh.fragmentShader = `uniform float uWT; varying float vDeep; varying vec2 vWp;
+      float wh(vec2 p) { return sin(p.x * 4.3 + uWT * 0.9 + sin(p.y * 2.9 + uWT * 0.4) * 1.4) * 0.3 + sin(p.y * 7.1 - uWT * 1.1 + sin(p.x * 3.7) * 1.3) * 0.2 + sin((p.x + p.y) * 13.0 + uWT * 1.9 + sin(p.x * 6.0)) * 0.12 + sin((p.x * 0.7 - p.y) * 21.0 - uWT * 2.3 + sin(p.y * 9.0)) * 0.07; }\n` + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float d = clamp(vDeep / 30.0, 0.0, 1.0), w = wh(vWp);
+          vec3 c = mix(vec3(0.33, 0.46, 0.38), vec3(0.055, 0.17, 0.19), smoothstep(0.0, 1.0, d)); c *= 1.0 + 0.10 * w;
+          float line = smoothstep(0.55, 0.95, sin(vDeep * 0.9 - uWT * 1.3 + w * 1.6)) * smoothstep(7.0, 0.5, vDeep); // the water laps at the bank
+          diffuseColor.rgb = mix(c, vec3(0.78, 0.76, 0.66), 0.45 * line); diffuseColor.a = smoothstep(0.0, 9.0, vDeep) * (0.72 + 0.22 * d) + 0.25 * line * step(0.05, vDeep); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { float e = 0.03, h = wh(vWp); vec3 n = normalize(vec3((h - wh(vWp + vec2(e, 0.0))) * 1.5, 1.0, (h - wh(vWp + vec2(0.0, e))) * 1.5)); normal = normalize((viewMatrix * vec4(n, 0.0)).xyz); }`);
+  };
+  m.customProgramCacheKey = () => 'map-water';
+  return m;
+}
+
+const quadGeo = (pos, idx, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); for (const [n, a, s] of extra) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(idx); if (!g.attributes.normal) g.computeVertexNormals(); return g; };
+/** The ground and the water of a map: large flat strips where nothing is, a fine net at the banks. In world units round the corner (0, 0) of the map. */
+const nets = new Map();
+function landShape(map) {
+  const water = map.layers.water, cols = map.w / CELL, rows = map.h / CELL, P = [], C = [], I = [], WP = [], WD = [], WI = [], N = [];
+  const shade = (z, x, y, d) => { const t = smooth(-z / 14), wetK = smooth((d + 34) / 34), b = smooth(-z / DEEP); return [1 - 0.3 * wetK - 0.32 * b, 1 - 0.33 * wetK - 0.24 * b, 1 - 0.36 * wetK - 0.12 * b * t]; };
+  const net = (c, r, n) => {
+    const at = P.length / 3, wa = WP.length / 3; let mask = n; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) mask = mask * 2 + (c + i >= 0 && r + j >= 0 && keyOf(c + i, r + j) in water ? 1 : 0);
+    const side = (c === 0 ? 1 : 0) + (r === 0 ? 2 : 0) + (c === cols - 1 ? 4 : 0) + (r === rows - 1 ? 8 : 0), key = keyOf(c, r) + ':' + mask + ':' + side; let q = nets.get(key);
+    if (!q) { // the net of a cell only depends on the cells round it: while painting only the new ones are made
+      q = { P: [], C: [], N: [], W: [], D: [] };
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+        const x = (c + i / n) * CELL, y = (r + j / n) * CELL, edge = (x <= 0 || y <= 0 || x >= map.w || y >= map.h), z = n === 1 ? -DEEP : bedAt(water, x, y, c, r), e = 6, dx = n === 1 ? 0 : (bedAt(water, x + e, y, c, r) - z) / e, dy = n === 1 ? 0 : (bedAt(water, x, y + e, c, r) - z) / e, l = Math.hypot(dx, dy, 1);
+        q.P.push(x * WS, (edge ? 0 : z) * WS, y * WS); q.N.push(-dx / l, 1 / l, -dy / l); q.C.push(...shade(z, x, y, n === 1 ? CELL : inside(water, x, y, c, r))); q.W.push(x * WS, LEVEL * WS, y * WS); q.D.push(LEVEL - z);
+      }
+      if (nets.size > 60000) nets.clear(); nets.set(key, q);
+    }
+    for (const v of q.P) P.push(v); for (const v of q.C) C.push(v); for (const v of q.N) N.push(v); const isW = q.D.some((d) => d > 0); if (isW) { for (const v of q.W) WP.push(v); for (const v of q.D) WD.push(v); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = j * (n + 1) + i; for (const [L, a, on] of [[I, at, true], [WI, wa, isW]]) if (on) L.push(a + o, a + o + n + 1, a + o + 1, a + o + 1, a + o + n + 1, a + o + n + 2); }
+  };
+  const flat = (c0, c1, r) => { const at = P.length / 3; for (const [x, y] of [[c0, r], [c1, r], [c0, r + 1], [c1, r + 1]]) { P.push(x * CELL * WS, 0, y * CELL * WS); C.push(1, 1, 1); N.push(0, 1, 0); } I.push(at, at + 2, at + 1, at + 1, at + 2, at + 3); };
+  for (let r = 0; r < rows; r++) {
+    let from = -1;
+    for (let c = 0; c <= cols; c++) {
+      let near = 0, all = 1; if (c < cols) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const w = c + i >= 0 && r + j >= 0 && c + i < cols && r + j < rows && keyOf(c + i, r + j) in water; if (w) near = 1; else all = 0; }
+      if (c < cols && !near) { if (from < 0) from = c; continue; }
+      if (from >= 0) { flat(from, c, r); from = -1; }
+      if (c < cols) net(c, r, all ? 1 : SUB);
+    }
+  }
+  const uv = (a) => { const o = []; for (let i = 0; i < a.length; i += 3) o.push(a[i] / 16, a[i + 2] / 16); return o; };
+  return { land: quadGeo(P, I, [['color', C, 3], ['normal', N, 3], ['uv', uv(P), 2]]), water: WI.length ? quadGeo(WP, WI, [['aDeep', WD, 1]]) : null };
+}
+/** The cells of all bridges with their direction and their open sides. A bridge leads the way in which it meets more land. */
+export function bridgeCells(map) {
+  const B = map.layers.bridge, seen = new Set(), out = [], land = (k) => !(k in B) && !(k in map.layers.water);
+  for (const start of Object.keys(B).map(Number)) {
+    if (seen.has(start)) continue;
+    const group = [], todo = [start]; seen.add(start); let ends = [0, 0], c0 = 1e9, c1 = -1, r0 = 1e9, r1 = -1;
+    while (todo.length) { const k = todo.pop(), [c, r] = cellOf(k); group.push(k); c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (c + dc < 0 || r + dr < 0) continue; const q = keyOf(c + dc, r + dr); if (q in B) { if (!seen.has(q)) { seen.add(q); todo.push(q); } } else if (land(q)) ends[dr ? 1 : 0]++; } }
+    const v = ends[0] === ends[1] ? (r1 - r0 > c1 - c0 ? 1 : 0) : ends[1] > ends[0] ? 1 : 0;
+    for (const k of group) { const [c, r] = cellOf(k), no = (dc, dr) => c + dc < 0 || r + dr < 0 || !(keyOf(c + dc, r + dr) in B); out.push({ kind: B[k], c, r, v, open: v ? [no(0, -1), no(0, 1), no(1, 0), no(-1, 0)] : [no(-1, 0), no(1, 0), no(0, -1), no(0, 1)] }); }
+  }
+  return out;
+}
+
+/** The scene of one editor page. `map` is read when told so: sync('land' | 'items' | 'all'). */
+export function createMapScene(getMap) {
+  const root = new THREE.Group(), G = Object.fromEntries(['land', 'deck', 'road', 'solid', 'deco', 'marks'].map((n) => { const g = new THREE.Group(); root.add(g); return [n, g]; })), dirty = new Set(['land', 'items']);
+  const tile = sandTile(), ground = detailize(new THREE.MeshLambertMaterial({ map: tile, vertexColors: true }), 0.45, 2.0, 55, 14, 0.5), tickGround = hqGround(ground), outer = detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.45, 2.0, 55, 14, 0.5), tickOuter = hqGround(outer), wMat = waterMaterial();
+  const line = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), gridM = line(0x3a2a16, 0.2), edgeM = line(0xfff3d0, 0.75);
+  const fog = new THREE.Fog(DESERT.fog, 60, 400), bg = new THREE.Color(DESERT.fog); let sky = null, ctx = null, old = null, hq = false, look = '';
+  const solids = new Map(), deco = new Map(), moving = []; let town = null, townOf = null, cells = [], grid = null, rim = null, showGrid = true, ghost = null, ghostKey = '', plate = null, frames = [], hidden = -1;
+  const empty = (g, free) => { for (const o of [...g.children]) { g.remove(o); if (free) o.traverse((q) => q.geometry?.dispose()); } };
+  const place = (o, i) => { o.position.copy(f2w(i.x, i.y)); o.rotation.y = (-i.r * Math.PI) / 180; };
+
+  function land() {
+    const map = getMap(), origin = f2w(0, 0), s = landShape(map); empty(G.land, true); empty(G.deck, true); empty(G.road);
+    const add = (geo, m, y = 0) => { const o = new THREE.Mesh(geo, m); o.position.copy(origin); o.position.y = y; o.receiveShadow = true; G.land.add(o); return o; };
+    add(s.land, ground); if (s.water) { const w = add(s.water, wMat); w.renderOrder = 2; }
+    const W = map.w * WS, H = map.h * WS, F = 700; // the desert goes on round the map
+    for (const [x, z, w, h] of [[-F, -F, W + 2 * F, F], [-F, H, W + 2 * F, F], [-F, 0, F, H], [W, 0, F, H]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, 0, z, x + w, 0, z, x, 0, z + h, x + w, 0, z + h], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([x, z, x + w, z, x, z + h, x + w, z + h].map((v) => v / 16), 2)); g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals(); add(g, outer); }
+    const pts = [], seg = (a, b, c, d) => pts.push(a * WS, 0, b * WS, c * WS, 0, d * WS); for (let x = 0; x <= map.w; x += CELL) seg(x, 0, x, map.h); for (let y = 0; y <= map.h; y += CELL) seg(0, y, map.w, y);
+    const lines = (p, m, y) => { const o = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), m); o.position.copy(origin); o.position.y = y; o.renderOrder = 3; G.land.add(o); return o; };
+    grid = lines(pts, gridM, 0.012); grid.visible = showGrid; pts.length = 0; seg(0, 0, map.w, 0); seg(map.w, 0, map.w, map.h); seg(map.w, map.h, 0, map.h); seg(0, map.h, 0, 0); rim = lines(pts, edgeM, 0.02);
+    const kits = new Map(); // bridges in blocks of 1000, so that the camera skips what it does not see
+    for (const q of bridgeCells(map)) { const key = Math.floor(q.c / 10) + ',' + Math.floor(q.r / 10); if (!kits.has(key)) kits.set(key, makeWorldKit(S)); bridgeCell(kits.get(key), q.kind, ((q.c + 0.5) * CELL) / Q, ((q.r + 0.5) * CELL) / Q, q.v, q.open, (keyOf(q.c, q.r) in map.layers.water ? DEEP : 6) / Q); }
+    for (const k of kits.values()) { const o = new THREE.Mesh(k.done(), materials().one); o.position.copy(origin); o.castShadow = o.receiveShadow = true; G.deck.add(o); }
+    const paved = new Map(), P = map.layers.plaza, open = (c, r) => c < 0 || r < 0 || !(keyOf(c, r) in P); for (const key of Object.keys(P).map(Number)) { if (key in map.layers.water) continue; const [c, r] = cellOf(key), b = Math.floor(c / 10) + ',' + Math.floor(r / 10); if (!paved.has(b)) paved.set(b, makeWorldKit(S)); paveCell(paved.get(b), P[key], (c * CELL) / Q, (r * CELL) / Q, [open(c - 1, r), open(c + 1, r), open(c, r - 1), open(c, r + 1)], key * 31 + 7); }
+    for (const k of paved.values()) { const o = new THREE.Mesh(k.done(), materials().one); o.position.copy(origin); o.receiveShadow = true; G.deck.add(o); }
+    for (const q of roadRuns(map)) { const o = roadMesh(q.kind, q.len, q.v ? 0.42 : 0.3, q.n); o.position.copy(f2w(q.x, q.y)); if (q.v) o.rotation.y = -Math.PI / 2; G.road.add(o); }
+    const j = roadExtras(map); if (j.rects.length || j.stones.length) { const o = roadJoints(j.rects, j.stones); o.position.copy(origin); G.road.add(o); }
+    if (hq) hqBases(G.road, true);
+  }
+  function items() {
+    const map = getMap(), used = new Set(), per = new Map(), houses = map.items.filter((i) => ASSETS[i.a].col === 'house').map(houseOf); let h = 0;
+    moving.length = 0;
+    map.items.forEach((i, n) => {
+      const a = ASSETS[i.a];
+      if (a.col === 'house' || a.col === 'block') {
+        let near = [], key = [i.a, i.r % 180, i.s, i.fl, i.fac, i.team].join();
+        if (a.col === 'house') { const c = houses[h++]; near = houses.filter((o) => o !== c && Math.abs(o.x - c.x) < o.hw + c.hw + 12 && Math.abs(o.y - c.y) < o.hh + c.hh + 12); key += near.map((o) => [o.x - c.x, o.y - c.y, o.hw, o.hh, o.fl].join()).join('|'); }
+        else key += ',' + i.r;
+        let e = [...(solids.get(key) ?? [])].find((q) => !used.has(q));
+        if (!e) { // the thing itself is only made anew when it differs from everything that already stands
+          e = a.col === 'house' ? { o: houseMesh({ ...houseOf(i) }, near) } : siteMesh(i.a, i.fac, i.team, look); e.o ??= e.root; e.key = key; G.solid.add(e.o); (solids.get(key) ?? solids.set(key, new Set()).get(key)).add(e);
+          if (hq && a.col === 'block') hqBases(e.o, true);
+        }
+        used.add(e); e.n = n; e.o.position.copy(f2w(i.x, i.y)); e.o.visible = n !== hidden; if (a.col === 'block') { e.o.rotation.y = (-i.r * Math.PI) / 180; moving.push(e); }
+      } else { const key = i.a + ':' + (i.s % VARIANTS); (per.get(key) ?? per.set(key, []).get(key)).push([i, n]); }
+    });
+    for (const [key, set] of solids) { for (const e of set) if (!used.has(e)) { G.solid.remove(e.o); e.o.traverse((q) => q.geometry?.dispose()); set.delete(e); } if (!set.size) solids.delete(key); }
+    for (const [key, list] of per) {
+      let d = deco.get(key); const [id, v] = key.split(':');
+      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m); d.m.dispose(); } const m = new THREE.InstancedMesh(shapeOf(id, +v), materials().many, Math.max(8, list.length * 2)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.deco.add(m); deco.set(key, (d = { m })); }
+      d.list = list; d.m.count = list.length; list.forEach((q, n) => matrix(d, n, 1));
+    }
+    for (const [key, d] of deco) if (!per.has(key)) { G.deco.remove(d.m); d.m.dispose(); deco.delete(key); }
+    cells = [];
+  }
+  const M4 = new THREE.Matrix4(), T = new THREE.Vector3(), R4 = new THREE.Quaternion(), Z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  function matrix(d, n, flat) { const [i, item] = d.list[n], k = item === hidden ? 0 : 1; T.copy(f2w(i.x, i.y)); R4.setFromAxisAngle(UP, (-i.r * Math.PI) / 180); Z.set(k, k * flat, k); d.m.setMatrixAt(n, M4.compose(T, R4, Z)); d.m.instanceMatrix.needsUpdate = true; }
+
+  /** While a fight runs the houses belong to the town picture of the game (city3d.js): flags, fire, collapse. */
+  function fight(st) {
+    if (st.city && townOf !== st.city) {
+      peace(); townOf = st.city; const by = new Map(); for (const set of solids.values()) for (const e of set) by.set(e.n, e);
+      if (st.city.some((c) => !c.stall)) { town = buildCity(st.city, { made: (c) => { const e = by.get(c.item); e.lent = true; return e.o; } }); ctx.ZG.add(town.root); }
+      cells = st.city.filter((c) => c.low && !c.water && c.item !== undefined);
+    }
+    const flat = st.dc ?? {}, deco0 = st.city?.deco ?? [], gone = new Set(); for (const id in flat) gone.add(deco0[id]?.item); for (const c of cells) if (c.dead) gone.add(c.item); for (const c of cells) if (!c.dead) gone.delete(c.item); // a market falls with its last stall
+    if (gone.size !== flatN) { flatN = gone.size; for (const d of deco.values()) d.list.forEach((q, n) => matrix(d, n, gone.has(q[1]) ? SOFT_CRUSH : 1)); }
+    if (town) { town.sync(null); town.flags(st.hz, st.hk, st.ME, performance.now(), current); town.update(st.ctick || 0); }
+  }
+  let flatN = 0;
+  function peace() { // the houses come back; those that fell are made anew
+    if (townOf?.some((c) => c.dead && !c.stall)) for (const [key, set] of solids) for (const e of [...set]) if (e.lent) { set.delete(e); if (!set.size) solids.delete(key); }
+    if (town) { ctx?.ZG.remove(town.root); town.dispose(); town = null; for (const set of solids.values()) for (const e of set) if (e.lent) { e.lent = false; e.o.visible = true; G.solid.add(e.o); } }
+    townOf = null; cells = []; if (flatN) flatN = 0; dirty.add('items');
+  }
+
+  const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), spot = new THREE.Vector3(), aim = (cx, cy) => { const r = ctx.canvas.getBoundingClientRect(); ray.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: 1 - ((cy - r.top) / r.height) * 2 }, ctx.camera); };
+  const plateM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, depthTest: false });
+  const api = {
+    root, sync(what = 'all') { if (what !== 'items') dirty.add('land'); if (what !== 'land') dirty.add('items'); },
+    grid(on) { showGrid = on; if (grid) grid.visible = on; }, peace,
+    /** An item that is being carried: it is not drawn at its old place. */
+    hide(n) { if (n !== hidden) { hidden = n; dirty.add('items'); } },
+    /** What the tool would place: the thing itself (item) and a plate on its footprint, or a plate on cells. bad: it cannot stand there. */
+    ghost(item, rects, bad) {
+      const key = item ? [item.a, item.s, item.fl, item.fac, item.team, item.r].join() : '';
+      if (key !== ghostKey) { if (ghost) { G.marks.remove(ghost); if (!ghost.userData.kept) ghost.traverse((o) => o.geometry?.dispose()); ghost = null; } ghostKey = key; if (item) { const a = ASSETS[item.a]; if (a.col === 'house') ghost = houseMesh(houseOf(item)); else if (a.col === 'block') { ghost = siteMesh(item.a, item.fac, item.team, look).root; if (hq) hqBases(ghost, true); } else { ghost = new THREE.Mesh(shapeOf(item.a, item.s % VARIANTS), materials().one); ghost.userData.kept = true; } G.marks.add(ghost); } }
+      if (ghost) { place(ghost, item); if (ASSETS[item.a].col === 'house') ghost.rotation.y = 0; }
+      const n = rects?.length ?? 0; if (!plate) { plate = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), plateM, 64); plate.frustumCulled = false; plate.renderOrder = 5; G.marks.add(plate); }
+      plate.count = Math.min(64, n); for (let i = 0; i < plate.count; i++) { const [x, y, hw, hh] = rects[i]; T.copy(f2w(x, y, 1.5)); Z.set(2 * hw * WS, 1, 2 * hh * WS); plate.setMatrixAt(i, M4.compose(T, R4.identity(), Z)); } plate.instanceMatrix.needsUpdate = true;
+      plateM.color.set(bad ? '#e0402c' : '#ffd23f');
+    },
+    /** Frames round what is chosen: [x, y, half width, half height]. */
+    chosen(list) {
+      for (const f of frames) { G.marks.remove(f); f.geometry.dispose(); } frames = list.map(([x, y, hw, hh]) => { const o = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => f2w(x + i * hw, y + j * hh, 2))), edgeM); o.renderOrder = 6; G.marks.add(o); return o; });
+    },
+    /** The point of the field under the pointer, or null. */
+    at(cx, cy) { if (!ctx) return null; aim(cx, cy); return ray.ray.intersectPlane(floor, spot) ? ctx.toField(spot) : null; },
+    /** The house or building under the pointer: number of its item, or -1. */
+    solidAt(cx, cy) { if (!ctx) return -1; aim(cx, cy); let best = -1, bd = 1e9; for (const set of solids.values()) for (const e of set) { const h = ray.intersectObject(e.o, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = e.n; } } return best; },
+    attach(c) {
+      ctx = c; old = { fog: c.scene.fog, bg: c.scene.background }; sky ??= buildSky(); c.scene.fog = fog; c.scene.background = bg; c.scene.add(sky); c.ZG.add(root); dirty.add('land').add('items');
+    },
+    detach() { peace(); ctx.ZG.remove(root); ctx.scene.remove(sky); ctx.scene.fog = old.fog; ctx.scene.background = old.bg; ctx = null; },
+    /** Before each picture. st: the state render3d.js draws (st.run: a fight is on). */
+    frame(st, now) {
+      const k = [current.own, current.enemy].join(); if (k !== look) { look = k; if (solids.size) { forgetSites(); dirty.add('items'); } }
+      const h = hqReady(); if (h !== hq) { hq = h; for (const e of moving) hqBases(e.o, hq); hqBases(G.road, hq); if (ghost) hqBases(ghost, hq); }
+      tickWind(); tickGround(); tickOuter(); DETAIL.on.value = PERF.on ? 0 : 1;
+      if (dirty.has('land')) land(); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
+      if (st.running) fight(st); else if (townOf) peace();
+      for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
+      G.marks.visible = !st.running; sky.position.copy(ctx.camera.position).setY(0); const d = ctx.dist(); fog.near = d * 1.6 + 25; fog.far = d * 6 + 260;
+    },
+    dispose() { empty(G.land, true); empty(G.deck, true); for (const d of deco.values()) d.m.dispose(); if (sky) { sky.geometry.dispose(); sky.material.map?.dispose(); sky.material.dispose(); } tile.dispose(); },
+  };
+  return api;
+}
+export { footOf, wet, rng };

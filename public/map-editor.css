@@ -1,0 +1,61 @@
+/* map editor (map-editor.js): palette on the left, the map behind it, test fight below */
+#mapedit{position:fixed;inset:0;z-index:95;touch-action:none;outline:0;color:#e6eef4;font:14px/1.35 Bahnschrift,'Segoe UI',system-ui,sans-serif;user-select:none;cursor:default;--me-w:356px}
+#mapedit [hidden]{display:none!important}
+#mapedit button{font:inherit;color:inherit;cursor:pointer;background:#10161ccc;border:1px solid #ffffff3a;border-radius:4px;padding:6px 11px;min-height:0;letter-spacing:0;text-transform:none}
+#mapedit button:hover:not(:disabled),#mapedit button:focus-visible{border-color:#fff;outline:0}
+#mapedit button:disabled{opacity:.4;cursor:default}
+#mapedit button[aria-pressed=true]{background:#ffcc5533;border-color:#ffcc55;color:#ffe9b8}
+#mapedit input{font:inherit;color:#fff;background:#0a1015;border:1px solid #ffffff3a;border-radius:4px;padding:6px 8px;min-width:0;user-select:text}
+#mapedit input:focus{border-color:#ffcc55;outline:0}
+#mapedit input:disabled{opacity:.5}
+#mapedit .me-top,#mapedit .me-bar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:0 14px;background:#0f151be8}
+#mapedit .me-top{top:0;height:54px;border-bottom:1px solid #ffffff22}
+#mapedit .me-top h2{margin:0 10px 0 0;font-size:20px;letter-spacing:.05em;font-weight:600;color:#fff;white-space:nowrap}
+#mapedit .me-top label{display:flex;align-items:center;gap:6px;color:#a9bac7}
+#mapedit .me-name{width:190px}
+#mapedit .me-w,#mapedit .me-h{width:82px;font-variant-numeric:tabular-nums}
+#mapedit .me-g{display:flex;gap:6px;margin-left:8px}
+#mapedit .me-top .me-hot{border-color:#ffcc55aa;color:#ffe3a0}
+#mapedit .me-x{margin-left:auto}
+#mapedit .me-p{position:absolute;left:0;top:55px;bottom:55px;width:var(--me-w);box-sizing:border-box;display:flex;flex-direction:column;background:#0f151be8;border-right:1px solid #ffffff22;touch-action:auto}
+#mapedit .me-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 10px 0}
+#mapedit .me-tabs button{padding:6px 2px;font-size:12px;min-width:0;letter-spacing:-.01em}
+#mapedit .me-o{padding:10px;border-bottom:1px solid #ffffff1f}
+#mapedit .me-r{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#mapedit .me-r+.me-r{margin-top:7px}
+#mapedit .me-r>span{min-width:74px;color:#a9bac7}
+#mapedit .me-r button[data-opt]{padding:5px 10px}
+#mapedit .me-r button[data-opt=team][aria-pressed=true]{background:color-mix(in srgb,var(--c) 38%,#10161c);border-color:var(--c);color:#fff}
+#mapedit .me-f button{width:44px;height:38px;padding:3px!important;display:flex;align-items:center;justify-content:center}
+#mapedit .me-f svg{width:28px;height:28px}
+#mapedit .me-s{flex:1;overflow-y:auto;padding:10px;scrollbar-width:thin;scrollbar-color:#ffffff44 transparent}
+#mapedit .me-t{margin:0 0 10px;color:#a9bac7}
+#mapedit .me-l{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#mapedit .me-l+.me-l{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff1a}
+#mapedit .me-k{position:relative;height:92px;padding:0;background:#1a232c;overflow:hidden}
+#mapedit .me-k i{position:absolute;inset:0 0 16px;background:center/contain no-repeat}
+#mapedit .me-k span{position:absolute;left:0;right:0;bottom:0;padding:9px 3px 4px;text-align:center;font-size:11px;letter-spacing:-.01em;line-height:1.05;hyphens:auto;overflow-wrap:break-word;background:linear-gradient(transparent,#0a1015e0 45%);color:#fff}
+#mapedit .me-bar{bottom:0;height:54px;border-top:1px solid #ffffff22}
+#mapedit .me-go{min-width:118px;font-size:16px;border-color:#ffcc55aa;color:#ffe3a0}
+#mapedit .me-hint{margin-left:auto;color:#93a5b3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mapedit.me-on .me-hint{visibility:hidden}
+#mapedit .me-note{position:absolute;left:calc(50% + var(--me-w)/2);bottom:74px;transform:translateX(-50%);padding:9px 16px;background:#0f151bf2;border:1px solid #ffcc55aa;border-radius:4px;color:#ffe9b8;pointer-events:none}
+#mapedit .me-res,#mapedit .me-box{position:absolute;background:#0f151bf2;border:1px solid #ffffff33;border-radius:4px;padding:14px 18px;touch-action:auto}
+#mapedit .me-res{right:14px;top:68px;max-height:calc(100vh - 160px);overflow-y:auto;width:min(420px,calc(100vw - var(--me-w) - 60px));box-sizing:border-box;animation:st-fade .2s ease-out}
+#mapedit h3{margin:0;font-size:20px;font-weight:600;color:#fff}
+#mapedit .me-res p{margin:2px 0 10px;color:#a9bac7}
+#mapedit table{width:100%;border-collapse:collapse;border-top:3px solid var(--c);margin-top:10px;font-variant-numeric:tabular-nums}
+#mapedit th{font-weight:400;font-size:12px;color:#a9bac7;padding:4px 0}
+#mapedit td{padding:3px 0;border-top:1px solid #ffffff17}
+#mapedit :is(th,td):not(:first-child){text-align:right;padding-left:10px}
+#mapedit th:first-child{text-align:left}
+#mapedit .me-box{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);box-sizing:border-box}
+#mapedit .me-ls{max-height:46vh;overflow-y:auto;margin:12px 0}
+#mapedit .me-ls p{color:#a9bac7;margin:0}
+#mapedit .me-ls div{display:flex;gap:6px;margin-bottom:6px}
+#mapedit .me-ls [data-open]{flex:1;display:flex;justify-content:space-between;align-items:baseline;gap:10px;text-align:left;min-width:0}
+#mapedit .me-ls b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mapedit .me-ls small{color:#a9bac7;white-space:nowrap}
+body.stage:has(#mapedit) #units{visibility:hidden}
+@media (max-width:1180px){#mapedit .me-hint{display:none}#mapedit .me-top h2{display:none}#mapedit .me-name{width:130px}}
+@media (max-width:900px){#mapedit{--me-w:210px}#mapedit .me-l{grid-template-columns:repeat(2,1fr)}#mapedit .me-tabs{grid-template-columns:repeat(3,1fr)}#mapedit .me-top{overflow-x:auto}}

@@ -239,9 +239,9 @@ export function createCardModel(opts = {}) {
       return true;
     },
     /** A still picture of a card's model (transparent PNG data URL) for the card face; '' when the card has no model. */
-    portrait(key, fac = null, level = 1) {
+    portrait(key, fac = null, level = 1) { // key: a card, or a thing of its own: { o: object, fit, turn } (the palette of map-editor.js)
       artFac = fac;
-      const x = EXTRA[key]?.(), m = x ? { k: '' } : modelOf(key);
+      const x = typeof key === 'object' ? key : EXTRA[key]?.(), m = x ? { k: '' } : modelOf(key);
       if (!m) return '';
       const o = x ? { group: x.o, men: [] } : cardUnit(m, 0.75, fac, level), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
       one.add(new THREE.HemisphereLight('#fff1d6', '#4a3418', 1.6));

@@ -313,3 +313,7 @@ body #svEnd .sv-foot .sv-b.main:hover:not(:disabled){background:linear-gradient(
 body #svEnd .sv-foot .sv-b.main:focus-visible{outline-color:#1a1206}
 body #svEnd .sc-bt.on{background:rgba(227,190,110,.16);box-shadow:inset 0 -2px var(--sv-ac)}
 @media (max-width:640px){body #svEnd .sv-ehead{justify-content:flex-start;gap:0 10px;padding-left:12px}body #svEnd .sv-ehead h1{font-size:22px}body #svEnd .sv-ehead .sv-sub{padding-left:10px;font-size:13px}}
+/* the trial of probe.js: what decided the match, above the points */
+body #svEnd .sv-says{margin:0 0 12px;text-align:center;color:var(--sv-tx)}
+body #svEnd .sv-says p{margin:0;font-size:16px;line-height:24px}
+body #svEnd .sv-says p.first{font-size:21px;line-height:30px;font-weight:700}

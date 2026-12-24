@@ -125,7 +125,7 @@ export function detailize(m, s1 = 0.5, s2 = 2.2, d1 = 60, d2 = 16, amt = 0.7) {
   return m;
 }
 
-function sandTile() { // sand texture of the wide plain, repeated: grain, soft patches and a few ripples, edges drawn shifted so the tiles meet
+export function sandTile() { // sand texture of the wide plain, repeated: grain, soft patches and a few ripples, edges drawn shifted so the tiles meet
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d'), rnd = seeded(5), R = (a, b) => a + rnd() * (b - a);
   g.fillStyle = '#c9b087'; g.fillRect(0, 0, 512, 512);

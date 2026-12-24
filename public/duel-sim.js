@@ -115,7 +115,7 @@ function tactician(f) {
         const hit = (q, x, y) => { const d = near(q, x, y); return k === 'nuke' ? d <= NUKE.r || (q.u.hp <= NUKE.wave.dmg && d <= NUKE.wave.r) : d <= (k === 'emp' ? EMP.r : STRIKE.r); };
         let top = -Infinity;
         for (let i = 0; i < E.length; i += step) for (const off of k === 'nuke' ? [0, 800, 1800, 3000, 4000] : [0]) {
-          const x = Math.max(0, Math.min(RT.w, E[i].x + fwd * off)), y = E[i].y; let v = 0;
+          const x = Math.max(0, Math.min(b.w, E[i].x + fwd * off)), y = E[i].y; let v = 0;
           for (const q of E) if (hit(q, x, y)) v += cost(q.u); for (const q of own) if (hit(q, x, y)) v -= cost(q.u);
           if (v > top) { top = v; a = { type: k, x: Math.round(x), y: Math.round(y) }; }
         }
@@ -140,7 +140,7 @@ export function duelStep(f, ev = []) {
   if (f.over || b.tick % 6) return;
   const on = [0, 0], left = [0, 0], all = [0, 0];
   for (const m of f.men) { all[m.side] += m.cost; if (!m.u.dead) left[m.side] += m.cost * Math.max(0, m.u.hp / m.u.mh); if (!out(m.u)) on[m.side]++; }
-  const time = b.tick >= DUEL.limit * 60 || b.over;
+  const time = (b.tick >= DUEL.limit * 60 && !f.sand) || b.over; // sand: a map of the editor runs until one side is gone
   const teamOf = (i) => (f.swap ? 1 - i : i), bare = [0, 1].map((i) => !f.men.some((m) => m.side === i)); // bare: a side that only calls in strikes
   const goes = [0, 1].map((i) => on[i] > 0 || inAir(b, teamOf(i)) || (bare[i] && Object.keys(f.tac[teamOf(i)].left).length > 0));
   if (goes[0] && goes[1] && on[0] + on[1] > 0 && !time) return;

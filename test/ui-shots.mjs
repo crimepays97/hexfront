@@ -35,8 +35,8 @@ await p.waitForSelector("#start", { timeout: 30000 });
 await css();
 await p.waitForTimeout(1500);
 await shot("01-start");
-await step("start-hover", async () => { await p.hover('#start [data-mode="match"]'); await p.waitForTimeout(300); await shot("02-start-hover"); });
-await step("start-focus", async () => { await p.click('#start [data-drop="bot"]'); await p.focus('#start [data-level="medium"]'); await p.hover("#start .mb-brand"); await p.waitForTimeout(300); const c = await around(["#start .mb"]); await shot("03-start-karten", c); });
+await step("start-hover", async () => { await p.hover('#start [data-go="match"]'); await p.waitForTimeout(300); await shot("02-start-hover"); });
+await step("start-focus", async () => { await p.click('#start [data-go="bot"]'); await p.click('#start [data-game="classic"]'); await p.focus('#start [data-level="medium"]'); await p.hover("#start .st-rkb h2"); await p.waitForTimeout(300); const c = await around(["#start .st-rkb"]); await shot("03-start-karten", c); });
 
 await p.click('#start [data-level="easy"]');
 await p.waitForSelector("#hotbar .hb-card", { timeout: 60000 });

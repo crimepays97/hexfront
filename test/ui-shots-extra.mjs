@@ -36,7 +36,7 @@ const js = (p, sel, i = 0) => p.evaluate(([s, i]) => document.querySelectorAll(s
 
 if (ONLY.includes("wait")) await step("wait", async () => {
   const p = await open();
-  await p.click('#start [data-mode="match"]'); await p.click('.st-rk [data-mode="invite"]');
+  await p.click('#start [data-go="match"]'); await p.click('#start [data-game="classic"]'); await p.click('.st-rk [data-mode="invite"]');
   await p.waitForTimeout(4000);
   await shot(p, "40-warten");
   await p.context().close();
@@ -50,7 +50,7 @@ if (ONLY.includes("tut")) await step("tut", async () => {
 });
 if (ONLY.includes("match") || ONLY.includes("end")) {
   const p = await open();
-  await p.click('#start [data-drop="bot"]'); await p.click('#start [data-level="easy"]');
+  await p.click('#start [data-go="bot"]'); await p.click('#start [data-game="classic"]'); await p.click('#start [data-level="easy"]');
   await p.waitForSelector("#hotbar .hb-card", { timeout: 60000 });
   if (CSS) await p.addStyleTag({ content: CSS });
   await p.waitForTimeout(7000);
