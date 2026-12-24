@@ -29,6 +29,7 @@ import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
 import { createFinale } from './finale3d.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
+import { quickMatrices } from './quick-matrices.js';
 import { buildCity, paintTown } from './city3d.js';
 import { MAP, roofLift, wallTop } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
 import { TERRA_LOOK, mkbgTerra, paintGroundTerra, paintTownTerra, buildTerra } from './world-terra.js';
@@ -167,7 +168,7 @@ export function createRenderer(cv) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x1c150c); // warm dark like the page behind it: no blue flash before the first picture
   let shadowTick = 0;
-  const scene = new THREE.Scene();
+  const scene = new THREE.Scene(); quickMatrices(scene); // hidden and unmoved parts cost no matrix work
   scene.fog = new THREE.Fog(0x010204, 70, 150);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 1500);
   const HG = new THREE.Group(); // everything that belongs to the field turns as one; room and light stay fixed
@@ -1210,7 +1211,7 @@ export function createRenderer(cv) {
   const room = createRoom({ scene, sun, hemi, ZG, dyn, camera, K, hide: () => [ground, basesG, desert?.field, desert?.env, cityG?.root, yardG, ...crews] }); let roomSt = null;
   function roomLook() { for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
-    HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
+    HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateWorldMatrix(true, false); ZG.updateWorldMatrix(false, false); // only these two: the parts below them follow when the picture is drawn
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
     const ez = (f) => 1 - Math.pow(1 - f, fdt * 60); // frame-rate independent easing: a slow frame rate must not stall the camera
     if (Math.abs(cam.yawT) > Math.PI * 4) { const s = Math.PI * 2 * Math.round(cam.yawT / (Math.PI * 2)); cam.yawT -= s; cam.yaw -= s; } // keep the numbers small, the turn is endless
@@ -1590,7 +1591,7 @@ export function createRenderer(cv) {
   { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = () => { debris.clear(); deaths.clear(); };
   R.dies = (kind) => !!DEATHS[kind]; // this vehicle has a destruction of its own (death-fx.js)
-  window.__hf3d = { craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)), lodVeh: (v) => (v === undefined ? LOD_VEH_PX : (LOD_VEH_PX = v)) }; // measuring hook for tests and the camera tools
+  window.__hf3d = { composer, craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)), lodVeh: (v) => (v === undefined ? LOD_VEH_PX : (LOD_VEH_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }

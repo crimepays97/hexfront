@@ -22,7 +22,6 @@ export function walkers(at, height) {
   const holder = new THREE.Group(), mid = new THREE.Vector3(), size = new THREE.Vector3();
   let seen = true;
   at.add(holder);
-  holder.updateMatrixWorld = function (force) { if (this.visible) THREE.Group.prototype.updateMatrixWorld.call(this, force); }; // hidden: no work on their joints either
   const shown = () => {
     const { cam, h, px } = LIFE_VIEW;
     if (PERF.on) seen = false;

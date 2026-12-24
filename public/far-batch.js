@@ -99,7 +99,7 @@ export function createFarBatch(scene) {
     for (const e of list) {
       const f = e.dyn.fmesh; if (!f || e.fm) continue;
       const b = sol.get(f.geometry.uuid + f.material.uuid + (f.castShadow ? 's' : '')), g = e.group;
-      g.updateMatrix(); _w.multiplyMatrices(g.parent.matrixWorld, g.matrix); _w.multiply(f.matrix); // (his host is the unit group itself)
+      g.updateMatrix(); f.updateMatrix(); _w.multiplyMatrices(g.parent.matrixWorld, g.matrix); _w.multiply(f.matrix); // (his host is the unit group itself)
       _w.toArray(b.mesh.instanceMatrix.array, (b.w++) * 16);
       if (!e.solOn) { e.solOn = true; f.visible = false; } else if (f.visible) f.visible = false; // fmesh can be rebuilt by the model: keep it hidden
       now.add(e);

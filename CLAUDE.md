@@ -437,6 +437,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Nur Bewegtes und Sichtbares wird gerechnet (Bene 24.12.2026, V676)
+
+- `quick-matrices.js` gibt der Szene einen eigenen Durchlauf für die Positionen (`matrixWorld`): Teile unter einer versteckten Gruppe und versteckte Einzelteile werden ausgelassen und beim Auftauchen nachgeholt, unbewegte nur verglichen. Die Zahlen aller gezeichneten Teile sind exakt die von three.js.
+- **Regel für neuen Code:** Von versteckten Teilen `matrix`/`matrixWorld` nie direkt lesen, sondern mit `getWorldPosition`, `localToWorld` oder nach `updateWorldMatrix(true, false)`. Nie `updateMatrixWorld(true)` auf eine große Gruppe in jedem Bild (stand in `place()` und kostete einen zweiten vollen Durchlauf). `matrixWorldAutoUpdate = false` allein spart in three r170 nichts, erst zusammen mit `visible = false`.
+- Prüfen: `node test/matrix-check.mjs` bei laufendem Dev-Server; `?slowmat=1` schaltet zum Vergleich auf three.js zurück. Gemessen mit 400 Einheiten: 13 % (nah) und 17 % (ganzes Feld) weniger Zeit je Bild.
+
 ## Forschungsbäume aller Fraktionen nach dem Vorbild Nunca Voltar, Pax Mafiosa (Bene 24.12.2026, V672; gilt vor älteren Angaben)
 
 - **Jeder Baum sieht gleich aus:** Stufe I sind Kurz-Kästchen (`SYMBOL_CARDS`, `SYMBOL_PICS`, `SYMBOL_TITLE` und `symbolStats` in `research-view.js`; Zahlen aus den Spielwerten), Farbe der Fraktion als `--rc` (La Familia pink `#ff4fa3`), Bild je Spalte `textures/research/<fraktion><zweig>.jpg` (Nunca Voltar: `<zweig>.jpg`), je Entscheidung `fork-<forschung>.jpg`. **Eine neue Forschung braucht eine Zeile in `SYMBOL_CARDS` und `symbolStats`** (Test `test/research-symbols.test.ts`).

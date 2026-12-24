@@ -116,7 +116,7 @@ export function createSimView(kit) {
       grid ??= makeGrid(); tint(); const list = collect();
       const bg = scene.background, fog = scene.fog, mwa = scene.matrixWorldAutoUpdate;
       if (reveal < 1) scene.matrixWorldAutoUpdate = false; // the picture under the wipe was just drawn: the matrices are up to date
-      scene.background = BG; scene.fog = null; grid.visible = true;
+      scene.background = BG; scene.fog = null; grid.visible = true; grid.updateMatrixWorld(true); // hidden until now (quick-matrices.js)
       // the flash lights of shots and explosions (orange point lights, up to 220 strong) wash the matte grey model out to white for a moment at every shot of the replay: off while the model is drawn
       // (intensity 0, not `visible`: switching a light off would make three compile every shader again)
       const fl = kit.flashLights ? kit.flashLights() : [], fi = fl.map((l) => l.intensity); for (const l of fl) l.intensity = 0;
