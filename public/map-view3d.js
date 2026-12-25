@@ -17,7 +17,7 @@ import { PERF } from './perf.js';
 import { current } from './colors.js';
 import { ASSETS, footOf } from './map-assets.js';
 import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras } from './map-data.js';
-import { VARIANTS, materials, shapeOf, houseMesh, siteMesh, forgetSites, roadMesh, roadJoints, bridgeCell, paveCell } from './map-models.js';
+import { lookOf, materials, shapeOf, houseMesh, siteMesh, forgetSites, roadMesh, roadJoints, bridgeCell, paveCell, dressing, wholeItem } from './map-models.js';
 
 const DEEP = 46, LEVEL = -15, SUB = 6, S = Q * WS; // depth of the bed, height of the water (field units), pieces of a shore cell
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -133,16 +133,17 @@ export function createMapScene(getMap) {
     map.items.forEach((i, n) => {
       const a = ASSETS[i.a];
       if (a.col === 'house' || a.col === 'block') {
-        let near = [], key = [i.a, i.r % 180, i.s, i.fl, i.fac, i.team].join();
-        if (a.col === 'house') { const c = houses[h++]; near = houses.filter((o) => o !== c && Math.abs(o.x - c.x) < o.hw + c.hw + 12 && Math.abs(o.y - c.y) < o.hh + c.hh + 12); key += near.map((o) => [o.x - c.x, o.y - c.y, o.hw, o.hh, o.fl].join()).join('|'); }
+        let near = [], key = [i.a, a.model ? i.r : i.r % 180, i.s, i.fl, i.fac, i.team].join(), c = null;
+        if (a.col === 'house') { c = houses[h++]; near = houses.filter((o) => o !== c && Math.abs(o.x - c.x) < o.hw + c.hw + 12 && Math.abs(o.y - c.y) < o.hh + c.hh + 12); key += near.map((o) => [o.x - c.x, o.y - c.y, o.hw, o.hh, o.fl].join()).join('|'); }
         else key += ',' + i.r;
         let e = [...(solids.get(key) ?? [])].find((q) => !used.has(q));
         if (!e) { // the thing itself is only made anew when it differs from everything that already stands
           e = a.col === 'house' ? { o: houseMesh({ ...houseOf(i) }, near) } : siteMesh(i.a, i.fac, i.team, look); e.o ??= e.root; e.key = key; G.solid.add(e.o); (solids.get(key) ?? solids.set(key, new Set()).get(key)).add(e);
           if (hq && a.col === 'block') hqBases(e.o, true);
         }
-        used.add(e); e.n = n; e.o.position.copy(f2w(i.x, i.y)); e.o.visible = n !== hidden; if (a.col === 'block') { e.o.rotation.y = (-i.r * Math.PI) / 180; moving.push(e); }
-      } else { const key = i.a + ':' + (i.s % VARIANTS); (per.get(key) ?? per.set(key, []).get(key)).push([i, n]); }
+        used.add(e); e.n = n; e.o.position.copy(c ? f2w(c.x, c.y) : f2w(i.x, i.y)); e.o.visible = n !== hidden; if (a.col === 'block') { e.o.rotation.y = (-i.r * Math.PI) / 180; moving.push(e); }
+      } else { const key = i.a + ':' + lookOf(i.a, i.s); (per.get(key) ?? per.set(key, []).get(key)).push([i, n]); }
+      if (a.body || a.with) for (const p of dressing(i)) { const key = p.id + ':' + lookOf(p.id, p.s); (per.get(key) ?? per.set(key, []).get(key)).push([p, n, p.part]); } // its yard and what stands there
     });
     for (const [key, set] of solids) { for (const e of set) if (!used.has(e)) { G.solid.remove(e.o); e.o.traverse((q) => q.geometry?.dispose()); set.delete(e); } if (!set.size) solids.delete(key); }
     for (const [key, list] of per) {
@@ -163,8 +164,8 @@ export function createMapScene(getMap) {
       if (st.city.some((c) => !c.stall)) { town = buildCity(st.city, { made: (c) => { const e = by.get(c.item); e.lent = true; return e.o; } }); ctx.ZG.add(town.root); }
       cells = st.city.filter((c) => c.low && !c.water && c.item !== undefined);
     }
-    const flat = st.dc ?? {}, deco0 = st.city?.deco ?? [], gone = new Set(); for (const id in flat) gone.add(deco0[id]?.item); for (const c of cells) if (c.dead) gone.add(c.item); for (const c of cells) if (!c.dead) gone.delete(c.item); // a market falls with its last stall
-    if (gone.size !== flatN) { flatN = gone.size; for (const d of deco.values()) d.list.forEach((q, n) => matrix(d, n, gone.has(q[1]) ? SOFT_CRUSH : 1)); }
+    const flat = st.dc ?? {}, deco0 = st.city?.deco ?? [], gone = new Set(), name = (item, part) => (part === undefined ? item : item + ':' + part); for (const id in flat) gone.add(name(deco0[id]?.item, deco0[id]?.part)); for (const c of cells) if (c.dead) gone.add(c.item); for (const c of cells) if (!c.dead) gone.delete(c.item); // a market falls with its last stall
+    if (gone.size !== flatN) { flatN = gone.size; for (const d of deco.values()) d.list.forEach((q, n) => matrix(d, n, gone.has(name(q[1], q[2])) ? SOFT_CRUSH : 1)); }
     if (town) { town.sync(null); town.flags(st.hz, st.hk, st.ME, performance.now(), current); town.update(st.ctick || 0); }
   }
   let flatN = 0;
@@ -184,8 +185,8 @@ export function createMapScene(getMap) {
     /** What the tool would place: the thing itself (item) and a plate on its footprint, or a plate on cells. bad: it cannot stand there. */
     ghost(item, rects, bad) {
       const key = item ? [item.a, item.s, item.fl, item.fac, item.team, item.r].join() : '';
-      if (key !== ghostKey) { if (ghost) { G.marks.remove(ghost); if (!ghost.userData.kept) ghost.traverse((o) => o.geometry?.dispose()); ghost = null; } ghostKey = key; if (item) { const a = ASSETS[item.a]; if (a.col === 'house') ghost = houseMesh(houseOf(item)); else if (a.col === 'block') { ghost = siteMesh(item.a, item.fac, item.team, look).root; if (hq) hqBases(ghost, true); } else { ghost = new THREE.Mesh(shapeOf(item.a, item.s % VARIANTS), materials().one); ghost.userData.kept = true; } G.marks.add(ghost); } }
-      if (ghost) { place(ghost, item); if (ASSETS[item.a].col === 'house') ghost.rotation.y = 0; }
+      if (key !== ghostKey) { if (ghost) { G.marks.remove(ghost); ghost.traverse((o) => { if (!o.userData.kept) o.geometry?.dispose(); }); ghost = null; } ghostKey = key; if (item) { const a = ASSETS[item.a]; if (a.col === 'house' || a.with) ghost = wholeItem(item, false); else if (a.col === 'block') { ghost = siteMesh(item.a, item.fac, item.team, look).root; if (hq) hqBases(ghost, true); } else { ghost = new THREE.Mesh(shapeOf(item.a, lookOf(item.a, item.s)), materials().one); ghost.userData.kept = true; } G.marks.add(ghost); } }
+      if (ghost) { place(ghost, item); if (ASSETS[item.a].col === 'house' || ASSETS[item.a].with) ghost.rotation.y = 0; } // drawn turned already
       const n = rects?.length ?? 0; if (!plate) { plate = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), plateM, 64); plate.frustumCulled = false; plate.renderOrder = 5; G.marks.add(plate); }
       plate.count = Math.min(64, n); for (let i = 0; i < plate.count; i++) { const [x, y, hw, hh] = rects[i]; T.copy(f2w(x, y, 1.5)); Z.set(2 * hw * WS, 1, 2 * hh * WS); plate.setMatrixAt(i, M4.compose(T, R4.identity(), Z)); } plate.instanceMatrix.needsUpdate = true;
       plateM.color.set(bad ? '#e0402c' : '#ffd23f');

@@ -6,12 +6,14 @@
 //     'wall'   the same, drawn as one piece (map-models.js DRAW) instead of a base building
 //     'low'    a low thing with HP: units go round it, shots pass     a kind of deco.js KINDS  scenery: driven round or flattened      null  looks only
 //   boxes: [[x, y, w, h], …] for 'low' and 'wall': only these parts are in the way, the rest is open ground
-//   model: a house drawn by big-houses.js / public-houses.js; fl: its storeys (floors, minFl: the storeys can be chosen between minFl and floors); top: [x, y, half w, half h] of the roof that carries the flag
+//   model: a house drawn by big-houses.js / public-houses.js / work-houses.js; fl: its storeys (floors, minFl: the storeys can be chosen between minFl and floors); top: [x, y, half w, half h] of the roof that carries the flag
+//   body: [x, y, w, h] the house takes up only this part of its place; the rest is its yard (work-houses.js YARDS): open ground that stays when the house falls
+//   with: [[asset, x, y, degrees, share], …] scenery that comes with the item (cars, lamps, hedges) and counts in the rules like scenery placed by hand. share: how often it is there (the seed decides)
 import { KINDS } from './deco.js';
 
 export const GROUPS = [
   { id: 'ground', de: 'Gelände', en: 'Ground' }, { id: 'house', de: 'Häuser', en: 'Houses' }, { id: 'base', de: 'Basis', en: 'Base' },
-  { id: 'public', de: 'Öffentlich', en: 'Public' }, { id: 'plaza', de: 'Plätze', en: 'Squares' },
+  { id: 'public', de: 'Öffentlich', en: 'Public' }, { id: 'work', de: 'Gewerbe', en: 'Business' }, { id: 'plaza', de: 'Plätze', en: 'Squares' },
   { id: 'plant', de: 'Pflanzen', en: 'Plants' }, { id: 'village', de: 'Dorf', en: 'Village' }, { id: 'war', de: 'Militär', en: 'Military' }, { id: 'city', de: 'Stadt', en: 'City' },
 ];
 /** What is painted cell by cell: layer -> its kinds. */
@@ -43,6 +45,21 @@ model('public', [
   ['school', 'Schule', 'School', 400, 200, 2, [45, -15, 8, 20]], ['hospital', 'Krankenhaus', 'Hospital', 400, 300, 4, [20, -60, 20, 20]], ['police', 'Polizei', 'Police', 300, 200, 2, [20, 55, 60, 15]],
   ['fireStation', 'Feuerwache', 'Fire station', 300, 200, 2, [40, 60, 60, 15]], ['cinema', 'Kino', 'Cinema', 300, 200, 2, [100, 45, 15, 8]], ['waterTower', 'Wasserturm', 'Water tower', 100, 100, 4, [0, 0, 10, 10]],
 ]);
+/** A parking bay: wide and deep, in field units (the lines: work-houses.js). A row of n bays from x0 on; deg: where the noses point. */
+export const BAY = { w: 40, d: 76 };
+const cars = (x0, n, y, deg, share) => Array.from({ length: n }, (_, i) => ['car', x0 + BAY.w * (i + 0.5), y, deg, share]);
+model('house', [ // small homes. The flag of a pitched roof stands on its ridge
+  ['cottage', 'Einfamilienhaus', 'Family home', 100, 100, 2, [0, 0, 20, 2], { floors: 3, minFl: 2 }], ['bungalow', 'Bungalow', 'Bungalow', 200, 100, 1, [-40, 8, 30, 14]], ['semi', 'Doppelhaus', 'Semi-detached house', 200, 100, 2, [0, -2, 40, 2], { floors: 3, minFl: 2 }],
+  ['rowHomes', 'Reihenhäuser', 'Terraced houses', 300, 100, 2, [36, -2, 16, 2], { floors: 3, minFl: 2 }],
+  ['gardenHome', 'Haus mit Garten', 'House with garden', 200, 200, 2, [-24, -2, 40, 2], { floors: 3, minFl: 2, body: [0, -50, 200, 100], with: [['tree', -72, 62, 0], ['flowers', 34, 72, 0], ['hedge', 94, 34, 90], ['hedge', 94, 78, 90], ['hedge', -94, 34, 90], ['hedge', -94, 78, 90], ['hedge', 66, 95, 0], ['hedge', -86, 95, 0]] }],
+]);
+model('work', [
+  ['supermarket', 'Supermarkt mit Parkplatz', 'Supermarket with car park', 500, 600, 1, [-150, 60, 40, 20], { body: [0, -150, 500, 300], with: [...cars(-240, 4, 78, 270, 0.7), ['trolleys', -60, 78, 90], ...cars(40, 5, 78, 270, 0.7), ...cars(-240, 4, 246, 90, 0.55), ...cars(80, 4, 246, 90, 0.55), ['lampModern', -158, 293, 0], ['lampModern', 158, 293, 0], ['leafTree', -240, 293, 0], ['leafTree', 240, 293, 0]] }],
+  ['sawHall', 'Backstein-Fabrik', 'Brick factory', 400, 300, 2, [-165, 96, 20, 20]], ['factory', 'Fabrikhalle', 'Factory hall', 500, 300, 2, [-196, 90, 24, 24]], ['foundry', 'Gießerei', 'Foundry', 400, 400, 3, [-24, -24, 18, 90]],
+  ['logistics', 'Logistikhalle', 'Logistics hall', 500, 400, 2, [120, 40, 40, 20], { body: [0, -50, 500, 300], with: [['palletStack', 214, 128, 10], ['palletStack', 186, 122, 100], ['oilDrums', 226, 168, 0], ['lampModern', 170, 190, 0]] }],
+  ['store', 'Altes Lagerhaus', 'Old warehouse', 300, 200, 4, [80, -10, 24, 24], { floors: 5, minFl: 2 }], ['tinStore', 'Wellblech-Lager', 'Tin warehouse', 200, 200, 1, [-50, -4, 4, 50]],
+]);
+add('work', null, [['parking', 'Parkplatz', 'Car park', 300, 300, { with: [...cars(-140, 7, -102, 270, 0.6), ...cars(-140, 7, 102, 90, 0.6)] }]], { snap: true });
 add('public', 'low', [['market', 'Marktplatz', 'Market square', 500, 400, { hp: 600, boxes: [[-145, -130, 176, 60], [145, -130, 176, 60], [-145, 130, 176, 60], [145, 130, 176, 60], [0, 0, 56, 56]] }]], { snap: true });
 add('public', 'wall', [
   ['fuelStation', 'Tankstelle', 'Filling station', 300, 200, { boxes: [[-97, 30, 30, 78], [0, 30, 30, 78], [94, -39, 98, 102]] }],
@@ -90,6 +107,7 @@ deco('city', [
   ['trash', 'Müllsäcke', 'Trash bags', 'sacks'], ['barrier', 'Betonsperre', 'Barrier', 'sandbags'], ['grill', 'Grill', 'Grill', 'clayOven'], ['sign', 'Schild', 'Sign', 'signPost'], ['roundBale', 'Heuballen', 'Round bale', 'hayStack'],
   ['lampModern', 'Straßenlampe', 'Street lamp', 'lantern'], ['lampAegis', 'Mastleuchte', 'Mast light', 'lantern'], ['lampKrasny', 'Betonleuchte', 'Concrete lamp', 'lantern'], ['lampCartel', 'Schwarze Laterne', 'Black lantern', 'lantern'], ['lampFreedom', 'Holzlaterne', 'Wooden lantern', 'lantern'],
 ]);
+deco('work', [['trolleys', 'Einkaufswagen', 'Shopping trolleys', 'cart', 30]]);
 deco('city', [['powerPole', 'Strommast', 'Power pole', 'lantern', 6], ['billboard', 'Plakatwand', 'Billboard', 'signPost', 40], ['cafe', 'Café-Tische', 'Café tables', 'trough', 40]]);
 add('plaza', 'low', [['balustrade', 'Balustrade', 'Balustrade', 100, 14, { hp: 300 }]]);
 add('city', 'low', [['kiosk', 'Kiosk', 'Kiosk', 60, 24]], { hp: 220 });

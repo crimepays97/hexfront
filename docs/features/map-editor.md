@@ -16,6 +16,8 @@ Der Spieler baut in einer leeren Wüste auf einem Raster von 100 Einheiten eine 
 - **Wasser:** für Bodeneinheiten nicht passierbar, Hubschrauber und Schüsse gehen darüber. Brücken nur über Wasser.
 - **Straßen:** 1 bis 4 Zellen derselben Art nebeneinander sind eine Straße dieser Breite, ab 5 beginnt eine zweite. Gilt für alle fünf Arten, auch Feldweg und Bohlenweg. Kreuzungen derselben Art sind offen. Straßen ändern nur das Bild, nicht das Tempo.
 - **Häuser:** Lebenspunkte 500 + 300 je Stockwerk wie in der Stadt; Häuser über 60.000 Quadrat-Einheiten entsprechend mehr, höchstens dreimal so viel. Höchstens 6 Stockwerke. Alle sind einnehmbar.
+- **Häuser mit Hof** (Supermarkt, Haus mit Garten, Logistikhalle): Nur das Gebäude ist Haus (Leben, Einnahme, Deckung) und kann einstürzen. Der Hof davor ist offenes Gelände und bleibt stehen. Autos, Laternen und Hecken darauf sind normale Deko, zählen also auch so in den Regeln. Welche Stellplätze belegt sind, entscheidet der Zufallswert des Teils.
+- **Neue Gebäude seit V678:** Einfamilienhaus 100 x 100, Bungalow 200 x 100, Doppelhaus 200 x 100, Reihenhäuser 300 x 100, Haus mit Garten 200 x 200 (Haus 200 x 100), Supermarkt 500 x 600 (Haus 500 x 300), Parkplatz 300 x 300, Backstein-Fabrik 400 x 300, Fabrikhalle 500 x 300, Gießerei 400 x 400, Logistikhalle 500 x 400 (Haus 500 x 300), Altes Lagerhaus 300 x 200, Wellblech-Lager 200 x 200.
 - **Unzerstörbar, auch durch die Atombombe:** Wasser, Hauptgebäude, Stadtmauer, Stadttor, Mauerturm, Torbogen, Tankstelle.
 - **Zerstörbar ohne Einnahme:** Marktplatz 600 je Teil, Marktstand und Kiosk 220, Säulengang 1.200, Container 1.500, Betonwand 1.200, Schanzkorb, Podest und großer Brunnen 900, Becken, Obelisk und Denkmal 700.
 - Grenzen: 4.000 Teile, 300 Einheiten.
@@ -33,8 +35,10 @@ Mehrspieler auf eigenen Karten, Karten teilen über den Server, Höhenunterschie
 | Was | Wo |
 |---|---|
 | Neues Deko-Stück | Zeichnung in `PIECES` (`plaza-models.js`) oder `DRAW` (`map-models.js`), Zeile in `map-assets.js` mit derselben id |
-| Neues großes Haus | Funktion in `big-houses.js` oder `public-houses.js` (Bauteile in `arch-kit.js`), Zeile mit `model(...)`: Größe, Stockwerke, Dachstück für die Fahne |
+| Neues großes Haus | Funktion in `big-houses.js`, `public-houses.js` oder `work-houses.js` (Bauteile in `arch-kit.js`), Zeile mit `model(...)`: Größe, Stockwerke, Dachstück für die Fahne |
 | Teil mit offenen Wegen | `boxes` in der Zeile: nur diese Rechtecke stehen im Weg |
+| Haus mit Hof | `body` in der Zeile (der Teil, der Haus ist) und eine Zeichnung `<id>Yard` in `YARDS` (`work-houses.js`) |
+| Deko, die mitkommt | `with` in der Zeile: Baustein, Ort, Drehung und wie oft er da ist (`partsOf` in `map-data.js`) |
 | Neue Straßen- oder Belagsart | Name in `LAYERS`, Bild in `PAVE` (`base-roads.js`) oder `paveCell` (`plaza-models.js`) |
 | Neue Ebene | `LAYERS`, `LAYER_AT`, `LAYER_NOT`, Bild in `map-view3d.js`, Wirkung in `mapCity` (`map-data.js`) |
 | Neue Kartenregel | `map-data.js` (ohne 3D, läuft auch in node) |
@@ -46,4 +50,5 @@ Prüfen: `npx vitest run test/map-editor.test.ts` (Regeln) und `node test/map-ed
 ## Entscheidungen
 - Bene (24.12.2026): Editor aus allen vorhandenen Bausteinen, freie Maße, Raster 100, Flüsse und Brücken, Start in leerer Wüste, Einheiten und Gefechte wie im Duell-Simulator, Zugang über das Hauptmenü.
 - Bene (24.12.2026): größere Wohnhäuser, öffentliche Gebäude, Beläge für Plätze, viel Deko; 2, 3 oder 4 Straßenzellen nebeneinander werden eine große Straße, ebenso Feldwege.
+- Bene (25.12.2026): Supermarkt mit Parkplatz, kleine Wohnhäuser, Fabrikhallen, Lagerhäuser.
 - Von der KI gewählt: Auswahl und Aussehen der Gebäude, alle Lebenspunkte und Größen, Grenzen der Kartengröße, die vier Ansichten je Deko-Stück, was unzerstörbar ist. Es gibt bewusst keine Moschee, weil man sie im Spiel zerstören könnte.

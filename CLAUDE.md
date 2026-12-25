@@ -1343,7 +1343,9 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 ## Map-Editor (Bene 24.12.2026, V677)
 
 - Hauptmenü „Map-Editor“ (`openMapEditor` in `map-editor.js`): Werkzeug für neue Modi und Ideen, echte Partien benutzen die Karten nicht. Blatt mit Regeln, Werten und Anleitung zum Erweitern: `docs/features/map-editor.md`.
-- Aufbau: `map-assets.js` (Tabelle aller Bausteine), `map-data.js` (Format und Regeln, ohne 3D), `map-models.js` (Bilder), `map-view3d.js` (Szene), `map-editor.js` (Oberfläche). Häuser: `arch-kit.js`, `big-houses.js`, `public-houses.js`; Plätze und Deko: `plaza-models.js`.
+- Aufbau: `map-assets.js` (Tabelle aller Bausteine), `map-data.js` (Format und Regeln, ohne 3D), `map-models.js` (Bilder), `map-view3d.js` (Szene), `map-editor.js` (Oberfläche). Häuser: `arch-kit.js`, `big-houses.js`, `public-houses.js`, `work-houses.js` (V678: kleine Wohnhäuser, Supermarkt, Hallen, Lager); Plätze und Deko: `plaza-models.js`.
 - Neue Gebäude und Deko des Spiels dort auch eintragen, damit der Editor sie kennt.
+- **Haus mit Hof (V678):** `body` in der Zeile = nur dieser Teil ist Haus, der Rest (`YARDS`) bleibt beim Einsturz stehen; `with` = Deko, die mitkommt (`partsOf`, in Regeln und Bild dieselbe). Wer Ort oder Größe eines Hauses braucht, nimmt `houseOf(i)`, nie `i.x`/`i.y`.
+- Ein Material nie zweimal durch `hqMat`/`hqMatAttr` geben (doppelter Shader, im HQ-Modus unsichtbar; so fehlte bis V678 die ganze Deko des Editors).
 - Unendliche Lebenspunkte (`hp: Infinity`) heißt unzerstörbar, auch für die Atombombe (`hurt` in `city.js`): Wasser, Hauptgebäude, Mauern. Solche Zellen gibt es nur auf Editor-Karten.
 - Prüfen: `test/map-editor.test.ts` und `node test/map-editor-check.mjs`.

@@ -10,9 +10,8 @@ import { current } from './colors.js';
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, FACS, footOf } from './map-assets.js';
 import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, canStand, snapped, fits, brush, paintable, paint as paintCell } from './map-data.js';
 import { createMapScene } from './map-view3d.js';
-import { materials, shapeOf, houseMesh, siteMesh, roadMesh, bridgeCell, paveCell, VARIANTS } from './map-models.js';
+import { materials, shapeOf, siteMesh, roadMesh, bridgeCell, paveCell, wholeItem, looksOf, lookOf } from './map-models.js';
 import { makeWorldKit } from './world-kit.js';
-import { houseOf } from './map-data.js';
 import { Q } from './sim.js';
 import { WS } from './models3d.js';
 import * as THREE from 'three';
@@ -64,7 +63,7 @@ export function openMapEditor(lang, done) {
     if (kind === 'bridge') { const k = makeWorldKit(Q * WS); for (const i of [0, 1]) bridgeCell(k, id, (i * 100) / Q, 0, 0, [!i, !!i, true, true], 34 / Q); g.add(new THREE.Mesh(k.done(), materials().one)); return wrap(g, 1); }
     if (kind === 'water') { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 40), new THREE.MeshLambertMaterial({ color: '#2c6670' })), b = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.3, 0.07, 40), new THREE.MeshLambertMaterial({ color: '#c9b087' })); g.add(b, m); return wrap(g); }
     const a = ASSETS[id];
-    if (a.col === 'house') { const h = houseMesh(houseOf({ a: id, x: 0, y: 0, r: 0, s: 7, fl: a.model ? a.fl : 2 })); g.add(h.levels[0].object); } else if (a.col === 'block') g.add(siteMesh(id, fac, +team).root); else g.add(new THREE.Mesh(shapeOf(id, 0), materials().one));
+    if (a.col === 'house' || a.with) g.add(wholeItem({ a: id, x: 0, y: 0, r: 0, s: 7, fl: a.model ? a.fl : 2 })); else if (a.col === 'block') g.add(siteMesh(id, fac, +team).root); else g.add(new THREE.Mesh(shapeOf(id, 0), materials().one));
     return wrap(g, a.col === 'block' ? 0.7 : 0.9);
   };
   let painting = false;
@@ -153,7 +152,7 @@ export function openMapEditor(lang, done) {
   const boxOf = (s) => { if (!s) return []; if (s.t === 'unit') { const u = map.units[s.n], b = UNITS[fight.men.find((m) => m.u.from === s.n)?.u.t] && BODY[fight.men.find((m) => m.u.from === s.n).u.t]; return [[u.x, u.y, (b?.[0] ?? 22) + 6, (b?.[1] ?? 22) + 6]]; } const i = map.items[s.n], [hw, hh] = footOf(ASSETS[i.a], i.r); return [[i.x, i.y, Math.max(14, hw), Math.max(14, hh)]]; };
   function mark() { scene.chosen(on ? [] : boxOf(sel)); }
   const unitAt = (x, y) => { let best = -1, bd = 1e9; for (const u of fight.b.units) { const d = Math.hypot(u.x - x, u.y - y), r = Math.max(30, BODY[u.t]?.[0] ?? 0, view.d / 90); if (d < r && d < bd) { bd = d; best = u.from; } } return best; };
-  const itemAt = (e, x, y) => { let best = -1, bd = 1e9; map.items.forEach((i, n) => { const a = ASSETS[i.a]; if (a.col === 'house' || a.col === 'block') return; const [hw, hh] = footOf(a, i.r), m = Math.max(8, view.d / 160); if (Math.abs(i.x - x) < hw + m && Math.abs(i.y - y) < hh + m) { const d = Math.hypot(i.x - x, i.y - y); if (d < bd) { bd = d; best = n; } } }); return best >= 0 ? best : scene.solidAt(e.clientX, e.clientY); };
+  const itemAt = (e, x, y) => { let best = -1, bd = 1e9; map.items.forEach((i, n) => { const a = ASSETS[i.a]; if (a.col === 'house' || a.col === 'block') return; const [hw, hh] = footOf(a, i.r), m = Math.max(8, view.d / 160); if (Math.abs(i.x - x) < hw + m && Math.abs(i.y - y) < hh + m) { const d = Math.hypot(i.x - x, i.y - y); if (d < bd) { bd = d; best = n; } } }); if (best >= 0) return best; const s = scene.solidAt(e.clientX, e.clientY); return s >= 0 ? s : map.items.findIndex((i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return ASSETS[i.a].body && Math.abs(i.x - x) < hw && Math.abs(i.y - y) < hh; }); }; // last: the yard of a house
   const newItem = (x, y, free) => { const a = ASSETS[tool.a], r = a.snap ? Math.round(turn / 90) * 90 : turn, [px, py] = snapped(a, r, x, y, free), i = { a: a.id, x: px, y: py, r: r % 360, s: variant }; if (a.floors) i.fl = opt.fl; if (a.fac) { i.fac = opt.fac; i.team = opt.team; } return i; };
   const foot = (i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return [i.x, i.y, Math.max(10, hw), Math.max(10, hh)]; }, cellBox = (k) => { const [c, r] = cellOf(k); return [(c + 0.5) * CELL, (r + 0.5) * CELL, CELL / 2, CELL / 2]; };
   let city = null; const solidNow = () => (city ??= mapCity(map));
@@ -214,7 +213,7 @@ export function openMapEditor(lang, done) {
     if (sel?.t !== 'item') return false; const q = { ...map.items[sel.n] }; fn(q); const a = ASSETS[q.a]; if (a.snap) [q.x, q.y] = snapped(a, q.r, q.x, q.y); if (!fits(map, q, sel.n)) return true; snap(); map.items[sel.n] = q; after('items'); mark(); return true;
   }
   const rotate = (back) => { const by = (a) => (back ? -1 : 1) * (a.snap ? 90 : 45); if (!change((q) => { q.r = (q.r + by(ASSETS[q.a]) + 360) % 360; })) turn = (turn + by(ASSETS[tool.a] ?? {}) + 360) % 360; if (last) hover(last); };
-  const other = () => { if (!change((q) => { q.s = ASSETS[q.a].col === 'house' ? Math.floor(Math.random() * 1e6) : (q.s % VARIANTS) + 1; })) variant++; if (last) hover(last); };
+  const other = () => { if (!change((q) => { q.s = ASSETS[q.a].col === 'house' ? Math.floor(Math.random() * 1e6) : lookOf(q.a, q.s) + 1; })) variant++; if (last) hover(last); };
   const remove = () => { if (!sel || on) return; snap(); map[sel.t === 'unit' ? 'units' : 'items'].splice(sel.n, 1); const what = sel.t === 'unit' ? 'units' : 'items'; sel = null; after(what); mark(); options(); };
   function choose(name, v) {
     if (name === 'side') { snap(); map.sides[opt.team] = { fac: v || null, res: {} }; after('units'); list(); }

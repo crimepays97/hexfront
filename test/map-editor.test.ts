@@ -2,7 +2,7 @@
 // The map editor: its table of assets, the rules of a map and the way it becomes a battlefield. That every asset can be drawn is checked in the browser: test/map-editor-check.mjs.
 import { describe, expect, it } from "vitest";
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, LAYER_NOT } from "../public/map-assets.js";
-import { newMap, cleanMap, mapCity, mapFight, keyOf, paint, paintable, fits, turnBox, houseOf, canStand, roadRuns, roadExtras, WIDE } from "../public/map-data.js";
+import { newMap, cleanMap, mapCity, mapFight, keyOf, paint, paintable, fits, turnBox, houseOf, partsOf, canStand, roadRuns, roadExtras, WIDE } from "../public/map-data.js";
 import { duelStep } from "../public/duel-sim.js";
 import { cityBlast } from "../public/city.js";
 
@@ -18,7 +18,36 @@ describe("map editor: the table", () => {
     for (const [layer, kinds] of Object.entries(LAYERS)) { expect(groups.has(LAYER_AT[layer]), layer).toBe(true); expect(LAYER_NOT[layer], layer).toBeTruthy(); for (const n of Object.values(kinds)) expect(n.length).toBe(2); }
   });
   it("the roof that carries the flag lies on its house", () => {
-    for (const a of Object.values(ASSETS)) if (a.model) { const [x, y, w, h] = a.top; expect(Math.abs(x) + w <= a.w / 2 && Math.abs(y) + h <= a.h / 2, a.id).toBe(true); expect(a.fl).toBeLessThanOrEqual(6); }
+    for (const a of Object.values(ASSETS)) if (a.model) { const [x, y, w, h] = a.top, [, , bw, bh] = a.body ?? [0, 0, a.w, a.h]; expect(Math.abs(x) + w <= bw / 2 && Math.abs(y) + h <= bh / 2, a.id).toBe(true); expect(a.fl).toBeLessThanOrEqual(6); }
+  });
+});
+
+describe("map editor: houses with a yard", () => {
+  it("the house and all that comes with it lie inside the item, in every turn", () => {
+    for (const a of Object.values(ASSETS)) for (const r of [0, 90, 180, 270]) for (const s of [1, 2, 3]) {
+      if (!a.body && !a.with) continue; const i = item(a.id, 2000, 2000, r, { s }), [W, H] = r % 180 ? [a.h, a.w] : [a.w, a.h];
+      if (a.body) { const c = houseOf(i); expect(Math.abs(c.x - 2000) + c.hw <= W / 2 && Math.abs(c.y - 2000) + c.hh <= H / 2, a.id + r).toBe(true); }
+      for (const p of partsOf(i)) { expect(ASSETS[p.a], p.a).toBeTruthy(); expect(Math.abs(p.x - 2000) <= W / 2 && Math.abs(p.y - 2000) <= H / 2, a.id + r + p.a).toBe(true); }
+    }
+  });
+  it("the cars of a car park do not stand in the house or on each other", () => {
+    for (const id of ["supermarket", "parking"]) for (let s = 1; s < 9; s++) {
+      const i = item(id, 2000, 2000, 0, { s }), all = partsOf(i), cars = all.filter((p) => p.a === "car"); expect(partsOf(i)).toEqual(all); expect(cars.length).toBeGreaterThan(0);
+      cars.forEach((p, n) => cars.slice(n + 1).forEach((q) => expect(Math.abs(p.x - q.x) >= 40 || Math.abs(p.y - q.y) >= 76).toBe(true)));
+      if (ASSETS[id].body) { const c = houseOf(i); for (const p of cars) expect(p.y - 34).toBeGreaterThan(c.y + c.hh); }
+    }
+  });
+  it("only the house of a supermarket is taken and blocks, its car park is open and counts its scenery once", () => {
+    const m = newMap(); m.items.push(item("supermarket", 2000, 1500)); const c = mapCity(cleanMap(m)); expect(c.length).toBe(1); expect(c[0]).toMatchObject({ x: 2000, y: 1350, mh: 2000 });
+    expect(canStand(m, c, "ak", 2000, 1660)).toBe(true); expect(canStand(m, c, "ak", 2000, 1400)).toBe(false); expect(c.deco.length).toBe(partsOf(m.items[0]).length); expect(new Set(c.deco.map((d) => d.part)).size).toBe(c.deco.length);
+  });
+  it("small things stand in a yard, but not in the house, and no second house does", () => {
+    const m = newMap(); m.items.push(item("supermarket", 2000, 1500)); expect(fits(m, item("crate", 2000, 1660))).toBe(true); expect(fits(m, item("crate", 2000, 1350))).toBe(false); expect(fits(m, item("house11", 2000, 1700))).toBe(false);
+  });
+  it("a tank crosses the car park, the house can fall", () => {
+    const m = newMap(3000, 1600); m.sides.forEach((s) => { s.fac = null; }); m.items.push(item("supermarket", 1500, 700)); m.units = [{ k: "kol", team: 0, x: 900, y: 860 }, { k: "mg", team: 1, x: 2800, y: 860 }];
+    const f = mapFight(cleanMap(m), 3); let far = 0; for (let i = 0; i < 40 * 60 && !f.over; i++) { duelStep(f, []); far = Math.max(far, f.b.units.find((u) => u.team === 0)?.x ?? 0); } expect(far).toBeGreaterThan(1750);
+    cityBlast(f.b, 1500, 550, 400, Infinity, [], true); expect(f.b.city[0].dead).toBe(true);
   });
 });
 

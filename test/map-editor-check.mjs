@@ -12,6 +12,7 @@ const out = await p.evaluate(async () => {
     if (a.col === "house") { for (let fl = a.floors ? a.minFl ?? 1 : a.fl; fl <= (a.floors ?? a.fl); fl++) for (const r of [0, 90, 180, 270]) go(`${a.id} ${fl}/${r}`, () => M.houseMesh(D.houseOf({ a: a.id, x: 1000, y: 1000, r, s: 7 * fl + r, fl }), [])); }
     else if (a.col !== "block") for (let v = 0; v < M.VARIANTS; v++) go(`${a.id} #${v}`, () => M.shapeOf(a.id, v));
   }
+  for (const a of Object.values(ASSETS)) { if (a.body) for (let v = 0; v < M.VARIANTS; v++) go(`${M.yardOf(a)} #${v}`, () => M.shapeOf(M.yardOf(a), v)); if (a.with) for (const r of [0, 90, 180, 270]) go(`${a.id} whole/${r}`, () => M.wholeItem({ a: a.id, x: 1000, y: 1000, r, s: 7 + r, fl: a.fl ?? 1 })); }
   for (const kind of ["aegis", "krasny", "cartel", "freedom", "dirt"]) for (const w of [1, 2, 3, 4]) go(`road ${kind} ${w}`, () => M.roadMesh(kind, 700, 0.3, w));
   return { n, bad, heavy: heavy.sort((a, b) => b[0] - a[0]).slice(0, 8) };
 });

@@ -68,17 +68,27 @@ export function waterRects(map) {
 }
 /** [x, y, half w, half h] of a part of an item -> where it lies after the turn of the item (quarters). */
 export function turnBox([x, y, w, h], deg) { const q = ((Math.round(deg / 90) % 4) + 4) % 4; return q === 0 ? [x, y, w, h] : q === 1 ? [-y, x, h, w] : q === 2 ? [-x, -y, w, h] : [y, -x, h, w]; }
+const chance = (seed, n) => { const s = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); };
+/** The scenery that comes with an item (`with` in map-assets.js), where it lies on the field: [{ a, x, y, r, s, part }]. part: its number, the same in the rules and in the picture. */
+export function partsOf(i) {
+  const list = ASSETS[i.a].with; if (!list) return [];
+  return list.map(([a, x, y, deg, share = 1], part) => { const [px, py] = turnBox([x, y, 0, 0], i.r); return { a, x: i.x + px, y: i.y + py, r: (deg + i.r) % 360, s: Math.floor(chance(i.s, part + 100) * 1000), part, on: share >= 1 || chance(i.s, part) < share }; }).filter((p) => p.on);
+}
+/** The part of an item that is house: [x, y, w, h] round its middle, unturned. */
+const bodyOf = (a) => a.body ?? [0, 0, a.w, a.h];
 /** The house of an item as the rules see it (city.js makeCity makes the same). */
 export function houseOf(i) {
-  const a = ASSETS[i.a], [hw, hh] = footOf(a, i.r), fl = i.fl ?? a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (a.w * a.h) / 60000))); // a house of up to 6 cells as in the town of a match, a larger one up to three times as much
-  return { x: i.x, y: i.y, hw: hw - HOUSE_GAP, hh: hh - HOUSE_GAP, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, ...(a.model ? { model: a.model, turn: i.r, w0: a.w, h0: a.h, top: turnBox(a.top, i.r) } : {}) };
+  const a = ASSETS[i.a], [bx, by, bw, bh] = bodyOf(a), [ox, oy, hw, hh] = turnBox([bx, by, bw / 2, bh / 2], i.r), fl = i.fl ?? a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (bw * bh) / 60000))); // a house of up to 6 cells as in the town of a match, a larger one up to three times as much
+  return { x: i.x + ox, y: i.y + oy, hw: hw - HOUSE_GAP, hh: hh - HOUSE_GAP, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, ...(a.model ? { model: a.model, turn: i.r, w0: bw, h0: bh, top: turnBox(a.top, i.r) } : {}) };
 }
-/** What stands on the map, for the rules: the list b.city (houses, buildings, low walls, water), with .deco (deco.js) and .$town / .$nav (city.js). `item`: number of the item it came from. */
+/** What stands on the map, for the rules: the list b.city (houses, buildings, low walls, water), with .deco (deco.js) and .$town / .$nav (city.js). `item`: number of the item it came from; `part`: number of the scenery that came with it. */
 export function mapCity(map) {
   const city = [], fix = { fl: 0, roof: 0, seed: 0, comp: -1, stall: 1, dead: false, dieTick: -1 };
   city.deco = [];
   map.items.forEach((i, item) => {
-    const a = ASSETS[i.a]; if (!a.col) return;
+    const a = ASSETS[i.a];
+    for (const p of partsOf(i)) { const kind = ASSETS[p.a].col; if (kind) city.deco.push({ kind, x: p.x, y: p.y, r: ASSETS[p.a].rad ?? KINDS[kind][1], solid: !!KINDS[kind][0], item, part: p.part }); }
+    if (!a.col) return;
     if (a.col === 'house') city.push({ ...houseOf(i), comp: item, item });
     else if (a.col === 'block') { const [hw, hh] = footOf(a, i.r); city.push({ ...fix, x: i.x, y: i.y, hw: hw - 10, hh: hh - 10, mh: Infinity, hp: Infinity, item }); }
     else if (a.col === 'low' || a.col === 'wall') for (const b of a.boxes ?? [[0, 0, a.w, a.h]]) { const [x, y, hw, hh] = turnBox([b[0], b[1], b[2] / 2, b[3] / 2], i.r); city.push({ ...fix, ...(a.col === 'low' ? { low: 1, mh: a.hp, hp: a.hp } : { mh: Infinity, hp: Infinity }), x: i.x + x, y: i.y + y, hw, hh, item }); }
@@ -136,7 +146,7 @@ export function fits(map, i, skip = -1) {
   const a = ASSETS[i.a], [hw, hh] = footOf(a, i.r), solid = SOLID.has(a.col);
   if (solid ? i.x - hw < 0 || i.y - hh < 0 || i.x + hw > map.w || i.y + hh > map.h : i.x < 0 || i.y < 0 || i.x > map.w || i.y > map.h) return false;
   if (solid) for (let c = Math.floor((i.x - hw + 1) / CELL); c <= Math.floor((i.x + hw - 1) / CELL); c++) for (let r = Math.floor((i.y - hh + 1) / CELL); r <= Math.floor((i.y + hh - 1) / CELL); r++) if (keyOf(c, r) in map.layers.water) return false;
-  return !map.items.some((o, n) => { if (n === skip || !SOLID.has(ASSETS[o.a].col)) return false; const b = ASSETS[o.a].boxes; if (b && !solid) return b.some((q) => { const [x, y, w, h] = turnBox(q, o.r); return Math.abs(o.x + x - i.x) < w / 2 - 1 && Math.abs(o.y + y - i.y) < h / 2 - 1; }); /* small things may stand in the lanes of a market */ const [ow, oh] = footOf(ASSETS[o.a], o.r), px = solid ? hw : 0, py = solid ? hh : 0; return Math.abs(o.x - i.x) < ow + px - 1 && Math.abs(o.y - i.y) < oh + py - 1; });
+  return !map.items.some((o, n) => { if (n === skip || !SOLID.has(ASSETS[o.a].col)) return false; const b = ASSETS[o.a].boxes ?? (ASSETS[o.a].body && [ASSETS[o.a].body]); if (b && !solid) return b.some((q) => { const [x, y, w, h] = turnBox(q, o.r); return Math.abs(o.x + x - i.x) < w / 2 - 1 && Math.abs(o.y + y - i.y) < h / 2 - 1; }); /* small things may stand in the lanes of a market and in the yard of a house */ const [ow, oh] = footOf(ASSETS[o.a], o.r), px = solid ? hw : 0, py = solid ? hh : 0; return Math.abs(o.x - i.x) < ow + px - 1 && Math.abs(o.y - i.y) < oh + py - 1; });
 }
 /** The cells a brush of this width covers round a point. */
 export function brush(map, x, y, size) {

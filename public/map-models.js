@@ -14,15 +14,18 @@ import { PAVE, LAMP } from './base-roads.js';
 import { DESERT } from './city3d.js';
 import { BIG } from './big-houses.js';
 import { PUBLIC } from './public-houses.js';
+import { WORK, YARDS } from './work-houses.js';
 import { PIECES, paveCell } from './plaza-models.js';
 import { hqMat, hqMatAttr } from './hq-tex.js';
 import { ASSETS } from './map-assets.js';
-import { roadWidth } from './map-data.js';
+import { roadWidth, partsOf, houseOf } from './map-data.js';
 
 import { KINDS } from './deco.js';
 
 const S = Q * WS;
 export const VARIANTS = 4; // how many drawings of one piece of scenery there are; the seed of an item picks one
+/** The drawing of a piece of scenery that belongs to a seed. Cars have more of them, so that a car park is not all one colour. */
+export const looksOf = (id) => (id === 'car' ? 10 : VARIANTS), lookOf = (id, s) => s % looksOf(id);
 const big = (fn, s = 1.5) => (k, r) => fn(scaled(k, 0, 0, s), r); // the scenery of the town is drawn half as large again (DECO in city3d.js)
 const modern = (kind) => (k, r) => MOD.drawPiece(kind, k, 0, 0, KINDS[kind][1] / Q, 0, r);
 const lamp = (fac) => (k) => { mt(M.metalPaint); LAMP[fac]({ box: (...a) => k.box(...a), cyl: (...a) => k.cyl(...a), pyr: (x, y, w, d, z, h, c) => k.frustum(x, y, z, w * 0.7, 0.2, h, c, 4, { rot: Math.PI / 4 }) }); };
@@ -40,16 +43,19 @@ export const DRAW = {
   ammoBoxes: (k, r) => PR.ammoBoxes(k, 0, 0, 0, r), jerrycans: (k, r) => PR.jerrycans(k, 0, 0, r), floodlight: (k, r) => PR.floodlight(k, 0, 0, 0, r), campTable: (k, r) => PR.campTable(k, 0, 0, 0, r), hesco: (k, r) => PR.hesco(k, 0, 0, 0, 7, r),
   car: modern('carWreck'), fountain: modern('well'), playground: modern('camp'), pavilion: modern('tarpShelter'), hedge: modern('mudWall'), bench: modern('trough'), bikes: modern('cart'), bin: modern('barrel'), planter: modern('jar'), flowerBox: modern('baskets'), trash: modern('sacks'),
   barrier: modern('sandbags'), grill: modern('clayOven'), sign: modern('signPost'), roundBale: modern('hayStack'), lampModern: modern('lantern'), lampAegis: lamp('aegis'), lampKrasny: lamp('krasny'), lampCartel: lamp('cartel'), lampFreedom: lamp('freedom'), kiosk: (k, r) => kiosk(k, 0, -12 / Q, 0, 1, r),
-  ...PIECES,
+  ...PIECES, ...YARDS,
 };
-const HOUSES = { ...BIG, ...PUBLIC };
+const HOUSES = { ...BIG, ...PUBLIC, ...WORK };
 export { paveCell };
 /** Is there a drawing for this row of the table? (test/map-editor.test.ts) */
-export const drawn = (a) => a.model ? !!HOUSES[a.model] : a.col === 'house' || a.col === 'block' || !!DRAW[a.id];
+export const drawn = (a) => a.model ? !!HOUSES[a.model] && (!a.body || !!DRAW[yardOf(a)]) : a.col === 'house' || a.col === 'block' || !!DRAW[a.id];
+
+/** The drawing of the yard of a house. */
+export const yardOf = (a) => a.id + 'Yard';
 
 let mats = null;
 /** The materials all of it shares: single meshes and instanced ones (scenery). */
-export const materials = () => (mats ??= (() => { const one = hqMat(PL.windMaterial()); return { one, many: hqMatAttr(one, true) }; })());
+export const materials = () => (mats ??= (() => { return { one: hqMat(PL.windMaterial()), many: hqMatAttr(PL.windMaterial(), true) }; })()); // two of their own: a copy of `one` would carry the high-quality shader twice and draw nothing
 
 const shapes = new Map();
 /** The shape of a piece of scenery (kept: every one of its kind on the map uses it). */
@@ -68,6 +74,15 @@ export function houseMesh(c, near = []) {
   const near0 = k.done(), far0 = far.done(); if (M3 && c.turn) for (const g of [near0, far0]) g.rotateY((-c.turn * Math.PI) / 180);
   lod.addLevel(mesh(near0), 0); lod.addLevel(mesh(far0), M3 ? 70 : 34);
   return lod;
+}
+/** What lies round the house of an item or on it as scenery: [{ id, x, y, r, s, part }], on the field. */
+export function dressing(i) { const a = ASSETS[i.a]; return [...(a.body ? [{ id: yardOf(a), x: i.x, y: i.y, r: i.r, s: i.s, part: -1 }] : []), ...partsOf(i).map((p) => ({ ...p, id: p.a }))]; }
+/** A whole item as one group round its middle, already turned (the ghost under the pointer, the pictures of the palette). The shapes of the scenery are shared: userData.kept. */
+export function wholeItem(i, near = true) {
+  const g = new THREE.Group(), a = ASSETS[i.a], put = (o, x, y, r) => { o.position.set((x - i.x) * WS, 0, (y - i.y) * WS); o.rotation.y = (-r * Math.PI) / 180; g.add(o); return o; }, piece = (id, x, y, r, s) => { put(new THREE.Mesh(shapeOf(id, lookOf(id, s)), materials().one), x, y, r).userData.kept = true; };
+  if (a.col === 'house') { const c = houseOf(i), h = houseMesh(c); put(near ? h.levels[0].object : h, c.x, c.y, 0); } else piece(i.a, i.x, i.y, i.r, i.s);
+  for (const p of dressing(i)) piece(p.id, p.x, p.y, p.r, p.s);
+  return g;
 }
 const sites = new Map();
 /** A main building of a faction, with its moving parts: { root, spins, pumps } (base-anim.js moves them). */
