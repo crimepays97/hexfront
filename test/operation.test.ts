@@ -105,5 +105,5 @@ it('a whole match of the computer against itself comes to an end, with fog until
 }, 120000);
 
 it('stays behind the switch: the card in the menu only shows where the server allows the test cheats', () => {
-  const s = readFileSync('public/start.js', 'utf8'); expect(s).toMatch(/key: 'operation'[^}]*test: true/); expect(s).toContain("m.test && !(el.dataset.test === '1' && go === 'bot')"); expect(s).toContain("el.dataset.test = me?.cheats ? '1' : ''");
+  const s = readFileSync('public/start.js', 'utf8'); expect(s).toMatch(/key: 'operation'[^}]*test: true/); expect(s).toContain("m.test && !(el.dataset.test === '1' && (go === 'bot' || !m.bot))"); expect(s).toContain("el.dataset.test = me?.cheats ? '1' : ''");
 });

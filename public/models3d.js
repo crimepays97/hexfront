@@ -54,6 +54,8 @@ import { buildArtillery, LV_SCALE } from './model-artillery.js';
 import { parts } from './model-parts.js';
 import { buildPak } from './model-pak.js';
 import { buildWire } from './model-wire.js';
+import { buildWall } from './model-wall.js';
+import { isWall } from './wall.js';
 import { buildTunnel } from './model-tunnel.js';
 import { buildCamp } from './model-camp.js';
 import { buildMg } from './model-mg.js';
@@ -249,6 +251,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'wire') { // barbed-wire barricade, see model-wire.js
     Object.assign(dyn, buildWire({ g, mat: (col) => mat(col, ghost), S }));
+  } else if (isWall(k)) { // sandbags and HESCO, see model-wall.js; weapon = the look (its neighbours)
+    Object.assign(dyn, buildWall({ g, mat: (col) => mat(col, ghost), S, kind: k, look: weapon }));
   } else if (k === 'tun' || k === 'tux' || k === 'tex') { // the Rebels' tunnel: entrance (tun) and camouflaged exit (tux), see model-tunnel.js
     Object.assign(dyn, buildTunnel({ g, mat: (col) => mat(col, ghost), S, sh, exit: k === 'tux', big: k === 'tex' }));
   } else if (k === 'camp') { // rally camp: depot with ammunition, lean-to and flag, see model-camp.js
@@ -472,7 +476,8 @@ export function poseUnit(m, u, t) {
   if (d.crew && t) for (let i = 0; i < d.crew.length; i++) poseGunner(d.crew[i], t, (m.s1 || 0) * 31.7 + (m.s2 || 0) * 17.3 + i * 5.3, i === 0 && (!!u.tg || (u.rc || 0) > 0.05)); // gunners and sentries move their heads
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
   if (d.legs) d.lod = !!m.lod;
-  if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph, m.vr, u.cs || 0, m.cw || 0, m.dg ?? -1); // walking soldier, aiming while he has a target
+  if (d.legs) d.rest = !!u.ic; // his weapon rests on the wall in front of him
+  if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || !!u.ic || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph, m.vr, u.cs || 0, m.cw || 0, m.dg ?? -1); // walking soldier, aiming while he has a target
   if (d.wheels && !PERF.on) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).

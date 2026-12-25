@@ -282,3 +282,24 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .ss{position:relative;display:block;width:46px;height:30px;background:#131416 center/cover;pointer-events:auto}.ss u{position:absolute;left:0;right:0;bottom:0;height:3px;background:#6fb0ff;transform-origin:left;transition:transform .3s linear}#scSit>div:last-child .ss u{background:#ff7a6e}
 .ss-q{display:flex;gap:2px;margin-left:4px}.ss-u{position:relative;display:block;width:32px;height:30px;overflow:hidden;pointer-events:auto}.ss-u .hb-art{position:absolute;inset:0;background-size:cover;background-position:center}.ss-u b{position:absolute;right:0;bottom:0;padding:0 3px;font-size:12px;line-height:14px;background:rgba(19,20,22,.86);color:#fff}
 @media (prefers-reduced-motion:reduce){#sitpick,#sitnote,.sk{transition:opacity .2s;transform:translate(-50%,0)}.sk{transform:none}#sitpick.sk-in .sk[data-i]{animation:none}}
+
+/* the played situation cards at the sides of the screen (situation-ui.js running): own ones left, the enemy's right */
+.sitdock{position:fixed;top:150px;z-index:12;display:flex;flex-direction:column;gap:8px;pointer-events:none;font:13px/16px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4}
+.sd-me{left:12px}.sd-foe{right:12px}
+.sd{position:relative;width:150px;aspect-ratio:3/2;box-sizing:border-box;background:#131416 center/cover;border:1px solid rgba(255,255,255,.3);transform-origin:0 0;transition:opacity .2s ease;pointer-events:auto}
+.sd-me .sd{border-left:3px solid #6fb0ff}.sd-foe .sd{border-right:3px solid #ff7a6e}
+.sd::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,17,0) 40%,rgba(14,15,17,.62) 62%,rgba(14,15,17,.94) 100%)}
+.sd .sk-n{left:8px;right:6px;bottom:27px;font-size:13px;line-height:15px}.sd .sk-s{left:8px;right:6px;bottom:7px}
+.sd u{position:absolute;left:0;right:0;bottom:0;height:3px;background:#6fb0ff;transform-origin:left;transition:transform .3s linear}.sd-foe .sd u{background:#ff7a6e}
+.sd-out{opacity:0}
+
+/* small buttons on the field: clear out a manned block (wall.js), upgrade a building at the corner of its outline (base-plot.js) */
+.ftag{position:fixed;left:0;top:0;z-index:1;display:flex;align-items:center;gap:0;height:24px;min-width:24px;padding:0 4px;border:1px solid #10141a;border-radius:3px;background:rgba(16,20,26,.86);color:#f3ead2;cursor:pointer;font-weight:600;font-size:12px;line-height:22px;font-family:inherit;white-space:nowrap}
+.ftag svg{width:14px;height:14px;flex:none}
+.ftag span{max-width:0;overflow:hidden;transition:max-width .16s,margin .16s}
+.ftag:hover,.ftag:focus-visible{background:#f3ead2;color:#10141a}
+.ftag:hover span,.ftag:focus-visible span{max-width:220px;margin-left:5px}
+.ft-up{color:#ffd98a;border-color:#ffd98a}
+.ft-up.off{color:#a39c8a;border-color:#6d685c}
+@media (hover:none){.ftag{height:34px;min-width:34px;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.ftag span{transition:none}}

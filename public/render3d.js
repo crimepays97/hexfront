@@ -22,6 +22,8 @@ import { RT } from './rt.js';
 import { FH } from './field-view.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
 import { WIRE } from './wire.js';
+import { isWall, wallIndex, wallLook, wallLinks, DIRS as WDIR } from './wall.js';
+import { createPlots } from './plot-lines.js';
 import { createRadarFx } from './radar-fx.js';
 const W = RT.w; // real-time field (rt.js)
 let H = FH; // its width: set by sizeField() when the view is built (two against two is wider, field-view.js)
@@ -329,6 +331,7 @@ export function createRenderer(cv) {
     dyn.add(m);
     return m;
   };
+  const plots = createPlots(dyn, f2w, WS); // the grid of the emplacements and the outlines of the own buildings
   const ringInfo = mkRing(0xffffff), ringGhost = mkRing(0xfff0b4);
   // the sight of the selected unit (Ben 18.12.2026): a thin, cool, solid ring that does not pulse, so it cannot be mistaken for the warm orange range glow
   const ringSight = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x8fd6ff, transparent: true, opacity: 0.8 }));
@@ -1345,14 +1348,21 @@ export function createRenderer(cv) {
       if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
       const seen = new Set(), farList = [], solList = [];
+      const wix = L.some((u) => isWall(u.t)) || (ghost && isWall(ghost.t)) ? wallIndex(L, st.grid && ghost) : null; // sandbags and HESCO join up with their neighbours (wall.js), the one being placed included
+      const hopOf = (u) => { // how far a unit is on top of a block it climbs over: 0..1
+        if (!wix || u.ic || U[u.t]?.air || U[u.t]?.bld || u.gar !== undefined || u.roof !== undefined || !isWall(wix.at(u.team, u.x, u.y))) return 0;
+        const x = Math.floor(u.x / 100) * 100 + 50, y = Math.floor(u.y / 100) * 100 + 50, { mask } = wallLinks({ team: u.team, x, y }, wix); let d = 1e9;
+        for (let i = 0; i < 8; i++) if (mask >> i & 1) { const [dx, dy] = WDIR[i], l = Math.max(0, Math.min(50, ((u.x - x) * dx + (u.y - y) * dy) / (dx * dx + dy * dy))); d = Math.min(d, Math.hypot(u.x - x - dx * l, u.y - y - dy * l)); }
+        return d < 30 ? 1 : 0;
+      };
       for (const u of L) {
         if (PERF.on && u.rc) u.rc = 0; // performance mode (Bene 18.12.2026): no recoil animation when a unit fires (rc is only drawn)
         const en = u.team !== ME;
         let e = unitMap.get(u);
-        const wk = u.t === 'bun' ? (u.pool ? 'pool' : '') : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
+        const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
         if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
         seen.add(u);
-        u.ang = u.a !== undefined ? u.a : u.t === 'wire' && u.wa !== undefined ? Math.atan2(WIRE.dirs[u.wa & 3][1], WIRE.dirs[u.wa & 3][0]) : u.team === 1 ? Math.PI : 0; // a barricade lies as it was turned when it was placed
+        u.ang = isWall(u.t) ? 0 : u.a !== undefined ? u.a : u.t === 'wire' && u.wa !== undefined ? Math.atan2(WIRE.dirs[u.wa & 3][1], WIRE.dirs[u.wa & 3][0]) : u.team === 1 ? Math.PI : 0; // a barricade lies as it was turned when it was placed
         e.fort = !en && (FORT_CARDS.includes(u.card) || u.t === 'mgx' || u.roof !== undefined); // an own emplacement: orange in the analysis view
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
@@ -1373,10 +1383,12 @@ export function createRenderer(cv) {
           e.lmv = e.mvs;
         }
         if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); e.gv = u.id % 5; } // two random values per unit (from its id)
+        if (wix || e.hop) { e.hop = (e.hop || 0) + (hopOf(u) - (e.hop || 0)) * Math.min(1, dt * 9); if (e.hop < 0.01) e.hop = 0; e.group.position.y += 11 * USC * Q * WS * e.hop; }
+        if (u.ic) e.ick = Math.min(1, (e.ick || 0) + dt * 2); else if (e.ick) e.ick = Math.max(0, e.ick - dt * 2);
         if (u.t === 'sol' && !u.yard) { // every soldier stands a little off his slot and wanders from side to side while running
-          const k = Math.min(1, e.mv / 14);
-          e.group.translateX((e.s1 - 0.5) * 18 * WS);
-          e.group.translateZ(((e.s2 - 0.5) * 18 + Math.sin((t / 1000) * (0.6 + e.s1 * 0.5) + e.s2 * 6.28) * 5 * k) * WS);
+          const k = Math.min(1, e.mv / 14), own = 1 - (e.ick || 0); // behind a block he keeps to his place
+          e.group.translateX((e.s1 - 0.5) * 18 * WS * own);
+          e.group.translateZ(((e.s2 - 0.5) * 18 * own + Math.sin((t / 1000) * (0.6 + e.s1 * 0.5) + e.s2 * 6.28) * 5 * k) * WS);
         }
         if (u.t === 'sol') { // a soldier who is small on the screen is drawn as one baked mesh (farPose in model-soldier.js); the selected one never
           const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z); // his height and distance in the world, from the last frame
@@ -1431,12 +1443,12 @@ export function createRenderer(cv) {
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }
       // placement preview
       if (ghost) {
-        const gw = (ghost.w || '') + (MANNED.has(ghost.t) ? '@' + (fac?.[ghost.own ?? ghost.team] || '') : ''), key = ghost.t + gw + (ghost.team !== ME ? 'e' : 'm'); 
+        const gw = isWall(ghost.t) ? wallLook(ghost, wix) : (ghost.w || '') + (MANNED.has(ghost.t) ? '@' + (fac?.[ghost.own ?? ghost.team] || '') : ''), key = ghost.t + gw + (ghost.team !== ME ? 'e' : 'm'); 
         if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, gw); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
-        const ang = ghost.ang !== undefined ? ghost.ang : ghost.team === 1 ? Math.PI : 0;
+        const ang = isWall(ghost.t) ? 0 : ghost.ang !== undefined ? ghost.ang : ghost.team === 1 ? Math.PI : 0;
         ghostE.group.visible = true; ghostE.group.position.copy(f2w(ghost.x, ghost.y)); ghostE.group.rotation.y = -ang;
         poseUnit(ghostE, { ang }, t);
-        if (ghost.t === 'wire') ringGhost.visible = false; else setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
+        if (ghost.t === 'wire' || isWall(ghost.t)) ringGhost.visible = false; else setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ghost2) {
         const key = ghost2.t + (ghost2.team !== ME ? 'e' : 'm');
@@ -1445,6 +1457,7 @@ export function createRenderer(cv) {
         ghost2E.group.visible = true; ghost2E.group.position.copy(f2w(ghost2.x, ghost2.y)); ghost2E.group.rotation.y = -ang;
         poseUnit(ghost2E, { ang }, t);
       } else if (ghost2E) ghost2E.group.visible = false;
+      plots.set(st.grid, st.plots); plots.line(st.line);
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
       if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; rangeGlow.material.uniforms.uIn.value = (ring.min || 0) / ring.r; }

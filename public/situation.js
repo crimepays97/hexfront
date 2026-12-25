@@ -27,8 +27,9 @@ export const SIT = {
   },
 };
 export const SIT_KEYS = Object.keys(SIT.cards);
+const ORDER_CARDS = new Set(["rearm", "twice", "post", "market", "last"]); // about the standing order, its waves or the lifetime: nothing they could do without one (b.alt, squad.js)
 
-export const sitStart = () => ({ n: 0, open: null, used: [], redone: [false, false], on: [{}, {}], third: [null, null], shown: null });
+export const sitStart = () => ({ n: 0, open: null, used: [], redone: [false, false], on: [{}, {}], third: [null, null], shown: null, got: [[], []] }); // got: the cards each side has played so far, oldest first
 const roofs = (b, t) => b.units.filter((u) => u.team === t && !u.dead && !u.home && u.roof !== undefined && FORT_KINDS.has(u.t) && (u.lv ?? 1) < 3);
 const missing = (b, t) => (b.tactics?.[t] ? ["strike", "emp", "gunship", "nuke"].filter((k) => !b.tactics[t].includes(k) && tacOpen(k, b.factions?.[t])) : []);
 
@@ -39,7 +40,8 @@ const useful = (b, t, k) => (k === "roof" ? roofs(b, t).length > 0 : k === "thir
 /** A card only comes up when it can do something for both sides, and each one once a match. */
 function draw(b) {
   const both = (f) => f(0) && f(1), s = b.sit;
-  const pool = SIT_KEYS.filter((k) => !s.used.includes(k) && both((t) => useful(b, t, k)));
+  const fit = SIT_KEYS.filter((k) => !(b.alt && ORDER_CARDS.has(k)) && both((t) => useful(b, t, k))), pool = fit.filter((k) => !s.used.includes(k));
+  if (b.alt && pool.length < 3) pool.push(...fit.filter((k) => s.used.includes(k))); // fewer cards than draws: some come again
   const cards = [];
   while (cards.length < 3 && pool.length) cards.push(pool.splice(Math.floor(b.rng() * pool.length), 1)[0]);
   s.used = [...s.used, ...cards];
@@ -83,13 +85,14 @@ export function sitStep(b, ev, act) {
     u.sitSeen = 1;
     const C = SIT.cards, foe = s.on[1 - u.team], own = s.on[u.team];
     if (foe.bounty && (TIER[u.card ?? u.t] ?? 0) >= C.bounty.tier) { const p = C.bounty.points * pointsMult(b); b.town[1 - u.team] += p; ev.push({ k: "sitgain", team: 1 - u.team, x: u.x, y: u.y, pts: p }); }
-    if (own.salvage > b.tick && u.card) { const m = cardPrice(u.card) * C.salvage.share; b.money[u.team] += m; ev.push({ k: "sitgain", team: u.team, x: u.x, y: u.y, amount: m }); }
+    if (own.salvage > b.tick && u.card) { const m = cardPrice(u.card) * (b.research[u.team].spot ?? 1) * C.salvage.share; b.money[u.team] += m; ev.push({ k: "sitgain", team: u.team, x: u.x, y: u.y, amount: m }); }
   }
   const o = s.open;
   if (!o || b.tick < o.end) return;
   s.open = null;
   const keys = [0, 1].map((t) => o.cards[o.picks[t] ?? 1]); // nobody chose: the middle one
   s.shown = { keys, at: b.tick };
+  s.got = (s.got ?? [[], []]).map((l, t) => [...l.filter((k) => k !== keys[t]), keys[t]]);
   ev.push({ k: "sitshow", keys });
   keys.forEach((key, t) => play(b, t, key, act));
 }
@@ -131,7 +134,7 @@ export function sitPost(b, t) {
 /** How far the units of this side can see at most. */
 export const sitSight = (b, t) => (b.sit?.on[1 - t].hush > b.tick ? SIT.cards.hush.sight : Infinity);
 /** Waves a unit of this player stays (`normal` = RT.lifeCycles), and the places the order loses. */
-export const sitLife = (b, p, normal) => (b.sit?.on[p].last ? SIT.cards.last.waves : normal);
+export const sitLife = (b, p, normal) => (b.alt ? Infinity : b.sit?.on[p].last ? SIT.cards.last.waves : normal);
 export const sitPlaces = (b, p) => (b.sit?.on[p].last ? SIT.cards.last.places : 0);
 /** Whether the other side sees the standing order of side t. */
 export const orderSeen = (b, t) => (b.sit?.on[t].market ?? 0) > b.tick;

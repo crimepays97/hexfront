@@ -70,7 +70,7 @@ const pic = (k) => `background-image:url(/img/sit/${k}.webp)`;
 const face = (b, key, t, lang) => { const l = tx(lang), m = pointsMult(b), s = b.sit.third[t] ?? 'strike'; return `<span class="sk-n">${NAME[l][key]}</span><span class="sk-s">${MARK[key]((n) => num(n * m, l), s, l)}</span>`; };
 
 let root = null, strip = null, note = null, mode = '', html = '', timer = 0, noteT = 0;
-const FADE = 200;
+const FADE = 200, SHOWN = 240; // ticks both cards stay in the middle after they were turned over
 function below() { const s = document.getElementById('scorebox')?.getBoundingClientRect(); return Math.round((s?.bottom ?? 110) + 12); }
 /** Changes what the panel shows: the old fades out, the new fades in; a choice within the same table changes at once. */
 function show(next, h) {
@@ -101,27 +101,52 @@ export function sitPanel(b, ctx) {
       `<div role="button" tabindex="0" class="sk-new"${redrawOk(b, ctx.me) ? '' : ' hidden'} data-say="${t.again}" aria-label="${t.again}">${ic('repeat', 20)}</div></div><div class="sk-t"><u></u></div><div class="sk-w"></div>`);
     root.querySelector('.sk-row')?.classList.toggle('sk-done', mine !== null);
     const u = root.querySelector('.sk-t u'); if (u) u.style.transform = `scaleX(${Math.max(0, (o.end - b.tick) / (o.end - o.at))})`;
-  } else if (s?.shown && b.tick - s.shown.at < 240 && b.tick >= s.shown.at) {
+  } else if (s?.shown && b.tick - s.shown.at < SHOWN && b.tick >= s.shown.at) {
     const { keys, at } = s.shown, side = (p, c) => `<span class="sk sk-${c}" title="${t[c]}: ${sitSay(keys[p], l, m, s.third[p] ?? 'strike')}" style="${pic(keys[p])}">${face(b, keys[p], p, l)}</span>`;
     show('shown' + at, `<div class="sk-row sk-two">${side(ctx.me, 'me')}${side(1 - ctx.me, 'foe')}</div>`);
+  } else if (mode.startsWith('shown') && s) { running(b, s, ctx, l, t, m); clearTimeout(timer); timer = 0; mode = html = ''; root.classList.remove('sk-in'); root.hidden = true; root.innerHTML = ''; // the two cards themselves go to the sides
   } else show('', '');
   if (!root.hidden || mode) root.style.top = below() + 'px';
   running(b, s, ctx, l, t, m);
 }
 
-/** What is running, as small pictures under the score: the own cards on the left, the enemy's on the right. */
+/** How much of a played card is left, 1 to 0. What has no end (roof, third strike) stays; what only happens once is shown for a moment. */
+function leftOf(b, s, p, k) {
+  const v = s.on[p][k], now = b.tick;
+  if (k === 'roof' || k === 'third') return 1;
+  if (k === 'rearm') return s.shown?.keys[p] === k && now < s.shown.at + SHOWN + 240 ? 1 : 0;
+  if (!v) return 0;
+  return k === 'red' ? v / C.red.pays : k === 'post' ? v / C.post.waves : k === 'twice' ? (v + C.twice.after * 60 - now) / (1200 + C.twice.after * 60) : C[k].secs ? (v - now) / (C[k].secs * 60) : 1;
+}
+/** The played cards at the sides of the screen, the own ones on the left, the enemy's on the right: they slide there when both have been turned over, and go when their effect is over. */
+const dock = [null, null];
 function running(b, s, ctx, l, t, m) {
+  for (const i of [0, 1]) {
+    const p = i ? 1 - ctx.me : ctx.me;
+    if (!dock[i]) { if (!s) continue; dock[i] = document.createElement('div'); dock[i].className = 'sitdock sd-' + (i ? 'foe' : 'me'); dock[i].setAttribute('role', 'group'); document.body.append(dock[i]); }
+    const box = dock[i]; box.setAttribute('aria-label', `${t.sit}: ${t[i ? 'foe' : 'me']}`);
+    const open = s?.shown && b.tick >= s.shown.at && b.tick < s.shown.at + SHOWN; // still in the middle of the screen
+    const list = !s ? [] : (s.got?.[p] ?? []).filter((k) => !(open && s.shown.keys[p] === k)).map((k) => [k, leftOf(b, s, p, k)]).filter(([, q]) => q > 0), have = new Map([...box.children].filter((e) => !e.dataset.gone).map((e) => [e.dataset.k, e]));
+    for (const [k, e] of have) if (!list.some(([q]) => q === k)) { e.dataset.gone = 1; e.classList.add('sd-out'); setTimeout(() => e.remove(), s ? FADE : 0); }
+    for (const [k, q] of list) {
+      let e = have.get(k); const h = face(b, k, p, l), say = `${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike')}`;
+      if (!e) {
+        e = document.createElement('div'); e.className = 'sd'; e.dataset.k = k; e.style.cssText = pic(k); e.innerHTML = '<span></span><u></u>'; box.append(e);
+        const from = s.shown?.keys[p] === k ? root.querySelector(i ? '.sk-foe' : '.sk-me')?.getBoundingClientRect() : null, to = e.getBoundingClientRect();
+        if (from?.width && to.width && !matchMedia('(prefers-reduced-motion:reduce)').matches) e.animate([{ transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width})` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,.7,.2,1)' });
+        else e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE });
+      }
+      if (e.dataset.h !== h) { e.firstChild.innerHTML = h; e.dataset.h = h; }
+      if (e.title !== say) e.title = say;
+      e.lastChild.style.transform = `scaleX(${Math.min(1, q)})`;
+    }
+  }
+  // under the score: the standing order of an enemy who has gone to the black market
   if (!strip) { if (!s) return; const box = document.getElementById('scorebox'); if (!box) return; strip = document.createElement('div'); strip.id = 'scSit'; strip.innerHTML = '<div></div><div></div>'; box.append(strip); }
-  const list = (p) => !s ? [] : Object.entries(s.on[p]).flatMap(([k, v]) => {
-    if (k === 'again' || !C[k]) return [];
-    const q = k === 'red' ? v / C.red.pays : k === 'post' ? v / C.post.waves : k === 'twice' ? (v + C.twice.after * 60 - b.tick) / (1200 + C.twice.after * 60) : C[k].secs ? (v - b.tick) / (C[k].secs * 60) : v ? 1 : 0;
-    return q > 0 ? [[k, q]] : [];
-  });
-  const mine = list(ctx.me), foe = list(1 - ctx.me), seen = s && ctx.seat && orderSeen(b, 1 - ctx.me) ? Object.entries(b.queue[1 - ctx.me]).filter(([, n]) => n > 0) : [];
-  const thumb = ([k], p) => `<span class="ss" style="${pic(k)}" title="${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike')}"><u></u></span>`;
-  const h = [mine.map((x) => thumb(x, ctx.me)).join(''), foe.map((x) => thumb(x, 1 - ctx.me)).join('') + (seen.length ? `<span class="ss-q" title="${t.order}">${seen.map(([k, n]) => `<span class="ss-u" title="${cardName(k, l)}">${sceneArt(k, b.factions?.[1 - ctx.me])}<b>${n}</b></span>`).join('')}</span>` : '')];
-  [0, 1].forEach((i) => { const el = strip.children[i]; if (el.dataset.h !== h[i]) { el.innerHTML = h[i]; el.dataset.h = h[i]; } [mine, foe][i].forEach(([, q], j) => { el.children[j].firstChild.style.transform = `scaleX(${Math.min(1, q)})`; }); });
-  strip.classList.toggle('on', !!(mine.length || foe.length || seen.length));
+  const seen = s && ctx.seat && orderSeen(b, 1 - ctx.me) ? Object.entries(b.queue[1 - ctx.me]).filter(([, n]) => n > 0) : [], el = strip.children[1];
+  const h = seen.length ? `<span class="ss-q" title="${t.order}">${seen.map(([k, n]) => `<span class="ss-u" title="${cardName(k, l)}">${sceneArt(k, b.factions?.[1 - ctx.me])}<b>${n}</b></span>`).join('')}</span>` : '';
+  if ((el.dataset.h ?? '') !== h) { el.innerHTML = h; el.dataset.h = h; }
+  strip.classList.toggle('on', !!seen.length);
 }
 
 /** A short note under the score: o = { key (picture; without one a plain dark plate), mark (html), side: 'me' | 'foe' | '', say, ms }. Waits for nobody; the cards go first. */

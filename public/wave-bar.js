@@ -5,15 +5,16 @@ import { tierPoints, RT } from './rt.js';
 import { tacOf, tacOk } from './tactics.js';
 import { uiIcon, uiStance } from './ui-icons.js';
 
-/** The waves of a team that still have living units, newest first. b.waves[team] = [{t: tick of the spawn, n: units, p: tier points}] (rt.js spawnQueue); the units carry born = t. */
+/** The waves of a team that still have living units, newest first. b.waves[team] = [{t: tick of the spawn, n: units, p: tier points}] (rt.js spawnQueue); the units carry born = t.
+ *  Without a standing order (b.alt, squad.js) t is the number of the squad and the units carry it as wv; they have no lifetime (left: null). */
 export function waveList(b, team) {
   const recs = b.waves?.[team];
   if (!recs?.length) return [];
-  const live = new Map();
+  const live = new Map(), key = b.alt ? 'wv' : 'born';
   for (const u of b.units) {
-    if ((u.own ?? u.team) !== team || u.dead || u.home || u.born === undefined) continue;
-    let w = live.get(u.born);
-    if (!w) live.set(u.born, w = { ids: [], pts: 0, modes: [0, 0, 0] });
+    if ((u.own ?? u.team) !== team || u.dead || u.home || u[key] === undefined) continue;
+    let w = live.get(u[key]);
+    if (!w) live.set(u[key], w = { ids: [], pts: 0, modes: [0, 0, 0] });
     w.ids.push(u.id); w.pts += tierPoints(u) || 1;
     if (tacOk(u)) w.modes[tacOf(u)]++;
   }
@@ -22,7 +23,7 @@ export function waveList(b, team) {
     const w = live.get(r.t);
     if (!w) continue;
     const used = w.modes.filter((c) => c > 0).length;
-    out.push({ t: r.t, num: Math.max(1, Math.round(r.t / RT.ticks)), ids: w.ids, alive: w.pts, total: Math.max(r.p, w.pts), n: w.ids.length, left: Math.max(0, Math.min(1, 1 - (b.tick - r.t) / (RT.lifeCycles * RT.ticks))), mode: used === 1 ? w.modes.findIndex((c) => c > 0) : used > 1 ? null : -1 });
+    out.push({ t: r.t, num: b.alt ? r.t : Math.max(1, Math.round(r.t / RT.ticks)), ids: w.ids, alive: w.pts, total: Math.max(r.p, w.pts), n: w.ids.length, left: b.alt ? null : Math.max(0, Math.min(1, 1 - (b.tick - r.t) / (RT.lifeCycles * RT.ticks))), mode: used === 1 ? w.modes.findIndex((c) => c > 0) : used > 1 ? null : -1 });
   }
   return out.reverse();
 }
@@ -92,7 +93,7 @@ export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {
       el.innerHTML = list.map((w) => {
         const f = Math.max(0, Math.min(1, w.alive / w.total)), hue = Math.round(f * 110), st = waveSelState(w, sel);
         const mi = w.mode > 0 ? `<i class="wv-m">${uiStance(w.mode, 12)}</i>` : '';
-        return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" title="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} % · ${T.left(Math.round(w.left * RT.lifeCycles * 20))}&#10;${T.tip}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span><span class="wv-life" aria-label="${T.life}"><span style="width:${Math.round(w.left * 100)}%"></span></span></button>`;
+        return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" title="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} %${w.left === null ? '' : ` · ${T.left(Math.round(w.left * RT.lifeCycles * 20))}`}&#10;${T.tip}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span>${w.left === null ? '' : `<span class="wv-life" aria-label="${T.life}"><span style="width:${Math.round(w.left * 100)}%"></span></span>`}</button>`;
       }).join('');
     },
   };

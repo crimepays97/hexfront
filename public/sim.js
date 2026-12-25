@@ -6,6 +6,7 @@ import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNe
 import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
+import { WALL, isWall, wallIndex, wallSlot, outOfArc, leaveWall } from "./wall.js";
 import { TUN } from "./tunnel.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { estateGoal, laneSide, own } from "./estate.js";
@@ -44,7 +45,7 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bun: 60, bsv: 28, nar: 26, tgr: 28, hmr: 28, apc: 28, vol: 44, dar: 40, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bun: 60, bsv: 28, nar: 26, tgr: 28, hmr: 28, apc: 28, vol: 44, dar: 40, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, bag: 50, hes: 50, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
@@ -139,6 +140,9 @@ export const UNITS = {
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Rally camp: a small supply depot that does not shoot. Own units that pass within r gather round it in a formation and hold the position (campHold).
   wire: { c: 40000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, wire: 1, rad: 14, cd: 1 }, // barbed-wire barricade (wire.js): stops infantry, never shot at, rolled flat by heavy vehicles
+  // Field works (wall.js): a block of sandbags and a HESCO block, joined to their neighbours; one man can take position behind each.
+  bag: { c: 5000, hp: 500, d: 0, r: 0, s: 0, immobile: 1, bld: 1, block: 1, rad: 14, cd: 1 },
+  hes: { c: 5000, hp: 1000, d: 0, r: 0, s: 0, immobile: 1, bld: 1, block: 1, rad: 14, cd: 1 },
   // Rebels' tunnel (tunnel.js): entrance (counts as the emplacement) and exit (the other end, camouflaged). Never shot at, no body; c = the price of the first 100 of length.
   tun: { c: 5000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, tunnel: 1, rad: 14, cd: 1 }, // the entrance can be shot (100 HP): destroyed, the whole tunnel is gone (tunnelStep); the camouflaged exit cannot
   // The Rebels' large tunnel exit (Ben 17.12.2026): one per side, 500.000, once built it is where the own units appear (spawnQueue in rt.js); can be shot (1000 HP), never expires.
@@ -409,7 +413,12 @@ function pushWalls(city, u) {
 }
 const WALL_END = 40;
 const RANGED = new WeakMap(); // stats object -> the same with an extra range of the side (no faction has one; only the balance tools set it) (kept stable so the research cache below still hits)
+/** The numbers a unit fights with now; a man in position behind a block (wall.js) reaches farther. */
 export function statsFor(b, u) {
+  const d = statsNow(b, u);
+  return u.ic ? { ...d, r: d.r + WALL.range } : d;
+}
+function statsNow(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
   if (u.card === "rek") d = rekStats(d);
@@ -746,7 +755,7 @@ function surface(b, u, x, y, ev) {
 /** The own entrance that draws this man (TUN.pull): a digger to an unfinished one, other infantry to a finished one whose exit lies ahead; null when none. */
 let tpeKey = null, tpeList = [];
 function tunnelPull(b, u) {
-  if (u.t !== "sol" || u.w === "gur" || u.gar !== undefined || u.flee || u.hp <= 0) return null;
+  if (u.t !== "sol" || u.w === "gur" || u.gar !== undefined || u.cov !== undefined || u.flee || u.hp <= 0) return null;
   if (tpeKey?.b !== b || tpeKey.tick !== b.tick) { tpeKey = { b, tick: b.tick }; tpeList = b.units.filter((e) => e.t === "tun" && !e.dead && !e.home && !(e.cons > 0)); }
   let best = null, bd = TUN.pull * TUN.pull;
   for (const e of tpeList) {
@@ -768,7 +777,7 @@ function tunnelStep(b, ev) {
     if (e.cons > 0) continue; // still being built
     const done = e.dug >= e.len, dir = e.team === 0 ? 1 : -1;
     for (const u of b.units) {
-      if (u.team !== e.team || u.t !== "sol" || u.w === "gur" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || take.has(u)) continue;
+      if (u.team !== e.team || u.t !== "sol" || u.w === "gur" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || u.cov !== undefined || take.has(u)) continue;
       const dx = u.x - e.x, dy = u.y - e.y, d2 = dx * dx + dy * dy;
       if (!done) {
         if (u.w === "grb" && d2 <= TUN.touch * TUN.touch) { take.add(u); delete e.ghost; /* the digger is in: the entrance now counts as built */ under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
@@ -922,6 +931,7 @@ function steer(b, u, vx, vy, goal) {
   const spans = []; // how much of the width of the way each of them takes: [from, to], > 0 is left
   for (const f of blocks) {
     if (f === u || f === goal) continue;
+    if (f.team === u.team && UNITS[f.t]?.block) continue; // own sandbags are climbed over
     if (f.wire && heavyVeh(u)) continue; // heavy vehicles drive straight over a barricade
     // a vehicle that drives ahead about as fast as this unit is no obstacle
     if (vehicle(f) && !f.empty && ((f.vx || 0) * vx + (f.vy || 0) * vy) / sp > 0.6 * sp) continue;
@@ -991,7 +1001,7 @@ function target(b, u) {
   const r2 = a.r * a.r, sight = sightOf(u, a);
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;
-  const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 && !camoOf(b, t) ? t : null;
+  const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 && !camoOf(b, t) && !outOfArc(u, t) ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
   const first = UNITS[u.t].first; // 1: vehicles before soldiers, however near the soldier stands (anti-tank emplacement); 2: vehicles and emplacements (DARIA-2)
@@ -1002,6 +1012,7 @@ function target(b, u) {
   const look = (e) => {
     if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || UNITS[e.t].wire) return;
     if ((e.away || e.est !== undefined) && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
+    if (outOfArc(u, e)) return;
     const air = UNITS[e.t].air;
     if (e.roof !== undefined && !UNITS[u.t].air) return; // nobody on the ground shoots up at a roof emplacement; only aircraft do
     if (a.aa && !air) return;
@@ -1010,8 +1021,8 @@ function target(b, u) {
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
     if (near(e)) return;
     if (camoOf(b, e)) return; // Volksheer: the camouflaged Hedge sniper cannot be aimed at
-    // an empty machine counts as twice as far
-    const d = dist2(e) * (e.empty ? 4 : 1) + (first && !(prime(e) && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every prime target that is in range
+    // an empty machine counts as twice as far, a sandbag or HESCO block too
+    const d = dist2(e) * (e.empty || UNITS[e.t].block ? 4 : 1) + (first && !(prime(e) && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every prime target that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
       bd = d;
       best = e;
@@ -1241,6 +1252,7 @@ function damage(b, o, amount, src, raw) {
   let pz = raw ? 0 : (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t);
   if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
+  if (o.ic) amount *= 1 - WALL.guard; // in position behind sandbags or HESCO
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
@@ -1267,6 +1279,7 @@ function bail(b, u, ev) {
   const back = u.team === 0 ? -1 : 1;
   u.crew.forEach((c, i) => {
     const s = simUnit(b, { id: c.id, hp: c.hp, t: "sol", team: u.team, own: u.own, x: u.x + back * (UNITS[u.t].rad + 8), y: u.y + (i - (u.crew.length - 1) / 2) * 18, ret: u.ret }, 0.5);
+    if (u.wv !== undefined) s.wv = u.wv;
     if (u.born !== undefined) s.born = u.born; // the crew leaves together with its vehicle
     b.units.push(s);
     ev.push({ k: "bail", u: s });
@@ -1333,6 +1346,7 @@ export function stepBattle(b, ev) {
   if (GRID.on && b.rt) buildFoes(b);
   deco = b.rt ? decoFor(b) : null;
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (!UNITS[f.t].tunnel && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f)))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])) : []; // a barricade is a row of posts for the steering
+  walls = b.units.some((u) => u.cov !== undefined) ? wallIndex(b.units) : null;
   if (b.rt) hideInFog(b);
   if (b.rt) { campPlan(b); garrisonPlan(b); }
   for (const u of b.units) {
@@ -1362,7 +1376,7 @@ export function stepBattle(b, ev) {
         continue;
       }
     }
-    if (!u.flee && !UNITS[u.t].immobile && ((u.t === "sol" && !u.w) || (u.ret > 0 && u.hp <= u.ret * u.mh))) {
+    if (!u.flee && u.cov === undefined && !UNITS[u.t].immobile && ((u.t === "sol" && !u.w) || (u.ret > 0 && u.hp <= u.ret * u.mh))) {
       u.flee = true;
       ev.push({ k: "flee", u });
     }
@@ -1376,6 +1390,7 @@ export function stepBattle(b, ev) {
     const stuck = !!(d.fuel && b.dry?.[own(u)]) || u.gar !== undefined; // (the garrison stands, too)
     if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
     if (u.w === "rsn" && u.t === "sol") { const c = camoOf(b, u) ? 1 : 0; if ((u.cam ?? 0) !== c) u.cam = c; } // the model shows the camouflage
+    if (u.cov !== undefined && wallHold(b, u, d, jam, dt, ev)) continue; // on his way to a block, or in position behind it
     if (u.t === "nar" && b.rt) narGuns(b, u, dt, ev);
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
     if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };
@@ -2072,6 +2087,35 @@ function roll(u, vx, vy, dt, rate) {
   return h;
 }
 
+// ---- a man behind a sandbag or HESCO block (wall.js) ----
+let walls = null; // the blocks of this tick, only when somebody is told to man one
+/** He walks to his place, fires at what comes into range on the way, kneels down and stays: no march, no flight, no camp. false: his block is gone, he goes on as usual. */
+function wallHold(b, u, d, jam, dt, ev) {
+  const w = walls?.byId.get(u.cov);
+  if (!w) { leaveWall(u); return false; }
+  const s = wallSlot(w, walls), dx = s.x - u.x, dy = s.y - u.y, l = len(dx, dy), e = target(b, u), dist = e ? len(e.x - u.x, e.y - u.y) : Infinity;
+  const shoot = () => { if (dist <= d.r && u.cd <= 0 && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev); };
+  if (!u.ic && l > 40) {
+    const wall = b.city?.length && cityBlocked(b.city, u.x, u.y, s.x, s.y, hbOf(u) + 3) ? cityTo(b, u, townClass(u.t, u, b), s.x, s.y) : null, go = wall && !wall.hold ? wall : s;
+    const gx = go.x - u.x, gy = go.y - u.y, gl = len(gx, gy) || 1, sp = d.s + MARCH_ADD * (jam ? EMP.slow : 1);
+    u.a = roll(u, ...steer(b, u, ...detour(b, u, (gx / gl) * sp, (gy / gl) * sp), w), dt);
+    shoot();
+    return true;
+  }
+  const step = Math.min(l, d.s * dt);
+  if (l > 0) { u.x += (dx / l) * step; u.y += (dy / l) * step; }
+  if (!u.ic) {
+    u.vx = l ? (dx / l) * d.s : 0; u.vy = l ? (dy / l) * d.s : 0;
+    if (l - step <= 1) { u.ic = 1; u.cs = 1; u.wk = null; }
+  }
+  const front = u.team === 0 ? 0 : PI, want = e ? datan2(e.y - u.y, e.x - u.x) : front;
+  u.a = turn(u, want, dt, e ? WALL.turn : WALL.idle);
+  let off = Math.abs(want - u.a) % (2 * PI);
+  if (off > PI) off = 2 * PI - off;
+  if (off < 0.25) shoot();
+  return true;
+}
+
 // ---- rally camp (docs/packages/sammellager.md): own units that come within the camp's range gather round it in a formation and hold the position ----
 export const CAMP = { leash: 650 }; // a sortie goes no further from the camp than this, then the unit returns to its place
 const CAMP_ARRIVE = { sol: 30, air: 45, mas: 60, veh: 40 }; // a unit that comes this near its place stands there (a vehicle with a turning circle cannot hit a point)
@@ -2079,7 +2123,7 @@ let CAMPS = null; // id -> camp of this step (not part of the state)
 let TAKENM = null; // town camp -> the covers in use this step (campPlan), for a man who changes his cover
 let SETTLED = []; // the vehicles of the camps that stand on their places: the others walk round them
 let CAMPBODY = []; // the camps themselves: everybody walks round those
-const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile && !UNITS[u.t].support && !WEAPONS[u.w]?.boss && u.esc === undefined && !u.tac; // (a unit with a tactic mode never joins a camp)
+const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile && !UNITS[u.t].support && !WEAPONS[u.w]?.boss && u.esc === undefined && u.cov === undefined && !u.tac; // (a unit with a tactic mode never joins a camp)
 const inTown = (b, x) => { if (!b.city?.length) return false; const t = cityBox(b.city); return x > t.x0 - 40 && x < t.x1 + 40; }; // the town band across the whole field
 function campFree(b, p) { // a place must lie on open ground: on the field, outside the town band and clear of houses
   if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > (b.ch ?? H) - 60 || inTown(b, p.x)) return false;
@@ -2508,6 +2552,7 @@ function spread(g, gap, k = 1, w = W) {
       const a = g[i];
       const c = g[grid ? near[n] : i + 1 + n];
       if ((a.t === "bik" || c.t === "bik") && a.team !== c.team) continue; // the biker passes an enemy close by: nothing pushes them apart
+      if (a.team === c.team && (UNITS[a.t].block || UNITS[c.t].block)) continue; // the own side climbs over its sandbags
       const m = k === 2 ? hbOf(a) + hbOf(c) + gap : (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
       let dx = c.x - a.x;
       const dy = c.y - a.y;
@@ -2516,8 +2561,8 @@ function spread(g, gap, k = 1, w = W) {
       // two vehicles keep the room of their hulls, not of the round hit body
       const hull = k === 2 && BODY[a.t] && BODY[c.t] ? (d < BODY[a.t][0] + BODY[c.t][0] + BODY_GAP ? hullRoom(a, c) : null) : undefined;
       if (hull === undefined ? d >= m : !hull || hull.room >= BODY_GAP) continue;
-      const ba = UNITS[a.t].bld;
-      const bb = UNITS[c.t].bld;
+      const ba = UNITS[a.t].bld || a.ic; // a man in position is not shoved off his place
+      const bb = UNITS[c.t].bld || c.ic;
       let fa = ba ? 0 : bb ? 2 : 1;
       let fb = bb ? 0 : ba ? 2 : 1;
       let p = (m - d) / 2 / d, px = dx, py = dy;

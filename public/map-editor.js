@@ -7,6 +7,7 @@ import { FACTIONS, logoSvg } from './factions.js';
 import { createCardModel } from './card-model.js';
 import { BODY, UNITS } from './sim.js';
 import { current } from './colors.js';
+import { classicMap } from './maps/classic.js';
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, FACS, footOf } from './map-assets.js';
 import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, canStand, snapped, fits, brush, paintable, paint as paintCell } from './map-data.js';
 import { createMapScene } from './map-view3d.js';
@@ -18,10 +19,10 @@ import * as THREE from 'three';
 
 const T = {
   de: { title: 'Map-Editor', close: 'Schließen', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
-    allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
+    allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Classic / Classic Alternativ', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
     need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster', paused: 'angehalten' },
   en: { title: 'Map editor', close: 'Close', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
-    allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
+    allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Classic / Classic Alternativ', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
     need: 'Place units for both teams first.', win: (n) => `Team ${n} wins`, draw: 'No winner', after: (s) => `after ${s} s`, unit: 'Unit', alive: 'Survived', dmg: 'Damage', kills: 'Kills', quota: 'The storage of the browser is full. Keep the map as a file.', hint: 'Right drag: move · Shift + right drag: turn · Wheel: zoom · Shift: off the grid', paused: 'paused' },
 };
 const DRAFT = 'wf_map', STORE = 'wf_maps', pics = new Map();
@@ -76,7 +77,7 @@ export function openMapEditor(lang, done) {
     else if (group === 'unit') h = `<div class="me-l">${[...duelCards(map.sides[opt.team].fac), 'wire'].map((k) => card(`data-unit="${k}"`, `unit:${k}`, plain(k))).join('')}</div>`;
     else {
       h = Object.entries(LAYERS).filter(([layer]) => LAYER_AT[layer] === group).map(([layer, kinds]) => `<div class="me-l">${Object.entries(kinds).map(([k, n]) => card(`data-layer="${layer}" data-kind="${k}"`, `${layer}:${k}`, n[l === 'de' ? 0 : 1])).join('')}</div>`).join('');
-      const list = Object.values(ASSETS).filter((a) => a.g === group && (a.id !== 'meth' || opt.fac === 'cartel')); if (list.length) h += `<div class="me-l">${list.map((a) => card(`data-asset="${a.id}"`, `item:${a.id}:${a.fac ? opt.fac : ''}:${a.fac ? opt.team : ''}`, nameOf(a))).join('')}</div>`;
+      const list = Object.values(ASSETS).filter((a) => a.g === group && !a.old && (a.id !== 'meth' || opt.fac === 'cartel')); if (list.length) h += `<div class="me-l">${list.map((a) => card(`data-asset="${a.id}"`, `item:${a.id}:${a.fac ? opt.fac : ''}:${a.fac ? opt.team : ''}`, nameOf(a))).join('')}</div>`;
     }
     $('.me-s').innerHTML = h; if (!painting) { painting = true; requestAnimationFrame(paint); } press();
   }
@@ -130,7 +131,7 @@ export function openMapEditor(lang, done) {
   function save() { if (!map.name.trim()) { say(t.unnamed); $('.me-name').focus(); return; } const s = store(); s[map.name.trim()] = map; if (write(s)) say(t.saved); }
   function loads() {
     const b = $('.me-box'), s = store(), names = Object.keys(s).sort((a, c) => a.localeCompare(c, loc));
-    b.innerHTML = `<h3>${t.load}</h3><div class="me-ls">${names.length ? names.map((n) => `<div><button type="button" data-open="${attr(n)}"><b>${attr(n)}</b><small>${num(s[n].w)} × ${num(s[n].h)}</small></button><button type="button" data-drop="${attr(n)}" aria-label="${t.del}">✕</button></div>`).join('') : `<p>${t.none}</p>`}</div><div class="me-r">${btn('import', t.import)}${btn('export', t.export)}${btn('shut', t.close)}</div>`; b.hidden = false; b.querySelector('button').focus({ preventScroll: true });
+    b.innerHTML = `<h3>${t.load}</h3><div class="me-ls"><div><button type="button" data-tpl="classic"><b>${t.classic}</b><small>${t.copy}</small></button></div>${names.length ? names.map((n) => `<div><button type="button" data-open="${attr(n)}"><b>${attr(n)}</b><small>${num(s[n].w)} × ${num(s[n].h)}</small></button><button type="button" data-drop="${attr(n)}" aria-label="${t.del}">✕</button></div>`).join('') : `<p>${t.none}</p>`}</div><div class="me-r">${btn('import', t.import)}${btn('export', t.export)}${btn('shut', t.close)}</div>`; b.hidden = false; b.querySelector('button').focus({ preventScroll: true });
   }
   const shut = () => { $('.me-box').hidden = true; el.focus({ preventScroll: true }); };
   function toFile() { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(map)], { type: 'application/json' })); a.href = url; a.download = (map.name.trim().replace(/[^\p{L}\p{N} _-]/gu, '') || 'map') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
@@ -233,6 +234,7 @@ export function openMapEditor(lang, done) {
     else if (d.asset) { const a = ASSETS[d.asset]; if (a.floors) opt.fl = a.fl ?? Math.min(opt.fl, a.floors); use({ t: 'item', a: d.asset }); } else if (d.unit) use({ t: 'unit', k: d.unit }); else if (d.layer) use({ t: 'layer', layer: d.layer, kind: d.kind }); else if (d.opt) choose(d.opt, d.v);
     else if (d.tac) { strike = strike === d.tac ? null : d.tac; if (strike === 'gunship') { mapStrike(fight, opt.team, strike); strike = null; } press(); }
     else if (d.speed) { speed = +d.speed; SHOW.duel.speed = speed; bar(); }
+    else if (d.tpl) { snap(); shut(); whole(cleanMap(classicMap())); limits(true); }
     else if (d.open !== undefined) { snap(); const m = cleanMap(store()[d.open]); shut(); whole(m); limits(true); }
     else if (d.drop !== undefined) { if (b.dataset.sure) { const s = store(); delete s[d.drop]; write(s); loads(); } else { b.dataset.sure = 1; b.textContent = t.sure; } }
   });

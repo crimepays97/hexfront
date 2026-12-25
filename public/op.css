@@ -177,3 +177,5 @@ body:has(#op) #unitbox{z-index:96}
 .op-tree .rv-off::after{content:var(--off);position:absolute;right:8px;bottom:8px;font-size:11px;color:#cfc8ba;letter-spacing:.04em}
 #op .op-lab-b{display:flex;align-items:center;gap:5px;margin-top:6px;padding:4px 9px;font-size:13px}
 #op .op-foot [data-act=skip]{flex:none;max-width:104px;padding:10px 8px;font-size:14px}
+#op .op-what{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:3px;font-size:11px;color:#c9bfa8}
+#op .op-what .op-i{width:12px;height:12px}

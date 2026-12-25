@@ -1,6 +1,25 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 687, "date": "2026-12-26", "live": false, "items": [
+      {"k":"new","cat":"ui","de":"Classic Alternativ: Eine Linie am Boden zeigt den Spawn; verschieben oder an den Enden ziehen.","en":"Classic Alternativ: a line on the ground marks the spawn; move it or drag its ends."},
+      {"k":"new","cat":"ui","de":"Classic Alternativ: Strg + Klick auf eine Karte spawnt die Einheit sofort.","en":"Classic Alternativ: Ctrl + click on a card spawns the unit at once."},
+      {"k":"new","cat":"units","de":"Classic Alternativ: Sandsäcke und HESCO für je 5.000 $, verbinden sich zu Stellungen.","en":"Classic Alternativ: sandbags and HESCO at $5,000 each join up into positions."},
+      {"k":"new","cat":"fight","de":"Soldaten gehen hinter Blöcken in Deckung: +200 Reichweite, 25 % weniger Schaden.","en":"Soldiers take cover behind blocks: +200 range, 25% less damage."},
+      {"k":"new","cat":"ui","de":"Classic Alternativ: Stellungen stehen auf einem 100er-Raster, sichtbar beim Setzen.","en":"Classic Alternativ: emplacements stand on a grid of 100, shown while placing."},
+      {"k":"new","cat":"ui","de":"Eigene Gebäude mit Menü sind umrandet; ausbaubare haben einen Knopf an der Ecke.","en":"Own buildings with a menu are outlined; upgradable ones have a button on a corner."},
+      {"k":"new","cat":"ui","de":"Map-Editor: Die Classic-Karte liegt unter „Laden“ als Vorlage bereit.","en":"Map editor: the Classic map is available as a template under “Load”."}
+    ] },
+    { "v": 686, "date": "2026-12-26", "live": false, "items": [
+      {"k":"new","cat":"ui","de":"Testmodus „Classic Alternativ“: Einheiten einzeln kaufen statt Dauerbestellung.","en":"Test mode “Classic Alternativ”: buy units one by one instead of a standing order."},
+      {"k":"new","cat":"ui","de":"Classic Alternativ: Einheiten in die Warteschlange legen und mit dem gelben Knopf spawnen.","en":"Classic Alternativ: put units into the queue and spawn them with the yellow button."},
+      {"k":"new","cat":"units","de":"Classic Alternativ: Einheiten bleiben, zeigen Stufe und XP; höchstens 80 je Seite.","en":"Classic Alternativ: units stay and show level and XP; at most 80 per side."},
+      {"k":"chg","cat":"ui","de":"Lagekarten gleiten nach dem Aufdecken an die Bildschirmseite ihres Spielers.","en":"Situation cards slide to their player’s side of the screen after being turned over."}
+    ] },
+    { "v": 685, "date": "2026-12-26", "live": false, "items": [
+      {"k":"fix","cat":"ui","de":"Operation: Zielkreis beim Luftschlag und EMP und blinkender Einschlagkreis wie in Classic.","en":"Operation: aiming circle for air strike and EMP and the blinking impact circle, as in Classic."},
+      {"k":"chg","cat":"ui","de":"Operation: Oben steht jetzt, dass die Sekunden die Zeit am Ziel zählen.","en":"Operation: the top now says that the seconds count the time the goal was held."}
+    ] },
     { "v": 684, "date": "2026-12-26", "live": false, "items": [
       {"k":"new","cat":"ui","de":"Operation: „Zug beenden“ rechnet den Rest des Kampfes sofort aus.","en":"Operation: “End turn” computes the rest of the fight at once."}
     ] },

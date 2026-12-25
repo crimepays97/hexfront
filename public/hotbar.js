@@ -17,8 +17,8 @@ export const priceK = (v, lang) => {
 
 
 const T = {
-  de: { once: 'Strg + Klick: kommt genau einmal, mit der nächsten Welle, für ein Viertel des Preises', disc: (p) => `Rabatt ${p} % durch Fahrzeugfabrik / Flugplatz`, junta: 'erst „Narco-Junta“ erforschen', tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
-  en: { once: 'Ctrl + click: comes exactly once, with the next wave, for a quarter of the price', disc: (p) => `${p} % discount from vehicle factory / airfield`, junta: 'research “Narco junta” first', tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
+  de: { once: 'Strg + Klick: kommt genau einmal, mit der nächsten Welle, für ein Viertel des Preises', disc: (p) => `Rabatt ${p} % durch Fahrzeugfabrik / Flugplatz`, junta: 'erst „Narco-Junta“ erforschen', tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', sqTip: 'Klick: +1 in die Warteschlange · Strg + Klick: sofort spawnen · Rechtsklick: −1 · mit Shift: 5', sqFull: 'Warteschlange voll', field: 'Feld voll', spawn: 'Spawn', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
+  en: { once: 'Ctrl + click: comes exactly once, with the next wave, for a quarter of the price', disc: (p) => `${p} % discount from vehicle factory / airfield`, junta: 'research “Narco junta” first', tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', sqTip: 'Click: +1 in the queue · Ctrl + click: spawn at once · Right click: −1 · with Shift: 5', sqFull: 'queue full', field: 'field full', spawn: 'Spawn', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
 };
 
 // places the order takes: 1, 3, 5 or 7 by the tier (as queueTotal in rt.js)
@@ -33,12 +33,19 @@ const OWN = new Set(['mor', 'mg', 'pak', 'camp', 'hq', 'oil', 'chip', 'sat', 'me
 export const sceneUrl = (key, faction) => `/img/card/${OWN.has(key) ? `${key}-${key === 'meth' ? 'cartel' : key === 'chip' || !DRAWN.has(faction) ? 'aegis' : faction}` : key}.webp`;
 export const sceneArt = (key, faction) => `<span class="hb-art hb-scene" aria-hidden="true" style="background-image:url(${sceneUrl(key, faction)})"></span>`;
 export const MONEY_UNITS = new Set(['erp', 'smu', 'bos']); // the boss raises the income; he has no card in the bar, only in the wiki // cards of units that bring the player money (a worker has its own card in yard.js): they wear the green dollar
-export const usdMark = '<i class="hb-usd" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="u-c"/><circle cx="12" cy="12" r="8" class="u-r"/><path d="M12 5.2v1.9M12 16.9v1.9M15.2 9.3c-.4-1.200-1.600-1.800-3.200-1.800-1.900 0-3.100.9-3.100 2.300 0 3.200 6.400 1.600 6.400 4.700 0 1.500-1.300 2.500-3.300 2.500-1.800 0-3.100-.7-3.500-2" class="u-s"/></svg></i>';
+export const usdMark = '<i class="hb-usd" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="u-c"/><circle cx="12" cy="12" r="8" class="u-r"/><path d="M12 5.2v1.9M12 16.9v1.9M15.2 9.3c-.4-1.200-1.600-1.800-3.200-1.800-1.900 0-3.100.9-3.100 2.3 0 3.200 6.400 1.600 6.400 4.700 0 1.500-1.300 2.500-3.300 2.500-1.800 0-3.100-.7-3.500-2" class="u-s"/></svg></i>';
 export const HEAL_UNITS = new Set(['med']); // cards of units that heal: they wear the red cross at the top left (Bene 23.12.2026)
 export const healMark = '<i class="hb-heal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="h-c"/><path d="M9.6 5.2h4.8v4.4h4.4v4.8h-4.4v4.4H9.6v-4.4H5.2V9.6h4.4z" class="h-x"/></svg></i>';
 export const TOOL_UNITS = new Set(['grb']); // cards of utility units (no fighting job of their own): they wear a wrench at the top left (Bene 23.12.2026)
 export const toolMark = '<i class="hb-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="t-c"/><path d="M14.6 5a4.6 4.6 0 0 0-4.3 6.3l-5 5a1.7 1.7 0 0 0 2.4 2.4l5-5A4.6 4.6 0 0 0 19 8.2l-2.7 2.7-2.6-.6-.6-2.6L15.8 5a4.6 4.6 0 0 0-1.2 0z" class="t-w"/></svg></i>';
 export const BOLT = '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M9.500 1L3 9h4l-1.500 6L13 6.500H8.500z" fill="currentColor"/></svg>'; // the instant order of Classic (probe-army.js)
+/** "Classic Alternativ" (squad.js): the button that comes out over the menu as soon as a unit waits in the queue. ctx.squad = { m, c, s: price together, err: why they cannot appear, field, cap }. */
+export function spawnButton(ctx) {
+  const s = ctx.squad, n = Object.values(ctx.queue || {}).reduce((a, v) => a + v, 0);
+  if (!s || !n) return '';
+  const t = T[ctx.lang === 'de' ? 'de' : 'en'];
+  return `<b>${t.spawn}</b><span>${n}</span><span>${priceK(s.m, ctx.lang)} $</span>${s.c ? `<span>${uiIcon('chip', 13)}${s.c}</span>` : ''}${s.s ? `<span>${uiIcon('scrap', 13)}${s.s}</span>` : ''}`;
+}
 /** ctx.now = { count {key: n}, places, max, cost(key) } in Classic only; ctx.once: Ctrl is held, the cards show and take the instant order. */
 export function hotbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
@@ -49,10 +56,10 @@ export function hotbar(ctx) {
   const card = (key) => {
     if (ctx.once && ctx.now) return onceCard(ctx, key, lang, t);
     const disc = buildDiscount(key, ctx.research), price = unitPrice(key, ctx.faction, ctx.research), n = q[key] || 0, cp = unitChips(key, ctx.faction, ctx.research), poor = money < price, noChips = chips < cp, sp = unitScrap(key, ctx.faction, ctx.research), noScrap = scrap < sp;
-    const noRoom = max > 0 && total + placesOf(key) > max;
+    const noField = !!ctx.squad && ctx.squad.field >= ctx.squad.cap, noRoom = noField || (max > 0 && total + placesOf(key) > max);
     const gate = needsJunta(key, ctx.faction, ctx.research), off = !ctx.live || gate || poor || noChips || noScrap || noRoom;
     const name = cardName(key, lang);
-    const why = !ctx.live ? t.off : gate ? t.junta : noRoom ? t.full : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${t.tip}`;
+    const why = !ctx.live ? t.off : gate ? t.junta : noField ? t.field : noRoom ? (ctx.squad ? t.sqFull : t.full) : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${ctx.squad ? t.sqTip : t.tip}`;
     return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${HEAL_UNITS.has(key) ? ' hb-healer' : ''}${TOOL_UNITS.has(key) ? ' hb-utility' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `${sceneArt(key)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
       `<span class="hb-price">${priceK(price, lang)}</span>` +
@@ -69,7 +76,7 @@ export function hotbar(ctx) {
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
       `</div><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}</div></div>`;
   }).join('');
-  const head = max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${ctx.once && ctx.now ? `${ctx.now.places}/${ctx.now.max}` : `${total}/${max}`}</b></div>` : '';
+  const head = ctx.squad ? `<div class="hb-tick hb-fort${ctx.squad.field >= ctx.squad.cap ? ' hb-full' : ''}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${ctx.squad.field}/${ctx.squad.cap}</b></div>` : max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${ctx.once && ctx.now ? `${ctx.now.places}/${ctx.now.max}` : `${total}/${max}`}</b></div>` : '';
   return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
 
@@ -86,6 +93,7 @@ export function hotbarClick(ctx, el, right) {
   const card = el?.closest ? el.closest('[data-card]') : el;
   const key = card?.dataset?.card;
   if (!ctx.live || !UNIT_CARDS.includes(key)) return null;
+  if (ctx.squad) return ctx.once && !right ? { type: 'deploy', units: { [key]: 1 } } : { type: 'squad', key, d: right ? -1 : 1 }; // Ctrl + click: at once, past the queue; // what does not fit is refused with its reason by the rules (rt.js deployCheck)
   if (ctx.once && ctx.now) return right && !ctx.now.count[key] ? null : { type: 'now', key, d: right ? -1 : 1 }; // what does not fit is refused with its reason by the simulation
   if (!right && needsJunta(key, ctx.faction, ctx.research)) return null;
   if (right) return (ctx.queue?.[key] || 0) > 0 ? { type: 'queue', key, d: -1 } : null; // with Shift the caller takes five

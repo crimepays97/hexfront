@@ -9,6 +9,7 @@
 //   model: a house drawn by big-houses.js / public-houses.js / work-houses.js; fl: its storeys (floors, minFl: the storeys can be chosen between minFl and floors); top: [x, y, half w, half h] of the roof that carries the flag
 //   body: [x, y, w, h] the house takes up only this part of its place; the rest is its yard (work-houses.js YARDS): open ground that stays when the house falls
 //   with: [[asset, x, y, degrees, share], …] scenery that comes with the item (cars, lamps, hedges) and counts in the rules like scenery placed by hand. share: how often it is there (the seed decides)
+import { CLAY } from './maps/classic.js';
 import { KINDS } from './deco.js';
 
 export const GROUPS = [
@@ -118,6 +119,8 @@ deco('city', [['powerPole', 'Strommast', 'Power pole', 'lantern', 6], ['billboar
 add('plaza', 'low', [['balustrade', 'Balustrade', 'Balustrade', 100, 14, { hp: 300 }]]);
 add('city', 'low', [['kiosk', 'Kiosk', 'Kiosk', 60, 24]], { hp: 220 });
 
+// the houses of the town of Classic (maps/classic.js), each in its own size. `old`: not in the palette, they only come with that map. 8 = twice HOUSE_GAP (map-data.js)
+for (const [id, w, h] of CLAY) add('house', 'house', [[id, 'Lehmhaus', 'Mud house', w + 8, h + 8]], { style: 'desert', snap: true, floors: 3, old: 1 });
 export const ASSETS = A;
 /** Turn in degrees -> the footprint as it lies on the field: [half width, half height]. */
 export function footOf(a, deg = 0) { const t = Math.round(deg / 90) & 1; return t ? [a.h / 2, a.w / 2] : [a.w / 2, a.h / 2]; }

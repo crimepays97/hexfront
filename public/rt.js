@@ -10,10 +10,12 @@ import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
+import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
-import { cardPrice, chipPrice, needsJunta, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { cardPrice, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { SQUAD, squadLine, squadSpots } from "./squad.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -211,12 +213,12 @@ function foldStat(b, u) {
   c.kills += s.kills;
 }
 
-export function createRt(seed, opts = {}) {
+export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (squad.js), only together with probe
   const b = createBattle([[], []], {}, seed);
   b.rt = true;
   const duo = opts.players === 4 || opts.factions?.length === 4, pl = duo ? [0, 1, 2, 3] : [0, 1], per = (v) => pl.map(() => v), perObj = () => pl.map(() => ({})); // one entry per player; what belongs to a side (town, holder, bonusOf, houses) keeps two
   if (duo) b.duo = true;
-  else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; } // the mode "Classic" (probe.js), one against one only
+  else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; } } // the mode "Classic" (probe.js), one against one only
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = RT.w;
   b.city = (opts.city ?? RT.city) ? makeCity(RT.w, fieldH(duo || opts.wide), RT.nestX) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
@@ -264,7 +266,7 @@ export function createRt(seed, opts = {}) {
   b.fallout = []; // ground a nuclear warhead of the K2-Volga has contaminated: { id, team, x, y, r, tick } (sim.js falloutStep)
   b.nukes = []; // falling or with the ground still contaminated: { id, team, x, y, tick }
   b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs gnssPrice(b, team) per second)
-  b.research = perObj();
+  b.research = b.alt ? pl.map(() => ({ spot: SQUAD.price })) : perObj();
   b.study = perObj(); // research under way: key -> ticks left
   b.emps = [];
   b.empAt = per(-1e9);
@@ -312,14 +314,24 @@ const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNIT
 /** Roof emplacements that are booked but not yet standing (house-up.js). */
 const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => own(o) === team && isRoofKey(o.key) && (!key || o.key === key)).length;
 /** Emplacements of a side: on the field AND on the roofs of houses (Ben 17.12.2026: the roof guns count to the limit). */
-const fortCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
+const fortCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].bld && !UNITS[u.t].block && u.t !== "mgx").length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
 const kindCount = (b, team, key) => b.units.filter((u) => own(u) === team && !u.dead && u.t === key).length + roofPending(b, team, key);
+
+const wallCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].block).length;
+/** "Classic Alternativ": every emplacement but the tunnel stands in the middle of a grid cell (wall.js). */
+export const onGrid = (b, a) => (b.alt && a.key !== "tun" ? { ...a, x: gridAt(a.x), y: gridAt(a.y) } : a);
 
 /** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
 export function fortCheck(b, team, a) {
   if (needsJunta(a.key, b.factions?.[team], b.research?.[team])) return "junta"; // Cartel artillery: only with Narco-Junta (Bene 19.12.2026)
-  if (fortCount(b, team) >= RT.maxForts) return "forts";
-  if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
+  if (isWall(a.key)) { if (wallCount(b, team) >= WALL.max) return "walls"; } else {
+    if (fortCount(b, team) >= RT.maxForts) return "forts";
+    if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
+  }
+  if (b.alt && a.key !== "tun") { // on the grid: one emplacement per cell
+    a = onGrid(b, a);
+    if (b.units.some((o) => UNITS[o.t].bld && !o.dead && !o.home && o.roof === undefined && Math.abs(o.x - a.x) < 60 && Math.abs(o.y - a.y) < 60)) return "taken";
+  }
   // up to RT.maxPerFort (3) large exits per side, one of them chosen as the spawn point (Ben 18.12.2026)
   const zone = fortZoneFor(b, team, a.key);
   if (a.key === "tun" ? a.x < 200 || a.x > RT.w - 200 || a.y < 40 || a.y > b.ch - 40 : !zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > b.ch - 40) return "half"; // the tunnel entrance may also lie ahead of the own units (Ben 17.12.2026)
@@ -381,6 +393,55 @@ function trimQueue(b, team) {
   }
 }
 
+/** Men of one card: the recruits come in twos, with the draft decree in threes. */
+const menOf = (b, team, key) => (key === "rek" ? (b.research[team].wehr ? REK.offWehr : REK.off).length : 1);
+/** Living units a player has bought, with those that appear in the next step. */
+export const fieldCount = (b, team) => b.units.reduce((n, u) => n + (u.born !== undefined && own(u) === team && !u.dead && !u.home ? 1 : 0), 0)
+  + (b.calls ?? []).reduce((n, c) => n + (c.team === team ? Object.entries(c.units).reduce((m, [k, v]) => m + v * menOf(b, team, k), 0) : 0), 0);
+/** What the cards { key: n } cost together: { m: money, c: microchips, s: scrap }. */
+export const deployCost = (b, team, units) => Object.entries(units).reduce((a, [k, n]) => { const f = b.factions?.[team], r = b.research?.[team]; return { m: a.m + n * unitPrice(k, f, r), c: a.c + n * unitChips(k, f, r), s: a.s + n * unitScrap(k, f, r) }; }, { m: 0, c: 0, s: 0 });
+/** Why these cards cannot be deployed now (error code), or null. A squad holds as many deployment points as the standing order of Classic. */
+export function deployCheck(b, team, units) {
+  if (!b.alt) return "bad";
+  let men = 0;
+  for (const [k, n] of Object.entries(units)) {
+    if (k === "bos" || !unitOpen(k, b.factions?.[team])) return "faction";
+    if (needsJunta(k, b.factions?.[team], b.research?.[team])) return "junta";
+    men += n * menOf(b, team, k);
+  }
+  if (!men) return "bad";
+  if (queueTotal(units) > maxQueueOf(b, team)) return "squadfull";
+  if (fieldCount(b, team) + men > SQUAD.cap) return "fieldfull";
+  const c = deployCost(b, team, units);
+  return b.money[team] < c.m ? "money" : b.chips[team] < c.c ? "chips" : b.scrap[team] < c.s ? "scrap" : null;
+}
+/** The order { type: "deploy", units: { key: n }, y1, y2 }: the units appear in the same step (squadsOut), centred on the spawn line from y1 to y2; without a line on b.spawnY. */
+function deploy(b, team, a) {
+  const err = deployCheck(b, team, a.units);
+  if (err) return err;
+  const c = deployCost(b, team, a.units);
+  b.money[team] -= c.m; b.chips[team] -= c.c; b.scrap[team] -= c.s;
+  b.calls = [...b.calls, { team, units: a.units, line: a.y1 === undefined ? null : squadLine(a.y1, a.y2, spawnRange(team, b.duo)) }]; // a new array: rtPreview works on a shallow copy
+  b.st = { ...b.st, bought: Object.entries(a.units).reduce((m, [k, n]) => bumpKey(m, team, k, n), b.st.bought) };
+  return null;
+}
+/** The ordered units appear: centred on the spawn line, or at the tunnel exit the side has chosen. Several together are a wave of their own (u.wv, b.waves); a single one belongs to none. */
+function squadsOut(b, ev) {
+  for (const { team, units, line } of b.calls) {
+    const side = sideOf(team), fwd = side === 0 ? 1 : -1, ex = spawnExit(b, team), [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
+    const group = Object.values(units).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0 };
+    for (const s of squadSpots(units, mid - half, mid + half)) {
+      const x = (ex ? ex.x : side === 0 ? RT.inset : RT.w - RT.inset) - fwd * s.row * SQUAD.row;
+      putCard(b, team, s.key, x, Math.max(SQUAD.edge, Math.min(b.ch - SQUAD.edge, s.y)), ev, sum, wv);
+    }
+    if (group) {
+      const live = new Set(b.units.map((u) => (own(u) === team && !u.dead && !u.home ? u.wv : undefined)));
+      b.waves = b.money.map((_, i) => (i === team ? [...(b.waves?.[i] ?? []).filter((w) => live.has(w.t)), { t: wv, ...sum }] : b.waves?.[i] ?? []));
+    }
+  }
+  b.calls = [];
+}
+
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) { // team: the player (one against one the same number as the side)
   if (!(team >= 0 && team < b.money.length)) return "bad";
@@ -396,6 +457,8 @@ function applyOne(b, team, a) {
   if (a?.y > b.ch && a.type !== "fort") return "bad"; // beyond this field (rtValid only knows the widest one)
   if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
   if (a?.type === "now") return nowApply(b, team, a);
+  if (a?.type === "deploy") return deploy(b, team, a);
+  if (a?.type === "queue" && b.alt) return "bad"; // no standing order
   if (a?.type === "queue" && a.n > 1) {
     // one message for several clicks: applied one by one, stops at the first one that is refused
     let err = "bad";
@@ -432,7 +495,8 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "fort") {
-    if (!FORT_CARDS.includes(a.key) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (!fortCards(b.alt).includes(a.key) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    a = onGrid(b, a);
     if (a.key === "wire") a = { ...a, r: (a.r | 0) & 3 };
     const err = fortCheck(b, team, a);
     if (err) return err;
@@ -641,7 +705,7 @@ function applyOne(b, team, a) {
   if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
     let u = b.units.find((q) => q.id === a.id);
     if (u?.t === "tux") u = b.units.find((q) => q.id === u.pair); // either end tears the whole tunnel down
-    if (!u || own(u) !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t) || u.roof !== undefined) return "bad";
+    if (!u || own(u) !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !fortCards(true).includes(u.t) || u.roof !== undefined) return "bad";
     if ((b.raze ?? []).includes(u.id)) return "bad";
     b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
     return null;
@@ -670,6 +734,23 @@ function applyOne(b, team, a) {
   if (a?.type === "bossmove") { // the Cartel boss is to move to another house of this side (houses.js bossMove, done in the next house step)
     if (!bossMoveOk(b, team, a.k)) return "bad";
     b.bmove = b.money.map((_, i) => i).map((i) => (i === team ? a.k : b.bmove?.[i] ?? null));
+    return null;
+  }
+  if (a?.type === "man") { // an own soldier takes position behind a free block of sandbags or HESCO (wall.js)
+    const u = b.units.find((q) => q.id === a.id), w = b.units.find((q) => q.id === a.w);
+    if (!u || own(u) !== team || !canMan(u) || !w || w.team !== u.team || !isWall(w.t) || w.dead || w.home) return "bad";
+    const man = wallIndex(b.units).men.get(w.id);
+    if (man) return man === u ? null : "manned";
+    if (b.pv) return null; // rtPreview shares the unit objects with the real match
+    leaveWall(u);
+    u.cov = w.id;
+    if (u.cp !== undefined) { u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; } // = campLeave in sim.js
+    return null;
+  }
+  if (a?.type === "unman") { // and leaves it again
+    const u = b.units.find((q) => q.id === a.id);
+    if (!u || own(u) !== team || u.cov === undefined || u.dead) return "bad";
+    if (!b.pv) leaveWall(u);
     return null;
   }
   if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
@@ -778,10 +859,26 @@ function beamAway(b, ev, u) {
   u.dead = true;
 }
 
+/** One card appears at (x, y); counts its units and tier points into `sum`. wv: the number of the squad it belongs to (squad.js). */
+function putCard(b, team, key, x, y, ev, sum, wv) {
+  const fwd = sideOf(team) === 0 ? 1 : -1;
+  for (const [ox, oy] of key === "rek" ? (b.research[team].wehr ? REK.offWehr : REK.off) : [[0, 0]]) { // wehr (Wehrpflicht-Dekret): three men on a card instead of two // the squad of Krasny Vektor: two men round the place of one
+    const u = simUnit(b, { id: b.nid++, ...spawnOf(key), ...mark(b, team), x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
+    u.born = b.tick;
+    if (wv !== undefined) u.wv = wv;
+    u.card = key;
+    if (b.tacNext?.[team] && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
+    b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
+    b.units.push(u);
+    sum.n++; sum.p += tierPoints(u) || 1;
+    ev.push({ k: "spawn", u });
+  }
+}
+
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
 function spawnQueue(b, team, ev, order = b.queue[team]) {
   const side = sideOf(team);
-  let j = 0, wn = 0, wp = 0; // wn, wp: units and tier points of the wave that appears now (b.waves, the wave symbols of the unit menu)
+  const sum = { n: 0, p: 0 }; let j = 0; // sum: units and tier points of the wave that appears now (b.waves, the wave symbols of the unit menu)
   const total = UNIT_CARDS.reduce((n, key) => n + (order[key] ?? 0), 0), post = sitPost(b, team);
   for (const key of UNIT_CARDS) {
     for (let n = order[key] ?? 0; n > 0; n--, j++) {
@@ -793,19 +890,10 @@ function spawnQueue(b, team, ev, order = b.queue[team]) {
       // each row is centred on the arrow, also a row that is not full
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
       const y = ex ? Math.max(60, Math.min(b.ch - 60, ex.y + (col - (inRow - 1) / 2) * 84)) : b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
-      for (const [ox, oy] of key === "rek" ? (b.research[team].wehr ? REK.offWehr : REK.off) : [[0, 0]]) { // wehr (Wehrpflicht-Dekret): three men on a card instead of two // the squad of Krasny Vektor: two men round the place of one
-        const u = simUnit(b, { id: b.nid++, ...spawnOf(key), ...mark(b, team), x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
-        u.born = b.tick;
-        u.card = key;
-        if (b.tacNext?.[team] && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
-        b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
-        b.units.push(u);
-        wn++; wp += tierPoints(u) || 1;
-        ev.push({ k: "spawn", u });
-      }
+      putCard(b, team, key, x, y, ev, sum);
     }
   }
-  if (wn) { const rec = { t: b.tick, n: wn, p: wp }; b.waves = b.money.map((_, i) => i).map((i) => (i === team ? [...(b.waves?.[i] ?? []), rec].slice(-10) : b.waves?.[i] ?? [])); } // a new array: rtPreview works on a shallow copy
+  if (sum.n) { const rec = { t: b.tick, ...sum }; b.waves = b.money.map((_, i) => i).map((i) => (i === team ? [...(b.waves?.[i] ?? []), rec].slice(-10) : b.waves?.[i] ?? [])); } // a new array: rtPreview works on a shallow copy
 }
 
 /** Books the content of a supply crate for the side that took it (probe.js; one against one: the side is the player). */
@@ -1072,6 +1160,7 @@ export function rtStep(b, ev = []) {
     for (const team of playersOf(b)) spawnQueue(b, team, ev, nowWave(b, team));
     if (b.sit) for (const o of b.sit.on) if (o.post > 0) o.post--;
   }
+  if (b.calls?.length) squadsOut(b, ev);
   if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order) }); }
   // a ground unit that gets into the enemy end strip is used up and scores points by its tier (no longer ends the match)
   if (!b.sand) for (const u of b.units) { // (a map of the editor has no end strips)
@@ -1137,10 +1226,14 @@ export function clockTick(c, t) {
   return c.speedTick + ((t - c.speedAt) / 1000) * 60 * (c.speed || 1);
 }
 
+const isUnits = (o) => { const l = o && typeof o === "object" && !Array.isArray(o) ? Object.entries(o) : []; return l.length >= 1 && l.every(([k, n]) => UNIT_CARDS.includes(k) && Number.isInteger(n) && n >= 1 && n <= SQUAD.cap); };
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
 export function rtValid(a) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
-  if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
+  if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= RT.hDuo));
+  if (a?.type === "man") return [a.id, a.w].every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "unman") return Number.isInteger(a.id) && a.id >= 0;
+  if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
   if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
@@ -1171,7 +1264,9 @@ export function rtEntry(tick, team, a) {
   const clean = {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
+    man: () => ({ type: "man", id: a.id, w: a.w }), unman: () => ({ type: "unman", id: a.id }),
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), now: () => ({ type: "now", key: a.key, d: a.d }),
+    deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),

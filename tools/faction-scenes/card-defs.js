@@ -39,7 +39,7 @@ const U = {
   gue: man({ f: 'freedom' }), rsn: man({ f: 'freedom', do: 'snipe', a: 0.35 }), grb: man({ f: 'freedom', do: 'dirt', from: 0 }), mol: man({ f: 'freedom', do: 'bottle', from: 0.2 }), rkt: man({ f: 'freedom', do: 'rocket' }), gur: man({ f: 'freedom', a: 0.55, from: 0.02, up: 0.76, dust: 1 }),
   tec: car({ f: 'freedom', up: 0.7 }), pkr: car({ f: 'freedom', up: 0.7 }), plz: tank({ f: 'freedom' }), dhe: heli({ f: 'freedom' }),
   rad: car({ f: 'aurora', do: 'radar' }),
-  wire: { f: 'aegis', a: 0.95, do: 'none', add: 'assault' }, tun: { f: 'freedom', a: 0.75, do: 'none', add: 'digger' }, tex: { f: 'freedom', a: 0.7, do: 'none', add: 'truck' },
+  wire: { f: 'aegis', a: 0.95, do: 'none', add: 'assault' }, bag: { f: 'aegis', a: 0.95, do: 'none', add: 'assault' }, hes: { f: 'aegis', a: 0.95, do: 'none', add: 'assault' }, tun: { f: 'freedom', a: 0.75, do: 'none', add: 'digger' }, tex: { f: 'freedom', a: 0.7, do: 'none', add: 'truck' },
 };
 const FACS = ['aegis', 'cartel', 'krasny', 'freedom'];
 for (const f of FACS) { // the emplacements with a crew: the men of the faction

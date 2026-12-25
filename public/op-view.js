@@ -12,6 +12,7 @@ import { GOALS, startOf } from './op-map.js';
 import { unitStats } from './unit-stats.js';
 import { giftChips, unitPic, icon } from './op-icons.js';
 import * as OPS from './op.js';
+import { STRIKE, EMP } from './sim.js';
 import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
 import { createCardModel } from './card-model.js';
 
@@ -22,7 +23,7 @@ const T = {
     round: (n) => `Runde ${n} von 5`, final: 'Finale', plan: 'Planung', ready: 'Bereit', end: 'Zug beenden', endHint: 'Den Rest des Kampfes sofort ausrechnen. Das Ergebnis ist dasselbe wie beim Zusehen.', lab: 'Forschung', labHint: 'Forschung im Hauptgebäude: aus dem Budget, wirkt sofort und bis zum Ende', squad: 'Trupp', units: (n) => `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}`, goal: 'Ziel', none: 'kein Ziel', spot: 'Punkt auf der Karte', hold: 'Halten', go: 'Weiter', turn: 'Umlenken', turnHint: 'Klicke auf das neue Ziel.',
     from: 'Start', base: 'Basis', tier: (r) => `ab Runde ${r}`, strikes: (n) => `Taktikschläge: ${n}`, strikeHint: 'Klicke auf das Ziel des Schlags.', turns: (n) => `Umlenken: noch ${n}×`,
     gifts: 'Diese Runde', nextGifts: 'Nächste Runde', free: 'niemand', holder: 'Gehalten von', hold3: (s) => `${s} s allein halten`, both: 'Halten bringt Boni', hintMove: 'Klick: Ziel', hintBuy: 'Karte: kaufen', hintSell: 'Rechtsklick: zurück', nothing: 'nichts', reserves: 'Reserven fürs Finale', next: 'Zur Planung', again: 'Neue Operation', menu: 'Zum Hauptmenü',
-    won: 'Runde gewonnen', lost: 'Runde verloren', draw: 'Keiner hat die Runde gewonnen', wonS: 'Du bekommst eine Reserve fürs Finale.', lostS: 'Der Gegner bekommt eine Reserve fürs Finale.', drawS: 'Niemand bekommt eine Reserve.', held: 'Ziel gehalten', left: 'Überlebende', you: 'Du', enemy: 'Gegner',
+    won: 'Runde gewonnen', lost: 'Runde verloren', draw: 'Keiner hat die Runde gewonnen', wonS: 'Du bekommst eine Reserve fürs Finale.', lostS: 'Der Gegner bekommt eine Reserve fürs Finale.', drawS: 'Niemand bekommt eine Reserve.', held: 'Ziel gehalten', heldFirst: (s) => `Ziel gehalten · wer zuerst ${s} s hat, gewinnt`, left: 'Überlebende', you: 'Du', enemy: 'Gegner',
     win: 'Sieg', lose: 'Niederlage', even: 'Unentschieden', winS: { held: 'Du hast die Zitadelle gehalten.', time: 'Du hast die Zitadelle länger gehalten.', alone: 'Der Gegner hat keine Truppen mehr.', power: 'Deine Truppen sind am Ende stärker.' }, loseS: { held: 'Der Gegner hat die Zitadelle gehalten.', time: 'Der Gegner hat die Zitadelle länger gehalten.', alone: 'Du hast keine Truppen mehr.', power: 'Die Truppen des Gegners sind am Ende stärker.' },
     bought: 'Eingesetzt', kills: 'Abschüsse', dmg: 'Schaden', opens: 'öffnet im Finale', fav: (f) => `Lieblingsziel von ${f}`, secs: (s) => `${s} s allein halten`, pause: 'Pause', speed: 'Tempo', wave: 'Reserve trifft ein', eWave: 'Reserve des Gegners trifft ein',
     err: { money: 'Nicht genug Geld.', cap: `Höchstens ${OP.cap} Einheiten.`, tier: 'Dieses Tier ist noch gesperrt.', turns: 'Du hast in dieser Runde schon umgelenkt.', used: 'Kein Taktikschlag mehr übrig.', bad: 'Dorthin kommt niemand.', none: 'Davon hast du in diesem Trupp nichts neu gekauft.' },
@@ -33,7 +34,7 @@ const T = {
     round: (n) => `Round ${n} of 5`, final: 'Final battle', plan: 'Planning', ready: 'Ready', end: 'End turn', endHint: 'Compute the rest of the fight at once. The result is the same as when watching.', lab: 'Research', labHint: 'Research in the head quarters: paid from the budget, at work at once and to the end', squad: 'Squad', units: (n) => `${n} ${n === 1 ? 'unit' : 'units'}`, goal: 'Goal', none: 'no goal', spot: 'Point on the map', hold: 'Hold', go: 'Go on', turn: 'Redirect', turnHint: 'Click the new goal.',
     from: 'Start', base: 'Base', tier: (r) => `from round ${r}`, strikes: (n) => `Tactical strikes: ${n}`, strikeHint: 'Click the target of the strike.', turns: (n) => `Redirects left: ${n}`,
     gifts: 'This round', nextGifts: 'Next round', free: 'nobody', holder: 'Held by', hold3: (s) => `hold alone for ${s} s`, both: 'Holding brings bonuses', hintMove: 'Click: goal', hintBuy: 'Card: buy', hintSell: 'Right click: back', nothing: 'nothing', reserves: 'Reserves for the final battle', next: 'To the planning', again: 'New operation', menu: 'To the main menu',
-    won: 'Round won', lost: 'Round lost', draw: 'Nobody won the round', wonS: 'You get a reserve for the final battle.', lostS: 'The opponent gets a reserve for the final battle.', drawS: 'Nobody gets a reserve.', held: 'Goal held', left: 'Survivors', you: 'You', enemy: 'Opponent',
+    won: 'Round won', lost: 'Round lost', draw: 'Nobody won the round', wonS: 'You get a reserve for the final battle.', lostS: 'The opponent gets a reserve for the final battle.', drawS: 'Nobody gets a reserve.', held: 'Goal held', heldFirst: (s) => `Goal held · first to ${s} s wins`, left: 'Survivors', you: 'You', enemy: 'Opponent',
     win: 'Victory', lose: 'Defeat', even: 'Draw', winS: { held: 'You held the citadel.', time: 'You held the citadel longer.', alone: 'The opponent has no troops left.', power: 'Your troops are stronger in the end.' }, loseS: { held: 'The opponent held the citadel.', time: 'The opponent held the citadel longer.', alone: 'You have no troops left.', power: 'The troops of the opponent are stronger in the end.' },
     bought: 'Fielded', kills: 'Kills', dmg: 'Damage', opens: 'opens in the final battle', fav: (f) => `Favourite of ${f}`, secs: (s) => `hold alone for ${s} s`, pause: 'Pause', speed: 'Speed', wave: 'Your reserve arrives', eWave: 'A reserve of the opponent arrives',
     err: { money: 'Not enough money.', cap: `At most ${OP.cap} units.`, tier: 'This tier is still locked.', turns: 'You have already redirected in this round.', used: 'No tactical strike left.', bad: 'Nobody can get there.', none: 'You bought none of these for this squad.' },
@@ -46,13 +47,13 @@ const PLACES = { hospital: ['Krankenhaus', 'Hospital'], market: ['Supermarkt', '
 export function openOperation(lang, done) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], loc = l === 'de' ? 'de-DE' : 'en-US', num = (v) => Math.round(v).toLocaleString(loc), short = (v) => (v >= 1e6 ? (v / 1e6).toLocaleString(loc, { maximumFractionDigits: 2 }) + 'M' : num(v / 1000) + 'k'), plain = (k) => cardName(k, l).replace(/\u00ad/g, ''), facName = (f) => FACTIONS[f][l].name;
   const clock = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, place = (key) => PLACES[key][l === 'de' ? 0 : 1], view = SHOW.view, keys = new Set();
-  let M = null, scene = null, fly = null, follow = null, sq = 0, tool = null, paused = false, speed = 1, skip = false, facs = ['aegis', 'krasny'], phase = '', resT = 0, noteT = 0, wavesSeen = 0, fogT = 0, sig = ''; const fogMem = { m: null }, seen = new Map();
+  let M = null, scene = null, fly = null, follow = null, sq = 0, tool = null, paused = false, speed = 1, skip = false, pointer = null, heldWhat = '', facs = ['aegis', 'krasny'], phase = '', resT = 0, noteT = 0, wavesSeen = 0, fogT = 0, sig = ''; const fogMem = { m: null }, seen = new Map();
   try { const s = JSON.parse(localStorage.getItem('wf_op')); if (Array.isArray(s) && s.length === 2 && s.every((f) => PLAYABLE_IDS.includes(f))) facs = s; } catch { /* first time */ }
 
   const el = document.createElement('div'); el.id = 'op'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   el.style.setProperty('--c0', current.own); el.style.setProperty('--c1', current.enemy);
   el.innerHTML = `<svg class="op-svg" aria-hidden="true"></svg><div class="op-marks"></div>
-<header class="op-top" hidden><div class="op-h"><b class="op-r"></b><span class="op-g"></span></div><div class="op-bars"><i class="op-b0"></i><time></time><i class="op-b1"></i></div><div class="op-own"></div></header>
+<header class="op-top" hidden><div class="op-h"><b class="op-r"></b><span class="op-g"></span></div><div class="op-bars"><i class="op-b0"></i><time></time><i class="op-b1"></i></div><div class="op-what"></div><div class="op-own"></div></header>
 <nav class="op-nav"><button type="button" data-act="close">✕ ${t.close}</button><span class="op-run" hidden><button type="button" data-act="pause" aria-label="${t.pause}">⏸</button>${[1, 2, 4].map((s) => `<button type="button" data-speed="${s}" aria-label="${t.speed} ${s}">${s}×</button>`).join('')}</span></nav>
 <section class="op-sq" hidden></section><section class="op-info" hidden></section><footer class="op-foot" hidden></footer><div class="op-note" role="status" hidden></div><div class="op-pop" hidden></div><div class="op-box"></div>`;
   const $ = (s) => el.querySelector(s), btn = (act, label, cls = '', more = '') => `<button type="button" data-act="${act}" class="${cls}" ${more}>${label}</button>`;
@@ -78,7 +79,7 @@ export function openOperation(lang, done) {
     try { localStorage.setItem('wf_op', JSON.stringify(facs)); } catch { /* private */ }
     $('.op-box').innerHTML = `<h2>${t.load}</h2>`;
     setTimeout(() => { // one picture for the words
-      if (!el.isConnected) return; M = OPS.newMatch(facs, { seed: (Math.random() * 1e6) | 0, bots: [1] }); scene ??= createMapScene(() => M.map); scene.sync('all'); scene.grid(false); SHOW.scene = scene; SHOW.startDuel(M.f); SHOW.duel.follow = (id) => { follow = id; view.d = want = Math.min(view.d, 2200); };
+      if (!el.isConnected) return; M = OPS.newMatch(facs, { seed: (Math.random() * 1e6) | 0, bots: [1] }); scene ??= createMapScene(() => M.map); scene.sync('all'); scene.grid(false); SHOW.scene = scene; SHOW.startDuel(M.f); SHOW.duel.aimed = true; SHOW.duel.follow = (id) => { follow = id; view.d = want = Math.min(view.d, 2200); };
       seen.clear(); fogMem.m = null; phase = ''; paused = false; sq = 0; tool = null; wavesSeen = 0; view.lim = [-200, M.map.w + 200, -200, M.map.h + 200]; view.max = 19500; home(); document.body.classList.add('stage'); $('.op-box').hidden = true; el.focus({ preventScroll: true });
     }, 60);
   }
@@ -183,7 +184,8 @@ export function openOperation(lang, done) {
       const at = q ? `translate(-50%,-100%) translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)` : ''; m.o.style.display = q ? '' : 'none'; if (q) m.o.style.transform = at;
     }
   }
-  function hud() { const c = M.phase === 'plan' ? M.left : M.phase === 'fight' ? M.left : 0, full = M.round === LAST ? OP.win : Math.max(30, M.hold[0], M.hold[1]); $('time').textContent = clock(c); $('.op-b0').style.setProperty('--v', M.hold[0] / full); $('.op-b1').style.setProperty('--v', M.hold[1] / full); $('.op-b0').textContent = num(M.hold[0]) + ' s'; $('.op-b1').textContent = num(M.hold[1]) + ' s'; }
+  function hud() { const c = M.phase === 'plan' ? M.left : M.phase === 'fight' ? M.left : 0, full = M.round === LAST ? OP.win : Math.max(30, M.hold[0], M.hold[1]); $('time').textContent = clock(c); $('.op-b0').style.setProperty('--v', M.hold[0] / full); $('.op-b1').style.setProperty('--v', M.hold[1] / full); $('.op-b0').textContent = num(M.hold[0]) + ' s'; $('.op-b1').textContent = num(M.hold[1]) + ' s';
+    const what = icon('flag') + (M.round === LAST ? t.heldFirst(OP.win) : t.held); if (what !== heldWhat) $('.op-what').innerHTML = heldWhat = what; } // what the seconds on both sides count
   /** What the player does not see: enemies his units do not see are not drawn, the ground there lies under a veil. */
   function veil(now) {
     const b = M.b, fog = !b.gnss[0] && M.phase !== 'over'; for (const u of b.units) if (u.team === 1) { if (!u.hid) seen.set(u.id, now); u.unseen = fog && !!u.hid && !(M.phase === 'fight' && now - (seen.get(u.id) ?? -1e9) < 500); }
@@ -208,6 +210,7 @@ export function openOperation(lang, done) {
     SHOW.duel.running = M.phase === 'fight' && !paused && !skip; SHOW.duel.speed = speed;
     if (phase !== M.phase) { phase = M.phase; tool = null; popup(null); if (phase === 'result') result(); else if (phase === 'over') over(); else $('.op-box').hidden = true; }
     const waves = M.log.filter((e) => e.k === 'wave'); if (waves.length > wavesSeen) { wavesSeen = waves.length; say(waves.at(-1).team ? t.eWave : t.wave); }
+    const at = tool?.strike && pointer && M.phase === 'fight' && scene.at(pointer[0], pointer[1]); SHOW.duel.aim = at ? { x: at[0], y: at[1], r: tool.strike === 'emp' ? EMP.r : STRIKE.r } : null; // the circle of Classic under the pointer
     veil(now); panels(); hud(); overlay(); drawTree();
   }
   const next = () => { OPS.nextPlan(M); };
@@ -247,6 +250,7 @@ export function openOperation(lang, done) {
     if (e.button === 1 || (e.button === 2 && e.shiftKey)) { e.preventDefault(); cam = 'turn'; } else { cam = 'pan'; if (p) view.grab = { ...ndc(e), x: p[0], y: p[1] }; }
   });
   el.addEventListener('pointermove', (e) => {
+    pointer = e.target.closest('button, .op-top, .op-sq, .op-info, .op-foot, .op-box') && !e.target.closest('[data-m]') ? null : [e.clientX, e.clientY];
     if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down.far = true;
     if (cam === 'turn') { view.yaw -= e.movementX * 0.006; view.pitch = Math.max(0.3, Math.min(1.52, view.pitch + e.movementY * 0.005)); } else if (cam === 'pan' && view.grab && down?.far) Object.assign(view.grab, ndc(e));
   });

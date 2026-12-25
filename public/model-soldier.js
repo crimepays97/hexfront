@@ -690,7 +690,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   // ---- Terra Firma: how he stands to the enemy, and what he does after a shot ----
   const ready = d.tf && !d.grip && d.wg && aim ? 1 : 0, stands = mv < 12 ? 1 : 0;
   const ease = (now, want, rate) => (dt ? now + (want - now) * Math.min(1, dt * rate) : want);
-  d.kn = ease(d.kn || 0, d.kneels ? ready * stands : 0, 3.2); // sniper and anti-tank man go down on the right knee
+  d.kn = ease(d.kn || 0, d.kneels && !d.rest ? ready * stands : 0, 3.2); // sniper and anti-tank man go down on the right knee
   d.st = ease(d.st || 0, d.kneels ? 0 : ready * stands, 4); // the others take a low, staggered stance
   d.tc = ease(d.tc || 0, ready * (1 - stands), 4); // and walk bent while they have a target
   const kn = d.kn * d.kn * (3 - 2 * d.kn), sta = d.st, tac = d.tc;

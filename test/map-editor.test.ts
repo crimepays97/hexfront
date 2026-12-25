@@ -99,3 +99,12 @@ describe("map editor: the battlefield", () => {
     expect(c.filter((q) => q.item === 0 || q.item === 1).every((q) => q.dead)).toBe(true); expect(c.filter((q) => q.mh === Infinity).length).toBeGreaterThan(2); expect(c.filter((q) => q.mh === Infinity).some((q) => q.dead)).toBe(false);
   });
 });
+
+describe("map editor: the field of Classic as a template", () => {
+  it("has every house of the town exactly where it stands in the match, and loses nothing on loading", async () => {
+    const { classicMap } = await import("../public/maps/classic.js"), { makeCity } = await import("../public/city.js"), { RT } = await import("../public/rt.js");
+    const raw = classicMap(), m = cleanMap(raw), town = makeCity(RT.w, RT.h, RT.nestX), city = mapCity(m), at = (l: any[]) => l.filter((c) => !c.stall).map((c) => [c.x, c.y, c.hw, c.hh, c.fl, c.mh].join()).sort();
+    expect(m.items.length).toBe(raw.items.length); expect(m.w).toBe(RT.w); expect(at(city)).toEqual(at(town));
+    expect(city.filter((c: any) => c.stall).length).toBe(town.filter((c: any) => c.stall).length);
+  });
+});

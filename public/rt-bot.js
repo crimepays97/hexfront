@@ -8,13 +8,13 @@
 //  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
 //  - the Javelin only hurts machines and aircraft, anti-aircraft only aircraft: buy them against what the enemy actually has;
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
-import { oilPriceOf, clampSpawnY, own, sideOf, spawnRange, maxQueueOf, chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
+import { oilPriceOf, clampSpawnY, own, sideOf, spawnRange, maxQueueOf, chipNext, deployCheck, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
 import { UNITS } from "./sim.js";
 import { botCard } from "./situation.js";
 import { botNow } from "./probe-army.js";
 import { bossWaits } from "./houses.js";
 import { depotOf, UP } from "./house-up.js";
-import { cardPrice, chipPrice, placesOf, TIER, unitOpen, unitScrap } from "./rt-cards.js";
+import { cardPrice, chipPrice, placesOf, TIER, unitChips, unitOpen, unitScrap } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
@@ -103,6 +103,9 @@ function weights(L, I, faction) {
 export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const L = BOT_TUNE[level] ?? BOT_TUNE.easy, side = sideOf(team), [y0, y1] = spawnRange(team, b.duo); // team: the player this bot is; y0, y1: where its units may appear
   const I = scout(b, team);
+  // what stands for the order: the counters of the standing order, or ("Classic Alternativ", squad.js) the living units, which stay
+  const force = b.alt ? b.units.reduce((n, u) => { if (own(u) === team && u.card && u.born !== undefined && alive(u)) n[u.card] = (n[u.card] ?? 0) + 1; return n; }, {}) : b.queue[team];
+  const res = b.alt ? b.research[team] : undefined, share = res?.spot ?? 1, priceOf = (k) => cardPrice(k) * share, chipsOf = (k) => (res ? unitChips(k, b.factions?.[team], res) : chipPrice(k));
   const out = [];
   let budget = b.money[team], sold = 0;
   if (bossWaits(b, team)) { const k = b.hz.own.findIndex((o, i) => o === side && !b.hz.inside.some((s) => s?.k === i)); if (k >= 0) out.push({ type: "bossmove", k }); } // the Cartel boss in his hacienda goes to the first house this side holds
@@ -112,7 +115,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   // Krasny Vektor lives on its oil: sell what the army does not burn soon, then the economy in this order: derrick to level 3, the Gazprom shares, derrick to level 5.
   // Without danger, and once a small army stands in the order, the bot puts half of its free money aside for the next of these.
   if (b.factions?.[team] === "krasny") {
-    const queued = Object.entries(b.queue[team]).reduce((a, [k, n]) => a + (UNITS[k]?.fuel ?? 0) * n, 0);
+    const queued = b.alt ? 0 : Object.entries(b.queue[team]).reduce((a, [k, n]) => a + (UNITS[k]?.fuel ?? 0) * n, 0);
     const n = Math.floor(b.oil[team] - Math.max(0, oilDemand(b, team) + queued - oilRate(b, team)) * 60 - 20);
     if (n >= 1) {
       out.push({ type: "sell", n });
@@ -122,7 +125,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     const tower = b.works?.[team]?.oil ? null : oilNext(b, team), shares = !b.research?.[team]?.gazprom && b.study?.[team]?.gazprom === undefined;
     const goal = tower !== null && b.oilLv[team] < 3 ? "tower" : shares ? "shares" : tower !== null && b.oilLv[team] < 5 ? "tower" : null;
     const cost = goal === "tower" ? tower : goal === "shares" ? RT.research.gazprom : 0, had = Math.min(memo.save ?? 0, budget);
-    memo.save = !goal || danger || queueTotal(b.queue[team]) < 3 ? 0 : Math.min(cost, had + (budget - had) / 2);
+    memo.save = !goal || danger || queueTotal(force) < 3 ? 0 : Math.min(cost, had + (budget - had) / 2);
     if (goal && !danger && budget >= cost) {
       out.push(goal === "shares" ? { type: "research", key: "gazprom" } : b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
       budget -= cost;
@@ -141,7 +144,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   }
   // the oil tower comes with the first machines; upgrades when the machines burn more than it delivers
   const price = oilNext(b, team);
-  const queuedFuel = Object.entries(b.queue[team]).reduce((a, [k, n]) => a + (UNITS[k]?.fuel ?? 0) * n, 0);
+  const queuedFuel = b.alt ? 0 : Object.entries(b.queue[team]).reduce((a, [k, n]) => a + (UNITS[k]?.fuel ?? 0) * n, 0);
   if (price !== null && price <= budget && !b.works?.[team]?.oil && memo.towered !== b.tick && (b.oilLv[team] ? oilDemand(b, team) + queuedFuel > oilRate(b, team) : queuedFuel > 0 || (L.spread && period > 0))) {
     out.push(b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
     budget -= price;
@@ -166,8 +169,8 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
       const i = near.length ? b.hz.mem[near[0]].find((m) => !b.city[m].dead && !b.city[m].stall) : undefined;
       if (i !== undefined) { out.push({ type: "houseup", i, key: "depot" }); budget -= UP.depotPrice; }
     }
-    if (has && !b.queue[team].smu && budget >= cardPrice("smu") && queueTotal(b.queue[team]) < maxQueueOf(b, team)) { courier = true; budget -= cardPrice("smu"); }
-    if (!courier && !b.queue[team].smu) keep = 1;
+    if (has && !force.smu && budget >= priceOf("smu") && (b.alt || queueTotal(force) < maxQueueOf(b, team))) { courier = true; budget -= priceOf("smu"); }
+    if (!courier && !force.smu) keep = 1;
   }
   if (b.factions?.[team] !== "krasny" && b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
@@ -186,10 +189,10 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const count = courier ? { smu: 1 } : {};
   let chips = b.chips[team]; // microchips left for this wave
   let scrap = b.scrap?.[team] ?? 0; // the Rebels' scrap left for this wave
-  const room = Math.min(maxQueueOf(b, team), L.cap ?? 1e9) - queueTotal(b.queue[team]) - keep - (courier ? 1 : 0); // the standing order holds at most RT.maxQueue units
+  const room = Math.min(maxQueueOf(b, team), L.cap ?? 1e9) - (b.alt ? 0 : queueTotal(force)) - keep - (courier ? 1 : 0); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
     const left = room - queueTotal(count); // places still free: a unit takes 1, 3 or 5 by its tier
-    const affordable = ws.filter(([k]) => cardPrice(k) <= budget && chipPrice(k) <= chips && unitScrap(k, b.factions?.[team]) <= scrap && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
+    const affordable = ws.filter(([k]) => priceOf(k) <= budget && chipsOf(k) <= chips && unitScrap(k, b.factions?.[team], res) <= scrap && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
     if (!affordable.length) break;
     let pick;
     if (L.exact) {
@@ -207,10 +210,15 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
       for (const [k, v] of affordable) if ((r -= v) < 0) { pick = k; break; }
     }
     count[pick] = (count[pick] ?? 0) + 1;
-    budget -= cardPrice(pick);
-    chips -= chipPrice(pick);
-    scrap -= unitScrap(pick, b.factions?.[team]);
+    budget -= priceOf(pick);
+    chips -= chipsOf(pick);
+    scrap -= unitScrap(pick, b.factions?.[team], res);
     fuel -= UNITS[pick]?.fuel ?? 0;
+  }
+  if (b.alt) { // one squad per turn, where the arrow would stand; what does not fit on the field any more stays away
+    const y = out.findLast((a) => a.type === "spawn").y;
+    while (Object.keys(count).length && ["fieldfull", "squadfull"].includes(deployCheck(b, team, count))) { const k = Object.keys(count).at(-1); if (--count[k] < 1) delete count[k]; }
+    return Object.keys(count).length ? [...out, { type: "deploy", units: count, y1: y, y2: y }] : out;
   }
   out.push(...botNow(b, team, budget, rnd)); // the instant order of Classic: what is left over
   // one action per card type (one message each), not one per unit
@@ -241,7 +249,7 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
     }
   }
   if (L.forts) {
-    const have = b.units.filter((u) => own(u) === team && alive(u) && UNITS[u.t].bld && u.t !== "mgx").length;
+    const have = b.units.filter((u) => own(u) === team && alive(u) && UNITS[u.t].bld && !UNITS[u.t].block && u.t !== "mgx").length;
     const zone = fortZone(b, team);
     if (have < L.forts && zone && I.enN >= 4) {
       // armour or aircraft in front: the anti-tank gun (hits aircraft too); otherwise the machine-gun nest, later artillery
