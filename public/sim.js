@@ -13,6 +13,7 @@ import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, house
 import { dropGoal } from "./probe.js";
 import { sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
+import { opGoal, opFoe } from "./op-path.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
@@ -1382,12 +1383,14 @@ export function stepBattle(b, ev) {
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
     let e = u.esc !== undefined && escortFar(b, u) ? null : target(b, u); // a guard far from the boss ignores the enemy and goes back
     if (e && u.esc !== undefined && len(e.x - u.x, e.y - u.y) > d.r && !(u.ht !== undefined && b.tick - u.ht < 180)) e = null; // a guard only defends: he shoots what is in range, and goes after an enemy farther away only when he is under fire himself (Bene 19.12.2026)
+    const sq = b.op !== undefined && u.sq !== undefined; // the mode Operation (op.js): the unit belongs to a squad, op-path.js says where it goes and whom it follows
+    if (sq && e) e = opFoe(b, u, e, d.r, d.support, d.air);
     const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
-    if (b.rt && !e && !tm && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
-    if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
+    if (b.rt && !e && !tm && !sq && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
+    if (b.rt && d.support && !sq) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (tm === 1 && b.rt && !stuck && (d.air || d.bike) && tacAirDef(b, u, d, e, fast, dt, ev)) continue; // defence: aircraft and the biker circle in front of the town edge
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
     if (u.t === "nar" && tm !== 1 && b.rt && !stuck && (e || u.nrn) && narRun(b, u, e, d, dt, ev)) continue; // the Narco pickup: attack runs past the enemy, the crew firing as it goes
@@ -1395,7 +1398,7 @@ export function stepBattle(b, ev) {
     if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
     const slides = u.t === "tec" && (!tm ? drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt) : (drive(u, null, 0, stuck, d, fast, dt), false)); // with a tactic mode the technical does not drift (it only keeps its speed `v` and the run-up up to date); its gun is aimed by the mode code
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
-    if (b.rt && d.noEnd) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
+    if (b.rt && d.noEnd && !sq) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
       if (d.noEnd) { // the biker starts to turn in early, one turning circle before the line, so that it arrives on it already heading along it
         const sp = e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : fast, R = sp / airRate(d, sp);
         if (u.team === 0 ? u.x >= b.w - b.airLine - R : u.x <= b.airLine + R) u.pat = true;
@@ -1420,12 +1423,12 @@ export function stepBattle(b, ev) {
       if (b.rt && !d.bld && !stuck) {
         const inR = tm === 2 && e && len(e.x - u.x, e.y - u.y) <= d.r, fs = inR ? d.s : fast, tf = inR ? d.s : townFast; // attack: with an enemy in range only the base speed, no marching bonus
         const sk = u.hk !== undefined ? b.units.find((o) => o.id === u.hk && !o.dead && o.hp > 0) : null; if (u.hk !== undefined && !sk) delete u.hk; /* the hideout of the Cartel boss: go there until it is in range, then the normal fight takes it */
-        const hg = tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? dropGoal(b, u) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = (sq ? opGoal(b, u, townClass(u.t, u, b), d.air) : null) ?? tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? dropGoal(b, u) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
-          const way = cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
+          const way = sq ? null : cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
           let ux = hx / hl, uy = hy / hl;
-          if (b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const hw = typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t, u, b), hg.k, u.t === "bsv") : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
+          if (!sq && b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const hw = typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t, u, b), hg.k, u.t === "bsv") : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
           const pace = way?.inside && !way.open && u.t === "sol" && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside && !way.open ? tf * pace : fs) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
           u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
           if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
@@ -1453,7 +1456,7 @@ export function stepBattle(b, ev) {
       if (u.cd <= 0 && (u.t === "mas" || u.t === "mini" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav)) && !(u.t === "mini" && b.rt && b.tick < u.wu)) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides && !hold) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
-      const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
+      const town = b.city && !sq && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
       let ux = dx / dist, uy = dy / dist;
       const det = b.sand && town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3) ? cityTo(b, u, townClass(u.t, u, b), e.x, e.y) : null; // a map of the editor: to THIS enemy, over the bridge
       if (det) { const wx = det.x - u.x, wy = det.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } else if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
@@ -1915,7 +1918,7 @@ function narRun(b, u, e, d, dt, ev) {
     if (f < -20 && dist < NAR.past && b.tick - (u.nre ?? -1e9) > NAR.grace * 60) u.nrn = k = { ph: "out", t: 0, a0: u.hd }; // past it: the loop
   } else u.nrn = k = undefined;
   if (!k && !e) return false;
-  if (b.city?.length && cityWay(b, u, townClass(u.t, u, b))?.inside) sp = Math.min(sp, d.s); // in the streets no full throttle: it keeps to the paths
+  if (b.city?.length && (u.sq !== undefined || cityWay(b, u, townClass(u.t, u, b))?.inside)) sp = Math.min(sp, d.s); // in the streets no full throttle: it keeps to the paths
   u.bsp = sp;
   want = bikeWay(b, u, want, sp, e ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp);
@@ -2003,7 +2006,7 @@ function bikeCharge(b, u, e, d, dt, ev) {
     }
   }
   // a house between him and the man: along the paths of the town, not at the wall
-  if (e && b.city && (!u.bk || (u.bk.ph !== "swing" && u.bk.ph !== "flee")) && !(u.bk?.ph === "back" && (e.x - u.x) * (u.team === 0 ? 1 : -1) < 0) /* the town's paths lead forward, not back */ && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) {
+  if (e && b.city && u.sq === undefined && (!u.bk || (u.bk.ph !== "swing" && u.bk.ph !== "flee")) && !(u.bk?.ph === "back" && (e.x - u.x) * (u.team === 0 ? 1 : -1) < 0) /* the town's paths lead forward, not back */ && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) {
     const way = cityWay(b, u, townClass(u.t, u, b));
     if (way?.inside && u.bk?.ph !== "out") want = datan2(way.y - u.y, way.x - u.x);
   }

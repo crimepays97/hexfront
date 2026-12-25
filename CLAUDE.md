@@ -1350,3 +1350,14 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Ein Material nie zweimal durch `hqMat`/`hqMatAttr` geben (doppelter Shader, im HQ-Modus unsichtbar; so fehlte bis V678 die ganze Deko des Editors).
 - Unendliche Lebenspunkte (`hp: Infinity`) heißt unzerstörbar, auch für die Atombombe (`hurt` in `city.js`): Wasser, Hauptgebäude, Mauern. Solche Zellen gibt es nur auf Editor-Karten.
 - Prüfen: `test/map-editor.test.ts` und `node test/map-editor-check.mjs`.
+
+## Testmodus Operation (Bene 25.12.2026, V679)
+
+- Fünf Runden gegen den Bot auf einer eigenen Karte, Blatt mit Ablauf, Werten und Entscheidungen: `docs/features/operation.md`. **Nur im Testsystem** (`test: true` in `MODES`, `start.js`; sichtbar nur, wenn `/api/me` `cheats` meldet). Nach live erst mit dem Ja von Bene und Ben.
+- Aufbau: `op-map.js` (Karte im Format des Map-Editors, Ziele, Schlüsselgebäude), `op-path.js` (Wege und Ziele der Trupps), `op.js` (Regeln und Bot, ohne DOM, alle Zahlen in `OP` und `GIFTS`), `op-view.js` und `op.css` (Oberfläche). Das Bild ist die Szene des Map-Editors; `f.step` gibt einem Gefecht auf der Bühne eigene Regeln (`unit-stage.js`).
+- In der Simulation gilt der Modus nur für Einheiten mit `u.sq` auf einem Feld mit `b.op`. Neue Abfragen dort immer so begrenzen, sonst ändern sich die anderen Modi.
+- Einheiten haben hier kein Ablaufdatum (`u.born` wird nie gesetzt), weil Überlebende stehen bleiben.
+- Im Zielbereich sucht die schwächere Seite den Gegner hinter dem Gebäude (`hunt` in `op.js`, `s.hunt` geht in `opGoal` vor `s.to`), sonst steht das Finale still.
+- `b.hz.need`: eigene Einnahmezeit je Gebäude (sonst `HOUSE.secs`).
+- Zitadelle und Statuen: `monument-models.js`. Die Statuen sind erfundene Herrscher, keine echten Personen. In `op.js` macht der Name `citadel` das Haus unzerstörbar.
+- Von der KI gewählt: alle Zahlen, Boni außer der Tankstelle, Rundenziele, Kriegsnebel. Test `test/operation.test.ts`.

@@ -168,7 +168,7 @@ export function createMapScene(getMap) {
     if (gone.size !== flatN) { flatN = gone.size; for (const d of deco.values()) d.list.forEach((q, n) => matrix(d, n, gone.has(name(q[1], q[2])) ? SOFT_CRUSH : 1)); }
     if (town) { town.sync(null); town.flags(st.hz, st.hk, st.ME, performance.now(), current); town.update(st.ctick || 0); }
   }
-  let flatN = 0;
+  let flatN = 0, veil = null;
   function peace() { // the houses come back; those that fell are made anew
     if (townOf?.some((c) => c.dead && !c.stall)) for (const [key, set] of solids) for (const e of [...set]) if (e.lent) { set.delete(e); if (!set.size) solids.delete(key); }
     if (town) { ctx?.ZG.remove(town.root); town.dispose(); town = null; for (const set of solids.values()) for (const e of set) if (e.lent) { e.lent = false; e.o.visible = true; G.solid.add(e.o); } }
@@ -199,6 +199,15 @@ export function createMapScene(getMap) {
     at(cx, cy) { if (!ctx) return null; aim(cx, cy); return ray.ray.intersectPlane(floor, spot) ? ctx.toField(spot) : null; },
     /** The house or building under the pointer: number of its item, or -1. */
     solidAt(cx, cy) { if (!ctx) return -1; aim(cx, cy); let best = -1, bd = 1e9; for (const set of solids.values()) for (const e of set) { const h = ray.intersectObject(e.o, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = e.n; } } return best; },
+    /** A point of the field in the window: [x, y], or null behind the camera. */
+    px(x, y, z = 0) { if (!ctx) return null; ctx.ZG.localToWorld(spot.copy(f2w(x, y, z))).project(ctx.camera); if (spot.z > 1 || spot.z < -1) return null; const r = ctx.canvas.getBoundingClientRect(); return [r.left + ((spot.x + 1) / 2) * r.width, r.top + ((1 - spot.y) / 2) * r.height]; },
+    /** The fog of war as a dark veil over the ground (a grid of fog.js), null: none. */
+    fog(g) {
+      if (!g) { if (veil) veil.visible = false; return; }
+      if (!veil) { const t = new THREE.DataTexture(new Uint8Array(g.cols * g.rows * 4), g.cols, g.rows); t.magFilter = t.minFilter = THREE.LinearFilter; veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false })); veil.renderOrder = 40; veil.frustumCulled = false; root.add(veil); }
+      const t = veil.material.map, d = t.image.data; for (let j = 0; j < g.rows; j++) for (let i = 0; i < g.cols; i++) { const o = ((g.rows - 1 - j) * g.cols + i) * 4; d[o] = 9; d[o + 1] = 13; d[o + 2] = 20; d[o + 3] = g.data[j * g.cols + i] * 0.55; } t.needsUpdate = true;
+      const W = g.cols * g.cell, H = g.rows * g.cell; veil.position.copy(f2w(W / 2, H / 2)); veil.scale.set(W * WS, 1, H * WS); veil.visible = true;
+    },
     attach(c) {
       ctx = c; old = { fog: c.scene.fog, bg: c.scene.background }; sky ??= buildSky(); c.scene.fog = fog; c.scene.background = bg; c.scene.add(sky); c.ZG.add(root); dirty.add('land').add('items');
     },

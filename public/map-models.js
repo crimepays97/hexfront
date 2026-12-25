@@ -16,6 +16,7 @@ import { BIG } from './big-houses.js';
 import { PUBLIC } from './public-houses.js';
 import { WORK, YARDS } from './work-houses.js';
 import { PIECES, paveCell } from './plaza-models.js';
+import { MONUMENTS, STATUES } from './monument-models.js';
 import { hqMat, hqMatAttr } from './hq-tex.js';
 import { ASSETS } from './map-assets.js';
 import { roadWidth, partsOf, houseOf } from './map-data.js';
@@ -43,9 +44,9 @@ export const DRAW = {
   ammoBoxes: (k, r) => PR.ammoBoxes(k, 0, 0, 0, r), jerrycans: (k, r) => PR.jerrycans(k, 0, 0, r), floodlight: (k, r) => PR.floodlight(k, 0, 0, 0, r), campTable: (k, r) => PR.campTable(k, 0, 0, 0, r), hesco: (k, r) => PR.hesco(k, 0, 0, 0, 7, r),
   car: modern('carWreck'), fountain: modern('well'), playground: modern('camp'), pavilion: modern('tarpShelter'), hedge: modern('mudWall'), bench: modern('trough'), bikes: modern('cart'), bin: modern('barrel'), planter: modern('jar'), flowerBox: modern('baskets'), trash: modern('sacks'),
   barrier: modern('sandbags'), grill: modern('clayOven'), sign: modern('signPost'), roundBale: modern('hayStack'), lampModern: modern('lantern'), lampAegis: lamp('aegis'), lampKrasny: lamp('krasny'), lampCartel: lamp('cartel'), lampFreedom: lamp('freedom'), kiosk: (k, r) => kiosk(k, 0, -12 / Q, 0, 1, r),
-  ...PIECES, ...YARDS,
+  ...PIECES, ...YARDS, ...STATUES,
 };
-const HOUSES = { ...BIG, ...PUBLIC, ...WORK };
+const HOUSES = { ...BIG, ...PUBLIC, ...WORK, ...MONUMENTS };
 export { paveCell };
 /** Is there a drawing for this row of the table? (test/map-editor.test.ts) */
 export const drawn = (a) => a.model ? !!HOUSES[a.model] && (!a.body || !!DRAW[yardOf(a)]) : a.col === 'house' || a.col === 'block' || !!DRAW[a.id];

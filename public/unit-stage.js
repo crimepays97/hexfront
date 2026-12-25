@@ -70,7 +70,7 @@ export const SHOW = {
     if (!d.running) return ev;
     SHOW.acc = Math.min(SHOW.acc + dt * d.speed, 0.2 * d.speed);
     for (; SHOW.acc >= 1 / 60 && d.running; SHOW.acc -= 1 / 60) {
-      const was = d.f.over; duelStep(d.f, ev);
+      const was = d.f.over; (d.f.step ?? duelStep)(d.f, ev);
       if (d.f.over && !was) SHOW.onOver?.();
       if (d.f.over && (d.tail -= 1 / 60) <= 0) { d.running = false; SHOW.acc = 0; }
     }

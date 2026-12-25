@@ -786,7 +786,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         const tk = hz.ct[k], showRing = !c.dead && hz.cs[k] > 0 && tk >= 0 && (know === null || know === undefined ? true : tk === know) && f.g.visible !== false;
         const rg = ringFor(k, flagG);
         if (showRing) {
-          const q = Math.min(1, hz.cs[k] / HOUSE.secs), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.min(RING_STEPS, Math.ceil(q * RING_STEPS - 1e-6));
+          const q = Math.min(1, hz.cs[k] / (hz.need?.[k] ?? HOUSE.secs)), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.min(RING_STEPS, Math.ceil(q * RING_STEPS - 1e-6));
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, qq / RING_STEPS, col); }
           rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.6, it.hb.position.z + f.sz); rg.sp.visible = true;
         } else rg.sp.visible = false;

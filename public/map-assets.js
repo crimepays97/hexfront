@@ -70,7 +70,13 @@ add('plaza', 'low', [
   ['bigFountain', 'Großer Brunnen', 'Large fountain', 200, 200, { hp: 900 }], ['pool', 'Wasserbecken', 'Pool', 300, 100, { hp: 700 }], ['obelisk', 'Obelisk', 'Obelisk', 100, 100, { hp: 700 }], ['statue', 'Denkmal', 'Monument', 100, 100, { hp: 700 }],
   ['colonnade', 'Säulengang', 'Colonnade', 300, 100, { hp: 1200 }], ['palmBed', 'Palmenbeet', 'Palm bed', 100, 100, { hp: 400 }], ['flowerBed', 'Blumenbeet', 'Flower bed', 200, 50, { hp: 300 }], ['podium', 'Podest', 'Podium', 200, 200, { hp: 900 }],
 ], { snap: true });
-add('plaza', 'wall', [['archway', 'Torbogen', 'Archway', 200, 100, { boxes: [[-71, 0, 50, 60], [71, 0, 50, 60]] }]], { snap: true });
+add('plaza', 'wall', [['archway', 'Torbogen', 'Archway', 200, 100, { boxes: [[-71, 0, 50, 60], [71, 0, 50, 60]] }], ['sabreGate', 'Säbeltor', 'Gate of sabres', 600, 100, { boxes: [[-250, 0, 96, 92], [250, 0, 96, 92]] }]], { snap: true });
+// the monument of the mode Operation and its statues (monument-models.js): all rulers are invented
+model('public', [['citadel', 'Große Zitadelle', 'Great citadel', 1200, 1000, 6, [250, 276, 60, 30]]]);
+add('plaza', 'low', [
+  ['statueMarshal', 'Statue: Marschall', 'Statue: marshal', 200, 200, { hp: 2400 }], ['statueRebel', 'Statue: Revolutionär', 'Statue: revolutionary', 200, 200, { hp: 2400 }], ['statueEmir', 'Statue: Emir', 'Statue: emir', 200, 200, { hp: 2400 }],
+  ['statueLeader', 'Statue: Präsident', 'Statue: president', 200, 200, { hp: 2400 }], ['statueRider', 'Reiterstandbild', 'Equestrian statue', 300, 200, { hp: 3000 }],
+], { snap: true });
 add('base', 'block', [
   ['hq', 'Hauptquartier', 'Headquarters', 500], ['front', 'Kaserne', 'Barracks', 300, 800], ['fact', 'Waffenfabrik', 'Weapons factory', 500], ['air', 'Flugplatz', 'Airfield', 700],
   ['oil', 'Ölförderung', 'Oil rig', 400], ['chip', 'Chipfabrik', 'Chip factory', 400], ['lab', 'Forschungszentrum', 'Research center', 400], ['sat', 'Satellitenstation', 'Satellite station', 400],
