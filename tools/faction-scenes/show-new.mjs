@@ -6,7 +6,7 @@
 // Names tacStrike, tacEmp, tacGunship, tacNuke are the pictures of the tactic choice (720 x 1080, own out dir: public/img/tactic).
 // Always in the high-quality mode of the game (Bene 22.12.2026, hero.js draw). Needs the dev server (the models come from there) and Chrome.
 import { chromium } from 'playwright-core'; import sharp from 'sharp'; import fs from 'fs'; import { fileURLToPath } from 'url'; import path from 'path';
-const D = path.dirname(fileURLToPath(import.meta.url)), base = process.argv[2] || 'http://127.0.0.1:8851', out = process.argv[3] || path.join(D, '../../public/img/show'), names = (process.argv[4] || 'aegis11,krasny11,cartel13,cartel14,cartel15,freedom12').split(',');
+const D = path.dirname(fileURLToPath(import.meta.url)), base = process.argv[2] || 'http://127.0.0.1:8851', out = process.argv[3] || path.join(D, '../../public/img/show'), names = (process.argv[4] || 'aegis11,krasny11,cartel14,cartel15,freedom12').split(',');
 const read = (f) => fs.readFileSync(path.join(D, f), 'utf8').replace(/^\uFEFF/, '');
 const hero = "import { buildHq } from './base-hq.js'; import { parts } from './model-parts.js'; import { hqMatFor } from './hq-tex.js'; import { M } from './world-mats.js'; import { mushroom, ring, wave } from './nuke-look.js'; window.__site = { buildHq, parts, hqMatFor, M, mushroom, ring, wave };\n" + read('hero.js');
 fs.mkdirSync(out, { recursive: true });

@@ -3,7 +3,8 @@
   "releases": [
     { "v": 678, "date": "2026-12-25", "live": false, "items": [
       {"k":"new","cat":"ui","de":"Map-Editor: Supermarkt mit Parkplatz, 5 kleine Wohnhäuser, 3 Fabriken, 3 Lager.","en":"Map editor: supermarket with car park, 5 small homes, 3 factories, 3 warehouses."},
-      {"k":"fix","cat":"gfx","de":"Map-Editor: Deko ist im HQ-Modus wieder sichtbar.","en":"Map editor: scenery is visible again in high-quality mode."}
+      {"k":"fix","cat":"gfx","de":"Map-Editor: Deko ist im HQ-Modus wieder sichtbar.","en":"Map editor: scenery is visible again in high-quality mode."},
+      {"k":"chg","cat":"gfx","de":"Hauptmenü: zwölf Bilder der Diashow entfernt, 58 bleiben.","en":"Main menu: twelve slideshow pictures removed, 58 remain."}
     ] },
     { "v": 677, "date": "2026-12-24", "live": false, "items": [
       {"k":"new","cat":"ui","de":"Map-Editor im Hauptmenü: eigene Karte bauen, Einheiten aufstellen, Gefecht testen.","en":"Map editor in the main menu: build your own map, place units, test the battle."},
