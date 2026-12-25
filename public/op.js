@@ -156,7 +156,8 @@ function hunt(M, g, v) {
   const inside = (t, r) => b.units.filter((u) => u.team === t && u.sq !== undefined && taker(u) && Math.hypot(u.x - g.x, u.y - g.y) < r), foes = [inside(1, g.r), inside(0, g.r)], near = (l, x, y) => l.reduce((a, c) => (Math.hypot(c.x - x, c.y - y) < Math.hypot(a.x - x, a.y - y) ? c : a));
   for (const t of [0, 1]) b.op.squads[t].forEach((s, i) => { // the way round leads out of the area for a moment, so who goes is looked for in a wider circle
     const men = inside(t, g.r * 1.4).filter((u) => u.sq === i); s.hunt = null; if (!foes[t].length || s.hold || s.to?.id !== g.id || !men.length || (lead >= 0 && (t === lead) !== crush)) return;
-    const x = men.reduce((q, u) => q + u.x, 0) / men.length, y = men.reduce((q, u) => q + u.y, 0) / men.length, foe = near(foes[t], x, y); s.hunt = near(ring, foe.x, foe.y);
+    const x = men.reduce((q, u) => q + u.x, 0) / men.length, y = men.reduce((q, u) => q + u.y, 0) / men.length, foe = near(foes[t], x, y);
+    const across = (x - g.x) * (foe.x - g.x) < 0 && Math.abs(foe.x - g.x) > g.r * 0.3, front = y > g.y + g.r * 0.45 && Math.abs(x - g.x) < g.r * 0.4; s.hunt = across && !front ? ring[2] : near(ring, foe.x, foe.y); // round the south side: there the camera sees them, the north lies behind the building
   });
 }
 function finish(M, why, side) {
