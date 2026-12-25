@@ -10,6 +10,8 @@
 //   body: [x, y, w, h] the house takes up only this part of its place; the rest is its yard (work-houses.js YARDS): open ground that stays when the house falls
 //   with: [[asset, x, y, degrees, share], …] scenery that comes with the item (cars, lamps, hedges) and counts in the rules like scenery placed by hand. share: how often it is there (the seed decides)
 import { CLAY } from './maps/classic.js';
+import { CLAY_ALT } from './maps/classic-alt.js';
+import { CLAY_BIG } from './maps/big-city.js';
 import { KINDS } from './deco.js';
 
 export const GROUPS = [
@@ -45,6 +47,19 @@ model('public', [
   ['library', 'Bibliothek', 'Library', 400, 300, 2, [110, -60, 25, 25]], ['townhall', 'Rathaus', 'Town hall', 400, 200, 3, [0, -30, 30, 20]], ['clockTower', 'Uhrturm', 'Clock tower', 100, 100, 5, [24, 24, 4, 4]],
   ['school', 'Schule', 'School', 400, 200, 2, [45, -15, 8, 20]], ['hospital', 'Krankenhaus', 'Hospital', 400, 300, 4, [20, -60, 20, 20]], ['police', 'Polizei', 'Police', 300, 200, 2, [20, 55, 60, 15]],
   ['fireStation', 'Feuerwache', 'Fire station', 300, 200, 2, [40, 60, 60, 15]], ['cinema', 'Kino', 'Cinema', 300, 200, 2, [100, 45, 15, 8]], ['waterTower', 'Wasserturm', 'Water tower', 100, 100, 4, [0, 0, 10, 10]],
+]);
+// the eastern town (orient-houses.js): public buildings and offices, then shops. The flag stands behind the middle of the roof
+const orient = (g, rows) => model(g, rows.map(([id, de, en, w, h, fl, o]) => [id, de, en, w, h, fl, w === 100 ? [0, 0, 8, 8] : [0, -Math.round(h * 0.2), 20, 14], o]));
+orient('public', [
+  ['mosque', 'Moschee', 'Mosque', 400, 300, 2], ['minaret', 'Minarett', 'Minaret', 100, 100, 5], ['courthouse', 'Gericht', 'Courthouse', 400, 300, 2], ['postOffice', 'Postamt', 'Post office', 300, 200, 2],
+  ['ministry', 'Bürgeramt', 'Registry office', 400, 200, 3, { floors: 4, minFl: 2 }], ['embassy', 'Botschaft', 'Embassy', 400, 300, 2], ['customs', 'Zollamt', 'Customs post', 300, 200, 1], ['clinic', 'Poliklinik', 'Clinic', 300, 200, 2],
+  ['museum', 'Museum', 'Museum', 400, 300, 2], ['radioStation', 'Rundfunkhaus', 'Broadcasting house', 300, 200, 3],
+]);
+orient('work', [
+  ['shishaBar', 'Shishabar', 'Shisha bar', 200, 200, 2], ['teaHouse', 'Teehaus', 'Tea house', 200, 200, 2], ['grillHouse', 'Grillrestaurant', 'Grill restaurant', 300, 200, 2], ['bakery', 'Bäckerei', 'Bakery', 200, 200, 2],
+  ['spiceShop', 'Gewürzladen', 'Spice shop', 200, 200, 2], ['carpetShop', 'Teppichhändler', 'Carpet dealer', 200, 200, 2], ['goldsmith', 'Goldschmiede', 'Goldsmith', 200, 100, 2], ['pharmacy', 'Apotheke', 'Pharmacy', 200, 100, 2],
+  ['barber', 'Barbier', 'Barber', 200, 100, 2], ['phoneShop', 'Handyladen', 'Phone shop', 200, 100, 2], ['shopRow', 'Ladenzeile', 'Row of shops', 400, 100, 2], ['bank', 'Bank', 'Bank', 300, 200, 2],
+  ['garage', 'Autowerkstatt', 'Car workshop', 300, 200, 1], ['hotel', 'Hotel', 'Hotel', 300, 200, 4, { floors: 5, minFl: 3 }],
 ]);
 /** A parking bay: wide and deep, in field units (the lines: work-houses.js). A row of n bays from x0 on; deg: where the noses point. */
 export const BAY = { w: 40, d: 76 };
@@ -105,8 +120,9 @@ deco('war', [
   ['oilDrums', 'Ölfässer', 'Oil drums', 'barrel'], ['palletStack', 'Palettenstapel', 'Pallets', 'crate'], ['ammoBoxes', 'Munitionskisten', 'Ammo boxes', 'crate'], ['jerrycans', 'Kanister', 'Jerrycans', 'barrel'],
   ['floodlight', 'Flutlicht', 'Floodlight', 'lantern'], ['campTable', 'Lagetisch', 'Map table', 'trough'],
   ['bagWall', 'Sandsackwall', 'Sandbag wall', 'sandbags', 48], ['bagCorner', 'Sandsackecke', 'Sandbag corner', 'sandbags', 38], ['bagNest', 'Sandsacknest', 'Sandbag nest', 'sandbags', 50],
-  ['cargo', 'Frachtkiste', 'Cargo crate', 'hedgehog', 30], ['barrelRow', 'Fassstapel', 'Barrel stack', 'barrel', 34], ['debris', 'Trümmer', 'Debris', 'stones', 36], ['fence', 'Drahtzaun', 'Wire fence', 'sandbags', 40],
+  ['cargo', 'Frachtkiste', 'Cargo crate', 'hedgehog', 30], ['barrelRow', 'Fassstapel', 'Barrel stack', 'barrel', 34], ['debris', 'Trümmer', 'Debris', 'stones', 36],
 ]);
+add('war', 'low', [['fence', 'Drahtzaun', 'Wire fence', 100, 20]], { snap: true, hp: 600 }); // nobody walks through it, shots pass (Bene 26.12.2026)
 add('war', 'low', [['hesco', 'Schanzkörbe', 'Hesco wall', 200, 40], ['container', 'Container', 'Container', 200, 80, { hp: 1500 }], ['concreteWall', 'Betonwand', 'Concrete wall', 100, 28, { hp: 1200 }]], { hp: 900 });
 deco('city', [
   ['car', 'Auto', 'Car', 'carWreck'], ['fountain', 'Springbrunnen', 'Fountain', 'well'], ['playground', 'Spielplatz', 'Playground', 'camp'], ['pavilion', 'Pavillon', 'Pavilion', 'tarpShelter'], ['hedge', 'Hecke', 'Hedge', 'mudWall'],
@@ -120,7 +136,7 @@ add('plaza', 'low', [['balustrade', 'Balustrade', 'Balustrade', 100, 14, { hp: 3
 add('city', 'low', [['kiosk', 'Kiosk', 'Kiosk', 60, 24]], { hp: 220 });
 
 // the houses of the town of Classic (maps/classic.js), each in its own size. `old`: not in the palette, they only come with that map. 8 = twice HOUSE_GAP (map-data.js)
-for (const [id, w, h] of CLAY) add('house', 'house', [[id, 'Lehmhaus', 'Mud house', w + 8, h + 8]], { style: 'desert', snap: true, floors: 3, old: 1 });
+for (const [id, w, h] of [...CLAY, ...CLAY_ALT, ...CLAY_BIG]) add('house', 'house', [[id, 'Lehmhaus', 'Mud house', w + 8, h + 8]], { style: 'desert', snap: true, floors: 3, old: 1 });
 export const ASSETS = A;
 /** Turn in degrees -> the footprint as it lies on the field: [half width, half height]. */
 export function footOf(a, deg = 0) { const t = Math.round(deg / 90) & 1; return t ? [a.h / 2, a.w / 2] : [a.w / 2, a.h / 2]; }

@@ -16,8 +16,8 @@ import { SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
 import { current } from './colors.js';
 import { ASSETS, footOf } from './map-assets.js';
-import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras } from './map-data.js';
-import { lookOf, materials, shapeOf, houseMesh, siteMesh, forgetSites, roadMesh, roadJoints, bridgeCell, paveCell, dressing, wholeItem } from './map-models.js';
+import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras, dirtTracks } from './map-data.js';
+import { lookOf, materials, shapeOf, houseMesh, siteMesh, forgetSites, roadMesh, dirtCell, roadJoints, bridgeCell, paveCell, dressing, wholeItem } from './map-models.js';
 
 const DEEP = 46, LEVEL = -15, SUB = 6, S = Q * WS; // depth of the bed, height of the water (field units), pieces of a shore cell
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -123,7 +123,10 @@ export function createMapScene(getMap) {
     for (const k of kits.values()) { const o = new THREE.Mesh(k.done(), materials().one); o.position.copy(origin); o.castShadow = o.receiveShadow = true; G.deck.add(o); }
     const paved = new Map(), P = map.layers.plaza, open = (c, r) => c < 0 || r < 0 || !(keyOf(c, r) in P); for (const key of Object.keys(P).map(Number)) { if (key in map.layers.water) continue; const [c, r] = cellOf(key), b = Math.floor(c / 10) + ',' + Math.floor(r / 10); if (!paved.has(b)) paved.set(b, makeWorldKit(S)); paveCell(paved.get(b), P[key], (c * CELL) / Q, (r * CELL) / Q, [open(c - 1, r), open(c + 1, r), open(c, r - 1), open(c, r + 1)], key * 31 + 7); }
     for (const k of paved.values()) { const o = new THREE.Mesh(k.done(), materials().one); o.position.copy(origin); o.receiveShadow = true; G.deck.add(o); }
-    for (const q of roadRuns(map)) { const o = roadMesh(q.kind, q.len, q.v ? 0.42 : 0.3, q.n); o.position.copy(f2w(q.x, q.y)); if (q.v) o.rotation.y = -Math.PI / 2; G.road.add(o); }
+    const tracks = dirtTracks(map), trackKits = new Map(); // in blocks of 1000, like the bridges
+    for (const t of tracks) { const key = Math.floor(t.c / 10) + ',' + Math.floor(t.r / 10); if (!trackKits.has(key)) trackKits.set(key, makeWorldKit(S)); dirtCell(trackKits.get(key), t); }
+    for (const k of trackKits.values()) { const o = new THREE.Mesh(k.done(), materials().one); o.position.copy(origin); G.road.add(o); }
+    for (const q of roadRuns(map, new Set(tracks.map((t) => keyOf(t.c, t.r))))) { const o = roadMesh(q.kind, q.len, q.v ? 0.42 : 0.3, q.n); o.position.copy(f2w(q.x, q.y)); if (q.v) o.rotation.y = -Math.PI / 2; G.road.add(o); }
     const j = roadExtras(map); if (j.rects.length || j.stones.length) { const o = roadJoints(j.rects, j.stones); o.position.copy(origin); G.road.add(o); }
     if (hq) hqBases(G.road, true);
   }

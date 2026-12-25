@@ -300,6 +300,7 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .ftag:hover,.ftag:focus-visible{background:#f3ead2;color:#10141a}
 .ftag:hover span,.ftag:focus-visible span{max-width:220px;margin-left:5px}
 .ft-up{color:#ffd98a;border-color:#ffd98a}
+.ft-res{color:#9fe8ff;border-color:#9fe8ff}
 .ft-up.off{color:#a39c8a;border-color:#6d685c}
 @media (hover:none){.ftag{height:34px;min-width:34px;justify-content:center}}
 @media (prefers-reduced-motion:reduce){.ftag span{transition:none}}

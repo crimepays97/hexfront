@@ -1,7 +1,7 @@
 // gunship.js - aboard one's own gunship: the table as the uncovered model of the briefing, seen from the plane circling it.
 // Left click fires, right click zooms in on a spot and out again, 1/2 (or the wheel) picks the gun. Orders go through the
 // match like every other one; this file only draws and asks.
-import { FH } from './field-view.js';
+import { FH, FW } from './field-view.js';
 import { RT } from './rt.js';
 import { DT, GUNSHIP, NUKE, UNITS } from './sim.js';
 import { cardName } from './rt-cards.js';
@@ -48,7 +48,7 @@ export function createGunshipView(o) {
     e.preventDefault(); mouse = [e.clientX, e.clientY];
     const p = o.camera.pick(e.clientX, e.clientY);
     if (e.button === 2) { zoom = zoom ? null : p; o.sound('count', zoom ? 1 : 0.5); return; }
-    if (e.button !== 0 || !p || p[0] < 0 || p[0] > RT.w || p[1] < 0 || p[1] > FH) return;
+    if (e.button !== 0 || !p || p[0] < 0 || p[0] > FW || p[1] < 0 || p[1] > FH) return;
     const b = o.battle(), def = GUNSHIP.guns[gun];
     if (b.tick - last[gun] < def.every) return;
     if (!o.fire(gun, p[0], p[1])) return;
@@ -141,7 +141,7 @@ export function createGunshipView(o) {
     if (!on) open();
     const at = shipAt(ship, b.tick);
     o.camera.orbit(Math.atan2(Math.cos(at.a), Math.sin(at.a)), zoom ? 0.85 : 0.72); // look in from where the plane is
-    if (zoom) o.camera.focus(zoom[0], zoom[1], 4.6); else o.camera.focus(RT.w / 2, FH / 2, 1.25);
+    if (zoom) o.camera.focus(zoom[0], zoom[1], 4.6); else o.camera.focus(FW / 2, FH / 2, 1.25);
     head.querySelector('[data-meta]').textContent = `T-${String(Math.max(0, Math.ceil((ship.until - b.tick) * DT))).padStart(2, '0')} s`;
     guns.querySelectorAll('button').forEach((el, i) => {
       const k = Math.min(1, (b.tick - last[i]) / GUNSHIP.guns[i].every);

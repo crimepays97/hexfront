@@ -8,7 +8,7 @@ import { mat, WS, f2w } from './models3d.js';
 import { collector } from './model-tank.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { Q } from './sim.js';
-import { FH } from './field-view.js';
+import { FH, FW } from './field-view.js';
 import { RT } from './rt.js';
 import { current } from './colors.js';
 import { inYard, toHalf, yardY } from './yard-half.js';
@@ -99,7 +99,7 @@ function buildProps(n, m, team) {
  */
 export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
   const usc = unitScale * CREW_SCALE;
-  const W = RT.w, H = FH, m = (col) => mat(col, false);
+  const W = FW, H = FH, m = (col) => mat(col, false);
   const teams = [0, 1, 2, 3].map(() => ({ g: new THREE.Group(), men: [], props: null, n: -1, key: '' }));
   for (const T of teams) parent.add(T.g);
   let seat = 0; // which team the viewer plays: his own colour is current.own

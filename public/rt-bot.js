@@ -101,7 +101,7 @@ function weights(L, I, faction) {
 
 /** Returns the actions the bot orders now; `rnd` gives 0..1; `memo` is the bot's own notebook (not part of the match). */
 export function botPlan(b, team, rnd, level = "easy", memo = {}) {
-  const L = BOT_TUNE[level] ?? BOT_TUNE.easy, side = sideOf(team), [y0, y1] = spawnRange(team, b.duo); // team: the player this bot is; y0, y1: where its units may appear
+  const L = BOT_TUNE[level] ?? BOT_TUNE.easy, side = sideOf(team), [y0, y1] = spawnRange(team, b.duo, b.ch); // team: the player this bot is; y0, y1: where its units may appear
   const I = scout(b, team);
   // what stands for the order: the counters of the standing order, or ("Classic Alternativ", squad.js) the living units, which stay
   const force = b.alt ? b.units.reduce((n, u) => { if (own(u) === team && u.card && u.born !== undefined && alive(u)) n[u.card] = (n[u.card] ?? 0) + 1; return n; }, {}) : b.queue[team];
@@ -111,7 +111,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   if (bossWaits(b, team)) { const k = b.hz.own.findIndex((o, i) => o === side && !b.hz.inside.some((s) => s?.k === i)); if (k >= 0) out.push({ type: "bossmove", k }); } // the Cartel boss in his hacienda goes to the first house this side holds
   const period = botPeriod(b);
   // the enemy stands close to the barracks: the army first, no economy now
-  const danger = I.enFront !== null && (side === 0 ? I.enFront.x < L.danger : I.enFront.x > RT.w - L.danger);
+  const danger = I.enFront !== null && (side === 0 ? I.enFront.x < L.danger : I.enFront.x > b.w - L.danger);
   // Krasny Vektor lives on its oil: sell what the army does not burn soon, then the economy in this order: derrick to level 3, the Gazprom shares, derrick to level 5.
   // Without danger, and once a small army stands in the order, the bot puts half of its free money aside for the next of these.
   if (b.factions?.[team] === "krasny") {
@@ -174,13 +174,13 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   }
   if (b.factions?.[team] !== "krasny" && b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
-  if (b.drop && b.tick < b.drop.at + 600) out.push({ type: "spawn", y: Math.round(clampSpawnY(b.drop.y, team, b.duo)) }); // a supply crate is coming (probe.js): the next waves march towards it
+  if (b.drop && b.tick < b.drop.at + 600) out.push({ type: "spawn", y: Math.round(clampSpawnY(b.drop.y, team, b.duo, b.ch)) }); // a supply crate is coming (probe.js): the next waves march towards it
   else if (L.spread) out.push({ type: "spawn", y: Math.round(y0 + 200 + rnd() * (y1 - y0 - 400)) });
   else {
     memo.lane ??= (y0 + y1) / 2;
     const target = I.enY.length >= 3 ? medianY(I.enY, b.ch / 2) : (y0 + y1) / 2;
     memo.lane += (target - memo.lane) * 0.5;
-    out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo)) });
+    out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo, b.ch)) });
   }
   budget = Math.min(budget, b.money[team] + sold - (memo.save ?? 0)) * L.spend;
   // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for

@@ -22,10 +22,10 @@ export function createPlots(parent, f2w, WS) {
       if (k === lk) return;
       lk = k; const { x, l: [a, b], d } = q, U = [], O = [], H = [], m = (a + b) / 2, Z = 8;
       const tri = (out, s, z) => { P(out, x + d * (26 - s), m - 30 - s * 1.6, z); P(out, x + d * (26 - s), m + 30 + s * 1.6, z); P(out, x + d * (74 + s * 1.6), m, z); }; // the way out, in the middle
-      strip(U, x, 15, a, b, Z); strip(O, x, 9, a, b, Z + 1); tri(U, 6, Z); tri(O, 0, Z + 1);
-      for (const y of [a, b]) { quad(U, x - 36, y - 24, x + 36, y + 24, Z + 2); quad(O, x - 29, y - 17, x + 29, y + 17, Z + 3); }
+      strip(U, x, 18, a, b, Z); strip(O, x, 12, a, b, Z + 1); tri(U, 6, Z); tri(O, 0, Z + 1);
+      for (const y of [a, b]) { quad(U, x - 56, y - 40, x + 56, y + 40, Z + 2); quad(O, x - 47, y - 31, x + 47, y + 31, Z + 3); for (const k of [-11, 11]) quad(U, x - 26, y + k - 4, x + 26, y + k + 4, Z + 4); /* a grip with two grooves */ }
       for (const s of q.spots) { const c = x - d * (52 + s.row * 34); quad(U, c - 15, s.y - 15, c + 15, s.y + 15, Z); quad(O, c - 10, s.y - 10, c + 10, s.y + 10, Z + 1); }
-      if (q.hot === 3) strip(H, x, 9, a + 24, b - 24, Z + 2); else if (q.hot) { const y = q.hot === 1 ? a : b; quad(H, x - 29, y - 17, x + 29, y + 17, Z + 4); }
+      if (q.hot === 3) strip(H, x, 12, a + 40, b - 40, Z + 2); else if (q.hot) { const y = q.hot === 1 ? a : b; quad(H, x - 47, y - 31, x + 47, y + 31, Z + 5); }
       fill(under, U); fill(over, O); if (H.length) fill(hot, H);
     },
     /** g: { x0, x1, y0, y1 } the ground one may build on, or null; list: [{ x0, x1, y0, y1 }] or null */

@@ -24,8 +24,8 @@ function lcg(seed) {
  *  down at random with at least ALLEY between groups, an avenue along the field and one across the middle stay free. The plan is made
  *  for the near half and turned by 180 degrees for the other (fair for both). Every house is one rectangle of the simulation;
  *  `comp` tells which group it belongs to. The array also carries `yards` (back yards) and `avenues` for the picture. */
-export function makeCity(w, h, nestX) {
-  const reach = (w / 2 - nestX) * CITY_REACH, cx = w / 2, r = lcg(20261214);
+export function makeCity(w, h, nestX, grow = 1) { // grow: the town this much longer along the field, with as many more houses (RT.altTown)
+  const reach = (w / 2 - nestX) * CITY_REACH * grow, cx = w / 2, r = lcg(20261214);
   const xMin = cx - reach - 90, xMax = cx - AVE - 10, yMin = 60, yMax = h - 60, aveY = Math.round(h * 0.3);
   const wings = [], yards = [];
   const near = (a, b, g) => Math.abs(a.x - b.x) - a.hw - b.hw < g && Math.abs(a.y - b.y) - a.hh - b.hh < g;
@@ -35,7 +35,7 @@ export function makeCity(w, h, nestX) {
     const m = (o) => (sw ? { ...o, x: px + sv * o.y, y: py + o.x, hw: o.hh, hh: o.hw } : { ...o, x: px + o.x, y: py + sv * o.y });
     return [ws.map(m), ys.map(m)];
   };
-  let comps = 0; const groups = Math.round((46 * h) / 5064); // a wider field (two against two) has as many more groups of houses
+  let comps = 0; const groups = Math.round(((46 * h) / 5064) * (w / 11400) * grow); // a wider field (two against two) or a longer one (Classic Alternativ) has as many more groups of houses
   for (let n = 0; n < 5000 && comps < groups; n++) {
     const px = xMin + r() * (xMax - xMin), py = yMin + r() * (yMax - yMin), kind = r(), sw = r() < 0.5, sv = r() < 0.5 ? -1 : 1;
     let ws = [], ys = [];

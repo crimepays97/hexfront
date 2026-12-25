@@ -7,8 +7,8 @@ import { f2w, mat } from './models3d.js';
 import { terrainH } from './terrain.js';
 import { WS } from './models3d.js';
 import { Q } from './sim.js';
-import { FH } from './field-view.js';
-import { RT } from './rt.js';
+import { FH, FW } from './field-view.js';
+import { nestXOf, RT } from './rt.js';
 import { FLAGS, hasFlag } from './flag-skin.js';
 import { cityHit } from './city.js';
 import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded, mt } from './world-kit.js';
@@ -381,9 +381,9 @@ function ground(k, city, P, rec) {
     mark(x, y); drop(x, y, 0);
   }
   // the rest of the battlefield: a few palms and boxes, widely scattered as a backdrop (nothing stands in the way: nests, the end strips, the town and the lanes of the units keep clear)
-  const nests = [0, 1].flatMap((t) => RT.nestRows.map((f) => [t ? RT.w - RT.nestX : RT.nestX, H * (t ? 1 - f : f)]));
+  const nests = [0, 1].flatMap((t) => RT.nestRows.map((f) => [t ? FW - nestXOf(FW) : nestXOf(FW), H * (t ? 1 - f : f)]));
   for (let i = 0; i < 700 * DENS; i++) {
-    const x = 420 + r() * (RT.w - 840), y = 90 + r() * (H - 180);
+    const x = 420 + r() * (FW - 840), y = 90 + r() * (H - 180);
     if (x > box.x0 - 520 && x < box.x1 + 520) continue; // the town and its transition have their own scatter
     if (nests.some((n) => Math.hypot(n[0] - x, n[1] - y) < 260) || !clear(x, y, 330)) continue;
     mark(x, y);
@@ -554,7 +554,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     return undo;
   };
   const relief = () => {
-    const W = RT.w, h0 = terrainH(cx, cy);
+    const W = FW, h0 = terrainH(cx, cy);
     for (const { gm, gp, gy, gx0, gz0 } of gInfo) {
       gm.position.copy(f2w(cx, cy));
       for (let j = 0; j < gp.count; j++) gp.setY(j, gy[j] + (terrainH((gx0 + gp.getX(j)) / WS + W / 2, (gz0 + gp.getZ(j)) / WS + FH / 2) - h0) * WS);

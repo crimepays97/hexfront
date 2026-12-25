@@ -11,7 +11,7 @@ import { duelCards, duelNodes, toggleResearch, priceOf } from './duel-sim.js';
 
 export const MAP_V = 1, CELL = 100;
 /** Smallest, largest and starting size, and how much one map may hold (chosen by the AI: the paths are searched in cells of 10, 2 million of them take about a tenth of a second). */
-export const LIM = { w: [1000, 20000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300 };
+export const LIM = { w: [1000, 24000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300 };
 const BANK = 6; // the water begins this far inside its cell: a bridge one cell wide then lets every vehicle through (PADS in city.js)
 const HOUSE_GAP = 4; // the same for houses: a lane of one cell stays passable
 
@@ -140,6 +140,21 @@ export function snapped(a, deg, x, y, free) {
   if (a.snap) { const [hw, hh] = footOf(a, deg); return [Math.round((x - hw) / CELL) * CELL + hw, Math.round((y - hh) / CELL) * CELL + hh]; }
   return free ? [Math.round(x), Math.round(y)] : [Math.round(x / 50) * 50, Math.round(y / 50) * 50];
 }
+/** Ctrl held: the thing is attached to the piece by the pointer, on the side the pointer is on, edge against edge. Along that side it lies flush left (top), in the
+ *  middle or flush right (bottom), whichever is nearest. Without a piece nearby it lies flush against the lines of the grid. skip: the item that is being moved. */
+export function flushed(map, a, deg, x, y, skip = -1) {
+  const [hw, hh] = footOf(a, deg);
+  let best = null, bd = CELL, bc = 0;
+  map.items.forEach((o, n) => {
+    if (n === skip) return; const [w, h] = footOf(ASSETS[o.a], o.r), d = Math.hypot(Math.max(0, Math.abs(x - o.x) - w), Math.max(0, Math.abs(y - o.y) - h)), c = Math.hypot(x - o.x, y - o.y);
+    if (d < bd || (d === bd && best && c < bc)) { best = { x: o.x, y: o.y, w, h }; bd = d; bc = c; }
+  });
+  if (!best) { const line = (v, half) => [-half, half].map((s) => Math.round((v + s) / CELL) * CELL - s).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; return [line(x, hw), line(y, hh)]; }
+  const nearest = (v, list) => list.reduce((m, c) => (Math.abs(c - v) < Math.abs(m - v) ? c : m));
+  const along = (c, half, mine, v) => nearest(v, [c - half + mine, c, c + half - mine]);
+  if (Math.abs(x - best.x) / best.w >= Math.abs(y - best.y) / best.h) return [best.x + (x < best.x ? -1 : 1) * (best.w + hw), along(best.y, best.h, hh, y)];
+  return [along(best.x, best.w, hw, x), best.y + (y < best.y ? -1 : 1) * (best.h + hh)];
+}
 const SOLID = new Set(['house', 'block', 'low', 'wall']);
 /** Can this item lie here? Solid things neither on each other nor in water, scenery not inside a house. skip: number of the item that is being moved. */
 export function fits(map, i, skip = -1) {
@@ -170,11 +185,25 @@ export function paint(map, layer, kind, key) {
 }
 /** How wide the surface of a road of n cells is, in field units. */
 export const roadWidth = (n) => 82 + (n - 1) * CELL;
+/** The dirt track of one lane: every dirt cell that is in no block of 2x2. It is drawn cell by cell, so it turns corners and runs into other tracks.
+ *  -> [{ c, r, arms: the sides it leads out of (0 = +x, 1 = +y, 2 = -x, 3 = -y), to: what lies behind each arm: 'track', 'wide' (a dirt road of several lanes) or 'other' }] */
+export function dirtTracks(map) {
+  const { road, water, bridge } = map.layers, dirt = (c, r) => c >= 0 && r >= 0 && road[keyOf(c, r)] === 'dirt' && !(keyOf(c, r) in water);
+  const wide = (c, r) => [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([x, y]) => dirt(c + x, r + y) && dirt(c + x + 1, r + y) && dirt(c + x, r + y + 1) && dirt(c + x + 1, r + y + 1));
+  const out = [];
+  for (const key of Object.keys(road).map(Number)) {
+    const [c, r] = cellOf(key); if (!dirt(c, r) || wide(c, r)) continue;
+    const arms = [], to = [];
+    [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([x, y], d) => { const a = c + x, b = r + y; if (a < 0 || b < 0) return; const k = keyOf(a, b); if (dirt(a, b)) { arms.push(d); to.push(wide(a, b) ? 'wide' : 'track'); } else if (k in bridge || (road[k] && !(k in water))) { arms.push(d); to.push('other'); } });
+    out.push({ c, r, arms, to });
+  }
+  return out;
+}
 /** Roads: straight pieces. Cells of one kind side by side are one road, as many as there are (Bene, 25.12.2026: every further cell is one more lane); every piece runs along its longer side and reaches half a cell into a road or bridge it meets.
  *  -> [{ kind, v: 1 along y, n: cells across, len, x, y }] */
-export function roadRuns(map) {
+export function roadRuns(map, skip) { // skip: cell keys that are drawn another way (dirtTracks)
   const { road, water, bridge } = map.layers, has = (c, r, k) => c >= 0 && r >= 0 && road[keyOf(c, r)] === k && !(keyOf(c, r) in water), run = (c, r, k, dc, dr) => { let n = 1; for (const s of [-1, 1]) for (let i = 1; has(c + s * i * dc, r + s * i * dr, k); i++) n++; return n; }, along = new Map(), out = [];
-  const cells = Object.keys(road).map(Number).filter((k) => !(k in water)).sort((a, b) => a - b);
+  const cells = Object.keys(road).map(Number).filter((k) => !(k in water) && !skip?.has(k)).sort((a, b) => a - b);
   for (const key of cells) { const [c, r] = cellOf(key), k = road[key]; along.set(key, run(c, r, k, 0, 1) > run(c, r, k, 1, 0) ? 1 : 0); }
   // p: the way along the road, q: across it
   for (const v of [0, 1]) for (const k of new Set(cells.map((c) => road[c]))) {

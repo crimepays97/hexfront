@@ -10,7 +10,7 @@ import { mat, WS, f2w } from './models3d.js';
 import { collector } from './model-tank.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { Q } from './sim.js';
-import { FH } from './field-view.js';
+import { FH, FW } from './field-view.js';
 import { RT, YARD } from './rt.js';
 import { current } from './colors.js';
 import { inYard, toHalf } from './yard-half.js';
@@ -87,7 +87,7 @@ const COAT = { T: '#e9e9e4', C: '#f6f6f1', D: '#e9e6dc' }, TECH = { T: '#3d4650'
 
 /** parent = group in field coordinates (like the units), usc = size of a unit model, fx = createShotFx() for dust (may be missing). */
 export function createYardLife({ parent, usc, fx }) {
-  const W = RT.w, H = FH, m = (col) => mat(col, false);
+  const W = FW, H = FH, m = (col) => mat(col, false);
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sphere = new THREE.Sphere(), _p = new THREE.Vector3();
   const teams = [0, 1, 2, 3].map(() => ({ g: new THREE.Group(), key: '', lorries: [], lift: null, walkers: [], masts: {} }));
   for (const T of teams) parent.add(T.g);

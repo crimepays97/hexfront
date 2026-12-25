@@ -8,7 +8,7 @@ import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, Q, ART_EL } from './sim.js';
-import { FH as H } from './field-view.js';
+import { FH as H, FW as W } from './field-view.js';
 import { RT, YARD, YARD_SCALE, WORKS, WORKS_DUO } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
@@ -67,7 +67,6 @@ import { buildLab } from './base-lab.js';
 import { buildOil } from './base-oil.js';
 import { detailSat } from './base-sat.js';
 import { buildSoldier, poseSoldier, poseGunner, CREW } from './model-soldier.js';
-const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
 import { forKind } from './kind-mat.js';

@@ -52,4 +52,5 @@ Prüfen: `npx vitest run test/map-editor.test.ts` (Regeln) und `node test/map-ed
 - Bene (24.12.2026): größere Wohnhäuser, öffentliche Gebäude, Beläge für Plätze, viel Deko; 2, 3 oder 4 Straßenzellen nebeneinander werden eine große Straße, ebenso Feldwege.
 - Bene (25.12.2026): Supermarkt mit Parkplatz, kleine Wohnhäuser, Fabrikhallen, Lagerhäuser.
 - Bene (25.12.2026): Die Karte von Classic liegt als Vorlage unter „Laden“ (`public/maps/classic.js`); Änderungen daran wirken nicht auf das Spiel.
-- Von der KI gewählt: Auswahl und Aussehen der Gebäude, alle Lebenspunkte und Größen, Grenzen der Kartengröße, die vier Ansichten je Deko-Stück, was unzerstörbar ist. Es gibt bewusst keine Moschee, weil man sie im Spiel zerstören könnte.
+- Von der KI gewählt: Auswahl und Aussehen der Gebäude, alle Lebenspunkte und Größen, Grenzen der Kartengröße, die vier Ansichten je Deko-Stück, was unzerstörbar ist.
+- Bene (25./26.12.2026): 24 Orient-Gebäude (darunter von der KI gewählt Moschee und Minarett, zerstörbar wie jedes Haus; vorher gab es deshalb keine), Feldweg-Kurven, Strg heftet bündig an, Rechtsklick ohne Ziehen löscht, der Drahtzaun sperrt den Weg (600 Leben, Schüsse gehen durch), Vorlagen „Classic Alternativ“ und „Big City Standard“.

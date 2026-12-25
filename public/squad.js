@@ -6,7 +6,7 @@ import { UNIT_CARDS } from "./rt-cards.js";
 
 export const SQUAD = {
   cap: 80, // living units a side may have on the field (Bene 25.12.2026)
-  price: 0.1, // part of the price in Classic: money, microchips and scrap (Bene 25.12.2026: "durch 10 teilen")
+  price: 0.2, // part of the price in Classic: money, microchips and scrap (Bene 26.12.2026: twice the tenth of 25.12.)
   gap: 84, row: 80, // distance of two units in a row and of two rows, as in a wave of Classic
   min: 504, // a shorter line is made this long: seven units side by side, as in a wave of Classic
   edge: 60, // the line keeps this distance to the sides of the field
@@ -34,12 +34,12 @@ export function squadLine(y1, y2, [lo, hi]) {
 const lineUp = (key) => { const d = UNITS[key]; return d?.air ? 1e6 : d?.armor ? 0 : 1 + (WEAPONS[key]?.r ?? d?.r ?? 0); };
 const ORDER = [...UNIT_CARDS].sort((a, b) => lineUp(a) - lineUp(b) || UNIT_CARDS.indexOf(a) - UNIT_CARDS.indexOf(b));
 
-/** Where the cards of a squad stand: [{ key, row, y }]. Every row stands round the middle of the line, side by side; a unit alone stands exactly on
- *  the middle, and the length of the line says how many fit into a row (Bene 26.12.2026). */
+/** Where the cards of a squad stand: [{ key, row, y }]. Every row is spread evenly from one end of the line to the other, round its middle: one unit stands in the middle,
+ *  of three the outer two stand on the ends (Bene 26.12.2026). The length of the line says how many fit into a row. */
 export function squadSpots(units, y1, y2) {
   const keys = ORDER.flatMap((k) => Array(units[k] ?? 0).fill(k)), cols = Math.floor((y2 - y1) / SQUAD.gap + 1e-9) + 1, mid = (y1 + y2) / 2;
   return keys.map((key, i) => {
-    const row = Math.floor(i / cols), n = Math.min(cols, keys.length - row * cols);
-    return { key, row, y: mid + ((i % cols) - (n - 1) / 2) * SQUAD.gap };
+    const row = Math.floor(i / cols), n = Math.min(cols, keys.length - row * cols), gap = n < 2 ? 0 : (y2 - y1) / (n - 1);
+    return { key, row, y: mid + ((i % cols) - (n - 1) / 2) * gap };
   });
 }

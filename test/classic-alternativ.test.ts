@@ -27,9 +27,9 @@ describe("Classic Alternativ: the switch", () => {
 });
 
 describe("Classic Alternativ: buying", () => {
-  it("costs a tenth, money and microchips, also after a research", () => {
+  it("costs a fifth, money and microchips, also after a research", () => {
     const b = make();
-    for (const k of ["ak", "kol", "jav"]) { expect(unitPrice(k, "aegis", b.research[0])).toBe(Math.round(unitPrice(k, "aegis", {}) / 10)); expect(unitChips(k, "aegis", b.research[0])).toBe(Math.ceil(unitChips(k, "aegis", {}) / 10)); }
+    for (const k of ["ak", "kol", "jav"]) { expect(unitPrice(k, "aegis", b.research[0])).toBe(Math.round(unitPrice(k, "aegis", {}) / 5)); expect(unitChips(k, "aegis", b.research[0])).toBe(Math.ceil(unitChips(k, "aegis", {}) / 5)); }
     b.works[0].fact = 1; b.money[0] = 1e7; run(b, 2); expect(b.research[0]).toMatchObject({ spot: SQUAD.price, fd: 1 });
   });
   it("puts a single unit exactly on the middle of the line in the next step, paid once, in no wave", () => {
@@ -43,7 +43,7 @@ describe("Classic Alternativ: buying", () => {
     for (const y of [3000, 4000]) expect(rtApply(b, 0, { type: "deploy", units: { ak: 5, snp: 2 }, y1: y + 700, y2: y })).toBeNull(); // both in one step
     run(b, 1); const w = waveList(b, 0);
     expect(w.map((x) => [x.num, x.n, x.left])).toEqual([[2, 7, null], [1, 7, null]]);
-    const ys = mine(b).filter((u) => u.wv === 1).map((u) => u.y); expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 3350)).toBeLessThan(5); expect(Math.abs(Math.max(...ys) - Math.min(...ys) - 6 * SQUAD.gap)).toBeLessThan(10);
+    const ys = mine(b).filter((u) => u.wv === 1).map((u) => u.y); expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 3350)).toBeLessThan(5); expect(Math.abs(Math.max(...ys) - Math.min(...ys) - 700)).toBeLessThan(10);
     expect(rtApply(b, 0, { type: "tac", ids: w[0].ids, mode: 1 })).toBeNull(); expect(waveList(b, 0)[0].mode).toBe(1);
   });
   it("refuses what is too dear, too much for a squad, of another faction or over the limit of the field", () => {
@@ -79,8 +79,8 @@ describe("Classic Alternativ: the line", () => {
     expect(squadLine(2000, 1000, [0, RT.h])).toEqual([1000, 2000]);
     for (const y of [0, 900, RT.h]) { const [a, z] = squadLine(y, y, [0, RT.h]); expect(z - a).toBe(SQUAD.min); expect(a).toBeGreaterThanOrEqual(SQUAD.edge); expect(z).toBeLessThanOrEqual(RT.h - SQUAD.edge); }
   });
-  it("centres every row; a longer line takes more units into a row", () => {
-    expect(squadSpots({ ak: 1 }, 1000, 3000)).toEqual([{ key: "ak", row: 0, y: 2000 }]); expect(squadSpots({ ak: 2 }, 1000, 3000).map((s) => s.y)).toEqual([1958, 2042]);
+  it("spreads every row evenly over the line; a longer line takes more units into a row", () => {
+    expect(squadSpots({ ak: 1 }, 1000, 3000)).toEqual([{ key: "ak", row: 0, y: 2000 }]); expect(squadSpots({ ak: 2 }, 1000, 3000).map((s) => s.y)).toEqual([1000, 3000]); expect(squadSpots({ ak: 3 }, 1000, 3000).map((s) => s.y)).toEqual([1000, 2000, 3000]);
     const rows = (y2) => Math.max(...squadSpots({ ak: 14 }, 1000, y2).map((s) => s.row)) + 1; expect([rows(1504), rows(2200)]).toEqual([2, 1]);
   });
   it("lets them out at the tunnel exit the side has chosen", () => {

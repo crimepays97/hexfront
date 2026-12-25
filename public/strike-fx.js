@@ -2,14 +2,14 @@
 // the falling bomb and the explosion are bomb-fx.js (events bmbdrop / bmbhit).
 import * as THREE from 'three';
 import { STRIKE } from './sim.js';
-import { RT } from './rt.js';
+import { FW } from './field-view.js';
 import { f2w, WS, mat as unitMat } from './models3d.js';
 import { buildJet as buildFineJet } from './model-jet.js';
 import { current, teamShades } from './colors.js';
 
 // one run at an even speed: in from beyond the own end of the map, the bomb goes STRIKE.fall before the impact, then the jet climbs out
 const HEIGHT = STRIKE.height, ARRIVE = STRIKE.from - STRIKE.pre, OVER = STRIKE.from + STRIKE.past, EDGE = STRIKE.edge, CRUISE = STRIKE.cruise, UP = STRIKE.from - STRIKE.fall + 0.15;
-const speedOf = (strike) => Math.max(CRUISE, ((strike.dir > 0 ? strike.x : RT.w - strike.x) + EDGE) / (OVER - ARRIVE));
+const speedOf = (strike) => Math.max(CRUISE, ((strike.dir > 0 ? strike.x : FW - strike.x) + EDGE) / (OVER - ARRIVE));
 
 /** Where the jet of a strike is at time t (seconds since the order). */
 export function jetAt(strike, t) {
@@ -17,7 +17,7 @@ export function jetAt(strike, t) {
 }
 
 /** Whether the jet is still over the map (or just beyond it). */
-export const jetGone = (strike, t) => { const { x } = jetAt(strike, t); return strike.dir > 0 ? x > RT.w + EDGE : x < -EDGE; };
+export const jetGone = (strike, t) => { const { x } = jetAt(strike, t); return strike.dir > 0 ? x > FW + EDGE : x < -EDGE; };
 
 /** The strikes of a battle: one per team that bought one, aimed at the middle of its bombs. */
 export function strikesOf(bombs) {

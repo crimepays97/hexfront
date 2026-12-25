@@ -2,7 +2,7 @@
 // the map, what happened seen from straight above, then the account. The match is rebuilt
 // from its seed and log (the same deterministic sim), so this is what really happened. The picture is the untextured model view
 // (sim-view.js); fire, impacts and losses are drawn on a canvas over it. game.js lets the field follow `playhead`.
-import { FH } from './field-view.js';
+import { FH, FW } from './field-view.js';
 import { createRt, rtAdvance, RT, SCORE } from './rt.js';
 import { mulberry32 } from './sim.js';
 import { cardName, cardPrice } from './rt-cards.js';
@@ -106,13 +106,13 @@ export function runHighlight(o) {
   addEventListener('keydown', key, true);
   q(foot, 'button').onclick = finish;
 
-  const sector = (x) => 'ABC'[Math.min(2, Math.floor((3 * (o.winner === 0 ? x : RT.w - x)) / RT.w))] ?? 'A';
+  const sector = (x) => 'ABC'[Math.min(2, Math.floor((3 * (o.winner === 0 ? x : FW - x)) / FW))] ?? 'A';
   function enter(i) {
     shot = i; shotAt = clock;
     foot.querySelectorAll('.step div').forEach((d, k) => d.classList.toggle('on', k === i));
     q(head, '[data-st]').textContent = t.shots[i];
     marks = []; rings = []; beams = [];
-    if (i === 0) { o.field.show(hl.wide); head_ = hl.from; o.camera.orbit(o.camera.yaw, 1.53); o.camera.focus(RT.w / 2, FH / 2, 1); o.sound('reveal', 1); }
+    if (i === 0) { o.field.show(hl.wide); head_ = hl.from; o.camera.orbit(o.camera.yaw, 1.53); o.camera.focus(FW / 2, FH / 2, 1); o.sound('reveal', 1); }
     if (i === 1) { o.camera.focus(hl.x, hl.y, 4.2); o.sound('count', 1); }
     if (i === 2) {
       o.camera.orbit(o.camera.yaw, 1.45); o.camera.focus(hl.x, hl.y, 4.2); o.sound('total', 1);
@@ -166,8 +166,8 @@ export function runHighlight(o) {
       const k = Math.min(1, age / 1.5), e = 1 - (1 - k) ** 3, c = P(hl.x, hl.y), w = innerWidth, h = innerHeight;
       const x = w / 2 + (c[0] - w / 2) * e, y = h / 2 + (c[1] - h / 2) * e;
       seg([x, 0], [x, h], 'rgba(111,208,255,.45)', 1); seg([0, y], [w, y], 'rgba(111,208,255,.45)', 1);
-      for (const d of [RT.w / 3, (2 * RT.w) / 3]) seg(P(d, 0), P(d, FH), 'rgba(219,230,238,.35)', 1, [2, 5]);
-      SCORE.thirds.forEach((_, i) => { const p = P((RT.w * (i + 0.5)) / 3, 0); write(`${t.sector} ${sector((RT.w * (i + 0.5)) / 3)}`, p[0], p[1] - 14, INK, 11, 'center'); });
+      for (const d of [FW / 3, (2 * FW) / 3]) seg(P(d, 0), P(d, FH), 'rgba(219,230,238,.35)', 1, [2, 5]);
+      SCORE.thirds.forEach((_, i) => { const p = P((FW * (i + 0.5)) / 3, 0); write(`${t.sector} ${sector((FW * (i + 0.5)) / 3)}`, p[0], p[1] - 14, INK, 11, 'center'); });
       if (k >= 1) { circle(hl.x, hl.y, RADIUS * (1 + 0.25 * Math.max(0, 1 - (age - 1.5) * 3)), ALERT, 2); write(`${t.sector} ${sector(hl.x)} · ${Math.round(hl.x)} / ${Math.round(hl.y)}`, c[0], c[1] - 60, ALERT, 13, 'center'); }
       return;
     }

@@ -1,3 +1,4 @@
+import { FW } from './field-view.js';
 // base-plot.js - the ground every building of a base takes up, for the dashed outline round what can be clicked and the small upgrade button on its corner (Bene 26.12.2026).
 import { sitePos, worksPos, oilNext, chipNext, RT, sideOf } from './rt.js';
 import { DUO } from './estate.js';
@@ -12,7 +13,7 @@ const NEXT = {
 export function plotsOf(b, player, duo) {
   const s = sideOf(player) === 0 ? 1 : -1, k = duo ? DUO.size : 1;
   return Object.entries(FOOT).filter(([key]) => key === 'hq' || (key === 'oil' ? b.oilLv[player] > 0 : b[key]?.[player])).map(([key, f]) => {
-    const p = key === 'hq' ? worksPos(player, 'hq', duo) : sitePos(player, key, duo), xs = [p.x + s * f[0] * k, p.x + s * f[1] * k], ys = [p.y + s * f[2] * k, p.y + s * f[3] * k];
+    const p = key === 'hq' ? worksPos(player, 'hq', duo, FW) : sitePos(player, key, duo, FW), xs = [p.x + s * f[0] * k, p.x + s * f[1] * k], ys = [p.y + s * f[2] * k, p.y + s * f[3] * k];
     return { key, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), cost: NEXT[key]?.(b, player) ?? null };
   });
 }

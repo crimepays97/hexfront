@@ -26,7 +26,7 @@ export function wallIndex(units, extra) {
     if (u.cov !== undefined) men.set(u.cov, u);
     if (isWall(u.t)) { byId.set(u.id, u); cells.set(keyAt(u.team, u.x, u.y), u.t); } else if (GUNS.has(u.t) && u.roof === undefined) cells.set(keyAt(u.team, u.x, u.y), u.t);
   }
-  if (extra && (isWall(extra.t) || GUNS.has(extra.t))) cells.set(keyAt(extra.team, extra.x, extra.y), extra.t);
+  for (const x of [extra].flat()) if (x && (isWall(x.t) || GUNS.has(x.t))) cells.set(keyAt(x.team, x.x, x.y), x.t); // what is about to be placed: one, or a whole drawn row
   return { byId, men, at: (team, x, y) => cells.get(keyAt(team, x, y)) };
 }
 

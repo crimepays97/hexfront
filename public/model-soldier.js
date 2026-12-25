@@ -4,6 +4,7 @@
 // head 3.15 (a sixth), legs 8.4 (47 %), shoulders 6.75, hips 4.45 (sturdy: muscular, not taller); weapons are about 1.3 times their real size (never longer than the man).
 // Units are field units: x forward, y sideways (+ = right), z height (feet at 0). Everything is merged per rigid part.
 import * as THREE from 'three';
+import { levelGear, levelFaction } from './model-level.js';
 import { collector, pivotGroup } from './model-tank.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildHorse, poseHorse, SEAT_HIP, RIDE } from './model-horse.js';
@@ -1122,6 +1123,7 @@ const hoodRoll = () => { if (SKIN_ROLL.seed === null || SKIN_ROLL.seed === undef
 /** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
 export const CREW = { aegis: 'tf', cartel: 'uzi', aurora: 'agt', krasny: 'ama', freedom: 'gue' };
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
+  const lv = +(/~(\d)/.exec(weapon || '')?.[1] ?? 1); if (lv > 1) weapon = weapon.replace(/~\d/, ''); // '~2', '~3': a veteran (model-level.js)
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
   const key = rek ? (general ? 'uzi' : 'ak') : weapon && weapon !== 'tf' ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const tf = weapon === 'tf' ? 'crew' : rk >= 0 ? `rek${rk}` : weapon === 'uzi' && !general ? `uzi${hoodRoll()}` : !general && key && hasRole(weapon) ? weapon : !general && key && hasRole(key) ? key : null; // weapon itself first: a picture may dress its own variant ('sic19') // the detailed soldiers have their own parts (model-tf.js and the faction files), on the same joints
@@ -1181,9 +1183,10 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   }
   const d = { tf, drum, kneels: !!(tf && roleOf(tf).kneels), anim: (tf && roleOf(tf).anim) || '', grb: H ? H.R : null, kn: 0, st: 0, tc: 0, sp, legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
   d.rig = rig; d.host = g;
+  levelGear({ lv, fac: levelFaction(weapon === 'tf' ? '' : key, !!rek && !general), mode: gun ? H.mode : '', S, mat, sh, pel: pel.I, chest: up.I, head: HG.I, arms, wg });
   if (!d.grip && !ride) { // a man on his own feet can be drawn as one baked mesh (not the rider: his horse has its own stride) when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
-    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, tf, rk, armed ? 1 : 0, dark ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid].join('|'); }
+    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, tf, rk, armed ? 1 : 0, dark ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid, lv].join('|'); }
   }
   if (d.grip) { // lean towards a grip that the arms could not reach from upright
     for (d.lean = 0; d.lean < 0.6; d.lean += 0.06) {

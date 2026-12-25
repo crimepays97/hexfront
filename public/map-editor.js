@@ -8,8 +8,10 @@ import { createCardModel } from './card-model.js';
 import { BODY, UNITS } from './sim.js';
 import { current } from './colors.js';
 import { classicMap } from './maps/classic.js';
+import { classicAltMap } from './maps/classic-alt.js';
+import { bigCityMap } from './maps/big-city.js';
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, FACS, footOf } from './map-assets.js';
-import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, canStand, snapped, fits, brush, paintable, paint as paintCell } from './map-data.js';
+import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell } from './map-data.js';
 import { createMapScene } from './map-view3d.js';
 import { materials, shapeOf, siteMesh, roadMesh, bridgeCell, paveCell, wholeItem, looksOf, lookOf } from './map-models.js';
 import { makeWorldKit } from './world-kit.js';
@@ -19,11 +21,11 @@ import * as THREE from 'three';
 
 const T = {
   de: { title: 'Map-Editor', close: 'Schließen', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
-    allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Classic / Classic Alternativ', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
-    need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster', paused: 'angehalten' },
+    allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Classic', classicAlt: 'Classic Alternativ', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
+    need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechtsklick: löschen · Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster · Strg: bündig anheften', paused: 'angehalten' },
   en: { title: 'Map editor', close: 'Close', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
-    allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Classic / Classic Alternativ', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
-    need: 'Place units for both teams first.', win: (n) => `Team ${n} wins`, draw: 'No winner', after: (s) => `after ${s} s`, unit: 'Unit', alive: 'Survived', dmg: 'Damage', kills: 'Kills', quota: 'The storage of the browser is full. Keep the map as a file.', hint: 'Right drag: move · Shift + right drag: turn · Wheel: zoom · Shift: off the grid', paused: 'paused' },
+    allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Classic', classicAlt: 'Classic Alternativ', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
+    need: 'Place units for both teams first.', win: (n) => `Team ${n} wins`, draw: 'No winner', after: (s) => `after ${s} s`, unit: 'Unit', alive: 'Survived', dmg: 'Damage', kills: 'Kills', quota: 'The storage of the browser is full. Keep the map as a file.', hint: 'Right click: delete · Right drag: move · Shift + right drag: turn · Wheel: zoom · Shift: off the grid · Ctrl: attach flush', paused: 'paused' },
 };
 const DRAFT = 'wf_map', STORE = 'wf_maps', pics = new Map();
 let models = null;
@@ -131,7 +133,7 @@ export function openMapEditor(lang, done) {
   function save() { if (!map.name.trim()) { say(t.unnamed); $('.me-name').focus(); return; } const s = store(); s[map.name.trim()] = map; if (write(s)) say(t.saved); }
   function loads() {
     const b = $('.me-box'), s = store(), names = Object.keys(s).sort((a, c) => a.localeCompare(c, loc));
-    b.innerHTML = `<h3>${t.load}</h3><div class="me-ls"><div><button type="button" data-tpl="classic"><b>${t.classic}</b><small>${t.copy}</small></button></div>${names.length ? names.map((n) => `<div><button type="button" data-open="${attr(n)}"><b>${attr(n)}</b><small>${num(s[n].w)} × ${num(s[n].h)}</small></button><button type="button" data-drop="${attr(n)}" aria-label="${t.del}">✕</button></div>`).join('') : `<p>${t.none}</p>`}</div><div class="me-r">${btn('import', t.import)}${btn('export', t.export)}${btn('shut', t.close)}</div>`; b.hidden = false; b.querySelector('button').focus({ preventScroll: true });
+    b.innerHTML = `<h3>${t.load}</h3><div class="me-ls"><div><button type="button" data-tpl="classic"><b>${t.classic}</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="alt"><b>${t.classicAlt}</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="big"><b>Big City Standard</b><small>${t.copy}</small></button></div>${names.length ? names.map((n) => `<div><button type="button" data-open="${attr(n)}"><b>${attr(n)}</b><small>${num(s[n].w)} × ${num(s[n].h)}</small></button><button type="button" data-drop="${attr(n)}" aria-label="${t.del}">✕</button></div>`).join('') : `<p>${t.none}</p>`}</div><div class="me-r">${btn('import', t.import)}${btn('export', t.export)}${btn('shut', t.close)}</div>`; b.hidden = false; b.querySelector('button').focus({ preventScroll: true });
   }
   const shut = () => { $('.me-box').hidden = true; el.focus({ preventScroll: true }); };
   function toFile() { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(map)], { type: 'application/json' })); a.href = url; a.download = (map.name.trim().replace(/[^\p{L}\p{N} _-]/gu, '') || 'map') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
@@ -154,13 +156,14 @@ export function openMapEditor(lang, done) {
   function mark() { scene.chosen(on ? [] : boxOf(sel)); }
   const unitAt = (x, y) => { let best = -1, bd = 1e9; for (const u of fight.b.units) { const d = Math.hypot(u.x - x, u.y - y), r = Math.max(30, BODY[u.t]?.[0] ?? 0, view.d / 90); if (d < r && d < bd) { bd = d; best = u.from; } } return best; };
   const itemAt = (e, x, y) => { let best = -1, bd = 1e9; map.items.forEach((i, n) => { const a = ASSETS[i.a]; if (a.col === 'house' || a.col === 'block') return; const [hw, hh] = footOf(a, i.r), m = Math.max(8, view.d / 160); if (Math.abs(i.x - x) < hw + m && Math.abs(i.y - y) < hh + m) { const d = Math.hypot(i.x - x, i.y - y); if (d < bd) { bd = d; best = n; } } }); if (best >= 0) return best; const s = scene.solidAt(e.clientX, e.clientY); return s >= 0 ? s : map.items.findIndex((i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return ASSETS[i.a].body && Math.abs(i.x - x) < hw && Math.abs(i.y - y) < hh; }); }; // last: the yard of a house
-  const newItem = (x, y, free) => { const a = ASSETS[tool.a], r = a.snap ? Math.round(turn / 90) * 90 : turn, [px, py] = snapped(a, r, x, y, free), i = { a: a.id, x: px, y: py, r: r % 360, s: variant }; if (a.floors) i.fl = opt.fl; if (a.fac) { i.fac = opt.fac; i.team = opt.team; } return i; };
+  const placed = (a, r, x, y, free, glue, skip) => (glue ? flushed(map, a, r, x, y, skip) : snapped(a, r, x, y, free));
+  const newItem = (x, y, free, glue) => { const a = ASSETS[tool.a], r = a.snap ? Math.round(turn / 90) * 90 : turn, [px, py] = placed(a, r, x, y, free, glue), i = { a: a.id, x: px, y: py, r: r % 360, s: variant }; if (a.floors) i.fl = opt.fl; if (a.fac) { i.fac = opt.fac; i.team = opt.team; } return i; };
   const foot = (i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return [i.x, i.y, Math.max(10, hw), Math.max(10, hh)]; }, cellBox = (k) => { const [c, r] = cellOf(k); return [(c + 0.5) * CELL, (r + 0.5) * CELL, CELL / 2, CELL / 2]; };
   let city = null; const solidNow = () => (city ??= mapCity(map));
   /** What the tool shows under the pointer. */
   function hover(e) {
     const p = scene.at(e.clientX, e.clientY); if (!p || on) { scene.ghost(null, on && strike && p ? [[p[0], p[1], 60, 60]] : []); return; }
-    if (tool.t === 'item') { const i = newItem(p[0], p[1], e.shiftKey); scene.ghost(i, [foot(i)], !fits(map, i)); }
+    if (tool.t === 'item') { const i = newItem(p[0], p[1], e.shiftKey, e.ctrlKey || e.metaKey); scene.ghost(i, [foot(i)], !fits(map, i)); }
     else if (tool.t === 'layer') { const c = brush(map, p[0], p[1], opt.size); scene.ghost(null, c.map(cellBox), !c.some((k) => paintable(map, tool.layer, k))); }
     else if (tool.t === 'erase') scene.ghost(null, brush(map, p[0], p[1], opt.size).map(cellBox), true);
     else if (tool.t === 'unit') { const b = BODY[UNITS[tool.k] ? tool.k : 'sol'] ?? [22, 22]; scene.ghost(null, [[p[0], p[1], b[0], b[1]]], !canStand(map, solidNow(), tool.k, p[0], p[1])); }
@@ -182,7 +185,7 @@ export function openMapEditor(lang, done) {
     for (let j = 1; j <= n; j++) {
       const px = from[0] + ((x - from[0]) * j) / n, py = from[1] + ((y - from[1]) * j) / n;
       if (tool.t === 'layer') { for (const k of brush(map, px, py, opt.size)) if (paintCell(map, tool.layer, tool.kind, k)) { did++; what = 'land'; } }
-      else if (tool.t === 'item') { const i = newItem(px, py, e.shiftKey), key = i.x + ',' + i.y; if (act.n && !ASSETS[i.a].snap && Math.hypot(i.x - act.px, i.y - act.py) < Math.max(50, ASSETS[i.a].w)) continue; if (act.seen.has(key) || !fits(map, i)) continue; if (map.items.length >= LIM.items) { say(t.full); break; } act.seen.add(key); act.n++; act.px = i.x; act.py = i.y; map.items.push(i); variant = Math.floor(Math.random() * 1e6); did++; what = 'items'; }
+      else if (tool.t === 'item') { const i = newItem(px, py, e.shiftKey, e.ctrlKey || e.metaKey), key = i.x + ',' + i.y; if (act.n && !ASSETS[i.a].snap && Math.hypot(i.x - act.px, i.y - act.py) < Math.max(50, ASSETS[i.a].w)) continue; if (act.seen.has(key) || !fits(map, i)) continue; if (map.items.length >= LIM.items) { say(t.full); break; } act.seen.add(key); act.n++; act.px = i.x; act.py = i.y; map.items.push(i); variant = Math.floor(Math.random() * 1e6); did++; what = 'items'; }
       else if (tool.t === 'unit') { if (act.n && Math.hypot(px - act.px, py - act.py) < Math.max(60, 2.4 * (BODY[tool.k]?.[0] ?? 25))) continue; if (map.units.length >= LIM.units) { say(t.full); break; } if (!canStand(map, solidNow(), tool.k, px, py)) continue; act.n++; act.px = px; act.py = py; map.units.push({ k: tool.k, team: opt.team, x: Math.round(px), y: Math.round(py) }); did++; what = 'units'; }
       else if (tool.t === 'erase') { const w = wipe(e, px, py); if (w) { did++; what = what && what !== w ? 'all' : w; } }
     }
@@ -201,7 +204,7 @@ export function openMapEditor(lang, done) {
     if (act.t !== 'move') return paintAt(e, p);
     const x = p[0] + act.dx, y = p[1] + act.dy; if (!act.moved && Math.hypot(x - act.x0, y - act.y0) < 6) return; act.moved = true;
     if (sel.t === 'unit') { const u = map.units[sel.n]; act.ok = canStand(map, solidNow(), u.k, x, y); u.x = Math.round(x); u.y = Math.round(y); const men = fight.b.units.filter((m) => m.from === sel.n), mx = men.reduce((s, m) => s + m.x, 0) / men.length, my = men.reduce((s, m) => s + m.y, 0) / men.length; for (const m of men) { m.x += u.x - mx; m.y += u.y - my; m.px = m.x; m.py = m.y; } mark(); scene.ghost(null, boxOf(sel), !act.ok); }
-    else { const i = map.items[sel.n], [px, py] = snapped(ASSETS[i.a], i.r, x, y, e.shiftKey), q = { ...i, x: px, y: py }; act.ok = fits(map, q, sel.n); act.to = [px, py]; scene.hide(sel.n); scene.ghost(q, [foot(q)], !act.ok); scene.chosen([]); }
+    else { const i = map.items[sel.n], [px, py] = placed(ASSETS[i.a], i.r, x, y, e.shiftKey, e.ctrlKey || e.metaKey, sel.n), q = { ...i, x: px, y: py }; act.ok = fits(map, q, sel.n); act.to = [px, py]; scene.hide(sel.n); scene.ghost(q, [foot(q)], !act.ok); scene.chosen([]); }
   }
   function end() {
     const a = act; act = null; if (!a) return;
@@ -234,7 +237,7 @@ export function openMapEditor(lang, done) {
     else if (d.asset) { const a = ASSETS[d.asset]; if (a.floors) opt.fl = a.fl ?? Math.min(opt.fl, a.floors); use({ t: 'item', a: d.asset }); } else if (d.unit) use({ t: 'unit', k: d.unit }); else if (d.layer) use({ t: 'layer', layer: d.layer, kind: d.kind }); else if (d.opt) choose(d.opt, d.v);
     else if (d.tac) { strike = strike === d.tac ? null : d.tac; if (strike === 'gunship') { mapStrike(fight, opt.team, strike); strike = null; } press(); }
     else if (d.speed) { speed = +d.speed; SHOW.duel.speed = speed; bar(); }
-    else if (d.tpl) { snap(); shut(); whole(cleanMap(classicMap())); limits(true); }
+    else if (d.tpl) { snap(); shut(); whole(cleanMap(({ alt: classicAltMap, big: bigCityMap }[d.tpl] ?? classicMap)())); limits(true); }
     else if (d.open !== undefined) { snap(); const m = cleanMap(store()[d.open]); shut(); whole(m); limits(true); }
     else if (d.drop !== undefined) { if (b.dataset.sure) { const s = store(); delete s[d.drop]; write(s); loads(); } else { b.dataset.sure = 1; b.textContent = t.sure; } }
   });
@@ -244,27 +247,35 @@ export function openMapEditor(lang, done) {
     e.stopPropagation(); const k = e.key.toLowerCase(), typing = e.target.matches('input');
     if (e.key === 'Escape') { if (!$('.me-box').hidden) shut(); else if (typing) el.focus(); else if (strike) { strike = null; press(); } else if (tool.t !== 'pick' && !on) use({ t: 'pick' }); else if (sel) { sel = null; mark(); options(); } return; }
     if (typing) { if (e.key === 'Enter') el.focus({ preventScroll: true }); return; }
+    if (e.key === 'Control' || e.key === 'Meta') { if (last && !act) hover({ ...last, ctrlKey: true }); return; } // the ghost jumps at once
     if (e.ctrlKey || e.metaKey) { if (on) return; if (k === 'z') { e.preventDefault(); (e.shiftKey ? ACTS.redo : ACTS.undo)(); } else if (k === 'y') { e.preventDefault(); ACTS.redo(); } else if (k === 's') { e.preventDefault(); save(); } return; }
     if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
     else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); run(); } else if (k === 'g') ACTS.grid(); else if (on) return;
     else if (k === 'r') rotate(e.shiftKey); else if (k === 'v') other(); else if (k === 'delete' || k === 'backspace') { e.preventDefault(); remove(); }
   });
-  const up = (e) => keys.delete(e.key.toLowerCase()); addEventListener('keyup', up);
-  const ndc = (e) => ({ cx: (e.clientX / innerWidth) * 2 - 1, cy: 1 - (e.clientY / innerHeight) * 2 }), free = (e) => e.target === el; let cam = null, last = null;
+  const up = (e) => { keys.delete(e.key.toLowerCase()); if ((e.key === 'Control' || e.key === 'Meta') && last && !act) hover({ ...last, ctrlKey: false, metaKey: false }); }; addEventListener('keyup', up);
+  const ndc = (e) => ({ cx: (e.clientX / innerWidth) * 2 - 1, cy: 1 - (e.clientY / innerHeight) * 2 }), free = (e) => e.target === el; let cam = null, last = null, tap = null; // tap: a right click that has not moved yet
+  /** A right click without dragging takes away what lies there: a unit, a piece, else the ground cell. */
+  const zap = (e) => {
+    const p = scene.at(e.clientX, e.clientY); if (!p || on || act) return;
+    const was = JSON.stringify(map), size = opt.size; act = {}; opt.size = 1; const w = wipe(e, p[0], p[1]); opt.size = size; act = null;
+    if (!w) return; past.push(was); if (past.length > 80) past.shift(); future.length = 0; sel = null; after(w); mark(); options(); bar(); hover(e);
+  };
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   el.addEventListener('pointerdown', (e) => {
     if (!free(e)) return; el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); const p = scene.at(e.clientX, e.clientY); want = view.d; delete view.grab;
+    tap = e.button === 2 && !e.shiftKey ? { x: e.clientX, y: e.clientY } : null;
     if (e.button === 1 || (e.button === 2 && e.shiftKey)) { e.preventDefault(); cam = 'turn'; } else if (e.button === 2) { cam = 'pan'; if (p) view.grab = { ...ndc(e), x: p[0], y: p[1] }; } else if (e.button === 0 && p && !act) begin(e, p);
   });
   el.addEventListener('pointermove', (e) => {
-    last = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, target: e.target };
+    last = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, target: e.target };
     if (cam === 'turn') { view.yaw -= e.movementX * 0.006; view.pitch = Math.max(0.12, Math.min(1.52, view.pitch + e.movementY * 0.005)); return; }
     if (cam === 'pan') { if (view.grab) Object.assign(view.grab, ndc(e)); return; }
     if (!free(e) && !act) { scene.ghost(null, []); return; }
     if (act) { const p = scene.at(e.clientX, e.clientY); if (p) drag(e, p); if (act?.t === 'move' || act?.t === 'pan') return; }
     hover(e);
   });
-  for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, () => { if (cam) { cam = null; delete view.grab; } end(); });
+  for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, (e) => { if (tap && ev === 'pointerup' && e.button === 2 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) zap(e); tap = null; if (cam) { cam = null; delete view.grab; } end(); });
   el.addEventListener('wheel', (e) => { if (!free(e)) return; e.preventDefault(); const p = scene.at(e.clientX, e.clientY); want = Math.max(120, Math.min(view.max, want * (e.deltaY > 0 ? 1.16 : 0.86))); if (p && !cam && act?.t !== 'pan') view.grab = { ...ndc(e), x: p[0], y: p[1], wheel: true }; }, { passive: false });
 
   document.body.append(el); document.body.classList.add('stage');

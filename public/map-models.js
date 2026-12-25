@@ -15,6 +15,7 @@ import { DESERT } from './city3d.js';
 import { BIG } from './big-houses.js';
 import { PUBLIC } from './public-houses.js';
 import { WORK, YARDS } from './work-houses.js';
+import { ORIENT } from './orient-houses.js';
 import { PIECES, paveCell } from './plaza-models.js';
 import { MONUMENTS, STATUES } from './monument-models.js';
 import { hqMat, hqMatAttr } from './hq-tex.js';
@@ -46,7 +47,7 @@ export const DRAW = {
   barrier: modern('sandbags'), grill: modern('clayOven'), sign: modern('signPost'), roundBale: modern('hayStack'), lampModern: modern('lantern'), lampAegis: lamp('aegis'), lampKrasny: lamp('krasny'), lampCartel: lamp('cartel'), lampFreedom: lamp('freedom'), kiosk: (k, r) => kiosk(k, 0, -12 / Q, 0, 1, r),
   ...PIECES, ...YARDS, ...STATUES,
 };
-const HOUSES = { ...BIG, ...PUBLIC, ...WORK, ...MONUMENTS };
+const HOUSES = { ...BIG, ...PUBLIC, ...WORK, ...ORIENT, ...MONUMENTS };
 export { paveCell };
 /** Is there a drawing for this row of the table? (test/map-editor.test.ts) */
 export const drawn = (a) => a.model ? !!HOUSES[a.model] && (!a.body || !!DRAW[yardOf(a)]) : a.col === 'house' || a.col === 'block' || !!DRAW[a.id];
@@ -111,6 +112,36 @@ function dirtRoad(L, z, n) {
   mt(M.sand); for (let i = 0; i < N; i++) for (let j = 0; j < line.length - 1; j++) { const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][j + 1], d = rows[i][j + 1]; k.quad(a.p, b.p, c.p, d.p, a.c, [a.p[0], a.p[1], -99], [a.c, b.c, c.c, d.c]); }
   for (let i = 0; i < (L * n) / 46; i++) { const x = (r() - 0.5) * L * 0.94, q = Math.floor(r() * (n + 1)), u = r() < 0.5 && q < n ? -W / 2 + one * (q + 0.5) + (r() - 0.5) * 6 : (r() < 0.5 ? -1 : 1) * (W / 2 + r() * 6); PL.grassTuft(k, x, u, r, 4, 6); if (r() < 0.4) { mt(M.rock); const s = 1.4 + r() * 2.4; k.blob(x + 12, (r() < 0.5 ? -1 : 1) * (W / 2 + r() * 7), z + s * 0.4, s, s, s * 0.7, '#9a8f7c', r, 0.5, true); } }
   return new THREE.Mesh(k.done(), materials().one);
+}
+/** One cell of a one-lane dirt track (map-data.js dirtTracks) into the kit, in kit units. Straight, a bend round the corner of the cell, or a junction where the
+ *  ruts turn off. The unevenness comes from the place alone, so neighbouring cells meet without a seam. */
+export function dirtCell(k, t) {
+  const H = 50 / Q, W = roadWidth(1) / Q / 2, cx = ((t.c + 0.5) * 100) / Q, cy = ((t.r + 0.5) * 100) / Q, D = [[1, 0], [0, 1], [-1, 0], [0, -1]], r = rng((t.c * 73 + 7) * (t.r * 151 + 3)), has = (d) => t.arms.includes(d);
+  const EDGE = '#cbaa78', EARTH = '#b19672', RUT = '#957853', MID = '#b9a07a', U = W * 0.46;
+  const noise = (x, y) => [Math.sin(x * 0.071 + y * 0.047) * 1.6 + Math.sin(y * 0.19) * 1.1, Math.sin(y * 0.067 - x * 0.053) * 1.6 + Math.sin(x * 0.17) * 1.1];
+  const tone = (c, x, y) => shade(c, 0.95 + (((Math.sin(x * 12.99 + y * 78.23) * 43758.5) % 1 + 1) % 1) * 0.1);
+  const full = (open) => { const side = (s) => (open === s ? [EARTH, EARTH] : [EDGE, EARTH]), [e0, a0] = side(-1), [e1, a1] = side(1); const L = [[-W - 7, e0, 1.6], [-W + 7, a0, 0.9]]; for (const s of [-1, 1]) { const u = s * U; L.push([u - 6, EARTH, 0.3], [u - 2.5, RUT, 0.3], [u + 2.5, RUT, 0.3], [u + 6, EARTH, 0.3]); if (s < 0) L.push([0, MID, 0.3]); } L.push([W - 7, a1, 0.9], [W + 7, e1, 1.6]); return L; };
+  const rut = (u) => [[u - 5, EARTH, 0.3], [u - 2.5, RUT, 0.3], [u + 2.5, RUT, 0.3], [u + 5, EARTH, 0.3]];
+  // a way through the cell: at(f) -> [x, y, tx, ty]
+  const seg = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay) || 1; return (f) => [cx + ax + (bx - ax) * f, cy + ay + (by - ay) * f, (bx - ax) / l, (by - ay) / l]; };
+  const bend = (a, b) => { const ox = (D[a][0] + D[b][0]) * H, oy = (D[a][1] + D[b][1]) * H, a0 = Math.atan2(D[a][1] * H - oy, D[a][0] * H - ox); let da = Math.atan2(D[b][1] * H - oy, D[b][0] * H - ox) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); const s = Math.sign(da); return (f) => { const w = a0 + da * f; return [cx + ox + Math.cos(w) * H, cy + oy + Math.sin(w) * H, -Math.sin(w) * s, Math.cos(w) * s]; }; };
+  const strip = (at, line, z, N = 8) => { const rows = []; for (let i = 0; i <= N; i++) { const [x, y, tx, ty] = at(i / N); rows.push(line.map(([v, c, m]) => { const px = x - ty * v, py = y + tx * v, [nx, ny] = noise(px, py); return { p: [px + nx, py + ny, z + (m > 1 ? 0.12 : 0.5)], c: tone(c, px, py) }; })); }
+    mt(M.sand); for (let i = 0; i < N; i++) for (let j = 0; j < line.length - 1; j++) { const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][j + 1], d = rows[i][j + 1]; k.quad(a.p, b.p, c.p, d.p, a.c, [a.p[0], a.p[1], -99], [a.c, b.c, c.c, d.c]); } };
+  // the end of an arm: half way into a road of another kind, a little into a wide dirt road
+  const far = (d) => H + ({ other: H, wide: 12 }[t.to[t.arms.indexOf(d)]] ?? 0), end = (d, l = far(d)) => [D[d][0] * l, D[d][1] * l];
+  const straight = (a, b, open, z) => strip(seg(...end(a), ...end(b)), full(open), z);
+  const n = t.arms.length, turns = (a, b) => { const q = bend(a, b); for (const s of [-1, 1]) strip(q, rut(s * U), 0.38, 10); };
+  const tufts = (at) => { for (let i = 0; i < 2; i++) { const [x, y, tx, ty] = at(r()), v = (r() < 0.5 ? -1 : 1) * (W + r() * 6); PL.grassTuft(k, x - ty * v, y + tx * v, r, 4, 6); } };
+  if (n === 0) strip(seg(-H * 0.6, 0, H * 0.6, 0), full(0), 0.3, 4);
+  else if (n === 1) { const at = seg(...end(t.arms[0]), -D[t.arms[0]][0] * 10, -D[t.arms[0]][1] * 10); strip(at, full(0), 0.3); tufts(at); }
+  else if (n === 2 && (t.arms[0] + 2) % 4 === t.arms[1]) { straight(t.arms[0], t.arms[1], 0, 0.3); tufts(seg(...end(t.arms[0]), ...end(t.arms[1]))); }
+  else if (n === 2) { const [a, b] = t.arms; for (const d of t.arms) if (far(d) > H) strip(seg(...end(d, H), ...end(d)), full(0), 0.28, 3); strip(bend(a, b), full(0), 0.3, 12); tufts(bend(a, b)); }
+  else if (n === 3) {
+    const b = t.arms.find((d) => !has((d + 2) % 4)), a = (b + 1) % 4, c = (b + 3) % 4; // b: the branch; a, c: the way through
+    // the side of the way through that faces the branch gets no sandy rim
+    const tx = D[c][0] - D[a][0], ty = D[c][1] - D[a][1], open = Math.sign(-ty * D[b][0] + tx * D[b][1]);
+    straight(a, c, open, 0.3); strip(seg(...end(b), D[b][0] * (W - 9), D[b][1] * (W - 9)), full(0), 0.26); turns(b, a); turns(b, c);
+  } else { straight(2, 0, 0, 0.3); straight(3, 1, 0, 0.27); for (let d = 0; d < 4; d++) turns(d, (d + 1) % 4); }
 }
 /** A stretch of road along x, round (0, 0), n cells wide. z: its height class, so that crossing roads do not flicker. */
 export function roadMesh(kind, len, z, n = 1) {

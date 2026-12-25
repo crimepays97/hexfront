@@ -19,13 +19,12 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
-import { FH } from './field-view.js';
+import { FH, FW as W } from './field-view.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
 import { WIRE } from './wire.js';
 import { isWall, wallIndex, wallLook, wallLinks, DIRS as WDIR } from './wall.js';
 import { createPlots } from './plot-lines.js';
 import { createRadarFx } from './radar-fx.js';
-const W = RT.w; // real-time field (rt.js)
 let H = FH; // its width: set by sizeField() when the view is built (two against two is wider, field-view.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
@@ -73,10 +72,10 @@ import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBasesCached, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
-const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH; let GH; // room for the building modules behind both bases // margin around the field (field units), ground texture size
-const TS = Math.min(0.5, 8000 / GW); // ground texture resolution: pixels per field unit (kept apart from field units; the floor must stay below 8192 px wide)
-const TW = Math.round(GW * TS); let TH;
-const HX = (GW / 2) * 0.01; let HZ; // island half sizes in world units (WS = 0.01)
+const PAD = 90, OX = -BASE_DEPTH, OY = -PAD; let GW, GH; // room for the building modules behind both bases // margin around the field (field units), ground texture size
+let TS; // ground texture resolution: pixels per field unit (kept apart from field units; the floor must stay below 8192 px wide)
+let TW, TH;
+let HX, HZ; // island half sizes in world units (WS = 0.01)
 let RC; // corner radius
 /** The ground of the island as a grid (one cell a field unit hundred), corners pulled onto the rounded outline, lifted by the relief (terrain.js). The texture mapping is the one of the flat shape. */
 function groundGeometry() {
@@ -117,7 +116,7 @@ let K; // field scale
 const HGY = 0; // height of the field plane (y = 0)
 let HL; const BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 /** Everything that follows from the width of the field. */
-function sizeField() { H = FH; GH = H + 2 * PAD; TH = Math.round(GH * TS); HZ = (GH / 2) * 0.01; RC = Math.min(HX, HZ) * 0.14; K = Math.min(FX / HX, FZ / HZ); HL = H / 2 / Q; }
+function sizeField() { H = FH; GW = W + 2 * BASE_DEPTH; TS = Math.min(0.5, 8000 / GW); TW = Math.round(GW * TS); HX = (GW / 2) * 0.01; GH = H + 2 * PAD; TH = Math.round(GH * TS); HZ = (GH / 2) * 0.01; RC = Math.min(HX, HZ) * 0.14; K = Math.min(FX / HX, FZ / HZ); HL = H / 2 / Q; }
 sizeField();
 
 
@@ -323,6 +322,7 @@ export function createRenderer(cv) {
       if (hits > w.userData.hits) { w.userData.hits = hits; const dist2 = 420 + (i % 5) * 70; if (picks.length < 60) picks.push({ x: team ? W + dist2 : -dist2, y: H / 2 + (team ? -off : off) }); }
     });
   }
+  const rowE = []; // the blocks of a drawn row, kept for the next one
   let ghostE = null, ghostKey = '', ghost2E = null, ghost2Key = ''; // the second ghost: the entrance of a tunnel while its exit is being placed
   const ringCache = new Map();
   const mkRing = (col, op = 0.9) => {
@@ -1348,7 +1348,8 @@ export function createRenderer(cv) {
       if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
       const seen = new Set(), farList = [], solList = [];
-      const wix = L.some((u) => isWall(u.t)) || (ghost && isWall(ghost.t)) ? wallIndex(L, st.grid && ghost) : null; // sandbags and HESCO join up with their neighbours (wall.js), the one being placed included
+      const row = Array.isArray(ghost) ? ghost : null; // a row of field works being drawn: all of it shows
+      const wix = L.some((u) => isWall(u.t)) || (row ? row.length : ghost && isWall(ghost.t)) ? wallIndex(L, st.grid && ghost) : null; // sandbags and HESCO join up with their neighbours (wall.js), the one being placed included
       const hopOf = (u) => { // how far a unit is on top of a block it climbs over: 0..1
         if (!wix || u.ic || U[u.t]?.air || U[u.t]?.bld || u.gar !== undefined || u.roof !== undefined || !isWall(wix.at(u.team, u.x, u.y))) return 0;
         const x = Math.floor(u.x / 100) * 100 + 50, y = Math.floor(u.y / 100) * 100 + 50, { mask } = wallLinks({ team: u.team, x, y }, wix); let d = 1e9;
@@ -1442,7 +1443,14 @@ export function createRenderer(cv) {
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); forgetPlane(u.id); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }
       // placement preview
-      if (ghost) {
+      for (let i = 0; i < Math.max(row?.length ?? 0, rowE.length); i++) {
+        const w = row?.[i], e = rowE[i] ?? (rowE[i] = { key: '', m: null });
+        if (!w) { if (e.m) e.m.group.visible = false; continue; }
+        const look = wallLook(w, wix), key = w.t + look + (w.team !== ME ? 'e' : 'm');
+        if (key !== e.key) { if (e.m) dyn.remove(e.m.group); e.m = buildUnit(w.t, w.team !== ME, false, true, look); e.key = key; dyn.add(e.m.group); e.m.group.scale.setScalar(USC); } // solid: see-through sand on sand cannot be seen
+        e.m.group.visible = true; e.m.group.position.copy(f2w(w.x, w.y)); poseUnit(e.m, { ang: 0 }, t);
+      }
+      if (ghost && !row) {
         const gw = isWall(ghost.t) ? wallLook(ghost, wix) : (ghost.w || '') + (MANNED.has(ghost.t) ? '@' + (fac?.[ghost.own ?? ghost.team] || '') : ''), key = ghost.t + gw + (ghost.team !== ME ? 'e' : 'm'); 
         if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, gw); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
         const ang = isWall(ghost.t) ? 0 : ghost.ang !== undefined ? ghost.ang : ghost.team === 1 ? Math.PI : 0;

@@ -17,7 +17,7 @@ function gearContents() {
 /** One band at the bottom with four tabs (units, buildings, fortifications, tactics): only the menu of the open tab is shown (ui2.css), all four keep updating. */
 const TABS = [['hotbar', 'Einheiten', 'Units'], ['yardbar', 'Gebäude', 'Buildings'], ['fortbar', 'Befestigungen', 'Fortifications'], ['tacbar', 'Taktik', 'Tactics']];
 let tab = 0;
-export function ui2Tab(i) { tab = i; document.body.dataset.u2tab = String(i); const t = $('bandtabs'); if (t) for (const b of t.children) b.classList.toggle('on', +b.dataset.t === i); }
+export function ui2Tab(i) { tab = i; document.body.dataset.u2tab = String(i); const t = $('bandtabs'); if (t) for (const b of t.querySelectorAll('.u2tab')) b.classList.toggle('on', +b.dataset.t === i); }
 function bandTabs() {
   const bars = $('bars'); if (!bars) return;
   let t = $('bandtabs');
@@ -28,7 +28,7 @@ function bandTabs() {
     bars.append(t); ui2Tab(tab);
   }
   const en = document.documentElement.lang === 'en';
-  for (const b of t.children) {
+  for (const b of t.querySelectorAll('.u2tab')) {
     const i = +b.dataset.t, name = TABS[i][en ? 2 : 1], el = b.firstChild;
     if (el.textContent !== name) el.textContent = name;
     const c = document.querySelector('#' + b.dataset.bar + ' .hb-ts'), cnt = c ? c.textContent.trim() : '', ce = b.lastChild;

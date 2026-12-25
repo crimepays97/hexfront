@@ -1,6 +1,18 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 688, "date": "2026-12-26", "live": false, "items": [
+      {"k":"chg","cat":"fight","de":"Classic Alternativ: Feld doppelt so lang und 20 % breiter, die Stadt darauf noch größer.","en":"Classic Alternativ: field twice as long and 20% wider, with an even larger town."},
+      {"k":"chg","cat":"units","de":"Classic Alternativ: Start 50.000 $, Einheiten doppelt so teuer, bis zu 10 Befestigungen.","en":"Classic Alternativ: start $50,000, units cost twice as much, up to 10 fortifications."},
+      {"k":"new","cat":"ui","de":"Classic Alternativ: Sandsäcke ziehen zeigt die fertige Reihe schon als Vorschau.","en":"Classic Alternativ: dragging sandbags previews the finished row."},
+      {"k":"chg","cat":"ui","de":"Classic Alternativ: Spawn-Linie leichter greifbar, Einheiten verteilen sich gleichmäßig.","en":"Classic Alternativ: easier to grab spawn line, units spread evenly along it."},
+      {"k":"new","cat":"ui","de":"Classic Alternativ: „Auto-Nachbestellen“ und Forschungs-Symbol am Hauptgebäude.","en":"Classic Alternativ: auto re-order and a research icon at the headquarters."},
+      {"k":"new","cat":"tech","de":"Map-Editor: 24 Orient-Gebäude, darunter Ämter, Läden und eine Shishabar.","en":"Map editor: 24 oriental buildings, among them offices, shops and a shisha bar."},
+      {"k":"new","cat":"tech","de":"Map-Editor: Strg heftet bündig an ein Nachbarteil, Rechtsklick löscht.","en":"Map editor: Ctrl attaches flush to a neighbouring piece, right click deletes."},
+      {"k":"chg","cat":"tech","de":"Map-Editor: Schmale Feldwege biegen um Ecken und gehen ineinander über.","en":"Map editor: narrow dirt tracks bend round corners and merge."},
+      {"k":"chg","cat":"tech","de":"Map-Editor: Durch den Drahtzaun kommt niemand mehr, Schüsse gehen durch.","en":"Map editor: nobody gets through the wire fence, shots pass."},
+      {"k":"new","cat":"tech","de":"Map-Editor: Vorlagen „Classic Alternativ“ und „Big City Standard“ unter „Laden“.","en":"Map editor: templates “Classic Alternativ” and “Big City Standard” under Load."}
+    ] },
     { "v": 687, "date": "2026-12-26", "live": false, "items": [
       {"k":"new","cat":"ui","de":"Classic Alternativ: Eine Linie am Boden zeigt den Spawn; verschieben oder an den Enden ziehen.","en":"Classic Alternativ: a line on the ground marks the spawn; move it or drag its ends."},
       {"k":"new","cat":"ui","de":"Classic Alternativ: Strg + Klick auf eine Karte spawnt die Einheit sofort.","en":"Classic Alternativ: Ctrl + click on a card spawns the unit at once."},

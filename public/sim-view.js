@@ -2,7 +2,7 @@
 // Everything becomes a grey model with drawn edges on a dark measuring table, the units in their team's colour; particles, fog,
 // dust and sky are gone. A wipe from the left uncovers it (reveal 0..1). Only the materials are swapped, for the duration of one draw.
 import * as THREE from 'three';
-import { FH } from './field-view.js';
+import { FH, FW } from './field-view.js';
 import { RT } from './rt.js';
 import { current } from './colors.js';
 
@@ -44,8 +44,8 @@ export function createSimView(kit) {
 
   function makeGrid() {
     const pts = [], seg = (x0, y0, x1, y1) => { const a = kit.f2w(x0, y0, 3), b = kit.f2w(x1, y1, 3); pts.push(a.x, a.y, a.z, b.x, b.y, b.z); };
-    for (let x = 0; x <= RT.w; x += RT.w / 24) seg(x, 0, x, FH);
-    for (let y = 0; y <= FH; y += FH / 10) seg(0, y, RT.w, y);
+    for (let x = 0; x <= FW; x += FW / 24) seg(x, 0, x, FH);
+    for (let y = 0; y <= FH; y += FH / 10) seg(0, y, FW, y);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     const m = new THREE.LineSegments(g, lines(0x3d6b80, 0.45)); m.visible = false; m.userData.sim = true; kit.parent.add(m);
     return m;

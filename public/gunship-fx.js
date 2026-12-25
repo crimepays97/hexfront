@@ -1,7 +1,7 @@
 // gunship-fx.js - the gunship as both players see it: a heavy plane circling far out over the table, and its shells on their way
 // down. Looks only: rt.js decides when and where they hit. The same place for the same tick on every screen.
 import * as THREE from 'three';
-import { FH } from './field-view.js';
+import { FH, FW } from './field-view.js';
 import { RT } from './rt.js';
 import { f2w, WS } from './models3d.js';
 import { current, teamShades } from './colors.js';
@@ -11,7 +11,7 @@ const LAP = 40 * 60, HEIGHT = 1300; // ticks for one round of the map
 /** Where gunship g is at `tick`: { x, y, z, a } (a: angle on its orbit). */
 export function shipAt(g, tick) {
   const a = (g.team ? 0 : Math.PI) + Math.PI / 4 - ((tick - g.tick) / LAP) * Math.PI * 2; // this way round its left side, with the guns, looks in at the field
-  return { x: RT.w / 2 + Math.cos(a) * (g.near ?? RT.w * 0.4), y: FH / 2 + Math.sin(a) * (g.near ?? FH * 0.62), z: HEIGHT, a }; // near: the narrow circle of the show room (unit-stage.js)
+  return { x: FW / 2 + Math.cos(a) * (g.near ?? FW * 0.4), y: FH / 2 + Math.sin(a) * (g.near ?? FH * 0.62), z: HEIGHT, a }; // near: the narrow circle of the show room (unit-stage.js)
 }
 
 /** The gunship as a model (model-gunship.js), at the size it circles in. */
