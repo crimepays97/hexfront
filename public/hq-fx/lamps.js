@@ -54,7 +54,7 @@ register('lamps', {
     const { ctx } = st, L = ctx.lights, now = frame.now, S = frame.st || {};
     if (S.city && S.city !== st.city) { // a new town: its lanterns, fires and one window per house
       st.city = S.city; st.srcs = [];
-      decoLayout(S.city).forEach((d, n) => {
+      (S.city.deco ?? decoLayout(S.city)).forEach((d, n) => { // a map of the editor brings its own scenery (mapCity in map-data.js); the layout of the match town would light fires on bare sand there
         const k = d.kind === 'lantern' ? 'lantern' : FIRE_KINDS.has(d.kind) ? 'fire' : null; if (!k) return;
         st.srcs.push({ key: 'l' + n, kind: k, seed: n * 13 + 5, w: ctx.f2w(d.x, d.y, KIND[k][4]), house: -1, wall: wallScale(S.city, d.x, d.y) });
       });
