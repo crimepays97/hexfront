@@ -16,6 +16,15 @@ Regeln in `public/wall.js`, Modelle in `public/model-wall.js`.
 - **Verlassen:** „Stellung verlassen“ im Fenster der Einheit oder das Symbol „Evakuieren“ neben dem Block. Danach gilt wieder die festgelegte Strategie.
 - **Durchgang:** eigene Einheiten steigen über eigene Blöcke, Gegner werden aufgehalten.
 
+## Ablauf
+1. Einheiten spawnen; bis zur eigenen Front darf gebaut werden.
+2. Unter „Befestigungen“ Sandsäcke oder HESCO wählen: das Raster erscheint. Klicken oder eine Reihe ziehen.
+3. Nach 5 s Bauzeit einen Soldaten anklicken, dann einen freien Block. Er geht dorthin und kniet dahinter.
+4. Er schießt nach vorn, bis er abkommandiert wird, fällt oder der Block zerstört ist. Dann folgt er wieder der Strategie.
+
+## Sieg
+Unverändert wie in Classic Alternativ (Punkte aus Häusern und Durchbrüchen). Blöcke und Soldaten in Stellung bringen selbst keine Punkte.
+
 ## Spielertext
 Karten „Sandsäcke“ / „Sandbags“ und „HESCO-Bastion“ / „HESCO bastion“, Hinweise beim Überfahren in `public/card-tip.js`.
 
