@@ -1360,4 +1360,6 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Im Zielbereich sucht die schwächere Seite den Gegner hinter dem Gebäude (`hunt` in `op.js`, `s.hunt` geht in `opGoal` vor `s.to`), sonst steht das Finale still.
 - `b.hz.need`: eigene Einnahmezeit je Gebäude (sonst `HOUSE.secs`).
 - Zitadelle und Statuen: `monument-models.js`. Die Statuen sind erfundene Herrscher, keine echten Personen. In `op.js` macht der Name `citadel` das Haus unzerstörbar.
-- Von der KI gewählt: alle Zahlen, Boni außer der Tankstelle, Rundenziele, Kriegsnebel. Test `test/operation.test.ts`.
+- Wege: `groundCost` steht in `op-map.js` (nicht über `map-data.js` in `sim.js` ziehen, Importkreis), Kosten in `COST` (`op-path.js`). Karte 18.000 x 9.000; nur die Westseite ist geschrieben, der Osten ist gespiegelt. Straßenknicke auf Querstraßen legen, sonst entstehen Stümpfe.
+- Anzeige in Bildern (Bene: wenig Text): Gebäudebilder `public/img/op/<key>.webp`, ein neues Schlüsselgebäude braucht seins (`hero-defs10.js`, `show-new.mjs … public/img/op op<Key>`), Symbole in `op-icons.js`.
+- Von der KI gewählt: alle Zahlen, Boni außer der Tankstelle, Rundenziele, Kriegsnebel, Aufbau der Karte und der Bilder. Test `test/operation.test.ts`.

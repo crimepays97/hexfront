@@ -16,6 +16,11 @@ Ein Modus mit Runden auf einer großen Karte: planen, zusehen, einmal eingreifen
 
 Kriegsnebel: Gegner sieht man nur, wo eigene Einheiten sie sehen. Käufe, Truppverteilung und Ziele sind geheim. Für beide sichtbar: Rundenziel, Besitzer der Gebäude, Reserven, Lieblingsziele beider Fraktionen. Im Finale fällt der Nebel. Der Bot hat dieselben Grenzen und plant, bevor der Spieler etwas getan hat.
 
+**Wege:** Die Trupps nehmen die Straßen, nicht die Luftlinie (`COST` in `op-path.js`: Straße 10, Straßenrand 13, Feldweg und Pflaster 18, offenes Land 36). Gemessen brauchen Fußtruppen 34 bis 49 s zu einem Rundenziel.
+
+## Anzeige
+Bilder statt Sätze: Jedes Schlüsselgebäude hat ein Action-Bild seines Nutzens (`public/img/op/<key>.webp`, gerendert mit `show-new.mjs … public/img/op opHospital,…`, Szenen in `hero-defs10.js`). Wem ein Gebäude gehört, zeigen Färbung des Hauses, Wimpel an der Marke und die Leiste im Kopf (meine, frei, Gegner; Klick fliegt hin). Rechts stehen die Boni dieser bzw. der nächsten Runde als Bildkarten, in der Abrechnung die eigenen groß, die des Gegners klein. Daraufzeigen zeigt Name, Halter, Einnahmezeit und Bonus. Trupp A, B oder C wählen (Taste 1 bis 3, Kasten, Marke) zentriert die Kamera. Klick auf eine Einheit zeigt dasselbe Fenster wie im Classic-Modus mit Reichweite und „Folgen“.
+
 ## Sieg
 Wer die Zitadelle im Finale zuerst insgesamt 90 s hält, gewinnt. Es sammelt die Seite Zeit, deren Einheiten im Bereich mehr Tier-Punkte haben. Läuft die Zeit ab, gewinnt die längere Haltezeit, bei Gleichstand die stärkere Armee. Hat eine Seite keine Einheiten und keine Reserven mehr, gewinnt die andere. Damit sich die Armeen nicht rechts und links des Gebäudes gegenüberstehen: Sind beide Seiten im Zielbereich, geht die schwächere von selbst vor dem Gebäude herum (im Süden, für die Kamera sichtbar) auf den Gegner zu; ist eine dreifach überlegen, geht sie. Trupps auf „Halten“ oder mit anderem Ziel bleiben, wo sie sind. Jede gewonnene Runde 1 bis 4 bringt eine Reserve, die im Finale alle 30 s von selbst eintrifft.
 
@@ -51,7 +56,7 @@ Lieblingsziele, eins je Fraktion, abgelegen. Jede Seite kann beide nehmen, den v
 | Pax Mafiosa | Rathaus | +500.000 $ | +150.000 $ |
 | Nunca Voltar | Schrottplatz | ein Panzer gratis | +100.000 $ |
 
-Karte „Stadt am Fluss“: 14.000 x 6.000, rund 3.300 Teile, bis auf die Einzelgebäude und Lieblingsziele punktsymmetrisch. Rundenziele, Schlüsselgebäude und Zitadelle können nicht einstürzen, alle anderen Häuser schon.
+Karte „Stadt am Fluss“: 18.000 x 9.000, rund 2.600 Teile, davon gut 500 Häuser, bis auf die Einzelgebäude und Lieblingsziele punktsymmetrisch. Gewachsene Viertel mit Häuserzeilen an der Straße und Höfen, Alleen mit Knicken, Feldwege, Einzelhöfe und Felder dazwischen, breite Freiflächen für die volle Gefechtsdistanz. Rundenziele, Schlüsselgebäude und Zitadelle können nicht einstürzen, alle anderen Häuser schon.
 
 Zitadelle (`citadel`, 1.200 x 1.000, sechsmal die Fläche der alten Kasbah): Stufenfestung mit blauen Toren, acht Türmen und goldener Spitze auf einem Paradeplatz von 3.400 x 2.000. Ringsum bleiben 500 frei. Zwölf Kolossalstatuen (je 2.400 Leben, die Reiter 3.000) dienen als Deckung und können fallen, zwei Säbeltore stehen an den Brücken. Alle neuen Teile gibt es auch im Map-Editor (`monument-models.js`).
 
@@ -62,6 +67,7 @@ Alle Texte zweisprachig in `T` und `PLACES` (`op-view.js`) und `GOALS` (`op-map.
 Zwei Menschen gegeneinander, 2 gegen 2, Statistik und Rangliste, Basisbau, Arbeiter, Forschung, einzelne Einheiten steuern, Karten aus dem Map-Editor laden.
 
 ## Entscheidungen
+- **Bene (25.12.2026, nach dem ersten Spielen):** Besitz klar erkennbar, Kamera auf die gewählte Gruppe, Vorteile und Boni der nächsten Runde als Bilder mit wenig Text, Trupps nutzen das Straßennetz, Einheiteninfo wie im Classic-Modus, größere und realistischere Karte.
 - **Bene (25.12.2026):** Budget je Runde, drei Trupps mit einmal Umlenken und Taktikschlägen, Überlebende bleiben stehen, Stadt am Fluss, ein Primärziel für einen epischen Kampf am Ende, teilweise asymmetrisch mit starken Boni an abgelegenen Zielen, Lieblingsziele (Tankstelle für Krasny Vektor), Logistikzentren mit Platz im Spielablauf; Zitadelle als riesiges Monument auf einem großen Paradeplatz mit Statuen bewaffneter Nahost-Politiker.
 - **Von der KI gewählt:** alle Zahlen, die Tiers je Runde, Halten kostenlos und beliebig oft, Rundenziele und Reserven, Boni und Lieblingsziele außer der Tankstelle, Kriegsnebel und sein Ende im Finale, das Umgehen des Gebäudes im Zielbereich (`hunt` in `op.js`), Aussehen, Karte, babylonischer Stil der Zitadelle. Die Statuen zeigen erfundene Herrscher (Marschall, Revolutionär, Emir, Präsident, Reiter), keine echten Personen, wie bei den Menüszenen (V590).
 - **Offen:** genauere Fragen zu Siegbedingungen, Boni und Ablauf stellt die KI, wenn Bene gespielt hat. Vor live braucht es das Ja von Bene und Ben.

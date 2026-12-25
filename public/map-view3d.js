@@ -176,10 +176,20 @@ export function createMapScene(getMap) {
   }
 
   const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), spot = new THREE.Vector3(), aim = (cx, cy) => { const r = ctx.canvas.getBoundingClientRect(); ray.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: 1 - ((cy - r.top) / r.height) * 2 }, ctx.camera); };
+  const coats = new Map(), coat = (color) => coats.get(color) ?? coats.set(color, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })).get(color);
   const plateM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, depthTest: false });
   const api = {
     root, sync(what = 'all') { if (what !== 'items') dirty.add('land'); if (what !== 'land') dirty.add('items'); },
     grid(on) { showGrid = on; if (grid) grid.visible = on; }, peace,
+    /** Lays a team colour over the house or building of item n (null: none): who holds it (op-view.js). Call as often as you like. */
+    tint(n, color) {
+      for (const set of solids.values()) for (const e of set) {
+        if (e.n !== n || (e.o.userData.tint ?? null) === color) continue;
+        for (const c of e.o.userData.coats ?? []) c.parent?.remove(c);
+        const meshes = []; if (color) e.o.traverse((q) => { if (q.isMesh && !q.userData.coat) meshes.push(q); });
+        e.o.userData.tint = color; e.o.userData.coats = meshes.map((q) => { const c = new THREE.Mesh(q.geometry, coat(color)); c.userData.coat = c.userData.kept = true; c.renderOrder = 3; q.add(c); return c; });
+      }
+    },
     /** An item that is being carried: it is not drawn at its old place. */
     hide(n) { if (n !== hidden) { hidden = n; dirty.add('items'); } },
     /** What the tool would place: the thing itself (item) and a plate on its footprint, or a plate on cells. bad: it cannot stand there. */

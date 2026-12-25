@@ -1,6 +1,11 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 680, "date": "2026-12-25", "live": false, "items": [
+      {"k":"chg","cat":"fight","de":"Operation: größere Karte mit Vierteln und Feldern, Trupps fahren über die Straßen.","en":"Operation: a larger map with districts and fields, squads drive along the roads."},
+      {"k":"new","cat":"ui","de":"Operation: Besitz und Boni der Gebäude als Bilder, Action-Bild je Gebäude.","en":"Operation: building owners and bonuses as pictures, an action picture for each building."},
+      {"k":"new","cat":"ui","de":"Operation: Trupp A, B, C zentriert die Kamera; Klick auf Einheit zeigt ihre Werte.","en":"Operation: squad A, B, C centres the camera; clicking a unit shows its stats."}
+    ] },
     { "v": 679, "date": "2026-12-25", "live": false, "items": [
       {"k":"new","cat":"fight","de":"Testmodus Operation gegen den Bot: fünf Runden, drei Trupps, Finale an der Zitadelle.","en":"Test mode Operation against the bot: five rounds, three squads, a final at the citadel."},
       {"k":"new","cat":"gfx","de":"Neue Karte Stadt am Fluss: riesige Zitadelle, Paradeplatz, Kolossalstatuen.","en":"New map City on the River: a giant citadel, parade ground, colossal statues."},

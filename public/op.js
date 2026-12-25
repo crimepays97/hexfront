@@ -6,7 +6,7 @@ import { gunner } from './duel-sim.js';
 import { simUnit, BODY } from './sim.js';
 import { taker } from './houses.js';
 import { mapFight, mapStrike, canStand } from './map-data.js';
-import { operationMap, keySpots, startOf, GOALS } from './op-map.js';
+import { operationMap, keySpots, startOf, GOALS, groundCost } from './op-map.js';
 
 /** All numbers chosen by the AI. secs: length of the rounds, plan: time to plan (the first is longer), win: seconds the citadel has to be held in all, wave: seconds between two reserves, tier: the highest tier on sale in a round. */
 export const OP = { secs: [150, 150, 150, 150, 240], plan: [90, 45, 45, 45, 60], budget: [2000000, 2400000, 2800000, 3200000, 6000000], reserve: 1200000, wave: 30, win: 90, cap: 80, tier: [2, 3, 3, 4, 4], squads: 3, turns: 1, strikes: 1 };
@@ -39,11 +39,11 @@ export function newMatch(facs, { seed = 1, bots = [1] } = {}) {
   const map = operationMap(facs), f = mapFight(map, seed), b = f.b, spots = keySpots(facs);
   b.gnss = [false, false]; b.fogD = b.w; // fog over the whole map: a side knows of an enemy only what its own units see (sim.js hideInFog)
   // only the key buildings can be taken: one entry of b.hz each (houses.js), with its own time
-  const keys = spots.map((s) => { const n = map.items.findIndex((i) => i.a === s.a && i.x === s.x && i.y === s.y), mem = b.city.filter((c) => c.item === n).map((c) => c.id), l = mem.map((i) => b.city[i]), x0 = Math.min(...l.map((c) => c.x - c.hw)), x1 = Math.max(...l.map((c) => c.x + c.hw)), y0 = Math.min(...l.map((c) => c.y - c.hh)), y1 = Math.max(...l.map((c) => c.y + c.hh)); return { ...s, mem, bb: [x0, x1, y0, y1], to: { id: s.id, x: (x0 + x1) / 2, y: (y0 + y1) / 2, box: [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2] } }; });
+  const keys = spots.map((s) => { const n = map.items.findIndex((i) => i.a === s.a && i.x === s.x && i.y === s.y), mem = b.city.filter((c) => c.item === n).map((c) => c.id), l = mem.map((i) => b.city[i]), x0 = Math.min(...l.map((c) => c.x - c.hw)), x1 = Math.max(...l.map((c) => c.x + c.hw)), y0 = Math.min(...l.map((c) => c.y - c.hh)), y1 = Math.max(...l.map((c) => c.y + c.hh)); return { ...s, item: n, mem, bb: [x0, x1, y0, y1], to: { id: s.id, x: (x0 + x1) / 2, y: (y0 + y1) / 2, box: [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2] } }; });
   const n = keys.length, fill = (v) => new Array(n).fill(v), size = (i) => b.city[i].hw * b.city[i].hh;
   b.hz = { boss: [null, null], inside: [null, null], ids: keys.map((k) => k.mem.reduce((a, i) => (size(i) > size(a) ? i : a))), mem: keys.map((k) => k.mem), bb: keys.map((k) => k.bb), need: keys.map((k) => k.secs), own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
   const fast = new Set(keys.flatMap((k) => k.mem)); b.city.forEach((c) => { if (fast.has(c.id) || map.items[c.item]?.a === 'citadel') c.mh = c.hp = Infinity; }); // what is fought for cannot fall
-  b.op = { squads: [0, 1].map(() => Array.from({ length: OP.squads }, () => ({ to: null, hold: false, from: null }))), ways: new Map(), grids: [], made: -1 };
+  b.op = { squads: [0, 1].map(() => Array.from({ length: OP.squads }, () => ({ to: null, hold: false, from: null }))), ways: new Map(), grids: [], made: -1, cost: groundCost(map) };
   const M = { f, b, map, facs, keys, bots, rng: mull(seed * 7919 + 17), round: -1, phase: 'plan', left: 0, hold: [0, 0], inZone: [0, 0], money: [0, 0], wins: [0, 0], log: [], bought: [], turns: [0, 0], strikes: [0, 0], gifts: [{}, {}], waves: [[], []], over: null, buyN: 0, rings: {} };
   f.step = (d, ev) => stepMatch(M, ev); f.tac = facs.map((fac) => ({ left: Object.fromEntries([...opCards(fac), ...OP_TACS].map((k) => [k, 1])), used: {} })); // what may appear: game.js loads its sounds
   openPlan(M);
