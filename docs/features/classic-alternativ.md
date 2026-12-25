@@ -34,6 +34,7 @@ Wie Classic (Fraktion, Taktikschläge, Häuser, Kisten, Lagekarten, Akte). Der 2
 ## Sieg
 Wie Classic.
 - **Langes Feld (25./26.12.2026):** 22.800 statt 11.400 lang und 6.076 statt 5.064 breit (`RT.hAlt`, +20 %); die Stadt nimmt denselben Anteil des Weges ein und ist davon noch einmal 32 % länger (`RT.wAlt`, `RT.altTown`, 552 Häuser samt Ständen). MG-Nester behalten ihren Anteil des Weges.
+- **Mengen-Skala (26.12.2026):** Umschalt über einer Karte, Maus oder Mausrad, Loslassen legt bis zu 50 in die Warteschlange (Grenze `SQUAD.queue` 50, vorher 30); Leertaste spawnt die ganze Warteschlange.
 - **Sandsäcke/HESCO ziehen:** die Reihe zeigt sich als Vorschau und wird beim Loslassen gebaut (Esc oder Rechtsklick verwirft).
 
 ## Gehört nicht dazu

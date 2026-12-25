@@ -33,7 +33,7 @@ import{mountCameraKeys}from'./camera-keys.js';
 import{bossIn,bossBonusText}from'./houses.js';
 import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,armorOf,paxArmor,penOf,EMP,revealRadius,roofEye,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';import{MAP,setMap,themeOf}from'./map-theme.js';
 import{decoLayout}from'./city3d.js';
-import{goalOf,houseCounts}from'./houses.js';import{FH, FW,setFieldView}from'./field-view.js';
+import{goalOf,houseCounts}from'./houses.js';import{queueScale}from'./sq-scale.js';import{FH, FW,setFieldView}from'./field-view.js';
 setDecoSource((c)=>c&&c.length?decoLayout(c):null); // the decoration the vehicles meet (palms stand, barrels are flattened): the same list in every browser
 import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
@@ -368,7 +368,7 @@ for(const at of[...o.attributes])if(!n.hasAttribute(at.name))o.removeAttribute(a
 if(o.hasAttribute('data-keep'))return; // filled by the script (the turning model of the research view), not by the HTML
 const oc=[...o.childNodes],nc=[...n.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else o.appendChild(nc[i].cloneNode(true))}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 function morph(el,html){const t=document.createElement('div');t.innerHTML=html;const oc=[...el.childNodes],nc=[...t.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else el.appendChild(nc[i])}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
-HB.addEventListener('click',e=>{const tb=e.target.closest('[data-tier]');if(tb){unitsOpen=!unitsOpen;uiSnd(unitsOpen?'open':'close');const h=hotbar(hctx());morph(HB,h);HB.dataset.h=h;tipHide();return}const w=e.target.closest('[data-build]');if(w){yardCard(w.dataset.build);return}ctrlSet(e.ctrlKey||e.metaKey);const a=hotbarClick(hctx(),e.target,false);if(a?.type==='squad'){au();sqAdd(a.key,e.shiftKey?5:1);return}if(a?.type==='deploy'){au();const[y1,y2]=lineNow();order({...a,units:{[Object.keys(a.units)[0]]:e.shiftKey?5:1},y1,y2});return}if(a){au();if(e.shiftKey&&a.d===1&&a.type==='queue')a.n=5;order(a)}else if(e.target.closest('[data-card]'))poor(e.target.closest('[data-card]').dataset.card)});
+HB.addEventListener('click',e=>{const tb=e.target.closest('[data-tier]');if(tb){unitsOpen=!unitsOpen;uiSnd(unitsOpen?'open':'close');const h=hotbar(hctx());morph(HB,h);HB.dataset.h=h;tipHide();return}const w=e.target.closest('[data-build]');if(w){yardCard(w.dataset.build);return}ctrlSet(e.ctrlKey||e.metaKey);if(SCALE.click())return;const a=hotbarClick(hctx(),e.target,false);if(a?.type==='squad'){au();sqAdd(a.key,e.shiftKey?5:1);return}if(a?.type==='deploy'){au();const[y1,y2]=lineNow();order({...a,units:{[Object.keys(a.units)[0]]:e.shiftKey?5:1},y1,y2});return}if(a){au();if(e.shiftKey&&a.d===1&&a.type==='queue')a.n=5;order(a)}else if(e.target.closest('[data-card]'))poor(e.target.closest('[data-card]').dataset.card)});
 HB.addEventListener('contextmenu',e=>{e.preventDefault();if(e.target.closest('[data-build="worker"]')){sellWorker();return}ctrlSet(e.ctrlKey||e.metaKey);const a=hotbarClick(hctx(),e.target,true);if(!a)return;if(a.type==='squad'){sqAdd(a.key,e.shiftKey?-5:-1);return}if(a.type==='now'){order(a);return}const n=e.shiftKey?Math.min(5,hctx().queue?.[a.key]??1):1;if(n>1)a.n=n;if(order(a))showRefund(a.key,n)});
 // what came back for taking a unit out of the order: shown briefly above its button
 function sellWorker(){const c=fctx();if(!live()||!(c.workers>0))return;au();if(order({type:'worker',d:-1}))renderBars()}
@@ -884,6 +884,10 @@ function lineSet(){if(!LINE||!live())return;const y=Math.round(clampSpawnY((LINE
 /** A click into the own end strip moves the line there. */
 function lineMid(y){const l=lineNow(),[lo,hi]=spawnRange(PL,DU(),FH).map((v,i)=>v+(i?-1:1)*SQUAD.edge),h=(l[1]-l[0])/2,m=Math.max(lo+h,Math.min(hi-h,y));LINE=[m-h,m+h];lineSet()}
 function sqAdd(key,n){if(!live())return;const step=n<0?-1:1;let done=false;for(let i=0;i!==n;i+=step){const u={...SQ,[key]:(SQ[key]??0)+step};if(u[key]<0)break;if(!u[key])delete u[key];const err=step>0?deployCheck(view().p,PL,u):null;if(err){if(!done)lackMsg(err,{type:'deploy',units:u});break}SQ=u;done=true}if(done)uiSnd(n<0?'unorder':'order');renderBars()}
+// Shift over a unit card: up to 50 at once into the queue (sq-scale.js)
+const sqFits=key=>{let n=0;const p=view().p;while(n<50&&!deployCheck(p,PL,{...SQ,[key]:(SQ[key]??0)+n+1}))n++;return n};
+const SCALE=queueScale({host:HB,keyOf:c=>B()?.alt&&live()&&UNIT_CARDS.includes(c.dataset.card)?c.dataset.card:null,max:key=>live()?sqFits(key):0,add:(key,n)=>{au();sqAdd(key,n)},shown:()=>tipHide(),
+  text:(key,n)=>{const f=fctx(),top=sqFits(key),de=LANG==='de';return{name:cardName(key,LANG),cost:(unitPrice(key,f.faction,f.research)*n).toLocaleString(de?'de-DE':'en-US')+' $',max:(de?'höchstens ':'at most ')+top}}});
 function sqSpawn(){if(!live()||!Object.keys(SQ).length)return;const[y1,y2]=lineNow(),units=SQ,err=deployCheck(view().p,PL,units);if(err){lackMsg(err,{type:'deploy',units});return}SQ={};if(!order({type:'deploy',units,y1,y2}))SQ=units;else if(AUTOQ)SQ={...units};renderBars()}
 const SPB=document.createElement('button');SPB.type='button';SPB.id='spawnbtn';SPB.hidden=true;SPB.onclick=()=>{au();SPB.blur();sqSpawn()};const SPP=document.createElement('div');SPP.id='spawnpop';SPP.append(SPB);document.body.append(SPP); // a window on the upper edge of the menu: the button slides out of it
 const AQ=document.createElement('label');AQ.id='autoqueue';AQ.innerHTML='<input type="checkbox"><span></span>';AQ.firstChild.onchange=e=>{au();AUTOQ=e.target.checked;e.target.blur();uiSnd('select')};
@@ -1003,6 +1007,8 @@ function loadUi(){if(LDQ)return;if(S.ph==='pick'&&SESS.waitLoad&&SEAT!==null){/*
 function countdownUi(){loadUi();{const f=S.ph==='tac'?SESS.facs?.[PL]:null;if(f&&ARTFAC!==f){ARTFAC=f;sceneWarm(f)}}const c=S.ph==='bat'&&!SESS.waitLoad?SESS.countdown():null,v=c===null?null:Math.ceil(c);if(v===CDV)return;CDV=v;
 if(v!==null&&v>0){CDE.textContent=String(v);CDE.hidden=false;CDE.classList.remove('pop');void CDE.offsetWidth;CDE.classList.add('pop');beep(false)}
 else{CDE.hidden=true;if(CDW){CDW=false;beep(true);showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400})}}}
+// Space always sends out the whole queue (Classic Alternativ); keyup too, or a focused card would take it as a click
+for(const t of['keydown','keyup'])addEventListener(t,e=>{if(e.code!=='Space'||e.defaultPrevented||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!live()||!B()?.alt)return;e.preventDefault();if(t==='keydown'&&!e.repeat)sqSpawn()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='r'||e.key==='R')&&PLACING==='wire'){WROT=(WROT+1)&3;e.preventDefault();return}if(e.key==='Enter'&&live()&&Object.keys(SQ).length&&!/^(BUTTON|TEXTAREA|SELECT)$/.test(e.target.tagName)){sqSpawn();return}if(e.key==='Escape'){SQD=null;PLACING=null;YW=null;SEL=null;TSEL.clear();RSEL=null;ui()}});
 on('helpBtn','onclick',()=>{$('help').hidden=!$('help').hidden});
 on('langMenu','onclick',e=>{const b=e.target.closest('button');if(b)setLang(b.dataset.l)});

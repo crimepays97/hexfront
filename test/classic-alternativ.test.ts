@@ -48,7 +48,7 @@ describe("Classic Alternativ: buying", () => {
   });
   it("refuses what is too dear, too much for a squad, of another faction or over the limit of the field", () => {
     const b = make(); b.chips[0] = 1e6;
-    expect(deployCheck(b, 0, { tgr: 1 })).toBe("faction"); expect(deployCheck(b, 0, { ak: 31 })).toBe("squadfull"); expect(deployCheck(b, 0, {})).toBe("bad");
+    expect(deployCheck(b, 0, { tgr: 1 })).toBe("faction"); expect(deployCheck(b, 0, { ak: 51 })).toBe("squadfull"); expect(deployCheck(b, 0, {})).toBe("bad");
     b.money[0] = 10; expect(deployCheck(b, 0, { ak: 1 })).toBe("money");
     b.money[0] = 1e8; for (const n of [30, 30, 20]) expect(rtApply(b, 0, { type: "deploy", units: { ak: n } })).toBeNull();
     expect(SQUAD.cap).toBe(80); expect(fieldCount(b, 0)).toBe(80); expect(rtApply(b, 0, { type: "deploy", units: { ak: 1 } })).toBe("fieldfull"); // counts what is on its way

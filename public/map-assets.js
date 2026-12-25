@@ -51,7 +51,7 @@ model('public', [
 // the eastern town (orient-houses.js): public buildings and offices, then shops. The flag stands behind the middle of the roof
 const orient = (g, rows) => model(g, rows.map(([id, de, en, w, h, fl, o]) => [id, de, en, w, h, fl, w === 100 ? [0, 0, 8, 8] : [0, -Math.round(h * 0.2), 20, 14], o]));
 orient('public', [
-  ['mosque', 'Moschee', 'Mosque', 400, 300, 2], ['minaret', 'Minarett', 'Minaret', 100, 100, 5], ['courthouse', 'Gericht', 'Courthouse', 400, 300, 2], ['postOffice', 'Postamt', 'Post office', 300, 200, 2],
+  ['courthouse', 'Gericht', 'Courthouse', 400, 300, 2], ['postOffice', 'Postamt', 'Post office', 300, 200, 2],
   ['ministry', 'Bürgeramt', 'Registry office', 400, 200, 3, { floors: 4, minFl: 2 }], ['embassy', 'Botschaft', 'Embassy', 400, 300, 2], ['customs', 'Zollamt', 'Customs post', 300, 200, 1], ['clinic', 'Poliklinik', 'Clinic', 300, 200, 2],
   ['museum', 'Museum', 'Museum', 400, 300, 2], ['radioStation', 'Rundfunkhaus', 'Broadcasting house', 300, 200, 3],
 ]);

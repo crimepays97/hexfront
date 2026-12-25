@@ -418,7 +418,7 @@ export function deployCheck(b, team, units) {
     men += n * menOf(b, team, k);
   }
   if (!men) return "bad";
-  if (queueTotal(units) > maxQueueOf(b, team)) return "squadfull";
+  if (queueTotal(units) > SQUAD.queue) return "squadfull";
   if (fieldCount(b, team) + men > SQUAD.cap) return "fieldfull";
   const c = deployCost(b, team, units);
   return b.money[team] < c.m ? "money" : b.chips[team] < c.c ? "chips" : b.scrap[team] < c.s ? "scrap" : null;

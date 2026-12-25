@@ -27,21 +27,7 @@ function parasol(k, x, y, col) { mt(M.woodOld); k.box(x, y, 1.6, 1.6, 0, 34, WOO
 /** A plain cloth on a pole (no country's). */
 function pennant(k, x, y, z, col) { mt(M.steel); k.box(x, y, 1.4, 1.4, z, 34, '#cfd0cc'); mt(M.cloth); k.box(x + 8, y, 15, 0.8, z + 24, 9, col); }
 function cross(k, f, u, z, s, col) { mt(M.metalPaint); fb(k, f, u, z, s * 1.5, s * 1.5, 2, '#f2ead6'); mt(M.none); fq(k, f, u - s * 0.18, z + s * 0.2, u + s * 0.18, z + s * 1.3, 2.4, col); fq(k, f, u - s * 0.55, z + s * 0.57, u + s * 0.55, z + s * 0.93, 2.4, col); }
-function minaretAt(k, x, y, h, R, wall, tile) {
-  mt(M.sandstone); k.box(x, y, R * 2.5, R * 2.5, 0, 14, shade(wall, 0.85)); k.frustum(x, y, 14, R, R * 0.8, h - 14, wall, 12, { cap: false }); for (const z of [h * 0.45, h * 0.78]) { k.frustum(x, y, z, R * 0.9, R * 1.5, 4, shade(wall, 1.12), 12); mt(M.woodOld); k.frustum(x, y, z + 4, R * 1.5, R * 1.5, 6, shade(wall, 0.8), 12, { cap: false }); mt(M.sandstone); }
-  k.frustum(x, y, h, R * 0.62, R * 0.62, 24, wall, 10); dome(k, x, y, h + 24, R * 0.9, R * 1.6, tile, { onion: true, seg: 12, mat: M.metalPaint });
-}
-
 export const ORIENT = {
-  /** A mosque: one great dome at the back, a pointed gate, two minarets. */
-  mosque(k, { w, d, fl, r }) {
-    const wall = pick(r, LIGHT), tile = pick(r, TILE), bw = w - 56, { d: hd, y, f } = body(k, bw, d - 8, fl, r, wall, 0, { bands: 2, merlon: true });
-    dome(k, -bw * 0.22, -hd * 0.2, topOf(fl) + 1, Math.min(bw, hd) * 0.23, Math.min(bw, hd) * 0.25, tile, { drum: 18, onion: true, seg: 22, mat: M.metalPaint, stars: true });
-    portal(k, 0, hd / 2 - 8, 82, topOf(fl) + 34, wall, { tile, dep: 20 }); for (const u of [-1, 1]) { win(k, f, u * bw * 0.34, 16, 20, 40, r, { arch: true }); minaretAt(k, u * (w / 2 - 15), d / 2 - 24, topOf(fl + 2), 11, wall, tile); }
-    steps(k, face(0, 0, w, d - 4, FRONT), 0, 90, 2, 3, wall);
-  },
-  /** A minaret on its own. */
-  minaret(k, { w, fl, r }) { minaretAt(k, 0, 0, topOf(fl), w * 0.3, pick(r, STONE), pick(r, TILE)); },
   /** A court of law: columns, a gable with a disc, wide steps. */
   courthouse(k, { w, d, fl, r }) {
     const wall = pick(r, STONE), st = shade(wall, 1.1), P = 34, { d: hd, y, f } = body(k, w - 8, d - 8, fl, r, wall, P, { bands: 2, mat: M.sandstone });
