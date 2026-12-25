@@ -77,16 +77,16 @@ export function operationMap(facs = ['aegis', 'krasny']) {
   for (let c = 66; c < COLS - 66; c++) for (let q = 30; q < 60; q++) if (parade(c, q)) { const u = Math.abs(c - MID), v = Math.abs(q - HALF); cell('plaza', v < 2 || (u < 8 && v < 7) || (u < 1 && v < 12) ? 'mosaic' : !parade(c + 1, q) || !parade(c - 1, q) || !parade(c, q + 1) || !parade(c, q - 1) ? 'brick' : (u >= 8 && u < 9 && v < 8) || (v >= 7 && v < 8 && u < 9) ? 'checker' : 'sand', c, q); } // the parade ground: avenues of mosaic, a rim of brick
   for (let c = 79; c <= 100; c++) for (let q = 17; q <= 29; q++) if (isle(c, q, 23, 10, 6)) cell('plaza', 'cobble', c, q);
   // the streets: three cells at least, so a column of vehicles gets through; the three roads to the bridges four. They bend and end as grown streets do, no chessboard.
-  // A bend sits on a cross street: two pieces of one road never lie side by side (that would give a broader road with a stump)
-  road(12, 9, 12, 12); road(16, 7, 34, 10); road(38, 9, 89, 12); // the north road
-  road(12, 43, 12, 46); road(16, 41, 32, 44); road(36, 43, 68, 46); // the avenue to the citadel
-  road(12, 77, 12, 80); road(16, 79, 34, 82); road(38, 77, 89, 80); // the south road
-  road(13, 7, 15, 82); // along the camp
-  road(35, 7, 37, 31); road(33, 32, 35, 62); road(35, 63, 37, 82); // the edge of the town
+  // Straight from junction to junction, no offsets and no stumps (Bene, 25.12.2026): every cell beside a road is one more lane of it
+  road(13, 9, 89, 12); // the north road
+  road(13, 43, 68, 46); // the avenue to the citadel
+  road(13, 77, 89, 80); // the south road
+  road(13, 9, 15, 80); // along the camp
+  road(35, 9, 37, 80); // the edge of the town
   road(38, 22, 74, 24); road(36, 33, 48, 35); road(52, 30, 59, 32); road(46, 13, 48, 21); road(49, 25, 51, 42); // the north of the town
   road(36, 55, 52, 57); road(56, 58, 61, 60); road(38, 65, 74, 67); road(47, 47, 49, 54); road(53, 47, 55, 64); road(46, 68, 48, 76); // the south
-  road(60, 13, 62, 42); road(62, 47, 64, 76); road(68, 13, 70, 21); road(66, 68, 68, 76); // along the river
-  for (const [c0, q0, c1, q1] of [[16, 27, 24, 28], [23, 28, 24, 31], [23, 31, 32, 32], [26, 12, 27, 27], [16, 61, 25, 62], [24, 58, 25, 61], [24, 62, 25, 63], [25, 62, 34, 63], [21, 63, 22, 76], [16, 3, 23, 4], [28, 82, 29, 89]]) road(c0, q0, c1, q1, 'dirt'); // farm tracks
+  road(60, 9, 62, 80); road(66, 9, 68, 24); road(66, 68, 68, 80); // along the river
+  for (const [c0, q0, c1, q1] of [[16, 28, 34, 29], [26, 13, 27, 27], [16, 61, 34, 62], [21, 63, 22, 76], [28, 81, 29, 89]]) road(c0, q0, c1, q1, 'dirt'); // farm tracks
 
   // ---- things ----
   const put = (a, x, y, deg = 0, o = {}) => {
@@ -132,10 +132,10 @@ export function operationMap(facs = ['aegis', 'krasny']) {
   // the north: old town with the police, the hospital among the homes, towers on the avenue
   rows(39, 14, 44, 20, old); rows(39, 26, 47, 31, homes); rows(39, 37, 47, 41, town); rows(53, 26, 58, 28, homes); rows(53, 34, 58, 41, old); rows(38, 1, 47, 5, homes); rows(55, 14, 58, 20, old);
   // the south: the supermarket, dense homes, the works by the factory
-  rows(39, 48, 45, 53, town); rows(39, 59, 51, 63, homes); rows(39, 69, 44, 75, works); rows(50, 69, 59, 75, works); rows(57, 62, 61, 63, [['modern11', 3]]); rows(38, 83, 46, 87, works); rows(51, 83, 66, 87, homes);
+  rows(39, 48, 45, 53, town); rows(39, 59, 51, 63, homes); rows(39, 69, 44, 75, works); rows(50, 69, 59, 75, works); rows(38, 83, 46, 87, works); rows(51, 83, 66, 87, homes);
   // the quarters on the water, where the river is narrow
-  rows(64, 14, 66, 20, old); rows(72, 14, 77, 20, old); rows(70, 69, 76, 75, homes); rows(55, 1, 66, 6, homes);
-  for (const [c, q] of [[29, 28], [17, 47], [29, 47], [17, 74], [29, 13], [19, 11], [7, 3], [8, 84]]) fill(c, q, c + 5, q + 3, farm, 16); // lonely farms
+  rows(63, 14, 65, 20, old); rows(72, 14, 77, 20, old); rows(70, 69, 76, 75, homes); rows(55, 1, 66, 6, homes);
+  for (const [c, q] of [[29, 28], [17, 47], [29, 47], [17, 72], [29, 13], [19, 14], [7, 3], [8, 84]]) fill(c, q, c + 5, q + 3, farm, 16); // lonely farms
   // the market square in the north, the park in the south
   for (const [a, c, q] of [['bazaar', 50, 14], ['bigFountain', 52, 17], ['market', 49, 18]]) at(a, c, q, 0, undefined, 0);
   for (const [a, c, q] of [['pool', 55, 51], ['pergola', 52, 49], ['obelisk', 58, 52]]) at(a, c, q, 0, undefined, 0);

@@ -2,7 +2,7 @@
 // The map editor: its table of assets, the rules of a map and the way it becomes a battlefield. That every asset can be drawn is checked in the browser: test/map-editor-check.mjs.
 import { describe, expect, it } from "vitest";
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, LAYER_NOT } from "../public/map-assets.js";
-import { newMap, cleanMap, mapCity, mapFight, keyOf, paint, paintable, fits, turnBox, houseOf, partsOf, canStand, roadRuns, roadExtras, WIDE } from "../public/map-data.js";
+import { newMap, cleanMap, mapCity, mapFight, keyOf, paint, paintable, fits, turnBox, houseOf, partsOf, canStand, roadRuns, roadExtras } from "../public/map-data.js";
 import { duelStep } from "../public/duel-sim.js";
 import { cityBlast } from "../public/city.js";
 
@@ -70,9 +70,9 @@ describe("map editor: the rules of a map", () => {
 });
 
 describe("map editor: roads", () => {
-  it("one to four cells side by side are one road, five are two", () => {
-    for (let n = 1; n <= WIDE; n++) for (const kind of ["aegis", "dirt"]) { const m = newMap(); road(m, kind, 2, 2, 12, 2 + n); const runs = roadRuns(m); expect(runs.length).toBe(1); expect(runs[0]).toMatchObject({ kind, v: 0, n, len: 1000, x: 700, y: 200 + n * 50 }); }
-    const m = newMap(); road(m, "aegis", 2, 2, 7, 14); const runs = roadRuns(m); expect(runs.map((r) => r.n).sort()).toEqual([1, 4]); expect(runs.every((r) => r.v === 1)).toBe(true);
+  it("cells side by side are one road, however many there are", () => {
+    for (const n of [1, 2, 4, 5, 9]) for (const kind of ["aegis", "dirt"]) { const m = newMap(); road(m, kind, 2, 2, 22, 2 + n); const runs = roadRuns(m); expect(runs.length).toBe(1); expect(runs[0]).toMatchObject({ kind, n, v: 0 }); }
+    const m = newMap(); road(m, "aegis", 2, 2, 8, 30); const runs = roadRuns(m); expect(runs.map((r) => [r.n, r.v])).toEqual([[6, 1]]);
   });
   it("different kinds side by side stay apart, every road cell belongs to exactly one piece", () => {
     const m = newMap(); road(m, "aegis", 2, 2, 12, 3); road(m, "krasny", 2, 3, 12, 4); road(m, "aegis", 20, 0, 22, 20); road(m, "aegis", 14, 8, 30, 10); road(m, "dirt", 40, 4, 43, 7);

@@ -170,9 +170,8 @@ export function paint(map, layer, kind, key) {
 }
 /** How wide the surface of a road of n cells is, in field units. */
 export const roadWidth = (n) => 82 + (n - 1) * CELL;
-/** Roads: straight pieces. Cells of one kind side by side are one road, up to WIDE of them; every piece runs along its longer side and reaches half a cell into a road or bridge it meets.
+/** Roads: straight pieces. Cells of one kind side by side are one road, as many as there are (Bene, 25.12.2026: every further cell is one more lane); every piece runs along its longer side and reaches half a cell into a road or bridge it meets.
  *  -> [{ kind, v: 1 along y, n: cells across, len, x, y }] */
-export const WIDE = 4;
 export function roadRuns(map) {
   const { road, water, bridge } = map.layers, has = (c, r, k) => c >= 0 && r >= 0 && road[keyOf(c, r)] === k && !(keyOf(c, r) in water), run = (c, r, k, dc, dr) => { let n = 1; for (const s of [-1, 1]) for (let i = 1; has(c + s * i * dc, r + s * i * dr, k); i++) n++; return n; }, along = new Map(), out = [];
   const cells = Object.keys(road).map(Number).filter((k) => !(k in water)).sort((a, b) => a - b);
@@ -182,10 +181,10 @@ export function roadRuns(map) {
     const key = (p, q) => (v ? keyOf(q, p) : keyOf(p, q)), mine = (p, q) => p >= 0 && q >= 0 && along.get(key(p, q)) === v && road[key(p, q)] === k, rows = new Map();
     for (const c of cells) if (along.get(c) === v && road[c] === k) { const [a, b] = cellOf(c), p = v ? b : a, q = v ? a : b; (rows.get(p) ?? rows.set(p, []).get(p)).push(q); }
     let open = new Map(); // across-range "q0,n" -> the piece that is still growing
-    const ends = (o) => { const meet = (p) => { let hit = 0; for (let q = o.q; q < o.q + o.n; q++) { const at = p < 0 ? -1 : key(p, q); if (at in bridge || (road[at] && !(at in water))) hit++; } return hit * 2 >= o.n ? 0.5 : 0; }, a = meet(o.p - 1), b = meet(o.p + o.l), mid = o.p + (o.l + b - a) / 2, side = o.q + o.n / 2; out.push({ kind: k, v, n: o.n, p: o.p, q: o.q, l: o.l, len: (o.l + a + b) * CELL, x: (v ? side : mid) * CELL, y: (v ? mid : side) * CELL }); };
+    const ends = (o) => { const meet = (p) => { let hit = 0; for (let q = o.q; q < o.q + o.n; q++) { const at = p < 0 ? -1 : key(p, q); if (at in bridge || (road[at] && !(at in water))) hit++; } return hit * 2 >= o.n ? 0.5 : 0; }, flush = (p) => ([o.q - 1, o.q + o.n].some((q) => q >= 0 && road[key(p, q)] === k && !(key(p, q) in water)) ? (roadWidth(1) / CELL - 1) / 2 : 0), a = meet(o.p - 1) || flush(o.p), b = meet(o.p + o.l) || flush(o.p + o.l - 1), /* flush: a piece that ends in a crossing road stops at the edge of its surface, which is a little narrower than its cells */ mid = o.p + (o.l + b - a) / 2, side = o.q + o.n / 2; out.push({ kind: k, v, n: o.n, p: o.p, q: o.q, l: o.l, len: (o.l + a + b) * CELL, x: (v ? side : mid) * CELL, y: (v ? mid : side) * CELL }); };
     for (const p of [...rows.keys()].sort((a, b) => a - b)) {
       const next = new Map(), qs = rows.get(p).sort((a, b) => a - b);
-      for (let i = 0; i < qs.length;) { let n = 1; while (n < WIDE && mine(p, qs[i] + n)) n++; const id = qs[i] + ',' + n, o = open.get(id); if (o && o.p + o.l === p) { o.l++; next.set(id, o); open.delete(id); } else next.set(id, { p, q: qs[i], n, l: 1 }); i += n; }
+      for (let i = 0; i < qs.length;) { let n = 1; while (mine(p, qs[i] + n)) n++; const id = qs[i] + ',' + n, o = open.get(id); if (o && o.p + o.l === p) { o.l++; next.set(id, o); open.delete(id); } else next.set(id, { p, q: qs[i], n, l: 1 }); i += n; }
       for (const o of open.values()) ends(o); open = next;
     }
     for (const o of open.values()) ends(o);

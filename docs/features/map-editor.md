@@ -14,7 +14,7 @@ Der Spieler baut in einer leeren Wüste auf einem Raster von 100 Einheiten eine 
 
 ## Werte
 - **Wasser:** für Bodeneinheiten nicht passierbar, Hubschrauber und Schüsse gehen darüber. Brücken nur über Wasser.
-- **Straßen:** 1 bis 4 Zellen derselben Art nebeneinander sind eine Straße dieser Breite, ab 5 beginnt eine zweite. Gilt für alle fünf Arten, auch Feldweg und Bohlenweg. Kreuzungen derselben Art sind offen. Straßen ändern nur das Bild, nicht das Tempo.
+- **Straßen:** Zellen derselben Art nebeneinander sind eine Straße dieser Breite, ohne Obergrenze (Bene, 25.12.2026; jedes weitere Feld ist eine Spur mehr). Die Straße läuft entlang ihrer längeren Seite. Gilt für alle fünf Arten, auch Feldweg und Bohlenweg. Kreuzungen derselben Art sind offen. Straßen ändern nur das Bild, nicht das Tempo.
 - **Häuser:** Lebenspunkte 500 + 300 je Stockwerk wie in der Stadt; Häuser über 60.000 Quadrat-Einheiten entsprechend mehr, höchstens dreimal so viel. Höchstens 6 Stockwerke. Alle sind einnehmbar.
 - **Häuser mit Hof** (Supermarkt, Haus mit Garten, Logistikhalle): Nur das Gebäude ist Haus (Leben, Einnahme, Deckung) und kann einstürzen. Der Hof davor ist offenes Gelände und bleibt stehen. Autos, Laternen und Hecken darauf sind normale Deko, zählen also auch so in den Regeln. Welche Stellplätze belegt sind, entscheidet der Zufallswert des Teils.
 - **Neue Gebäude seit V678:** Einfamilienhaus 100 x 100, Bungalow 200 x 100, Doppelhaus 200 x 100, Reihenhäuser 300 x 100, Haus mit Garten 200 x 200 (Haus 200 x 100), Supermarkt 500 x 600 (Haus 500 x 300), Parkplatz 300 x 300, Backstein-Fabrik 400 x 300, Fabrikhalle 500 x 300, Gießerei 400 x 400, Logistikhalle 500 x 400 (Haus 500 x 300), Altes Lagerhaus 300 x 200, Wellblech-Lager 200 x 200.

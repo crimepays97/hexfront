@@ -19,7 +19,7 @@ export const PAVE = { // n: how many lanes (cells of the map editor) lie side by
     k.box(0, 0, L, W + 5, z, 0.5, '#b7b1a1'); // shoulder
     k.box(0, 0, L, W, z + 0.5, 0.45, '#4c4b47');
     for (const s of [-1, 1]) k.box(0, s * (W / 2 - 1), L, 1.4, z + 0.95, 0.12, '#d8d2bd'); // edge lines
-    for (let j = 1; j < Math.max(2, n); j++) { const y = n === 1 ? 0 : -W / 2 + (W * j) / n; if (n === 4 && j === 2) { for (const s of [-1, 1]) k.box(0, y + s * 1.8, L, 1.5, z + 0.95, 0.12, '#e8d27a'); continue; } for (let x = -L / 2 + 16; x < L / 2 - 10; x += 46) k.box(x, y, 20, 1.6, z + 0.95, 0.12, n === 4 ? '#d8d2bd' : '#e8d27a'); } // four lanes: two each way with a double line between
+    for (let j = 1, lanes = n + 1; j < lanes; j++) { const y = -W / 2 + (W * j) / lanes; if (lanes >= 4 && j === lanes >> 1) { for (const s of [-1, 1]) k.box(0, y + s * 1.8, L, 1.5, z + 0.95, 0.12, '#e8d27a'); continue; } for (let x = -L / 2 + 16; x < L / 2 - 10; x += 46) k.box(x, y, 20, 1.6, z + 0.95, 0.12, lanes >= 4 ? '#d8d2bd' : '#e8d27a'); } // one cell is two lanes, every further cell one more; from four lanes on a double line divides the two ways
     for (let x = -L / 2 + 40, i = 0; x < L / 2 - 20; x += 150, i++) k.box(x, (hsh(i, L) - 0.5) * W * 0.5, 22, 9, z + 0.96, 0.1, '#45443f'); // patched tar
   },
   krasny(k, L, W, z, n = 1, kerb = true) { // kerb: false in the map editor, which sets the stones itself and leaves junctions open
