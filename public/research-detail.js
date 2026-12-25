@@ -20,8 +20,8 @@ export const RESEARCH_SHOWS = {
 const BUILDING = { hq: ['Hauptgebäude', 'Head quarters'], oil: ['Bohrturm', 'Oil derrick'], chip: ['Chipfabrik', 'Chip factory'] };
 const PER_FACTION = new Set(['mor', 'mg', 'pak', 'camp']); // their card picture is one per faction
 const T = {
-  de: { back: 'Zurück zur Übersicht', go: 'Erforschen', done: 'erforscht', runs: 'wird erforscht, noch', sec: 's', time: 'Forschungszeit', needs: 'Voraussetzung', opens: 'Schaltet frei', locks: 'Sperrt für immer', price: 'Preis' },
-  en: { back: 'Back to the overview', go: 'Research', done: 'researched', runs: 'being researched,', sec: 's', time: 'Research time', needs: 'Requires', opens: 'Unlocks', locks: 'Locks for good', price: 'Price' },
+  de: { now: 'sofort', back: 'Zurück zur Übersicht', go: 'Erforschen', done: 'erforscht', runs: 'wird erforscht, noch', sec: 's', time: 'Forschungszeit', needs: 'Voraussetzung', opens: 'Schaltet frei', locks: 'Sperrt für immer', price: 'Preis' },
+  en: { now: 'instant', back: 'Back to the overview', go: 'Research', done: 'researched', runs: 'being researched,', sec: 's', time: 'Research time', needs: 'Requires', opens: 'Unlocks', locks: 'Locks for good', price: 'Price' },
 };
 const STAT = { hp: ['Leben', 'Health'], dmg: ['Schaden', 'Damage'], range: ['Reichweite', 'Range'], speed: ['Tempo', 'Speed'], rate: ['Schüsse je Sekunde', 'Shots per second'], armorVal: ['Panzerung', 'Armor'] };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -63,7 +63,7 @@ export function detailHtml(nd, ctx, o) {
     `<div class="rv-dh"><span><small>${esc(o.tier)}${o.branch ? ` · ${esc(o.branch)}` : ''}</small><b>${esc(nd.nm[l])}</b></span><button type="button" class="rv-back" data-act="open:" title="${t.back}" aria-label="${t.back}">×</button></div>` +
     `<div class="rv-ds">${show}<div class="rv-info"><div class="rv-dwhat">${bonusHtml(nd.wh[l])}</div>` +
     (rows.length ? `<div class="rv-cmp">${rows.map(([key, name, a, b]) => `<span>${key ? statIcon(key, 14) : '<i></i>'}<em>${name}</em><b>${a} → ${b}</b></span>`).join('')}</div>` : '') +
-    `<dl>${list(t.time, [`<span>${o.secs} ${t.sec}</span>`])}${list(t.needs, o.needs.map(([met, name]) => `<span${met ? ' class="ok"' : ''}>${ctx.live ? (met ? '✓ ' : '○ ') : ''}${esc(name)}</span>`))}${list(t.opens, o.opens.map((n) => `<span>${esc(n)}</span>`))}${list(t.locks, o.locks ? [`<span class="no">${esc(o.locks)}</span>`] : [])}</dl></div></div>` +
+    `<dl>${list(t.time, ctx.instant ? [`<span>${t.now}</span>`] : [`<span>${o.secs} ${t.sec}</span>`])}${list(t.needs, o.needs.map(([met, name]) => `<span${met ? ' class="ok"' : ''}>${ctx.live ? (met ? '✓ ' : '○ ') : ''}${esc(name)}</span>`))}${list(t.opens, o.opens.map((n) => `<span>${esc(n)}</span>`))}${list(t.locks, o.locks ? [`<span class="no">${esc(o.locks)}</span>`] : [])}</dl></div></div>` +
     `<div class="rv-df">${foot}</div></div></div>`;
 }
 

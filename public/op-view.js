@@ -12,12 +12,14 @@ import { GOALS, startOf } from './op-map.js';
 import { unitStats } from './unit-stats.js';
 import { giftChips, unitPic, icon } from './op-icons.js';
 import * as OPS from './op.js';
+import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
+import { createCardModel } from './card-model.js';
 
 const { OP, LAST } = OPS, ABC = ['A', 'B', 'C'];
 const T = {
   de: {
     title: 'Operation', sub: 'Fünf Runden, drei Trupps, am Ende die Schlacht um die Zitadelle.', mine: 'Deine Fraktion', foe: 'Gegner (Bot)', start: 'Operation starten', close: 'Verlassen', sure: 'Wirklich verlassen?', load: 'Karte wird aufgebaut …',
-    round: (n) => `Runde ${n} von 5`, final: 'Finale', plan: 'Planung', ready: 'Bereit', squad: 'Trupp', units: (n) => `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}`, goal: 'Ziel', none: 'kein Ziel', spot: 'Punkt auf der Karte', hold: 'Halten', go: 'Weiter', turn: 'Umlenken', turnHint: 'Klicke auf das neue Ziel.',
+    round: (n) => `Runde ${n} von 5`, final: 'Finale', plan: 'Planung', ready: 'Bereit', lab: 'Forschung', labHint: 'Forschung im Hauptgebäude: aus dem Budget, wirkt sofort und bis zum Ende', squad: 'Trupp', units: (n) => `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}`, goal: 'Ziel', none: 'kein Ziel', spot: 'Punkt auf der Karte', hold: 'Halten', go: 'Weiter', turn: 'Umlenken', turnHint: 'Klicke auf das neue Ziel.',
     from: 'Start', base: 'Basis', tier: (r) => `ab Runde ${r}`, strikes: (n) => `Taktikschläge: ${n}`, strikeHint: 'Klicke auf das Ziel des Schlags.', turns: (n) => `Umlenken: noch ${n}×`,
     gifts: 'Diese Runde', nextGifts: 'Nächste Runde', free: 'niemand', holder: 'Gehalten von', hold3: (s) => `${s} s allein halten`, both: 'Halten bringt Boni', hintMove: 'Klick: Ziel', hintBuy: 'Karte: kaufen', hintSell: 'Rechtsklick: zurück', nothing: 'nichts', reserves: 'Reserven fürs Finale', next: 'Zur Planung', again: 'Neue Operation', menu: 'Zum Hauptmenü',
     won: 'Runde gewonnen', lost: 'Runde verloren', draw: 'Keiner hat die Runde gewonnen', wonS: 'Du bekommst eine Reserve fürs Finale.', lostS: 'Der Gegner bekommt eine Reserve fürs Finale.', drawS: 'Niemand bekommt eine Reserve.', held: 'Ziel gehalten', left: 'Überlebende', you: 'Du', enemy: 'Gegner',
@@ -28,7 +30,7 @@ const T = {
   },
   en: {
     title: 'Operation', sub: 'Five rounds, three squads, and at the end the battle for the citadel.', mine: 'Your faction', foe: 'Opponent (bot)', start: 'Start operation', close: 'Leave', sure: 'Really leave?', load: 'Building the map …',
-    round: (n) => `Round ${n} of 5`, final: 'Final battle', plan: 'Planning', ready: 'Ready', squad: 'Squad', units: (n) => `${n} ${n === 1 ? 'unit' : 'units'}`, goal: 'Goal', none: 'no goal', spot: 'Point on the map', hold: 'Hold', go: 'Go on', turn: 'Redirect', turnHint: 'Click the new goal.',
+    round: (n) => `Round ${n} of 5`, final: 'Final battle', plan: 'Planning', ready: 'Ready', lab: 'Research', labHint: 'Research in the head quarters: paid from the budget, at work at once and to the end', squad: 'Squad', units: (n) => `${n} ${n === 1 ? 'unit' : 'units'}`, goal: 'Goal', none: 'no goal', spot: 'Point on the map', hold: 'Hold', go: 'Go on', turn: 'Redirect', turnHint: 'Click the new goal.',
     from: 'Start', base: 'Base', tier: (r) => `from round ${r}`, strikes: (n) => `Tactical strikes: ${n}`, strikeHint: 'Click the target of the strike.', turns: (n) => `Redirects left: ${n}`,
     gifts: 'This round', nextGifts: 'Next round', free: 'nobody', holder: 'Held by', hold3: (s) => `hold alone for ${s} s`, both: 'Holding brings bonuses', hintMove: 'Click: goal', hintBuy: 'Card: buy', hintSell: 'Right click: back', nothing: 'nothing', reserves: 'Reserves for the final battle', next: 'To the planning', again: 'New operation', menu: 'To the main menu',
     won: 'Round won', lost: 'Round lost', draw: 'Nobody won the round', wonS: 'You get a reserve for the final battle.', lostS: 'The opponent gets a reserve for the final battle.', drawS: 'Nobody gets a reserve.', held: 'Goal held', left: 'Survivors', you: 'You', enemy: 'Opponent',
@@ -104,7 +106,7 @@ export function openOperation(lang, done) {
     $('.op-sq').innerHTML = S.map((s, i) => `<div class="op-s" data-sq="${i}" aria-current="${i === sq}"><div class="op-sn"><button type="button" data-sq="${i}" aria-label="${t.squad} ${ABC[i]}: ${t.units(squads[i].length)}"><b>${ABC[i]}</b></button><span class="op-comp">${composition(squads[i])}</span></div><p class="op-goalrow" title="${t.goal}">${icon('flag')}${goalPic(s.to)}<b>${goalName(s.to)}</b></p>${plan && g.depots.length ? `<p class="op-from">${icon('spawn')}${[null, ...g.depots].map((d, j) => `<button type="button" data-from="${d ?? ''}" data-sq="${i}" aria-pressed="${(s.from ?? null) === d}">${d ? place('depot') + (g.depots.length > 1 ? ' ' + j : '') : t.base}</button>`).join('')}</p>` : ''}${fight ? `<p class="op-from"><button type="button" data-hold="${i}" aria-pressed="${s.hold}">${s.hold ? '▶ ' + t.go : '■ ' + t.hold}</button><button type="button" data-turn="${i}" ${M.turns[0] > 0 ? '' : 'disabled'} aria-pressed="${tool?.turn === i}">${t.turn}</button></p>` : ''}</div>`).join('') + (fight ? `<p class="op-t">${t.turns(M.turns[0])}</p>` : '');
     if (plan) {
       const cnt = (k) => M.bought.filter((q) => q.team === 0 && q.squad === sq && q.k === k).length;
-      $('.op-foot').innerHTML = `<div class="op-m"><b>${num(M.money[0])} $</b><span>${t.squad} ${ABC[sq]}</span></div><div class="op-cards">${OPS.opCards(facs[0]).map((k) => { const sale = OPS.onSale(k, M.round), p = OPS.priceFor(M, 0, k), c = cnt(k); return `<button type="button" class="op-c" data-card="${k}" ${sale ? '' : 'disabled'} data-poor="${p > M.money[0]}" title="${plain(k)} · Tier ${TIER[k]}"><i style="background-image:url(/img/card/${k}.webp)"></i><em>${'I'.repeat(TIER[k] < 4 ? TIER[k] : 0) || 'IV'}</em><span>${plain(k)}</span><small>${sale ? short(p) : t.tier(OP.tier.findIndex((v) => v >= TIER[k]) + 1)}</small>${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>${btn('ready', t.ready, 'op-hot')}`;
+      $('.op-foot').innerHTML = `<div class="op-m"><b>${num(M.money[0])} $</b><span>${t.squad} ${ABC[sq]}</span><button type="button" class="op-lab-b" data-act="lab" title="${t.labHint}">${icon('flask')}${t.lab}</button></div><div class="op-cards">${OPS.opCards(facs[0]).map((k) => { const sale = OPS.onSale(k, M.round), p = OPS.priceFor(M, 0, k), c = cnt(k); return `<button type="button" class="op-c" data-card="${k}" ${sale ? '' : 'disabled'} data-poor="${p > M.money[0]}" title="${plain(k)} · Tier ${TIER[k]}"><i style="background-image:url(/img/card/${k}.webp)"></i><em>${'I'.repeat(TIER[k] < 4 ? TIER[k] : 0) || 'IV'}</em><span>${plain(k)}</span><small>${sale ? short(p) : t.tier(OP.tier.findIndex((v) => v >= TIER[k]) + 1)}</small>${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>${btn('ready', t.ready, 'op-hot')}`;
     } else if (fight) $('.op-foot').innerHTML = `<div class="op-m"><b>${num(M.money[0])} $</b><span>${t.strikes(M.strikes[0])}</span></div><div class="op-cards">${OPS.OP_TACS.map((k) => { const p = OPS.strikePrice(M, 0, k); return `<button type="button" class="op-c" data-tac="${k}" ${M.strikes[0] > 0 ? '' : 'disabled'} data-poor="${p > M.money[0]}" aria-pressed="${tool?.strike === k}"><i style="background-image:url(/img/card/${k}.webp)"></i><span>${plain(k)}</span><small>${short(p)}</small></button>`; }).join('')}</div>`;
     else $('.op-foot').hidden = true;
     // the right side: what helps in this round, and while it runs what the next one will bring
@@ -128,6 +130,24 @@ export function openOperation(lang, done) {
     $('.op-box').innerHTML = `<h2 style="color:var(--c${w ?? 'n'})">${w === 0 ? t.win : w === 1 ? t.lose : t.even}</h2><p>${w === null ? '' : (w === 0 ? t.winS : t.loseS)[o.why] ?? ''}</p><table><tr><th></th><th>${t.you}</th><th>${t.enemy}</th></tr>${tr(t.held, (i) => num(M.hold[i]) + ' s')}${tr(t.bought, (i) => s[i].n)}${tr(t.left, (i) => s[i].alive)}${tr(t.kills, (i) => num(s[i].kills))}${tr(t.dmg, (i) => num(s[i].dmg))}</table><div class="op-go">${btn('again', t.again, 'op-hot')}${btn('close', t.menu)}</div>`;
   }
 
+  // ---- the head quarters: the research tree, as in Classic (op.js research: paid from the budget, at work at once) ----
+  const tree = document.createElement('div'); tree.className = 'um-rtree op-tree'; tree.hidden = true; tree.style.setProperty('--off', JSON.stringify(l === 'en' ? 'no effect here' : 'hier ohne Wirkung')); tree.innerHTML = '<div class="rv-win"></div>'; let treeOpen = '', treeUnit = '', treeKey = '', treeCM = null;
+  const hqAt = () => M.map.items.find((i) => i.a === 'hq' && i.team === 0);
+  const treeCtx = () => ({ open: treeOpen, unit: treeUnit, lang: l, faction: M.facs[0], research: M.res[0], study: {}, money: M.money[0], live: M.phase === 'plan', off: OPS.OP_NO_RESEARCH, why: (k) => OPS.researchWhy(M, 0, k), noBuild: true, instant: true, air: true, airLv: 3, factLv: 3, meth: true, sat: true, radar: [] });
+  function drawTree(force) {
+    if (tree.hidden) return; if (!M || M.phase !== 'plan') return closeTree(); const c = treeCtx(), key = JSON.stringify([c.open, c.unit, c.research, c.money]); if (!force && key === treeKey) return; treeKey = key;
+    const w = tree.firstChild, top = w.querySelector('.rv-body')?.scrollTop || 0; w.innerHTML = researchTree(c); const body = w.querySelector('.rv-body'); if (body) body.scrollTop = top; drawLines(w); if (w.querySelector('.rv-model')) mountModel(w, (treeCM ??= createCardModel())); else treeCM?.hide();
+  }
+  function openTree() { if (!M || M.phase !== 'plan') return; tool = null; popup(null); choose(null); treeOpen = treeUnit = ''; tree.hidden = false; drawTree(true); setTimeout(() => drawTree(true), 400); }
+  function closeTree() { tree.hidden = true; treeCM?.hide(); }
+  tree.addEventListener('click', (e) => {
+    e.stopPropagation(); if (e.target === tree) return closeTree(); const hit = e.target.closest('[data-act]'); if (!hit || !M) return; const a = researchClick(treeCtx(), hit.dataset.act); if (!a) return;
+    if (a.type === 'close') closeTree(); else if (a.type === 'open') { treeOpen = a.key; treeUnit = ''; drawTree(true); } else if (a.type === 'unit') { treeUnit = a.key; drawTree(true); } else { tell(OPS.research(M, 0, a.key)); sig = ''; drawTree(true); }
+    el.focus({ preventScroll: true });
+  });
+  for (const q of ['pointerdown', 'pointerup', 'wheel', 'contextmenu']) tree.addEventListener(q, (e) => { e.stopPropagation(); if (q === 'contextmenu') e.preventDefault(); });
+  el.append(tree);
+
   // ---- marks over the map ----
   let tags = [];
   function marks() {
@@ -136,6 +156,7 @@ export function openOperation(lang, done) {
     list.push({ x: g.x, y: g.y, z: 200, cls: 'op-goal', html: `<b>${g[l]}</b>`, to: 'goal' });
     M.keys.forEach((k, i) => list.push({ x: k.to.x, y: k.to.y, z: 120, cls: 'op-key' + (k.fac ? ' op-fav' : ''), key: i, html: `<i class="op-pen"></i><span class="op-card">${bpic(k.key)}<span class="op-chips">${chips(OPS.giftOf(k, facs[0]))}</span>${k.fac ? icon('star', 'op-star') : ''}</span>` }));
     ABC.forEach((a, i) => list.push({ squad: i, z: 90, cls: 'op-tag', html: `<b>${a}</b>` })); if (M.gifts[0].radio && fog && M.phase === 'plan') ABC.forEach((a, i) => S[1][i].to && list.push({ x: S[1][i].to.x + 130 * (i - 1), y: S[1][i].to.y, z: 20, cls: 'op-foe', html: `<b>◎ ${a}</b>` }));
+    const hq = M.phase === 'plan' && hqAt(); if (hq) list.push({ x: hq.x, y: hq.y, z: 200, cls: 'op-lab', html: `<button type="button" data-oplab title="${t.lab}">${icon('flask')}<b>${t.lab}</b><i>${Object.keys(M.res[0]).length || ''}</i></button>`, to: 'lab' });
     $('.op-marks').innerHTML = list.map((m, i) => `<div class="${m.cls}" data-m="${i}">${m.html}</div>`).join(''); tags = list.map((m, i) => ({ ...m, o: $('.op-marks').children[i], at: '' }));
   }
   const mid = (i) => { const u = OPS.alive(M, 0, i); if (!u.length) return null; let best = null, bd = Infinity; const mx = u.reduce((a, q) => a + q.x, 0) / u.length, my = u.reduce((a, q) => a + q.y, 0) / u.length; for (const q of u) { const d = Math.hypot(q.x - mx, q.y - my); if (d < bd) { bd = d; best = q; } } return best; };
@@ -185,7 +206,7 @@ export function openOperation(lang, done) {
     SHOW.duel.running = M.phase === 'fight' && !paused; SHOW.duel.speed = speed;
     if (phase !== M.phase) { phase = M.phase; tool = null; popup(null); if (phase === 'result') result(); else if (phase === 'over') over(); else $('.op-box').hidden = true; }
     const waves = M.log.filter((e) => e.k === 'wave'); if (waves.length > wavesSeen) { wavesSeen = waves.length; say(waves.at(-1).team ? t.eWave : t.wave); }
-    veil(now); panels(); hud(); overlay();
+    veil(now); panels(); hud(); overlay(); drawTree();
   }
   const next = () => { OPS.nextPlan(M); };
 
@@ -197,12 +218,12 @@ export function openOperation(lang, done) {
   }
   const close = () => { alive = false; clearTimeout(noteT); unitStats(null); removeEventListener('keyup', up); if (M) { SHOW.stop(); delete view.grab; document.body.classList.remove('stage'); requestAnimationFrame(() => requestAnimationFrame(() => { SHOW.scene = null; scene?.dispose(); })); } el.remove(); done?.(); };
   const leave = (b) => { if (!M || M.phase === 'over' || b.dataset.sure) return close(); b.dataset.sure = 1; const was = b.textContent; b.textContent = t.sure; setTimeout(() => { delete b.dataset.sure; b.textContent = was; }, 3000); };
-  const again = () => { SHOW.stop(); unitStats(null); popup(null); M = null; sig = ''; for (const q of ['.op-top', '.op-sq', '.op-info', '.op-foot', '.op-run']) $(q).hidden = true; $('.op-marks').innerHTML = $('.op-svg').innerHTML = ''; tags = []; choice(); };
+  const again = () => { closeTree(); SHOW.stop(); unitStats(null); popup(null); M = null; sig = ''; for (const q of ['.op-top', '.op-sq', '.op-info', '.op-foot', '.op-run']) $(q).hidden = true; $('.op-marks').innerHTML = $('.op-svg').innerHTML = ''; tags = []; choice(); };
   el.addEventListener('click', (e) => {
-    const m = e.target.closest('[data-m]'); if (m && M) { const q = tags[+m.dataset.m]; if (tool?.strike) { const p = scene.at(e.clientX, e.clientY); if (p) clickMap(p); } else if (q.key !== undefined) target(M.keys[q.key].to); else if (q.squad !== undefined) pickSquad(q.squad); else if (q.to === 'goal') target(OPS.targetAt(M, q.x, q.y)); return; }
+    const m = e.target.closest('[data-m]'); if (m && M) { const q = tags[+m.dataset.m]; if (tool?.strike) { const p = scene.at(e.clientX, e.clientY); if (p) clickMap(p); } else if (q.to === 'lab') openTree(); else if (q.key !== undefined) target(M.keys[q.key].to); else if (q.squad !== undefined) pickSquad(q.squad); else if (q.to === 'goal') target(OPS.targetAt(M, q.x, q.y)); return; }
     const go = e.target.closest('[data-go]'); if (go && M) { const k = M.keys.find((q) => q.id === go.dataset.go); follow = null; if (M.phase !== 'result') lookAt(k.to.x, k.to.y, 3200); return; }
     const b = e.target.closest('button'); if (!b) { const card = e.target.closest('.op-s'); if (card && M) pickSquad(+card.dataset.sq); return; } const d = b.dataset;
-    if (d.act === 'close') leave(b); else if (d.act === 'start') start(); else if (d.act === 'ready') OPS.begin(M); else if (d.act === 'next') next(); else if (d.act === 'again') again(); else if (d.act === 'pause') paused = !paused;
+    if (d.act === 'close') leave(b); else if (d.act === 'start') start(); else if (d.act === 'lab') return openTree(); else if (d.act === 'ready') OPS.begin(M); else if (d.act === 'next') next(); else if (d.act === 'again') again(); else if (d.act === 'pause') paused = !paused;
     else if (d.fac) { facs[+d.side] = d.fac; choice(); } else if (d.speed) speed = +d.speed;
     else if (d.hold) OPS.setHold(M, 0, +d.hold, !M.b.op.squads[0][+d.hold].hold); else if (d.turn) { sq = +d.turn; tool = tool?.turn === sq ? null : { turn: sq }; if (tool) say(t.turnHint); }
     else if (d.from !== undefined) OPS.setFrom(M, 0, +d.sq, d.from || null); else if (d.sq !== undefined) pickSquad(+d.sq);
@@ -213,7 +234,7 @@ export function openOperation(lang, done) {
   el.addEventListener('keydown', (e) => {
     e.stopPropagation(); const k = e.key.toLowerCase(); if (!M || e.ctrlKey || e.metaKey || e.altKey) return;
     if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
-    else if (k >= '1' && k <= '3') pickSquad(+k - 1); else if (k === 'escape') { tool = null; if (SHOW.duel.sel != null) choose(null); } else if (k === 'h' && M.phase === 'fight') OPS.setHold(M, 0, sq, !M.b.op.squads[0][sq].hold); else if (k === ' ' && M.phase === 'fight') { e.preventDefault(); paused = !paused; }
+    else if (k >= '1' && k <= '3') pickSquad(+k - 1); else if (k === 'escape') { if (!tree.hidden) return closeTree(); tool = null; if (SHOW.duel.sel != null) choose(null); } else if (k === 'h' && M.phase === 'fight') OPS.setHold(M, 0, sq, !M.b.op.squads[0][sq].hold); else if (k === ' ' && M.phase === 'fight') { e.preventDefault(); paused = !paused; }
   });
   const up = (e) => keys.delete(e.key.toLowerCase()); addEventListener('keyup', up);
 
@@ -231,6 +252,7 @@ export function openOperation(lang, done) {
     const d = down; cam = down = null; delete view.grab; if (!d || d.far || d.b !== 0 || !M) return;
     const u = !tool && SHOW.pick?.(d.x, d.y); if (u) { choose(u.id === SHOW.duel.sel ? null : u); if (u.team === 0 && u.sq !== undefined) sq = u.sq; return; } // a unit: its values, as in Classic
     if (!tool && SHOW.duel.sel != null) return choose(null); // the first click beside it only closes them
+    const hq = M.phase === 'plan' && !tool && d.p && hqAt(); if (hq && Math.hypot(d.p[0] - hq.x, d.p[1] - hq.y) < 420) return openTree(); // the building itself opens its window too
     if (d.p) clickMap(d.p);
   });
   el.addEventListener('pointercancel', () => { cam = down = null; delete view.grab; });

@@ -7,7 +7,7 @@ import { cleanMap } from '../public/map-data.js';
 import { operationMap, keySpots, GOALS, OP_W, startOf } from '../public/op-map.js';
 import { ASSETS } from '../public/map-assets.js';
 import { wayLength } from '../public/op-path.js';
-import { OP, LAST, GIFTS, FREE, opCards, onSale, newMatch, alive, buy, sell, setFrom, order, setHold, begin, stepMatch, nextPlan, targetAt, autoPlan, goalOfRound, strike } from '../public/op.js';
+import { OP, LAST, GIFTS, FREE, opCards, onSale, newMatch, alive, buy, sell, setFrom, order, setHold, begin, stepMatch, nextPlan, targetAt, autoPlan, goalOfRound, strike, research, researchWhy, priceFor, OP_NO_RESEARCH } from '../public/op.js';
 
 const run = (M, secs) => { for (let i = 0; i < secs * 60 && M.phase === 'fight'; i++) stepMatch(M, []); };
 const own = (M, id, team) => { M.b.hz.own[M.keys.findIndex((k) => k.id === id)] = team; };
@@ -77,6 +77,25 @@ describe('the round', () => {
   it('nobody comes: no winner, no reserve', () => {
     const M = newMatch(['aegis', 'krasny'], { bots: [] }); begin(M); run(M, 160); expect(M.phase).toBe('result'); expect(M.result.winner).toBe(null); expect(M.wins).toEqual([0, 0]);
   });
+});
+
+describe('research in the head quarters', () => {
+  it('is paid from the budget, only while planning, and keeps to the tree', () => {
+    const M = newMatch(['aegis', 'krasny'], { bots: [] }); const had = M.money[0];
+    expect(research(M, 0, 'javblock')).toBe('req'); expect(research(M, 0, 'napalm')).toBe('faction'); expect(research(M, 0, 'fabrik')).toBe('off');
+    expect(research(M, 0, 'combat')).toBe(null); expect(M.money[0]).toBe(had - 250000); expect(M.b.research[0].combat).toBe(true); expect(M.b.research[1].combat).toBeUndefined(); expect(research(M, 0, 'combat')).toBe('built');
+    guards(M); begin(M); expect(research(M, 0, 'lazarett')).toBe('phase'); run(M, OP.secs[0] + 5); nextPlan(M); expect(M.res[0].combat).toBe(true);
+  }, 60000);
+  it('a precondition without effect counts as met, the other top of a fork stays shut', () => {
+    const M = newMatch(['aegis', 'krasny'], { bots: [] }); M.money[0] = 1e7; expect(OP_NO_RESEARCH.has('liefer')).toBe(true);
+    expect(research(M, 0, 'stahl')).toBe(null); expect(researchWhy(M, 0, 'luftkampf')).toBe('req'); research(M, 0, 'combat'); research(M, 0, 'javblock'); expect(researchWhy(M, 0, 'luftkampf')).toBe('fork');
+  }, 60000);
+  it('reaches the men: health, three recruits to a card, cheaper cards', () => {
+    const M = newMatch(['krasny', 'freedom'], { bots: [] }); M.money.fill(1e7);
+    research(M, 0, 'wehr'); const n = alive(M, 0).length; buy(M, 0, 0, 'rek'); expect(alive(M, 0).length).toBe(n + 3);
+    const was = priceFor(M, 1, 'gue'); research(M, 1, 'recruit'); expect(priceFor(M, 1, 'gue')).toBeLessThan(was);
+    buy(M, 1, 0, 'gue'); research(M, 1, 'schule'); research(M, 1, 'kav'); expect(research(M, 1, 'volk')).toBe(null); const u = alive(M, 1, 0)[0], hp = u.mh; begin(M); run(M, 1); expect(u.mh).toBeGreaterThan(hp);
+  }, 60000);
 });
 
 it('a whole match of the computer against itself comes to an end, with fog until the last round', () => {

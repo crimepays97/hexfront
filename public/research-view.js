@@ -15,9 +15,9 @@ import { BRANCHES, MAX_STUDY, NEEDS_BUILD, bonusHtml, plainBonus, buildBlock, no
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
 const T = {
-  de: { bld: { head: 'Gebäude', fact: (n) => `Fahrzeugfabrik Stufe ${n}`, airf: (n) => `Flugplatz Stufe ${n}`, meth: () => 'Drogenlabor', sat: () => 'Satellitenstation' }, title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz Stufe 3 fehlt (Gebäude-Menü)', noSat: 'Satellitenstation fehlt (Gebäude-Menü)', wait: 'Schon zwei Forschungen laufen', forkTitle: 'Entscheidung', forkSub: 'Nur EINE dieser beiden Forschungen ist möglich. Wer eine erforscht, sperrt die andere für immer.', forkOr: 'ODER', forkNeeds: 'Voraussetzung', branchHint: 'Von oben nach unten erforschen: jede Stufe baut auf der vorigen auf.', allHint: 'Für alle Fraktionen', tierSub: ['Grundlagen', 'Aufbauend', 'Spitze'], legend: { ready: 'bereit', done: 'erforscht', locked: 'noch gesperrt' }, noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Fahrzeugfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Fahrzeugfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe I', 'Stufe II'], // the two upper rows count as one tier, the decision below as the second (Bene 23.12.2026)
+  de: { off: 'hier ohne Wirkung', bld: { head: 'Gebäude', fact: (n) => `Fahrzeugfabrik Stufe ${n}`, airf: (n) => `Flugplatz Stufe ${n}`, meth: () => 'Drogenlabor', sat: () => 'Satellitenstation' }, title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz Stufe 3 fehlt (Gebäude-Menü)', noSat: 'Satellitenstation fehlt (Gebäude-Menü)', wait: 'Schon zwei Forschungen laufen', forkTitle: 'Entscheidung', forkSub: 'Nur EINE dieser beiden Forschungen ist möglich. Wer eine erforscht, sperrt die andere für immer.', forkOr: 'ODER', forkNeeds: 'Voraussetzung', branchHint: 'Von oben nach unten erforschen: jede Stufe baut auf der vorigen auf.', allHint: 'Für alle Fraktionen', tierSub: ['Grundlagen', 'Aufbauend', 'Spitze'], legend: { ready: 'bereit', done: 'erforscht', locked: 'noch gesperrt' }, noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Fahrzeugfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Fahrzeugfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe I', 'Stufe II'], // the two upper rows count as one tier, the decision below as the second (Bene 23.12.2026)
     radio: 'Funkaufklärung: Taktiken des Gegners', none: 'noch nichts bekannt', cd: 's Abklingzeit', ready: 'bereit', used: 'verbraucht', tact: { strike: 'Luftschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atombombe' } },
-  en: { bld: { head: 'Building', fact: (n) => `Vehicle factory level ${n}`, airf: (n) => `Airfield level ${n}`, meth: () => 'Drug lab', sat: () => 'Satellite station' }, title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield level 3 missing (building menu)', noSat: 'Satellite station missing (building menu)', wait: 'Two researches are already running', forkTitle: 'Decision', forkSub: 'Only ONE of these two researches is possible. Researching one locks the other for good.', forkOr: 'OR', forkNeeds: 'Requires', branchHint: 'Research from top to bottom: every tier builds on the one before.', allHint: 'For every faction', tierSub: ['Basics', 'Advanced', 'Top'], legend: { ready: 'ready', done: 'researched', locked: 'still locked' }, noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Vehicle factory level ${n} needed (building menu)` : 'Vehicle factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier I', 'Tier II'],
+  en: { off: 'no effect here', bld: { head: 'Building', fact: (n) => `Vehicle factory level ${n}`, airf: (n) => `Airfield level ${n}`, meth: () => 'Drug lab', sat: () => 'Satellite station' }, title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield level 3 missing (building menu)', noSat: 'Satellite station missing (building menu)', wait: 'Two researches are already running', forkTitle: 'Decision', forkSub: 'Only ONE of these two researches is possible. Researching one locks the other for good.', forkOr: 'OR', forkNeeds: 'Requires', branchHint: 'Research from top to bottom: every tier builds on the one before.', allHint: 'For every faction', tierSub: ['Basics', 'Advanced', 'Top'], legend: { ready: 'ready', done: 'researched', locked: 'still locked' }, noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Vehicle factory level ${n} needed (building menu)` : 'Vehicle factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier I', 'Tier II'],
     radio: 'Signals intelligence: enemy tactics', none: 'nothing known yet', cd: 's cooldown', ready: 'ready', used: 'used up', tact: { strike: 'Air strike', emp: 'EMP', gunship: 'Gunship', nuke: 'Nuke' } },
 };
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
@@ -94,7 +94,8 @@ function symbolHtml(nd, ctx, t, st, note) {
 export function nodeState(nd, ctx) {
   if (ctx.research?.[nd.k]) return 'done';
   if (ctx.study?.[nd.k] !== undefined) return 'busy';
-  const why = researchBlock(nd.k, ctx.faction, ctx.research, ctx.study);
+  if (ctx.off?.has(nd.k)) return 'off'; // the mode Operation: changes nothing there (op.js)
+  const why = ctx.why ? ctx.why(nd.k) : researchBlock(nd.k, ctx.faction, ctx.research, ctx.study);
   if (why) return why;
   if (ctx.study && Object.keys(ctx.study).length >= MAX_STUDY) return 'wait'; // two at a time (Bene 23.12.2026)
   const bb = buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }); // the vehicle factory / the airfield must stand
@@ -103,20 +104,22 @@ export function nodeState(nd, ctx) {
   return 'ready';
 }
 
+const met = (ctx, k) => !!(ctx.research?.[k] || ctx.off?.has(k));
+
 function nodeHtml(nd, ctx, t) {
   const l = ctx.lang === 'de' ? 0 : 1, st = nodeState(nd, ctx), cost = researchCost(nd.k, ctx.faction), secs = researchTime(nd.k, ctx.faction) / 60;
   const left = ctx.study?.[nd.k], pct = left !== undefined ? Math.round(100 * (1 - left / (secs * 60))) : 0;
   const other = nd.fork ? forkOther(nd.k, ctx.faction) : null;
-  const note = st === 'req' ? `${t.req}: ${nd.req.filter((k) => !ctx.research?.[k]).map((k) => nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k).join(', ')}` : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'poor' ? t.poor : st === 'wait' ? t.wait : '';
+  const note = st === 'off' ? t.off : st === 'req' ? `${t.req}: ${nd.req.filter((k) => !met(ctx, k)).map((k) => nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k).join(', ')}` : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'poor' ? t.poor : st === 'wait' ? t.wait : '';
   const sym = SYMBOL_CARDS[nd.k] ? symbolHtml(nd, ctx, t, st, note) : null;
-  const bk = buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 }); // which building the research needs at all ('' none); met: it stands in a match (the main menu has no match: no mark)
+  const bk = ctx.noBuild ? '' : buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 }); // which building the research needs at all ('' none); met: it stands in a match (the main menu has no match: no mark)
   const bm = bk && (!ctx.live ? '' : buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }) ? 'no' : 'ok');
   const bi = bk ? `<i class="${bm === 'ok' ? 'ok' : ''}">${bm === 'ok' ? '✓ ' : bm === 'no' ? '○ ' : ''}${esc(t.bld[bk](NEEDS_BUILD[nd.k][1]))}</i>` : '';
   return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}${sym ? ' rv-symc' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : ''} data-act="open:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}" ${sym ? `aria-label="${esc(sym.label)}"` : `title="${esc(nd.wh[l])}"`}>` +
     `${nd.fork ? `<span class="rv-tier"><em>${t.tier[nd.t - 1]}</em></span>` : ''}` +
     `<b>${esc(nd.nm[l])}</b>${sym ? sym.card : `<span class="rv-what">${bonusHtml(nd.wh[l])}</span>`}` +
     (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`) +
-    (nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.forkNeeds}:</small>${nd.req.length ? nd.req.map((k) => `<i class="${ctx.research?.[k] ? 'ok' : ''}">${ctx.research?.[k] ? '✓' : '○'} ${esc(nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k)}</i>`).join('') : `<i class="ok">–</i>`}${bi}</span>` : '') +
+    (nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.forkNeeds}:</small>${nd.req.length ? nd.req.map((k) => `<i class="${met(ctx, k) ? 'ok' : ''}">${met(ctx, k) ? '✓' : '○'} ${esc(nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k)}</i>`).join('') : `<i class="ok">–</i>`}${bi}</span>` : '') +
     (bk && !nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.bld.head}:</small>${bi}</span>` : '') +
     (sym ? sym.more : note && !(nd.fork && st === 'req') ? `<small class="rv-note">${esc(note)}</small>` : '') + `</button>`;
 }
@@ -124,10 +127,10 @@ function nodeHtml(nd, ctx, t) {
 /** The detail view of the open research (ctx.open), placed over its column or, for the decision, over the two cards. */
 function openHtml(nd, ctx, t, brs, style, cls) {
   const l = ctx.lang === 'de' ? 0 : 1, st = nodeState(nd, ctx), all = nodesOf(ctx.faction), name = (k) => all.find((o) => o.k === k)?.nm[l] ?? k;
-  const other = nd.fork ? forkOther(nd.k, ctx.faction) : null, bk = buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 });
-  const needs = nd.req.map((k) => [!!ctx.research?.[k], name(k)]);
+  const other = nd.fork ? forkOther(nd.k, ctx.faction) : null, bk = ctx.noBuild ? '' : buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 });
+  const needs = nd.req.map((k) => [met(ctx, k), name(k)]);
   if (bk) needs.push([!buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }), t.bld[bk](NEEDS_BUILD[nd.k][1])]);
-  const note = st === 'req' || st === 'air' || st === 'fact' || st === 'airf' || st === 'meth' || st === 'sat' ? '' : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'poor' ? t.poor : st === 'wait' ? t.wait : '';
+  const note = st === 'req' || st === 'air' || st === 'fact' || st === 'airf' || st === 'meth' || st === 'sat' ? '' : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'poor' ? t.poor : st === 'wait' ? t.wait : st === 'off' ? t.off : '';
   const br = brs.find(([id]) => id === nd.br);
   return detailHtml(nd, ctx, { st, note, needs, opens: all.filter((o) => !o.hide && o.req.includes(nd.k)).map((o) => o.nm[l]), locks: other && st !== 'fork' && st !== 'done' ? other.nm[l] : '',
     cost: money(researchCost(nd.k, ctx.faction), ctx.lang), secs: researchTime(nd.k, ctx.faction) / 60, left: ctx.study?.[nd.k], tier: t.tier[nd.t - 1], branch: nd.fork ? t.forkTitle : br ? br[l + 1] : '', style, cls });

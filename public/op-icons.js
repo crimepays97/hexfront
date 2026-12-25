@@ -17,6 +17,7 @@ const PATHS = {
   undo: '<path d="M9 7H15a5 5 0 0 1 0 10H8"/><path d="M9 3.5 5.5 7 9 10.5"/>',
   cross: '<path d="M4 9h16M4 15h16M9 4v16M15 4v16"/>',
   box: '<path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/>',
+  flask: '<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3M7.5 15h9"/>',
   star: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6-4.5-4.1 6-.7z"/>',
 };
 export const icon = (n, cls = '') => `<svg viewBox="0 0 24 24" class="op-i ${cls}" aria-hidden="true">${PATHS[n]}</svg>`;

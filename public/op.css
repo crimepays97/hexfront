@@ -165,3 +165,14 @@ body.stage:has(#op) #units{visibility:hidden}
 #op .op-favline svg:last-child{width:26px;height:26px}
 body:has(#op) #unitbox{z-index:96}
 #op .op-info .op-gcs:has(>:nth-child(3)){grid-template-columns:1fr 1fr;gap:5px}
+/* the head quarters: its research (the tree of Classic, research-view.css) and the mark over the building */
+#op .op-tree{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(4,8,12,.62)}
+#op .op-tree .rv-win button{border-radius:revert-layer}
+#op .op-marks>.op-lab{background:none;border:0;padding:0;z-index:3}
+#op .op-lab button{display:flex;align-items:center;gap:6px;background:rgba(14,13,11,.88);border-color:#ffcc55;color:#ffe3a0;font-size:14px}
+#op .op-lab i{font-style:normal;background:#ffcc55;color:#1b1406;border-radius:8px;padding:0 6px;font-size:11px;font-weight:700}
+#op .op-lab i:empty{display:none}
+.op-tree .rv-off{position:relative;filter:grayscale(1)}
+.op-tree .rv-off>*{opacity:.3}
+.op-tree .rv-off::after{content:var(--off);position:absolute;right:8px;bottom:8px;font-size:11px;color:#cfc8ba;letter-spacing:.04em}
+#op .op-lab-b{display:flex;align-items:center;gap:5px;margin-top:6px;padding:4px 9px;font-size:13px}

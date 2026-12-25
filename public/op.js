@@ -4,6 +4,7 @@ import { rtStep, spawnOf } from './rt.js';
 import { REK, WIKI_CARDS, TIER, unitOpen, unitPrice, cardPrice } from './rt-cards.js';
 import { gunner } from './duel-sim.js';
 import { simUnit, BODY } from './sim.js';
+import { nodesOf, researchCost } from './research-tree.js';
 import { taker } from './houses.js';
 import { mapFight, mapStrike, canStand } from './map-data.js';
 import { operationMap, keySpots, startOf, GOALS, groundCost } from './op-map.js';
@@ -17,6 +18,23 @@ export const opCards = (fac) => WIKI_CARDS.filter((k) => unitOpen(k, fac) && !NO
 /** Is a card on sale in this round? Free units (GIFTS) do not ask. */
 export const onSale = (k, round) => (TIER[k] ?? 1) <= OP.tier[round];
 export const OP_TACS = ['strike', 'emp', 'gunship'];
+/** Researches that change nothing here (they live from chips, oil, houses, scrap or tunnels); as a precondition they count as met. The hidden radio research needs a satellite station. */
+export const OP_NO_RESEARCH = new Set(['fabrik', 'liefer', 'schmier', 'erpresserring', 'konto', 'fracht', 'gazprom', 'opec', 'stuetz', 'junta', 'recycling']);
+/** Why a research cannot be had by this side: '' (it can, money aside), 'req', 'fork' or 'off'. */
+export function researchWhy(M, team, key) {
+  const all = nodesOf(M.facs[team]).filter((n) => !n.hide), nd = all.find((n) => n.k === key), have = M.res[team];
+  if (!nd) return 'faction'; if (OP_NO_RESEARCH.has(key)) return 'off';
+  if (nd.req.some((k) => !have[k] && !OP_NO_RESEARCH.has(k))) return 'req';
+  return nd.fork && all.some((o) => o.fork === nd.fork && o.k !== key && have[o.k]) ? 'fork' : '';
+}
+/** The head quarters, while planning: paid from the budget of the round, at the usual price, at work at once and to the end of the operation. Returns null, or why not. */
+export function research(M, team, key) {
+  if (M.phase !== 'plan') return 'phase'; if (M.res[team][key]) return 'built'; const why = researchWhy(M, team, key); if (why) return why;
+  const p = researchCost(key, M.facs[team]); if (M.money[team] < p) return 'money';
+  M.money[team] -= p; M.res[team][key] = true; M.b.research = M.b.research.map((r, i) => (i === team ? { ...r, [key]: true } : r)); return null;
+}
+/** Where the men of a recruit card stand: three with the conscription decree. */
+const spread = (M, team, k) => (k !== 'rek' ? [[0, 0]] : M.res[team].wehr ? REK.offWehr : REK.off);
 const vehicle = (k) => spawnOf(k).t !== 'sol';
 /** The free units: a vehicle (factory), a tank (foundry), men (inn). */
 export const FREE = {
@@ -44,7 +62,7 @@ export function newMatch(facs, { seed = 1, bots = [1] } = {}) {
   b.hz = { boss: [null, null], inside: [null, null], ids: keys.map((k) => k.mem.reduce((a, i) => (size(i) > size(a) ? i : a))), mem: keys.map((k) => k.mem), bb: keys.map((k) => k.bb), need: keys.map((k) => k.secs), own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
   const fast = new Set(keys.flatMap((k) => k.mem)); b.city.forEach((c) => { if (fast.has(c.id) || map.items[c.item]?.a === 'citadel') c.mh = c.hp = Infinity; }); // what is fought for cannot fall
   b.op = { squads: [0, 1].map(() => Array.from({ length: OP.squads }, () => ({ to: null, hold: false, from: null }))), ways: new Map(), grids: [], made: -1, cost: groundCost(map) };
-  const M = { f, b, map, facs, keys, bots, rng: mull(seed * 7919 + 17), round: -1, phase: 'plan', left: 0, hold: [0, 0], inZone: [0, 0], money: [0, 0], wins: [0, 0], log: [], bought: [], turns: [0, 0], strikes: [0, 0], gifts: [{}, {}], waves: [[], []], over: null, buyN: 0, rings: {} };
+  const M = { f, b, map, facs, keys, bots, rng: mull(seed * 7919 + 17), round: -1, phase: 'plan', left: 0, hold: [0, 0], inZone: [0, 0], money: [0, 0], res: [{}, {}], wins: [0, 0], log: [], bought: [], turns: [0, 0], strikes: [0, 0], gifts: [{}, {}], waves: [[], []], over: null, buyN: 0, rings: {} };
   f.step = (d, ev) => stepMatch(M, ev); f.tac = facs.map((fac) => ({ left: Object.fromEntries([...opCards(fac), ...OP_TACS].map((k) => [k, 1])), used: {} })); // what may appear: game.js loads its sounds
   openPlan(M);
   return M;
@@ -82,14 +100,14 @@ function freeAt(M, k, team, at, taken = []) {
 }
 /** Puts the unit(s) of a card on the field and returns them. */
 function put(M, team, squad, k) {
-  const b = M.b, at = freeAt(M, k, team, placeOf(M, team, squad)), offs = k === 'rek' ? REK.off : [[0, 0]], fwd = team ? -1 : 1;
-  return offs.map(([ox, oy]) => { const u = simUnit(b, { id: b.nid++, ...spawnOf(k), team, x: at.x + fwd * ox, y: at.y + oy }, M.rng() * 0.5); u.card = k; u.sq = squad; u.hid = true; u.ang = u.a = team ? Math.PI : 0; b.units.push(u); M.f.men.push({ u, side: team, k, cost: unitPrice(k, M.facs[team], {}) / offs.length, s: null }); return u; });
+  const b = M.b, at = freeAt(M, k, team, placeOf(M, team, squad)), offs = spread(M, team, k), fwd = team ? -1 : 1;
+  return offs.map(([ox, oy]) => { const u = simUnit(b, { id: b.nid++, ...spawnOf(k), team, x: at.x + fwd * ox, y: at.y + oy }, M.rng() * 0.5); u.card = k; u.sq = squad; u.hid = true; u.ang = u.a = team ? Math.PI : 0; b.units.push(u); M.f.men.push({ u, side: team, k, cost: unitPrice(k, M.facs[team], M.res[team]) / offs.length, s: null }); return u; });
 }
-export const priceFor = (M, team, k) => Math.round((unitPrice(k, M.facs[team], {}) * (vehicle(k) ? 1 - M.gifts[team].off : 1)) / 1000) * 1000;
+export const priceFor = (M, team, k) => Math.round((unitPrice(k, M.facs[team], M.res[team]) * (vehicle(k) ? 1 - M.gifts[team].off : 1)) / 1000) * 1000;
 /** Buys one card for a squad. Returns null, or why not. */
 export function buy(M, team, squad, k) {
   if (M.phase !== 'plan') return 'phase'; if (!opCards(M.facs[team]).includes(k)) return 'faction'; if (!onSale(k, M.round)) return 'tier';
-  const p = priceFor(M, team, k); if (M.money[team] < p) return 'money'; if (alive(M, team).length + (k === 'rek' ? 3 : 1) > OP.cap) return 'cap';
+  const p = priceFor(M, team, k); if (M.money[team] < p) return 'money'; if (alive(M, team).length + spread(M, team, k).length > OP.cap) return 'cap';
   M.money[team] -= p; M.bought.push({ team, squad, k, paid: p, us: put(M, team, squad, k) }); M.buyN++; return null;
 }
 /** Takes back the last one of this card bought for the squad in this round, for the full price. */
@@ -101,7 +119,7 @@ export function sell(M, team, squad, k) {
 export function setFrom(M, team, squad, id) {
   if (M.phase !== 'plan' || (id && !M.gifts[team].depots.includes(id))) return 'bad'; M.b.op.squads[team][squad].from = id;
   const mine = M.bought.filter((q) => q.team === team && q.squad === squad), all = new Set(mine.flatMap((q) => q.us)); M.b.units = M.b.units.filter((u) => !all.has(u));
-  for (const q of mine) { const at = freeAt(M, q.k, team, placeOf(M, team, squad)), offs = q.k === 'rek' ? REK.off : [[0, 0]]; q.us.forEach((u, i) => { u.x = at.x + (team ? -1 : 1) * offs[i][0]; u.y = at.y + offs[i][1]; M.b.units.push(u); }); }
+  for (const q of mine) { const at = freeAt(M, q.k, team, placeOf(M, team, squad)), offs = spread(M, team, q.k); q.us.forEach((u, i) => { u.x = at.x + (team ? -1 : 1) * (offs[i]?.[0] ?? 0); u.y = at.y + (offs[i]?.[1] ?? 0); M.b.units.push(u); }); }
   return null;
 }
 /** What lies at a point of the map as a goal for a squad: a key building, the goal of the round, or just the place. */
@@ -180,6 +198,7 @@ function botPlan(M, team) {
   // the first squad goes for the goal, the third for a building, the second for one of both; its favourite is worth most, a far one less
   const wish = M.keys.map((k, i) => ({ k, v: own(i) ? -1 : (k.fac === M.facs[team] ? 3 : k.fac ? 0.6 : 1) * (0.6 + M.rng() * 0.8) - Math.abs(k.to.x - startOf(team, 1).x) / 9000 })).sort((a, c) => c.v - a.v);
   sq[0].to = goal; sq[1].to = !last && M.rng() < 0.45 ? wish[1].k.to : goal; sq[2].to = last ? goal : wish[0].k.to;
+  if (M.round > 0 && !last) { const open = nodesOf(M.facs[team]).filter((n) => !n.hide && !M.res[team][n.k] && !researchWhy(M, team, n.k) && researchCost(n.k, M.facs[team]) <= M.money[team] * 0.3); if (open.length) research(M, team, open[Math.floor(M.rng() * open.length)].k); } // one research a round, if it costs no more than a third
   for (const [i, k] of basket(M, team, M.money[team] - keep).entries()) buy(M, team, [0, 0, 1, 1, 2][i % 5], k);
 }
 function botFight(M, team) {
