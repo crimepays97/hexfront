@@ -176,3 +176,4 @@ body:has(#op) #unitbox{z-index:96}
 .op-tree .rv-off>*{opacity:.3}
 .op-tree .rv-off::after{content:var(--off);position:absolute;right:8px;bottom:8px;font-size:11px;color:#cfc8ba;letter-spacing:.04em}
 #op .op-lab-b{display:flex;align-items:center;gap:5px;margin-top:6px;padding:4px 9px;font-size:13px}
+#op .op-foot [data-act=skip]{flex:none;max-width:104px;padding:10px 8px;font-size:14px}
