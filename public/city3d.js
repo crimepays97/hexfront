@@ -3,6 +3,7 @@
 // SCALE as in desert-barracks.js: a soldier is 35 kit units tall, a storey 58, a door 42; 1 kit unit = Q field units.
 import * as THREE from 'three';
 import { fallHouse, standHouse, fallDust } from './house-fall.js';
+import { createHeaps, createShards } from './house-bake.js';
 import { f2w, mat } from './models3d.js';
 import { terrainH } from './terrain.js';
 import { WS } from './models3d.js';
@@ -589,6 +590,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     hb.position.copy(f2w(c.x, c.y)); root.add(hb); // the wind material: washing, awnings and cloths on the houses sway
     items.push({ c, hb, rb: null });
   }
+  const heaps = createHeaps(root, P, items, rubble), shards = createShards(root);
   // flags: every house carries a mark of who holds it (docs/packages/haeuser-flaggen.md): a flag on a pole, a hanging banner or a striped awning on the roof, a fallen house a flag on its heap.
   // The cloth is grey while nobody holds the house (Ben 17.12.2026: clearly not taken yet) and takes the colour of the side that took it (what the viewer last saw of it, fog).
   const FM = { none: new THREE.MeshLambertMaterial({ color: 0x7d7d7d, side: THREE.DoubleSide }), grey2: new THREE.MeshLambertMaterial({ color: 0xa9a9a9, side: THREE.DoubleSide }), cream: new THREE.MeshLambertMaterial({ color: 0xe6dcc0, side: THREE.DoubleSide }), own: new THREE.MeshLambertMaterial({ color: 0x5aa9ff, side: THREE.DoubleSide }), foe: new THREE.MeshLambertMaterial({ color: 0xff6f66, side: THREE.DoubleSide }), wood: new THREE.MeshLambertMaterial({ color: 0x4a3a2a }) };
@@ -749,7 +751,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       const { hz, know, me } = lastFlags;
       hz.ids.forEach((_, k) => {
         const o = know === 0 || know === 1 ? hz.kn[know][k] : hz.own[k]; if (o < 0) return;
-        for (const i of hz.mem[k]) { const it = items[i]; if (!it) continue; const t = o === me ? 0 : 1; if (it.hb) out.push([it.hb, t]); if (it.rb) out.push([it.rb, t]); }
+        for (const i of hz.mem[k]) { const it = items[i]; if (!it) continue; const t = o === me ? 0 : 1; if (it.hb) out.push([it.hb, t]); if (it.gone && !it.rb) { heaps.show(i, 0); root.add((it.rb = heaps.single(i, WM))); } if (it.rb) out.push([it.rb, t]); }
       });
       return out;
     },
@@ -800,27 +802,28 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       virt.updateMatrixWorld(true); drawBoxes(); drawCloths(), drawStripes();
     },
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
-    update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
+    update(tick, onDust, nukes) { // nukes: b.nukes, the houses in reach of a bomb are made ready for their fall; onDust(house, strength 0..1): called while a falling house throws up dust
       PL.tickWind(); // the one wind of the picture: palms, grass, cloth, flags, smoke (picture only, the browser's clock)
       if (smoke) smoke.update(PL.WIND.t.value, (i) => !fires[i].c.dead); // a fallen house smokes no more
+      heaps.frame(); shards.frame(tick, nukes, items);
       for (let id = 0; id < items.length; id++) {
         const it = items[id], c = it.c;
         if (o.made && c.stall) continue; // water, main buildings and low walls of a built map: there is nothing here to bend
         if (c.bk && !it.pl) { const pk = makeWorldKit(S); plates(pk, c, P, storey); it.pl = new THREE.Mesh(pk.done(), WM); it.pl.castShadow = it.pl.receiveShadow = true; it.hb.add(it.pl); }
         if (it.pl) it.pl.visible = !!c.bk;
         depotMesh(it, c, id);
-        if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
-        if (!it.rb) { const k = makeWorldKit(S); rubble(k, c, P); it.rb = new THREE.Mesh(k.done(), WM); it.rb.castShadow = it.rb.receiveShadow = true; it.rb.position.copy(it.hb.position); root.add(it.rb); }
+        if (!c.dead) { it.hb.visible = true; if (it.rb) { root.remove(it.rb); it.rb = null; } heaps.show(id, 0); it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
         const age = Math.max(0, (tick - c.dieTick) / 60);
+        if (c.wv !== undefined && !it.gone && !PERF.on && shards.play(it, c, age)) { it.hb.visible = false; const q = Math.min(1, Math.max(0, (age - 0.35) / 0.9)); heaps.show(id, q * q * (3 - 2 * q)); continue; } // cut into pieces beforehand (house-bake.js)
         if (c.wv !== undefined && !it.gone && !PERF.on && age < 0.95) { // the blast wave: the whole house is pushed over and flattened. Only its placing moves: a hundred at once, storey by storey, held the picture up for seconds
           const q = age / 0.95, e = q * q * (3 - 2 * q), lean = 0.6 * Math.sin(Math.min(1, q * 1.4) * 1.5708);
           it.hb.visible = true; it.hb.scale.set(1 + 0.15 * e, 1 - 0.9 * e, 1 + 0.15 * e); it.hb.rotation.set(Math.sin(c.wv) * lean, 0, -Math.cos(c.wv) * lean);
-          it.rb.visible = q > 0.45; it.rb.scale.set(1, Math.max(0.05, (q - 0.45) / 0.55), 1); continue;
+          heaps.show(id, Math.max(0, (q - 0.45) / 0.55)); continue;
         }
         if (c.wv !== undefined) it.gone = true;
         // the fall itself: storey by storey from the top, see house-fall.js (the former squash of the whole house is gone)
-        if (it.gone || PERF.on || !fallHouse(it, age, c, storey * S)) { it.gone = true; it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
-        it.hb.visible = true;
+        if (it.gone || PERF.on || !fallHouse(it, age, c, storey * S)) { it.gone = true; it.hb.visible = false; if (!it.rb) heaps.show(id, 1); continue; }
+        it.hb.visible = true; heaps.show(id, it.heap ?? 0);
         if (onDust) { const d = fallDust(it, age); if (d > 0) onDust(c, d); }
       }
     },
@@ -834,6 +837,6 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }
       for (const id in want) if (!flat.has(+id)) flat.set(+id, flatten(+id));
     },
-    dispose() { if (o.made) for (const it of items) root.remove(it.hb); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },
+    dispose() { if (o.made) for (const it of items) root.remove(it.hb); shards.dispose(); heaps.dispose(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },
   };
 }

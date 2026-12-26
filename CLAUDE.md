@@ -1397,3 +1397,14 @@ Karte `spw`, nur im neuen Classic (`ALT_CARDS` in `rt-cards.js`), für drei Frak
 - `RT.altWorkerCost` 20.000 für jede Fraktion, jeder weitere weiter 2,5 % teurer; die anderen Modi behalten 40.000 (`workerPrice(n, fac, alt)`). Lohn bei Nunca Voltar dort 200 $/s (vorher 400, `RT.altWorkerPay`), wie bei Terra Magnum. Höchstzahl und Verkauf (70 %) unverändert. La Familia hat weiter keine Arbeiter.
 
 - **Karten der Leiste im Fenster (Bene 26.12.2026, nur neuer Classic):** Überfahren einer Karte (Einheiten, Arbeiter, Befestigungen, Gebäude, Taktik) zeigt ihre Angaben im Einheitenfenster (Modell oder Kartenbild, Werte aus `cardTip`/`buildTip`, XP-Stufe, Forschungen), das Fenster über der Leiste (`#cardtip`) erscheint dort nicht (`cardView` in `game.js` und `unit-stats.js`). Eine neue Zeile im Kartenfenster erscheint von selbst.
+
+## Startkapital 100.000 $ im neuen Classic (Bene 26.12.2026)
+
+- `RT.altStart` 100.000 (vorher 50.000) für jede Fraktion; die anderen Modi behalten 250.000.
+
+## Atombombe: Schutt und Einsturz vorberechnet, RAM neben den FPS (Bene 26.12.2026, V699; gilt vor V582 „kippen als Ganzes“)
+
+- `house-bake.js`: Schutt = acht Vorlagen, beim Laden gebaut, gesammelt gezeichnet. Einsturz = Bruchstücke, die während der Sirene in kleinen Portionen geschnitten werden (16 Häuser je Zeichnung) und deren Flug die Grafikkarte aus dem Tick rechnet (`fallNow`, eine Stelle für Bild und Schatten); danach wird der Speicher frei. Nur Darstellung. Ist ein Haus nicht rechtzeitig fertig, kippt es wie vorher. Einstürze ohne Bombe bleiben Geschoss für Geschoss (`house-fall.js`).
+- Gemessen im neuen Classic (alt gegen neu, je Bild während der Welle): 41 auf 25 ms. Größter Rest ist die Wegsuche, die bei jedem Hausfall neu rechnet (Vorschlag offen: erst nach der Welle).
+- FPS-Zeile zeigt den Speicher der Seite (`ramText` in `game.js`, nur Chrome, Edge, Opera; ohne Grafikspeicher).
+- Von der KI gewählt: Größe und Flug der Bruchstücke, Zahl der Schutt-Vorlagen.

@@ -3,7 +3,7 @@
 // drops onto the one below, then that one, down to the ground (pancake collapse). Every storey slides a little sideways
 // and bulges as it is crushed; before it goes, the whole house jolts. The rubble heap of city3d.js grows underneath and
 // takes over at the end. Everything is a function of (age, house id): both browsers show the same fall.
-//   fallHouse(it, age, c, storey)  it = { hb, rb } of city3d.js, age = seconds since the fall began, c = the house (c.id),
+//   fallHouse(it, age, c, storey)  it = { hb, heap } of city3d.js, age = seconds since the fall began, c = the house (c.id),
 //                                  storey = height of one storey in world units; returns false when the fall is over
 //   standHouse(it)                 gives a house its untouched shape back (a battle that is replayed from the start)
 //   fallSecs(it)                   how long the fall of this house takes
@@ -68,7 +68,7 @@ export function fallHouse(it, age, c, storey) {
   const last = ease((age - (total - SETTLE)) / SETTLE);
   if (it.y0 === undefined) it.y0 = it.hb.position.y;
   it.hb.position.y = it.y0 - last * h * FLAT * 1.2;
-  if (it.rb) { const r = ease((age - JOLT - (n - 1) * STEP * 0.6) / (DROP + SETTLE)); it.rb.visible = r > 0.02; it.rb.scale.set(1, Math.max(0.02, r), 1); }
+  const r = ease((age - JOLT - (n - 1) * STEP * 0.6) / (DROP + SETTLE)); it.heap = r > 0.02 ? r : 0; // the height of the heap, drawn by house-bake.js
   return true;
 }
 

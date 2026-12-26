@@ -101,5 +101,5 @@ describe("Classic Alternativ: cards and bot", () => {
       for (let i = 0; i < 8; i++) { /* 40 s: the easy bot of Krasny Vektor has the money for its first squad after about 25 s */ for (const a of botPlan(b, 1, () => 0.4, lv, memo)) { expect(a.type).not.toBe("queue"); expect(rtValid(a)).toBe(true); const e = rtApply(b, 1, a); if (a.type === "deploy") { expect(e).toBeNull(); got++; } } run(b, 300); }
       expect(got, `${fac} ${lv}`).toBeGreaterThan(0); expect(fieldCount(b, 1)).toBeLessThanOrEqual(SQUAD.cap);
     }
-  });
+  }, 30_000); // sixteen matches: about 5 s alone
 });

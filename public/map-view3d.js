@@ -169,7 +169,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     }
     const flat = st.dc ?? {}, deco0 = st.city?.deco ?? [], gone = new Set(), name = (item, part) => (part === undefined ? item : item + ':' + part); for (const id in flat) gone.add(name(deco0[id]?.item, deco0[id]?.part)); for (const c of cells) if (c.dead) gone.add(c.item); for (const c of cells) if (!c.dead) gone.delete(c.item); // a market falls with its last stall
     if (gone.size !== flatN) { flatN = gone.size; for (const d of deco.values()) d.list.forEach((q, n) => matrix(d, n, gone.has(name(q[1], q[2])) ? SOFT_CRUSH : 1)); }
-    if (town) { town.sync(null); town.flags(st.hz, st.hk, st.ME, performance.now(), current); town.update(st.ctick || 0, st.puff); }
+    if (town) { town.sync(null); town.flags(st.hz, st.hk, st.ME, performance.now(), current); town.update(st.ctick || 0, st.puff, st.nukes); }
   }
   let flatN = 0, veil = null;
   function peace() { // the houses come back; those that fell are made anew
@@ -236,7 +236,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       G.marks.visible = !st.running; sky.position.copy(ctx.camera.position).setY(0); const d = ctx.dist(); fog.near = d * 1.6 + 25; fog.far = d * 6 + 260;
     },
     get town() { return town; },
-    /** A match on this map (render3d.js): attach once with { ZG }, then before each picture. st: { city, hz, hk, ME, dc, ctick, puff, dt }. */
+    /** A match on this map (render3d.js): attach once with { ZG }, then before each picture. st: { city, hz, hk, ME, dc, ctick, puff, dt, nukes }. */
     join(c) { ctx = c; c.ZG.add(root); dirty.add('land').add('items'); },
     leave() { if (!ctx) return; peace(); ctx.ZG.remove(root); ctx = null; },
     match(st, now) {

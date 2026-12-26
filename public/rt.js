@@ -39,7 +39,7 @@ export const RT = {
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
   start: 250_000,
-  altStart: 50_000, // Classic Alternativ, where the cards cost a tenth (Bene 26.12.2026)
+  altStart: 100_000, // the new "Classic" (Bene 26.12.2026, before 50.000)
   altIncome: { aegis: 1000, krasny: 500, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026)
   altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 10 }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (250 $ per oil); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
   altWorkerCost: 20_000, // the first worker in the new "Classic", every faction (Bene 26.12.2026); the other modes keep workerCost

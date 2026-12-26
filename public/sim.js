@@ -326,7 +326,7 @@ function nukeStep(b, ev) {
     const since = b.tick - s.tick - Math.round(NUKE.delay / DT);
     if (since > 0) nukeWave(b, s, since, ev);
     if (since < 0 || since > Math.round(NUKE.secs / DT) || since % 15) continue;
-    if (since === 0) { ev.push({ k: "nukehit", x: s.x, y: s.y, team: s.team }); cityBlast(b, s.x, s.y, NUKE.r, NUKE.dmg, ev); }
+    if (since === 0) { ev.push({ k: "nukehit", x: s.x, y: s.y, team: s.team }); cityBlast(b, s.x, s.y, NUKE.r, NUKE.dmg, ev, true); }
     for (const o of b.units) {
       if (o.dead || o.home || len(o.x - s.x, o.y - s.y) > NUKE.r) continue;
       damage(b, o, since === 0 ? NUKE.dmg : o.mh * NUKE.hurt * 15 * DT, "nuke" + s.team, since !== 0);

@@ -543,7 +543,7 @@ export function createRenderer(cv) {
   let cityG = null, mapG = null; // mapG: the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
   // the town is built per theme as well: rebuilt when the theme changes
   const sameTown = (a, b) => a.length === b.length && a[0].x === b[0].x && a[0].y === b[0].y && a[a.length - 1].x === b[b.length - 1].x && a[a.length - 1].seed === b[b.length - 1].seed;
-  function syncCity(city, tick, PT, dt, dc, hz, hk, me) {
+  function syncCity(city, tick, PT, dt, dc, hz, hk, me, nukes) {
     const drawn = city?.$map, key = city && city.length && !drawn ? city : null, sk = MAP.id;
     if (mapG && mapG.map !== drawn) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
     if (drawn && !mapG) { mapG = { map: drawn, scene: createMapScene(() => drawn, { bare: true }) }; mapG.scene.join({ ZG }); }
@@ -557,8 +557,8 @@ export function createRenderer(cv) {
       const n = Math.min(6, Math.ceil(d * 150 * (dt || 0.016))), w = c.hw + 20, h = c.hh + 20;
       for (let i = 0; i < n && PT.length < 560; i++) { const an = Math.random() * 6.283, up = Math.random() < 0.4; PT.push({ x: c.x + Math.cos(an) * w * (up ? 0.5 : 1), y: c.y + Math.sin(an) * h * (up ? 0.5 : 1), vx: Math.cos(an) * (up ? 12 : 70 + Math.random() * 60), vy: Math.sin(an) * (up ? 12 : 70 + Math.random() * 60), h: up ? 30 + Math.random() * 60 : 6, vh: up ? 40 + Math.random() * 40 : 10 + Math.random() * 14, l: 1.6 + Math.random(), m: 2.6, s: 34 + Math.random() * 30, c: Math.random() < 0.5 ? '201,176,135' : '168,146,112' }); }
     });
-    if (cityG) cityG.update(tick || 0, puff);
-    if (mapG) mapG.scene.match({ city, hz, hk, ME: me, dc, ctick: tick, puff, dt }, performance.now());
+    if (cityG) cityG.update(tick || 0, puff, nukes);
+    if (mapG) mapG.scene.match({ city, hz, hk, ME: me, dc, ctick: tick, puff, dt, nukes }, performance.now());
   }
 
   // the big square of Classic Alternativ: a dashed line round it. White: nobody's, yellow: both sides on it, green: the own, red: the enemy's (red chosen by the AI)
@@ -1513,7 +1513,7 @@ export function createRenderer(cv) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       if (roomSt?.scene) roomSt.scene.frame({ ...st, running: roomSt.running }, now);
-      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncPlaza(st.plaza, st.ME); syncTracks(st.TR || [], now); stepLights(now);
+      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME, st.nukes); syncPlaza(st.plaza, st.ME); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR, st.ctick || 0); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); deaths.step(st.ctick || 0, PT, st.cue); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);

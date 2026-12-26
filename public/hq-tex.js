@@ -108,7 +108,7 @@ function wrap(m, attr) {
     sh.uniforms.tHqC = U.tHqC; sh.uniforms.tHqN = U.tHqN; sh.uniforms.uHqK = U.uHqK;
     if (!attr) sh.uniforms.uHqM = { value: m.userData.hqId };
     const inst = !!m.userData.hqInst; // a copy for parked units drawn by instancing (base-units.js): their turn has to reach the normal of the grain
-    sh.vertexShader = HEAD_V(attr) + (inst ? 'varying mat3 vHqI;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vHqP = position; vHqO = normal;${inst ? `\n #ifdef USE_INSTANCING\n vHqI = mat3(instanceMatrix);\n #else\n vHqI = mat3(1.0);\n #endif\n` : ''}${m.userData.hqFlat ? `
+    sh.vertexShader = HEAD_V(attr) + (inst ? '#define HQ_TURN\nvarying mat3 vHqI;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vHqP = position; vHqO = normal;${inst ? `\n #ifdef USE_INSTANCING\n vHqI = mat3(instanceMatrix);\n #else\n vHqI = mat3(1.0);\n #endif\n` : ''}${m.userData.hqFlat ? `
  #ifdef USE_INSTANCING
  vHqP = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) * ${FLAT_FINE.toFixed(1)}; // flags, banners, roof awnings: the weave has one size whatever the size of the cloth (FLAT_FINE)
  #endif
