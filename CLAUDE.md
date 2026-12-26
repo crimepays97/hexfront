@@ -1395,3 +1395,5 @@ Karte `spw`, nur im neuen Classic (`ALT_CARDS` in `rt-cards.js`), für drei Frak
 ## Arbeiter 20.000 $ im neuen Classic (Bene 26.12.2026; gilt dort vor V673)
 
 - `RT.altWorkerCost` 20.000 für jede Fraktion, jeder weitere weiter 2,5 % teurer; die anderen Modi behalten 40.000 (`workerPrice(n, fac, alt)`). Lohn bei Nunca Voltar dort 200 $/s (vorher 400, `RT.altWorkerPay`), wie bei Terra Magnum. Höchstzahl und Verkauf (70 %) unverändert. La Familia hat weiter keine Arbeiter.
+
+- **Karten der Leiste im Fenster (Bene 26.12.2026, nur neuer Classic):** Überfahren einer Karte (Einheiten, Arbeiter, Befestigungen, Gebäude, Taktik) zeigt ihre Angaben im Einheitenfenster (Modell oder Kartenbild, Werte aus `cardTip`/`buildTip`, XP-Stufe, Forschungen), das Fenster über der Leiste (`#cardtip`) erscheint dort nicht (`cardView` in `game.js` und `unit-stats.js`). Eine neue Zeile im Kartenfenster erscheint von selbst.

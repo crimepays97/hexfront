@@ -18,6 +18,29 @@ export const CAMERA_ICON = CAM;
 const rankRing = (r, t) => `<div class="ub-ring ub-lv" style="--deg:${r.next === null ? 360 : Math.round(360 * Math.min(1, r.xp / r.next))}deg" role="img" aria-label="${t.level} ${r.lv}"><b><i>${t.level}</i>${r.lv}</b></div>`;
 
 let rename = null;
+/** A card of the order bar under the mouse (new Classic): the model or its picture, the numbers of the card as a grid, below what it does, its XP level and what is researched for it. */
+function cardView(info) {
+  const d = document.createElement('div'); d.innerHTML = info.html;
+  const L = info.lang === 'de' ? 'de' : 'en', t = T[L];
+  fill(parts.head, `<div class="ub-name">${d.querySelector('.ct-name')?.innerHTML ?? ''}</div>`);
+  fill(parts.stats, `<div class="ub-grid">${[...d.querySelectorAll('.ct-row')].map((r) => { if (!r.dataset.i || r.dataset.i === 'splash' || (r.querySelector('b')?.textContent.length ?? 0) > 9) r.classList.add('wide'); return r.outerHTML; }).join('')}</div>`);
+  fill(parts.boosts, [...d.querySelectorAll('.ct-desc,.ct-note')].map((e) => e.outerHTML).join('') + info.once + info.level +
+    (info.boosts?.length ? `<h4>${t.boosts}</h4><ul>${info.boosts.map((b) => `<li${b.left !== undefined ? ' class="run"' : ''}><b>${esc(b.name)}${b.left !== undefined ? `<i>${t.runs} ${b.left} s</i>` : ''}</b>${b.lines.map((x) => `<span>${esc(x)}</span>`).join('')}</li>`).join('')}</ul>` : ''));
+  for (const k of ['time', 'actions']) fill(parts[k], '');
+  parts.model.parentElement.title = '';
+  if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
+  showModel(info.model);
+  if (!info.model) parts.model.style.backgroundImage = `url(${sceneUrl(info.card, info.faction)})`;
+}
+/** The turning 3D preview in the window; nothing when the thing has no model. */
+function showModel(m) {
+  const want = m ? `${m.key}|${m.fac ?? ''}|${m.level}|${m.foe}` : '';
+  if (!want && model) model.canvas.hidden = true;
+  if (want === shown) { if (want && model) model.canvas.hidden = false; return; }
+  shown = want;
+  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
+  else if (model) model.canvas.hidden = true;
+}
 const PIC = { mgx: 'mg', tux: 'tun' }; // no card of their own: the picture of the nearest one
 /** Several chosen units (the new Classic): a tile per type with its picture, how many, and the health they have left together. */
 function groupView({ group, faction, lang }) {
@@ -45,7 +68,9 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
     parts = Object.fromEntries(['head', 'model', 'time', 'stats', 'boosts', 'actions'].map((k) => [k, box.querySelector('.ub-' + k)]));
     box.addEventListener('click', (e) => { if (e.target.closest?.('.ub-view')) onFocus?.(); if (e.target.closest?.('[data-ren]')) rename?.(e.target.closest('.ub-name')); if (e.target.closest?.('[data-leave]') && onLeave && razeId != null) onLeave(razeId); const tk = e.target.closest?.('[data-truck]'); if (tk && onTruck && razeId != null) onTruck(razeId, tk.dataset.truck === 'setup'); if (e.target.closest?.('[data-boss]') && onBoss) onBoss(); if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
   }
-  box.classList.toggle('empty', !!info.empty); box.classList.toggle('multi', !!info.group);
+  box.classList.toggle('empty', !!info.empty); box.classList.toggle('multi', !!info.group); box.classList.toggle('card', !!info.card);
+  if (parts.model.style.backgroundImage) parts.model.style.backgroundImage = '';
+  if (info.card) { cardView(info); return; }
   if (info.group) { groupView(info); return; }
   if (info.empty) { // only the frame
     for (const k of ['head', 'time', 'stats', 'boosts', 'actions']) fill(parts[k], '');
@@ -70,11 +95,6 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
     (info.up?.gain ? `<div class="ub-rows">${info.up.gain.map(([k, a, b]) => `<div><span>${k === 'd' ? t.shot : t.range}</span><b>${num(a)} → ${num(b)}</b></div>`).join('')}</div>` : '') +
     (info.raze !== undefined ? `<button type="button" class="ub-raze" data-raze="1">${t.raze} · +${num(info.raze)} $</button>` : ''));
   parts.model.parentElement.title = info.lang === 'de' ? 'Kamera auf die Einheit' : 'Centre the camera on the unit';
-  const m = info.model, want = m ? `${m.key}|${m.fac ?? ''}|${m.level}|${m.foe}` : '';
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
-  if (want !== shown) {
-    shown = want;
-    if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
-    else if (model) model.canvas.hidden = true;
-  }
+  showModel(info.model);
 }
