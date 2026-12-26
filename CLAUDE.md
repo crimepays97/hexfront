@@ -1415,3 +1415,4 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - **Anzeige:** Wappen hängen im `#scorebox` (commander-ui.js), damit sie mitwachsen. Aufgelevelt wird nur über den Pfeil auf der Einheitenkarte.
 - **Preise nur im neuen Classic:** immer `priceIn(key, alt)`, `fortUpCost(u, alt)` und `oilCostOf(faction, alt)` lesen, nie `cardPrice` oder `RT.oilCost` direkt.
 - **Speicher:** HQ-Materialien mit `hqForget` abmelden, wenn ein Modell weggeräumt wird; sonst hält hq-tex.js die ganze Stadt fest.
+- **Reste vom Laden (V701):** `tidy.js` stößt 4 s nach Kampfbeginn einmal je Match das Aufräumen des Browsers an (drei leere Blöcke zu 128 MB, sofort zurückgegeben). Zeigt die RAM-Anzeige viel, erst mit erzwungenem Aufräumen messen, dann nach Lecks suchen.
