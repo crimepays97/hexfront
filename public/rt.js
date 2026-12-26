@@ -2,7 +2,7 @@
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
-import { tacMode, tacOf, tacOk } from "./tactics.js";
+import { tacMode, tacOf, tacOk, TAC } from "./tactics.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { makePlaza, plazaStep } from "./plaza.js";
@@ -13,7 +13,7 @@ import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
-import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex } from "./wall.js";
+import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
@@ -758,9 +758,7 @@ function applyOne(b, team, a) {
     const man = wallIndex(b.units).men.get(w.id);
     if (man) return man === u ? null : "manned";
     if (b.pv) return null; // rtPreview shares the unit objects with the real match
-    leaveWall(u);
-    u.cov = w.id;
-    if (u.cp !== undefined) { u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; } // = campLeave in sim.js
+    manBlock(u, w);
     return null;
   }
   if (a?.type === "unman") { // and leaves it again
@@ -770,11 +768,18 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
-    if (!tacMode(a.mode) || !Array.isArray(a.ids)) return "bad";
+    if (!(tacMode(a.mode) || (b.alt && a.mode === TAC.POST)) || !Array.isArray(a.ids)) return "bad";
     const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && own(u) === team && tacOk(u));
     if (!hit.length) return "bad";
+    if (a.mode === TAC.POST) { // behind the nearest free blocks of sandbags or HESCO; who finds none goes on as before
+      const pairs = postPairs(b.units, hit);
+      if (!pairs.length) return hit.some((u) => u.cov !== undefined) ? null : "nopost";
+      if (!b.pv) for (const [u, w] of pairs) manBlock(u, w);
+      return null;
+    }
     if (b.pv) return null; // rtPreview shares the unit objects with the real match: writing u.tac here would change the real simulation
     for (const u of hit) {
+      if (u.cov !== undefined) leaveWall(u); // any other strategy takes him out of his position
       if (tacOf(u) === a.mode) continue;
       u.tac = a.mode; // 0 is written as 0 (no delete: the shape of the unit stays)
       if (u.tg !== undefined) u.tg = null;
@@ -786,7 +791,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "tacnext") { // mode of the next waves of this side (b.tacNext[team], missing = 0): every new unit that can have a mode gets it when it spawns
-    if (!tacMode(a.mode)) return "bad";
+    if (!(tacMode(a.mode) || (b.alt && a.mode === TAC.POST))) return "bad";
     b.tacNext = b.money.map((_, i) => i).map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
     return null;
   }
@@ -883,9 +888,10 @@ function putCard(b, team, key, x, y, ev, sum, wv) {
     u.born = b.tick;
     if (wv !== undefined) u.wv = wv;
     u.card = key;
-    if (b.tacNext?.[team] && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
+    if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
     b.units.push(u);
+    if (b.tacNext?.[team] === TAC.POST) for (const [q, w] of postPairs(b.units, [u])) manBlock(q, w); // straight to a free position, if there is one
     sum.n++; sum.p += tierPoints(u) || 1;
     ev.push({ k: "spawn", u });
   }
@@ -1271,8 +1277,8 @@ export function rtValid(a) {
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
-  if (a?.type === "tac") return tacMode(a.mode) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
-  if (a?.type === "tacnext") return tacMode(a.mode);
+  if (a?.type === "tac") return (tacMode(a.mode) || a.mode === TAC.POST) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "tacnext") return tacMode(a.mode) || a.mode === TAC.POST; // POST: rtApply takes it in the new "Classic" only
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
 }
@@ -1316,4 +1322,12 @@ export function rtSchedule(b, team, a, lead = LEAD) {
   const e = rtEntry(b.tick + lead, team, a);
   if (e) b.log.push(e);
   return e;
+}
+
+/** A soldier is told to go behind a block (action "man", strategy POST). */
+function manBlock(u, w) {
+  leaveWall(u);
+  u.cov = w.id;
+  if (u.tac) u.tac = 0;
+  if (u.cp !== undefined) { u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; } // = campLeave in sim.js
 }

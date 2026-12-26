@@ -5,7 +5,7 @@ const gearPts = (cx, cy, ro, ri, n) => { let s = ''; for (let i = 0; i < n; i++)
 
 export const GROUPS = [
   ['Pflicht: Geld und Ressourcen', ['money', 'oil', 'chip', 'scrap', 'shard', 'income', 'quicksell', 'houses', 'points']],
-  ['Zusatz: Strategie, Ansicht, Wellen', ['stance_neutral', 'stance_defence', 'stance_attack', 'view_normal', 'view_analysis', 'view_action', 'view_cinema', 'wave']],
+  ['Zusatz: Strategie, Ansicht, Wellen', ['stance_neutral', 'stance_defence', 'stance_attack', 'stance_post', 'view_normal', 'view_analysis', 'view_action', 'view_cinema', 'wave']],
   ['Zusatz: System', ['settings', 'sound', 'speed', 'pause', 'help']],
 ];
 export const LABEL = { money: 'Geld', oil: 'Öl', chip: 'Mikrochips', scrap: 'Schrott', shard: 'Scherben (Kartell)', income: 'Einkommen / s', quicksell: 'Schnellverkauf', houses: 'Häuser', points: 'Punkte', stance_neutral: 'Strategie Neutral', stance_defence: 'Strategie Verteidigung', stance_attack: 'Strategie Angriff', view_normal: 'Ansicht Normal', view_analysis: 'Ansicht Analyse', view_action: 'Ansicht Action', view_cinema: 'Ansicht Kino', wave: 'Wellen', settings: 'Einstellungen', sound: 'Ton', speed: 'Tempo', pause: 'Pause', help: 'Hilfe' };
@@ -21,7 +21,8 @@ export const ICONS = {
   houses: T('M5.500 11.500v9h13v-9L12 6.500z') + P('M3 13l9-6.500 9 6.500 M5.500 11.500v9h13v-9 M10 20.500v-4.500h4v4.500') + P('M12 6.500V2 M12 2h5l-1.500 1.700L17 5.400h-5'),
   points: T('M7 4h10v5a5 5 0 0 1-10 0z') + P('M7 4h10v5a5 5 0 0 1-10 0z M7 6H4v1.500a3 3 0 0 0 3 3 M17 6h3v1.500a3 3 0 0 1-3 3 M12 14v3.200 M8.500 20.500h7 M9.500 20.500l.5-3.300h4l.5 3.300'),
   stance_neutral: '<path d="M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z" fill="#f4f4f2" stroke="none"/>',
-  stance_defence: '<path d="M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6z" fill="#f2c230" stroke="#f2c230"/>',
+  stance_defence: '<path d="M12 2.500l10.500 9h-3v10h-5.200v-6h-4.600v6H4.500v-10h-3z" fill="#6fd08c" stroke="#6fd08c"/>',
+  stance_post: '<path d="M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6z" fill="#f2c230" stroke="#f2c230"/>',
   stance_attack: '<path d="M12 3l8 8.500H4z" fill="#ff4d42" stroke="#ff4d42"/><path d="M12 12l8 8.500H4z" fill="#ff4d42" stroke="#ff4d42"/>',
   view_normal: T('M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z') + P('M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z') + P('M12 9.500a2.500 2.500 0 1 0 .01 0'),
   view_analysis: T('M12 3l8 4.500v9L12 21l-8-4.500v-9z') + P('M12 3l8 4.500v9L12 21l-8-4.500v-9z M4 7.500l8 4.500 8-4.500 M12 12v9'),

@@ -6,14 +6,16 @@ import { sizable } from './winmgr.js';
 
 const W = 232, H = 103, K = 2; // CSS size of the drawing and the pixel ratio of the canvas
 let el = null, cv = null, g = null, last = 0, fogCv = null, fogAt0 = 0;
-let line = null, ctl = null, held = false; // the spawn line of "Classic": { x, l: [y1, y2] }, and who moves it
+let line = null, ctl = null, held = false, drawn = ''; // the spawn line of "Classic": { x, l: [y1, y2] }, and who moves it
 /** down(y, part), drag(y), up(): y in field units; part 1 and 2 an end, 3 the whole line. */
 export const setLineControl = (c) => { ctl = c; };
 const fieldY = (e) => ((e.offsetY / cv.clientHeight) * H - 4) / (H - 8) * FH;
+const GRIP_IN = 7; // the line stands a little further in than the field has it, so it is not stuck to the frame (Bene 26.12.2026)
+const lineMapX = (x) => mapX(x) + (x < FW / 2 ? GRIP_IN : -GRIP_IN);
 const mapX = (x) => (x / FW) * (W - 8) + 4, mapY = (y) => (y / FH) * (H - 8) + 4;
 /** What of the line a point of the map is: 0 nothing (only the strip along the own end counts). The ends take at most a third of the line each. */
 export function linePart(ux, uy, ln) {
-  if (!ln || Math.abs(ux - mapX(ln.x)) > 14) return 0;
+  if (!ln || Math.abs(ux - lineMapX(ln.x)) > 14) return 0;
   const a = mapY(ln.l[0]), b = mapY(ln.l[1]), end = Math.min(6, (b - a) / 3);
   if (uy < a + end) return uy > a - 7 ? 1 : 3;
   if (uy > b - end) return uy < b + 7 ? 2 : 3;
@@ -28,8 +30,8 @@ function grab() {
     e.preventDefault(); e.stopPropagation(); // no mouse events for the field below
     held = true; cv.setPointerCapture(e.pointerId); ctl.down(fieldY(e), k); cv.style.cursor = cursorOf(k);
   });
-  cv.addEventListener('pointermove', (e) => { if (held) { ctl.drag(fieldY(e)); last = 0; } else cv.style.cursor = cursorOf(partAt(e)); });
-  const drop = () => { if (held) { held = false; ctl.up(); last = 0; } };
+  cv.addEventListener('pointermove', (e) => { if (held) ctl.drag(fieldY(e)); else cv.style.cursor = cursorOf(partAt(e)); });
+  const drop = () => { if (held) { held = false; ctl.up(); } };
   cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
 }
 
@@ -57,7 +59,7 @@ export function drawMinimap(ctx) {
   const lb = el.querySelector('.lb'); const t = ctx.lang === 'de' ? 'ANSICHT' : 'VIEW'; if (lb && lb.textContent !== t) lb.textContent = t;
   line = show ? ctx.line : null; cv.style.pointerEvents = line ? 'auto' : 'none';
   if (!show) return;
-  const now = performance.now(); if (now - last < 180) return; last = now;
+  const now = performance.now(), key = line ? line.l.join() : ''; if (now - last < 180 && key === drawn) return; last = now; drawn = key; // a moved line is drawn at once, so dragging it is smooth
   const sx = (x) => (x / FW) * (W - 8) + 4, sy = (y) => (y / FH) * (H - 8) + 4;
   g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, W, H);
   // field
@@ -86,7 +88,7 @@ export function drawMinimap(ctx) {
   for (const u of L) if (u.team === me && !u.dead) dot(u, ctx.own, ctx.own);
   g.shadowBlur = 0;
   if (line) { // the spawn line: along it, with a short stroke at both ends
-    const x = sx(line.x), a = sy(line.l[0]), z = sy(line.l[1]);
+    const x = lineMapX(line.x), a = sy(line.l[0]), z = sy(line.l[1]);
     g.lineCap = 'round'; g.beginPath(); g.moveTo(x, a); g.lineTo(x, z); g.moveTo(x - 4, a); g.lineTo(x + 4, a); g.moveTo(x - 4, z); g.lineTo(x + 4, z);
     g.strokeStyle = '#000'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.stroke();
   }

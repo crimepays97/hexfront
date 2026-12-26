@@ -1,20 +1,20 @@
 // tactic-bar.js - operation of the tactic modes (docs/packages/taktik-modi.md, package B): selection logic, the small bar under the 20 s ticker,
 // the head symbols over own units. Pure functions first (tested in test/tactics-ui.test.ts), then DOM and canvas parts that game.js wires up.
-// Modes (tactics.js): 0 standard (key 1), 1 defence (key 2), 2 attack (key 3).
+// Modes (tactics.js): 0 standard (key 1), 1 town control (key 2), 2 attack (key 3), 3 man a position (key 4, new "Classic" only).
 import { tacOk, tacOf, TAC } from './tactics.js';
 import { TAC_PATHS, TAC_COLORS } from './tactic-icons.js';
 import { uiStance } from './ui-icons.js';
 import { sizable } from './winmgr.js';
 
-const KEY_MODE = { 1: TAC.STD, 2: TAC.DEF, 3: TAC.ATT };
-/** Mode of a key press (event.code like Digit2 / Numpad2): 0, 1, 2 or null for any other key. */
+const KEY_MODE = { 1: TAC.STD, 2: TAC.DEF, 3: TAC.ATT, 4: TAC.POST };
+/** Mode of a key press (event.code like Digit2 / Numpad2): 0 to 3 or null for any other key. */
 export function tacKeyMode(code) {
-  const m = /^(?:Digit|Numpad)([1-3])$/.exec(code || '');
+  const m = /^(?:Digit|Numpad)([1-4])$/.exec(code || '');
   return m ? KEY_MODE[m[1]] : null;
 }
 
 /** The mode a unit shows: a still unconfirmed click (pend: Map id -> {mode}) wins over the match state. */
-export const shownMode = (u, pend) => pend?.get(u.id)?.mode ?? tacOf(u);
+export const shownMode = (u, pend) => pend?.get(u.id)?.mode ?? (u.cov !== undefined ? TAC.POST : tacOf(u)); // behind a block = the fourth strategy
 
 /**
  * What the bar shows.
@@ -28,7 +28,8 @@ export function barState(units, selIds, team, tacNext, pend) {
   for (const u of units) {
     if (!selIds.has(u.id) || (u.own ?? u.team) !== team || !tacOk(u)) continue;
     ids.push(u.id);
-    counts[shownMode(u, pend)]++;
+    const m = shownMode(u, pend);
+    counts[m] = (counts[m] ?? 0) + 1;
   }
   if (!ids.length) return { kind: 'disabled', mode: null, n: selIds.size, counts, ids, mixed: false };
   const used = counts.filter((c) => c > 0).length;
@@ -76,13 +77,13 @@ export function prunePend(pend, units, now) {
   if (!pend.size) return;
   const byId = new Map();
   for (const u of units) byId.set(u.id, u);
-  for (const [id, p] of pend) { const u = byId.get(id); if (!u || tacOf(u) === p.mode || now - p.t > 3000) pend.delete(id); }
+  for (const [id, p] of pend) { const u = byId.get(id); if (!u || shownMode(u) === p.mode || now - p.t > 3000) pend.delete(id); }
 }
 
 // ---------- texts ----------
 const NAMES = {
-  de: [['Neutral', 'Kämpfen wie bisher: Häuser einnehmen, Gegner stellen.'], ['Verteidigung', 'Die Stadt halten: an der Stadtkante stehen, nicht vorrücken.'], ['Angriff', 'Durchbrechen: im Laufen schießen, nicht stehen bleiben, keine Häuser.']],
-  en: [['Neutral', 'Fight as before: take houses, engage the enemy.'], ['Defence', 'Hold the town: stand at the town edge, do not advance.'], ['Attack', 'Break through: shoot while moving, never stop, ignore houses.']],
+  de: [['Neutral', 'Kämpfen wie bisher: Häuser einnehmen, Gegner stellen.'], ['Stadtkontrolle', 'Die Stadt halten: an der Stadtkante stehen, nicht vorrücken.'], ['Angriff', 'Durchbrechen: im Laufen schießen, nicht stehen bleiben, keine Häuser.'], ['Defensivposition besetzen', 'Soldaten gehen in die nächste freie Sandsack- oder HESCO-Stellung. Wer keinen Platz findet, macht weiter wie bisher.']],
+  en: [['Neutral', 'Fight as before: take houses, engage the enemy.'], ['Town control', 'Hold the town: stand at the town edge, do not advance.'], ['Attack', 'Break through: shoot while moving, never stop, ignore houses.'], ['Man defences', 'Soldiers go behind the nearest free sandbag or HESCO block. Who finds no place goes on as before.']],
 };
 const HEAD = { de: { next: 'Strategie', sel: (n) => `Auswahl: ${n}`, off: 'keine Strategie möglich', key: 'Taste', strat: 'Strategie' }, en: { next: 'Strategy', sel: (n) => `Selection: ${n}`, off: 'no strategy possible', key: 'Key', strat: 'Strategy' } };
 const nextTip = { de: 'gilt für neue Einheiten ab dem nächsten Tick', en: 'applies to new units from the next tick' };
@@ -116,16 +117,16 @@ export function createTacBar({ lang = 'de', onPick }) {
     set lang(v) { const n = v === 'de' ? 'de' : 'en'; if (n !== L) { L = n; sig = ''; } },
     update(state, visible, anchor) {
       if (!visible) { if (!el.hidden) { el.hidden = true; tip.hidden = true; } return; }
-      const s = `${L}|${state.kind}|${state.mode}|${state.n}|${state.counts.join(',')}`;
+      const s = `${L}|${state.kind}|${state.mode}|${state.n}|${state.counts.join(',')}|${!!state.posts}`;
       if (s !== sig) {
         sig = s;
         el.dataset.kind = state.kind;
         el.classList.toggle('tb-dis', state.kind === 'disabled');
         const head = state.kind === 'next' ? HEAD[L].next : HEAD[L].sel(state.n) + (state.kind === 'disabled' ? ` · ${HEAD[L].off}` : '');
         el.setAttribute('aria-label', head);
-        el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + [0, 1, 2].map((m) => {
+        el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + (state.posts ? [0, 1, 2, 3] : [0, 1, 2]).map((m) => {
           const on = state.kind !== 'disabled' && state.mode === m, off = state.kind === 'disabled';
-          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${uiStance(m, 18)}${state.mixed ? `<b class="tb-n">${state.counts[m]}</b>` : ''}</button>`;
+          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${uiStance(m, 18)}${state.mixed ? `<b class="tb-n">${state.counts[m] ?? 0}</b>` : ''}</button>`;
         }).join('') + '</div>';
       }
       el.hidden = false;

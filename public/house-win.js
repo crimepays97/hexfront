@@ -23,6 +23,11 @@ const T = {
     depotNote: (n, v) => `Every smuggler takes up to ${n} shards at your line, carries them into the warehouse, walks back and collects $${v} per shard. One warehouse only. If the enemy takes the house or it collapses, the warehouse is gone.`,
     giveUpTip: (v) => `You get $${v} back. Shards still on the way return to your store.` },
 };
+/** The two bonus houses of the new "Classic" (plaza.js): [name, bonus, picture]. */
+const BOON_HOUSE = {
+  hospital: { pic: 'hospital', de: ['Krankenhaus', 'Wer es hält: +1 HP/s für alle Einheiten'], en: ['Hospital', 'Holder: +1 HP/s for all units'] },
+  bazaar: { pic: 'market', de: ['Basarhalle', 'Wer sie hält: alle Einheiten 10 % billiger'], en: ['Bazaar', 'Holder: all units cost 10 % less'] },
+};
 const ORDER = ['mor', 'mg', 'pak', 'bunker', 'pool', 'depot', 'undepot'];
 const OWN_ICON = ['bunker', 'pool', 'depot']; // no unit card behind them: an icon of their own
 const ROOF = ['mor', 'mg', 'pak'];
@@ -33,7 +38,9 @@ export function houseWindow(ctx) {
   if (!c || c.stall) return '';
   const k = complexOf(b, ctx.i), own = k < 0 ? -1 : b.hz.own[k], mine = own === ctx.team, has = upsOf(b, ctx.i);
   const pct = Math.max(0, Math.min(100, Math.round((100 * Math.max(0, c.hp)) / c.mh)));
-  const head = `<div class="yw-head"><b>${esc(t.house)} · ${esc(t.floors(c.fl))}</b><button type="button" data-act="close">×</button></div>`;
+  const q = b.plaza ? BOON_HOUSE[c.model] : null, [name, gift] = q ? q[ctx.lang === 'de' ? 'de' : 'en'] : [];
+  const head = `<div class="yw-head"><b>${q ? esc(name) : `${esc(t.house)} · ${esc(t.floors(c.fl))}`}</b><button type="button" data-act="close">×</button></div>` +
+    (q && !c.dead ? `<div class="hw-boon" style="background-image:url(/img/op/${q.pic}.webp)"><b>${esc(gift)}</b></div>` : '');
   const state = c.dead ? t.wreck : own < 0 ? t.free : mine ? t.mine : t.foe;
   const hp = `<div class="hw-hp${pct < 35 ? ' low' : ''}" role="img" aria-label="${esc(t.hp)} ${pct} %"><i style="width:${pct}%"></i></div><p class="hw-line"><span>${esc(t.hp)}</span><b>${num(Math.max(0, c.hp), ctx.lang)} / ${num(c.mh, ctx.lang)}</b></p><p class="hw-line"><span>${esc(state)}</span></p>`;
   const boss = !c.dead && k >= 0 && b.hz.boss?.[ctx.team]?.k === k && mine ? `<p class="hw-boss"><b>${esc(t.boss)}</b><span>${esc(bossBonusText(ctx.lang))}</span></p>` : '';

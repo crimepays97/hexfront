@@ -310,3 +310,47 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .sd-boon span{display:flex;align-items:center;gap:10px;height:100%;padding:0 12px}
 .sd-boon svg{width:22px;height:22px;fill:currentColor}
 .sd-boon b{font-size:17px;font-weight:600}
+
+/* the next supply crate of the new "Classic": its own card at the right edge (probe-ui.js dropPanel) */
+#dropCard{position:fixed;right:10px;top:52px;z-index:12;min-width:92px;box-sizing:border-box;pointer-events:auto;font:14px/18px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4;background:rgba(19,20,22,.86) center/cover no-repeat;border:1px solid rgba(255,255,255,.28);font-variant-numeric:tabular-nums}
+#dropCard[hidden]{display:none}
+#dropCard>span{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;white-space:nowrap}
+#dropCard b{font-weight:700}#dropCard i{font-style:normal}#dropCard em{display:inline-flex;align-items:center;gap:5px;font-style:normal;margin-left:auto}#dropCard .lm-u{display:none}
+#dropCard>i{display:block;height:3px}#dropCard u{display:block;height:100%;width:0;background:#e9eaec}
+#dropCard:not([data-pick=""]){width:210px;aspect-ratio:3/2;display:flex;flex-direction:column;justify-content:flex-end}
+#dropCard:not([data-pick=""])>span{background:rgba(19,20,22,.82)}
+#dropCard[data-who=me]{border-color:#6fb0ff}#dropCard[data-who=me] u{background:#6fb0ff}#dropCard[data-who=foe]{border-color:#ff7a6e}#dropCard[data-who=foe] u{background:#ff7a6e}
+#dropCard[data-who=both]{border-color:#6fb0ff #ff7a6e #ff7a6e #6fb0ff}
+@media (max-width:700px),(max-height:520px){#dropCard:not([data-pick=""]){width:128px}}
+#dropGot{position:fixed;left:50%;top:118px;z-index:14;width:280px;aspect-ratio:3/2;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;pointer-events:none;background:#131416 center/cover no-repeat;border:2px solid #6fb0ff;font:14px/18px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4;opacity:0;transform:translate(-50%,-10px);transition:opacity .25s,transform .25s}
+#dropGot.on{opacity:1;transform:translate(-50%,0)}#dropGot.foe{border-color:#ff7a6e}
+#dropGot>b{align-self:stretch;text-align:center;padding:5px 8px 0;font-size:17px;text-transform:uppercase;letter-spacing:.04em;background:rgba(19,20,22,.84);color:#6fb0ff}#dropGot.foe>b{color:#ff7a6e}
+#dropGot>span{align-self:stretch;display:flex;align-items:center;justify-content:center;gap:6px;padding:2px 8px 6px;background:rgba(19,20,22,.84)}#dropGot .lm-u{display:none}
+/* the bonus houses carry their picture like the played cards (Bene 26.12.2026) */
+.sd.sd-boon{aspect-ratio:3/2;height:auto}
+.sd.sd-boon[data-k=hosp]{background-image:url(/img/op/hospital.webp)}
+.sd.sd-boon[data-k=bazaar]{background-image:url(/img/op/market.webp)}
+.sd-boon span{position:absolute;left:0;right:0;bottom:4px;height:auto;gap:8px;padding:0 10px}
+body:has(#dropCard:not([hidden])) .sitdock.sd-foe{top:204px} /* below the card of the next crate */
+/* the window of the hospital and the bazaar: its picture with the bonus (house-win.js) */
+.hw-boon{display:flex;align-items:flex-end;width:100%;aspect-ratio:3/2;margin:4px 0;background:#131416 center/cover no-repeat}
+.hw-boon b{flex:1;padding:5px 8px;background:rgba(19,20,22,.82);color:#f2f3f4;font-weight:600;font-size:13px;line-height:16px}
+/* the new "Classic" (Bene 26.12.2026): a small score box. The match clock stands where the cup was; the 20 s ticker is a thin white line without
+   its seconds, fixed right under the bar of the houses. */
+#scorebox#scorebox.sc-alt{gap:2px;padding:2px 8px 4px;min-width:min(500px,calc(100vw - 360px))}
+#scorebox#scorebox.sc-alt .sc-nm{font-size:13px}
+#scorebox#scorebox.sc-alt .sc-nm .fac,#scorebox#scorebox.sc-alt .sc-nm .fac .fc-logo{width:20px;height:20px}
+#scorebox#scorebox.sc-alt #scTown{grid-template-columns:auto clamp(40px,8vw,90px) auto clamp(40px,8vw,90px) auto;column-gap:5px}
+#scorebox#scorebox.sc-alt #scTown .sc-num{font-size:18px;line-height:20px}
+#scorebox#scorebox.sc-alt .sc-track{height:8px}
+#scorebox#scorebox.sc-alt .sc-cup{width:50px;height:20px;background:none}
+#scorebox#scorebox.sc-alt .sc-cup>svg{visibility:hidden}
+#scorebox#scorebox.sc-alt .sc-houses{gap:8px}
+#scorebox#scorebox.sc-alt .sc-houses>b{min-width:30px;font-size:13px;line-height:9px}
+#scorebox#scorebox.sc-alt .sc-hbar{height:7px;margin:1px 0}
+#scorebox#scorebox.sc-alt .sc-clock{position:static;min-height:0;margin-top:-3px;padding:0 38px}
+html:root body #scorebox#scorebox.sc-alt #scTick{height:3px;border:0!important;background:rgba(255,255,255,.14)!important}
+html:root body #scorebox#scorebox.sc-alt #scTick #scTickFill{background:#fff!important}
+#scorebox#scorebox.sc-alt #scTickT{display:none}
+html:root body #scorebox#scorebox.sc-alt #scTime{position:absolute;left:50%;top:5px;transform:translateX(-50%);padding:0 4px;font-size:14px;line-height:15px}
+@media (max-width:700px){html:root body #scorebox#scorebox.sc-alt #scTime{top:25px}}

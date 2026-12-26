@@ -1,6 +1,6 @@
 // probe-ui.js - what the player sees of the mode Classic (probe.js): the row under the score (act and next crate), the label at the crate, the words at the end of
 // a match. Symbols, numbers and pictures; the words stand in the hover (title) and for screen readers. Display only; nothing here runs without b.probe.
-import { PROBE, actOf, nextActIn } from './probe.js';
+import { PROBE, actOf, nextActIn, pointsMult } from './probe.js';
 import { HOUSE } from './houses.js';
 import { DT } from './sim.js';
 import { CARD_ICON } from './rt-cards.js';
@@ -12,12 +12,12 @@ import { CUP, clock } from './situation-ui.js';
 const T = {
   de: { act: 'Akt', pts: 'Punkte', from: 'in', drop: 'Abwurf', lies: 'Kiste', free: 'frei', mine: 'du holst sie', foe: 'Gegner holt sie', both: 'umkämpft', gone: 'weg in',
     actT: ['', 'Punkte × 1,5', 'Punkte × 3'],
-    warn: 'Versorgungsabwurf in 80 Sekunden', got: 'Kiste geholt', lost: 'Der Gegner hat die Kiste', none: 'Kiste verloren',
+    warn: 'Versorgungsabwurf in 80 Sekunden', got: 'Abwurf erobert', lost: 'Gegner hat den Abwurf', none: 'Kiste verloren',
     points: 'Siegpunkte', strike: 'Taktikschlag gratis (bis {v} $)', oil: 'Öl', chips: 'Chips', scrap: 'Schrott',
     swingL: 'Minute {m}: In 40 Sekunden {n} Häuser verloren.', swingW: 'Minute {m}: In 40 Sekunden {n} Häuser geholt.', nearL: 'Es fehlten {p} Punkte.', nearW: 'Nur {p} Punkte Vorsprung.', today: 'Heute {a} : {b}' },
   en: { act: 'Act', pts: 'Points', from: 'in', drop: 'Drop', lies: 'Crate', free: 'free', mine: 'you are taking it', foe: 'enemy is taking it', both: 'contested', gone: 'gone in',
     actT: ['', 'Points × 1.5', 'Points × 3'],
-    warn: 'Supply drop in 80 seconds', got: 'Crate taken', lost: 'The enemy has the crate', none: 'Crate lost',
+    warn: 'Supply drop in 80 seconds', got: 'Drop captured', lost: 'Enemy captured the drop', none: 'Crate lost',
     points: 'victory points', strike: 'Free tactical strike (up to ${v})', oil: 'oil', chips: 'chips', scrap: 'scrap',
     swingL: 'Minute {m}: {n} houses lost within 40 seconds.', swingW: 'Minute {m}: {n} houses taken within 40 seconds.', nearL: 'You were {p} points short.', nearW: 'Only {p} points ahead.', today: 'Today {a} : {b}' },
 };
@@ -44,14 +44,47 @@ export function lootMark(key, lang, fac, mult = 1) {
   return `<b>+${cash(L.money.n)}</b>`;
 }
 
-const at = (b, tick) => PROBE.acts[actOf(tick)].mult;
 let row = null, tag = null;
 const put = (el, h) => { if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
 const CRATE = () => icon('storage', { size: 15 });
 
+/** The picture of what is in the crate (action scenes that are there already). */
+export const lootScene = (key, fac) => (key === 'tank' && PROBE.loot.tank[fac] ? sceneUrl(PROBE.loot.tank[fac]) : `/img/sit/${{ money: 'market', tank: 'market', points: 'last', strike: 'third', supply: 'salvage' }[key]}.webp`);
+let dropCard = null;
+/** The new "Classic": the next crate in its own small card at the right edge, not in the score box. Before it is announced only the countdown; then the picture,
+ *  what is inside, the time and how far a side has taken it. */
+function dropPanel(b, { lang, me, fac, cardName }) {
+  if (!dropCard) {
+    dropCard = document.createElement('div'); dropCard.id = 'dropCard';
+    dropCard.innerHTML = '<span></span><i><u></u></i>';
+    (document.getElementById('hud') || document.body).append(dropCard);
+  }
+  const t = probeText(lang), D = PROBE.drop, d = b.drop, k = Math.max(0, Math.ceil((b.tick * DT / 60 - D.first) / D.every)), wait = d ? (d.at - b.tick) * DT : (D.first + k * D.every) * 60 - b.tick * DT;
+  const down = !!d && b.tick >= d.at, left = down ? D.stay - (b.tick - d.at) * DT : wait, pic = d ? `url(${lootScene(d.key, fac)})` : '';
+  if (dropCard.dataset.pic !== pic) { dropCard.style.backgroundImage = pic; dropCard.dataset.pic = pic; }
+  dropCard.dataset.pick = d ? d.key : ''; dropCard.dataset.who = d ? whose(b, d, me) : '';
+  put(dropCard.firstChild, CRATE() + `<i>${clock(left)}</i>` + (d ? `<em>${lootMark(d.key, lang, fac, 1)}</em>` : ''));
+  dropCard.title = (down ? `${t.lies}: ${crateState(b, d, me, t)}` : `${t.drop} ${t.from} ${clock(wait)}`) + (d ? ' · ' + lootName(d.key, lang, fac, 1, cardName) : '');
+  dropCard.lastChild.firstChild.style.width = (down ? Math.min(100, (100 * d.cs) / D.hold) : 0) + '%';
+}
+
+let gotBox = null, gotT = 0;
+/** The new "Classic": a crate was taken, by the own side or by the enemy. A card under the score with the picture of what was inside, for both sides. */
+export function dropGot(e, { lang, me, fac, cardName }) {
+  const t = probeText(lang), own = e.team === me, head = own ? t.got : t.lost;
+  if (!gotBox) { gotBox = document.createElement('div'); gotBox.id = 'dropGot'; gotBox.setAttribute('role', 'status'); gotBox.innerHTML = '<b></b><span></span>'; document.body.append(gotBox); }
+  clearTimeout(gotT); gotBox.className = own ? 'me' : 'foe'; gotBox.style.backgroundImage = `url(${lootScene(e.key, fac)})`;
+  gotBox.firstChild.textContent = head; gotBox.lastChild.innerHTML = lootMark(e.key, lang, fac, 1);
+  gotBox.setAttribute('aria-label', head + ': ' + lootName(e.key, lang, fac, 1, cardName)); void gotBox.offsetWidth; gotBox.classList.add('on');
+  gotT = setTimeout(() => gotBox.classList.remove('on'), 4500);
+}
+
 /** The row at the foot of the score box: factor and next act on the left, the next crate on the right. */
 export function probeRow(b, { lang, me, fac, cardName, show }) {
-  const on = !!b?.probe && show;
+  document.getElementById('scorebox')?.classList.toggle('sc-alt', !!b?.alt); // the small score box of the new "Classic" (console.css)
+  if (dropCard) dropCard.hidden = !(b?.alt && show);
+  const on = !!b?.probe && !b.alt && show;
+  if (b?.alt && show) dropPanel(b, { lang, me, fac, cardName });
   if (!row) {
     if (!on) return;
     const box = document.getElementById('scorebox'); if (!box) return;
@@ -62,7 +95,7 @@ export function probeRow(b, { lang, me, fac, cardName, show }) {
   put(row.firstChild, `${CUP}<b>× ${dec(m, lang)}</b>` + (up ? `<i>${clock(next)} ▸ × ${up}</i>` : ''));
   row.firstChild.title = `${t.act} ${i + 1} · ${t.pts} × ${dec(m, lang)}` + (up ? ` · × ${up} ${t.from} ${clock(next)}` : '');
   row.dataset.act = i + 1; row.dataset.soon = next !== null && next <= 30 ? '1' : '';
-  const D = PROBE.drop, k = Math.max(0, Math.ceil((b.tick * DT / 60 - D.first) / D.every)), wait = d ? (d.at - b.tick) * DT : (D.first + k * D.every) * 60 - b.tick * DT, mult = d ? at(b, Math.max(b.tick, d.at)) : 1;
+  const D = PROBE.drop, k = Math.max(0, Math.ceil((b.tick * DT / 60 - D.first) / D.every)), wait = d ? (d.at - b.tick) * DT : (D.first + k * D.every) * 60 - b.tick * DT, mult = d ? pointsMult(b, Math.max(b.tick, d.at)) : 1;
   put(row.lastChild, (d ? `<em>${lootMark(d.key, lang, fac, mult)}</em>` : '') + CRATE() + (wait > 0 ? `<i>${clock(wait)}</i>` : '<u></u>'));
   row.lastChild.title = (wait > 0 ? `${t.drop} ${t.from} ${clock(wait)}` : `${t.lies}: ${crateState(b, d, me, t)}`) + (d ? ' · ' + lootName(d.key, lang, fac, mult, cardName) : '');
   row.dataset.who = d ? whose(b, d, me) : '';
@@ -75,7 +108,7 @@ export function dropTag(b, { lang, me, fac, cardName, show, project, w, h }) {
   const d = b?.probe && show ? b.drop : null;
   if (!tag) { if (!d) return; tag = document.createElement('div'); tag.id = 'dropTag'; tag.innerHTML = '<span></span><i><u></u></i>'; document.body.append(tag); }
   tag.classList.toggle('on', !!d); if (!d) return;
-  const t = probeText(lang), down = b.tick >= d.at, p = project(d.x, d.y, 70), behind = p[2] !== undefined && Math.abs(p[2]) > 1, mult = at(b, Math.max(b.tick, d.at)), left = down ? PROBE.drop.stay - (b.tick - d.at) * DT : (d.at - b.tick) * DT;
+  const t = probeText(lang), down = b.tick >= d.at, p = project(d.x, d.y, 70), behind = p[2] !== undefined && Math.abs(p[2]) > 1, mult = pointsMult(b, Math.max(b.tick, d.at)), left = down ? PROBE.drop.stay - (b.tick - d.at) * DT : (d.at - b.tick) * DT;
   let x = behind ? w - p[0] : p[0], y = behind ? h : p[1];
   const cx = Math.max(80, Math.min(w - 80, x)), cy = Math.max(170, Math.min(h - 230, y));
   tag.dataset.edge = cx !== x || cy !== y ? '1' : '';

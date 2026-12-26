@@ -19,7 +19,8 @@ describe("Tactic keys", () => {
   it("1 = standard, 2 = defence, 3 = attack; digits and numpad; nothing else", () => {
     expect([1, 2, 3].map((n) => tacKeyMode("Digit" + n))).toEqual([0, 1, 2]);
     expect([1, 2, 3].map((n) => tacKeyMode("Numpad" + n))).toEqual([0, 1, 2]);
-    for (const c of ["Digit4", "Digit0", "KeyA", "Escape", "", undefined, "NumpadAdd"]) expect(tacKeyMode(c)).toBeNull();
+    expect(tacKeyMode("Digit4")).toBe(3);
+    for (const c of ["Digit5", "Digit0", "KeyA", "Escape", "", undefined, "NumpadAdd"]) expect(tacKeyMode(c)).toBeNull();
   });
   it("the old camera hotkeys 1-4 and the buy hotkeys are gone from game.js / hotbar.js", () => {
     const g = readFileSync("public/game.js", "utf8"), h = readFileSync("public/hotbar.js", "utf8");
@@ -182,9 +183,9 @@ describe("Head symbols", () => {
 });
 
 describe("Symbols", () => {
-  it("three different line symbols in the 16 x 16 style, none equal to the armour shield of stat-icons", () => {
-    expect(TAC_PATHS.length).toBe(3);
-    expect(new Set(TAC_PATHS).size).toBe(3);
+  it("four different line symbols in the 16 x 16 style, none equal to the armour shield of stat-icons", () => {
+    expect(TAC_PATHS.length).toBe(4);
+    expect(new Set(TAC_PATHS).size).toBe(4);
     const stat = readFileSync("public/stat-icons.js", "utf8");
     for (const p of TAC_PATHS) expect(stat.includes(p)).toBe(false);
     for (const m of [0, 1, 2]) expect(tacIcon(m, 16)).toMatch(/viewBox="0 0 16 16"[^>]*stroke="currentColor" stroke-width="1.5"/);

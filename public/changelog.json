@@ -1,6 +1,48 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    {
+      "v": 693,
+      "date": "2026-12-26",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"units","de":"Classic: XP-Stufen statt Veteranen. Je Stufe +20 % Leben und Schaden, +10 % Tempo.","en":"Classic: XP levels instead of veterans. Per level +20% health and damage, +10% speed."},
+        {"k":"new","cat":"units","de":"Classic: neue Strategie „Defensivposition besetzen“ für Sandsack und HESCO.","en":"Classic: new strategy “Man defences” for sandbags and HESCO."},
+        {"k":"chg","cat":"ui","de":"„Verteidigung“ heißt „Stadtkontrolle“ und hat ein Haus-Symbol.","en":"“Defence” is now “Town control” with a house symbol."},
+        {"k":"chg","cat":"ui","de":"Classic: Links ziehen markiert, rechts ziehen bewegt die Karte, Mitte dreht.","en":"Classic: left drag selects, right drag moves the map, middle drag turns."},
+        {"k":"chg","cat":"ui","de":"Classic: kleineres Scoreboard, der 20-s-Takt ist eine dünne weiße Linie.","en":"Classic: smaller scoreboard, the 20 s ticker is a thin white line."},
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Classic: kein steigender Einsatz mehr, jeder Siegpunkt zählt gleich.",
+          "en": "Classic: no more rising stakes, every victory point counts the same."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Classic: Abwurf-Countdown rechts oben mit Bild zum Inhalt.",
+          "en": "Classic: drop countdown at the top right with a picture of its content."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Classic: Große Meldung, wenn du oder der Gegner einen Abwurf erobert.",
+          "en": "Classic: a large notice when you or the enemy capture a drop."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Classic: Krankenhaus und Basarhalle mit Bild; ein Klick aufs Haus zeigt den Bonus.",
+          "en": "Classic: hospital and bazaar have pictures; click the house for its bonus."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Minimap steht gerade, die Spawn-Linie lässt sich flüssig ziehen.",
+          "en": "The minimap sits flat, the spawn line drags smoothly."
+        }
+      ]
+    },
     { "v": 692, "date": "2026-12-26", "live": false, "items": [
       {"k":"fix","cat":"fac","de":"Classic: Die Fraktionswahl nennt bei La Familia die richtigen Zahlen.","en":"Classic: faction selection now shows the right numbers for La Familia."},
       {"k":"new","cat":"ui","de":"Classic: Die Spawn-Linie steht auf der Minimap, dort ziehen und verlängern.","en":"Classic: the spawn line shows on the minimap, drag and resize it there."},

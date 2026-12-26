@@ -183,13 +183,14 @@ export function vetDraw(ox, b, units, o) {
   let on = false; const taken = []; // places of the names already written: of men standing on top of each other only one is named
   for (const u of units) {
     const own = o.name?.(u) ?? null; // the player's own name for it (unit-names.js): shown without a star on a unit that is no veteran
-    if ((!u.vet && !own) || u.dead || u.home) continue;
+    const top = u.vet || u.xl >= 3; // a golden star and a name: level III (new "Classic"), else a veteran
+    if ((!top && !own) || u.dead || u.home) continue;
     const p = o.proj(u.x, u.y, o.air(u) ? 138 : 91); if (p[0] < -40 || p[0] > o.w + 40 || p[1] < 0 || p[1] > o.h) continue;
     if (!on) { on = true; ox.save(); ox.lineJoin = 'round'; ox.textBaseline = 'middle'; }
     const r = Math.max(4, Math.min(8, 4 * o.zoom)), x = p[0] - (u.tac ? r + 7 : 0), y = p[1] - r - 5; ox.beginPath();
     for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.44 : r; ox.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
-    ox.closePath(); ox.strokeStyle = 'rgba(12,13,15,.9)'; ox.lineWidth = 3; if (u.vet) ox.stroke(); ox.fillStyle = u.team === o.me ? '#f4f1e6' : '#ff9a8e'; if (u.vet) ox.fill();
-    if (o.zoom >= 1.5 && !taken.some(([a, c]) => Math.abs(a - x) < 74 && Math.abs(c - y) < 15)) { taken.push([x, y]); ox.font = "600 12px Bahnschrift,'Segoe UI',system-ui,sans-serif"; const n = own ?? vetName(b, u); ox.strokeText(n, x + r + 4, y); ox.fillText(n, x + r + 4, y); }
+    ox.closePath(); ox.strokeStyle = 'rgba(12,13,15,.9)'; ox.lineWidth = 3; if (top) { ox.stroke(); ox.fillStyle = u.xl >= 3 ? '#ffd24a' : u.team === o.me ? '#f4f1e6' : '#ff9a8e'; ox.fill(); } ox.fillStyle = u.team === o.me ? '#f4f1e6' : '#ff9a8e';
+    if ((o.zoom >= 1.5 || u.xl >= 3) && !taken.some(([a, c]) => Math.abs(a - x) < 74 && Math.abs(c - y) < 15)) { taken.push([x, y]); ox.font = "600 12px Bahnschrift,'Segoe UI',system-ui,sans-serif"; const n = own ?? vetName(b, u); ox.strokeText(n, x + r + 4, y); ox.fillText(n, x + r + 4, y); }
   }
   if (on) ox.restore();
 }

@@ -2,6 +2,9 @@
 // Only runs in a match with b.probe: b.now holds the instant orders of each player, u.vet marks a veteran.
 import { placesOf, unitOpen, unitPrice, unitChips, unitScrap, needsJunta, TIER } from "./rt-cards.js";
 import { pointsMult } from "./probe.js";
+import { XP, rankOf, xlOf } from "./xp.js";
+import { UNITS } from "./sim.js";
+import { FORT_KINDS } from "./sim.js";
 
 export const NOW = { share: 0.25, places: 5 }; // part of the price of the card; places of the order one wave may bring on top (a tier IV card does not fit)
 export const VET = { kills: 5, max: 5, points: 25 }; // kills that make a veteran, how many a side has at once, points for the enemy who destroys one (times the act)
@@ -45,6 +48,7 @@ export function nowWave(b, p) {
 /** Ten times a second: who has enough kills becomes a veteran while there is room; a destroyed one pays the enemy. */
 export function vetStep(b, ev) {
   if (!b.probe || b.tick % 6 !== 0) return;
+  if (b.alt) return xpStep(b, ev); // the new "Classic" has levels instead of veterans
   const n = [0, 0];
   for (const u of b.units) {
     if (!u.vet || u.home) continue;
@@ -56,6 +60,22 @@ export function vetStep(b, ev) {
     ev.push({ k: "vetlost", u, team: 1 - u.team, pts: p, x: u.x, y: u.y });
   }
   for (const u of b.units) if (u.born !== undefined && !u.vet && !u.dead && !u.home && n[u.team] < VET.max && (b.stat[u.id]?.kills ?? 0) >= VET.kills) { u.vet = 1; n[u.team]++; ev.push({ k: "vet", u, team: u.team, x: u.x, y: u.y }); }
+}
+
+/** Ten times a second (new "Classic"): XP from the destroyed enemies; a new level makes the man tougher at once (damage and speed: sim.js). */
+function xpStep(b, ev) {
+  for (const u of b.units) {
+    if (u.born === undefined || u.dead || u.home || FORT_KINDS.has(u.t) || UNITS[u.t].bld || UNITS[u.t].immobile) continue;
+    const kills = b.stat[u.id]?.kills ?? 0;
+    if (!kills) continue;
+    u.xp = kills * XP.perKill;
+    const lv = rankOf(u).lv, was = xlOf(u);
+    if (lv <= was) continue;
+    const mh = (u.mh * (1 + XP.hp * (lv - 1))) / (1 + XP.hp * (was - 1));
+    u.hp += mh - u.mh; u.mh = mh; u.xl = lv;
+    b.stat[u.id].lv = lv; // damage() in sim.js looks here
+    ev.push({ k: "lvl", u, team: u.team, lv, x: u.x, y: u.y });
+  }
 }
 
 /** What a bot sends once with the money it does not need: the dearest card that fits. */

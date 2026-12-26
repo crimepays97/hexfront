@@ -14,7 +14,7 @@ export const CATS = [['units', 'hotbar'], ['build', 'yardbar'], ['forts', 'fortb
 const TACS = ['strike', 'emp', 'gunship', 'nuke'];
 /** What the game does with a key by itself. Every key can be bound (Bene 23.12.2026): the player's binding goes first, the mapper only says what it replaces.
  *  Only Esc stays free (it cancels) and Shift/Ctrl/Alt (Shift: five, Alt: one back). */
-const GAME_KEYS = { KeyW: 'cam', KeyA: 'cam', KeyS: 'cam', KeyD: 'cam', KeyQ: 'cam', KeyE: 'cam', KeyR: 'cam', KeyF: 'cam', Home: 'cam', ArrowLeft: 'cam', ArrowRight: 'cam', ArrowUp: 'cam', ArrowDown: 'cam', Digit1: 'mode', Digit2: 'mode', Digit3: 'mode', KeyP: 'pause', KeyC: 'chat', Space: 'spawn' };
+const GAME_KEYS = { KeyW: 'cam', KeyA: 'cam', KeyS: 'cam', KeyD: 'cam', KeyQ: 'cam', KeyE: 'cam', KeyR: 'cam', KeyF: 'cam', Home: 'cam', ArrowLeft: 'cam', ArrowRight: 'cam', ArrowUp: 'cam', ArrowDown: 'cam', Digit1: 'mode', Digit2: 'mode', Digit3: 'mode', Digit4: 'mode', KeyP: 'pause', KeyC: 'chat', Space: 'spawn' };
 const MODS = /^(Shift|Control|Alt|Meta|OS)/;
 
 const T = {

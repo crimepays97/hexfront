@@ -66,6 +66,16 @@ export function wallSlot(w, ix) {
 const BUSY = new Set(["gur", "bos", "smu", "grb"]);
 export const canMan = (u) => u.t === "sol" && !!u.w && !BUSY.has(u.w) && !u.dead && !u.home && !u.flee && !u.ghost && u.hp > 0 &&
   u.gar === undefined && u.roof === undefined && u.esc === undefined && u.sm === undefined && !u.yard && u.cov === undefined;
+/** Strategy "man a position": the nearest free own block for each of these soldiers, the closest pairs first (ties by the ids, so every machine agrees).
+ *  Whoever finds no free block is left out. Returns [[unit, block], ...]; changes nothing. */
+export function postPairs(units, list) {
+  const ix = wallIndex(units), pairs = [], free = [...ix.byId.values()].filter((w) => !ix.men.has(w.id));
+  for (const u of list) if (canMan(u)) for (const w of free) if (w.team === u.team) pairs.push([(w.x - u.x) * (w.x - u.x) + (w.y - u.y) * (w.y - u.y), u.id, w.id, u, w]);
+  pairs.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  const men = new Set(), taken = new Set(), out = [];
+  for (const [, uid, wid, u, w] of pairs) if (!men.has(uid) && !taken.has(wid)) { men.add(uid); taken.add(wid); out.push([u, w]); }
+  return out;
+}
 /** Behind a block a man covers the half circle towards the enemy end (180 degrees). */
 export const outOfArc = (u, e) => !!u.ic && (u.team === 0 ? e.x < u.x : e.x > u.x);
 /** Up, and on with the orders he has (tactic mode, march). */

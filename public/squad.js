@@ -14,16 +14,7 @@ export const SQUAD = {
 };
 /** The research state that prices a card as this mode does: wiki, show room, duel simulator and rulebook show these numbers (Bene 26.12.2026). */
 export const ALT_RES = { spot: SQUAD.price };
-/** XP needed for level 1, 2, 3 ... of a unit. Only the frame: nothing gives XP yet, the numbers are placeholders until the system is decided. */
-export const XP = { steps: [0, 100, 250, 500, 1000] };
-
-/** Level of a unit, its XP, and the XP of this and of the next level (null on the highest one). */
-export function rankOf(u) {
-  const xp = u.xp ?? 0;
-  let lv = 1;
-  while (lv < XP.steps.length && xp >= XP.steps[lv]) lv++;
-  return { lv, xp, from: XP.steps[lv - 1], next: XP.steps[lv] ?? null };
-}
+export { XP, rankOf } from "./xp.js"; // the levels of a unit
 
 /** The spawn line: in order, inside the part of the field [lo, hi] and long enough. */
 export function squadLine(y1, y2, [lo, hi]) {

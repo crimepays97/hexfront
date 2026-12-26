@@ -3,10 +3,11 @@
 // Mode numbers as in tactics.js: 0 standard, 1 defence, 2 attack.
 export const TAC_PATHS = [
   'M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z', // standard: a white circle
-  'M8 1.5L13.5 3.5V8c0 3.3-2.3 5.6-5.5 6.5C4.8 13.6 2.5 11.3 2.5 8V3.5z', // defence: a yellow shield
+  'M8 1.5L15 7.5H13V14.5H9.5V10.5H6.5V14.5H3V7.5H1z', // town control: a house
   'M8 1.5L13.5 7.5H2.5z M8 8.5L13.5 14.5H2.5z', // attack: two red arrows up
+  'M8 1.5L13.5 3.5V8c0 3.3-2.3 5.6-5.5 6.5C4.8 13.6 2.5 11.3 2.5 8V3.5z', // man a position: the yellow shield
 ];
-export const TAC_COLORS = ['#f4f4f2', '#f2c230', '#ff4d42']; // filled, the same as the stance_* symbols (Bene 23.12.2026)
+export const TAC_COLORS = ['#f4f4f2', '#6fd08c', '#ff4d42', '#f2c230']; // filled, the same as the stance_* symbols (Bene 23.12.2026)
 
 /** Inline SVG of one mode symbol; '' for an unknown mode. */
 export function tacIcon(mode, size = 16) {

@@ -2,6 +2,7 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
+import { XP } from "./xp.js";
 import { HELIS } from "./heli-sway.js";
 import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
 import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
@@ -416,7 +417,8 @@ const WALL_END = 40;
 const RANGED = new WeakMap(); // stats object -> the same with an extra range of the side (no faction has one; only the balance tools set it) (kept stable so the research cache below still hits)
 /** The numbers a unit fights with now; a man in position behind a block (wall.js) reaches farther. */
 export function statsFor(b, u) {
-  const d = statsNow(b, u);
+  let d = statsNow(b, u);
+  if (u.xl > 1) d = { ...d, s: d.s * (1 + XP.spd * (u.xl - 1)) };
   return u.ic ? { ...d, r: d.r + WALL.range } : d;
 }
 function statsNow(b, u) {
@@ -1250,6 +1252,7 @@ function researchHit(b, o, amount, src) {
 function damage(b, o, amount, src, raw) {
   if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return;
   if (b.research) amount = researchHit(b, o, amount, src);
+  const lv = b.stat[src]?.lv; if (lv) amount *= 1 + XP.dmg * (lv - 1); // levels of the new "Classic" (probe-army.js); only there is it ever set
   let pz = raw ? 0 : (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t);
   if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away

@@ -31,8 +31,8 @@ export const LOOT = Object.keys(PROBE.loot);
 
 /** Number of the act (0, 1, 2) at a tick. */
 export const actOf = (tick) => PROBE.acts.reduce((n, a, i) => (tick >= a.from * MIN ? i : n), 0);
-/** Factor on victory points at this tick (1 in a match outside Classic). */
-export const pointsMult = (b, tick = b.tick) => (b.probe ? PROBE.acts[actOf(tick)].mult : 1);
+/** Factor on victory points at this tick: the rising stakes of "Endless Spawn 20s" (1 elsewhere; the new "Classic", b.alt, has none, Bene 26.12.2026). */
+export const pointsMult = (b, tick = b.tick) => (b.probe && !b.alt ? PROBE.acts[actOf(tick)].mult : 1);
 /** Seconds until the next act, or null in the last one. */
 export const nextActIn = (tick) => { const a = PROBE.acts[actOf(tick) + 1]; return a ? (a.from * MIN - tick) * DT : null; };
 

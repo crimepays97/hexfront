@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import { UI_ICON_NAMES, UI_ICON_PATHS, uiIcon } from "../public/ui-icons.js";
 
 const WANT = ["money", "oil", "chip", "scrap", "shard", "income", "quicksell", "houses", "points",
-  "stance_neutral", "stance_defence", "stance_attack", "view_normal", "view_analysis", "view_action", "view_cinema",
+  "stance_neutral", "stance_defence", "stance_attack", "stance_post", "view_normal", "view_analysis", "view_action", "view_cinema",
   "wave", "settings", "sound", "speed", "pause", "help"];
 
 describe("ui-icons", () => {
-  it("has all 22 symbols", () => {
+  it("has all 23 symbols", () => {
     expect([...UI_ICON_NAMES].sort()).toEqual([...WANT].sort());
     for (const n of WANT) expect(UI_ICON_PATHS[n].length).toBeGreaterThan(20);
   });

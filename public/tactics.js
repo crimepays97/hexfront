@@ -3,7 +3,7 @@
 import { UNITS, WEAPONS } from "./sim.js";
 import { cityBlocked, cityBox } from "./city.js";
 
-export const TAC = { STD: 0, DEF: 1, ATT: 2 };
+export const TAC = { STD: 0, DEF: 1, ATT: 2, POST: 3 }; // POST (new "Classic" only): an order, not a kept mode - the man goes behind a free block (wall.js, u.cov)
 /** Wire/field width the fallback line (no town) needs; same value as RT.w, passed by the caller through `b.w` when present. */
 const FIELD_W = 11400;
 
