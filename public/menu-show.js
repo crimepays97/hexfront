@@ -1,6 +1,6 @@
-// Main-menu background slideshow (Bene 22.12.2026, V544): 58 action scenes (`PER` per faction without `GONE`, 2560x1440 AVIF in img/show/, about 80 KB each; `node tools/faction-scenes/show-webp.mjs` and `show-new.mjs` encode them)
+// Main-menu background slideshow (Bene 22.12.2026, V544): 64 action scenes (`PER` per faction without `GONE`, 2560x1440 AVIF in img/show/, about 80 KB each; `node tools/faction-scenes/show-webp.mjs` and `show-new.mjs` encode them)
 // crossfade slowly with a Ken-Burns drift behind the menu. Not for automated browsers (unless ?start); ?noshow switches it off.
-const PER = { aegis: 18, cartel: 23, krasny: 14, freedom: 15 }; // a new picture only needs the higher number here
+const PER = { aegis: 20, cartel: 24, krasny: 16, freedom: 16 }; // a new picture only needs the higher number here
 const GONE = new Set(['aegis2', 'aegis5', 'cartel1', 'cartel3', 'cartel5', 'cartel7', 'cartel8', 'cartel13', 'cartel19', 'cartel22', 'krasny5', 'freedom7']); // taken out by Bene (25.12.2026): the others keep their numbers, do not use these again
 export const SHOW_FILES = [];
 for (const f in PER) for (let i = 1; i <= PER[f]; i++) if (!GONE.has(f + i)) SHOW_FILES.push(`/img/show/${f}${i}.avif`);
