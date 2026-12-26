@@ -40,7 +40,7 @@ const SYMBOL_TITLE = {
 const STAT_NAME = { men: ['Mann je Karte', 'Men per card'], range: ['Reichweite', 'Range'], dmg: ['Schaden', 'Damage'], hp: ['Leben', 'Health'], speed: ['Tempo', 'Speed'], rate: ['Schüsse je Sekunde', 'Shots per second'] };
 
 /** What the research `k` changes on the soldier `unit`, from the values of the game: [symbol, short, before, after]. */
-export function symbolStats(k, unit, lang = 'de') {
+export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alternativ (research.spot), where the racketeer collects less
   const num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), off = Math.round((1 - RECRUIT) * 100), pct = (n) => `${num(n)} %`;
   // researches that change no soldier: [symbol, short, before (null = new), after, [name de, en]]
   if (k === 'recruit') return [['money', `−${off} %`, pct(100), pct(100 - off), ['Geld je Karte', 'Money per card']], ['scrap', `−${off} %`, pct(100), pct(100 - off), ['Schrott je Karte', 'Scrap per card']]];
@@ -56,7 +56,7 @@ export function symbolStats(k, unit, lang = 'de') {
   if (k === 'sanis') return [['heal', `+${num(SANIS.hp)}/s`, null, `${num(SANIS.hp)}/s`, ['Leben zurück', 'Health back']], ['cd', `${num(SANIS.ticks / 60)} s`, null, `${num(SANIS.ticks / 60)} s`, ['ohne Treffer', 'without a hit']]];
   if (k === 'schmier') { const at = (n) => researchIncome({ ...res, hz: { n: [n, 0] }, money: [0] }, 0); return [['house', `+${num(at(1))}/s`, null, `${num(at(1))} $/s`, ['Je gehaltenem Haus', 'Per held house']], ['cap', `${num(at(1e4))}/s`, null, `${num(at(1e4))} $/s`, ['Höchstens', 'At most']]]; }
   if (k === 'konto') { const at = (m) => researchIncome({ ...res, money: [m] }, 0), share = `${num(at(1e4) / 100)} %`; return [['money', `+${share}`, null, `${share}/s`, ['Zins je Sekunde', 'Interest per second']], ['cap', `${num(at(1e12))}/s`, null, `${num(at(1e12))} $/s`, ['Höchstens', 'At most']]]; }
-  if (k === 'erpresserring') { const was = extortPer({ research: [{}] }, 0), now = extortPer(res, 0); return [['money', `+${num(now - was)}/s`, `${num(was)} $/s`, `${num(now)} $/s`, ['Je Erpresser', 'Per racketeer']]]; }
+  if (k === 'erpresserring') { const was = extortPer({ research: [{ spot }] }, 0), now = extortPer({ research: [{ [k]: true, spot }] }, 0); return [['money', `+${num(now - was)}/s`, `${num(was)} $/s`, `${num(now)} $/s`, ['Je Erpresser', 'Per racketeer']]]; }
   if (k === 'fracht') { const now = RT.shardValue * 1.5, s = WEAPONS.smu.s, up = statSources().RSTAT.smu.find(([r]) => r === k)[1].s; return [rise('money', now / RT.shardValue, ['Wert je Splitter', 'Value per shard']), ['speed', plus(up), s, s + up]]; }
   if (k === 'westen') return [rise('hp', hpFactor({ westen: 1 }, { card: 'uzi' }), ['Leben', 'Health'])];
   if (k === 'kuh') return ['nar', 'bik'].map((u) => { const hp = u === 'nar' ? UNITS.nar.hp : UNITS.bik.hp, x = hpFactor({ kuh: 1 }, { card: u }); return ['hp', more(x), hp, Math.round(hp * x), [`Leben ${cardName(u, 'de')}`, `Health ${cardName(u, 'en')}`]]; });
@@ -82,12 +82,12 @@ export function symbolStats(k, unit, lang = 'de') {
 }
 
 function symbolHtml(nd, ctx, t, st, note) {
-  const l = ctx.lang === 'de' ? 0 : 1, unit = SYMBOL_CARDS[nd.k], stats = symbolStats(nd.k, unit, ctx.lang), num = (n) => (typeof n === 'string' ? n : n.toLocaleString(l ? 'en-US' : 'de-DE')), secs = researchTime(nd.k, ctx.faction) / 60;
+  const l = ctx.lang === 'de' ? 0 : 1, unit = SYMBOL_CARDS[nd.k], stats = symbolStats(nd.k, unit, ctx.lang, ctx.research?.spot), num = (n) => (typeof n === 'string' ? n : n.toLocaleString(l ? 'en-US' : 'de-DE')), secs = researchTime(nd.k, ctx.faction) / 60;
   const pics = SYMBOL_PICS[nd.k], pic = (u) => `background-image:url(/img/card/${u}.webp)`;
   const face = pics ? `<span class="rv-unit rv-unit${pics.length}">${pics.map((u) => `<i style="${pic(u)}"></i>`).join('')}</span>` : `<span class="rv-unit" style="${pic(unit)}"></span>`;
   const card = `<span class="rv-sym">${face}<span class="rv-stats">${stats.map(([key, short]) => `<span class="rv-stat">${statIcon(key, 21)}<em>${short}</em></span>`).join('')}</span></span>`;
   const more = `<span class="rv-more" aria-hidden="true"><strong>${esc(SYMBOL_TITLE[nd.k]?.[l] ?? cardName(unit, l ? 'en' : 'de'))}</strong>${stats.map(([key, , was, now, name]) => `<span>${statIcon(key, 14)}${(name ?? STAT_NAME[key])[l]}<em>${was === null ? num(now) : `${num(was)} → ${num(now)}`}</em></span>`).join('')}<span>${l ? 'Research time' : 'Forschungszeit'}<em>${secs} s</em></span>${note ? `<small>${esc(note)}</small>` : ''}</span>`;
-  return { card, more, label: `${nd.nm[l]}: ${plainBonus(nd.wh[l]).replace(/\n/g, ', ')}` };
+  return { card, more, label: `${nd.nm[l]}: ${plainBonus(nd.wh[l]).replace(/\n/g, ', ').replace(nd.k === 'erpresserring' && ctx.research?.spot ? /350|250/g : /$^/, (v) => extortPer({ research: [{ erpresserring: v === '350', spot: ctx.research.spot }] }, 0))}` };
 }
 
 /** State of one node: done | busy | fork | req | air | nolab | poor | ready. */

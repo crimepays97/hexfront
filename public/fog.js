@@ -34,9 +34,9 @@ export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
   const kept = [];
   for (const hole of [...holes].sort((a, b) => b[2] - a[2])) {
     const [hx, hy, r, hz, own] = hole; // hz: eye height of a unit on a roof (it looks over low houses, never through high ones, nor through its own)
-    if (r < 2 || kept.some((q) => q[2] >= r * 0.92 && Math.hypot(q[0] - hx, q[1] - hy) < 90)) continue; // a crowd of units on one spot clears it once
+    if (r < 2 || kept.some((q) => q[2] >= r * 0.92 && (q[3] || 0) >= (hz || 0) /* a lower eye does not stand for a higher one */ && Math.hypot(q[0] - hx, q[1] - hy) < 90)) continue; // a crowd of units on one spot clears it once
     kept.push(hole);
-    const near = standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r);
+    const near = hz >= 1e6 ? [] : standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r);
     const i0 = Math.max(0, Math.floor((hx - r - x0) / FOG_CELL)), i1 = Math.min(cols - 1, Math.floor((hx + r - x0) / FOG_CELL));
     const j0 = Math.max(0, Math.floor((hy - r) / FOG_CELL)), j1 = Math.min(rows - 1, Math.floor((hy + r) / FOG_CELL));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {

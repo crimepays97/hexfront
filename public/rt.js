@@ -38,6 +38,8 @@ export const RT = {
   bonus: 0.1,
   start: 250_000,
   altStart: 50_000, // Classic Alternativ, where the cards cost a tenth (Bene 26.12.2026)
+  altIncome: { aegis: 1000, krasny: 500, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026)
+  altWorkerPay: { aegis: 200 }, // Classic Alternativ: what a worker brings here instead of workerPay (Bene 26.12.2026)
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
@@ -129,11 +131,12 @@ export const oilMul = (b, team) => {
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * oilMul(b, team);
 /** Money for one oil sold by this team (Krasny Vektor: 20 times). */
 export const oilPriceOf = (b, team) => RT.oilPrice * (b.fac?.[team]?.oilSell ?? 1);
+export const workerPay = (b, team) => (b.alt ? RT.altWorkerPay[b.factions?.[team]] : undefined) ?? RT.workerPay;
 /** What one more worker brings per second in money: normally the worker pay; for a faction without money income the extra oil, sold at the oil price. */
 export const workerYield = (b, team) => {
   const f = b.fac?.[team];
   if (f?.workerOil) return RT.oilRate[b.oilLv[team]] * f.workerOil * oilPriceOf(b, team);
-  return RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1);
+  return workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1);
 };
 export const VEHICLE = { dar: 1, bab: 1, btr: 1, mas: 1, tgr: 1, hmr: 1, apc: 1, vos: 1, hal: 1, vol: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, dro: 1, dhe: 1, bmb: 1 }; // the units active armor hardens
 /** The key of a unit in the research rules: its card, or its weapon (soldier) or type. */
@@ -1066,9 +1069,11 @@ export function researchIncome(b, team) {
   if (r.konto) m += Math.min(r.pax ? 3000 : 2000, Math.max(0, b.money[team]) * 0.0015); // Schwarzgeld-Konto: 0.15 % of the balance per second
   return m;
 }
-export const extortPer = (b, team) => (b.research?.[team]?.erpresserring ? 350 : EXT.rate);
+// Classic Alternativ (research.spot, squad.js) pays 100 instead of 250, its research in the same proportion (140 instead of 350)
+export const extortPer = (b, team) => { const r = b.research?.[team]; return Math.round((r?.erpresserring ? 350 : EXT.rate) * (r?.spot ? EXT.alt : 1)); };
+export const baseIncome = (b, team) => (b.alt ? RT.altIncome[b.factions?.[team]] : undefined) ?? RT.income + (b.fac?.[team]?.income ?? 0);
 export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {

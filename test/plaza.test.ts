@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt } from "../public/rt.js";
+import { createRt, extortPer, baseIncome, workerPay } from "../public/rt.js";
 // @ts-ignore
 import { PLAZA, plazaStep } from "../public/plaza.js";
 // @ts-ignore
@@ -52,6 +52,19 @@ describe("the big square of Classic Alternativ", () => {
   });
   it("unit prices are whole thousands, with the bazaar too", () => {
     for (const key of UNIT_CARDS) for (const spot of [SQUAD.price, SQUAD.price * 0.9]) expect(unitPrice(key, "aegis", { spot }) % 1000).toBe(0);
+  });
+  it("the racketeer collects 100 $/s here, with his research 140; elsewhere as before", () => {
+    expect([extortPer(match(), 1), extortPer({ research: [{ erpresserring: true, spot: SQUAD.price }] }, 0)]).toEqual([100, 140]);
+    expect([extortPer({ research: [{}] }, 0), extortPer({ research: [{ erpresserring: true }] }, 0)]).toEqual([250, 350]);
+  });
+  it("base income per faction here, the old one elsewhere", () => {
+    const base = (f: string, alt: boolean) => baseIncome(createRt(3, { factions: [f, "aegis"], probe: true, alt }), 0);
+    expect(["aegis", "krasny", "freedom", "cartel"].map((f) => base(f, true))).toEqual([1000, 500, 500, 500]);
+    expect(["aegis", "krasny", "freedom", "cartel"].map((f) => base(f, false))).toEqual([1500, 1500, 1500, 3500]);
+  });
+  it("a Terra Magnum worker brings 200 $/s here, 400 elsewhere and for the others", () => {
+    const pay = (f: string, alt: boolean) => workerPay(createRt(3, { factions: [f, "aegis"], probe: true, alt }), 0);
+    expect([pay("aegis", true), pay("krasny", true), pay("aegis", false)]).toEqual([200, 400, 400]);
   });
   it("other modes have no square", () => {
     expect(createRt(3, { factions: ["aegis", "cartel"], probe: true }).plaza).toBeUndefined();

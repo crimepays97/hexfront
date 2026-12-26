@@ -1,6 +1,12 @@
 {
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
+    { "v": 691, "date": "2026-12-26", "live": false, "items": [
+      {"k":"chg","cat":"fac","de":"Classic Alternativ: Arbeiter von Terra Magnum bringen 200 statt 400 $/s.","en":"Classic Alternativ: Terra Magnum workers bring 200 instead of 400 $/s."},
+      {"k":"new","cat":"units","de":"Helikopter decken im Umkreis 500 alles auf, auch hinter Häusern.","en":"Helicopters uncover everything within 500, behind houses too."},
+      {"k":"chg","cat":"fac","de":"Classic Alternativ: Grundeinkommen Terra Magnum 1000, die anderen Fraktionen 500 $/s.","en":"Classic Alternativ: base income Terra Magnum 1000, the other factions 500 $/s."},
+      {"k":"chg","cat":"fac","de":"Classic Alternativ: Erpresser kassieren 100 statt 250 $/s, mit Erpresserring 140 statt 350.","en":"Classic Alternativ: racketeers collect 100 instead of 250 $/s, with the ring 140 instead of 350."}
+    ] },
     { "v": 690, "date": "2026-12-26", "live": false, "items": [
       {"k":"fix","cat":"gfx","de":"Classic Alternativ: die Felsen um das lange Feld ragen nicht mehr hinein.","en":"Classic Alternativ: the rocks round the long field no longer reach into it."},
       {"k":"fix","cat":"ui","de":"Classic Alternativ: Einheitenpreise sind auf volle Tausender gerundet.","en":"Classic Alternativ: unit prices are rounded to whole thousands."},
