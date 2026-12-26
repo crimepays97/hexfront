@@ -74,11 +74,6 @@ describe("a man in position", () => {
     const a0 = u.a; steps(b, 1); const a1 = u.a; expect(a1).toBeGreaterThan(a0); expect(a1 - a0).toBeLessThan(0.06) // he swings round, he does not snap
     steps(b, 120); expect(b.stat[u.id]?.dmg ?? 0).toBeGreaterThan(0)
   })
-  it("takes a quarter less damage", () => {
-    const dmg = (inPos) => { const { b, w, u } = ready();  if (inPos) { rtApply(b, 0, { type: "man", id: u.id, w: w.id }) } steps(b, 400); u.hp = u.mh = 1e6; const s = b.stat; b.fires = b.fires ?? []; u.x = inPos ? u.x : 1023; const foe = man(b, 1, u.x + 300, u.y, "ak"); foe.hp = foe.mh = 1e6; steps(b, 200); return s[foe.id].dmg }
-    expect(dmg(true)).toBeGreaterThan(0)
-    const { b, w, u } = ready(); rtApply(b, 0, { type: "man", id: u.id, w: w.id }); steps(b, 400); expect(u.ic).toBe(1); expect(WALL.guard).toBe(0.25)
-  })
   it("leaves on order or when the block falls, and marches on", () => {
     for (const how of ["order", "fallen"]) {
       const { b, w, u } = ready(); rtApply(b, 0, { type: "man", id: u.id, w: w.id }); steps(b, 400); const x = u.x

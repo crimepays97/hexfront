@@ -12,7 +12,7 @@ Regeln in `public/wall.js`, Modelle in `public/model-wall.js`.
 - **Raster:** 100 Einheiten wie im Map-Editor, für alle Befestigungen außer dem Tunnel. Sichtbar nur, solange eine platzierbare Stellung gewählt ist. Gebaut wird wie bisher nur bis zur eigenen Front.
 - **Setzen:** Klick setzt einen Block, Ziehen eine Reihe; Rechtsklick beendet.
 - **Verbinden:** mit allen Nachbarn, gerade, um die Ecke und schräg, sowie mit MG, Panzerabwehr und Haubitze.
-- **Besetzen:** Soldat anklicken, dann einen freien Block. Ein Mann je Block. Er kniet, legt die Waffe auf und schaut zur gegnerischen Basis. +200 Reichweite, 25 % weniger Schaden, Schussfeld 180°, dreht sich flüssig. Er bewegt sich nicht, bis er abkommandiert wird oder der Block fällt.
+- **Besetzen:** Soldat anklicken, dann einen freien Block. Ein Mann je Block. Er kniet, legt die Waffe auf und schaut zur gegnerischen Basis. +200 Reichweite, Schussfeld 180°. Der Block ist sein Schild (Bene 26.12.2026): Feuer von vorn geht in den Block, bis er zerstört ist; von hinten, Luftschläge und Brand treffen den Mann. Blöcke geben keine XP, dreht sich flüssig. Er bewegt sich nicht, bis er abkommandiert wird oder der Block fällt.
 - **Verlassen:** „Stellung verlassen“ im Fenster der Einheit oder das Symbol „Evakuieren“ neben dem Block. Danach gilt wieder die festgelegte Strategie.
 - **Durchgang:** eigene Einheiten steigen über eigene Blöcke, Gegner werden aufgehalten.
 

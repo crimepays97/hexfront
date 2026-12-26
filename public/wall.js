@@ -4,7 +4,6 @@ export const WALL = {
   cell: 100, // the grid emplacements stand on, the same as in the map editor (Bene 26.12.2026)
   max: 60, // blocks a side may have; they do not count towards the limit of the emplacements
   range: 200, // more range for the man in position (Bene 26.12.2026)
-  guard: 0.25, // part of the damage he is spared (Bene 26.12.2026)
   back: 27, // how far behind the middle of the block he kneels
   turn: 2.4, idle: 1.3, // how fast he swings round to a target and back to the front (radians per second)
 };

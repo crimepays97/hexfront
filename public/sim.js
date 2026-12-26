@@ -1251,19 +1251,31 @@ function researchHit(b, o, amount, src) {
 /** One hit on a unit. `raw`: no armour (Panzerung) - for effects that are a share of the max HP or that burn over time (fallout, atom bomb ground, Molotov fire), never for a weapon hit. */
 function damage(b, o, amount, src, raw) {
   if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return;
+  if (typeof src === "number" && !raw && (o.ic || isWall(o.t)) && shield(b, o, amount, src)) return;
   if (b.research) amount = researchHit(b, o, amount, src);
   const lv = b.stat[src]?.lv; if (lv) amount *= 1 + XP.dmg * (lv - 1); // levels of the new "Classic" (probe-army.js); only there is it ever set
   let pz = raw ? 0 : (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t);
   if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
-  if (o.ic) amount *= 1 - WALL.guard; // in position behind sandbags or HESCO
+
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
   o.ht = b.tick; // the tick it was last hit (Kampfsanitäter)
   if (o.t === "bsv" && o.cargo && typeof src === "number" && !(o.hb ??= []).includes(src)) o.hb.push(src); // who shot the boss's car (they learn where he went)
   if (o.hp <= 0) o.killer = src; // a unit's id or the name of a tactic (kills pay nothing since Bene 18.12.2026)
-  if (o.hp <= 0) s.kills += 1 + (o.crew?.length ?? 0);
+  if (o.hp <= 0 && !isWall(o.t)) s.kills += 1 + (o.crew?.length ?? 0); // a block is no kill (no XP)
+}
+/** A man in position has his block for a shield: what a unit shoots at him from the front (the side the block faces) goes into the block until it is destroyed; the
+ *  rest of the hit that destroys it is lost. Fire from behind, strikes from above and burning reach him. One blast hurts a block once: `bd` marks a direct hit,
+ *  `br` one taken for the man (unit and tick). True: the hit is dealt with. */
+function shield(b, o, amount, src) {
+  const key = src + ":" + b.tick;
+  if (isWall(o.t)) { if (o.br === key) return true; o.bd = key; return false; }
+  const w = b.units.find((x) => x.id === o.cov), a = b.units.find((x) => x.id === src);
+  if (!w || w.hp <= 0 || w.dead || (a && (a.x - w.x) * (o.team === 0 ? 1 : -1) <= 0)) return false;
+  if (w.bd !== key) { damage(b, w, amount, src); w.br = key; delete w.bd; }
+  return true;
 }
 /** A player's order; ignored if the unit can no longer follow it. */
 function command(b, c, ev) {
