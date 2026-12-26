@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { makeWorldKit } from './world-kit.js';
 import * as PL from './world-plants.js';
-import { hqMatAttr } from './hq-tex.js';
+import { hqMatAttr, hqForget } from './hq-tex.js';
 import { NUKE, Q } from './sim.js';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
@@ -47,7 +47,7 @@ export function createHeaps(root, P, items, draw) {
     },
     /** A heap of its own for house i, at its place (the analysis view colours single things). */
     single(i, material) { const o = new THREE.Mesh(geos[at[i].h.v], material); place(i, 1).decompose(o.position, o.quaternion, o.scale); o.castShadow = o.receiveShadow = true; return o; },
-    dispose() { for (const m of [...warm, ...meshes.values()]) { root.remove(m); m.dispose(); } for (const g of geos) g.dispose(); mat.dispose(); },
+    dispose() { for (const m of [...warm, ...meshes.values()]) { root.remove(m); m.dispose(); } for (const g of geos) g.dispose(); mat.dispose(); hqForget(mat); },
   };
 }
 
@@ -58,7 +58,7 @@ export const FALL_SECS = 2.6;
 
 /** The pieces of a house: large faces are cut, and all triangles of one small cube belong together. */
 export function shardGeometry(src) {
-  const p = src.attributes.position.array, n = src.attributes.normal.array, c = src.attributes.color.array, mt = src.attributes.aMat?.array, ly = src.attributes.aLay?.array;
+  const p = src.attributes.position.array, nA = src.attributes.normal, c = src.attributes.color.array, mt = src.attributes.aMat?.array, ly = src.attributes.aLay?.array;
   const pos = [], from = [];
   const cut = (ax, ay, az, bx, by, bz, cx, cy, cz, i, deep) => {
     const ab = (ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2, bc = (bx - cx) ** 2 + (by - cy) ** 2 + (bz - cz) ** 2, ca = (cx - ax) ** 2 + (cy - ay) ** 2 + (cz - az) ** 2, m = Math.max(ab, bc, ca);
@@ -74,7 +74,8 @@ export function shardGeometry(src) {
     const i = from[t], q = t * 9, x = cell((pos[q] + pos[q + 3] + pos[q + 6]) / 3), y = cell((pos[q + 1] + pos[q + 4] + pos[q + 7]) / 3), z = cell((pos[q + 2] + pos[q + 5] + pos[q + 8]) / 3), seed = ((Math.imul(x, 73) ^ Math.imul(y, 151) ^ Math.imul(z, 283)) >>> 0) % 127;
     for (let j = 0; j < 3; j++) {
       const v = t * 3 + j, s = i + j * 3; // colour and material of the corner of the uncut face (a face has one colour, or shades that do not matter in flight)
-      for (let e = 0; e < 3; e++) { N[v * 4 + e] = Math.round(n[s + e] * 127); C[v * 3 + e] = Math.round(Math.min(1, Math.max(0, c[s + e])) * 65535); }
+      const k = s / 3; N[v * 4] = Math.round(nA.getX(k) * 127); N[v * 4 + 1] = Math.round(nA.getY(k) * 127); N[v * 4 + 2] = Math.round(nA.getZ(k) * 127);
+      for (let e = 0; e < 3; e++) { C[v * 3 + e] = Math.round(Math.min(1, Math.max(0, c[s + e])) * 65535); }
       B[v * 4] = x; B[v * 4 + 1] = y; B[v * 4 + 2] = z; B[v * 4 + 3] = seed; if (mt) MT[v] = mt[s / 3]; if (ly) LY[v] = ly[s / 3];
     }
   }
@@ -160,6 +161,6 @@ export function createShards(root) {
       if (table[slot * 4] !== t0) { table[slot * 4] = t0; table[slot * 4 + 1] = Math.cos(c.wv); table[slot * 4 + 2] = Math.sin(c.wv); flights.needsUpdate = true; b.until = Math.max(b.until, t0 + FALL_SECS); }
       b.fresh = false; b.m.visible = true; return true;
     },
-    dispose() { clear(); root.remove(seed); seed.geometry.dispose(); seed.dispose(); flights.dispose(); mat.dispose(); base.dispose(); depth.dispose(); },
+    dispose() { clear(); root.remove(seed); seed.geometry.dispose(); seed.dispose(); flights.dispose(); mat.dispose(); base.dispose(); depth.dispose(); hqForget(mat); },
   };
 }

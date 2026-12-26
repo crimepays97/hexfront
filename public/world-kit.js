@@ -111,6 +111,14 @@ export function makeWorldKit(S) {
   return k;
 }
 
+/** The normals of a finished geometry in one byte per axis instead of four: nothing to see, a fifth of the memory of a house less. Read them with getX/getY/getZ. */
+export function slimNormals(g) {
+  const n = g?.attributes.normal; if (!n || !(n.array instanceof Float32Array)) return g;
+  const a = new Int8Array(n.count * 4); for (let i = 0; i < n.count; i++) for (let e = 0; e < 3; e++) a[i * 4 + e] = Math.round(n.array[i * 3 + e] * 127);
+  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), 3, 0, true));
+  return g;
+}
+
 /** The same kit, everything grown by s round (ox,oy): props are drawn small and scaled to the size of the drawn men (as `sc` in city3d.js). */
 export function scaled(k, ox, oy, s) {
   const p = (a) => [ox + (a[0] - ox) * s, oy + (a[1] - oy) * s, a[2] * s, a[3] || 0];

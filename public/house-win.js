@@ -49,7 +49,7 @@ export function houseWindow(ctx) {
   if (!mine) return head + hp + boss + `<p class="hw-note">${esc(t.locked)}</p>`;
   const roofTaken = ROOF.some((k) => has[k]);
   const card = (key, elsewhere = false) => {
-    const taken = (ROOF.includes(key) && roofTaken && !has[key]) || (key === 'depot' && elsewhere && !has[key]), done = !!has[key], price = upPrice(key), full = ROOF.includes(key) && !done && ((ctx.forts ?? 0) >= (ctx.maxForts ?? 99) || ((ctx.kinds?.[key]) ?? 0) >= (ctx.maxPerFort ?? 99)), off = !ctx.live || done || taken || full || ctx.money < price;
+    const taken = (ROOF.includes(key) && roofTaken && !has[key]) || (key === 'depot' && elsewhere && !has[key]), done = !!has[key], price = upPrice(key, b.alt), full = ROOF.includes(key) && !done && ((ctx.forts ?? 0) >= (ctx.maxForts ?? 99) || ((ctx.kinds?.[key]) ?? 0) >= (ctx.maxPerFort ?? 99)), off = !ctx.live || done || taken || full || ctx.money < price;
     const name = OWN_ICON.includes(key) ? t[key] : cardName(key, ctx.lang === 'de' ? 'de' : 'en');
     const why = !ctx.live ? t.off : done ? t.built : taken ? (key === 'depot' ? t.depotElse : t.one) : full ? t.limit : ctx.money < price ? t.need : t.hint[key];
     return `<button type="button" class="hb-card hb-u hw-up${key === 'bunker' ? ' hw-bunker' : ''}${off ? ' hb-off' : ''}${done ? ' hb-on' : ''}" data-act="up:${key}"${off ? ' disabled' : ''} title="${esc(t.hint[key])}" aria-label="${esc(`${name} · ${num(price, ctx.lang)} $ · ${why}`)}">` +

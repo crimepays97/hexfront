@@ -1,6 +1,6 @@
 // unit-stage-view.js - the frame round the firing demonstration (unit-stage.js): name, short text, close, previous and next unit. The picture itself is the canvas of the game behind it.
 import { SHOW } from './unit-stage.js';
-import { FORT_CARDS, cardName, cardPrice, TIER, UNIT_FACTION, WIKI_CARDS, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { FORT_CARDS, cardName, cardPrice, priceIn, TIER, UNIT_FACTION, WIKI_CARDS, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { ALT_RES } from './squad.js';
 import { statIcon } from './stat-icons.js';
 import { cardTip, statRank, fortPrice, levelSwitch, unitLevels, levelMark, levelNote } from './card-tip.js';
@@ -20,7 +20,7 @@ function statsHtml(key, tip, t, lang, level) { // level: 1 to 3 for an emplaceme
   const n = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), unit = WIKI_CARDS.includes(key), chips = unit ? unitChips(key, UNIT_FACTION[key], ALT_RES) : 0, scrap = unit ? unitScrap(key, UNIT_FACTION[key], ALT_RES) : 0, // units as in "Classic Alternativ"; emplacements cost the same in every mode
      lab = (r) => r.querySelector('span').textContent, val = (r) => r.querySelector('b').textContent;
   const up = level > 1 && !unit ? fortPrice(key, level) : null;
-  return (level ? levelSwitch(level, lang, unitLevels(key)) : '') + `<div class="sg-pr">${key === 'bos' ? `<b>${t.boss}</b>` : up ? `<b>+${n(up.up)} $</b><span>${t.total} ${n(up.total)} $</span>` : `<b>${n(unit ? unitPrice(key, UNIT_FACTION[key], { ...ALT_RES, ul: { [key]: level || 1 } }) : cardPrice(key))} $</b>`}${chips ? `<span title="${t.chips}">${statIcon('chips', 18)}${n(chips)}</span>` : ''}${scrap ? `<span>${statIcon('scrap', 18)}${n(scrap)} ${t.scrap}</span>` : ''}</div>${level > 1 && unit ? `<p class="lv-note">${levelNote(level, lang, key, UNIT_FACTION[key])}</p>` : ''}`
+  return (level ? levelSwitch(level, lang, unitLevels(key)) : '') + `<div class="sg-pr">${key === 'bos' ? `<b>${t.boss}</b>` : up ? `<b>+${n(up.up)} $</b><span>${t.total} ${n(up.total)} $</span>` : `<b>${n(unit ? unitPrice(key, UNIT_FACTION[key], { ...ALT_RES, ul: { [key]: level || 1 } }) : priceIn(key, true))} $</b>`}${chips ? `<span title="${t.chips}">${statIcon('chips', 18)}${n(chips)}</span>` : ''}${scrap ? `<span>${statIcon('scrap', 18)}${n(scrap)} ${t.scrap}</span>` : ''}</div>${level > 1 && unit ? `<p class="lv-note">${levelNote(level, lang, key, UNIT_FACTION[key])}</p>` : ''}`
     + big.map((r, i) => `<div class="sg-r">${statIcon(r.dataset.i, 26)}<span>${lab(r)}</span><b>${val(r)}</b><i style="--v:${(statRank(key, r.dataset.s, level || 1) * 100).toFixed(1)}%;--d:${i * 60}ms"></i></div>`).join('')
     + `<div class="sg-m">${rest.map((r) => `<div>${r.dataset.i ? statIcon(r.dataset.i, 17) : ''}<span>${lab(r)}</span><b>${val(r)}</b></div>`).join('')}</div><small>${t.best}</small>`;
 }
@@ -35,7 +35,7 @@ function tacHtml(key, lang) {
     nuke: [[L('Einschlag nach', 'Impact after'), s(NUKE.delay)], [L('Schaden der Druckwelle', 'Blast wave damage'), n(NUKE.wave.dmg)], [L('Strahlung', 'Radiation'), `${Math.round(NUKE.hurt * 100)} % HP/s, ${s(NUKE.secs)}`], [L('Trifft auch eigene', 'Hits your own too'), L('ja', 'yes')]] }[key];
   if (key === 'gunship') rest.push([L('Jeder weitere Einsatz', 'Every further use'), '+' + Math.round((RT.tacGrow - 1) * 100) + ' %']);
   rest.push(...(cool ? [[L('Abklingzeit', 'Cooldown'), s(cool)]] : [[L('Einsätze je Spiel', 'Uses per match'), 1]]));
-  return `<div class="sg-pr"><b>${n(cardPrice(key))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
+  return `<div class="sg-pr"><b>${n(priceIn(key, true))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
 let leaving = null; // the show that is fading out: taken down at once if another one is opened
 /** Opens the show for `key`; `list`: the units of the same page to leaf through; `done(key)` after closing. */

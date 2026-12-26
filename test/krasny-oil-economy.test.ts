@@ -63,14 +63,14 @@ describe("Krasny Vektor in the new Classic (Bene 26.12.2026)", () => {
     expect(out(alt(true))).toEqual([2, 5, 10, 18, 30, 45, 60]);
     for (const b of [alt(false), alt(true, "aegis")]) expect(out(b)).toEqual([2, 5, 10, 18, 30, 50, 80]);
   });
-  it("sells an oil for 250 $, and the windows say the same", () => {
+  it("sells an oil for 100 $, and the windows say the same", () => {
     const b = alt(true); b.oil = [100, 0]; const m = b.money[0];
-    expect(rtApply(b, 0, { type: "sell", n: 100 })).toBeNull(); expect(b.money[0] - m).toBe(25_000);
+    expect(rtApply(b, 0, { type: "sell", n: 100 })).toBeNull(); expect(b.money[0] - m).toBe(10_000);
     const c: any = { lang: "de", live: true, money: 5e6, oil: 100, oilLv: 6, demand: 0, faction: "krasny", workers: 0, research: {}, alt: true };
-    expect(sellPlan(c, "oil").unitPrice).toBe(250);
-    expect(tradeWindow(c, "oil")).toContain("45 → 60"); expect(tradeWindow(c, "oil")).toContain("10-facher");
+    expect(sellPlan(c, "oil").unitPrice).toBe(100);
+    expect(tradeWindow(c, "oil")).toContain("45 → 60"); expect(tradeWindow(c, "oil")).toContain("4-facher");
     expect(tradeWindow({ ...c, alt: false }, "oil")).toContain("50 → 80");
-    const tip = buildTip("oil", "de", c); expect(tip).toContain("30 / 45 / 60"); expect(tip).toContain("250 $");
+    const tip = buildTip("oil", "de", c); expect(tip).toContain("30 / 45 / 60"); expect(tip).toContain("100 $");
   });
 });
 

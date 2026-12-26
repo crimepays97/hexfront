@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Q } from './sim.js';
 import { WS, siteSection, kit, bake } from './models3d.js';
-import { makeWorldKit, farKit, scaled, rng, mt, mv, shade } from './world-kit.js';
+import { makeWorldKit, farKit, scaled, rng, mt, mv, shade, slimNormals } from './world-kit.js';
 import { M } from './world-mats.js';
 import * as PL from './world-plants.js';
 import * as PR from './world-props.js';
@@ -74,6 +74,7 @@ export function houseMesh(c, near = []) {
   mv(0);
   const lod = new THREE.LOD(), mesh = (g) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
   const near0 = k.done(), far0 = far.done(); if (M3 && c.turn) for (const g of [near0, far0]) g.rotateY((-c.turn * Math.PI) / 180);
+  slimNormals(near0); slimNormals(far0);
   lod.addLevel(mesh(near0), 0); lod.addLevel(mesh(far0), M3 ? 70 : 34);
   return lod;
 }

@@ -1,7 +1,7 @@
 // duel-sim.js - the duel simulator (Bene 22.12.2026): two armies of free choice, with the faction and the researches of each side, fight in the empty room by the real rules (rt.js, sim.js).
 // Pure rules, no DOM and no three: the page (duel-view.js) shows one fight on the stage of unit-stage.js; `Series` plays many fights without a picture for balancing.
 import { createRt, rtApply, rtStep, spawnOf, RT, TACTICS } from './rt.js';
-import { REK, WIKI_CARDS, FORT_CARDS, unitOpen, tacOpen, unitPrice, unitChips, unitScrap, cardPrice } from './rt-cards.js';
+import { REK, WIKI_CARDS, FORT_CARDS, unitOpen, tacOpen, unitPrice, unitChips, unitScrap, cardPrice, priceIn } from './rt-cards.js';
 import { nodesOf } from './research-tree.js';
 import { ALT_RES } from './squad.js';
 import { simUnit, statsFor, UNITS, BODY, EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
@@ -46,13 +46,13 @@ export const tacMax = (k) => (k === 'nuke' ? 1 : DUEL.perTac);
 export const tacsOf = (side) => Object.values(side.tac ?? {}).reduce((a, n) => a + n, 0);
 /** A duel can start: both sides bring units or strikes, and at least one of them units. */
 export const canStart = (setup) => setup.sides.every((s) => countOf(s) + tacsOf(s) > 0) && setup.sides.some((s) => countOf(s) > 0);
-export const priceOf = (k, side) => (WIKI_CARDS.includes(k) ? unitPrice(k, side.fac, { ...side.res, ...ALT_RES }) : cardPrice(k)); // unit prices as in "Classic Alternativ"
+export const priceOf = (k, side) => (WIKI_CARDS.includes(k) ? unitPrice(k, side.fac, { ...side.res, ...ALT_RES }) : priceIn(k, true)); // unit prices as in "Classic Alternativ"
 /** What the army of a side costs: money, chips and scrap, with the discounts of its faction and researches; `res`: the researches themselves. */
 export function costOf(side) {
   const c = { money: 0, chips: 0, scrap: 0, res: 0, tac: 0 };
   for (const [k, n] of Object.entries(side.units)) { c.money += n * priceOf(k, side); if (WIKI_CARDS.includes(k)) { c.chips += n * unitChips(k, side.fac, { ...side.res, ...ALT_RES }); c.scrap += n * unitScrap(k, side.fac, { ...side.res, ...ALT_RES }); } }
   for (const n of duelNodes(side.fac)) if (side.res[n.k]) c.res += n.c;
-  for (const [k, n] of Object.entries(side.tac ?? {})) for (let i = 0; i < n; i++) c.tac += Math.round(cardPrice(k) * (k === 'gunship' ? RT.tacGrow ** i : 1)); // as tacPrice in rt.js
+  for (const [k, n] of Object.entries(side.tac ?? {})) for (let i = 0; i < n; i++) c.tac += Math.round(priceIn(k, true) * (k === 'gunship' ? RT.tacGrow ** i : 1)); // as tacPrice in rt.js
   return c;
 }
 

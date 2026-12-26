@@ -14,7 +14,7 @@ import { botCard } from "./situation.js";
 import { botNow } from "./probe-army.js";
 import { bossWaits } from "./houses.js";
 import { depotOf, UP } from "./house-up.js";
-import { cardPrice, chipPrice, placesOf, TIER, unitChips, unitOpen, unitPrice, unitScrap } from "./rt-cards.js";
+import { cardPrice, priceIn, chipPrice, placesOf, TIER, unitChips, unitOpen, unitPrice, unitScrap } from "./rt-cards.js";
 import { hasLevels, typeInfo } from "./type-levels.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
@@ -128,7 +128,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     const goal = tower !== null && b.oilLv[team] < 3 ? "tower" : shares ? "shares" : tower !== null && b.oilLv[team] < 5 ? "tower" : null;
     const cost = goal === "tower" ? tower : goal === "shares" ? RT.research.gazprom : 0, had = Math.min(memo.save ?? 0, budget);
     memo.save = !goal || danger || queueTotal(force) < 3 ? 0 : Math.min(cost, had + (budget - had) / 2);
-    if (goal && !danger && budget >= cost) {
+    if (goal && !danger && budget >= cost && (!b.alt || queueTotal(force) >= 3)) { // new "Classic": a tower costs little there, so a few units come first
       out.push(goal === "shares" ? { type: "research", key: "gazprom" } : b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
       budget -= cost;
       memo.save = 0;
@@ -239,7 +239,7 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
   if (b.over || (!L.forts && !L.strike)) return out;
   const I = scout(b, team);
   const money = b.money[team];
-  if (L.strike && money >= cardPrice("strike") + 300_000 && b.tick - (memo.strikeAt ?? -1e9) > 20 * 60) {
+  if (L.strike && money >= priceIn("strike", b.alt) + 300_000 && b.tick - (memo.strikeAt ?? -1e9) > 20 * 60) {
     // the densest group of enemy ground units within the blast radius of a strike
     let best = null;
     for (const u of b.units) {
@@ -248,7 +248,7 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
       for (const e of b.units) if (mobile(e) && e.team !== side && Math.hypot(e.x - u.x, e.y - u.y) < 110) value += cardPrice(kindOf(e));
       if (best === null || value > best.value) best = { value, x: u.x, y: u.y };
     }
-    if (best && best.value >= cardPrice("strike") * 0.9 * L.strikeF) {
+    if (best && best.value >= priceIn("strike", b.alt) * 0.9 * L.strikeF) {
       memo.strikeAt = b.tick;
       out.push({ type: "strike", x: Math.round(best.x), y: Math.round(best.y) });
       return out;

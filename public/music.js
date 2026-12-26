@@ -60,6 +60,8 @@ export function createMusic() {
     let buffer;
     try { buffer = await load(index); } catch { started = false; return; } // try again on the next click
     if (me !== run) return;
+    // a decoded track takes about 45 MB: only the one that plays stays, and the end track once it is there (26.12.2026)
+    for (const i of buffers.keys()) if (i !== index && TRACKS[i].name !== END_TRACK) buffers.delete(i);
     const from = t.from ?? 0, length = t.length ?? buffer.duration - from;
     src = ac.createBufferSource();
     src.buffer = buffer;

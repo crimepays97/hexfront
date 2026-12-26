@@ -1,6 +1,6 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
-import { cardIn, WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { cardIn, WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, priceIn, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { ALT_RES } from './squad.js';
 import { WALL_CARDS, isWall } from './wall.js';
 import { RT, workerPrice, oilSellOf } from './rt.js';
@@ -101,7 +101,7 @@ export function openUnits(lang, back) {
   const cardBody = (key, fac, lv) => { // lv: 1 to 3, or 0 for a card without levels
     const info = key === 'gunship' || key === 'nuke' ? `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${t[key]()}</div>` : cardTip(key, l, {}, fac, true, lv || undefined);
     const chips = chipPrice(key), scrap = scrapPrice(key), up = lv > 1 ? fortPrice(key, lv) : null;
-    return `<div class="um-pic"></div>${lv ? levelSwitch(lv, l) : ''}${info}<div class="um-foot"><b>${up ? '+' : ''}${(up ? up.up : cardPrice(key)).toLocaleString(l)} $</b>${up ? `<small>${l === 'de' ? 'gesamt' : 'total'} ${up.total.toLocaleString(l)} $</small>` : ''}${chips ? `<b class="um-chips">${chipTag(chips)}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div>`;
+    return `<div class="um-pic"></div>${lv ? levelSwitch(lv, l) : ''}${info}<div class="um-foot"><b>${up ? '+' : ''}${(up ? up.up : priceIn(key, true)).toLocaleString(l)} $</b>${up ? `<small>${l === 'de' ? 'gesamt' : 'total'} ${up.total.toLocaleString(l)} $</small>` : ''}${chips ? `<b class="um-chips">${chipTag(chips)}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div>`;
   };
   const card = (key, fac) => { // fac: an emplacement in this faction's look
     const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;

@@ -35,6 +35,7 @@ const BLOCK = `
 function hook(s, m) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
   s.hooked.set(m, { prev, key });
+  m.addEventListener?.('forget', () => s.hooked.delete(m));
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
     if (!m.userData.hqOn || !sh.fragmentShader.includes('hqIsGlass') || sh.fragmentShader.includes('hqSkyColor')) return; // only while hq-tex.js has its own step in the shader

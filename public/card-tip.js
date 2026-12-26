@@ -4,13 +4,13 @@ import { SPW } from './spawn-truck.js';
 import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
 import { HELIS } from './heli-sway.js';
 import { statIcon, statTag } from './stat-icons.js';
-import { cardName, cardPrice, chipPrice, unitChips, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
+import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { XP } from './xp.js';
-import { levelCost, needOf } from './type-levels.js';
+import { levelCost } from './type-levels.js';
 import { esc, num } from './hotbar.js';
 import { facMods } from './factions.js';
-import { extortPer, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
+import { extortPer, oilCostOf, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
@@ -20,11 +20,11 @@ const T = {
 
 /** Units whose type can be bought up to level II and III (type-levels.js): all but the boss (he collects no XP) and the two trucks without a weapon. */
 export const unitLevels = (key) => WIKI_CARDS.includes(key) && !['bos', 'med', 'rad', 'spw'].includes(key);
-/** What a type needs for level 2 or 3, what that costs and what it brings, as one line; the mark is the one it wears on the field. */
+/** What level 2 or 3 of a type costs and what it brings, as one line; the mark is the one it wears on the field. */
 export const levelMark = (level) => (level > 2 ? '★' : level > 1 ? 'II' : '');
 export function levelNote(level, lang, key, fac) {
   const de = lang === 'de', n = level - 1, pct = (v) => `+${Math.round(v * n * 100)} %`;
-  return `${de ? 'Ab' : 'From'} ${num(needOf(key, fac, level), lang)} XP ${de ? 'für' : 'for'} ${num(levelCost(key, fac, level), lang)} $: ${pct(XP.hp)} ${de ? 'Leben' : 'health'}, ${pct(XP.dmg)} ${de ? 'Schaden' : 'damage'}, ${pct(XP.spd)} ${de ? 'Tempo' : 'speed'}`;
+  return `${de ? '1 Commander-Punkt und' : '1 commander point and'} ${num(levelCost(key, fac, level), lang)} $${XP.gate[n] > 2 ? (de ? `, ab Commander-Stufe ${XP.gate[n]}` : `, from commander level ${XP.gate[n]}`) : ''}: ${pct(XP.hp)} ${de ? 'Leben' : 'health'}, ${pct(XP.dmg)} ${de ? 'Schaden' : 'damage'}, ${pct(XP.spd)} ${de ? 'Tempo' : 'speed'}`;
 }
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
@@ -63,8 +63,8 @@ export function statRank(key, k, level = 1) {
 
 /** What level `level` of an emplacement costs: `up` the step from the level below, `total` everything paid up to there. */
 export function fortPrice(key, level) {
-  let total = cardPrice(key), up = total;
-  for (let n = 1; n < level; n++) { up = fortUpCost({ t: key, lv: n, paid: total }); total += up; }
+  let total = priceIn(key, true), up = total; // the windows show the new "Classic", as with the unit prices
+  for (let n = 1; n < level; n++) { up = fortUpCost({ t: key, lv: n, paid: total }, true); total += up; }
   return { up, total };
 }
 /** The switch between the levels of an emplacement or a unit (wiki card and show room). */
@@ -303,7 +303,7 @@ export function buildTip(key, lang, ctx = {}) {
     return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num((ctx.alt ? RT.altWorkerPay[ctx.faction] : undefined) ?? RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0), ctx.faction, !!ctx.alt), l)} $`)) + row(b.step, `${(Math.round(((facMods(ctx.faction).workerStep || RT.workerStep) - 1) * 1000) / 10).toLocaleString(l)} ${b.pct}`);
   }
   if (key === "oil") {
-    const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined, rates = oilRatesOf(ctx.faction, ctx.alt);
+    const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? oilCostOf(ctx.faction, ctx.alt)[lv] : undefined, rates = oilRatesOf(ctx.faction, ctx.alt);
     return head + row(b.level, lv > 0 ? `${lv}/${facMods(ctx.faction).oilMax}` : "0") + row(b.out, `${lv > 0 ? rates[lv] : 0} ${b.unitOil}`) + row(b.outAll, rates.slice(1, facMods(ctx.faction).oilMax + 1).join(" / ") + " " + b.unitOil) +
       row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${num(RT.oilPrice * oilSellOf(ctx.faction, ctx.alt), l)} $ ${b.perOil}`);
   }

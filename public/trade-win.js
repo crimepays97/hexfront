@@ -1,7 +1,7 @@
 // trade-win.js - the window of the oil tower and the chip factory (Ben 19.12.2026): one layout for both, in four zones:
 // PRODUCTION (what comes out), STOCK (what is in the store), SELL (a percent switch, a preview, one big button) and UPGRADE (what the next level brings).
 // Pure HTML-string function like the rest of yard.js; the percent switch is a state of the page (ctx.sellPct), changed by the click `pct:<n>`.
-import { RT, oilRatesOf, oilSellOf } from './rt.js';
+import { RT, oilCostOf, oilRatesOf, oilSellOf } from './rt.js';
 import { facMods } from './factions.js';
 import { esc, num } from './hotbar.js';
 
@@ -49,7 +49,7 @@ export function tradeWindow(ctx, key) {
   const lv = key === 'oil' ? ctx.oilLv : ctx.chipLv, maxLv = key === 'oil' ? m.oilMax : RT.chipRate.length - 1;
   const rates = key === 'oil' ? oilRatesOf(ctx.faction, ctx.alt) : RT.chipRate, mul = key === 'oil' ? oilFactor(ctx) : m.chipMul;
   const out = rates[lv] * mul, use = key === 'oil' ? ctx.demand || 0 : 0, net = out - use;
-  const costs = key === 'oil' ? RT.oilCost : RT.chipCost, next = lv < maxLv ? costs[lv] : undefined;
+  const costs = key === 'oil' ? oilCostOf(ctx.faction, ctx.alt) : RT.chipCost, next = lv < maxLv ? costs[lv] : undefined;
   const sp = sellPlan(ctx, key);
   const pips = Array.from({ length: maxLv }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
   let h = `<div class="tw-head"><div><b class="tw-title">${esc(k.name)}</b><span class="tw-lv">${esc(t.level(lv, maxLv))}</span></div><span class="tw-pips" aria-hidden="true">${pips}</span>${ctx.canPin === false ? '' : pinBtn(ctx)}${btn('close', '×', 'tw-x')}</div>`;

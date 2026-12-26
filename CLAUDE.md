@@ -1408,3 +1408,10 @@ Karte `spw`, nur im neuen Classic (`ALT_CARDS` in `rt-cards.js`), für drei Frak
 - Gemessen im neuen Classic (alt gegen neu, je Bild während der Welle): 41 auf 25 ms. Größter Rest ist die Wegsuche, die bei jedem Hausfall neu rechnet (Vorschlag offen: erst nach der Welle).
 - FPS-Zeile zeigt den Speicher der Seite (`ramText` in `game.js`, nur Chrome, Edge, Opera; ohne Grafikspeicher).
 - Von der KI gewählt: Größe und Flug der Bruchstücke, Zahl der Schutt-Vorlagen.
+
+## Commander-Level, Preise im neuen Classic, weniger RAM (Bene 26.12.2026, V700; ersetzt die XP je Einheitentyp)
+Regeln und Zahlen: docs/features/classic-alternativ.md.
+- **XP:** ein Topf je Spieler (`b.cxp`), Commander-Stufe und freie Punkte werden daraus berechnet (`commander()` in type-levels.js), nie gespeichert. Das Tempo regeln die Schwellen `XP.steps`, nicht der Preis.
+- **Anzeige:** Wappen hängen im `#scorebox` (commander-ui.js), damit sie mitwachsen. Aufgelevelt wird nur über den Pfeil auf der Einheitenkarte.
+- **Preise nur im neuen Classic:** immer `priceIn(key, alt)`, `fortUpCost(u, alt)` und `oilCostOf(faction, alt)` lesen, nie `cardPrice` oder `RT.oilCost` direkt.
+- **Speicher:** HQ-Materialien mit `hqForget` abmelden, wenn ein Modell weggeräumt wird; sonst hält hq-tex.js die ganze Stadt fest.

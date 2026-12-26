@@ -2,7 +2,7 @@
 // infantrymen as a garrison (rally camp), and be fortified (steel plates, double health). Pure rules, shared by server, browsers and tests.
 // The order only books the upgrade (`b.hup`, a new array each time because rtPreview works on a shallow copy); `houseUpStep` makes it real in the next step.
 import { Q, UNITS, simUnit } from "./sim.js";
-import { cardPrice } from "./rt-cards.js";
+import { priceIn } from "./rt-cards.js";
 import { mark, own } from "./estate.js";
 
 export const UP = {
@@ -19,7 +19,7 @@ export const UP = {
 
 /** Price of an upgrade: the card price of the emplacement, or the fixed price of the bunker plates or the pool. */
 const FIXED = { bunker: UP.bunkerPrice, pool: UP.poolPrice, depot: UP.depotPrice, undepot: 0 };
-export const upPrice = (key) => FIXED[key] ?? cardPrice(key);
+export const upPrice = (key, alt) => FIXED[key] ?? priceIn(key, alt);
 /** Is the upgrade an emplacement on the roof (one per house, counts to the limits of the fortifications)? The bunker plates and the pool are not. */
 export const isRoofKey = (key) => FIXED[key] === undefined;
 /** The smugglers' warehouse of a player: the index of the building, -1 when he has none. It goes with the house: fallen, or taken by the enemy (houseTaken). */
@@ -78,7 +78,7 @@ export function houseUpCheck(b, team, a) {
   }
   if (isRoofKey(a.key) && (has.mor || has.mg || has.pak)) return "built"; // one emplacement on the roof
   if (a.key === "pool" && b.hz.inside?.[team]?.k !== k) return "pool"; // only the house that carries the boss's hideout
-  if (b.money[team] < upPrice(a.key)) return "money";
+  if (b.money[team] < upPrice(a.key, b.alt)) return "money";
   return null;
 }
 
@@ -95,7 +95,7 @@ export function garrisonSpot(c, slot) {
 
 /** Books the order (money out, upgrade pending). */
 export function houseUpBook(b, team, a) {
-  b.money[team] -= a.key === "undepot" ? -UP.depotPrice * UP.depotBack : upPrice(a.key);
+  b.money[team] -= a.key === "undepot" ? -UP.depotPrice * UP.depotBack : upPrice(a.key, b.alt);
   b.hup = [...(b.hup ?? []), { i: a.i, key: a.key, ...mark(b, team) }];
 }
 
@@ -120,6 +120,7 @@ export function houseUpStep(b) {
     if (o.key === "camp") { if (!(b.hcamp ?? []).includes(o.i)) b.hcamp = [...(b.hcamp ?? []), o.i]; continue; }
     const p = roofSpot(c, o.key), u = simUnit(b, { id: b.nid++, t: o.key, team: o.team, own: o.own, x: p.x, y: p.y }, 0.25);
     u.card = o.key;
+    if (b.alt) u.paid = upPrice(o.key, true);
     u.roof = o.i;
     u.rz = roofZ(c); // drawn this high (render3d.js)
     u.cons = UP.buildTicks;

@@ -1,5 +1,6 @@
-// type-levels.js - levels of unit types in the new "Classic" (docs/features/classic-alternativ.md, Bene 26.12.2026). Pure rules, only in a match with b.alt.
-// b.tx[player][card] = worth in $ collected for this type; b.research[player].ul[card] = its level (2 or 3), next to `spot`, because every price asks there (rt-cards.js unitPrice).
+// type-levels.js - the commander level and the levels of unit types in the new "Classic" (docs/features/classic-alternativ.md, Bene 26.12.2026). Pure rules, only in a match with b.alt.
+// b.cxp[player] = worth in $ all his units collected; b.clv[player] = the commander level already announced; b.research[player].ul[card] = level of a type (2 or 3), next to `spot`, because every price asks there (rt-cards.js unitPrice).
+// The free points are not stored: commander level - 1 minus the levels bought.
 import { UNIT_CARDS, cardPrice, unitPrice } from "./rt-cards.js";
 import { XP, xlOf } from "./xp.js";
 import { FORT_KINDS } from "./sim.js";
@@ -16,31 +17,35 @@ export function worthOf(b, u) {
   if (UNIT_CARDS.includes(u.card) && u.card !== "bos") return baseOf(u.card, b.factions?.[p]) / (u.card === "rek" ? (b.research[p].wehr ? 3 : 2) : 1);
   return FORT_KINDS.has(u.t) ? u.paid ?? cardPrice(u.t) : 0;
 }
-/** XP needed for a level and what it costs right now (all in the display unit XP and in $). */
-export const needOf = (key, fac, lv) => Math.round((XP.steps[lv - 1] * baseOf(key, fac)) / XP.per);
-export function levelCost(key, fac, lv, others = 0) { return Math.round((XP.buy[lv - 1] * baseOf(key, fac) * (1 + XP.grow * others)) / 1000) * 1000; }
-/** Everything a window shows about a type: { lv, xp, from, next, cost, ready }. next = null on the highest level. */
-export function typeInfo(b, p, key) {
-  const r = b.research[p], fac = b.factions?.[p], lv = levelOf(b, p, key), xp = Math.floor((b.tx?.[p]?.[key] ?? 0) / XP.per + 1e-6), top = lv >= XP.steps.length;
-  const next = top ? null : needOf(key, fac, lv + 1), others = Object.keys(r.ul ?? {}).filter((k) => k !== key).length;
-  return { lv, xp, from: needOf(key, fac, lv), next, cost: top ? null : levelCost(key, fac, lv + 1, others), ready: !top && xp >= next };
+/** What the next level of a type costs right now, in $. */
+export function levelCost(key, fac, lv, others = 0) { return Math.round(((XP.flat[lv - 1] + XP.buy[lv - 1] * baseOf(key, fac)) * (1 + XP.grow * others)) / 1000) * 1000; }
+/** The commander of a player: { lv, xp, from, next (null on the highest level), part (0..1 of the way to the next level), points (free ones) }. */
+export function commander(b, p) {
+  const v = b.cxp?.[p] ?? 0, S = XP.steps;
+  let lv = 1; while (lv < S.length && v >= S[lv]) lv++;
+  const from = S[lv - 1], next = S[lv] ?? null, spent = Object.values(b.research?.[p]?.ul ?? {}).reduce((n, l) => n + l - 1, 0);
+  return { lv, xp: Math.floor(v / XP.per), from: from / XP.per, next: next === null ? null : next / XP.per, part: next === null ? 1 : (v - from) / (next - from), points: Math.max(0, lv - 1 - spent) };
 }
-/** The order { type: "lvup", key }: pays for the next level of a type. The units themselves follow in typeStep, so that the preview never touches them. */
+/** Everything a window shows about a type: { lv, top, cost, gate, points, ready }. ready = a free point and the commander level for it, money aside. */
+export function typeInfo(b, p, key) {
+  const r = b.research[p], lv = levelOf(b, p, key), top = lv >= XP.top, c = commander(b, p);
+  const others = Object.keys(r.ul ?? {}).filter((k) => k !== key).length, gate = top ? null : XP.gate[lv];
+  return { lv, top, cost: top ? null : levelCost(key, b.factions?.[p], lv + 1, others), gate, points: c.points, ready: !top && c.points > 0 && c.lv >= gate };
+}
+/** The order { type: "lvup", key }: takes a point and the money for the next level of a type. The units themselves follow in typeStep, so that the preview never touches them. */
 export function levelBuy(b, p, key) {
   if (!b.alt || !hasLevels(key)) return "bad";
   const i = typeInfo(b, p, key);
-  if (i.next === null) return "bad";
-  if (!i.ready) return "xp";
+  if (i.top) return "bad";
+  if (!i.points) return "point";
+  if (!i.ready) return "cmdlv";
   if (b.money[p] < i.cost) return "money";
   b.money[p] -= i.cost;
   b.research = b.research.map((r, k) => (k === p ? { ...r, ul: { ...r.ul, [key]: i.lv + 1 } } : r)); // new objects: rtPreview works on a shallow copy
   return null;
 }
-/** Adds worth in $ to a type (kills, losses, and the money the Cartel's couriers and racketeers bring in). */
-export function gain(b, p, key, v) {
-  if (!b.tx || !(v > 0) || !hasLevels(key)) return;
-  b.tx[p][key] = (b.tx[p][key] ?? 0) + v;
-}
+/** Adds worth in $ to the commander's pot (kills, losses, and a part of the money the Cartel's couriers and racketeers bring in). */
+export function gain(b, p, v) { if (b.cxp && v > 0) b.cxp[p] += v; }
 /** Sets a unit on the level of its type. fresh: it just appears, with full health; else its greatest health grows and it is NOT healed (Bene). */
 export function toLevel(b, u, fresh) {
   const lv = levelOf(b, u.own ?? u.team, u.card), was = xlOf(u);
@@ -51,7 +56,7 @@ export function toLevel(b, u, fresh) {
   (b.stat[u.id] ??= { dmg: 0, kills: 0 }).lv = lv; // damage() in sim.js looks here
   return true;
 }
-/** Ten times a second: the fallen are counted once, the units in the field follow the level of their type, and who has enough kills gets his name. */
+/** Ten times a second: the fallen are counted once, a new commander level is announced, the units in the field follow the level of their type, and who has enough kills gets his name. */
 export function typeStep(b, ev) {
   let by = null;
   for (const u of b.units) {
@@ -59,14 +64,15 @@ export function typeStep(b, ev) {
       u.xpd = 1;
       const v = worthOf(b, u);
       if (v) {
-        gain(b, u.own ?? u.team, u.card, v * XP.loss);
+        if (hasLevels(u.card)) gain(b, u.own ?? u.team, v * XP.loss);
         by ??= new Map(b.units.map((o) => [o.id, o]));
         const k = by.get(u.killer);
-        if (k && k.team !== u.team) gain(b, k.own ?? k.team, k.card, v);
+        if (k && k.team !== u.team && hasLevels(k.card)) gain(b, k.own ?? k.team, v);
       }
     }
     if (u.dead || u.home || u.born === undefined || !hasLevels(u.card)) continue;
     if (toLevel(b, u)) ev.push({ k: "lvl", u, team: u.team, lv: u.xl, x: u.x, y: u.y });
     if (!u.nm && (b.stat[u.id]?.kills ?? 0) >= XP.name) { u.nm = 1; ev.push({ k: "named", u, team: u.team, x: u.x, y: u.y }); }
   }
+  for (const p of [0, 1]) { const lv = commander(b, p).lv; if (lv > b.clv[p]) { b.clv[p] = lv; ev.push({ k: "cmd", team: p, lv }); } }
 }

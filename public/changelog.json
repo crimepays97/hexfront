@@ -2,6 +2,23 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 700,
+      "date": "2026-12-26",
+      "live": false,
+      "items": [
+        {"k":"new","cat":"units","de":"Classic: Du steigst als Commander auf. Jede Stufe bringt einen Punkt für eine Einheit deiner Wahl.","en":"Classic: you rise as commander. Every level gives a point for a unit of your choice."},
+        {"k":"new","cat":"ui","de":"Classic: Wappen neben dem Punktestand zeigen Commander-Stufe, XP und freie Punkte.","en":"Classic: badges beside the score show commander level, XP and free points."},
+        {"k":"chg","cat":"units","de":"Classic: Aufgelevelt wird über den goldenen Pfeil auf der Einheitenkarte, Stufe III ab Commander 5.","en":"Classic: upgrade with the golden arrow on the unit card, level III from commander level 5."},
+        {"k":"chg","cat":"fight","de":"Classic: MG-Nest und Panzerabwehr 50.000 $, Artillerie 75.000 $, Ausbau ebenfalls billiger.","en":"Classic: MG nest and anti-tank gun $50,000, artillery $75,000, upgrades cheaper too."},
+        {"k":"chg","cat":"fight","de":"Classic: Sammellager 25.000 $, Stacheldraht 5.000 $.","en":"Classic: camp $25,000, barbed wire $5,000."},
+        {"k":"chg","cat":"fight","de":"Classic: Luftschlag 100.000 $, EMP 50.000 $, Gunship 500.000 $.","en":"Classic: air strike $100,000, EMP $50,000, gunship $500,000."},
+        {"k":"chg","cat":"fac","de":"Classic, Krasny Vektor: 100 $ je Öl statt 250, dafür deutlich billigere Bohrtürme.","en":"Classic, Krasny Vektor: $100 per oil instead of 250, but much cheaper oil towers."},
+        {"k":"new","cat":"ui","de":"Classic: Ein Rädchen zeigt, wie weit der Platz in der Stadtmitte eingenommen ist.","en":"Classic: a wheel shows how far the square in the middle of the town is taken."},
+        {"k":"chg","cat":"ui","de":"Classic: „Auto-Nachbestellen“ heißt jetzt „Bestellung speichern“.","en":"Classic: “Auto re-queue” is now called “Save order”."},
+        {"k":"fix","cat":"gfx","de":"Das Spiel braucht mit HQ-Grafik deutlich weniger Arbeitsspeicher.","en":"The game needs much less memory with HQ graphics."}
+      ]
+    },
+    {
       "v": 699,
       "date": "2026-12-26",
       "live": false,

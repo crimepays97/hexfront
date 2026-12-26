@@ -1,7 +1,7 @@
 // yard.js - buildings in the yard behind the barracks: the two cards in the right menu and the window of a built building.
 // Pure HTML-string functions plus click functions, like hotbar.js. ctx = { lang, money, live, oil, oilLv, chip, rate, demand }.
 import { facMods } from './factions.js';
-import { RT, workerPrice } from './rt.js';
+import { RT, oilCostOf, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
 import { plainBonus, RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
 import { esc, num, priceK, sceneArt, usdMark } from './hotbar.js';
@@ -21,7 +21,7 @@ const dec2 = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'd
 const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de' : 'en');
 export const BUILDINGS = ['oil', 'chip', 'sat', 'meth', 'fact', 'air']; // 'fact' and 'air': vehicle factory and airfield, bought first except by the Cartel and the Rebels (the research centre is gone, Bene 18.12.2026)
 const built = (c, key) => (key === 'oil' ? c.oilLv > 0 : !!c[key]);
-const price = (key, ctx) => (key === 'oil' ? RT.oilCost[0] : ctx?.prices?.[key] ?? RT.buildCost[key]);
+const price = (key, ctx) => (key === 'oil' ? oilCostOf(ctx?.faction, ctx?.alt)[0] : ctx?.prices?.[key] ?? RT.buildCost[key]);
 
 /** The worker card: it stands first in the Tier I row of the unit bar (hotbar.js `ctx.lead`), bought once like before. */
 export function workerCard(ctx) {
@@ -104,7 +104,7 @@ export function yardWindow(ctx, key) {
       `<div class="yw-row">${button('sell', `${ctx.lang === 'de' ? `${RT.sellLot} Chips verkaufen` : `Sell ${RT.sellLot} chips`} · +${num(RT.sellLot * RT.chipPrice, ctx.lang)} $`, Math.floor(ctx.chips ?? 0) < RT.sellLot)}${button('sellAll', t.all, Math.floor(ctx.chips ?? 0) < 1)}</div>`;
   }
   if (key !== 'oil') return `${head}<p>${esc(t.later)}</p>`;
-  const mul = ctx.research?.opec ? 1.5 : 1, next = ctx.oilLv < facMods(ctx.faction).oilMax ? RT.oilCost[ctx.oilLv] : undefined, have = Math.floor(ctx.oil);
+  const mul = ctx.research?.opec ? 1.5 : 1, next = ctx.oilLv < facMods(ctx.faction).oilMax ? oilCostOf(ctx.faction, ctx.alt)[ctx.oilLv] : undefined, have = Math.floor(ctx.oil);
   return `${head}<p>${esc(t.out(dec(RT.oilRate[ctx.oilLv] * mul, ctx.lang)))} · ${esc(t.use(dec(ctx.demand, ctx.lang)))}</p>` +
     (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(ctx.oilLv + 1)} (+${(RT.oilRate[ctx.oilLv + 1] - RT.oilRate[ctx.oilLv]) * mul} Öl/s) · ${num(next, ctx.lang)} $`.replace('Öl', ctx.lang === 'de' ? 'Öl' : 'oil'), ctx.money < next)) +
     `<div class="yw-row">${button('sell', `${t.sell(RT.sellLot)} · +${num(RT.sellLot * RT.oilPrice, ctx.lang)} $`, have < RT.sellLot)}${button('sellAll', t.all, have < 1)}</div>`;

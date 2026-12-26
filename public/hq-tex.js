@@ -126,6 +126,9 @@ function wrap(m, attr) {
   if (on) { m.userData.hqOn = true; m.needsUpdate = true; }
   return m;
 }
+/** For materials that are gone for good (those of a town that is taken down), not for a mere dispose() of the program: they leave the lists, here and in whoever
+ *  listens to 'forget' (hq-fx/glass.js). The lists held every town ever built, with all its houses, for as long as the page was open (26.12.2026). */
+export function hqForget(...list) { for (const m of list) { mats.delete(m); for (const [k, c] of copies) if (c === m) copies.delete(k); m.dispatchEvent?.({ type: 'forget' }); } }
 /** A material whose geometries carry aMat (everything built with the world kit). */
 export const hqMat = (m) => wrap(m, true);
 /** The high-quality copy of a one-material material (bases): the same material, drawn as `id` (world-mats.js M). */
@@ -162,7 +165,7 @@ async function pixels(url, SIZE) {
 async function load() {
   const n = TEX.length, px = SIZE * SIZE * 4, npx = NSIZE * NSIZE * 4, C = new Uint8Array(n * px), N = new Uint8Array(n * npx); // colour detail at full size, bumps and roughness at half: 42 pictures stay under 300 MB
   await Promise.all(TEX.map(async (name, i) => { const [c, nn] = await Promise.all([pixels(DIR + name + '_c.webp', SIZE), pixels(DIR + name + '_n.jpg', NSIZE)]); C.set(c, i * px); N.set(nn, i * npx); }));
-  const mk = (data, size) => { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
+  const mk = (data, size) => { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; /* the graphics card has it now: about 200 MB (a lost context reloads the page, render3d.js) */ return t; };
   return [mk(C, SIZE), mk(N, NSIZE)];
 }
 const apply = (v) => { on = v; for (const m of mats) if (!!m.userData.hqOn !== v) { m.userData.hqOn = v; m.needsUpdate = true; } };

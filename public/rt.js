@@ -13,12 +13,13 @@ import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { gain, hasLevels, levelBuy, toLevel } from "./type-levels.js";
+import { XP } from "./xp.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
-import { ALT_CARDS, cardPrice, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 import { ORDER, SQUAD, squadLine, squadSpots } from "./squad.js";
 import { SPW, truckApply, truckLock, truckOf, truckOpen, truckSplit, truckStep, truckUse } from "./spawn-truck.js";
 
@@ -41,7 +42,7 @@ export const RT = {
   start: 250_000,
   altStart: 100_000, // the new "Classic" (Bene 26.12.2026, before 50.000)
   altIncome: { aegis: 1000, krasny: 500, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026)
-  altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 10 }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (250 $ per oil); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
+  altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 4 }, altOilCost: { krasny: [50_000, 60_000, 100_000, 180_000, 320_000, 500_000, 600_000] }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (100 $ per oil since 26.12.2026, before 250); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
   altWorkerCost: 20_000, // the first worker in the new "Classic", every faction (Bene 26.12.2026); the other modes keep workerCost
   altWorkerPay: { aegis: 200, freedom: 200 }, // the new "Classic": what a worker brings here instead of workerPay (Bene 26.12.2026)
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
@@ -134,6 +135,7 @@ export const oilMul = (b, team) => {
 };
 /** Oil per second by tower level, and the factor on the oil price: of a faction, in the new "Classic" (alt) or elsewhere. */
 export const oilRatesOf = (faction, alt) => (alt ? RT.altOilRate[faction] : undefined) ?? RT.oilRate;
+export const oilCostOf = (faction, alt) => (alt ? RT.altOilCost[faction] : undefined) ?? RT.oilCost;
 export const oilSellOf = (faction, alt) => (alt ? RT.altOilSell[faction] : undefined) ?? facMods(faction).oilSell;
 export const oilRate = (b, team) => oilRatesOf(b.factions?.[team], b.alt)[b.oilLv[team]] * oilMul(b, team);
 /** Money for one oil sold by this team (Krasny Vektor: 20 times, in the new "Classic" 10 times). */
@@ -176,9 +178,12 @@ function harden(b) {
 export const FORT_UP_SHARE = [0, 0, 0.5, 1];
 export const FORT_UP_PRICE = { mg: 200_000, pak: 200_000 };
 /* level 2 = 50 % of the card (MG nest and anti-tank: FORT_UP_PRICE), level 3 = 100 % of the card. `paid` grows with each upgrade, so the card's own price is taken back out of it. */
-export const fortUpCost = (u) => {
+// New "Classic": the upgrades to level 2 and 3, scaled down with the level 1 price (Bene 26.12.2026)
+export const FORT_UP_ALT = { mg: [45_000, 50_000], pak: [37_000, 50_000], mor: [38_000, 75_000] };
+export const fortUpCost = (u, alt) => {
   const lv = u.lv ?? 1, set = FORT_UP_PRICE[u.t], paid = u.paid ?? cardPrice(u.t);
   if (lv >= 3) return null;
+  if (alt && FORT_UP_ALT[u.t]) return FORT_UP_ALT[u.t][lv - 1];
   if (lv === 1) return set ?? Math.round(paid * FORT_UP_SHARE[2]);
   return Math.round((set ? paid - set : paid / (1 + FORT_UP_SHARE[2])) * FORT_UP_SHARE[3]);
 };
@@ -188,7 +193,7 @@ const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
-export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);
+export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? oilCostOf(b.factions?.[team], b.alt)[b.oilLv[team]] ?? null : null);
 export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * facMods(b.factions?.[team]).chipMul * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
 export const chipNext = (b, team) => RT.chipCost[b.chipLv[team]] ?? null;
 
@@ -208,7 +213,7 @@ export const TACTICS = ["strike", "emp", "gunship", "nuke"];
 /** Why this side cannot launch the atom bomb: "used" (one per match), "" = ready. It needs no building (Bene 23.12.2026, V658). */
 export const nukeBlock = (b, team) => (b.nukeAt[team] >= 0 ? "used" : "");
 /** What the next gunship costs this side: the card price, times RT.tacGrow for every one it has already called in. */
-export const tacPrice = (b, team, key) => Math.max(0, Math.round(cardPrice(key) * (key === 'gunship' ? RT.tacGrow ** (b?.st?.placed?.[team]?.[key] ?? 0) : 1)) - (b?.vouch?.[team] ?? 0)); // vouch: the voucher from a supply crate (probe.js)
+export const tacPrice = (b, team, key) => Math.max(0, Math.round(priceIn(key, b?.alt) * (key === 'gunship' ? RT.tacGrow ** (b?.st?.placed?.[team]?.[key] ?? 0) : 1)) - (b?.vouch?.[team] ?? 0)); // vouch: the voucher from a supply crate (probe.js)
 /** A strike is paid; the voucher, if there was one, is used up. */
 const payStrike = (b, team, key) => { b.money[team] -= tacPrice(b, team, key); if (b.vouch?.[team]) b.vouch = b.vouch.map((v, i) => (i === team ? 0 : v)); };
 const bumpKey = (arr, team, key, n = 1) => arr.map((o, i) => (i === team ? { ...o, [key]: (o[key] ?? 0) + n } : o));
@@ -239,7 +244,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.rt = true;
   const duo = opts.players === 4 || opts.factions?.length === 4, pl = duo ? [0, 1, 2, 3] : [0, 1], per = (v) => pl.map(() => v), perObj = () => pl.map(() => ({})); // one entry per player; what belongs to a side (town, holder, bonusOf, houses) keeps two
   if (duo) b.duo = true;
-  else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; b.tx = [{}, {}]; } } // the mode "Classic" (probe.js), one against one only
+  else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; b.cxp = [0, 0]; b.clv = [1, 1]; } } // the mode "Classic" (probe.js), one against one only
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
   const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/alt-standard.js), not on a town that is generated
@@ -375,11 +380,11 @@ export function fortCheck(b, team, a) {
     if (b.city?.some((c) => !c.dead && Math.abs(a.x2 - c.x) < c.hw + 40 && Math.abs(a.y2 - c.y) < c.hh + 40)) return "half";
   }
   if (!fortOpen(a.key, b.factions?.[team])) return "faction";
-  if (b.money[team] < fortPrice(a)) return "money";
+  if (b.money[team] < fortPrice(a, b.alt)) return "money";
   return null;
 }
 /** What an emplacement costs; the tunnel by its length (tunnel.js). */
-export const fortPrice = (a) => (a.key === "tun" ? tunPrice(tunLen(a.x, a.y, a.x2, a.y2)) : cardPrice(a.key));
+export const fortPrice = (a, alt) => (a.key === "tun" ? tunPrice(tunLen(a.x, a.y, a.x2, a.y2)) : priceIn(a.key, alt));
 
 /** The places a standing order takes: every unit as many as its tier. */
 export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
@@ -537,9 +542,10 @@ function applyOne(b, team, a) {
     if (a.key === "wire") a = { ...a, r: (a.r | 0) & 3 };
     const err = fortCheck(b, team, a);
     if (err) return err;
-    b.money[team] -= fortPrice(a);
+    b.money[team] -= fortPrice(a, b.alt);
     const fort = simUnit(b, { id: b.nid++, t: a.key, ...mark(b, team), x: a.x, y: a.y }, b.rng() * 0.5);
     fort.card = a.key;
+    if (b.alt) fort.paid = fortPrice(a, true); // the refund, the XP worth and the upgrades count from what was paid
     if (a.key === "tun") { // the exit is a second, camouflaged unit; the entrance carries the numbers (length, dug so far, price)
       const exit = simUnit(b, { id: b.nid++, t: "tux", ...mark(b, team), x: a.x2, y: a.y2 }, 0);
       exit.pair = fort.id;
@@ -630,7 +636,7 @@ function applyOne(b, team, a) {
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
     if (a.key === "chip" && (b.factions?.[team] === "freedom" || b.factions?.[team] === "cartel" || b.factions?.[team] === "krasny")) return "faction"; // the Rebels collect scrap, the Cartel and Krasny Vektor have no microchips at all (Bene 19.12.2026)
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
-    const price = a.key === "oil" ? RT.oilCost[0] : buildPrice(b, team, a.key);
+    const price = a.key === "oil" ? oilCostOf(b.factions?.[team], b.alt)[0] : buildPrice(b, team, a.key);
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     b.works = b.works.map((w, i) => (i === team ? { ...w, [a.key]: RT.buildTicks } : w)); // new objects: rtPreview works on a shallow copy
@@ -758,7 +764,7 @@ function applyOne(b, team, a) {
   if (a?.type === "fortup") { // upgrade one own emplacement by one level against money (Bene 19.12.2026)
     const u = b.units.find((q) => q.id === a.id);
     if (!u || own(u) !== team || u.dead || u.home || !FORT_KINDS.has(u.t) || !UNITS[u.t].bld || u.roof !== undefined) return "bad";
-    const cost = fortUpCost(u);
+    const cost = fortUpCost(u, b.alt);
     if (cost === null || (b.fup ?? []).some((f) => f.id === u.id)) return "bad";
     if (b.money[team] < cost) return "money";
     b.money[team] -= cost;
@@ -876,7 +882,7 @@ function smuggleStep(b, ev) {
       if (u.sh > 0) { b.shards = b.shards.map((v, k) => (k === p ? v + u.sh : v)); u.sh = 0; } // no warehouse to take them to any more
       if (u.dl > 0) {
         const pay = u.dl * RT.shardValue * (b.research?.[p]?.fracht ? 1.5 : 1); // "Double freight": 50 % more
-        b.money[p] += pay; b.st.income[p] += pay; b.st.smug[p]++; b.st.smugPay[p] += pay; gain(b, p, u.card, pay);
+        b.money[p] += pay; b.st.income[p] += pay; b.st.smug[p]++; b.st.smugPay[p] += pay; gain(b, p, pay * XP.cash);
         ev.push({ k: "bounty", team: u.team, own: u.own, id: u.id, x: u.x, y: u.y, air: 0, amount: pay });
         u.dl = 0;
         if (u.lt !== undefined) u.tt = b.tick - u.lt; // how long his round took
@@ -919,7 +925,7 @@ function putCard(b, team, key, x, y, ev, sum, wv) {
     u.card = key;
     if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
-    if (b.tx) toLevel(b, u, true); // it appears on the level of its type
+    if (b.cxp) toLevel(b, u, true); // it appears on the level of its type
     b.units.push(u);
     if (b.tacNext?.[team] === TAC.POST) for (const [q, w] of postPairs(b.units, [u])) manBlock(q, w); // straight to a free position, if there is one
     sum.n++; sum.p += tierPoints(u) || 1;
@@ -1215,7 +1221,7 @@ export function rtStep(b, ev = []) {
     const dt = RT.payTicks * DT;
     for (const team of playersOf(b)) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
     extortPay(b, dt, (t) => extortPer(b, t), ev); // the Cartel's racketeers at their houses
-    for (const team of playersOf(b)) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; b.st.extorted[team] += extortRate(b, team, extortPer(b, team)) * dt; gain(b, team, "erp", extortRate(b, team, extortPer(b, team)) * dt); /* statistics: money extorted */ }
+    for (const team of playersOf(b)) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; b.st.extorted[team] += extortRate(b, team, extortPer(b, team)) * dt; gain(b, team, extortRate(b, team, extortPer(b, team)) * dt * XP.cash); /* statistics: money extorted */ }
     for (const team of playersOf(b)) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", ...mark(b, team) }); }

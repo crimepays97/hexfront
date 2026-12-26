@@ -1,6 +1,6 @@
 // fortbar.js - second menu next to the unit bar: emplacements (click card, then click own half). Same look as hotbar.js.
 // ctx = { L, lang, money, live, forts, maxForts, placing } ; hook data-card="KEY" on .hb-card (delegation on #fortbar).
-import { FORT_CARDS, fortCards, cardName, cardPrice, fortOpen, needsJunta, tacOpen } from './rt-cards.js';
+import { FORT_CARDS, fortCards, cardName, cardPrice, priceIn, fortOpen, needsJunta, tacOpen } from './rt-cards.js';
 import { isWall, WALL } from './wall.js';
 import { esc, num, priceK, sceneArt } from './hotbar.js';
 
@@ -17,7 +17,7 @@ export function fortbar(ctx) {
   const t = T[lang];
   const max = Number(ctx.maxForts) || 10, n = Number(ctx.forts) || 0, full = isFull(ctx), money = Number(ctx.money) || 0;
   const cards = fortCards(ctx.alt).filter((k) => fortOpen(k, ctx.faction)).map((key) => {
-    const price = cardPrice(key), sel = ctx.placing === key;
+    const price = priceIn(key, ctx.alt), sel = ctx.placing === key;
     const wall = isWall(key), most = wall ? WALL.max : perKind(ctx), have = wall ? wallsOf(ctx) : ctx.kinds?.[key] || 0, many = have >= most;
     const gate = needsJunta(key, ctx.faction, ctx.research), off = !ctx.live || gate || (full && !wall) || many || (money < price && !sel);
     const name = cardName(key, lang);
@@ -39,7 +39,7 @@ const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.e
 export function tacbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en', t = TT[lang], money = Number(ctx.money) || 0;
   const cards = TAC_CARDS.filter((key) => tacOpen(key, ctx.faction) && (!ctx.tactics || ctx.tactics.includes(key))).map((key) => { // only the two strikes chosen before the match
-    const price = ctx.tacPrices?.[key] ?? cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), no = blocked(ctx, key), off = !ctx.live || cd > 0 || !!no || (money < price && !sel), name = cardName(key, lang);
+    const price = ctx.tacPrices?.[key] ?? priceIn(key, ctx.alt), sel = ctx.placing === key, cd = cooling(ctx, key), no = blocked(ctx, key), off = !ctx.live || cd > 0 || !!no || (money < price && !sel), name = cardName(key, lang);
     const why = !ctx.live ? t.off : no ? t[no] : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `${sceneArt(key, ctx.faction)}<span class="hb-price">${no ? '✓' : cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
@@ -54,6 +54,6 @@ export function fortbarClick(ctx, el) {
   if (!ctx.live || !(fortCards(ctx.alt).includes(key) || TAC_CARDS.includes(key))) return null;
   if (ctx.placing === key) return { type: 'fortSel', key };
   if (cooling(ctx, key) > 0 || blocked(ctx, key)) return null;
-  if ((isWall(key) && wallsOf(ctx) >= WALL.max) || (!TAC_CARDS.includes(key) && !isWall(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= perKind(ctx))) || (Number(ctx.money) || 0) < (ctx.tacPrices?.[key] ?? cardPrice(key))) return null;
+  if ((isWall(key) && wallsOf(ctx) >= WALL.max) || (!TAC_CARDS.includes(key) && !isWall(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= perKind(ctx))) || (Number(ctx.money) || 0) < (ctx.tacPrices?.[key] ?? priceIn(key))) return null;
   return { type: 'fortSel', key };
 }

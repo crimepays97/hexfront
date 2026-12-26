@@ -62,7 +62,7 @@ export function hotbar(ctx) {
     const why = !ctx.live ? t.off : gate ? t.junta : noField ? t.field : noRoom ? (ctx.squad ? t.sqFull : t.full) : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${ctx.squad ? t.sqTip : t.tip}`;
     return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${HEAL_UNITS.has(key) ? ' hb-healer' : ''}${TOOL_UNITS.has(key) ? ' hb-utility' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `${sceneArt(key)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
-      `<span class="hb-price">${priceK(price, lang)}</span>` + levelBar(ctx, key, lang) +
+      `<span class="hb-price">${priceK(price, lang)}</span>` + levelMark(ctx, key, lang) +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
       (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${uiIcon('chip', 12)}${cp}</i>` : '') +
@@ -80,13 +80,13 @@ export function hotbar(ctx) {
   return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
 
-/** The XP of the unit type run through its card (Bene 26.12.2026); a full bar becomes the button that buys the next level (type-levels.js). */
-function levelBar(ctx, key, lang) {
+/** The level of the unit type on its card. With a free commander point a small golden arrow shows; under the mouse it darkens the card and offers the next level with its price (Bene 26.12.2026, type-levels.js). */
+function levelMark(ctx, key, lang) {
   const i = ctx.level?.(key); if (!i) return '';
-  const p = i.next === null ? 100 : Math.min(100, Math.floor((100 * i.xp) / i.next)), to = i.lv + 1 > 2 ? '★' : 'II', can = ctx.live && (Number(ctx.money) || 0) >= i.cost;
-  const title = i.next === null ? (lang === 'de' ? 'Höchste Stufe' : 'Highest level') : i.ready ? `${lang === 'de' ? 'Aufwerten auf' : 'Upgrade to'} ${to}: ${num(i.cost, lang)} $` : `XP ${num(i.xp, lang)} / ${num(i.next, lang)}`;
-  return (i.lv > 1 ? `<i class="hb-lv">${i.lv > 2 ? '★' : 'II'}</i>` : '') + `<i class="hb-xp${i.next === null ? ' hb-xpmax' : i.ready ? ' hb-xpfull' : ''}" title="${esc(title)}"><i style="width:${p}%"></i></i>` +
-    (i.ready ? `<span class="hb-lvup${can ? '' : ' hb-lvpoor'}" role="button" data-lvup="${key}" title="${esc(title)}" aria-label="${esc(title)}"><b>▲ ${to}</b><small>${priceK(i.cost, lang)}</small></span>` : '');
+  const own = i.lv > 1 ? `<i class="hb-lv">${i.lv > 2 ? '★' : 'II'}</i>` : ''; if (!i.ready) return own;
+  const de = lang === 'de', to = i.lv + 1 > 2 ? '★' : 'II', can = ctx.live && (Number(ctx.money) || 0) >= i.cost, title = `${de ? 'Aufleveln auf' : 'Upgrade to'} ${to}: ${num(i.cost, lang)} $`;
+  return own + `<span class="hb-lvup${can ? '' : ' hb-lvpoor'}" data-lvwin><i class="hb-lvar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 21 13H15.500V21H8.500V13H3Z"/></svg></i>` +
+    `<span class="hb-lvwin"><small>${priceK(i.cost, lang)} $</small><b role="button" data-lvup="${key}" aria-label="${esc(title)}">${de ? 'Stufe' : 'Level'} ${to}</b></span></span>`;
 }
 
 /** Click on a card. right = contextmenu. Returns { type:'queue', key, d } or null. */

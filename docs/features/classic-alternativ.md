@@ -13,7 +13,7 @@ Regeln in `public/squad.js`.
 - **Sofort:** Strg + Klick auf eine Karte spawnt die Einheit sofort, an der Warteschlange vorbei.
 - **Spawn-Linie:** liegt flach auf der Übertretungslinie der eigenen Basis und ersetzt den Spawn-Pfeil. Linie ziehen: verschieben. Ein Ende ziehen: breiter oder schmaler, mindestens 504 breit. Klick in den eigenen Randstreifen: Linie dorthin. Marken zeigen, wo die Wartenden stehen werden.
 - **Startkapital:** 100.000 $ (Bene 26.12.2026, vorher 50.000; andere Modi 250.000 $).
-- **Auto-Nachbestellen:** Häkchen rechts im Bestellmenü; nach dem Spawn steht dieselbe Formation wieder in der Warteschlange.
+- **Bestellung speichern** (bis 26.12.2026 „Auto-Nachbestellen“): Häkchen rechts im Bestellmenü; nach dem Spawn steht dieselbe Formation wieder in der Warteschlange.
 - **Forschung:** Symbol an der vorderen Ecke der Hauptgebäude-Umrandung öffnet den Forschungsbaum.
 - **Aussehen der Stufen II und III (Bene 26.12.2026):** jede Einheit mit XP. Infanterie: `public/model-level.js` (Tarnung, Maske, Panzerung, Kopf je Fraktion; Sturmsoldat III hat ein eigenes Gewehr). Fahrzeuge und Luft: `public/model-level-veh.js` (Tarnlack als Shader-Zusatz, Anbauteile werden auf die abgetastete Oberfläche gesetzt; `KIT` je Einheit). Der Skin trägt `~2`/`~3` (`skinOf`, aus `u.xl`). Der Moment des Aufstiegs: `public/level-fx.js`. Wiki-Bilder: `WIKI=1 node tools/faction-scenes/cards.mjs <url> <ordner> ak-2,ak-3`. Ansehen: `gallery.html?k=ak,ak~2,ak~3&bare=1`, im Match `node tools/level-check.mjs`. Im Wiki heißen die Stufen der Einheiten I, II und goldener Stern, die der Stellungen weiter „Stufe 1“ bis „Stufe 3“. Gestaltung von der KI.
 - **Aufstellung:** gleichmäßig über die ganze Linie verteilt und um ihre Mitte zentriert: eine Einheit in der Mitte, bei dreien die äußeren ganz an den Enden. Die Breite bestimmt, wie viele in eine Reihe passen (Mindestabstand 84). Fahrzeuge stehen vorn, dann die Schützen nach Reichweite, Flugzeuge hinten.
@@ -21,14 +21,14 @@ Regeln in `public/squad.js`.
 - **Wellen:** was zusammen spawnt, ist eine Welle mit Nummer und eigener Strategie. Eine einzelne Einheit gehört zu keiner.
 - **Obergrenze:** 80 lebende gekaufte Einheiten je Seite.
 - **Lebenszeit:** keine. Zurückverkaufen gibt es nicht.
-- **Level und XP (Bene 26.12.2026): je Einheitentyp**, Regeln in `public/type-levels.js`, Werte in `public/xp.js`.
-  - Alle Einheiten eines Typs sammeln XP für ihren Typ: der volle Grundpreis jeder zerstörten Einheit oder Stellung, dazu 25 % vom Wert jeder eigenen verlorenen Einheit. Schmuggler und Erpresser sammeln auch für das Geld, das sie bringen. 1 XP = 100 $. Abschüsse von Stellungen und Taktiken gehören keinem Typ.
-  - Schwelle: 5-facher (II) und 15-facher (III) Einheitenpreis an XP-Wert. Sie bleibt für jeden Typ gleich.
-  - Kauf (Befehl `lvup`): 5- und 10-facher Einheitenpreis, je weiterem schon aufgewerteten Typ 25 % teurer.
+- **Commander-Level (Bene 26.12.2026):** Regeln in `public/type-levels.js`, Werte in `public/xp.js`. Ersetzt die XP je Einheitentyp.
+  - Alle Einheiten eines Spielers sammeln in einen Topf (`b.cxp`): voller Grundpreis jeder zerstörten Einheit oder Stellung, 25 % vom Wert jeder eigenen verlorenen Einheit, 10 % vom Geld der Schmuggler und Erpresser. 1 XP = 100 $. Abschüsse von Stellungen und Taktiken zählen nicht.
+  - Commander-Stufen 2 bis 8 bei 1 / 2,4 / 4,2 / 6,4 / 9 / 12 / 15,5 Mio. $ Wert. Jede bringt einen Punkt. Leveln soll bewusst spät kommen.
+  - Ein Punkt hebt einen Einheitentyp um eine Stufe (Befehl `lvup`), Stufe III erst ab Commander-Stufe 5. Preis: II 30.000 $ + 4 × Einheitenpreis, III 60.000 $ + 8 ×, je weiterem schon aufgewerteten Typ 25 % teurer.
   - Danach kostet die Einheit 15 % (II) oder 30 % (III) mehr. Alle lebenden Einheiten des Typs steigen sofort auf, ohne Heilung; neue erscheinen auf der Stufe.
-  - Wirkung je Stufe: +20 % Leben, +20 % Schaden, +10 % Tempo. Boss, Sanitäts- und Radarwagen haben keine Stufen.
+  - Wirkung je Stufe: +20 % Leben, +20 % Schaden, +10 % Tempo. Boss, Sanitäts-, Radar- und Spawn-LKW haben keine Stufen.
   - Name: nur eine Einheit mit 5 eigenen Abschüssen, ohne Bonus. Der goldene Stern steht für Stufe III des Typs.
-  - Anzeige: XP-Balken in jeder Einheitenkarte; ist er voll, erscheint der Knopf zum Aufwerten (`levelBar` in `public/hotbar.js`). Der Bot kauft Stufen ebenfalls.
+  - Anzeige: Wappen beider Spieler neben dem Punktestand (`public/commander-ui.js`: Profilbild oder Kämpfer der Fraktion, Rand = XP, Zahl = Stufe, Sterne = eigene freie Punkte). Aufgelevelt wird nur im Einheitenmenü: goldener Pfeil auf der Karte, beim Überfahren Preis und Knopf (`levelMark` in `public/hotbar.js`). Der Bot kauft Stufen ebenfalls.
 - **Lagekarten:** Umrüsten, Doppelte Welle, Vorposten, Schwarzmarkt und Letzter Mann entfallen (sie brauchen Dauerbestellung oder Lebenszeit). Bei nur sieben Karten kann eine zweimal kommen.
 - **Statistik:** Partien zählen nicht in Statistik und Rangliste.
 
@@ -57,8 +57,11 @@ Von der KI gewählt: Mindestbreite 504; Bezahlung erst beim Spawnen; Tunnelausga
 
 ## Krasny Vektor: Einkommen (Bene, 26.12.2026)
 
-Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 250 $ je Öl (sonst 500), Grundeinkommen 500 $/s, das trotz `noIncome` zählt. Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
+Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 100 $ je Öl (sonst 500; bis 26.12.2026 250 $), Bohrturm Stufe 1 bis 7 für 50k / 60k / 100k / 180k / 320k / 500k / 600k (`RT.altOilCost`, Bene 26.12.2026; andere Fraktionen unverändert), Grundeinkommen 500 $/s, das trotz `noIncome` zählt. Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
 
 ## Artillerie: Schaden der Ausbaustufen (Bene, 26.12.2026)
 
 Nur im neuen Classic: Stufe 2 = 200 Schaden, Stufe 3 = 350 (sonst 144 und 174). Stufe 1 bleibt bei 120, Leben, Reichweite, Feuerrate und Preise bleiben gleich. Der äußere Splash macht weiter ein Viertel davon. Werte: `FORT_STATS_ALT` in `sim.js`, erkannt an `spot` in der Forschung des Spielers.
+
+## Preise für Stellungen und Taktikschläge (Bene, 26.12.2026)
+Nur im neuen Classic (`ALT_PRICE` in `rt-cards.js`, gelesen über `priceIn(key, alt)`): MG-Nest 50k, Panzerabwehr 50k, Artillerie 75k, Sammellager 25k, Stacheldraht 5k, Luftschlag 100k, EMP 50k, Gunship 500k (weiter +50 % je Einsatz), Atombombe unverändert 1 Mio. Ausbau auf II / III (`FORT_UP_ALT` in `rt.js`): MG 45k / 50k, Panzerabwehr 37k / 50k, Artillerie 38k / 75k. Auf Dächern gelten dieselben Preise. `paid` hält den bezahlten Preis für die Erstattung.

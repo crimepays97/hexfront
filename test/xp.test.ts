@@ -6,9 +6,11 @@ import { statsFor } from "../public/sim.js";
 // @ts-ignore
 import { vetStep } from "../public/probe-army.js";
 // @ts-ignore
-import { levelCost, needOf, typeInfo } from "../public/type-levels.js";
+import { commander, hasLevels, levelCost, typeInfo } from "../public/type-levels.js";
 // @ts-ignore
 import { XP } from "../public/xp.js";
+// @ts-ignore
+import { badgeModel } from "../public/commander-ui.js";
 // @ts-ignore
 import { hotbar } from "../public/hotbar.js";
 
@@ -16,28 +18,40 @@ const make = (factions = ["aegis", "krasny"]) => { const b = createRt(3, { facti
 const buy = (b: any, p: number, units: any) => { const n = b.units.length; expect(rtApply(b, p, { type: "deploy", units })).toBeNull(); rtAdvance(b, b.tick + 1, []); return b.units.slice(n); };
 const step = (b: any) => { const ev: any[] = []; b.tick = 6; vetStep(b, ev); return ev; };
 
-describe("levels of unit types in the new Classic", () => {
-  it("a kill is worth its price to the killer's type, a loss a quarter to its own", () => {
-    const b = make(), [ak] = buy(b, 0, { ak: 1 }), [zar] = buy(b, 1, { zar: 1 });
+const lift = (b: any, lv: number, p = 0) => { b.cxp[p] = XP.steps[lv - 1]; };
+
+describe("commander level and levels of unit types in the new Classic", () => {
+  it("a kill is worth its price to the player, a loss a quarter; all units share one pot", () => {
+    const b = make(), [ak, gl] = buy(b, 0, { ak: 1, gl: 1 }), [zar, z2] = buy(b, 1, { zar: 2 });
     zar.dead = true; zar.killer = ak.id; step(b);
-    const v = b.tx[0].ak;
-    expect(v).toBeGreaterThan(0); expect(b.tx[1].zar).toBeCloseTo(v * XP.loss); expect(Object.keys(b.tx[0])).toEqual(["ak"]);
-    step(b); expect(b.tx[0].ak).toBe(v); // counted once
+    const v = b.cxp[0];
+    expect(v).toBeGreaterThan(0); expect(b.cxp[1]).toBeCloseTo(v * XP.loss);
+    step(b); expect(b.cxp[0]).toBe(v); // counted once
+    z2.dead = true; z2.killer = gl.id; step(b); expect(b.cxp[0]).toBeCloseTo(2 * v);
   });
-  it("needs XP and money; the XP stay the same, the money rises with every other type", () => {
-    const b = make();
-    expect([needOf("ak", "aegis", 2), needOf("ak", "aegis", 3), levelCost("ak", "aegis", 2), levelCost("ak", "aegis", 3)]).toEqual([600, 1800, 60000, 120000]);
-    expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBe("xp");
-    b.tx[0].ak = b.tx[0].gl = 1e9; const gl = typeInfo(b, 0, "gl");
-    const m = b.money[0]; expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBeNull(); expect(m - b.money[0]).toBe(60000);
-    expect(typeInfo(b, 0, "gl")).toMatchObject({ next: gl.next, cost: gl.cost * 1.25 });
-    b.money[0] = 0; expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBe("money"); b.money[0] = 1e8;
-    expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBeNull(); expect(typeInfo(b, 0, "ak")).toMatchObject({ lv: 3, next: null });
-    expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBe("bad");
+  it("every commander level gives a point and is announced once; the way gets longer", () => {
+    const b = make(); expect(commander(b, 0)).toMatchObject({ lv: 1, points: 0, part: 0 });
+    b.cxp[0] = 5e5; expect(commander(b, 0)).toMatchObject({ lv: 1, part: 0.5, xp: 5000, next: 10000 });
+    lift(b, 3); expect(step(b).filter((e) => e.k === "cmd")).toEqual([{ k: "cmd", team: 0, lv: 3 }]); expect(step(b)).toEqual([]);
+    expect(commander(b, 0)).toMatchObject({ lv: 3, points: 2 });
+    b.cxp[0] = 1e9; expect(commander(b, 0)).toMatchObject({ lv: XP.steps.length, points: XP.steps.length - 1, next: null, part: 1 });
+    const way = XP.steps.slice(1).map((v, i) => v - XP.steps[i]); for (let i = 1; i < way.length; i++) expect(way[i]).toBeGreaterThan(way[i - 1]);
+  });
+  it("needs a point, money and for level III commander level 5; every other type makes it dearer", () => {
+    const b = make(), up = (key: string) => rtApply(b, 0, { type: "lvup", key });
+    expect([levelCost("ak", "aegis", 2), levelCost("ak", "aegis", 3)]).toEqual([78000, 156000]);
+    expect(up("ak")).toBe("point");
+    lift(b, 4); const gl = typeInfo(b, 0, "gl"), m = b.money[0];
+    expect(up("ak")).toBeNull(); expect(m - b.money[0]).toBe(78000); expect(commander(b, 0).points).toBe(2);
+    expect(typeInfo(b, 0, "gl").cost).toBe(Math.round((gl.cost * 1.25) / 1000) * 1000);
+    expect(typeInfo(b, 0, "ak").ready).toBe(false); expect(up("ak")).toBe("cmdlv");
+    lift(b, 5); b.money[0] = 0; expect(up("ak")).toBe("money"); b.money[0] = 1e8;
+    expect(up("ak")).toBeNull(); expect(typeInfo(b, 0, "ak")).toMatchObject({ lv: 3, top: true }); expect(up("ak")).toBe("bad");
+    expect(up("gl")).toBeNull(); expect(up("jav")).toBeNull(); expect(up("hmr")).toBe("point");
   });
   it("lifts the living without healing them, new ones appear on the level and cost more", () => {
     const b = make(), [u, o] = buy(b, 0, { ak: 1, gl: 1 }), s = statsFor(b, u).s, mh = u.mh, price = deployCost(b, 0, { ak: 1 }).m;
-    u.hp = 10; b.tx[0].ak = 1e9; rtApply(b, 0, { type: "lvup", key: "ak" }); const ev = step(b);
+    u.hp = 10; lift(b, 5); rtApply(b, 0, { type: "lvup", key: "ak" }); const ev = step(b);
     expect(ev.filter((e) => e.k === "lvl").map((e) => e.u.id)).toEqual([u.id]);
     expect([u.xl, u.hp, o.xl, b.stat[u.id].lv]).toEqual([2, 10, undefined, 2]); expect(u.mh).toBeCloseTo(mh * 1.2);
     rtApply(b, 0, { type: "lvup", key: "ak" }); step(b); expect(u.mh).toBeCloseTo(mh * 1.4); expect(statsFor(b, u).s).toBeCloseTo(s * (1 + 2 * XP.spd));
@@ -45,7 +59,7 @@ describe("levels of unit types in the new Classic", () => {
     const [n] = buy(b, 0, { ak: 1 }); expect(n.xl).toBe(3); expect(n.hp).toBeCloseTo(n.mh); expect(n.mh).toBeCloseTo(mh * 1.4);
   });
   it("a preview of the order leaves the match alone", () => {
-    const b = make(); b.tx[0].ak = 1e9; const p = rtPreview(b, 0, [{ type: "lvup", key: "ak" }]);
+    const b = make(); lift(b, 2); const p = rtPreview(b, 0, [{ type: "lvup", key: "ak" }]);
     expect([typeInfo(p, 0, "ak").lv, typeInfo(b, 0, "ak").lv, b.money[0]]).toEqual([2, 1, 1e8]);
   });
   it("only a unit with five own kills gets a name, once", () => {
@@ -56,15 +70,20 @@ describe("levels of unit types in the new Classic", () => {
     for (const key of ["bos", "med", "mg", "nope", undefined, "__proto__"]) expect(rtValid({ type: "lvup", key }), String(key)).toBe(false);
     expect(rtEntry(5, 0, { type: "lvup", key: "ak", x: 1 })).toEqual({ tick: 5, team: 0, a: { type: "lvup", key: "ak" } });
   });
-  it("every card shows the bar, a full one the button", () => {
-    const b = make(); b.tx[0].ak = 30000; b.tx[0].gl = 1e9;
-    const h = hotbar({ faction: "aegis", research: b.research[0], lang: "de", money: 1e8, chips: 0, scrap: 0, queue: {}, maxQueue: 30, live: true, level: (k: string) => typeInfo(b, 0, k) }), card = (k: string) => h.split('data-card="' + k + '"')[1].split("</button>")[0];
-    expect(card("ak")).toContain("width:50%"); expect(card("ak")).not.toContain("data-lvup"); expect(card("gl")).toContain('data-lvup="gl"');
+  it("the arrow with price and button is only on a card with a free point, no XP bar any more", () => {
+    const b = make(), cards = () => { const h = hotbar({ faction: "aegis", research: b.research[0], lang: "de", money: 1e8, chips: 0, scrap: 0, queue: {}, maxQueue: 30, live: true, level: (k: string) => (hasLevels(k) ? typeInfo(b, 0, k) : null) }); return (k: string) => h.split('data-card="' + k + '"')[1].split("</button>")[0]; };
+    expect(cards()("ak")).not.toMatch(/data-lvup|hb-xp/);
+    lift(b, 2); expect(cards()("ak")).toContain('data-lvup="ak"'); expect(cards()("ak")).toContain("Stufe II"); expect(cards()("med")).not.toContain("data-lvup");
+    rtApply(b, 0, { type: "lvup", key: "ak" }); expect(cards()("ak")).toContain('class="hb-lv">II'); expect(cards()("gl")).not.toContain("data-lvup");
+  });
+  it("the badges show level and way, the free points only to their owner", () => {
+    const b = make(); lift(b, 3); lift(b, 2, 1);
+    expect(badgeModel(b, 0, true, "de")).toMatchObject({ lv: 3, part: 0, points: 2 }); expect(badgeModel(b, 1, false, "de")).toMatchObject({ lv: 2, points: 0, title: "Gegnerischer Commander, Stufe 2" });
   });
   it("leaves Endless Spawn 20s with its veterans", () => {
     const b = createRt(3, { factions: ["aegis", "krasny"], probe: true }), u: any = { id: 901, t: "sol", w: "ak", team: 0, x: 500, y: 500, hp: 100, mh: 100, born: 0 };
     b.units.push(u); b.stat[901] = { dmg: 0, kills: 5 }; step(b);
-    expect([u.vet, u.xl, b.tx]).toEqual([1, undefined, undefined]);
+    expect([u.vet, u.xl, b.cxp]).toEqual([1, undefined, undefined]);
     expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBe("bad");
   });
 });

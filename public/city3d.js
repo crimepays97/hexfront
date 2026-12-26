@@ -12,7 +12,7 @@ import { FH, FW } from './field-view.js';
 import { nestXOf, RT } from './rt.js';
 import { FLAGS, hasFlag } from './flag-skin.js';
 import { cityHit } from './city.js';
-import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded, mt } from './world-kit.js';
+import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded, mt, slimNormals } from './world-kit.js';
 import { M } from './world-mats.js';
 import { buildHouse } from './world-house.js';
 import { smokeSources } from './world-fx.js';
@@ -20,7 +20,7 @@ import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
 import { KINDS, SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
-import { hqMat, hqCloth } from './hq-tex.js';
+import { hqMat, hqCloth, hqForget } from './hq-tex.js';
 import { mv } from './world-kit.js';
 import { HOUSE, houseComplexes } from './houses.js';
 import { depot } from './model-depot.js';
@@ -581,10 +581,10 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     if (terra) { if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; kiosk(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else { buildModern(k, c, city); buildModern(far, c, city, true); } }
     else if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { const o = buildHouse(k, c, P, city), w = f2w(c.x, c.y); buildHouse(far, c, P, city); if (c.seed % 3 === 0) for (const p of o.smoke) fires.push({ x: w.x + p[0] * S, y: p[2] * S, z: w.z + p[1] * S, s: 1, c }); } // a stall stands on its own spot, back to the wall
     mv(0);
-    const near = new THREE.Mesh(k.done(), WM); near.castShadow = near.receiveShadow = true;
+    const near = new THREE.Mesh(slimNormals(k.done()), WM); near.castShadow = near.receiveShadow = true;
     let hb = near;
     if (far) { // two levels of detail: from FAR_AT world units on (about zoom 2.6 and further out) the house is drawn without its small parts
-      const fm = new THREE.Mesh(far.done(), WM); fm.castShadow = fm.receiveShadow = true;
+      const fm = new THREE.Mesh(slimNormals(far.done()), WM); fm.castShadow = fm.receiveShadow = true;
       hb = new THREE.LOD(); hb.addLevel(near, 0); hb.addLevel(fm, FAR_AT);
     }
     hb.position.copy(f2w(c.x, c.y)); root.add(hb); // the wind material: washing, awnings and cloths on the houses sway
@@ -626,8 +626,9 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   const boxParts = [], clothParts = [], stripeParts = []; // the stripes of the roof awnings are cloth too: their own batch, so the high-quality mode can lay a weave on them (not on the poles)
   for (const rec of flagOf.values()) rec.g.traverse((o) => { if (o.isMesh) (o.userData.cloth ? clothParts : o.userData.stripe !== undefined ? stripeParts : boxParts).push([rec, o]); });
   const white = new THREE.Color(0xffffff), partM = new THREE.Matrix4();
+  const cloths = []; // given back with the town: while one stays in the list of hq-tex.js, the whole town stays in memory
   const batch = (geo, parts, side, wave, weave) => {
-    const mt = new THREE.MeshLambertMaterial({ side });
+    const mt = new THREE.MeshLambertMaterial({ side }); cloths.push(mt);
     if (wave) { // the cloths wave in the one wind of the picture (PL.WIND), in the vertex shader: nothing per flag on the CPU. The wave runs from the pole (x = 0) to the free end and grows on the way, the end also flutters fast; a gust makes it beat harder; performance mode (gust 0): the cloth is flat and still.
       mt.onBeforeCompile = (sh) => {
         sh.uniforms.uWT = PL.WIND.t; sh.uniforms.uWG = PL.WIND.gust;
@@ -837,6 +838,6 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }
       for (const id in want) if (!flat.has(+id)) flat.set(+id, flatten(+id));
     },
-    dispose() { if (o.made) for (const it of items) root.remove(it.hb); shards.dispose(); heaps.dispose(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },
+    dispose() { if (o.made) for (const it of items) root.remove(it.hb); shards.dispose(); heaps.dispose(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); for (const m of cloths) m.dispose(); hqForget(WM, ...cloths); },
   };
 }

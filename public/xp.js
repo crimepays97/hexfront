@@ -1,11 +1,14 @@
-// xp.js - the levels of a unit TYPE in the new "Classic" (Bene 26.12.2026; before, every single unit rose by itself). Pure numbers and rules, without imports.
-// All units of one type collect XP for their type; with enough of them the player buys the next level for it (type-levels.js).
+// xp.js - the commander level and the levels of the unit types in the new "Classic" (Bene 26.12.2026). Pure numbers and rules, without imports.
+// All units of a player collect XP into ONE pot. It lifts the player as commander; every commander level gives a point, and a point (plus money) lifts one unit type by a level (type-levels.js).
 export const XP = {
-  steps: [0, 5, 15], // XP a type needs for level I, II, III: so many times the price of its own card has to be destroyed (chosen by the AI)
-  per: 100, // $ of destroyed worth for 1 XP (chosen by the AI)
-  loss: 0.25, // part of the worth of an own unit that is lost: XP for its type
-  buy: [0, 5, 10], // what level II and III cost once, in prices of the card (Bene)
-  grow: 0.25, // so much dearer for every OTHER type that is already above level I (Bene: only the money, not the XP)
+  steps: [0, 1e6, 2.4e6, 4.2e6, 6.4e6, 9e6, 12e6, 15.5e6], // $ of destroyed worth for commander level 1, 2, 3 ...: slow on purpose (Bene: levelling must not go fast; numbers by the AI)
+  per: 100, // $ of worth shown as 1 XP
+  loss: 0.25, // part of the worth of an own lost unit that counts too, so that the winner does not run away (Bene)
+  cash: 0.1, // part of the money smugglers and racketeers bring in that counts (AI: in full, the Cartel would rise without a fight)
+  top: 3, // highest level of a unit type
+  gate: [0, 1, 5], // commander level a type needs for level I, II, III
+  flat: [0, 30_000, 60_000], buy: [0, 4, 8], // price of level II and III once: a fixed part and so many prices of the unit. The points are the brake, not the money: it has to pay off after some 20 vehicles or 35 soldiers
+  grow: 0.25, // so much dearer for every OTHER type that is already above level I
   mark: [1, 1.15, 1.3], // price of a unit of level I, II, III
   hp: 0.2, dmg: 0.2, spd: 0.1, // health, damage and speed for every level above the first (added up: III has +40 %, +40 %, +20 %)
   name: 5, // own kills that give a single unit a name, without any bonus (Bene)
