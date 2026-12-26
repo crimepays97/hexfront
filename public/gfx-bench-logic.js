@@ -28,6 +28,7 @@ export const WARM_MAX_MS = 1200; // the warm-up is extended up to this long whil
 export const STALL_MS = 250; // a frame this long during the warm-up counts as a stall (shader compile, model load)
 export const MEASURE_MS = 1500; // per level: the measured window (the time of hitches does not count into it)
 export const HITCH_BUDGET_MS = 2500; // per level: the measuring window ends at the latest this long after its normal end, hitches or not (what was measured by then is judged)
+export const PREP_MAX_MS = 60000; // ceiling for the preparation before the clock starts: building the field (the main menu has none), loading and compiling every level once
 export const RUN_MAX_MS = 14000; // hard ceiling for the whole run (hitches of the first HQ start are on top of the normal 7 s)
 
 /** The sorted-array percentile (nearest rank), `p` in 0..1. */

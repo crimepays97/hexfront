@@ -75,7 +75,7 @@ export function createSimView(kit) {
     const out = [], t0 = performance.now(); built = false;
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
     scene.traverseVisible((o) => { // what is not drawn needs neither a swap of its material nor lines
-      if (o.userData.sim) return;
+      if (o.userData.sim || o.userData.real) return; // real: drawn as it is (the closing scene with the hologram, finale-alien.js)
       if (o.isSprite || o.isPoints || o.isLine) { out.push({ o, hide: true }); return; }
       if (o.userData.parts) { out.push({ o, hide: true }); return; } // merged meshes: the model view draws their parts (layer 31)
       const known = recs.get(o), tNow = unitOf.get(o);
@@ -110,6 +110,8 @@ export function createSimView(kit) {
   }
 
   return {
+    /** The materials of the model view, for the look of a hologram (finale-alien.js): copies(m) = m and its copies for instanced and skinned meshes. */
+    mats: { solid, ground, edge, copies: (m) => variants.get(m) },
     warmEdges,
     /** Draws the model view over the left part (reveal 0..1) of the picture already on the screen. */
     draw(reveal, vw, vh) {

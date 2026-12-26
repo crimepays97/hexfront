@@ -29,7 +29,7 @@ import { createLevelFx, levelPop } from './level-fx.js';
 let H = FH; // its width: set by sizeField() when the view is built (two against two is wider, field-view.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
-import { createFinale } from './finale3d.js';
+import { createFinales } from './finale-scenes.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { quickMatrices } from './quick-matrices.js';
 import { buildCity, paintTown } from './city3d.js';
@@ -280,7 +280,7 @@ export function createRenderer(cv) {
     dayOn = true; const l = lightAt(hour); setSky(l); hazeOf(look().fog, l, desertFog.color);
     hemi.color.copy(l.sky); hemi.groundColor.copy(l.ground); hemi.intensity = l.amb; sun.color.copy(l.sun); sunInt = l.int; sunBase.copy(dayDir.fromArray(l.dir)).multiplyScalar(HX * K * 1.03 * Math.abs(l.dir[0]) + HZ * K * 1.03 * Math.abs(l.dir[2]) + 2.5); // just far enough for the field: the rocks outside throw no shadow over it when the sun is low
   }
-  const fin = createFinale({ scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale3d.js)
+  const fin = createFinales({ simMats: () => simView.mats, scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale-scenes.js)
   const baseSections = new Map(); // the sections of the bases as they were built: only the one that changes is built again
   function rebuildBases() {
     const old = basesG;
@@ -1604,9 +1604,25 @@ export function createRenderer(cv) {
     },
     /** How far the model view is uncovered (0: the game as it is, 1: all of it). */
     /** The closing scene at time t seconds (null: off, the game's look comes back). colors: [own, enemy] for the armbands. */
+    /** Loads and builds the closing scene of this match (finale-scenes.js) while the briefing runs; finaleScene: what finale.js needs to know of it. */
+    async finalePrep(kind) { await fin.prep(kind); warmFinale(); }, get finaleScene() { return fin.scene; },
     finale(t, colors) { if (t === null) { if (finT !== null) { finT = null; fin.stop(); applySkin(); } return; } if (finT === null) { daylight(null); fin.start(colors); } finT = t; },
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
+  /** The lamps of the closing scene change the shaders of everything on the field; built in one go at its first picture that froze the page for 4 to 7 s (measured 26.12.2026, the generals too).
+   *  So: built during the briefing, a few objects a frame; the lamps are only on while a slice is built, nothing of it is seen. */
+  async function warmFinale() {
+    // compile() counts the lamps inside the given object on top of those of the scene: a group with lamps in it is taken apart, else the shaders are built for lamps that never burn
+    const lit = (o) => { let l = false; o.traverse((c) => { l ||= !!c.isLight; }); return l; }, apart = (o) => (o.isLight ? [] : lit(o) ? o.children.filter((c) => c.visible).flatMap(apart) : [o]);
+    const all = shaderChunks(scene, 0).flatMap(apart), S = fin.scene, own = new Set(); let on = false;
+    const under = (f) => { if (finT !== null) return false; const h = hemi.intensity, s = sun.intensity, rt = renderer.getRenderTarget(); fin.start(); on = true; try { f(); } catch (e) { console.warn('finale', e.message); } fin.stop(); on = false; hemi.intensity = h; sun.intensity = s; renderer.setRenderTarget(rt); return true; };
+    under(() => scene.children.forEach((o) => { if (o.visible && o.userData.real) { shaderChunks(o, 0).flatMap(apart).forEach((c) => { own.add(c); }); } }));
+    const jobs = [...all.map((o) => [o, false]), ...[...own].flatMap((o) => [[o, false], [o, true]])]; // true: drawn straight to the screen by the model view (another program)
+    while (jobs.length) {
+      await new Promise((r) => requestAnimationFrame(r)); if (S !== fin.scene) return;
+      if (!under(() => { const t = performance.now(); while (jobs.length && performance.now() - t < 6) { const [o, bare] = jobs.pop(); renderer.setRenderTarget(bare ? null : composer.readBuffer); renderer.compile(o, camera, scene); } })) return;
+    }
+  }
   let simReveal = 0, simWait = 0;
   const shaderGate = { t0: 0, done: false, live: false, queue: null };
   /** The scene cut into pieces of a few objects (a piece is compiled in well under a frame): big groups are split up to two levels deep. */

@@ -7,13 +7,13 @@
 import { hqSet, hqWanted } from './hq-tex.js';
 import { DEMO } from './menu-demo.js';
 import { currentLevel, setLevel, gfxLang, loadGfxCss } from './gfx-menu.js';
-import { LEVELS, WARM_MS, WARM_MAX_MS, STALL_MS, MEASURE_MS, RUN_MAX_MS, TARGET_P95_MS, HITCH_MS, HITCH_BUDGET_MS, MAX_GAP_MS, summarize, chooseLevel } from './gfx-bench-logic.js';
+import { LEVELS, WARM_MS, WARM_MAX_MS, STALL_MS, MEASURE_MS, RUN_MAX_MS, PREP_MAX_MS, TARGET_P95_MS, HITCH_MS, HITCH_BUDGET_MS, MAX_GAP_MS, summarize, chooseLevel } from './gfx-bench-logic.js';
 
 const KEY = 'wf_gfx_bench';
 const TEXT = {
   de: {
-    btn: 'Grafik testen', tip: 'Misst in etwa 10 Sekunden, welche Grafik-Stufe dein Rechner hält', last: 'Letzter Test', rec1: 'empfohlen',
-    lv: { perf: 'Performance', normal: 'Normal', hq: 'HQ' }, runTitle: 'Grafik wird getestet', step: (i, n, ph) => 'Stufe ' + i + ' von 3: ' + n + ' · ' + ph, warm: 'Aufwärmen', meas: 'Messen',
+    btn: 'Grafik testen', tip: 'Misst in etwa einer halben Minute, welche Grafik-Stufe dein Rechner hält', last: 'Letzter Test', rec1: 'empfohlen',
+    lv: { perf: 'Performance', normal: 'Normal', hq: 'HQ' }, runTitle: 'Grafik wird getestet', step: (i, n, ph) => 'Stufe ' + i + ' von 3: ' + n + ' · ' + ph, warm: 'Aufwärmen', prep: 'Spielfeld wird vorbereitet …', meas: 'Messen',
     hint: 'Bitte dieses Fenster im Vordergrund lassen. Deine Einstellung bleibt, wie sie ist.', cancel: 'Abbrechen',
     resTitle: 'Ergebnis Grafik-Test', rec: (n) => 'Empfohlen: ' + n, none: 'Keine Empfehlung', cols: ['Stufe', 'Median', 'p95', 'Ruckler'],
     goal: (ms) => 'Gemessen wird die Rechenzeit je Bild. Ziel für Normal und HQ: p95 ≤ ' + ms + ' ms und keine Ruckler.', now: (n) => 'Eingestellt ist: ' + n + '. Das ändert sich erst mit „Übernehmen“.',
@@ -22,8 +22,8 @@ const TEXT = {
     abortTitle: 'Test abgebrochen',
   },
   en: {
-    btn: 'Test graphics', tip: 'Measures in about 10 seconds which graphics level your computer can hold', last: 'Last test', rec1: 'recommended',
-    lv: { perf: 'Performance', normal: 'Normal', hq: 'HQ' }, runTitle: 'Testing graphics', step: (i, n, ph) => 'Level ' + i + ' of 3: ' + n + ' · ' + ph, warm: 'Warming up', meas: 'Measuring',
+    btn: 'Test graphics', tip: 'Measures in about half a minute which graphics level your computer can hold', last: 'Last test', rec1: 'recommended',
+    lv: { perf: 'Performance', normal: 'Normal', hq: 'HQ' }, runTitle: 'Testing graphics', step: (i, n, ph) => 'Level ' + i + ' of 3: ' + n + ' · ' + ph, warm: 'Warming up', prep: 'Preparing the field …', meas: 'Measuring',
     hint: 'Please keep this window in the foreground. Your setting stays as it is.', cancel: 'Cancel',
     resTitle: 'Graphics test result', rec: (n) => 'Recommended: ' + n, none: 'No recommendation', cols: ['Level', 'Median', 'p95', 'Stutters'],
     goal: (ms) => 'Measured is the work time per frame. Goal for Normal and HQ: p95 ≤ ' + ms + ' ms and no stutters.', now: (n) => 'Currently set: ' + n + '. This only changes when you click “Apply”.',
@@ -93,10 +93,25 @@ function freshScene() {
   while (DEMO.b && DEMO.acc > 1 / 60 && performance.now() - t0 < 400) DEMO.step(0);
 }
 
+/** Before the clock starts (Bene 26.12.2026): the field is built (the slideshow of the main menu draws none) and every level is shown once until its pictures come evenly, so that
+ *  loading and compiling do not end the run. Slow computers simply prepare longer. */
+async function prepare(st) {
+  const t = T(), t0 = performance.now(), over = () => { if (!st.abort && performance.now() - t0 > PREP_MAX_MS) st.abort = 'time'; return !!st.abort; };
+  st.set(0, t.prep); await nextFrame(); await nextFrame(); // the window is on the screen before the long frame that builds the field
+  DEMO.pin = 0;
+  for (const level of LEVELS) {
+    setLevel(level, false); if (!DEMO.b) DEMO.start();
+    if (hqWanted()) await hqSet(true);
+    let last = await nextFrame(), calm = last;
+    while (last - calm < 700) { if (over()) return false; const ts = await nextFrame(); if (ts - last > STALL_MS / 2) calm = ts; last = ts; }
+  }
+  return !over();
+}
+
 /** Runs one level: warm-up, then the measuring window. Resolves to the work per frame (ms) or null when aborted (st.abort says why). */
 async function oneLevel(level, st) {
   setLevel(level, false);
-  if (hqWanted()) { const at = performance.now(); await hqSet(true); st.t0 += performance.now() - at; if (st.abort) return null; } // the surfaces of the normal and the HQ level: loading them is neither measured nor counted against the time limit
+  if (hqWanted()) { const at = performance.now(); await hqSet(true); st.t0 += performance.now() - at; if (st.abort) return null; } // the surfaces of the normal and the HQ level were freed by the performance level: loading them is neither measured nor counted against the time limit
   freshScene();
   const t = T();
   let last = await nextFrame(), start = last, stallAt = last, phase = 'warm', mStart = 0, from = 0, hitchMs = 0;
@@ -137,7 +152,7 @@ async function startBench(startEl, onDone) {
   const p = panel('gb-run', '<h2>' + esc(t.runTitle) + '</h2><p class="gb-step"></p><div class="gb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="gb-fill"></div></div><p class="gb-hint">' + esc(t.hint) + '</p><div class="gb-row"><button type="button" class="gb-cancel">' + esc(t.cancel) + '</button></div>');
   const stepEl = p.querySelector('.gb-step'), fill = p.querySelector('.gb-fill'), bar = p.querySelector('.gb-bar');
   const st = { abort: null, t0: performance.now(), i: 0, base: 0, share: 1 / LEVELS.length, set(f, text) { const pc = Math.round(Math.min(1, f) * 100); fill.style.width = pc + '%'; bar.setAttribute('aria-valuenow', String(pc)); if (stepEl.textContent !== text) stepEl.textContent = text; } };
-  st.set(0, t.step(1, t.lv.perf, t.warm));
+  st.set(0, t.prep);
   p.querySelector('.gb-cancel').onclick = () => { st.abort = 'user'; };
   const onKey = (e) => { if (e.key === 'Escape') { st.abort = 'user'; e.stopPropagation(); } };
   const onVis = () => { if (document.hidden) st.abort = 'hidden'; };
@@ -145,10 +160,10 @@ async function startBench(startEl, onDone) {
   document.addEventListener('visibilitychange', onVis);
   document.body.dataset.gfxbench = '1';
   p.querySelector('.gb-cancel').focus();
-  const times = {};
+  const times = {}, had = !!DEMO.b;
   let ok = true;
   try {
-    installProbe();
+    if (!document.hidden && await prepare(st)) { st.t0 = performance.now(); installProbe(); }
     if (document.hidden) st.abort = 'hidden';
     for (let i = 0; i < LEVELS.length && !st.abort; i++) {
       st.i = i; st.base = i / LEVELS.length;
@@ -165,6 +180,7 @@ async function startBench(startEl, onDone) {
     setLevel(prev, false); // the level from before is back, whatever happened
     delete DEMO.pin;
     delete document.body.dataset.gfxbench;
+    if (!had) DEMO.stop(); // the menu had no field of its own running
   }
   const total = performance.now() - st.t0;
   window.__gfxBench = { ms: Math.round(total), abort: st.abort, times };
