@@ -10,7 +10,7 @@ const TRACKS = [
 ];
 /* the end of a match belongs to Frenemies: its piano outro runs from OUTRO.from to OUTRO.to (measured in the decoded file: from
    52.36 s on the drums are gone). The briefing loops what comes before, the closing scene (finale.js) puts the outro under its title. */
-/** The main menu, the lobby and the choices before a match always play this one, round and round (Bene 22.12.2026, V585). With the match the playlist starts from its top; the order of the list stays. */
+/** The start title (Bene 26.12.2026, V692): it opens the menu when the page is entered or reloaded, plays once and hands on to the playlist. Back from a match the menu starts the playlist from its top. */
 export const MENU_TRACK = 'Krasny 01';
 export const END_TRACK = 'Frenemies';
 export const OUTRO = { from: 52.36, to: 69.9, hold: 8 }; // hold: seconds the title of the closing scene stands; the track is started so that it ends with it (Bene 17.12.2026)
@@ -22,6 +22,7 @@ export function createMusic() {
   let ac = null, master = null, quiet = null, quietTo = 0, started = false, level = 0, index = 0;
   let src = null, trackGain = null, startedAt = 0, offset = 0, paused = false, run = 0, menuOn = false, turn = 0, loopEnd = 0; // turn: length after which the current track goes round (0: it ends); loopEnd > 0: the track turns round there
   const buffers = new Map(), listeners = new Set();
+  let intro = true; // the start title has not had its turn yet
   let endTimer = 0;
   /** fade: seconds in which the loudness glides to its new value (the showroom and the duel simulator, Bene 23.12.2026), 0 at once (slider, mute). */
   const apply = (fade = 0) => {
@@ -66,7 +67,7 @@ export function createMusic() {
     trackGain.gain.value = t.gain;
     if (fade) { trackGain.gain.setValueAtTime(0, ac.currentTime); trackGain.gain.linearRampToValueAtTime(t.gain, ac.currentTime + fade); }
     src.connect(trackGain); trackGain.connect(master);
-    turn = loopEnd || (menuOn && t.name === MENU_TRACK ? length : 0);
+    turn = loopEnd;
     offset = Math.min(at + (moving ? ac.currentTime - asked : 0), (turn || length) - 0.05);
     startedAt = ac.currentTime - offset;
     src.onended = () => { if (me === run && !paused) next(); };
@@ -99,7 +100,7 @@ export function createMusic() {
     /** In the main menu (true) or in a match (false); only a change does anything. */
     menu(on) {
       if (on === menuOn) return;
-      menuOn = on; index = on ? TRACKS.findIndex((t) => t.name === MENU_TRACK) : 0; offset = 0; loopEnd = 0;
+      menuOn = on; index = on && intro ? TRACKS.findIndex((t) => t.name === MENU_TRACK) : 0; intro = false; offset = 0; loopEnd = 0;
       if (!started) return tell();
       silence(FADE);
       if (paused) tell(); else play(0, FADE);

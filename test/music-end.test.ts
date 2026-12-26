@@ -40,16 +40,16 @@ describe('music at the end of a match', () => {
 
 describe('music of the main menu (V585)', () => {
   afterEach(() => vi.unstubAllGlobals());
-  it('plays Krasny 01 round and round, then the playlist from its top with the match', async () => {
+  it('plays Krasny 01 once as the start title; the playlist starts from its top with the match and back in the menu', async () => {
     vi.stubGlobal('fetch', async () => ({ arrayBuffer: async () => new ArrayBuffer(1) }));
     const { ac, started } = fakeAudio(), m = createMusic();
     m.menu(true); await m.start(ac);
-    expect(m.info().name).toBe('Krasny 01'); expect(started.at(-1).loop).toBe(true);
+    expect(m.info().name).toBe('Krasny 01'); expect(!!started.at(-1).loop).toBe(false); // the start title, once
     m.menu(true); await settle(); expect(started.length).toBe(1);
     m.menu(false); await settle();
     expect(m.info().name).toBe('Main Theme'); expect(started.at(-1).loop).toBe(false);
     m.endBriefing(); await settle(); m.endTitle(1); await settle(); started.at(-1).onended(); await settle();
     expect(m.info().name).toBe('Krasny 01'); expect(started.at(-1).loop).toBe(false); // after Frenemies, on the statistics page
-    m.menu(true); await settle(); expect(m.info().name).toBe('Krasny 01'); expect(started.at(-1).loop).toBe(true);
+    m.menu(true); await settle(); expect(m.info().name).toBe('Main Theme'); expect(!!started.at(-1).loop).toBe(false);
   });
 });

@@ -12,6 +12,8 @@ export const SQUAD = {
   min: 504, // a shorter line is made this long: seven units side by side, as in a wave of Classic
   edge: 60, // the line keeps this distance to the sides of the field
 };
+/** The research state that prices a card as this mode does: wiki, show room, duel simulator and rulebook show these numbers (Bene 26.12.2026). */
+export const ALT_RES = { spot: SQUAD.price };
 /** XP needed for level 1, 2, 3 ... of a unit. Only the frame: nothing gives XP yet, the numbers are placeholders until the system is decided. */
 export const XP = { steps: [0, 100, 250, 500, 1000] };
 

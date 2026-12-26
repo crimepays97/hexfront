@@ -94,6 +94,7 @@ const src = (f) => { if (!TEXTS.has(f)) throw new Error(`Datei nicht lesbar: ${f
 const deNum = (s) => (s == null ? null : Number(String(s).replace(/\./g, '').replace(',', '.')));
 const module = async (f) => { try { return await load(f); } catch (e) { console.warn(f, e); return null; } };
 const [sim, rc, rtm, tree, tip, fac] = await Promise.all(['sim.js', 'rt-cards.js', 'rt.js', 'research-tree.js', 'card-tip.js', 'factions.js'].map(module));
+const { ALT_RES } = await module('squad.js'); // unit prices as in "Classic Alternativ"
 const { UNITS, WEAPONS, NUKE, FALLOUT, BMB, STRIKE, GUNSHIP, TANK_SPLASH, MAS_SPLASH, C4, MINE, FIRE, REPAIRABLE, EXT } = sim ?? {};
 const gameJs = TEXTS.get('public/game.js') ?? '';
 const num = (n) => (Math.round(n * 100) / 100).toLocaleString('de-DE');
@@ -168,7 +169,7 @@ const units = rc.WIKI_CARDS.map((k) => {
     // „ähnlich“ für den Vergleich: gleiche Art (Infanterie, Fahrzeug, Luft) und gleiche Stufe, beides aus den Spieldaten
     tier: rc.TIER[k] ?? null, kind: WEAPONS[k] || k === 'rek' ? 'Infanterie' : UNITS[k]?.air ? 'Flugzeuge und Hubschrauber' : 'Fahrzeuge',
     c: {
-      name: name(k), fac: facName(f), price: rc.unitPrice(k, f, {}), chips: rc.unitChips(k, f, {}) || null,
+      name: name(k), fac: facName(f), price: rc.unitPrice(k, f, ALT_RES), chips: rc.unitChips(k, f, ALT_RES) || null,
       hp: s.hp == null ? null : Math.round(s.hp), dmg: dmg || null, cd: dmg ? s.cd : null, range: s.range || null, speed: s.speed ?? null,
       desc: m ? segments(unesc(m[1]), `u:${k}`, 'einheiten', id, 'desc', name(k)) : null,
     },
@@ -178,7 +179,7 @@ const findings = [];
 const said = deNum((tip.cardTip('rsn', 'de', {}, 'freedom') ?? '').match(/class="ct-desc">[^<]*?([\d.]+) Schaden/)?.[1]);
 if (said != null && rsnFac && rsnFac.dmg !== said) findings.push({ id: 'heckeSchaden', cls: 'Widerspruch', text: `Heckenschütze: Die Beschreibung nennt ${num(said)} Schaden je Treffer, im Spiel sind es ${num(rsnFac.dmg)}.`, checked: NOW, code: ['card-tip.js: Beschreibung „rsn“', 'sim.js: WEAPONS.rsn.d'], go: { table: 'einheiten', row: 'rsn', col: 'desc' } });
 if (UNITS.shm && UNITS.apc && REPAIRABLE && !REPAIRABLE.has('shm') && !REPAIRABLE.has('apc')) findings.push({ id: 'wrack', cls: 'Prüfen', text: `${name('shm')} und ${name('apc')} hinterlassen kein Wrack, andere Panzer schon. Absicht?`, checked: NOW, code: ['sim.js: REPAIRABLE ohne „shm“ und „apc“'], go: { table: 'einheiten', row: 'shm', col: 'name' } });
-  return { id: 'einheiten', title: 'Einheiten', noun: 'Einheiten', nameLabel: 'Einheit', groupBy: 'Fraktion', note: 'Werte wie im Spiel: mit Fraktionsbonus, ohne Forschung.',
+  return { id: 'einheiten', title: 'Einheiten', noun: 'Einheiten', nameLabel: 'Einheit', groupBy: 'Fraktion', note: 'Werte und Preise wie in „Classic“: mit Fraktionsbonus, ohne Forschung.',
     columns: [
       C('price', 'Preis $', 'num', { bar: true, full: 'Preis in $', help: 'So viel kostet eine Karte.' }), C('chips', 'Chips', 'num', { sparse: true, help: 'Mikrochips zusätzlich zum Geld.' }),
       C('hp', 'Leben', 'num', { bar: true }), C('dmg', 'Schaden je Treffer', 'num', { bar: true, full: 'Schaden je Treffer' }), C('cd', 'Pause s', 'num', { full: 'Pause zwischen Schüssen (s)', help: 'Sekunden zwischen zwei Schüssen.' }),

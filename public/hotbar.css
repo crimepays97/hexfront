@@ -534,3 +534,8 @@ html:root body #bars .hb-u .hb-scene~.hb-price,html:root body #bars #hotbar .hb-
 #sqscale .ss-bar i{position:absolute;left:0;bottom:0;width:100%}
 #sqscale .ss-max{background:rgba(255,255,255,.14)}
 #sqscale .ss-fill{background:#ffcf2e}
+
+/* Own names of units (unit-names.js) */
+#unitbox .ub-ren{background:none;border:0;color:inherit;cursor:pointer;opacity:.65;padding:0 0 0 8px;font:inherit}
+#unitbox .ub-ren:hover{opacity:1}
+.ub-edit{position:fixed;z-index:60;box-sizing:border-box;padding:4px 8px;background:#131416;color:#f2f3f4;border:1px solid rgba(255,255,255,.5);font:600 14px Bahnschrift,"Segoe UI",system-ui,sans-serif}

@@ -6,6 +6,13 @@ const T = {
   de: { style: 'Spielstil', eco: 'Wirtschaft', army: 'Einheiten', head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.', turn: 'Du bist dran', theirs: (n) => `${n} wählt …`, drawnYou: 'Ausgelost: Du wählst zuerst.', drawnFoe: (n) => `Ausgelost: ${n} wählt zuerst.`, both: 'Beide Fraktionen stehen', next: 'Gleich geht es weiter.', taken: (n) => `Wahl von ${n}`, foe: 'Gegner' },
   en: { style: 'Playstyle', eco: 'Economy', army: 'Units', head: 'Choose your faction', sub: 'It decides how you play this game.', go: 'Choose', soon: 'Still to come', lock: 'Coming soon', perks: 'Advantages', units: 'Special units', res: 'Own resource', bld: 'Own buildings', wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a choice, lots are drawn.', s: 's', col: 'Your colour', own: 'Custom mix', first: 'Choose the colour first, then the faction. It stays fixed during the game.', turn: 'Your turn', theirs: (n) => `${n} is choosing …`, drawnYou: 'Drawn by lot: you choose first.', drawnFoe: (n) => `Drawn by lot: ${n} chooses first.`, both: 'Both factions are set', next: 'The game goes on in a moment.', taken: (n) => `${n}'s choice`, foe: 'Opponent' },
 };
+/** Where the new "Classic" (room with `alt`) counts differently: these economy lines replace the ones above (test/pick-texts.test.ts). */
+export const ALT_ECO = {
+  cartel: {
+    de: ['Keine Arbeiter, Grundeinkommen 500 $/s', 'Erpresser kassieren 100 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +20 % Einkommen', 'Exklusiv: Drogenlabor'],
+    en: ['No workers, base income 500 $/s', 'Extortioners collect 100 $/s in held houses', 'Cartel boss in a house: +20% income', 'Exclusive: drug lab'],
+  },
+};
 export const PICK_SECONDS = 30;
 /** May this seat choose now? Without a draft always; in a ranked draft only on its own turn. */
 export const myTurn = (o) => !o.draft || (!o.draft.done && o.draft.turn === o.seat);
@@ -56,10 +63,10 @@ export const STYLE = {
     en: { eco: ['Two free workers at the start', 'Scrap from wrecks instead of microchips', 'Exclusive: recruitment drive, units 15% cheaper'], army: ['Guerrilla war with improvised vehicles', 'Exclusive: tunnels across the field'] },
   },
 };
-const card = (id, lang, i) => {
+const card = (id, lang, i, alt) => {
   const F = FACTIONS[id], t = F[lang], x = T[lang];
   const sec = (head, body) => (body ? `<span class="fc-s"><em>${head}</em>${body}</span>` : '<span class="fc-s fc-empty"></span>'); // an empty one keeps its row: the same lines of all cards lie side by side
-  const lock = FACTION_SOON.includes(id), st = STYLE[id]?.[lang], list = (a) => `<span class="fc-l fc-ul">${a.map((v) => `<span>${v}</span>`).join('')}</span>`;
+  const lock = FACTION_SOON.includes(id), st = STYLE[id]?.[lang] && { ...STYLE[id][lang], ...(alt && ALT_ECO[id] ? { eco: ALT_ECO[id][lang] } : {}) }, list = (a) => `<span class="fc-l fc-ul">${a.map((v) => `<span>${v}</span>`).join('')}</span>`;
   const lore = LORE[id], dots = lore?.diff ? `<span class="fc-diff" title="${DIFF_TXT[lang][lore.diff]}">${[1, 2, 3].map((n) => `<i class="${n <= lore.diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[lang][lore.diff]}</em></span>` : '<span class="fc-diff"></span>';
   return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span>${dots}` +
     (st ? sec(x.style, `<b class="fc-k">${x.eco}:</b>${list(st.eco)}`) + sec(x.army, list(st.army)) : sec(x.style, `<span class="fc-soon">${x.soon}</span>`) + sec('', '')) +
@@ -85,7 +92,7 @@ export function pickUpdate(o) {
     el.innerHTML =
       `<div class="pk-top"><div class="fc-h"><b>${x.head}</b><span>${x.sub}</span></div><div class="pk-bar"><i></i></div><div class="pk-s">${PICK_SECONDS}</div></div>` +
       `<div class="pk-col" role="group" aria-label="${x.col}"><b>${x.col}</b>${PICK_COLORS.map((c) => `<button type="button" class="pk-c" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" class="pk-own" title="${x.own}" aria-label="${x.own}"></div>` +
-      `<div class="fc-row" role="radiogroup" aria-label="${x.head}" style="--n:${PLAYABLE_IDS.length}">${PLAYABLE_IDS.map((id, i) => card(id, lang, i)).join('')}</div>` +
+      `<div class="fc-row" role="radiogroup" aria-label="${x.head}" style="--n:${PLAYABLE_IDS.length}">${PLAYABLE_IDS.map((id, i) => card(id, lang, i, o.alt)).join('')}</div>` +
       '<div class="pk-w"></div>';
     document.body.appendChild(el);
     requestAnimationFrame(goldenLogos); [300, 900, 2000].forEach((ms) => setTimeout(goldenLogos, ms)); addEventListener('resize', goldenLogos); document.fonts?.ready.then(goldenLogos); // again while the card fades in

@@ -1,6 +1,8 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
-import { WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
+import { WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { ALT_RES } from './squad.js';
+import { WALL_CARDS, isWall } from './wall.js';
 import { RT, workerPrice } from './rt.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, logoSvg } from './factions.js';
 import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
@@ -109,17 +111,17 @@ export function openUnits(lang, back) {
   const of = (f, tier) => WIKI_CARDS.filter((k) => UNIT_FACTION[k] === f && TIER[k] === tier).sort((a, b) => cardPrice(a) - cardPrice(b));
   const unitsOf = (f) => WIKI_CARDS.filter((k) => UNIT_FACTION[k] === f);
   const kc = (key, fac) => {
-    const st = cardStats(key), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = fac === 'krasny' ? 0 : chipPrice(key), // Krasny Vektor needs no microchips
-    sc = scrapPrice(key);
+    const st = cardStats(key, {}, fac), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = unitChips(key, fac, ALT_RES), // prices and numbers as in "Classic Alternativ"; Krasny Vektor needs no microchips
+    sc = unitScrap(key, fac, ALT_RES);
     const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<article class="um-k um-show" data-k="${key}" tabindex="0" role="button"><div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(cardPrice(key) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
+    return `<article class="um-k um-show" data-k="${key}" tabindex="0" role="button"><div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, ALT_RES) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
   };
   // the worker is no unit card but leads the Tier I row, as in the unit bar; La Familia hires none (Bene 24.12.2026)
-  const workerCtx = (p) => ({ faction: p, workers: facMods(p).startWorkers, free: facMods(p).startWorkers });
+  const workerCtx = (p) => ({ alt: true, faction: p, workers: facMods(p).startWorkers, free: facMods(p).startWorkers });
   const workerKc = (p) => {
     const m = facMods(p); if (m.noWorkers) return '';
     const de = l === 'de', row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<article class="um-k um-still" data-k="worker" data-fac="${p}" tabindex="0"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp">${de ? 'ab' : 'from'} ${(workerPrice(0, p) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${RT.workerPay.toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
+    return `<article class="um-k um-still" data-k="worker" data-fac="${p}" tabindex="0"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp">${de ? 'ab' : 'from'} ${(workerPrice(0, p) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${(RT.altWorkerPay[p] ?? RT.workerPay).toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
   };
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
@@ -169,7 +171,7 @@ export function openUnits(lang, back) {
   let cfac = PAGES[0];
   const facPick = () => `<div class="um-facpick" role="group" aria-label="${l === 'de' ? 'Fraktion' : 'Faction'}">${PAGES.filter((p) => p !== 'common').map((p) => `<button type="button" class="um-fpick um-f-${p}" data-fpick="${p}" aria-pressed="${p === cfac}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`).join('')}<b>${label(cfac)}</b></div>`;
   const pageHtml = (p) => {
-    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}<div class="um-g">${FORT_CARDS.filter((k) => !FORT_FACTION[k]).map((k) => card(k, FORT_KINDS.has(k) || k === 'camp' ? cfac : undefined)).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div>`;
+    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}<div class="um-g">${[...WALL_CARDS, ...FORT_CARDS].filter((k) => !FORT_FACTION[k]).map((k) => card(k, FORT_KINDS.has(k) || k === 'camp' ? cfac : undefined)).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${i ? '' : workerKc(p)}${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
@@ -185,11 +187,13 @@ export function openUnits(lang, back) {
   let cur = -1, land = $('.um-land'), first = true;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let shot = null; // renders the model of a card that has no picture
   // the pictures one per frame, so that a page opens at once
   const paintOne = (c) => {
     const k = c.dataset.k, lv = +(c.dataset.lv || 1);
     try {
       if (c.classList.contains('um-k')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${k}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
+      if (isWall(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k)})`; return; } // sandbags and HESCO have no drawn picture yet: their model
       // fortification, building and strike cards: an action picture with the models of the faction of the page, on "for everyone" of the chosen one (Bene 23.12.2026)
       const page = c.closest('.um-page'), own = PAGES.find((p) => p !== 'common' && page.classList.contains('um-f-' + p));
       const name = PER_FAC.has(k) ? `${k}-${k === 'meth' ? 'cartel' : c.dataset.fac || own || cfac}${lv > 1 ? '-' + lv : ''}` : k;
@@ -208,7 +212,7 @@ export function openUnits(lang, back) {
     requestAnimationFrame(paint);
   };
   const showTip = (k) => {
-    tip.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l); tip.hidden = false;
+    tip.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l, ALT_RES, UNIT_FACTION[k.dataset.k]); tip.hidden = false;
     const r = k.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
     tip.style.top = (r.bottom + 8 + h > innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8) + 'px';
@@ -264,7 +268,7 @@ export function openUnits(lang, back) {
   };
   // the detail view of a research, as in the head quarters but without the button (Bene 23.12.2026)
   let treeModel = null;
-  const wikiTree = (p, open = '', unit = '') => ({ lang: l, faction: p, research: {}, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true, open, unit });
+  const wikiTree = (p, open = '', unit = '') => ({ lang: l, faction: p, research: { ...ALT_RES }, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true, open, unit });
   const showResearch = (rt, a) => {
     const before = rt.dataset.open;
     if (a.type === 'open') { rt.dataset.open = a.key; rt.dataset.unit = ''; } else if (a.type === 'unit') rt.dataset.unit = a.key; else return;
