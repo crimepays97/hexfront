@@ -196,6 +196,61 @@ export function goldAk(b) {
 }
 export { GOLD, CHROME };
 
+/** The heavy .50 rifle of the Francotirador after Bene's photo (a Barrett M82): one long black housing, a fluted barrel with a two-chamber arrow brake,
+ *  rows of slots in the hand guard, a perforated bipod, a carrying handle at the side, a deep box magazine, a scope on a cut-out rail, a frame stock. */
+export function barrett(b) {
+  const HULL = '#34393d', EDGE = '#565d62', LOW = '#24282b', HOLE = '#08090a';
+  // housing: a six-sided tube from the butt to the hand guard
+  const house = (x0, x1, c, w = 0.62) => b.hull([x0, x1].flatMap((x) => [[x, Y - w * 0.62, 7.72], [x, Y + w * 0.62, 7.72], [x, Y - w, 7.3], [x, Y + w, 7.3], [x, Y - w, 6.35], [x, Y + w, 6.35], [x, Y - w * 0.7, 6.02], [x, Y + w * 0.7, 6.02]]), c, 20);
+  house(-3.3, 10.2, HULL);
+  house(10.2, 16.6, '#3c4246', 0.7);
+  b.fine(() => { for (const s of [-1, 1]) b.box(3.4, Y + s * 0.62, 6.42, 13.2, 0.05, 0.07, EDGE, 0.02); b.box(10.25, Y, 6.0, 0.12, 1.44, 1.76, LOW, 0.03); });
+  // the slots of the hand guard: a row at the side, one under it, one on top
+  const slot = (x, y, z, out) => b.hull([[x - 0.3, 0], [x - 0.2, 0.13], [x + 0.2, 0.13], [x + 0.3, 0], [x + 0.2, -0.13], [x - 0.2, -0.13]].flatMap(([u, v]) => out[1] ? [[u, y, z + v], [u, y + out[1], z + v]] : [[u, y + v, z], [u, y + v, z + 0.04]]), HOLE, 20);
+  b.fine(() => { for (let i = 0; i < 7; i++) { const x = 10.95 + i * 0.86; for (const s of [-1, 1]) { slot(x, Y + s * 0.69, 7.05, [0, s * 0.05]); slot(x + 0.2, Y + s * 0.69, 6.5, [0, s * 0.05]); } if (i > 0) slot(x, Y, 7.72, [0, 0]); } });
+  // fluted barrel and the arrow brake: a wedge open to both sides with two chambers
+  bar(b, 16.5, 17.6, 6.9, 0.46, LOW, Y, 12); bar(b, 17.5, 26.4, 6.9, 0.38, '#2c3134', Y, 12);
+  b.fine(() => { for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283185 + 0.26; b.tube([[17.9, Y + Math.cos(a) * 0.37, 6.9 + Math.sin(a) * 0.37, 0.08], [25.6, Y + Math.cos(a) * 0.37, 6.9 + Math.sin(a) * 0.37, 0.08]], i % 2 ? '#6a7278' : '#14171a', 5); } });
+  bar(b, 25.4, 26.6, 6.9, 0.52, '#6b7277', Y, 12);
+  b.hull([[25.7, 1.22], [26.3, 1.3], [28.7, 0.62], [29.0, 0.4]].flatMap(([x, w]) => [-1, 1].flatMap((s) => [[x, Y + s * w, 6.42], [x, Y + s * w, 7.38]])), HULL, 20);
+  for (const s of [-1, 1]) for (const [x0, x1, w0, w1] of [[26.35, 27.25, 1.3, 1.04], [27.5, 28.35, 0.97, 0.73]]) b.hull([[x0, w0], [x1, w1]].flatMap(([x, w]) => [[x, Y + s * (w - 0.1), 6.56], [x, Y + s * (w + 0.03), 6.56], [x, Y + s * (w - 0.1), 7.24], [x, Y + s * (w + 0.03), 7.24]]), HOLE, 20);
+  b.fine(() => bar(b, 28.98, 29.04, 6.9, 0.24, HOLE, Y, 10));
+  // lower part: the well with its slanted front, magazine, trigger, grip
+  slab(b, [[3.6, 6.1], [9.0, 6.1], [8.3, 5.1], [5.5, 4.55], [4.3, 4.9], [3.6, 5.5]], 1.0, LOW);
+  slab(b, [[5.5, 4.9], [8.2, 5.2], [8.45, 2.75], [5.75, 2.35]], 0.84, '#1a1d1f'); // ten rounds of .50
+  b.fine(() => { for (const s of [-1, 1]) { b.tube([[6.4, Y + s * 0.43, 4.7, 0.07], [6.65, Y + s * 0.43, 2.65, 0.07]], '#3a4045', 5); b.tube([[7.4, Y + s * 0.43, 4.9, 0.07], [7.65, Y + s * 0.43, 2.8, 0.07]], '#3a4045', 5); for (const [x, z] of [[4.1, 5.7], [8.3, 5.75], [5.8, 4.95]]) b.tube([[x, Y + s * 0.48, z, 0.11], [x, Y + s * 0.55, z, 0.11]], EDGE, 6); } });
+  slab(b, [[1.2, 6.1], [3.7, 6.1], [3.7, 5.4], [2.1, 5.3]], 0.8, LOW);
+  slab(b, [[2.2, 5.6], [3.5, 5.5], [3.0, 4.4], [2.75, 3.1], [1.45, 3.15], [1.7, 4.4]], 0.82, BLACK);
+  b.tube([[3.5, Y, 5.4, 0.09], [3.8, Y, 4.75, 0.09], [4.5, Y, 4.75, 0.09]], BLACK, 6);
+  b.fine(() => b.tube([[4.05, Y, 5.4, 0.07], [3.95, Y, 5.0, 0.06]], BLACK, 5));
+  // frame stock with its rubber pad
+  b.box(-3.55, Y, 4.35, 0.6, 1.14, 3.45, BLACK, 0.2);
+  slab(b, [[-3.3, 4.9], [-3.3, 4.45], [0.1, 4.75], [0.1, 5.1]], 0.7, HULL); slab(b, [[-0.3, 4.8], [0.15, 4.8], [0.35, 6.2], [-0.1, 6.2]], 0.7, HULL); slab(b, [[-3.3, 4.6], [-2.9, 4.6], [-2.8, 6.2], [-3.3, 6.2]], 0.7, HULL);
+  // scope on its raised, cut-out rail
+  b.box(5.9, Y, 7.7, 4.4, 0.62, 0.62, LOW, 0.06);
+  b.fine(() => { for (const x of [4.5, 5.9, 7.3]) for (const s of [-1, 1]) b.box(x, Y + s * 0.3, 7.86, 0.95, 0.06, 0.26, '#8b9298', 0.02); });
+  for (const x of [4.4, 7.4]) { b.box(x, Y, 8.25, 0.5, 0.66, 0.6, BLACK, 0.08); bar(b, x - 0.25, x + 0.25, 9.3, 0.68, BLACK, Y, 12); }
+  bar(b, 2.9, 8.8, 9.3, 0.54, '#16181a', Y, 12);
+  b.tube([[8.2, Y, 9.3, 0.54], [9.8, Y, 9.3, 0.86], [11.6, Y, 9.3, 0.9]], '#16181a', 12, 40); b.tube([[1.3, Y, 9.3, 0.8], [2.5, Y, 9.3, 0.76], [3.3, Y, 9.3, 0.54]], '#16181a', 12, 40);
+  b.tube([[5.9, Y, 9.75, 0.44], [5.9, Y, 10.5, 0.44]], DARK, 10, 40); b.tube([[5.9, Y + 0.4, 9.3, 0.42], [5.9, Y + 1.1, 9.3, 0.42]], DARK, 10, 40);
+  b.fine(() => { bar(b, 11.6, 11.66, 9.3, 0.74, '#3d6a80', Y, 12); b.tube([[1.25, Y, 10.05, 0.72], [0.95, Y, 10.8, 0.72]], BLACK, 12, 40); for (const x of [2.6, 9.9]) bar(b, x, x + 0.14, 9.3, x > 5 ? 0.9 : 0.8, '#7d858a', Y, 12); }); // lens, flipped-up cap, worn rings
+  // folded iron sights
+  b.box(15.6, Y, 7.72, 1.4, 0.44, 0.24, BLACK, 0.06); b.fine(() => { b.box(15.0, Y, 7.9, 0.3, 0.5, 0.3, BLACK, 0.05); b.box(2.0, Y, 7.72, 1.1, 0.4, 0.24, BLACK, 0.06); });
+  // carrying handle hanging at the left side
+  b.tube([[9.6, Y, 7.8, 0.13], [9.7, Y - 0.85, 7.7, 0.13], [9.75, Y - 0.98, 7.0, 0.13], [9.7, Y - 0.98, 5.0, 0.13]], BLACK, 6);
+  b.tube([[9.8, Y - 0.98, 4.95, 0.3], [7.4, Y - 0.98, 4.6, 0.3]], BLACK, 8, 40);
+  // bipod: a head under the guard, two legs of perforated channel with a rod inside, flat feet
+  b.box(14.1, Y, 5.35, 0.8, 0.95, 0.75, BLACK, 0.12);
+  for (const s of [-1, 1]) {
+    const top = [14.1, Y + s * 0.4, 5.6], foot = [14.75, Y + s * 2.0, 0.75], at = (f) => top.map((v, i) => v + (foot[i] - v) * f);
+    b.strap([at(0.04), at(0.86)], 0.62, 0.22, LOW, [1, 0, 0]); b.tube([[...at(0.5), 0.13], [...at(0.98), 0.13]], '#8b9298', 6);
+    b.box(foot[0], foot[1], 0.55, 1.1, 0.62, 0.24, BLACK, 0.08);
+    b.fine(() => { for (let i = 0; i < 8; i++) for (const d of [-0.19, 0.19]) { const p = at(0.12 + i * 0.092); b.box(p[0] + d, p[1] + s * 0.1, p[2], 0.13, 0.14, 0.17, '#a9b0b5', 0.03); } });
+  }
+  b.fine(() => b.tube([[14.6, Y + 0.72, 7.1, 0.07], [12.6, Y + 0.85, 6.3, 0.07], [10.2, Y + 0.8, 5.7, 0.07], [9.4, Y + 0.62, 5.9, 0.07]], '#6b6346', 5)); // the cord of the pin
+}
+
+
 // ---------------------------------------------------------------- Nunca Voltar ----
 const WORN = '#7a4d2c', IRONW = '#454a4d', SAND = '#a8956a';
 

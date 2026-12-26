@@ -596,3 +596,13 @@ html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backw
 /* fortification, building and strike cards: the action picture covers the top of the card and fades into it (Bene 23.12.2026) */
 #units .um-c .um-pic{height:auto;aspect-ratio:16/15;flex:none;margin:-12px -16px 6px;background-size:cover;background-position:center;-webkit-mask-image:linear-gradient(#000 76%,#0000);mask-image:linear-gradient(#000 76%,#0000)}
 #units .um-og .um-c .um-pic{height:auto;margin:-9px -12px 4px}
+/* level II and III of a unit in the wiki: the mark it wears on the field, golden (Bene 26.12.2026) */
+.lv-star{font-style:normal;color:#ffd24a;text-shadow:0 0 4px #ffb80080}
+.lv-mark{font-style:normal;color:#ffd24a;text-shadow:0 0 3px #000,0 1px 4px #000}
+#units .um-k>.um-lv{position:absolute;right:12px;top:8px;font-size:26px;font-weight:700;line-height:1;z-index:3;pointer-events:none}
+#units .um-k>.lv-sw{flex:0 0 100%;margin:0 0 4px}
+#units .um-k>.lv-sw button{background:#0a0f14b8}
+#units .um-k>.lv-sw button[aria-pressed="true"]{background:color-mix(in srgb,var(--fc,#ffcc55) 45%,#000)}
+#stage .lv-note{margin:0 0 8px;font-size:15px;line-height:1.4;color:#d5e0e8}
+@media (max-width:900px){#stage .lv-sw,#stage .lv-note{grid-column:1/-1}}
+@media (max-width:700px){#units .um-k>.lv-sw button{font-size:11px;letter-spacing:0;padding:4px 1px;min-width:0}}

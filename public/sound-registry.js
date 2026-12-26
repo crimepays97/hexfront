@@ -23,10 +23,12 @@ const E = (key, de, en, kind, file) => ({ key, fn: 'ev', group: 'events', de, en
 
 export const REGISTRY = [
   // gunshots
-  S('m16', 'guns', 'Sturmgewehr M16', 'M16 assault rifle', 'm16-shots.m4a', ['m16']),
+  S('m16', 'guns', 'Sturmsoldat', 'Assault trooper', 'ak-shot.mp3', ['m16']),
+  S('ak3', 'guns', 'Sturmsoldat Stufe 3', 'Assault trooper level 3', 'ak3-shot.mp3', ['ak3']),
   S('eli', 'guns', 'Elitesoldat, 3er-Feuerstoß', 'Elite soldier burst', 'eli-burst.wav', ['eli']),
   S('sic', 'guns', 'Sicario, Feuerstoß', 'Sicario burst', 'sic-burst.wav', ['sic']),
   S('btr', 'guns', 'BTR-97, Maschinenkanone', 'BTR-97 autocannon', 'btr-loop.wav', ['btr']),
+  S('btr3', 'guns', 'BTR-97 Stufe 3', 'BTR-97 level 3', 'btr3-loop.wav', ['btr3']),
   S('apc', 'guns', 'Búfalo, Maschinenkanone', 'Búfalo autocannon', 'apc-loop.wav', ['apc']),
   S('vosmg', 'guns', 'Vostok-7, Bug-MG', 'Vostok-7 nose gun', 'vos-loop.wav', ['vos']),
   S('dhe', 'guns', 'DIY-Helikopter, Minigun (Schleife)', 'DIY helicopter minigun (loop)', 'dhe-loop.wav', ['dhe']),
@@ -50,9 +52,10 @@ export const REGISTRY = [
   S('mor', 'guns', 'Mörser, Abschuss', 'Mortar launch', 'mortar-shot.mp3', ['mor']),
   S('rpgf', 'guns', 'RPG, Abschuss', 'RPG launch', 'rpg.m4a', ['rpgf']),
   S('snp', 'guns', 'Scharfschütze', 'Sniper', 'sniper-shot.mp3', ['snp']),
+  S('fco', 'guns', 'Francotirador', 'Francotirador', 'fco-shot.mp3', ['fco']),
   Y('sol', 'guns', 'Soldat / Technical (Salve)', 'Soldier / Technical (burst)', ['sol']),
   Y('stg', 'guns', 'Panzerfaust / Rakete / Panzerabwehr', 'Panzerfaust / rocket / anti-tank gun', ['stg', 'pak']),
-  Y('gl', 'guns', 'Granatwerfer', 'Grenade launcher', ['gl']),
+  S('gl', 'guns', 'Granatwerfer', 'Grenade launcher', 'gl-shot.mp3', ['gl']),
   S('flame', 'guns', 'Scorcher, Flammenwerfer (Schleife)', 'Scorcher flamethrower (loop)', 'flame-sco.wav', ['flame']),
   S('flob', 'guns', 'Lobster, Flammenwerfer (Schleife)', 'Lobster flamethrower (loop)', 'flame-lob.wav', ['lob']),
   S('kpz', 'guns', 'Kampfpanzer (Terra Magnum)', 'Battle tank (Terra Magnum)', 'kampfpanzer-shot.mp3', ['kol', 'plz', 'shm']),
@@ -80,6 +83,7 @@ export const REGISTRY = [
   Y('boom', 'blasts', 'Explosion', 'Explosion'),
   Y('bomb', 'blasts', 'Bombe', 'Bomb'),
   S('molo', 'blasts', 'Molotow, Einschlag', 'Molotov, impact', 'molotov-hit.mp3'),
+  S('glx', 'blasts', 'Grenadier, Einschlag', 'Grenadier, impact', 'gl-hit1.mp3'),
   Y('nade', 'blasts', 'Handgranate', 'Hand grenade'),
   S('c4', 'blasts', 'C4 piept (Sicario)', 'C4 beeps (Sicario)', 'c4-beep.wav'),
   S('c4x', 'blasts', 'C4, Explosion', 'C4 explosion', 'c4-boom.wav'),

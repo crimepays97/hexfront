@@ -7,6 +7,8 @@ import { facMods } from "../public/factions.js";
 // @ts-ignore
 import { UNITS } from "../public/sim.js";
 // @ts-ignore
+import { buildTip } from "../public/card-tip.js";
+// @ts-ignore
 import { sellPlan, tradeWindow } from "../public/trade-win.js";
 
 const world = (facs: any) => { const b: any = createRt(3, { factions: facs, houses: false, city: false }); b.money = [9e7, 9e7]; return b; };
@@ -46,6 +48,29 @@ describe("Krasny Vektor oil economy", () => {
     expect(m).not.toHaveProperty("fuel");
     expect(m).not.toHaveProperty("pay");
     expect([UNITS.btr.fuel, UNITS.tgr.fuel, UNITS.zar.fuel, UNITS.bab.fuel, UNITS.vol.fuel, UNITS.vos.fuel, UNITS.lob.fuel]).toEqual([8, 3, 8, 8, 15, 10, 15]);
+  });
+});
+
+describe("Krasny Vektor in the new Classic (Bene 26.12.2026)", () => {
+  const alt = (on: boolean, f = "krasny") => createRt(3, { factions: [f, "aegis"], probe: true, alt: on }) as any;
+  it("500 $/s base income, workers still pay nothing; elsewhere no money per second", () => {
+    const b = alt(true), old = alt(false);
+    expect([rate(b, 0), rate(old, 0)]).toEqual([500, 0]);
+    b.workers[0] = 10; expect(rate(b, 0)).toBe(500);
+  });
+  it("oil tower 45 and 60 oil/s on level 6 and 7; the lower levels, the other factions and the other modes stay", () => {
+    const out = (b: any) => [1, 2, 3, 4, 5, 6, 7].map((lv) => { b.oilLv = [lv, 0]; return oilRate(b, 0); });
+    expect(out(alt(true))).toEqual([2, 5, 10, 18, 30, 45, 60]);
+    for (const b of [alt(false), alt(true, "aegis")]) expect(out(b)).toEqual([2, 5, 10, 18, 30, 50, 80]);
+  });
+  it("sells an oil for 250 $, and the windows say the same", () => {
+    const b = alt(true); b.oil = [100, 0]; const m = b.money[0];
+    expect(rtApply(b, 0, { type: "sell", n: 100 })).toBeNull(); expect(b.money[0] - m).toBe(25_000);
+    const c: any = { lang: "de", live: true, money: 5e6, oil: 100, oilLv: 6, demand: 0, faction: "krasny", workers: 0, research: {}, alt: true };
+    expect(sellPlan(c, "oil").unitPrice).toBe(250);
+    expect(tradeWindow(c, "oil")).toContain("45 → 60"); expect(tradeWindow(c, "oil")).toContain("10-facher");
+    expect(tradeWindow({ ...c, alt: false }, "oil")).toContain("50 → 80");
+    const tip = buildTip("oil", "de", c); expect(tip).toContain("30 / 45 / 60"); expect(tip).toContain("250 $");
   });
 });
 

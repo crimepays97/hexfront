@@ -3,7 +3,7 @@
 // over the Hoodlum's face, hat bands, armbands and the Sicario's chest strap. Looks chosen by the AI.
 import { pattern, addRoles, TF_HOLD, TF_GUNS, torsoBase, magRow, face, BLACK, BRASS, SKIN, SKIN_D, SKIN_L } from './model-tf.js';
 import { boonie, glasses, balaclava, beanie, bandana, fieldCap, jacket, chestRig, bandolier } from './model-wear.js';
-import { uzi, beretta, chromePistol, goldPistol, goldAk, GOLD } from './model-guns.js';
+import { uzi, beretta, chromePistol, goldPistol, goldAk, barrett, GOLD } from './model-guns.js';
 
 const PRINT = pattern('print', '#2f5d62', '#c9b48a', '#b9624a', '#e2d9c0'); // the Hoodlum's shirt: flowers on teal
 const DENIM = pattern('blotch', '#4a6183', '#455b7c', '#50688b', '#425778');
@@ -274,6 +274,32 @@ function sicHead(b, sh, R) {
   b.fine(() => b.tube([[0.0, 1.14, 16.2, 0.1], [0.25, 1.3, 15.4, 0.07], [-0.3, 1.2, 14.7, 0.07]], '#d9d5c8', 5)); // the wire in his ear
 }
 
+// ---------------------------------------------------------------- the Francotirador ----
+// The sniper from the desert (Bene 26.12.2026, look by the AI): a dark wool poncho with woven bands, a belt of .50 rounds across it, a black hat, the face
+// covered by a cloth in the team colour, amber shooting glasses, jeans and cowboy boots.
+const PONCHO = '#7d3f30', BAND = ['#d09a3a', '#e6dabd', '#2f5a58'];
+function fcoChest(b, sh, R) {
+  torsoBase(b, R);
+  b.body(-0.05, 0, [[9.0, 4.7, 3.3], [10.6, 4.75, 3.35], [12.4, 5.0, 3.4], [13.6, 5.15, 3.3], [14.5, 4.4, 3.0], [15.05, 2.7, 2.6]], PONCHO, 0.82, 16);
+  for (const [z, h, w, d, c] of [[9.35, 0.42, 4.82, 3.42, 0], [10.0, 0.16, 4.84, 3.44, 1], [10.35, 0.3, 4.86, 3.46, 2], [12.75, 0.16, 5.14, 3.5, 1], [13.1, 0.34, 5.2, 3.46, 0]]) b.body(-0.05, 0, [[z, w, d], [z + h, w + 0.03, d]], BAND[c], 0.82, 16);
+  for (const [x, dir] of [[1.42, 1], [-1.5, -1]]) { // it hangs to a point in front and behind
+    b.hull([[x, -1.9, 9.6], [x, 1.9, 9.6], [x + dir * 0.24, -1.7, 9.6], [x + dir * 0.24, 1.7, 9.6], [x + dir * 0.35, -0.25, 7.1], [x + dir * 0.35, 0.25, 7.1], [x + dir * 0.5, 0, 7.2]], PONCHO, 25);
+    b.fine(() => { for (let i = -5; i <= 5; i++) { const y = i * 0.32, z = 7.15 + Math.abs(i) * 0.46; const o = x + dir * (0.4 - Math.abs(i) * 0.05); b.tube([[o, y, z + 0.3, 0.07], [o, y, z - 0.35, 0.05]], BAND[1], 4); } });
+  }
+  b.body(0.15, 0, [[14.5, 3.1, 3.0], [14.95, 2.7, 2.7, 0.05], [15.25, 2.1, 2.3, 0.08]], sh.C, 0.9, 16); // the cloth round the neck
+  b.strap([[1.62, -1.75, 14.2], [1.96, -0.6, 12.9], [1.98, 0.6, 11.7], [1.6, 2.0, 10.4], [-0.2, 2.62, 10.1], [-1.66, 1.7, 11.0], [-1.86, 0.4, 12.3], [-1.84, -0.9, 13.6], [-1.2, -1.7, 14.6], [0.3, -1.9, 15.0]], 0.95, 0.2, '#5b3a22', [0, 0.66, 0.75]);
+  for (let i = 0; i < 6; i++) { const f = i / 5, y = -1.35 + 2.8 * f, z = 13.6 - 2.6 * f; b.tube([[2.2, y - 0.3, z - 0.36, 0.2], [2.2, y + 0.16, z + 0.16, 0.2], [2.2, y + 0.24, z + 0.25, 0.13], [2.2, y + 0.44, z + 0.48, 0.04]], BRASS, 8); }
+}
+function fcoHead(b, sh, R) {
+  face(b, R);
+  b.body(0.26, 0, [[14.75, 1.8, 2.05, 0.12], [15.4, 2.02, 2.38, 0.12], [15.95, 2.16, 2.5]], sh.C, 0.9, 16);
+  b.hull([[1.5, -0.55, 15.0], [1.5, 0.55, 15.0], [2.0, 0, 13.7], [1.65, -0.4, 14.4], [1.65, 0.4, 14.4], [1.3, 0, 14.9]], sh.C, 20);
+  glasses(b, '#c47a1e');
+  boonie(b, '#1b1a1c', '#6d4824', true);
+  b.body(0.2, 0, [[17.9, 1.9, 2.2, -0.05], [18.45, 1.5, 2.0, -0.08], [18.7, 0.7, 1.4, -0.1]], '#1b1a1c', 0.9, 16); // the high crown
+  b.fine(() => { b.box(1.44, 0, 17.3, 0.12, 0.42, 0.34, GOLD, 0.05); b.leaf([0.3, 1.16, 17.35], [-0.3, 1.2, 17.45], [-0.7, 1.9, 19.0], '#8a5a2e'); });
+}
+
 // ---------------------------------------------------------------- who is who ----
 const civil = (o) => ({ civil: true, gear: '#2a2c30', gearD: '#1a1b1e', skin: SKIN, glove: o.skin || SKIN, sole: '#d8d4c8', ...o });
 addRoles({
@@ -281,6 +307,7 @@ addRoles({
   smu: civil({ cloth: COAT, pants: '#2e2d32', boot: '#4a3522', sole: '#231a12', armband: true, chest: smuChest, head: smuHead }),
   erp: civil({ cloth: LEATHER, pants: '#33373f', stripe: '#d8d4c8', skin: SKIN_L, boot: '#1d1d20', armband: true, chest: erpChest, head: erpHead }),
   bos: civil({ cloth: PINCREAM, skin: SKIN_D, boot: '#7a4a2a', sole: '#2a1c10', buckle: GOLD, belt: '#3a2a1c', chest: bosChest, head: bosHead }),
+  fco: civil({ cloth: PONCHO, pants: DENIM, skin: SKIN_D, glove: '#2c2018', boot: '#5a3822', sole: '#2a1c10', buckle: GOLD, belt: '#3a2a1c', kneels: true, anim: 'rock', chest: fcoChest, head: fcoHead }),
   sic: civil({ cloth: PINBLACK, gear: '#2b2f35', gearD: '#1c1f23', boot: '#141416', sole: '#0c0c0d', armband: true, chest: sicChest, head: sicHead }),
 });
 /** The ten looks of the Hoodlum: 'uzi0' is the flower shirt again, for a picture that wants just that one. */
@@ -300,5 +327,5 @@ const HOODS = [
 HOODS.forEach((role, i) => { addRoles({ [`uzi${i}`]: role }); TF_HOLD[`uzi${i}`] = { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }; TF_GUNS[`uzi${i}`] = uzi; });
 // the gun hand of those who shoot one handed is where the Hoodlum's always was
 const ONE = { ws: 0.62, R: [3.1, 1.3, 4.6], mode: 'gang' };
-Object.assign(TF_HOLD, { uzi: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, smu: ONE, erp: ONE, bos: ONE, sic: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [10.4, 1.3, 5.8], mode: 'rifle' } });
-Object.assign(TF_GUNS, { uzi, smu: beretta, erp: chromePistol, bos: goldPistol, sic: goldAk });
+Object.assign(TF_HOLD, { uzi: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, smu: ONE, erp: ONE, bos: ONE, sic: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [10.4, 1.3, 5.8], mode: 'rifle' }, fco: { ws: 0.52, R: [2.6, 1.3, 4.6], L: [11.0, 1.3, 5.9], mode: 'rifle' } });
+Object.assign(TF_GUNS, { uzi, smu: beretta, erp: chromePistol, bos: goldPistol, sic: goldAk, fco: barrett });

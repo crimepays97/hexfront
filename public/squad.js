@@ -14,7 +14,6 @@ export const SQUAD = {
 };
 /** The research state that prices a card as this mode does: wiki, show room, duel simulator and rulebook show these numbers (Bene 26.12.2026). */
 export const ALT_RES = { spot: SQUAD.price };
-export { XP, rankOf } from "./xp.js"; // the levels of a unit
 
 /** The spawn line: in order, inside the part of the field [lo, hi] and long enough. */
 export function squadLine(y1, y2, [lo, hi]) {
@@ -26,7 +25,7 @@ export function squadLine(y1, y2, [lo, hi]) {
 
 /** Place in the formation: armour in front, then the foot soldiers with the short range first, aircraft last. */
 const lineUp = (key) => { const d = UNITS[key]; return d?.air ? 1e6 : d?.armor ? 0 : 1 + (WEAPONS[key]?.r ?? d?.r ?? 0); };
-const ORDER = [...UNIT_CARDS].sort((a, b) => lineUp(a) - lineUp(b) || UNIT_CARDS.indexOf(a) - UNIT_CARDS.indexOf(b));
+export const ORDER = [...UNIT_CARDS].sort((a, b) => lineUp(a) - lineUp(b) || UNIT_CARDS.indexOf(a) - UNIT_CARDS.indexOf(b));
 
 /** Where the cards of a squad stand: [{ key, row, y }]. Every row is spread evenly from one end of the line to the other, round its middle: one unit stands in the middle,
  *  of three the outer two stand on the ends (Bene 26.12.2026). The length of the line says how many fit into a row. */

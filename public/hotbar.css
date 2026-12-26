@@ -539,3 +539,17 @@ html:root body #bars .hb-u .hb-scene~.hb-price,html:root body #bars #hotbar .hb-
 #unitbox .ub-ren{background:none;border:0;color:inherit;cursor:pointer;opacity:.65;padding:0 0 0 8px;font:inherit}
 #unitbox .ub-ren:hover{opacity:1}
 .ub-edit{position:fixed;z-index:60;box-sizing:border-box;padding:4px 8px;background:#131416;color:#f2f3f4;border:1px solid rgba(255,255,255,.5);font:600 14px Bahnschrift,"Segoe UI",system-ui,sans-serif}
+/* the XP of a unit type runs through its card (new "Classic", type-levels.js): a bar along its upper edge (the price line below has a different height on every screen); full, it shines and the button for the next level appears */
+.hb-xp{position:absolute;left:0;right:0;top:0;height:5px;background:rgba(10,8,4,.85);overflow:hidden;z-index:1}
+.hb-xp>i{display:block;height:100%;background:linear-gradient(180deg,#8fd8ff,#2f8fd6);transition:width .5s ease-out}
+.hb-xpfull>i,.hb-xpmax>i{background:linear-gradient(180deg,#ffe58a,#e0a21c)}
+.hb-xpfull::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-100%);animation:hb-xprun 1.6s linear infinite}
+@keyframes hb-xprun{to{transform:translateX(100%)}}
+.hb-lv{position:absolute;left:2px;bottom:29px;padding:0 3px;font:700 11px/13px system-ui,sans-serif;font-style:normal;color:#ffd24a;background:rgba(16,11,4,.82);pointer-events:none;z-index:1}
+.hb-lvup{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;min-width:46px;padding:2px 5px;box-sizing:border-box;color:#2a1a02;background:linear-gradient(180deg,#ffe58a,#e0a21c);border:1px solid #fff2c0;box-shadow:0 0 8px rgba(255,200,60,.75);white-space:nowrap;z-index:3;cursor:pointer}
+.hb-lvup b{font:700 12px/13px system-ui,sans-serif}.hb-lvup small{font:600 10px/11px system-ui,sans-serif}
+.hb-lvup:hover{filter:brightness(1.12)}
+.hb-lvup.hb-lvpoor{background:#5d5341;color:#e8dcc0;border-color:#8a7a58;box-shadow:none}
+#bars .hb-u:has(.hb-xp) :is(.hb-count,.hb-disc){top:7px}
+#bars .hb-card.hb-off:has(.hb-lvup:not(.hb-lvpoor)){opacity:.9}
+@media (prefers-reduced-motion:reduce){.hb-xpfull::after{animation:none}.hb-xp>i{transition:none}}

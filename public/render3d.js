@@ -25,6 +25,7 @@ import { WIRE } from './wire.js';
 import { isWall, wallIndex, wallLook, wallLinks, DIRS as WDIR } from './wall.js';
 import { createPlots } from './plot-lines.js';
 import { createRadarFx } from './radar-fx.js';
+import { createLevelFx, levelPop } from './level-fx.js';
 let H = FH; // its width: set by sizeField() when the view is built (two against two is wider, field-view.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
@@ -359,6 +360,7 @@ export function createRenderer(cv) {
   // the same light in red: closer than this (the minimum range) the selected unit cannot fire
   const minGlow = new THREE.Mesh(rangeGlow.geometry, rangeGlow.material.clone());
   minGlow.material.uniforms.uC.value.set(1.0, 0.1, 0.07); minGlow.rotation.x = -Math.PI / 2; minGlow.visible = false; minGlow.renderOrder = 4; dyn.add(minGlow);
+  const levelFx = createLevelFx(dyn); // a unit rises to level II or III (level-fx.js)
   const radarFx = createRadarFx({ dyn, f2w, WS }); // the radar truck of AURORA: disc, turning line and pings (radar-fx.js)
   // and over the ground an air strike is coming down on: red for the enemy's, blinking white for one's own
   const dangerGlows = [0, 1].map(() => { const m = new THREE.Mesh(rangeGlow.geometry, minGlow.material.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 4; dyn.add(m); return m; });
@@ -520,7 +522,7 @@ export function createRenderer(cv) {
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
   const lodV = new THREE.Vector3();
   const FARB = !/[?&]nofarbatch/.test(location.search), farBatch = createFarBatch(scene); // far stage in batches; ?nofarbatch switches it off (to compare)
-  const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'hmr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad']); // vehicles that get the far stage (crew away, running gear frozen)
+  const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'hmr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad', 'spw']); // vehicles that get the far stage (crew away, running gear frozen)
   let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
   const TF_NEAR = 64; // CSS pixels: a Terra Firma soldier smaller than this is drawn without pouch straps, laces and the like (model-tf.js)
   let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
@@ -1280,7 +1282,8 @@ export function createRenderer(cv) {
   // low end GPUs: a smaller picture (without multisampling) and no shadows
   let resScale = 1;
   const R = {
-    setQuality({ scale = 1, shadows = true, hq = false }) {
+    setQuality({ scale = 1, shadows = true, hq = false, dof = true }) {
+      tilt.enabled = dof; // depth of field (options, Bene 26.12.2026): the soft top and bottom edge; hq-fx/dof.js follows this switch
       const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale; flamesSetHq(hq);
       if (hq !== hqWanted()) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
@@ -1383,11 +1386,14 @@ export function createRenderer(cv) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w);
+          e.xl = u.xl || 1; if (was && e.xl > (was.xl || 1)) { for (const p of ['lx', 'ly', 'vx', 'vy', 'mv', 'mvs', 'dist', 'gait', 'la', 'yr', 'lmv', 'acc', 's1', 's2', 'gv']) if (was[p] !== undefined) e[p] = was[p]; // it keeps running in step
+            const s = Q * WS * USC, big = u.t !== 'sol'; levelFx.rise(e, e.xl, { r: (big ? 27 : 10) * s, h: (big ? 26 : 19) * s }, now); } }
         seen.add(u);
         u.ang = isWall(u.t) ? 0 : u.a !== undefined ? u.a : u.t === 'wire' && u.wa !== undefined ? Math.atan2(WIRE.dirs[u.wa & 3][1], WIRE.dirs[u.wa & 3][0]) : u.team === 1 ? Math.PI : 0; // a barricade lies as it was turned when it was placed
         e.fort = !en && (FORT_CARDS.includes(u.card) || u.t === 'mgx' || u.roof !== undefined); // an own emplacement: orange in the analysis view
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
+        if (e.lvT) e.group.scale.multiplyScalar(levelPop((now - e.lvT) / 1000)); // the swell of a new level
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
         const lag = u.lag, ux = u.x + (lag?.x || 0), uy = u.y + (lag?.y || 0); // lag: the show room draws between two steps of the simulation (unit-stage.js)
         e.group.position.copy(f2w(ux, uy, roofLift(u.rz || 0))); e.group.rotation.set(0, -(u.ang + (lag?.a || 0) + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
@@ -1500,6 +1506,7 @@ export function createRenderer(cv) {
       });
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
+      levelFx.update(now, renderer.getPixelRatio());
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       if (roomSt?.scene) roomSt.scene.frame({ ...st, running: roomSt.running }, now);
@@ -1523,6 +1530,7 @@ export function createRenderer(cv) {
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
       tunnelView.frame(S.ph === 'bat' ? st.tun || null : null, { PT, dt, now, speed: st.speed || 1, fogAt: st.fogAt });
+      shot.city = st.city || null; // the grenades clear the roofs
       const lobNew = S.ph === 'bat' && shot.lobbed(S.na || [], S.mi || [], dt * shot.slow); // grenades and Javelin missiles: shot-fx.js; the former picture with ?fxold=1
       syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       crateFx(S.ph === 'bat' ? st.drop : null, st.ctick || 0, now); // the supply crate of Classic (probe.js)

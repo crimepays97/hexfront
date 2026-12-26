@@ -3,8 +3,9 @@
 // The shapes stay faceted hulls (plastic army men, a little more real), no spheres. Proportions of a man 18 units tall:
 // head 3.15 (a sixth), legs 8.4 (47 %), shoulders 6.75, hips 4.45 (sturdy: muscular, not taller); weapons are about 1.3 times their real size (never longer than the man).
 // Units are field units: x forward, y sideways (+ = right), z height (feet at 0). Everything is merged per rigid part.
+import { rockBack } from './rock-back.js';
 import * as THREE from 'three';
-import { levelGear, levelFaction } from './model-level.js';
+import { levelPart } from './model-level.js';
 import { collector, pivotGroup } from './model-tank.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildHorse, poseHorse, SEAT_HIP, RIDE } from './model-horse.js';
@@ -490,6 +491,7 @@ export const GAITS = [
 // left hand grip it, in the weapon's own coordinates. mode: rifle = carried low across the body, shouldered to aim; hip = the
 // flamethrower, low at the hip; tube = launcher on the right shoulder; gang = the Hoodlum's SMG in one hand.
 const HOLD = {
+  fco: { ws: 0.52, R: [2.9, 1.3, 5.0], L: [11.2, 1.3, 6.0], mode: 'rifle' }, // La Familia's sniper with the heavy .50 rifle
   ak: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' },
   snp: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' },
   snk: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' }, // Krasny Vektor's sniper: held like snp
@@ -522,7 +524,7 @@ const MODE = {
   throw: { c: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.15 }, a: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.5 } }, // the bottle thrower: the right shoulder goes back for the wind-up
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
-const KICK = { sic: 0.8, rsn: 1, bos: 0.5, smu: 0.5, erp: 0.5, ak: 0.8, eli: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, rpg: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+const KICK = { sic: 0.8, fco: 0.5 /* and rockBack */, rsn: 1, bos: 0.5, smu: 0.5, erp: 0.5, ak: 0.8, eli: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, rpg: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 
 // ---- posing ----
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -598,6 +600,7 @@ const STYLE = {
   grb: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1.04, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // same gait as uzi
   sg: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1.02, wide: 0, ctr: 1.5, wob: 1, lean: 0 },
   snp: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // careful, low, the long rifle kept still
+  fco: { tw: 0.8, flex: 1.3, sway: 0.9, bob: 0.8, amp: 0.96, cad: 0.93, wide: 0.05, ctr: 1.3, wob: 0.6, lean: 0.02 }, // La Familia's sniper: the heavy rifle slows his step
   rsn: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // the rebels' sniper: the same careful gait as snp
   snk: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // same careful gait as snp
   mol: { tw: 1, flex: 1.08, sway: 1.05, bob: 1.02, amp: 1, cad: 1, wide: 0.05, ctr: 1.2, wob: 1, lean: 0 }, // a bit lower and looser than ak: he carries fire in front of him
@@ -650,6 +653,8 @@ function farPose(d, mv, t, s1, s2, aim, gv) {
   if (d.fmesh.geometry !== F[i]) d.fmesh.geometry = F[i];
   return true;
 }
+/** Parts that are hidden at times stay out of the skinned body: it draws every part it holds, "visible" or not, and a hidden joint stops moving, so the part hung in the air (Bene 26.12.2026, the RPG's grenade). */
+const solo = (g) => g.traverse((o) => { if (o.isMesh) o.userData.solo = true; });
 /** The skinned body of a soldier (skinify in models3d.js) hangs on the bones inside d.rig: while the rig is out of the scene those bones stand still, so it must not be drawn (it was left behind as a stiff copy). */
 function skinShow(d, on) { for (const c of d.host.children) if (c.isSkinnedMesh) c.visible = on; }
 function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.host.add(d.rig); skinShow(d, true); }
@@ -661,6 +666,8 @@ function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.ho
  *  The step is driven by the real speed: step length and cadence grow with it (walk, run, sprint with both feet off the ground),
  *  and a foot on the ground moves back exactly as fast as the man moves forward. `dist` is no longer needed (kept for the callers).
  *  Everything here is drawing only: his own values come from s1 and s2 (his id), the changes from the time; the simulation never reads them. */
+const ROCK = { lean: 0.42, yaw: -0.26, back: 0.9, hip: 0.7, gun: 0.13, head: 0.24 }; // how far at the peak: chest tips back and turns with the right shoulder, slides back, hips give, the muzzle climbs on top of that, the chin goes up
+
 export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph, vr, cs = 0, cw = 0, dg = -1) { // cs: 0..1, he kneels (a man in a camp, set by the sim); cw: 0..1.3, he runs bent over (in a tunnel); dg: 0..1, the digging stroke (-1: not digging)
   const G = GAITS[gv % 5] || GAITS[0], g = d.gang, S = d.S, M = d.mode, Y = d.sty || STYLE.none;
   if (!t) vr = -1; // posed once and never again (men in emplacements, ghosts, the fallen): the plain pose
@@ -696,7 +703,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   d.tc = ease(d.tc || 0, ready * (1 - stands), 4); // and walk bent while they have a target
   const kn = d.kn * d.kn * (3 - 2 * d.kn), sta = d.st, tac = d.tc;
   if (d.tf) { const hot = rc > 0.5; if (hot && !d.rcHi) { d.shotT = t; d.shots = (d.shots || 0) + 1; } d.rcHi = hot; }
-  const since = d.shotT === undefined ? 99 : (t - d.shotT) / 1000;
+  const since = d.shotT === undefined ? 99 : (t - d.shotT) / 1000, rock = d.anim === 'rock' ? rockBack(since) * ak : 0;
 
   // ---- the step ----
   const rid = !!d.horse; // the mounted Guerrillero: the horse walks, the man sits (k = 0 for him), see poseHorse in model-horse.js
@@ -742,12 +749,12 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   if (d.grip) hz = HIPZ;
   hz += (4.75 - hz) * kn; // the right knee on the ground
   d.pel.rotation.set(rid ? 0 : pRoll * (1 - kn), pYaw, rid ? hp.pitch : 0);
-  d.pel.position.set(0, (rid ? SEAT_HIP + hp.bob : hz) * S, rid ? 0 : sy * S);
+  d.pel.position.set(-ROCK.hip * rock * S, (rid ? SEAT_HIP + hp.bob : hz) * S, rid ? 0 : sy * S);
   qPi.copy(d.pel.quaternion).invert();
   for (const l of d.legs) {
     if (rid) { l.hip.rotation.set(0, -l.side * RIDE.yaw, RIDE.hip); l.knee.rotation.z = RIDE.knee; l.foot.rotation.set(0, l.side * RIDE.toe, -(RIDE.hip + RIDE.knee) + 0.1); continue; } // in the saddle: thighs forward and out, boots in the stirrups
     const o = FT[l.side < 0 ? 0 : 1];
-    v1.set(o.tx, o.tz - hz, o.ty - sy).applyQuaternion(qPi); // the ankle as the pelvis sees it
+    v1.set(o.tx + ROCK.hip * rock, o.tz - hz, o.ty - sy).applyQuaternion(qPi); // the ankle as the pelvis sees it
     legIK(l, v1.x, v1.z, v1.y + HIPZ, o.tp);
     l.foot.rotation.y = l.side * 0.22 * (1 - k) - 0.85 * tw; // standing: toes turned out a little; walking: the boots keep pointing ahead while the hips twist
   }
@@ -756,12 +763,12 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const TH = M === 'throw' ? throwState(d, t, rc) : null;
   const dgb = dg >= 0 ? 0.14 + 0.14 * Math.cos(6.2832 * (dg - 0.25)) : 0, dgy = dg >= 0 ? -0.5 * bump(clamp((dg - 0.45) / 0.45, 0, 1), 0.4) : 0; // digging: bends over for the stroke, turns to the side to throw the earth
   const P = M && M !== 'gang' ? MODE[M] : null, lean0 = d.lean || 0, glance = eLook * dir * (g ? 0.95 : 0.8);
-  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak) + (TH ? 1.0 * TH.sk : 0) + dgy;
+  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak) + (TH ? 1.0 * TH.sk : 0) + dgy + ROCK.yaw * rock;
   const cLean = -0.03 - 0.09 * gg * km - (0.02 + 0.22 * rf * rf) * k - (G.lean + Y.lean + 0.03 * eLong + 0.03 * eTrot + 0.16 * eTrip) * k - (M === 'rifle' ? 0.1 * ak : 0) - 0.2 * cr + 0.07 * kick - (TH ? 0.22 * TH.sk + 0.08 * ak : 0)
-    + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.5 * cwk - dgb - 0.1 * sta - 0.14 * tac - 0.04 * kn - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak); // he nods forward a little as each foot lands
+    + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.5 * cwk - dgb - 0.1 * sta - 0.14 * tac - 0.04 * kn - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak) + ROCK.lean * rock; // he nods forward a little as each foot lands
   const cRoll = -0.7 * pRoll + 0.02 * sw + 0.014 * n2 * (1 - ak) + 0.03 * glance;
   d.up.rotation.set(cRoll, cYaw - (pYaw - tw) * 0.5, cLean);
-  vO.set(-0.25 * kick, (1 - k) * 0.05 * Math.sin(t / 430 + s1 * 6) + 0.1 * eShift, 0); // a shot pushes the chest back; breathing at rest; a shrug when he shifts his weapon
+  vO.set(-0.25 * kick - (ROCK.back + ROCK.hip) * rock, (1 - k) * 0.05 * Math.sin(t / 430 + s1 * 6) + 0.1 * eShift, 0); // a shot pushes the chest back; breathing at rest; a shrug when he shifts his weapon
   d.up.position.set(vO.x * S, (WAISTZ + vO.y) * S, 0);
   qCi.copy(d.up.quaternion).invert().multiply(qPi); // body -> chest
   const toChest = (o) => o.sub(HIPC).applyQuaternion(qPi).add(HIPC).sub(WAIST).sub(vO).applyQuaternion(q1.copy(d.up.quaternion).invert()).add(WAIST);
@@ -769,7 +776,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     const tw2 = g && looking ? 0.05 * Math.sin(t / 55 + s1 * 9) : 0;
     d.hd.rotation.set(-(pRoll + cRoll) * 0.8 + 0.05 * hl * (g ? 1.5 : 1) + (M === 'rifle' ? 0.13 : M === 'tube' ? -0.1 : 0) * ak + 0.06 * glance,
       hl - (pYaw + d.up.rotation.y) * 0.92 + tw2 + glance + 0.07 * n2 * quiet,
-      -cLean * 0.75 + 0.04 * Math.sin(ph * 2 + 0.4) * k + (0.1 * Math.abs(hl) - 0.04) * looking * (g ? 1.4 : 1) - (M === 'rifle' ? 0.1 * ak : 0) + 0.035 * n1 * quiet - 0.12 * eTrip * k);
+      -cLean * 0.75 + 0.04 * Math.sin(ph * 2 + 0.4) * k + (0.1 * Math.abs(hl) - 0.04) * looking * (g ? 1.4 : 1) - (M === 'rifle' ? 0.1 * ak : 0) + 0.035 * n1 * quiet - 0.12 * eTrip * k + (0.55 * ROCK.lean + ROCK.head * Math.max(0, rock)) * rock);
   }
 
   // ---- arms and weapon ----
@@ -803,14 +810,18 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     qW.setFromEuler(eu.set(c.roll + 0.1 * tube * eShift, c.yaw + (0.28 * hl + (0.05 + 0.1 * rf) * sw) * run + 0.22 * eShift * (1 - tube),
       c.pitch + (0.05 * run + 0.035 * tube) * Math.sin(ph * 2) * k + (tube ? 0.07 : 0.4) * eShift));
     qW.slerp(qA.setFromEuler(eu.set(a.roll, a.yaw + 0.01 * n2, a.pitch + 0.06 * kick + 0.01 * n1)), ak); // aiming, the muzzle is never quite still
-    const down = d.anim === 'jav' ? bump(clamp((since - 0.9) / 4.6, 0, 1), 0.2) : d.anim === 'rpg' ? 0.6 * bump(clamp((since - 0.5) / 2.4, 0, 1), 0.25) : 0; // a new round: the empty tube comes off the shoulder
+    const down = d.anim === 'jav' ? bump(clamp((since - 0.9) / 4.6, 0, 1), 0.2) : d.anim === 'rpg' ? 0.6 * bump(clamp((since - 2.2) / 2.4, 0, 1), 0.25) : 0; // a new round: the empty tube comes off the shoulder
     if (down) { vG.y -= 2.3 * down; vG.x += 0.5 * down; qW.multiply(qA.setFromEuler(eu.set(0, 0, -0.55 * down))); }
     vG.addScaledVector(v1.set(1, 0, 0).applyQuaternion(qW), -0.5 * kick); // the weapon kicks back along its barrel
+    if (rock) { // the rifle stays in the shoulder: it goes with the chest, and its muzzle climbs a little more
+      qA.setFromEuler(eu.set(0, 0, ROCK.lean * rock)); vG.sub(WAIST).applyQuaternion(qA).add(WAIST); vG.x -= (ROCK.back + ROCK.hip) * rock;
+      qW.premultiply(qA.setFromEuler(eu.set(0, 0, (ROCK.lean + ROCK.gun) * rock)));
+    }
     toChest(vG); qW.premultiply(qCi);
     armIK(aR, vG, -0.35, -1, 0.75);
     d.wg.position.copy(v3).multiplyScalar(S); d.wg.quaternion.copy(qW); // the weapon sits in the right hand (also when the hand had to be pulled in)
     vL.copy(d.lrel).applyQuaternion(qW).add(v3);
-    const fetch = d.anim === 'jav' ? bump(clamp((since - 1.6) / 2.6, 0, 1), 0.3) : d.anim === 'rpg' ? bump(clamp((since - 0.8) / 1.5, 0, 1), 0.35) : 0; // the left hand reaches back to the rucksack
+    const fetch = d.anim === 'jav' ? bump(clamp((since - 1.6) / 2.6, 0, 1), 0.3) : d.anim === 'rpg' ? bump(clamp((since - 2.6) / 1.8, 0, 1), 0.35) : 0; // the left hand reaches back to the rucksack
     if (fetch) vL.lerp(toChest(vG.set(-2.6, 11.4, -3.0)), fetch);
     armIK(aL, vL, -0.2, -1, -0.7);
     const bolt = d.anim === 'bolt' ? bump(clamp((since - 0.4) / 1.0, 0, 1), 0.25) : 0; // the sniper works the bolt: the right hand leaves the grip
@@ -819,7 +830,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
       vB.set(8.0 - 2.4 * pull - d.grb[0], 6.4 - d.grb[2], 2.9 - d.grb[1]).multiplyScalar(d.ws).applyQuaternion(qW);
       vH.copy(d.wg.position).divideScalar(S); vB.add(vH); vH.lerp(vB, bolt); armIK(aR, vH, -0.35, -1, 0.75);
     }
-    if (d.drum && d.anim === 'rpg') d.drum.visible = since > 1.7; // fired: the tube is empty until the new one sits in it
+    if (d.drum && d.anim === 'rpg') d.drum.visible = since > 4.2; // fired: the tube is empty until the reload (4.8 s) is nearly over and the new one is in
     else if (d.drum) { d.drumA = ease(d.drumA || 0, (d.shots || 0) * 1.0472, 9); d.drum.rotation.x = d.drumA; }
   }
   if (d.sp) { // the digger: spade out of the straps into both hands (digPose), the machine pistol is holstered
@@ -1109,7 +1120,7 @@ function molArms(d, TH, ak, k, ph, t, swing, aR, aL) {
   const out = vH.set(3.2 - 4.7 * TH.sk, 12.3 - 0.8 * TH.sk, -2.2 - 1.2 * TH.sk); // the free hand reaches forward for balance, and is pulled back in the throw
   vL.lerp(out, ak); armIK(aL, vL, -0.2, -1, -0.7);
 }
-const GUNS = { pil: pistol, bos: pistol, smu: pistol, erp: pistol, agt: machinePistol, ama: rifle, rsn: sniper, ak: rifle, sic: rifle, eli: eliRifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, rpg: rpg7, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
+const GUNS = { pil: pistol, bos: pistol, smu: pistol, erp: pistol, agt: machinePistol, ama: rifle, fco: sniper, rsn: sniper, ak: rifle, sic: rifle, eli: eliRifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, rpg: rpg7, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
 
 // Which of Terra Firma's men have dark skin (about one in five, drawing only). seed = the unit he belongs to (render3d.js sets it before
 // building, so a man keeps his look when he is rebuilt or falls); n counts the men of one unit (a gun crew); force = this man, yes.
@@ -1123,7 +1134,7 @@ const hoodRoll = () => { if (SKIN_ROLL.seed === null || SKIN_ROLL.seed === undef
 /** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
 export const CREW = { aegis: 'tf', cartel: 'uzi', aurora: 'agt', krasny: 'ama', freedom: 'gue' };
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
-  const lv = +(/~(\d)/.exec(weapon || '')?.[1] ?? 1); if (lv > 1) weapon = weapon.replace(/~\d/, ''); // '~2', '~3': a veteran (model-level.js)
+  const lv = +(/~(\d)/.exec(weapon || '')?.[1] ?? 1); if (lv > 1) weapon = weapon.replace(/~\d/, ''); // '~2', '~3': a unit of level II or III (model-level.js)
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
   const key = rek ? (general ? 'uzi' : 'ak') : weapon && weapon !== 'tf' ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const tf = weapon === 'tf' ? 'crew' : rk >= 0 ? `rek${rk}` : weapon === 'uzi' && !general ? `uzi${hoodRoll()}` : !general && key && hasRole(weapon) ? weapon : !general && key && hasRole(key) ? key : null; // weapon itself first: a picture may dress its own variant ('sic19') // the detailed soldiers have their own parts (model-tf.js and the faction files), on the same joints
@@ -1131,10 +1142,10 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
   const dark = !!(tf && roleOf(tf)?.tf) && darkRoll();
-  const part = (parent, name, draw) => tfMesh(parent, mat, S, `${tf}|${name}|${sh.C}`, draw, dark);
+  const part = (parent, name, draw) => tfMesh(parent, mat, S, `${tf}|${name}|${sh.C}${lv > 1 ? '~' + lv : ''}`, lv > 1 ? levelPart(tf, lv, name, draw, sh, H?.mode) : draw, dark);
   if (tf) part(pel.I, 'pelvis', (b) => tfPelvis(b, tf, sh));
   else pelvis(pc, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt); pc.flush(pel.I, mat);
-  const horse = ride ? buildHorse({ parent: rig, mat, S }) : null; // the mounted Guerrillero: his horse stands in the same rig (it is posed with him)
+  const horse = ride ? buildHorse({ parent: rig, mat, S, lv, sh }) : null; // the mounted Guerrillero: his horse stands in the same rig (it is posed with him)
   const legs = tf ? [-1, 1].map((side) => { // the same joints as legRig
     const y = side * HIPY, hip = [0, y, HIPZ], knee = [0, y, KNEEZ], ank = [0, y, ANK];
     const h = pivotGroup(pel.I, hip, hip, S), k = pivotGroup(h.I, knee, knee, S), f = pivotGroup(k.I, ank, ank, S);
@@ -1171,7 +1182,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
     const W = pivotGroup(A.I, H.R, H.R, S); // hinged at the grip; poseSoldier puts it into the right hand
     if (tf) {
       part(W.I, 'gun', TF_GUNS[tf]);
-      const X = TF_EXTRA[tf]; if (X) { const D = pivotGroup(W.I, X.at, X.at, S); part(D.I, 'extra', X.draw); drum = D.G; } // the drum of the launcher, the grenade of the RPG
+      const X = TF_EXTRA[tf]; if (X) { const D = pivotGroup(W.I, X.at, X.at, S); part(D.I, 'extra', X.draw); drum = D.G; if (key === 'rpg') solo(D.G); } // the drum of the launcher, the grenade of the RPG
     } else { gun(wc); wc.flush(W.I, mat); }
     wg = W.G; wg.scale.setScalar(H.ws);
     if (key === 'mol') { // the flame on the bottle: its own group, drawn unlit
@@ -1181,9 +1192,9 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
     }
     if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws, (H.L[2] - H.R[2]) * H.ws, (H.L[1] - H.R[1]) * H.ws);
   }
+  if (wg && (key === 'mol' || key === 'grb')) solo(wg); // the thrown bottle and the digger's pistol are hidden at times
   const d = { tf, drum, kneels: !!(tf && roleOf(tf).kneels), anim: (tf && roleOf(tf).anim) || '', grb: H ? H.R : null, kn: 0, st: 0, tc: 0, sp, legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
   d.rig = rig; d.host = g;
-  levelGear({ lv, fac: levelFaction(weapon === 'tf' ? '' : key, !!rek && !general), mode: gun ? H.mode : '', S, mat, sh, pel: pel.I, chest: up.I, head: HG.I, arms, wg });
   if (!d.grip && !ride) { // a man on his own feet can be drawn as one baked mesh (not the rider: his horse has its own stride) when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
     if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, tf, rk, armed ? 1 : 0, dark ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid, lv].join('|'); }

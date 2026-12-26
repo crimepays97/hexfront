@@ -695,7 +695,7 @@ async function tabelleFraktionen() {
     const m = fac.facMods(id), F = fac.FACTIONS[id], lore = fac.LORE[id];
     if (!F || !lore) throw new Error(`Fraktion ${id} unvollständig`);
     const text = plain(lore.de), cut = text.indexOf('Spielstil: ');
-    const own = rc.UNIT_CARDS.filter((k) => rc.UNIT_FACTION[k] === id);
+    const own = rc.UNIT_CARDS.filter((k) => rc.cardIn(k, id));
     const nodes = tree.nodesOf(id);
     const chips = !noChipIds.includes(id);
     const buildings = [

@@ -15,13 +15,20 @@ Regeln in `public/squad.js`.
 - **Startkapital:** 50.000 $ (andere Modi 250.000 $).
 - **Auto-Nachbestellen:** Häkchen rechts im Bestellmenü; nach dem Spawn steht dieselbe Formation wieder in der Warteschlange.
 - **Forschung:** Symbol an der vorderen Ecke der Hauptgebäude-Umrandung öffnet den Forschungsbaum.
-- **Veteranen-Aussehen (Entwurf, noch ohne Regel):** Level 2 und 3 für jede Infanterie in `public/model-level.js`; sichtbar erst, wenn das XP-System `u.vl` setzt. Gestaltung von der KI.
+- **Aussehen der Stufen II und III (Bene 26.12.2026):** jede Einheit mit XP. Infanterie: `public/model-level.js` (Tarnung, Maske, Panzerung, Kopf je Fraktion; Sturmsoldat III hat ein eigenes Gewehr). Fahrzeuge und Luft: `public/model-level-veh.js` (Tarnlack als Shader-Zusatz, Anbauteile werden auf die abgetastete Oberfläche gesetzt; `KIT` je Einheit). Der Skin trägt `~2`/`~3` (`skinOf`, aus `u.xl`). Der Moment des Aufstiegs: `public/level-fx.js`. Wiki-Bilder: `WIKI=1 node tools/faction-scenes/cards.mjs <url> <ordner> ak-2,ak-3`. Ansehen: `gallery.html?k=ak,ak~2,ak~3&bare=1`, im Match `node tools/level-check.mjs`. Im Wiki heißen die Stufen der Einheiten I, II und goldener Stern, die der Stellungen weiter „Stufe 1“ bis „Stufe 3“. Gestaltung von der KI.
 - **Aufstellung:** gleichmäßig über die ganze Linie verteilt und um ihre Mitte zentriert: eine Einheit in der Mitte, bei dreien die äußeren ganz an den Enden. Die Breite bestimmt, wie viele in eine Reihe passen (Mindestabstand 84). Fahrzeuge stehen vorn, dann die Schützen nach Reichweite, Flugzeuge hinten.
 - **Tunnelausgang (Nunca Voltar):** ist ein großer Ausgang als Spawn-Punkt gewählt, kommen die Einheiten dort heraus.
 - **Wellen:** was zusammen spawnt, ist eine Welle mit Nummer und eigener Strategie. Eine einzelne Einheit gehört zu keiner.
 - **Obergrenze:** 80 lebende gekaufte Einheiten je Seite.
 - **Lebenszeit:** keine. Zurückverkaufen gibt es nicht.
-- **Level und XP:** nur das Gerüst: Jede Einheit zeigt Stufe 1 und 0 von 100 XP. Noch gibt nichts XP; die Schwellen (100, 250, 500, 1000) sind Platzhalter.
+- **Level und XP (Bene 26.12.2026): je Einheitentyp**, Regeln in `public/type-levels.js`, Werte in `public/xp.js`.
+  - Alle Einheiten eines Typs sammeln XP für ihren Typ: der volle Grundpreis jeder zerstörten Einheit oder Stellung, dazu 25 % vom Wert jeder eigenen verlorenen Einheit. Schmuggler und Erpresser sammeln auch für das Geld, das sie bringen. 1 XP = 100 $. Abschüsse von Stellungen und Taktiken gehören keinem Typ.
+  - Schwelle: 5-facher (II) und 15-facher (III) Einheitenpreis an XP-Wert. Sie bleibt für jeden Typ gleich.
+  - Kauf (Befehl `lvup`): 5- und 10-facher Einheitenpreis, je weiterem schon aufgewerteten Typ 25 % teurer.
+  - Danach kostet die Einheit 15 % (II) oder 30 % (III) mehr. Alle lebenden Einheiten des Typs steigen sofort auf, ohne Heilung; neue erscheinen auf der Stufe.
+  - Wirkung je Stufe: +20 % Leben, +20 % Schaden, +10 % Tempo. Boss, Sanitäts- und Radarwagen haben keine Stufen.
+  - Name: nur eine Einheit mit 5 eigenen Abschüssen, ohne Bonus. Der goldene Stern steht für Stufe III des Typs.
+  - Anzeige: XP-Balken in jeder Einheitenkarte; ist er voll, erscheint der Knopf zum Aufwerten (`levelBar` in `public/hotbar.js`). Der Bot kauft Stufen ebenfalls.
 - **Lagekarten:** Umrüsten, Doppelte Welle, Vorposten, Schwarzmarkt und Letzter Mann entfallen (sie brauchen Dauerbestellung oder Lebenszeit). Bei nur sieben Karten kann eine zweimal kommen.
 - **Statistik:** Partien zählen nicht in Statistik und Rangliste.
 
@@ -38,7 +45,7 @@ Wie Classic.
 - **Sandsäcke/HESCO ziehen:** die Reihe zeigt sich als Vorschau und wird beim Loslassen gebaut (Esc oder Rechtsklick verwirft).
 
 ## Gehört nicht dazu
-Dauerbestellung, Sofortbefehl (Strg + Klick), Ranked, 2 gegen 2, Tutorial, XP-Regeln, Nachschubkosten.
+Dauerbestellung, Sofortbefehl (Strg + Klick), Ranked, 2 gegen 2, Tutorial, Nachschubkosten.
 
 
 ## Entscheidungen
@@ -46,4 +53,12 @@ Bene (25.12.2026): Name, Einzelpreis statt Dauerbestellung, Preise durch 10, kei
 
 Bene (26.12.2026): Warteschlange mit gelbem Spawn-Knopf, Strg + Klick spawnt sofort, Spawn-Linie am Boden statt Pfeil, immer zentriert auf der Linie und gleichmäßig über ihre ganze Breite verteilt.
 
-Von der KI gewählt: Mindestbreite 504; Bezahlung erst beim Spawnen; Tunnelausgang geht vor; Aufrunden bei Chips und Schrott; 30 Punkte je Trupp; Aufstellung; wegfallende Lagekarten; Bot kauft alle 20 s einen Trupp; keine Statistik; XP-Schwellen.
+Von der KI gewählt: Mindestbreite 504; Bezahlung erst beim Spawnen; Tunnelausgang geht vor; Aufrunden bei Chips und Schrott; 30 Punkte je Trupp; Aufstellung; wegfallende Lagekarten; Bot kauft alle 20 s einen Trupp; keine Statistik; XP-Schwellen (5- und 15-facher Preis), 1 XP = 100 $, Aufpreis 15 und 30 %.
+
+## Krasny Vektor: Einkommen (Bene, 26.12.2026)
+
+Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 250 $ je Öl (sonst 500), Grundeinkommen 500 $/s, das trotz `noIncome` zählt. Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
+
+## Artillerie: Schaden der Ausbaustufen (Bene, 26.12.2026)
+
+Nur im neuen Classic: Stufe 2 = 200 Schaden, Stufe 3 = 350 (sonst 144 und 174). Stufe 1 bleibt bei 120, Leben, Reichweite, Feuerrate und Preise bleiben gleich. Der äußere Splash macht weiter ein Viertel davon. Werte: `FORT_STATS_ALT` in `sim.js`, erkannt an `spot` in der Forschung des Spielers.

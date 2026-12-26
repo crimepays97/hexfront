@@ -14,7 +14,8 @@ import { botCard } from "./situation.js";
 import { botNow } from "./probe-army.js";
 import { bossWaits } from "./houses.js";
 import { depotOf, UP } from "./house-up.js";
-import { cardPrice, chipPrice, placesOf, TIER, unitChips, unitOpen, unitScrap } from "./rt-cards.js";
+import { cardPrice, chipPrice, placesOf, TIER, unitChips, unitOpen, unitPrice, unitScrap } from "./rt-cards.js";
+import { hasLevels, typeInfo } from "./type-levels.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
@@ -84,7 +85,7 @@ const medianY = (ys, d) => (ys.length ? ys[Math.floor(ys.length / 2)] : d);
 /** Weights of the cards: the level's base mix, bent towards what beats the enemy army. */
 function weights(L, I, faction) {
   const w = { ...L.base }, n = Math.max(1, I.enN), c = L.counter;
-  const sh = (k) => (I.en[k] ?? 0) / n, shSnp = ((I.en.snp ?? 0) + (I.en.snk ?? 0) + (I.en.rsn ?? 0)) / n; // both snipers count
+  const sh = (k) => (I.en[k] ?? 0) / n, shSnp = ((I.en.snp ?? 0) + (I.en.snk ?? 0) + (I.en.rsn ?? 0) + (I.en.fco ?? 0)) / n; // all snipers count
   const add = (k, v) => { if (v > 0) w[k] = (w[k] ?? 0) + v * c; };
   add("ak", 9 * sh("uzi")); // assault rifle beats submachine gun
   add("uzi", 9 * shSnp); // submachine gun beats sniper
@@ -93,6 +94,7 @@ function weights(L, I, faction) {
   if (I.enAir >= 2) { add("jav", 15 * (I.enAir / n)); add("ak", 4 * (I.enAir / n)); }
   if (faction === "freedom" && w.ak) { w.gue = (w.gue ?? 0) + w.ak; delete w.ak; } // the Rebels field the Guerillero instead of the assault trooper
   if (faction === "freedom" && w.snp) { w.rsn = (w.rsn ?? 0) + w.snp; delete w.snp; } // the Rebels field their own sniper
+  if (faction === "cartel" && w.snp) { w.fco = (w.fco ?? 0) + w.snp; delete w.snp; } // La Familia fields the Francotirador
   if (faction === "krasny" && w.snp) { w.snk = (w.snk ?? 0) + w.snp; delete w.snp; } // Krasny Vektor fields the Ochotnik instead of the sniper
   if (faction) for (const k of Object.keys(w)) if (!unitOpen(k, faction)) delete w[k]; // every card belongs to one faction
   delete w.bos; // the Cartel boss is no card any more (Bene 21.12.2026)
@@ -105,7 +107,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const I = scout(b, team);
   // what stands for the order: the counters of the standing order, or ("Classic Alternativ", squad.js) the living units, which stay
   const force = b.alt ? b.units.reduce((n, u) => { if (own(u) === team && u.card && u.born !== undefined && alive(u)) n[u.card] = (n[u.card] ?? 0) + 1; return n; }, {}) : b.queue[team];
-  const res = b.alt ? b.research[team] : undefined, share = res?.spot ?? 1, priceOf = (k) => cardPrice(k) * share, chipsOf = (k) => (res ? unitChips(k, b.factions?.[team], res) : chipPrice(k));
+  const res = b.alt ? b.research[team] : undefined, priceOf = (k) => (res ? unitPrice(k, b.factions?.[team], res) : cardPrice(k)), chipsOf = (k) => (res ? unitChips(k, b.factions?.[team], res) : chipPrice(k));
   const out = [];
   let budget = b.money[team], sold = 0;
   if (bossWaits(b, team)) { const k = b.hz.own.findIndex((o, i) => o === side && !b.hz.inside.some((s) => s?.k === i)); if (k >= 0) out.push({ type: "bossmove", k }); } // the Cartel boss in his hacienda goes to the first house this side holds
@@ -183,6 +185,10 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo, b.ch)) });
   }
   budget = Math.min(budget, b.money[team] + sold - (memo.save ?? 0)) * L.spend;
+  if (b.alt && !danger) { // the levels of the unit types: the ready one of which the most is in the field; what is missing for it is put aside by half
+    const up = Object.keys(force).filter((k) => hasLevels(k)).map((k) => ({ k, n: force[k] * priceOf(k), i: typeInfo(b, team, k) })).filter((o) => o.i.ready && force[o.k] > 1).sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1))[0];
+    if (up && budget >= up.i.cost) { out.push({ type: "lvup", key: up.k }); budget -= up.i.cost; } else if (up) budget *= 0.5;
+  }
   // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for
   let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;
   const ws = weights(L, I, b.factions?.[team]);

@@ -246,6 +246,14 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Nebenbei behoben: Der Bot des alten Rundenmodus (`src/bot.ts`) wollte mehr als `MAX_STRUCTURES` Stellungen setzen und blieb hängen; `test/bot.test.ts` war deshalb zufällig rot.
 - Geprüfte unangenehme Fälle: Feldlazarett darf den Kreis nie verkleinern, zwei LKW stapeln nicht (beide `test/spezial-einheiten.test.ts`), der frühere Rebellen-Bonus steckt seit V632 in den Grundwerten (Panzerkarre 1100, DIY-Helikopter 950, Planierpanzer 1200; `test/rebel-range.test.ts`).
 
+## Francotirador, Halcón 900, Feuerstoß des Elitesoldaten (Bene 26.12.2026; gilt vor älteren Zahlen)
+
+- `fco` Francotirador (La Familia, Tier II, 250.000 Listenpreis): 180 Schaden alle 6 s, sonst wie `snp`. Gewehr `barrett` in `model-guns.js`, Figur in `model-cartel.js`, Schuss `fco-sfx.js` (Benes Aufnahme, spielt ab 2,345 s); der ganze Oberkörper wippt beim Schuss zurück (`rock-back.js`, Höhepunkt auf dem Knall der Aufnahme, nur Darstellung). Blatt `docs/features/francotirador.md`.
+- Halcón Reichweite 900 (vorher 750).
+- Feuerstoß des Elitesoldaten: ein durchgehendes Stück (`burstFire` in `autogun-sfx.js`, vier Schüsse genau im Abstand 0,1 s, ein Dreierstoß beginnt beim zweiten), nicht mehr ein Schnipsel je Schuss. Ändert sich `gap`, die Datei neu bauen.
+- BTR-97: neue `btr-loop.wav` aus Benes .50-Aufnahme, Takt und Feuerrate unverändert; Stufe III hat eine eigene (`btr3-loop.wav`, Schlüssel `btr3`). Tigr: `tigr-loop.wav` ist 16-mal derselbe Schuss, exakt im Takt (Bene: „richtig gleichmäßig“).
+- Optionen, Reiter Grafik: Schalter „Tiefenschärfe“ (`#gfxDof`, `wf_dof`, Standard an). Er schaltet den weichen oberen und unteren Bildrand (`tilt` in `render3d.js`) und die Tiefenschärfe des HQ-Modus (`hq-fx/dof.js`).
+
 ## HUM-R, Geländewagen von Terra Firma (Tier II, Bene 22.12.2026, V572)
 
 - `hmr` (nach einem gepanzerten Humvee mit ferngesteuerter Waffenstation): 320.000 $ (Einheit 300.000 + 2 Mann), Werte wie der Tigr, nur 500 HP und Öl 1,5/s (halber Tigr); gleiches Schussgeräusch (`fireKey` → `tgr`). Ändert sich der Tigr, zieht der HUM-R mit (Test `test/hum-r.test.ts` vergleicht beide). Nur das Dach-MG dreht: Tabelle `TOPGUN` in `sim.js` (Tigr, Búfalo, HUM-R; Höhe und Länge der Mündung), neue Fahrzeuge dieser Art dort eintragen statt neue `u.t ===`-Abfragen. Modell `model-humr.js`. **Von der KI gewählt:** keine Chips, Fahrgeräusch des Tigr, `BODY` 62×38. Der Bot kauft ihn nicht (wie den Tigr).
@@ -688,7 +696,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Sturmsoldat-Schussgeräusch (seit 18.12.2026, Bene)
 
-- `sfx('m16')` in `game.js` für Schüsse mit der Waffe `ak` (der Sturmsoldat von Terra Firma; nicht die Rekruten von Krasny Vektor, die `u.card === 'rek'` tragen und seit 18.12.2026 ihr eigenes Kit `rek` haben). Neun echte Schüsse aus Benes Datei „M16 Gunshot - Sound Effect.mp3“, geschnitten zu `public/audio/m16-shots.wav` (Mono, 44,1 kHz, 437 KB, je 0,55 s, gleicher Spitzenpegel; Schüsse, die in der Aufnahme kurz hintereinander fielen, haben einen kürzeren Nachhall). `m16-sfx.js` zieht je Schuss einen zufälligen, nie zweimal denselben hintereinander, Tonhöhe ±4 %, Lautstärke ±15 %. Bis die Datei geladen ist, gilt der alte Knall. Die Quelldatei liegt nicht im Repo.
+- **Seit 26.12.2026 (Bene) ersetzt:** `sfx('m16')` (Waffe `ak`, Sturmsoldat Stufe I und II) spielt `public/audio/ak-shot.mp3`, `sfx('ak3')` (Stufe III, `u.xl`) `public/audio/ak3-shot.mp3`, beide in `public/ak-sfx.js`; das alte Kit (`m16-sfx.js`, `m16-shots.m4a`) ist gelöscht. Nur noch zur Geschichte: `sfx('m16')` in `game.js` für Schüsse mit der Waffe `ak` (der Sturmsoldat von Terra Firma; nicht die Rekruten von Krasny Vektor, die `u.card === 'rek'` tragen und seit 18.12.2026 ihr eigenes Kit `rek` haben). Neun echte Schüsse aus Benes Datei „M16 Gunshot - Sound Effect.mp3“, geschnitten zu `public/audio/m16-shots.wav` (Mono, 44,1 kHz, 437 KB, je 0,55 s, gleicher Spitzenpegel; Schüsse, die in der Aufnahme kurz hintereinander fielen, haben einen kürzeren Nachhall). `m16-sfx.js` zieht je Schuss einen zufälligen, nie zweimal denselben hintereinander, Tonhöhe ±4 %, Lautstärke ±15 %. Bis die Datei geladen ist, gilt der alte Knall. Die Quelldatei liegt nicht im Repo.
 
 ## Elitesoldat-Schussgeräusch (seit 18.12.2026, Bene)
 
@@ -1128,6 +1136,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Technical: M2-Browning-Ton, Feuerrate an die Aufnahme (19.12.2026, Bene, V482):** `public/audio/tec-mg.wav` = 16 Einzelschüsse à 0,15 s aus „M2 Browning Machine Gun sound effects“ (Dauerfeuer, im Schnitt 147 ms zwischen den Schüssen, also 6,8/s), Modul `tec-sfx.js` wie beim Tigr (`tecShot`, nie zweimal derselbe Slot, leichte Tonhöhe/Lautstärke). `sim.js`: Technical `cd` 0,3 → **0,15** (9 Ticks, genau ein Slot), `d` 25 → **12,5**, damit der Schaden pro Sekunde gleich bleibt (83/s). `fireKey` liefert für `tec` jetzt den Key `tec` (vorher gemeinsam mit `sol`/`btr`), Registry `S('tec', …)`. Soldat-Salve und BTR unverändert.
 
 - **Molotow-Aufprall (19.12.2026, Bene, V483):** Die Flasche des Molotow-Werfers schlägt mit der Aufnahme „The sound of a falling Molotov cocktail“ ein (`public/audio/molotov-hit.mp3`, Modul `molotov-sfx.js`, `molotovHit`). Die Aufnahme beginnt mit dem Pfeifen des Falls, der Aufprall mit Flammenstoß liegt bei 1,2 s: abgespielt wird ab 1,19 s, die letzte Sekunde blendet aus, leichte Tonhöhe/Lautstärke. `sim.js`: das `nade`-Event trägt `fire:1` für die Brandflasche, `game.js` spielt dann `sfx('molo')` statt `'nade'` (Handgranate und Granatwerfer unverändert). Registry `S('molo', …)`.
+- **Grenadier-Sounds (26.12.2026, Bene):** Schuss `public/audio/gl-shot.mp3` (`sfx('gl')`), Einschlag eine von drei Aufnahmen `gl-hit1..3.mp3` (`sfx('glx')`), Modul `grenadier-sfx.js`. Das `nade`-Event trägt dafür `gl:1`; `sfx('nade')` (synthetisch) bleibt für Panzerfaust und Versorgungskiste. Flugbild seit 26.12.2026: flach aus der Mündung (`nadePath` in `shot-fx.js`), über Häuser nur so hoch wie nötig.
 
 - **„Forschung abgeschlossen“ auch auf Englisch (19.12.2026, Bene, V484):** Mit Spielsprache Englisch (und jeder anderen außer Deutsch) spielt `studyDone` jetzt `public/audio/upgrade-en.wav` (1,86 s, aus `NMT _ voice lines UPGRADE COMPLETE.mp3`, auf den Anfang geschnitten und auf die Lautstärke der deutschen Datei angehoben: das Original war 28 dB leiser, Spitze 0,03). `upgrade-sfx.js` hält beide Aufnahmen (`playUpgrade(ac, dest, gain, lang)`, `upgradeSecs(lang)`, `upgradeStaticOut(lang)`); das Funkrauschen der Anzeige am Anfang und Ende richtet sich nach der Länge der jeweiligen Aufnahme. Deutsch unverändert.
 
@@ -1364,3 +1373,11 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Wege: `groundCost` steht in `op-map.js` (nicht über `map-data.js` in `sim.js` ziehen, Importkreis), Kosten in `COST` (`op-path.js`). Karte 18.000 x 9.000; nur die Westseite ist geschrieben, der Osten ist gespiegelt. Straßenknicke auf Querstraßen legen, sonst entstehen Stümpfe.
 - Anzeige in Bildern (Bene: wenig Text): Gebäudebilder `public/img/op/<key>.webp`, ein neues Schlüsselgebäude braucht seins (`hero-defs10.js`, `show-new.mjs … public/img/op op<Key>`), Symbole in `op-icons.js`.
 - Von der KI gewählt: alle Zahlen, Boni außer der Tankstelle, Rundenziele, Kriegsnebel, Aufbau der Karte und der Bilder. Test `test/operation.test.ts`.
+
+## Spawn-LKW (Probe, 26.12.2026)
+
+Karte `spw`, nur im neuen Classic (`ALT_CARDS` in `rt-cards.js`), für drei Fraktionen: `UNIT_FACTION` nennt weiter eine Heimat, `ALSO_IN` die übrigen; „gehört diese Karte zu dieser Fraktion“ immer mit `cardIn(key, fac)` oder `unitOpen` prüfen. Regeln in `public/spawn-truck.js`, Datenblatt `docs/features/spawn-lkw.md`. `squadsOut` teilt eine Bestellung in den Teil am LKW und den Teil an der Basis (`truckSplit`). Modell `model-spawn.js`, Aufbau 0..1 in `u.dep` (nur Darstellung). Schild am LKW: `truckTag` in `game.js`.
+
+**Klicks aufs Feld:** `R.projC` liefert für Punkte hinter der Kamera gespiegelte Pixel. Jede Trefferprüfung am Bildschirm braucht `inFront(p)`; Gebäude der Basis zusätzlich einen Bodenpunkt in der Nähe (`yardAt`, `YARD_REACH`). Sonst öffnet ein Klick in der Stadt das Hauptgebäude (Bene 26.12.2026).
+
+**Versteckbare Teile an Soldaten (26.12.2026):** `skinify` zeichnet jedes enthaltene Teil, `visible` wirkt dort nicht. Was zeitweise verschwinden soll, bekommt `userData.solo` (`solo()` in `model-soldier.js`). Die Rakete des RPG-Schützen steckt erst 4,2 s nach dem Schuss wieder im Rohr.

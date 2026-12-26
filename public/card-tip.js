@@ -1,13 +1,16 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
+import { SPW } from './spawn-truck.js';
+import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
 import { HELIS } from './heli-sway.js';
 import { statIcon, statTag } from './stat-icons.js';
 import { cardName, cardPrice, chipPrice, unitChips, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
+import { XP } from './xp.js';
+import { levelCost, needOf } from './type-levels.js';
 import { esc, num } from './hotbar.js';
 import { facMods } from './factions.js';
-import { extortPer, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
+import { extortPer, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
@@ -15,8 +18,18 @@ const T = {
   en: { dmg: 'Damage per shot', hp: 'Health', armor: 'Armor', pen: 'Penetration', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', oil: 'Oil use', unitOil: 'oil/s', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', vehair: 'vehicles, emplacements, air', kill: 'destroys the target', splash: 'Splash damage', radius: 'radius', bomb: 'per bomb', both: 'ground and air', s: 's' },
 };
 
+/** Units whose type can be bought up to level II and III (type-levels.js): all but the boss (he collects no XP) and the two trucks without a weapon. */
+export const unitLevels = (key) => WIKI_CARDS.includes(key) && !['bos', 'med', 'rad', 'spw'].includes(key);
+/** What a type needs for level 2 or 3, what that costs and what it brings, as one line; the mark is the one it wears on the field. */
+export const levelMark = (level) => (level > 2 ? '★' : level > 1 ? 'II' : '');
+export function levelNote(level, lang, key, fac) {
+  const de = lang === 'de', n = level - 1, pct = (v) => `+${Math.round(v * n * 100)} %`;
+  return `${de ? 'Ab' : 'From'} ${num(needOf(key, fac, level), lang)} XP ${de ? 'für' : 'for'} ${num(levelCost(key, fac, level), lang)} $: ${pct(XP.hp)} ${de ? 'Leben' : 'health'}, ${pct(XP.dmg)} ${de ? 'Schaden' : 'damage'}, ${pct(XP.spd)} ${de ? 'Tempo' : 'speed'}`;
+}
+
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
-export function cardStats(key, research = {}, faction, level = 1) { // level: of an emplacement (1 to 3)
+export function cardStats(key, research = {}, faction, level = 1) { // level: of an emplacement or of a unit (1 to 3)
+  if (level > 1 && unitLevels(key)) { const s = cardStats(key, research, faction), n = level - 1; return s && { ...s, hp: s.hp * (1 + XP.hp * n), dmg: s.dmg * (1 + XP.dmg * n), speed: s.speed * (1 + XP.spd * n) }; } // the XP levels of the new "Classic" (xp.js), as probe-army.js and sim.js give them
   if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
@@ -42,7 +55,7 @@ function baseStats(key) {
 /** Where a number of a card stands among all cards: 0 (has none) to 1 (the best); a short attack interval is good. k: dmg, hp, cd, range, speed, armorVal, penVal. By rank, not by size: a few giants would otherwise press every other bar flat. */
 const RANKS = {};
 export function statRank(key, k, level = 1) {
-  const val = (q, lv = 1) => (k === 'dmg' && q === 'bmb' ? BMB.dmg : cardStats(q, {}, undefined, lv)?.[k] ?? 0), v = val(key, level);
+  const val = (q, lv = 1) => (k === 'dmg' && q === 'bmb' ? BMB.dmg * (1 + XP.dmg * (lv - 1)) : cardStats(q, { spot: 1 }, undefined, lv)?.[k] ?? 0), v = val(key, level);
   if (!v) return 0;
   const all = (RANKS[k] ??= [...new Set([...WIKI_CARDS, ...FORT_KINDS].map((q) => val(q)).filter((x) => x > 0))].sort((a, b) => (k === 'cd' ? b - a : a - b)));
   return all.filter((x) => (k === 'cd' ? x >= v : x <= v)).length / all.length; // an upgraded emplacement has a number no card has
@@ -54,8 +67,9 @@ export function fortPrice(key, level) {
   for (let n = 1; n < level; n++) { up = fortUpCost({ t: key, lv: n, paid: total }); total += up; }
   return { up, total };
 }
-/** The switch between the levels of an emplacement (wiki card and show room). */
-export const levelSwitch = (level, lang) => `<div class="lv-sw" role="group" aria-label="${lang === 'de' ? 'Ausbaustufe' : 'Upgrade level'}">${[1, 2, 3].map((n) => `<button type="button" data-lv="${n}" aria-pressed="${n === level}">${lang === 'de' ? 'Stufe' : 'Level'} ${n}</button>`).join('')}</div>`;
+/** The switch between the levels of an emplacement or a unit (wiki card and show room). */
+/** The three buttons above a card. Units (unit = true) name their level like in the match: I, II and the golden star; emplacements say "Stufe 1" (Bene 26.12.2026). */
+export const levelSwitch = (level, lang, unit = false) => `<div class="lv-sw" role="group" aria-label="${lang === 'de' ? 'Ausbaustufe' : 'Upgrade level'}">${[1, 2, 3].map((n) => `<button type="button" data-lv="${n}" aria-pressed="${n === level}"${unit ? ` aria-label="${lang === 'de' ? 'Stufe' : 'Level'} ${n}"` : ''}>${unit ? (n > 2 ? '<i class="lv-star">★</i>' : n > 1 ? 'II' : 'I') : `${lang === 'de' ? 'Stufe' : 'Level'} ${n}`}</button>`).join('')}</div>`;
 
 /** Splash of one card as [damage, radius] rings, inner first; null when it only hurts its target. */
 export function cardSplash(key, research = {}, dmg) { // dmg: of a shell of an upgraded mortar
@@ -78,6 +92,7 @@ const DESC = {
     uzi: 'Der eine arbeitslose Homie.',
     rek: 'Kanonenfutter: zwei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
     med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 20 Leben pro Sekunde. Greift nie an.',
+    spw: "Fahrbarer Spawnpunkt: fährt deiner Armee hinterher, höchstens bis zur Feldmitte. Aufgebaut kommen neue Einheiten aus Tier I und II dort heraus statt in der Basis. Ohne Waffe, hält wenig aus, und aufgebaut sieht ihn der Gegner.",
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     rek: 'Kanonenfutter: zwei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
     med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 20 Leben pro Sekunde. Greift nie an.',
@@ -98,6 +113,7 @@ const DESC = {
     nar: 'Weißer Pickup des Kartells mit drei Hoodlums: rast in Angriffsläufen am Gegner vorbei, der Beifahrer schießt in alle Richtungen, die zwei auf der Ladefläche rundum (360°), jeder auf sein eigenes Ziel, dann dreht er eine Runde.',
     erp: 'Steht in einem eingenommenen Haus und kassiert dort 250 $/s Schutzgeld (ein Mann je Haus). Pistole zur Verteidigung.',
     smu: 'Kurier des Kartells: Steht dein Schmuggler-Lager (ein Haus, 200.000 $), trägt er bis zu 10 Diamantensplitter dorthin, läuft zurück und kassiert an deiner Linie 10.000 $ je Splitter. Schießt unterwegs mit der Pistole. Ohne Lager kämpft er wie ein normaler Soldat.',
+    fco: 'Der Scharfschütze von La Familia mit einem Gewehr Kaliber .50: schießt so weit wie der Scharfschütze von Terra Magnum und trifft härter, braucht aber etwas länger bis zum nächsten Schuss. Hält kaum etwas aus und trifft keine Luftziele.',
     sic: 'Kartell-Killer mit AK-47: schnelle Dreiersalve jede Sekunde. Wirft alle 6 s eine C4-Ladung auf ein gegnerisches Fahrzeug in Reichweite, die haftet und nach 1 s mit 300 Schaden zündet.',
     eli: 'Spezialeinheit von Krasny Vektor (nach dem Speznas): feuert schnelle Dreiersalven auf Boden- und Luftziele.',
     apc: 'Schützenpanzer aus bestochenem Militär: Kette, Dach-MG gegen Boden und Luft, hält mehr aus als ein Jeep.',
@@ -138,6 +154,7 @@ const DESC = {
     uzi: 'Street Level OG.',
     rek: 'Cannon fodder: two men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
     med: 'Old field ambulance: heals every own unit and emplacement in its circle by 20 HP per second. Never attacks.',
+    spw: "Mobile spawn point: drives behind your army, at most to the middle of the field. Once set up, new units of tier I and II come out there instead of at the base. No weapon, fragile, and the enemy sees it once it is set up.",
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     rek: 'Cannon fodder: two men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
     med: 'Old field ambulance: heals every own unit and emplacement in its circle by 20 HP per second. Never attacks.',
@@ -158,6 +175,7 @@ const DESC = {
     nar: 'The Cartel\'s white pickup with three Hoodlums: makes attack runs past the enemy; the passenger fires every way, the two in the bed all round (360°), each on his own target, then it loops round.',
     erp: 'Stands in a captured house and collects 250 $/s protection money (one man per house). A pistol for defence.',
     smu: "The Cartel's courier: with your smuggler warehouse standing (a house, $200,000) he carries up to 10 diamond shards there, walks back and collects $10,000 per shard at your line. Fires his pistol on the way. Without a warehouse he fights like any soldier.",
+    fco: "La Familia's sniper with a .50 calibre rifle: shoots as far as Terra Magnum's sniper and hits harder, but needs a little longer for the next shot. Very fragile, cannot hit aircraft.",
     sic: 'Cartel hitman with an AK-47: a fast three-round burst every second. Every 6 s he throws a C4 charge at an enemy vehicle in range; it sticks and goes off 1 s later for 300 damage.',
     eli: 'Special forces of Krasny Vektor (after the Spetsnaz): fires fast three-round bursts at ground and air targets.',
     apc: 'APC from bribed military: tracks, roof machine gun against ground and air, tougher than a jeep.',
@@ -207,8 +225,9 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   // was: the value without any upgrade; then the current one is yellow and the base stands behind it in grey
   const row = (k, v, was, ic, main) => `<div class="ct-row"${ic ? ` data-i="${ic}"` : ''}${main ? ` data-s="${main}"` : ''}><span>${ic ? (iconsOnly ? statTag(ic, l, k) : statIcon(ic) + esc(k)) : esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
   const ringText = (r) => r.map(([d, x]) => `${fmt(d, l)} (${t.radius} ${fmt(x, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '');
-  const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction, research), l), fmt(research.spot ? unitChips(key, undefined, { spot: research.spot }) : chipPrice(key), l), 'chips');
-  const rings = level > 1 && UNITS[key]?.spl ? cardSplash(key, research, cardStats(key, research, faction, level).dmg) : cardSplash(key, research);
+  const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction, research), l), fmt(research.spot ? Math.ceil(chipPrice(key, faction) * research.spot - 1e-9) : chipPrice(key, faction), l), 'chips');
+  const dm = level > 1 && unitLevels(key) ? 1 + XP.dmg * (level - 1) : 1; // a unit of level II or III: everything it fires hits that much harder
+  const rings = level > 1 && UNITS[key]?.spl ? cardSplash(key, research, cardStats(key, research, faction, level).dmg) : cardSplash(key, research)?.map(([d, r]) => [Math.round(d * dm * 10) / 10, r]);
   const splash = rings ? row(t.splash, ringText(rings), level > 1 ? undefined : ringText(cardSplash(key)), 'splash') : ''; // of an upgraded mortar only its own rings: twice the long line does not fit
   // a row of one of the card's own numbers, with the base value behind it when something changed it
   const up = (label, k, unit = '') => row(label, `${fmt(s[k], l)}${unit}`, `${fmt(base[k], l)}${unit}`, k, k);
@@ -226,9 +245,16 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
       (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`, undefined, 'heal') : row('Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`, undefined, 'radar')) +
       up(t.hp, 'hp') + armor() + up(t.range, 'range') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'greift nie an' : 'never attacks', undefined, 'ground');
   }
+  if (key === 'spw') { // no weapon: what it does as a spawn point
+    const de = l === 'de', s1 = (v) => `${v / 60} ${t.s}`;
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
+      row(de ? 'Aufbau / Abbau' : 'Set up / pack up', `${s1(SPW.up)} / ${s1(SPW.down)}`, undefined, 'reload') + row(de ? 'Spawnt dort' : 'Spawns there', de ? `${SPW.places} Plätze je ${SPW.every / 60} s` : `${SPW.places} places per ${SPW.every / 60} s`) +
+      row(de ? 'Abstand zum Gegner' : 'Distance to enemies', `${de ? 'mind.' : 'min.'} ${fmt(SPW.foe, l)}`, undefined, 'range') + up(t.hp, 'hp') + armor() + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') +
+      row(de ? 'Anzahl' : 'Number', de ? `einer, nach Verlust ${SPW.lock / 60} s Sperre` : `one, ${SPW.lock / 60} s wait after a loss`) + (chipPrice(key, faction) ? chips() : '');
+  }
   if (key === 'bmb') { // no gun: the numbers of its carpet of bombs instead
     const de = l === 'de';
-    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`, undefined, 'splash') +
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg * dm, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(BMB.dmg * dm, l)} (${t.radius} ${fmt(BMB.splash, l)})`, undefined, 'splash') +
       up(t.hp, 'hp') + armor() + pen() + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only', undefined, 'ground') + chips();
   }
   if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key].replace('100', fmt(s.hp, l)))}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 3000' : '200 to 3000', undefined, 'len') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
@@ -248,15 +274,15 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   }
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200', undefined, 'len');
   // MG nest and anti-tank gun: what the two upgrades on the field give and cost (a heading row, then one row per level)
-  const stages = FORT_STATS[key] && !level ? row(l === 'de' ? 'Ausbau' : 'Upgrade', l === 'de' ? 'Schaden / Reichweite' : 'damage / range') + [2, 3].map((n) => row(`${l === 'de' ? 'Stufe' : 'Level'} ${n} · ${fmt(n === 2 ? FORT_UP_PRICE[key] : cardPrice(key), l)} $`, `${fmt(FORT_STATS[key][n].d, l)} / ${fmt(FORT_STATS[key][n].r, l)}`)).join('') : '';
+  const stage = (n) => cardStats(key, { spot: research.spot }, undefined, n), stages = (FORT_STATS[key] || (research.spot && FORT_STATS_ALT[key])) && !level ? row(l === 'de' ? 'Ausbau' : 'Upgrade', l === 'de' ? 'Schaden / Reichweite' : 'damage / range') + [2, 3].map((n) => row(`${l === 'de' ? 'Stufe' : 'Level'} ${n} · ${fmt(fortPrice(key, n).up, l)} $`, `${fmt(stage(n).dmg, l)} / ${fmt(stage(n).range, l)}`)).join('') : '';
   if (key === 'tex') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor();
   if (UNITS[key]?.block) return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor() + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l), undefined, 'range');
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(key === 'erp' ? DESC[l][key].replace('250', extortPer({ research: [research] }, 0)) : DESC[l][key])}</div>` : '') +
     up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + armor() + pen() + up(t.cd, 'cd', ` ${t.s}`) +
-    up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${BTR.side.d} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`, undefined, 'dmg') : '') + (key === 'vos' ? row(l === 'de' ? 'Raketen' : 'Rockets', `${UNITS.vos.pods.n} × ${fmt(UNITS.vos.pods.d, l)} / ${fmt(UNITS.vos.pods.cd, l)} ${t.s} (${t.radius} ${fmt(UNITS.vos.pods.splash, l)})`, undefined, 'dmg') : '') + (s.min ? row(t.minr, fmt(s.min, l), undefined, 'minr') : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', `${(research.wehr ? REK.offWehr : REK.off).length} ${l === 'de' ? 'Mann je Karte' : 'men per card'}`, research.wehr ? REK.off.length : undefined, 'place') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`, undefined, 'oil') : '') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
+    up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${fmt(BTR.side.d * dm, l)} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`, undefined, 'dmg') : '') + (key === 'vos' ? row(l === 'de' ? 'Raketen' : 'Rockets', `${UNITS.vos.pods.n} × ${fmt(UNITS.vos.pods.d * dm, l)} / ${fmt(UNITS.vos.pods.cd, l)} ${t.s} (${t.radius} ${fmt(UNITS.vos.pods.splash, l)})`, undefined, 'dmg') : '') + (s.min ? row(t.minr, fmt(s.min, l), undefined, 'minr') : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', `${(research.wehr ? REK.offWehr : REK.off).length} ${l === 'de' ? 'Mann je Karte' : 'men per card'}`, research.wehr ? REK.off.length : undefined, 'place') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`, undefined, 'oil') : '') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
   const scrap = () => row(l === 'de' ? 'Schrott' : 'Scrap', fmt(unitScrap(key, faction, research), l), fmt(research.spot ? unitScrap(key, 'freedom', { spot: research.spot }) : scrapPrice(key), l), 'scrap');
-  return html + stages + (HELIS.has(key) ? row(l === 'de' ? 'Deckt auf, auch hinter Häusern' : 'Uncovers, behind houses too', fmt(HELI_SIGHT.r, l)) : '') + (chipPrice(key) ? chips() : '') + (scrapPrice(key) ? scrap() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
+  return html + stages + (HELIS.has(key) ? row(l === 'de' ? 'Deckt auf, auch hinter Häusern' : 'Uncovers, behind houses too', fmt(HELI_SIGHT.r, l)) : '') + (chipPrice(key, faction) ? chips() : '') + (scrapPrice(key) ? scrap() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
 }
 
 const B = {
@@ -277,9 +303,9 @@ export function buildTip(key, lang, ctx = {}) {
     return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num((ctx.alt ? RT.altWorkerPay[ctx.faction] : undefined) ?? RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0), ctx.faction), l)} $`)) + row(b.step, `${(Math.round(((facMods(ctx.faction).workerStep || RT.workerStep) - 1) * 1000) / 10).toLocaleString(l)} ${b.pct}`);
   }
   if (key === "oil") {
-    const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined;
-    return head + row(b.level, lv > 0 ? `${lv}/${facMods(ctx.faction).oilMax}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1, facMods(ctx.faction).oilMax + 1).join(" / ") + " " + b.unitOil) +
-      row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${RT.oilPrice} $ ${b.perOil}`);
+    const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined, rates = oilRatesOf(ctx.faction, ctx.alt);
+    return head + row(b.level, lv > 0 ? `${lv}/${facMods(ctx.faction).oilMax}` : "0") + row(b.out, `${lv > 0 ? rates[lv] : 0} ${b.unitOil}`) + row(b.outAll, rates.slice(1, facMods(ctx.faction).oilMax + 1).join(" / ") + " " + b.unitOil) +
+      row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${num(RT.oilPrice * oilSellOf(ctx.faction, ctx.alt), l)} $ ${b.perOil}`);
   }
   if (key === 'air') { const lv = ctx.air ? 1 + (ctx.airLv || 0) : 0; return head + row(l === 'de' ? 'Stufe' : 'Level', `${lv}/${1 + RT.airMax}`) + row(l === 'de' ? 'Rabatt' : 'Discount', `${5 * lv} % ${l === 'de' ? 'auf alle Lufteinheiten' : 'on all air units'}`) + (!ctx.air ? row(b.price, `${num(ctx.prices?.air ?? RT.buildCost.air, l)} $`) : (ctx.airLv || 0) >= RT.airMax ? '' : row(b.up, `${num(RT.airCost, l)} $`)); }
   if (key === 'fact') { const lv = ctx.factLv || 0; return head + row(l === 'de' ? 'Stufe' : 'Level', `${lv}/${RT.factMax}`) + row(l === 'de' ? 'Rabatt' : 'Discount', `${5 * lv} % ${l === 'de' ? 'auf alle Bodenfahrzeuge' : 'on all ground vehicles'}`) + (!ctx.fact && !lv ? row(b.price, `${num(ctx.prices?.fact ?? RT.buildCost.fact, l)} $`) : lv >= RT.factMax ? '' : row(b.up, `${num(RT.factCost[lv], l)} $`)); }

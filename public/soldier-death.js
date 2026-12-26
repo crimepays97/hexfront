@@ -286,7 +286,7 @@ function initD(e, d, c) {
     const n = _v3.set(1, 0, 0).applyQuaternion(_qa); D.back = n.y > 0;
     D.A = null; D.psi = psiFor(c.fd, D.back ? -1.52 : 1.52, 0); D.tr = 0.12;
   } else {
-    D.A = beh ? BEHEAD : (by === 'snp' || by === 'snk' || by === 'rsn') ? (s[0] < 0.5 ? SNP1 : SNP2) : by === 'flame' ? (s[0] < 0.5 ? FLM1 : FLM2) : BULLETS.has(by) ? (s[0] < 0.34 ? KNEEL : s[0] < 0.67 ? SPIN : BACK) : (s[0] < 0.5 ? BLAST : SPIN);
+    D.A = beh ? BEHEAD : (by === 'snp' || by === 'snk' || by === 'rsn' || by === 'fco') ? (s[0] < 0.5 ? SNP1 : SNP2) : by === 'flame' ? (s[0] < 0.5 ? FLM1 : FLM2) : BULLETS.has(by) ? (s[0] < 0.34 ? KNEEL : s[0] < 0.67 ? SPIN : BACK) : (s[0] < 0.5 ? BLAST : SPIN);
     D.psi = psiFor(c.fd, last(D.A, D.mir, 'pitch'), last(D.mir ? D.A : D.A, D.mir, 'roll'));
     D.tr = D.A.tr0 + 0.08 * rs(s, 3);
   }

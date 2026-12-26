@@ -32,10 +32,10 @@ const PATHS = {
 };
 export const STAT_ICON_KEYS = Object.keys(PATHS);
 
-/** Inline SVG of one symbol; '' for an unknown key. Size in px, colour = the text colour around it. */
+/** Inline SVG of one symbol; '' for an unknown key. Size in px, colour = the text colour around it. The armour shield alone is filled, in shimmering silver (.si-armor in card-tip.css, Bene 26.12.2026). */
 export function statIcon(key, size = 13) {
   const p = PATHS[key];
-  return p ? `<svg class="si" viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" aria-hidden="true"><path d="${p}"/></svg>` : '';
+  return p ? `<svg class="si${key === 'armor' ? ' si-armor' : ''}" viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt" aria-hidden="true"><path d="${p}"/></svg>` : '';
 }
 
 // Name + half-sentence per symbol (de, en). The words stay only where a window cannot be reached with the mouse (card window above the bar, hover window of the unit overview).

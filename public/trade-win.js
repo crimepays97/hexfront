@@ -1,7 +1,7 @@
 // trade-win.js - the window of the oil tower and the chip factory (Ben 19.12.2026): one layout for both, in four zones:
 // PRODUCTION (what comes out), STOCK (what is in the store), SELL (a percent switch, a preview, one big button) and UPGRADE (what the next level brings).
 // Pure HTML-string function like the rest of yard.js; the percent switch is a state of the page (ctx.sellPct), changed by the click `pct:<n>`.
-import { RT } from './rt.js';
+import { RT, oilRatesOf, oilSellOf } from './rt.js';
 import { facMods } from './factions.js';
 import { esc, num } from './hotbar.js';
 
@@ -38,7 +38,7 @@ export const oilFactor = (ctx) => {
 /** The numbers of the sell zone: how many units go at the chosen percent, what one costs, what comes back. */
 export function sellPlan(ctx, key) {
   const have = Math.floor((key === 'oil' ? ctx.oil : ctx.chips) ?? 0), pct = SELL_STEPS.includes(ctx.sellPct) ? ctx.sellPct : 100;
-  const unitPrice = key === 'oil' ? RT.oilPrice * facMods(ctx.faction).oilSell : RT.chipPrice;
+  const unitPrice = key === 'oil' ? RT.oilPrice * oilSellOf(ctx.faction, ctx.alt) : RT.chipPrice;
   const n = pct === 100 ? have : Math.floor((have * pct) / 100);
   return { have, pct, n, unitPrice, gain: n * unitPrice };
 }
@@ -47,7 +47,7 @@ export function sellPlan(ctx, key) {
 export function tradeWindow(ctx, key) {
   const l = ctx.lang === 'de' ? 'de' : 'en', t = T[l], k = t[key], m = facMods(ctx.faction);
   const lv = key === 'oil' ? ctx.oilLv : ctx.chipLv, maxLv = key === 'oil' ? m.oilMax : RT.chipRate.length - 1;
-  const rates = key === 'oil' ? RT.oilRate : RT.chipRate, mul = key === 'oil' ? oilFactor(ctx) : m.chipMul;
+  const rates = key === 'oil' ? oilRatesOf(ctx.faction, ctx.alt) : RT.chipRate, mul = key === 'oil' ? oilFactor(ctx) : m.chipMul;
   const out = rates[lv] * mul, use = key === 'oil' ? ctx.demand || 0 : 0, net = out - use;
   const costs = key === 'oil' ? RT.oilCost : RT.chipCost, next = lv < maxLv ? costs[lv] : undefined;
   const sp = sellPlan(ctx, key);
@@ -65,7 +65,7 @@ export function tradeWindow(ctx, key) {
   // zone 3: sell
   h += `<section class="tw-zone tw-sell"><h4>${esc(t.store)} · ${esc(t.sell)}</h4><div class="tw-stock"><span>${esc(t.stock)}</span><b>${num(sp.have, l)}</b><span>${esc(k.unit)}</span></div><div class="tw-bar" aria-hidden="true"><u style="width:${sp.pct}%"></u></div><div class="tw-lab">${esc(t.share)}</div><div class="tw-seg" role="group" aria-label="${esc(t.share)}">${SELL_STEPS.map((p) => btn(`pct:${p}`, `${p} %`, p === sp.pct ? 'on' : '')).join('')}</div>` +
     `<div class="tw-calc"><div><b>${num(sp.n, l)}</b><span>${esc(k.unit)}</span></div><em>×</em><div><b>${num(sp.unitPrice, l)} $</b><span>${esc(t.each)}</span></div><em>=</em><div class="tw-res"><b>+${num(sp.gain, l)} $</b><span>${esc(t.gain)}</span></div></div>`;
-  if (key === 'oil' && m.oilSell !== 1) h += `<p class="tw-call">${esc(t.kraPrice(m.oilSell))}</p>`;
+  if (key === 'oil' && m.oilSell !== 1) h += `<p class="tw-call">${esc(t.kraPrice(oilSellOf(ctx.faction, ctx.alt)))}</p>`;
   h += btn('sell', esc(sp.n >= 1 ? t.btn(num(sp.gain, l)) : t.none), 'tw-go', !ctx.live || sp.n < 1) + `</section>`;
   // zone 4: upgrade
   h += `<section class="tw-zone"><h4>${esc(t.up)}</h4>`;

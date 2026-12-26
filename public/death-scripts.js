@@ -108,6 +108,10 @@ export const DEATHS = {
   med: { dur: 2.4, char: 0.35, pose: (t) => ({ body: { s: go(t, 0.35, 0.75, 5), h: jolt(t, 0.1, 2) + hop(t, 0.35, 0.75, 7) + jolt(t, 1.1, 1.6), roll: fall(t, 0.3, 0.8, 1.22) - jolt(t, 1.1, 0.14) } }),
     at: [[0.1, (c) => { c.boom(0, -7, 6, 0.9, 1.2); c.glass(10, 0, 10, 20); }], [1.1, (c) => { thud(c, 0, 14, 18); c.sound('boom', 0.4, 0.8); c.supplies(-4, 12, 8, 34); c.throw({ wheel: [1, 1], plate: [2, 2] }, -4, 10, 6); }], [1.6, (c) => c.boom(8, 8, 6, 0.6, 0.5)]],
     flow: [burn(1.5, 2.4, 9, 7, 5, 13), column(1.2, 2.4, 6, 7, 7, 17)] },
+  // Spawn-LKW: the fuel tank goes up under the body, the lorry jumps, tips onto its side and burns.
+  spw: { dur: 2.4, char: 0.5, pose: (t) => ({ body: { h: jolt(t, 0.1, 1.4) + hop(t, 0.45, 0.7, 9) + jolt(t, 1.15, 1.6), s: go(t, 0.45, 0.7, 5), roll: fall(t, 0.45, 0.7, 1.15) - jolt(t, 1.15, 0.12) } }),
+    at: [[0.1, (c) => { c.boom(0, -6, 6, 0.7, 1); c.glass(10, 0, 14, 20); }], [0.45, (c) => { c.boom(-6, 0, 6, 1.1, 1.5); c.throw({ wheel: [1, 2], plate: [2, 2], bent: [1, 1] }, -6, 0, 6); }], [1.15, (c) => { thud(c, 0, 12, 16); c.supplies(-10, 10, 8, 18); }]],
+    flow: [burn(1.0, 2.4, -6, 6, 6, 14), column(1.2, 2.4, -6, 6, 8, 18)] },
   // Radar-LKW: the electronics short out in blue arcs, then the dish is flung off and spins away like a plate.
   rad: { dur: 2.6, char: 0.9, pose: (t) => ({ body: { h: jolt(t, 0.95, 2.6), roll: jolt(t, 0.95, 0.08) }, turret: { h: hop(t, 0.95, 1, 40) + fall(t, 0.95, 1, -9), f: go(t, 0.95, 1, -10), s: go(t, 0.95, 1, 22), yaw: turn(t, 0.95, 1.1, 3), roll: go(t, 0.95, 1, 1.45) } }),
     at: [[0.95, (c) => { c.boom(-3, 0, 10, 1.1, 1.6); c.arc(-3, 0, 12, 40); c.throw({ plate: [2, 3], bent: [1, 2], wheel: [1, 1], chunk: [1, 2] }, -3, 0, 9); }], [1.95, (c) => { thud(c, -13, 22, 8); c.arc(-13, 22, 2, 14); c.spark(-13, 22, 2, 12, 200); }]],

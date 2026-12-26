@@ -2,7 +2,7 @@
 // The mode "Classic Alternativ" (public/squad.js, docs/features/classic-alternativ.md): no standing order, every unit is bought once and stays.
 import { describe, expect, it } from "vitest";
 import { clampSpawnY, createRt, deployCheck, deployCost, fieldCount, RT, rtApply, rtEntry, rtPreview, rtStep, rtValid } from "../public/rt.js";
-import { rankOf, SQUAD, squadLine, squadSpots, XP } from "../public/squad.js";
+import { SQUAD, squadLine, squadSpots } from "../public/squad.js";
 import { unitChips, unitPrice } from "../public/rt-cards.js";
 import { waveList } from "../public/wave-bar.js";
 import { botPlan } from "../public/rt-bot.js";
@@ -69,9 +69,6 @@ describe("Classic Alternativ: units stay", () => {
     const b = make(); rtApply(b, 0, { type: "deploy", units: { ak: 1 } }); run(b, 1); const u = mine(b)[0]; u.hp = u.mh = 1e9;
     b.tick = RT.lifeCycles * RT.ticks * 3 - 1; const ev = run(b, 2); expect(ev.some((e) => e.k === "expire")).toBe(false); expect(b.units.includes(u)).toBe(true);
   });
-  it("starts on level 1 without XP and knows the way to the next level", () => {
-    expect(rankOf({})).toEqual({ lv: 1, xp: 0, from: 0, next: XP.steps[1] }); expect(rankOf({ xp: XP.steps[2] }).lv).toBe(3); expect(rankOf({ xp: 1e9 }).next).toBeNull();
-  });
 });
 
 describe("Classic Alternativ: the line", () => {
@@ -101,7 +98,7 @@ describe("Classic Alternativ: cards and bot", () => {
   it("the bot buys squads the rules accept, for every faction and level", () => {
     for (const fac of ["aegis", "krasny", "cartel", "freedom"]) for (const lv of ["easy", "medium", "hard", "veryhard"]) {
       const b = make(["aegis", fac]), memo = {}; let got = 0;
-      for (let i = 0; i < 4; i++) { for (const a of botPlan(b, 1, () => 0.4, lv, memo)) { expect(a.type).not.toBe("queue"); expect(rtValid(a)).toBe(true); const e = rtApply(b, 1, a); if (a.type === "deploy") { expect(e).toBeNull(); got++; } } run(b, 60); }
+      for (let i = 0; i < 8; i++) { /* 40 s: the easy bot of Krasny Vektor has the money for its first squad after about 25 s */ for (const a of botPlan(b, 1, () => 0.4, lv, memo)) { expect(a.type).not.toBe("queue"); expect(rtValid(a)).toBe(true); const e = rtApply(b, 1, a); if (a.type === "deploy") { expect(e).toBeNull(); got++; } } run(b, 300); }
       expect(got, `${fac} ${lv}`).toBeGreaterThan(0); expect(fieldCount(b, 1)).toBeLessThanOrEqual(SQUAD.cap);
     }
   });

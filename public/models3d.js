@@ -46,6 +46,7 @@ import { buildNarco, poseNarco } from './model-narco.js';
 import { buildSuv, poseSuv } from './model-suv.js';
 import { buildBiker } from './model-biker.js';
 import { buildMedic } from './model-medic.js';
+import { buildSpawnTruck, poseSpawnTruck } from './model-spawn.js';
 import { buildRadar, poseRadar } from './model-radar.js';
 import { buildApache } from './model-heli.js';
 import { buildDiyHeli } from './model-diy-heli.js';
@@ -70,6 +71,7 @@ import { buildSoldier, poseSoldier, poseGunner, CREW } from './model-soldier.js'
 import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
 import { forKind } from './kind-mat.js';
+import { levelVehicle } from './model-level-veh.js';
 import { desertBarracks } from './desert-barracks.js';
 import { factionFront, FRONT_FACTIONS } from './base-front.js';
 
@@ -233,7 +235,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const C = sh.C;
   const { box } = kit(g, ghost, false, C);
   const T = sh.T, D = sh.D, G = '#2a2822', M = '#161616', TK = '#2b2a26';
-  const dyn = {};
+  const dyn = {}, lvl = +(/~(\d)/.exec(weapon)?.[1] ?? 1); // '~2', '~3': a unit of level II or III of the new "Classic"
+  const rank = lvl > 1 ? '~' + lvl : ''; // for the crews that are seen
   const facTok = /@(\w*)/.exec(weapon)?.[1] ?? '', crew = CREW[facTok || 'aegis'] ?? ''; // '@aurora': the fortifications are manned by that faction's standard man, without a faction by Terra Firma's (show room, tutorial); '@none': no men at all (card pictures)
   if (k === 'sol') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
@@ -270,15 +273,17 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'bsv') { // the Cartel boss's black SUV, see model-suv.js
     Object.assign(dyn, buildSuv({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'nar') { // the Cartel's pickup with three Hoodlums, see model-narco.js
-    Object.assign(dyn, buildNarco({ g, mat: (col) => mat(col, ghost), S, sh }));
+    Object.assign(dyn, buildNarco({ g, mat: (col) => mat(col, ghost), S, sh, rank }));
   } else if (k === 'tec') {
-    Object.assign(dyn, buildTechnical({ g, mat: (col) => mat(col, ghost), S, sh }));
+    Object.assign(dyn, buildTechnical({ g, mat: (col) => mat(col, ghost), S, sh, rank }));
   } else if (k === 'bik') { // guerilla biker (cartel special unit), see model-biker.js
-    Object.assign(dyn, buildBiker({ g, mat: (col) => mat(col, ghost), S, sh }));
+    Object.assign(dyn, buildBiker({ g, mat: (col) => mat(col, ghost), S, sh, rank }));
   } else if (k === 'med') { // field ambulance of Aegis, see model-medic.js
     Object.assign(dyn, buildMedic({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'rad') { // radar truck of AURORA with its turning dish, see model-radar.js
     Object.assign(dyn, buildRadar({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'spw') { // the spawn truck, see model-spawn.js
+    Object.assign(dyn, buildSpawnTruck({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mini') {
     Object.assign(dyn, buildAmx({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'kol') {
@@ -334,11 +339,12 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'vos') { // the gunship of Krasny Vektor, see model-vostok.js
     Object.assign(dyn, buildVostok({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'dhe') { // the Rebels' DIY helicopter: tube frame, seated pilot, rotary minigun, see model-diy-heli.js
-    Object.assign(dyn, buildDiyHeli({ g, mat: (col) => mat(col, ghost), S, sh }));
+    Object.assign(dyn, buildDiyHeli({ g, mat: (col) => mat(col, ghost), S, sh, rank }));
   } else if (k === 'bmb') { // heavy bomber, see model-bomber.js
     Object.assign(dyn, buildBomber({ g, mat: (col) => mat(col, ghost), S, sh }));
   }
   if (k === 'sol' && !ghost) skinify(g);
+  else if (!ghost && lvl > 1) levelVehicle(k, lvl, g, dyn, S, C);
   if ((facTok === 'none' || / nomen/.test(weapon)) && dyn.crew) { // card pictures show the fortification without its men
     const gone = []; g.traverse((o) => { if (o.userData.crew) gone.push(o); }); for (const o of gone) o.removeFromParent(); dyn.crew = [];
   }
@@ -347,7 +353,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { dar: 1, bsv: 1, nar: 1, vos: 1, hal: 1, tgr: 1, hmr: 1, apc: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { dar: 1, bsv: 1, nar: 1, vos: 1, hal: 1, tgr: 1, hmr: 1, apc: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, spw: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed, weapon = '', keep = false) { // weapon: '@faction' for the wreck of an emplacement, it keeps its faction's look; keep: userData.rig names the parts that move while it dies (death-fx.js)
   const { group, dyn } = buildUnit(kind, false, false, true, weapon), s = seed < 0.5 ? -1 : 1;
@@ -481,7 +487,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'bsv' || u.t === 'nar' || (u.t === 'tgr' || u.t === 'hmr' || u.t === 'apc') || u.t === 'vol' || u.t === 'dar' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || (u.t === 'zar' || u.t === 'shm') || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
+  if (u.t === 'bsv' || u.t === 'nar' || (u.t === 'tgr' || u.t === 'hmr' || u.t === 'apc') || u.t === 'vol' || u.t === 'dar' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || (u.t === 'zar' || u.t === 'shm') || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad' || u.t === 'spw') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
@@ -509,6 +515,7 @@ export function poseUnit(m, u, t) {
     d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
   }
   if (d.radar) d.radar.rotation.y = -t / 400;
+  if (d.spawn) poseSpawnTruck(d, u, t);
   // a vehicle that is small on the screen (m.lod, set by render3d.js): its crew leaves the scene and its running gear stands still. The scene graph
   // (about thirty bones in every crew rig) was the main cost of many vehicles: measured 21.12.2026, updateMatrixWorld and its friends took a third of the frame.
   if (!d.legs && m.lod !== undefined) {
@@ -952,7 +959,7 @@ function makeFx(p, out) {
 const SKINS = new Map();
 export function skinify(root) {
   const by = new Map();
-  root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) (by.get(o.material) || by.set(o.material, []).get(o.material)).push(o); });
+  root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.userData.solo) (by.get(o.material) || by.set(o.material, []).get(o.material)).push(o); });
   for (const [m, parts] of by) {
     if (parts.length < 2) continue;
     const geos = parts.map((p, i) => {

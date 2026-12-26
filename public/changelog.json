@@ -2,6 +2,26 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 696,
+      "date": "2026-12-26",
+      "live": false,
+      "items": [
+        {"k":"new","cat":"units","de":"Neu (Probe): Spawn-LKW. Aufgebaut spawnen Tier I und II dort statt in der Basis.","en":"New (trial): spawn truck. Once set up, tier I and II spawn there, not at the base."},
+        {"k":"new","cat":"units","de":"Neu für La Familia: Francotirador, ein Scharfschütze mit 180 Schaden.","en":"New for La Familia: Francotirador, a sniper with 180 damage."},
+        {"k":"chg","cat":"units","de":"Classic: XP zählen je Einheitentyp. Ist der Balken voll, kaufst du Stufe II und III.","en":"Classic: XP count per unit type. With a full bar you buy level II and III."},
+        {"k":"new","cat":"gfx","de":"Eigene Modelle für Einheiten der Stufe II und III, auch im Wiki.","en":"Own models for units of level II and III, in the wiki too."},
+        {"k":"chg","cat":"fight","de":"Classic: Artillerie macht 200 Schaden auf Stufe 2 und 350 auf Stufe 3.","en":"Classic: artillery deals 200 damage on level 2 and 350 on level 3."},
+        {"k":"chg","cat":"units","de":"Halcón: Reichweite 900 statt 750.","en":"Halcón: range 900 instead of 750."},
+        {"k":"chg","cat":"fac","de":"Classic, Krasny Vektor: 500 $/s Grundeinkommen, 250 $ je Öl statt 500.","en":"Classic, Krasny Vektor: $500/s base income, $250 per oil instead of 500."},
+        {"k":"chg","cat":"fac","de":"Classic, Krasny Vektor: Bohrturm Stufe 6 und 7 fördern 45 und 60 Öl/s.","en":"Classic, Krasny Vektor: oil tower level 6 and 7 pump 45 and 60 oil/s."},
+        {"k":"chg","cat":"sound","de":"Neue Schussgeräusche für Sturmsoldat, Grenadier, BTR-97, Tigr und Elitesoldat.","en":"New gun sounds for assault trooper, grenadier, BTR-97, Tigr and elite soldier."},
+        {"k":"new","cat":"ui","de":"Grafikoptionen: Tiefenschärfe lässt sich ausschalten.","en":"Graphics options: depth of field can be switched off."},
+        {"k":"fix","cat":"ui","de":"Ein Klick in der Stadt öffnet nicht mehr das entfernte Hauptgebäude.","en":"A click in the town no longer opens the distant headquarters."},
+        {"k":"fix","cat":"fight","de":"EMP-Schläge lassen sich wieder auslösen.","en":"EMP strikes can be used again."},
+        {"k":"fix","cat":"gfx","de":"RPG-Schütze: Nach dem Schuss hängt kein Geschoss mehr in der Luft.","en":"RPG trooper: no grenade hangs in the air after the shot any more."}
+      ]
+    },
+    {
       "v": 695,
       "date": "2026-12-26",
       "live": false,

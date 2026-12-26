@@ -1,13 +1,13 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
-import { WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { cardIn, WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { ALT_RES } from './squad.js';
 import { WALL_CARDS, isWall } from './wall.js';
-import { RT, workerPrice } from './rt.js';
+import { RT, workerPrice, oilSellOf } from './rt.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, logoSvg } from './factions.js';
 import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
 import { createCardModel } from './card-model.js';
-import { cardTip, cardStats, fortPrice, levelSwitch, buildTip } from './card-tip.js';
+import { cardTip, cardStats, fortPrice, levelSwitch, buildTip, unitLevels, levelMark } from './card-tip.js';
 import { FORT_KINDS } from './sim.js';
 import { statTag, initStatHint, statIcon } from './stat-icons.js';
 import { GUNSHIP, NUKE, UNITS, BOSS } from './sim.js';
@@ -108,14 +108,16 @@ export function openUnits(lang, back) {
     return `<article class="um-c${stageable(key) ? ' um-show" tabindex="0" role="button' : ''}" data-k="${key}"${f ? ` data-fac="${f}"` : ''}${lv ? ' data-lv="1"' : ''}>${cardBody(key, f, lv)}</article>`;
   };
   const ROMAN = ['I', 'II', 'III', 'IV'];
-  const of = (f, tier) => WIKI_CARDS.filter((k) => UNIT_FACTION[k] === f && TIER[k] === tier).sort((a, b) => cardPrice(a) - cardPrice(b));
-  const unitsOf = (f) => WIKI_CARDS.filter((k) => UNIT_FACTION[k] === f);
-  const kc = (key, fac) => {
-    const st = cardStats(key, {}, fac), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = unitChips(key, fac, ALT_RES), // prices and numbers as in "Classic Alternativ"; Krasny Vektor needs no microchips
+  const of = (f, tier) => WIKI_CARDS.filter((k) => cardIn(k, f) && TIER[k] === tier).sort((a, b) => cardPrice(a) - cardPrice(b));
+  const unitsOf = (f) => WIKI_CARDS.filter((k) => cardIn(k, f));
+  // a unit type with levels has the same switch as an emplacement: mark, picture, numbers and price of level II and III
+  const kcBody = (key, fac, lv) => {
+    const st = cardStats(key, ALT_RES, fac, lv || 1), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = unitChips(key, fac, ALT_RES), // prices and numbers as in "Classic Alternativ"; Krasny Vektor needs no microchips
     sc = unitScrap(key, fac, ALT_RES);
     const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<article class="um-k um-show" data-k="${key}" tabindex="0" role="button"><div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, ALT_RES) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + row(t.armor, K(st.armorVal ?? 0), 'armor') + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
+    return `<div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}${lv > 1 ? `<div class="lv-mark um-lv">${levelMark(lv)}</div>` : ''}${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, { ...ALT_RES, ul: { [key]: lv || 1 } }) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + (st.armorVal ? row(t.armor, K(st.armorVal), 'armor') : '') /* without armour only the hover window and the show room name it (Bene 26.12.2026) */ + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, K(Math.round(st.range)), 'range') : '') : ''}</article>`;
   };
+  const kc = (key, fac) => { const lv = unitLevels(key) ? 1 : 0; return `<article class="um-k um-show" data-k="${key}"${fac ? ` data-fac="${fac}"` : ''}${lv ? ' data-lv="1"' : ''} tabindex="0" role="button">${kcBody(key, fac, lv)}</article>`; };
   // the worker is no unit card but leads the Tier I row, as in the unit bar; La Familia hires none (Bene 24.12.2026)
   const workerCtx = (p) => ({ alt: true, faction: p, workers: facMods(p).startWorkers, free: facMods(p).startWorkers });
   const workerKc = (p) => {
@@ -136,7 +138,7 @@ export function openUnits(lang, back) {
   const propsOf = (p) => {
     if (p === 'aegis') return [o.onlyChips(statIcon('chips', 16)), o.allround]; // Terra Magnum is described in words, not in numbers (Bene, V669)
     if (p === 'cartel') return [o.runners, o.boss(Math.round(BOSS.income * 100), Math.round(BOSS.fire * 100)), o.hoard]; // La Familia too (Bene, V670)
-    if (p === 'krasny') return [o.oilSell(facMods(p).oilSell), o.derrick(facMods(p).oilMax), o.pumps, o.firepower]; // Krasny Vektor too (Bene, V675)
+    if (p === 'krasny') return [o.oilSell(oilSellOf(p, true)), o.derrick(facMods(p).oilMax), o.pumps, o.firepower]; // Krasny Vektor too (Bene, V675)
     const m = facMods(p), r = [];
     if (m.hp !== 1) r.push(o.hp(pct(m.hp)));
     if (m.spd !== 1) r.push(o.spd(pct(m.spd)));
@@ -192,7 +194,7 @@ export function openUnits(lang, back) {
   const paintOne = (c) => {
     const k = c.dataset.k, lv = +(c.dataset.lv || 1);
     try {
-      if (c.classList.contains('um-k')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${k}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
+      if (c.classList.contains('um-k')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${k}${lv > 1 ? '-' + lv : ''}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
       if (isWall(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k)})`; return; } // sandbags and HESCO have no drawn picture yet: their model
       // fortification, building and strike cards: an action picture with the models of the faction of the page, on "for everyone" of the chosen one (Bene 23.12.2026)
       const page = c.closest('.um-page'), own = PAGES.find((p) => p !== 'common' && page.classList.contains('um-f-' + p));
@@ -200,7 +202,7 @@ export function openUnits(lang, back) {
       c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/build/${name}.webp)`;
     } catch (err) { console.warn('unit picture', k, err); }
   };
-  const redraw = (c) => { c.innerHTML = cardBody(c.dataset.k, c.dataset.fac, +(c.dataset.lv || 0)); paintOne(c); }; // another level or another faction
+  const redraw = (c) => { c.innerHTML = (c.classList.contains('um-k') ? kcBody : cardBody)(c.dataset.k, c.dataset.fac, +(c.dataset.lv || 0)); paintOne(c); }; // another level or another faction
   const paintPics = (root) => {
     const todo = [...root.querySelectorAll('.um-c, .um-k')];
     const paint = () => {
@@ -212,7 +214,7 @@ export function openUnits(lang, back) {
     requestAnimationFrame(paint);
   };
   const showTip = (k) => {
-    tip.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l, ALT_RES, UNIT_FACTION[k.dataset.k]); tip.hidden = false;
+    tip.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l, ALT_RES, UNIT_FACTION[k.dataset.k], false, +k.dataset.lv || undefined); tip.hidden = false;
     const r = k.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
     tip.style.top = (r.bottom + 8 + h > innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8) + 'px';
@@ -283,8 +285,8 @@ export function openUnits(lang, back) {
     const g = e.target.closest('[data-go]');
     if (g) { go(PAGES.indexOf(g.dataset.go), 'open'); return; }
     if (e.target.closest('.um-duel')) { tip.hidden = true; openDuel(l, () => { $('.um-duel').focus(); tip.hidden = true; }); return; }
-    if (e.target.closest('.lv-sw')) { // the level of an emplacement: only this card changes, the show room stays closed
-      const b = e.target.closest('button'), c = e.target.closest('.um-c'); if (!b) return;
+    if (e.target.closest('.lv-sw')) { // the level of an emplacement or a unit: only this card changes, the show room stays closed
+      const b = e.target.closest('button'), c = e.target.closest('.um-c, .um-k'); if (!b) return;
       c.dataset.lv = b.dataset.lv; redraw(c); c.querySelector(`.lv-sw button[data-lv="${b.dataset.lv}"]`).focus({ preventScroll: true });
       return;
     }

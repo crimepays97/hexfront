@@ -2,8 +2,10 @@
 // Nothing here is played by hand: the simulation runs with an enemy that is not drawn, never dies and never shoots; its events drive the same pictures and sounds as in a match (game.js `effect`).
 import { HELIS } from './heli-sway.js';
 import { createRt, rtApply, rtStep, spawnOf, RT, TACTICS } from './rt.js';
+import { SPW } from './spawn-truck.js';
 import { REK, WIKI_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
 import { duelStep, gunner } from './duel-sim.js';
+import { XP } from './xp.js';
 import { simUnit, statsFor, UNITS, WEAPONS, FORT_KINDS, FORT_LV } from './sim.js';
 
 /** Emplacements that shoot; the others (wire, camp, tunnel) have nothing to show. */
@@ -23,7 +25,7 @@ export const STAGE = {
   bos: { pin: 1 }, dar: { d: 1000, loop: 26 },
   bik: { d: 700, loop: 9, foe: 'men' },
   nar: { d: 700, loop: 14 }, smu: { d: 500, loop: 9 }, bmb: { d: 900, loop: 9, yaw: 0.75 },
-  med: { ally: 1, pin: 1, loop: 30 }, rad: { loop: 30 },
+  med: { ally: 1, pin: 1, loop: 30 }, rad: { loop: 30 }, spw: { pin: 1, loop: 30 },
 };
 const FOE = { t: 'med' }; // armoured, so every weapon may aim at it, and without a gun of its own
 
@@ -50,15 +52,18 @@ export const SHOW = {
     const fac = UNIT_FACTION[key] ?? (FORT_CARDS.includes(key) ? SHOW.fac ?? null : null), cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
     const b = createRt(11 + SHOW.n, { factions: [fac, null], city: false, houses: false });
     b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3];
+    if (FORT_KINDS.has(key)) b.research[0].spot = 1; // the numbers of the new Classic (FORT_STATS_ALT)
     const put = (u) => { const v = simUnit(b, { id: b.nid++, ...u }, 1.4); b.units.push(v); return v; };
     const men = (key === 'rek' ? REK.off : [[0, 0]]).map(([ox, oy]) => { const u = put({ ...spawnOf(key), team: 0, x: x + ox, y: y + oy }); u.card = key; return u; });
     if (FORT_KINDS.has(key) && SHOW.lv > 1) for (const u of men) { u.lv = SHOW.lv; u.mh *= FORT_LV[SHOW.lv].hp; u.hp = u.mh; } // the chosen upgrade fights with its own numbers
+    if (!FORT_KINDS.has(key) && SHOW.lv > 1 && !['bos', 'med', 'rad', 'spw'].includes(key)) for (const u of men) { u.xl = SHOW.lv; u.mh *= 1 + XP.hp * (SHOW.lv - 1); u.hp = u.mh; b.stat[u.id] = { dmg: 0, kills: 0, lv: SHOW.lv }; } // a unit of level II or III
+    if (key === 'spw') { men[0].stn = 1; men[0].stt = 90 + SPW.up; } // shown while it is set up
     SHOW.me = men[0]; SHOW.foes = []; SHOW.pinned = cfg.pin ? [men[0]] : [];
     for (const u of men) if (HELIS.has(u.t)) u.calm = true; // no jolt of the whole airframe on every shot: that close it reads as a shaking camera
     const d = cfg.d ?? stageRange(b, men[0]);
     if (cfg.ally) { const a = put({ t: 'kol', team: 0, x: x + 150, y: y - 60 }); a.hp = a.mh * 0.3; SHOW.pinned.push(a); }
     else if (cfg.foe === 'men') for (const [ox, oy] of [[0, 0], [60, 45], [110, -40]]) SHOW.foes.push(put({ t: 'sol', w: 'ak', team: 1, x: x + d + ox, y: y + oy }));
-    else if (key !== 'rad') SHOW.foes.push(put({ ...FOE, team: 1, x: x + d, y }));
+    else if (key !== 'rad' && key !== 'spw') SHOW.foes.push(put({ ...FOE, team: 1, x: x + d, y }));
     for (const p of SHOW.pinned) { p.px = p.x; p.py = p.y; }
     for (const f of SHOW.foes) { f.px = f.x; f.py = f.y; f.unseen = cfg.foe !== 'men'; }
     SHOW.b = b; SHOW.key = key; SHOW.acc = 0; SHOW.n++; SHOW.due = false;

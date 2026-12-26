@@ -213,7 +213,7 @@ async function fraktionen() {
     if (lore?.de) c.desc = plain(lore.de);
     // Rohwerte der Fraktion; fehlt ein Schalter in einem alten Stand, gab es den Bonus nicht (null).
     for (const [k, v] of Object.entries(flat(m, '', {}))) if (FAC_EXTRA.includes(k)) c[`x.${k}`] = v;
-    const own = rc?.UNIT_FACTION ? rc.UNIT_CARDS.filter((k) => rc.UNIT_FACTION[k] === id) : null;
+    const own = rc?.UNIT_FACTION ? rc.UNIT_CARDS.filter((k) => (rc.cardIn ? rc.cardIn(k, id) : rc.UNIT_FACTION[k] === id)) : null;
     if (own) { c.unitCount = own.length; c.units = own.map((k) => cardName(k, 'de')).sort().join(', '); }
     const nodes = attempt(() => tree?.nodesOf(id));
     if (nodes) { c.research = nodes.length; set(c, 'researchSum', nodes.reduce((a, n) => a + (tree.researchCost ? tree.researchCost(n.k, id) : n.c), 0)); }

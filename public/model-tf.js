@@ -89,7 +89,8 @@ function builder(S, lite, swap = null) {
     const f = cross(sub(v[1], v[0]), sub(v[2], v[0])), out = add(add(n[0], n[1]), n[2]);
     for (const i of dot(f, out) > 0 ? [0, 2, 1] : [0, 1, 2]) put(v[i], n[i], c, uv[i]);
   };
-  const paint = (v, n, c, depth = 0) => {
+  const paint = (v, n, c0, depth = 0) => {
+    const c = depth ? c0 : dress?.get(c0) ?? c0;
     if (typeof c === 'string') return emit(v, n, swap?.[c] ?? c);
     const len = [0, 1, 2].map((i) => Math.hypot(...sub(v[(i + 1) % 3], v[i])));
     const i = len[0] >= len[1] && len[0] >= len[2] ? 0 : len[1] >= len[2] ? 1 : 2;
@@ -112,8 +113,12 @@ function builder(S, lite, swap = null) {
       paint(t, t.map((p) => { let n = [0, 0, 0]; for (const g of at.get(key(p))) if (dot(g, f) >= lim) n = add(n, g); return unit(n); }), c);
     });
   };
+  let dress = null; // Map colour or pattern -> another one: the same part in another cloth (the unit levels, model-level.js)
   const b = {
     lite,
+    dress(map) { dress = map; },
+    /** How far the part reaches forward so far (field units): where the muzzle of a weapon is. */
+    front() { let m = -1e9; for (let i = 0; i < P.length; i += 3) m = Math.max(m, P[i]); return m / S; },
     /** small things that a man far away does without */
     fine(fn) { if (!lite) fn(); },
     hull(pts, c, crease = 30) {
@@ -254,7 +259,7 @@ export function tfThigh(b, role, side) {
   b.body(0, y, [[8.85, 1.9, 2.0], [8.2, 2.25, 2.5], [6.9, 2.15, 2.4, 0.08], [5.4, 1.72, 1.92, 0.05], [4.75, 1.62, 1.8, 0.08], [4.25, 1.66, 1.86, 0.1]], leg, 0.9, 12);
   const out = y + side * 1.08;
   if (R.thighPlate) b.hull([[0.75, 7.9, 0.95], [1.3, 7.3, 0.75], [1.35, 6.0, 0.7], [0.9, 5.4, 0.85]].flatMap(([x, z, w]) => [[x, y - w, z], [x, y + w, z], [x - 0.3, y - w, z], [x - 0.3, y + w, z]]), R.gear, 25);
-  if (R.civil) { b.fine(() => b.tube([[1.18, y - side * 0.3, 8.2, 0.05], [1.17, y - side * 0.1, 4.6, 0.05]], seam, 5)); if (R.stripe) b.strap([[0.1, y + side * 1.12, 8.4], [0.15, y + side * 1.14, 6.6], [0.1, y + side * 0.9, 4.6]], 0.34, 0.08, R.stripe, [1, 0, 0]); return; }
+  if (R.civil) { b.fine(() => b.tube([[1.18, y - side * 0.3, 8.2, 0.05], [0.96, y - side * 0.1, 4.8, 0.05]], seam, 5)); if (R.stripe) b.strap([[0.1, y + side * 1.12, 8.4], [0.15, y + side * 1.14, 6.6], [0.1, y + side * 0.9, 4.6]], 0.34, 0.08, R.stripe, [1, 0, 0]); return; }
   b.box(0.05, out, 5.25, 1.55, 0.36, 1.55, leg, 0.14); // cargo pocket
   b.fine(() => {
     b.box(0.05, out + side * 0.08, 6.55, 1.68, 0.34, 0.38, leg, 0.08); // its flap

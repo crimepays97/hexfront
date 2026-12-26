@@ -105,6 +105,7 @@ function patch(m, sh) {
  *  the shader patch travels with every copy, and whoever sets onBeforeCompile on a copy adds to the patch instead of replacing it. */
 class UnitPbrMaterial extends THREE.MeshPhysicalMaterial {
   constructor(p) { super(p); this.isHqPbr = true; }
+  clone() { const c = super.clone(); if (this._pbrMore) { c._pbrMore = this._pbrMore; c._pbrKey = this._pbrKey; } return c; } // the camouflage of a unit of level II or III stays on while it fades
 }
 Object.defineProperty(UnitPbrMaterial.prototype, 'onBeforeCompile', { configurable: true,
   get() { if (!this._pbrHook) { const m = this; this._pbrHook = (sh, r) => { patch(m, sh); if (m._pbrMore) m._pbrMore(sh, r); }; this._pbrHook.pbrHook = true; } return this._pbrHook; },
@@ -127,6 +128,7 @@ function copyOf(s, m) {
     c.name = m.name; c.userData = { pbr: m.uuid, pbrV: vc, pbrK: k, src: m.userData.src };
     const fl = s.ctx.following(), q = fl && fl.dbl && fl.dbl.find((x) => x[0] === m); // the original is drawn from both sides just now (cockpit view): the copy too, and both go back together
     if (q) { c.side = THREE.DoubleSide; fl.dbl.push([c, q[1]]); }
+    if (m.userData.camo) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } // the camouflage of level II and III (model-level-veh.js)
     s.recs.set(m.uuid, r = { orig: m, copy: c });
   }
   return r;

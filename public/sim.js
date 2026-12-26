@@ -47,11 +47,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bun: 60, bsv: 28, nar: 26, tgr: 28, hmr: 28, apc: 28, vol: 44, dar: 40, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, bag: 50, hes: 50, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bun: 60, bsv: 28, nar: 26, tgr: 28, hmr: 28, apc: 28, vol: 44, dar: 40, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, bag: 50, hes: 50, sol: 16, bik: 18, med: 34, rad: 34, spw: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { bsv: [74, 38], nar: [68, 34], med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], shm: [82, 54], bab: [63, 36], dar: [84, 40], vol: [118, 56], tgr: [64, 36], hmr: [62, 38], apc: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
+export const BODY = { bsv: [74, 38], nar: [68, 34], med: [89, 43], rad: [89, 43], spw: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], shm: [82, 54], bab: [63, 36], dar: [84, 40], vol: [118, 56], tgr: [64, 36], hmr: [62, 38], apc: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -100,7 +100,7 @@ export const UNITS = {
   bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
   apc: { fuel: 1.2, c: 480000, hp: 1000, d: 8.1, r: 900, s: 80, cd: 0.1083, half: 1, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
   shm: { kp: 1, fuel: 1, c: 470000, hp: 1200, d: 350, r: 950, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
-  hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 750, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
+  hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 900, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M; range 900 since Bene 26.12.2026): like the Cobra, a salvo of three rounds
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   // DARIA-2 (Tier III, Terra Firma, draft: only in the unit wiki and the duel simulator, docs/features/daria-2.md): four Tomahawks one after the other, each follows its target.
   // look: sees only 1200 itself; first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
@@ -122,6 +122,8 @@ export const UNITS = {
   med: { fuel: 0.4, c: 280000, hp: 450, d: 0, r: 700, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 720 },
   // Radar truck (special unit of AURORA): no weapon. Its radar (public/radar.js) reaches r; a beam sweeps round and whatever enemy it crosses shows up as a ping for the owner, fog or not (drawing only).
   rad: { fuel: 0.2, c: 180000, hp: 350, d: 0, r: 1400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, radar: 1, look: 720 },
+  // Spawn truck (Bene 26.12.2026, only in the new "Classic", every faction but Nunca Voltar): no weapon. It follows the army and can be set up as a second spawn point (spawn-truck.js). r: the distance an enemy must keep.
+  spw: { fuel: 0.4, c: 500000, hp: 400, pz: 5, d: 0, r: 900, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, back: 500, look: 720 }, // back: how far behind the army it drives
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -231,6 +233,7 @@ export const WEAPONS = {
   // The Rebels' sniper (tier I, Ben 17.12.2026): like the sniper, but a shot every 1.5 s for 50 damage (Ben 23.12.2026, before 60; 33 damage per second, `snp` 27); range and price are the AI's choice
   rsn: { c: 90000, make: 27000, d: 50, r: 1200, cd: 2, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   snk: { c: 110000, make: 33000, d: 170, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Krasny Vektor's Ochotnik: a little more damage than the sniper
+  fco: { c: 250000, make: 75000, d: 180, r: 1375, cd: 6, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // La Familia's Francotirador with a .50 rifle: like `snp`, but 180 damage every 6 s (Bene 26.12.2026)
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
   flame: { c: 40000, make: 33000, d: 5, r: 700, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.5 }, // burn: oil per second, only while he shoots
@@ -379,16 +382,18 @@ export const scrapOf = (hp) => Math.max(1, Math.round(hp / SCRAP.hp)); // 1 scra
 /** Vehicles that leave a wreck (60 s, scrap in it). */
 /** Vehicles whose hull keeps its way while only the gun on the roof turns, all round: [height, length] of the muzzle over the vehicle's centre. */
 export const TOPGUN = { tgr: [27, 17], apc: [27, 17], hmr: [30, 19] };
-export const REPAIRABLE = new Set(["bsv", "nar", "tgr", "hmr", "vol", "bab", "dar", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
+export const REPAIRABLE = new Set(["bsv", "nar", "tgr", "hmr", "vol", "bab", "dar", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "spw", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
 /** MG nest and anti-tank gun: damage per shot and range of the upgraded stages are set values, not factors (Bene 23.12.2026: stage 2; stage 3 raised by
  *  the same order so that it is never the weaker one). Health and rate of fire still follow FORT_LV. */
 export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075, cd: 0.1094 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
-const FORTY = new Map();
-function fortStats(d, lv, set) {
-  let m = FORTY.get(d); if (!m) FORTY.set(d, (m = new Map()));
+/** Only in the new Classic (its players carry `spot` in their research): the shell of the upgraded howitzer (Bene 26.12.2026; everywhere else 144 and 174 by FORT_LV). */
+export const FORT_STATS_ALT = { mor: { 2: { d: 200 }, 3: { d: 350 } } };
+const FORTY = new Map(), FORTY_ALT = new Map();
+function fortStats(d, lv, set, memo) {
+  let m = memo.get(d); if (!m) memo.set(d, (m = new Map()));
   let o = m.get(lv);
   if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd, ...set?.[lv] })); }
   return o;
@@ -425,7 +430,10 @@ function statsNow(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
   if (u.card === "rek") d = rekStats(d);
-  if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv, FORT_STATS[u.t]);
+  if (u.lv > 1 && FORT_KINDS.has(u.t)) {
+    const alt = b.research?.[own(u)]?.spot && FORT_STATS_ALT[u.t];
+    d = fortStats(d, u.lv, alt || FORT_STATS[u.t], alt ? FORTY_ALT : FORTY);
+  }
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[own(u)];
   if (!r) return d;
@@ -461,7 +469,7 @@ const RSTAT = {
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 /** For tools/wertquellen.mjs: the tables that change a unit's numbers (research, fortification level). */
-export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS });
+export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS, FORT_STATS_ALT });
 const PI = Math.PI;
 const TAU = 2 * PI;
 
@@ -2312,17 +2320,21 @@ function campIdle(b, u, camp, dt) {
 /** The ambulance and the radar truck (`support`): they drive to the middle of the own fighting ground units near them (all of them when none is near), a little behind it,
  *  and stand there. Never fight, never take the last line. */
 function supportStep(b, u, d, fast, dt) {
-  const dir = u.team === 0 ? 1 : -1;
+  const dir = u.team === 0 ? 1 : -1, spw = d.back;
+  if (u.stn) return; // the spawn truck is set up (spawn-truck.js): it stands
   let sx = 0, sy = 0, n = 0, ax = 0, ay = 0, an = 0;
   for (const f of b.units) {
     if (f === u || f.team !== u.team || f.dead || f.home || f.hp <= 0 || f.empty || f.cons > 0) continue;
     const fd = UNITS[f.t];
     if (fd.air || fd.bld || fd.immobile || fd.support || f.t === "bik") continue;
+    if (spw && ((dir > 0 ? f.x : b.w - f.x) < 800 || f.esc !== undefined || f.gar !== undefined || f.roof !== undefined || WEAPONS[f.w]?.boss)) continue; // the spawn truck follows who has marched out, not the boss, his guards or a garrison
     ax += f.x; ay += f.y; an++;
-    if (Math.abs(f.x - u.x) < 1300 && Math.abs(f.y - u.y) < 1300) { sx += f.x; sy += f.y; n++; }
+    if (!spw && Math.abs(f.x - u.x) < 1300 && Math.abs(f.y - u.y) < 1300) { sx += f.x; sy += f.y; n++; }
   }
   if (!an) return;
-  const rx = (n ? sx / n : ax / an) - dir * 110, ry = n ? sy / n : ay / an;
+  let rx = (n ? sx / n : ax / an) - dir * (spw ?? 110); // the spawn truck keeps well behind the fight
+  if (spw && (rx - b.w / 2 + dir * 100) * dir > 0) rx = b.w / 2 - dir * 100; // and on the own half
+  const ry = n ? sy / n : ay / an;
   // the goal follows the army slowly (a low-pass), so that it does not jump when single units come and go; and a stop has a wide gap before it drives again
   if (u.sgx === undefined) { u.sgx = rx; u.sgy = ry; } else { const k = Math.min(1, 0.5 * dt); u.sgx += (rx - u.sgx) * k; u.sgy += (ry - u.sgy) * k; }
   const gx = u.sgx, gy = u.sgy, dx = gx - u.x, dy = gy - u.y, l = len(dx, dy);
@@ -2639,7 +2651,7 @@ function moveNades(b, dt, ev) {
       ev.push({ k: "c4", x: s.x1, y: s.y1, team: s.team, T: C4.fuse });
       continue;
     }
-    ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast, fire: s.fire ? 1 : undefined }); // fire: the Molotov bottle (own impact sound)
+    ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast, fire: s.fire ? 1 : undefined, gl: s.fire ? undefined : 1 }); // fire: the Molotov bottle, gl: the Grenadier's grenade (own impact sounds)
     if (s.fire) { (b.fires ||= []).push({ x: s.x1, y: s.y1, r: s.blast, until: b.tick + FIRE.secs * 60, team: s.team, src: s.src, dps: FIRE.dps }); ev.push({ k: "molfire", x: s.x1, y: s.y1, r: s.blast, T: FIRE.secs }); }
     cityBlast(b, s.x1, s.y1, s.core, s.dm * 4, ev);
     for (const o of b.units) {

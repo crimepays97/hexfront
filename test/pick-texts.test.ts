@@ -3,7 +3,7 @@ import { researchOpen } from "../public/rt-cards.js";
 import { describe, expect, it } from "vitest"
 import { STYLE, ALT_ECO } from "../public/pick.js"
 // @ts-ignore
-import { createRt, baseIncome, extortPer } from "../public/rt.js"
+import { createRt, baseIncome, extortPer, oilSellOf } from "../public/rt.js"
 import { facMods, PLAYABLE_IDS } from "../public/factions.js"
 import { RECRUIT } from "../public/rt-cards.js"
 import { BOSS, EXT } from "../public/sim.js"
@@ -34,6 +34,10 @@ describe("texts of the faction choice", () => {
 })
 
 describe("the new Classic on the faction cards", () => {
+  it("names the oil price and the base income of Krasny Vektor", () => {
+    const b = createRt(3, { factions: ["krasny", "aegis"], probe: true, alt: true });
+    for (const l of ["de", "en"] as const) { const s = (ALT_ECO as any).krasny[l].join(" | "); expect(s).toContain(` ${baseIncome(b, 0)} $/s`); expect(s.replaceAll("\u00a0", " ")).toContain(`${n(oilSellOf("krasny", true) * 100, l)}${l === "de" ? " " : ""}%`); }
+  });
   it("names its own base income and extortion rate of La Familia", () => {
     const b = createRt(3, { factions: ["cartel", "aegis"], probe: true, alt: true });
     for (const l of ["de", "en"] as const) { const s = (ALT_ECO as any).cartel[l].join(" | "); expect(s).toContain(` ${baseIncome(b, 0)} $/s`); expect(s).toContain(` ${extortPer(b, 0)} $/s`); }

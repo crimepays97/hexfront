@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { WS, f2w } from './models3d.js';
 import { Q, UNITS, JAV } from './sim.js';
 import { planeZ, planeNear } from './plane-height.js';
+import { cityBlocked, houseTop } from './city.js';
+import { MAP } from './map-theme.js';
 import { REAL } from './real.js'; import { realFx } from './real-fx.js'; // real
 
 const S = Q * WS; // one model unit (as in models3d.js)
@@ -131,7 +133,7 @@ const X1 = new THREE.Vector3(1, 0, 0), XN = new THREE.Vector3(-1, 0, 0);
 // what each kind of weapon does when it fires (sizes in field units)
 const GUNS = {
   tgr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, hmr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, apc: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
-  btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, pkr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, plz: { fl: 80, lick: 135, smoke: 16, big: 1 }, rsn: { fl: 17, lick: 28, smoke: 1.2, case: 1, sp: 3164 },
+  btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, pkr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, plz: { fl: 80, lick: 135, smoke: 16, big: 1 }, fco: { fl: 28, lick: 50, smoke: 3.4, case: 1, ring: 1, sp: 3164 }, rsn: { fl: 17, lick: 28, smoke: 1.2, case: 1, sp: 3164 },
   ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, grb: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, gue: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, bos: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, nar: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, erp: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, smu: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, eli: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, sic: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, gur: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 }, snk: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
   gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, rpg: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
   mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 }, vos: { fl: 17, lick: 26, smoke: 0.7, case: 1 }, hal: { fl: 17, lick: 26, smoke: 0.7, case: 1 }, dhe: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 },
@@ -445,17 +447,35 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     JC.copy(JD).lerp(JA, 0.18); JC.y = Math.max(JD.y, JA.y) + 1400 * WS;
     return out.set(0, 0, 0).addScaledVector(JA, v * v * v).addScaledVector(JB, 3 * v * v * u).addScaledVector(JC, 3 * v * u * u).addScaledVector(JD, u * u * u);
   }
+  /** The Grenadier's grenade (Bene 26.12.2026): out of the muzzle and flat to the target, only a little drop. The simulation lets it fly over
+   *  houses, so with a house in between the launcher aims just as high as it takes to clear the roof. */
+  const NA = new THREE.Vector3(), ND = new THREE.Vector3(), FLAT = 0.1; // FLAT: how steep it leaves the barrel (rise per way)
+  function nadePath(o, st, k, out) {
+    const v = 1 - k;
+    ND.copy(f2w(o.x1, o.y1, 0));
+    if (st.by === undefined) {
+      st.by = st.mz.y + (FLAT / 2) * Math.hypot(ND.x - st.mz.x, ND.z - st.mz.z);
+      for (const c of cityBlocked(api.city || [], o.x0, o.y0, o.x1, o.y1) ? api.city : []) {
+        if (c.dead || c.low) continue;
+        for (let q = 0.06; q < 0.95; q += 0.04) {
+          if (Math.abs(o.x0 + (o.x1 - o.x0) * q - c.x) > c.hw || Math.abs(o.y0 + (o.y1 - o.y0) * q - c.y) > c.hh) continue;
+          st.by = Math.max(st.by, Math.min(500 * WS, (f2w(c.x, c.y, houseTop(c) * MAP.lift + 12).y - (1 - q) ** 2 * st.mz.y - q * q * ND.y) / (2 * q * (1 - q))));
+        }
+      }
+    }
+    return out.set(st.mz.x * v + ND.x * k, v * v * st.mz.y + 2 * v * k * st.by + k * k * ND.y, st.mz.z * v + ND.z * k);
+  }
   /** Draws grenades and Javelin missiles (not the Stinger's, which keeps its own picture); false with ?fxold=1. */
   function lobbed(nades, missiles, dt) {
     if (OFF) return false;
     if (PERF.on) { lob.clear(); return true; } // performance mode (Bene 18.12.2026): no grenades and missiles in flight
     const seen = new Set();
-    for (const o of nades) { // a grenade: a small dark body that tumbles through a flat lob, a thin grey thread behind it
+    for (const o of nades) { // a grenade: a small dark body with a thin grey thread behind it; the Molotov bottle and the C4 are thrown by hand and keep the high lob
       seen.add(o);
       const k = Math.min(1, o.t / o.T), h = 14 + 0.22 * Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * 4 * k * (1 - k) - 14 * k;
       const sim = f2w(o.x0 + (o.x1 - o.x0) * k, o.y0 + (o.y1 - o.y0) * k, h);
-      let st = lob.get(o); if (!st) { st = { off: startOff(o, sim, 80), last: null, smoke: 0, spin: rnd() * 6 }; lob.set(o, st); }
-      _p.copy(sim).addScaledVector(st.off, (1 - k) * (1 - k));
+      let st = lob.get(o); if (!st) { const mz = !o.fire && o.c4 === undefined && k < 0.5 ? muzzleOf(o) : null; st = { mz: mz && mz.p.distanceTo(sim) < 90 * WS ? mz.p : null, off: startOff(o, sim, 80), last: null, smoke: 0, spin: rnd() * 6 }; lob.set(o, st); }
+      if (st.mz) nadePath(o, st, k, _p); else _p.copy(sim).addScaledVector(st.off, (1 - k) * (1 - k));
       const moved = st.last ? _p.distanceTo(st.last) / WS : 0; (st.last ||= new THREE.Vector3()).copy(_p);
       SOL.put(CELL.chunk, _p.x, _p.y, _p.z, 12 * WS, st.spin + o.t * 14, 0.16, 0.2, 0.1, 1);
       SOL.put(CELL.soft, _p.x, _p.y + 1.8 * WS, _p.z, 3.2 * WS, 0, 0.75, 0.78, 0.6, 0.7); // a glint on top

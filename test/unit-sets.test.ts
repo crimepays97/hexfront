@@ -1,25 +1,25 @@
 // Every unit card belongs to exactly one faction (Ben 17.12.2026); the two snipers differ: Terra Firma's has more range, Krasny Vektor's Ochotnik more damage.
 import { describe, expect, it } from "vitest";
 import { createRt, rtApply, rtAdvance, RT } from "../public/rt.js";
-import { UNIT_CARDS, UNIT_FACTION, unitOpen, TIER, cardPrice } from "../public/rt-cards.js";
+import { cardIn, UNIT_CARDS, UNIT_FACTION, unitOpen, TIER, cardPrice } from "../public/rt-cards.js";
 import { botPlan } from "../public/rt-bot.js";
 import { WEAPONS } from "../public/sim.js";
 import { FACTION_IDS } from "../public/factions.js";
 
 const SETS: Record<string, string[]> = {
-  cartel: ["uzi", "bik", "smu", "erp", "nar", "sic", "bos", "apc", "shm", "hal"],
+  cartel: ["uzi", "bik", "smu", "erp", "nar", "sic", "fco", "bos", "apc", "shm", "hal", "spw"],
   freedom: ["rsn", "pkr", "plz", "tec", "gue", "gur", "grb", "mol", "rkt", "dhe"],
-  krasny: ["flame", "rek", "snk", "lob", "btr", "bab", "zar", "rpg", "vol", "tgr", "eli", "vos"],
-  aegis: ["ak", "gl", "snp", "med", "jav", "hmr", "mini", "kol", "dro", "mas", "bmb", "dar"],
+  krasny: ["flame", "rek", "snk", "lob", "btr", "bab", "zar", "rpg", "vol", "tgr", "eli", "vos", "spw"],
+  aegis: ["ak", "gl", "snp", "med", "jav", "hmr", "mini", "kol", "dro", "mas", "bmb", "dar", "spw"],
   aurora: ["rad"],
 };
 describe("unit sets per faction", () => {
   it("assigns every unit card to exactly one faction, as agreed", () => {
     for (const k of UNIT_CARDS) expect(FACTION_IDS).toContain(UNIT_FACTION[k]);
-    for (const f of FACTION_IDS) expect(UNIT_CARDS.filter((k) => UNIT_FACTION[k] === f).sort()).toEqual([...SETS[f]].sort());
+    for (const f of FACTION_IDS) expect(UNIT_CARDS.filter((k) => cardIn(k, f)).sort()).toEqual([...SETS[f]].sort());
   });
   it("opens a card only to its faction; without a faction the old open set stays", () => {
-    for (const k of UNIT_CARDS) for (const f of FACTION_IDS) expect(unitOpen(k, f)).toBe(UNIT_FACTION[k] === f);
+    for (const k of UNIT_CARDS) for (const f of FACTION_IDS) expect(unitOpen(k, f)).toBe(cardIn(k, f));
     for (const k of ["ak", "kol", "tec", "snp", "flame", "uzi"]) expect(unitOpen(k, null)).toBe(true);
     for (const k of ["bik", "rek", "rsn", "med", "lob", "rad", "snk", "gue", "gur", "grb", "mol", "rkt", "btr", "bab"]) expect(unitOpen(k, null)).toBe(false);
   });

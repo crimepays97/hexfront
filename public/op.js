@@ -13,7 +13,7 @@ import { operationMap, keySpots, startOf, GOALS, groundCost } from './op-map.js'
 export const OP = { secs: [150, 150, 150, 150, 240], plan: [90, 45, 45, 45, 60], budget: [2000000, 2400000, 2800000, 3200000, 6000000], reserve: 1200000, wave: 30, win: 90, cap: 80, tier: [2, 3, 3, 4, 4], squads: 3, turns: 1, strikes: 1 };
 export const LAST = OP.secs.length - 1;
 /** Not in this mode: they live from money, houses, tunnels or an airfield. */
-const NOT = new Set(['smu', 'erp', 'bos', 'grb', 'bmb', 'rad']);
+const NOT = new Set(['smu', 'erp', 'bos', 'grb', 'bmb', 'rad', 'spw']);
 export const opCards = (fac) => WIKI_CARDS.filter((k) => unitOpen(k, fac) && !NOT.has(k));
 /** Is a card on sale in this round? Free units (GIFTS) do not ask. */
 export const onSale = (k, round) => (TIER[k] ?? 1) <= OP.tier[round];

@@ -84,7 +84,7 @@ function forkDetail(p) {
 }
 
 /** Builds the biker into group g. Returns { pose } and the parts the pose moves (see poseBiker). */
-export function buildBiker({ g, mat, S, sh }) {
+export function buildBiker({ g, mat, S, sh, rank = '' }) {
   const h = collector(S);
   const W = 1.0;
   // ---- frame: round tubes ----
@@ -214,7 +214,7 @@ export function buildBiker({ g, mat, S, sh }) {
   g.add(man); man.userData.crew = true; // a wreck has no rider (buildWreck)
   const rel = (p) => [p[0] - SEAT, p[1], p[2] - 0.45];
   const gripL = [HEAD[0] - 0.6, -4.4, HEAD[1] + 1.95], gripR = [HEAD[0] - 0.6, 4.4, HEAD[1] + 1.95];
-  const d = buildSoldier({ g: man, mat, S, sh, armed: false, weapon: 'uzi', grip: [rel(gripR), rel(gripL)] });
+  const d = buildSoldier({ g: man, mat, S, sh, armed: false, weapon: 'uzi' + rank, grip: [rel(gripR), rel(gripL)] });
   d.lod = false;
   // seated: thighs forward and down to the footboards, knees bent, feet flat on the boards
   d.legs.forEach((l) => { l.hip.rotation.z = 1.05; l.knee.rotation.z = -1.25; l.foot.rotation.z = 0.2; l.hip.rotation.y = -0.2 * l.side; });

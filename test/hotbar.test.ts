@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules without declarations
-import { UNIT_CARDS, FORT_CARDS, UNIT_FACTION, cardPrice, cardName } from "../public/rt-cards.js";
+import { ALT_CARDS, UNIT_CARDS, FORT_CARDS, UNIT_FACTION, cardPrice, cardName } from "../public/rt-cards.js";
 // @ts-ignore
 import { hotbar, hotbarClick } from "../public/hotbar.js";
 // @ts-ignore
@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "rpg", "gl", "snp", "snk", "rsn", "gue", "gur", "grb", "mol", "rkt", "tec", "smu", "erp", "tgr", "nar", "sic", "eli", "bos", "jav", "hmr", "bik", "rek", "med", "rad", "btr", "pkr", "dhe", "mini", "apc", "shm", "kol", "zar", "plz", "bab", "hal", "dro", "dar", "vos", "mas", "lob", "vol", "bmb"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "rpg", "gl", "snp", "snk", "rsn", "gue", "gur", "grb", "mol", "rkt", "tec", "smu", "erp", "tgr", "nar", "sic", "eli", "fco", "bos", "jav", "hmr", "bik", "rek", "med", "rad", "spw", "btr", "pkr", "dhe", "mini", "apc", "shm", "kol", "zar", "plz", "bab", "hal", "dro", "dar", "vos", "mas", "lob", "vol", "bmb"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire", "tun", "tex"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
@@ -54,7 +54,7 @@ describe("rt-cards", () => {
 describe("hotbar", () => {
   it("renders every card with texts in both languages", () => {
     for (const lang of ["de", "en"]) {
-      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: UNIT_FACTION[k] })); if (k === "bos") { expect(h).not.toContain(`data-card="bos"`); continue; } /* the Cartel boss is no card (Bene 21.12.2026) */ expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
+      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: UNIT_FACTION[k], ...(ALT_CARDS.has(k) ? { squad: { field: 0, cap: 80 } } : {}) })); if (k === "bos") { expect(h).not.toContain(`data-card="bos"`); continue; } /* the Cartel boss is no card (Bene 21.12.2026) */ expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
     }
     expect(hotbar(ctx())).toContain("530.000");
   });

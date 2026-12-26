@@ -32,7 +32,7 @@ function wing(h, x, s, col) {
 }
 
 /** Builds the technical into group g. Returns the moving parts { tec: { tg, gun }, wheels, steer }. */
-export function buildTechnical({ g, mat, S, sh }) {
+export function buildTechnical({ g, mat, S, sh, rank = '' }) {
   const wheels = [], steer = [];
   const h = collector(S);
   // chassis and the bed with its walls, ribbed floor and tailgate
@@ -173,7 +173,7 @@ export function buildTechnical({ g, mat, S, sh }) {
   const man = new THREE.Group();
   man.position.set(-6.4 * S, 7.4 * S, 0);
   tg.add(man); man.userData.crew = true; // a wreck has no crew (buildWreck)
-  const d = buildSoldier({ g: man, mat, S, sh, armed: false, weapon: 'gue', grip: [[2.6, 1.3, 10.6], [2.6, -1.3, 10.6]] });
+  const d = buildSoldier({ g: man, mat, S, sh, armed: false, weapon: 'gue' + rank, grip: [[2.6, 1.3, 10.6], [2.6, -1.3, 10.6]] });
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
   return { tec: { tg, gun, aim: null, lt: 0 }, wheels, steer, crew: [d] };
 }

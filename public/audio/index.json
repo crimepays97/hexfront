@@ -1,6 +1,22 @@
 {
  "files": [
   {
+   "file": "ak-shot.mp3",
+   "bytes": 36909,
+   "seconds": null,
+   "usedBy": [
+    "ak-sfx.js"
+   ]
+  },
+  {
+   "file": "ak3-shot.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "ak-sfx.js"
+   ]
+  },
+  {
    "file": "apc-loop.wav",
    "bytes": 197024,
    "seconds": 2.23,
@@ -52,6 +68,14 @@
    "file": "btr-loop.wav",
    "bytes": 232304,
    "seconds": 2.63,
+   "usedBy": [
+    "autogun-sfx.js"
+   ]
+  },
+  {
+   "file": "btr3-loop.wav",
+   "bytes": 285224,
+   "seconds": 3.23,
    "usedBy": [
     "autogun-sfx.js"
    ]
@@ -114,8 +138,8 @@
   },
   {
    "file": "eli-burst.wav",
-   "bytes": 71486,
-   "seconds": 0.81,
+   "bytes": 65840,
+   "seconds": 0.75,
    "usedBy": [
     "autogun-sfx.js"
    ]
@@ -126,6 +150,14 @@
    "seconds": null,
    "usedBy": [
     "fal-sfx.js"
+   ]
+  },
+  {
+   "file": "fco-shot.mp3",
+   "bytes": 192306,
+   "seconds": null,
+   "usedBy": [
+    "fco-sfx.js"
    ]
   },
   {
@@ -158,6 +190,38 @@
    "seconds": null,
    "usedBy": [
     "music.js"
+   ]
+  },
+  {
+   "file": "gl-hit1.mp3",
+   "bytes": 138972,
+   "seconds": null,
+   "usedBy": [
+    "grenadier-sfx.js"
+   ]
+  },
+  {
+   "file": "gl-hit2.mp3",
+   "bytes": 121208,
+   "seconds": null,
+   "usedBy": [
+    "grenadier-sfx.js"
+   ]
+  },
+  {
+   "file": "gl-hit3.mp3",
+   "bytes": 123298,
+   "seconds": null,
+   "usedBy": [
+    "grenadier-sfx.js"
+   ]
+  },
+  {
+   "file": "gl-shot.mp3",
+   "bytes": 31347,
+   "seconds": null,
+   "usedBy": [
+    "grenadier-sfx.js"
    ]
   },
   {
@@ -270,14 +334,6 @@
    "seconds": null,
    "usedBy": [
     "music.js"
-   ]
-  },
-  {
-   "file": "m16-shots.m4a",
-   "bytes": 63146,
-   "seconds": null,
-   "usedBy": [
-    "m16-sfx.js"
    ]
   },
   {

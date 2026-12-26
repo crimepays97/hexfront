@@ -6,6 +6,7 @@
 // body, neck with head and mane, tail, and two parts (upper and lower) for each of the four legs.
 import { pivotGroup } from './model-tank.js';
 import { tfMesh, pattern } from './model-tf.js';
+import { levelHorse } from './model-level.js';
 
 const COAT = pattern('blotch', '#6e4427', '#6a4125', '#73482a', '#653e23'); // a bay coat, a little uneven
 const RUG = pattern('check', '#8a4638', '#c2a578', '#3f5a52', '#5e2f27'); // the woven blanket
@@ -140,11 +141,11 @@ function legLower(b, hind, y) {
 }
 
 /** Builds the horse into the group `parent` (the rig of the soldier). Returns the parts for poseHorse. */
-export function buildHorse({ parent, mat, S }) {
+export function buildHorse({ parent, mat, S, lv = 1, sh }) { // lv: the rider's level, his horse wears armour too
   const root = pivotGroup(parent, [0, 0, SEAT_Z], [0, 0, SEAT_Z], S); // everything bobs and pitches about the saddle
   const R = root.I;
   const part = (pivot, host = R) => pivotGroup(host, pivot, pivot, S);
-  const skin = (host, name, draw) => tfMesh(host, mat, S, `horse|${name}`, draw);
+  const skin = (host, name, draw) => tfMesh(host, mat, S, `horse|${name}${lv > 1 ? `~${lv}|${sh.C}` : ''}`, lv > 1 ? levelHorse(lv, name, draw, sh) : draw);
   skin(R, 'barrel', barrel);
   const neck = part([4.2, 0, 15.4]); skin(neck.I, 'neck', neckHead);
   const tail = part([-12.0, 0, 14.3]); skin(tail.I, 'tail', tailHair);

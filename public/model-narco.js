@@ -166,7 +166,7 @@ function drawDetail(p) {
 }
 
 /** Builds the pickup into group g. */
-export function buildNarco({ g, mat, S, sh }) {
+export function buildNarco({ g, mat, S, sh, rank = '' }) {
   S *= 0.95; // smaller (Bene 18.12.2026; was 1.1)
   const both = [-1, 1];
   solid(g, mat, S, 0, 'nar-body', sh, (p) => drawBody(p, sh));
@@ -213,14 +213,14 @@ export function buildNarco({ g, mat, S, sh }) {
     const gr = new THREE.Group();
     gr.position.set(0, -HIP * S, 0);
     L.add(gr);
-    const d = buildSoldier({ g: gr, mat, S, sh, armed: true, weapon: 'uzi' });
+    const d = buildSoldier({ g: gr, mat, S, sh, armed: true, weapon: 'uzi' + rank });
     d.lod = false;
     poseSoldier(d, 0, 0, 0, 0, 0.3 + i, 0.5 + i, false);
     gr.rotation.y = -rest;
     const gr2 = new THREE.Group(); // the same seat with a Sicario (research 'killer', u.sk): one of the two shows
     gr2.position.set(0, -HIP * S, 0); gr2.visible = false;
     L.add(gr2);
-    const d2 = buildSoldier({ g: gr2, mat, S, sh, armed: true, weapon: 'sic' });
+    const d2 = buildSoldier({ g: gr2, mat, S, sh, armed: true, weapon: 'sic' + rank });
     d2.lod = false;
     poseSoldier(d2, 0, 0, 0, 0, 0.3 + i, 0.5 + i, false);
     gr2.rotation.y = -rest;

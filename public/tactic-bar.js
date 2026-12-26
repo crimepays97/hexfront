@@ -52,6 +52,7 @@ export function rectSelect(units, rect, proj, team, mid = () => 40) {
   for (const u of units) {
     if ((u.own ?? u.team) !== team || u.dead || u.home || u.ghost || u.t === 'wire' || u.cons > 0) continue;
     const p = proj(u.x, u.y, mid(u));
+    if (p[2] !== undefined && !(p[2] > -1 && p[2] < 1)) continue; // behind the camera: mirrored pixels
     if (p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) out.push(u.id);
   }
   return out;

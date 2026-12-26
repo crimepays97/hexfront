@@ -20,7 +20,7 @@ const GLASS = '#14181c', SHIRT = '#cfc9b6', JEANS = '#3b4048', BOOT = '#1c1a18',
 const SAND = '#a99a6a', OLV = '#5b6146', BRN = '#6b4a2a', CAN = '#8a2f22';
 
 /** Builds the helicopter into group g. Returns { rg, tr, gun, spin } and pose(u, t, m). */
-export function buildDiyHeli({ g, mat, S, sh }) {
+export function buildDiyHeli({ g, mat, S, sh, rank = '' }) {
   const A = sh.C, D = sh.D, K = PAL.BLACK, M = PAL.STEEL, G = PAL.GUN, RU = PAL.RUST;
   const P = parts(S);
   const tube = (a, b, r = 0.42, col = M) => P.tube(a, b, r, r, col, 6);
@@ -146,7 +146,7 @@ export function buildDiyHeli({ g, mat, S, sh }) {
     for (const s of [-1, 1]) q.tube([-1.2, s * 1.9, 5.0], [-1.2, s * 1.9, 13.2], 0.3, 0.3, M, 8);
   });
   const man = new THREE.Group(); man.position.set(0.8 * S, (Z - 1) * S, 0); pg.add(man);
-  const d = buildSoldier({ g: man, mat, S, sh, armed: false, weapon: 'pil', grip: [[4.4, 0.4, 12.0], [1.1, -3.2, 10.6]] });
+  const d = buildSoldier({ g: man, mat, S, sh, armed: false, weapon: 'pil' + rank, grip: [[4.4, 0.4, 12.0], [1.1, -3.2, 10.6]] });
   for (const l of d.legs) { l.hip.rotation.set(0, 0, 1.8); l.knee.rotation.z = -1.05; l.foot.rotation.set(0, 0, -0.75); } // sitting, feet on the plate
   q.flush(pg, mat);
 

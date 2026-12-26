@@ -4,7 +4,7 @@
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
 import { uiIcon } from './ui-icons.js';
-import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, unitOpen, needsJunta, cardName, cardPrice, chipPrice, unitPrice, buildDiscount, unitChips, unitScrap } from './rt-cards.js';
+import { ALT_CARDS, UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, unitOpen, needsJunta, cardName, cardPrice, chipPrice, unitPrice, buildDiscount, unitChips, unitScrap } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -62,7 +62,7 @@ export function hotbar(ctx) {
     const why = !ctx.live ? t.off : gate ? t.junta : noField ? t.field : noRoom ? (ctx.squad ? t.sqFull : t.full) : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${ctx.squad ? t.sqTip : t.tip}`;
     return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${HEAL_UNITS.has(key) ? ' hb-healer' : ''}${TOOL_UNITS.has(key) ? ' hb-utility' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `${sceneArt(key)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
-      `<span class="hb-price">${priceK(price, lang)}</span>` +
+      `<span class="hb-price">${priceK(price, lang)}</span>` + levelBar(ctx, key, lang) +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
       (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${uiIcon('chip', 12)}${cp}</i>` : '') +
@@ -70,7 +70,7 @@ export function hotbar(ctx) {
       (MONEY_UNITS.has(key) ? usdMark : '') + (HEAL_UNITS.has(key) ? healMark : '') + (TOOL_UNITS.has(key) ? toolMark : '') + (n > 0 ? `<b class="hb-count">${n}</b>` : '') + nowBadge(ctx, key) + `</button>`;
   };
   const cards = [1, 2, 3, 4].map((tier) => {
-    const keys = UNIT_CARDS.filter((k) => k !== 'bos' /* the Cartel boss is no card (Bene 21.12.2026) */ && TIER[k] === tier && unitOpen(k, ctx.faction) && !(k === 'uzi' && !ctx.faction && ctx.noHood));
+    const keys = UNIT_CARDS.filter((k) => k !== 'bos' /* the Cartel boss is no card (Bene 21.12.2026) */ && TIER[k] === tier && unitOpen(k, ctx.faction) && (ctx.squad || !ALT_CARDS.has(k)) && !(k === 'uzi' && !ctx.faction && ctx.noHood));
     const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${ROMAN[tier]}`;
     return `<div class="hb-tier hb-open"><div class="hb-tb" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
@@ -78,6 +78,15 @@ export function hotbar(ctx) {
   }).join('');
   const head = ctx.squad ? `<div class="hb-tick hb-fort${ctx.squad.field >= ctx.squad.cap ? ' hb-full' : ''}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${ctx.squad.field}/${ctx.squad.cap}</b></div>` : max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${ctx.once && ctx.now ? `${ctx.now.places}/${ctx.now.max}` : `${total}/${max}`}</b></div>` : '';
   return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
+}
+
+/** The XP of the unit type run through its card (Bene 26.12.2026); a full bar becomes the button that buys the next level (type-levels.js). */
+function levelBar(ctx, key, lang) {
+  const i = ctx.level?.(key); if (!i) return '';
+  const p = i.next === null ? 100 : Math.min(100, Math.floor((100 * i.xp) / i.next)), to = i.lv + 1 > 2 ? '★' : 'II', can = ctx.live && (Number(ctx.money) || 0) >= i.cost;
+  const title = i.next === null ? (lang === 'de' ? 'Höchste Stufe' : 'Highest level') : i.ready ? `${lang === 'de' ? 'Aufwerten auf' : 'Upgrade to'} ${to}: ${num(i.cost, lang)} $` : `XP ${num(i.xp, lang)} / ${num(i.next, lang)}`;
+  return (i.lv > 1 ? `<i class="hb-lv">${i.lv > 2 ? '★' : 'II'}</i>` : '') + `<i class="hb-xp${i.next === null ? ' hb-xpmax' : i.ready ? ' hb-xpfull' : ''}" title="${esc(title)}"><i style="width:${p}%"></i></i>` +
+    (i.ready ? `<span class="hb-lvup${can ? '' : ' hb-lvpoor'}" role="button" data-lvup="${key}" title="${esc(title)}" aria-label="${esc(title)}"><b>▲ ${to}</b><small>${priceK(i.cost, lang)}</small></span>` : '');
 }
 
 /** Click on a card. right = contextmenu. Returns { type:'queue', key, d } or null. */

@@ -8,6 +8,10 @@ const T = {
 };
 /** Where the new "Classic" (room with `alt`) counts differently: these economy lines replace the ones above (test/pick-texts.test.ts). */
 export const ALT_ECO = {
+  krasny: {
+    de: ['Ölverkaufspreis: 1.000 %, Grundeinkommen 500 $/s', 'Arbeiter steigern Ölproduktion', 'Exklusiv: Bohrturm Lvl. 7', 'Gazprom-Aktien: Einkommen je Bohrturmstufe'],
+    en: ['Oil selling price: 1,000%, base income 500 $/s', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Gazprom shares: income per oil tower level'],
+  },
   cartel: {
     de: ['Keine Arbeiter, Grundeinkommen 500 $/s', 'Erpresser kassieren 100 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +20 % Einkommen', 'Exklusiv: Drogenlabor'],
     en: ['No workers, base income 500 $/s', 'Extortioners collect 100 $/s in held houses', 'Cartel boss in a house: +20% income', 'Exclusive: drug lab'],

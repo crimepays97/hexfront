@@ -25,7 +25,7 @@ const MZ = { peak: 0.02, dist: 0.45, tau: 0.025, life: 0.09, color: 0xff9a50 };
 // a flash close to the camera (follow camera: a blast a metre away) must not burn the whole picture out: from 4.5 world units on it is as before, at 0.8 and closer it is 8 %
 const NEAR = { from: 0.8, to: 4.5, min: 0.08 };
 const nearGain = (d) => { const t = Math.min(1, Math.max(0, (d - NEAR.from) / (NEAR.to - NEAR.from))); return NEAR.min + (1 - NEAR.min) * t * t * (3 - 2 * t); };
-const MZ_SCALE = { grb: 0.7, bos: 0.6, gue: 0.8, ak: 1, rsn: 1.2, tec: 1.2, mg: 1.5, mgx: 1.5, dro: 1.2, vos: 1.4, mini: 1.8, tgr: 1.8, hmr: 1.8, apc: 1.8, btr: 1.8, pkr: 1.8 }; // graded by weapon (shot-fx.js GUNS), unknown = 1
+const MZ_SCALE = { grb: 0.7, bos: 0.6, gue: 0.8, ak: 1, rsn: 1.2, fco: 1.7, tec: 1.2, mg: 1.5, mgx: 1.5, dro: 1.2, vos: 1.4, mini: 1.8, tgr: 1.8, hmr: 1.8, apc: 1.8, btr: 1.8, pkr: 1.8 }; // graded by weapon (shot-fx.js GUNS), unknown = 1
 const NO_MZ = new Set(['kol', 'zar', 'shm', 'mas', 'plz', 'mor', 'jav', 'rkt', 'rpg', 'pzf', 'pak', 'flame', 'mol']); // big guns and tubes: their own flash light / backblast
 const GLOW_COLOR = 0xff8a3c;
 const hash = (n) => { let h = (n ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };

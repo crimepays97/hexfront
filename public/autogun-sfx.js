@@ -2,12 +2,13 @@
 // are loops, [intro][loop][tail], that run as long as fire events of that kind arrive. Fire events come only in steps of a tick and of a drawn frame, so
 // one sound per event stumbles; in a loop every shot sits exactly on the grid `period` = the unit's cooldown (V621: built from the cleanest shots of each
 // recording), and the loop is left just before the next shot would fall, then the ring-out (tail) plays.
-// The bursts (Sicario, Elite soldier): four short shots, then the last shot of the recorded burst with its whole ring, played for the last round of a burst.
-const KITS = { sic: { file: '/audio/sic-burst.wav', n: 4, slot: 0.09, tail: 0.45 }, eli: { file: '/audio/eli-burst.wav', n: 4, slot: 0.09, tail: 0.45 } };
+// The Elite soldier's burst is one piece (Bene 26.12.2026): four shots exactly 0.1 s apart, each ringing on under the next; a burst of three starts at the second.
+// The Sicario's burst: four short shots, then the last shot of the recorded burst with its whole ring, played for the last round of a burst.
+const KITS = { sic: { file: '/audio/sic-burst.wav', n: 4, slot: 0.09, tail: 0.45 }, eli: { file: '/audio/eli-burst.wav', n: 4, slot: 0.1 } };
 const gunLoop = (file, period, tail = 0.5) => ({ file, intro: 0, loop: 16 * period, tail, period, hold: period + 0.09 });
 // uzi: the Hoodlum and the men on the Narco-Pickup (Bene 23.12.2026, his new recording); three groups of them are heard at once
 // mg1, mg3: the bought MG nest on level 1 and 3 (Bene 23.12.2026, his recordings)
-const LOOPS = { mg1: { ...gunLoop('/audio/mg1-loop.wav', 0.125), max: 3 }, mg3: { ...gunLoop('/audio/mg3-loop.wav', 0.1094), max: 3 }, uzi: { ...gunLoop('/audio/uzi-loop.wav', 0.065, 0.55), max: 3 }, apc: gunLoop('/audio/apc-loop.wav', 6.5 / 60), tec: gunLoop('/audio/tec-loop.wav', 5.5 / 60), btr: gunLoop('/audio/btr-loop.wav', 8 / 60), vosmg: gunLoop('/audio/vos-loop.wav', 0.1),
+const LOOPS = { mg1: { ...gunLoop('/audio/mg1-loop.wav', 0.125), max: 3 }, mg3: { ...gunLoop('/audio/mg3-loop.wav', 0.1094), max: 3 }, uzi: { ...gunLoop('/audio/uzi-loop.wav', 0.065, 0.55), max: 3 }, apc: gunLoop('/audio/apc-loop.wav', 6.5 / 60), tec: gunLoop('/audio/tec-loop.wav', 5.5 / 60), btr: gunLoop('/audio/btr-loop.wav', 8 / 60), btr3: gunLoop('/audio/btr3-loop.wav', 8 / 60, 1.1) /* level III only (Bene 26.12.2026) */, vosmg: gunLoop('/audio/vos-loop.wav', 0.1),
   hmr: gunLoop('/audio/humr-loop.wav', 0.125), tgr: gunLoop('/audio/tigr-loop.wav', 7 / 60, 0.16), dhe: { file: '/audio/dhe-loop.wav', intro: 0, loop: 2.39084, tail: 0.7, hold: 0.14 },
   flob: { file: '/audio/flame-lob.wav', intro: 0.45, loop: 3.8, tail: 1, hold: 0.28 }, fsco: { file: '/audio/flame-sco.wav', intro: 0.45, loop: 4.4, tail: 0.95, hold: 0.28 } };
 const VOICE_R = 400, MAX = 2; // voices per kind
@@ -42,6 +43,20 @@ export function gunShot(ac, dest, t, gain, key, end) {
   s.buffer = buf; s.playbackRate.value = 0.98 + Math.random() * 0.04; g.gain.value = gain * (0.9 + Math.random() * 0.2);
   s.connect(g); g.connect(dest);
   if (K.tail && end) s.start(t, K.n * K.slot, K.tail); else s.start(t, Math.floor(Math.random() * K.n) * K.slot, K.slot);
+  return true;
+}
+
+const BURST = new Map(); // shooter -> until when his burst is still firing
+/** A whole burst as one sound: called for every round, it starts with the first one it hears (`left` = rounds from this one on) and ignores the rest. At most six at once. */
+export function burstFire(ac, dest, t, gain, key, left = 3, id = null) {
+  const K = KITS[key], buf = load(ac, K.file);
+  if (!buf) return false;
+  for (const [k, end] of BURST) if (end <= t) BURST.delete(k);
+  if (BURST.has(id) || BURST.size >= 6) return true;
+  const n = Math.max(1, Math.min(K.n, left)), s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = buf; s.playbackRate.value = 0.98 + Math.random() * 0.04; g.gain.value = gain * (0.9 + Math.random() * 0.2);
+  s.connect(g); g.connect(dest); s.start(t, (K.n - n) * K.slot);
+  if (id !== null) BURST.set(id, t + n * K.slot - 0.03);
   return true;
 }
 

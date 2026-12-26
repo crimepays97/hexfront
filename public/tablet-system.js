@@ -2,8 +2,8 @@
 // Sprache (kleines Menue DE/EN), Optionen (Lautstaerke, Grafik), Ton (#sn). #find und #inv bleiben unsichtbar im DOM: game.js haengt die Handler daran (die Lobby-Karte "Kopieren" klickt #inv), sie stehen nicht mehr in der Leiste.
 // Die Handler haengt game.js an die Ids; hier steht nur das DOM und die kurzen Beschriftungen (mit Tooltip).
 const T = {
-  de: { tabGfx: 'Grafik', tabSnd: 'Sound', tabKeys: 'Tastenbelegung', tabPlay: 'Gameplay', level: 'Grafik-Stufe', blood: 'Blut anzeigen', help: 'Hilfe', close: 'Schließen', opt: 'Optionen', music: 'Musik', fx: 'Effekte', res: 'Auflösung', shadows: 'Schatten', day: 'Tag und Nacht', cUi: 'UI-Farbe', cOwn: 'Eigene Farbe', cEnemy: 'Gegnerfarbe', cBright: 'Helligkeit', cReset: 'Zurücksetzen', cFix: 'Immer als Gegnerfarbe verwenden', lang: 'Sprache', sn: 'Ton', on: 'an', off: 'aus' },
-  en: { tabGfx: 'Graphics', tabSnd: 'Sound', tabKeys: 'Key bindings', tabPlay: 'Gameplay', level: 'Graphics level', blood: 'Show blood', help: 'Help', close: 'Close', opt: 'Options', music: 'Music', fx: 'Effects', res: 'Resolution', shadows: 'Shadows', day: 'Day and night', cUi: 'UI colour', cOwn: 'Own colour', cEnemy: 'Enemy colour', cBright: 'Brightness', cReset: 'Reset', cFix: 'Always use as enemy colour', lang: 'Language', sn: 'Sound', on: 'on', off: 'off' },
+  de: { tabGfx: 'Grafik', tabSnd: 'Sound', tabKeys: 'Tastenbelegung', tabPlay: 'Gameplay', level: 'Grafik-Stufe', blood: 'Blut anzeigen', help: 'Hilfe', close: 'Schließen', opt: 'Optionen', music: 'Musik', fx: 'Effekte', res: 'Auflösung', shadows: 'Schatten', dof: 'Tiefenschärfe', day: 'Tag und Nacht', cUi: 'UI-Farbe', cOwn: 'Eigene Farbe', cEnemy: 'Gegnerfarbe', cBright: 'Helligkeit', cReset: 'Zurücksetzen', cFix: 'Immer als Gegnerfarbe verwenden', lang: 'Sprache', sn: 'Ton', on: 'an', off: 'aus' },
+  en: { tabGfx: 'Graphics', tabSnd: 'Sound', tabKeys: 'Key bindings', tabPlay: 'Gameplay', level: 'Graphics level', blood: 'Show blood', help: 'Help', close: 'Close', opt: 'Options', music: 'Music', fx: 'Effects', res: 'Resolution', shadows: 'Shadows', dof: 'Depth of field', day: 'Day and night', cUi: 'UI colour', cOwn: 'Own colour', cEnemy: 'Enemy colour', cBright: 'Brightness', cReset: 'Reset', cFix: 'Always use as enemy colour', lang: 'Language', sn: 'Sound', on: 'on', off: 'off' },
 };
 import { uiIcon } from './ui-icons.js';
 export const LANGS = [['de', 'Deutsch'], ['en', 'English']];
@@ -24,7 +24,7 @@ export default {
       '<nav class="ow-tabs" role="tablist">' + tab('gfx', 'tabGfx') + tab('snd', 'tabSnd') + tab('keys', 'tabKeys') + tab('play', 'tabPlay') + '</nav><div class="ow-body">' +
       '<section data-p="gfx"><div class="ow-row"><span data-t="level"></span><span id="optGfx"></span></div>' +
       '<label class="ow-row"><span data-t="res"></span><select id="gfxRes"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></label>' +
-      check('gfxShadows', 'shadows') + '<div class="ow-row" id="optBench"></div></section>' +
+      check('gfxShadows', 'shadows') + check('gfxDof', 'dof') + '<div class="ow-row" id="optBench"></div></section>' +
       '<section data-p="snd" hidden>' + slider('volFx', 'fx') + slider('volMusic', 'music') + '</section>' +
       '<section data-p="keys" hidden><div id="optKeys"></div></section>' +
       '<section data-p="play" hidden><div class="ow-row"><span data-t="lang"></span><div id="langBox"><div id="langMenu">' + LANGS.map(([c, n]) => '<button type="button" data-l="' + c + '">' + n + '</button>').join('') + '</div></div></div>' +

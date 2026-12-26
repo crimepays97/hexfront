@@ -3,7 +3,7 @@
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
 import { tacMode, tacOf, tacOk, TAC } from "./tactics.js";
-import { cityBox, makeCity } from "./city.js";
+import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
@@ -12,13 +12,15 @@ import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "
 import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
+import { gain, hasLevels, levelBuy, toLevel } from "./type-levels.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
-import { cardPrice, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
-import { SQUAD, squadLine, squadSpots } from "./squad.js";
+import { ALT_CARDS, cardPrice, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { ORDER, SQUAD, squadLine, squadSpots } from "./squad.js";
+import { SPW, truckApply, truckLock, truckOf, truckOpen, truckSplit, truckStep, truckUse } from "./spawn-truck.js";
 
 export const RT = {
   wAlt: 22800, // Classic Alternativ: twice as long, with a town twice as long (Bene 26.12.2026); nests and town keep their share of the way (nestXOf)
@@ -39,6 +41,7 @@ export const RT = {
   start: 250_000,
   altStart: 50_000, // Classic Alternativ, where the cards cost a tenth (Bene 26.12.2026)
   altIncome: { aegis: 1000, krasny: 500, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026)
+  altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 10 }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (250 $ per oil); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
   altWorkerPay: { aegis: 200 }, // Classic Alternativ: what a worker brings here instead of workerPay (Bene 26.12.2026)
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
@@ -128,14 +131,17 @@ export const oilMul = (b, team) => {
   const f = b.fac?.[team], opec = b.research?.[team]?.opec ? 0.5 : 0;
   return f?.workerOil ? 1 + Math.min(b.workers[team], RT.maxWorkers) * f.workerOil + opec : 1 + opec;
 };
-export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * oilMul(b, team);
-/** Money for one oil sold by this team (Krasny Vektor: 20 times). */
-export const oilPriceOf = (b, team) => RT.oilPrice * (b.fac?.[team]?.oilSell ?? 1);
+/** Oil per second by tower level, and the factor on the oil price: of a faction, in the new "Classic" (alt) or elsewhere. */
+export const oilRatesOf = (faction, alt) => (alt ? RT.altOilRate[faction] : undefined) ?? RT.oilRate;
+export const oilSellOf = (faction, alt) => (alt ? RT.altOilSell[faction] : undefined) ?? facMods(faction).oilSell;
+export const oilRate = (b, team) => oilRatesOf(b.factions?.[team], b.alt)[b.oilLv[team]] * oilMul(b, team);
+/** Money for one oil sold by this team (Krasny Vektor: 20 times, in the new "Classic" 10 times). */
+export const oilPriceOf = (b, team) => RT.oilPrice * ((b.alt ? RT.altOilSell[b.factions?.[team]] : undefined) ?? b.fac?.[team]?.oilSell ?? 1);
 export const workerPay = (b, team) => (b.alt ? RT.altWorkerPay[b.factions?.[team]] : undefined) ?? RT.workerPay;
 /** What one more worker brings per second in money: normally the worker pay; for a faction without money income the extra oil, sold at the oil price. */
 export const workerYield = (b, team) => {
   const f = b.fac?.[team];
-  if (f?.workerOil) return RT.oilRate[b.oilLv[team]] * f.workerOil * oilPriceOf(b, team);
+  if (f?.workerOil) return oilRatesOf(b.factions?.[team], b.alt)[b.oilLv[team]] * f.workerOil * oilPriceOf(b, team);
   return workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1);
 };
 export const VEHICLE = { dar: 1, bab: 1, btr: 1, mas: 1, tgr: 1, hmr: 1, apc: 1, vos: 1, hal: 1, vol: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, dro: 1, dhe: 1, bmb: 1 }; // the units active armor hardens
@@ -232,7 +238,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.rt = true;
   const duo = opts.players === 4 || opts.factions?.length === 4, pl = duo ? [0, 1, 2, 3] : [0, 1], per = (v) => pl.map(() => v), perObj = () => pl.map(() => ({})); // one entry per player; what belongs to a side (town, holder, bonusOf, houses) keeps two
   if (duo) b.duo = true;
-  else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; } } // the mode "Classic" (probe.js), one against one only
+  else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; b.tx = [{}, {}]; } } // the mode "Classic" (probe.js), one against one only
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
   const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/alt-standard.js), not on a town that is generated
@@ -426,6 +432,10 @@ export function deployCheck(b, team, units) {
     men += n * menOf(b, team, k);
   }
   if (!men) return "bad";
+  if (units.spw) { // one spawn truck per player, and a wait after a loss
+    if (units.spw > 1 || truckOf(b, team) || (b.calls ?? []).some((c) => c.team === team && c.units.spw)) return "spwone";
+    if (truckLock(b, team)) return "spwlock";
+  }
   if (queueTotal(units) > SQUAD.queue) return "squadfull";
   if (fieldCount(b, team) + men > SQUAD.cap) return "fieldfull";
   const c = deployCost(b, team, units);
@@ -443,12 +453,21 @@ function deploy(b, team, a) {
 }
 /** The ordered units appear: centred on the spawn line, or at the tunnel exit the side has chosen. Several together are a wave of their own (u.wv, b.waves); a single one belongs to none. */
 function squadsOut(b, ev) {
-  for (const { team, units, line } of b.calls) {
+  for (const { team, units: all, line } of b.calls) {
     const side = sideOf(team), fwd = side === 0 ? 1 : -1, ex = spawnExit(b, team), [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
-    const group = Object.values(units).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0 };
+    const truck = truckOpen(b, team), { front, base: units, used } = truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
+    const group = Object.values(all).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0 };
     for (const s of squadSpots(units, mid - half, mid + half)) {
       const x = (ex ? ex.x : side === 0 ? RT.inset : b.w - RT.inset) - fwd * s.row * SQUAD.row;
       putCard(b, team, s.key, x, Math.max(SQUAD.edge, Math.min(b.ch - SQUAD.edge, s.y)), ev, sum, wv);
+    }
+    if (used) {
+      truckUse(b, truck, used);
+      const [f0, f1] = squadLine(truck.y, truck.y, spawnRange(team, b.duo, b.ch));
+      for (const s of squadSpots(front, f0, f1)) {
+        const at = cityFreeNear(b, UNITS[spawnOf(s.key).t].armor ? 1 : 0, truck.x - fwd * (SPW.behind + s.row * SQUAD.row), s.y); // not inside a house
+        putCard(b, team, s.key, at.x, at.y, ev, sum, wv);
+      }
     }
     if (group) {
       const live = new Set(b.units.map((u) => (own(u) === team && !u.dead && !u.home ? u.wv : undefined)));
@@ -474,6 +493,7 @@ function applyOne(b, team, a) {
   if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
   if (a?.type === "now") return nowApply(b, team, a);
   if (a?.type === "deploy") return deploy(b, team, a);
+  if (a?.type === "lvup") return levelBuy(b, team, a.key);
   if (a?.type === "queue" && b.alt) return "bad"; // no standing order
   if (a?.type === "queue" && a.n > 1) {
     // one message for several clicks: applied one by one, stops at the first one that is refused
@@ -488,7 +508,7 @@ function applyOne(b, team, a) {
   if (a?.type === "queue") {
     if (!UNIT_CARDS.includes(a.key) || (a.d !== 1 && a.d !== -1)) return "bad";
     // a special unit: only its faction can order it. The Hoodlum is the cartel's too, but without any faction (tutorial, tests) everyone has him.
-    if (!unitOpen(a.key, b.factions?.[team])) return "faction"; // a card of another faction
+    if (!unitOpen(a.key, b.factions?.[team]) || (ALT_CARDS.has(a.key) && !b.alt)) return "faction"; // a card of another faction
     if (a.d === 1 && needsJunta(a.key, b.factions?.[team], b.research?.[team])) return "junta"; // Cartel tier III vehicles: only with Narco-Junta
     const q = b.queue[team];
     if (a.d === -1) {
@@ -714,10 +734,11 @@ function applyOne(b, team, a) {
   if (a?.type === "exitsel") { // choose which finished large tunnel exit is the spawn point; id -1 = spawn at the base again (Ben 19.12.2026)
     if (a.id === -1) { b.exitSel = b.money.map((_, i) => (i === team ? -1 : b.exitSel?.[i] ?? null)); return null; }
     const u = b.units.find((q) => q.id === a.id);
-    if (!u || own(u) !== team || u.t !== "tex" || u.dead || u.home || u.cons > 0) return "bad";
+    if (!u || own(u) !== team || (u.t !== "tex" && !(u.t === "spw" && u.stn === 2)) || u.dead || u.home || u.cons > 0) return "bad";
     b.exitSel = b.money.map((_, i) => (i === team ? u.id : b.exitSel?.[i] ?? null)); // a new array: rtPreview works on a shallow copy
     return null;
   }
+  if (a?.type === "truck") return truckApply(b, team, a); // the spawn truck: set up here, pack up
   if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
     let u = b.units.find((q) => q.id === a.id);
     if (u?.t === "tux") u = b.units.find((q) => q.id === u.pair); // either end tears the whole tunnel down
@@ -847,7 +868,7 @@ function smuggleStep(b, ev) {
       if (u.sh > 0) { b.shards = b.shards.map((v, k) => (k === p ? v + u.sh : v)); u.sh = 0; } // no warehouse to take them to any more
       if (u.dl > 0) {
         const pay = u.dl * RT.shardValue * (b.research?.[p]?.fracht ? 1.5 : 1); // "Double freight": 50 % more
-        b.money[p] += pay; b.st.income[p] += pay; b.st.smug[p]++; b.st.smugPay[p] += pay;
+        b.money[p] += pay; b.st.income[p] += pay; b.st.smug[p]++; b.st.smugPay[p] += pay; gain(b, p, u.card, pay);
         ev.push({ k: "bounty", team: u.team, own: u.own, id: u.id, x: u.x, y: u.y, air: 0, amount: pay });
         u.dl = 0;
         if (u.lt !== undefined) u.tt = b.tick - u.lt; // how long his round took
@@ -890,6 +911,7 @@ function putCard(b, team, key, x, y, ev, sum, wv) {
     u.card = key;
     if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
+    if (b.tx) toLevel(b, u, true); // it appears on the level of its type
     b.units.push(u);
     if (b.tacNext?.[team] === TAC.POST) for (const [q, w] of postPairs(b.units, [u])) manBlock(q, w); // straight to a free position, if there is one
     sum.n++; sum.p += tierPoints(u) || 1;
@@ -1079,7 +1101,7 @@ export function researchIncome(b, team) {
 export const extortPer = (b, team) => { const r = b.research?.[team]; return Math.round((r?.erpresserring ? 350 : EXT.rate) * (r?.spot ? EXT.alt : 1)); };
 export const baseIncome = (b, team) => (b.alt ? RT.altIncome[b.factions?.[team]] : undefined) ?? RT.income + (b.fac?.[team]?.income ?? 0);
 export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -1167,7 +1189,7 @@ export function rtStep(b, ev = []) {
     const dt = RT.payTicks * DT;
     for (const team of playersOf(b)) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
     extortPay(b, dt, (t) => extortPer(b, t), ev); // the Cartel's racketeers at their houses
-    for (const team of playersOf(b)) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; b.st.extorted[team] += extortRate(b, team, extortPer(b, team)) * dt; /* statistics: money extorted */ }
+    for (const team of playersOf(b)) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; b.st.extorted[team] += extortRate(b, team, extortPer(b, team)) * dt; gain(b, team, "erp", extortRate(b, team, extortPer(b, team)) * dt); /* statistics: money extorted */ }
     for (const team of playersOf(b)) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", ...mark(b, team) }); }
@@ -1185,6 +1207,7 @@ export function rtStep(b, ev = []) {
     for (const team of playersOf(b)) spawnQueue(b, team, ev, nowWave(b, team));
     if (b.sit) for (const o of b.sit.on) if (o.post > 0) o.post--;
   }
+  if (b.alt) truckStep(b, ev);
   if (b.calls?.length) squadsOut(b, ev);
   if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order) }); }
   // a ground unit that gets into the enemy end strip is used up and scores points by its tier (no longer ends the match)
@@ -1261,7 +1284,7 @@ export function rtValid(a) {
   if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
-  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAltAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
+  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
@@ -1277,7 +1300,9 @@ export function rtValid(a) {
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
+  if (a?.type === "truck") return Number.isInteger(a.id) && a.id >= 0 && (a.on === true || a.on === false);
   if (a?.type === "tac") return (tacMode(a.mode) || a.mode === TAC.POST) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "lvup") return hasLevels(a.key);
   if (a?.type === "tacnext") return tacMode(a.mode) || a.mode === TAC.POST; // POST: rtApply takes it in the new "Classic" only
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
@@ -1292,6 +1317,7 @@ export function rtEntry(tick, team, a) {
     man: () => ({ type: "man", id: a.id, w: a.w }), unman: () => ({ type: "unman", id: a.id }),
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
+    lvup: () => ({ type: "lvup", key: a.key }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),
@@ -1300,7 +1326,7 @@ export function rtEntry(tick, team, a) {
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
     demolish: () => ({ type: "demolish", id: a.id }),
     fortup: () => ({ type: "fortup", id: a.id }),
-    exitsel: () => ({ type: "exitsel", id: a.id }),
+    exitsel: () => ({ type: "exitsel", id: a.id }), truck: () => ({ type: "truck", id: a.id, on: a.on }),
     tacnext: () => ({ type: "tacnext", mode: a.mode }),
     tac: () => ({ type: "tac", ids: [...new Set(a.ids)].sort((x, y) => x - y), mode: a.mode }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),

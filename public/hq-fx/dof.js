@@ -105,7 +105,7 @@ register('dof', {
   update(s, frame) {
     const { ctx, shared, mFocus } = s, cam = ctx.camera, FL = ctx.following(), follow = !!FL;
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const zoom = ctx.cam.zs, strength = follow ? 0 : sm(ZOOM_IN[0], ZOOM_IN[1], zoom); // follow view: off (blurred the target, 19.12.2026)
+    const zoom = ctx.cam.zs, strength = follow || !ctx.anchors.tilt.enabled ? 0 : sm(ZOOM_IN[0], ZOOM_IN[1], zoom); // follow view: off (blurred the target, 19.12.2026)
     // the tilt-shift of render3d.js gives way while zooming in. Its strength is written by render3d.js on resize and in the follow view:
     // a value that is not the one written here last is a new base value
     const u = ctx.anchors.tilt.uniforms.uAmt;

@@ -299,6 +299,10 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .ftag span{max-width:0;overflow:hidden;transition:max-width .16s,margin .16s}
 .ftag:hover,.ftag:focus-visible{background:#f3ead2;color:#10141a}
 .ftag:hover span,.ftag:focus-visible span{max-width:220px;margin-left:5px}
+.ft-spw span{max-width:320px;margin-left:5px}
+.ft-spw:hover span{max-width:320px}
+.ft-spw{color:#7ff0ff;border-color:#7ff0ff;font-variant-numeric:tabular-nums}
+.ft-spw.off{color:#a39c8a;border-color:#6d685c}
 .ft-up{color:#ffd98a;border-color:#ffd98a}
 .ft-res{color:#9fe8ff;border-color:#9fe8ff}
 .ft-up.off{color:#a39c8a;border-color:#6d685c}

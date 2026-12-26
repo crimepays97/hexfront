@@ -18,7 +18,7 @@ const play = (key: string, sec: number) => {
 describe("unit stage", () => {
   it("every unit and every armed emplacement fires within 6 seconds", () => {
     for (const k of [...UNIT_CARDS, ...STAGE_FORTS]) {
-      if (k === "med" || k === "rad") continue;
+      if (k === "med" || k === "rad" || k === "spw") continue;
       expect(play(k, 6).seen.some((s) => SHOTS.has(s)), k).toBe(true);
     }
   });
@@ -73,5 +73,30 @@ describe("tactical strikes in the show room (Bene 22.12.2026)", () => {
   it("a helicopter in the show room is not jolted by its own shots", () => {
     for (const k of ["dro", "vos", "hal", "dhe"]) { SHOW.start(k); expect(SHOW.me.calm, k).toBe(true); }
     SHOW.start("mini"); expect(SHOW.me.calm).toBeFalsy(); SHOW.stop();
+  });
+});
+
+describe("levels of the units in the wiki (Bene 26.12.2026)", () => {
+  it("card, show room and match give the same numbers for level II and III", async () => {
+    const { cardStats, cardTip, unitLevels, levelNote } = await import("../public/card-tip.js");
+    const { XP } = await import("../public/xp.js");
+    const { statsFor, UNITS } = await import("../public/sim.js");
+    for (const k of UNIT_CARDS.filter((q: string) => unitLevels(q))) {
+      expect(UNITS[k]?.bld || UNITS[k]?.immobile, k).toBeFalsy();
+      const one = cardStats(k)!;
+      for (const lv of [2, 3]) {
+        const s = cardStats(k, {}, undefined, lv)!;
+        expect(s.hp, k).toBeCloseTo(one.hp * (1 + XP.hp * (lv - 1)), 6);
+        expect(cardTip(k, "de", {}, undefined, false, lv), k).not.toMatch(/NaN|undefined/);
+        SHOW.lv = 1; SHOW.start(k); const mh = SHOW.me.mh, sp = statsFor(SHOW.b, SHOW.me).s;
+        SHOW.lv = lv; SHOW.start(k);
+        expect(SHOW.me.mh, k).toBeCloseTo(mh * (1 + XP.hp * (lv - 1)), 6); expect(SHOW.b.stat[SHOW.me.id].lv).toBe(lv);
+        if (one.speed) expect(statsFor(SHOW.b, SHOW.me).s / sp, k).toBeCloseTo(s.speed / one.speed, 6);
+      }
+    }
+    SHOW.lv = 1; SHOW.stop();
+    expect(cardStats("ak", {}, undefined, 3)!.dmg).toBeCloseTo(cardStats("ak")!.dmg * 1.4, 6);
+    expect(levelNote(3, "de", "ak", "aegis")).toBe("Ab 1.800 XP für 120.000 $: +40 % Leben, +40 % Schaden, +20 % Tempo");
+    for (const k of ["bos", "med", "rad", "spw", "mg", "worker"]) expect(unitLevels(k), k).toBe(false);
   });
 });

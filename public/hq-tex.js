@@ -101,10 +101,10 @@ const OPAQUE_F = `
 
 const FLAT_FINE = 0.3; // the weave on flags, banners and roof awnings lies coarser than on the cloth of the houses (about two pictures across a flag): there the threads are thinner than a pixel and the cloth looked plain
 function wrap(m, attr) {
-  const before = m.onBeforeCompile, key = m.customProgramCacheKey;
+  const had = m.onBeforeCompile, before = had?.hqRaw ?? had, key = m.customProgramCacheKey; // hqRaw: a copy of a material that wears the surfaces already gets them once, not twice (the shader failed and the part was not drawn, 26.12.2026)
   m.onBeforeCompile = (sh, r) => {
     if (before) before(sh, r);
-    if (!m.userData.hqOn) return;
+    if (!m.userData.hqOn || sh.vertexShader.includes('varying vec3 vHqP')) return;
     sh.uniforms.tHqC = U.tHqC; sh.uniforms.tHqN = U.tHqN; sh.uniforms.uHqK = U.uHqK;
     if (!attr) sh.uniforms.uHqM = { value: m.userData.hqId };
     const inst = !!m.userData.hqInst; // a copy for parked units drawn by instancing (base-units.js): their turn has to reach the normal of the grain
@@ -120,6 +120,7 @@ function wrap(m, attr) {
     sh.fragmentShader = (m.userData.hqFlat ? '#define HQ_FLAT\n' : '') + (inst ? 'varying mat3 vHqI;\n' : '') + HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : inst ? NORMAL_F.replace('normalMatrix * hqNew', 'normalMatrix * (vHqI * hqNew)') : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);
     if (hqExt.mod) hqExt.mod(sh, attr);
   };
+  m.onBeforeCompile.hqRaw = before;
   m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId + (m.userData.hqFlat ? 'f' : '')) : '') + (m.userData.hqOn && m.userData.hqInst ? 'i' : '') + (m.userData.hqOn && hqExt.mod ? hqExt.key : '');
   mats.add(m);
   if (on) { m.userData.hqOn = true; m.needsUpdate = true; }
