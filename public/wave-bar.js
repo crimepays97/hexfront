@@ -32,8 +32,8 @@ export function waveList(b, team) {
 export const waveSelState = (w, sel) => { let n = 0; for (const id of w.ids) if (sel.has(id)) n++; return n === 0 ? 0 : n === w.ids.length ? 2 : 1; };
 
 const TXT = {
-  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann Taste 1/2/3 oder die Leiste für die Strategie · Rechtsklick: Strategie der Welle wählen · Doppelklick: Kamera zur Welle', modes: ['Neutral', 'Verteidigung', 'Angriff'], menu: 'Strategie der Welle' },
-  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then key 1/2/3 or the bar for the strategy · right click: choose the strategy of the wave · double click: camera to the wave', modes: ['Neutral', 'Defense', 'Attack'], menu: 'Strategy of the wave' },
+  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann Taste 1/2/3 oder die Leiste für die Strategie · Rechtsklick: Strategie der Welle wählen · Doppelklick: Kamera zur Welle', modes: ['Neutral', 'Verteidigung', 'Angriff'], menu: 'Strategie der Welle', none: 'Noch keine Welle auf dem Feld' },
+  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then key 1/2/3 or the bar for the strategy · right click: choose the strategy of the wave · double click: camera to the wave', modes: ['Neutral', 'Defense', 'Attack'], menu: 'Strategy of the wave', none: 'No wave on the field yet' },
 };
 /** The glyph of a wave: three small figures in a row (a squad), drawn like the stat icons. */
 const GLYPH = uiIcon('wave', 18, 'wv-g');
@@ -84,13 +84,13 @@ export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {
   addEventListener('blur', closeMenu);
   return {
     el,
-    update(list, sel, lg) {
+    update(list, sel, lg, stay = false) { // stay: the bar is there from the first second, before any wave is out (new Classic, Bene 26.12.2026)
       const L = lg === 'en' ? 'en' : 'de', T = TXT[L]; L0 = L;
-      const s = `${L}|` + list.map((w) => `${w.t}:${w.n}:${Math.round((100 * w.alive) / w.total)}:${w.mode}:${waveSelState(w, sel)}:${Math.round(w.left * 100)}`).join(',');
+      const s = `${L}|${stay}|` + list.map((w) => `${w.t}:${w.n}:${Math.round((100 * w.alive) / w.total)}:${w.mode}:${waveSelState(w, sel)}:${Math.round(w.left * 100)}`).join(',');
       if (s === sig) return;
       sig = s; waves = list;
-      el.hidden = !list.length;
-      el.innerHTML = list.map((w) => {
+      el.hidden = !list.length && !stay;
+      el.innerHTML = !list.length ? `<span class="wv-none">${T.none}</span>` : list.map((w) => {
         const f = Math.max(0, Math.min(1, w.alive / w.total)), hue = Math.round(f * 110), st = waveSelState(w, sel);
         const mi = w.mode > 0 ? `<i class="wv-m">${uiStance(w.mode, 12)}</i>` : '';
         return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" title="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} %${w.left === null ? '' : ` · ${T.left(Math.round(w.left * RT.lifeCycles * 20))}`}&#10;${T.tip}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span>${w.left === null ? '' : `<span class="wv-life" aria-label="${T.life}"><span style="width:${Math.round(w.left * 100)}%"></span></span>`}</button>`;

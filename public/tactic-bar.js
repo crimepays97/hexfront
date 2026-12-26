@@ -90,6 +90,16 @@ const HEAD = { de: { next: 'Strategie', sel: (n) => `Auswahl: ${n}`, off: 'keine
 const nextTip = { de: 'gilt für neue Einheiten ab dem nächsten Tick', en: 'applies to new units from the next tick' };
 const selTip = { de: 'gilt für die ausgewählten Einheiten', en: 'applies to the selected units' };
 
+/** The action picture of a strategy: one per faction (tools/faction-scenes/cards.mjs with STRAT=1). */
+export const stratUrl = (mode, faction) => `/img/strat/${mode}-${['aegis', 'cartel', 'krasny', 'freedom'].includes(faction) ? faction : 'aegis'}.webp`;
+const ROWS = { de: { key: 'Taste', who: 'Gilt für', next: 'neue Einheiten', sel: (n) => (n === 1 ? '1 Einheit' : `${n} Einheiten`), off: 'nicht möglich', on: 'Aktiv', yes: 'ja', no: 'nein', some: 'teilweise' }, en: { key: 'Key', who: 'Applies to', next: 'new units', sel: (n) => (n === 1 ? '1 unit' : `${n} units`), off: 'not possible', on: 'Active', yes: 'yes', no: 'no', some: 'in part' } };
+/** What the unit window shows for a strategy: a card like that of a unit (name, rows, text). state = barState(). */
+export function stratInfo(mode, state, lang) {
+  const l = lang === 'de' ? 'de' : 'en', t = ROWS[l], row = (k, v) => `<div class="ct-row"><span>${k}</span><b>${v}</b></div>`;
+  const on = state?.kind === 'disabled' ? t.no : state?.mode === mode ? t.yes : state?.mixed && state.counts[mode] ? t.some : t.no;
+  return { card: 'strat' + mode, build: true, lang: l, html: `<div class="ct-name">${NAMES[l][mode][0]}</div>${row(t.key, mode + 1)}${row(t.who, state?.kind === 'sel' ? t.sel(state.n) : state?.kind === 'disabled' ? t.off : t.next)}${row(t.on, on)}<div class="ct-desc">${NAMES[l][mode][1]}</div>` };
+}
+
 // ---------- the bar ----------
 /**
  * createTacBar({ lang, onPick(mode) }) -> { el, update(state, visible, anchor), lang }
@@ -102,22 +112,26 @@ export function createTacBar({ lang = 'de', onPick }) {
   tip.id = 'tmTip'; tip.hidden = true;
   document.body.append(el, tip);
   sizable(el, { hud: true, ox: 0, oy: 1 }, 'u2:tmbar'); // size and place chosen by the player
-  let sig = '', L = lang === 'de' ? 'de' : 'en', pos = '';
+  let sig = '', L = lang === 'de' ? 'de' : 'en', pos = '', hov = null, last = null;
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-tm]'); if (b && !b.classList.contains('tb-off')) onPick(+b.dataset.tm); });
   const showTip = (b) => {
     const m = +b.dataset.tm, st = el.dataset.kind;
+    hov = m; if (document.body.classList.contains('laycl')) { tip.hidden = true; return; } // the new Classic shows it in the unit window (hoverInfo, Bene 26.12.2026)
     tip.innerHTML = `<b>${HEAD[L].strat}: ${NAMES[L][m][0]}</b><span class="tt-key">${HEAD[L].key} ${m + 1}</span><span>${NAMES[L][m][1]}</span><i>${st === 'next' ? nextTip[L] : selTip[L]}</i>`;
     tip.hidden = false;
     const r = b.getBoundingClientRect();
     tip.style.left = Math.round(r.left + r.width / 2) + 'px'; tip.style.top = Math.round(r.bottom + 8) + 'px';
   };
   el.addEventListener('mouseover', (e) => { const b = e.target.closest('[data-tm]'); if (b) showTip(b); });
-  el.addEventListener('mouseout', (e) => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-tm]')) tip.hidden = true; });
+  el.addEventListener('mouseout', (e) => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-tm]')) { tip.hidden = true; hov = null; } });
   return {
     el,
+    /** The strategy under the mouse for the unit window (unit-stats.js cardView), null when there is none. */
+    hoverInfo(faction) { return hov === null || el.hidden || !el.matches(':hover') ? null : { ...stratInfo(hov, last, L), img: stratUrl(hov, faction) }; },
     set lang(v) { const n = v === 'de' ? 'de' : 'en'; if (n !== L) { L = n; sig = ''; } },
     update(state, visible, anchor) {
       if (!visible) { if (!el.hidden) { el.hidden = true; tip.hidden = true; } return; }
+      last = state;
       const s = `${L}|${state.kind}|${state.mode}|${state.n}|${state.counts.join(',')}|${!!state.posts}`;
       if (s !== sig) {
         sig = s;

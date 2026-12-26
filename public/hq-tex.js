@@ -1,4 +1,4 @@
-// hq-tex.js - real surfaces for the buildings in the high-quality mode (HQ.on, docs/packages/hq-texturen.md).
+// hq-tex.js - real surfaces for the buildings in the normal and the high-quality mode (R.setQuality tex, docs/packages/hq-texturen.md).
 // The world is drawn without texture coordinates (vertex colours, world-kit.js), so the pictures are laid on by position: every face is
 // looked at along its strongest axis (triplanar), in the object's own space, so a falling house keeps its skin. What a face is made of
 // comes from the attribute aMat (world-kit.js, world-mats.js) or, for a mesh of one material, from a number per material.
@@ -7,9 +7,10 @@
 //   hqMat(m)          makes a material able to show the surfaces (aMat decides); the shader is untouched while the mode is off
 //   hqMatFor(m, id)   a copy of m for meshes that are ONE material (the bases): returns the copy
 //   hqSet(on, opts)   loads the pictures on first use and switches all those materials; off frees the pictures again
-// Nothing is fetched and nothing changes in the shaders until hqSet(true): the normal and the performance mode pay nothing.
+// Nothing is fetched and nothing changes in the shaders until hqSet(true): the performance mode pays nothing.
 import * as THREE from 'three';
 import { TEX, MATS, GLASS, M } from './world-mats.js';
+import { tidySoon } from './tidy.js';
 
 const SIZE = 1024, NSIZE = 512, DIR = '/textures/hq/', KIT = 1 / (1.15 * 0.01); // world units -> kit units (Q * WS, models3d.js)
 const U = { tHqC: { value: null }, tHqN: { value: null }, uHqK: { value: KIT } };
@@ -162,9 +163,12 @@ async function pixels(url, SIZE) {
   const cv = new OffscreenCanvas(SIZE, SIZE), g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, SIZE, SIZE); bmp.close();
   return g.getImageData(0, 0, SIZE, SIZE).data;
 }
+/** The bumps of one picture (512 x 512, RGBA), read from its file: the stack itself is only on the graphics card (hq-fx/facade-depth.js). */
+export const hqBumps = (i) => pixels(DIR + TEX[i] + '_n.jpg', NSIZE);
 async function load() {
   const n = TEX.length, px = SIZE * SIZE * 4, npx = NSIZE * NSIZE * 4, C = new Uint8Array(n * px), N = new Uint8Array(n * npx); // colour detail at full size, bumps and roughness at half: 42 pictures stay under 300 MB
-  await Promise.all(TEX.map(async (name, i) => { const [c, nn] = await Promise.all([pixels(DIR + name + '_c.webp', SIZE), pixels(DIR + name + '_n.jpg', NSIZE)]); C.set(c, i * px); N.set(nn, i * npx); }));
+  let next = 0; // four at a time: all 42 at once held about 400 MB of unpacked pictures beside the two stacks
+  await Promise.all([0, 1, 2, 3].map(async () => { while (next < n) { const i = next++; C.set(await pixels(DIR + TEX[i] + '_c.webp', SIZE), i * px); N.set(await hqBumps(i), i * npx); } }));
   const mk = (data, size) => { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; /* the graphics card has it now: about 200 MB (a lost context reloads the page, render3d.js) */ return t; };
   return [mk(C, SIZE), mk(N, NSIZE)];
 }
@@ -175,7 +179,7 @@ export function hqSet(v, opts = {}) {
   want = !!v; if (opts.anisotropy) anis = opts.anisotropy;
   if (!want) { apply(false); for (const k of ['tHqC', 'tHqN']) { if (U[k].value) U[k].value.dispose(); U[k].value = null; } return Promise.resolve(false); }
   if (on) return Promise.resolve(true);
-  loading ??= load().then(([c, n]) => { loading = null; if (!want) { c.dispose(); n.dispose(); return false; } U.tHqC.value = c; U.tHqN.value = n; loaded = TEX.length; failed = ''; apply(true); return true; }, (e) => { loading = null; failed = e.message; console.warn('hq textures: ' + e.message); return false; });
+  loading ??= load().then(([c, n]) => { loading = null; if (!want) { c.dispose(); n.dispose(); return false; } U.tHqC.value = c; U.tHqN.value = n; loaded = TEX.length; failed = ''; apply(true); tidySoon(); return true; }, (e) => { loading = null; failed = e.message; console.warn('hq textures: ' + e.message); return false; });
   return loading;
 }
 /** Megabytes the pictures take on the graphics card while the mode is on (with their mipmaps). */

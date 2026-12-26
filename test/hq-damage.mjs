@@ -53,11 +53,11 @@ if (mode === "check") {
   await allHp(0.05); await wait(500); const m = await stats(); check("every house nearly gone: within the cap", m.instances > 1000 && m.instances <= m.cap, m);
   const stall = await page.evaluate(() => window.__city.filter((c) => c.stall).length); console.log("stalls in the town (never marked):", stall);
   await allHp(1);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(1200);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(1200);
   check("mode off: no mesh, no stats", (await meshes()) === 0 && (await stats()) === null);
   const gpu = await page.evaluate(() => { const i = window.__hf3d.renderer.info; return { textures: i.memory.textures, geometries: i.memory.geometries }; });
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: true })); await wait(2500); await allHp(0.2); await wait(500);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(1500);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(1500);
   const gpu2 = await page.evaluate(() => { const i = window.__hf3d.renderer.info; return { textures: i.memory.textures, geometries: i.memory.geometries }; });
   check("on and off again: no textures or geometries left behind", gpu2.textures <= gpu.textures + 1 && gpu2.geometries <= gpu.geometries + 1, [gpu, gpu2]);
 } else if (mode === "pics") {

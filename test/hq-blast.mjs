@@ -126,7 +126,7 @@ if (which === "shots") {
     let sk = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "hq-blast-streaks") sk = o.geometry.instanceCount; });
     return { puffs: max, streaks: sk }; });
   check("60 vehicles die in one tick: puffs <= 520, streaks <= 120", crowd.puffs <= 520 && crowd.puffs > 0 && crowd.streaks <= 120, crowd);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await page.waitForTimeout(800);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await page.waitForTimeout(800);
   const d = await snap(); check("mode off: nothing of the effect left", d.names.length === 0 && !d.live, d);
 }
 console.log("errors", errors.length ? [...new Set(errors)] : "none");

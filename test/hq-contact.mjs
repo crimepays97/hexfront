@@ -47,7 +47,7 @@ if (which === "cost") {
   const out = [["on", await mem()]];
   await page.evaluate(() => window.__hqfx.enable("contact", false)); await page.waitForTimeout(800); out.push(["effect off", await mem()]);
   await page.evaluate(() => window.__hqfx.enable("contact", true)); await page.waitForTimeout(800); out.push(["effect on", await mem()]);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await page.waitForTimeout(800); out.push(["mode off", await mem()]);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await page.waitForTimeout(800); out.push(["mode off", await mem()]);
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: true })); await page.waitForTimeout(1500); out.push(["mode on", await mem()]);
   for (const [l, m] of out) console.log(l.padEnd(10), JSON.stringify(m));
   const [, a] = out[0], [, b] = out[1], [, c] = out[2];

@@ -18,7 +18,7 @@ const snap = (label) => page.evaluate(async (label) => {
   const rows = [...window.__live].map(([t, s]) => `${t.constructor.name} ${t.isRenderTarget ? t.width + "x" + t.height + " tex" + (t.textures ? t.textures.length : 1) : (t.name || "-") + " " + (t.image?.width ?? "?") + "x" + (t.image?.height ?? "?")} :: ${s.replace(/\(?\/three@[^)]*\)?/g, "").slice(0, 330)}`);
   return { label, textures: window.__hf3d.renderer.info.memory.textures, tracked: rows.length, rows };
 }, label);
-const set = (v) => page.evaluate((v) => { window.__hf3d.R.setQuality({ hq: v }); }, v);
+const set = (v) => page.evaluate((v) => { window.__hf3d.R.setQuality({ hq: v, tex: v }); }, v);
 const waitOn = () => page.waitForFunction(async () => (await import("/hq-tex.js")).hqReady(), null, { timeout: 60000 });
 const fx = process.env.ONLY ? JSON.parse(process.env.ONLY) : null; // e.g. ONLY='["grade"]': all other effects off
 if (fx) await page.evaluate((keep) => { for (const n of window.__hqfx.list()) window.__hqfx.enable(n, keep.includes(n)); }, fx);

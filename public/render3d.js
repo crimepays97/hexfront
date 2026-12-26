@@ -1301,10 +1301,10 @@ export function createRenderer(cv) {
   // low end GPUs: a smaller picture (without multisampling) and no shadows
   let resScale = 1;
   const R = {
-    setQuality({ scale = 1, shadows = true, hq = false, dof = true }) {
+    setQuality({ scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on }) { // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
       tilt.enabled = dof; // depth of field (options, Bene 26.12.2026): the soft top and bottom edge; hq-fx/dof.js follows this switch
       const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale; flamesSetHq(hq);
-      if (hq !== hqWanted()) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
+      if (tex !== hqWanted()) { if (!tex) hqBases(basesG, false); hqSet(tex, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
       hqFxSet(hq); // hq-fx: every effect of the high-quality mode goes on or off with it
       const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq; if (!hq) for (const t of [ao.normalRenderTarget, ao.gtaoRenderTarget, ao.pdRenderTarget, ao.gtaoNoiseTexture, ao.pdNoiseTexture]) t && t.dispose(); // the corner-shadow pass makes its targets and noise images on its first picture and keeps them: freed here, made again by the next picture of the mode (found 18.12.2026: 6 textures stayed after the mode went off)

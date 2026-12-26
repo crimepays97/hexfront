@@ -18,27 +18,37 @@ export const CAMERA_ICON = CAM;
 const rankRing = (r, t) => `<div class="ub-ring ub-lv" style="--deg:${r.lv * 120}deg" role="img" aria-label="${t.level} ${r.lv}"><b><i>${t.level}</i>${r.lv}</b></div>`;
 
 let rename = null;
-/** A card of the order bar under the mouse (new Classic): the model or its picture, the numbers of the card as a grid, below what it does, its XP level and what is researched for it. */
+/** Short words for the narrow column, so that nearly every number keeps to one line and can be large. */
+const SHORT = { dmg: ['Schaden', 'Damage'], speed: ['Tempo', 'Speed'], splash: ['Fläche (Radius)', 'Area (radius)'] };
+const LONG = { 'Schaden pro Schuss': 'dmg', 'Damage per shot': 'dmg', Bewegungstempo: 'speed', 'Move speed': 'speed', Flächenschaden: 'splash', 'Splash damage': 'splash' };
+function shortRow(r, de) {
+  const s = r.querySelector('span'), b = r.querySelector('b'), text = s.lastChild, k = LONG[text.textContent.trim()];
+  text.textContent = k ? SHORT[k][de ? 0 : 1] : text.textContent.split(', ')[0];
+  if (k === 'splash') b.innerHTML = b.innerHTML.replace(/\((?:Radius|radius) /g, '(');
+  if (r.dataset.i === 'ground' || b.textContent.length > 30) b.textContent = b.textContent.replace(/^nur Bodeneinheiten$/, 'nur Boden').replace(/^ground units only$/, 'ground only').replace(/^Boden und Luft/, 'Boden + Luft').replace(/^ground and air/, 'ground + air').replace(/^(.{12,}?),.*$/, '$1');
+}
+/** A card of the order bar under the mouse (new Classic): on the left the model or its picture over the full height, on the right the numbers of the card one below the other, as large as they fit (Bene 26.12.2026).
+ *  Units show nothing else; the other cards keep their explanation under the numbers, a strike has no numbers at all. */
 function cardView(info) {
   const d = document.createElement('div'); d.innerHTML = info.html;
-  const L = info.lang === 'de' ? 'de' : 'en', t = T[L];
+  if (!info.build) for (const r of d.querySelectorAll('.ct-row')) shortRow(r, info.lang === 'de');
   fill(parts.head, `<div class="ub-name">${d.querySelector('.ct-name')?.innerHTML ?? ''}</div>`);
-  fill(parts.stats, `<div class="ub-grid">${[...d.querySelectorAll('.ct-row')].map((r) => { if (!r.dataset.i || r.dataset.i === 'splash' || (r.querySelector('b')?.textContent.length ?? 0) > 9) r.classList.add('wide'); return r.outerHTML; }).join('')}</div>`);
-  fill(parts.boosts, [...d.querySelectorAll('.ct-desc,.ct-note')].map((e) => e.outerHTML).join('') + info.once + info.level +
-    (info.boosts?.length ? `<h4>${t.boosts}</h4><ul>${info.boosts.map((b) => `<li${b.left !== undefined ? ' class="run"' : ''}><b>${esc(b.name)}${b.left !== undefined ? `<i>${t.runs} ${b.left} s</i>` : ''}</b>${b.lines.map((x) => `<span>${esc(x)}</span>`).join('')}</li>`).join('')}</ul>` : ''));
-  for (const k of ['time', 'actions']) fill(parts[k], '');
+  const all = (q) => [...d.querySelectorAll(q)].map((e) => e.outerHTML).join(''), html = `<div class="ub-col">${all('.ct-row')}${info.unit ? '' : all('.ct-desc,.ct-note')}</div>`, fresh = parts.stats._h !== html;
+  fill(parts.stats, html);
+  for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
   parts.model.parentElement.title = '';
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
-  showModel(info.model);
-  if (!info.model) parts.model.style.backgroundImage = `url(${sceneUrl(info.card, info.faction)})`;
+  if (fresh) { const c = parts.stats.firstChild; for (let px = 18; px > 10; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth) break; } }
+  showModel(info.model, true);
+  if (!info.model) parts.model.style.backgroundImage = `url(${info.img ?? sceneUrl(info.card, info.faction)})`;
 }
 /** The turning 3D preview in the window; nothing when the thing has no model. */
-function showModel(m) {
-  const want = m ? `${m.key}|${m.fac ?? ''}|${m.level}|${m.foe}` : '';
+function showModel(m, tall = false) { // tall: the hovered card, the model has the whole height of the window
+  const want = m ? `${m.key}|${m.fac ?? ''}|${m.level}|${m.foe}|${tall}` : '';
   if (!want && model) model.canvas.hidden = true;
   if (want === shown) { if (want && model) model.canvas.hidden = false; return; }
   shown = want;
-  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
+  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); model.size(...(tall ? [172, 296] : [176, 148])); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
   else if (model) model.canvas.hidden = true;
 }
 const PIC = { mgx: 'mg', tux: 'tun' }; // no card of their own: the picture of the nearest one
@@ -69,7 +79,7 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
     box.addEventListener('click', (e) => { if (e.target.closest?.('.ub-view')) onFocus?.(); if (e.target.closest?.('[data-ren]')) rename?.(e.target.closest('.ub-name')); if (e.target.closest?.('[data-leave]') && onLeave && razeId != null) onLeave(razeId); const tk = e.target.closest?.('[data-truck]'); if (tk && onTruck && razeId != null) onTruck(razeId, tk.dataset.truck === 'setup'); if (e.target.closest?.('[data-boss]') && onBoss) onBoss(); if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
   }
   box.classList.toggle('empty', !!info.empty); box.classList.toggle('multi', !!info.group); box.classList.toggle('card', !!info.card);
-  if (parts.model.style.backgroundImage) parts.model.style.backgroundImage = '';
+  if (parts.model.style.backgroundImage && !info.img) parts.model.style.backgroundImage = '';
   if (info.card) { cardView(info); return; }
   if (info.group) { groupView(info); return; }
   if (info.empty) { // only the frame

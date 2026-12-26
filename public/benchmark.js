@@ -4,6 +4,7 @@
 // the browser caps the gap at the 60 Hz of the display, so every level would show 16.7 ms), and shows which level holds its goal (gfx-bench-logic.js judges).
 // Work per frame = the time the game's own requestAnimationFrame callback takes (simulation, scene, draw calls) plus gl.finish() (waits for the GPU). The level is NEVER changed without a click: after the run the level from before is back,
 // unless the player clicks "Uebernehmen". Aborts without a verdict when the tab goes to the background (document.hidden, visibilitychange) or a frame gap is conspicuously long.
+import { hqSet, hqWanted } from './hq-tex.js';
 import { DEMO } from './menu-demo.js';
 import { currentLevel, setLevel, gfxLang, loadGfxCss } from './gfx-menu.js';
 import { LEVELS, WARM_MS, WARM_MAX_MS, STALL_MS, MEASURE_MS, RUN_MAX_MS, TARGET_P95_MS, HITCH_MS, HITCH_BUDGET_MS, MAX_GAP_MS, summarize, chooseLevel } from './gfx-bench-logic.js';
@@ -95,6 +96,7 @@ function freshScene() {
 /** Runs one level: warm-up, then the measuring window. Resolves to the work per frame (ms) or null when aborted (st.abort says why). */
 async function oneLevel(level, st) {
   setLevel(level, false);
+  if (hqWanted()) { const at = performance.now(); await hqSet(true); st.t0 += performance.now() - at; if (st.abort) return null; } // the surfaces of the normal and the HQ level: loading them is neither measured nor counted against the time limit
   freshScene();
   const t = T();
   let last = await nextFrame(), start = last, stallAt = last, phase = 'warm', mStart = 0, from = 0, hitchMs = 0;

@@ -94,14 +94,14 @@ if (mode === "shots") {
   check("on: glass of the world mirrors the sky", b.glassMaterials > 0 && b.programsGlass > 0, { glassMaterials: b.glassMaterials, programsGlass: b.programsGlass });
   await page.evaluate(() => window.__L.push({ id: 99, t: "apc", team: 0, x: 2300, y: 2700, hp: 50, mh: 50, a: 0 })); await wait(1500);
   const b2 = await count(); check("on: a unit that appears later gets them too", b2.meshesPbr > b.meshesPbr, { before: b.meshesPbr, after: b2.meshesPbr });
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(3000);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(3000);
   const c = await count(); check("off: nothing left (meshes, attributes, programs, textures as at the start)", c.meshesPbr === 0 && c.geometriesTagged === 0 && c.programsPbr === 0 && c.programsGlass === 0 && c.glassMaterials === 0 && c.textures <= a.textures + 6, c); // +6: pictures that hq-tex.js / hq-ground.js keep (measured 18.12.2026 with the three effects switched off: the same 30), not ours
   await hqOn(); await wait(6000);
   const d = await count(); check("on again: the same numbers as the first time", d.meshesPbr === b2.meshesPbr && d.geometriesTagged === b2.geometriesTagged && d.programsPbr === b2.programsPbr, d);
   for (const n of ["pbr", "glass", "sky-env"]) await fx(n, false); await wait(1500);
   const e = await count(); check("each effect off while the mode stays on: units and glass as without them", e.meshesPbr === 0 && e.geometriesTagged === 0 && e.programsPbr === 0 && e.programsGlass === 0 && e.glassMaterials === 0, e);
   for (const n of ["sky-env", "pbr", "glass"]) await fx(n, true); await wait(1500);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(3000);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(3000);
   const f = await count(); check("off again: nothing left", f.meshesPbr === 0 && f.geometriesTagged === 0 && f.programsPbr === 0 && f.programsGlass === 0 && f.textures === c.textures && f.programs <= c.programs, f);
   if (fail) process.exitCode = 1;
 } else {

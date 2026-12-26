@@ -64,9 +64,9 @@ if (mode === "sign") {
   const s2 = await state(); check("effect off alone: extension gone, the height texture freed (one texture less)", !s2.ext && s2.textures === s1.textures - 1, s2); // programs of parts that are out of view stay until they are drawn again: not counted
   await page.evaluate(() => window.__hqfx.enable("facade-depth", true)); await waitBuilt(); await wait(800);
   const s3 = await state(); check("effect on again: back as before", s3.ext && s3.textures === s1.textures, s3);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(1500);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(1500);
   const s4 = await state(); check("mode off: extension gone, textures as in the normal mode", !s4.ext && !s4.on && s4.textures === s0.textures, s4);
-  await hqOn(); await waitBuilt(); await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(1500);
+  await hqOn(); await waitBuilt(); await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(1500);
   const s5 = await state(); check("on and off again: same textures as after the first off", !s5.ext && s5.textures === s4.textures, s5);
 } else if (mode === "shots") {
   mkdirSync(OUT, { recursive: true });

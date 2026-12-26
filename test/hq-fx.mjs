@@ -45,11 +45,11 @@ if (mode === "self") {
   await page.evaluate(() => window.__hqfx.enable("probe", false)); await wait(300);
   const c = await snap(); check("one effect off while the mode stays on", c.probe.dispose === 1 && !c.passes.includes("grade") && c.lights === 8, c.passes);
   await page.evaluate(() => window.__hqfx.enable("probe", true)); await wait(300);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(1500);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(1500);
   const d = await snap();
   check("off: probe freed, passes and lights gone", d.probe.dispose === 2 && d.lights === 0 && d.passes.length === a.passes.length, d);
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: true })); await wait(1500);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(1500);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(1500);
   const e = await snap(); check("on and off again: same number of passes, no lights", e.lights === 0 && e.passes.length === a.passes.length && e.probe.init === 3, e.probe);
 } else {
   await page.evaluate(async () => { window.__hf3d.R.setQuality({ hq: true }); await (await import("/hq-tex.js")).hqSet(true); });
@@ -61,7 +61,7 @@ if (mode === "self") {
     await page.evaluate((n) => window.__hqfx.enable(n, false), n); const r = await run(); await page.evaluate((n) => window.__hqfx.enable(n, true), n);
     console.log(("without " + n).padEnd(16), "median", r[0], "p95", r[1], "  cost median", +(all[0] - r[0]).toFixed(2), "ms");
   }
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(500);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(500);
   const off = await run(); console.log("mode off".padEnd(16), "median", off[0], "p95", off[1]);
 }
 console.log("errors", errors.length ? errors : "none");

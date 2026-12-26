@@ -98,7 +98,7 @@ if (mode === "shots") {
   check("off at the end: no dust object, no leftovers", (await sceneCount()) === 0 && (await page.evaluate(() => window.__unitLife === undefined)));
   await page.evaluate(() => { window.__hqfx.enable("unit-life", true); window.__L.length = 0; }); await wait(500);
   check("on again: dust object is back, once", (await sceneCount()) === 1);
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(800);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(800);
   check("mode off: dust object gone", (await sceneCount()) === 0);
 }
 console.log(errors.length ? "errors\n" + errors.join("\n") : "errors none");

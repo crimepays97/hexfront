@@ -189,7 +189,7 @@ for (const key of ['oil', 'chip', 'lab', 'sat', 'meth', 'fact', 'air', 'hq']) EX
 
 /** opts.w / opts.h: canvas size in css pixels (default the pop of a card); opts.stage: a stage on the end screen: soldiers look from side to side, the loop ends and frees the context once the canvas has left the page. */
 export function createCardModel(opts = {}) {
-  const W = opts.w ?? W0, H = opts.h ?? H0;
+  let W = opts.w ?? W0, H = opts.h ?? H0;
   const canvas = document.createElement('canvas');
   canvas.className = 'ct-model';
   canvas.style.cssText = `width:${W}px;height:${H}px;display:block`;
@@ -218,6 +218,11 @@ export function createCardModel(opts = {}) {
   };
   return {
     canvas,
+    /** Another size of the live picture, in css pixels. */
+    size(w, h) {
+      if (w === W && h === H) return;
+      W = w; H = h; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`; cam.aspect = w / h; cam.updateProjectionMatrix(); r.setSize(W, H, false); sized = 'big';
+    },
     /** Shows the model of a card; returns false when the card has none (the canvas stays out of the pop). */
     show(key, fac = null, level = 1, foe = false) { // fac: an emplacement in this faction's look
       if (sized !== 'big') { r.setSize(W, H, false); sized = 'big'; }
@@ -236,6 +241,7 @@ export function createCardModel(opts = {}) {
       const box = new THREE.Box3().setFromObject(cur.group), size = box.getSize(new THREE.Vector3());
       box.getCenter(look);
       dist = (size.length() / 2) * 0.78 / Math.sin((cam.fov * Math.PI) / 360);
+      if (W < H) { const wide = Math.hypot(size.x, size.z) / 2, ty = Math.tan((cam.fov * Math.PI) / 360); dist = Math.max((size.y / 2) * 1.2, (wide * (size.y > wide * 1.6 ? 0.8 : 0.95) * H) / W) / ty + wide * 0.35; } // a tall picture: the width decides for vehicles, the height for men
       if (!raf) { t0 = performance.now(); raf = requestAnimationFrame(draw); }
       return true;
     },

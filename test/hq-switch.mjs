@@ -18,7 +18,7 @@ const read = (label) => page.evaluate(async (label) => {
   const progs = renderer.info.programs, withHq = progs.filter((p) => /hq[AU]/.test(p.cacheKey)).length;
   return { label, on: hq.hqReady(), programs: progs.length, programsWithSurfaces: withHq, kitMeshesOn: kit, baseCopies: copies, textureMB: hq.hqMemory(), textures: renderer.info.memory.textures };
 }, label);
-const set = (v) => page.evaluate((v) => { window.__hf3d.R.setQuality({ hq: v }); }, v);
+const set = (v) => page.evaluate((v) => { window.__hf3d.R.setQuality({ hq: v, tex: v }); }, v);
 // Waits for the FINISHED state, not for the first sign of it. (Until 18.12.2026 this was waitForFunction(async () => (await import(...)).hqReady()):
 // Playwright does not await a promise there, a promise is truthy, so the wait returned at once and the first read of "on" caught the pictures
 // still on their way whenever they took longer than the 1.2 s pause of read(); the effect modules (hq-fx/all.js, loaded on first use) joined later still.)

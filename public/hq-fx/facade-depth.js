@@ -2,15 +2,15 @@
 // Walls, bricks, boards and paving look flat at a slant because the surfaces of hq-tex.js only tilt the light (bump maps). Here the stones stand
 // proud and the joints lie deeper: parallax occlusion mapping on the dominant face direction of the triplanar picture, plus the sun's shadow
 // that a stone throws into its joint and a faint darkening of the deep parts.
-//   Height: no new download. Once, when the mode goes on, a height map is derived from the normal maps already on the graphics card (tHqN, 512 x 512):
+//   Height: no new download. Once, when the mode goes on, a height map is derived from the normal maps (their files again, from the cache of the browser, 512 x 512):
 //   the slopes (nx/nz, ny/nz) are integrated in the Fourier domain (Frankot-Chellappa; the pictures tile, so the periodic assumption is exact).
-//   One layer is built per frame, so the switch does not stall. Only the pictures of materials with a depth in STRENGTH get a layer, one channel (R8).
+//   One layer is built at a time, so the switch does not stall. Only the pictures of materials with a depth in STRENGTH get a layer, one channel (R8).
 //   Shader: hq-tex.js lets an extension edit its shader (hqExt.mod); the code below adds a view vector and a sun vector in the local space of the part
 //   (vertex) and, in the fragment, shifts the picture position p along the view ray down to where the ray meets the height map. Far away the
 //   effect fades to nothing (no shimmer in the distance); at flat angles it fades too (no stretched pictures at the edges of a house).
 // Off: the shader loses the extension, the height layers are freed, nothing stays.
 import { register } from './index.js';
-import { hqUniforms, hqExt } from '../hq-tex.js';
+import { hqReady, hqBumps, hqExt } from '../hq-tex.js';
 import { MATS, M } from '../world-mats.js';
 
 /** Depth of the relief per material, as a fraction of one repeat of its picture (world-mats.js tile: a storey is 58 kit units). 0 = flat: glass, cloth, metal, smooth plaster. */
@@ -146,15 +146,16 @@ register('facade-depth', {
     const T = s.T, sun = s.ctx.sun;
     HU.uHqSunW.value.copy(sun.position).sub(sun.target.position).normalize();
     if (s.on) return;
-    const N8 = hqUniforms.tHqN.value; if (!N8 || !N8.image || !N8.image.data) return; // the pictures are still on their way
+    if (!hqReady() || s.busy) return; // the pictures are still on their way
     if (!s.tex) {
       s.data = new Uint8Array(need.length * N * N); s.out = new Uint8Array(N * N);
       s.tex = new T.DataArrayTexture(s.data, N, N, need.length); s.tex.format = T.RedFormat; s.tex.type = T.UnsignedByteType;
       s.tex.wrapS = s.tex.wrapT = T.RepeatWrapping; s.tex.minFilter = T.LinearMipmapLinearFilter; s.tex.magFilter = T.LinearFilter; s.tex.generateMipmaps = true; s.tex.unpackAlignment = 1; s.tex.colorSpace = T.NoColorSpace;
     }
-    if (s.next < need.length) { // one layer a frame
-      heightFromNormals(N8.image.data, need[s.next] * N * N * 4, s.out); s.data.set(s.out, s.next * N * N); s.next++;
-      if (s.next < need.length) return;
+    if (s.next < need.length) { // one layer at a time, from its file: the stack of hq-tex.js leaves the memory as soon as the graphics card has it
+      s.busy = true;
+      hqBumps(need[s.next]).then((px) => { if (!s.data) return; heightFromNormals(px, 0, s.out); s.data.set(s.out, s.next * N * N); s.next++; s.busy = false; }, (err) => console.error('hq-fx facade-depth', err)); // no file: the walls stay flat
+      return;
     }
     s.tex.needsUpdate = true; HU.tHqH.value = s.tex; hqExt.key = '|fd'; hqExt.mod = mod; hqExt.refresh(); s.on = true;
   },

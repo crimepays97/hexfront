@@ -68,7 +68,7 @@ if (mode === "self") {
   const d = await snap(); check("eight switches later: nothing has grown", d.meshes === 0 && d.tex === b.tex && d.programs <= b.programs + 3, { b, d });
   await page.evaluate(() => window.__hqfx.enable("town-life", true)); await wait(1500);
   // the mode goes off: nothing of the effect stays
-  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await wait(800);
+  await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(800);
   const e = await snap(); check("the high-quality mode off: no mesh, effect asleep", e.meshes === 0 && !e.on, e);
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: true })); await wait(1500);
   const e2 = await snap(); check("and on again: alive again", e2.meshes === 3 && e2.on, e2);
