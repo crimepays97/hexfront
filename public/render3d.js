@@ -1319,7 +1319,10 @@ export function createRenderer(cv) {
     follow(u) { if (!u) { endFollow(); return; } FL = { u }; camera.near = 0.02; }, // the camera rides in this unit until endFollow / R.follow(null)
     following: () => (FL ? FL.u : null),
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
-    focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // glide to a field point (the briefing)
+    /** Puts a field point in the middle of the window (focus() aims a little higher, above the bars). */
+    centre(x, y) { this.focus(x, y); const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld);
+      for (let i = 0; i < 4; i++) { wantedPose(); const P = groundAt(tcam, { x: 0, y: 0 }); if (!P) break; cam.px += v.x - P.x; cam.py += v.z - P.z; clampPan(); } },
+    focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom ?? cam.zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // (no zoom: it stays) glide to a field point (the briefing)
     mode() { return mode; }, // 'wide' (orbit over the emitter, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the field, tablet below)
     // thin stand-ins for the former 3D instruments (the keys and the money are DOM now); game.js may still call them until it is rewired
     setInstruments: NOOP, keyHover: NOOP, keyPress: NOOP, pickKey() { return null; }, keyScreen() { return null; },

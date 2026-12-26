@@ -1,0 +1,31 @@
+// classic-layout.js - the default places of the panels in the new "Classic" (Bene 26.12.2026): the unit window is a fixed frame bottom left with the money above it,
+// the minimap stands bottom right above the order bar with the strategy bar on top. Places are in ui2.css (body.laycl), this file only sets the measures.
+// What the player moves or sizes himself is kept apart from the other modes (winmgr.js setProfile).
+import { setProfile } from './winmgr.js';
+
+export const BOX = { w: 372, h: 330 }; // the unit window at size 1
+/** Sizes for a window of this width: lay = strategy and minimap, box = the unit window (the money above it is as wide as the window). A big screen gets big panels (Bene's picture), a small one readable ones. */
+export function layoutSizes(vw, vh) {
+  const cap = (vh - 60) / 620; // everything on the left (unit window and money) must fit below the top bar
+  return { lay: Math.max(0.8, Math.min(1.6, vw / 1810, cap * 1.3)), box: Math.max(0.7, Math.min(1.05, Math.max(0.82, vw / 2900), cap)) };
+}
+let on = false, bar = null, watch = null;
+function measure() {
+  if (!on) return;
+  const { lay, box } = layoutSizes(innerWidth, innerHeight), s = document.documentElement.style;
+  s.setProperty('--lay', lay.toFixed(3)); s.setProperty('--ubz', box.toFixed(3));
+  s.setProperty('--layc', ((BOX.w * box) / 232).toFixed(3)); s.setProperty('--ubw', Math.round(BOX.w * box) + 'px'); s.setProperty('--ubh', Math.round(BOX.h * box) + 'px');
+  const wave = document.getElementById('wavebar'), h = bar?.getBoundingClientRect().height || 0; // without waves the row on top is missing: keep its place free, so that the minimap stands still
+  s.setProperty('--barh', Math.round(h && wave?.hidden ? h + 54 : h) + 'px');
+}
+/** Called in every frame of a match: true in the new Classic. */
+export function classicLayout(want) {
+  want = want && document.body.classList.contains('ui2');
+  if (want === on) return on;
+  on = want; document.body.classList.toggle('laycl', on);
+  setProfile(on ? '@classic' : '', { 'u2:mini': [1, 1], 'u2:tmbar': [1, 1] });
+  bar = document.getElementById('bars');
+  if (on && !watch) { watch = new ResizeObserver(measure); if (bar) watch.observe(bar); addEventListener('resize', measure); }
+  measure();
+  return on;
+}

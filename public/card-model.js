@@ -21,8 +21,8 @@ export function modelOf(key) {
 }
 
 /** The model of a card: one unit, or the men of a squad side by side (`turn`: the camera's heading, they stand across it). pose() poses them all. */
-function cardUnit(m, turn, fac = null, level = 1) { // fac: an emplacement in this faction's look, level: its upgrade
-  const one = (w) => buildUnit(m.k, false, false, true, w + (MANNED.has(m.k) ? (level > 1 ? `L${level}` : '') + (fac ? `@${fac} nomen` : '@none') : ''));
+function cardUnit(m, turn, fac = null, level = 1, foe = false) { // fac: an emplacement in this faction's look, level: its upgrade, foe: in the enemy's colour
+  const one = (w) => buildUnit(m.k, foe, false, true, w + (MANNED.has(m.k) ? (level > 1 ? `L${level}` : '') + (fac ? `@${fac} nomen` : '@none') : level > 1 ? `~${level}` : ''));
   if (!m.squad) { const o = one(m.w); return { ...o, pose: (now, lk = 0, st = 0, ex) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk, st, ...ex }, now), men: [o] }; }
   const group = new THREE.Group(), men = m.squad.map(one);
   poseUnit(men[0], { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
@@ -219,13 +219,14 @@ export function createCardModel(opts = {}) {
   return {
     canvas,
     /** Shows the model of a card; returns false when the card has none (the canvas stays out of the pop). */
-    show(key, fac = null) { // fac: an emplacement in this faction's look
+    show(key, fac = null, level = 1, foe = false) { // fac: an emplacement in this faction's look
       if (sized !== 'big') { r.setSize(W, H, false); sized = 'big'; }
       const m = modelOf(key);
       if (!m) { this.hide(); return false; }
       if (cur) sc.remove(cur.group);
-      cur = cache.get(`${key}|${fac ?? ''}`);
-      if (!cur) { cur = cardUnit(m, 0.75, fac); cache.set(`${key}|${fac ?? ''}`, cur); }
+      const id = `${key}|${fac ?? ''}|${level}|${foe ? 1 : 0}`;
+      cur = cache.get(id);
+      if (!cur) { cur = cardUnit(m, 0.75, fac, level, foe); cache.set(id, cur); }
       sc.add(cur.group);
       curK = m.k;
       curMoves = !!(UNITS[m.k] && UNITS[m.k].s > 0);

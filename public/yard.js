@@ -25,7 +25,7 @@ const price = (key, ctx) => (key === 'oil' ? RT.oilCost[0] : ctx?.prices?.[key] 
 
 /** The worker card: it stands first in the Tier I row of the unit bar (hotbar.js `ctx.lead`), bought once like before. */
 export function workerCard(ctx) {
-  const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n - (ctx.free || 0), ctx.faction);
+  const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n - (ctx.free || 0), ctx.faction, !!ctx.alt);
   const off = !ctx.live || full || ctx.money < cost;
   const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${ctx.lang === 'de' ? 'Öl' : 'oil'}` : t.hire(num(RT.workerPay, ctx.lang));
   const worker = `<button type="button" class="hb-card hb-u hb-money${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
@@ -55,7 +55,7 @@ export function yardCards(ctx) {
 /** Click on a building card -> { type:'build', key } | { type:'open', key } | null. */
 export function yardClick(ctx, key) {
   if (!ctx.live) return null;
-  if (key === 'worker') return (ctx.workers || 0) < RT.maxWorkers && ctx.money >= workerPrice((ctx.workers || 0) - (ctx.free || 0), ctx.faction) ? { type: 'worker' } : null;
+  if (key === 'worker') return (ctx.workers || 0) < RT.maxWorkers && ctx.money >= workerPrice((ctx.workers || 0) - (ctx.free || 0), ctx.faction, !!ctx.alt) ? { type: 'worker' } : null;
   if (!BUILDINGS.includes(key) || ctx.works?.[key]) return null;
   if (built(ctx, key)) return { type: 'open', key };
   return ctx.money >= price(key, ctx) ? { type: 'build', key } : null;

@@ -97,7 +97,7 @@ export const UNITS = {
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
   // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 2000 HP (Ben 19.12.2026, was 5000: more than any tier IV unit has, and nobody has that much damage output), shoots nothing; enemies treat it like any enemy emplacement that is to be destroyed: the nearest target counts, and the house walls do not shield it (`shelter`, Bene 19.12.2026; before it was the last target and shut behind its own house). Boss dead when it falls.
   bun: { c: 0, hp: 2000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, armor: 1, noAir: 1 },
-  bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
+  bsv: { keep: 1, fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
   apc: { fuel: 1.2, c: 480000, hp: 1000, d: 8.1, r: 900, s: 80, cd: 0.1083, half: 1, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
   shm: { kp: 1, fuel: 1, c: 470000, hp: 1200, d: 350, r: 950, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
   hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 900, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M; range 900 since Bene 26.12.2026): like the Cobra, a salvo of three rounds
@@ -1526,7 +1526,7 @@ export function stepBattle(b, ev) {
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
       u.deadAt = b.tick;
-      if (REPAIRABLE.has(u.t)) u.sc = Math.round(scrapOf(u.mh / (u.rf ?? 1)) * (1 + (b.research?.[own(u)]?.recycling ? 0.25 : 0) + (b.research?.[own(u)]?.koenige ? 0.25 : 0))); // the wreck holds scrap (recycling +25 %, Schrottkönige +50 % together)
+      if (REPAIRABLE.has(u.t)) u.sc = u.sd ? 0 : Math.round(scrapOf(u.mh / (u.rf ?? 1)) * (1 + (b.research?.[own(u)]?.recycling ? 0.25 : 0) + (b.research?.[own(u)]?.koenige ? 0.25 : 0))); // the wreck holds scrap (recycling +25 %, Schrottkönige +50 % together)
       ev.push({ k: "death", u });
     }
   }

@@ -300,7 +300,7 @@ export function buildTip(key, lang, ctx = {}) {
   const head = `<div class="ct-name">${esc(name)}</div>`;
   if (key === "worker") {
     const n = ctx.workers || 0;
-    return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num((ctx.alt ? RT.altWorkerPay[ctx.faction] : undefined) ?? RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0), ctx.faction), l)} $`)) + row(b.step, `${(Math.round(((facMods(ctx.faction).workerStep || RT.workerStep) - 1) * 1000) / 10).toLocaleString(l)} ${b.pct}`);
+    return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num((ctx.alt ? RT.altWorkerPay[ctx.faction] : undefined) ?? RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0), ctx.faction, !!ctx.alt), l)} $`)) + row(b.step, `${(Math.round(((facMods(ctx.faction).workerStep || RT.workerStep) - 1) * 1000) / 10).toLocaleString(l)} ${b.pct}`);
   }
   if (key === "oil") {
     const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined, rates = oilRatesOf(ctx.faction, ctx.alt);

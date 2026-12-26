@@ -1381,3 +1381,17 @@ Karte `spw`, nur im neuen Classic (`ALT_CARDS` in `rt-cards.js`), für drei Frak
 **Klicks aufs Feld:** `R.projC` liefert für Punkte hinter der Kamera gespiegelte Pixel. Jede Trefferprüfung am Bildschirm braucht `inFront(p)`; Gebäude der Basis zusätzlich einen Bodenpunkt in der Nähe (`yardAt`, `YARD_REACH`). Sonst öffnet ein Klick in der Stadt das Hauptgebäude (Bene 26.12.2026).
 
 **Versteckbare Teile an Soldaten (26.12.2026):** `skinify` zeichnet jedes enthaltene Teil, `visible` wirkt dort nicht. Was zeitweise verschwinden soll, bekommt `userData.solo` (`solo()` in `model-soldier.js`). Die Rakete des RPG-Schützen steckt erst 4,2 s nach dem Schuss wieder im Rohr.
+
+## Einheitenfenster und Standard-Layout im neuen Classic (Bene 26.12.2026; gilt dort vor V582/V583 beim Platz von Geld, Strategie und Minikarte)
+
+- `#unitbox` (`unit-stats.js`) steht fest unten links, ohne Auswahl nur ein halbtransparenter Rahmen; darüber das Geld, rechts über der Kaufleiste die Minikarte und darauf die Strategie (nach Benes Bild). Maße: `classic-layout.js` (`body.laycl`, `--lay`, `--ubz`, `--ubw`, `--ubh`, `--barh`), Plätze am Ende von `ui2.css`. Verschobenes merkt sich `winmgr.js` dort getrennt (`setProfile`). Alle anderen Modi behalten ihr Layout; das Fenster erscheint dort nur bei Auswahl neben der Minikarte.
+- Inhalt: 3D-Modell in Fraktion, Stufe und Teamfarbe (Klick zentriert die Kamera, `R.centre`), Werte, „Upgrades & Forschung“ aus `unitBoosts` (`unit-boosts.js`, Zuordnung über `RESEARCH_SHOWS`), Knöpfe. Mehrere Gewählte: eine Kachel je Typ (`selectionGroups`). Von der KI gewählt: bei Gegnern bleibt das Forschungsfeld weg, damit der Nebel nichts verrät; laufende Forschung steht in der Wellen-Zeile. Test `test/classic-layout.test.ts`.
+
+## Entf-Taste (Bene 26.12.2026, nur neuer Classic)
+
+- Entf tötet alle gewählten eigenen Einheiten und Stellungen beim nächsten Schritt, ohne Rückerstattung (Aktion `kill {ids}`, `killStep`/`killable` in `rt.js`; „Abreißen“ mit 50 % bleibt daneben). Von der KI gewählt: Kartellboss und sein SUV sind ausgenommen (er kommt nie wieder), das Wrack enthält keinen Schrott (`u.sd`), keine Rückfrage; eine selbst auf Entf gelegte Taste geht vor.
+- Geprüfte Fälle (`test/entf-taste.test.ts`): Reiter stirbt mit dem Pferd statt abzusteigen, kein Schrott und kein Abschuss, fremde Einheiten und andere Modi unberührt.
+
+## Arbeiter 20.000 $ im neuen Classic (Bene 26.12.2026; gilt dort vor V673)
+
+- `RT.altWorkerCost` 20.000 für jede Fraktion, jeder weitere weiter 2,5 % teurer; die anderen Modi behalten 40.000 (`workerPrice(n, fac, alt)`). Lohn bei Nunca Voltar dort 200 $/s (vorher 400, `RT.altWorkerPay`), wie bei Terra Magnum. Höchstzahl und Verkauf (70 %) unverändert. La Familia hat weiter keine Arbeiter.

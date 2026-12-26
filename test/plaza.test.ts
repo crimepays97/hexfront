@@ -62,9 +62,9 @@ describe("the big square of Classic Alternativ", () => {
     expect(["aegis", "krasny", "freedom", "cartel"].map((f) => base(f, true))).toEqual([1000, 500, 500, 500]);
     expect(["aegis", "krasny", "freedom", "cartel"].map((f) => base(f, false))).toEqual([1500, 1500, 1500, 3500]);
   });
-  it("a Terra Magnum worker brings 200 $/s here, 400 elsewhere and for the others", () => {
+  it("a worker of Terra Magnum and Nunca Voltar brings 200 $/s here, 400 elsewhere and for Krasny Vektor", () => {
     const pay = (f: string, alt: boolean) => workerPay(createRt(3, { factions: [f, "aegis"], probe: true, alt }), 0);
-    expect([pay("aegis", true), pay("krasny", true), pay("aegis", false)]).toEqual([200, 400, 400]);
+    expect([pay("aegis", true), pay("freedom", true), pay("krasny", true), pay("aegis", false), pay("freedom", false)]).toEqual([200, 200, 400, 400, 400]);
   });
   it("other modes have no square", () => {
     expect(createRt(3, { factions: ["aegis", "cartel"], probe: true }).plaza).toBeUndefined();

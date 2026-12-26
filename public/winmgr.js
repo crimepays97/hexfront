@@ -11,7 +11,7 @@ const els = new Map(); // id -> element
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* private mode: the shift lasts for this visit only */ } dispatchEvent(new Event('hf-layout-change')); };
 /** True as soon as any panel is not at its original place (the reset button turns yellow). */
 export const isMoved = () => Object.keys(saved).length > 0;
-const zoomOf = (el) => { const w = el.offsetWidth; return w ? el.getBoundingClientRect().width / w / (el._ws || 1) || 1 : 1; }; // zoom of the surroundings, without the player's own size
+const zoomOf = (el) => { if (el._wo?.hud) return 1; const w = el.offsetWidth; return w ? el.getBoundingClientRect().width / w / (el._ws || 1) || 1 : 1; }; // zoom of the surroundings, without the player's own size
 
 /** Sets the shift (in the panel's own pixels). */
 function put(el, x, y) {
@@ -28,7 +28,8 @@ function putSize(el, f) {
 /** Writes shift and size of a panel to the memory: [x, y] or [x, y, size]; nothing when it stands as delivered. */
 function remember(el) {
   const x = Math.round(el._wx || 0), y = Math.round(el._wy || 0), f = el._ws || 1;
-  if (f !== 1) saved[el._wid] = [x, y, f]; else if (x || y) saved[el._wid] = [x, y]; else delete saved[el._wid];
+  const k = keyOf(el, el._wid);
+  if (f !== 1) saved[k] = [x, y, f]; else if (x || y) saved[k] = [x, y]; else delete saved[k];
   store();
 }
 
@@ -45,10 +46,22 @@ export function keepInside(el) {
   return true;
 }
 
+// The HUD panels of the new Classic have other default places, so what the player moved there is remembered under its own name (classic-layout.js).
+let profile = '';
+const keyOf = (el, id) => (el._wo?.hud ? id + profile : id);
+/** Switches the memory of the HUD panels. fixed: id -> [ox, oy], the fixed point of panels that stand at another edge there. */
+export function setProfile(name, fixed = {}) {
+  profile = name;
+  for (const [id, el] of els) {
+    if (!el._wo?.hud) continue;
+    el._wo0 ??= el._wo; el._wo = name && fixed[id] ? { ...el._wo0, ox: fixed[id][0], oy: fixed[id][1] } : el._wo0;
+    restore(el, id); keepInside(el);
+  }
+}
 /** The saved shift of `id` onto a (re)built element. */
 export function restore(el, id) {
   els.set(id, el); el._wid = id;
-  const p = saved[id];
+  const p = saved[keyOf(el, id)];
   if (p) put(el, p[0], p[1]); else put(el, 0, 0);
   putSize(el, clampSize(p?.[2]));
 }
@@ -99,7 +112,7 @@ const EDGE = 12, GRIP = 17, HIDE_MS = 350; // px around the edge that wakes the 
 export function clampSize(f) { return Number.isFinite(f) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, f)) : 1; }
 /** Size of a panel by id (the money canvas is drawn sharper when it is bigger). */
 export const sizeOf = (id) => els.get(id)?._ws || 1;
-const bandX = (x) => Math.max(-240, Math.min(x, Math.max(0, innerWidth - 248 - 8 - 420))); // the buying band stays at the bottom, only its left edge moves
+const bandX = (x) => Math.max(profile ? 0 : -240, Math.min(x, Math.max(0, innerWidth - 248 - 8 - 420))); // the buying band stays at the bottom, only its left edge moves
 
 /**
  * Lets the player change the size of a panel. o: { ox, oy } fixed point (0..1 of width and height; the grip sits at the opposite corner),

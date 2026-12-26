@@ -42,7 +42,8 @@ export const RT = {
   altStart: 50_000, // Classic Alternativ, where the cards cost a tenth (Bene 26.12.2026)
   altIncome: { aegis: 1000, krasny: 500, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026)
   altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 10 }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (250 $ per oil); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
-  altWorkerPay: { aegis: 200 }, // Classic Alternativ: what a worker brings here instead of workerPay (Bene 26.12.2026)
+  altWorkerCost: 20_000, // the first worker in the new "Classic", every faction (Bene 26.12.2026); the other modes keep workerCost
+  altWorkerPay: { aegis: 200, freedom: 200 }, // the new "Classic": what a worker brings here instead of workerPay (Bene 26.12.2026)
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
@@ -120,8 +121,8 @@ export const clampSpawnY = (y, player = 0, duo = false, h = RT.h) => { const [lo
 export const spawnRange = (player, duo, h = RT.h) => (!duo ? [0, h] : (player < 2) === (sideOf(player) === 0) ? [0, RT.hDuo / 2] : [RT.hDuo / 2, RT.hDuo]);
 
 /** Price of the next worker. */
-export const workerPrice = (n, fac) => {
-  let p = RT.workerCost;
+export const workerPrice = (n, fac, alt = false) => {
+  let p = alt ? RT.altWorkerCost : RT.workerCost;
   const step = facMods(fac).workerStep || RT.workerStep; // a faction may set its own step (none does since V673), else the base step
   for (let i = 0; i < n; i++) p *= step; // no Math.pow: it may differ between engines
   return Math.round(p);
@@ -650,13 +651,13 @@ function applyOne(b, team, a) {
   if (a?.type === "worker" && a.d === -1) {
     if (b.workers[team] <= b.free[team]) return "bad"; // the free ones cannot be sold
     b.workers[team]--;
-    b.money[team] += Math.round(workerPrice(b.workers[team] - b.free[team], b.factions?.[team]) * RT.workerBack);
+    b.money[team] += Math.round(workerPrice(b.workers[team] - b.free[team], b.factions?.[team], !!b.alt) * RT.workerBack);
     return null;
   }
   if (a?.type === "worker") {
     if (b.fac?.[team]?.noWorkers) return "faction"; // the Cartel hires no workers (it has more base income instead)
     if (b.workers[team] >= RT.maxWorkers) return "workers";
-    const price = workerPrice(b.workers[team] - b.free[team], b.factions?.[team]);
+    const price = workerPrice(b.workers[team] - b.free[team], b.factions?.[team], !!b.alt);
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     b.workers[team]++;
@@ -745,6 +746,13 @@ function applyOne(b, team, a) {
     if (!u || own(u) !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !fortCards(true).includes(u.t) || u.roof !== undefined) return "bad";
     if ((b.raze ?? []).includes(u.id)) return "bad";
     b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
+    return null;
+  }
+  if (a?.type === "kill") { // Delete key (Bene 26.12.2026, new "Classic"): own units die with the next step, nothing is paid back
+    if (!b.alt || !Array.isArray(a.ids)) return "bad";
+    const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && own(u) === team && killable(u) && !(b.kill ?? []).includes(u.id));
+    if (!hit.length) return "bad";
+    b.kill = [...(b.kill ?? []), ...hit.map((u) => u.id)]; // a new array: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "fortup") { // upgrade one own emplacement by one level against money (Bene 19.12.2026)
@@ -1132,6 +1140,23 @@ function fortUps(b) {
   }
   b.fup = [];
 }
+/** What the Delete key may destroy: everything of one's own but the Cartel boss and his car (he never comes back). */
+export const killable = (u) => !u.dead && !u.home && !UNITS[u.t].keep && !WEAPONS[u.w]?.boss;
+/** Units their owner destroys (Delete key): no refund, and the wreck holds no scrap (`sd`), else Nunca Voltar would get a part of the price back that way. */
+function killStep(b) {
+  if (!b.kill?.length) return;
+  for (const id of b.kill) {
+    const u = b.units.find((q) => q.id === id);
+    if (!u || !killable(u)) continue;
+    if (UNITS[u.t].tunnel && u.pair !== undefined) { // both ends go at once; the men inside come up
+      const o = b.units.find((q) => q.id === u.pair);
+      for (const q of [u, o]) if (q) { q.home = true; q.torn = true; }
+      continue;
+    }
+    u.sd = 1; u.hp = 0; u.killer = undefined;
+  }
+  b.kill = [];
+}
 /** Emplacements ordered torn down die now (no one gets a bounty for it); the team gets part of the price back. */
 function tearDown(b) {
   if (!b.raze?.length) return;
@@ -1155,6 +1180,7 @@ export function rtStep(b, ev = []) {
   fortUps(b);
   for (const team of playersOf(b)) trimQueue(b, team);
   tearDown(b);
+  killStep(b);
   houseUpStep(b);
   if (b.hz?.ids.length) smuggleStep(b, ev);
   construct(b, ev);
@@ -1301,6 +1327,7 @@ export function rtValid(a) {
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
   if (a?.type === "truck") return Number.isInteger(a.id) && a.id >= 0 && (a.on === true || a.on === false);
+  if (a?.type === "kill") return Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "tac") return (tacMode(a.mode) || a.mode === TAC.POST) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "lvup") return hasLevels(a.key);
   if (a?.type === "tacnext") return tacMode(a.mode) || a.mode === TAC.POST; // POST: rtApply takes it in the new "Classic" only
@@ -1328,6 +1355,7 @@ export function rtEntry(tick, team, a) {
     fortup: () => ({ type: "fortup", id: a.id }),
     exitsel: () => ({ type: "exitsel", id: a.id }), truck: () => ({ type: "truck", id: a.id, on: a.on }),
     tacnext: () => ({ type: "tacnext", mode: a.mode }),
+    kill: () => ({ type: "kill", ids: [...new Set(a.ids)].sort((x, y) => x - y) }),
     tac: () => ({ type: "tac", ids: [...new Set(a.ids)].sort((x, y) => x - y), mode: a.mode }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),
     bossmove: () => ({ type: "bossmove", k: a.k }),
