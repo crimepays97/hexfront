@@ -2,21 +2,18 @@
 // A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team? }], units: [{ k, team, x, y }], sides: [{ fac, res }, …] }
 // key of a cell of 100 x 100: column * 1000 + row, so that a map keeps its cells when its size changes.
 import { ASSETS, LAYERS, LAYER_NOT, FACS, footOf } from './map-assets.js';
-import { KINDS } from './deco.js';
+import { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects } from './map-town.js';
 import { createRt, rtApply, spawnOf } from './rt.js';
 import { REK, WIKI_CARDS } from './rt-cards.js';
 import { makeHouses } from './houses.js';
 import { simUnit, UNITS } from './sim.js';
 import { duelCards, duelNodes, toggleResearch, priceOf } from './duel-sim.js';
 
-export const MAP_V = 1, CELL = 100;
+export { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects };
+export const MAP_V = 1;
 /** Smallest, largest and starting size, and how much one map may hold (chosen by the AI: the paths are searched in cells of 10, 2 million of them take about a tenth of a second). */
 export const LIM = { w: [1000, 24000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300 };
-const BANK = 6; // the water begins this far inside its cell: a bridge one cell wide then lets every vehicle through (PADS in city.js)
-const HOUSE_GAP = 4; // the same for houses: a lane of one cell stays passable
 
-export const keyOf = (col, row) => col * 1000 + row;
-export const cellOf = (key) => [Math.floor(key / 1000), key % 1000];
 export const cellAt = (x, y) => keyOf(Math.floor(x / CELL), Math.floor(y / CELL));
 const num = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : d);
 export const sizeOf = (v, [lo, hi, d]) => Math.round(num(v, lo, hi, d) / CELL) * CELL;
@@ -45,63 +42,6 @@ export function cleanMap(m) {
 /** Every unit and emplacement that can be placed (the cards of the duel simulator, plus barbed wire). */
 export const unitKeys = (fac = null) => [...duelCards(fac), 'wire'];
 const UNIT_KEYS = new Set(unitKeys());
-
-/** A cell units on the ground cannot enter: water without a bridge over it. */
-export const wet = (map, key) => key in map.layers.water && !(key in map.layers.bridge);
-/** The water as few large rectangles: runs along the field, equal runs of neighbouring rows joined. */
-export function waterRects(map) {
-  const open = new Set(Object.keys(map.layers.water).map(Number).filter((k) => wet(map, k))), done = new Set(), out = [];
-  for (const k of [...open].sort((a, b) => a - b)) {
-    if (done.has(k)) continue;
-    const [c0, r0] = cellOf(k); let r1 = r0, c1 = c0;
-    while (open.has(keyOf(c0, r1 + 1)) && !done.has(keyOf(c0, r1 + 1))) r1++;
-    const full = (c) => { for (let r = r0; r <= r1; r++) if (!open.has(keyOf(c, r)) || done.has(keyOf(c, r))) return false; return true; };
-    while (full(c1 + 1)) c1++;
-    for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) done.add(keyOf(c, r));
-    const side = (list, edge) => (edge || list.some((q) => open.has(q)) ? 0 : BANK); // a side that touches more water or the edge of the map keeps its full length
-    const rows = Array.from({ length: r1 - r0 + 1 }, (_, i) => r0 + i), cols = Array.from({ length: c1 - c0 + 1 }, (_, i) => c0 + i);
-    const x0 = c0 * CELL + side(rows.map((r) => keyOf(c0 - 1, r)), c0 === 0), x1 = (c1 + 1) * CELL - side(rows.map((r) => keyOf(c1 + 1, r)), (c1 + 1) * CELL >= map.w);
-    const y0 = r0 * CELL + side(cols.map((c) => keyOf(c, r0 - 1)), r0 === 0), y1 = (r1 + 1) * CELL - side(cols.map((c) => keyOf(c, r1 + 1)), (r1 + 1) * CELL >= map.h);
-    out.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 });
-  }
-  return out;
-}
-/** [x, y, half w, half h] of a part of an item -> where it lies after the turn of the item (quarters). */
-export function turnBox([x, y, w, h], deg) { const q = ((Math.round(deg / 90) % 4) + 4) % 4; return q === 0 ? [x, y, w, h] : q === 1 ? [-y, x, h, w] : q === 2 ? [-x, -y, w, h] : [y, -x, h, w]; }
-const chance = (seed, n) => { const s = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); };
-/** The scenery that comes with an item (`with` in map-assets.js), where it lies on the field: [{ a, x, y, r, s, part }]. part: its number, the same in the rules and in the picture. */
-export function partsOf(i) {
-  const list = ASSETS[i.a].with; if (!list) return [];
-  return list.map(([a, x, y, deg, share = 1], part) => { const [px, py] = turnBox([x, y, 0, 0], i.r); return { a, x: i.x + px, y: i.y + py, r: (deg + i.r) % 360, s: Math.floor(chance(i.s, part + 100) * 1000), part, on: share >= 1 || chance(i.s, part) < share }; }).filter((p) => p.on);
-}
-/** The part of an item that is house: [x, y, w, h] round its middle, unturned. */
-const bodyOf = (a) => a.body ?? [0, 0, a.w, a.h];
-/** The house of an item as the rules see it (city.js makeCity makes the same). */
-export function houseOf(i) {
-  const a = ASSETS[i.a], [bx, by, bw, bh] = bodyOf(a), [ox, oy, hw, hh] = turnBox([bx, by, bw / 2, bh / 2], i.r), fl = i.fl ?? a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (bw * bh) / 60000))); // a house of up to 6 cells as in the town of a match, a larger one up to three times as much
-  return { x: i.x + ox, y: i.y + oy, hw: hw - HOUSE_GAP, hh: hh - HOUSE_GAP, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, ...(a.model ? { model: a.model, turn: i.r, w0: bw, h0: bh, top: turnBox(a.top, i.r) } : {}) };
-}
-/** What stands on the map, for the rules: the list b.city (houses, buildings, low walls, water), with .deco (deco.js) and .$town / .$nav (city.js). `item`: number of the item it came from; `part`: number of the scenery that came with it. */
-export function mapCity(map) {
-  const city = [], fix = { fl: 0, roof: 0, seed: 0, comp: -1, stall: 1, dead: false, dieTick: -1 };
-  city.deco = [];
-  map.items.forEach((i, item) => {
-    const a = ASSETS[i.a];
-    for (const p of partsOf(i)) { const kind = ASSETS[p.a].col; if (kind) city.deco.push({ kind, x: p.x, y: p.y, r: ASSETS[p.a].rad ?? KINDS[kind][1], solid: !!KINDS[kind][0], item, part: p.part }); }
-    if (!a.col) return;
-    if (a.col === 'house') city.push({ ...houseOf(i), comp: item, item });
-    else if (a.col === 'block') { const [hw, hh] = footOf(a, i.r); city.push({ ...fix, x: i.x, y: i.y, hw: hw - 10, hh: hh - 10, mh: Infinity, hp: Infinity, item }); }
-    else if (a.col === 'low' || a.col === 'wall') for (const b of a.boxes ?? [[0, 0, a.w, a.h]]) { const [x, y, hw, hh] = turnBox([b[0], b[1], b[2] / 2, b[3] / 2], i.r); city.push({ ...fix, ...(a.col === 'low' ? { low: 1, mh: a.hp, hp: a.hp } : { mh: Infinity, hp: Infinity }), x: i.x + x, y: i.y + y, hw, hh, item }); }
-    else city.deco.push({ kind: a.col, x: i.x, y: i.y, r: a.rad ?? KINDS[a.col][1], solid: !!KINDS[a.col][0], item });
-  });
-  const built = city.filter((c) => !c.stall), box = (l) => ({ x0: Math.min(...l.map((c) => c.x - c.hw)), x1: Math.max(...l.map((c) => c.x + c.hw)) });
-  for (const r of waterRects(map)) city.push({ ...fix, ...r, low: 1, water: 1, mh: Infinity, hp: Infinity });
-  city.forEach((c, i) => { c.id = i; });
-  city.h = map.h;
-  city.$town = built.length ? box(built) : { x0: map.w / 2 + 90, x1: map.w / 2 - 90 }; // no houses, no town: a band turned inside out, which nothing lies in; the line of defence (tactics.js) then is the one of a field without a town
-  if (city.length) city.$nav = box(city);
-  return city;
-}
 
 /** A fight on the map, the same object as setUp of duel-sim.js makes: duelStep, tally and the stage (unit-stage.js) work with it. */
 export function mapFight(map, seed = 1) {

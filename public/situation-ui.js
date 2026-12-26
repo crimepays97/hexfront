@@ -120,16 +120,29 @@ function leftOf(b, s, p, k) {
 }
 /** The played cards at the sides of the screen, the own ones on the left, the enemy's on the right: they slide there when both have been turned over, and go when their effect is over. */
 const dock = [null, null];
+/** The bonus houses of Classic Alternativ, shown with the cards of the side that holds them: [drawing, number, German, English]. */
+const BOONS = {
+  hosp: ['<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', '+1 HP/s', 'Krankenhaus gehalten: alle Einheiten heilen 1 HP je Sekunde', 'Hospital held: all units heal 1 HP per second'],
+  bazaar: ['<path d="M3 9l2-5h14l2 5a3 3 0 0 1-3 2 3 3 0 0 1-3-2 3 3 0 0 1-6 0 3 3 0 0 1-3 2 3 3 0 0 1-3-2zm2 4h14v8h-5v-5h-4v5H5z"/>', '−10 %', 'Basarhalle gehalten: alle Einheiten kosten 10 % weniger', 'Bazaar held: all units cost 10 % less'],
+};
+const boons = (b, p) => { const h = b.boon?.[p & 1]; return h ? [h.heal && ['hosp', 1], h.cheap && ['bazaar', 1]].filter(Boolean) : []; };
 function running(b, s, ctx, l, t, m) {
   for (const i of [0, 1]) {
     const p = i ? 1 - ctx.me : ctx.me;
     if (!dock[i]) { if (!s) continue; dock[i] = document.createElement('div'); dock[i].className = 'sitdock sd-' + (i ? 'foe' : 'me'); dock[i].setAttribute('role', 'group'); document.body.append(dock[i]); }
     const box = dock[i]; box.setAttribute('aria-label', `${t.sit}: ${t[i ? 'foe' : 'me']}`);
     const open = s?.shown && b.tick >= s.shown.at && b.tick < s.shown.at + SHOWN; // still in the middle of the screen
-    const list = !s ? [] : (s.got?.[p] ?? []).filter((k) => !(open && s.shown.keys[p] === k)).map((k) => [k, leftOf(b, s, p, k)]).filter(([, q]) => q > 0), have = new Map([...box.children].filter((e) => !e.dataset.gone).map((e) => [e.dataset.k, e]));
+    const list = !s ? [] : (s.got?.[p] ?? []).filter((k) => !(open && s.shown.keys[p] === k)).map((k) => [k, leftOf(b, s, p, k)]).filter(([, q]) => q > 0).concat(s ? boons(b, p) : []), have = new Map([...box.children].filter((e) => !e.dataset.gone).map((e) => [e.dataset.k, e]));
     for (const [k, e] of have) if (!list.some(([q]) => q === k)) { e.dataset.gone = 1; e.classList.add('sd-out'); setTimeout(() => e.remove(), s ? FADE : 0); }
     for (const [k, q] of list) {
-      let e = have.get(k); const h = face(b, k, p, l), say = `${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike')}`;
+      let e = have.get(k);
+      if (BOONS[k]) { // a house of Classic Alternativ that the side holds (plaza.js)
+        const [icon, value, de, en] = BOONS[k];
+        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; e.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><b>${value}</b></span>`; box.append(e); }
+        const say = l === 'de' ? de : en; if (e.title !== say) e.title = say;
+        continue;
+      }
+      const h = face(b, k, p, l), say = `${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike')}`;
       if (!e) {
         e = document.createElement('div'); e.className = 'sd'; e.dataset.k = k; e.style.cssText = pic(k); e.innerHTML = '<span></span><u></u>'; box.append(e);
         const from = s.shown?.keys[p] === k ? root.querySelector(i ? '.sk-foe' : '.sk-me')?.getBoundingClientRect() : null, to = e.getBoundingClientRect();

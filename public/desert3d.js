@@ -245,13 +245,14 @@ export function buildDesert(k) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return new THREE.Mesh(g, cragMat);
   };
+  const far = HX > 90, ringX = far ? (HX + 120) / 105 : 1.3, ringZ = far ? (HZ + 100) / 105 : 1; // round the long field of Classic Alternativ the ring stands further out, so that no rock reaches into it (Bene 26.12.2026)
   for (let i = 0; i < 18; i++) { // formations in a wide ring: the haze softens them
     const a = (i / 18) * 6.283 + rnd() * 0.25, r = 105 + rnd() * 60, g = new THREE.Group();
     const big = 16 + rnd() * 22, hh = 12 + rnd() * 20;
     g.add(crag(big, hh, big * (0.6 + rnd() * 0.5), 0.45 + rnd() * 0.3, rnd() * 6));
     for (let j = 0, n = 3 + Math.floor(rnd() * 4); j < n; j++) { const b = crag(3 + rnd() * 7, 2 + rnd() * 7, 3 + rnd() * 6, 0.5 + rnd() * 0.3, rnd() * 6), aa = rnd() * 6.283, dd = big * (0.9 + rnd() * 0.7); b.position.set(Math.cos(aa) * dd, 0, Math.sin(aa) * dd * 0.8); b.rotation.y = rnd() * 6; g.add(b); }
     if (rnd() < 0.6) { const sp = crag(2.5 + rnd() * 2, hh * (0.9 + rnd() * 0.7), 2.5 + rnd() * 2, 0.3, rnd() * 6); sp.position.set(big * 0.9, 0, -big * 0.4); g.add(sp); } // a spire
-    g.position.set(Math.cos(a) * r * 1.3, PY - 0.5, Math.sin(a) * r); g.rotation.y = rnd() * 6.283; g.traverse((o) => { o.castShadow = true; }); deko.add(g);
+    g.position.set(Math.cos(a) * r * ringX, PY - 0.5, Math.sin(a) * r * ringZ); g.rotation.y = rnd() * 6.283; g.traverse((o) => { o.castShadow = true; }); deko.add(g);
   }
   const bushGeo = new THREE.IcosahedronGeometry(1, 0), bushes = new THREE.InstancedMesh(bushGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 90);
   for (let i = 0, n = 0; n < 90 && i < 3000; i++) { // dry shrubs

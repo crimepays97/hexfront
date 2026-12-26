@@ -5,6 +5,9 @@ import { facMods } from "./factions.js";
 import { tacMode, tacOf, tacOk } from "./tactics.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
+import { makePlaza, plazaStep } from "./plaza.js";
+import { mapCity } from "./map-town.js";
+import { ALT_STD } from "./maps/alt-standard.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
@@ -19,7 +22,7 @@ import { SQUAD, squadLine, squadSpots } from "./squad.js";
 
 export const RT = {
   wAlt: 22800, // Classic Alternativ: twice as long, with a town twice as long (Bene 26.12.2026); nests and town keep their share of the way (nestXOf)
-  hAlt: 6076, // Classic Alternativ: the field 20 % wider than RT.h, the town with it (Bene 26.12.2026)
+  hAlt: 6100, // Classic Alternativ: the field 20 % wider than RT.h, the town with it (Bene 26.12.2026)
   altTown: 1.32, // Classic Alternativ: the town 20 % and then 10 % longer again, measured against the field (Bene 25.12.2026)
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
   h: H, // across; the width of a running match is b.ch
@@ -229,7 +232,8 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; } } // the mode "Classic" (probe.js), one against one only
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
-  b.city = (opts.city ?? RT.city) ? makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
+  const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/alt-standard.js), not on a town that is generated
+  b.city = (opts.city ?? RT.city) ? (drawn ? mapCity(ALT_STD) : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
   b.ch = fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
@@ -243,6 +247,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
+  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; }
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
@@ -1159,6 +1164,7 @@ export function rtStep(b, ev = []) {
   }
   if (bossCarStep(b, ev)) b.units = b.units.filter((u) => !u.gone || (beamAway(b, ev, u), false)); // the boss and his guards get out of the SUV at their house; the empty car stays until he dies
   houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
+  plazaStep(b, ev); // Classic Alternativ: the big square and the two bonus houses
   dropStep(b, ev, (team, key) => giveLoot(b, team, key, ev)); // the supply crate (only in Classic)
   if (b.tick % 6 === 0) guardsGo(b, ev);
   houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)

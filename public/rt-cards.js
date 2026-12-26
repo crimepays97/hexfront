@@ -79,7 +79,9 @@ const factCut = (key, res) => (UNITS[key] && !UNITS[key].air && res?.fd ? 1 - 0.
 /** The discount of the vehicle factory and the airfield on a card, in whole percent (0, 5, 10, 15 ...): shown green next to the price. */
 export const buildDiscount = (key, res) => Math.round((1 - factCut(key, res)) * 100);
 /** `res.spot`: the part of every price a match without a standing order asks for (squad.js); it stands in the research of each player, like fd and ad. */
-export const unitPrice = (key, fac, res) => Math.round(cardPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.spot ?? 1));
+export const unitPrice = (key, fac, res) => wholeK(res, cardPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.spot ?? 1));
+// Classic Alternativ: unit prices are whole thousands, so that no card shows a comma (Bene 26.12.2026: the bazaar's 10 % made 10,8 K)
+const wholeK = (res, v) => (res?.spot ? Math.max(1, Math.round(v / 1000)) * 1000 : Math.round(v));
 export const unitScrap = (key, fac, res) => fac !== 'freedom' ? 0 : spotOf(res, scrapPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.koenige && SCRAP_VEH.has(key) ? 0.75 : 1)); // 'koenige' (Schrottkönige): vehicle cards 25 % less scrap
 const spotOf = (res, v) => (res?.spot ? Math.max(0, Math.ceil(v * res.spot - 1e-9)) : Math.round(v)); // never free
 const SCRAP_VEH = new Set(['tec', 'pkr', 'plz', 'dhe']);

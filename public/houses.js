@@ -101,8 +101,10 @@ export function houseStep(b, ev) {
     h.n = [0, 0];
     for (let k = 0; k < n; k++) if (h.own[k] >= 0) h.n[h.own[k]]++;
     h.mult = [0, 1].map((t) => { const s = h.n[t] / n; for (const [th, m] of HOUSE.bonus) if (s > th) return m; return 1; });
+    if (!b.plaza) { // Classic Alternativ: the square decides the income bonus instead (plaza.js)
     b.holder = h.n[0] > h.n[1] ? 0 : h.n[1] > h.n[0] ? 1 : null;
     b.bonusOf = [b.holder === 0, b.holder === 1];
+    }
   }
   if (b.tick > 0 && b.tick % Math.round(HOUSE.every / DT) === 0) for (const t of [0, 1]) b.town[t] += h.n[t] * HOUSE.pts * HOUSE.every * h.mult[t] * pointsMult(b, b.tick - 1) * sitPay(b) /* the 20 s that end now */; // the ticker pays: 2 points a house at 0.1 per second
 }

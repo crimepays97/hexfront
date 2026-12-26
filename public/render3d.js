@@ -32,6 +32,7 @@ import { createFinale } from './finale3d.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { quickMatrices } from './quick-matrices.js';
 import { buildCity, paintTown } from './city3d.js';
+import { createMapScene } from './map-view3d.js';
 import { MAP, roofLift, wallTop } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
 import { TERRA_LOOK, mkbgTerra, paintGroundTerra, paintTownTerra, buildTerra } from './world-terra.js';
 import { createStrikeFx } from './strike-fx.js';
@@ -239,7 +240,7 @@ export function createRenderer(cv) {
   const LOOKS = { desert: { ...DESERT, fogOfWar: 0xe0d6c2, track: 0xcdb58c, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra } };
   const look = () => LOOKS[MAP.id] || LOOKS.desert, bgs = {};
   function repaint() { // the ground in the look that is on now
-    const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey) L.town(gctx, cityKey, KD);
+    const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey && !cityKey.$map) L.town(gctx, cityKey, KD);
     gtex.needsUpdate = true;
   }
   const skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
@@ -537,21 +538,42 @@ export function createRenderer(cv) {
   };
 
   // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
-  let cityG = null;
+  let cityG = null, mapG = null; // mapG: the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
   // the town is built per theme as well: rebuilt when the theme changes
   const sameTown = (a, b) => a.length === b.length && a[0].x === b[0].x && a[0].y === b[0].y && a[a.length - 1].x === b[b.length - 1].x && a[a.length - 1].seed === b[b.length - 1].seed;
   function syncCity(city, tick, PT, dt, dc, hz, hk, me) {
-    const key = city && city.length ? city : null, sk = MAP.id;
+    const drawn = city?.$map, key = city && city.length && !drawn ? city : null, sk = MAP.id;
+    if (mapG && mapG.map !== drawn) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
+    if (drawn && !mapG) { mapG = { map: drawn, scene: createMapScene(() => drawn, { bare: true }) }; mapG.scene.join({ ZG }); }
     if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
     if (cityKey !== key) { cityKey = key; repaint(); } // the ground of the town is part of the ground texture
     if (cityG) cityG.sync(dc); // the decoration the vehicles have flattened
     if (cityG) cityG.flags(hz, hk, me, performance.now(), current); // who holds which house
-    if (cityG) cityG.update(tick || 0, PT && ((c, d) => { // a falling house throws dust out at its foot and a cloud up above it (picture only)
+    const puff = PT && ((c, d) => { // a falling house throws dust out at its foot and a cloud up above it (picture only)
       const n = Math.min(6, Math.ceil(d * 150 * (dt || 0.016))), w = c.hw + 20, h = c.hh + 20;
       for (let i = 0; i < n && PT.length < 560; i++) { const an = Math.random() * 6.283, up = Math.random() < 0.4; PT.push({ x: c.x + Math.cos(an) * w * (up ? 0.5 : 1), y: c.y + Math.sin(an) * h * (up ? 0.5 : 1), vx: Math.cos(an) * (up ? 12 : 70 + Math.random() * 60), vy: Math.sin(an) * (up ? 12 : 70 + Math.random() * 60), h: up ? 30 + Math.random() * 60 : 6, vh: up ? 40 + Math.random() * 40 : 10 + Math.random() * 14, l: 1.6 + Math.random(), m: 2.6, s: 34 + Math.random() * 30, c: Math.random() < 0.5 ? '201,176,135' : '168,146,112' }); }
-    }));
+    });
+    if (cityG) cityG.update(tick || 0, puff);
+    if (mapG) mapG.scene.match({ city, hz, hk, ME: me, dc, ctick: tick, puff, dt }, performance.now());
+  }
+
+  // the big square of Classic Alternativ: a dashed line round it. White: nobody's, yellow: both sides on it, green: the own, red: the enemy's (red chosen by the AI)
+  const PLZ = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 120);
+  PLZ.frustumCulled = false; PLZ.visible = false; PLZ.renderOrder = 4; ZG.add(PLZ); let plzAt = '';
+  function syncPlaza(z, me) {
+    PLZ.visible = !!z; if (!z) return;
+    const at = [z.x0, z.x1, z.y0, z.y1, W, FH].join();
+    if (at !== plzAt) {
+      plzAt = at; let n = 0; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), size = new THREE.Vector3(), W = 26; // line width, field units
+      for (const [ax, ay, bx, by] of [[z.x0, z.y0, z.x1, z.y0], [z.x1, z.y0, z.x1, z.y1], [z.x1, z.y1, z.x0, z.y1], [z.x0, z.y1, z.x0, z.y0]]) {
+        const len = Math.hypot(bx - ax, by - ay), count = Math.max(1, Math.round(len / 130)), dash = (len / count) * 0.6;
+        for (let i = 0; i < count && n < 120; i++) { const t = (i + 0.5) / count; size.set((ax === bx ? W : dash) * WS, 1, (ax === bx ? dash : W) * WS); m.compose(f2w(ax + (bx - ax) * t, ay + (by - ay) * t, 3), q, size); PLZ.setMatrixAt(n++, m); }
+      }
+      PLZ.count = n; PLZ.instanceMatrix.needsUpdate = true;
+    }
+    PLZ.material.color.set(z.both ? '#ffd21f' : z.own < 0 ? '#ffffff' : z.own === me ? '#35d457' : '#ff4a35');
   }
 
   // tank tracks: two dark strips per step that fade into the sand within about 25 s (one instanced mesh)
@@ -1212,7 +1234,7 @@ export function createRenderer(cv) {
     if (lift > 0) { p.y = lift; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
   }
   // ----- the empty room of the firing demonstration (stage-room.js): the field is hidden, one unit stands big in the picture -----
-  const room = createRoom({ scene, sun, hemi, ZG, dyn, camera, K, hide: () => [ground, basesG, desert?.field, desert?.env, cityG?.root, yardG, ...crews] }); let roomSt = null;
+  const room = createRoom({ scene, sun, hemi, ZG, dyn, camera, K, hide: () => [ground, basesG, desert?.field, desert?.env, cityG?.root, mapG?.scene.root, yardG, ...crews] }); let roomSt = null;
   let sharp = null; // while a map is built the picture is sharp up to its edges: the blur it had before
   const toWorld = (x, y) => ZG.localToWorld(f2w(x, y, 0)), toField = (p) => { const q = ZG.worldToLocal(_cw.copy(p)); return [q.x / WS + W / 2, q.z / WS + H / 2]; };
   function roomLook() { if (roomSt.scene) { sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
@@ -1481,7 +1503,7 @@ export function createRenderer(cv) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       if (roomSt?.scene) roomSt.scene.frame({ ...st, running: roomSt.running }, now);
-      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
+      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncPlaza(st.plaza, st.ME); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR, st.ctick || 0); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); deaths.step(st.ctick || 0, PT, st.cue); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);
@@ -1559,7 +1581,7 @@ export function createRenderer(cv) {
   const shaderGate = { t0: 0, done: false, live: false, queue: null };
   /** The scene cut into pieces of a few objects (a piece is compiled in well under a frame): big groups are split up to two levels deep. */
   const shaderChunks = (o, d) => (d < 2 && o.children.length > 6 ? o.children.flatMap((c) => shaderChunks(c, d + 1)) : [o]).filter((c) => c.visible);
-  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
+  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ?? mapG?.scene.town)?.owned() ?? [] });
 
   // post: bloom only on really bright things (rim, projector, sparks)
   const AO = { radius: 0.08, strength: 0.85, size: 0.5, clear: 0.92 }; // world units (a house is about 0.3 high), how dark, share of the picture's size, what counts as unshaded

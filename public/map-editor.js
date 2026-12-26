@@ -8,7 +8,7 @@ import { createCardModel } from './card-model.js';
 import { BODY, UNITS } from './sim.js';
 import { current } from './colors.js';
 import { classicMap } from './maps/classic.js';
-import { classicAltMap } from './maps/classic-alt.js';
+import { ALT_STD } from './maps/alt-standard.js';
 import { bigCityMap } from './maps/big-city.js';
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, FACS, footOf } from './map-assets.js';
 import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell } from './map-data.js';
@@ -237,7 +237,7 @@ export function openMapEditor(lang, done) {
     else if (d.asset) { const a = ASSETS[d.asset]; if (a.floors) opt.fl = a.fl ?? Math.min(opt.fl, a.floors); use({ t: 'item', a: d.asset }); } else if (d.unit) use({ t: 'unit', k: d.unit }); else if (d.layer) use({ t: 'layer', layer: d.layer, kind: d.kind }); else if (d.opt) choose(d.opt, d.v);
     else if (d.tac) { strike = strike === d.tac ? null : d.tac; if (strike === 'gunship') { mapStrike(fight, opt.team, strike); strike = null; } press(); }
     else if (d.speed) { speed = +d.speed; SHOW.duel.speed = speed; bar(); }
-    else if (d.tpl) { snap(); shut(); whole(cleanMap(({ alt: classicAltMap, big: bigCityMap }[d.tpl] ?? classicMap)())); limits(true); }
+    else if (d.tpl) { snap(); shut(); whole(cleanMap(({ alt: () => structuredClone(ALT_STD), big: bigCityMap }[d.tpl] ?? classicMap)())); limits(true); }
     else if (d.open !== undefined) { snap(); const m = cleanMap(store()[d.open]); shut(); whole(m); limits(true); }
     else if (d.drop !== undefined) { if (b.dataset.sure) { const s = store(); delete s[d.drop]; write(s); loads(); } else { b.dataset.sure = 1; b.textContent = t.sure; } }
   });

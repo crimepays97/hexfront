@@ -100,7 +100,7 @@ export function bridgeCells(map) {
 }
 
 /** The scene of one editor page. `map` is read when told so: sync('land' | 'items' | 'all'). */
-export function createMapScene(getMap) {
+export function createMapScene(getMap, { bare = false } = {}) { // bare: inside a match (render3d.js), which has its own ground: only what stands and lies on it
   const root = new THREE.Group(), G = Object.fromEntries(['land', 'deck', 'road', 'solid', 'deco', 'marks'].map((n) => { const g = new THREE.Group(); root.add(g); return [n, g]; })), dirty = new Set(['land', 'items']);
   const tile = sandTile(), ground = detailize(new THREE.MeshLambertMaterial({ map: tile, vertexColors: true }), 0.45, 2.0, 55, 14, 0.5), tickGround = hqGround(ground), outer = detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.45, 2.0, 55, 14, 0.5), tickOuter = hqGround(outer), wMat = waterMaterial();
   const line = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), gridM = line(0x3a2a16, 0.2), edgeM = line(0xfff3d0, 0.75);
@@ -112,12 +112,12 @@ export function createMapScene(getMap) {
   function land() {
     const map = getMap(), origin = f2w(0, 0), s = landShape(map); empty(G.land, true); empty(G.deck, true); empty(G.road);
     const add = (geo, m, y = 0) => { const o = new THREE.Mesh(geo, m); o.position.copy(origin); o.position.y = y; o.receiveShadow = true; G.land.add(o); return o; };
-    add(s.land, ground); if (s.water) { const w = add(s.water, wMat); w.renderOrder = 2; }
+    if (!bare) add(s.land, ground); if (s.water) { const w = add(s.water, wMat); w.renderOrder = 2; }
     const W = map.w * WS, H = map.h * WS, F = 700; // the desert goes on round the map
-    for (const [x, z, w, h] of [[-F, -F, W + 2 * F, F], [-F, H, W + 2 * F, F], [-F, 0, F, H], [W, 0, F, H]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, 0, z, x + w, 0, z, x, 0, z + h, x + w, 0, z + h], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([x, z, x + w, z, x, z + h, x + w, z + h].map((v) => v / 16), 2)); g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals(); add(g, outer); }
+    for (const [x, z, w, h] of bare ? [] : [[-F, -F, W + 2 * F, F], [-F, H, W + 2 * F, F], [-F, 0, F, H], [W, 0, F, H]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, 0, z, x + w, 0, z, x, 0, z + h, x + w, 0, z + h], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([x, z, x + w, z, x, z + h, x + w, z + h].map((v) => v / 16), 2)); g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals(); add(g, outer); }
     const pts = [], seg = (a, b, c, d) => pts.push(a * WS, 0, b * WS, c * WS, 0, d * WS); for (let x = 0; x <= map.w; x += CELL) seg(x, 0, x, map.h); for (let y = 0; y <= map.h; y += CELL) seg(0, y, map.w, y);
     const lines = (p, m, y) => { const o = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), m); o.position.copy(origin); o.position.y = y; o.renderOrder = 3; G.land.add(o); return o; };
-    grid = lines(pts, gridM, 0.012); grid.visible = showGrid; pts.length = 0; seg(0, 0, map.w, 0); seg(map.w, 0, map.w, map.h); seg(map.w, map.h, 0, map.h); seg(0, map.h, 0, 0); rim = lines(pts, edgeM, 0.02);
+    grid = lines(pts, gridM, 0.012); grid.visible = showGrid && !bare; pts.length = 0; seg(0, 0, map.w, 0); seg(map.w, 0, map.w, map.h); seg(map.w, map.h, 0, map.h); seg(0, map.h, 0, 0); rim = lines(pts, edgeM, 0.02); rim.visible = !bare;
     const kits = new Map(); // bridges in blocks of 1000, so that the camera skips what it does not see
     for (const q of bridgeCells(map)) { const key = Math.floor(q.c / 10) + ',' + Math.floor(q.r / 10); if (!kits.has(key)) kits.set(key, makeWorldKit(S)); bridgeCell(kits.get(key), q.kind, ((q.c + 0.5) * CELL) / Q, ((q.r + 0.5) * CELL) / Q, q.v, q.open, (keyOf(q.c, q.r) in map.layers.water ? DEEP : 6) / Q); }
     for (const k of kits.values()) { const o = new THREE.Mesh(k.done(), materials().one); o.position.copy(origin); o.castShadow = o.receiveShadow = true; G.deck.add(o); }
@@ -169,7 +169,7 @@ export function createMapScene(getMap) {
     }
     const flat = st.dc ?? {}, deco0 = st.city?.deco ?? [], gone = new Set(), name = (item, part) => (part === undefined ? item : item + ':' + part); for (const id in flat) gone.add(name(deco0[id]?.item, deco0[id]?.part)); for (const c of cells) if (c.dead) gone.add(c.item); for (const c of cells) if (!c.dead) gone.delete(c.item); // a market falls with its last stall
     if (gone.size !== flatN) { flatN = gone.size; for (const d of deco.values()) d.list.forEach((q, n) => matrix(d, n, gone.has(name(q[1], q[2])) ? SOFT_CRUSH : 1)); }
-    if (town) { town.sync(null); town.flags(st.hz, st.hk, st.ME, performance.now(), current); town.update(st.ctick || 0); }
+    if (town) { town.sync(null); town.flags(st.hz, st.hk, st.ME, performance.now(), current); town.update(st.ctick || 0, st.puff); }
   }
   let flatN = 0, veil = null;
   function peace() { // the houses come back; those that fell are made anew
@@ -234,6 +234,18 @@ export function createMapScene(getMap) {
       if (st.running) fight(st); else if (townOf) peace();
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
       G.marks.visible = !st.running; sky.position.copy(ctx.camera.position).setY(0); const d = ctx.dist(); fog.near = d * 1.6 + 25; fog.far = d * 6 + 260;
+    },
+    get town() { return town; },
+    /** A match on this map (render3d.js): attach once with { ZG }, then before each picture. st: { city, hz, hk, ME, dc, ctick, puff, dt }. */
+    join(c) { ctx = c; c.ZG.add(root); dirty.add('land').add('items'); },
+    leave() { if (!ctx) return; peace(); ctx.ZG.remove(root); ctx = null; },
+    match(st, now) {
+      const k = [current.own, current.enemy].join(); if (k !== look) { look = k; if (solids.size) { forgetSites(); dirty.add('items'); } }
+      const h = hqReady(); if (h !== hq) { hq = h; for (const e of moving) hqBases(e.o, hq); hqBases(G.road, hq); }
+      if (townOf && townOf !== st.city) peace();
+      if (dirty.has('land')) land(); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
+      fight(st);
+      for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
     },
     dispose() { empty(G.land, true); empty(G.deck, true); for (const d of deco.values()) d.m.dispose(); if (sky) { sky.geometry.dispose(); sky.material.map?.dispose(); sky.material.dispose(); } tile.dispose(); },
   };

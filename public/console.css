@@ -304,3 +304,9 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .ft-up.off{color:#a39c8a;border-color:#6d685c}
 @media (hover:none){.ftag{height:34px;min-width:34px;justify-content:center}}
 @media (prefers-reduced-motion:reduce){.ftag span{transition:none}}
+
+/* Classic Alternativ: the bonus houses a side holds, with its cards (situation-ui.js, plaza.js) */
+.sd.sd-boon{aspect-ratio:auto;height:44px}
+.sd-boon span{display:flex;align-items:center;gap:10px;height:100%;padding:0 12px}
+.sd-boon svg{width:22px;height:22px;fill:currentColor}
+.sd-boon b{font-size:17px;font-weight:600}
