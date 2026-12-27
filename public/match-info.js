@@ -16,14 +16,14 @@ import { clock } from './situation-ui.js';
 const T = {
   de: {
     score: 'Punktestand', you: 'Du', foe: 'Gegner', goal: 'Ziel', pay: 'Nächste Auszahlung', ps: (n) => `${n} Häuser`, more: (p, m) => `ab ${p} % der Häuser × ${m}`, left: 'Restzeit', win: 'Sieg bei diesem Stand', lose: 'Niederlage bei diesem Stand', never: 'offen',
-    ko: 'K.O.', koHow: `alle Häuser ${KO.secs} s halten`, sq: 'Stadtplatz', none: 'niemand', me: 'du', them: 'Gegner',
+    ko: 'K.O.', koHow: `alle Häuser ${KO.secs} s halten`,
     crate: 'Versorgungskiste', next: 'Landet in', lies: 'Liegt noch', in: 'Inhalt', can: 'Mögliche Inhalte', how: 'Erobern', howT: `${PROBE.drop.hold} s allein dort stehen`, then: 'Danach alle', min: 'min', stay: 'Bleibt liegen', know: `Ort und Inhalt siehst du ${PROBE.drop.warn} s vor der Landung.`,
     cmd: 'Commander', cmdMax: 'höchste Stufe', xp: 'Erfahrung', diff: 'Fraktion zu spielen', rec: 'Gegen Spieler', bots: 'Gegen Bots', rate: 'Siegquote', wl: (w, l) => `${w} S · ${l} N`, form: 'Letzte Spiele', rank: 'Rang', place: (n, r) => `Platz ${n} · ${r}`, need: (n) => `noch ${n} Spiele`, fav: 'Meist gespielt', vs: 'Direkter Vergleich', today: 'Heute in diesem Raum',
     guest: 'Spielt ohne Konto, darum gibt es keine Bilanz.', noGames: 'Noch keine gewerteten Spiele.', bot: 'Computergegner', lv: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', veryhard: 'Sehr schwer' }, W: 'S', L: 'N', self: 'Das bist du', opp: 'Dein Gegner', wait: 'Bilanz wird geladen …',
   },
   en: {
     score: 'Score', you: 'You', foe: 'Enemy', goal: 'Goal', pay: 'Next payout', ps: (n) => `${n} houses`, more: (p, m) => `above ${p} % of the houses × ${m}`, left: 'Time left', win: 'Win at this rate', lose: 'Defeat at this rate', never: 'open',
-    ko: 'K.O.', koHow: `hold every house for ${KO.secs} s`, sq: 'Town square', none: 'nobody', me: 'you', them: 'enemy',
+    ko: 'K.O.', koHow: `hold every house for ${KO.secs} s`,
     crate: 'Supply crate', next: 'Lands in', lies: 'Gone in', in: 'Content', can: 'Possible contents', how: 'Capture', howT: `stand there alone for ${PROBE.drop.hold} s`, then: 'After that every', min: 'min', stay: 'Stays for', know: `You see place and content ${PROBE.drop.warn} s before the landing.`,
     cmd: 'Commander', cmdMax: 'highest level', xp: 'Experience', diff: 'Faction to play', rec: 'Against players', bots: 'Against bots', rate: 'Win rate', wl: (w, l) => `${w} W · ${l} L`, form: 'Last matches', rank: 'Rank', place: (n, r) => `Place ${n} · ${r}`, need: (n) => `${n} matches to go`, fav: 'Most played', vs: 'Head to head', today: 'Today in this room',
     guest: 'Plays without an account, so there is no record.', noGames: 'No counted matches yet.', bot: 'Computer opponent', lv: { easy: 'Easy', medium: 'Medium', hard: 'Hard', veryhard: 'Very hard' }, W: 'W', L: 'L', self: 'This is you', opp: 'Your opponent', wait: 'Loading the record …',
@@ -45,13 +45,12 @@ export function outlook(b) {
   return team < 0 || secs[team] > left ? null : { team, secs: secs[team] };
 }
 export function scoreInfo(b, me, lang) {
-  const { t, num } = kit(lang), foe = 1 - me, n = b.hz?.n ?? [0, 0], o = outlook(b), k = koLeft(b), z = b.plaza;
+  const { t, num } = kit(lang), foe = 1 - me, n = b.hz?.n ?? [0, 0], o = outlook(b), k = koLeft(b); // who holds the square stands at its statue (sit-info.js)
   const [hi, lo] = HOUSE.bonus, own = 'mi-own', his = 'mi-his';
   return { card: 'score', title: t.score, lang, sheet: head(t.goal, num(goalOf(b))) + row(t.you, num(Math.floor(b.town[me])), own) + row(t.foe, num(Math.floor(b.town[foe])), his) +
     head(t.pay, `${payIn20(b)} s`) + row(`${t.you} (${t.ps(n[me])})`, `+ ${num(payOf(b, me))}`, own) + row(`${t.foe} (${t.ps(n[foe])})`, `+ ${num(payOf(b, foe))}`, his) +
     `<div class="mi-sub"><span>${t.more(lo[0] * 100, num(lo[1], 1))}, ${t.more(hi[0] * 100, num(hi[1], 1)).replace(/^\D+/, '').replace(/ (der Häuser|of the houses)/, '')}</span></div>` +
-    head(t.left, clock(Math.max(0, (RT.timeLimit - b.tick) * DT))) + row(o && o.team !== me ? t.lose : t.win, o ? clock(o.secs) : t.never) + row(t.ko, k ? clock(k.secs) : t.koHow, k ? (k.team === me ? own : his) : '') +
-    (z ? row(t.sq, z.own === me ? t.me : z.own === foe ? t.them : t.none) : '') };
+    head(t.left, clock(Math.max(0, (RT.timeLimit - b.tick) * DT))) + row(o && o.team !== me ? t.lose : t.win, o ? clock(o.secs) : t.never) + row(t.ko, k ? clock(k.secs) : t.koHow, k ? (k.team === me ? own : his) : '') };
 }
 export function dropInfo(b, me, lang, { fac, cardName }) {
   const { l, t } = kit(lang), s = dropState(b, me), d = s.d, D = PROBE.drop, who = s.who, name = (k) => lootName(k, l, fac, 1, cardName);

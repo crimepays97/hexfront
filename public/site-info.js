@@ -5,10 +5,11 @@ import { BOON } from './plaza.js';
 import { UNITS } from './sim.js';
 import { cardName } from './rt-cards.js';
 import { yardText } from './yard.js';
+import { REC } from './recruit-house.js';
 
 const TOWN = { hospital: ['Krankenhaus', 'Hospital'], bazaar: ['Basarhalle', 'Bazaar'] };
 export const TOWN_SITES = Object.keys(TOWN), isTown = (key) => key in TOWN;
-export const SITE_KEYS = ['hq', 'oil', 'chip', 'sat', 'fact', 'air', 'meth', 'bun', ...TOWN_SITES];
+export const SITE_KEYS = ['hq', 'oil', 'chip', 'sat', 'fact', 'air', 'meth', 'bun', 'wrb', ...TOWN_SITES];
 export const isSite = (key) => SITE_KEYS.includes(key);
 /** The buildings in the yard of a faction, in the order of the building bar (yard.js yardCards). */
 export const sitesOf = (fac) => SITE_KEYS.slice(0, 7).filter((k) => (k !== 'meth' || fac === 'cartel') && (k !== 'chip' || !['cartel', 'krasny', 'freedom'].includes(fac)));
@@ -19,7 +20,7 @@ export const siteLevels = (key, fac) => ({ oil: facMods(fac).oilMax, chip: RT.ch
 export function siteText(key, fac, lang, lv = 1) {
   const de = lang === 'de', L = (a, b) => (de ? a : b), n = (v) => v.toLocaleString(de ? 'de-DE' : 'en-US', { maximumFractionDigits: 3 }), y = yardText(lang), rows = [];
   const own = { factions: [fac], fac: [facMods(fac)] }, build = () => buildPrice(own, 0, key), up = (first, list) => (lv > 1 ? list[lv - 1] : first), secs = [L('Bauzeit', 'Build time'), `${n(RT.buildTicks / 60)} s`], every = L('je Sekunde', 'per second');
-  let what = '', price = 0, name = isTown(key) ? TOWN[key][de ? 0 : 1] : key === 'hq' ? y.hqName : key === 'bun' ? cardName('bun', lang) : y[key];
+  let what = '', price = 0, name = isTown(key) ? TOWN[key][de ? 0 : 1] : key === 'hq' ? y.hqName : UNITS[key] ? cardName(key, lang) : y[key];
   if (key === 'hq') what = L('Steht von Beginn an in deiner Basis. Hier läuft die Forschung deiner Fraktion.', "Stands in your base from the start. Your faction's research runs here.");
   if (key === 'oil') { price = oilCostOf(fac, true)[lv - 1]; what = L('Fördert Öl. Fahrzeuge verbrauchen es, den Rest kannst du verkaufen.', 'Pumps oil. Vehicles burn it, the rest can be sold.'); rows.push([L('Förderung', 'Output'), `${n(oilRatesOf(fac, true)[lv])} ${L('Öl', 'oil')} ${every}`], [L('Verkaufspreis', 'Sale price'), `${n(RT.oilPrice * oilSellOf(fac, true))} $ ${L('je Öl', 'per oil')}`]); }
   if (key === 'chip') { price = RT.chipCost[lv - 1]; what = L('Stellt Mikrochips her. Viele Fahrzeuge brauchen sie.', 'Makes microchips. Many vehicles need them.'); rows.push([L('Produktion', 'Output'), `${n(RT.chipRate[lv] * facMods(fac).chipMul)} ${every}`]); }
@@ -28,6 +29,7 @@ export function siteText(key, fac, lang, lv = 1) {
   if (key === 'air') { price = lv > 1 ? RT.airCost : build(); what = L('Macht alle Lufteinheiten billiger. Bomber landen hier zum Nachladen.', 'Makes all air units cheaper. Bombers land here to reload.'); rows.push([L('Rabatt', 'Discount'), `${5 * lv} %`], [L('Landeplätze', 'Landing places'), lv], secs); }
   if (key === 'meth') { price = up(build(), RT.methCost); what = L(`Stellt Diamantensplitter her. Schmuggler bringen sie ins Schmuggler-Lager; zurück an deiner Linie gibt es ${n(RT.shardValue)} $ je Splitter.`, `Makes diamond shards. Smugglers carry them to the smuggler warehouse; back at your line each one pays $${n(RT.shardValue)}.`); rows.push([L('Ein Splitter alle', 'One shard every'), `${n(RT.shardTicks[lv] / 60)} s`], [L('Unterhalt', 'Upkeep'), `${n(RT.methUpkeep[lv])} $ ${every}`], secs); }
   if (key === 'bun') { what = L('Entsteht auf dem Haus, das der Boss betritt. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist.', 'Rises on the house the boss steps into. The boss only dies when the hideout falls. Enemies only attack it when nothing else is near.'); rows.push([L('Leben', 'Health'), n(UNITS.bun.hp)]); }
+  if (key === 'wrb') { price = REC.price; what = L('Umbau eines gehaltenen Hauses. Alle neuen Einheiten kommen dort heraus statt in der Basis. Solange es steht, kann der Gegner das Haus nicht einnehmen. Ist es zerstört, fällt der Spawn-Punkt weg. Du kannst es beliebig oft neu bauen, aber nur eines steht gleichzeitig.', 'Conversion of a held house. All new units come out there instead of at the base. While it stands the enemy cannot take the house. Once it is destroyed the spawn point is gone. You can build it as often as you like, but only one stands at a time.'); rows.push([L('Leben', 'Health'), n(UNITS.wrb.hp)], [L('Bauzeit', 'Build time'), `${n(REC.build / 60)} s`]); }
   if (isTown(key)) { what = L('Steht in der Stadt. Den Bonus hat, wer das Haus hält.', 'Stands in the town. Whoever holds the house has the bonus.'); rows.push(key === 'hospital' ? [L('Alle Einheiten heilen', 'All units heal'), `${BOON.heal} HP ${every}`] : [L('Alle Einheiten kosten', 'All units cost'), `−${Math.round(BOON.cheap * 100)} %`]); }
   return { name: name.replace(/\u00ad/g, ''), sub: isTown(key) ? L('Haus der Stadt', 'House of the town') : L('Gebäude', 'Building'), what, rows, price, first: lv === 1 };
 }

@@ -300,10 +300,10 @@ body.laycl #dropGot{top:144px}
 /* the played situation cards at the sides of the screen (situation-ui.js running): own ones left, the enemy's right */
 .sitdock{position:fixed;top:150px;z-index:12;display:flex;flex-direction:column;gap:8px;pointer-events:none;font:13px/16px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4}
 .sd-me{left:12px}.sd-foe{right:12px}
-.sd{position:relative;width:150px;aspect-ratio:3/2;box-sizing:border-box;background:#131416 center/cover;border:1px solid rgba(255,255,255,.3);transform-origin:0 0;transition:opacity .2s ease;pointer-events:auto}
+.sd{position:relative;width:120px;aspect-ratio:3/2;box-sizing:border-box;background:#131416 center/cover;border:1px solid rgba(255,255,255,.3);transform-origin:0 0;transition:opacity .2s ease;pointer-events:auto}
 .sd-me .sd{border-left:3px solid #6fb0ff}.sd-foe .sd{border-right:3px solid #ff7a6e}
 .sd::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,17,0) 40%,rgba(14,15,17,.62) 62%,rgba(14,15,17,.94) 100%)}
-.sd .sk-n{left:8px;right:6px;bottom:27px;font-size:13px;line-height:15px}.sd .sk-s{left:8px;right:6px;bottom:7px}
+.sd .sk-n{left:6px;right:5px;bottom:22px;font-size:11px;line-height:12px}.sd .sk-s{left:6px;right:5px;bottom:5px;zoom:.8}
 .sd u{position:absolute;left:0;right:0;bottom:0;height:3px;background:#6fb0ff;transform-origin:left;transition:transform .3s linear}.sd-foe .sd u{background:#ff7a6e}
 .sd-out{opacity:0}
 
@@ -325,9 +325,10 @@ body.laycl #dropGot{top:144px}
 
 /* Classic Alternativ: the bonus houses a side holds, with its cards (situation-ui.js, plaza.js) */
 .sd.sd-boon{aspect-ratio:auto;height:44px}
-.sd-boon span{display:flex;align-items:center;gap:10px;height:100%;padding:0 12px}
-.sd-boon svg{width:22px;height:22px;fill:currentColor}
-.sd-boon b{font-size:17px;font-weight:600}
+/* the small sign, the only thing on the picture; the rest is in the info window */
+.sd-i{position:absolute;left:5px;bottom:7px;width:24px;height:24px;display:grid;place-items:center;background:rgba(14,15,17,.78);border-radius:3px}
+.sd-i svg{width:17px;height:17px}.sd-boon .sd-i svg{fill:currentColor}
+.laycl .sd::before{content:none}
 
 /* the next supply crate of the new "Classic": its own card at the right edge (probe-ui.js dropPanel) */
 #dropGot{position:fixed;left:50%;top:118px;z-index:14;width:280px;aspect-ratio:3/2;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;pointer-events:none;background:#131416 center/cover no-repeat;border:2px solid #6fb0ff;font:14px/18px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4;opacity:0;transform:translate(-50%,-10px);transition:opacity .25s,transform .25s}
@@ -338,7 +339,7 @@ body.laycl #dropGot{top:144px}
 .sd.sd-boon{aspect-ratio:3/2;height:auto}
 .sd.sd-boon[data-k=hosp]{background-image:url(/img/op/hospital.webp)}
 .sd.sd-boon[data-k=bazaar]{background-image:url(/img/op/market.webp)}
-.sd-boon span{position:absolute;left:0;right:0;bottom:4px;height:auto;gap:8px;padding:0 10px}
+.sd.sd-boon[data-k=square]{background-image:url(/img/sit/square.webp)}
 body:has(#scorebox #dropCard:not([hidden])) .sitdock.sd-foe{top:204px} /* below the card of the next crate */
 /* the window of the hospital and the bazaar: its picture with the bonus (house-win.js) */
 .hw-boon{display:flex;align-items:flex-end;width:100%;aspect-ratio:3/2;margin:4px 0;background:#131416 center/cover no-repeat}

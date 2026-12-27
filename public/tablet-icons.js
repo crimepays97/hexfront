@@ -54,6 +54,7 @@ const I = {
   bunker: { d: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z M8.5 9.5h7 M8.5 13h7' },
   pool: { d: 'M8 13V6a2 2 0 014 0 M15 13V6a2 2 0 014 0 M8 9h7 M3 16c2 0 2-1.5 4.5-1.5S10 16 12 16s2.5-1.5 4.5-1.5S19 16 21 16 M3 20c2 0 2-1.5 4.5-1.5S10 20 12 20s2.5-1.5 4.5-1.5S19 20 21 20' },
   depot: { d: 'M3 21V9l9-5 9 5v12 M7 21v-9h10v9 M7 15h10 M7 18h10' }, // the smugglers' warehouse: a roller door under a roof
+  wrb: { d: 'M3 21V10l6-4v15 M9 21h12V10H9 M14 21v-5h3v5 M15 10V3h6l-1.500 1.500L21 6h-6' }, // the recruiting house: a house with a flag
   atgun: { d: 'M3 20h18 M5 20c0-3 3-5 7-5s7 2 7 5 M5 9h11v4H5z M16 8l5 3-5 3 M10 13v3' },
   shotgun: { d: 'M2 10l4-1 16 0 M6 12h16 M2 10v5l5 1 M7 12l-1 4 M13 13v3h5v-3' },
   sniper: { d: 'M1 13h22 M7 8h9v3H7z M9 11v2 M14 11v2 M5 13v4l-3 0 M17 13l-2 6 M17 13l2 6' },

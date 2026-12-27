@@ -206,7 +206,7 @@ describe("card tip with research", () => {
     expect(up("ak", { combat: true })).toEqual(["850", "75"]);
     expect(up("kol", { kevlar: true })).toEqual([]);
     expect(up("kol", { stahl: true })).toEqual(["1.437,5"]); // heavy steel +15 % (the shared "armor" research is gone)
-    expect(up("flame", { napalm: true }).length).toBe(2);
+    expect(up("flame", { napalm: true }).length).toBe(1); // only the damage: the area names just its radius (Bene 27.12.2026)
   });
 });
 

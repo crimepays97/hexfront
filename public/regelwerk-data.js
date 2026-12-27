@@ -95,7 +95,7 @@ const deNum = (s) => (s == null ? null : Number(String(s).replace(/\./g, '').rep
 const module = async (f) => { try { return await load(f); } catch (e) { console.warn(f, e); return null; } };
 const [sim, rc, rtm, tree, tip, fac] = await Promise.all(['sim.js', 'rt-cards.js', 'rt.js', 'research-tree.js', 'card-tip.js', 'factions.js'].map(module));
 const { ALT_RES } = await module('squad.js'); // unit prices as in "Classic Alternativ"
-const { UNITS, WEAPONS, NUKE, FALLOUT, BMB, STRIKE, GUNSHIP, TANK_SPLASH, MAS_SPLASH, C4, MINE, FIRE, REPAIRABLE, EXT } = sim ?? {};
+const { UNITS, WEAPONS, NUKE, FALLOUT, BMB, STRIKE, GUNSHIP, TANK_SPLASH, MAS_SPLASH, SPLASH, C4, MINE, FIRE, REPAIRABLE, EXT } = sim ?? {};
 const gameJs = TEXTS.get('public/game.js') ?? '';
 const num = (n) => (Math.round(n * 100) / 100).toLocaleString('de-DE');
 const facName = (f) => fac?.FACTIONS[f]?.de.name ?? f;
@@ -257,8 +257,8 @@ const explosions = [
   ex('nade', 'Handgranate (Grenadier)', { dmg: WEAPONS.gl.d, r: WEAPONS.gl.blast, crater: crater(L.nade), push: no, burn: no, rad: no, house: yes, shake: has(L.nade, 'SHK='), sound: 'Handgranate' }, ['sim.js: WEAPONS.gl', 'game.js: nade']),
   ex('mol', 'Molotow-Flasche', { dmg: WEAPONS.mol.d, r: WEAPONS.mol.blast, crater: crater(L.nade), push: no, burn: `${FIRE.secs} s, ${FIRE.dps} Leben je s`, rad: no, house: yes, shake: has(L.nade, 'SHK='), sound: 'eigene Aufnahme' }, ['sim.js: WEAPONS.mol, FIRE, burnFires()', 'game.js: nade (gleiche Stelle wie Handgranate)']),
   ex('jav', 'Javelin-Rakete', { dmg: WEAPONS.jav.d, r: null, crater: crater(L.jav), push: no, burn: unk, rad: no, house: yes, shake: has(L.jav, 'SHK='), sound: 'eigene Aufnahme' }, ['sim.js: WEAPONS.jav', 'game.js: javHit()']),
-  ex('kol', 'Panzergranate (Kampfpanzer)', { dmg: Math.round(kol.d * TANK_SPLASH.share * 100) / 100, r: TANK_SPLASH.r, crater: crater(L.shell), push: no, burn: no, rad: no, house: yes, shake: has(L.shell, 'SHK='), sound: 'Granaten-Einschlag' }, ['sim.js: TANK_SPLASH, splash() (Schaden = Anteil für Nebenstehende)', 'game.js: shellHit()']),
-  ex('mas', 'Mastodon-Granate', { dmg: Math.round(mas.d * MAS_SPLASH.share * 100) / 100, r: MAS_SPLASH.r, crater: span(L.mas, /r:(\d+)\+R2\(\)\*(\d+)/) ?? unk, push: no, burn: no, rad: no, house: yes, shake: has(L.mas, 'SHK='), sound: 'eigene Aufnahme' }, ['sim.js: MAS_SPLASH, splash() (Schaden = Anteil für Nebenstehende)', 'game.js: masHit()']),
+  ex('kol', 'Panzergranate (Kampfpanzer)', { dmg: Math.round(kol.d * SPLASH * 100) / 100, r: TANK_SPLASH.r, crater: crater(L.shell), push: no, burn: no, rad: no, house: yes, shake: has(L.shell, 'SHK='), sound: 'Granaten-Einschlag' }, ['sim.js: TANK_SPLASH, splash() (Schaden = Anteil für Nebenstehende)', 'game.js: shellHit()']),
+  ex('mas', 'Mastodon-Granate', { dmg: Math.round(mas.d * SPLASH * 100) / 100, r: MAS_SPLASH.r, crater: span(L.mas, /r:(\d+)\+R2\(\)\*(\d+)/) ?? unk, push: no, burn: no, rad: no, house: yes, shake: has(L.mas, 'SHK='), sound: 'eigene Aufnahme' }, ['sim.js: MAS_SPLASH, splash() (Schaden = Anteil für Nebenstehende)', 'game.js: masHit()']),
   ex('c4', 'C4-Ladung (Sicario)', { dmg: C4.dm, r: null, crater: unk, push: no, burn: unk, rad: no, house: no, shake: unk, sound: 'Explosion' }, ['sim.js: C4, c4Step() (trifft nur ein Fahrzeug)', 'game.js: rkthit']),
   ex('mine', 'Sprengfalle (Wrack)', { dmg: MINE.dm, r: MINE.r, crater: unk, push: no, burn: unk, rad: no, house: no, shake: unk, sound: 'Explosion' }, ['sim.js: MINE, mineStep()', 'game.js: rkthit']),
 ];
@@ -586,18 +586,18 @@ async function tabelleTaktik() {
   const cannot = rc.WIKI_CARDS.filter((k) => !tac.tacOk(UNITS[k] ? { t: k, w: k } : { t: 'sol', w: k }));
   const band = (t) => tac.tacBand({ t });
   const range = ([a, b]) => `${num(a)} bis ${num(b)}`;
-  need('sim.js', "const run = d\\.smug \\|\\| d\\.pass \\|\\| \\(d\\.boss && b\\.rt\\) \\|\\| \\(tm === 2 && !d\\.bike\\);");
+  need('sim.js', "const run = d\\.pass \\|\\| \\(d\\.boss && b\\.rt\\) \\|\\| \\(tm === 2 && !d\\.bike\\);");
   need('sim.js', 'if \\(tm === 1 && b\\.rt && !stuck && \\(d\\.air \\|\\| d\\.bike\\) && tacAirDef');
   const strat = {
     STD: ['std', 'Kein Sonderverhalten. Das ist die Voreinstellung.'],
-    DEF: ['def', `Fußsoldaten verteilen sich ${range(band('sol'))} hinter dem Stadtrand, Raketenwerfer ${range(band('vol'))} dahinter, schwere Panzer direkt am Rand. Fluggeräte und Macheten-Biker kreisen davor.`],
-    ATT: ['att', 'Einheiten schießen im Fahren oder Laufen und nehmen keine Häuser ein. Der Macheten-Biker verhält sich beim Weiterfahren wie sonst.'],
+    DEF: ['def', `Nicht im neuen Classic, dort ist sie entfernt. Fußsoldaten verteilen sich ${range(band('sol'))} hinter dem Stadtrand, Raketenwerfer ${range(band('vol'))} dahinter, schwere Panzer direkt am Rand. Fluggeräte und Macheten-Biker kreisen davor.`],
+    ATT: ['att', 'Einheiten schießen im Fahren oder Laufen und nehmen keine Häuser ein. Der Macheten-Biker verhält sich beim Weiterfahren wie sonst. Im neuen Classic sind sie ' + num(tac.ATTACK_SPEED * 100) + ' % schneller.'],
     HOLD: ['hold', 'Nur im neuen Classic. Die Einheit bewegt sich nicht und schießt auf Ziele in Reichweite. Der erste Treffer beendet den Befehl, danach kämpft sie neutral weiter.'],
     MID: ['mid', 'Nur im neuen Classic. Die Einheit geht zu einem eigenen Platz auf dem Stadtplatz, nimmt ihn mit ein und bleibt dort. Unterwegs schießt sie auf Ziele in Reichweite, verfolgt sie aber nicht und nimmt keine Häuser ein.'],
   };
   for (const [key, mode] of Object.entries(tac.TAC)) {
     const [id, effect] = strat[key] ?? [key.toLowerCase(), 'Neu im Spiel, hier noch nicht beschrieben.'];
-    add(id, 'Strategien (Befehl an eigene Einheiten)', { ...blank, name: `${texts[mode]?.[0] ?? key} (Taste ${mode + 1})`, price: 0, who: `Alle Fraktionen. Nicht wählbar für: ${cannot.map(name).join(', ')}; auch nicht für Befestigungen.`, effect, desc: texts[mode]?.[1] ?? null }, ['tactics.js: TAC, tacOk(), tacBand()', 'sim.js: stepBattle(), tacDefend()', 'tactic-bar.js: NAMES']);
+    add(id, 'Strategien (Befehl an eigene Einheiten)', { ...blank, name: `${texts[mode]?.[0] ?? key} (Taste ${(mode === 1 ? tac.stratsOf(false) : tac.stratsOf(true)).indexOf(mode) + 1})`, price: 0, who: `Alle Fraktionen. Nicht wählbar für: ${cannot.map(name).join(', ')}; auch nicht für Befestigungen.`, effect, desc: texts[mode]?.[1] ?? null }, ['tactics.js: TAC, tacOk(), tacBand()', 'sim.js: stepBattle(), tacDefend()', 'tactic-bar.js: NAMES']);
   }
 
   } catch (e) {
@@ -817,7 +817,7 @@ const VIEWS = [
   ['soundseite', 'Sound', 'Sound-Seite (nur Staging-Seite, Admins)', 'Adresse /sound', 'de', 'sound-page.html: Testsystem', null],
   ['einstellungen', 'Optionen', 'Optionen-Fenster', 'Startmenü unten links „Optionen“ oder Zahnrad im Spiel', 'beide', "tablet-system.js: win.id = 'optwin'", [DU, '85-einstellungen']],
   ['sprache', 'Optionen', 'Sprachwahl', 'Optionen-Fenster, Reiter Gameplay', 'beide', 'tablet-system.js: id="langMenu"', [DU, '86-sprache']],
-  ['hilfe', 'Optionen', 'Hilfe-Fenster', 'Fragezeichen im Spiel', 'beide', 'index.html: id="helpBtn"', [DU, '87-hilfe']],
+  ['hilfe', 'Optionen', 'Hilfe-Fenster', 'Optionen-Fenster, „Hilfe“', 'beide', 'index.html: id="help"', [DU, '87-hilfe']],
   ['abschluss', 'Endfenster', 'Schlussszene und Auswertung', 'Automatisch nach Spielende', 'beide', 'finale.js: export function runFinale', [EX, '70-ende-1'], 'runFinale'],
   ['endstatistik', 'Endfenster', 'Statistik am Spielende', 'Nach der Schlussszene', 'beide', "stats-view.js: id = 'svEnd'", [DU, '.sv-over'], 'showMatchEnd'],
   ['wiederholung', 'Endfenster', 'Leiste beim Ansehen der Wiederholung', 'Am Spielende', 'beide', "flow.js: id = 'replayhud'", [DU, '91-replay'], 'replayHud'],

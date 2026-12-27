@@ -18,4 +18,5 @@ describe("the buildings in words", () => {
   });
   it("opens every building in the show room", () => { for (const k of SITE_KEYS) { expect(isSite(k)).toBe(true); expect(stageable(k)).toBe(true); } expect(isSite("kol")).toBe(false); });
   it("a strategy shows neither its key nor whether it is active", () => { for (let m = 0; m < 4; m++) expect(stratInfo(m, { kind: "sel", n: 2, mode: m }, "de").html).not.toMatch(/Taste|Aktiv/); });
+  it("\"Gilt für\" is a bare number: the selection, else the own units in this strategy", () => { const val = (m, s) => /Gilt für<\/span><b>([^<]*)</.exec(stratInfo(m, s, "de").html)?.[1]; expect(val(2, { kind: "sel", n: 7, mode: 2 })).toBe("7"); expect(val(2, { kind: "next", n: 0, mode: 0, field: [4, undefined, 3] })).toBe("3"); expect(val(4, { kind: "next", n: 0, mode: 0, field: [4] })).toBe("0"); expect(val(2, { kind: "disabled", n: 2, mode: null })).toBe("0"); });
 });

@@ -5,6 +5,9 @@ import { mulberry32 } from "./sim.js";
 
 /** The client plays this many ticks behind the server clock, so an action stamped by the server never arrives for a tick already played. */
 export const DELAY_TICKS = 6;
+/** Clock: the server time is measured with short questions (game.js, clockAsk); the answer that was fastest of the last CLOCKS counts. An order that came too late moves the browser back by as
+ *  much (at most LAG_MAX ticks); without another one it creeps forward again, one tick every LAG_EASE ms. */
+export const CLOCKS = 8, LAG_MAX = 24, LAG_EASE = 5000;
 /** At most this many ticks are simulated per call; the rest is caught up on the next calls (a tab in the background). */
 export const MAX_STEPS = 240;
 /** A copy of the match state is kept every SNAP ticks (at most KEEP of them), so a late action rebuilds from the last copy before it instead of from tick 0. */
@@ -20,12 +23,13 @@ const logKey = (log, tick) => JSON.stringify(log.filter((e) => e.tick <= tick));
 
 export function createSession(now = () => Date.now(), store = null) {
   const s = {
+    clocks: [], lag: 0, lagAt: 0,
     waitLoad: false, pickSeed: null, b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
     winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], cards: null, replaying: false, replayAt: 0, loading: false, saved: 0,
     /** Takes a `state` message of the server. */
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
-      s.off = st.now - now();
+      if (!s.clocks.length) s.off = st.now - now(); // only until the clock is measured: a state is often handled seconds after it came, while the field is built
       s.facs = st.factions || [null, null]; // what the seats chose (lobby) or play with (match)
       s.series = st.series || null; // series: matches won today by each seat
       s.pausedAt = st.pausedAt || 0; s.pauseMax = st.pauseMax || 0;
@@ -47,6 +51,14 @@ export function createSession(now = () => Date.now(), store = null) {
         for (const e of st.log.slice(s.b.log.length)) s.push(e);
       }
       s.startAt = st.startAt; // a pause moves the start on
+    },
+    /** The answer of the server to a question sent at t0 (own clock): half of the way there and back lies between them. */
+    clock(t0, server) {
+      const t1 = now(), trip = t1 - t0;
+      if (!(trip >= 0) || !Number.isFinite(server)) return;
+      s.clocks.push({ trip, off: server - t0 - trip / 2 });
+      if (s.clocks.length > CLOCKS) s.clocks.shift();
+      s.off = s.clocks.reduce((a, c) => (c.trip < a.trip ? c : a)).off;
     },
     /** Looks for a saved state of this match; until it is there, the fresh state `fresh` is not advanced. */
     load(fresh) {
@@ -95,7 +107,7 @@ export function createSession(now = () => Date.now(), store = null) {
       const b = s.b;
       if (!b) return;
       b.log.push({ ...entry });
-      if (entry.tick < b.tick) s.rebuild(entry.tick);
+      if (entry.tick < b.tick) { s.lag = Math.min(LAG_MAX, s.lag + b.tick - entry.tick); s.lagAt = now(); s.rebuild(entry.tick); }
     },
     rebuild(from = 0) {
       const old = s.b, log = s.b.log, tick = s.b.tick, snaps = s.snaps && s.snapsOf === s.b ? s.snaps : [];
@@ -137,7 +149,7 @@ export function createSession(now = () => Date.now(), store = null) {
     },
     /** The tick the match should be at now (negative during the countdown). */
     /** The tick the match should be at now; it stands still while the match is paused. */
-    target() { if (s.replaying) return Math.floor(((now() - s.replayAt) / 1000) * 60); return Math.floor(clockTick(s, s.pausedAt || now() + s.off)) - DELAY_TICKS; },
+    target() { if (s.replaying) return Math.floor(((now() - s.replayAt) / 1000) * 60); return Math.floor(clockTick(s, s.pausedAt || now() + s.off)) - DELAY_TICKS - s.lag; },
     /** Seconds the pause still lasts (null: no pause, Infinity: until resumed). */
     pauseLeft() { return !s.pausedAt ? null : s.pauseMax ? Math.max(0, (s.pausedAt + s.pauseMax - (now() + s.off)) / 1000) : Infinity; },
     /** Seconds until tick 0, or null when it has begun. */
@@ -151,6 +163,7 @@ export function createSession(now = () => Date.now(), store = null) {
       if (!b || (s.ph !== "play" && !s.replaying && !toEnd && !s.real)) return ev;
       if (toEnd) { s.play(b, s.endTick + 1, ev); return ev; }
       if (s.real) { rtAdvance(b, s.playhead, ev); return ev; }
+      if (s.lag && now() - s.lagAt > LAG_EASE) { s.lag--; s.lagAt = now(); }
       s.play(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
       s.snap();
       s.save();

@@ -4,6 +4,7 @@ import { XP, xlOf } from './xp.js';
 import { RESEARCH_SHOWS } from './research-detail.js';
 import { nodeOf, plainBonus } from './research-tree.js';
 import { cardName } from './rt-cards.js';
+import { ATTACK_SPEED } from './tactics.js';
 
 const pct = (x) => Math.round(x * 100);
 /** The bonus lines of a research that concern this unit: if some lines name it, only those; else all of them. */
@@ -11,14 +12,15 @@ export function linesFor(text, key, lang) {
   const all = plainBonus(text).split('\n'), me = cardName(key, lang).toLowerCase(), own = all.filter((l) => l.toLowerCase().includes(me));
   return own.length ? own : all;
 }
-/** o: { u, lv (level of the emplacement), research (of its owner), study (key -> ticks left), faction, boss (the Cartel boss at home), lang } -> [{ kind: 'level'|'post'|'res', name, lines, left (s, only while researching) }] */
-export function unitBoosts({ u, lv = 1, research = {}, study = {}, faction, boss = false, lang }) {
+/** o: { u, lv (level of the emplacement), research (of its owner), study (key -> ticks left), faction, boss (the Cartel boss at home), rush (the strategy attack makes it faster: tacRush), lang } -> [{ kind: 'level'|'post'|'res', name, lines, left (s, only while researching) }] */
+export function unitBoosts({ u, lv = 1, research = {}, study = {}, faction, boss = false, rush = false, lang }) {
   const de = lang === 'de', l = de ? 0 : 1, key = u.w || u.t, keys = new Set([key, u.card].filter(Boolean)), out = [];
   const xl = xlOf(u);
   if (xl > 1) out.push({ kind: 'level', name: `${de ? 'Stufe' : 'Level'} ${xl === 2 ? 'II' : 'III'}`, lines: [`+${pct(XP.hp * (xl - 1))} % ${de ? 'Leben und Schaden' : 'health and damage'}, +${pct(XP.spd * (xl - 1))} % ${de ? 'Tempo' : 'speed'}`] });
   if (lv > 1) out.push({ kind: 'post', name: `${de ? 'Ausbau Stufe' : 'Upgrade level'} ${lv}`, lines: [de ? 'Stärkere Waffe und mehr Leben' : 'Stronger weapon and more health'] });
   if (u.roof !== undefined && u.roof !== null) out.push({ kind: 'post', name: de ? 'Auf dem Dach' : 'On the roof', lines: [de ? '+100 Reichweite und Sicht' : '+100 range and sight'] });
   if (u.ic) out.push({ kind: 'post', name: de ? 'In Deckung' : 'In cover', lines: [de ? 'Mehr Reichweite' : 'More range'] });
+  if (rush) out.push({ kind: 'post', name: de ? 'Strategie Angriff' : 'Strategy Attack', lines: [`+${pct(ATTACK_SPEED)} % ${de ? 'Tempo' : 'speed'}`] });
   if (boss) out.push({ kind: 'post', name: de ? 'Kartellboss' : 'Cartel boss', lines: [de ? '+15 % Feuerrate' : '+15 % rate of fire'] });
   for (const [k, shows] of Object.entries(RESEARCH_SHOWS)) {
     const on = !!research[k], left = study[k];

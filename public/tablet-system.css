@@ -1,5 +1,5 @@
-/* tablet-system.css - Werkzeugleiste #tools oben rechts links neben dem "?". */
-#tools{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:50px;z-index:5;display:flex;gap:6px;align-items:center;pointer-events:none;font-family:'Courier New',ui-monospace,monospace}
+/* tablet-system.css - Werkzeugleiste #tools oben rechts. */
+#tools{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:5;display:flex;gap:6px;align-items:center;pointer-events:none;font-family:'Courier New',ui-monospace,monospace}
 #tools>button,#langBtn{pointer-events:auto;height:34px;padding:0 10px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:rgba(43,36,23,.92);border:1px solid #8a7440;border-radius:0;white-space:nowrap}
 #tools>button:hover,#langBtn:hover{background:#4c4028}
 #langBox{position:relative;pointer-events:auto}

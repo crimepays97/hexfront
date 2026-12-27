@@ -4,21 +4,25 @@ import { icon } from './tablet-icons.js';
 import { CAMERA_ICON } from './unit-stats.js';
 import { CARD_ICON, cardName } from './rt-cards.js';
 import { bossBonusText } from './houses.js';
+import { UNITS } from './sim.js';
 import { UP, upPrice, upsOf, complexOf, depotOf } from './house-up.js';
 import { RT } from './rt.js';
+import { recAt, recCheck } from './recruit-house.js';
 
 const T = {
   de: { house: 'Haus', floors: (n) => `${n} Stockwerk${n > 1 ? 'e' : ''}`, hp: 'HP', mine: 'Gehört dir', foe: 'Gehört dem Gegner', free: 'Niemand hält es', wreck: 'Eingestürzt', close: 'Schließen',
     boss: 'Kartellboss aktiv', evac: 'Evakuieren', evacTip: 'Der Boss zieht aus, fährt mit seiner Crew zu einem anderen Haus von dir und zieht dort ein. Unterwegs gibt es keine Boni.', up: 'Ausbau', locked: 'Nur ein Haus, das du hältst, lässt sich ausbauen.', garrison: 'Besatzung', bunker: 'Bunker', built: 'gebaut', off: 'nicht im Kampf', need: 'zu teuer',
-    hint: { mor: 'Artillerie auf dem Dach', mg: 'MG-Nest auf dem Dach', pak: 'Panzerabwehr auf dem Dach', bunker: 'Stahlplatten: doppelte HP', pool: 'Ein Pool. Nur für den Flex.' }, pool: 'Pool', poolHead: 'Bossversteck', roof: 'Dach · nur eine Stellung', fort: 'Befestigung', one: 'Es steht schon eine Stellung auf dem Dach.', limit: 'Limit der Befestigungen erreicht.',
+    hint: { mor: 'Artillerie auf dem Dach', mg: 'MG-Nest auf dem Dach', pak: 'Panzerabwehr auf dem Dach', bunker: 'Stahlplatten: doppelte HP', pool: 'Ein Pool. Nur für den Flex.', wrb: 'Neuer Spawn-Punkt für alle Einheiten' }, pool: 'Pool', poolHead: 'Bossversteck', roof: 'Dach · nur eine Stellung', fort: 'Befestigung', one: 'Es steht schon eine Stellung auf dem Dach.', limit: 'Limit der Befestigungen erreicht.',
     note: `Alles auf dem Dach hat ${UP.roofRange} mehr Reichweite. Bodeneinheiten schießen nicht aufs Dach, nur Luftfahrzeuge.`,
+    wrb: 'Rekrutierungs\u00adhaus', recHead: 'Rekrutierung', recMove: 'Dein jetziges Rekrutierungshaus wird dafür aufgegeben.', recBar: 'Hier nicht möglich: Dachstellung, Lager, Boss oder Bonus-Haus.', recNote: (hp) => `Alle neuen Einheiten kommen hier heraus statt in der Basis. ${hp} HP. Solange es steht, kann der Gegner das Haus nicht einnehmen. Ist es zerstört, ist der Spawn-Punkt weg.`,
     depot: 'Schmuggler-Lager', depotHead: 'Schmuggel', depotElse: 'Du hast schon ein Lager.', giveUp: 'Lager aufgeben', depotHint: 'Schmuggler bringen Diamantensplitter hierher',
     depotNote: (n, v) => `Jeder Schmuggler nimmt an deiner Linie bis zu ${n} Splitter mit, bringt sie ins Lager, läuft zurück und kassiert ${v} $ je Splitter. Nur ein Lager. Nimmt der Gegner das Haus oder stürzt es ein, ist das Lager weg.`,
     giveUpTip: (v) => `Du bekommst ${v} $ zurück. Splitter, die noch unterwegs sind, kommen zurück in den Vorrat.` },
   en: { house: 'House', floors: (n) => `${n} floor${n > 1 ? 's' : ''}`, hp: 'HP', mine: 'You hold it', foe: 'The enemy holds it', free: 'Nobody holds it', wreck: 'Collapsed', close: 'Close',
     boss: 'Cartel boss active', evac: 'Evacuate', evacTip: 'The boss moves out, drives with his crew to another house of yours and moves in there. No bonuses on the way.', up: 'Upgrades', locked: 'Only a house you hold can be upgraded.', garrison: 'Garrison', bunker: 'Bunker', built: 'built', off: 'not in battle', need: 'too expensive',
-    hint: { mor: 'Artillery on the roof', mg: 'Machine gun nest on the roof', pak: 'Anti-tank on the roof', bunker: 'Steel plates: double HP', pool: 'A pool. Only for the flex.' }, pool: 'Pool', poolHead: 'Boss hideout', roof: 'Roof · one emplacement only', fort: 'Fortification', one: 'A roof emplacement is already built.', limit: 'Fortification limit reached.',
+    hint: { mor: 'Artillery on the roof', mg: 'Machine gun nest on the roof', pak: 'Anti-tank on the roof', bunker: 'Steel plates: double HP', pool: 'A pool. Only for the flex.', wrb: 'New spawn point for all units' }, pool: 'Pool', poolHead: 'Boss hideout', roof: 'Roof · one emplacement only', fort: 'Fortification', one: 'A roof emplacement is already built.', limit: 'Fortification limit reached.',
     note: `Everything on the roof has ${UP.roofRange} more range. Ground units do not shoot at the roof, only aircraft do.`,
+    wrb: 'Recruiting house', recHead: 'Recruiting', recMove: 'Your present recruiting house is given up for it.', recBar: 'Not possible here: roof emplacement, warehouse, boss or bonus house.', recNote: (hp) => `All new units come out here instead of at the base. ${hp} HP. While it stands the enemy cannot take the house. Once it is destroyed the spawn point is gone.`,
     depot: 'Smuggler warehouse', depotHead: 'Smuggling', depotElse: 'You already have a warehouse.', giveUp: 'Give up warehouse', depotHint: 'Smugglers carry diamond shards here',
     depotNote: (n, v) => `Every smuggler takes up to ${n} shards at your line, carries them into the warehouse, walks back and collects $${v} per shard. One warehouse only. If the enemy takes the house or it collapses, the warehouse is gone.`,
     giveUpTip: (v) => `You get $${v} back. Shards still on the way return to your store.` },
@@ -28,8 +32,8 @@ const BOON_HOUSE = {
   hospital: { pic: 'hospital', de: ['Krankenhaus', 'Wer es hält: +1 HP/s für alle Einheiten'], en: ['Hospital', 'Holder: +1 HP/s for all units'] },
   bazaar: { pic: 'market', de: ['Basarhalle', 'Wer sie hält: alle Einheiten 10 % billiger'], en: ['Bazaar', 'Holder: all units cost 10 % less'] },
 };
-const ORDER = ['mor', 'mg', 'pak', 'bunker', 'pool', 'depot', 'undepot'];
-const OWN_ICON = ['bunker', 'pool', 'depot']; // no unit card behind them: an icon of their own
+const ORDER = ['mor', 'mg', 'pak', 'bunker', 'pool', 'depot', 'undepot', 'wrb'];
+const OWN_ICON = ['bunker', 'pool', 'depot', 'wrb']; // no unit card behind them: an icon of their own
 const ROOF = ['mor', 'mg', 'pak'];
 
 /** ctx: { b (state with the pending orders), i (building index), team, live, money, lang } -> HTML of the window, or '' when there is no such house. */
@@ -47,11 +51,11 @@ export function houseWindow(ctx) {
   const evac = !c.dead && mine && k >= 0 && b.hz.inside?.[ctx.team]?.k === k && ctx.live ? `<button type="button" class="hb-card hb-u hw-up" data-act="evac" title="${esc(t.evacTip)}"><span class="hb-name">${esc(t.evac)}</span></button><p class="hw-note">${esc(t.evacTip)}</p>` : '';
   if (c.dead) return head + hp;
   if (!mine) return head + hp + boss + `<p class="hw-note">${esc(t.locked)}</p>`;
-  const roofTaken = ROOF.some((k) => has[k]);
+  const rec = recAt(b, k), recBar = !rec && recCheck(b, ctx.team, ctx.i, k, has) === 'recplace', roofTaken = rec || ROOF.some((k) => has[k]);
   const card = (key, elsewhere = false) => {
-    const taken = (ROOF.includes(key) && roofTaken && !has[key]) || (key === 'depot' && elsewhere && !has[key]), done = !!has[key], price = upPrice(key, b.alt), full = ROOF.includes(key) && !done && ((ctx.forts ?? 0) >= (ctx.maxForts ?? 99) || ((ctx.kinds?.[key]) ?? 0) >= (ctx.maxPerFort ?? 99)), off = !ctx.live || done || taken || full || ctx.money < price;
+    const taken = (ROOF.includes(key) && roofTaken && !has[key]) || (key === 'depot' && (elsewhere || rec) && !has[key]) || (key === 'wrb' && recBar), done = !!has[key], price = upPrice(key, b.alt), full = ROOF.includes(key) && !done && ((ctx.forts ?? 0) >= (ctx.maxForts ?? 99) || ((ctx.kinds?.[key]) ?? 0) >= (ctx.maxPerFort ?? 99)), off = !ctx.live || done || taken || full || ctx.money < price;
     const name = OWN_ICON.includes(key) ? t[key] : cardName(key, ctx.lang === 'de' ? 'de' : 'en');
-    const why = !ctx.live ? t.off : done ? t.built : taken ? (key === 'depot' ? t.depotElse : t.one) : full ? t.limit : ctx.money < price ? t.need : t.hint[key];
+    const why = !ctx.live ? t.off : done ? t.built : taken ? (rec || key === 'wrb' ? t.recBar : key === 'depot' ? t.depotElse : t.one) : full ? t.limit : ctx.money < price ? t.need : t.hint[key];
     return `<button type="button" class="hb-card hb-u hw-up${key === 'bunker' ? ' hw-bunker' : ''}${off ? ' hb-off' : ''}${done ? ' hb-on' : ''}" data-act="up:${key}"${off ? ' disabled' : ''} title="${esc(t.hint[key])}" aria-label="${esc(`${name} · ${num(price, ctx.lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(OWN_ICON.includes(key) ? key : CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${done ? '✓' : priceK(price, ctx.lang)}</span></button>`;
   };
@@ -64,8 +68,9 @@ export function houseWindow(ctx) {
       (c.dp === ctx.team ? `<button type="button" class="hw-follow" data-act="up:undepot" title="${esc(t.giveUpTip(back))}"${ctx.live && !has.undepot ? '' : ' disabled'}><span>${esc(t.giveUp)}</span></button>` : '') +
       `<p class="hw-note">${esc(elsewhere ? t.depotElse : t.depotNote(RT.shardCarry, num(RT.shardValue, ctx.lang)))}</p>`;
   }
+  const recruit = b.alt && b.factions?.[ctx.team] === 'cartel' ? `<p class="hw-line hw-sep"><b>${esc(t.recHead)}</b></p><div class="hw-ups hw-ups1">${card('wrb')}</div><p class="hw-note">${esc(recBar ? t.recBar : t.recNote(num(UNITS.wrb.hp, ctx.lang)) + (!rec && b.rec?.[ctx.team] ? ' ' + t.recMove : ''))}</p>` : ''; // La Familia: the recruiting house
   const rf = b.units?.find((u) => u.roof === ctx.i && !u.dead && ROOF.includes(u.t)), follow = rf ? `<button type="button" class="hw-follow" data-act="follow:${rf.id}">${CAMERA_ICON}<span>${ctx.lang === 'de' ? 'Folgen' : 'Follow'}</span></button>` : ''; // the emplacement on this roof: the camera rides in it
-  return head + hp + boss + evac + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map((key) => card(key)).join('')}</div>${follow}<p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div>${smuggle}${pool}<p class="hw-note">${esc(t.note)}</p>`;
+  return head + hp + boss + evac + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map((key) => card(key)).join('')}</div>${follow}<p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div>${recruit}${smuggle}${pool}<p class="hw-note">${esc(t.note)}</p>`;
 }
 
 /** Click in the window -> { type:'close' } | { type:'houseup', i, key } | null. */

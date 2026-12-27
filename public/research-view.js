@@ -64,7 +64,7 @@ export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alter
   if (k === 'opec') { const b = { workers: [0], fac: [{}] }; return [rise('oil', oilMul({ ...b, ...res }, 0), ['Ölförderung', 'Oil output'])]; }
   if (k === 'gazprom') { const n = researchIncome({ ...res, oilLv: [1], money: [0] }, 0); return [['money', `+${num(n)}/s`, null, `${num(n)} $/s`, ['Je Bohrturmstufe', 'Per derrick level']]]; }
   if (k === 'napalm') return [rise('dmg', statsFor(res, { t: 'lob', team: 0 }).d / UNITS.lob.d, ['Schaden', 'Damage'])];
-  if (k === 'thermo') { const a = UNITS.lob, b = statsFor(res, { t: 'lob', team: 0 }); return [['dmg', pct(Math.round(b.splash * 100)), pct(Math.round(a.splash * 100)), pct(Math.round(b.splash * 100)), ['Splash-Schaden', 'Splash damage']], ['splash', plus(b.blast - a.blast), a.blast, b.blast, ['Splash-Radius', 'Splash radius']]]; }
+  if (k === 'thermo') { const a = UNITS.lob, b = statsFor(res, { t: 'lob', team: 0 }); return [['splash', plus(b.blast - a.blast), a.blast, b.blast, ['Splash-Radius', 'Splash radius']]]; }
   if (k === 'wehr') return [['men', plus(REK.offWehr.length - REK.off.length), REK.off.length, REK.offWehr.length]];
   if (k === 'speznas') {
     const row = (u) => statSources().RSTAT[u].find(([r]) => r === k)[1].set, salvo = row('eli').salvo, cd = row('snk').cd, secs = (n) => `${num(n)} s`;

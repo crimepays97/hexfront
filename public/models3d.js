@@ -40,6 +40,7 @@ import { buildPlz } from './model-plz.js';
 import { RECOIL, poseRecoil, poseGun } from './tank-recoil.js';
 import { buildFortNest } from './model-mgx.js';
 import { buildShelter } from './model-shelter.js';
+import { buildRecruit } from './model-recruit.js';
 import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildNarco, poseNarco } from './model-narco.js';
@@ -270,6 +271,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     box(-9, 8, 5, 4, 0, 5, D); box(-9, -8, 5, 4, 0, 5, D);
   } else if (k === 'bun') { // the Cartel boss's hideout on a house roof, see model-shelter.js
     Object.assign(dyn, buildShelter({ g, mat: (col) => mat(col, ghost), S, sh, pool: weapon === 'pool' })); // `weapon` is 'pool' once the hideout has its pool (house-up.js)
+  } else if (k === 'wrb') { // La Familia's recruiting house, see model-recruit.js; weapon = the measures of its house
+    Object.assign(dyn, buildRecruit({ g, mat: (col) => mat(col, ghost), S, sh, look: weapon }));
   } else if (k === 'bsv') { // the Cartel boss's black SUV, see model-suv.js
     Object.assign(dyn, buildSuv({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'nar') { // the Cartel's pickup with three Hoodlums, see model-narco.js

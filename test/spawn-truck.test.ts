@@ -19,12 +19,12 @@ const open = (b, x = 6000, p = 0) => {
 const fresh = (b, from) => b.units.filter((u) => u.born > from && u.t !== "spw");
 
 describe("spawn truck", () => {
-  it("costs 100,000 $ in the new Classic, 50 chips for Terra Magnum only; every playable faction but Nunca Voltar has it", () => {
+  it("costs 100,000 $ in the new Classic, 50 chips for Terra Magnum only; only Terra Magnum and Krasny Vektor have it", () => {
     expect([cardPrice("spw"), unitPrice("spw", "aegis", ALT_RES), TIER.spw]).toEqual([500_000, 100_000, 2]);
-    expect(["aegis", "cartel", "krasny"].map((f) => unitChips("spw", f, ALT_RES))).toEqual([50, 0, 0]);
+    expect(["aegis", "krasny"].map((f) => unitChips("spw", f, ALT_RES))).toEqual([50, 0]);
     for (const [f, left] of [["aegis", 50], ["krasny", 100]]) { const b = match([f, "cartel"]); b.chips[0] = 100; expect(rtApply(b, 0, { type: "deploy", units: { spw: 1 } })).toBeNull(); expect(b.chips[0]).toBe(left); }
     const poor = match(); poor.chips[0] = 49; expect(rtApply(poor, 0, { type: "deploy", units: { spw: 1 } })).toBe("chips");
-    expect(["aegis", "cartel", "krasny", "freedom", null].map((f) => unitOpen("spw", f))).toEqual([true, true, true, false, false]);
+    expect(["aegis", "cartel", "krasny", "freedom", null].map((f) => unitOpen("spw", f))).toEqual([true, false, true, false, false]);
   });
   it("exists only in the new Classic", () => {
     const b = match(["aegis", "krasny"], false);
@@ -87,11 +87,11 @@ describe("spawn truck", () => {
   });
   it("in a real town it drives up behind the army, stays on its own half, and nobody comes out inside a house", () => {
     const run = () => {
-      const b = createRt(7, { factions: ["cartel", "krasny"], probe: true, alt: true }); b.research[0].tr = 2; b.money = [9e7, 9e7]; b.oil = [9e5, 9e5];
-      rtApply(b, 0, { type: "deploy", units: { uzi: 12, spw: 1 } }); steps(b, 60 * 100);
+      const b = createRt(7, { factions: ["krasny", "cartel"], probe: true, alt: true }); b.research[0].tr = 2; b.money = [9e7, 9e7]; b.oil = [9e5, 9e5];
+      rtApply(b, 0, { type: "deploy", units: { rek: 6, spw: 1 } }); steps(b, 60 * 100);
       const u = truckOf(b, 0); if (!u) return { b, u };
       const x = u.x; rtApply(b, 0, { type: "truck", id: u.id, on: true }); steps(b, SPW.up + 1); const t = b.tick;
-      rtApply(b, 0, { type: "deploy", units: { uzi: 10 } }); steps(b, 1);
+      rtApply(b, 0, { type: "deploy", units: { rek: 5 } }); steps(b, 1);
       return { b, u, x, got: fresh(b, t).map((q) => [q.x, q.y]) };
     };
     const r = run(), q = run();

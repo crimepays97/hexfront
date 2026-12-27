@@ -13,7 +13,8 @@ import { UNITS } from "./sim.js";
 import { botCard } from "./situation.js";
 import { botNow } from "./probe-army.js";
 import { bossWaits } from "./houses.js";
-import { depotOf, UP } from "./house-up.js";
+import { depotOf, houseUpCheck, UP } from "./house-up.js";
+import { REC } from "./recruit-house.js";
 import { cardPrice, priceIn, chipPrice, needsJunta, placesOf, UNIT_CARDS, TIER, tierShut, unitChips, unitOpen, unitPrice, unitScrap } from "./rt-cards.js";
 import { hasLevels, tierInfo, typeInfo } from "./type-levels.js";
 
@@ -181,6 +182,12 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     if (has && !force.smu && budget >= priceOf("smu") && (b.alt || queueTotal(force) < maxQueueOf(b, team))) { courier = true; budget -= priceOf("smu"); }
     if (!courier && !force.smu) keep = 1;
   }
+  // the recruiting house (La Familia, new "Classic"): on the held house nearest the enemy that is free for it
+  if (b.alt && b.factions?.[team] === "cartel" && b.hz && !b.rec?.[team] && !danger && budget >= REC.price + 300_000) {
+    const front = b.hz.ids.map((_, k) => k).filter((k) => b.hz.own[k] === side && !b.hz.cm?.[k]).sort((x, y) => (side === 0 ? b.hz.bb[y][1] - b.hz.bb[x][1] : b.hz.bb[x][0] - b.hz.bb[y][0]));
+    const i = front.map((k) => b.hz.mem[k].find((m) => !b.city[m].dead && !b.city[m].stall)).find((m) => m !== undefined && !houseUpCheck(b, team, { i: m, key: "wrb" }));
+    if (i !== undefined) { out.push({ type: "houseup", i, key: "wrb" }); budget -= REC.price; }
+  }
   if (b.factions?.[team] !== "krasny" && b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
   if (b.drop && b.tick < b.drop.at + 600) out.push({ type: "spawn", y: Math.round(clampSpawnY(b.drop.y, team, b.duo, b.ch)) }); // a supply crate is coming (probe.js): the next waves march towards it
@@ -192,10 +199,10 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo, b.ch)) });
   }
   budget = Math.min(budget, b.money[team] + sold - (memo.save ?? 0)) * L.spend;
-  const ti = b.alt ? tierInfo(b, team) : null, tierUp = !!ti?.next && ti.points > 0; // the bot opens every tier first, then it lifts types
-  if (tierUp) out.push({ type: "tierup" });
+  const ti = b.alt ? tierInfo(b, team) : null, tierWant = !!ti?.next && ti.points > 0, tierUp = tierWant && !danger && budget >= ti.cost; // the bot opens every tier first, then it lifts types
+  if (tierUp) { out.push({ type: "tierup" }); budget -= ti.cost; } else if (tierWant && !danger) budget *= 0.5; // what is missing is put aside by half
   const shut = (k) => !!ti && tierShut(k, tierUp ? { ...b.research[team], tr: ti.next } : b.research[team]);
-  if (b.alt && !danger && !tierUp) { // the levels of the unit types: the ready one of which the most is in the field; what is missing for it is put aside by half
+  if (b.alt && !danger && !tierWant) { // the levels of the unit types: the ready one of which the most is in the field; what is missing for it is put aside by half
     const up = Object.keys(force).filter((k) => hasLevels(k)).map((k) => ({ k, n: force[k] * priceOf(k), i: typeInfo(b, team, k) })).filter((o) => o.i.ready && force[o.k] > 1).sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1))[0];
     if (up && budget >= up.i.cost) { out.push({ type: "lvup", key: up.k }); budget -= up.i.cost; } else if (up) budget *= 0.5;
   }

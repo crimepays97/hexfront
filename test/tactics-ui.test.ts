@@ -19,8 +19,7 @@ describe("Tactic keys", () => {
   it("1 = standard, 2 = defence, 3 = attack; digits and numpad; nothing else", () => {
     expect([1, 2, 3].map((n) => tacKeyMode("Digit" + n))).toEqual([0, 1, 2]);
     expect([1, 2, 3].map((n) => tacKeyMode("Numpad" + n))).toEqual([0, 1, 2]);
-    expect(tacKeyMode("Digit4")).toBe(3);
-    expect(tacKeyMode("Digit5")).toBe(4); expect(tacKeyMode("Digit6")).toBe(5);
+    expect(tacKeyMode("Digit4")).toBeNull(); // only the new "Classic" has more
     for (const c of ["Digit7", "Digit0", "KeyA", "Escape", "", undefined, "NumpadAdd"]) expect(tacKeyMode(c)).toBeNull();
   });
   it("the old camera hotkeys 1-4 and the buy hotkeys are gone from game.js / hotbar.js", () => {
@@ -31,7 +30,7 @@ describe("Tactic keys", () => {
   });
   it("game.js ignores the keys while a text field has the focus", () => {
     const g = readFileSync("public/game.js", "utf8");
-    const line = g.split("\n").find((l) => l.includes("tacKeyMode(e.code)")) ?? "";
+    const line = g.split("\n").find((l) => l.includes("tacKeyMode(e.code")) ?? "";
     expect(line).toContain("INPUT|TEXTAREA|SELECT");
     expect(line).toContain("isContentEditable");
     expect(line.indexOf("INPUT|TEXTAREA|SELECT")).toBeLessThan(line.indexOf("tacKeyMode"));

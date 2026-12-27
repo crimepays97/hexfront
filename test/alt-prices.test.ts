@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRt, fortUpCost, oilNext, rtApply, tacPrice, RT } from "../public/rt.js";
-import { cardPrice, priceIn } from "../public/rt-cards.js";
+import { cardPrice, priceIn, unitPrice } from "../public/rt-cards.js";
+import { ALT_RES } from "../public/squad.js";
 import { simUnit } from "../public/sim.js";
 import { upPrice } from "../public/house-up.js";
 
@@ -19,6 +20,9 @@ describe("prices of the new Classic (Bene 26.12.2026)", () => {
       let err: any = "x"; for (let x = RT.fortMargin + 60; x < 1900 && err; x += 90) err = rtApply(b, 0, { type: "fort", key: k, x, y: 700, r: 0 });
       expect(err).toBeNull(); expect(1e6 - b.money[0]).toBe(price); expect(b.units.find((u: any) => u.t === k).paid).toBe(price);
     }
+  });
+  it("Hoodlum 10,000 $, Smuggler 15,000 $; elsewhere they stay", () => {
+    expect(["uzi", "smu"].map((k) => unitPrice(k, "cartel", ALT_RES))).toEqual([10_000, 15_000]); expect(["uzi", "smu"].map((k) => unitPrice(k, "cartel", {}))).toEqual([cardPrice("uzi"), cardPrice("smu")]);
   });
   it("oil tower: cheaper for Krasny Vektor only", () => {
     const all = (b: any, p: number) => [0, 1, 2, 3, 4, 5, 6].map((lv) => { b.oilLv = [lv, lv]; return oilNext(b, p); });

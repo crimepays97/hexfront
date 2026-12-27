@@ -23,7 +23,7 @@ await step("tools", async () => {
   await a.hover("#spd"); await a.waitForTimeout(300); await shot(a, "84-werkzeug-hover", clip);
   await a.click("#optBtn"); await a.waitForTimeout(400); await shot(a, "85-einstellungen", { x: W - 560, y: 0, width: 560, height: 520 });
   await a.click("#optBtn"); await a.click("#langBtn"); await a.waitForTimeout(400); await shot(a, "86-sprache", clip); await a.click("#langBtn");
-  await a.click("#helpBtn"); await a.waitForTimeout(400); await shot(a, "87-hilfe"); await a.click("#helpBtn");
+  await a.evaluate(() => { document.getElementById("help").hidden = false; }); await a.waitForTimeout(400); await shot(a, "87-hilfe"); await a.click("#help");
   await a.click("#menubtn"); await a.waitForTimeout(400); await shot(a, "88-menue-frage", { x: 0, y: 0, width: 520, height: 160 });
 });
 if (process.env.END !== "0") await step("end", async () => {

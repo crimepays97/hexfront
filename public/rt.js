@@ -3,7 +3,7 @@
 import { koBonus, koStep } from "./ko.js";
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
-import { tacAlt, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
+import { stratOk, tacAlt, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { makePlaza, plazaStep } from "./plaza.js";
@@ -23,6 +23,7 @@ import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from ".
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 import { ORDER, SQUAD, squadLine, squadSpots } from "./squad.js";
+import { recDoor, recStep } from "./recruit-house.js";
 import { SPW, truckApply, truckLock, truckOf, truckOpen, truckSplit, truckStep, truckUse } from "./spawn-truck.js";
 
 export const RT = {
@@ -231,7 +232,9 @@ function foldUnit(st, u, lost) {
 /** Damage and kills of a unit that leaves the match go into the totals of its card. */
 function foldStat(b, u) {
   if (!u.card) return;
-  const s = b.stat[u.id];
+  const s = b.stat[u.id], w = u.wv === undefined ? null : b.waves?.[own(u)]?.find((x) => x.t === u.wv); // its wave keeps the numbers, too (wave-info.js)
+  if (w && u.home && !u.dead) (w.h ??= {})[u.card] = (w.h[u.card] ?? 0) + 1;
+  if (w && s) { w.k = (w.k ?? 0) + s.kills; w.d = (w.d ?? 0) + s.dmg; }
   if (!s) return;
   const c = ((b.st.byCard[own(u)] ??= {})[u.card] ??= { dmg: 0, kills: 0, lost: 0 });
   c.dmg += s.dmg;
@@ -469,18 +472,19 @@ function squadsOut(b, ev) {
       door = sitDoor(b, sideOf(team), line ? (line[0] + line[1]) / 2 : b.spawnY[team]);
       if (door) { all = { ...all }; for (const k of ORDER) while (all[k] > 0 && foot(spawnOf(k)) && b.sit.on[team].tunnel > 0) { all[k]--; down[k] = (down[k] ?? 0) + 1; b.sit.on[team].tunnel--; } }
     }
-    const side = sideOf(team), fwd = side === 0 ? 1 : -1, ex = spawnExit(b, team), [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
-    const truck = gift ? null : truckOpen(b, team), { front, base: units, used } = truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
-    const group = Object.values(asked).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0 };
+    const side = sideOf(team), fwd = side === 0 ? 1 : -1, at0 = spawnExit(b, team), house = at0 && UNITS[at0.t].shelter ? recDoor(b, at0) : null /* the recruiting house: everything comes out at its door, not along the line */, ex = house ? null : at0, [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
+    const truck = gift || house ? null : truckOpen(b, team), { front, base: units, used } = house ? { front: all, base: {}, used: 0 } : truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
+    const group = Object.values(asked).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0, u: {} }; // u: men per card, for the window of the wave (wave-info.js)
     for (const s of squadSpots(units, mid - half, mid + half)) {
       const x = (ex ? ex.x : side === 0 ? RT.inset : b.w - RT.inset) - fwd * s.row * SQUAD.row;
       putCard(b, team, s.key, x, Math.max(SQUAD.edge, Math.min(b.ch - SQUAD.edge, s.y)), ev, sum, wv);
     }
-    if (used) {
-      truckUse(b, truck, used);
-      const [f0, f1] = squadLine(truck.y, truck.y, spawnRange(team, b.duo, b.ch));
+    if (used || house) {
+      const from = house ?? { x: truck.x - fwd * SPW.behind, y: truck.y };
+      if (used) truckUse(b, truck, used);
+      const [f0, f1] = squadLine(from.y, from.y, spawnRange(team, b.duo, b.ch));
       for (const s of squadSpots(front, f0, f1)) {
-        const at = cityFreeNear(b, UNITS[spawnOf(s.key).t].armor ? 1 : 0, truck.x - fwd * (SPW.behind + s.row * SQUAD.row), s.y); // not inside a house
+        const at = cityFreeNear(b, UNITS[spawnOf(s.key).t].armor ? 1 : 0, from.x - fwd * s.row * SQUAD.row, s.y); // not inside a house
         putCard(b, team, s.key, at.x, at.y, ev, sum, wv);
       }
     }
@@ -752,7 +756,7 @@ function applyOne(b, team, a) {
   if (a?.type === "exitsel") { // choose which finished large tunnel exit is the spawn point; id -1 = spawn at the base again (Ben 19.12.2026)
     if (a.id === -1) { b.exitSel = b.money.map((_, i) => (i === team ? -1 : b.exitSel?.[i] ?? null)); return null; }
     const u = b.units.find((q) => q.id === a.id);
-    if (!u || own(u) !== team || (u.t !== "tex" && !(u.t === "spw" && u.stn === 2)) || u.dead || u.home || u.cons > 0) return "bad";
+    if (!u || own(u) !== team || (!UNITS[u.t].exit && !(u.t === "spw" && u.stn === 2)) || u.dead || u.home || u.cons > 0) return "bad";
     b.exitSel = b.money.map((_, i) => (i === team ? u.id : b.exitSel?.[i] ?? null)); // a new array: rtPreview works on a shallow copy
     return null;
   }
@@ -814,7 +818,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
-    if (!(tacMode(a.mode) || (b.alt && tacAlt(a.mode, b))) || !Array.isArray(a.ids)) return "bad";
+    if (!stratOk(b, a.mode) || !Array.isArray(a.ids)) return "bad";
     const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && own(u) === team && tacOk(u));
     if (!hit.length) return "bad";
     if (a.mode === TAC.POST) { // behind the nearest free blocks of sandbags or HESCO; who finds none goes on as before
@@ -839,7 +843,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "tacnext") { // mode of the next waves of this side (b.tacNext[team], missing = 0): every new unit that can have a mode gets it when it spawns
-    if (!(tacMode(a.mode) || (b.alt && tacAlt(a.mode, b)))) return "bad";
+    if (!stratOk(b, a.mode)) return "bad";
     b.tacNext = b.money.map((_, i) => i).map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
     return null;
   }
@@ -934,7 +938,7 @@ function putCard(b, team, key, x, y, ev, sum, wv) {
   for (const [ox, oy] of key === "rek" ? (b.research[team].wehr ? REK.offWehr : REK.off) : [[0, 0]]) { // wehr (Wehrpflicht-Dekret): three men on a card instead of two // the squad of Krasny Vektor: two men round the place of one
     const u = simUnit(b, { id: b.nid++, ...spawnOf(key), ...mark(b, team), x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
     u.born = b.tick;
-    if (wv !== undefined) u.wv = wv;
+    if (wv !== undefined) { u.wv = wv; sum.u[key] = (sum.u[key] ?? 0) + 1; }
     u.card = key;
     if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
@@ -1093,7 +1097,7 @@ export function fortZoneFor(b, team, key) {
 }
 /** Where the own units appear: the finished large tunnel exit, else null (the barracks). */
 export const spawnExit = (b, team) => {
-  const mine = b.units.filter((u) => own(u) === team && u.t === "tex" && !u.dead && !u.home && !(u.cons > 0));
+  const mine = b.units.filter((u) => own(u) === team && UNITS[u.t].exit && !u.dead && !u.home && !(u.cons > 0));
   const sel = b.exitSel?.[team];
   if (sel === -1) return null; // the side chose the base
   return mine.find((u) => u.id === sel) ?? mine[0] ?? null; // the chosen exit, else the first finished one
@@ -1252,7 +1256,7 @@ export function rtStep(b, ev = []) {
     for (const team of playersOf(b)) spawnQueue(b, team, ev, nowWave(b, team));
     if (b.sit) for (const o of b.sit.on) if (o.post > 0) o.post--;
   }
-  if (b.alt) truckStep(b, ev);
+  if (b.alt) { truckStep(b, ev); recStep(b, ev); }
   if (b.calls?.length) squadsOut(b, ev);
   if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order),
     // the new "Classic": units a card brings (free, from the base), vehicles on loan, their leaving, shells
@@ -1315,8 +1319,11 @@ export function rtAdvance(b, tick, ev = []) {
 /** Seconds until the next spawn tick. */
 export const tickIn = (b) => (RT.ticks - (b.tick % RT.ticks)) * DT;
 
-/** Actions are scheduled this many ticks ahead (0.5 s), so that every browser can apply them at the same tick without going back. */
+/** Actions are scheduled this many ticks ahead (0.5 s; tests and the default), so that every browser can apply them at the same tick without going back. */
 export const LEAD = 30;
+/** What the server really adds (Bene 27.12.2026: orders felt late): 0.15 s between people, 0.05 s when only one person plays, the same time at every speed. An order that arrives later than that
+ *  is still right, the browser plays the last moment again (rt-session.js, push) and then stays a little further behind. */
+export const leadOf = (solo, speed = 1) => (solo ? 3 : 9) * (speed || 1);
 /** Speeds of the match (the clock runs this many times as fast). */
 export const SPEEDS = [1, 2, 3];
 /** Tick of the match at server time t: from startAt at 60 per second, or, after a change of speed, from the tick and time of that change

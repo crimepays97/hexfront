@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { createRt, deployCheck, rtApply, rtEntry, rtPreview, rtValid } from "../public/rt.js";
 import { TIER, UNIT_CARDS, cardIn, tierShut } from "../public/rt-cards.js";
-import { commander, tierInfo } from "../public/type-levels.js";
+import { commander, levelCost, tierInfo } from "../public/type-levels.js";
 import { XP } from "../public/xp.js";
 import { hotbar } from "../public/hotbar.js";
 
@@ -16,10 +16,16 @@ describe("tiers of the new Classic", () => {
   it("starts with Tier I only, for every faction", () => {
     for (const f of ["aegis", "krasny", "cartel", "freedom"]) { const b = make(f); for (const k of UNIT_CARDS) if (k !== "bos" && cardIn(k, f) && !["apc", "shm", "hal"].includes(k)) expect(deployCheck(b, 0, { [k]: 1 }), k).toBe(TIER[k] === 1 ? null : "tier"); }
   });
-  it("opens II, III, IV in this order for a point each, without money", () => {
+  it("opens II, III, IV in this order for a point and money each: 150,000, 350,000, 700,000 $", () => {
     const b = make(), m = b.money[0]; expect(up(b)).toBe("point");
     for (const [lv, open, shut] of [[2, "jav", "kol"], [3, "kol", "mas"], [4, "mas", null]]) { lift(b, lv); expect(up(b)).toBeNull(); expect(deployCheck(b, 0, { [open]: 1 })).toBeNull(); if (shut) expect(deployCheck(b, 0, { [shut]: 1 })).toBe("tier"); expect(commander(b, 0).points).toBe(0); }
-    expect(b.money[0]).toBe(m); lift(b, 8); expect(up(b)).toBe("bad"); expect(commander(b, 0).points).toBe(4);
+    expect(m - b.money[0]).toBe(1_200_000); lift(b, 8); expect(up(b)).toBe("bad"); expect(commander(b, 0).points).toBe(4);
+  });
+  it("without the money nothing opens, and the price is near that of the levels the point could buy instead", () => {
+    const b = make(); lift(b, 2); b.money[0] = 149_999; expect(up(b)).toBe("money"); expect(tierInfo(b, 0).open).toBe(1); expect(commander(b, 0).points).toBe(1);
+    expect(bar(b)).toContain("150K".replace("K", " K")); expect(hotbar({ faction: "aegis", research: b.research[0], lang: "de", money: 1000, chips: 0, scrap: 0, queue: {}, live: true, squad: { field: 0, cap: 80 }, tier: tierInfo(b, 0) })).toContain("hb-tpoor");
+    const lv = (k, n, o) => levelCost(k, "aegis", n, o); // the dearest level II below the tier costs more or about as much, the cheapest one less
+    for (const [t, cheap, dear] of [[2, lv("ak", 2, 0), lv("gl", 2, 0) * 1.5], [3, lv("gl", 2, 1), lv("hmr", 2, 1)], [4, lv("snp", 2, 2), lv("kol", 2, 2)]]) { expect(XP.tier[t]).toBeGreaterThan(cheap); expect(XP.tier[t]).toBeLessThan(dear); }
   });
   it("a point goes either into a tier or into a level", () => {
     const b = make(); lift(b, 2); expect(rtApply(b, 0, { type: "lvup", key: "jav" })).toBe("tier"); expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBeNull(); expect(up(b)).toBe("point");

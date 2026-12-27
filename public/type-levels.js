@@ -47,14 +47,16 @@ export function levelBuy(b, p, key) {
   b.research = b.research.map((r, k) => (k === p ? { ...r, ul: { ...r.ul, [key]: i.lv + 1 } } : r)); // new objects: rtPreview works on a shallow copy
   return null;
 }
-/** The tiers of a player: { open: the highest open one, next (null when all are open), points: free ones }. */
-export const tierInfo = (b, p) => { const open = tierOf(b.research?.[p]); return { open, next: open < tierTop(b.factions?.[p]) ? open + 1 : null, points: commander(b, p).points }; };
-/** The order { type: "tierup" }: opens the next tier (II, III, IV, in this order) for one point, without money (Bene 27.12.2026). */
+/** The tiers of a player: { open: the highest open one, next (null when all are open), cost of it in $, points: free ones }. */
+export const tierInfo = (b, p) => { const open = tierOf(b.research?.[p]), next = open < tierTop(b.factions?.[p]) ? open + 1 : null; return { open, next, cost: next ? XP.tier[next] : null, points: commander(b, p).points }; };
+/** The order { type: "tierup" }: opens the next tier (II, III, IV, in this order) for one point and money (XP.tier, Bene 27.12.2026). */
 export function tierBuy(b, p) {
   if (!b.alt) return "bad";
   const i = tierInfo(b, p);
   if (!i.next) return "bad";
   if (!i.points) return "point";
+  if (b.money[p] < i.cost) return "money";
+  b.money[p] -= i.cost;
   b.research = b.research.map((r, k) => (k === p ? { ...r, tr: i.next } : r)); // new objects, as in levelBuy
   return null;
 }

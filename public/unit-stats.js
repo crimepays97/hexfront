@@ -20,12 +20,11 @@ const rankRing = (r, t) => `<div class="ub-ring ub-lv" style="--deg:${r.lv * 120
 
 let rename = null;
 /** Short words for the narrow column, so that nearly every number keeps to one line and can be large. */
-const SHORT = { dmg: ['Schaden', 'Damage'], speed: ['Tempo', 'Speed'], splash: ['Fläche (Radius)', 'Area (radius)'] };
-const LONG = { 'Schaden pro Schuss': 'dmg', 'Damage per shot': 'dmg', Bewegungstempo: 'speed', 'Move speed': 'speed', Flächenschaden: 'splash', 'Splash damage': 'splash' };
+const SHORT = { dmg: ['Schaden', 'Damage'], speed: ['Tempo', 'Speed'] };
+const LONG = { 'Schaden pro Schuss': 'dmg', 'Damage per shot': 'dmg', Bewegungstempo: 'speed', 'Move speed': 'speed' };
 function shortRow(r, de) {
   const s = r.querySelector('span'), b = r.querySelector('b'), text = s.lastChild, k = LONG[text.textContent.trim()];
   text.textContent = k ? SHORT[k][de ? 0 : 1] : text.textContent.split(', ')[0];
-  if (k === 'splash') b.innerHTML = b.innerHTML.replace(/\((?:Radius|radius) /g, '(');
   if (r.dataset.i === 'ground' || b.textContent.length > 30) b.textContent = b.textContent.replace(/^nur Bodeneinheiten$/, 'nur Boden').replace(/^ground units only$/, 'ground only').replace(/^Boden und Luft/, 'Boden + Luft').replace(/^ground and air/, 'ground + air').replace(/^(.{12,}?),.*$/, '$1');
 }
 /** The only units and buildings whose description the window keeps: what they do is not in their numbers (Bene 27.12.2026). Strikes and strategies keep theirs, too. */

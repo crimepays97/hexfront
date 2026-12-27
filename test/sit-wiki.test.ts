@@ -14,3 +14,8 @@ describe("situation cards in the wiki", () => {
     expect(sitHead(l).groups.length).toBe(SIT_GROUPS.length); expect(JSON.stringify(sitHead(l))).not.toMatch(/undefined|NaN/);
   });
 });
+
+it("the facts on top: the time to choose stands with the choice, nothing about the comeback threshold (Bene 27.12.2026)", () => {
+  expect(sitHead("de").facts).toHaveLength(3); expect(sitHead("de").facts[1]).toBe("Je Ziehung 3 Karten, 1 wählen (15 s)");
+  for (const l of ["de", "en"]) expect(sitHead(l).facts.join()).not.toMatch(/%/);
+});

@@ -1390,7 +1390,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 ## Spawn-LKW (Probe, 26.12.2026)
 
-Karte `spw`, nur im neuen Classic (`ALT_CARDS` in `rt-cards.js`), für drei Fraktionen: `UNIT_FACTION` nennt weiter eine Heimat, `ALSO_IN` die übrigen; „gehört diese Karte zu dieser Fraktion“ immer mit `cardIn(key, fac)` oder `unitOpen` prüfen. Regeln in `public/spawn-truck.js`, Datenblatt `docs/features/spawn-lkw.md`. `squadsOut` teilt eine Bestellung in den Teil am LKW und den Teil an der Basis (`truckSplit`). Modell `model-spawn.js`, Aufbau 0..1 in `u.dep` (nur Darstellung). Schild am LKW: `truckTag` in `game.js`.
+Karte `spw`, nur im neuen Classic (`ALT_CARDS` in `rt-cards.js`), für Terra Magnum und Krasny Vektor (La Familia hat seit V708 stattdessen das Rekrutierungshaus, siehe Ende der Datei): `UNIT_FACTION` nennt weiter eine Heimat, `ALSO_IN` die übrigen; „gehört diese Karte zu dieser Fraktion“ immer mit `cardIn(key, fac)` oder `unitOpen` prüfen. Regeln in `public/spawn-truck.js`, Datenblatt `docs/features/spawn-lkw.md`. `squadsOut` teilt eine Bestellung in den Teil am LKW und den Teil an der Basis (`truckSplit`). Modell `model-spawn.js`, Aufbau 0..1 in `u.dep` (nur Darstellung). Schild am LKW: `truckTag` in `game.js`.
 
 **Klicks aufs Feld:** `R.projC` liefert für Punkte hinter der Kamera gespiegelte Pixel. Jede Trefferprüfung am Bildschirm braucht `inFront(p)`; Gebäude der Basis zusätzlich einen Bodenpunkt in der Nähe (`yardAt`, `YARD_REACH`). Sonst öffnet ein Klick in der Stadt das Hauptgebäude (Bene 26.12.2026).
 
@@ -1435,3 +1435,8 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 
 - **Lagekarten im neuen Classic:** Gezogen wird nach Lage (`sit-look.js`). Eine neue Karte braucht: Zahlen in `SIT.cards`, Eintrag in `ALT_ONLY`, Gewicht in `worth()`, Wirkung, Texte und Zeichen in `situation-ui.js`, Bild 720×480 in `public/img/sit/`, Test in `test/lagekarten-neu.test.ts`. `sit-look.js` und `situation.js` dürfen `rt.js` und `squad.js` nicht importieren (Ladereihenfolge mit `sim.js`).
 - **Aus dem neuen Classic entfernt (Bene 27.12.2026, nicht wieder einbauen):** Austausch und Leuchtraketen ganz, Dachkommando und Funkstille nur dort (`NOT_ALT` in `situation.js`). Jede gezogene Karte steht im Wiki auf der Seite „Lagekarten“ (`sit-wiki.js`, Gruppe in `SIT_GROUPS`, Test `test/sit-wiki.test.ts`).
+- **Rekrutierungshaus von La Familia (Bene 27.12.2026, V708, neuer Classic):** Schlüssel `wrb`, Regeln `public/recruit-house.js` (`REC`, `b.rec`), Modell `model-recruit.js`, Blatt `docs/features/karte-rekrutierungshaus-708.md`. `house-up.js` und `recruit-house.js` importieren einander: nichts davon beim Laden benutzen.
+- **Uhr und Wartezeit (V708):** Der Browser fragt die Serverzeit ab (Nachricht `clock`, `s.clock` in `rt-session.js`) und stellt die Uhr nie mehr nach der Ankunft eines Spielstands. Eine Aktion gilt `leadOf(solo, speed)` Ticks später (`rt.js`), nicht mehr fest `RT.LEAD`.
+- **Flächenschaden ist ausnahmslos 50 % vom direkten Schaden (Bene 27.12.2026, V708).** Infofenster und Wiki nennen bei Fläche nur den Radius.
+- **Tier freischalten (Bene 27.12.2026, V708):** ein Commander-Punkt und Geld (`XP.tier` in `xp.js`). Der Preis muss gegen einen Stufenaufstieg abgewogen werden müssen; ändern sich Stufenpreise, hier mitziehen (Test `test/tier-lock.test.ts`).
+- **Strategie „Stadtkontrolle“ entfernt (Bene 27.12.2026), nicht wieder einbauen.** Karten an der Seite: nur Bild und Symbol, alles andere im Infofenster.

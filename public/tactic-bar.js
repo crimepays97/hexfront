@@ -1,16 +1,15 @@
 // tactic-bar.js - operation of the tactic modes (docs/packages/taktik-modi.md, package B): selection logic, the small bar under the 20 s ticker,
 // the head symbols over own units. Pure functions first (tested in test/tactics-ui.test.ts), then DOM and canvas parts that game.js wires up.
-// Modes (tactics.js): 0 standard (key 1), 1 town control (key 2), 2 attack (key 3), 3 man a position (key 4), 4 hold (key 5), 5 take the centre (key 6): new "Classic" only.
-import { tacOk, tacOf, TAC } from './tactics.js';
+// Modes (tactics.js): 0 standard, 1 town control (older modes only), 2 attack, 3 man a position, 4 hold, 5 take the centre (new "Classic" only). The keys 1, 2, 3 ... follow stratsOf().
+import { ATTACK_SPEED, stratsOf, tacOk, tacOf, TAC } from './tactics.js';
 import { TAC_PATHS, TAC_COLORS } from './tactic-icons.js';
 import { uiStance } from './ui-icons.js';
 import { sizable } from './winmgr.js';
 
-const KEY_MODE = { 1: TAC.STD, 2: TAC.DEF, 3: TAC.ATT, 4: TAC.POST, 5: TAC.HOLD, 6: TAC.MID };
-/** Mode of a key press (event.code like Digit2 / Numpad2): 0 to 5 or null for any other key. */
-export function tacKeyMode(code) {
+/** Mode of a key press (event.code like Digit2 / Numpad2): 0 to 5 or null for any other key. alt: the new "Classic", which has other strategies. */
+export function tacKeyMode(code, alt = false) {
   const m = /^(?:Digit|Numpad)([1-6])$/.exec(code || '');
-  return m ? KEY_MODE[m[1]] : null;
+  return m ? stratsOf(alt)[m[1] - 1] ?? null : null;
 }
 
 /** The mode a unit shows: a still unconfirmed click (pend: Map id -> {mode}) wins over the match state. */
@@ -23,7 +22,11 @@ export const shownMode = (u, pend) => pend?.get(u.id)?.mode ?? (u.cov !== undefi
  *  kind 'disabled' selection without any unit that can have a mode (only emplacements ...): n = size of the selection
  */
 export function barState(units, selIds, team, tacNext, pend) {
-  if (!selIds || !selIds.size) return { kind: 'next', mode: tacNext | 0, n: 0, counts: [0, 0, 0], ids: [], mixed: false };
+  if (!selIds || !selIds.size) {
+    const field = []; // how many own units fight in each strategy now (the number in the unit window)
+    for (const u of units) if ((u.own ?? u.team) === team && tacOk(u)) { const m = shownMode(u, pend); field[m] = (field[m] ?? 0) + 1; }
+    return { kind: 'next', mode: tacNext | 0, n: 0, counts: [0, 0, 0], ids: [], mixed: false, field };
+  }
   const counts = [0, 0, 0], ids = [];
   for (const u of units) {
     if (!selIds.has(u.id) || (u.own ?? u.team) !== team || !tacOk(u)) continue;
@@ -91,12 +94,15 @@ const nextTip = { de: 'gilt für neue Einheiten ab dem nächsten Tick', en: 'app
 const selTip = { de: 'gilt für die ausgewählten Einheiten', en: 'applies to the selected units' };
 
 /** The action picture of a strategy: one per faction (tools/faction-scenes/cards.mjs with STRAT=1). */
+/** The name of a strategy as the player reads it. */
+export const stratName = (mode, lang) => NAMES[lang === 'de' ? 'de' : 'en'][mode][0];
 export const stratUrl = (mode, faction) => `/img/strat/${mode}-${['aegis', 'cartel', 'krasny', 'freedom'].includes(faction) ? faction : 'aegis'}.webp`;
-const ROWS = { de: { who: 'Gilt für', next: 'neue Einheiten', sel: (n) => (n === 1 ? '1 Einheit' : `${n} Einheiten`), off: 'nicht möglich' }, en: { who: 'Applies to', next: 'new units', sel: (n) => (n === 1 ? '1 unit' : `${n} units`), off: 'not possible' } };
-/** What the unit window shows for a strategy: a card like that of a unit (name, rows, text). state = barState(). */
+const ROWS = { de: { who: 'Gilt für', speed: 'Tempo' }, en: { who: 'Applies to', speed: 'Speed' } };
+/** "Applies to" is a bare number (Bene 27.12.2026): the selected units, without a selection the own units that fight in this strategy now.
+ * What the unit window shows for a strategy: a card like that of a unit (name, rows, text). state = barState(). */
 export function stratInfo(mode, state, lang) {
   const l = lang === 'de' ? 'de' : 'en', t = ROWS[l], row = (k, v) => `<div class="ct-row"><span>${k}</span><b>${v}</b></div>`;
-  return { card: 'strat' + mode, build: true, lang: l, html: `<div class="ct-name">${NAMES[l][mode][0]}</div>${row(t.who, state?.kind === 'sel' ? t.sel(state.n) : state?.kind === 'disabled' ? t.off : t.next)}<div class="ct-desc">${NAMES[l][mode][1]}</div>` };
+  return { card: 'strat' + mode, build: true, lang: l, html: `<div class="ct-name">${NAMES[l][mode][0]}</div>${row(t.who, state?.kind === 'sel' ? state.n : state?.field?.[mode] ?? 0)}${mode === TAC.ATT ? row(t.speed, `+${Math.round(ATTACK_SPEED * 100)} %`) : ''}<div class="ct-desc">${NAMES[l][mode][1]}</div>` };
 }
 
 // ---------- the bar ----------
@@ -116,7 +122,7 @@ export function createTacBar({ lang = 'de', onPick }) {
   const showTip = (b) => {
     const m = +b.dataset.tm, st = el.dataset.kind;
     hov = m; if (document.body.classList.contains('laycl')) { tip.hidden = true; return; } // the new Classic shows it in the unit window (hoverInfo, Bene 26.12.2026)
-    tip.innerHTML = `<b>${HEAD[L].strat}: ${NAMES[L][m][0]}</b><span class="tt-key">${HEAD[L].key} ${m + 1}</span><span>${NAMES[L][m][1]}</span><i>${st === 'next' ? nextTip[L] : selTip[L]}</i>`;
+    tip.innerHTML = `<b>${HEAD[L].strat}: ${NAMES[L][m][0]}</b><span class="tt-key">${HEAD[L].key} ${stratsOf(!!last?.posts).indexOf(m) + 1}</span><span>${NAMES[L][m][1]}</span><i>${st === 'next' ? nextTip[L] : selTip[L]}</i>`;
     tip.hidden = false;
     const r = b.getBoundingClientRect();
     tip.style.left = Math.round(r.left + r.width / 2) + 'px'; tip.style.top = Math.round(r.bottom + 8) + 'px';
@@ -138,9 +144,9 @@ export function createTacBar({ lang = 'de', onPick }) {
         el.classList.toggle('tb-dis', state.kind === 'disabled');
         const head = state.kind === 'next' ? HEAD[L].next : HEAD[L].sel(state.n) + (state.kind === 'disabled' ? ` · ${HEAD[L].off}` : '');
         el.setAttribute('aria-label', head);
-        el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + (state.posts ? [0, 1, 2, 3, 4, ...(state.mid ? [5] : [])] : [0, 1, 2]).map((m) => {
+        el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + stratsOf(!!state.posts, !!state.mid).map((m, i) => {
           const on = state.kind !== 'disabled' && state.mode === m, off = state.kind === 'disabled';
-          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${m + 1})">${uiStance(m, 18)}${state.mixed ? `<b class="tb-n">${state.counts[m] ?? 0}</b>` : ''}</button>`;
+          return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${i + 1})">${uiStance(m, 18)}${state.mixed ? `<b class="tb-n">${state.counts[m] ?? 0}</b>` : ''}</button>`;
         }).join('') + '</div>';
       }
       el.hidden = false;

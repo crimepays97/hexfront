@@ -25,6 +25,8 @@ export function oilNext(b: RtMatch, team: 0 | 1): number | null;
 export function fortCheck(b: RtMatch, team: 0 | 1, a: { key: string; x: number; y: number }): string | null;
 export function rtApply(b: RtMatch, team: 0 | 1, a: unknown): string | null;
 export const LEAD: number;
+/** Ticks the server adds to an order. */
+export function leadOf(solo: boolean, speed?: number): number;
 export const SPEEDS: number[];
 export const TACTICS: string[];
 export function clockTick(c: { startAt: number; speed?: number; speedAt?: number; speedTick?: number }, t: number): number;

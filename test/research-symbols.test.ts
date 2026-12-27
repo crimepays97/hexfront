@@ -45,7 +45,7 @@ describe("research cards with symbols", () => {
     const want: Record<string, string[][]> = {
       fabrik: [["chips", "+30 %"]], liefer: [["chips", "−15 %"]], lazarett: [["heal", "+10/s"], ["range", "+100"]], sanis: [["heal", "+3/s"], ["cd", "5 s"]], combat: [["range", "+100"], ["speed", "+10"]], javblock: [["range", "+150"], ["dmg", "+25 %"]],
       schmier: [["house", "+60/s"], ["cap", "3.000/s"]], erpresserring: [["money", "+100/s"]], konto: [["money", "+0,15 %"], ["cap", "2.000/s"]], fracht: [["money", "+50 %"], ["speed", "+10"]], killer: [["dmg", "+20 %"], ["range", "+100"]], diy: [["rate", "+20 %"]], westen: [["hp", "+30 %"]], kuh: [["hp", "+35 %"], ["hp", "+25 %"]],
-      opec: [["oil", "+50 %"]], napalm: [["dmg", "+25 %"]], thermo: [["dmg", "80 %"], ["splash", "+30"]], wehr: [["men", "+1"]], speznas: [["rate", "+33 %"], ["reload", "−1 s"]],
+      opec: [["oil", "+50 %"]], napalm: [["dmg", "+25 %"]], thermo: [["splash", "+30"]], wehr: [["men", "+1"]], speznas: [["rate", "+33 %"], ["reload", "−1 s"]],
     };
     for (const [k, rows] of Object.entries(want)) expect(short(k), k).toEqual(rows);
   });

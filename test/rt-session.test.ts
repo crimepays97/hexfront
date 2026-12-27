@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createSession } from "../public/rt-session.js"
-import { createRt, rtAdvance, RT } from "../public/rt.js"
+import { createRt, leadOf, rtAdvance, RT } from "../public/rt.js"
 
 const state = (over: any = {}) => ({ v: 100, ph: "play", seat: 0, seed: 7, startAt: 10_000, now: 10_000, log: [], names: ["a", "b"], bots: [false, false], online: [true, true], winner: null, endTick: 0, ...over })
 
@@ -16,6 +16,37 @@ describe("client session", () => {
     expect(s.countdown()).toBeNull()
     s.advance()
     expect(s.b!.tick).toBe(114) // 120 ticks minus the delay of 6
+  })
+
+  it("measures the clock of the server: a state handled late does not put the match behind, the quickest answer counts", () => {
+    let t = 7_000
+    const s = createSession(() => t)
+    t = 10_000
+    s.setState(state({ now: 7_000 })) // three seconds old: the field was being built
+    expect(s.off).toBe(-3_000)
+    s.clock(9_960, 9_980) // 40 ms there and back
+    expect(s.off).toBeCloseTo(0, 5)
+    s.clock(9_000, 10_000) // a slow answer changes nothing
+    expect(s.off).toBeCloseTo(0, 5)
+    s.setState(state({ now: 7_000 }))
+    expect(s.off).toBeCloseTo(0, 5)
+  })
+
+  it("stays a little further behind after an order that came too late, and creeps forward again", () => {
+    let t = 10_000
+    const s = createSession(() => t)
+    s.setState(state({ now: t }))
+    t += 3_000
+    s.advance()
+    s.push({ tick: s.b!.tick - 5, team: 0, a: { type: "queue", key: "ak", d: 1 } } as any)
+    expect(s.lag).toBe(5)
+    expect(s.target()).toBe(s.b!.tick - 5)
+    for (let i = 0; i < 6; i++) { t += 5_100; s.advance() }
+    expect(s.lag).toBe(0)
+  })
+
+  it("the server stamps orders 0.05 s ahead for one person, 0.15 s for two, the same time at every speed", () => {
+    expect([leadOf(true), leadOf(false), leadOf(true, 3), leadOf(false, 2)]).toEqual([3, 9, 9, 18])
   })
 
   it("a late joiner replays the log and ends up equal to a client that was there", () => {

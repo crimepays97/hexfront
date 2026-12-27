@@ -5,7 +5,7 @@
 import { XP } from "./xp.js";
 import { HELIS } from "./heli-sway.js";
 import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
-import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
+import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacRush, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { WALL, isWall, wallIndex, wallSlot, outOfArc, leaveWall } from "./wall.js";
@@ -47,7 +47,7 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bun: 60, bsv: 28, nar: 26, tgr: 28, hmr: 28, apc: 28, vol: 44, dar: 40, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, bag: 50, hes: 50, sol: 16, bik: 18, med: 34, rad: 34, spw: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bun: 60, wrb: 60, bsv: 28, nar: 26, tgr: 28, hmr: 28, apc: 28, vol: 44, dar: 40, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, bag: 50, hes: 50, sol: 16, bik: 18, med: 34, rad: 34, spw: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
@@ -96,6 +96,7 @@ export const UNITS = {
   nar: { fuel: 0.4, c: 300_000, hp: 750, d: 3.25, r: 650, s: 110, cd: 0.065, exact: 1, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
   // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 2000 HP (Ben 19.12.2026, was 5000: more than any tier IV unit has, and nobody has that much damage output), shoots nothing; enemies treat it like any enemy emplacement that is to be destroyed: the nearest target counts, and the house walls do not shield it (`shelter`, Bene 19.12.2026; before it was the last target and shut behind its own house). Boss dead when it falls.
+  wrb: { c: 0, hp: 2000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, exit: 1, armor: 1, noAir: 1 }, // the recruiting house of La Familia (recruit-house.js); exit: units come out here
   bun: { c: 0, hp: 2000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, armor: 1, noAir: 1 },
   bsv: { keep: 1, fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
   apc: { fuel: 1.2, c: 480000, hp: 1000, d: 8.1, r: 900, s: 80, cd: 0.1083, half: 1, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
@@ -150,7 +151,7 @@ export const UNITS = {
   // Rebels' tunnel (tunnel.js): entrance (counts as the emplacement) and exit (the other end, camouflaged). Never shot at, no body; c = the price of the first 100 of length.
   tun: { c: 5000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, tunnel: 1, rad: 14, cd: 1 }, // the entrance can be shot (100 HP): destroyed, the whole tunnel is gone (tunnelStep); the camouflaged exit cannot
   // The Rebels' large tunnel exit (Ben 17.12.2026): one per side, 500.000, once built it is where the own units appear (spawnQueue in rt.js); can be shot (1000 HP), never expires.
-  tex: { c: 500000, hp: 1000, d: 0, r: 0, s: 0, immobile: 1, bld: 1, tunnel: 1, rad: 26, cd: 1 },
+  tex: { c: 500000, hp: 1000, d: 0, r: 0, s: 0, immobile: 1, bld: 1, tunnel: 1, exit: 1, rad: 26, cd: 1 },
   tux: { c: 0, hp: 100, d: 0, r: 0, s: 0, immobile: 1, wire: 1, tunnel: 1, rad: 14, cd: 1 },
   camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
@@ -428,6 +429,7 @@ export function statsFor(b, u) {
   if (u.xl > 1) d = { ...d, s: d.s * (1 + XP.spd * (u.xl - 1)) };
   if (u.wg > b.tick) d = { ...d, s: d.s * (1 + SIT.cards.keil.speed) }; // situation cards "Panzerkeil" and "Adlerauge"
   if (u.eg > b.tick) d = { ...d, r: d.r * (1 + SIT.cards.adler.range) };
+  const rush = tacRush(b, u); if (rush > 1) d = { ...d, s: d.s * rush }; // strategy attack
   return u.ic ? { ...d, r: d.r + WALL.range } : d;
 }
 function statsNow(b, u) {
@@ -547,14 +549,31 @@ export function strikeBombs(s) {
   });
 }
 
+/** Splash in the new "Classic" (Bene 27.12.2026): always half of the direct hit, for every weapon. The one unit a shot hits directly takes it in full,
+ *  whoever else is within the radius takes SPLASH. The older modes keep their own shares (`old`). */
+export const SPLASH = 0.5;
+const splashOf = (b, o, hit, old) => (!b.alt ? old : o === hit ? 1 : SPLASH);
+/** Whom a shot that lands on the ground hits directly: the nearest one within `core` of the impact (without a core: whoever it touches); null when it falls beside them. */
+function directHit(b, x, y, core, ok) {
+  if (!b.alt) return null;
+  let hit = null, bd = Infinity;
+  for (const o of b.units) {
+    if (o.dead || o.home || UNITS[o.t].wire || !ok(o)) continue;
+    const d = len(o.x - x, o.y - y), r = UNITS[o.t].rad;
+    if (d < bd && d <= Math.max(r, core + r * 0.5)) { bd = d; hit = o; }
+  }
+  return hit;
+}
+
 /** One bomb of an air strike: devastating for everything without armor. */
 function explodeBomb(b, s, ev) {
   const gun = s.gun !== undefined, r = s.r ?? STRIKE.splash, dm = s.dmg ?? STRIKE.dmg;
   ev.push(gun ? { k: "gunhit", x: s.x, y: s.y, gun: s.gun, team: s.team, ...(s.sit ? { sit: 1 } : {}) } : { k: "bmbhit", x: s.x, y: s.y, r1: r * 0.6, r2: r, team: s.team, strike: 1 });
   cityBlast(b, s.x, s.y, r, s.house ?? dm, ev);
+  const hit = directHit(b, s.x, s.y, 0, (o) => o.team !== s.team);
   for (const o of b.units) {
     if (o.team === s.team || o.dead || o.home || len(o.x - s.x, o.y - s.y) > r) continue;
-    damage(b, o, dm, (gun ? "gunship" : "strike") + s.team);
+    damage(b, o, dm * splashOf(b, o, hit, 1), (gun ? "gunship" : "strike") + s.team);
     o.lh = { x: s.x, y: s.y };
   }
 }
@@ -1213,7 +1232,7 @@ function fire(b, u, e, dist, ev) {
     u.cd = d.cd - DT / 2; // exactly every 6th tick
     for (const o of b.units)
       if (o !== e && o.team !== u.team && !o.dead && !o.home && !UNITS[o.t].air && len(o.x - e.x, o.y - e.y) <= d.blast) {
-        damage(b, o, dm * d.splash, u.id);
+        damage(b, o, dm * splashOf(b, o, e, d.splash), u.id);
         o.lh = { x: u.x, y: u.y };
       }
     damage(b, e, dm, u.id);
@@ -1245,7 +1264,7 @@ function fire(b, u, e, dist, ev) {
     // blast around the target: everything on the ground, whatever it is
     if (d.burst)
       for (const o of b.units)
-        if (o !== e && o.team !== u.team && !o.dead && !o.home && !UNITS[o.t].air && len(o.x - e.x, o.y - e.y) <= d.burst) damage(b, o, dm, u.id);
+        if (o !== e && o.team !== u.team && !o.dead && !o.home && !UNITS[o.t].air && len(o.x - e.x, o.y - e.y) <= d.burst) damage(b, o, dm * splashOf(b, o, e, 1), u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "zap", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, t: u.t, src: u.id, tg: e.id });
   }
@@ -1433,8 +1452,8 @@ export function stepBattle(b, ev) {
     if (e && u.esc !== undefined && len(e.x - u.x, e.y - u.y) > d.r && !(u.ht !== undefined && b.tick - u.ht < 180)) e = null; // a guard only defends: he shoots what is in range, and goes after an enemy farther away only when he is under fire himself (Bene 19.12.2026)
     const sq = b.op !== undefined && u.sq !== undefined; // the mode Operation (op.js): the unit belongs to a squad, op-path.js says where it goes and whom it follows
     if (sq && e) e = opFoe(b, u, e, d.r, d.support, d.air);
-    const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
-    const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
+    const rush = tacRush(b, u) * (jam ? EMP.slow : 1), fast = d.bomber ? d.s : d.s + MARCH_ADD * rush; // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
+    const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * rush; // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
     if (b.rt && !e && !tm && !sq && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
@@ -1907,11 +1926,12 @@ function moveRockets(b, dt, ev) {
     ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big, nuke: s.nuke, bab: s.bab, pod: s.pod, cruise: s.cruise });
     if (s.nuke) (b.fallout ??= []).push({ id: b.nid++, team: s.team, x: s.x1, y: s.y1, r: s.splash, tick: b.tick });
     cityBlast(b, s.x1, s.y1, s.splash, s.dm, ev);
+    const hit = directHit(b, s.x1, s.y1, s.inner ?? 0, (o) => o.team !== s.team && (s.all || !UNITS[o.t].air));
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || (UNITS[o.t].air && !s.all) || UNITS[o.t].wire) continue;
       const gap = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
       if (gap > s.splash) continue;
-      damage(b, o, s.edge === undefined || gap <= s.inner ? s.dm : s.dm * (1 - ((1 - s.edge) * (gap - s.inner)) / (s.splash - s.inner)), s.src);
+      damage(b, o, b.alt ? s.dm * splashOf(b, o, hit) : s.edge === undefined || gap <= s.inner ? s.dm : s.dm * (1 - ((1 - s.edge) * (gap - s.inner)) / (s.splash - s.inner)), s.src);
       o.lh = { x: s.x1, y: s.y1 };
       if (o.t === "sol" && o.hp <= 0) o.blown = { x: s.x1, y: s.y1 };
     }
@@ -1934,10 +1954,11 @@ function moveDrops(b, dt, ev) {
     s.done = 1;
     ev.push({ k: "bmbhit", x: s.x1, y: s.y1, r1: BMB.splash * 0.6, r2: BMB.splash, team: s.team });
     cityBlast(b, s.x1, s.y1, BMB.splash, BMB.dmg, ev);
+    const hit = directHit(b, s.x1, s.y1, 0, (o) => o.team !== s.team && !UNITS[o.t].air);
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
       if (len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5 > BMB.splash) continue;
-      damage(b, o, BMB.dmg, "bomb" + s.team + ":" + s.src);
+      damage(b, o, BMB.dmg * splashOf(b, o, hit, 1), "bomb" + s.team + ":" + s.src);
       o.lh = { x: s.x1, y: s.y1 };
       if (o.t === "sol" && o.hp <= 0) o.blown = { x: s.x1, y: s.y1 };
     }
@@ -2662,11 +2683,12 @@ function moveShells(b, dt, ev) {
     s.done = 1;
     ev.push({ k: "impact", x: s.x1, y: s.y1 });
     cityBlast(b, s.x1, s.y1, mor.sp, s.dm * 1.5, ev);
+    const hit = directHit(b, s.x1, s.y1, mor.sp, (o) => o.team !== s.team && !UNITS[o.t].air);
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
       const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
       if (dd > mor.spl) continue;
-      damage(b, o, dd <= mor.sp ? s.dm : s.dm * mor.splF, s.src);
+      damage(b, o, s.dm * splashOf(b, o, hit, dd <= mor.sp ? 1 : mor.splF), s.src);
       o.lh = { x: s.x1, y: s.y1 };
     }
   }
@@ -2694,11 +2716,12 @@ function moveNades(b, dt, ev) {
     ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast, fire: s.fire ? 1 : undefined, gl: s.fire ? undefined : 1 }); // fire: the Molotov bottle, gl: the Grenadier's grenade (own impact sounds)
     if (s.fire) { (b.fires ||= []).push({ x: s.x1, y: s.y1, r: s.blast, until: b.tick + FIRE.secs * 60, team: s.team, src: s.src, dps: FIRE.dps }); ev.push({ k: "molfire", x: s.x1, y: s.y1, r: s.blast, T: FIRE.secs }); }
     cityBlast(b, s.x1, s.y1, s.core, s.dm * 4, ev);
+    const hit = directHit(b, s.x1, s.y1, s.core, (o) => (o.team !== s.team || s.ff) && !UNITS[o.t].air);
     for (const o of b.units) {
       if ((o.team === s.team && !s.ff) || o.dead || o.home || UNITS[o.t].air) continue;
       const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
       if (dd > s.blast) continue;
-      damage(b, o, dd <= s.core ? s.dm : s.dm * s.edge, s.src);
+      damage(b, o, s.dm * splashOf(b, o, hit, dd <= s.core ? 1 : s.edge), s.src);
       o.lh = { x: s.x1, y: s.y1 };
       // only for the picture: a soldier killed by the blast is thrown through the air (game.js)
       if (o.t === "sol" && o.hp <= 0) o.blown = { x: s.x1, y: s.y1 };
@@ -2813,11 +2836,12 @@ function moveMissiles(b, dt, ev) {
       if (m.blast) { // the burst of the Panzerfaust: the Grenadier's area damage, full in the core and less at the edge, on every enemy ground unit round the impact
         ev.push({ k: "nade", x: tx, y: ty, r: m.blast });
         cityBlast(b, tx, ty, m.core, m.dm * 4, ev);
+        const hit = o ?? directHit(b, tx, ty, m.core, (q) => q.team !== m.team && !UNITS[q.t].air); // the rocket hit its target; with the target gone, whoever stands there
         for (const q of b.units) {
           if (q === o || q.team === m.team || q.dead || q.home || UNITS[q.t].air) continue;
           const dd = len(q.x - tx, q.y - ty) - UNITS[q.t].rad * 0.5;
           if (dd > m.blast) continue;
-          damage(b, q, dd <= m.core ? m.dm : m.dm * m.edge, m.src);
+          damage(b, q, m.dm * splashOf(b, q, hit, dd <= m.core ? 1 : m.edge), m.src);
           q.lh = { x: tx, y: ty };
           if (q.t === "sol" && q.hp <= 0) q.blown = { x: tx, y: ty };
         }
@@ -2845,7 +2869,7 @@ export function splash(b, s, x, y, hit, ev) { // exported for test/armor.test.ts
   if (ev) cityBlast(b, x, y, sp.r + 20, s.dm, ev);
   for (const o of b.units) {
     if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > sp.r) continue;
-    damage(b, o, s.dm * sp.share, s.src);
+    damage(b, o, s.dm * splashOf(b, o, hit, sp.share), s.src);
     o.lh = { x, y };
     thrown(o, x, y);
   }

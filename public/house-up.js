@@ -4,9 +4,10 @@
 import { Q, UNITS, simUnit } from "./sim.js";
 import { priceIn } from "./rt-cards.js";
 import { mark, own } from "./estate.js";
+import { REC, recAt, recBuild, recCheck } from "./recruit-house.js";
 
 export const UP = {
-  keys: ["mor", "mg", "pak", "bunker", "pool", "depot", "undepot"], // depot: the smugglers' warehouse of the Cartel, one per player (Bene 23.12.2026, V665); undepot gives it up
+  keys: ["mor", "mg", "pak", "bunker", "pool", "depot", "undepot", "wrb"], // depot: the smugglers' warehouse of the Cartel, one per player (Bene 23.12.2026, V665); undepot gives it up
   depotPrice: 200_000, depotBack: 0.5, // building it, and the share that comes back when it is given up // no rally camp on a house (Ben 17.12.2026); of the three emplacements only ONE per house, the bunker and the pool always on top
   bunkerPrice: 200_000, // steel plates round the façade (Ben 17.12.2026)
   poolPrice: 1_000_000, // a pool on the roof of the Cartel boss's hideout (Bene 20.12.2026): "A pool. Only for the flex." Pure show, no effect on the fight
@@ -18,7 +19,7 @@ export const UP = {
 };
 
 /** Price of an upgrade: the card price of the emplacement, or the fixed price of the bunker plates or the pool. */
-const FIXED = { bunker: UP.bunkerPrice, pool: UP.poolPrice, depot: UP.depotPrice, undepot: 0 };
+const FIXED = { bunker: UP.bunkerPrice, pool: UP.poolPrice, depot: UP.depotPrice, undepot: 0, get wrb() { return REC.price; } };
 export const upPrice = (key, alt) => FIXED[key] ?? priceIn(key, alt);
 /** Is the upgrade an emplacement on the roof (one per house, counts to the limits of the fortifications)? The bunker plates and the pool are not. */
 export const isRoofKey = (key) => FIXED[key] === undefined;
@@ -59,6 +60,7 @@ export function complexOf(b, i) {
 export function upsOf(b, i) {
   const c = b.city?.[i], has = { ...(c?.up ?? {}) };
   if (c?.bk) has.bunker = 1;
+  if (b.rec?.some((r) => r?.i === i)) has.wrb = 1;
   for (const o of b.hup ?? []) if (o.i === i) has[o.key] = 1;
   return has;
 }
@@ -72,6 +74,8 @@ export function houseUpCheck(b, team, a) {
   const has = upsOf(b, a.i);
   if (a.key === "undepot") return c.dp === team ? null : "bad";
   if (has[a.key]) return "built";
+  if (a.key === "wrb") { const no = recCheck(b, team, a.i, k, has); if (no) return no; }
+  else if (a.key !== "bunker" && recAt(b, k)) return "recplace"; // its roof and its door are taken
   if (a.key === "depot") {
     if (b.factions?.[team] !== "cartel") return "faction";
     if (depotOf(b, team) >= 0 || (b.hup ?? []).some((o) => o.key === "depot" && own(o) === team)) return "depot"; // one per player
@@ -109,6 +113,7 @@ export function houseUpStep(b) {
     if (!c || c.dead) continue;
     if (o.key === "depot") { c.dp = own(o); c.up = { ...(c.up ?? {}), depot: 1 }; continue; }
     if (o.key === "undepot") { dropDepot(c); continue; }
+    if (o.key === "wrb") { const k = complexOf(b, o.i); if (b.hz.own[k] === o.team) recBuild(b, own(o), o.team, o.i, k); else b.money[own(o)] += REC.price; continue; } // lost in the same moment: the money comes back
     if (o.key === "bunker") { c.bk = 1; c.hp += c.mh; c.mh *= UP.bunkerHp; continue; }
     if (o.key === "pool") { // an extension of the hideout's model (model-shelter.js), no unit of its own: the hideout `bun` on this house gets `pool`, a later hideout on this house too (enterBoss)
       c.up = { ...(c.up ?? {}), pool: 1 };

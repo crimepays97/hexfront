@@ -34,7 +34,7 @@ function wire(w) {
     if (!b) return;
     const k = b.dataset.ow;
     if (k === 'close') closeOptions();
-    else if (k === 'help') { closeOptions(); setTimeout(() => $('helpBtn')?.click(), 0); }
+    else if (k === 'help') { closeOptions(); setTimeout(() => { $('help').hidden = false; }, 0); }
     else showTab(k);
   });
   const blood = $('optBlood');

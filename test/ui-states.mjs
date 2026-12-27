@@ -54,7 +54,7 @@ for (const [W, H] of SIZES) {
   await tile("Leisten · Ruhe (Hoodlum bestellt)", ["#hotbar", "#fortbar", "#tacbar", "#yardbar"]);
   for (const [name, id, i] of [["Einheiten", "hotbar", 2], ["Befestigungen", "fortbar", 1], ["Taktik", "tacbar", 0], ["Gebäude", "yardbar", 2]]) await step(id, () => states(name, `#${id} .hb-card >> nth=${i}`, ["#" + id]));
   await step("sel", async () => { await p.evaluate(() => document.querySelector("#fortbar .hb-card").click()); await away(); await p.waitForTimeout(300); await tile("Befestigungen · gewählt", ["#fortbar"]); await p.keyboard.press("Escape"); });
-  await step("tools", async () => { await states("Werkzeuge oben", "#spd", ["#tools", "#helpBtn"]); });
+  await step("tools", async () => { await states("Werkzeuge oben", "#spd", ["#tools"]); });
   await step("menubtn", async () => { await p.hover("#menubtn"); await p.waitForTimeout(300); await tile("Menü-Knopf · Hover", ["#menubtn"], 14); await away(); });
   await step("score", async () => { await tile("Punkteanzeige", ["#scorebox"], 12); await tile("Geld und Öl", ["#console"], 12); });
   await step("yardwin", async () => {
@@ -71,7 +71,7 @@ for (const [W, H] of SIZES) {
     await tile("Leisten · gesperrt (kein Geld)", ["#hotbar", "#fortbar", "#tacbar", "#yardbar"]);
     for (let i = 0; i < 8; i++) { await p.click("#cheat"); await p.waitForTimeout(100); }
   });
-  await step("help", async () => { await p.evaluate(() => document.getElementById("helpBtn").click()); await p.waitForTimeout(400); await tile("Hilfe-Fenster (#help)", ["#help", "#helpBtn"], 12); await p.evaluate(() => document.getElementById("helpBtn").click()); });
+  await step("help", async () => { await p.evaluate(() => { const h = document.getElementById("help"); h.hidden = !h.hidden; }); await p.waitForTimeout(400); await tile("Hilfe-Fenster (#help)", ["#help"], 12); await p.evaluate(() => { const h = document.getElementById("help"); h.hidden = !h.hidden; }); });
   await step("ended", async () => {
     await p.evaluate(async () => { const f = await import("/flow.js"); f.endedShow({ lang: "de", replayDone: false, winner: "Ben", onMenu() {}, onReplay() {} }); }); await p.waitForTimeout(600);
     await tile("Ende-Fenster (#ended) · Ruhe", ["#ended .en-b"], 24);

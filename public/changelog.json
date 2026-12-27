@@ -2,6 +2,28 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 708,
+      "date": "2026-12-27",
+      "live": false,
+      "items": [
+        {"k":"new","cat":"fac","de":"Neuer Classic: La Familia baut ein erobertes Haus zum Spawnpunkt um (500.000 $).","en":"New Classic: La Familia turns a captured house into its spawn point ($500,000)."},
+        {"k":"chg","cat":"fac","de":"Neuer Classic: La Familia hat dafür keinen Spawn-LKW mehr.","en":"New Classic: in return La Familia no longer has the spawn truck."},
+        {"k":"fix","cat":"tech","de":"Befehle und Bestellungen wirken spürbar schneller.","en":"Commands and orders take effect noticeably faster."},
+        {"k":"chg","cat":"fight","de":"Neuer Classic: Ein Tier kostet jetzt einen Punkt und 150.000, 350.000 oder 700.000 $.","en":"New Classic: a tier now costs a point and $150,000, $350,000 or $700,000."},
+        {"k":"chg","cat":"units","de":"Neuer Classic: Hoodlum 10.000 $, Schmuggler 15.000 $.","en":"New Classic: Hoodlum $10,000, Smuggler $15,000."},
+        {"k":"chg","cat":"fight","de":"Neuer Classic: Einheiten mit Strategie Angriff laufen 10 % schneller.","en":"New Classic: units on the Attack strategy move 10 % faster."},
+        {"k":"chg","cat":"fight","de":"Flächenschaden ist immer halb so hoch wie der direkte Schaden.","en":"Splash damage is always half of the direct damage."},
+        {"k":"chg","cat":"fight","de":"Neuer Classic: Strategie „Stadtkontrolle“ entfernt, „Haltebefehl“ 4, „Zentrum“ 5.","en":"New Classic: strategy \"City control\" removed, \"Hold\" is 4, \"Centre\" is 5."},
+        {"k":"new","cat":"ui","de":"Neuer Classic: Der Besitz des Stadtplatzes erscheint als Karte an der Seite.","en":"New Classic: holding the town square shows as a card at the side."},
+        {"k":"chg","cat":"ui","de":"Neuer Classic: Karten an der Seite kleiner und nur noch als Bild mit Symbol.","en":"New Classic: side cards are smaller and show only picture and icon."},
+        {"k":"new","cat":"ui","de":"Neuer Classic: Fährst du über eine Welle, siehst du ihre Einheiten, Verluste und Abschüsse.","en":"New Classic: hover a wave to see its units, losses and kills."},
+        {"k":"new","cat":"ui","de":"Neuer Classic: Das Infofenster zeigt, wie oft du eine Einheit auf dem Feld hast.","en":"New Classic: the info window shows how many of a unit you have on the field."},
+        {"k":"chg","cat":"ui","de":"Neuer Classic: Aufleveln und Tier freischalten haben neue, klar getrennte Anzeigen.","en":"New Classic: upgrading a unit and unlocking a tier have new, clearly separate looks."},
+        {"k":"chg","cat":"ui","de":"Neuer Classic: Wem der Stadtplatz gehört, steht jetzt an der Statue.","en":"New Classic: who holds the town square is now shown at the statue."},
+        {"k":"chg","cat":"ui","de":"Kein Hilfe-Knopf mehr im Spiel, die Hilfe steht in den Optionen.","en":"No more help button in the match; the help is in the options."}
+      ]
+    },
+    {
       "v": 707,
       "date": "2026-12-27",
       "live": false,

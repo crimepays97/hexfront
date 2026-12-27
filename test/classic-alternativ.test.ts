@@ -52,7 +52,7 @@ describe("Classic Alternativ: buying", () => {
     run(b, 1); const w = waveList(b, 0);
     expect(w.map((x) => [x.num, x.n, x.left])).toEqual([[2, 7, null], [1, 7, null]]);
     const ys = mine(b).filter((u) => u.wv === 1).map((u) => u.y); expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 3350)).toBeLessThan(5); expect(Math.abs(Math.max(...ys) - Math.min(...ys) - 700)).toBeLessThan(10);
-    expect(rtApply(b, 0, { type: "tac", ids: w[0].ids, mode: 1 })).toBeNull(); expect(waveList(b, 0)[0].mode).toBe(1);
+    expect(rtApply(b, 0, { type: "tac", ids: w[0].ids, mode: 2 })).toBeNull(); expect(waveList(b, 0)[0].mode).toBe(2);
   });
   it("refuses what is too dear, too much for a squad, of another faction or over the limit of the field", () => {
     const b = make(); b.chips[0] = 1e6;

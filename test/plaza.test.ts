@@ -70,3 +70,13 @@ describe("the big square of Classic Alternativ", () => {
     expect(createRt(3, { factions: ["aegis", "cartel"], probe: true }).plaza).toBeUndefined();
   });
 });
+
+describe("the holder of the square sees it at the side (Bene 27.12.2026)", () => {
+  it("info window: bonus, lock, whose it is", async () => {
+    // @ts-ignore no type file
+    const { createRt } = await import("../public/rt.js"), { sitInfo } = await import("../public/sit-info.js");
+    const b: any = createRt(3, { probe: true, alt: true, factions: ["aegis", "krasny"] }); b.plaza.own = 0; b.plaza.lock = b.tick + 90 * 60;
+    const mine = sitInfo(b, 0, { key: "square", owner: 0 }, "de"), foe = sitInfo(b, 1, { key: "square", owner: 0 }, "en");
+    expect(mine.title).toBe("Stadtplatz"); expect(mine.sheet).toContain("+10 %"); expect(mine.sheet).toContain("1:30"); expect(mine.sheet).toContain("Gehört dir"); expect(foe.sheet).toContain("The enemy holds the square");
+  });
+});

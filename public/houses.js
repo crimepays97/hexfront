@@ -8,6 +8,7 @@ import { fogReach, houseTop } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
 import { houseTaken } from "./house-up.js";
+import { recAt } from "./recruit-house.js";
 import { own, playersOf } from "./estate.js";
 import { pointsMult } from "./probe.js";
 import { sitPay, sitSight, sitTake, sitTrap } from "./situation.js";
@@ -87,7 +88,7 @@ export function houseStep(b, ev) {
       if (!a && !e) { if (h.cs[k] > 0) { h.cs[k] = Math.max(0, h.cs[k] - dt * 0.5); if (!h.cs[k]) h.ct[k] = -1; } continue; } // nobody there: the progress fades slowly
       const t = a ? 0 : 1;
       if (h.own[k] === t) { h.cs[k] = 0; h.ct[k] = -1; continue; }
-      if (h.inside && h.inside.some((ins) => ins?.k === k)) { h.cs[k] = 0; h.ct[k] = -1; continue; } // the Cartel boss sits inside (Bene 19.12.2026): the house can only be destroyed, not taken
+      if ((h.inside && h.inside.some((ins) => ins?.k === k)) || recAt(b, k)) { h.cs[k] = 0; h.ct[k] = -1; continue; } // the Cartel boss sits inside (Bene 19.12.2026): the house can only be destroyed, not taken
       if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
       h.cs[k] += dt;
       const need = h.need?.[k] ?? HOUSE.secs; // need: a building of the mode Operation with a time of its own (op.js). // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
@@ -228,7 +229,7 @@ function bossLeave(b, team, dies) {
 /** Can the boss of this team move out of his hideout to house k (Bene 19.12.2026)? He is inside, k is a house the side holds, and not the one he sits in. */
 export const bossMoveOk = (b, team, k) => {
   const h = b.hz, ins = h?.inside?.[team];
-  if (!h || !Number.isInteger(k) || k < 0 || k >= h.ids.length || h.own[k] !== (team & 1)) return false;
+  if (!h || !Number.isInteger(k) || k < 0 || k >= h.ids.length || h.own[k] !== (team & 1) || recAt(b, k)) return false; // (recAt: a recruiting house has no room for him)
   if (h.inside?.some((o, i) => o && i !== team && o.k === k)) return false; // two against two: the boss of the partner lives there
   return ins ? k !== ins.k : !!bossWaits(b, team); // the same order sends the boss out of his hacienda (Bene 21.12.2026) and out of a hideout (evacuation)
 };
@@ -266,11 +267,11 @@ export function bossGoal(b, u) {
   if (u.bk !== undefined && h.own[u.bk] >= 0 && h.own[u.bk] !== u.team) { delete u.bk; u.bin = 0; } // lost to the enemy: look again (a free house stays his goal: he and his guards take it)
   if (u.bk === undefined) {
     let best = -1, bc = 1e18;
-    for (let k = 0; k < h.ids.length; k++) { if (h.own[k] >= 0 && h.own[k] !== u.team) continue; const g = gapK(b, k, u.x, u.y) + (h.own[k] === u.team ? 0 : 2500); if (g < bc) { bc = g; best = k; } } // his own houses first, else the nearest free one (when the SUV was shot up before it got there)
+    for (let k = 0; k < h.ids.length; k++) { if ((h.own[k] >= 0 && h.own[k] !== u.team) || recAt(b, k)) continue; const g = gapK(b, k, u.x, u.y) + (h.own[k] === u.team ? 0 : 2500); if (g < bc) { bc = g; best = k; } } // his own houses first, else the nearest free one (when the SUV was shot up before it got there)
     if (best < 0) return null;
     u.bk = best;
   }
-  if (h.own[u.bk] !== u.team && b.tick % 60 === 0) { let best = u.bk, bc = 1e18; for (let k = 0; k < h.ids.length; k++) if (h.own[k] === u.team) { const g = gapK(b, k, u.x, u.y); if (g < bc) { bc = g; best = k; } } u.bk = best; } // one of his own has come up meanwhile
+  if (h.own[u.bk] !== u.team && b.tick % 60 === 0) { let best = u.bk, bc = 1e18; for (let k = 0; k < h.ids.length; k++) if (h.own[k] === u.team && !recAt(b, k)) { const g = gapK(b, k, u.x, u.y); if (g < bc) { bc = g; best = k; } } u.bk = best; } // one of his own has come up meanwhile
   let c = b.city[h.ids[u.bk]], cd = 1e9;
   for (const i of h.mem[u.bk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
   const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
@@ -332,6 +333,7 @@ export function bossCarGoal(b, u) {
   if (u.ck === undefined || (!u.fix && b.tick % 30 === 0)) {
     let best = -1, bc = 1e18;
     for (let k = 0; k < h.ids.length; k++) {
+      if (recAt(b, k)) continue;
       const o = h.own[k], cost = gapK(b, k, u.x, u.y) + (o === u.team ? 0 : o < 0 ? 2500 : 6000);
       if (cost < bc) { bc = cost; best = k; }
     }

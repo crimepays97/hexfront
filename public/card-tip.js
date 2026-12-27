@@ -14,8 +14,8 @@ import { extortPer, oilCostOf, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, 
 import { yardText } from './yard.js';
 
 const T = {
-  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', armor: 'Panzerung', pen: 'Durchschlag', cd: 'Feuerrate', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', oil: 'Ölverbrauch', unitOil: 'Öl/s', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', vehair: 'Fahrzeuge, Stellungen, Luft', kill: 'zerstört das Ziel', splash: 'Flächenschaden', radius: 'Radius', bomb: 'je Bombe', both: 'Boden und Luft', s: 's' },
-  en: { dmg: 'Damage per shot', hp: 'Health', armor: 'Armor', pen: 'Penetration', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', oil: 'Oil use', unitOil: 'oil/s', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', vehair: 'vehicles, emplacements, air', kill: 'destroys the target', splash: 'Splash damage', radius: 'radius', bomb: 'per bomb', both: 'ground and air', s: 's' },
+  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', armor: 'Panzerung', pen: 'Durchschlag', cd: 'Feuerrate', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', oil: 'Ölverbrauch', unitOil: 'Öl/s', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', vehair: 'Fahrzeuge, Stellungen, Luft', kill: 'zerstört das Ziel', splash: 'Fläche (Radius)', radius: 'Radius', both: 'Boden und Luft', s: 's' },
+  en: { dmg: 'Damage per shot', hp: 'Health', armor: 'Armor', pen: 'Penetration', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', oil: 'Oil use', unitOil: 'oil/s', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', vehair: 'vehicles, emplacements, air', kill: 'destroys the target', splash: 'Area (radius)', radius: 'radius', both: 'ground and air', s: 's' },
 };
 
 /** Units whose type can be bought up to level II and III (type-levels.js): all but the boss (he collects no XP) and the two trucks without a weapon. */
@@ -224,7 +224,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
   // was: the value without any upgrade; then the current one is yellow and the base stands behind it in grey
   const row = (k, v, was, ic, main) => `<div class="ct-row"${ic ? ` data-i="${ic}"` : ''}${main ? ` data-s="${main}"` : ''}><span>${ic ? (iconsOnly ? statTag(ic, l, k) : statIcon(ic) + esc(k)) : esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
-  const ringText = (r) => r.map(([d, x]) => `${fmt(d, l)} (${t.radius} ${fmt(x, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '');
+  const ringText = (r) => fmt(Math.max(...r.map(([, x]) => x)), l); // only how far it reaches, not the damage in there (Bene 27.12.2026)
   const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction, research), l), fmt(research.spot ? Math.ceil(chipPrice(key, faction) * research.spot - 1e-9) : chipPrice(key, faction), l), 'chips');
   const dm = level > 1 && unitLevels(key) ? 1 + XP.dmg * (level - 1) : 1; // a unit of level II or III: everything it fires hits that much harder
   const rings = level > 1 && UNITS[key]?.spl ? cardSplash(key, research, cardStats(key, research, faction, level).dmg) : cardSplash(key, research)?.map(([d, r]) => [Math.round(d * dm * 10) / 10, r]);
@@ -233,7 +233,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   const up = (label, k, unit = '') => row(label, `${fmt(s[k], l)}${unit}`, `${fmt(base[k], l)}${unit}`, k, k);
   const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen', 'penVal');
   const armor = () => row(t.armor, fmt(s.armorVal, l), fmt(base.armorVal, l), 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
-  if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Eine Bombe auf das angeklickte Gebiet, trifft alles im Zielkreis.` : `One bomb on the clicked area, hits everything in the target circle.`}</div>` + splash;
+  if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Eine Bombe auf das angeklickte Gebiet, trifft alles im Zielkreis.` : `One bomb on the clicked area, hits everything in the target circle.`}</div>` + row(t.dmg, fmt(STRIKE.dmg, l), undefined, 'dmg', 'dmg') + splash;
   if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet 50 % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field without fog. ${RT.gunCool / 60} s cooldown, every further use costs 50 % more.`}</div>`;
   if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis ${NUKE.r}, auch Eigenes. Die Druckwelle (${NUKE.wave.r}) trifft jede Einheit für ${NUKE.wave.dmg} Schaden. Nur einmal je Spiel.` : `After ${NUKE.delay} s it destroys everything within ${NUKE.r}, your own units too. The blast wave (${NUKE.wave.r}) hits every unit for ${NUKE.wave.dmg} damage. Only once per match.`}</div>`;
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
@@ -254,21 +254,21 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   }
   if (key === 'bmb') { // no gun: the numbers of its carpet of bombs instead
     const de = l === 'de';
-    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg * dm, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(BMB.dmg * dm, l)} (${t.radius} ${fmt(BMB.splash, l)})`, undefined, 'splash') +
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg * dm, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, fmt(BMB.splash, l), undefined, 'splash') +
       up(t.hp, 'hp') + armor() + pen() + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only', undefined, 'ground') + chips();
   }
   if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key].replace('100', fmt(s.hp, l)))}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 3000' : '200 to 3000', undefined, 'len') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
   if (key === 'dar') { // the numbers of its four missiles
     const de = l === 'de', M = UNITS.dar.cruise;
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
-      row(t.dmg, `${M.n} × ${fmt(s.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(s.dmg, l)} (${t.radius} ${fmt(M.splash, l)})`, undefined, 'splash') +
+      row(t.dmg, `${M.n} × ${fmt(s.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, fmt(M.splash, l), undefined, 'splash') +
       up(t.hp, 'hp') + armor() + pen() + up(t.range, 'range') + row(de ? 'Mindestreichweite' : 'Minimum range', fmt(UNITS.dar.min, l), undefined, 'range') + row(de ? 'Abstand / Nachladen' : 'Between / reload', `${fmt(s.cd, l)} ${t.s} / ${fmt(M.load, l)} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') +
       row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'Boden und Luft, Fahrzeuge und Stellungen zuerst' : 'ground and air, vehicles and emplacements first', undefined, 'ground') + chips();
   }
   if (key === 'bab') { // no gun: the numbers of its salvo
     const de = l === 'de', R = UNITS.bab.rockets;
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
-      row(t.dmg, `${R.n} × ${fmt(s.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, `${fmt(s.dmg, l)} (${t.radius} ${fmt(R.splash, l)})`, undefined, 'splash') + row(de ? 'Streuung' : 'Scatter', `${t.radius} ${fmt(R.scatter, l)}`, undefined, 'range') +
+      row(t.dmg, `${R.n} × ${fmt(s.dmg, l)}`, undefined, 'dmg', 'dmg') + row(t.splash, fmt(R.splash, l), undefined, 'splash') + row(de ? 'Streuung' : 'Scatter', `${t.radius} ${fmt(R.scatter, l)}`, undefined, 'range') +
       up(t.hp, 'hp') + armor() + pen() + up(t.range, 'range') + row(de ? 'Salve / Nachladen' : 'Salvo / reload', `${fmt(R.n * R.gap, l)} ${t.s} / ${fmt(R.load, l)} ${t.s}`, undefined, 'reload') + up(t.speed, 'speed') +
       row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
   }

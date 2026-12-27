@@ -10,7 +10,7 @@ export const RESEARCH_SHOWS = {
   // Terra Firma
   fabrik: ['b:chip'], liefer: ['jav', 'mini', 'kol', 'dro', 'spw', 'dar', 'mas', 'bmb'], lazarett: ['med'], sanis: ['ak', 'gl', 'snp', 'jav'], combat: ['ak'], javblock: ['jav'], stahl: ['mas', 'kol'], luftkampf: ['mini', 'dro'],
   // La Familia
-  schmier: ['b:hq'], erpresserring: ['erp'], konto: ['b:hq'], fracht: ['smu'], pax: ['uzi', 'smu', 'erp', 'bik', 'sic', 'fco', 'bos', 'nar', 'apc', 'shm', 'hal', 'spw'], killer: ['nar'], diy: ['uzi'], westen: ['uzi', 'smu', 'erp', 'bik'], kuh: ['nar', 'bik'], junta: ['apc', 'shm', 'hal', 'mor'],
+  schmier: ['b:hq'], erpresserring: ['erp'], konto: ['b:hq'], fracht: ['smu'], pax: ['uzi', 'smu', 'erp', 'bik', 'sic', 'fco', 'bos', 'nar', 'apc', 'shm', 'hal'], killer: ['nar'], diy: ['uzi'], westen: ['uzi', 'smu', 'erp', 'bik'], kuh: ['nar', 'bik'], junta: ['apc', 'shm', 'hal', 'mor'],
   // Krasny Vektor
   opec: ['b:oil'], gazprom: ['b:oil'], napalm: ['flame', 'lob'], thermo: ['lob'], wehr: ['rek'], speznas: ['eli', 'snk'], warhead: ['vol'], walze: ['zar', 'btr', 'lob', 'bab'],
   // Nunca Voltar

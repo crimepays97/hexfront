@@ -1,6 +1,7 @@
 // situation-ui.js - what the player sees of the situation cards (situation.js) and the veterans (probe-army.js): the three cards under the score, both cards
 // turned over, the small pictures of what is running, short picture notes, the star over a veteran. Pictures, symbols and numbers; words only on hover.
-import { LOAN, SIT, handOf, redrawOk, orderSeen } from './situation.js';
+import { LOAN, SIT, handOf, redrawOk, orderSeen, sitSquare } from './situation.js';
+import { PLAZA } from './plaza.js';
 import { pointsMult } from './probe.js';
 import { RT } from './rt.js';
 import { CARD_ICON, cardName } from './rt-cards.js';
@@ -117,6 +118,9 @@ export const sitMark = (key, lang) => MARK[key]((n) => num(n, tx(lang)), 'strike
 const pic = (k) => `background-image:url(/img/sit/${k}.webp)`;
 const face = (b, key, t, lang) => { const l = tx(lang), m = pointsMult(b), s = b.sit.third[t] ?? 'strike'; return `<span class="sk-n">${NAME[l][key]}</span><span class="sk-s">${MARK[key]((n) => num(n * m, l), s, l)}</span>`; };
 
+/** The small sign of a card alone, for the cards at the sides in the new "Classic": picture and sign, everything else is in the info window (Bene 27.12.2026). */
+export const sitIcon = (key) => `<i class="sd-i">${/<svg[\s\S]*?<\/svg>/.exec(sitMark(key, 'de'))?.[0] ?? ''}</i>`;
+
 let root = null, strip = null, note = null, mode = '', html = '', timer = 0, noteT = 0;
 const FADE = 200, SHOWN = 240; // ticks both cards stay in the middle after they were turned over
 function below() { const s = (document.querySelector('#dropCard:not([hidden])') ?? document.getElementById('scorebox'))?.getBoundingClientRect(); /* the timer of the crate hangs under the score box */ return Math.round((s?.bottom ?? 110) + 12); }
@@ -175,8 +179,9 @@ const dock = [null, null];
 const BOONS = {
   hosp: ['<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', '+1 HP/s', 'Krankenhaus gehalten: alle Einheiten heilen 1 HP je Sekunde', 'Hospital held: all units heal 1 HP per second'],
   bazaar: ['<path d="M3 9l2-5h14l2 5a3 3 0 0 1-3 2 3 3 0 0 1-3-2 3 3 0 0 1-6 0 3 3 0 0 1-3 2 3 3 0 0 1-3-2zm2 4h14v8h-5v-5h-4v5H5z"/>', '−10 %', 'Basarhalle gehalten: alle Einheiten kosten 10 % weniger', 'Bazaar held: all units cost 10 % less'],
+  square: ['<path d="M6 2h2v2h11l-3 4 3 4H8v10H6z"/>', '+10 %', 'Der Platz gehört dieser Seite: mehr Einkommen', 'This side holds the square: more income'], // the big square itself, with its picture (Bene 27.12.2026)
 };
-export const boonName = (k, l) => ({ hosp: ['Krankenhaus', 'Hospital'], bazaar: ['Basarhalle', 'Bazaar'] })[k][l === 'de' ? 0 : 1];
+export const boonName = (k, l) => ({ hosp: ['Krankenhaus', 'Hospital'], bazaar: ['Basarhalle', 'Bazaar'], square: ['Stadtplatz', 'Town square'] })[k][l === 'de' ? 0 : 1];
 /** The card or bonus under the mouse, for the info window (sit-info.js): { key, owner (side, or null: to choose from), own (the side's own third card) } or null. */
 export function sitHover(b, me) {
   const e = b?.sit ? document.querySelector('.sitdock .sd:hover,#sitpick.sk-in .sk:hover') : null; if (!e) return null;
@@ -184,7 +189,9 @@ export function sitHover(b, me) {
   if (e.dataset.i !== undefined) { const i = Number(e.dataset.i), key = b.sit.open && handOf(b.sit.open, me)[i]; return key ? { key, owner: null, own: !!b.sit.open.hands && i === 2 } : null; }
   const p = e.classList.contains('sk-foe') ? 1 - me : me, key = b.sit.shown?.keys[p]; return key ? { key, owner: p } : null;
 }
-const boons = (b, p) => { const h = b.boon?.[p & 1]; return h ? [h.heal && ['hosp', 1], h.cheap && ['bazaar', 1]].filter(Boolean) : []; };
+/** How much of the lock on the square is left, 1 to 0 (nobody can take it so long). */
+const lockLeft = (b) => Math.max(0, (b.plaza.lock - b.tick) / (PLAZA.lock * 60));
+const boons = (b, p) => { const h = b.boon?.[p & 1]; return h ? [b.plaza?.own === (p & 1) && ['square', 1], h.heal && ['hosp', 1], h.cheap && ['bazaar', 1]].filter(Boolean) : []; };
 function running(b, s, ctx, l, t, m) {
   for (const i of [0, 1]) {
     const p = i ? 1 - ctx.me : ctx.me;
@@ -196,12 +203,13 @@ function running(b, s, ctx, l, t, m) {
     for (const [k, q] of list) {
       let e = have.get(k);
       if (BOONS[k]) { // a house of Classic Alternativ that the side holds (plaza.js)
-        const [icon, value, de, en] = BOONS[k];
-        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; e.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><b>${value}</b></span>`; box.append(e); }
+        const [icon, , de, en] = BOONS[k];
+        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; e.innerHTML = `<i class="sd-i"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>${k === 'square' ? '<u></u>' : ''}`; box.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE }); }
+        if (k === 'square') { e.lastChild.style.transform = `scaleX(${lockLeft(b)})`; }
         const say = l === 'de' ? de : en; if (e.getAttribute('aria-label') !== say) e.setAttribute('aria-label', say); // the info window says it (sit-info.js)
         continue;
       }
-      const h = face(b, k, p, l), say = `${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike', b.factions?.[p])}`;
+      const h = b.alt ? sitIcon(k) : face(b, k, p, l), say = `${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike', b.factions?.[p])}`;
       if (!e) {
         e = document.createElement('div'); e.className = 'sd'; e.dataset.k = k; e.style.cssText = pic(k); e.innerHTML = '<span></span><u></u>'; box.append(e);
         const from = s.shown?.keys[p] === k ? root.querySelector(i ? '.sk-foe' : '.sk-me')?.getBoundingClientRect() : null, to = e.getBoundingClientRect();

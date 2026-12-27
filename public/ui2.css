@@ -25,7 +25,7 @@ html:root body.ui2 #oilbox .rbox:hover canvas{filter:brightness(1.18) !important
 /* score: hangs from the bar at the centre */
 html:root body.ui2 #scorebox{top:0 !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;border-top:0 !important;border-radius:0 0 4px 4px !important;z-index:4 !important;background:linear-gradient(#2a1f13,rgba(30,22,14,.95)) !important;border-color:var(--u2-line) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 /* tools: speed, sound, gear, help; the rest sits behind the gear */
-html:root body.ui2 #tools{top:6px !important;right:50px !important;gap:5px !important;z-index:45 !important}
+html:root body.ui2 #tools{top:6px !important;right:8px !important;gap:5px !important;z-index:45 !important}
 html:root body.ui2 #tools #spd{order:1}body.ui2 #tools #sn{order:2}body.ui2 #tools #optBox{order:3 !important}
 html:root body.ui2 #helpBtn{top:6px !important}
 html:root body.ui2 #optDev{display:none !important;flex-direction:column !important;gap:5px !important;margin-top:6px !important;padding-top:6px !important;border-top:1px dashed rgba(138,109,59,.7) !important}
@@ -332,3 +332,25 @@ html:root body.ui2.laycl #scorebox#scorebox.sc-alt .cm-b:hover .cm-e{stroke:#ffd
 #unitbox#unitbox.sheet .mi-bar s{display:block;height:100%;background:#4f9e58}
 #unitbox#unitbox.sheet .mi-form b{display:flex;gap:3px}
 #unitbox#unitbox.sheet .mi-form em{font-style:normal;font-size:.82em;line-height:1.35;width:1.4em;text-align:center;color:#fff;background:#a83a32}#unitbox#unitbox.sheet .mi-form em.w{background:#3f8648}
+/* info window of the next level (level-info.js) */
+#unitbox#unitbox.sheet .li-top{display:flex;align-items:baseline;gap:.3em;padding-bottom:.2em;margin-bottom:.15em;border-bottom:1px solid rgba(232,189,87,.55);font-weight:700;color:#f4ecd6}
+#unitbox#unitbox.sheet .li-top span{margin-right:auto}
+#unitbox#unitbox.sheet .li-top b{font-size:1.5em;line-height:1;color:#ffd35a}
+#unitbox#unitbox.card .ct-field :is(span,b){color:#8cc2ff}
+#unitbox#unitbox.sheet :is(.li-top,.li-row) s{text-decoration:none;color:#a9adb3;font-weight:600}
+#unitbox#unitbox.sheet :is(.li-top,.li-row) i{margin:0 .35em;font-style:normal;color:#e8bd57}
+#unitbox#unitbox.sheet .li-row b{color:#8fe08a}#unitbox#unitbox.sheet .li-up b{color:#ffcf8a}
+#unitbox#unitbox.sheet .li-cost b{color:#ffd35a}#unitbox#unitbox.sheet .li-miss b{color:#ff9a8e}
+/* info window of a wave (wave-info.js): one picture per kind of unit */
+#unitbox#unitbox.sheet .wi-g{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:.25em}
+#unitbox#unitbox.sheet .wi-many{grid-template-columns:repeat(6,1fr);gap:3px}
+#unitbox#unitbox.sheet .wi-u{position:relative;height:62px;overflow:hidden;border:1px solid #6d5630;background:#15110b}
+#unitbox#unitbox.sheet .wi-many .wi-u{height:40px}
+#unitbox#unitbox.sheet .wi-u i{position:absolute;inset:0 0 4px;background:center/cover}
+#unitbox#unitbox.sheet .wi-u b{position:absolute;right:0;bottom:4px;padding:0 3px;font:700 14px/16px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#fff;background:rgba(10,8,4,.78)}
+#unitbox#unitbox.sheet .wi-many .wi-u b{padding:0 2px;font-size:11px;line-height:13px}
+#unitbox#unitbox.sheet .wi-u s{color:#b9bdc4;text-decoration:none}
+#unitbox#unitbox.sheet .wi-u u{position:absolute;left:0;right:0;bottom:0;height:4px;background:#000}
+#unitbox#unitbox.sheet .wi-u em{display:block;height:100%}
+#unitbox#unitbox.sheet .wi-out{border-color:#7a2f28}#unitbox#unitbox.sheet .wi-out i{filter:grayscale(1) brightness(.45)}#unitbox#unitbox.sheet .wi-out b{color:#ff9a8e}
+#unitbox#unitbox.sheet .wi-bad b{color:#ff9a8e}#unitbox#unitbox.sheet .wi-good b{color:#8fe08a}

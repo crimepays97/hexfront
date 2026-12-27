@@ -14,6 +14,11 @@ export const tacMode = (m) => m === 0 || m === 1 || m === 2;
 /** The strategies of the new "Classic" only; `b` given: also whether this match has what it needs (MID: a square). */
 export const tacAlt = (m, b) => m === TAC.POST || m === TAC.HOLD || (m === TAC.MID && (!b || !!b.plaza));
 
+/** The strategies a player can choose, in the order of the keys 1, 2, 3 ...: the new "Classic" has no town control (Bene 27.12.2026). */
+export const stratsOf = (alt, mid = true) => (alt ? [TAC.STD, TAC.ATT, TAC.POST, TAC.HOLD, ...(mid ? [TAC.MID] : [])] : [TAC.STD, TAC.DEF, TAC.ATT]);
+/** May this match have the strategy m? */
+export const stratOk = (b, m) => stratsOf(b.alt, !!b.plaza).includes(m);
+
 /** May this unit have a tactic mode? False for emplacements, camps, wire, tunnels, support trucks, bombers, the Cartel's special units, garrisoned/roof/estate units, units under construction, empty vehicles. */
 export function tacOk(u) {
   if (!u || u.dead || u.home) return false;
@@ -29,6 +34,10 @@ export function tacOk(u) {
   if (u.cons > 0 || u.empty) return false;
   return true;
 }
+
+/** New "Classic": units with the strategy attack are this much faster, on the march as well (Bene 27.12.2026). */
+export const ATTACK_SPEED = 0.1;
+export const tacRush = (b, u) => (b.alt && u.tac === TAC.ATT && tacOk(u) ? 1 + ATTACK_SPEED : 1);
 
 /** x of the defence line of a team: the edge of the town facing the enemy (60 inside); without a town the middle line (150 on the own side). */
 export function defenseLine(b, team) {

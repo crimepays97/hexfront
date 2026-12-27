@@ -1,9 +1,9 @@
 // sit-info.js - what the info window shows while the mouse is over a situation card to choose from or over a running bonus at the side of the screen (Bene 27.12.2026):
 // whose it is, what it does (told from the side of the player, also for the enemy's), how long it still runs and how it stands. Same kind of sheet as money-info.js.
-import { SIT, sitTax } from './situation.js';
+import { SIT, sitSquare, sitTax } from './situation.js';
 import { COMEBACK } from './sit-look.js';
 import { RT, oilRate } from './rt.js';
-import { BOON } from './plaza.js';
+import { BOON, PLAZA } from './plaza.js';
 import { pointsMult } from './probe.js';
 import { boonName, clock, sitName, sitSay } from './situation-ui.js';
 
@@ -57,8 +57,10 @@ const FOE = {
 };
 const T = {
   de: { mine: 'Gehört dir', foe: 'Gehört dem Gegner', pick: 'Karte zur Wahl', own: 'Für deine Lage, nur du siehst sie', both: 'Liegt auch beim Gegner', help: 'Aufholkarte', secs: 'Dauer', left: 'Noch', end: 'bis zum Ende', hold: 'solange gehalten', falle: 'Fallen übrig', tunnel: 'Infanteristen übrig', red: 'Auszahlungen übrig', houses: 'Häuser (du : Gegner)', now: 'Bringt gerade', loss: 'Verluste seitdem', dmg: 'Schaden gerade', sq: 'Stadtplatz gehört', me: 'dir', them: 'dem Gegner', no: 'niemandem', fire: 'Einschlag in', firing: 'Beschuss läuft',
+    inc: ['Dein Einkommen', 'Einkommen des Gegners'], lock: 'Gesperrt noch', nobody: 'Gehört niemandem', squareFree: 'Stell dich allein auf den Platz, dann gehört er dir. Mit mehr Einheiten geht es schneller.', take: 'Einnehmen mit einer Einheit', taking: ['Du nimmst ihn ein', 'Der Gegner nimmt ihn ein'], squareSay: ['Dir gehört der Platz mitten in der Stadt.', 'Dem Gegner gehört der Platz mitten in der Stadt. Nimm ihn ein, dann bekommst du den Bonus.'],
     heals: ['Eigene Einheiten heilen', 'Gegner heilen'], cheaper: ['Eigene Einheiten kosten', 'Gegner zahlen'], ps: 'HP/s' },
   en: { mine: 'Yours', foe: "The enemy's", pick: 'Card to choose', own: 'For your situation, only you see it', both: 'The enemy may choose it, too', help: 'Comeback card', secs: 'Duration', left: 'Left', end: 'to the end', hold: 'while held', falle: 'Traps left', tunnel: 'Foot soldiers left', red: 'Payouts left', houses: 'Houses (you : enemy)', now: 'Pays right now', loss: 'Losses since', dmg: 'Damage right now', sq: 'Town square held by', me: 'you', them: 'the enemy', no: 'nobody', fire: 'Impact in', firing: 'Shelling',
+    inc: ['Your income', "The enemy's income"], lock: 'Locked for', nobody: 'Belongs to nobody', squareFree: 'Stand on the square alone and it is yours. More units take it faster.', take: 'Taking it with one unit', taking: ['You are taking it', 'The enemy is taking it'], squareSay: ['You hold the square in the middle of the town.', 'The enemy holds the square in the middle of the town. Take it and the bonus is yours.'],
     heals: ['Your units heal', 'Enemy units heal'], cheaper: ['Your units cost', 'Enemy units cost'], ps: 'HP/s' },
 };
 /** What the mouse is over (sitHover in situation-ui.js): { key, owner: a side, or null for a card to choose, own: the third card } -> the sheet for unit-stats.js. */
@@ -68,6 +70,14 @@ export function sitInfo(b, me, { key, owner, own }, lang) {
   if (key === 'hosp' || key === 'bazaar') { // a house: its model turns in the window (site-model.js), in the view of the cards of the buildings
     add(...(key === 'hosp' ? [t.heals[foe ? 1 : 0], `${BOON.heal} ${t.ps}`] : [t.cheaper[foe ? 1 : 0], `−${pc(BOON.cheap)} %`])); add(t.secs, t.hold); const model = { key: key === 'hosp' ? 'hospital' : key, fac: null, level: 1, foe: false };
     return { card: key, site: true, build: true, lang, model, title: boonName(key, l), html: `<div class="ct-name">${boonName(key, l)}</div>${who}${rows.join('')}` };
+  }
+  if (key === 'square' && owner < 0) { // nobody holds it: how to take it
+    const z = b.plaza; add(t.inc[0], `+${pc(sitSquare(b, RT.bonus))} %`); add(t.take, `${PLAZA.secs} s`); if (z.take >= 0) add(t.taking[z.take === me ? 0 : 1], `${Math.floor(z.p * 100)} %`);
+    return { card: 'sit', title: boonName(key, l), lang, sheet: `<div class="mi-pic" style="background-image:url(/img/sit/square.webp)"></div><div class="mi-who">${t.nobody}</div><p class="mi-p">${t.squareFree}</p>${rows.join('')}` };
+  }
+  if (key === 'square') { // the big square: who holds it, what it pays, how long nobody can take it
+    add(t.inc[foe ? 1 : 0], `+${pc(sitSquare(b, RT.bonus))} %`); if (b.plaza.lock > b.tick) add(t.lock, clock((b.plaza.lock - b.tick) / S)); add(t.secs, t.hold);
+    return sheet('<div class="mi-pic" style="background-image:url(/img/sit/square.webp)"></div>', t.squareSay[foe ? 1 : 0], boonName(key, l));
   }
   const c = C[key], m = pointsMult(b), on = owner === null ? null : b.sit.on[owner], v = on?.[key];
   if (owner === null) { rows.push(`<div class="mi-sub"><span>${own ? t.own : t.both}</span></div>`); if (COMEBACK.has(key)) rows.push(`<div class="mi-sub"><span>${t.help}</span></div>`); if (c.secs) add(t.secs, clock(c.secs)); }
