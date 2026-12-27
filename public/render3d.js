@@ -567,27 +567,8 @@ export function createRenderer(cv) {
   // the big square of Classic Alternativ: a dashed line round it. White: nobody's, yellow: both sides on it, green: the own, red: the enemy's (red chosen by the AI)
   const PLZ = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 120);
   PLZ.frustumCulled = false; PLZ.visible = false; PLZ.renderOrder = 4; ZG.add(PLZ); let plzAt = '';
-  // the progress wheel over the middle of the square while a side is taking it (Bene 26.12.2026): green for the own side, red for the enemy's, yellow while both stand on it.
-  // Always the same size on the screen and never hidden by a house.
-  const PW = document.createElement('canvas'); PW.width = PW.height = 128;
-  const pwTex = new THREE.CanvasTexture(PW); pwTex.colorSpace = THREE.SRGBColorSpace;
-  const PWHEEL = new THREE.Sprite(new THREE.SpriteMaterial({ map: pwTex, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false, fog: false }));
-  PWHEEL.renderOrder = 20; PWHEEL.visible = false; ZG.add(PWHEEL); let pwAt = '';
-  function syncWheel(z, me) {
-    PWHEEL.visible = !!z && z.take >= 0 && z.p > 0; if (!PWHEEL.visible) return;
-    PWHEEL.position.copy(f2w((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, 90));
-    PWHEEL.scale.setScalar(0.04 / (ZG.matrixWorld.getMaxScaleOnAxis() || 1)); // about 70 px on a 900 px screen; the field is shrunk as a whole
-    const col = z.both ? '#ffd21f' : z.take === me ? '#35d457' : '#ff4a35', p = Math.min(1, z.p), at = col + Math.round(p * 200);
-    if (at === pwAt) return;
-    pwAt = at; const g = PW.getContext('2d'); g.clearRect(0, 0, 128, 128);
-    g.fillStyle = 'rgba(14, 12, 9, 0.72)'; g.beginPath(); g.arc(64, 64, 60, 0, 6.2832); g.fill();
-    g.lineWidth = 16; g.strokeStyle = 'rgba(255, 255, 255, 0.2)'; g.beginPath(); g.arc(64, 64, 44, 0, 6.2832); g.stroke();
-    g.strokeStyle = col; g.lineCap = 'round'; g.beginPath(); g.arc(64, 64, 44, -1.5708, -1.5708 + 6.2832 * p); g.stroke();
-    g.fillStyle = '#fff'; g.font = '600 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.floor(p * 100) + '%', 64, 66);
-    pwTex.needsUpdate = true;
-  }
   function syncPlaza(z, me) {
-    PLZ.visible = !!z; syncWheel(z, me); if (!z) return;
+    PLZ.visible = !!z; if (!z) return; // who holds and takes it: plaza-mark.js
     const at = [z.x0, z.x1, z.y0, z.y1, W, FH].join();
     if (at !== plzAt) {
       plzAt = at; let n = 0; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), size = new THREE.Vector3(), W = 26; // line width, field units
@@ -1352,6 +1333,12 @@ export function createRenderer(cv) {
     /** Puts a field point in the middle of the window (focus() aims a little higher, above the bars). */
     centre(x, y) { this.focus(x, y); const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld);
       for (let i = 0; i < 4; i++) { wantedPose(); const P = groundAt(tcam, { x: 0, y: 0 }); if (!P) break; cam.px += v.x - P.x; cam.py += v.z - P.z; clampPan(); } },
+    /** Brings a field point (z: height over the ground) to a place of the window (client pixels), close enough to see what stands there and steep enough to look into the streets. */
+    show(x, y, { z = 0, zoom, cx, cy }) {
+      const v = f2w(x, y, z).clone().applyMatrix4(ZG.matrixWorld), n = ndc(cx, cy), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), -v.y), hit = new THREE.Vector3();
+      cam.zoom = Math.min(ZMAX, Math.max(ZMIN, zoom)); cam.tiltT = clampPitch(Math.max(cam.tiltT, 0.85)); cam.px = v.x; cam.py = v.z;
+      for (let i = 0; i < 6; i++) { wantedPose(); rc.setFromCamera(n, tcam); if (!rc.ray.intersectPlane(flat, hit)) break; cam.px += v.x - hit.x; cam.py += v.z - hit.z; clampPan(); }
+    },
     focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom ?? cam.zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // (no zoom: it stays) glide to a field point (the briefing)
     mode() { return mode; }, // 'wide' (orbit over the emitter, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the field, tablet below)
     // thin stand-ins for the former 3D instruments (the keys and the money are DOM now); game.js may still call them until it is rewired

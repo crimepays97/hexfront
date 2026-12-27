@@ -26,10 +26,11 @@ describe("wave symbols", () => {
     expect(waveSelState(w2, new Set())).toBe(0);
     expect(waveSelState(w2, new Set(w2.ids))).toBe(2);
   }, 60000);
-  it("the centre is the average position of the living units", () => {
+  it("the camera goes to the thickest crowd of the wave, not to the empty middle between two groups", () => {
     const w: any = { ids: [1, 2, 3] };
     const us: any[] = [{ id: 1, x: 100, y: 10 }, { id: 2, x: 300, y: 30 }, { id: 3, x: 900, y: 900, dead: true }];
-    expect(waveCenter(us, w)).toEqual({ x: 200, y: 20 });
+    expect(waveCenter(us, w)).toMatchObject({ x: 200, y: 20 });
+    expect(waveCenter([...us, { id: 4, x: 6000, y: 20 }], { ids: [1, 2, 4] })).toMatchObject({ x: 200, y: 20 });
     expect(waveCenter([], w)).toBeNull();
   });
 });

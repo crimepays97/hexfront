@@ -339,6 +339,7 @@ body.laycl #dropGot{top:144px}
 .sd.sd-boon{aspect-ratio:3/2;height:auto}
 .sd.sd-boon[data-k=hosp]{background-image:url(/img/op/hospital.webp)}
 .sd.sd-boon[data-k=bazaar]{background-image:url(/img/op/market.webp)}
+.sd.sd-boon[data-k=boss]{background-image:url(/img/card/bos.webp);background-position:50% 25%}
 .sd.sd-boon[data-k=square]{background-image:url(/img/sit/square.webp)}
 body:has(#scorebox #dropCard:not([hidden])) .sitdock.sd-foe{top:204px} /* below the card of the next crate */
 /* the window of the hospital and the bazaar: its picture with the bonus (house-win.js) */
@@ -364,17 +365,47 @@ html:root body #scorebox#scorebox.sc-alt #scTick #scTickFill{background:#fff!imp
 html:root body #scorebox#scorebox.sc-alt #scTime{position:absolute;left:50%;top:5px;transform:translateX(-50%);padding:0 4px;font-size:14px;line-height:15px}
 @media (max-width:700px){html:root body #scorebox#scorebox.sc-alt #scTime{top:25px}}
 
-/* the badges of the two commanders beside the score box (commander-ui.js, Bene 26.12.2026): they hang on it, so they move and grow with it */
-.cm-b{position:absolute;top:2px;width:62px;height:66px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65));pointer-events:auto}
+/* the pictures of the two commanders in the boxes at the ends of the score console (commander-ui.js; places in ui2.css) */
+.cm-b{position:absolute;pointer-events:auto}
 #scCmd[hidden]{display:none}
-.cm-b.me{right:calc(100% + 8px)}.cm-b.foe{left:calc(100% + 8px)}
-.cm-b svg{display:block;width:100%;height:100%}
-.cm-e{fill:none;stroke:#0c0905;stroke-width:7}
-.cm-x{fill:none;stroke:#e8c46a;stroke-width:3.5;transition:stroke-dasharray .6s}
-.cm-b b{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);min-width:26px;box-sizing:border-box;padding:0 4px;font:700 15px/18px Bahnschrift,'Segoe UI',system-ui,sans-serif;text-align:center;color:#f3e6c4;background:#1d170f;border:1.5px solid var(--tx-own,#5aa9ff)}
-.cm-b.foe b{border-color:var(--tx-foe,#ff6f66)}
+.cm-p{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.cm-x{position:absolute;left:0;right:0;bottom:0;height:5px;background:#0c0905;text-decoration:none}
+.cm-x s{display:block;height:100%;background:#e8c46a;transition:width .6s}
+.cm-b b{position:absolute;bottom:5px;min-width:26px;box-sizing:border-box;padding:0 5px;font:700 18px/21px Bahnschrift,'Segoe UI',system-ui,sans-serif;text-align:center;color:#f3e6c4;background:rgba(20,15,9,.86)}
 .cm-pts{position:absolute;right:calc(100% + 4px);top:8px;padding:2px 7px;font:700 16px/20px Bahnschrift,'Segoe UI',system-ui,sans-serif;font-style:normal;white-space:nowrap;color:#ffd24a;background:linear-gradient(#3a3022,#1d170f);border:1px solid #8d7444;text-shadow:0 0 6px rgba(255,200,70,.6)}
 .cm-pts[hidden]{display:none}
-.cm-b.up{animation:cm-up 1.2s ease-out}
-@keyframes cm-up{25%{transform:scale(1.22);filter:drop-shadow(0 0 12px rgba(255,205,80,.95))}}
-@media (prefers-reduced-motion:reduce){.cm-b.up{animation:none}}
+.cm-b.up .cm-p{animation:cm-up 1.2s ease-out}
+@keyframes cm-up{25%{filter:brightness(1.9) sepia(.5)}}
+@media (prefers-reduced-motion:reduce){.cm-b.up .cm-p{animation:none}}
+/* warnings of the new "Classic" (alerts.js, Bene 27.12.2026): under the score box, a click brings the camera there */
+#alerts{position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:44;display:flex;flex-direction:column;gap:6px;width:max-content;max-width:calc(100vw - 24px);pointer-events:none}
+#alerts#alerts .al{pointer-events:auto;text-transform:none;letter-spacing:0;display:flex;align-items:stretch;gap:0;min-width:330px;padding:0;text-align:left;cursor:pointer;color:#f2f3f4;background:rgba(19,20,22,.94);border:1px solid #e0503f;border-left-width:5px;border-radius:0;box-shadow:0 4px 16px rgba(0,0,0,.45);font:14px/1.25 Bahnschrift,'Segoe UI',system-ui,sans-serif;animation:al-in .25s ease-out;transition:opacity .25s}
+#alerts#alerts .al:hover{background:#2a2b2d}
+#alerts .al i{flex:none;width:78px;min-height:52px;background:center/cover}
+#alerts .al span{display:grid;align-content:center;gap:2px;padding:6px 14px 6px 12px}
+#alerts .al b{font-size:16px;font-weight:700}
+#alerts .al small{font-size:13px;color:#c9ccd1}
+#alerts#alerts .al-hit{border-color:#ffb43a}#alerts .al-hit i{animation:al-hit 1s ease-in-out infinite}
+#alerts#alerts .al-won{border-color:#5fae63}
+#alerts#alerts .al.out{opacity:0}
+@keyframes al-in{from{opacity:0;transform:translateY(-10px)}}
+@keyframes al-hit{50%{filter:brightness(1.6) saturate(1.4)}}
+@media (prefers-reduced-motion:reduce){#alerts .al,#alerts .al-hit i{animation:none}}
+
+/* over the statue of the big square (plaza-mark.js, Bene 27.12.2026): who holds it, who takes it, the lock */
+#plazamark{position:fixed;left:0;top:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+#plazamark[hidden],#plazamark [hidden]{display:none}
+.pm-row{display:flex;align-items:flex-end;gap:5px}
+.pm-o{width:54px;height:54px;box-sizing:border-box;object-fit:cover;object-position:50% 25%;border:3px solid var(--c);background:#14110c;box-shadow:0 2px 8px rgba(0,0,0,.55)}
+.pm-w{position:relative;width:48px;height:48px;border-radius:50%;background:rgba(14,12,9,.82);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.pm-w svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.pm-w circle{fill:none;stroke:rgba(255,255,255,.22);stroke-width:3}
+.pm-w .pm-r{stroke:var(--c);stroke-width:4}
+.pm-w img{position:absolute;inset:6px;width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:50% 25%}
+.pm-w b{position:absolute;inset:0;display:grid;place-items:center;font:700 15px/1 Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#fff}
+.pm-take{width:54px;height:54px}.pm-take img{width:42px;height:42px}
+.pm-lock{width:34px;height:34px}.pm-lock img{display:none}.pm-lock b{font-size:13px}
+.pm-s{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px 3px;font:700 14px/1.2 Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#fff;background:rgba(14,12,9,.86);border-bottom:2px solid var(--c)}
+#plazamark[data-s=both] .pm-take .pm-r{stroke:#ffd21f}
+#plazamark[data-s=both] .pm-s{border-color:#ffd21f}
+#plazamark[data-s=halt] .pm-take{opacity:.65}

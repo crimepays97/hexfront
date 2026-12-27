@@ -2,6 +2,7 @@
 // turned over, the small pictures of what is running, short picture notes, the star over a veteran. Pictures, symbols and numbers; words only on hover.
 import { LOAN, SIT, handOf, redrawOk, orderSeen, sitSquare } from './situation.js';
 import { PLAZA } from './plaza.js';
+import { BOSS } from './sim.js';
 import { pointsMult } from './probe.js';
 import { RT } from './rt.js';
 import { CARD_ICON, cardName } from './rt-cards.js';
@@ -179,9 +180,10 @@ const dock = [null, null];
 const BOONS = {
   hosp: ['<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', '+1 HP/s', 'Krankenhaus gehalten: alle Einheiten heilen 1 HP je Sekunde', 'Hospital held: all units heal 1 HP per second'],
   bazaar: ['<path d="M3 9l2-5h14l2 5a3 3 0 0 1-3 2 3 3 0 0 1-3-2 3 3 0 0 1-6 0 3 3 0 0 1-3 2 3 3 0 0 1-3-2zm2 4h14v8h-5v-5h-4v5H5z"/>', '−10 %', 'Basarhalle gehalten: alle Einheiten kosten 10 % weniger', 'Bazaar held: all units cost 10 % less'],
+  boss: ['<path d="M4 8l4 4 4-7 4 7 4-4-2 11H6z"/>', '', 'Der Kartellboss sitzt in einem Haus: mehr Einkommen und Feuerrate', 'The cartel boss sits in a house: more income and rate of fire'], // the hideout of La Familia (Bene 27.12.2026)
   square: ['<path d="M6 2h2v2h11l-3 4 3 4H8v10H6z"/>', '+10 %', 'Der Platz gehört dieser Seite: mehr Einkommen', 'This side holds the square: more income'], // the big square itself, with its picture (Bene 27.12.2026)
 };
-export const boonName = (k, l) => ({ hosp: ['Krankenhaus', 'Hospital'], bazaar: ['Basarhalle', 'Bazaar'], square: ['Stadtplatz', 'Town square'] })[k][l === 'de' ? 0 : 1];
+export const boonName = (k, l) => ({ hosp: ['Krankenhaus', 'Hospital'], bazaar: ['Basarhalle', 'Bazaar'], square: ['Stadtplatz', 'Town square'], boss: ['Kartellboss', 'Cartel boss'] })[k][l === 'de' ? 0 : 1];
 /** The card or bonus under the mouse, for the info window (sit-info.js): { key, owner (side, or null: to choose from), own (the side's own third card) } or null. */
 export function sitHover(b, me) {
   const e = b?.sit ? document.querySelector('.sitdock .sd:hover,#sitpick.sk-in .sk:hover') : null; if (!e) return null;
@@ -191,7 +193,9 @@ export function sitHover(b, me) {
 }
 /** How much of the lock on the square is left, 1 to 0 (nobody can take it so long). */
 const lockLeft = (b) => Math.max(0, (b.plaza.lock - b.tick) / (PLAZA.lock * 60));
-const boons = (b, p) => { const h = b.boon?.[p & 1]; return h ? [b.plaza?.own === (p & 1) && ['square', 1], h.heal && ['hosp', 1], h.cheap && ['bazaar', 1]].filter(Boolean) : []; };
+/** The time until the bonuses of the boss who has just moved in begin, 1 to 0. */
+const bossWait = (b, p) => Math.max(0, 1 - (b.tick - b.hz.inside[p].at) / (BOSS.secs * 60));
+const boons = (b, p) => { const h = b.boon?.[p & 1], boss = b.hz?.inside?.[p] ? [['boss', 1]] : []; return h ? [...boss, b.plaza?.own === (p & 1) && ['square', 1], h.heal && ['hosp', 1], h.cheap && ['bazaar', 1]].filter(Boolean) : boss; };
 function running(b, s, ctx, l, t, m) {
   for (const i of [0, 1]) {
     const p = i ? 1 - ctx.me : ctx.me;
@@ -203,9 +207,10 @@ function running(b, s, ctx, l, t, m) {
     for (const [k, q] of list) {
       let e = have.get(k);
       if (BOONS[k]) { // a house of Classic Alternativ that the side holds (plaza.js)
-        const [icon, , de, en] = BOONS[k];
-        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; e.innerHTML = `<i class="sd-i"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>${k === 'square' ? '<u></u>' : ''}`; box.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE }); }
+        const [icon, , de, en] = BOONS[k], bar = k === 'square' || k === 'boss';
+        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; e.innerHTML = `<i class="sd-i"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>${bar ? '<u></u>' : ''}`; box.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE }); }
         if (k === 'square') { e.lastChild.style.transform = `scaleX(${lockLeft(b)})`; }
+        if (k === 'boss') { e.lastChild.style.transform = `scaleX(${b.hz.boss?.[p] ? 0 : bossWait(b, p)})`; }
         const say = l === 'de' ? de : en; if (e.getAttribute('aria-label') !== say) e.setAttribute('aria-label', say); // the info window says it (sit-info.js)
         continue;
       }

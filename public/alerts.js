@@ -1,0 +1,77 @@
+// alerts.js - warnings of the new "Classic" (Bene 27.12.2026): the hideout of the boss, the smugglers' warehouse and the recruiting house of La Familia are under attack or gone.
+// The state of the match is compared with the last look at it; nothing here changes the rules. A click on a warning brings the camera there.
+import { complexOf } from './house-up.js';
+
+export const ALERT = { again: 1200, show: { hit: 7000, gone: 10000 }, max: 3 }; // again: ticks until the same place warns of an attack again; show: ms a warning stays
+const PIC = { bun: '/img/card/bun.webp', dep: '/img/op/depot.webp', rec: '/img/op/inn.webp' };
+const T = {
+  de: {
+    bun: { hit: 'Bossversteck wird angegriffen', gone: 'Bossversteck zerstört', say: 'Der Boss ist tot, seine Boni sind weg.', won: 'Gegnerisches Bossversteck zerstört', wonSay: 'Der Boss des Gegners ist tot.' },
+    dep: { hit: 'Schmuggler-Lager wird angegriffen', gone: 'Schmuggler-Lager zerstört', taken: 'Schmuggler-Lager verloren', say: 'Du kannst ein neues bauen.', won: 'Gegnerisches Schmuggler-Lager ausgeschaltet', wonSay: 'Der Gegner verdient dort nichts mehr.' },
+    rec: { hit: 'Rekrutierungshaus wird angegriffen', gone: 'Rekrutierungshaus zerstört', say: 'Neue Einheiten kommen wieder aus der Basis.', won: 'Gegnerisches Rekrutierungshaus zerstört', wonSay: 'Der Spawn-Punkt des Gegners ist weg.' } },
+  en: {
+    bun: { hit: 'Boss hideout under attack', gone: 'Boss hideout destroyed', say: 'The boss is dead, the bonuses are gone.', won: 'Enemy boss hideout destroyed', wonSay: 'The enemy boss is dead.' },
+    dep: { hit: 'Smuggler warehouse under attack', gone: 'Smuggler warehouse destroyed', taken: 'Smuggler warehouse lost', say: 'You can build a new one.', won: 'Enemy smuggler warehouse knocked out', wonSay: 'The enemy earns nothing there any more.' },
+    rec: { hit: 'Recruiting house under attack', gone: 'Recruiting house destroyed', say: 'New units come out at the base again.', won: 'Enemy recruiting house destroyed', wonSay: "The enemy's spawn point is gone." } },
+};
+/** The three places of player p as they stand now: { bun, dep, rec }, each { id, x, y, hp, ... } or absent. */
+export function placesOf(b, p) {
+  const out = {}, unit = (id) => b.units.find((u) => u.id === id && !u.dead), ins = b.hz?.inside?.[p], sh = ins && unit(ins.sid), r = b.rec?.[p], ru = r && unit(r.id);
+  if (sh) out.bun = { id: ins.sid, boss: ins.u.id, x: sh.x, y: sh.y, hp: sh.hp + Math.max(0, b.city[b.hz.ids[ins.k]]?.hp ?? 0) };
+  if (ru) out.rec = { id: r.id, x: ru.x, y: ru.y, hp: ru.hp + Math.max(0, b.city[r.i].hp) };
+  const i = b.city?.findIndex((c) => c.dp === p && !c.dead) ?? -1;
+  if (i >= 0) { const c = b.city[i], k = complexOf(b, i); out.dep = { id: i, x: c.x, y: c.y, hp: c.hp, siege: b.hz.ct?.[k] === 1 - (p & 1) && b.hz.cs?.[k] > 0 }; } // siege: the enemy is taking the house
+  return out;
+}
+/** Why a place is no longer there: 'gone', 'taken' or null (the player moved out or gave it up). */
+function ending(b, p, kind, was) {
+  if (kind === 'rec') return 'gone';
+  if (kind === 'dep') { const c = b.city[was.id]; return c.dead ? 'gone' : b.hz.own[complexOf(b, was.id)] !== (p & 1) ? 'taken' : null; }
+  const lives = (u) => u.id === was.boss && !u.dead && u.hp > 0;
+  return b.units.some((u) => lives(u) || u.cargo?.some?.(lives)) ? null : 'gone'; // evacuated: he sits in his car
+}
+/** What happened since the last look: [{ kind, what: 'hit' | 'gone' | 'taken', own, x, y }]. mem: an object kept by the caller. Of the enemy's places only their end is told. */
+export function alertStep(mem, b, me) {
+  if (mem.tick === undefined || b.tick < mem.tick || mem.city !== b.city?.length) { mem.at = {}; mem.list = null; }
+  mem.tick = b.tick; mem.city = b.city?.length;
+  const now = b.money.map((_, p) => placesOf(b, p)), out = [];
+  if (mem.list && !b.over) now.forEach((places, p) => {
+    const own = p === me;
+    if (!own && (p & 1) === (me & 1)) return;
+    for (const kind of ['bun', 'dep', 'rec']) {
+      const was = mem.list[p]?.[kind], is = places[kind], key = p + kind;
+      if (was && !is) { const what = ending(b, p, kind, was); if (what) out.push({ kind, what, own, x: was.x, y: was.y }); delete mem.at[key]; }
+      else if (own && was && is && was.id === is.id && (is.hp < was.hp - 0.01 || is.siege) && !(b.tick - mem.at[key] < ALERT.again)) { mem.at[key] = b.tick; out.push({ kind, what: 'hit', own, x: is.x, y: is.y }); }
+    }
+  });
+  mem.list = now;
+  return out;
+}
+/** The words of one warning: [title, second line]. */
+export function alertText(a, lang) {
+  const t = T[lang === 'de' ? 'de' : 'en'], k = t[a.kind];
+  return a.own ? [k[a.what], a.what === 'hit' ? '' : k.say] : [k.won, k.wonSay];
+}
+let box = null;
+/** Shows the warnings under the score box, the newest on top. go(x, y): brings the camera there. */
+export function showAlerts(list, { lang, go }) {
+  if (!box) { box = document.createElement('div'); box.id = 'alerts'; box.setAttribute('role', 'status'); document.body.append(box); }
+  for (const a of list) {
+    const [title, say] = alertText(a, lang), el = document.createElement('button');
+    el.type = 'button'; el.className = `al al-${a.own ? a.what : 'won'}`; el.dataset.kind = a.kind;
+    el.innerHTML = `<i style="background-image:url(${PIC[a.kind]})"></i><span><b>${title}</b>${say ? `<small>${say}</small>` : ''}</span>`;
+    el.addEventListener('click', () => { go(a.x, a.y); el.remove(); });
+    if (a.what !== 'hit') for (const o of [...box.children]) if (o.dataset.kind === a.kind && o.classList.contains('al-hit')) o.remove(); // it is over, the warning is of no use any more
+    box.prepend(el);
+    while (box.children.length > ALERT.max) box.lastChild.remove();
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250); }, ALERT.show[a.what === 'hit' ? 'hit' : 'gone']);
+  }
+}
+/** Keeps them under the score box, the crate and the cards to choose from; nothing stays when no match is running. */
+export function placeAlerts(on) {
+  if (!box?.children.length) return;
+  if (!on) { box.replaceChildren(); return; }
+  const low = ['scorebox', 'dropCard', 'sitpick'].map((id) => document.getElementById(id)).filter((e) => e && !e.hidden).map((e) => e.getBoundingClientRect().bottom);
+  const top = Math.round(Math.max(0, ...low) + 10) + 'px';
+  if (box.style.top !== top) box.style.top = top;
+}

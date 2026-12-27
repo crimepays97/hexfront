@@ -58,6 +58,18 @@ function sheetView(info) {
   if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { let px = 21; for (; px > 9; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } sheetRows = `${n}|${px}`; }
   showModel(null);
 }
+/** A menu inside the window (new Classic, Bene 27.12.2026): the upgrades of a house and the buildings of the yard. info.menu: which one, info.act(event): a click on something with data-act, info.morph(el, html): changes only what differs. */
+let onAct = null, menuFit = '';
+function menuView(info) {
+  fill(parts.head, `<div class="ub-name">${info.title}</div><button type="button" class="ub-x" data-act="close" aria-label="${info.lang === 'de' ? 'Schließen' : 'Close'}">×</button>`);
+  for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
+  const el = parts.stats, html = `<div class="im im-${info.menu}">${info.html}</div>`;
+  if (el._h !== html) { info.morph(el, html); el._h = html; }
+  if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
+  const c = el.firstChild, n = `${info.menu}|${c.querySelectorAll('*').length}|${c.textContent.length >> 4}|${el.clientHeight}`;
+  if (menuFit !== n) { menuFit = n; for (let f = 1; f > 0.7; f -= 0.03) { el.style.setProperty('--imf', f.toFixed(2)); if (c.scrollHeight <= el.clientHeight && c.scrollWidth <= el.clientWidth) break; } } // everything is readable without scrolling
+  showModel(null);
+}
 /** The turning 3D preview in the window; nothing when the thing has no model. */
 function showModel(m, tall = false) { // tall: the hovered card, the model has the whole height of the window
   const want = m ? `${m.key}|${m.fac ?? ''}|${m.level}|${m.foe}|${tall}` : '';
@@ -85,19 +97,21 @@ function fill(el, html) { if (el._h !== html) { el.innerHTML = html; el._h = htm
 function open(on) { document.body.classList.toggle('ub-open', on); if (!on) { model?.hide(); shown = ''; } }
 /** info: { model: { key, fac, level, foe }, boosts: unit-boosts.js or null (an enemy: not shown), name, id, raze (price back in $ when the unit is an own emplacement that may be torn down, else undefined), hp, mh (health now and at most), range, min (minimum range, 0 = none), dmg, kills, left, total (seconds; left null = never expires), lang } or null to close. */
 export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn, truckFn) { // info.leave: a man behind sandbags or HESCO, he can be sent on
-  onFocus = info?.focus || null; onLeave = leaveFn || null; onTruck = truckFn || null; rename = info?.rename || null; // rename(line): opens the field over the name line
+  onAct = info?.act || null; onFocus = info?.focus || null; onLeave = leaveFn || null; onTruck = truckFn || null; rename = info?.rename || null; // rename(line): opens the field over the name line
   onUp = upFn || null; onBoss = bossFn || null; onRaze = razeFn || null; onFollow = followFn || null; onSpawn = spawnFn || null; razeId = info ? info.id : null;
   if (!info) { if (box && !box.hidden) { box.hidden = true; open(false); } return; }
   if (!box) {
     box = document.createElement('div'); box.id = 'unitbox'; document.body.append(box); initStatHint();
     box.innerHTML = '<div class="ub-head"></div><div class="ub-main"><div class="ub-view"><div class="ub-model"></div><div class="ub-time"></div></div><div class="ub-stats"></div></div><div class="ub-boosts"></div><div class="ub-actions"></div>';
     parts = Object.fromEntries(['head', 'model', 'time', 'stats', 'boosts', 'actions'].map((k) => [k, box.querySelector('.ub-' + k)]));
-    box.addEventListener('click', (e) => { if (e.target.closest?.('.ub-view')) onFocus?.(); if (e.target.closest?.('[data-ren]')) rename?.(e.target.closest('.ub-name')); if (e.target.closest?.('[data-leave]') && onLeave && razeId != null) onLeave(razeId); const tk = e.target.closest?.('[data-truck]'); if (tk && onTruck && razeId != null) onTruck(razeId, tk.dataset.truck === 'setup'); if (e.target.closest?.('[data-boss]') && onBoss) onBoss(); if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
+    box.addEventListener('click', (e) => { if (onAct && e.target.closest?.('[data-act]')) { onAct(e); return; } if (e.target.closest?.('.ub-view')) onFocus?.(); if (e.target.closest?.('[data-ren]')) rename?.(e.target.closest('.ub-name')); if (e.target.closest?.('[data-leave]') && onLeave && razeId != null) onLeave(razeId); const tk = e.target.closest?.('[data-truck]'); if (tk && onTruck && razeId != null) onTruck(razeId, tk.dataset.truck === 'setup'); if (e.target.closest?.('[data-boss]') && onBoss) onBoss(); if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
   }
   box.classList.toggle('empty', !!info.empty); box.classList.toggle('multi', !!info.group); box.classList.toggle('card', !!info.card);
   if (!info.site) box.classList.remove('site');
   if (parts.model.style.backgroundImage && !info.img) parts.model.style.backgroundImage = '';
   box.classList.toggle('sheet', !!info.sheet);
+  box.classList.toggle('menu', !!info.menu);
+  if (info.menu) { menuView(info); return; }
   if (info.sheet) { sheetView(info); return; }
   if (info.card) { cardView(info); return; }
   if (info.group) { groupView(info); return; }

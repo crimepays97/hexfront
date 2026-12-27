@@ -39,11 +39,14 @@ const TXT = {
 const GLYPH = uiIcon('wave', 18, 'wv-g');
 
 /** createWaveBar({ lang, onPick(wave, add) }) -> { el, update(list, sel, lang) }; the bar only rewrites its HTML when something it shows has changed. */
-/** Average position of the living units of a wave ({x,y}), null when none is left. */
+/** Where the camera goes for a wave: the middle of its thickest crowd ({ x, y, r: how far that crowd reaches }), null when none is left. A wave often stands in several groups; the average of all of them would be an empty street (Bene 27.12.2026). */
+export const CROWD = 500;
 export function waveCenter(units, w) {
-  const ids = new Set(w.ids); let n = 0, x = 0, y = 0;
-  for (const u of units) if (ids.has(u.id) && !u.dead && !u.home) { n++; x += u.x; y += u.y; }
-  return n ? { x: x / n, y: y / n } : null;
+  const ids = new Set(w.ids), l = units.filter((u) => ids.has(u.id) && !u.dead && !u.home); let best = [];
+  for (const u of l) { const near = l.filter((o) => (o.x - u.x) ** 2 + (o.y - u.y) ** 2 <= CROWD * CROWD); if (near.length > best.length) best = near; }
+  if (!best.length) return null;
+  const x = best.reduce((s, u) => s + u.x, 0) / best.length, y = best.reduce((s, u) => s + u.y, 0) / best.length;
+  return { x, y, r: Math.max(...best.map((u) => Math.hypot(u.x - x, u.y - y))) };
 }
 
 export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {

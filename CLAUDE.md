@@ -1440,3 +1440,6 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - **Flächenschaden ist ausnahmslos 50 % vom direkten Schaden (Bene 27.12.2026, V708).** Infofenster und Wiki nennen bei Fläche nur den Radius.
 - **Tier freischalten (Bene 27.12.2026, V708):** ein Commander-Punkt und Geld (`XP.tier` in `xp.js`). Der Preis muss gegen einen Stufenaufstieg abgewogen werden müssen; ändern sich Stufenpreise, hier mitziehen (Test `test/tier-lock.test.ts`).
 - **Strategie „Stadtkontrolle“ entfernt (Bene 27.12.2026), nicht wieder einbauen.** Karten an der Seite: nur Bild und Symbol, alles andere im Infofenster.
+- **Menüs im neuen Classic nur im Infofenster (Bene 27.12.2026, V709), keine Pop-ups:** `menuView()` in `game.js` gibt `houseMenu` (`house-win.js`) oder `yardMenu` (`yard.js`) an `unitWindow()`; `YW` und `HWI` sagen, was offen ist. Neue Ausbaumenüs dort anhängen. Ausnahme: der Forschungsbaum.
+- **Meldungen zu eigenen Häusern (V709):** `public/alerts.js`, nur Anzeige, keine Regel. Kamera auf Welle/Einheit immer über `camTo()` in `game.js`.
+- **Stadtplatz-Anzeige über der Statue (V709):** `public/plaza-mark.js` (HTML, kein 3D-Rad mehr): Besitzer mit Bild und Spielerfarbe, Rad fürs Einnehmen mit Bild und Name, kleines Rad für die Abriegelung. Bilder der Spieler immer über `faceOf`/`faceInto` (`commander-ui.js`).

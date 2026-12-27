@@ -43,6 +43,8 @@ export function sellPlan(ctx, key) {
   return { have, pct, n, unitPrice, gain: n * unitPrice };
 }
 
+/** The headline of the window, alone (the info window has its own bar). */
+export function tradeTitle(ctx, key) { const l = ctx.lang === 'de' ? 'de' : 'en', oil = key === 'oil'; return `${T[l][key].name} · ${T[l].level(oil ? ctx.oilLv : ctx.chipLv, oil ? facMods(ctx.faction).oilMax : RT.chipRate.length - 1)}`; }
 /** One window for 'oil' and 'chip'. */
 export function tradeWindow(ctx, key) {
   const l = ctx.lang === 'de' ? 'de' : 'en', t = T[l], k = t[key], m = facMods(ctx.faction);
@@ -52,7 +54,7 @@ export function tradeWindow(ctx, key) {
   const costs = key === 'oil' ? oilCostOf(ctx.faction, ctx.alt) : RT.chipCost, next = lv < maxLv ? costs[lv] : undefined;
   const sp = sellPlan(ctx, key);
   const pips = Array.from({ length: maxLv }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
-  let h = `<div class="tw-head"><div><b class="tw-title">${esc(k.name)}</b><span class="tw-lv">${esc(t.level(lv, maxLv))}</span></div><span class="tw-pips" aria-hidden="true">${pips}</span>${ctx.canPin === false ? '' : pinBtn(ctx)}${btn('close', '×', 'tw-x')}</div>`;
+  let h = ctx.bare ? '' : `<div class="tw-head"><div><b class="tw-title">${esc(k.name)}</b><span class="tw-lv">${esc(t.level(lv, maxLv))}</span></div><span class="tw-pips" aria-hidden="true">${pips}</span>${ctx.canPin === false ? '' : pinBtn(ctx)}${btn('close', '×', 'tw-x')}</div>`;
   // zone 1: three tiles with the numbers that matter (what comes out, what the units burn, what is left)
   const tile = (lab, val, unit, cls = '') => `<div class="tw-tile"><span>${esc(lab)}</span><b class="${cls}">${val}</b><i>${esc(unit)}</i></div>`;
   h += `<section class="tw-zone tw-prod"><h4>${esc(t.prod)}</h4><div class="tw-tiles${key === 'oil' ? '' : ' two'}">` + tile(k.out, `+${dec(out, l)}`, k.unitS);

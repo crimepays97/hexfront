@@ -4,8 +4,8 @@ import { facMods } from './factions.js';
 import { RT, oilCostOf, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
 import { plainBonus, RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
-import { esc, num, priceK, sceneArt, usdMark } from './hotbar.js';
-import { tradeWindow, pctOf, sellPlan, pinBtn } from './trade-win.js';
+import { esc, num, priceK, sceneArt, sceneUrl, usdMark } from './hotbar.js';
+import { tradeTitle, tradeWindow, pctOf, sellPlan, pinBtn } from './trade-win.js';
 
 const T = {
   de: { hqName: 'Hauptgebäude', hqSub: 'Forschung', res: { kevlar: ['Kevlar-Weste', 'Infanterie +20 % HP'], diy: ['Handfeuerwaffen DIY Workshop', 'Hoodlum +20 % Feuerrate'], napalm: ['Napalm', 'Feuer-Einheiten +25 % Schaden'], stim: ['Doping', 'Arbeiter +25 % Einkommen'], armor: ['Aktivpanzerung', 'Fahrzeuge +20 % HP'], combat: ['Taktisches Training', 'Sturmsoldat +100 Reichweite, +10 Tempo'], opec: ['OPEC-Deal', 'Ölförderung +50 %'], gazprom: ['Gazprom-Aktien', '+800 $/s je Bohrturmstufe'], recruit: ['Anwerbekampagne', 'Alle Einheiten 20 % billiger (Geld und Mikrochips)'], koks: ['Auf Koks', 'Alle Einheiten 20 % schneller'], warhead: ['Nuklearer Sprengkopf', 'K2-Volga: Atomsprengkopf, verseucht das Zielgebiet 12 s'], fort2: ['Befestigung Stufe 2', 'Alle Stellungen: +35 % HP, +20 % Schaden, +8 % Reichweite, Betonblöcke und Schilde'], fort3: ['Befestigung Stufe 3', 'Alle Stellungen: +80 % HP, +45 % Schaden, +16 % Reichweite, +11 % Feuerrate, Tarndach und Funkmast'] }, tabs: { yard: 'Hinterhof', units: 'Einheiten', forts: 'Befestigung', tactics: 'Taktik' }, noTactics: 'Noch keine Taktik-Upgrades.', needLv2: 'Braucht Stufe 2', title: 'Gebäude', lab: 'Forschungs\u00adzentrum', sat: 'Satelliten\u00adstation', meth: 'Drogenlabor', fact: 'Fahrzeugfabrik', factLv: (n, m) => `Stufe ${n}/${m}`, factUp: (n) => `Ausbau auf Stufe ${n}`, factWhat: (pct) => `Aktueller Rabatt: ${pct} % auf alle Bodenfahrzeuge (5 % je Stufe).`, methWhat: (lv, per, up, store, carry) => `Stufe ${lv}/3: alle ${per} s ein Diamantensplitter, Unterhalt ${up} $/s. Vorrat: ${store}. Mit einem Schmuggler-Lager (ein Haus von dir) bringt jeder Schmuggler bis zu ${carry} dorthin und kassiert zurück an deiner Linie 10.000 $ je Splitter.`, methUp: (n) => `Ausbau auf Stufe ${n}`, shard: 'Diamantensplitter', worker: 'Arbeiter', hire: (n) => `Einstellen: +${n} $/s`, full: 'Höchstzahl erreicht', oil: 'Ölbohrturm', chip: 'Chipfabrik', level: (n) => `Stufe ${n}`, need: 'zu teuer', off: 'nicht im Kampf', build: 'Im Hof bauen', open: 'Öffnen',
@@ -63,10 +63,15 @@ export function yardClick(ctx, key) {
 
 const button = (act, label, off) => `<button type="button" data-act="${act}"${off ? ' disabled' : ''}>${esc(label)}</button>`;
 
+/** The same window for the info window of the new Classic: { title, html }, without a head of its own, the other buildings with their picture (Bene 27.12.2026). */
+export function yardMenu(ctx, key) {
+  const html = yardWindow({ ...ctx, bare: true }, key), trade = key === 'oil' || key === 'chip';
+  return { title: esc(trade ? tradeTitle(ctx, key) : yardText(ctx.lang)[key]), html: trade ? html : `<div class="im-pic" style="background-image:url(${sceneUrl(key, ctx.faction)})"></div>${html}` };
+}
 /** Window of a built building. */
 export function yardWindow(ctx, key) {
   const t = yardText(ctx.lang);
-  const head = `<div class="yw-head"><b>${esc(t[key])}${key === 'oil' ? ` · ${esc(t.level(ctx.oilLv))}` : key === 'chip' ? ` · ${esc(t.level(ctx.chipLv))}` : ''}</b><span class="yw-hbtn">${ctx.canPin === false ? '' : pinBtn(ctx)}${button('close', '×', false)}</span></div>`;
+  const head = ctx.bare ? '' : `<div class="yw-head"><b>${esc(t[key])}${key === 'oil' ? ` · ${esc(t.level(ctx.oilLv))}` : key === 'chip' ? ` · ${esc(t.level(ctx.chipLv))}` : ''}</b><span class="yw-hbtn">${ctx.canPin === false ? '' : pinBtn(ctx)}${button('close', '×', false)}</span></div>`;
   const wait = ctx.gnssWait ? ` (${ctx.gnssWait} s)` : ''; // the licence cannot be switched for RT.gnssLock after the last switch
   if (key === 'air') {
     const lv = ctx.airLv || 0;

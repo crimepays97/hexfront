@@ -12,11 +12,14 @@ const isFull = (c) => (Number(c.forts) || 0) >= (Number(c.maxForts) || 10);
 const perKind = (c) => Number(c.maxPerFort) || 4;
 const wallsOf = (c) => (c.kinds?.bag || 0) + (c.kinds?.hes || 0); // sandbags and HESCO have a limit of their own
 
+/** New Classic: from the cheapest to the dearest (Bene 27.12.2026); the same price keeps the order of the list. */
+const byPrice = (keys, alt) => (alt ? [...keys].sort((a, b) => priceIn(a, alt) - priceIn(b, alt)) : keys);
+
 export function fortbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
   const t = T[lang];
   const max = Number(ctx.maxForts) || 10, n = Number(ctx.forts) || 0, full = isFull(ctx), money = Number(ctx.money) || 0;
-  const cards = fortCards(ctx.alt).filter((k) => fortOpen(k, ctx.faction)).map((key) => {
+  const cards = byPrice(fortCards(ctx.alt), ctx.alt).filter((k) => fortOpen(k, ctx.faction)).map((key) => {
     const price = priceIn(key, ctx.alt), sel = ctx.placing === key;
     const wall = isWall(key), most = wall ? WALL.max : perKind(ctx), have = wall ? wallsOf(ctx) : ctx.kinds?.[key] || 0, many = have >= most;
     const gate = needsJunta(key, ctx.faction, ctx.research), off = !ctx.live || gate || (full && !wall) || many || (money < price && !sel);
@@ -54,6 +57,6 @@ export function fortbarClick(ctx, el) {
   if (!ctx.live || !(fortCards(ctx.alt).includes(key) || TAC_CARDS.includes(key))) return null;
   if (ctx.placing === key) return { type: 'fortSel', key };
   if (cooling(ctx, key) > 0 || blocked(ctx, key)) return null;
-  if ((isWall(key) && wallsOf(ctx) >= WALL.max) || (!TAC_CARDS.includes(key) && !isWall(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= perKind(ctx))) || (Number(ctx.money) || 0) < (ctx.tacPrices?.[key] ?? priceIn(key))) return null;
+  if ((isWall(key) && wallsOf(ctx) >= WALL.max) || (!TAC_CARDS.includes(key) && !isWall(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= perKind(ctx))) || (Number(ctx.money) || 0) < (ctx.tacPrices?.[key] ?? priceIn(key, ctx.alt))) return null;
   return { type: 'fortSel', key };
 }

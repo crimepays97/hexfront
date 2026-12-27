@@ -73,6 +73,39 @@ export function houseWindow(ctx) {
   return head + hp + boss + evac + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map((key) => card(key)).join('')}</div>${follow}<p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div>${recruit}${smuggle}${pool}<p class="hw-note">${esc(t.note)}</p>`;
 }
 
+const M = {
+  de: { mor: `Auf dem Dach, +${UP.roofRange} Reichweite`, mg: `Auf dem Dach, +${UP.roofRange} Reichweite`, pak: `Auf dem Dach, +${UP.roofRange} Reichweite`, bunker: 'Stahlplatten: doppelte HP', pool: 'Nur für den Flex', wrb: (hp) => `Neuer Spawn-Punkt mit ${hp} HP`, wrbMove: 'Ersetzt dein jetziges Rekrutierungshaus', depot: (v) => `${v} $ je Diamantensplitter`, evac: 'Umzug, unterwegs keine Boni', undepot: (v) => `Du bekommst ${v} $ zurück`,
+    one: 'Das Dach ist schon belegt', elsewhere: 'Du hast schon ein Lager', bar: 'Hier nicht: Haus schon belegt', limit: 'Limit der Befestigungen erreicht', built: 'Gebaut', ride: 'Gebaut. Klick: Kamera fährt mit', roofNote: 'Dachstellungen trifft nur, was fliegt.' },
+  en: { mor: `On the roof, +${UP.roofRange} range`, mg: `On the roof, +${UP.roofRange} range`, pak: `On the roof, +${UP.roofRange} range`, bunker: 'Steel plates: double HP', pool: 'Only for the flex', wrb: (hp) => `New spawn point with ${hp} HP`, wrbMove: 'Replaces your present recruiting house', depot: (v) => `$${v} per diamond shard`, evac: 'He moves, no bonuses on the way', undepot: (v) => `You get $${v} back`,
+    one: 'The roof is already taken', elsewhere: 'You already have a warehouse', bar: 'Not here: house already in use', limit: 'Fortification limit reached', built: 'Built', ride: 'Built. Click: ride along', roofNote: 'Only aircraft can hit roof emplacements.' },
+};
+/** The same for the info window of the new Classic (Bene 27.12.2026): { title, html }, one line per upgrade with what it does and its price; null when there is no such house. The clicks are those of houseWindow. */
+export function houseMenu(ctx) {
+  const l = ctx.lang === 'de' ? 'de' : 'en', t = T[l], m = M[l], b = ctx.b, c = b?.city?.[ctx.i];
+  if (!c || c.stall) return null;
+  const k = complexOf(b, ctx.i), own = k < 0 ? -1 : b.hz.own[k], mine = !c.dead && own === (ctx.team & 1), has = upsOf(b, ctx.i), q = b.plaza ? BOON_HOUSE[c.model] : null, inside = mine && b.hz.inside?.[ctx.team]?.k === k;
+  const pct = Math.max(0, Math.min(100, Math.round((100 * Math.max(0, c.hp)) / c.mh))), state = c.dead ? t.wreck : own < 0 ? t.free : mine ? t.mine : t.foe;
+  let html = `<div class="im-top"><b class="${mine ? 'im-me' : own >= 0 && !c.dead ? 'im-foe' : ''}">${esc(state)}</b><b>${num(Math.max(0, c.hp), l)} / ${num(c.mh, l)} HP</b></div><div class="im-hp${pct < 35 ? ' low' : ''}"><i style="width:${pct}%"></i></div>`;
+  if (q && !c.dead) html += `<p class="im-gift">${esc(q[l][1])}</p>`;
+  if (inside && b.hz.boss?.[ctx.team]?.k === k) html += `<p class="im-gift">${esc(t.boss)}: ${esc(bossBonusText(l))}</p>`;
+  if (!mine) return { title: esc(q ? q[l][0] : `${t.house} · ${t.floors(c.fl)}`), html: html + (c.dead ? '' : `<p class="im-say">${esc(t.locked)}</p>`) };
+  const cartel = b.factions?.[ctx.team] === 'cartel', rec = recAt(b, k), roof = ROOF.find((r) => has[r]), gun = b.units?.find((u) => u.roof === ctx.i && !u.dead && ROOF.includes(u.t));
+  const at = cartel ? depotOf(b, ctx.team) : -1, elsewhere = at >= 0 ? at !== ctx.i : !!b.hup?.some((o) => o.key === 'depot' && (o.own ?? o.team) === ctx.team && o.i !== ctx.i);
+  const line = (act, pic, name, say, right, o = {}) => `<button type="button" class="im-r${o.on ? ' on' : ''}${o.poor ? ' poor' : ''}" data-act="${act}"${o.off ? ' disabled' : ''}><i>${icon(pic, { size: 20 })}</i><span><b>${esc(name.replace(/\u00ad/g, ''))}</b><small>${esc(say)}</small></span><em>${right}</em></button>`;
+  const row = (key) => {
+    const own1 = OWN_ICON.includes(key), name = own1 ? t[key] : cardName(key, l), price = upPrice(key, b.alt), roofy = ROOF.includes(key), pic = own1 ? key : CARD_ICON[key];
+    if (has[key]) return roofy && gun ? line(`follow:${gun.id}`, pic, name, m.ride, '✓', { on: true }) : line('', pic, name, m.built, '✓', { on: true, off: true });
+    const no = roofy && (roof || rec) ? m.one : roofy && ((ctx.forts ?? 0) >= (ctx.maxForts ?? 99) || (ctx.kinds?.[key] ?? 0) >= (ctx.maxPerFort ?? 99)) ? m.limit : key === 'depot' && elsewhere ? m.elsewhere
+      : (key === 'depot' && rec) || (key === 'wrb' && recCheck(b, ctx.team, ctx.i, k, has) === 'recplace') ? m.bar : null;
+    const say = no ?? (key === 'wrb' ? (b.rec?.[ctx.team] ? m.wrbMove : m.wrb(num(UNITS.wrb.hp, l))) : key === 'depot' ? m.depot(num(RT.shardValue, l)) : m[key]), poor = ctx.money < price;
+    return line(`up:${key}`, pic, name, say, `${num(price, l)} $`, { off: !ctx.live || !!no || poor, poor: poor && !no });
+  };
+  html += '<div class="im-list">' + ROOF.map(row).join('') + row('bunker') + (cartel && b.alt && !inside ? row('wrb') : '') + (cartel && !(inside && elsewhere) ? row('depot') : '') + // the boss's house: what is not possible there anyway makes room
+    (c.dp === ctx.team ? line('up:undepot', 'depot', t.giveUp, m.undepot(num(UP.depotPrice * UP.depotBack, l)), '↩', { off: !ctx.live || !!has.undepot }) : '') +
+    (inside ? row('pool') + (ctx.live ? line('evac', 'depot', l === 'de' ? 'Boss evakuieren' : 'Evacuate the boss', m.evac, '→') : '') : '') + '</div>';
+  return { title: esc(q ? q[l][0] : `${t.house} · ${t.floors(c.fl)}`), html: html + (roof || inside ? '' : `<p class="im-say">${esc(m.roofNote)}</p>`) };
+}
+
 /** Click in the window -> { type:'close' } | { type:'houseup', i, key } | null. */
 export function houseWindowClick(ctx, act) {
   if (act === 'close') return { type: 'close' };
