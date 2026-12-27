@@ -28,6 +28,7 @@ const crate = (scene, x, y, z, s = 1, ry = 0, col = '#8a6b42') => { const g = ne
   g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); scene.add(g); return g; };
 const money = (scene, x, z, r, h, n, y0 = 0) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), d = Math.sqrt(R(0, 1)) * r, y = y0 + R(0, Math.max(0.06, h * (1 - d / r))); const b = cube(scene, 0.5, 0.13, 0.25, i % 3 ? '#79a86a' : '#9cc28a', x + Math.cos(a) * d, y + 0.07, z + Math.sin(a) * d * 0.7); b.rotation.set(R(-0.3, 0.3), R(0, 3.1), R(-0.3, 0.3)); b.add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.26), mat('#f2e8d0'))); } };
 
+Object.assign(H, { team, TERRA, NUNCA, KRASNY, FAMILIA, IDLE, AIM, mat, mesh, cube, rod, noGun, kneel, cam, out, day, dusk, night, street, dust, sparks, rubble, crate, money }); // for hero-defs12.js
 /* ---------- Umrüsten: the tank is stripped, the next weapon hangs on the crane ---------- */
 SC.sitRearm = () => { team(TERRA); const scene = dusk();
   for (const x of [-7.2, 7.2]) cube(scene, 0.5, 7, 0.5, '#4a4e50', x, 3.5, -4); cube(scene, 15.4, 0.6, 0.7, '#5a5f62', 0, 7, -4); cube(scene, 15, 7, 0.3, '#565246', 0, 3.5, -8);

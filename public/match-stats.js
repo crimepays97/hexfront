@@ -13,6 +13,7 @@
 //   k.<karte> Abschuesse   d.<karte> Schaden   l.<karte> verloren
 //   m.* (nur in der Summe: Hoechstwert eines Matches, kein Zaehler)
 import { startOf, RT, own } from './rt.js';
+import { spentOf } from './ledger.js';
 import { UNIT_CARDS, FORT_CARDS } from './rt-cards.js';
 
 const CARDS = new Set([...UNIT_CARDS, ...FORT_CARDS, 'mgx']);
@@ -48,12 +49,11 @@ export function flatStats(b, team) {
     else if (FORT_CARDS.includes(k)) { add('f.' + k, n); forts += n; }
     else builds += n;
   }
-  const earned = st.income[team] + st.oilSales[team];
   add('g.time', b.tick / 60);
   add('g.income', st.income[team]);
   add('g.oilsales', st.oilSales[team]);
   // spent = start money + all income + cheat money - what is left (refunds are already in what is left)
-  add('g.spent', Math.max(0, startOf(b) + earned + st.given[team] - b.money[team]));
+  add('g.spent', spentOf(b, team, startOf(b)));
   add('g.workers', st.hired[team]);
   add('g.smug', st.smug?.[team] ?? 0); add('g.smugpay', st.smugPay?.[team] ?? 0); add('g.extorted', st.extorted?.[team] ?? 0); // the Cartel: smugglers through, their takings, money extorted
   add('g.oilmade', st.oilMade[team]);

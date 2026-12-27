@@ -282,3 +282,23 @@ html:root body.ui2 #scorebox#scorebox.sc-alt .sc-houses>b{min-width:34px;font-si
 html:root body.ui2 #scorebox#scorebox.sc-alt .sc-hbar{height:10px}
 html:root body.ui2 #scorebox#scorebox.sc-alt .sc-clock{margin-top:-4px;padding:0 42px}
 @media (max-width:1200px){html:root body.ui2 #scorebox#scorebox.sc-alt{padding-top:11px;--cw:78px;min-width:0;padding-inline:calc(var(--cw) + 6px)}html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b{width:66px;height:70px;top:12px}html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b.me{left:6px}html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b.foe{right:6px}html:root body.ui2 #scorebox#scorebox.sc-alt .sc-nm .nm{max-width:70px;font-size:14px}html:root body.ui2 #scorebox#scorebox.sc-alt #scTown .sc-num{font-size:22px}html:root body.ui2 #scorebox#scorebox.sc-alt .sc-track{display:none}html:root body.ui2 #scorebox#scorebox.sc-alt #scTown{grid-template-columns:auto auto auto}html:root body.ui2 #scorebox#scorebox.sc-alt #scTime{top:15px;font-size:16px;line-height:18px}}
+/* money and resources under the mouse (money-info.js): a sheet of numbers over the whole window */
+#unitbox#unitbox.sheet .ub-view,#unitbox#unitbox.sheet :is(.ub-actions,.ub-time,.ub-boosts){display:none}
+#unitbox#unitbox.sheet .ub-main{flex:1 1 auto;min-height:0}
+#unitbox#unitbox.sheet .ub-stats{flex:1;min-width:0;padding:6px 10px;display:flex}
+#unitbox#unitbox.sheet .ub-col{flex:1;min-width:0;min-height:0;overflow:hidden;font-size:14px;line-height:1.2}
+#unitbox#unitbox.sheet .ct-row{padding:.06em 0;border-bottom-color:rgba(255,255,255,.07)}
+#unitbox#unitbox.sheet :is(.ct-row,.mi-h){display:flex;justify-content:space-between;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#unitbox#unitbox.sheet .ct-row>span{color:#c9ccd1;overflow:hidden;text-overflow:ellipsis}
+#unitbox#unitbox.sheet .ct-row b{font-weight:600}
+#unitbox#unitbox.sheet .mi-h{margin-top:.25em;border-bottom:1px solid rgba(232,196,106,.4);color:#ffd23f;font-weight:600}
+#unitbox#unitbox.sheet .mi-h:first-child{margin-top:0}
+#unitbox#unitbox.sheet .mi-sub{padding-left:1em}
+#unitbox#unitbox.sheet .mi-sub>span{color:#9da2a9}
+#unitbox#unitbox.sheet .mi-neg{color:#ff8f88}
+
+/* the clock of the win by K.O. (ko.js): blinks under the score box while one side holds every house */
+html:root body.ui2 #koT{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);padding:5px 16px 6px;border:1px solid #c39a52;background:rgba(20,16,9,.92);color:#ffd23f;font-size:20px;font-weight:700;line-height:24px;white-space:nowrap;font-variant-numeric:tabular-nums;animation:koBlink 1s steps(1,end) infinite}
+html:root body.ui2 #koT[hidden]{display:none}
+html:root body.ui2 #koT.foe{border-color:#c8453b;color:#ff8f88}
+@keyframes koBlink{0%{opacity:1}65%{opacity:.25}}

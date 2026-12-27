@@ -31,6 +31,7 @@ function shortRow(r, de) {
  *  Units show nothing else; the other cards keep their explanation under the numbers, a strike has no numbers at all. */
 function cardView(info) {
   const d = document.createElement('div'); d.innerHTML = info.html;
+  for (const r of d.querySelectorAll('.ct-row[data-i=chips]')) r.remove(); // the microchips stand on the card itself (Bene 27.12.2026)
   if (!info.build) for (const r of d.querySelectorAll('.ct-row')) shortRow(r, info.lang === 'de');
   fill(parts.head, `<div class="ub-name">${d.querySelector('.ct-name')?.innerHTML ?? ''}</div>`);
   const all = (q) => [...d.querySelectorAll(q)].map((e) => e.outerHTML).join(''), html = `<div class="ub-col">${all('.ct-row')}${info.unit ? '' : all('.ct-desc,.ct-note')}</div>`, fresh = parts.stats._h !== html;
@@ -41,6 +42,17 @@ function cardView(info) {
   if (fresh) { const c = parts.stats.firstChild; for (let px = 18; px > 10; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth) break; } }
   showModel(info.model, true);
   if (!info.model) parts.model.style.backgroundImage = `url(${info.img ?? sceneUrl(info.card, info.faction)})`;
+}
+/** A sheet of numbers over the whole window (money-info.js): as large as the rows fit. It changes several times a second, so the size is only looked for when a row comes or goes. */
+let sheetRows = '';
+function sheetView(info) {
+  fill(parts.head, `<div class="ub-name">${esc(info.title)}</div>`);
+  for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
+  fill(parts.stats, `<div class="ub-col"${sheetRows ? ` style="font-size:${sheetRows.split('|')[1]}px"` : ''}>${info.sheet}</div>`);
+  if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
+  const c = parts.stats.firstChild, n = `${c.children.length}/${c.clientHeight}`;
+  if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { let px = 21; for (; px > 9; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } sheetRows = `${n}|${px}`; }
+  showModel(null);
 }
 /** The turning 3D preview in the window; nothing when the thing has no model. */
 function showModel(m, tall = false) { // tall: the hovered card, the model has the whole height of the window
@@ -80,6 +92,8 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
   }
   box.classList.toggle('empty', !!info.empty); box.classList.toggle('multi', !!info.group); box.classList.toggle('card', !!info.card);
   if (parts.model.style.backgroundImage && !info.img) parts.model.style.backgroundImage = '';
+  box.classList.toggle('sheet', !!info.sheet);
+  if (info.sheet) { sheetView(info); return; }
   if (info.card) { cardView(info); return; }
   if (info.group) { groupView(info); return; }
   if (info.empty) { // only the frame

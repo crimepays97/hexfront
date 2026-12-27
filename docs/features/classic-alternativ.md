@@ -68,3 +68,10 @@ Nur im neuen Classic: Stufe 2 = 200 Schaden, Stufe 3 = 350 (sonst 144 und 174). 
 
 ## Preise für Stellungen und Taktikschläge (Bene, 26.12.2026)
 Nur im neuen Classic (`ALT_PRICE` in `rt-cards.js`, gelesen über `priceIn(key, alt)`): MG-Nest 50k, Panzerabwehr 50k, Artillerie 75k, Sammellager 25k, Stacheldraht 5k, Luftschlag 100k, EMP 50k, Gunship 500k (weiter +50 % je Einsatz), Atombombe unverändert 1 Mio. Ausbau auf II / III (`FORT_UP_ALT` in `rt.js`): MG 45k / 50k, Panzerabwehr 37k / 50k, Artillerie 38k / 75k. Auf Dächern gelten dieselben Preise. `paid` hält den bezahlten Preis für die Erstattung.
+
+## Infofenster für Geld, Öl und Minimap, K.-o.-Sieg (Bene 27.12.2026)
+
+- Maus über der Geldanzeige: Herkunft der Einnahmen, insgesamt eingenommen und ausgegeben. Maus über dem Ölstand oder dem eigenen Bohrturm: Turmstufe, Vorrat, Förderung, Verbrauch nach Fahrzeugen. Maus über der Minimap: Einheiten auf dem Feld, Häuser beider Seiten, gespawnte Einheiten.
+- Mikrochip-Preise stehen nur noch auf der Karte, nicht im Infofenster.
+- Verkaufte Chips und Geld aus Kisten und Lagekarten zählen als eingenommen (`ledger.js`), „ausgegeben“ in der Statistik stimmt damit.
+- K.O.: alle Häuser länger als 90 s ohne Unterbrechung = Sieg, Uhr blinkt unter der Punkteanzeige, 1000 Punkte Kampfkraft Bonus.

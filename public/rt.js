@@ -1,5 +1,6 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
+import { koBonus, koStep } from "./ko.js";
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
 import { tacMode, tacOf, tacOk, TAC } from "./tactics.js";
@@ -14,6 +15,7 @@ import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } fro
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { gain, hasLevels, levelBuy, tierBuy, toLevel } from "./type-levels.js";
 import { XP } from "./xp.js";
+import { payIn, spentOf } from "./ledger.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
@@ -206,7 +208,7 @@ export const spawnOf = (key) => (key === "rek" ? { t: "sol", w: "ak", hpMax: REK
 const newStats = (players) => {
   const st = {}, n = [...new Array(players)];
   for (const k of ["bought", "spawned", "placed", "byCard"]) st[k] = n.map(() => ({}));
-  for (const k of ["hired", "smug", "smugPay", "extorted", "income", "oilSales", "oilSold", "oilMade", "oilUsed", "given", "gnssPaid"]) st[k] = n.map(() => 0);
+  for (const k of ["hired", "smug", "smugPay", "extorted", "income", "oilSales", "oilSold", "oilMade", "oilUsed", "given", "gnssPaid", "chipSales", "extra"]) st[k] = n.map(() => 0);
   return st;
 };
 /** The four tactical strikes; each side takes two of them into the match (`opts.tactics`, chosen after the faction). */
@@ -720,7 +722,7 @@ function applyOne(b, team, a) {
     const n = Math.min(Math.floor(b.chips[team]), a.n);
     if (!(n >= 1)) return "chips";
     b.chips = b.chips.map((v, i) => (i === team ? v - n : v)); // a new array: rtPreview works on a shallow copy
-    b.money[team] += n * RT.chipPrice;
+    payIn(b, team, n * RT.chipPrice, "chipSales");
     return null;
   }
   if (a?.type === "sell") {
@@ -960,7 +962,7 @@ function spawnQueue(b, team, ev, order = b.queue[team]) {
 /** Books the content of a supply crate for the side that took it (probe.js; one against one: the side is the player). */
 function giveLoot(b, team, key, ev) {
   const L = PROBE.loot[key], tank = PROBE.loot.tank[b.factions[team]];
-  if (key === "money" || (key === "tank" && !tank)) b.money[team] += PROBE.loot.money.n; // no tank for a match without factions
+  if (key === "money" || (key === "tank" && !tank)) payIn(b, team, PROBE.loot.money.n); // no tank for a match without factions
   else if (key === "points") b.town[team] += L.n * pointsMult(b);
   else if (key === "strike") b.vouch = b.vouch.map((v, i) => (i === team ? L.n : v));
   else if (key === "supply") { b.oil[team] += L.oil; if (b.factions[team] === "freedom") b.scrap[team] += L.scrap; else b.chips[team] += L.chips; }
@@ -1005,7 +1007,7 @@ function totals(b, team) {
     if (s) { kills += s.kills; dmg += s.dmg; }
     if (u.dead && !u.home) lost += 1;
   }
-  const spent = Math.max(0, startOf(b) + b.st.income[team] + b.st.oilSales[team] + b.st.given[team] - b.money[team]);
+  const spent = spentOf(b, team, startOf(b));
   return { kills, lost, dmg: Math.round(dmg), spent: Math.round(spent) };
 }
 
@@ -1058,7 +1060,7 @@ export function strength(b) {
     units[u.team].push({ x: u.x, y: u.y, air: !!UNITS[u.t].air, key: u.w || u.t, d, pts, f, val: pts * f, through });
     total[u.team] += pts * f;
   }
-  const bonus = [0, 1].map((t) => (b.winner === t && units[t].some((u) => u.through) ? SCORE.bonus : 0));
+  const bonus = [0, 1].map((t) => (b.winner === t && units[t].some((u) => u.through) ? SCORE.bonus : 0) + koBonus(b, t));
   const town = [b.town?.[0] ?? 0, b.town?.[1] ?? 0];
   return { total: [total[0] + bonus[0] + town[0], total[1] + bonus[1] + town[1]], units, bonus, town };
 }
@@ -1254,6 +1256,7 @@ export function rtStep(b, ev = []) {
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }
+  if (koStep(b, ev)) return; // every house for 90 s: win by K.O. (ko.js)
   // the first side to goalOf(b) points wins (both in the same tick: the higher); at the time limit the higher score wins; level: whose foremost ground unit is closer to the enemy end; level again: the higher combat strength, then team 0
   if (b.town[0] >= goalOf(b) || b.town[1] >= goalOf(b)) {
     b.winner = b.town[0] >= b.town[1] ? 0 : 1;

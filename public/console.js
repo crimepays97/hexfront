@@ -152,7 +152,7 @@ export function mount() {
     '<div class="sc-town" id="scTown">' + num('Me') + track('Me') + '<span class="sc-cup">' + CUP + '<i id="scWarn" aria-hidden="true">!</i></span>' + track('Foe') + num('Foe') + '</div>' +
     '<span class="sc-nm foe" id="scNmFoe"></span></div>' +
     '<div class="sc-houses" id="scHouses" hidden><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div>' +
-    '<div class="sc-clock"><div id="scTick" role="timer" hidden><i id="scTickFill"></i></div><span id="scTickT"></span><div id="scTime" role="timer"></div></div>'; // the 20 s ticker: the houses are paid at every tick
+    '<div class="sc-clock"><div id="scTick" role="timer" hidden><i id="scTickFill"></i></div><span id="scTickT"></span><div id="scTime" role="timer"></div></div><div id="koT" role="timer" hidden></div>'; // the 20 s ticker: the houses are paid at every tick
   (document.getElementById('hud') || document.body).append(score);
   sizable(score, { ox: 0.5, oy: 0 }, 'u2:score'); // the player can make it bigger or smaller; it stays at the top centre, there is no move grip (Bene 23.12.2026)
   c.addEventListener('click', (e) => { const rb = ui2Active() && e.target.closest('.rbox'); if (rb && !e.target.closest('.rqs')) { const bt = rb.querySelector('.rqs'); if (bt && !bt.disabled && !bt.hidden) bt.click(); return; } const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
@@ -222,6 +222,7 @@ export function update(rt) {
   last = { money: moneyValue(rt), income: inc.value };
   names(rt);
   const sc = scoreModel(rt), sb = document.getElementById('scorebox');
+  { const k = rt.ko, e = document.getElementById('koT'), me = rt.me === 1 ? 1 : 0; e.hidden = !k; if (k) { const tm = `${Math.floor(k.secs / 60)}:${String(k.secs % 60).padStart(2, '0')}`; e.classList.toggle('foe', k.team !== me); e.textContent = lang === 'en' ? `${k.team === me ? 'Win' : 'Defeat'} by K.O. in ${tm}` : `${k.team === me ? 'Sieg' : 'Niederlage'} durch K.O. in ${tm}`; } } // ko.js
   sb.hidden = rt.screen !== 'play' && rt.screen !== 'spect'; sb.classList.toggle('urgent', sc.urgent);
   setText('scTime', sc.time); document.getElementById('scTime').title = sc.timeAria;
   // the town points: the holder's number glows, and every point earned floats up as a +1 (the score box is the one place where the player sees that the town pays)

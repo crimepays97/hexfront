@@ -196,13 +196,14 @@ export function createRenderer(cv) {
   // camera pans. Outside the mode nothing changes: the box is the whole field, the sun stands where setDesign put it.
   const HQ_SUN = 0.72, HQ_SUN_GAIN = 1.15, sunBase = sun.position.clone(), _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sc = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
   let sunInt = sun.intensity, shE = ext;
+  const finKit = { sunK: 1 }; // sunK: how much of the sun of the field a closing scene leaves on (this function sets the intensity in every frame, after the scene)
   function shadowFit(centre, dist, fix = 0) { // fix: this half width whatever the mode (the empty room of unit-stage.js)
     const hq = HQ.on; _sd.copy(sunBase); if (hq && !dayOn) _sd.y *= HQ_SUN; const len = sunBase.length(); _sd.normalize(); let e = ext; _sc.set(0, 0, 0);
     if ((hq || fix) && centre) {
       e = Math.min(ext, Math.max(ext * 0.22, dist * 1.5)); e = fix || Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
       if (e < ext) { _sr.crossVectors(_up, _sd).normalize(); _su.crossVectors(_sd, _sr); const tx = (2 * e) / 4096; _sc.addScaledVector(_sr, Math.round(centre.dot(_sr) / tx) * tx).addScaledVector(_su, Math.round(centre.dot(_su) / tx) * tx); }
     }
-    sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq && !dayOn ? HQ_SUN_GAIN : 1) * (1 - 0.72 * glare);
+    sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq && !dayOn ? HQ_SUN_GAIN : 1) * (1 - 0.72 * glare) * finKit.sunK; sun.shadow.autoUpdate = finKit.sunK > 0; // switched off: its big shadow map is not drawn either
     if (e !== shE) { shE = e; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix(); }
   }
 
@@ -280,7 +281,7 @@ export function createRenderer(cv) {
     dayOn = true; const l = lightAt(hour); setSky(l); hazeOf(look().fog, l, desertFog.color);
     hemi.color.copy(l.sky); hemi.groundColor.copy(l.ground); hemi.intensity = l.amb; sun.color.copy(l.sun); sunInt = l.int; sunBase.copy(dayDir.fromArray(l.dir)).multiplyScalar(HX * K * 1.03 * Math.abs(l.dir[0]) + HZ * K * 1.03 * Math.abs(l.dir[2]) + 2.5); // just far enough for the field: the rocks outside throw no shadow over it when the sun is low
   }
-  const fin = createFinales({ simMats: () => simView.mats, scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale-scenes.js)
+  const fin = createFinales(Object.assign(finKit, { simMats: () => simView.mats, scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert })); let finT = null; // the closing scene (finale-scenes.js)
   const baseSections = new Map(); // the sections of the bases as they were built: only the one that changes is built again
   function rebuildBases() {
     const old = basesG;
@@ -1588,7 +1589,7 @@ export function createRenderer(cv) {
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       if (roomSt) shadowFit(room.target, 0, Math.min(ext, Math.max(0.6, room.dist * (roomSt.scene ? 1.35 : 1.1)))); else _sv.set(sp.x, HGY, sp.z), shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
-      renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
+      renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0 || finT !== null; /* in the closing scenes every frame: the nursery moves round the table, a map one frame old made its shadows flicker (Bene 27.12.2026) */ // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       glowStep(st.glows, now);
       followStep(dt);
       hqFxFrame(st, now, dt, t); // hq-fx: the effects of the high-quality mode, before the picture is drawn
