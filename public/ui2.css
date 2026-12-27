@@ -259,7 +259,26 @@ html:root body.laycl #unitbox#unitbox.card .ub-model canvas{margin-left:0}
 #unitbox#unitbox.card .ct-row b i.ct-base{color:#9aa0a6;font-weight:400;font-style:normal}
 /* the row of the waves before the first one is out */
 html:root body.ui2 #wavebar .wv-none{color:#8d9096;font-size:12px;letter-spacing:.03em}
-/* the new "Classic" (Bene 27.12.2026): the small score box hangs on the lower edge of the bar; the badges of the commanders use the height of both */
-html:root body.ui2 #scorebox#scorebox.sc-alt{top:var(--u2-bar) !important}
-html:root body.ui2 #scorebox.sc-alt .cm-b{top:calc(3px - var(--u2-bar));width:84px;height:89px}
-html:root body.ui2 #scorebox.sc-alt .cm-b b{min-width:32px;font-size:18px;line-height:21px}
+/* the new "Classic" (Bene 27.12.2026): score box and commander pictures are ONE console from the upper edge of the screen. ::before is the golden edge,
+   ::after the plate with a well for each picture; both grow with the box when the row of the situation cards opens. */
+html:root body.ui2 #scorebox#scorebox.sc-alt{--cw:100px;--ch:16px;top:0 !important;min-width:min(780px,calc(100vw - 400px));min-height:96px;box-sizing:border-box;justify-content:flex-start;gap:4px;padding:14px calc(var(--cw) + 14px) 9px;background:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html:root body.ui2 #scorebox#scorebox.sc-alt::before,html:root body.ui2 #scorebox#scorebox.sc-alt::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--ch)),calc(100% - var(--ch)) 100%,var(--ch) 100%,0 calc(100% - var(--ch)))}
+html:root body.ui2 #scorebox#scorebox.sc-alt::before{background:linear-gradient(#6d5630,#c39a52)}
+html:root body.ui2 #scorebox#scorebox.sc-alt::after{inset:0 2px 2px;background:linear-gradient(90deg,rgba(0,0,0,.42) var(--cw),#8a6d3b var(--cw) calc(var(--cw) + 1px),transparent calc(var(--cw) + 1px) calc(100% - var(--cw) - 1px),#8a6d3b calc(100% - var(--cw) - 1px) calc(100% - var(--cw)),rgba(0,0,0,.42) calc(100% - var(--cw))),linear-gradient(#33271a,#1b140c)}
+html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b{top:3px;width:84px;height:89px;filter:none}
+html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b.me{left:9px;right:auto}
+html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b.foe{right:9px;left:auto}
+html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b b{bottom:1px;min-width:32px;font-size:18px;line-height:20px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .cm-pts{right:calc(100% + 17px);top:10px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-nm{font-size:17px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-nm .nm{max-width:clamp(60px,calc(15vw - 110px),150px);overflow:hidden;text-overflow:ellipsis}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-nm .fac,html:root body.ui2 #scorebox#scorebox.sc-alt .sc-nm .fac .fc-logo{width:28px;height:28px}
+html:root body.ui2 #scorebox#scorebox.sc-alt #scTown{grid-template-columns:auto clamp(20px,calc(9vw - 70px),80px) auto clamp(20px,calc(9vw - 70px),80px) auto;column-gap:8px}
+html:root body.ui2 #scorebox#scorebox.sc-alt #scTown .sc-num{font-size:30px;line-height:34px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-track{height:11px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-cup{width:72px;height:30px}
+html:root body.ui2 #scorebox#scorebox.sc-alt #scTime{top:19px;font-size:20px;line-height:22px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-houses>b{min-width:34px;font-size:17px;line-height:16px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-hbar{height:10px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-clock{margin-top:-4px;padding:0 42px}
+@media (max-width:1200px){html:root body.ui2 #scorebox#scorebox.sc-alt{padding-top:11px;--cw:78px;min-width:0;padding-inline:calc(var(--cw) + 6px)}html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b{width:66px;height:70px;top:12px}html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b.me{left:6px}html:root body.ui2 #scorebox#scorebox.sc-alt .cm-b.foe{right:6px}html:root body.ui2 #scorebox#scorebox.sc-alt .sc-nm .nm{max-width:70px;font-size:14px}html:root body.ui2 #scorebox#scorebox.sc-alt #scTown .sc-num{font-size:22px}html:root body.ui2 #scorebox#scorebox.sc-alt .sc-track{display:none}html:root body.ui2 #scorebox#scorebox.sc-alt #scTown{grid-template-columns:auto auto auto}html:root body.ui2 #scorebox#scorebox.sc-alt #scTime{top:15px;font-size:16px;line-height:18px}}
