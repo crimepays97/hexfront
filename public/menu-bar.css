@@ -167,7 +167,17 @@ body.stage.stage-out #start>:not(.mb){animation:st-fade .2s ease-out backwards}
 body.stage:has(#duel,#stage) #start .mb,body.stage:has(#duel,#stage) #start .mb *{visibility:visible!important}
 
 /* the wiki looks like the bar it hangs from: dark and warm with fine gold lines, no title of its own, the duel simulator at its foot (Bene 23.12.2026) */
-#units{background:linear-gradient(180deg,#1a150c,#110d07 60%)}
+#units{background:none}
+#units::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#1a150c,#110d07 60%);transition:opacity .2s ease-out}
+/* the overview of the wiki (Bene 27.12.2026): the slideshow of the menu runs on behind it, strongly blurred, until a faction is chosen; title and foot of the menu fade out in 0.2 s and come back when the wiki closes */
+#units .um-g+.um-g{margin-top:14px} /* the guns have their own row below walls and camp */
+body:has(.st-show) #units.um-home::before{opacity:0}
+body:has(.st-show) #units.um-home .um-bottom{border-top-color:transparent}
+body:has(.st-show) #units.um-home .um-duel{background:rgba(20,16,9,.82)}
+#start>.mb-foot{transition:opacity .2s ease-out,visibility .2s}
+body:has(#units:not(.um-gone)) #start>.mb-foot{opacity:0;visibility:hidden}
+.st-show::before{content:'';position:absolute;inset:0;z-index:2;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);opacity:0;transition:opacity .2s ease-out}
+body:has(#units.um-home:not(.um-gone)) .st-show::before{opacity:1}
 #units header{justify-content:space-between;border-bottom-color:rgba(227,190,110,.28)}
 #units header:has(.um-tabs[hidden]){justify-content:flex-end;border-bottom:0;padding-bottom:0}
 #units .um-back{border-color:rgba(227,190,110,.38)}

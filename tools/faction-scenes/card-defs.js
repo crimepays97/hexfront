@@ -27,6 +27,13 @@ function shore(scene, mid, D, back = 0) {
     for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, leaf = add(new THREE.ConeGeometry(h * 0.055, h * 0.42, 4), i % 2 ? '#4fae8f' : '#3f9d84', top.x + Math.cos(a) * h * 0.17, top.y - h * 0.035, top.z + Math.sin(a) * h * 0.17); leaf.rotation.set(Math.sin(a) * 1.85, 0, -Math.cos(a) * 1.85); leaf.scale.z = 0.3; }
   }
 }
+/** A burning oil derrick at the horizon (Krasny Vektor): a tapered lattice tower, h high. */
+function tower(scene, x, z, h) {
+  const mat = A.lam('#1c120e'), at = (i, t) => V(x + (i & 1 ? 1 : -1) * h * (0.15 - 0.115 * t), h * t, z + (i & 2 ? 1 : -1) * h * (0.15 - 0.115 * t));
+  const bar = (a, b, w) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w, a.distanceTo(b), 5), mat); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); scene.add(m); };
+  for (let i = 0; i < 4; i++) bar(at(i, 0), at(i, 1), h * 0.011);
+  for (let k = 0; k < 6; k++) for (const [i, j] of [[0, 1], [1, 3], [3, 2], [2, 0]]) { const a = k / 6, b = (k + 1) / 6; bar(at(i, b), at(j, b), h * 0.006); bar(at(i, a), at(j, b), h * 0.005); bar(at(j, a), at(i, b), h * 0.005); }
+}
 const man = (o = {}) => ({ from: 0.42, a: 0.55, do: 'burst', ...o }), car = (o = {}) => ({ a: 0.55, do: 'burst', dust: 1, mv: 100, ...o }), tank = (o = {}) => ({ a: 0.8, do: 'cannon', dust: 1, ...o }), heli = (o = {}) => ({ a: 0.55, do: 'burst', air: 1, mv: 60, ...o });
 const U = {
   'worker-aegis': { f: 'aegis', a: 0.7, do: 'none', from: 0 }, 'worker-krasny': { f: 'krasny', a: 0.7, do: 'none', from: 0 }, 'worker-freedom': { f: 'freedom', a: 0.7, do: 'none', from: 0 },
@@ -39,6 +46,7 @@ const U = {
   gue: man({ f: 'freedom' }), rsn: man({ f: 'freedom', do: 'snipe', a: 0.35 }), grb: man({ f: 'freedom', do: 'dirt', from: 0 }), mol: man({ f: 'freedom', do: 'bottle', from: 0.2 }), rkt: man({ f: 'freedom', do: 'rocket' }), gur: man({ f: 'freedom', a: 0.55, from: 0.02, up: 0.76, dust: 1 }),
   tec: car({ f: 'freedom', up: 0.7 }), pkr: car({ f: 'freedom', up: 0.7 }), plz: tank({ f: 'freedom' }), dhe: heli({ f: 'freedom' }),
   rad: car({ f: 'aurora', do: 'radar' }), spw: { f: 'aegis', a: 0.62, do: 'none', ex: { dep: 1, tg: 0 }, room: [0.03, 0.97] },
+  'spw-krasny': { f: 'krasny', k: 'spw', a: 0.62, do: 'none', ex: { dep: 1, tg: 0 }, room: [0.03, 0.97], oil: 1, add: 'recruits' }, // Krasny Vektor's own (Bene 27.12.2026): recruits come off the truck in front of a burning oil field
   wire: { f: 'aegis', a: 0.95, do: 'none', add: 'assault' }, bag: { f: 'aegis', a: 0.95, do: 'none', add: 'assault' }, hes: { f: 'aegis', a: 0.95, do: 'none', add: 'assault' }, tun: { f: 'freedom', a: 0.75, do: 'none', add: 'digger' }, tex: { f: 'freedom', a: 0.7, do: 'none', add: 'truck' },
 };
 const FACS = ['aegis', 'cartel', 'krasny', 'freedom'];
@@ -89,6 +97,7 @@ for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.7, F.sun, 0.55);
   if (F.villa) shore(scene, mid, D);
   else if (!c.air) { A.ridge(scene, -120, 10 + D * 0.12, F.sky[1][1], 200); A.smoke(scene, V(mid.x - D * 0.42, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.5, drift: u * 0.5 }); A.boom(scene, V(mid.x + D * 0.38, u, mid.z - D * 1.2), u * 1.3); }
+  if (c.oil) for (const [x, z, hh] of [[-0.52, 1.5, 0.52], [-0.2, 2.6, 0.62], [0.34, 2.9, 0.66], [0.66, 1.7, 0.56]]) { const X = mid.x + x * D, Z = mid.z - z * D, H = hh * D; tower(scene, X, Z, H); A.fire(scene, V(X, H * 1.05, Z), u * 1.6); A.smoke(scene, V(X, H * 1.1, Z), { n: 10, r: u * 1.6, h: D * 0.5, op: 0.45, drift: u * 0.7 }); A.sprite(scene, A.glowTex, V(X, H * 1.05, Z), u * 11, '#ff8a2a', 0.6); }
   if (c.dust && !c.air) for (let i = 0; i < 7; i++) A.sprite(scene, A.puffTex, base.clone().addScaledVector(fwd, -best * (0.6 + i * 0.16)).add(V(0, u * (0.6 + i * 0.12), -u)), u * (2.2 + i * 0.6), F.g[0], 0.4, false);
   const flash = (p, d, s) => { A.flash(scene, p, d, s); }, trace = (n, sp = 0.12) => { for (let i = 0; i < n; i++) { const d = fwd.clone().add(V(0, R(-sp, sp) * 0.5, R(-sp, sp))).normalize(), a = mz.clone().addScaledVector(d, u * (2 + i * 3)); A.tracer(scene, a, a.clone().addScaledVector(d, u * 3.5), '#fff1a8', u * 0.06); } };
   switch (c.do) {
@@ -125,6 +134,7 @@ const ADD = {
   digger: (s, F, fwd, h) => [man3(s, 'grb', V(h * 1.1, 0, h * 0.8), 0.6, 0, 1), man3(s, 'gue', V(-h * 0.2, 0, h * 1.5), 0.6, 90, 1)],
   truck: (s, F, fwd, h) => [A.place(s, 'tec', { s: 10, x: fwd.x * h * 0.9, z: fwd.z * h * 0.9, ang: 0.7, mv: 110, ex: { tg: 1 } })],
 };
+ADD.recruits = (s, F, fwd, h) => [[-0.78, 0.5], [-0.3, 0.8]].map(([x, z], i) => man3(s, i % 2 ? 'rek1' : 'rek0', V(x * h, 0, z * h), 0.35 + i * 0.12, 60, 1));
 const man3 = (s, w, p, ang, mv, tg) => A.place(s, 'sol', { s: 10, x: p.x, y: p.y, z: p.z, ang, w, mv, ex: { tg } });
 
 /* ---------- the buildings of the base: each faction has its own (one picture per faction) ---------- */

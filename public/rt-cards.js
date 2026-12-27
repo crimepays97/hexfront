@@ -28,6 +28,8 @@ export const UNIT_FACTION = {
 /** Cards that further factions can order, too: the spawn truck (Nunca Voltar has the large tunnel exit instead, Bene 26.12.2026; La Familia the recruiting house, Bene 27.12.2026). */
 export const ALSO_IN = { spw: ['krasny'] };
 export const cardIn = (key, faction) => UNIT_FACTION[key] === faction || !!ALSO_IN[key]?.includes(faction);
+/** The faction whose numbers a card shows on a page of `faction`: this one if it has the card, else the unit's home. */
+export const homeOf = (key, faction) => (cardIn(key, faction) ? faction : UNIT_FACTION[key]);
 /** Cards only the new "Classic" (b.alt) knows. */
 export const ALT_CARDS = new Set(['spw']);
 /** Without a faction (tutorial, tests) the old open set stays: these cards need a faction. */
@@ -101,7 +103,7 @@ export const buildDiscount = (key, res) => Math.round((1 - factCut(key, res)) * 
 /** New "Classic": the part of the card price a unit costs (squad.js). */
 export const SPOT = 0.2;
 /** New "Classic": units with a price of their own instead of a fifth of the card price (Bene 27.12.2026). */
-export const ALT_UNIT = { uzi: 10_000, smu: 15_000, kol: 120_000, dro: 150_000, dar: 250_000 };
+export const ALT_UNIT = { uzi: 10_000, smu: 15_000, kol: 120_000, dro: 150_000, dar: 250_000, gue: 15_000, gur: 25_000, rsn: 20_000, grb: 5_000, dhe: 75_000 };
 /** The price of a unit card before every discount: the card price, in a match with `res.spot` its part or the own price above (the bazaar lowers both). */
 export const spotBase = (key, res) => (res?.spot ? (ALT_UNIT[key] !== undefined ? ALT_UNIT[key] / SPOT : cardPrice(key)) * res.spot : cardPrice(key));
 /** `res.spot`: the part of every price a match without a standing order asks for (squad.js); it stands in the research of each player, like fd and ad. */

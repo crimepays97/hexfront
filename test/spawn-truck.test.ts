@@ -101,3 +101,23 @@ describe("spawn truck", () => {
   }, 60000);
 });
 describe("EMP order", () => { it("passes the check of the server (it was refused since V688)", () => { expect(rtValid({ type: "emp", x: RT.w / 2, y: 500 })).toBe(true); expect(rtValid({ type: "emp", x: RT.wAlt + 1, y: 500 })).toBe(false); }); });
+
+it("burns 2 oil per second for Krasny Vektor and 0.5 for Terra Magnum, in the match and on the card (Bene 27.12.2026)", async () => {
+  // @ts-ignore browser module
+  const { oilDemand } = await import("../public/rt.js");
+  // @ts-ignore browser module
+  const { cardStats, cardTip } = await import("../public/card-tip.js");
+  // @ts-ignore browser module
+  const { sceneUrl } = await import("../public/hotbar.js");
+  const { existsSync } = await import("node:fs");
+  for (const [f, oil, text] of [["krasny", 2, "2 Öl/s"], ["aegis", 0.5, "0,5 Öl/s"]] as const) {
+    const b = match([f, "cartel"]); b.chips[0] = 100; const before = oilDemand(b, 0);
+    expect(rtApply(b, 0, { type: "deploy", units: { spw: 1 } })).toBeNull(); steps(b, 1);
+    expect(b.units.filter((u: any) => u.t === "spw").length).toBe(1);
+    expect(oilDemand(b, 0) - before).toBeCloseTo(oil, 6);
+    expect(cardStats("spw", ALT_RES, f).fuel).toBe(oil);
+    expect(cardTip("spw", "de", ALT_RES, f)).toContain(text);
+  }
+  expect([sceneUrl("spw", "krasny"), sceneUrl("spw", "aegis"), sceneUrl("zar", "krasny")]).toEqual(["/img/card/spw-krasny.webp", "/img/card/spw.webp", "/img/card/zar.webp"]);
+  for (const d of ["card", "wiki/card"]) expect(existsSync(new URL(`../public/img/${d}/spw-krasny.webp`, import.meta.url))).toBe(true);
+});

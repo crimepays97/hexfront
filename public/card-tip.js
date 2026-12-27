@@ -1,7 +1,7 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { SPW } from './spawn-truck.js';
-import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
+import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
 import { HELIS } from './heli-sway.js';
 import { statIcon, statTag } from './stat-icons.js';
 import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
@@ -40,6 +40,7 @@ export function cardStats(key, research = {}, faction, level = 1) { // level: of
   s.hp *= hpFactor(research, { t: soldier ? 'sol' : key, w: soldier ? key : undefined }); // the health research of the team (kevlar, vests, bull bars, ...), as the units get it in the field
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   s.hp *= facMods(faction).hp;
+  if (UNITS[key]?.fuel) s.fuel = fuelOf(key, faction); // a shared unit can burn more in one faction
   s.penVal = penOf(key); // Durchschlag: cancels that much Panzerung of the target (Bene 23.12.2026)
   s.armorVal = armorOf(key) + paxArmor(research, key); // armour is taken off every hit (tier II 5, III 10, IV 20; at least 1 damage gets through); only Pax Mafiosa adds to it
   return s;

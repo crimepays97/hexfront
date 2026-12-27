@@ -77,3 +77,17 @@ describe("duel simulator", () => {
     const lost = play(make({ ...side("aegis", {}), tac: { emp: 1 } }, side("krasny", { lob: 1 }))); expect(lost.over.winner).toBe(1);
   }, 30000);
 });
+
+it("takes a unit out of the fight, a squad as a whole, the others stay (Bene 27.12.2026)", async () => {
+  // @ts-ignore browser module
+  const { takeOut, setUp: stand, duelStep: go, emptySide: side } = await import("../public/duel-sim.js");
+  const f = stand({ gap: 1000, sides: [{ ...side("krasny"), units: { rek: 2, zar: 1 } }, { ...side("freedom"), units: { gue: 3 } }] });
+  const before = f.b.units.length, squad = f.men.filter((m: any) => m.k === "rek"), rest = f.b.units.filter((u: any) => u.card !== "rek").map((u: any) => [u.id, u.x, u.y]);
+  expect(takeOut(f, squad[0].u.id)).toEqual({ side: 0, k: "rek" });
+  expect(f.b.units.length).toBe(before - squad.length / 2);
+  expect(f.b.units.filter((u: any) => u.card !== "rek").map((u: any) => [u.id, u.x, u.y])).toEqual(rest);
+  for (let i = 0; i < 200; i++) go(f); // in the middle of the fight too
+  const g = f.men.find((m: any) => m.side === 1 && !m.u.dead); if (g) expect(takeOut(f, g.u.id)).toEqual({ side: 1, k: "gue" });
+  for (let i = 0; i < 60 * 185 && !f.over; i++) go(f);
+  expect(f.over).toBeTruthy(); expect(takeOut(f, -5)).toBeNull();
+});

@@ -2,6 +2,21 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 711,
+      "date": "2026-12-27",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"units","de":"Neuer Classic: Guerillero 15.000 $, Berittener Guerillero 25.000 $, DIY-Helikopter 75.000 $.","en":"New Classic: guerrilla $15,000, mounted guerrilla $25,000, DIY helicopter $75,000."},
+        {"k":"chg","cat":"units","de":"Neuer Classic: Heckenschütze 20.000 $, Tunnelgräber 5.000 $.","en":"New Classic: hedge sniper $20,000, tunnel digger $5,000."},
+        {"k":"chg","cat":"units","de":"Neuer Classic: Spawn-LKW verbraucht bei Krasny Vektor 2 Öl/s, bei Terra Magnum 0,5 Öl/s.","en":"New Classic: the spawn truck burns 2 oil/s for Krasny Vektor and 0.5 oil/s for Terra Magnum."},
+        {"k":"new","cat":"gfx","de":"Der Spawn-LKW von Krasny Vektor hat ein eigenes Bild vor brennendem Ölfeld.","en":"The spawn truck of Krasny Vektor has its own picture in front of a burning oil field."},
+        {"k":"chg","cat":"ui","de":"Wiki: Die Diashow des Hauptmenüs läuft unscharf weiter, bis du eine Fraktion wählst.","en":"Wiki: the slideshow of the main menu keeps running, blurred, until you choose a faction."},
+        {"k":"chg","cat":"ui","de":"Wiki: Artillerie, Panzerabwehr und MG-Nest stehen in einer eigenen Zeile.","en":"Wiki: artillery, anti-tank gun and MG nest have a row of their own."},
+        {"k":"chg","cat":"units","de":"Neuer Classic: Guerillero und Berittener Guerillero 15 statt 18 Schaden je Schuss.","en":"New Classic: guerrilla and mounted guerrilla deal 15 instead of 18 damage a shot."},
+        {"k":"new","cat":"ui","de":"Duell-Simulator: Rechtsklick auf eine Einheit nimmt sie vom Feld.","en":"Duel simulator: a right click on a unit takes it off the field."}
+      ]
+    },
+    {
       "v": 710,
       "date": "2026-12-27",
       "live": false,

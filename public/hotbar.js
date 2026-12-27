@@ -30,7 +30,10 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
 /** The action scene behind a unit card or the worker card: public/img/card/<key>.webp, rendered by tools/faction-scenes/cards.mjs. */
 const OWN = new Set(['worker', 'mor', 'mg', 'pak', 'camp', 'hq', 'oil', 'chip', 'sat', 'meth', 'fact', 'air']), DRAWN = new Set(['aegis', 'cartel', 'krasny', 'freedom']); // each faction has its own picture of these (its crew, its buildings); without one (tutorial) Terra Firma's
-export const sceneUrl = (key, faction) => `/img/card/${OWN.has(key) ? `${key}-${key === 'meth' ? 'cartel' : key === 'chip' || !DRAWN.has(faction) || (key === 'worker' && faction === 'cartel') /* hires none */ ? 'aegis' : faction}` : key}.webp`;
+/** Units two factions share, with a picture of its own for one of them (Bene 27.12.2026): <key>-<faction>, in the bar and in the wiki. */
+const ALSO = { krasny: ['spw'] };
+export const picOf = (key, faction) => (ALSO[faction]?.includes(key) ? `${key}-${faction}` : key);
+export const sceneUrl = (key, faction) => `/img/card/${OWN.has(key) ? `${key}-${key === 'meth' ? 'cartel' : key === 'chip' || !DRAWN.has(faction) || (key === 'worker' && faction === 'cartel') /* hires none */ ? 'aegis' : faction}` : picOf(key, faction)}.webp`;
 export const sceneArt = (key, faction) => `<span class="hb-art hb-scene" aria-hidden="true" style="background-image:url(${sceneUrl(key, faction)})"></span>`;
 export const MONEY_UNITS = new Set(['erp', 'smu', 'bos']); // the boss raises the income; he has no card in the bar, only in the wiki // cards of units that bring the player money (a worker has its own card in yard.js): they wear the green dollar
 export const usdMark = '<i class="hb-usd" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="u-c"/><circle cx="12" cy="12" r="8" class="u-r"/><path d="M12 5.2v1.9M12 16.9v1.9M15.2 9.3c-.4-1.200-1.600-1.800-3.200-1.800-1.900 0-3.100.9-3.100 2.3 0 3.200 6.400 1.600 6.400 4.700 0 1.500-1.300 2.500-3.300 2.500-1.800 0-3.100-.7-3.500-2" class="u-s"/></svg></i>';
@@ -63,7 +66,7 @@ export function hotbar(ctx) {
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : gate ? t.junta : shut ? t.shut(ROMAN[TIER[key]]) : noField ? t.field : noRoom ? (ctx.squad ? t.sqFull : t.full) : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${ctx.squad ? t.sqTip : t.tip}`;
     return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${HEAL_UNITS.has(key) ? ' hb-healer' : ''}${TOOL_UNITS.has(key) ? ' hb-utility' : ''}${off ? ' hb-off' : ''}${shut || (gate && ctx.squad) ? ' hb-shut' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
-      `${sceneArt(key)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
+      `${sceneArt(key, ctx.faction)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
       `<span class="hb-price">${priceK(price, lang)}</span>` + (shut || (gate && ctx.squad) ? LOCK : '') + levelMark(ctx, key, lang) +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
@@ -99,7 +102,7 @@ const nowBadge = (ctx, key) => (ctx.now?.count[key] ? `<b class="hb-count hb-onc
 /** The card while Ctrl is held: a quarter of the price, once, with the next wave. */
 function onceCard(ctx, key, lang, t) {
   const c = ctx.now.cost(key), off = !ctx.live || needsJunta(key, ctx.faction, ctx.research) || ctx.now.places + placesOf(key) > ctx.now.max || ctx.money < c.m || (ctx.chips || 0) < c.c || (ctx.scrap || 0) < c.s;
-  return `<button type="button" class="hb-card hb-u hb-1x${off ? ' hb-off' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${cardName(key, lang)} · ${num(c.m, lang)} $ · ${t.once}`)}">${sceneArt(key)}<span class="hb-price">${priceK(c.m, lang)}</span>` +
+  return `<button type="button" class="hb-card hb-u hb-1x${off ? ' hb-off' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${cardName(key, lang)} · ${num(c.m, lang)} $ · ${t.once}`)}">${sceneArt(key, ctx.faction)}<span class="hb-price">${priceK(c.m, lang)}</span>` +
     (c.c ? `<i class="hb-chip">${uiIcon('chip', 12)}${c.c}</i>` : '') + (c.s ? `<i class="hb-chip">${uiIcon('scrap', 12)}${c.s}</i>` : '') + nowBadge(ctx, key) + '</button>';
 }
 

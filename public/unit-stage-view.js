@@ -1,6 +1,6 @@
 // unit-stage-view.js - the frame round the firing demonstration (unit-stage.js): name, short text, close, previous and next unit. The picture itself is the canvas of the game behind it.
 import { SHOW } from './unit-stage.js';
-import { FORT_CARDS, cardName, cardPrice, priceIn, TIER, UNIT_FACTION, WIKI_CARDS, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { FORT_CARDS, cardName, cardPrice, priceIn, TIER, homeOf, WIKI_CARDS, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { ALT_RES } from './squad.js';
 import { statIcon } from './stat-icons.js';
 import { yardText } from './yard.js';
@@ -18,12 +18,12 @@ const T = {
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 /** The big stats of `key`, read from the card window (card-tip.js), so that both always say the same: the main numbers with a bar, the rest as small rows below. */
-function statsHtml(key, tip, t, lang, level) { // level: 1 to 3 for an emplacement with upgrades or a unit that collects XP, else 0
+function statsHtml(key, tip, t, lang, level, fac) { // level: 1 to 3 for an emplacement with upgrades or a unit that collects XP, else 0
   const rows = [...tip.querySelectorAll('.ct-row')].filter((r) => !['chips', 'scrap'].includes(r.dataset.i)), big = rows.filter((r) => r.dataset.s && !(r.dataset.s === 'speed' && !r.querySelector('b').textContent)), rest = rows.filter((r) => !r.dataset.s);
-  const n = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), unit = WIKI_CARDS.includes(key), chips = unit ? unitChips(key, UNIT_FACTION[key], ALT_RES) : 0, scrap = unit ? unitScrap(key, UNIT_FACTION[key], ALT_RES) : 0, // units as in "Classic Alternativ"; emplacements cost the same in every mode
+  const n = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), unit = WIKI_CARDS.includes(key), chips = unit ? unitChips(key, homeOf(key, fac), ALT_RES) : 0, scrap = unit ? unitScrap(key, homeOf(key, fac), ALT_RES) : 0, // units as in "Classic Alternativ"; emplacements cost the same in every mode
      lab = (r) => r.querySelector('span').textContent, val = (r) => r.querySelector('b').textContent;
   const up = level > 1 && !unit ? fortPrice(key, level) : null;
-  return (level ? levelSwitch(level, lang, unitLevels(key)) : '') + `<div class="sg-pr">${key === 'bos' ? `<b>${t.boss}</b>` : up ? `<b>+${n(up.up)} $</b><span>${t.total} ${n(up.total)} $</span>` : `<b>${n(unit ? unitPrice(key, UNIT_FACTION[key], { ...ALT_RES, ul: { [key]: level || 1 } }) : priceIn(key, true))} $</b>`}${chips ? `<span title="${t.chips}">${statIcon('chips', 18)}${n(chips)}</span>` : ''}${scrap ? `<span>${statIcon('scrap', 18)}${n(scrap)} ${t.scrap}</span>` : ''}</div>${level > 1 && unit ? `<p class="lv-note">${levelNote(level, lang, key, UNIT_FACTION[key])}</p>` : ''}`
+  return (level ? levelSwitch(level, lang, unitLevels(key)) : '') + `<div class="sg-pr">${key === 'bos' ? `<b>${t.boss}</b>` : up ? `<b>+${n(up.up)} $</b><span>${t.total} ${n(up.total)} $</span>` : `<b>${n(unit ? unitPrice(key, homeOf(key, fac), { ...ALT_RES, ul: { [key]: level || 1 } }) : priceIn(key, true))} $</b>`}${chips ? `<span title="${t.chips}">${statIcon('chips', 18)}${n(chips)}</span>` : ''}${scrap ? `<span>${statIcon('scrap', 18)}${n(scrap)} ${t.scrap}</span>` : ''}</div>${level > 1 && unit ? `<p class="lv-note">${levelNote(level, lang, key, homeOf(key, fac))}</p>` : ''}`
     + big.map((r, i) => `<div class="sg-r">${statIcon(r.dataset.i, 26)}<span>${lab(r)}</span><b>${val(r)}</b><i style="--v:${(statRank(key, r.dataset.s, level || 1) * 100).toFixed(1)}%;--d:${i * 60}ms"></i></div>`).join('')
     + `<div class="sg-m">${rest.map((r) => `<div>${r.dataset.i ? statIcon(r.dataset.i, 17) : ''}<span>${lab(r)}</span><b>${val(r)}</b></div>`).join('')}</div><small>${t.best}</small>`;
 }
@@ -65,9 +65,9 @@ export function openStage(key, list, lang, color, done, fac = null, level = 1) {
       $('.sg-s').innerHTML = `${siteSwitch(k, fac, lv, lang)}${x.price ? `<div class="sg-pr"><b>${x.first ? '' : '+'}${n(x.price)} $</b></div>` : ''}<div class="sg-m">${x.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`; $('.sg-s').scrollTop = 0;
       if (!keep) { SHOW.resetView(k); Object.assign(view, { yaw: 1.05, pitch: 0.42 }); } SHOW.start(k); return;
     }
-    const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); const lv = FORT_KINDS.has(k) || unitLevels(k) ? SHOW.lv : 0; if (!tac) tmp.innerHTML = cardTip(k, lang, WIKI_CARDS.includes(k) ? ALT_RES : {}, WIKI_CARDS.includes(k) ? UNIT_FACTION[k] : fac && FORT_CARDS.includes(k) ? fac : undefined, false, lv || undefined);
+    const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); const lv = FORT_KINDS.has(k) || unitLevels(k) ? SHOW.lv : 0; if (!tac) tmp.innerHTML = cardTip(k, lang, WIKI_CARDS.includes(k) ? ALT_RES : {}, WIKI_CARDS.includes(k) ? homeOf(k, fac) : fac && FORT_CARDS.includes(k) ? fac : undefined, false, lv || undefined);
     $('h2').innerHTML = (unitLevels(k) && lv > 1 ? `<i class="lv-mark">${levelMark(lv)}</i> ` : '') + name; el.setAttribute('aria-label', name); $('small').textContent = tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : TIER[k] ? `${t.tier} ${ROMAN[TIER[k]]}` : ''; $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
-    $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang, lv); $('.sg-s').scrollTop = 0;
+    $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang, lv, fac); $('.sg-s').scrollTop = 0;
     if (!keep) SHOW.resetView(k); SHOW.start(k);
   };
   const step = (d) => { if (list.length > 1) show(list[(list.indexOf(key) + d + list.length) % list.length]); };

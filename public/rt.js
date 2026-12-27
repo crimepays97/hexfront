@@ -1,7 +1,7 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { koBonus, koStep } from "./ko.js";
-import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
+import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
 import { stratOk, tacAlt, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
@@ -195,7 +195,7 @@ export const fortUpCost = (u, alt) => {
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
-export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? fuelOf(u.t, b.factions?.[team]) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? oilCostOf(b.factions?.[team], b.alt)[b.oilLv[team]] ?? null : null);
 export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * facMods(b.factions?.[team]).chipMul * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %

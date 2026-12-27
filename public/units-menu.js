@@ -1,6 +1,6 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
-import { cardIn, WIKI_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, spotBase, byPrice, priceIn, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { cardIn, homeOf, WIKI_CARDS, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, spotBase, byPrice, priceIn, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { ALT_RES } from './squad.js';
 import { WALL_CARDS, isWall } from './wall.js';
 import { RT, workerPrice, oilSellOf } from './rt.js';
@@ -11,7 +11,7 @@ import { cardTip, cardStats, fortPrice, levelSwitch, buildTip, unitLevels, level
 import { FORT_KINDS } from './sim.js';
 import { statTag, initStatHint, statIcon } from './stat-icons.js';
 import { GUNSHIP, NUKE, UNITS, BOSS } from './sim.js';
-import { MONEY_UNITS, usdMark } from './hotbar.js';
+import { MONEY_UNITS, picOf, usdMark } from './hotbar.js';
 import { yardText } from './yard.js';
 import { stageable } from './unit-stage.js';
 import { isSite, siteSwitch, sitesOf, siteText, TOWN_SITES } from './site-info.js';
@@ -171,7 +171,7 @@ export function openUnits(lang, back) {
   const sitCard = (k) => { const x = sitText(k, l); return `<article class="um-c um-sit" data-k="${k}"><div class="um-pic"></div><div class="ct-name">${x.name}</div><div class="ct-desc">${x.what}</div>${x.rows.map(([a, b]) => row(a, b)).join('')}<div class="um-foot">${x.mark}</div></article>`; };
   const pageHtml = (p) => {
     if (p === 'cards') { const h = sitHead(l); return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${h.title}</h2><p class="um-tag">${h.sub}</p></div></div><div class="um-props">${h.facts.map((x) => `<span>${x}</span>`).join('')}</div>${SIT_GROUPS.map((g, i) => `<h3>${h.groups[i]}</h3><div class="um-g">${g.map(sitCard).join('')}</div>`).join('')}`; }
-    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}<div class="um-g">${byPrice([...WALL_CARDS, ...FORT_CARDS], true).filter((k) => !FORT_FACTION[k]).map((k) => card(k, FORT_KINDS.has(k) || k === 'camp' ? cfac : undefined)).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div><h3>${l === 'de' ? 'Häuser der Stadt' : 'Houses of the town'}</h3><div class="um-g">${TOWN_SITES.map((k) => siteCard(k)).join('')}</div>`;
+    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}${[false, true].map((gun) => `<div class="um-g">${byPrice([...WALL_CARDS, ...FORT_CARDS], true).filter((k) => !FORT_FACTION[k] && FORT_KINDS.has(k) === gun).map((k) => card(k, gun || k === 'camp' ? cfac : undefined)).join('')}</div>`).join('')}<h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div><h3>${l === 'de' ? 'Häuser der Stadt' : 'Houses of the town'}</h3><div class="um-g">${TOWN_SITES.map((k) => siteCard(k)).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${i ? '' : workerKc(p)}${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
@@ -193,7 +193,7 @@ export function openUnits(lang, back) {
     const k = c.dataset.k, lv = +(c.dataset.lv || 1);
     try {
       if (c.classList.contains('um-sit')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/sit/${k}.webp)`; return; }
-      if (c.classList.contains('um-k')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${k}${k === 'worker' ? '-' + c.dataset.fac : ''}${lv > 1 ? '-' + lv : ''}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
+      if (c.classList.contains('um-k')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${picOf(k, PAGES[cur])}${k === 'worker' ? '-' + c.dataset.fac : ''}${lv > 1 ? '-' + lv : ''}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
       if (isWall(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k)})`; return; } // sandbags and HESCO have no drawn picture yet: their model
       if (isSite(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k, c.dataset.fac || null, lv, [320, 300])})`; return; } // a building: its 3D model (Bene 27.12.2026)
       // fortification and strike cards: an action picture with the models of the faction of the page, on "for everyone" of the chosen one (Bene 23.12.2026)
@@ -214,7 +214,7 @@ export function openUnits(lang, back) {
     requestAnimationFrame(paint);
   };
   const showTip = (k) => {
-    tip.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l, ALT_RES, UNIT_FACTION[k.dataset.k], false, +k.dataset.lv || undefined); tip.hidden = false;
+    tip.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l, ALT_RES, homeOf(k.dataset.k, PAGES[cur]), false, +k.dataset.lv || undefined); tip.hidden = false;
     const r = k.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
     tip.style.top = (r.bottom + 8 + h > innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8) + 'px';
@@ -248,7 +248,7 @@ export function openUnits(lang, back) {
     if (pg === land) { for (const a of land.getAnimations?.() ?? []) a.cancel(); }
     if (!reduce && pg.animate && old) pg.animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
     if (i !== -1 && how === 'open' && first) { first = false; requestAnimationFrame(() => cascade(pg)); }
-    cur = i; tip.hidden = true;
+    cur = i; tip.hidden = true; el.classList.toggle('um-home', i === -1);
     const inPage = i !== -1;
     $('.um-back').hidden = !inPage; $('.um-tabs').hidden = !inPage;
     $('.um-prev').hidden = $('.um-next').hidden = !inPage;
@@ -310,6 +310,7 @@ export function openUnits(lang, back) {
   el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) showTip(k); });
   el.addEventListener('mouseleave', () => { tip.hidden = true; });
   stage.addEventListener('scroll', () => { tip.hidden = true; }, true);
+  el.classList.add('um-home'); // the overview: the slideshow of the menu stays behind it, blurred (menu-bar.css)
   document.body.appendChild(el);
   initStatHint();
   // the menu bar stays usable above the wiki: a click there closes the wiki (the wiki button only closes it)

@@ -60,8 +60,8 @@ export function costOf(side) {
 export function setUp(setup, seed = 1, swap = false) {
   const sides = swap ? [setup.sides[1], setup.sides[0]] : setup.sides, b = createRt(seed, { factions: sides.map((s) => s.fac), city: false, houses: false });
   b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
-  b.research = sides.map((s) => ({ ...s.res }));
-  const men = [];
+  b.research = sides.map((s) => ({ ...s.res, ...ALT_RES })); // damage of weapons and emplacements as in the new "Classic", like the prices
+  const men = []; let card = 0;
   for (const team of [0, 1]) {
     const side = sides[team], fwd = team === 0 ? 1 : -1, list = [];
     for (const [k, n] of Object.entries(side.units)) for (let i = 0; i < n; i++) list.push(k);
@@ -74,10 +74,10 @@ export function setUp(setup, seed = 1, swap = false) {
       let y = RT.h / 2 - q.w / 2; back += q.l / 2;
       for (const k of q.ks) {
         const m = look(k), x = RT.w / 2 - fwd * back; y += m.w / 2;
-        const offs = k === 'rek' ? (side.res.wehr ? REK.offWehr : REK.off) : [[0, 0]], cost = priceOf(k, side) / offs.length;
+        card++; const offs = k === 'rek' ? (side.res.wehr ? REK.offWehr : REK.off) : [[0, 0]], cost = priceOf(k, side) / offs.length;
         for (const [ox, oy] of offs) {
           const u = simUnit(b, { id: b.nid++, ...(WIKI_CARDS.includes(k) ? spawnOf(k) : { t: k }), team, x: x + fwd * ox + (b.rng() - 0.5) * 30, y: y + oy + (b.rng() - 0.5) * 30 }, b.rng() * 0.5); // a little disorder: otherwise two equal armies kill each other to the last man in the same instant
-          u.card = k; b.units.push(u); men.push({ u, side: swap ? 1 - team : team, k, cost, s: null });
+          u.card = k; b.units.push(u); men.push({ u, side: swap ? 1 - team : team, k, cost, card, s: null });
         }
         y += m.w / 2;
       }
@@ -85,6 +85,13 @@ export function setUp(setup, seed = 1, swap = false) {
     }
   }
   return { b, men, swap, over: null, t: 0, tac: sides.map((s) => ({ left: { ...s.tac }, used: {} })), seen: new Map(), cost: new Map(men.map((m) => [m.u.id, m.cost])) };
+}
+/** Takes one unit out of a fight, with the men it was ordered with (a squad is one card); the others stay where they are. Returns { side, k } of the card, or null. */
+export function takeOut(f, id) {
+  const m = f.men.find((q) => q.u.id === id); if (!m) return null;
+  const gone = new Set(f.men.filter((q) => q.card === m.card).map((q) => q.u.id));
+  f.men = f.men.filter((q) => !gone.has(q.u.id)); f.b.units = f.b.units.filter((u) => !gone.has(u.id));
+  return { side: m.side, k: m.k };
 }
 const near = (a, x, y) => Math.hypot(a.x - x, a.y - y);
 /** The gunship's gunner: fires each gun as soon as it is ready at the place where its shells hurt the most of `foes`. */

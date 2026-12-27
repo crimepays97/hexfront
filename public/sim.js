@@ -124,7 +124,7 @@ export const UNITS = {
   // Radar truck (special unit of AURORA): no weapon. Its radar (public/radar.js) reaches r; a beam sweeps round and whatever enemy it crosses shows up as a ping for the owner, fog or not (drawing only).
   rad: { fuel: 0.2, c: 180000, hp: 350, d: 0, r: 1400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, radar: 1, look: 720 },
   // Spawn truck (Bene 26.12.2026, only in the new "Classic", every faction but Nunca Voltar): no weapon. It follows the army and can be set up as a second spawn point (spawn-truck.js). r: the distance an enemy must keep.
-  spw: { fuel: 0.4, c: 500000, hp: 400, pz: 5, d: 0, r: 900, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, back: 500, look: 720 }, // back: how far behind the army it drives
+  spw: { fuel: 0.5, c: 500000, hp: 400, pz: 5, d: 0, r: 900, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, back: 500, look: 720 }, // back: how far behind the army it drives
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -162,9 +162,12 @@ export const UNITS = {
  *  The AI's choices: the Boss SUV (no card) counts as Tier II = 5; the mounted Guerillero is a soldier on a horse = 0; the Biker is Tier I = 0. */
 export const PANZERUNG = { nar: 5, tgr: 5, hmr: 5, tec: 5, med: 5, bsv: 5, kol: 10, zar: 10, btr: 10, pkr: 10, plz: 10, apc: 10, shm: 10, bab: 10, dar: 20, mini: 10, hal: 10, dhe: 10, vos: 10, dro: 10, vol: 20, lob: 20, mas: 20, bmb: 20 };
 for (const k in PANZERUNG) UNITS[k].pz = PANZERUNG[k];
-/** The armour value of a unit type (0 when it has none). */
+/** Oil per second only one faction burns with a shared unit: the spawn truck of Krasny Vektor 2, of Terra Magnum 0.5 (Bene 27.12.2026). */
+const FUEL_OF = { krasny: { spw: 2 } };
+export const fuelOf = (key, fac) => FUEL_OF[fac]?.[key] ?? UNITS[key]?.fuel ?? 0;
 /** Armour of a soldier by weapon (Bene 23.12.2026): the Sicario takes 1 point less per hit. */
 export const WEAPON_PZ = { sic: 1 };
+/** The armour value of a unit type (0 when it has none). */
 export const armorOf = (t) => UNITS[t]?.pz ?? WEAPON_PZ[t] ?? 0;
 /** Pax Mafiosa (Bene 24.12.2026, V672): every unit of its side has PAX_ARMOR more Panzerung. Emplacements and buildings are no units (the AI's choice). t: unit type or card key. */
 export const PAX_ARMOR = 5;
@@ -402,7 +405,7 @@ function fortStats(d, lv, set, memo) {
   return o;
 }
 /** Damage a shot only in the new Classic (`spot`, as above): the Guerillero, and the mounted one with the same gun (Bene 27.12.2026: 18; everywhere else 20). */
-export const GUN_ALT = { gue: 18, gur: 18 };
+export const GUN_ALT = { gue: 15, gur: 15 };
 const GUND = new WeakMap();
 function gunStats(d, dmg) {
   let o = GUND.get(d);

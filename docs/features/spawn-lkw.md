@@ -6,7 +6,7 @@ Stufe: neu (Probe). Nur im neuen Classic. Für live braucht es das Ja von Bene u
 Ein beweglicher Spawnpunkt, der den Laufweg verkürzt, ohne dass man mitten im Kampf spawnen kann.
 
 ## Werte
-Schlüssel `spw`, Tier II (3 Plätze), 100.000 $ im neuen Classic (Listenpreis 500.000), 50 Mikrochips nur bei Terra Magnum (Krasny Vektor: keine), 400 Leben, Tempo 80, keine Waffe, keine Stufen. Terra Magnum und Krasny Vektor; Nunca Voltar hat den großen Tunnelausgang, La Familia seit V708 das Rekrutierungshaus (`karte-rekrutierungshaus-708.md`). Regeln in `public/spawn-truck.js` (`SPW`).
+Schlüssel `spw`, Tier II (3 Plätze), 100.000 $ im neuen Classic (Listenpreis 500.000), 50 Mikrochips nur bei Terra Magnum (Krasny Vektor: keine), 400 Leben, Tempo 80, Öl 2/s bei Krasny Vektor und 0,5/s bei Terra Magnum (Bene 27.12.2026, `fuelOf` in `sim.js`), keine Waffe, keine Stufen. Terra Magnum und Krasny Vektor; Nunca Voltar hat den großen Tunnelausgang, La Familia seit V708 das Rekrutierungshaus (`karte-rekrutierungshaus-708.md`). Regeln in `public/spawn-truck.js` (`SPW`).
 
 - **Fahren:** folgt den ausgerückten eigenen Truppen von selbst, 500 hinter ihrer Mitte, höchstens bis kurz vor die Feldmitte (`supportStep` in `sim.js`). Boss, Leibwächter und Besatzungen zählen nicht.
 - **Aufbau:** Befehl `truck`, 8 s, Abbau 4 s. Er steht dabei fest. Nur auf der eigenen Hälfte und ohne kampffähigen Gegner im Umkreis von 900.

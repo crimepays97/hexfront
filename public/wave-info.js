@@ -29,7 +29,7 @@ export function waveState(b, p, t) {
 export function waveInfo(b, p, wave, lang) {
   const s = waveState(b, p, wave.t); if (!s) return null;
   const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v) => v.toLocaleString(l === 'de' ? 'de-DE' : 'en-US'), row = (ic, k, v, c = '') => `<div class="ct-row${c}"><span>${ic ? statIcon(ic) : ''}${k}</span><b>${v}</b></div>`;
-  const tile = (x) => `<div class="wi-u${x.live ? '' : ' wi-out'}" aria-label="${cardName(x.key, l)}"><i style="background-image:url(${sceneUrl(x.key)})"></i><b>${x.live}<s>/${x.all}</s></b><u><em style="width:${Math.round(x.hp * 100)}%;background:hsl(${Math.round(x.hp * 110)} 70% 46%)"></em></u></div>`;
+  const tile = (x) => `<div class="wi-u${x.live ? '' : ' wi-out'}" aria-label="${cardName(x.key, l)}"><i style="background-image:url(${sceneUrl(x.key, b.factions?.[p])})"></i><b>${x.live}<s>/${x.all}</s></b><u><em style="width:${Math.round(x.hp * 100)}%;background:hsl(${Math.round(x.hp * 110)} 70% 46%)"></em></u></div>`;
   return { card: 'wave' + wave.t, title: `${t.wave} ${wave.num}`, lang, sheet: `<div class="wi-g${s.cards.length > 4 ? ' wi-many' : ''}">${s.cards.map(tile).join('')}</div>` + row('hp', t.live, `${s.live} / ${s.all}`) + row('', t.lost, num(s.lost), s.lost ? ' wi-bad' : '') + (s.home ? row('', t.home, num(s.home), ' wi-good') : '') +
     row('kills', t.kills, num(s.kills)) + row('dmg', t.dmg, num(s.dmg)) + row('', t.strat, wave.mode === null ? t.mixed : wave.mode < 0 ? t.none : stratName(wave.mode, l)) };
 }
