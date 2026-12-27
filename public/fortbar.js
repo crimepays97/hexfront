@@ -1,6 +1,6 @@
 // fortbar.js - second menu next to the unit bar: emplacements (click card, then click own half). Same look as hotbar.js.
 // ctx = { L, lang, money, live, forts, maxForts, placing } ; hook data-card="KEY" on .hb-card (delegation on #fortbar).
-import { FORT_CARDS, fortCards, cardName, cardPrice, priceIn, fortOpen, needsJunta, tacOpen } from './rt-cards.js';
+import { FORT_CARDS, byPrice, fortCards, cardName, cardPrice, priceIn, fortOpen, needsJunta, tacOpen } from './rt-cards.js';
 import { isWall, WALL } from './wall.js';
 import { esc, num, priceK, sceneArt } from './hotbar.js';
 
@@ -12,14 +12,11 @@ const isFull = (c) => (Number(c.forts) || 0) >= (Number(c.maxForts) || 10);
 const perKind = (c) => Number(c.maxPerFort) || 4;
 const wallsOf = (c) => (c.kinds?.bag || 0) + (c.kinds?.hes || 0); // sandbags and HESCO have a limit of their own
 
-/** New Classic: from the cheapest to the dearest (Bene 27.12.2026); the same price keeps the order of the list. */
-const byPrice = (keys, alt) => (alt ? [...keys].sort((a, b) => priceIn(a, alt) - priceIn(b, alt)) : keys);
-
 export function fortbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
   const t = T[lang];
   const max = Number(ctx.maxForts) || 10, n = Number(ctx.forts) || 0, full = isFull(ctx), money = Number(ctx.money) || 0;
-  const cards = byPrice(fortCards(ctx.alt), ctx.alt).filter((k) => fortOpen(k, ctx.faction)).map((key) => {
+  const cards = (ctx.alt ? byPrice(fortCards(true), true) : FORT_CARDS).filter((k) => fortOpen(k, ctx.faction)).map((key) => {
     const price = priceIn(key, ctx.alt), sel = ctx.placing === key;
     const wall = isWall(key), most = wall ? WALL.max : perKind(ctx), have = wall ? wallsOf(ctx) : ctx.kinds?.[key] || 0, many = have >= most;
     const gate = needsJunta(key, ctx.faction, ctx.research), off = !ctx.live || gate || (full && !wall) || many || (money < price && !sel);

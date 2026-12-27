@@ -80,6 +80,8 @@ export function cardPrice(key) {
 /** New "Classic": the own price of emplacements (level 1) and tactical strikes; the atom bomb stays (Bene 26.12.2026); elsewhere the card price stays. */
 export const ALT_PRICE = { mg: 50_000, pak: 50_000, mor: 75_000, camp: 25_000, wire: 5_000, strike: 100_000, emp: 50_000, gunship: 500_000 };
 export const priceIn = (key, alt) => (alt ? ALT_PRICE[key] : undefined) ?? cardPrice(key);
+/** From the cheapest to the dearest, in the bar and in the wiki (Bene 27.12.2026); the same price keeps the order of the list. */
+export const byPrice = (keys, alt) => [...keys].sort((a, b) => priceIn(a, alt) - priceIn(b, alt));
 
 /** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
 export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, zar: 20, vol: 100, vos: 30, dro: 50, btr: 20, mas: 125, lob: 150, bmb: 150, dar: 200 };

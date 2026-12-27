@@ -121,6 +121,7 @@ const PATTERNS = [
   [/^rt\.FORT_UP_SHARE\.([23])$/, (n) => [`Stellung auf Stufe ${n} ausbauen (Anteil vom Kartenpreis)`, `upgrade emplacement to level ${n} (share of card price)`]],
   [/^rt\.FORT_UP_PRICE\.(mg|pak)$/, (k) => [`${k === 'mg' ? 'MG-Nest' : 'Panzerabwehr'} auf Stufe 2 ausbauen, Preis`, `upgrade ${k === 'mg' ? 'MG nest' : 'anti-tank gun'} to level 2, price`]],
   [/^sim\.FORT_STATS\.(mg|pak)\.([23])\.(d|r)$/, (k, n, f) => [`${k === 'mg' ? 'MG-Nest' : 'Panzerabwehr'} Stufe ${n}: ${f === 'd' ? 'Schaden pro Schuss' : 'Reichweite'}`, `${k === 'mg' ? 'MG nest' : 'anti-tank gun'} level ${n}: ${f === 'd' ? 'damage per shot' : 'range'}`]],
+  [/^sim\.GUN_ALT\.(gue|gur)$/, (k) => [`${k === 'gue' ? 'Guerillero' : 'Berittener Guerillero'}, neuer Classic: Schaden pro Schuss`, `${k === 'gue' ? 'guerrilla' : 'mounted guerrilla'}, new Classic: damage per shot`]],
   [/^sim\.FORT_STATS_ALT\.mor\.([23])\.d$/, (n) => [`Artillerie Stufe ${n}, neuer Classic: Schaden pro Schuss`, `artillery level ${n}, new Classic: damage per shot`]],
   [/^rt-cards\.TIER_PLACES\.([1-4])$/, stufe('Aufstellplätze je Einheit der Stufe', 'deployment points per unit of tier')],
   [/^sim\.FORT_LV\.([23])\.(hp|d|r|cd)$/, (n, f) => { const w = { hp: ['Leben', 'health'], d: ['Schaden', 'damage'], r: ['Reichweite', 'range'], cd: ['Schusspause', 'time between shots'] }[f]; return [`Befestigung Stufe ${n}: ${w[0]} (Faktor)`, `fortification level ${n}: ${w[1]} (factor)`]; }],

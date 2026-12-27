@@ -401,6 +401,14 @@ function fortStats(d, lv, set, memo) {
   if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd, ...set?.[lv] })); }
   return o;
 }
+/** Damage a shot only in the new Classic (`spot`, as above): the Guerillero, and the mounted one with the same gun (Bene 27.12.2026: 18; everywhere else 20). */
+export const GUN_ALT = { gue: 18, gur: 18 };
+const GUND = new WeakMap();
+function gunStats(d, dmg) {
+  let o = GUND.get(d);
+  if (!o) GUND.set(d, (o = { ...d, d: dmg }));
+  return o;
+}
 /** The recruits of Krasny Vektor carry the AK, but with their own range and rate of fire (Bene 17.12.2026). */
 const REKD = new WeakMap();
 function rekStats(d) {
@@ -436,6 +444,7 @@ function statsNow(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
   if (u.card === "rek") d = rekStats(d);
+  if (GUN_ALT[u.w] && b.research?.[own(u)]?.spot) d = gunStats(d, GUN_ALT[u.w]);
   if (u.lv > 1 && FORT_KINDS.has(u.t)) {
     const alt = b.research?.[own(u)]?.spot && FORT_STATS_ALT[u.t];
     d = fortStats(d, u.lv, alt || FORT_STATS[u.t], alt ? FORTY_ALT : FORTY);
@@ -475,7 +484,7 @@ const RSTAT = {
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 /** For tools/wertquellen.mjs: the tables that change a unit's numbers (research, fortification level). */
-export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS, FORT_STATS_ALT });
+export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS, FORT_STATS_ALT, GUN_ALT });
 const PI = Math.PI;
 const TAU = 2 * PI;
 
