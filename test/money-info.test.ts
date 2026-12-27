@@ -14,7 +14,7 @@ describe("money and oil in the info window (Bene 27.12.2026)", () => {
     b.research = b.research.map((r, i) => (i ? r : { ...r, stim: true, schmier: true, gazprom: true, konto: true, opec: true }));
     if (f === "cartel") { b.meth[0] = true; b.methLv[0] = 2; }
     expect(sum(incomeParts(b, 0))).toBeCloseTo(rate(b, 0) - gnssPrice(b, 0), 6);
-    const o = oilParts(b, 0); expect(o.made).toBe(oilRate(b, 0)); expect(sum(o.by)).toBeCloseTo(oilDemand(b, 0), 6);
+    const o = oilParts(b, 0); expect(o.made + o.post).toBeCloseTo(oilRate(b, 0), 6); expect(sum(o.by)).toBeCloseTo(oilDemand(b, 0), 6);
     for (const l of ["de", "en"]) for (const w of [moneyInfo, oilInfo]) expect(w(b, 0, l).sheet).not.toMatch(/undefined|NaN/);
     expect(moneyInfo(b, 0, "de").sheet).not.toMatch(/Öl |Förderung/); expect(oilInfo(b, 0, "de").sheet).toContain("Stufe 3 / "); expect(oilInfo(b, 0, "de").sheet).not.toMatch(/\$/);
   });

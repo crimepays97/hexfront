@@ -79,8 +79,10 @@ add('work', null, [['parking', 'Parkplatz', 'Car park', 300, 300, { with: [...ca
 add('public', 'low', [['market', 'Marktplatz', 'Market square', 500, 400, { hp: 600, boxes: [[-145, -130, 176, 60], [145, -130, 176, 60], [-145, 130, 176, 60], [145, 130, 176, 60], [0, 0, 56, 56]] }]], { snap: true });
 add('public', 'wall', [
   ['fuelStation', 'Tankstelle', 'Filling station', 300, 200, { boxes: [[-97, 30, 30, 78], [0, 30, 30, 78], [94, -39, 98, 102]] }],
+  ['radioMast', 'Funkmast', 'Radio mast', 100, 100, { boxes: [[0, 0, 70, 70]] }],
   ['cityGate', 'Stadttor', 'City gate', 300, 100, { boxes: [[-108, 0, 84, 76], [108, 0, 84, 76]] }], ['cityWall', 'Stadtmauer', 'City wall', 300, 100, { boxes: [[0, 0, 300, 56]] }], ['wallTower', 'Mauerturm', 'Wall tower', 100, 100],
 ], { snap: true });
+add('plant', null, [['cropField', 'Acker', 'Field', 400, 300]], { snap: true });
 add('plaza', null, [['starMosaic', 'Sternmosaik', 'Star mosaic', 300, 300], ['pergola', 'Pergola', 'Pergola', 200, 100], ['sunSail', 'Sonnensegel', 'Sun sail', 200, 200]], { snap: true });
 add('plaza', 'low', [
   ['bigFountain', 'Großer Brunnen', 'Large fountain', 200, 200, { hp: 900 }], ['pool', 'Wasserbecken', 'Pool', 300, 100, { hp: 700 }], ['obelisk', 'Obelisk', 'Obelisk', 100, 100, { hp: 700 }], ['statue', 'Denkmal', 'Monument', 100, 100, { hp: 700 }],

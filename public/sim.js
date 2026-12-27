@@ -14,6 +14,7 @@ import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { estateGoal, laneSide, own } from "./estate.js";
 import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, houseGoal } from "./houses.js";
 import { dropGoal } from "./probe.js";
+import { POST, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
 import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
 import { opGoal, opFoe } from "./op-path.js";
@@ -981,7 +982,7 @@ function steer(b, u, vx, vy, goal) {
     if (f.wire && heavyVeh(u)) continue; // heavy vehicles drive straight over a barricade
     // a vehicle that drives ahead about as fast as this unit is no obstacle
     if (vehicle(f) && !f.empty && ((f.vx || 0) * vx + (f.vy || 0) * vy) / sp > 0.6 * sp) continue;
-    const dx = f.x - u.x, dy = f.y - u.y, c = hbOf(u) + hbOf(f) + SPACING + 14 + (big ? 45 : 0); // a machine gives an emplacement a wider berth and starts bending away earlier (it turns in a wide arc)
+    const dx = f.x - u.x, dy = f.y - u.y, c = hbOf(u) + (f.hb ?? hbOf(f)) + SPACING + 14 + (big ? 45 : 0); // a machine gives an emplacement a wider berth and starts bending away earlier (it turns in a wide arc)
     const along = (dx * vx + dy * vy) / sp;
     if (along < -c * 0.3 || along > c + 160 + (big ? sp * 1.6 : 0)) continue;
     const side = dx * nx + dy * ny; // > 0: it lies left of the way
@@ -1386,7 +1387,7 @@ function hideInFog(b) {
   const eyes = [0, 1].map((t) => (b.gnss?.[t] || b.gnss?.[t + 2] /* the partner's licence shows both the enemy */ ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
   // every eye: [unit x, unit y, squared radius, centre x, centre y]; a head turned to the side adds a forward eye (the line of sight starts at the unit)
-  const sight = eyes.map((l) => l && l.flatMap((u) => { const cap = sitSight(b, u.team), r = 0.8 * revealRadius(u, b.city, cap), g = gazeEye(u, b.city, cap), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, out = [[u.x, u.y, r * r, u.x, u.y, ez, own]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own]); if (HELIS.has(u.t)) out.push([u.x, u.y, Math.min(cap, HELI_SIGHT.r) ** 2, u.x, u.y, HELI_SIGHT.eye, null]); return out; })); // beyond 0.8 r the fog is more than half as thick
+  const sight = eyes.map((l, t) => l && l.flatMap((u) => { const cap = sitSight(b, u.team), r = 0.8 * revealRadius(u, b.city, cap), g = gazeEye(u, b.city, cap), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, out = [[u.x, u.y, r * r, u.x, u.y, ez, own]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own]); if (HELIS.has(u.t)) out.push([u.x, u.y, Math.min(cap, HELI_SIGHT.r) ** 2, u.x, u.y, HELI_SIGHT.eye, null]); return out; }).concat(postEyes(b, t, sitSight(b, t)).map((q) => [q.x, q.y, q.r * q.r, q.x, q.y, POST.eye, null]))); // beyond 0.8 r the fog is more than half as thick
   for (const e of b.units) {
     const list = sight[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1) + reach;
     e.hid = !!list && into > 80 && !list.some((s) => (s[3] - e.x) * (s[3] - e.x) + (s[4] - e.y) * (s[4] - e.y) <= s[2] && !(b.city?.length && !UNITS[e.t].shelter /* the hideout sits on the roof of its house: the house does not hide it (Bene 19.12.2026) */ && (s[5] ? cityBlockedHigh(b.city, s[0], s[1], s[5], e.x, e.y, e.rz || 0, s[6]) : cityBlocked(b.city, s[0], s[1], e.x, e.y))));
@@ -1408,7 +1409,7 @@ export function stepBattle(b, ev) {
   AIRS = b.rt ? b.units.filter((o) => !o.dead && !o.home && o.hp > 0 && UNITS[o.t].air && !o.away) : []; // the aircraft in the air this tick (for `airAvoid`)
   if (GRID.on && b.rt) buildFoes(b);
   deco = b.rt ? decoFor(b) : null;
-  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (!UNITS[f.t].tunnel && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f)))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])) : []; // a barricade is a row of posts for the steering
+  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (!UNITS[f.t].tunnel && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f)))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])).concat(postBlocks(b)) : []; // a barricade is a row of posts for the steering
   walls = b.units.some((u) => u.cov !== undefined) ? wallIndex(b.units) : null;
   if (b.rt) hideInFog(b);
   if (b.rt) { campPlan(b); garrisonPlan(b); }
@@ -1464,7 +1465,7 @@ export function stepBattle(b, ev) {
     if (e && u.esc !== undefined && len(e.x - u.x, e.y - u.y) > d.r && !(u.ht !== undefined && b.tick - u.ht < 180)) e = null; // a guard only defends: he shoots what is in range, and goes after an enemy farther away only when he is under fire himself (Bene 19.12.2026)
     const sq = b.op !== undefined && u.sq !== undefined; // the mode Operation (op.js): the unit belongs to a squad, op-path.js says where it goes and whom it follows
     if (sq && e) e = opFoe(b, u, e, d.r, d.support, d.air);
-    const rush = tacRush(b, u) * (jam ? EMP.slow : 1), fast = d.bomber ? d.s : d.s + MARCH_ADD * rush; // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
+    const rush = tacRush(b, u) * (jam ? EMP.slow : 1), fast = d.bomber ? d.s : (d.s + MARCH_ADD * rush) * roadPace(b, u); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * rush; // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
@@ -1503,7 +1504,7 @@ export function stepBattle(b, ev) {
       if (b.rt && !d.bld && !stuck) {
         const inR = tm === 2 && e && len(e.x - u.x, e.y - u.y) <= d.r, fs = inR ? d.s : fast, tf = inR ? d.s : townFast; // attack: with an enemy in range only the base speed, no marching bonus
         const sk = u.hk !== undefined ? b.units.find((o) => o.id === u.hk && !o.dead && o.hp > 0) : null; if (u.hk !== undefined && !sk) delete u.hk; /* the hideout of the Cartel boss: go there until it is in range, then the normal fight takes it */
-        const hg = (sq ? opGoal(b, u, townClass(u.t, u, b), d.air) : null) ?? tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? dropGoal(b, u) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = (sq ? opGoal(b, u, townClass(u.t, u, b), d.air) : null) ?? tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? dropGoal(b, u) ?? houseGoal(b, u) ?? postGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = sq ? null : cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
@@ -1519,7 +1520,7 @@ export function stepBattle(b, ev) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" && tm !== 2 && !way.open ? cityPace(b, u) : CITY_PACE, sp = way.open ? (u.t === "tec" ? u.v : fs) : tf * pace;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
           if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
-        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fs), 0), null), dt);
+        } else { const go = roadDir(b, u) ?? [u.team === 0 ? 1 : -1, 0], sp = u.t === "tec" ? u.v : fs; u.a = roll(u, ...steer(b, u, ...detour(b, u, go[0] * sp, go[1] * sp), null), dt); }
       }
       continue;
     }

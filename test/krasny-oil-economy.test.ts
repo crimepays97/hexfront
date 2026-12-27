@@ -59,7 +59,7 @@ describe("Krasny Vektor in the new Classic (Bene 26.12.2026)", () => {
     b.workers[0] = 10; expect(rate(b, 0)).toBe(500);
   });
   it("oil tower 45 and 60 oil/s on level 6 and 7; the lower levels, the other factions and the other modes stay", () => {
-    const out = (b: any) => [1, 2, 3, 4, 5, 6, 7].map((lv) => { b.oilLv = [lv, 0]; return oilRate(b, 0); });
+    const out = (b: any) => [1, 2, 3, 4, 5, 6, 7].map((lv) => { b.posts = null; b.oilLv = [lv, 0]; /* the tower alone, without the filling station (outpost.js) */ return oilRate(b, 0); });
     expect(out(alt(true))).toEqual([2, 5, 10, 18, 30, 45, 60]);
     for (const b of [alt(false), alt(true, "aegis")]) expect(out(b)).toEqual([2, 5, 10, 18, 30, 50, 80]);
   });

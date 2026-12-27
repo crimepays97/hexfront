@@ -9,6 +9,8 @@ import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, 
 import { makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
 import { CLASSIC_V2 } from "./maps/classic-v2.js";
+import { withFront } from "./maps/classic-front.js";
+import { makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDry, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
@@ -141,7 +143,7 @@ export const oilMul = (b, team) => {
 export const oilRatesOf = (faction, alt) => (alt ? RT.altOilRate[faction] : undefined) ?? RT.oilRate;
 export const oilCostOf = (faction, alt) => (alt ? RT.altOilCost[faction] : undefined) ?? RT.oilCost;
 export const oilSellOf = (faction, alt) => (alt ? RT.altOilSell[faction] : undefined) ?? facMods(faction).oilSell;
-export const oilRate = (b, team) => sitOil(b, team, (p) => oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]] * oilMul(b, p)); // sitOil: the situation card "Pipeline-Klau"
+export const oilRate = (b, team) => sitOil(b, team, (p) => oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]] * oilMul(b, p) + postOil(b, p & 1)); // sitOil: the situation card "Pipeline-Klau"
 /** Money for one oil sold by this team (Krasny Vektor: 20 times, in the new "Classic" 10 times). */
 export const oilPriceOf = (b, team) => RT.oilPrice * ((b.alt ? RT.altOilSell[b.factions?.[team]] : undefined) ?? b.fac?.[team]?.oilSell ?? 1);
 export const workerPay = (b, team) => (b.alt ? RT.altWorkerPay[b.factions?.[team]] : undefined) ?? RT.workerPay;
@@ -241,6 +243,9 @@ function foldStat(b, u) {
   c.kills += s.kills;
 }
 
+let ground = null;
+/** The town of the new "Classic" with the ground in front of it (maps/classic-front.js). The paths are searched in the town only, as before: the posts are walked round (outpost.js postBlocks). */
+function classicTown() { const city = mapCity(ground ??= withFront(CLASSIC_V2)); city.$nav = { ...city.$town }; return city; }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
 /** How far from the own end the nests stand: the same share of the way on a longer field. */
@@ -254,7 +259,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
   const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v2.js), not on a town that is generated
-  b.city = (opts.city ?? RT.city) ? (drawn ? mapCity(CLASSIC_V2) : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
+  b.city = (opts.city ?? RT.city) ? (drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
   b.ch = fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
@@ -268,7 +273,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
-  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; }
+  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; b.posts = makePosts(b.w); }
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
@@ -936,7 +941,8 @@ function beamAway(b, ev, u) {
 function putCard(b, team, key, x, y, ev, sum, wv) {
   const fwd = sideOf(team) === 0 ? 1 : -1;
   for (const [ox, oy] of key === "rek" ? (b.research[team].wehr ? REK.offWehr : REK.off) : [[0, 0]]) { // wehr (Wehrpflicht-Dekret): three men on a card instead of two // the squad of Krasny Vektor: two men round the place of one
-    const u = simUnit(b, { id: b.nid++, ...spawnOf(key), ...mark(b, team), x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
+    const at = b.alt && (ox || oy) ? cityFreeNear(b, 0, x + fwd * ox, y + oy) : { x: x + fwd * ox, y: y + oy }; // the men beside the place: not inside a house either
+    const u = simUnit(b, { id: b.nid++, ...spawnOf(key), ...mark(b, team), ...at }, b.rng() * 0.5);
     u.born = b.tick;
     if (wv !== undefined) { u.wv = wv; sum.u[key] = (sum.u[key] ?? 0) + 1; }
     u.card = key;
@@ -1247,6 +1253,7 @@ export function rtStep(b, ev = []) {
   if (bossCarStep(b, ev)) b.units = b.units.filter((u) => !u.gone || (beamAway(b, ev, u), false)); // the boss and his guards get out of the SUV at their house; the empty car stays until he dies
   houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
   plazaStep(b, ev); // Classic Alternativ: the big square and the two bonus houses
+  postStep(b, ev); // the filling stations and radio masts in front of the town
   dropStep(b, ev, (team, key) => giveLoot(b, team, key, ev)); // the supply crate (only in Classic)
   if (b.tick % 6 === 0) guardsGo(b, ev);
   houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)

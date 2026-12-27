@@ -1,0 +1,70 @@
+// outpost.js - the ground between base and town in the new "Classic" (Bene 27.12.2026, docs/features/aussenposten-713.md): on each side a filling station (oil) and a radio mast
+// (uncovers enemies round it), and two roads. Pure rules. The picture: maps/classic-front.js (the things themselves) and outpost-look.js (flag and ring).
+// A side starts with its own two posts. Whoever stands alone at a post takes it, more units faster (the times: POST), and has its bonus until it is taken back. No points.
+import { DT, UNITS } from "./sim.js";
+import { taker } from "./houses.js";
+import { FRONT, frontPosts } from "./maps/classic-front.js";
+
+export const POST = {
+  r: 260, // how far round its middle a unit stands "at" the post
+  secs: 20, fast: 5, // one unit alone takes it in 20 s, n units in 20 / n, never faster than 5 s (chosen by the AI)
+  reach: 800, // a unit without another goal walks to a post this near that is not its side's (chosen by the AI)
+  oil: 2, // filling station: oil per second, as much as an oil derrick of level 1 (chosen by the AI)
+  sight: 1800, // radio mast: enemies this near are uncovered, houses hide nothing from it (chosen by the AI)
+  eye: 1e6, // the height of that eye: over every house
+};
+export const ROAD = {
+  fast: 1.25, // marching on it is 25 % faster (Bene 27.12.2026)
+  half: 110, // half its width for the rules
+  pull: 700, // a unit without a goal takes the road when its middle is this near (chosen by the AI: who is sent through the middle or along the edge keeps his line)
+  lane: 70, // how far from the middle of the road the units spread
+};
+
+/** The posts of a match: [{ kind, home (side), x, y, own, take, p, both }]. take: who is taking it (-1 nobody), p: how far (0..1), both: units of both sides there. */
+export const makePosts = (w) => frontPosts(w).map((q) => ({ ...q, own: q.home, take: -1, p: 0, both: false }));
+
+/** One tick of the posts, called after plazaStep. */
+export function postStep(b, ev) {
+  if (!b.posts || b.tick % 6 !== 0) return;
+  const n = b.posts.map(() => [0, 0]);
+  for (const u of b.units) if (taker(u)) b.posts.forEach((z, i) => { if ((u.x - z.x) ** 2 + (u.y - z.y) ** 2 <= POST.r * POST.r) n[i][u.team]++; });
+  b.posts.forEach((z, i) => {
+    z.both = n[i][0] > 0 && n[i][1] > 0;
+    const side = n[i][0] > 0 ? 0 : n[i][1] > 0 ? 1 : -1;
+    if (z.both || side < 0) return; // nothing moves
+    if (side === z.own) { z.take = -1; z.p = 0; return; } // the holder is back: what the other side had begun is lost
+    if (z.take !== side) { z.take = side; z.p = 0; }
+    z.p += (6 * DT) / Math.max(POST.fast, POST.secs / n[i][side]);
+    if (z.p >= 1 - 1e-9) { z.own = side; z.take = -1; z.p = 0; ev.push({ k: "post", team: side, kind: z.kind, x: z.x, y: z.y }); }
+  });
+}
+const held = (b, side, kind) => (b.posts ? b.posts.filter((z) => z.own === side && z.kind === kind) : []);
+/** Oil per second from the filling stations a side holds. */
+export const postOil = (b, side) => (b.posts ? held(b, side, "fuel").length * POST.oil : 0);
+/** The eyes of the radio masts a side holds: [{ x, y, r }]. cap: the situation card "Funkstille". */
+export const postEyes = (b, side, cap = Infinity) => held(b, side, "mast").map((z) => ({ x: z.x, y: z.y, r: Math.min(cap, POST.sight) }));
+
+/** Where a unit with nothing else to do goes: a near post that is not its side's; at the post it stays until it is taken. */
+export function postGoal(b, u) {
+  if (!b.posts || !taker(u)) return null;
+  let best = null, bd = POST.reach;
+  for (const z of b.posts) { if (z.own === u.team) continue; const d = Math.sqrt((u.x - z.x) ** 2 + (u.y - z.y) ** 2); if (d < bd) { bd = d; best = z; } }
+  if (!best) return null;
+  const s = POST.r * 0.62; // eight places round the middle: the things of the post stand there
+  return { x: best.x + s * SPOT[u.id % 8][0], y: best.y + s * SPOT[u.id % 8][1], hold: bd <= POST.r * 0.8 };
+}
+const SPOT = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
+
+/** What units walk round at the posts, for sim.js steer: circles like the emplacements. */
+export const postBlocks = (b) => (b.posts ? (b.posts.$walls ??= b.posts.flatMap((z) => z.boxes.map(([x, y, hb]) => ({ x: z.x + x, y: z.y + y, t: "wire", id: -1, hb })))) : []);
+const between = (b, x) => { const t = b.city.$town; return !t ? -1 : x < t.x0 ? 0 : x > t.x1 ? 1 : -1; };
+/** Factor on the marching speed: on a road outside the town. */
+export const roadPace = (b, u) => (b.posts && !UNITS[u.t].air && between(b, u.x) >= 0 && FRONT.roads.some((y) => Math.abs(u.y - y) <= ROAD.half) ? ROAD.fast : 1);
+/** The direction [x, y] (length 1) of a unit that marches across the open ground without a goal: along the nearest road when one is near, else null (straight on). */
+export function roadDir(b, u) {
+  if (!b.posts || UNITS[u.t].air || between(b, u.x) < 0) return null;
+  let y = null; for (const q of FRONT.roads) if (Math.abs(q - u.y) <= ROAD.pull && (y === null || Math.abs(q - u.y) < Math.abs(y - u.y))) y = q;
+  if (y === null) return null;
+  const lane = y + (((u.id * 37) % 21) / 10 - 1) * ROAD.lane, dy = lane - u.y, dx = 260, l = Math.sqrt(dx * dx + dy * dy);
+  return [((u.team === 0 ? 1 : -1) * dx) / l, dy / l];
+}

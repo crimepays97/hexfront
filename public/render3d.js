@@ -34,6 +34,7 @@ import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, 
 import { quickMatrices } from './quick-matrices.js';
 import { buildCity, paintTown } from './city3d.js';
 import { createMapScene } from './map-view3d.js';
+import { createPostLook } from './outpost-look.js';
 import { recruitLook } from './recruit-house.js';
 import { MAP, roofLift, wallTop } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
 import { TERRA_LOOK, mkbgTerra, paintGroundTerra, paintTownTerra, buildTerra } from './world-terra.js';
@@ -580,6 +581,8 @@ export function createRenderer(cv) {
     }
     PLZ.material.color.set(z.both ? '#ffd21f' : z.own < 0 ? '#ffffff' : z.own === me ? '#35d457' : '#ff4a35');
   }
+
+  const syncPosts = createPostLook(ZG); // the filling stations and radio masts in front of the town
 
   // tank tracks: two dark strips per step that fade into the sand within about 25 s (one instanced mesh)
   const TRK = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 700);
@@ -1531,7 +1534,7 @@ export function createRenderer(cv) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       if (roomSt?.scene) roomSt.scene.frame({ ...st, running: roomSt.running }, now);
-      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME, st.nukes); syncPlaza(st.plaza, st.ME); syncTracks(st.TR || [], now); stepLights(now);
+      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME, st.nukes); syncPlaza(st.plaza, st.ME); syncPosts(roomSt ? null : st.posts ?? null, st.ME === 1 ? [current.enemy, current.own] : [current.own, current.enemy], now); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR, st.ctick || 0); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); deaths.step(st.ctick || 0, PT, st.cue); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);

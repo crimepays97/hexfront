@@ -74,6 +74,7 @@ export function drawMinimap(ctx) {
     if (o >= 0) { g.globalAlpha = .22; g.fillStyle = g.strokeStyle; g.fillRect(x, y, w, hh); g.globalAlpha = 1; }
     g.strokeRect(x + .5, y + .5, w, hh);
   }
+  for (const z of b.posts ?? []) { const x = sx(z.x), y = sy(z.y); g.fillStyle = z.own === me ? ctx.own : ctx.foe; g.fillRect(x - 3, y - 3, 6, 6); g.strokeStyle = z.both ? '#ffd21f' : '#17120a'; g.lineWidth = 1; g.strokeRect(x - 3.5, y - 3.5, 7, 7); } // filling stations and radio masts
   // fog: the dimmed half with soft holes, drawn on a coarse grid
   if (ctx.fogAt) {
     const cw = 28, ch = 13, cx = (FW / cw), cy = (FH / ch);

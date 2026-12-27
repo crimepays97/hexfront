@@ -2,6 +2,26 @@
   "updated": "2026-12-27T05:11:32Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "aussenposten-713",
+      "status": "test",
+      "stufe": "neu",
+      "version": 713,
+      "created": "2026-12-27T17:21:58Z",
+      "updated": "2026-12-27T17:21:58Z",
+      "theme": "Classic",
+      "icon": "⛽",
+      "title": "Außenposten und Straße",
+      "what": "Vor der Stadt stehen auf jeder Seite eine Tankstelle (2 Öl/s) und ein Funkmast (deckt Gegner auf). Der Gegner kann sie einnehmen. Zwei Straßen führen zur Stadt, darauf sind Einheiten 25 % schneller.",
+      "try": "Classic gegen den Bot starten, Einheiten auf der Straße laufen lassen und mit einer Gruppe die Tankstelle des Gegners einnehmen.",
+      "why": "Bene, 27.12.2026: Die Fläche zwischen Stadt und Basis war leer und hatte keinen Nutzen.",
+      "details": [
+        "Einnehmen: allein dort stehen, 20 s mit einer Einheit, 5 s mit fünf oder mehr. Es gibt keine Siegpunkte dafür.",
+        "Einheiten ohne Ziel nehmen einen verlorenen Posten in ihrer Nähe zurück und folgen der nächsten Straße.",
+        "Von der KI gewählt: 2 Öl/s, Sichtweite 1.800, Einnahmezeiten, Orte, zwei Straßen je Seite, Aussehen, Abzeichen und Warnungen.",
+        "Nebenbei: Der zweite Mann eines Rekruten-Trupps erscheint am Spawn-LKW nicht mehr in einem Haus."
+      ]
+    },
   {"id":"karte-rekrutierungshaus-708","status":"test","stufe":"neu","version":708,"created":"2026-12-27T05:11:32Z","updated":"2026-12-27T05:11:32Z","theme":"Fraktionen","icon":"🏚️","title":"Rekrutierungshaus für La Familia","what":"Im neuen Classic baut La Familia ein erobertes Haus für 500.000 $ zum Spawnpunkt um. 2.000 Leben, der Gegner greift es an, beliebig oft baubar. Der Spawn-LKW entfällt für La Familia.","try":"Als La Familia ein Haus einnehmen, anklicken und „Rekrutierungshaus“ kaufen.","why":"Wunsch von Bene, 27.12.2026.","details":["Von der KI gewählt: 5 s Umbau, eins zur selben Zeit, nicht einnehmbar solange es steht, auch Fahrzeuge kommen dort heraus, das Aussehen."]},
   {"id":"editor-reichweite-712","status":"test","stufe":"klein","version":712,"created":"2026-12-27T13:49:36Z","updated":"2026-12-27T13:49:36Z","theme":"Map-Editor","icon":"⭕","title":"Map-Editor: Reichweitenkreis","what":"Der Kreis zeigt die Reichweite der Einheit am Mauszeiger, der zuletzt gesetzten und der angeklickten Einheit.","try":"Im Map-Editor eine Artillerie platzieren, dann mit „Auswählen“ eine Einheit anklicken.","why":"Wunsch von Bene, 27.12.2026.","details":["Forschungen der Seite zählen mit; die Mindestreichweite ist rot.","Während eines Testkampfs gibt es keinen Kreis."]},
   {"id":"grundwert-klammer-712","status":"test","stufe":"klein","version":712,"created":"2026-12-27T13:44:31Z","updated":"2026-12-27T13:44:31Z","theme":"Oberfläche","icon":"🔢","title":"Kein veralteter Grundwert in Klammern","what":"Beim Guerillero stand „15 (20)“: die 20 kam aus Endless Spawn. In Klammern steht jetzt nur noch der Wert vor Forschung oder Bonus im selben Modus.","try":"Im Duell-Simulator über den Guerillero fahren.","why":"Frage von Bene, 27.12.2026.","details":["Gilt für alle Karten mit eigenen Werten im neuen Classic, auch im Wiki."]},

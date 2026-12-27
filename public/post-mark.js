@@ -1,0 +1,67 @@
+// post-mark.js - the filling stations and radio masts in front of the town (outpost.js, Bene 27.12.2026): a small badge over each, in the colour of the side that holds it, with a ring that
+// fills while somebody takes it; the texts of the info window and of the warnings. Only a display.
+import { POST } from './outpost.js';
+
+const ICON = {
+  fuel: '<path d="M4 3h9v8h2a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-3-3 1.4-1.4L21 8.2V17a3 3 0 0 1-6 0v-4h-2v6h1v2H3v-2h1zm2 2v4h5V5z"/>',
+  mast: '<path d="M11 9.7a2 2 0 1 1 2 0L16.5 21h-2.1l-.9-3h-3l-.9 3H7.5zm.1 6.3h1.8L12 13zM7.800 3.800l1.400 1.400a4 4 0 0 0 0 5.600L7.800 12.200a6 6 0 0 1 0-8.400zm8.400 0a6 6 0 0 1 0 8.400l-1.400-1.400a4 4 0 0 0 0-5.600zM5 1l1.400 1.400a8 8 0 0 0 0 11.200L5 15A10 10 0 0 1 5 1zm14 0a10 10 0 0 1 0 14l-1.400-1.400a8 8 0 0 0 0-11.200z"/>',
+};
+export const postIcon = (kind) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[kind]}</svg>`;
+const T = {
+  de: {
+    fuel: ['Tankstelle', 'Wird eingenommen: Tankstelle', 'Tankstelle verloren', 'Tankstelle eingenommen'], mast: ['Funkmast', 'Wird eingenommen: Funkmast', 'Funkmast verloren', 'Funkmast eingenommen'],
+    mine: 'Gehört dir', foe: 'Gehört dem Gegner', oil: ['Dein Öl', 'Öl des Gegners'], sight: 'Deckt auf im Umkreis', see: ['Du siehst Gegner in seiner Nähe, auch hinter Häusern.', 'Der Gegner sieht deine Einheiten in seiner Nähe, auch hinter Häusern.'],
+    pump: ['Die Tankstelle liefert dir Öl, solange du sie hältst.', 'Die Tankstelle liefert dem Gegner Öl.'], how: ['Steht der Gegner allein dort, verlierst du sie an ihn.', 'Stell dich allein dorthin, dann gehört sie dir. Mit mehr Einheiten geht es schneller.'], howM: ['Steht der Gegner allein dort, verlierst du ihn.', 'Stell dich allein dorthin, dann gehört er dir. Mit mehr Einheiten geht es schneller.'],
+    take: 'Einnehmen mit einer Einheit', taking: ['Du nimmst ein', 'Der Gegner nimmt ein'], both: 'Umkämpft', back: 'Hol sie dir zurück.', backM: 'Hol ihn dir zurück.', s: 'Öl/s',
+  },
+  en: {
+    fuel: ['Filling station', 'Being taken: filling station', 'Filling station lost', 'Filling station taken'], mast: ['Radio mast', 'Being taken: radio mast', 'Radio mast lost', 'Radio mast taken'],
+    mine: 'Yours', foe: "The enemy's", oil: ['Your oil', "The enemy's oil"], sight: 'Uncovers within', see: ['You see enemies near it, behind houses too.', 'The enemy sees your units near it, behind houses too.'],
+    pump: ['The filling station gives you oil as long as you hold it.', 'The filling station gives the enemy oil.'], how: ['If the enemy stands there alone, you lose it.', 'Stand there alone and it is yours. More units take it faster.'], howM: ['If the enemy stands there alone, you lose it.', 'Stand there alone and it is yours. More units take it faster.'],
+    take: 'Taking it with one unit', taking: ['You are taking it', 'The enemy is taking it'], both: 'Contested', back: 'Take it back.', backM: 'Take it back.', s: 'oil/s',
+  },
+};
+const words = (lang) => T[lang === 'de' ? 'de' : 'en'];
+export const postName = (kind, lang) => words(lang)[kind][0];
+
+/** What a badge shows. Pure, for the tests. */
+export const badgeOf = (z) => ({ owner: z.own, take: !z.both && z.take >= 0 && z.p > 0 ? { side: z.take, part: Math.min(1, z.p) } : null, both: z.both });
+
+/** The sheet of the info window (unit-stats.js) for post z, told from the side of the player. */
+export function postInfo(z, me, lang) {
+  const t = words(lang), i = z.own === me ? 0 : 1, m = z.kind === 'mast', num = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), row = (k, v) => `<div class="ct-row"><span>${k}</span><b>${v}</b></div>`;
+  const rows = [m ? row(t.sight, num(POST.sight)) : row(t.oil[i], `+${POST.oil} ${t.s}`), row(t.take, `${POST.secs} s`)];
+  if (z.both) rows.push(row(t.both, '!')); else if (z.take >= 0 && z.p > 0) rows.push(row(t.taking[z.take === me ? 0 : 1], `${Math.floor(z.p * 100)} %`));
+  return { card: 'sit', title: t[z.kind][0], lang, sheet: `<div class="mi-pic mi-post">${postIcon(z.kind)}</div><div class="mi-who ${i ? 'mi-foe' : 'mi-me'}">${i ? t.foe : t.mine}</div><p class="mi-p">${(m ? t.see : t.pump)[i]} ${(m ? t.howM : t.how)[i]}</p>${rows.join('')}` };
+}
+/** The words of a warning (alerts.js): a = { kind, what: 'hit' | 'taken', own }. */
+export const postAlert = (a, lang) => { const t = words(lang), q = t[a.kind]; return a.own ? [q[a.what === 'hit' ? 1 : 2], a.what === 'hit' ? '' : a.kind === 'mast' ? t.backM : t.back] : [q[3], '']; };
+/** What changed at the posts since the last look: [{ kind, what, own, x, y }]. mem: an object kept by the caller. */
+export function postNews(mem, b, me, again) {
+  const now = b.posts ?? [], was = mem.posts, out = []; mem.hit ??= {};
+  if (was?.length === now.length) now.forEach((z, i) => {
+    if (z.own !== was[i]) out.push({ kind: z.kind, what: 'taken', own: z.own !== me, x: z.x, y: z.y });
+    else if (z.own === me && z.take === 1 - me && z.p > 0 && !(b.tick - mem.hit[i] < again)) { mem.hit[i] = b.tick; out.push({ kind: z.kind, what: 'hit', own: true, x: z.x, y: z.y }); }
+  });
+  mem.posts = now.map((z) => z.own);
+  return out;
+}
+
+const R = 15.5, LEN = 2 * Math.PI * R; let root = null, mouse = null, spots = []; // mouse: where it is over the field, null over a panel
+/** Every frame. at(z): [x, y] on the screen or null; null instead of a list: hide all. */
+export function postMarks(posts, { at, colors, lang }) {
+  if (!posts) { if (root) root.hidden = true; return; }
+  if (!root) { root = document.createElement('div'); root.id = 'postmarks'; const hud = document.getElementById('hud'); if (hud?.parentNode === document.body) hud.before(root); else document.body.append(root); /* under the panels */ addEventListener('pointermove', (e) => { mouse = e.target?.tagName === 'CANVAS' || e.target?.id === 'hud' ? [e.clientX, e.clientY] : null; }); }
+  root.hidden = false;
+  while (root.children.length < posts.length) { const e = document.createElement('div'); e.className = 'po'; e.setAttribute('role', 'img'); root.append(e); }
+  posts.forEach((z, i) => {
+    const e = root.children[i], p = at(z), m = badgeOf(z); e.hidden = !p; spots[i] = p; if (!p) return;
+    e.style.transform = `translate(${Math.round(p[0])}px,${Math.round(p[1])}px) translate(-50%,-100%)`;
+    if (e.dataset.kind !== z.kind) { e.dataset.kind = z.kind; e.innerHTML = `${postIcon(z.kind)}<svg class="po-r" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${R}" stroke-dasharray="${LEN}"/></svg>`; }
+    const key = [m.owner, m.both, m.take?.side, m.take && Math.floor(m.take.part * 100), colors, lang].join(); if (e.dataset.k === key) return;
+    e.dataset.k = key; e.classList.toggle('po-both', m.both); e.style.setProperty('--c', colors[m.owner]); e.style.setProperty('--t', m.take ? colors[m.take.side] : 'transparent'); e.setAttribute('aria-label', postName(z.kind, lang));
+    e.lastChild.firstChild.style.strokeDashoffset = LEN * (1 - (m.take?.part ?? 0));
+  });
+}
+/** Number of the post whose badge the mouse is over, or -1. */
+export const postHover = () => (root && !root.hidden && mouse ? spots.findIndex((p) => p && Math.hypot(mouse[0] - p[0], mouse[1] - p[1] + 18) < 20) : -1); // the badge lets every click and the wheel through to the field

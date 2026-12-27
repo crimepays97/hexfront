@@ -2,6 +2,16 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 713,
+      "date": "2026-12-27",
+      "live": false,
+      "items": [
+        { "k": "new", "cat": "fight", "de": "Classic: Tankstelle (Öl) und Funkmast (deckt Gegner auf) vor der Stadt, der Gegner kann sie einnehmen.", "en": "Classic: filling station (oil) and radio mast (uncovers enemies) before the town; enemies can take them." },
+        { "k": "new", "cat": "fight", "de": "Classic: zwei Straßen von der Basis zur Stadt, Einheiten sind darauf 25 % schneller.", "en": "Classic: two roads from the base to the town, units are 25% faster on them." },
+        { "k": "new", "cat": "gfx", "de": "Classic: Felder, Ruinen und Wracks zwischen Basis und Stadt.", "en": "Classic: fields, ruins and wrecks between base and town." }
+      ]
+    },
+    {
       "v": 712,
       "date": "2026-12-27",
       "live": false,

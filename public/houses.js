@@ -5,6 +5,7 @@
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
 import { BOSS, DT, UNITS, WEAPONS, hurt, simUnit, revealRadius, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
 import { fogReach, houseTop } from "./city.js";
+import { postEyes } from "./outpost.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
 import { houseTaken } from "./house-up.js";
@@ -125,7 +126,7 @@ export function houseKnow(b) {
   if (!h || !h.ids.length || b.tick % 15 !== 0) return;
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
   for (const t of [0, 1]) {
-    const eyes = b.gnss?.[t] || b.gnss?.[t + 2] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx").map((u) => ({ x: u.x, y: u.y, r: 0.8 * revealRadius(u, b.city, sitSight(b, t)) }));
+    const eyes = b.gnss?.[t] || b.gnss?.[t + 2] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx").map((u) => ({ x: u.x, y: u.y, r: 0.8 * revealRadius(u, b.city, sitSight(b, t)) })).concat(postEyes(b, t, sitSight(b, t)));
     const s = t === 0 ? 1 : -1;
     for (let k = 0; k < h.ids.length; k++) {
       const c = b.city[h.ids[k]];

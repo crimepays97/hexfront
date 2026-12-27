@@ -1,6 +1,7 @@
 // alerts.js - warnings of the new "Classic" (Bene 27.12.2026): the hideout of the boss, the smugglers' warehouse and the recruiting house of La Familia are under attack or gone.
 // The state of the match is compared with the last look at it; nothing here changes the rules. A click on a warning brings the camera there.
 import { complexOf } from './house-up.js';
+import { postAlert, postIcon, postNews } from './post-mark.js';
 
 export const ALERT = { again: 1200, show: { hit: 7000, gone: 10000 }, max: 3 }; // again: ticks until the same place warns of an attack again; show: ms a warning stays
 const PIC = { bun: '/img/card/bun.webp', dep: '/img/op/depot.webp', rec: '/img/op/inn.webp' };
@@ -32,7 +33,7 @@ function ending(b, p, kind, was) {
 }
 /** What happened since the last look: [{ kind, what: 'hit' | 'gone' | 'taken', own, x, y }]. mem: an object kept by the caller. Of the enemy's places only their end is told. */
 export function alertStep(mem, b, me) {
-  if (mem.tick === undefined || b.tick < mem.tick || mem.city !== b.city?.length) { mem.at = {}; mem.list = null; }
+  if (mem.tick === undefined || b.tick < mem.tick || mem.city !== b.city?.length) { mem.at = {}; mem.list = null; mem.posts = null; mem.hit = {}; }
   mem.tick = b.tick; mem.city = b.city?.length;
   const now = b.money.map((_, p) => placesOf(b, p)), out = [];
   if (mem.list && !b.over) now.forEach((places, p) => {
@@ -45,11 +46,13 @@ export function alertStep(mem, b, me) {
     }
   });
   mem.list = now;
+  if (!b.over) out.push(...postNews(mem, b, me & 1, ALERT.again)); // the filling stations and radio masts
   return out;
 }
 /** The words of one warning: [title, second line]. */
 export function alertText(a, lang) {
   const t = T[lang === 'de' ? 'de' : 'en'], k = t[a.kind];
+  if (!k) return postAlert(a, lang);
   return a.own ? [k[a.what], a.what === 'hit' ? '' : k.say] : [k.won, k.wonSay];
 }
 let box = null;
@@ -59,7 +62,7 @@ export function showAlerts(list, { lang, go }) {
   for (const a of list) {
     const [title, say] = alertText(a, lang), el = document.createElement('button');
     el.type = 'button'; el.className = `al al-${a.own ? a.what : 'won'}`; el.dataset.kind = a.kind;
-    el.innerHTML = `<i style="background-image:url(${PIC[a.kind]})"></i><span><b>${title}</b>${say ? `<small>${say}</small>` : ''}</span>`;
+    el.innerHTML = `${PIC[a.kind] ? `<i style="background-image:url(${PIC[a.kind]})"></i>` : `<i class="al-po">${postIcon(a.kind)}</i>`}<span><b>${title}</b>${say ? `<small>${say}</small>` : ''}</span>`;
     el.addEventListener('click', () => { go(a.x, a.y); el.remove(); });
     if (a.what !== 'hit') for (const o of [...box.children]) if (o.dataset.kind === a.kind && o.classList.contains('al-hit')) o.remove(); // it is over, the warning is of no use any more
     box.prepend(el);
