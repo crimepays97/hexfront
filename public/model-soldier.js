@@ -12,6 +12,7 @@ import { buildHorse, poseHorse, SEAT_HIP, RIDE } from './model-horse.js';
 import { hasRole, roleOf, TF_HOLD, TF_GUNS, TF_EXTRA, TF_BACK, tfMesh, tfPelvis, tfThigh, tfShin, tfFoot, tfChest, tfHead, tfUpperArm, tfForearm } from './model-tf.js';
 import './model-krasny.js'; // adds the soldiers of Krasny Vektor to those parts
 import './model-cartel.js'; // and the men of La Familia
+import './model-worker.js'; // the workers of the yard
 import './model-freedom.js'; // and the fighters of Nunca Voltar
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';

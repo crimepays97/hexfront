@@ -29,7 +29,7 @@ export function workerCard(ctx) {
   const off = !ctx.live || full || ctx.money < cost;
   const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${ctx.lang === 'de' ? 'Öl' : 'oil'}` : t.hire(num(RT.workerPay, ctx.lang));
   const worker = `<button type="button" class="hb-card hb-u hb-money${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
-    `${sceneArt('worker')}<span class="hb-price">${full ? '✓' : priceK(cost, ctx.lang)}</span>${usdMark}${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
+    `${sceneArt('worker', ctx.faction)}<span class="hb-price">${full ? '✓' : priceK(cost, ctx.lang)}</span>${usdMark}${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
   return worker;
 }
 

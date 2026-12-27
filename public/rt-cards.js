@@ -42,6 +42,11 @@ const SOLDIER_PRICE = { sic: 200_000, fco: 250_000, bos: 350_000, erp: 50_000, s
 /** The Cartel's Tier III vehicles and artillery emplacements are only open with the research 'Narco-Junta' (Bene 19.12.2026); Pax Mafiosa is the other fork top and gives +5 order places instead. */
 export const JUNTA_GATE = new Set(['apc', 'shm', 'hal', 'mor']);
 export const needsJunta = (key, faction, res) => faction === 'cartel' && JUNTA_GATE.has(key) && !res?.junta;
+/** New "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are opened one after the other with commander points (type-levels.js tierBuy). res.tr = the highest open tier; it stands in the research of each player, next to `spot`. */
+export const tierOf = (res) => (res?.spot ? res.tr ?? 1 : 4);
+export const tierShut = (key, res) => !JUNTA_GATE.has(key) && (TIER[key] ?? 1) > tierOf(res); // La Familia's Tier III hangs on the research 'Narco-Junta' alone, no point is needed (Bene 27.12.2026)
+/** The highest tier a faction opens with points: no point can go into a tier without units (La Familia II, the Rebels III). */
+export const tierTop = (faction) => Math.max(1, ...UNIT_CARDS.filter((k) => !JUNTA_GATE.has(k) && (!faction || cardIn(k, faction))).map((k) => TIER[k] ?? 1));
 export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun', 'tex'];
 /** The emplacements of a match: "Classic Alternativ" also has the field works (wall.js). */
 export const fortCards = (alt) => (alt ? [...WALL_CARDS, ...FORT_CARDS] : FORT_CARDS);
@@ -91,8 +96,14 @@ const cut = (key, res) => (res?.recruit ? RECRUIT : 1);
 const factCut = (key, res) => (UNITS[key] && !UNITS[key].air && res?.fd ? 1 - 0.05 * res.fd : 1) * (UNITS[key]?.air && res?.ad ? 1 - 0.05 * res.ad : 1);
 /** The discount of the vehicle factory and the airfield on a card, in whole percent (0, 5, 10, 15 ...): shown green next to the price. */
 export const buildDiscount = (key, res) => Math.round((1 - factCut(key, res)) * 100);
+/** New "Classic": the part of the card price a unit costs (squad.js). */
+export const SPOT = 0.2;
+/** New "Classic": units with a price of their own instead of a fifth of the card price (Bene 27.12.2026). */
+export const ALT_UNIT = { kol: 120_000, dro: 150_000, dar: 250_000 };
+/** The price of a unit card before every discount: the card price, in a match with `res.spot` its part or the own price above (the bazaar lowers both). */
+export const spotBase = (key, res) => (res?.spot ? (ALT_UNIT[key] !== undefined ? ALT_UNIT[key] / SPOT : cardPrice(key)) * res.spot : cardPrice(key));
 /** `res.spot`: the part of every price a match without a standing order asks for (squad.js); it stands in the research of each player, like fd and ad. */
-export const unitPrice = (key, fac, res) => wholeK(res, cardPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.spot ?? 1) * (res?.ul ? XP.mark[(res.ul[key] ?? 1) - 1] : 1)); // ul: the level of each unit type (type-levels.js), a higher one costs more
+export const unitPrice = (key, fac, res) => wholeK(res, spotBase(key, res) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.ul ? XP.mark[(res.ul[key] ?? 1) - 1] : 1)); // ul: the level of each unit type (type-levels.js), a higher one costs more
 // Classic Alternativ: unit prices are whole thousands, so that no card shows a comma (Bene 26.12.2026: the bazaar's 10 % made 10,8 K)
 const wholeK = (res, v) => (res?.spot ? Math.max(1, Math.round(v / 1000)) * 1000 : Math.round(v));
 export const unitScrap = (key, fac, res) => fac !== 'freedom' ? 0 : spotOf(res, scrapPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.koenige && SCRAP_VEH.has(key) ? 0.75 : 1)); // 'koenige' (Schrottkönige): vehicle cards 25 % less scrap

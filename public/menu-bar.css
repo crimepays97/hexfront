@@ -194,3 +194,16 @@ html:root[data-skin] body #start .st-gm span{text-transform:none;letter-spacing:
 #start .st-gm:disabled b{font-size:19px;letter-spacing:.16em;color:#a89a7c}
 @media (max-width:760px){#start .st-gms{grid-template-columns:1fr}#start .st-gm{height:200px}#start .st-gm:disabled{height:84px}}
 @media (prefers-reduced-motion:reduce){#start .st-gm i{transition:none}}
+/* the window "Profile" (Bene 27.12.2026, profile-menu.js) */
+html:root[data-skin] body #start#start .st-rkb.pf-box{width:min(760px,calc(100vw - 24px));max-width:none}
+.pf-now{display:flex;align-items:center;gap:20px}
+.pf-now b{font-size:18px}.pf-now p{margin:4px 0 8px;font-size:15px;opacity:.85}.pf-now strong{color:#ffe08a;font-size:16px}
+.pf-big{flex:none;width:104px}
+.pf-box svg{display:block;width:100%;height:auto}
+.pf-bg{fill:#1d170f}.pf-e{fill:none;stroke:#0c0905;stroke-width:7}.pf-r{fill:none;stroke:#8d7444;stroke-width:3}
+.pf-big .pf-r,.pf-p:hover .pf-r,.pf-p[aria-pressed="true"] .pf-r{stroke:#ffd24a}
+.pf-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+html:root[data-skin] body #start#start .pf-grid .pf-p{min-width:0;padding:5px;background:none;border:1px solid transparent;cursor:pointer}
+html:root[data-skin] body #start#start .pf-grid .pf-p:hover{background:rgba(227,190,110,.12)}
+html:root[data-skin] body #start#start .pf-box [data-pic][aria-pressed="true"]{background:rgba(227,190,110,.22);border-color:#ffd24a}
+@media (max-width:700px){.pf-grid{grid-template-columns:repeat(4,1fr)}}

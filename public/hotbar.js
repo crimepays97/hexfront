@@ -4,7 +4,7 @@
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
 import { uiIcon } from './ui-icons.js';
-import { ALT_CARDS, UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, unitOpen, needsJunta, cardName, cardPrice, chipPrice, unitPrice, buildDiscount, unitChips, unitScrap } from './rt-cards.js';
+import { ALT_CARDS, UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, tierShut, placesOf, unitOpen, needsJunta, cardName, cardPrice, chipPrice, unitPrice, buildDiscount, unitChips, unitScrap } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -17,8 +17,8 @@ export const priceK = (v, lang) => {
 
 
 const T = {
-  de: { once: 'Strg + Klick: kommt genau einmal, mit der nächsten Welle, für ein Viertel des Preises', disc: (p) => `Rabatt ${p} % durch Fahrzeugfabrik / Flugplatz`, junta: 'erst „Narco-Junta“ erforschen', tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', sqTip: 'Klick: +1 in die Warteschlange · Strg + Klick: sofort spawnen · Rechtsklick: −1 · mit Shift: 5', sqFull: 'Warteschlange voll', field: 'Feld voll', spawn: 'Spawn', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
-  en: { once: 'Ctrl + click: comes exactly once, with the next wave, for a quarter of the price', disc: (p) => `${p} % discount from vehicle factory / airfield`, junta: 'research “Narco junta” first', tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', sqTip: 'Click: +1 in the queue · Ctrl + click: spawn at once · Right click: −1 · with Shift: 5', sqFull: 'queue full', field: 'field full', spawn: 'Spawn', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
+  de: { once: 'Strg + Klick: kommt genau einmal, mit der nächsten Welle, für ein Viertel des Preises', disc: (p) => `Rabatt ${p} % durch Fahrzeugfabrik / Flugplatz`, junta: 'erst „Narco-Junta“ erforschen', shut: (r) => `Tier ${r} ist noch gesperrt`, open: 'Freischalten', point: '1 Punkt', openAria: (r) => `Tier ${r} freischalten, kostet einen Commander-Punkt`, tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', sqTip: 'Klick: +1 in die Warteschlange · Strg + Klick: sofort spawnen · Rechtsklick: −1 · mit Shift: 5', sqFull: 'Warteschlange voll', field: 'Feld voll', spawn: 'Spawn', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
+  en: { once: 'Ctrl + click: comes exactly once, with the next wave, for a quarter of the price', disc: (p) => `${p} % discount from vehicle factory / airfield`, junta: 'research “Narco junta” first', shut: (r) => `Tier ${r} is still locked`, open: 'Unlock', point: '1 point', openAria: (r) => `Unlock tier ${r}, costs one commander point`, tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', sqTip: 'Click: +1 in the queue · Ctrl + click: spawn at once · Right click: −1 · with Shift: 5', sqFull: 'queue full', field: 'field full', spawn: 'Spawn', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
 };
 
 // places the order takes: 1, 3, 5 or 7 by the tier (as queueTotal in rt.js)
@@ -29,8 +29,8 @@ const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.tec, 3: CARD_ICON.kol, 4: CARD
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
 /** The action scene behind a unit card or the worker card: public/img/card/<key>.webp, rendered by tools/faction-scenes/cards.mjs. */
-const OWN = new Set(['mor', 'mg', 'pak', 'camp', 'hq', 'oil', 'chip', 'sat', 'meth', 'fact', 'air']), DRAWN = new Set(['aegis', 'cartel', 'krasny', 'freedom']); // each faction has its own picture of these (its crew, its buildings); without one (tutorial) Terra Firma's
-export const sceneUrl = (key, faction) => `/img/card/${OWN.has(key) ? `${key}-${key === 'meth' ? 'cartel' : key === 'chip' || !DRAWN.has(faction) ? 'aegis' : faction}` : key}.webp`;
+const OWN = new Set(['worker', 'mor', 'mg', 'pak', 'camp', 'hq', 'oil', 'chip', 'sat', 'meth', 'fact', 'air']), DRAWN = new Set(['aegis', 'cartel', 'krasny', 'freedom']); // each faction has its own picture of these (its crew, its buildings); without one (tutorial) Terra Firma's
+export const sceneUrl = (key, faction) => `/img/card/${OWN.has(key) ? `${key}-${key === 'meth' ? 'cartel' : key === 'chip' || !DRAWN.has(faction) || (key === 'worker' && faction === 'cartel') /* hires none */ ? 'aegis' : faction}` : key}.webp`;
 export const sceneArt = (key, faction) => `<span class="hb-art hb-scene" aria-hidden="true" style="background-image:url(${sceneUrl(key, faction)})"></span>`;
 export const MONEY_UNITS = new Set(['erp', 'smu', 'bos']); // the boss raises the income; he has no card in the bar, only in the wiki // cards of units that bring the player money (a worker has its own card in yard.js): they wear the green dollar
 export const usdMark = '<i class="hb-usd" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="u-c"/><circle cx="12" cy="12" r="8" class="u-r"/><path d="M12 5.2v1.9M12 16.9v1.9M15.2 9.3c-.4-1.200-1.600-1.800-3.200-1.800-1.900 0-3.100.9-3.100 2.3 0 3.200 6.400 1.600 6.400 4.700 0 1.500-1.300 2.500-3.300 2.500-1.800 0-3.100-.7-3.500-2" class="u-s"/></svg></i>';
@@ -46,6 +46,7 @@ export function spawnButton(ctx) {
   const t = T[ctx.lang === 'de' ? 'de' : 'en'];
   return `<b>${t.spawn}</b><span>${n}</span><span>${priceK(s.m, ctx.lang)} $</span>${s.c ? `<span>${uiIcon('chip', 13)}${s.c}</span>` : ''}${s.s ? `<span>${uiIcon('scrap', 13)}${s.s}</span>` : ''}`;
 }
+const LOCK = '<i class="hb-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7.500a5 5 0 0 1 10 0V10h1.500v10.500h-13V10zM9.500 10h5V7.500a2.500 2.500 0 0 0-5 0z"/></svg></i>';
 /** ctx.now = { count {key: n}, places, max, cost(key) } in Classic only; ctx.once: Ctrl is held, the cards show and take the instant order. */
 export function hotbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
@@ -57,12 +58,12 @@ export function hotbar(ctx) {
     if (ctx.once && ctx.now) return onceCard(ctx, key, lang, t);
     const disc = buildDiscount(key, ctx.research), price = unitPrice(key, ctx.faction, ctx.research), n = q[key] || 0, cp = unitChips(key, ctx.faction, ctx.research), poor = money < price, noChips = chips < cp, sp = unitScrap(key, ctx.faction, ctx.research), noScrap = scrap < sp;
     const noField = !!ctx.squad && ctx.squad.field >= ctx.squad.cap, noRoom = noField || (max > 0 && total + placesOf(key) > max);
-    const gate = needsJunta(key, ctx.faction, ctx.research), off = !ctx.live || gate || poor || noChips || noScrap || noRoom;
+    const gate = needsJunta(key, ctx.faction, ctx.research), shut = tierShut(key, ctx.research), off = !ctx.live || gate || shut || poor || noChips || noScrap || noRoom;
     const name = cardName(key, lang);
-    const why = !ctx.live ? t.off : gate ? t.junta : noField ? t.field : noRoom ? (ctx.squad ? t.sqFull : t.full) : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${ctx.squad ? t.sqTip : t.tip}`;
-    return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${HEAL_UNITS.has(key) ? ' hb-healer' : ''}${TOOL_UNITS.has(key) ? ' hb-utility' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
+    const why = !ctx.live ? t.off : gate ? t.junta : shut ? t.shut(ROMAN[TIER[key]]) : noField ? t.field : noRoom ? (ctx.squad ? t.sqFull : t.full) : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${ctx.squad ? t.sqTip : t.tip}`;
+    return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${HEAL_UNITS.has(key) ? ' hb-healer' : ''}${TOOL_UNITS.has(key) ? ' hb-utility' : ''}${off ? ' hb-off' : ''}${shut || (gate && ctx.squad) ? ' hb-shut' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `${sceneArt(key)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
-      `<span class="hb-price">${priceK(price, lang)}</span>` + levelMark(ctx, key, lang) +
+      `<span class="hb-price">${priceK(price, lang)}</span>` + (shut || (gate && ctx.squad) ? LOCK : '') + levelMark(ctx, key, lang) +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
       (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${uiIcon('chip', 12)}${cp}</i>` : '') +
@@ -72,9 +73,10 @@ export function hotbar(ctx) {
   const cards = [1, 2, 3, 4].map((tier) => {
     const keys = UNIT_CARDS.filter((k) => k !== 'bos' /* the Cartel boss is no card (Bene 21.12.2026) */ && TIER[k] === tier && unitOpen(k, ctx.faction) && (ctx.squad || !ALT_CARDS.has(k)) && !(k === 'uzi' && !ctx.faction && ctx.noHood));
     const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${ROMAN[tier]}`;
+    const up = ctx.live && ctx.tier?.next === tier && ctx.tier.points > 0; // a free commander point can open this tier (type-levels.js tierBuy)
     return `<div class="hb-tier hb-open"><div class="hb-tb" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
-      `</div><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}</div></div>`;
+      `</div><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}${up ? `<b class="hb-tup" role="button" data-tierup aria-label="${esc(t.openAria(ROMAN[tier]))}">${t.open}<small>★ ${t.point}</small></b>` : ''}</div></div>`;
   }).join('');
   const head = ctx.squad ? `<div class="hb-tick hb-fort${ctx.squad.field >= ctx.squad.cap ? ' hb-full' : ''}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${ctx.squad.field}/${ctx.squad.cap}</b></div>` : max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${ctx.once && ctx.now ? `${ctx.now.places}/${ctx.now.max}` : `${total}/${max}`}</b></div>` : '';
   return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;

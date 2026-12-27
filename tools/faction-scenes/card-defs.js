@@ -29,7 +29,7 @@ function shore(scene, mid, D, back = 0) {
 }
 const man = (o = {}) => ({ from: 0.42, a: 0.55, do: 'burst', ...o }), car = (o = {}) => ({ a: 0.55, do: 'burst', dust: 1, mv: 100, ...o }), tank = (o = {}) => ({ a: 0.8, do: 'cannon', dust: 1, ...o }), heli = (o = {}) => ({ a: 0.55, do: 'burst', air: 1, mv: 60, ...o });
 const U = {
-  worker: { f: 'aegis', a: 0.7, do: 'none', from: 0 },
+  'worker-aegis': { f: 'aegis', a: 0.7, do: 'none', from: 0 }, 'worker-krasny': { f: 'krasny', a: 0.7, do: 'none', from: 0 }, 'worker-freedom': { f: 'freedom', a: 0.7, do: 'none', from: 0 },
   uzi: man({ f: 'cartel', w: 'uzi0' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), fco: man({ f: 'cartel', do: 'snipe', a: 0.35 }), bos: man({ f: 'cartel', do: 'shot' }),
   nar: car({ f: 'cartel', up: 0.8, a: 0.4 }), bik: car({ f: 'cartel', do: 'none', a: 0.35, mv: 200 }), apc: car({ f: 'cartel', up: 0.8, wiki: { up: 0.6 } }), shm: tank({ f: 'cartel' }), hal: heli({ f: 'cartel' }),
   ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal', to: 0.74 }),
@@ -47,7 +47,7 @@ for (const f of FACS) { // the emplacements with a crew: the men of the faction
 }
 window.CARD_KEYS = Object.keys(U);
 // level II and III of the units, for the wiki (Bene 26.12.2026): <key>-2, <key>-3, the same scene with the look of the level (model-level.js, model-level-veh.js)
-if (window.__wiki) for (const [key, c] of Object.entries(U)) if (!c.k && !['worker', 'bos', 'med', 'rad', 'spw', 'wire', 'bag', 'hes', 'tun', 'tex'].includes(key)) for (const lv of [2, 3]) { const sol = c.from !== undefined; U[`${key}-${lv}`] = { ...c, base: key, w: (sol ? c.w || key : '') + '~' + lv, ...(c.two ? { two: c.two + '~' + lv } : {}) }; window.CARD_KEYS.push(`${key}-${lv}`); }
+if (window.__wiki) for (const [key, c] of Object.entries(U)) if (!c.k && !key.startsWith('worker') && !['bos', 'med', 'rad', 'spw', 'wire', 'bag', 'hes', 'tun', 'tex'].includes(key)) for (const lv of [2, 3]) { const sol = c.from !== undefined; U[`${key}-${lv}`] = { ...c, base: key, w: (sol ? c.w || key : '') + '~' + lv, ...(c.two ? { two: c.two + '~' + lv } : {}) }; window.CARD_KEYS.push(`${key}-${lv}`); }
 const verts = (o, fn) => { const v = V(0, 0, 0); o.group.updateMatrixWorld(true); o.group.traverseVisible((m) => { if (!m.isMesh || m.isSkinnedMesh /* drawn, but its parts (layer 31) are what can be measured */ || m.material?.transparent || !m.geometry?.attributes?.position) return; const p = m.geometry.attributes.position, ix = m.geometry.index, dr = m.geometry.drawRange, n = ix ? ix.count : p.count; for (let j = dr.start, i; j < Math.min(n, dr.start + dr.count); j++) (i = ix ? ix.getX(j) : j), fn(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); }); };
 const jet = (scene, a, dir, L, k) => { for (let i = 0; i < 16; i++) { const t = i / 15, p = a.clone().addScaledVector(dir, t * L), r = (0.12 + t * 0.75) * k; A.sprite(scene, A.puffTex, p.clone().add(V(R(-r, r) * 0.25, R(-r, r) * 0.25, 0)), r * 2.6, t < 0.35 ? '#fff0b0' : t < 0.7 ? '#ffa030' : '#ff5a14', 0.95); } A.sprite(scene, A.glowTex, a.clone().addScaledVector(dir, L * 0.6), L * 1.5, '#ff6a14', 0.6); };
 
@@ -62,9 +62,9 @@ for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   const F = FAC[c.f], W = A.W, H = A.H; A.current.own = F.own;
   const scene = A.base(F.sky, F.fog, 90, 1300, F.sun, V(14, 24, 24), ['#ffffff', '#6a5a48', 1.7]);
   A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0, size: WIDE }).position.y = F.villa ? -0.4 : 0;
-  const sol = c.from !== undefined && key !== 'worker', y = c.air ? 30 : 0, ex = { tg: 1, ...c.ex };
+  const sol = c.from !== undefined && !key.startsWith('worker'), y = c.air ? 30 : 0, ex = { tg: 1, ...c.ex };
   let o;
-  if (key === 'worker') { const g = window.__worker(); g.scale.multiplyScalar(10); g.rotation.y = -c.a; scene.add(g); g.traverse((m) => { if (m.isMesh) m.castShadow = true; }); o = { group: g }; }
+  if (key.startsWith('worker')) { const g = window.__worker(c.f); g.scale.multiplyScalar(10); g.rotation.y = -c.a; scene.add(g); g.traverse((m) => { if (m.isMesh) m.castShadow = true; }); o = { group: g }; }
   else o = A.place(scene, sol ? 'sol' : c.k || c.base || key, { s: 10, y, ang: c.a, w: sol ? c.w || key : c.w || '', mv: c.mv || 0, n: c.n, ex });
   if (c.do === 'run') { o.dyn.wg?.scale.setScalar(0.0001); o.group.rotation.z = -0.1; o.group.updateMatrixWorld(true); }
   const fwd = V(Math.cos(c.a), 0, Math.sin(c.a)), all = []; verts(o, (v) => all.push(v.clone()));

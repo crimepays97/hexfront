@@ -2,12 +2,12 @@
 // No standing order: every unit is paid for once and appears once, centred on the spawn line at the player's own end. Units stay until they die.
 // Only runs in a match with b.alt (always together with b.probe). The action `deploy` itself is in rt.js.
 import { UNITS, WEAPONS } from "./sim.js";
-import { UNIT_CARDS } from "./rt-cards.js";
+import { SPOT, UNIT_CARDS } from "./rt-cards.js";
 
 export const SQUAD = {
   cap: 80, // living units a side may have on the field (Bene 25.12.2026)
   queue: 50, // units in one spawn queue (Bene 26.12.2026)
-  price: 0.2, // part of the price in Classic: money, microchips and scrap (Bene 26.12.2026: twice the tenth of 25.12.)
+  price: SPOT, // part of the price in Classic: money, microchips and scrap (Bene 26.12.2026: twice the tenth of 25.12.)
   gap: 84, row: 80, // distance of two units in a row and of two rows, as in a wave of Classic
   min: 504, // a shorter line is made this long: seven units side by side, as in a wave of Classic
   edge: 60, // the line keeps this distance to the sides of the field

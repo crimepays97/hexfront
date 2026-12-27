@@ -21,9 +21,10 @@ Regeln in `public/squad.js`.
 - **Wellen:** was zusammen spawnt, ist eine Welle mit Nummer und eigener Strategie. Eine einzelne Einheit gehört zu keiner.
 - **Obergrenze:** 80 lebende gekaufte Einheiten je Seite.
 - **Lebenszeit:** keine. Zurückverkaufen gibt es nicht.
+- **Tier-Sperre (Bene 27.12.2026):** Am Anfang sind nur Tier-I-Einheiten offen. Ein Commander-Punkt öffnet das nächste Tier (II, III, IV nacheinander, ohne Geld) oder hebt einen Typ um eine Stufe. Befehl `tierup`, `tierBuy` in `public/type-levels.js`, offenes Tier in `b.research[p].tr`, Prüfung `tierShut` in `public/rt-cards.js`. **La Familia:** Tier III (Búfalo, Matador, Halcón) hängt allein an der Forschung „Narco-Junta“, kein Punkt. `tierTop`: kein Punkt für ein Tier ohne Einheiten (La Familia bis II, Nunca Voltar bis III). Der Boss kommt weiter von selbst. Gesperrte Typen lassen sich nicht aufleveln. Leiste: Schloss auf jeder gesperrten Karte, goldener Knopf „Freischalten“ über dem nächsten Tier, sobald ein Punkt frei ist. Bot: erst alle Tiers, dann Stufen; kennt im neuen Classic jede offene Kampfeinheit (`fillWeights`). Von der KI gewählt: kein Geldpreis, erster Punkt schon bei 0,5 Mio. $, Sanitäts- und Spawn-LKW bleiben Tier II, Aussehen.
 - **Commander-Level (Bene 26.12.2026):** Regeln in `public/type-levels.js`, Werte in `public/xp.js`. Ersetzt die XP je Einheitentyp.
   - Alle Einheiten eines Spielers sammeln in einen Topf (`b.cxp`): voller Grundpreis jeder zerstörten Einheit oder Stellung, 25 % vom Wert jeder eigenen verlorenen Einheit, 10 % vom Geld der Schmuggler und Erpresser. 1 XP = 100 $. Abschüsse von Stellungen und Taktiken zählen nicht.
-  - Commander-Stufen 2 bis 8 bei 1 / 2,4 / 4,2 / 6,4 / 9 / 12 / 15,5 Mio. $ Wert. Jede bringt einen Punkt. Leveln soll bewusst spät kommen.
+  - Commander-Stufen 2 bis 8 bei 0,5 / 2,3 / 4,2 / 6,4 / 9 / 12 / 15,5 Mio. $ Wert. Jede bringt einen Punkt. Leveln soll bewusst spät kommen.
   - Ein Punkt hebt einen Einheitentyp um eine Stufe (Befehl `lvup`), Stufe III erst ab Commander-Stufe 5. Preis: II 30.000 $ + 4 × Einheitenpreis, III 60.000 $ + 8 ×, je weiterem schon aufgewerteten Typ 25 % teurer.
   - Danach kostet die Einheit 15 % (II) oder 30 % (III) mehr. Alle lebenden Einheiten des Typs steigen sofort auf, ohne Heilung; neue erscheinen auf der Stufe.
   - Wirkung je Stufe: +20 % Leben, +20 % Schaden, +10 % Tempo. Boss, Sanitäts-, Radar- und Spawn-LKW haben keine Stufen.
@@ -41,6 +42,8 @@ Wie Classic (Fraktion, Taktikschläge, Häuser, Kisten, Lagekarten, Akte). Der 2
 ## Sieg
 Wie Classic.
 - **Langes Feld (25./26.12.2026):** 22.800 statt 11.400 lang und 6.076 statt 5.064 breit (`RT.hAlt`, +20 %); die Stadt nimmt denselben Anteil des Weges ein und ist davon noch einmal 32 % länger (`RT.wAlt`, `RT.altTown`, 552 Häuser samt Ständen). MG-Nester behalten ihren Anteil des Weges.
+- **Kürzerer Weg (Bene 27.12.2026):** Feld 20.400 statt 22.800 lang. An beiden Enden fallen 1.200 weg, der Weg vom Feldrand zur Stadt ist damit rund 15 % kürzer (6.461 statt 7.661). Stadt, Platz und Häuser sind gleich, die MG-Nester behalten ihren Abstand zur Stadt (`RT.nestAlt`). Karte: `public/maps/classic-v2.js`.
+- **Punkteziel (Bene 27.12.2026):** 10.000 statt 4.000 (`HOUSE.targetAlt`); das Zeitlimit bleibt.
 - **Mengen-Skala (26.12.2026):** Umschalt über einer Karte, Maus oder Mausrad, Loslassen legt bis zu 50 in die Warteschlange (Grenze `SQUAD.queue` 50, vorher 30); Leertaste spawnt die ganze Warteschlange.
 - **Sandsäcke/HESCO ziehen:** die Reihe zeigt sich als Vorschau und wird beim Loslassen gebaut (Esc oder Rechtsklick verwirft).
 

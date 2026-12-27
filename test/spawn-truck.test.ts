@@ -6,7 +6,7 @@ import { SPW, truckOf, truckLock, truckRoom, truckOpen } from "../public/spawn-t
 import { cardPrice, unitChips, unitOpen, unitPrice, TIER, UNIT_CARDS } from "../public/rt-cards.js";
 import { ALT_RES } from "../public/squad.js";
 
-const match = (facs = ["aegis", "krasny"], alt = true) => { const b = createRt(5, { factions: facs, probe: true, alt, city: false, houses: false }); b.money = [9e7, 9e7]; b.chips = [9e4, 9e4]; b.oil = [9e5, 9e5]; b.units = b.units.filter((u) => UNITS[u.t].bld); return b; };
+const match = (facs = ["aegis", "krasny"], alt = true) => { const b = createRt(5, { factions: facs, probe: true, alt, city: false, houses: false }); b.money = [9e7, 9e7]; b.chips = [9e4, 9e4]; b.oil = [9e5, 9e5]; b.units = b.units.filter((u) => UNITS[u.t].bld); if (alt) b.research.forEach((r) => { r.tr = 4; }); return b; };
 const steps = (b, n) => { const ev = []; for (let i = 0; i < n; i++) rtStep(b, ev); return ev; };
 /** A truck at x (from the own end), set up. */
 const open = (b, x = 6000, p = 0) => {
@@ -87,7 +87,7 @@ describe("spawn truck", () => {
   });
   it("in a real town it drives up behind the army, stays on its own half, and nobody comes out inside a house", () => {
     const run = () => {
-      const b = createRt(7, { factions: ["cartel", "krasny"], probe: true, alt: true }); b.money = [9e7, 9e7]; b.oil = [9e5, 9e5];
+      const b = createRt(7, { factions: ["cartel", "krasny"], probe: true, alt: true }); b.research[0].tr = 2; b.money = [9e7, 9e7]; b.oil = [9e5, 9e5];
       rtApply(b, 0, { type: "deploy", units: { uzi: 12, spw: 1 } }); steps(b, 60 * 100);
       const u = truckOf(b, 0); if (!u) return { b, u };
       const x = u.x; rtApply(b, 0, { type: "truck", id: u.id, on: true }); steps(b, SPW.up + 1); const t = b.tick;

@@ -1,7 +1,7 @@
 // probe-ui.js - what the player sees of the mode Classic (probe.js): the row under the score (act and next crate), the label at the crate, the words at the end of
 // a match. Symbols, numbers and pictures; the words stand in the hover (title) and for screen readers. Display only; nothing here runs without b.probe.
 import { PROBE, actOf, nextActIn, pointsMult } from './probe.js';
-import { HOUSE } from './houses.js';
+import { goalOf } from './houses.js';
 import { DT } from './sim.js';
 import { CARD_ICON } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
@@ -138,7 +138,7 @@ export function endLines(b, { lang, me, winner, wins }) {
   const ahead = winner !== null && b.town[winner] > b.town[1 - winner];
   return {
     swing: n >= 5 ? fill(won ? t.swingW : t.swingL, { m: Math.max(1, Math.ceil(p.t * DT / 60)), n }) : '',
-    near: ahead && gap > 0 && gap <= HOUSE.target * 0.1 ? fill(won ? t.nearW : t.nearL, { p: gap }) : '', // only when it really was close: within a tenth of the goal
+    near: ahead && gap > 0 && gap <= goalOf(b) * 0.1 ? fill(won ? t.nearW : t.nearL, { p: gap }) : '', // only when it really was close: within a tenth of the goal
     today: wins && wins[0] + wins[1] > 1 ? fill(t.today, { a: wins[me], b: wins[1 - me] }) : '',
   };
 }

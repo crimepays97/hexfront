@@ -54,3 +54,4 @@ Prüfen: `npx vitest run test/map-editor.test.ts` (Regeln) und `node test/map-ed
 - Bene (25.12.2026): Die Karte von Classic liegt als Vorlage unter „Laden“ (`public/maps/classic.js`); Änderungen daran wirken nicht auf das Spiel.
 - Von der KI gewählt: Auswahl und Aussehen der Gebäude, alle Lebenspunkte und Größen, Grenzen der Kartengröße, die vier Ansichten je Deko-Stück, was unzerstörbar ist.
 - Bene (25./26.12.2026): 22 Orient-Gebäude (Moschee und Minarett nahm Bene am 26.12.2026 wieder heraus: man könnte sie zerstören), Feldweg-Kurven, Strg heftet bündig an, Rechtsklick ohne Ziehen löscht, der Drahtzaun sperrt den Weg (600 Leben, Schüsse gehen durch), Vorlagen „Classic Alternativ“ und „Big City Standard“.
+- Bene (27.12.2026): Vorlage „CLASSIC V2“ unter „Laden“ (`public/maps/classic-v2.js`), die gekürzte Karte des neuen Classic. Änderungen im Editor wirken nicht auf das Spiel; die Datei selbst ist aber die Spielkarte.

@@ -1,6 +1,7 @@
 // @ts-nocheck
 // The mode "Classic Alternativ" (public/squad.js, docs/features/classic-alternativ.md): no standing order, every unit is bought once and stays.
 import { describe, expect, it } from "vitest";
+import { goalOf } from "../public/houses.js";
 import { clampSpawnY, createRt, deployCheck, deployCost, fieldCount, RT, rtApply, rtEntry, rtPreview, rtStep, rtValid } from "../public/rt.js";
 import { SQUAD, squadLine, squadSpots } from "../public/squad.js";
 import { unitChips, unitPrice } from "../public/rt-cards.js";
@@ -8,6 +9,12 @@ import { waveList } from "../public/wave-bar.js";
 import { botPlan } from "../public/rt-bot.js";
 import { SIT } from "../public/situation.js";
 
+it("ten thousand points win, the other modes keep their goal (Bene 27.12.2026)", () => {
+  const b = createRt(5, { factions: ["aegis", "krasny"], probe: true, alt: true }), old = createRt(5, { factions: ["aegis", "krasny"], probe: true });
+  expect(goalOf(b)).toBe(10000); expect(goalOf(old)).toBe(4000);
+  b.town[0] = 9999; rtStep(b, []); expect(b.over).toBeFalsy();
+  b.town[0] = 10000; rtStep(b, []); expect(b.over).toBeTruthy();
+});
 const make = (fac = ["aegis", "krasny"]) => createRt(5, { factions: fac, probe: true, alt: true });
 const mine = (b, t = 0) => b.units.filter((u) => u.team === t && u.born !== undefined && !u.dead);
 const run = (b, n) => { const ev = []; for (let i = 0; i < n; i++) rtStep(b, ev); return ev; };
@@ -29,7 +36,8 @@ describe("Classic Alternativ: the switch", () => {
 describe("Classic Alternativ: buying", () => {
   it("costs a fifth, money and microchips, also after a research", () => {
     const b = make();
-    for (const k of ["ak", "kol", "jav"]) { expect(unitPrice(k, "aegis", b.research[0])).toBe(Math.round(unitPrice(k, "aegis", {}) / 5)); expect(unitChips(k, "aegis", b.research[0])).toBe(Math.ceil(unitChips(k, "aegis", {}) / 5)); }
+    expect(["kol", "dro", "dar"].map((k) => unitPrice(k, "aegis", b.research[0]))).toEqual([120_000, 150_000, 250_000]); expect(unitPrice("kol", "aegis", {})).toBe(530_000); // own prices (Bene 27.12.2026)
+    for (const k of ["ak", "mas", "jav"]) { expect(unitPrice(k, "aegis", b.research[0])).toBe(Math.round(unitPrice(k, "aegis", {}) / 5)); expect(unitChips(k, "aegis", b.research[0])).toBe(Math.ceil(unitChips(k, "aegis", {}) / 5)); }
     b.works[0].fact = 1; b.money[0] = 1e7; run(b, 2); expect(b.research[0]).toMatchObject({ spot: SQUAD.price, fd: 1 });
   });
   it("puts a single unit exactly on the middle of the line in the next step, paid once, in no wave", () => {
@@ -39,7 +47,7 @@ describe("Classic Alternativ: buying", () => {
     run(b, RT.ticks); expect(mine(b)).toHaveLength(1); // no second one with the tick
   });
   it("puts a group round the middle of its line, as a wave with its own number", () => {
-    const b = make(); b.money[0] = 1e7; rtApply(b, 0, { type: "spawn", y: 400 });
+    const b = make(); b.research[0].tr = 2; b.money[0] = 1e7; rtApply(b, 0, { type: "spawn", y: 400 });
     for (const y of [3000, 4000]) expect(rtApply(b, 0, { type: "deploy", units: { ak: 5, snp: 2 }, y1: y + 700, y2: y })).toBeNull(); // both in one step
     run(b, 1); const w = waveList(b, 0);
     expect(w.map((x) => [x.num, x.n, x.left])).toEqual([[2, 7, null], [1, 7, null]]);

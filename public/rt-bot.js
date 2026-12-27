@@ -14,8 +14,8 @@ import { botCard } from "./situation.js";
 import { botNow } from "./probe-army.js";
 import { bossWaits } from "./houses.js";
 import { depotOf, UP } from "./house-up.js";
-import { cardPrice, priceIn, chipPrice, placesOf, TIER, unitChips, unitOpen, unitPrice, unitScrap } from "./rt-cards.js";
-import { hasLevels, typeInfo } from "./type-levels.js";
+import { cardPrice, priceIn, chipPrice, needsJunta, placesOf, UNIT_CARDS, TIER, tierShut, unitChips, unitOpen, unitPrice, unitScrap } from "./rt-cards.js";
+import { hasLevels, tierInfo, typeInfo } from "./type-levels.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
@@ -99,6 +99,13 @@ function weights(L, I, faction) {
   if (faction) for (const k of Object.keys(w)) if (!unitOpen(k, faction)) delete w[k]; // every card belongs to one faction
   delete w.bos; // the Cartel boss is no card any more (Bene 21.12.2026)
   return Object.entries(w).filter(([, v]) => v > 0);
+}
+
+/** New "Classic": the tables above know few cards of most factions; with Tier I alone Krasny Vektor's bot had nothing to buy (Bene 27.12.2026). Every fighting card that is open gets at least a small weight. */
+const NO_FILL = new Set(["bos", "smu", "erp", "grb", "med", "rad", "spw", "bmb"]), FILL = [0, 1, 0.5, 0.4, 0.2];
+function fillWeights(ws, faction, res) {
+  const have = new Set(ws.map(([k]) => k));
+  return [...ws, ...UNIT_CARDS.filter((k) => !have.has(k) && !NO_FILL.has(k) && unitOpen(k, faction) && !needsJunta(k, faction, res)).map((k) => [k, FILL[TIER[k] ?? 1]])];
 }
 
 /** Returns the actions the bot orders now; `rnd` gives 0..1; `memo` is the bot's own notebook (not part of the match). */
@@ -185,20 +192,23 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo, b.ch)) });
   }
   budget = Math.min(budget, b.money[team] + sold - (memo.save ?? 0)) * L.spend;
-  if (b.alt && !danger) { // the levels of the unit types: the ready one of which the most is in the field; what is missing for it is put aside by half
+  const ti = b.alt ? tierInfo(b, team) : null, tierUp = !!ti?.next && ti.points > 0; // the bot opens every tier first, then it lifts types
+  if (tierUp) out.push({ type: "tierup" });
+  const shut = (k) => !!ti && tierShut(k, tierUp ? { ...b.research[team], tr: ti.next } : b.research[team]);
+  if (b.alt && !danger && !tierUp) { // the levels of the unit types: the ready one of which the most is in the field; what is missing for it is put aside by half
     const up = Object.keys(force).filter((k) => hasLevels(k)).map((k) => ({ k, n: force[k] * priceOf(k), i: typeInfo(b, team, k) })).filter((o) => o.i.ready && force[o.k] > 1).sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1))[0];
     if (up && budget >= up.i.cost) { out.push({ type: "lvup", key: up.k }); budget -= up.i.cost; } else if (up) budget *= 0.5;
   }
   // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for
   let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;
-  const ws = weights(L, I, b.factions?.[team]);
+  const ws0 = weights(L, I, b.factions?.[team]), ws = b.alt ? fillWeights(ws0, b.factions?.[team], b.research[team]) : ws0;
   const count = courier ? { smu: 1 } : {};
   let chips = b.chips[team]; // microchips left for this wave
   let scrap = b.scrap?.[team] ?? 0; // the Rebels' scrap left for this wave
   const room = Math.min(maxQueueOf(b, team), L.cap ?? 1e9) - (b.alt ? 0 : queueTotal(force)) - keep - (courier ? 1 : 0); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
     const left = room - queueTotal(count); // places still free: a unit takes 1, 3 or 5 by its tier
-    const affordable = ws.filter(([k]) => priceOf(k) <= budget && chipsOf(k) <= chips && unitScrap(k, b.factions?.[team], res) <= scrap && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
+    const affordable = ws.filter(([k]) => !shut(k) && priceOf(k) <= budget && chipsOf(k) <= chips && unitScrap(k, b.factions?.[team], res) <= scrap && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
     if (!affordable.length) break;
     let pick;
     if (L.exact) {
@@ -223,7 +233,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   }
   if (b.alt) { // one squad per turn, where the arrow would stand; what does not fit on the field any more stays away
     const y = out.findLast((a) => a.type === "spawn").y;
-    while (Object.keys(count).length && ["fieldfull", "squadfull"].includes(deployCheck(b, team, count))) { const k = Object.keys(count).at(-1); if (--count[k] < 1) delete count[k]; }
+    while (Object.keys(count).length && ["fieldfull", "squadfull"].includes(deployCheck(tierUp ? { ...b, research: b.research.map((r, i) => (i === team ? { ...r, tr: ti.next } : r)) } : b, team, count))) { const k = Object.keys(count).at(-1); if (--count[k] < 1) delete count[k]; }
     return Object.keys(count).length ? [...out, { type: "deploy", units: count, y1: y, y2: y }] : out;
   }
   out.push(...botNow(b, team, budget, rnd)); // the instant order of Classic: what is left over

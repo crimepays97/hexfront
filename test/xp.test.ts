@@ -14,7 +14,7 @@ import { badgeModel } from "../public/commander-ui.js";
 // @ts-ignore
 import { hotbar } from "../public/hotbar.js";
 
-const make = (factions = ["aegis", "krasny"]) => { const b = createRt(3, { factions, probe: true, alt: true }); b.money = [1e8, 1e8]; b.chips = [1e4, 1e4]; return b; };
+const make = (factions = ["aegis", "krasny"]) => { const b = createRt(3, { factions, probe: true, alt: true }); b.money = [1e8, 1e8]; b.chips = [1e4, 1e4]; b.research[1].tr = 4; return b; }; // the enemy may field everything
 const buy = (b: any, p: number, units: any) => { const n = b.units.length; expect(rtApply(b, p, { type: "deploy", units })).toBeNull(); rtAdvance(b, b.tick + 1, []); return b.units.slice(n); };
 const step = (b: any) => { const ev: any[] = []; b.tick = 6; vetStep(b, ev); return ev; };
 
@@ -31,7 +31,7 @@ describe("commander level and levels of unit types in the new Classic", () => {
   });
   it("every commander level gives a point and is announced once; the way gets longer", () => {
     const b = make(); expect(commander(b, 0)).toMatchObject({ lv: 1, points: 0, part: 0 });
-    b.cxp[0] = 5e5; expect(commander(b, 0)).toMatchObject({ lv: 1, part: 0.5, xp: 5000, next: 10000 });
+    b.cxp[0] = 2.5e5; expect(commander(b, 0)).toMatchObject({ lv: 1, part: 0.5, xp: 2500, next: 5000 });
     lift(b, 3); expect(step(b).filter((e) => e.k === "cmd")).toEqual([{ k: "cmd", team: 0, lv: 3 }]); expect(step(b)).toEqual([]);
     expect(commander(b, 0)).toMatchObject({ lv: 3, points: 2 });
     b.cxp[0] = 1e9; expect(commander(b, 0)).toMatchObject({ lv: XP.steps.length, points: XP.steps.length - 1, next: null, part: 1 });
@@ -47,7 +47,7 @@ describe("commander level and levels of unit types in the new Classic", () => {
     expect(typeInfo(b, 0, "ak").ready).toBe(false); expect(up("ak")).toBe("cmdlv");
     lift(b, 5); b.money[0] = 0; expect(up("ak")).toBe("money"); b.money[0] = 1e8;
     expect(up("ak")).toBeNull(); expect(typeInfo(b, 0, "ak")).toMatchObject({ lv: 3, top: true }); expect(up("ak")).toBe("bad");
-    expect(up("gl")).toBeNull(); expect(up("jav")).toBeNull(); expect(up("hmr")).toBe("point");
+    expect(up("gl")).toBeNull(); lift(b, 6); expect(up("jav")).toBe("tier"); expect(rtApply(b, 0, { type: "tierup" })).toBeNull(); expect(up("jav")).toBeNull(); expect(up("hmr")).toBe("point");
   });
   it("lifts the living without healing them, new ones appear on the level and cost more", () => {
     const b = make(), [u, o] = buy(b, 0, { ak: 1, gl: 1 }), s = statsFor(b, u).s, mh = u.mh, price = deployCost(b, 0, { ak: 1 }).m;

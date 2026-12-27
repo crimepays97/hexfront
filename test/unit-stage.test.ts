@@ -29,6 +29,12 @@ describe("unit stage", () => {
   it("the show goes on for ever: the unit does not run off, die or end the match", () => {
     for (const k of ["ak", "kol", "dro", "bos"]) { SHOW.start(k); for (let i = 0; i < 60 * 60; i++) SHOW.step(1 / 60 + 1e-9); expect(SHOW.me.dead || SHOW.me.home || SHOW.b.over, k).toBeFalsy(); }
   });
+  it("the worker has his own show: no unit of the rules, it never ends", () => {
+    expect(stageable("worker")).toBe(true); SHOW.start("worker");
+    expect(SHOW.me.worker).toBe(true); expect(SHOW.b.units).toHaveLength(0);
+    for (let i = 0; i < 50; i++) expect(SHOW.step(0.2)).toEqual([]);
+    expect(SHOW.due).toBe(false); SHOW.stop();
+  });
   it("wire, camp and tunnels have nothing to show", () => { for (const k of ["wire", "camp", "tun", "tex"]) expect(stageable(k)).toBe(false); SHOW.stop(); expect(SHOW.b).toBeNull(); });
 });
 

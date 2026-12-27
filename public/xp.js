@@ -1,7 +1,7 @@
 // xp.js - the commander level and the levels of the unit types in the new "Classic" (Bene 26.12.2026). Pure numbers and rules, without imports.
-// All units of a player collect XP into ONE pot. It lifts the player as commander; every commander level gives a point, and a point (plus money) lifts one unit type by a level (type-levels.js).
+// All units of a player collect XP into ONE pot. It lifts the player as commander; every commander level gives a point, and a point (plus money) lifts one unit type by a level or (without money) opens the next tier (type-levels.js).
 export const XP = {
-  steps: [0, 1e6, 2.4e6, 4.2e6, 6.4e6, 9e6, 12e6, 15.5e6], // $ of destroyed worth for commander level 1, 2, 3 ...: slow on purpose (Bene: levelling must not go fast; numbers by the AI)
+  steps: [0, 5e5, 2.3e6, 4.2e6, 6.4e6, 9e6, 12e6, 15.5e6], // $ of destroyed worth for commander level 1, 2, 3 ...: slow on purpose (Bene: levelling must not go fast; numbers by the AI); the first one earlier, because a match starts with Tier I only (Bene 27.12.2026)
   per: 100, // $ of worth shown as 1 XP
   loss: 0.25, // part of the worth of an own lost unit that counts too, so that the winner does not run away (Bene)
   cash: 0.1, // part of the money smugglers and racketeers bring in that counts (AI: in full, the Cartel would rise without a fight)

@@ -18,8 +18,8 @@ const run = (b: any, secs: number) => { const ev: any[] = []; for (let i = 0, n 
 describe("the big square of Classic Alternativ", () => {
   it("the match is played on the map: the square, the bazaar and the hospital", () => {
     const b = match();
-    expect([b.w, b.ch]).toEqual([22800, 6100]);
-    expect(b.plaza).toMatchObject({ x0: 10500, x1: 12300, y0: 1900, y1: 4200, own: -1 });
+    expect([b.w, b.ch]).toEqual([20400, 6100]);
+    expect(b.plaza).toMatchObject({ x0: 9300, x1: 11100, y0: 1900, y1: 4200, own: -1 });
     for (const m of ["bazaar", "hospital"]) expect(b.city.filter((c: any) => c.model === m).length).toBe(1);
   });
   it("one unit takes it in 30 s, three in 10 s", () => {

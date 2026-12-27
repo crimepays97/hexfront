@@ -4,7 +4,7 @@
 import { FORT_KINDS, FORT_LV, UNITS } from "./sim.js";
 import { cityBox } from "./city.js";
 import { pointsMult } from "./probe.js";
-import { cardPrice, TIER, tacOpen } from "./rt-cards.js";
+import { cardPrice, spotBase, TIER, tacOpen } from "./rt-cards.js";
 
 const S = 60, WAVE = 20 * S; // ticks of a second, of a wave (not from DT: sim.js and this file load each other)
 export const SIT = {
@@ -85,7 +85,7 @@ export function sitStep(b, ev, act) {
     u.sitSeen = 1;
     const C = SIT.cards, foe = s.on[1 - u.team], own = s.on[u.team];
     if (foe.bounty && (TIER[u.card ?? u.t] ?? 0) >= C.bounty.tier) { const p = C.bounty.points * pointsMult(b); b.town[1 - u.team] += p; ev.push({ k: "sitgain", team: 1 - u.team, x: u.x, y: u.y, pts: p }); }
-    if (own.salvage > b.tick && u.card) { const m = cardPrice(u.card) * (b.research[u.team].spot ?? 1) * C.salvage.share; b.money[u.team] += m; ev.push({ k: "sitgain", team: u.team, x: u.x, y: u.y, amount: m }); }
+    if (own.salvage > b.tick && u.card) { const m = spotBase(u.card, b.research[u.team]) * C.salvage.share; b.money[u.team] += m; ev.push({ k: "sitgain", team: u.team, x: u.x, y: u.y, amount: m }); }
   }
   const o = s.open;
   if (!o || b.tick < o.end) return;

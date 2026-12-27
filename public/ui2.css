@@ -259,3 +259,7 @@ html:root body.laycl #unitbox#unitbox.card .ub-model canvas{margin-left:0}
 #unitbox#unitbox.card .ct-row b i.ct-base{color:#9aa0a6;font-weight:400;font-style:normal}
 /* the row of the waves before the first one is out */
 html:root body.ui2 #wavebar .wv-none{color:#8d9096;font-size:12px;letter-spacing:.03em}
+/* the new "Classic" (Bene 27.12.2026): the small score box hangs on the lower edge of the bar; the badges of the commanders use the height of both */
+html:root body.ui2 #scorebox#scorebox.sc-alt{top:var(--u2-bar) !important}
+html:root body.ui2 #scorebox.sc-alt .cm-b{top:calc(3px - var(--u2-bar));width:84px;height:89px}
+html:root body.ui2 #scorebox.sc-alt .cm-b b{min-width:32px;font-size:18px;line-height:21px}

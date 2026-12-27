@@ -7,24 +7,25 @@ import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
-import { ALT_STD } from "./maps/alt-standard.js";
+import { CLASSIC_V2 } from "./maps/classic-v2.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
-import { gain, hasLevels, levelBuy, toLevel } from "./type-levels.js";
+import { gain, hasLevels, levelBuy, tierBuy, toLevel } from "./type-levels.js";
 import { XP } from "./xp.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
-import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 import { ORDER, SQUAD, squadLine, squadSpots } from "./squad.js";
 import { SPW, truckApply, truckLock, truckOf, truckOpen, truckSplit, truckStep, truckUse } from "./spawn-truck.js";
 
 export const RT = {
-  wAlt: 22800, // Classic Alternativ: twice as long, with a town twice as long (Bene 26.12.2026); nests and town keep their share of the way (nestXOf)
+  wAlt: 20400, // the new Classic: 22800 until V703, then 1200 less at both ends (Bene 27.12.2026: the way from the base to the town 15 % shorter)
+  nestAlt: 4560, // its MG nests: as far from the town as before (5760 on the longer field)
   hAlt: 6100, // Classic Alternativ: the field 20 % wider than RT.h, the town with it (Bene 26.12.2026)
   altTown: 1.32, // Classic Alternativ: the town 20 % and then 10 % longer again, measured against the field (Bene 25.12.2026)
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -238,7 +239,7 @@ function foldStat(b, u) {
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
 /** How far from the own end the nests stand: the same share of the way on a longer field. */
-export const nestXOf = (w) => (RT.nestX * w) / RT.w;
+export const nestXOf = (w) => (w === RT.wAlt ? RT.nestAlt : (RT.nestX * w) / RT.w);
 export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (squad.js), only together with probe
   const b = createBattle([[], []], {}, seed);
   b.rt = true;
@@ -247,8 +248,8 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; b.cxp = [0, 0]; b.clv = [1, 1]; } } // the mode "Classic" (probe.js), one against one only
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
-  const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/alt-standard.js), not on a town that is generated
-  b.city = (opts.city ?? RT.city) ? (drawn ? mapCity(ALT_STD) : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
+  const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v2.js), not on a town that is generated
+  b.city = (opts.city ?? RT.city) ? (drawn ? mapCity(CLASSIC_V2) : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
   b.ch = fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
@@ -435,6 +436,7 @@ export function deployCheck(b, team, units) {
   for (const [k, n] of Object.entries(units)) {
     if (k === "bos" || !unitOpen(k, b.factions?.[team])) return "faction";
     if (needsJunta(k, b.factions?.[team], b.research?.[team])) return "junta";
+    if (tierShut(k, b.research?.[team])) return "tier";
     men += n * menOf(b, team, k);
   }
   if (!men) return "bad";
@@ -500,6 +502,7 @@ function applyOne(b, team, a) {
   if (a?.type === "now") return nowApply(b, team, a);
   if (a?.type === "deploy") return deploy(b, team, a);
   if (a?.type === "lvup") return levelBuy(b, team, a.key);
+  if (a?.type === "tierup") return tierBuy(b, team);
   if (a?.type === "queue" && b.alt) return "bad"; // no standing order
   if (a?.type === "queue" && a.n > 1) {
     // one message for several clicks: applied one by one, stops at the first one that is refused
@@ -1336,6 +1339,7 @@ export function rtValid(a) {
   if (a?.type === "kill") return Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "tac") return (tacMode(a.mode) || a.mode === TAC.POST) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "lvup") return hasLevels(a.key);
+  if (a?.type === "tierup") return true;
   if (a?.type === "tacnext") return tacMode(a.mode) || a.mode === TAC.POST; // POST: rtApply takes it in the new "Classic" only
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
@@ -1350,7 +1354,7 @@ export function rtEntry(tick, team, a) {
     man: () => ({ type: "man", id: a.id, w: a.w }), unman: () => ({ type: "unman", id: a.id }),
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
-    lvup: () => ({ type: "lvup", key: a.key }),
+    lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),

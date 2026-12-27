@@ -2,12 +2,12 @@
 // Only a display: a point is spent on the unit cards of the order bar (hotbar.js levelMark). The rules are in type-levels.js.
 import { commander } from './type-levels.js';
 import { sceneUrl } from './hotbar.js';
+import { BADGE_PATH as PATH } from './avatars.js';
 
-const PATH = 'M5 5H61V38Q60 54 33 66Q6 54 5 38Z';
 const FACE = { aegis: 'ak', krasny: 'snk', cartel: 'bos', freedom: 'gue' }; // without a profile picture: a fighter of the faction
 const T = {
-  de: { me: 'Dein Commander', foe: 'Gegnerischer Commander', lv: 'Stufe', max: 'höchste Stufe', pts: (n) => `${n} ${n === 1 ? 'freier Punkt' : 'freie Punkte'}: Pfeil auf einer Einheitenkarte` },
-  en: { me: 'Your commander', foe: 'Enemy commander', lv: 'level', max: 'highest level', pts: (n) => `${n} free ${n === 1 ? 'point' : 'points'}: arrow on a unit card` },
+  de: { me: 'Dein Commander', foe: 'Gegnerischer Commander', lv: 'Stufe', max: 'höchste Stufe', pts: (n) => `${n} ${n === 1 ? 'freier Punkt' : 'freie Punkte'}: nächstes Tier freischalten oder Pfeil auf einer Einheitenkarte` },
+  en: { me: 'Your commander', foe: 'Enemy commander', lv: 'level', max: 'highest level', pts: (n) => `${n} free ${n === 1 ? 'point' : 'points'}: unlock the next tier or use the arrow on a unit card` },
 };
 const badge = (w) => `<div class="cm-b ${w}" role="img"><i class="cm-pts" hidden></i><svg viewBox="0 0 66 70" aria-hidden="true"><defs><clipPath id="cm-${w}"><path d="${PATH}"/></clipPath></defs><path d="${PATH}" fill="#1d170f"/>` +
   `<image x="3" y="3" width="60" height="64" preserveAspectRatio="xMinYMid slice" clip-path="url(#cm-${w})"/><path class="cm-e" d="${PATH}"/><path class="cm-x" d="${PATH}" pathLength="100"/></svg><b></b></div>`;

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { UNITS, WEAPONS } from './sim.js';
 import { buildUnit, poseUnit, siteModel, WS } from './models3d.js';
-import { buildCardWorker } from './yard-crew.js';
+import { buildCardWorker, buildWorkerShow } from './yard-crew.js';
 import { fineJet } from './strike-fx.js';
 import { buildPlane } from './gunship-fx.js';
 import { buildBomb } from './nuke-fx.js';
@@ -15,6 +15,7 @@ const PW = 140, PH = 100; // a card picture: the shape of the picture area of a 
 const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
 export function modelOf(key) {
   if (key === 'rek') return { k: 'sol', w: 'rek0', squad: ['rek1', 'rek0'] }; // the squad: two recruits in the picture, as many as one card brings (three only with the Wehrpflicht-Dekret, not pictured)
+  if (key === 'worker') return { k: 'worker', w: '' }; // breaks a rock (yard-crew.js)
   if (WEAPONS[key]) return { k: 'sol', w: key };
   if (UNITS[key]) return { k: key, w: '' };
   return null;
@@ -22,6 +23,7 @@ export function modelOf(key) {
 
 /** The model of a card: one unit, or the men of a squad side by side (`turn`: the camera's heading, they stand across it). pose() poses them all. */
 function cardUnit(m, turn, fac = null, level = 1, foe = false) { // fac: an emplacement in this faction's look, level: its upgrade, foe: in the enemy's colour
+  if (m.k === 'worker') return buildWorkerShow(fac);
   const one = (w) => buildUnit(m.k, foe, false, true, w + (MANNED.has(m.k) ? (level > 1 ? `L${level}` : '') + (fac ? `@${fac} nomen` : '@none') : level > 1 ? `~${level}` : ''));
   if (!m.squad) { const o = one(m.w); return { ...o, pose: (now, lk = 0, st = 0, ex) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk, st, ...ex }, now), men: [o] }; }
   const group = new THREE.Group(), men = m.squad.map(one);
@@ -181,7 +183,7 @@ const EXTRA = {
   gunship: () => ({ o: buildPlane(teamShades(current.own).C), fit: 0.7, turn: 0.9 }),
   nuke: () => { const o = buildBomb(); o.rotation.z = 1.15; return { o, fit: 0.72, turn: 1.3 }; },
   emp: () => ({ o: buildEmp(), fit: 0.78, turn: 0.75 }),
-  worker: () => ({ o: buildCardWorker(), fit: 0.62, turn: 0.75 }), // the jointed yard worker (yard-crew.js), no longer the block figure
+  worker: () => ({ o: buildCardWorker(artFac), fit: 0.62, turn: 0.75 }), // the jointed yard worker (yard-crew.js), no longer the block figure
 };
 for (const [k, make] of Object.entries(RESEARCH)) EXTRA['r_' + k] = () => ({ o: make(), fit: 0.74, turn: 0.28 });
 let artFac = null; // faction of the pictured buildings (set by portrait)
@@ -242,6 +244,7 @@ export function createCardModel(opts = {}) {
       box.getCenter(look);
       dist = (size.length() / 2) * 0.78 / Math.sin((cam.fov * Math.PI) / 360);
       if (W < H) { const wide = Math.hypot(size.x, size.z) / 2, ty = Math.tan((cam.fov * Math.PI) / 360); dist = Math.max((size.y / 2) * 1.2, (wide * (size.y > wide * 1.6 ? 0.8 : 0.95) * H) / W) / ty + wide * 0.35; } // a tall picture: the width decides for vehicles, the height for men
+      if (m.k === 'worker' && W < H) { look.x *= 0.45; dist *= 0.68; } // the man fills the tall picture, the rock may run out of it
       if (!raf) { t0 = performance.now(); raf = requestAnimationFrame(draw); }
       return true;
     },

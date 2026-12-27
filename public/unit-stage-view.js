@@ -3,8 +3,10 @@ import { SHOW } from './unit-stage.js';
 import { FORT_CARDS, cardName, cardPrice, priceIn, TIER, UNIT_FACTION, WIKI_CARDS, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { ALT_RES } from './squad.js';
 import { statIcon } from './stat-icons.js';
-import { cardTip, statRank, fortPrice, levelSwitch, unitLevels, levelMark, levelNote } from './card-tip.js';
-import { RT, TACTICS } from './rt.js';
+import { yardText } from './yard.js';
+import { facMods } from './factions.js';
+import { buildTip, cardTip, statRank, fortPrice, levelSwitch, unitLevels, levelMark, levelNote } from './card-tip.js';
+import { RT, TACTICS, workerPrice } from './rt.js';
 import { FORT_KINDS } from './sim.js';
 import { EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 import { tacText } from './tac-pick.js';
@@ -37,6 +39,12 @@ function tacHtml(key, lang) {
   rest.push(...(cool ? [[L('Abklingzeit', 'Cooldown'), s(cool)]] : [[L('Einsätze je Spiel', 'Uses per match'), 1]]));
   return `<div class="sg-pr"><b>${n(priceIn(key, true))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
+/** The numbers of the worker, from the window of his card in the unit bar. */
+function workerHtml(fac, lang) {
+  const d = document.createElement('div'), own = facMods(fac).startWorkers; d.innerHTML = buildTip('worker', lang, { alt: true, faction: fac, workers: own, free: own });
+  return `<div class="sg-pr"><b>${workerPrice(0, fac, true).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $</b></div><div class="sg-m">${[...d.querySelectorAll('.ct-row')].map((r) => `<div><span>${r.children[0].textContent}</span><b>${r.children[1].textContent}</b></div>`).join('')}</div>`;
+}
+const DIG = { de: ['Wirtschaft', 'Arbeitet im Hof hinter der Kaserne und bringt laufend Geld.', 'Arbeitet im Hof hinter der Kaserne und steigert die Ölförderung.'], en: ['Economy', 'Works in the yard behind the barracks and earns money all the time.', 'Works in the yard behind the barracks and raises the oil output.'] };
 let leaving = null; // the show that is fading out: taken down at once if another one is opened
 /** Opens the show for `key`; `list`: the units of the same page to leaf through; `done(key)` after closing. */
 export function openStage(key, list, lang, color, done, fac = null, level = 1) { // fac: whose emplacements the show builds, level: their upgrade, or the XP level of a unit
@@ -49,6 +57,7 @@ export function openStage(key, list, lang, color, done, fac = null, level = 1) {
   const $ = (s) => el.querySelector(s), view = SHOW.view;
   const show = (k, keep = false) => { // keep: the camera stays (another level of the same emplacement)
     key = k;
+    if (k === 'worker') { const x = DIG[lang] ?? DIG.en; $('h2').textContent = yardText(lang).worker; el.setAttribute('aria-label', yardText(lang).worker); $('small').textContent = x[0]; $('p').textContent = x[facMods(fac).workerOil ? 2 : 1]; $('.sg-s').innerHTML = workerHtml(fac, lang); $('.sg-s').scrollTop = 0; SHOW.resetView(k); SHOW.start(k); return; }
     const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); const lv = FORT_KINDS.has(k) || unitLevels(k) ? SHOW.lv : 0; if (!tac) tmp.innerHTML = cardTip(k, lang, WIKI_CARDS.includes(k) ? ALT_RES : {}, WIKI_CARDS.includes(k) ? UNIT_FACTION[k] : fac && FORT_CARDS.includes(k) ? fac : undefined, false, lv || undefined);
     $('h2').innerHTML = (unitLevels(k) && lv > 1 ? `<i class="lv-mark">${levelMark(lv)}</i> ` : '') + name; el.setAttribute('aria-label', name); $('small').textContent = tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : TIER[k] ? `${t.tier} ${ROMAN[TIER[k]]}` : ''; $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
     $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang, lv); $('.sg-s').scrollTop = 0;
