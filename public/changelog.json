@@ -2,6 +2,15 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 712,
+      "date": "2026-12-27",
+      "live": false,
+      "items": [
+        {"k":"fix","cat":"ui","de":"Neuer Classic: Kartenfenster zeigen keinen veralteten Grundwert mehr in Klammern.","en":"New Classic: card windows no longer show an outdated base value in brackets."},
+        {"k":"new","cat":"ui","de":"Map-Editor: Reichweitenkreis beim Platzieren und beim Anklicken einer Einheit.","en":"Map editor: range circle while placing a unit and when clicking one."}
+      ]
+    },
+    {
       "v": 711,
       "date": "2026-12-27",
       "live": false,

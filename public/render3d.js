@@ -1514,6 +1514,7 @@ export function createRenderer(cv) {
         poseUnit(ghost2E, { ang }, t);
       } else if (ghost2E) ghost2E.group.visible = false;
       plots.set(st.grid, st.plots); plots.line(st.line);
+      if (st.ringRest) setRing(ringGhost, st.ringRest.x, st.ringRest.y, st.ringRest.r); // map editor: the unit put down last, while the next one hangs at the pointer
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
       if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; rangeGlow.material.uniforms.uIn.value = (ring.min || 0) / ring.r; }

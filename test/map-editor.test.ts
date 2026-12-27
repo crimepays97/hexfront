@@ -108,3 +108,13 @@ describe("map editor: the field of Classic as a template", () => {
     expect(city.filter((c: any) => c.stall).length).toBe(town.filter((c: any) => c.stall).length);
   });
 });
+
+describe("map editor: the range circle (Bene 27.12.2026)", () => {
+  it("is the range the unit has in the test fight, with minimum range and research, and leaves the fight alone", async () => {
+    const { reachOf } = await import("../public/map-data.js"), { statsFor } = await import("../public/sim.js"), { duelCards } = await import("../public/duel-sim.js");
+    const m = newMap(6000, 3000); m.sides[0].fac = "aegis"; const cards = duelCards("aegis"); m.units = cards.map((k: string, i: number) => ({ k, team: 0, x: 300 + i * 200, y: 1500 }));
+    const f = mapFight(cleanMap(m), 3), n = f.b.units.length, nid = f.b.nid;
+    for (const q of f.men) expect(reachOf(f, q.k, 0)?.r ?? 0, q.k).toBe(statsFor(f.b, q.u).r || 0);
+    expect(reachOf(f, "mor", 0)!.min).toBe(750); expect(reachOf(f, "wire", 0)).toBeNull(); expect([f.b.units.length, f.b.nid]).toEqual([n, nid]);
+  });
+});

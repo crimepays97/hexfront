@@ -6,7 +6,7 @@ import { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRect
 import { createRt, rtApply, spawnOf } from './rt.js';
 import { REK, WIKI_CARDS } from './rt-cards.js';
 import { makeHouses } from './houses.js';
-import { simUnit, UNITS } from './sim.js';
+import { simUnit, statsFor, UNITS } from './sim.js';
 import { duelCards, duelNodes, toggleResearch, priceOf } from './duel-sim.js';
 
 export { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects };
@@ -59,6 +59,11 @@ export function mapFight(map, seed = 1) {
     }
   });
   return { b, men, swap: false, over: null, t: 0, sand: true, tac: [{ left: {}, used: {} }, { left: {}, used: {} }], seen: new Map(), cost: new Map(men.map((m) => [m.u.id, m.cost])) };
+}
+/** How far a unit of this card reaches in this fight, with the research of its side: { r, min }, or null (a barbed wire reaches nowhere). */
+export function reachOf(f, k, team) {
+  const u = simUnit(f.b, { id: -1, ...(WIKI_CARDS.includes(k) ? spawnOf(k) : { t: k }), team, x: 0, y: 0 }, 0); u.card = k;
+  const r = statsFor(f.b, u).r; return r > 0 ? { r, min: UNITS[u.t].min || 0 } : null;
 }
 /** Can a unit of this card stand here? Aircraft everywhere, the others not in water and not in a building. */
 export function canStand(map, city, k, x, y) {
