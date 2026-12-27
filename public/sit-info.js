@@ -1,0 +1,87 @@
+// sit-info.js - what the info window shows while the mouse is over a situation card to choose from or over a running bonus at the side of the screen (Bene 27.12.2026):
+// whose it is, what it does (told from the side of the player, also for the enemy's), how long it still runs and how it stands. Same kind of sheet as money-info.js.
+import { SIT, sitTax } from './situation.js';
+import { COMEBACK } from './sit-look.js';
+import { RT, oilRate } from './rt.js';
+import { BOON } from './plaza.js';
+import { pointsMult } from './probe.js';
+import { boonName, clock, sitName, sitSay } from './situation-ui.js';
+
+const C = SIT.cards, pc = (v) => Math.round(v * 100);
+/** The enemy's card in words for the player: "you" is always the one who reads. n = number format, m = factor of the act. */
+const FOE = {
+  de: {
+    grab: (n, m) => `${C.grab.secs} s lang bekommt der Gegner ${n(C.grab.points * m)} Punkte für jedes Haus, das er neu einnimmt.`,
+    red: () => `Die nächsten ${C.red.pays} Häuser-Auszahlungen zählen × ${C.red.mult}, für beide Seiten.`,
+    bounty: (n, m) => `Jedes Fahrzeug ab Tier III, das du verlierst, bringt dem Gegner ${n(C.bounty.points * m)} Punkte, bis zum Ende.`,
+    third: () => 'Der Gegner darf einen Taktikschlag mehr einsetzen, als er vor dem Match gewählt hat.',
+    roof: () => 'Alle Dachstellungen des Gegners sind eine Stufe aufgestiegen.',
+    salvage: () => `Der Gegner bekommt ${pc(C.salvage.share)} % vom Preis jedes Fahrzeugs zurück, das er verliert.`,
+    chef: () => `Der Gegner hat einen Commander-Punkt mehr, bekommt aber ${C.chef.secs} s lang kein Einkommen.`,
+    falle: () => `Die nächsten ${C.falle.houses} Häuser, die du dem Gegner abnimmst, explodieren: ${C.falle.dmg} Schaden an deinen Einheiten dort.`,
+    einzug: () => `Bis zu ${C.einzug.men} Arbeiter des Gegners sind zu Infanteristen geworden.`,
+    keil: () => `Gegnerische Fahrzeuge ab ${C.keil.n} im Verband fahren ${pc(C.keil.speed)} % schneller und haben +${C.keil.armor} Panzerung.`,
+    wette: (n) => `Der Gegner hat ${n(C.wette.stake)} $ gesetzt. Hält er am Ende mehr Häuser als du, bekommt er ${n(C.wette.win)} $.`,
+    steuer: (n) => `Jedes Haus des Gegners zahlt ihm ${C.steuer.pay} $ pro Sekunde, höchstens ${n(C.steuer.max)} $.`,
+    pipe: () => `${pc(C.pipe.share)} % deiner Ölförderung fließen zum Gegner.`,
+    knacker: () => `Die Infanterie des Gegners hat +${C.knacker.pen} Durchschlag gegen deine Panzerung.`,
+    adler: () => `Die Infanterie des Gegners schießt im Stand ${pc(C.adler.range)} % weiter.`,
+    tunnel: () => `Die nächsten ${C.tunnel.men} gekauften Infanteristen des Gegners kommen aus einem seiner Häuser.`,
+    leih: () => `Der Gegner hat für ${C.leih.secs} s seine stärksten Fahrzeuge geliehen.`,
+    trommel: () => 'Granaten fallen auf die Stadt. Sie treffen beide Seiten.',
+    platz: () => `Der Stadtplatz bringt ${pc(C.platz.bonus)} % Einkommen, für wen immer er gehört, also auch für dich.`,
+    rache: () => `Der Gegner macht für jeden eigenen Verlust ${pc(C.rache.step)} % mehr Schaden, höchstens ${pc(C.rache.max)} %.`,
+  },
+  en: {
+    grab: (n, m) => `For ${C.grab.secs} s the enemy gets ${n(C.grab.points * m)} points for every house newly taken.`,
+    red: () => `The next ${C.red.pays} house payouts count × ${C.red.mult}, for both sides.`,
+    bounty: (n, m) => `Every vehicle of tier III or higher you lose is worth ${n(C.bounty.points * m)} points to the enemy, to the end.`,
+    third: () => 'The enemy may use one tactic strike more than was chosen before the match.',
+    roof: () => "All the enemy's roof emplacements went up one level.",
+    salvage: () => `The enemy gets back ${pc(C.salvage.share)} % of the price of every vehicle lost.`,
+    chef: () => `The enemy has one commander point more, but no income for ${C.chef.secs} s.`,
+    falle: () => `The next ${C.falle.houses} houses you take from the enemy blow up: ${C.falle.dmg} damage to your units there.`,
+    einzug: () => `Up to ${C.einzug.men} of the enemy's workers have become foot soldiers.`,
+    keil: () => `Enemy vehicles in groups of ${C.keil.n} or more are ${pc(C.keil.speed)} % faster and have +${C.keil.armor} armour.`,
+    wette: (n) => `The enemy has staked $${n(C.wette.stake)}. Holding more houses than you at the end pays $${n(C.wette.win)}.`,
+    steuer: (n) => `Every house of the enemy pays $${C.steuer.pay} per second, at most $${n(C.steuer.max)}.`,
+    pipe: () => `${pc(C.pipe.share)} % of your oil production flows to the enemy.`,
+    knacker: () => `The enemy's infantry has +${C.knacker.pen} penetration against your armour.`,
+    adler: () => `The enemy's infantry shoots ${pc(C.adler.range)} % further while standing.`,
+    tunnel: () => `The enemy's next ${C.tunnel.men} bought foot soldiers come out of one of the enemy's houses.`,
+    leih: () => `The enemy has borrowed the strongest vehicles for ${C.leih.secs} s.`,
+    trommel: () => 'Shells fall on the town. They hit both sides.',
+    platz: () => `The town square gives ${pc(C.platz.bonus)} % income to whoever holds it, so to you as well.`,
+    rache: () => `The enemy deals ${pc(C.rache.step)} % more damage for each unit lost, at most ${pc(C.rache.max)} %.`,
+  },
+};
+const T = {
+  de: { mine: 'Gehört dir', foe: 'Gehört dem Gegner', pick: 'Karte zur Wahl', own: 'Für deine Lage, nur du siehst sie', both: 'Liegt auch beim Gegner', help: 'Aufholkarte', secs: 'Dauer', left: 'Noch', end: 'bis zum Ende', hold: 'solange gehalten', falle: 'Fallen übrig', tunnel: 'Infanteristen übrig', red: 'Auszahlungen übrig', houses: 'Häuser (du : Gegner)', now: 'Bringt gerade', loss: 'Verluste seitdem', dmg: 'Schaden gerade', sq: 'Stadtplatz gehört', me: 'dir', them: 'dem Gegner', no: 'niemandem', fire: 'Einschlag in', firing: 'Beschuss läuft',
+    heals: ['Eigene Einheiten heilen', 'Gegner heilen'], cheaper: ['Eigene Einheiten kosten', 'Gegner zahlen'], ps: 'HP/s' },
+  en: { mine: 'Yours', foe: "The enemy's", pick: 'Card to choose', own: 'For your situation, only you see it', both: 'The enemy may choose it, too', help: 'Comeback card', secs: 'Duration', left: 'Left', end: 'to the end', hold: 'while held', falle: 'Traps left', tunnel: 'Foot soldiers left', red: 'Payouts left', houses: 'Houses (you : enemy)', now: 'Pays right now', loss: 'Losses since', dmg: 'Damage right now', sq: 'Town square held by', me: 'you', them: 'the enemy', no: 'nobody', fire: 'Impact in', firing: 'Shelling',
+    heals: ['Your units heal', 'Enemy units heal'], cheaper: ['Your units cost', 'Enemy units cost'], ps: 'HP/s' },
+};
+/** What the mouse is over (sitHover in situation-ui.js): { key, owner: a side, or null for a card to choose, own: the third card } -> the sheet for unit-stats.js. */
+export function sitInfo(b, me, { key, owner, own }, lang) {
+  const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v, d = 0) => v.toLocaleString(l === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: d }), foe = owner !== null && owner !== me, S = 60, rows = [], add = (k, v) => rows.push(`<div class="ct-row"><span>${k}</span><b>${v}</b></div>`);
+  const who = owner === null ? `<div class="mi-who">${t.pick}</div>` : `<div class="mi-who ${foe ? 'mi-foe' : 'mi-me'}">${foe ? t.foe : t.mine}</div>`, sheet = (pic, say, title) => ({ card: 'sit', title, lang, sheet: `${pic}${who}<p class="mi-p">${say}</p>${rows.join('')}` });
+  if (key === 'hosp' || key === 'bazaar') { // a house: its model turns in the window (site-model.js), in the view of the cards of the buildings
+    add(...(key === 'hosp' ? [t.heals[foe ? 1 : 0], `${BOON.heal} ${t.ps}`] : [t.cheaper[foe ? 1 : 0], `−${pc(BOON.cheap)} %`])); add(t.secs, t.hold); const model = { key: key === 'hosp' ? 'hospital' : key, fac: null, level: 1, foe: false };
+    return { card: key, site: true, build: true, lang, model, title: boonName(key, l), html: `<div class="ct-name">${boonName(key, l)}</div>${who}${rows.join('')}` };
+  }
+  const c = C[key], m = pointsMult(b), on = owner === null ? null : b.sit.on[owner], v = on?.[key];
+  if (owner === null) { rows.push(`<div class="mi-sub"><span>${own ? t.own : t.both}</span></div>`); if (COMEBACK.has(key)) rows.push(`<div class="mi-sub"><span>${t.help}</span></div>`); if (c.secs) add(t.secs, clock(c.secs)); }
+  else {
+    if (key === 'falle' || key === 'tunnel') add(t[key], v || 0);
+    else if (key === 'red') add(t.red, v || 0);
+    else if (key === 'bounty' || key === 'third') add(t.left, t.end);
+    else if (c.secs && v > b.tick) add(t.left, clock((v - b.tick) / S));
+    if (key === 'wette' || key === 'steuer') add(t.houses, `${b.hz?.n[me] ?? 0} : ${b.hz?.n[1 - me] ?? 0}`);
+    if (key === 'steuer') add(t.now, `${num(sitTax(b, owner))} $/s`);
+    if (key === 'pipe' && v > b.tick) add(t.now, `${num(oilRate(b, 1 - owner) * (c.share / (1 - c.share)), 1)} ${l === 'de' ? 'Öl/s' : 'oil/s'}`); // the enemy's rate is what is left to him
+    if (key === 'rache') { const n = on.rage ?? 0; add(t.loss, n); add(t.dmg, `+${pc(Math.min(c.max, n * c.step))} %`); }
+    if (key === 'platz') add(t.sq, b.plaza?.own === me ? t.me : b.plaza?.own === 1 - me ? t.them : t.no);
+    if (key === 'trommel' && v > b.tick) { const s = c.warn - (c.secs - (v - b.tick) / S); add(s > 0 ? t.fire : t.firing, s > 0 ? `${Math.ceil(s)} s` : clock((v - b.tick) / S)); }
+  }
+  return sheet(`<div class="mi-pic" style="background-image:url(/img/sit/${key}.webp)"></div>`, foe ? FOE[l][key]?.(num, m) ?? sitSay(key, l, m) : sitSay(key, l, m, b.sit.third[me] ?? 'strike', b.factions?.[me]), sitName(key, l));
+}

@@ -6,19 +6,22 @@ import { facMods } from './factions.js';
 import { cardName } from './rt-cards.js';
 import { earnedOf, spentOf } from './ledger.js';
 import { SQUAD } from './squad.js';
+import { sitDry, sitSquare, sitTax } from './situation.js';
 
 /** The income per second of a player, part by part: [{ k, v, n? }], only what is not 0. */
 export function incomeParts(b, p) {
   const r = b.research?.[p] ?? {}, no = b.fac?.[p]?.noIncome, held = b.hz?.n?.[sideOf(p)] ?? 0, out = [], add = (k, v, n) => { if (v) out.push(n === undefined ? { k, v } : { k, v, n }); };
+  if (b.alt && sitDry(b, p)) { if (b.gnss?.[p]) add('gnss', -gnssPrice(b, p)); return out; } // situation card "Chefsache": nothing comes in
   add('base', no && !b.alt ? 0 : baseIncome(b, p));
   if (!no) add('work', b.workers[p] * workerPay(b, p) * (r.stim ? 1.25 : 1), b.workers[p]);
   if (r.schmier) add('schmier', Math.min(3000, held * 60));
   if (r.gazprom) add('gazprom', (b.oilLv?.[p] ?? 0) * RT.gazprom);
   if (r.konto) add('konto', Math.min(r.pax ? 3000 : 2000, Math.max(0, b.money[p]) * 0.0015));
-  const sum = out.reduce((a, x) => a + x.v, 0), more = b.bonusOf[sideOf(p)] ? RT.bonus : 0;
+  const sum = out.reduce((a, x) => a + x.v, 0), more = b.bonusOf[sideOf(p)] ? sitSquare(b, RT.bonus) : 0;
   add('bonus', sum * more);
   if (bossIn(b, p)) add('boss', sum * (1 + more) * bossIncome(b, p));
   add('extort', extortRate(b, p, extortPer(b, p)));
+  add('tax', sitTax(b, p));
   if (b.meth?.[p]) add('lab', -RT.methUpkeep[b.methLv[p] || 1]);
   if (b.gnss?.[p]) add('gnss', -gnssPrice(b, p));
   return out;
@@ -34,8 +37,8 @@ export function oilParts(b, p) {
   return { made: oilRate(b, p), work: f * Math.min(b.workers[p], RT.maxWorkers) * oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]], used: oilDemand(b, p), by: [...by.values()].sort((a, c) => c.v - a.v) };
 }
 const T = {
-  de: { title: 'Einnahmen', oilT: 'Öl', rig: 'Bohrturm', lv: 'Stufe', noRig: 'nicht gebaut', stock: 'Vorrat', now: 'Einnahmen pro Sekunde', base: 'Grundeinkommen', work: 'Arbeiter', schmier: 'Schmiergeld-Netz', gazprom: 'Gazprom-Aktien', konto: 'Schwarzgeld-Konto', bonus: 'Stadtplatz', boss: 'Boss', extort: 'Schutzgeld', lab: 'Drogenlabor', gnss: 'GNSS-Lizenz', none: 'keine', all: 'Bisher im Match', got: 'Eingenommen', sales: 'davon Verkäufe', smug: 'davon Schmuggel', spent: 'Ausgegeben', oil: 'Öl pro Sekunde', made: 'Förderung', mWork: 'davon Arbeiter', used: 'Verbrauch', rest: 'Weitere' },
-  en: { title: 'Income', oilT: 'Oil', rig: 'Oil derrick', lv: 'Level', noRig: 'not built', stock: 'Stock', now: 'Income per second', base: 'Base income', work: 'Workers', schmier: 'Bribe network', gazprom: 'Gazprom shares', konto: 'Black money account', bonus: 'Town square', boss: 'Boss', extort: 'Protection money', lab: 'Drug lab', gnss: 'GNSS licence', none: 'none', all: 'This match so far', got: 'Earned', sales: 'of it sales', smug: 'of it smuggling', spent: 'Spent', oil: 'Oil per second', made: 'Production', mWork: 'of it workers', used: 'Consumption', rest: 'Others' },
+  de: { title: 'Einnahmen', oilT: 'Öl', rig: 'Bohrturm', lv: 'Stufe', noRig: 'nicht gebaut', stock: 'Vorrat', now: 'Einnahmen pro Sekunde', base: 'Grundeinkommen', work: 'Arbeiter', schmier: 'Schmiergeld-Netz', gazprom: 'Gazprom-Aktien', konto: 'Schwarzgeld-Konto', bonus: 'Stadtplatz', boss: 'Boss', extort: 'Schutzgeld', tax: 'Stadtsteuer', lab: 'Drogenlabor', gnss: 'GNSS-Lizenz', none: 'keine', all: 'Bisher im Match', got: 'Eingenommen', sales: 'davon Verkäufe', smug: 'davon Schmuggel', spent: 'Ausgegeben', oil: 'Öl pro Sekunde', made: 'Förderung', mWork: 'davon Arbeiter', used: 'Verbrauch', rest: 'Weitere' },
+  en: { title: 'Income', oilT: 'Oil', rig: 'Oil derrick', lv: 'Level', noRig: 'not built', stock: 'Stock', now: 'Income per second', base: 'Base income', work: 'Workers', schmier: 'Bribe network', gazprom: 'Gazprom shares', konto: 'Black money account', bonus: 'Town square', boss: 'Boss', extort: 'Protection money', tax: 'City tax', lab: 'Drug lab', gnss: 'GNSS licence', none: 'none', all: 'This match so far', got: 'Earned', sales: 'of it sales', smug: 'of it smuggling', spent: 'Spent', oil: 'Oil per second', made: 'Production', mWork: 'of it workers', used: 'Consumption', rest: 'Others' },
 };
 export function moneyInfo(b, p, lang) {
   const de = lang === 'de', t = T[de ? 'de' : 'en'], loc = de ? 'de-DE' : 'en-US', parts = incomeParts(b, p), st = b.st;

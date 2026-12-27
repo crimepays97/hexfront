@@ -272,6 +272,20 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .sk-s{position:absolute;left:10px;right:8px;bottom:8px;height:18px}.sk-s b{font-weight:700}.sk-s i{font-style:normal;color:#b9bdc4}.sk-s s{text-decoration:none;position:relative;display:inline-flex}.sk-s s::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:currentColor;transform:rotate(-45deg)}
 .sk-t{height:3px;margin-top:6px;background:rgba(19,20,22,.7)}.sk-t u{display:block;height:100%;background:#e9eaec;transform-origin:left;transition:transform .25s linear}
 .sk-w{position:absolute;left:0;right:0;top:100%;margin-top:6px;padding:5px 10px;text-align:center;background:rgba(19,20,22,.88);opacity:0;transition:opacity .15s ease}.sk-w.on{opacity:1}
+.sk-own{position:absolute;left:0;top:0;padding:3px 9px;font-size:13px;line-height:16px;font-weight:700;color:#131416;background:#e8b64a}
+/* the next supply crate of the new "Classic": a small plate that hangs under the score box (probe-ui.js dropPanel) */
+#scorebox #dropCard{--dc:#c39a52;position:absolute;left:50%;top:calc(100% - 2px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;min-width:132px;height:36px;box-sizing:border-box;padding:2px 20px 6px;justify-content:center;pointer-events:auto;font:18px/22px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f3e6c4;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:0}
+#scorebox #dropCard::before,#scorebox #dropCard::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#6d5630,var(--dc));clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,12px 100%)}
+#scorebox #dropCard::after{inset:0 2px 2px;background:linear-gradient(#1b140c,#33271a)}
+#scorebox #dropCard[hidden]{display:none}#scorebox #dropCard:hover::after{background:linear-gradient(#2a1f13,#4a3820)}
+#scorebox #dropCard>span{display:flex;align-items:center;gap:7px}#scorebox #dropCard>span>svg{width:19px;height:19px;color:#e8b64a}#scorebox #dropCard b{font-weight:700}#scorebox #dropCard i{font-style:normal}
+#scorebox #dropCard em{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:16px;padding-left:9px;border-left:1px solid rgba(232,196,106,.4)}#scorebox #dropCard .lm-u{width:58px;height:26px;background-position:center;background-size:cover}
+#scorebox #dropCard .dc-pic{display:none;width:62px;height:28px;background:center 35%/cover}#scorebox #dropCard:not([data-pick=""]) .dc-pic{display:block}#scorebox #dropCard[data-pick=tank] .dc-pic{display:none}
+#scorebox #dropCard .dc-bar{position:absolute;left:16px;right:16px;bottom:3px;height:3px;background:rgba(255,255,255,.14)}#scorebox #dropCard u{display:block;height:100%;width:0;background:#e8b64a}
+#scorebox #dropCard[data-soon="1"] b{color:#ffd23f}#scorebox #dropCard[data-down="1"]{--dc:#ffd23f}#scorebox #dropCard[data-down="1"][data-who=""] u{background:#fff}
+#scorebox #dropCard[data-who=me]{--dc:#6fb0ff}#scorebox #dropCard[data-who=me] u{background:#6fb0ff}#scorebox #dropCard[data-who=foe]{--dc:#ff7a6e}#scorebox #dropCard[data-who=foe] u{background:#ff7a6e}#scorebox #dropCard[data-who=both]::before{background:linear-gradient(90deg,#6fb0ff 50%,#ff7a6e 50%)}
+@media (max-width:700px){#scorebox #dropCard .dc-pic{display:none!important}#scorebox #dropCard{height:30px;font-size:15px}}
+body.laycl #dropGot{top:144px}
 .sk-new{position:absolute;left:calc(100% + 8px);top:0;width:40px;height:40px;display:grid;place-items:center;padding:0;color:#f2f3f4;background:rgba(19,20,22,.86);border:1px solid rgba(255,255,255,.3);cursor:pointer;pointer-events:auto;transition:border-color .2s,opacity .2s}.sk-new:hover{border-color:#fff}.sk-new[hidden]{display:grid;opacity:0;pointer-events:none}
 .sk-two{gap:20px}.sk-me{border-color:#6fb0ff!important;box-shadow:inset 0 -4px 0 #6fb0ff}.sk-foe{border-color:#ff7a6e!important;box-shadow:inset 0 -4px 0 #ff7a6e}
 #sitnote{width:210px;aspect-ratio:3/2;box-sizing:border-box;border:1px solid rgba(255,255,255,.3);background-color:#131416;background-position:center;background-size:cover}#sitnote .lm-u{width:52px;height:30px;margin-bottom:12px}
@@ -316,16 +330,6 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .sd-boon b{font-size:17px;font-weight:600}
 
 /* the next supply crate of the new "Classic": its own card at the right edge (probe-ui.js dropPanel) */
-#dropCard{position:fixed;right:10px;top:52px;z-index:12;min-width:92px;box-sizing:border-box;pointer-events:auto;font:14px/18px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4;background:rgba(19,20,22,.86) center/cover no-repeat;border:1px solid rgba(255,255,255,.28);font-variant-numeric:tabular-nums}
-#dropCard[hidden]{display:none}
-#dropCard>span{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;white-space:nowrap}
-#dropCard b{font-weight:700}#dropCard i{font-style:normal}#dropCard em{display:inline-flex;align-items:center;gap:5px;font-style:normal;margin-left:auto}#dropCard .lm-u{display:none}
-#dropCard>i{display:block;height:3px}#dropCard u{display:block;height:100%;width:0;background:#e9eaec}
-#dropCard:not([data-pick=""]){width:210px;aspect-ratio:3/2;display:flex;flex-direction:column;justify-content:flex-end}
-#dropCard:not([data-pick=""])>span{background:rgba(19,20,22,.82)}
-#dropCard[data-who=me]{border-color:#6fb0ff}#dropCard[data-who=me] u{background:#6fb0ff}#dropCard[data-who=foe]{border-color:#ff7a6e}#dropCard[data-who=foe] u{background:#ff7a6e}
-#dropCard[data-who=both]{border-color:#6fb0ff #ff7a6e #ff7a6e #6fb0ff}
-@media (max-width:700px),(max-height:520px){#dropCard:not([data-pick=""]){width:128px}}
 #dropGot{position:fixed;left:50%;top:118px;z-index:14;width:280px;aspect-ratio:3/2;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;pointer-events:none;background:#131416 center/cover no-repeat;border:2px solid #6fb0ff;font:14px/18px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4;opacity:0;transform:translate(-50%,-10px);transition:opacity .25s,transform .25s}
 #dropGot.on{opacity:1;transform:translate(-50%,0)}#dropGot.foe{border-color:#ff7a6e}
 #dropGot>b{align-self:stretch;text-align:center;padding:5px 8px 0;font-size:17px;text-transform:uppercase;letter-spacing:.04em;background:rgba(19,20,22,.84);color:#6fb0ff}#dropGot.foe>b{color:#ff7a6e}
@@ -335,7 +339,7 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .sd.sd-boon[data-k=hosp]{background-image:url(/img/op/hospital.webp)}
 .sd.sd-boon[data-k=bazaar]{background-image:url(/img/op/market.webp)}
 .sd-boon span{position:absolute;left:0;right:0;bottom:4px;height:auto;gap:8px;padding:0 10px}
-body:has(#dropCard:not([hidden])) .sitdock.sd-foe{top:204px} /* below the card of the next crate */
+body:has(#scorebox #dropCard:not([hidden])) .sitdock.sd-foe{top:204px} /* below the card of the next crate */
 /* the window of the hospital and the bazaar: its picture with the bonus (house-win.js) */
 .hw-boon{display:flex;align-items:flex-end;width:100%;aspect-ratio:3/2;margin:4px 0;background:#131416 center/cover no-repeat}
 .hw-boon b{flex:1;padding:5px 8px;background:rgba(19,20,22,.82);color:#f2f3f4;font-weight:600;font-size:13px;line-height:16px}

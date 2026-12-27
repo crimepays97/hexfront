@@ -558,10 +558,10 @@ export function siteModel(key, fac = null) { // fac: the player's faction, so th
 }
 /** One building of a base on its own, for the map editor: key as in siteModel, or 'front' (a piece of the barracks of the faction, `d` field units long). Returns make() -> { root, spins, pumps }: the building round (0, 0), looking along +x.
  *  enemy: in the colours of the enemy. */
-export function siteSection(key, fac = null, enemy = false, d = 800) {
+export function siteSection(key, fac = null, enemy = false, d = 800, lv = 1) { // lv: the level of an oil tower, vehicle factory or drug lab
   const name = { lab: 'core', fact: 'factory', air: 'airfield', front: 'barracks' }[key] ?? key, B = MODULES.barracks, was = Object.getOwnPropertyDescriptor(B, 'd'); let sec;
   ONLY = { name }; if (key === 'front') Object.defineProperty(B, 'd', { get: () => d, configurable: true, enumerable: true });
-  try { sec = buildBases(enemy ? 1 : 0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false], [fac, null], [1, 0], [true, false]); } finally { ONLY = null; Object.defineProperty(B, 'd', { ...was, configurable: true }); }
+  try { sec = buildBases(enemy ? 1 : 0, [lv, 0], [true, false], [true, false], [true, false], [0, 0], [lv > 1 ? lv : true, false], [fac, null], [lv, 0], [true, false]); } finally { ONLY = null; Object.defineProperty(B, 'd', { ...was, configurable: true }); }
   const { back, side } = key === 'front' ? { back: B.x, side: 0 } : key === 'hq' ? HQ : key === 'air' ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key], at = f2w(-back, H / 2 + side);
   return () => { const m = standUp([sec], false), root = new THREE.Group(); m.root.position.copy(at).negate(); root.add(m.root); return { root, spins: m.spins, pumps: m.pumps }; };
 }

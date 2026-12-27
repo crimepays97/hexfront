@@ -1,6 +1,7 @@
 import { statTag, initStatHint } from './stat-icons.js';
 import { sceneUrl } from './hotbar.js';
 import { cardName } from './rt-cards.js';
+import { UNITS } from './sim.js';
 // unit-stats.js - the window of a clicked unit, docked bottom left next to the minimap (the order bar makes room): its 3D model, its values,
 // the upgrades and researches that work on it, and its buttons.
 let makeModel = null, modelOf = () => null;
@@ -27,20 +28,24 @@ function shortRow(r, de) {
   if (k === 'splash') b.innerHTML = b.innerHTML.replace(/\((?:Radius|radius) /g, '(');
   if (r.dataset.i === 'ground' || b.textContent.length > 30) b.textContent = b.textContent.replace(/^nur Bodeneinheiten$/, 'nur Boden').replace(/^ground units only$/, 'ground only').replace(/^Boden und Luft/, 'Boden + Luft').replace(/^ground and air/, 'ground + air').replace(/^(.{12,}?),.*$/, '$1');
 }
+/** The only units and buildings whose description the window keeps: what they do is not in their numbers (Bene 27.12.2026). Strikes and strategies keep theirs, too. */
+const EXPLAIN = new Set(['wire', 'bag', 'hes', 'camp', 'tun', 'tex']);
+const explained = (info) => (UNITS[info.card] || info.site ? EXPLAIN.has(info.card) : !info.unit);
 /** A card of the order bar under the mouse (new Classic): on the left the model or its picture over the full height, on the right the numbers of the card one below the other, as large as they fit (Bene 26.12.2026).
  *  Units show nothing else; the other cards keep their explanation under the numbers, a strike has no numbers at all. */
 function cardView(info) {
   const d = document.createElement('div'); d.innerHTML = info.html;
   for (const r of d.querySelectorAll('.ct-row[data-i=chips]')) r.remove(); // the microchips stand on the card itself (Bene 27.12.2026)
   if (!info.build) for (const r of d.querySelectorAll('.ct-row')) shortRow(r, info.lang === 'de');
+  box.classList.toggle('site', !!info.site); box.classList.toggle('bare', !d.querySelector('.ct-row')); // a building: its model over the whole width, the numbers under it (Bene 27.12.2026)
   fill(parts.head, `<div class="ub-name">${d.querySelector('.ct-name')?.innerHTML ?? ''}</div>`);
-  const all = (q) => [...d.querySelectorAll(q)].map((e) => e.outerHTML).join(''), html = `<div class="ub-col">${all('.ct-row')}${info.unit ? '' : all('.ct-desc,.ct-note')}</div>`, fresh = parts.stats._h !== html;
+  const all = (q) => [...d.querySelectorAll(q)].map((e) => e.outerHTML).join(''), html = `<div class="ub-col">${all('.mi-who,.ct-row')}${explained(info) ? all('.ct-desc,.ct-note') : ''}</div>`, fresh = parts.stats._h !== html;
   fill(parts.stats, html);
   for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
   parts.model.parentElement.title = '';
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
   if (fresh) { const c = parts.stats.firstChild; for (let px = 18; px > 10; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth) break; } }
-  showModel(info.model, true);
+  showModel(info.model, info.site ? (d.querySelector('.ct-row') ? 'site' : 'full') : true);
   if (!info.model) parts.model.style.backgroundImage = `url(${info.img ?? sceneUrl(info.card, info.faction)})`;
 }
 /** A sheet of numbers over the whole window (money-info.js): as large as the rows fit. It changes several times a second, so the size is only looked for when a row comes or goes. */
@@ -50,7 +55,7 @@ function sheetView(info) {
   for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
   fill(parts.stats, `<div class="ub-col"${sheetRows ? ` style="font-size:${sheetRows.split('|')[1]}px"` : ''}>${info.sheet}</div>`);
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
-  const c = parts.stats.firstChild, n = `${c.children.length}/${c.clientHeight}`;
+  const c = parts.stats.firstChild, n = `${info.card === 'sit' ? info.title : ''}${c.children.length}/${c.clientHeight}`;
   if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { let px = 21; for (; px > 9; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } sheetRows = `${n}|${px}`; }
   showModel(null);
 }
@@ -60,7 +65,7 @@ function showModel(m, tall = false) { // tall: the hovered card, the model has t
   if (!want && model) model.canvas.hidden = true;
   if (want === shown) { if (want && model) model.canvas.hidden = false; return; }
   shown = want;
-  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); model.size(...(tall ? [172, 296] : [176, 148])); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
+  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); model.size(...(tall === 'site' ? [370, 154] : tall === 'full' ? [370, 294] : tall ? [172, 296] : [176, 148])); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
   else if (model) model.canvas.hidden = true;
 }
 const PIC = { mgx: 'mg', tux: 'tun' }; // no card of their own: the picture of the nearest one
@@ -91,13 +96,15 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
     box.addEventListener('click', (e) => { if (e.target.closest?.('.ub-view')) onFocus?.(); if (e.target.closest?.('[data-ren]')) rename?.(e.target.closest('.ub-name')); if (e.target.closest?.('[data-leave]') && onLeave && razeId != null) onLeave(razeId); const tk = e.target.closest?.('[data-truck]'); if (tk && onTruck && razeId != null) onTruck(razeId, tk.dataset.truck === 'setup'); if (e.target.closest?.('[data-boss]') && onBoss) onBoss(); if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-up]:not([disabled])') && onUp && razeId != null) onUp(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
   }
   box.classList.toggle('empty', !!info.empty); box.classList.toggle('multi', !!info.group); box.classList.toggle('card', !!info.card);
+  if (!info.site) box.classList.remove('site');
   if (parts.model.style.backgroundImage && !info.img) parts.model.style.backgroundImage = '';
   box.classList.toggle('sheet', !!info.sheet);
   if (info.sheet) { sheetView(info); return; }
   if (info.card) { cardView(info); return; }
   if (info.group) { groupView(info); return; }
-  if (info.empty) { // only the frame
-    for (const k of ['head', 'time', 'stats', 'boosts', 'actions']) fill(parts[k], '');
+  if (info.empty) { // only the frame, with its headline bar (Bene 27.12.2026: the bar never goes away, without a word in it)
+    fill(parts.head, '<div class="ub-name">&nbsp;</div>');
+    for (const k of ['time', 'stats', 'boosts', 'actions']) fill(parts[k], '');
     if (box.hidden || document.body.classList.contains('ub-open')) { box.hidden = false; open(false); }
     if (model) model.canvas.hidden = true;
     parts.model.parentElement.title = '';

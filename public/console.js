@@ -177,7 +177,7 @@ function names(rt) {
     if (el.dataset.key === key) continue;
     el.dataset.key = key; el.textContent = '';
     const dot = document.createElement('i'); dot.className = 'dot ' + (r.online ? 'on' : 'off'); dot.title = r.online ? t.online : t.offline; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', dot.title);
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; nm.title = r.name;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; tip(nm, r.name);
     el.append(dot);
     if (r.fac && FACTIONS[r.fac]) { const f = document.createElement('span'); f.className = 'fac'; f.style.color = r.fac === 'cartel' ? '#e4e6ea' : `color-mix(in srgb, ${FACTIONS[r.fac].color} 82%, #fff)`; /* the cartel's own colour is black: light on the dark box */ f.dataset.fac = r.fac; f.title = FACTIONS[r.fac][rt.lang === 'en' ? 'en' : 'de'].name; f.innerHTML = logoSvg(r.fac); el.append(f); }
     el.append(nm);
@@ -195,7 +195,7 @@ function players(rt) {
   for (const r of rows) {
     const d = document.createElement('div'); d.className = 'pl ' + r.cls;
     const dot = document.createElement('i'); dot.className = 'dot ' + (r.online ? 'on' : 'off'); dot.title = r.online ? t.online : t.offline; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', dot.title);
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; nm.title = r.name;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; tip(nm, r.name);
     d.append(dot, nm);
     if (r.bonus) { const b = document.createElement('span'); b.className = 'bonus'; b.textContent = t.bonus; b.title = t.bonusTip; d.append(b); }
     box.append(d);
@@ -212,6 +212,8 @@ function liftAboveBars(play) {
   if (st.getPropertyValue('--hb-h') !== h + 'px') st.setProperty('--hb-h', h + 'px');
 }
 
+/** A hint of the browser; in the new "Classic" the info window tells it (match-info.js), there only screen readers get it. */
+const tip = (e, s) => { const alt = document.body.classList.contains('laycl'), k = alt + s; if (e._tip === k) return; e._tip = k; if (alt) { e.removeAttribute('title'); e.setAttribute('aria-label', s); } else e.title = s; };
 /** rt: the state object game.js hands to tabUpdate (see console-view.js). Spectators (seat null) get dark money and income faces. */
 export function update(rt) {
   lang = rt.lang === 'en' ? 'en' : 'de';
@@ -224,16 +226,16 @@ export function update(rt) {
   const sc = scoreModel(rt), sb = document.getElementById('scorebox');
   { const k = rt.ko, e = document.getElementById('koT'), me = rt.me === 1 ? 1 : 0; e.hidden = !k; if (k) { const tm = `${Math.floor(k.secs / 60)}:${String(k.secs % 60).padStart(2, '0')}`; e.classList.toggle('foe', k.team !== me); e.textContent = lang === 'en' ? `${k.team === me ? 'Win' : 'Defeat'} by K.O. in ${tm}` : `${k.team === me ? 'Sieg' : 'Niederlage'} durch K.O. in ${tm}`; } } // ko.js
   sb.hidden = rt.screen !== 'play' && rt.screen !== 'spect'; sb.classList.toggle('urgent', sc.urgent);
-  setText('scTime', sc.time); document.getElementById('scTime').title = sc.timeAria;
+  setText('scTime', sc.time); tip(document.getElementById('scTime'), sc.timeAria);
   // the town points: the holder's number glows, and every point earned floats up as a +1 (the score box is the one place where the player sees that the town pays)
-  const hs = document.getElementById('scHouses'); hs.hidden = !sc.hasHouses; hs.title = sc.housesTip; setText('scHMe', String(sc.hMe)); setText('scHFoe', String(sc.hFoe));
+  const hs = document.getElementById('scHouses'); hs.hidden = !sc.hasHouses; tip(hs, sc.housesTip); setText('scHMe', String(sc.hMe)); setText('scHFoe', String(sc.hFoe));
   { // the two colours share the whole bar by the houses held; the border between them is where the two shares meet
     const sum = sc.hMe + sc.hFoe, me = sum ? sc.hMe / sum : 0.5;
     for (const [id, v] of [['scHBMe', me], ['scHBFoe', 1 - me]]) document.getElementById(id).style.flexGrow = String(v);
     const hs2 = document.getElementById('scHouses'); hs2.dataset.none = sum ? '' : '1';
  }
   setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));
-  const tw = document.getElementById('scTown'); tw.title = (sc.contest ? sc.warn : sc.townTip) + ' (' + sc.target + ')'; tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
+  const tw = document.getElementById('scTown'); tip(tw, (sc.contest ? sc.warn : sc.townTip) + ' (' + sc.target + ')'); tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
   if (lastTown) for (const [id, v, p] of [['scTMe', sc.tMe, lastTown[0]], ['scTFoe', sc.tFoe, lastTown[1]]]) if (v > p && v - p <= 5) { const el = document.createElement('i'); el.className = 'plus'; el.textContent = '+' + (v - p); document.getElementById(id).append(el); setTimeout(() => el.remove(), 1100); }
   lastTown = [sc.tMe, sc.tFoe];
   for (const [id, v] of [['scTMeFill', sc.tMe], ['scTFoeFill', sc.tFoe]]) document.getElementById(id).style.width = Math.min(100, (100 * v) / sc.target).toFixed(1) + '%';
@@ -270,7 +272,7 @@ export function update(rt) {
   if (!st.hidden) {
     sf.style.transition = tk.frac < lastTickFrac - 0.4 ? 'none' : 'transform .25s linear';
     sf.style.transform = 'scaleX(' + Math.min(1, tk.frac + 0.25 / (rt.tickSecs || 20)).toFixed(4) + ')'; // aim at where it will be when the transition ends
-    setText('scTickT', tk.secs + ' s'); st.title = tk.text;
+    setText('scTickT', tk.secs + ' s'); tip(st, tk.text);
   }
   lastTickFrac = tk.frac;
   const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;

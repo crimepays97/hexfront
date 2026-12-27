@@ -44,6 +44,9 @@ export interface Profile {
   recent: { ts: number; opp: string; won: boolean; kind: string; dur: number }[];
 }
 
+/** What the opponent may see of a player during a match: results, rank, form and the faction played most. vs: won and lost against the other one. */
+export interface PlayerCard { w: number; l: number; bw: number; bl: number; form: number[]; games: number; rating: number; place: number | null; need: number; fav: string | null; vs: [number, number] | null }
+
 export interface FullProfile extends Profile {
   name: string;
   avatar: string | null;
@@ -461,6 +464,19 @@ export class Stats extends DurableObject<Env> {
     const d = sql.exec("SELECT data FROM match_data WHERE id = ?", id).toArray()[0] as { data: string } | undefined;
     if (!d) return null;
     try { return { row: mine, detail: JSON.parse(d.data) }; } catch { return null; }
+  }
+
+  /** The cards of the players of one match (null: not signed in). */
+  cards(uids: (string | null)[]): (PlayerCard | null)[] {
+    const sql = this.ctx.storage.sql;
+    return uids.map((uid, i): PlayerCard | null => {
+      if (!uid) return null;
+      const u = sql.exec("SELECT wins, losses, bot_wins, bot_losses FROM users WHERE uid = ?", uid).toArray()[0] as Record<string, number> | undefined, opp = uids[1 - i];
+      const form = (sql.exec("SELECT won FROM matches WHERE uid = ? ORDER BY ts DESC LIMIT 6", uid).toArray() as { won: number }[]).map((m) => m.won);
+      const fav = sql.exec("SELECT fac FROM matches WHERE uid = ? AND fac IS NOT NULL GROUP BY fac ORDER BY COUNT(*) DESC, MAX(ts) DESC LIMIT 1", uid).toArray()[0] as { fac: string } | undefined;
+      const vs = opp ? (sql.exec("SELECT COALESCE(SUM(won), 0) AS w, COUNT(*) AS n FROM matches WHERE uid = ? AND opp_uid = ?", uid, opp).toArray()[0] as { w: number; n: number }) : null;
+      return { w: u?.wins ?? 0, l: u?.losses ?? 0, bw: u?.bot_wins ?? 0, bl: u?.bot_losses ?? 0, form, ...this.rankOf(uid), fav: fav?.fac ?? null, vs: vs ? [vs.w, vs.n - vs.w] : null };
+    });
   }
 
   profile(uid: string): Profile {

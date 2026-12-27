@@ -4,7 +4,7 @@ import { commander } from './type-levels.js';
 import { sceneUrl } from './hotbar.js';
 import { BADGE_PATH as PATH } from './avatars.js';
 
-const FACE = { aegis: 'ak', krasny: 'snk', cartel: 'bos', freedom: 'gue' }; // without a profile picture: a fighter of the faction
+export const FACE = { aegis: 'ak', krasny: 'snk', cartel: 'bos', freedom: 'gue' }; // without a profile picture: a fighter of the faction
 const T = {
   de: { me: 'Dein Commander', foe: 'Gegnerischer Commander', lv: 'Stufe', max: 'höchste Stufe', pts: (n) => `${n} ${n === 1 ? 'freier Punkt' : 'freie Punkte'}: nächstes Tier freischalten oder Pfeil auf einer Einheitenkarte` },
   en: { me: 'Your commander', foe: 'Enemy commander', lv: 'level', max: 'highest level', pts: (n) => `${n} free ${n === 1 ? 'point' : 'points'}: unlock the next tier or use the arrow on a unit card` },
@@ -26,7 +26,7 @@ export function commanderBadges(b, { me, lang, show, avatars }) {
   [me, 1 - me].forEach((p, i) => {
     const d = el.children[i], m = badgeModel(b, p, i === 0, lang), key = JSON.stringify([m, avatars?.[p] ?? b.factions?.[p]]);
     if (d.dataset.k === key) return;
-    d.dataset.k = key; d.title = m.title; d.setAttribute('aria-label', m.title); d.lastChild.textContent = m.lv;
+    d.dataset.k = key; d.setAttribute('aria-label', m.title); d.lastChild.textContent = m.lv;
     // XP: nobody needs every step of it, whole percents are enough
     d.querySelector('.cm-x').style.strokeDasharray = `${Math.round(m.part * 100)} 100`;
     const img = d.querySelector('image'), own = sceneUrl(FACE[b.factions?.[p]] ?? 'ak'), pic = avatars?.[p] || own;

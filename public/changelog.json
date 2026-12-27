@@ -2,6 +2,24 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 707,
+      "date": "2026-12-27",
+      "live": false,
+      "items": [
+        {"k":"new","cat":"fight","de":"Neuer Classic: 14 neue Lagekarten, passend zur Lage im Spiel gezogen.","en":"New Classic: 14 new situation cards, drawn to fit the state of the match."},
+        {"k":"new","cat":"fight","de":"Neuer Classic: Wer weit zurückliegt, bekommt sicher eine Aufholkarte.","en":"New Classic: a side that is far behind always gets a comeback card."},
+        {"k":"chg","cat":"fight","de":"Neuer Classic: Dachkommando und Funkstille werden nicht mehr gezogen.","en":"New Classic: Roof Command and Radio Silence are no longer drawn."},
+        {"k":"new","cat":"fight","de":"Neuer Classic: Strategien „Haltebefehl“ (5) und „Zentrum einnehmen“ (6).","en":"New Classic: strategies \"Hold\" (5) and \"Take the centre\" (6)."},
+        {"k":"new","cat":"ui","de":"Gegen den Bot wählst du, welche Fraktion er spielt.","en":"Against the bot you choose which faction it plays."},
+        {"k":"new","cat":"ui","de":"Neuer Classic: Infos zu Karten, Boni, Paket, Punkten und Spielern beim Darüberfahren.","en":"New Classic: hover cards, bonuses, crate, score and players for details."},
+        {"k":"chg","cat":"ui","de":"Neuer Classic: Der Pakettimer hängt unter der Punkteanzeige.","en":"New Classic: the crate timer hangs below the score box."},
+        {"k":"new","cat":"ui","de":"Wiki: eigene Seite für die Lagekarten.","en":"Wiki: a page of its own for the situation cards."},
+        {"k":"new","cat":"gfx","de":"3D-Modelle aller Gebäude im Wiki und im Infofenster.","en":"3D models of all buildings in the wiki and the info window."},
+        {"k":"chg","cat":"gfx","de":"Neues Bild für die Atombombe.","en":"New picture for the nuke."},
+        {"k":"fix","cat":"ui","de":"Analyseansicht zeigt immer, wer welches Haus gerade hält.","en":"Analysis view always shows who holds each house right now."}
+      ]
+    },
+    {
       "v": 706,
       "date": "2026-12-27",
       "live": false,

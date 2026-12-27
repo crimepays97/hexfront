@@ -35,7 +35,7 @@ describe("unit stage", () => {
     for (let i = 0; i < 50; i++) expect(SHOW.step(0.2)).toEqual([]);
     expect(SHOW.due).toBe(false); SHOW.stop();
   });
-  it("wire, camp and tunnels have nothing to show", () => { for (const k of ["wire", "camp", "tun", "tex"]) expect(stageable(k)).toBe(false); SHOW.stop(); expect(SHOW.b).toBeNull(); });
+  it("wire, camp and tunnel stand there without a fight, the tunnel exit is not shown", () => { for (const k of ["wire", "camp", "tun"]) { expect(stageable(k)).toBe(true); SHOW.start(k); expect(SHOW.me.site).toBe(k); expect(SHOW.step(1)).toEqual([]); } expect(stageable("tex")).toBe(false); SHOW.stop(); expect(SHOW.b).toBeNull(); });
 });
 
 describe("stats of the firing demonstration", () => {

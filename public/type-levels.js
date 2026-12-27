@@ -5,6 +5,7 @@ import { UNIT_CARDS, cardPrice, needsJunta, tierOf, tierShut, tierTop, unitPrice
 import { XP, xlOf } from "./xp.js";
 import { FORT_KINDS } from "./sim.js";
 import { ALT_RES } from "./squad.js";
+import { sitPoints } from "./situation.js";
 
 const NONE = new Set(["bos", "med", "rad", "spw"]); // the boss and the two trucks without a weapon stay on level I
 export const hasLevels = (key) => UNIT_CARDS.includes(key) && !NONE.has(key);
@@ -24,7 +25,7 @@ export function commander(b, p) {
   const v = b.cxp?.[p] ?? 0, S = XP.steps;
   let lv = 1; while (lv < S.length && v >= S[lv]) lv++;
   const from = S[lv - 1], next = S[lv] ?? null, spent = Object.values(b.research?.[p]?.ul ?? {}).reduce((n, l) => n + l - 1, 0) + (b.research?.[p]?.spot ? tierOf(b.research[p]) - 1 : 0);
-  return { lv, xp: Math.floor(v / XP.per), from: from / XP.per, next: next === null ? null : next / XP.per, part: next === null ? 1 : (v - from) / (next - from), points: Math.max(0, lv - 1 - spent) };
+  return { lv, xp: Math.floor(v / XP.per), from: from / XP.per, next: next === null ? null : next / XP.per, part: next === null ? 1 : (v - from) / (next - from), points: Math.max(0, lv - 1 - spent + sitPoints(b, p)) };
 }
 /** Everything a window shows about a type: { lv, top, cost, gate, points, ready }. ready = a free point and the commander level for it, money aside. */
 export function typeInfo(b, p, key) {

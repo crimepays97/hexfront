@@ -8,6 +8,8 @@ import { fineJet } from './strike-fx.js';
 import { buildPlane } from './gunship-fx.js';
 import { buildBomb } from './nuke-fx.js';
 import { current, teamShades } from './colors.js';
+import { buildSite } from './site-model.js';
+import { isSite } from './site-info.js';
 
 const W0 = 220, H0 = 118; // css pixels of the canvas (the pop of a card)
 const PW = 140, PH = 100; // a card picture: the shape of the picture area of a card (about 104 x 74 css pixels, Bene 22.12.2026: the model fills it as far as it fits)
@@ -16,6 +18,7 @@ const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a cr
 export function modelOf(key) {
   if (key === 'rek') return { k: 'sol', w: 'rek0', squad: ['rek1', 'rek0'] }; // the squad: two recruits in the picture, as many as one card brings (three only with the Wehrpflicht-Dekret, not pictured)
   if (key === 'worker') return { k: 'worker', w: '' }; // breaks a rock (yard-crew.js)
+  if (isSite(key) && !UNITS[key]) return { k: 'site', w: key }; // a building (site-model.js)
   if (WEAPONS[key]) return { k: 'sol', w: key };
   if (UNITS[key]) return { k: key, w: '' };
   return null;
@@ -24,6 +27,7 @@ export function modelOf(key) {
 /** The model of a card: one unit, or the men of a squad side by side (`turn`: the camera's heading, they stand across it). pose() poses them all. */
 function cardUnit(m, turn, fac = null, level = 1, foe = false) { // fac: an emplacement in this faction's look, level: its upgrade, foe: in the enemy's colour
   if (m.k === 'worker') return buildWorkerShow(fac);
+  if (m.k === 'site') return buildSite(m.w, fac, level, foe, true);
   const one = (w) => buildUnit(m.k, foe, false, true, w + (MANNED.has(m.k) ? (level > 1 ? `L${level}` : '') + (fac ? `@${fac} nomen` : '@none') : level > 1 ? `~${level}` : ''));
   if (!m.squad) { const o = one(m.w); return { ...o, pose: (now, lk = 0, st = 0, ex) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk, st, ...ex }, now), men: [o] }; }
   const group = new THREE.Group(), men = m.squad.map(one);
@@ -200,7 +204,7 @@ export function createCardModel(opts = {}) {
   r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   r.setSize(W, H, false);
   const sc = new THREE.Scene();
-  sc.add(new THREE.HemisphereLight('#cfeeff', '#1a2a3a', 1.2));
+  const hemi = new THREE.HemisphereLight('#cfeeff', '#1a2a3a', 1.2); sc.add(hemi);
   const dl = new THREE.DirectionalLight('#ffffff', 2); dl.position.set(-3, 6, 4); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.01, 50);
   const cache = new Map();
@@ -213,6 +217,7 @@ export function createCardModel(opts = {}) {
     const a = opts.stage ? 0.6 : ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38; // on the end screen the camera stands still: the unit walks diagonally towards the viewer (Ben 19.12.2026), it does not turn
     cam.position.set(look.x + Math.cos(a) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z + Math.sin(a) * Math.cos(e) * dist);
     cam.lookAt(look);
+    if (curK === 'site') dl.position.set(Math.cos(a + 0.7), 1.1, Math.sin(a + 0.7)); else dl.position.set(-3, 6, 4); // a building has large flat walls: the light goes round with the camera, so the side in view is never black
     if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
     cur.pose(now, opts.stage && curK === 'sol' ? 1.1 * Math.sin((now - t0) / 1250) : 0, opts.stage ? 1 : 0); // the soldier glances to the left and to the right while he walks
     r.render(sc, cam);
@@ -235,7 +240,7 @@ export function createCardModel(opts = {}) {
       cur = cache.get(id);
       if (!cur) { cur = cardUnit(m, 0.75, fac, level, foe); cache.set(id, cur); }
       sc.add(cur.group);
-      curK = m.k;
+      curK = m.k; hemi.intensity = curK === 'site' ? 2.6 : 1.2; hemi.groundColor.set(curK === 'site' ? '#6a5a40' : '#1a2a3a'); dl.intensity = curK === 'site' ? 3 : 2;
       curMoves = !!(UNITS[m.k] && UNITS[m.k].s > 0);
       if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = 0; }
       cur.pose(performance.now()); // measure the model in its real pose (the biker sits and holds the blade; in the bare model he stands and the centre is off)
@@ -244,16 +249,17 @@ export function createCardModel(opts = {}) {
       box.getCenter(look);
       dist = (size.length() / 2) * 0.78 / Math.sin((cam.fov * Math.PI) / 360);
       if (W < H) { const wide = Math.hypot(size.x, size.z) / 2, ty = Math.tan((cam.fov * Math.PI) / 360); dist = Math.max((size.y / 2) * 1.2, (wide * (size.y > wide * 1.6 ? 0.8 : 0.95) * H) / W) / ty + wide * 0.35; } // a tall picture: the width decides for vehicles, the height for men
+      if (m.k === 'site') { const wide = Math.hypot(size.x, size.z) / 2, ty = Math.tan((cam.fov * Math.PI) / 360); dist = Math.max(((size.y / 2) * 0.93 + wide * 0.34) / ty, (wide * H) / W / ty) + wide * 0.55; look.y -= wide * 0.07; } // a building fills the picture and stays inside while it turns
       if (m.k === 'worker' && W < H) { look.x *= 0.45; dist *= 0.68; } // the man fills the tall picture, the rock may run out of it
       if (!raf) { t0 = performance.now(); raf = requestAnimationFrame(draw); }
       return true;
     },
     /** A still picture of a card's model (transparent PNG data URL) for the card face; '' when the card has no model. */
-    portrait(key, fac = null, level = 1) { // key: a card, or a thing of its own: { o: object, fit, turn } (the palette of map-editor.js)
+    portrait(key, fac = null, level = 1, pic = null) { // pic: [width, height] of a picture without a name over it, else the one of a card; key: a card, or a thing of its own: { o: object, fit, turn } (the palette of map-editor.js)
       artFac = fac;
-      const x = typeof key === 'object' ? key : EXTRA[key]?.(), m = x ? { k: '' } : modelOf(key);
+      const x = typeof key === 'object' ? key : pic ? null : EXTRA[key]?.(), [pw, ph] = pic ?? [PW, PH], m = x ? { k: '' } : modelOf(key);
       if (!m) return '';
-      const o = x ? { group: x.o, men: [] } : cardUnit(m, 0.75, fac, level), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
+      const o = x ? { group: x.o, men: [] } : cardUnit(m, 0.75, fac, level), view = new THREE.PerspectiveCamera(26, pw / ph, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
       one.add(new THREE.HemisphereLight('#fff1d6', '#4a3418', 1.6));
       const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-3, 6, 4); one.add(sun, o.group);
       if (UNITS[m.k]?.s > 0) for (const u of o.men) { u.mv = 30; u.dist = 8; }
@@ -271,9 +277,9 @@ export function createCardModel(opts = {}) {
       // the name lies over the lower fifth of the picture, so the model sits in the upper part
       box.getCenter(mid);
       if (m.k === 'sol') mid.y += size.y * 0.04;
-      const up = x?.site ? 0.5 : 0.3, dirv = new THREE.Vector3(Math.cos(turn) * Math.cos(up), Math.sin(up), Math.sin(turn) * Math.cos(up)), fwd = dirv.clone().negate();
+      const up = x?.site || m.k === 'site' ? 0.5 : 0.3, dirv = new THREE.Vector3(Math.cos(turn) * Math.cos(up), Math.sin(up), Math.sin(turn) * Math.cos(up)), fwd = dirv.clone().negate();
       const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), upv = new THREE.Vector3().crossVectors(right, fwd).normalize();
-      const ty = Math.tan((view.fov * Math.PI) / 360), tx = ty * view.aspect, usable = 0.78, margin = 0.94; // usable: the share of the height above the name
+      const ty = Math.tan((view.fov * Math.PI) / 360), tx = ty * view.aspect, usable = pic ? 1 : 0.78, margin = 0.94; // usable: the share of the height above the name
       let d = 0;
       for (let i = 0; i < 8; i++) {
         const c = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(mid);
@@ -283,7 +289,7 @@ export function createCardModel(opts = {}) {
       view.position.copy(mid).addScaledVector(dirv, d);
       mid.addScaledVector(upv, -2 * d * ty * (0.5 - usable / 2));
       view.lookAt(mid);
-      if (sized !== 'card') { r.setSize(PW, PH, false); sized = 'card'; } // resized only when the kind changes: a resize of the big canvas back and forth cost 60 to 130 ms for every picture
+      if (sized !== `${pw}x${ph}`) { r.setSize(pw, ph, false); sized = `${pw}x${ph}`; } // resized only when the kind changes: a resize of the big canvas back and forth cost 60 to 130 ms for every picture
       r.render(one, view);
       const url = canvas.toDataURL('image/png'); // same task as the draw: the buffer is still there
       r.clippingPlanes = [];

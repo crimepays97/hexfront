@@ -75,3 +75,46 @@ Nur im neuen Classic (`ALT_PRICE` in `rt-cards.js`, gelesen über `priceIn(key, 
 - Mikrochip-Preise stehen nur noch auf der Karte, nicht im Infofenster.
 - Verkaufte Chips und Geld aus Kisten und Lagekarten zählen als eingenommen (`ledger.js`), „ausgegeben“ in der Statistik stimmt damit.
 - K.O.: alle Häuser länger als 90 s ohne Unterbrechung = Sieg, Uhr blinkt unter der Punkteanzeige, 1000 Punkte Kampfkraft Bonus.
+
+## 14 neue Lagekarten und Lageanalyse (27.12.2026)
+
+- Bene: „bau auch die neuen karten ein … ein System …, das die Spielsituation analysiert und z.B. feststellt, dass ein Spieler weit zurück liegt, und so die Drop Rate für die Karten zum Aufholen erhöhen. ziel ist, dass die karten allgemein auch in situationen oder punkten im spiel droppen, an dem sie einen Sinn machen.“
+- **Ziehung** (`public/sit-look.js`, `drawAlt` in `situation.js`): zwei Karten sehen beide Seiten, die dritte („Für deine Lage“) ist die eigene. Jede Karte hat ein Gewicht aus der Lage; 0 = könnte nichts bewirken, kommt nicht.
+- **Rückstand** = 45 % Punkte, 35 % Häuser, 30 % Armeewert (`LOOK`). Ab 0,15 werden Aufholkarten häufiger, ab 0,35 ist die eigene Karte sicher eine (Einberufung, Leihgabe, Blutrache, Sprengfalle). Aufholkarten liegen nie auf den gemeinsamen Plätzen, sonst hätte auch der Führende etwas davon.
+- **Zeitpunkt** (`SIT.window`): 2:30–4:00, 6:40–8:40, 11:40–14:20. Innerhalb des Fensters sofort, wenn eine Seite weit zurückliegt, ein K.O.-Timer läuft oder 75 s kein Haus den Besitzer wechselt; sonst am Ende des Fensters.
+- **Karten** (Zahlen in `SIT.cards`): Chefsache, Sprengfalle, Einberufung, Panzerkeil, Wette, Stadtsteuer, Pipeline-Klau, Panzerknacker, Adlerauge, Katakomben, Leihgabe, Trommelfeuer, Platzkönig, Blutrache.
+- Von der KI gewählt: alle Zahlen und Gewichte; Leihgabe = 1 Mastodon / 1 Lobster / 2 Matador / 3 Planierpanzer, ohne Ölverbrauch, bringt weder XP noch Kopfgeld, Bergung oder Schrott; Katakomben: das Haus richtet sich nach der Höhe der Spawn-Linie; Trommelfeuer und Platzkönig wirken für beide Seiten.
+- Die alte Ziehung (`draw`, drei gemeinsame Karten zu festen Zeiten) gilt nur noch im alten Classic. Tests: `test/lagekarten-neu.test.ts`.
+- Kopfzeile des Infofensters bleibt immer stehen, ohne Inhalt ist sie leer (Bene 27.12.2026).
+
+## Infofenster: Karten, Boni, Gebäude (27.12.2026)
+
+- Die Kopfzeile bleibt immer stehen, ohne Wort, solange nichts gezeigt wird.
+- Karte auf dem Tisch oder Bonus am Rand unter der Maus: `sit-info.js` (Bild, Besitzer, Satz aus Sicht des Spielers, laufende Werte). Was unter der Maus liegt, sagt `sitHover` in `situation-ui.js`.
+- Gebäude haben ein drehendes 3D-Modell (`site-model.js`), Texte und Zahlen für Wiki und Vorführraum stehen in `site-info.js`. Im Wiki hat jede Fraktion den Block „Gebäude“, „Für alle“ den Block „Häuser der Stadt“.
+- Beschreibungen zeigt das Fenster nur noch bei Draht, Sandsäcken, HESCO, Sammellager, Tunnel und Tunnelausgang (`EXPLAIN` in `unit-stats.js`), dazu bei Schlägen und Strategien. Stellungen zeigen keine Werte des Ausbaus, Strategien weder Taste noch „Aktiv“.
+- Das Bild der Atombombe kommt aus `hero-defs3.js` (`tacNuke`, `wideNuke`) und nutzt die Wolke des Spiels.
+
+## Timer, Punktetafel, Spielerbilder (27.12.2026)
+
+- Der Timer der Versorgungskiste hängt als Plakette unter der Punktetafel (`dropPanel` in `probe-ui.js`, Stil `#scorebox #dropCard` in `console.css`): Zeit, ab der Ankündigung Bild und Inhalt, Rand in der Farbe dessen, der sie erobert.
+- Maus über Timer, Punktetafel oder Spielerbild füllt das Infofenster (`match-info.js`). Bilanz, Form, Rang, Lieblingsfraktion und direkter Vergleich kommen beim Start vom Server (`cards` in `stats.ts`, `readCards` in `game-room.ts`). Spiele im neuen Classic zählt die Statistik bisher nicht mit (`settle`).
+
+## Haltebefehl und Zentrum einnehmen (Bene 27.12.2026)
+
+- Modi 4 und 5 (`TAC.HOLD`, `TAC.MID`, `tacAlt` in `tactics.js`), Tasten 5 und 6, nur im neuen Classic, für die Auswahl und für neue Einheiten.
+- Haltebefehl: steht, schießt auf Ziele in Reichweite. Der erste Treffer nach dem Befehl (`u.hat`) beendet ihn, danach neutral.
+- Zentrum: eigener Platz auf dem Stadtplatz (`squareSlot`, `squareStep` in `sim.js`), nimmt ihn ein und bleibt. Unterwegs wird geschossen, aber nicht verfolgt; Häuser bleiben liegen. Ohne Stadtplatz abgelehnt.
+- Von der KI gewählt: Schießen beim Halten, Neutral nach dem Treffer, Abstände der Plätze. Geprüfte unangenehme Fälle: Treffer kurz vor dem Befehl beendet ihn nicht; nicht getroffene Nachbarn halten weiter; Panzer und Soldaten bekommen getrennte Plätze (`test/strategie-halten-zentrum.test.ts`).
+
+## Fraktion des Bots, Hausbesitzer in der Analyse (Bene 27.12.2026)
+
+- Gegen einen Bot (1 gegen 1) steht auf der Fraktionswahl die Zeile „Bot spielt“: Zufall oder eine Fraktion (Nachricht `botfaction`, `botFac` im Raum). Gilt bis zur eigenen Wahl und bleibt bei „Nochmal spielen“. Test `node test/rt-bot-faction.mjs`.
+- Die Analyseansicht färbt jedes Haus nach dem echten Halter in diesem Moment, auch im Nebel (`owned()` in `city3d.js`). Die Flaggen der normalen Ansicht bleiben unter dem Nebel.
+
+## Lagekarten im Wiki (Bene 27.12.2026)
+
+- Eigene Seite „Lagekarten“ (`sit-wiki.js`, Seite `cards` in `units-menu.js`) mit Kachel auf der Startseite und Reiter, Aufbau wie „Für alle“: Kopf, Eckdaten der Ziehung, vier Gruppen, je Karte Bild, Name, Wirkung, Dauer, wem sie nützt und die Symbole aus dem Match.
+- Gezeigt wird, was der neue Classic zieht (19 Karten); was dort fehlt, steht in `NOT_ALT` (`situation.js`).
+- **Entfernt (Bene 27.12.2026, nicht wieder einbauen):** Austausch und Leuchtraketen ganz, Dachkommando und Funkstille aus dem neuen Classic; die beiden gibt es nur noch in „Endless Spawn 20s“.
+- Texte und Zahlen kommen aus `SIT` und `situation-ui.js`. Eine neue Karte gehört in eine Gruppe in `SIT_GROUPS` (Test `test/sit-wiki.test.ts`). Gruppen von der KI gewählt.

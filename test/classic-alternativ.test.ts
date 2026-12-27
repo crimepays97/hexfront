@@ -7,7 +7,7 @@ import { SQUAD, squadLine, squadSpots } from "../public/squad.js";
 import { unitChips, unitPrice } from "../public/rt-cards.js";
 import { waveList } from "../public/wave-bar.js";
 import { botPlan } from "../public/rt-bot.js";
-import { SIT } from "../public/situation.js";
+import { handOf, SIT } from "../public/situation.js";
 
 it("ten thousand points win, the other modes keep their goal (Bene 27.12.2026)", () => {
   const b = createRt(5, { factions: ["aegis", "krasny"], probe: true, alt: true }), old = createRt(5, { factions: ["aegis", "krasny"], probe: true });
@@ -101,7 +101,7 @@ describe("Classic Alternativ: the line", () => {
 describe("Classic Alternativ: cards and bot", () => {
   it("never deals a card about the standing order, and always three", () => {
     const b = make();
-    for (const s of SIT.at) { b.tick = s * 60 - 1; run(b, 2); const c = b.sit.open.cards; expect(c).toHaveLength(3); expect(new Set(c).size).toBe(3); for (const k of ["rearm", "twice", "post", "market", "last"]) expect(c).not.toContain(k); b.sit.open = null; }
+    for (const [, s] of SIT.window) { b.tick = s * 60 - 1; run(b, 2); for (const t of [0, 1]) { const c = handOf(b.sit.open, t); expect(c).toHaveLength(3); expect(new Set(c).size).toBe(3); for (const k of ["rearm", "twice", "post", "market", "last"]) expect(c).not.toContain(k); } b.sit.open = null; }
   });
   it("the bot buys squads the rules accept, for every faction and level", () => {
     for (const fac of ["aegis", "krasny", "cartel", "freedom"]) for (const lv of ["easy", "medium", "hard", "veryhard"]) {

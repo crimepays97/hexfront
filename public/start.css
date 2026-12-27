@@ -605,3 +605,7 @@ html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backw
 #stage .lv-note{margin:0 0 8px;font-size:15px;line-height:1.4;color:#d5e0e8}
 @media (max-width:900px){#stage .lv-sw,#stage .lv-note{grid-column:1/-1}}
 @media (max-width:700px){#units .um-k>.lv-sw button{font-size:11px;letter-spacing:0;padding:4px 1px;min-width:0}}
+/* the situation cards in the wiki (Bene 27.12.2026): like the other cards, the picture in its own format, below the symbols of the card in the match */
+#units .um-c.um-sit .um-pic{aspect-ratio:3/2}
+#units .um-sit .um-foot{align-items:center;gap:6px;color:#ffd23f}#units .um-sit .um-foot svg{width:18px;height:18px}#units .um-sit .um-foot i{font-style:normal;color:#bfb29a;margin-left:4px}
+#units .um-sit .um-foot s{text-decoration:none;position:relative;display:inline-flex}#units .um-sit .um-foot s::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:currentColor;transform:rotate(-40deg)}

@@ -53,19 +53,28 @@ export const lootScene = (key, fac) => (key === 'tank' && PROBE.loot.tank[fac] ?
 let dropCard = null;
 /** The new "Classic": the next crate in its own small card at the right edge, not in the score box. Before it is announced only the countdown; then the picture,
  *  what is inside, the time and how far a side has taken it. */
+/** Where the crate of this moment stands: d (null: not announced yet), down (it lies there), left (seconds until the landing, or until it is gone), who ('' me foe both), part (0..1, the bar of the timer). */
+export function dropState(b, me = 0) {
+  const D = PROBE.drop, d = b.drop ?? null, k = Math.max(0, Math.ceil((b.tick * DT / 60 - D.first) / D.every)), wait = d ? (d.at - b.tick) * DT : (D.first + k * D.every) * 60 - b.tick * DT, down = !!d && b.tick >= d.at;
+  const left = down ? D.stay - (b.tick - d.at) * DT : wait, who = d ? whose(b, d, me) : '';
+  return { d, down, left, who, part: down ? (who ? Math.min(1, d.cs / D.hold) : Math.max(0, left / D.stay)) : Math.min(1, Math.max(0, 1 - wait / (60 * (k || b.tick * DT > D.first * 60 ? D.every : D.first)))) };
+}
+/** Who is at the crate that lies there, in words. */
+export const crateLine = (b, me, lang) => { const s = crateState(b, b.drop, me, probeText(lang)); return s.charAt(0).toUpperCase() + s.slice(1); };
+/** The timer of the supply crate in the new "Classic": a small plate that hangs under the score box (Bene 27.12.2026, before a card at the right edge). The details stand in the info window (match-info.js). */
 function dropPanel(b, { lang, me, fac, cardName }) {
   if (!dropCard) {
-    dropCard = document.createElement('div'); dropCard.id = 'dropCard';
-    dropCard.innerHTML = '<span></span><i><u></u></i>';
-    (document.getElementById('hud') || document.body).append(dropCard);
+    const box = document.getElementById('scorebox'); if (!box) return;
+    dropCard = document.createElement('div'); dropCard.id = 'dropCard'; dropCard.setAttribute('role', 'img');
+    dropCard.innerHTML = '<i class="dc-pic"></i><span></span><i class="dc-bar"><u></u></i>';
+    box.append(dropCard);
   }
-  const t = probeText(lang), D = PROBE.drop, d = b.drop, k = Math.max(0, Math.ceil((b.tick * DT / 60 - D.first) / D.every)), wait = d ? (d.at - b.tick) * DT : (D.first + k * D.every) * 60 - b.tick * DT;
-  const down = !!d && b.tick >= d.at, left = down ? D.stay - (b.tick - d.at) * DT : wait, pic = d ? `url(${lootScene(d.key, fac)})` : '';
-  if (dropCard.dataset.pic !== pic) { dropCard.style.backgroundImage = pic; dropCard.dataset.pic = pic; }
-  dropCard.dataset.pick = d ? d.key : ''; dropCard.dataset.who = d ? whose(b, d, me) : '';
-  put(dropCard.firstChild, CRATE() + `<i>${clock(left)}</i>` + (d ? `<em>${lootMark(d.key, lang, fac, 1)}</em>` : ''));
-  dropCard.title = (down ? `${t.lies}: ${crateState(b, d, me, t)}` : `${t.drop} ${t.from} ${clock(wait)}`) + (d ? ' · ' + lootName(d.key, lang, fac, 1, cardName) : '');
-  dropCard.lastChild.firstChild.style.width = (down ? Math.min(100, (100 * d.cs) / D.hold) : 0) + '%';
+  const t = probeText(lang), { d, down, left, who, part } = dropState(b, me), pic = d ? `url(${lootScene(d.key, fac)})` : '', p = dropCard.firstChild;
+  if (p.dataset.pic !== pic) { p.style.backgroundImage = pic; p.dataset.pic = pic; }
+  dropCard.dataset.pick = d ? d.key : ''; dropCard.dataset.who = who; dropCard.dataset.down = down ? '1' : ''; dropCard.dataset.soon = !down && left <= 30 ? '1' : '';
+  put(dropCard.children[1], CRATE() + `<b>${clock(left)}</b>` + (d ? `<em>${lootMark(d.key, lang, fac, 1)}</em>` : ''));
+  dropCard.setAttribute('aria-label', (down ? `${t.lies}: ${crateState(b, d, me, t)}` : `${t.drop} ${t.from} ${clock(left)}`) + (d ? ' · ' + lootName(d.key, lang, fac, 1, cardName) : ''));
+  dropCard.lastChild.firstChild.style.width = Math.round(part * 1000) / 10 + '%';
 }
 
 let gotBox = null, gotT = 0;

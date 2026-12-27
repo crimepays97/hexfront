@@ -3,7 +3,7 @@
 import { koBonus, koStep } from "./ko.js";
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
-import { tacMode, tacOf, tacOk, TAC } from "./tactics.js";
+import { tacAlt, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { makePlaza, plazaStep } from "./plaza.js";
@@ -11,7 +11,7 @@ import { mapCity } from "./map-town.js";
 import { CLASSIC_V2 } from "./maps/classic-v2.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
-import { levelUp, sitApply, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
+import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDry, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { gain, hasLevels, levelBuy, tierBuy, toLevel } from "./type-levels.js";
 import { XP } from "./xp.js";
@@ -140,7 +140,7 @@ export const oilMul = (b, team) => {
 export const oilRatesOf = (faction, alt) => (alt ? RT.altOilRate[faction] : undefined) ?? RT.oilRate;
 export const oilCostOf = (faction, alt) => (alt ? RT.altOilCost[faction] : undefined) ?? RT.oilCost;
 export const oilSellOf = (faction, alt) => (alt ? RT.altOilSell[faction] : undefined) ?? facMods(faction).oilSell;
-export const oilRate = (b, team) => oilRatesOf(b.factions?.[team], b.alt)[b.oilLv[team]] * oilMul(b, team);
+export const oilRate = (b, team) => sitOil(b, team, (p) => oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]] * oilMul(b, p)); // sitOil: the situation card "Pipeline-Klau"
 /** Money for one oil sold by this team (Krasny Vektor: 20 times, in the new "Classic" 10 times). */
 export const oilPriceOf = (b, team) => RT.oilPrice * ((b.alt ? RT.altOilSell[b.factions?.[team]] : undefined) ?? b.fac?.[team]?.oilSell ?? 1);
 export const workerPay = (b, team) => (b.alt ? RT.altWorkerPay[b.factions?.[team]] : undefined) ?? RT.workerPay;
@@ -194,7 +194,7 @@ export const fortUpCost = (u, alt) => {
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
-export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? oilCostOf(b.factions?.[team], b.alt)[b.oilLv[team]] ?? null : null);
 export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * facMods(b.factions?.[team]).chipMul * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
@@ -463,10 +463,15 @@ function deploy(b, team, a) {
 }
 /** The ordered units appear: centred on the spawn line, or at the tunnel exit the side has chosen. Several together are a wave of their own (u.wv, b.waves); a single one belongs to none. */
 function squadsOut(b, ev) {
-  for (const { team, units: all, line } of b.calls) {
+  for (const { team, units: asked, line, gift } of b.calls) {
+    let all = asked, door = null, down = {}; // situation card "Katakomben": the first foot soldiers come out at an own house
+    if (b.sit?.on[team]?.tunnel > 0 && !gift) {
+      door = sitDoor(b, sideOf(team), line ? (line[0] + line[1]) / 2 : b.spawnY[team]);
+      if (door) { all = { ...all }; for (const k of ORDER) while (all[k] > 0 && foot(spawnOf(k)) && b.sit.on[team].tunnel > 0) { all[k]--; down[k] = (down[k] ?? 0) + 1; b.sit.on[team].tunnel--; } }
+    }
     const side = sideOf(team), fwd = side === 0 ? 1 : -1, ex = spawnExit(b, team), [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
-    const truck = truckOpen(b, team), { front, base: units, used } = truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
-    const group = Object.values(all).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0 };
+    const truck = gift ? null : truckOpen(b, team), { front, base: units, used } = truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
+    const group = Object.values(asked).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0 };
     for (const s of squadSpots(units, mid - half, mid + half)) {
       const x = (ex ? ex.x : side === 0 ? RT.inset : b.w - RT.inset) - fwd * s.row * SQUAD.row;
       putCard(b, team, s.key, x, Math.max(SQUAD.edge, Math.min(b.ch - SQUAD.edge, s.y)), ev, sum, wv);
@@ -479,6 +484,7 @@ function squadsOut(b, ev) {
         putCard(b, team, s.key, at.x, at.y, ev, sum, wv);
       }
     }
+    if (door) { const [d0, d1] = squadLine(door.y, door.y, spawnRange(team, b.duo, b.ch)); for (const s of squadSpots(down, d0, d1)) { const at = cityFreeNear(b, 0, door.x - fwd * s.row * SQUAD.row, door.y + (s.y - door.y) / 2); putCard(b, team, s.key, at.x, at.y, ev, sum, wv); } }
     if (group) {
       const live = new Set(b.units.map((u) => (own(u) === team && !u.dead && !u.home ? u.wv : undefined)));
       b.waves = b.money.map((_, i) => (i === team ? [...(b.waves?.[i] ?? []).filter((w) => live.has(w.t)), { t: wv, ...sum }] : b.waves?.[i] ?? []));
@@ -808,7 +814,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
-    if (!(tacMode(a.mode) || (b.alt && a.mode === TAC.POST)) || !Array.isArray(a.ids)) return "bad";
+    if (!(tacMode(a.mode) || (b.alt && tacAlt(a.mode, b))) || !Array.isArray(a.ids)) return "bad";
     const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && own(u) === team && tacOk(u));
     if (!hit.length) return "bad";
     if (a.mode === TAC.POST) { // behind the nearest free blocks of sandbags or HESCO; who finds none goes on as before
@@ -821,6 +827,8 @@ function applyOne(b, team, a) {
     for (const u of hit) {
       if (u.cov !== undefined) leaveWall(u); // any other strategy takes him out of his position
       if (tacOf(u) === a.mode) continue;
+      if (a.mode === TAC.HOLD) u.hat = b.tick; // only a hit after the order ends it
+      if (u.tq !== undefined) u.tq = undefined;
       u.tac = a.mode; // 0 is written as 0 (no delete: the shape of the unit stays)
       if (u.tg !== undefined) u.tg = null;
       if (u.hg !== undefined) u.hg = null;
@@ -831,7 +839,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "tacnext") { // mode of the next waves of this side (b.tacNext[team], missing = 0): every new unit that can have a mode gets it when it spawns
-    if (!(tacMode(a.mode) || (b.alt && a.mode === TAC.POST))) return "bad";
+    if (!(tacMode(a.mode) || (b.alt && tacAlt(a.mode, b)))) return "bad";
     b.tacNext = b.money.map((_, i) => i).map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
     return null;
   }
@@ -1120,7 +1128,7 @@ export function researchIncome(b, team) {
 export const extortPer = (b, team) => { const r = b.research?.[team]; return Math.round((r?.erpresserring ? 350 : EXT.rate) * (r?.spot ? EXT.alt : 1)); };
 export const baseIncome = (b, team) => (b.alt ? RT.altIncome[b.factions?.[team]] : undefined) ?? RT.income + (b.fac?.[team]?.income ?? 0);
 export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + sitSquare(b, RT.bonus) : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team)); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -1246,7 +1254,13 @@ export function rtStep(b, ev = []) {
   }
   if (b.alt) truckStep(b, ev);
   if (b.calls?.length) squadsOut(b, ev);
-  if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order) }); }
+  if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order),
+    // the new "Classic": units a card brings (free, from the base), vehicles on loan, their leaving, shells
+    bring: (t, all) => { let room = SQUAD.cap - fieldCount(b, t); const units = {}; for (const [k, n] of Object.entries(all)) { const m = Math.min(n, Math.floor(room / (k === "rek" ? (b.research[t].wehr ? 3 : 2) : 1))); if (m > 0) { units[k] = m; room -= m * (k === "rek" ? 2 : 1); } } if (Object.keys(units).length) b.calls = [...(b.calls ?? []), { team: t, units, line: null, gift: 1 }]; },
+    loan: (t, units, until) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch)), from = b.nid; for (const s of squadSpots(units, l0, l1)) putCard(b, t, s.key, t ? b.w - RT.inset : RT.inset, s.y, ev, { n: 0, p: 0 }); for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
+    away: (u) => { beamAway(b, ev, u); b.units = b.units.filter((q) => q !== u); },
+    shells: (l) => { b.bombs = [...b.bombs.slice(b.bomb), ...l].sort((p, q) => p.tick - q.tick); b.bomb = 0; },
+  }); }
   // a ground unit that gets into the enemy end strip is used up and scores points by its tier (no longer ends the match)
   if (!b.sand) for (const u of b.units) { // (a map of the editor has no end strips)
     if (!mobile(u) || noEnd(u) || u.cons > 0) continue;
@@ -1340,10 +1354,10 @@ export function rtValid(a) {
   if (a?.type === "exitsel") return Number.isInteger(a.id);
   if (a?.type === "truck") return Number.isInteger(a.id) && a.id >= 0 && (a.on === true || a.on === false);
   if (a?.type === "kill") return Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
-  if (a?.type === "tac") return (tacMode(a.mode) || a.mode === TAC.POST) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "tac") return (tacMode(a.mode) || tacAlt(a.mode)) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "lvup") return hasLevels(a.key);
   if (a?.type === "tierup") return true;
-  if (a?.type === "tacnext") return tacMode(a.mode) || a.mode === TAC.POST; // POST: rtApply takes it in the new "Classic" only
+  if (a?.type === "tacnext") return tacMode(a.mode) || tacAlt(a.mode); // rtApply takes these in the new "Classic" only
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
 }

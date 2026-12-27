@@ -16,7 +16,7 @@ describe("Tactic modes: action", () => {
   it("rtValid: mode 0/1/2, 1..300 non-negative integer ids", () => {
     expect(rtValid({ type: "tac", ids: [1, 2], mode: 1 })).toBe(true);
     for (const mode of [0, 1, 2]) expect(rtValid({ type: "tac", ids: [0], mode })).toBe(true);
-    for (const mode of [4, -1, 1.5, "1", undefined]) expect(rtValid({ type: "tac", ids: [1], mode })).toBe(false);
+    for (const mode of [6, -1, 1.5, "1", undefined]) expect(rtValid({ type: "tac", ids: [1], mode })).toBe(false);
     expect(rtValid({ type: "tac", ids: [], mode: 1 })).toBe(false);
     expect(rtValid({ type: "tac", ids: Array.from({ length: 301 }, (_, i) => i), mode: 1 })).toBe(false);
     expect(rtValid({ type: "tac", ids: Array.from({ length: 300 }, (_, i) => i), mode: 1 })).toBe(true);
@@ -27,7 +27,7 @@ describe("Tactic modes: action", () => {
   });
   it("rtEntry cleans: sorted, no duplicates, nothing else", () => {
     expect(rtEntry(7, 1, { type: "tac", ids: [9, 3, 9, 5], mode: 2, junk: 1 })).toEqual({ tick: 7, team: 1, a: { type: "tac", ids: [3, 5, 9], mode: 2 } });
-    expect(rtEntry(7, 0, { type: "tac", ids: [3], mode: 5 })).toBeNull();
+    expect(rtEntry(7, 0, { type: "tac", ids: [3], mode: 6 })).toBeNull();
   });
   it("sets own living units, skips foreign/dead/home/excluded ones; error only when none fits", () => {
     const b = world();
@@ -106,7 +106,7 @@ describe("Tactic modes: action", () => {
     expect(tacOk({ t: "sol", w: "ass", team: 0, flee: true })).toBe(true); // flight goes first, the mode stays set
   });
   it("helpers: constants, depth, defence line with and without town", () => {
-    expect(TAC).toEqual({ STD: 0, DEF: 1, ATT: 2, POST: 3 }); // POST is an order (u.cov), never a kept u.tac
+    expect(TAC).toEqual({ STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, MID: 5 }); // POST is an order (u.cov), never a kept u.tac
     expect([0, 1, 2].every(tacMode) && !tacMode(3)).toBe(true);
     expect(tacDepth({ t: "sol" })).toBe(0);
     expect(tacDepth({ t: "tgr" })).toBe(150);
@@ -125,7 +125,7 @@ describe("Tactic modes: action", () => {
   });
   it("tacnext: validated, per team, previewed, and given to every new unit that can have a mode", () => {
     expect(rtValid({ type: "tacnext", mode: 2 })).toBe(true);
-    expect(rtValid({ type: "tacnext", mode: 4 })).toBe(false);
+    expect(rtValid({ type: "tacnext", mode: 6 })).toBe(false);
     expect(rtValid({ type: "tacnext" })).toBe(false);
     expect(rtEntry(5, 0, { type: "tacnext", mode: 1, x: 1 })).toEqual({ tick: 5, team: 0, a: { type: "tacnext", mode: 1 } });
     const b = world();

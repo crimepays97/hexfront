@@ -1,6 +1,6 @@
 // situation-ui.js - what the player sees of the situation cards (situation.js) and the veterans (probe-army.js): the three cards under the score, both cards
 // turned over, the small pictures of what is running, short picture notes, the star over a veteran. Pictures, symbols and numbers; words only on hover.
-import { SIT, redrawOk, orderSeen } from './situation.js';
+import { LOAN, SIT, handOf, redrawOk, orderSeen } from './situation.js';
 import { pointsMult } from './probe.js';
 import { RT } from './rt.js';
 import { CARD_ICON, cardName } from './rt-cards.js';
@@ -12,9 +12,13 @@ export const CUP = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" 
 const C = SIT.cards, loc = (l) => (l === 'de' ? 'de-DE' : 'en-US');
 const num = (n, l) => Math.round(n).toLocaleString(loc(l)), cash = (n, l) => (l === 'de' ? num(n, l) + ' $' : '$' + num(n, l));
 export const clock = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const pc = (v) => Math.round(v * 100);
+const loanText = (f, l) => Object.entries(LOAN[f] ?? LOAN.aegis).map(([k, n]) => `${n}× ${cardName(k, l)}`).join(', ');
 const NAME = {
-  de: { rearm: 'Umrüsten', twice: 'Doppelte Welle', post: 'Vorposten', grab: 'Zwangsräumung', red: 'Alles auf Rot', bounty: 'Kopfgeld', market: 'Schwarzmarkt', third: 'Dritter Schlag', last: 'Letzter Mann', roof: 'Dachkommando', hush: 'Funkstille', salvage: 'Bergung' },
-  en: { rearm: 'Re-equip', twice: 'Double Wave', post: 'Outpost', grab: 'Eviction', red: 'All on Red', bounty: 'Bounty', market: 'Black Market', third: 'Third Strike', last: 'Last Man', roof: 'Roof Command', hush: 'Radio Silence', salvage: 'Salvage' },
+  de: { rearm: 'Umrüsten', twice: 'Doppelte Welle', post: 'Vorposten', grab: 'Zwangsräumung', red: 'Alles auf Rot', bounty: 'Kopfgeld', market: 'Schwarzmarkt', third: 'Dritter Schlag', last: 'Letzter Mann', roof: 'Dachkommando', hush: 'Funkstille', salvage: 'Bergung',
+    chef: 'Chefsache', falle: 'Sprengfalle', einzug: 'Einberufung', keil: 'Panzerkeil', wette: 'Wette', steuer: 'Stadtsteuer', pipe: 'Pipeline-Klau', knacker: 'Panzerknacker', adler: 'Adlerauge', tunnel: 'Katakomben', leih: 'Leihgabe', trommel: 'Trommelfeuer', platz: 'Platzkönig', rache: 'Blutrache' },
+  en: { rearm: 'Re-equip', twice: 'Double Wave', post: 'Outpost', grab: 'Eviction', red: 'All on Red', bounty: 'Bounty', market: 'Black Market', third: 'Third Strike', last: 'Last Man', roof: 'Roof Command', hush: 'Radio Silence', salvage: 'Salvage',
+    chef: 'Top Priority', falle: 'Booby Trap', einzug: 'Conscription', keil: 'Armoured Wedge', wette: 'The Bet', steuer: 'City Tax', pipe: 'Pipeline Tap', knacker: 'Tank Buster', adler: 'Eagle Eye', tunnel: 'Catacombs', leih: 'On Loan', trommel: 'Drumfire', platz: 'King of Square', rache: 'Blood Feud' },
 };
 /** One sentence per card for the hover; every number comes from SIT. */
 const SAY = {
@@ -31,6 +35,20 @@ const SAY = {
     roof: () => 'Alle deine Dachstellungen steigen sofort eine Stufe auf.',
     hush: () => `${C.hush.secs} s lang sieht der Gegner nur noch das Nächste um seine Einheiten.`,
     salvage: () => `${clock(C.salvage.secs)} min lang bekommst du ${C.salvage.share * 100} % vom Preis jedes verlorenen Fahrzeugs zurück.`,
+    chef: () => `Sofort ${C.chef.points} Commander-Punkt. Dafür ${C.chef.secs} s lang kein Einkommen.`,
+    falle: () => `Die nächsten ${C.falle.houses} Häuser, die der Gegner dir abnimmt, explodieren: ${C.falle.dmg} Schaden.`,
+    einzug: () => `Bis zu ${C.einzug.men} deiner Arbeiter werden sofort zu einfachen Infanteristen.`,
+    keil: () => `${C.keil.secs} s lang: Fahrzeuge ab ${C.keil.n} im Verband fahren ${pc(C.keil.speed)} % schneller, +${C.keil.armor} Panzerung.`,
+    wette: () => `Einsatz ${cash(C.wette.stake, 'de')}. Hältst du in ${clock(C.wette.secs)} min mehr Häuser, bekommst du ${cash(C.wette.win, 'de')}.`,
+    steuer: () => `${C.steuer.secs} s lang zahlt jedes deiner Häuser ${C.steuer.pay} $ pro Sekunde, höchstens ${cash(C.steuer.max, 'de')}.`,
+    pipe: () => `${C.pipe.secs} s lang fließen ${pc(C.pipe.share)} % der gegnerischen Ölförderung zu dir.`,
+    knacker: () => `${C.knacker.secs} s lang hat deine Infanterie +${C.knacker.pen} Durchschlag gegen Panzerung.`,
+    adler: () => `${C.adler.secs} s lang schießt deine Infanterie im Stand ${pc(C.adler.range)} % weiter.`,
+    tunnel: () => `Deine nächsten ${C.tunnel.men} gekauften Infanteristen kommen aus einem deiner Häuser nahe der Spawn-Linie.`,
+    leih: (p, s, f) => `${loanText(f, 'de')} für ${C.leih.secs} s, ohne Ölverbrauch.`,
+    trommel: () => `In ${C.trommel.warn} s fallen ${C.trommel.secs - C.trommel.warn} s lang Granaten auf die Stadt. Sie treffen beide Seiten.`,
+    platz: () => `${clock(C.platz.secs)} min lang bringt der Stadtplatz ${pc(C.platz.bonus)} % Einkommen, für wen immer er gehört.`,
+    rache: () => `${C.rache.secs} s lang: je eigenem Verlust ${pc(C.rache.step)} % mehr Schaden, höchstens ${pc(C.rache.max)} %.`,
   },
   en: {
     rearm: () => 'Your whole standing order comes back at the full price, once. Order anew.',
@@ -45,9 +63,23 @@ const SAY = {
     roof: () => 'All your roof emplacements go up one level at once.',
     hush: () => `For ${C.hush.secs} s the enemy only sees what is next to its units.`,
     salvage: () => `For ${clock(C.salvage.secs)} min you get back ${C.salvage.share * 100} % of the price of every vehicle you lose.`,
+    chef: () => `${C.chef.points} commander point at once. In return no income for ${C.chef.secs} s.`,
+    falle: () => `The next ${C.falle.houses} houses the enemy takes from you blow up: ${C.falle.dmg} damage.`,
+    einzug: () => `Up to ${C.einzug.men} of your workers become simple foot soldiers at once.`,
+    keil: () => `For ${C.keil.secs} s vehicles in groups of ${C.keil.n} or more: ${pc(C.keil.speed)} % faster, +${C.keil.armor} armour.`,
+    wette: () => `Stake ${cash(C.wette.stake, 'en')}. Hold more houses in ${clock(C.wette.secs)} min and you get ${cash(C.wette.win, 'en')}.`,
+    steuer: () => `For ${C.steuer.secs} s each of your houses pays $${C.steuer.pay} per second, at most ${cash(C.steuer.max, 'en')}.`,
+    pipe: () => `For ${C.pipe.secs} s ${pc(C.pipe.share)} % of the enemy's oil production flows to you.`,
+    knacker: () => `For ${C.knacker.secs} s your infantry has +${C.knacker.pen} penetration against armour.`,
+    adler: () => `For ${C.adler.secs} s your infantry shoots ${pc(C.adler.range)} % further while standing.`,
+    tunnel: () => `Your next ${C.tunnel.men} bought foot soldiers come out of one of your houses near the spawn line.`,
+    leih: (p, s, f) => `${loanText(f, 'en')} for ${C.leih.secs} s, without using oil.`,
+    trommel: () => `In ${C.trommel.warn} s shells fall on the town for ${C.trommel.secs - C.trommel.warn} s. They hit both sides.`,
+    platz: () => `For ${clock(C.platz.secs)} min the town square gives ${pc(C.platz.bonus)} % income to whoever holds it.`,
+    rache: () => `For ${C.rache.secs} s: ${pc(C.rache.step)} % more damage for each unit you lose, at most ${pc(C.rache.max)} %.`,
   },
 };
-const T = { de: { sit: 'Lagekarten', again: 'Neue Karten ziehen (nur im Rückstand, einmal je Spiel)', me: 'Du', foe: 'Gegner', order: 'Bestellung des Gegners' }, en: { sit: 'Situation cards', again: 'Draw new cards (only when behind, once a match)', me: 'You', foe: 'Enemy', order: "The enemy's order" } };
+const T = { de: { sit: 'Lagekarten', again: 'Neue Karten ziehen (nur im Rückstand, einmal je Spiel)', me: 'Du', foe: 'Gegner', own: 'Für deine Lage', order: 'Bestellung des Gegners' }, en: { sit: 'Situation cards', again: 'Draw new cards (only when behind, once a match)', me: 'You', foe: 'Enemy', own: 'For your situation', order: "The enemy's order" } };
 const tx = (l) => (l === 'de' ? 'de' : 'en'), ic = (n, s = 15) => icon(n, { size: s });
 /** Symbols and numbers of a card. */
 const MARK = {
@@ -63,15 +95,31 @@ const MARK = {
   roof: () => `${ic('mg')}<b>+1</b>`,
   hush: () => `<s>${statIcon('radar')}</s><i>${clock(C.hush.secs)}</i>`,
   salvage: () => `${ic('wrench')}<b>${C.salvage.share * 100} %</b>${ic('coin')}<i>${clock(C.salvage.secs)}</i>`,
+  chef: () => `<b>+${C.chef.points} ★</b><s>${ic('coin')}</s><i>${clock(C.chef.secs)}</i>`,
+  falle: () => `${statIcon('house')}<b>${C.falle.houses} ×</b>${statIcon('splash')}<b>${C.falle.dmg}</b>`,
+  einzug: () => `${ic('wrench')}<b>→</b>${statIcon('men')}<b>${C.einzug.men}</b>`,
+  keil: () => `${statIcon('speed')}<b>+${pc(C.keil.speed)} %</b>${statIcon('armor')}<b>+${C.keil.armor}</b><i>${clock(C.keil.secs)}</i>`,
+  wette: (p, s, l) => `<b>${cash(C.wette.win, l)}</b>${statIcon('house')}<i>${clock(C.wette.secs)}</i>`,
+  steuer: () => `${statIcon('house')}<b>+${C.steuer.pay} $/s</b><i>${clock(C.steuer.secs)}</i>`,
+  pipe: () => `${statIcon('oil')}<b>${pc(C.pipe.share)} %</b><i>${clock(C.pipe.secs)}</i>`,
+  knacker: () => `${statIcon('men')}${statIcon('pen')}<b>+${C.knacker.pen}</b><i>${clock(C.knacker.secs)}</i>`,
+  adler: () => `${statIcon('men')}${statIcon('range')}<b>+${pc(C.adler.range)} %</b><i>${clock(C.adler.secs)}</i>`,
+  tunnel: () => `${statIcon('men')}<b>${C.tunnel.men} ×</b>${statIcon('house')}`,
+  leih: () => `${ic('tank')}<i>${clock(C.leih.secs)}</i>`,
+  trommel: () => `${statIcon('splash')}<b>${C.trommel.dmg}</b><i>${clock(C.trommel.secs)}</i>`,
+  platz: () => `${ic('flag')}<b>+${pc(C.platz.bonus)} %</b>${ic('coin')}<i>${clock(C.platz.secs)}</i>`,
+  rache: () => `${statIcon('dmg')}<b>+${pc(C.rache.max)} %</b><i>${clock(C.rache.secs)}</i>`,
 };
 export const sitName = (key, lang) => NAME[tx(lang)][key];
-export const sitSay = (key, lang, mult = 1, strike = 'strike') => SAY[tx(lang)][key]((n) => num(n * mult, tx(lang)), cardName(strike, tx(lang)));
+export const sitSay = (key, lang, mult = 1, strike = 'strike', fac = 'aegis') => SAY[tx(lang)][key]((n) => num(n * mult, tx(lang)), cardName(strike, tx(lang)), fac);
+/** The symbols and numbers of a card as they stand on it in the match (also in the wiki, sit-wiki.js). */
+export const sitMark = (key, lang) => MARK[key]((n) => num(n, tx(lang)), 'strike', tx(lang));
 const pic = (k) => `background-image:url(/img/sit/${k}.webp)`;
 const face = (b, key, t, lang) => { const l = tx(lang), m = pointsMult(b), s = b.sit.third[t] ?? 'strike'; return `<span class="sk-n">${NAME[l][key]}</span><span class="sk-s">${MARK[key]((n) => num(n * m, l), s, l)}</span>`; };
 
 let root = null, strip = null, note = null, mode = '', html = '', timer = 0, noteT = 0;
 const FADE = 200, SHOWN = 240; // ticks both cards stay in the middle after they were turned over
-function below() { const s = document.getElementById('scorebox')?.getBoundingClientRect(); return Math.round((s?.bottom ?? 110) + 12); }
+function below() { const s = (document.querySelector('#dropCard:not([hidden])') ?? document.getElementById('scorebox'))?.getBoundingClientRect(); /* the timer of the crate hangs under the score box */ return Math.round((s?.bottom ?? 110) + 12); }
 /** Changes what the panel shows: the old fades out, the new fades in; a choice within the same table changes at once. */
 function show(next, h) {
   if (next === mode) { if (h !== html && !timer) { html = h; paint(h); } return; }
@@ -97,12 +145,13 @@ export function sitPanel(b, ctx) {
   if (o && ctx.seat) {
     root.setAttribute('aria-label', t.sit);
     const mine = ctx.mine ?? o.picks[ctx.me]; // the own click shows at once, like every order
-    show('open' + o.cards.join(), `<div class="sk-row${mine === null ? '' : ' sk-done'}">` + o.cards.map((k, i) => { const say = sitSay(k, l, m, s.third[ctx.me] ?? 'strike'); return `<div role="button" tabindex="0" class="sk${mine === i ? ' sk-on' : ''}" data-i="${i}" aria-pressed="${mine === i}" data-say="${say}" aria-label="${NAME[l][k]}: ${say}" style="${pic(k)};--n:${i}">${face(b, k, ctx.me, l)}</div>`; }).join('') +
+    const hand = handOf(o, ctx.me);
+    show('open' + hand.join(), `<div class="sk-row${mine === null ? '' : ' sk-done'}">` + hand.map((k, i) => { const say = sitSay(k, l, m, s.third[ctx.me] ?? 'strike', b.factions?.[ctx.me]); return `<div role="button" tabindex="0" class="sk${mine === i ? ' sk-on' : ''}" data-i="${i}" aria-pressed="${mine === i}" data-say="${say}" aria-label="${NAME[l][k]}: ${say}" style="${pic(k)};--n:${i}">${face(b, k, ctx.me, l)}${o.hands && i === 2 ? `<span class="sk-own">${t.own}</span>` : ''}</div>`; }).join('') +
       `<div role="button" tabindex="0" class="sk-new"${redrawOk(b, ctx.me) ? '' : ' hidden'} data-say="${t.again}" aria-label="${t.again}">${ic('repeat', 20)}</div></div><div class="sk-t"><u></u></div><div class="sk-w"></div>`);
     root.querySelector('.sk-row')?.classList.toggle('sk-done', mine !== null);
     const u = root.querySelector('.sk-t u'); if (u) u.style.transform = `scaleX(${Math.max(0, (o.end - b.tick) / (o.end - o.at))})`;
   } else if (s?.shown && b.tick - s.shown.at < SHOWN && b.tick >= s.shown.at) {
-    const { keys, at } = s.shown, side = (p, c) => `<span class="sk sk-${c}" title="${t[c]}: ${sitSay(keys[p], l, m, s.third[p] ?? 'strike')}" style="${pic(keys[p])}">${face(b, keys[p], p, l)}</span>`;
+    const { keys, at } = s.shown, side = (p, c) => `<span class="sk sk-${c}" ${b.alt ? 'aria-label' : 'title'}="${t[c]}: ${sitSay(keys[p], l, m, s.third[p] ?? 'strike', b.factions?.[p])}" style="${pic(keys[p])}">${face(b, keys[p], p, l)}</span>`;
     show('shown' + at, `<div class="sk-row sk-two">${side(ctx.me, 'me')}${side(1 - ctx.me, 'foe')}</div>`);
   } else if (mode.startsWith('shown') && s) { running(b, s, ctx, l, t, m); clearTimeout(timer); timer = 0; mode = html = ''; root.classList.remove('sk-in'); root.hidden = true; root.innerHTML = ''; // the two cards themselves go to the sides
   } else show('', '');
@@ -114,8 +163,10 @@ export function sitPanel(b, ctx) {
 function leftOf(b, s, p, k) {
   const v = s.on[p][k], now = b.tick;
   if (k === 'roof' || k === 'third') return 1;
-  if (k === 'rearm') return s.shown?.keys[p] === k && now < s.shown.at + SHOWN + 240 ? 1 : 0;
+  if (k === 'rearm' || k === 'einzug') return s.shown?.keys[p] === k && now < s.shown.at + SHOWN + 240 ? 1 : 0;
   if (!v) return 0;
+  if (k === 'falle') return v / C.falle.houses;
+  if (k === 'tunnel') return v / C.tunnel.men;
   return k === 'red' ? v / C.red.pays : k === 'post' ? v / C.post.waves : k === 'twice' ? (v + C.twice.after * 60 - now) / (1200 + C.twice.after * 60) : C[k].secs ? (v - now) / (C[k].secs * 60) : 1;
 }
 /** The played cards at the sides of the screen, the own ones on the left, the enemy's on the right: they slide there when both have been turned over, and go when their effect is over. */
@@ -125,6 +176,14 @@ const BOONS = {
   hosp: ['<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', '+1 HP/s', 'Krankenhaus gehalten: alle Einheiten heilen 1 HP je Sekunde', 'Hospital held: all units heal 1 HP per second'],
   bazaar: ['<path d="M3 9l2-5h14l2 5a3 3 0 0 1-3 2 3 3 0 0 1-3-2 3 3 0 0 1-6 0 3 3 0 0 1-3 2 3 3 0 0 1-3-2zm2 4h14v8h-5v-5h-4v5H5z"/>', '−10 %', 'Basarhalle gehalten: alle Einheiten kosten 10 % weniger', 'Bazaar held: all units cost 10 % less'],
 };
+export const boonName = (k, l) => ({ hosp: ['Krankenhaus', 'Hospital'], bazaar: ['Basarhalle', 'Bazaar'] })[k][l === 'de' ? 0 : 1];
+/** The card or bonus under the mouse, for the info window (sit-info.js): { key, owner (side, or null: to choose from), own (the side's own third card) } or null. */
+export function sitHover(b, me) {
+  const e = b?.sit ? document.querySelector('.sitdock .sd:hover,#sitpick.sk-in .sk:hover') : null; if (!e) return null;
+  if (e.dataset.k) return { key: e.dataset.k, owner: e.closest('.sd-foe') ? 1 - me : me };
+  if (e.dataset.i !== undefined) { const i = Number(e.dataset.i), key = b.sit.open && handOf(b.sit.open, me)[i]; return key ? { key, owner: null, own: !!b.sit.open.hands && i === 2 } : null; }
+  const p = e.classList.contains('sk-foe') ? 1 - me : me, key = b.sit.shown?.keys[p]; return key ? { key, owner: p } : null;
+}
 const boons = (b, p) => { const h = b.boon?.[p & 1]; return h ? [h.heal && ['hosp', 1], h.cheap && ['bazaar', 1]].filter(Boolean) : []; };
 function running(b, s, ctx, l, t, m) {
   for (const i of [0, 1]) {
@@ -139,10 +198,10 @@ function running(b, s, ctx, l, t, m) {
       if (BOONS[k]) { // a house of Classic Alternativ that the side holds (plaza.js)
         const [icon, value, de, en] = BOONS[k];
         if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; e.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><b>${value}</b></span>`; box.append(e); }
-        const say = l === 'de' ? de : en; if (e.title !== say) e.title = say;
+        const say = l === 'de' ? de : en; if (e.getAttribute('aria-label') !== say) e.setAttribute('aria-label', say); // the info window says it (sit-info.js)
         continue;
       }
-      const h = face(b, k, p, l), say = `${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike')}`;
+      const h = face(b, k, p, l), say = `${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike', b.factions?.[p])}`;
       if (!e) {
         e = document.createElement('div'); e.className = 'sd'; e.dataset.k = k; e.style.cssText = pic(k); e.innerHTML = '<span></span><u></u>'; box.append(e);
         const from = s.shown?.keys[p] === k ? root.querySelector(i ? '.sk-foe' : '.sk-me')?.getBoundingClientRect() : null, to = e.getBoundingClientRect();
@@ -150,7 +209,7 @@ function running(b, s, ctx, l, t, m) {
         else e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE });
       }
       if (e.dataset.h !== h) { e.firstChild.innerHTML = h; e.dataset.h = h; }
-      if (e.title !== say) e.title = say;
+      if (b.alt) { if (e.getAttribute('aria-label') !== say) e.setAttribute('aria-label', say); } else if (e.title !== say) e.title = say; // the new "Classic": the info window says it
       e.lastChild.style.transform = `scaleX(${Math.min(1, q)})`;
     }
   }

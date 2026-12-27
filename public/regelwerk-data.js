@@ -592,6 +592,8 @@ async function tabelleTaktik() {
     STD: ['std', 'Kein Sonderverhalten. Das ist die Voreinstellung.'],
     DEF: ['def', `Fußsoldaten verteilen sich ${range(band('sol'))} hinter dem Stadtrand, Raketenwerfer ${range(band('vol'))} dahinter, schwere Panzer direkt am Rand. Fluggeräte und Macheten-Biker kreisen davor.`],
     ATT: ['att', 'Einheiten schießen im Fahren oder Laufen und nehmen keine Häuser ein. Der Macheten-Biker verhält sich beim Weiterfahren wie sonst.'],
+    HOLD: ['hold', 'Nur im neuen Classic. Die Einheit bewegt sich nicht und schießt auf Ziele in Reichweite. Der erste Treffer beendet den Befehl, danach kämpft sie neutral weiter.'],
+    MID: ['mid', 'Nur im neuen Classic. Die Einheit geht zu einem eigenen Platz auf dem Stadtplatz, nimmt ihn mit ein und bleibt dort. Unterwegs schießt sie auf Ziele in Reichweite, verfolgt sie aber nicht und nimmt keine Häuser ein.'],
   };
   for (const [key, mode] of Object.entries(tac.TAC)) {
     const [id, effect] = strat[key] ?? [key.toLowerCase(), 'Neu im Spiel, hier noch nicht beschrieben.'];

@@ -3,7 +3,7 @@
 import { UNITS, WEAPONS } from "./sim.js";
 import { cityBlocked, cityBox } from "./city.js";
 
-export const TAC = { STD: 0, DEF: 1, ATT: 2, POST: 3 }; // POST (new "Classic" only): an order, not a kept mode - the man goes behind a free block (wall.js, u.cov)
+export const TAC = { STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, MID: 5 }; // HOLD, MID (new "Classic" only, Bene 27.12.2026): stand until hit; go to the square in the middle of the town and stay there. // POST (new "Classic" only): an order, not a kept mode - the man goes behind a free block (wall.js, u.cov)
 /** Wire/field width the fallback line (no town) needs; same value as RT.w, passed by the caller through `b.w` when present. */
 const FIELD_W = 11400;
 
@@ -11,6 +11,8 @@ const FIELD_W = 11400;
 export const tacOf = (u) => u.tac | 0;
 /** Valid mode value. */
 export const tacMode = (m) => m === 0 || m === 1 || m === 2;
+/** The strategies of the new "Classic" only; `b` given: also whether this match has what it needs (MID: a square). */
+export const tacAlt = (m, b) => m === TAC.POST || m === TAC.HOLD || (m === TAC.MID && (!b || !!b.plaza));
 
 /** May this unit have a tactic mode? False for emplacements, camps, wire, tunnels, support trucks, bombers, the Cartel's special units, garrisoned/roof/estate units, units under construction, empty vehicles. */
 export function tacOk(u) {

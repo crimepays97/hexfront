@@ -59,18 +59,21 @@ SC.tacGunship = () => {
   return { scene, cam: gold(V(1, 1.6, 30), V(-4, 18, -40), 72), grade: { tint: '#4a70d8', tintA: 0.3, bloom: 0.6 } };
 };
 
-/* ---- Atombombe: the white flash, the shock front and the cloud over the town at dusk ---- */
-SC.tacNuke = () => {
-  const scene = A.base(DUSK, '#e8a070', 50, 560, '#ffcf90', V(-30, 30, -90), ['#f0c8a8', '#5a4030', 1.1]); town(scene, { at: 2500 }); sunI(scene, 1.6, '#ffb070');
-  const c = V(0, 0, -260), K = 0.72; // the whole cloud fits under the upper edge, the horizon being on the golden section (V664)
-  glow(scene, V(0, 30 * K, -260), 70 * K, '#ffffff', 0.9); glow(scene, V(0, 30 * K, -260), 150 * K, '#ff9a3a', 0.5); glow(scene, V(0, 10, -260), 260 * K, '#ff7a20', 0.28);
-  for (let i = 0; i < 14; i++) puff(scene, V(R(-5, 5) * K, i * 6.5 * K, -260 + R(-4, 4)), (R(26, 38) - i * 0.6) * K, i < 4 ? '#ff9a3a' : '#7a4a34', 0.85); // the stem, glowing at its foot
-  for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.28, r = R(38, 62); puff(scene, V(Math.cos(a) * r * K, (95 + Math.sin(a * 2) * 6 + R(-6, 6)) * K, -260 + Math.sin(a) * r * 0.55), R(38, 58) * K, i % 3 ? '#8a4a2c' : '#d88a50', 0.9); } // the cap
-  for (let i = 0; i < 10; i++) puff(scene, V(R(-30, 30) * K, R(98, 125) * K, -260 + R(-12, 12)), R(34, 52) * K, '#4a2a20', 0.85);
-  ring(scene, 0, -260, 150, 5, '#ffe0b0', 0.55); ring(scene, 0, -260, 110, 3, '#ffffff', 0.5);
-  for (let i = 0; i < 22; i++) A.smoke(scene, V(R(-60, 60), 0.5, -260 + R(-30, 30)), { n: 6, r: 6, h: 10, color: '#3a2a22', op: 0.7, drift: 6 });
-  light(scene, V(0, 30, -60), '#ffb060', 60, 400);
-  [[-3.4, 20, 0.2], [3.6, 16, -0.3], [-5, 10, 0.4], [1.5, 26, 0]].forEach(([x, z, a]) => soldier(scene, x, z, a - 1.57, 'ak', { ex: { tg: 0, rc: 0 }, mv: 0 }));
-  put(scene, 'kol', { x: 0.6, z: 6, ang: 1.57 }); flag(scene, -4.4, 2, 8, '#6f747c', 1);
-  return { scene, cam: gold(V(0.3, 1.5, 36), V(0, 52, -260), 66), grade: { tint: '#ff9050', tintA: 0.3, bloom: 0.4 } };
+/* ---- Atombombe (Bene 27.12.2026, the old one of soft blots looked cheap): the real mushroom cloud of the game (nuke-look.js) towers over the end of the street, the men run from it.
+   The horizon lies on the lower golden section, so the cloud has the upper two thirds. tacNuke: the tactic choice, upright; wideNuke: the wiki and the unit bar (show-new.mjs). ---- */
+const toned = (o) => { o.mesh.material.fragmentShader = o.mesh.material.fragmentShader.replace(/\}\s*$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'); return o; };
+const nukeScene = (wide) => {
+  const { mushroom, ring: vapour } = window.__site, scene = A.base([[0, '#0e0a14'], [0.2, '#2a1420'], [0.38, '#7a2c1e'], [0.5, '#e07030'], [0.56, '#ffc070'], [1, '#2a1a12']], '#b45a2c', 40, 640, '#ffa050', V(-6, 40, -120), ['#d88a68', '#3a241a', 1.0]);
+  town(scene, { at: 2500 }); sunI(scene, 3.6, '#ffa050'); const B = V(0, 0, -300), Rn = wide ? 73 : 72, T = 5.2;
+  for (const o of [toned(mushroom(Rn, 3.1)), toned(vapour(Rn, 2.2))]) { o.set(T); o.mesh.position.add(B); scene.add(o.mesh); }
+  glow(scene, V(0, 60, -345), 330, '#ff7024', 0.55); glow(scene, V(0, 10, -330), 230, '#ffb860', 0.6);
+  light(scene, V(0, 14, -26), '#ff9a48', 90, 70); light(scene, V(0, 5, 27), '#ff9a60', 5, 14);
+  const men = wide ? [[-2.5, 19, 1.35], [2.3, 17, 1.75], [-4.6, 11, 1.5], [4.8, 9, 1.6], [0.4, 8, 1.55]] : [[-1.7, 21, 1.4], [1.6, 18, 1.75], [-3.4, 12, 1.5], [3.6, 9, 1.6], [0.2, 6, 1.55]];
+  men.forEach(([x, z, a], i) => { const m = soldier(scene, x, z, a, 'ak', { ex: { tg: 0, rc: 0 }, mv: 95 + i * 13 }); m.group.rotation.x += 0.1; });
+  put(scene, 'hmr', { x: wide ? 6.4 : 3.1, z: wide ? 13 : 13.5, ang: 1.45, mv: 80 });
+  for (let i = 0; i < 90; i++) A.sprite(scene, A.glowTex, V(R(-12, 12), R(0.3, 13), R(-24, 24)), R(0.05, 0.2), '#ffb050', 0.9); // sparks in the air
+  for (let i = 0; i < 26; i++) puff(scene, V(R(-9, 9), R(0, 1.6), R(-70, -30)), R(5, 10), i % 2 ? '#d07a40' : '#8a4a2a', 0.4); // dust runs down the street
+  const fov = wide ? 50 : 52, pos = V(0.2, 1.5, 30); return { scene, cam: A.camera(pos, V(0, pos.y + 330 * 0.236 * Math.tan(fov * Math.PI / 360), -300), fov), grade: { tint: '#ff8038', tintA: 0.16, bloom: 0.4 } };
 };
+SC.tacNuke = () => nukeScene(false);
+SC.wideNuke = () => nukeScene(true);

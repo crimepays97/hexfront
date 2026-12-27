@@ -3,8 +3,8 @@
 import { FACTION_IDS, PLAYABLE_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
 
 const T = {
-  de: { style: 'Spielstil', eco: 'Wirtschaft', army: 'Einheiten', head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.', turn: 'Du bist dran', theirs: (n) => `${n} wählt …`, drawnYou: 'Ausgelost: Du wählst zuerst.', drawnFoe: (n) => `Ausgelost: ${n} wählt zuerst.`, both: 'Beide Fraktionen stehen', next: 'Gleich geht es weiter.', taken: (n) => `Wahl von ${n}`, foe: 'Gegner' },
-  en: { style: 'Playstyle', eco: 'Economy', army: 'Units', head: 'Choose your faction', sub: 'It decides how you play this game.', go: 'Choose', soon: 'Still to come', lock: 'Coming soon', perks: 'Advantages', units: 'Special units', res: 'Own resource', bld: 'Own buildings', wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a choice, lots are drawn.', s: 's', col: 'Your colour', own: 'Custom mix', first: 'Choose the colour first, then the faction. It stays fixed during the game.', turn: 'Your turn', theirs: (n) => `${n} is choosing …`, drawnYou: 'Drawn by lot: you choose first.', drawnFoe: (n) => `Drawn by lot: ${n} chooses first.`, both: 'Both factions are set', next: 'The game goes on in a moment.', taken: (n) => `${n}'s choice`, foe: 'Opponent' },
+  de: { bot: 'Bot spielt', lot: 'Zufall', style: 'Spielstil', eco: 'Wirtschaft', army: 'Einheiten', head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.', turn: 'Du bist dran', theirs: (n) => `${n} wählt …`, drawnYou: 'Ausgelost: Du wählst zuerst.', drawnFoe: (n) => `Ausgelost: ${n} wählt zuerst.`, both: 'Beide Fraktionen stehen', next: 'Gleich geht es weiter.', taken: (n) => `Wahl von ${n}`, foe: 'Gegner' },
+  en: { bot: 'Bot plays', lot: 'Random', style: 'Playstyle', eco: 'Economy', army: 'Units', head: 'Choose your faction', sub: 'It decides how you play this game.', go: 'Choose', soon: 'Still to come', lock: 'Coming soon', perks: 'Advantages', units: 'Special units', res: 'Own resource', bld: 'Own buildings', wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a choice, lots are drawn.', s: 's', col: 'Your colour', own: 'Custom mix', first: 'Choose the colour first, then the faction. It stays fixed during the game.', turn: 'Your turn', theirs: (n) => `${n} is choosing …`, drawnYou: 'Drawn by lot: you choose first.', drawnFoe: (n) => `Drawn by lot: ${n} chooses first.`, both: 'Both factions are set', next: 'The game goes on in a moment.', taken: (n) => `${n}'s choice`, foe: 'Opponent' },
 };
 /** Where the new "Classic" (room with `alt`) counts differently: these economy lines replace the ones above (test/pick-texts.test.ts). */
 export const ALT_ECO = {
@@ -95,6 +95,7 @@ export function pickUpdate(o) {
     el.setAttribute('aria-label', x.head);
     el.innerHTML =
       `<div class="pk-top"><div class="fc-h"><b>${x.head}</b><span>${x.sub}</span></div><div class="pk-bar"><i></i></div><div class="pk-s">${PICK_SECONDS}</div></div>` +
+      `<div class="pk-bot" role="radiogroup" aria-label="${x.bot}"${o.bot ? '' : ' hidden'}><b>${x.bot}</b><button type="button" role="radio" class="pk-bf" data-bf="">${x.lot}</button>${PLAYABLE_IDS.map((id) => `<button type="button" role="radio" class="pk-bf" data-bf="${id}" style="--fc:${id === 'cartel' ? '#e4e6ea' : FACTIONS[id].color}">${logoSvg(id)}<span>${FACTIONS[id][lang].name}</span></button>`).join('')}</div>` +
       `<div class="pk-col" role="group" aria-label="${x.col}"><b>${x.col}</b>${PICK_COLORS.map((c) => `<button type="button" class="pk-c" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" class="pk-own" title="${x.own}" aria-label="${x.own}"></div>` +
       `<div class="fc-row" role="radiogroup" aria-label="${x.head}" style="--n:${PLAYABLE_IDS.length}">${PLAYABLE_IDS.map((id, i) => card(id, lang, i, o.alt)).join('')}</div>` +
       '<div class="pk-w"></div>';
@@ -103,6 +104,7 @@ export function pickUpdate(o) {
     el.addEventListener('mouseover', (e) => { const b = e.target.closest('[data-fac]'); if (b && !b.contains(e.relatedTarget) && !last.chosen && myTurn(last)) last.onHover?.(b.dataset.fac); }); // once per card entered, not for every child
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-fac]:not(:disabled)'); if (b && !last.chosen && myTurn(last)) { last.onPick(b.dataset.fac); } });
     el.addEventListener('click', (e) => { const c = e.target.closest('[data-col]:not(:disabled)'); if (c && !last.chosen) last.onColor(c.dataset.col); });
+    el.addEventListener('click', (e) => { const f = e.target.closest('[data-bf]:not(:disabled)'); if (f && !last.chosen) last.onBotFac?.(f.dataset.bf || null); }); // against a bot: its faction, before the own choice
     el.querySelector('.pk-own').addEventListener('change', (e) => { if (!last.chosen) last.onColor(e.target.value); }); // 'change', not 'input': the field is repainted once per choice
     const tick = () => {
       const left = Math.max(0, (last.endAt - Date.now()) / 1000);
@@ -113,7 +115,7 @@ export function pickUpdate(o) {
     addEventListener('keydown', onKey);
   }
   const d = o.draft, mine = myTurn(o);
-  const k = (o.chosen || '') + '|' + lang + '|' + o.color + '|' + (d ? `${d.first}${d.turn}${d.done ? 1 : 0}|${o.foe || ''}|${o.foeName}|${o.foeColor}` : '');
+  const k = (o.chosen || '') + '|' + lang + '|' + o.color + '|' + (o.bot ? o.botFac || 'lot' : '') + '|' + (d ? `${d.first}${d.turn}${d.done ? 1 : 0}|${o.foe || ''}|${o.foeName}|${o.foeColor}` : '');
   if (k !== shown) {
     shown = k;
     el.querySelectorAll('[data-fac]').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.fac === o.chosen)); b.disabled = !!o.chosen || !mine || FACTION_SOON.includes(b.dataset.fac); });
@@ -133,6 +135,8 @@ export function pickUpdate(o) {
       if (!tag) { tag = document.createElement('span'); tag.className = 'pk-tag'; b.appendChild(tag); }
       tag.textContent = x.taken(foeName); tag.style.setProperty('--foe', o.foeColor); // textContent: the name comes from the other player
     });
+    el.querySelector('.pk-bot').hidden = !o.bot;
+    el.querySelectorAll('[data-bf]').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.bf === (o.botFac || ''))); b.disabled = !!o.chosen; });
     el.querySelectorAll('[data-col]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.col === o.color)); b.disabled = !!o.chosen; });
     const own = el.querySelector('.pk-own'); own.value = o.color; own.disabled = !!o.chosen; own.classList.toggle('on', !PICK_COLORS.includes(o.color));
     el.querySelector('.pk-w').textContent = d?.done ? '' : o.chosen ? x.wait : d && !mine ? x.theirs(foeName) : `${x.first} ${x.rnd}`;

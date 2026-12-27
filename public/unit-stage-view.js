@@ -10,6 +10,7 @@ import { RT, TACTICS, workerPrice } from './rt.js';
 import { FORT_KINDS } from './sim.js';
 import { EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 import { tacText } from './tac-pick.js';
+import { isSite, siteLevels, siteSwitch, siteText } from './site-info.js';
 
 const T = {
   de: { close: 'Schließen', prev: 'Vorherige Einheit', next: 'Nächste Einheit', tier: 'Tier', stats: 'Werte', best: 'Balken: Platz unter allen Einheiten, voll = Bestwert', chips: 'Chips', scrap: 'Schrott', boss: 'Von Beginn an dabei', total: 'gesamt' },
@@ -58,6 +59,12 @@ export function openStage(key, list, lang, color, done, fac = null, level = 1) {
   const show = (k, keep = false) => { // keep: the camera stays (another level of the same emplacement)
     key = k;
     if (k === 'worker') { const x = DIG[lang] ?? DIG.en; $('h2').textContent = yardText(lang).worker; el.setAttribute('aria-label', yardText(lang).worker); $('small').textContent = x[0]; $('p').textContent = x[facMods(fac).workerOil ? 2 : 1]; $('.sg-s').innerHTML = workerHtml(fac, lang); $('.sg-s').scrollTop = 0; SHOW.resetView(k); SHOW.start(k); return; }
+    if (isSite(k)) { // a building: it stands there and works
+      const lv = SHOW.lv = Math.min(SHOW.lv || 1, siteLevels(k, fac)), x = siteText(k, fac, lang, lv), n = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
+      $('h2').textContent = x.name; el.setAttribute('aria-label', x.name); $('small').textContent = x.sub; $('p').textContent = x.what;
+      $('.sg-s').innerHTML = `${siteSwitch(k, fac, lv, lang)}${x.price ? `<div class="sg-pr"><b>${x.first ? '' : '+'}${n(x.price)} $</b></div>` : ''}<div class="sg-m">${x.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`; $('.sg-s').scrollTop = 0;
+      if (!keep) { SHOW.resetView(k); Object.assign(view, { yaw: 1.05, pitch: 0.42 }); } SHOW.start(k); return;
+    }
     const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); const lv = FORT_KINDS.has(k) || unitLevels(k) ? SHOW.lv : 0; if (!tac) tmp.innerHTML = cardTip(k, lang, WIKI_CARDS.includes(k) ? ALT_RES : {}, WIKI_CARDS.includes(k) ? UNIT_FACTION[k] : fac && FORT_CARDS.includes(k) ? fac : undefined, false, lv || undefined);
     $('h2').innerHTML = (unitLevels(k) && lv > 1 ? `<i class="lv-mark">${levelMark(lv)}</i> ` : '') + name; el.setAttribute('aria-label', name); $('small').textContent = tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : TIER[k] ? `${t.tier} ${ROMAN[TIER[k]]}` : ''; $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
     $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang, lv); $('.sg-s').scrollTop = 0;

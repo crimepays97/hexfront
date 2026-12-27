@@ -6,11 +6,14 @@ import { SPW } from './spawn-truck.js';
 import { REK, WIKI_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
 import { duelStep, gunner } from './duel-sim.js';
 import { XP } from './xp.js';
+import { isSite } from './site-info.js';
 import { simUnit, statsFor, UNITS, WEAPONS, FORT_KINDS, FORT_LV } from './sim.js';
 
 /** Emplacements that shoot; the others (wire, camp, tunnel) have nothing to show. */
 export const STAGE_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
-export const stageable = (key) => WIKI_CARDS.includes(key) || STAGE_FORTS.includes(key) || TACTICS.includes(key) || key === 'worker';
+/** What stands in the show room without a fight (site-model.js): the buildings, and the emplacements without a weapon. */
+export const STILL = ['camp', 'tun', 'wire'], still = (key) => isSite(key) || STILL.includes(key);
+export const stageable = (key) => still(key) || WIKI_CARDS.includes(key) || STAGE_FORTS.includes(key) || TACTICS.includes(key) || key === 'worker';
 /** The tactical strikes (Bene 22.12.2026): a real strike on enemies who stand still (EMP: who march through). loop: seconds, r: radius of the picture in field units, up: how high its middle lies, foes: [card, dx, dy] round the target. */
 const crowd = [...Array.from({ length: 14 }, (_, i) => ['ak', Math.round(Math.cos(i * 2.4) * 48 * Math.sqrt(i + 1)), Math.round(Math.sin(i * 2.4) * 48 * Math.sqrt(i + 1))]), ['tgr', 120, -190], ['tgr', -170, 160]];
 export const STAGE_TAC = {
@@ -53,8 +56,12 @@ export const SHOW = {
     SHOW.me = { worker: true, fac: SHOW.fac ?? null }; SHOW.foes = []; SHOW.pinned = []; SHOW.b = b; SHOW.key = 'worker'; SHOW.acc = 0; SHOW.n++; SHOW.due = false;
     return b;
   },
+  startSite(key) {
+    SHOW.startWorker(); SHOW.me = { site: key, fac: SHOW.fac ?? null, lv: SHOW.lv || 1 }; SHOW.key = key;
+    return SHOW.b;
+  },
   start(key) {
-    SHOW.frame = null; if (STAGE_TAC[key]) return SHOW.startTac(key); if (key === 'worker') return SHOW.startWorker();
+    SHOW.frame = null; if (STAGE_TAC[key]) return SHOW.startTac(key); if (key === 'worker') return SHOW.startWorker(); if (still(key)) return SHOW.startSite(key);
     const fac = UNIT_FACTION[key] ?? (FORT_CARDS.includes(key) ? SHOW.fac ?? null : null), cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
     const b = createRt(11 + SHOW.n, { factions: [fac, null], city: false, houses: false });
     b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3];
@@ -91,7 +98,7 @@ export const SHOW = {
   step(dt) {
     const b = SHOW.b, ev = [];
     if (!b) return ev;
-    if (SHOW.me?.worker) return ev;
+    if (SHOW.me?.worker || SHOW.me?.site) return ev;
     if (SHOW.duel) return SHOW.stepDuel(dt, ev);
     SHOW.acc = Math.min(SHOW.acc + dt, 0.2);
     for (; SHOW.acc >= 1 / 60; SHOW.acc -= 1 / 60) {

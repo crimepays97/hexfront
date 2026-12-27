@@ -199,7 +199,10 @@ html:root body.ui2.ub-open #bars{left:calc((664px + var(--ux,0px)) / var(--us,1)
    right the minimap above the order bar with the strategy bar on top ---- */
 html:root body.ui2.laycl #unitbox#unitbox{zoom:var(--ubz,1);left:calc(8px / var(--ubz,1))!important;bottom:calc(8px / var(--ubz,1))!important;width:372px!important;height:330px!important;max-width:none!important;max-height:none!important}
 html:root body.ui2.laycl #unitbox#unitbox.empty{background:rgba(19,20,22,.38)!important;pointer-events:none!important}
-#unitbox#unitbox.empty>*{display:none}
+#unitbox#unitbox.empty>:not(.ub-head){display:none}
+/* the headline bar always looks the same, whether something is shown below it or not */
+html:root body.laycl #unitbox#unitbox .ub-head{height:32px;box-sizing:border-box;background:#2a2b2d}
+html:root body.laycl #unitbox#unitbox .ub-name{line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html:root body.laycl #unitbox#unitbox .ub-view{width:160px}
 html:root body.laycl #unitbox#unitbox .ub-model{overflow:hidden}
 html:root body.laycl #unitbox#unitbox .ub-model canvas{margin-left:-8px}
@@ -298,7 +301,34 @@ html:root body.ui2 #scorebox#scorebox.sc-alt .sc-clock{margin-top:-4px;padding:0
 #unitbox#unitbox.sheet .mi-neg{color:#ff8f88}
 
 /* the clock of the win by K.O. (ko.js): blinks under the score box while one side holds every house */
-html:root body.ui2 #koT{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);padding:5px 16px 6px;border:1px solid #c39a52;background:rgba(20,16,9,.92);color:#ffd23f;font-size:20px;font-weight:700;line-height:24px;white-space:nowrap;font-variant-numeric:tabular-nums;animation:koBlink 1s steps(1,end) infinite}
+html:root body.ui2 #koT{position:absolute;left:50%;top:calc(100% + 42px);transform:translateX(-50%);padding:5px 16px 6px;border:1px solid #c39a52;background:rgba(20,16,9,.92);color:#ffd23f;font-size:20px;font-weight:700;line-height:24px;white-space:nowrap;font-variant-numeric:tabular-nums;animation:koBlink 1s steps(1,end) infinite}
 html:root body.ui2 #koT[hidden]{display:none}
 html:root body.ui2 #koT.foe{border-color:#c8453b;color:#ff8f88}
 @keyframes koBlink{0%{opacity:1}65%{opacity:.25}}
+
+/* a situation card or a running bonus in the info window (sit-info.js) */
+#unitbox#unitbox.sheet .mi-pic{height:96px;margin-bottom:.4em;background:center 40%/cover}
+#unitbox#unitbox .mi-who{padding-left:.5em;border-left:4px solid #e8b64a;font-weight:700;color:#ffd23f}
+#unitbox#unitbox .mi-who.mi-me{border-color:#6fb0ff;color:#8cc2ff}
+#unitbox#unitbox .mi-who.mi-foe{border-color:#ff7a6e;color:#ff9a8e}
+#unitbox#unitbox.sheet .mi-p{margin:.35em 0 .3em;white-space:normal;line-height:1.3}
+/* a building in the info window: the turning model over the whole width, the numbers under it */
+#unitbox#unitbox.card.site .ub-main{flex-direction:column}
+html:root body.laycl #unitbox#unitbox.card.site .ub-view{flex:none;width:100%;height:154px;border-right:0;border-bottom:1px solid rgba(255,255,255,.12)}
+#unitbox#unitbox.card.site .ub-stats{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box}
+html:root body.laycl #unitbox#unitbox.card.site.bare .ub-view{height:100%;border-bottom:0}
+#unitbox#unitbox.card.site.bare .ub-stats{display:none}
+/* the score box answers the mouse in the new "Classic": what is under it stands in the info window (match-info.js) */
+html:root body.ui2.laycl #scorebox#scorebox.sc-alt,html:root body.ui2.laycl #scorebox#scorebox.sc-alt :is(.sc-nm,.cm-b){pointer-events:auto}
+html:root body.ui2.laycl #scorebox#scorebox.sc-alt .cm-b:hover .cm-e{stroke:#ffd23f}
+#unitbox#unitbox.sheet .mi-top{display:flex;gap:.7em;align-items:center;margin-bottom:.35em}
+#unitbox#unitbox.sheet .mi-top>i{flex:none;width:92px;height:84px;background:#1d170f center/cover;border:1px solid #8a6d3b}
+#unitbox#unitbox.sheet .mi-top>div{min-width:0;display:grid;gap:.25em}
+#unitbox#unitbox.sheet .mi-fac{display:flex;align-items:center;gap:.4em;color:var(--fc);white-space:nowrap}
+#unitbox#unitbox.sheet .mi-fac .fc-logo{flex:none;width:1.5em;height:1.5em}
+#unitbox#unitbox.sheet .mi-dim{color:#9da2a9}
+#unitbox#unitbox.sheet .mi-own b{color:#8cc2ff}#unitbox#unitbox.sheet .mi-his b{color:#ff9a8e}
+#unitbox#unitbox.sheet .mi-bar{display:inline-block;width:7em;height:.55em;background:#c8453b;text-decoration:none;vertical-align:middle}
+#unitbox#unitbox.sheet .mi-bar s{display:block;height:100%;background:#4f9e58}
+#unitbox#unitbox.sheet .mi-form b{display:flex;gap:3px}
+#unitbox#unitbox.sheet .mi-form em{font-style:normal;font-size:.82em;line-height:1.35;width:1.4em;text-align:center;color:#fff;background:#a83a32}#unitbox#unitbox.sheet .mi-form em.w{background:#3f8648}

@@ -3,14 +3,14 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { BOSS, DT, UNITS, WEAPONS, simUnit, revealRadius, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
+import { BOSS, DT, UNITS, WEAPONS, hurt, simUnit, revealRadius, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
 import { fogReach, houseTop } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
 import { houseTaken } from "./house-up.js";
 import { own, playersOf } from "./estate.js";
 import { pointsMult } from "./probe.js";
-import { sitPay, sitSight, sitTake } from "./situation.js";
+import { sitPay, sitSight, sitTake, sitTrap } from "./situation.js";
 
 /** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
 export const HOUSE = {
@@ -92,6 +92,14 @@ export function houseStep(b, ev) {
       h.cs[k] += dt;
       const need = h.need?.[k] ?? HOUSE.secs; // need: a building of the mode Operation with a time of its own (op.js). // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
       if (h.cs[k] >= need - 1e-6) {
+        const was = h.own[k], boom = was === 1 - t ? sitTrap(b, was) : 0;
+        if (boom) { // situation card "Sprengfalle": the house blows up under who takes it and belongs to nobody
+          h.own[k] = h.ct[k] = h.kn[0][k] = h.kn[1][k] = -1; h.cs[k] = 0;
+          const c = city[h.ids[k]];
+          for (const u of b.units) if (u.team === t && !u.dead && !u.home && !UNITS[u.t].air && gapK(b, k, u.x, u.y) <= zone) { hurt(b, u, boom, "trap" + was); u.lh = { x: c.x, y: c.y }; }
+          ev.push({ k: "gunhit", x: c.x, y: c.y, gun: 1, team: was });
+          continue;
+        }
         h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t;
         houseTaken(b, k, t);
         const c = city[h.ids[k]];

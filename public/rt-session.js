@@ -21,7 +21,7 @@ const logKey = (log, tick) => JSON.stringify(log.filter((e) => e.tick <= tick));
 export function createSession(now = () => Date.now(), store = null) {
   const s = {
     waitLoad: false, pickSeed: null, b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
-    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], replaying: false, replayAt: 0, loading: false, saved: 0,
+    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], cards: null, replaying: false, replayAt: 0, loading: false, saved: 0,
     /** Takes a `state` message of the server. */
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
@@ -30,10 +30,10 @@ export function createSession(now = () => Date.now(), store = null) {
       s.series = st.series || null; // series: matches won today by each seat
       s.pausedAt = st.pausedAt || 0; s.pauseMax = st.pauseMax || 0;
       s.speed = st.speed || 1; s.speedAt = st.speedAt || 0; s.speedTick = st.speedTick || 0; s.votes = st.votes || [1, 1];
-      s.again = st.again || [false, false]; s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
+      s.again = st.again || [false, false]; s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false]; s.cards = st.cards || null; /* the record of each signed-in player (match-info.js) */
       if (st.ph !== "over") { s.replaying = false; s.film(null); }
       s.waitLoad = !!st.loading; // the server waits for the browsers to build the field (not the same as `loading`, the restore of a saved state)
-      s.pickEnd = st.pickEnd || 0; s.picked = st.picked || [false, false]; s.draft = st.draft || null;
+      s.pickEnd = st.pickEnd || 0; s.botFac = st.botFac || null; s.picked = st.picked || [false, false]; s.draft = st.draft || null;
       s.tacEnd = st.tacEnd || 0; s.tacPicked = st.tacPicked || [false, false]; s.tacChosen = st.tacChosen || null; s.tacs = st.tactics || [null, null];
       if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; s.pickSeed = st.ph === "lobby" ? null : st.seed ?? null; return; } // pickSeed: the town of this match is built behind the loading screen before the pick
       if (!s.b || s.seed !== st.seed) {

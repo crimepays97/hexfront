@@ -199,7 +199,7 @@ SCENES.emp = tac(NIGHT, '#101a34', '#9ab8ff', ['#90b0ff', '#28304a', 2.2], (s) =
 window.CARD_KEYS = Object.keys(SCENES);
 
 /* ---------- the strategies (Bene 26.12.2026): <mode>-<faction>, upright, for the unit window (cards.mjs with STRAT=1). 0 neutral: a squad fights its way through the streets,
-   1 town control: a line stands in front of the houses, 2 attack: a charge with a tank, 3 man defences: soldiers fire from behind sandbags. ---------- */
+   1 town control: a line stands in front of the houses, 2 attack: a charge with a tank, 3 man defences: soldiers fire from behind sandbags, 4 hold: a squad stands still behind a white line, weapons ready, nobody fires, 5 take the centre: a squad around a monument on a paved square. ---------- */
 if (window.__strat) {
   const SOL = { aegis: ['ak', 'ak', 'gl'], cartel: ['uzi0', 'sic', 'uzi1'], krasny: ['eli', 'rek0', 'eli'], freedom: ['gue', 'gue', 'rsn'] }, TANK = { aegis: 'kol', cartel: 'shm', krasny: 'zar', freedom: 'plz' };
   const house = (s, x, z, w, hh, col, trim) => { A.box(s, w, hh, w * 0.8, col, x, -0.4, z); A.box(s, w * 1.06, hh * 0.05, w * 0.86, trim, x, hh - 0.4, z); for (const fx of [-0.28, 0.02, 0.3]) for (const fy of [0.2, 0.62]) A.box(s, w * 0.13, hh * 0.2, 0.1, '#4c6a78', x + fx * w, hh * fy, z + w * 0.4); };
@@ -208,7 +208,7 @@ if (window.__strat) {
     const s = A.base(F.sky, F.fog, 90, 1300, F.sun, V(-14, 24, 24), ['#ffffff', '#6a5a48', 1.7]), floor = F.villa ? -0.4 : 0; A.ground(s, { base: F.g[0], dark: F.g[1], rough: 0, size: WIDE }).position.y = floor;
     const at = (w, x, z, a, o = {}) => { const m = man3(s, w, V(0, 0, 0), a, o.mv || 0, o.tg ?? 1); m.group.position.set(x * h, 0, z * h); m.group.updateMatrixWorld(true); return m; };
     const probe = man3(s, SOL[f][0], V(0, 0, 0), 0, 0, 1), bx = []; verts(probe, (v) => bx.push(v.clone())); const ys = sample(bx).map((v) => v.y), h = Math.max(...ys) - Math.min(...ys); s.remove(probe.group);
-    const D = h * [4.7, 5.2, 5.6, 4.5][mode], cy = h * [1.0, 1.05, 1.15, 1.0][mode], cam = A.camera(V(0, cy, D), V(0, cy - D * GOLD(26), 0), 26), u = h * 0.12;
+    const D = h * [4.7, 5.2, 5.6, 4.5, 4.4, 6.4][mode], cy = h * [1.0, 1.05, 1.15, 1.0, 0.95, 1.4][mode], cam = A.camera(V(0, cy, D), V(0, cy - D * GOLD(26), 0), 26), u = h * 0.12;
     const shoot = (m, a, big = 1, n = 3) => { const d = V(Math.cos(a), 0, Math.sin(a)), c = m.group.position; let p = null, q = -1e9; verts(m, (v) => { if (v.y > h * 0.45) { const k = v.clone().sub(c).dot(d); if (k > q) { q = k; p = v.clone(); } } }); A.flash(s, p, d, u * 1.3 * big); for (let i = 0; i < n; i++) { const t = p.clone().addScaledVector(d, u * (2 + i * 3.4)); A.tracer(s, t, t.clone().addScaledVector(d, u * 3), '#fff1a8', u * 0.07); } };
     A.sprite(s, A.glowTex, V(-D * 0.5, h * 2.4, -D * 1.2), D * 1.5, F.sun, F.villa ? 0.25 : 0.5);
     const town = (z, gap) => { if (F.villa) { const P = ['#ffd3dc', '#fff0d8', '#bfe8e0', '#ffe0c4']; [[-gap, z, 2.1, 2.3], [gap, z - 0.5, 2.2, 1.9], [-gap * 1.05, z - 3, 2.3, 2.8], [gap * 1.1, z - 3.6, 2.3, 2.6]].forEach(([x, zz, w, hh], i) => house(s, x * h, zz * h, w * h, hh * h, P[i], i % 2 ? '#ff9fb4' : '#ffffff')); }
@@ -221,7 +221,13 @@ if (window.__strat) {
       shoot(at(w0, -0.18, 0.15, 0.95, { mv: 175 }), 0.95); at(w1, 0.5, -0.5, 1.0, { mv: 175 }); at(w2, -0.72, -0.95, 0.9, { mv: 175 }); for (let i = 0; i < 9; i++) A.sprite(s, A.puffTex, V(R(-1.1, 1.1) * h, h * R(0.05, 0.3), -h * R(0.6, 3)), h * R(0.7, 1.3), F.g[0], 0.4, false); A.boom(s, V(-h * 1.15, h * 0.2, -h * 4.4), h * 0.42); A.boom(s, V(h * 1.5, h * 0.2, -h * 5.5), h * 0.4); }
     if (mode === 3) { const b = A.place(s, 'bag', { s: 10, ang: Math.PI / 2 }); b.group.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(b.group), c = bb.getCenter(V(0, 0, 0)), bh = bb.max.y - bb.min.y; b.group.position.x -= c.x; b.group.position.z -= c.z; b.group.position.z += h * 0.35; b.group.updateMatrixWorld(true); window.__bag = [bh / h, (bb.max.x - bb.min.x) / h, (bb.max.z - bb.min.z) / h];
       shoot(at(w0, -0.24, -0.15, 1.05), 1.05); shoot(at(w1, 0.36, -0.3, 0.85), 0.85, 0.8, 2); at(w2, -0.7, -1.6, 0.8, { mv: 90 }); A.smoke(s, V(-h * 1.1, 0, -h * 6), { n: 14, r: h * 0.6, h: h * 4, op: 0.5, drift: h * 0.1 }); if (!F.villa) A.boom(s, V(h * 1.0, h * 0.2, -h * 5), h * 0.35); }
+    if (mode === 4) { town(-3.4, 1.8); at(w0, 0.02, 0.1, 1.2); at(w1, 0.46, -1.1, 1.0); at(w2, -0.44, -0.95, 1.45); for (let i = -5; i <= 5; i++) A.box(s, h * 0.34, h * 0.012, h * 0.12, i % 2 ? '#f4f1e6' : '#c8402c', i * h * 0.36, 0.01, h * 0.62); }
+    if (mode === 5) { town(-5.2, 2.4); const z = -h * 2.3, st = (r, y, hh, col) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.03, hh, 40), new THREE.MeshLambertMaterial({ color: col })); c.position.set(0, floor + y + hh / 2, z); c.castShadow = c.receiveShadow = true; s.add(c); };
+      for (let i = -4; i <= 4; i++) for (let j = -5; j <= 1; j++) A.box(s, h * 0.68, h * 0.02, h * 0.68, (i + j) % 2 ? '#b9ab94' : '#a4967f', i * h * 0.7, floor + h * 0.005, z + (j + 1.6) * h * 0.7);
+      st(h * 1.25, 0, h * 0.14, '#d8cbb2'); st(h * 0.95, h * 0.14, h * 0.14, '#cbbda2'); A.box(s, h * 0.62, h * 0.7, h * 0.62, '#d8cbb2', 0, floor + h * 0.28, z); const ob = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.13, h * 0.3, h * 2.0, 4, 1), new THREE.MeshLambertMaterial({ color: '#e4d8c0' })); ob.rotation.y = Math.PI / 4; ob.position.set(0, floor + h * 1.98, z); ob.castShadow = true; s.add(ob);
+      const pole = A.box(s, h * 0.035, h * 2.9, h * 0.035, '#5a5a5a', h * 0.34, floor, z + h * 0.75), fl = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.7, h * 0.42, 12, 1), new THREE.MeshLambertMaterial({ color: F.own, side: THREE.DoubleSide })), q = fl.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin(q.getX(i) / h * 8) * h * 0.06); fl.geometry.computeVertexNormals(); fl.position.set(h * 0.71, floor + h * 2.62, z + h * 0.75); fl.castShadow = true; s.add(fl);
+      shoot(at(w0, 0.2, 0.3, 0.8), 0.8); at(w1, -0.42, -0.35, 1.7); at(w2, 0.62, -0.95, 1.1); }
     return { scene: s, cam, grade: F.villa ? PASTEL : { tint: F.tint, tintA: 0.12, bloom: 0.2, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.1)' } };
   };
-  window.CARD_KEYS = []; for (const f of FACS) for (const m of [0, 1, 2, 3]) { SCENES[m + '-' + f] = strat(m, f); window.CARD_KEYS.push(m + '-' + f); }
+  window.CARD_KEYS = []; for (const f of FACS) for (const m of [0, 1, 2, 3, 4, 5]) { SCENES[m + '-' + f] = strat(m, f); window.CARD_KEYS.push(m + '-' + f); }
 }

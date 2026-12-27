@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createRt, maxQueueOf, RT, rtApply, rtEntry, rtPreview, rtStep, spawnOf } from "../public/rt.js";
 import { revealRadius, simUnit } from "../public/sim.js";
 import { cardPrice, unitPrice } from "../public/rt-cards.js";
-import { orderSeen, play, redrawOk, SIT, SIT_KEYS, sitPay, sitPost, sitSight, sitStep } from "../public/situation.js";
+import { ALT_ONLY, orderSeen, play, redrawOk, SIT, SIT_KEYS, sitPay, sitPost, sitSight, sitStep } from "../public/situation.js";
 import { NOW, nowCost, nowPlaces, VET } from "../public/probe-army.js";
 import { PROBE, pointsMult } from "../public/probe.js";
 import { mulberry32 } from "../public/sim.js";
@@ -109,7 +109,7 @@ describe("situation cards: what they do", () => {
   it("radio silence cuts the enemy's sight for a minute, never beyond what he sees anyway", () => {
     const b = make(); play(b, 0, "hush", hands); const u = man(b, 1, 5000, 500, "rsn"); expect(revealRadius(u, b.city, sitSight(b, 1))).toBe(SIT.cards.hush.sight); expect(sitSight(b, 0)).toBe(Infinity); b.tick += SIT.cards.hush.secs * 60; expect(sitSight(b, 1)).toBe(Infinity);
   });
-  it("every card has an effect that was tried here", () => { expect(SIT_KEYS.length).toBe(12); });
+  it("every card has an effect that was tried here", () => { expect(SIT_KEYS.filter((k) => !ALT_ONLY.has(k)).length).toBe(12); expect(ALT_ONLY.size).toBe(14); /* test/lagekarten-neu.test.ts */ });
 });
 
 describe("instant order", () => {

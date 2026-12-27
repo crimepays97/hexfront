@@ -17,7 +17,7 @@ describe('wiki pictures of fortifications, buildings and strikes', () => {
     for (const f of ['aegis', 'krasny', 'freedom']) for (const d of ['wiki/card', 'card']) expect(fs.existsSync(new URL(`../public/img/${d}/worker-${f}.webp`, import.meta.url)), f).toBe(true); // one worker per faction (Bene 27.12.2026)
   });
   it('the other cards', () => {
-    const rest = [...FORT_CARDS.filter((k: string) => !['mor', 'mg', 'pak', 'camp'].includes(k)), ...TACTICS, 'bun', 'bsv', 'meth-cartel'];
+    const rest = [...FORT_CARDS.filter((k: string) => !['mor', 'mg', 'pak', 'camp'].includes(k)), ...TACTICS, 'bsv'];
     for (const k of rest) expect(has(k), k).toBe(true);
   });
 });

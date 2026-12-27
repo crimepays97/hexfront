@@ -55,6 +55,7 @@ import { hqGround } from './hq-ground.js';
 import { createShotFx } from './shot-fx.js';
 import { createTunnelView } from './tunnel-view.js';
 import { buildWorkerShow, createYardCrew } from './yard-crew.js';
+import { buildSite } from './site-model.js';
 import { createTankShells } from './tank-shells.js';
 const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: it wears its faction's standard man (CREW in model-soldier.js)
 import { createYardLife } from './yard-life.js';
@@ -1261,13 +1262,13 @@ export function createRenderer(cv) {
   const toWorld = (x, y) => ZG.localToWorld(f2w(x, y, 0)), toField = (p) => { const q = ZG.worldToLocal(_cw.copy(p)); return [q.x / WS + W / 2, q.z / WS + H / 2]; };
   let digger = null; // the worker of the show room, built when he is first shown
   function showDigger() {
-    const fac = roomSt.u.fac ?? null; if (digger && digger.fac !== fac) { digger.group.removeFromParent(); digger = null; }
-    if (!digger) { digger = buildWorkerShow(fac); digger.fac = fac; digger.group.scale.setScalar(USC); digger.group.position.copy(f2w(W / 2, H / 2, 0)); }
+    const fac = roomSt.u.fac ?? null, st = roomSt.u.site, id = [st, fac, st && roomSt.u.lv].join(); if (digger && digger.id !== id) { digger.group.removeFromParent(); digger = null; }
+    if (!digger) { digger = st ? buildSite(st, fac, roomSt.u.lv) : buildWorkerShow(fac); digger.id = id; if (st) { const h = new THREE.Group(); h.add(digger.group); digger.group = h; h.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); } else digger.group.scale.setScalar(USC); digger.group.position.copy(f2w(W / 2, H / 2, 0)); if (st) digger.group.position.y = 0; }
     if (!digger.group.parent) { dyn.add(digger.group); digger.group.updateWorldMatrix(true, true); /* the camera measures him before the first picture is drawn */ }
     if (digger.pose(performance.now())) { const p = digger.group.position.clone(); p.x += digger.hit * USC; if (picks.length < 60) picks.push({ x: W / 2, y: H / 2 }); p.y += 4 * WS * USC; shot.kit.puffs(p, 2, 6, 8, 9, 0.7, [0.62, 0.55, 0.45], 0.4, shot.CELL.dust); shot.kit.debris(p, 4, 45, 80, [0.5, 0.48, 0.45], 1.2); }
     return digger;
   }
-  function roomLook() { if (roomSt.scene) { sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(roomSt.u?.worker ? showDigger() : unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
+  function roomLook() { if (roomSt.scene) { sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(roomSt.u?.worker || roomSt.u?.site ? showDigger() : unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateWorldMatrix(true, false); ZG.updateWorldMatrix(false, false); // only these two: the parts below them follow when the picture is drawn
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -1383,7 +1384,7 @@ export function createRenderer(cv) {
     },
     /** The empty room: { u, view, run } shows this unit alone, { all: true, view, run, fresh } every unit (the duel simulator), null brings the field back. run: another number = another scene; fresh: the camera jumps there. */
     roomZoom: () => def.D / room.dist,
-    room(s) { if (!s?.u?.worker) digger?.group.removeFromParent(); const was = roomSt?.scene, sc = s?.scene; if (was && was !== sc) { was.detach(); room.leave(); if (sharp !== null) { tilt.uniforms.uAmt.value = sharp; sharp = null; } } if (s) { daylight(null); room.enter(!!sc); if (sc && was !== sc) sc.attach({ scene, ZG, camera, canvas: cv, toField, dist: () => room.dist }); } else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s && roomSt && s.run === roomSt.run) s.fresh = roomSt.fresh; if (s?.run !== roomSt?.run) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
+    room(s) { if (!s?.u?.worker && !s?.u?.site) digger?.group.removeFromParent(); const was = roomSt?.scene, sc = s?.scene; if (was && was !== sc) { was.detach(); room.leave(); if (sharp !== null) { tilt.uniforms.uAmt.value = sharp; sharp = null; } } if (s) { daylight(null); room.enter(!!sc); if (sc && was !== sc) sc.attach({ scene, ZG, camera, canvas: cv, toField, dist: () => room.dist }); } else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s && roomSt && s.run === roomSt.run) s.fresh = roomSt.fresh; if (s?.run !== roomSt?.run) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     frame(st) {
