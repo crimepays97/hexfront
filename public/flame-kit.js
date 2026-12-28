@@ -135,10 +135,12 @@ export function flamesBegin(dt, t, cam) {
   const s = S; if (!s) return;
   if (s.skip && s.skip()) { s.np = 0; s.n = 0; return; } // the performance mode: no fire at all
   dt = Math.min(dt, 0.05); s.t = t; s.parent.getWorldScale(s.tmp).x > 0 && (s.k = s.tmp.x); s.mat.uniforms.uT.value = t; if (cam) s.cam.copy(cam);
-  // anchors: a fire that stands at an object; gone with the object
+  // anchors: a fire that stands at an object; gone with the object. Only objects of the scene the flames are drawn in count: a head quarters built for a card picture
+  // stands in a preview scene of its own, and its fires would burn over the match in the preview's coordinates (two huge flames floating over the field)
+  let home = s.parent; while (home.parent) home = home.parent;
   for (const a of s.anchors) {
     let top = a.obj, vis = true; while (top.parent) { if (!top.visible) vis = false; top = top.parent; }
-    if (!top.isScene) { s.anchors.delete(a); continue; }
+    if (!top.isScene || top !== home) { s.anchors.delete(a); continue; }
     if (!vis) continue;
     a.obj.getWorldPosition(s.tmp);
     if (s.tmp.distanceToSquared(s.cam) < 40 * 40) { a.obj.getWorldScale(s.tmp3); flameFireW(s.tmp.x, s.tmp.y, s.tmp.z, a.size * s.tmp3.x, a.power, dt, a.rate ? { rate: a.rate } : undefined); }
