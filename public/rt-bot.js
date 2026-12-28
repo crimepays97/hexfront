@@ -199,12 +199,12 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo, b.ch)) });
   }
   budget = Math.min(budget, b.money[team] + sold - (memo.save ?? 0)) * L.spend;
-  const ti = b.alt ? tierInfo(b, team) : null, tierWant = !!ti?.ready, tierUp = tierWant && !danger && budget >= ti.cost; // the bot opens every tier first, then it lifts types
+  const ti = b.alt ? tierInfo(b, team) : null, tierWant = !!ti?.next, tierUp = tierWant && !danger && budget >= ti.cost; // the next tier comes first, a level of a type while he saves for it
   if (tierUp) { out.push({ type: "tierup" }); budget -= ti.cost; } else if (tierWant && !danger) budget *= 0.5; // what is missing is put aside by half
   const shut = (k) => !!ti && tierShut(k, tierUp ? { ...b.research[team], tr: ti.next } : b.research[team]);
-  if (b.alt && !danger && !tierWant) { // the levels of the unit types: the ready one of which the most is in the field; what is missing for it is put aside by half
+  if (b.alt && !danger && !tierUp) { // the levels of the unit types: the ready one of which the most is in the field; what is missing for it is put aside by half
     const up = Object.keys(force).filter((k) => hasLevels(k)).map((k) => ({ k, n: force[k] * priceOf(k), i: typeInfo(b, team, k) })).filter((o) => o.i.ready && force[o.k] > 1).sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1))[0];
-    if (up && budget >= up.i.cost) { out.push({ type: "lvup", key: up.k }); budget -= up.i.cost; } else if (up) budget *= 0.5;
+    if (up && budget >= up.i.cost) { out.push({ type: "lvup", key: up.k }); budget -= up.i.cost; } else if (up && !tierWant) budget *= 0.5;
   }
   // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for
   let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;

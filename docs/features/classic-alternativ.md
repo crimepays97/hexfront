@@ -18,12 +18,12 @@ Regeln in `public/squad.js`.
 - **Aussehen der Stufen II und III (Bene 26.12.2026):** jede Einheit mit XP. Infanterie: `public/model-level.js` (Tarnung, Maske, Panzerung, Kopf je Fraktion; Sturmsoldat III hat ein eigenes Gewehr). Fahrzeuge und Luft: `public/model-level-veh.js` (Tarnlack als Shader-Zusatz, Anbauteile werden auf die abgetastete Oberfläche gesetzt; `KIT` je Einheit). Der Skin trägt `~2`/`~3` (`skinOf`, aus `u.xl`). Der Moment des Aufstiegs: `public/level-fx.js`. Wiki-Bilder: `WIKI=1 node tools/faction-scenes/cards.mjs <url> <ordner> ak-2,ak-3`. Ansehen: `gallery.html?k=ak,ak~2,ak~3&bare=1`, im Match `node tools/level-check.mjs`. Im Wiki heißen die Stufen der Einheiten I, II und goldener Stern, die der Stellungen weiter „Stufe 1“ bis „Stufe 3“. Gestaltung von der KI.
 - **Aufstellung:** gleichmäßig über die ganze Linie verteilt und um ihre Mitte zentriert: eine Einheit in der Mitte, bei dreien die äußeren ganz an den Enden. Die Breite bestimmt, wie viele in eine Reihe passen (Mindestabstand 84). Fahrzeuge stehen vorn, dann die Schützen nach Reichweite, Flugzeuge hinten.
 - **Tunnelausgang (Nunca Voltar):** ist ein großer Ausgang als Spawn-Punkt gewählt, kommen die Einheiten dort heraus.
-- **Wellen:** was zusammen spawnt, ist eine Welle mit Nummer und eigener Strategie. Eine einzelne Einheit gehört zu keiner.
+- **Wellen:** was zusammen spawnt, ist eine Welle mit Nummer und eigener Strategie. Eine einzelne Einheit gehört zu keiner. Umschalt + Klick auf ihr Symbol legt sie so, wie sie bestellt war, nochmal in die Warteschlange (`waveOrder`, 28.12.2026); Strg + Klick nimmt sie zur Auswahl dazu.
 - **Obergrenze:** 80 lebende gekaufte Einheiten je Seite.
 - **Lebenszeit:** keine. Zurückverkaufen gibt es nicht.
-- **Tier-Sperre (Bene 27.12.2026):** Am Anfang sind nur Tier-I-Einheiten offen. Tier II, III, IV kosten nacheinander 150.000 / 350.000 / 700.000 $, ab Commander-Stufe 2, 3, 4, ohne Punkt (Bene 28.12.2026, V717). Punkte heben nur Einheitentypen. Befehl `tierup`, `tierBuy` in `public/type-levels.js`, offenes Tier in `b.research[p].tr`, Prüfung `tierShut` in `public/rt-cards.js`. **La Familia:** Tier III (Búfalo, Matador, Halcón) hängt allein an der Forschung „Narco-Junta“, kein Punkt. `tierTop`: kein Punkt für ein Tier ohne Einheiten (La Familia bis II, Nunca Voltar bis III). Der Boss kommt weiter von selbst. Gesperrte Typen lassen sich nicht aufleveln. Leiste: Schloss auf jeder gesperrten Karte, goldener Knopf „Freischalten“ über dem nächsten Tier, sobald ein Punkt frei ist. Bot: erst alle Tiers, dann Stufen; kennt im neuen Classic jede offene Kampfeinheit (`fillWeights`). Von der KI gewählt: kein Geldpreis, erster Punkt schon bei 0,5 Mio. $, Sanitäts- und Spawn-LKW bleiben Tier II, Aussehen.
+- **Tier-Sperre (Bene 27.12.2026):** Am Anfang sind nur Tier-I-Einheiten offen. Tier II, III, IV kosten nacheinander 150.000 / 350.000 / 700.000 $, nur Geld, ohne Punkt und ohne Commander-Stufe (Bene 28.12.2026, V721). Punkte heben nur Einheitentypen. Befehl `tierup`, `tierBuy` in `public/type-levels.js`, offenes Tier in `b.research[p].tr`, Prüfung `tierShut` in `public/rt-cards.js`. **La Familia:** Tier III (Búfalo, Matador, Halcón) hängt allein an der Forschung „Narco-Junta“, kein Punkt. `tierTop`: kein Punkt für ein Tier ohne Einheiten (La Familia bis II, Nunca Voltar bis III). Der Boss kommt weiter von selbst. Gesperrte Typen lassen sich nicht aufleveln. Leiste: Schloss auf jeder gesperrten Karte, goldener Knopf „Freischalten“ über dem nächsten Tier, sobald ein Punkt frei ist. Bot: erst alle Tiers, dann Stufen; kennt im neuen Classic jede offene Kampfeinheit (`fillWeights`). Von der KI gewählt: kein Geldpreis, erster Punkt schon bei 0,5 Mio. $, Sanitäts- und Spawn-LKW bleiben Tier II, Aussehen.
 - **Commander-Level (Bene 26.12.2026):** Regeln in `public/type-levels.js`, Werte in `public/xp.js`. Ersetzt die XP je Einheitentyp.
-  - Alle Einheiten eines Spielers sammeln in einen Topf (`b.cxp`): voller Grundpreis jeder zerstörten Einheit oder Stellung, 25 % vom Wert jeder eigenen verlorenen Einheit, 10 % vom Geld der Schmuggler und Erpresser. 1 XP = 100 $. Abschüsse von Stellungen und Taktiken zählen nicht.
+  - Alle Einheiten eines Spielers sammeln in einen Topf (`b.cxp`): voller Grundpreis jeder zerstörten Einheit oder Stellung, 25 % vom Wert jeder eigenen verlorenen Einheit, 10 % vom Geld der Schmuggler und Erpresser, 50 XP je eingenommenem Haus und 1.000 XP für den Platz (`XP.house`, `XP.plaza`, Bene 28.12.2026). 1 XP = 100 $. Abschüsse von Stellungen und Taktiken zählen nicht.
   - Commander-Stufen 2 bis 8 bei 0,5 / 2,3 / 4,2 / 6,4 / 9 / 12 / 15,5 Mio. $ Wert. Jede bringt einen Punkt. Leveln soll bewusst spät kommen.
   - Ein Punkt hebt einen Einheitentyp um eine Stufe (Befehl `lvup`), Stufe III erst ab Commander-Stufe 5. Preis: II 30.000 $ + 4 × Einheitenpreis, III 60.000 $ + 8 ×, je weiterem schon aufgewerteten Typ 25 % teurer.
   - Danach kostet die Einheit 15 % (II) oder 30 % (III) mehr. Alle lebenden Einheiten des Typs steigen sofort auf, ohne Heilung; neue erscheinen auf der Stufe.
@@ -60,7 +60,7 @@ Von der KI gewählt: Mindestbreite 504; Bezahlung erst beim Spawnen; Tunnelausga
 
 ## Krasny Vektor: Einkommen (Bene, 26.12.2026)
 
-Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 100 $ je Öl (sonst 500; bis 26.12.2026 250 $), Bohrturm Stufe 1 bis 7 für 50k / 60k / 100k / 180k / 320k / 500k / 600k (`RT.altOilCost`, Bene 26.12.2026; andere Fraktionen unverändert), Grundeinkommen 500 $/s, das trotz `noIncome` zählt. Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
+Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 100 $ je Öl (sonst 500; bis 26.12.2026 250 $), Bohrturm Stufe 1 bis 7 für 50k / 60k / 100k / 180k / 320k / 500k / 600k (`RT.altOilCost`, Bene 26.12.2026; andere Fraktionen unverändert), Grundeinkommen 1.000 $/s (bis 28.12.2026 500), das trotz `noIncome` zählt. Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
 
 ## Artillerie: Schaden der Ausbaustufen (Bene, 26.12.2026)
 
@@ -134,3 +134,21 @@ Nur im neuen Classic (`ALT_PRICE` in `rt-cards.js`, gelesen über `priceIn(key, 
 - Geprüfte unangenehme Fälle: Schuss trifft niemanden direkt (alle 50 %), zwei Einheiten im Kern (nur die nächste voll), alter Modus unverändert (`test/splash-halb.test.ts`).
 - **Strategie „Stadtkontrolle“ entfernt** (Bene 27.12.2026; nicht wieder einbauen): `stratsOf`/`stratOk` in `tactics.js` nennen die wählbaren Strategien in der Reihenfolge der Tasten, im neuen Classic 1 Neutral, 2 Angriff, 3 Defensivposition, 4 Haltebefehl, 5 Zentrum. Der alte Modus behält sie.
 - Karten und Boni an den Seiten 120 statt 150 px breit, Schrift und Symbole im selben Maß.
+
+## Lagekarten in der Bildschirmmitte, neutrale Häuser (Bene, 28.12.2026)
+
+- Die Karten zur Wahl und die beiden aufgedeckten stehen mitten im freien Bild zwischen Punktetafel und Leisten (`midTop` in `situation-ui.js`, Stil `.sk-mid` und `.sk-call` in `console.css`).
+- Das Spiel steht für beide still (`b.hold`, `sitHold` in `situation.js`): 15 Sekunden Wahl, auch wenn beide früher fertig sind, dann 5 Sekunden beide Karten mit Namen und Wirkung. Die Karten wirken ab dem ersten Schritt danach.
+- Technik: `b.tick` bleibt stehen, `b.held` zählt weiter. `sitNow(b)` ist die Zeit der Server-Uhr; Befehle, Kopien, Speicherstände und das Ende rechnen damit. So verschiebt sich kein Timer im Spiel.
+- Das Tempo steht als Eintrag `speed` im Protokoll (nur der Server schreibt ihn), damit es bei 2x und 3x echte Sekunden bleiben.
+- Von der KI gewählt: Fehlt eine Wahl, wartet das Spiel bis zu 15 weitere Sekunden, dann gilt die mittlere Karte. Andere Befehle sind gesperrt.
+- Solange das Spiel stillsteht, liegt `#sitveil` über allem dahinter: unscharf und dunkel, 0,2 Sekunden Übergang (Bene, 28.12.2026).
+- Geprüfte Fälle (`test/lagekarten-pause.test.ts`): ein Spieler wählt nicht; eine Wahl kommt verspätet im anderen Browser an; dreifaches Tempo.
+- Von der KI gewählt: Überschrift mit Sekunden, goldener Rand, Rufton, Uhrticken; die letzten 5 Sekunden ohne Wahl rot und lauter. Bei reduzierter Bewegung pulsiert nichts.
+- Der Häuserbalken zeigt die Häuser, die niemandem gehören, als grauen Teil in der Mitte (`scHBNone` in `console.js`), mit Zahl ab 8 % Breite.
+
+## Neue Einheitenwerte (Bene, 28.12.2026)
+
+- Ochotnik und Scharfschütze: 100 Schaden pro Schuss (`GUN_ALT` in `sim.js`). Scorcher: 250 Leben (`HP_ALT`).
+- Preise (`ALT_UNIT` in `rt-cards.js`): Ochotnik 35k, Scorcher 40k, Tigr 80k, Rekruten-Trupp 15k.
+- Ochotnik Tier I, Scorcher Tier II (`TIER_ALT`, gelesen über `tierIn(key, alt)`). Durchbruchspunkte und Plätze am Spawn-LKW folgen dem neuen Tier (`u.tier`).

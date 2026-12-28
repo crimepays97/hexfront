@@ -282,7 +282,7 @@ html:root body.ui2 #scorebox#scorebox.sc-alt .sc-track{height:11px}
 html:root body.ui2 #scorebox#scorebox.sc-alt .sc-cup{width:72px;height:30px}
 html:root body.ui2 #scorebox#scorebox.sc-alt #scTime{top:19px;font-size:20px;line-height:22px}
 html:root body.ui2 #scorebox#scorebox.sc-alt .sc-houses>b{min-width:34px;font-size:17px;line-height:16px}
-html:root body.ui2 #scorebox#scorebox.sc-alt .sc-hbar{height:10px}
+html:root body.ui2 #scorebox#scorebox.sc-alt .sc-hbar{height:14px;font-size:12px;line-height:14px}
 html:root body.ui2 #scorebox#scorebox.sc-alt .sc-clock{margin-top:-4px;padding:0 42px}
 @media (max-width:1200px){html:root body.ui2 #scorebox#scorebox.sc-alt{padding-top:11px;--cw:78px;min-width:0;padding-inline:calc(var(--cw) + 6px)}html:root body.ui2 #scorebox#scorebox.sc-alt .sc-nm .nm{max-width:70px;font-size:14px}html:root body.ui2 #scorebox#scorebox.sc-alt #scTown .sc-num{font-size:22px}html:root body.ui2 #scorebox#scorebox.sc-alt .sc-track{display:none}html:root body.ui2 #scorebox#scorebox.sc-alt #scTown{grid-template-columns:auto auto auto}html:root body.ui2 #scorebox#scorebox.sc-alt #scTime{top:15px;font-size:16px;line-height:18px}}
 /* money and resources under the mouse (money-info.js): a sheet of numbers over the whole window */

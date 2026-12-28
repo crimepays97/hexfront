@@ -12,6 +12,7 @@ const S = 60, WAVE = 20 * S; // ticks of a second, of a wave (not from DT: sim.j
 export const SIT = {
   at: [185, 485, 845], // seconds: 3:05, 8:05, 14:05. Turned over 15 s later, exactly with a wave: a new order has the full 20 s
   think: 15, // seconds to choose
+  wait: 15, show: 5, // the new "Classic" (Bene 28.12.2026): the match stands still for both while they choose; a side without a choice gets this much longer, then the middle card is its; both cards are shown so long before the match goes on
   window: [[150, 240], [400, 520], [700, 860]], // the new "Classic": from .. to in seconds; the cards come in between, as soon as the match asks for them (moment() in sit-look.js), at the latest at the end
   redraw: 7, // in the first seconds the side that is behind may have three new cards drawn, once a match
   cards: { // what each card does; the texts in situation-ui.js read these numbers
@@ -101,13 +102,32 @@ function draw(b) {
   return cards;
 }
 
+/** The ticks since the start as the clock of the server counts them: those of the match and those it stood still for the cards (b.held). Orders, copies and the end of a match go by it. */
+export const sitNow = (b) => b.tick + (b.held ?? 0);
+const real = (b) => S * (b.spd ?? 1); // ticks of a second on the watch: at double speed there are twice as many
+/** One tick in which the match stands still (b.hold): the time to choose, then both cards turned over. They take effect in the first step after it (sitStep). */
+export function sitHold(b, ev) {
+  b.held = (b.held ?? 0) + 1;
+  const s = b.sit, now = sitNow(b); redraw(b, ev);
+  const o = s.open;
+  if (o) {
+    if (now < o.end || (now < o.last && o.picks.includes(null))) return;
+    s.open = null; s.play = [0, 1].map((t) => handOf(o, t)[o.picks[t] ?? 1]);
+    s.shown = { keys: s.play, at: b.tick, from: now, till: now + SIT.show * real(b) };
+    ev.push({ k: "sitshow", keys: s.play });
+  } else if (!(now < s.shown?.till)) { b.hold = 0; ev.push({ k: "sitgo" }); }
+}
+function redraw(b, ev) { const s = b.sit; if (s.want === undefined) return; const t = s.want; delete s.want; if (s.open) { s.open = { ...s.open, ...deal(b), picks: [null, null] }; ev.push({ k: "sitredo", team: t }); } }
+/** Both cards take effect. */
+function playBoth(b, keys, act) { const s = b.sit; s.got = (s.got ?? [[], []]).map((l, t) => [...l.filter((k) => k !== keys[t]), keys[t]]); keys.forEach((key, t) => play(b, t, key, act)); }
+
 /** Whether this side may have new cards drawn now. */
-export const redrawOk = (b, t) => !!b.sit?.open && !b.sit.redone[t] && b.town[t] < b.town[1 - t] && b.tick < b.sit.open.at + SIT.redraw * S;
+export const redrawOk = (b, t) => !!b.sit?.open && !b.sit.redone[t] && b.town[t] < b.town[1 - t] && sitNow(b) < b.sit.open.at + SIT.redraw * real(b);
 
 /** The orders `sit` (choose card i; may be changed until the cards are turned over) and `sitnew`. Returns an error code or null. */
 export function sitApply(b, t, a) {
   const o = b.sit?.open;
-  if (!o || b.tick >= o.end) return "bad";
+  if (!o || sitNow(b) >= (o.last ?? o.end)) return "bad";
   if (a.type === "sit") {
     if (!handOf(o, t)[a.i]) return "bad";
     b.sit = { ...b.sit, open: { ...o, picks: o.picks.map((p, i) => (i === t ? a.i : p)) } };
@@ -122,9 +142,14 @@ export function sitApply(b, t, a) {
 export function sitStep(b, ev, act) {
   const s = b.sit;
   if (!s) return;
-  if (s.want !== undefined) { const t = s.want; delete s.want; if (s.open) { s.open = { ...s.open, ...deal(b), picks: [null, null] }; ev.push({ k: "sitredo", team: t }); } }
+  redraw(b, ev);
+  if (s.play) { const keys = s.play; delete s.play; playBoth(b, keys, act); }
   if (b.alt) altStep(b, ev, act);
-  if (s.n < SIT.at.length && !s.open && (b.alt ? due(b) : b.tick === SIT.at[s.n] * S)) { s.n++; s.open = { ...deal(b), at: b.tick, end: b.tick + SIT.think * S, picks: [null, null] }; ev.push({ k: "sitopen" }); }
+  if (s.n < SIT.at.length && !s.open && (b.alt ? due(b) : b.tick === SIT.at[s.n] * S)) {
+    const at = sitNow(b), end = at + SIT.think * real(b);
+    s.n++; s.open = { ...deal(b), at, end, picks: [null, null] }; ev.push({ k: "sitopen" });
+    if (b.alt) { s.open.last = end + SIT.wait * real(b); b.hold = 1; return; } // from the next step on the match stands still
+  }
   for (const t of [0, 1]) {
     const on = s.on[t];
     if (on.red > 0 && b.tick % WAVE === 0) on.red--; // houseStep has paid this one
@@ -145,9 +170,8 @@ export function sitStep(b, ev, act) {
   s.open = null;
   const keys = [0, 1].map((t) => handOf(o, t)[o.picks[t] ?? 1]); // nobody chose: the middle one
   s.shown = { keys, at: b.tick };
-  s.got = (s.got ?? [[], []]).map((l, t) => [...l.filter((k) => k !== keys[t]), keys[t]]);
   ev.push({ k: "sitshow", keys });
-  keys.forEach((key, t) => play(b, t, key, act));
+  playBoth(b, keys, act);
 }
 
 /** The new "Classic": is it time for the next cards? Within the window as soon as the match asks for them, at its end in any case. Looked at once a second. */

@@ -1,6 +1,6 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
-import { cardIn, homeOf, WIKI_CARDS, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, spotBase, byPrice, priceIn, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { cardIn, homeOf, WIKI_CARDS, FORT_CARDS, FORT_FACTION, tierIn, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, spotBase, byPrice, priceIn, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { ALT_RES } from './squad.js';
 import { WALL_CARDS, isWall } from './wall.js';
 import { RT, workerPrice, oilSellOf } from './rt.js';
@@ -110,7 +110,7 @@ export function openUnits(lang, back) {
     return `<article class="um-c${stageable(key) ? ' um-show" tabindex="0" role="button' : ''}" data-k="${key}"${f ? ` data-fac="${f}"` : ''}${lv ? ' data-lv="1"' : ''}>${cardBody(key, f, lv)}</article>`;
   };
   const ROMAN = ['I', 'II', 'III', 'IV'];
-  const of = (f, tier) => WIKI_CARDS.filter((k) => cardIn(k, f) && TIER[k] === tier).sort((a, b) => spotBase(a, ALT_RES) - spotBase(b, ALT_RES));
+  const of = (f, tier) => WIKI_CARDS.filter((k) => cardIn(k, f) && tierIn(k, true) === tier).sort((a, b) => spotBase(a, ALT_RES) - spotBase(b, ALT_RES));
   const unitsOf = (f) => WIKI_CARDS.filter((k) => cardIn(k, f));
   // a unit type with levels has the same switch as an emplacement: mark, picture, numbers and price of level II and III
   const kcBody = (key, fac, lv) => {

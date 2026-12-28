@@ -3,7 +3,7 @@
 // come out behind it, everything else still comes from the base.
 // On the truck: u.stn 0/undefined drives, 1 is being set up, 2 open, 3 is being packed up; u.stt: tick at which 1 or 3 ends; u.stx/u.sty: where it stands; u.spq, u.spt: places used, and the tick from which they count.
 import { UNITS } from "./sim.js";
-import { TIER, placesOf } from "./rt-cards.js";
+import { tierIn, placesOf } from "./rt-cards.js";
 import { own } from "./estate.js";
 
 export const SPW = {
@@ -65,10 +65,10 @@ export function truckSplit(b, u, units, keys) {
   const front = {}, base = { ...units };
   let { free } = truckRoom(b, u), used = 0;
   for (const k of keys) {
-    if (k === "spw" || TIER[k] > SPW.tier) continue;
-    const n = Math.min(units[k] ?? 0, Math.floor(free / placesOf(k)));
+    if (k === "spw" || tierIn(k, true) > SPW.tier) continue;
+    const n = Math.min(units[k] ?? 0, Math.floor(free / placesOf(k, true)));
     if (n < 1) continue;
-    front[k] = n; free -= n * placesOf(k); used += n * placesOf(k);
+    front[k] = n; free -= n * placesOf(k, true); used += n * placesOf(k, true);
     if (base[k] === n) delete base[k]; else base[k] -= n;
   }
   return { front, base, used };

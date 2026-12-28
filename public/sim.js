@@ -407,7 +407,9 @@ function fortStats(d, lv, set, memo) {
   return o;
 }
 /** Damage a shot only in the new Classic (`spot`, as above): the Guerillero, and the mounted one with the same gun (Bene 27.12.2026: 18; everywhere else 20). */
-export const GUN_ALT = { gue: 15, gur: 15 };
+export const GUN_ALT = { gue: 15, gur: 15, snp: 100, snk: 100 }; // the two snipers: Bene 28.12.2026, everywhere else 150 and 170
+/** Health only in the new Classic: the Scorcher (Bene 28.12.2026; everywhere else 200). */
+export const HP_ALT = { flame: 250 };
 const GUND = new WeakMap();
 function gunStats(d, dmg) {
   let o = GUND.get(d);
@@ -490,7 +492,7 @@ const RSTAT = {
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 /** For tools/wertquellen.mjs: the tables that change a unit's numbers (research, fortification level). */
-export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS, FORT_STATS_ALT, GUN_ALT });
+export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS, FORT_STATS_ALT, GUN_ALT, HP_ALT });
 const PI = Math.PI;
 const TAU = 2 * PI;
 
@@ -594,7 +596,7 @@ function explodeBomb(b, s, ev) {
 }
 
 export function simUnit(b, r, cd) {
-  const mh = (r.hpMax ?? statsOf(r.t, r.w).hp) * (b.fac?.[own(r)]?.hp ?? 1); // hpMax: a unit with fewer HP than its type (the recruits of Krasny Vektor)
+  const mh = (r.hpMax ?? (b.research?.[own(r)]?.spot && HP_ALT[r.w] || statsOf(r.t, r.w).hp)) * (b.fac?.[own(r)]?.hp ?? 1); // hpMax: a unit with fewer HP than its type (the recruits of Krasny Vektor)
   const u = {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
     ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], empty: !!r.empty, dead: false, home: false, flee: false,
@@ -1046,12 +1048,32 @@ function shut(b, u, a, e) {
   return cityBlocked(b.city, u.x, u.y, e.x, e.y);
 }
 
+/** A sandbag or HESCO block nobody has taken position behind: no unit aims at it (Bene 28.12.2026). Whoever it stops for good (breachStep) may shoot it all the same. */
+const bareWall = (e) => !!UNITS[e.t].block && !walls?.men.get(e.id)?.ic;
+/** Blocks stop the enemy, so a wall right across the field has to give way: who has been walking against one for WALL.stop seconds shoots his way through (u.wbk: that block),
+ *  as long as he touches it and has no other target. */
+function breachStep(b) {
+  const l = b.units.filter((w) => UNITS[w.t].block && !w.dead && !w.home && w.hp > 0);
+  for (const u of b.units) {
+    const d = UNITS[u.t];
+    if (d.air || d.bld || d.immobile || (!l.length && !u.wbt)) continue;
+    let at = null, bd = Infinity;
+    if (!u.dead && !u.home && u.hp > 0) for (const w of l) {
+      if (w.team === u.team) continue;
+      const q = len(w.x - u.x, w.y - u.y);
+      if (q < bd && q <= hbOf(w) + hbOf(u) + SPACING + 6) { bd = q; at = w; }
+    }
+    if (!at) { u.wbt = Math.max(0, (u.wbt || 0) - 1); u.wbk = undefined; continue; }
+    if (b.tick - (u.mv ?? -1e9) <= 3) u.wbt = Math.min(WALL.stop * 60, (u.wbt || 0) + 1);
+    if (u.wbk !== undefined || u.wbt >= WALL.stop * 60) u.wbk = at.id;
+  }
+}
 function target(b, u) {
   const a = statsFor(b, u);
   const r2 = a.r * a.r, sight = sightOf(u, a);
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;
-  const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 && !camoOf(b, t) && !outOfArc(u, t) ? t : null;
+  const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 && !camoOf(b, t) && !outOfArc(u, t) && !bareWall(t) ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
   const first = UNITS[u.t].first; // 1: vehicles before soldiers, however near the soldier stands (anti-tank emplacement); 2: vehicles and emplacements (DARIA-2)
@@ -1062,6 +1084,8 @@ function target(b, u) {
   const look = (e) => {
     if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || UNITS[e.t].wire) return;
     if ((e.away || e.est !== undefined) && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
+    const bare = bareWall(e);
+    if (bare && u.wbk !== e.id) return;
     if (outOfArc(u, e)) return;
     const air = UNITS[e.t].air;
     if (e.roof !== undefined && !UNITS[u.t].air) return; // nobody on the ground shoots up at a roof emplacement; only aircraft do
@@ -1071,8 +1095,8 @@ function target(b, u) {
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
     if (near(e)) return;
     if (camoOf(b, e)) return; // Volksheer: the camouflaged Hedge sniper cannot be aimed at
-    // an empty machine counts as twice as far, a sandbag or HESCO block too
-    const d = dist2(e) * (e.empty || UNITS[e.t].block ? 4 : 1) + (first && !(prime(e) && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every prime target that is in range
+    // an empty machine counts as twice as far, a sandbag or HESCO block too; a block that is only in the way comes after everything else
+    const d = dist2(e) * (e.empty || UNITS[e.t].block ? 4 : 1) + (first && !(prime(e) && dist2(e) <= r2) ? 1e12 : 0) + (bare ? 1e13 : 0); // 1e12: behind every prime target that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
       bd = d;
       best = e;
@@ -1107,7 +1131,7 @@ function houseShot(b, u, d, dt, ev) {
   if ((b.tick + u.id) % 6 === 0) {
     let bestD = d.r * d.r, hs = null;
     for (const e of b.units) {
-      if (e.team === u.team || e.dead || e.home || e.hid || e.hp <= 0 || UNITS[e.t].air) continue;
+      if (e.team === u.team || e.dead || e.home || e.hid || e.hp <= 0 || UNITS[e.t].air || bareWall(e)) continue;
       const dd = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
       if (dd >= bestD) continue;
       const c = cityFirst(b.city, u.x, u.y, e.x, e.y);
@@ -1556,6 +1580,7 @@ export function stepBattle(b, ev) {
   }
   if (b.rt) healStep(b, dt);
   separate(b);
+  if (b.alt) breachStep(b);
   if (deco) decoStep(b);
   if (b.rt) wireStep(b, ev);
   if (b.rt) tunnelStep(b, ev);
@@ -1688,7 +1713,7 @@ function sideGuns(b, u, dt, ev) {
     const side = hd + (k ? -PI / 2 : PI / 2), nx = dcos(side), ny = dsin(side);
     let foe = null, best = reach;
     for (const o of b.units) {
-      if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire) continue;
+      if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
       const dx = o.x - u.x, dy = o.y - u.y;
       if (dx > best || dx < -best || dy > best || dy < -best) continue;
       const l = len(dx, dy);
@@ -1716,13 +1741,13 @@ function narGuns(b, u, dt, ev) {
     // 360 degrees (Bene 18.12.2026): each gunner picks his own target, independent of the other: he keeps his target while it is in range and in sight,
     // and otherwise takes the nearest one the other does not shoot at (with only one foe both shoot it)
     u.nt ??= [undefined, undefined];
-    const ok = (o) => o && !o.dead && !o.home && !o.hid && !o.away && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
+    const ok = (o) => o && !o.dead && !o.home && !o.hid && !o.away && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && !bareWall(o) && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
     let foe = u.nt[k] !== undefined ? b.units.find((o) => o.id === u.nt[k]) : null;
     if (!ok(foe)) {
       foe = null;
       let best = 1e9, other = u.nt[1 - k];
       for (const o of b.units) {
-        if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire) continue;
+        if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
         const dx = o.x - u.x, dy = o.y - u.y;
         if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
         const l = len(dx, dy);
@@ -1795,7 +1820,7 @@ function bomberHunt(b, u) {
   if ((b.tick + u.id) % 15 === 0 || u.hunt === undefined) {
     let best = null, bd = 1e18;
     for (const o of b.units) {
-      if (o.team === u.team || o.dead || o.home || o.hid || o.hp <= 0 || UNITS[o.t].air || UNITS[o.t].wire || o.empty) continue;
+      if (o.team === u.team || o.dead || o.home || o.hid || o.hp <= 0 || UNITS[o.t].air || UNITS[o.t].wire || o.empty || bareWall(o)) continue;
       const dd = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
       if (dd < bd) { bd = dd; best = o; }
     }
@@ -1803,7 +1828,7 @@ function bomberHunt(b, u) {
   }
   if (u.hunt === null) return null;
   const t = b.units.find((o) => o.id === u.hunt);
-  return t && !t.dead && !t.home && !t.hid && t.hp > 0 ? t : (u.hunt = undefined, null);
+  return t && !t.dead && !t.home && !t.hid && t.hp > 0 && !bareWall(t) ? t : (u.hunt = undefined, null);
 }
 /** One step of a bombing run. Phase 'out': it flies straight on after a drop (or after it flew past the target) for `leg` turning circles, so that the turn back ends far enough
  *  away to line up; near the edge of the field or the last line it swings in early. Otherwise it steers at the target at its turn rate; when the target is one bomb's flight ahead

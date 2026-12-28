@@ -1,6 +1,6 @@
 // unit-stage-view.js - the frame round the firing demonstration (unit-stage.js): name, short text, close, previous and next unit. The picture itself is the canvas of the game behind it.
 import { SHOW } from './unit-stage.js';
-import { FORT_CARDS, cardName, cardPrice, priceIn, TIER, homeOf, WIKI_CARDS, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { FORT_CARDS, cardName, cardPrice, priceIn, tierIn, homeOf, WIKI_CARDS, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { ALT_RES } from './squad.js';
 import { statIcon } from './stat-icons.js';
 import { yardText } from './yard.js';
@@ -66,7 +66,7 @@ export function openStage(key, list, lang, color, done, fac = null, level = 1) {
       if (!keep) { SHOW.resetView(k); Object.assign(view, { yaw: 1.05, pitch: 0.42 }); } SHOW.start(k); return;
     }
     const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); const lv = FORT_KINDS.has(k) || unitLevels(k) ? SHOW.lv : 0; if (!tac) tmp.innerHTML = cardTip(k, lang, WIKI_CARDS.includes(k) ? ALT_RES : {}, WIKI_CARDS.includes(k) ? homeOf(k, fac) : fac && FORT_CARDS.includes(k) ? fac : undefined, false, lv || undefined);
-    $('h2').innerHTML = (unitLevels(k) && lv > 1 ? `<i class="lv-mark">${levelMark(lv)}</i> ` : '') + name; el.setAttribute('aria-label', name); $('small').textContent = tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : TIER[k] ? `${t.tier} ${ROMAN[TIER[k]]}` : ''; $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
+    $('h2').innerHTML = (unitLevels(k) && lv > 1 ? `<i class="lv-mark">${levelMark(lv)}</i> ` : '') + name; el.setAttribute('aria-label', name); $('small').textContent = tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : tierIn(k, true) ? `${t.tier} ${ROMAN[tierIn(k, true)]}` : ''; $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
     $('.sg-s').innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang, lv, fac); $('.sg-s').scrollTop = 0;
     if (!keep) SHOW.resetView(k); SHOW.start(k);
   };

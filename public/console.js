@@ -151,7 +151,7 @@ export function mount() {
   score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span>' +
     '<div class="sc-town" id="scTown">' + num('Me') + track('Me') + '<span class="sc-cup">' + CUP + '<i id="scWarn" aria-hidden="true">!</i></span>' + track('Foe') + num('Foe') + '</div>' +
     '<span class="sc-nm foe" id="scNmFoe"></span></div>' +
-    '<div class="sc-houses" id="scHouses" hidden><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div>' +
+    '<div class="sc-houses" id="scHouses" hidden><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="none" id="scHBNone"></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div>' +
     '<div class="sc-clock"><div id="scTick" role="timer" hidden><i id="scTickFill"></i></div><span id="scTickT"></span><div id="scTime" role="timer"></div></div><div id="koT" role="timer" hidden></div>'; // the 20 s ticker: the houses are paid at every tick
   (document.getElementById('hud') || document.body).append(score);
   sizable(score, { ox: 0.5, oy: 0 }, 'u2:score'); // the player can make it bigger or smaller; it stays at the top centre, there is no move grip (Bene 23.12.2026)
@@ -230,8 +230,9 @@ export function update(rt) {
   // the town points: the holder's number glows, and every point earned floats up as a +1 (the score box is the one place where the player sees that the town pays)
   const hs = document.getElementById('scHouses'); hs.hidden = !sc.hasHouses; tip(hs, sc.housesTip); setText('scHMe', String(sc.hMe)); setText('scHFoe', String(sc.hFoe));
   { // the two colours share the whole bar by the houses held; the border between them is where the two shares meet
-    const sum = sc.hMe + sc.hFoe, me = sum ? sc.hMe / sum : 0.5;
-    for (const [id, v] of [['scHBMe', me], ['scHBFoe', 1 - me]]) document.getElementById(id).style.flexGrow = String(v);
+    const free = sb.classList.contains('sc-alt') ? sc.hNone : 0, held = sc.hMe + sc.hFoe, sum = held + free, me = sum ? sc.hMe / sum : 0.5, none = document.getElementById('scHBNone'); // the new "Classic" (Bene 28.12.2026): the houses nobody holds as a third, grey part in the middle
+    for (const [id, v] of [['scHBMe', me], ['scHBNone', sum ? free / sum : 0], ['scHBFoe', sum ? sc.hFoe / sum : 0.5]]) { const e = document.getElementById(id); e.style.flexGrow = String(v); if (id !== 'scHBMe') e.hidden = !v; }
+    document.getElementById('scHBMe').hidden = !me; setText('scHBNone', free / (sum || 1) >= 0.08 ? String(free) : ''); // the number only where it has room
     const hs2 = document.getElementById('scHouses'); hs2.dataset.none = sum ? '' : '1';
  }
   setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));

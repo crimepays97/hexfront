@@ -1,6 +1,6 @@
-// situation-ui.js - what the player sees of the situation cards (situation.js) and the veterans (probe-army.js): the three cards under the score, both cards
+// situation-ui.js - what the player sees of the situation cards (situation.js) and the veterans (probe-army.js): the three cards under the score (new "Classic": in the middle of the screen), both cards
 // turned over, the small pictures of what is running, short picture notes, the star over a veteran. Pictures, symbols and numbers; words only on hover.
-import { LOAN, SIT, handOf, redrawOk, orderSeen, sitSquare } from './situation.js';
+import { LOAN, SIT, handOf, redrawOk, orderSeen, sitNow, sitSquare } from './situation.js';
 import { PLAZA } from './plaza.js';
 import { BOSS } from './sim.js';
 import { pointsMult } from './probe.js';
@@ -81,7 +81,7 @@ const SAY = {
     rache: () => `For ${C.rache.secs} s: ${pc(C.rache.step)} % more damage for each unit you lose, at most ${pc(C.rache.max)} %.`,
   },
 };
-const T = { de: { sit: 'Lagekarten', again: 'Neue Karten ziehen (nur im Rückstand, einmal je Spiel)', me: 'Du', foe: 'Gegner', own: 'Für deine Lage', order: 'Bestellung des Gegners' }, en: { sit: 'Situation cards', again: 'Draw new cards (only when behind, once a match)', me: 'You', foe: 'Enemy', own: 'For your situation', order: "The enemy's order" } };
+const T = { de: { sit: 'Lagekarten', again: 'Neue Karten ziehen (nur im Rückstand, einmal je Spiel)', me: 'Du', foe: 'Gegner', own: 'Für deine Lage', order: 'Bestellung des Gegners', call: 'Spiel pausiert: Lagekarte wählen', done: 'Gewählt. Gleich geht es weiter', late: 'Zeit um: jetzt wählen!', wait: 'Warten auf den Gegner', look: 'Spiel pausiert: Lagekarten werden gewählt', show: 'Die Karten sind aufgedeckt' }, en: { sit: 'Situation cards', again: 'Draw new cards (only when behind, once a match)', me: 'You', foe: 'Enemy', own: 'For your situation', order: "The enemy's order", call: 'Match paused: choose a situation card', done: 'Chosen. The match goes on soon', late: 'Time is up: choose now!', wait: 'Waiting for the enemy', look: 'Match paused: situation cards are being chosen', show: 'The cards are on the table' } };
 const tx = (l) => (l === 'de' ? 'de' : 'en'), ic = (n, s = 15) => icon(n, { size: s });
 /** Symbols and numbers of a card. */
 const MARK = {
@@ -122,9 +122,21 @@ const face = (b, key, t, lang) => { const l = tx(lang), m = pointsMult(b), s = b
 /** The small sign of a card alone, for the cards at the sides in the new "Classic": picture and sign, everything else is in the info window (Bene 27.12.2026). */
 export const sitIcon = (key) => `<i class="sd-i">${/<svg[\s\S]*?<\/svg>/.exec(sitMark(key, 'de'))?.[0] ?? ''}</i>`;
 
+let veil = null; // blurs and darkens everything behind the cards while the match stands still (Bene 28.12.2026)
+function dim(on) { if (!veil) { if (!on) return; veil = document.createElement('div'); veil.id = 'sitveil'; document.body.append(veil); void veil.offsetWidth; } veil.classList.toggle('on', on); }
 let root = null, strip = null, note = null, mode = '', html = '', timer = 0, noteT = 0;
 const FADE = 200, SHOWN = 240; // ticks both cards stay in the middle after they were turned over
 function below() { const s = (document.querySelector('#dropCard:not([hidden])') ?? document.getElementById('scorebox'))?.getBoundingClientRect(); /* the timer of the crate hangs under the score box */ return Math.round((s?.bottom ?? 110) + 12); }
+/** The new "Classic": the middle of the free screen between the score box and the bars at the bottom, never over either of them. */
+export const midTop = (top, low, h) => Math.round(Math.max(top, Math.min(low - h, top + (low - top - h) * 0.45)));
+function middle() { const bar = document.getElementById('hotbar')?.getBoundingClientRect(); return midTop(below(), (bar?.height ? bar.top : innerHeight) - 12, root.offsetHeight); }
+const HURRY = 5; let called = -1; // the last seconds without a choice: red, with a louder tick
+/** Both cards still lie in the middle of the screen: in the new "Classic" as long as the match stands still for them. */
+const inMid = (b, s) => !!s?.shown && (b.alt ? !!b.hold && !s.open : b.tick - s.shown.at < SHOWN && b.tick >= s.shown.at);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); // names are written by players
+const HEAD = '<div class="sk-h"><span></span><b></b></div>';
+/** The line over the cards: what is going on and the seconds left (none: without a number). */
+function head(say, left) { const h = root.querySelector('.sk-h'); if (!h) return; if (h.firstChild.textContent !== say) h.firstChild.textContent = say; const n = left === null ? '' : String(left); if (h.lastChild.textContent !== n) h.lastChild.textContent = n; h.lastChild.hidden = !n; }
 /** Changes what the panel shows: the old fades out, the new fades in; a choice within the same table changes at once. */
 function show(next, h) {
   if (next === mode) { if (h !== html && !timer) { html = h; paint(h); } return; }
@@ -137,7 +149,7 @@ function paint(h) { const t = document.createElement('div'); t.innerHTML = h; co
 
 /** ctx: { lang, me, show, seat (may choose), mine (the own choice in the preview), pick(i), redraw(), tick (smooth) } - called with every drawing of the bars. */
 export function sitPanel(b, ctx) {
-  const s = b?.probe && ctx.show ? b.sit : null;
+  const s = b?.probe && ctx.show ? b.sit : null, now = b ? sitNow(b) : 0, sec = 60 * (b?.spd ?? 1); dim(!!s && !!b.alt && !!b.hold);
   if (!root) {
     if (!s) return;
     root = document.createElement('div'); root.id = 'sitpick'; root.hidden = true; root.setAttribute('role', 'group'); document.body.append(root);
@@ -151,16 +163,29 @@ export function sitPanel(b, ctx) {
     root.setAttribute('aria-label', t.sit);
     const mine = ctx.mine ?? o.picks[ctx.me]; // the own click shows at once, like every order
     const hand = handOf(o, ctx.me);
-    show('open' + hand.join(), `<div class="sk-row${mine === null ? '' : ' sk-done'}">` + hand.map((k, i) => { const say = sitSay(k, l, m, s.third[ctx.me] ?? 'strike', b.factions?.[ctx.me]); return `<div role="button" tabindex="0" class="sk${mine === i ? ' sk-on' : ''}" data-i="${i}" aria-pressed="${mine === i}" data-say="${say}" aria-label="${NAME[l][k]}: ${say}" style="${pic(k)};--n:${i}">${face(b, k, ctx.me, l)}${o.hands && i === 2 ? `<span class="sk-own">${t.own}</span>` : ''}</div>`; }).join('') +
+    show('open' + hand.join(), (b.alt ? HEAD : '') + `<div class="sk-row${mine === null ? '' : ' sk-done'}">` + hand.map((k, i) => { const say = sitSay(k, l, m, s.third[ctx.me] ?? 'strike', b.factions?.[ctx.me]); return `<div role="button" tabindex="0" class="sk${mine === i ? ' sk-on' : ''}" data-i="${i}" aria-pressed="${mine === i}" data-say="${say}" aria-label="${NAME[l][k]}: ${say}" style="${pic(k)};--n:${i}">${face(b, k, ctx.me, l)}${o.hands && i === 2 ? `<span class="sk-own">${t.own}</span>` : ''}</div>`; }).join('') +
       `<div role="button" tabindex="0" class="sk-new"${redrawOk(b, ctx.me) ? '' : ' hidden'} data-say="${t.again}" aria-label="${t.again}">${ic('repeat', 20)}</div></div><div class="sk-t"><u></u></div><div class="sk-w"></div>`);
     root.querySelector('.sk-row')?.classList.toggle('sk-done', mine !== null);
-    const u = root.querySelector('.sk-t u'); if (u) u.style.transform = `scaleX(${Math.max(0, (o.end - b.tick) / (o.end - o.at))})`;
-  } else if (s?.shown && b.tick - s.shown.at < SHOWN && b.tick >= s.shown.at) {
+    if (b.alt) {
+      const over = now >= o.end, left = Math.max(0, Math.ceil(((over ? o.last ?? o.end : o.end) - now) / sec)), hurry = mine === null && (over || left <= HURRY);
+      head(over ? (mine === null ? t.late : t.wait) : mine === null ? t.call : t.done, left);
+      root.classList.toggle('sk-call', mine === null); root.classList.toggle('sk-hurry', hurry);
+      if (left !== called) ctx.clock?.(left % 2, hurry); called = left; // the clock ticks as long as the match stands still
+    }
+    const u = root.querySelector('.sk-t u'); if (u) u.style.transform = `scaleX(${Math.max(0, (o.end - now) / (o.end - o.at))})`;
+  } else if (o && b.alt) { // who only watches sees why nothing moves
+    show('wait', HEAD); head(t.look, Math.max(0, Math.ceil((o.end - now) / sec)));
+  } else if (inMid(b, s)) {
     const { keys, at } = s.shown, side = (p, c) => `<span class="sk sk-${c}" ${b.alt ? 'aria-label' : 'title'}="${t[c]}: ${sitSay(keys[p], l, m, s.third[p] ?? 'strike', b.factions?.[p])}" style="${pic(keys[p])}">${face(b, keys[p], p, l)}</span>`;
-    show('shown' + at, `<div class="sk-row sk-two">${side(ctx.me, 'me')}${side(1 - ctx.me, 'foe')}</div>`);
+    if (!b.alt) show('shown' + at, `<div class="sk-row sk-two">${side(ctx.me, 'me')}${side(1 - ctx.me, 'foe')}</div>`);
+    else { // who has which card: name, picture and what it does
+      const col = (p, c) => `<div class="sk-p sk-p-${c}"><strong>${esc(ctx.names?.[p] || t[c])}</strong>${side(p, c)}<p>${sitSay(keys[p], l, m, s.third[p] ?? 'strike', b.factions?.[p])}</p></div>`;
+      show('shown' + s.shown.from, HEAD + `<div class="sk-row sk-two">${col(ctx.me, 'me')}<i class="sk-vs">VS</i>${col(1 - ctx.me, 'foe')}</div>`); head(t.show, Math.max(0, Math.ceil((s.shown.till - now) / sec)));
+    }
   } else if (mode.startsWith('shown') && s) { running(b, s, ctx, l, t, m); clearTimeout(timer); timer = 0; mode = html = ''; root.classList.remove('sk-in'); root.hidden = true; root.innerHTML = ''; // the two cards themselves go to the sides
   } else show('', '');
-  if (!root.hidden || mode) root.style.top = below() + 'px';
+  root.classList.toggle('sk-mid', !!b?.alt); root.classList.toggle('sk-still', !!b?.alt && !!b.hold); if (!mode.startsWith('open')) root.classList.remove('sk-call', 'sk-hurry');
+  if (!root.hidden || mode) root.style.top = (b?.alt ? middle() : below()) + 'px';
   running(b, s, ctx, l, t, m);
 }
 
@@ -168,7 +193,7 @@ export function sitPanel(b, ctx) {
 function leftOf(b, s, p, k) {
   const v = s.on[p][k], now = b.tick;
   if (k === 'roof' || k === 'third') return 1;
-  if (k === 'rearm' || k === 'einzug') return s.shown?.keys[p] === k && now < s.shown.at + SHOWN + 240 ? 1 : 0;
+  if (k === 'rearm' || k === 'einzug') return s.shown?.keys[p] === k && now < s.shown.at + (b.alt ? 0 : SHOWN) + 240 ? 1 : 0;
   if (!v) return 0;
   if (k === 'falle') return v / C.falle.houses;
   if (k === 'tunnel') return v / C.tunnel.men;
@@ -201,7 +226,7 @@ function running(b, s, ctx, l, t, m) {
     const p = i ? 1 - ctx.me : ctx.me;
     if (!dock[i]) { if (!s) continue; dock[i] = document.createElement('div'); dock[i].className = 'sitdock sd-' + (i ? 'foe' : 'me'); dock[i].setAttribute('role', 'group'); document.body.append(dock[i]); }
     const box = dock[i]; box.setAttribute('aria-label', `${t.sit}: ${t[i ? 'foe' : 'me']}`);
-    const open = s?.shown && b.tick >= s.shown.at && b.tick < s.shown.at + SHOWN; // still in the middle of the screen
+    const open = inMid(b, s); // still in the middle of the screen
     const list = !s ? [] : (s.got?.[p] ?? []).filter((k) => !(open && s.shown.keys[p] === k)).map((k) => [k, leftOf(b, s, p, k)]).filter(([, q]) => q > 0).concat(s ? boons(b, p) : []), have = new Map([...box.children].filter((e) => !e.dataset.gone).map((e) => [e.dataset.k, e]));
     for (const [k, e] of have) if (!list.some(([q]) => q === k)) { e.dataset.gone = 1; e.classList.add('sd-out'); setTimeout(() => e.remove(), s ? FADE : 0); }
     for (const [k, q] of list) {

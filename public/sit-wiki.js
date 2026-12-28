@@ -10,10 +10,10 @@ const C = SIT.cards, BOTH = new Set(['red', 'trommel', 'platz']);
 const T = {
   de: { title: 'Lagekarten', sub: 'Karten zum Ziehen', groups: ['Punkte und Häuser', 'Kampf', 'Wirtschaft', 'Aufholkarten'], secs: 'Dauer', who: 'Wirkt für', me: 'dich', both: 'beide Seiten', now: 'sofort', end: 'bis zum Ende', pays: (n) => `${n} Auszahlungen`, houses: (n) => `${n} Häuser`, men: (n) => `${n} Infanteristen`,
     third: 'Du darfst zusätzlich einen Taktikschlag einsetzen, den du vor dem Match nicht gewählt hast.', leih: 'Du bekommst die stärksten Fahrzeuge deiner Fraktion geliehen, ohne Ölverbrauch.',
-    facts: (w) => [`${w.length} Ziehungen: ${w.join(', ')} min`, `Je Ziehung 3 Karten, 1 wählen (${SIT.think} s)`, 'Im Rückstand: einmal je Spiel neu ziehen'] },
+    facts: (w) => [`${w.length} Ziehungen: ${w.join(', ')} min`, `Je Ziehung 3 Karten, 1 wählen (${SIT.think} s, das Spiel steht still)`, 'Im Rückstand: einmal je Spiel neu ziehen'] },
   en: { title: 'Situation cards', sub: 'Cards to draw', groups: ['Points and houses', 'Combat', 'Economy', 'Comeback cards'], secs: 'Duration', who: 'Works for', me: 'you', both: 'both sides', now: 'at once', end: 'to the end', pays: (n) => `${n} payouts`, houses: (n) => `${n} houses`, men: (n) => `${n} foot soldiers`,
     third: 'You may also use one tactic strike you did not choose before the match.', leih: 'You are lent the strongest vehicles of your faction, without using oil.',
-    facts: (w) => [`${w.length} draws: ${w.join(', ')} min`, `3 cards per draw, choose 1 (${SIT.think} s)`, 'When behind: draw anew once a match'] },
+    facts: (w) => [`${w.length} draws: ${w.join(', ')} min`, `3 cards per draw, choose 1 (${SIT.think} s, the match stands still)`, 'When behind: draw anew once a match'] },
 };
 const tx = (l) => T[l === 'de' ? 'de' : 'en'];
 /** The cards of the "Classic" everybody plays now: all but NOT_ALT. */

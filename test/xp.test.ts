@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt, deployCost, rtAdvance, rtApply, rtEntry, rtPreview, rtValid } from "../public/rt.js";
+import { createRt, deployCost, rtAdvance, rtApply, rtEntry, rtPreview, rtStep, rtValid } from "../public/rt.js";
 // @ts-ignore
 import { statsFor } from "../public/sim.js";
 // @ts-ignore
 import { vetStep } from "../public/probe-army.js";
 // @ts-ignore
-import { commander, hasLevels, levelCost, typeInfo } from "../public/type-levels.js";
+import { commander, hasLevels, levelCost, takeGain, typeInfo } from "../public/type-levels.js";
 // @ts-ignore
 import { XP } from "../public/xp.js";
 // @ts-ignore
@@ -31,6 +31,13 @@ describe("commander level and levels of unit types in the new Classic", () => {
     step(b); expect(b.cxp[0]).toBe(v); // counted once
     z2.dead = true; z2.killer = gl.id; step(b); expect(b.cxp[0]).toBeCloseTo(2 * v);
   });
+  it("taking houses and the square is worth a little, each time once; the other modes know nothing of it", () => {
+    const b = make(), ev = [{ k: "take", team: 0 }, { k: "take", team: 1 }, { k: "plaza", team: 0 }, { k: "post", team: 1 }]; takeGain(b, ev);
+    expect(b.cxp).toEqual([XP.house + XP.plaza, XP.house]); const o: any = createRt(3, {}); takeGain(o, ev); expect(o.cxp).toBeUndefined();
+    const c = make(), h = c.hz, i = c.city[h.ids[0]], u = buy(c, 0, { ak: 1 })[0], all: any[] = [];
+    for (let n = 0; n < 60 * 8; n++) { u.x = i.x; u.y = i.y - i.hh - 20; u.hp = u.mh; rtStep(c, all); } // one list of events over many ticks
+    const n = all.filter((e) => e.k === "take" && e.team === 0).length; expect(n).toBeGreaterThan(0); expect(c.cxp[0]).toBe(n * XP.house);
+  }, 60000);
   it("every commander level gives a point and is announced once; the way gets longer", () => {
     const b = make(); expect(commander(b, 0)).toMatchObject({ lv: 1, points: 0, part: 0 });
     b.cxp[0] = 2.5e5; expect(commander(b, 0)).toMatchObject({ lv: 1, part: 0.5, xp: 2500, next: 5000 });
@@ -94,7 +101,7 @@ describe("the promotion of the commander (promo.js, Bene 28.12.2026)", () => {
   it("names the level, the free points and what they are for", () => {
     const b = createRt(5, { probe: true, alt: true, factions: ["aegis", "krasny"] } as any) as any;
     b.cxp[0] = XP.steps[1];
-    expect(promoModel(b, 0, 2, "de")).toMatchObject({ level: "Stufe 2", points: "1 freier Punkt", use: "Tier II ist jetzt kaufbar" });
+    expect(promoModel(b, 0, 2, "de")).toMatchObject({ level: "Stufe 2", points: "1 freier Punkt", use: "Für eine Einheitenstufe" });
     b.cxp[0] = XP.steps[4];
     expect(promoModel(b, 0, 5, "en")).toMatchObject({ level: "Level 5", points: "4 free points", use: "Unit level III is now possible" });
     b.research = [{ ...b.research[0], tr: 4 }, b.research[1]];

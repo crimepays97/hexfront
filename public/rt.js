@@ -14,9 +14,9 @@ import { makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { conquerStep, goalId, targetOf } from "./conquer.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
-import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDry, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
+import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDry, sitHold, sitNow, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
-import { gain, hasLevels, levelBuy, tierBuy, toLevel } from "./type-levels.js";
+import { gain, hasLevels, levelBuy, tierBuy, toLevel, takeGain } from "./type-levels.js";
 import { XP } from "./xp.js";
 import { payIn, spentOf } from "./ledger.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
@@ -24,7 +24,7 @@ import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from ".
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
-import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, TIER_ALT, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 import { ORDER, SQUAD, squadLine, squadSpots } from "./squad.js";
 import { recDoor, recStep } from "./recruit-house.js";
 import { SPW, truckApply, truckLock, truckOf, truckOpen, truckSplit, truckStep, truckUse } from "./spawn-truck.js";
@@ -48,7 +48,7 @@ export const RT = {
   bonus: 0.1,
   start: 250_000,
   altStart: 100_000, // the new "Classic" (Bene 26.12.2026, before 50.000)
-  altIncome: { aegis: 1000, krasny: 500, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026)
+  altIncome: { aegis: 1000, krasny: 1000, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026; Krasny Vektor 500 more since 28.12.2026)
   altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 4 }, altOilCost: { krasny: [50_000, 60_000, 100_000, 180_000, 320_000, 500_000, 600_000] }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (100 $ per oil since 26.12.2026, before 250); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
   altWorkerCost: 20_000, // the first worker in the new "Classic", every faction (Bene 26.12.2026); the other modes keep workerCost
   altWorkerPay: { aegis: 200, freedom: 200 }, // the new "Classic": what a worker brings here instead of workerPay (Bene 26.12.2026)
@@ -480,7 +480,7 @@ function squadsOut(b, ev) {
     }
     const side = sideOf(team), fwd = side === 0 ? 1 : -1, at0 = spawnExit(b, team), house = at0 && UNITS[at0.t].shelter ? recDoor(b, at0) : null /* the recruiting house: everything comes out at its door, not along the line */, ex = house ? null : at0, [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
     const truck = gift || house ? null : truckOpen(b, team), { front, base: units, used } = house ? { front: all, base: {}, used: 0 } : truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
-    const group = Object.values(asked).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0, u: {} }; // u: men per card, for the window of the wave (wave-info.js)
+    const group = Object.values(asked).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0, u: {} }; // u: men per card, for the window of the wave (wave-info.js); q in the record: the cards as ordered, to order them again (waveOrder)
     for (const s of squadSpots(units, mid - half, mid + half)) {
       const x = (ex ? ex.x : side === 0 ? RT.inset : b.w - RT.inset) - fwd * s.row * SQUAD.row;
       putCard(b, team, s.key, x, Math.max(SQUAD.edge, Math.min(b.ch - SQUAD.edge, s.y)), ev, sum, wv);
@@ -497,7 +497,7 @@ function squadsOut(b, ev) {
     if (door) { const [d0, d1] = squadLine(door.y, door.y, spawnRange(team, b.duo, b.ch)); for (const s of squadSpots(down, d0, d1)) { const at = cityFreeNear(b, 0, door.x - fwd * s.row * SQUAD.row, door.y + (s.y - door.y) / 2); putCard(b, team, s.key, at.x, at.y, ev, sum, wv); } }
     if (group) {
       const live = new Set(b.units.map((u) => (own(u) === team && !u.dead && !u.home ? u.wv : undefined)));
-      b.waves = b.money.map((_, i) => (i === team ? [...(b.waves?.[i] ?? []).filter((w) => live.has(w.t)), { t: wv, ...sum }] : b.waves?.[i] ?? []));
+      b.waves = b.money.map((_, i) => (i === team ? [...(b.waves?.[i] ?? []).filter((w) => live.has(w.t)), { t: wv, ...sum, q: asked }] : b.waves?.[i] ?? []));
     }
   }
   b.calls = [];
@@ -516,6 +516,7 @@ const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "e
 function applyOne(b, team, a) {
   if (b.over) return "over";
   if (a?.y > b.ch && a.type !== "fort") return "bad"; // beyond this field (rtValid only knows the widest one)
+  if (a?.type === "speed") { if (!b.alt) return "bad"; b.spd = a.v; return null; } // noted by the server, so that the cards wait real seconds at any speed
   if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
   if (a?.type === "now") return nowApply(b, team, a);
   if (a?.type === "deploy") return deploy(b, team, a);
@@ -958,6 +959,7 @@ function putCard(b, team, key, x, y, ev, sum, wv) {
     u.born = b.tick;
     if (wv !== undefined) { u.wv = wv; sum.u[key] = (sum.u[key] ?? 0) + 1; }
     u.card = key;
+    if (b.alt && TIER_ALT[key]) u.tier = TIER_ALT[key]; // its points go by the tier of this mode
     if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacFits(b.tacNext[team], u)) { u.tac = b.tacNext[team]; if (b.tacTo?.[team]) u.to = b.tacTo[team]; } // 0 is never written: old replays stay the same
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
     if (b.cxp) toLevel(b, u, true); // it appears on the level of its type
@@ -1066,7 +1068,7 @@ export const SCORE = { thirds: [1, 1.5, 2], through: 10, bonus: 10 }; // bonus: 
 /** How far a unit has advanced from its own end of the field. */
 export const advance = (b, u) => (u.team === 0 ? u.x : b.w - u.x);
 /** Points of a unit: its tier; 0 for whatever does not count (emplacements, the dead, empty vehicles). */
-export const tierPoints = (u) => (mobile(u) ? TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0) : 0);
+export const tierPoints = (u) => (mobile(u) ? u.tier ?? TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0) : 0);
 /** The balance of forces during the match: tier points of the living units per team. */
 export function points(b) {
   const p = [0, 0];
@@ -1218,6 +1220,7 @@ function tearDown(b) {
 
 export function rtStep(b, ev = []) {
   if (b.over) return;
+  if (b.hold) { sitHold(b, ev); return; } // the new "Classic": both choose a situation card, nothing else moves
   fortUps(b);
   for (const team of playersOf(b)) trimQueue(b, team);
   tearDown(b);
@@ -1263,8 +1266,10 @@ export function rtStep(b, ev = []) {
     }
   }
   if (bossCarStep(b, ev)) b.units = b.units.filter((u) => !u.gone || (beamAway(b, ev, u), false)); // the boss and his guards get out of the SUV at their house; the empty car stays until he dies
+  const seen = ev.length; // `ev` may hold earlier ticks
   houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
   plazaStep(b, ev); // Classic Alternativ: the big square and the two bonus houses
+  if (b.cxp) takeGain(b, ev.slice(seen));
   postStep(b, ev); // the filling stations and radio masts in front of the town
   dropStep(b, ev, (team, key) => giveLoot(b, team, key, ev)); // the supply crate (only in Classic)
   conquerStep(b); // the strategy "conquer" ends where its goal is taken or gone
@@ -1327,8 +1332,8 @@ export function rtPreview(b, team, pending = []) {
 }
 
 export function rtAdvance(b, tick, ev = []) {
-  while (b.tick < tick && !b.over) {
-    while (b.li < b.log.length && b.log[b.li].tick <= b.tick) {
+  while (sitNow(b) < tick && !b.over) { // (equal to b.tick wherever the match never stands still)
+    while (b.li < b.log.length && b.log[b.li].tick <= sitNow(b)) {
       const e = b.log[b.li++];
       rtApply(b, e.team, e.a);
     }
@@ -1371,6 +1376,7 @@ export function rtValid(a) {
   if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth";
   if (a?.type === "bossmove") return Number.isInteger(a.k) && a.k >= 0 && a.k < 1000;
   if (a?.type === "worker" || a?.type === "sitnew") return true;
+  if (a?.type === "speed") return SPEEDS.includes(a.v);
   if (a?.type === "sit") return a.i === 0 || a.i === 1 || a.i === 2;
   if (a?.type === "now") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1);
   if (a?.type === "gnss") return a.on === true || a.on === false;
@@ -1396,7 +1402,7 @@ export function rtEntry(tick, team, a) {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     man: () => ({ type: "man", id: a.id, w: a.w }), unman: () => ({ type: "unman", id: a.id }),
-    sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), now: () => ({ type: "now", key: a.key, d: a.d }),
+    sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }),
     build: () => ({ type: "build", key: a.key }),

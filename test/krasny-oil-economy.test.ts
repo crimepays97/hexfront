@@ -53,10 +53,10 @@ describe("Krasny Vektor oil economy", () => {
 
 describe("Krasny Vektor in the new Classic (Bene 26.12.2026)", () => {
   const alt = (on: boolean, f = "krasny") => createRt(3, { factions: [f, "aegis"], probe: true, alt: on }) as any;
-  it("500 $/s base income, workers still pay nothing; elsewhere no money per second", () => {
+  it("1,000 $/s base income, workers still pay nothing; elsewhere no money per second", () => {
     const b = alt(true), old = alt(false);
-    expect([rate(b, 0), rate(old, 0)]).toEqual([500, 0]);
-    b.workers[0] = 10; expect(rate(b, 0)).toBe(500);
+    expect([rate(b, 0), rate(old, 0)]).toEqual([1000, 0]);
+    b.workers[0] = 10; expect(rate(b, 0)).toBe(1000);
   });
   it("oil tower 45 and 60 oil/s on level 6 and 7; the lower levels, the other factions and the other modes stay", () => {
     const out = (b: any) => [1, 2, 3, 4, 5, 6, 7].map((lv) => { b.posts = null; b.oilLv = [lv, 0]; /* the tower alone, without the filling station (outpost.js) */ return oilRate(b, 0); });

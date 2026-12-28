@@ -6,6 +6,7 @@ export const WALL = {
   range: 200, // more range for the man in position (Bene 26.12.2026)
   back: 27, // how far behind the middle of the block he kneels
   turn: 2.4, idle: 1.3, // how fast he swings round to a target and back to the front (radians per second)
+  stop: 3, // seconds an enemy walks against a block before he shoots at it although nobody is behind it
 };
 export const WALL_CARDS = ["bag", "hes"];
 export const isWall = (t) => WALL_CARDS.includes(t);

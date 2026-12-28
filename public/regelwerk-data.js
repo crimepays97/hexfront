@@ -168,7 +168,7 @@ const units = rc.WIKI_CARDS.map((k) => {
   return {
     id, fac: facName(f), draft: rc.DRAFT_CARDS.includes(k),
     // „ähnlich“ für den Vergleich: gleiche Art (Infanterie, Fahrzeug, Luft) und gleiche Stufe, beides aus den Spieldaten
-    tier: rc.TIER[k] ?? null, kind: WEAPONS[k] || k === 'rek' ? 'Infanterie' : UNITS[k]?.air ? 'Flugzeuge und Hubschrauber' : 'Fahrzeuge',
+    tier: rc.tierIn(k, true) ?? null, kind: WEAPONS[k] || k === 'rek' ? 'Infanterie' : UNITS[k]?.air ? 'Flugzeuge und Hubschrauber' : 'Fahrzeuge',
     c: {
       name: name(k), fac: facName(f), price: rc.unitPrice(k, f, ALT_RES), chips: rc.unitChips(k, f, ALT_RES) || null,
       hp: s.hp == null ? null : Math.round(s.hp), dmg: dmg || null, cd: dmg ? s.cd : null, range: s.range || null, speed: s.speed ?? null,
@@ -431,7 +431,7 @@ const WHEN = {
   'ev:tally.finale-dissolve': 'Das Spielfeld löst sich in der Schluss-Sequenz auf.',
   'ui:hover': 'Die Maus fährt über eine Karte.', 'ui:select': 'Etwas wird ausgewählt.', 'ui:order': 'Eine Einheit wird bestellt.', 'ui:unorder': 'Eine Bestellung wird zurückgenommen.',
   'ui:open': 'Ein Menü geht auf.', 'ui:close': 'Ein Menü geht zu.', 'ui:research': 'Eine Forschung wird gestartet.', 'ui:build': 'Etwas wird gebaut oder ausgebaut.',
-  'ui:cash': 'Etwas wird verkauft.', 'ui:lack': 'Geld, Öl oder Chips reichen nicht.', 'ui:alarm': 'Das Öl ist leer.',
+  'ui:cash': 'Etwas wird verkauft.', 'ui:sitcall': 'Drei Lagekarten liegen zur Wahl bereit.', 'ui:sittick': 'Die Uhr tickt, während das Spiel für die Lagekarten stillsteht.', 'ui:sittock': 'Die Uhr tickt, während das Spiel für die Lagekarten stillsteht.', 'ui:sitlast': 'Die letzten fünf Sekunden, eine Lagekarte zu wählen.', 'ui:lack': 'Geld, Öl oder Chips reichen nicht.', 'ui:alarm': 'Das Öl ist leer.',
 };
 const FORTS = ['mg', 'mgx', 'pak', 'mor'];
   const [sim, rc, reg, keys, drive, nuke] = await Promise.all(['sim.js', 'rt-cards.js', 'sound-registry.js', 'sound-keys.js', 'drive-sfx.js', 'nuke-sfx.js'].map(load));

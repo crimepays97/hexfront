@@ -149,6 +149,10 @@ export const REGISTRY = [
   U('promo', 'Commander befördert', 'Commander promoted'),
   U('build', 'Bauen', 'Build'),
   U('cash', 'Verkaufen / Kasse', 'Sell / cash'),
+  U('sitcall', 'Lagekarten liegen bereit', 'Situation cards to choose'),
+  U('sittick', 'Lagekarten: Uhr, Tick', 'Situation cards: clock, tick'),
+  U('sittock', 'Lagekarten: Uhr, Tack', 'Situation cards: clock, tock'),
+  U('sitlast', 'Lagekarten: letzte Sekunden', 'Situation cards: last seconds'),
   U('lack', 'Mangel (Geld/Öl/Chips fehlt)', 'Shortage (money/oil/chips)'),
   U('alarm', 'Warnton', 'Warning tone'),
 ];

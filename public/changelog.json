@@ -2,6 +2,67 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 723,
+      "date": "2026-12-28",
+      "live": false,
+      "items": [
+        {"k":"new","cat":"ui","de":"Classic: Die Punktetafel zeigt neutrale Häuser als grauen Balken in der Mitte.","en":"Classic: the score box shows neutral houses as a grey bar in the middle."},
+        {"k":"new","cat":"fight","de":"Classic: Das Spiel steht 15 Sekunden still, während beide ihre Lagekarte wählen. Eine Uhr tickt.","en":"Classic: the match stands still for 15 seconds while both choose a situation card. A clock ticks."},
+        {"k":"new","cat":"ui","de":"Classic: Danach zeigen beide Karten 5 Sekunden lang, wer welche Lagekarte hat.","en":"Classic: then both cards show for 5 seconds who has which situation card."},
+        {"k":"chg","cat":"ui","de":"Classic: Lagekarten stehen größer in der Bildschirmmitte, mit Countdown. Der Hintergrund wird dunkel.","en":"Classic: situation cards are larger and mid-screen, with a countdown. The background dims."},
+        {"k":"chg","cat":"fac","de":"Classic: Krasny Vektor hat jetzt 1.000 statt 500 $/s Grundeinkommen.","en":"Classic: Krasny Vektor now has a base income of 1,000 instead of 500 $/s."},
+        {"k":"chg","cat":"units","de":"Classic: Ochotnik und Scharfschütze machen 100 Schaden pro Schuss (vorher 170 und 150).","en":"Classic: Ochotnik and sniper deal 100 damage per shot (were 170 and 150)."},
+        {"k":"chg","cat":"units","de":"Classic: Ochotnik jetzt in Tier I für 35k (vorher Tier II, 40k).","en":"Classic: Ochotnik now in Tier I for 35k (was Tier II, 40k)."},
+        {"k":"chg","cat":"units","de":"Classic: Scorcher jetzt in Tier II für 40k mit 250 Leben (vorher Tier I, 36k, 200).","en":"Classic: Scorcher now in Tier II for 40k with 250 health (was Tier I, 36k, 200)."},
+        {"k":"chg","cat":"units","de":"Classic: Tigr kostet 80k (vorher 44k), der Rekruten-Trupp 15k (vorher 20k).","en":"Classic: the Tigr costs 80k (was 44k), the recruit squad 15k (was 20k)."}
+      ]
+    },
+    {
+      "v": 722,
+      "date": "2026-12-28",
+      "live": false,
+      "items": [
+        {"k":"fix","cat":"tech","de":"Classic: Viele schnelle Käufe lassen das Spiel nicht mehr einfrieren.","en":"Classic: many quick purchases no longer freeze the game."},
+        {"k":"fix","cat":"tech","de":"Classic: Der Speicherverbrauch steigt bei verspäteten Bestellungen nicht mehr immer weiter.","en":"Classic: memory use no longer keeps growing when orders arrive late."}
+      ]
+    },
+    {
+      "v": 721,
+      "date": "2026-12-28",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"fight","de":"Classic: Neue Tiers schaltest du jetzt jederzeit für Geld frei, ohne Commander-Stufe.","en":"Classic: you can now unlock new tiers for money at any time, without a commander level."}
+      ]
+    },
+    {
+      "v": 720,
+      "date": "2026-12-28",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"fight","de":"Classic: Dein Commander bekommt auch XP für jedes eingenommene Haus (50) und für den Platz (1.000).","en":"Classic: your commander also gains XP for every house you take (50) and for the square (1,000)."}
+      ]
+    },
+    {
+      "v": 719,
+      "date": "2026-12-28",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"fight","de":"Classic: Sandsäcke und HESCO werden nur noch beschossen, wenn ein Gegner dahinter in Stellung ist.","en":"Classic: sandbags and HESCO are only shot at while an enemy is in position behind them."},
+        {"k":"chg","cat":"fight","de":"Classic: Wen ein leerer Block 3 Sekunden lang aufhält, der schießt sich den Weg frei.","en":"Classic: a unit stopped by an empty block for 3 seconds shoots its way through."}
+      ]
+    },
+    {
+      "v": 718,
+      "date": "2026-12-28",
+      "live": false,
+      "items": [
+        {"k":"new","cat":"ui","de":"Classic: Umschalt + Klick auf ein Wellen-Symbol legt dieselbe Welle nochmal in die Warteschlange.","en":"Classic: Shift + click on a wave symbol puts the same wave into the queue again."},
+        {"k":"chg","cat":"ui","de":"Classic: Mehrere Wellen zugleich auswählen geht jetzt mit Strg + Klick statt Umschalt + Klick.","en":"Classic: select several waves at once with Ctrl + click instead of Shift + click."},
+        {"k":"fix","cat":"ui","de":"Die Anzeige stockt nicht mehr, wenn du eine eigene Stellung anklickst, die sich ausbauen lässt.","en":"The display no longer stalls when you click an emplacement of yours that can be upgraded."},
+        {"k":"fix","cat":"ui","de":"Der Browser übersetzt die Knöpfe nicht mehr, zum Beispiel „Spawn“ in „laichen“.","en":"The browser no longer translates the buttons of the game."}
+      ]
+    },
+    {
       "v": 717,
       "date": "2026-12-28",
       "live": false,
