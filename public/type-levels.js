@@ -47,14 +47,13 @@ export function levelBuy(b, p, key) {
   b.research = b.research.map((r, k) => (k === p ? { ...r, ul: { ...r.ul, [key]: i.lv + 1 } } : r)); // new objects: rtPreview works on a shallow copy
   return null;
 }
-/** The tiers of a player: { open: the highest open one, next (null when all are open), cost of it in $, lv: the commander level it needs, ready: that level is reached, money aside }. */
-export const tierInfo = (b, p) => { const open = tierOf(b.research?.[p]), next = open < tierTop(b.factions?.[p]) ? open + 1 : null; return { open, next, cost: next ? XP.tier[next] : null, lv: next ? XP.tierLv[next] : null, ready: !!next && commander(b, p).lv >= XP.tierLv[next] }; };
-/** The order { type: "tierup" }: opens the next tier (II, III, IV, in this order) for money, from a commander level on (XP.tier, XP.tierLv, Bene 28.12.2026). */
+/** The tiers of a player: { open: the highest open one, next (null when all are open), cost of it in $ }. */
+export const tierInfo = (b, p) => { const open = tierOf(b.research?.[p]), next = open < tierTop(b.factions?.[p]) ? open + 1 : null; return { open, next, cost: next ? XP.tier[next] : null }; };
+/** The order { type: "tierup" }: opens the next tier (II, III, IV, in this order) for money alone (XP.tier, Bene 28.12.2026). */
 export function tierBuy(b, p) {
   if (!b.alt) return "bad";
   const i = tierInfo(b, p);
   if (!i.next) return "bad";
-  if (!i.ready) return "tierlv";
   if (b.money[p] < i.cost) return "money";
   b.money[p] -= i.cost;
   b.research = b.research.map((r, k) => (k === p ? { ...r, tr: i.next } : r)); // new objects, as in levelBuy
@@ -62,6 +61,8 @@ export function tierBuy(b, p) {
 }
 /** Adds worth in $ to the commander's pot (kills, losses, and a part of the money the Cartel's couriers and racketeers bring in). */
 export function gain(b, p, v) { if (b.cxp && v > 0) b.cxp[p] += v; }
+/** Taking a house or the big square is worth a little, too. `ev`: only the events of this tick. */
+export function takeGain(b, ev) { if (b.cxp) for (const e of ev) if (e.k === "take") gain(b, e.team, XP.house); else if (e.k === "plaza") gain(b, e.team, XP.plaza); }
 /** Sets a unit on the level of its type. fresh: it just appears, with full health; else its greatest health grows and it is NOT healed (Bene). */
 export function toLevel(b, u, fresh) {
   const lv = levelOf(b, u.own ?? u.team, u.card), was = xlOf(u);

@@ -1,7 +1,7 @@
 // wave-bar.js - the wave symbols at the right edge of the unit menu (Bene 22.12.2026): every spawning wave gets a small symbol, newest on top, the older ones move down.
 // A click selects all units of that wave that are still alive (then the strategy keys 1/2/3 and the tactic bar act on them); the bar in the symbol shows the health of the
 // whole wave: the tier points of all its units (tierPoints, 1 for units without tier) minus the ones already lost. Pure functions first (test/wave-bar.test.ts), then the DOM part.
-import { tierPoints, RT } from './rt.js';
+import { deployCheck, tierPoints, RT } from './rt.js';
 import { stratsOf, tacOf, tacOk, TAC } from './tactics.js';
 import { uiIcon, uiStance } from './ui-icons.js';
 
@@ -28,17 +28,30 @@ export function waveList(b, team) {
   return out.reverse();
 }
 
+/** Shift + click in the new Classic (Bene 28.12.2026): the cards of wave t as they were ordered, the fallen too, on top of the queue `have`. One of each kind in turn, so that the mix stays when it does not all fit.
+ *  { units: the new queue, n: cards added, err: why the first missing card did not fit, want: the queue with that card }, or null when there is no such wave. */
+export function waveOrder(b, team, have, t) {
+  const q = b.waves?.[team]?.find((w) => w.t === t)?.q;
+  if (!q) return null;
+  const left = { ...q }, out = { units: { ...have }, n: 0, err: null, want: null };
+  for (let keys = Object.keys(left); keys.length; keys = keys.filter((k) => left[k] > 0)) for (const k of keys) {
+    const units = { ...out.units, [k]: (out.units[k] ?? 0) + 1 }, err = deployCheck(b, team, units);
+    if (err) { left[k] = 0; if (!out.err) { out.err = err; out.want = units; } } else { left[k]--; out.units = units; out.n++; }
+  }
+  return out;
+}
+
 /** 0 none, 1 some, 2 all of the wave's living units are in the selection. */
 export const waveSelState = (w, sel) => { let n = 0; for (const id of w.ids) if (sel.has(id)) n++; return n === 0 ? 0 : n === w.ids.length ? 2 : 1; };
 
 const TXT = {
-  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann eine Strategie-Taste (ab 1) oder die Leiste für die Strategie · Rechtsklick: Strategie der Welle wählen · Doppelklick: Kamera zur Welle', modes: ['Neutral', 'Verteidigung', 'Angriff', '', 'Haltebefehl', 'Erobern', 'Defensivhaltung einnehmen', 'Rückzug'], menu: 'Strategie der Welle', none: 'Noch keine Welle auf dem Feld' },
-  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then a strategy key (from 1) or the bar for the strategy · right click: choose the strategy of the wave · double click: camera to the wave', modes: ['Neutral', 'Defense', 'Attack', '', 'Hold position', 'Conquer', 'Defensive stance', 'Retreat'], menu: 'Strategy of the wave', none: 'No wave on the field yet' },
+  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann eine Strategie-Taste (ab 1) oder die Leiste für die Strategie · Rechtsklick: Strategie der Welle wählen · Doppelklick: Kamera zur Welle', again: 'Umschalt + Klick: Welle nochmal bestellen · Strg + Klick: zur Auswahl dazu', modes: ['Neutral', 'Verteidigung', 'Angriff', '', 'Haltebefehl', 'Erobern', 'Defensivhaltung einnehmen', 'Rückzug'], menu: 'Strategie der Welle', none: 'Noch keine Welle auf dem Feld' },
+  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then a strategy key (from 1) or the bar for the strategy · right click: choose the strategy of the wave · double click: camera to the wave', again: 'Shift + click: order the wave again · Ctrl + click: add to the selection', modes: ['Neutral', 'Defense', 'Attack', '', 'Hold position', 'Conquer', 'Defensive stance', 'Retreat'], menu: 'Strategy of the wave', none: 'No wave on the field yet' },
 };
 /** The glyph of a wave: three small figures in a row (a squad), drawn like the stat icons. */
 const GLYPH = uiIcon('wave', 18, 'wv-g');
 
-/** createWaveBar({ lang, onPick(wave, add) }) -> { el, update(list, sel, lang) }; the bar only rewrites its HTML when something it shows has changed. */
+/** createWaveBar({ lang, onPick(wave, add), onAgain(wave): Shift + click in the new Classic }) -> { el, update(list, sel, lang) }; the bar only rewrites its HTML when something it shows has changed. */
 /** Where the camera goes for a wave: the middle of its thickest crowd ({ x, y, r: how far that crowd reaches }), null when none is left. A wave often stands in several groups; the average of all of them would be an empty street (Bene 27.12.2026). */
 export const CROWD = 500;
 export function waveCenter(units, w) {
@@ -49,7 +62,7 @@ export function waveCenter(units, w) {
   return { x, y, r: Math.max(...best.map((u) => Math.hypot(u.x - x, u.y - y))) };
 }
 
-export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {
+export function createWaveBar({ lang = 'de', onPick, onJump, onMode, onAgain }) {
   const el = document.createElement('div');
   el.id = 'wavebar'; el.hidden = true; el.setAttribute('role', 'group');
   let sig = '', waves = [], last = null;
@@ -57,9 +70,11 @@ export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {
     const b = e.target.closest('[data-wt]');
     if (!b) return;
     const w = waves.find((x) => x.t === +b.dataset.wt);
-    if (w) { last = w; onPick(w, e.shiftKey); }
+    if (!w) return;
+    if (alt && e.shiftKey && onAgain) { onAgain(w); return; }
+    last = w; onPick(w, alt ? e.ctrlKey || e.metaKey : e.shiftKey);
   });
-  el.addEventListener('dblclick', (e) => { // double click: the camera jumps to the average position of the wave
+  el.addEventListener('dblclick', (e) => { if (alt && e.shiftKey) return; /* two orders */ // double click: the camera jumps to the average position of the wave
     const b = e.target.closest('[data-wt]');
     const w = (b && waves.find((x) => x.t === +b.dataset.wt)) || last;
     if (w && onJump) onJump(w);
@@ -97,7 +112,7 @@ export function createWaveBar({ lang = 'de', onPick, onJump, onMode }) {
       el.innerHTML = !list.length ? `<span class="wv-none">${T.none}</span>` : list.map((w) => {
         const f = Math.max(0, Math.min(1, w.alive / w.total)), hue = Math.round(f * 110), st = waveSelState(w, sel);
         const mi = w.mode > 0 ? `<i class="wv-m">${uiStance(w.mode, 12)}</i>` : '';
-        return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" ${stay ? 'aria-label' : 'title'}="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} %${w.left === null ? '' : ` · ${T.left(Math.round(w.left * RT.lifeCycles * 20))}`}&#10;${T.tip}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span>${w.left === null ? '' : `<span class="wv-life" aria-label="${T.life}"><span style="width:${Math.round(w.left * 100)}%"></span></span>`}</button>`;
+        return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" ${stay ? 'aria-label' : 'title'}="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} %${w.left === null ? '' : ` · ${T.left(Math.round(w.left * RT.lifeCycles * 20))}`}&#10;${T.tip}${stay ? ` · ${T.again}` : ''}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span>${w.left === null ? '' : `<span class="wv-life" aria-label="${T.life}"><span style="width:${Math.round(w.left * 100)}%"></span></span>`}</button>`;
       }).join('');
     },
   };

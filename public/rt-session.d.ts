@@ -4,7 +4,8 @@ export const DELAY_TICKS: number;
 export const MAX_STEPS: number;
 export interface RtSession {
   b: RtMatch | null; seed: number | null; startAt: number; off: number; ph: string; seat: 0 | 1 | null;
-  names: (string | null)[]; bots: boolean[]; online: boolean[]; winner: 0 | 1 | null; endTick: number; resyncs: number;
-  setState(st: any): void; push(e: RtLogEntry): void; rebuild(): void; target(): number; countdown(): number | null; advance(ev?: any[]): any[];
+  names: (string | null)[]; bots: boolean[]; online: boolean[]; winner: 0 | 1 | null; endTick: number; resyncs: number; late: number | null; lag: number;
+  setState(st: any): void; push(e: RtLogEntry): void; rebuild(from?: number): void; catchUp(): void; target(): number; countdown(): number | null; advance(ev?: any[]): any[];
 }
+export function copyState(b: any): any;
 export function createSession(now?: () => number): RtSession;

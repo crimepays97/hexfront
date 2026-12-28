@@ -2,6 +2,7 @@
 // and advances the same deterministic simulation (rt.js) the other browser runs. No network code here (game.js owns the socket).
 import { clockTick, createRt, rtAdvance } from "./rt.js";
 import { mulberry32 } from "./sim.js";
+import { sitNow } from "./situation.js"; // every tick in this file is one of the server clock: it runs on while the match stands still for the situation cards
 
 /** The client plays this many ticks behind the server clock, so an action stamped by the server never arrives for a tick already played. */
 export const DELAY_TICKS = 6;
@@ -21,9 +22,20 @@ const LOAD_WAIT = 2000;
 /** The actions a state of `tick` can depend on: a saved state is only used while these are still the same. */
 const logKey = (log, tick) => JSON.stringify(log.filter((e) => e.tick <= tick));
 
+/** A full copy of the match state (without log and random numbers). The drawn map (b.city.$map) never changes during a match: all copies share that one object. It keeps the copies
+ *  small, and the picture knows by it that it is still the same town (render3d.js, syncCity): with a copied map it built the whole town anew after every order that came too late. */
+export function copyState(b) {
+  const city = b.city, map = city?.$map;
+  if (!map) return structuredClone({ ...b, log: null, rng: null });
+  city.$map = null;
+  try { const c = structuredClone({ ...b, log: null, rng: null }); c.city.$map = map; return c; } finally { city.$map = map; }
+}
+/** Lets the state `b` draw from the same map object as `from` (both belong to the same match). */
+const shareMap = (b, from) => { if (b?.city?.$map && from?.city?.$map) b.city.$map = from.city.$map; return b; };
+
 export function createSession(now = () => Date.now(), store = null) {
   const s = {
-    clocks: [], lag: 0, lagAt: 0,
+    clocks: [], lag: 0, lagAt: 0, late: null, // late: the earliest tick of the orders that came too late and are not worked in yet
     waitLoad: false, pickSeed: null, b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
     winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], cards: null, replaying: false, replayAt: 0, loading: false, saved: 0,
     /** Takes a `state` message of the server. */
@@ -41,7 +53,7 @@ export function createSession(now = () => Date.now(), store = null) {
       s.tacEnd = st.tacEnd || 0; s.tacPicked = st.tacPicked || [false, false]; s.tacChosen = st.tacChosen || null; s.tacs = st.tactics || [null, null];
       if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; s.pickSeed = st.ph === "lobby" ? null : st.seed ?? null; return; } // pickSeed: the town of this match is built behind the loading screen before the pick
       if (!s.b || s.seed !== st.seed) {
-        s.seed = st.seed; s.startAt = st.startAt;
+        s.seed = st.seed; s.startAt = st.startAt; s.late = null;
         s.factions = st.factions; s.tactics = st.tactics; s.probe = !!st.probe; s.alt = !!st.alt; // probe: the rules of Classic (probe.js), fixed for this match
         s.b = createRt(st.seed, { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt });
         s.b.log = st.log.map((e) => ({ ...e }));
@@ -51,6 +63,7 @@ export function createSession(now = () => Date.now(), store = null) {
         for (const e of st.log.slice(s.b.log.length)) s.push(e);
       }
       s.startAt = st.startAt; // a pause moves the start on
+      if (s.ph !== "play") s.catchUp(); // the end is judged on the state with every order in it
     },
     /** The answer of the server to a question sent at t0 (own clock): half of the way there and back lies between them. */
     clock(t0, server) {
@@ -71,7 +84,8 @@ export function createSession(now = () => Date.now(), store = null) {
     /** Takes a saved state in place of the fresh one, if it belongs to this match and its actions are unchanged. */
     restore(rec, fresh) {
       if (!rec || rec.seed !== s.seed || s.b !== fresh || fresh.tick !== 0 || rec.tick > s.target() || rec.log !== logKey(fresh.log, rec.tick)) return false;
-      const b = structuredClone(rec.b);
+      shareMap(rec.b, fresh);
+      const b = copyState(rec.b);
       b.rng = mulberry32(0); b.rng.set(rec.rng); b.log = fresh.log;
       s.b = b; s.saved = Math.floor(rec.tick / SAVE);
       s.snaps = [{ tick: rec.tick, b: rec.b, rng: rec.rng }]; s.snapsOf = b;
@@ -81,40 +95,46 @@ export function createSession(now = () => Date.now(), store = null) {
     /** Saves the state in the browser once per minute of match time. */
     save() {
       const b = s.b;
-      if (!store || !b || s.real || s.replaying || b.over || Math.floor(b.tick / SAVE) <= s.saved) return;
-      s.saved = Math.floor(b.tick / SAVE);
+      if (!store || !b || s.real || s.replaying || b.over || Math.floor(sitNow(b) / SAVE) <= s.saved) return;
+      s.saved = Math.floor(sitNow(b) / SAVE);
       // the copy is made now: the store writes later, when the match has moved on
-      store.put({ seed: s.seed, tick: b.tick, b: structuredClone({ ...b, log: null, rng: null }), rng: b.rng.get(), log: logKey(b.log, b.tick) })?.catch(() => {});
+      store.put({ seed: s.seed, tick: sitNow(b), b: copyState(b), rng: b.rng.get(), log: logKey(b.log, sitNow(b)) })?.catch(() => {});
     },
     /** Plays an ended match again from the start (only watching, only in this browser). */
     startReplay() {
       if (s.ph !== "over" || !s.seed || !s.b) return false;
       const log = s.b.log.map((e) => ({ ...e }));
-      s.b = createRt(s.seed, { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt });
-      s.b.log = log;
+      s.b = shareMap(createRt(s.seed, { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }), s.b);
+      s.b.log = log; s.late = null;
       s.replaying = true;
       s.replayAt = now() + 800;
       return true;
     },
     /** Shows another state of this match on the field and plays it to `seek` ticks (the key moment after the briefing); null: back. */
     film(b) {
-      if (b) { s.real ??= s.b; s.b = b; s.playhead = b.tick; }
+      if (b) { s.real ??= s.b; s.b = b; s.playhead = sitNow(b); }
       else if (s.real) { s.b = s.real; s.real = null; }
     },
     seek(tick) { s.playhead = tick; },
-    /** Takes an `act` message: one more logged action. If its tick was already played here, the match is rebuilt from the full log. */
+    /** Takes an `act` message: one more logged action. If its tick was already played here, the match is rebuilt from the full log: once for all late orders, with the next picture (catchUp). */
     push(entry) {
       const b = s.b;
       if (!b) return;
       b.log.push({ ...entry });
-      if (entry.tick < b.tick) { s.lag = Math.min(LAG_MAX, s.lag + b.tick - entry.tick); s.lagAt = now(); s.rebuild(entry.tick); }
+      const at = sitNow(b);
+      if (entry.tick >= at) return;
+      const from = Math.min(s.late ?? at, entry.tick);
+      s.lag = Math.min(LAG_MAX, s.lag + (s.late ?? at) - from); s.lagAt = now(); // several late orders at once: only the latest of them counts, not their sum
+      s.late = from;
     },
+    /** Works in the orders that came too late, all of them with one rebuild. */
+    catchUp() { if (s.late === null || s.real || !s.b) return; const from = s.late; s.late = null; s.rebuild(from); },
     rebuild(from = 0) {
-      const old = s.b, log = s.b.log, tick = s.b.tick, snaps = s.snaps && s.snapsOf === s.b ? s.snaps : [];
+      const old = s.b, log = s.b.log, tick = sitNow(s.b), snaps = s.snaps && s.snapsOf === s.b ? s.snaps : [];
       let at = null;
       for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].tick <= from) { at = snaps[i]; break; }
       const keep = at ? snaps.slice(0, snaps.indexOf(at) + 1) : [];
-      if (at) { s.b = structuredClone(at.b); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = createRt(s.seed, { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }); }
+      if (at) { s.b = shareMap(copyState(at.b), old); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = shareMap(createRt(s.seed, { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }), old); }
       s.b.log = log;
       s.snaps = keep; s.snapsOf = s.b;
       s.resyncs++;
@@ -125,12 +145,12 @@ export function createSession(now = () => Date.now(), store = null) {
     play(b, to, ev) {
       if (s.recOf !== b) { if (b.tick === 0 && !s.real && !s.replaying) { s.rec = { losses: [], copies: [] }; s.recOf = b; } else { rtAdvance(b, to, ev); return; } }
       const rec = s.rec;
-      while (b.tick < to && !b.over) {
+      while (sitNow(b) < to && !b.over) {
         const part = [];
-        rtAdvance(b, Math.min(to, b.tick + REC_STEP), part);
-        for (const e of part) { ev.push(e); if (e.k === "death" && !e.u.abandoned) rec.losses.push({ tick: b.tick, t: e.u.t, w: e.u.w, x: e.u.x, y: e.u.y, team: e.u.team }); }
+        rtAdvance(b, Math.min(to, sitNow(b) + REC_STEP), part);
+        for (const e of part) { ev.push(e); if (e.k === "death" && !e.u.abandoned) rec.losses.push({ tick: sitNow(b), t: e.u.t, w: e.u.w, x: e.u.x, y: e.u.y, team: e.u.team }); }
         const last = rec.copies[rec.copies.length - 1];
-        if (b.tick >= HSNAP && (!last || b.tick - last.tick >= HSNAP)) rec.copies.push({ tick: b.tick, b: structuredClone({ ...b, log: null, rng: null }), rng: b.rng.get() });
+        if (sitNow(b) >= HSNAP && (!last || sitNow(b) - last.tick >= HSNAP)) rec.copies.push({ tick: sitNow(b), b: copyState(b), rng: b.rng.get() });
       }
     },
     /** The notes of the running match, when they cover it from tick 0 (else null: the key moment then rebuilds everything). */
@@ -141,10 +161,10 @@ export function createSession(now = () => Date.now(), store = null) {
       if (!b || s.real || s.replaying) return;
       if (s.snapsOf !== b) { s.snaps = []; s.snapsOf = b; }
       const last = s.snaps[s.snaps.length - 1];
-      if (last && b.tick - last.tick < SNAP) return;
-      if (b.tick < SNAP) return;
-      const copy = structuredClone({ ...b, log: null, rng: null });
-      s.snaps.push({ tick: b.tick, b: copy, rng: b.rng.get() });
+      if (last && sitNow(b) - last.tick < SNAP) return;
+      if (sitNow(b) < SNAP) return;
+      const copy = copyState(b);
+      s.snaps.push({ tick: sitNow(b), b: copy, rng: b.rng.get() });
       if (s.snaps.length > KEEP) s.snaps.shift();
     },
     /** The tick the match should be at now (negative during the countdown). */
@@ -156,15 +176,16 @@ export function createSession(now = () => Date.now(), store = null) {
     countdown() { if (s.replaying) return null; const c = (s.startAt - (now() + s.off)) / 1000; return s.b && c > 0 ? c : null; },
     /** Runs the match to the target tick; returns the events of the steps (spawns, shots, deaths, win). */
     advance(ev = []) {
+      s.catchUp();
       const b = s.b;
       // a browser that is a few ticks behind when the server says the match is over plays on to the end, so it sees the same final state
-      const toEnd = s.ph === "over" && !s.replaying && !!b && b.tick > 0 && b.tick < s.endTick && s.endTick - b.tick <= 120;
+      const toEnd = s.ph === "over" && !s.replaying && !!b && b.tick > 0 && sitNow(b) < s.endTick && s.endTick - sitNow(b) <= 120;
       if (s.loading) return ev;
       if (!b || (s.ph !== "play" && !s.replaying && !toEnd && !s.real)) return ev;
       if (toEnd) { s.play(b, s.endTick + 1, ev); return ev; }
       if (s.real) { rtAdvance(b, s.playhead, ev); return ev; }
       if (s.lag && now() - s.lagAt > LAG_EASE) { s.lag--; s.lagAt = now(); }
-      s.play(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
+      s.play(b, Math.min(s.target(), sitNow(b) + MAX_STEPS), ev);
       s.snap();
       s.save();
       return ev;

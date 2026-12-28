@@ -192,6 +192,8 @@
 #scorebox .sc-hbar i{display:block;flex:1 1 0;min-width:0;transition:flex-grow .4s}
 #scorebox .sc-hbar i.me{background:var(--tx-own,#5aa9ff)}
 #scorebox .sc-hbar i.foe{background:var(--tx-foe,#ff6f66)}
+#scorebox .sc-hbar i.none{background:#8b8e93;color:#131416;font-style:normal;font-weight:700;text-align:center;overflow:hidden;font-variant-numeric:tabular-nums}
+#scorebox .sc-hbar i[hidden]{display:none}
 #scorebox .sc-houses[data-none="1"] .sc-hbar i{opacity:.3}
 #scorebox#scorebox #scTick{height:11px;margin:0}
 #scorebox#scorebox #scTickT{font-family:inherit;font-size:9.5px;line-height:11px;letter-spacing:.14em}
@@ -297,6 +299,35 @@ body.laycl #dropGot{top:144px}
 .ss-q{display:flex;gap:2px;margin-left:4px}.ss-u{position:relative;display:block;width:32px;height:30px;overflow:hidden;pointer-events:auto}.ss-u .hb-art{position:absolute;inset:0;background-size:cover;background-position:center}.ss-u b{position:absolute;right:0;bottom:0;padding:0 3px;font-size:12px;line-height:14px;background:rgba(19,20,22,.86);color:#fff}
 @media (prefers-reduced-motion:reduce){#sitpick,#sitnote,.sk{transition:opacity .2s;transform:translate(-50%,0)}.sk{transform:none}#sitpick.sk-in .sk[data-i]{animation:none}}
 
+/* the new "Classic" (Bene 28.12.2026): the cards stand in the middle of the screen and call for a choice; calm once one is chosen */
+#sitpick.sk-mid{z-index:32} /* over the strategy field and the small map, which reach there in a narrow window */
+#sitpick.sk-mid .sk{width:clamp(150px,21vw,262px)}@media (max-width:560px){#sitpick.sk-mid .sk{width:calc((100vw - 72px)/3)}}
+#sitpick.sk-mid::before{content:'';position:absolute;inset:-90px -110px -70px;z-index:-1;background:radial-gradient(closest-side,rgba(8,9,11,.72),rgba(8,9,11,.5) 60%,rgba(8,9,11,0))}
+.sk-h{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px;font-size:24px;line-height:32px;font-weight:700;color:#ffd98a;text-shadow:0 1px 4px #000}
+.sk-h b{min-width:44px;padding:0 8px;box-sizing:border-box;text-align:center;color:#131416;background:#ffd98a;text-shadow:none;font-variant-numeric:tabular-nums}
+.sk-mid .sk-t{height:6px}.sk-call .sk-t u{background:#ffd98a}
+.sk-call .sk-row:not(.sk-done) .sk{border-color:#ffd98a;outline:2px solid #ffd98a;box-shadow:0 0 22px rgba(255,205,110,.55)}
+.sk-call .sk-row:not(.sk-done) .sk:hover{border-color:#fff;outline-color:#fff}
+#sitpick.sk-call.sk-in .sk-h{animation:sk-call 1s ease-in-out infinite}
+#sitpick.sk-call.sk-hurry .sk-h{color:#ff8f82;animation-duration:.5s}.sk-hurry .sk-h b,.sk-hurry .sk-t u{background:#ff7a6e!important}
+.sk-hurry .sk-row:not(.sk-done) .sk{border-color:#ff7a6e;outline-color:#ff7a6e;box-shadow:0 0 26px rgba(255,100,85,.65)}
+@keyframes sk-call{50%{transform:scale(1.07)}}
+/* the match stands still: the whole screen steps back behind the cards; then both cards with the names of the players */
+#sitveil{position:fixed;inset:0;z-index:36;background:rgba(6,7,9,.58);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
+#sitveil.on{opacity:1;visibility:visible;transition:opacity .2s ease}
+#sitpick.sk-still::before{content:none}
+#sitpick.sk-mid.sk-still{z-index:37}body:has(#sitpick.sk-still .sk[data-i]:hover) #unitbox{z-index:37!important} /* the info window comes forward for the card under the mouse */
+.sk-h b[hidden]{display:none}.sk-h{white-space:nowrap}
+.sk-mid .sk-two{align-items:center;justify-content:center;gap:26px}.sk-p{display:flex;flex-direction:column;align-items:center;gap:8px}
+#sitpick.sk-mid .sk-p .sk{width:clamp(170px,27vw,330px)}
+.sk-p strong{max-width:clamp(170px,27vw,330px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px;line-height:26px;text-shadow:0 1px 4px #000}.sk-p-me strong{color:#6fb0ff}.sk-p-foe strong{color:#ff7a6e}
+.sk-p p{width:clamp(170px,27vw,330px);min-height:54px;margin:0;box-sizing:border-box;text-align:center;font-size:15px;line-height:18px;text-shadow:0 1px 3px #000}
+.sk-vs{font-style:normal;font-size:30px;font-weight:700;color:#ffd98a;text-shadow:0 1px 4px #000}
+#sitpick.sk-in .sk-p .sk{animation:sk-turn .55s ease backwards}#sitpick.sk-in .sk-p-foe .sk{animation-delay:.35s}
+@keyframes sk-turn{from{transform:scaleX(0)}}
+@media (max-width:560px){.sk-h{font-size:17px}.sk-mid .sk-two{gap:8px}.sk-vs{font-size:18px}#sitpick.sk-mid .sk-p .sk,.sk-p p,.sk-p strong{width:40vw}}
+@media (prefers-reduced-motion:reduce){#sitpick.sk-call.sk-in .sk-h,#sitpick.sk-in .sk-p .sk{animation:none}}
+
 /* the played situation cards at the sides of the screen (situation-ui.js running): own ones left, the enemy's right */
 .sitdock{position:fixed;top:150px;z-index:12;display:flex;flex-direction:column;gap:8px;pointer-events:none;font:13px/16px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4}
 .sd-me{left:12px}.sd-foe{right:12px}
@@ -357,7 +388,7 @@ body:has(#scorebox #dropCard:not([hidden])) .sitdock.sd-foe{top:204px} /* below 
 #scorebox#scorebox.sc-alt .sc-cup>svg{visibility:hidden}
 #scorebox#scorebox.sc-alt .sc-houses{gap:8px}
 #scorebox#scorebox.sc-alt .sc-houses>b{min-width:30px;font-size:13px;line-height:9px}
-#scorebox#scorebox.sc-alt .sc-hbar{height:7px;margin:1px 0}
+#scorebox#scorebox.sc-alt .sc-hbar{height:11px;margin:0;font-size:10px;line-height:11px}
 #scorebox#scorebox.sc-alt .sc-clock{position:static;min-height:0;margin-top:-3px;padding:0 38px}
 html:root body #scorebox#scorebox.sc-alt #scTick{height:3px;border:0!important;background:rgba(255,255,255,.14)!important}
 html:root body #scorebox#scorebox.sc-alt #scTick #scTickFill{background:#fff!important}

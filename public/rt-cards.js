@@ -14,7 +14,10 @@ export const WIKI_CARDS = [...UNIT_CARDS, ...DRAFT_CARDS];
 export const TIER = { apc: 3, shm: 3, hal: 3, bos: 2, nar: 2, erp: 1, smu: 1, uzi: 1, ak: 1, flame: 1, gl: 1, snp: 2, snk: 2, rsn: 2, fco: 2, gue: 1, grb: 1, mol: 1, gur: 2, rkt: 2, tgr: 2, hmr: 2, eli: 2, sic: 2, rpg: 1, vol: 4, tec: 2, jav: 2, btr: 3, pkr: 3, plz: 3, bab: 3, dar: 4, bik: 1, rek: 1, med: 2, rad: 1, spw: 2, mini: 3, dhe: 3, kol: 3, zar: 3, dro: 3, vos: 3, mas: 4, lob: 4, bmb: 4 };
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
 export const TIER_PLACES = [0, 1, 3, 5, 7];
-export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
+/** Other tiers in the new "Classic" (Bene 28.12.2026): the Ochotnik comes first, the Scorcher with Tier II. `alt`: b.alt or the `spot` of a research. */
+export const TIER_ALT = { snk: 1, flame: 2 };
+export const tierIn = (key, alt) => (alt ? TIER_ALT[key] : undefined) ?? TIER[key];
+export const placesOf = (key, alt) => TIER_PLACES[tierIn(key, alt) ?? 1];
 /** Every unit card belongs to exactly one faction and only that faction can order it (and only it sees it): card -> faction id (factions.js). [Ben 17.12.2026: Westliche Armee = aegis / Terra Firma, Rebellen = freedom, Kartell = cartel, Geheimdienst = aurora]
  *  Sniper: Terra Firma has the `snp` (more range), Krasny Vektor the `snk` Ochotnik (more damage). */
 export const UNIT_FACTION = {
@@ -44,9 +47,9 @@ const SOLDIER_PRICE = { sic: 200_000, fco: 250_000, bos: 350_000, erp: 50_000, s
 /** The Cartel's Tier III vehicles and artillery emplacements are only open with the research 'Narco-Junta' (Bene 19.12.2026); Pax Mafiosa is the other fork top and gives +5 order places instead. */
 export const JUNTA_GATE = new Set(['apc', 'shm', 'hal', 'mor']);
 export const needsJunta = (key, faction, res) => faction === 'cartel' && JUNTA_GATE.has(key) && !res?.junta;
-/** New "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are opened one after the other for money, each from a commander level on (type-levels.js tierBuy). res.tr = the highest open tier; it stands in the research of each player, next to `spot`. */
+/** New "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are opened one after the other for money (type-levels.js tierBuy). res.tr = the highest open tier; it stands in the research of each player, next to `spot`. */
 export const tierOf = (res) => (res?.spot ? res.tr ?? 1 : 4);
-export const tierShut = (key, res) => !JUNTA_GATE.has(key) && (TIER[key] ?? 1) > tierOf(res); // La Familia's Tier III hangs on the research 'Narco-Junta' alone, no point is needed (Bene 27.12.2026)
+export const tierShut = (key, res) => !JUNTA_GATE.has(key) && (tierIn(key, res?.spot) ?? 1) > tierOf(res); // La Familia's Tier III hangs on the research 'Narco-Junta' alone, no point is needed (Bene 27.12.2026)
 /** The highest tier a faction opens with points: no point can go into a tier without units (La Familia II, the Rebels III). */
 export const tierTop = (faction) => Math.max(1, ...UNIT_CARDS.filter((k) => !JUNTA_GATE.has(k) && (!faction || cardIn(k, faction))).map((k) => TIER[k] ?? 1));
 export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun', 'tex'];
@@ -103,7 +106,7 @@ export const buildDiscount = (key, res) => Math.round((1 - factCut(key, res)) * 
 /** New "Classic": the part of the card price a unit costs (squad.js). */
 export const SPOT = 0.2;
 /** New "Classic": units with a price of their own instead of a fifth of the card price (Bene 27.12.2026). */
-export const ALT_UNIT = { uzi: 10_000, smu: 15_000, kol: 120_000, dro: 150_000, dar: 250_000, gue: 15_000, gur: 25_000, rsn: 20_000, grb: 5_000, dhe: 75_000 };
+export const ALT_UNIT = { uzi: 10_000, smu: 15_000, kol: 120_000, dro: 150_000, dar: 250_000, gue: 15_000, gur: 25_000, rsn: 20_000, grb: 5_000, dhe: 75_000, rek: 15_000, snk: 35_000, flame: 40_000, tgr: 80_000 }; // the last four: 28.12.2026
 /** The price of a unit card before every discount: the card price, in a match with `res.spot` its part or the own price above (the bazaar lowers both). */
 export const spotBase = (key, res) => (res?.spot ? (ALT_UNIT[key] !== undefined ? ALT_UNIT[key] / SPOT : cardPrice(key)) * res.spot : cardPrice(key));
 /** `res.spot`: the part of every price a match without a standing order asks for (squad.js); it stands in the research of each player, like fd and ad. */

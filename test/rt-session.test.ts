@@ -71,6 +71,7 @@ describe("client session", () => {
     s.advance()
     const tick = s.b!.tick
     s.push({ tick: 100, team: 0, a: { type: "queue", key: "ak", d: 1 } } as any)
+    s.catchUp() // advance() does this before the next picture
     expect(s.resyncs).toBe(1)
     expect(s.b!.tick).toBe(tick)
     expect(s.b!.queue[0].ak).toBe(1)
@@ -88,6 +89,7 @@ describe("client session", () => {
     const ref = createRt(7)
     ref.log = [...log, late] as any
     s.push(late as any)
+    s.advance()
     expect(s.b!.tick).toBeGreaterThan(3000)
     rtAdvance(ref, s.b!.tick)
     const pick = (b: any) => JSON.stringify([b.tick, b.money, b.units.map((u: any) => [u.id, u.x, u.y, u.hp, u.dead]), b.rng])

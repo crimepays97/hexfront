@@ -74,7 +74,7 @@ export function showAlerts(list, { lang, go }) {
 export function placeAlerts(on) {
   if (!box?.children.length) return;
   if (!on) { box.replaceChildren(); return; }
-  const low = ['scorebox', 'dropCard', 'sitpick'].map((id) => document.getElementById(id)).filter((e) => e && !e.hidden).map((e) => e.getBoundingClientRect().bottom);
+  const low = ['scorebox', 'dropCard', ...(document.querySelector('#sitpick.sk-mid') ? [] : ['sitpick']) /* in the middle of the screen they are not in the way */].map((id) => document.getElementById(id)).filter((e) => e && !e.hidden).map((e) => e.getBoundingClientRect().bottom);
   const top = Math.round(Math.max(0, ...low) + 10) + 'px';
   if (box.style.top !== top) box.style.top = top;
 }

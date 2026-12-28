@@ -106,12 +106,13 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   const tile = sandTile(), ground = detailize(new THREE.MeshLambertMaterial({ map: tile, vertexColors: true }), 0.45, 2.0, 55, 14, 0.5), tickGround = hqGround(ground), outer = detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.45, 2.0, 55, 14, 0.5), tickOuter = hqGround(outer), wMat = waterMaterial();
   const line = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), gridM = line(0x3a2a16, 0.2), edgeM = line(0xfff3d0, 0.75);
   const fog = new THREE.Fog(DESERT.fog, 60, 400), bg = new THREE.Color(DESERT.fog); let sky = null, ctx = null, old = null, hq = false, look = '';
-  const solids = new Map(), deco = new Map(), moving = []; let town = null, townOf = null, cells = [], grid = null, rim = null, showGrid = true, ghost = null, ghostKey = '', plate = null, frames = [], hidden = -1;
+  const solids = new Map(), deco = new Map(), moving = []; let town = null, townOf = null, cells = [], grid = null, rim = null, showGrid = true, joints = null, ghost = null, ghostKey = '', plate = null, frames = [], hidden = -1;
   const empty = (g, free) => { for (const o of [...g.children]) { g.remove(o); if (free) o.traverse((q) => q.geometry?.dispose()); } };
+  const freeJoints = () => { joints?.traverse((q) => q.geometry?.dispose()); joints = null; }; // the other roads are kept and shared by all maps (map-models.js)
   const place = (o, i) => { o.position.copy(f2w(i.x, i.y)); o.rotation.y = (-i.r * Math.PI) / 180; };
 
   function land() {
-    const map = getMap(), origin = f2w(0, 0), s = landShape(map); empty(G.land, true); empty(G.deck, true); empty(G.road);
+    const map = getMap(), origin = f2w(0, 0), s = landShape(map); empty(G.land, true); empty(G.deck, true); empty(G.road); freeJoints();
     const add = (geo, m, y = 0) => { const o = new THREE.Mesh(geo, m); o.position.copy(origin); o.position.y = y; o.receiveShadow = true; G.land.add(o); return o; };
     if (!bare) add(s.land, ground); if (s.water) { const w = add(s.water, wMat); w.renderOrder = 2; }
     const W = map.w * WS, H = map.h * WS, F = 700; // the desert goes on round the map
@@ -128,7 +129,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     for (const t of tracks) { const key = Math.floor(t.c / 10) + ',' + Math.floor(t.r / 10); if (!trackKits.has(key)) trackKits.set(key, makeWorldKit(S)); dirtCell(trackKits.get(key), t); }
     for (const k of trackKits.values()) { const o = new THREE.Mesh(k.done(), materials().one); o.position.copy(origin); G.road.add(o); }
     for (const q of roadRuns(map, new Set(tracks.map((t) => keyOf(t.c, t.r))))) { const o = roadMesh(q.kind, q.len, q.v ? 0.42 : 0.3, q.n); o.position.copy(f2w(q.x, q.y)); if (q.v) o.rotation.y = -Math.PI / 2; G.road.add(o); }
-    const j = roadExtras(map); if (j.rects.length || j.stones.length) { const o = roadJoints(j.rects, j.stones); o.position.copy(origin); G.road.add(o); }
+    const j = roadExtras(map); if (j.rects.length || j.stones.length) { const o = joints = roadJoints(j.rects, j.stones); o.position.copy(origin); G.road.add(o); }
     if (hq) hqBases(G.road, true);
   }
   function items() {
@@ -161,12 +162,13 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   const M4 = new THREE.Matrix4(), T = new THREE.Vector3(), R4 = new THREE.Quaternion(), Z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   function matrix(d, n, flat) { const [i, item] = d.list[n], k = item === hidden ? 0 : 1; T.copy(f2w(i.x, i.y)); R4.setFromAxisAngle(UP, (-i.r * Math.PI) / 180); Z.set(k, k * flat, k); d.m.setMatrixAt(n, M4.compose(T, R4, Z)); d.m.instanceMatrix.needsUpdate = true; }
 
+  const lowOf = (city) => city.filter((c) => c.low && !c.water && c.item !== undefined);
   /** While a fight runs the houses belong to the town picture of the game (city3d.js): flags, fire, collapse. */
   function fight(st) {
     if (st.city && townOf !== st.city) {
       peace(); townOf = st.city; const by = new Map(); for (const set of solids.values()) for (const e of set) by.set(e.n, e);
       if (st.city.some((c) => !c.stall)) { town = buildCity(st.city, { made: (c) => { const e = by.get(c.item); e.lent = true; return e.o; } }); ctx.ZG.add(town.root); }
-      cells = st.city.filter((c) => c.low && !c.water && c.item !== undefined);
+      cells = lowOf(st.city);
     }
     const flat = st.dc ?? {}, deco0 = st.city?.deco ?? [], gone = new Set(), name = (item, part) => (part === undefined ? item : item + ':' + part); for (const id in flat) gone.add(name(deco0[id]?.item, deco0[id]?.part)); for (const c of cells) if (c.dead) gone.add(c.item); for (const c of cells) if (!c.dead) gone.delete(c.item); // a market falls with its last stall
     if (gone.size !== flatN) { flatN = gone.size; for (const d of deco.values()) d.list.forEach((q, n) => matrix(d, n, gone.has(name(q[1], q[2])) ? SOFT_CRUSH : 1)); }
@@ -258,12 +260,18 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     match(st, now) {
       const k = [current.own, current.enemy].join(); if (k !== look) { look = k; if (solids.size) { forgetSites(); dirty.add('items'); } }
       const h = hqReady(); if (h !== hq) { hq = h; for (const e of moving) hqBases(e.o, hq); hqBases(G.road, hq); }
-      if (townOf && townOf !== st.city) peace();
+      if (townOf && townOf !== st.city) { // a copy of the same match (a late order, a reload, the key moment): the houses stay and only take their new values
+        if (town && townOf.$map === st.city?.$map && townOf.length === st.city.length) { town.rebind(st.city); townOf = st.city; cells = lowOf(st.city); flatN = -1; } else peace();
+      }
       if (dirty.has('land')) land(); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
       fight(st);
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
     },
-    dispose() { empty(G.land, true); empty(G.deck, true); for (const d of deco.values()) d.m.dispose(); if (sky) { sky.geometry.dispose(); sky.material.map?.dispose(); sky.material.dispose(); } tile.dispose(); },
+    dispose() { // everything that is this map's own; shapes and roads kept in map-models.js stay
+      empty(G.land, true); empty(G.deck, true); freeJoints();
+      for (const set of solids.values()) for (const e of set) e.o.traverse((q) => q.geometry?.dispose()); solids.clear(); empty(G.solid); moving.length = 0;
+      for (const m of [ground, outer, wMat, gridM, edgeM, plateM, ...coats.values()]) m.dispose(); if (veil) { veil.geometry.dispose(); veil.material.map.dispose(); veil.material.dispose(); }
+      for (const d of deco.values()) d.m.dispose(); if (sky) { sky.geometry.dispose(); sky.material.map?.dispose(); sky.material.dispose(); } tile.dispose(); },
   };
   return api;
 }

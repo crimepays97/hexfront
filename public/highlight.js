@@ -4,6 +4,8 @@
 // (sim-view.js); fire, impacts and losses are drawn on a canvas over it. game.js lets the field follow `playhead`.
 import { FH, FW } from './field-view.js';
 import { createRt, rtAdvance, RT, SCORE } from './rt.js';
+import { copyState } from './rt-session.js';
+import { sitNow } from './situation.js';
 import { mulberry32 } from './sim.js';
 import { cardName, cardPrice } from './rt-cards.js';
 import { CSS } from './tally.js';
@@ -23,16 +25,16 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
 async function rebuild(seed, log, tick, on, factions, copies) {
   let b = null;
   const c = copies && [...copies].reverse().find((k) => k.tick <= tick); // the match was noted while it ran: start from the last copy before the moment
-  if (c) { b = structuredClone(c.b); b.rng = mulberry32(0); b.rng.set(c.rng); } else b = createRt(seed, factions); // factions = { factions, tactics }
+  if (c) { b = copyState(c.b); b.rng = mulberry32(0); b.rng.set(c.rng); } else b = createRt(seed, factions); // factions = { factions, tactics }
   b.log = log.map((e) => ({ ...e }));
   let ev = [], t0 = performance.now();
-  while (b.tick < tick && !b.over) {
-    rtAdvance(b, Math.min(tick, b.tick + STEP), ev);
-    if (on && (b.tick % 30 < STEP || b.tick >= tick)) { on(ev, b.tick); ev = []; } // the events are stamped to half a second
+  while (sitNow(b) < tick && !b.over) {
+    rtAdvance(b, Math.min(tick, sitNow(b) + STEP), ev);
+    if (on && (sitNow(b) % 30 < STEP || sitNow(b) >= tick)) { on(ev, sitNow(b)); ev = []; } // the events are stamped to half a second
     else if (!on) ev = [];
     if (performance.now() - t0 > SLICE) { await pause(); t0 = performance.now(); }
   }
-  if (on && ev.length) on(ev, b.tick);
+  if (on && ev.length) on(ev, sitNow(b));
   return b;
 }
 
@@ -62,7 +64,7 @@ export async function prepareHighlight(seed, log, end, factions, rec) {
 export function runHighlight(o) {
   const t = TXT[o.lang] || TXT.en;
   const money = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString(o.lang, { maximumFractionDigits: 2 })} ${o.lang === 'de' ? 'Mio $' : 'M $'}` : `${Math.round(v / 1000)} K $`);
-  const clockOf = (tick) => `${String(Math.floor(tick / 3600)).padStart(2, '0')}:${String(Math.floor(tick / 60) % 60).padStart(2, '0')}`;
+  const clockOf = (at, tick = at - (hl?.wide?.held ?? 0)) => /* without the time the match stood still */ `${String(Math.floor(tick / 3600)).padStart(2, '0')}:${String(Math.floor(tick / 60) % 60).padStart(2, '0')}`;
   const name = (key) => cardName(key, o.lang).replace(/­/g, '');
 
   const style = document.createElement('style');

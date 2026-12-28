@@ -1,7 +1,7 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { SPW } from './spawn-truck.js';
-import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
+import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
 import { HELIS } from './heli-sway.js';
 import { statIcon, statTag } from './stat-icons.js';
 import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
@@ -33,6 +33,7 @@ export function cardStats(key, research = {}, faction, level = 1) { // level: of
   if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
+  if (research.spot && HP_ALT[key]) s.hp = HP_ALT[key];
   const fl = FORT_KINDS.has(key) ? level : undefined; // the level of the emplacements
   const soldier = !!WEAPONS[key], d = statsFor({ research: [research], fac: [facMods(faction)] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
   // only what a research or the faction changed is taken over, everything else stays the card's own number
@@ -131,7 +132,7 @@ const DESC = {
     rsn: 'Der Heckenschütze von Nunca Voltar: schießt alle 2 s für 50 Schaden statt alle 5,5 s für 150, also viel öfter, aber mit etwas weniger Reichweite.',
     pkr: 'Selbstgebaute Panzerkarre von Nunca Voltar: 150.000 billiger als der BTR-97, ähnlich bewaffnet, aber auch Schrott aus Wracks kostet sie.',
     plz: 'Selbstgebauter Planierpanzer von Nunca Voltar: 150.000 billiger als der Zar, derselbe Schaden pro Sekunde, aber auch Schrott aus Wracks kostet er.',
-    snk: 'Der Scharfschütze von Krasny Vektor: etwas mehr Schaden als sein westliches Gegenstück, dafür etwas weniger Reichweite.',
+    snk: 'Der Scharfschütze von Krasny Vektor: trifft auf große Distanz, mit etwas weniger Reichweite als sein westliches Gegenstück.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
     zar: 'Der Kampfpanzer von Krasny Vektor: härterer Schuss, langsameres Laden, mehr Durst.',
@@ -146,8 +147,8 @@ const DESC = {
     mor: 'Größte Reichweite im Spiel, Flächenschaden; trifft nichts in der Nähe.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
-    bag: 'Ein Block auf dem 100er-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +200 Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Eigene Einheiten steigen darüber.',
-    hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat geht dahinter in Deckung: +200 Reichweite, 180° Schussfeld. Feuer von vorn trifft erst die Bastion.',
+    bag: 'Ein Block auf dem 100er-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +200 Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Ohne Soldat dahinter zielt kein Gegner darauf, außer der Block versperrt ihm den Weg. Eigene Einheiten steigen darüber.',
+    hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat geht dahinter in Deckung: +200 Reichweite, 180° Schussfeld. Feuer von vorn trifft erst die Bastion. Ohne Soldat dahinter zielt kein Gegner darauf, außer sie versperrt ihm den Weg.',
     wire: 'Hält Infanterie auf: sie muss außen herumlaufen. Panzer überfahren und zerstören sie. Nie Ziel von Beschuss. Mit R drehen, 100 Abstand zur nächsten.',
     camp: 'Schießt nicht. Eigene Einheiten in Reichweite sammeln sich hier, stellen sich nach Typ auf und halten die Stellung.',
   },
@@ -193,7 +194,7 @@ const DESC = {
     rsn: "Nunca Voltar's marksman: a shot every 2 s for 50 damage instead of every 5.5 s for 150, so far more often, but with a little less range.",
     pkr: "Nunca Voltar's home-built armoured jalopy: 150,000 cheaper than the BTR-97 and armed alike, but it also costs scrap from wrecks.",
     plz: "Nunca Voltar's home-built dozer tank: 150,000 cheaper than the Zar with the same damage per second, but it also costs scrap from wrecks.",
-    snk: "Krasny Vektor's sniper: a little more damage than its western counterpart, a little less range.",
+    snk: "Krasny Vektor's sniper: hits at long range, with a little less reach than its western counterpart.",
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
     zar: "Krasny Vektor's battle tank: a harder shot, a slower load, a bigger thirst.",
@@ -208,8 +209,8 @@ const DESC = {
     mor: 'Longest range in the game, area damage; cannot hit anything close by.',
     mg: 'Holds a line: rapid fire from a fixed position.',
     pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
-    bag: 'One block on the grid of 100; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +200 range, 180° field of fire. Fire from the front hits the block first. Own units climb over it.',
-    hes: 'Like sandbags, but twice as tough. One soldier takes cover behind it: +200 range, 180° field of fire. Fire from the front hits the bastion first.',
+    bag: 'One block on the grid of 100; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +200 range, 180° field of fire. Fire from the front hits the block first. With nobody behind it no enemy aims at it, unless it bars his way. Own units climb over it.',
+    hes: 'Like sandbags, but twice as tough. One soldier takes cover behind it: +200 range, 180° field of fire. Fire from the front hits the bastion first. With nobody behind it no enemy aims at it, unless it bars his way.',
     wire: 'Stops infantry: they must walk round it. Tanks drive over and flatten it. Never shot at. Turn with R, 100 clear of the next.',
     camp: 'Does not shoot. Own units in range gather here, form up by type and hold the position.',
   },

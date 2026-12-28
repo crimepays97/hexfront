@@ -1,8 +1,8 @@
 // @ts-nocheck
-// The tiers of the new "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are bought in order with money from a commander level on, points are for unit levels only (Bene 28.12.2026); La Familia's Tier III hangs on the research alone.
+// The tiers of the new "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are bought in order with money alone, points are for unit levels only (Bene 28.12.2026); La Familia's Tier III hangs on the research alone.
 import { describe, expect, it } from "vitest";
 import { createRt, deployCheck, rtApply, rtEntry, rtPreview, rtValid } from "../public/rt.js";
-import { TIER, UNIT_CARDS, cardIn, tierShut } from "../public/rt-cards.js";
+import { UNIT_CARDS, cardIn, tierIn, tierShut } from "../public/rt-cards.js";
 import { commander, tierInfo } from "../public/type-levels.js";
 import { XP } from "../public/xp.js";
 import { hotbar } from "../public/hotbar.js";
@@ -14,12 +14,12 @@ const bar = (b, f = "aegis") => hotbar({ faction: f, research: b.research[0], la
 
 describe("tiers of the new Classic", () => {
   it("starts with Tier I only, for every faction", () => {
-    for (const f of ["aegis", "krasny", "cartel", "freedom"]) { const b = make(f); for (const k of UNIT_CARDS) if (k !== "bos" && cardIn(k, f) && !["apc", "shm", "hal"].includes(k)) expect(deployCheck(b, 0, { [k]: 1 }), k).toBe(TIER[k] === 1 ? null : "tier"); }
+    for (const f of ["aegis", "krasny", "cartel", "freedom"]) { const b = make(f); for (const k of UNIT_CARDS) if (k !== "bos" && cardIn(k, f) && !["apc", "shm", "hal"].includes(k)) expect(deployCheck(b, 0, { [k]: 1 }), k).toBe(tierIn(k, true) === 1 ? null : "tier"); }
   });
-  it("opens II, III, IV in this order for money, from commander level 2, 3, 4: 150,000, 350,000, 700,000 $", () => {
-    const b = make(), m = b.money[0]; expect(up(b)).toBe("tierlv");
-    for (const [lv, open, shut] of [[2, "jav", "kol"], [3, "kol", "mas"], [4, "mas", null]]) { lift(b, lv); expect(up(b)).toBeNull(); expect(up(b)).toBe(lv < 4 ? "tierlv" : "bad"); expect(deployCheck(b, 0, { [open]: 1 })).toBeNull(); if (shut) expect(deployCheck(b, 0, { [shut]: 1 })).toBe("tier"); expect(commander(b, 0).points).toBe(lv - 1); }
-    expect(m - b.money[0]).toBe(1_200_000); lift(b, 8); expect(up(b)).toBe("bad"); expect(commander(b, 0).points).toBe(7);
+  it("opens II, III, IV in this order for money alone, on commander level 1: 150,000, 350,000, 700,000 $", () => {
+    const b = make(), m = b.money[0]; let paid = 0;
+    for (const [cost, open, shut] of [[150_000, "jav", "kol"], [350_000, "kol", "mas"], [700_000, "mas", null]]) { expect(deployCheck(b, 0, { [open]: 1 })).toBe("tier"); expect(up(b)).toBeNull(); paid += cost; expect(m - b.money[0]).toBe(paid); expect(deployCheck(b, 0, { [open]: 1 })).toBeNull(); if (shut) expect(deployCheck(b, 0, { [shut]: 1 })).toBe("tier"); }
+    expect(up(b)).toBe("bad"); expect(commander(b, 0)).toMatchObject({ lv: 1, points: 0 });
   });
   it("without the money nothing opens, the button shows the price alone", () => {
     const b = make(); lift(b, 2); b.money[0] = 149_999; expect(up(b)).toBe("money"); expect(tierInfo(b, 0).open).toBe(1); expect(commander(b, 0).points).toBe(1);
@@ -40,8 +40,8 @@ describe("tiers of the new Classic", () => {
     expect(tierInfo(rtPreview(b, 0, [{ type: "tierup" }]), 0).open).toBe(2); expect(tierInfo(b, 0).open).toBe(1);
     const c = createRt(3, { factions: ["aegis", "krasny"], probe: true }); expect(rtApply(c, 0, { type: "tierup" })).toBe("bad"); expect(tierShut("mas", c.research[0])).toBe(false);
   });
-  it("the bar shows locks, and the button only at the next tier once the commander level is there", () => {
-    const b = make(); expect(bar(b).split("hb-lock").length - 1).toBe(UNIT_CARDS.filter((k) => cardIn(k, "aegis") && TIER[k] > 1).length); expect(bar(b)).not.toContain("data-tierup");
-    lift(b, 2); expect(bar(b).split("data-tierup").length).toBe(2); expect(bar(b)).toContain("Tier II freischalten"); up(b); expect(bar(b)).not.toContain("data-tierup"); expect(bar(b)).toContain("Tier III ist noch gesperrt (ab Commander-Stufe 3)");
+  it("the bar shows locks, and the button at the next tier from the first second", () => {
+    const b = make(); expect(bar(b).split("hb-lock").length - 1).toBe(UNIT_CARDS.filter((k) => cardIn(k, "aegis") && tierIn(k, true) > 1).length);
+    expect(bar(b).split("data-tierup").length).toBe(2); expect(bar(b)).toContain("Tier II freischalten"); up(b); expect(bar(b).split("data-tierup").length).toBe(2); expect(bar(b)).toContain("Tier III freischalten"); expect(bar(b)).toContain("Tier IV ist noch gesperrt (freischalten für 700 K $)");
   });
 });
