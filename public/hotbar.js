@@ -42,12 +42,14 @@ export const healMark = '<i class="hb-heal" aria-hidden="true"><svg viewBox="0 0
 export const TOOL_UNITS = new Set(['grb']); // cards of utility units (no fighting job of their own): they wear a wrench at the top left (Bene 23.12.2026)
 export const toolMark = '<i class="hb-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="t-c"/><path d="M14.6 5a4.6 4.6 0 0 0-4.3 6.3l-5 5a1.7 1.7 0 0 0 2.4 2.4l5-5A4.6 4.6 0 0 0 19 8.2l-2.7 2.7-2.6-.6-.6-2.6L15.8 5a4.6 4.6 0 0 0-1.2 0z" class="t-w"/></svg></i>';
 export const BOLT = '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M9.500 1L3 9h4l-1.500 6L13 6.500H8.500z" fill="currentColor"/></svg>'; // the instant order of Classic (probe-army.js)
-/** "Classic Alternativ" (squad.js): the button that comes out over the menu as soon as a unit waits in the queue. ctx.squad = { m, c, s: price together, err: why they cannot appear, field, cap }. */
+/** The space bar as a key: it stands in the spawn button, so that the player sees the key does the same (Bene 28.12.2026). */
+const SPACE_KEY = '<svg class="sp-key" viewBox="0 0 46 20" width="30" height="13" aria-hidden="true"><rect x=".75" y=".75" width="44.5" height="18.5" rx="4"/><path d="M14 8v4.500h18V8"/></svg>';
+/** "Classic Alternativ" (squad.js): the button that comes out over the menu as soon as a unit waits in the queue. ctx.squad = { m, c, s: price together, err: why they cannot appear, field, cap }; ctx.space: the space bar spawns (no card of the player lies on it). */
 export function spawnButton(ctx) {
   const s = ctx.squad, n = Object.values(ctx.queue || {}).reduce((a, v) => a + v, 0);
   if (!s || !n) return '';
   const t = T[ctx.lang === 'de' ? 'de' : 'en'];
-  return `<b>${t.spawn}</b><span>${n}</span><span>${priceK(s.m, ctx.lang)} $</span>${s.c ? `<span>${uiIcon('chip', 13)}${s.c}</span>` : ''}${s.s ? `<span>${uiIcon('scrap', 13)}${s.s}</span>` : ''}`;
+  return `${ctx.space ? SPACE_KEY : ''}<b>${t.spawn}</b><span>${n}</span><span class="sp-cost"><span>${priceK(s.m, ctx.lang)} $</span>${s.c ? `<span>${uiIcon('chip', 13)}${s.c}</span>` : ''}${s.s ? `<span>${uiIcon('scrap', 13)}${s.s}</span>` : ''}</span>`;
 }
 const OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V6.500a5 5 0 0 1 9.700-1.700l-2.300.9A2.500 2.500 0 0 0 9.500 6.500V10h9v10.500h-13V10zM12 12.500a1.700 1.700 0 0 0-.9 3.150V18h1.800v-2.350A1.700 1.700 0 0 0 12 12.500z"/></svg>';
 const LOCK = '<i class="hb-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7.500a5 5 0 0 1 10 0V10h1.500v10.500h-13V10zM9.500 10h5V7.500a2.500 2.500 0 0 0-5 0z"/></svg></i>';

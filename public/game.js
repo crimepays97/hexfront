@@ -57,7 +57,7 @@ import{cardPrice,chipPrice,FORT_CARDS,fortCards,UNIT_CARDS,unitOpen,fortOpen,uni
 import{createSession}from'./rt-session.js';
 import{idbStore}from'./snap-store.js';
 import{botDue,botPeriod,botPlan,botReact}from'./rt-bot.js';
-import{spinner,spinnerDone}from'./loader.js';import{openOptions}from'./options-menu.js';import{mountHotkeys,paintKeys}from'./hotkeys.js';import{hotbar,hotbarClick,spawnButton,sceneUrl}from'./hotbar.js';
+import{spinner,spinnerDone}from'./loader.js';import{openOptions}from'./options-menu.js';import{keyTaken,mountHotkeys,paintKeys}from'./hotkeys.js';import{hotbar,hotbarClick,spawnButton,sceneUrl}from'./hotbar.js';
 import{fortbar,fortbarClick,tacbar,TAC_CARDS}from'./fortbar.js';
 import{update as tabUpdate}from'./tablet.js';
 import{FLAT_BELOW}from'./console.js';
@@ -923,7 +923,7 @@ const SPB=document.createElement('button');SPB.type='button';SPB.id='spawnbtn';S
 const AQ=document.createElement('label');AQ.id='autoqueue';AQ.innerHTML='<input type="checkbox"><span></span>';AQ.firstChild.onchange=e=>{au();AUTOQ=e.target.checked;e.target.blur();uiSnd('select')};
 /** The tick box sits at the right end of the menu's tab row; without that row (narrow window) it sits beside the spawn button. */
 function autoBox(){const home=$('bandtabs')||SPP;if(!B()?.alt||!live()){AQ.remove();return}if(AQ.parentNode!==home)home.append(AQ);const de=LANG==='de',t=de?'Bestellung speichern':'Save order';if(AQ.lastChild.textContent!==t){AQ.lastChild.textContent=t;AQ.title=de?'Nach dem Spawn wandert dieselbe Formation wieder in die Warteschlange':'After spawning, the same formation is queued again'}AQ.firstChild.checked=AUTOQ}
-function spawnBtn(){autoBox();const c=hctx(),h=live()?spawnButton(c):'';if(h){const r=$('bars').getBoundingClientRect();SPP.style.left=Math.round(r.left+r.width/2)+'px';SPP.style.top=Math.round(r.top)+'px'}SPB.hidden=!h;if(h&&SPB.dataset.h!==h){SPB.innerHTML=h;SPB.dataset.h=h}SPB.classList.toggle('off',!!c.squad?.err)}
+function spawnBtn(){autoBox();const c=hctx(),h=live()?spawnButton({...c,space:!keyTaken('Space')}):'';if(h){const r=$('bars').getBoundingClientRect();SPP.style.left=Math.round(r.left+r.width/2)+'px';SPP.style.top=Math.round(r.top)+'px'}SPB.hidden=!h;if(h&&SPB.dataset.h!==h){SPB.innerHTML=h;SPB.dataset.h=h}SPB.classList.toggle('off',!!c.squad?.err)}
 /** The line for the picture, flat on the ground, with a mark for every waiting unit. */
 function spawnLine(){const b=B();if(!b?.alt||!live())return null;const l=lineNow();return{x:lineX(),l,hot:SQD?SQD.k:LHOT,d:ME?-1:1,spots:squadSpots(sqBase(b),...l)}}
 /** The part of the queue that will come out at the base (the rest at the spawn truck). */

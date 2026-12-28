@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules without declarations
 import { ALT_CARDS, UNIT_CARDS, FORT_CARDS, UNIT_FACTION, cardPrice, cardName } from "../public/rt-cards.js";
 // @ts-ignore
-import { hotbar, hotbarClick } from "../public/hotbar.js";
+import { hotbar, hotbarClick, spawnButton } from "../public/hotbar.js";
 // @ts-ignore
 import { fortbar, fortbarClick, tacbar } from "../public/fortbar.js";
 // @ts-ignore
@@ -10,6 +10,13 @@ import { TEXT } from "../public/base.js";
 
 const ctx = (o: Record<string, unknown> = {}) => ({ L: TEXT.de, lang: "de", money: 10_000_000, queue: {}, live: true, tickIn: 8, tickSecs: 20, forts: 0, maxForts: 5, placing: null, ...o });
 const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), dataset: { card: key } });
+
+describe("spawn button", () => {
+  it("shows the space bar only while the space bar spawns", () => {
+    const c = { lang: "de", queue: { ak: 1 }, squad: { m: 12_000 } };
+    expect(spawnButton({ ...c, space: true })).toContain("sp-key"); expect(spawnButton({ ...c, space: false })).not.toContain("sp-key"); expect(spawnButton({ ...c, space: true, queue: {} })).toBe("");
+  });
+});
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {

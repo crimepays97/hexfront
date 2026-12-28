@@ -155,6 +155,9 @@ export function mountHotkeys(c) {
   }, true);
 }
 
+/** Has the player put a card or a menu on this key? Then the key does that and not what the game does with it. */
+export const keyTaken = (code) => !!ctx && Object.values(current()).includes(code);
+
 /** After the bars are drawn: the bound key stands on its card. */
 export function paintKeys() {
   if (!ctx) return;
