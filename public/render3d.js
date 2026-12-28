@@ -10,6 +10,7 @@ import { hqSet, hqReady, hqWanted } from './hq-tex.js';
 import { hqFxAttach, hqFxSet, hqFxFrame } from './hq-fx/index.js'; // picture effects of the high-quality mode (docs/packages/aaa-grafik.md)
 import { hqBases } from './hq-base.js';
 import * as THREE from 'three';
+import { trimFar, lookFrom } from './far-cost.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createSimView } from './sim-view.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -532,6 +533,11 @@ export function createRenderer(cv) {
   const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'hmr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad', 'spw']); // vehicles that get the far stage (crew away, running gear frozen)
   let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
   const TF_NEAR = 64; // CSS pixels: a Terra Firma soldier smaller than this is drawn without pouch straps, laces and the like (model-tf.js)
+  /** Small things far away cost no shadow, the smallest are left out (far-cost.js). */
+  function trim() {
+    const px1 = cv.height / renderer.getPixelRatio() / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    lookFrom(camera); if (basesG) trimFar(basesG, camera, px1, true); if (cityG) trimFar(cityG.root, camera, px1); if (mapG) trimFar(mapG.scene.root, camera, px1);
+  }
   let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
   function unitFade(e, a) {
     if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
@@ -1586,6 +1592,7 @@ export function createRenderer(cv) {
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       if (roomSt) shadowFit(room.target, 0, Math.min(ext, Math.max(0.6, room.dist * (roomSt.scene ? 1.35 : 1.1)))); else _sv.set(sp.x, HGY, sp.z), shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
+      if (shadowTick % 8 === 0 && !roomSt) trim();
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0 || finT !== null; /* in the closing scenes every frame: the nursery moves round the table, a map one frame old made its shadows flicker (Bene 27.12.2026) */ // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       glowStep(st.glows, now);
       followStep(dt);

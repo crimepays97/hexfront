@@ -30,7 +30,8 @@ import { MAP } from './map-theme.js'; // the surroundings of this match: desert 
 import { buildModern, kiosk, TERRA } from './house-modern.js';
 import { build2050, P2050 } from './houses-2050.js'; // the scenery style 2050
 import { DRAW2050, KIND2050 } from './props-2050.js';
-import { moved, paneMat } from './smooth-kit.js';
+import { townBlocks } from './far-cost.js';
+import { moved, paneMat, joinPanes } from './smooth-kit.js';
 import { drawPiece, grass as meadowGrass, flowers as meadowFlowers } from './props-modern.js';
 
 export const DESERT = {
@@ -578,8 +579,9 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     let best = c.seed & 3; for (let j = 1; j < 4; j++) { const v = (c.seed + j) & 3; if (score[v] < score[best]) best = v; }
     variant.set(c, best);
   }
+  const farAt = () => (PERF.on ? 0 : y50 ? 6 : FAR_AT); // the houses of a built map came with the distance of the editor (34): in a match they were never drawn the simple way (V725)
   for (const c of city) {
-    if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); continue; }
+    if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
     if (y50) { if (c.stall) DRAW2050.stall(moved(k, 0, 0, Math.atan2(c.ny, c.nx) - Math.PI / 2), rng(c.seed)); else { build2050(k, c, city); build2050(far, c, city, true); } mt(M.none); }
@@ -590,11 +592,13 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     let hb = near;
     if (far) { // two levels of detail: from FAR_AT world units on (about zoom 2.6 and further out) the house is drawn without its small parts
       const fm = new THREE.Mesh(slimNormals(far.done()), WM); fm.castShadow = fm.receiveShadow = true;
-      hb = new THREE.LOD(); hb.addLevel(near, 0); hb.addLevel(fm, FAR_AT);
+      hb = new THREE.LOD(); hb.addLevel(near, 0); hb.addLevel(fm, farAt());
     }
     if (k.glass) hb.userData.panes = near.children.slice(); hb.position.copy(f2w(c.x, c.y)); root.add(hb); // the wind material: washing, awnings and cloths on the houses sway
     items.push({ c, hb, rb: null });
   }
+  const blocks = townBlocks(items, root); // far away a neighbourhood is one drawing
+  const panes = joinPanes(items, root); // the glass of the style 2050
   const heaps = createHeaps(root, P, items, rubble), shards = createShards(root);
   // flags: every house carries a mark of who holds it (docs/packages/haeuser-flaggen.md): a flag on a pole, a hanging banner or a striped awning on the roof, a fallen house a flag on its heap.
   // The cloth is grey while nobody holds the house (Ben 17.12.2026: clearly not taken yet) and takes the colour of the side that took it (what the viewer last saw of it, fog).
@@ -753,6 +757,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     root, relief,
     /** The houses of taken complexes for the analysis view: [[object, 0 = mine | 1 = the enemy's]]: always who holds them right now, also in the fog (Bene 27.12.2026; only the flags of the normal view keep to what the side has seen). */
     owned() {
+      blocks.off();
       const out = []; if (!lastFlags) return out;
       const { hz, me } = lastFlags;
       hz.ids.forEach((_, k) => {
@@ -818,7 +823,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         if (c.bk && !it.pl) { const pk = makeWorldKit(S); plates(pk, c, P, storey); it.pl = new THREE.Mesh(pk.done(), WM); it.pl.castShadow = it.pl.receiveShadow = true; it.hb.add(it.pl); }
         if (it.pl) it.pl.visible = !!c.bk;
         depotMesh(it, c, id);
-        if (it.hb.userData.panes) for (const p of it.hb.userData.panes) p.visible = !c.dead; // the panes break first
+        panes?.show(id, !c.dead); // the panes break first
         if (!c.dead) { it.hb.visible = true; if (it.rb) { root.remove(it.rb); it.rb = null; } heaps.show(id, 0); it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
         const age = Math.max(0, (tick - c.dieTick) / 60);
         if (c.wv !== undefined && !it.gone && !PERF.on && shards.play(it, c, age)) { it.hb.visible = false; const q = Math.min(1, Math.max(0, (age - 0.35) / 0.9)); heaps.show(id, q * q * (3 - 2 * q)); continue; } // cut into pieces beforehand (house-bake.js)
@@ -833,17 +838,18 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         it.hb.visible = true; heaps.show(id, it.heap ?? 0);
         if (onDust) { const d = fallDust(it, age); if (d > 0) onDust(c, d); }
       }
+      blocks.frame();
     },
     /** The same town of another match: the houses of that match take the places of the old ones, all standing again. */
     rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); this.sync(null); },
     /** What the vehicles drove over (dc: id -> tick, from the battle): those pieces lie flat, the others stand (so a rebuilt or a new match is right as well). */
     sync(dc) {
-      if (slim !== PERF.on) { setSlim(PERF.on); for (const it of items) if (it.hb.isLOD) { const l = it.hb.levels; if (l.length < 3) l[1].distance = PERF.on ? 0 : FAR_AT; else { l[1].distance = PERF.on ? 0 : 13; l[2].distance = PERF.on ? 0 : 28; } } /* three levels: map-models.js house2050 */ } // performance mode: the houses are always drawn in their far level, without the small parts (doors' awnings, balconies, pots, lamps ...)
+      if (slim !== PERF.on) { setSlim(PERF.on); for (const it of items) if (it.hb.isLOD) it.hb.levels[1].distance = farAt(); } // performance mode: the houses are always drawn in their far level, without the small parts (doors' awnings, balconies, pots, lamps ...)
       if (!decoOk) return;
       const want = dc || {};
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }
       for (const id in want) if (!flat.has(+id)) flat.set(+id, flatten(+id));
     },
-    dispose() { if (o.made) for (const it of items) root.remove(it.hb); shards.dispose(); heaps.dispose(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); for (const m of cloths) m.dispose(); hqForget(WM, ...cloths); },
+    dispose() { blocks.dispose(); panes?.dispose(); if (o.made) for (const it of items) { root.remove(it.hb); if (it.hb.userData.far0) it.hb.levels[1].distance = it.hb.userData.far0; } shards.dispose(); heaps.dispose(); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); for (const m of cloths) m.dispose(); hqForget(WM, ...cloths); },
   };
 }

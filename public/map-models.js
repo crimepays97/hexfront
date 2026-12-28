@@ -90,8 +90,9 @@ export function houseMesh(c, near = []) {
 function house2050(c, near) {
   const lod = new THREE.LOD(), m = materials().one, all = [c, ...near]; mv(c.seed & 3);
   const solid = (g) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; }, draw = (far) => { const k = makeWorldKit(S); mt(M.none); build2050(k, c, all, far); return k; };
-  const k = draw(false), body = slimNormals(k.done()), close = solid(body), g = k.glass?.done();
-  if (g) { const p = paneMesh(g); close.add(p); lod.userData.panes = [p]; lod.addLevel(close, 0); lod.addLevel(solid(body), 13); } else lod.addLevel(close, 0); // the panes only close by: they are a drawing of their own for every house
+  const k = draw(false), close = solid(slimNormals(k.done())), g = k.glass?.done();
+  if (g) { const p = paneMesh(g); close.add(p); lod.userData.panes = [p]; } // in a match all panes of the town become one drawing (smooth-kit.js joinPanes)
+  lod.addLevel(close, 0);
   lod.addLevel(solid(slimNormals(draw(true).done())), 28);
   mv(0); mt(M.none); return lod;
 }

@@ -102,7 +102,7 @@ export function parkUnits(list, out) {
     for (const p of t.pieces) {
       const mesh = new THREE.InstancedMesh(p.geo, p.mat, places.length);
       places.forEach((m, i) => mesh.setMatrixAt(i, m));
-      mesh.castShadow = p.cast; mesh.receiveShadow = p.receive; mesh.renderOrder = p.order; mesh.userData.hqInst = p.hq;
+      mesh.castShadow = p.cast; mesh.receiveShadow = p.receive; mesh.renderOrder = p.order; mesh.userData.hqInst = p.hq; if (p.cast) mesh.userData.parked = true; // render3d.js: no shadow of theirs from far off
       out.add(mesh);
     }
     for (const o of t.rest) for (const m of places) { const c = o.clone(false); m.clone().multiply(o.matrixWorld).decompose(c.position, c.quaternion, c.scale); out.add(c); }
