@@ -63,13 +63,15 @@ const otherAdmin = (env: Env, uid: string) => (env.ADMIN_UIDS ?? "").split(/[\s,
 const LIVE = "https://nomanstable.winningson.workers.dev";
 /** The test worker keeps no votes of its own when APPROVAL_SECRET is set: they live on the live worker, so a vote counts on both pages. */
 const shared = (env: Env) => env.STAGING === "1" && !!env.APPROVAL_SECRET;
-const liveSync = (env: Env, init?: RequestInit) => fetch(`${env.LIVE_ORIGIN || LIVE}/api/approvals-sync`, { ...init, headers: { "x-approval-secret": env.APPROVAL_SECRET!, "Content-Type": "application/json" } });
+/** Fetch on the live worker: over the service binding on the test worker (workers.dev to workers.dev fails with error 1042), directly in local tests. */
+const liveFetch = (env: Env, url: string, init?: RequestInit) => { const b = (env as { LIVE?: { fetch: typeof fetch } }).LIVE; return b && !env.LIVE_ORIGIN ? b.fetch(url, init) : fetch(url, init); };
+const liveSync = (env: Env, init?: RequestInit) => liveFetch(env, `${env.LIVE_ORIGIN || LIVE}/api/approvals-sync`, { ...init, headers: { "x-approval-secret": env.APPROVAL_SECRET!, "Content-Type": "application/json" } });
 /** The VERSION running on live, for the changelog of /regelwerk: asked server side (no CORS on live), fixed address, short timeout, kept for a minute. */
 let liveSeen: { at: number; value: { ok: boolean; version?: number } } | null = null;
-async function liveVersion(): Promise<{ ok: boolean; version?: number }> {
+async function liveVersion(env: Env): Promise<{ ok: boolean; version?: number }> {
   if (liveSeen && Date.now() - liveSeen.at < 60_000) return liveSeen.value;
   try {
-    const r = await fetch(`${LIVE}/api/me`, { signal: AbortSignal.timeout(3000) });
+    const r = await liveFetch(env, `${LIVE}/api/me`, { signal: AbortSignal.timeout(3000) });
     const version = ((await r.json()) as { version?: unknown }).version;
     if (!r.ok || typeof version !== "number") return { ok: false };
     liveSeen = { at: Date.now(), value: { ok: true, version } };
@@ -82,11 +84,11 @@ function same(a: string, b: string): boolean { if (a.length !== b.length) return
 async function approvalState(env: Env, origin: string) {
   const r = await env.ASSETS.fetch(new Request(`${origin}/changes.json`));
   const items = r.ok ? (((await r.json()) as { items?: Change[] }).items ?? []) : [];
-  let rows: Vote[] = [], down = false;
+  let rows: Vote[] = [], down = false, why = 0; // why: the status live answered with (0: no answer at all)
   if (shared(env)) {
-    try { const l = await liveSync(env); if (l.ok) rows = (await l.json()) as Vote[]; else down = true; } catch { down = true; }
+    try { const l = await liveSync(env); if (l.ok) rows = (await l.json()) as Vote[]; else { down = true; why = l.status; } } catch { down = true; }
   } else rows = await env.STATS.get(env.STATS.idFromName("main")).approvals();
-  return { items, rows, shared: shared(env), down };
+  return { items, rows, shared: shared(env), down, why };
 }
 
 export default {
@@ -152,9 +154,9 @@ export default {
       }
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (url.pathname === "/api/admin/approvals" && request.method === "GET") {
-        const { items, rows, shared: sh, down } = await approvalState(env, url.origin);
+        const { items, rows, shared: sh, down, why } = await approvalState(env, url.origin);
         const ext = isProxy(env, user.uid) && !!otherAdmin(env, user.uid); // the extra is announced (and its fields sent) to this one account only
-        return Response.json({ need: NEED, me: user.uid, ...(ext ? { ext: "/api/admin/ext.js" } : {}), shared: env.STAGING !== "1" || sh, down, items: items.map((i) => ({ id: i.id, version: i.version, ...verdict(rows, i.id, i.version), by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at, vote: x.vote, ...(ext ? { via: x.proxy_by ?? null } : {}) })) })) }, { headers: { "Cache-Control": "no-store" } });
+        return Response.json({ need: NEED, me: user.uid, ...(ext ? { ext: "/api/admin/ext.js" } : {}), shared: env.STAGING !== "1" || sh, down, why, items: items.map((i) => ({ id: i.id, version: i.version, ...verdict(rows, i.id, i.version), by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at, vote: x.vote, ...(ext ? { via: x.proxy_by ?? null } : {}) })) })) }, { headers: { "Cache-Control": "no-store" } });
       }
       if (url.pathname === "/api/admin/approve" && request.method === "POST") {
         const body = (await request.json().catch(() => null)) as { id?: string; on?: boolean; vote?: number | string } | null;
@@ -213,7 +215,7 @@ export default {
       const user = await userOf(request, env);
       if (!user) return Response.redirect(`${url.origin}/api/auth/discord/login`, 302);
       if (!isAdmin(env, user.uid)) return denied(user.name, user.uid);
-      if (url.pathname === `${REGELWERK}-live`) return Response.json(await liveVersion(), { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+      if (url.pathname === `${REGELWERK}-live`) return Response.json(await liveVersion(env), { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
       const isPage = [REGELWERK, `${REGELWERK}.html`, `${REGELWERK}-page`, `${REGELWERK}-page.html`].includes(url.pathname);
       let file = await env.ASSETS.fetch(isPage ? new Request(`${url.origin}${REGELWERK}-page`) : request);
       // The full history is written by the staging build only; without it the committed start state answers, so the page never sees a 404.
