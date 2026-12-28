@@ -88,6 +88,7 @@
   .scope { display:inline-block; padding:0 8px; border-radius:9px; font-size:11px; letter-spacing:.04em; text-transform:none; font-weight:500; vertical-align:1px; border:1px solid var(--line); color:var(--dim); }
   .scope.g { color:var(--good); border-color:var(--good); } .scope.o { color:var(--warn); border-color:var(--warn); }
   .votes { display:flex; gap:8px; flex-wrap:wrap; }
+  .votes.all { margin:10px 0 14px; }
   .agree.no { background:transparent; color:var(--bad); border:1px solid var(--bad); }
   .agree.no.on { background:var(--bad); color:#190a07; border-color:var(--bad); font-weight:600; }
   .chg.bad { border-left-color:var(--bad); }
@@ -350,19 +351,35 @@ async function loadMlog() {
 }
 function renderPending(p, ch) {
   const items = (ch && ch.items) || [], open = items.filter((i) => i.status !== 'live'), live = items.filter((i) => i.status === 'live');
-  const warn = AP && AP.down ? '<div class="lose">Live ist gerade nicht erreichbar: die Stimmen werden nicht angezeigt und nicht gespeichert.</div>' : AP && AP.shared === false ? '<div class="lose">Auf dieser Seite zählen die Stimmen nur hier, nicht auf Live (gemeinsame Zählung noch nicht eingerichtet).</div>' : '';
+  const warn = AP && AP.down ? '<div class="lose">Live ist gerade nicht erreichbar (' + (AP.why ? 'Antwort ' + esc(AP.why) : 'keine Antwort') + '): die Stimmen werden nicht angezeigt und nicht gespeichert.</div>' : AP && AP.shared === false ? '<div class="lose">Auf dieser Seite zählen die Stimmen nur hier, nicht auf Live (gemeinsame Zählung noch nicht eingerichtet).</div>' : '';
   const cnt = (st) => open.filter((i) => { const ap = AP && AP.items.find((x) => x.id === i.id); return ap && ap.state === st; }).length;
   const agreed = cnt('ok'), dis = cnt('disputed') + cnt('rejecting'), rej = cnt('rejected');
   let h = '<div class="chg-head"><div><span class="big ' + (open.length ? 'warn' : 'win') + '">' + open.length + '</span> <span class="dim">' + (open.length === 1 ? 'Änderung wartet' : 'Änderungen warten') + '</span></div>' +
     (open.length ? '<div class="dim">davon von beiden abgenommen: <b>' + agreed + '</b></div>' + (dis ? '<div class="lose">strittig oder abgelehnt, erst reden: <b>' + dis + '</b></div>' : '') + (rej ? '<div class="lose">von beiden abgelehnt: <b>' + rej + '</b></div>' : '') : '<div class="dim">Alles, was auf dem Testsystem liegt, ist auch live.</div>') + '</div>';
   h += warn;
+  if (open.length) h += '<div class="votes all">' + (BULK ? '<span class="dim">' + esc(BULK) + '</span>' : '<button type="button" class="agree" data-all="1">Alle annehmen</button><button type="button" class="agree no" data-all="-1">Alle ablehnen</button>') + '</div>';
   h += open.length ? '<div class="chg-grid">' + open.map(chgCard).join('') + '</div>' : '';
   if (live.length) h += '<details class="livelist"><summary>Zuletzt live gegangen (' + live.length + ')</summary><div class="chg-grid">' + live.map(chgCard).join('') + '</div></details>';
   if (ch && ch.updated) h += '<div class="note">Stand der Beschreibungen: ' + esc(ch.updated) + '. Die Texte pflegt Claude beim Veröffentlichen.</div>';
   h += '<details class="tech"><summary>Technische Liste (Commits)</summary>' + renderTech(p) + '</details>';
   $('pend').innerHTML = h;
 }
-let LAST = null, OPEN = null;
+let LAST = null, OPEN = null, BULK = '';
+// "Alle annehmen / ablehnen": one vote after the other for every change that is not live yet, only for the signed-in account.
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-all]'); if (!b || BULK || !LAST || !LAST[1]) return;
+  const vote = Number(b.dataset.all), ids = LAST[1].items.filter((i) => i.status !== 'live').map((i) => i.id);
+  if (!confirm((vote === 1 ? 'Allen ' : 'Wirklich allen ') + ids.length + ' offenen Änderungen ' + (vote === 1 ? 'zustimmen' : 'ABLEHNEN') + '? Das zählt nur für deine Stimme.')) return;
+  let failed = 0, done = 0, next = 0;
+  const worker = async () => { while (next < ids.length) { const id = ids[next++];
+    try { const r = await fetch('/api/admin/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, vote }) }); if (!r.ok) failed++; } catch (err) { failed++; }
+    BULK = 'Gespeichert: ' + (++done) + ' von ' + ids.length + ' …'; renderPending(LAST[0], LAST[1]);
+  } };
+  BULK = 'Speichere …'; renderPending(LAST[0], LAST[1]);
+  await Promise.all([worker(), worker(), worker(), worker(), worker()]); // five at a time
+  BULK = ''; await loadPending();
+  if (failed) alert(failed + ' von ' + ids.length + ' Stimmen wurden nicht gespeichert.');
+});
 const md = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
 function renderModal() {
   const m = $('modal'), i = OPEN && LAST && LAST[1] && LAST[1].items.find((x) => x.id === OPEN);
