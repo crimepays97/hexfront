@@ -40,6 +40,8 @@ const COLOR_F = (attr) => `#include <color_fragment>
   if (hqM == 0 && vColor.r > 0.9 && vColor.g > 0.72 && vColor.b < 0.78) hqLamp = 1.0; // the lit panes of lanterns and lamps
   #endif
   if (hqM == ${GLASS}) { hqIsGlass = 1.0; hqRough = 0.12; hqGloss = 1.0; }
+  else if (hqM == ${M.smooth}) { hqRough = 0.42; hqGloss = 0.1; }
+  else if (hqM == ${M.leaf2}) { hqRough = 0.6; hqGloss = 0.05; }
   else if (hqM > 0) {
     float L = HQ_LAYER[hqM * 4 + hqV], bump = HQ_BUMP[hqM];
     vec3 w = pow(abs(hqNo), vec3(8.0)); w /= (w.x + w.y + w.z);

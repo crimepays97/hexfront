@@ -33,10 +33,11 @@ import { createFinales } from './finale-scenes.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { quickMatrices } from './quick-matrices.js';
 import { buildCity, paintTown } from './city3d.js';
+import { LOOK2050, mkbg2050, paintGround2050, paintTown2050, paintMap2050, build2050Land } from './world-2050.js'; // the scenery style 2050
 import { createMapScene } from './map-view3d.js';
 import { createPostLook } from './outpost-look.js';
 import { recruitLook } from './recruit-house.js';
-import { MAP, roofLift, wallTop } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
+import { MAP, roofLift, wallTop, unitGrow } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
 import { TERRA_LOOK, mkbgTerra, paintGroundTerra, paintTownTerra, buildTerra } from './world-terra.js';
 import { createStrikeFx } from './strike-fx.js';
 import { createCrateFx } from './crate-fx.js';
@@ -112,6 +113,7 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky as a hologram
+const usc = (t) => USC * unitGrow(t); // the scale of one kind: larger in the style 2050 (map-theme.js)
 const USC = 2.88; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const SHAKE_MAX = 22, SHAKE_GAIN = 0.09; // how hard the table can shake at most, and how far that moves the camera
 const ZMIN = 0.5, ZMAX = 14, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
@@ -240,12 +242,13 @@ export function createRenderer(cv) {
     repaint();
   }
   const KD = { outline, loft, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
+  let mapG = null; // the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
   let desert = null, envId = null, cityKey = null; // desert: the surroundings that stand now (of the theme envId); cityKey: the houses whose ground is painted into the texture
   // the themes (map-theme.js): their light, their ground and what stands round the field. The names of the desert stay where the code means "the surroundings".
-  const LOOKS = { desert: { ...DESERT, fogOfWar: 0xe0d6c2, track: 0xcdb58c, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra } };
+  const LOOKS = { desert: { ...DESERT, fogOfWar: 0xe0d6c2, track: 0xcdb58c, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra }, y2050: { ...LOOK2050, mk: mkbg2050, paint: paintGround2050, town: paintTown2050, map: paintMap2050, build: build2050Land } };
   const look = () => LOOKS[MAP.id] || LOOKS.desert, bgs = {};
   function repaint() { // the ground in the look that is on now
-    const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey && !cityKey.$map) L.town(gctx, cityKey, KD);
+    const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey && !cityKey.$map) L.town(gctx, cityKey, KD); else if (mapG) L.map?.(gctx, mapG.city, KD);
     gtex.needsUpdate = true;
   }
   const skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
@@ -282,7 +285,7 @@ export function createRenderer(cv) {
       hemi.color.set(look().sky); hemi.groundColor.set(look().ground); hemi.intensity = 1.25; sun.color.set(look().sun); sunInt = 3.1; sunBase.set(-13, 11, -6); return;
     }
     dayOn = true; const l = lightAt(hour); setSky(l); hazeOf(look().fog, l, desertFog.color);
-    hemi.color.copy(l.sky); hemi.groundColor.copy(l.ground); hemi.intensity = l.amb; sun.color.copy(l.sun); sunInt = l.int; sunBase.copy(dayDir.fromArray(l.dir)).multiplyScalar(HX * K * 1.03 * Math.abs(l.dir[0]) + HZ * K * 1.03 * Math.abs(l.dir[2]) + 2.5); // just far enough for the field: the rocks outside throw no shadow over it when the sun is low
+    hemi.color.copy(l.sky); hemi.groundColor.copy(l.ground); hemi.intensity = l.amb; sun.color.copy(l.sun); look().light?.(hemi, sun); sunInt = l.int; sunBase.copy(dayDir.fromArray(l.dir)).multiplyScalar(HX * K * 1.03 * Math.abs(l.dir[0]) + HZ * K * 1.03 * Math.abs(l.dir[2]) + 2.5); // just far enough for the field: the rocks outside throw no shadow over it when the sun is low
   }
   const fin = createFinales(Object.assign(finKit, { simMats: () => simView.mats, scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert })); let finT = null; // the closing scene (finale-scenes.js)
   const baseSections = new Map(); // the sections of the bases as they were built: only the one that changes is built again
@@ -544,13 +547,13 @@ export function createRenderer(cv) {
   };
 
   // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
-  let cityG = null, mapG = null; // mapG: the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
+  let cityG = null;
   // the town is built per theme as well: rebuilt when the theme changes
   const sameTown = (a, b) => a.length === b.length && a[0].x === b[0].x && a[0].y === b[0].y && a[a.length - 1].x === b[b.length - 1].x && a[a.length - 1].seed === b[b.length - 1].seed;
   function syncCity(city, tick, PT, dt, dc, hz, hk, me, nukes) {
     const drawn = city?.$map, key = city && city.length && !drawn ? city : null, sk = MAP.id;
-    if (mapG && mapG.map !== drawn) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
-    if (drawn && !mapG) { mapG = { map: drawn, scene: createMapScene(() => drawn, { bare: true }) }; mapG.scene.join({ ZG }); }
+    if (mapG && (mapG.map !== drawn || mapG.sk !== sk)) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
+    if (drawn && !mapG) { mapG = { map: drawn, sk, city, scene: createMapScene(() => drawn, { bare: true }) }; mapG.scene.join({ ZG }); if (look().map) repaint(); }
     if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
@@ -649,7 +652,7 @@ export function createRenderer(cv) {
       dyn.add(g); decals.set(c, g); }
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
       let live = null; // a vehicle that has just died keeps its parts and plays its own destruction (death-fx.js); afterwards it is merged like any wreck
-      if (HAS_WRECK[w.kind]) { const moves = !PERF.on && deaths.wants(w, tick), raw = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100, MANNED.has(w.kind) ? (w.lv > 1 ? 'L' + w.lv : '') + '@' + (w.fac || '') : '', moves), body = moves ? raw : bakeWreck(raw, !!AIR[w.kind]); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); if (moves) live = body; }
+      if (HAS_WRECK[w.kind]) { const moves = !PERF.on && deaths.wants(w, tick), raw = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100, MANNED.has(w.kind) ? (w.lv > 1 ? 'L' + w.lv : '') + '@' + (w.fac || '') : '', moves), body = moves ? raw : bakeWreck(raw, !!AIR[w.kind]); body.scale.setScalar(usc(w.kind)); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); if (moves) live = body; }
       dyn.add(g); if (live) deaths.add(w, live); decals.set(w, g); if (w.nuke) flying.set(w, g); }
     for (const [w, g] of flying) { // the hull tumbles through the air; its scorch mark shows where it comes down
       const q = Math.min(1, (performance.now() - w.t0) / (NUKE_FLY * 1000)), disc = g.children[0], body = g.children[1];
@@ -703,7 +706,7 @@ export function createRenderer(cv) {
         SKIN_ROLL.seed = c.id; SKIN_ROLL.n = 0; // the fallen man keeps his look
         const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME, false, true, c.w || '');
         SKIN_ROLL.seed = null;
-        body.group.scale.setScalar(USC); pivot.add(body.group); g.add(pivot);
+        body.group.scale.setScalar(usc('sol')); pivot.add(body.group); g.add(pivot);
         const shape = new THREE.Shape(), br = c.br;
         for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; const p = [Math.cos(an) * br[i], Math.sin(an) * br[i]]; i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1]); }
         const pool = new THREE.Mesh(new THREE.ShapeGeometry(shape), mBlood1);
@@ -744,7 +747,7 @@ export function createRenderer(cv) {
       const gr = Math.min(1, Math.max(0, (a - 0.35) / 2.2));
       const dir = _cdir.set(Math.cos(c.fd), 0, Math.sin(c.fd)), axis = _cax.set(0, 1, 0).cross(dir).normalize();
       e.pivot.quaternion.setFromAxisAngle(axis, th * 0.97);
-      if (!OLD_DEATH) poseDeath(e, a, c, USC); // how he goes down depends on what hit him (soldier-death.js); ?old=death shows the former plank fall
+      if (!OLD_DEATH) poseDeath(e, a, c, usc('sol')); // how he goes down depends on what hit him (soldier-death.js); ?old=death shows the former plank fall
       const R = c.R * Math.pow(gr, 0.6) * WS;
       e.pool.visible = e.pool2.visible = gr > 0 && BLOOD.on; e.pool.scale.setScalar(Math.max(R, 1e-4)); e.pool2.scale.setScalar(Math.max(R * 0.55, 1e-4));
       if (a >= FREEZE) { e.g.updateMatrixWorld(true); e.g.matrixWorldAutoUpdate = false; e.frozen = true; } // the subtree keeps its last matrices
@@ -854,7 +857,7 @@ export function createRenderer(cv) {
         if (!holoModels.has(key)) holoModels.set(key, buildUnit(a.k, en, true, a.k !== 'sol' || !!a.w, a.w).group);
         g = holoModels.get(key).clone(); g.rotation.set(0, -a.a, 0); dyn.add(g); ascending.set(a, g);
       }
-      if (g) { g.position.copy(f2w(a.x, a.y, lift)); g.scale.set(USC * (1 - 0.8 * q), USC * (1 + 1.6 * q), USC * (1 - 0.8 * q)); }
+      if (g) { g.position.copy(f2w(a.x, a.y, lift)); { const s = usc(a.k); g.scale.set(s * (1 - 0.8 * q), s * (1 + 1.6 * q), s * (1 - 0.8 * q)); } }
       beam(f2w(a.x, a.y, 0), f2w(a.x, a.y, 60 + lift), 1 - q);
     }
   }
@@ -1410,13 +1413,13 @@ export function createRenderer(cv) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w);
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
           e.xl = u.xl || 1; if (was && e.xl > (was.xl || 1)) { for (const p of ['lx', 'ly', 'vx', 'vy', 'mv', 'mvs', 'dist', 'gait', 'la', 'yr', 'lmv', 'acc', 's1', 's2', 'gv']) if (was[p] !== undefined) e[p] = was[p]; // it keeps running in step
             const s = Q * WS * USC, big = u.t !== 'sol'; levelFx.rise(e, e.xl, { r: (big ? 27 : 10) * s, h: (big ? 26 : 19) * s }, now); } }
         seen.add(u);
         u.ang = isWall(u.t) ? 0 : u.a !== undefined ? u.a : u.t === 'wire' && u.wa !== undefined ? Math.atan2(WIRE.dirs[u.wa & 3][1], WIRE.dirs[u.wa & 3][0]) : u.team === 1 ? Math.PI : 0; // a barricade lies as it was turned when it was placed
         e.fort = !en && (FORT_CARDS.includes(u.card) || u.t === 'mgx' || u.roof !== undefined); // an own emplacement: orange in the analysis view
-        e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
+        e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : u.roof !== undefined ? USC : usc(u.t)); // the base is drawn larger, to see and click who is there
         if (e.lvT) e.group.scale.multiplyScalar(levelPop((now - e.lvT) / 1000)); // the swell of a new level
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
         const lag = u.lag, ux = u.x + (lag?.x || 0), uy = u.y + (lag?.y || 0); // lag: the show room draws between two steps of the simulation (unit-stage.js)
@@ -1504,7 +1507,7 @@ export function createRenderer(cv) {
       }
       if (ghost && !row) {
         const gw = isWall(ghost.t) ? wallLook(ghost, wix) : (ghost.w || '') + (MANNED.has(ghost.t) ? '@' + (fac?.[ghost.own ?? ghost.team] || '') : ''), key = ghost.t + gw + (ghost.team !== ME ? 'e' : 'm'); 
-        if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, gw); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
+        if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, gw); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(usc(ghost.t)); }
         const ang = isWall(ghost.t) ? 0 : ghost.ang !== undefined ? ghost.ang : ghost.team === 1 ? Math.PI : 0;
         ghostE.group.visible = true; ghostE.group.position.copy(f2w(ghost.x, ghost.y)); ghostE.group.rotation.y = -ang;
         poseUnit(ghostE, { ang }, t);
@@ -1512,7 +1515,7 @@ export function createRenderer(cv) {
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ghost2) {
         const key = ghost2.t + (ghost2.team !== ME ? 'e' : 'm');
-        if (key !== ghost2Key) { if (ghost2E) dyn.remove(ghost2E.group); ghost2E = buildUnit(ghost2.t, ghost2.team !== ME, true, true); ghost2Key = key; dyn.add(ghost2E.group); ghost2E.group.scale.setScalar(USC); }
+        if (key !== ghost2Key) { if (ghost2E) dyn.remove(ghost2E.group); ghost2E = buildUnit(ghost2.t, ghost2.team !== ME, true, true); ghost2Key = key; dyn.add(ghost2E.group); ghost2E.group.scale.setScalar(usc(ghost2.t)); }
         const ang = ghost2.team === 1 ? Math.PI : 0;
         ghost2E.group.visible = true; ghost2E.group.position.copy(f2w(ghost2.x, ghost2.y)); ghost2E.group.rotation.y = -ang;
         poseUnit(ghost2E, { ang }, t);

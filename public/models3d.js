@@ -650,7 +650,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       const { back, side } = YARD[key];
       add(-back / Q, lane(side) / Q, (k, g) => {
         g.scale.setScalar(YS);
-        const ds = skin() === 'desert', green = MAP.id === 'terra'; // packed earth instead of grey-blue slabs in the desert, concrete in the green theme
+        const ds = skin() === 'desert', green = MAP.id !== 'desert'; // packed earth instead of grey-blue slabs in the desert, concrete in the green theme
         k.box(0, 0, 250, 250, 0, 3, green ? '#8b8d86' : ds ? '#b59a6e' : SD);
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, green ? (build ? '#a9aba3' : '#8f928a') : ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
@@ -663,7 +663,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const lv = oil[pl];
     // level 5: a refinery on a second slab behind the site - three distillation columns with walkways and a pipe bridge to the derrick
     const refinery = (k, g, A, fx, tm) => {
-      k.box(-186, 0, 122, 250, 0, 3, MAP.id === 'terra' ? '#8b8d86' : skin() === 'desert' ? '#b59a6e' : SD); k.box(-186, 0, 126, 254, 0, 1.2, A);
+      k.box(-186, 0, 122, 250, 0, 3, MAP.id !== 'desert' ? '#8b8d86' : skin() === 'desert' ? '#b59a6e' : SD); k.box(-186, 0, 126, 254, 0, 1.2, A);
       for (const [x, y, r, h] of [[-160, -92, 15, 190], [-200, -62, 19, 250], [-160, -30, 12, 150]]) {
         k.cyl(x, y, r, 3, h, CON); k.cyl(x, y, r * 0.55, 3 + h, 12, DK);
         for (let z = 50; z < h; z += 55) { k.cyl(x, y, r + 5, z, 3, DK); k.cyl(x, y, r + 1, z + 12, 7, A); } // ring walkways and team bands

@@ -17,6 +17,9 @@ import { PERF } from './perf.js';
 import { current } from './colors.js';
 import { ASSETS, footOf } from './map-assets.js';
 import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras, dirtTracks } from './map-data.js';
+import { is2050 } from './map-theme.js';
+import { tile2050 } from './world-2050.js';
+import { paneMat } from './smooth-kit.js';
 import { lookOf, materials, shapeOf, houseMesh, siteMesh, forgetSites, roadMesh, dirtCell, roadJoints, bridgeCell, paveCell, dressing, wholeItem } from './map-models.js';
 
 const DEEP = 46, LEVEL = -15, SUB = 6, S = Q * WS; // depth of the bed, height of the water (field units), pieces of a shore cell
@@ -103,7 +106,7 @@ export function bridgeCells(map) {
 /** The scene of one editor page. `map` is read when told so: sync('land' | 'items' | 'all'). */
 export function createMapScene(getMap, { bare = false } = {}) { // bare: inside a match (render3d.js), which has its own ground: only what stands and lies on it
   const root = new THREE.Group(), G = Object.fromEntries(['land', 'deck', 'road', 'solid', 'deco', 'marks'].map((n) => { const g = new THREE.Group(); root.add(g); return [n, g]; })), dirty = new Set(['land', 'items']);
-  const tile = sandTile(), ground = detailize(new THREE.MeshLambertMaterial({ map: tile, vertexColors: true }), 0.45, 2.0, 55, 14, 0.5), tickGround = hqGround(ground), outer = detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.45, 2.0, 55, 14, 0.5), tickOuter = hqGround(outer), wMat = waterMaterial();
+  const tile = is2050() ? tile2050() : sandTile(), ground = detailize(new THREE.MeshLambertMaterial({ map: tile, vertexColors: true }), 0.45, 2.0, 55, 14, 0.5), tickGround = hqGround(ground), outer = detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.45, 2.0, 55, 14, 0.5), tickOuter = hqGround(outer), wMat = waterMaterial();
   const line = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), gridM = line(0x3a2a16, 0.2), edgeM = line(0xfff3d0, 0.75);
   const fog = new THREE.Fog(DESERT.fog, 60, 400), bg = new THREE.Color(DESERT.fog); let sky = null, ctx = null, old = null, hq = false, look = '';
   const solids = new Map(), deco = new Map(), moving = []; let town = null, townOf = null, cells = [], grid = null, rim = null, showGrid = true, joints = null, ghost = null, ghostKey = '', plate = null, frames = [], hidden = -1;
@@ -153,10 +156,10 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     for (const [key, set] of solids) { for (const e of set) if (!used.has(e)) { G.solid.remove(e.o); e.o.traverse((q) => q.geometry?.dispose()); set.delete(e); } if (!set.size) solids.delete(key); }
     for (const [key, list] of per) {
       let d = deco.get(key); const [id, v] = key.split(':');
-      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m); d.m.dispose(); } const m = new THREE.InstancedMesh(shapeOf(id, +v), materials().many, Math.max(8, list.length * 2)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.deco.add(m); deco.set(key, (d = { m })); }
-      d.list = list; d.m.count = list.length; list.forEach((q, n) => matrix(d, n, 1));
+      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); } const shape = shapeOf(id, +v), m = new THREE.InstancedMesh(shape, materials().many, Math.max(8, list.length * 2)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.deco.add(m); deco.set(key, (d = { m })); if (shape.userData.glass) { d.g = new THREE.InstancedMesh(shape.userData.glass, paneMat(), 1); d.g.instanceMatrix = m.instanceMatrix; d.g.frustumCulled = false; d.g.renderOrder = 1; G.deco.add(d.g); } } // panes: the same places
+      d.list = list; d.m.count = list.length; if (d.g) d.g.count = list.length; list.forEach((q, n) => matrix(d, n, 1));
     }
-    for (const [key, d] of deco) if (!per.has(key)) { G.deco.remove(d.m); d.m.dispose(); deco.delete(key); }
+    for (const [key, d] of deco) if (!per.has(key)) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); deco.delete(key); }
     cells = [];
   }
   const M4 = new THREE.Matrix4(), T = new THREE.Vector3(), R4 = new THREE.Quaternion(), Z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);

@@ -33,7 +33,7 @@ import{isDark,current as COL,loadColors,barColor,ui as uiCol,setFoeColor,newMatc
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{bossIn,bossBonusText}from'./houses.js';
-import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,armorOf,paxArmor,penOf,EMP,revealRadius,roofEye,gazeEye,HELI_SIGHT,GUNSHIP,NUKE,setDecoSource}from'./sim.js';import{MAP,setMap,themeOf}from'./map-theme.js';import{HELIS}from'./heli-sway.js';
+import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,armorOf,paxArmor,penOf,EMP,revealRadius,roofEye,gazeEye,HELI_SIGHT,GUNSHIP,NUKE,setDecoSource}from'./sim.js';import{MAP,setMap,themeOf,setScenery,SCENERY}from'./map-theme.js';import{HELIS}from'./heli-sway.js';
 import{decoLayout}from'./city3d.js';
 import{goalOf,houseCounts}from'./houses.js';import{queueScale}from'./sq-scale.js';import{FH, FW,setFieldView}from'./field-view.js';
 setDecoSource((c)=>c&&c.length?decoLayout(c):null); // the decoration the vehicles meet (palms stand, barrels are flattened): the same list in every browser
@@ -736,6 +736,7 @@ function initOptions(){
 $('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxDof').checked=OPT.dof;$('gfxDay').checked=OPT.day;initGfxMenu(OPT,gfx,store);
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
+$('gfxScenery').value=SCENERY.id;$('gfxScenery').onchange=e=>{setScenery(e.target.value);store.set('wf_scenery',SCENERY.id)}; // render3d.js sees the other theme at its next picture and builds the town anew
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
 $('gfxDay').onchange=e=>{OPT.day=e.target.checked;store.set('wf_day',OPT.day?'1':'0')}; // the hour goes to R.frame (day-cycle.js)
 $('gfxDof').onchange=e=>{OPT.dof=e.target.checked;store.set('wf_dof',OPT.dof?'1':'0');gfx()};

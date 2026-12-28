@@ -16,12 +16,16 @@ import { BIG } from './big-houses.js';
 import { PUBLIC } from './public-houses.js';
 import { WORK, YARDS } from './work-houses.js';
 import { ORIENT } from './orient-houses.js';
-import { PIECES, paveCell } from './plaza-models.js';
+import { PIECES, paveCell as paveStandard } from './plaza-models.js';
 import { MONUMENTS, STATUES } from './monument-models.js';
 import { OUTPOST } from './outpost-models.js';
 import { hqMat, hqMatAttr } from './hq-tex.js';
 import { ASSETS } from './map-assets.js';
 import { roadWidth, partsOf, houseOf } from './map-data.js';
+import { is2050 } from './map-theme.js'; // the scenery style of the options: Standard or 2050
+import { build2050 } from './houses-2050.js';
+import { paneMat } from './smooth-kit.js';
+import { DRAW2050, pave2050, PATH2050, pathTuft } from './props-2050.js';
 
 import { KINDS } from './deco.js';
 
@@ -49,7 +53,8 @@ export const DRAW = {
   ...PIECES, ...YARDS, ...STATUES, ...OUTPOST,
 };
 const HOUSES = { ...BIG, ...PUBLIC, ...WORK, ...ORIENT, ...MONUMENTS };
-export { paveCell };
+/** The paving of one cell of a square. */
+export const paveCell = (k, kind, x, y, open, seed) => (is2050() ? pave2050(k, x, y, open, seed, kind === 'lawn') : paveStandard(k, kind, x, y, open, seed));
 /** Is there a drawing for this row of the table? (test/map-editor.test.ts) */
 export const drawn = (a) => a.model ? !!HOUSES[a.model] && (!a.body || !!DRAW[yardOf(a)]) : a.col === 'house' || a.col === 'block' || !!DRAW[a.id];
 
@@ -60,15 +65,18 @@ let mats = null;
 /** The materials all of it shares: single meshes and instanced ones (scenery). */
 export const materials = () => (mats ??= (() => { return { one: hqMat(PL.windMaterial()), many: hqMatAttr(PL.windMaterial(), true) }; })()); // two of their own: a copy of `one` would carry the high-quality shader twice and draw nothing
 
+const paneMesh = (g) => { const o = new THREE.Mesh(g, paneMat()); o.renderOrder = 1; return o; };
+
 const shapes = new Map();
 /** The shape of a piece of scenery (kept: every one of its kind on the map uses it). */
 export function shapeOf(id, variant = 0) {
-  const key = id + variant; let g = shapes.get(key);
-  if (!g) { const k = makeWorldKit(S); mt(M.none); mv(variant & 3); DRAW[id](k, rng(7919 * (variant + 1) + id.length * 131)); mv(0); g = k.done(); g.computeBoundingBox(); shapes.set(key, g); }
+  const new2050 = is2050() && DRAW2050[id], key = (new2050 ? '2050:' : '') + id + variant; let g = shapes.get(key);
+  if (!g) { const k = makeWorldKit(S); mt(M.none); mv(variant & 3); (new2050 || DRAW[id])(k, rng(7919 * (variant + 1) + id.length * 131)); mv(0); mt(M.none); g = k.done(); g.computeBoundingBox(); if (k.glass) g.userData.glass = k.glass.done(); /* its panes, map-view3d.js */ shapes.set(key, g); }
   return g;
 }
 /** A house as two levels of detail, round (0, 0). near: the houses beside it, so that touching walls have no windows. */
 export function houseMesh(c, near = []) {
+  if (is2050()) return house2050(c, near);
   const k = makeWorldKit(S), far = farKit(S), M3 = c.model && HOUSES[c.model], all = [c, ...near], m = materials().one; mv(c.seed & 3); mt(M.none);
   if (M3) for (const q of [k, far]) M3(q, { w: (c.w0 - 8) / Q - 2, d: (c.h0 - 8) / Q - 2, fl: c.fl, r: rng(c.seed) });
   else if (c.style === 'modern') { buildModern(k, c, all); buildModern(far, c, all, true); } else { buildHouse(k, c, DESERT, all); buildHouse(far, c, DESERT, all); }
@@ -79,11 +87,19 @@ export function houseMesh(c, near = []) {
   lod.addLevel(mesh(near0), 0); lod.addLevel(mesh(far0), M3 ? 70 : 34);
   return lod;
 }
+function house2050(c, near) {
+  const lod = new THREE.LOD(), m = materials().one, all = [c, ...near]; mv(c.seed & 3);
+  const solid = (g) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; }, draw = (far) => { const k = makeWorldKit(S); mt(M.none); build2050(k, c, all, far); return k; };
+  const k = draw(false), body = slimNormals(k.done()), close = solid(body), g = k.glass?.done();
+  if (g) { const p = paneMesh(g); close.add(p); lod.userData.panes = [p]; lod.addLevel(close, 0); lod.addLevel(solid(body), 13); } else lod.addLevel(close, 0); // the panes only close by: they are a drawing of their own for every house
+  lod.addLevel(solid(slimNormals(draw(true).done())), 28);
+  mv(0); mt(M.none); return lod;
+}
 /** What lies round the house of an item or on it as scenery: [{ id, x, y, r, s, part }], on the field. */
 export function dressing(i) { const a = ASSETS[i.a]; return [...(a.body ? [{ id: yardOf(a), x: i.x, y: i.y, r: i.r, s: i.s, part: -1 }] : []), ...partsOf(i).map((p) => ({ ...p, id: p.a }))]; }
 /** A whole item as one group round its middle, already turned (the ghost under the pointer, the pictures of the palette). The shapes of the scenery are shared: userData.kept. */
 export function wholeItem(i, near = true) {
-  const g = new THREE.Group(), a = ASSETS[i.a], put = (o, x, y, r) => { o.position.set((x - i.x) * WS, 0, (y - i.y) * WS); o.rotation.y = (-r * Math.PI) / 180; g.add(o); return o; }, piece = (id, x, y, r, s) => { put(new THREE.Mesh(shapeOf(id, lookOf(id, s)), materials().one), x, y, r).userData.kept = true; };
+  const g = new THREE.Group(), a = ASSETS[i.a], put = (o, x, y, r) => { o.position.set((x - i.x) * WS, 0, (y - i.y) * WS); o.rotation.y = (-r * Math.PI) / 180; g.add(o); return o; }, piece = (id, x, y, r, s) => { const q = shapeOf(id, lookOf(id, s)), o = put(new THREE.Mesh(q, materials().one), x, y, r); o.userData.kept = true; if (q.userData.glass) { const p = paneMesh(q.userData.glass); p.userData.kept = true; o.add(p); } };
   if (a.col === 'house') { const c = houseOf(i), h = houseMesh(c); put(near ? h.levels[0].object : h, c.x, c.y, 0); } else piece(i.a, i.x, i.y, i.r, i.s);
   for (const p of dressing(i)) piece(p.id, p.x, p.y, p.r, p.s);
   return g;
@@ -108,7 +124,7 @@ export function roadJoints(rects, stones) {
 /** A dirt track of n cells: trodden earth with soft, uneven edges that run out into the sand, two ruts per cell, grass between them. */
 function dirtRoad(L, z, n) {
   const k = makeWorldKit(S), r = rng(Math.round(L) * 13 + n), W = roadWidth(n) / Q, one = W / n, N = Math.max(2, Math.round(L / 13)), ph = r() * 9, wave = (i, j) => Math.sin(i * 0.55 + j * 2.1 + ph) * 3 + Math.sin(i * 0.23 + j * 5.3 + ph) * 4;
-  const EDGE = '#cbaa78', EARTH = '#b19672', RUT = n > 1 ? '#a0835f' : '#957853', MID = '#b9a07a', rows = []; // the lines along the road: [across, colour]
+  const { EDGE, EARTH, RUT, MID } = is2050() ? PATH2050 : { EDGE: '#cbaa78', EARTH: '#b19672', RUT: n > 1 ? '#a0835f' : '#957853', MID: '#b9a07a' }, rows = []; // the lines along the road: [across, colour]
   const line = [[-W / 2 - 7, EDGE, 1.6], [-W / 2 + 7, EARTH, 0.9]]; for (let q = 0; q < n; q++) { const c = -W / 2 + one * (q + 0.5); for (const s of [-1, 1]) { const u = c + s * one * 0.23; line.push([u - 6, EARTH, 0.3], [u - 2.5, RUT, 0.3], [u + 2.5, RUT, 0.3], [u + 6, EARTH, 0.3]); if (s < 0) line.push([c, MID, 0.3]); } if (q < n - 1) line.push([c + one / 2, MID, 0.4]); } line.push([W / 2 - 7, EARTH, 0.9], [W / 2 + 7, EDGE, 1.6]);
   for (let i = 0; i <= N; i++) { const end = i === 0 || i === N; rows.push(line.map(([v, c, m], j) => ({ p: [-L / 2 + (L * i) / N + (end ? (r() - 0.5) * 8 : 0), v + wave(i, m > 0.5 ? j : 0) * m, z + (m > 1 ? 0.12 : 0.5)], c: shade(c, 0.94 + r() * 0.12) }))); }
   mt(M.sand); for (let i = 0; i < N; i++) for (let j = 0; j < line.length - 1; j++) { const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][j + 1], d = rows[i][j + 1]; k.quad(a.p, b.p, c.p, d.p, a.c, [a.p[0], a.p[1], -99], [a.c, b.c, c.c, d.c]); }
@@ -119,7 +135,7 @@ function dirtRoad(L, z, n) {
  *  ruts turn off. The unevenness comes from the place alone, so neighbouring cells meet without a seam. */
 export function dirtCell(k, t) {
   const H = 50 / Q, W = roadWidth(1) / Q / 2, cx = ((t.c + 0.5) * 100) / Q, cy = ((t.r + 0.5) * 100) / Q, D = [[1, 0], [0, 1], [-1, 0], [0, -1]], r = rng((t.c * 73 + 7) * (t.r * 151 + 3)), has = (d) => t.arms.includes(d);
-  const EDGE = '#cbaa78', EARTH = '#b19672', RUT = '#957853', MID = '#b9a07a', U = W * 0.46;
+  const new2050 = is2050(), { EDGE, EARTH, RUT, MID } = new2050 ? PATH2050 : { EDGE: '#cbaa78', EARTH: '#b19672', RUT: '#957853', MID: '#b9a07a' }, U = W * 0.46, ground = new2050 ? M.smooth : M.sand;
   const noise = (x, y) => [Math.sin(x * 0.071 + y * 0.047) * 1.6 + Math.sin(y * 0.19) * 1.1, Math.sin(y * 0.067 - x * 0.053) * 1.6 + Math.sin(x * 0.17) * 1.1];
   const tone = (c, x, y) => shade(c, 0.95 + (((Math.sin(x * 12.99 + y * 78.23) * 43758.5) % 1 + 1) % 1) * 0.1);
   const full = (open) => { const side = (s) => (open === s ? [EARTH, EARTH] : [EDGE, EARTH]), [e0, a0] = side(-1), [e1, a1] = side(1); const L = [[-W - 7, e0, 1.6], [-W + 7, a0, 0.9]]; for (const s of [-1, 1]) { const u = s * U; L.push([u - 6, EARTH, 0.3], [u - 2.5, RUT, 0.3], [u + 2.5, RUT, 0.3], [u + 6, EARTH, 0.3]); if (s < 0) L.push([0, MID, 0.3]); } L.push([W - 7, a1, 0.9], [W + 7, e1, 1.6]); return L; };
@@ -128,12 +144,12 @@ export function dirtCell(k, t) {
   const seg = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay) || 1; return (f) => [cx + ax + (bx - ax) * f, cy + ay + (by - ay) * f, (bx - ax) / l, (by - ay) / l]; };
   const bend = (a, b) => { const ox = (D[a][0] + D[b][0]) * H, oy = (D[a][1] + D[b][1]) * H, a0 = Math.atan2(D[a][1] * H - oy, D[a][0] * H - ox); let da = Math.atan2(D[b][1] * H - oy, D[b][0] * H - ox) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); const s = Math.sign(da); return (f) => { const w = a0 + da * f; return [cx + ox + Math.cos(w) * H, cy + oy + Math.sin(w) * H, -Math.sin(w) * s, Math.cos(w) * s]; }; };
   const strip = (at, line, z, N = 8) => { const rows = []; for (let i = 0; i <= N; i++) { const [x, y, tx, ty] = at(i / N); rows.push(line.map(([v, c, m]) => { const px = x - ty * v, py = y + tx * v, [nx, ny] = noise(px, py); return { p: [px + nx, py + ny, z + (m > 1 ? 0.12 : 0.5)], c: tone(c, px, py) }; })); }
-    mt(M.sand); for (let i = 0; i < N; i++) for (let j = 0; j < line.length - 1; j++) { const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][j + 1], d = rows[i][j + 1]; k.quad(a.p, b.p, c.p, d.p, a.c, [a.p[0], a.p[1], -99], [a.c, b.c, c.c, d.c]); } };
+    mt(ground); for (let i = 0; i < N; i++) for (let j = 0; j < line.length - 1; j++) { const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][j + 1], d = rows[i][j + 1]; k.quad(a.p, b.p, c.p, d.p, a.c, [a.p[0], a.p[1], -99], [a.c, b.c, c.c, d.c]); } };
   // the end of an arm: half way into a road of another kind, a little into a wide dirt road
   const far = (d) => H + ({ other: H, wide: 12 }[t.to[t.arms.indexOf(d)]] ?? 0), end = (d, l = far(d)) => [D[d][0] * l, D[d][1] * l];
   const straight = (a, b, open, z) => strip(seg(...end(a), ...end(b)), full(open), z);
   const n = t.arms.length, turns = (a, b) => { const q = bend(a, b); for (const s of [-1, 1]) strip(q, rut(s * U), 0.38, 10); };
-  const tufts = (at) => { for (let i = 0; i < 2; i++) { const [x, y, tx, ty] = at(r()), v = (r() < 0.5 ? -1 : 1) * (W + r() * 6); PL.grassTuft(k, x - ty * v, y + tx * v, r, 4, 6); } };
+  const tufts = (at) => { for (let i = 0; i < 2; i++) { const [x, y, tx, ty] = at(r()), v = (r() < 0.5 ? -1 : 1) * (W + r() * 6); if (new2050) pathTuft(k, x - ty * v, y + tx * v, r); else PL.grassTuft(k, x - ty * v, y + tx * v, r, 4, 6); } };
   if (n === 0) strip(seg(-H * 0.6, 0, H * 0.6, 0), full(0), 0.3, 4);
   else if (n === 1) { const at = seg(...end(t.arms[0]), -D[t.arms[0]][0] * 10, -D[t.arms[0]][1] * 10); strip(at, full(0), 0.3); tufts(at); }
   else if (n === 2 && (t.arms[0] + 2) % 4 === t.arms[1]) { straight(t.arms[0], t.arms[1], 0, 0.3); tufts(seg(...end(t.arms[0]), ...end(t.arms[1]))); }
@@ -147,7 +163,7 @@ export function dirtCell(k, t) {
 }
 /** A stretch of road along x, round (0, 0), n cells wide. z: its height class, so that crossing roads do not flicker. */
 export function roadMesh(kind, len, z, n = 1) {
-  const key = [kind, len, z, n].join(); let g = roads.get(key);
+  const key = [kind, len, z, n, is2050()].join(); let g = roads.get(key);
   if (!g) { const r = new THREE.Group(); if (kind === 'dirt') r.add(dirtRoad(len / Q, z, n)); else PAVE[kind](kit(r, false), len / Q, roadWidth(n) / Q, z, n, false); g = kind === 'dirt' ? r : bake(r); g.traverse((o) => { o.castShadow = false; }); roads.set(key, g); }
   return g.clone();
 }

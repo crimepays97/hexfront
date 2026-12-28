@@ -146,7 +146,7 @@ export function paintTownTerra(ctx, city, k) {
   ctx.restore();
 }
 
-function grassTile() { // the meadow of the wide plain, repeated
+export function grassTile() { // the meadow of the wide plain, repeated
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d'), rnd = seeded(7), R = (a, b) => a + rnd() * (b - a);
   g.fillStyle = '#5f9a35'; g.fillRect(0, 0, 512, 512);

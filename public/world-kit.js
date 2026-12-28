@@ -56,6 +56,13 @@ export function makeWorldKit(S) {
       if (wa || wb || wc) windy = true;
       W.push(wa, k.phase, wb, k.phase, wc, k.phase); MT.push(CUR | VAR, CUR | VAR, CUR | VAR); LY.push(LAY, LAY, LAY); k.count++;
     },
+    /** One triangle with a normal and a colour (linear, as rgb() gives it) per corner: smooth shapes (smooth-kit.js). It turns to the side its normals point to. */
+    tn(a, b, c, na, nb, nc, ca, cb, cc) {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; // kit axes; x, z, y in the world: the hand changes, so the turn is the other way round
+      if ((uy * vz - uz * vy) * (na[0] + nb[0] + nc[0]) + (uz * vx - ux * vz) * (na[1] + nb[1] + nc[1]) + (ux * vy - uy * vx) * (na[2] + nb[2] + nc[2]) > 0) { let t = b; b = c; c = t; t = nb; nb = nc; nc = t; t = cb; cb = cc; cc = t; }
+      for (const [p, n, q] of [[a, na, ca], [b, nb, cb], [c, nc, cc]]) { P.push(p[0] * S, p[2] * S, p[1] * S); N.push(n[0], n[2], n[1]); C.push(q[0], q[1], q[2]); W.push(p[3] || 0, k.phase); if (p[3]) windy = true; MT.push(CUR | VAR); LY.push(LAY); }
+      k.count++;
+    },
     quad(a, b, c, d, col, ref, cols) { k.tri(a, b, c, col, ref, cols && [cols[0], cols[1], cols[2]]); k.tri(a, c, d, col, ref, cols && [cols[0], cols[2], cols[3]]); },
     /** A flat many-cornered face round its first point. */
     fan(pts, col, ref) { for (let i = 1; i < pts.length - 1; i++) k.tri(pts[0], pts[i], pts[i + 1], col, ref); },
@@ -142,7 +149,7 @@ export function stripKit(S, width) {
   const kits = new Map(); let phase = 0;
   const at = (x) => { const i = Math.floor(x / width); let k = kits.get(i); if (!k) { k = makeWorldKit(S); kits.set(i, k); } k.phase = phase; return k; };
   return {
-    S, get phase() { return phase; }, set phase(v) { phase = v; },
+    S, at, get phase() { return phase; }, set phase(v) { phase = v; },
     get count() { let n = 0; for (const k of kits.values()) n += k.count; return n; },
     /** How many triangles every strip holds now (strip number -> count); two readings tell which triangles a piece added. */
     counts() { const m = new Map(); for (const [i, k] of kits) m.set(i, k.count); return m; },

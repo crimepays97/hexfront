@@ -51,6 +51,8 @@ const TABLE = [
   ['glass', null, 1, 0, 0, 1, 0], // panes: no picture, only gloss and a reflection of the sky
   ['ash', 'dry_ground_01', 60, 0.8, 0.8, 0.0, 0.0], // burnt ground and soot
   ['wallBase', 'concrete_wall_008', 120, 0.8, 0.8, 0.0, 0.0], // the smooth sand-coloured walls of the base buildings
+  ['smooth', null, 1, 0, 0, 0.1, 0], // the style 2050: clean painted surfaces without a picture, with a soft shine
+  ['leaf2', null, 1, 0, 0, 0.05, 0], // the style 2050: leaves without a picture
 ];
 // The four variants of the materials a house is made of. Role before material: a wall, a roof, a plinth and the ground never share a picture.
 const VARS = {

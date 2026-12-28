@@ -28,6 +28,9 @@ import { topBox } from './house-up.js'; // the top roof of a house: from two sto
 import { flameAnchor } from './flame-kit.js'; // flames over fire pits and in clay ovens
 import { MAP } from './map-theme.js'; // the surroundings of this match: desert or green (terra); the town plan and the rules are the same
 import { buildModern, kiosk, TERRA } from './house-modern.js';
+import { build2050, P2050 } from './houses-2050.js'; // the scenery style 2050
+import { DRAW2050, KIND2050 } from './props-2050.js';
+import { moved, paneMat } from './smooth-kit.js';
 import { drawPiece, grass as meadowGrass, flowers as meadowFlowers } from './props-modern.js';
 
 export const DESERT = {
@@ -497,7 +500,8 @@ function terraGround(k, city, rec, extra) {
     const X = (d.x - cx) / Q, Y = (d.y - cy) / Q, r = posr(d.x, d.y), a = d.kind === 'lantern' ? toStreet(d.x, d.y) ?? r() * 6.283 : r() * 6.283, k0 = k.counts(), fine = [];
     const since = (from) => { const out = []; for (const [i, n] of k.counts()) { const was = from.get(i) || 0; if (n > was) out.push([i, was, n]); } return out; };
     mt(M.none);
-    drawPiece(d.kind, k, X, Y, d.r / Q, a, r, (draw) => { const f0 = k.counts(); draw(); fine.push(...since(f0)); });
+    const own = MAP.id === 'y2050' && DRAW2050[KIND2050[d.kind] ?? d.kind];
+    if (own) own(moved(k.at(X), X, Y, a), r); else drawPiece(d.kind, k, X, Y, d.r / Q, a, r, (draw) => { const f0 = k.counts(); draw(); fine.push(...since(f0)); });
     rec.items.push({ ...d, rg: since(k0), fine });
   }
   // grass and flowers between the houses and on the meadow round the town: no pieces, nothing the simulation knows; hidden in performance mode
@@ -513,8 +517,8 @@ function terraGround(k, city, rec, extra) {
 
 /** Builds the town from the houses of the battle (b.city); returns the root and update(tick) that plays the falls. */
 export function buildCity(city, o = {}) { // o.made(house): the houses are there already and nothing else is drawn (map-view3d.js: the map editor)
-  const terra = MAP.id === 'terra', storey = FL * MAP.lift; // the green theme: other drawings, taller houses (picture only)
-  const P = terra ? TERRA : DESERT, root = new THREE.Group(), items = [], M_VC = mat('vc');
+  const y50 = MAP.id === 'y2050', terra = MAP.id === 'terra' || y50, storey = FL * MAP.lift; // the green theme: other drawings, taller houses (picture only)
+  const P = y50 ? P2050 : terra ? TERRA : DESERT, root = new THREE.Group(), items = [], M_VC = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M_VC); m.castShadow = m.receiveShadow = true; return m; };
   const gk = stripKit(S, 1500 / Q), rec = { items: [] }, extra = terra ? stripKit(S, 1500 / Q) : null, { cx, cy, fires: gf } = o.made ? { cx: 0, cy: 0, fires: [] } : terra ? terraGround(gk, city, rec, extra) : ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
@@ -578,16 +582,17 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
-    if (terra) { if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; kiosk(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else { buildModern(k, c, city); buildModern(far, c, city, true); } }
+    if (y50) { if (c.stall) DRAW2050.stall(moved(k, 0, 0, Math.atan2(c.ny, c.nx) - Math.PI / 2), rng(c.seed)); else { build2050(k, c, city); build2050(far, c, city, true); } mt(M.none); }
+    else if (terra) { if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; kiosk(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else { buildModern(k, c, city); buildModern(far, c, city, true); } }
     else if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { const o = buildHouse(k, c, P, city), w = f2w(c.x, c.y); buildHouse(far, c, P, city); if (c.seed % 3 === 0) for (const p of o.smoke) fires.push({ x: w.x + p[0] * S, y: p[2] * S, z: w.z + p[1] * S, s: 1, c }); } // a stall stands on its own spot, back to the wall
     mv(0);
-    const near = new THREE.Mesh(slimNormals(k.done()), WM); near.castShadow = near.receiveShadow = true;
+    const near = new THREE.Mesh(slimNormals(k.done()), WM); if (k.glass) near.add(new THREE.Mesh(k.glass.done(), paneMat())); near.castShadow = near.receiveShadow = true;
     let hb = near;
     if (far) { // two levels of detail: from FAR_AT world units on (about zoom 2.6 and further out) the house is drawn without its small parts
       const fm = new THREE.Mesh(slimNormals(far.done()), WM); fm.castShadow = fm.receiveShadow = true;
       hb = new THREE.LOD(); hb.addLevel(near, 0); hb.addLevel(fm, FAR_AT);
     }
-    hb.position.copy(f2w(c.x, c.y)); root.add(hb); // the wind material: washing, awnings and cloths on the houses sway
+    if (k.glass) hb.userData.panes = near.children.slice(); hb.position.copy(f2w(c.x, c.y)); root.add(hb); // the wind material: washing, awnings and cloths on the houses sway
     items.push({ c, hb, rb: null });
   }
   const heaps = createHeaps(root, P, items, rubble), shards = createShards(root);
@@ -813,6 +818,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         if (c.bk && !it.pl) { const pk = makeWorldKit(S); plates(pk, c, P, storey); it.pl = new THREE.Mesh(pk.done(), WM); it.pl.castShadow = it.pl.receiveShadow = true; it.hb.add(it.pl); }
         if (it.pl) it.pl.visible = !!c.bk;
         depotMesh(it, c, id);
+        if (it.hb.userData.panes) for (const p of it.hb.userData.panes) p.visible = !c.dead; // the panes break first
         if (!c.dead) { it.hb.visible = true; if (it.rb) { root.remove(it.rb); it.rb = null; } heaps.show(id, 0); it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
         const age = Math.max(0, (tick - c.dieTick) / 60);
         if (c.wv !== undefined && !it.gone && !PERF.on && shards.play(it, c, age)) { it.hb.visible = false; const q = Math.min(1, Math.max(0, (age - 0.35) / 0.9)); heaps.show(id, q * q * (3 - 2 * q)); continue; } // cut into pieces beforehand (house-bake.js)
@@ -832,7 +838,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); this.sync(null); },
     /** What the vehicles drove over (dc: id -> tick, from the battle): those pieces lie flat, the others stand (so a rebuilt or a new match is right as well). */
     sync(dc) {
-      if (slim !== PERF.on) { setSlim(PERF.on); for (const it of items) if (it.hb.isLOD) it.hb.levels[1].distance = PERF.on ? 0 : FAR_AT; } // performance mode: the houses are always drawn in their far level, without the small parts (doors' awnings, balconies, pots, lamps ...)
+      if (slim !== PERF.on) { setSlim(PERF.on); for (const it of items) if (it.hb.isLOD) { const l = it.hb.levels; if (l.length < 3) l[1].distance = PERF.on ? 0 : FAR_AT; else { l[1].distance = PERF.on ? 0 : 13; l[2].distance = PERF.on ? 0 : 28; } } /* three levels: map-models.js house2050 */ } // performance mode: the houses are always drawn in their far level, without the small parts (doors' awnings, balconies, pots, lamps ...)
       if (!decoOk) return;
       const want = dc || {};
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }
