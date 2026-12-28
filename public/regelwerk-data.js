@@ -2,6 +2,7 @@
 // gekennzeichneten Angaben. Jede Tabelle wird einzeln gebaut; scheitert eine, zeigt nur sie einen Hinweis.
 
 /** Stand der Angaben, die sich nicht aus ausgelieferten Dateien lesen lassen (Tests, Handskripte, Server-Einstellung). */
+import { AUDIT } from './regelwerk-befunde.js';
 export const FIXED_DATE = '23.12.2026';
 /** Von Hand geschriebene Angaben (Namen, Erklärtexte, nachgelesene ja/nein-Felder). Die Zahlen daneben sind aktuell. */
 export const HAND_DATE = '22.12.2026';
@@ -894,7 +895,7 @@ const SPECS = [
   ['fraktionen', 'Fraktionen', 'flag', async () => layout(await tabelleFraktionen(), { icon: 'flag', noun: 'Fraktionen', transpose: true, sections: SECTIONS })],
   ['fenster', 'Fensterliste', 'windows', async () => layout(await tabelleFenster(), { icon: 'windows', noun: 'Ansichten', show: ['where'], only: ['where', 'de', 'en', 'test', 'hand'] })],
 ];
-const general = [];
+const general = [...AUDIT];
 const tables = [];
 for (const [id, title, icon, make] of SPECS) {
   try {
