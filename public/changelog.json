@@ -2,6 +2,26 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 717,
+      "date": "2026-12-28",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"fight","de":"Classic: Neue Tiers kosten nur noch Geld, ab Commander-Stufe 2, 3 und 4.","en":"Classic: new tiers cost money only, from commander level 2, 3 and 4."},
+        {"k":"chg","cat":"fight","de":"Classic: Commander-Punkte sind jetzt nur noch für Einheitenstufen da.","en":"Classic: commander points are for unit levels only."}
+      ]
+    },
+    {
+      "v": 716,
+      "date": "2026-12-28",
+      "live": false,
+      "items": [
+        {"k":"new","cat":"fight","de":"Classic: Strategie „Defensivhaltung“ (6): Infanterie kniet, bleibt stehen, +100 Reichweite.","en":"Classic: strategy \"Defensive stance\" (6): infantry kneels, stays put, +100 range."},
+        {"k":"new","cat":"fight","de":"Classic: „Rückzug“ (7): umdrehen und zur Basis rennen, ohne zu schießen.","en":"Classic: \"Retreat\" (7): turn round and run to the base without shooting."},
+        {"k":"chg","cat":"ui","de":"„Defensivposition besetzen“ hat ein neues Symbol: Sandsäcke.","en":"\"Man defences\" has a new symbol: sandbags."},
+        {"k":"chg","cat":"ui","de":"Preise für Stufenaufstiege stehen im Infofenster kurz, zum Beispiel 156 K.","en":"Upgrade prices in the info window are short, for example 156 K."}
+      ]
+    },
+    {
       "v": 715,
       "date": "2026-12-28",
       "live": false,

@@ -46,3 +46,6 @@
 }
 /* four strategies in the new "Classic": the buttons share the width */
 #tmbar .tb-btns .tb-b:nth-child(4),#tmbar .tb-btns:has(.tb-b:nth-child(4)) .tb-b{min-width:0;flex:1 1 0}
+
+/* seven strategies (new "Classic"): two rows of four */
+#tmbar .tb-btns:has(.tb-b:nth-child(6)){display:grid;grid-template-columns:repeat(4,1fr);gap:5px}

@@ -3,7 +3,7 @@
 import { UNITS, WEAPONS } from "./sim.js";
 import { cityBlocked, cityBox } from "./city.js";
 
-export const TAC = { STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, TAKE: 5 }; // HOLD, TAKE (new "Classic" only): stand until hit (Bene 27.12.2026); conquer the goal the player has chosen (u.to, conquer.js), then fight as usual (Bene 28.12.2026, before that "take the centre"). // POST (new "Classic" only): an order, not a kept mode - the man goes behind a free block (wall.js, u.cov)
+export const TAC = { STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, TAKE: 5, GUARD: 6, FLEE: 7 }; // GUARD, FLEE (new "Classic" only, Bene 28.12.2026): infantry kneels, stays and reaches 100 further; runs to the base without a shot. // HOLD, TAKE (new "Classic" only): stand until hit (Bene 27.12.2026); conquer the goal the player has chosen (u.to, conquer.js), then fight as usual (Bene 28.12.2026, before that "take the centre"). // POST (new "Classic" only): an order, not a kept mode - the man goes behind a free block (wall.js, u.cov)
 /** Wire/field width the fallback line (no town) needs; same value as RT.w, passed by the caller through `b.w` when present. */
 const FIELD_W = 11400;
 
@@ -12,10 +12,10 @@ export const tacOf = (u) => u.tac | 0;
 /** Valid mode value. */
 export const tacMode = (m) => m === 0 || m === 1 || m === 2;
 /** The strategies of the new "Classic" only. */
-export const tacAlt = (m) => m === TAC.POST || m === TAC.HOLD || m === TAC.TAKE;
+export const tacAlt = (m) => m === TAC.POST || (m >= TAC.HOLD && m <= TAC.FLEE);
 
 /** The strategies a player can choose, in the order of the keys 1, 2, 3 ...: the new "Classic" has no town control (Bene 27.12.2026). */
-export const stratsOf = (alt) => (alt ? [TAC.STD, TAC.ATT, TAC.POST, TAC.HOLD, TAC.TAKE] : [TAC.STD, TAC.DEF, TAC.ATT]);
+export const stratsOf = (alt) => (alt ? [TAC.STD, TAC.ATT, TAC.POST, TAC.HOLD, TAC.TAKE, TAC.GUARD, TAC.FLEE] : [TAC.STD, TAC.DEF, TAC.ATT]);
 /** May this match have the strategy m? */
 export const stratOk = (b, m) => stratsOf(b.alt).includes(m);
 
@@ -34,6 +34,12 @@ export function tacOk(u) {
   if (u.cons > 0 || u.empty) return false;
   return true;
 }
+
+/** May THIS unit have the strategy m? The defensive stance is for soldiers on foot. */
+export const tacFits = (m, u) => tacOk(u) && (m === TAC.GUARD ? u.t === "sol" && u.w !== "gur" : true);
+/** The defensive stance reaches this much further; the retreat ends this far from the own end. */
+export const GUARD_RANGE = 100, HOME_LINE = 300;
+export const tacReach = (b, u) => (b.alt && u.tac === TAC.GUARD && tacFits(TAC.GUARD, u) ? GUARD_RANGE : 0);
 
 /** New "Classic": units with the strategy attack are this much faster, on the march as well (Bene 27.12.2026). */
 export const ATTACK_SPEED = 0.1;

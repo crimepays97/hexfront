@@ -48,7 +48,7 @@ describe("the draw looks at the match", () => {
 
 describe("what the 14 cards do", () => {
   it("Chefsache: a commander point at once, no income for 45 s, the window says the same", () => {
-    const b = make(), p = commander(b, 0).points; turn(b, "chef"); expect(commander(b, 0).points).toBe(p + 1); expect(commander(b, 1).points).toBe(p); const m = b.money[0]; run(b, 600); expect(b.money[0]).toBe(m); expect(incomeParts(b, 0)).toEqual([]); run(b, C.chef.secs * 60); expect(b.money[0]).toBeGreaterThan(m); b.money[0] = 1e6; expect(rtApply(b, 0, { type: "tierup" })).toBeNull(); expect(commander(b, 0).points).toBe(p);
+    const b = make(), p = commander(b, 0).points; turn(b, "chef"); expect(commander(b, 0).points).toBe(p + 1); expect(commander(b, 1).points).toBe(p); const m = b.money[0]; run(b, 600); expect(b.money[0]).toBe(m); expect(incomeParts(b, 0)).toEqual([]); run(b, C.chef.secs * 60); expect(b.money[0]).toBeGreaterThan(m); b.money[0] = 1e6; expect(rtApply(b, 0, { type: "tierup" })).toBe("tierlv"); /* the point is no commander level */ expect(rtApply(b, 0, { type: "lvup", key: b.factions[0] === "aegis" ? "ak" : "rpg" })).toBeNull(); expect(commander(b, 0).points).toBe(p);
   });
   it("Sprengfalle: three houses blow up under who takes them and belong to nobody", () => {
     const b = make(["krasny", "aegis"]); turn(b, "falle"); const h = b.hz, k = 0, bb = h.bb[k]; b.town = [0, 0];

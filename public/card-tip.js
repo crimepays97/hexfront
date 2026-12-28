@@ -8,7 +8,7 @@ import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitScrap, scrapPri
 import { RADAR } from './radar.js';
 import { XP } from './xp.js';
 import { levelCost } from './type-levels.js';
-import { esc, num } from './hotbar.js';
+import { esc, num, priceK } from './hotbar.js';
 import { facMods } from './factions.js';
 import { extortPer, oilCostOf, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
 import { yardText } from './yard.js';
@@ -24,7 +24,7 @@ export const unitLevels = (key) => WIKI_CARDS.includes(key) && !['bos', 'med', '
 export const levelMark = (level) => (level > 2 ? '★' : level > 1 ? 'II' : '');
 export function levelNote(level, lang, key, fac) {
   const de = lang === 'de', n = level - 1, pct = (v) => `+${Math.round(v * n * 100)} %`;
-  return `${de ? '1 Commander-Punkt und' : '1 commander point and'} ${num(levelCost(key, fac, level), lang)} $${XP.gate[n] > 2 ? (de ? `, ab Commander-Stufe ${XP.gate[n]}` : `, from commander level ${XP.gate[n]}`) : ''}: ${pct(XP.hp)} ${de ? 'Leben' : 'health'}, ${pct(XP.dmg)} ${de ? 'Schaden' : 'damage'}, ${pct(XP.spd)} ${de ? 'Tempo' : 'speed'}`;
+  return `${de ? '1 Commander-Punkt und' : '1 commander point and'} ${priceK(levelCost(key, fac, level), lang)} $${XP.gate[n] > 2 ? (de ? `, ab Commander-Stufe ${XP.gate[n]}` : `, from commander level ${XP.gate[n]}`) : ''}: ${pct(XP.hp)} ${de ? 'Leben' : 'health'}, ${pct(XP.dmg)} ${de ? 'Schaden' : 'damage'}, ${pct(XP.spd)} ${de ? 'Tempo' : 'speed'}`;
 }
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
@@ -275,7 +275,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   }
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200', undefined, 'len');
   // MG nest and anti-tank gun: what the two upgrades on the field give and cost (a heading row, then one row per level)
-  const stage = (n) => cardStats(key, { spot: research.spot }, undefined, n), stages = (FORT_STATS[key] || (research.spot && FORT_STATS_ALT[key])) && !level ? row(l === 'de' ? 'Ausbau' : 'Upgrade', l === 'de' ? 'Schaden / Reichweite' : 'damage / range') + [2, 3].map((n) => row(`${l === 'de' ? 'Stufe' : 'Level'} ${n} · ${fmt(fortPrice(key, n).up, l)} $`, `${fmt(stage(n).dmg, l)} / ${fmt(stage(n).range, l)}`)).join('') : '';
+  const stage = (n) => cardStats(key, { spot: research.spot }, undefined, n), stages = (FORT_STATS[key] || (research.spot && FORT_STATS_ALT[key])) && !level ? row(l === 'de' ? 'Ausbau' : 'Upgrade', l === 'de' ? 'Schaden / Reichweite' : 'damage / range') + [2, 3].map((n) => row(`${l === 'de' ? 'Stufe' : 'Level'} ${n} · ${priceK(fortPrice(key, n).up, l)} $`, `${fmt(stage(n).dmg, l)} / ${fmt(stage(n).range, l)}`)).join('') : '';
   if (key === 'tex') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor();
   if (UNITS[key]?.block) return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor() + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l), undefined, 'range');

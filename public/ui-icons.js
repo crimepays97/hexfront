@@ -13,7 +13,9 @@ export const UI_ICON_PATHS = {
  "points": "<path d=\"M7 4h10v5a5 5 0 0 1-10 0z\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"none\"/><path d=\"M7 4h10v5a5 5 0 0 1-10 0z M7 6H4v1.500a3 3 0 0 0 3 3 M17 6h3v1.500a3 3 0 0 1-3 3 M12 14v3.200 M8.500 20.500h7 M9.500 20.500l.5-3.300h4l.5 3.300\"/>",
  "stance_neutral": "<path d=\"M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z\" fill=\"#f4f4f2\" stroke=\"none\"/>",
  "stance_defence": "<path d=\"M12 2.500l10.500 9h-3v10h-5.200v-6h-4.600v6H4.500v-10h-3z\" fill=\"#6fd08c\" stroke=\"#6fd08c\"/>",
- "stance_post": "<path d=\"M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6z\" fill=\"#f2c230\" stroke=\"#f2c230\"/>",
+ "stance_post": "<path d=\"M4 13.500h4.500a3.300 3.300 0 0 1 0 6.600H4a3.300 3.300 0 0 1 0-6.600zM15.500 13.500H20a3.300 3.300 0 0 1 0 6.600h-4.500a3.300 3.300 0 0 1 0-6.600zM9.700 5.500h4.600a3.300 3.300 0 0 1 0 6.600H9.700a3.300 3.300 0 0 1 0-6.600z\" fill=\"#d9a978\" stroke=\"none\"/><path d=\"M4.500 16.800H8M16 16.800h3.500M10.200 8.800h3.600\" stroke=\"#4a3018\" stroke-width=\"1.400\"/>",
+ "stance_guard": "<path d=\"M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6z\" fill=\"#f2c230\" stroke=\"#f2c230\"/>",
+ "stance_flee": "<path d=\"M5 2v19M2.300 17.500L5 21.500l2.700-4M12 2v19M9.300 17.500l2.700 4 2.700-4M19 2v19M16.300 17.500l2.700 4 2.700-4\" fill=\"none\" stroke=\"#ff6fc4\" stroke-width=\"1.700\"/>",
  "stance_hold": "<path d=\"M8 3h8l5 5v8l-5 5H8l-5-5V8z\" fill=\"#ff9a3c\" stroke=\"#ff9a3c\"/><path d=\"M7.500 12h9\" stroke=\"#1c1206\" stroke-width=\"2.600\"/>",
 "stance_mid": "<path d=\"M6 2.500v19\" stroke=\"#6fb0ff\" stroke-width=\"2.400\"/><path d=\"M6 3.500h14l-3.500 5 3.500 5H6z\" fill=\"#6fb0ff\" stroke=\"#6fb0ff\"/>",
   "stance_attack": "<path d=\"M12 3l8 8.500H4z\" fill=\"#ff4d42\" stroke=\"#ff4d42\"/><path d=\"M12 12l8 8.500H4z\" fill=\"#ff4d42\" stroke=\"#ff4d42\"/>",
@@ -28,7 +30,7 @@ export const UI_ICON_PATHS = {
  "pause": "<path d=\"M6 4.500h4v15H6z M14 4.500h4v15h-4z\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"none\"/><path d=\"M6 4.500h4v15H6z M14 4.500h4v15h-4z\"/>",
  "help": "<path d=\"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"none\"/><path d=\"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9.400 9.600a2.700 2.700 0 1 1 3.900 2.400c-.8.5-1.300 1-1.300 1.900 M12 16.700v.1\"/>"
 };
-export const UI_ICON_NAMES = ["money","oil","chip","scrap","shard","income","quicksell","houses","points","stance_neutral","stance_defence","stance_attack","stance_post","stance_hold","stance_mid","view_normal","view_analysis","view_action","view_cinema","wave","settings","sound","speed","pause","help"];
+export const UI_ICON_NAMES = ["money","oil","chip","scrap","shard","income","quicksell","houses","points","stance_neutral","stance_defence","stance_attack","stance_post","stance_hold","stance_mid","stance_guard","stance_flee","view_normal","view_analysis","view_action","view_cinema","wave","settings","sound","speed","pause","help"];
 
 /** Inline SVG of one symbol; '' for an unknown name. */
 export function uiIcon(name, size = 20, cls = '') {
@@ -57,7 +59,7 @@ export function uiIconImage(name, color, px, done) {
 }
 
 /** The strategy symbol of a mode (0 neutral, 1 defence, 2 attack). */
-export const STANCE_NAMES = ['stance_neutral', 'stance_defence', 'stance_attack', 'stance_post', 'stance_hold', 'stance_mid'];
+export const STANCE_NAMES = ['stance_neutral', 'stance_defence', 'stance_attack', 'stance_post', 'stance_hold', 'stance_mid', 'stance_guard', 'stance_flee'];
 export function uiStance(mode, size = 16, cls = 'si') { return uiIcon(STANCE_NAMES[mode], size, cls); }
 /** The camera view symbol (1 normal, 2 analysis, 3 action, 4 cinema). */
 export const VIEW_NAMES = { 1: 'view_normal', 2: 'view_analysis', 3: 'view_action', 4: 'view_cinema' };

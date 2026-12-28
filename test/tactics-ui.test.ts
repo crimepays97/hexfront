@@ -183,13 +183,13 @@ describe("Head symbols", () => {
 });
 
 describe("Symbols", () => {
-  it("four different line symbols in the 16 x 16 style, none equal to the armour shield of stat-icons", () => {
-    expect(TAC_PATHS.length).toBe(6);
-    expect(new Set(TAC_PATHS).size).toBe(6);
+  it("eight different symbols in the 16 x 16 style, none equal to the armour shield of stat-icons", () => {
+    expect(TAC_PATHS.length).toBe(8);
+    expect(new Set(TAC_PATHS).size).toBe(8);
     const stat = readFileSync("public/stat-icons.js", "utf8");
     for (const p of TAC_PATHS) expect(stat.includes(p)).toBe(false);
     for (const m of [0, 1, 2]) expect(tacIcon(m, 16)).toMatch(/viewBox="0 0 16 16"[^>]*stroke="currentColor" stroke-width="1.5"/);
-    expect(tacIcon(7)).toBe("");
+    expect(tacIcon(8)).toBe("");
     for (const p of TAC_PATHS) for (const n of p.match(/-?\d+(\.\d+)?/g)) expect(+n).toBeLessThanOrEqual(16);
   });
 });

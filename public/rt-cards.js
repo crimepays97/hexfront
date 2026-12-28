@@ -44,7 +44,7 @@ const SOLDIER_PRICE = { sic: 200_000, fco: 250_000, bos: 350_000, erp: 50_000, s
 /** The Cartel's Tier III vehicles and artillery emplacements are only open with the research 'Narco-Junta' (Bene 19.12.2026); Pax Mafiosa is the other fork top and gives +5 order places instead. */
 export const JUNTA_GATE = new Set(['apc', 'shm', 'hal', 'mor']);
 export const needsJunta = (key, faction, res) => faction === 'cartel' && JUNTA_GATE.has(key) && !res?.junta;
-/** New "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are opened one after the other with a commander point and money each (type-levels.js tierBuy). res.tr = the highest open tier; it stands in the research of each player, next to `spot`. */
+/** New "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are opened one after the other for money, each from a commander level on (type-levels.js tierBuy). res.tr = the highest open tier; it stands in the research of each player, next to `spot`. */
 export const tierOf = (res) => (res?.spot ? res.tr ?? 1 : 4);
 export const tierShut = (key, res) => !JUNTA_GATE.has(key) && (TIER[key] ?? 1) > tierOf(res); // La Familia's Tier III hangs on the research 'Narco-Junta' alone, no point is needed (Bene 27.12.2026)
 /** The highest tier a faction opens with points: no point can go into a tier without units (La Familia II, the Rebels III). */

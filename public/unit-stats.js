@@ -1,5 +1,5 @@
 import { statTag, initStatHint } from './stat-icons.js';
-import { sceneUrl } from './hotbar.js';
+import { sceneUrl, priceK } from './hotbar.js';
 import { cardName } from './rt-cards.js';
 import { UNITS } from './sim.js';
 // unit-stats.js - the window of a clicked unit, docked bottom left next to the minimap (the order bar makes room): its 3D model, its values,
@@ -135,7 +135,7 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
     (info.truck ? `<button type="button" class="ub-follow ub-up" data-truck="${info.truck}"><span>${t[info.truck]}</span></button>` : '') +
     (info.follow ? `<button type="button" class="ub-follow" data-follow="1">${CAM}<span>${t.follow}</span></button>` : '') +
     (info.spawn ? `<button type="button" class="ub-follow${info.spawn === 'on' ? ' on' : ''}" data-spawn="${info.spawn}"${info.spawn === 'on' ? ' disabled' : ''}><span>${info.spawn === 'on' ? t.spawnOn : t.spawnOff}</span></button><button type="button" class="ub-follow${info.base ? ' on' : ''}" data-spawn="${info.base ? 'baseon' : 'base'}"${info.base ? ' disabled' : ''}><span>${info.base ? t.baseOn : t.baseOff}</span></button>` : '') +
-    (info.up ? `<button type="button" class="ub-follow ub-up" data-up="1"${info.up.can ? '' : ' disabled'}><span>${t.up(info.up.to)} · ${num(info.up.cost)} $</span></button>` : '') +
+    (info.up ? `<button type="button" class="ub-follow ub-up" data-up="1"${info.up.can ? '' : ' disabled'}><span>${t.up(info.up.to)} · ${priceK(info.up.cost, lang)} $</span></button>` : '') +
     (info.up?.gain ? `<div class="ub-rows">${info.up.gain.map(([k, a, b]) => `<div><span>${k === 'd' ? t.shot : t.range}</span><b>${num(a)} → ${num(b)}</b></div>`).join('')}</div>` : '') +
     (info.raze !== undefined ? `<button type="button" class="ub-raze" data-raze="1">${t.raze} · +${num(info.raze)} $</button>` : ''));
   parts.model.parentElement.title = info.lang === 'de' ? 'Kamera auf die Einheit' : 'Centre the camera on the unit';

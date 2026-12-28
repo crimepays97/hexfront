@@ -5,10 +5,10 @@ const gearPts = (cx, cy, ro, ri, n) => { let s = ''; for (let i = 0; i < n; i++)
 
 export const GROUPS = [
   ['Pflicht: Geld und Ressourcen', ['money', 'oil', 'chip', 'scrap', 'shard', 'income', 'quicksell', 'houses', 'points']],
-  ['Zusatz: Strategie, Ansicht, Wellen', ['stance_neutral', 'stance_defence', 'stance_attack', 'stance_post', 'stance_hold', 'stance_mid', 'view_normal', 'view_analysis', 'view_action', 'view_cinema', 'wave']],
+  ['Zusatz: Strategie, Ansicht, Wellen', ['stance_neutral', 'stance_defence', 'stance_attack', 'stance_post', 'stance_hold', 'stance_mid', 'stance_guard', 'stance_flee', 'view_normal', 'view_analysis', 'view_action', 'view_cinema', 'wave']],
   ['Zusatz: System', ['settings', 'sound', 'speed', 'pause', 'help']],
 ];
-export const LABEL = { money: 'Geld', oil: 'Öl', chip: 'Mikrochips', scrap: 'Schrott', shard: 'Scherben (Kartell)', income: 'Einkommen / s', quicksell: 'Schnellverkauf', houses: 'Häuser', points: 'Punkte', stance_neutral: 'Strategie Neutral', stance_hold: 'Strategie Haltebefehl', stance_mid: 'Strategie Zentrum einnehmen', stance_defence: 'Strategie Verteidigung', stance_attack: 'Strategie Angriff', view_normal: 'Ansicht Normal', view_analysis: 'Ansicht Analyse', view_action: 'Ansicht Action', view_cinema: 'Ansicht Kino', wave: 'Wellen', settings: 'Einstellungen', sound: 'Ton', speed: 'Tempo', pause: 'Pause', help: 'Hilfe' };
+export const LABEL = { money: 'Geld', oil: 'Öl', chip: 'Mikrochips', scrap: 'Schrott', shard: 'Scherben (Kartell)', income: 'Einkommen / s', quicksell: 'Schnellverkauf', houses: 'Häuser', points: 'Punkte', stance_neutral: 'Strategie Neutral', stance_hold: 'Strategie Haltebefehl', stance_mid: 'Strategie Erobern', stance_post: 'Strategie Defensivposition besetzen', stance_guard: 'Strategie Defensivhaltung einnehmen', stance_flee: 'Strategie Rückzug', stance_defence: 'Strategie Verteidigung', stance_attack: 'Strategie Angriff', view_normal: 'Ansicht Normal', view_analysis: 'Ansicht Analyse', view_action: 'Ansicht Action', view_cinema: 'Ansicht Kino', wave: 'Wellen', settings: 'Einstellungen', sound: 'Ton', speed: 'Tempo', pause: 'Pause', help: 'Hilfe' };
 
 export const ICONS = {
   money: T('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') + P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') + P('M14.9 9.2c-.5-1-1.5-1.6-2.9-1.6-1.6 0-2.8.8-2.8 2.1 0 1.3 1.1 1.8 2.8 2.2 1.7.4 2.8.9 2.8 2.2 0 1.3-1.2 2.1-2.8 2.1-1.4 0-2.5-.6-3-1.7') + P('M12 5.9v1.7 M12 16.4v1.7'),
@@ -22,7 +22,9 @@ export const ICONS = {
   points: T('M7 4h10v5a5 5 0 0 1-10 0z') + P('M7 4h10v5a5 5 0 0 1-10 0z M7 6H4v1.500a3 3 0 0 0 3 3 M17 6h3v1.500a3 3 0 0 1-3 3 M12 14v3.200 M8.500 20.500h7 M9.500 20.500l.5-3.300h4l.5 3.300'),
   stance_neutral: '<path d="M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z" fill="#f4f4f2" stroke="none"/>',
   stance_defence: '<path d="M12 2.500l10.500 9h-3v10h-5.200v-6h-4.600v6H4.500v-10h-3z" fill="#6fd08c" stroke="#6fd08c"/>',
-  stance_post: '<path d="M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6z" fill="#f2c230" stroke="#f2c230"/>',
+  stance_post: '<path d="M4 13.500h4.500a3.300 3.300 0 0 1 0 6.600H4a3.300 3.300 0 0 1 0-6.600zM15.500 13.500H20a3.300 3.300 0 0 1 0 6.600h-4.500a3.300 3.300 0 0 1 0-6.600zM9.700 5.500h4.600a3.300 3.300 0 0 1 0 6.600H9.700a3.300 3.300 0 0 1 0-6.600z" fill="#d9a978" stroke="none"/><path d="M4.500 16.800H8M16 16.800h3.500M10.200 8.800h3.600" stroke="#4a3018" stroke-width="1.400"/>',
+  stance_guard: '<path d="M12 2.500l8 3v6c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10v-6z" fill="#f2c230" stroke="#f2c230"/>',
+  stance_flee: '<path d="M5 2v19M2.300 17.500L5 21.500l2.700-4M12 2v19M9.300 17.500l2.700 4 2.700-4M19 2v19M16.300 17.500l2.700 4 2.700-4" fill="none" stroke="#ff6fc4" stroke-width="1.700"/>',
   stance_hold: '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z" fill="#ff9a3c" stroke="#ff9a3c"/><path d="M7.500 12h9" stroke="#1c1206" stroke-width="2.600"/>',
   stance_mid: '<path d="M6 2.500v19" stroke="#6fb0ff" stroke-width="2.400"/><path d="M6 3.500h14l-3.500 5 3.500 5H6z" fill="#6fb0ff" stroke="#6fb0ff"/>',
   stance_attack: '<path d="M12 3l8 8.500H4z" fill="#ff4d42" stroke="#ff4d42"/><path d="M12 12l8 8.500H4z" fill="#ff4d42" stroke="#ff4d42"/>',

@@ -3,7 +3,7 @@
 import { koBonus, koStep } from "./ko.js";
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
-import { stratOk, tacAlt, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
+import { stratOk, tacAlt, tacFits, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { makePlaza, plazaStep } from "./plaza.js";
@@ -826,8 +826,9 @@ function applyOne(b, team, a) {
   if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
     if (!stratOk(b, a.mode) || !Array.isArray(a.ids)) return "bad";
     if (a.mode === TAC.TAKE && !toTake(b, team, a.to)) return "goalno";
-    const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && own(u) === team && tacOk(u));
+    const ids = new Set(a.ids); let hit = b.units.filter((u) => ids.has(u.id) && own(u) === team && tacOk(u));
     if (!hit.length) return "bad";
+    if (b.alt) { hit = hit.filter((u) => tacFits(a.mode, u)); if (!hit.length) return "modeno"; } // the others keep the strategy they have
     if (a.mode === TAC.POST) { // behind the nearest free blocks of sandbags or HESCO; who finds none goes on as before
       const pairs = postPairs(b.units, hit);
       if (!pairs.length) return hit.some((u) => u.cov !== undefined) ? null : "nopost";
@@ -840,6 +841,7 @@ function applyOne(b, team, a) {
       if (tacOf(u) === a.mode && u.to === a.to) continue; // to: the goal of "conquer", nothing with the others
       if (a.mode === TAC.HOLD) u.hat = b.tick; // only a hit after the order ends it
       if (u.tq !== undefined) u.tq = undefined;
+      if (u.gd !== undefined) u.gd = undefined;
       if (a.to !== undefined || u.to !== undefined) { u.to = a.to; u.at = false; }
       u.tac = a.mode; // 0 is written as 0 (no delete: the shape of the unit stays)
       if (u.tg !== undefined) u.tg = null;
@@ -853,6 +855,7 @@ function applyOne(b, team, a) {
   if (a?.type === "tacnext") { // mode of the next waves of this side (b.tacNext[team], missing = 0): every new unit that can have a mode gets it when it spawns
     if (!stratOk(b, a.mode)) return "bad";
     if (a.mode === TAC.TAKE && !toTake(b, team, a.to)) return "goalno";
+    if (a.mode === TAC.FLEE) return "noretreat"; // new units stand at the base already
     if (a.to || b.tacTo) b.tacTo = b.money.map((_, i) => (i === team ? a.to ?? null : b.tacTo?.[i] ?? null)); // the goal of "conquer" for new units, until it is taken (conquerStep)
     b.tacNext = b.money.map((_, i) => i).map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
     return null;
@@ -955,7 +958,7 @@ function putCard(b, team, key, x, y, ev, sum, wv) {
     u.born = b.tick;
     if (wv !== undefined) { u.wv = wv; sum.u[key] = (sum.u[key] ?? 0) + 1; }
     u.card = key;
-    if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacOk(u)) { u.tac = b.tacNext[team]; if (b.tacTo?.[team]) u.to = b.tacTo[team]; } // 0 is never written: old replays stay the same
+    if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacFits(b.tacNext[team], u)) { u.tac = b.tacNext[team]; if (b.tacTo?.[team]) u.to = b.tacTo[team]; } // 0 is never written: old replays stay the same
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
     if (b.cxp) toLevel(b, u, true); // it appears on the level of its type
     b.units.push(u);

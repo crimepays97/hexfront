@@ -4,6 +4,7 @@ import { cardStats } from './card-tip.js';
 import { cardName, unitPrice } from './rt-cards.js';
 import { typeInfo } from './type-levels.js';
 import { statIcon } from './stat-icons.js';
+import { priceK } from './hotbar.js';
 
 const T = {
   de: { lv: 'Stufe', hp: 'Leben', dmg: 'Schaden', speed: 'Tempo', one: 'Kaufpreis', cost: 'Aufstieg', point: '1 Punkt', all: 'Gilt sofort für alle Einheiten dieses Typs, auch auf dem Feld.', poor: 'Es fehlen' },
@@ -17,5 +18,5 @@ export function levelInfo(b, p, key, lang) {
   const row = (ic, k, v, w, c = '') => `<div class="ct-row li-row${c}"><span>${ic ? statIcon(ic) : ''}${k}</span><b><s>${v}</s><i>›</i>${w}</b></div>`;
   return { card: 'lv' + key, title: cardName(key, l), lang, sheet: `<div class="li-top"><span>${t.lv}</span><s>${ROMAN[i.lv]}</s><i>›</i><b>${ROMAN[to]}</b></div>` +
     ['hp', 'dmg', 'speed'].filter((k) => a?.[k]).map((k) => row(k, t[k], num(a[k]), num(z[k]))).join('') + row('money', t.one, `${num(at(i.lv))} $`, `${num(at(to))} $`, ' li-up') +
-    `<div class="ct-row li-cost"><span>${t.cost}</span><b>${t.point} · ${num(i.cost)} $</b></div>${miss > 0 ? `<div class="ct-row li-miss"><span>${t.poor}</span><b>${num(miss)} $</b></div>` : ''}<p class="mi-p">${t.all}</p>` };
+    `<div class="ct-row li-cost"><span>${t.cost}</span><b>${t.point} · ${priceK(i.cost, l)} $</b></div>${miss > 0 ? `<div class="ct-row li-miss"><span>${t.poor}</span><b>${priceK(miss, l)} $</b></div>` : ''}<p class="mi-p">${t.all}</p>` };
 }

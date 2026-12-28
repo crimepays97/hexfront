@@ -5,7 +5,7 @@
 import { XP } from "./xp.js";
 import { HELIS } from "./heli-sway.js";
 import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay, cityWayTo, CITY_PACE, fogReach, townSight } from "./city.js";
-import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacRush, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
+import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacReach, tacRush, tacView, HOME_LINE, TAC, VIEW_COVER, VIEW_OK } from "./tactics.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { WALL, isWall, wallIndex, wallSlot, outOfArc, leaveWall } from "./wall.js";
@@ -443,6 +443,7 @@ export function statsFor(b, u) {
   if (u.wg > b.tick) d = { ...d, s: d.s * (1 + SIT.cards.keil.speed) }; // situation cards "Panzerkeil" and "Adlerauge"
   if (u.eg > b.tick) d = { ...d, r: d.r * (1 + SIT.cards.adler.range) };
   const rush = tacRush(b, u); if (rush > 1) d = { ...d, s: d.s * rush }; // strategy attack
+  const more = tacReach(b, u); if (more) d = { ...d, r: d.r + more }; // strategy defensive stance
   return u.ic ? { ...d, r: d.r + WALL.range } : d;
 }
 function statsNow(b, u) {
@@ -825,7 +826,7 @@ function tunnelStep(b, ev) {
     if (e.cons > 0) continue; // still being built
     const done = e.dug >= e.len, dir = e.team === 0 ? 1 : -1;
     for (const u of b.units) {
-      if (u.team !== e.team || u.t !== "sol" || u.w === "gur" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || u.cov !== undefined || take.has(u)) continue;
+      if (u.team !== e.team || u.t !== "sol" || u.w === "gur" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || u.cov !== undefined || u.tac >= TAC.GUARD || take.has(u)) continue;
       const dx = u.x - e.x, dy = u.y - e.y, d2 = dx * dx + dy * dy;
       if (!done) {
         if (u.w === "grb" && d2 <= TUN.touch * TUN.touch) { take.add(u); delete e.ghost; /* the digger is in: the entrance now counts as built */ under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
@@ -1455,9 +1456,12 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     if (tm === 4 && u.ht > (u.hat ?? -1)) tm = u.tac = 0; // strategy "hold": it stands (like a vehicle without oil: it shoots what is in range) until it is hit, then it fights as usual
     const stuck = !!(d.fuel && !u.loan && b.dry?.[own(u)]) || tm === 4 || u.gar !== undefined; // (the garrison stands, too)
+    const dry = !!(d.fuel && !u.loan && b.dry?.[own(u)]);
+    if (tm === TAC.FLEE) { fleeStep(b, u, d, dry, jam, dt); continue; }
     if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
     if (u.w === "rsn" && u.t === "sol") { const c = camoOf(b, u) ? 1 : 0; if ((u.cam ?? 0) !== c) u.cam = c; } // the model shows the camouflage
     if (u.cov !== undefined && wallHold(b, u, d, jam, dt, ev)) continue; // on his way to a block, or in position behind it
+    if (tm === TAC.GUARD) { guardStep(b, u, d, jam, dt, ev); continue; }
     if (u.t === "nar" && b.rt) narGuns(b, u, dt, ev);
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
     if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };
@@ -1468,7 +1472,7 @@ export function stepBattle(b, ev) {
     const sq = b.op !== undefined && u.sq !== undefined; // the mode Operation (op.js): the unit belongs to a squad, op-path.js says where it goes and whom it follows
     if (sq && e) e = opFoe(b, u, e, d.r, d.support, d.air);
     const rush = tacRush(b, u) * (jam ? EMP.slow : 1), fast = d.bomber ? d.s : (d.s + MARCH_ADD * rush) * roadPace(b, u); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
-    const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * rush; // the same in the town: the boost shrinks to MARCH_ADD_TOWN
+    const townFast = d.s + townAdd(u) * rush; // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
     if (b.rt && !e && !tm && !sq && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
@@ -2164,7 +2168,7 @@ function wallHold(b, u, d, jam, dt, ev) {
   const w = walls?.byId.get(u.cov);
   if (!w) { leaveWall(u); return false; }
   const s = wallSlot(w, walls), dx = s.x - u.x, dy = s.y - u.y, l = len(dx, dy), e = target(b, u), dist = e ? len(e.x - u.x, e.y - u.y) : Infinity;
-  const shoot = () => { if (dist <= d.r && u.cd <= 0 && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev); };
+  const shoot = () => shootNear(b, u, d, e, dist, jam, ev);
   if (!u.ic && l > 40) {
     const wall = b.city?.length && cityBlocked(b.city, u.x, u.y, s.x, s.y, hbOf(u) + 3) ? cityTo(b, u, townClass(u.t, u, b), s.x, s.y) : null, go = wall && !wall.hold ? wall : s;
     const gx = go.x - u.x, gy = go.y - u.y, gl = len(gx, gy) || 1, sp = d.s + MARCH_ADD * (jam ? EMP.slow : 1);
@@ -2178,12 +2182,52 @@ function wallHold(b, u, d, jam, dt, ev) {
     u.vx = l ? (dx / l) * d.s : 0; u.vy = l ? (dy / l) * d.s : 0;
     if (l - step <= 1) { u.ic = 1; u.cs = 1; u.wk = null; }
   }
-  const front = u.team === 0 ? 0 : PI, want = e ? datan2(e.y - u.y, e.x - u.x) : front;
+  swingShoot(b, u, d, e, dist, u.team === 0 ? 0 : PI, jam, dt, ev);
+  return true;
+}
+const shootNear = (b, u, d, e, dist, jam, ev) => { if (dist <= d.r && u.cd <= 0 && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev); };
+/** A kneeling man swings round to e (nobody: back to the angle `rest`) and fires once he looks at it. */
+function swingShoot(b, u, d, e, dist, rest, jam, dt, ev) {
+  const want = e ? datan2(e.y - u.y, e.x - u.x) : rest;
   u.a = turn(u, want, dt, e ? WALL.turn : WALL.idle);
   let off = Math.abs(want - u.a) % (2 * PI);
   if (off > PI) off = 2 * PI - off;
-  if (off < 0.25) shoot();
-  return true;
+  if (e && off < 0.25) shootNear(b, u, d, e, dist, jam, ev);
+}
+
+// ---- the strategies defensive stance and retreat (new "Classic", Bene 28.12.2026; docs/features/strategien-716.md) ----
+/** Defensive stance: he kneels where he is, aims the way he was heading (u.gd) and fires at what comes into range; he never moves and a hit does not end it. */
+function guardStep(b, u, d, jam, dt, ev) {
+  u.gd ??= u.a ?? (u.team === 0 ? 0 : PI);
+  const q = target(b, u), dist = q ? len(q.x - u.x, q.y - u.y) : Infinity;
+  swingShoot(b, u, d, dist <= d.r ? q : null, dist, u.gd, jam, dt, ev);
+}
+/** One step towards the own end, round the houses. */
+function homeStep(b, u, sp, spTown, dt) {
+  const dir = u.team === 0 ? -1 : 1, front = u.team === 0 ? 0 : PI;
+  if (((u.team === 0 ? HOME_LINE : b.w - HOME_LINE) - u.x) * dir <= 0) { u.a = turn(u, front, dt); return; }
+  const q = { x: u.x, y: u.y, t: u.t, id: u.id, team: 1 - u.team }, way = UNITS[u.t].air ? null : cityWay(b, q, townClass(u.t, u, b)); // the way of the other side leads to the own end
+  if (q.cwt) u.cwt = q.cwt;
+  let wx = dir, wy = 0;
+  if (way?.inside) { const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1; wx = dx / l; wy = dy / l; if (!way.open) sp = spTown; }
+  unwedge(b, u, sp * 1.6);
+  u.a = roll(u, ...steer(b, u, ...detour(b, u, wx * sp, wy * sp), null), dt);
+}
+/** What a charge or a drive-by leaves behind is dropped. */
+const dropRuns = (u) => { if (u.bk) u.bk = undefined; if (u.nrn) u.nrn = undefined; };
+const townAdd = (u) => (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN); // the marching bonus inside the town
+/** Retreat: it turns round and runs to the own end at marching speed; nothing on it fires until the player gives another strategy. */
+function fleeStep(b, u, d, dry, jam, dt) {
+  dropRuns(u);
+  u.tg = null;
+  if (u.na) u.na = [undefined, undefined];
+  if (u.sal) { u.sal = null; u.load = u.loadT = d.rockets.load; } // a salvo that has begun is over
+  if (u.load > 0) { u.load = Math.max(0, u.load - dt); if (!u.load && d.cruise) u.ms = d.cruise.n; }
+  if (u.er > 0) u.er = Math.max(0, u.er - dt / (d.scud ?? d.cruise).raise);
+  const add = jam ? EMP.slow : 1, fast = (d.s + MARCH_ADD * add) * roadPace(b, u);
+  if (u.v !== undefined) drive(u, null, 0, dry, d, fast, dt);
+  else if (d.pass && u.ga !== undefined) delete u.ga;
+  if (!dry) homeStep(b, u, u.v ?? fast, Math.min(u.v ?? fast, d.s + townAdd(u) * add), dt);
 }
 
 // ---- rally camp (docs/packages/sammellager.md): own units that come within the camp's range gather round it in a formation and hold the position ----
@@ -2516,6 +2560,11 @@ function goalDir(b, u, g, s, way, ds, ux, uy) {
   }
   return ds > 600 && way && !way.inside ? [ux, uy] : pathDir(b, u, s, way, ux, uy);
 }
+/** Less than `min` of way made in 4 s: wedged between trees, for 4 s they are no obstacle to it. */
+function unwedge(b, u, min) {
+  if (!u.gw || b.tick - u.gw.t > 300) u.gw = { t: b.tick, x: u.x, y: u.y }; // (300: it fought or stood in between)
+  else if (b.tick - u.gw.t >= 240) { if (len(u.x - u.gw.x, u.y - u.gw.y) < min) u.thru = b.tick + 240; u.gw = { t: b.tick, x: u.x, y: u.y }; }
+}
 /** One step of it. An enemy in range is fought from where it stands; an enemy at the goal is gone for once the unit is there itself; nobody else is followed. 1 = done for this tick, 2 = stand and wait for the enemy in sight, 0 = the normal fight. */
 function goalStep(b, u, d, e, fast, townFast, stuck, dt) {
   const g = targetOf(b, u.to), air = UNITS[u.t].air;
@@ -2532,8 +2581,7 @@ function goalStep(b, u, d, e, fast, townFast, stuck, dt) {
     return 1;
   }
   u.at = false;
-  if (!u.gw || b.tick - u.gw.t > 300) u.gw = { t: b.tick, x: u.x, y: u.y }; // (300: it fought or stood in between)
-  else if (b.tick - u.gw.t >= 240) { if (len(u.x - u.gw.x, u.y - u.gw.y) < (d.bike ? 250 : 100)) u.thru = b.tick + 240; u.gw = { t: b.tick, x: u.x, y: u.y }; } // hardly any way made in 4 s: wedged between trees, for 4 s they are no obstacle to it
+  unwedge(b, u, d.bike ? 250 : 100);
   if (!hunt && !air && ds < 900) { // close, but no nearer to its place for 8 s: the ones who stand there bar the way, so it takes another place
     if (!u.gb || b.tick - u.gb.s > 300 || ds < u.gb.d - 60) u.gb = { t: b.tick, d: ds };
     else if (b.tick - u.gb.t > 480) { u.gb = null; u.tq = null; u.gr = (u.gr | 0) + 1; }
@@ -2698,6 +2746,7 @@ function spread(g, gap, k = 1, w = W) {
       if (k === 2 && !ba && !bb) {
         const va = vehicle(a), vc = vehicle(c);
         if (va !== vc) { fa = va ? 0 : 2; fb = vc ? 0 : 2; }
+        else if (!va && (a.tac === TAC.GUARD) !== (c.tac === TAC.GUARD)) { fa = a.tac === TAC.GUARD ? 0 : 2; fb = 2 - fa; } // a man in the defensive stance does not give way to another man
         else if (va) {
           const ma = !!(a.vx || a.vy), mc = !!(c.vx || c.vy);
           if (ma !== mc) { fa = ma ? 2 : 0; fb = mc ? 2 : 0; }

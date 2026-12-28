@@ -1,6 +1,6 @@
 // type-levels.js - the commander level and the levels of unit types in the new "Classic" (docs/features/classic-alternativ.md, Bene 26.12.2026). Pure rules, only in a match with b.alt.
 // b.cxp[player] = worth in $ all his units collected; b.clv[player] = the commander level already announced; b.research[player].ul[card] = level of a type (2 or 3), next to `spot`, because every price asks there (rt-cards.js unitPrice).
-// The free points are not stored: commander level - 1 minus the levels bought and the tiers opened (b.research[player].tr, rt-cards.js tierOf).
+// The free points are not stored: commander level - 1 minus the levels bought. The tiers (b.research[player].tr, rt-cards.js tierOf) cost no point.
 import { UNIT_CARDS, cardPrice, needsJunta, tierOf, tierShut, tierTop, unitPrice } from "./rt-cards.js";
 import { XP, xlOf } from "./xp.js";
 import { FORT_KINDS } from "./sim.js";
@@ -24,7 +24,7 @@ export function levelCost(key, fac, lv, others = 0) { return Math.round(((XP.fla
 export function commander(b, p) {
   const v = b.cxp?.[p] ?? 0, S = XP.steps;
   let lv = 1; while (lv < S.length && v >= S[lv]) lv++;
-  const from = S[lv - 1], next = S[lv] ?? null, spent = Object.values(b.research?.[p]?.ul ?? {}).reduce((n, l) => n + l - 1, 0) + (b.research?.[p]?.spot ? tierOf(b.research[p]) - 1 : 0);
+  const from = S[lv - 1], next = S[lv] ?? null, spent = Object.values(b.research?.[p]?.ul ?? {}).reduce((n, l) => n + l - 1, 0);
   return { lv, xp: Math.floor(v / XP.per), from: from / XP.per, next: next === null ? null : next / XP.per, part: next === null ? 1 : (v - from) / (next - from), points: Math.max(0, lv - 1 - spent + sitPoints(b, p)) };
 }
 /** Everything a window shows about a type: { lv, top, cost, gate, points, ready }. ready = a free point and the commander level for it, money aside. */
@@ -47,14 +47,14 @@ export function levelBuy(b, p, key) {
   b.research = b.research.map((r, k) => (k === p ? { ...r, ul: { ...r.ul, [key]: i.lv + 1 } } : r)); // new objects: rtPreview works on a shallow copy
   return null;
 }
-/** The tiers of a player: { open: the highest open one, next (null when all are open), cost of it in $, points: free ones }. */
-export const tierInfo = (b, p) => { const open = tierOf(b.research?.[p]), next = open < tierTop(b.factions?.[p]) ? open + 1 : null; return { open, next, cost: next ? XP.tier[next] : null, points: commander(b, p).points }; };
-/** The order { type: "tierup" }: opens the next tier (II, III, IV, in this order) for one point and money (XP.tier, Bene 27.12.2026). */
+/** The tiers of a player: { open: the highest open one, next (null when all are open), cost of it in $, lv: the commander level it needs, ready: that level is reached, money aside }. */
+export const tierInfo = (b, p) => { const open = tierOf(b.research?.[p]), next = open < tierTop(b.factions?.[p]) ? open + 1 : null; return { open, next, cost: next ? XP.tier[next] : null, lv: next ? XP.tierLv[next] : null, ready: !!next && commander(b, p).lv >= XP.tierLv[next] }; };
+/** The order { type: "tierup" }: opens the next tier (II, III, IV, in this order) for money, from a commander level on (XP.tier, XP.tierLv, Bene 28.12.2026). */
 export function tierBuy(b, p) {
   if (!b.alt) return "bad";
   const i = tierInfo(b, p);
   if (!i.next) return "bad";
-  if (!i.points) return "point";
+  if (!i.ready) return "tierlv";
   if (b.money[p] < i.cost) return "money";
   b.money[p] -= i.cost;
   b.research = b.research.map((r, k) => (k === p ? { ...r, tr: i.next } : r)); // new objects, as in levelBuy

@@ -14,7 +14,7 @@ export function waveList(b, team) {
   for (const u of b.units) {
     if ((u.own ?? u.team) !== team || u.dead || u.home || u[key] === undefined) continue;
     let w = live.get(u[key]);
-    if (!w) live.set(u[key], w = { ids: [], pts: 0, modes: [0, 0, 0, 0, 0, 0] });
+    if (!w) live.set(u[key], w = { ids: [], pts: 0, modes: [0, 0, 0, 0, 0, 0, 0, 0] });
     w.ids.push(u.id); w.pts += tierPoints(u) || 1;
     if (tacOk(u)) w.modes[tacOf(u)]++;
   }
@@ -32,8 +32,8 @@ export function waveList(b, team) {
 export const waveSelState = (w, sel) => { let n = 0; for (const id of w.ids) if (sel.has(id)) n++; return n === 0 ? 0 : n === w.ids.length ? 2 : 1; };
 
 const TXT = {
-  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann eine Strategie-Taste (ab 1) oder die Leiste für die Strategie · Rechtsklick: Strategie der Welle wählen · Doppelklick: Kamera zur Welle', modes: ['Neutral', 'Verteidigung', 'Angriff', '', 'Haltebefehl', 'Erobern'], menu: 'Strategie der Welle', none: 'Noch keine Welle auf dem Feld' },
-  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then a strategy key (from 1) or the bar for the strategy · right click: choose the strategy of the wave · double click: camera to the wave', modes: ['Neutral', 'Defense', 'Attack', '', 'Hold position', 'Conquer'], menu: 'Strategy of the wave', none: 'No wave on the field yet' },
+  de: { wave: (n) => `Welle ${n}`, hp: 'Gesundheit der Welle', life: 'Verbleibende Lebensdauer', left: (s) => `noch ${s} s`, units: (n) => `${n} Einheiten`, tip: 'Klick: Welle auswählen, dann eine Strategie-Taste (ab 1) oder die Leiste für die Strategie · Rechtsklick: Strategie der Welle wählen · Doppelklick: Kamera zur Welle', modes: ['Neutral', 'Verteidigung', 'Angriff', '', 'Haltebefehl', 'Erobern', 'Defensivhaltung einnehmen', 'Rückzug'], menu: 'Strategie der Welle', none: 'Noch keine Welle auf dem Feld' },
+  en: { wave: (n) => `Wave ${n}`, hp: 'Health of the wave', life: 'Remaining lifetime', left: (s) => `${s} s left`, units: (n) => `${n} units`, tip: 'Click: select the wave, then a strategy key (from 1) or the bar for the strategy · right click: choose the strategy of the wave · double click: camera to the wave', modes: ['Neutral', 'Defense', 'Attack', '', 'Hold position', 'Conquer', 'Defensive stance', 'Retreat'], menu: 'Strategy of the wave', none: 'No wave on the field yet' },
 };
 /** The glyph of a wave: three small figures in a row (a squad), drawn like the stat icons. */
 const GLYPH = uiIcon('wave', 18, 'wv-g');

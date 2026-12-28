@@ -62,7 +62,7 @@ export const houseGap = gapK; // for conquer.js
 export const houseHunt = (b, u, k) => (b.hz.cm?.[k] && taker(u) && foeAtHouse(b, u, k) ? circleGoal(b, u, k) : null);
 
 /** A unit that can take houses: a living ground unit with a tier (not aircraft, emplacements, empty vehicles, the dead, those used up at the enemy base, or a vehicle still being built). */
-export const taker = (u) => u.tac !== 2 && !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
+export const taker = (u) => u.tac !== 2 && u.tac !== 7 /* it runs away */ && !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
 /** Distance from a point to the wall of a house (0 inside). */
 const gap = (c, x, y) => { const dx = Math.max(0, Math.abs(x - c.x) - c.hw), dy = Math.max(0, Math.abs(y - c.y) - c.hh); return Math.sqrt(dx * dx + dy * dy); };
 const STEP = 6; // the taking is calculated every 6 ticks (0.1 s)

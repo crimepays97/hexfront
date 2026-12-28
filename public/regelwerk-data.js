@@ -593,6 +593,8 @@ async function tabelleTaktik() {
     DEF: ['def', `Nicht im neuen Classic, dort ist sie entfernt. Fußsoldaten verteilen sich ${range(band('sol'))} hinter dem Stadtrand, Raketenwerfer ${range(band('vol'))} dahinter, schwere Panzer direkt am Rand. Fluggeräte und Macheten-Biker kreisen davor.`],
     ATT: ['att', 'Einheiten schießen im Fahren oder Laufen und nehmen keine Häuser ein. Der Macheten-Biker verhält sich beim Weiterfahren wie sonst. Im neuen Classic sind sie ' + num(tac.ATTACK_SPEED * 100) + ' % schneller.'],
     HOLD: ['hold', 'Nur im neuen Classic. Die Einheit bewegt sich nicht und schießt auf Ziele in Reichweite. Der erste Treffer beendet den Befehl, danach kämpft sie neutral weiter.'],
+    GUARD: ['guard', `Nur im neuen Classic und nur für Infanterie zu Fuß. Der Soldat kniet, bewegt sich nicht und hat ${num(tac.GUARD_RANGE)} mehr Reichweite. Er zielt in seine letzte Laufrichtung und dreht sich nur zu Gegnern in Reichweite. Ein Treffer beendet die Haltung nicht.`],
+    FLEE: ['flee', 'Nur im neuen Classic. Die Einheit dreht um und läuft mit Marschtempo zur eigenen Basis. Sie schießt nicht und nimmt keine Häuser ein, bis sie eine andere Strategie bekommt.'],
     TAKE: ['take', 'Nur im neuen Classic. Der Spieler wählt ein Ziel, das ihm nicht gehört: Stadtplatz, Krankenhaus, Basarhalle, Tankstelle, Funkmast oder einen angekündigten Vorratsabwurf. Die Einheit geht dorthin, schießt unterwegs auf Ziele in Reichweite, verfolgt sie aber nicht und nimmt keine anderen Häuser ein. Gehört das Ziel der eigenen Seite oder ist der Abwurf weg, kämpft sie neutral weiter. Lufteinheiten fliegen mit, nehmen aber nichts ein.'],
   };
   for (const [key, mode] of Object.entries(tac.TAC)) {

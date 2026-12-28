@@ -30,7 +30,7 @@ describe("info windows of the new Classic", () => {
     expect(waveState(b, 0, 99)).toBeNull();
   });
   it("the next level: numbers before and after from the rules, and what is missing", () => {
-    const b = make(); b.cxp[0] = XP.steps[1]; const i = levelInfo(b, 0, "ak", "de").sheet; expect(i).toMatch(/100<\/s><i>›<\/i>120/); expect(i).not.toContain("Es fehlen"); b.money[0] = 0; expect(levelInfo(b, 0, "ak", "de").sheet).toContain("Es fehlen");
+    const b = make(); b.cxp[0] = XP.steps[1]; const i = levelInfo(b, 0, "ak", "de").sheet; expect(i).toMatch(/100<\/s><i>›<\/i>120/); expect(i).toMatch(/1 Punkt · [\d,]+ K \$/); expect(i).not.toContain("Es fehlen"); b.money[0] = 0; expect(levelInfo(b, 0, "ak", "de").sheet).toContain("Es fehlen");
   });
   it("the statue: nobody, you, the enemy", () => {
     const b = make(), say = (own: number) => { b.plaza.own = own; return sitInfo(b, 0, { key: "square", owner: own }, "de").sheet; };

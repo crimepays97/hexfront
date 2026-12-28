@@ -1,5 +1,5 @@
 // xp.js - the commander level and the levels of the unit types in the new "Classic" (Bene 26.12.2026). Pure numbers and rules, without imports.
-// All units of a player collect XP into ONE pot. It lifts the player as commander; every commander level gives a point, and a point plus money lifts one unit type by a level or opens the next tier (type-levels.js).
+// All units of a player collect XP into ONE pot. It lifts the player as commander; every commander level gives a point, and a point plus money lifts one unit type by a level. The tiers cost money only, from a commander level on (type-levels.js, Bene 28.12.2026).
 export const XP = {
   steps: [0, 5e5, 2.3e6, 4.2e6, 6.4e6, 9e6, 12e6, 15.5e6], // $ of destroyed worth for commander level 1, 2, 3 ...: slow on purpose (Bene: levelling must not go fast; numbers by the AI); the first one earlier, because a match starts with Tier I only (Bene 27.12.2026)
   per: 100, // $ of worth shown as 1 XP
@@ -8,7 +8,8 @@ export const XP = {
   top: 3, // highest level of a unit type
   gate: [0, 1, 5], // commander level a type needs for level I, II, III
   flat: [0, 30_000, 60_000], buy: [0, 4, 8], // price of level II and III once: a fixed part and so many prices of the unit. The points are the brake, not the money: it has to pay off after some 20 vehicles or 35 soldiers
-  tier: [0, 0, 150_000, 350_000, 700_000], // $ to open Tier II, III, IV, on top of the point: about what the best level costs that the same point could buy at that moment (Bene 27.12.2026: one has to weigh it; numbers by the AI)
+  tier: [0, 0, 150_000, 350_000, 700_000], // $ to open Tier II, III, IV, without a point (Bene 28.12.2026; before that a point as well)
+  tierLv: [0, 1, 2, 3, 4], // commander level a tier needs: never earlier than when it still cost a point
   grow: 0.25, // so much dearer for every OTHER type that is already above level I
   mark: [1, 1.15, 1.3], // price of a unit of level I, II, III
   hp: 0.2, dmg: 0.2, spd: 0.1, // health, damage and speed for every level above the first (added up: III has +40 %, +40 %, +20 %)

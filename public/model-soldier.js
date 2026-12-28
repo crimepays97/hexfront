@@ -619,11 +619,12 @@ const own = (sd) => ({ sd, tw: 0.8 + 0.4 * hsh(sd, 1), flex: 0.7 + 0.6 * hsh(sd,
 
 // ---- far away: one mesh per man instead of 14 moving parts ----
 // A man who is small on the screen (d.lod, set by the renderer) is drawn as one mesh: his own body, baked in 8 phases of the run, 8 of the
-// sprint, standing and aiming. The jointed body is taken out of the scene meanwhile, so it costs neither draw calls nor matrices.
+// sprint, standing, aiming and kneeling. The jointed body is taken out of the scene meanwhile, so it costs neither draw calls nor matrices.
 // Baked once per kind of soldier (weapon, colours, size) and shared by all of them. Near the camera nothing changes.
 const FAR = new Map(), FARN = 8, mI = new THREE.Matrix4(), mT = new THREE.Matrix4();
 function bakeFar(d) {
-  const keep = [d.lt, d.aimK, d.hl, d.cr, d.ph], out = [];
+  const keep = [d.lt, d.aimK, d.hl, d.cr, d.ph, d.kn, d.st, d.guard], out = [];
+  d.guard = false;
   const shot = (mv, aim, gph) => {
     d.lt = undefined; d.aimK = aim ? 1 : 0; d.hl = 0; d.cr = 0;
     poseSoldier(d, mv, 0, 0, 1, 0.5, 0.5, aim, 0, 0, gph, -1);
@@ -635,7 +636,8 @@ function bakeFar(d) {
   };
   for (const mv of [65, 170]) for (let i = 0; i < FARN; i++) shot(mv, false, (i + 0.5) / FARN * 6.283185);
   shot(0, false, 0); shot(0, true, 0);
-  [d.lt, d.aimK, d.hl, d.cr, d.ph] = keep;
+  d.guard = true; shot(0, true, 0); // kneeling (defensive stance)
+  [d.lt, d.aimK, d.hl, d.cr, d.ph, d.kn, d.st, d.guard] = keep;
   return out.every(Boolean) ? out : null;
 }
 /** Shows the baked mesh that fits his step; false = no baked mesh for him (then he is posed as usual). */
@@ -648,7 +650,7 @@ function farPose(d, mv, t, s1, s2, aim, gv) {
   const G = GAITS[gv % 5] || GAITS[0], v = mv / FIELD, step = (3.2 + 0.2 * v) / ((0.91 + 0.18 * s2) * G.cad * (d.sty || STYLE.none).cad * (d.gang ? 0.92 : 1));
   if (d.ph === undefined) d.ph = s1 * 6.283;
   d.ph += (Math.PI * v / step) * dt; // the same step as near the camera, so nothing jumps when he comes close
-  const i = mv < 14 ? 2 * FARN + (aim ? 1 : 0) : (mv > 110 ? FARN : 0) + (Math.floor((((d.ph / 6.283185) % 1 + 1) % 1) * FARN) % FARN);
+  const i = mv < 14 ? 2 * FARN + (d.guard ? 2 : aim ? 1 : 0) : (mv > 110 ? FARN : 0) + (Math.floor((((d.ph / 6.283185) % 1 + 1) % 1) * FARN) % FARN);
   if (!d.fmesh) { d.fmesh = new THREE.Mesh(F[i], d.fmat); d.fmesh.castShadow = d.fshadow; d.fmesh.receiveShadow = d.fshadow; }
   if (!d.far) { d.far = true; d.host.remove(d.rig); d.host.add(d.fmesh); skinShow(d, false); }
   if (d.fmesh.geometry !== F[i]) d.fmesh.geometry = F[i];
@@ -666,6 +668,7 @@ function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.ho
  *  (0 trot, 1 shifts his weapon, 2 glances over his shoulder, 3 stumbles, 4 long strides).
  *  The step is driven by the real speed: step length and cadence grow with it (walk, run, sprint with both feet off the ground),
  *  and a foot on the ground moves back exactly as fast as the man moves forward. `dist` is no longer needed (kept for the callers).
+ *  d.guard = he holds the defensive stance: down on the right knee, whatever he carries.
  *  Everything here is drawing only: his own values come from s1 and s2 (his id), the changes from the time; the simulation never reads them. */
 const ROCK = { lean: 0.42, yaw: -0.26, back: 0.9, hip: 0.7, gun: 0.13, head: 0.24 }; // how far at the peak: chest tips back and turns with the right shoulder, slides back, hips give, the muzzle climbs on top of that, the chin goes up
 
@@ -699,8 +702,8 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   // ---- Terra Firma: how he stands to the enemy, and what he does after a shot ----
   const ready = d.tf && !d.grip && d.wg && aim ? 1 : 0, stands = mv < 12 ? 1 : 0;
   const ease = (now, want, rate) => (dt ? now + (want - now) * Math.min(1, dt * rate) : want);
-  d.kn = ease(d.kn || 0, d.kneels && !d.rest ? ready * stands : 0, 3.2); // sniper and anti-tank man go down on the right knee
-  d.st = ease(d.st || 0, d.kneels ? 0 : ready * stands, 4); // the others take a low, staggered stance
+  d.kn = ease(d.kn || 0, d.guard && !d.grip && !d.horse ? stands : d.kneels && !d.rest ? ready * stands : 0, 3.2); // sniper and anti-tank man go down on the right knee
+  d.st = ease(d.st || 0, d.kneels || d.guard ? 0 : ready * stands, 4); // the others take a low, staggered stance
   d.tc = ease(d.tc || 0, ready * (1 - stands), 4); // and walk bent while they have a target
   const kn = d.kn * d.kn * (3 - 2 * d.kn), sta = d.st, tac = d.tc;
   if (d.tf) { const hot = rc > 0.5; if (hot && !d.rcHi) { d.shotT = t; d.shots = (d.shots || 0) + 1; } d.rcHi = hot; }

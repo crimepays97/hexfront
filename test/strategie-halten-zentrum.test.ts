@@ -103,17 +103,17 @@ describe("conquer (Bene 28.12.2026)", () => {
   it("what the server lets through", () => {
     for (const to of ["sq", "p3", "h258", "d14400"]) { expect(rtValid({ type: "tacnext", mode: 5, to })).toBe(true); expect(rtEntry(5, 0, { type: "tac", ids: [3], mode: 5, to }).a.to).toBe(to); }
     for (const to of [undefined, "x", "p", "h1e9", 4, "sq "]) expect(rtValid({ type: "tacnext", mode: 5, to })).toBe(false);
-    expect(rtValid({ type: "tac", ids: [1], mode: 2, to: "sq" })).toBe(false); expect(rtValid({ type: "tacnext", mode: 4 })).toBe(true); expect(rtValid({ type: "tacnext", mode: 6 })).toBe(false);
+    expect(rtValid({ type: "tac", ids: [1], mode: 2, to: "sq" })).toBe(false); expect(rtValid({ type: "tacnext", mode: 4 })).toBe(true); expect(rtValid({ type: "tacnext", mode: 8 })).toBe(false);
     const b = world(), u = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: 2500 }); for (const to of ["p9", "h0", "d5"]) expect(send(b, [u], to), to).toBe("goalno"); b.plaza.own = 0; expect(send(b, [u], "sq")).toBe("goalno");
     const o = createRt(5), w = mk(o, { t: "sol", w: "ak", team: 0, x: 1500, y: 2500 }); expect(rtApply(o, 0, { type: "tac", ids: [w.id], mode: 4 })).toBe("bad"); expect(send(o, [w], "sq")).toBe("bad");
   });
 });
 
-it("keys 1 to 5 without town control, texts and pictures are there", () => {
-  expect([1, 2, 3, 4, 5, 6].map((n) => tacKeyMode("Digit" + n, true))).toEqual([0, 2, 3, 4, 5, null]);
+it("keys 1 to 7 without town control, texts and pictures are there", () => {
+  expect([1, 2, 3, 4, 5, 6, 7, 8].map((n) => tacKeyMode("Digit" + n, true))).toEqual([0, 2, 3, 4, 5, 6, 7, null]);
   const b = world(), u = mk(b, { t: "kol", team: 0, x: 600, y: 2500 }); // town control is gone from the new "Classic" (Bene 27.12.2026)
   expect(rtApply(b, 0, { type: "tac", ids: [u.id], mode: 1 })).toBe("bad"); expect(rtApply(b, 0, { type: "tacnext", mode: 1 })).toBe("bad");
-  for (const f of ["aegis", "cartel", "krasny", "freedom"]) for (const m of [4, 5]) expect(existsSync(`public/img/strat/${m}-${f}.webp`)).toBe(true);
+  for (const f of ["aegis", "cartel", "krasny", "freedom"]) for (const m of [4, 5, 6, 7]) expect(existsSync(`public/img/strat/${m}-${f}.webp`)).toBe(true);
 });
 
 describe("attack is 10 % faster (new \"Classic\" only, Bene 27.12.2026)", () => {

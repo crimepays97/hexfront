@@ -49,7 +49,7 @@ describe("commander level and levels of unit types in the new Classic", () => {
     expect(typeInfo(b, 0, "ak").ready).toBe(false); expect(up("ak")).toBe("cmdlv");
     lift(b, 5); b.money[0] = 0; expect(up("ak")).toBe("money"); b.money[0] = 1e8;
     expect(up("ak")).toBeNull(); expect(typeInfo(b, 0, "ak")).toMatchObject({ lv: 3, top: true }); expect(up("ak")).toBe("bad");
-    expect(up("gl")).toBeNull(); lift(b, 6); expect(up("jav")).toBe("tier"); expect(rtApply(b, 0, { type: "tierup" })).toBeNull(); expect(up("jav")).toBeNull(); expect(up("hmr")).toBe("point");
+    expect(up("gl")).toBeNull(); lift(b, 6); expect(up("jav")).toBe("tier"); expect(rtApply(b, 0, { type: "tierup" })).toBeNull(); expect(up("jav")).toBeNull(); expect(up("hmr")).toBeNull(); /* the tier took no point */ expect(up("snp")).toBe("point");
   });
   it("lifts the living without healing them, new ones appear on the level and cost more", () => {
     const b = make(), [u, o] = buy(b, 0, { ak: 1, gl: 1 }), s = statsFor(b, u).s, mh = u.mh, price = deployCost(b, 0, { ak: 1 }).m;
@@ -94,10 +94,10 @@ describe("the promotion of the commander (promo.js, Bene 28.12.2026)", () => {
   it("names the level, the free points and what they are for", () => {
     const b = createRt(5, { probe: true, alt: true, factions: ["aegis", "krasny"] } as any) as any;
     b.cxp[0] = XP.steps[1];
-    expect(promoModel(b, 0, 2, "de")).toMatchObject({ level: "Stufe 2", points: "1 freier Punkt", use: "Neues Tier oder Einheit aufleveln" });
+    expect(promoModel(b, 0, 2, "de")).toMatchObject({ level: "Stufe 2", points: "1 freier Punkt", use: "Tier II ist jetzt kaufbar" });
     b.cxp[0] = XP.steps[4];
     expect(promoModel(b, 0, 5, "en")).toMatchObject({ level: "Level 5", points: "4 free points", use: "Unit level III is now possible" });
     b.research = [{ ...b.research[0], tr: 4 }, b.research[1]];
-    expect(promoModel(b, 0, 4, "de").points).toBe("1 freier Punkt");
+    expect(promoModel(b, 0, 4, "de")).toMatchObject({ points: "4 freie Punkte", use: "Für eine Einheitenstufe" });
   });
 });

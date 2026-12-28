@@ -5,7 +5,7 @@ Der Spieler steigt als Commander auf und entscheidet selbst, welche Einheit bess
 
 ## Werte
 - XP: voller Grundpreis jeder zerstörten Einheit oder Stellung, 25 % vom Wert eigener Verluste, 10 % vom Geld der Schmuggler und Erpresser. 1 XP = 100 $.
-- Commander-Stufen 2 bis 8 bei 0,5 / 2,3 / 4,2 / 6,4 / 9 / 12 / 15,5 Mio. $. Je Stufe ein Punkt, für ein neues Tier oder eine Einheitenstufe (Bene 27.12.2026).
+- Commander-Stufen 2 bis 8 bei 0,5 / 2,3 / 4,2 / 6,4 / 9 / 12 / 15,5 Mio. $. Je Stufe ein Punkt, nur für Einheitenstufen (Bene 28.12.2026, V717; Tiers kosten Geld, siehe `tier-sperre-704.md`).
 - Stufe II kostet einen Punkt und 30.000 $ + 4 × Einheitenpreis, Stufe III einen Punkt und 60.000 $ + 8 × Einheitenpreis, ab Commander-Stufe 5. Jeder weitere aufgewertete Typ macht es 25 % teurer.
 - Je Stufe +20 % Leben, +20 % Schaden, +10 % Tempo; die Einheit kostet danach 15 % (II) oder 30 % (III) mehr.
 - Ohne Stufen: Boss, Sanitäts-, Radar- und Spawn-LKW, Gebäude, Stellungen.
