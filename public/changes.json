@@ -1202,7 +1202,7 @@
    "id": "regelwerk-seite",
    "status": "test",
    "stufe": "klein",
-   "version": 606,
+   "version": 718,
    "created": "2026-12-23T01:00:00+01:00",
    "updated": "2026-12-23T01:00:00+01:00",
    "theme": "Bedienung",
@@ -1217,6 +1217,7 @@
     "Kopf zeigt Version, Lesezeit und ob der Stand noch dem der Staging-Seite entspricht; von Hand gepflegte Angaben sind mit Datum markiert",
     "Verlauf schreibt der Cloudflare-Build des Testsystems selbst (wrangler.jsonc env.staging.build, tools/regelwerk-verlauf.mjs); Startstand public/regelwerk-verlauf-start.json", "offen: gemeinsames Speichern geänderter Werte"
    ],
+   "history": [{"id":"regelwerk-audit-718","version":718,"theme":"Bedienung","icon":"📋","title":"32 neue Auffälligkeiten auf der Regelwerk-Seite","what":"Ganz oben stehen jetzt die Befunde aus der Durchsicht vom 28.12.: falsche Preise, veraltete Texte, irreführende Meldungen, Balance-Fragen.","try":"/regelwerk öffnen und die Liste der Auffälligkeiten durchgehen.","why":"Die Seite meldete bisher nur, was jemand vorher eingebaut hatte.","details":["Aus dem Code gelesen, nicht im Spiel angesehen.","Ändert sich nicht von selbst: Erledigtes aus public/regelwerk-befunde.js löschen."],"commits":[]}],
    "commits": []
   },
     {
