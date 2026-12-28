@@ -4,7 +4,7 @@
 
 import { XP } from "./xp.js";
 import { HELIS } from "./heli-sway.js";
-import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay, cityWayTo, CITY_PACE, fogReach, townSight } from "./city.js";
 import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacRush, tacView, VIEW_COVER, VIEW_OK } from "./tactics.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
@@ -12,8 +12,9 @@ import { WALL, isWall, wallIndex, wallSlot, outOfArc, leaveWall } from "./wall.j
 import { TUN } from "./tunnel.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { estateGoal, laneSide, own } from "./estate.js";
-import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, houseGoal } from "./houses.js";
+import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, houseGap, houseGoal, houseHunt } from "./houses.js";
 import { dropGoal } from "./probe.js";
+import { atGoal, targetOf } from "./conquer.js";
 import { POST, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
 import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
@@ -968,6 +969,7 @@ function steer(b, u, vx, vy, goal) {
     if (!sp) return [0, 0];
   }
   if (b.rt && sp && UNITS[u.t].bike) {
+    if (u.thru > b.tick) return [vx * 0.5, vy * 0.5]; // it circled between the houses (goalStep): slowly along the path field, without looking for a way of its own
     const h = bikeWay(b, u, datan2(vy, vx), sp, goal ? len(goal.x - u.x, goal.y - u.y) : 1e9), v = bikeSlow(u, sp);
     return [dcos(h) * v, dsin(h) * v];
   }
@@ -996,7 +998,7 @@ function steer(b, u, vx, vy, goal) {
     sx += nx * push * w;
     sy += ny * push * w;
   }
-  if (deco && vehicle(u)) { // palms, trees, groves, wells, boulders: round them, a little to the side in good time
+  if (deco && vehicle(u) && !(u.thru > b.tick)) { // palms, trees, groves, wells, boulders: round them, a little to the side in good time
     const reach = 140 + sp * 1.2;
     const round = (id, d) => {
       const dx = d.x - u.x, dy = d.y - u.y, c = hbOf(u) * 0.7 + d.r + 16, along = (dx * vx + dy * vy) / sp;
@@ -1495,7 +1497,7 @@ export function stepBattle(b, ev) {
     if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
     let hold = false; // defence: an enemy in sight but out of range is waited for, not followed
     if (tm === 1 && b.rt && !d.bld) { const r = tacDefend(b, u, d, e, fast, townFast, stuck, dt); if (r === 1) continue; hold = r === 2; }
-    if (tm === 5 && b.plaza && b.rt && !d.bld) { const r = squareStep(b, u, d, e, fast, townFast, stuck, dt); if (r === 1) continue; hold = r === 2; }
+    if (tm === 5 && b.rt && !d.bld) { const r = goalStep(b, u, d, e, fast, townFast, stuck, dt); if (r === 1) continue; hold = r === 2; }
     if (u.sm && b.rt) { errand(b, u, d, e, fast, townFast, stuck, dt, ev); continue; }
     const run = d.pass || (d.boss && b.rt) || (tm === 2 && !d.bike); // the boss does not stop to fight: he walks to his house and fires on the way, and from where he stands at it; attack mode never stops either (the Smuggler without a warehouse fights like any man on foot)
     if (run && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (tm === 2) tacRunFire(b, u, d, e, sd, jam, dt, ev); else if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); }
@@ -2489,35 +2491,56 @@ function tacSlot(b, u) {
 /** Defence on the ground. Returns 0: the normal fight (an enemy in range: it stands and fires), 1: handled (walks to its place or stands there), 2: at its place with an enemy in sight but out of range: it holds.
  *  Infantry with a cover place (`u.tc`) alternates: in cover (u.ph 0, 3-8 s) -> steps out to the look-out place (u.ph 1, 1.5-4 s) -> back; the lengths come from a hash of id and cycle count (`u.pn`), the clock (`u.pu`) starts on arrival.
  *  While it is out and an enemy is in range it keeps shooting and stays out. */
-/** Strategy "take the centre": the unit's own place on the square in the middle of the town (kept in u.tq), away from the places of the others. */
-function squareSlot(b, u) {
+/** Strategy "conquer" (conquer.js): the unit's own place at its goal (kept in u.tq), away from the places of the others: on the square, round a post or the crate, along the walls of a house. */
+const EDGE_ROOM = 78; // how far from the walls of a house the places reach (its area is HOUSE.zone wide)
+function goalSlot(b, u, g) {
   if (u.tq) return u.tq;
-  const z = b.plaza, foot = tacFoot(u), air = UNITS[u.t].air, cls = townClass(u.t, null, b), pad = foot ? 24 : 50, m = Math.min(foot ? 40 : 80, (z.x1 - z.x0) / 4, (z.y1 - z.y0) / 4), town = !!b.city?.length, used = [];
-  for (const o of b.units) if (o !== u && o.team === u.team && o.tq && !o.dead && !o.home) used.push(o.tq);
-  for (const gap of foot ? [90, 60, 0] : [170, 110, 0]) for (let i = 0; i < 48; i++) {
-    const x = z.x0 + m + tacHash(u.id, 1000 + i * 2) * (z.x1 - z.x0 - 2 * m), y = z.y0 + m + tacHash(u.id, 1001 + i * 2) * (z.y1 - z.y0 - 2 * m);
-    if (!air && town && (cityHit(b.city, x, y, pad) || !cityReach(b, cls, u.team, x, y))) continue;
+  const foot = tacFoot(u), air = UNITS[u.t].air, cls = townClass(u.t, null, b), pad = foot ? 24 : 50, town = !!b.city?.length, used = [], out = g.k !== undefined ? EDGE_ROOM : g.r ? -g.r * 0.3 : -Math.min(foot ? 40 : 80, (g.x1 - g.x0) / 4, (g.y1 - g.y0) / 4);
+  const x0 = g.x0 - out, y0 = g.y0 - out, w = g.x1 + out - x0, h = g.y1 + out - y0, solid = postBlocks(b);
+  for (const o of b.units) if (o !== u && o.team === u.team && o.tq && o.to === u.to && !o.dead && !o.home) used.push(o.tq);
+  for (const gap of foot ? [90, 60, 35, 0] : [170, 110, 60, 0]) for (let i = 0; i < 48; i++) {
+    const x = x0 + tacHash(u.id, 1000 + (u.gr | 0) * 96 + i * 2) * w, y = y0 + tacHash(u.id, 1001 + (u.gr | 0) * 96 + i * 2) * h;
+    if (!atGoal(b, g, x, y) || (g.k !== undefined && houseGap(b, g.k, x, y) > EDGE_ROOM)) continue;
+    if (!air && ((town && (cityHit(b.city, x, y, pad) || !cityReach(b, cls, u.team, x, y))) || solid.some((q) => (q.x - x) * (q.x - x) + (q.y - y) * (q.y - y) < (q.hb + pad) * (q.hb + pad)))) continue;
     if (used.some((p) => (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < gap * gap)) continue;
     return (u.tq = { x, y });
   }
-  const p = cityFreeNear(b, cls, (z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2);
+  const p = cityFreeNear(b, cls, g.x, g.y);
   return (u.tq = { x: p.x, y: p.y });
 }
-/** One step of it. An enemy in range is fought from where it stands; an enemy on the square is gone for once the unit is there itself; nobody else is followed. 1 = done for this tick, 2 = stand and wait for the enemy in sight, 0 = the normal fight. */
-function squareStep(b, u, d, e, fast, townFast, stuck, dt) {
-  const z = b.plaza, on = (o) => o.x >= z.x0 && o.x <= z.x1 && o.y >= z.y0 && o.y <= z.y1;
-  if (e && (len(e.x - u.x, e.y - u.y) <= d.r || (on(u) && on(e)))) { if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); return 0; }
+/** The direction to walk in: straight, round the houses by the field of the goal (the search of pathDir gives up on a way across the whole town), the last bit to its own place. */
+function goalDir(b, u, g, s, way, ds, ux, uy) {
+  if (ds > 600 && !UNITS[u.t].air && b.city?.length && cityBlocked(b.city, u.x, u.y, s.x, s.y, hbOf(u) + 3)) {
+    const out = g.k !== undefined ? EDGE_ROOM : 0, w = cityWayTo(b, u, townClass(u.t, u, b), { id: g.id, x0: g.x0 - out, x1: g.x1 + out, y0: g.y0 - out, y1: g.y1 + out });
+    if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; return [wx / wl, wy / wl]; }
+  }
+  return ds > 600 && way && !way.inside ? [ux, uy] : pathDir(b, u, s, way, ux, uy);
+}
+/** One step of it. An enemy in range is fought from where it stands; an enemy at the goal is gone for once the unit is there itself; nobody else is followed. 1 = done for this tick, 2 = stand and wait for the enemy in sight, 0 = the normal fight. */
+function goalStep(b, u, d, e, fast, townFast, stuck, dt) {
+  const g = targetOf(b, u.to), air = UNITS[u.t].air;
+  if (!g) return 0;
+  const on = atGoal(b, g, u.x, u.y);
+  if (e && (len(e.x - u.x, e.y - u.y) <= d.r || (on && atGoal(b, g, e.x, e.y)))) { if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); return 0; }
   if (stuck) return e ? 2 : 1;
-  const s = squareSlot(b, u), dx = s.x - u.x, dy = s.y - u.y, ds = len(dx, dy);
-  if (ds <= (u.at ? 100 : 45) && (on(u) || UNITS[u.t].air)) { // in its place: a push of a neighbour does not send it walking again
+  const hunt = !e && on && g.k !== undefined ? houseHunt(b, u, g.k) : null, s = hunt ?? goalSlot(b, u, g), dx = s.x - u.x, dy = s.y - u.y, ds = len(dx, dy);
+  if (!hunt && (ds <= (u.at ? 100 : 45) ? on || air : g.k !== undefined && !air && houseGap(b, g.k, u.x, u.y) <= EDGE_ROOM)) { // in its place (at a house wherever it comes to the wall, the first ones there would bar the way to a place behind them): a push of a neighbour does not send it walking again
+    if (!u.at && !air && g.k !== undefined) u.tq = { x: u.x, y: u.y }; // this is its place now, the ones behind it look for another
     u.at = true;
     if (e) return 2;
-    if (!UNITS[u.t].air) u.a = turn(u, u.team === 0 ? 0 : PI, dt);
+    if (!air) u.a = turn(u, u.team === 0 ? 0 : PI, dt);
     return 1;
   }
   u.at = false;
-  const way = b.city?.length && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null, [ux, uy] = pathDir(b, u, s, way, dx / (ds || 1), dy / (ds || 1));
-  const sp = Math.min(ds > 200 ? (u.v !== undefined ? (way?.inside ? d.s : u.v) : way?.inside ? townFast : fast) : d.s, ds / dt);
+  if (!u.gw || b.tick - u.gw.t > 300) u.gw = { t: b.tick, x: u.x, y: u.y }; // (300: it fought or stood in between)
+  else if (b.tick - u.gw.t >= 240) { if (len(u.x - u.gw.x, u.y - u.gw.y) < (d.bike ? 250 : 100)) u.thru = b.tick + 240; u.gw = { t: b.tick, x: u.x, y: u.y }; } // hardly any way made in 4 s: wedged between trees, for 4 s they are no obstacle to it
+  if (!hunt && !air && ds < 900) { // close, but no nearer to its place for 8 s: the ones who stand there bar the way, so it takes another place
+    if (!u.gb || b.tick - u.gb.s > 300 || ds < u.gb.d - 60) u.gb = { t: b.tick, d: ds };
+    else if (b.tick - u.gb.t > 480) { u.gb = null; u.tq = null; u.gr = (u.gr | 0) + 1; }
+    if (u.gb) u.gb.s = b.tick;
+  }
+  const way = b.city?.length && !air ? cityWay(b, u, townClass(u.t, u, b)) : null, [ux, uy] = hunt ? [dx / (ds || 1), dy / (ds || 1)] : goalDir(b, u, g, s, way, ds, dx / (ds || 1), dy / (ds || 1));
+  const sp = Math.min(ds > 200 ? (u.v !== undefined ? (way?.inside ? d.s : u.v) : way?.inside ? townFast : fast) : d.s * (hunt ? 0.55 : 1), ds / dt);
   u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
   return 1;
 }
@@ -2624,8 +2647,8 @@ function decoStep(b) {
       const tx = -dy / l, ty = dx / l, fwd = tx * Math.cos(u.a || 0) + ty * Math.sin(u.a || 0), sg = fwd === 0 ? ((u.id + id) % 2 ? 1 : -1) : fwd > 0 ? 1 : -1, sl = Math.min(6, Math.max(1.5, (rr - l) * 1.2));
       u.x += tx * sg * sl; u.y += ty * sg * sl;
     };
-    decoNear(deco, deco.solid, u.x, u.y, hb, keepOut);
-    if (!crush) decoNear(deco, deco.soft, u.x, u.y, hb, keepOut); // the motorbike: the small pieces are obstacles for it
+    if (!(u.thru > b.tick)) decoNear(deco, deco.solid, u.x, u.y, hb, keepOut); // thru: goalStep
+    if (!crush && !(u.thru > b.tick)) decoNear(deco, deco.soft, u.x, u.y, hb, keepOut); // the motorbike: the small pieces are obstacles for it
   }
 }
 

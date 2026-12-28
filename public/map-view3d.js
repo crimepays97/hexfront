@@ -24,6 +24,7 @@ const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 *
 const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const wave = (x, y) => { const X = x / 62, Y = y / 62, i = Math.floor(X), j = Math.floor(Y), u = smooth(X - i), v = smooth(Y - j); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v - 0.5; };
 
+const GOAL_ITEM = { square: 'statueRider', hospital: 'hospital', bazaar: 'bazaar', fuel: 'fuelStation', mast: 'radioMast' }; // what glows at a goal
 const SOFT = 40, erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x < 0 ? -y : y; };
 /** About how far (x, y) lies inside the water (negative: outside; at most 50 either way). The cells are blurred (SOFT), so straight banks stay on the grid and steps become bends; the rules go by the cells. */
 function inside(water, x, y, c = Math.floor(x / CELL), r = Math.floor(y / CELL)) {
@@ -171,7 +172,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     if (gone.size !== flatN) { flatN = gone.size; for (const d of deco.values()) d.list.forEach((q, n) => matrix(d, n, gone.has(name(q[1], q[2])) ? SOFT_CRUSH : 1)); }
     if (town) { town.sync(null); town.flags(st.hz, st.hk, st.ME, performance.now(), current); town.update(st.ctick || 0, st.puff, st.nukes); }
   }
-  let flatN = 0, veil = null;
+  let flatN = 0, veil = null, glowKey = ''; const glows = [];
   function peace() { // the houses come back; those that fell are made anew
     if (townOf?.some((c) => c.dead && !c.stall)) for (const [key, set] of solids) for (const e of [...set]) if (e.lent) { set.delete(e); if (!set.size) solids.delete(key); }
     if (town) { ctx?.ZG.remove(town.root); town.dispose(); town = null; for (const set of solids.values()) for (const e of set) if (e.lent) { e.lent = false; e.o.visible = true; G.solid.add(e.o); } }
@@ -192,6 +193,21 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
         const meshes = []; if (color) e.o.traverse((q) => { if (q.isMesh && !q.userData.coat) meshes.push(q); });
         e.o.userData.tint = color; e.o.userData.coats = meshes.map((q) => { const c = new THREE.Mesh(q.geometry, coat(color)); c.userData.coat = c.userData.kept = true; c.renderOrder = 3; q.add(c); return c; });
       }
+    },
+    /** Lets the things at these goals (conquer.js) glow, null: none. hover: id of the one under the mouse, it glows more. Before each picture. */
+    glow(goals, hover, now) {
+      const key = goals ? goals.map((g) => g.id).join() + '|' + solids.size + (townOf ? 1 : 0) : '';
+      if (key !== glowKey) {
+        glowKey = key; for (const q of glows) { q.o.parent?.remove(q.o); q.o.material.dispose(); } glows.length = 0;
+        const items = getMap().items, solid = new Map(); if (goals) for (const set of solids.values()) for (const e of set) solid.set(e.n, e);
+        for (const g of goals ?? []) {
+          let n = -1, bd = 400; items.forEach((i, k) => { if (i.a !== GOAL_ITEM[g.kind]) return; const d = Math.hypot(i.x - g.x, i.y - g.y); if (d < bd) { bd = d; n = k; } }); if (n < 0) continue;
+          const add = (geo, parent) => { const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffc83a, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.userData.coat = o.userData.kept = true; o.renderOrder = 3; parent.add(o); glows.push({ o, id: g.id }); return o; };
+          const e = solid.get(n), meshes = []; if (e) { e.o.traverse((q) => { if (q.isMesh && !q.userData.coat) meshes.push(q); }); for (const q of meshes) add(q.geometry, q); }
+          else for (const d of deco.values()) { const k = d.list.findIndex((q) => q[1] === n && q[2] === undefined); if (k >= 0) place(add(d.m.geometry, G.deco), d.list[k][0]); }
+        }
+      }
+      const beat = 0.5 + 0.5 * Math.sin(now / 260); for (const q of glows) q.o.material.opacity = q.id === hover ? 0.75 : 0.28 + 0.3 * beat;
     },
     /** An item that is being carried: it is not drawn at its old place. */
     hide(n) { if (n !== hidden) { hidden = n; dirty.add('items'); } },

@@ -1,6 +1,6 @@
 // outpost.js - the ground between base and town in the new "Classic" (Bene 27.12.2026, docs/features/aussenposten-713.md): on each side a filling station (oil) and a radio mast
 // (uncovers enemies round it), and two roads. Pure rules. The picture: maps/classic-front.js (the things themselves) and outpost-look.js (flag and ring).
-// A side starts with its own two posts. Whoever stands alone at a post takes it, more units faster (the times: POST), and has its bonus until it is taken back. No points.
+// All four belong to nobody at the start (Bene 28.12.2026, before that each side had its own two). Whoever stands alone at a post takes it, more units faster (the times: POST), and has its bonus until it is taken back. No points.
 import { DT, UNITS } from "./sim.js";
 import { taker } from "./houses.js";
 import { FRONT, frontPosts } from "./maps/classic-front.js";
@@ -20,8 +20,8 @@ export const ROAD = {
   lane: 70, // how far from the middle of the road the units spread
 };
 
-/** The posts of a match: [{ kind, home (side), x, y, own, take, p, both }]. take: who is taking it (-1 nobody), p: how far (0..1), both: units of both sides there. */
-export const makePosts = (w) => frontPosts(w).map((q) => ({ ...q, own: q.home, take: -1, p: 0, both: false }));
+/** The posts of a match: [{ kind, home (side), x, y, own, take, p, both }]. own: the side that holds it, -1 nobody yet; take: who is taking it (-1 nobody), p: how far (0..1), both: units of both sides there. */
+export const makePosts = (w) => frontPosts(w).map((q) => ({ ...q, own: -1, take: -1, p: 0, both: false }));
 
 /** One tick of the posts, called after plazaStep. */
 export function postStep(b, ev) {

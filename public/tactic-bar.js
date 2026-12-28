@@ -1,10 +1,11 @@
 // tactic-bar.js - operation of the tactic modes (docs/packages/taktik-modi.md, package B): selection logic, the small bar under the 20 s ticker,
 // the head symbols over own units. Pure functions first (tested in test/tactics-ui.test.ts), then DOM and canvas parts that game.js wires up.
-// Modes (tactics.js): 0 standard, 1 town control (older modes only), 2 attack, 3 man a position, 4 hold, 5 take the centre (new "Classic" only). The keys 1, 2, 3 ... follow stratsOf().
+// Modes (tactics.js): 0 standard, 1 town control (older modes only), 2 attack, 3 man a position, 4 hold, 5 conquer (new "Classic" only). The keys 1, 2, 3 ... follow stratsOf().
 import { ATTACK_SPEED, stratsOf, tacOk, tacOf, TAC } from './tactics.js';
 import { TAC_PATHS, TAC_COLORS } from './tactic-icons.js';
 import { uiStance } from './ui-icons.js';
 import { sizable } from './winmgr.js';
+import { goalName } from './goal-pick.js';
 
 /** Mode of a key press (event.code like Digit2 / Numpad2): 0 to 5 or null for any other key. alt: the new "Classic", which has other strategies. */
 export function tacKeyMode(code, alt = false) {
@@ -39,10 +40,11 @@ export function barState(units, selIds, team, tacNext, pend) {
   return { kind: 'sel', mode: used === 1 ? counts.findIndex((c) => c > 0) : null, n: ids.length, counts, ids, mixed: used > 1 };
 }
 
-/** The action a key / a button click sends in this state; null when nothing can be set (disabled bar). */
-export function modeAction(state, mode) {
-  if (state.kind === 'next') return { type: 'tacnext', mode };
-  if (state.kind === 'sel' && state.ids.length) return { type: 'tac', ids: state.ids.slice(0, 300), mode };
+/** The action a key / a button click sends in this state; null when nothing can be set (disabled bar). to: the goal of "conquer". */
+export function modeAction(state, mode, to) {
+  const goal = to ? { to } : {};
+  if (state.kind === 'next') return { type: 'tacnext', mode, ...goal };
+  if (state.kind === 'sel' && state.ids.length) return { type: 'tac', ids: state.ids.slice(0, 300), mode, ...goal };
   return null;
 }
 
@@ -86,8 +88,8 @@ export function prunePend(pend, units, now) {
 
 // ---------- texts ----------
 const NAMES = {
-  de: [['Neutral', 'Kämpfen wie bisher: Häuser einnehmen, Gegner stellen.'], ['Stadtkontrolle', 'Die Stadt halten: an der Stadtkante stehen, nicht vorrücken.'], ['Angriff', 'Durchbrechen: im Laufen schießen, nicht stehen bleiben, keine Häuser.'], ['Defensivposition besetzen', 'Soldaten gehen in die nächste freie Sandsack- oder HESCO-Stellung. Wer keinen Platz findet, macht weiter wie bisher.'], ['Haltebefehl', 'Stehen bleiben und nur schießen, was in Reichweite kommt. Endet, sobald die Einheit getroffen wird oder einen anderen Befehl bekommt.'], ['Zentrum einnehmen', 'Zum Platz in der Stadtmitte gehen, ihn einnehmen und dort zur Verteidigung stehen bleiben. Häuser bleiben unterwegs liegen.']],
-  en: [['Neutral', 'Fight as before: take houses, engage the enemy.'], ['Town control', 'Hold the town: stand at the town edge, do not advance.'], ['Attack', 'Break through: shoot while moving, never stop, ignore houses.'], ['Man defences', 'Soldiers go behind the nearest free sandbag or HESCO block. Who finds no place goes on as before.'], ['Hold position', 'Stand still and only shoot what comes into range. Ends as soon as the unit is hit or gets another order.'], ['Take the centre', 'Go to the square in the middle of the town, take it and stay there to defend it. Houses on the way are left alone.']],
+  de: [['Neutral', 'Kämpfen wie bisher: Häuser einnehmen, Gegner stellen.'], ['Stadtkontrolle', 'Die Stadt halten: an der Stadtkante stehen, nicht vorrücken.'], ['Angriff', 'Durchbrechen: im Laufen schießen, nicht stehen bleiben, keine Häuser.'], ['Defensivposition besetzen', 'Soldaten gehen in die nächste freie Sandsack- oder HESCO-Stellung. Wer keinen Platz findet, macht weiter wie bisher.'], ['Haltebefehl', 'Stehen bleiben und nur schießen, was in Reichweite kommt. Endet, sobald die Einheit getroffen wird oder einen anderen Befehl bekommt.'], ['Erobern', 'Ein Ziel wählen: Stadtplatz, Krankenhaus, Basarhalle, Tankstelle, Funkmast oder Vorratsabwurf. Die Einheit geht dorthin und nimmt es ein, danach ist sie wieder neutral. Andere Häuser bleiben unterwegs liegen.']],
+  en: [['Neutral', 'Fight as before: take houses, engage the enemy.'], ['Town control', 'Hold the town: stand at the town edge, do not advance.'], ['Attack', 'Break through: shoot while moving, never stop, ignore houses.'], ['Man defences', 'Soldiers go behind the nearest free sandbag or HESCO block. Who finds no place goes on as before.'], ['Hold position', 'Stand still and only shoot what comes into range. Ends as soon as the unit is hit or gets another order.'], ['Conquer', 'Choose a goal: town square, hospital, bazaar, filling station, radio mast or supply drop. The unit goes there and takes it, then it is neutral again. Other houses on the way are left alone.']],
 };
 const HEAD = { de: { next: 'Strategie', sel: (n) => `Auswahl: ${n}`, off: 'keine Strategie möglich', key: 'Taste', strat: 'Strategie' }, en: { next: 'Strategy', sel: (n) => `Selection: ${n}`, off: 'no strategy possible', key: 'Key', strat: 'Strategy' } };
 const nextTip = { de: 'gilt für neue Einheiten ab dem nächsten Tick', en: 'applies to new units from the next tick' };
@@ -97,12 +99,12 @@ const selTip = { de: 'gilt für die ausgewählten Einheiten', en: 'applies to th
 /** The name of a strategy as the player reads it. */
 export const stratName = (mode, lang) => NAMES[lang === 'de' ? 'de' : 'en'][mode][0];
 export const stratUrl = (mode, faction) => `/img/strat/${mode}-${['aegis', 'cartel', 'krasny', 'freedom'].includes(faction) ? faction : 'aegis'}.webp`;
-const ROWS = { de: { who: 'Gilt für', speed: 'Tempo' }, en: { who: 'Applies to', speed: 'Speed' } };
+const ROWS = { de: { who: 'Gilt für', speed: 'Tempo', goal: 'Ziel', many: 'mehrere' }, en: { who: 'Applies to', speed: 'Speed', goal: 'Goal', many: 'several' } };
 /** "Applies to" is a bare number (Bene 27.12.2026): the selected units, without a selection the own units that fight in this strategy now.
  * What the unit window shows for a strategy: a card like that of a unit (name, rows, text). state = barState(). */
 export function stratInfo(mode, state, lang) {
   const l = lang === 'de' ? 'de' : 'en', t = ROWS[l], row = (k, v) => `<div class="ct-row"><span>${k}</span><b>${v}</b></div>`;
-  return { card: 'strat' + mode, build: true, lang: l, html: `<div class="ct-name">${NAMES[l][mode][0]}</div>${row(t.who, state?.kind === 'sel' ? state.n : state?.field?.[mode] ?? 0)}${mode === TAC.ATT ? row(t.speed, `+${Math.round(ATTACK_SPEED * 100)} %`) : ''}<div class="ct-desc">${NAMES[l][mode][1]}</div>` };
+  return { card: 'strat' + mode, build: true, lang: l, html: `<div class="ct-name">${NAMES[l][mode][0]}</div>${row(t.who, state?.kind === 'sel' ? state.n : state?.field?.[mode] ?? 0)}${mode === TAC.TAKE && state?.goals?.length ? row(t.goal, state.goals.length > 1 ? t.many : goalName(state.goals[0], l)) : ''}${mode === TAC.ATT ? row(t.speed, `+${Math.round(ATTACK_SPEED * 100)} %`) : ''}<div class="ct-desc">${NAMES[l][mode][1]}</div>` };
 }
 
 // ---------- the bar ----------
@@ -137,14 +139,14 @@ export function createTacBar({ lang = 'de', onPick }) {
     update(state, visible, anchor) {
       if (!visible) { if (!el.hidden) { el.hidden = true; tip.hidden = true; } return; }
       last = state;
-      const s = `${L}|${state.kind}|${state.mode}|${state.n}|${state.counts.join(',')}|${!!state.posts}${!!state.mid}`;
+      const s = `${L}|${state.kind}|${state.mode}|${state.n}|${state.counts.join(',')}|${!!state.posts}`;
       if (s !== sig) {
         sig = s;
         el.dataset.kind = state.kind;
         el.classList.toggle('tb-dis', state.kind === 'disabled');
         const head = state.kind === 'next' ? HEAD[L].next : HEAD[L].sel(state.n) + (state.kind === 'disabled' ? ` · ${HEAD[L].off}` : '');
         el.setAttribute('aria-label', head);
-        el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + stratsOf(!!state.posts, !!state.mid).map((m, i) => {
+        el.innerHTML = `<div class="tb-head">${head}</div><div class="tb-btns">` + stratsOf(!!state.posts).map((m, i) => {
           const on = state.kind !== 'disabled' && state.mode === m, off = state.kind === 'disabled';
           return `<button type="button" class="tb-b${on ? ' tb-on' : ''}${off ? ' tb-off' : ''}" data-tm="${m}" aria-pressed="${on}" aria-label="${HEAD[L].strat}: ${NAMES[L][m][0]} (${HEAD[L].key} ${i + 1})">${uiStance(m, 18)}${state.mixed ? `<b class="tb-n">${state.counts[m] ?? 0}</b>` : ''}</button>`;
         }).join('') + '</div>';

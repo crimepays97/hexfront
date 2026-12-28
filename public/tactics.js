@@ -3,7 +3,7 @@
 import { UNITS, WEAPONS } from "./sim.js";
 import { cityBlocked, cityBox } from "./city.js";
 
-export const TAC = { STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, MID: 5 }; // HOLD, MID (new "Classic" only, Bene 27.12.2026): stand until hit; go to the square in the middle of the town and stay there. // POST (new "Classic" only): an order, not a kept mode - the man goes behind a free block (wall.js, u.cov)
+export const TAC = { STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, TAKE: 5 }; // HOLD, TAKE (new "Classic" only): stand until hit (Bene 27.12.2026); conquer the goal the player has chosen (u.to, conquer.js), then fight as usual (Bene 28.12.2026, before that "take the centre"). // POST (new "Classic" only): an order, not a kept mode - the man goes behind a free block (wall.js, u.cov)
 /** Wire/field width the fallback line (no town) needs; same value as RT.w, passed by the caller through `b.w` when present. */
 const FIELD_W = 11400;
 
@@ -11,13 +11,13 @@ const FIELD_W = 11400;
 export const tacOf = (u) => u.tac | 0;
 /** Valid mode value. */
 export const tacMode = (m) => m === 0 || m === 1 || m === 2;
-/** The strategies of the new "Classic" only; `b` given: also whether this match has what it needs (MID: a square). */
-export const tacAlt = (m, b) => m === TAC.POST || m === TAC.HOLD || (m === TAC.MID && (!b || !!b.plaza));
+/** The strategies of the new "Classic" only. */
+export const tacAlt = (m) => m === TAC.POST || m === TAC.HOLD || m === TAC.TAKE;
 
 /** The strategies a player can choose, in the order of the keys 1, 2, 3 ...: the new "Classic" has no town control (Bene 27.12.2026). */
-export const stratsOf = (alt, mid = true) => (alt ? [TAC.STD, TAC.ATT, TAC.POST, TAC.HOLD, ...(mid ? [TAC.MID] : [])] : [TAC.STD, TAC.DEF, TAC.ATT]);
+export const stratsOf = (alt) => (alt ? [TAC.STD, TAC.ATT, TAC.POST, TAC.HOLD, TAC.TAKE] : [TAC.STD, TAC.DEF, TAC.ATT]);
 /** May this match have the strategy m? */
-export const stratOk = (b, m) => stratsOf(b.alt, !!b.plaza).includes(m);
+export const stratOk = (b, m) => stratsOf(b.alt).includes(m);
 
 /** May this unit have a tactic mode? False for emplacements, camps, wire, tunnels, support trucks, bombers, the Cartel's special units, garrisoned/roof/estate units, units under construction, empty vehicles. */
 export function tacOk(u) {

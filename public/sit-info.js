@@ -5,6 +5,7 @@ import { COMEBACK } from './sit-look.js';
 import { RT, oilRate } from './rt.js';
 import { BOON, PLAZA } from './plaza.js';
 import { BOSS } from './sim.js';
+import { HOUSE } from './houses.js';
 import { pointsMult } from './probe.js';
 import { boonName, clock, sitName, sitSay } from './situation-ui.js';
 
@@ -59,17 +60,19 @@ const FOE = {
 const T = {
   de: { mine: 'Gehört dir', foe: 'Gehört dem Gegner', pick: 'Karte zur Wahl', own: 'Für deine Lage, nur du siehst sie', both: 'Liegt auch beim Gegner', help: 'Aufholkarte', secs: 'Dauer', left: 'Noch', end: 'bis zum Ende', hold: 'solange gehalten', falle: 'Fallen übrig', tunnel: 'Infanteristen übrig', red: 'Auszahlungen übrig', houses: 'Häuser (du : Gegner)', now: 'Bringt gerade', loss: 'Verluste seitdem', dmg: 'Schaden gerade', sq: 'Stadtplatz gehört', me: 'dir', them: 'dem Gegner', no: 'niemandem', fire: 'Einschlag in', firing: 'Beschuss läuft',
     inc: ['Dein Einkommen', 'Einkommen des Gegners'], lock: 'Gesperrt noch', nobody: 'Gehört niemandem', squareFree: 'Stell dich allein auf den Platz, dann gehört er dir. Mit mehr Einheiten geht es schneller.', take: 'Einnehmen mit einer Einheit', taking: ['Du nimmst ihn ein', 'Der Gegner nimmt ihn ein'], squareSay: ['Dir gehört der Platz mitten in der Stadt.', 'Dem Gegner gehört der Platz mitten in der Stadt. Nimm ihn ein, dann bekommst du den Bonus.'],
-    heals: ['Eigene Einheiten heilen', 'Gegner heilen'], cheaper: ['Eigene Einheiten kosten', 'Gegner zahlen'], ps: 'HP/s', bossIn: 'Boni beginnen in', rate: ['Deine Feuerrate', 'Feuerrate des Gegners'], bossHp: 'HP des Verstecks', bossSay: ['Fällt sein Versteck, stirbt er und die Boni enden.', 'Zerstöre sein Versteck, dann enden die Boni.'] },
+    takeH: 'Einnehmen', heals: ['Eigene Einheiten heilen', 'Gegner heilen', 'Einheiten des Halters heilen'], cheaper: ['Eigene Einheiten kosten', 'Gegner zahlen', 'Einheiten kosten den Halter'], ps: 'HP/s', bossIn: 'Boni beginnen in', rate: ['Deine Feuerrate', 'Feuerrate des Gegners'], bossHp: 'HP des Verstecks', bossSay: ['Fällt sein Versteck, stirbt er und die Boni enden.', 'Zerstöre sein Versteck, dann enden die Boni.'] },
   en: { mine: 'Yours', foe: "The enemy's", pick: 'Card to choose', own: 'For your situation, only you see it', both: 'The enemy may choose it, too', help: 'Comeback card', secs: 'Duration', left: 'Left', end: 'to the end', hold: 'while held', falle: 'Traps left', tunnel: 'Foot soldiers left', red: 'Payouts left', houses: 'Houses (you : enemy)', now: 'Pays right now', loss: 'Losses since', dmg: 'Damage right now', sq: 'Town square held by', me: 'you', them: 'the enemy', no: 'nobody', fire: 'Impact in', firing: 'Shelling',
     inc: ['Your income', "The enemy's income"], lock: 'Locked for', nobody: 'Belongs to nobody', squareFree: 'Stand on the square alone and it is yours. More units take it faster.', take: 'Taking it with one unit', taking: ['You are taking it', 'The enemy is taking it'], squareSay: ['You hold the square in the middle of the town.', 'The enemy holds the square in the middle of the town. Take it and the bonus is yours.'],
-    heals: ['Your units heal', 'Enemy units heal'], cheaper: ['Your units cost', 'Enemy units cost'], ps: 'HP/s', bossIn: 'Bonuses begin in', rate: ['Your rate of fire', "The enemy's rate of fire"], bossHp: 'HP of the hideout', bossSay: ['If his hideout falls he dies and the bonuses end.', 'Destroy his hideout and the bonuses end.'] },
+    takeH: 'Taking it', heals: ['Your units heal', 'Enemy units heal', "The holder's units heal"], cheaper: ['Your units cost', 'Enemy units cost', 'Units cost the holder'], ps: 'HP/s', bossIn: 'Bonuses begin in', rate: ['Your rate of fire', "The enemy's rate of fire"], bossHp: 'HP of the hideout', bossSay: ['If his hideout falls he dies and the bonuses end.', 'Destroy his hideout and the bonuses end.'] },
 };
 /** What the mouse is over (sitHover in situation-ui.js): { key, owner: a side, or null for a card to choose, own: the third card } -> the sheet for unit-stats.js. */
-export function sitInfo(b, me, { key, owner, own }, lang) {
+export function sitInfo(b, me, { key, owner, own, goal }, lang) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v, d = 0) => v.toLocaleString(l === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: d }), foe = owner !== null && owner !== me, S = 60, rows = [], add = (k, v) => rows.push(`<div class="ct-row"><span>${k}</span><b>${v}</b></div>`);
-  const who = owner === null ? `<div class="mi-who">${t.pick}</div>` : `<div class="mi-who ${foe ? 'mi-foe' : 'mi-me'}">${foe ? t.foe : t.mine}</div>`, sheet = (pic, say, title) => ({ card: 'sit', title, lang, sheet: `${pic}${who}<p class="mi-p">${say}</p>${rows.join('')}` });
+  const free = owner !== null && owner < 0 && key !== 'square', who = free ? `<div class="mi-who mi-free">${t.nobody}</div>` : owner === null ? `<div class="mi-who">${t.pick}</div>` : `<div class="mi-who ${foe ? 'mi-foe' : 'mi-me'}">${foe ? t.foe : t.mine}</div>`, sheet = (pic, say, title) => ({ card: 'sit', title, lang, sheet: `${pic}${who}<p class="mi-p">${say}</p>${rows.join('')}` });
   if (key === 'hosp' || key === 'bazaar') { // a house: its model turns in the window (site-model.js), in the view of the cards of the buildings
-    add(...(key === 'hosp' ? [t.heals[foe ? 1 : 0], `${BOON.heal} ${t.ps}`] : [t.cheaper[foe ? 1 : 0], `−${pc(BOON.cheap)} %`])); add(t.secs, t.hold); const model = { key: key === 'hosp' ? 'hospital' : key, fac: null, level: 1, foe: false };
+    add(...(key === 'hosp' ? [t.heals[free ? 2 : foe ? 1 : 0], `${BOON.heal} ${t.ps}`] : [t.cheaper[free ? 2 : foe ? 1 : 0], `−${pc(BOON.cheap)} %`])); add(t.secs, t.hold);
+    if (goal?.k !== undefined && foe) { const h = b.hz, by = h.ct[goal.k]; add(t.takeH, `${HOUSE.secs} s`); if (by >= 0 && h.cs[goal.k] > 0) add(t.taking[by === me ? 0 : 1], `${Math.floor(Math.min(1, h.cs[goal.k] / HOUSE.secs) * 100)} %`); } // chosen as a goal (goal-pick.js)
+    const model = { key: key === 'hosp' ? 'hospital' : key, fac: null, level: 1, foe: false };
     return { card: key, site: true, build: true, lang, model, title: boonName(key, l), html: `<div class="ct-name">${boonName(key, l)}</div>${who}${rows.join('')}` };
   }
   if (key === 'square' && owner < 0) { // nobody holds it: how to take it
@@ -83,7 +86,7 @@ export function sitInfo(b, me, { key, owner, own }, lang) {
     return sheet('<div class="mi-pic" style="background-image:url(/img/card/bos.webp);background-position:center 6%"></div>', t.bossSay[foe ? 1 : 0], boonName(key, l));
   }
   if (key === 'square') { // the big square: who holds it, what it pays, how long nobody can take it
-    add(t.inc[foe ? 1 : 0], `+${pc(sitSquare(b, RT.bonus))} %`); if (b.plaza.lock > b.tick) add(t.lock, clock((b.plaza.lock - b.tick) / S)); add(t.secs, t.hold);
+    add(t.inc[foe ? 1 : 0], `+${pc(sitSquare(b, RT.bonus))} %`); if (b.plaza.lock > b.tick) add(t.lock, clock((b.plaza.lock - b.tick) / S)); if (goal) add(t.take, `${PLAZA.secs} s`); add(t.secs, t.hold);
     return sheet('<div class="mi-pic" style="background-image:url(/img/sit/square.webp)"></div>', t.squareSay[foe ? 1 : 0], boonName(key, l));
   }
   const c = C[key], m = pointsMult(b), on = owner === null ? null : b.sit.on[owner], v = on?.[key];

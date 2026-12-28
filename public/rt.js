@@ -12,6 +12,7 @@ import { CLASSIC_V2 } from "./maps/classic-v2.js";
 import { withFront } from "./maps/classic-front.js";
 import { makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
+import { conquerStep, goalId, targetOf } from "./conquer.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDry, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
@@ -824,6 +825,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "tac") { // tactic mode of own units (tactics.js): ids that do not fit (dead, foreign, no mode possible) are skipped, an error only if none fits
     if (!stratOk(b, a.mode) || !Array.isArray(a.ids)) return "bad";
+    if (a.mode === TAC.TAKE && !toTake(b, team, a.to)) return "goalno";
     const ids = new Set(a.ids), hit = b.units.filter((u) => ids.has(u.id) && own(u) === team && tacOk(u));
     if (!hit.length) return "bad";
     if (a.mode === TAC.POST) { // behind the nearest free blocks of sandbags or HESCO; who finds none goes on as before
@@ -835,9 +837,10 @@ function applyOne(b, team, a) {
     if (b.pv) return null; // rtPreview shares the unit objects with the real match: writing u.tac here would change the real simulation
     for (const u of hit) {
       if (u.cov !== undefined) leaveWall(u); // any other strategy takes him out of his position
-      if (tacOf(u) === a.mode) continue;
+      if (tacOf(u) === a.mode && u.to === a.to) continue; // to: the goal of "conquer", nothing with the others
       if (a.mode === TAC.HOLD) u.hat = b.tick; // only a hit after the order ends it
       if (u.tq !== undefined) u.tq = undefined;
+      if (a.to !== undefined || u.to !== undefined) { u.to = a.to; u.at = false; }
       u.tac = a.mode; // 0 is written as 0 (no delete: the shape of the unit stays)
       if (u.tg !== undefined) u.tg = null;
       if (u.hg !== undefined) u.hg = null;
@@ -849,6 +852,8 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "tacnext") { // mode of the next waves of this side (b.tacNext[team], missing = 0): every new unit that can have a mode gets it when it spawns
     if (!stratOk(b, a.mode)) return "bad";
+    if (a.mode === TAC.TAKE && !toTake(b, team, a.to)) return "goalno";
+    if (a.to || b.tacTo) b.tacTo = b.money.map((_, i) => (i === team ? a.to ?? null : b.tacTo?.[i] ?? null)); // the goal of "conquer" for new units, until it is taken (conquerStep)
     b.tacNext = b.money.map((_, i) => i).map((i) => (i === team ? a.mode : b.tacNext?.[i] ?? 0)); // a new array: rtPreview works on a shallow copy
     return null;
   }
@@ -937,6 +942,10 @@ function beamAway(b, ev, u) {
   u.dead = true;
 }
 
+/** "Conquer" names a goal, no other strategy does. */
+const toFits = (a) => (a.mode === TAC.TAKE ? goalId(a.to) : a.to === undefined);
+/** Can this player send units to it now? */
+const toTake = (b, team, id) => { const g = targetOf(b, id); return !!g && g.own !== sideOf(team); };
 /** One card appears at (x, y); counts its units and tier points into `sum`. wv: the number of the squad it belongs to (squad.js). */
 function putCard(b, team, key, x, y, ev, sum, wv) {
   const fwd = sideOf(team) === 0 ? 1 : -1;
@@ -946,7 +955,7 @@ function putCard(b, team, key, x, y, ev, sum, wv) {
     u.born = b.tick;
     if (wv !== undefined) { u.wv = wv; sum.u[key] = (sum.u[key] ?? 0) + 1; }
     u.card = key;
-    if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacOk(u)) u.tac = b.tacNext[team]; // 0 is never written: old replays stay the same
+    if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacOk(u)) { u.tac = b.tacNext[team]; if (b.tacTo?.[team]) u.to = b.tacTo[team]; } // 0 is never written: old replays stay the same
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
     if (b.cxp) toLevel(b, u, true); // it appears on the level of its type
     b.units.push(u);
@@ -1255,6 +1264,7 @@ export function rtStep(b, ev = []) {
   plazaStep(b, ev); // Classic Alternativ: the big square and the two bonus houses
   postStep(b, ev); // the filling stations and radio masts in front of the town
   dropStep(b, ev, (team, key) => giveLoot(b, team, key, ev)); // the supply crate (only in Classic)
+  conquerStep(b); // the strategy "conquer" ends where its goal is taken or gone
   if (b.tick % 6 === 0) guardsGo(b, ev);
   houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));
@@ -1368,10 +1378,10 @@ export function rtValid(a) {
   if (a?.type === "exitsel") return Number.isInteger(a.id);
   if (a?.type === "truck") return Number.isInteger(a.id) && a.id >= 0 && (a.on === true || a.on === false);
   if (a?.type === "kill") return Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
-  if (a?.type === "tac") return (tacMode(a.mode) || tacAlt(a.mode)) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "tac") return (tacMode(a.mode) || tacAlt(a.mode)) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0) && toFits(a);
   if (a?.type === "lvup") return hasLevels(a.key);
   if (a?.type === "tierup") return true;
-  if (a?.type === "tacnext") return tacMode(a.mode) || tacAlt(a.mode); // rtApply takes these in the new "Classic" only
+  if (a?.type === "tacnext") return (tacMode(a.mode) || tacAlt(a.mode)) && toFits(a); // rtApply takes these in the new "Classic" only
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
 }
@@ -1395,9 +1405,9 @@ export function rtEntry(tick, team, a) {
     demolish: () => ({ type: "demolish", id: a.id }),
     fortup: () => ({ type: "fortup", id: a.id }),
     exitsel: () => ({ type: "exitsel", id: a.id }), truck: () => ({ type: "truck", id: a.id, on: a.on }),
-    tacnext: () => ({ type: "tacnext", mode: a.mode }),
+    tacnext: () => ({ type: "tacnext", mode: a.mode, ...(a.to ? { to: a.to } : {}) }),
     kill: () => ({ type: "kill", ids: [...new Set(a.ids)].sort((x, y) => x - y) }),
-    tac: () => ({ type: "tac", ids: [...new Set(a.ids)].sort((x, y) => x - y), mode: a.mode }),
+    tac: () => ({ type: "tac", ids: [...new Set(a.ids)].sort((x, y) => x - y), mode: a.mode, ...(a.to ? { to: a.to } : {}) }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),
     bossmove: () => ({ type: "bossmove", k: a.k }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),

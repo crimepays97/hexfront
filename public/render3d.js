@@ -1329,6 +1329,7 @@ export function createRenderer(cv) {
       if (P) { for (let i = 0; i < 3; i++) { wantedPose(); const P2 = groundAt(tcam, n); if (!P2) break; cam.px += P.x - P2.x; cam.py += P.z - P2.z; clampPan(); } }
       // zooming in and out both keep the point under the cursor (Bene 22.12.2026): no drawing back to the middle of the picture
     },
+    goalGlow(goals, hover) { mapG?.scene.glow(goals, hover, performance.now()); }, // the goals to choose from (goal-pick.js)
     pulse(x, y, size, col = '#ff6a3a', dur = 900, z = 30) { GLOW.once.push({ x, y, z, size, col, dur, t0: performance.now() }); }, // one soft flash over a field point
     follow(u) { if (!u) { endFollow(); return; } FL = { u }; camera.near = 0.02; }, // the camera rides in this unit until endFollow / R.follow(null)
     following: () => (FL ? FL.u : null),

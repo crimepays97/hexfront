@@ -9,10 +9,16 @@ let el = null, cv = null, g = null, last = 0, fogCv = null, fogAt0 = 0;
 let line = null, ctl = null, held = false, drawn = ''; // the spawn line of "Classic": { x, l: [y1, y2] }, and who moves it
 /** down(y, part), drag(y), up(): y in field units; part 1 and 2 an end, 3 the whole line. */
 export const setLineControl = (c) => { ctl = c; };
+let goals = null, onGoal = null, goalOver = null;
+/** The goal under the mouse on the minimap (its id), or null. */
+export const minimapGoal = () => (goals ? goalOver : null); // while the player chooses a goal (goal-pick.js): the goals, and who is told
+/** The goal at a point of the map (in its own units), or null: the nearest one within reach of a finger. */
+export function goalOn(list, ux, uy) { let best = null, bd = 14; for (const g of list ?? []) { const dx = Math.max(0, mapX(g.x0) - ux, ux - mapX(g.x1)), dy = Math.max(0, mapY(g.y0) - uy, uy - mapY(g.y1)), d = Math.hypot(dx, dy) + Math.hypot(ux - mapX(g.x), uy - mapY(g.y)) / 100; if (d < bd) { bd = d; best = g; } } return best; }
+const goalHere = (e) => goalOn(goals, (e.offsetX / cv.clientWidth) * W, (e.offsetY / cv.clientHeight) * H);
 const fieldY = (e) => ((e.offsetY / cv.clientHeight) * H - 4) / (H - 8) * FH;
 const GRIP_IN = 7; // the line stands a little further in than the field has it, so it is not stuck to the frame (Bene 26.12.2026)
 const lineMapX = (x) => mapX(x) + (x < FW / 2 ? GRIP_IN : -GRIP_IN);
-const mapX = (x) => (x / FW) * (W - 8) + 4, mapY = (y) => (y / FH) * (H - 8) + 4;
+export const mapX = (x) => (x / FW) * (W - 8) + 4, mapY = (y) => (y / FH) * (H - 8) + 4;
 /** What of the line a point of the map is: 0 nothing (only the strip along the own end counts). The ends take at most a third of the line each. */
 export function linePart(ux, uy, ln) {
   if (!ln || Math.abs(ux - lineMapX(ln.x)) > 14) return 0;
@@ -25,12 +31,14 @@ const partAt = (e) => linePart((e.offsetX / cv.clientWidth) * W, (e.offsetY / cv
 const cursorOf = (k) => (k === 3 ? (held ? 'grabbing' : 'grab') : k ? 'ns-resize' : '');
 function grab() {
   cv.addEventListener('pointerdown', (e) => {
+    if (goals) { e.preventDefault(); e.stopPropagation(); const g = e.button === 0 && goalHere(e); if (g) onGoal(g.id); return; }
     const k = e.button === 0 && ctl ? partAt(e) : 0;
     if (!k) return;
     e.preventDefault(); e.stopPropagation(); // no mouse events for the field below
     held = true; cv.setPointerCapture(e.pointerId); ctl.down(fieldY(e), k); cv.style.cursor = cursorOf(k);
   });
-  cv.addEventListener('pointermove', (e) => { if (held) ctl.drag(fieldY(e)); else cv.style.cursor = cursorOf(partAt(e)); });
+  cv.addEventListener('pointermove', (e) => { if (held) ctl.drag(fieldY(e)); else { goalOver = goals ? goalHere(e)?.id ?? null : null; cv.style.cursor = goals ? (goalHere(e) ? 'pointer' : 'crosshair') : cursorOf(partAt(e)); } });
+  cv.addEventListener('pointerleave', () => { goalOver = null; });
   const drop = () => { if (held) { held = false; ctl.up(); } };
   cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
 }
@@ -57,9 +65,9 @@ export function drawMinimap(ctx) {
   const show = !!b && !!L && document.body.classList.contains('ui2');
   el.hidden = !show;
   const lb = el.querySelector('.lb'); const t = ctx.lang === 'de' ? 'ANSICHT' : 'VIEW'; if (lb && lb.textContent !== t) lb.textContent = t;
-  line = show ? ctx.line : null; cv.style.pointerEvents = line ? 'auto' : 'none';
+  line = show ? ctx.line : null; goals = show ? ctx.goals ?? null : null; onGoal = ctx.onGoal; cv.style.pointerEvents = line || goals ? 'auto' : 'none';
   if (!show) return;
-  const now = performance.now(), key = line ? line.l.join() : ''; if (now - last < 180 && key === drawn) return; last = now; drawn = key; // a moved line is drawn at once, so dragging it is smooth
+  const now = performance.now(), key = line ? line.l.join() : ''; if (now - last < (goals ? 60 : 180) && key === drawn) return; last = now; drawn = key; // a moved line is drawn at once, so dragging it is smooth
   const sx = (x) => (x / FW) * (W - 8) + 4, sy = (y) => (y / FH) * (H - 8) + 4;
   g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, W, H);
   // field
@@ -74,7 +82,7 @@ export function drawMinimap(ctx) {
     if (o >= 0) { g.globalAlpha = .22; g.fillStyle = g.strokeStyle; g.fillRect(x, y, w, hh); g.globalAlpha = 1; }
     g.strokeRect(x + .5, y + .5, w, hh);
   }
-  for (const z of b.posts ?? []) { const x = sx(z.x), y = sy(z.y); g.fillStyle = z.own === me ? ctx.own : ctx.foe; g.fillRect(x - 3, y - 3, 6, 6); g.strokeStyle = z.both ? '#ffd21f' : '#17120a'; g.lineWidth = 1; g.strokeRect(x - 3.5, y - 3.5, 7, 7); } // filling stations and radio masts
+  for (const z of b.posts ?? []) { const x = sx(z.x), y = sy(z.y); g.fillStyle = z.own < 0 ? '#d8d0bf' : z.own === me ? ctx.own : ctx.foe; g.fillRect(x - 3, y - 3, 6, 6); g.strokeStyle = z.both ? '#ffd21f' : '#17120a'; g.lineWidth = 1; g.strokeRect(x - 3.5, y - 3.5, 7, 7); } // filling stations and radio masts
   // fog: the dimmed half with soft holes, drawn on a coarse grid
   if (ctx.fogAt) {
     const cw = 28, ch = 13, cx = (FW / cw), cy = (FH / ch);
@@ -97,5 +105,8 @@ export function drawMinimap(ctx) {
     const x = sx(b.drop.x), y = sy(b.drop.y);
     g.strokeStyle = '#000'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke();
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+  }
+  for (const q of goals ?? []) { // the goals to choose from pulse
+    const r = 7.5 + 2 * Math.sin(now / 160), x = sx(q.x), y = sy(q.y); g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.strokeStyle = '#000'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ffd21f'; g.lineWidth = 2; g.stroke();
   }
 }

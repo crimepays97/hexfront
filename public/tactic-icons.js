@@ -7,7 +7,7 @@ export const TAC_PATHS = [
   'M8 1.5L13.5 7.5H2.5z M8 8.5L13.5 14.5H2.5z', // attack: two red arrows up
   'M8 1.5L13.5 3.5V8c0 3.3-2.3 5.6-5.5 6.5C4.8 13.6 2.5 11.3 2.5 8V3.5z', // man a position: the yellow shield
   'M5 1.5H11L14.5 5V11L11 14.5H5L1.5 11V5z', // hold: the orange stop sign
-  'M3.5 1.5H5.5V2.5H14L11.5 5.7L14 9H5.5V14.5H3.5z', // take the centre: a blue flag
+  'M3.5 1.5H5.5V2.5H14L11.5 5.7L14 9H5.5V14.5H3.5z', // conquer: a blue flag
 ];
 export const TAC_COLORS = ['#f4f4f2', '#6fd08c', '#ff4d42', '#f2c230', '#ff9a3c', '#6fb0ff']; // filled, the same as the stance_* symbols (Bene 23.12.2026)
 

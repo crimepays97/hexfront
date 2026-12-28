@@ -57,6 +57,10 @@ export function makeHouses(city, players = 2) {
 /** Distance from a point to the nearest wall of a complex. */
 const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const g = gap(b.city[i], x, y); if (g < d) d = g; } return d; };
 
+export const houseGap = gapK; // for conquer.js
+/** The point to walk to for a unit in the area of house k while enemies are in it as well, whom it does not see through the walls; null when none is there. */
+export const houseHunt = (b, u, k) => (b.hz.cm?.[k] && taker(u) && foeAtHouse(b, u, k) ? circleGoal(b, u, k) : null);
+
 /** A unit that can take houses: a living ground unit with a tier (not aircraft, emplacements, empty vehicles, the dead, those used up at the enemy base, or a vehicle still being built). */
 export const taker = (u) => u.tac !== 2 && !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
 /** Distance from a point to the wall of a house (0 inside). */

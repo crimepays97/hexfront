@@ -311,6 +311,7 @@ html:root body.ui2 #koT.foe{border-color:#c8453b;color:#ff8f88}
 #unitbox#unitbox .mi-who{padding-left:.5em;border-left:4px solid #e8b64a;font-weight:700;color:#ffd23f}
 #unitbox#unitbox .mi-who.mi-me{border-color:#6fb0ff;color:#8cc2ff}
 #unitbox#unitbox .mi-who.mi-foe{border-color:#ff7a6e;color:#ff9a8e}
+#unitbox#unitbox .mi-who.mi-free{border-color:#a8a294;color:#d8d0bf}
 #unitbox#unitbox.sheet .mi-p{margin:.35em 0 .3em;white-space:normal;line-height:1.3}
 /* a building in the info window: the turning model over the whole width, the numbers under it */
 #unitbox#unitbox.card.site .ub-main{flex-direction:column}

@@ -106,7 +106,7 @@ describe("Tactic modes: action", () => {
     expect(tacOk({ t: "sol", w: "ass", team: 0, flee: true })).toBe(true); // flight goes first, the mode stays set
   });
   it("helpers: constants, depth, defence line with and without town", () => {
-    expect(TAC).toEqual({ STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, MID: 5 }); // POST is an order (u.cov), never a kept u.tac
+    expect(TAC).toEqual({ STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, TAKE: 5 }); // POST is an order (u.cov), never a kept u.tac
     expect([0, 1, 2].every(tacMode) && !tacMode(3)).toBe(true);
     expect(tacDepth({ t: "sol" })).toBe(0);
     expect(tacDepth({ t: "tgr" })).toBe(150);

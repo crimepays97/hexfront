@@ -146,6 +146,7 @@ export const REGISTRY = [
   U('close', 'Menü zu', 'Menu close'),
   U('house', 'Alarm: eigenes Haus wird angegriffen', 'Alarm: own house under attack'),
   U('research', 'Forschung starten', 'Start research'),
+  U('promo', 'Commander befördert', 'Commander promoted'),
   U('build', 'Bauen', 'Build'),
   U('cash', 'Verkaufen / Kasse', 'Sell / cash'),
   U('lack', 'Mangel (Geld/Öl/Chips fehlt)', 'Shortage (money/oil/chips)'),

@@ -1,4 +1,4 @@
-// outpost-look.js - at each filling station and radio mast (outpost.js) in the picture: a dashed circle on the ground, as far as a unit counts as standing there, and a flag in the colour of the holder. Only a display.
+// outpost-look.js - at each filling station and radio mast (outpost.js) in the picture: a dashed circle on the ground, as far as a unit counts as standing there, and a flag in the colour of the holder (none while nobody holds it). Only a display.
 import * as THREE from 'three';
 import { WS, f2w } from './models3d.js';
 import { POST } from './outpost.js';
@@ -25,7 +25,7 @@ export function createPostLook(parent) {
     const key = posts ? posts.map((z) => z.x + ',' + z.y).join() : null;
     if (key !== from) { from = key; build(posts ?? []); }
     list.forEach((q, i) => {
-      const z = posts[i], c = colors[z.own]; q.ring.material.color.set(z.both ? '#ffd21f' : c); q.flag.material.color.set(c);
+      const z = posts[i], c = colors[z.own] ?? '#d8d0bf'; q.flag.visible = z.own >= 0; q.ring.material.color.set(z.both ? '#ffd21f' : c); q.flag.material.color.set(c);
       const p = q.flag.geometry.attributes.position; for (let v = 0; v < p.count; v++) { const x = q.rest[v * 3]; p.setZ(v, Math.sin(now / 260 - x / (11 * WS) + i) * 5 * WS * Math.min(1, x / (30 * WS))); } p.needsUpdate = true;
     });
   };

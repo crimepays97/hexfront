@@ -271,7 +271,7 @@ const CELL = 10;
 export const PADS = [18, 48, 50]; // third: the Mastodon
 const navs = new WeakMap();
 
-function field(b, team, cls, blockedOf) {
+function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way to this area instead of the one to the end of the town
   const PAD = PADS[cls];
   const box = b.city.$nav ?? cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
   const cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
@@ -289,7 +289,8 @@ function field(b, team, cls, blockedOf) {
   const dist = new Int32Array(cols * rows).fill(1e9), bk = Array.from({ length: 15 }, () => []);
   let pending = 0;
   const goal = team === 0 ? cols - 1 : 0;
-  for (let j = 0; j < rows; j++) if (!blocked[goal * rows + j]) { dist[goal * rows + j] = 0; bk[0].push(goal * rows + j); pending++; }
+  if (to) for (let i = Math.max(0, Math.floor((to.x0 - X0) / CELL)); i <= Math.min(cols - 1, Math.floor((to.x1 - X0) / CELL)); i++) for (let j = Math.max(0, Math.floor(to.y0 / CELL)); j <= Math.min(rows - 1, Math.floor(to.y1 / CELL)); j++) { if (!blocked[i * rows + j]) { dist[i * rows + j] = 0; bk[0].push(i * rows + j); pending++; } }
+  else for (let j = 0; j < rows; j++) if (!blocked[goal * rows + j]) { dist[goal * rows + j] = 0; bk[0].push(goal * rows + j); pending++; }
   for (let d = 0; pending; d++) {
     const q = bk[d % 15];
     while (q.length) {
@@ -413,9 +414,21 @@ export function cityPath(b, cls, team, ax, ay, bx, by) {
 }
 
 /** Where a walking unit of `team` heads for in the town: the next point of the shortest way round the houses, or null outside. */
-export function cityWay(b, u, cls = 0) {
+export const cityWay = (b, u, cls = 0) => (b.city?.length ? wayOn(nav(b, u.team, cls), b, u, cls) : null);
+
+/** The same to an area { id, x0, x1, y0, y1 } instead of the enemy end (strategy "conquer", conquer.js): one field per area, shared by all who go there. Null in it and outside the town. An area beyond the town: the way out on its side. */
+export function cityWayTo(b, u, cls, to) {
   if (!b.city?.length) return null;
-  const f = nav(b, u.team, cls);
+  const ends = nav(b, 0, cls);
+  if (u.x < ends.X0 || u.x >= ends.X1) return null;
+  if (to.x0 >= ends.X1) return wayOn(ends, b, u, cls);
+  if (to.x1 < ends.X0) return wayOn(nav(b, 1, cls), b, u, cls);
+  const n = navs.get(b), f = ((n.to ??= {})[to.id + "/" + cls] ??= field(b, 0, cls, n.bl, to));
+  const d = f.dist[Math.floor((u.x - f.X0) / CELL) * f.rows + Math.min(f.rows - 1, Math.max(0, Math.floor(u.y / CELL)))];
+  return d === 0 ? null : wayOn(f, b, u, cls);
+}
+
+function wayOn(f, b, u, cls) {
   if (u.x < f.X0 || u.x >= f.X1) return null;
   let ci = Math.floor((u.x - f.X0) / CELL), cj = Math.min(f.rows - 1, Math.max(0, Math.floor(u.y / CELL)));
   const step = (i, j) => {
