@@ -2,6 +2,298 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 737,
+      "date": "2026-12-29",
+      "live": true,
+      "sum": {
+        "de": "Neu spielbar: Classic. Einheiten direkt kaufen und setzen, als Commander aufsteigen und die Stadt erobern.",
+        "en": "Now playable: Classic. Buy and place units directly, rise as a commander and take the city."
+      },
+      "items": [
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Neuer Modus Classic: Du kaufst Einheiten und Trupps direkt und setzt sie ein, statt Dauerbestellung.",
+          "en": "New mode Classic: you buy and deploy units and squads directly instead of standing orders."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Stell eine Warteschlange zusammen und spawne sie mit der Leertaste an deiner verschiebbaren Linie.",
+          "en": "Build a queue and spawn it with the space bar on your movable spawn line."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Deine Einheiten bleiben auf dem Feld, bis sie fallen. Es passen 100 Punkte aufs Feld, je nach Tier.",
+          "en": "Your units stay until they fall. The field holds 100 points, costing more per higher tier."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Commander: Du sammelst XP, jede Commander-Stufe bringt einen Punkt für eine Einheitenstufe.",
+          "en": "Commander: you collect XP, each commander level gives a point for a unit level."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Stufe II und III je Einheitentyp: mehr Leben, Schaden und Tempo, mit eigenen Modellen.",
+          "en": "Levels II and III per unit type: more health, damage and speed, with their own models."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Du startest mit Tier I und schaltest höhere Tiers jederzeit für Geld frei.",
+          "en": "You start with tier I and can open higher tiers for money at any time."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Ziel: 10.000 Punkte. Wer 90 Sekunden lang alle Häuser hält, gewinnt sofort durch K.O.",
+          "en": "Goal: 10,000 points. Hold all houses for 90 seconds and you win at once by K.O."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Stadtplatz, Krankenhaus, Basarhalle, Tankstellen und Funkmasten: erobern und Boni sichern.",
+          "en": "City square, hospital, bazaar, gas stations and radio masts: capture them for bonuses."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Neue Strategien: Haltebefehl, Erobern, Defensivposition, Defensivhaltung und Rückzug.",
+          "en": "New strategies: hold, capture, man a defensive position, defensive stance and retreat."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Sandsäcke und HESCO bauen Stellungen, die wie ein Schild Feuer von vorn abfangen.",
+          "en": "Sandbags and HESCO form positions that block fire from the front like a shield."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Spawn-LKW (Krasny Vektor, Terra Magnum) und Haus-Spawnpunkt (La Familia) verkürzen den Weg.",
+          "en": "Spawn truck (Krasny Vektor, Terra Magnum) and house spawn point (La Familia) shorten the way."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Lagekarten passen zur Lage, das Spiel steht bei der Wahl still; wer zurückliegt, holt auf.",
+          "en": "Situation cards fit the state of play, the game pauses to choose; a catch-up card helps the underdog."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Festes Einheitenfenster mit 3D-Modell und Werten, Meldungen bei Angriffen auf wichtige Häuser.",
+          "en": "Fixed unit panel with 3D model and stats, alerts when your key houses are attacked."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Classic hat eigene Preise und Werte: Du startest mit 100.000 $.",
+          "en": "Classic has its own prices and stats: you start with 100,000 $."
+        }
+      ]
+    },
+    {
+      "v": 736,
+      "date": "2026-12-29",
+      "live": true,
+      "sum": {
+        "de": "Das große Update seit V567: 2 gegen 2, Kisten und Lagekarten, Map-Editor, Wiki, Szenerie-Stile, neue Einheiten, neue Sounds und mehr Tempo.",
+        "en": "The big update since V567: 2 vs 2, crates and situation cards, map editor, wiki, scenery styles, new units, new sounds and more speed."
+      },
+      "items": [
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "2 gegen 2 mit Freunden oder Bots: Ihr teilt euch die Basis, jeder mit eigenem Geld und eigener Fraktion.",
+          "en": "2 vs 2 with friends or bots: you share a base, each with own money and own faction."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Endless Spawn 20s: Alle 3 Minuten fällt eine Kiste, dreimal je Partie wählt jeder verdeckt eine Lagekarte.",
+          "en": "Endless Spawn 20s: a crate drops every 3 minutes, three times a match each picks a hidden situation card."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Endless Spawn 20s: steigende Siegpunkte, Veteranen nach 5 Abschüssen, Sofortbefehl zum Viertelpreis.",
+          "en": "Endless Spawn 20s: rising victory points, veterans after 5 kills, instant order at a quarter of the price."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Map-Editor im Hauptmenü: eigene Karte bauen, Einheiten aufstellen und das Gefecht testen.",
+          "en": "Map editor in the main menu: build your own map, place units and test the battle."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Einheiten-Wiki mit Vorführraum, Werten, 3D-Modellen und Duell-Simulator für eigene Armeen.",
+          "en": "Unit wiki with show room, stats, 3D models and a duel simulator for your own armies."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Drei Szenerie-Stile im Grafikmenü: „Standard“, „2050“ und „Flat White“, jederzeit umschaltbar.",
+          "en": "Three scenery styles in the graphics menu: Standard, 2050 and Flat White, switchable any time."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Neu: DARIA-2, Tomahawk-Werfer von Terra Magnum, und der HUM-R mit MG gegen Boden und Luft.",
+          "en": "New: DARIA-2, Terra Magnum's Tomahawk launcher, and the HUM-R with a gun against ground and air."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Neu für La Familia: der Francotirador, ein Scharfschütze mit 180 Schaden.",
+          "en": "New for La Familia: the Francotirador, a sniper with 180 damage."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "La Familia baut ein Haus zum Schmuggler-Lager um: Schmuggler holen Splitter und kassieren.",
+          "en": "La Familia turns a house into a smugglers' depot: smugglers collect fragments and get paid."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Atombombe: für alle Fraktionen, einmal je Spiel. Druckwelle mit 1.100 Schaden, Häuser stürzen ein.",
+          "en": "Nuke: for all factions, once per match. Shockwave with 1,100 damage, houses collapse."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "MG-Nest und Panzerabwehr sind auf Stufe 2 und 3 stärker und bekommen neue Waffen.",
+          "en": "MG nest and anti-tank gun are stronger on levels 2 and 3 and get new weapons."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Zwei Forschungen laufen gleichzeitig, mit neuen Fenstern, Bildern und Details je Forschung.",
+          "en": "Two researches run at once, with new windows, pictures and details for each."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Viele Werte neu: Tiers III und IV mit 100 mehr Reichweite, Arbeiter 40.000 $ für alle.",
+          "en": "Many values retuned: tiers III and IV get 100 more range, workers cost 40,000 $ for all."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Neue Namen: La Familia (Drogenkartell), Nunca Voltar (Rebellen), Terra Magnum (Terra Firma).",
+          "en": "New names: La Familia (drug cartel), Nunca Voltar (rebels), Terra Magnum (Terra Firma)."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Krasny Vektor bekommt Geld je Bohrturmstufe nur noch mit der Forschung Gazprom-Aktien.",
+          "en": "Krasny Vektor earns money per oil tower level only with the Gazprom shares research."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Macheten-Biker ist wendiger, setzt sich nach dem Kill ab; Abbestellen bringt nur noch 30 % zurück.",
+          "en": "Machete biker is nimbler and pulls away after a kill; cancelling a unit refunds only 30 %."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Tag und Nacht: Start um 6 Uhr, Mitternacht zum Zeitlimit. In den Grafikoptionen abschaltbar.",
+          "en": "Day and night: starts at 6 a.m., midnight at the time limit. Can be switched off in the graphics options."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Jedes Fahrzeug hat eine eigene Zerstörung; Panzer und Artillerie mit neuem Rückstoß.",
+          "en": "Every vehicle has its own destruction; tanks and artillery have new recoil."
+        },
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Fahrzeuge, Soldaten, Hauptgebäude und Basen neu modelliert, mit viel mehr Details.",
+          "en": "Vehicles, soldiers, main buildings and bases remodelled with much more detail."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Echte Blätter, Hügel ums Feld, schärfere Schatten und nah herangezoomt Tiefe in Mauern und Boden.",
+          "en": "Real leaves, hills around the field, sharper shadows and depth in walls and ground up close."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Neue Schlussszenen nach dem Match, zum Beispiel im Raumschiff oder im Forschungslabor.",
+          "en": "New end scenes after the match, for example in a spaceship or a research lab."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Viele neue Bilder im Hauptmenü und neue Action-Bilder auf Karten, in Menüs und im Wiki.",
+          "en": "Many new main menu pictures and new action shots on cards, in menus and in the wiki."
+        },
+        {
+          "k": "new",
+          "cat": "sound",
+          "de": "Neue Schuss-, Fahr-, Rotor- und Explosionsgeräusche für viele Einheiten und den Luftschlag.",
+          "en": "New firing, driving, rotor and explosion sounds for many units and the air strike."
+        },
+        {
+          "k": "fix",
+          "cat": "sound",
+          "de": "Keine Tonaussetzer mehr in großen Gefechten, MGs klingen gleichmäßig.",
+          "en": "No more sound dropouts in big battles, machine guns sound even."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Neues Hauptmenü mit Leiste oben und neues Optionen-Fenster für Grafik, Sound, Tasten und Gameplay.",
+          "en": "New main menu with a top bar and a new options window for graphics, sound, keys and gameplay."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Eigene Tastenbelegung mit Presets je Fraktion, Zoom zum Mauszeiger und deutlich näher.",
+          "en": "Custom key bindings with presets per faction, zoom towards the cursor and much closer."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "UI zum Verschieben und Skalieren, neue Punkteanzeige, neues Endfenster und Lebensbalken mit Strichen.",
+          "en": "Movable, resizable UI, new score display, new end window and health bars with tick marks."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Eigene Einheiten umbenennen, Profilbild aus 16 Motiven und neuer Mauszeiger.",
+          "en": "Rename your units, pick a profile picture from 16 motifs and get a new cursor."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Ranked: Die Fraktionen werden nacheinander gewählt. Gegen den Bot wählst du seine Fraktion.",
+          "en": "Ranked: factions are picked one after another. Against the bot you choose its faction."
+        },
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Große Gefechte laufen flüssiger, Befehle und Bestellungen wirken spürbar schneller.",
+          "en": "Big battles run smoother, commands and orders take effect noticeably faster."
+        },
+        {
+          "k": "chg",
+          "cat": "tech",
+          "de": "Deutlich weniger Arbeitsspeicher (Chrome, Edge, Opera), schnelleres Laden des Hauptmenüs.",
+          "en": "Much less memory use (Chrome, Edge, Opera), the main menu loads faster."
+        }
+      ]
+    },
+    {
       "v": 735,
       "date": "2026-12-29",
       "live": false,
