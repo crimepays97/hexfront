@@ -19,6 +19,7 @@ import { UNITS } from '/sim.js';
 import { makeCity, cityHit } from '/city.js';
 import { makeHouses } from '/houses.js';
 const q = new URLSearchParams(location.search), num = (k, d) => (q.get(k) === null ? d : Number(q.get(k)));
+if (q.get('scenery')) (await import('/map-theme.js')).setScenery(q.get('scenery')); // ?scenery=2050|flat|outpost
 const N = num('n', 0), R = createRenderer(document.getElementById('cv'));
 const city = makeCity(RT.w, RT.h, RT.nestX);
 const FALLAT = q.get('fallat') === null ? null : Number(q.get('fallat'));
