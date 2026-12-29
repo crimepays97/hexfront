@@ -28,8 +28,8 @@ Hauptmenü-Hintergrund, Karten- und Fraktionsbilder, Einheiten- und Basismodelle
 - Von der KI gewählt (V726): In „Standard“ wachsen Wände, Fenster und Türen gemeinsam in die Höhe; runde und kleine Dinge auf Dächern behalten ihre Form (`stretch`, `onRoof` in `public/world-kit.js`).
 - Bene (29.12.2026, V726): Fenster kantig, ohne Rahmen, sichtbar dünner als das Mauerwerk, auch um die Ecke; Krankenhaus und Basarhalle heben sich ab; Laubbäume nach dem Foto einer Linde, alles Grün im selben Stil.
 - Von der KI gewählt (V726): roter Turm mit weißem Kreuz, Ziegel und Glasgewölbe, fünf Fensterarten, gemaltes Zweigbild (`leafPicture`), Größe der Kronen.
-- Bene (29.12.2026, V727): Fenster wirklich durchsichtig mit gestalteten Innenräumen; Tür und Türrahmen detaillierter und plastischer. Räume: `public/rooms.js` (je Bildpunkt berechnet, keine Geometrie, aus im Performance-Modus), Türen: `public/door-2050.js`.
-- Von der KI gewählt (V727): fünf Wohnraumarten, Krankenzimmer, Laden, drei Türarten, Glasschiebetür am Krankenhaus.
+- Bene (29.12.2026, V728): Fenster wirklich durchsichtig mit gestalteten Innenräumen; Tür und Türrahmen detaillierter und plastischer. Räume: `public/rooms.js` (je Bildpunkt berechnet, keine Geometrie, aus im Performance-Modus), Türen: `public/door-2050.js`.
+- Von der KI gewählt (V728): fünf Wohnraumarten, Krankenzimmer, Laden, drei Türarten, Glasschiebetür am Krankenhaus.
 - Von der KI gewählt: Grundflächen der Häuser bleiben, weil die Regeln sie festlegen; gewachsen ist die Höhe.
 - Von der KI gewählt: Kuppeln sind immer aus Glas und voller Pflanzen, weiße Kuppeln gibt es nicht (sie wirken wie Orient oder Wüstenplanet).
 - Geprüfte unangenehme Fälle (`test/scenery-2050.test.ts` und im lokalen Spiel): Umschalten mitten im Match und zurück; Häuser, die fallen, verlieren ihr Glas zuerst; kein Teil einer Spielkarte bleibt im alten Stil.
