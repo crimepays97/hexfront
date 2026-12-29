@@ -25,12 +25,12 @@ describe("upgrades of the emplacements (Bene 23.12.2026)", () => {
     expect(fort("mor", 2).d).toBeCloseTo(UNITS.mor.d * FORT_LV[2]!.d);
     expect(fort("mg", 2, { roof: 0 }).r).toBe(FORT_STATS.mg[2].r + 100);
   });
-  it("in the new Classic the shell of the howitzer deals 200 and 350 (Bene 26.12.2026), its range and rate stay", () => {
+  it("in the new Classic the shell of the howitzer deals 250 and 500 (Bene 29.12.2026), its range and rate stay", () => {
     const alt = (lv: number) => statsFor({ research: [ALT_RES] }, { t: "mor", team: 0, lv } as any);
-    expect([1, 2, 3].map((n) => alt(n).d)).toEqual([120, 200, 350]);
+    expect([1, 2, 3].map((n) => alt(n).d)).toEqual([120, 250, 500]);
     expect([1, 2, 3].map((n) => Math.round(fort("mor", n).d))).toEqual([120, 144, 174]);
     for (const n of [2, 3]) expect([alt(n).r, alt(n).cd]).toEqual([fort("mor", n).r, fort("mor", n).cd]);
-    expect([1, 2, 3].map((n) => cardStats("mor", ALT_RES, "aegis", n)!.dmg)).toEqual([120, 200, 350]);
+    expect([1, 2, 3].map((n) => cardStats("mor", ALT_RES, "aegis", n)!.dmg)).toEqual([120, 250, 500]);
   });
   it("a shell in a real match of the new Classic hits that hard, in the other modes as before", () => {
     const hit = (alt: boolean, lv: number) => {
@@ -41,7 +41,7 @@ describe("upgrades of the emplacements (Bene 23.12.2026)", () => {
       for (let i = 0; i < 1500 && foe.hp === 5000; i++) rtStep(b, []);
       return Math.round(5000 - foe.hp);
     };
-    expect([hit(true, 1), hit(true, 2), hit(true, 3)]).toEqual([120, 200, 350]);
+    expect([hit(true, 1), hit(true, 2), hit(true, 3)]).toEqual([120, 250, 500]);
     expect([hit(false, 2), hit(false, 3)]).toEqual([144, 174]);
   });
   it("level 2 costs 200.000, level 3 still the price of the card", () => {

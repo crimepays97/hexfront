@@ -51,7 +51,7 @@ export function scoreModel(rt) {
 /** Oil (stock and balance per second) and microchips; null for spectators. */
 export function resourceModel(rt) {
   if (rt.seat === null || rt.seat === undefined || rt.screen === 'lobby') return null;
-  const t = txt(rt.lang), balance = Math.round((num(rt.oilIn) - num(rt.oilOut)) * 10) / 10;
+  const t = txt(rt.lang), balance = Math.round((num(rt.oilIn) - num(rt.oilOut)) * 100) / 100;
   const b = balance ? `${balance > 0 ? '+' : '−'}${Math.abs(balance).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
   const sc = !!rt.freedom; // the Rebels: scrap instead of microchips
   const men = sc ? Math.max(0, Math.floor(num(rt.scrapMen))) : 0, cr = sc ? Math.round(men * SCRAP.passive * 100) / 100 : num(rt.chipIn), chipBal = cr ? `+${(Math.round(cr * 100) / 100).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';

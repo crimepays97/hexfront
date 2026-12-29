@@ -5,6 +5,8 @@ import { createRt, oilDemand, rtApply, rtEntry, rtStep, rtValid } from "../publi
 import { atGoal, goalAt, targetOf, goalsOf } from "../public/conquer.js";
 import { simUnit, statsFor, UNITS } from "../public/sim.js";
 import { stratInfo, tacKeyMode } from "../public/tactic-bar.js";
+import { oilInfo } from "../public/money-info.js";
+import { cardTip } from "../public/card-tip.js";
 import { unitBoosts } from "../public/unit-boosts.js";
 
 // "Hold position" (4) and "Conquer" (5), new "Classic" only.
@@ -18,6 +20,9 @@ import { sitInfo } from "../public/sit-info.js";
 // @ts-ignore
 import { goalOn, mapX as minimapX, mapY as minimapY } from "../public/minimap.js";
 describe("hold position", () => {
+  it("the machete biker burns 0.25 oil in the new Classic, 0.15 elsewhere (Bene 29.12.2026)", () => {
+    for (const [alt, want] of [[true, 0.25], [false, 0.15]]) { const b: any = createRt(5, { factions: ["cartel", "aegis"], probe: true, alt, houses: false }); b.units.length = 0; mk(b, { t: "bik", team: 0, x: 2000, y: 2500 }); expect(oilDemand(b, 0)).toBeCloseTo(want, 6); expect(oilInfo(b, 0, "de").sheet.split("− " + String(want).replace(".", ",")).length).toBe(4); /* sum, use, line of the biker: never rounded apart */ expect(cardTip("bik", "de", b.research[0], "cartel")).toContain(String(want).replace(".", ",")); }
+  });
   it("a vehicle that holds burns half the oil, until it is hit (Bene 29.12.2026)", () => {
     const b: any = createRt(5, { factions: ["krasny", "aegis"], probe: true, alt: true, houses: false }), need = () => oilDemand(b, 0); b.units.length = 0; b.oil[0] = 1e6;
     const u = mk(b, { t: "lob", team: 0, x: 2000, y: 2500 }), full = need(); expect(full).toBeGreaterThan(0);

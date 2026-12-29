@@ -166,7 +166,10 @@ export const PANZERUNG = { nar: 5, tgr: 5, hmr: 5, tec: 5, med: 5, bsv: 5, kol: 
 for (const k in PANZERUNG) UNITS[k].pz = PANZERUNG[k];
 /** Oil per second only one faction burns with a shared unit: the spawn truck of Krasny Vektor 2, of Terra Magnum 0.5 (Bene 27.12.2026). */
 const FUEL_OF = { krasny: { spw: 2 } };
-export const fuelOf = (key, fac) => FUEL_OF[fac]?.[key] ?? UNITS[key]?.fuel ?? 0;
+/** Oil per second in the new "Classic" only (Bene 29.12.2026). */
+export const FUEL_ALT = { bik: 0.25 }; // everywhere else 0.15
+/** Oil per second of a unit; res: the research of its player (res.spot = new "Classic"). */
+export const fuelOf = (key, fac, res) => (res?.spot ? FUEL_ALT[key] : undefined) ?? FUEL_OF[fac]?.[key] ?? UNITS[key]?.fuel ?? 0;
 /** Armour of a soldier by weapon (Bene 23.12.2026): the Sicario takes 1 point less per hit. */
 export const WEAPON_PZ = { sic: 1 };
 /** The armour value of a unit type (0 when it has none). */
@@ -398,7 +401,7 @@ export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
  *  the same order so that it is never the weaker one). Health and rate of fire still follow FORT_LV. */
 export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075, cd: 0.1094 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
 /** Only in the new Classic (its players carry `spot` in their research): the shell of the upgraded howitzer (Bene 26.12.2026; everywhere else 144 and 174 by FORT_LV). */
-export const FORT_STATS_ALT = { mor: { 2: { d: 200 }, 3: { d: 350 } } };
+export const FORT_STATS_ALT = { mor: { 2: { d: 250 }, 3: { d: 500 } /* 29.12.2026, before 200 and 350 */ } };
 const FORTY = new Map(), FORTY_ALT = new Map();
 function fortStats(d, lv, set, memo) {
   let m = memo.get(d); if (!m) memo.set(d, (m = new Map()));

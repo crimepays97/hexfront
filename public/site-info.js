@@ -19,7 +19,7 @@ export const siteLevels = (key, fac) => ({ oil: facMods(fac).oilMax, chip: RT.ch
 /** -> { name, sub, what, rows: [[label, value]], price: $ of this level (0 = none to pay), first: is it the price of the building itself }. */
 export function siteText(key, fac, lang, lv = 1) {
   const de = lang === 'de', L = (a, b) => (de ? a : b), n = (v) => v.toLocaleString(de ? 'de-DE' : 'en-US', { maximumFractionDigits: 3 }), y = yardText(lang), rows = [];
-  const own = { factions: [fac], fac: [facMods(fac)] }, build = () => buildPrice(own, 0, key), up = (first, list) => (lv > 1 ? list[lv - 1] : first), secs = [L('Bauzeit', 'Build time'), `${n(RT.buildTicks / 60)} s`], every = L('je Sekunde', 'per second');
+  const own = { alt: true, factions: [fac], fac: [facMods(fac)] }, build = () => buildPrice(own, 0, key), up = (first, list) => (lv > 1 ? list[lv - 1] : first), secs = [L('Bauzeit', 'Build time'), `${n(RT.buildTicks / 60)} s`], every = L('je Sekunde', 'per second');
   let what = '', price = 0, name = isTown(key) ? TOWN[key][de ? 0 : 1] : key === 'hq' ? y.hqName : UNITS[key] ? cardName(key, lang) : y[key];
   if (key === 'hq') what = L('Steht von Beginn an in deiner Basis. Hier läuft die Forschung deiner Fraktion.', "Stands in your base from the start. Your faction's research runs here.");
   if (key === 'oil') { price = oilCostOf(fac, true)[lv - 1]; what = L('Fördert Öl. Fahrzeuge verbrauchen es, den Rest kannst du verkaufen.', 'Pumps oil. Vehicles burn it, the rest can be sold.'); rows.push([L('Förderung', 'Output'), `${n(oilRatesOf(fac, true)[lv])} ${L('Öl', 'oil')} ${every}`], [L('Verkaufspreis', 'Sale price'), `${n(RT.oilPrice * oilSellOf(fac, true))} $ ${L('je Öl', 'per oil')}`]); }

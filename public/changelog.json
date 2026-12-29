@@ -2,6 +2,37 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 733,
+      "date": "2026-12-29",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Classic: Artillerie macht 250 Schaden auf Stufe 2 (vorher 200) und 500 auf Stufe 3 (vorher 350).",
+          "en": "Classic: artillery deals 250 damage on level 2 (before 200) and 500 on level 3 (before 350)."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Classic: Der Ölbohrturm kostet 100.000 $ statt 250.000 $ (Krasny Vektor weiter 50.000 $).",
+          "en": "Classic: the oil derrick costs $100,000 instead of $250,000 (Krasny Vektor still $50,000)."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Classic: Die Satellitenstation kostet 200.000 $ statt 500.000 $.",
+          "en": "Classic: the satellite station costs $200,000 instead of $500,000."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Classic: Macheten-Biker verbrauchen 0,25 statt 0,15 Öl pro Sekunde.",
+          "en": "Classic: machete bikers burn 0.25 instead of 0.15 oil per second."
+        }
+      ]
+    },
+    {
       "v": 732,
       "date": "2026-12-29",
       "live": false,

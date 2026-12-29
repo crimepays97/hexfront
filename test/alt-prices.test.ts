@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRt, fortUpCost, oilNext, rtApply, tacPrice, RT } from "../public/rt.js";
+import { buildPrice, createRt, fortUpCost, oilNext, rtApply, tacPrice, RT } from "../public/rt.js";
 import { cardPrice, priceIn, unitPrice } from "../public/rt-cards.js";
 import { ALT_RES } from "../public/squad.js";
 import { simUnit } from "../public/sim.js";
@@ -24,11 +24,15 @@ describe("prices of the new Classic (Bene 26.12.2026)", () => {
   it("Hoodlum 10,000 $, Smuggler 15,000 $; elsewhere they stay", () => {
     expect(["uzi", "smu"].map((k) => unitPrice(k, "cartel", ALT_RES))).toEqual([10_000, 15_000]); expect(["uzi", "smu"].map((k) => unitPrice(k, "cartel", {}))).toEqual([cardPrice("uzi"), cardPrice("smu")]);
   });
-  it("oil tower: cheaper for Krasny Vektor only", () => {
+  it("oil tower: cheapest for Krasny Vektor, 100,000 to build for the others (Bene 29.12.2026)", () => {
     const all = (b: any, p: number) => [0, 1, 2, 3, 4, 5, 6].map((lv) => { b.oilLv = [lv, lv]; return oilNext(b, p); });
     expect(all(match(true), 1)).toEqual([50_000, 60_000, 100_000, 180_000, 320_000, 500_000, 600_000]);
-    expect(all(match(true), 0)).toEqual([...RT.oilCost.slice(0, 6), null]); expect(all(match(false), 1)).toEqual(RT.oilCost);
+    expect(all(match(true), 0)).toEqual([100_000, ...RT.oilCost.slice(1, 6), null]); expect(all(match(false), 1)).toEqual(RT.oilCost);
     const b = match(true); b.money = [1e6, 1e6]; b.oilLv = [0, 0]; expect(rtApply(b, 1, { type: "build", key: "oil" })).toBeNull(); expect(1e6 - b.money[1]).toBe(50_000);
+  });
+  it("satellite station 200,000 $; elsewhere it stays", () => {
+    for (const [alt, want] of [[true, 200_000], [false, 500_000]] as const) for (const p of [0, 1]) { const b = match(alt); b.money = [1e6, 1e6]; expect(buildPrice(b, p, "sat")).toBe(want); expect(rtApply(b, p, { type: "build", key: "sat" })).toBeNull(); expect(1e6 - b.money[p]).toBe(want); }
+    expect(buildPrice(match(true), 0, "fact")).toBe(250_000);
   });
   it("tactical strikes; elsewhere they stay", () => {
     const of = (b: any) => ["strike", "emp", "gunship", "nuke"].map((k) => tacPrice(b, 0, k));

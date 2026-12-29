@@ -60,11 +60,11 @@ Von der KI gewählt: Mindestbreite 504; Bezahlung erst beim Spawnen; Tunnelausga
 
 ## Krasny Vektor: Einkommen (Bene, 26.12.2026)
 
-Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 100 $ je Öl (sonst 500; bis 26.12.2026 250 $), Bohrturm Stufe 1 bis 7 für 50k / 60k / 100k / 180k / 320k / 500k / 600k (`RT.altOilCost`, Bene 26.12.2026; andere Fraktionen unverändert), Grundeinkommen 1.000 $/s (bis 28.12.2026 500), das trotz `noIncome` zählt. Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
+Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 100 $ je Öl (sonst 500; bis 26.12.2026 250 $), Bohrturm Stufe 1 bis 7 für 50k / 60k / 100k / 180k / 320k / 500k / 600k (`RT.altOilCost`, Bene 26.12.2026; andere Fraktionen: Bau seit V733 100k statt 250k, Ausbau unverändert, `RT.altOilCost.all`; Satellitenstation 200k statt 500k, `RT.altBuildCost`; Bene 29.12.2026), Grundeinkommen 1.000 $/s (bis 28.12.2026 500), das trotz `noIncome` zählt. Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
 
 ## Artillerie: Schaden der Ausbaustufen (Bene, 26.12.2026)
 
-Nur im neuen Classic: Stufe 2 = 200 Schaden, Stufe 3 = 350 (sonst 144 und 174). Stufe 1 bleibt bei 120, Leben, Reichweite, Feuerrate und Preise bleiben gleich. Der äußere Splash macht weiter ein Viertel davon. Werte: `FORT_STATS_ALT` in `sim.js`, erkannt an `spot` in der Forschung des Spielers.
+Nur im neuen Classic: Stufe 2 = 250 Schaden, Stufe 3 = 500 (Bene 29.12.2026, vorher 200 und 350) (sonst 144 und 174). Stufe 1 bleibt bei 120, Leben, Reichweite, Feuerrate und Preise bleiben gleich. Der äußere Splash macht weiter ein Viertel davon. Werte: `FORT_STATS_ALT` in `sim.js`, erkannt an `spot` in der Forschung des Spielers.
 
 ## Preise für Stellungen und Taktikschläge (Bene, 26.12.2026)
 Nur im neuen Classic (`ALT_PRICE` in `rt-cards.js`, gelesen über `priceIn(key, alt)`): MG-Nest 50k, Panzerabwehr 50k, Artillerie 75k, Sammellager 25k, Stacheldraht 5k, Luftschlag 100k, EMP 50k, Gunship 500k (weiter +50 % je Einsatz), Atombombe unverändert 1 Mio. Ausbau auf II / III (`FORT_UP_ALT` in `rt.js`): MG 45k / 50k, Panzerabwehr 37k / 50k, Artillerie 38k / 75k. Auf Dächern gelten dieselben Preise. `paid` hält den bezahlten Preis für die Erstattung.

@@ -41,7 +41,7 @@ export function cardStats(key, research = {}, faction, level = 1) { // level: of
   s.hp *= hpFactor(research, { t: soldier ? 'sol' : key, w: soldier ? key : undefined }); // the health research of the team (kevlar, vests, bull bars, ...), as the units get it in the field
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   s.hp *= facMods(faction).hp;
-  if (UNITS[key]?.fuel) s.fuel = fuelOf(key, faction); // a shared unit can burn more in one faction
+  if (UNITS[key]?.fuel) s.fuel = fuelOf(key, faction, research); // a shared unit can burn more in one faction
   s.penVal = penOf(key); // Durchschlag: cancels that much Panzerung of the target (Bene 23.12.2026)
   s.armorVal = armorOf(key) + paxArmor(research, key); // armour is taken off every hit (tier II 5, III 10, IV 20; at least 1 damage gets through); only Pax Mafiosa adds to it
   return s;

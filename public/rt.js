@@ -49,7 +49,7 @@ export const RT = {
   start: 250_000,
   altStart: 100_000, // the new "Classic" (Bene 26.12.2026, before 50.000)
   altIncome: { aegis: 1000, krasny: 1000, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026; Krasny Vektor 500 more since 28.12.2026)
-  altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 4 }, altOilCost: { krasny: [50_000, 60_000, 100_000, 180_000, 320_000, 500_000, 600_000] }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (100 $ per oil since 26.12.2026, before 250); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
+  altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 4 }, altOilCost: { krasny: [50_000, 60_000, 100_000, 180_000, 320_000, 500_000, 600_000], all: [100_000, 160_000, 240_000, 320_000, 600_000, 1_000_000, 1_500_000] /* every other faction: only building it is cheaper than in oilCost (Bene 29.12.2026) */ }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (100 $ per oil since 26.12.2026, before 250); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
   altWorkerCost: 20_000, // the first worker in the new "Classic", every faction (Bene 26.12.2026); the other modes keep workerCost
   altWorkerPay: { aegis: 200, freedom: 200 }, // the new "Classic": what a worker brings here instead of workerPay (Bene 26.12.2026)
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
@@ -80,7 +80,8 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 10_000, fact: 250_000, air: 250_000 }, buildCostCheap: 150_000, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 10_000, fact: 250_000, air: 250_000 }, buildCostCheap: 150_000, altBuildCost: { sat: 200_000 }, // altBuildCost: new "Classic" only (Bene 29.12.2026)
+  // meth: the drug lab, only the Cartel (Bene 18.12.2026)
   methUpkeep: [0, 500, 1500, 5000], // $/s the drug lab costs to run on level 1, 2, 3 (Bene 19.12.2026, replaces the 15,000 $/s income)
   methCost: [0, 500_000, 1_200_000], methMax: 3, // upgrade to level 2 and 3
   shardTicks: [0, 300, 150, 75], // one diamond shard every 5 s on level 1, twice as fast on 2 and again on 3
@@ -143,7 +144,7 @@ export const oilMul = (b, team) => {
 };
 /** Oil per second by tower level, and the factor on the oil price: of a faction, in the new "Classic" (alt) or elsewhere. */
 export const oilRatesOf = (faction, alt) => (alt ? RT.altOilRate[faction] : undefined) ?? RT.oilRate;
-export const oilCostOf = (faction, alt) => (alt ? RT.altOilCost[faction] : undefined) ?? RT.oilCost;
+export const oilCostOf = (faction, alt) => (alt ? RT.altOilCost[faction] ?? RT.altOilCost.all : RT.oilCost);
 export const oilSellOf = (faction, alt) => (alt ? RT.altOilSell[faction] : undefined) ?? facMods(faction).oilSell;
 export const oilRate = (b, team) => sitOil(b, team, (p) => oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]] * oilMul(b, p) + postOil(b, p & 1)); // sitOil: the situation card "Pipeline-Klau"
 /** Money for one oil sold by this team (Krasny Vektor: 20 times, in the new "Classic" 10 times). */
@@ -200,7 +201,7 @@ const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
 /** All the oil of one unit per second. */
-const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team]) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
+const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team], b.research?.[team]) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? fuelNow(b, team, u) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? oilCostOf(b.factions?.[team], b.alt)[b.oilLv[team]] ?? null : null);
@@ -1129,7 +1130,7 @@ export const spawnExit = (b, team) => {
 };
 
 /** What a yard building costs this team (a faction can make it cheaper). */
-export const buildPrice = (b, team, key) => ((key === "fact" || key === "air") && CHEAP_WORKS.includes(b.factions?.[team] ?? "") ? RT.buildCostCheap : RT.buildCost[key]) * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
+export const buildPrice = (b, team, key) => ((key === "fact" || key === "air") && CHEAP_WORKS.includes(b.factions?.[team] ?? "") ? RT.buildCostCheap : (b.alt ? RT.altBuildCost[key] : undefined) ?? RT.buildCost[key]) * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
 /** Money per second of the GNSS licence for this team. */
 export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
 /** Ticks the GNSS licence cannot be switched after an order. */

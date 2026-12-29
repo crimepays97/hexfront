@@ -57,8 +57,8 @@ export function oilInfo(b, p, lang) {
   const de = lang === 'de', t = T[de ? 'de' : 'en'], loc = de ? 'de-DE' : 'en-US', oil = oilParts(b, p), cut = oil.by.length > 5 ? 4 : 5, top = oil.by.slice(0, cut), rest = oil.by.slice(cut), max = facMods(b.factions?.[p]).oilMax, lv = b.oilLv[p];
   const sg = (v, d) => `${v < 0 ? '−' : '+'} ${Math.abs(v).toLocaleString(loc, { maximumFractionDigits: d })}`, row = (k, v, c = '') => `<div class="ct-row${c ? ' ' + c : ''}"><span>${k}</span><b${/^−/.test(v) ? ' class="mi-neg"' : ''}>${v}</b></div>`, head = (k, v) => `<div class="mi-h"><span>${k}</span><b>${v}</b></div>`;
   const html = head(t.rig, lv ? `${t.lv} ${lv} / ${max}` : t.noRig) + row(t.stock, Math.floor(b.oil[p]).toLocaleString(loc)) +
-    head(t.oil, sg(Math.round((oil.made + oil.post - oil.used) * 10) / 10, 1)) + row(t.made, sg(oil.made, 1)) + (oil.post ? row(t.pump, sg(oil.post, 1)) : '') + (oil.work ? row(`${t.mWork} (${b.workers[p]})`, sg(oil.work, 1), 'mi-sub') : '') + row(t.used, oil.used ? sg(-oil.used, 1) : '0') +
-    top.map((x) => row(`${x.n}× ${cardName(x.k, de ? 'de' : 'en')}`, sg(-x.v, 1), 'mi-sub')).join('') + (rest.length ? row(`${rest.reduce((a, x) => a + x.n, 0)}× ${t.rest}`, sg(-rest.reduce((a, x) => a + x.v, 0), 1), 'mi-sub') : '');
+    head(t.oil, sg(Math.round((oil.made + oil.post - oil.used) * 100) / 100, 2)) + row(t.made, sg(oil.made, 2)) + (oil.post ? row(t.pump, sg(oil.post, 2)) : '') + (oil.work ? row(`${t.mWork} (${b.workers[p]})`, sg(oil.work, 2), 'mi-sub') : '') + row(t.used, oil.used ? sg(-oil.used, 2) : '0') +
+    top.map((x) => row(`${x.n}× ${cardName(x.k, de ? 'de' : 'en')}`, sg(-x.v, 2), 'mi-sub')).join('') + (rest.length ? row(`${rest.reduce((a, x) => a + x.n, 0)}× ${t.rest}`, sg(-rest.reduce((a, x) => a + x.v, 0), 2), 'mi-sub') : '');
   return { card: 'oil', sheet: html, title: t.oilT, lang };
 }
 

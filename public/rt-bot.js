@@ -215,7 +215,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const room = Math.min(maxQueueOf(b, team), L.cap ?? 1e9) - (b.alt ? 0 : queueTotal(force)) - keep - (courier ? 1 : 0); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
     const left = room - queueTotal(count, b.alt); // places still free: a unit takes 1, 3 or 5 by its tier
-    const affordable = ws.filter(([k]) => !shut(k) && priceOf(k) <= budget && chipsOf(k) <= chips && unitScrap(k, b.factions?.[team], res) <= scrap && placesOf(k, b.alt) <= left && fuelOf(k, b.factions?.[team]) <= Math.max(0, fuel));
+    const affordable = ws.filter(([k]) => !shut(k) && priceOf(k) <= budget && chipsOf(k) <= chips && unitScrap(k, b.factions?.[team], res) <= scrap && placesOf(k, b.alt) <= left && fuelOf(k, b.factions?.[team], b.research?.[team]) <= Math.max(0, fuel));
     if (!affordable.length) break;
     let pick;
     if (L.exact) {
@@ -236,7 +236,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     budget -= priceOf(pick);
     chips -= chipsOf(pick);
     scrap -= unitScrap(pick, b.factions?.[team], res);
-    fuel -= fuelOf(pick, b.factions?.[team]);
+    fuel -= fuelOf(pick, b.factions?.[team], b.research?.[team]);
   }
   if (b.alt) { // one squad per turn, where the arrow would stand; what does not fit on the field any more stays away
     const y = out.findLast((a) => a.type === "spawn").y;
