@@ -18,6 +18,15 @@
 
 ## Stand
 - [x] Gerüst
-- [ ] Häuser
-- [ ] Deko, Boden, Umland
-- [ ] Abnahme am Bild, Tests, Dreieckszahl
+- [x] Häuser
+- [x] Deko, Boden, Umland
+- [x] Abnahme am Bild (Standbilder), Tests, Dreieckszahl
+- [ ] Ben sieht es an; Push auf `staging` erst auf sein Wort
+
+## Messung
+- Dreiecke, 134 Häuser: nah 151.392, fern 80.084 (2050: 286.986 / 188.772).
+- Bildzeit im Median 16,7 ms (Ansicht `world-view`, auch mit 80 Einheiten).
+- Agentenläufe: Häuser 436 s + 365 s (ca. 355k Token), Umland 643 s + 835 s (Zählerstände 353k und 114k).
+
+## Offen
+- Nachtstunden, Map-Editor, umgeworfene Masten und Häuser-Einsturz nicht angesehen.
