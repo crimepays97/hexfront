@@ -31,6 +31,8 @@ import { MAP } from './map-theme.js'; // the surroundings of this match: desert 
 import { buildModern, kiosk, TERRA } from './house-modern.js';
 import { build2050, P2050 } from './houses-2050.js'; // the scenery style 2050
 import { DRAW2050, KIND2050 } from './props-2050.js';
+import { buildOutpost, P_OUTPOST } from './houses-outpost.js'; // the scenery style Outpost
+import { DRAW_OUTPOST } from './props-outpost.js';
 import { townBlocks } from './far-cost.js';
 import { moved, paneMat, joinPanes } from './smooth-kit.js';
 import { drawPiece, grass as meadowGrass, flowers as meadowFlowers } from './props-modern.js';
@@ -502,13 +504,13 @@ function terraGround(k, city, rec, extra) {
     const X = (d.x - cx) / Q, Y = (d.y - cy) / Q, r = posr(d.x, d.y), a = d.kind === 'lantern' ? toStreet(d.x, d.y) ?? r() * 6.283 : r() * 6.283, k0 = k.counts(), fine = [];
     const since = (from) => { const out = []; for (const [i, n] of k.counts()) { const was = from.get(i) || 0; if (n > was) out.push([i, was, n]); } return out; };
     mt(M.none);
-    const own = MAP.id === 'y2050' && DRAW2050[KIND2050[d.kind] ?? d.kind];
+    const own = MAP.id === 'outpost' ? DRAW_OUTPOST[d.kind] : MAP.id === 'y2050' && DRAW2050[KIND2050[d.kind] ?? d.kind];
     if (own) own(moved(k.at(X), X, Y, a), r); else drawPiece(d.kind, k, X, Y, d.r / Q, a, r, (draw) => { const f0 = k.counts(); draw(); fine.push(...since(f0)); });
     rec.items.push({ ...d, rg: since(k0), fine });
   }
   // grass and flowers between the houses and on the meadow round the town: no pieces, nothing the simulation knows; hidden in performance mode
   const r = rng(6161), street = (x, y) => av.some((a) => Math.abs(x - a.x) < a.hw + 40 && Math.abs(y - a.y) < a.hh + 40) || av.some((a) => a.hw > a.hh && Math.abs(y - a.y) < 100);
-  for (let i = 0; i < 1100 * (H / RT.h); i++) {
+  for (let i = 0; extra && i < 1100 * (H / RT.h); i++) {
     const x = x0 - 650 + r() * (x1 - x0 + 1300), y = 50 + r() * (H - 100);
     if (cityHit(city, x, y, 34) || street(x, y)) continue;
     const X = (x - cx) / Q, Y = (y - cy) / Q, s = seeded(Math.floor(r() * 4294967296));
@@ -519,10 +521,10 @@ function terraGround(k, city, rec, extra) {
 
 /** Builds the town from the houses of the battle (b.city); returns the root and update(tick) that plays the falls. */
 export function buildCity(city, o = {}) { // o.made(house): the houses are there already and nothing else is drawn (map-view3d.js: the map editor)
-  const y50 = MAP.id === 'y2050', terra = MAP.id === 'terra' || y50, storey = FL * MAP.lift; // the green theme: other drawings, taller houses (picture only)
-  const P = y50 ? P2050 : terra ? TERRA : DESERT, root = new THREE.Group(), items = [], M_VC = mat('vc');
+  const y50 = MAP.id === 'y2050', out = MAP.id === 'outpost', terra = MAP.id === 'terra' || y50, storey = FL * MAP.lift; // the green theme: other drawings, taller houses (picture only)
+  const P = out ? P_OUTPOST : y50 ? P2050 : terra ? TERRA : DESERT, root = new THREE.Group(), items = [], M_VC = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M_VC); m.castShadow = m.receiveShadow = true; return m; };
-  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, extra = terra ? stripKit(S, 1500 / Q) : null, { cx, cy, fires: gf } = o.made ? { cx: 0, cy: 0, fires: [] } : terra ? terraGround(gk, city, rec, extra) : ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
+  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, extra = terra ? stripKit(S, 1500 / Q) : null, { cx, cy, fires: gf } = o.made ? { cx: 0, cy: 0, fires: [] } : terra || out ? terraGround(gk, city, rec, extra) : ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
   const loose = []; // the meadow of the green town (grass, flowers): strips of their own, so that the performance mode can simply hide them
@@ -580,12 +582,13 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     let best = c.seed & 3; for (let j = 1; j < 4; j++) { const v = (c.seed + j) & 3; if (score[v] < score[best]) best = v; }
     variant.set(c, best);
   }
-  const farAt = () => (PERF.on ? 0 : y50 ? 6 : FAR_AT); // the houses of a built map came with the distance of the editor (34): in a match they were never drawn the simple way (V725)
+  const farAt = () => (PERF.on ? 0 : y50 || out ? 6 : FAR_AT); // the houses of a built map came with the distance of the editor (34): in a match they were never drawn the simple way (V725)
   for (const c of city) {
     if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
-    if (y50) { if (c.stall) DRAW2050.stall(moved(k, 0, 0, Math.atan2(c.ny, c.nx) - Math.PI / 2), rng(c.seed)); else { build2050(k, c, city); build2050(far, c, city, true); } mt(M.none); }
+    if (out) { buildOutpost(k, c, city); if (far) buildOutpost(far, c, city, true); mt(M.none); }
+    else if (y50) { if (c.stall) DRAW2050.stall(moved(k, 0, 0, Math.atan2(c.ny, c.nx) - Math.PI / 2), rng(c.seed)); else { build2050(k, c, city); build2050(far, c, city, true); } mt(M.none); }
     else if (terra) { if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; kiosk(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else { buildModern(k, c, city); buildModern(far, c, city, true); } }
     else if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { const o = buildHouse(k, c, P, city), w = f2w(c.x, c.y); buildHouse(far, c, P, city); if (c.seed % 3 === 0) for (const p of o.smoke) fires.push({ x: w.x + p[0] * S, y: p[2] * S, z: w.z + p[1] * S, s: 1, c }); } // a stall stands on its own spot, back to the wall
     mv(0); setDoor(c, k.door);

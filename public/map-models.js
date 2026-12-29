@@ -23,7 +23,9 @@ import { OUTPOST } from './outpost-models.js';
 import { hqMat, hqMatAttr } from './hq-tex.js';
 import { ASSETS } from './map-assets.js';
 import { roadWidth, partsOf, houseOf } from './map-data.js';
-import { is2050, MAP } from './map-theme.js'; // the scenery style of the options: Standard or 2050
+import { buildOutpost } from './houses-outpost.js';
+import { DRAW_OUTPOST } from './props-outpost.js';
+import { is2050, isOutpost, MAP } from './map-theme.js'; // the scenery style of the options: Standard or 2050
 import { build2050 } from './houses-2050.js';
 import { paneMat } from './smooth-kit.js';
 import { DRAW2050, pave2050, PATH2050, pathTuft } from './props-2050.js';
@@ -71,13 +73,13 @@ const paneMesh = (g) => { const o = new THREE.Mesh(g, paneMat()); o.renderOrder 
 const shapes = new Map();
 /** The shape of a piece of scenery (kept: every one of its kind on the map uses it). */
 export function shapeOf(id, variant = 0) {
-  const new2050 = is2050() && DRAW2050[id], key = (new2050 ? '2050:' : '') + id + variant; let g = shapes.get(key);
+  const new2050 = isOutpost() ? DRAW_OUTPOST[id] : is2050() && DRAW2050[id], key = (new2050 ? (isOutpost() ? 'out:' : '2050:') : '') + id + variant; let g = shapes.get(key);
   if (!g) { const k = makeWorldKit(S); mt(M.none); mv(variant & 3); (new2050 || DRAW[id])(k, rng(7919 * (variant + 1) + id.length * 131)); mv(0); mt(M.none); g = k.done(); g.computeBoundingBox(); if (k.glass) g.userData.glass = k.glass.done(); /* its panes, map-view3d.js */ shapes.set(key, g); }
   return g;
 }
 /** A house as two levels of detail, round (0, 0). near: the houses beside it, so that touching walls have no windows. */
 export function houseMesh(c, near = []) {
-  if (is2050()) return house2050(c, near);
+  if (is2050() || isOutpost()) return house2050(c, near);
   const k = makeWorldKit(S), far = farKit(S), M3 = c.model && HOUSES[c.model], all = [c, ...near], m = materials().one; mv(c.seed & 3); mt(M.none);
   if (M3) for (const q of [k, far]) q.rise = stretch(MAP.lift, 2 + c.fl * 58), M3(q, { w: (c.w0 - 8) / Q - 2, d: (c.h0 - 8) / Q - 2, fl: c.fl, r: rng(c.seed) });
   else if (c.style === 'modern') { buildModern(k, c, all); buildModern(far, c, all, true); } else { buildHouse(k, c, DESERT, all); buildHouse(far, c, DESERT, all); }
@@ -90,7 +92,7 @@ export function houseMesh(c, near = []) {
 }
 function house2050(c, near) {
   const lod = new THREE.LOD(), m = materials().one, all = [c, ...near]; mv(c.seed & 3);
-  const solid = (g) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; }, draw = (far) => { const k = makeWorldKit(S); mt(M.none); build2050(k, c, all, far); return k; };
+  const solid = (g) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; }, draw = (far) => { const k = makeWorldKit(S); mt(M.none); (isOutpost() ? buildOutpost : build2050)(k, c, all, far); return k; };
   const k = draw(false); lod.userData.door = k.door; const close = solid(slimNormals(k.done())), g = k.glass?.done();
   if (g) { const p = paneMesh(g); close.add(p); lod.userData.panes = [p]; } // in a match all panes of the town become one drawing (smooth-kit.js joinPanes)
   lod.addLevel(close, 0);
