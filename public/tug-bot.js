@@ -1,0 +1,78 @@
+// tug-bot.js - the computer opponent of "Tauziehen", one strength. It returns the actions it wants now (tug-match.js asks every half second).
+// It reads only what a player sees: its own money, order and houses, and what stands on the field - never the enemy's money or order. It pays like a player.
+import { UNITS } from './sim.js';
+import { TUG, TUG_TIER } from './tug-cards.js';
+import { tugNextUp } from './tug.js';
+
+/** Which cards answer what, the cheapest sensible first. */
+const ANTI_AIR = ['ak', 'rpg', 'eli', 'rkt', 'tgr', 'hmr', 'jav', 'apc', 'dro', 'hal', 'vos'];
+const ANTI_ARMOR = ['rpg', 'rkt', 'jav', 'kol', 'zar', 'shm', 'plz', 'dro', 'hal', 'mas'];
+/** What it works towards, one after the other: ['army', money standing in the order], ['workers', count], ['tier', n], ['levels', all workers at n]. After the last one everything goes into the army. */
+const PLAN = [['army', 54], ['workers', 3], ['army', 108], ['workers', 6], ['tier', 2], ['army', 300], ['levels', 2], ['tier', 3], ['army', 660], ['levels', 3], ['tier', 4], ['levels', 4]];
+const WEIGHT = [0, 1, 1.2, 1.2, 1]; // how the money of the order is spread over the tiers
+const PRESSED = 900; // an enemy this near to the own house presses it
+
+const priceOf = (k) => TUG.price[TUG_TIER[k]];
+const menOf = (k) => TUG.men[k] ?? 1;
+
+/** Cards' worth of the enemy on the field that fly / are vehicles. */
+function threats(b, team) {
+  let air = 0, armor = 0;
+  for (const u of b.units) {
+    if (u.team === team || u.dead || u.born === undefined) continue;
+    const d = UNITS[u.t];
+    if (d.air) air += 1 / menOf(u.card); else if (d.armor) armor += 1 / menOf(u.card);
+  }
+  return { air, armor };
+}
+
+export function tugBot(b, team, rnd) {
+  if (b.over) return [];
+  const out = [], T = b.tug, tier = T.tier[team], workers = b.workers[team];
+  let money = b.money[team];
+  const queue = b.queue[team], mine = T.lo[team];
+  const open = mine.filter((k) => TUG_TIER[k] <= tier);
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const add = (k) => { out.push({ type: 'queue', key: k, d: 1 }); money -= priceOf(k); };
+  const fort = (key) => {
+    if (T.forts[team][key] || money < TUG.fortPrice) return false;
+    out.push({ type: 'fort', key, x: 0, y: 0 }); money -= TUG.fortPrice; return true;
+  };
+  const value = (t) => mine.reduce((s, k) => s + (!t || TUG_TIER[k] === t ? (queue[k] ?? 0) * priceOf(k) : 0), 0);
+  /** One card into the order: the tier that has the least money for its weight; false while it saves for that card. */
+  const army = () => {
+    const tiers = [1, 2, 3, 4].filter((t) => t <= tier);
+    const t = tiers.reduce((a, c) => ((value(c) + TUG.price[c]) / WEIGHT[c] < (value(a) + TUG.price[a]) / WEIGHT[a] ? c : a));
+    if (money < TUG.price[t]) return false;
+    add(pick(open.filter((k) => TUG_TIER[k] === t)));
+    return true;
+  };
+  const near = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && Math.abs(u.x - (team === 0 ? TUG.hqX : TUG.w - TUG.hqX)) < PRESSED).length;
+
+  // 1. answer what stands on the field: one counter card in the order for every three of the enemy's
+  const seen = threats(b, team);
+  for (const [n, list] of [[seen.air, ANTI_AIR], [seen.armor, ANTI_ARMOR]]) {
+    const cards = open.filter((k) => list.includes(k));
+    if (n <= 0 || !cards.length) continue; // nothing for it yet: the next tier brings it
+    if (cards.reduce((s, k) => s + (queue[k] ?? 0), 0) >= Math.ceil(n / 3)) continue;
+    const best = Math.max(...cards.map((k) => TUG_TIER[k]));
+    let k = pick(cards.filter((c) => TUG_TIER[c] === best));
+    if (money < priceOf(k)) k = cards.reduce((a, c) => (priceOf(c) < priceOf(a) ? c : a));
+    if (money >= priceOf(k)) add(k);
+    return out; // bought, or saving for it
+  }
+  // 2. emplacements when the enemy stands before the house
+  for (const [key, men] of [['mg', 8], ['pak', 16], ['mor', 24]]) if (near >= men) fort(key);
+  if (near >= 8) { army(); return out; }
+  // 3. the next step of the plan
+  for (const [what, n] of PLAN) {
+    if (what === 'army' ? value() >= n : what === 'workers' ? workers >= n : what === 'tier' ? tier >= n : T.wl[team].length && T.wl[team].every((l) => l >= n)) continue;
+    if (what === 'army') army();
+    else if (what === 'workers') { if (money >= TUG.workerPrice) out.push({ type: 'worker' }); }
+    else if (what === 'tier') { if (money >= TUG.tierPrice[tier + 1]) out.push({ type: 'tierup' }); }
+    else { const up = tugNextUp(b, team); if (up && money >= up.price) out.push({ type: 'workerup' }); }
+    return out;
+  }
+  army();
+  return out;
+}

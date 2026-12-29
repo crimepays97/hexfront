@@ -122,7 +122,7 @@ const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl:
 
 /** The look a unit is drawn with: what `buildUnit` gets as weapon. The recruits are Hoodlum soldiers in four different outfits (by id). */
 const lvOf = (u) => (u.xl > 1 ? '~' + u.xl : ''); // the look of level II and III of the new "Classic" (model-level.js, model-level-veh.js)
-export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) + lvOf(u) : (u.roof !== undefined ? 'roof' : '') + (u.lv > 1 ? 'L' + u.lv : '') || (u.xl > 1 ? (u.w || '') + lvOf(u) : u.w)); // 'roof': the compact model of an emplacement on a house
+export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) + lvOf(u) : (u.roof !== undefined || u.safe ? 'roof' : '') /* u.safe: on a head quarters of Tauziehen */ + (u.lv > 1 ? 'L' + u.lv : '') || (u.xl > 1 ? (u.w || '') + lvOf(u) : u.w)); // 'roof': the compact model of an emplacement on a house
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {

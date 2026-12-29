@@ -20,6 +20,7 @@ import { gain, hasLevels, levelBuy, tierBuy, toLevel, takeGain } from "./type-le
 import { XP } from "./xp.js";
 import { payIn, spentOf } from "./ledger.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
+import { tugApply, tugSetup, tugStep } from "./tug.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
@@ -264,7 +265,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
   const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v2.js), not on a town that is generated
-  b.city = (opts.city ?? RT.city) ? (drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
+  b.city = !opts.tug && (opts.city ?? RT.city) ? (drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
   b.ch = fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
@@ -333,6 +334,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
     b.units.push(nest);
   }
   if (b.hz.ids.length) for (const team of pl) if (b.factions[team] === "cartel") startBoss(b, team);
+  if (opts.tug) tugSetup(b, opts.tug); // the mode "Tauziehen" (tug.js): its own field, units, orders and steps
   return b;
 }
 
@@ -521,6 +523,8 @@ export function rtApply(b, team, a) { // team: the player (one against one the s
 const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "emp", research: "research", build: "build", upgrade: "upgrade", gnss: "gnss" };
 function applyOne(b, team, a) {
   if (b.over) return "over";
+  if (b.tug) return tugApply(b, team, a);
+  if (a?.type === "workerup") return "bad";
   if (a?.y > b.ch && a.type !== "fort") return "bad"; // beyond this field (rtValid only knows the widest one)
   if (a?.type === "speed") { if (!b.alt) return "bad"; b.spd = a.v; return null; } // noted by the server, so that the cards wait real seconds at any speed
   if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
@@ -1226,6 +1230,7 @@ function tearDown(b) {
 
 export function rtStep(b, ev = []) {
   if (b.over) return;
+  if (b.tug) return tugStep(b, ev);
   if (b.hold) { sitHold(b, ev); return; } // the new "Classic": both choose a situation card, nothing else moves
   fortUps(b);
   for (const team of playersOf(b)) trimQueue(b, team);
@@ -1395,7 +1400,7 @@ export function rtValid(a) {
   if (a?.type === "kill") return Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "tac") return (tacMode(a.mode) || tacAlt(a.mode)) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0) && toFits(a);
   if (a?.type === "lvup") return hasLevels(a.key);
-  if (a?.type === "tierup") return true;
+  if (a?.type === "tierup" || a?.type === "workerup") return true; // workerup: "Tauziehen" only
   if (a?.type === "tacnext") return (tacMode(a.mode) || tacAlt(a.mode)) && toFits(a); // rtApply takes these in the new "Classic" only
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
@@ -1410,7 +1415,7 @@ export function rtEntry(tick, team, a) {
     man: () => ({ type: "man", id: a.id, w: a.w }), unman: () => ({ type: "unman", id: a.id }),
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
-    lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }),
+    lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), workerup: () => ({ type: "workerup" }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),

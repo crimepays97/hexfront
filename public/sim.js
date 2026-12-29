@@ -18,6 +18,7 @@ import { atGoal, targetOf } from "./conquer.js";
 import { POST, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
 import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
+import { tugKey, tugStats } from "./tug-stats.js";
 import { opGoal, opFoe } from "./op-path.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
@@ -452,7 +453,7 @@ export function statsFor(b, u) {
   return u.ic ? { ...d, r: d.r + WALL.range } : d;
 }
 function statsNow(b, u) {
-  let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
+  let d = withSpeed(b.tug ? tugStats(statsOf(u.t, u.w), tugKey(u)) : statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
   if (u.card === "rek") d = rekStats(d);
   if (GUN_ALT[u.w] && b.research?.[own(u)]?.spot) d = gunStats(d, GUN_ALT[u.w]);
@@ -1085,7 +1086,7 @@ function target(b, u) {
   let best = null;
   let bd = 1e18;
   const look = (e) => {
-    if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || UNITS[e.t].wire) return;
+    if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || e.safe || UNITS[e.t].wire) return; // safe: on a house in "Tauziehen"
     if ((e.away || e.est !== undefined) && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
     const bare = bareWall(e);
     if (bare && u.wbk !== e.id) return;
@@ -1325,7 +1326,7 @@ function researchHit(b, o, amount, src) {
 /** One hit on a unit. `raw`: no armour (Panzerung) - for effects that are a share of the max HP or that burn over time (fallout, atom bomb ground, Molotov fire), never for a weapon hit. */
 export { damage as hurt }; // for the situation card "Sprengfalle" (houses.js)
 function damage(b, o, amount, src, raw) {
-  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return;
+  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost || o.safe) return;
   if (typeof src === "number" && !raw && (o.ic || isWall(o.t)) && shield(b, o, amount, src)) return;
   if (b.research) amount = researchHit(b, o, amount, src);
   const lv = b.stat[src]?.lv; if (lv) amount *= 1 + XP.dmg * (lv - 1); // levels of the new "Classic" (probe-army.js); only there is it ever set
@@ -1333,6 +1334,7 @@ function damage(b, o, amount, src, raw) {
   let pz = raw ? 0 : (o.wg > b.tick ? SIT.cards.keil.armor : 0) + (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t);
   if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
+  if (b.tug) return void b.tug.hits.push([o.id, amount, src]); // "Tauziehen": applied together at the end of the tick (tug.js)
 
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
@@ -1439,7 +1441,7 @@ export function stepBattle(b, ev) {
   AIRS = b.rt ? b.units.filter((o) => !o.dead && !o.home && o.hp > 0 && UNITS[o.t].air && !o.away) : []; // the aircraft in the air this tick (for `airAvoid`)
   if (GRID.on && b.rt) buildFoes(b);
   deco = b.rt ? decoFor(b) : null;
-  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (!UNITS[f.t].tunnel && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f)))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])).concat(postBlocks(b)) : []; // a barricade is a row of posts for the steering
+  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && !f.safe && (!UNITS[f.t].tunnel && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f)))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])).concat(postBlocks(b)) : []; // a barricade is a row of posts for the steering
   walls = b.units.some((u) => u.cov !== undefined) ? wallIndex(b.units) : null;
   if (b.rt) hideInFog(b);
   if (b.rt) { campPlan(b); garrisonPlan(b); }
@@ -1716,7 +1718,7 @@ function sideGuns(b, u, dt, ev) {
     const side = hd + (k ? -PI / 2 : PI / 2), nx = dcos(side), ny = dsin(side);
     let foe = null, best = reach;
     for (const o of b.units) {
-      if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
+      if (o.team === u.team || o.dead || o.home || o.hid || o.away || o.safe || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
       const dx = o.x - u.x, dy = o.y - u.y;
       if (dx > best || dx < -best || dy > best || dy < -best) continue;
       const l = len(dx, dy);
@@ -1744,13 +1746,13 @@ function narGuns(b, u, dt, ev) {
     // 360 degrees (Bene 18.12.2026): each gunner picks his own target, independent of the other: he keeps his target while it is in range and in sight,
     // and otherwise takes the nearest one the other does not shoot at (with only one foe both shoot it)
     u.nt ??= [undefined, undefined];
-    const ok = (o) => o && !o.dead && !o.home && !o.hid && !o.away && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && !bareWall(o) && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
+    const ok = (o) => o && !o.dead && !o.home && !o.hid && !o.away && !o.safe && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && !bareWall(o) && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
     let foe = u.nt[k] !== undefined ? b.units.find((o) => o.id === u.nt[k]) : null;
     if (!ok(foe)) {
       foe = null;
       let best = 1e9, other = u.nt[1 - k];
       for (const o of b.units) {
-        if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
+        if (o.team === u.team || o.dead || o.home || o.hid || o.away || o.safe || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
         const dx = o.x - u.x, dy = o.y - u.y;
         if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
         const l = len(dx, dy);
@@ -2479,7 +2481,7 @@ function healStep(b, dt) {
     const d = UNITS[m.t];
     if (!d.heal || m.dead || m.home || m.hp <= 0 || m.empty || m.cons > 0) continue;
     for (const u of b.units) {
-      if (u === m || u.team !== m.team || u.dead || u.home || u.hp <= 0 || u.cons > 0 || u.empty || u.hlt === b.tick) continue;
+      if (u === m || u.hq || u.team !== m.team || u.dead || u.home || u.hp <= 0 || u.cons > 0 || u.empty || u.hlt === b.tick) continue;
       const lz = b.research?.[own(m)]?.lazarett; // Feldlazarett: half as much again (30 instead of 20 HP/s), range +100
       if (u.hp >= u.mh || len(u.x - m.x, u.y - m.y) > d.r + (lz ? LAZ.range : 0)) continue;
       u.hp = Math.min(u.mh, u.hp + d.heal * (lz ? LAZ.heal : 1) * dt);
@@ -2729,7 +2731,7 @@ function decoStep(b) {
 }
 
 function separate(b) {
-  const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !UNITS[u.t].wire && !UNITS[u.t].tunnel); // a barricade is no body (wireStep)
+  const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !u.safe && !UNITS[u.t].wire && !UNITS[u.t].tunnel); // a barricade is no body (wireStep)
   spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W); // bodies are drawn twice as big in the real-time game
   if (b.rt) spread(alive.filter((u) => UNITS[u.t].air && !u.away), SPACING, 2, b.w);
 }

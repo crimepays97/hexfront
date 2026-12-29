@@ -1,0 +1,29 @@
+// tug-match.js - a local match of "Tauziehen" against the computer, in the form the stage of the menu plays (unit-stage.js, SHOW.startDuel).
+// Every order, the bot's too, goes the way of the real match: rtSchedule -> b.log -> rtAdvance.
+import { createRt, leadOf, rtAdvance, rtPreview, rtSchedule } from './rt.js';
+import { mulberry32 } from './sim.js';
+import { TUG } from './tug-cards.js';
+import { tugCheck } from './tug.js';
+import { tugBot } from './tug-bot.js';
+
+/** bot: the sides the computer plays. */
+export function newTugMatch({ seed = 1, loadouts = [], bot = [1] } = {}) {
+  const b = createRt(seed, { tug: { loadouts } });
+  const rnd = mulberry32(seed ^ 0x5eed); // the bot's own dice, never b.rng
+  /** Orders for a side; returns why it is refused (tugCheck, orders still on their way counted), else null. */
+  const act = (team, a) => {
+    const err = tugCheck(rtPreview(b, team), team, a);
+    if (!err) rtSchedule(b, team, a, leadOf(true));
+    return err;
+  };
+  const sound = Object.fromEntries([...b.tug.lo.flat(), ...Object.keys(TUG.forts)].map((k) => [k, 1])); // the stage loads the sounds of these
+  const f = {
+    b, over: null, men: [], tac: [0, 1].map(() => ({ left: sound, used: {} })),
+    step(fight, ev = []) {
+      if (b.tick % 30 === 0 && !b.over) for (const team of bot) for (const a of tugBot(rtPreview(b, team), team, rnd)) act(team, a);
+      rtAdvance(b, b.tick + 1, ev);
+      if (b.over && !f.over) f.over = { winner: b.winner, t: b.tick / 60 };
+    },
+  };
+  return { f, b, act };
+}

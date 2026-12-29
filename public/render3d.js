@@ -180,7 +180,7 @@ function hardShadows() {
   C.shadowmap_pars_fragment = src.slice(0, at + end.length) + ' if ( shadowRadius < 1.0 ) shadow = clamp( ( shadow - 0.5 ) / shadowRadius + 0.5, 0.0, 1.0 ); // hardShadows\n' + src.slice(at + end.length);
 }
 
-export function createRenderer(cv) {
+export function createRenderer(cv, opts) {
   sizeField(); // the width may have been set since this file was loaded (two against two)
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
@@ -315,7 +315,9 @@ export function createRenderer(cv) {
   }
   const fin = createFinales(Object.assign(finKit, { simMats: () => simView.mats, renderer, scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert })); let finT = null; // the closing scene (finale-scenes.js)
   const baseSections = new Map(); // the sections of the bases as they were built: only the one that changes is built again
+  let basesDue = !!opts?.lazyBases; const born = performance.now(); // lazyBases: the view is first built for a room (Tauziehen), where no base is seen; they are built for the first picture of the field
   function rebuildBases() {
+    if (basesDue) return;
     const old = basesG;
     const b = buildBasesCached(baseSections, seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6]);
     // taken down after the new one is built: what it carries over has left the old tree by then
@@ -642,6 +644,13 @@ export function createRenderer(cv) {
     best.i = inten; best.t0 = now; best.d = dur; best.l.color.set(col); best.l.position.copy(f2w(x, y, z));
   }
   function stepLights(now) { for (const s of LIGHTS) { const q = Math.max(0, 1 - (now - s.t0) / (s.d * 1000)); s.l.intensity = s.i * q * q; } }
+
+  // Tauziehen: hundreds of shots keep every light burning and the whole field washed out white, so all lights of muzzles and blasts together (hq-fx included) stay under one sum
+  const TUG_LIGHT_SUM = 14;
+  function capTugLights() {
+    const l = LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), sum = l.reduce((n, o) => n + o.intensity, 0);
+    if (sum > TUG_LIGHT_SUM) for (const o of l) o.intensity *= TUG_LIGHT_SUM / sum;
+  }
 
   // decals: craters, wrecks, blood pools
   const decals = new Map();
@@ -1287,7 +1296,7 @@ export function createRenderer(cv) {
     if (digger.pose(performance.now())) { const p = digger.group.position.clone(); p.x += digger.hit * USC; if (picks.length < 60) picks.push({ x: W / 2, y: H / 2 }); p.y += 4 * WS * USC; shot.kit.puffs(p, 2, 6, 8, 9, 0.7, [0.62, 0.55, 0.45], 0.4, shot.CELL.dust); shot.kit.debris(p, 4, 45, 80, [0.5, 0.48, 0.45], 1.2); }
     return digger;
   }
-  function roomLook() { if (roomSt.scene) { sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(roomSt.u?.worker || roomSt.u?.site ? showDigger() : unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
+  function roomLook() { if (roomSt.scene) { for (const [u, e] of unitMap) if (u.hq) e.group.visible = false; /* Tauziehen: the head quarters are drawn by tug-scene.js */ sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(roomSt.u?.worker || roomSt.u?.site ? showDigger() : unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateWorldMatrix(true, false); ZG.updateWorldMatrix(false, false); // only these two: the parts below them follow when the picture is drawn
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -1415,6 +1424,7 @@ export function createRenderer(cv) {
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     frame(st) {
+      if (basesDue && !roomSt) { basesDue = false; rebuildBases(); }
       if (envId !== MAP.id && finT === null) applySkin(); // another match, another surroundings (map-theme.js)
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
@@ -1624,11 +1634,16 @@ export function createRenderer(cv) {
       glowStep(st.glows, now);
       followStep(dt);
       hqFxFrame(st, now, dt, t); // hq-fx: the effects of the high-quality mode, before the picture is drawn
+      if (roomSt?.scene && document.getElementById('tug')) capTugLights();
       // a new match scene (units appear): its shaders are built before it is drawn for the first time, in small slices (a few objects per frame, renderer.compile) and then linked
       // in parallel (compileAsync). Before, the first draw built about 50 programs in one go and froze the page for up to 1.5 s, exactly while the "both ready" flash plays.
       // The page stays free in between; the first picture waits (at most 3 s).
-      if ((unitMap.size > 0) !== shaderGate.live) {
-        shaderGate.live = unitMap.size > 0;
+      // Asked of the units handed in (L), not of the models made for them: a unit may be drawn without one of its own.
+      // Tauziehen waits for the real surfaces (hq-tex.js): they change every material, and compiled before they arrived all of them were built a second time, in one frozen picture.
+      const tug = !!roomSt?.scene && !!document.getElementById('tug'), texDue = tug && hqWanted() && !hqReady() && now - born < 6000;
+      const units = !texDue && L.length > 0;
+      if (units !== shaderGate.live) {
+        shaderGate.live = units;
         if (shaderGate.live) { shaderGate.t0 = performance.now(); shaderGate.done = false; shaderGate.queue = shaderChunks(scene, 0); }
       }
       if (!shaderGate.done && shaderGate.queue) {
@@ -1638,7 +1653,7 @@ export function createRenderer(cv) {
         if (!shaderGate.queue.length) { shaderGate.queue = null; try { renderer.compileAsync(scene, camera).then(() => { shaderGate.done = true; }, () => { shaderGate.done = true; }); } catch { shaderGate.done = true; } }
         renderer.setRenderTarget(prevRT);
       }
-      if (simReveal < 1 && (!shaderGate.t0 || shaderGate.done || performance.now() - shaderGate.t0 > 3000)) drawScene();
+      if (!texDue && simReveal < 1 && (!shaderGate.t0 || shaderGate.done || performance.now() - shaderGate.t0 > (tug ? 6000 : 3000))) drawScene();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
       else if (simWait >= 0 && unitMap.size && ++simWait > 1500) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
     },
