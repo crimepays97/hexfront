@@ -1,9 +1,9 @@
 // @ts-nocheck
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { createRt, rtApply, rtEntry, rtStep, rtValid } from "../public/rt.js";
+import { createRt, oilDemand, rtApply, rtEntry, rtStep, rtValid } from "../public/rt.js";
 import { atGoal, goalAt, targetOf, goalsOf } from "../public/conquer.js";
-import { simUnit, statsFor } from "../public/sim.js";
+import { simUnit, statsFor, UNITS } from "../public/sim.js";
 import { stratInfo, tacKeyMode } from "../public/tactic-bar.js";
 import { unitBoosts } from "../public/unit-boosts.js";
 
@@ -18,6 +18,15 @@ import { sitInfo } from "../public/sit-info.js";
 // @ts-ignore
 import { goalOn, mapX as minimapX, mapY as minimapY } from "../public/minimap.js";
 describe("hold position", () => {
+  it("a vehicle that holds burns half the oil, until it is hit (Bene 29.12.2026)", () => {
+    const b: any = createRt(5, { factions: ["krasny", "aegis"], probe: true, alt: true, houses: false }), need = () => oilDemand(b, 0); b.units.length = 0; b.oil[0] = 1e6;
+    const u = mk(b, { t: "lob", team: 0, x: 2000, y: 2500 }), full = need(); expect(full).toBeGreaterThan(0);
+    rtApply(b, 0, { type: "tac", ids: [u.id], mode: 4 }); expect(need()).toBeCloseTo(full / 2, 6);
+    b.research[0].walze = true; expect(need()).toBeCloseTo((full * 1.25) / 2, 6); // together with the research
+    u.lit = b.tick + 8; expect(need()).toBeCloseTo((full * 1.25 + UNITS.lob.burn) / 2, 6); u.lit = undefined;
+    b.tick++; u.ht = b.tick; play(b, 2); expect(u.tac | 0).toBe(0); expect(need()).toBeCloseTo(full * 1.25, 6);
+    const s = mk(b, { t: "sol", w: "flame", team: 0, x: 2000, y: 2600 }); s.lit = b.tick + 8; const base = need(); s.tac = 4; expect(need()).toBeCloseTo(base, 6); // a soldier is no vehicle
+  });
   it("the unit stands, shoots what comes into range and is free again after the first hit", () => {
     const b = world(), u = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: 2500, hp: 1e6 }), v = mk(b, { t: "kol", team: 0, x: 1500, y: 3300, hp: 1e6 });
     expect(rtApply(b, 0, { type: "tac", ids: [u.id, v.id], mode: 4 })).toBeFalsy();

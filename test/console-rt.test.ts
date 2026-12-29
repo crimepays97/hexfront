@@ -26,14 +26,17 @@ describe("console view: play", () => {
     expect(txt("en").bonus).toBe("+10 %");
   });
   it("money is whole units and never negative", () => {
-    expect(moneyValue(rt())).toBe(12345);
+    expect(moneyValue(rt())).toBe(12300); // steps of 100, rounded down
     expect(moneyValue(rt({ money: -5 }))).toBe(0);
   });
   it("counts on between two bookings, evenly and without ever stepping back (Bene 29.12.2026)", () => {
     const b: any = createRt(3, { factions: ["aegis", "krasny"], probe: true, alt: true }), seen: number[] = [];
     for (let i = 0; i < 61; i++) { rtStep(b, []); seen.push(moneyBetween(b.money[0], rate(b, 0), b.tick, RT.payTicks, DT)); }
-    const per = rate(b, 0) * DT; expect(per).toBeGreaterThan(0);
-    for (let i = 1; i < seen.length; i++) expect(seen[i] - seen[i - 1]).toBeCloseTo(per, 4);
+    const per = rate(b, 0) * DT * 6; expect(per).toBeGreaterThan(0);
+    for (let i = 6; i < seen.length; i++) expect(seen[i] - seen[i - 6]).toBeCloseTo(per, 4); // the same step every 0.1 s
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1]);
+    const face = seen.filter((_, i) => i % 6 === 0).map((money) => moneyValue(rt({ money }))); expect(face.every((v) => v % 100 === 0)).toBe(true);
+    if (rate(b, 0) === 1000) for (let i = 1; i < face.length; i++) expect(face[i] - face[i - 1]).toBe(100);
     expect(moneyBetween(500, 0, 7, 12, DT)).toBe(500); // match over or held: nothing is added
   });
   it("players: me first, online dots, foe bonus tag", () => {

@@ -65,11 +65,13 @@ export function incomeModel(rt) {
   return { value: Math.round(num(rt.rate)), label: t.income, bonus: !!rt.bonus }; // below 0 while a running licence costs more than comes in
 }
 
-/** Money face value: whole currency units, null for spectators (dark display). */
-export const moneyValue = (rt) => (rt.seat === null || rt.seat === undefined ? null : Math.max(0, Math.floor(num(rt.money))));
+/** The money face counts in steps of 100 (Bene 29.12.2026), rounded down: it never shows more than there is. */
+export const MONEY_STEP = 100;
+/** Money face value, null for spectators (dark display). */
+export const moneyValue = (rt) => (rt.seat === null || rt.seat === undefined ? null : Math.max(0, Math.floor(num(rt.money) / MONEY_STEP + 1e-6) * MONEY_STEP));
 
-/** Money between two bookings (rt.js books every RT.payTicks ticks): the part of the income already earned since the last one, so that the figure counts on instead of jumping (Bene 29.12.2026). It follows from the tick, so it stands still with the match and never runs away from it. Only for the display: what can be bought is decided by the booked money. */
-export const moneyBetween = (money, perSec, tick, payTicks, dt) => money + perSec * (tick > 0 ? tick % payTicks : 0) * dt;
+/** Money between two bookings (rt.js books every RT.payTicks ticks): the part of the income already earned since the last one, so that the figure counts on instead of jumping (Bene 29.12.2026). It follows from the tick, so it stands still with the match and never runs away from it. Only for the display: what can be bought is decided by the booked money. It moves on every 0.1 s of the match (6 ticks), so that every step is of the same size. */
+export const moneyBetween = (money, perSec, tick, payTicks, dt) => money + perSec * (tick > 0 ? Math.floor((tick % payTicks) / 6) * 6 : 0) * dt;
 
 /** Status line outside play (lobby wait, result, spectator). */
 export function statusText(rt) {

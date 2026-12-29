@@ -67,6 +67,7 @@ export const RT = {
   timeLimit: 30 * 60 * 60, // ticks (30 minutes, Bene 19.12.2026, before 20): then the foremost unit decides (see rtStep)
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
   // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
+  holdFuel: 0.5, // a vehicle with the strategy "hold" burns half the oil (Bene 29.12.2026)
   oilStart: 200,
   oilRate: [0, 2, 5, 10, 18, 30, 50, 80], // (level 7: Krasny Vektor only, `oilMax` in factions.js) oil per second by level of the oil tower (0 = none built)
   oilCost: [250_000, 160_000, 240_000, 320_000, 600_000, 1_000_000, 1_500_000], // build, then the upgrades; the last one is Krasny Vektor's
@@ -198,7 +199,9 @@ export const fortUpCost = (u, alt) => {
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
-export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? fuelOf(u.t, b.factions?.[team]) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
+/** All the oil of one unit per second. */
+const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team]) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? fuelNow(b, team, u) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? oilCostOf(b.factions?.[team], b.alt)[b.oilLv[team]] ?? null : null);
 export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * facMods(b.factions?.[team]).chipMul * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %

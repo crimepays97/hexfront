@@ -107,7 +107,7 @@ Nur im neuen Classic (`ALT_PRICE` in `rt-cards.js`, gelesen über `priceIn(key, 
 ## Haltebefehl und Erobern (Bene 27.12. und 28.12.2026)
 
 - Modi 4 und 5 (`TAC.HOLD`, `TAC.TAKE`, `tacAlt` in `tactics.js`), Tasten 4 und 5, nur im neuen Classic, für die Auswahl und für neue Einheiten.
-- Haltebefehl: steht, schießt auf Ziele in Reichweite. Der erste Treffer nach dem Befehl (`u.hat`) beendet ihn, danach neutral.
+- Haltebefehl: steht, schießt auf Ziele in Reichweite. Der erste Treffer nach dem Befehl (`u.hat`) beendet ihn, danach neutral. Fahrzeuge (auch Hubschrauber) verbrauchen unter dem Befehl halb so viel Öl (`RT.holdFuel`, Bene 29.12.2026, V732).
 - Erobern (V714, ersetzt „Zentrum einnehmen“; Blatt `erobern-714.md`): Der Spieler wählt ein Ziel im Feld oder auf der Minikarte (`goal-pick.js`), die Regeln stehen in `conquer.js` und `goalStep` in `sim.js`, der Weg in `cityWayTo` (`city.js`, ein Wegfeld je Ziel). Unterwegs wird geschossen, aber nicht verfolgt. Ist das Ziel eingenommen, ist die Einheit wieder Neutral.
 - Von der KI gewählt: Schießen beim Halten, Neutral nach dem Treffer, Abstände der Plätze. Geprüfte unangenehme Fälle: Treffer kurz vor dem Befehl beendet ihn nicht; nicht getroffene Nachbarn halten weiter; Panzer und Soldaten bekommen getrennte Plätze (`test/strategie-halten-zentrum.test.ts`).
 - Modi 6 und 7 (V716, Blatt `strategien-716.md`): Defensivhaltung (`GUARD`, nur Infanterie), Rückzug (`FLEE`).
