@@ -21,7 +21,7 @@
 - [x] Häuser
 - [x] Deko, Boden, Umland
 - [x] Abnahme am Bild (Standbilder), Tests, Dreieckszahl
-- [ ] Ben sieht es an; Push auf `staging` erst auf sein Wort
+- [x] Live seit V739 (Ben: „Ja, Bene ist dafür“); Nacht und Map-Editor vorher kurz angesehen
 
 ## Messung
 - Dreiecke, 134 Häuser: nah 151.392, fern 80.084 (2050: 286.986 / 188.772).
