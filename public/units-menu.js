@@ -181,8 +181,8 @@ export function openUnits(lang, back) {
   const ART = ['aegis', 'cartel', 'krasny', 'freedom'];
   const tile = (p) => `<button type="button" class="um-tile${isFac(p) ? '' : ' um-wide'}${ART.includes(p) ? ' um-art' : ''} um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}${ART.includes(p) ? `;--pic:url(/img/wiki/${p}.webp)` : ''}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`;
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
-  el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button></div><div id="um-tip" hidden></div>`;
-  const stage = el.querySelector('.um-stage'), tip = el.querySelector('#um-tip');
+  el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button></div>`;
+  const stage = el.querySelector('.um-stage');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -213,11 +213,22 @@ export function openUnits(lang, back) {
     };
     requestAnimationFrame(paint);
   };
-  const showTip = (k) => {
-    tip.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l, ALT_RES, homeOf(k.dataset.k, PAGES[cur]), false, +k.dataset.lv || undefined); tip.hidden = false;
-    const r = k.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    tip.style.top = (r.bottom + 8 + h > innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8) + 'px';
+  // all numbers of a unit slide over its picture, which blurs behind them (Bene 29.12.2026); k: the card, null closes. One card at a time
+  let open = null;
+  const info = (k) => {
+    if (open !== k) { open?.classList.remove('on'); open = k; }
+    if (!k) return;
+    if (!k.querySelector('.um-info')) { // built at the first look, and again after another level was drawn
+      const d = document.createElement('div'), sw = k.querySelector('.lv-sw'), end = k.clientHeight - parseFloat(getComputedStyle(k).paddingBottom);
+      d.className = 'um-info';
+      d.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l, ALT_RES, homeOf(k.dataset.k, PAGES[cur]), false, +k.dataset.lv || undefined);
+      d.querySelector('.ct-desc')?.remove(); // what the unit does is told in the show room only (Bene 29.12.2026): more room for the numbers
+      d.querySelector('.ct-name')?.after(k.querySelector('.um-kp').cloneNode(true));
+      if (sw) { k.style.setProperty('--dn', end - sw.offsetTop - sw.offsetHeight + 'px'); d.style.bottom = sw.offsetHeight + 14 + 'px'; } // the level switch moves to the lower edge, the numbers end above it
+      k.append(d);
+      for (let f = 15; f >= 10 && (d.style.fontSize = f + 'px', d.scrollHeight > d.clientHeight); f -= 0.5); // a long list gets smaller letters until it fits
+    }
+    k.classList.add('on');
   };
 
   /** Shows the landing page (i = -1) or the page of PAGES[i]; the new page slides in from the side it lies on. */
@@ -248,7 +259,7 @@ export function openUnits(lang, back) {
     if (pg === land) { for (const a of land.getAnimations?.() ?? []) a.cancel(); }
     if (!reduce && pg.animate && old) pg.animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
     if (i !== -1 && how === 'open' && first) { first = false; requestAnimationFrame(() => cascade(pg)); }
-    cur = i; tip.hidden = true; el.classList.toggle('um-home', i === -1);
+    cur = i; info(null); el.classList.toggle('um-home', i === -1);
     const inPage = i !== -1;
     $('.um-back').hidden = !inPage; $('.um-tabs').hidden = !inPage;
     $('.um-prev').hidden = $('.um-next').hidden = !inPage;
@@ -264,9 +275,9 @@ export function openUnits(lang, back) {
   /** The big firing demonstration of a card (unit-stage.js); leafs through the units of this page. */
   const demo = (c) => {
     const pg = c.closest('.um-page'), list = [...pg.querySelectorAll('.um-show')].map((q) => q.dataset.k);
-    tip.hidden = true;
+    info(null);
     const fac = PAGES[cur] === 'common' ? cfac : PAGES[cur]; // the faction of the page, also for an emplacement leafed to from a unit
-    openStage(c.dataset.k, list, l, getComputedStyle(c).getPropertyValue('--fc').trim(), (k) => { pg.querySelector(`.um-show[data-k="${k}"]`)?.focus(); tip.hidden = true; }, fac, +(c.dataset.lv || 1));
+    openStage(c.dataset.k, list, l, getComputedStyle(c).getPropertyValue('--fc').trim(), (k) => { pg.querySelector(`.um-show[data-k="${k}"]`)?.focus(); info(null); }, fac, +(c.dataset.lv || 1));
   };
   // the detail view of a research, as in the head quarters but without the button (Bene 23.12.2026)
   let treeModel = null;
@@ -284,10 +295,10 @@ export function openUnits(lang, back) {
   el.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');
     if (g) { go(PAGES.indexOf(g.dataset.go), 'open'); return; }
-    if (e.target.closest('.um-duel')) { tip.hidden = true; openDuel(l, () => { $('.um-duel').focus(); tip.hidden = true; }); return; }
+    if (e.target.closest('.um-duel')) { info(null); openDuel(l, () => { $('.um-duel').focus(); info(null); }); return; }
     if (e.target.closest('.lv-sw')) { // the level of an emplacement or a unit: only this card changes, the show room stays closed
       const b = e.target.closest('button'), c = e.target.closest('.um-c, .um-k'); if (!b) return;
-      c.dataset.lv = b.dataset.lv; redraw(c); c.querySelector(`.lv-sw button[data-lv="${b.dataset.lv}"]`).focus({ preventScroll: true });
+      c.dataset.lv = b.dataset.lv; redraw(c); if (c === open) info(c); c.querySelector(`.lv-sw button[data-lv="${b.dataset.lv}"]`).focus({ preventScroll: true });
       return;
     }
     const pick = e.target.closest('[data-fpick]');
@@ -306,10 +317,9 @@ export function openUnits(lang, back) {
     else if (e.target.closest('.um-next')) step(1);
     else if (e.target.closest('.um-back')) go(-1);
   });
-  el.addEventListener('mouseover', (e) => { const k = e.target.closest('.um-k'); if (k && e.target.closest('.si-t')) tip.hidden = true; else if (k) showTip(k); else if (!e.target.closest('#um-tip')) tip.hidden = true; });
-  el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) showTip(k); });
-  el.addEventListener('mouseleave', () => { tip.hidden = true; });
-  stage.addEventListener('scroll', () => { tip.hidden = true; }, true);
+  el.addEventListener('mouseover', (e) => info(e.target.closest('.um-k')));
+  el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) info(k); });
+  el.addEventListener('mouseleave', () => info(null));
   el.classList.add('um-home'); // the overview: the slideshow of the menu stays behind it, blurred (menu-bar.css)
   document.body.appendChild(el);
   initStatHint();
@@ -317,7 +327,7 @@ export function openUnits(lang, back) {
   const onBar = (e) => { const b = e.target.closest?.('.mb button'); if (!b || !el.isConnected) return; if (b.dataset.units) { e.stopPropagation(); e.preventDefault(); } close(); };
   document.addEventListener('click', onBar, true);
   let gone = false; // it fades out like the rest of the menu (start.css), then it is taken down
-  const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); el.classList.add('um-gone'); el.inert = true; tip.hidden = true; setTimeout(() => el.remove(), 200); back?.focus(); };
+  const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); el.classList.add('um-gone'); el.inert = true; info(null); setTimeout(() => el.remove(), 200); back?.focus(); };
   el.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('um-show')) { e.preventDefault(); demo(e.target); }
     else if (e.key === 'Escape') { const rt = stage.querySelector('.um-page:not(.out) .um-rtree[data-open]:not([data-open=""])'); if (rt) showResearch(rt, { type: 'open', key: '' }); else if (cur !== -1) go(-1); else close(); }

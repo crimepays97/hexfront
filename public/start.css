@@ -255,12 +255,6 @@ html[data-skin] #changes .cl-h.cl-h{text-transform:none;letter-spacing:normal}
 #units .um-prev{left:0}#units .um-next{right:0}
 #units .um-arrow:hover,#units .um-arrow:focus-visible{opacity:1;background:linear-gradient(90deg,#ffffff14,transparent);outline:0}
 #units .um-next:hover,#units .um-next:focus-visible{background:linear-gradient(270deg,#ffffff14,transparent)}
-#um-tip{position:fixed;z-index:90;width:300px;pointer-events:none;background:#251f14;border:1px solid #ffffff55;padding:10px 14px;font-size:14px;line-height:1.35;box-shadow:0 8px 28px #000a;color:#ede6d6}
-#um-tip[hidden]{display:none}
-#um-tip .ct-name{font-size:18px;letter-spacing:.06em;color:#fff;padding-bottom:4px;border-bottom:1px solid #ffffff2e;margin-bottom:6px}
-#um-tip .ct-desc,#um-tip .ct-note{color:#d2c7b2;margin-bottom:8px}
-#um-tip .ct-row{display:flex;justify-content:space-between;gap:12px;color:#a89b83}
-#um-tip .ct-row b{font-weight:normal;color:#f7f2e6;text-align:right}
 #units .um-f-cartel .fc-logo{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(255,255,255,.45))}
 #units .um-tile.um-f-aurora{filter:grayscale(1)}
 #units .um-tile.um-f-aurora>*:not(.um-soon){opacity:.6}
@@ -609,3 +603,17 @@ html.ready:has(#start) :is(#tools,#helpBtn){animation:st-fade .2s ease-out backw
 #units .um-c.um-sit .um-pic{aspect-ratio:3/2}
 #units .um-sit .um-foot{align-items:center;gap:6px;color:#ffd23f}#units .um-sit .um-foot svg{width:18px;height:18px}#units .um-sit .um-foot i{font-style:normal;color:#bfb29a;margin-left:4px}
 #units .um-sit .um-foot s{text-decoration:none;position:relative;display:inline-flex}#units .um-sit .um-foot s::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:currentColor;transform:rotate(-40deg)}
+/* wiki: the numbers of a unit slide over its picture, the picture blurs behind them (units-menu.js info) */
+#units .um-k,#units .um-k .um-pic,#units .um-k>*{transition:transform .2s ease,opacity .2s ease,filter .2s ease,box-shadow .2s ease,border-color .2s ease}
+#units .um-k>.um-info{position:absolute;inset:0 0 6px;z-index:2;padding:10px 12px 0;overflow:hidden auto;scrollbar-width:thin;font-size:14px;line-height:1.32;color:#ede6d6;text-shadow:0 1px 3px #000;opacity:0;transform:translateY(100%);pointer-events:none}
+#units .um-k.on>.um-info{opacity:1;transform:none;pointer-events:auto}
+#units .um-k.on .um-pic{transform:scale(1.1);filter:blur(7px) brightness(.42)}
+#units .um-k.on>:not(.um-pic,.um-info,.lv-sw){opacity:0;pointer-events:none}
+#units .um-k.on>.lv-sw{transform:translateY(var(--dn,0));z-index:3}
+#units .um-info .ct-name{font-size:1.25em;line-height:1.2;letter-spacing:.04em;padding:0;margin:0 0 1px;border:0}
+#units .um-info .um-kp{font-size:1.1em;padding-bottom:4px;margin-bottom:5px;border-bottom:1px solid #ffffff40}
+#units .um-info:has([data-i=chips]) .um-kp i{display:none}
+#units .um-info .ct-note{font-size:.93em;line-height:1.28;color:#e2d8c4;margin:0 0 5px}
+#units .um-info .ct-row{gap:8px;color:#cfc4ae}
+#units .um-info .ct-row b{color:#fff}
+@media (prefers-reduced-motion:reduce){#units .um-k,#units .um-k .um-pic,#units .um-k>*{transition:none}}
