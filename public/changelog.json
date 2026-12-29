@@ -2,6 +2,101 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 737,
+      "date": "2026-12-29",
+      "live": true,
+      "sum": {
+        "de": "Neu spielbar: Classic. Einheiten direkt kaufen und setzen, als Commander aufsteigen und die Stadt erobern.",
+        "en": "Now playable: Classic. Buy and place units directly, rise as a commander and take the city."
+      },
+      "items": [
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Neuer Modus Classic: Du kaufst Einheiten und Trupps direkt und setzt sie ein, statt Dauerbestellung.",
+          "en": "New mode Classic: you buy and deploy units and squads directly instead of standing orders."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Stell eine Warteschlange zusammen und spawne sie mit der Leertaste an deiner verschiebbaren Linie.",
+          "en": "Build a queue and spawn it with the space bar on your movable spawn line."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Deine Einheiten bleiben auf dem Feld, bis sie fallen. Es passen 100 Punkte aufs Feld, je nach Tier.",
+          "en": "Your units stay until they fall. The field holds 100 points, costing more per higher tier."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Commander: Du sammelst XP, jede Commander-Stufe bringt einen Punkt für eine Einheitenstufe.",
+          "en": "Commander: you collect XP, each commander level gives a point for a unit level."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Stufe II und III je Einheitentyp: mehr Leben, Schaden und Tempo, mit eigenen Modellen.",
+          "en": "Levels II and III per unit type: more health, damage and speed, with their own models."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Du startest mit Tier I und schaltest höhere Tiers jederzeit für Geld frei.",
+          "en": "You start with tier I and can open higher tiers for money at any time."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Ziel: 10.000 Punkte. Wer 90 Sekunden lang alle Häuser hält, gewinnt sofort durch K.O.",
+          "en": "Goal: 10,000 points. Hold all houses for 90 seconds and you win at once by K.O."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Stadtplatz, Krankenhaus, Basarhalle, Tankstellen und Funkmasten: erobern und Boni sichern.",
+          "en": "City square, hospital, bazaar, gas stations and radio masts: capture them for bonuses."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Neue Strategien: Haltebefehl, Erobern, Defensivposition, Defensivhaltung und Rückzug.",
+          "en": "New strategies: hold, capture, man a defensive position, defensive stance and retreat."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Sandsäcke und HESCO bauen Stellungen, die wie ein Schild Feuer von vorn abfangen.",
+          "en": "Sandbags and HESCO form positions that block fire from the front like a shield."
+        },
+        {
+          "k": "new",
+          "cat": "units",
+          "de": "Spawn-LKW (Krasny Vektor, Terra Magnum) und Haus-Spawnpunkt (La Familia) verkürzen den Weg.",
+          "en": "Spawn truck (Krasny Vektor, Terra Magnum) and house spawn point (La Familia) shorten the way."
+        },
+        {
+          "k": "new",
+          "cat": "fight",
+          "de": "Lagekarten passen zur Lage, das Spiel steht bei der Wahl still; wer zurückliegt, holt auf.",
+          "en": "Situation cards fit the state of play, the game pauses to choose; a catch-up card helps the underdog."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Festes Einheitenfenster mit 3D-Modell und Werten, Meldungen bei Angriffen auf wichtige Häuser.",
+          "en": "Fixed unit panel with 3D model and stats, alerts when your key houses are attacked."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Classic hat eigene Preise und Werte: Du startest mit 100.000 $.",
+          "en": "Classic has its own prices and stats: you start with 100,000 $."
+        }
+      ]
+    },
+    {
       "v": 736,
       "date": "2026-12-29",
       "live": true,
