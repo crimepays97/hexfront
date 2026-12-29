@@ -49,9 +49,12 @@ export function makeWorldKit(S) {
     phase: 0, count: 0, S,
     /** Where a point is drawn, or null (as given): the houses are drawn taller than they are built (stretch, onRoof below). */
     rise: null,
+    /** How high the ground lies under what is drawn now (kit units, land-relief.js): everything stands that much higher. */
+    land: 0,
     /** One triangle. ref: a point on the inner side (the face is turned away from it); without ref the corners are taken as given. cols: a colour per corner. */
     tri(a, b, c, col, ref, cols) {
       if (k.rise) { a = k.rise(a); b = k.rise(b); c = k.rise(c); ref = ref && k.rise(ref); }
+      if (k.land) { const up = (p) => p && [p[0], p[1], p[2] + k.land, p[3]]; a = up(a); b = up(b); c = up(c); ref = up(ref); }
       let ax = a[0] * S, ay = a[2] * S, az = a[1] * S, bx = b[0] * S, by = b[2] * S, bz = b[1] * S, cx = c[0] * S, cy = c[2] * S, cz = c[1] * S;
       let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -68,7 +71,7 @@ export function makeWorldKit(S) {
     tn(a, b, c, na, nb, nc, ca, cb, cc) {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; // kit axes; x, z, y in the world: the hand changes, so the turn is the other way round
       if ((uy * vz - uz * vy) * (na[0] + nb[0] + nc[0]) + (uz * vx - ux * vz) * (na[1] + nb[1] + nc[1]) + (ux * vy - uy * vx) * (na[2] + nb[2] + nc[2]) > 0) { let t = b; b = c; c = t; t = nb; nb = nc; nc = t; t = cb; cb = cc; cc = t; }
-      for (const [p, n, q] of [[a, na, ca], [b, nb, cb], [c, nc, cc]]) { P.push(p[0] * S, p[2] * S, p[1] * S); N.push(n[0], n[2], n[1]); C.push(q[0], q[1], q[2]); const e = p[3] >= 8 ? Math.floor(p[3] / 8) : 0; if (p[3] < -1e6) W.push(...roomWind(p[3])); /* a pane with a room behind it, rooms.js */ else W.push((p[3] || 0) - e * 8, k.phase + e * 100); /* e: the corner of a spray, leafage.js */ if (p[3]) windy = true; MT.push(CUR | VAR); LY.push(LAY); }
+      for (const [p, n, q] of [[a, na, ca], [b, nb, cb], [c, nc, cc]]) { P.push(p[0] * S, (p[2] + k.land) * S, p[1] * S); N.push(n[0], n[2], n[1]); C.push(q[0], q[1], q[2]); const e = p[3] >= 8 ? Math.floor(p[3] / 8) : 0; if (p[3] < -1e6) W.push(...roomWind(p[3])); /* a pane with a room behind it, rooms.js */ else W.push((p[3] || 0) - e * 8, k.phase + e * 100); /* e: the corner of a spray, leafage.js */ if (p[3]) windy = true; MT.push(CUR | VAR); LY.push(LAY); }
       k.count++;
     },
     quad(a, b, c, d, col, ref, cols) { k.tri(a, b, c, col, ref, cols && [cols[0], cols[1], cols[2]]); k.tri(a, c, d, col, ref, cols && [cols[0], cols[2], cols[3]]); },
@@ -155,10 +158,10 @@ export function scaled(k, ox, oy, s) {
 /** A kit that sorts what is drawn into strips of `width` kit units along x (by the first point of every shape), so the camera can skip the
  *  strips it does not see. done() gives one geometry per strip; all of them belong at the same place. */
 export function stripKit(S, width) {
-  const kits = new Map(); let phase = 0;
-  const at = (x) => { const i = Math.floor(x / width); let k = kits.get(i); if (!k) { k = makeWorldKit(S); kits.set(i, k); } k.phase = phase; return k; };
+  const kits = new Map(); let phase = 0, land = 0;
+  const at = (x) => { const i = Math.floor(x / width); let k = kits.get(i); if (!k) { k = makeWorldKit(S); kits.set(i, k); } k.phase = phase; k.land = land; return k; };
   return {
-    S, at, get phase() { return phase; }, set phase(v) { phase = v; },
+    S, at, get land() { return land; }, set land(v) { land = v; }, get phase() { return phase; }, set phase(v) { phase = v; },
     get count() { let n = 0; for (const k of kits.values()) n += k.count; return n; },
     /** How many triangles every strip holds now (strip number -> count); two readings tell which triangles a piece added. */
     counts() { const m = new Map(); for (const [i, k] of kits) m.set(i, k.count); return m; },

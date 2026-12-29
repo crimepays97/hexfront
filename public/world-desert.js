@@ -126,10 +126,10 @@ function dune(k, x, y, z, L, Wd, H, ang, r) { // a crescent dune (barchan): a lo
 const TRANSITION = !(typeof location !== 'undefined' && /[?&]edge=0/.test(location.search)); // sand drifts and rubble along the fence; ?edge=0 switches them off
 const DUNES = false; // true = the crescent dunes outside the fence
 const DRIFTS = false; // true = the sand drifts (dune waves) all round the field
-export function buildOutskirts(k, py) {
+export function buildOutskirts(k, py, hill) {
   const S = k.Q * 0.01, U = 1 / S, HX = k.HX * U, HZ = k.HZ * U, group = new THREE.Group(), r = rng(9001), R = (a, b) => a + r() * (b - a);
   const kitN = stripKit(S, 30 * U), kitF = stripKit(S, 30 * U), WM = PL.windMaterial(); // near the fence things throw shadows; further out they do not (the shadow map ends there, and it saves a third of its triangles)
-  const K2 = (x, y) => (out(x, y) < 9 * U ? kitN : kitF);
+  const K2 = (x, y) => { const kk = out(x, y) < 9 * U ? kitN : kitF; kk.land = hill(x * S, y * S) * U - 1.5; return kk; }; // what is drawn next stands on the hill at this place (land-relief.js)
   const out = (x, y) => Math.max(Math.abs(x) - HX, Math.abs(y) - HZ); // distance to the island (kit units); > 0 is outside
   const ring = (d0, d1) => { for (let i = 0; i < 60; i++) { const x = R(-1, 1) * (HX + d1), y = R(-1, 1) * (HZ + d1), d = out(x, y); if (d >= d0 && d <= d1) return [x, y]; } return [HX + d1, 0]; };
   for (let i = 0; i < 34; i++) { // dunes: small ones near the fence, big ones further out (off since 16.12.: Ben found them ugly; the random stream below stays the same)
@@ -166,6 +166,10 @@ export function buildOutskirts(k, py) {
   }
   for (let i = 0; i < 9; i++) { const [x, y] = ring(7 * U, 55 * U), s = rng((r() * 4294967296) >>> 0); PL.grove(K2(x, y), x, y, s, 1.25); PL.grassPatch(K2(x, y), x, y, 150, 14, s); PL.rocks(K2(x, y), x + 90, y + 40, 5, false, s); } // palm groups at damp spots
   for (let i = 0; i < 14; i++) { const [x, y] = ring(4 * U, 50 * U), s = rng((r() * 4294967296) >>> 0); r() < 0.6 ? PL.tree(K2(x, y), x, y, s, 1.2 + r() * 0.6) : PL.palmTree(K2(x, y), x, y, s, { kind: r() < 0.5 ? 'dead' : 'old' }); }
+  for (const [px, pz, rad, , , , big] of hill.peaks) for (let i = 0; i < (big ? 40 : 14); i++) { // boulders and dry shrubs on the slopes
+    const a = r() * 6.283, q = Math.sqrt(r()) * rad, x = (px + Math.cos(a) * q) * U, y = (pz + Math.sin(a) * q) * U, s = rng((r() * 4294967296) >>> 0), st = hill.slope(x * S, y * S); if (out(x, y) < 8 * U || hill(x * S, y * S) < 0.5) continue;
+    if (st > 0.6 || i % 4 === 0) PL.rocks(K2(x, y), x, y, 4 + Math.floor(r() * 5), R(20, 55), s); else PL.dryShrub(K2(x, y), x, y, s, 1.2 + r());
+  }
   for (const [kk, cast] of [[kitN, true], [kitF, false]]) for (const geo of kk.done()) { const m = new THREE.Mesh(geo, WM); m.castShadow = cast; m.receiveShadow = true; m.position.y = py; group.add(m); }
   return { group, U, HX, HZ, WM, dispose() { WM.dispose(); } };
 }

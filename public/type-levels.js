@@ -73,7 +73,7 @@ export function toLevel(b, u, fresh) {
   (b.stat[u.id] ??= { dmg: 0, kills: 0 }).lv = lv; // damage() in sim.js looks here
   return true;
 }
-/** Ten times a second: the fallen are counted once, a new commander level is announced, the units in the field follow the level of their type, and who has enough kills gets his name. */
+/** Ten times a second: the fallen are counted once, a new commander level is announced, and the units in the field follow the level of their type. (No names for kills any more: Bene, 29.12.2026.) */
 export function typeStep(b, ev) {
   let by = null;
   for (const u of b.units) {
@@ -89,7 +89,6 @@ export function typeStep(b, ev) {
     }
     if (u.dead || u.home || u.born === undefined || !hasLevels(u.card)) continue;
     if (toLevel(b, u)) ev.push({ k: "lvl", u, team: u.team, lv: u.xl, x: u.x, y: u.y });
-    if (!u.nm && (b.stat[u.id]?.kills ?? 0) >= XP.name) { u.nm = 1; ev.push({ k: "named", u, team: u.team, x: u.x, y: u.y }); }
   }
   for (const p of [0, 1]) { const lv = commander(b, p).lv; if (lv > b.clv[p]) { b.clv[p] = lv; ev.push({ k: "cmd", team: p, lv }); } }
 }

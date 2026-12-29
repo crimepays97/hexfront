@@ -13,7 +13,7 @@ const TRACKS = [
 /** The start title (Bene 26.12.2026, V692): it opens the menu when the page is entered or reloaded, plays once and hands on to the playlist. Back from a match the menu starts the playlist from its top. */
 export const MENU_TRACK = 'Krasny 01';
 export const END_TRACK = 'Frenemies';
-export const OUTRO = { from: 52.36, to: 69.9, hold: 8 }; // hold: seconds the title of the closing scene stands; the track is started so that it ends with it (Bene 17.12.2026)
+export const OUTRO = { from: 52.36, to: 71, hold: 5 }; // hold: seconds the title of the closing scene stands; the track is started so that it ends with it (Bene 17.12.2026), as loud under the title as before it (Bene 29.12.2026); the last chord comes at 69.9 and has died away at 71
 const FADE = 0.8; // seconds of cross fade when the end of a match takes the radio over
 const ARTIST = 'CRIMEPAYS97';
 const MASTER = 0.49; // the master peaks near 0 dB; this keeps the loudness of the old track

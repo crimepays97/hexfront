@@ -71,9 +71,9 @@ describe("commander level and levels of unit types in the new Classic", () => {
     const b = make(); lift(b, 2); const p = rtPreview(b, 0, [{ type: "lvup", key: "ak" }]);
     expect([typeInfo(p, 0, "ak").lv, typeInfo(b, 0, "ak").lv, b.money[0]]).toEqual([2, 1, 1e8]);
   });
-  it("only a unit with five own kills gets a name, once", () => {
+  it("no unit gets a name for its kills (Bene, 29.12.2026)", () => {
     const b = make(), [u] = buy(b, 0, { ak: 1 });
-    b.stat[u.id] = { dmg: 0, kills: 4 }; expect(step(b)).toEqual([]); b.stat[u.id].kills = 5; expect(step(b).map((e) => e.k)).toEqual(["named"]); expect(step(b)).toEqual([]); expect([u.nm, u.xl]).toEqual([1, undefined]);
+    b.stat[u.id] = { dmg: 0, kills: 9 }; expect(step(b)).toEqual([]); expect([u.nm, u.vet, u.xl]).toEqual([undefined, undefined, undefined]);
   });
   it("checks the shape of the order", () => {
     for (const key of ["bos", "med", "mg", "nope", undefined, "__proto__"]) expect(rtValid({ type: "lvup", key }), String(key)).toBe(false);

@@ -16,7 +16,7 @@ import { tidySoon } from './tidy.js';
 const SIZE = 1024, NSIZE = 512, DIR = '/textures/hq/', KIT = 1 / (1.15 * 0.01); // world units -> kit units (Q * WS, models3d.js)
 const U = { tHqC: { value: null }, tHqN: { value: null }, uHqK: { value: KIT } };
 const mats = new Set(), copies = new Map();
-/** An extension of the shader (hq-fx/facade-depth.js): mod(shader, attr) edits the shader of every surface material; key goes into the program key; refresh() recompiles. Null mod = nothing changes. */
+/** An extension of the shader (relief.js): mod(shader, attr) edits the shader of every surface material; key goes into the program key; refresh() recompiles. Null mod = nothing changes. */
 export const hqExt = { mod: null, key: '', refresh() { for (const m of mats) if (m.userData.hqOn) m.needsUpdate = true; } };
 let on = false, want = false, loading = null, anis = 8;
 
@@ -166,8 +166,8 @@ async function pixels(url, SIZE) {
   const cv = new OffscreenCanvas(SIZE, SIZE), g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, SIZE, SIZE); bmp.close();
   return g.getImageData(0, 0, SIZE, SIZE).data;
 }
-/** The bumps of one picture (512 x 512, RGBA), read from its file: the stack itself is only on the graphics card (hq-fx/facade-depth.js). */
-export const hqBumps = (i) => pixels(DIR + TEX[i] + '_n.jpg', NSIZE);
+/** The bumps of one picture (512 x 512, RGBA), read from its file: the stack itself is only on the graphics card (relief.js). */
+export const hqBumpUrl = (i) => DIR + TEX[i] + '_n.jpg', hqBumps = (i) => pixels(hqBumpUrl(i), NSIZE);
 async function load() {
   const n = TEX.length, px = SIZE * SIZE * 4, npx = NSIZE * NSIZE * 4, C = new Uint8Array(n * px), N = new Uint8Array(n * npx); // colour detail at full size, bumps and roughness at half: 42 pictures stay under 300 MB
   let next = 0; // four at a time: all 42 at once held about 400 MB of unpacked pictures beside the two stacks

@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { trimFar, lookFrom } from './far-cost.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createSimView } from './sim-view.js';
+import { createFlatView, FLAT_LOOK } from './flat-view.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -39,7 +40,7 @@ import { LOOK2050, mkbg2050, paintGround2050, paintTown2050, paintMap2050, build
 import { createMapScene } from './map-view3d.js';
 import { createPostLook } from './outpost-look.js';
 import { recruitLook } from './recruit-house.js';
-import { MAP, roofLift, wallTop, unitGrow } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
+import { isFlat, MAP, roofLift, wallTop, unitGrow } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
 import { TERRA_LOOK, mkbgTerra, paintGroundTerra, paintTownTerra, buildTerra } from './world-terra.js';
 import { createStrikeFx } from './strike-fx.js';
 import { createCrateFx } from './crate-fx.js';
@@ -57,6 +58,7 @@ import { tyreTracks } from './tyre-tracks.js';
 import { footTracks } from './foot-tracks.js';
 import { cloudShade } from './cloud-shade.js';
 import { hqGround } from './hq-ground.js';
+import { reliefTick, reliefOff } from './relief.js';
 import { createShotFx } from './shot-fx.js';
 import { createTunnelView } from './tunnel-view.js';
 import { buildWorkerShow, createYardCrew } from './yard-crew.js';
@@ -168,6 +170,14 @@ const rgb = (s) => new THREE.Color('rgb(' + s + ')');
 const FLAT = new THREE.CircleGeometry(1, 40);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 
+/** Harder shadow edges (Bene 29.12.2026): the soft filter of three.js spreads an edge over three texels of the map; light.shadow.radius, which that filter does not use, now says how much of it is left (1: all). Before the first shader is built. */
+function hardShadows() {
+  const C = THREE.ShaderChunk, src = C.shadowmap_pars_fragment, end = ') * ( 1.0 / 9.0 );'; if (src.includes('hardShadows')) return;
+  const from = src.indexOf('SHADOWMAP_TYPE_PCF_SOFT'), at = src.indexOf(end, from), to = src.indexOf('SHADOWMAP_TYPE_VSM', from); // the second place with this line belongs to the point lights
+  if (from < 0 || at < 0 || at > to) return console.warn('hardShadows: another three.js'); // soft edges as before
+  C.shadowmap_pars_fragment = src.slice(0, at + end.length) + ' if ( shadowRadius < 1.0 ) shadow = clamp( ( shadow - 0.5 ) / shadowRadius + 0.5, 0.0, 1.0 ); // hardShadows\n' + src.slice(at + end.length);
+}
+
 export function createRenderer(cv) {
   sizeField(); // the width may have been set since this file was loaded (two against two)
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
@@ -176,7 +186,7 @@ export function createRenderer(cv) {
   cv.addEventListener('webglcontextrestored', () => location.reload());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap; hardShadows();
   renderer.setClearColor(0x1c150c); // warm dark like the page behind it: no blue flash before the first picture
   let shadowTick = 0;
   const scene = new THREE.Scene(); quickMatrices(scene); // hidden and unmoved parts cost no matrix work
@@ -200,14 +210,23 @@ export function createRenderer(cv) {
   // High-quality mode (Ben 18.12.2026: shadows sharper and longer): the sun stands lower (HQ_SUN of its height, a little brighter, so the ground
   // keeps its light) and the shadow map no longer covers the whole field but what the camera looks at: the same 4096 texels on a quarter of the
   // width when zoomed in. The box grows in steps of root two and its middle moves in whole texels, so the shadow edges do not crawl when the
-  // camera pans. Outside the mode nothing changes: the box is the whole field, the sun stands where setDesign put it.
+  // camera pans. The normal mode does the same since V730 (Bene 29.12.2026), at the height setDesign gave the sun: there the box is what the picture
+  // really shows of the ground (seen()), down to an eighth of the field, and the edges are harder (SH_EDGE, hardShadows). A closing scene keeps the whole field.
+  const SH_EDGE = 0.45, SH_MIN = 0.125; // softness of a shadow edge (1: three.js as it comes), smallest box as a share of the whole field
+  /** How far from the middle of the picture the ground is seen (its far corners), for a camera dist away; endless when the horizon is in the picture. */
+  const seen = (centre, dist) => {
+    const el = Math.asin(Math.min(1, Math.max(0, (camera.position.y - centre.y) / dist))), half = camera.fov * Math.PI / 360, a = el - half; if (!(a > 0.02)) return Infinity;
+    const h = dist * Math.sin(el), far = h / Math.tan(a) - dist * Math.cos(el), side = h / Math.sin(a) * Math.cos(half) * Math.tan(half) * camera.aspect;
+    return Math.hypot(far, side) * 1.12;
+  };
   const HQ_SUN = 0.72, HQ_SUN_GAIN = 1.15, sunBase = sun.position.clone(), _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sc = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
   let sunInt = sun.intensity, shE = ext;
   const finKit = { sunK: 1 }; // sunK: how much of the sun of the field a closing scene leaves on (this function sets the intensity in every frame, after the scene)
   function shadowFit(centre, dist, fix = 0) { // fix: this half width whatever the mode (the empty room of unit-stage.js)
-    const hq = HQ.on; _sd.copy(sunBase); if (hq && !dayOn) _sd.y *= HQ_SUN; const len = sunBase.length(); _sd.normalize(); let e = ext; _sc.set(0, 0, 0);
-    if ((hq || fix) && centre) {
-      e = Math.min(ext, Math.max(ext * 0.22, dist * 1.5)); e = fix || Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
+    const hq = HQ.on && !isFlat(); _sd.copy(sunBase); if (hq && !dayOn) _sd.y *= HQ_SUN; const len = sunBase.length(); _sd.normalize(); let e = ext; _sc.set(0, 0, 0);
+    sun.shadow.radius = hq || finT !== null ? 1 : SH_EDGE;
+    if ((hq || fix || finT === null) && centre) {
+      e = Math.min(ext, hq ? Math.max(ext * 0.22, dist * 1.5) : Math.max(ext * SH_MIN, dist ? seen(centre, dist) : ext * 0.5)); e = fix || Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
       if (e < ext) { _sr.crossVectors(_up, _sd).normalize(); _su.crossVectors(_sd, _sr); const tx = (2 * e) / 4096; _sc.addScaledVector(_sr, Math.round(centre.dot(_sr) / tx) * tx).addScaledVector(_su, Math.round(centre.dot(_su) / tx) * tx); }
     }
     sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq && !dayOn ? HQ_SUN_GAIN : 1) * (1 - 0.72 * glare) * finKit.sunK; sun.shadow.autoUpdate = finKit.sunK > 0; // switched off: its big shadow map is not drawn either
@@ -241,13 +260,14 @@ export function createRenderer(cv) {
   function setSeat(me) {
     seat = me; homeYaw = me ? Math.PI : 0; // the standard view looks from the own side
     rebuildBases();
-    repaint();
+    repaint(); sideMarks?.();
   }
+  let sideMarks = null; // tells the style Flat White whose workers are whose (below, once they exist)
   const KD = { outline, loft, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
   let mapG = null; // the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
   let desert = null, envId = null, cityKey = null; // desert: the surroundings that stand now (of the theme envId); cityKey: the houses whose ground is painted into the texture
   // the themes (map-theme.js): their light, their ground and what stands round the field. The names of the desert stay where the code means "the surroundings".
-  const LOOKS = { desert: { ...DESERT, fogOfWar: 0xe0d6c2, track: 0xcdb58c, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra }, y2050: { ...LOOK2050, mk: mkbg2050, paint: paintGround2050, town: paintTown2050, map: paintMap2050, build: build2050Land } };
+  const LOOKS = { desert: { ...DESERT, fogOfWar: 0xe0d6c2, track: 0xcdb58c, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra }, y2050: { ...LOOK2050, mk: mkbg2050, paint: paintGround2050, town: paintTown2050, map: paintMap2050, build: build2050Land }, flat: { ...DESERT, ...FLAT_LOOK, mk: mkbgDesert, paint: paintGroundDesert, town: paintTown, build: buildDesert } };
   const look = () => LOOKS[MAP.id] || LOOKS.desert, bgs = {};
   function repaint() { // the ground in the look that is on now
     const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey && !cityKey.$map) L.town(gctx, cityKey, KD); else if (mapG) L.map?.(gctx, mapG.city, KD);
@@ -259,17 +279,19 @@ export function createRenderer(cv) {
     for (const root of [desert.field, desert.env]) { ZG.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.map?.dispose(); /* the materials themselves are not disposed: their shaders may still be in the making (compileAsync), and both themes share them anyway */ if (o.isInstancedMesh) o.dispose(); }); }
     desert = null;
   }
+  let wasFlat = false, qLast = null;
   function applySkin() { // the look of the theme: what is shown, the light, the haze, the ground
     const L = look();
     if (envId !== MAP.id) dropSurroundings();
-    if (!desert) { desert = L.build(KD); envId = MAP.id; simEdge(desert.env, { hx: HX, hz: HZ, scale: K, haze: L.fog, theme: MAP.id }); ZG.add(desert.field, desert.env); }
+    if (!desert) { desert = L.build(KD); envId = MAP.id; simEdge(desert.env, { hx: HX, hz: HZ, scale: K, haze: L.fog, theme: MAP.id }); desert.field.userData.scenic = desert.env.userData.scenic = true; ZG.add(desert.field, desert.env); }
     DETAIL.on.value = 1;
     desert.field.visible = desert.env.visible = true;
     scene.fog = desertFog; scene.background = skyTex;
     desertFog.color.set(L.fog); TRK_SAND.set(L.track);
-    hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = 1.25;
-    sun.color.set(L.sun); sun.intensity = 3.1; sun.position.set(-13, 11, -6); sunBase.copy(sun.position); sunInt = sun.intensity;
-    bloom.strength = 0.1;
+    hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = L.hemi ?? 1.25;
+    sun.color.set(L.sun); sun.intensity = L.sunInt ?? 3.1; sun.position.set(-13, 11, -6); sunBase.copy(sun.position); sunInt = sun.intensity;
+    bloom.strength = isFlat() ? 0 : 0.1; // white would glow
+    if (wasFlat !== isFlat()) { wasFlat = isFlat(); if (qLast) R.setQuality(qLast); } // no pictures and none of their effects in Flat White
     fogU.uCol.value.set(L.fogOfWar); // the fog takes the colour of the air: dusty in the desert, clear over the meadows
     rebuildBases(); // the barracks looks different in the desert
     repaint();
@@ -284,12 +306,12 @@ export function createRenderer(cv) {
   function daylight(hour) {
     if (hour === null) {
       if (!dayOn) return; dayOn = false; setSky(null); desertFog.color.set(look().fog);
-      hemi.color.set(look().sky); hemi.groundColor.set(look().ground); hemi.intensity = 1.25; sun.color.set(look().sun); sunInt = 3.1; sunBase.set(-13, 11, -6); return;
+      hemi.color.set(look().sky); hemi.groundColor.set(look().ground); hemi.intensity = look().hemi ?? 1.25; sun.color.set(look().sun); sunInt = look().sunInt ?? 3.1; sunBase.set(-13, 11, -6); return;
     }
     dayOn = true; const l = lightAt(hour); setSky(l); hazeOf(look().fog, l, desertFog.color);
     hemi.color.copy(l.sky); hemi.groundColor.copy(l.ground); hemi.intensity = l.amb; sun.color.copy(l.sun); look().light?.(hemi, sun); sunInt = l.int; sunBase.copy(dayDir.fromArray(l.dir)).multiplyScalar(HX * K * 1.03 * Math.abs(l.dir[0]) + HZ * K * 1.03 * Math.abs(l.dir[2]) + 2.5); // just far enough for the field: the rocks outside throw no shadow over it when the sun is low
   }
-  const fin = createFinales(Object.assign(finKit, { simMats: () => simView.mats, scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert })); let finT = null; // the closing scene (finale-scenes.js)
+  const fin = createFinales(Object.assign(finKit, { simMats: () => simView.mats, renderer, scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert })); let finT = null; // the closing scene (finale-scenes.js)
   const baseSections = new Map(); // the sections of the bases as they were built: only the one that changes is built again
   function rebuildBases() {
     const old = basesG;
@@ -596,7 +618,7 @@ export function createRenderer(cv) {
 
   // tank tracks: two dark strips per step that fade into the sand within about 25 s (one instanced mesh)
   const TRK = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 700);
-  TRK.frustumCulled = false; TRK.count = 0; TRK.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(700 * 3), 3); ZG.add(TRK);
+  TRK.userData.scenic = true; TRK.frustumCulled = false; TRK.count = 0; TRK.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(700 * 3), 3); ZG.add(TRK);
   const _tm = new THREE.Matrix4(), _tq = new THREE.Quaternion(), _ts = new THREE.Vector3(), _tc = new THREE.Color(), TRK_DARK = new THREE.Color(0x2a1f14), TRK_SAND = new THREE.Color(0xcdb58c), _ax = new THREE.Vector3(0, 1, 0);
   function syncTracks(TR, now) {
     let n = 0;
@@ -656,8 +678,8 @@ export function createRenderer(cv) {
     for (const [o, g] of decals) if (!live.has(o) && !o.cp) { dyn.remove(g); freeOwned(g); decals.delete(o); } // freeOwned: the merged geometry of a baked wreck (wreck-bake.js)
     for (const c of CR) if (!decals.has(c)) { // a scar stays: scorched ring, the crater itself and scattered bits (a burnt vehicle leaves only the scorch)
       const g = new THREE.Group(), h = Math.abs(Math.sin(c.x * 12.9898 + c.y * 78.233)) * 43758.5453; if (c.soot) g.add(flatDisc(mSoot, c.x, c.y, c.r * 1.3, 0.1)); else g.add(craterDecal(c, h)); // a burnt vehicle leaves only the scorch
-      dyn.add(g); decals.set(c, g); }
-    for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
+      g.userData.scenic = true; dyn.add(g); decals.set(c, g); }
+    for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.userData.scenic = true; g.userData.team = 2; g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
       let live = null; // a vehicle that has just died keeps its parts and plays its own destruction (death-fx.js); afterwards it is merged like any wreck
       if (HAS_WRECK[w.kind]) { const moves = !PERF.on && deaths.wants(w, tick), raw = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100, MANNED.has(w.kind) ? (w.lv > 1 ? 'L' + w.lv : '') + '@' + (w.fac || '') : '', moves), body = moves ? raw : bakeWreck(raw, !!AIR[w.kind]); body.scale.setScalar(usc(w.kind)); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); if (moves) live = body; }
       dyn.add(g); if (live) deaths.add(w, live); decals.set(w, g); if (w.nuke) flying.set(w, g); }
@@ -721,7 +743,7 @@ export function createRenderer(cv) {
         const pool2 = new THREE.Mesh(pool.geometry, mBlood2); pool2.rotation.x = -Math.PI / 2; pool2.scale.setScalar(0.55); pool2.position.copy(pool.position); pool2.position.y += 0.002;
         g.add(pool, pool2);
         g.position.copy(f2w(c.x, c.y, 0));
-        dyn.add(g);
+        g.userData.scenic = true; g.userData.team = 2; dyn.add(g);
         e = { g, pivot, pool, pool2, man: body };
         corpses.set(c, e);
       }
@@ -1306,13 +1328,13 @@ export function createRenderer(cv) {
   // low end GPUs: a smaller picture (without multisampling) and no shadows
   let resScale = 1;
   const R = {
-    setQuality({ scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on }) { // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
+    setQuality(q) { qLast = q; let { scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on } = q; const flat = isFlat(); if (flat) tex = false; // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
       tilt.enabled = dof; // depth of field (options, Bene 26.12.2026): the soft top and bottom edge; hq-fx/dof.js follows this switch
       const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale; flamesSetHq(hq);
       if (tex !== hqWanted()) { if (!tex) hqBases(basesG, false); hqSet(tex, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
-      hqFxSet(hq); // hq-fx: every effect of the high-quality mode goes on or off with it
-      const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq; if (!hq) for (const t of [ao.normalRenderTarget, ao.gtaoRenderTarget, ao.pdRenderTarget, ao.gtaoNoiseTexture, ao.pdNoiseTexture]) t && t.dispose(); // the corner-shadow pass makes its targets and noise images on its first picture and keeps them: freed here, made again by the next picture of the mode (found 18.12.2026: 6 textures stayed after the mode went off)
+      hqFxSet(hq && !flat); // hq-fx: every effect of the high-quality mode goes on or off with it
+      const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq || (flat && !PERF.on); /* white bodies live from their shade */ if (!ao.enabled) for (const t of [ao.normalRenderTarget, ao.gtaoRenderTarget, ao.pdRenderTarget, ao.gtaoNoiseTexture, ao.pdNoiseTexture]) t && t.dispose(); // the corner-shadow pass makes its targets and noise images on its first picture and keeps them: freed here, made again by the next picture of the mode (found 18.12.2026: 6 textures stayed after the mode went off)
       for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
       if (hqChanged || hq) { const an = hq ? renderer.capabilities.getMaxAnisotropy() : 0; scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) { const t = m?.[k]; if (t && t.anisotropy !== (hq ? an : Math.min(t.anisotropy, 8))) { t.anisotropy = hq ? an : 8; t.needsUpdate = true; } } }); }
       R.resize();
@@ -1381,7 +1403,7 @@ export function createRenderer(cv) {
       shake = st.shk; boom = st.boom || 0;
       place();
       followStep(st.dt || 0);
-      if (simReveal < 1) composer.render();
+      if (simReveal < 1) drawScene();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the in-between frame draws the model view too: without it the normal scene covered the uncovered part every second frame (flicker during the wipe to the analysis and the closing scene)
     },
     /** The empty room: { u, view, run } shows this unit alone, { all: true, view, run, fresh } every unit (the duel simulator), null brings the field back. run: another number = another scene; fresh: the camera jumps there. */
@@ -1395,7 +1417,7 @@ export function createRenderer(cv) {
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       glareOff(); SKYU.uGlare.value = 0; if (roomSt || finT !== null) glare = 0;
-      if (!roomSt && finT === null) daylight(window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
+      if (!roomSt && finT === null) daylight(isFlat() ? null : window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       GATE_CARS.length = 0; for (const u of L || []) if (u.t === 'bsv' && u.est !== undefined) GATE_CARS.push(f2w(u.x, u.y, 0)); // the boss's gate opens for his car on the country road
@@ -1501,7 +1523,7 @@ export function createRenderer(cv) {
         }
       }
       farBatch.run(farList); farBatch.runSoldiers(solList);
-      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq();
+      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq(); if (!HQ.on) { if (skin() === 'desert') reliefTick(sun, false); else reliefOff(); } /* the high-quality mode: hq-fx/facade-depth.js */
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); forgetPlane(u.id); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }
       // placement preview
@@ -1612,7 +1634,7 @@ export function createRenderer(cv) {
         if (!shaderGate.queue.length) { shaderGate.queue = null; try { renderer.compileAsync(scene, camera).then(() => { shaderGate.done = true; }, () => { shaderGate.done = true; }); } catch { shaderGate.done = true; } }
         renderer.setRenderTarget(prevRT);
       }
-      if (simReveal < 1 && (!shaderGate.t0 || shaderGate.done || performance.now() - shaderGate.t0 > 3000)) composer.render();
+      if (simReveal < 1 && (!shaderGate.t0 || shaderGate.done || performance.now() - shaderGate.t0 > 3000)) drawScene();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
       else if (simWait >= 0 && unitMap.size && ++simWait > 1500) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
     },
@@ -1642,6 +1664,14 @@ export function createRenderer(cv) {
   /** The scene cut into pieces of a few objects (a piece is compiled in well under a frame): big groups are split up to two levels deep. */
   const shaderChunks = (o, d) => (d < 2 && o.children.length > 6 ? o.children.flatMap((c) => shaderChunks(c, d + 1)) : [o]).filter((c) => c.visible);
   const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ?? mapG?.scene.town)?.owned() ?? [] });
+
+  const flatView = createFlatView({ scene, camera, parent: ZG, f2w });
+  sideMarks = () => { crews.forEach((g, i) => { g.userData.team = i === (seat & 1) ? 0 : 1; }); yardCrew?.teams.forEach((T, i) => { T.g.userData.team = (i & 1) === (seat & 1) ? 0 : 1; }); flatView.reset(); }; sideMarks();
+  /** One picture through the composer; in the style Flat White the scene wears white for it (not in the show room and the closing scenes). */
+  function drawScene() {
+    if (!isFlat() || roomSt || finT !== null) { composer.render(); return; }
+    flatView.wear(); try { composer.render(); } finally { flatView.strip(); }
+  }
 
   // post: bloom only on really bright things (rim, projector, sparks)
   const AO = { radius: 0.08, strength: 0.85, size: 0.5, clear: 0.92 }; // world units (a house is about 0.3 high), how dark, share of the picture's size, what counts as unshaded

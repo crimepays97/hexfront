@@ -675,7 +675,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     const lgA = wave ? new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, parts.length)), 1) : null; // which design a cloth shows (0 none, 1 / 2 team 0 / 1)
     if (lgA) geo.setAttribute('aLogo', lgA);
     const m = new THREE.InstancedMesh(geo, mt, Math.max(1, parts.length));
-    m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
+    m.userData.flag = !!(wave || weave); m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
     return () => {
       let n = 0;
       for (const [rec, o] of parts) if (rec.g.visible && o.visible && o.parent.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); if (lgA) lgA.setX(n, o.userData.logo || 0); n++; }
@@ -685,19 +685,20 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   const clothGeo = new THREE.PlaneGeometry(1, 1, 16, 6); clothGeo.translate(0.5, 0, 0); // fine enough for the folds
   const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide, true), drawStripes = batch(UNITBOX, stripeParts, THREE.FrontSide, false, true);
   // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
-  const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
-  const RING_STEPS = 6; // the 3 s of taking a house: a tick every half second
+  const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
+  const RING_STEPS = 60; // redrawn at most this often while a house is taken: the line runs smoothly
+  /** A thin line in the colour of the side on a faint track of the same colour, no disc behind it (Bene 29.12.2026: slim and modern, the thick grey circle is gone; do not bring it back). */
   const drawRing = (r, p, col) => {
-    const g = r.cv.getContext('2d'); g.clearRect(0, 0, 64, 64);
-    g.beginPath(); g.arc(32, 32, 24, 0, 6.2832); g.lineWidth = 11; g.strokeStyle = 'rgba(10,12,14,0.62)'; g.stroke();
-    const N = RING_STEPS, a = 6.2832 / N, gap = 0.16; // it ticks up in steps: one segment lights per step
-    for (let i = 0; i < Math.round(p * N); i++) { g.beginPath(); g.arc(32, 32, 24, -1.5708 + a * i + gap / 2, -1.5708 + a * (i + 1) - gap / 2); g.lineWidth = 8; g.lineCap = 'butt'; g.strokeStyle = col; g.stroke(); }
+    const g = r.cv.getContext('2d'), arc = (to, w, a) => { g.globalAlpha = a; g.lineWidth = w; g.beginPath(); g.arc(64, 64, 48, -1.5708, -1.5708 + 6.2832 * to); g.stroke(); };
+    g.clearRect(0, 0, 128, 128); g.strokeStyle = col; g.lineCap = 'round';
+    arc(1, 6, 0.35);
+    g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 5; arc(Math.max(0.01, p), 12, 1); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.globalAlpha = 1;
     r.t.needsUpdate = true;
   };
   const ringFor = (k, parent) => {
     let r = ringOf.get(k); if (r) return r;
     const { cv, t } = ringTex(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }));
-    sp.scale.setScalar(0.8); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
+    sp.scale.setScalar(0.72); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
     r = { sp, cv, t, last: -1, col: '' }; ringOf.set(k, r); return r;
   };
   // the Cartel boss has moved into this house (Bene 18.12.2026): a gold crown on a dark disc over the roof, only for the side it belongs to (the enemy must not see it)

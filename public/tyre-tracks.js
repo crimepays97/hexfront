@@ -10,7 +10,7 @@ export function tyreTracks(parent) {
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0x3a2b18, transparent: true, opacity: 0.34, depthWrite: false }), MAX);
   mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 1;
-  parent.add(mesh);
+  mesh.userData.scenic = true; parent.add(mesh);
   const marks = [], o = new THREE.Object3D();
   return {
     clear() { marks.length = 0; },

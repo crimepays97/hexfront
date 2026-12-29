@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { ASSETS } from '../public/map-assets.js';
-import { MAP, SCENERY, setScenery, setMap, wallTop, roofLift, unitGrow, is2050 } from '../public/map-theme.js';
+import { MAP, SCENERY, setScenery, setMap, wallTop, roofLift, unitGrow, is2050, isFlat } from '../public/map-theme.js';
 
 // The scenery style "2050" (Bene, 28.12.2026): houses, scenery, ground and sizes look different, nothing of the rules does.
 const src = (f: string) => readFileSync(`public/${f}`, 'utf8').replace(/\r/g, '');
@@ -20,7 +20,7 @@ describe('scenery style 2050', () => {
     expect(SCENERY.id).toBe('standard');
   });
 
-  it.each(['standard', '2050'])('%s gives a man a believable size next to a house, and leaves what lies on the grid alone', (style) => {
+  it.each(['standard', '2050', 'flat'])('%s gives a man a believable size next to a house, and leaves what lies on the grid alone', (style) => {
     setScenery(style);
     const man = 53 * unitGrow('sol'), storey = (wallTop({ fl: 2 }) - wallTop({ fl: 1 })); // 53 kit units: the drawn height of a soldier
     expect(storey / man).toBeGreaterThan(1.55); // 1.83 m in a storey of about 3 m
@@ -35,6 +35,20 @@ describe('scenery style 2050', () => {
     for (const f of readdirSync('public/maps')) for (const map of Object.values(await import(`../public/maps/${f}`)) as any[]) for (const i of map?.items ?? []) if (ASSETS[i.a] && ASSETS[i.a].col !== 'house') used.add(i.a);
     expect(used.size).toBeGreaterThan(30);
     expect([...used].filter((id) => !rows.has(id))).toEqual([]);
+  });
+
+  it('Flat White has the sizes of the standard style, and the flags of the players keep their colours', () => {
+    const sizes = () => [wallTop({ fl: 1 }), wallTop({ fl: 3 }), unitGrow('sol'), unitGrow('kol')], std = sizes();
+    setScenery('flat');
+    expect([isFlat(), is2050()]).toEqual([true, false]);
+    expect(sizes()).toEqual(std);
+    setMap('desert');
+    expect(isFlat()).toBe(true);
+    expect(src('flat-view.js')).toMatch(/d\.flag \|\|/);
+    expect(src('models3d.js')).toMatch(/mesh\.userData\.flag = true/);
+    expect(src('city3d.js')).toMatch(/m\.userData\.flag = /);
+    setScenery('standard');
+    expect(isFlat()).toBe(false);
   });
 
   it('is unknown to the rules, and is never sent', () => {

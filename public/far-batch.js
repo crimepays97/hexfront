@@ -44,7 +44,7 @@ export function createFarBatch(scene) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = s.cast; mesh.receiveShadow = s.recv; mesh.renderOrder = s.ro;
       mesh.count = 0; mesh.matrixAutoUpdate = false; mesh.visible = false;
       root.add(mesh);
-      parts.push({ mesh, cap: 16, w: 0 });
+      mesh.userData.team = g.userData.team; parts.push({ mesh, cap: 16, w: 0 });
     }
     return parts;
   }
@@ -52,7 +52,7 @@ export function createFarBatch(scene) {
     if (need <= p.cap) return;
     const cap = Math.ceil(need * 1.5 / 16) * 16, old = p.mesh, m = new THREE.InstancedMesh(old.geometry, old.material, cap);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = old.castShadow; m.receiveShadow = old.receiveShadow; m.renderOrder = old.renderOrder;
-    m.count = 0; m.matrixAutoUpdate = false; m.visible = false;
+    m.count = 0; m.matrixAutoUpdate = false; m.visible = false; m.userData.team = old.userData.team;
     root.remove(old); old.dispose(); root.add(m); p.mesh = m; p.cap = cap;
   }
 
@@ -88,10 +88,10 @@ export function createFarBatch(scene) {
     for (const e of list) { const f = e.dyn.fmesh; if (!f || e.fm) continue; const k = f.geometry.uuid + f.material.uuid + (f.castShadow ? 's' : ''); counts.set(k, (counts.get(k) || 0) + 1); }
     for (const [k, n] of counts) {
       let b = sol.get(k);
-      if (!b) { const e0 = list.find((e) => e.dyn.fmesh && e.dyn.fmesh.geometry.uuid + e.dyn.fmesh.material.uuid + (e.dyn.fmesh.castShadow ? 's' : '') === k), f = e0.dyn.fmesh; b = { cap: 0, w: 0, mesh: null, f }; sol.set(k, b); }
+      if (!b) { const e0 = list.find((e) => e.dyn.fmesh && e.dyn.fmesh.geometry.uuid + e.dyn.fmesh.material.uuid + (e.dyn.fmesh.castShadow ? 's' : '') === k), f = e0.dyn.fmesh; b = { cap: 0, w: 0, mesh: null, f, team: e0.group.userData.team }; sol.set(k, b); }
       if (n > b.cap) {
         const cap = Math.ceil(n * 1.5 / 8) * 8, f = b.f, m = new THREE.InstancedMesh(f.geometry, f.material, cap);
-        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.matrixAutoUpdate = false;
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.matrixAutoUpdate = false; m.userData.team = b.team;
         if (b.mesh) { root.remove(b.mesh); b.mesh.dispose(); } root.add(m); b.mesh = m; b.cap = cap;
       }
     }

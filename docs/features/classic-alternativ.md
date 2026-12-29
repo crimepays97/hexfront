@@ -28,7 +28,7 @@ Regeln in `public/squad.js`.
   - Ein Punkt hebt einen Einheitentyp um eine Stufe (Befehl `lvup`), Stufe III erst ab Commander-Stufe 5. Preis: II 30.000 $ + 4 × Einheitenpreis, III 60.000 $ + 8 ×, je weiterem schon aufgewerteten Typ 25 % teurer.
   - Danach kostet die Einheit 15 % (II) oder 30 % (III) mehr. Alle lebenden Einheiten des Typs steigen sofort auf, ohne Heilung; neue erscheinen auf der Stufe.
   - Wirkung je Stufe: +20 % Leben, +20 % Schaden, +10 % Tempo. Boss, Sanitäts-, Radar- und Spawn-LKW haben keine Stufen.
-  - Name: nur eine Einheit mit 5 eigenen Abschüssen, ohne Bonus. Der goldene Stern steht für Stufe III des Typs.
+  - Keine Namen nach Abschüssen mehr (Bene, 29.12.2026). Der goldene Stern steht für Stufe III des Typs.
   - Anzeige: Wappen beider Spieler neben dem Punktestand (`public/commander-ui.js`: Profilbild oder Kämpfer der Fraktion, Rand = XP, Zahl = Stufe, Sterne = eigene freie Punkte). Aufgelevelt wird nur im Einheitenmenü: goldener Pfeil auf der Karte, beim Überfahren Preis und Knopf (`levelMark` in `public/hotbar.js`). Der Bot kauft Stufen ebenfalls.
 - **Lagekarten:** Umrüsten, Doppelte Welle, Vorposten, Schwarzmarkt und Letzter Mann entfallen (sie brauchen Dauerbestellung oder Lebenszeit). Bei nur sieben Karten kann eine zweimal kommen.
 - **Statistik:** Partien zählen nicht in Statistik und Rangliste.

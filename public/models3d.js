@@ -231,7 +231,7 @@ const fortOf = (fac, k) => FORT_LOOK[fac]?.[k] ?? { mg: buildMg, pak: buildPak, 
 // Returns {group, dyn}; group origin is the unit's ground point, group.rotation.y = -heading.
 export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const r = (UNITS[k] || UNITS.dro).rad; // (bmb: until the rules know the bomber, the helicopter's radius stands in)
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.userData.team = en ? 1 : 0; // for the style Flat White (flat-view.js)
   const sh = teamShades(en ? current.enemy : current.own); // every part in the team colour (default: blue = mine, red = enemy)
   const C = sh.C;
   const { box } = kit(g, ghost, false, C);
@@ -934,7 +934,7 @@ function makeFx(p, out) {
       for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
     }
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.y = p.dir; mesh.castShadow = true; at.add(mesh);
+    mesh.rotation.y = p.dir; mesh.castShadow = true; mesh.userData.flag = true; at.add(mesh); // flag: keeps its colours and the player's design in Flat White
     return { kind: 'flag', mesh, base: geo.attributes.position.array.slice(), phase: p.phase, len: p.len * S, hgt: p.hgt * S };
   }
   if (p.kind === 'rotor') {

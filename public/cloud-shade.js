@@ -39,7 +39,7 @@ export function cloudShade(parent, y, a, b) {
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sx * 1.6, sz * 2.2).rotateX(-Math.PI / 2), mat);
   mesh.position.set(cx, y, cz); mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.visible = false; mesh.castShadow = mesh.receiveShadow = false;
-  parent.add(mesh);
+  mesh.userData.scenic = true; parent.add(mesh);
   let k = 0, last = 0;
   return {
     mesh,

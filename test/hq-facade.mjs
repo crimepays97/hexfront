@@ -1,5 +1,5 @@
 // hq-facade.mjs - depth on facades and roofs (public/hq-fx/facade-depth.js, effect "facade-depth" of the high-quality mode).
-//   node test/hq-facade.mjs self           switch test: on/off/on, shader extension and height layers come and go, textures back to the count before, no errors
+//   node test/hq-facade.mjs self           switch test: on/off/on, the full depth comes and goes, textures back to the count before, no errors
 //   node test/hq-facade.mjs sign           which sign of the slopes makes the height agree with the colour pictures (the constants SX, SY of the module)
 //   node test/hq-facade.mjs shots [out] [names]   before/after pictures 1600 x 900 (effect off, then on) of the VIEWS below; default out docs/packages/aaa-grafik/facade-depth
 //   node test/hq-facade.mjs cost [name]    frame time (median, p95) in a view with the effect on and off
@@ -33,8 +33,8 @@ const open = async (v = { x: 5000, y: 1519, zoom: 12 }) => { // a fresh page per
 await open();
 const hqOn = async () => { await page.evaluate(async () => { window.__hf3d.R.setQuality({ hq: true }); await (await import("/hq-tex.js")).hqSet(true); }); await page.waitForFunction(() => window.__hqfx.list().includes("facade-depth"), null, { timeout: 30000 }); };
 const built = () => page.evaluate(() => { const u = window.__hqfx.ctx(); return window.__hqfx.costs()["facade-depth"]; });
-const waitBuilt = async () => { await page.waitForFunction(async () => { const hq = await import("/hq-tex.js"); return !!hq.hqExt.mod; }, null, { timeout: 60000 }); await wait(600); };
-const state = () => page.evaluate(async () => { const hq = await import("/hq-tex.js"), { renderer } = window.__hf3d; return { ext: !!hq.hqExt.mod, key: hq.hqExt.key, textures: renderer.info.memory.textures, programsFd: renderer.info.programs.filter((p) => /\|fd/.test(p.cacheKey)).length, on: hq.hqReady() }; });
+const waitBuilt = async () => { await page.waitForFunction(async () => { const r = await import("/relief.js"); return r.RELIEF.on; }, null, { timeout: 60000 }); await wait(600); };
+const state = () => page.evaluate(async () => { const hq = await import("/hq-tex.js"), { renderer } = window.__hf3d; const { RELIEF } = await import("/relief.js"); return { ext: RELIEF.on && RELIEF.u.uHqStep.value.x === 1, key: hq.hqExt.key, textures: renderer.info.memory.textures, programsFd: renderer.info.programs.filter((p) => /\|fd/.test(p.cacheKey)).length, on: hq.hqReady() }; });
 const sharpen = (v) => page.evaluate((sharp) => { window.__hqfx.enable("dof", false); window.__hqfx.enable("lens", false); if (sharp) window.__hqfx.ctx().anchors.tilt.uniforms.uAmt.value = 0; }, !!v.sharp); // the tilt shift and the depth of field blur the walls: for the close pictures they are off, in both pictures
 const save = async (file) => { await sharp(await page.screenshot()).jpeg({ quality: 92 }).toFile(file); };
 
@@ -57,11 +57,11 @@ if (mode === "sign") {
   });
   console.log(JSON.stringify(r, null, 1));
 } else if (mode === "self") {
-  const s0 = await state(); check("normal mode: no extension, no program of the effect", !s0.ext && s0.programsFd === 0, s0);
+  const s0 = await state(); check("normal mode: not the full depth of the high-quality mode", !s0.ext, s0); // since V730 the normal mode has a lighter depth of its own (relief.js)
   await hqOn(); await waitBuilt(); await wait(800);
   const s1 = await state(); check("on: extension on, programs carry it", s1.ext && s1.programsFd > 0, s1);
   await page.evaluate(() => window.__hqfx.enable("facade-depth", false)); await wait(1200);
-  const s2 = await state(); check("effect off alone: extension gone, the height texture freed (one texture less)", !s2.ext && s2.textures === s1.textures - 1, s2); // programs of parts that are out of view stay until they are drawn again: not counted
+  const s2 = await state(); check("effect off alone: flat, the height texture stays for the next time", !s2.ext && s2.textures === s1.textures, s2); // programs of parts that are out of view stay until they are drawn again: not counted
   await page.evaluate(() => window.__hqfx.enable("facade-depth", true)); await waitBuilt(); await wait(800);
   const s3 = await state(); check("effect on again: back as before", s3.ext && s3.textures === s1.textures, s3);
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false, tex: false })); await wait(1500);

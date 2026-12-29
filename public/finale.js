@@ -3,16 +3,15 @@
 // statistics page follows (onDone). With o.skip (the mode Classic (probe.js), from the second time on) Esc, a click or a key skips it. The pictures come from finale3d.js through R.finale(t).
 import { GENERALS } from './finale-scenes.js';
 import { OUTRO } from './music.js';
+import { PRE, FINALE_MAX, titleAt } from './finale-pick.js';
+export { titleAt };
 
-const PRE = 0.7; // seconds of the wipe into the analysis look before the table scene begins
-/** When the title comes in, seconds after the start of the scene; it then stands OUTRO.hold seconds, then the statistics follow. */
-export const titleAt = (S = GENERALS) => PRE + S.fade1 - 0.2;
 const TXT = { de: { title: 'No Man’s Table', sub: 'Das Spiel ist aus.', skip: 'Überspringen (Esc)' }, en: { title: 'No Man’s Table', sub: 'The game is over.', skip: 'Skip (Esc)' } };
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 /** o: { lang, scene (SCENE of finale-scenes.js), track (its sound, finale-sound.js playTrack, or null), R: { finale, sim }, colors: [own, enemy], sound(kind), skip (may be skipped), keep (leave the table standing behind what follows), onDone(skipped) } */
 export function runFinale(o) {
-  const t = TXT[o.lang] || TXT.en, S = o.scene ?? GENERALS, TITLE_AT = titleAt(S), total = TITLE_AT + OUTRO.hold;
+  const t = TXT[o.lang] || TXT.en, S = o.scene ?? GENERALS, TITLE_AT = titleAt(S), total = Math.min(FINALE_MAX, TITLE_AT + OUTRO.hold);
   const root = document.createElement('div');
   root.className = 'fin'; root.style.cssText = 'position:fixed;inset:0;z-index:70;pointer-events:auto;cursor:default'; // without o.skip nothing skips it
   root.innerHTML = '<div data-fade style="position:absolute;inset:0;background:#000;opacity:0"></div>' +
@@ -55,7 +54,7 @@ export function runFinale(o) {
       if (!laughed && f >= S.laugh0) { laughed = true; o.sound('laugh', 1); }
     }
     if (!(warmed === 1)) fade.style.opacity = String(ease((f - S.fade0) / (S.fade1 - S.fade0)));
-    title.style.opacity = String(ease((T - TITLE_AT) / 0.5) * (1 - ease((T - (total - 1)) / 0.9))); // in with the outro, out as it dies away
+    title.style.opacity = String(ease((T - TITLE_AT) / 0.8) * (1 - ease((T - (total - 1.8)) / 1.7))); // in with the outro, out as it dies away
     if (T >= total) return end(false);
     raf = requestAnimationFrame(frame);
   }

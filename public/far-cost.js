@@ -28,7 +28,7 @@ export function townBlocks(items, root) {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true));
     g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(MT, 1)); g.setAttribute('aLay', new THREE.BufferAttribute(LY, 1)); if (W) g.setAttribute('aWind', new THREE.BufferAttribute(W, 2));
     const drop = function () { this.array = null; }; for (const k in g.attributes) if (k !== 'position') (g.attributes[k].data ?? g.attributes[k]).onUpload(drop); // on the graphics card they are enough (a lost card loads the page anew)
-    b.m = new THREE.Mesh(g, far(b.list[0]).material); b.m.castShadow = b.m.receiveShadow = true; b.m.visible = false; b.m.userData.sim = true; // sim-view.js: no lines, no other material; it draws the houses themselves
+    b.m = new THREE.Mesh(g, far(b.list[0]).material); b.m.castShadow = b.m.receiveShadow = true; b.m.visible = false; b.m.userData.sim = b.m.userData.block = true; // block: flat-view.js draws it in white; sim-view.js: no lines, no other material; it draws the houses themselves
     b.list.forEach((_, i) => place(b, i, true)); g.computeBoundingSphere(); g.computeBoundingBox(); root.add(b.m);
   }
   const alone = (b) => { if (b.m) b.m.visible = false; for (const it of b.list) far(it).layers.mask = 1; };

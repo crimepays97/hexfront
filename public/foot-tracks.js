@@ -30,7 +30,7 @@ export function footTracks(parent, lift, a, b) {
   };
   mat.customProgramCacheKey = () => 'foottracks2';
   const mesh = new THREE.InstancedMesh(geo, mat, MAX);
-  mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.count = 0;
+  mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.count = 0; mesh.userData.scenic = true;
   parent.add(mesh);
   const o = new THREE.Object3D(); let next = 0, used = 0, dirty = false, from = 0, n = 0;
   o.scale.set(0, 0, 0); o.updateMatrix(); for (let i = 0; i < MAX; i++) mesh.setMatrixAt(i, o.matrix);
@@ -48,7 +48,7 @@ export function footTracks(parent, lift, a, b) {
       float k = 1.0 - (1.0 - w) * (1.0 - w); if (k < 0.004) discard; gl_FragColor = vec4(0.16, 0.115, 0.07, k * ${WEAR_DARK.toFixed(2)}); }`,
   }));
   path.position.set(x0 + sx / 2, lift, z0 + sz / 2); // at the height of the prints
-  path.frustumCulled = false; path.renderOrder = 1; path.visible = false;
+  path.frustumCulled = false; path.renderOrder = 1; path.visible = false; path.userData.scenic = true;
   parent.add(path);
   let worn = false, sent = -1e6, lastTick = 0;
   const KR = 2, KERN = []; // a step wears a soft spot of five by five cells (about 110 field units across), strongest in the middle

@@ -6,6 +6,7 @@
 //   buildTerra(k)                       { field, env, update }: a verge round the field, the land with woods, farm fields, hills, turbines
 // Performance mode, as in the desert: the scenery nothing in the game touches is hidden, the plain is one flat colour, nothing moves.
 import * as THREE from 'three';
+import { landHeight, reliefMesh } from './land-relief.js'; // hills and small mountains round the field
 import { PERF } from './perf.js';
 import { buildSky, buildYardDeco } from './world-desert.js';
 import { buildLife } from './world-fx.js';
@@ -157,12 +158,15 @@ export function grassTile() { // the meadow of the wide plain, repeated
   return t;
 }
 
+/** Where the groups of tall blocks stand. */
+const BLOCKS = (HX, HZ, U = 1) => [[HX * 0.55, -HZ - 52 * U], [-HX * 0.62, -HZ - 60 * U], [HX + 58 * U, HZ * 0.2], [-HX - 60 * U, -HZ * 0.3], [HX * 0.3, HZ + 70 * U]];
 // ---------- the land round the field, built into strips the camera can skip. Kit units (a soldier is 35 tall).
-function landscape(k, py) {
+function landscape(k, py, hill) {
   const S = k.Q * 0.01, U = 1 / S, HX = k.HX * U, HZ = k.HZ * U, group = new THREE.Group(), WM = windMaterial();
   const near = stripKit(S, 30 * U), far = stripKit(S, 40 * U); // near the field things throw shadows, further out they do not
   const out = (x, y) => Math.max(Math.abs(x) - HX, Math.abs(y) - HZ);
-  const kit = (x, y) => (out(x, y) < 9 * U ? near : far);
+  const on = (kk, x, y, w = 0) => { kk.land = (w ? hill.low(x * S, y * S, w * S) : hill(x * S, y * S)) * U - (w ? 0 : 1.5); return kk; }; // what is drawn next stands on the hill at this place; w: half its width (houses)
+  const kit = (x, y) => on(out(x, y) < 9 * U ? near : far, x, y), away = (x, y) => on(far, x, y);
   const r = rng(9301), R = (a, b) => a + r() * (b - a), sd = () => rng((r() * 4294967296) >>> 0);
   const ring = (d0, d1) => { for (let i = 0; i < 60; i++) { const x = R(-1, 1) * (HX + d1), y = R(-1, 1) * (HZ + d1), d = out(x, y); if (d >= d0 && d <= d1) return [x, y]; } return [HX + d1, 0]; };
   const road = (x) => Math.abs(x) < 150; // the avenue across the field runs on out into the land: nothing stands on it
@@ -188,20 +192,23 @@ function landscape(k, py) {
   }
   // farm fields further out: strips of ripe wheat, rape, young crops and ploughed earth
   const CROPS = [['#c9a94a', '#b99a40'], ['#d8c63c', '#c8b634'], ['#7fa446', '#719440'], ['#8a6a46', '#7c5e3e'], ['#97ab55', '#889c4c']];
-  for (let i = 0; i < 70; i++) {
+  const laid = []; // the fields that lie already: none over another
+  for (let i = 0; i < 170 && laid.length < 48; i++) {
     const [x, y] = ring(12 * U, 70 * U), w = R(8, 20) * U, d = R(6, 14) * U; if (Math.abs(x) - w / 2 < 2 * U || out(x, y) < Math.max(w, d) / 2 + 6 * U) continue;
-    const col = pick(r, CROPS), n = 9; mt(M.straw);
-    for (let j = 0; j < n; j++) { const y0 = y - d / 2 + (d * j) / n, y1 = y0 + d / n, z = 1.2 + i * 0.02; far.quad([x - w / 2, y0, z], [x + w / 2, y0, z], [x + w / 2, y1, z], [x - w / 2, y1, z], col[j % 2], [x, y, -40]); }
+    const col = pick(r, CROPS), n = 9; mt(M.straw); if (laid.some(([a, b, c, e]) => Math.abs(x - a) < (w + c) / 2 && Math.abs(y - b) < (d + e) / 2)) continue; { let st = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) st = Math.max(st, hill.slope(x * S + (a * w * S) / 4, y * S + (b * d * S) / 4)); if (st > 0.62) continue; } laid.push([x, y, w, d]); // no field on a steep slope
+    far.land = 0; const lie = (px, y0, z) => { const X = px * S, Z = y0 * S, g = Math.max(hill(X, Z), hill(X + 0.9, Z), hill(X - 0.9, Z), hill(X, Z + 0.9), hill(X, Z - 0.9)); return [px, y0, z + (g > 0.02 ? (g + 0.16) * U : 0)]; };
+    for (let j = 0; j < n; j++) { const y0 = y - d / 2 + (d * j) / n, y1 = y0 + d / n, z = 1.2 + i * 0.02; for (let e = 0, m = Math.ceil(w / (1.6 * U)); e < m; e++) { const a = x - w / 2 + (w * e) / m, b = x - w / 2 + (w * (e + 1)) / m; far.quad(lie(a, y0, z), lie(b, y0, z), lie(b, y1, z), lie(a, y1, z), col[j % 2], [x, y, -4000]); } } // it follows the ground
   }
-  for (let i = 0; i < 420; i++) { const [x, y] = ring(3 * U, (8 + r() * r() * 70) * U); if (road(x)) continue; const t = r(); if (t < 0.45) grass(kit(x, y), x, y, sd(), 8, 10); else if (t < 0.65) shrub(far, x, y, sd(), R(1, 2)); else if (t < 0.9) lowTree(far, x, y, R(0.8, 1.4), vary('#4a7233', r, 0.3)); else flowers(far, x, y, sd(), 60, 16); }
+  for (let i = 0; i < 420; i++) { const [x, y] = ring(3 * U, (8 + r() * r() * 70) * U); if (road(x)) continue; const t = r(); if (t < 0.45) grass(kit(x, y), x, y, sd(), 8, 10); else if (t < 0.65) shrub(away(x, y), x, y, sd(), R(1, 2)); else if (t < 0.9) lowTree(away(x, y), x, y, R(0.8, 1.4), vary('#4a7233', r, 0.3)); else flowers(away(x, y), x, y, sd(), 60, 16); }
   for (let i = 0; i < 46; i++) { // woods: clumps of many trees
     const [x, y] = ring(9 * U, 95 * U), n = 12 + Math.floor(r() * 26), col = pick(r, ['#3f6a30', '#4c7a36', '#35592c', '#587f34']); if (road(x) || Math.abs(x) < 500) continue;
-    for (let j = 0; j < n; j++) { const a = r() * 6.283, dd = Math.sqrt(r()) * 4.5 * U, px = x + Math.cos(a) * dd, py2 = y + Math.sin(a) * dd; if (out(px, py2) < 5 * U) continue; lowTree(far, px, py2, R(0.9, 1.8), vary(col, r, 0.25)); }
+    for (let j = 0; j < n; j++) { const a = r() * 6.283, dd = Math.sqrt(r()) * 4.5 * U, px = x + Math.cos(a) * dd, py2 = y + Math.sin(a) * dd; if (out(px, py2) < 5 * U) continue; lowTree(away(px, py2), px, py2, R(0.9, 1.8), vary(col, r, 0.25)); }
   }
   // farmhouses and a skyline of tall flats in the haze
   const house = (kk, x, y, w, d, h, wall, roof) => { mt(M.concrete); kk.box(x, y, w, d, 0, h, wall); mt(M.rooftile); const e = 6, z = h; for (const s of [-1, 1]) kk.quad([x - w / 2 - e, y + s * (d / 2 + e), z], [x + w / 2 + e, y + s * (d / 2 + e), z], [x + w / 2 + e, y, z + d * 0.42], [x - w / 2 - e, y, z + d * 0.42], roof, [x, y, z - 50]); for (const s of [-1, 1]) kk.tri([x + s * w / 2, y - d / 2, z], [x + s * w / 2, y + d / 2, z], [x + s * w / 2, y, z + d * 0.42], wall, [x, y, z]); };
-  for (let i = 0; i < 24; i++) { const [x, y] = ring(8 * U, 45 * U); if (road(x)) continue; house(far, x, y, R(110, 190), R(80, 120), R(70, 100), pick(r, ['#ece6d6', '#d9c9a8', '#c9b8a0']), pick(r, ['#a4523a', '#8a4232', '#55585c'])); if (r() < 0.6) house(far, x + R(120, 220), y + R(-90, 90), 90, 70, 60, '#b89a76', '#6a4a3a'); }
-  for (const [cx, cy] of [[HX * 0.55, -HZ - 52 * U], [-HX * 0.62, -HZ - 60 * U], [HX + 58 * U, HZ * 0.2], [-HX - 60 * U, -HZ * 0.3], [HX * 0.3, HZ + 70 * U]]) // three groups of tall blocks far off
+  for (let i = 0; i < 24; i++) { const [x, y] = ring(8 * U, 45 * U); if (road(x)) continue; house(on(far, x, y, 90), x, y, R(110, 190), R(80, 120), R(70, 100), pick(r, ['#ece6d6', '#d9c9a8', '#c9b8a0']), pick(r, ['#a4523a', '#8a4232', '#55585c'])); if (r() < 0.6) { const bx = x + R(120, 220), by = y + R(-90, 90); house(on(far, bx, by, 50), bx, by, 90, 70, 60, '#b89a76', '#6a4a3a'); } }
+  far.land = 0; near.land = 0;
+  for (const [cx, cy] of BLOCKS(HX, HZ, U)) // three groups of tall blocks far off
     for (let i = 0; i < 9; i++) {
       const x = cx + R(-9, 9) * U, y = cy + R(-4, 4) * U, w = R(1.6, 2.6) * U, d = R(1.4, 2.2) * U, h = R(3, 8) * U, col = pick(r, ['#d8dad6', '#b9c2c8', '#c8b29a', '#a9604c']);
       mt(M.concrete); far.box(x, y, w, d, 0, h, col); mt(M.concreteFloor); far.box(x, y, w + 8, d + 8, h, 10, '#8a8e90');
@@ -213,14 +220,18 @@ function landscape(k, py) {
     for (let j = 0; j < 30; j++) { const y0 = s * (HZ + j * 3 * U), y1 = s * (HZ + (j + 1) * 3 * U); far.quad([-112, y0, 2.6], [112, y0, 2.6], [112, y1, 2.6], [-112, y1, 2.6], '#55585b', [0, y0, -40]); far.quad([-5, y0 + s * 20, 3.2], [5, y0 + s * 20, 3.2], [5, y0 + s * 90, 3.2], [-5, y0 + s * 90, 3.2], '#e4e4da', [0, y0, -40]); }
     for (let j = 0; j < 12; j++) { const y = s * (HZ + 2 * U + j * 7 * U); mt(M.woodOld); far.cyl(-240, y, 7, 0, 210, '#5a4632', 5); far.box(-240, y, 70, 7, 196, 7, '#5a4632'); if (j) for (const u of [-266, -214]) { mt(M.none); far.box(u, y - s * 3.5 * U, 1.6, 7 * U, 188, 1.6, '#2b2e30'); } }
   }
+  for (const [px, pz, rad, , , , big] of hill.peaks) for (let i = 0; i < (big ? 46 : 16); i++) { // firs climb the slopes, boulders lie where it gets steep
+    const a = r() * 6.283, q = Math.sqrt(r()) * rad, x = (px + Math.cos(a) * q) * U, y = (pz + Math.sin(a) * q) * U, st = hill.slope(x * S, y * S), s = sd(), z = R(1, 1.7); if (road(x) || out(x, y) < 8 * U || hill(x * S, y * S) < 0.5) continue;
+    if (st > 0.75) boulders(away(x, y), x, y, s, R(20, 60), 3); else if (st > 0.2) fir(away(x, y), x, y, s, z);
+  }
   for (const [kk, cast] of [[near, true], [far, false]]) for (const geo of kk.done()) { const m = new THREE.Mesh(geo, WM); m.castShadow = cast; m.receiveShadow = true; m.position.y = py; group.add(m); }
   return { group, WM };
 }
 
 // ---------- wind turbines: the towers are one instanced mesh, the rotors another; only the rotors turn
-function turbines(HX, HZ, py) {
+function turbines(HX, HZ, py, hill) {
   const group = new THREE.Group(), r = rng(555), R = (a, b) => a + r() * (b - a);
-  const white = new THREE.MeshLambertMaterial({ color: 0xf1f3f2 });
+  const white = new THREE.MeshLambertMaterial({ color: 0xf1f3f2 }); white.userData.simKeep = true; // never cut away for the view (sim-edge.js)
   const spots = [];
   for (let i = 0; i < 9; i++) spots.push([-HX * 0.95 + i * HX * 0.24 + R(-2, 2), -HZ - R(9, 17) - (i % 2) * 7, R(0.9, 1.15)]); // a row behind the far long side
   for (let i = 0; i < 4; i++) spots.push([HX + R(9, 30), -HZ + i * HZ * 0.66, R(0.85, 1.1)], [-HX - R(9, 30), -HZ * 0.8 + i * HZ * 0.6, R(0.85, 1.1)]); // beyond both ends
@@ -242,8 +253,8 @@ function turbines(HX, HZ, py) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
   const YAW = 0.35; // all face the same wind
   const hubs = spots.map(([x, z, sc], i) => {
-    q.setFromEuler(e.set(0, YAW, 0)); m.compose(v.set(x, py, z), q, s.setScalar(sc)); towers.setMatrixAt(i, m);
-    return { x: x + Math.sin(YAW) * 0.62 * sc, y: py + (H + 0.12) * sc, z: z + Math.cos(YAW) * 0.62 * sc, sc, ph: R(0, 6.28), v: R(0.8, 1.15) };
+    q.setFromEuler(e.set(0, YAW, 0)); const g = py + Math.max(0, hill.low(x, z, 0.3) - 0.05); m.compose(v.set(x, g, z), q, s.setScalar(sc)); towers.setMatrixAt(i, m);
+    return { x: x + Math.sin(YAW) * 0.62 * sc, y: g + (H + 0.12) * sc, z: z + Math.cos(YAW) * 0.62 * sc, sc, ph: R(0, 6.28), v: R(0.8, 1.15) };
   });
   const turn = (t) => { hubs.forEach((h, i) => { q.setFromEuler(e.set(0, YAW, h.ph - t * h.v, 'YXZ')); m.compose(v.set(h.x, h.y, h.z), q, s.setScalar(h.sc)); rotors.setMatrixAt(i, m); }); rotors.instanceMatrix.needsUpdate = true; };
   turn(0);
@@ -261,8 +272,9 @@ export function buildTerra(k) {
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
   let plainFlat = false;
   env.add(buildSky({ haze: HAZE, hazeRgb: '196,213,207', sky: ['#3a6fb8', '#4f89cc', '#76a8dc', '#a2c6e4', '#c0d8e4', '#c6d8d6'], ridges: [[3.4, 0.5, 'rgba(132,158,176,.6)', 11], [2.5, 0.25, 'rgba(104,138,128,.75)', 23], [1.5, 0.05, 'rgba(92,124,82,.88)', 37]] }));
-  const land = landscape(k, PY); deko.add(land.group);
-  const wind = turbines(HX, HZ, PY); deko.add(wind.group);
+  const hill = landHeight(HX, HZ, 11, BLOCKS(HX, HZ).map(([x, z]) => [x, z, 12])); // the hills (land-relief.js); the blocks of flats stand on level ground
+  const land = landscape(k, PY, hill); deko.add(land.group);
+  const wind = turbines(HX, HZ, PY, hill); deko.add(wind.group);
   const life = buildLife(HX, HZ, PY, { dry: false, bird: 0x2f363a }); deko.add(life.group);
   const gear = buildYardDeco(k); field.add(gear);
   const verge = new THREE.Mesh(loft(outline(1, 14), [{ y: PY, s: 1.02 }, { y: 0.02, s: 1.006 }, { y: 0.05, s: 1.0 }], 0.008, 11), detailize(new THREE.MeshLambertMaterial({ color: 0x4c8a2c }), 0.5, 2.2, 60, 16, 0.5));
@@ -286,7 +298,7 @@ export function buildTerra(k) {
     life.update(t);
     wind.turn(t);
   };
-  mergeStill(env); env.add(deko);
+  mergeStill(env); deko.add(reliefMesh(hill, HX, HZ, PY, detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35), { a: 0xb9b6a9, b: 0x74756c, dry: 0x8f9f5a })); env.add(deko);
   field.visible = env.visible = false;
   return { field, env, update };
 }

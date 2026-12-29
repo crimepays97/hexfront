@@ -20,13 +20,16 @@ export function themeOf(seed) {
 }
 
 /** The scenery style (options, Graphics; Bene 28.12.2026): `standard` is the look of the theme, `2050` a green-tech town in white, glass and plants. It is the choice of each player
- *  for his own picture: nothing of it is sent, no rule knows it. In 2050 the drawn theme is Y2050 (houses-2050.js, props-2050.js, world-2050.js). */
-export const STYLES = ['standard', '2050'];
-export const Y2050 = { id: 'y2050', lift: TALL };
+ *  for his own picture: nothing of it is sent, no rule knows it. In 2050 the drawn theme is Y2050 (houses-2050.js, props-2050.js, world-2050.js). `flat` ("Flat White", Bene
+ *  29.12.2026) draws the models of the desert like the analysis view, all in white, units in the colour of their side (flat-view.js); its theme is FLAT. */
+export const STYLES = ['standard', '2050', 'flat'];
+export const Y2050 = { id: 'y2050', lift: TALL }, FLAT = { id: 'flat', lift: TALL };
 export const SCENERY = { id: 'standard' };
-try { if (localStorage.getItem('wf_scenery') === '2050') SCENERY.id = '2050'; } catch (e) {}
+try { const s = localStorage.getItem('wf_scenery'); if (STYLES.includes(s)) SCENERY.id = s; } catch (e) {}
 /** Is the style 2050 drawn now? */
 export const is2050 = () => MAP.id === Y2050.id;
+/** Is the style Flat White drawn now? */
+export const isFlat = () => MAP.id === FLAT.id;
 /** How much larger than its model a unit is drawn, in every style. A man is then 1.83 m of a storey of 3.1 m; aircraft, a third of their true length before, grow
  *  most. What lies on the grid or belongs to a house keeps its size: walls, wire, dugouts. The hit bodies in the rules stay. */
 const GROW = { bun: 1, wrb: 1, wire: 1, bag: 1, hes: 1, tex: 1, tux: 1, tun: 1, mgx: 1, hal: 1.6, dhe: 1.6, vos: 1.6, bmb: 1.8, dro: 1.4, med: 1.2, rad: 1.2, spw: 1.2 };
@@ -38,7 +41,7 @@ let plain = 'desert'; // the theme of the match itself, for the way back from 20
 export function setScenery(id) { SCENERY.id = STYLES.includes(id) ? id : 'standard'; setMap(plain); }
 export function setMap(id) {
   plain = id;
-  const t = (SCENERY.id === '2050' && !FIXED && Y2050) || MAP_THEMES.find((m) => m.id === FIXED) || MAP_THEMES.find((m) => m.id === id) || MAP_THEMES[0];
+  const t = (!FIXED && { 2050: Y2050, flat: FLAT }[SCENERY.id]) || MAP_THEMES.find((m) => m.id === FIXED) || MAP_THEMES.find((m) => m.id === id) || MAP_THEMES[0];
   MAP.id = t.id; MAP.lift = t.lift;
 }
 setMap(MAP.id);

@@ -130,7 +130,9 @@ void main(){
   vUv = vec2((c.x + u2.x) / grid.x, 1.0 - (c.y + 1.0 - u2.y) / grid.y); vCol = iCol; vRot = iAxis.w < 0.5 ? iSR.y : 0.0; vSh = iSR.w;
   gl_Position = projectionMatrix * mv;
 }`;
-const FS = `uniform sampler2D map; uniform vec2 sun; uniform vec3 litTint; uniform vec3 shadeTint; varying vec2 vUv; varying vec4 vCol; varying float vRot; varying float vSh;
+/** 1: dust and smoke are drawn without colour (scenery style Flat White, flat-view.js). */
+export const FX_MONO = { value: 0 };
+const FS = `uniform sampler2D map; uniform vec2 sun; uniform vec3 litTint; uniform vec3 shadeTint; uniform float mono; varying vec2 vUv; varying vec4 vCol; varying float vRot; varying float vSh;
 void main(){
   vec4 t = texture2D(map, vUv); float a = vCol.a * t.a; if (a < 0.003) discard;
   vec3 col = vCol.rgb * t.g;
@@ -141,6 +143,7 @@ void main(){
     vec3 sh = mix(shadeTint, litTint, lit) * mix(1.0, 0.78, smoothstep(0.15, 1.0, h0));
     col *= mix(vec3(1.0), sh, vSh);
   }
+  if (mono > 0.5) { float hi = max(col.r, max(col.g, col.b)), s = (hi - min(col.r, min(col.g, col.b))) / max(hi, 0.001); col = mix(vec3(hi), col, smoothstep(0.55, 0.8, s)); } // Flat White: dust and smoke without colour, fire keeps its own
   gl_FragColor = vec4(col, a);
 }`;
 
@@ -149,7 +152,7 @@ function quads(max, tex, additive, uniforms) {
   geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
   const arr = { pos: new Float32Array(max * 3), axis: new Float32Array(max * 4), sr: new Float32Array(max * 4), col: new Float32Array(max * 4) }, att = {};
   for (const [name, key, n] of [['iPos', 'pos', 3], ['iAxis', 'axis', 4], ['iSR', 'sr', 4], ['iCol', 'col', 4]]) { att[key] = new THREE.InstancedBufferAttribute(arr[key], n); att[key].setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, att[key]); }
-  const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...uniforms, map: { value: tex } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+  const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { mono: FX_MONO, ...uniforms, map: { value: tex } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; geo.instanceCount = 0;
   let n = 0;
   return {

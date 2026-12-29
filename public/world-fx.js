@@ -71,7 +71,7 @@ export function buildLife(HX, HZ, py, o = {}) { // o.dry: false = no dust whirls
   // cloud shadows: a few wide soft patches wandering with the wind just over the ground
   const cc = document.createElement('canvas'); cc.width = cc.height = 128;
   { const g = cc.getContext('2d'), h = rng(77); for (let i = 0; i < 26; i++) { const x = 64 + (h() - 0.5) * 60, y = 64 + (h() - 0.5) * 44, rad = 14 + h() * 22, q = g.createRadialGradient(x, y, 0, x, y, rad); q.addColorStop(0, 'rgba(0,0,0,.2)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } }
-  const ctex = new THREE.CanvasTexture(cc), cmat = new THREE.MeshBasicMaterial({ map: ctex, transparent: true, opacity: 0.34, depthWrite: false, color: 0x2a2014 });
+  const ctex = new THREE.CanvasTexture(cc), cmat = new THREE.MeshBasicMaterial({ map: ctex, transparent: true, opacity: 0.34, depthWrite: false, color: 0x2a2014 }); cmat.userData.simFlat = true; // flat patches: they end where the hills begin (sim-edge.js)
   const SPANX = HX + 70, clouds = [];
   for (let i = 0; i < 6; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cmat), s = R(46, 90);

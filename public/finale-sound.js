@@ -1,7 +1,7 @@
-// finale-sound.js - the sounds of the closing scenes with aliens and baby, all made by calculation (no recordings): alien talk and handshake, baby, table. The music and the sounds of the dissolve
+// finale-sound.js - the sounds of the closing scenes with aliens, baby, laboratory and gaming room, all made by calculation (no recordings): alien talk and handshake, baby, table. The music and the sounds of the dissolve
 // come from the game as in the scene with the generals. renderTrack works everything out once into one sound (while the briefing runs), playTrack plays it and keeps it in step with the picture.
 export async function renderTrack(name, S, SR = 48000) {
-  const ac = new OfflineAudioContext(2, Math.ceil((S.end + 0.6) * SR), SR), out = ac.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 4; { const m = ac.createGain(); m.gain.value = 1.1; out.connect(m).connect(ac.destination); }
+  const ac = new OfflineAudioContext(2, Math.ceil((S.end + 0.6) * SR), SR), out = ac.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 4; { const m = ac.createGain(); m.gain.value = name === 'lab' ? 2.6 : name === 'gamer' ? 1.9 : 1.1; out.connect(m).connect(ac.destination); }
   const nb = ac.createBuffer(1, SR * 2, SR); { const d = nb.getChannelData(0); let s = 1; for (let i = 0; i < d.length; i++) d[i] = ((s = (s * 16807) % 2147483647) / 1073741823.5) - 1; }
   const imp = ac.createBuffer(2, SR * (name === 'alien' ? 2.2 : 0.7), SR); for (let c = 0; c < 2; c++) { const d = imp.getChannelData(c), n = d.length; for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); } const rv = ac.createConvolver(); rv.buffer = imp; const rg = ac.createGain(); rg.gain.value = name === 'alien' ? 0.3 : 0.14; rv.connect(rg).connect(out);
   const bus = (pan = 0, g = 1) => { const p = ac.createStereoPanner(), a = ac.createGain(); p.pan.value = pan; a.gain.value = g; a.connect(p); p.connect(out); p.connect(rv); return a; };
@@ -16,7 +16,7 @@ export async function renderTrack(name, S, SR = 48000) {
   };
   let sd = name === 'alien' ? 17 : 5; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), pick = (l) => l[Math.floor(r() * l.length)];
   if (name === 'alien') {
-    const hum = bus(0, 1), h0 = 2.6, hd = S.fade1 - h0; for (const [f, v] of [[48, 0.12], [72.4, 0.07], [96.7, 0.04]]) tone(hum, h0, hd, f, f * 1.004, v, 'triangle', 1.5, 1.2); noise(hum, h0, hd, 'lowpass', 260, 0.05, 1, 300, 1.5, 1.2); for (let i = 0; i < 13; i++) { const t = 3.4 + i * 0.63 + r() * 0.3; tone(bus(r() * 1.6 - 0.8, 0.5), t, 0.07, 1400 * pick([1, 1.26, 1.5]), 1500, 0.05); }
+    const hum = bus(0, 1), h0 = 1.8, hd = S.fade1 - h0; for (const [f, v] of [[48, 0.12], [72.4, 0.07], [96.7, 0.04]]) tone(hum, h0, hd, f, f * 1.004, v, 'triangle', 1.5, 1.2); noise(hum, h0, hd, 'lowpass', 260, 0.05, 1, 300, 1.5, 1.2); for (let i = 0; i < 9; i++) { const t = 2.3 + i * 0.6 + r() * 0.3; tone(bus(r() * 1.6 - 0.8, 0.5), t, 0.07, 1400 * pick([1, 1.26, 1.5]), 1500, 0.05); }
     // A (right in the picture): high, singing, with clicks and a metallic double of the voice
     const A = bus(0.35, 1.0), rm = ac.createGain(), ro = ac.createOscillator(); rm.gain.value = 0; ro.frequency.value = 83; ro.connect(rm.gain); ro.start(); const am = ac.createGain(); am.connect(A); am.connect(rm); rm.connect(A);
     // B (left): deep, gurgling, with bubbles
@@ -26,8 +26,25 @@ export async function renderTrack(name, S, SR = 48000) {
       else { let t = t0; while (t < t0 + d - 0.12) { const n = 0.16 + r() * 0.16, f = 68 + r() * 34; voice(bt, t, n, [[0, f * 1.3], [0.4, f], [1, f * pick([0.75, 1.25])]], [330, 800, 2300], [pick([620, 260]), pick([1150, 650]), 2100], 1.9, { q: 5, breath: 0.12, a: 0.02, r: 0.05 }); for (let k = 0; k < 3; k++) { const f1 = 170 + r() * 260; tone(B, t + r() * n, 0.055, f1, f1 * 2.3, 0.2, 'sine', 0.006, 0.02); } t += n + 0.02 + r() * 0.04; } }
     }
     const h = bus(0, 0.9); noise(h, S.reach + 0.1, 0.6, 'bandpass', 500, 0.12, 0.8, 1300, 0.25, 0.25); noise(h, S.touch, 0.09, 'lowpass', 700, 0.9, 1, 260, 0.003, 0.06); tone(h, S.touch, 0.14, 130, 70, 0.4); for (let i = 0; i < 5; i++) { const t = S.touch + 0.24 + i / 2.1; noise(h, t, 0.13, 'bandpass', 620, 0.22, 3, 380, 0.03, 0.06); } // a slightly wet handshake
-    for (let t = 8.75; t < 11.2; t += Math.PI / 9) noise(bus(-0.4, 0.5), t, 0.05, 'bandpass', 1100, 0.35, 1.5, 800, 0.002, 0.04); // the little hands clap
+    for (let t = S.clap[0] + 0.15; t < S.clap[1] - 0.2; t += Math.PI / 9) noise(bus(-0.4, 0.5), t, 0.05, 'bandpass', 1100, 0.35, 1.5, 800, 0.002, 0.04); // the little hands clap
     for (const [k, f] of [[0, 392], [0.12, 523], [0.24, 784]]) tone(h, S.touch + 0.1 + k, 0.9, f, f, 0.06, 'triangle', 0.01, 0.7);
+  } else if (name === 'lab') {
+    // the room: ventilation, the pump of the nutrient with its bubbles, little beeps while the test runs
+    const air = bus(0, 1), h0 = 1.5, hd = S.fade1 - h0; noise(air, h0, hd, 'lowpass', 420, 0.05, 0.7, 380, 1.4, 1.2); tone(air, h0, hd, 100, 100.4, 0.022, 'triangle', 1.4, 1.2);
+    const pump = bus(-0.5, 0.8); for (let t = 2; t < S.fade1 - 0.5; t += 0.09 + r() * 0.2) { const f = 420 + r() * 700; tone(pump, t, 0.05, f, f * 1.7, 0.035, 'sine', 0.005, 0.03); }
+    const D = bus(0.45, 1); for (let t = S.run[0]; t < S.run[1]; t += 0.3) tone(D, t, 0.05, 1250 + (t - S.run[0]) * 90, 1250 + (t - S.run[0]) * 90, 0.035, 'sine', 0.004, 0.03);
+    [[0, 659], [0.13, 784], [0.26, 1047]].forEach(([k, f]) => { tone(D, S.ok + k, k > 0.2 ? 0.9 : 0.2, f, f, 0.15, 'triangle', 0.006, k > 0.2 ? 0.75 : 0.12); tone(D, S.ok + k, 0.3, f * 2, f * 2, 0.03, 'sine', 0.006, 0.25); });
+    S.write.forEach(([a, b], n) => { const L = bus(n ? 0.1 : -0.25, 0.8); for (let t = a + 0.3; t < b; t += 0.07 + r() * 0.08) if (r() < 0.85) { const f = 2600 + r() * 1800; noise(L, t, 0.05 + r() * 0.04, 'bandpass', f, 0.07, 1.6, f * pick([0.75, 1.25]), 0.012, 0.025); } }); // pens on paper
+    for (const [t, w] of S.hm) { const f = [205, 118, 190][w], O = bus([-0.3, 0.15, -0.55][w], 0.7), m = [300, 1000, 2300]; voice(O, t, 0.17, [[0, f], [1, f * 0.94]], m, m, 0.5, { breath: 0.05, a: 0.03 }); voice(O, t + 0.21, 0.3, [[0, f * 1.02], [0.45, f * 1.28], [1, f * 0.98]], m, [380, 1050, 2300], 0.55, { breath: 0.08, a: 0.04, r: 0.12 }); } // "mhm"
+  } else if (name === 'gamer') {
+    // the battle out of small speakers, the fans of the PC until it is switched off, clicks and keys; then button, chair, steps, door, light switch
+    const sp = ac.createBiquadFilter(), S0 = bus(0, 0.8); sp.type = 'bandpass'; sp.frequency.value = 900; sp.Q.value = 0.5; sp.connect(S0); for (let t = S.cut; t < S.off - 0.1; t += 0.16 + r() * 0.3) { const n = 2 + Math.floor(r() * 5); for (let i = 0; i < n && t + i * 0.08 < S.off - 0.1; i++) noise(sp, t + i * 0.08, 0.05, 'lowpass', 2600, 0.3, 1, 700, 0.002, 0.04); if (r() < 0.3) noise(sp, t, Math.min(0.5, S.off - t), 'lowpass', 700, 0.75, 1, 120, 0.004, 0.3); }
+    const P = bus(0.5, 1); noise(P, S.cut, S.off - S.cut, 'lowpass', 520, 0.09, 0.7, 520, 0.4, 0.05); noise(P, S.off - 0.02, 1.5, 'lowpass', 520, 0.09, 0.7, 60, 0.01, 1.3); tone(P, S.cut, S.off - S.cut, 118, 118, 0.02, 'triangle', 0.4, 0.05); tone(P, S.off - 0.02, 1.4, 118, 30, 0.03, 'triangle', 0.01, 1.2);
+    const tick = (to, t, v, f = 3200) => { noise(to, t, 0.014, 'bandpass', f, v, 2, f * 0.7, 0.001, 0.01); tone(to, t, 0.012, f * 0.4, f * 0.3, v * 0.3, 'triangle', 0.001, 0.01); }, D = bus(-0.1, 1); for (const t of [1.84, 2.34, 2.42, 2.84, 3.29]) { tick(D, t, 0.4); tick(D, t + 0.07, 0.25, 3800); } for (let t = 1.3; t < 3.1; t += 0.09 + r() * 0.22) tick(D, t, 0.2 + r() * 0.12, 1700 + r() * 700);
+    tick(P, S.press, 0.8, 1500); tick(P, S.press + 0.09, 0.45, 2100); tone(P, S.off, 0.3, 880, 440, 0.03, 'sine', 0.01, 0.25);
+    const C = bus(-0.1, 0.9), c0 = S.stand[0]; tone(C, c0 + 0.05, 0.22, 310, 420, 0.03, 'sawtooth', 0.05, 0.1); noise(C, c0 + 0.1, 0.5, 'bandpass', 700, 0.12, 1.5, 450, 0.12, 0.25); noise(C, c0 + 0.15, 0.95, 'lowpass', 240, 0.4, 1, 170, 0.1, 0.5); noise(C, c0, 0.6, 'highpass', 3500, 0.03, 0.7, 4500, 0.2, 0.3); // creak, castors, cloth
+    const step = (S.walk[1] - S.walk[0]) / 7.4; for (let i = 0; i < 8; i++) { const t = S.walk[0] + 0.32 + i * step, F = bus(0.1 + i * 0.13, 0.9 - (i > 6 ? 0.35 : 0)); tone(F, t, 0.1, 95, 58, 0.5, 'sine', 0.004, 0.08); noise(F, t, 0.07, 'lowpass', 520, 0.45, 1, 200, 0.004, 0.05); noise(F, t + 0.05, 0.09, 'bandpass', 1500, 0.05, 1, 900, 0.03, 0.05); }
+    const O = bus(0.75, 1); tick(O, S.door[0] - 0.04, 0.6, 1300); tick(O, S.door[0] + 0.05, 0.4, 1000); tone(O, S.door[0] + 0.1, 0.4, 240, 330, 0.018, 'sawtooth', 0.12, 0.2); tick(O, S.light, 0.9, 1900); tone(O, S.door[3] - 0.03, 0.2, 105, 55, 0.7, 'sine', 0.003, 0.16); noise(O, S.door[3] - 0.03, 0.12, 'lowpass', 600, 0.7, 1, 180, 0.002, 0.09); tick(O, S.door[3] + 0.04, 0.5, 1400);
   } else {
     const M = bus(0, 0.95), O = bus(0, 1);
     const AH = [1150, 1750, 3900], EH = [800, 2400, 3900], UH = [620, 1300, 3500], MM = [320, 1100, 2900];

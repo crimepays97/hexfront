@@ -2,6 +2,32 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 730,
+      "date": "2026-12-29",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"units","de":"Classic: Einheiten bekommen nach 5 Abschüssen keinen Namen mehr.","en":"Classic: units no longer get a name after 5 kills."},
+        {"k":"new","cat":"gfx","de":"Rund ums Spielfeld gibt es jetzt Hügel und kleine Felsberge.","en":"Hills and small rocky mountains now rise all around the battlefield."},
+        {"k":"new","cat":"gfx","de":"Neue Schlussszene: Forscher im Labor, ihr Bildschirm zeigt euren echten Kampfkraftverlauf.","en":"New closing scene: a laboratory whose screen shows the real strength curves of your match."},
+        {"k":"new","cat":"gfx","de":"Neue Schlussszene: Alles nur ein Spiel, ein Mann macht seinen PC aus und geht.","en":"New closing scene: it was all a game, a man switches off his PC and leaves."},
+        {"k":"chg","cat":"gfx","de":"Schatten sind schärfer: nah herangezoomt bis zu viermal feiner, mit klaren Kanten.","en":"Sharper shadows: up to four times finer when zoomed in, with crisp edges."},
+        {"k":"new","cat":"gfx","de":"Mauern, Dächer, Pflaster und Boden haben nah herangezoomt echte Tiefe: Fugen, Löcher, Kiesel.","en":"Walls, roofs, paving and ground have real depth when zoomed in: joints, pits, pebbles."},
+        {
+         "k": "new",
+         "cat": "gfx",
+         "de": "Neuer Szenerie-Stil „Flat White“: alles weiß, Einheiten ganz in Spielerfarbe.",
+         "en": "New scenery style \"Flat White\": everything white, units entirely in the player's colour."
+        },
+        {
+         "k": "chg",
+         "cat": "ui",
+         "de": "Der Ring beim Einnehmen von Häusern ist schlanker und läuft flüssig.",
+         "en": "The ring shown while taking a house is slimmer and fills smoothly."
+        },
+        {"k":"chg","cat":"ui","de":"Schlussszenen dauern samt Titel höchstens 15 Sekunden.","en":"Closing scenes last at most 15 seconds, title included."}
+      ]
+    },
+    {
       "v": 729,
       "date": "2026-12-29",
       "live": false,

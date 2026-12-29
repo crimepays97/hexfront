@@ -5,7 +5,7 @@ import * as THREE from 'three';
 /** In units of the field group (100 field units): from: how far out the land stays whole, step: how deep one of the five steps is, tile: the side of a tile. */
 export const EDGE = { from: 70, step: 7, tile: 4, steps: 5 };
 /** The table of each theme: its floor and its lines. */
-const TABLE = { desert: [0xc9bca3, 0xece3d0], terra: [0xb4c2cc, 0xdfe9ef], y2050: [0xb4c2cc, 0xdfe9ef] };
+const TABLE = { desert: [0xc9bca3, 0xece3d0], terra: [0xb4c2cc, 0xdfe9ef], y2050: [0xb4c2cc, 0xdfe9ef], flat: [0xe9ebed, 0xc9d0d7] };
 const U = { uSimB: { value: new THREE.Vector4(1, 1, 1, 1) }, uSimG: { value: new THREE.Color() }, uSimL: { value: new THREE.Color() }, uSimH: { value: new THREE.Color() } }; // uSimB: half length, half width, scale of the field group; uSimH: the haze by day
 
 const f = (v) => v.toFixed(2), OUT = EDGE.from + EDGE.step * EDGE.steps;
@@ -17,15 +17,33 @@ const VERT = `#ifdef USE_FOG
 #endif`;
 const PARS_F = `#ifdef USE_FOG
  varying float vFogDepth; varying vec3 vSimW; uniform vec3 fogColor, uSimG, uSimL, uSimH; uniform float fogNear, fogFar; uniform vec4 uSimB;
+ #ifdef SIM_GROUND
+ #define SIM_LOW 1.0
+ #else
+ #define SIM_LOW step(vSimW.y, 0.35)
+ #endif
  float simD(vec2 p) { return length(max(abs(p) - uSimB.xy, 0.0)); }
 #endif`;
 const FRAG = `#ifdef USE_FOG
  vec2 simW = fwidth(vSimW.xz); float simR = simD(vSimW.xz);
+ #ifdef SIM_FLAT
+ gl_FragColor.a *= 1.0 - smoothstep(0.5, 5.0, simR);
+ #endif
+ #if !defined(SIM_CLEAR) && !defined(SIM_KEEP)
+ #ifdef SIM_GROUND
+ #define SIM_CUT 0.35
+ #else
+ #define SIM_CUT 4.5
+ #endif
+ if (simR > 4.0 && vSimW.y > SIM_CUT) { /* a hill or a wood between the eye and the field gives the view free: does the sight through this point end on the field? */
+   vec3 eye = cameraPosition / uSimB.z; if (eye.y > vSimW.y) { float seen = simD((eye + (vSimW - eye) * (eye.y / (eye.y - vSimW.y))).xz); if (seen < 3.0 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) >= seen / 3.0) discard; }
+ }
+ #endif
  if (simR > ${f(EDGE.from - EDGE.tile * 2)}) {
    vec2 p = vSimW.xz, cell = floor(p / ${f(EDGE.tile)}); float dice = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453); /* one tile goes a little before the next */
    float lv = clamp(floor((simD((cell + 0.5) * ${f(EDGE.tile)}) - ${f(EDGE.from)}) / ${f(EDGE.step)} + 0.5 + (dice - 0.5) * 1.2), 0.0, ${f(EDGE.steps)}) / ${f(EDGE.steps)};
    if (lv > 0.0) {
-     vec3 day = fogColor / max(uSimH, vec3(0.05)); /* the table takes the light of the hour */ float air = dot(day, vec3(0.3333)); day = mix(vec3(air), day, 0.3); float ground = step(vSimW.y, 0.35), grey = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); vec3 g = uSimG * day, l = uSimL * day;
+     vec3 day = fogColor / max(uSimH, vec3(0.05)); /* the table takes the light of the hour */ float air = dot(day, vec3(0.3333)); day = mix(vec3(air), day, 0.3); float ground = SIM_LOW, grey = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); vec3 g = uSimG * day, l = uSimL * day;
      #ifdef SIM_CLEAR
        gl_FragColor.a *= 1.0 - lv; /* shades of clouds and the like just go */
      #else
@@ -43,13 +61,13 @@ const FRAG = `#ifdef USE_FOG
 
 function lay(m) {
   if (!m?.fog || m.isShaderMaterial || m.userData.simEdge) return; m.userData.simEdge = true;
-  const old = m.onBeforeCompile, key = m.customProgramCacheKey, clear = m.transparent;
+  const old = m.onBeforeCompile, key = m.customProgramCacheKey, clear = m.transparent, land = !!m.userData.simGround, keep = m.userData.simKeep ? '#define SIM_KEEP\n' : m.userData.simFlat ? '#define SIM_FLAT\n' : '';
   m.onBeforeCompile = (sh, r) => {
     old?.call(m, sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = 'uniform vec4 uSimB;\n' + sh.vertexShader.replace('#include <fog_pars_vertex>', PARS_V).replace('#include <fog_vertex>', VERT);
-    sh.fragmentShader = (clear ? '#define SIM_CLEAR\n' : '') + sh.fragmentShader.replace('#include <fog_pars_fragment>', PARS_F).replace('#include <fog_fragment>', FRAG);
+    sh.fragmentShader = (clear ? '#define SIM_CLEAR\n' : '') + (land ? '#define SIM_GROUND\n' : '') + keep + sh.fragmentShader.replace('#include <fog_pars_fragment>', PARS_F).replace('#include <fog_fragment>', FRAG);
   };
-  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|sim' + (clear ? 'c' : ''); m.needsUpdate = true;
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|sim' + (clear ? 'c' : '') + (land ? 'g' : '') + keep.length; m.needsUpdate = true;
 }
 /** What stands behind the last step is never seen: its triangles go, so that it costs nothing and leaves no shade in the high quality mode. */
 function cut(o, hx, hz) {

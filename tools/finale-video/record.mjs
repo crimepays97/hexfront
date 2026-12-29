@@ -1,4 +1,4 @@
-// record.mjs - pictures and videos (MP4, 60 pictures a second, with sound) of the closing scenes (public/finale-scenes.js): node tools/finale-video/record.mjs <alien|baby> <out> still 1,3,5   or   ... <out.mp4> video
+// record.mjs - pictures and videos (MP4, 60 pictures a second, with sound) of the closing scenes (public/finale-scenes.js): node tools/finale-video/record.mjs <alien|baby|lab|gamer> <out> still 1,3,5   or   ... <out.mp4> video
 // Needs the dev server (BASE) and Chrome; DSF=1.5 for smoother edges. The battlefield is the show of the graphics test (menu-demo.js). For the video the clock of the page is moved on picture by picture.
 import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const D = path.dirname(fileURLToPath(import.meta.url)), [, , name, out, mode, times] = process.argv, BASE = process.env.BASE || 'http://127.0.0.1:8817', VIDEO = mode === 'video', DSF = +(process.env.DSF || 1);
@@ -13,7 +13,8 @@ await p.route((u) => u.pathname === '/finale-video/mp4.js', (r) => r.fulfill({ b
 await p.goto(BASE + '/?start&debug'); await p.waitForSelector('#start'); await p.waitForTimeout(1500);
 await p.evaluate(async (name) => {
   const { DEMO } = await import('/menu-demo.js'), { setLevel } = await import('/gfx-menu.js'), { hqSet } = await import('/hq-tex.js'); DEMO.pin = 0; document.body.dataset.gfxbench = '1'; setLevel('hq', false); DEMO.start(); await hqSet(true);
-    while (!window.__R) await new Promise((r) => setTimeout(r, 100)); await window.__R.finalePrep(name); const S = window.S = { ...window.__R.finaleScene }; S.title ??= S.fade1 + 0.1; S.end ??= S.title + 4.7; const R = window.__R, frame = R.frame, ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    while (!window.__R) await new Promise((r) => setTimeout(r, 100)); { const { MATCH } = await import('/finale-pick.js'); let a = 0, b = 0; MATCH.colors = ['#2f78ff', '#ff3b3b']; MATCH.curve = [[], []]; for (let i = 0; i < 70; i++) { a += 34 + 30 * Math.sin(i * 0.23) + (i > 45 ? 34 : 0); b += 44 + 28 * Math.sin(i * 0.19 + 2) - (i > 45 ? 14 : 0); MATCH.curve[0].push(a + 60 * Math.sin(i * 0.9)); MATCH.curve[1].push(b + 60 * Math.sin(i * 0.7 + 1)); } } // an example: behind the show there is no match
+    await window.__R.finalePrep(name); const S = window.S = { ...window.__R.finaleScene }; S.title = S.fade1 - 0.2; S.end = Math.min(14.3, S.title + 5); const R = window.__R, frame = R.frame, ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const cv = document.getElementById('cv'), o = document.createElement('canvas'); o.width = 1920; o.height = 1080; const g = o.getContext('2d'); window.__out = o; window.__t = null; g.imageSmoothingQuality = 'high';
   let on = false, n = 0; window.__n = () => n;
   R.frame = function (st) {
@@ -22,7 +23,7 @@ await p.evaluate(async (name) => {
     on = true; n++; R.finale(Math.min(t, S.total), ['#2f78ff', '#ff3b3b']); R.sim(t < S.simFrom ? 1 : Math.max(0, 1 - ease((t - S.simFrom) / (S.simTo - S.simFrom))));
     frame.call(R, st); g.globalAlpha = 1; g.drawImage(cv, 0, 0, 1920, 1080);
     const f = ease((t - S.fade0) / (S.fade1 - S.fade0)); if (f) { g.globalAlpha = f; g.fillStyle = '#000'; g.fillRect(0, 0, 1920, 1080); }
-    const a = ease((t - S.title) / 0.5) * (1 - ease((t - S.end + 1) / 0.9)); if (a) { g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = '#e8d8b0'; g.font = "700 60px 'Courier New',monospace"; g.letterSpacing = '8px'; g.fillText('NO MAN’S TABLE', 960, 535); g.fillStyle = '#a69468'; g.font = "17px 'Courier New',monospace"; g.letterSpacing = '3.4px'; g.fillText('DAS SPIEL IST AUS.', 960, 580); }
+    const a = ease((t - S.title) / 0.8) * (1 - ease((t - S.end + 1.8) / 1.7)); if (a) { g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = '#e8d8b0'; g.font = "700 60px 'Courier New',monospace"; g.letterSpacing = '8px'; g.fillText('NO MAN’S TABLE', 960, 535); g.fillStyle = '#a69468'; g.font = "17px 'Courier New',monospace"; g.letterSpacing = '3.4px'; g.fillText('DAS SPIEL IST AUS.', 960, 580); }
   };
 }, name);
 await p.waitForTimeout(9000);
@@ -31,11 +32,11 @@ if (!VIDEO) { await still(0); const { default: sharp } = await import('sharp'), 
 else {
   for (let t = 0; t < 14; t += 0.7) await still(t); // everything is loaded and compiled once
   const r = await p.evaluate(async (name) => {
-    const { renderTrack } = await import('/finale-sound.js'), { mp4 } = await import('/finale-video/mp4.js'), S = window.S, FPS = 60, N = Math.round(S.end * FPS), buf = await track(), V = { w: 1920, h: 1080, fps: FPS, s: [] }, A = { rate: 48000, s: [] }, track = async () => { // the sounds, under them the end of "Frenemies" as in the match
+    const { renderTrack } = await import('/finale-sound.js'), { mp4 } = await import('/finale-video/mp4.js'), S = window.S, FPS = 60, N = Math.round(S.end * FPS), V = { w: 1920, h: 1080, fps: FPS, s: [] }, A = { rate: 48000, s: [] }, track = async () => { // the sounds, under them the end of "Frenemies" as in the match
       const ac = new OfflineAudioContext(2, Math.ceil(S.end * 48000), 48000), put = (b, g, at = 0) => { const s = ac.createBufferSource(); s.buffer = b; s.connect(g).connect(ac.destination); s.start(0, at); }, g1 = ac.createGain(), g2 = ac.createGain(), { OUTRO } = await import('/music.js'); g1.gain.value = 0.75; put(await renderTrack(S.sound, S), g1);
-      g2.gain.setValueAtTime(0.17, S.title - 0.6); g2.gain.linearRampToValueAtTime(0.5, S.title + 0.6); g2.gain.setValueAtTime(0.5, S.end - 0.9); g2.gain.linearRampToValueAtTime(0, S.end); put(await ac.decodeAudioData(await (await fetch('/audio/frenemies.m4a')).arrayBuffer()), g2, Math.max(0, OUTRO.to - S.end)); return ac.startRendering();
+      g2.gain.value = 0.42; /* as loud under the title as before it, to its own last chord */ put(await ac.decodeAudioData(await (await fetch('/audio/frenemies.m4a')).arrayBuffer()), g2, Math.max(0, OUTRO.to - S.end)); return ac.startRendering();
     }, raw = (c) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); return d; }, err = [];
-    const ve = new VideoEncoder({ output: (c, m) => { if (m?.decoderConfig?.description) V.desc ??= new Uint8Array(m.decoderConfig.description.slice(0)); V.s.push({ d: raw(c), key: c.type === 'key' }); }, error: (e) => err.push(String(e)) }); ve.configure({ codec: 'avc1.64002a', width: 1920, height: 1080, framerate: FPS, bitrate: 14e6, latencyMode: 'quality', avc: { format: 'avc' } });
+    const buf = await track(), ve = new VideoEncoder({ output: (c, m) => { if (m?.decoderConfig?.description) V.desc ??= new Uint8Array(m.decoderConfig.description.slice(0)); V.s.push({ d: raw(c), key: c.type === 'key' }); }, error: (e) => err.push(String(e)) }); ve.configure({ codec: 'avc1.64002a', width: 1920, height: 1080, framerate: FPS, bitrate: 14e6, latencyMode: 'quality', avc: { format: 'avc' } });
     const ae = new AudioEncoder({ output: (c, m) => { if (m?.decoderConfig?.description) A.desc ??= new Uint8Array(m.decoderConfig.description.slice(0)); A.s.push({ d: raw(c) }); }, error: (e) => err.push(String(e)) }); ae.configure({ codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 });
     const L = N * 800; for (let i = 0; i < L; i += 4800) { const n = Math.min(4800, L - i), d = new Float32Array(n * 2); for (let c = 0; c < 2; c++) d.set(buf.getChannelData(c).subarray(i, i + n), c * n); ae.encode(new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / 0.048), data: d })); } await ae.flush();
     const R = window.__R, frame = R.frame; let k = 0, done; const all = new Promise((r) => { done = r; }), v0 = window.__real(); window.__t = null; R.finale(null); R.sim(0); window.__vt = v0;

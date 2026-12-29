@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { ease, lerp, span, bump, matFactory, mesh, ball, cyl, box, rod, elbow, V, tailClock, finish, canvasTex, rnd } from './finale-kit.js';
 
-export const SCENE = { total: 13.4, dissolve0: 1.4, dissolve1: 4.4, fade0: 11.9, fade1: 13.2, title: 13.3, end: 18, // seconds
+export const SCENE = { total: 9.6, dissolve0: 0.9, dissolve1: 3.0, fade0: 8.2, fade1: 9.4, title: 9.2, end: 14.2, // seconds
   simFrom: 99, simTo: 100, warm: 9, sound: 'alien', // the model view stays: it is the hologram
-  talk: [[4.0, 1.5, 0], [5.7, 1.2, 1], [7.0, 0.7, 0], [8.7, 0.8, 1], [9.4, 1.1, 0], [10.3, 1.2, 1]], reach: 7.5, touch: 8.4, loose: 11.0 };
+  talk: [[2.7, 1.1, 0], [3.8, 0.9, 1], [5.2, 0.6, 1], [5.8, 0.9, 0], [6.6, 0.9, 1], [7.6, 0.9, 0]], reach: 4.3, touch: 5.1, loose: 8.9, clap: [5.3, 9.2] };
 
 export function createFinale(kit) {
   const { scene, K, HX, HZ, PY } = kit, FXw = HX * K, FZw = HZ * K;
@@ -100,7 +100,7 @@ export function createFinale(kit) {
   const holo = new THREE.PointLight(0x4fdcff, 0, 0, 0); holo.position.set(0, FY + 1.2, 0); const rimL = new THREE.PointLight(0xb06bff, 0, 0, 0); rimL.position.set(-22, 9, 14); const warm = new THREE.PointLight(0x9fc4ff, 0, 0, 0); warm.position.set(24, 15, 2);
   root.add(lamp, lamp.target, holo, rimL, warm);
 
-  const clock = tailClock(SCENE.total, 3.95, 12.1), M = () => kit.simMats?.(), c0 = {}, saved = {}; let started = false, from = null;
+  const clock = tailClock(SCENE.total, 2.65, 12.2), M = () => kit.simMats?.(), c0 = {}, saved = {}; let started = false, from = null;
   const HOLO = { solid: [0x2f8fb4, 0x0b3c50, 0.86], ground: [0x0d4458, 0x062b3a, 0.5], edge: [0x9ff4ff, 0, 0.5] };
   function holoLook(k) { const m = M(); if (!m) return; for (const n of ['solid', 'ground', 'edge']) { const s = m[n]; for (const x of [s, ...(m.copies(s) ?? [])]) { if (!x) continue; const o = c0[x.uuid] ??= c0[s.uuid] ?? { c: x.color.clone(), e: x.emissive?.clone(), o: x.opacity, t: x.transparent }; x.color.copy(o.c).lerp(new THREE.Color(HOLO[n][0]), k); if (o.e) x.emissive.copy(o.e).lerp(new THREE.Color(HOLO[n][1]), k); x.opacity = lerp(o.o, HOLO[n][2], k); const tr = o.t || k > 0; if (x.transparent !== tr) { x.transparent = tr; x.needsUpdate = true; } } } }
   function start() {
@@ -115,14 +115,14 @@ export function createFinale(kit) {
   function noShadow() { scene.traverse((o) => { if (o.castShadow && o.isMesh && !o.userData.real) { o.castShadow = false; cast.add(o); } }); }
   function apply(time, camera) {
     if (!started) return; const { c: t, q, tail } = clock.at(time); if (t > 1.2 && tick++ % 6 === 0) noShadow(); if (!from) from = { p: camera.position.clone(), fov: camera.fov };
-    const k = ease((t - SCENE.dissolve0) / (SCENE.dissolve1 - SCENE.dissolve0)), on = span(t, 1.0, 3.6);
+    const k = ease((t - SCENE.dissolve0) / (SCENE.dissolve1 - SCENE.dissolve0)), on = span(t, 0.7, 2.5);
     U.uR.value = lerp(0.5, 46, k * k); U.uW.value = 1 + k * 2.2; if (k >= 1) U.uA.value = 0;
     kit.hemi.intensity = lerp(0.8, 0.5, on); kit.sun.intensity = lerp(1.0, 0.0, on); lamp.intensity = 1.55 * on; holo.intensity = 0.95 * on * (1 + 0.06 * Math.sin(t * 23)); rimL.intensity = 0.9 * on; warm.intensity = 0.22 * on;
     holoLook(on); beamM.uniforms.uT.value = t; beamM.uniforms.uK.value = on; frameM.opacity = 0.55 * on; scanM.opacity = 0.5 * on; scan.position.x = ((t * 0.28) % 1 * 2 - 1) * FXw;
-    const sky = span(t, 3.0, 4.4); stars.material.opacity = sky; for (const o of haze) o.material.opacity = sky; planetM.opacity = sky; planetM.transparent = sky < 1; air.material.opacity = sky; outside.rotation.y = t * 0.004; planet.rotation.y = t * 0.02;
+    const sky = span(t, 2.0, 3.0); stars.material.opacity = sky; for (const o of haze) o.material.opacity = sky; planetM.opacity = sky; planetM.transparent = sky < 1; air.material.opacity = sky; outside.rotation.y = t * 0.004; planet.rotation.y = t * 0.02;
     for (const b of blink) b.l.visible = Math.sin(t * b.w + b.p) > -0.45;
     // camera: back from the field, down to the height of the two, slowly round, close to the hands
-    const go = span(t, 0.3, 5.0), near = tail ? 0.35 : span(t, 7.4, 9.0), a = tail ? 0.02 + 0.2 * Math.sin((t - SCENE.total) * 0.09) : 0.34 - 0.03 * t - near * 0.12, R = lerp(33, 26.5, near);
+    const go = span(t, 0.2, 3.5), near = tail ? 0.35 : span(t, 4.2, 5.7), a = tail ? 0.02 + 0.2 * Math.sin((t - SCENE.total) * 0.09) : 0.34 - 0.045 * t - near * 0.12, R = lerp(33, 26.5, near);
     P.set(Math.cos(a) * R, TOP + lerp(9.0, 6.6, near), Math.sin(a) * R); const cp = from.p.clone().lerp(P, go); cp.y += Math.sin(Math.PI * go) * 3; camera.position.copy(cp);
     L.set(0, 0, 0).lerp(V(0, TOP + lerp(3.5, 4.0, near), 0), go); camera.fov = lerp(from.fov, 32, go); camera.updateProjectionMatrix(); camera.up.set(0, 1, 0); camera.lookAt(L); camera.updateMatrixWorld(true);
 
@@ -132,16 +132,16 @@ export function createFinale(kit) {
     { // A
       const { G, hip, head } = A, br = Math.sin(t * 1.7) * 0.02; hip.rotation.set(0.05 + rc * 0.34 + br, 0.22 * on * (1 - rc), Math.sin(t * 0.9) * 0.02 - ta * 0.03 * Math.sin(t * 7)); hip.updateMatrix();
       head.rotation.set(0.12 - rc * 0.3 + ta * 0.07 * Math.sin(t * 9) + sh * 0.06 * Math.sin(t * 13), 0.42 * on + 0.12 * Math.sin(t * 1.4), Math.sin(t * 1.1) * 0.07 + tb * 0.13); A.mouth.scale.set(1.1 - ta * 0.35, 0.12 + ta * (0.35 + 0.75 * Math.abs(Math.sin(t * 15))), 0.45);
-      const bl = Math.sin(t * 0.9 + 1) > 0.985 || (t > 6.3 && t < 6.42) ? 0.1 : 1; for (const o of A.eyes) o.scale.y = bl;
+      const bl = Math.sin(t * 0.9 + 1) > 0.985 || (t > 4.1 && t < 4.22) ? 0.1 : 1; for (const o of A.eyes) o.scale.y = bl;
       sA.set(-1.2, 3.3, 0.1).applyMatrix4(hip.matrix); h1.set(-2.0, 0.35, 1.5); h1.y += ta * 0.5 * Math.abs(Math.sin(t * 5)); h1.lerp(V(0.12, my - TOP, D - 0.35), rc); setArm(A.r, sA, h1, 3.3, 3.3, V(-1, -0.7, -0.4), V(lerp(0.35, 0.25, rc), 0, 1), rc * 1.35, rc * 0.75);
-      sA.set(1.2, 3.3, 0.1).applyMatrix4(hip.matrix); const pt = bump(q, 4.0, 5.6, 0.4); h1.set(2.0, 0.35, 1.5).lerp(V(1.7 + Math.sin(t * 3.2) * 1.0, 2.9 + 0.35 * Math.sin(t * 5), 3.4), pt); setArm(A.l, sA, h1, 3.3, 3.3, V(1, -0.7, -0.4), V(-0.3, -pt * 0.6, 1), 0, 0.12 + pt * 0.25); }
+      sA.set(1.2, 3.3, 0.1).applyMatrix4(hip.matrix); const pt = bump(q, 2.6, 3.9, 0.35); h1.set(2.0, 0.35, 1.5).lerp(V(1.7 + Math.sin(t * 3.2) * 1.0, 2.9 + 0.35 * Math.sin(t * 5), 3.4), pt); setArm(A.l, sA, h1, 3.3, 3.3, V(1, -0.7, -0.4), V(-0.3, -pt * 0.6, 1), 0, 0.12 + pt * 0.25); }
     { // B
       const { hip, head } = B, lg = sh * Math.abs(Math.sin(t * 11)) * 0.12; hip.rotation.set(0.03 + rc * 0.4, -0.25 * on * (1 - rc), Math.sin(t * 1.3) * 0.03); hip.position.y = -0.4 + lg; hip.updateMatrix();
       head.rotation.set(-0.02 - rc * 0.5 - tb * 0.08 * Math.sin(t * 8), -0.5 * on + Math.sin(t * 0.8) * 0.1, Math.sin(t * 1.6) * 0.05); const op = tb * (0.3 + 0.7 * Math.abs(Math.sin(t * 10.5))); B.jaw.rotation.x = op * 0.34; B.jaw.position.y = 0.05 - op * 0.22; B.gape.scale.y = 0.1 + op * 0.26; B.gape.position.y = -0.06 - op * 0.14;
       for (const o of B.eyes) { const w = t * (1.5 + o.i * 0.35) + o.i * 2; o.g.rotation.set(Math.sin(w) * 0.12 + 0.12, 0, (o.i - 1) * -0.28 + Math.sin(w * 0.8) * 0.12); o.ev.rotation.set(0.12 + Math.sin(w * 0.6) * 0.15, -0.6 * on + Math.sin(w * 0.7) * 0.3, 0); o.lid.rotation.x = Math.sin(t * 1.1 + o.i * 2.1) > 0.97 ? 1.1 : -0.55; }
       sA.set(-1.65, 2.75, 0.2).applyMatrix4(hip.matrix); h1.set(-2.5, 0.4, 1.7).lerp(V(0.12, my - TOP, D - 0.35), rc); setArm(B.r, sA, h1, 3.1, 3.1, V(-1, -0.6, -0.3), V(0.25, 0, 1), rc * 1.35, rc * 0.75);
-      sA.set(1.65, 2.75, 0.2).applyMatrix4(hip.matrix); const pt = bump(q, 5.7, 6.9, 0.35); h1.set(2.5, 0.4, 1.7).lerp(V(2.6, 4.2 + 0.5 * Math.sin(t * 9), 2.2), pt); setArm(B.l, sA, h1, 3.1, 3.1, V(1, -0.6, -0.3), V(-0.25, pt * 0.8, 1), 0, 0.12);
-      const cl = bump(q, 8.6, 11.4, 0.4), c = Math.abs(Math.sin(t * 9)) * 0.9 * cl; // the small pair of arms claps while the big hand shakes
+      sA.set(1.65, 2.75, 0.2).applyMatrix4(hip.matrix); const pt = bump(q, 3.7, 4.7, 0.3); h1.set(2.5, 0.4, 1.7).lerp(V(2.6, 4.2 + 0.5 * Math.sin(t * 9), 2.2), pt); setArm(B.l, sA, h1, 3.1, 3.1, V(1, -0.6, -0.3), V(-0.25, pt * 0.8, 1), 0, 0.12);
+      const cl = bump(q, ...SCENE.clap, 0.35), c = Math.abs(Math.sin(t * 9)) * 0.9 * cl; // the small pair of arms claps while the big hand shakes
       sA.set(-1.7, 1.6, 0.6).applyMatrix4(hip.matrix); h1.set(-1.0, 0.45, 2.0).lerp(V(-0.35 - c, 1.75, 2.9), cl); setArm(B.r2, sA, h1, 1.7, 1.7, V(-1, -0.4, 0), V(0.5, cl * 0.8, 0.8), cl * 1.4, 0.1);
       sA.set(1.7, 1.6, 0.6).applyMatrix4(hip.matrix); h1.set(1.0, 0.45, 2.0).lerp(V(0.35 + c, 1.75, 2.9), cl); setArm(B.l2, sA, h1, 1.7, 1.7, V(1, -0.4, 0), V(-0.5, cl * 0.8, 0.8), -cl * 1.4, 0.1); }
     root.updateMatrixWorld(true);

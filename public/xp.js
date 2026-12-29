@@ -13,7 +13,6 @@ export const XP = {
   grow: 0.25, // so much dearer for every OTHER type that is already above level I
   mark: [1, 1.15, 1.3], // price of a unit of level I, II, III
   hp: 0.2, dmg: 0.2, spd: 0.1, // health, damage and speed for every level above the first (added up: III has +40 %, +40 %, +20 %)
-  name: 5, // own kills that give a single unit a name, without any bonus (Bene)
 };
 /** The level of a unit on the field (u.xl; u.lv is the upgrade of an emplacement, something else). */
 export const xlOf = (u) => u.xl ?? 1;
