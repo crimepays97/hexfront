@@ -52,17 +52,17 @@ describe("commander level and levels of unit types in the new Classic", () => {
     b.cxp[0] = 1e9; expect(commander(b, 0)).toMatchObject({ lv: XP.steps.length, points: XP.steps.length - 1, next: null, part: 1 });
     const way = XP.steps.slice(1).map((v, i) => v - XP.steps[i]); for (let i = 1; i < way.length; i++) expect(way[i]).toBeGreaterThan(way[i - 1]);
   });
-  it("needs a point, money and for level III commander level 5; every other type makes it dearer", () => {
+  it("needs a point, money and for level III commander level 3; every other type makes it dearer", () => {
     const b = make(), up = (key: string) => rtApply(b, 0, { type: "lvup", key });
     expect([levelCost("ak", "aegis", 2), levelCost("ak", "aegis", 3)]).toEqual([70000, 140000]);
     expect(up("ak")).toBe("point");
-    lift(b, 4); const gl = typeInfo(b, 0, "gl"), m = b.money[0];
-    expect(up("ak")).toBeNull(); expect(m - b.money[0]).toBe(70000); expect(commander(b, 0).points).toBe(2);
+    lift(b, 2); b.sit.on[0] = { ...b.sit.on[0], pt: 1 }; /* a second point from a situation card */ const gl = typeInfo(b, 0, "gl"), m = b.money[0];
+    expect(up("ak")).toBeNull(); expect(m - b.money[0]).toBe(70000); expect(commander(b, 0).points).toBe(1);
     expect(typeInfo(b, 0, "gl").cost).toBe(Math.round((gl.cost * 1.25) / 1000) * 1000);
     expect(typeInfo(b, 0, "ak").ready).toBe(false); expect(up("ak")).toBe("cmdlv");
-    lift(b, 5); b.money[0] = 0; expect(up("ak")).toBe("money"); b.money[0] = 1e8;
+    b.sit.on[0].pt = 0; lift(b, XP.gate[2]); b.money[0] = 0; expect(up("ak")).toBe("money"); b.money[0] = 1e8;
     expect(up("ak")).toBeNull(); expect(typeInfo(b, 0, "ak")).toMatchObject({ lv: 3, top: true }); expect(up("ak")).toBe("bad");
-    expect(up("gl")).toBeNull(); lift(b, 6); expect(up("jav")).toBe("tier"); expect(rtApply(b, 0, { type: "tierup" })).toBeNull(); expect(up("jav")).toBeNull(); expect(up("hmr")).toBeNull(); /* the tier took no point */ expect(up("snp")).toBe("point");
+    lift(b, 5); expect(up("gl")).toBeNull(); lift(b, 6); expect(up("jav")).toBe("tier"); expect(rtApply(b, 0, { type: "tierup" })).toBeNull(); expect(up("jav")).toBeNull(); expect(up("hmr")).toBeNull(); /* the tier took no point */ expect(up("snp")).toBe("point");
   });
   it("lifts the living without healing them, new ones appear on the level and cost more", () => {
     const b = make(), [u, o] = buy(b, 0, { ak: 1, gl: 1 }), s = statsFor(b, u).s, mh = u.mh, price = deployCost(b, 0, { ak: 1 }).m;
@@ -91,6 +91,12 @@ describe("commander level and levels of unit types in the new Classic", () => {
     lift(b, 2); expect(cards()("ak")).toContain('data-lvup="ak"'); expect(cards()("ak")).toContain("Stufe II"); expect(cards()("med")).not.toContain("data-lvup");
     rtApply(b, 0, { type: "lvup", key: "ak" }); expect(cards()("ak")).toContain('class="hb-lv">II'); expect(cards()("gl")).not.toContain("data-lvup");
   });
+  it("a free point without the commander level for level III shows a grey arrow with the reason (Bene 29.12.2026)", () => {
+    const b = make(), card = () => { const h = hotbar({ faction: "aegis", research: b.research[0], lang: "de", money: 1e8, chips: 0, scrap: 0, queue: {}, maxQueue: 30, live: true, level: (k: string) => (hasLevels(k) ? typeInfo(b, 0, k) : null) }); return h.split('data-card="ak"')[1].split("</button>")[0]; };
+    lift(b, 2); rtApply(b, 0, { type: "lvup", key: "ak" }); expect(card()).not.toContain("hb-lvwait"); // no point left
+    b.sit.on[0] = { ...b.sit.on[0], pt: 1 }; expect(typeInfo(b, 0, "ak")).toMatchObject({ ready: false, wait: true }); expect(card()).toContain("hb-lvwait"); expect(card()).toContain("ab Commander " + XP.gate[2]); expect(card()).not.toContain("data-lvup=");
+    lift(b, XP.gate[2]); expect(typeInfo(b, 0, "ak")).toMatchObject({ ready: true, wait: false }); expect(card()).toContain('data-lvup="ak"');
+  });
   it("the badges show level and way, the free points only to their owner", () => {
     const b = make(); lift(b, 3); lift(b, 2, 1);
     expect(badgeModel(b, 0, true, "de")).toMatchObject({ lv: 3, part: 0, points: 2 }); expect(badgeModel(b, 1, false, "de")).toMatchObject({ lv: 2, points: 0, title: "Gegnerischer Commander, Stufe 2" });
@@ -109,7 +115,7 @@ describe("the promotion of the commander (promo.js, Bene 28.12.2026)", () => {
     b.cxp[0] = XP.steps[1];
     expect(promoModel(b, 0, 2, "de")).toMatchObject({ level: "Stufe 2", points: "1 freier Punkt", use: "Für eine Einheitenstufe" });
     b.cxp[0] = XP.steps[4];
-    expect(promoModel(b, 0, 5, "en")).toMatchObject({ level: "Level 5", points: "4 free points", use: "Unit level III is now possible" });
+    expect(promoModel(b, 0, 3, "en")).toMatchObject({ level: "Level 3", points: "4 free points", use: "Unit level III is now possible" });
     b.research = [{ ...b.research[0], tr: 4 }, b.research[1]];
     expect(promoModel(b, 0, 4, "de")).toMatchObject({ points: "4 freie Punkte", use: "Für eine Einheitenstufe" });
   });

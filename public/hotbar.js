@@ -94,10 +94,12 @@ const chevrons = (n) => Array.from({ length: n }, (_, k) => { const y = 17 - n *
 /** The level of the unit type on its card. With a free commander point a small golden arrow shows; under the mouse it darkens the card and offers the next level with its price (Bene 26.12.2026, type-levels.js). */
 function levelMark(ctx, key, lang) {
   const i = ctx.level?.(key); if (!i) return '';
-  const own = i.lv > 1 ? `<i class="hb-lv">${i.lv > 2 ? '★' : 'II'}</i>` : ''; if (!i.ready) return own;
+  const own = i.lv > 1 ? `<i class="hb-lv">${i.lv > 2 ? '★' : 'II'}</i>` : ''; if (!i.ready && !i.wait) return own;
   const de = lang === 'de', to = i.lv + 1 > 2 ? '★' : 'II', can = ctx.live && (Number(ctx.money) || 0) >= i.cost, title = `${de ? 'Aufleveln auf' : 'Upgrade to'} ${to}: ${num(i.cost, lang)} $`;
-  return own + `<span class="hb-lvup${can ? '' : ' hb-lvpoor'}" data-lvwin><i class="hb-lvar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 21 13H15.500V21H8.500V13H3Z"/></svg></i>` +
-    `<span class="hb-lvwin"><small>${de ? 'Stufe' : 'Level'} ${i.lv > 1 ? 'III' : 'II'}</small><svg class="hb-lvrank" viewBox="0 0 40 34" aria-hidden="true">${chevrons(i.lv + 1)}</svg><b role="button" data-lvup="${key}" aria-label="${esc(title)}">${priceK(i.cost, lang)}</b></span></span>`;
+  const arrow = '<i class="hb-lvar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 21 13H15.500V21H8.500V13H3Z"/></svg></i>', rank = `<svg class="hb-lvrank" viewBox="0 0 40 34" aria-hidden="true">${chevrons(i.lv + 1)}</svg>`;
+  if (i.wait) return own + `<span class="hb-lvup hb-lvpoor hb-lvwait" data-lvwin>${arrow}<span class="hb-lvwin"><small>${de ? 'Stufe' : 'Level'} III</small>${rank}<b data-lvgate="${key}">${de ? 'ab Commander' : 'commander'} ${i.gate}</b></span></span>`; // a point is there, the commander level is not: grey, with the reason
+  return own + `<span class="hb-lvup${can ? '' : ' hb-lvpoor'}" data-lvwin>${arrow}` +
+    `<span class="hb-lvwin"><small>${de ? 'Stufe' : 'Level'} ${i.lv > 1 ? 'III' : 'II'}</small>${rank}<b role="button" data-lvup="${key}" aria-label="${esc(title)}">${priceK(i.cost, lang)}</b></span></span>`;
 }
 
 /** Click on a card. right = contextmenu. Returns { type:'queue', key, d } or null. */

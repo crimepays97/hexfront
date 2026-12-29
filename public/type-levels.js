@@ -28,11 +28,11 @@ export function commander(b, p) {
   const from = S[lv - 1], next = S[lv] ?? null, spent = Object.values(b.research?.[p]?.ul ?? {}).reduce((n, l) => n + l - 1, 0);
   return { lv, xp: Math.floor(v / XP.per), from: from / XP.per, next: next === null ? null : next / XP.per, part: next === null ? 1 : (v - from) / (next - from), points: Math.max(0, lv - 1 - spent + sitPoints(b, p)) };
 }
-/** Everything a window shows about a type: { lv, top, cost, gate, points, ready }. ready = a free point and the commander level for it, money aside. */
+/** Everything a window shows about a type: { lv, top, cost, gate, points, ready, wait }. ready = a free point and the commander level for it, money aside; wait = there is a point, only the commander level is missing (Bene 29.12.2026: the card has to say so). */
 export function typeInfo(b, p, key) {
   const r = b.research[p], lv = levelOf(b, p, key), top = lv >= XP.top, c = commander(b, p);
-  const others = Object.keys(r.ul ?? {}).filter((k) => k !== key).length, gate = top ? null : XP.gate[lv];
-  return { lv, top, cost: top ? null : levelCost(key, b.factions?.[p], lv + 1, others), gate, points: c.points, ready: !top && c.points > 0 && c.lv >= gate && !tierShut(key, r) && !needsJunta(key, b.factions?.[p], r) }; // a locked type cannot be lifted
+  const others = Object.keys(r.ul ?? {}).filter((k) => k !== key).length, gate = top ? null : XP.gate[lv], can = !top && c.points > 0 && !tierShut(key, r) && !needsJunta(key, b.factions?.[p], r); // a locked type cannot be lifted
+  return { lv, top, cost: top ? null : levelCost(key, b.factions?.[p], lv + 1, others), gate, points: c.points, ready: can && c.lv >= gate, wait: can && c.lv < gate };
 }
 /** The order { type: "lvup", key }: takes a point and the money for the next level of a type. The units themselves follow in typeStep, so that the preview never touches them. */
 export function levelBuy(b, p, key) {

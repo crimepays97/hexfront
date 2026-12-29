@@ -25,7 +25,7 @@ Regeln in `public/squad.js`.
 - **Commander-Level (Bene 26.12.2026):** Regeln in `public/type-levels.js`, Werte in `public/xp.js`. Ersetzt die XP je Einheitentyp.
   - Alle Einheiten eines Spielers sammeln in einen Topf (`b.cxp`): voller Grundpreis jeder zerstörten Einheit oder Stellung, 25 % vom Wert jeder eigenen verlorenen Einheit, 10 % vom Geld der Schmuggler und Erpresser, 50 XP je eingenommenem Haus und 1.000 XP für den Platz (`XP.house`, `XP.plaza`, Bene 28.12.2026). 1 XP = 100 $. Abschüsse von Stellungen und Taktiken zählen nicht.
   - Commander-Stufen 2 bis 8 bei 0,5 / 1,7 / 3,2 / 5,1 / 7,4 / 10,2 / 13,5 Mio. $ Wert (Bene 29.12.2026: nach Stufe 2 flacher, Zahlen von der KI). Jede bringt einen Punkt. Leveln soll bewusst spät kommen.
-  - Ein Punkt hebt einen Einheitentyp um eine Stufe (Befehl `lvup`), Stufe III erst ab Commander-Stufe 5. Preis: II 30.000 $ + 4 × Einheitenpreis, III 60.000 $ + 8 ×, je weiterem schon aufgewerteten Typ 25 % teurer.
+  - Ein Punkt hebt einen Einheitentyp um eine Stufe (Befehl `lvup`), Stufe III erst ab Commander-Stufe 3 (Bene 29.12.2026, vorher 5). Preis: II 30.000 $ + 4 × Einheitenpreis, III 60.000 $ + 8 ×, je weiterem schon aufgewerteten Typ 25 % teurer.
   - Danach kostet die Einheit 15 % (II) oder 30 % (III) mehr. Alle lebenden Einheiten des Typs steigen sofort auf, ohne Heilung; neue erscheinen auf der Stufe.
   - Wirkung je Stufe: +20 % Leben, +20 % Schaden, +10 % Tempo. Boss, Sanitäts-, Radar- und Spawn-LKW haben keine Stufen.
   - Keine Namen nach Abschüssen mehr (Bene, 29.12.2026). Der goldene Stern steht für Stufe III des Typs.

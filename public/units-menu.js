@@ -99,13 +99,14 @@ export function openUnits(lang, back) {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', t.title);
   const chipTag = (n) => `<span class="um-chip" title="${l === 'de' ? 'Mikrochips' : 'Microchips'}">${statIcon('chips', 14)}${n}</span>`; // a chip price: the symbol, then the number (Bene 23.12.2026)
-  // an emplacement with upgrades (artillery, MG nest, anti-tank) has a switch for level 1 to 3: picture, numbers and price follow it (Bene 23.12.2026)
+  // a strike (the emplacements have the card of a unit: fortBody)
   const cardBody = (key, fac, lv) => { // lv: 1 to 3, or 0 for a card without levels
     const info = key === 'gunship' || key === 'nuke' ? `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${t[key]()}</div>` : cardTip(key, l, {}, fac, true, lv || undefined);
     const chips = chipPrice(key), scrap = scrapPrice(key), up = lv > 1 ? fortPrice(key, lv) : null;
     return `<div class="um-pic"></div>${lv ? levelSwitch(lv, l) : ''}${info}<div class="um-foot"><b>${up ? '+' : ''}${(up ? up.up : priceIn(key, true)).toLocaleString(l)} $</b>${up ? `<small>${l === 'de' ? 'gesamt' : 'total'} ${up.total.toLocaleString(l)} $</small>` : ''}${chips ? `<b class="um-chips">${chipTag(chips)}</b>` : ''}${scrap ? `<b class="um-chips">${scrap} ${t.scrap}</b>` : ''}</div>`;
   };
   const card = (key, fac) => { // fac: an emplacement in this faction's look
+    if (isFort(key)) return fortCard(key, fac);
     const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;
     return `<article class="um-c${stageable(key) ? ' um-show" tabindex="0" role="button' : ''}" data-k="${key}"${f ? ` data-fac="${f}"` : ''}${lv ? ' data-lv="1"' : ''}>${cardBody(key, f, lv)}</article>`;
   };
@@ -127,6 +128,18 @@ export function openUnits(lang, back) {
     const de = l === 'de', row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
     return `<article class="um-k um-show" data-k="worker" data-fac="${p}" tabindex="0" role="button"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp">${de ? 'ab' : 'from'} ${(workerPrice(0, p, true) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${(RT.altWorkerPay[p] ?? RT.workerPay).toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
   };
+  // an emplacement and the boss SUV: the same card as a unit, the numbers slide over the picture (Bene 29.12.2026). An emplacement with upgrades (artillery, MG nest, anti-tank) has the switch for level 1 to 3
+  const isFort = (key) => FORT_CARDS.includes(key) || isWall(key) || EXTRA.cartel.includes(key);
+  const fortBody = (key, fac, lv) => {
+    const st = cardStats(key, ALT_RES, fac, lv || 1), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), k = (n) => (n / 1000).toLocaleString(l) + ' K', up = lv > 1 ? fortPrice(key, lv) : null;
+    const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`, hp = key === 'wire' || key === 'tun' ? 0 : key === 'bsv' ? UNITS.bsv.hp : st?.hp; // wire and tunnel: their length counts, it stands in the window
+    return `<div class="um-pic"></div>${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${key === 'bsv' ? OWN[l].noCard : `${up ? '+' : ''}${k(up ? up.up : priceIn(key, true))}`}${up ? `<i>${l === 'de' ? 'gesamt' : 'total'} ${k(up.total)}</i>` : ''}</div>${hp ? row(t.hp, K(Math.round(hp)), 'hp') : ''}${st?.armorVal ? row(t.armor, K(st.armorVal), 'armor') : ''}${st?.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : ''}${st?.range ? row(t.range, K(Math.round(st.range)), 'range') : ''}`;
+  };
+  const fortCard = (key, fac) => {
+    const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;
+    return `<article class="um-k um-fort${isWall(key) ? ' um-model' : ''}${stageable(key) ? ' um-show" role="button' : ''}" tabindex="0" data-k="${key}"${f ? ` data-fac="${f}"` : ''}${lv ? ' data-lv="1"' : ''}>${fortBody(key, f, lv)}</article>`;
+  };
+  const extraTip = (key) => `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${OWN[l][key]}</div>${row(statIcon('hp', 13) + t.hp, n(UNITS[key].hp))}${UNITS[key].s ? row(statIcon('speed', 13) + OWN[l].tempo, n(UNITS[key].s)) : ''}`;
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
@@ -157,13 +170,11 @@ export function openUnits(lang, back) {
     return r;
   };
   const row = (a, b) => `<div class="ct-row"><span>${a}</span><b>${b}</b></div>`;
-  /** A card for what has no unit card: the boss SUV. */
-  const extraCard = (key) => `<article class="um-c" data-k="${key}"><div class="um-pic"></div><div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${o[key]}</div>${row(statTag('hp', l, t.hp), n(UNITS[key].hp))}${UNITS[key].s ? row(statTag('speed', l, o.tempo), n(UNITS[key].s)) : ''}<div class="um-foot"><span class="um-chips">${o.noCard}</span></div></article>`;
   // a building: its 3D model, what it is for, its numbers; a click opens it in the show room
-  const siteBody = (key, fac, lv) => { const x = siteText(key, fac, l, lv || 1); return `<div class="um-pic um-site"></div>${siteSwitch(key, fac, lv || 1, l)}<div class="ct-name">${x.name}</div><div class="ct-desc">${x.what}</div>${x.rows.map(([a, b]) => row(a, b)).join('')}<div class="um-foot">${x.price ? `<b>${x.first ? '' : '+'}${n(x.price)} $</b>` : `<small>${isSite(key) && TOWN_SITES.includes(key) ? (l === 'de' ? 'einnehmen' : 'take it') : key === 'bun' ? (l === 'de' ? 'kommt mit dem Boss' : 'comes with the boss') : l === 'de' ? 'von Beginn an' : 'from the start'}</small>`}</div>`; };
+  const siteBody = (key, fac, lv) => { const x = siteText(key, fac, l, lv || 1); return `<div class="um-pic um-site"></div>${siteSwitch(key, fac, lv || 1, l)}<div class="ct-name">${x.name}</div><div class="ct-desc">${x.what}</div><div class="um-rows">${x.rows.map(([a, b]) => row(a, b)).join('')}</div><div class="um-foot">${x.price ? `<b>${x.first ? '' : '+'}${n(x.price)} $</b>` : `<small>${isSite(key) && TOWN_SITES.includes(key) ? (l === 'de' ? 'einnehmen' : 'take it') : key === 'bun' ? (l === 'de' ? 'kommt mit dem Boss' : 'comes with the boss') : l === 'de' ? 'von Beginn an' : 'from the start'}</small>`}</div>`; };
   const siteCard = (key, fac) => `<article class="um-c um-show" tabindex="0" role="button" data-k="${key}"${fac ? ` data-fac="${fac}"` : ''} data-lv="1">${siteBody(key, fac, 1)}</article>`;
-  const sitesHtml = (p) => `<h3>${l === 'de' ? 'Gebäude' : 'Buildings'}</h3><div class="um-og">${[...sitesOf(p), ...(p === 'cartel' ? ['bun', 'wrb'] : [])].map((k) => siteCard(k, p)).join('')}</div>`;
-  const ownHtml = (p) => { const cards = [...byPrice(['mor', 'mg', 'pak', ...FORT_CARDS.filter((k) => FORT_FACTION[k] === p)], true).map((k) => card(k, FORT_FACTION[k] ? undefined : p)), ...(EXTRA[p] || []).map(extraCard), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-og">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
+  const sitesHtml = (p) => `<h3>${l === 'de' ? 'Gebäude' : 'Buildings'}</h3><div class="um-og um-sites">${[...sitesOf(p), ...(p === 'cartel' ? ['bun', 'wrb'] : [])].map((k) => siteCard(k, p)).join('')}</div>`;
+  const ownHtml = (p) => { const cards = [...byPrice(['mor', 'mg', 'pak', ...FORT_CARDS.filter((k) => FORT_FACTION[k] === p)], true).map((k) => card(k, FORT_FACTION[k] ? undefined : p)), ...(EXTRA[p] || []).map((k) => fortCard(k)), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-cards">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
   // "for everyone" belongs to no faction: its emplacements show the look of the faction chosen here, at first that of the page seen last
   let cfac = PAGES[0];
   const facPick = () => `<div class="um-facpick" role="group" aria-label="${l === 'de' ? 'Fraktion' : 'Faction'}">${PAGES.filter(isFac).map((p) => `<button type="button" class="um-fpick um-f-${p}" data-fpick="${p}" aria-pressed="${p === cfac}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`).join('')}<b>${label(cfac)}</b></div>`;
@@ -171,7 +182,7 @@ export function openUnits(lang, back) {
   const sitCard = (k) => { const x = sitText(k, l); return `<article class="um-c um-sit" data-k="${k}"><div class="um-pic"></div><div class="ct-name">${x.name}</div><div class="ct-desc">${x.what}</div>${x.rows.map(([a, b]) => row(a, b)).join('')}<div class="um-foot">${x.mark}</div></article>`; };
   const pageHtml = (p) => {
     if (p === 'cards') { const h = sitHead(l); return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${h.title}</h2><p class="um-tag">${h.sub}</p></div></div><div class="um-props">${h.facts.map((x) => `<span>${x}</span>`).join('')}</div>${SIT_GROUPS.map((g, i) => `<h3>${h.groups[i]}</h3><div class="um-g">${g.map(sitCard).join('')}</div>`).join('')}`; }
-    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}${[false, true].map((gun) => `<div class="um-g">${byPrice([...WALL_CARDS, ...FORT_CARDS], true).filter((k) => !FORT_FACTION[k] && FORT_KINDS.has(k) === gun).map((k) => card(k, gun || k === 'camp' ? cfac : undefined)).join('')}</div>`).join('')}<h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div><h3>${l === 'de' ? 'Häuser der Stadt' : 'Houses of the town'}</h3><div class="um-g">${TOWN_SITES.map((k) => siteCard(k)).join('')}</div>`;
+    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}${[false, true].map((gun) => `<div class="um-cards">${byPrice([...WALL_CARDS, ...FORT_CARDS], true).filter((k) => !FORT_FACTION[k] && FORT_KINDS.has(k) === gun).map((k) => card(k, gun || k === 'camp' ? cfac : undefined)).join('')}</div>`).join('')}<h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div><h3>${l === 'de' ? 'Häuser der Stadt' : 'Houses of the town'}</h3><div class="um-g um-sites">${TOWN_SITES.map((k) => siteCard(k)).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${i ? '' : workerKc(p)}${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
@@ -193,7 +204,7 @@ export function openUnits(lang, back) {
     const k = c.dataset.k, lv = +(c.dataset.lv || 1);
     try {
       if (c.classList.contains('um-sit')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/sit/${k}.webp)`; return; }
-      if (c.classList.contains('um-k')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${picOf(k, PAGES[cur])}${k === 'worker' ? '-' + c.dataset.fac : ''}${lv > 1 ? '-' + lv : ''}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
+      if (c.classList.contains('um-k') && !isFort(k)) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${picOf(k, PAGES[cur])}${k === 'worker' ? '-' + c.dataset.fac : ''}${lv > 1 ? '-' + lv : ''}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
       if (isWall(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k)})`; return; } // sandbags and HESCO have no drawn picture yet: their model
       if (isSite(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k, c.dataset.fac || null, lv, [320, 300])})`; return; } // a building: its 3D model (Bene 27.12.2026)
       // fortification and strike cards: an action picture with the models of the faction of the page, on "for everyone" of the chosen one (Bene 23.12.2026)
@@ -202,7 +213,7 @@ export function openUnits(lang, back) {
       c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/build/${name}.webp)`;
     } catch (err) { console.warn('unit picture', k, err); }
   };
-  const redraw = (c) => { c.innerHTML = (isSite(c.dataset.k) ? siteBody : c.classList.contains('um-k') ? kcBody : cardBody)(c.dataset.k, c.dataset.fac, +(c.dataset.lv || 0)); paintOne(c); }; // another level or another faction
+  const redraw = (c) => { c.innerHTML = (isSite(c.dataset.k) ? siteBody : isFort(c.dataset.k) ? fortBody : c.classList.contains('um-k') ? kcBody : cardBody)(c.dataset.k, c.dataset.fac, +(c.dataset.lv || 0)); paintOne(c); }; // another level or another faction
   const paintPics = (root) => {
     const todo = [...root.querySelectorAll('.um-c, .um-k')];
     const paint = () => {
@@ -221,8 +232,8 @@ export function openUnits(lang, back) {
     if (!k.querySelector('.um-info')) { // built at the first look, and again after another level was drawn
       const d = document.createElement('div'), sw = k.querySelector('.lv-sw'), end = k.clientHeight - parseFloat(getComputedStyle(k).paddingBottom);
       d.className = 'um-info';
-      d.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : cardTip(k.dataset.k, l, ALT_RES, homeOf(k.dataset.k, PAGES[cur]), false, +k.dataset.lv || undefined);
-      d.querySelector('.ct-desc')?.remove(); // what the unit does is told in the show room only (Bene 29.12.2026): more room for the numbers
+      d.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : EXTRA.cartel.includes(k.dataset.k) ? extraTip(k.dataset.k) : cardTip(k.dataset.k, l, ALT_RES, isFort(k.dataset.k) ? k.dataset.fac : homeOf(k.dataset.k, PAGES[cur]), false, +k.dataset.lv || undefined);
+      if (k.classList.contains('um-show')) d.querySelector('.ct-desc')?.remove(); // what it does is told in the show room only (Bene 29.12.2026): more room for the numbers. Without a show room (sandbags, boss SUV) it stays here
       d.querySelector('.ct-name')?.after(k.querySelector('.um-kp').cloneNode(true));
       if (sw) { k.style.setProperty('--dn', end - sw.offsetTop - sw.offsetHeight + 'px'); d.style.bottom = sw.offsetHeight + 14 + 'px'; } // the level switch moves to the lower edge, the numbers end above it
       k.append(d);
@@ -307,7 +318,7 @@ export function openUnits(lang, back) {
       const pg = pick.closest('.um-page');
       for (const b of pg.querySelectorAll('[data-fpick]')) b.setAttribute('aria-pressed', String(b === pick));
       pg.querySelector('.um-facpick b').textContent = label(cfac);
-      for (const c of pg.querySelectorAll('.um-c[data-fac]')) { c.dataset.fac = cfac; redraw(c); }
+      for (const c of pg.querySelectorAll('.um-k[data-fac]')) { c.dataset.fac = cfac; redraw(c); }
       return;
     }
     const rt = e.target.closest('.um-rtree'); // the research tree: a card opens its detail view, nothing can be researched here

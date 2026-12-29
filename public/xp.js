@@ -8,7 +8,7 @@ export const XP = {
   cash: 0.1, // part of the money smugglers and racketeers bring in that counts (AI: in full, the Cartel would rise without a fight)
   house: 5_000, plaza: 100_000, // worth for taking a house and the big square, each time (Bene 28.12.2026: levelling was too slow, a small number; numbers by the AI)
   top: 3, // highest level of a unit type
-  gate: [0, 1, 5], // commander level a type needs for level I, II, III
+  gate: [0, 1, 3], // commander level a type needs for level I, II, III (Bene 29.12.2026: III from 3 on, before 5)
   flat: [0, 30_000, 60_000], buy: [0, 4, 8], // price of level II and III once: a fixed part and so many prices of the unit. The points are the brake, not the money: it has to pay off after some 20 vehicles or 35 soldiers
   tier: [0, 0, 150_000, 350_000, 700_000], // $ to open Tier II, III, IV: money alone, neither a point nor a commander level (Bene 28.12.2026)
   grow: 0.25, // so much dearer for every OTHER type that is already above level I
