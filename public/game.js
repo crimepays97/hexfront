@@ -976,10 +976,11 @@ function sqUp(){SQD=null;NOCLICK=performance.now()+300;lineSet()}
 /** The mouse wheel over the own spawn area (the line, or the strip behind it between its ends) makes the line wider (up) or narrower (down); everywhere else it zooms, and so does the pinch gesture (Ctrl).
  *  SQW: the pointer is in the strip behind the line. SQWH: after a notch the wheel stays with the width until the mouse moves, even if the line has shrunk away from under it. SQWN: time of the last notch. */
 let SQW=false,SQWH=null,SQWA=0,SQWN=0,SQWT=0;
+let TOUCHED=false;for(const t of['pointerdown','pointermove'])addEventListener(t,e=>TOUCHED=e.pointerType==='touch',true); // a tap is followed by a made-up mousemove: a finger does not hover
 function sqZone(e){if(!B()?.alt||!live()||PLACING)return false;if(sqHit(e))return true;const p=R.pick(e.clientX,e.clientY);if(!p||!spawnZone(p[0],p[1]))return false;const[a,z]=lineNow();return p[1]>=a&&p[1]<=z}
 const sqRests=e=>!!SQWH&&Math.hypot(e.clientX-SQWH.x,e.clientY-SQWH.y)<4;
-function sqWheel(e){if(e.ctrlKey||e.metaKey||!e.deltaY||!B()?.alt||!live()||PLACING||!sqRests(e)&&!sqZone(e)){SQWH=null;SQWA=0;return false}
-e.sqLine=true;SQWH={x:e.clientX,y:e.clientY};if(SQD)return true;SQWN=performance.now();const[step,rest]=wheelStep(SQWA,e.deltaY,e.deltaMode);SQWA=rest;if(!step)return true;const l=lineNow(),n=squadWiden(l,step,spawnRange(PL,DU(),FH));
+function sqWheel(e){if(e.ctrlKey||e.metaKey||!B()?.alt||!live()||PLACING||!sqRests(e)&&!sqZone(e)){SQWH=null;SQWA=0;return false}
+e.sqLine=true;if(!e.deltaY)return true; /* sideways: nothing, not even a zoom */SQWH={x:e.clientX,y:e.clientY};if(SQD)return true;SQWN=performance.now();const[step,rest]=wheelStep(SQWA,e.deltaY,e.deltaMode);SQWA=rest;if(!step)return true;const l=lineNow(),n=squadWiden(l,step,spawnRange(PL,DU(),FH));
 if(n[0]!==l[0]||n[1]!==l[1]){LINE=n;miniMap(B());clearTimeout(SQWT);SQWT=setTimeout(lineSet,250)} /* the match hears of the new middle once the wheel rests */LHOT=sqHit(e);SQW=!LHOT&&sqZone(e);return true}
 const sqAim=()=>!PLACING&&!!(LHOT||SQW||SQWH);
 /** The sign at the middle of the line: how wide it is, while the pointer is on the area and 1.5 s after the last notch. It takes no clicks: the line lies under it. */
@@ -1058,7 +1059,7 @@ for(const[id,el]of TAGS)if(!seen.has(id)){el.remove();TAGS.delete(id)}}
 // ---------- input ----------
 let pd=null;
 cv.addEventListener('mousedown',e=>{if(e.button===0&&isWall(PLACING)&&live()){WD={plan:[],units:[]};wallPut(e);NOCLICK=performance.now()+300;return}if(e.button===0&&!e.ctrlKey&&!e.metaKey&&sqDown(e))return;if(e.button===0&&arrowHit(e)){AD=true;return}if(e.button===0&&(e.ctrlKey||e.metaKey||B()?.alt)&&!PLACING&&SEAT!==null&&looking()){RSEL={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,add:e.shiftKey,mv:false};return}if(e.button===0||e.button===1&&!B()?.alt)pd={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mv:e.button===1}});
-cv.onmousemove=e=>{[S.mx,S.my]=pos(e);S.cx=e.clientX;S.cy=e.clientY;const p=R.pick(e.clientX,e.clientY);HOV=pickUnit(e.clientX,e.clientY)?.id??null;DHOV=HOV===null&&!PLACING&&yardAt(e)==='oil';STHOV=statueAt(e.clientX,e.clientY);if(SQWH&&!sqRests(e))SQWH=null;LHOT=SQD?SQD.k:sqHit(e);SQW=!SQD&&!LHOT&&sqZone(e);cv.style.cursor=cur(LHOT?lineCursor(LHOT):AD||arrowHit(e)?'ns-resize':yardAt(e)||(live()&&!PLACING&&p&&spawnZone(p[0],p[1]))?'pointer':PLACING?'crosshair':'')};
+cv.onmousemove=e=>{[S.mx,S.my]=pos(e);S.cx=e.clientX;S.cy=e.clientY;const p=R.pick(e.clientX,e.clientY);HOV=pickUnit(e.clientX,e.clientY)?.id??null;DHOV=HOV===null&&!PLACING&&yardAt(e)==='oil';STHOV=statueAt(e.clientX,e.clientY);if(SQWH&&!sqRests(e))SQWH=null;LHOT=SQD?SQD.k:TOUCHED?0:sqHit(e);SQW=!TOUCHED&&!SQD&&!LHOT&&sqZone(e);cv.style.cursor=cur(LHOT?lineCursor(LHOT):AD||arrowHit(e)?'ns-resize':yardAt(e)||(live()&&!PLACING&&p&&spawnZone(p[0],p[1]))?'pointer':PLACING?'crosshair':'')};
 addEventListener('mousemove',e=>{if(WD)wallPut(e);if(SQD)sqMove(e);if(AD)arrowDrag(e);if(RSEL){RSEL.x1=e.clientX;RSEL.y1=e.clientY;if(!RSEL.mv&&Math.hypot(RSEL.x1-RSEL.x0,RSEL.y1-RSEL.y0)>=6)RSEL.mv=true}});addEventListener('mouseup',e=>{if(WD&&e.button===0)wallEnd();if(SQD)sqUp();if(AD)arrowDrop();if(RSEL)rectDone()});
 cv.onmouseleave=()=>{S.mx=S.my=-1;HOV=null;SQW=false;SQWH=null;if(!SQD)LHOT=0};
 cv.oncontextmenu=e=>{e.preventDefault();if(GPICK&&!omv){GPICK=null;return}if(!omv&&!TP.size){PLACING=null;ui()}};
