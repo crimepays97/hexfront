@@ -2,6 +2,8 @@
 // signed with HMAC-SHA256 under SESSION_SECRET, so a changed cookie does not verify. The game rooms never see the cookie; the worker checks
 // it and hands the result to the room in headers (index.ts), after removing any such header the browser sent itself.
 
+import { modeOf } from "./modes";
+
 export interface SessionUser {
   /** Account id: "d<discord id>", or "fake:<name>" for the local test login. */
   uid: string;
@@ -99,7 +101,7 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
   // the leaderboard of the main menu (rank points); everybody may look, the player's own place is added when signed in
   if (url.pathname === "/api/leaderboard" && request.method === "GET") {
     const user = await userOf(request, env);
-    return Response.json({ ...(await stats().leaderboard(user?.uid ?? null)), uid: user?.uid ?? null }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ ...(await stats().leaderboard(user?.uid ?? null, 100, modeOf(url.searchParams.get("mode")))), uid: user?.uid ?? null }, { headers: { "Cache-Control": "no-store" } });
   }
 
   // the history of my matches (for the filters) and one match to look at again

@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "ranking-luecke-classic",
+      "at": "",
+      "version": "offen",
+      "title": "Ranked: Verlassen und falsche Siegmeldung zählen neu, Classic bekommt eine eigene Rangliste",
+      "before": "Ein Spiel zählte nur, wenn beide Browser denselben Sieger meldeten. Wer als Verlierer den Tab schloss oder den eigenen Sieg meldete, entging der Wertung. Classic-Spiele zählten nie.",
+      "now": "Nur Spiele aus der Ranked-Suche mit zwei Konten: Wer nach der ersten Minute 60 s getrennt ist, verliert gegen den Anwesenden. Die gemeldete eigene Niederlage zählt sofort (Zahlen des Siegers werden höchstens 30 s erwartet). Die gemeldete eigene Siegmeldung zählt erst mit der Bestätigung; ohne Antwort binnen 30 s zählt das Spiel nicht. Ranked-Classic zählt in einer eigenen Rangliste (Punkte, Platzierungsspiele, Abwertung je Paar) und in Siegen und Niederlagen der Konten (Spalte mode: alt oder classic), ohne Einheiten-Zahlen und ohne Rückblick-Daten. Die bisherigen Punkte sind die Endless-Spawn-Rangliste; die Punkteliste der Admin-Seite zeigt Endless- und Classic-Punkte getrennt (ohne Endless-Spiel: „–“). Classic zählt nicht in Fraktions-Quoten, Matchup, Wirtschaft und Einheiten-Zahlen. Waren beide gleichzeitig getrennt oder geht jemand mit offener eigener Siegmeldung, zählt das Spiel nicht. Die Match-Historie der Admin-Seite nennt den Modus.",
+      "note": "Gewertete Spiele, die durch Verlassen oder ohne Meldung des Siegers endeten, haben keine Einheiten-Zahlen. Frühere Spiele lassen sich nicht nachtragen."
+    },
+    {
       "id": "ranking-neuberechnung",
       "at": "",
       "version": 515,

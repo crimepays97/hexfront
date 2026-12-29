@@ -1,6 +1,7 @@
 // stats-view.js - Statistikseiten im selben Stil: die grosse Seite im Hauptmenue (Konto, Summe aller Spiele, Gegner, Rangliste)
 // und die kurze Seite am Ende eines Matches (beide Seiten nebeneinander). Nur Deutsch und Englisch.
 // Die Zahlen kommen als flache Tabellen { 'g.dmg': n, 'b.ak': n, ... } (match-stats.js).
+import { BOARD_MODES, boardMode, boardUrl } from './leaderboard.js';
 import { UNIT_CARDS, FORT_CARDS, CARD_ICON, cardName } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
 import { shownRating } from './rank.js';
@@ -182,7 +183,7 @@ function historyList(rows, shown, curVer, lang) {
   const body = rows.slice(0, shown).map((m) => {
     const bot = m.kind.startsWith('bot'), old = curVer != null && m.ver != null && m.ver !== curVer;
     const act = m.has ? `<button type="button" class="sv-b sv-mini" data-match="${esc(m.id)}">${esc(t.open)}</button>` : `<small>${esc(t.noDetail)}</small>`;
-    return `<tr class="${m.won ? 'w' : 'l'}"><td>${esc(dt.format(m.ts))}</td><td>${bot ? esc(botName(m.kind, t)) : esc(m.opp)}</td><td>${esc(facName(m.fac, lang))} · ${esc(facName(m.oppFac, lang))}</td><td><b>${esc(m.won ? t.won : t.lostG)}</b></td><td>${m.ranked ? `<b>${esc(t.rkTag)}</b> ${m.rdelta == null ? '' : `<span class="${m.rdelta >= 0 ? 'rk-up' : 'rk-dn'}">${m.rdelta >= 0 ? '+' : '−'}${Math.abs(Math.round(m.rdelta))}</span>`}` : `<small>${esc(t.rkNone)}</small>`}</td><td>${m.dur ? dur(m.dur, lang) : '–'}</td><td${old ? ` class="old" title="${esc(t.oldVer)}"` : ''}>${m.ver ?? '–'}</td><td>${act}</td></tr>`;
+    return `<tr class="${m.won ? 'w' : 'l'}"><td>${esc(dt.format(m.ts))}</td><td>${bot ? esc(botName(m.kind, t)) : esc(m.opp)}</td><td>${esc(facName(m.fac, lang))} · ${esc(facName(m.oppFac, lang))}</td><td><b>${esc(m.won ? t.won : t.lostG)}</b></td><td>${m.ranked ? `<b>${esc(t.rkTag)}</b> ${m.rdelta == null ? '' : `<span class="${m.rdelta >= 0 ? 'rk-up' : 'rk-dn'}">${m.rdelta >= 0 ? '+' : '−'}${Math.abs(Math.round(m.rdelta))}</span>`} <small>${esc(boardMode(m.mode).name)}</small>` : `<small>${esc(t.rkNone)}</small>`}</td><td>${m.dur ? dur(m.dur, lang) : '–'}</td><td${old ? ` class="old" title="${esc(t.oldVer)}"` : ''}>${m.ver ?? '–'}</td><td>${act}</td></tr>`;
   }).join('');
   return `<div class="sv-scroll"><table class="sv-t sv-hist"><thead><tr><th>${esc(t.date)}</th><th>${esc(t.foe)}</th><th>${esc(t.facsC)}</th><th>${esc(t.res)}</th><th>${esc(t.rkC)}</th><th>${esc(t.durC)}</th><th>${esc(t.verC)}</th><th></th></tr></thead><tbody>${body}</tbody></table></div>` +
     (rows.length > shown ? `<button type="button" class="sv-b" id="svMore">${esc(t.more)} (${rows.length - shown})</button>` : '');
@@ -195,7 +196,7 @@ function mainBody() {
   const agg = aggregate(rows);
   const me = on ? { ...d.me, ...agg } : d.me;
   const note = `<p class="sv-count"><b>${esc(t.shown(rows.length, all.length))}</b>${on && agg.detailed < rows.length ? ' · ' + esc(t.legacy(rows.length - agg.detailed)) : ''}</p>`;
-  const facs = rows.some((m) => m.fac || m.oppFac)
+  const facs = byFaction(rows, 'fac').length + byFaction(rows, 'oppFac').length
     ? section(t.facs, `<div class="sv-cols">${facBars(byFaction(rows, 'fac'), lang, t.myFac)}${facBars(byFaction(rows, 'oppFac'), lang, t.theirFac)}</div>`) : '';
   const tr = trend(rows);
   const charts = tr.length > 1 ? section(t.trendT, `<div class="sv-cols">${line(tr, 'rate', lang, { max: 1, fmt: (v) => Math.round(v * 100) + ' %', title: t.trendRate })}${line(tr, 'kills', lang, { title: t.trendKills })}${line(tr, 'income', lang, { fmt: (v) => big(v, lang) + ' $', title: t.trendIncome })}${line(tr, 'lost', lang, { title: t.trendLost })}</div>`) : '';
@@ -256,13 +257,16 @@ export async function openProfile(lang) {
   page.querySelector('#svClose').focus();
   const body = page.querySelector('#svBody');
   try {
-    const [r, rm] = await Promise.all([fetch('/api/stats', { cache: 'no-store' }), fetch('/api/stats/matches', { cache: 'no-store' })]);
+    const [r, rm, ladders] = await Promise.all([fetch('/api/stats', { cache: 'no-store' }), fetch('/api/stats/matches', { cache: 'no-store' }),
+      // the rank of the modes with a ladder of their own besides Endless Spawn (that one comes with /api/stats)
+      Promise.all(BOARD_MODES.filter((x) => x.query).map((x) => fetch(boardUrl(x.key), { cache: 'no-store' }).then((q) => (q.ok ? q.json() : null)).catch(() => null).then((q) => [x.key, q?.me])))]);
     if (r.status === 401) { body.innerHTML = `<p class="sv-none">${esc(t.signedOut)}</p>`; return; }
     if (!r.ok) throw new Error(String(r.status));
     const d = await r.json(), m = rm.ok ? await rm.json() : { rows: [], ver: null };
     if (!page) return;
     PS = { d, rows: m.rows || [], ver: m.ver ?? null, flt: { ...DEFAULT_FILTER }, shown: 50, lang };
-    body.innerHTML = `<div class="sv-rankline">${rankLine(d.me.rank, lang)}</div><div id="svBar"></div><div id="svMain"></div>`;
+    const ranks = Object.fromEntries([['classic', d.me.rank], ...ladders]);
+    body.innerHTML = `<div class="sv-rankline">${BOARD_MODES.filter((x) => ranks[x.key]).map((x) => `<div>${esc(x.name)}: ${rankLine(ranks[x.key], lang)}</div>`).join('')}</div><div id="svBar"></div><div id="svMain"></div>`;
     const bar = body.querySelector('#svBar');
     const drawBar = () => { bar.innerHTML = filterBar(PS.rows, PS.flt, lang); };
     drawBar(); drawMain();

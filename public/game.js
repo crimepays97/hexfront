@@ -156,9 +156,9 @@ const DEMO_OK=!(navigator.webdriver&&!/[?&](start|demo)\b/.test(location.search)
 async function boot(){let id=location.hash.slice(1).toLowerCase();
 if(DEMO_OK){if(window.HFStart&&!/^[a-z0-9]{6,32}$/.test(id)){setTimeout(()=>{if(!menuCovered())DEMO.start()},1500)}else DEMO.start()}
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));setTimeout(()=>document.documentElement.classList.add('ready'),4000);/* interface appears once the page is built (index.html) */if(!/^[a-z0-9]{6,32}$/.test(id)){document.body.classList.add('menu');const ch=window.HFStart?await window.HFStart():{mode:'invite'};document.body.classList.remove('menu');
-try{sessionStorage.setItem('hf_ranked',ch.mode==='match'&&ch.ranked?'1':'0')}catch(e){}{const l=localStorage.getItem('wf_lang'),de=l?l==='de':(navigator.language||'').startsWith('de');spinner(ch.mode==='match'?(de?'SPIEL WIRD GESUCHT':'LOOKING FOR A MATCH'):(de?'SPIEL WIRD VORBEREITET':'SETTING UP THE MATCH'),de?'Einen Moment …':'One moment …')}const r=await fetch(ch.mode==='match'?'/api/match'+(ch.ranked?'?ranked=1':''):'/api/games',{method:'POST'});const rj=await r.json();if(!rj.id){alert(ch.ranked?'Ranked ist mit diesem Konto nicht möglich. / Ranked is not available for this account.':'Error');location.reload();throw new Error('match')}id=rj.id;if(ch.mode==='bot')BOTREQ=ch.level;DUOREQ=ch.mode==='duo';ALTREQ=!!ch.alt;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
+try{sessionStorage.setItem('hf_ranked',ch.mode==='match'&&ch.ranked?'1':'0')}catch(e){}{const l=localStorage.getItem('wf_lang'),de=l?l==='de':(navigator.language||'').startsWith('de');spinner(ch.mode==='match'?(de?'SPIEL WIRD GESUCHT':'LOOKING FOR A MATCH'):(de?'SPIEL WIRD VORBEREITET':'SETTING UP THE MATCH'),de?'Einen Moment …':'One moment …')}const r=await fetch(ch.mode==='match'?matchUrl(!!ch.alt,!!ch.ranked):'/api/games',{method:'POST'});const rj=await r.json();if(!rj.id){alert(ch.ranked?'Ranked ist mit diesem Konto nicht möglich. / Ranked is not available for this account.':'Error');location.reload();throw new Error('match')}id=rj.id;if(ch.mode==='bot')BOTREQ=ch.level;DUOREQ=ch.mode==='duo';ALTREQ=!!ch.alt;try{sessionStorage.setItem('hf_alt',ALTREQ?id:'')}catch(e){}if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
 try{const ag=JSON.parse(sessionStorage.getItem('hf_again'));if(ag&&ag.id===id){sessionStorage.removeItem('hf_again');BOTREQ='tutorial';ALTREQ=!!ag.alt;TUTNAME=store.get('wf_name')||'Spieler'}}catch(e){}
-GAME=id;LDJ=performance.now();try{if(!R3){const d=DUOREQ||sessionStorage.getItem('hf_wide')===id,l=ALTREQ||sessionStorage.getItem('hf_long')===id;if(d||l)setFieldView(d?RT.hDuo:l?RT.hAlt:RT.h,l?RT.wAlt:RT.w)}}catch(e){}
+GAME=id;LDJ=performance.now();try{ALTREQ=ALTREQ||sessionStorage.getItem('hf_alt')===id}catch(e){}try{if(!R3){const d=DUOREQ||sessionStorage.getItem('hf_wide')===id,l=ALTREQ||sessionStorage.getItem('hf_long')===id;if(d||l)setFieldView(d?RT.hDuo:l?RT.hAlt:RT.h,l?RT.wAlt:RT.w)}}catch(e){}
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
 GATE=true;ui()}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
@@ -170,7 +170,7 @@ if(m.type==='joined'){REDIAL=0;JOINED=true;if(BOTREQ&&m.seat!==null){send({type:
 else if(m.type==='state'){const w=SESS.waitLoad,ph=S.ph;onState(m.state);if(S.ph==='bat'&&(ph!=='bat'||w&&!SESS.waitLoad))clockAsk()}
 else if(m.type==='act')onAct(m.entry);
 else if(m.type==='error'){PEND=[];SPAWN=null;msg(m.code)}};
-WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');redial()}}
+WS.onclose=()=>{PEND=[];SPAWN=null;SENT_OVER=false;/* a report sent into a dying socket is lost: say it again after the reconnect */msg('disc');redial()}}
 /* Reconnect (Cloudflare Free plan, docs/packages/cloudflare-sparen.md V3): the first try after 2 s as before, then the pause doubles up to 60 s; a hidden tab waits until it is visible again. A stuck tab made 43,200 requests a day, now at most about 1,440. */
 let REDIAL=0,REDIALT=0;function redial(){clearTimeout(REDIALT);const go=()=>{document.removeEventListener('visibilitychange',vis);clearTimeout(REDIALT);connect()},vis=()=>{if(!document.hidden)go()};const wait=Math.min(60000,2000*2**REDIAL);REDIAL++;REDIALT=setTimeout(()=>{if(document.hidden)document.addEventListener('visibilitychange',vis);else go()},wait)}
 /* the clock of the server: five short questions when one joins and when the match starts, later one every 20 s (rt-session.js clock) */
@@ -179,6 +179,7 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){R.debrisClear?.();R.bomb?.clear();R.rocket?.clear();TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
+let FORFEIT=false,OVERAT=0;/* FORFEIT: the server ended the match because one side left (no b.over in this browser); OVERAT: since when this browser has seen the end but the server has not confirmed it */
 let TALLY=null,HL=null;
 const stopTally=()=>{MUSIC.endLeave();TALLY?.stop();TALLY=null;HL?.stop();HL=null;FIN?.stop();FIN=null};
 // after the win banner: the living units are counted on the field, then the page with the figures
@@ -209,9 +210,18 @@ else if(kind==='laugh'){for(const[f,at,vol]of[[150,0,.1],[112,.18,.09]])for(let 
 else{for(const f of[65,98,130])tn(o,t,2.6,f,f,.13,'triangle');tn(o,t,.9,70,35,.6);tn(o,t+.05,1.4,523,523,.04,'sine')}} // the finding: a low held chord
 function showEnd(){AGK='';const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
 showMatchEnd({lang:LANG,players:DU()?[PL,PL^2,(PL&1)^1,((PL&1)^1)+2].map(p=>({name:SESS.names[p]||'–',you:p===PL,foe:(p&1)!==ME,fac:b.factions[p],flat:flatStats(b,p)})):null,series:[...b.series,sample(b)],events:b.events,seat:ME,points:{me:Math.floor(b.town[ME]),foe:Math.floor(b.town[1-ME])},goal:goalOf(b),kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
-...(SESS.probe?{lines:endLines(b,{lang:LANG,me:ME,winner:SESS.winner,wins:SESS.series}),onOther:()=>{if(S.ph==='over')send({type:'restart',keep:false})}}:{}),/* Classic: "again" keeps faction and strikes, the button beside it goes to the pick */
-keep:!solo(),onAgain:()=>{if(S.ph==='over')send({type:'restart',cancel:!!SESS.again[SEAT],...(SESS.probe?{keep:true}:{})})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}})}
+...(SESS.probe?{lines:endLines(b,{lang:LANG,me:ME,winner:SESS.winner,wins:SESS.series}),onOther:FORFEIT?undefined:()=>{if(S.ph==='over')send({type:'restart',keep:false})}}:{}),/* Classic: "again" keeps faction and strikes, the button beside it goes to the pick */
+keep:!solo(),onAgain:()=>{if(S.ph==='over')send({type:'restart',cancel:!!SESS.again[SEAT],...(SESS.probe?{keep:true}:{})})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}});if(FORFEIT){const h=document.querySelector('#svEnd .sv-sub');if(h)h.textContent=forfeitText(SESS.winner===ME)+' · '+h.textContent}}
+const forfeitText=won=>LANG==='de'?(won?'Dein Gegner hat das Spiel verlassen, du hast gewonnen':'Du warst zu lange getrennt, der Gegner gewinnt'):(won?'Your opponent left the match, you win':'You were disconnected too long, your opponent wins');
 const toMenu=()=>location.assign(location.pathname+location.search);
+/* does this browser owe the server its report of the end? Only over a joined socket: send() drops silently otherwise. */
+const overDue=(over,ph,replaying,seat,sent,online)=>!!over&&(ph==='bat'||ph==='over')&&!replaying&&seat!==null&&!sent&&online;
+const waitText=(won,de)=>de?(won?'Sieg!':'Spiel entschieden.')+' Bitte warte auf die Bestätigung des Gegners, sonst zählt das Spiel nicht.':(won?'Victory!':'Match decided.')+' Please wait for the opponent to confirm, or the match does not count.';
+const unratedText=de=>de?'Spiel beendet · nicht gewertet':'Match over · not rated';
+/* a ranked match the server ended without rating (state.unrated): no briefing, no figures, the way to the menu */
+function showUnrated(){endedShow({lang:LANG,replayDone:false,winner:'',onMenu:toMenu,onReplay:()=>{}});const v=$('ended');v.querySelector('.en-t').textContent=unratedText(LANG==='de');v.querySelector('.en-s').textContent='';v.querySelector('#enRep').remove();v.querySelector('#enMenu').focus()}
+/* the address of the opponent search; alt: the mode "Classic" (its own queue), own: the game this browser already waits in */
+const matchUrl=(alt,ranked,own)=>{const q=[alt&&'mode=alt',ranked&&'ranked=1',own&&'own='+own].filter(Boolean);return'/api/match'+(q.length?'?'+q.join('&'):'')};
 // always there outside the start menu (top left, above every overlay); in a running match the first click only asks
 const MB=document.createElement('button');MB.id='menubtn';MB.type='button';MB.hidden=true;document.body.append(MB);let MBASK=0;
 // the way out of a game, top left: a door, no word (Bene 23.12.2026)
@@ -263,14 +273,16 @@ for(const m of[1,2,3,4]){const e=CAMBTN[m];e.innerHTML=uiIcon(VIEW_NAMES[m],13)+
 const row2=innerWidth<1320;let x=row2?MB.offsetLeft:MB.offsetLeft+MB.offsetWidth+8,y=MB.offsetTop+MB.offsetHeight+24;for(const m of[1,2,3,4]){const e=CAMBTN[m];e.style.left=x+'px';e.style.top=row2?y+'px':'';if(row2)y+=e.offsetHeight+6;else x+=e.offsetWidth+8}camPaint()}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
-function onState(st){spinnerDone();const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();{const pl=st.seat??0,me=pl&1,fs=st.flags||[],cs=st.colors||[];setFoeColor(cs[1-me]??cs[3-me]);setFlag(me,fs[pl]||selectedDesign());setFlag(1-me,fs[1-me]||fs[3-me]||null)}SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
+function onState(st){spinnerDone();const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();{const pl=st.seat??0,me=pl&1,fs=st.flags||[],cs=st.colors||[];setFoeColor(cs[1-me]??cs[3-me]);setFlag(me,fs[pl]||selectedDesign());setFlag(1-me,fs[1-me]||fs[3-me]||null)}SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;FORFEIT=S.ph==='over'&&!!st.forfeit;if(S.ph!=='bat'&&MK==='wait'){MK=null;$('msg').textContent='';$('msg').className=''}
 // an old address of a finished game: ask first, nothing starts by itself
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();stopTally();ENDWAIT=0;ENDSEEN=true}
 if(S.ph==='over'&&prev==='bat'&&SEAT!==null)ENDWAIT=performance.now()+3100;
 if(S.ph==='bat'&&prev!=='bat'&&isTut())TUT.start();
 if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;sqClear();SENT_OVER=false;BOTS.length=0;CDW=SESS.countdown()!==null;if(SESS.waitLoad&&SEAT!==null){LDE.hidden=false;LDSKIP=3;LOADSENT=false}if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
-if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:B()?.koWin!=null?(LANG==='de'?'Sieg durch K.O.':'Win by K.O.'):'',ms:3000});if(won)fanfare()}
+const unrated=S.ph==='over'&&!!st.unrated;
+if(S.ph==='over'&&!unrated&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:FORFEIT?forfeitText(won):B()?.koWin!=null?(LANG==='de'?'Sieg durch K.O.':'Win by K.O.'):'',ms:3000});if(won)fanfare()}
+if(unrated){ENDWAIT=0;ENDSEEN=true;stopTally();hideMatchEnd();showUnrated()}
 ui()}
 const unpend=a=>{const k=PEND.findIndex(p=>p.type===a.type&&p.key===a.key&&p.d===a.d);if(k>=0)PEND.splice(k,1)};
 function onAct(e){SESS.push(e);if(e.team===PL&&e.a.type==='queue'){for(let i=0;i<(e.a.n||1);i++)unpend(e.a)}else if(e.team===PL)unpend(e.a)}
@@ -839,9 +851,12 @@ while(CP.length&&b.tick-CP[0].t>RT.corpseTicks)CP.shift();while(WR.length&&b.tic
 if(b.tick%4===0)for(const u of b.units){if(u.rpr!==undefined&&b.tick-u.rpr<6){const a=u.a??0;for(let i=0;i<3;i++)PT.push({x:u.x+Math.cos(a)*20,y:u.y+Math.sin(a)*20,vx:Math.cos(a)*40+(Math.random()-.5)*160,vy:Math.sin(a)*40+(Math.random()-.5)*160,h:25,vh:60+Math.random()*120,l:.4+Math.random()*.3,s:5+Math.random()*4,k:1,m:.5})}} // sparks where a pioneer repairs
 S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.up=S.up.filter(a=>performance.now()-a.t0<ASCEND_MS);S.fx=S.fx.filter(f=>f.l>0);
 // whoever sees the first unit in the enemy strip reports it; the server takes the first report
-if(SESS.replaying&&b.over&&!REPDONE){REPDONE=true;SESS.replaying=false;showEnded(true)}
+if(SESS.replaying&&(b.over||FORFEIT&&sitNow(b)>=SESS.endTick)&&!REPDONE){REPDONE=true;SESS.replaying=false;showEnded(true)}
+if(ENDWAIT&&FORFEIT&&!SESS.replaying&&performance.now()>=ENDWAIT){ENDWAIT=0;showEnd()}
 if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){ENDWAIT=0;tallyEnd()}
-if(b.over&&(S.ph==='bat'||S.ph==='over')&&!SESS.replaying&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;const ms=matchStats(b),pw=strength(b).total;send({type:'over',winner:b.winner,tick:sitNow(b),stats:ms,detail:{series:[...b.series,sample(b)],events:b.events,power:[pw[0],pw[1]],secs:b.tick/60,names:[nameOf(0),nameOf(1)],facs:b.factions??null,stats:ms}})}}
+/* the server may wait up to 30 s for the other browser before it ends a match: say so instead of a frozen field */
+if(b.over&&S.ph==='bat'&&SEAT!==null&&!SESS.replaying){OVERAT||=performance.now();if(performance.now()-OVERAT>1200&&MK!=='wait'&&MK!=='disc'){const el=$('msg');if(el){MK='wait';clearTimeout(MSGT);el.textContent=waitText(b.winner===ME,LANG==='de');el.className='pop'}}}else OVERAT=0;
+if(overDue(b.over,S.ph,SESS.replaying,SEAT,SENT_OVER,!!WS&&WS.readyState===1&&!REDIAL)){SENT_OVER=true;const ms=matchStats(b),pw=strength(b).total;send({type:'over',winner:b.winner,tick:sitNow(b),stats:ms,detail:{series:[...b.series,sample(b)],events:b.events,power:[pw[0],pw[1]],secs:b.tick/60,names:[nameOf(0),nameOf(1)],facs:b.factions??null,stats:ms}})}}
 const cellOn=(x,y)=>{const b=B(),a=b&&PLACING?onGrid(b,{key:PLACING,x,y}):{x,y};return[a.x,a.y]}; // "Classic Alternativ": emplacements stand on the grid of 100
 /** The cells one may build on while an emplacement is being placed, for the picture. */
 function buildGrid(){const b=B();if(!b?.alt||!live()||!PLACING||PLACING==='tun'||!fortCards(true).includes(PLACING))return null;const z=fortZoneFor(b,PL,PLACING);if(!z)return null;const x0=Math.ceil((z[0]-50)/100)*100,x1=Math.floor((z[1]-50)/100)*100+100;return x1>x0?{x0,x1,y0:0,y1:Math.floor((b.ch-90)/100)*100+100}:null}
@@ -1131,7 +1146,7 @@ addEventListener('hf-end-stats',showEnd);
 addEventListener('hf-quicksell',(e)=>{const k=e.detail==='chip'?'chip':'oil',a=yardWindowClick({...fctx(),yw:k},'sell');if(a)order(a)});
 on('finMenu','onclick',()=>{location.assign(location.pathname+location.search)});
 on('inv','onclick',()=>{const url=location.href;const fb=()=>window.prompt(tr('inv'),url);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>msg('copied'),fb);else fb()});
-on('find','onclick',async()=>{try{const own=SESS.ph==='lobby'&&SEAT!==null?'own='+GAME:'';let rk='';try{rk=sessionStorage.getItem('hf_ranked')==='1'?'ranked=1':''}catch(e){}const r=await fetch('/api/match'+(own||rk?'?':'')+[own,rk].filter(Boolean).join('&'),{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}});
+on('find','onclick',async()=>{try{const own=SESS.ph==='lobby'&&SEAT!==null?GAME:'',alt=ROOMALT||ALTREQ;let rk=false;try{rk=sessionStorage.getItem('hf_ranked')==='1'}catch(e){}const r=await fetch(matchUrl(alt,rk,own),{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else{try{sessionStorage.setItem('hf_alt',alt?id:'')}catch(e){}location.hash=id}}catch(e){msg('disc')}});
 addEventListener('hashchange',()=>location.reload());
 
 // ---------- tutorial (tutorial.js): the opponent is the bot level 'tutorial', played from a fixed schedule ----------

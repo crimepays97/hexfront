@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { addTotals, type Flat } from "../public/match-stats.js";
 import { features } from "./features";
+import { RANK_MODES, type Mode } from "./modes";
 // @ts-ignore plain JS module, shared with the browser and the tests
 import { RANK, replay, rankStep } from "../public/rank.js";
 
@@ -26,6 +27,8 @@ export interface MatchResult {
   detail?: string | null;
   /** The match came from the ranked search (the lobby says so, never the browser): it changes the rank points. */
   ranked?: boolean;
+  /** "alt" is the new Classic, "classic" (or nothing) Endless Spawn; each has its own rank points and board. */
+  mode?: Mode;
 }
 
 /** One row of the history of a player, as the statistics page filters it. `flat` is null for a match from before the history existed. */
@@ -34,6 +37,8 @@ export interface HistoryRow {
   fac: string | null; oppFac: string | null; ver: number | null; flat: Flat | null; has: boolean; seat: number | null;
   /** Ranked match (it counted for the rank), and the change of the rank points and the points afterwards. */
   ranked: boolean; rdelta: number | null; rafter: number | null;
+  /** "alt", "classic" or null (from before the column: Endless Spawn). */
+  mode: string | null;
 }
 
 export interface Profile {
@@ -63,7 +68,7 @@ export interface FullProfile extends Profile {
   playedSecs: number;
 }
 
-export interface AdminMatch { id: string; ts: number; kind: string; dur: number; ver: number | null; names: [string, string] | string[]; facs: (string | null)[]; winner: number }
+export interface AdminMatch { id: string; ts: number; kind: string; dur: number; ver: number | null; names: [string, string] | string[]; facs: (string | null)[]; winner: number; mode?: "classic" | "alt" }
 export interface AdminData {
   now: number; version: number;
   users: { total: number; day: number; week: number; list: { uid: string; name: string; avatar: string | null; wins: number; losses: number; bot_wins: number; bot_losses: number; first_seen: number | null; last_seen: number | null }[] };
@@ -81,11 +86,14 @@ export interface AdminData {
   featRows: number;
   started: { n: number };
   /** Rank points: how many ranked matches and players, and everybody with points (banned ones too) so that the admin can take an account out of the board. */
-  rank: { matches: number; players: number; aborted: number; abortedRanked: number; list: { uid: string; name: string; rating: number; games: number; banned: boolean }[] };
+  rank: { matches: number; players: number; aborted: number; abortedRanked: number; list: { uid: string; name: string; rating: number | null; games: number; alt?: { rating: number; games: number }; banned: boolean }[] };
 }
 
 export interface RankRow { uid: string; name: string; avatar: string | null; rating: number; games: number; wins: number; losses: number; place: number }
 export interface BoardRow { uid: string; name: string; avatar: string | null; wins: number; losses: number; botWins: number; botLosses: number; kills: number; income: number; secs: number }
+
+/** The accounts with the rank points of one mode, as a table (the mode comes from the fixed list, never from a request). */
+const rankTable = (mode: Mode): string => (mode === "classic" ? "users" : `(SELECT a.uid, a.name, a.avatar, a.rban, r.rating, r.rgames FROM mode_rank r JOIN users a ON a.uid = r.uid WHERE r.mode = '${RANK_MODES.find((m) => m === mode)}')`);
 
 /**
  * Win/loss numbers of the signed-in players. One Durable Object (SQLite storage), so no database has to be set up on the account.
@@ -134,6 +142,9 @@ export class Stats extends DurableObject<Env> {
       for (const col of ["ranked INTEGER NOT NULL DEFAULT 0", "rdelta REAL", "rafter REAL", "rsearch INTEGER NOT NULL DEFAULT 0"]) {
         try { sql.exec(`ALTER TABLE matches ADD COLUMN ${col}`); } catch { /* already there */ }
       }
+      try { sql.exec("ALTER TABLE matches ADD COLUMN mode TEXT"); } catch { /* already there */ } // null: Endless Spawn, from before the new Classic could count
+      // rank points of the other modes; Endless Spawn keeps the columns of `users` (its points stay as they are). The ban (users.rban) is for all.
+      sql.exec("CREATE TABLE IF NOT EXISTS mode_rank (uid TEXT NOT NULL, mode TEXT NOT NULL, rating REAL NOT NULL, rgames INTEGER NOT NULL, rlast INTEGER NOT NULL, PRIMARY KEY (uid, mode))");
       // matches that broke off because of the server (deploy, error, room lost): never counted, never rated; one row per match (Ben 20.12.2026)
       sql.exec("CREATE TABLE IF NOT EXISTS aborted_matches (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, kind TEXT NOT NULL, names TEXT NOT NULL, uids TEXT NOT NULL, ranked INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL, ver INTEGER)");
       sql.exec("CREATE INDEX IF NOT EXISTS users_rating ON users (rating DESC)");
@@ -262,23 +273,23 @@ export class Stats extends DurableObject<Env> {
       total: num("SELECT COUNT(*) AS n FROM guest_matches"), vsBot: num("SELECT COUNT(*) AS n FROM guest_matches WHERE kind LIKE 'bot%'"),
       rows: grow.map((r) => ({ ts: r.ts, kind: r.kind, names: JSON.parse(r.names) as string[], guests: r.guests, facs: r.facs ? (JSON.parse(r.facs) as (string | null)[]) : [], winner: r.winner, dur: r.dur, ver: r.ver })),
     };
-    const rows = sql.exec(`SELECT m.id, m.ts, m.kind, m.dur, m.ver, m.seat, m.won, m.fac, m.opp_fac, m.opp, m.flat, u.name FROM matches m LEFT JOIN users u ON u.uid = m.uid ORDER BY m.ts DESC LIMIT 3000`).toArray() as
-      { id: string; ts: number; kind: string; dur: number; ver: number | null; seat: number | null; won: number; fac: string | null; opp_fac: string | null; opp: string; flat: string | null; name: string | null }[];
+    const rows = sql.exec(`SELECT m.id, m.ts, m.kind, m.dur, m.ver, m.seat, m.won, m.fac, m.opp_fac, m.opp, m.flat, m.mode, u.name FROM matches m LEFT JOIN users u ON u.uid = m.uid ORDER BY m.ts DESC LIMIT 3000`).toArray() as
+      { id: string; ts: number; kind: string; dur: number; ver: number | null; seat: number | null; won: number; fac: string | null; opp_fac: string | null; opp: string; flat: string | null; mode: string | null; name: string | null }[];
     const byId = new Map<string, AdminMatch>();
     const fac: AdminData["factions"] = {}, units: AdminData["units"] = {};
     let withStats = 0;
     for (const r of rows) {
       const seat = r.seat === 1 ? 1 : 0;
-      const m = byId.get(r.id) ?? { id: r.id, ts: r.ts, kind: r.kind, dur: r.dur ?? 0, ver: r.ver, names: ["", ""], facs: [null, null], winner: -1 };
+      const m = byId.get(r.id) ?? { id: r.id, ts: r.ts, kind: r.kind, dur: r.dur ?? 0, ver: r.ver, mode: r.mode === "alt" ? "alt" as const : "classic" as const, names: ["", ""], facs: [null, null], winner: -1 };
       m.names[seat] = r.name ?? "?"; if (!m.names[1 - seat]) m.names[1 - seat] = r.opp;
       m.facs[seat] = r.fac; if (!m.facs[1 - seat]) m.facs[1 - seat] = r.opp_fac;
       if (r.won) m.winner = seat; else if (m.winner < 0) m.winner = 1 - seat;
       byId.set(r.id, m);
-      if (r.fac) {
+      if (r.fac && r.mode !== "alt") { // the new Classic has other prices: it stays out of the balance numbers
         const f = (fac[r.fac] ??= { played: 0, won: 0, human: 0, humanWon: 0 });
         f.played++; f.won += r.won; if (!r.kind.startsWith("bot")) { f.human++; f.humanWon += r.won; }
       }
-      if (r.flat) {
+      if (r.flat && r.mode !== "alt") {
         let flat: Flat = {};
         try { flat = JSON.parse(r.flat) as Flat; } catch { continue; }
         withStats++;
@@ -300,9 +311,10 @@ export class Stats extends DurableObject<Env> {
       live, guests, matches: all.slice(0, 300), matchTotal: all.length, kinds, withStats, factions: fac, units,
       timeline: all.map((m) => [m.ts, m.kind.startsWith("bot") ? 1 : 0, m.dur, m.winner]), ...extra,
       rank: {
-        matches: num("SELECT COUNT(DISTINCT id) AS n FROM matches WHERE ranked = 1"), players: num("SELECT COUNT(*) AS n FROM users WHERE rgames > 0"),
+        matches: num("SELECT COUNT(DISTINCT id) AS n FROM matches WHERE ranked = 1"), players: num("SELECT COUNT(*) AS n FROM users WHERE rgames > 0 OR uid IN (SELECT uid FROM mode_rank WHERE rgames > 0)"),
         aborted: num("SELECT COUNT(*) AS n FROM aborted_matches"), abortedRanked: num("SELECT COUNT(*) AS n FROM aborted_matches WHERE ranked = 1"),
-        list: (sql.exec("SELECT uid, name, rating, rgames, rban FROM users WHERE rgames > 0 OR rban = 1 ORDER BY rating DESC LIMIT 200").toArray() as { uid: string; name: string; rating: number; rgames: number; rban: number }[]).map((r) => ({ uid: r.uid, name: r.name, rating: Math.round(r.rating), games: r.rgames, banned: !!r.rban })),
+        list: (sql.exec("SELECT u.uid, u.name, u.rating, u.rgames, u.rban, m.rating AS arating, m.rgames AS agames FROM users u LEFT JOIN mode_rank m ON m.uid = u.uid AND m.mode = 'alt' WHERE u.rgames > 0 OR u.rban = 1 OR m.rgames > 0 ORDER BY u.rgames > 0 DESC, u.rating DESC, m.rating DESC LIMIT 200").toArray() as { uid: string; name: string; rating: number; rgames: number; rban: number; arating: number | null; agames: number | null }[])
+          .map((r) => ({ uid: r.uid, name: r.name, rating: r.rgames > 0 ? Math.round(r.rating) : null, games: r.rgames, ...(r.agames ? { alt: { rating: Math.round(r.arating!), games: r.agames } } : {}), banned: !!r.rban })), // no Endless game: no Endless points
       },
     };
   }
@@ -313,7 +325,7 @@ export class Stats extends DurableObject<Env> {
     const per = sql.exec("SELECT uid, COUNT(*) AS n, COUNT(DISTINCT ts / 86400000) AS d, MIN(ts) AS f, MAX(ts) AS l FROM matches GROUP BY uid").toArray() as { uid: string; n: number; d: number; f: number; l: number }[];
     const sessions = (sql.exec("SELECT started, ended FROM live ORDER BY started").toArray() as { started: number; ended: number }[]).map((r) => [r.started, r.ended]);
     const signups = (sql.exec("SELECT first_seen AS t FROM users WHERE first_seen IS NOT NULL").toArray() as { t: number }[]).map((r) => r.t);
-    const rows = sql.exec("SELECT fac, opp_fac, won, kind, flat, feat, dur FROM matches WHERE fac IS NOT NULL ORDER BY ts DESC LIMIT 3000").toArray() as { fac: string; opp_fac: string | null; won: number; kind: string; flat: string | null; feat: string | null; dur: number }[];
+    const rows = sql.exec("SELECT fac, opp_fac, won, kind, flat, feat, dur FROM matches WHERE fac IS NOT NULL AND mode IS NOT 'alt' ORDER BY ts DESC LIMIT 3000").toArray() as { fac: string; opp_fac: string | null; won: number; kind: string; flat: string | null; feat: string | null; dur: number }[];
     const matrix: Record<string, Record<string, [number, number]>> = {}, econ: Record<string, { n: number; sums: Record<string, number> }> = {}, feat: Record<string, { n: number; won: number }> = {};
     const used: Record<string, { n: number; won: number }> = {};
     let featRows = 0;
@@ -348,9 +360,9 @@ export class Stats extends DurableObject<Env> {
       const uid = r.uids[seat];
       if (!uid) continue;
       const won = r.winner === seat;
-      const ins = sql.exec("INSERT OR IGNORE INTO matches (id, uid, ts, opp, won, kind, opp_uid, dur, fac, opp_fac, ver, flat, seat, feat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      const ins = sql.exec("INSERT OR IGNORE INTO matches (id, uid, ts, opp, won, kind, opp_uid, dur, fac, opp_fac, ver, flat, seat, feat, mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         r.id, uid, Date.now(), r.names[1 - seat], won ? 1 : 0, r.kind, r.oppUids?.[seat] ?? null, Math.max(0, Math.round(r.dur ?? 0)),
-        r.facs?.[seat] ?? null, r.facs?.[1 - seat] ?? null, r.ver ?? null, r.stats ? JSON.stringify(r.stats[seat]) : null, seat, features(r.detail, seat));
+        r.facs?.[seat] ?? null, r.facs?.[1 - seat] ?? null, r.ver ?? null, r.stats ? JSON.stringify(r.stats[seat]) : null, seat, features(r.detail, seat), r.mode ?? null);
       if (ins.rowsWritten === 0) continue; // already there
       if (r.ranked && !bot && r.uids[0] && r.uids[1]) sql.exec("UPDATE matches SET rsearch = 1 WHERE id = ? AND uid = ?", r.id, uid);
       counted = true;
@@ -365,42 +377,59 @@ export class Stats extends DurableObject<Env> {
       }
     }
     if (counted && r.detail) sql.exec("INSERT OR IGNORE INTO match_data (id, ts, data) VALUES (?, ?, ?)", r.id, Date.now(), r.detail);
-    if (counted && r.ranked && !bot && r.uids[0] && r.uids[1] && r.uids[0] !== r.uids[1]) this.rankApply(r.id, r.uids[0], r.uids[1], r.winner === 0);
+    if (counted && r.ranked && !bot && r.uids[0] && r.uids[1] && r.uids[0] !== r.uids[1]) this.rankApply(r.id, r.uids[0], r.uids[1], r.winner === 0, r.mode ?? "classic");
     return counted;
   }
 
-  /** One ranked match changes the points of both players (the same step as the recalculation uses). */
-  private rankApply(id: string, a: string, b: string, aWon: boolean): void {
+  /** The rank points of one account in one mode (undefined: no account). The ban is one for all modes. */
+  private rankState(uid: string, mode: Mode): { r: number; n: number; last: number; rban: number } | undefined {
+    const sql = this.ctx.storage.sql;
+    const u = sql.exec("SELECT rating AS r, rgames AS n, rlast AS last, rban FROM users WHERE uid = ?", uid).toArray()[0] as { r: number; n: number; last: number; rban: number } | undefined;
+    if (!u || mode === "classic") return u;
+    const m = sql.exec("SELECT rating AS r, rgames AS n, rlast AS last FROM mode_rank WHERE uid = ? AND mode = ?", uid, mode).toArray()[0] as { r: number; n: number; last: number } | undefined;
+    return { r: m?.r ?? RANK.start, n: m?.n ?? 0, last: m?.last ?? 0, rban: u.rban };
+  }
+
+  private rankStore(uid: string, mode: Mode, r: number, n: number, last: number): void {
+    const sql = this.ctx.storage.sql;
+    if (mode === "classic") sql.exec("UPDATE users SET rating = ?, rgames = ?, rlast = ? WHERE uid = ?", r, n, last, uid);
+    else sql.exec("INSERT OR REPLACE INTO mode_rank (uid, mode, rating, rgames, rlast) VALUES (?, ?, ?, ?, ?)", uid, mode, r, n, last);
+  }
+
+  /** One ranked match changes the points of both players in its mode (the same step as the recalculation uses). */
+  private rankApply(id: string, a: string, b: string, aWon: boolean, mode: Mode): void {
     const sql = this.ctx.storage.sql, now = Date.now();
-    const st = (u: string) => sql.exec("SELECT rating AS r, rgames AS n, rlast AS last, rban FROM users WHERE uid = ?", u).toArray()[0] as { r: number; n: number; last: number; rban: number } | undefined;
-    const sa = st(a), sb = st(b);
+    const sa = this.rankState(a, mode), sb = this.rankState(b, mode);
     if (!sa || !sb || sa.rban || sb.rban) return;
-    const k = (sql.exec("SELECT COUNT(*) AS n FROM matches WHERE uid = ? AND opp_uid = ? AND ranked = 1 AND ts > ? AND id <> ?", a, b, now - RANK.pairMs, id).toArray()[0] as { n: number }).n;
+    const k = (sql.exec("SELECT COUNT(*) AS n FROM matches WHERE uid = ? AND opp_uid = ? AND ranked = 1 AND ts > ? AND id <> ? AND COALESCE(mode, 'classic') = ?", a, b, now - RANK.pairMs, id, mode).toArray()[0] as { n: number }).n;
     const s = rankStep(sa, sb, aWon, k, now);
     if (!s.ranked) return;
     const upd = (u: string, cur: { r: number; n: number }, d: number) => {
-      sql.exec("UPDATE users SET rating = ?, rgames = rgames + 1, rlast = ? WHERE uid = ?", cur.r + d, now, u);
+      this.rankStore(u, mode, cur.r + d, cur.n + 1, now);
       sql.exec("UPDATE matches SET ranked = 1, rdelta = ?, rafter = ? WHERE id = ? AND uid = ?", d, cur.r + d, id, u);
     };
     upd(a, sa, s.da); upd(b, sb, s.db);
   }
 
-  /** Calculates the rank points of everybody anew from all matches (human against human, both signed in), oldest first. Used once at the start and after a ban. */
+  /** Calculates the rank points of everybody anew from all matches (human against human, both signed in), oldest first, each mode by itself. Used once at the start and after a ban. */
   rankRebuild(): void {
     const sql = this.ctx.storage.sql;
     const banned = new Set((sql.exec("SELECT uid FROM users WHERE rban = 1").toArray() as { uid: string }[]).map((r) => r.uid));
-    const rows = sql.exec(`SELECT id, ts, uid, opp_uid, won FROM matches m WHERE kind = 'human' AND opp_uid IS NOT NULL AND uid < opp_uid AND rsearch = 1
-      AND EXISTS (SELECT 1 FROM matches o WHERE o.id = m.id AND o.uid = m.opp_uid)`).toArray() as { id: string; ts: number; uid: string; opp_uid: string; won: number }[];
-    const { players, results } = replay(rows.map((r) => ({ id: r.id, ts: r.ts, a: r.uid, b: r.opp_uid, aWon: !!r.won })), banned);
     sql.exec("UPDATE users SET rating = ?, rgames = 0, rlast = 0", RANK.start);
+    sql.exec("DELETE FROM mode_rank");
     sql.exec("UPDATE matches SET ranked = 0, rdelta = NULL, rafter = NULL");
-    for (const [uid, p] of players) sql.exec("UPDATE users SET rating = ?, rgames = ?, rlast = ? WHERE uid = ?", p.r, p.n, p.last, uid);
-    const by = new Map(rows.map((r) => [r.id, r]));
-    for (const x of results) {
-      if (!x.ranked) continue;
-      const m = by.get(x.id)!;
-      sql.exec("UPDATE matches SET ranked = 1, rdelta = ?, rafter = ? WHERE id = ? AND uid = ?", x.da, x.ra, x.id, m.uid);
-      sql.exec("UPDATE matches SET ranked = 1, rdelta = ?, rafter = ? WHERE id = ? AND uid = ?", x.db, x.rb, x.id, m.opp_uid);
+    for (const mode of RANK_MODES) {
+      const rows = sql.exec(`SELECT id, ts, uid, opp_uid, won FROM matches m WHERE kind = 'human' AND opp_uid IS NOT NULL AND uid < opp_uid AND rsearch = 1 AND COALESCE(mode, 'classic') = ?
+        AND EXISTS (SELECT 1 FROM matches o WHERE o.id = m.id AND o.uid = m.opp_uid)`, mode).toArray() as { id: string; ts: number; uid: string; opp_uid: string; won: number }[];
+      const { players, results } = replay(rows.map((r) => ({ id: r.id, ts: r.ts, a: r.uid, b: r.opp_uid, aWon: !!r.won })), banned);
+      for (const [uid, p] of players) this.rankStore(uid, mode, p.r, p.n, p.last);
+      const by = new Map(rows.map((r) => [r.id, r]));
+      for (const x of results) {
+        if (!x.ranked) continue;
+        const m = by.get(x.id)!;
+        sql.exec("UPDATE matches SET ranked = 1, rdelta = ?, rafter = ? WHERE id = ? AND uid = ?", x.da, x.ra, x.id, m.uid);
+        sql.exec("UPDATE matches SET ranked = 1, rdelta = ?, rafter = ? WHERE id = ? AND uid = ?", x.db, x.rb, x.id, m.opp_uid);
+      }
     }
   }
 
@@ -411,34 +440,34 @@ export class Stats extends DurableObject<Env> {
   }
 
   /** For the ranked search: the points of a signed-in player (null: unknown or banned). */
-  rating(uid: string): { rating: number; games: number } | null {
-    const r = this.ctx.storage.sql.exec("SELECT rating, rgames, rban FROM users WHERE uid = ?", uid).toArray()[0] as { rating: number; rgames: number; rban: number } | undefined;
-    return r && !r.rban ? { rating: r.rating, games: r.rgames } : r ? null : { rating: RANK.start, games: 0 };
+  rating(uid: string, mode: Mode = "classic"): { rating: number; games: number } | null {
+    const r = this.rankState(uid, mode);
+    return r && !r.rban ? { rating: r.r, games: r.n } : r ? null : { rating: RANK.start, games: 0 };
   }
 
   /** Ranked matches of this pair in the last 24 h (the search does not pair them any more at the limit). */
-  pairCount(a: string, b: string): number {
-    return (this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM matches WHERE uid = ? AND opp_uid = ? AND ranked = 1 AND ts > ?", a, b, Date.now() - RANK.pairMs).toArray()[0] as { n: number }).n;
+  pairCount(a: string, b: string, mode: Mode = "classic"): number {
+    return (this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM matches WHERE uid = ? AND opp_uid = ? AND ranked = 1 AND ts > ? AND COALESCE(mode, 'classic') = ?", a, b, Date.now() - RANK.pairMs, mode).toArray()[0] as { n: number }).n;
   }
 
   /** The board of the main menu: everybody who has finished the placement matches, best first, and where the asking player stands. */
-  leaderboard(uid: string | null, limit = 100): { rows: RankRow[]; me: { rating: number; games: number; place: number | null; need: number } | null; total: number } {
+  leaderboard(uid: string | null, limit = 100, mode: Mode = "classic"): { rows: RankRow[]; me: { rating: number; games: number; place: number | null; need: number } | null; total: number } {
     const sql = this.ctx.storage.sql;
     const rows = sql.exec(`SELECT u.uid, u.name, u.avatar, u.rating, u.rgames,
-        (SELECT COUNT(*) FROM matches m WHERE m.uid = u.uid AND m.ranked = 1 AND m.won = 1) AS w,
-        (SELECT COUNT(*) FROM matches m WHERE m.uid = u.uid AND m.ranked = 1 AND m.won = 0) AS l
-      FROM users u WHERE u.rgames >= ? AND u.rban = 0 ORDER BY u.rating DESC, u.rgames DESC LIMIT ?`, RANK.placement, limit).toArray() as
+        (SELECT COUNT(*) FROM matches m WHERE m.uid = u.uid AND m.ranked = 1 AND m.won = 1 AND COALESCE(m.mode, 'classic') = ?) AS w,
+        (SELECT COUNT(*) FROM matches m WHERE m.uid = u.uid AND m.ranked = 1 AND m.won = 0 AND COALESCE(m.mode, 'classic') = ?) AS l
+      FROM ${rankTable(mode)} u WHERE u.rgames >= ? AND u.rban = 0 ORDER BY u.rating DESC, u.rgames DESC LIMIT ?`, mode, mode, RANK.placement, limit).toArray() as
       { uid: string; name: string; avatar: string | null; rating: number; rgames: number; w: number; l: number }[];
-    const total = (sql.exec("SELECT COUNT(*) AS n FROM users WHERE rgames >= ? AND rban = 0", RANK.placement).toArray()[0] as { n: number }).n;
-    return { rows: rows.map((r, i) => ({ uid: r.uid, name: r.name, avatar: r.avatar, rating: Math.round(r.rating), games: r.rgames, wins: r.w, losses: r.l, place: i + 1 })), me: uid ? this.rankOf(uid) : null, total };
+    const total = (sql.exec(`SELECT COUNT(*) AS n FROM ${rankTable(mode)} u WHERE rgames >= ? AND rban = 0`, RANK.placement).toArray()[0] as { n: number }).n;
+    return { rows: rows.map((r, i) => ({ uid: r.uid, name: r.name, avatar: r.avatar, rating: Math.round(r.rating), games: r.rgames, wins: r.w, losses: r.l, place: i + 1 })), me: uid ? this.rankOf(uid, mode) : null, total };
   }
 
-  private rankOf(uid: string): { rating: number; games: number; place: number | null; need: number } {
+  private rankOf(uid: string, mode: Mode = "classic"): { rating: number; games: number; place: number | null; need: number } {
     const sql = this.ctx.storage.sql;
-    const u = sql.exec("SELECT rating, rgames, rban FROM users WHERE uid = ?", uid).toArray()[0] as { rating: number; rgames: number; rban: number } | undefined;
-    const rating = u?.rating ?? RANK.start, games = u?.rgames ?? 0;
+    const u = this.rankState(uid, mode);
+    const rating = u?.r ?? RANK.start, games = u?.n ?? 0;
     const done = !!u && games >= RANK.placement && !u.rban;
-    const place = done ? (sql.exec("SELECT COUNT(*) AS n FROM users WHERE rgames >= ? AND rban = 0 AND (rating > ? OR (rating = ? AND rgames > ?))", RANK.placement, rating, rating, games).toArray()[0] as { n: number }).n + 1 : null;
+    const place = done ? (sql.exec(`SELECT COUNT(*) AS n FROM ${rankTable(mode)} u WHERE rgames >= ? AND rban = 0 AND (rating > ? OR (rating = ? AND rgames > ?))`, RANK.placement, rating, rating, games).toArray()[0] as { n: number }).n + 1 : null;
     return { rating: Math.round(rating), games, place, need: Math.max(0, RANK.placement - games) };
   }
 
@@ -446,13 +475,13 @@ export class Stats extends DurableObject<Env> {
   history(uid: string, limit = 400): HistoryRow[] {
     const sql = this.ctx.storage.sql;
     const rows = sql.exec(`SELECT m.id, m.ts, m.opp, m.opp_uid, m.won, m.kind, m.dur, m.fac, m.opp_fac, m.ver, m.flat, m.seat,
-        EXISTS (SELECT 1 FROM match_data d WHERE d.id = m.id) AS has, m.ranked, m.rdelta, m.rafter
+        EXISTS (SELECT 1 FROM match_data d WHERE d.id = m.id) AS has, m.ranked, m.rdelta, m.rafter, m.mode
       FROM matches m WHERE m.uid = ? ORDER BY m.ts DESC LIMIT ?`, uid, limit).toArray() as
-      { id: string; ts: number; opp: string; opp_uid: string | null; won: number; kind: string; dur: number; fac: string | null; opp_fac: string | null; ver: number | null; flat: string | null; seat: number | null; has: number; ranked: number; rdelta: number | null; rafter: number | null }[];
+      { id: string; ts: number; opp: string; opp_uid: string | null; won: number; kind: string; dur: number; fac: string | null; opp_fac: string | null; ver: number | null; flat: string | null; seat: number | null; has: number; ranked: number; rdelta: number | null; rafter: number | null; mode: string | null }[];
     return rows.map((m) => {
       let flat: Flat | null = null;
       try { flat = m.flat ? (JSON.parse(m.flat) as Flat) : null; } catch { flat = null; }
-      return { id: m.id, ts: m.ts, opp: m.opp, oppUid: m.opp_uid, won: !!m.won, kind: m.kind, dur: m.dur ?? 0, fac: m.fac, oppFac: m.opp_fac, ver: m.ver, flat, has: !!m.has, seat: m.seat, ranked: !!m.ranked, rdelta: m.rdelta, rafter: m.rafter };
+      return { id: m.id, ts: m.ts, opp: m.opp, oppUid: m.opp_uid, won: !!m.won, kind: m.kind, dur: m.dur ?? 0, fac: m.fac, oppFac: m.opp_fac, ver: m.ver, flat, has: !!m.has, seat: m.seat, ranked: !!m.ranked, rdelta: m.rdelta, rafter: m.rafter, mode: m.mode };
     });
   }
 
@@ -467,15 +496,15 @@ export class Stats extends DurableObject<Env> {
   }
 
   /** The cards of the players of one match (null: not signed in). */
-  cards(uids: (string | null)[]): (PlayerCard | null)[] {
+  cards(uids: (string | null)[], mode: Mode = "classic"): (PlayerCard | null)[] {
     const sql = this.ctx.storage.sql;
     return uids.map((uid, i): PlayerCard | null => {
       if (!uid) return null;
       const u = sql.exec("SELECT wins, losses, bot_wins, bot_losses FROM users WHERE uid = ?", uid).toArray()[0] as Record<string, number> | undefined, opp = uids[1 - i];
       const form = (sql.exec("SELECT won FROM matches WHERE uid = ? ORDER BY ts DESC LIMIT 6", uid).toArray() as { won: number }[]).map((m) => m.won);
-      const fav = sql.exec("SELECT fac FROM matches WHERE uid = ? AND fac IS NOT NULL GROUP BY fac ORDER BY COUNT(*) DESC, MAX(ts) DESC LIMIT 1", uid).toArray()[0] as { fac: string } | undefined;
+      const fav = sql.exec("SELECT fac FROM matches WHERE uid = ? AND fac IS NOT NULL AND COALESCE(mode, 'classic') = ? GROUP BY fac ORDER BY COUNT(*) DESC, MAX(ts) DESC LIMIT 1", uid, mode).toArray()[0] as { fac: string } | undefined;
       const vs = opp ? (sql.exec("SELECT COALESCE(SUM(won), 0) AS w, COUNT(*) AS n FROM matches WHERE uid = ? AND opp_uid = ?", uid, opp).toArray()[0] as { w: number; n: number }) : null;
-      return { w: u?.wins ?? 0, l: u?.losses ?? 0, bw: u?.bot_wins ?? 0, bl: u?.bot_losses ?? 0, form, ...this.rankOf(uid), fav: fav?.fac ?? null, vs: vs ? [vs.w, vs.n - vs.w] : null };
+      return { w: u?.wins ?? 0, l: u?.losses ?? 0, bw: u?.bot_wins ?? 0, bl: u?.bot_losses ?? 0, form, ...this.rankOf(uid, mode), fav: fav?.fac ?? null, vs: vs ? [vs.w, vs.n - vs.w] : null };
     });
   }
 

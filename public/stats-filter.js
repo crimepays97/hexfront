@@ -64,12 +64,12 @@ export function aggregate(rows) {
   return p;
 }
 
-/** Wins and games per faction. key: 'fac' (my faction) or 'oppFac' (the opponent's). Rows without that faction are left out. */
+/** Wins and games per faction. key: 'fac' (my faction) or 'oppFac' (the opponent's). Rows without that faction are left out, and so are matches of Classic (mode 'alt'): other prices, so they say nothing about the balance of the factions. */
 export function byFaction(rows, key = 'fac') {
   const by = new Map();
   for (const m of rows) {
     const id = m[key];
-    if (!id) continue;
+    if (!id || m.mode === 'alt') continue;
     const e = by.get(id) ?? { id, games: 0, wins: 0 };
     e.games++; if (m.won) e.wins++;
     by.set(id, e);

@@ -3,6 +3,7 @@ import { ADMIN_EXT } from "./admin-ext";
 import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
 import { TAB_ID } from "./presence";
+import { modeOf } from "./modes";
 
 export { GameRoom } from "./game-room";
 export { Lobby } from "./lobby";
@@ -259,19 +260,20 @@ export default {
       return Response.json({ online }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    // Quick match: join a waiting player or wait for one. ?own=<id> offers the caller's match.
+    // Quick match: join a waiting player or wait for one. ?own=<id> offers the caller's match, ?mode=alt searches the new Classic.
     if (url.pathname === "/api/match" && request.method === "POST") {
       const own = url.searchParams.get("own");
       if (own !== null && !GAME_ID.test(own)) return new Response("Invalid game id", { status: 400 });
       const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
+      const mode = modeOf(url.searchParams.get("mode"));
       if (url.searchParams.get("ranked") === "1") { // ranked: only for signed-in players, never as a guest
         const user = await userOf(request, env);
         if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
-        const r = await env.STATS.get(env.STATS.idFromName("main")).rating(user.uid);
+        const r = await env.STATS.get(env.STATS.idFromName("main")).rating(user.uid, mode);
         if (!r) return Response.json({ error: "banned" }, { status: 403 });
-        return Response.json({ id: await lobby.matchRanked(own, user.uid, r.rating), ranked: true });
+        return Response.json({ id: await lobby.matchRanked(own, user.uid, r.rating, mode), ranked: true });
       }
-      return Response.json({ id: await lobby.match(own) });
+      return Response.json({ id: await lobby.match(own, mode) });
     }
 
     // Connect to a match: /api/games/<id>/ws

@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { touch } from "./presence";
+import type { Mode } from "./modes";
 // @ts-ignore plain JS module, shared with the browser and the tests
 import { RANK, windowFor } from "../public/rank.js";
 
@@ -35,15 +36,16 @@ export class Lobby extends DurableObject<Env> {
    * Returns the match to join: the one of a waiting player, or else the caller's
    * own (`own`, or a new one), which then waits for the next caller.
    */
-  async match(own: string | null): Promise<string> {
+  async match(own: string | null, mode: Mode = "classic"): Promise<string> {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const waiting = await this.ctx.storage.get<Waiting>("waiting");
+      const key = mode === "classic" ? "waiting" : `waiting:${mode}`; // the old key stays: nobody waiting is lost at a deploy
+      const waiting = await this.ctx.storage.get<Waiting>(key);
       if (waiting && waiting.id !== own && (await this.isOpen(waiting))) {
-        await this.ctx.storage.delete("waiting");
+        await this.ctx.storage.delete(key);
         return waiting.id;
       }
       const id = own ?? newGameId();
-      await this.ctx.storage.put("waiting", { id, at: Date.now() } satisfies Waiting);
+      await this.ctx.storage.put(key, { id, at: Date.now() } satisfies Waiting);
       return id;
     });
   }
@@ -53,13 +55,13 @@ export class Lobby extends DurableObject<Env> {
    * grows with the waiting time (public/rank.js) and the two have not reached the limit of ranked matches per day. Returns the match to join
    * or the caller's own (which then waits). The ids of paired matches are kept: only the lobby, never the browser, says what is ranked.
    */
-  async matchRanked(own: string | null, uid: string, rating: number): Promise<string> {
+  async matchRanked(own: string | null, uid: string, rating: number, mode: Mode = "classic"): Promise<string> {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const now = Date.now();
+      const now = Date.now(), queue = mode === "classic" ? "rq" : `rq:${mode}`;
       const stats = this.env.STATS.get(this.env.STATS.idFromName("main"));
       const kept: RankedWaiting[] = [];
       let mine: RankedWaiting | null = null;
-      for (const w of (await this.ctx.storage.get<RankedWaiting[]>("rq")) ?? []) {
+      for (const w of (await this.ctx.storage.get<RankedWaiting[]>(queue)) ?? []) {
         if (w.uid === uid) { if (own && w.id === own) mine = { ...w, rating }; continue; } // the same player again: keeps the waiting time of the open room
         if (await this.isOpen(w)) kept.push(w);
       }
@@ -68,23 +70,24 @@ export class Lobby extends DurableObject<Env> {
         const diff = Math.abs(w.rating - rating);
         const reach = Math.max(windowFor(now - w.at), mine ? windowFor(now - mine.at) : 0);
         if (diff > reach || diff >= bestDiff) continue;
-        if ((await stats.pairCount(uid, w.uid)) >= RANK.pairMax) continue;
+        if ((await stats.pairCount(uid, w.uid, mode)) >= RANK.pairMax) continue;
         best = w; bestDiff = diff;
       }
       if (best) {
-        await this.ctx.storage.put("rq", kept.filter((w) => w !== best));
-        await this.ctx.storage.put(`ranked:${best.id}`, now);
+        await this.ctx.storage.put(queue, kept.filter((w) => w !== best));
+        await this.ctx.storage.put(`ranked:${best.id}`, mode === "classic" ? now : mode); // classic keeps the old form (the time)
         return best.id;
       }
       const id = mine?.id ?? own ?? newGameId();
-      await this.ctx.storage.put("rq", [...kept, mine ?? { id, at: now, uid, rating }]);
+      await this.ctx.storage.put(queue, [...kept, mine ?? { id, at: now, uid, rating }]);
       return id;
     });
   }
 
-  /** Whether this match came from the ranked search. */
-  async wasRanked(id: string): Promise<boolean> {
-    return (await this.ctx.storage.get(`ranked:${id}`)) !== undefined;
+  /** Whether this match came from the ranked search of this mode. */
+  async wasRanked(id: string, mode: Mode = "classic"): Promise<boolean> {
+    const v = await this.ctx.storage.get(`ranked:${id}`);
+    return v !== undefined && (typeof v === "string" ? v : "classic") === mode;
   }
 
   private async isOpen(w: Waiting): Promise<boolean> {
