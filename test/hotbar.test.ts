@@ -198,7 +198,9 @@ describe("building tip", () => {
     expect(buildTip("oil", "de", { oilLv: 0 })).toContain("2 / 5 / 10 / 18");
     expect(buildTip("oil", "de", { oilLv: 6 })).toContain("voll ausgebaut");
     expect(buildTip("chip", "en", { chip: true })).toContain("150,000");
-    expect(buildTip("lab", "de", {})).toContain("7 Forschungen");
+    expect(buildTip("lab", "de", { faction: "aegis" })).toContain("8 Forschungen");
+    expect(buildTip("lab", "de", { faction: "cartel" })).toContain("10 Forschungen");
+    expect(buildTip("lab", "en", {})).toContain("Researches (click)");
     expect(buildTip("sat", "de", {})).not.toBe("");
     expect(buildTip("nope", "de", {})).toBe("");
   });

@@ -10,7 +10,7 @@ import { cardName, unitChips, RECRUIT, REK } from './rt-cards.js';
 import { detailHtml, mountModel } from './research-detail.js';
 export { mountModel };
 
-import { BRANCHES, MAX_STUDY, NEEDS_BUILD, bonusHtml, plainBonus, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
+import { BRANCHES, MAX_STUDY, NEEDS_BUILD, bonusHtml, plainBonus, whOf, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
@@ -87,7 +87,7 @@ function symbolHtml(nd, ctx, t, st, note) {
   const face = pics ? `<span class="rv-unit rv-unit${pics.length}">${pics.map((u) => `<i style="${pic(u)}"></i>`).join('')}</span>` : `<span class="rv-unit" style="${pic(unit)}"></span>`;
   const card = `<span class="rv-sym">${face}<span class="rv-stats">${stats.map(([key, short]) => `<span class="rv-stat">${statIcon(key, 21)}<em>${short}</em></span>`).join('')}</span></span>`;
   const more = `<span class="rv-more" aria-hidden="true"><strong>${esc(SYMBOL_TITLE[nd.k]?.[l] ?? cardName(unit, l ? 'en' : 'de'))}</strong>${stats.map(([key, , was, now, name]) => `<span>${statIcon(key, 14)}${(name ?? STAT_NAME[key])[l]}<em>${was === null ? num(now) : `${num(was)} → ${num(now)}`}</em></span>`).join('')}<span>${l ? 'Research time' : 'Forschungszeit'}<em>${secs} s</em></span>${note ? `<small>${esc(note)}</small>` : ''}</span>`;
-  return { card, more, label: `${nd.nm[l]}: ${plainBonus(nd.wh[l]).replace(/\n/g, ', ').replace(nd.k === 'erpresserring' && ctx.research?.spot ? /350|250/g : /$^/, (v) => extortPer({ research: [{ erpresserring: v === '350', spot: ctx.research.spot }] }, 0))}` };
+  return { card, more, label: `${nd.nm[l]}: ${plainBonus(whOf(nd, l, ctx.research?.spot)).replace(/\n/g, ', ')}` };
 }
 
 /** State of one node: done | busy | fork | req | air | nolab | poor | ready. */
@@ -115,9 +115,9 @@ function nodeHtml(nd, ctx, t) {
   const bk = ctx.noBuild ? '' : buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 }); // which building the research needs at all ('' none); met: it stands in a match (the main menu has no match: no mark)
   const bm = bk && (!ctx.live ? '' : buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }) ? 'no' : 'ok');
   const bi = bk ? `<i class="${bm === 'ok' ? 'ok' : ''}">${bm === 'ok' ? '✓ ' : bm === 'no' ? '○ ' : ''}${esc(t.bld[bk](NEEDS_BUILD[nd.k][1]))}</i>` : '';
-  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}${sym ? ' rv-symc' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : ''} data-act="open:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}" ${sym ? `aria-label="${esc(sym.label)}"` : `title="${esc(nd.wh[l])}"`}>` +
+  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}${sym ? ' rv-symc' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : ''} data-act="open:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}" ${sym ? `aria-label="${esc(sym.label)}"` : `title="${esc(whOf(nd, l, ctx.research?.spot))}"`}>` +
     `${nd.fork ? `<span class="rv-tier"><em>${t.tier[nd.t - 1]}</em></span>` : ''}` +
-    `<b>${esc(nd.nm[l])}</b>${sym ? sym.card : `<span class="rv-what">${bonusHtml(nd.wh[l])}</span>`}` +
+    `<b>${esc(nd.nm[l])}</b>${sym ? sym.card : `<span class="rv-what">${bonusHtml(whOf(nd, l, ctx.research?.spot))}</span>`}` +
     (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`) +
     (nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.forkNeeds}:</small>${nd.req.length ? nd.req.map((k) => `<i class="${met(ctx, k) ? 'ok' : ''}">${met(ctx, k) ? '✓' : '○'} ${esc(nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k)}</i>`).join('') : `<i class="ok">–</i>`}${bi}</span>` : '') +
     (bk && !nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.bld.head}:</small>${bi}</span>` : '') +

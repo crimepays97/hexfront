@@ -55,7 +55,7 @@ export function houseWindow(ctx) {
   const card = (key, elsewhere = false) => {
     const taken = (ROOF.includes(key) && roofTaken && !has[key]) || (key === 'depot' && (elsewhere || rec) && !has[key]) || (key === 'wrb' && recBar), done = !!has[key], price = upPrice(key, b.alt), full = ROOF.includes(key) && !done && ((ctx.forts ?? 0) >= (ctx.maxForts ?? 99) || ((ctx.kinds?.[key]) ?? 0) >= (ctx.maxPerFort ?? 99)), off = !ctx.live || done || taken || full || ctx.money < price;
     const name = OWN_ICON.includes(key) ? t[key] : cardName(key, ctx.lang === 'de' ? 'de' : 'en');
-    const why = !ctx.live ? t.off : done ? t.built : taken ? (rec || key === 'wrb' ? t.recBar : key === 'depot' ? t.depotElse : t.one) : full ? t.limit : ctx.money < price ? t.need : t.hint[key];
+    const why = !ctx.live ? t.off : done ? t.built : taken ? (rec || key === 'wrb' ? t.recBar : key === 'depot' ? t.depotElse : t.one) : full ? t.limit : ctx.money < price ? t.need + ' (' + (ctx.lang === 'en' ? 'missing ' : 'es fehlen ') + num(Math.ceil(price - ctx.money), ctx.lang) + ' $)' : t.hint[key];
     return `<button type="button" class="hb-card hb-u hw-up${key === 'bunker' ? ' hw-bunker' : ''}${off ? ' hb-off' : ''}${done ? ' hb-on' : ''}" data-act="up:${key}"${off ? ' disabled' : ''} title="${esc(t.hint[key])}" aria-label="${esc(`${name} · ${num(price, ctx.lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(OWN_ICON.includes(key) ? key : CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${done ? '✓' : priceK(price, ctx.lang)}</span></button>`;
   };

@@ -3,6 +3,8 @@
 // only one of them can be researched (final). No research is shared between factions any more (Bene 19.12.2026); COMMON only holds the hidden radio research (satellite station). AURORA has only the common ones until it has units of its own.
 // The numbers are the concept's start values, not balanced yet. Effects sit in sim.js (statsFor, hpFactor), rt.js (income, oil, limits) and houses.js.
 import { statIcon } from './stat-icons.js';
+// the texts that differ by mode: `wh` is Endless Spawn, `alt` the new "Classic" (read through whOf). Numbers are plain here (this file is loaded before sim.js has its values); test/research-texts.test.ts holds them to the game.
+const PAX_ALT = ['Zins bis +3.000 $/s\nAlle Einheiten: {Panzerung} +5', 'Interest up to +3,000 $/s\nAll units: {Armor} +5'];
 const n = (k, br, t, c, req, nm, wh, fork, extra) => ({ k, br, t, c, req, nm, wh, fork, ...extra });
 
 /** Open to every faction (Bene 19.12.2026: only the hidden radio research is left). `not`: factions that cannot use it. t = tier (research time 20 / 30 / 45 s). */
@@ -32,10 +34,10 @@ export const TREES = {
   ],
   cartel: [
     n('schmier', 'street', 1, 400_000, [], ['Schmiergeld-Netz', 'Bribe network'], ['+60 $/s je gehaltenem Haus (höchstens +3.000 $/s).', '+60 $/s per held house (at most +3,000 $/s).']),
-    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Erpresser kassieren 350 statt 250 $/s.', 'Racketeers collect 350 instead of 250 $/s.']),
+    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Erpresser kassieren 350 statt 250 $/s.', 'Racketeers collect 350 instead of 250 $/s.'], undefined, { alt: ['Erpresser kassieren 140 statt 100 $/s.', 'Racketeers collect 140 instead of 100 $/s.'] }),
     n('konto', 'hoard', 1, 500_000, [], ['Schwarzgeld-Konto', 'Black money account'], ['Zins: +0,15 % des Kontostands pro Sekunde\nHöchstens +2.000 $/s', 'Interest: +0.15 % of the balance per second\nAt most +2,000 $/s']),
     n('fracht', 'hoard', 2, 300_000, ['konto'], ['Doppelte Fracht', 'Double freight'], ['Diamantensplitter der Schmuggler 50 % mehr wert (15.000 statt 10.000 $)\nSchmuggler +10 Tempo', "The smugglers' diamond shards are worth 50 % more (15,000 instead of 10,000)\nSmuggler +10 speed"]),
-    n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto', 'killer'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Bestell-Limit +5 Plätze\nZins bis +3.000 $/s\nAlle Einheiten: {Panzerung} +5', 'Deployment limit +5 places\nInterest up to +3,000 $/s\nAll units: {Armor} +5'], 'top'),
+    n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto', 'killer'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Bestell-Limit +5 Plätze\nZins bis +3.000 $/s\nAlle Einheiten: {Panzerung} +5', 'Deployment limit +5 places\nInterest up to +3,000 $/s\nAll units: {Armor} +5'], 'top', { alt: PAX_ALT }),
     n('killer', 'veh', 2, 750_000, ['kuh'], ['Auftragskillernetz', 'Hitman network'], ['Narco-Pickup ist mit Sicarios statt Hoodlums besetzt\n+20 % Feuerkraft\nReichweite 650 → 750', 'Narco pickup is crewed by Sicarios instead of Hoodlums\n+20 % firepower\nRange 650 → 750']),
     n('diy', 'fight', 1, 250_000, [], ['Handfeuerwaffen DIY', 'DIY firearms'], ['Hoodlum +20 % Feuerrate.', 'Hoodlum +20 % fire rate.']),
     n('westen', 'fight', 2, 300_000, ['diy'], ['Schwarzmarkt-Westen', 'Black market vests'], ['Hoodlum, Schmuggler, Erpresser und Biker +30 % Leben.', 'Hoodlum, smuggler, racketeer and biker +30 % health.']),
@@ -46,17 +48,17 @@ export const TREES = {
       n('opec', 'oil', 1, 750_000, [], ['OPEC-Deal', 'OPEC deal'], ['Ölförderung +50 %.', 'Oil output +50 %.'], undefined, { only: ['krasny'] }),
     n('gazprom', 'oil', 2, 500_000, [], ['Gazprom-Aktien', 'Gazprom shares'], ['+800 $/s für jede Stufe des Bohrturms.', '+800 $/s for every level of the oil tower.'], undefined, { only: ['krasny'] }),
     n('napalm', 'fire', 1, 250_000, [], ['Napalm', 'Napalm'], ['Scorcher und Lobster +25 % Schaden.', 'Scorcher and Lobster +25 % damage.']),
-    n('thermo', 'fire', 2, 800_000, ['napalm'], ['Thermobarische Ladung', 'Thermobaric charge'], ['Lobster-Flamme: Radius +30', 'Lobster flame: radius +30']),
+    n('thermo', 'fire', 2, 800_000, ['napalm'], ['Thermobarische Ladung', 'Thermobaric charge'], ['Lobster-Flamme: Radius +30\nUmkreis-Schaden 80 statt 50 %', 'Lobster flame: radius +30\nSplash damage 80 instead of 50 %']),
     n('wehr', 'inf', 1, 400_000, [], ['Wehrpflicht-Dekret', 'Conscription decree'], ['Rekruten-Trupp: 3 statt 2 Mann je Karte\nGleicher Preis', 'Recruit squad: 3 instead of 2 men per card\nSame price']),
     n('speznas', 'inf', 2, 450_000, ['wehr'], ['Speznas-Schule', 'Spetsnaz school'], ['Elitesoldat: Salve 4 statt 3 Schuss\nOchotnik lädt in 4,5 statt 5,5 s nach', 'Elite soldier: burst of 4 instead of 3 shots\nOchotnik reloads in 4.5 instead of 5.5 s']),
-    n('warhead', 'bigA', 3, 1_200_000, ['thermo'], ['Atomares Arsenal', 'Atomic arsenal'], ['K2-Volga trägt einen Atomsprengkopf\nFallout 15 s', 'K2 Volga carries an atomic warhead\nFallout 15 s'], 'top'),
+    n('warhead', 'bigA', 3, 1_200_000, ['thermo'], ['Atomares Arsenal', 'Atomic arsenal'], ['K2-Volga trägt einen Atomsprengkopf\nFallout 12 s', 'K2 Volga carries an atomic warhead\nFallout 12 s'], 'top'),
     n('walze', 'bigB', 3, 1_100_000, ['opec'], ['Ölwalze', 'Oil steamroller'], ['Zar, BTR-97, Lobster und Babushka +20 % Leben\nZar, BTR-97, Lobster und Babushka +10 % Tempo\nAber +25 % Ölverbrauch', 'Zar, BTR-97, Lobster and Babushka +20 % health\nZar, BTR-97, Lobster and Babushka +10 % speed\nBut +25 % oil use'], 'top'),
   ],
   freedom: [
     n('recycling', 'scrap', 2, 400_000, ['recruit'], ['Recycling-Werkstatt', 'Recycling workshop'], ['Infanterie macht 0,2 statt 0,1 Schrott/s\nWracks geben +25 % Schrott', 'Infantry makes 0.2 instead of 0.1 scrap/s\nWrecks give +25 % scrap']),
-    n('koenige', 'scrap', 3, 1_200_000, ['recycling'], ['Schrottkönige', 'Scrap kings'], ['Fahrzeug-Karten kosten 25 % weniger Schrott\nWracks geben +50 % Schrott\nPanzerkarre und Planierpanzer +10 % Schaden\nPanzerkarre, Planierpanzer und DIY-Heli +20 % Leben', 'Vehicle cards cost 25 % less scrap\nWrecks give +50 % scrap\nPanzerkarre and Planierpanzer +10 % damage\nPanzerkarre, Planierpanzer and DIY helicopter +20 % health'], 'top'),
+    n('koenige', 'scrap', 3, 1_200_000, ['recycling'], ['Schrottkönige', 'Scrap kings'], ['Fahrzeug-Karten kosten 25 % weniger Schrott\nWracks geben +50 % statt +25 % Schrott\nPanzerkarre und Planierpanzer +10 % Schaden\nPanzerkarre, Planierpanzer und DIY-Heli +20 % Leben', 'Vehicle cards cost 25 % less scrap\nWrecks give +50 % instead of +25 % scrap\nPanzerkarre and Planierpanzer +10 % damage\nPanzerkarre, Planierpanzer and DIY helicopter +20 % health'], 'top'),
     n('recruit', 'scrap', 1, 500_000, [], ['Anwerbekampagne', 'Recruitment drive'], ['Alle Einheitenkarten −15 % (Geld, Chips, Schrott).', 'All unit cards −15 % (money, chips, scrap).']),
-    n('kav', 'guer', 2, 350_000, ['schule'], ['Kavallerie-Ausbildung', 'Cavalry training'], ['Berittener Guerillero: Pferd +60 Leben (300 → 360)\nBerittener Guerillero +10 % Tempo', 'Mounted guerrilla: horse +60 health (300 → 360)\nMounted guerrilla +10 % speed']),
+    n('kav', 'guer', 2, 350_000, ['schule'], ['Kavallerie-Ausbildung', 'Cavalry training'], ['Berittener Guerillero +20 % Leben (300 → 360)\nBerittener Guerillero +10 % Tempo', 'Mounted guerrilla +20 % health (300 → 360)\nMounted guerrilla +10 % speed']),
     n('volk', 'scrap', 3, 1_200_000, ['recruit', 'kav'], ['Volksheer', 'People’s army'], ['Guerillero, Molotow, Panzerfaust, Heckenschütze +25 % Leben\nGuerillero, Molotow, Panzerfaust +10 % Tempo\nHeckenschütze ist getarnt und nicht anvisierbar, wenn er 5 s nicht geschossen hat', 'Guerrilla, Molotov, Panzerfaust, Hedge sniper +25 % health\nGuerrilla, Molotov, Panzerfaust +10 % speed\nThe hedge sniper is camouflaged and cannot be targeted when he has not fired for 5 s'], 'top'),
     n('stuetz', 'tunnel', 1, 250_000, [], ['Stützbalken', 'Support beams'], ['Tunneleingang 400 statt 100 Leben\nGräber 75 statt 50 Länge/s', 'Tunnel entrance 400 instead of 100 health\nDigger 75 instead of 50 length/s']),
     n('spreng', 'tunnel', 2, 800_000, ['stuetz'], ['Sprengfallen', 'Booby traps'], ['Eigene Fahrzeugwracks explodieren einmal, wenn ein Gegner näher als 100 kommt: 300 Schaden.', 'Own vehicle wrecks explode once when an enemy comes closer than 100: 300 damage.']),
@@ -65,6 +67,8 @@ export const TREES = {
   ],
 };
 
+/** The text of a research in German (l = 0) or English (l = 1); spot: the new "Classic" (research.spot). */
+export const whOf = (nd, l, spot) => (spot && nd.alt ? nd.alt : nd.wh)[l];
 /** The text of a research as HTML: one line per bonus (the texts hold \n between the bonuses; Bene 19.12.2026), every line its own block. */
 export const bonusHtml = (s) => String(s).split('\n').map((x) => `<span class="rv-li">${x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{([^}]*)\}/g, (_, w) => `<i class="rv-ic" title="${w}">${statIcon('armor', 14)}</i>`)}</span>`).join('');
 /** The same text where only words can stand: {Panzerung} is read as the word. */

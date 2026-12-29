@@ -1,10 +1,14 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { SPW } from './spawn-truck.js';
-import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE } from './sim.js';
+import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE, BOSS, C4, FIRE, MOUNT, LAZ } from './sim.js';
+import { bossBonusText } from './houses.js';
+import { UP as HOUSE_UP } from './house-up.js';
+import { TUN } from './tunnel.js';
+import { nodesOf } from './research-tree.js';
 import { HELIS } from './heli-sway.js';
 import { statIcon, statTag } from './stat-icons.js';
-import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
+import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitPrice, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { XP } from './xp.js';
 import { levelCost } from './type-levels.js';
@@ -42,6 +46,8 @@ export function cardStats(key, research = {}, faction, level = 1) { // level: of
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   s.hp *= facMods(faction).hp;
   if (UNITS[key]?.fuel) s.fuel = fuelOf(key, faction, research); // a shared unit can burn more in one faction
+  if (key === 'med' && research.lazarett) s.range += LAZ.range; // the field hospital widens the healing circle (healStep in sim.js)
+  if (research.walze && ['zar', 'btr', 'lob', 'bab'].includes(key)) s.fuel *= 1.25; // the oil steamroller also burns more (fuelMul in rt.js)
   s.penVal = penOf(key); // Durchschlag: cancels that much Panzerung of the target (Bene 23.12.2026)
   s.armorVal = armorOf(key) + paxArmor(research, key); // armour is taken off every hit (tier II 5, III 10, IV 20; at least 1 damage gets through); only Pax Mafiosa adds to it
   return s;
@@ -83,8 +89,8 @@ export function cardSplash(key, research = {}, dmg) { // dmg: of a shell of an u
   if (u?.spl) return [[dmg ?? u.d, u.sp], [(dmg ?? u.d) * u.splF, u.spl]];
   if (u?.burst) return [[u.d, u.burst]];
   if (key === 'kol' || key === 'zar' || key === 'plz') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
-  if (key === 'lob') return [[u.d * u.splash, u.blast]];
-  if (key === 'mas') return [[u.d * MAS_SPLASH.share, MAS_SPLASH.r]];
+  if (key === 'lob') { const x = statsFor({ research: [research] }, { t: 'lob', team: 0 }); return [[x.d * x.splash, x.blast]]; } // thermobaric charge and napalm count
+  if (key === 'mas') return [[u.d * MAS_SPLASH.share, MAS_SPLASH.r * (research.stahl ? 1.2 : 1)]]; // heavy steel (sim.js)
   return null;
 }
 
@@ -92,31 +98,28 @@ export function cardSplash(key, research = {}, dmg) { // dmg: of a shell of an u
 const DESC = {
   de: {
     uzi: 'Der eine arbeitslose Homie.',
-    rek: 'Kanonenfutter: zwei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
-    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 20 Leben pro Sekunde. Greift nie an.',
+    rek: 'Kanonenfutter: {men} Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Weniger Leben, Reichweite und Schaden als der Sturmsoldat und langsamer am Abzug.',
+    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um {heal} Leben pro Sekunde. Greift nie an.',
     spw: "Fahrbarer Spawnpunkt: fährt deiner Armee hinterher, höchstens bis zur Feldmitte. Aufgebaut kommen neue Einheiten aus Tier I und II dort heraus statt in der Basis. Ohne Waffe, hält wenig aus, und aufgebaut sieht ihn der Gegner.",
-    rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
-    rek: 'Kanonenfutter: zwei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
-    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 20 Leben pro Sekunde. Greift nie an.',
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
-    gur: 'Guerillero zu Pferd: Tempo 110 und das Pferd als Zusatzleben (200), es wird zuerst getroffen. Stirbt das Pferd, kämpft der Reiter zu Fuß weiter, mit den Werten eines normalen Guerilleros.',
-    rkt: 'Panzerfaust von Nunca Voltar: fliegt fast gerade, trifft alles (auch Infanterie) und sprengt wie ein Grenadier, nur größer. Etwas schwächer als der Javelin, dafür billiger.',
-    mol: 'Wirft Brandflaschen: Flächenschaden wie der Grenadier, sprengt dichte Infanteriegruppen auseinander. Nur Boden.',
-    grb: 'Gräbt für Nunca Voltar Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort 50 Länge pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
-    tex: 'Ein Klick. Bis zu 3 Stück. Bis zur eigenen Stadtgrenze, aber nur hinter deinen Einheiten. Nach 5 s Bau kannst du ihn anklicken und als Spawn-Punkt wählen: alle neuen Einheiten erscheinen dann hier statt an deiner Basis. 1000 Leben, kann zerstört werden, läuft nie ab. Fällt der gewählte, nimmt der nächste fertige seinen Platz, sonst die Basis.',
+    gur: 'Guerillero zu Pferd: Tempo {speed} und das Pferd als Zusatzleben ({horse}), es wird zuerst getroffen. Stirbt das Pferd, kämpft der Reiter zu Fuß weiter, mit den Werten eines normalen Guerilleros.',
+    rkt: 'Panzerfaust von Nunca Voltar: fliegt fast gerade, trifft alles (auch Infanterie) und sprengt beim Einschlag in kleinem Umkreis. Deutlich weniger Schaden als der Javelin, dafür billiger.',
+    mol: 'Wirft Brandflaschen: wenig Schaden beim Aufschlag, dann brennt die Fläche {secs} s lang ({dps} Leben je Sekunde). Nur Boden, trifft auch eigene Einheiten.',
+    grb: 'Gräbt für Nunca Voltar Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort {dig} Länge pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
+    tex: 'Ein Klick. Bis zu {max} Stück. Bis zur eigenen Stadtgrenze, aber nur hinter deinen Einheiten. Nach {build} s Bau kannst du ihn anklicken und als Spawn-Punkt wählen: alle neuen Einheiten erscheinen dann hier statt an deiner Basis. {hp} Leben, kann zerstört werden, läuft nie ab. Fällt der gewählte, nimmt der nächste fertige seinen Platz, sonst die Basis.',
     tun: 'Gräbt per 2 Klicks (Eingang → Ausgang) einen unsichtbaren Einweg-Tunnel für eigene Infanterie. Bis zum Durchbruch existiert nur der Eingang (100 LP) – fällt er vorher, stirbt der Gräber.',
     gue: 'Kampferfahrener Zivilist von Nunca Voltar mit M2-Karabiner: ohne Uniform, aber mit viel Erfahrung.',
     pzf: 'Holt Hubschrauber vom Himmel.',
     rpg: 'Raketenschütze mit RPG: trifft Ziele am Boden und in der Luft mit kleiner Sprengwirkung.',
     vos: 'Kampfhubschrauber: alle 5 s eine Salve aus 4 Raketen aus den seitlichen Werfern und ein MG unter dem Rumpf, gegen Boden und Luft.',
-    bos: 'Immer von 5 Hoodlums umgeben, Pistole. Zieht in ein eigenes Haus ein (10 s, die Leibwache umstellt es): dann +20 % Einkommen und +15 % Feuerrate für alle. Nur einer gleichzeitig; stirbt er, sind die Boni weg.',
+    bos: 'Steht von Beginn an mit {guards} Elite-Sicarios in seiner Hacienda, Pistole. Du schickst ihn in ein Haus, das deine Seite hält, die Leibwache umstellt es. Nach {secs} s dort: {bonus}{queue}. Nur einer: stirbt er, kommt er nicht wieder und die Boni sind weg.',
     nar: 'Weißer Pickup des Kartells mit drei Hoodlums: rast in Angriffsläufen am Gegner vorbei, der Beifahrer schießt in alle Richtungen, die zwei auf der Ladefläche rundum (360°), jeder auf sein eigenes Ziel, dann dreht er eine Runde.',
     erp: 'Steht in einem eingenommenen Haus und kassiert dort 250 $/s Schutzgeld (ein Mann je Haus). Pistole zur Verteidigung.',
-    smu: 'Kurier des Kartells: Steht dein Schmuggler-Lager (ein Haus, 200.000 $), trägt er bis zu 10 Diamantensplitter dorthin, läuft zurück und kassiert an deiner Linie 10.000 $ je Splitter. Schießt unterwegs mit der Pistole. Ohne Lager kämpft er wie ein normaler Soldat.',
+    smu: 'Kurier des Kartells: Steht dein Schmuggler-Lager (ein Haus, {depot} $), trägt er bis zu {carry} Diamantensplitter dorthin, läuft zurück und kassiert an deiner Linie {value} $ je Splitter. Schießt unterwegs mit der Pistole. Ohne Lager kämpft er wie ein normaler Soldat.',
     fco: 'Der Scharfschütze von La Familia mit einem Gewehr Kaliber .50: schießt so weit wie der Scharfschütze von Terra Magnum und trifft härter, braucht aber etwas länger bis zum nächsten Schuss. Hält kaum etwas aus und trifft keine Luftziele.',
-    sic: 'Kartell-Killer mit AK-47: schnelle Dreiersalve jede Sekunde. Wirft alle 6 s eine C4-Ladung auf ein gegnerisches Fahrzeug in Reichweite, die haftet und nach 1 s mit 300 Schaden zündet.',
+    sic: 'Kartell-Killer mit AK-47: schnelle Dreiersalve jede Sekunde. Wirft alle {cd} s eine C4-Ladung auf ein gegnerisches Fahrzeug in Reichweite, die haftet und nach {fuse} s mit {dm} Schaden zündet.',
     eli: 'Spezialeinheit von Krasny Vektor (nach dem Speznas): feuert schnelle Dreiersalven auf Boden- und Luftziele.',
     apc: 'Schützenpanzer aus bestochenem Militär: Kette, Dach-MG gegen Boden und Luft, hält mehr aus als ein Jeep.',
     shm: 'Kampfpanzer aus bestochenem Militär (Sherman-Bauart): schwere Granate, nur gegen Boden.',
@@ -128,10 +131,10 @@ const DESC = {
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
-    snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können. Etwas mehr Reichweite als der Ochotnik.',
-    rsn: 'Der Heckenschütze von Nunca Voltar: schießt alle 2 s für 50 Schaden statt alle 5,5 s für 150, also viel öfter, aber mit etwas weniger Reichweite.',
-    pkr: 'Selbstgebaute Panzerkarre von Nunca Voltar: 150.000 billiger als der BTR-97, ähnlich bewaffnet, aber auch Schrott aus Wracks kostet sie.',
-    plz: 'Selbstgebauter Planierpanzer von Nunca Voltar: 150.000 billiger als der Zar, derselbe Schaden pro Sekunde, aber auch Schrott aus Wracks kostet er.',
+    snp: 'Weiteste Reichweite der Infanterie (gleichauf mit dem Francotirador): erledigt Schützen, bevor sie feuern können. Etwas mehr Reichweite als der Ochotnik.',
+    rsn: 'Der Heckenschütze von Nunca Voltar: schießt alle {cd} s für {dmg} Schaden (Scharfschütze: alle {scd} s für {sdmg}), also viel öfter, aber mit etwas weniger Reichweite.',
+    pkr: 'Selbstgebaute Panzerkarre von Nunca Voltar: {diff} $ billiger als der BTR-97, ähnlich bewaffnet, aber auch Schrott aus Wracks kostet sie.',
+    plz: 'Selbstgebauter Planierpanzer von Nunca Voltar: {diff} $ billiger als der Zar, derselbe Schaden pro Sekunde, aber auch Schrott aus Wracks kostet er.',
     snk: 'Der Scharfschütze von Krasny Vektor: trifft auf große Distanz, mit etwas weniger Reichweite als sein westliches Gegenstück.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
@@ -144,7 +147,7 @@ const DESC = {
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
     bmb: 'Legt ab dem ersten anvisierten Gegner einen Teppich aus 8 Bomben (je 500 Schaden), auch gegen Häuser. Fliegt danach zum Flugplatz und lädt 5 s nach.',
     mini: 'Minigun: mäht Infanterie nieder und holt Hubschrauber herunter. Läuft vor dem ersten Schuss 1,5 s warm. Das Geschütz schwenkt 60° (30° je Seite), darüber dreht die Wanne.',
-    mor: 'Größte Reichweite im Spiel, Flächenschaden; trifft nichts in der Nähe.',
+    mor: 'Große Reichweite, Flächenschaden; trifft nichts näher als {min}.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
     bag: 'Ein Block auf dem 100er-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +200 Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Ohne Soldat dahinter zielt kein Gegner darauf, außer der Block versperrt ihm den Weg. Eigene Einheiten steigen darüber.',
@@ -154,31 +157,28 @@ const DESC = {
   },
   en: {
     uzi: 'Street Level OG.',
-    rek: 'Cannon fodder: two men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
-    med: 'Old field ambulance: heals every own unit and emplacement in its circle by 20 HP per second. Never attacks.',
+    rek: 'Cannon fodder: {men} men per card, poorly kitted, but with the AK-47. Less health, range and damage than the assault trooper, and slower on the trigger.',
+    med: 'Old field ambulance: heals every own unit and emplacement in its circle by {heal} HP per second. Never attacks.',
     spw: "Mobile spawn point: drives behind your army, at most to the middle of the field. Once set up, new units of tier I and II come out there instead of at the base. No weapon, fragile, and the enemy sees it once it is set up.",
-    rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
-    rek: 'Cannon fodder: two men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
-    med: 'Old field ambulance: heals every own unit and emplacement in its circle by 20 HP per second. Never attacks.',
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
-    gur: 'Guerrillero on horseback: speed 110 and the horse as extra health (200), hit first. When the horse dies the rider fights on at foot with the numbers of a plain Guerrillero.',
-    rkt: "Nunca Voltar's Panzerfaust: flies almost straight, hits everything (infantry too) and bursts like a grenade, only bigger. A bit weaker than the Javelin but cheaper.",
-    mol: 'Throws fire bottles: area damage like the grenadier, breaks up tight infantry groups. Ground only.',
-    grb: 'Digs tunnels for Nunca Voltar: with an own tunnel entrance in range he goes underground and digs 50 length per second. Sidearm, range of the Hoodlum.',
-    tex: 'One click. Up to 3. Up to your own edge of the town, but only behind your units. After 5 s of building click it to choose it as the spawn point: every new unit then appears here instead of at your base. 1000 HP, can be destroyed, never expires. If the chosen one falls, the next finished one takes over, else the base.',
+    gur: 'Guerrillero on horseback: speed {speed} and the horse as extra health ({horse}), hit first. When the horse dies the rider fights on at foot with the numbers of a plain Guerrillero.',
+    rkt: "Nunca Voltar's Panzerfaust: flies almost straight, hits everything (infantry too) and bursts in a small radius. Far less damage than the Javelin, but cheaper.",
+    mol: 'Throws fire bottles: little damage on impact, then the area burns for {secs} s ({dps} HP per second). Ground only, hurts your own units too.',
+    grb: 'Digs tunnels for Nunca Voltar: with an own tunnel entrance in range he goes underground and digs {dig} length per second. Sidearm, range of the Hoodlum.',
+    tex: 'One click. Up to {max}. Up to your own edge of the town, but only behind your units. After {build} s of building click it to choose it as the spawn point: every new unit then appears here instead of at your base. {hp} HP, can be destroyed, never expires. If the chosen one falls, the next finished one takes over, else the base.',
     tun: 'Two clicks (entrance → exit) dig an invisible one-way tunnel for your own infantry. Until the breakthrough only the entrance exists (100 HP) – if it falls before that, the digger dies.',
     gue: "Battle-hardened civilian of Nunca Voltar with an M2 carbine: no uniform, but plenty of experience.",
     pzf: 'Brings helicopters down.',
     rpg: 'Rocket soldier with an RPG: hits targets on the ground and in the air with a small burst.',
     vos: 'Gunship: every 5 s a volley of 4 rockets from the side pods, and a machine gun under the hull, against ground and air.',
-    bos: 'Always guarded by 5 Hoodlums, pistol. Moves into one of your houses (10 s, the guards surround it): then +20 % income and +15 % rate of fire for all. Only one at a time; if he dies the bonuses are gone.',
+    bos: 'Stands in his hacienda with {guards} elite Sicarios from the start, pistol. You send him to a house your side holds, the guards surround it. After {secs} s there: {bonus}{queue}. Only one: if he dies he never comes back and the bonuses are gone.',
     nar: 'The Cartel\'s white pickup with three Hoodlums: makes attack runs past the enemy; the passenger fires every way, the two in the bed all round (360°), each on his own target, then it loops round.',
     erp: 'Stands in a captured house and collects 250 $/s protection money (one man per house). A pistol for defence.',
-    smu: "The Cartel's courier: with your smuggler warehouse standing (a house, $200,000) he carries up to 10 diamond shards there, walks back and collects $10,000 per shard at your line. Fires his pistol on the way. Without a warehouse he fights like any soldier.",
+    smu: "The Cartel's courier: with your smuggler warehouse standing (a house, ${depot}) he carries up to {carry} diamond shards there, walks back and collects ${value} per shard at your line. Fires his pistol on the way. Without a warehouse he fights like any soldier.",
     fco: "La Familia's sniper with a .50 calibre rifle: shoots as far as Terra Magnum's sniper and hits harder, but needs a little longer for the next shot. Very fragile, cannot hit aircraft.",
-    sic: 'Cartel hitman with an AK-47: a fast three-round burst every second. Every 6 s he throws a C4 charge at an enemy vehicle in range; it sticks and goes off 1 s later for 300 damage.',
+    sic: 'Cartel hitman with an AK-47: a fast three-round burst every second. Every {cd} s he throws a C4 charge at an enemy vehicle in range; it sticks and goes off {fuse} s later for {dm} damage.',
     eli: 'Special forces of Krasny Vektor (after the Spetsnaz): fires fast three-round bursts at ground and air targets.',
     apc: 'APC from bribed military: tracks, roof machine gun against ground and air, tougher than a jeep.',
     shm: 'Battle tank from bribed military (Sherman type): heavy shell, ground only.',
@@ -190,10 +190,10 @@ const DESC = {
     gl: 'Area damage: blows tight infantry groups apart.',
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
-    snp: 'Longest infantry range: picks off shooters before they can fire. A little more range than the Ochotnik.',
-    rsn: "Nunca Voltar's marksman: a shot every 2 s for 50 damage instead of every 5.5 s for 150, so far more often, but with a little less range.",
-    pkr: "Nunca Voltar's home-built armoured jalopy: 150,000 cheaper than the BTR-97 and armed alike, but it also costs scrap from wrecks.",
-    plz: "Nunca Voltar's home-built dozer tank: 150,000 cheaper than the Zar with the same damage per second, but it also costs scrap from wrecks.",
+    snp: 'Longest infantry range (level with the Francotirador): picks off shooters before they can fire. A little more range than the Ochotnik.',
+    rsn: "Nunca Voltar's marksman: a shot every {cd} s for {dmg} damage (sniper: every {scd} s for {sdmg}), so far more often, but with a little less range.",
+    pkr: "Nunca Voltar's home-built armoured jalopy: ${diff} cheaper than the BTR-97 and armed alike, but it also costs scrap from wrecks.",
+    plz: "Nunca Voltar's home-built dozer tank: ${diff} cheaper than the Zar with the same damage per second, but it also costs scrap from wrecks.",
     snk: "Krasny Vektor's sniper: hits at long range, with a little less reach than its western counterpart.",
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
@@ -206,7 +206,7 @@ const DESC = {
     dro: 'Fast and agile from the air, flies over every obstacle.',
     bmb: 'Lays a carpet of 8 bombs (500 damage each) from the first enemy it aims at, houses too. Then flies home to the airfield and reloads for 5 s.',
     mini: 'Minigun: mows infantry down and shoots helicopters. Spins up for 1.5 s before the first shot. The gun traverses 60° (30° each side), beyond that the hull turns.',
-    mor: 'Longest range in the game, area damage; cannot hit anything close by.',
+    mor: 'Long range, area damage; cannot hit anything closer than {min}.',
     mg: 'Holds a line: rapid fire from a fixed position.',
     pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
     bag: 'One block on the grid of 100; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +200 range, 180° field of fire. Fire from the front hits the block first. With nobody behind it no enemy aims at it, unless it bars his way. Own units climb over it.',
@@ -215,6 +215,25 @@ const DESC = {
     camp: 'Does not shoot. Own units in range gather here, form up by type and hold the position.',
   },
 };
+
+/** The numbers in the texts above ({name}), from the values of the game, for this mode and with what the team has researched. */
+function descVals(key, research, faction, s, l) {
+  const spot = research.spot, n = (v) => fmt(v, l);
+  if (key === 'rek') return { men: (research.wehr ? REK.offWehr : REK.off).length };
+  if (key === 'med') return { heal: n(UNITS.med.heal * (research.lazarett ? LAZ.heal : 1)) };
+  if (key === 'gur') return { speed: n(s.speed), horse: n(Math.round(s.hp * (1 - MOUNT.rider))) };
+  if (key === 'mol') return { secs: n(FIRE.secs), dps: n(FIRE.dps) };
+  if (key === 'grb') return { dig: n(TUN.dig * (research.stuetz ? 1.5 : 1)) };
+  if (key === 'tex') return { max: RT.maxPerFort, build: n(RT.buildTicks / 60), hp: n(s.hp) };
+  if (key === 'bos') return { guards: BOSS.guards, secs: n(BOSS.secs), bonus: bossBonusText(l, !!spot), queue: spot ? '' : l === 'de' ? ` und ${BOSS.queue} Bestellplätze mehr` : ` and ${BOSS.queue} more deployment places` };
+  if (key === 'smu') return { depot: n(HOUSE_UP.depotPrice), carry: RT.shardCarry, value: n(RT.shardValue * (research.fracht ? 1.5 : 1)) };
+  if (key === 'sic') return { cd: n(C4.cd), fuse: n(C4.fuse), dm: n(C4.dm) };
+  if (key === 'rsn') { const o = cardStats('snp', spot ? { spot } : {}); return { cd: n(s.cd), dmg: n(s.dmg), scd: n(o.cd), sdmg: n(o.dmg) }; }
+  if (key === 'pkr' || key === 'plz') { const res = spot ? { spot } : {}, big = key === 'pkr' ? 'btr' : 'zar'; return { diff: n(unitPrice(big, 'krasny', res) - unitPrice(key, 'freedom', res)) }; }
+  if (key === 'mor') return { min: n(UNITS.mor.min) };
+  return {};
+}
+const descText = (key, l, research, faction, s) => { const v = descVals(key, research, faction, s, l); return DESC[l][key].replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m); };
 
 const HITS_ICON = { ground: 'ground', air: 'air', veh: 'veh', vehair: 'veh', both: 'ground' };
 // pauses under 0.1 s with three places: the Hoodlum's 0.065 s would read 0.07, with research 0.05
@@ -236,15 +255,15 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen', 'penVal');
   const armor = () => row(t.armor, fmt(s.armorVal, l), fmt(base.armorVal, l), 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Eine Bombe auf das angeklickte Gebiet, trifft alles im Zielkreis.` : `One bomb on the clicked area, hits everything in the target circle.`}</div>` + row(t.dmg, fmt(STRIKE.dmg, l), undefined, 'dmg', 'dmg') + splash;
-  if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet 50 % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field without fog. ${RT.gunCool / 60} s cooldown, every further use costs 50 % more.`}</div>`;
+  if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld ohne Nebel. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet ${Math.round((RT.tacGrow - 1) * 100)} % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field without fog. ${RT.gunCool / 60} s cooldown, every further use costs ${Math.round((RT.tacGrow - 1) * 100)} % more.`}</div>`;
   if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis ${NUKE.r}, auch Eigenes. Die Druckwelle (${NUKE.wave.r}) trifft jede Einheit für ${NUKE.wave.dmg} Schaden. Nur einmal je Spiel.` : `After ${NUKE.delay} s it destroys everything within ${NUKE.r}, your own units too. The blast wave (${NUKE.wave.r}) hits every unit for ${NUKE.wave.dmg} damage. Only once per match.`}</div>`;
-  if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
+  if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. ${RT.empCool / 60} s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. ${RT.empCool / 60} s cooldown.`}</div>`;
   const s = cardStats(key, research, faction, level), base = cardStats(key, research.spot ? { spot: research.spot } : {}); // the plain number of the same mode: a value of the new "Classic" is no bonus
   if (!s) return '';
   if (key === 'med' || key === 'rad') { // no weapon: the tip shows what the truck does instead of a damage of 0
     const de = l === 'de', u = UNITS[key];
-    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
-      (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`, undefined, 'heal') : row('Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`, undefined, 'radar')) +
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(descText(key, l, research, faction, s))}</div>` +
+      (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${fmt(u.heal * (research.lazarett ? LAZ.heal : 1), l)} ${de ? 'Leben/s' : 'HP/s'}`, undefined, 'heal') : row('Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`, undefined, 'radar')) +
       up(t.hp, 'hp') + armor() + up(t.range, 'range') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'greift nie an' : 'never attacks', undefined, 'ground');
   }
   if (key === 'spw') { // no weapon: what it does as a spawn point
@@ -277,10 +296,10 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200', undefined, 'len');
   // MG nest and anti-tank gun: what the two upgrades on the field give and cost (a heading row, then one row per level)
   const stage = (n) => cardStats(key, { spot: research.spot }, undefined, n), stages = (FORT_STATS[key] || (research.spot && FORT_STATS_ALT[key])) && !level ? row(l === 'de' ? 'Ausbau' : 'Upgrade', l === 'de' ? 'Schaden / Reichweite' : 'damage / range') + [2, 3].map((n) => row(`${l === 'de' ? 'Stufe' : 'Level'} ${n} · ${priceK(fortPrice(key, n).up, l)} $`, `${fmt(stage(n).dmg, l)} / ${fmt(stage(n).range, l)}`)).join('') : '';
-  if (key === 'tex') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor();
+  if (key === 'tex') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(descText(key, l, research, faction, s))}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor();
   if (UNITS[key]?.block) return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor() + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l), undefined, 'range');
-  const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(key === 'erp' ? DESC[l][key].replace('250', extortPer({ research: [research] }, 0)) : DESC[l][key])}</div>` : '') +
+  const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(key === 'erp' ? DESC[l][key].replace('250', extortPer({ research: [research] }, 0)) : descText(key, l, research, faction, s))}</div>` : '') +
     up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + armor() + pen() + up(t.cd, 'cd', ` ${t.s}`) +
     up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${fmt(BTR.side.d * dm, l)} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`, undefined, 'dmg') : '') + (key === 'vos' ? row(l === 'de' ? 'Raketen' : 'Rockets', `${UNITS.vos.pods.n} × ${fmt(UNITS.vos.pods.d * dm, l)} / ${fmt(UNITS.vos.pods.cd, l)} ${t.s} (${t.radius} ${fmt(UNITS.vos.pods.splash, l)})`, undefined, 'dmg') : '') + (s.min ? row(t.minr, fmt(s.min, l), undefined, 'minr') : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', `${(research.wehr ? REK.offWehr : REK.off).length} ${l === 'de' ? 'Mann je Karte' : 'men per card'}`, research.wehr ? REK.off.length : undefined, 'place') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`, undefined, 'oil') : '') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
   const scrap = () => row(l === 'de' ? 'Schrott' : 'Scrap', fmt(unitScrap(key, faction, research), l), fmt(research.spot ? unitScrap(key, 'freedom', { spot: research.spot }) : scrapPrice(key), l), 'scrap');
@@ -313,5 +332,5 @@ export function buildTip(key, lang, ctx = {}) {
   if (key === 'fact') { const lv = ctx.factLv || 0; return head + row(l === 'de' ? 'Stufe' : 'Level', `${lv}/${RT.factMax}`) + row(l === 'de' ? 'Rabatt' : 'Discount', `${5 * lv} % ${l === 'de' ? 'auf alle Bodenfahrzeuge' : 'on all ground vehicles'}`) + (!ctx.fact && !lv ? row(b.price, `${num(ctx.prices?.fact ?? RT.buildCost.fact, l)} $`) : lv >= RT.factMax ? '' : row(b.up, `${num(RT.factCost[lv], l)} $`)); }
   if (key === 'meth') { const lv = ctx.meth ? ctx.methLv || 1 : 0, at = lv || 1, cost = lv ? RT.methCost[lv] : RT.buildCost.meth; return head + row(b.level, `${lv}/${RT.methMax}`) + row(l === 'de' ? 'Ein Splitter alle' : 'One shard every', `${num(RT.shardTicks[at] / 60, l)} s`) + row(l === 'de' ? 'Unterhalt' : 'Upkeep', `${num(RT.methUpkeep[at], l)} $/s`) + (lv >= RT.methMax ? '' : row(lv ? b.up : b.price, `${num(cost, l)} $`)); }
   if (key === 'chip') { const lv = ctx.chipLv || 0, cost = RT.chipCost[lv], out = (n) => (RT.chipRate[n] * facMods(ctx.faction).chipMul).toLocaleString(l === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 3 }), ps = l === 'de' ? 'Chips/s' : 'chips/s'; return head + row(b.level, `${lv}/${RT.chipCost.length}`) + row(b.out, `${out(lv)} ${ps}`) + (cost === undefined ? '' : row(l === 'de' ? 'Nächste Stufe' : 'Next level', `${out(lv + 1)} ${ps}`) + row(lv ? b.up : b.price, `${num(cost, l)} $`)); }
-  return head + row(b.price, `${num(ctx.prices?.[key] ?? RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s` : `GNSS licence, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s`) : key === 'lab' ? (l === 'de' ? '7 Forschungen (anklicken)' : '7 researches (click)') : b.later);
+  return head + row(b.price, `${num(ctx.prices?.[key] ?? RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s` : `GNSS licence, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s`) : key === 'lab' ? (l === 'de' ? `${ctx.faction ? `${nodesOf(ctx.faction).filter((x) => !x.hide).length} ` : ''}Forschungen (anklicken)` : `${ctx.faction ? `${nodesOf(ctx.faction).filter((x) => !x.hide).length} ` : ''}${ctx.faction ? 'researches' : 'Researches'} (click)`) : b.later);
 }

@@ -2,7 +2,7 @@
    Nur einmalige Ein-/Ausblendung, kein Blinken. prefers-reduced-motion: nur Einblenden. */
 @font-face{font-family:'ShareTechMono';src:url(/fonts/ShareTechMono-Regular.ttf)}
 #bn,#inc,#fin{--ac:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);--ln:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);--glass:hsl(calc(203.5 + var(--ui-dh,0)) calc(85.19% * var(--ui-sat,1)) 5.29% / .85);font-family:'ShareTechMono','Courier New',monospace;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}
-#help{z-index:8}
+#help{z-index:39}
 #bn{position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;pointer-events:none}
 #bn:empty{display:none}
 .band{position:relative;width:100%;min-height:clamp(96px,17vh,160px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 12px;background:var(--glass);backdrop-filter:blur(3px);box-shadow:0 0 40px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .18),inset 0 0 60px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .06);animation:bn-open var(--d,1.5s) cubic-bezier(.2,.8,.2,1) both}

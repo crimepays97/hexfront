@@ -3,7 +3,7 @@
 import { cardStats } from './card-tip.js';
 import { UNIT_CARDS, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { statIcon } from './stat-icons.js';
-import { bonusHtml } from './research-tree.js';
+import { bonusHtml, whOf } from './research-tree.js';
 
 /** What each research changes, the first one is shown first: card keys (unit or emplacement) or 'b:<building>'. A new research needs a line (test/research-detail.test.ts). */
 export const RESEARCH_SHOWS = {
@@ -61,7 +61,7 @@ export function detailHtml(nd, ctx, o) {
     : `<i class="rv-dcost">${o.cost}</i>${ctx.live ? `<button type="button" class="rv-buy" data-act="res:${nd.k}"${o.st === 'ready' ? '' : ' disabled'}>${t.go}</button>${o.note ? `<small>${esc(o.note)}</small>` : ''}` : ''}`;
   return `<div class="rv-detail rv-d-${o.st}${o.cls ?? ''}"${o.style ? ` style="${o.style}"` : ''} data-d="${nd.k}" lang="${lang}"><div class="rv-di">` +
     `<div class="rv-dh"><span><small>${esc(o.tier)}${o.branch ? ` · ${esc(o.branch)}` : ''}</small><b>${esc(nd.nm[l])}</b></span><button type="button" class="rv-back" data-act="open:" title="${t.back}" aria-label="${t.back}">×</button></div>` +
-    `<div class="rv-ds">${show}<div class="rv-info"><div class="rv-dwhat">${bonusHtml(nd.wh[l])}</div>` +
+    `<div class="rv-ds">${show}<div class="rv-info"><div class="rv-dwhat">${bonusHtml(whOf(nd, l, ctx.research?.spot))}</div>` +
     (rows.length ? `<div class="rv-cmp">${rows.map(([key, name, a, b]) => `<span>${key ? statIcon(key, 14) : '<i></i>'}<em>${name}</em><b>${a} → ${b}</b></span>`).join('')}</div>` : '') +
     `<dl>${list(t.time, ctx.instant ? [`<span>${t.now}</span>`] : [`<span>${o.secs} ${t.sec}</span>`])}${list(t.needs, o.needs.map(([met, name]) => `<span${met ? ' class="ok"' : ''}>${ctx.live ? (met ? '✓ ' : '○ ') : ''}${esc(name)}</span>`))}${list(t.opens, o.opens.map((n) => `<span>${esc(n)}</span>`))}${list(t.locks, o.locks ? [`<span class="no">${esc(o.locks)}</span>`] : [])}</dl></div></div>` +
     `<div class="rv-df">${foot}</div></div></div>`;

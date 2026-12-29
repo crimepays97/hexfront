@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 // @ts-expect-error plain JS module without types
 import { ENEMY, enemyDue, STEPS } from "../public/tutorial.js";
 
@@ -18,5 +19,23 @@ describe("tutorial", () => {
       expect(s.t.de && s.t.en && s.x.de && s.x.en).toBeTruthy();
       if (s.kind === "task") expect(typeof s.done).toBe("function");
     }
+  });
+});
+
+describe("tutorial menu", () => {
+  const start = readFileSync(new URL("../public/start.js", import.meta.url), "utf8");
+  const room = readFileSync(new URL("../src/game-room.ts", import.meta.url), "utf8");
+  const list = /const MODES = \[(.*?)\];/s.exec(start)![1];
+  it("only Classic has a tutorial, every other mode shows COMING SOON", () => {
+    expect(list.match(/tut: true/g)).toHaveLength(1);
+    expect(list).toMatch(/\{ key: 'alt', name: 'Classic'[^}]*tut: true/);
+    expect(start).toContain("m.tut ? L.tutD : 'COMING SOON'");
+  });
+  it("the tutorial button opens the mode window and the match is a Classic match", () => {
+    expect(start).toContain('data-tut="1"');
+    expect(start).not.toContain('data-mode="tutorial"');
+    expect(start).toContain("game = b.dataset.tutgame; pick({ dataset: { mode: 'tutorial' } })");
+    expect(start).toContain("alt: game === 'alt'");
+    expect(room).toContain("g.probe = !isDuo(g) && (!tutorial || !!g.alt)");
   });
 });

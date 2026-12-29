@@ -21,3 +21,4 @@
 .tu-box.end.lost h2{color:hsl(2 72% 70%)}
 @keyframes tu-pulse{50%{box-shadow:0 0 30px var(--ac),inset 0 0 20px hsl(48 100% 62% / .35)}}
 @media (prefers-reduced-motion:reduce){.tu-hi{animation:none}}
+body.tu-info #pausebox{display:none} /* an explanation or the end: the game is paused by the tutorial, its pause window would be a second "Weiter" over the highlight */

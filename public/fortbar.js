@@ -2,11 +2,12 @@
 // ctx = { L, lang, money, live, forts, maxForts, placing } ; hook data-card="KEY" on .hb-card (delegation on #fortbar).
 import { FORT_CARDS, byPrice, fortCards, cardName, cardPrice, priceIn, fortOpen, needsJunta, tacOpen } from './rt-cards.js';
 import { isWall, WALL } from './wall.js';
+import { RT } from './rt.js';
 import { esc, num, priceK, sceneArt } from './hotbar.js';
 
 const T = {
-  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', kind: 'höchstens 3 je Art', off: 'nicht im Kampf', pick: 'Klick, dann bis zur eigenen Front setzen', aim: 'Klick, dann das Ziel anklicken', put: 'wird gesetzt', row: 'klicken oder ziehen, Rechtsklick beendet' },
-  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', kind: 'at most 3 of a kind', off: 'not in battle', pick: 'Click, then place up to your front', aim: 'Click, then click the target', put: 'placing', row: 'click or drag, right click ends' },
+  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', kind: 'höchstens ' + RT.maxPerFort + ' je Art', off: 'nicht im Kampf', pick: 'Klick, dann bis zur eigenen Front setzen', aim: 'Klick, dann das Ziel anklicken', put: 'wird gesetzt', row: 'klicken oder ziehen, Rechtsklick beendet' },
+  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', kind: 'at most ' + RT.maxPerFort + ' of a kind', off: 'not in battle', pick: 'Click, then place up to your front', aim: 'Click, then click the target', put: 'placing', row: 'click or drag, right click ends' },
 };
 const isFull = (c) => (Number(c.forts) || 0) >= (Number(c.maxForts) || 10);
 const perKind = (c) => Number(c.maxPerFort) || 4;

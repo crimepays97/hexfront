@@ -1,22 +1,35 @@
-// tutorial.js - Tutorial gegen einen festen, vorprogrammierten Gegner (Paket docs/packages/tutorial.md).
-// Ein Spiel gegen die Bot-Stufe "tutorial": der Browser des Spielers spielt den Gegner aus dem Zeitplan ENEMY (immer derselbe Ablauf, kein Zufall).
+// tutorial.js - Tutorial der Classic-Partie (Drehbuch docs/packages/tutorial-classic.md, Paket docs/packages/oberflaeche-texte-tutorial.md).
+// Ein Spiel gegen die Bot-Stufe "tutorial" mit den Classic-Regeln (b.alt): der Browser des Spielers spielt den Gegner aus dem Zeitplan ENEMY (immer derselbe Ablauf, kein Zufall).
 // Die Schritte zeigen Hervorhebung und Pop-up. Info-Schritte pausieren das Spiel, Aufgaben-Schritte laufen weiter und gehen von selbst
-// weiter, wenn die Bedingung erfuellt ist. Nur Deutsch und Englisch. Kein Netz hier: game.js reicht ueber ctx den Zugriff auf das Spiel.
-import { RT } from './rt.js';
-import { flatStats } from './match-stats.js';
+// weiter, wenn die Bedingung erfuellt ist. Nur Deutsch und Englisch, Zahlen kommen aus den Spielwerten. Kein Netz hier: game.js reicht ueber ctx den Zugriff auf das Spiel.
+import { RT, workerPrice } from './rt.js';
+import { ALT_PRICE, tierOf, unitPrice, placesOf } from './rt-cards.js';
+import { SQUAD, ALT_RES } from './squad.js';
+import { HOUSE } from './houses.js';
+import { KO } from './ko.js';
+import { XP } from './xp.js';
+import { POST } from './outpost.js';
+import { PLAZA } from './plaza.js';
+import { SPW } from './spawn-truck.js';
+import { PROBE } from './probe.js';
+import { botCard } from './situation.js';
+import { cityBox } from './city.js';
 import { ui2Reveal } from './ui2.js';
 
 export const TUTORIAL_LEVEL = 'tutorial';
+/** The last step: at least this many houses at once, and this many more than at its beginning (goals of the tutorial, not values of the game). */
+export const WIN_HOUSES = 5;
+const WIN_MORE = 5;
+/** A task stays on the screen at least this long before it can go on by itself, so that it is never skipped unseen. */
+const SHOWN = 3000;
 
-/** The enemy: orders at fixed match ticks (60 per second). Nothing random, so every tutorial plays the same. */
+/** The enemy: orders at fixed match ticks (60 per second). Nothing random, so every tutorial plays the same. No standing order in Classic: he deploys. */
 export const ENEMY = [
-  { tick: 1500, a: { type: 'queue', key: 'ak', d: 1, n: 1 } }, // 25 s: one assault trooper every wave
-  { tick: 3600, a: { type: 'worker' } },
-  { tick: 4200, a: { type: 'build', key: 'oil' } },
-  { tick: 6000, a: { type: 'queue', key: 'ak', d: 1, n: 1 } },
-  { tick: 9000, a: { type: 'queue', key: 'ak', d: 1, n: 1 } },
-  { tick: 12000, a: { type: 'queue', key: 'tec', d: 1, n: 1 } }, // 200 s: one technical (no microchips needed)
-  { tick: 16000, a: { type: 'queue', key: 'ak', d: 1, n: 2 } },
+  { tick: 1500, a: { type: 'deploy', units: { ak: 2 } } }, // 0:25
+  { tick: 4200, a: { type: 'deploy', units: { ak: 3 } } }, // 1:10
+  { tick: 7200, a: { type: 'deploy', units: { gl: 2, ak: 2 } } }, // 2:00
+  { tick: 10800, a: { type: 'deploy', units: { ak: 4 } } }, // 3:00
+  { tick: 14400, a: { type: 'deploy', units: { ak: 4, gl: 1 } } }, // 4:00
 ];
 
 /** Orders of the enemy that are due at this tick and have not been given yet (`done`: Set of indices, kept by the caller). */
@@ -26,76 +39,121 @@ export function enemyDue(tick, done) {
   return out;
 }
 
-const own = (ctx) => ctx.B()?.units.filter((u) => u.team === ctx.ME() && !u.dead && u.card && u.card !== 'mgx') ?? [];
-const MONEY = (ctx, n) => { const m = ctx.view().money; if (m < n) ctx.give(Math.ceil(n - m + 20000)); };
+const akPrice = () => unitPrice('ak', 'aegis', ALT_RES);
+/** The numbers of the texts ({name} in STEPS), from the constants of the game. */
+export function numbers() {
+  return {
+    goal: HOUSE.targetAlt, mins: RT.timeLimit / 3600, pts: HOUSE.pts * HOUSE.every, every: HOUSE.every, secs: HOUSE.secs, through: HOUSE.through.slice(1).join(', '), ko: KO.secs,
+    start: RT.altStart, income: RT.altIncome.aegis, bonus: Math.round(RT.bonus * 100), ak: akPrice(), queue: SQUAD.queue, cap: SQUAD.cap,
+    p1: placesOf('ak', true), p2: placeOfTier(2), p3: placeOfTier(3), p4: placeOfTier(4), tier2: XP.tier[2], tier3: XP.tier[3], tier4: XP.tier[4],
+    w1: RT.altWorkerCost, wpay: RT.altWorkerPay.aegis, wstep: Math.round((RT.workerStep - 1) * 1000) / 10, wmax: RT.maxWorkers,
+    oil: RT.altOilCost.all[0], chip: RT.chipCost[0], sat: RT.altBuildCost.sat, gnss: RT.gnssCost, mg: ALT_PRICE.mg, forts: RT.maxForts, kind: RT.maxPerFort,
+    strike: ALT_PRICE.strike, emp: ALT_PRICE.emp, cool: RT.strikeCool / 60, post: POST.secs, poil: POST.oil, plaza: PLAZA.secs,
+    spwN: SPW.places, spwT: SPW.every / 60, crate: PROBE.drop.first, next: PROBE.drop.every, house: WIN_HOUSES,
+  };
+}
+/** Deployment points of a unit of this tier (through a card of that tier). */
+function placeOfTier(tier) { return placesOf({ 2: 'jav', 3: 'kol', 4: 'mas' }[tier], true); }
 
-/** Points (from houses and breakthroughs) that finish the tutorial. */
-export const WIN_POINTS = 200;
-const card = (sel) => () => document.querySelector(`#hotbar .hb-open ${sel}`) ?? document.querySelector('#hotbar [data-tier="1"]');
+/** A text with its numbers, written as the language writes them. */
+export function fill(text, lang, own) {
+  const n = { ...numbers(), ...own }, loc = lang === 'de' ? 'de-DE' : 'en-US';
+  return String(text).replace(/\{(\w+)\}/g, (m, k) => (k in n ? (typeof n[k] === 'number' ? n[k].toLocaleString(loc) : n[k]) : m));
+}
+
+const mine = (c, f) => c.B()?.units.filter((u) => u.team === c.ME() && !u.dead && !u.home && f(u)) ?? [];
+/** Own units bought as cards, without the emplacements (the nests at the start are 'mgx'). */
+const army = (c) => mine(c, (u) => u.card && u.card !== 'mgx' && u.card !== 'mg' && u.card !== 'pak' && u.card !== 'mor' && u.card !== 'camp' && u.card !== 'wire');
 const houses = (c) => c.B()?.hz?.n[c.ME()] ?? 0;
-const town = (c) => c.world(RT.w * 0.37, 0, RT.w * 0.63, RT.h);
+/** A task that needs men in the field gives the money for a few, if there are none. */
+const men = (n) => (c) => (army(c).length ? 0 : n * akPrice());
 
-/** Steps. kind 'info': game paused, "Weiter". kind 'task': game runs, `done(ctx)` goes on, "Überspringen" is always there. hi: selector, or (ctx) -> rect. */
+/** The rect of an element that can be seen; the menu of a closed tab is opened for the highlight. */
+function visible(selector) {
+  const e = document.querySelector(selector);
+  if (!e) return null;
+  let r = e.getBoundingClientRect(); if (!r.width && ui2Reveal(e)) r = e.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 ? r : null;
+}
+/** A card or button, else (hidden, not there yet) the panel around it. */
+const sel = (s, fallback) => () => visible(s) ?? visible(fallback);
+const town = (c) => { const b = c.B(); if (!b?.city?.length) return null; const t = cityBox(b.city); return c.world(t.x0, 0, t.x1, b.ch); };
+const spawnLine = (c) => {
+  const l = c.line?.(); if (c.lineRect) return c.lineRect();
+  return l && c.lineX ? c.world(c.lineX() - 100, l[0], c.lineX() + 100, l[1]) : null;
+};
+const postsArea = (c) => {
+  const b = c.B(), p = [...(b?.posts ?? []), ...(b?.plaza ? [{ x: b.plaza.x0 ?? b.plaza.x, y: b.plaza.y0 ?? b.plaza.y }, { x: b.plaza.x1 ?? b.plaza.x, y: b.plaza.y1 ?? b.plaza.y }] : [])].filter((q) => Number.isFinite(q.x) && Number.isFinite(q.y));
+  if (!p.length) return null;
+  const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+  const r = c.world(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+  return r && { left: r.left, top: r.top - 36, width: r.width, height: r.height + 36 }; // the signs stand above the ground
+};
+
+/** Steps. kind 'info': game paused, "Weiter". kind 'task': game runs, `done(ctx, base)` goes on, "Überspringen" is there unless skip:false. hi: selector, or (ctx) -> rect.
+ *  base(ctx): what the step compares with, taken when it begins. need(ctx): money the task takes; missing money is given.
+ *  already(ctx): the task is done before it begins; the step is then shown like an info step, with the hint `had`. vars(base): numbers of its texts. */
 export const STEPS = [
-  { id: 'welcome', kind: 'info', t: { de: 'Willkommen bei No Man\'s Table', en: 'Welcome to No Man\'s Table' }, x: { de: 'Du lernst jetzt Schritt für Schritt, wie das Spiel funktioniert, gegen einen Gegner, der immer gleich spielt. Das Spiel läuft in Echtzeit; während einer Erklärung hält es an.', en: 'You will learn how the game works step by step, against an opponent who always plays the same way. The game runs in real time; it stops while something is explained.' } },
-  { id: 'goal', kind: 'info', t: { de: 'Das Ziel: Häuser und Punkte', en: 'The goal: houses and points' }, x: { de: 'In der Mitte liegt die Stadt. Wer ein Haus 3 Sekunden lang allein besetzt, nimmt es ein. Jedes gehaltene Haus bringt bei jedem Tick 1 Punkt. Wer zuerst 5.000 Punkte hat, gewinnt; nach 30 Minuten gewinnt der höhere Punktestand. Wer mehr Häuser hält, bekommt außerdem 10 % mehr Geld.', en: 'The town lies in the middle. A side that stands alone at a house for 3 seconds takes it. Every house you hold earns 1 point at each tick. The first to 5,000 points wins; after 30 minutes the higher score wins. The side holding more houses also gets 10 % more money.' }, hi: town },
-  { id: 'through', kind: 'info', t: { de: 'Durchbruch', en: 'Breaking through' }, x: { de: 'Eine Bodeneinheit, die den Zielstreifen des Gegners erreicht, ist verbraucht und bringt je nach Stufe 10, 30, 60 oder 100 Punkte. Lufteinheiten dürfen nicht hinein.', en: 'A ground unit that reaches the enemy end strip is used up and scores 10, 30, 60 or 100 points by its tier. Air units cannot enter.' }, hi: (c) => c.world(RT.w - RT.zone, 0, RT.w, RT.h) },
-  { id: 'factions', kind: 'info', t: { de: 'Fraktionen', en: 'Factions' }, x: { de: 'In einem echten Spiel wählst du vor dem Start deine Farbe und eine von fünf Fraktionen: Terra Magnum (mehr HP, Sanitäts-LKW), La Familia (mehr Tempo, Hoodlum und Macheten-Biker), AURORA (halber Preis für Satellitenstation und Lizenz, Radar-LKW), Krasny Vektor (Start mit Ölbohrturm, Rekruten-Trupp) oder Nunca Voltar (zwei Arbeiter von Anfang an, Pionier). Spezialeinheiten haben eine goldene Karte. Im Tutorial spielst du ohne Fraktion.', en: 'In a real match you pick your colour and one of five factions before the start: Terra Magnum (more HP, medic truck), the Drug Cartel (more speed, Hoodlum and guerrilla biker), AURORA (satellite station and licence at half price, radar truck), Krasny Vektor (starts with an oil tower, recruit squad) or Nunca Voltar (two workers from the start, pioneer). Special units have a gold card. In the tutorial you play without a faction.' } },
-  { id: 'camera', kind: 'info', t: { de: 'Die Kamera', en: 'The camera' }, x: { de: 'Mit W A S D schiebst du die Ansicht, mit Q und E drehst du sie, mit dem Mausrad zoomst du. Mit gedrückter rechter Maustaste kippst und drehst du das Feld.', en: 'Move the view with W A S D, turn it with Q and E, zoom with the mouse wheel. Hold the right mouse button to tilt and turn the field.' } },
-  { id: 'money', kind: 'info', t: { de: 'Geld', en: 'Money' }, x: { de: 'Alles kostet Geld. Du bekommst es laufend (1.500 $ pro Sekunde, dazu mehr durch Arbeiter und 10 % mehr, wenn du mehr Häuser hältst). Die Zahl darunter zeigt deine Einnahmen pro Sekunde.', en: 'Everything costs money. It comes in all the time ($1,500 per second, more with workers and 10 % more when you hold more houses). The figure below shows your income per second.' }, hi: '#console' },
-  { id: 'tick', kind: 'info', t: { de: 'Der Ticker', en: 'The ticker' }, x: { de: 'Alle 20 Sekunden ist ein Tick, mit einem kurzen Signalton. Bei jedem Tick erscheinen alle bestellten Einheiten an deiner Kaserne und laufen von selbst los. Eine Einheit bleibt 140 Sekunden, dann verschwindet sie.', en: 'Every 20 seconds is one tick, with a short chime. At each tick all ordered units appear at your barracks and set off by themselves. A unit stays for 140 seconds, then it is gone.' }, hi: '#scTick' },
-  { id: 'order', kind: 'task', t: { de: 'Einheiten bestellen', en: 'Order units' }, x: { de: 'Unten im Reiter „Einheiten“ stehen die Karten, nach Stufen geordnet. Die Karten bestellen Einheiten als Dauerbestellung: Der Preis wird einmal bezahlt, danach kommt die Einheit bei jedem Tick wieder.', en: 'Down in the “Units” tab the cards stand in rows by tier. The cards order units as a standing order: you pay the price once, then the unit comes again at every tick.' }, hint: { de: 'Klicke zweimal auf den Sturmsoldaten.', en: 'Click the Assault trooper twice.' }, hi: card('[data-card="ak"]'), done: (c) => (c.view().q.ak ?? 0) >= 2 },
-  { id: 'order2', kind: 'info', t: { de: 'Mehr Bedienung', en: 'More controls' }, x: { de: 'Rechtsklick nimmt eine Einheit wieder aus der Bestellung (du bekommst 30 % des Preises zurück). Shift + Klick bestellt fünf auf einmal, die Taste 2 bestellt einen Sturmsoldaten. Die Bestellung hat 30 Plätze: Einheiten der Stufe I belegen 1, Stufe II 3, Stufe III 5, Stufe IV 10. Arbeiter belegen keinen (+0).', en: 'Right-click takes a unit out of the order (you get 30 % of the price back). Shift + click orders five at once, key 2 orders an assault trooper. The order has 30 places: tier I units take 1, tier II 3, tier III 5, tier IV 10. Workers take none (+0).' }, hi: '#hotbar' },
-  { id: 'wait', kind: 'task', t: { de: 'Warten auf den Tick', en: 'Wait for the tick' }, x: { de: 'Beobachte die Leiste unter der Punkteanzeige. Gleich erscheinen deine Sturmsoldaten an der Kaserne.', en: 'Watch the bar under the score. Your assault troopers will appear at the barracks any moment.' }, hint: { de: 'Warte, bis deine ersten Einheiten erscheinen.', en: 'Wait until your first units appear.' }, hi: '#scTick', done: (c) => own(c).length > 0, skip: false },
-  { id: 'select', kind: 'task', t: { de: 'Einheiten ansehen', en: 'Look at a unit' }, x: { de: 'Ein Klick auf eine Einheit zeigt ihre Reichweite, ihren Schaden, ihre Abschüsse und wie lange sie noch lebt.', en: 'Clicking a unit shows its range, damage, kills and how long it has left.' }, hint: { de: 'Klicke auf eine deiner Einheiten auf dem Feld.', en: 'Click one of your units on the field.' }, hi: (c) => c.unitRect(), done: (c) => c.selected() !== null },
-  { id: 'arrow', kind: 'task', t: { de: 'Der Spawn-Pfeil', en: 'The spawn arrow' }, x: { de: 'An deinem Ende zeigt ein Pfeil, wo die nächste Welle herauskommt. Du kannst ihn mit der Maus ziehen oder einfach in deinen Zielstreifen klicken.', en: 'At your end an arrow shows where the next wave comes out. Drag it with the mouse or just click into your end strip.' }, hint: { de: 'Setze den Pfeil weiter nach oben oder unten.', en: 'Move the arrow up or down.' }, hi: (c) => c.world(0, c.spawnY() - RT.spawnHalf, 360, c.spawnY() + RT.spawnHalf), done: (c) => Math.abs((c.B()?.spawnY[c.ME()] ?? RT.h / 2) - RT.h / 2) > 60 },
-  { id: 'house', kind: 'task', t: { de: 'Ein Haus einnehmen', en: 'Take a house' }, x: { de: 'Deine Männer laufen von selbst in die Stadt. Steht deine Seite 3 Sekunden allein an einem Haus, gehört es dir: Ein Ladekreis läuft, dann weht deine Flagge. Oben siehst du, wie viele Häuser wer hält.', en: 'Your men walk into town by themselves. When your side stands alone at a house for 3 seconds it is yours: a ring fills, then your flag flies. At the top you see how many houses each side holds.' }, hint: { de: 'Warte, bis du dein erstes Haus hältst. Das dauert etwa eine halbe Minute.', en: 'Wait until you hold your first house. It takes about half a minute.' }, hi: town, done: (c) => houses(c) >= 1 },
-  { id: 'types', kind: 'info', t: { de: 'Jede Einheit hat ihre Aufgabe', en: 'Every unit has a job' }, x: { de: 'Fahre mit der Maus über eine Karte: Dort steht, was die Einheit kann. Der Grenadier schießt nur auf den Boden, die Javelin (Stufe II) auf Fahrzeuge, Stellungen und Hubschrauber. In Stufe III stehen Mosquito, Kampfpanzer und Cobra, in Stufe IV das Mastodon.', en: 'Hover a card to see what the unit can do. The Grenadier only shoots ground units, the Javelin (tier II) vehicles, emplacements and helicopters. Tier III holds Mosquito, Battle tank and Cobra, tier IV the Mastodon.' }, hi: '#hotbar' },
-  { id: 'fort', kind: 'task', t: { de: 'Befestigungen', en: 'Emplacements' }, x: { de: 'Artillerie, MG-Nest, Panzerabwehr und Sammellager stehen fest auf dem Feld. Du setzt sie auf deine Hälfte, höchstens bis zu deiner vordersten Einheit. Höchstens fünf, je Art zwei. Abreißen bringt die Hälfte zurück.', en: 'Artillery, MG nest, anti-tank and rally camp stand fixed on the field. Place them on your half, no further than your front-most unit. At most five, two of each kind. Tearing one down returns half its price.' }, hint: { de: 'Klicke das MG-Nest bei den Befestigungen, dann auf deine Hälfte. (Das Geld schenken wir dir.)', en: 'Click the MG nest among the emplacements, then on your half. (We give you the money.)' }, hi: '#fortbar', enter: (c) => MONEY(c, 260000), done: (c) => c.B()?.units.some((u) => u.team === c.ME() && u.card === 'mg') ?? false },
-  { id: 'worker', kind: 'task', t: { de: 'Arbeiter', en: 'Workers' }, x: { de: 'Der Arbeiter ist die erste Karte in der Reihe von Stufe I. Jeder bringt dir zusätzlich 400 $ pro Sekunde, wird aber mit jedem teurer.', en: 'The worker is the first card in the tier I row. Each one earns you $400 more per second, but gets more expensive every time.' }, hint: { de: 'Stelle einen Arbeiter ein.', en: 'Hire a worker.' }, hi: card('[data-build="worker"]'), enter: (c) => MONEY(c, 60000), done: (c) => (c.B()?.workers[c.ME()] ?? 0) >= 1 },
-  { id: 'oil', kind: 'task', t: { de: 'Öl', en: 'Oil' }, x: { de: 'Fahrzeuge und Hubschrauber verbrauchen Öl. Ein Ölbohrturm fördert es. Ohne Öl stehen Fahrzeuge still und Hubschrauber stürzen ab.', en: 'Vehicles and helicopters burn oil. An oil tower produces it. Without oil vehicles stand still and helicopters crash.' }, hint: { de: 'Baue den Ölbohrturm bei den Gebäuden.', en: 'Build the oil tower among the buildings.' }, hi: '#yardbar [data-build="oil"]', enter: (c) => MONEY(c, 260000), done: (c) => (c.B()?.oilLv[c.ME()] ?? 0) >= 1 },
-  { id: 'oilbox', kind: 'info', t: { de: 'Öl-Anzeige und Verkauf', en: 'Oil display and selling' }, x: { de: 'Bei deinem Geld siehst du Öl und Mikrochips, jeweils mit Vorrat und Zuwachs pro Sekunde. Überschüssiges Öl kannst du im Ölbohrturm-Fenster verkaufen: 2.500 $ je 100 Öl.', en: 'Next to your money you see oil and microchips, each with its store and gain per second. Surplus oil can be sold in the oil tower window: $2,500 per 100 oil.' }, hi: '#oilbox' },
-  { id: 'chip', kind: 'task', t: { de: 'Mikrochips', en: 'Microchips' }, x: { de: 'Javelin, Mosquito, Kampfpanzer, Cobra und Mastodon kosten außer Geld auch Mikrochips. Die Chips macht die Chipfabrik, die du mehrfach ausbauen kannst. Sie werden wie das Geld einmal beim Bestellen bezahlt.', en: 'Javelin, Mosquito, Battle tank, Cobra and Mastodon cost microchips as well as money. The chip factory makes them and can be upgraded several times. Chips are paid once when you order, like money.' }, hint: { de: 'Baue die Chipfabrik.', en: 'Build the chip factory.' }, hi: '#yardbar [data-build="chip"]', enter: (c) => MONEY(c, 200000), done: (c) => (c.B()?.chipLv[c.ME()] ?? 0) >= 1 },
-  { id: 'research', kind: 'info', t: { de: 'Forschung und Satellit', en: 'Research and satellite' }, x: { de: 'Im Forschungsbaum des Hauptgebäudes (Klick darauf) kaufst du dauerhafte Verbesserungen, zum Beispiel mehr HP für Infanterie; Panzer- und Luft-Forschungen brauchen Fahrzeugfabrik bzw. Flugplatz. Eine Forschung dauert 20 Sekunden; der Balken über dem Einheitenmenü zeigt den Stand. Die Satellitenstation verkauft die GNSS-Lizenz.', en: 'The research tree of the head quarters (click it) sells lasting upgrades, such as more health for infantry; armour and air research need the vehicle factory or the airfield. A research takes 20 seconds; the bar over the unit menu shows how far it is. The satellite station sells the GNSS licence.' }, hi: '#yardbar' },
-  { id: 'tactic', kind: 'info', t: { de: 'Taktik', en: 'Tactics' }, x: { de: 'Im Taktik-Menü stehen Schläge, die viel kosten und danach warten müssen: Luftschlag (150.000 $), EMP (100.000 $), Atombombe (1 Mio $) und Gunship (1,5 Mio $). Das Gunship wird mit jedem Einsatz 50 % teurer. Die Atombombe gibt es nur einmal je Spiel und trifft auch deine eigenen Einheiten.', en: 'The tactics menu holds strikes that cost a lot and then need to recharge: air strike ($250,000), EMP ($250,000), nuke ($1m) and gunship ($1.5m). The gunship gets 50 % dearer with every use. The nuke works once per match and also hits your own units.' }, hi: '#tacbar' },
-  { id: 'fog', kind: 'info', t: { de: 'Der Nebel', en: 'The fog' }, x: { de: 'Die gegnerische Seite ist „klassifiziert“: Du siehst dort nur, was deine Einheiten sehen, und Häuser versperren die Sicht. Eine GNSS-Lizenz hebt den Nebel auf, kostet aber laufend Geld.', en: 'The enemy side is "classified": you only see what your units see, and houses block the view. A GNSS licence lifts the fog but costs money all the time.' }, hi: (c) => c.world(RT.w / 2, 0, RT.w, RT.h) },
-  { id: 'pause', kind: 'info', t: { de: 'Pause und Tempo', en: 'Pause and speed' }, x: { de: 'Mit P hältst du das Spiel an (gegen den Bot ohne Limit). Der Knopf oben rechts schaltet auf zweifaches und dreifaches Tempo.', en: 'P pauses the game (without limit against the bot). The button at the top right switches to double and triple speed.' }, hi: '#spd' },
-  { id: 'fight', kind: 'task', t: { de: 'Der Gegner greift an', en: 'The enemy attacks' }, x: { de: 'Der Gegner schickt Wellen. Bestelle mehr Einheiten, setze Befestigungen davor und schalte mindestens drei Gegner aus.', en: 'The enemy sends waves. Order more units, put emplacements in front and take out at least three enemies.' }, hint: { de: 'Schalte drei Gegner aus.', en: 'Take out three enemies.' }, hi: '#hotbar', done: (c) => (c.B() ? flatStats(c.B(), c.ME())['g.kills'] ?? 0 : 0) >= 3 },
-  { id: 'win', kind: 'task', t: { de: 'Jetzt die Stadt erobern', en: 'Now take the town' }, x: { de: `Schick viele Einheiten in die Stadt und halte so viele Häuser wie möglich. Bei ${WIN_POINTS} Punkten ist das Tutorial geschafft.`, en: `Send many units into town and hold as many houses as you can. At ${WIN_POINTS} points the tutorial is complete.` }, hint: { de: `Sammle ${WIN_POINTS} Punkte.`, en: `Collect ${WIN_POINTS} points.` }, hi: '#scorebox', done: (c) => (c.B()?.town[c.ME()] ?? 0) >= WIN_POINTS, skip: false },
+  { id: 'welcome', kind: 'info', t: { de: 'Willkommen in Classic', en: 'Welcome to Classic' }, x: { de: 'Willkommen in Classic: Hier lernst du die Regeln und Handgriffe, gegen einen Gegner, der immer gleich spielt. Während einer Erklärung hält das Spiel an.', en: 'Welcome to Classic: you learn the rules and moves against an opponent who always plays the same way. The game stops while something is explained.' } },
+  { id: 'goal', kind: 'info', t: { de: 'Das Ziel', en: 'The goal' }, x: { de: 'Ziel: {goal} Punkte. Jedes gehaltene Haus bringt alle {every} s {pts} Punkt, eine Bodeneinheit am gegnerischen Ende {through} je nach Tier. Nach {mins} min gewinnt der höhere Stand. Alle Häuser {ko} s lang: K.O.', en: 'Goal: {goal} points. Each house you hold earns {pts} point every {every} s; a ground unit reaching the enemy end earns {through} by tier. After {mins} min the higher score wins. Hold all houses for {ko} s: K.O.' }, hi: town },
+  { id: 'camera', kind: 'task', t: { de: 'Die Kamera', en: 'The camera' }, x: { de: 'Bring die Stadt ins Bild. Die Tasten dafür zeigt auch der Rundgang: W A S D schieben, Mausrad zoomen.', en: 'Bring the town into view. The tour shows the keys too: W A S D to move, mouse wheel to zoom.' }, hint: { de: 'Verschiebe oder zoome die Ansicht.', en: 'Move or zoom the view.' }, hi: (c) => c.world(c.B().w * 0.35, c.B().ch * 0.3, c.B().w * 0.65, c.B().ch * 0.7), base: (c) => c.camera?.(), done: (c, a) => { const n = c.camera?.(); return !!(a && n) && (Math.abs(n.px - a.px) + Math.abs(n.py - a.py) > 1.5 || Math.abs(n.zoom / a.zoom - 1) > 0.1 || Math.abs(n.yaw - a.yaw) > 0.15); } },
+  { id: 'money', kind: 'info', t: { de: 'Geld', en: 'Money' }, x: { de: 'Du startest mit {start} $ und bekommst {income} $ je Sekunde. Wer den Stadtplatz hält, bekommt {bonus} % mehr. Jede Einheit bezahlst du einzeln, sie erscheint einmal und bleibt, bis sie fällt.', en: 'You start with ${start} and get ${income} per second. Holding the town square pays {bonus} % more. You pay for each unit once; it appears once and stays until it falls.' }, hi: '#console' },
+  { id: 'queue', kind: 'task', t: { de: 'Die Warteschlange', en: 'The queue' }, x: { de: 'Klicke eine Karte, um Einheiten in die Warteschlange zu legen ({ak} $ je Sturmsoldat). Rechtsklick nimmt eine weg, Shift legt fünf. Bezahlt wird erst beim Spawnen.', en: 'Click a card to put units into the queue (${ak} per Assault trooper). Right click removes one, Shift adds five. You pay only when they spawn.' }, hint: { de: 'Lege zwei Sturmsoldaten in die Warteschlange.', en: 'Queue two Assault troopers.' }, hi: sel('#hotbar [data-card="ak"]', '#hotbar'), need: men(2), done: (c) => (c.squad?.().ak ?? 0) >= 2 || army(c).length >= 2 },
+  { id: 'spawn', kind: 'task', t: { de: 'Spawnen', en: 'Spawn' }, x: { de: 'Der gelbe Spawn-Knopf, die Leertaste oder Enter schickt die Warteschlange aufs Feld. Höchstens {queue} Punkte passen hinein, {cap} Punkte dürfen leben (Tier I: {p1}, II: {p2}, III: {p3}, IV: {p4}).', en: 'The yellow spawn button, the space bar or Enter sends the queue into the field. It holds at most {queue} points; {cap} points may live (tier I: {p1}, II: {p2}, III: {p3}, IV: {p4}).' }, hint: { de: 'Drücke Spawn.', en: 'Press Spawn.' }, hi: sel('#spawnbtn', '#hotbar'), need: men(2), done: (c) => army(c).length >= 2 },
+  { id: 'line', kind: 'task', t: { de: 'Die Spawn-Linie', en: 'The spawn line' }, x: { de: 'Deine Spawn-Linie bestimmt, wo Einheiten erscheinen und wie breit. Zieh sie an der Mitte oder an den Enden, oder klick in deinen Randstreifen.', en: 'Your spawn line decides where units appear and how wide. Drag it by its middle or ends, or click into your end strip.' }, hint: { de: 'Verschiebe die Linie.', en: 'Move the line.' }, hi: spawnLine, base: (c) => c.line?.(), done: (c, a) => { const n = c.line?.(); return !!(a && n) && (Math.abs(n[0] - a[0]) > 60 || Math.abs(n[1] - a[1]) > 60); } },
+  { id: 'select', kind: 'task', t: { de: 'Auswählen', en: 'Select' }, x: { de: 'Wähle Einheiten aus: Zieh mit links einen Rahmen oder drücke Strg + A für alle. Ein Klick auf eine Einheit zeigt ihre Werte.', en: 'Select units: drag a box with the left button or press Ctrl + A for all. Clicking a unit shows its numbers.' }, hint: { de: 'Markiere deine Männer.', en: 'Select your men.' }, hi: (c) => c.unitRect(), need: men(3), done: (c) => (c.selection?.().size ?? 0) > 0 },
+  { id: 'conquer', kind: 'task', t: { de: 'Strategien', en: 'Strategies' }, x: { de: 'Strategien sagen deinen Einheiten, wie sie kämpfen (Tasten 1 bis 7). 5 „Erobern“: Ziel mit gelbem Pfeil wählen (Stadtplatz, Krankenhaus, Basar, Tankstelle, Funkmast oder Kiste), die Auswahl geht hin und nimmt es ein. Auch 4 Halten und 7 Rückzug sind nützlich.', en: 'Strategies tell your units how to fight (keys 1 to 7). 5 “Conquer”: pick a goal with a yellow arrow (town square, hospital, bazaar, filling station, radio mast or crate), the selection goes there and takes it. 4 Hold and 7 Retreat are useful too.' }, hint: { de: 'Drücke 5 und klicke ein Ziel mit gelbem Pfeil (z. B. den Stadtplatz).', en: 'Press 5 and click a goal with a yellow arrow (for example the town square).' }, hi: '#tmbar', need: men(3), done: (c) => army(c).some((u) => u.tac === 5) || !!c.B()?.tacTo?.[c.ME()] },
+  { id: 'house', kind: 'task', t: { de: 'Ein Haus einnehmen', en: 'Take a house' }, x: { de: 'Steht deine Seite {secs} s allein an einem Haus, gehört es dir: Ringe füllen sich, deine Flagge weht. Jedes Haus zählt für Punkte.', en: 'When your side stands alone at a house for {secs} s it is yours: a ring fills and your flag flies. Every house counts for points.' }, hint: { de: 'Nimm dein erstes Haus ein. Schick notfalls mehr Männer.', en: 'Take your first house. Send more men if needed.' }, hi: town, need: men(3), already: (c) => houses(c) >= 1, had: { de: 'Dein erstes Haus hältst du schon.', en: 'You already hold your first house.' }, done: (c) => houses(c) >= 1 },
+  { id: 'tier', kind: 'task', t: { de: 'Neue Tiers', en: 'New tiers' }, x: { de: 'Am Anfang ist nur Tier I offen. Tier II, III und IV schaltest du nacheinander für Geld frei ({tier2} / {tier3} / {tier4} $). Dann gibt es Scharfschützen, Panzer und mehr.', en: 'At first only tier I is open. Unlock tiers II, III and IV one after the other with money (${tier2} / ${tier3} / ${tier4}). Then come snipers, tanks and more.' }, hint: { de: 'Schalte Tier II frei. (Das Geld schenken wir dir.)', en: 'Unlock tier II. (We give you the money.)' }, hi: sel('#hotbar [data-tierup]', '#hotbar'), need: () => XP.tier[2], done: (c) => tierOf(c.B()?.research?.[c.ME()]) >= 2 },
+  { id: 'commander', kind: 'info', t: { de: 'Commander', en: 'Commander' }, x: { de: 'Zerstörte Gegner, eigene Verluste und Häuser füllen deinen Commander-Balken. Jede Stufe gibt einen Punkt: Er hebt einen Einheitentyp auf Stufe II, später III (mehr Leben, Schaden, Tempo).', en: 'Destroyed enemies, your own losses and houses fill your commander bar. Each level gives a point: it lifts one unit type to level II, later III (more health, damage and speed).' }, hi: sel('#scCmd .cm-b.me', '#scCmd') },
+  { id: 'worker', kind: 'task', t: { de: 'Arbeiter', en: 'Workers' }, x: { de: 'Ein Arbeiter kostet {w1} $ und bringt {wpay} $ mehr je Sekunde. Jeder weitere ist {wstep} % teurer, höchstens {wmax}. Rechtsklick verkauft ihn.', en: 'A worker costs ${w1} and earns ${wpay} more per second. Each further one costs {wstep} % more, at most {wmax}. Right click sells him.' }, hint: { de: 'Stelle einen Arbeiter ein.', en: 'Hire a worker.' }, hi: sel('#hotbar [data-build="worker"]', '#hotbar'), need: (c) => workerPrice((c.B()?.workers[c.ME()] ?? 0), 'aegis', true), done: (c) => (c.B()?.workers[c.ME()] ?? 0) >= 1 },
+  { id: 'oil', kind: 'task', t: { de: 'Öl', en: 'Oil' }, x: { de: 'Fahrzeuge und Hubschrauber verbrauchen Öl; ohne Öl stehen sie, Hubschrauber stürzen ab. Der Ölbohrturm ({oil} $) fördert es. Überschuss verkaufst du im Bohrturm-Fenster.', en: 'Vehicles and helicopters burn oil; without it they stand still and helicopters crash. The oil tower (${oil}) produces it. Sell surplus in the oil tower window.' }, hint: { de: 'Baue den Ölbohrturm.', en: 'Build the oil tower.' }, hi: sel('#yardbar [data-build="oil"]', '#yardbar'), need: () => RT.altOilCost.all[0], done: (c) => (c.B()?.oilLv[c.ME()] ?? 0) >= 1 },
+  { id: 'buildings', kind: 'info', t: { de: 'Weitere Gebäude', en: 'More buildings' }, x: { de: 'Die Chipfabrik ({chip} $) macht Mikrochips für Panzer und Javelin. Das Hauptgebäude öffnet die Forschung. Die Satellitenstation ({sat} $) verkauft die GNSS-Lizenz gegen den Nebel ({gnss} $/s).', en: 'The chip factory (${chip}) makes microchips for tanks and Javelin. The head quarters opens research. The satellite station (${sat}) sells the GNSS licence against the fog (${gnss}/s).' }, hi: '#yardbar' },
+  { id: 'fort', kind: 'task', t: { de: 'Befestigungen', en: 'Emplacements' }, x: { de: 'Befestigungen stehen fest im Feld, zwischen deinem Ende und deiner vordersten Bodeneinheit. Höchstens {forts}, je Art {kind}. Sandsäcke zählen extra. MG-Nest: {mg} $.', en: 'Emplacements stand fixed on the field, between your end and your foremost ground unit. At most {forts}, {kind} of each kind; sandbags count separately. MG nest: ${mg}.' }, hint: { de: 'Wähle das MG-Nest und klicke auf deine Hälfte. Du brauchst Männer im Feld.', en: 'Pick the MG nest and click on your half. You need men in the field.' }, hi: sel('#fortbar [data-card="mg"]', '#fortbar'), need: (c) => ALT_PRICE.mg + men(3)(c), done: (c) => mine(c, (u) => u.card === 'mg').length > 0 },
+  { id: 'strike', kind: 'task', t: { de: 'Taktikschläge', en: 'Tactical strikes' }, x: { de: 'Taktikschläge treffen auf Befehl ein Gebiet: Luftschlag {strike} $, EMP {emp} $. Danach {cool} s Pause. Karte anklicken, dann das Ziel.', en: 'Tactical strikes hit an area on your command: air strike ${strike}, EMP ${emp}. Then {cool} s to reload. Click the card, then the target.' }, hint: { de: 'Rufe einen Luftschlag auf die Gegner.', en: 'Call an air strike on the enemy.' }, hi: sel('#tacbar [data-card="strike"]', '#tacbar'), need: () => ALT_PRICE.strike, done: (c) => (c.B()?.st?.placed?.[c.ME()]?.strike ?? 0) >= 1 },
+  { id: 'posts', kind: 'info', t: { de: 'Außenposten', en: 'Outposts' }, x: { de: 'Tankstelle ({poil} Öl/s), Funkmast (deckt Gegner auf) und Stadtplatz ({bonus} % mehr Geld) gehören, wer allein dort steht: {post} s, der Platz {plaza} s. Der Spawn-LKW ist ein zweiter Spawn-Punkt.', en: 'Filling station ({poil} oil/s), radio mast (uncovers enemies) and town square ({bonus} % more money) go to whoever stands there alone: {post} s, the square {plaza} s. The spawn truck adds a second spawn point.' }, hi: postsArea },
+  { id: 'events', kind: 'info', t: { de: 'Ereignisse', en: 'Events' }, x: { de: 'Manchmal kommen Lagekarten: Das Spiel steht, du wählst eine. Ab Minute {crate} fallen Kisten, dann alle {next} min. P hält an, der Knopf oben ändert das Tempo.', en: 'Situation cards appear now and then: the game stops and you pick one. From minute {crate} crates drop, then every {next} min. P pauses, the button above changes speed.' }, hi: '#spd' },
+  { id: 'win', kind: 'task', t: { de: 'Jetzt alles zusammen', en: 'Now put it together' }, x: { de: 'Jetzt alles zusammen: Spawne Trupps, nutze Befestigungen und Strategien, halte {house} Häuser zugleich. Dann ist das Tutorial geschafft.', en: 'Now put it together: spawn squads, use emplacements and strategies and hold {house} houses at once. Then the tutorial is complete.' }, hint: { de: 'Halte {house} Häuser.', en: 'Hold {house} houses.' }, hi: '#scorebox', aside: true, need: men(5), base: (c) => Math.min(c.B()?.hz?.ids?.length || Infinity, Math.max(WIN_HOUSES, houses(c) + WIN_MORE)), vars: (goal) => (goal ? { house: goal } : undefined), done: (c, goal) => !!goal && houses(c) >= goal, skip: false },
 ];
 
 const TXT = {
-  de: { next: 'Weiter', skip: 'Überspringen', quit: 'Tutorial beenden', step: 'Schritt', of: 'von', doNow: 'Jetzt du', won: 'Geschafft!', wonX: 'Du hast das Tutorial abgeschlossen. Jetzt kennst du alles, was du zum Spielen brauchst. Such dir einen Gegner oder spiel gegen einen Bot.', lost: 'Knapp daneben', lostX: 'Der Gegner war schneller. Versuch es gleich noch einmal: Der Gegner spielt jedes Mal gleich.', again: 'Nochmal', menu: 'Hauptmenü' },
-  en: { next: 'Next', skip: 'Skip', quit: 'Quit tutorial', step: 'Step', of: 'of', doNow: 'Your turn', won: 'Well done!', wonX: 'You completed the tutorial. Now you know everything you need to play. Find an opponent or play a bot.', lost: 'So close', lostX: 'The enemy was faster. Try again right away: the enemy plays the same way every time.', again: 'Again', menu: 'Main menu' },
+  de: { next: 'Weiter', skip: 'Überspringen', quit: 'Tutorial beenden', step: 'Schritt', of: 'von', doNow: 'Jetzt du', won: 'Geschafft!', wonX: 'Du hast das Tutorial abgeschlossen. Such dir einen Gegner oder spiel gegen einen Bot.', lost: 'Knapp daneben', lostX: 'Der Gegner war schneller. Versuch es gleich noch einmal: Der Gegner spielt jedes Mal gleich.', again: 'Nochmal', menu: 'Hauptmenü' },
+  en: { next: 'Next', skip: 'Skip', quit: 'Quit tutorial', step: 'Step', of: 'of', doNow: 'Your turn', won: 'Well done!', wonX: 'You completed the tutorial. Find an opponent or play a bot.', lost: 'So close', lostX: 'The enemy was faster. Try again right away: the enemy plays the same way every time.', again: 'Again', menu: 'Main menu' },
 };
 
+/** Money on top of the price of a task, so that a second try does not stall; a gift takes a moment to arrive, so it is not repeated at once. */
+const SPARE = 20000, GIFT_WAIT = 3000;
+
 /**
- * ctx: { B(), ME(), view(), lang(), send(m), pausedAt(), countdown(), give(n), world(x0,y0,x1,y1), unitRect(), spawnY(), selected(), onQuit(), onAgain() }
+ * ctx: { B(), ME(), view(), lang(), send(m), pausedAt(), countdown(), give(n), world(x0,y0,x1,y1), unitRect(), squad(), line(), lineX(), lineRect(), selection(), camera(), onQuit(), onAgain() }
  */
 export function createTutorial(ctx) {
-  let i = -1, active = false, ended = false, enemyDone = new Set(), hi = null, box = null, raf = 0, entered = -1;
+  let i = -1, active = false, ended = false, enemyDone = new Set(), hi = null, box = null, raf = 0, base, kind = 'info', since = 0, gifted = 0, picked = 0;
   const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; document.body.appendChild(d); return d; };
-  const tx = () => TXT[ctx.lang() === 'de' ? 'de' : 'en'];
-  const pick = (o) => o[ctx.lang() === 'de' ? 'de' : 'en'];
+  const lang = () => (ctx.lang() === 'de' ? 'de' : 'en');
+  const tx = () => TXT[lang()];
+  const pick = (o) => fill(o[lang()], lang(), STEPS[i]?.vars?.(base));
+  /** While the game stands still for an explanation, its own pause window stays away (tutorial.css). */
+  const explaining = (on) => document.body.classList.toggle('tu-info', on);
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  /** The match stands still while the situation cards are chosen: the tutorial steps aside. */
+  const away = () => { const b = ctx.B(); return !!(b?.hold || b?.sit?.open); };
 
   function rectOf(step) {
     if (!step?.hi) return null;
     try {
       if (typeof step.hi === 'function') return step.hi(ctx) || null;
-      const e = document.querySelector(step.hi);
-      if (!e) return null;
-      let r = e.getBoundingClientRect(); if (!r.width && ui2Reveal(e)) r = e.getBoundingClientRect(); // new order: the menu of a closed tab is opened for the highlight
-      return r.width > 0 && r.height > 0 ? r : null;
+      return visible(step.hi);
     } catch (e) { return null; }
   }
 
   function place() {
     raf = requestAnimationFrame(place);
     if (!active || !box) return;
-    const step = STEPS[i];
-    const r = step && !ended ? rectOf(step) : null;
-    if (r && step.kind === 'info') hi.classList.add('dim'); else hi.classList.remove('dim');
+    const step = STEPS[i], aside = !ended && away();
+    box.style.visibility = aside ? 'hidden' : '';
+    const r = step && !ended && !aside ? rectOf(step) : null;
+    if (r && kind === 'info') hi.classList.add('dim'); else hi.classList.remove('dim');
     hi.hidden = !r;
     const vw = innerWidth, vh = innerHeight, pad = 6;
     if (r) {
@@ -110,29 +168,38 @@ export function createTutorial(ctx) {
       y = above >= 10 ? above : below + bh <= vh - 10 ? below : Math.max(10, Math.min(vh - bh - 10, r.top + 20));
       if (r.height > vh * 0.5 && r.width > vw * 0.5) y = 16; // a huge area: the box sits at the top
     }
+    if (step?.aside && !ended) { x = Math.max(10, vw - bw - 10); y = 60; } // out of the way: the town below the score board is where one plays now
     box.style.left = x + 'px'; box.style.top = y + 'px';
   }
 
   function render() {
     const step = STEPS[i], t = tx();
     if (!step) return;
-    const info = step.kind === 'info';
+    const info = kind === 'info', hint = info && step.had ? step.had : step.hint;
     box.innerHTML = `<div class="tu-n">${t.step} ${i + 1} ${t.of} ${STEPS.length}${info ? '' : ` · ${t.doNow}`}</div><h2>${esc(pick(step.t))}</h2><p>${esc(pick(step.x))}</p>` +
-      (step.hint ? `<p class="tu-h">${esc(pick(step.hint))}</p>` : '') +
+      (hint ? `<p class="tu-h">${esc(pick(hint))}</p>` : '') +
       `<div class="tu-b">${info ? `<button type="button" class="tu-go" data-a="next">${t.next}</button>` : (step.skip === false ? '' : `<button type="button" data-a="skip">${t.skip}</button>`)}<button type="button" class="tu-q" data-a="quit">${t.quit}</button></div>`;
     box.className = `tu-box ${info ? 'info' : 'task'}`;
     if (info) box.querySelector('.tu-go')?.focus();
+  }
+
+  /** A task that costs money: whoever has not got it, gets it (the match runs: a paused one takes no money). */
+  function top(step) {
+    const n = step.need?.(ctx) ?? 0, m = ctx.view().money;
+    if (n > 0 && m < n && !ctx.pausedAt() && Date.now() - gifted > GIFT_WAIT) { gifted = Date.now(); ctx.give(Math.ceil(n - m + SPARE)); }
   }
 
   function enter(n) {
     i = n;
     const step = STEPS[i];
     if (!step) return;
+    kind = step.already?.(ctx) ? 'info' : step.kind;
+    base = undefined; gifted = 0; since = Date.now();
     render();
+    explaining(kind === 'info');
     // info steps stop the game, task steps let it run
-    if (step.kind === 'info' && !ctx.pausedAt()) ctx.send({ type: 'pause' });
-    if (step.kind === 'task' && ctx.pausedAt()) ctx.send({ type: 'resume' });
-    if (entered !== i) { entered = i; step.enter?.(ctx); } // after the resume: money cannot be given to a paused match
+    if (kind === 'info' && !ctx.pausedAt()) ctx.send({ type: 'pause' });
+    if (kind === 'task' && ctx.pausedAt()) ctx.send({ type: 'resume' });
   }
 
   function next() { if (i + 1 < STEPS.length) enter(i + 1); }
@@ -145,15 +212,15 @@ export function createTutorial(ctx) {
     else if (a === 'quit') ctx.onQuit();
   };
   const onKey = (e) => {
-    if (!active || ended || e.target.tagName === 'INPUT') return;
-    if (e.key === 'Enter' && STEPS[i]?.kind === 'info') { e.preventDefault(); next(); }
+    if (!active || ended || away() || e.target.tagName === 'INPUT') return;
+    if (e.key === 'Enter' && kind === 'info') { e.preventDefault(); next(); }
   };
 
   return {
     /** A tutorial match starts (also after "Nochmal"). */
     start() {
       this.stop();
-      active = true; ended = false; enemyDone = new Set(); entered = -1; i = -1;
+      active = true; ended = false; enemyDone = new Set(); i = -1; picked = 0;
       hi = el('tu-hi'); hi.hidden = true;
       box = el('tu-box');
       box.addEventListener('click', onClick);
@@ -165,6 +232,7 @@ export function createTutorial(ctx) {
       cancelAnimationFrame(raf);
       removeEventListener('keydown', onKey);
       hi?.remove(); box?.remove(); hi = box = null;
+      if (typeof document !== 'undefined') explaining(false);
     },
     get active() { return active; },
     /** Called a few times per second by game.js. */
@@ -172,19 +240,28 @@ export function createTutorial(ctx) {
       if (!active || ended) return;
       if (i === -1) { if (ctx.countdown() === null && ctx.B()) enter(0); return; }
       const step = STEPS[i];
-      if (step?.kind !== 'task' || !step.done(ctx)) return;
+      if (!step || kind !== 'task' || away()) return;
+      // what the step compares with, and the money for it, only once the match runs again (the pause of the info step before ends a moment later)
+      if (!ctx.pausedAt()) { if (base === undefined && step.base) { base = step.base(ctx) ?? undefined; if (step.vars) render(); } top(step); }
+      if (Date.now() - since < SHOWN || !step.done(ctx, base)) return;
       if (i + 1 < STEPS.length) return next();
       if (!ctx.pausedAt()) ctx.send({ type: 'pause' }); // the last task is done: the tutorial is over, the match need not be played out
       this.finish(true);
     },
-    /** The orders of the fixed enemy that are due now. */
-    enemy(b) { return enemyDue(b.tick, enemyDone); },
+    /** The orders of the fixed enemy that are due now, and his choice of a situation card (the match waits for both). */
+    enemy(b) {
+      const out = enemyDue(b.tick, enemyDone), foe = 1 - ctx.ME();
+      if (b.sit?.open && b.sit.open.picks[foe] === null && Date.now() - picked > 1500) { const a = botCard(b, foe, () => 0); if (a) { picked = Date.now(); out.push(a); } }
+      return out;
+    },
     /** The match is over: show the result instead of the statistics page. */
     finish(won) {
       if (!active) return;
       ended = true;
+      explaining(true);
       const t = tx();
       hi.hidden = true;
+      box.style.visibility = '';
       box.className = 'tu-box info end ' + (won ? 'won' : 'lost');
       box.innerHTML = `<h2>${won ? t.won : t.lost}</h2><p>${won ? t.wonX : t.lostX}</p><div class="tu-b"><button type="button" class="tu-go" data-a="again">${t.again}</button><button type="button" data-a="quit">${t.menu}</button></div>`;
       try { if (won) localStorage.setItem('wf_tut', '1'); } catch (e) {}
