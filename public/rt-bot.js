@@ -214,8 +214,8 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   let scrap = b.scrap?.[team] ?? 0; // the Rebels' scrap left for this wave
   const room = Math.min(maxQueueOf(b, team), L.cap ?? 1e9) - (b.alt ? 0 : queueTotal(force)) - keep - (courier ? 1 : 0); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
-    const left = room - queueTotal(count); // places still free: a unit takes 1, 3 or 5 by its tier
-    const affordable = ws.filter(([k]) => !shut(k) && priceOf(k) <= budget && chipsOf(k) <= chips && unitScrap(k, b.factions?.[team], res) <= scrap && placesOf(k) <= left && fuelOf(k, b.factions?.[team]) <= Math.max(0, fuel));
+    const left = room - queueTotal(count, b.alt); // places still free: a unit takes 1, 3 or 5 by its tier
+    const affordable = ws.filter(([k]) => !shut(k) && priceOf(k) <= budget && chipsOf(k) <= chips && unitScrap(k, b.factions?.[team], res) <= scrap && placesOf(k, b.alt) <= left && fuelOf(k, b.factions?.[team]) <= Math.max(0, fuel));
     if (!affordable.length) break;
     let pick;
     if (L.exact) {

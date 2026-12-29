@@ -11,6 +11,7 @@ import { houseWindow } from "../public/house-win.js";
 describe("Cartel boss notices", () => {
   it("bonus text names both bonuses", () => {
     expect(bossBonusText("de")).toBe("+20 % Einkommen · +15 % Feuerrate");
+    expect(bossBonusText("de", true)).toBe("+20 % Einkommen · +15 % Commander-XP"); // the new Classic (Bene 29.12.2026)
   });
   it("a racketeer shows his take every 4 s as one bounty event (the booking stays per second)", () => {
     const b: any = createRt(5, { factions: ["cartel", "aegis"] });

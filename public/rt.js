@@ -399,7 +399,7 @@ export function fortCheck(b, team, a) {
 export const fortPrice = (a, alt) => (a.key === "tun" ? tunPrice(tunLen(a.x, a.y, a.x2, a.y2)) : priceIn(a.key, alt));
 
 /** The places a standing order takes: every unit as many as its tier. */
-export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
+export const queueTotal = (q, alt) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key, alt) : 0), 0);
 
 /** Tenths of the price (money, chips, scrap) that come back when a card leaves the order, sold by the player or removed by the game. */
 export const SELL_BACK = 3; // 30 % (Bene 23.12.2026; 70 % before)
@@ -435,28 +435,30 @@ function trimQueue(b, team) {
 
 /** Men of one card: the recruits come in twos, with the draft decree in threes. */
 const menOf = (b, team, key) => (key === "rek" ? (b.research[team].wehr ? REK.offWehr : REK.off).length : 1);
-/** Living units a player has bought, with those that appear in the next step. */
-export const fieldCount = (b, team) => b.units.reduce((n, u) => n + (u.born !== undefined && own(u) === team && !u.dead && !u.home ? 1 : 0), 0)
-  + (b.calls ?? []).reduce((n, c) => n + (c.team === team ? Object.entries(c.units).reduce((m, [k, v]) => m + v * menOf(b, team, k), 0) : 0), 0);
+/** Deployment points a card takes on the field of the new "Classic": those of its tier for every man of it (the recruits come in twos or threes). */
+export const fieldPoints = (b, team, key) => placesOf(key, true) * menOf(b, team, key);
+/** Deployment points of the living units a player has bought, with those that appear in the next step (Bene 29.12.2026; before: their number). */
+export const fieldCount = (b, team) => b.units.reduce((n, u) => n + (u.born !== undefined && own(u) === team && !u.dead && !u.home ? placesOf(u.card ?? (u.t === "sol" ? u.w : u.t), true) : 0), 0)
+  + (b.calls ?? []).reduce((n, c) => n + (c.team === team ? Object.entries(c.units).reduce((m, [k, v]) => m + v * fieldPoints(b, team, k), 0) : 0), 0);
 /** What the cards { key: n } cost together: { m: money, c: microchips, s: scrap }. */
 export const deployCost = (b, team, units) => Object.entries(units).reduce((a, [k, n]) => { const f = b.factions?.[team], r = b.research?.[team]; return { m: a.m + n * unitPrice(k, f, r), c: a.c + n * unitChips(k, f, r), s: a.s + n * unitScrap(k, f, r) }; }, { m: 0, c: 0, s: 0 });
 /** Why these cards cannot be deployed now (error code), or null. A squad holds as many deployment points as the standing order of Classic. */
 export function deployCheck(b, team, units) {
   if (!b.alt) return "bad";
-  let men = 0;
+  let pts = 0;
   for (const [k, n] of Object.entries(units)) {
     if (k === "bos" || !unitOpen(k, b.factions?.[team])) return "faction";
     if (needsJunta(k, b.factions?.[team], b.research?.[team])) return "junta";
     if (tierShut(k, b.research?.[team])) return "tier";
-    men += n * menOf(b, team, k);
+    pts += n * fieldPoints(b, team, k);
   }
-  if (!men) return "bad";
+  if (!pts) return "bad";
   if (units.spw) { // one spawn truck per player, and a wait after a loss
     if (units.spw > 1 || truckOf(b, team) || (b.calls ?? []).some((c) => c.team === team && c.units.spw)) return "spwone";
     if (truckLock(b, team)) return "spwlock";
   }
-  if (queueTotal(units) > SQUAD.queue) return "squadfull";
-  if (fieldCount(b, team) + men > SQUAD.cap) return "fieldfull";
+  if (queueTotal(units, true) > SQUAD.queue) return "squadfull";
+  if (fieldCount(b, team) + pts > SQUAD.cap) return "fieldfull";
   const c = deployCost(b, team, units);
   return b.money[team] < c.m ? "money" : b.chips[team] < c.c ? "chips" : b.scrap[team] < c.s ? "scrap" : null;
 }
@@ -1285,7 +1287,7 @@ export function rtStep(b, ev = []) {
   if (b.calls?.length) squadsOut(b, ev);
   if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order),
     // the new "Classic": units a card brings (free, from the base), vehicles on loan, their leaving, shells
-    bring: (t, all) => { let room = SQUAD.cap - fieldCount(b, t); const units = {}; for (const [k, n] of Object.entries(all)) { const m = Math.min(n, Math.floor(room / (k === "rek" ? (b.research[t].wehr ? 3 : 2) : 1))); if (m > 0) { units[k] = m; room -= m * (k === "rek" ? 2 : 1); } } if (Object.keys(units).length) b.calls = [...(b.calls ?? []), { team: t, units, line: null, gift: 1 }]; },
+    bring: (t, all) => { let room = SQUAD.cap - fieldCount(b, t); const units = {}; for (const [k, n] of Object.entries(all)) { const each = fieldPoints(b, t, k), m = Math.min(n, Math.floor(room / each)); if (m > 0) { units[k] = m; room -= m * each; } } if (Object.keys(units).length) b.calls = [...(b.calls ?? []), { team: t, units, line: null, gift: 1 }]; },
     loan: (t, units, until) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch)), from = b.nid; for (const s of squadSpots(units, l0, l1)) putCard(b, t, s.key, t ? b.w - RT.inset : RT.inset, s.y, ev, { n: 0, p: 0 }); for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
     away: (u) => { beamAway(b, ev, u); b.units = b.units.filter((q) => q !== u); },
     shells: (l) => { b.bombs = [...b.bombs.slice(b.bomb), ...l].sort((p, q) => p.tick - q.tick); b.bomb = 0; },

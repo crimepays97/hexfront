@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS module without declarations
-import { txt, nameOf, playerRows, unitsModel, incomeModel, moneyValue, statusText, tickModel, lobbyModel, overModel } from "../public/console-view.js";
+import { txt, nameOf, playerRows, unitsModel, incomeModel, moneyValue, moneyBetween, statusText, tickModel, lobbyModel, overModel } from "../public/console-view.js";
+
+// @ts-ignore plain JS module without declarations
+import { createRt, rate, RT, rtStep } from "../public/rt.js";
+// @ts-ignore plain JS module without declarations
+import { DT } from "../public/sim.js";
 
 // one state object per screen (fields as game.js hands them to tablet.js update, plan "Schnittstelle der Oberflaeche")
 const rt = (o: Record<string, unknown> = {}) => ({ lang: "de", screen: "play", seat: 0, me: 0, names: ["Ben", "Leon"], online: [true, true], money: 12345.9, rate: 1234.4, bonus: false, foeBonus: false, tickIn: 14, tickSecs: 20, countdown: null, alive: [12, 9], won: false, winner: null, mute: false, inviteUrl: "x", flat: false, keys: {}, ...o });
@@ -23,6 +28,13 @@ describe("console view: play", () => {
   it("money is whole units and never negative", () => {
     expect(moneyValue(rt())).toBe(12345);
     expect(moneyValue(rt({ money: -5 }))).toBe(0);
+  });
+  it("counts on between two bookings, evenly and without ever stepping back (Bene 29.12.2026)", () => {
+    const b: any = createRt(3, { factions: ["aegis", "krasny"], probe: true, alt: true }), seen: number[] = [];
+    for (let i = 0; i < 61; i++) { rtStep(b, []); seen.push(moneyBetween(b.money[0], rate(b, 0), b.tick, RT.payTicks, DT)); }
+    const per = rate(b, 0) * DT; expect(per).toBeGreaterThan(0);
+    for (let i = 1; i < seen.length; i++) expect(seen[i] - seen[i - 1]).toBeCloseTo(per, 4);
+    expect(moneyBetween(500, 0, 7, 12, DT)).toBe(500); // match over or held: nothing is added
   });
   it("players: me first, online dots, foe bonus tag", () => {
     expect(playerRows(rt())).toEqual([{ cls: "me", name: "Ben", online: true, bonus: false, fac: null }, { cls: "foe", name: "Leon", online: true, bonus: false, fac: null }]);

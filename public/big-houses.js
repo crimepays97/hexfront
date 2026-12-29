@@ -1,11 +1,12 @@
 // big-houses.js - residential buildings over several cells of the map editor. Each: (kit, { w, d, fl, r }) draws round (0, 0), w x d kit units, front towards +y, `fl` storeys: the roof with the
 // flag (row `top` in map-assets.js) lies at topOf(fl). Looks only; size, storeys and health come from map-assets.js / map-data.js.
+import { noteDoor } from './house-door.js';
 import { FL, topOf, FRONT, BACK, LEFT, RIGHT, ROUND, CLAY, LIGHT, TILE, CLOTHS, face, win, windows, wing, roofLife, arcade, shop, bay, balcony, arch, diamond, awning, M, mt, shade, pick, fq, fb, solar, antenna, vent } from './arch-kit.js';
 import * as PL from './world-plants.js';
 import * as PR from './world-props.js';
 
 const SHUT = ['#3f6a7a', '#7a4a2e', '#4f6a48', '#2f5a6a', '#8a5a34'];
-const doorAt = (k, f, u, col = '#6b4526', w = 20, h = 40) => { mt(M.sandstone); arch(k, f, u, 0, w + 8, h + 7, 0.7, '#e2d3b0'); mt(M.woodOld); arch(k, f, u, 2, w, h, 1.2, col); mt(M.none); fq(k, f, u - 0.5, 2, u + 0.5, h * 0.8, 1.5, '#2a1a10'); mt(M.sandstone); fb(k, f, u, 0, w + 10, 2.4, 7, '#c9b48c'); };
+const doorAt = (k, f, u, col = '#6b4526', w = 20, h = 40) => { noteDoor(k, f, u, w / 2, 2, h * 0.72, 1.6, col); mt(M.sandstone); arch(k, f, u, 0, w + 8, h + 7, 0.7, '#e2d3b0'); mt(M.woodOld); arch(k, f, u, 2, w, h, 1.2, col); mt(M.none); fq(k, f, u - 0.5, 2, u + 0.5, h * 0.8, 1.5, '#2a1a10'); mt(M.sandstone); fb(k, f, u, 0, w + 10, 2.4, 7, '#c9b48c'); };
 
 export const BIG = {
   /** A house round a court: quiet walls outside, arcades, a pool and trees within. */

@@ -2,6 +2,91 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 731,
+      "date": "2026-12-29",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "cat": "gfx",
+          "de": "Beim Einnehmen eines Hauses zeigt eine dünne gestrichelte Linie den Bereich statt des dicken Rands.",
+          "en": "While a house is being taken, a thin dashed line marks the area instead of the thick edge."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Man kann jetzt deutlich näher heranzoomen (rund 70 % näher als vorher).",
+          "en": "You can now zoom in much closer (about 70 % closer than before)."
+        },
+        {
+          "k": "new",
+          "cat": "gfx",
+          "de": "Schutzgelderpresser klopfen einmal pro Minute an ihre Haustür: Tür auf, Geldscheine fliegen heraus.",
+          "en": "Protection racketeers knock on their door once a minute: it opens a gap and banknotes fly out."
+        },
+        {
+          "k": "new",
+          "cat": "ui",
+          "de": "Neuer Mauszeiger: ein Stahlpfeil mit Goldrand, golden über allem, was man anklicken kann.",
+          "en": "New mouse pointer: a steel arrow with a gold rim, all gold over anything you can click."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Classic: Sturmsoldat, Rekruten-Trupp, Guerillero 10k, Molotow-Werfer 15k, Javelin, Elitesoldat 40k.",
+          "en": "Classic: assault soldier, recruit squad, guerrilla 10k, Molotov thrower 15k, Javelin, elite soldier 40k."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Classic: Tigr 600 Leben (vorher 400), Elitesoldat 220 (180), Vostok-7 800 (900).",
+          "en": "Classic: Tigr 600 health (was 400), elite soldier 220 (180), Vostok-7 800 (900)."
+        },
+        {
+          "k": "chg",
+          "cat": "units",
+          "de": "Classic: Ochotnik und Scharfschütze 30k. Narco-Pickup 700 Leben (750). Scorcher +50 % Schaden.",
+          "en": "Classic: Ochotnik and sniper 30k. Narco pickup 700 health (750). Scorcher +50 % damage."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Classic: Aufs Feld passen jetzt 100 Punkte statt 80 Einheiten (Tier I 1, II 3, III 5, IV 7).",
+          "en": "Classic: the field now holds 100 points instead of 80 units (tier I 1, II 3, III 5, IV 7)."
+        },
+        {
+          "k": "chg",
+          "cat": "fight",
+          "de": "Classic: 10 % mehr Commander-XP, und die Stufen ab 3 brauchen weniger XP (Stufe 8: 135.000).",
+          "en": "Classic: 10 % more commander XP, and levels from 3 on need less XP (level 8: 135,000)."
+        },
+        {
+          "k": "chg",
+          "cat": "fac",
+          "de": "Classic: Der Kartellboss im Versteck bringt +15 % Commander-XP statt +15 % Feuerrate.",
+          "en": "Classic: the Cartel boss in his hideout brings +15 % commander XP instead of +15 % rate of fire."
+        },
+        {
+          "k": "fix",
+          "cat": "gfx",
+          "de": "„Flat White“: Häuser flackern beim Bewegen der Kamera nicht mehr braun auf.",
+          "en": "\"Flat White\": houses no longer flash brown while the camera moves."
+        },
+        {
+          "k": "fix",
+          "cat": "ui",
+          "de": "Classic: Die Taktikwahl zeigt die richtigen Preise, z. B. Gunship 500.000 statt 1,5 Mio.",
+          "en": "Classic: the choice of strikes shows the right prices, e.g. gunship 500,000 instead of 1.5 million."
+        },
+        {
+          "k": "chg",
+          "cat": "ui",
+          "de": "Die Geldanzeige zählt jetzt zehnmal je Sekunde flüssig mit.",
+          "en": "The money display now counts smoothly, ten times a second."
+        }
+      ]
+    },
+    {
       "v": 730,
       "date": "2026-12-29",
       "live": false,

@@ -47,7 +47,7 @@ export function houseWindow(ctx) {
     (q && !c.dead ? `<div class="hw-boon" style="background-image:url(/img/op/${q.pic}.webp)"><b>${esc(gift)}</b></div>` : '');
   const state = c.dead ? t.wreck : own < 0 ? t.free : mine ? t.mine : t.foe;
   const hp = `<div class="hw-hp${pct < 35 ? ' low' : ''}" role="img" aria-label="${esc(t.hp)} ${pct} %"><i style="width:${pct}%"></i></div><p class="hw-line"><span>${esc(t.hp)}</span><b>${num(Math.max(0, c.hp), ctx.lang)} / ${num(c.mh, ctx.lang)}</b></p><p class="hw-line"><span>${esc(state)}</span></p>`;
-  const boss = !c.dead && k >= 0 && b.hz.boss?.[ctx.team]?.k === k && mine ? `<p class="hw-boss"><b>${esc(t.boss)}</b><span>${esc(bossBonusText(ctx.lang))}</span></p>` : '';
+  const boss = !c.dead && k >= 0 && b.hz.boss?.[ctx.team]?.k === k && mine ? `<p class="hw-boss"><b>${esc(t.boss)}</b><span>${esc(bossBonusText(ctx.lang, !!b.cxp))}</span></p>` : '';
   const evac = !c.dead && mine && k >= 0 && b.hz.inside?.[ctx.team]?.k === k && ctx.live ? `<button type="button" class="hb-card hb-u hw-up" data-act="evac" title="${esc(t.evacTip)}"><span class="hb-name">${esc(t.evac)}</span></button><p class="hw-note">${esc(t.evacTip)}</p>` : '';
   if (c.dead) return head + hp;
   if (!mine) return head + hp + boss + `<p class="hw-note">${esc(t.locked)}</p>`;
@@ -87,7 +87,7 @@ export function houseMenu(ctx) {
   const pct = Math.max(0, Math.min(100, Math.round((100 * Math.max(0, c.hp)) / c.mh))), state = c.dead ? t.wreck : own < 0 ? t.free : mine ? t.mine : t.foe;
   let html = `<div class="im-top"><b class="${mine ? 'im-me' : own >= 0 && !c.dead ? 'im-foe' : ''}">${esc(state)}</b><b>${num(Math.max(0, c.hp), l)} / ${num(c.mh, l)} HP</b></div><div class="im-hp${pct < 35 ? ' low' : ''}"><i style="width:${pct}%"></i></div>`;
   if (q && !c.dead) html += `<p class="im-gift">${esc(q[l][1])}</p>`;
-  if (inside && b.hz.boss?.[ctx.team]?.k === k) html += `<p class="im-gift">${esc(t.boss)}: ${esc(bossBonusText(l))}</p>`;
+  if (inside && b.hz.boss?.[ctx.team]?.k === k) html += `<p class="im-gift">${esc(t.boss)}: ${esc(bossBonusText(l, !!b.cxp))}</p>`;
   if (!mine) return { title: esc(q ? q[l][0] : `${t.house} · ${t.floors(c.fl)}`), html: html + (c.dead ? '' : `<p class="im-say">${esc(t.locked)}</p>`) };
   const cartel = b.factions?.[ctx.team] === 'cartel', rec = recAt(b, k), roof = ROOF.find((r) => has[r]), gun = b.units?.find((u) => u.roof === ctx.i && !u.dead && ROOF.includes(u.t));
   const at = cartel ? depotOf(b, ctx.team) : -1, elsewhere = at >= 0 ? at !== ctx.i : !!b.hup?.some((o) => o.key === 'depot' && (o.own ?? o.team) === ctx.team && o.i !== ctx.i);

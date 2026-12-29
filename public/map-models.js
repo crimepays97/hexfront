@@ -1,5 +1,6 @@
 // map-models.js - the drawings of the assets of the map editor (table: map-assets.js). Every drawing is the one the game already uses; new are only bridges, roads of several cells and the buildings of big-houses.js, public-houses.js, plaza-models.js.
 // A new asset: one line in DRAW (scenery, drawn round (0, 0), its front along +x) with the id of its row in map-assets.js. Houses and main buildings are found by `col`.
+import { turnDoor } from './house-door.js';
 import * as THREE from 'three';
 import { Q } from './sim.js';
 import { WS, siteSection, kit, bake } from './models3d.js';
@@ -83,14 +84,14 @@ export function houseMesh(c, near = []) {
   mv(0);
   const lod = new THREE.LOD(), mesh = (g) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
   const near0 = k.done(), far0 = far.done(); if (M3 && c.turn) for (const g of [near0, far0]) g.rotateY((-c.turn * Math.PI) / 180);
-  slimNormals(near0); slimNormals(far0);
+  slimNormals(near0); slimNormals(far0); lod.userData.door = turnDoor(k.door, M3 ? c.turn : 0);
   lod.addLevel(mesh(near0), 0); lod.addLevel(mesh(far0), M3 ? 70 : 34);
   return lod;
 }
 function house2050(c, near) {
   const lod = new THREE.LOD(), m = materials().one, all = [c, ...near]; mv(c.seed & 3);
   const solid = (g) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; }, draw = (far) => { const k = makeWorldKit(S); mt(M.none); build2050(k, c, all, far); return k; };
-  const k = draw(false), close = solid(slimNormals(k.done())), g = k.glass?.done();
+  const k = draw(false); lod.userData.door = k.door; const close = solid(slimNormals(k.done())), g = k.glass?.done();
   if (g) { const p = paneMesh(g); close.add(p); lod.userData.panes = [p]; } // in a match all panes of the town become one drawing (smooth-kit.js joinPanes)
   lod.addLevel(close, 0);
   lod.addLevel(solid(slimNormals(draw(true).done())), 28);

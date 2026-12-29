@@ -4,6 +4,8 @@
 import { loadMe, login, fakeLogin, logout } from './account.js';
 import { avatarUrl, ownAvatar } from './avatars.js';
 import { openProfile } from './stats-view.js';
+import { startCursors } from './cursor.js';
+startCursors();
 import { changelogText } from './changelog-menu.js';
 import { openBoard } from './leaderboard.js';
 import './online.js'; // starts the heartbeat that counts the browsers on the page

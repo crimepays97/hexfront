@@ -55,6 +55,8 @@ export function createFlatView(kit) {
     return { team, scenic, flat, geo: o.geometry, fade: null, mat: null, src: null };
   }
   function visit(o) {
+    // three picks the near or far stage of a house while it draws, after this walk: it has to be picked now, or a stage that has just changed is drawn in its real colours for one picture (flicker while the camera moves, Bene 29.12.2026)
+    if (o.isLOD && o.autoUpdate) { o.updateWorldMatrix(true, false); o.update(camera); }
     const d = o.userData; if ((d.sim && !d.block) || d.real || d.flag || !o.layers.test(camera.layers)) return;
     if (!o.isMesh && !o.isSprite && !o.isPoints && !o.isLine) return;
     let r = recs.get(o); if (!r || r.geo !== o.geometry && !o.isSkinnedMesh) recs.set(o, (r = look(o)));
@@ -80,6 +82,7 @@ export function createFlatView(kit) {
     reset() { recs = new WeakMap(); painted = ''; },
     wear() {
       if (on) return; on = true; FX_MONO.value = 1; paint(); grid ??= makeGrid(); grid.visible = true;
+      camera.updateWorldMatrix(true, false); // it has just been moved
       scene.traverseVisible(visit);
       bg = scene.background; scene.background = BG;
     },

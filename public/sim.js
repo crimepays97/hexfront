@@ -299,7 +299,7 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
-export const BOSS = { queue: 10, secs: 10, income: 0.2, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
+export const BOSS = { queue: 10, secs: 10, income: 0.2, fire: 0.15, xp: 0.15, guards: 5 }; // moving in takes 10 s; +20 % income; +15 % rate of fire for every unit, in the new Classic +15 % commander XP instead (Bene 29.12.2026)
 export const EXT = { rate: 250, alt: 0.4 }; // alt: the part of it in Classic Alternativ, 100 $/s (Bene 26.12.2026) // $/s per racketeer standing at a house of his side (Bene 19.12.2026: 250, so +1.000 every 4 s; was 200, 500, 600, 250)
 export const FALLOUT = { secs: 12, hurt: 0.07 }; // the nuclear warhead of the K2-Volga (research 'warhead'): the ground within the splash radius stays contaminated for secs, as under the atom bomb
 function falloutStep(b) {
@@ -407,9 +407,9 @@ function fortStats(d, lv, set, memo) {
   return o;
 }
 /** Damage a shot only in the new Classic (`spot`, as above): the Guerillero, and the mounted one with the same gun (Bene 27.12.2026: 18; everywhere else 20). */
-export const GUN_ALT = { gue: 15, gur: 15, snp: 100, snk: 100 }; // the two snipers: Bene 28.12.2026, everywhere else 150 and 170
-/** Health only in the new Classic: the Scorcher (Bene 28.12.2026; everywhere else 200). */
-export const HP_ALT = { flame: 250 };
+export const GUN_ALT = { gue: 15, gur: 15, snp: 100, snk: 100, flame: 7.5 }; // the two snipers: Bene 28.12.2026, everywhere else 150 and 170; the Scorcher: 29.12.2026, everywhere else 5
+/** Health only in the new Classic, by weapon (a man) or type (a vehicle): the Scorcher (Bene 28.12.2026; everywhere else 200), elite soldier 180, Tigr 400, Vostok-7 900, Narco pickup 750 (29.12.2026). */
+export const HP_ALT = { flame: 250, eli: 220, tgr: 600, vos: 800, nar: 700 };
 const GUND = new WeakMap();
 function gunStats(d, dmg) {
   let o = GUND.get(d);
@@ -596,7 +596,7 @@ function explodeBomb(b, s, ev) {
 }
 
 export function simUnit(b, r, cd) {
-  const mh = (r.hpMax ?? (b.research?.[own(r)]?.spot && HP_ALT[r.w] || statsOf(r.t, r.w).hp)) * (b.fac?.[own(r)]?.hp ?? 1); // hpMax: a unit with fewer HP than its type (the recruits of Krasny Vektor)
+  const mh = (r.hpMax ?? (b.research?.[own(r)]?.spot && HP_ALT[r.w ?? r.t] || statsOf(r.t, r.w).hp)) * (b.fac?.[own(r)]?.hp ?? 1); // hpMax: a unit with fewer HP than its type (the recruits of Krasny Vektor)
   const u = {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
     ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], empty: !!r.empty, dead: false, home: false, flee: false,
@@ -1445,7 +1445,7 @@ export function stepBattle(b, ev) {
     let d = statsFor(b, u);
     const jam = jammed(b, u);
     if (jam) { const es = EMP.slow; d = { ...d, s: d.s * es, rs: d.rs && d.rs * es }; }
-    u.cd -= dt * (bossIn(b, own(u)) ? 1 + BOSS.fire : 1); // the Cartel boss at home: every unit fires faster
+    u.cd -= dt * (!b.cxp && bossIn(b, own(u)) ? 1 + BOSS.fire : 1); // the Cartel boss at home: every unit fires faster (new Classic: more commander XP instead, type-levels.js)
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     if (u.spn) u.spn = Math.max(0, u.spn - dt * 0.7); // the minigun's barrels run down in about 1.4 s
     u.vx = 0;

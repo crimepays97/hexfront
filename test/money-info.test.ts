@@ -31,7 +31,7 @@ describe("money and oil in the info window (Bene 27.12.2026)", () => {
     for (const [i, c] of ["ak", "ak", "kol"].entries()) b.units.push({ ...b.units[0], id: 900 + i, t: c === "ak" ? "sol" : c, w: c, card: c, team: 0, own: undefined, born: 1, dead: false, home: false });
     b.units.push({ ...b.units[0], id: 950, t: "kol", card: "kol", team: 1, own: undefined, born: 1, dead: false, home: false }); // the enemy's tank is no part of it
     const txt = fieldInfo(b, 0, "de").sheet.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    expect(txt).toContain("Einheiten auf dem Feld|3 / 80"); expect(txt).toContain("Von dir gehalten|70"); expect(txt).toContain("Vom Gegner gehalten|12"); expect(txt).toContain("Einheiten gespawnt|23");
+    expect(txt).toContain("Punkte auf dem Feld|7 / 100|Einheiten|3"); expect(txt).toContain("Von dir gehalten|70"); expect(txt).toContain("Vom Gegner gehalten|12"); expect(txt).toContain("Einheiten gespawnt|23");
     expect(txt).toContain(`Frei|${b.hz.ids.length - 82}`);
   });
 });

@@ -1,7 +1,7 @@
 // duel-view.js - the page of the duel simulator (rules: duel-sim.js, picture: the empty room of unit-stage.js): one panel per team (faction, units, researches), the fight in the middle, the result and the series below.
 import { SHOW } from './unit-stage.js';
 import { DUEL, duelCards, duelTacs, tacMax, duelNodes, NO_EFFECT, COST_ONLY, toggleResearch, emptySide, cleanSetup, newSetup, canStart, countOf, costOf, priceOf, setUp, takeOut, tally, Series } from './duel-sim.js';
-import { cardName, cardPrice, unitChips, unitScrap, TIER } from './rt-cards.js';
+import { cardName, priceIn, unitChips, unitScrap, TIER } from './rt-cards.js';
 import { statIcon } from './stat-icons.js';
 import { cardTip } from './card-tip.js';
 import { TACTICS } from './rt.js';
@@ -141,7 +141,7 @@ export function openDuel(lang, done) {
   $('.du-bar input').addEventListener('input', (e) => { setup = { ...setup, gap: +e.target.value }; stand(); });
   const showTip = (q) => {
     const side = setup.sides[+q.closest('.du-p').dataset.side];
-    if (TACTICS.includes(q.dataset.k)) tip.innerHTML = `<div class="ct-name">${plain(q.dataset.k)}</div><div class="ct-desc">${tacText(q.dataset.k, l)}</div><div class="ct-desc">${t.tacTip}</div><div class="du-w">${kilo(cardPrice(q.dataset.k))}</div>`;
+    if (TACTICS.includes(q.dataset.k)) tip.innerHTML = `<div class="ct-name">${plain(q.dataset.k)}</div><div class="ct-desc">${tacText(q.dataset.k, l)}</div><div class="ct-desc">${t.tacTip}</div><div class="du-w">${kilo(priceIn(q.dataset.k, true))}</div>`;
     else if (q.dataset.k) tip.innerHTML = cardTip(q.dataset.k, l, { ...side.res, ...ALT_RES }, side.fac ?? undefined);
     else { const n = duelNodes(side.fac).find((x) => x.k === q.dataset.r); tip.innerHTML = `<div class="ct-name">${n.nm[l === 'de' ? 0 : 1]}</div>${bonusHtml(n.wh[l === 'de' ? 0 : 1])}<div class="du-w">${kilo(n.c)}${NO_EFFECT.has(n.k) ? ' · ' + t.noFx : COST_ONLY.has(n.k) ? ' · ' + t.costFx : ''}</div>`; }
     tip.hidden = false; const r = q.closest('.du-p').getBoundingClientRect(), y = q.getBoundingClientRect().top, left = +q.closest('.du-p').dataset.side === 0;

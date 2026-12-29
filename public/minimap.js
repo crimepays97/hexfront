@@ -1,5 +1,6 @@
 // Minimap (ui2): a small top-down 2D drawing of the field, outlines only. Own units are glowing dots in the own colour (heavier unit = bigger dot),
 // revealed enemies pop up red, the fogged half is dimmed with soft holes where the own units see. Display only: it reads the state, it changes nothing.
+import { cur } from './cursor.js';
 import { FH, FW } from './field-view.js';
 import { RT } from './rt.js';
 import { sizable } from './winmgr.js';
@@ -35,9 +36,9 @@ function grab() {
     const k = e.button === 0 && ctl ? partAt(e) : 0;
     if (!k) return;
     e.preventDefault(); e.stopPropagation(); // no mouse events for the field below
-    held = true; cv.setPointerCapture(e.pointerId); ctl.down(fieldY(e), k); cv.style.cursor = cursorOf(k);
+    held = true; cv.setPointerCapture(e.pointerId); ctl.down(fieldY(e), k); cv.style.cursor = cur(cursorOf(k));
   });
-  cv.addEventListener('pointermove', (e) => { if (held) ctl.drag(fieldY(e)); else { goalOver = goals ? goalHere(e)?.id ?? null : null; cv.style.cursor = goals ? (goalHere(e) ? 'pointer' : 'crosshair') : cursorOf(partAt(e)); } });
+  cv.addEventListener('pointermove', (e) => { if (held) ctl.drag(fieldY(e)); else { goalOver = goals ? goalHere(e)?.id ?? null : null; cv.style.cursor = cur(goals ? (goalHere(e) ? 'pointer' : 'crosshair') : cursorOf(partAt(e))); } });
   cv.addEventListener('pointerleave', () => { goalOver = null; });
   const drop = () => { if (held) { held = false; ctl.up(); } };
   cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);

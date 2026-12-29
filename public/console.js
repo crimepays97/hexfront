@@ -113,6 +113,13 @@ function drawRes(id, kind, value, rate, dry) {
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, RES_W, RES_H, (g, w, h) => resFace(g, w, h, kind, value, rate, dry, lang));
 }
+/** The money counts on every 0.1 s, between the drawings of the whole console (every 0.25 s) and between two bookings (Bene 29.12.2026). */
+let counting = 0;
+function count() {
+  const now = last?.rt.moneyNow?.();
+  if (now === null || now === undefined || document.hidden) return;
+  last.money = moneyValue({ ...last.rt, money: now }); drawMoney(last.money);
+}
 function redraw() {
   if (!last) return;
   drawMoney(last.money);
@@ -221,7 +228,8 @@ export function update(rt) {
   const cn = document.getElementById('console'); if (cn.dataset.screen !== rt.screen) cn.dataset.screen = rt.screen;
   ui2Sync(rt.screen);
   liftAboveBars(rt.screen === 'play'); // in play the unit bar (hotbar.js, fixed at the bottom) must not cover the console
-  last = { money: moneyValue(rt), income: inc.value };
+  last = { money: rt.moneyNow ? moneyValue({ ...rt, money: rt.moneyNow() }) : moneyValue(rt), income: inc.value, rt };
+  if (!counting) counting = setInterval(count, 100);
   names(rt);
   const sc = scoreModel(rt), sb = document.getElementById('scorebox');
   { const k = rt.ko, e = document.getElementById('koT'), me = rt.me === 1 ? 1 : 0; e.hidden = !k; if (k) { const tm = `${Math.floor(k.secs / 60)}:${String(k.secs % 60).padStart(2, '0')}`; e.classList.toggle('foe', k.team !== me); e.textContent = lang === 'en' ? `${k.team === me ? 'Win' : 'Defeat'} by K.O. in ${tm}` : `${k.team === me ? 'Sieg' : 'Niederlage'} durch K.O. in ${tm}`; } } // ko.js

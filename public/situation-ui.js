@@ -208,7 +208,7 @@ const dock = [null, null];
 const BOONS = {
   hosp: ['<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', '+1 HP/s', 'Krankenhaus gehalten: alle Einheiten heilen 1 HP je Sekunde', 'Hospital held: all units heal 1 HP per second'],
   bazaar: ['<path d="M3 9l2-5h14l2 5a3 3 0 0 1-3 2 3 3 0 0 1-3-2 3 3 0 0 1-6 0 3 3 0 0 1-3 2 3 3 0 0 1-3-2zm2 4h14v8h-5v-5h-4v5H5z"/>', '−10 %', 'Basarhalle gehalten: alle Einheiten kosten 10 % weniger', 'Bazaar held: all units cost 10 % less'],
-  boss: ['<path d="M4 8l4 4 4-7 4 7 4-4-2 11H6z"/>', '', 'Der Kartellboss sitzt in einem Haus: mehr Einkommen und Feuerrate', 'The cartel boss sits in a house: more income and rate of fire'], // the hideout of La Familia (Bene 27.12.2026)
+  boss: ['<path d="M4 8l4 4 4-7 4 7 4-4-2 11H6z"/>', '', 'Der Kartellboss sitzt in einem Haus: mehr Einkommen und Commander-XP', 'The cartel boss sits in a house: more income and commander XP'], // the hideout of La Familia (Bene 27.12.2026)
   square: ['<path d="M6 2h2v2h11l-3 4 3 4H8v10H6z"/>', '+10 %', 'Der Platz gehört dieser Seite: mehr Einkommen', 'This side holds the square: more income'], // the big square itself, with its picture (Bene 27.12.2026)
 };
 export const boonName = (k, l) => ({ hosp: ['Krankenhaus', 'Hospital'], bazaar: ['Basarhalle', 'Bazaar'], square: ['Stadtplatz', 'Town square'], boss: ['Kartellboss', 'Cartel boss'] })[k][l === 'de' ? 0 : 1];

@@ -106,7 +106,7 @@ export const buildDiscount = (key, res) => Math.round((1 - factCut(key, res)) * 
 /** New "Classic": the part of the card price a unit costs (squad.js). */
 export const SPOT = 0.2;
 /** New "Classic": units with a price of their own instead of a fifth of the card price (Bene 27.12.2026). */
-export const ALT_UNIT = { uzi: 10_000, smu: 15_000, kol: 120_000, dro: 150_000, dar: 250_000, gue: 15_000, gur: 25_000, rsn: 20_000, grb: 5_000, dhe: 75_000, rek: 15_000, snk: 35_000, flame: 40_000, tgr: 80_000 }; // the last four: 28.12.2026
+export const ALT_UNIT = { uzi: 10_000, smu: 15_000, kol: 120_000, dro: 150_000, dar: 250_000, gue: 10_000, gur: 25_000, rsn: 20_000, grb: 5_000, dhe: 75_000, snk: 30_000, snp: 30_000, mol: 15_000, flame: 40_000, tgr: 80_000, ak: 10_000, rek: 10_000, eli: 40_000, jav: 40_000 }; // the last four: 29.12.2026
 /** The price of a unit card before every discount: the card price, in a match with `res.spot` its part or the own price above (the bazaar lowers both). */
 export const spotBase = (key, res) => (res?.spot ? (ALT_UNIT[key] !== undefined ? ALT_UNIT[key] / SPOT : cardPrice(key)) * res.spot : cardPrice(key));
 /** `res.spot`: the part of every price a match without a standing order asks for (squad.js); it stands in the research of each player, like fd and ad. */

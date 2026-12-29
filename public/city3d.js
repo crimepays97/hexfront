@@ -1,6 +1,7 @@
 // city3d.js - the town in the middle of the field: sandstone houses of all sizes in groups, trodden sand instead of streets, back yards,
 // rubble, and the fall of a house. Every house is ONE mesh (vertex colours), so 100 houses cost about 100 draw calls.
 // SCALE as in desert-barracks.js: a soldier is 35 kit units tall, a storey 58, a door 42; 1 kit unit = Q field units.
+import { doorOf, setDoor } from './house-door.js';
 import * as THREE from 'three';
 import { fallHouse, standHouse, fallDust } from './house-fall.js';
 import { createHeaps, createShards } from './house-bake.js';
@@ -581,13 +582,13 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   }
   const farAt = () => (PERF.on ? 0 : y50 ? 6 : FAR_AT); // the houses of a built map came with the distance of the editor (34): in a match they were never drawn the simple way (V725)
   for (const c of city) {
-    if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
+    if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
     if (y50) { if (c.stall) DRAW2050.stall(moved(k, 0, 0, Math.atan2(c.ny, c.nx) - Math.PI / 2), rng(c.seed)); else { build2050(k, c, city); build2050(far, c, city, true); } mt(M.none); }
     else if (terra) { if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; kiosk(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else { buildModern(k, c, city); buildModern(far, c, city, true); } }
     else if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { const o = buildHouse(k, c, P, city), w = f2w(c.x, c.y); buildHouse(far, c, P, city); if (c.seed % 3 === 0) for (const p of o.smoke) fires.push({ x: w.x + p[0] * S, y: p[2] * S, z: w.z + p[1] * S, s: 1, c }); } // a stall stands on its own spot, back to the wall
-    mv(0);
+    mv(0); setDoor(c, k.door);
     const near = new THREE.Mesh(slimNormals(k.done()), WM); if (k.glass) near.add(new THREE.Mesh(k.glass.done(), paneMat())); near.castShadow = near.receiveShadow = true;
     let hb = near;
     if (far) { // two levels of detail: from FAR_AT world units on (about zoom 2.6 and further out) the house is drawn without its small parts
@@ -711,14 +712,15 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
     sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); sp.scale.setScalar(0.75); sp.renderOrder = 21; sp.visible = false; parent.add(sp); crownOf.set(k, sp); return sp;
   };
-  // the area in which a house is taken (HOUSE.zone round its walls, all buildings of the complex), as a glowing outline on the ground while it is being taken
-  const zoneOf = new Map();
+  // the area in which a house is taken (HOUSE.zone round its walls, all buildings of the complex), softly filled with a thin dashed line round it while it is being taken (Bene 29.12.2026: no thick blue ring)
+  const zoneOf = new Map(), EDGE = 3, DASH = 20, KEEP = 5000; // field units: the line and one dash; ms after which the picture of an area nobody takes any more is thrown away
+  const dropZone = (k, z) => { flagG.remove(z.m); z.m.geometry.dispose(); z.m.material.dispose(); z.t.dispose(); zoneOf.delete(k); };
   const zoneFor = (k, hz, col) => {
     let z = zoneOf.get(k);
-    const Z = HOUSE.zone, bb = hz.bb[k], x0 = bb[0] - Z - 6, y0 = bb[2] - Z - 6, w = bb[1] - bb[0] + 2 * Z + 12, h = bb[3] - bb[2] + 2 * Z + 12, px = Math.min(6, 360 / Math.max(w, h));
+    const Z = HOUSE.zone, bb = hz.bb[k], x0 = bb[0] - Z - 6, y0 = bb[2] - Z - 6, w = bb[1] - bb[0] + 2 * Z + 12, h = bb[3] - bb[2] + 2 * Z + 12, px = Math.min(6, 1024 / Math.max(w, h)); // sharp enough for the thin line
     if (!z) {
       const cv = document.createElement('canvas'); cv.width = Math.ceil(w * px); cv.height = Math.ceil(h * px);
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w * WS, h * WS), mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; m.visible = false;
       const c0 = f2w(x0 + w / 2, y0 + h / 2); m.position.set(c0.x, 0.05, c0.z); flagG.add(m);
@@ -729,9 +731,11 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       const path = (c, d) => { c.beginPath(); for (const i of hz.mem[k]) { const r = city[i], a = T(r, d); c.roundRect(a[0], a[1], a[2], a[3], Math.max(1, d * z.px)); } };
       g.clearRect(0, 0, z.cv.width, z.cv.height);
       g.globalAlpha = 0.2; g.fillStyle = col; path(g, Z); g.fill(); // the area, softly filled
-      g.globalAlpha = 1; // and its edge: the union filled, then the inside taken out again
+      g.globalAlpha = 1; // and its edge: every outline dashed, then what lies inside the area taken out again
       const o = document.createElement('canvas'); o.width = z.cv.width; o.height = z.cv.height; const og = o.getContext('2d');
-      og.fillStyle = col; path(og, Z); og.fill(); og.globalCompositeOperation = 'destination-out'; path(og, Z - 8); og.fill();
+      og.strokeStyle = col; og.lineWidth = EDGE * z.px;
+      for (const i of hz.mem[k]) { const r = city[i], d = Z - EDGE / 2, a = T(r, d), len = (4 * (r.hw + r.hh) + 6.2832 * d) * z.px, n = Math.max(8, Math.round(len / (DASH * 1.7 * z.px))); og.setLineDash([(len / n) * 0.6, (len / n) * 0.4]); og.beginPath(); og.roundRect(a[0], a[1], a[2], a[3], Math.max(1, d * z.px)); og.stroke(); }
+      og.globalCompositeOperation = 'destination-out'; path(og, Z - EDGE - 0.5); og.fill();
       g.drawImage(o, 0, 0); z.t.needsUpdate = true;
     }
     return z;
@@ -808,7 +812,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         crown.visible = !!(bsn && bsn.k === k && !c.dead);
         if (crown.visible) crown.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 1.7, it.hb.position.z + f.sz);
         const zn = showRing ? zoneFor(k, hz, '#' + (tk === me ? FM.own : FM.foe).color.getHexString()) : zoneOf.get(k);
-        if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
+        if (zn) { zn.m.visible = showRing; if (showRing) { zn.seen = now; zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } else if (now - zn.seen > KEEP) dropZone(k, zn); } // the edge breathes while it is taken
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
       });
       virt.updateMatrixWorld(true); drawBoxes(); drawCloths(), drawStripes();
@@ -842,7 +846,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       blocks.frame();
     },
     /** The same town of another match: the houses of that match take the places of the old ones, all standing again. */
-    rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); this.sync(null); },
+    rebind(next) { items.forEach((it, i) => { setDoor(next[i], doorOf(it.c)); it.c = next[i]; it.gone = false; }); this.sync(null); },
     /** What the vehicles drove over (dc: id -> tick, from the battle): those pieces lie flat, the others stand (so a rebuilt or a new match is right as well). */
     sync(dc) {
       if (slim !== PERF.on) { setSlim(PERF.on); for (const it of items) if (it.hb.isLOD) it.hb.levels[1].distance = farAt(); } // performance mode: the houses are always drawn in their far level, without the small parts (doors' awnings, balconies, pots, lamps ...)

@@ -24,7 +24,7 @@ Regeln in `public/squad.js`.
 - **Tier-Sperre (Bene 27.12.2026):** Am Anfang sind nur Tier-I-Einheiten offen. Tier II, III, IV kosten nacheinander 150.000 / 350.000 / 700.000 $, nur Geld, ohne Punkt und ohne Commander-Stufe (Bene 28.12.2026, V721). Punkte heben nur Einheitentypen. Befehl `tierup`, `tierBuy` in `public/type-levels.js`, offenes Tier in `b.research[p].tr`, Prüfung `tierShut` in `public/rt-cards.js`. **La Familia:** Tier III (Búfalo, Matador, Halcón) hängt allein an der Forschung „Narco-Junta“, kein Punkt. `tierTop`: kein Punkt für ein Tier ohne Einheiten (La Familia bis II, Nunca Voltar bis III). Der Boss kommt weiter von selbst. Gesperrte Typen lassen sich nicht aufleveln. Leiste: Schloss auf jeder gesperrten Karte, goldener Knopf „Freischalten“ über dem nächsten Tier, sobald ein Punkt frei ist. Bot: erst alle Tiers, dann Stufen; kennt im neuen Classic jede offene Kampfeinheit (`fillWeights`). Von der KI gewählt: kein Geldpreis, erster Punkt schon bei 0,5 Mio. $, Sanitäts- und Spawn-LKW bleiben Tier II, Aussehen.
 - **Commander-Level (Bene 26.12.2026):** Regeln in `public/type-levels.js`, Werte in `public/xp.js`. Ersetzt die XP je Einheitentyp.
   - Alle Einheiten eines Spielers sammeln in einen Topf (`b.cxp`): voller Grundpreis jeder zerstörten Einheit oder Stellung, 25 % vom Wert jeder eigenen verlorenen Einheit, 10 % vom Geld der Schmuggler und Erpresser, 50 XP je eingenommenem Haus und 1.000 XP für den Platz (`XP.house`, `XP.plaza`, Bene 28.12.2026). 1 XP = 100 $. Abschüsse von Stellungen und Taktiken zählen nicht.
-  - Commander-Stufen 2 bis 8 bei 0,5 / 2,3 / 4,2 / 6,4 / 9 / 12 / 15,5 Mio. $ Wert. Jede bringt einen Punkt. Leveln soll bewusst spät kommen.
+  - Commander-Stufen 2 bis 8 bei 0,5 / 1,7 / 3,2 / 5,1 / 7,4 / 10,2 / 13,5 Mio. $ Wert (Bene 29.12.2026: nach Stufe 2 flacher, Zahlen von der KI). Jede bringt einen Punkt. Leveln soll bewusst spät kommen.
   - Ein Punkt hebt einen Einheitentyp um eine Stufe (Befehl `lvup`), Stufe III erst ab Commander-Stufe 5. Preis: II 30.000 $ + 4 × Einheitenpreis, III 60.000 $ + 8 ×, je weiterem schon aufgewerteten Typ 25 % teurer.
   - Danach kostet die Einheit 15 % (II) oder 30 % (III) mehr. Alle lebenden Einheiten des Typs steigen sofort auf, ohne Heilung; neue erscheinen auf der Stufe.
   - Wirkung je Stufe: +20 % Leben, +20 % Schaden, +10 % Tempo. Boss, Sanitäts-, Radar- und Spawn-LKW haben keine Stufen.
@@ -152,3 +152,15 @@ Nur im neuen Classic (`ALT_PRICE` in `rt-cards.js`, gelesen über `priceIn(key, 
 - Ochotnik und Scharfschütze: 100 Schaden pro Schuss (`GUN_ALT` in `sim.js`). Scorcher: 250 Leben (`HP_ALT`).
 - Preise (`ALT_UNIT` in `rt-cards.js`): Ochotnik 35k, Scorcher 40k, Tigr 80k, Rekruten-Trupp 15k.
 - Ochotnik Tier I, Scorcher Tier II (`TIER_ALT`, gelesen über `tierIn(key, alt)`). Durchbruchspunkte und Plätze am Spawn-LKW folgen dem neuen Tier (`u.tier`).
+
+## Werte vom 29.12.2026 (Bene, V731)
+Nur im neuen Classic. Preise (`ALT_UNIT`): Sturmsoldat 10k (vorher 12k), Rekruten-Trupp 10k (15k), Elitesoldat 40k (50k), Javelin 40k (50k). Leben (`HP_ALT`): Tigr 600 (400), Elitesoldat 220 (180), Vostok-7 800 (900). Mikrochips, Schaden und alle anderen Modi unverändert.
+Dazu am selben Tag: Ochotnik 30k (35k), Scharfschütze 30k (40k), Molotow-Werfer 15k (20k), Guerillero 10k (15k), Narco-Pickup 700 Leben (750), Scorcher 7,5 Schaden alle 0,1 s (5; `GUN_ALT.flame`).
+
+## Feldlimit: 100 Punkte nach Tier (Bene, 29.12.2026, V731; ersetzt „80 Einheiten je Seite“)
+Jede lebende Einheit belegt Punkte nach ihrem Tier im neuen Classic: I 1, II 3, III 5, IV 7 (`SQUAD.cap`, `fieldCount`, `fieldPoints` in `rt.js`). Die Warteschlange fasst weiter 50 Punkte und rechnet jetzt mit denselben Tiers. Von der KI gewählt: Jeder Rekrut zählt einzeln, ein Trupp belegt also 2 Punkte (mit Wehrpflicht 3); Geschenke und Leihfahrzeuge der Lagekarten zählen wie bisher mit.
+Geprüfte Fälle (`test/classic-alternativ.test.ts`): bei 98 Punkten passt kein Tier II mehr, aber noch zwei Einheiten Tier I; was erst im nächsten Schritt erscheint, zählt schon; Ochotnik und Scorcher zählen nach ihrem neuen Tier.
+
+## XP und Kartellboss (Bene, 29.12.2026, V731)
+- Alles, was XP bringt, zählt 10 % mehr (`XP.gain`, in `gain` in `type-levels.js`).
+- Der Boss im Versteck gibt im neuen Classic +15 % Commander-XP (`BOSS.xp`) statt +15 % Feuerrate; beide Faktoren multiplizieren sich. Die +20 % Einkommen bleiben. Die anderen Modi kennen keine XP und behalten die Feuerrate.

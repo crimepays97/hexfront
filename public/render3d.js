@@ -1,6 +1,7 @@
 // Hexfront three.js renderer: the battlefield as a model on a table in the desert.
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
+import { createRacketFx, knock, shiftOf } from './racket-fx.js';
 import { PERF, HQ, BLOOD } from './perf.js';
 import { DAY_AIR, SKYU, hazeOf, lightAt, setSky } from './day-cycle.js'; // the hour of the day
 import { fogTile } from './real-fx.js';
@@ -120,7 +121,7 @@ export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky
 const usc = (t) => USC * unitGrow(t); // the scale of one kind: larger in the style 2050 (map-theme.js)
 const USC = 2.88; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const SHAKE_MAX = 22, SHAKE_GAIN = 0.09; // how hard the table can shake at most, and how far that moves the camera
-const ZMIN = 0.5, ZMAX = 14, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
+const ZMIN = 0.5, ZMAX = 24, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera; 24 since Bene 29.12.2026, 14 before: closer than that it looks into the houses), field of view, elevation of the flat (narrow window) view
 // Fixed room: the camera never depends on the field. Only the field follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the field footprint (world units)
 let K; // field scale
@@ -811,7 +812,7 @@ export function createRenderer(cv) {
   const shells = new Map();
   /** Builds the shaders of an effect that is not visible yet, in the background: the bomb falls for 5 s, by then they are ready (else the picture froze at the blast). */
   function warmUp(o) { const t = renderer.getRenderTarget(); try { renderer.setRenderTarget(composer.readBuffer); renderer.compileAsync(o, camera, scene).catch(() => {}); } catch { /* built at the blast then */ } renderer.setRenderTarget(t); }
-  const crateFx = createCrateFx(dyn), strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn, warmUp), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
+  const crateFx = createCrateFx(dyn), racketFx = createRacketFx(dyn), strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn, warmUp), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
   attachFlames(dyn, { hq: HQ.on, skip: () => PERF.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
   const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); shot.burn(p, size, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
@@ -1295,6 +1296,7 @@ export function createRenderer(cv) {
     const sm = (a, b, f, eps) => (Math.abs(b - a) < eps ? b : a + (b - a) * ez(f));
     cam.yaw = sm(cam.yaw, cam.yawT, 0.2, 1e-4); cam.tilt = sm(cam.tilt, cam.tiltT, 0.2, 1e-4); cam.zs = sm(cam.zs, cam.zoom, 0.12, 5e-4);
     sp.x = sm(sp.x, cam.px, 0.18, 1e-4); sp.z = sm(sp.z, cam.py, 0.18, 1e-4);
+    const nr = cam.zs > 12 ? 0.12 : 0.3; if (!FL && camera.near === (nr === 0.3 ? 0.12 : 0.3)) { camera.near = nr; camera.updateProjectionMatrix(); } // very close: nothing in front of the camera is cut open (the show room and the follow view have their own limit)
     poseCam(camera, cam.yaw, cam.tilt, cam.zs, sp.x, sp.z);
     camHouses();
     // a soft, slow sway instead of a new random jump every frame; heavy fire adds up only as far as SHAKE_MAX
@@ -1428,6 +1430,7 @@ export function createRenderer(cv) {
       if (!yardCrew) syncWorkers(0, st.workers[0], t);
       if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
+      racketFx(S.ph === 'bat' && !roomSt ? L : [], st.ctick || 0, st.hz, st.city); // the racketeers go to the doors of their houses
       const seen = new Set(), farList = [], solList = [];
       const row = Array.isArray(ghost) ? ghost : null; // a row of field works being drawn: all of it shows
       const wix = L.some((u) => isWall(u.t)) || (row ? row.length : ghost && isWall(ghost.t)) ? wallIndex(L, st.grid && ghost) : null; // sandbags and HESCO join up with their neighbours (wall.js), the one being placed included
@@ -1451,7 +1454,7 @@ export function createRenderer(cv) {
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : u.roof !== undefined ? USC : usc(u.t)); // the base is drawn larger, to see and click who is there
         if (e.lvT) e.group.scale.multiplyScalar(levelPop((now - e.lvT) / 1000)); // the swell of a new level
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
-        const lag = u.lag, ux = u.x + (lag?.x || 0), uy = u.y + (lag?.y || 0); // lag: the show room draws between two steps of the simulation (unit-stage.js)
+        const lag = u.lag ?? shiftOf(u), ux = u.x + (lag?.x || 0), uy = u.y + (lag?.y || 0); // lag: the show room draws between two steps of the simulation (unit-stage.js)
         e.group.position.copy(f2w(ux, uy, roofLift(u.rz || 0))); e.group.rotation.set(0, -(u.ang + (lag?.a || 0) + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
         if (e.lx === undefined) { e.lx = ux; e.ly = uy; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
         { const ddx = ux - e.lx, ddy = uy - e.ly; e.lx = ux; e.ly = uy;
@@ -1471,7 +1474,7 @@ export function createRenderer(cv) {
         if (wix || e.hop) { e.hop = (e.hop || 0) + (hopOf(u) - (e.hop || 0)) * Math.min(1, dt * 9); if (e.hop < 0.01) e.hop = 0; e.group.position.y += 11 * USC * Q * WS * e.hop; }
         if (u.ic) e.ick = Math.min(1, (e.ick || 0) + dt * 2); else if (e.ick) e.ick = Math.max(0, e.ick - dt * 2);
         if (u.t === 'sol' && !u.yard) { // every soldier stands a little off his slot and wanders from side to side while running
-          const k = Math.min(1, e.mv / 14), own = 1 - (e.ick || 0); // behind a block he keeps to his place
+          const k = Math.min(1, e.mv / 14), own = 1 - Math.max(e.ick || 0, lag?.at || 0); // behind a block he keeps to his place
           e.group.translateX((e.s1 - 0.5) * 18 * WS * own);
           e.group.translateZ(((e.s2 - 0.5) * 18 * own + Math.sin((t / 1000) * (0.6 + e.s1 * 0.5) + e.s2 * 6.28) * 5 * k) * WS);
         }
@@ -1494,7 +1497,7 @@ export function createRenderer(cv) {
           const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_VEH_PX + 8 : px < LOD_VEH_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
           e.lod = far;
         }
-        poseUnit(e, u, t);
+        poseUnit(e, u, t); if (u.w === 'erp') knock(e, u);
         if (e.eject) { e.eject = false; if ((st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) tankShells.eject(e, u); } // the empty case of a tank (tank-recoil.js); not out of the fog
         unitFade(e, (st.fade ? st.fade.get(u) ?? 1 : 1) * (u.cam ? (u.team === ME ? 0.34 : 0.2) + 0.06 * Math.sin(now / 420 + u.id) : 1)); // a camouflaged Hedge sniper (Volksheer) shimmers see-through
         if (u.t === 'sol' && FARB && e.dyn && e.dyn.far && e.dyn.fmesh && !u.ghost && !(u.cons > 0)) solList.push(e); // a soldier in the far stage: his baked mesh is drawn in a batch

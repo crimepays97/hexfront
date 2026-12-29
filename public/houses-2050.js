@@ -2,6 +2,7 @@
 // It stands on exactly the rectangle of the simulation and has its storeys and its set-back top storey (topBox, house-up.js); only DRAWN a storey is MAP.lift times as tall.
 // The places of the roof emplacements, the garrison and the flag stay free. Looks only, everything random from c.seed. 32 kit units are one metre here.
 // Not science fiction: doors, windows, balconies and planters of today, built well. Glass domes hold plants; there are no plain round roofs and no towers.
+import { noteDoor } from './house-door.js';
 import { shade, mixc, rng, pick, mt } from './world-kit.js';
 import { M } from './world-mats.js';
 import { Q } from './sim.js';
@@ -115,7 +116,7 @@ export function build2050(k, c, all = [], far = false) {
 
   // ---- the entrance: a warm recess, a door, a canopy with a strip of light, a step, two planters
   { const f = df, z = 6; SMOOTH(); on(f, du, 0, 66, 2.8, 27, '#bdbcb2', { r: 0.5, top: '#cfcdc2' }); on(f, du, 2.8, 56, 3.4, 17, '#c9c8be', { r: 0.5, top: '#dbd9ce' });
-    entrance(k, f, du, DOOR, 7, 84, { c: doorC, kind: c.seed % 3, tint: c.seed % 3, wood: doorC === '#b98d5e' ? '#4a5254' : '#b98d5e', far });
+    noteDoor(k, f, du - 4.5, DOOR - 9, 8.8, 68, -9, doorC); entrance(k, f, du, DOOR, 7, 84, { c: doorC, kind: c.seed % 3, tint: c.seed % 3, wood: doorC === '#b98d5e' ? '#4a5254' : '#b98d5e', far });
     SMOOTH(); on(f, du, 90, 62, 4.5, 24, wall, { r: 0.5 }); on(f, du, 89, 63.4, 1.6, 24.8, '#59625f', { r: 0.5 }); // the canopy with its edge of steel
     if (!far) { for (const s of [-1, 1]) tube(k, fp(f, du + s * 27, 94, 21), fp(f, du + s * 27, 110, 0), 0.7, '#59625f', 4); mt(M.none); flat(k, fp(f, du - 20, 88.9, 13), fp(f, du + 20, 88.9, 13), fp(f, du + 20, 88.9, 16), fp(f, du - 20, 88.9, 16), [0, 0, -1], GLOW);
       SMOOTH(); flat(k, fp(f, du - 15, 6.4, 2), fp(f, du + 9, 6.4, 2), fp(f, du + 9, 6.4, 13), fp(f, du - 15, 6.4, 13), [0, 0, 1], shade('#4b4f4a', 1)); // the mat

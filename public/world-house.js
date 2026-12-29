@@ -4,6 +4,7 @@
 // arched doors with steps, balconies, awnings, parapets with horns or merlons, water spouts with their streaks, beam ends, an outside stair,
 // drifts of sand at the foot of the walls and the life on the roofs (tanks, dishes, washing, rugs, pots, a pergola with cushions ...).
 // Everything random comes from c.seed, so both browsers build the same town. Picture only: nothing here is read by the simulation.
+import { noteDoor } from './house-door.js';
 import { mixc, shade, vary, rng, pick, mt, ly, stretch, onRoof } from './world-kit.js';
 import { MAP } from './map-theme.js';
 import { M } from './world-mats.js';
@@ -314,6 +315,7 @@ export function buildHouse(k, c, P, city = []) {
     mt(M.none); fq(k, f, du - dw / 2, 2, du + dw / 2, dh + 2, 0.5, '#1f1812');
     mt(M.woodOld); const np = 4; for (let i = ajar ? 1 : 0; i < np; i++) fq(k, f, du - dw / 2 + (dw * i) / np + 0.3, 2, du - dw / 2 + (dw * (i + 1)) / np - 0.3, dh + 2, 0.85, shade(wood, 0.9 + (i % 2) * 0.16)); // planks
     mt(M.rust); fq(k, f, du - dw / 2 + (ajar ? dw / np : 0), 2 + dh * 0.3, du + dw / 2, 2 + dh * 0.3 + 1.6, 1.0, '#2a2018'); fq(k, f, du - dw / 2 + (ajar ? dw / np : 0), 2 + dh * 0.75, du + dw / 2, 2 + dh * 0.75 + 1.6, 1.0, '#2a2018'); // iron bands
+    noteDoor(k, f, du, dw / 2, 2, dh + 2, 1.1, wood);
     mt(M.steel); fb(k, f, du + dw / 2 - 3.4, 2 + dh * 0.48, 1.3, 1.3, 1, '#c0a060'); // the knob
     mt(M.sandstone); for (const s of [-1, 1]) fb(k, f, du + s * (dw / 2 + 1.6), 2, 3.2, dh, 1.8, P.trim);
     if (arched) { // a round arch: the dark of the doorway, the leaf behind it and stones round it

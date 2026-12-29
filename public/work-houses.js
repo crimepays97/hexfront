@@ -1,6 +1,7 @@
 // work-houses.js - small homes, the supermarket, factories and warehouses of the map editor, drawn like the other large houses (big-houses.js): (kit, { w, d, fl, r }), round (0, 0), front towards +y,
 // the flag at topOf(fl) on the spot `top` of the row in map-assets.js (homes with a pitched roof: the ridge lies at that height, the top storey is under the roof).
 // YARDS: the ground in front of a house that has one (row `body` in map-assets.js); it stays when the house falls. Round the middle of the whole item. No real signs or words.
+import { noteDoor } from './house-door.js';
 import { FL, topOf, FRONT, BACK, LEFT, RIGHT, ROUND, face, win, windows, wing, roofLife, board, arch, M, mt, shade, pick, fp, fq, fb, vent, acUnit } from './arch-kit.js';
 import * as PR from './world-props.js';
 import * as MOD from './props-modern.js';
@@ -31,6 +32,7 @@ function dormer(k, x, yf, z, w, h, dep, wall, col, r, s = 1) {
 function chimney(k, x, y, z, h, col = '#9a5638') { mt(M.mudbrick); k.box(x, y, 9, 9, z, h, col); mt(M.concrete); k.box(x, y, 11.4, 11.4, z + h, 2.2, '#b8ac98'); mt(M.clay); for (const s of [-1, 1]) k.frustum(x + s * 2.2, y, z + h + 2.2, 1.7, 1.5, 4, '#a5643c', 7); }
 /** The door of a home with its step, a small roof on brackets and a lamp. */
 function homeDoor(k, f, u, col, r, o = {}) {
+  noteDoor(k, f, u, 8, 2, 42, 1.6, col);
   mt(M.woodPaint); fq(k, f, u - 10.5, 2, u + 10.5, 45, 0.6, PALE); fq(k, f, u - 8, 2, u + 8, 42, 1.1, col); mt(M.glass); fq(k, f, u - 4.6, 24, u + 4.6, 37, 1.5, null, DARKGLASS); mt(M.metalPaint); fb(k, f, u + 5.4, 20, 1.2, 4, 1.4, '#d8c890', 1.1);
   mt(M.concrete); fb(k, f, u, 0, 28, 2.4, 11, '#b8b0a0'); fb(k, f, u, 0, 34, 1.2, 15, '#a8a090');
   if (o.hood !== false) { const c = o.hood ?? '#8f4a34', A = (q, z, out) => fp(f, u + q, z, out); mt(M.rooftile); k.quad(A(-16, 56, 0.4), A(16, 56, 0.4), A(17, 49, 15), A(-17, 49, 15), c, [f.cx, f.cy, 20]); k.quad(A(-17, 49, 15), A(17, 49, 15), A(17, 47, 15), A(-17, 47, 15), shade(c, 0.7), [f.cx, f.cy, 48]); mt(M.woodPaint); for (const s of [-1, 1]) k.tri(A(s * 15, 55, 0.4), A(s * 15, 40, 0.4), A(s * 15, 49, 13), PALE, [f.cx + f.tx * u, f.cy + f.ty * u, 48]); }

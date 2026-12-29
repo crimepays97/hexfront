@@ -102,7 +102,7 @@ describe("levels of the units in the wiki (Bene 26.12.2026)", () => {
     }
     SHOW.lv = 1; SHOW.stop();
     expect(cardStats("ak", {}, undefined, 3)!.dmg).toBeCloseTo(cardStats("ak")!.dmg * 1.4, 6);
-    expect(levelNote(3, "de", "ak", "aegis")).toBe("1 Commander-Punkt und 156 K $, ab Commander-Stufe 5: +40 % Leben, +40 % Schaden, +20 % Tempo");
+    expect(levelNote(3, "de", "ak", "aegis")).toBe("1 Commander-Punkt und 140 K $, ab Commander-Stufe 5: +40 % Leben, +40 % Schaden, +20 % Tempo");
     for (const k of ["bos", "med", "rad", "spw", "mg", "worker"]) expect(unitLevels(k), k).toBe(false);
   });
 });

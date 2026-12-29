@@ -263,7 +263,8 @@ function bossMove(b, team, k) { // team: the player
   car.ck = k; car.fix = 1; boss.bk = k; boss.bin = 0;
 }
 /** The boss's bonuses as one line of text for the notices. */
-export const bossBonusText = (lang) => (lang === 'de' ? `+${Math.round(BOSS.income * 100)} % Einkommen · +${Math.round(BOSS.fire * 100)} % Feuerrate` : `+${Math.round(BOSS.income * 100)}% income · +${Math.round(BOSS.fire * 100)}% rate of fire`);
+/** `alt`: the new Classic, where he brings commander XP instead of a higher rate of fire (Bene 29.12.2026). */
+export const bossBonusText = (lang, alt) => { const p = (v) => Math.round(v * 100); return lang === 'de' ? `+${p(BOSS.income)} % Einkommen · ${alt ? `+${p(BOSS.xp)} % Commander-XP` : `+${p(BOSS.fire)} % Feuerrate`}` : `+${p(BOSS.income)}% income · ${alt ? `+${p(BOSS.xp)}% commander XP` : `+${p(BOSS.fire)}% rate of fire`}`; };
 /** The boss's goal: the nearest house his side holds. He stands at its wall; `bossStep` counts the 10 s. */
 export function bossGoal(b, u) {
   const h = b.hz;

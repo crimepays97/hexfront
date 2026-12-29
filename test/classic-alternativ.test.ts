@@ -1,8 +1,9 @@
 // @ts-nocheck
 // The mode "Classic Alternativ" (public/squad.js, docs/features/classic-alternativ.md): no standing order, every unit is bought once and stays.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { goalOf } from "../public/houses.js";
-import { clampSpawnY, createRt, deployCheck, deployCost, fieldCount, RT, rtApply, rtEntry, rtPreview, rtStep, rtValid } from "../public/rt.js";
+import { clampSpawnY, createRt, deployCheck, deployCost, fieldCount, RT, rtApply, rtEntry, rtPreview, rtStep, rtValid, tacPrice } from "../public/rt.js";
 import { SQUAD, squadLine, squadSpots } from "../public/squad.js";
 import { unitChips, unitPrice } from "../public/rt-cards.js";
 import { waveList } from "../public/wave-bar.js";
@@ -37,8 +38,15 @@ describe("Classic Alternativ: buying", () => {
   it("costs a fifth, money and microchips, also after a research", () => {
     const b = make();
     expect(["kol", "dro", "dar"].map((k) => unitPrice(k, "aegis", b.research[0]))).toEqual([120_000, 150_000, 250_000]); expect(unitPrice("kol", "aegis", {})).toBe(530_000); // own prices (Bene 27.12.2026)
-    for (const k of ["ak", "mas", "jav"]) { expect(unitPrice(k, "aegis", b.research[0])).toBe(Math.round(unitPrice(k, "aegis", {}) / 5)); expect(unitChips(k, "aegis", b.research[0])).toBe(Math.ceil(unitChips(k, "aegis", {}) / 5)); }
+    for (const k of ["gl", "mas", "med"]) expect(unitPrice(k, "aegis", b.research[0])).toBe(Math.round(unitPrice(k, "aegis", {}) / 5));
+    for (const k of ["ak", "mas", "jav"]) { expect(unitChips(k, "aegis", b.research[0])).toBe(Math.ceil(unitChips(k, "aegis", {}) / 5)); }
     b.works[0].fact = 1; b.money[0] = 1e7; run(b, 2); expect(b.research[0]).toMatchObject({ spot: SQUAD.price, fd: 1 });
+  });
+  it("shows the price of a strike the match really takes, in the choice before it and in the simulator (Bene 29.12.2026: Gunship stood at 1.5 million)", () => {
+    const b = make(); expect(["strike", "emp", "gunship"].map((k) => tacPrice(b, 0, k))).toEqual([100_000, 50_000, 500_000]);
+    const src = (f: string) => readFileSync(`public/${f}`, "utf8");
+    for (const f of ["tac-pick.js", "duel-view.js"]) { expect(src(f)).toMatch(/priceIn\(/); expect(src(f)).not.toMatch(/cardPrice/); }
+    expect(src("game.js")).toMatch(/tacUpdate\(\{alt:ROOMALT,/);
   });
   it("puts a single unit exactly on the middle of the line in the next step, paid once, in no wave", () => {
     const b = make(); rtApply(b, 0, { type: "spawn", y: 1500 }); const m = b.money[0], p = unitPrice("ak", "aegis", b.research[0]);
@@ -58,16 +66,24 @@ describe("Classic Alternativ: buying", () => {
     const b = make(); b.chips[0] = 1e6;
     expect(deployCheck(b, 0, { tgr: 1 })).toBe("faction"); expect(deployCheck(b, 0, { ak: 51 })).toBe("squadfull"); expect(deployCheck(b, 0, {})).toBe("bad");
     b.money[0] = 10; expect(deployCheck(b, 0, { ak: 1 })).toBe("money");
-    b.money[0] = 1e8; for (const n of [30, 30, 20]) expect(rtApply(b, 0, { type: "deploy", units: { ak: n } })).toBeNull();
-    expect(SQUAD.cap).toBe(80); expect(fieldCount(b, 0)).toBe(80); expect(rtApply(b, 0, { type: "deploy", units: { ak: 1 } })).toBe("fieldfull"); // counts what is on its way
-    run(b, 1); expect(fieldCount(b, 0)).toBe(80); mine(b)[0].dead = true; expect(deployCheck(b, 0, { ak: 1 })).toBeNull();
+    b.money[0] = 1e8; for (const n of [50, 50]) expect(rtApply(b, 0, { type: "deploy", units: { ak: n } })).toBeNull();
+    expect(SQUAD.cap).toBe(100); expect(fieldCount(b, 0)).toBe(100); expect(rtApply(b, 0, { type: "deploy", units: { ak: 1 } })).toBe("fieldfull"); // counts what is on its way
+    run(b, 1); expect(fieldCount(b, 0)).toBe(100); mine(b)[0].dead = true; expect(deployCheck(b, 0, { ak: 1 })).toBeNull();
+  });
+  it("counts the points of the tiers on the field, in the queue the tiers of the new Classic (Bene 29.12.2026)", () => {
+    const put = (fac: string, units: any) => { const b = createRt(5, { factions: [fac, "aegis"], probe: true, alt: true }); b.money[0] = 1e9; b.chips[0] = b.scrap[0] = 1e6; b.research[0] = { ...b.research[0], tr: 4 }; expect(rtApply(b, 0, { type: "deploy", units })).toBeNull(); const before = fieldCount(b, 0); run(b, 1); return [before, fieldCount(b, 0), b]; };
+    expect(put("aegis", { ak: 2, hmr: 2, kol: 1, mas: 1 }).slice(0, 2)).toEqual([20, 20]); // 2 + 6 + 5 + 7
+    expect(put("krasny", { snk: 4, flame: 2, rek: 3 }).slice(0, 2)).toEqual([16, 16]); // 4 + 6 + 6: every recruit counts, two a card
+    const b = put("aegis", { mas: 7 })[2]; expect(rtApply(b, 0, { type: "deploy", units: { mas: 7 } })).toBeNull(); // 98
+    expect(deployCheck(b, 0, { hmr: 1 })).toBe("fieldfull"); expect(deployCheck(b, 0, { ak: 2 })).toBeNull(); expect(deployCheck(b, 0, { ak: 3 })).toBe("fieldfull");
+    expect(deployCheck(put("krasny", { snk: 1 })[2], 0, { snk: 50 })).toBeNull(); // 50 points in one queue
   });
   it("previews an order without touching the match", () => {
     const b = make(), m = b.money[0], p = rtPreview(b, 0, [{ type: "deploy", units: { ak: 2 } }]);
     expect(p.money[0]).toBeLessThan(m); expect(fieldCount(p, 0)).toBe(2); expect(b.money[0]).toBe(m); expect(b.calls).toEqual([]); expect(b.st.bought[0].ak).toBeUndefined();
   });
   it("only lets well-formed orders through", () => {
-    for (const a of [{ units: {} }, { units: { ak: 0 } }, { units: { ak: 1.5 } }, { units: { nope: 1 } }, { units: { __proto__x: 1 } }, { units: [1] }, { units: null }, { units: { ak: 81 } }, { units: { ak: 1 }, y1: 5 }, { units: { ak: 1 }, y1: -1, y2: 5 }]) expect(rtValid({ type: "deploy", ...a })).toBe(false);
+    for (const a of [{ units: {} }, { units: { ak: 0 } }, { units: { ak: 1.5 } }, { units: { nope: 1 } }, { units: { __proto__x: 1 } }, { units: [1] }, { units: null }, { units: { ak: 101 } }, { units: { ak: 1 }, y1: 5 }, { units: { ak: 1 }, y1: -1, y2: 5 }]) expect(rtValid({ type: "deploy", ...a })).toBe(false);
     expect(rtEntry(9, 0, { type: "deploy", units: { ak: 2 }, y1: 10.4, y2: 900, x: 1 })).toEqual({ tick: 9, team: 0, a: { type: "deploy", units: { ak: 2 }, y1: 10, y2: 900 } });
   });
 });

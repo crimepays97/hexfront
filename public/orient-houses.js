@@ -1,6 +1,7 @@
 // orient-houses.js - shops, offices and public buildings of an eastern town for the map editor (Bene 25.12.2026), drawn like public-houses.js: (kit, { w, d, fl, r }),
 // kit units, front towards +y. Mud colours first, a few modern ones that go with them. No words and no real signs.
 // The flag of the holder stands on the roof behind the middle (map-assets.js `top`), so that spot stays empty.
+import { noteDoor } from './house-door.js';
 import { topOf, ROUND, FRONT, LEFT, RIGHT, CLAY, LIGHT, STONE, TILE, CLOTHS, face, win, windows, wing, roofLife, dome, arcade, awning, shop, bay, balcony, portal, diamond, steps, column, clock, arch, board, M, mt, shade, pick, fq, fb, dish, antenna, acUnit, solar, tank } from './arch-kit.js';
 import * as PL from './world-plants.js';
 import * as PR from './world-props.js';
@@ -15,7 +16,7 @@ function body(k, w, d, fl, r, wall, t = 0, o = {}) {
   return { d: hd, y, f: face(0, y, w, hd, FRONT) };
 }
 const upper = (k, f, fl, r, o = {}) => windows(k, f, 1, fl, r, { arch: true, gap: 0, pitch: 40, ...o });
-const door = (k, f, u, w = 24, h = 38, col = WOOD) => { mt(M.sandstone); arch(k, f, u, 2, w + 8, h + 6, 0.5, '#e2d3b0'); mt(M.woodOld); arch(k, f, u, 2, w, h, 1, col); };
+const door = (k, f, u, w = 24, h = 38, col = WOOD) => { noteDoor(k, f, u, w / 2, 2, h * 0.72, 1.2, col); mt(M.sandstone); arch(k, f, u, 2, w + 8, h + 6, 0.5, '#e2d3b0'); mt(M.woodOld); arch(k, f, u, 2, w, h, 1, col); };
 const glazing = (k, f, u, w, h = 40) => { mt(M.glass); fq(k, f, u - w / 2, 3, u + w / 2, h, 0.9, null, PANE); mt(M.steel); for (let i = 0, n = Math.max(2, Math.round(w / 22)); i <= n; i++) fb(k, f, u - w / 2 + (w * i) / n, 2, 1.4, h, 1.6, '#5a5f62'); fb(k, f, u, h, w + 4, 2.2, 2, '#5a5f62'); };
 /** A water pipe: glass foot, brass shaft, a bowl of coals, a hose. */
 function hookah(k, x, y, r) {

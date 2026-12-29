@@ -5,8 +5,8 @@ import { UNITS, WEAPONS } from "./sim.js";
 import { SPOT, UNIT_CARDS } from "./rt-cards.js";
 
 export const SQUAD = {
-  cap: 80, // living units a side may have on the field (Bene 25.12.2026)
-  queue: 50, // units in one spawn queue (Bene 26.12.2026)
+  cap: 100, // deployment points a player's living units may take on the field: 1, 3, 5 or 7 each by tier (Bene 29.12.2026; before: 80 units)
+  queue: 50, // deployment points in one spawn queue (Bene 26.12.2026)
   price: SPOT, // part of the price in Classic: money, microchips and scrap (Bene 26.12.2026: twice the tenth of 25.12.)
   gap: 84, row: 80, // distance of two units in a row and of two rows, as in a wave of Classic
   min: 504, // a shorter line is made this long: seven units side by side, as in a wave of Classic

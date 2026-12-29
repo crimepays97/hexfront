@@ -1,7 +1,7 @@
 // money-info.js - what the info window shows while the mouse is over the panel of money and resources in the new "Classic" (Bene 27.12.2026):
 // where the income of this moment comes from, money earned and spent so far, oil made and burned. The parts add up to the figure in the panel (test/money-info.test.ts).
 import { postOil } from './outpost.js';
-import { RT, baseIncome, bossIncome, extortPer, gnssPrice, oilDemand, oilRate, oilRatesOf, own, sideOf, startOf, workerPay } from './rt.js';
+import { RT, baseIncome, bossIncome, extortPer, fieldCount, gnssPrice, oilDemand, oilRate, oilRatesOf, own, sideOf, startOf, workerPay } from './rt.js';
 import { bossIn, extortRate } from './houses.js';
 import { facMods } from './factions.js';
 import { cardName } from './rt-cards.js';
@@ -63,8 +63,8 @@ export function oilInfo(b, p, lang) {
 }
 
 const F = {
-  de: { title: 'Lage auf dem Feld', units: 'Einheiten auf dem Feld', rest: 'Weitere', houses: 'Häuser', me: 'Von dir gehalten', foe: 'Vom Gegner gehalten', free: 'Frei', all: 'Bisher im Match', made: 'Einheiten gespawnt' },
-  en: { title: 'Situation on the field', units: 'Units on the field', rest: 'Others', houses: 'Houses', me: 'Held by you', foe: 'Held by the enemy', free: 'Free', all: 'This match so far', made: 'Units spawned' },
+  de: { title: 'Lage auf dem Feld', points: 'Punkte auf dem Feld', units: 'Einheiten', rest: 'Weitere', houses: 'Häuser', me: 'Von dir gehalten', foe: 'Vom Gegner gehalten', free: 'Frei', all: 'Bisher im Match', made: 'Einheiten gespawnt' },
+  en: { title: 'Situation on the field', points: 'Points on the field', units: 'Units', rest: 'Others', houses: 'Houses', me: 'Held by you', foe: 'Held by the enemy', free: 'Free', all: 'This match so far', made: 'Units spawned' },
 };
 /** The same window while the mouse is over the minimap: own units on the field by type, houses of both sides (the numbers of the score box), units spawned so far. Nothing about the enemy's units: those are only known when seen. */
 export function fieldInfo(b, p, lang) {
@@ -72,6 +72,6 @@ export function fieldInfo(b, p, lang) {
   for (const u of b.units) if (u.born !== undefined && own(u) === p && !u.dead && !u.home) { const k = u.card ?? (u.t === 'sol' ? u.w : u.t); by.set(k, (by.get(k) ?? 0) + 1); }
   const list = [...by].sort((x, y) => y[1] - x[1]), top = list.slice(0, 6), more = list.slice(6).reduce((a, x) => a + x[1], 0), s = sideOf(p), h = b.hz?.n ?? [0, 0], made = Object.values(b.st.spawned[p] ?? {}).reduce((a, n) => a + n, 0);
   const row = (k, v, c = '') => `<div class="ct-row${c}"><span>${k}</span><b>${v}</b></div>`, head = (k, v) => `<div class="mi-h"><span>${k}</span><b>${v}</b></div>`;
-  return { card: 'field', title: t.title, lang, sheet: head(t.units, `${list.reduce((a, x) => a + x[1], 0)} / ${SQUAD.cap}`) + top.map(([k, n]) => row(cardName(k, l), `${n}×`)).join('') + (more ? row(t.rest, `${more}×`) : '') +
+  return { card: 'field', title: t.title, lang, sheet: head(t.points, `${fieldCount(b, p)} / ${SQUAD.cap}`) + row(t.units, num(list.reduce((a, x) => a + x[1], 0))) + top.map(([k, n]) => row(cardName(k, l), `${n}×`)).join('') + (more ? row(t.rest, `${more}×`) : '') +
     head(t.houses, num(b.hz?.ids.length ?? 0)) + row(t.me, num(h[s])) + row(t.foe, num(h[1 - s])) + row(t.free, num((b.hz?.ids.length ?? 0) - h[0] - h[1])) + head(t.all, '') + row(t.made, num(made)) };
 }

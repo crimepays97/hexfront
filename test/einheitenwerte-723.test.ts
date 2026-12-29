@@ -19,8 +19,21 @@ describe("numbers of the new Classic (Bene 28.12.2026)", () => {
     expect(hp(true) / hp(false)).toBeCloseTo(1.25)
     expect(cardStats("flame", ALT_RES)!.hp).toBe(250); expect(cardStats("flame", {})!.hp).toBe(200)
   })
+  it("Tigr, elite soldier and Vostok-7 have their own health there, in the field and in the window (Bene 29.12.2026)", () => {
+    const hp = (alt: boolean) => { const b = world(alt), car = (t: string) => simUnit(b, { id: 9998, t, team: 0, x: 500, y: 2500 }, 0).mh; return [car("tgr"), man(b, "eli").mh, car("vos")] }
+    expect(hp(true)).toEqual([600, 220, 800]); expect(hp(false)).toEqual([400, 180, 900])
+    expect(["tgr", "eli", "vos"].map((k) => cardStats(k, ALT_RES, "krasny")!.hp)).toEqual([600, 220, 800])
+  })
+  it("Narco pickup 700 health, Scorcher half as much damage again, only there (Bene 29.12.2026)", () => {
+    const of = (alt: boolean) => { const b = world(alt); return [simUnit(b, { id: 9997, t: "nar", team: 0, x: 500, y: 2500 }, 0).mh, statsFor(b, man(b, "flame")).d] }
+    expect(of(true)).toEqual([700, 7.5]); expect(of(false)).toEqual([750, 5])
+    expect([cardStats("nar", ALT_RES, "cartel")!.hp, cardStats("flame", ALT_RES, "krasny")!.dmg]).toEqual([700, 7.5])
+  })
   it("prices", () => {
-    expect(["snk", "flame", "tgr", "rek"].map((k) => unitPrice(k, "krasny", ALT_RES))).toEqual([35_000, 40_000, 80_000, 15_000])
+    expect(["snk", "flame", "tgr", "rek"].map((k) => unitPrice(k, "krasny", ALT_RES))).toEqual([30_000, 40_000, 80_000, 10_000])
+    expect([unitPrice("snp", "aegis", ALT_RES), unitPrice("mol", "freedom", ALT_RES), unitPrice("gue", "freedom", ALT_RES)]).toEqual([30_000, 15_000, 10_000])
+    expect(["ak", "jav"].map((k) => unitPrice(k, "aegis", ALT_RES)).concat(unitPrice("eli", "krasny", ALT_RES))).toEqual([10_000, 40_000, 40_000])
+    expect(["ak", "rek", "eli", "jav"].map((k) => unitPrice(k, "krasny", {}))).toEqual([60_000, 100_000, 250_000, 250_000]) // the other modes keep theirs
   })
   it("Ochotnik in Tier I, Scorcher in Tier II, only there", () => {
     expect([tierShut("snk", ALT_RES), tierShut("flame", ALT_RES), tierShut("flame", { ...ALT_RES, tr: 2 }), tierShut("snk", {})]).toEqual([false, true, false, false])

@@ -1,6 +1,5 @@
 // Befunde aus der Durchsicht von V717 (28.12.2026). Von Hand, ändern sich nicht mit dem Code: Erledigtes hier löschen.
 export const AUDIT = [
-  {"id":"audit-v717-1","cls":"Fehler","text":"Die Taktikwahl zeigt im neuen Classic die alten Preise (Luftschlag 150.000 statt 100.000, EMP 100.000 statt 50.000, Gunship 1,5 Mio. statt 500.000).","checked":"Am 28.12. im Code von V717 gelesen und nachgeprüft, nicht im Spiel angesehen (tac-pick.js:37, rt-cards.js:83)."},
   {"id":"audit-v717-2","cls":"Fehler","text":"Nur Panzer gewählt und „Defensivposition besetzen“: Meldung „Keine freie Stellung“, obwohl eine frei ist und die Einheitenart das Problem ist.","checked":"Am 28.12. im Code von V717 gelesen und nachgeprüft, nicht im Spiel angesehen (rt.js:831, wall.js:66)."},
   {"id":"audit-v717-3","cls":"Fehler","text":"„Stacheldraht zu nah“ und „Schlag nicht gewählt“ haben keinen Text, es kommt nur „Das geht nicht.“","checked":"Am 28.12. im Code von V717 gelesen und nachgeprüft, nicht im Spiel angesehen (rt.js:383, rt.js:584)."},
   {"id":"audit-v717-4","cls":"Widerspruch","text":"Bei zu wenig Geld fehlt der fehlende Betrag bei Tier-Aufstieg, Einheitenstufe, Hausausbau und Befestigungsausbau.","checked":"Am 28.12. im Code von V717 gelesen, nicht im Spiel angesehen (game.js:280)."},

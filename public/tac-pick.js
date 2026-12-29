@@ -1,7 +1,7 @@
 // tac-pick.js - Taktik-Wahl nach der Fraktionswahl (Server-Phase "tac"): vier Schläge, zwei davon gelten im ganzen Spiel, 15 s Zeit.
 // Wer bis dahin nicht bestätigt hat, bekommt vom Server zwei zufällige; dann beginnt das Spiel.
 import { TACTICS, RT } from './rt.js';
-import { cardName, cardPrice, CARD_ICON, tacOpen } from './rt-cards.js';
+import { cardName, priceIn, CARD_ICON, tacOpen } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
 
 export const TAC_SECONDS = 15;
@@ -22,7 +22,7 @@ let el = null, timer = 0, last = null, sel = [], list = TACTICS; // list: the st
 
 function close() { if (el) el.remove(); el = null; clearInterval(timer); timer = 0; last = null; sel = []; }
 
-/** o: { show, lang, endAt (local ms), chosen: [key,key] | null, onPick([key,key]) } */
+/** o: { show, lang, alt (the new Classic: its own prices), endAt (local ms), chosen: [key,key] | null, onPick([key,key]) } */
 export function tacUpdate(o) {
   if (!o.show) { close(); return; }
   last = o;
@@ -34,7 +34,7 @@ export function tacUpdate(o) {
     el.id = 'tacpick';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', x.head);
-    const cards = list.map((k, i) => `<button type="button" class="tp-c" role="checkbox" data-tac="${k}" aria-checked="false"><span class="tp-i">${icon(CARD_ICON[k], { size: 72 })}</span><span class="tp-n">${esc(cardName(k, lang))}</span><span class="tp-d">${esc(DESC[lang][k])}</span><span class="tp-m"><span>${x.price} <b>${fmt(cardPrice(k), lang)} $</b></span>${COOL[k] ? `<span>${x.cool} <b>${Math.round(COOL[k] / 60)} ${x.s}</b></span>` : `<span>${x.once} <b>1</b></span>`}</span><kbd>${i + 1}</kbd></button>`).join('');
+    const cards = list.map((k, i) => `<button type="button" class="tp-c" role="checkbox" data-tac="${k}" aria-checked="false"><span class="tp-i">${icon(CARD_ICON[k], { size: 72 })}</span><span class="tp-n">${esc(cardName(k, lang))}</span><span class="tp-d">${esc(DESC[lang][k])}</span><span class="tp-m"><span>${x.price} <b>${fmt(priceIn(k, o.alt), lang)} $</b></span>${COOL[k] ? `<span>${x.cool} <b>${Math.round(COOL[k] / 60)} ${x.s}</b></span>` : `<span>${x.once} <b>1</b></span>`}</span><kbd>${i + 1}</kbd></button>`).join('');
     el.innerHTML = `<div class="tp-top"><div class="tp-h"><b>${x.head}</b><span>${x.sub}</span></div><div class="tp-bar"><i></i></div><div class="tp-s">${TAC_SECONDS}</div></div><div class="tp-row" style="--n:${list.length}" role="group" aria-label="${x.head}">${cards}</div><button type="button" class="tp-ok" disabled></button><div class="tp-w"></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {

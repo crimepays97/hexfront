@@ -3,6 +3,7 @@
 // desert house; only DRAWN each storey is MAP.lift times as tall and holds two floors. The places of the roof emplacements, the garrison and
 // the flag stay free as there. Picture only, everything random from c.seed. Built lean: windows are flat quads, so a block costs fewer
 // triangles than a desert house, and the far view (farKit) drops the small parts by itself.
+import { noteDoor } from './house-door.js';
 import { shade, mixc, vary, rng, pick, mt } from './world-kit.js';
 import { M } from './world-mats.js';
 import { Q } from './sim.js';
@@ -102,6 +103,7 @@ export function buildModern(k, c, city = [], far = false) { // far: the far view
   if (q() < 0.5) { const f = df, u = (du > 0 ? -1 : 1) * (f.len / 2 - 9); if (!hidden(f, u, 8, 0)) { mt(M.woodPlank); fq(k, f, u - 7, 4, u - 4, hL - 2, 0.9, st.accent); fq(k, f, u + 4, 4, u + 7, hL - 2, 0.9, st.accent); } }
 
   // ---- the entrance and the shop board
+  noteDoor(k, df, du, 9.5, 2, 34, 1.1, '#4a6272');
   mt(M.none); fq(k, df, du - 11, 2, du + 11, 37, 0.7, '#1c2228');
   mt(M.glass); fq(k, df, du - 9.5, 2, du - 0.6, 34, 1.0, null, ['#2a3844', '#2a3844', '#56768a', '#4a687a']); fq(k, df, du + 0.6, 2, du + 9.5, 34, 1.0, null, ['#2a3844', '#2a3844', '#4a687a', '#56768a']);
   mt(M.concreteFloor); fb(k, df, du, 38, 30, 2.6, 10, '#d8d8d2');

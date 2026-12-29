@@ -113,6 +113,11 @@ Plan und Stand: `docs/packages/taktik-modi.md` (Paketname bleibt, sichtbar heiss
 
 - **Balance V606 (Bene 22.12.2026; gilt vor allen älteren Zahlen in dieser Datei):** Druckwelle der Atombombe = `NUKE.wave.dmg` 1100 flach je Einheit und Bombe (die alte Regel „unter 1000 HP tot“ gibt es nicht mehr). Luftschlag 150.000, EMP 100.000. HUM-R 20 Schaden, Reichweite 800, 350.000 (folgt dem Tigr nur noch in den übrigen Werten). K2-Volga 12 s. Terra-Firma-Fahrzeuge doppelter Ölverbrauch. Panzerabwehr 1100, Sturmsoldat 750 (Guerillero bleibt 700), Scharfschütze `snp` 200.000, Sanitäts-LKW 280.000 und 700, Kampfpanzer 1250 HP, Mastodon 1300, Macheten-Biker 350 HP und 100.000, Sicario 200.000, 20 Schaden, 180 HP.
 
+## Klopfen der Schutzgelderpresser, Mauszeiger (Bene 29.12.2026, V731)
+
+- `racket-fx.js` (Weg `racket-way.js`, Türen `house-door.js`): einmal pro Minute klopft ein kassierender Erpresser an, Spalt, Geldscheine; Gegner in Reichweite oder Treffer brechen sofort ab. Nur Darstellung: `shiftOf(u)` ist der Versatz im Bild. **Ein neuer Haustyp ruft `noteDoor` für seine Tür auf**, sonst bleibt der Mann dort stehen.
+- `cursor.js`: Mauszeiger „Stahlpfeil“. CSS schreibt weiter `cursor:pointer`, die Zeichnung kommt von selbst; Code setzt `style.cursor = cur('pointer')`. Ein neues Zeiger-Wort braucht eine Zeile in `CURSORS` (Test `test/cursor.test.ts`).
+
 ## Version im Hauptmenü (seit 18.12.2026, Bene)
 
 - Unten links im Hauptmenü steht immer die laufende `VERSION` (`.mb-ver` in `start.js`, der Wert kommt als `version` aus `/api/me`, `src/auth.ts`). Es ist immer dieselbe Zahl wie `VERSION` in `src/game-room.ts`; wird sie hochgezählt, ändert sich die Anzeige von selbst.
