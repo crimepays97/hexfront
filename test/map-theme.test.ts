@@ -24,10 +24,8 @@ describe('map themes', () => {
     for (let seed = 1; seed <= 500; seed++) expect(themeOf(seed)).toBe('desert');
   });
 
-  it('draws the desert as it was and the green town taller', () => {
-    setMap('desert');
-    expect([wallTop({ fl: 3 }), roofLift(100)]).toEqual([2 + 3 * 58, 100]);
-    setMap('terra');
+  it.each(['desert', 'terra'])('draws the houses of %s taller than the rules count them', (id) => { // the desert since V726 (Bene, 29.12.2026: the sizes of 2050 for the old style as well)
+    setMap(id);
     expect(wallTop({ fl: 3 })).toBeGreaterThan(2 + 3 * 58);
     expect(roofLift(100)).toBeGreaterThan(100);
     expect(roofLift(0)).toBe(0); // on the ground nothing changes

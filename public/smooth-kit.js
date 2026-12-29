@@ -4,13 +4,29 @@
 //   tube   a rod between two points      slab  a thin tilted plate      dome  a geodesic glass dome: rods into the kit, panes into its glass kit
 // Everything goes through k.tn (three corners with normals), so moved() can place a whole drawing anywhere.
 import * as THREE from 'three';
-import { makeWorldKit, rgb, shade, mixc } from './world-kit.js';
+import { makeWorldKit, rgb, shade, mixc, leafy } from './world-kit.js'; import { tuft } from './leafage.js';
 
 /** The kit that takes the see-through panes of a drawing; map-models.js draws it as a second mesh in the glass material. */
 export const glassOf = (k) => (k.glass ??= makeWorldKit(k.S));
 let pane = null;
 /** The glass of the greenhouses: drawn as a second mesh over the drawing. */
 export const paneMat = () => (pane ??= new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, specular: 0xffffff, shininess: 90 }));
+/** The panes of all houses of a town as ONE drawing (one see-through mesh per house was the dearest thing of the picture, V725). items: { hb } with hb.userData.panes; they leave their houses until dispose().
+ *  show(i, on): the panes of house i. */
+export function joinPanes(items, root) {
+  const list = []; let n = 0;
+  items.forEach(({ hb }, i) => { for (const p of hb.userData.panes ?? []) { const a = p.geometry.attributes; if (!a.position.count) continue; list.push({ i, p, home: p.parent, at: n, a, hb }); n += a.position.count; } });
+  if (!n) return null;
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), of = new Map();
+  for (const { i, p, home, at, a, hb } of list) { N.set(a.normal.array, at * 3); C.set(a.color.array, at * 3); for (let v = 0; v < a.position.count; v++) { P[(at + v) * 3] = a.position.getX(v) + hb.position.x; P[(at + v) * 3 + 1] = a.position.getY(v) + hb.position.y; P[(at + v) * 3 + 2] = a.position.getZ(v) + hb.position.z; } (of.get(i) ?? of.set(i, []).get(i)).push([at * 3, a.position.count * 3]); home.remove(p); }
+  const g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(P, 3), all = P.slice(), off = new Set();
+  g.setAttribute('position', pos); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, paneMat()); m.renderOrder = 1; root.add(m);
+  return {
+    show(i, on) { if (on !== off.has(i) || !of.has(i)) return; if (on) off.delete(i); else off.add(i); for (const [at, len] of of.get(i)) { if (on) P.set(all.subarray(at, at + len), at); else P.fill(0, at, at + len); } pos.needsUpdate = true; },
+    dispose() { root.remove(m); g.dispose(); for (const { p, home } of list) home.add(p); },
+  };
+}
 /** The same kit, moved to (x, y) and turned by a. */
 export function moved(k, x, y, a = 0) {
   const c = Math.cos(a), s = Math.sin(a), p = (v) => [x + v[0] * c - v[1] * s, y + v[0] * s + v[1] * c, v[2], v[3] || 0], n = (v) => [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]];
@@ -64,6 +80,7 @@ const mid = (a, b) => { const m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]], l = M
 const F1 = F0.flatMap(([a, b, c]) => { const d = mid(a, b), e = mid(b, c), f = mid(c, a); return [[a, d, f], [d, b, e], [f, e, c], [d, e, f]]; });
 /** A smooth ball: half axes rx, ry, rz. fine: 80 faces instead of 20. dark: how much darker the underside is. w: how far the wind moves it. */
 export function ball(k, x, y, z, rx, ry, rz, c, o = {}) {
+  if (!o.plain && leafy()) return tuft(k, x, y, z, rx * 1.1, ry * 1.1, rz * 1.1, shade(c, 1), o); // leaves: leafage.js
   const lo = shade(c, 1 - (o.dark ?? 0.45)), hi = shade(c, 1.12), n = (v) => { const a = v[0] / rx, b = v[1] / ry, d = v[2] / rz, l = Math.hypot(a, b, d); return [a / l, b / l, d / l]; };
   const t = x * 1.7 + y * 2.3 + z * 0.9, c1 = Math.cos(t), s1 = Math.sin(t), c2 = Math.cos(t * 1.9), s2 = Math.sin(t * 1.9), turn = ([p, q, u]) => { const a = p * c1 - q * s1, b = p * s1 + q * c1; return [a, b * c2 - u * s2, b * s2 + u * c2]; }; // every ball lies differently: no row of equal crystals
   for (const f of o.fine ? F1 : F0) { const [a, b, d] = f.map(turn), P = (v) => [x + v[0] * rx, y + v[1] * ry, z + v[2] * rz, o.w || 0], C = (v) => mixc(lo, hi, Math.min(1, Math.max(0, v[2] * 0.55 + 0.55))); k.tn(P(a), P(b), P(d), n(a), n(b), n(d), C(a), C(b), C(d)); }

@@ -8,24 +8,25 @@ const src = (f: string) => readFileSync(`public/${f}`, 'utf8').replace(/\r/g, ''
 afterEach(() => { setScenery('standard'); setMap('desert'); });
 
 describe('scenery style 2050', () => {
-  it('is a choice: Standard stays exactly as it was, and the way back works in the middle of a match', () => {
-    expect([SCENERY.id, MAP.id, wallTop({ fl: 2 }), roofLift(100), unitGrow('sol'), unitGrow('hal')]).toEqual(['standard', 'desert', 118, 100, 1, 1]);
+  it('is a choice, and the way back works in the middle of a match', () => {
+    expect([SCENERY.id, MAP.id]).toEqual(['standard', 'desert']);
     setScenery('2050');
     expect(is2050()).toBe(true);
     setMap('desert'); // game.js says so with every picture
     expect(is2050()).toBe(true);
     setScenery('standard');
-    expect([MAP.id, MAP.lift, unitGrow('kol')]).toEqual(['desert', 1, 1]);
+    expect(MAP.id).toBe('desert');
     setScenery('nonsense');
     expect(SCENERY.id).toBe('standard');
   });
 
-  it('gives a man a believable size next to a house, and leaves what lies on the grid alone', () => {
-    setScenery('2050');
+  it.each(['standard', '2050'])('%s gives a man a believable size next to a house, and leaves what lies on the grid alone', (style) => {
+    setScenery(style);
     const man = 53 * unitGrow('sol'), storey = (wallTop({ fl: 2 }) - wallTop({ fl: 1 })); // 53 kit units: the drawn height of a soldier
     expect(storey / man).toBeGreaterThan(1.55); // 1.83 m in a storey of about 3 m
     expect(storey / man).toBeLessThan(1.9);
     for (const t of ['bag', 'wire', 'hes', 'bun', 'wrb', 'tun']) expect(unitGrow(t)).toBe(1);
+    expect(wallTop({ fl: 3 }) * 1.15).toBeCloseTo(roofLift(1.15 * (2 + 3 * 58 + 1.5)) - 1.5 * 1.15); // what stands on a roof stands on the drawn roof
   });
 
   it('draws every piece of scenery of the maps anew', async () => { // props-2050.js needs three.js and cannot be loaded here: its rows are read

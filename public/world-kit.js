@@ -5,6 +5,8 @@
 //   a point may carry a fourth number: how far the wind moves it (world-plants.js), kit.phase is the phase of the plant being drawn
 // Flat shading on purpose: the same faceted look as the soldiers (docs/packages/welt-stilsprache.md).
 import * as THREE from 'three';
+import { M } from './world-mats.js';
+import { tuft } from './leafage.js';
 
 const _c = new THREE.Color(), cache = new Map();
 /** '#hex' or [r,g,b] (linear) -> [r,g,b] (linear). */
@@ -19,6 +21,8 @@ export const pick = (r, a) => a[Math.floor(r() * a.length)];
 // (hq-tex.js lays a real surface over the vertex colour); everywhere else it is not used. mt(id) sets the material of everything drawn from
 // now on and returns the one before, so a helper can put it back: const was = mt(M.wood); ...; mt(was).
 let CUR = 0;
+/** Are leaves being drawn? Then round things are tufts of leaves (leafage.js). */
+export const leafy = () => CUR === M.leaf || CUR === M.leaf2;
 export const mt = (id) => { const was = CUR; CUR = id | 0; return was; };
 // The variant of the thing being drawn (0..3, the two top bits of aMat): a whole house wears one, so that neighbours differ in wall, roof,
 // wood and cloth (hq-tex.js picks another picture, size and tint by it). city3d.js sets it per house; everything else is variant 0.
@@ -42,8 +46,11 @@ export function makeWorldKit(S) {
   let windy = false;
   const k = {
     phase: 0, count: 0, S,
+    /** Where a point is drawn, or null (as given): the houses are drawn taller than they are built (stretch, onRoof below). */
+    rise: null,
     /** One triangle. ref: a point on the inner side (the face is turned away from it); without ref the corners are taken as given. cols: a colour per corner. */
     tri(a, b, c, col, ref, cols) {
+      if (k.rise) { a = k.rise(a); b = k.rise(b); c = k.rise(c); ref = ref && k.rise(ref); }
       let ax = a[0] * S, ay = a[2] * S, az = a[1] * S, bx = b[0] * S, by = b[2] * S, bz = b[1] * S, cx = c[0] * S, cy = c[2] * S, cz = c[1] * S;
       let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -60,7 +67,7 @@ export function makeWorldKit(S) {
     tn(a, b, c, na, nb, nc, ca, cb, cc) {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; // kit axes; x, z, y in the world: the hand changes, so the turn is the other way round
       if ((uy * vz - uz * vy) * (na[0] + nb[0] + nc[0]) + (uz * vx - ux * vz) * (na[1] + nb[1] + nc[1]) + (ux * vy - uy * vx) * (na[2] + nb[2] + nc[2]) > 0) { let t = b; b = c; c = t; t = nb; nb = nc; nc = t; t = cb; cb = cc; cc = t; }
-      for (const [p, n, q] of [[a, na, ca], [b, nb, cb], [c, nc, cc]]) { P.push(p[0] * S, p[2] * S, p[1] * S); N.push(n[0], n[2], n[1]); C.push(q[0], q[1], q[2]); W.push(p[3] || 0, k.phase); if (p[3]) windy = true; MT.push(CUR | VAR); LY.push(LAY); }
+      for (const [p, n, q] of [[a, na, ca], [b, nb, cb], [c, nc, cc]]) { P.push(p[0] * S, p[2] * S, p[1] * S); N.push(n[0], n[2], n[1]); C.push(q[0], q[1], q[2]); const e = p[3] >= 8 ? Math.floor(p[3] / 8) : 0; W.push((p[3] || 0) - e * 8, k.phase + e * 100); /* e: the corner of a spray, leafage.js */ if (p[3]) windy = true; MT.push(CUR | VAR); LY.push(LAY); }
       k.count++;
     },
     quad(a, b, c, d, col, ref, cols) { k.tri(a, b, c, col, ref, cols && [cols[0], cols[1], cols[2]]); k.tri(a, c, d, col, ref, cols && [cols[0], cols[2], cols[3]]); },
@@ -93,6 +100,7 @@ export function makeWorldKit(S) {
     /** A lumpy ball (stone, bush, sack, jar): half-axes rx, ry, rz round (x,y,z). r() pushes the corners in and out by jit; low: an octahedron (8 faces) instead of 20. f: shade spread of the faces. */
     blob(x, y, z, rx, ry, rz, c, r, jit = 0.3, low = false, f = 0.14, w = 0) {
       const V = low ? OCT_V : ICO_V, F = low ? OCT_F : ICO_F, ref = [x, y, z];
+      if (r && jit >= 0.3 && leafy()) { let f0 = 0; for (let i = 0; i < V.length; i++) r(); for (let i = 0; i < F.length; i++) f0 += r(); tuft(k, x, y, z, rx * 1.08, ry * 1.08, rz * 1.08, shade(c, 1.05 + (f0 / F.length - 0.5) * f), { w }); return; } // it takes the same dice as the lump did
       const pts = V.map((v) => { const s = 1 + (r ? (r() - 0.5) * jit : 0); return [x + v[0] * rx * s, y + v[2] * ry * s, z + v[1] * rz * s, w]; });
       c = rgb(c);
       for (const t of F) k.tri(pts[t[0]], pts[t[1]], pts[t[2]], r ? shade(c, 1 + (r() - 0.5) * f) : c, ref);
@@ -131,7 +139,7 @@ export function scaled(k, ox, oy, s) {
   const p = (a) => [ox + (a[0] - ox) * s, oy + (a[1] - oy) * s, a[2] * s, a[3] || 0];
   const o = {
     get phase() { return k.phase; }, set phase(v) { k.phase = v; },
-    tri: (a, b, c, col, ref, cols) => k.tri(p(a), p(b), p(c), col, ref && p(ref), cols), quad: (a, b, c, d, col, ref, cols) => k.quad(p(a), p(b), p(c), p(d), col, ref && p(ref), cols),
+    tn: (a, b, c, ...q) => k.tn(p(a), p(b), p(c), ...q), tri: (a, b, c, col, ref, cols) => k.tri(p(a), p(b), p(c), col, ref && p(ref), cols), quad: (a, b, c, d, col, ref, cols) => k.quad(p(a), p(b), p(c), p(d), col, ref && p(ref), cols),
     fan: (pts, col, ref) => k.fan(pts.map(p), col, ref && p(ref)),
     box: (lx, ly, L, Wd, z, h, c, da, cb) => k.box(ox + (lx - ox) * s, oy + (ly - oy) * s, L * s, Wd * s, z * s, h * s, c, da, cb),
     obox: (m, ux, uy, uz, c) => k.obox(p(m), ux.map((v) => v * s), uy.map((v) => v * s), uz.map((v) => v * s), c),
@@ -155,12 +163,18 @@ export function stripKit(S, width) {
     counts() { const m = new Map(); for (const [i, k] of kits) m.set(i, k.count); return m; },
     /** The strip numbers in the order done() gives the geometries. */
     keys() { return [...kits.keys()]; },
-    tri: (a, ...q) => at(a[0]).tri(a, ...q), quad: (a, ...q) => at(a[0]).quad(a, ...q), fan: (pts, ...q) => at(pts[0][0]).fan(pts, ...q),
+    tn: (a, ...q) => at(a[0]).tn(a, ...q), tri: (a, ...q) => at(a[0]).tri(a, ...q), quad: (a, ...q) => at(a[0]).quad(a, ...q), fan: (pts, ...q) => at(pts[0][0]).fan(pts, ...q),
     box: (lx, ...q) => at(lx).box(lx, ...q), obox: (m, ...q) => at(m[0]).obox(m, ...q), frustum: (x, ...q) => at(x).frustum(x, ...q),
     blob: (x, ...q) => at(x).blob(x, ...q), disc: (x, ...q) => at(x).disc(x, ...q), cyl: (x, ...q) => at(x).cyl(x, ...q),
     done() { return [...kits.values()].map((k) => k.done()).filter(Boolean); },
   };
 }
+
+const GROUND = 2; // what lies under the first storey (map-theme.js wallTop)
+/** For kit.rise: everything lift times as high; above `top` (a roof) things keep their height and only move up with it. */
+export const stretch = (lift, top = Infinity) => (p) => [p[0], p[1], p[2] <= GROUND ? p[2] : p[2] <= top ? GROUND + (p[2] - GROUND) * lift : p[2] + (top - GROUND) * (lift - 1), p[3]];
+/** For kit.rise: things that stand at height z on the roof at `roof`: moved up with it, `grow` times as high. */
+export const onRoof = (lift, roof, z, grow = 1) => (p) => [p[0], p[1], z + (roof - GROUND) * (lift - 1) + (p[2] - z) * grow, p[3]];
 
 /** The same kit for the far view: everything small is left out (sills, bars, bricks, pots ...), so a house keeps its shape, its windows and
  *  its colours with a fraction of the triangles. The caller runs the same building code on both kits, so both draw the same house. */

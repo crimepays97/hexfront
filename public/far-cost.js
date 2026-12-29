@@ -1,0 +1,73 @@
+// far-cost.js - what the picture saves on things that are far away (V725). Looks only. The time of a picture is mostly the number of its
+// drawings, not of its triangles: in the overview every house was one, and one more for its shadow, and so was every bolt of the bases.
+//  townBlocks: the far shapes of the houses of a neighbourhood as ONE drawing, as long as none of them is close enough for its fine shape
+//  trimFar:    what is only a few pixels high throws no shadow, nor does what lies well outside the picture (the shadow map covers the whole field); what is smaller than two pixels is not drawn
+import * as THREE from 'three';
+
+const GRID = [5, 3], GONE = 0;
+
+/** items: { c: the house, hb: its LOD (0 fine, 1 simple) }. frame() after the houses were updated; off() shows every house by itself again (analysis view, taking the town down). */
+export function townBlocks(items, root) {
+  const all = items.filter((it) => it.hb.isLOD && it.hb.levels.length === 2), blocks = [];
+  if (all.length) {
+    const xs = all.map((it) => it.hb.position.x), zs = all.map((it) => it.hb.position.z), x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0 + 1e-6, d = Math.max(...zs) - z0 + 1e-6, by = new Map();
+    for (const it of all) { const key = Math.floor(((it.hb.position.x - x0) / w) * GRID[0]) + ':' + Math.floor(((it.hb.position.z - z0) / d) * GRID[1]) + ':' + it.hb.levels[1].object.material.uuid; (by.get(key) ?? by.set(key, []).get(key)).push(it); }
+    for (const list of by.values()) blocks.push({ list, m: null, at: [], stands: [] });
+  }
+  const far = (it) => it.hb.levels[1].object, near = (it) => it.hb.levels[0].object;
+  /** The places of the corners of house i of a block; gone: all in one point, so nothing of it is drawn. */
+  function place(b, i, on) {
+    const p = far(b.list[i]).geometry.attributes.position, out = b.m.geometry.attributes.position, o = b.list[i].hb.position, at = b.at[i] * 3;
+    if (on) for (let v = 0, a = p.array; v < a.length; v += 3) { out.array[at + v] = a[v] + o.x; out.array[at + v + 1] = a[v + 1] + o.y; out.array[at + v + 2] = a[v + 2] + o.z; } else out.array.fill(0, at, at + p.array.length);
+    b.stands[i] = on; out.addUpdateRange(at, p.array.length); out.needsUpdate = true;
+  }
+  function build(b) {
+    let n = 0; const gs = b.list.map((it) => far(it).geometry); b.at = gs.map((g) => { const at = n; n += g.attributes.position.count; return at; });
+    const g = new THREE.BufferGeometry(), windy = gs.some((q) => q.attributes.aWind), N = new Int8Array(n * 4), C = new Float32Array(n * 3), MT = new Uint8Array(n), LY = new Uint8Array(n), W = windy ? new Float32Array(n * 2) : null;
+    gs.forEach((q, i) => { const a = q.attributes, at = b.at[i]; N.set(a.normal.data.array, at * 4); C.set(a.color.array, at * 3); MT.set(a.aMat.array, at); LY.set(a.aLay.array, at); if (a.aWind) W.set(a.aWind.array, at * 2); });
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true));
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(MT, 1)); g.setAttribute('aLay', new THREE.BufferAttribute(LY, 1)); if (W) g.setAttribute('aWind', new THREE.BufferAttribute(W, 2));
+    const drop = function () { this.array = null; }; for (const k in g.attributes) if (k !== 'position') (g.attributes[k].data ?? g.attributes[k]).onUpload(drop); // on the graphics card they are enough (a lost card loads the page anew)
+    b.m = new THREE.Mesh(g, far(b.list[0]).material); b.m.castShadow = b.m.receiveShadow = true; b.m.visible = false; b.m.userData.sim = true; // sim-view.js: no lines, no other material; it draws the houses themselves
+    b.list.forEach((_, i) => place(b, i, true)); g.computeBoundingSphere(); g.computeBoundingBox(); root.add(b.m);
+  }
+  const alone = (b) => { if (b.m) b.m.visible = false; for (const it of b.list) far(it).layers.mask = 1; };
+  return {
+    frame() {
+      let built = false;
+      for (const b of blocks) {
+        let on = b.list.every((it) => it.c.dead || !near(it).visible); // the stage three chose for the last picture
+        if (on && !b.m) { if (built) on = false; else { build(b); built = true; } } // one a picture: no hitch
+        if (!on) { if (!b.m || b.m.visible) alone(b); continue; }
+        b.list.forEach((it, i) => { const stands = !it.c.dead; if (stands !== b.stands[i]) place(b, i, stands); far(it).layers.mask = stands ? GONE : 1; });
+        b.m.visible = true;
+      }
+    },
+    off() { for (const b of blocks) alone(b); },
+    dispose() { for (const b of blocks) { alone(b); if (b.m) { root.remove(b.m); b.m.geometry.dispose(); b.m = null; } } },
+  };
+}
+
+const _c = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Sphere(), _f = new THREE.Frustum(), _m = new THREE.Matrix4(), SHADE = 9, SEEN = 1.6;
+const ROUND = 1.6; // world units (a house is about 0.3 high) round the picture that keep their shadows: long evening shadows reach in, and the camera moves on before the next look
+/** Before a round of trimFar: what the camera sees now. */
+export function lookFrom(camera) { _f.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+const inPicture = (centre, r) => { _s.center.copy(centre); _s.radius = r + ROUND; return _f.intersectsSphere(_s); };
+/** Every few pictures over a part of the scene that stands still. px1: how many pixels (CSS) a thing of one unit is high at distance 1. Of the houses (LOD) only whether they are in the picture. */
+export function trimFar(o, camera, px1, hide = false) {
+  if (!o.visible) return;
+  if (o.isLOD) { const on = inPicture(_w.setFromMatrixPosition(o.matrixWorld), 0.5); for (const l of o.levels) l.object.castShadow = on; return; }
+  if (o.isMesh && o.userData.shade === undefined) o.userData.shade = o.castShadow;
+  if (o.isMesh && (o.userData.shade || (hide && !o.isInstancedMesh))) {
+    const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+    const r = g.boundingSphere.radius, s = o.matrixWorld.getMaxScaleOnAxis(); let px = 0, seen = !o.isInstancedMesh;
+    if (o.isInstancedMesh) {
+      const a = o.instanceMatrix.array; _c.copy(camera.position); o.worldToLocal(_c);
+      for (let i = 0, e = o.count * 16; i < e; i += 16) { const k = Math.max(Math.hypot(a[i], a[i + 1], a[i + 2]), Math.hypot(a[i + 4], a[i + 5], a[i + 6]), Math.hypot(a[i + 8], a[i + 9], a[i + 10])); px = Math.max(px, (2 * r * k * px1) / Math.max(0.01, Math.hypot(a[i + 12] - _c.x, a[i + 13] - _c.y, a[i + 14] - _c.z) - r * k)); if (!seen) seen = inPicture(_w.set(a[i + 12], a[i + 13], a[i + 14]).applyMatrix4(o.matrixWorld), r * k * s); }
+    } else { _w.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); px = (2 * r * s * px1) / Math.max(0.01, _w.distanceTo(camera.position) - r * s); seen = inPicture(_w, r * s); }
+    const lim = o.userData.parked ? 26 : SHADE; // the units standing about in the bases are the finest bodies of the picture
+    if (o.userData.shade) o.castShadow = seen && px > (o.castShadow ? lim : lim * 1.15);
+    if (hide && !o.isInstancedMesh && !o.children.length) o.layers.mask = px > SEEN ? 1 : GONE;
+  }
+  for (const k of o.children) trimFar(k, camera, px1, hide);
+}

@@ -24,6 +24,8 @@ function play(ac, k, dest, gain, after = 0, rate = 1) {
 }
 /** The warning signal. False while the recording is not loaded yet (then the caller plays the synthesised alarm). */
 export function playNukeWarning(ac, dest, gain = 1) { const p = play(ac, 'warn', dest, gain); if (p) warns.push(p); return !!p; }
+/** Stops the warning signal where it is and lets it go on from there: the match, and the bomb with it, stands still for the situation cards. */
+export function holdNukeWarning(on) { for (const w of warns) if (!!w.held !== on) { w.held = on; w.full ??= w.g.gain.value; w.s.playbackRate.value = on ? 0 : 1; w.g.gain.value = on ? 0 : w.full; } }
 /** The blast; it ends the warning of this bomb (they fall equally long, so the oldest one). False while the recording is not loaded yet (then the synthesised booms play). */
 export function playNuke(ac, dest, gain = 1.2) {
   const w = warns.shift(), t = ac.currentTime;

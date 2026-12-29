@@ -7,8 +7,9 @@
 // its ground and surroundings (ENVS there) and its houses (city3d.js). No three.js in here. ?map=terra or ?map=desert fixes the theme (also one that is off).
 // terra is off until it is developed further (Bene 23.12.2026, V667): to bring it back, take `off` away.
 
+const TALL = 1.7; // a storey is 3.1 m high next to a man of 1.83 m, before 2 m (Bene, 28.12.2026 for 2050, 29.12.2026 for the desert as well)
 /** lift: how much taller the houses are DRAWN than the rules count them. Everything that stands on a roof is lifted with them (roofLift). */
-export const MAP_THEMES = [{ id: 'desert', lift: 1 }, { id: 'terra', lift: 1.6, off: true }];
+export const MAP_THEMES = [{ id: 'desert', lift: TALL }, { id: 'terra', lift: 1.6, off: true }];
 const FIXED = typeof location !== 'undefined' ? (/[?&]map=([a-z]+)/.exec(location.search || '') || [])[1] : null;
 
 /** The theme of a match, from its seed: every theme that is not off has the same chance. */
@@ -21,18 +22,18 @@ export function themeOf(seed) {
 /** The scenery style (options, Graphics; Bene 28.12.2026): `standard` is the look of the theme, `2050` a green-tech town in white, glass and plants. It is the choice of each player
  *  for his own picture: nothing of it is sent, no rule knows it. In 2050 the drawn theme is Y2050 (houses-2050.js, props-2050.js, world-2050.js). */
 export const STYLES = ['standard', '2050'];
-export const Y2050 = { id: 'y2050', lift: 1.7 };
+export const Y2050 = { id: 'y2050', lift: TALL };
 export const SCENERY = { id: 'standard' };
 try { if (localStorage.getItem('wf_scenery') === '2050') SCENERY.id = '2050'; } catch (e) {}
 /** Is the style 2050 drawn now? */
 export const is2050 = () => MAP.id === Y2050.id;
-/** How much larger than in Standard a unit is drawn in 2050. A man is then 1.83 m of a storey of 3.1 m (Standard: a storey of 2 m); aircraft, a third of their true length before, grow
+/** How much larger than its model a unit is drawn, in every style. A man is then 1.83 m of a storey of 3.1 m; aircraft, a third of their true length before, grow
  *  most. What lies on the grid or belongs to a house keeps its size: walls, wire, dugouts. The hit bodies in the rules stay. */
 const GROW = { bun: 1, wrb: 1, wire: 1, bag: 1, hes: 1, tex: 1, tux: 1, tun: 1, mgx: 1, hal: 1.6, dhe: 1.6, vos: 1.6, bmb: 1.8, dro: 1.4, med: 1.2, rad: 1.2, spw: 1.2 };
-export const unitGrow = (t) => (is2050() ? GROW[t] ?? 1.12 : 1);
+export const unitGrow = (t) => GROW[t] ?? 1.12;
 
 /** The theme that is drawn now. */
-export const MAP = { id: 'desert', lift: 1 };
+export const MAP = { id: 'desert', lift: TALL };
 let plain = 'desert'; // the theme of the match itself, for the way back from 2050
 export function setScenery(id) { SCENERY.id = STYLES.includes(id) ? id : 'standard'; setMap(plain); }
 export function setMap(id) {

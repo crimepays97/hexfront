@@ -9,7 +9,7 @@ Eine Partie soll im Verlauf spannender werden: Alle drei Minuten gibt es einen O
 Alle Zahlen stehen in `PROBE` in `public/probe.js`.
 
 - **Akte:** Siegpunkte aus Häusern und Durchbrüchen × 0,5 bis Minute 8, × 1,5 bis Minute 14, danach × 3. Ziel (4.000) und Zeitlimit (30 min) bleiben.
-- **Abwurf:** erste Kiste in Minute 4, danach alle 3 Minuten. 80 s vorher sehen beide Seiten Ort und Inhalt. Ort immer auf der Mittellinie, nur die Höhe ist zufällig. Wer 5 s allein dort steht (Umkreis 130), bekommt sie. Nach 90 s ist sie weg.
+- **Abwurf:** erste Kiste in Minute 4, danach alle 3 Minuten. 80 s vorher sehen beide Seiten Ort und Inhalt. Quer über das Feld ist der Ort zufällig. Längs liegt er in „Endless Spawn 20s“ auf der Mittellinie, im neuen Classic (V726, Bene 29.12.2026) genau in der Mitte zwischen der vordersten Bodeneinheit beider Seiten im Moment der Ankündigung. Wer keine hat, zählt ab seiner Basis; stehen beide daheim, ist es die Kartenmitte. Lufteinheiten und feste Stellungen zählen nicht (von der KI gewählt). Wer 5 s allein dort steht (Umkreis 130), bekommt sie. Nach 90 s ist sie weg.
 - **Inhalt (je einer, nie zweimal derselbe hintereinander):** 300.000 $; 150 Siegpunkte mal Faktor des Akts; bis zu 500.000 $ Nachlass auf den nächsten Taktikschlag (Luftschlag 150.000 und EMP 100.000 sind damit gratis, die Atombombe kostet noch 500.000); 500 Öl und 150 Chips (Nunca Voltar 1.000 Schrott statt Chips); ein Panzer der eigenen Fraktion (Kampfpanzer, Zar, Matador oder Planierpanzer, 350.000 bis 530.000 $).
 - **Zum Vergleich:** Das Grundeinkommen bringt in 3 Minuten 270.000 $.
 

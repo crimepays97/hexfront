@@ -14,7 +14,6 @@
 import { register } from './index.js';
 import { MAP } from '../map-theme.js';
 import { WIND } from '../world-plants.js';
-import { houseTop } from '../city.js';
 import { RT } from '../rt.js';
 
 const hash = (n) => { let h = (n ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
@@ -181,7 +180,7 @@ export function washingLines(city) {
       if (gap < 34 || gap > 150 || o1 - o0 < 10) continue;
       const h = hash(ia * 733 + ib * 131 + axis * 17); if (h > 0.42) continue;
       const at = o0 + (o1 - o0) * hash(ia * 17 + ib * 3 + axis), a0 = lo[p] + lo[hp] + 1.5, a1 = hi[p] - hi[hp] - 1.5;
-      const fmin = Math.min(lo.fl, hi.fl), z = 1.15 * (2 + 58 * fmin + 1.5) + 2 + hash(ia * 5 + ib) * 3; // at the level of the roof of the lower house (hooks on the parapets): from above the washing shows in the lane
+      const fmin = Math.min(lo.fl, hi.fl), z = 1.15 * (2 + 58 * fmin * MAP.lift + 1.5) + 2 + hash(ia * 5 + ib) * 3; // at the level of the roof of the lower house (hooks on the parapets): from above the washing shows in the lane
       if (z < 46) continue;
       const x0 = axis === 0 ? a0 : at, y0 = axis === 0 ? at : a0, x1 = axis === 0 ? a1 : at, y1 = axis === 0 ? at : a1;
       let free = true; // nothing between the two walls that stands as high as the rope
@@ -306,7 +305,7 @@ function build(s, city) {
     for (let j = 0; j < NSLOT; j++) {
       const side = Math.floor(hash(i * 11 + j * 5) * 4), fr = (hash(i * 7 + j * 13) - 0.5) * 1.6, inset = 11;
       const x = side < 2 ? c.x + fr * (c.hw - inset) : c.x + (side === 2 ? 1 : -1) * (c.hw - inset), y = side < 2 ? c.y + (side === 0 ? 1 : -1) * (c.hh - inset) : c.y + fr * (c.hh - inset);
-      s.perches.push({ ci: i, x, y, z: (s.green ? 1.15 * (2 + c.fl * 58 * MAP.lift + 1.5) : houseTop(c)) + PERCH_DZ, by: -1, hot: -1e9 });
+      s.perches.push({ ci: i, x, y, z: 1.15 * (2 + c.fl * 58 * MAP.lift + 1.5) + PERCH_DZ, by: -1, hot: -1e9 });
     }
   });
   s.perches.forEach((p, k) => { if (s.pigeons.length < MAXG && hash(k * 29 + 5) < 0.62) { const g = { i: s.pigeons.length, perch: k, x: p.x, y: p.y, z: p.z, yaw: hash(k * 3) * 6.283, pitch: 0, state: 0, t0: 0, dur: 1, A: [0, 0, 0], Bx: [0, 0, 0], H: 0, delay: 0, next: 20 + hash(k * 17) * 80, fl: 0, ph: hash(k * 37) * 6.283, gen: 0, fp: 0, tint: [1, 1, 1], px: p.x, py: p.y, pz: p.z, ysit: hash(k * 3) * 6.283, ynext: 2 + hash(k * 5) * 6 }; const m = hash(k * 53 + 1); g.tint = m < 0.08 ? [2.3, 2.3, 2.2] : m < 0.22 ? [1.5, 1.0, 0.8] : [0.85 + 0.3 * hash(k * 59), 0.85 + 0.3 * hash(k * 59), 0.9 + 0.3 * hash(k * 59)]; p.by = g.i; s.pigeons.push(g); } });

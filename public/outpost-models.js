@@ -1,4 +1,5 @@
 // outpost-models.js - the things of the ground in front of the town (maps/classic-front.js) that no other table had: the radio mast and the field. Same form as PIECES in plaza-models.js.
+import { tuft } from './leafage.js';
 import { M, mt, shade, pick } from './arch-kit.js';
 import * as PL from './world-plants.js';
 import * as PR from './world-props.js';
@@ -25,7 +26,7 @@ export const OUTPOST = {
     const W = 330, D = 244, c = pick(r, ['#7fa03c', '#6f9a3a', '#b9a24c']); mt(M.sand); k.box(0, 0, W, D, 0, 0.7, '#94744d');
     for (let i = 0; i < 12; i++) {
       const y = -D / 2 + (D / 12) * (i + 0.5); mt(M.sand); k.box(0, y, W - 8, 9, 0.7, 1.6, shade('#83633f', 0.94 + r() * 0.12));
-      mt(M.leaf); for (let j = 0; j < 17; j++) if (r() > 0.12) { const x = -W / 2 + 14 + j * 18.8 + (r() - 0.5) * 5, h = 13 + r() * 8; k.frustum(x, y + (r() - 0.5) * 3, 2.6, 9.4, 3, h, shade(c, 0.84 + r() * 0.3), 5, { wind: 0.01 }); }
+      mt(M.leaf); for (let j = 0; j < 17; j++) if (r() > 0.12) { const x = -W / 2 + 14 + j * 18.8 + (r() - 0.5) * 5, h = 13 + r() * 8; tuft(k, x, y + (r() - 0.5) * 3, 2.6 + h * 0.5, 9.4, 7.5, h * 0.62, shade(c, 0.9 + r() * 0.3), { w: 0.004, n: 6 }); }
     }
     for (let i = 0; i < 9; i++) PL.grassTuft(k, (r() - 0.5) * W, (r() < 0.5 ? -1 : 1) * (D / 2 + 3), r, 5, 7);
   },

@@ -13,6 +13,7 @@ import { MAP } from '../map-theme.js';
 import { Q } from '../sim.js';
 import { topBox } from '../house-up.js';
 
+let WIN = 1; // how much higher than built the windows of the desert house are drawn (world-house.js)
 let FL = 58; // height of a storey as drawn: higher in the green theme (map-theme.js)
 const MAXN = 40, CELL = 256, COLS = 4, ROWS = 2, OUT = 0.9; // MAXN: marks of one house at the most (the whole town at 164 houses: 6560, cap 8192); OUT: how far in front of the wall the marks lie (kit units)
 const NRM = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // the faces of buildHouse
@@ -120,7 +121,7 @@ function layout(c, i, city, f2w) {
         const nS = f.s1 - f.s0, wU = wins[fi];
         if (type === SCORCH) { // right above a window of the grid, on any storey of this face
           const s = f.s0 + Math.floor(h2(c.seed, k * 131 + at * 17 + 6) * nS), wi = Math.floor(h2(c.seed, k * 131 + at * 17 + 7) * wU.length); u = wU[wi];
-          const zTop = 2 + s * FL + 44, room = f.z1 - 1 - (zTop - 4); sh = Math.max(20, Math.min(sh, room + 6, 42)); z = Math.min(zTop + sh / 2 - 4, f.z1 - 1 - sh / 2); // the tongue starts at the lintel and ends under the roof edge, however little room there is
+          const zTop = 2 + s * FL + 44 * WIN, room = f.z1 - 1 - (zTop - 4); sh = Math.max(20, Math.min(sh, room + 6, 42)); z = Math.min(zTop + sh / 2 - 4, f.z1 - 1 - sh / 2); // the tongue starts at the lintel and ends under the roof edge, however little room there is
           if (z - sh / 2 < f.z0) z = (f.z0 + f.z1) / 2;
           if (Math.abs(u) + sw / 2 > f.len / 2 - 1) continue; ok = true; continue;
         }
@@ -128,7 +129,7 @@ function layout(c, i, city, f2w) {
         const zr = f.z1 - f.z0 - sh; z = zr > 0 ? f.z0 + sh / 2 + h2(c.seed, k * 131 + at * 17 + 9) * zr : (f.z0 + f.z1) / 2;
         let hit = false; // not over a window of the grid (a window spans u +-7, from the sill 2+s*58+22 up 22)
         const ew = sw * EFFW[type], eh = sh * EFFH[type];
-        for (let s = f.s0; s < f.s1 && !hit; s++) { const zw = 2 + s * FL + 22; if (z + eh > zw - 3 && z - eh < zw + 25) for (const uw of wU) if (Math.abs(u - uw) < ew + 7.5) { hit = true; break; } }
+        for (let s = f.s0; s < f.s1 && !hit; s++) { const zw = 2 + s * FL + 22 * WIN; if (z + eh > zw - 3 && z - eh < zw + 25 * WIN) for (const uw of wU) if (Math.abs(u - uw) < ew + 7.5) { hit = true; break; } }
         if (!hit) ok = true;
       }
     }
@@ -173,7 +174,7 @@ register('house-damage', {
   update(s, frame) {
     const city = frame.st && frame.st.city; if (!city || !city.length) return;
     const last = city[city.length - 1], key = city.length + ':' + city[0].seed + ':' + last.seed + ':' + MAP.id;
-    FL = 58 * MAP.lift;
+    FL = 58 * MAP.lift; WIN = MAP.id === 'desert' ? MAP.lift : 1;
     if (key !== s.key) { s.key = key; s.layouts.clear(); s.dmax = city.map(() => 0); s.cnt = city.map(() => 0); s.dead = city.map(() => false); s.dirty = true; } // another town (a new match): start again
     if ((s.frame++ % 3) && !s.dirty) return;
     let changed = s.dirty;

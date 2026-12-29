@@ -4,7 +4,8 @@
 // arched doors with steps, balconies, awnings, parapets with horns or merlons, water spouts with their streaks, beam ends, an outside stair,
 // drifts of sand at the foot of the walls and the life on the roofs (tanks, dishes, washing, rugs, pots, a pergola with cushions ...).
 // Everything random comes from c.seed, so both browsers build the same town. Picture only: nothing here is read by the simulation.
-import { mixc, shade, vary, rng, pick, mt, ly } from './world-kit.js';
+import { mixc, shade, vary, rng, pick, mt, ly, stretch, onRoof } from './world-kit.js';
+import { MAP } from './map-theme.js';
 import { M } from './world-mats.js';
 import { agave } from './world-plants.js';
 import { Q } from './sim.js';
@@ -221,6 +222,8 @@ export function buildHouse(k, c, P, city = []) {
   if (fl >= 2) { const fw = 0.55 + r() * 0.45, fd = 0.55 + r() * 0.45; tw = w * fw; td = d * fd; tx = (w - tw) / 2 * (r() < 0.5 ? -1 : 1) * (fw < 0.99 ? 1 : 0); ty = (d - td) / 2 * (r() < 0.5 ? -1 : 1) * (fd < 0.99 ? 1 : 0); }
   const q = rng((c.seed ^ 0x9e3779b9) >>> 0); // everything new draws from its own stream
   k.phase = q() * 6.283;
+  // drawn taller than it is built (map-theme.js): walls, windows and doors together. On a roof what is made for a man to stand in or under grows with them, round and small things only move up
+  const up = stretch(MAP.lift), flat = (roof, z) => onRoof(MAP.lift, roof, z), high = (roof, z) => onRoof(MAP.lift, roof, z, MAP.lift); k.rise = up;
   const hL = 2 + (fl >= 2 ? fl - 1 : fl) * FL, top = 2 + fl * FL, out = { smoke: [] };
   const plinth = mixc(wall, '#7a5c40', 0.3 + q() * 0.2), foot = mixc(SAND, wall, 0.25);
   mt(M.plasterOld); k.box(0, 0, w + 1.6, d + 1.6, 0, 7 + q() * 3, plinth, 0, foot);
@@ -242,8 +245,9 @@ export function buildHouse(k, c, P, city = []) {
   // ---- roofs: a deck with repair patches, a parapet of one of four kinds, water spouts with the streak they leave on the wall
   const pStyle = Math.floor(q() * 4), pCol = mixc(q() < 0.5 ? wall : wall2, P.edge, 0.35 + q() * 0.4), capCol = q() < 0.5 ? P.trim : shade(pCol, 1.15);
   const deck = (x, y, L, Wd, z, walls) => {
-    mt(M.roofFlat); k.box(x, y, L - 1, Wd - 1, z, 1.5, roofC);
+    k.rise = flat(z, z); mt(M.roofFlat); k.box(x, y, L - 1, Wd - 1, z, 1.5, roofC);
     for (let i = 0, n = 2 + Math.floor((L * Wd) / 5000); i < n; i++) { const px = x + (q() - 0.5) * (L - 30), py = y + (q() - 0.5) * (Wd - 30), a = 7 + q() * 12, b = 6 + q() * 10, cc = vary(mixc(roofC, q() < 0.5 ? '#6a5238' : '#b89a6c', 0.4), q, 0.1); ly(5 + (i % 2)); /* 5, 6: a patch of tone only, left out in the high-quality mode (hq-tex.js) */ k.quad([px - a, py - b, z + 1.75], [px + a * (0.7 + q() * 0.5), py - b * (0.7 + q() * 0.5), z + 1.75], [px + a, py + b, z + 1.75], [px - a * (0.7 + q() * 0.5), py + b * (0.8 + q() * 0.4), z + 1.75], cc, [px, py, z - 9]); } ly(0);
+    k.rise = up;
     const ph = pStyle === 2 ? 5 : 6 + q() * 3, th = 3;
     mt(M.plasterCrack); k.box(x, y - Wd / 2 + th / 2, L, th, z, ph, pCol); k.box(x, y + Wd / 2 - th / 2, L, th, z, ph, pCol); k.box(x - L / 2 + th / 2, y, th, Wd - 2 * th, z, ph, pCol); k.box(x + L / 2 - th / 2, y, th, Wd - 2 * th, z, ph, pCol);
     if (pStyle === 1) for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.frustum(x + sx * (L / 2 - 2.2), y + sy * (Wd / 2 - 2.2), z + ph, 3.4, 0.9, 8 + q() * 3, capCol, 4, { rot: 0.785 }); // horns on the corners
@@ -403,17 +407,20 @@ export function buildHouse(k, c, P, city = []) {
     else for (const d of kind ? [0, 20] : [0, 30, 58]) taken.push([fx + d / Q, fy, 9 / Q, regions[0]]);
   }
   const R0 = regions[0], rz = R0.z; let p;
+  const smoke = (o) => out.smoke.push(k.rise(o)), stand = (R, tall) => { k.rise = (tall ? high : flat)(R.z - 1.5, R.z); };
+  stand(R0, c.roof === 2 || c.roof === 3 || c.roof > 3); // pergola, hut and washing line are as high as a man needs
   switch (c.roof) {
     case 0: if ((p = spot(R0, 12))) tank(k, p[0], p[1], rz, q, P); break;
     case 1: if ((p = spot(R0, 9))) antenna(k, p[0], p[1], rz, q); for (let i = 0; i < 2; i++) if ((p = spot(R0, 9))) acUnit(k, p[0], p[1], rz, q); break;
     case 2: { const L = Math.min(46, tw * 0.55), Wd = Math.min(34, td * 0.55); if ((p = spot(R0, Math.max(L, Wd) / 2 + 3))) pergola(k, p[0], p[1], rz, q, L, Wd, P); break; }
-    case 3: if ((p = spot(R0, 15))) hut(k, p[0], p[1], rz, q, P, wall2, q() < 0.4); if ((p = spot(R0, 6))) out.smoke.push(chimney(k, p[0], p[1], rz, q, wall)); break;
+    case 3: if ((p = spot(R0, 15))) hut(k, p[0], p[1], rz, q, P, wall2, q() < 0.4); if ((p = spot(R0, 6))) smoke(chimney(k, p[0], p[1], rz, q, wall)); break;
     default: if ((p = spot(R0, 17))) washing(k, p[0], p[1], rz, q, Math.min(34, Math.min(tw, td) * 0.6)); for (let i = 0; i < 2; i++) if ((p = spot(R0, 7))) { const s = 9 + q() * 4, cw = vary('#8a6a3a', q, 0.25); mt(M.woodPlank); k.box(p[0], p[1], s, s, rz, s * 0.8, cw, q() * 0.6); k.box(p[0], p[1], s + 0.8, s + 0.8, rz + s * 0.8, 0.9, shade(cw, 1.2)); }
   }
   const EXTRA = [[dish, 9], [solar, 11], [vent, 4], [rugFlat, 14], [pot, 4], [loft, 9], [firewood, 8], [jars, 8], [tableSet, 15], [tarp, 12], [hatch, 7], [washing, 17], [vent, 4], [pot, 4], [acUnit, 9], [chimney, 6]];
   for (const R of regions) for (let i = 0, n = Math.min(6, 1 + Math.floor((R.L * R.Wd) / 4200 + q() * 1.6)); i < n; i++) {
     const [fn, rad] = pick(q, EXTRA); if (!(p = spot(R, rad))) continue;
-    if (fn === loft) loft(k, p[0], p[1], R.z, q, wall); else if (fn === chimney) out.smoke.push(chimney(k, p[0], p[1], R.z, q, wall)); else if (fn === washing) washing(k, p[0], p[1], R.z, q, 26); else if (fn === rugFlat) rugFlat(k, p[0], p[1], R.z + 0.2, q); else if (fn === pot) { pot(k, p[0], p[1], R.z, q, 1.2); if (q() < 0.6) pot(k, p[0] + 6, p[1] + 2, R.z, q, 0.9); } else fn(k, p[0], p[1], R.z, q, P);
+    stand(R, fn === washing || fn === chimney || fn === loft);
+    if (fn === loft) loft(k, p[0], p[1], R.z, q, wall); else if (fn === chimney) smoke(chimney(k, p[0], p[1], R.z, q, wall)); else if (fn === washing) washing(k, p[0], p[1], R.z, q, 26); else if (fn === rugFlat) rugFlat(k, p[0], p[1], R.z + 0.2, q); else if (fn === pot) { pot(k, p[0], p[1], R.z, q, 1.2); if (q() < 0.6) pot(k, p[0] + 6, p[1] + 2, R.z, q, 0.9); } else fn(k, p[0], p[1], R.z, q, P);
   }
-  return out;
+  k.rise = null; return out;
 }
