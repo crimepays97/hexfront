@@ -230,7 +230,7 @@ export function buildDesert(k) {
   }
   // ---- scenery: far mesas in the haze, dry bushes, dead trees, props along the fence, dust drifting over the field
   // far rock formations: weathered crags with ledges, a waist and banded strata, boulders and a spire at their feet
-  const cragMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const cragMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); cragMat.userData.horizon = true; // not drawn where the land runs out into the grid (sim-edge.js)
   const STRATA = ['#a9744a', '#b98a5a', '#c79a68', '#8f6440', '#d2ad78', '#9d7048'];
   const nz = (x, y, z) => Math.sin(x * 1.7 + y * 0.9) * Math.cos(z * 1.3 - y * 1.1) * 0.5 + Math.sin(x * 3.9 + z * 3.1 + y * 2.3) * 0.25 + Math.sin(y * 5.3 + x * 2.1) * 0.15;
   const crag = (rx, h, rz, top, seed) => {

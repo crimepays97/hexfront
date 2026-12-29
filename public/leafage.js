@@ -51,7 +51,7 @@ export function leafPicture() {
   pic = new THREE.CanvasTexture(B); pic.colorSpace = THREE.NoColorSpace; pic.anisotropy = 4; return pic;
 }
 export const LEAF_V = `
- { float c = floor(aWind.y / 100.0 + 0.0001), h = c > 4.5 ? 1.0 : 0.0; c -= h * 4.0; vLeaf = c < 0.5 ? vec3(0.0) : vec3(((c > 1.5 && c < 3.5 ? 1.0 : 0.0) + h) * 0.5, c > 2.5 ? 1.0 : 0.0, 1.0); }\n`;
+ { float c = aWind.y > 999.0 ? 0.0 : floor(aWind.y / 100.0 + 0.0001), h = c > 4.5 ? 1.0 : 0.0; c -= h * 4.0; vLeaf = c < 0.5 ? vec3(0.0) : vec3(((c > 1.5 && c < 3.5 ? 1.0 : 0.0) + h) * 0.5, c > 2.5 ? 1.0 : 0.0, 1.0); }\n`;
 /** The gaps between the leaves. Far away the picture blurs: the cut then gives way, so that a crown does not thin out. */
 export const LEAF_F = `
   { vec2 lx = dFdx(vLeaf.xy), ly = dFdy(vLeaf.xy);
@@ -62,7 +62,7 @@ export const LEAF_F = `
 let depth = null;
 /** The shadow of a tree has gaps too: for the shadow map of meshes with sprays (null: the shape has none). */
 export function leafDepth(g) {
-  const a = g?.attributes.aWind; if (!a) return undefined; let any = false; for (let i = 0; i < a.count && !any; i += 3) any = a.getY(i) >= 100; if (!any) return undefined;
+  const a = g?.attributes.aWind; if (!a) return undefined; let any = false; for (let i = 0; i < a.count && !any; i += 3) any = a.getY(i) >= 100 && a.getY(i) < 1000; if (!any) return undefined;
   if (!depth) { depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (sh) => { sh.uniforms.tLeaf = { value: leafPicture() }; sh.vertexShader = 'attribute vec2 aWind; varying vec3 vLeaf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + LEAF_V); sh.fragmentShader = 'varying vec3 vLeaf; uniform sampler2D tLeaf;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (vLeaf.z > 0.5 && textureLod(tLeaf, vLeaf.xy, 2.0).g < 0.45) discard;'); }; depth.customProgramCacheKey = () => 'leafdepth'; }
   return depth;
 }

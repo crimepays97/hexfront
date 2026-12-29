@@ -34,6 +34,7 @@ import { createFinales } from './finale-scenes.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { quickMatrices } from './quick-matrices.js';
 import { buildCity, paintTown } from './city3d.js';
+import { simEdge } from './sim-edge.js'; // the land runs out into a grid
 import { LOOK2050, mkbg2050, paintGround2050, paintTown2050, paintMap2050, build2050Land } from './world-2050.js'; // the scenery style 2050
 import { createMapScene } from './map-view3d.js';
 import { createPostLook } from './outpost-look.js';
@@ -261,7 +262,7 @@ export function createRenderer(cv) {
   function applySkin() { // the look of the theme: what is shown, the light, the haze, the ground
     const L = look();
     if (envId !== MAP.id) dropSurroundings();
-    if (!desert) { desert = L.build(KD); envId = MAP.id; ZG.add(desert.field, desert.env); }
+    if (!desert) { desert = L.build(KD); envId = MAP.id; simEdge(desert.env, { hx: HX, hz: HZ, scale: K, haze: L.fog, theme: MAP.id }); ZG.add(desert.field, desert.env); }
     DETAIL.on.value = 1;
     desert.field.visible = desert.env.visible = true;
     scene.fog = desertFog; scene.background = skyTex;

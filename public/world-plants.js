@@ -8,6 +8,7 @@ import { mixc, shade, pick, mt, rng, makeWorldKit } from './world-kit.js';
 import { M } from './world-mats.js';
 import { PERF } from './perf.js';
 import { leafPicture, LEAF_V, LEAF_F } from './leafage.js';
+import { ROOMS, ROOM_LIGHT, ROOM_HV, ROOM_V, ROOM_HF, ROOM_F } from './rooms.js';
 
 export const WIND = { t: { value: 0 }, dir: { value: new THREE.Vector2(0.94, 0.34) }, gust: { value: 1 } };
 const WIND_A = Math.atan2(0.34, 0.94); // the prevailing direction
@@ -16,7 +17,7 @@ const WIND_A = Math.atan2(0.34, 0.94); // the prevailing direction
  *  smoke all read WIND. Picture only: the time is the clock of the browser, never the state of the match. Performance mode: no wind at all. */
 export function tickWind(now = performance.now()) {
   const t = now / 1000;
-  WIND.t.value = t;
+  WIND.t.value = t; ROOMS.value = PERF.on ? 0 : 1;
   if (PERF.on) { WIND.gust.value = 0; return; }
   WIND.gust.value = Math.max(0.1, 0.8 + 0.38 * Math.sin(t * 0.11) + 0.22 * Math.sin(t * 0.047 + 1.3) + 0.12 * Math.sin(t * 0.31 + 0.6));
   const a = WIND_A + 0.3 * Math.sin(t * 0.031) + 0.08 * Math.sin(t * 0.17 + 2);
@@ -26,13 +27,13 @@ export function tickWind(now = performance.now()) {
 export function windMaterial() { // and the sprays of leaves are cut out (leafage.js)
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWT = WIND.t; sh.uniforms.uWD = WIND.dir; sh.uniforms.uWG = WIND.gust; sh.uniforms.tLeaf = { value: leafPicture() };
-    sh.vertexShader = 'attribute vec2 aWind; varying vec3 vLeaf; uniform float uWT; uniform vec2 uWD; uniform float uWG;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      ${LEAF_V} { float ph = mod(aWind.y, 100.0), w = aWind.x * uWG;
+    sh.uniforms.uWT = WIND.t; sh.uniforms.uWD = WIND.dir; sh.uniforms.uWG = WIND.gust; sh.uniforms.tLeaf = { value: leafPicture() }; sh.uniforms.uRoom = ROOMS; sh.uniforms.uRoomL = ROOM_LIGHT;
+    sh.vertexShader = ROOM_HV + 'attribute vec2 aWind; varying vec3 vLeaf; uniform float uWT; uniform vec2 uWD; uniform float uWG;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${LEAF_V} ${ROOM_V} { float ph = mod(aWind.y, 100.0), w = aWind.y > 999.0 ? 0.0 : aWind.x * uWG;
         float s = sin(uWT * 1.15 + ph) * 0.55 + sin(uWT * 2.6 + ph * 1.7) * 0.25 + sin(uWT * 0.37 + ph * 0.3) * 0.5 + 0.35;
         transformed.xz += uWD * (s * w);
         transformed.y += sin(uWT * 3.3 + ph * 2.1 + w * 60.0) * w * 0.3; }`);
-    sh.fragmentShader = 'varying vec3 vLeaf; uniform sampler2D tLeaf;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + LEAF_F).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (vLeaf.z > 0.5) normal = normalize(vNormal);'); // a leaf is lit the same from both sides
+    sh.fragmentShader = ROOM_HF + 'varying vec3 vLeaf; uniform sampler2D tLeaf;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + LEAF_F + ROOM_F).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (vLeaf.z > 0.5) normal = normalize(vNormal);'); // a leaf is lit the same from both sides
   };
   m.customProgramCacheKey = () => 'wind';
   return m;

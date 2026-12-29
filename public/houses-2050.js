@@ -9,6 +9,7 @@ import { topBox, roofSpot, garrisonSpot } from './house-up.js';
 import { MAP } from './map-theme.js';
 import { mkFace, fp } from './world-house.js';
 import { walls, coping, nextWall } from './wall-2050.js';
+import { entrance, doorside } from './door-2050.js';
 import { hospital2050, bazaar2050 } from './public-2050.js';
 import { rbox, tray, lathe, pole, ball, tube, slab, dome, flat, q4, glassOf, loft } from './smooth-kit.js';
 
@@ -19,6 +20,7 @@ export const P2050 = {
   earth: ['#a9b08a'], road: '#c9c6ba', yard: '#d6d3c8', leaf: '#5f9a3f', door: ['#2f7f78', '#b98d5e', '#3d5a63', '#5f8a5a'],
 };
 export const LEAF = ['#5f9a3f', '#79b04a', '#4c8a45', '#8fbf56', '#6aa35c'], SALAD = ['#8fd04a', '#7cc443', '#a5d95c', '#69b54a'];
+const DOOR = 23; // half the width of the niche of a door
 const GLOW = [0.97, 0.94, 0.62], WARM = ['#ffe6ac', '#fff0c8'], SMOOTH = () => mt(M.smooth), SOLAR = '#1f3a56';
 
 /** A white rack of plants: rows of salad under strips of light. l long along u, n tiers. */
@@ -85,6 +87,7 @@ export function build2050(k, c, all = [], far = false) {
     const open = F.map(() => []), ends = F.map((f) => ({ f, g: nextWall(F, f), on: q() < 0.5, cw: 40 + q() * 34 })), stair = low && s1 - s0 > 1 && q() < 0.55 ? F.find((f) => f !== df && f !== gf && f.len > 90 && !f.blk.length) : null, su = stair ? (q() - 0.5) * (stair.len * 0.4) : 0;
     const clear = (f, a, b, s) => !hidden(f, (a + b) / 2, (b - a) / 2 + 2, s) && !(low && s === 0 && f === df && a < du + 36 && b > du - 36) && !(f === gf && a < gu + gw / 2 + 6 && b > gu - gw / 2 - 6) && !(f === stair && a < su + 22 && b > su - 22);
     if (!ends.some((e) => e.on)) ends[Math.floor(q() * 4)].on = true;
+    if (low) open[F.indexOf(df)].push({ u0: du - DOOR, u1: du + DOOR, z0: 7.5, z1: 84, door: true });
     if (stair) open[F.indexOf(stair)].push({ u0: su - 14, u1: su + 14, z0: 12, z1: 2 + s1 * H - 18, tint, r: q() });
     for (let s = s0; s < s1; s++) {
       const z = 2 + s * H, front = low && s === 0 && WW > 40, z0 = z + (front ? 9 : SILL), z1 = z0 + (front ? 70 : HIGH), used = F.map((f) => [-f.len / 2 + 13, f.len / 2 - 13]);
@@ -111,8 +114,12 @@ export function build2050(k, c, all = [], far = false) {
   }
 
   // ---- the entrance: a warm recess, a door, a canopy with a strip of light, a step, two planters
-  { const f = df, z = 6; SMOOTH(); on(f, du, 0, 58, 5, 20, '#c9c8be', { r: 0.5, top: '#d7d5ca' }); mt(M.woodNew); on(f, du, z, 46, 78, 2.4, '#b98d5e', { r: 1 }); SMOOTH(); on(f, du - 5, z, 27, 70, 1.6, doorC, { out: 2.2, r: 0.8 }); mt(M.glass); flat(k, fp(f, du + 11, z + 4, 2.8), fp(f, du + 20, z + 4, 2.8), fp(f, du + 20, z + 69, 2.8), fp(f, du + 11, z + 69, 2.8), N(f), rcol(G[0]), rcol(G[0]), rcol(G[1]), rcol(G[1])); SMOOTH(); on(f, du, z + 80, 60, 4.5, 24, wall, { r: 0.5 });
-    if (!far) { on(f, du + 4, z + 32, 1.6, 11, 1.6, '#e9ecea', { out: 3.8, r: 0.6 }); mt(M.none); flat(k, fp(f, du - 20, z + 79.6, 15), fp(f, du + 20, z + 79.6, 15), fp(f, du + 20, z + 79.6, 18), fp(f, du - 20, z + 79.6, 18), [0, 0, -1], GLOW); const r = fine(); for (const s of [-1, 1]) if (!hidden(f, du + s * 34, 8, 0) && Math.abs(du + s * 34) < f.len / 2 - 6) { const p = fp(f, du + s * 34, 0, 8); planter(k, p[0], p[1], 0, 13, 13, 14, r, { tall: 1.7 }); } } }
+  { const f = df, z = 6; SMOOTH(); on(f, du, 0, 66, 2.8, 27, '#bdbcb2', { r: 0.5, top: '#cfcdc2' }); on(f, du, 2.8, 56, 3.4, 17, '#c9c8be', { r: 0.5, top: '#dbd9ce' });
+    entrance(k, f, du, DOOR, 7, 84, { c: doorC, kind: c.seed % 3, tint: c.seed % 3, wood: doorC === '#b98d5e' ? '#4a5254' : '#b98d5e', far });
+    SMOOTH(); on(f, du, 90, 62, 4.5, 24, wall, { r: 0.5 }); on(f, du, 89, 63.4, 1.6, 24.8, '#59625f', { r: 0.5 }); // the canopy with its edge of steel
+    if (!far) { for (const s of [-1, 1]) tube(k, fp(f, du + s * 27, 94, 21), fp(f, du + s * 27, 110, 0), 0.7, '#59625f', 4); mt(M.none); flat(k, fp(f, du - 20, 88.9, 13), fp(f, du + 20, 88.9, 13), fp(f, du + 20, 88.9, 16), fp(f, du - 20, 88.9, 16), [0, 0, -1], GLOW);
+      SMOOTH(); flat(k, fp(f, du - 15, 6.4, 2), fp(f, du + 9, 6.4, 2), fp(f, du + 9, 6.4, 13), fp(f, du - 15, 6.4, 13), [0, 0, 1], shade('#4b4f4a', 1)); // the mat
+      if (Math.abs(du + 30) < f.len / 2 - 4) doorside(k, f, du + 30, 46, doorC); const r = fine(); for (const s of [-1, 1]) if (!hidden(f, du + s * 34, 8, 0) && Math.abs(du + s * 34) < f.len / 2 - 6) { const p = fp(f, du + s * 34, 0, 8); planter(k, p[0], p[1], 0, 13, 13, 14, r, { tall: 1.7 }); } } }
 
   // ---- a planted wall: tubes of water with salad and herbs, a strip of light above it
   if (gf && !hidden(gf, gu, gw / 2, 0)) { const f = gf, r = sub(), rows = Math.max(3, Math.floor((hL - 40) / 19)); SMOOTH(); on(f, gu, 14, gw + 6, hL - 26, 2.6, mixc(acc, '#ffffff', 0.35), { r: 1 }); for (let j = 0; j < rows; j++) { const z = 24 + j * 19; SMOOTH(); if (!far) tube(k, fp(f, gu - gw / 2, z, 6), fp(f, gu + gw / 2, z, 6), 2.4, '#f6f7f3', 5); mt(M.leaf2); const n = Math.round(gw / (far ? 16 : 10)); for (let i = 0; i < n; i++) { const p = fp(f, gu + ((i + 0.5) / n - 0.5) * gw, z + 5, 6.5), t = (far ? 8.4 : 5.6) * (0.8 + r() * 0.4); ball(k, p[0], p[1], p[2], t, t, t * 0.9, pick(r, j % 2 ? SALAD : LEAF), { w: 0.001 }); } } }

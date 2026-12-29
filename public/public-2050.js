@@ -2,6 +2,7 @@
 //   hospital2050  white and coral: glass bands all round, a red tower with a white cross that rises over the roofs, a landing place, a garden on the lower roof
 //   bazaar2050    warm brick, timber and colour: an open market hall under a long vault of glass, striped awnings, a brick head building
 // Both stand on the rectangle of the simulation and keep the places on their flat roof free (house-up.js). They are drawn lying along x with the front towards +y and turned as the house is. Looks only.
+import { entrance, bit, pane } from './door-2050.js';
 import { shade, mixc, rng, pick, mt } from './world-kit.js';
 import { M } from './world-mats.js';
 import { Q } from './sim.js';
@@ -30,16 +31,18 @@ export function hospital2050(k0, c, far = false) {
   // glass bands on every storey, round all corners; the ground floor nearly all glass
   const bands = (F, s0, s1) => F.map((f) => Array.from({ length: s1 - s0 }, (_, i) => { const z = 2 + (s0 + i) * H, g = s0 + i === 0; return { u0: -f.len / 2, u1: f.len / 2, z0: z + (g ? 9 : 32), z1: z + (g ? 74 : 72), left: true, right: true, tint: 0, r: r() }; }));
   const A = faces(0, 0, w, d, 0, zl), B = faces(0, uy, w - 1, ud, zl, top);
-  walls(k, A, bands(A, 0, low), WHITE, { far, foot: 0.85 }); walls(k, B, bands(B, low, c.fl), WHITE, { far, foot: 0.85 });
+  walls(k, A, bands(A, 0, low), WHITE, { far, foot: 0.85, room: 20 }); walls(k, B, bands(B, low, c.fl), WHITE, { far, foot: 0.85, room: 20 });
   tray(k, 0, 0, zl, w, d, 8, 0.01, 1, WHITE, '#cfd3cb'); coping(k, 0, 0, zl + 8, w, d, RED); tray(k, 0, uy, top, w - 1, ud, 8, 0.01, 1, WHITE, '#c9ccc6'); coping(k, 0, uy, top + 8, w - 1, ud, RED);
   mt(M.smooth); for (const f of A) box(k, f, 0, 2 + H - 8, f.len + 2, 9, 1.4, RED); // the red band over the ground floor
   // the red tower with the white cross on its free sides
-  const T = faces(tx, ty, tw, td, 0, tz), front = T[2]; walls(k, T, T.map((f) => (f === T[3] ? [{ u0: -10, u1: 10, z0: top + 20, z1: tz - 12, tint: 0, r: 0.5 }] : [])), RED, { far, foot: 0.75, seam: RED }); tray(k, tx, ty, tz, tw, td, 5, 0.01, 1, RED, '#8f2f28'); coping(k, tx, ty, tz + 5, tw, td, '#f7f5ee');
+  const T = faces(tx, ty, tw, td, 0, tz), front = T[2]; walls(k, T, T.map((f) => (f === T[3] ? [{ u0: -10, u1: 10, z0: top + 20, z1: tz - 12, tint: 0, r: 0.5 }] : [])), RED, { far, foot: 0.75, seam: RED, room: 20 }); tray(k, tx, ty, tz, tw, td, 5, 0.01, 1, RED, '#8f2f28'); coping(k, tx, ty, tz + 5, tw, td, '#f7f5ee');
   for (const f of [T[0], T[1], front]) cross(k, f, 0, tz - 34, 42, '#ffffff', 0.7); cross(k, T[3], 0, tz - 34, 42, '#ffffff', 0.9);
   if (!far) { mt(M.none); for (const s of [-1, 1]) flat(k, fp(front, s * 24 - 1.2, 84, 0.7), fp(front, s * 24 + 1.2, 84, 0.7), fp(front, s * 24 + 1.2, tz - 64, 0.7), fp(front, s * 24 - 1.2, tz - 64, 0.7), N(front), col('#ffd9cf')); }
   // the entrance: sliding doors under a long red canopy for the ambulances
-  const f = A[2], ex = -w * 0.12; mt(M.none); flat(k, fp(f, ex - 26, 3, 0.9), fp(f, ex + 26, 3, 0.9), fp(f, ex + 26, 72, 0.9), fp(f, ex - 26, 72, 0.9), N(f), col('#ffe9b8'), col('#ffe9b8'), col('#fff6dc'), col('#fff6dc'));
-  mt(M.smooth); for (const u of [-26, 0, 26]) box(k, f, ex + u, 2, 1.6, 71, 2, '#39474b'); box(k, f, ex, 80, 132, 7, 30, RED); box(k, f, ex, 78.6, 128, 1.4, 28, WHITE); box(k, f, ex, 0, 132, 3, 26, '#d9d8d0'); for (const s of [-1, 1]) { const p = fp(f, ex + s * 60, 0, 24); tube(k, [p[0], p[1], 0], [p[0], p[1], 80], 2, '#f1f1ec', far ? 4 : 7); }
+  const f = A[2], ex = w * 0.12; /* u runs against x on this wall: away from the tower */ mt(M.smooth); for (const s of [-1, 1]) bit(k, f, ex + s * 29 - 3, ex + s * 29 + 3, 3, 78, -16, 7, '#f4f4f0', 0.8); bit(k, f, ex - 26, ex + 26, 70, 78, -16, 7, '#f4f4f0'); bit(k, f, ex - 26, ex + 26, 3, 4.4, -16, 7, '#8d9594');
+  for (const s of [-1, 1]) { const a = Math.min(ex, ex + s * 26), b = a + 26, o = s > 0 ? 1.2 : 2.8; pane(k, f, a + 1.5, b - 1.5, 7, 67, o, { room: 21, lit: 1 }); mt(M.smooth); bit(k, f, a, a + 1.8, 4.4, 70, o - 1, o + 1.4, '#39474b'); bit(k, f, b - 1.8, b, 4.4, 70, o - 1, o + 1.4, '#39474b'); bit(k, f, a, b, 4.4, 8, o - 1, o + 1.4, '#39474b'); bit(k, f, a, b, 66.5, 70, o - 1, o + 1.4, '#39474b'); if (!far) { bit(k, f, a + 1.8, b - 1.8, 33, 35, o, o + 1, '#cfd4d3'); const e = ex + s * 3.6; tube(k, fp(f, e, 26, o + 3), fp(f, e, 46, o + 3), 0.8, '#cfd4d3', 6); } }
+  if (!far) { mt(M.none); flat(k, fp(f, ex - 7, 72, 7.2), fp(f, ex + 7, 72, 7.2), fp(f, ex + 7, 76, 7.2), fp(f, ex - 7, 76, 7.2), N(f), col('#39474b')); }
+  mt(M.smooth); box(k, f, ex, 80, 132, 7, 30, RED); box(k, f, ex, 78.6, 128, 1.4, 28, WHITE); box(k, f, ex, 0, 132, 3, 26, '#d9d8d0'); for (const s of [-1, 1]) { const p = fp(f, ex + s * 60, 0, 24); tube(k, [p[0], p[1], 0], [p[0], p[1], 80], 2, '#f1f1ec', far ? 4 : 7); }
   if (!far) { mt(M.none); for (const u of [-40, -20, 20, 40]) flat(k, fp(f, ex + u - 5, 78.4, 12), fp(f, ex + u + 5, 78.4, 12), fp(f, ex + u + 5, 78.4, 18), fp(f, ex + u - 5, 78.4, 18), [0, 0, -1], [0.97, 0.94, 0.62]); }
   // the landing place on the upper roof
   let R = Math.min(52, ud * 0.36), px = -w * 0.28; while (R > 30 && !free(keep, px, uy, R)) { R -= 3; px -= 3; } const z = top + 12;
@@ -53,8 +56,9 @@ export function hospital2050(k0, c, far = false) {
 export function bazaar2050(k0, c, far = false) {
   const { k, w, d, keep } = lay(k0, c), r = rng((c.seed ^ 0xba2a) >>> 0), H = 58 * MAP.lift, top = 2 + c.fl * H, hw = Math.min(110, w * 0.27), hx = w / 2 - hw / 2, x0 = -w / 2, x1 = w / 2 - hw, L = x1 - x0, mx = (x0 + x1) / 2, eave = 92, rise = top + 34 - eave;
   // the head building: brick, one tall sheet of glass round its corner, a flat roof with the places of the emplacements
+  const dh = Math.min(23, (hw - 40) / 2 - 8), du = 20 - 1; // the door of the head building stands between its tall window and the corner
   const F = faces(hx, 0, hw, d, 0, top), tall = (f, left) => ({ u0: left ? -f.len / 2 : f.len / 2 - 40, u1: left ? -f.len / 2 + 40 : f.len / 2, z0: 10, z1: top - 26, left, right: !left, tint: 1, r: 0.4 });
-  walls(k, F, [[tall(F[0], false), { u0: -d / 2 + 16, u1: d / 2 - 56, z0: 2 + H + 30, z1: 2 + H + 66, tint: 1, r: 0.7 }], [], [tall(F[2], true)], [{ u0: -hw / 2 + 14, u1: hw / 2 - 14, z0: 2 + H + 26, z1: 2 + H + 68, tint: 1, r: 0.2 }]], BRICK, { far, foot: 0.75, seam: CREAM }); tray(k, hx, 0, top, hw, d, 9, 0.01, 1, BRICK, '#cdb793'); coping(k, hx, 0, top + 9, hw, d, CREAM);
+  walls(k, F, [[tall(F[0], false), { u0: -d / 2 + 16, u1: d / 2 - 56, z0: 2 + H + 30, z1: 2 + H + 66, tint: 1, r: 0.7 }], [], [tall(F[2], true), { u0: du - dh, u1: du + dh, z0: 3.5, z1: 78, door: true }], [{ u0: -hw / 2 + 14, u1: hw / 2 - 14, z0: 2 + H + 26, z1: 2 + H + 68, tint: 1, r: 0.2 }]], BRICK, { far, foot: 0.75, seam: CREAM, room: 21 }); tray(k, hx, 0, top, hw, d, 9, 0.01, 1, BRICK, '#cdb793'); coping(k, hx, 0, top + 9, hw, d, CREAM);
   // the hall: brick piers with open bays between them, a beam of timber on top
   mt(M.smooth); rbox(k, mx, 0, 0, L, d, 3, '#d8c7a4', { r: 0.4, seg: 1 }); const n = Math.max(4, Math.round(L / 46)), bay = L / n;
   for (const s of [-1, 1]) {
@@ -78,7 +82,7 @@ export function bazaar2050(k0, c, far = false) {
   // the gate at the open end: a frame of timber, a cloth over it
   { const f = mkFace(mx, 0, L, d, 1, 0, eave), y = d / 2 - 14; mt(M.woodNew); for (const s of [-1, 1]) box(k, f, s * 30, 2, 7, 88, 9, TIMBER); box(k, f, 0, 88, 78, 8, 11, TIMBER); mt(M.none); flat(k, fp(f, -27, 3, 0.6), fp(f, 27, 3, 0.6), fp(f, 27, 88, 0.6), fp(f, -27, 88, 0.6), N(f), col('#7a4a2c'), col('#7a4a2c'), col('#ffd48a'), col('#ffd48a')); mt(M.smooth); for (const s of [-1, 1]) box(k, f, s * ((y + 34) / 2 + 3), 3, y - 24, eave - 6, 4, BRICK, { out: -4 }); }
   // the doors of the head building under a sail
-  { const f = F[2]; mt(M.woodNew); box(k, f, 18, 3, 44, 74, 2, '#8a5a30'); mt(M.none); flat(k, fp(f, 1, 6, 2.4), fp(f, 35, 6, 2.4), fp(f, 35, 70, 2.4), fp(f, 1, 70, 2.4), N(f), col('#ffd48a')); mt(M.cloth); const a = CLOTH[0]; for (let j = 0; j < 4; j++) { const u = -6 + j * 12; flat(k, fp(f, u, 88, 1), fp(f, u + 12, 88, 1), fp(f, u + 12, 76, 26), fp(f, u, 76, 26), [0, 0.45, 0.9], col(j % 2 ? CREAM : a)); flat(k, fp(f, u, 87.5, 1), fp(f, u + 12, 87.5, 1), fp(f, u + 12, 75.5, 26), fp(f, u, 75.5, 26), [0, -0.45, -0.9], col(shade2(j % 2 ? CREAM : a))); } }
+  { const f = F[2]; entrance(k, f, du, dh, 3, 78, { c: '#2f8f8a', wood: '#8a5a30', two: true, kind: 0, room: 21, lit: 1, far }); mt(M.cloth); const a = CLOTH[0]; for (let j = 0; j < 4; j++) { const u = du - 24 + j * 12; flat(k, fp(f, u, 88, 1), fp(f, u + 12, 88, 1), fp(f, u + 12, 76, 26), fp(f, u, 76, 26), [0, 0.45, 0.9], col(j % 2 ? CREAM : a)); flat(k, fp(f, u, 87.5, 1), fp(f, u + 12, 87.5, 1), fp(f, u + 12, 75.5, 26), fp(f, u, 75.5, 26), [0, -0.45, -0.9], col(shade2(j % 2 ? CREAM : a))); } }
   for (const [x, y] of [[hx - hw * 0.28, -d * 0.33], [hx + hw * 0.28, -d * 0.33], [hx - hw * 0.28, d * 0.33], [hx + hw * 0.28, d * 0.33]]) if (free(keep, x, y, 12)) planter(k, x, y, top + 1.5, 24, 10, 7, rng(c.seed + Math.round(x + y)), { far, c: CREAM });
 }
 /** The shaded underside of a cloth. */

@@ -8,6 +8,7 @@
 //   hqMatFor(m, id)   a copy of m for meshes that are ONE material (the bases): returns the copy
 //   hqSet(on, opts)   loads the pictures on first use and switches all those materials; off frees the pictures again
 // Nothing is fetched and nothing changes in the shaders until hqSet(true): the performance mode pays nothing.
+import { ROOM_LIGHT, HQ_LIGHT } from './rooms.js';
 import * as THREE from 'three';
 import { TEX, MATS, GLASS, M } from './world-mats.js';
 import { tidySoon } from './tidy.js';
@@ -174,7 +175,7 @@ async function load() {
   const mk = (data, size) => { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; /* the graphics card has it now: about 200 MB (a lost context reloads the page, render3d.js) */ return t; };
   return [mk(C, SIZE), mk(N, NSIZE)];
 }
-const apply = (v) => { on = v; for (const m of mats) if (!!m.userData.hqOn !== v) { m.userData.hqOn = v; m.needsUpdate = true; } };
+const apply = (v) => { on = v; ROOM_LIGHT.value = v ? HQ_LIGHT : 1; for (const m of mats) if (!!m.userData.hqOn !== v) { m.userData.hqOn = v; m.needsUpdate = true; } };
 /** Switches the surfaces on or off. on: the pictures are fetched once (about 30 files), then all materials change together; off: at once, and the pictures are freed.
  *  Returns a promise that settles when the switch is done. opts.anisotropy: the filter of the pictures (the renderer's maximum). */
 export function hqSet(v, opts = {}) {

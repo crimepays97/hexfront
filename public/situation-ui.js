@@ -1,5 +1,6 @@
 // situation-ui.js - what the player sees of the situation cards (situation.js) and the veterans (probe-army.js): the three cards under the score (new "Classic": in the middle of the screen), both cards
 // turned over, the small pictures of what is running, short picture notes, the star over a veteran. Pictures, symbols and numbers; words only on hover.
+import { sitClock } from './sit-clock.js';
 import { LOAN, SIT, handOf, redrawOk, orderSeen, sitNow, sitSquare } from './situation.js';
 import { PLAZA } from './plaza.js';
 import { BOSS } from './sim.js';
@@ -130,19 +131,20 @@ function below() { const s = (document.querySelector('#dropCard:not([hidden])') 
 /** The new "Classic": the middle of the free screen between the score box and the bars at the bottom, never over either of them. */
 export const midTop = (top, low, h) => Math.round(Math.max(top, Math.min(low - h, top + (low - top - h) * 0.45)));
 function middle() { const bar = document.getElementById('hotbar')?.getBoundingClientRect(); return midTop(below(), (bar?.height ? bar.top : innerHeight) - 12, root.offsetHeight); }
-const HURRY = 5; let called = -1; // the last seconds without a choice: red, with a louder tick
+const HURRY = 5; let called = -1, line = null; // the last seconds without a choice: red, with a louder tick
 /** Both cards still lie in the middle of the screen: in the new "Classic" as long as the match stands still for them. */
 const inMid = (b, s) => !!s?.shown && (b.alt ? !!b.hold && !s.open : b.tick - s.shown.at < SHOWN && b.tick >= s.shown.at);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); // names are written by players
 const HEAD = '<div class="sk-h"><span></span><b></b></div>';
 /** The line over the cards: what is going on and the seconds left (none: without a number). */
+const CLOCK = sitClock((left, frac) => { if (!line) return; const { say, ask, over } = line, hurry = !!ask && (over || left <= HURRY); head(say, left); root.classList.toggle('sk-hurry', hurry); if (left !== called && line.beat) root.ctx.clock?.(left % 2, hurry); called = left; const u = root.querySelector('.sk-t u'); if (u && line.bar) u.style.transform = `scaleX(${frac})`; }, () => root?.ctx.again?.()); // the seconds run by the watch, not by the drawings
 function head(say, left) { const h = root.querySelector('.sk-h'); if (!h) return; if (h.firstChild.textContent !== say) h.firstChild.textContent = say; const n = left === null ? '' : String(left); if (h.lastChild.textContent !== n) h.lastChild.textContent = n; h.lastChild.hidden = !n; }
 /** Changes what the panel shows: the old fades out, the new fades in; a choice within the same table changes at once. */
 function show(next, h) {
   if (next === mode) { if (h !== html && !timer) { html = h; paint(h); } return; }
   mode = next; html = h; clearTimeout(timer);
   root.classList.remove('sk-in');
-  timer = setTimeout(() => { timer = 0; if (!mode) { root.hidden = true; root.innerHTML = ''; return; } root.hidden = false; root.innerHTML = html; void root.offsetWidth; root.classList.add('sk-in'); }, root.hidden ? 0 : FADE);
+  timer = setTimeout(() => { timer = 0; if (!mode) { root.hidden = true; root.innerHTML = ''; return; } root.hidden = false; root.innerHTML = html; root.ctx?.again?.(); void root.offsetWidth; root.classList.add('sk-in'); }, root.hidden ? 0 : FADE);
 }
 /** Only the classes of the cards change with a choice: the pictures stay where they are. */
 function paint(h) { const t = document.createElement('div'); t.innerHTML = h; const a = root.querySelectorAll('.sk'), n = t.querySelectorAll('.sk'); if (a.length !== n.length) { root.innerHTML = h; return; } a.forEach((el, i) => { if (el.className !== n[i].className) el.className = n[i].className; el.setAttribute('aria-pressed', n[i].getAttribute('aria-pressed') ?? 'false'); }); root.querySelector('.sk-new')?.toggleAttribute('hidden', !t.querySelector('.sk-new:not([hidden])')); }
@@ -167,23 +169,24 @@ export function sitPanel(b, ctx) {
       `<div role="button" tabindex="0" class="sk-new"${redrawOk(b, ctx.me) ? '' : ' hidden'} data-say="${t.again}" aria-label="${t.again}">${ic('repeat', 20)}</div></div><div class="sk-t"><u></u></div><div class="sk-w"></div>`);
     root.querySelector('.sk-row')?.classList.toggle('sk-done', mine !== null);
     if (b.alt) {
-      const over = now >= o.end, left = Math.max(0, Math.ceil(((over ? o.last ?? o.end : o.end) - now) / sec)), hurry = mine === null && (over || left <= HURRY);
-      head(over ? (mine === null ? t.late : t.wait) : mine === null ? t.call : t.done, left);
-      root.classList.toggle('sk-call', mine === null); root.classList.toggle('sk-hurry', hurry);
-      if (left !== called) ctx.clock?.(left % 2, hurry); called = left; // the clock ticks as long as the match stands still
+      const over = now >= o.end, till = over ? o.last ?? o.end : o.end;
+      line = { say: over ? (mine === null ? t.late : t.wait) : mine === null ? t.call : t.done, ask: mine === null, over, beat: true, bar: !over }; // the clock ticks as long as the match stands still
+      root.classList.toggle('sk-call', mine === null);
+      CLOCK.see('open' + o.at + over, ((till - now) / sec) * 1000, ((over ? till - o.end : o.end - o.at) / sec) * 1000, ctx.paused);
     }
-    const u = root.querySelector('.sk-t u'); if (u) u.style.transform = `scaleX(${Math.max(0, (o.end - now) / (o.end - o.at))})`;
+    const u = root.querySelector('.sk-t u'); if (u && (!b.alt || now >= o.end)) u.style.transform = `scaleX(${Math.max(0, (o.end - now) / (o.end - o.at))})`;
   } else if (o && b.alt) { // who only watches sees why nothing moves
-    show('wait', HEAD); head(t.look, Math.max(0, Math.ceil((o.end - now) / sec)));
+    show('wait', HEAD); line = { say: t.look }; const till = now >= o.end ? o.last ?? o.end : o.end; CLOCK.see('look' + till, ((till - now) / sec) * 1000, ((o.end - o.at) / sec) * 1000, ctx.paused);
   } else if (inMid(b, s)) {
     const { keys, at } = s.shown, side = (p, c) => `<span class="sk sk-${c}" ${b.alt ? 'aria-label' : 'title'}="${t[c]}: ${sitSay(keys[p], l, m, s.third[p] ?? 'strike', b.factions?.[p])}" style="${pic(keys[p])}">${face(b, keys[p], p, l)}</span>`;
     if (!b.alt) show('shown' + at, `<div class="sk-row sk-two">${side(ctx.me, 'me')}${side(1 - ctx.me, 'foe')}</div>`);
     else { // who has which card: name, picture and what it does
       const col = (p, c) => `<div class="sk-p sk-p-${c}"><strong>${esc(ctx.names?.[p] || t[c])}</strong>${side(p, c)}<p>${sitSay(keys[p], l, m, s.third[p] ?? 'strike', b.factions?.[p])}</p></div>`;
-      show('shown' + s.shown.from, HEAD + `<div class="sk-row sk-two">${col(ctx.me, 'me')}<i class="sk-vs">VS</i>${col(1 - ctx.me, 'foe')}</div>`); head(t.show, Math.max(0, Math.ceil((s.shown.till - now) / sec)));
+      show('shown' + s.shown.from, HEAD + `<div class="sk-row sk-two">${col(ctx.me, 'me')}<i class="sk-vs">VS</i>${col(1 - ctx.me, 'foe')}</div>`); line = { say: t.show }; CLOCK.see('shown' + s.shown.from, ((s.shown.till - now) / sec) * 1000, ((s.shown.till - s.shown.from) / sec) * 1000, ctx.paused);
     }
   } else if (mode.startsWith('shown') && s) { running(b, s, ctx, l, t, m); clearTimeout(timer); timer = 0; mode = html = ''; root.classList.remove('sk-in'); root.hidden = true; root.innerHTML = ''; // the two cards themselves go to the sides
   } else show('', '');
+  if (!(b?.alt && b.hold && s && (o || inMid(b, s)))) { CLOCK.stop(); line = null; called = -1; }
   root.classList.toggle('sk-mid', !!b?.alt); root.classList.toggle('sk-still', !!b?.alt && !!b.hold); if (!mode.startsWith('open')) root.classList.remove('sk-call', 'sk-hurry');
   if (!root.hidden || mode) root.style.top = (b?.alt ? middle() : below()) + 'px';
   running(b, s, ctx, l, t, m);

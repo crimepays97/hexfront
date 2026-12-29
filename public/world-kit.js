@@ -4,6 +4,7 @@
 //   box / frustum / blob / tri / quad / fan    the shapes
 //   a point may carry a fourth number: how far the wind moves it (world-plants.js), kit.phase is the phase of the plant being drawn
 // Flat shading on purpose: the same faceted look as the soldiers (docs/packages/welt-stilsprache.md).
+import { roomWind } from './rooms.js';
 import * as THREE from 'three';
 import { M } from './world-mats.js';
 import { tuft } from './leafage.js';
@@ -67,7 +68,7 @@ export function makeWorldKit(S) {
     tn(a, b, c, na, nb, nc, ca, cb, cc) {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; // kit axes; x, z, y in the world: the hand changes, so the turn is the other way round
       if ((uy * vz - uz * vy) * (na[0] + nb[0] + nc[0]) + (uz * vx - ux * vz) * (na[1] + nb[1] + nc[1]) + (ux * vy - uy * vx) * (na[2] + nb[2] + nc[2]) > 0) { let t = b; b = c; c = t; t = nb; nb = nc; nc = t; t = cb; cb = cc; cc = t; }
-      for (const [p, n, q] of [[a, na, ca], [b, nb, cb], [c, nc, cc]]) { P.push(p[0] * S, p[2] * S, p[1] * S); N.push(n[0], n[2], n[1]); C.push(q[0], q[1], q[2]); const e = p[3] >= 8 ? Math.floor(p[3] / 8) : 0; W.push((p[3] || 0) - e * 8, k.phase + e * 100); /* e: the corner of a spray, leafage.js */ if (p[3]) windy = true; MT.push(CUR | VAR); LY.push(LAY); }
+      for (const [p, n, q] of [[a, na, ca], [b, nb, cb], [c, nc, cc]]) { P.push(p[0] * S, p[2] * S, p[1] * S); N.push(n[0], n[2], n[1]); C.push(q[0], q[1], q[2]); const e = p[3] >= 8 ? Math.floor(p[3] / 8) : 0; if (p[3] < -1e6) W.push(...roomWind(p[3])); /* a pane with a room behind it, rooms.js */ else W.push((p[3] || 0) - e * 8, k.phase + e * 100); /* e: the corner of a spray, leafage.js */ if (p[3]) windy = true; MT.push(CUR | VAR); LY.push(LAY); }
       k.count++;
     },
     quad(a, b, c, d, col, ref, cols) { k.tri(a, b, c, col, ref, cols && [cols[0], cols[1], cols[2]]); k.tri(a, c, d, col, ref, cols && [cols[0], cols[2], cols[3]]); },

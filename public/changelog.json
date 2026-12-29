@@ -2,6 +2,25 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 728,
+      "date": "2026-12-29",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"gfx","de":"Hinter der Landschaft löst sich die Welt Kachel für Kachel in ein ruhiges Raster auf.","en":"Behind the landscape the world dissolves tile by tile into a calm grid."},
+        {"k":"fix","cat":"ui","de":"Lagekarten: Der Sekundenzähler und sein Ticken laufen jetzt gleichmäßig.","en":"Situation cards: the countdown and its ticking now run evenly."},
+        {"k":"new","cat":"ui","de":"Lebensbalken: Striche zeigen je 20, 100 und 500 Leben, so sieht man das Gesamtleben.","en":"Health bars: lines for every 20, 100 and 500 health show how much a unit has in all."}
+      ]
+    },
+    {
+      "v": 727,
+      "date": "2026-12-29",
+      "live": false,
+      "items": [
+        {"k":"new","cat":"gfx","de":"„2050“: Durch die Fenster sieht man in eingerichtete Zimmer, Krankenzimmer und Läden.","en":"\"2050\": through the windows you look into furnished rooms, hospital wards and shops."},
+        {"k":"chg","cat":"gfx","de":"„2050“: Türen sitzen tief in der Wand, mit Rahmen, Füllungen, Griff, Oberlicht und Vordach.","en":"\"2050\": doors sit deep in the wall, with frame, panels, handle, top light and canopy."}
+      ]
+    },
+    {
       "v": 726,
       "date": "2026-12-29",
       "live": false,
