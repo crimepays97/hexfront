@@ -4,26 +4,28 @@
 // `fine(draw)`, so that the performance mode can leave exactly those triangles out.
 import { shade, vary, pick, mt } from './world-kit.js';
 import { M } from './world-mats.js';
+import { broadTree } from './broad-tree.js';
+import { diceAt, spray, tuft } from './leafage.js';
 import * as PR from './world-props.js';
 
 const LEAVES = ['#4f7a38', '#5d8a3e', '#3f6a32', '#6c9440', '#47742f', '#7a9a48'], TRUNK = ['#5a4632', '#66503a', '#4a3a2a'];
 const ALL = (draw) => draw();
 const CARS = ['#b8432f', '#2f5f8a', '#e4e4e0', '#2f3338', '#c8902e', '#4f7a4a', '#8a9096'], FLOWERS = ['#e8e4da', '#d9a53a', '#c4522f', '#9a5a9a', '#e07a8a'];
 
-/** A broadleaf tree: a trunk, a crown of a few lumpy balls that sway. s = size (1: about 105 tall). */
+/** A broadleaf tree (broad-tree.js). s = size (1: about 145 tall). */
 export function leafTree(k, x, y, r, s = 1, fine = ALL) {
-  k.phase = r() * 6.283;
-  const h = (48 + r() * 16) * s, col = pick(r, LEAVES), w = 0.55 * s * k.S;
-  mt(M.bark); k.frustum(x, y, 0, 3.6 * s, 2.2 * s, h, pick(r, TRUNK), 5, { cap: false, w1: w * 0.3 });
-  mt(M.leaf); k.blob(x, y, h + 14 * s, 25 * s, 25 * s, 23 * s, col, r, 0.4, false, 0.22, w);
-  fine(() => { for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283 + r(), d = (12 + r() * 8) * s, rr = (11 + r() * 7) * s; k.blob(x + Math.cos(a) * d, y + Math.sin(a) * d, h + (6 + r() * 26) * s, rr, rr, rr * 0.8, vary(col, r, 0.3), r, 0.45, i > 1, 0.24, w * 1.3); } });
+  broadTree(k, x, y, r, (132 + r() * 26) * s, (58 + r() * 8) * s, { fine });
 }
 /** A slim poplar or a young fir for variety in the wild. */
 export function fir(k, x, y, r, s = 1) {
   k.phase = r() * 6.283;
   const col = pick(r, ['#2f5a34', '#3a6438', '#27503a']), w = 0.3 * s * k.S;
   mt(M.bark); k.frustum(x, y, 0, 2.6 * s, 2 * s, 14 * s, '#5a4632', 5, { cap: false });
-  mt(M.leaf); for (let i = 0; i < 3; i++) k.frustum(x, y, (12 + i * 20) * s, (22 - i * 5) * s, 0, (34 - i * 3) * s, vary(col, r, 0.2), 7, { w1: w * (i + 1) * 0.4, cap: false });
+  mt(M.leaf); const d = diceAt(x, y, s);
+  for (let i = 0; i < 3; i++) { // a dark cone, its boughs hang over it
+    const z = (12 + i * 20) * s, R = (22 - i * 5) * s, h = (34 - i * 3) * s, c = vary(col, r, 0.2); k.frustum(x, y, z, R * 0.7, 0, h * 0.95, shade(c, 0.45), 7, { w1: w * (i + 1) * 0.4, cap: false });
+    for (let j = 0; j < 16; j++) { const t = (j + 0.5) / 16, q = R * (1 - t) * 0.82, a = j * 2.39996 + i, ca = Math.cos(a), sa = Math.sin(a); spray(k, [x + ca * q, y + sa * q, z + h * t * 0.9], [ca, sa, 0.75], [ca * 0.8, sa * 0.8, 0.6], R * (0.5 - t * 0.22), shade(c, 0.8 + t * 0.35 + d() * 0.3), w * (i + 1) * 0.4, d, true); }
+  }
 }
 export function shrub(k, x, y, r, s = 1) {
   k.phase = r() * 6.283;
@@ -105,7 +107,7 @@ export function drawPiece(kind, k, x, y, R, a, r, fine = ALL) {
     }
     case 'mudWall': { // a clipped hedge behind a low garden wall
       const co = Math.cos(a), si = Math.sin(a), L = R * 1.7;
-      for (let i = -2; i <= 2; i++) { const u = (i * L) / 5, px = x + co * u, py = y + si * u; mt(M.concrete); k.box(px, py, L / 5 - 1.5, 7, 0, 8 + r() * 2, '#b4b6b0', a); if (r() < 0.8) { mt(M.leaf); k.box(px, py, L / 5 - 3, 6, 9, 9 + r() * 4, vary('#47742f', r, 0.25), a); } }
+      for (let i = -2; i <= 2; i++) { const u = (i * L) / 5, px = x + co * u, py = y + si * u; mt(M.concrete); k.box(px, py, L / 5 - 1.5, 7, 0, 8 + r() * 2, '#b4b6b0', a); if (r() < 0.8) { mt(M.leaf); const hh = 9 + r() * 4, hc = vary('#4f8034', r, 0.25); for (const e of [-0.27, 0.27]) tuft(k, px + co * e * L / 5, py + si * e * L / 5, 9 + hh * 0.45, L / 5 * 0.36, 6, hh * 0.62, hc, { n: 9 }); } }
       break;
     }
     case 'brokenWall': { const co = Math.cos(a), si = Math.sin(a); mt(M.concrete); k.box(x, y, R * 1.3, 6, 0, 9 + r() * 10, '#b4b6b0', a); if (r() < 0.7) k.box(x + co * R, y + si * R, R * 0.5, 6, 0, 3 + r() * 5, '#a4a6a0', a + 0.3); mt(M.rust); k.box(x + co * R * 0.6, y + si * R * 0.6, 0.8, 0.8, 0, 22, '#5a4634'); break; }

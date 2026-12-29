@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mixc, shade, pick, mt, rng, makeWorldKit } from './world-kit.js';
 import { M } from './world-mats.js';
 import { PERF } from './perf.js';
+import { leafPicture, LEAF_V, LEAF_F } from './leafage.js';
 
 export const WIND = { t: { value: 0 }, dir: { value: new THREE.Vector2(0.94, 0.34) }, gust: { value: 1 } };
 const WIND_A = Math.atan2(0.34, 0.94); // the prevailing direction
@@ -22,15 +23,16 @@ export function tickWind(now = performance.now()) {
   WIND.dir.value.set(Math.cos(a), Math.sin(a));
 }
 /** Vertex colours, both sides drawn (leaves are single faces), corners swaying by aWind. Set WIND.t.value to the time in seconds once a frame. */
-export function windMaterial() {
+export function windMaterial() { // and the sprays of leaves are cut out (leafage.js)
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWT = WIND.t; sh.uniforms.uWD = WIND.dir; sh.uniforms.uWG = WIND.gust;
-    sh.vertexShader = 'attribute vec2 aWind; uniform float uWT; uniform vec2 uWD; uniform float uWG;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      { float ph = aWind.y, w = aWind.x * uWG;
+    sh.uniforms.uWT = WIND.t; sh.uniforms.uWD = WIND.dir; sh.uniforms.uWG = WIND.gust; sh.uniforms.tLeaf = { value: leafPicture() };
+    sh.vertexShader = 'attribute vec2 aWind; varying vec3 vLeaf; uniform float uWT; uniform vec2 uWD; uniform float uWG;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${LEAF_V} { float ph = mod(aWind.y, 100.0), w = aWind.x * uWG;
         float s = sin(uWT * 1.15 + ph) * 0.55 + sin(uWT * 2.6 + ph * 1.7) * 0.25 + sin(uWT * 0.37 + ph * 0.3) * 0.5 + 0.35;
         transformed.xz += uWD * (s * w);
         transformed.y += sin(uWT * 3.3 + ph * 2.1 + w * 60.0) * w * 0.3; }`);
+    sh.fragmentShader = 'varying vec3 vLeaf; uniform sampler2D tLeaf;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + LEAF_F).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (vLeaf.z > 0.5) normal = normalize(vNormal);'); // a leaf is lit the same from both sides
   };
   m.customProgramCacheKey = () => 'wind';
   return m;

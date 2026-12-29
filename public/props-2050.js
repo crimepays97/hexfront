@@ -4,14 +4,17 @@
 import { shade, mixc, pick, mt } from './world-kit.js';
 import { M } from './world-mats.js';
 import { rbox, lathe, pole, ball, tube, slab, dome, flat, loft, glassOf } from './smooth-kit.js';
+import { broadTree } from './broad-tree.js';
 import { LEAF, SALAD, rack, greenhouse, solarPanel, planter, windHelix } from './houses-2050.js';
 
 const WHITE = '#f1efe8', PALE = '#dfe2dc', GREY = '#a7b0b0', DARK = '#3a474c', WOOD = '#b98d5e', TEAL = '#2f7f78', SAGE = '#8fab92', STONE = '#d3d0c5', SOIL = '#5d5443', ORANGE = '#e0b070';
 const GLOW = [0.97, 0.94, 0.62], S = () => mt(M.smooth), L = () => mt(M.leaf2), W = () => mt(M.woodNew), off = () => mt(M.none), c1 = (c) => shade(c, 1), sp = (r, a) => (r() - 0.5) * a;
 const FLOWER = ['#e8a0b4', '#f0d060', '#f4f1e8', '#b79ad8', '#ef8f5e'];
 
-/** A tree with a round crown: h high, crown R wide. */
-function tree(k, x, y, r, h, R, col = pick(r, LEAF)) {
+/** A broadleaf tree, h high (broad-tree.js); it stands where a palm or an olive tree stood and is a good deal larger. */
+const tree = (k, x, y, r, h, R) => broadTree(k, x, y, r, h * 1.4, R * 1.8);
+/** A slim, smooth tree. */
+function slim(k, x, y, r, h, R, col = pick(r, LEAF)) {
   const dx = sp(r, R * 0.5), dy = sp(r, R * 0.5); mt(M.bark); lathe(k, x, y, 0, [[R * 0.13, 0], [R * 0.08, h * 0.12], [R * 0.06, h * 0.75]], '#8a7560', 7, { dx, dy, cap: false });
   L(); ball(k, x + dx, y + dy, h * 0.8, R * 0.72, R * 0.72, R * 0.66, col, { fine: true, w: 0.012, dark: 0.55 });
   const n = 5; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + r(), t = R * (0.42 + r() * 0.16); ball(k, x + dx + Math.cos(a) * R * 0.5, y + dy + Math.sin(a) * R * 0.5, h * (0.72 + r() * 0.2), t, t, t * 0.9, mixc(col, pick(r, LEAF), 0.4), { fine: true, w: 0.014, dark: 0.5 }); }
@@ -44,13 +47,13 @@ function solarRoof(k, l, w, h, r) { S(); for (const a of [-1, 1]) for (const b o
 function greenWall(k, l, r, h = 30) { S(); rbox(k, 0, 0, 0, l, 13, h, WHITE, { r: 5, b: 1.6, top: SOIL }); L(); const n = Math.round(l / 8); for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * (l - 8), t = 6 + r() * 2.4; ball(k, u, sp(r, 2), h + 3, t, t, t * (0.8 + r() * 0.5), pick(r, LEAF), { w: 0.003 }); if (r() < 0.35) ball(k, u, 6.5 * (r() < 0.5 ? 1 : -1), h - 5, 3.6, 2.6, 7, pick(r, LEAF), { w: 0.002 }); } }
 /** Barriers of light concrete with a band of colour (they stand where sandbags stood). */
 function barrier(k, x, y, l, a) { S(); loft(k, x, y, l, 17, 4, 2, a, [[0, 0, 0, '#a9aba2'], [5, 0, 0.2, '#c9cac0'], [14, 4.2, 0.35, '#dcdcd2'], [29, 5, 0, '#e8e7dd'], [31, 6, 1, '#f0efe6']], '#eceae0'); rbox(k, x, y, 19, l * 0.97, 8.6, 5, TEAL, { r: 2, b: 0.2, seg: 1, da: a }); }
-function sculpture(k, r, R, h) { S(); lathe(k, 0, 0, 0, [[R, 0], [R, 9], [R - 2, 11], [R - 9, 11], [R - 9, 7]], WHITE, 26, { cap: false }); mt(M.glass); lathe(k, 0, 0, 7.6, [[R - 9, 0]].concat([[R - 9.1, 0.1]]), '#4f9aa0', 26); tree(k, 0, 0, r, h, R * 0.62); }
+function sculpture(k, r, R, h) { S(); lathe(k, 0, 0, 0, [[R, 0], [R, 9], [R - 2, 11], [R - 9, 11], [R - 9, 7]], WHITE, 26, { cap: false }); mt(M.glass); lathe(k, 0, 0, 7.6, [[R - 9, 0]].concat([[R - 9.1, 0.1]]), '#4f9aa0', 26); broadTree(k, 0, 0, r, h * 1.2, R * 0.9); }
 function seatRing(k, r, R) { S(); lathe(k, 0, 0, 0, [[R, 0], [R, 9], [R - 1, 11], [R - 6, 11], [R - 6, 8]], WHITE, 18, { cap: SOIL }); shrub(k, 0, 0, r, R * 0.7, 18); }
 
 export const DRAW2050 = {
   // ---- plants
-  palm: (k, r) => tree(k, 0, 0, r, 118 + r() * 26, 32), datePalm: (k, r) => tree(k, 0, 0, r, 160 + r() * 40, 42, pick(r, ['#5f9a3f', '#4c8a45', '#6aa35c'])), tree: (k, r) => tree(k, 0, 0, r, 104, 36), bigTree: (k, r) => tree(k, 0, 0, r, 160, 56, '#5a9448'), acacia: (k, r) => tree(k, 0, 0, r, 120, 40), cypress: (k, r) => tree(k, 0, 0, r, 130, 20, '#4c8a45'),
-  deadTree(k, r) { tree(k, 0, 0, r, 78, 17, '#8fbf56'); W(); for (const s of [-1, 1]) tube(k, [s * 9, 0, 0], [s * 7, 0, 50], 1.2, WOOD, 5); },
+  palm: (k, r) => tree(k, 0, 0, r, 118 + r() * 26, 32), datePalm: (k, r) => tree(k, 0, 0, r, 160 + r() * 40, 42, pick(r, ['#5f9a3f', '#4c8a45', '#6aa35c'])), tree: (k, r) => tree(k, 0, 0, r, 104, 36), bigTree: (k, r) => tree(k, 0, 0, r, 160, 56, '#5a9448'), acacia: (k, r) => tree(k, 0, 0, r, 120, 40), cypress: (k, r) => slim(k, 0, 0, r, 130, 20, '#4c8a45'),
+  deadTree(k, r) { slim(k, 0, 0, r, 78, 17, '#8fbf56'); W(); for (const s of [-1, 1]) tube(k, [s * 9, 0, 0], [s * 7, 0, 50], 1.2, WOOD, 5); },
   bush: (k, r) => shrub(k, 0, 0, r, 17, 24), bushes: (k, r) => { shrub(k, -14, 2, r, 16, 22); shrub(k, 14, -3, r, 17, 26); }, hedgeRow: (k, r) => { for (let i = -2; i <= 2; i++) shrub(k, i * 13, sp(r, 3), r, 11, 22); },
   dryShrub: (k, r) => blades(k, 0, 0, r, 15, 26, 26, pick(r, ['#a9c078', '#c9c58a', '#8fbf56'])), agave: (k, r) => blooms(k, 0, 0, r, 12, 17, 12), opuntia: (k, r) => blooms(k, 0, 0, r, 13, 22, 14), flowers: (k, r) => blooms(k, 0, 0, r, 12, 14, 14),
   grass(k, r) { for (let i = 0; i < 7; i++) { const a = r() * 6.283, e = Math.sqrt(r()) * 30; blades(k, Math.cos(a) * e, Math.sin(a) * e, r, 7, 11, 7, pick(r, ['#8fbf56', '#79b04a', '#a9c078'])); } },
@@ -87,7 +90,7 @@ export const DRAW2050 = {
     S(); lathe(k, 0, 0, 0, [[38, 0], [38, 8], [36, 10], [30, 10]], WHITE, 26, { cap: SOIL }); lathe(k, 0, 0, 8, [[11, 0], [7, 10], [6, 176], [2, 186]], '#eef0ec', 14); for (let i = 0; i < 8; i++) { const z = 28 + i * 18, R = 25 - i * 1.7; S(); lathe(k, 0, 0, z, [[R - 5, -3], [R, 0], [R, 3], [R - 1.4, 4]], WHITE, 18, { cap: PALE }); L(); const n = Math.round(R * 0.52); for (let j = 0; j < n; j++) { const a = (j / n) * 6.283 + i; ball(k, Math.cos(a) * (R - 3), Math.sin(a) * (R - 3), z + 6, 5.4, 5.4, 4.8, pick(r, i % 2 ? SALAD : LEAF), { w: 0.002 }); } off(); lathe(k, 0, 0, z - 3.6, [[R - 9, 0], [R - 6, 0.1]], GLOW, 14, { cap: false }); } for (let i = 0; i < 7; i++) shrub(k, Math.cos(i * 0.9) * 29, Math.sin(i * 0.9) * 29, r, 6, 14);
   }, statue: (k, r) => sculpture(k, r, 38, 120), bigFountain: (k, r) => sculpture(k, r, 80, 170),
   statueRider(k, r) { // the landmark of the square: an old tree in a ring of water under a halo of light
-    S(); rbox(k, 0, 0, 0, 250, 166, 6, STONE, { r: 60, b: 1.4, seg: 7, top: '#dedbd0' }); lathe(k, 0, 0, 6, [[74, 0], [74, 10], [71, 13], [62, 13], [62, 8]], WHITE, 34, { cap: false }); mt(M.glass); lathe(k, 0, 0, 14, [[62, 0], [61.9, 0.1]], '#4f9aa0', 34); S(); lathe(k, 0, 0, 6, [[40, 0], [40, 14], [38, 16]], WHITE, 26, { cap: '#7fae5a' }); tree(k, 0, 0, r, 250, 78, '#6aa84c');
+    S(); rbox(k, 0, 0, 0, 250, 166, 6, STONE, { r: 60, b: 1.4, seg: 7, top: '#dedbd0' }); lathe(k, 0, 0, 6, [[74, 0], [74, 10], [71, 13], [62, 13], [62, 8]], WHITE, 34, { cap: false }); mt(M.glass); lathe(k, 0, 0, 14, [[62, 0], [61.9, 0.1]], '#4f9aa0', 34); S(); lathe(k, 0, 0, 6, [[40, 0], [40, 14], [38, 16]], WHITE, 26, { cap: '#7fae5a' }); broadTree(k, 0, 0, r, 290, 122, { leaves: 560, lobes: 13, size: 0.2, base: 0.22 });
     S(); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; tube(k, [Math.cos(a) * 68, Math.sin(a) * 68, 14], [Math.cos(a) * 88, Math.sin(a) * 88, 172], 3, WHITE, 8, 2); } for (let i = 0; i < 40; i++) { const a = (i / 40) * 6.283, b = ((i + 1) / 40) * 6.283; S(); tube(k, [Math.cos(a) * 88, Math.sin(a) * 88, 172], [Math.cos(b) * 88, Math.sin(b) * 88, 172], 3.4, WHITE, 6); off(); tube(k, [Math.cos(a) * 85.6, Math.sin(a) * 85.6, 170], [Math.cos(b) * 85.6, Math.sin(b) * 85.6, 170], 1.5, GLOW, 4); }
     for (const s of [-1, 1]) for (const e of [-1, 1]) { planter(k, s * 100, e * 56, 6, 34, 16, 12, r); } for (const s of [-1, 1]) lathe(k, s * 98, 0, 6, [[7, 0], [6, 12], [9, 14]], WOOD, 14);
   },

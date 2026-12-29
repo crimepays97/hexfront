@@ -1,5 +1,6 @@
 // map-view3d.js - a map of the editor in the picture: sand, water with banks, bridges, roads, houses, buildings and scenery, the grid and the marks of the tools.
 // It is a `scene` for the room mode of render3d.js (R.room({ scene })): attach(ctx) hangs it into the picture, frame(st, now) runs once a picture, detach() takes it out. render3d.js knows nothing else about it.
+import { leafDepth } from './leafage.js';
 import * as THREE from 'three';
 import { Q } from './sim.js';
 import { WS, f2w } from './models3d.js';
@@ -156,7 +157,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     for (const [key, set] of solids) { for (const e of set) if (!used.has(e)) { G.solid.remove(e.o); e.o.traverse((q) => q.geometry?.dispose()); set.delete(e); } if (!set.size) solids.delete(key); }
     for (const [key, list] of per) {
       let d = deco.get(key); const [id, v] = key.split(':');
-      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); } const shape = shapeOf(id, +v), m = new THREE.InstancedMesh(shape, materials().many, Math.max(8, list.length * 2)); m.receiveShadow = true; m.castShadow = !is2050() || shape.boundingBox.max.y > 0.16; /* what lies flat throws no shadow worth a drawing */ m.frustumCulled = false; G.deco.add(m); deco.set(key, (d = { m })); if (shape.userData.glass) { d.g = new THREE.InstancedMesh(shape.userData.glass, paneMat(), 1); d.g.instanceMatrix = m.instanceMatrix; d.g.frustumCulled = false; d.g.renderOrder = 1; G.deco.add(d.g); } } // panes: the same places
+      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); } const shape = shapeOf(id, +v), m = new THREE.InstancedMesh(shape, materials().many, Math.max(8, list.length * 2)); m.receiveShadow = true; m.castShadow = !is2050() || shape.boundingBox.max.y > 0.16; /* what lies flat throws no shadow worth a drawing */ m.customDepthMaterial = leafDepth(shape); m.frustumCulled = false; G.deco.add(m); deco.set(key, (d = { m })); if (shape.userData.glass) { d.g = new THREE.InstancedMesh(shape.userData.glass, paneMat(), 1); d.g.instanceMatrix = m.instanceMatrix; d.g.frustumCulled = false; d.g.renderOrder = 1; G.deco.add(d.g); } } // panes: the same places
       d.list = list; d.m.count = list.length; if (d.g) d.g.count = list.length; list.forEach((q, n) => matrix(d, n, 1));
     }
     for (const [key, d] of deco) if (!per.has(key)) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); deco.delete(key); }

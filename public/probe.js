@@ -1,7 +1,7 @@
 // probe.js - the rules of the game mode "Classic": supply drop and rising stakes (docs/features/probe-abwurf-akte.md). Pure rules, shared by browsers and tests.
 // Everything here only runs in a match created with `probe: true` (b.probe); without it a match is bit for bit the one it was.
 // The switch is a wish of the room (game-room.ts) that only the test system accepts; the live site never sets it.
-import { DT } from "./sim.js";
+import { DT, UNITS } from "./sim.js";
 import { cityBlocked } from "./city.js";
 import { taker } from "./houses.js";
 
@@ -18,6 +18,7 @@ export const PROBE = {
     pull: 700, // units without an enemy go to it from this far, when no house is in the way
     edge: 0.15, // it never comes down in the outer 15 % of the width
     room: 70, // free ground round it, to the next wall
+    post: 260, // new Classic: at least this far from a filling station or radio mast
   },
   loot: { // what can be inside; the side that takes it gets it at once
     money: { n: 300_000 },
@@ -36,11 +37,21 @@ export const pointsMult = (b, tick = b.tick) => (b.probe && !b.alt ? PROBE.acts[
 /** Seconds until the next act, or null in the last one. */
 export const nextActIn = (tick) => { const a = PROBE.acts[actOf(tick) + 1]; return a ? (a.from * MIN - tick) * DT : null; };
 
-/** A place on the middle line with free ground round it: the same distance for both sides, only the place across the field is drawn. */
+/** How far along the field (x) the foremost ground unit of a side is; without one its own end. Aircraft, buildings and fixed guns do not count: they cannot fetch the crate. */
+function frontX(b, team) {
+  let best = team ? b.w : 0;
+  for (const u of b.units) {
+    const U = UNITS[u.t]; if (u.team !== team || u.dead || u.home || u.empty || u.cons > 0 || U.air || U.bld || U.immobile) continue;
+    best = team ? Math.min(best, u.x) : Math.max(best, u.x);
+  }
+  return best;
+}
+/** A place with free ground round it. New Classic (b.alt; Bene 29.12.2026): from base to base exactly half way between the foremost units of the two sides at the moment it is announced (both at
+ *  home: the middle of the map); in "Endless Spawn 20s" always on the middle line. The place across the field is drawn. */
 function placeOf(b) {
-  const D = PROBE.drop, x = b.w / 2, lo = b.ch * D.edge, hi = b.ch * (1 - D.edge), spots = [];
-  const near = (b.city ?? []).filter((c) => !c.dead && Math.abs(c.x - x) < c.hw + D.room);
-  for (let y = lo; y <= hi; y += 20) if (!near.some((c) => Math.abs(c.y - y) < c.hh + D.room)) spots.push(y);
+  const D = PROBE.drop, x = b.alt ? Math.round(Math.min(b.w, Math.max(0, (frontX(b, 0) + frontX(b, 1)) / 2))) : b.w / 2, lo = b.ch * D.edge, hi = b.ch * (1 - D.edge), spots = [];
+  const near = (b.city ?? []).filter((c) => !c.dead && Math.abs(c.x - x) < c.hw + D.room), posts = b.alt ? (b.posts ?? []).filter((z) => Math.abs(z.x - x) < D.post) : [];
+  for (let y = lo; y <= hi; y += 20) if (!near.some((c) => Math.abs(c.y - y) < c.hh + D.room) && !posts.some((z) => Math.abs(z.y - y) < D.post)) spots.push(y);
   return { x, y: Math.round(spots.length ? spots[Math.floor(b.rng() * spots.length)] : lo + b.rng() * (hi - lo)) };
 }
 

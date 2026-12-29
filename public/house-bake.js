@@ -67,7 +67,8 @@ export function shardGeometry(src) {
     else if (m === bc) { const x = (bx + cx) / 2, y = (by + cy) / 2, z = (bz + cz) / 2; cut(ax, ay, az, bx, by, bz, x, y, z, i, deep + 1); cut(ax, ay, az, x, y, z, cx, cy, cz, i, deep + 1); }
     else { const x = (cx + ax) / 2, y = (cy + ay) / 2, z = (cz + az) / 2; cut(ax, ay, az, bx, by, bz, x, y, z, i, deep + 1); cut(x, y, z, bx, by, bz, cx, cy, cz, i, deep + 1); }
   };
-  for (let i = 0; i < p.length; i += 9) cut(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], p[i + 6], p[i + 7], p[i + 8], i, 0);
+  const wd = src.attributes.aWind?.array; // sprays of leaves (leafage.js) are gone in the dust: their squares would fly about uncut
+  for (let i = 0; i < p.length; i += 9) if (!(wd && wd[(i / 3) * 2 + 1] >= 100)) cut(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], p[i + 6], p[i + 7], p[i + 8], i, 0);
   const V = from.length * 3, N = new Int8Array(V * 4), C = new Uint16Array(V * 3), B = new Int8Array(V * 4), MT = new Uint8Array(V), LY = new Uint8Array(V);
   const cell = (v) => Math.max(-127, Math.min(127, Math.floor(v / CELL)));
   for (let t = 0; t < from.length; t++) {

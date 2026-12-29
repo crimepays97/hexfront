@@ -2,6 +2,21 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 726,
+      "date": "2026-12-29",
+      "live": false,
+      "items": [
+        {"k":"chg","cat":"gfx","de":"Bäume, Büsche, Hecken und Beete haben jetzt echte Blätter, in beiden Szenerie-Stilen.","en":"Trees, bushes, hedges and flower beds now have real leaves, in both scenery styles."},
+        {"k":"chg","cat":"gfx","de":"„2050“: kantige Fenster ohne Rahmen, tief in dicken Wänden, auch um die Hausecke.","en":"\"2050\": square windows without frames, set deep into thick walls, also round the corner."},
+        {"k":"chg","cat":"gfx","de":"„2050“: Krankenhaus und Basarhalle sind auf den ersten Blick zu erkennen.","en":"\"2050\": hospital and bazaar hall can be told apart at first sight."},
+        {"k":"chg","cat":"sound","de":"Lagekarten: Während der Auswahl schweigen alle Warnsignale, zum Beispiel bei leerem Öl.","en":"Situation cards: no warning signals while you choose, for example when the oil is empty."},
+        {"k":"chg","cat":"fight","de":"Versorgungsabwurf: Die Kiste fällt genau in die Mitte zwischen den vordersten Einheiten beider Seiten.","en":"Supply drop: the crate comes down exactly half way between the foremost units of both sides."},
+        {"k":"chg","cat":"gfx","de":"„Standard“ hat jetzt dieselben realistischen Größen wie „2050“.","en":"\"Standard\" now has the same realistic sizes as \"2050\"."},
+        {"k":"chg","cat":"gfx","de":"„Standard“: Häuser, Fenster und Türen sind höher, Soldaten passen jetzt durch die Türen.","en":"\"Standard\": houses, windows and doors are taller, soldiers now fit through the doors."},
+        {"k":"chg","cat":"gfx","de":"„Standard“: Soldaten und Fahrzeuge sind etwas größer, Helikopter und Bomber deutlich.","en":"\"Standard\": soldiers and vehicles are a little larger, helicopters and bombers clearly so."}
+      ]
+    },
+    {
       "v": 725,
       "date": "2026-12-28",
       "live": false,

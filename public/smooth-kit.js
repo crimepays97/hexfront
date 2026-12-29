@@ -4,7 +4,7 @@
 //   tube   a rod between two points      slab  a thin tilted plate      dome  a geodesic glass dome: rods into the kit, panes into its glass kit
 // Everything goes through k.tn (three corners with normals), so moved() can place a whole drawing anywhere.
 import * as THREE from 'three';
-import { makeWorldKit, rgb, shade, mixc } from './world-kit.js';
+import { makeWorldKit, rgb, shade, mixc, leafy } from './world-kit.js'; import { tuft } from './leafage.js';
 
 /** The kit that takes the see-through panes of a drawing; map-models.js draws it as a second mesh in the glass material. */
 export const glassOf = (k) => (k.glass ??= makeWorldKit(k.S));
@@ -80,6 +80,7 @@ const mid = (a, b) => { const m = [a[0] + b[0], a[1] + b[1], a[2] + b[2]], l = M
 const F1 = F0.flatMap(([a, b, c]) => { const d = mid(a, b), e = mid(b, c), f = mid(c, a); return [[a, d, f], [d, b, e], [f, e, c], [d, e, f]]; });
 /** A smooth ball: half axes rx, ry, rz. fine: 80 faces instead of 20. dark: how much darker the underside is. w: how far the wind moves it. */
 export function ball(k, x, y, z, rx, ry, rz, c, o = {}) {
+  if (!o.plain && leafy()) return tuft(k, x, y, z, rx * 1.1, ry * 1.1, rz * 1.1, shade(c, 1), o); // leaves: leafage.js
   const lo = shade(c, 1 - (o.dark ?? 0.45)), hi = shade(c, 1.12), n = (v) => { const a = v[0] / rx, b = v[1] / ry, d = v[2] / rz, l = Math.hypot(a, b, d); return [a / l, b / l, d / l]; };
   const t = x * 1.7 + y * 2.3 + z * 0.9, c1 = Math.cos(t), s1 = Math.sin(t), c2 = Math.cos(t * 1.9), s2 = Math.sin(t * 1.9), turn = ([p, q, u]) => { const a = p * c1 - q * s1, b = p * s1 + q * c1; return [a, b * c2 - u * s2, b * s2 + u * c2]; }; // every ball lies differently: no row of equal crystals
   for (const f of o.fine ? F1 : F0) { const [a, b, d] = f.map(turn), P = (v) => [x + v[0] * rx, y + v[1] * ry, z + v[2] * rz, o.w || 0], C = (v) => mixc(lo, hi, Math.min(1, Math.max(0, v[2] * 0.55 + 0.55))); k.tn(P(a), P(b), P(d), n(a), n(b), n(d), C(a), C(b), C(d)); }

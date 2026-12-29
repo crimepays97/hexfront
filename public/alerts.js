@@ -67,7 +67,8 @@ export function showAlerts(list, { lang, go }) {
     if (a.what !== 'hit') for (const o of [...box.children]) if (o.dataset.kind === a.kind && o.classList.contains('al-hit')) o.remove(); // it is over, the warning is of no use any more
     box.prepend(el);
     while (box.children.length > ALERT.max) box.lastChild.remove();
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250); }, ALERT.show[a.what === 'hit' ? 'hit' : 'gone']);
+    const end = () => { if (document.querySelector('#sitveil.on')) { setTimeout(end, 1500); return; } el.classList.add('out'); setTimeout(() => el.remove(), 250); }; // hidden while the cards are chosen (console.css), back afterwards
+    setTimeout(end, ALERT.show[a.what === 'hit' ? 'hit' : 'gone']);
   }
 }
 /** Keeps them under the score box, the crate and the cards to choose from; nothing stays when no match is running. */

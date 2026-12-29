@@ -159,6 +159,7 @@
 /* the town points do not count while both sides have units in the town: a warning mark next to the number (Ben 17.12.2026) */
 #scWarn{display:none;font-style:normal;font-weight:700;color:#ffb21a;border:1px solid currentColor;border-radius:50%;width:14px;height:14px;line-height:13px;font-size:11px;text-align:center;margin-right:4px;vertical-align:1px}
 #scTown[data-contest="1"] #scWarn{display:inline-block;animation:scWarnP 1s ease-in-out infinite}
+body:has(#sitveil.on) #scTown[data-contest="1"] #scWarn{animation:none}
 @keyframes scWarnP{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#scTown[data-contest="1"] #scWarn{animation:none}}
 
@@ -414,6 +415,7 @@ html:root body #scorebox#scorebox.sc-alt #scTime{position:absolute;left:50%;top:
 #alerts#alerts .al:hover{background:#2a2b2d}
 #alerts .al i{flex:none;width:78px;min-height:52px;background:center/cover}
 #alerts .al span{display:grid;align-content:center;gap:2px;padding:6px 14px 6px 12px}
+body:has(#sitveil.on) #alerts{visibility:hidden}
 #alerts .al b{font-size:16px;font-weight:700}
 #alerts .al small{font-size:13px;color:#c9ccd1}
 #alerts#alerts .al-hit{border-color:#ffb43a}#alerts .al-hit i{animation:al-hit 1s ease-in-out infinite}

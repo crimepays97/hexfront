@@ -16,6 +16,30 @@ const land = (b, key) => { b.tick = D.first * MIN; b.drop = { key, x: b.w / 2, y
 /** Runs only the crate for `secs`; returns the events and what was given. */
 const run = (b, secs) => { const ev = [], got = []; for (let i = 0; i < secs * 60; i++) { b.tick++; dropStep(b, ev, (t, k) => got.push([t, k])); } return { ev, got }; };
 
+describe("new Classic: the crate falls between the fronts", () => {
+  const alt = (seed = 5) => { const b = createRt(seed, { factions: ["aegis", "freedom"], probe: true, alt: true }); b.units = b.units.filter((u) => u.t === "mgx"); return b; };
+  const drop = (b) => { b.tick = WARN; dropStep(b, [], () => {}); return b.drop; };
+  it("both sides at home, only their fixed nests outside: the middle of the map", () => {
+    const b = alt(); expect(b.units.length).toBeGreaterThan(0); expect(drop(b).x).toBe(b.w / 2);
+    const c = alt(); man(c, 0, 0, 900); man(c, 1, c.w, 5000); expect(drop(c).x).toBe(c.w / 2);
+  });
+  it("exactly half way between the foremost units, not the ones behind, aircraft or the dead; one side at home counts from its base", () => {
+    const b = alt(); man(b, 0, 9000, 300); man(b, 0, 4000, 200); man(b, 1, 13000, 5000); man(b, 1, 15000, 300);
+    man(b, 0, 12000, 100, "hal"); man(b, 1, 9100, 100, "hal"); man(b, 0, 12500, 50).dead = true;
+    expect(drop(b).x).toBe(11000); man(b, 0, 12000, 500); b.tick++; dropStep(b, [], () => {}); expect(b.drop.x).toBe(11000); // it stays where it was announced
+    const c = alt(); man(c, 0, 9000, 300); expect(drop(c).x).toBe((9000 + c.w) / 2);
+    const e = alt(); man(e, 1, 400, 300); expect(drop(e).x).toBe(200); // the enemy right in front of my base, nobody of mine outside
+  });
+  it("wherever the fronts are: on free ground, inside the field, not in the outer edge", () => {
+    for (let x = -200; x < 20600; x += 260) {
+      const b = alt(x + 300); man(b, 0, x, 900); man(b, 1, x, 5000); const d = drop(b);
+      expect(d.x).toBe(Math.min(b.w, Math.max(0, x))); expect(d.y).toBeGreaterThanOrEqual(Math.floor(b.ch * D.edge)); expect(d.y).toBeLessThanOrEqual(b.ch * (1 - D.edge));
+      expect(b.city.some((c) => !c.dead && Math.abs(c.x - d.x) < c.hw + 40 && Math.abs(c.y - d.y) < c.hh + 40)).toBe(false);
+      expect(b.posts.some((z) => Math.hypot(z.x - d.x, z.y - d.y) < 200)).toBe(false);
+    }
+  });
+});
+
 describe("Classic: off", () => {
   it("draws no random number and leaves the points alone", () => {
     const b = make(false), before = b.rng.toString();
