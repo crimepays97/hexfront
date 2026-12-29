@@ -19,6 +19,8 @@ Gilt nur für Spiele aus der Ranked-Suche, zwei Menschen mit Konto. Einladung, U
 | Eigene Siegmeldung, Gegner verbunden, aber 30 s still | Spiel endet, nicht gewertet | Annahme Team |
 | Meldung mit einem Tick, der in der Zukunft liegt | verworfen | Annahme Team |
 
+Ist der Wartende höchstens 10 s weg (Neuladen, Netzaussetzer), läuft die 60-s-Frist des Gegners weiter und wird erst bei seiner Rückkehr vollzogen; länger weg gilt „beide weg“.
+
 Wer mit offener eigener Siegmeldung die Verbindung verliert, verliert dadurch nicht: ungewertet, wenn der andere still bleibt.
 
 Grenze, die bleibt: Der Server rechnet das Spiel nicht nach. Wer seinen Browser manipuliert, kann eine Niederlage weiter in „nicht gewertet“ verwandeln; mit einer falschen Siegmeldung endet das Spiel des Gegners nach 30 s (ungewertet). Einen Sieg kann er nicht mehr erschleichen.
@@ -55,7 +57,7 @@ Vertrag zwischen A und B:
 - [x] C Prüfung: zwei Durchgänge, Urteil „push-reif ja“; alte Datenbank läuft unverändert weiter
 - [x] D Abnahme: Vollsuite 1429/1429 in 222 Dateien (`npx vitest run --testTimeout=120000`)
 
-Bekannte Lücken: Lädt der Wartende neu, während der Gegner schon weg ist, endet das Spiel ungewertet statt mit Sieg. In der Admin-Liste stehen die neuen Zahlen versetzt unter den Überschriften. Ein Seitenfehler `isReady` trat einmal im Testbrowser auf, Ursache ungeklärt.
+Bekannte Lücken: In der Admin-Liste stehen die neuen Zahlen versetzt unter den Überschriften. Ein Seitenfehler `isReady` trat einmal im Testbrowser auf, Ursache ungeklärt.
 
 ### Befunde aus der Prüfung (29.12.2026), alle behoben
 

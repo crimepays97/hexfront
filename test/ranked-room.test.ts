@@ -383,3 +383,64 @@ describe("state says unrated when the server ends a ranked match without rating"
     expect(invite.state(0).unrated).toBeUndefined();
   });
 });
+
+describe("the waiting one is gone for a moment: the leaver's deadline runs on", () => {
+  /** B leaves at 70 s; its deadline is 130 s. */
+  const left = async () => { const m = await match(); m.at(70); await m.drop(1); return m; };
+  it("reloading, also again and again, keeps the deadline: the one who stayed wins on time", async () => {
+    const m = await left();
+    for (let i = 0; i < 5; i++) { m.wait(8); await m.drop(0); m.wait(3); await m.ring(); await m.back(0); }
+    expect(m.g().phase).toBe("play");
+    expect(m.store.alarm).toBe(m.g().startAt + 130_000);
+    m.wait(5); await m.ring();
+    expect(m.g()).toMatchObject({ phase: "over", winner: 0, forfeit: true });
+    expect(m.calls.record).toHaveLength(1);
+  });
+  it("the deadline ends during the moment: decided only once the waiting one is back, also after a restart", async () => {
+    const m = await left();
+    m.wait(55); await m.drop(0); m.wait(6); await m.ring();
+    expect(m.g().phase).toBe("play");
+    m.restartObject(); await m.back(0); await m.ring();
+    expect(m.g()).toMatchObject({ phase: "over", winner: 0, forfeit: true });
+  });
+  it("the deadline ends during the moment and the waiting one stays away: nobody wins", async () => {
+    const m = await left();
+    m.wait(55); await m.drop(0); m.wait(6); await m.ring(); m.restartObject(); m.wait(5); await m.ring();
+    expect(m.g()).toMatchObject({ phase: "play", apart: true });
+    await m.back(0); m.wait(61); await m.ring();
+    expect(m.g()).toMatchObject({ phase: "over", counted: true });
+    expect(m.g().forfeit).toBeUndefined();
+    expect(m.calls.record).toHaveLength(0);
+  });
+  it("longer than 10 s is both away, also when the alarm is late", async () => {
+    const m = await left();
+    m.wait(10); await m.drop(0); m.wait(11); await m.back(0);
+    expect(m.g().apart).toBe(true);
+    m.wait(59); await m.ring();
+    expect(m.g().phase).toBe("play");
+    m.wait(2); await m.ring();
+    expect(m.g()).toMatchObject({ phase: "over", counted: true });
+    expect(m.calls.record).toHaveLength(0);
+  });
+  it("the leaver comes back during the moment: the match goes on", async () => {
+    const m = await left();
+    m.wait(10); await m.drop(0); m.wait(3); await m.back(1); await m.back(0);
+    m.wait(120); await m.ring();
+    expect(m.g().phase).toBe("play");
+    expect(m.calls.record).toHaveLength(0);
+  });
+  it("the leaver comes back and the waiting one stays away: unrated as for both away", async () => {
+    const m = await left();
+    m.wait(10); await m.drop(0); m.wait(3); await m.back(1); m.wait(8); await m.ring();
+    expect(m.g().phase).toBe("play");
+    m.wait(61); await m.ring();
+    expect(m.g()).toMatchObject({ phase: "over", counted: true });
+    expect(m.calls.record).toHaveLength(0);
+  });
+  it("a reported win of the waiting one still counts", async () => {
+    const m = await left();
+    m.wait(10); await m.over(0, 0); await m.drop(0); m.wait(3); await m.back(0);
+    m.wait(50); await m.ring();
+    expect(m.g()).toMatchObject({ phase: "over", winner: 0, forfeit: true });
+  });
+});

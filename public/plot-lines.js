@@ -14,7 +14,7 @@ export function createPlots(parent, f2w, WS) {
   const quad = (out, x0, y0, x1, y1, z) => { for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]]) P(out, x, y, z); };
   const strip = (out, x, w, y0, y1, z) => { const n = Math.max(1, Math.ceil((y1 - y0) / 60)); for (let i = 0; i < n; i++) quad(out, x - w, y0 + ((y1 - y0) * i) / n, x + w, y0 + ((y1 - y0) * (i + 1)) / n, z); }; // in pieces: the ground is not flat
   return {
-    /** The spawn line: q = { x, l: [y1, y2], hot: 1 | 2 an end, 3 the line under the pointer, d: towards the enemy, spots: [{ row, y }] } or null */
+    /** The spawn line: q = { x, l: [y1, y2], hot: 1 | 2 an end, 3 the line under the pointer, 4 the line and both ends (the pointer is on the spawn area), d: towards the enemy, spots: [{ row, y }] } or null */
     line(q) {
       under.visible = over.visible = !!q; hot.visible = !!q?.hot;
       if (!q) return;
@@ -25,7 +25,7 @@ export function createPlots(parent, f2w, WS) {
       strip(U, x, 18, a, b, Z); strip(O, x, 12, a, b, Z + 1); tri(U, 6, Z); tri(O, 0, Z + 1);
       for (const y of [a, b]) { quad(U, x - 56, y - 40, x + 56, y + 40, Z + 2); quad(O, x - 47, y - 31, x + 47, y + 31, Z + 3); for (const k of [-11, 11]) quad(U, x - 26, y + k - 4, x + 26, y + k + 4, Z + 4); /* a grip with two grooves */ }
       for (const s of q.spots) { const c = x - d * (52 + s.row * 34); quad(U, c - 15, s.y - 15, c + 15, s.y + 15, Z); quad(O, c - 10, s.y - 10, c + 10, s.y + 10, Z + 1); }
-      if (q.hot === 3) strip(H, x, 12, a + 40, b - 40, Z + 2); else if (q.hot) { const y = q.hot === 1 ? a : b; quad(H, x - 47, y - 31, x + 47, y + 31, Z + 5); }
+      if (q.hot >= 3) strip(H, x, 12, a + 40, b - 40, Z + 2); for (const [k, y] of [[1, a], [2, b]]) if (q.hot === k || q.hot === 4) quad(H, x - 47, y - 31, x + 47, y + 31, Z + 5);
       fill(under, U); fill(over, O); if (H.length) fill(hot, H);
     },
     /** g: { x0, x1, y0, y1 } the ground one may build on, or null; list: [{ x0, x1, y0, y1 }] or null */

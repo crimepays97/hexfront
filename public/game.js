@@ -43,7 +43,7 @@ import{createCardModel,modelOf}from'./card-model.js';
 import{TIER,placesOf}from'./rt-cards.js';
 import{hourAt}from'./day-hour.js';
 import{PROBE,actOf,pointsMult}from'./probe.js';import{sitLife,sitSight,botCard,sitNow}from'./situation.js';import{probeText,probeRow,dropTag,dropNote,dropGot,endLines}from'./probe-ui.js';import{CUP,sitHover,sitPanel,sitNote,vetDraw,vetName}from'./situation-ui.js';import{NOW,nowCost,nowCount,nowPlaces}from'./probe-army.js';import{BOLT}from'./hotbar.js'; // the trial "supply drop and rising stakes", off unless the room chose it
-import{dropInfo,matchHover,playerInfo,scoreInfo}from'./match-info.js';import{ownName,setOwnName,editName,escName}from'./unit-names.js';import{ORDER,SQUAD,squadLine,squadSpots}from'./squad.js';import{recOf,REC}from'./recruit-house.js';import{SPW,truckBar,truckFoe,truckOf,truckOpen,truckRoom,truckShape,truckSplit}from'./spawn-truck.js';import{hasLevels,tierInfo,typeInfo}from'./type-levels.js';import{commanderBadges}from'./commander-ui.js';import{ownAvatar}from'./avatars.js';import{fieldInfo,moneyInfo,oilInfo}from'./money-info.js';import{sitInfo}from'./sit-info.js';import{levelInfo}from'./level-info.js';import{waveInfo}from'./wave-info.js';import{statIcon}from'./stat-icons.js';import{koLeft,KO}from'./ko.js';import{killable,onGrid,deployCheck,deployCost,fieldCount,fieldPoints,fortUpCost,spawnExit,coolOf,gnssLockOf,maxQueueOf,queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,fortZoneFor,tickIn,rate,oilDemand,oilRate,chipRate,sample,sitePos,worksPos,clampSpawnY,own,playersOf,spawnRange,SPEEDS,buildPrice,gnssPrice,tacPrice,nukeBlock,SELL_BACK,oilCostOf,chipNext,oilNext,workerPrice,fortPrice}from'./rt.js';
+import{dropInfo,matchHover,playerInfo,scoreInfo}from'./match-info.js';import{ownName,setOwnName,editName,escName}from'./unit-names.js';import{ORDER,SQUAD,squadLine,squadSpots,squadWiden,wheelStep,abreast,widthEnd}from'./squad.js';import{recOf,REC}from'./recruit-house.js';import{SPW,truckBar,truckFoe,truckOf,truckOpen,truckRoom,truckShape,truckSplit}from'./spawn-truck.js';import{hasLevels,tierInfo,typeInfo}from'./type-levels.js';import{commanderBadges}from'./commander-ui.js';import{ownAvatar}from'./avatars.js';import{fieldInfo,moneyInfo,oilInfo}from'./money-info.js';import{sitInfo}from'./sit-info.js';import{levelInfo}from'./level-info.js';import{waveInfo}from'./wave-info.js';import{statIcon}from'./stat-icons.js';import{koLeft,KO}from'./ko.js';import{killable,onGrid,deployCheck,deployCost,fieldCount,fieldPoints,fortUpCost,spawnExit,coolOf,gnssLockOf,maxQueueOf,queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,fortZoneFor,tickIn,rate,oilDemand,oilRate,chipRate,sample,sitePos,worksPos,clampSpawnY,own,playersOf,spawnRange,SPEEDS,buildPrice,gnssPrice,tacPrice,nukeBlock,SELL_BACK,oilCostOf,chipNext,oilNext,workerPrice,fortPrice}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{houseMenu,houseWindow,houseWindowClick}from'./house-win.js';
@@ -119,11 +119,11 @@ const baseYaw=()=>ME?Math.PI:0;
 // ---------- language, messages ----------
 // The help, per mode: 'alt' = "Classic" (b.alt), 'endless' = "Endless Spawn 20s". Without a match both. All numbers come from the rules.
 function helpText(mode,l){const de=l==='de',n=v=>v.toLocaleString(de?'de-DE':'en-US'),pl=TIER_PLACES,thr=HOUSE.through.slice(1).map(n).join('/'),min=RT.timeLimit/3600,bon=Math.round(RT.bonus*100),step=((RT.workerStep-1)*100).toLocaleString(de?'de-DE':'en-US',{maximumFractionDigits:1});
-const alt=de?['<b>Classic</b>','Klick auf eine Karte unten legt die Einheit in die Warteschlange, Rechtsklick nimmt sie wieder heraus (bis dahin kostet es nichts). Der Spawn-Knopf oder die Leertaste stellt die ganze Warteschlange auf einmal auf: bezahlt wird dann, die Einheiten erscheinen an der Spawn-Linie am eigenen Ende (Linie ziehen) und bleiben, bis sie fallen. Strg + Klick stellt eine Einheit sofort auf.',
+const alt=de?['<b>Classic</b>','Klick auf eine Karte unten legt die Einheit in die Warteschlange, Rechtsklick nimmt sie wieder heraus (bis dahin kostet es nichts). Der Spawn-Knopf oder die Leertaste stellt die ganze Warteschlange auf einmal auf: bezahlt wird dann, die Einheiten erscheinen an der Spawn-Linie am eigenen Ende (Linie ziehen; mit dem Mausrad darüber wird sie breiter oder schmaler) und bleiben, bis sie fallen. Strg + Klick stellt eine Einheit sofort auf.',
 'In die Warteschlange passen '+SQUAD.queue+' Punkte, auf dem Feld dürfen '+SQUAD.cap+' stehen (Tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). Die Tiers II, III und IV schaltest du nacheinander für Geld frei.',
 'Wer den Stadtplatz hält, bekommt '+bon+' % mehr Einkommen.',
 'Sieg: zuerst '+n(HOUSE.targetAlt)+' Punkte, oder per K.O.: alle Häuser '+KO.secs+' Sekunden lang halten, der Gegner keines.']
-:['<b>Classic</b>','Click a card at the bottom to put the unit into the queue, right click takes it out again (until then it costs nothing). The spawn button or the space bar sends out the whole queue at once: you pay then, the units appear on the spawn line at your end (drag the line) and stay until they fall. Ctrl + click sends a unit out at once.',
+:['<b>Classic</b>','Click a card at the bottom to put the unit into the queue, right click takes it out again (until then it costs nothing). The spawn button or the space bar sends out the whole queue at once: you pay then, the units appear on the spawn line at your end (drag the line; the mouse wheel over it makes it wider or narrower) and stay until they fall. Ctrl + click sends a unit out at once.',
 'The queue holds '+SQUAD.queue+' points, '+SQUAD.cap+' may stand on the field (tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). You unlock tiers II, III and IV one after the other for money.',
 'Whoever holds the town square earns '+bon+' % more income.',
 'Win: first to '+n(HOUSE.targetAlt)+' points, or by K.O.: hold every house for '+KO.secs+' seconds while the enemy holds none.'];
@@ -142,7 +142,7 @@ const both=de?['Häuser einnehmen bringt Punkte, alle '+HOUSE.every+' Sekunden. 
 'Fortifications: click a card, then build between your end and your foremost ground unit (at most '+RT.maxForts+', '+RT.maxPerFort+' of a kind). Air strike: click the card, then the target.',
 'Vehicles and aircraft burn oil: build the oil tower in the building menu, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs '+step+' % more).'];
 const modes=mode==='alt'?[alt]:mode==='endless'?[endless]:[alt,endless];return[...modes.map(m=>m.join('<br>')),both.join('<br>')].join('<br><br>')}
-function paintHelp(){const b=B();$('help').innerHTML=helpText(b?(b.alt?'alt':'endless'):null,LANG)+'<br><br>'+tr('touch')}
+function paintHelp(){const b=B();$('help').innerHTML=helpText(b?(b.alt?'alt':'endless'):null,LANG)+'<br><br>'+(b?.alt?tr('touch').replace(/Mausrad = zoomen|wheel = zoom/,m=>m+(LANG==='de'?' (über der Spawn-Linie: Breite)':' (over the spawn line: width)')):tr('touch'))}
 new MutationObserver(()=>{if(!$('help').hidden)paintHelp()}).observe($('help'),{attributes:true,attributeFilter:['hidden']});
 function applyLang(){document.documentElement.lang=LANG;document.title=tr('title');paintHelp();const h=$('helpBtn');if(h){h.title=tr('helpBtn');if(!h.dataset.ic){h.dataset.ic='1';h.innerHTML=uiIcon('help',22)}}ui()}
 function setLang(l){if(!I18N[l])return;LANG=l;try{localStorage.setItem('wf_lang',l)}catch(e){}applyLang()}
@@ -263,7 +263,7 @@ sp(CAMA.sX,CAMA.x,.8);sp(CAMA.sY,CAMA.y,.8);sp(CAMA.sZ,Math.log(sh.z*(1+.1*k)),.
 R.focus(CAMA.sX[0],CAMA.sY[0],Math.exp(CAMA.sZ[0]));R.orbit(CAMA.sH[0],CAMA.sT[0]+.03*Math.sin(T/7500))}
 addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
 if(CAMM>2&&(/^[wasdqerf]$/i.test(e.key)||/^Arrow/.test(e.key)||e.key==='Escape'))setCamMode(1,e.key!=='Escape')});
-addEventListener('wheel',()=>{if(CAMM>2)setCamMode(1,true)},{passive:true});
+addEventListener('wheel',e=>{if(CAMM>2&&!e.sqLine)setCamMode(1,true)},{passive:true}); // not for a wheel that changes the width of the spawn line
 cv.addEventListener('mousemove',e=>{if(CAMM>2&&e.buttons&&Math.hypot(e.movementX,e.movementY)>2)setCamMode(1,true)});
 createMinimap();function miniMap(b){drawMinimap({b:b&&S.ph==='bat'&&!b.over?b:null,L:LASTL,me:ME,fogAt,own:COL.own,foe:'#ff4a3a',lang:LANG,line:b&&b.alt&&live()?{x:lineX(),l:lineNow()}:null,goals:goalList(),onGoal:goalTake})}
 function viewBtn(b){const ok=!!GAME&&!!b&&S.ph==='bat'&&!b.over&&!TALLY&&!HL&&!GUNV;if(!ok&&CAMM!==1)setCamMode(1,true);for(const m of[1,2,3,4])CAMBTN[m].hidden=!ok;if(!ok)return;
@@ -607,7 +607,7 @@ const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
 addEventListener('resize',()=>R3?.resize());
 // ---------- camera ----------
-cv.addEventListener('wheel',e=>{e.preventDefault();R.zoomAt(e.clientX,e.clientY,e.deltaY<0?1.12:1/1.12)},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!sqWheel(e))R.zoomAt(e.clientX,e.clientY,e.deltaY<0?1.12:1/1.12)},{passive:false});
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
 addEventListener('keydown',e=>{if(!R3||e.target.tagName==='INPUT')return;const s=40;if(e.key==='ArrowLeft')R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);else if(e.key==='ArrowRight')R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);else if(e.key==='ArrowUp')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(e.key==='ArrowDown')R.orbit(R.cam.yawT,R.cam.tiltT-.1);else return;e.preventDefault()});
 let ob=null,omv=0;cv.addEventListener('mousedown',e=>{const alt=!!B()?.alt;if(e.button===2||alt&&e.button===1){ob={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,yw:R.cam.yawT,tl:R.cam.tiltT,pan:alt&&e.button===2};omv=0}}); // new "Classic": right drag moves over the map, the middle button turns (Bene 26.12.2026)
@@ -958,7 +958,7 @@ ox.fillStyle=barColor(COL.own,true);ox.fill();ox.lineWidth=2;ox.strokeStyle=uiCo
 // SQ: the queue { key: n }, only here until it is spawned; LINE: [y1, y2] the player has set, null: the usual width round the spawn point of the match; SQD: the line is being dragged { k: 1 | 2 one end, 3 all of it, at, l }
 let SQ={},LINE=null,SQD=null,LHOT=0,AUTOQ=false; // AUTOQ: the spawned formation goes straight back into the queue (Bene 26.12.2026)
 function lineCursor(k){return k===3?(SQD?'grabbing':'grab'):k?'ns-resize':''}
-const sqClear=()=>{SQ={};LINE=null;SQD=null;LHOT=0};
+const sqClear=()=>{SQ={};LINE=null;SQD=null;LHOT=0;SQW=false;SQWH=null;SQWN=0;clearTimeout(SQWT)};
 const lineNow=()=>{const r=spawnRange(PL,DU(),FH);if(LINE)return squadLine(...LINE,r);const y=B()?.spawnY[PL]??(r[0]+r[1])/2;return squadLine(y,y,r)},lineX=()=>ME?FW-RT.zone:RT.zone;
 /** What of the line is under the pointer: 1, 2 an end, 3 the line itself, 0 nothing. Measured in pixels, so the grip is as wide at every zoom; the ends never take
  *  more than a good quarter of the line each, the middle stays free for moving it. */
@@ -973,6 +973,18 @@ function sqMove(e){if(!SQD||SQD.mini)return;const p=R.pick(e.clientX,e.clientY);
 function sqDrag(y){if(!SQD)return;const{k,at,l}=SQD,[lo,hi]=spawnRange(PL,DU(),FH).map((v,i)=>v+(i?-1:1)*SQUAD.edge),d=y-at;
 LINE=k===1?[Math.max(lo,Math.min(l[1]-SQUAD.min,l[0]+d)),l[1]]:k===2?[l[0],Math.min(hi,Math.max(l[0]+SQUAD.min,l[1]+d))]:l.map(y=>y+Math.max(lo-l[0],Math.min(hi-l[1],d)))}
 function sqUp(){SQD=null;NOCLICK=performance.now()+300;lineSet()}
+/** The mouse wheel over the own spawn area (the line, or the strip behind it between its ends) makes the line wider (up) or narrower (down); everywhere else it zooms, and so does the pinch gesture (Ctrl).
+ *  SQW: the pointer is in the strip behind the line. SQWH: after a notch the wheel stays with the width until the mouse moves, even if the line has shrunk away from under it. SQWN: time of the last notch. */
+let SQW=false,SQWH=null,SQWA=0,SQWN=0,SQWT=0;
+function sqZone(e){if(!B()?.alt||!live()||PLACING)return false;if(sqHit(e))return true;const p=R.pick(e.clientX,e.clientY);if(!p||!spawnZone(p[0],p[1]))return false;const[a,z]=lineNow();return p[1]>=a&&p[1]<=z}
+const sqRests=e=>!!SQWH&&Math.hypot(e.clientX-SQWH.x,e.clientY-SQWH.y)<4;
+function sqWheel(e){if(e.ctrlKey||e.metaKey||!e.deltaY||!B()?.alt||!live()||PLACING||!sqRests(e)&&!sqZone(e)){SQWH=null;SQWA=0;return false}
+e.sqLine=true;SQWH={x:e.clientX,y:e.clientY};if(SQD)return true;SQWN=performance.now();const[step,rest]=wheelStep(SQWA,e.deltaY,e.deltaMode);SQWA=rest;if(!step)return true;const l=lineNow(),n=squadWiden(l,step,spawnRange(PL,DU(),FH));
+if(n[0]!==l[0]||n[1]!==l[1]){LINE=n;miniMap(B());clearTimeout(SQWT);SQWT=setTimeout(lineSet,250)} /* the match hears of the new middle once the wheel rests */LHOT=sqHit(e);SQW=!LHOT&&sqZone(e);return true}
+const sqAim=()=>!PLACING&&!!(LHOT||SQW||SQWH);
+/** The sign at the middle of the line: how wide it is, while the pointer is on the area and 1.5 s after the last notch. It takes no clicks: the line lies under it. */
+function widthTag(seen,de){if(PLACING||!sqAim()&&performance.now()-SQWN>1500)return;const l=lineNow(),n=abreast(l),end=widthEnd(l,spawnRange(PL,DU(),FH)),head=end<0?(de?'Schmalste Linie':'Narrowest line'):end>0?(de?'Volle Breite':'Full width'):de?'Mausrad: Breite':'Wheel: width';
+fieldTag(seen,'sqw','spw',R.projC(lineX(),(l[0]+l[1])/2,120),head+' · '+n+(de?' nebeneinander':' abreast'),false,()=>{});const el=TAGS.get('sqw');if(el)el.style.pointerEvents='none'}
 /** The match knows the middle of the line as the spawn point (situation cards use it). */
 function lineSet(){if(!LINE||!live())return;const y=Math.round(clampSpawnY((LINE[0]+LINE[1])/2,PL,DU(),FH));if(y!==view().p.spawnY[PL])order({type:'spawn',y});if(B()?.alt&&UNITS[spawnExit(view().p,PL)?.t]?.shelter)msg('linerec')}
 /** A click into the own end strip moves the line there. */
@@ -989,7 +1001,7 @@ const AQ=document.createElement('label');AQ.id='autoqueue';AQ.innerHTML='<input 
 function autoBox(){const home=$('bandtabs')||SPP;if(!B()?.alt||!live()){AQ.remove();return}if(AQ.parentNode!==home)home.append(AQ);const de=LANG==='de',t=de?'Bestellung speichern':'Save order';if(AQ.lastChild.textContent!==t){AQ.lastChild.textContent=t;AQ.title=de?'Nach dem Spawn wandert dieselbe Formation wieder in die Warteschlange':'After spawning, the same formation is queued again'}AQ.firstChild.checked=AUTOQ}
 function spawnBtn(){autoBox();const c=hctx(),h=live()?spawnButton({...c,space:!keyTaken('Space')}):'';if(h){const r=$('bars').getBoundingClientRect();SPP.style.left=Math.round(r.left+r.width/2)+'px';SPP.style.top=Math.round(r.top)+'px'}SPB.hidden=!h;if(h&&SPB.dataset.h!==h){SPB.innerHTML=h;SPB.dataset.h=h}SPB.classList.toggle('off',!!c.squad?.err)}
 /** The line for the picture, flat on the ground, with a mark for every waiting unit. */
-function spawnLine(){const b=B();if(!b?.alt||!live())return null;const l=lineNow();return{x:lineX(),l,hot:SQD?SQD.k:LHOT,d:ME?-1:1,spots:squadSpots(sqBase(b),...l)}}
+function spawnLine(){const b=B();if(!b?.alt||!live())return null;const l=lineNow();return{x:lineX(),l,hot:SQD?SQD.k:sqAim()?4:0,d:ME?-1:1,spots:squadSpots(sqBase(b),...l)}}
 /** The part of the queue that will come out at the base (the rest at the spawn truck). */
 function recTag(seen,b,de){const u=recOf(b,PL);if(!u)return;const s=Math.ceil((u.cons||0)/60),off=b.exitSel?.[PL]===-1,t=s?(de?'Umbau · ':'Conversion · ')+s+' s':off?(de?'Aus: Spawn an der Basis':'Off: spawning at the base'):de?'Spawn-Punkt':'Spawn point';fieldTag(seen,'rec','spw',R.projC(u.x,u.y,(u.rz||0)+260),t,!!s||off,()=>{SEL=u.id})}
 function sqBase(b){if(b.alt&&UNITS[spawnExit(b,PL)?.t]?.shelter)return{};const u=truckOpen(b,PL);return u?truckSplit(b,u,SQ,ORDER).base:SQ}
@@ -1039,16 +1051,16 @@ const TAGS=new Map(),TAG_ICON={spw:'<svg viewBox="0 0 24 24" aria-hidden="true">
 function fieldTag(seen,id,kind,p,label,off,go){if(!inFront(p)||p[0]<0||p[0]>innerWidth||p[1]<0||p[1]>innerHeight||(TAGBOX&&p[0]>TAGBOX.left-14&&p[0]<TAGBOX.right+14&&p[1]<TAGBOX.bottom+14))return;let el=TAGS.get(id);if(!el){el=document.createElement('button');el.type='button';el.className='ftag ft-'+kind;el.innerHTML=TAG_ICON[kind]+'<span></span>';el.addEventListener('click',()=>{au();el.go()});document.body.append(el);TAGS.set(id,el)}
 seen.add(id);el.go=go;if(el.lastChild.textContent!==label){el.lastChild.textContent=label;el.setAttribute('aria-label',label)}el.classList.toggle('off',!!off);el.style.transform='translate('+Math.round(p[0])+'px,'+Math.round(p[1])+'px) translate(-50%,-50%)'}
 let TAGBOX=null; // the score bar: nothing of the field may lie over it
-function fieldTags(){const seen=new Set(),b=B(),de=LANG==='de';TAGBOX=b?$('scorebox')?.getBoundingClientRect():null;if(b&&live()&&SEAT!==null&&FOLLOW===null){if(b.alt){truckTag(seen,b,de);recTag(seen,b,de)};const ix=walls();if(ix)for(const[id,m]of ix.men){const w=ix.byId.get(id);if(!w||!isMine(m)||!m.ic)continue;fieldTag(seen,'w'+id,'evac',R.projC(w.x,w.y+(ME?-44:44),20),de?'Evakuieren':'Clear out',false,()=>{order({type:'unman',id:m.id})})}
+function fieldTags(){const seen=new Set(),b=B(),de=LANG==='de';TAGBOX=b?$('scorebox')?.getBoundingClientRect():null;if(b&&live()&&SEAT!==null&&FOLLOW===null){if(b.alt){truckTag(seen,b,de);recTag(seen,b,de);widthTag(seen,de)};const ix=walls();if(ix)for(const[id,m]of ix.men){const w=ix.byId.get(id);if(!w||!isMine(m)||!m.ic)continue;fieldTag(seen,'w'+id,'evac',R.projC(w.x,w.y+(ME?-44:44),20),de?'Evakuieren':'Clear out',false,()=>{order({type:'unman',id:m.id})})}
 const v=view();for(const q of plotsOf(v.p,PL,DU())){if(q.key==='hq'){fieldTag(seen,'res','res',R.projC(ME?q.x0:q.x1,q.y1,10),de?'Forschung':'Research',false,()=>TREE?closeTree():openTree());continue}if(q.cost===null)continue;fieldTag(seen,'b'+q.key,'up',R.projC(ME?q.x0:q.x1,q.y1,10),(de?'Ausbauen · ':'Upgrade · ')+nf(q.cost)+' $',v.money<q.cost,()=>order({type:'upgrade',...(q.key==='oil'?{}:{key:q.key})}))}}
 for(const[id,el]of TAGS)if(!seen.has(id)){el.remove();TAGS.delete(id)}}
 
 // ---------- input ----------
 let pd=null;
 cv.addEventListener('mousedown',e=>{if(e.button===0&&isWall(PLACING)&&live()){WD={plan:[],units:[]};wallPut(e);NOCLICK=performance.now()+300;return}if(e.button===0&&!e.ctrlKey&&!e.metaKey&&sqDown(e))return;if(e.button===0&&arrowHit(e)){AD=true;return}if(e.button===0&&(e.ctrlKey||e.metaKey||B()?.alt)&&!PLACING&&SEAT!==null&&looking()){RSEL={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,add:e.shiftKey,mv:false};return}if(e.button===0||e.button===1&&!B()?.alt)pd={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mv:e.button===1}});
-cv.onmousemove=e=>{[S.mx,S.my]=pos(e);S.cx=e.clientX;S.cy=e.clientY;const p=R.pick(e.clientX,e.clientY);HOV=pickUnit(e.clientX,e.clientY)?.id??null;DHOV=HOV===null&&!PLACING&&yardAt(e)==='oil';STHOV=statueAt(e.clientX,e.clientY);LHOT=SQD?SQD.k:sqHit(e);cv.style.cursor=cur(LHOT?lineCursor(LHOT):AD||arrowHit(e)?'ns-resize':yardAt(e)||(live()&&!PLACING&&p&&spawnZone(p[0],p[1]))?'pointer':PLACING?'crosshair':'')};
+cv.onmousemove=e=>{[S.mx,S.my]=pos(e);S.cx=e.clientX;S.cy=e.clientY;const p=R.pick(e.clientX,e.clientY);HOV=pickUnit(e.clientX,e.clientY)?.id??null;DHOV=HOV===null&&!PLACING&&yardAt(e)==='oil';STHOV=statueAt(e.clientX,e.clientY);if(SQWH&&!sqRests(e))SQWH=null;LHOT=SQD?SQD.k:sqHit(e);SQW=!SQD&&!LHOT&&sqZone(e);cv.style.cursor=cur(LHOT?lineCursor(LHOT):AD||arrowHit(e)?'ns-resize':yardAt(e)||(live()&&!PLACING&&p&&spawnZone(p[0],p[1]))?'pointer':PLACING?'crosshair':'')};
 addEventListener('mousemove',e=>{if(WD)wallPut(e);if(SQD)sqMove(e);if(AD)arrowDrag(e);if(RSEL){RSEL.x1=e.clientX;RSEL.y1=e.clientY;if(!RSEL.mv&&Math.hypot(RSEL.x1-RSEL.x0,RSEL.y1-RSEL.y0)>=6)RSEL.mv=true}});addEventListener('mouseup',e=>{if(WD&&e.button===0)wallEnd();if(SQD)sqUp();if(AD)arrowDrop();if(RSEL)rectDone()});
-cv.onmouseleave=()=>{S.mx=S.my=-1;HOV=null};
+cv.onmouseleave=()=>{S.mx=S.my=-1;HOV=null;SQW=false;SQWH=null;if(!SQD)LHOT=0};
 cv.oncontextmenu=e=>{e.preventDefault();if(GPICK&&!omv){GPICK=null;return}if(!omv&&!TP.size){PLACING=null;ui()}};
 let SEL=null; // id of the unit on the field whose range circle and statistics are shown
 // tactic modes (tactic-bar.js, docs/packages/taktik-modi.md): TSEL = ids of the own units that the keys 1/2/3 and the bar act on; TACPEND = modes clicked but not yet in the match (the preview does not write units); TNP the same for the next wave
