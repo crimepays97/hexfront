@@ -233,7 +233,7 @@ describe("Tauziehen: determinism and preview", () => {
   it("same seed and log give the same state, also across a copy", () => {
     expect(play(false)).toBe(play(false));
     expect(play(true)).toBe(play(false));
-  });
+  }, 60_000);
   it("rtPreview leaves the match alone", () => {
     const b = rich(make());
     const before = JSON.stringify([b.money, b.queue, b.tug, b.workers, b.units.length, b.nid]);

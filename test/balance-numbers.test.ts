@@ -76,4 +76,11 @@ describe("balance numbers", () => {
     expect(text).not.toContain('"z1"');
     expect(text.length).toBeLessThan(60_000);
   });
+  it("adds up two against two by side", () => {
+    const four = { ...rec(seat("aegis"), seat("cartel"), 0), mode: "duo" as const, seats: [seat("aegis"), seat("cartel"), seat("aegis"), seat("krasny")] };
+    const out = aggregate([four], f("mode=duo"));
+    expect(out.factions.find((x) => x.key === "aegis")).toMatchObject({ games: 2, n: 1, wins: 1 });
+    expect(out.matchups).toEqual([]);
+    expect(aggregate([{ ...four, seats: [seat("aegis"), seat("aegis"), seat("aegis"), seat("krasny")] }], f("mode=duo")).factions.find((x) => x.key === "aegis")).toMatchObject({ games: 3, mirrors: 1, n: 0 });
+  });
 });

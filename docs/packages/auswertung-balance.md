@@ -14,10 +14,14 @@
 - **Kurz und einseitig (vorläufig):** Aus den Quoten bleiben Partien unter 120 s (`excluded.short`; die Admin-Seite wertet unter 2 min schon als Abbruch) und Ergebnisse, die nur der behauptete Sieger meldet (`excluded.unconfirmed`). Bestätigt sind: beide melden denselben Sieger, der Verlierer meldet seine Niederlage, Sieg durch Weggehen (Server entscheidet), Bot-Partie. Begründung aus dem Code (Live-Zahlen gibt es noch nicht): jeder Browser meldet das Ende selbst, sobald seine Simulation es sieht (`overDue` in `game.js`), eine ehrliche Partie liefert also zwei Meldungen, außer ein Tab ist geschlossen, getrennt oder im Hintergrund. Aufgeben gibt es nicht; wer ohne Ende geht, erzeugt gar keine Meldung. `all=1` zählt beides mit. Zwei Konten, die sich absprechen, erkennt das nicht.
 - Spielzeit und gemeldeter Tick sind auf die Serveruhr begrenzt. `ts` ist auf die volle Stunde gerundet, `id` ist eine eigene Zufallszahl (kein Bezug zur Match-Historie der Konten).
 - **Nur bekannte Schlüssel:** Fraktionen, Einheiten, Forschungen, Gebäude, Sonderschläge und Loadout-Wahlen stehen auf Listen aus den Spieldaten (`balance-record.ts`). `LOADOUT_CHOICES` ist leer, bis es Loadouts gibt.
+- **2 gegen 2** (`mode=duo`, nie mit Classic vermischt): `seats` hat vier Einträge (Platz i spielt für Seite i % 2). Einheitenzahlen gibt es nur je Seite; ein Platz bekommt die Karten, die er selbst bestellt hat (beide: je die Hälfte der Anzahl). Eine Seite „nutzt“ etwas, wenn einer der Partner es nutzt. Keine `matchups`, keine Spielstärke; `kind` ist `bot`, sobald ein Bot mitspielt (also mit `kind=bot` abfragen), sonst `link`.
+- **Drogenlabor (`meth`), Waffenfabrik (`fact`), Flugplatz (`air`) und die Wälle (`bag`, `hes`)** kommen aus dem, was der Spieler wirklich gesetzt hat (`detail.placed` der Endmeldung, `st.placed` der Simulation); abgelehnte Bestellungen zählen nicht. Datensätze ohne diese Angabe (älterer Stand) zählen bei diesen Zeilen auch nicht als Gelegenheit.
+- **Gelisteten wird nur, was eine Partie bauen und erfassen kann:** ohne Forschungszentrum, Satellitenstation (Nebel aus) und versteckte Forschung; Chipfabrik und Drogenlabor nur bei den Fraktionen, die sie haben (`test/balance-lists.test.ts`).
+- **Tauziehen fehlt:** Es läuft nur im Browser gegen den Computer, ohne Raum auf dem Server; nötig ist ein eigener Meldeweg (Endstand einmal per `POST` an den Server, begrenzt und gegen Erlaubnislisten geprüft), und die Zahl ist dann nur so verlässlich wie der eine Browser.
 - **Spiegelpartien:** Die Fraktions-Siegquote zählt nur Partien mit zwei verschiedenen Fraktionen. Bei Einheiten, Forschungen, Gebäuden und Loadouts zählt die Siegquote nur Partien, in denen genau eine Seite sie genutzt hat (nutzen beide, sagt das Ergebnis nichts). Die Nutzungsquote zählt alle.
 - Einheiten-Quoten sind ein Zusammenhang, keine Ursache (teure späte Einheiten sieht man eher bei dem, der ohnehin vorne liegt). Deshalb steht `medianSec` dabei.
 - **Spielstärke:** Ranglisten-Punkte beider Plätze vor der Partie, nur ab 5 Ranglisten-Spielen; Mittelwert. `low` < 975, `mid` 975 bis 1074, `high` ≥ 1075.
-- **Bot-Partien** sind ohne `kind=bot` draußen. Tutorial, 2 gegen 2 und Partien mit Test-Cheat (Geld schenken) werden nicht gezählt.
+- **Bot-Partien** sind ohne `kind=bot` draußen. Tutorial und Partien mit Test-Cheat (Geld schenken) werden nicht gezählt.
 - Alte Partien (vor dieser Erfassung) werden nicht nachgetragen.
 
 ## Datensatz je Partie
@@ -29,7 +33,7 @@ Tabelle `balance_matches(id TEXT PRIMARY KEY, ts INTEGER, ver INTEGER, mode TEXT
 |---|---|
 | `id`, `ts` | eigene Zufalls-ID; Zeitpunkt auf die Stunde (ms) |
 | `ver` | Regelversion, mit der gespielt wurde |
-| `mode` | `alt` (Classic) oder `classic` (Endless Spawn) |
+| `mode` | `alt` (Classic), `classic` (Endless Spawn) oder `duo` (2 gegen 2) |
 | `kind` | `ranked` (Rangliste), `normal` (Gegnersuche ohne Wertung), `link` (Einladung), `bot` |
 | `bot` | Bot-Stufe oder `null` |
 | `end` | `normal`, `forfeit` (weggegangen und verloren), `aborted` (Server), `unrated` (keine Antwort), `disputed` (Meldungen widersprechen sich) |
@@ -53,7 +57,7 @@ Browser-Werte werden begrenzt: nur bekannte Schlüssel, Anzahl höchstens 5000, 
 
 | Parameter | Werte | Standard |
 |---|---|---|
-| `mode` | `alt`, `classic` | `alt` |
+| `mode` | `alt`, `classic`, `duo` | `alt` |
 | `ver` | Zahl, oder `verFrom` / `verTo` | alle |
 | `days` | 1 bis 3650, oder `from` / `to` (ms) | alle |
 | `kind` | Liste aus `ranked,normal,link,bot` | `ranked,normal,link` |
@@ -95,8 +99,8 @@ Gelesen werden je Abfrage höchstens die 5000 neuesten Partien des Modus (`windo
 - `unfinished`: gestartete Partien ohne Ende, älter als 90 Minuten (nur Versions- und Zeitfilter).
 
 ## Lücken (vorläufig)
-- 2 gegen 2 und Tauziehen werden nicht erfasst.
-- Ausbau Drogenlabor, Flugplatz und Waffenfabrik stehen nicht in den Ereignissen der Endseite und fehlen deshalb unter `buildings`.
+- Tauziehen wird nicht erfasst (Grund oben).
+- Ausbaustufen von Flugplatz, Waffenfabrik und Drogenlabor zählen nicht einzeln (nur der Bau).
 - `units.medianSec` ist die erste Bestellung laut Server-Protokoll; eine abgelehnte Bestellung zählt dabei mit (etwas zu früh).
 - `unfinished` enthält auch Server-Abbrüche und reicht höchstens 7 Tage zurück (so lange bleiben laufende Spiele gespeichert).
 - `kind=bot`, Sieg durch Weggehen und Server-Abbruch sind nur durch Rechentests abgedeckt, nicht im Serverlauf.
