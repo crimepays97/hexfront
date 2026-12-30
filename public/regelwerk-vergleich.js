@@ -130,6 +130,7 @@ const PATTERNS = [
   [/^sim\.RANGE_ALT\.sniper$/, () => ['Scharfschützen, neuer Classic: weitere Reichweite', 'Snipers, new Classic: further range']],
   [/^sim\.SHOT_ALT\.sniper$/, () => ['Scharfschützen, neuer Classic: Kugeltempo (Faktor)', 'Snipers, new Classic: bullet speed (factor)']],
   [/^sim\.RANGE_ALT\.inf$/, () => ['Übrige Infanterie, neuer Classic: weitere Reichweite', 'Other infantry, new Classic: further range']],
+  [/^sim\.RANGE_ALT\.fort$/, () => ['Stellungen, neuer Classic: zusätzliche Reichweite', 'Emplacements, new Classic: extra range']],
   [/^sim\.HP_ALT\.(flame|eli|tgr|vos|nar)$/, (k) => { const n = { flame: ['Scorcher', 'Scorcher'], eli: ['Elitesoldat', 'elite soldier'], tgr: ['Tigr', 'Tigr'], vos: ['Vostok-7', 'Vostok-7'], nar: ['Narco-Pickup', 'Narco pickup'] }[k]; return [`${n[0]}, neuer Classic: Leben`, `${n[1]}, new Classic: health`]; }],
   [/^rt-cards\.TIER_ALT\.(snk|flame)$/, (k) => { const n = k === 'snk' ? 'Ochotnik' : 'Scorcher'; return [`${n}, neuer Classic: Tier`, `${n}, new Classic: tier`]; }],
   [/^sim\.FORT_STATS_ALT\.mor\.([23])\.d$/, (n) => [`Artillerie Stufe ${n}, neuer Classic: Schaden pro Schuss`, `artillery level ${n}, new Classic: damage per shot`]],

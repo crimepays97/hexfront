@@ -17,7 +17,7 @@ describe("+250 range in the new Classic", () => {
     const same = WIKI_CARDS.filter((k: string) => range(k, 1) === range(k));
     expect([...same].sort()).toEqual(["bik", "bmb", "rad", "spw"]);
     for (const k of WIKI_CARDS) if (!same.includes(k)) expect(range(k, 1), k).toBe(range(k) + (TANKS.has(k) ? 1000 : ["bab", "dar"].includes(k) ? 1250 : UNITS[k]?.air ? 750 : SNIPERS.has(k) ? 1250 : WEAPONS[k] || k === "rek" ? 500 : 250));
-    for (const k of ["mg", "pak", "mor"]) { expect(range(k, 1), k).toBe(range(k)); expect(reaches(k)).toBe(false); }
+    for (const k of ["mg", "pak", "mor"]) { expect(range(k, 1), k).toBe(range(k) + 500); for (const lv of [2, 3]) expect((cardStats(k, { spot: 1 }, undefined, lv) as any).range, k + lv).toBe((cardStats(k, {}, undefined, lv) as any).range + 500); expect(reaches(k)).toBe(false); }
   });
   it("the unit on the field has it, elsewhere not", () => {
     for (const alt of [true, false]) { const b = match(alt), u = simUnit(b, { id: 1, t: "sol", w: "ak", team: 0, x: 3000, y: 900 } as any, 0); expect(statsFor(b, u).r).toBe(alt ? 1250 : 750); expect(rangeUp(b, u)).toBe(alt ? 500 : 0); }
@@ -31,7 +31,7 @@ describe("+250 range in the new Classic", () => {
   });
   it("the map editor has the same ranges, the mode Operation not", () => {
     const map = { ...newMap(), units: ["ak", "zar", "bab", "dro", "mg"].map((k, i) => ({ k, team: 0, x: 1000, y: 500 + 300 * i })) }, r = (far: boolean) => { const f = mapFight(map, 1, far); return map.units.map((q) => reachOf(f, q.k, 0)!.r); };
-    expect(r(true)).toEqual([1250, 2000, 2800, 1750, 900]); expect(r(false)).toEqual([750, 1000, 1550, 1000, 900]);
+    expect(r(true)).toEqual([1250, 2000, 2800, 1750, 1400]); expect(r(false)).toEqual([750, 1000, 1550, 1000, 900]);
   });
   it("the ambulance heals that much farther", () => {
     for (const [alt, healed] of [[true, true], [false, false]] as const) {

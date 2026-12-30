@@ -415,7 +415,7 @@ export const GUN_ALT = { gue: 15, gur: 15, snp: 100, snk: 100, flame: 7.5 }; // 
 /** Health only in the new Classic, by weapon (a man) or type (a vehicle): the Scorcher (Bene 28.12.2026; everywhere else 200), elite soldier 180, Tigr 400, Vostok-7 900, Narco pickup 750 (29.12.2026). */
 export const HP_ALT = { flame: 250, eli: 220, tgr: 600, vos: 800, nar: 700 };
 /** Range only in the new Classic: every unit reaches `add` farther (Bene 30.12.2026), its side guns and the C4 too, and the ambulance heals that much farther. Not: emplacements, the machete, and trucks and bombers whose `r` is no weapon. */
-export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500, sniper: 1000, inf: 250 }; // on top of `add` (all Bene 30.12.2026): the tanks, the two launchers Babushka and DARIA-2, the helicopters, the snipers, all other infantry
+export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500, sniper: 1000, inf: 250, fort: 500 }; // on top of `add` (all Bene 30.12.2026): the tanks, the two launchers Babushka and DARIA-2, the helicopters, the snipers, all other infantry; fort: the emplacements to buy (FORT_KINDS, every level), which have only this
 export const TANKS = new Set(["kol", "zar", "plz", "shm", "mini", "mas", "lob"]); // battle, clearance and minigun tanks; not the carriers (BTR-97, Panzerkarre, Búfalo)
 export const reaches = (t) => { const d = UNITS[t]; return !!d && !d.bld && !d.immobile && !d.bike && (d.d > 0 || !!d.heal); };
 /** Only in the new Classic: how much faster the shells and bullets of the tanks (TANKS) fly (Bene 30.12.2026); the Lobster's jet has no flight. */
@@ -425,7 +425,8 @@ const moreOf = (t, w) => (t === "sol" ? (SNIPERS.has(w) ? RANGE_ALT.sniper : RAN
 /** How much farther a unit reaches in this match. */
 export function rangeUp(b, u) {
   const r = b.research?.[own(u)];
-  return (r?.spot || r?.far) && reaches(u.t) ? RANGE_ALT.add + moreOf(u.t, u.w) : 0; // far: a fight of the map editor (map-data.js) has only the ranges of the new Classic
+  if (!r?.spot && !r?.far) return 0;
+  return FORT_KINDS.has(u.t) ? RANGE_ALT.fort : reaches(u.t) ? RANGE_ALT.add + moreOf(u.t, u.w) : 0; // far: a fight of the map editor (map-data.js) has only the ranges of the new Classic
 }
 const FAR = new WeakMap(); // stats object -> the same with the longer range (a stable object, for RCACHE)
 function farStats(d, add) {
@@ -476,11 +477,11 @@ function statsNow(b, u) {
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
   if (u.card === "rek") d = rekStats(d);
   if (GUN_ALT[u.w] && b.research?.[own(u)]?.spot) d = gunStats(d, GUN_ALT[u.w]);
-  const far = rangeUp(b, u); if (far) d = farStats(d, far);
   if (u.lv > 1 && FORT_KINDS.has(u.t)) {
     const alt = b.research?.[own(u)]?.spot && FORT_STATS_ALT[u.t];
     d = fortStats(d, u.lv, alt || FORT_STATS[u.t], alt ? FORTY_ALT : FORTY);
   }
+  const far = rangeUp(b, u); if (far) d = farStats(d, far);
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[own(u)];
   if (!r) return d;
