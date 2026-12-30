@@ -19,13 +19,13 @@ import { SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
 import { current } from './colors.js';
 import { ASSETS, footOf } from './map-assets.js';
-import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras, dirtTracks } from './map-data.js';
+import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras, dirtTracks, waterLevel } from './map-data.js';
 import { is2050 } from './map-theme.js';
 import { tile2050 } from './world-2050.js';
 import { paneMat } from './smooth-kit.js';
 import { lookOf, materials, shapeOf, houseMesh, siteMesh, forgetSites, roadMesh, dirtCell, roadJoints, bridgeCell, paveCell, dressing, wholeItem } from './map-models.js';
 
-const DEEP = 46, LEVEL = -15, SUB = 6, S = Q * WS; // depth of the bed, height of the water (field units), pieces of a shore cell
+const DEEP = 46, LEVEL = waterLevel(false), SUB = 6, S = Q * WS; // depth of the bed, height of the water (field units), pieces of a shore cell
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const wave = (x, y) => { const X = x / 62, Y = y / 62, i = Math.floor(X), j = Math.floor(Y), u = smooth(X - i), v = smooth(Y - j); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v - 0.5; };
@@ -126,7 +126,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   function land() {
     const map = getMap(), origin = f2w(0, 0), s = landShape(map); empty(G.land, true); empty(G.deck, true); empty(G.road); freeJoints();
     const add = (geo, m, y = 0) => { const o = new THREE.Mesh(geo, m); o.position.copy(origin); o.position.y = y; o.receiveShadow = true; G.land.add(o); return o; };
-    if (!bare) add(s.land, ground); landGeo = s.land; if (s.water) { const w = add(s.water, wMat); w.renderOrder = 2; }
+    if (!bare) add(s.land, ground); landGeo = s.land; if (s.water) { const w = add(s.water, wMat, (waterLevel(bare) - LEVEL) * WS); w.renderOrder = 2; }
     const W = map.w * WS, H = map.h * WS, F = 700; // the desert goes on round the map
     for (const [x, z, w, h] of bare ? [] : [[-F, -F, W + 2 * F, F], [-F, H, W + 2 * F, F], [-F, 0, F, H], [W, 0, F, H]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, 0, z, x + w, 0, z, x, 0, z + h, x + w, 0, z + h], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([x, z, x + w, z, x, z + h, x + w, z + h].map((v) => v / 16), 2)); g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals(); add(g, outer); }
     const pts = [], seg = (a, b, c, d) => pts.push(a * WS, 0, b * WS, c * WS, 0, d * WS); for (let x = 0; x <= map.w; x += CELL) seg(x, 0, x, map.h); for (let y = 0; y <= map.h; y += CELL) seg(0, y, map.w, y);

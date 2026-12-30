@@ -12,6 +12,8 @@ import { duelCards, duelNodes, toggleResearch, priceOf } from './duel-sim.js';
 
 export { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects };
 export const MAP_V = 1;
+/** Height of the water surface in the picture (field units). The editor digs a bed and fills it; a match has its own closed ground at height 0, so there the water lies just above it (below the decks of the bridges). */
+export const waterLevel = (inMatch) => (inMatch ? 0.15 : -15);
 /** Smallest, largest and starting size, and how much one map may hold (chosen by the AI: the paths are searched in cells of 10, 2 million of them take about a tenth of a second). */
 export const LIM = { w: [1000, 24000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300 };
 
