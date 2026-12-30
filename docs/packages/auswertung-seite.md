@@ -29,3 +29,7 @@ Daten: `GET /api/admin/balance` (Datenvertrag `auswertung-balance.md`). Die Seit
 - Keine Aufschlüsselung eines Eintrags nach Gegnerfraktion oder Spielstärke in einem Abruf.
 - `/api/admin` hat keine exakte Gesamtzahl der Spiele: Die Historie liest die neuesten 3.000 Zeilen; ist das erreicht, steht „mindestens“ dabei.
 - Kein Eintrag im Messprotokoll zum Beginn der neuen Zählung (gehört zur Erfassung).
+
+## Prüfung
+- Zahlen von Hand nachgerechnet: deckungsgleich. Fraktionsquote jetzt nur ab der Mindestzahl und mit Partienzahl, Grundmenge bei „Genutzt“ sichtbar.
+- Vor staging zu beheben (Erfassung, nicht diese Seite): Flugplatz, Waffenfabrik und Drogenlabor werden nie erfasst; Forschungszentrum und Satellitenstation sind nicht baubar; Sandsäcke und HESCO werden nie erfasst; Gebäude zählen auch bei Fraktionen als Gelegenheit, die sie nicht bauen können.

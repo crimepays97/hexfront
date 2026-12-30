@@ -87,14 +87,14 @@ export function sortItems(list, how, names) {
 }
 
 function tableRow(x, names, facRate) {
-  const fac = x.type !== 'faction' && x.faction ? (names.fac[x.faction] ?? x.faction) + (facRate[x.faction] === undefined ? '' : ` (${pc(facRate[x.faction])})`) : '–';
+  const fac = x.type !== 'faction' && x.faction ? (names.fac[x.faction] ?? x.faction) + (facRate[x.faction] === undefined ? '' : ` (${facRate[x.faction]})`) : '–';
   const use = x.useRate ?? x.pickRate;
   const last = x.type === 'faction' ? num(x.mirrors) : x.avgCount === null || x.avgCount === undefined ? '–' : String(x.avgCount).replace('.', ',');
   const when = x.medianSec === null || x.medianSec === undefined ? '' : `Erstmals im Mittel bei Spielminute ${mmss(x.medianSec)}`;
   const usedOf = x.eligible === undefined ? `${num(x.games)} Partien gespielt` : `in ${num(x.used)} von ${num(x.eligible)} Gelegenheiten`;
   const v = x.verdict;
   return `<div class="bl-tr ${v === 'unclear' ? 'un' : ''}" title="${when}"><span class="bl-name"><b>${esc(nameOf(x.type, x.key, names))}</b><span class="bl-phone">${num(x.n)} Partien · ${pc(use)} genutzt</span></span><span class="bl-x bl-dim">${esc(fac)}</span>${interval(x)}<span class="bl-r">${pc(x.rate)}</span><span class="bl-r bl-x">${num(x.n)}</span>` +
-    `<span class="bl-u bl-x" title="${usedOf}"><span class="bl-use grey"><i style="width:${(use ?? 0) * 100}%"></i></span>${pc(use)}</span><span class="bl-r bl-x">${last}</span><span><span class="bl-tag ${v === 'strong' ? 's' : v === 'weak' ? 'w' : v === 'unused' ? 'n' : ''}">${VERDICT[v] ?? ''}</span></span></div>`;
+    `<span class="bl-u bl-x" title="${usedOf}"><span class="bl-use grey"><i style="width:${(use ?? 0) * 100}%"></i></span><span class="bl-pc">${pc(use)}<small>${x.eligible === undefined ? `${num(x.games)} Partien` : `${num(x.used)} von ${num(x.eligible)}`}</small></span></span><span class="bl-r bl-x">${last}</span><span><span class="bl-tag ${v === 'strong' ? 's' : v === 'weak' ? 'w' : v === 'unused' ? 'n' : ''}">${VERDICT[v] ?? ''}</span></span></div>`;
 }
 
 const HEAD = (first, facCol, last) => `<div class="bl-tr bl-th"><span>${first}</span><span class="bl-x">${facCol}</span><span class="bl-axis"><span>20 %</span><span>50 %</span><span>80 %</span></span><span class="bl-r">Siege</span><span class="bl-r bl-x">Partien</span><span class="bl-x">Genutzt</span><span class="bl-r bl-x">${last}</span><span>Urteil</span></div>`;
@@ -102,11 +102,11 @@ const HEAD = (first, facCol, last) => `<div class="bl-tr bl-th"><span>${first}</
 /** The detail tabs below the three answers. `ui` = { tab, fac, sort }. */
 export function details(d, names, ui) {
   const [type, label, field] = TABS.find((t) => t[0] === ui.tab) ?? TABS[1];
-  const facRate = Object.fromEntries((d.factions ?? []).filter((f) => f.rate !== null).map((f) => [f.key, f.rate]));
+  const facRate = Object.fromEntries((d.factions ?? []).filter((f) => f.rate !== null && f.enough).map((f) => [f.key, `${pc(f.rate)}, ${num(f.n)} Partien`]));
   let list = (d[field] ?? []).map((x) => ({ ...x, type }));
   if (ui.fac && type !== 'faction') list = list.filter((x) => (x.faction ? x.faction === ui.fac : type !== 'research' || researchOpen(x.key, ui.fac)));
   if (type === 'faction') list = list.map((x) => ({ ...x, faction: x.key }));
-  const tabs = TABS.map(([t, l, f]) => `<button type="button" data-tab="${t}" class="${t === type ? 'on' : ''}">${l} <em>${(d[f] ?? []).length || 'noch leer'}</em></button>`).join('');
+  const tabs = TABS.map(([t, l, f]) => `<button type="button" data-tab="${t}" class="${t === type ? 'on' : ''}" aria-pressed="${t === type}">${l} <em>${(d[f] ?? []).length || 'noch leer'}</em></button>`).join('');
   const facSel = type === 'faction' ? '' : `<select id="blFac" aria-label="Fraktion"><option value="">alle Fraktionen</option>${(d.factions ?? []).map((f) => `<option value="${esc(f.key)}"${ui.fac === f.key ? ' selected' : ''}>${esc(names.fac[f.key] ?? f.key)}</option>`).join('')}</select>`;
   const sort = `<select id="blSort" aria-label="Sortierung">${[['auto', 'Auffälligstes zuerst'], ['use', 'Nutzung'], ['n', 'Partien']].map(([v, l]) => `<option value="${v}"${ui.sort === v ? ' selected' : ''}>Sortierung: ${l}</option>`).join('')}</select>`;
   const empty = type === 'loadout' ? 'Noch leer: Loadouts werden gezählt, sobald man sie in der Lobby wählen kann.' : 'Nichts in dieser Auswahl.';
@@ -135,7 +135,7 @@ export const mixedVersions = (d, verFrom) => (d.versions ?? []).filter((v) => !v
 /** The whole answer: banner, hints, three answers, tabs, data line. */
 export function viewHtml(d, names, ui) {
   let h = '';
-  if (d.demo) h += '<div class="bl-banner">BEISPIELDATEN: alles auf diesem Reiter ist erfunden und hat mit echten Partien nichts zu tun. Zurück über „Daten: Echte Partien“.</div>';
+  if (d.demo) h += '<div class="bl-banner">BEISPIELDATEN: Urteile und Tabellen der Auswertung sind erfunden. „Bisherige Zahlen“ ganz unten sind echt. Zurück über „Daten: Echte Partien“.</div>';
   const vers = mixedVersions(d, ui.verFrom);
   if (vers.length > 1 && d.matches) h += `<div class="bl-hint">Versionen gemischt (V${Number(vers[0])} bis V${Number(vers[vers.length - 1])}): Regeländerungen dazwischen verwischen die Quoten. Bei genug Partien „ab Version“ eingrenzen.</div>`;
   if (d.truncated) h += `<div class="bl-hint">Gelesen werden nur die neuesten ${num(d.window)} Partien je Modus: Ältere fehlen, auch wenn Version oder Zeitraum nach ihnen fragt.</div>`;
@@ -183,7 +183,9 @@ function init() {
     paintFilters();
     if (!data) return;
     $('blCount').textContent = num(data.matches);
+    const had = document.activeElement, mark = $('blBody').contains(had) ? ['data-tab', 'data-open', 'data-jump'].map((a) => had.hasAttribute(a) && `[${a}="${CSS.escape(had.getAttribute(a))}"]`).find(Boolean) || (had.id && '#' + had.id) : null;
     $('blBody').innerHTML = viewHtml(data, names, ui);
+    if (mark) $('blBody').querySelector(mark)?.focus({ preventScroll: true });
   }
   async function load() {
     const q = queryOf(state), n = ++seq;

@@ -55,6 +55,12 @@ describe("admin balance view", () => {
     expect(h).toContain("Noch kein Urteil möglich");
   });
 
+  it("shows the quota of a faction only with enough matches, and with their number", () => {
+    const fac = (over: object) => viewHtml(answer({ factions: [{ key: "aegis", games: 4, pickRate: 0.5, mirrors: 0, n: 4, wins: 1, rate: 0.25, lo: 0.05, hi: 0.7, enough: false, verdict: "unclear", ...over }] }), names, ui);
+    expect(fac({})).not.toContain("(25");
+    expect(fac({ n: 80, enough: true })).toContain("80 Partien)");
+  });
+
   it("explains the empty state and marks demo data", () => {
     const empty = viewHtml(answer({ matches: 0, versions: [], units: [] }), names, ui);
     expect(empty).toContain("Die Auswertung zählt neu");
