@@ -63,3 +63,6 @@ Zwischenstände: nur Preise und Feld, ohne Graben-Wirkung und ohne neue Regel de
 
 ## Definition of Done
 Messung vorher/nachher hier eingetragen, Vollsuite grün, Bilder bei 1600×900 und 1280×720 angesehen.
+
+## Zusammenführen mit V754 (Tutorial)
+Konflikte in `tug-view.js` und `tug.css`, beide Seiten behalten. Danach Vollsuite 232 Dateien, 1527 Tests grün; das Tutorial einmal im Browser (1280×720) durchgeklickt, alle zehn Schritte, ohne Fehler. Die Zahlen der Tutorialtexte kommen aus den Konstanten und stimmen mit den neuen Werten. Es fehlt darin: Brandgraben (Knopf, Taste G), Tauzieh-Balken, „?“, Computerstärke. Der Tutorialkasten oben links verdeckt bei 1280×720 das „Du“ am eigenen Haus.
