@@ -213,7 +213,7 @@ describe("Runde 2: Endless and Classic compute as on 8dbab6bf", () => {
   const REF: [string, any, string][] = [
     ["endless", {}, "9404aea2e6ea945a890e046c0abff9c50060236d"],
     ["classic", { probe: true }, "9404aea2e6ea945a890e046c0abff9c50060236d"],
-    ["classicAlt", { probe: true, alt: true }, "04e54ed21713ed3aad50db0805bcb7c5f65d17bb"],
+    ["classicAlt", { probe: true, alt: true }, "457ff729c4704fd448cffff85c31766e3d9f9ac7" /* V754: Bene's new map of the Classic */],
   ];
   it.each(REF)("%s", (name, opts, want) => {
     (rules as any).RT.fog = true; onTestFinished(() => { (rules as any).RT.fog = false; }); // the old code had fog; it is out of the game for now (nebel-aus.test.ts)
