@@ -9,6 +9,7 @@ import { topBox, roofSpot, garrisonSpot } from './house-up.js';
 import { MAP } from './map-theme.js';
 import { mkFace, fp } from './world-house.js';
 import { tube, lathe, flat, dome, moved } from './smooth-kit.js';
+import { buildZone } from './houses-outpost-zones.js';
 
 /** The palette (the same keys as P2050, so rubble and plates read it too). */
 export const P_OUTPOST = {
@@ -37,7 +38,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** The normal of the face a b d that looks towards `to`. */
 const facing = (a, b, d, to) => { let n = unit(cross(sub(b, a), sub(d, a))); if (n[0] * to[0] + n[1] * to[1] + n[2] * to[2] < 0) n = n.map((e) => -e); return n; };
 /** The skin between two rings of the same count: A at z0, B at z1. A band that goes down looks inwards, a flat one up when it closes in. */
-function band(k, A, z0, B, z1, ca, cb = ca) {
+export function band(k, A, z0, B, z1, ca, cb = ca) {
   const n = A.length, mid = (R) => R.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), m = mid(A), size = (R, c) => R.reduce((s, p) => s + Math.hypot(p[0] - c[0], p[1] - c[1]), 0);
   const flatBand = Math.abs(z1 - z0) < 0.01, up = flatBand && size(B, m) < size(A, m) ? 1 : -1;
   ca = col(ca); cb = col(cb);
@@ -49,7 +50,7 @@ function band(k, A, z0, B, z1, ca, cb = ca) {
     k.tn(a, b, c, nn, nn, nn, ca, ca, cb); k.tn(a, c, d, nn, nn, nn, ca, cb, cb);
   }
 }
-function cap(k, R, z, c, down = false) { const n = down ? [0, 0, -1] : [0, 0, 1], cc = col(c); for (let i = 1; i < R.length - 1; i++) k.tn([...R[0], z], [...R[i], z], [...R[i + 1], z], n, n, n, cc, cc, cc); }
+export function cap(k, R, z, c, down = false) { const n = down ? [0, 0, -1] : [0, 0, 1], cc = col(c); for (let i = 1; i < R.length - 1; i++) k.tn([...R[0], z], [...R[i], z], [...R[i + 1], z], n, n, n, cc, cc, cc); }
 /** A patch on face i of a band: u0..u1 along the face, v0..v1 up it (both 0..1), lifted off by `off`. */
 function patch(k, A, z0, B, z1, i, u0, u1, v0, v1, ca, cb = ca, off = 0.6) {
   const j = (i + 1) % A.length, P = (u, v) => { const a = [A[i][0] + (A[j][0] - A[i][0]) * u, A[i][1] + (A[j][1] - A[i][1]) * u], b = [B[i][0] + (B[j][0] - B[i][0]) * u, B[i][1] + (B[j][1] - B[i][1]) * u]; return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, z0 + (z1 - z0) * v]; };
@@ -69,7 +70,7 @@ function glazing(k, A, z0, B, z1, v0, v1, far, o = {}) {
   }
 }
 /** A faceted half dome of ceramic with a few glazed facets and a lit seam at its foot. */
-function geo(k, x, y, z, R, h, c, far, r) {
+export function geo(k, x, y, z, R, h, c, far, r) {
   const n = far ? 8 : 10, lv = far ? 2 : 3, rings = Array.from({ length: lv }, (_, j) => { const e = (j / lv) * 1.5708; return { R: ngon(x, y, Math.cos(e) * R, Math.cos(e) * R, n, (j % 2) * 3.14159 / n), z: z + 3 + Math.sin(e) * h }; });
   SMOOTH(); band(k, ngon(x, y, R + 2, R + 2, n), z, ngon(x, y, R + 2, R + 2, n), z + 3, METAL2);
   for (let j = 0; j < lv; j++) {
@@ -84,7 +85,7 @@ function geo(k, x, y, z, R, h, c, far, r) {
   if (!far) glowRing(k, ngon(x, y, R + 2.2, R + 2.2, n), z, ngon(x, y, R + 2.2, R + 2.2, n), z + 3, 0.2, r() < 0.5 ? CYAN : AMBER, 1.4);
 }
 /** A parabolic dish on a short post, looking towards a. */
-function dish(k, x, y, z, R, a, far) {
+export function dish(k, x, y, z, R, a, far) {
   SMOOTH(); const hz = z + R * 1.1, dx = Math.cos(a), dy = Math.sin(a);
   tube(k, [x, y, z], [x, y, hz - R * 0.2], Math.max(1, R * 0.14), METAL, far ? 3 : 5);
   const n = far ? 8 : 12, rim = Array.from({ length: n }, (_, i) => { const t = (i / n) * 6.28318, s = Math.cos(t) * R, u = Math.sin(t) * R; return [x - dy * s + dx * R * 0.2 - dx * u * 0.5, y + dx * s + dy * R * 0.2 - dy * u * 0.5, hz + u * 0.87]; });
@@ -93,19 +94,19 @@ function dish(k, x, y, z, R, a, far) {
   if (!far) { const tip = [x + dx * R * 0.85, y + dy * R * 0.85, hz + R * 0.45]; for (const i of [0, n / 2]) tube(k, rim[i], tip, 0.45, METAL, 3); tube(k, m, tip, 0.45, METAL, 3); LIT(); tube(k, tip, [tip[0] + dx * 2.4, tip[1] + dy * 2.4, tip[2] + 1.4], 1.3, AMBER, 4); }
 }
 /** A thin mast with cross bars and a lamp at its tip. */
-function antenna(k, x, y, z, h, r, far) {
+export function antenna(k, x, y, z, h, r, far) {
   SMOOTH(); tube(k, [x, y, z], [x, y, z + h], 1.3, METAL, far ? 3 : 4, 0.6);
   if (far) return;
   for (let i = 0; i < 3; i++) { const u = z + h * (0.55 + i * 0.13), s = 7 - i * 1.8; tube(k, [x - s, y, u], [x + s, y, u], 0.55, METAL2, 3); }
   LIT(); tube(k, [x, y, z + h], [x, y, z + h + 3], 1.5, r() < 0.5 ? CYAN : '#ff6a50', 4);
 }
 /** A cloth of tensile membrane between three points, sagging in the middle. */
-function sail(k, A, B, C, c) {
+export function sail(k, A, B, C, c) {
   const m = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3, (A[2] + B[2] + C[2]) / 3 - 9]; SMOOTH();
   for (const [p, q] of [[A, B], [B, C], [C, A]]) { const e = [(p[0] + q[0]) / 2 * 0.72 + m[0] * 0.28, (p[1] + q[1]) / 2 * 0.72 + m[1] * 0.28, (p[2] + q[2]) / 2 - 4]; for (const [a, b] of [[p, e], [e, q]]) { const n = facing(a, b, m, [0, 0, 1]), under = n.map((v) => -v), hi = col(c), lo = shade(c, 0.6); k.tn(a, b, m, n, n, n, hi, hi, shade(hi, 0.9)); k.tn([a[0], a[1], a[2] - 0.5], [b[0], b[1], b[2] - 0.5], [m[0], m[1], m[2] - 0.5], under, under, under, lo, lo, lo); } }
 }
 /** A capsule tank lying or standing. */
-function tank(k, x, y, z, R, h, c, far) { SMOOTH(); lathe(k, x, y, z, [[R * 0.55, 0, METAL], [R * 0.55, 3, METAL], [R, 7, c], [R, h - 6], [R * 0.6, h - 1], [0.5, h]], c, far ? 6 : 10); if (!far) lathe(k, x, y, z + h * 0.55, [[R + 0.7, 0], [R + 0.7, 2.4]], METAL, 10, { cap: false }); }
+export function tank(k, x, y, z, R, h, c, far) { SMOOTH(); lathe(k, x, y, z, [[R * 0.55, 0, METAL], [R * 0.55, 3, METAL], [R, 7, c], [R, h - 6], [R * 0.6, h - 1], [0.5, h]], c, far ? 6 : 10); if (!far) lathe(k, x, y, z + h * 0.55, [[R + 0.7, 0], [R + 0.7, 2.4]], METAL, 10, { cap: false }); }
 /** A cantilevered deck: a slab with a chamfered underside, a low rim and the flat floor at z + 1.5 (house-up.js: what stands on it stands there).
  *  look: { rim: colour of the rim, mark: second colour of the floor, pat: 1 a ring, 2 sectors, 3 a disc in the middle }, all of it flat. */
 function deck(k, x, y, z, w, d, ch, c, floor, under, glow, far, look = {}) {
@@ -273,7 +274,7 @@ function hullBody(k, s) {
 const BODIES = [shellBody, discBody, flareBody, finBody, podBody, crystalBody, hullBody];
 
 /** The entrance: an airlock of dark metal out to the line of the wall, split sliding door, cut corners, a lamp bar. */
-function airlock(k, f, u, c, glow, far) {
+export function airlock(k, f, u, c, glow, far) {
   const P = (v, z, o) => fp(f, u + v, z, o), N = [f.nx, f.ny, 0], T = [f.tx, f.ty, 0], DEEP = -38;
   const ring = [[-25, 0], [-25, 68], [-15, 80], [15, 80], [25, 68], [25, 0]], inner = [[-17, 3], [-17, 64], [-10, 71], [10, 71], [17, 64], [17, 3]];
   SMOOTH();
@@ -295,6 +296,7 @@ function airlock(k, f, u, c, glow, far) {
 
 /** Builds the house c into the kit k (centred on the house). all: the houses near it. far: the far view, without the small parts. */
 export function buildOutpost(k, c, all = [], far = false) {
+  if (c.zone && !c.stall) return buildZone(k, c, all, far); // a house of a map with zones: drawn at true scale (houses-outpost-zones.js)
   if (c.stall) return stallOutpost(moved(k, 0, 0, Math.atan2(c.ny, c.nx) - Math.PI / 2), c);
   if (c.model === 'hospital') return hospital(k, c, far);
   if (c.model === 'bazaar') return bazaar(k, c, far);
