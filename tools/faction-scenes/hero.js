@@ -98,9 +98,14 @@ function prune(root, out) {
   root.traverse((m) => { if (!m.isMesh || m.isInstancedMesh) return; const g = m.geometry.clone(), p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, keep = []; for (let i = 0; i < n; i += 3) { const id = [0, 1, 2].map((k) => (ix ? ix.getX(i + k) : i + k)); id.forEach((j, k) => v[k].fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld)); c.copy(v[0]).add(v[1]).add(v[2]).divideScalar(3); if (!out(Math.max(v[0].y, v[1].y, v[2].y), c)) keep.push(...id); } g.setIndex(keep); g.clearGroups(); m.geometry = g; });
 }
 /* ---------- environment pieces ---------- */
+/** No blue sky in any action picture (Bene 30.12.2026): a blue of the sky, the haze or the light becomes a warm tone of the same brightness, sand by day, umber by night. Everything else stays. */
+function warm(col) {
+  const c = new THREE.Color(col), h = c.getHSL({}, THREE.SRGBColorSpace), deg = h.h * 360; if (deg < 160 || deg > 268 || h.s < 0.06) return col;
+  const dark = h.l < 0.3; return '#' + new THREE.Color().setHSL((dark ? 14 : 24 + 14 * Math.min(1, (h.l - 0.3) / 0.4)) / 360, Math.min(dark ? 0.42 : 0.6, h.s), h.l, THREE.SRGBColorSpace).getHexString();
+}
 function skyTex(stops) {
   const c = document.createElement('canvas'); c.width = 16; c.height = 512; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
-  stops.forEach(([p, col]) => gr.addColorStop(p, col)); g.fillStyle = gr; g.fillRect(0, 0, 16, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  stops.forEach(([p, col]) => gr.addColorStop(p, warm(col))); g.fillStyle = gr; g.fillRect(0, 0, 16, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function ground(scene, { base = '#b8975c', dark = '#8a6d3e', size = 400, rough = 0.5 } = {}) {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 512, 512);
@@ -139,9 +144,9 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 
 function base(skyStops, fogCol, fogNear, fogFar, sunCol, sunPos, hemi) {
-  const scene = new THREE.Scene(); scene.background = skyTex(skyStops); scene.fog = new THREE.Fog(fogCol, fogNear, fogFar);
-  scene.add(new THREE.HemisphereLight(hemi[0], hemi[1], hemi[2]));
-  const sun = new THREE.DirectionalLight(sunCol, 3.1); sun.position.copy(sunPos); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+  const scene = new THREE.Scene(); scene.background = skyTex(skyStops); scene.fog = new THREE.Fog(warm(fogCol), fogNear, fogFar);
+  scene.add(new THREE.HemisphereLight(warm(hemi[0]), hemi[1], hemi[2]));
+  const sun = new THREE.DirectionalLight(warm(sunCol), 3.1); sun.position.copy(sunPos); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 260 }); sun.shadow.bias = -0.0006; scene.add(sun);
   return scene;
 }
@@ -192,7 +197,7 @@ function finish(grade) {
   const out = document.getElementById('out'); out.width = W; out.height = H; const g = out.getContext('2d');
   if (grade.lift) g.filter = grade.lift; g.drawImage(PIC, 0, 0); g.filter = 'none';
   g.save(); g.globalCompositeOperation = 'screen'; g.filter = `blur(${window.__size ? 14 : Math.round(W / 1920 * 22)}px) brightness(1.15) contrast(1.4)`; g.globalAlpha = grade.bloom ?? 0.35; g.drawImage(PIC, 0, 0); g.restore();
-  g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = grade.tint; g.globalAlpha = grade.tintA ?? 0.4; g.fillRect(0, 0, W, H); g.restore();
+  g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = warm(grade.tint); g.globalAlpha = grade.tintA ?? 0.4; g.fillRect(0, 0, W, H); g.restore();
   const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.5, H * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${grade.vig ?? 0.55})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
   const id = g.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0);
 }

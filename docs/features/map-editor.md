@@ -20,6 +20,7 @@ Der Spieler baut in einer leeren Wüste auf einem Raster von 100 Einheiten eine 
 - **Neue Gebäude seit V678:** Einfamilienhaus 100 x 100, Bungalow 200 x 100, Doppelhaus 200 x 100, Reihenhäuser 300 x 100, Haus mit Garten 200 x 200 (Haus 200 x 100), Supermarkt 500 x 600 (Haus 500 x 300), Parkplatz 300 x 300, Backstein-Fabrik 400 x 300, Fabrikhalle 500 x 300, Gießerei 400 x 400, Logistikhalle 500 x 400 (Haus 500 x 300), Altes Lagerhaus 300 x 200, Wellblech-Lager 200 x 200.
 - **Unzerstörbar, auch durch die Atombombe:** Wasser, Hauptgebäude, Stadtmauer, Stadttor, Mauerturm, Torbogen, Tankstelle.
 - **Zerstörbar ohne Einnahme:** Marktplatz 600 je Teil, Marktstand und Kiosk 220, Säulengang 1.200, Container 1.500, Betonwand 1.200, Schanzkorb, Podest und großer Brunnen 900, Becken, Obelisk und Denkmal 700.
+- **Bodentexturen (V764):** 32 Materialien, gemalt mit einem runden Pinsel von 50 bis 2.000 Durchmesser, Kante 0 % (weich) bis 100 % (hart), Deckkraft 5 bis 100 %. Je Punkt (alle 25) bis zu zwei Materialien. Nur Aussehen, keine Wirkung auf Regeln.
 - Grenzen: 4.000 Teile, 300 Einheiten.
 
 ## Spielertext
@@ -34,6 +35,7 @@ Mehrspieler auf eigenen Karten, Karten teilen über den Server, Höhenunterschie
 ## Erweitern
 | Was | Wo |
 |---|---|
+| Neue Bodentextur | Zeile am Ende von `GROUNDS` (`map-ground.js`), Bild mit `node tools/ground-photos.mjs` |
 | Neues Deko-Stück | Zeichnung in `PIECES` (`plaza-models.js`) oder `DRAW` (`map-models.js`), Zeile in `map-assets.js` mit derselben id |
 | Neues großes Haus | Funktion in `big-houses.js`, `public-houses.js` oder `work-houses.js` (Bauteile in `arch-kit.js`), Zeile mit `model(...)`: Größe, Stockwerke, Dachstück für die Fahne |
 | Teil mit offenen Wegen | `boxes` in der Zeile: nur diese Rechtecke stehen im Weg |

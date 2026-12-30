@@ -379,6 +379,18 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Hauptmenü:** „Gegner finden“ und „Gegen Bot“ öffnen zuerst das Fenster „Spielmodus wählen“ (`MODES` in `start.js`), danach Gegner (1 gegen 1, 2 gegen 2, Einladungslink) oder Bot-Stärke; „Wiki“ oben, „Patchnotes“.
 - Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
 
+## Bodentexturen im Map-Editor (Bene 30.12.2026, V764)
+
+- 32 Materialien in `GROUNDS` (`map-ground.js`, ohne DOM: Format `map.ground`, Pinselstrich, Prüfung beim Laden). **Die Nummer eines Materials ist sein Platz in der Liste und steht in gespeicherten Karten: nur hinten anhängen**, nie umsortieren. Bild: `ground-paint.js` (eine Haut über dem Sand, im Editor und in der Partie), Laden: `ground-tex.js`.
+- **Bene will fotorealistische Texturen, nichts Gemaltes:** Fotos von Poly Haven (CC0), Liste in `docs/lizenzen-texturen.md`. Neue: Foto und Höhenkarte in einen Ordner, Zeile in `GROUNDS`, `node tools/ground-photos.mjs <ordner>`.
+- Nur Darstellung, die Regeln lesen `map.ground` nie. Test `test/map-ground.test.ts`. Von der KI gewählt: Materialien, Farben, Kachelgrößen, Punktabstand 25.
+
+## Hintergründe der Actionbilder nach Tier, keine blauen Himmel (Bene 30.12.2026, V763; gilt vor älteren Angaben zu Himmel und Stimmung der Bilder)
+
+- **Je Fraktion vier Hintergründe** (`MOODS` in `tools/faction-scenes/backdrops.js`): Tier I ruhig, II farbiger Himmel und Rauchsäulen, III brennender Horizont, IV Weltuntergang. `cards.mjs` nimmt das Tier aus `tierIn(key, true)`, bei Stellungen die Stufe. **Wechselt eine Einheit das Tier, beide Bilder (Leiste und Wiki samt `-2`/`-3`) neu rendern.**
+- **Kein blauer Himmel in irgendeinem Actionbild:** `warm` in `hero.js` macht aus Blau in Himmel, Dunst und Licht warme Töne; nicht umgehen. Wiki-Kacheln und Banner danach mit `wiki-crops.mjs` neu schneiden.
+- La Familia bleibt am Strand. Motive und Farben von der KI gewählt.
+
 ## Krankenhaus und Basarhalle (Bene 30.12.2026, V749)
 
 - Einnehmen dauert im neuen Classic `BOON.secs` (20 s, `plaza.js`): `bonusHouses` trägt es beim Start in `hz.need` ein und merkt in `hz.bon`, welches Haus es ist. Wer die Einnahmezeit eines Hauses braucht, liest immer `hz.need?.[k] ?? HOUSE.secs`.
@@ -389,7 +401,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `RANGE_ALT.add` in `sim.js`, vergeben in `statsNow` über `rangeUp(b, u)`; die Grundwerte `r` und alle Reichweiten-Angaben in dieser Datei gelten ohne diesen Zuschlag. **Eine neue Nebenwaffe mit eigener Reichweite zählt `rangeUp` dazu** (wie Seiten-MGs, `narGuns`, C4, `healStep`).
 - MG-Nest, Panzerabwehr und Artillerie bekommen nur `fort` (+500, jede Stufe; Bene, V751).
 - Von der KI gewählt: nicht für das feste MG (`mgx`), Macheten-Biker, Bomber, Radar- und Spawn-LKW (`reaches`).
-- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Scharfschützen (`SNIPERS`): `sniper` (+1.250 insgesamt), Kugeln 1,25 mal so schnell; übrige Infanterie `inf` (+500 insgesamt) (V750). Ausnahme Hoodlum: `uzi` statt `inf`, er reicht 1.000 (V752). Alle Kugeln und Panzergranaten fliegen dort zusätzlich `SHOT_ALT.all` (1,25) mal so schnell (`shotUp`, V753); Raketen, Granaten und der Schuss der Panzerabwehr nicht. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu. Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte; die Operation nicht. Ein neuer Panzer gehört in diese Liste.
+- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Scharfschützen (`SNIPERS`): `sniper` (+1.250 insgesamt), Kugeln 1,25 mal so schnell; übrige Infanterie `inf` (+500 insgesamt) (V750). Ausnahme Hoodlum: `uzi` statt `inf`, er reicht 1.000 (V752). Alle Kugeln und Panzergranaten fliegen dort zusätzlich `SHOT_ALT.all` (2,5; bis V764 1,25) mal so schnell (`shotUp`), Granaten, Molotows und Artillerie `SHOT_ALT.lob` (2) mal (`lobUp`, Bene 30.12.2026, V765); Raketen, der Raketenschuss der Panzerabwehr, Bomben und C4 nicht. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu. Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte; die Operation nicht. Ein neuer Panzer gehört in diese Liste.
 
 ## Wiki heißt Kommandozentrale (Bene 30.12.2026, V746)
 

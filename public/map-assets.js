@@ -15,7 +15,7 @@ import { CLAY_BIG } from './maps/big-city.js';
 import { KINDS } from './deco.js';
 
 export const GROUPS = [
-  { id: 'ground', de: 'Gelände', en: 'Ground' }, { id: 'house', de: 'Häuser', en: 'Houses' }, { id: 'base', de: 'Basis', en: 'Base' },
+  { id: 'ground', de: 'Gelände', en: 'Ground' }, { id: 'paint', de: 'Texturen', en: 'Textures' }, { id: 'house', de: 'Häuser', en: 'Houses' }, { id: 'base', de: 'Basis', en: 'Base' },
   { id: 'public', de: 'Öffentlich', en: 'Public' }, { id: 'work', de: 'Gewerbe', en: 'Business' }, { id: 'plaza', de: 'Plätze', en: 'Squares' },
   { id: 'plant', de: 'Pflanzen', en: 'Plants' }, { id: 'village', de: 'Dorf', en: 'Village' }, { id: 'war', de: 'Militär', en: 'Military' }, { id: 'city', de: 'Stadt', en: 'City' },
 ];

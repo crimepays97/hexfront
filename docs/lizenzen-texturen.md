@@ -56,3 +56,42 @@ Die Bilder werden mit `node tools/hq-textures.mjs fetch <ordner>` geladen (Aufl�
 | wood_shutter | https://polyhaven.com/a/wood_shutter | CC0 | Ladenholz |
 
 Glas hat kein Bild: nur Glanz und eine Spiegelung des Himmels aus dem Shader.
+
+## Bodentexturen des Map-Editors (`public/textures/ground/`, seit 30.12.2026)
+
+Fotos und Höhenkarten von Poly Haven, CC0 1.0, in Farbe und Helligkeit angepasst (`tools/ground-photos.mjs`).
+
+| Bild | Quelle | Lizenz | Verwendung |
+|---|---|---|---|
+| dune | https://polyhaven.com/a/coast_sand_01 | CC0 | Dünensand |
+| redSand | https://polyhaven.com/a/red_sand | CC0 | Roter Sand |
+| wetSand | https://polyhaven.com/a/damp_beach_sand | CC0 | Nasser Sand |
+| salt | https://polyhaven.com/a/mud_cracked_dry_riverbed_002 | CC0 | Salzkruste |
+| cracked | https://polyhaven.com/a/mud_cracked_dry_03 | CC0 | Rissiger Lehm |
+| earth | https://polyhaven.com/a/brown_mud_dry | CC0 | Erde |
+| mud | https://polyhaven.com/a/brown_mud_03 | CC0 | Schlamm |
+| field | https://polyhaven.com/a/farm_soil | CC0 | Ackerboden |
+| gravel | https://polyhaven.com/a/gravel_floor | CC0 | Kies |
+| split | https://polyhaven.com/a/gravel_stones | CC0 | Dunkler Splitt |
+| pebbles | https://polyhaven.com/a/ganges_river_pebbles | CC0 | Flusskiesel |
+| rubble | https://polyhaven.com/a/concrete_debris | CC0 | Schutt |
+| rock | https://polyhaven.com/a/rock_boulder_dry | CC0 | Heller Fels |
+| basalt | https://polyhaven.com/a/dark_rock | CC0 | Dunkler Fels |
+| grass | https://polyhaven.com/a/leafy_grass | CC0 | Gras |
+| dryGrass | https://polyhaven.com/a/withered_grass | CC0 | Trockenes Gras |
+| meadow | https://polyhaven.com/a/forrest_ground_01 | CC0 | Karge Wiese |
+| moss | https://polyhaven.com/a/sparse_grass | CC0 | Moosboden |
+| forest | https://polyhaven.com/a/forest_leaves_03 | CC0 | Laubboden |
+| snow | https://polyhaven.com/a/snow_02 | CC0 | Schnee |
+| ash | https://polyhaven.com/a/burned_ground_01 | CC0 | Verbrannte Erde |
+| redClay | https://polyhaven.com/a/muddy_tracks | CC0 | Roter Lehm |
+| asphalt | https://polyhaven.com/a/road_damaged_clean | CC0 | Asphalt |
+| oldAsphalt | https://polyhaven.com/a/asphalt_02 | CC0 | Rissiger Asphalt |
+| concrete | https://polyhaven.com/a/concrete_floor_02 | CC0 | Beton |
+| slabs | https://polyhaven.com/a/concrete_pavement | CC0 | Betonpflaster |
+| cobble | https://polyhaven.com/a/cobblestone_floor_04 | CC0 | Kopfstein |
+| brick | https://polyhaven.com/a/brick_pavement_02 | CC0 | Klinker |
+| terracotta | https://polyhaven.com/a/terracotta_floor_tiles | CC0 | Terrakotta |
+| flagstone | https://polyhaven.com/a/monastery_stone_floor | CC0 | Naturstein |
+| planks | https://polyhaven.com/a/wood_planks_grey | CC0 | Alte Holzbohlen |
+| steel | https://polyhaven.com/a/metal_plate | CC0 | Riffelblech |

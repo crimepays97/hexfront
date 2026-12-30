@@ -419,10 +419,11 @@ export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500, sniper: 1
 export const TANKS = new Set(["kol", "zar", "plz", "shm", "mini", "mas", "lob"]); // battle, clearance and minigun tanks; not the carriers (BTR-97, Panzerkarre, Búfalo)
 export const reaches = (t) => { const d = UNITS[t]; return !!d && !d.bld && !d.immobile && !d.bike && (d.d > 0 || !!d.heal); };
 /** Only in the new Classic: how much faster the shells and bullets of the tanks (TANKS) fly (Bene 30.12.2026); the Lobster's jet has no flight. */
-export const SHOT_ALT = { all: 1.25, tank: 1.5, sniper: 1.25 }; // all: every bullet and tank shell, on top of the other two (Bene 30.12.2026); not the PaK's rocket shot
+export const SHOT_ALT = { all: 2.5, tank: 1.5, sniper: 1.25, lob: 2 }; // all: every bullet and tank shell, on top of the other two; lob: hand and rifle grenades, Molotovs and the artillery (both doubled by Bene 30.12.2026). Not: rockets and missiles, the PaK's rocket shot too
 export const SNIPERS = new Set(["snp", "snk", "fco", "rsn"]);
 /** How many times as fast the bullet or shell of this shooter flies. */
 const shotUp = (b, u) => (b.research?.[own(u)]?.spot ? SHOT_ALT.all * (TANKS.has(u.t) ? SHOT_ALT.tank : SNIPERS.has(u.w) ? SHOT_ALT.sniper : 1) : 1);
+const lobUp = (b, u) => (b.research?.[own(u)]?.spot ? SHOT_ALT.lob : 1);
 const moreOf = (t, w) => (t === "sol" ? (SNIPERS.has(w) ? RANGE_ALT.sniper : w === "uzi" ? RANGE_ALT.uzi : RANGE_ALT.inf) : TANKS.has(t) ? RANGE_ALT.tank : t === "bab" || t === "dar" ? RANGE_ALT.long : UNITS[t].air ? RANGE_ALT.heli : 0); // the bomber never comes here (reaches)
 /** How much farther a unit reaches in this match. */
 export function rangeUp(b, u) {
@@ -1281,14 +1282,14 @@ function fire(b, u, e, dist, ev) {
     const sr = Math.sqrt(b.rng()) * (6 + dist * 0.035);
     const tx = u.ax + dcos(sa) * sr;
     const ty = u.ay + dsin(sa) * sr;
-    const T = len(tx - mx, ty - my) / ASS;
+    const T = len(tx - mx, ty - my) / ASS / lobUp(b, u);
     u.rc = 1;
     b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team, src: u.id });
     ev.push({ k: "mortar", u, x: mx, y: my, x1: tx, y1: ty, T });
   } else if (d.nade) {
     const sa = b.rng() * 6.283, sr = Math.sqrt(b.rng()) * (8 + dist * 0.03);
     const x1 = e.x + dcos(sa) * sr, y1 = e.y + dsin(sa) * sr;
-    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: NADE_RISE + len(x1 - u.x, y1 - u.y) / NADE_SPEED, fire: d.fire ? 1 : 0, ff: d.ff ? 1 : 0, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
+    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: (NADE_RISE + len(x1 - u.x, y1 - u.y) / NADE_SPEED) / lobUp(b, u), fire: d.fire ? 1 : 0, ff: d.ff ? 1 : 0, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
   } else if (d.jav) {
     b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id, ...(u.w === "rpg" ? { rpg: 1 } : {}), ...(d.flat ? { flat: 1, d0: dist, core: d.core, blast: d.blast, edge: d.edge } : {}) });
     ev.push({ k: "javfire", x: u.x, y: u.y, rpg: u.w === "rpg" ? 1 : undefined });

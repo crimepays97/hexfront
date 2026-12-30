@@ -56,6 +56,18 @@
 #mapedit .me-ls [data-open]{flex:1;display:flex;justify-content:space-between;align-items:baseline;gap:10px;text-align:left;min-width:0}
 #mapedit .me-ls b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mapedit .me-ls small{color:#a9bac7;white-space:nowrap}
+#mapedit .me-rule{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#mapedit .me-rule[hidden],#mapedit .me-rule [hidden]{display:none}
+#mapedit .me-r0{stroke:#10161ccc;stroke-width:5}
+#mapedit .me-r1{stroke:#ffd45a;stroke-width:2}
+#mapedit .me-rule circle{fill:#ffd45a;stroke:#10161c;stroke-width:2}
+#mapedit .me-rule text{fill:#fff;stroke:#10161c;stroke-width:4;paint-order:stroke;text-anchor:middle;font-size:14px;font-variant-numeric:tabular-nums}
+#mapedit .me-rule .me-rd{font-size:19px;font-weight:600;fill:#ffe3a0}
+#mapedit .me-ring polygon{fill:none}
+#mapedit .me-ring .me-r2{stroke:#ffd45a;stroke-width:1.5;stroke-dasharray:5 6}
+#mapedit .me-sl input{flex:1;padding:0;border:0;background:none;accent-color:#ffcc55;cursor:pointer}
+#mapedit .me-sl output{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
+#mapedit .me-tex .me-k i{inset:0;background-size:cover}
 body.stage:has(#mapedit) #units{visibility:hidden}
 @media (max-width:1180px){#mapedit .me-hint{display:none}#mapedit .me-top h2{display:none}#mapedit .me-name{width:130px}}
 @media (max-width:900px){#mapedit{--me-w:210px}#mapedit .me-l{grid-template-columns:repeat(2,1fr)}#mapedit .me-tabs{grid-template-columns:repeat(3,1fr)}#mapedit .me-top{overflow-x:auto}}

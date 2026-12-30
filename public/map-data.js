@@ -1,7 +1,8 @@
 // map-data.js - the maps of the map editor: format, limits, water and bridges, and a fight on such a map (docs/features/map-editor.md). Pure rules, no DOM and no three.
-// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team? }], units: [{ k, team, x, y }], sides: [{ fac, res }, …] }
+// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team? }], units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), sides: [{ fac, res }, …] }
 // key of a cell of 100 x 100: column * 1000 + row, so that a map keeps its cells when its size changes.
 import { ASSETS, LAYERS, LAYER_NOT, FACS, footOf } from './map-assets.js';
+import { cleanGround } from './map-ground.js';
 import { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects } from './map-town.js';
 import { createRt, rtApply, spawnOf } from './rt.js';
 import { REK, WIKI_CARDS } from './rt-cards.js';
@@ -36,6 +37,7 @@ export function cleanMap(m) {
     out.items.push(o);
   }
   for (const u of Array.isArray(m.units) ? m.units : []) if (UNIT_KEYS.has(u?.k) && Number.isFinite(u.x) && Number.isFinite(u.y) && u.x >= 0 && u.y >= 0 && u.x <= w && u.y <= h && out.units.length < LIM.units) out.units.push({ k: u.k, team: u.team === 1 ? 1 : 0, x: Math.round(u.x), y: Math.round(u.y) });
+  const ground = cleanGround(m.ground, w, h); if (ground) out.ground = ground;
   out.sides = [0, 1].map((t) => { const s = m.sides?.[t] ?? {}, fac = s.fac === null || FACS.includes(s.fac) ? s.fac : d.sides[t].fac; let res = {}; for (const n of duelNodes(fac)) if (s.res?.[n.k] && !res[n.k]) res = toggleResearch(res, n.k, fac); return { fac, res }; });
   return out;
 }

@@ -2,29 +2,28 @@
 // A new unit needs a line in U: a = heading (0 = to the right, + = towards the camera), do = what it does, from = the lowest part shown (0 = whole body, 0.35 = from the thigh up),
 // up = the muzzle is searched above this part of the height (roof guns), m = the muzzle by hand [forward, up, side],
 // to = the highest part measured (0.8 = antennas may stick out of the frame), room = [left, right], top = the space the unit fills.
+import { moodOf, moodScene, moodFar, moodGrade } from './_backdrops.js';
+import { tierIn } from './rt-cards.js';
 const A = window.__api, { THREE, V, R } = A;
 // The horizon of every action picture sits on the golden section, 38.2 % from the top (Bene 23.12.2026, V664): a camera with vertical angle  looking down by
 // this much per unit of depth does that. All cards use it, whatever they show.
 const GOLD = (fov) => 0.236 * Math.tan(fov * Math.PI / 360);
 const WIDE = 3000; // the ground reaches so far that its visible edge is the horizon
-const FAC = { // sky, ground, light: the moods of the faction scenes
-  aegis: { own: '#4c7d4a', sky: [[0, '#1c6a74'], [0.5, '#6fc0b0'], [0.72, '#f0d7a0'], [1, '#8a8a6c']], fog: '#cfd8b8', sun: '#fff1d0', g: ['#a9a27c', '#7e7a58'], tint: '#7fffe0' },
-  cartel: { own: '#3c3c48', sky: [[0, '#8fd0e2'], [0.22, '#d9d6e6'], [0.42, '#ffbfd0'], [0.75, '#ffd8cc'], [1, '#ffd9c8']], fog: '#ffdcd8', sun: '#fff0dc', g: ['#dea48b', '#d89c83'], tint: '#ffc4d0', villa: 1 } /* La Familia: by day, Miami pastel, never the desert (Bene 22.12.2026), at a calm shore (23.12.2026) */,
-  krasny: { own: '#e2ae1c', sky: [[0, '#3b130c'], [0.45, '#9a3414'], [0.7, '#e8741e'], [0.85, '#f6a640'], [1, '#2a1a12']], fog: '#a4502a', sun: '#ffd0a0', g: ['#6a5040', '#2d211a'], tint: '#ff9a50' },
-  freedom: { own: '#c0392b', sky: [[0, '#26445e'], [0.45, '#7f9a94'], [0.7, '#f1c878'], [0.85, '#f7dca0'], [1, '#6a5a3a']], fog: '#d8bc8a', sun: '#ffe6b8', g: ['#a58b58', '#6f5a34'], tint: '#ffe08a' },
-  aurora: { own: '#3558b0', sky: [[0, '#101c3a'], [0.5, '#3f6a9a'], [0.8, '#a8cbe0'], [1, '#4a5a6a']], fog: '#8fb0c8', sun: '#e8f2ff', g: ['#8a8f8c', '#5c6260'], tint: '#a0d0ff' },
+const FAC = { // the colours of the sides; sky, ground and light: backdrops.js, by tier
+  aegis: { own: '#4c7d4a' }, cartel: { own: '#3c3c48', villa: 1 } /* La Familia: always at its shore, never the desert (Bene 22.12.2026, 23.12.2026) */, krasny: { own: '#e2ae1c' }, freedom: { own: '#c0392b' }, aurora: { own: '#3558b0' },
 };
-const PASTEL = { tint: '#ffc4d0', tintA: 0.14, bloom: 0.1, vig: 0.1, lift: 'brightness(1.06) contrast(1.04) saturate(1.08)' };
+/** Which of the four backdrops a picture gets: units by their tier in the new "Classic", emplacements by their level, buildings the second. */
+const tierFor = (key, c) => c.tier ?? (key.startsWith('worker') ? 1 : c.k && /^(mor|mg|pak)$/.test(c.k) ? +(/L(\d)/.exec(c.w)?.[1] ?? 1) : tierIn(c.k || c.base || key, true) ?? 1);
 /** Behind the unit of La Familia: a calm Miami shore (Bene 23.12.2026: the hacienda was too busy): the plain terrace, a low white kerb, the sea up to the sky and one
  *  palm at each edge of the picture. Sized after the distance D of the camera. */
-function shore(scene, mid, D, back = 0) {
+function shore(scene, mid, D, back = 0, sea = '#7fcdbd', dusk = 0) {
   const edge = mid.z - D * (0.75 + back), add = (geo, col, x, y, z) => { const m = new THREE.Mesh(geo, A.lam(col)); m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
-  add(new THREE.PlaneGeometry(D * 60, D * 30), '#5fc4cf', mid.x, -0.38, edge - D * 15).rotation.x = -Math.PI / 2;
+  add(new THREE.PlaneGeometry(D * 60, D * 30), sea, mid.x, -0.38, edge - D * 15).rotation.x = -Math.PI / 2;
   add(new THREE.BoxGeometry(D * 8, D * 0.016, D * 0.02), '#fff1ea', mid.x, -0.4 + D * 0.008, edge);
   for (const side of [-1, 1]) {
     const x = mid.x + side * D * 0.37, z = edge + D * 0.04, h = D * (side < 0 ? 0.3 : 0.24), top = V(x - side * h * 0.1, -0.4 + h, z);
     const trunk = add(new THREE.CylinderGeometry(h * 0.018, h * 0.032, h, 7), '#c9a184', x - side * h * 0.05, -0.4 + h / 2, z); trunk.rotation.z = side * 0.1;
-    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, leaf = add(new THREE.ConeGeometry(h * 0.055, h * 0.42, 4), i % 2 ? '#4fae8f' : '#3f9d84', top.x + Math.cos(a) * h * 0.17, top.y - h * 0.035, top.z + Math.sin(a) * h * 0.17); leaf.rotation.set(Math.sin(a) * 1.85, 0, -Math.cos(a) * 1.85); leaf.scale.z = 0.3; }
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, leaf = add(new THREE.ConeGeometry(h * 0.055, h * 0.42, 4), dusk ? (i % 2 ? '#1d3a34' : '#152c2a') : i % 2 ? '#4fae8f' : '#3f9d84', top.x + Math.cos(a) * h * 0.17, top.y - h * 0.035, top.z + Math.sin(a) * h * 0.17); leaf.rotation.set(Math.sin(a) * 1.85, 0, -Math.cos(a) * 1.85); leaf.scale.z = 0.3; }
   }
 }
 /** A burning oil derrick at the horizon (Krasny Vektor): a tapered lattice tower, h high. */
@@ -67,9 +66,8 @@ for (const f of FACS) for (const k of ['mor', 'mg', 'pak']) for (const lv of [2,
 U.bun = { f: 'cartel', k: 'bun', a: 0.75, do: 'none' }; U.bsv = { f: 'cartel', k: 'bsv', a: 0.8, do: 'none' };
 for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   const c = upright(key, c0);
-  const F = FAC[c.f], W = A.W, H = A.H; A.current.own = F.own;
-  const scene = A.base(F.sky, F.fog, 90, 1300, F.sun, V(14, 24, 24), ['#ffffff', '#6a5a48', 1.7]);
-  A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0, size: WIDE }).position.y = F.villa ? -0.4 : 0;
+  const F = FAC[c.f], W = A.W, H = A.H, floor = F.villa ? -0.4 : 0, M = moodOf(c.f, tierFor(key, c)); A.current.own = F.own;
+  const scene = moodScene(M, c.base || key, V(14, 24, 24), floor, WIDE);
   const sol = c.from !== undefined && !key.startsWith('worker'), y = c.air ? 30 : 0, ex = { tg: 1, ...c.ex };
   let o;
   if (key.startsWith('worker')) { const g = window.__worker(c.f); g.scale.multiplyScalar(10); g.rotation.y = -c.a; scene.add(g); g.traverse((m) => { if (m.isMesh) m.castShadow = true; }); o = { group: g }; }
@@ -94,11 +92,10 @@ for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
     mid.x += ((b[0] + b[2]) / 2 - (room[0] + room[1]) / 2) * vw * 0.8; mid.y -= ((b[1] + b[3]) / 2 - (sol && c.from ? top + (b[3] - b[1]) / 2 : (top + bot) / 2)) * vh * 0.8; D *= 1 + (s - 1) * 0.7;
   }
   const u = D * 0.03, far = (x, yy, z) => mid.clone().add(V(x * D * 0.5, 0, 0)).setY(yy).add(V(0, 0, -z)); // u: a length that looks the same on every card
-  A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.7, F.sun, 0.55);
-  if (F.villa) shore(scene, mid, D);
-  else if (!c.air) { A.ridge(scene, -120, 10 + D * 0.12, F.sky[1][1], 200); A.smoke(scene, V(mid.x - D * 0.42, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.5, drift: u * 0.5 }); A.boom(scene, V(mid.x + D * 0.38, u, mid.z - D * 1.2), u * 1.3); }
+  if (F.villa) shore(scene, mid, D, 0, M.sea, M.lit);
+  moodFar(scene, M, c.base || key, cam, D, floor);
   if (c.oil) for (const [x, z, hh] of [[-0.52, 1.5, 0.52], [-0.2, 2.6, 0.62], [0.34, 2.9, 0.66], [0.66, 1.7, 0.56]]) { const X = mid.x + x * D, Z = mid.z - z * D, H = hh * D; tower(scene, X, Z, H); A.fire(scene, V(X, H * 1.05, Z), u * 1.6); A.smoke(scene, V(X, H * 1.1, Z), { n: 10, r: u * 1.6, h: D * 0.5, op: 0.45, drift: u * 0.7 }); A.sprite(scene, A.glowTex, V(X, H * 1.05, Z), u * 11, '#ff8a2a', 0.6); }
-  if (c.dust && !c.air) for (let i = 0; i < 7; i++) A.sprite(scene, A.puffTex, base.clone().addScaledVector(fwd, -best * (0.6 + i * 0.16)).add(V(0, u * (0.6 + i * 0.12), -u)), u * (2.2 + i * 0.6), F.g[0], 0.4, false);
+  if (c.dust && !c.air) for (let i = 0; i < 7; i++) A.sprite(scene, A.puffTex, base.clone().addScaledVector(fwd, -best * (0.6 + i * 0.16)).add(V(0, u * (0.6 + i * 0.12), -u)), u * (2.2 + i * 0.6), M.g[0], 0.4, false);
   const flash = (p, d, s) => { A.flash(scene, p, d, s); }, trace = (n, sp = 0.12) => { for (let i = 0; i < n; i++) { const d = fwd.clone().add(V(0, R(-sp, sp) * 0.5, R(-sp, sp))).normalize(), a = mz.clone().addScaledVector(d, u * (2 + i * 3)); A.tracer(scene, a, a.clone().addScaledVector(d, u * 3.5), '#fff1a8', u * 0.06); } };
   switch (c.do) {
     case 'run': for (let i = 0; i < 22; i++) { const t = (i + R(0, 1)) / 22, s = u * R(1.5, 2.2), p = new THREE.PlaneGeometry(s, s * 0.46, 6, 1), q = p.attributes.position, m = new THREE.Mesh(p, new THREE.MeshLambertMaterial({ color: i % 3 ? '#4fb863' : '#94dc9a', emissive: '#123a1c', side: THREE.DoubleSide })); for (let j = 0; j < q.count; j++) q.setZ(j, Math.sin(q.getX(j) / s * 5) * s * 0.12); p.computeVertexNormals(); m.position.set(base.x, lo + h * (0.66 + R(-0.12, 0.12) * (0.4 + t) + t * 0.12), base.z).addScaledVector(fwd, -h * (0.2 + t * 1.0)).add(V(0, R(-0.42, 0.34) * h * t, R(-1.5, 2.5) * u)); m.rotation.set(R(-0.9, 0.9), R(-0.9, 0.9), R(0, 3)); m.castShadow = true; scene.add(m); } break;
@@ -120,9 +117,9 @@ for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
     case 'bottle': { let hand = all[0]; for (const v of all) if (v.y > hand.y) hand = v; const p = window.__bottle?.(o) ?? hand.clone(); A.sprite(scene, A.glowTex, p, u * 5, '#ff8a2a', 0.95); A.sprite(scene, A.puffTex, p.clone().add(V(-u * 0.3, u * 0.7, 0)), u * 2, '#ffc050', 0.95); A.sprite(scene, A.puffTex, p.clone().add(V(-u * 0.6, u * 1.5, 0)), u * 1.5, '#ff6a14', 0.9); break; }
     case 'dirt': for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(u * R(0.1, 0.32), 0), A.lam(i % 2 ? '#6a4c2c' : '#8a6a40')); m.position.copy(base).addScaledVector(fwd, best * R(0.7, 1.5)).add(V(0, h * R(0.05, 0.75), R(-1, 1) * u)); scene.add(m); } break;
   }
-  if (c.air) { A.sprite(scene, A.puffTex, mid.clone().add(V(-D * 0.3, -D * 0.12, -D)), D * 0.7, '#ffffff', 0.35, false); A.sprite(scene, A.puffTex, mid.clone().add(V(D * 0.45, D * 0.18, -D * 1.4)), D * 0.8, '#ffffff', 0.3, false); }
+  if (c.air && !M.rim) { A.sprite(scene, A.puffTex, mid.clone().add(V(-D * 0.3, -D * 0.12, -D)), D * 0.7, M.cloud[1], 0.22, false); A.sprite(scene, A.puffTex, mid.clone().add(V(D * 0.45, D * 0.18, -D * 1.4)), D * 0.8, M.cloud[1], 0.18, false); }
   scene.traverse((m) => { if (m.isSprite && m.material.blending === THREE.AdditiveBlending && m.position.distanceTo(mz) < u * 8) m.material.depthTest = false; }); // no hard edge where a glow meets the ground
-  return { scene, cam, grade: F.villa ? PASTEL : { tint: F.tint, tintA: 0.12, bloom: 0.2, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.1)' } };
+  return { scene, cam, grade: moodGrade(M) };
 };
 function sample(a) { const n = Math.max(1, Math.floor(a.length / 20000)); return n === 1 && a.length < 60000 ? a : a.filter((_, i) => i % n === 0); }
 
@@ -141,13 +138,12 @@ const man3 = (s, w, p, ang, mv, tg, tac) => A.place(s, 'sol', { s: 10, x: p.x, y
 const { siteModel, fineJet, buildPlane } = window.__site;
 const FULL = { oil: 1, sat: 1 };
 const site = (key, f) => () => {
-  const F = FAC[f], W = A.W, H = A.H; A.current.own = F.own; A.renderer.localClippingEnabled = true;
-  const scene = A.base(F.sky, F.fog, 90, F.villa ? 1600 : 1300, F.sun, V(-14, 26, 24), ['#ffffff', '#6a5a48', 1.35]), S = 10, turn = { hq: 0.35, fact: 0.4, air: 0.55 }[key] ?? 0.75;
+  const M = moodOf(f, 2), F = { ...FAC[f], ...M }, W = A.W, H = A.H; A.current.own = F.own; A.renderer.localClippingEnabled = true;
+  const scene = moodScene(M, key + f, V(-14, 26, 24), -0.05, WIDE), S = 10, turn = { hq: 0.35, fact: 0.4, air: 0.55 }[key] ?? 0.75;
   const { root, at, half } = siteModel(key, f), g = new THREE.Group(), in1 = new THREE.Group(); in1.add(root); root.position.sub(at); g.add(in1); g.scale.setScalar(S); g.rotation.y = turn - Math.PI / 2; scene.add(g); g.updateMatrixWorld(true);
   const planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => new THREE.Plane(V(x, 0, z), half).applyMatrix4(g.matrixWorld)), pts = [], v = V(0, 0, 0), inv = g.matrixWorld.clone().invert(), l = V(0, 0, 0);
   g.traverse((m) => { if (!m.isMesh) return; if (m.geometry.type === 'SphereGeometry' && m.material.transparent) { m.visible = false; return; } /* the steam of the yard, only right once it is animated */ m.castShadow = m.receiveShadow = true; m.material = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => { const c = x.clone(); c.onBeforeCompile = x.onBeforeCompile; c.customProgramCacheKey = x.customProgramCacheKey; c.clippingPlanes = planes; c.clipShadows = true; return c; }); if (m.material.length === 1) m.material = m.material[0];
     const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); l.copy(v).applyMatrix4(inv); if (Math.abs(l.x) < half && Math.abs(l.z) < half && l.y > half * 0.05) pts.push(v.clone()); } });
-  A.ground(scene, { base: F.g[0], dark: F.g[1], rough: 0, size: WIDE }).position.y = -0.05;
   const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 4000), box = new THREE.Box3().setFromPoints(pts), mid = box.getCenter(V(0, 0, 0)), dir = V(0, GOLD(26), 1).normalize(); let D = half * S * 5;
   const xs = [], ys = [];
   for (let i = 0; i < 40; i++) {
@@ -158,11 +154,11 @@ const site = (key, f) => () => {
   }
   if (scene.fog && scene.fog.near < D * 1.15) { const span = scene.fog.far - scene.fog.near; scene.fog.near = D * 1.15; scene.fog.far = scene.fog.near + span; } // a tall headquarters must not vanish in the haze
   const u = D * 0.03, top = box.max.y, hiP = pts.reduce((a, b) => (b.y > a.y ? b : a)).clone();
-  A.sprite(scene, A.glowTex, V(mid.x - D * 0.6, mid.y + D * 0.35, -D * 1.2), D * 1.5, F.sun, F.villa ? 0 : 0.3); if (F.villa) { if (key !== 'hq') shore(scene, mid, D, 0.16); } else { A.ridge(scene, -160, 10 + D * 0.1, F.sky[1][1], 260);
-  A.smoke(scene, V(mid.x - D * 0.45, 0, mid.z - D * 1.1), { n: 12, r: u * 2.4, h: D * 0.7, op: 0.45, drift: u * 0.5 }); }
+  if (F.villa && key !== 'hq') shore(scene, mid, D, 0.16, M.sea, M.lit);
+  moodFar(scene, M, key + f, cam, D, -0.05);
   const at2 = (x, y, z) => { const p = V(x * 2 - 1, 1 - y * 2, 0.5).unproject(cam).sub(cam.position).normalize(); return cam.position.clone().addScaledVector(p, D * z); }; // a point at a place of the picture, z = share of the camera distance
   SITE_FX[key]?.({ scene, at2, F, f, u, D, mid, top, hiP, half: half * S, box });
-  return { scene, cam, grade: F.villa ? PASTEL : { tint: F.tint, tintA: 0.12, bloom: 0.22, vig: 0.3, lift: 'brightness(1.15) contrast(1.1) saturate(1.12)' } };
+  return { scene, cam, grade: moodGrade(M) };
 };
 const front = (o) => { const p = V(o.mid.x, 0, o.box.max.z); return p; };
 const SITE_FX = {
@@ -179,7 +175,7 @@ const SITES = { aegis: ['hq', 'oil', 'chip', 'sat', 'fact', 'air'], cartel: ['hq
 for (const f of FACS) for (const k of SITES[f]) SCENES[k + '-' + f] = site(k, f);
 
 /* ---------- the tactic strikes ---------- */
-const NIGHT = [[0, '#060a18'], [0.5, '#1c2c54'], [0.75, '#5a5a78'], [1, '#1a1a24']], DAY = [[0, '#2a5a96'], [0.5, '#8ab4d4'], [0.75, '#ffd9a0'], [1, '#a88a5c']], DUSK2 = [[0, '#3a1430'], [0.45, '#b0402c'], [0.7, '#ff9a48'], [1, '#4a2a1c']];
+const NIGHT = [[0, '#050405'], [0.25, '#241a20'], [0.382, '#7a4a34'], [1, '#1a1416']], DAY = [[0, '#6a4a28'], [0.22, '#c08a44'], [0.382, '#ffdc94'], [1, '#a88a5c']] /* no blue sky (Bene 30.12.2026) */, DUSK2 = [[0, '#3a1430'], [0.45, '#b0402c'], [0.7, '#ff9a48'], [1, '#4a2a1c']];
 const ship = (scene, m, size, p, yaw, bank, pitch = 0) => { const g = new THREE.Group(); g.add(m); const b = new THREE.Box3().setFromObject(m), s = b.getSize(V(0, 0, 0)); m.position.sub(b.getCenter(V(0, 0, 0))); g.scale.setScalar(size / Math.max(s.x, s.z)); g.rotation.set(bank, yaw, pitch, 'YZX'); g.position.copy(p); g.traverse((x) => { if (x.isMesh) x.castShadow = true; }); scene.add(g); return g; };
 const tac = (sky, fog, sun, hemi, fn, tint) => () => { const scene = A.base(sky, fog, 90, 1300, sun, V(-14, 24, 24), hemi), cam = A.camera(V(0, 4, 30), V(0, 4 - 30 * GOLD(26), 0), 26); A.ground(scene, { base: '#a58b58', dark: '#6f5a34', rough: 0, size: WIDE }); A.ridge(scene, -120, 12, sky[1][1], 200); fn(scene); return { scene, cam, grade: { tint, tintA: 0.14, bloom: 0.25, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.12)' } }; };
 const block = (scene, x, z, s) => { for (let i = 0; i < 4; i++) A.box(scene, s * R(0.7, 1.2), s * R(0.7, 1.7), s, i % 2 ? '#c8a878' : '#a88860', x + (i - 1.5) * s * 1.1, 0, z + R(-1, 1)); };
@@ -188,18 +184,18 @@ SCENES.strike = tac(DAY, '#d8c8a0', '#fff0d0', ['#ffffff', '#8a7450', 1.9], (s) 
   for (const [x, y, z] of [[1.6, 3.4, 7], [3.2, 2.4, 6], [2.6, 4.2, 3]]) A.trail(s, p.clone().add(V(0.6, -0.4, 0.6)), V(x, y, z), { n: 18, r: 0.16, head: '#ffb84a' });
   A.boom(s, V(3.6, 0.6, -2), 1.5); A.boom(s, V(-1.4, 0.5, -6), 1.2); A.boom(s, V(6, 0.6, -9), 1.6);
 }, '#ffd9a0');
-SCENES.gunship = tac(NIGHT, '#1a2238', '#b8ccff', ['#a8bcf0', '#3a3444', 2.2], (s) => {
+SCENES.gunship = tac(NIGHT, '#33242a', '#ffe0c0', ['#d8c8c0', '#3a3034', 2.2], (s) => {
   block(s, 1, -14, 3); const p = V(-0.8, 6.7, 4); ship(s, buildPlane('#8d98a6'), 12, p, 0.35, 0.35); const m = p.clone().add(V(0.2, -0.9, 1.4));
   A.sprite(s, A.glowTex, m, 3, '#ffcf80', 1); for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) { const e = V(1.6 + k * 1.3, 0.4, -1 - k), t = (i + k * 0.3) / 9; A.tracer(s, m.clone().lerp(e, t), m.clone().lerp(e, Math.min(1, t + 0.07)), i % 3 ? '#ffc070' : '#ff7a44', 0.05); }
   for (let k = 0; k < 3; k++) A.boom(s, V(1.6 + k * 1.3, 0.4, -1 - k), 0.75 + k * 0.15);
-}, '#6a8aff');
+}, '#c89a70');
 SCENES.nuke = tac(DUSK2, '#c06838', '#ffcf90', ['#ffd8b0', '#5a3828', 1.6], (s) => {
   const z = -20, K = 0.66 /* the whole cloud fits under the upper edge, the horizon being on the golden section */, P = (x, y, r, c, o = 0.9) => A.sprite(s, A.puffTex, V(x * K, y * K, z + R(-1, 1)), r * K, c, o, false); A.sprite(s, A.glowTex, V(0, 8 * K, z - 3), 34 * K, '#ff8a30', 0.8);
   for (let i = 0; i < 16; i++) P(R(-0.5, 0.5), 0.5 + i * 0.72, 4.4 - Math.sin(i / 15 * 3.1) * 1.3, i < 5 ? '#ffb050' : '#9a5230'); for (let i = 0; i < 22; i++) P(R(-9, 9), R(0, 1.2), R(3, 5), i % 2 ? '#c87a48' : '#8a4c30', 0.8);
   for (let i = 0; i < 34; i++) { const a = i / 34 * 6.28; P(Math.cos(a) * 4.8, 13 + Math.sin(a) * 1.9, R(4.4, 6), Math.sin(a) < -0.2 ? '#ffa648' : '#a05430'); } for (let i = 0; i < 12; i++) P(R(-3.4, 3.4), R(13.4, 16.2), R(4, 5.6), '#7a3c28'); A.sprite(s, A.glowTex, V(0, 11.2 * K, z + 2), 9 * K, '#ffe0a0', 0.8); A.sprite(s, A.glowTex, V(0, 1.5 * K, z + 2), 14 * K, '#ffd080', 0.9);
   for (const x of [-7, -4.6, 4.4, 7]) A.box(s, 1.8, R(1.4, 2.8), 1.8, '#2c1a14', x, 0, z + 9);
 }, '#ff9a50');
-SCENES.emp = tac(NIGHT, '#101a34', '#9ab8ff', ['#90b0ff', '#28304a', 2.2], (s) => {
+SCENES.emp = tac(NIGHT, '#241c22', '#d0dcf0', ['#b8bcc8', '#2c282e', 2.2], (s) => {
   A.current.own = '#4c6a9a'; const t = A.place(s, 'kol', { s: 10, ang: 0.6 }); fitTo(t, 9); t.group.position.set(0, 0, 4); const c = V(0, 0, 3);
   for (const [r, o] of [[6.4, 0.16], [4.8, 0.07]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 40, 20, 0, 6.29, 0, 1.571), A.bas('#7fd0ff', o, true)); m.position.copy(c); m.material.side = THREE.DoubleSide; s.add(m); }
   const bolt = (a, b, n = 8, j = 0.45, th = 0.05) => { let p = a; for (let i = 1; i <= n; i++) { const q = a.clone().lerp(b, i / n); if (i < n) q.add(V(R(-j, j), R(-j, j), R(-j, j))); A.tracer(s, p, q, '#c8f0ff', th); p = q; } };
@@ -214,16 +210,15 @@ if (window.__strat) {
   const SOL = { aegis: ['ak', 'ak', 'gl'], cartel: ['uzi0', 'sic', 'uzi1'], krasny: ['eli', 'rek0', 'eli'], freedom: ['gue', 'gue', 'rsn'] }, TANK = { aegis: 'kol', cartel: 'shm', krasny: 'zar', freedom: 'plz' };
   const house = (s, x, z, w, hh, col, trim) => { A.box(s, w, hh, w * 0.8, col, x, -0.4, z); A.box(s, w * 1.06, hh * 0.05, w * 0.86, trim, x, hh - 0.4, z); for (const fx of [-0.28, 0.02, 0.3]) for (const fy of [0.2, 0.62]) A.box(s, w * 0.13, hh * 0.2, 0.1, '#4c6a78', x + fx * w, hh * fy, z + w * 0.4); };
   const strat = (mode, f) => () => {
-    const F = FAC[f]; A.current.own = F.own;
-    const s = A.base(F.sky, F.fog, 90, 1300, F.sun, V(-14, 24, 24), ['#ffffff', '#6a5a48', 1.7]), floor = F.villa ? -0.4 : 0; A.ground(s, { base: F.g[0], dark: F.g[1], rough: 0, size: WIDE }).position.y = floor;
+    const M = moodOf(f, 2), F = { ...FAC[f], ...M }; A.current.own = F.own;
+    const floor = F.villa ? -0.4 : 0, s = moodScene(M, 'strat' + mode + f, V(-14, 24, 24), floor, WIDE);
     const at = (w, x, z, a, o = {}) => { const m = man3(s, w, V(0, 0, 0), a, o.mv || 0, o.tg ?? 1, o.tac); m.group.position.set(x * h, 0, z * h); m.group.updateMatrixWorld(true); return m; };
     const probe = man3(s, SOL[f][0], V(0, 0, 0), 0, 0, 1), bx = []; verts(probe, (v) => bx.push(v.clone())); const ys = sample(bx).map((v) => v.y), h = Math.max(...ys) - Math.min(...ys); s.remove(probe.group);
     const D = h * [4.7, 5.2, 5.6, 4.5, 4.4, 6.4, 3.9, 5.0][mode], cy = h * [1.0, 1.05, 1.15, 1.0, 0.95, 1.4, 0.72, 1.0][mode], cam = A.camera(V(0, cy, D), V(0, cy - D * GOLD(26), 0), 26), u = h * 0.12;
     const shoot = (m, a, big = 1, n = 3) => { const d = V(Math.cos(a), 0, Math.sin(a)), c = m.group.position; let p = null, q = -1e9; verts(m, (v) => { if (v.y > h * 0.45) { const k = v.clone().sub(c).dot(d); if (k > q) { q = k; p = v.clone(); } } }); A.flash(s, p, d, u * 1.3 * big); for (let i = 0; i < n; i++) { const t = p.clone().addScaledVector(d, u * (2 + i * 3.4)); A.tracer(s, t, t.clone().addScaledVector(d, u * 3), '#fff1a8', u * 0.07); } };
-    A.sprite(s, A.glowTex, V(-D * 0.5, h * 2.4, -D * 1.2), D * 1.5, F.sun, F.villa ? 0.25 : 0.5);
     const town = (z, gap) => { if (F.villa) { const P = ['#ffd3dc', '#fff0d8', '#bfe8e0', '#ffe0c4']; [[-gap, z, 2.1, 2.3], [gap, z - 0.5, 2.2, 1.9], [-gap * 1.05, z - 3, 2.3, 2.8], [gap * 1.1, z - 3.6, 2.3, 2.6]].forEach(([x, zz, w, hh], i) => house(s, x * h, zz * h, w * h, hh * h, P[i], i % 2 ? '#ff9fb4' : '#ffffff')); }
       else { const P = [F.g[0], '#c8a878', '#b89468', '#d2b48a']; const { wrap } = A.desertCity(s, { at: 1500 }); wrap.position.z += z * h; } };
-    if (F.villa) shore(s, V(0, 0, 0), D * 1.6, 0.4); else A.ridge(s, -140, 22, F.sky[1][1], 220);
+    if (F.villa) shore(s, V(0, 0, 0), D * 1.6, 0.4, M.sea);
     const [w0, w1, w2] = SOL[f];
     if (mode === 0) { town(-3.2, 1.75); shoot(at(w0, -0.2, 0, 0.75), 0.75); shoot(at(w1, 0.34, -1.3, 0.5, { mv: 60 }), 0.5, 0.8, 2); at(w2, -0.62, -1.9, 0.9, { mv: 90 }); A.smoke(s, V(h * 1.2, 0, -h * 7), { n: 14, r: h * 0.6, h: h * 4, op: 0.5, drift: h * 0.1 }); if (!F.villa) A.boom(s, V(h * 0.9, h * 0.3, -h * 6), h * 0.35); }
     if (mode === 1) { town(-2.4, 1.35); shoot(at(w0, 0.02, 0.1, 1.05), 1.05); at(w1, -0.62, -0.55, 1.35); at(w2, 0.62, -0.6, 0.7); const pole = A.box(s, h * 0.03, h * 2.1, h * 0.03, '#5a5a5a', -h * 0.3, 0, -h * 1.5), fl = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.75, h * 0.42, 12, 1), new THREE.MeshLambertMaterial({ color: F.own, side: THREE.DoubleSide })); const q = fl.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin(q.getX(i) / h * 9) * h * 0.05); fl.geometry.computeVertexNormals(); fl.position.set(pole.position.x + h * 0.39, h * 1.86, -h * 1.5); fl.castShadow = true; s.add(fl); }
@@ -239,7 +234,7 @@ if (window.__strat) {
       st(h * 1.25, 0, h * 0.14, '#d8cbb2'); st(h * 0.95, h * 0.14, h * 0.14, '#cbbda2'); A.box(s, h * 0.62, h * 0.7, h * 0.62, '#d8cbb2', 0, floor + h * 0.28, z); const ob = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.13, h * 0.3, h * 2.0, 4, 1), new THREE.MeshLambertMaterial({ color: '#e4d8c0' })); ob.rotation.y = Math.PI / 4; ob.position.set(0, floor + h * 1.98, z); ob.castShadow = true; s.add(ob);
       const pole = A.box(s, h * 0.035, h * 2.9, h * 0.035, '#5a5a5a', h * 0.34, floor, z + h * 0.75), fl = new THREE.Mesh(new THREE.PlaneGeometry(h * 0.7, h * 0.42, 12, 1), new THREE.MeshLambertMaterial({ color: F.own, side: THREE.DoubleSide })), q = fl.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin(q.getX(i) / h * 8) * h * 0.06); fl.geometry.computeVertexNormals(); fl.position.set(h * 0.71, floor + h * 2.62, z + h * 0.75); fl.castShadow = true; s.add(fl);
       shoot(at(w0, 0.2, 0.3, 0.8), 0.8); at(w1, -0.42, -0.35, 1.7); at(w2, 0.62, -0.95, 1.1); }
-    return { scene: s, cam, grade: F.villa ? PASTEL : { tint: F.tint, tintA: 0.12, bloom: 0.2, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.1)' } };
+    return { scene: s, cam, grade: moodGrade(M) };
   };
   window.CARD_KEYS = []; for (const f of FACS) for (const m of [0, 1, 2, 3, 4, 5, 6, 7]) { SCENES[m + '-' + f] = strat(m, f); window.CARD_KEYS.push(m + '-' + f); }
 }

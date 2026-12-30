@@ -132,6 +132,7 @@ const PATTERNS = [
   [/^sim\.RANGE_ALT\.inf$/, () => ['Übrige Infanterie, neuer Classic: weitere Reichweite', 'Other infantry, new Classic: further range']],
   [/^sim\.RANGE_ALT\.fort$/, () => ['Stellungen, neuer Classic: zusätzliche Reichweite', 'Emplacements, new Classic: extra range']],
   [/^sim\.RANGE_ALT\.uzi$/, () => ['Hoodlum, neuer Classic: weitere Reichweite (statt der übrigen Infanterie)', 'Hoodlum, new Classic: further range (instead of other infantry)']],
+  [/^sim\.SHOT_ALT\.lob$/, () => ['Granaten und Artillerie, neuer Classic: Tempo (Faktor)', 'Grenades and artillery, new Classic: speed (factor)']],
   [/^sim\.SHOT_ALT\.all$/, () => ['Alle Geschosse, neuer Classic: Tempo (Faktor)', 'All bullets and shells, new Classic: speed (factor)']],
   [/^sim\.HP_ALT\.(flame|eli|tgr|vos|nar)$/, (k) => { const n = { flame: ['Scorcher', 'Scorcher'], eli: ['Elitesoldat', 'elite soldier'], tgr: ['Tigr', 'Tigr'], vos: ['Vostok-7', 'Vostok-7'], nar: ['Narco-Pickup', 'Narco pickup'] }[k]; return [`${n[0]}, neuer Classic: Leben`, `${n[1]}, new Classic: health`]; }],
   [/^rt-cards\.TIER_ALT\.(snk|flame)$/, (k) => { const n = k === 'snk' ? 'Ochotnik' : 'Scorcher'; return [`${n}, neuer Classic: Tier`, `${n}, new Classic: tier`]; }],

@@ -10,6 +10,7 @@ import { DETAIL, detailize, sandTile, DESERT } from './desert3d.js';
 import { buildSky } from './world-desert.js';
 import { groundTone } from './scene-tone.js';
 import { hqGround } from './hq-ground.js';
+import { createGroundPaint } from './ground-paint.js';
 import { hqReady } from './hq-tex.js';
 import { hqBases } from './hq-base.js';
 import { animateBases } from './base-anim.js';
@@ -111,15 +112,21 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   const tile = is2050() ? tile2050() : sandTile(), ground = detailize(new THREE.MeshLambertMaterial({ map: tile, vertexColors: true }), 0.45, 2.0, 55, 14, 0.5), tickGround = hqGround(ground), outer = detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.45, 2.0, 55, 14, 0.5), tickOuter = hqGround(outer), wMat = waterMaterial();
   const line = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), gridM = line(0x3a2a16, 0.2), edgeM = line(0xfff3d0, 0.75);
   const fog = new THREE.Fog(DESERT.fog, 60, 400), bg = new THREE.Color(DESERT.fog); let sky = null, ctx = null, old = null, hq = false, look = '';
-  const solids = new Map(), deco = new Map(), moving = []; let town = null, townOf = null, cells = [], grid = null, rim = null, showGrid = true, joints = null, ghost = null, ghostKey = '', plate = null, frames = [], hidden = -1;
+  const solids = new Map(), deco = new Map(), moving = []; let paint = null, skin = null, landGeo = null, town = null, townOf = null, cells = [], grid = null, rim = null, showGrid = true, joints = null, ghost = null, ghostKey = '', plate = null, frames = [], hidden = -1;
   const empty = (g, free) => { for (const o of [...g.children]) { g.remove(o); if (free) o.traverse((q) => q.geometry?.dispose()); } };
   const freeJoints = () => { joints?.traverse((q) => q.geometry?.dispose()); joints = null; }; // the other roads are kept and shared by all maps (map-models.js)
   const place = (o, i) => { o.position.copy(f2w(i.x, i.y)); o.rotation.y = (-i.r * Math.PI) / 180; };
 
+  /** The painted materials (map-ground.js): one more skin over the sand. fresh: the ground under it is new. */
+  function painted(fresh) {
+    const map = getMap(); if (!paint && !map.ground) return; paint ??= createGroundPaint(); const any = paint.sync(map);
+    if (skin && (fresh || bare || !any)) { if (skin.geometry !== landGeo) skin.geometry.dispose(); skin.parent?.remove(skin); skin = null; }
+    if (any && !skin) { skin = new THREE.Mesh(bare ? paint.pieces(map) : landGeo, paint.mat); skin.position.copy(f2w(0, 0)); skin.receiveShadow = true; skin.renderOrder = -1; G.land.add(skin); }
+  }
   function land() {
     const map = getMap(), origin = f2w(0, 0), s = landShape(map); empty(G.land, true); empty(G.deck, true); empty(G.road); freeJoints();
     const add = (geo, m, y = 0) => { const o = new THREE.Mesh(geo, m); o.position.copy(origin); o.position.y = y; o.receiveShadow = true; G.land.add(o); return o; };
-    if (!bare) add(s.land, ground); if (s.water) { const w = add(s.water, wMat); w.renderOrder = 2; }
+    if (!bare) add(s.land, ground); landGeo = s.land; if (s.water) { const w = add(s.water, wMat); w.renderOrder = 2; }
     const W = map.w * WS, H = map.h * WS, F = 700; // the desert goes on round the map
     for (const [x, z, w, h] of bare ? [] : [[-F, -F, W + 2 * F, F], [-F, H, W + 2 * F, F], [-F, 0, F, H], [W, 0, F, H]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, 0, z, x + w, 0, z, x, 0, z + h, x + w, 0, z + h], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([x, z, x + w, z, x, z + h, x + w, z + h].map((v) => v / 16), 2)); g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals(); add(g, outer); }
     const pts = [], seg = (a, b, c, d) => pts.push(a * WS, 0, b * WS, c * WS, 0, d * WS); for (let x = 0; x <= map.w; x += CELL) seg(x, 0, x, map.h); for (let y = 0; y <= map.h; y += CELL) seg(0, y, map.w, y);
@@ -136,6 +143,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     for (const q of roadRuns(map, new Set(tracks.map((t) => keyOf(t.c, t.r))))) { const o = roadMesh(q.kind, q.len, q.v ? 0.42 : 0.3, q.n); o.position.copy(f2w(q.x, q.y)); if (q.v) o.rotation.y = -Math.PI / 2; G.road.add(o); }
     const j = roadExtras(map); if (j.rects.length || j.stones.length) { const o = joints = roadJoints(j.rects, j.stones); o.position.copy(origin); G.road.add(o); }
     if (hq) hqBases(G.road, true);
+    painted(true);
   }
   function items() {
     const map = getMap(), used = new Set(), per = new Map(), houses = map.items.filter((i) => ASSETS[i.a].col === 'house').map(houseOf); let h = 0;
@@ -190,7 +198,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   const coats = new Map(), coat = (color) => coats.get(color) ?? coats.set(color, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })).get(color);
   const plateM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, depthTest: false });
   const api = {
-    root, sync(what = 'all') { if (what !== 'items') dirty.add('land'); if (what !== 'land') dirty.add('items'); },
+    root, sync(what = 'all') { if (what === 'ground') { dirty.add('ground'); return; } if (what !== 'items') dirty.add('land'); if (what !== 'land') dirty.add('items'); },
     grid(on) { showGrid = on; if (grid) grid.visible = on; }, peace,
     /** Lays a team colour over the house or building of item n (null: none): who holds it (op-view.js). Call as often as you like. */
     tint(n, color) {
@@ -253,7 +261,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       const k = [current.own, current.enemy].join(); if (k !== look) { look = k; if (solids.size) { forgetSites(); dirty.add('items'); } }
       const h = hqReady(); if (h !== hq) { hq = h; for (const e of moving) hqBases(e.o, hq); hqBases(G.road, hq); if (ghost) hqBases(ghost, hq); }
       tickWind(); tickGround(); tickOuter(); DETAIL.on.value = PERF.on ? 0 : 1; DETAIL.tone.value.fromArray(groundTone());
-      if (dirty.has('land')) land(); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
+      if (dirty.has('land')) land(); else if (dirty.has('ground')) painted(false); dirty.delete('ground'); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
       if (st.running) fight(st); else if (townOf) peace();
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
       G.marks.visible = !st.running; sky.position.copy(ctx.camera.position).setY(0); const d = ctx.dist(); fog.near = d * 1.6 + 25; fog.far = d * 6 + 260;
@@ -268,14 +276,14 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       if (townOf && townOf !== st.city) { // a copy of the same match (a late order, a reload, the key moment): the houses stay and only take their new values
         if (town && townOf.$map === st.city?.$map && townOf.length === st.city.length) { town.rebind(st.city); townOf = st.city; cells = lowOf(st.city); flatN = -1; } else peace();
       }
-      if (dirty.has('land')) land(); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
+      if (dirty.has('land')) land(); else if (dirty.has('ground')) painted(false); dirty.delete('ground'); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
       fight(st);
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
     },
     dispose() { // everything that is this map's own; shapes and roads kept in map-models.js stay
       empty(G.land, true); empty(G.deck, true); freeJoints();
       for (const set of solids.values()) for (const e of set) e.o.traverse((q) => q.geometry?.dispose()); solids.clear(); empty(G.solid); moving.length = 0;
-      for (const m of [ground, outer, wMat, gridM, edgeM, plateM, ...coats.values()]) m.dispose(); if (veil) { veil.geometry.dispose(); veil.material.map.dispose(); veil.material.dispose(); }
+      paint?.dispose(); for (const m of [ground, outer, wMat, gridM, edgeM, plateM, ...coats.values()]) m.dispose(); if (veil) { veil.geometry.dispose(); veil.material.map.dispose(); veil.material.dispose(); }
       for (const d of deco.values()) d.m.dispose(); if (sky) { sky.geometry.dispose(); sky.material.map?.dispose(); sky.material.dispose(); } tile.dispose(); },
   };
   return api;
