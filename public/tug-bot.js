@@ -73,6 +73,9 @@ export function tugBot(b, team, rnd) {
   }
   // 2. emplacements when the enemy stands before the house
   for (const [key, men] of [['mg', 8], ['pak', 16], ['mor', 24]]) if (near >= men) fort(key);
+  // the enemy has clearly more on the field: the army first, no saving for later
+  const men = (mine_) => b.units.reduce((s, u) => s + (!u.dead && u.born !== undefined && (u.team === team) === mine_ ? 1 / menOf(u.card) : 0), 0);
+  if (men(false) > 6 + men(true) * 1.3) { army(); army(); army(); return out; }
   if (near >= 8) { army(); return out; }
   // 3. the next step of the plan
   for (const [what, n] of PLAN) {

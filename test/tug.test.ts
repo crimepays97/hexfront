@@ -173,7 +173,10 @@ describe("Tauziehen: the fire trench", () => {
     for (const u of [hurt, safe, own]) { u.hp = u.mh = 1e6; u.cd = 1e9; } // nobody shoots: only the fire counts
     const had = hurt.hp;
     rtApply(b, 0, { type: "ignite" });
-    run(b, 0.51); // the first hit comes half a second after the spark
+    const ev: any[] = [];
+    rtStep(b, ev);
+    expect(ev.filter((e) => e.k === "ignite")).toEqual([{ k: "ignite", team: 0 }]);
+    run(b, 0.49); // the first hit comes half a second after the spark
     expect([had - hurt.hp, safe.hp, own.hp]).toEqual([TUG.trench.damage, 1e6, 1e6]);
   });
 });

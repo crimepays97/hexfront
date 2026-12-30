@@ -124,10 +124,11 @@ function deliver(b, team, key, n, ev) {
 }
 
 /** The burning trenches: every half second each enemy on the ground inside the strip takes a hit. Aircraft, houses and emplacements are out of reach. */
-function burn(b) {
+function burn(b, ev) {
   const { x, half, every, damage, burn: long } = TUG.trench;
   for (const team of [0, 1]) {
     const left = b.tug.trench[team].until - b.tick;
+    if (left === long - 1) ev.push({ k: 'ignite', team }); // the first tick after the order
     if (left <= 0 || (long - left) % every !== 0) continue;
     for (const u of b.units) {
       if (u.team === team || u.dead || u.born === undefined || UNITS[u.t].air || Math.abs(u.x - x[team]) > half) continue;
@@ -165,7 +166,7 @@ export function tugStep(b, ev = []) {
   if (b.over) return;
   b.units.reverse(); // who moves and shoots first changes every tick: neither side is always the first (the mirror test)
   stepBattle(b, ev);
-  burn(b);
+  burn(b, ev);
   strike(b, ev);
   const houses = b.tug.hq.map((id) => b.units.find((u) => u.id === id));
   for (const u of houses) { u.x = hqX(u.team); u.y = TUG.ch / 2; } // a house is never pushed
