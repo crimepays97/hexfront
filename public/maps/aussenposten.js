@@ -7,10 +7,10 @@ import { CELL, keyOf, waterRects, plazaRect } from '../map-town.js';
 /** Field units per metre. */
 export const UPM = 34;
 
-export const W = 24000, H = 16000; // the field with its bulges (about 706 m by 470 m); the ends are narrower
+export const W = 32000, H = 16000; // the field with its bulges (about 941 m by 470 m); the ends are narrower
 const CX = W / 2, CY = H / 2;
 /** The ends of the field are this much narrower than the middle on each side: nothing spawns there. */
-export const SPAWN_PAD = CY - 4000; // the flat part of an end: the box without its rounded corners
+export const SPAWN_PAD = CY - 5200; // the ends are as wide as the box (BOX.half)
 
 /** A smooth curve through [t, value] points (t rising); flat at its ends and at every high and low point, so that it never overshoots. */
 function curve(pts) {
@@ -28,14 +28,11 @@ function curve(pts) {
   };
 }
 
-// ---- the outline: a plain box with rounded corners, and over its middle a circle that widens it up and down (Ben 30.12.2026) ----
-export const BOX = { half: 5200, corner: 1200 }, ROUND = { r: CY }; // half height of the box, radius of its corners; the circle sits in the middle of the field
+// ---- the outline: a plain box as wide as the two bases, and over its middle a circle that widens it up and down (Ben 30.12.2026).
+// The corners are rounded only at the two ends of the table, behind the bases: the picture does that. ----
+export const BOX = { half: 5200, corner: 1200 }, ROUND = { r: CY }; // half height of the box, radius of the corners of the table; the circle sits in the middle of the field
 /** How far the field reaches from the middle line at x, upwards and downwards alike. */
-export const topAt = (x) => {
-  const { half, corner } = BOX, edge = Math.min(x, W - x), dx = x - CX;
-  const box = edge >= corner ? half : half - corner + Math.sqrt(Math.max(0, corner * corner - (corner - edge) * (corner - edge)));
-  return Math.max(box, Math.sqrt(Math.max(0, ROUND.r * ROUND.r - dx * dx)));
-};
+export const topAt = (x) => { const dx = x - CX; return Math.max(BOX.half, Math.sqrt(Math.max(0, ROUND.r * ROUND.r - dx * dx))); };
 export const botAt = topAt;
 const inside = (x, y, margin = 0) => y >= CY - topAt(x) + margin && y <= CY + botAt(x) - margin;
 /** The outline of the field as a polygon [x, y] (clockwise), for the picture. */
@@ -70,12 +67,14 @@ export const SQUARE = { x0: CX - 1000, x1: CX + 1000, y0: CY - 1000, y1: CY + 10
 // ---- the streets: curves from the bases to every bridge and two roads across; the picture paints them, the houses line up along them ----
 const along = (pts, step = 150) => { const f = curve(pts), out = [], a = pts[0][0], b = pts[pts.length - 1][0]; for (let t = a; t < b; t += step) out.push([t, Math.round(f(t))]); out.push([b, pts[pts.length - 1][1]]); return out; };
 const across = (pts) => along(pts).map(([y, x]) => [x, y]);
+/** The street points were drawn for a field of 24000: what is near a base stays there, what is near the river moves with the middle, the ground between is stretched. */
+const sx = (x) => (x <= 3000 ? x : x >= 10400 ? x + CX - 12000 : Math.round(3000 + ((x - 3000) * (CX - 4600)) / 7400));
 const WEST_STREETS = [
-  { half: 200, pts: along([[0, 5900], [3000, 5900], [5600, 4350], [8200, 2800], [9600, 2400], [BRIDGES[0].x, 2400]]) }, // to the north bridge
-  { half: 200, pts: along([[0, 11000], [3000, 11000], [5400, 12100], [8000, 13650], [10400, 13600], [BRIDGES[3].x, 13600]]) }, // to the south bridge
-  { half: 200, pts: along([[0, 7900], [3000, 7900], [5600, 7200], [7600, 6300], [BRIDGES[1].x, 6250], [10600, 6350], [11300, 7300], [CX, 7750]]) }, // over the west bridge to the square
-  { half: 170, pts: across([[3000, 6100], [5100, 5200], [7800, 4800], [10450, 5500], [13100, 4900]]) }, // ring road of the suburb
-  { half: 170, pts: across([[1700, 8900], [4000, 7900], [5800, 7300], [8450, 7500], [10450, 8300], [12700, 7600], [14650, 8400]]) }, // boulevard of the inner town
+  { half: 200, pts: along([[sx(0), 5900], [sx(3000), 5900], [sx(5600), 4350], [sx(8200), 2800], [sx(9600), 2400], [BRIDGES[0].x, 2400]]) }, // to the north bridge
+  { half: 200, pts: along([[sx(0), 11000], [sx(3000), 11000], [sx(5400), 12100], [sx(8000), 13650], [sx(10400), 13600], [BRIDGES[3].x, 13600]]) }, // to the south bridge
+  { half: 200, pts: along([[sx(0), 7900], [sx(3000), 7900], [sx(5600), 7200], [sx(7600), 6300], [BRIDGES[1].x, 6250], [sx(10600), 6350], [sx(11300), 7300], [CX, 7750]]) }, // over the west bridge to the square
+  { half: 170, pts: across([[sx(3000), 6100], [sx(5100), 5200], [sx(7800), 4800], [sx(10450), 5500], [sx(13100), 4900]]) }, // ring road of the suburb
+  { half: 170, pts: across([[sx(1700), 8900], [sx(4000), 7900], [sx(5800), 7300], [sx(8450), 7500], [sx(10450), 8300], [sx(12700), 7600], [sx(14650), 8400]]) }, // boulevard of the inner town
 ];
 export const STREETS = [...WEST_STREETS, ...WEST_STREETS.map((s) => ({ half: s.half, pts: s.pts.map(([x, y]) => [W - x, H - y]) }))];
 
@@ -115,21 +114,21 @@ const noise = (() => {
 export function zoneAt(x, y) {
   if (x > W / 2) return zoneAt(W - x, H - y);
   const n = noise(x, y) - 0.5;
-  if (riverDist(x, y) < 1900 + n * 1600) return Math.abs(y - CY) > 5900 + n * 1500 && x < 9800 ? 'industry' : 'city';
-  if (Math.abs(y - CY) > 4550 + n * 1800 && x > 6200) return 'industry';
-  return x < 7300 + n * 2200 ? 'suburb' : 'city';
+  if (riverDist(x, y) < 1900 + n * 1600) return Math.abs(y - CY) > 5900 + n * 1500 && x < CX - 2200 ? 'industry' : 'city';
+  if (Math.abs(y - CY) > 4550 + n * 1800 && x > 8200) return 'industry';
+  return x < 9300 + n * 2200 ? 'suburb' : 'city';
 }
 
 /** The four special buildings: two diagonal pairs. `model` is what the bonus rules read (plaza.js). Half sizes. */
-const SPECIAL_WEST = [{ model: 'hospital', x: 8900, y: 4550 }, { model: 'bazaar', x: 8700, y: 11550 }];
+const SPECIAL_WEST = [{ model: 'hospital', x: 12100, y: 4550 }, { model: 'bazaar', x: 11800, y: 11550 }];
 const SPECIAL_SIZE = { hospital: [450, 300], bazaar: [500, 300] };
 export const SPECIALS = [...SPECIAL_WEST, ...SPECIAL_WEST.map((q) => ({ model: q.model, x: W - q.x, y: H - q.y }))].map((q) => ({ ...q, hw: SPECIAL_SIZE[q.model][0], hh: SPECIAL_SIZE[q.model][1] }));
 
 // half sizes [min, max] across and along in field units (8 to 60 m a side), storeys, the free strip round a house
 const KINDS = {
-  suburb: { hw: [135, 205], hh: [135, 205], fl: [1, 2], gap: 100, tries: 12000 },
-  city: { hw: [255, 390], hh: [255, 390], fl: [5, 8], gap: 120, tries: 14000 },
-  industry: { hw: [510, 1020], hh: [255, 410], fl: [2, 2], gap: 180, tries: 9000 },
+  suburb: { hw: [135, 205], hh: [135, 205], fl: [1, 2], gap: 100, tries: 16000 },
+  city: { hw: [255, 390], hh: [255, 390], fl: [5, 8], gap: 120, tries: 19000 },
+  industry: { hw: [510, 1020], hh: [255, 410], fl: [2, 2], gap: 180, tries: 12000 },
 };
 const hpOf = (fl, hw, hh) => Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (4 * hw * hh) / 60000))); // as a large house of the map editor (map-town.js houseOf)
 const touches = (a, x0, x1, y0, y1, gap = 0) => a.x + a.hw + gap > x0 && a.x - a.hw - gap < x1 && a.y + a.hh + gap > y0 && a.y - a.hh - gap < y1;
@@ -222,10 +221,10 @@ export function outpostCity() {
   city.deco = [];
   city.$map = map; city.$plaza = plazaRect(map);
   city.$town = { x0: Math.min(...built.map((c) => c.x - c.hw)), x1: Math.max(...built.map((c) => c.x + c.hw)) };
-  city.$cell = 25; // coarse path cells: the field is large and the paths are searched again whenever a house falls
+  city.$cell = 30; // coarse path cells: the field is large and the paths are searched again whenever a house falls
   city.$nav = { x0: 4400, x1: W - 4400 }; // the paths are searched between the suburbs; in front of them the ground is open
   return city;
 }
 
 /** The map as the list of maps and createRt (opts.map) take it: the format of the map editor (without items: the houses come from `town`), with its own town and its own nests. `style`: the scenery style it is always drawn in (map-theme.js). */
-export const MAP = { v: 1, id: 'aussenposten', name: 'Außenposten', style: 'outpost', w: W, h: H, nestX: NEST_X, spawnPad: SPAWN_PAD, layers: outpostLayers(), items: [], units: [], sides: [], town: outpostCity };
+export const MAP = { v: 1, id: 'aussenposten', name: 'Außenposten', style: 'outpost', w: W, h: H, nestX: NEST_X, spawnPad: SPAWN_PAD, shape: { end: BOX.half, r: ROUND.r, corner: BOX.corner }, layers: outpostLayers(), items: [], units: [], sides: [], town: outpostCity };

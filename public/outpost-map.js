@@ -40,7 +40,7 @@ function trees(city) {
     west.push({ kind, x: Math.round(x), y: Math.round(y), r: 30, solid: false }); return true;
   };
   for (const row of riverCourse(380)) for (const x of row.x) for (const side of [-1, 1]) add(x + side * (row.half + 210 + r() * 60), row.y + (r() - 0.5) * 120, 'tree');
-  for (const [type, count, kinds] of [['suburb', 90, ['tree', 'yardPalm', 'grove']], ['city', 36, ['tree', 'yardPalm']]]) {
+  for (const [type, count, kinds] of [['suburb', 120, ['tree', 'yardPalm', 'grove']], ['city', 48, ['tree', 'yardPalm']]]) {
     for (let tries = 0, n = 0; n < count && tries < 3000; tries++) {
       const x = 4200 + r() * (W / 2 - 4200), y = r() * H;
       if (zoneAt(x, y) === type && add(x, y, kinds[Math.floor(r() * kinds.length)])) n++;

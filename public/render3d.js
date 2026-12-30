@@ -22,7 +22,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
-import { FH, FW as W } from './field-view.js';
+import { FH, FW as W, FEND, FSHAPE, halfAt } from './field-view.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
 import { WIRE } from './wire.js';
 import { isWall, wallIndex, wallLook, wallLinks, DIRS as WDIR } from './wall.js';
@@ -89,19 +89,26 @@ import { onFlags } from './flag-skin.js';
 import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBasesCached, BASE_DEPTH } from './models3d.js';
 
-// The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
+// The island has the shape of the field plus a margin: a rounded rectangle, or what the map says (field-view.js: FSHAPE). Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD; let GW, GH; // room for the building modules behind both bases // margin around the field (field units), ground texture size
 let TS; // ground texture resolution: pixels per field unit (kept apart from field units; the floor must stay below 8192 px wide)
 let TW, TH;
 let HX, HZ; // island half sizes in world units (WS = 0.01)
 let RC; // corner radius
+/** Half width of the table at field x, the margin included. A shaped table is rounded at its two ends only. */
+function tableHalf(x) {
+  if (!FSHAPE) return H / 2 + PAD;
+  const c = FSHAPE.corner, d = Math.max(0, Math.min(x - OX, W + BASE_DEPTH - x));
+  return halfAt(x) + PAD - (d < c ? c - Math.sqrt(c * c - (c - d) * (c - d)) : 0);
+}
 /** The ground of the island as a grid (one cell a field unit hundred), corners pulled onto the rounded outline, lifted by the relief (terrain.js). The texture mapping is the one of the flat shape. */
 function groundGeometry() {
   const nx = Math.round(2 * HX / 1), nz = Math.round(2 * HZ / 1), pos = [], uv = [], idx = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     let px = -HX + (2 * HX * i) / nx, py = -HZ + (2 * HZ * j) / nz;
     const ax = Math.abs(px), az = Math.abs(py), qx = ax - (HX - RC), qz = az - (HZ - RC);
-    if (qx > 0 && qz > 0) { const d = Math.hypot(qx, qz); if (d > RC) { const s = RC / d; px = Math.sign(px) * (HX - RC + qx * s); py = Math.sign(py) * (HZ - RC + qz * s); } }
+    if (FSHAPE) py *= (tableHalf(px / WS + W / 2) * WS) / HZ; // every column as wide as the table is there
+    else if (qx > 0 && qz > 0) { const d = Math.hypot(qx, qz); if (d > RC) { const s = RC / d; px = Math.sign(px) * (HX - RC + qx * s); py = Math.sign(py) * (HZ - RC + qz * s); } }
     pos.push(px, py, terrainH(px / WS + W / 2, -py / WS + H / 2) * WS);
     uv.push((px + HX) / (2 * HX), (py + HZ) / (2 * HZ));
   }
@@ -114,6 +121,14 @@ function groundGeometry() {
 let render3dLast = 0;
 function outline(sx = 1, n = 12) { // closed outline of the island as [x, z] points, counter-clockwise from above
   const o = [], x = HX * sx, z = HZ * sx, c = RC * sx;
+  if (FSHAPE) { // the shaped table: fine steps round its corners, coarse ones in between
+    const r = FSHAPE.corner, end = W + BASE_DEPTH, xs = [], bend = (i) => r * (1 - Math.cos((i / n) * (Math.PI / 2)));
+    for (let i = 0; i <= n; i++) xs.push(OX + bend(i));
+    for (let fx = OX + r + 400; fx < end - r; fx += 400) xs.push(fx);
+    for (let i = n; i >= 0; i--) xs.push(end - bend(i));
+    const pt = (fx, s) => [(fx - W / 2) * 0.01 * sx, s * tableHalf(fx) * 0.01 * sx];
+    return [...[...xs].reverse().map((fx) => pt(fx, 1)), ...xs.map((fx) => pt(fx, -1))];
+  }
   for (const [cx, cz, a0] of [[x - c, z - c, 0], [-x + c, z - c, 0.5], [-x + c, -z + c, 1], [x - c, -z + c, 1.5]])
     for (let i = 0; i <= n; i++) { const a = (a0 + (i / n) * 0.5) * Math.PI; o.push([cx + Math.cos(a) * c, cz + Math.sin(a) * c]); }
   return o;
@@ -135,7 +150,7 @@ let K; // field scale
 const HGY = 0; // height of the field plane (y = 0)
 let HL; const BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 /** Everything that follows from the width of the field. */
-function sizeField() { H = FH; GW = W + 2 * BASE_DEPTH; TS = Math.min(0.5, 8000 / GW); TW = Math.round(GW * TS); HX = (GW / 2) * 0.01; GH = H + 2 * PAD; TH = Math.round(GH * TS); HZ = (GH / 2) * 0.01; RC = Math.min(HX, HZ) * 0.14; K = Math.min(FX / HX, FZ / HZ); HL = H / 2 / Q; }
+function sizeField() { H = FH; GW = W + 2 * BASE_DEPTH; TS = Math.min(0.5, 8000 / GW); TW = Math.round(GW * TS); HX = (GW / 2) * 0.01; GH = H + 2 * PAD; TH = Math.round(GH * TS); HZ = (GH / 2) * 0.01; RC = Math.min(HX, HZ) * 0.14; K = Math.min(FX / HX, FZ / HZ); HL = FEND / Q; }
 sizeField();
 
 
@@ -271,7 +286,7 @@ export function createRenderer(cv, opts) {
     repaint(); sideMarks?.();
   }
   let sideMarks = null; // tells the style Flat White whose workers are whose (below, once they exist)
-  const KD = { outline, loft, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
+  const KD = { outline, loft, halfZ: (x) => tableHalf(x / WS + W / 2) * WS, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
   let river = null; // river and bridges of the large map (outpost-river.js)
   let mapG = null; // the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
   let desert = null, envId = null, cityKey = null; // desert: the surroundings that stand now (of the theme envId); cityKey: the houses whose ground is painted into the texture
@@ -447,9 +462,9 @@ export function createRenderer(cv, opts) {
   // // layer 0 = mist on the ground, the rest rolling banks above it
   const FOG2 = /[?&]fog2/.test(location.search);
   const fogU = { uAir: DAY_AIR, uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
-    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
+    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uShape: { value: new THREE.Vector2(FSHAPE?.end ?? 0, FSHAPE?.r ?? 0) }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
     uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 }, uF2: { value: FOG2 ? 1 : 0 }, uTile: { value: FOG2 ? fogTile() : null } };
-  const fogFrag = `uniform vec3 uAir; uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq; uniform float uF2; uniform sampler2D uTile;
+  const fogFrag = `uniform vec3 uAir; uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform vec2 uShape; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq; uniform float uF2; uniform sampler2D uTile;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -459,6 +474,7 @@ export function createRenderer(cv, opts) {
         vec2 c = (uIsl.xy + uIsl.zw) * 0.5, hs = (uIsl.zw - uIsl.xy) * 0.5 - vec2(uRC);
         vec2 q = abs(vF - c) - hs; float dI = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRC;
         float isl = 1.0 - smoothstep(-60.0, -4.0, dI); // stays on the island
+        if (uShape.x > 0.0) { float dx = vF.x - ${(W / 2).toFixed(1)}; isl *= 1.0 - smoothstep(-60.0, -4.0, abs(vF.y - ${(H / 2).toFixed(1)}) - max(uShape.x, sqrt(max(0.0, uShape.y * uShape.y - dx * dx))) - ${PAD.toFixed(1)}); }
         // rolling fog: four octaves of noise, bent by a slower noise (domain warp), drifting at its own speed on every layer
         vec2 dr = vec2(uT * (0.03 + uL * 0.01), uT * 0.012 * (uL - 2.0));
         if (uHq > 0.5) dr = dr * 2.2 + vec2(sin(uT * 0.07 + uL * 2.1), cos(uT * 0.053 + uL * 1.3)) * 0.05; // high-quality mode: the banks move faster and sway, each one its own way
@@ -528,10 +544,10 @@ export function createRenderer(cv, opts) {
   }
   let fogOn = false; const fogShow = (v) => { fogOn = v; fogMeshes.forEach((o, i) => { o.visible = v && (i < FOG_BASE || HQ.on); }); if (!v && getFlatSide()) { setFlatSide(0); reRelief(); } };
   function fogGeometry(side) { // quads over the enemy half and its yard, side 0: fog right of the middle (x > W/2)
-    const x0 = side === 0 ? W / 2 - fogD : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2 + fogD, y0 = -PAD, y1 = H + PAD;
+    const x0 = side === 0 ? W / 2 - fogD : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2 + fogD;
     fogMeshes.forEach((o, i) => {
-      const pos = [], fp = [], idx = [], NX = Math.max(1, Math.round((x1 - x0) / 150)), NY = Math.max(1, Math.round((y1 - y0) / 150)); // a grid: the sheet follows the relief
-      for (let j = 0; j <= NY; j++) for (let k = 0; k <= NX; k++) { const x = x0 + ((x1 - x0) * k) / NX, y = y0 + ((y1 - y0) * j) / NY, p = f2w(x, y, FOG_LIFT[i]); p.y = FOG_LIFT[i] * WS; pos.push(p.x, p.y, p.z); fp.push(x, y); }
+      const pos = [], fp = [], idx = [], NX = Math.max(1, Math.round((x1 - x0) / 150)), NY = Math.max(1, Math.round((H + 2 * PAD) / 150)); // a grid: the sheet follows the relief
+      for (let j = 0; j <= NY; j++) for (let k = 0; k <= NX; k++) { const x = x0 + ((x1 - x0) * k) / NX, y = H / 2 + ((2 * j) / NY - 1) * tableHalf(x), p = f2w(x, y, FOG_LIFT[i]); p.y = FOG_LIFT[i] * WS; pos.push(p.x, p.y, p.z); fp.push(x, y); }
       for (let j = 0; j < NY; j++) for (let k = 0; k < NX; k++) { const a0 = j * (NX + 1) + k, c = a0 + NX + 1; idx.push(a0, a0 + 1, c + 1, a0, c + 1, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fp', new THREE.Float32BufferAttribute(fp, 2)); g.setIndex(idx);
       o.geometry.dispose(); o.geometry = g;

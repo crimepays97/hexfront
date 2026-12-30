@@ -222,7 +222,7 @@ export function buildOutpostLand(k) {
   field.add(dash);
 
   // ---- places: outside the field, on the hills where there are any
-  const gap = (x, z) => Math.hypot(Math.max(Math.abs(x) - HX, 0), Math.max(Math.abs(z) - HZ, 0));
+  const gap = (x, z) => Math.hypot(Math.max(Math.abs(x) - HX, 0), Math.max(Math.abs(z) - (k.halfZ?.(x) ?? HZ), 0)); // distance to the table, whatever its shape
   const place = (d0, d1) => { for (let i = 0; i < 80; i++) { const x = R(-1, 1) * (HX + d1), z = R(-1, 1) * (HZ + d1), d = gap(x, z); if (d >= d0 && d <= d1) return [x, z]; } return [HX + d1, 0]; };
   /** Set `n` copies of a prototype down. at(i) -> [x, z], size(i) -> scale. */
   const scatter = (geo, n, at, size, mat = lam, cast = false, sink = 0.05, turn = () => r() * 6.283) => {
