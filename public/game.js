@@ -123,23 +123,23 @@ function helpText(mode,l){const de=l==='de',n=v=>v.toLocaleString(de?'de-DE':'en
 const alt=de?['<b>Classic</b>','Klick auf eine Karte unten legt die Einheit in die Warteschlange, Rechtsklick nimmt sie wieder heraus (bis dahin kostet es nichts). Der Spawn-Knopf oder die Leertaste stellt die ganze Warteschlange auf einmal auf: bezahlt wird dann, die Einheiten erscheinen an der Spawn-Linie am eigenen Ende (Linie ziehen; mit dem Mausrad darüber wird sie breiter oder schmaler) und bleiben, bis sie fallen. Strg + Klick stellt eine Einheit sofort auf.',
 'In die Warteschlange passen '+SQUAD.queue+' Punkte, auf dem Feld dürfen '+SQUAD.cap+' stehen (Tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). Die Tiers II, III und IV schaltest du nacheinander für Geld frei.',
 'Wer den Stadtplatz hält, bekommt '+bon+' % mehr Einkommen.',
-'Sieg: zuerst '+n(HOUSE.targetAlt)+' Punkte, oder per K.O.: alle Häuser '+KO.secs+' Sekunden lang halten, der Gegner keines.']
+'Sieg: zuerst die Zielpunktzahl (Punkte aller Häuser mal '+HOUSE.goal.per+', gerundet), oder per K.O.: alle Häuser '+KO.secs+' Sekunden lang halten, der Gegner keines.']
 :['<b>Classic</b>','Click a card at the bottom to put the unit into the queue, right click takes it out again (until then it costs nothing). The spawn button or the space bar sends out the whole queue at once: you pay then, the units appear on the spawn line at your end (drag the line; the mouse wheel over it makes it wider or narrower) and stay until they fall. Ctrl + click sends a unit out at once.',
 'The queue holds '+SQUAD.queue+' points, '+SQUAD.cap+' may stand on the field (tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). You unlock tiers II, III and IV one after the other for money.',
 'Whoever holds the town square earns '+bon+' % more income.',
-'Win: first to '+n(HOUSE.targetAlt)+' points, or by K.O.: hold every house for '+KO.secs+' seconds while the enemy holds none.'];
+'Win: first to the target (the points of all houses times '+HOUSE.goal.per+', rounded), or by K.O.: hold every house for '+KO.secs+' seconds while the enemy holds none.'];
 const endless=de?['<b>Endless Spawn 20s</b>','Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht). Alle '+RT.tickSecs+' Sekunden erscheint die ganze Bestellung an der Kaserne und läuft von selbst los, immer wieder. Jede Einheit bleibt '+RT.lifeCycles*RT.tickSecs+' Sekunden. Rechtsklick nimmt eine aus der Bestellung, '+SELL_BACK*10+' % des Preises kommen zurück.',
 'Die Bestellung hat '+RT.maxQueue+' Plätze (2 gegen 2: '+RT.maxQueueDuo+'; Tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
 'Wer mehr Häuser hält, bekommt '+bon+' % mehr Einkommen.',
-'Sieg: zuerst '+n(HOUSE.target)+' Punkte (2 gegen 2: '+n(HOUSE.targetDuo)+').']
+'Sieg: zuerst die Zielpunktzahl (Punkte aller Häuser mal '+HOUSE.goal.per+', gerundet).']
 :['<b>Endless Spawn 20s</b>','Click a card at the bottom to order a unit (the price is charged at once). Every '+RT.tickSecs+' seconds the whole order appears at the barracks and starts walking on its own, again and again. Each unit stays '+RT.lifeCycles*RT.tickSecs+' seconds. Right click takes one out of the order, '+SELL_BACK*10+' % of the price comes back.',
 'The order has '+RT.maxQueue+' places (2 vs 2: '+RT.maxQueueDuo+'; tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). The arrow on your end line sets where the next wave comes out (drag it).',
 'Whoever holds more houses earns '+bon+' % more income.',
-'Win: first to '+n(HOUSE.target)+' points (2 vs 2: '+n(HOUSE.targetDuo)+').'];
-const both=de?['Häuser einnehmen bringt Punkte, alle '+HOUSE.every+' Sekunden. Eine Bodeneinheit, die den Endstreifen des Gegners erreicht, wird verbraucht und bringt Punkte nach Tier ('+thr+'). Nach '+min+' Minuten gewinnt, wer mehr Punkte hat.',
+'Win: first to the target (the points of all houses times '+HOUSE.goal.per+', rounded).'];
+const both=de?['Häuser einnehmen bringt Punkte, alle '+HOUSE.every+' Sekunden: kleines Haus 1, großes Haus (ab '+HOUSE.value.bigFl+' Stockwerken) '+HOUSE.value.big+', Industrie '+HOUSE.value.industry+'. Eine Bodeneinheit, die den Endstreifen des Gegners erreicht, wird verbraucht und bringt Punkte nach Tier ('+thr+'). Nach '+min+' Minuten gewinnt, wer mehr Punkte hat.',
 'Befestigungen: Karte anklicken, dann zwischen dem eigenen Ende und der vordersten eigenen Bodeneinheit bauen (höchstens '+RT.maxForts+', je Art '+RT.maxPerFort+'). Luftschlag: Karte anklicken, dann das Ziel.',
 'Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist '+step+' % teurer).']
-:['Taking houses scores points every '+HOUSE.every+' seconds. A ground unit that reaches the enemy end strip is used up and scores points by its tier ('+thr+'). After '+min+' minutes the side with more points wins.',
+:['Taking houses scores points every '+HOUSE.every+' seconds: a small house 1, a large one ('+HOUSE.value.bigFl+' storeys or more) '+HOUSE.value.big+', industry '+HOUSE.value.industry+'. A ground unit that reaches the enemy end strip is used up and scores points by its tier ('+thr+'). After '+min+' minutes the side with more points wins.',
 'Fortifications: click a card, then build between your end and your foremost ground unit (at most '+RT.maxForts+', '+RT.maxPerFort+' of a kind). Air strike: click the card, then the target.',
 'Vehicles and aircraft burn oil: build the oil tower in the building menu, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs '+step+' % more).'];
 const modes=mode==='alt'?[alt]:mode==='endless'?[endless]:[alt,endless];return[...modes.map(m=>m.join('<br>')),both.join('<br>')].join('<br><br>')}
@@ -942,13 +942,13 @@ function buildSounds(){const b=B();if(!b||b.tick===BUILDTICK||S.ph!=='bat')retur
 
 // ---------- where the next wave comes out: an arrow on the own end line, dragged with the mouse ----------
 // SPAWN holds the dragged position until the match itself has it (the order applies half a second later)
-const spawnY=()=>{const b=B();if(!AD&&b&&SPAWN===b.spawnY[PL])SPAWN=null;return SPAWN??(b?b.spawnY[PL]:spawnRange(PL,DU(),FH).reduce((a,c)=>a+c)/2)};
+const spawnY=()=>{const b=B();if(!AD&&b&&SPAWN===b.spawnY[PL])SPAWN=null;return SPAWN??(b?b.spawnY[PL]:spawnRange(PL,DU(),FH,B()?.pad).reduce((a,c)=>a+c)/2)};
 const inFront=(p)=>p[2]===undefined||(p[2]>-1&&p[2]<1); // a point behind the camera projects to mirrored pixels
 const arrowPts=()=>{const y=spawnY(),x=ME?FW:0,d=ME?-1:1,tail=R.projC(x-d*150,y),tip=R.projC(x+d*130,y),l0=R.projC(x,y-RT.spawnHalf),l1=R.projC(x,y+RT.spawnHalf);
 // ok: the arrow and its bar are all in front of the camera and not absurdly long on the screen (Bene 18.12.2026: with the own end line behind the camera the arrow was one line across the whole field)
 const ok=[tail,tip,l0,l1].every(inFront)&&Math.hypot(tip[0]-tail[0],tip[1]-tail[1])<Math.max(cv.clientWidth,cv.clientHeight)*4;return{y,x,d,tail,tip,l0,l1,ok}};
 function arrowHit(e){if(!live()||B()?.alt)return false;const{tail,tip,ok}=arrowPts();if(!ok)return false;const dx=tip[0]-tail[0],dy=tip[1]-tail[1],t=Math.max(0,Math.min(1,((e.clientX-tail[0])*dx+(e.clientY-tail[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(e.clientX-tail[0]-dx*t,e.clientY-tail[1]-dy*t)<22}
-function arrowDrag(e){const p=R.pick(e.clientX,e.clientY);if(p)SPAWN=Math.round(clampSpawnY(p[1],PL,DU(),FH))}
+function arrowDrag(e){const p=R.pick(e.clientX,e.clientY);if(p)SPAWN=Math.round(clampSpawnY(p[1],PL,DU(),FH,B()?.pad))}
 function arrowDrop(){AD=false;NOCLICK=performance.now()+300;const b=B();if(!b||SPAWN===null)return;if(SPAWN===view().p.spawnY[PL]||!order({type:'spawn',y:SPAWN}))SPAWN=null}
 function drawArrow(){wallDraw();fieldTags();if(!live()||B()?.alt)return;const{y,x,d,tail,tip,ok}=arrowPts();if(!ok)return;const r=R.canvasRect?R.canvasRect():cv.getBoundingClientRect();
 const P=(p)=>[p[0]-r.left,p[1]-r.top],a=P(tail),b=P(tip),vx=b[0]-a[0],vy=b[1]-a[1],n=Math.hypot(vx,vy)||1,ux=vx/n,uy=vy/n,h=Math.max(10,Math.min(20,n*.45)),w=h*.62;
@@ -963,7 +963,7 @@ ox.fillStyle=barColor(COL.own,true);ox.fill();ox.lineWidth=2;ox.strokeStyle=uiCo
 let SQ={},LINE=null,SQD=null,LHOT=0,AUTOQ=false; // AUTOQ: the spawned formation goes straight back into the queue (Bene 26.12.2026)
 function lineCursor(k){return k===3?(SQD?'grabbing':'grab'):k?'ns-resize':''}
 const sqClear=()=>{SQ={};LINE=null;SQD=null;LHOT=0;SQW=false;SQWH=null;SQWN=0;clearTimeout(SQWT)};
-const lineNow=()=>{const r=spawnRange(PL,DU(),FH);if(LINE)return squadLine(...LINE,r);const y=B()?.spawnY[PL]??(r[0]+r[1])/2;return squadLine(y,y,r)},lineX=()=>ME?FW-RT.zone:RT.zone;
+const lineNow=()=>{const r=spawnRange(PL,DU(),FH,B()?.pad);if(LINE)return squadLine(...LINE,r);const y=B()?.spawnY[PL]??(r[0]+r[1])/2;return squadLine(y,y,r)},lineX=()=>ME?FW-RT.zone:RT.zone;
 /** What of the line is under the pointer: 1, 2 an end, 3 the line itself, 0 nothing. Measured in pixels, so the grip is as wide at every zoom; the ends never take
  *  more than a good quarter of the line each, the middle stays free for moving it. */
 const GRIP={line:44,end:52};
@@ -974,7 +974,7 @@ function sqDown(e){const k=sqHit(e);if(!k)return false;SQD={k,at:R.pick(e.client
 /** The same line on the minimap: a press next to it (not on it) first brings its middle there. */
 setLineControl({down:(y,k)=>{if(!live()||!B()?.alt)return;const l=lineNow();if(k===3&&(y<l[0]||y>l[1]))lineMid(y);SQD={k,at:y,l:lineNow(),mini:true}},drag:y=>{sqDrag(y);miniMap(B())},up:()=>{if(SQD)sqUp()}});
 function sqMove(e){if(!SQD||SQD.mini)return;const p=R.pick(e.clientX,e.clientY);if(p){sqDrag(p[1]);miniMap(B())}}
-function sqDrag(y){if(!SQD)return;const{k,at,l}=SQD,[lo,hi]=spawnRange(PL,DU(),FH).map((v,i)=>v+(i?-1:1)*SQUAD.edge),d=y-at;
+function sqDrag(y){if(!SQD)return;const{k,at,l}=SQD,[lo,hi]=spawnRange(PL,DU(),FH,B()?.pad).map((v,i)=>v+(i?-1:1)*SQUAD.edge),d=y-at;
 LINE=k===1?[Math.max(lo,Math.min(l[1]-SQUAD.min,l[0]+d)),l[1]]:k===2?[l[0],Math.min(hi,Math.max(l[0]+SQUAD.min,l[1]+d))]:l.map(y=>y+Math.max(lo-l[0],Math.min(hi-l[1],d)))}
 function sqUp(){SQD=null;NOCLICK=performance.now()+300;lineSet()}
 /** The mouse wheel over the own spawn area (the line, or the strip behind it between its ends) makes the line wider (up) or narrower (down); everywhere else it zooms, and so does the pinch gesture (Ctrl).
@@ -984,16 +984,16 @@ let TOUCHED=false;for(const t of['pointerdown','pointermove'])addEventListener(t
 function sqZone(e){if(!B()?.alt||!live()||PLACING)return false;if(sqHit(e))return true;const p=R.pick(e.clientX,e.clientY);if(!p||!spawnZone(p[0],p[1]))return false;const[a,z]=lineNow();return p[1]>=a&&p[1]<=z}
 const sqRests=e=>!!SQWH&&Math.hypot(e.clientX-SQWH.x,e.clientY-SQWH.y)<4;
 function sqWheel(e){if(e.ctrlKey||e.metaKey||!B()?.alt||!live()||PLACING||!sqRests(e)&&!sqZone(e)){SQWH=null;SQWA=0;return false}
-e.sqLine=true;if(!e.deltaY)return true; /* sideways: nothing, not even a zoom */SQWH={x:e.clientX,y:e.clientY};if(SQD)return true;SQWN=performance.now();const[step,rest]=wheelStep(SQWA,e.deltaY,e.deltaMode);SQWA=rest;if(!step)return true;const l=lineNow(),n=squadWiden(l,step,spawnRange(PL,DU(),FH));
+e.sqLine=true;if(!e.deltaY)return true; /* sideways: nothing, not even a zoom */SQWH={x:e.clientX,y:e.clientY};if(SQD)return true;SQWN=performance.now();const[step,rest]=wheelStep(SQWA,e.deltaY,e.deltaMode);SQWA=rest;if(!step)return true;const l=lineNow(),n=squadWiden(l,step,spawnRange(PL,DU(),FH,B()?.pad));
 if(n[0]!==l[0]||n[1]!==l[1]){LINE=n;miniMap(B());clearTimeout(SQWT);SQWT=setTimeout(lineSet,250)} /* the match hears of the new middle once the wheel rests */LHOT=sqHit(e);SQW=!LHOT&&sqZone(e);return true}
 const sqAim=()=>!PLACING&&!!(LHOT||SQW||SQWH);
 /** The sign at the middle of the line: how wide it is, while the pointer is on the area and 1.5 s after the last notch. It takes no clicks: the line lies under it. */
-function widthTag(seen,de){if(PLACING||!sqAim()&&performance.now()-SQWN>1500)return;const l=lineNow(),n=abreast(l),end=widthEnd(l,spawnRange(PL,DU(),FH)),head=end<0?(de?'Schmalste Linie':'Narrowest line'):end>0?(de?'Volle Breite':'Full width'):de?'Mausrad: Breite':'Wheel: width';
+function widthTag(seen,de){if(PLACING||!sqAim()&&performance.now()-SQWN>1500)return;const l=lineNow(),n=abreast(l),end=widthEnd(l,spawnRange(PL,DU(),FH,B()?.pad)),head=end<0?(de?'Schmalste Linie':'Narrowest line'):end>0?(de?'Volle Breite':'Full width'):de?'Mausrad: Breite':'Wheel: width';
 fieldTag(seen,'sqw','spw',R.projC(lineX(),(l[0]+l[1])/2,120),head+' · '+n+(de?' nebeneinander':' abreast'),false,()=>{});const el=TAGS.get('sqw');if(el)el.style.pointerEvents='none'}
 /** The match knows the middle of the line as the spawn point (situation cards use it). */
-function lineSet(){if(!LINE||!live())return;const y=Math.round(clampSpawnY((LINE[0]+LINE[1])/2,PL,DU(),FH));if(y!==view().p.spawnY[PL])order({type:'spawn',y});if(B()?.alt&&UNITS[spawnExit(view().p,PL)?.t]?.shelter)msg('linerec')}
+function lineSet(){if(!LINE||!live())return;const y=Math.round(clampSpawnY((LINE[0]+LINE[1])/2,PL,DU(),FH,B()?.pad));if(y!==view().p.spawnY[PL])order({type:'spawn',y});if(B()?.alt&&UNITS[spawnExit(view().p,PL)?.t]?.shelter)msg('linerec')}
 /** A click into the own end strip moves the line there. */
-function lineMid(y){const l=lineNow(),[lo,hi]=spawnRange(PL,DU(),FH).map((v,i)=>v+(i?-1:1)*SQUAD.edge),h=(l[1]-l[0])/2,m=Math.max(lo+h,Math.min(hi-h,y));LINE=[m-h,m+h];lineSet()}
+function lineMid(y){const l=lineNow(),[lo,hi]=spawnRange(PL,DU(),FH,B()?.pad).map((v,i)=>v+(i?-1:1)*SQUAD.edge),h=(l[1]-l[0])/2,m=Math.max(lo+h,Math.min(hi-h,y));LINE=[m-h,m+h];lineSet()}
 function sqAdd(key,n){if(!live())return;const step=n<0?-1:1;let done=false;for(let i=0;i!==n;i+=step){const u={...SQ,[key]:(SQ[key]??0)+step};if(u[key]<0)break;if(!u[key])delete u[key];const err=step>0?deployCheck(view().p,PL,u):null;if(err){if(!done)lackMsg(err,{type:'deploy',units:u});break}SQ=u;done=true}if(done)uiSnd(n<0?'unorder':'order');renderBars()}
 // Shift over a unit card: up to 50 at once into the queue (sq-scale.js)
 const sqFits=key=>{let n=0;const p=view().p;while(n<50&&!deployCheck(p,PL,{...SQ,[key]:(SQ[key]??0)+n+1}))n++;return n};
@@ -1132,9 +1132,9 @@ if(k<bd){bd=k;best=u}}return best}
 // which house stands under a screen point: the box of its footprint from the ground to the roof (a stall does not count)
 function houseAt(cx,cy){const b=B();if(!b?.city)return null;let best=null,bd=1e9;b.city.forEach((c,i)=>{if(c.stall||c.dead)return;const zt=c.fl*75*MAP.lift+20,xs=[],ys=[];for(const sx of[-1,1])for(const sy of[-1,1])for(const z of[0,zt]){const q=R.projC(c.x+sx*c.hw,c.y+sy*c.hh,z);if(!inFront(q))return;xs.push(q[0]);ys.push(q[1])}const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(cx<x0||cx>x1||cy<y0||cy>y1)return;const m=R.projC(c.x,c.y,zt/2),d=Math.hypot(cx-m[0],cy-m[1]);if(d<bd){bd=d;best=i}});return best}
 // a click into the own end strip (the entrance of the barracks) puts the spawn arrow there
-const spawnZone=(x,y)=>y>=spawnRange(PL,DU(),FH)[0]&&y<=spawnRange(PL,DU(),FH)[1]&&(ME===0?x>=-140&&x<=RT.zone:x>=FW-RT.zone&&x<=FW+140);
+const spawnZone=(x,y)=>y>=spawnRange(PL,DU(),FH,B()?.pad)[0]&&y<=spawnRange(PL,DU(),FH,B()?.pad)[1]&&(ME===0?x>=-140&&x<=RT.zone:x>=FW-RT.zone&&x<=FW+140);
 function tap(e){if(goalList()){goalTap(e);return}if(BPICK){const hi=houseAt(e.clientX,e.clientY),b=B(),k=hi===null||!b?-1:complexOf(b,hi);BPICK=false;if(k>=0&&order({type:'bossmove',k}))msg('bmove');else msg('bpickno');return}if(!PLACING&&laycl())menuOff();if(!PLACING&&looking()){const w=pickUnit(e.clientX,e.clientY),bs=w&&isMine(w)&&B()?(w.wait?w:w.t==='bsv'&&w.haz?B().units.find(q=>q.id===w.bid):null):null;if(bs){SEL=bs.id!==SEL?bs.id:null;return}} /* the waiting Cartel boss and his parked SUV stand in the hacienda: a click on them is for them, not for the head quarters behind (Bene 21.12.2026) */let key=!PLACING&&yardAt(e);if(key&&houseAt(e.clientX,e.clientY)!==null){const g=R.pick(e.clientX,e.clientY);if(g&&g.x>=0&&g.x<=FW)key=null} /* a house in the field in front of a yard building (Krasny Vektor starts with the oil rig): the click is meant for the house */if(key==='hq'){openTree();return}if(key){if(!PINS.has(key))YW=key;renderYard();return}if(!PLACING&&looking()&&wallTap(e))return;if(!PLACING&&looking()){const u=pickUnit(e.clientX,e.clientY);if(u&&u.t==='bun'&&isMine(u)&&B()?.hz?.inside?.[PL]?.sid===u.id){SEL=null;YW='house';HWI=B().hz.ids[B().hz.inside[PL].k];renderYard();return}if(u){SEL=u.id!==SEL?u.id:null;tacPick(u,(e.ctrlKey||e.metaKey)&&e.shiftKey);if(YW==='house'){YW=null;HWI=null;renderYard()}return}SEL=null;TSEL.clear();if(MARK){MARK=null;markUi()}const hi=houseAt(e.clientX,e.clientY);if(hi!==null){YW='house';HWI=hi;renderYard();return}if(YW==='house'){YW=null;HWI=null;renderYard()}const p=R.pick(e.clientX,e.clientY);if(!p)return;
-if(live()&&spawnZone(p[0],p[1])){if(B()?.alt){lineMid(p[1]);return}SPAWN=Math.round(clampSpawnY(p[1],PL,DU(),FH));if(SPAWN===view().p.spawnY[PL]||!order({type:'spawn',y:SPAWN}))SPAWN=null}return}if(!PLACING||!live())return;const[x,y]=pos(e);if(x<0)return;placeFort(x,y)}
+if(live()&&spawnZone(p[0],p[1])){if(B()?.alt){lineMid(p[1]);return}SPAWN=Math.round(clampSpawnY(p[1],PL,DU(),FH,B()?.pad));if(SPAWN===view().p.spawnY[PL]||!order({type:'spawn',y:SPAWN}))SPAWN=null}return}if(!PLACING||!live())return;const[x,y]=pos(e);if(x<0)return;placeFort(x,y)}
 cv.addEventListener('click',e=>{if(performance.now()<NOCLICK)return;tap(e)});
 cv.addEventListener('dblclick',e=>{if(PLACING||!looking())return;const u=pickUnit(e.clientX,e.clientY);if(!u||u.ghost||u.t==='wire'){if(MARK){MARK=null;markUi()}return}MARK={k:markKey(u),team:u.team};SEL=u.id;markUi()});
 // P halts the match (against a human at most 30 s at a time, the server ends it then); P again or the button goes on

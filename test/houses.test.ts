@@ -3,7 +3,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 // @ts-ignore rt.js has no type file
 import { createRt, rtAdvance, rtApply, RT, strength } from "../public/rt.js";
 // @ts-ignore
-import { HOUSE, houseGoal, houseReach } from "../public/houses.js";
+import { HOUSE, goalOf, houseGoal, houseReach, houseValue } from "../public/houses.js";
 
 const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
 /** A match without start nests; the house in the middle of the town is the test house. */
@@ -72,28 +72,37 @@ describe("houses", () => {
     const { b } = world();
     const n = b.hz.ids.length;
     const set = (own0: number) => { b.hz.own.fill(-1); for (let k = 0; k < own0; k++) b.hz.own[k] = 0; };
+    const worth = (own0: number) => b.hz.val.slice(0, own0).reduce((a: number, v: number) => a + v, 0);
     const rate = () => { b.town = [0, 0]; b.over = false; run(b, 20); return b.town[0] / 20; };
     set(Math.floor(n * 0.4)); const r40 = rate();
     expect(b.hz.mult[0]).toBe(1);
     set(Math.floor(n * 0.6)); const r60 = rate();
     expect(b.hz.mult[0]).toBe(1.1);
-    expect(Math.abs(r60 - Math.floor(n * 0.6) * 1.1 * 0.05)).toBeLessThan(0.08);
+    expect(Math.abs(r60 - worth(Math.floor(n * 0.6)) * 1.1 * 0.05)).toBeLessThan(0.08);
     set(Math.floor(n * 0.9)); rate();
     expect(b.hz.mult[0]).toBe(1.2);
-    expect(Math.abs(r40 - Math.floor(n * 0.4) * 0.05)).toBeLessThan(0.08);
+    expect(Math.abs(r40 - worth(Math.floor(n * 0.4)) * 0.05)).toBeLessThan(0.08);
     expect(b.holder).toBe(0);
     expect(b.bonusOf).toEqual([true, false]);
     b.hz.own.fill(-1); run(b, 1);
     expect(b.holder).toBeNull();
   });
+  it("a small house is worth 1, a large one 2, industry 3; the target is all of them times 40", () => {
+    const at = (c: any) => houseValue([c], c);
+    expect([at({ fl: 1 }), at({ fl: 3 }), at({ fl: 2, zone: "city" }), at({ fl: 1, zone: "industry" })]).toEqual([1, 2, 2, 3]);
+    const { b } = world(), sum = b.hz.val.reduce((a: number, v: number) => a + v, 0);
+    expect(Math.abs(goalOf(b) - sum * 40)).toBeLessThanOrEqual(250);
+    expect(goalOf(b) % 500).toBe(0);
+  });
   it("the first side to the target wins; the higher one when both are over", () => {
     const { b } = world();
-    b.town = [HOUSE.target - 0.01, 10];
+    const goal = goalOf(b);
+    b.town = [goal - 0.01, 10];
     b.hz.own[0] = 0; b.hz.n = [1, 0];
     run(b, 21); // the next payout of the ticker
     expect(b.over).toBe(true);
     expect(b.winner).toBe(0);
-    expect(strength(b).town[0]).toBeGreaterThanOrEqual(HOUSE.target);
+    expect(strength(b).town[0]).toBeGreaterThanOrEqual(goal);
   });
   it("the owner of a far house stays unknown to the enemy while it is in the fog, and is learnt when a unit sees it", () => {
     (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = false; }); // the rule rests while the fog is out of the game

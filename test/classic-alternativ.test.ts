@@ -10,11 +10,11 @@ import { waveList } from "../public/wave-bar.js";
 import { botPlan } from "../public/rt-bot.js";
 import { handOf, SIT } from "../public/situation.js";
 
-it("ten thousand points win, the other modes keep their goal (Bene 27.12.2026)", () => {
+it("the target is what all houses are worth, times 40 (Ben 30.12.2026)", () => {
   const b = createRt(5, { factions: ["aegis", "krasny"], probe: true, alt: true }), old = createRt(5, { factions: ["aegis", "krasny"], probe: true });
-  expect(goalOf(b)).toBe(10000); expect(goalOf(old)).toBe(4000);
-  b.town[0] = 9999; rtStep(b, []); expect(b.over).toBeFalsy();
-  b.town[0] = 10000; rtStep(b, []); expect(b.over).toBeTruthy();
+  expect(goalOf(b)).toBe(12500); expect(goalOf(old)).toBe(4500);
+  b.town[0] = 12499; rtStep(b, []); expect(b.over).toBeFalsy();
+  b.town[0] = 12500; rtStep(b, []); expect(b.over).toBeTruthy();
 });
 const make = (fac = ["aegis", "krasny"]) => createRt(5, { factions: fac, probe: true, alt: true });
 const mine = (b, t = 0) => b.units.filter((u) => u.team === t && u.born !== undefined && !u.dead);

@@ -4,7 +4,7 @@
 Eine zweite, größere Karte für den Modus Classic: länger und breiter, mit Fluss, Insel, vier Brücken und Zonen mit Häusern in realistischer Größe. Zuerst nur auf der Testseite.
 
 ## Werte
-Feld 23000 × 9000 (heute 20400 × 6100), 34 Einheiten je Meter. Fluss mit zwei Armen (18 m) und Insel, 4 Brücken je mindestens 14 m breit. 46 Vorstadthäuser, 20 Innenstadthäuser (5 bis 8 Stockwerke), 8 Industriehallen, 4 Spezialgebäude (2 Krankenhäuser, 2 Basare). Punktsymmetrisch. Preise und Einheitenwerte unverändert.
+Feld 24000 × 16000 (heute 20400 × 6100), 34 Einheiten je Meter. Rand: Kasten mit halber Breite 4600 und Eckenradius 1200, darüber in der Mitte ein Kreis mit Radius 8000. Fluss mit zwei Armen und Insel, 4 Brücken, gebogene Straßen, 140 Häuser samt 4 Spezialgebäuden. Punktsymmetrisch. Befehle außerhalb des Randes werden abgelehnt. Preise und Einheitenwerte unverändert.
 
 ## Spielertext
 Deutsch: „Außenposten: große Karte mit Fluss, Insel und vier Brücken. Beide Ufer erreichst du nur über die Brücken.“

@@ -34,6 +34,9 @@ export const BOX = { half: 5200, corner: 1200 }, ROUND = { r: CY }; // half heig
 /** How far the field reaches from the middle line at x, upwards and downwards alike. */
 export const topAt = (x) => { const dx = x - CX; return Math.max(BOX.half, Math.sqrt(Math.max(0, ROUND.r * ROUND.r - dx * dx))); };
 export const botAt = topAt;
+/** For the rules (no orders beyond the edge): the half width of every column of EDGE units, plain numbers. */
+export const EDGE = 200;
+const edgeRows = () => Array.from({ length: Math.ceil(W / EDGE) }, (_, i) => Math.round(Math.max(topAt(i * EDGE), topAt((i + 1) * EDGE))));
 const inside = (x, y, margin = 0) => y >= CY - topAt(x) + margin && y <= CY + botAt(x) - margin;
 /** The outline of the field as a polygon [x, y] (clockwise), for the picture. */
 export const outline = () => {
@@ -227,4 +230,4 @@ export function outpostCity() {
 }
 
 /** The map as the list of maps and createRt (opts.map) take it: the format of the map editor (without items: the houses come from `town`), with its own town and its own nests. `style`: the scenery style it is always drawn in (map-theme.js). */
-export const MAP = { v: 1, id: 'aussenposten', name: 'Außenposten', style: 'outpost', w: W, h: H, nestX: NEST_X, spawnPad: SPAWN_PAD, shape: { end: BOX.half, r: ROUND.r, corner: BOX.corner }, layers: outpostLayers(), items: [], units: [], sides: [], town: outpostCity };
+export const MAP = { v: 1, id: 'aussenposten', name: 'Außenposten', style: 'outpost', w: W, h: H, nestX: NEST_X, spawnPad: SPAWN_PAD, shape: { end: BOX.half, r: ROUND.r, corner: BOX.corner }, edge: edgeRows(), layers: outpostLayers(), items: [], units: [], sides: [], town: outpostCity };
