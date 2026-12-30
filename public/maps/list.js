@@ -7,7 +7,7 @@ import { MAP as AUSSENPOSTEN } from './aussenposten.js';
 
 export const MAPS = [
   { id: '', de: 'Heutige Karte', en: 'Current map' },
-  { id: 'aussenposten', de: 'Außenposten', en: 'Outpost', test: true, map: AUSSENPOSTEN },
+  { id: 'aussenposten', de: 'Außenposten', en: 'Outpost', map: AUSSENPOSTEN },
 ];
 
 export const COMMUNITY = /^c:[a-z0-9]{10}$/;

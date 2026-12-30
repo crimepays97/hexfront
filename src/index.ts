@@ -4,7 +4,7 @@ import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
 import { TAB_ID } from "./presence";
 import { modeOf } from "./modes";
-import { mapId, mapRoutes } from "./maps";
+import { mapRoutes, offeredMap } from "./maps";
 import { filtersOf } from "./balance";
 import { TUG_MAX_BYTES, tugRecord } from "./balance-tug";
 
@@ -294,7 +294,7 @@ export default {
       if (own !== null && !GAME_ID.test(own)) return new Response("Invalid game id", { status: 400 });
       const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
       const mode = modeOf(url.searchParams.get("mode"));
-      const map = env.STAGING === "1" ? mapId(url.searchParams.get("map")) : "";
+      const map = offeredMap(url.searchParams.get("map"), env.STAGING === "1");
       if (url.searchParams.get("ranked") === "1") { // ranked: only for signed-in players, never as a guest
         if (map) return Response.json({ error: "map" }, { status: 400 }); // a ranked match is always on today's map
         const user = await userOf(request, env);

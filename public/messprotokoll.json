@@ -3,8 +3,8 @@
   "items": [
     {
       "id": "balance-datensatz",
-      "at": "",
-      "version": "offen",
+      "at": "2026-12-30T18:56:00+01:00",
+      "version": "772",
       "title": "Balance-Datensatz je Partie",
       "before": "Die Admin-Seite zeigte nur grobe Summen; je Partie wurde nichts zu Fraktionen, Einheiten oder Forschungen gespeichert.",
       "now": "Je Partie ein Datensatz ohne Konto-Kennungen und Namen (Fraktion, Einheiten, Forschungen, Gebäude, Sonderschläge, Sieger, Dauer). Abrufbar unter /api/admin/balance.",
