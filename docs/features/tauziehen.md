@@ -19,7 +19,7 @@ Ein einfacher Modus neben Classic und Endless Spawn: eine Bahn, zwei Häuser, ke
 - Vergleich: In Endless Spawn begrenzt eine Zahl von Bestellplätzen die Armee und eine Einheit läuft nach 160 Sekunden ab.
 
 ## Brandgraben
-Je Seite ein Tank mit Graben quer über die Bahn, in der eigenen Hälfte (Seite gegen Seite gespiegelt). Die Seite zündet ihn mit dem Knopf über dem Tank oder der Taste G. Er brennt 4 s und trifft alle halbe Sekunde jede gegnerische Bodeneinheit im Streifen mit 45 Schaden; Luft, Häuser und Dachwaffen bleiben unberührt, eigene Einheiten auch. Das erste Mal ab 1:00, danach 75 s Ladezeit.
+Je Seite ein Tank mit Graben quer über die Bahn, in der eigenen Hälfte (Seite gegen Seite gespiegelt). Die Seite zündet ihn mit dem Knopf über dem Tank oder der Taste G. Er brennt 4 s und trifft alle halbe Sekunde jede gegnerische Bodeneinheit im Streifen mit 45 Schaden; Luft, Häuser und Dachwaffen bleiben unberührt, eigene Einheiten auch. Das erste Mal ab 1:00, danach ist er 75 s nach dem Zünden wieder bereit.
 
 ## Computerstärke
 In der Kartenwahl: leicht (Computer verdient 30 % weniger und zündet seinen Graben nicht), mittel (gleich), schwer (verdient 30 % mehr).

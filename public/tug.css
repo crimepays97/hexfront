@@ -38,7 +38,7 @@
 #tug .tg-card :is(span,small,u),#tug .tg-pick :is(span,small){text-transform:none;letter-spacing:0}
 @media (max-width:1100px){#tug .tg-card small,#tug .tg-buy u{display:none}}
 #tug .tg-up .tg-arrow{display:flex;align-items:center;justify-content:center;font-style:normal;color:#8fe06a;font-size:clamp(16px,1.6vw,26px)}
-#tug .tg-levelup{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:1;margin:0;padding:10px 26px;white-space:nowrap;font-size:clamp(18px,2.4vw,34px);font-weight:700;color:#1b1406;background:#d9a441;border:2px solid #ffdf9a;border-radius:4px;animation:tg-pop .45s ease-out}
+#tug .tg-levelup{position:absolute;left:50%;top:56%;transform:translateX(-50%);z-index:1;pointer-events:none;margin:0;padding:10px 26px;white-space:nowrap;font-size:clamp(18px,2.4vw,34px);font-weight:700;color:#1b1406;background:#d9a441;border:2px solid #ffdf9a;border-radius:4px;animation:tg-pop .45s ease-out}
 #tug .tg-levelup[hidden]{display:none}
 @keyframes tg-pop{from{transform:translateX(-50%) scale(1.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
 #tug .tg-buy em{font-size:clamp(10px,.85vw,14px)}
@@ -69,7 +69,7 @@
 #tug .tg-tiers section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(62px,7vw,88px),1fr));gap:4px}
 #tug .tg-tiers .tg-pick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;opacity:.6}
 #tug .tg-pick i{width:100%;aspect-ratio:1;background:center/cover no-repeat;border-radius:2px}
-#tug .tg-pick span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+#tug .tg-pick span{max-width:100%;overflow-wrap:anywhere;line-height:1.15;text-align:center;font-size:11px}
 #tug .tg-tiers .tg-pick[aria-pressed=true]{opacity:1;border-color:#ffcc55;background:rgba(255,204,85,.22)}
 /* fingers: nothing to tap is lower than 40 px */
 @media (pointer:coarse){#tug .tg-buy kbd{display:none}#tug .tg-card .tg-less{height:40px}#tug .tg-top button{min-width:44px;min-height:40px}#tug .tg-worker,#tug .tg-tier .tg-unlock{min-height:40px}}
@@ -116,7 +116,7 @@
 #tug .tg-chosen>span{display:flex;gap:3px}
 #tug .tg-chosen button{display:flex;flex-direction:column;align-items:center;width:clamp(44px,5.4vw,72px);min-height:56px;padding:2px;overflow:hidden}
 #tug .tg-chosen i{width:70%;aspect-ratio:1;background:center/cover no-repeat;border-radius:2px}
-#tug .tg-chosen small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px}
+#tug .tg-chosen small{max-width:100%;overflow-wrap:anywhere;line-height:1.1;font-size:10px}
 #tug .tg-chosen .tg-gap{justify-content:center;border-style:dashed;opacity:.7}
 #tug .tg-chosen .tg-gap small{white-space:normal}
 #tug .tg-lo p.tg-swap{min-height:1.3em;margin:-8px 0;color:#ffd27a}

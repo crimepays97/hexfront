@@ -10,6 +10,12 @@ export const TUG_STAT = {
   vol: { hp: 2000, scud: { splash: 200, inner: 70 } }, // inner (full damage) shrunk with the splash: AI's choice
   dar: { hp: 1600 },
   mg: { noAir: 0 }, // the roof MG hits aircraft
+  // one card alone must not win against the computer (tools/tug-measure.mjs, mode "one")
+  gl: { cd: 5, d: 38, blast: 100 },
+  rpg: { cd: 8, d: 160, hp: 90 },
+  nar: { hp: 280, d: 2.5 },
+  gue: { d: 15 },
+  flame: { d: 4, hp: 160 },
 };
 /** The longest range: 900, snipers and emplacements 1000. No unit has a minimum range on the lane. */
 export const TUG_RANGE = { base: 900, long: 1000, longKeys: ['snp', 'snk', 'rsn', 'fco', 'mg', 'pak', 'mor'] };

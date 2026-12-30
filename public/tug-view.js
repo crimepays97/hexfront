@@ -14,8 +14,8 @@ const HALF = TUG.w / 2 + 200; // half of what the picture is wide at least: the 
 const PAN = 100; // how far the camera slides to either side
 const UPRIGHT = { half: 920, pitch: (55 * Math.PI) / 180, back: -900 }; // upright: half of the width of the lane in view, a steeper look, the middle of the picture moved towards the own house (above the controls)
 const T = {
-  de: { title: 'Tauziehen', own: 'Dein Haus', foe: 'Gegnerisches Haus', you: 'Du', cpu: 'Computer', fire: 'Brandgraben zünden', fireTip: 'Brennt 4 s und trifft gegnerische Bodeneinheiten im Streifen (Taste G). Lädt danach 75 s.', wait: (s) => `Brandgraben ${s} s`, burning: 'Brennt!', ready: 'Brandgraben bereit' },
-  en: { title: 'Tug of war', own: 'Your house', foe: 'Enemy house', you: 'You', cpu: 'Computer', fire: 'Light the fire trench', fireTip: 'Burns for 4 s and hits enemy ground units in the strip (key G). Recharges for 75 s after.', wait: (s) => `Fire trench ${s} s`, burning: 'Burning!', ready: 'Fire trench ready' },
+  de: { title: 'Tauziehen', own: 'Dein Haus', foe: 'Gegnerisches Haus', you: 'Du', cpu: 'Computer', fire: 'Brandgraben zünden', fireTip: 'Brennt 4 s und trifft gegnerische Bodeneinheiten im Streifen (Taste G). 75 s nach dem Zünden wieder bereit.', wait: (s) => `Brandgraben ${s} s`, burning: 'Brennt!', ready: 'Brandgraben bereit' },
+  en: { title: 'Tug of war', own: 'Your house', foe: 'Enemy house', you: 'You', cpu: 'Computer', fire: 'Light the fire trench', fireTip: 'Burns for 4 s and hits enemy ground units in the strip (key G). Ready again 75 s after lighting.', wait: (s) => `Fire trench ${s} s`, burning: 'Burning!', ready: 'Fire trench ready' },
 };
 
 /** Opens the mode; done() after closing. `tutorial`: the guided match of tug-tutorial.js, without the choice of cards. */
