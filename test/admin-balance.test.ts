@@ -8,7 +8,7 @@ import { UNIT_CARDS, fortCards } from "../public/rt-cards.js";
 // @ts-ignore
 import { RESEARCH_KEYS } from "../public/research-tree.js";
 // @ts-ignore
-import { TACTICS, YARD } from "../public/rt.js";
+import { RT, TACTICS, YARD } from "../public/rt.js";
 // @ts-ignore
 import { PLAYABLE_IDS } from "../public/factions.js";
 
@@ -22,7 +22,7 @@ const names = { card: table("CARD"), fac: table("FAC") };
 const row = (over: object) => ({ key: "ak", faction: "aegis", eligible: 90, used: 40, useRate: 0.44, both: 0, n: 80, wins: 60, rate: 0.75, lo: 0.645, hi: 0.83, enough: true, avgCount: 4, medianSec: 100, verdict: "strong", ...over });
 const answer = (over: object = {}) => ({
   demo: false, minN: 50, matches: 100, versions: [{ ver: 753, matches: 100 }], truncated: false, unfinished: 0,
-  excluded: { aborted: 0, unrated: 0, disputed: 0 }, endings: { normal: 100, forfeit: 0 }, checked: { both: 100, single: 0, mismatch: 0 }, duration: { medianSec: 600, buckets: [] },
+  excluded: { aborted: 0, unrated: 0, disputed: 0, short: 0, unconfirmed: 0 }, window: 5000, filters: { all: false }, endings: { normal: 100, forfeit: 0 }, checked: { both: 100, single: 0, mismatch: 0 }, duration: { medianSec: 600, buckets: [] },
   factions: [], matchups: [], units: [row({})], research: [], buildings: [], powers: [], loadouts: [],
   summary: { tooStrong: [], tooWeak: [], unused: [] }, ...over,
 });
@@ -35,7 +35,7 @@ describe("admin balance view", () => {
       ...PLAYABLE_IDS.filter((k: string) => !names.fac[k]),
       ...RESEARCH_KEYS.filter((k: string) => nameOf("research", k, names) === k),
       // buildings: the yard sites, the works and the oil upgrade (EVENT_KIND in rt.js)
-      ...[...Object.keys(YARD), "oil", "fact", "air"].filter((k) => !BUILD[k as keyof typeof BUILD]),
+      ...[...Object.keys(YARD), ...Object.keys(RT.buildCost), "oil"].filter((k) => !BUILD[k as keyof typeof BUILD]),
       ...TACTICS.filter((k: string) => !POWER[k as keyof typeof POWER]),
     ];
     expect(missing).toEqual([]);
@@ -73,6 +73,15 @@ describe("admin balance view", () => {
     const s = { mode: "alt", verFrom: 0, days: 30, skill: "all", kind: ["ranked", "normal", "link"], minN: 50, demo: false };
     expect(queryOf(s)).toBe("mode=alt&skill=all&minN=50&kind=ranked%2Cnormal%2Clink&days=30");
     expect(queryOf({ ...s, verFrom: 753, days: 0, demo: true })).toContain("verFrom=753&demo=1");
+  });
+
+  it("names what was left out and what the window cuts off", () => {
+    const h = viewHtml(answer({ truncated: true, excluded: { aborted: 0, unrated: 0, disputed: 0, short: 4, unconfirmed: 2 } }), names, ui);
+    expect(h).toContain("4 zu kurz (unter 2 min), 2 unbestätigt");
+    expect(h).toContain("neuesten 5.000 Partien je Modus");
+    expect(viewHtml(answer({ filters: { all: true } }), names, ui)).toContain("zu kurze und unbestätigte mitgezählt");
+    const s = { mode: "alt", verFrom: 0, days: 0, skill: "all", kind: ["link"], minN: 50, all: true, demo: false };
+    expect(queryOf(s)).toContain("all=1");
   });
 
   it("sorts the conspicuous rows first", () => {

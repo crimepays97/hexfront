@@ -17,9 +17,12 @@ Daten: `GET /api/admin/balance` (Datenvertrag `auswertung-balance.md`). Die Seit
 - Version: Standard „alle Versionen“, eine Auswahl wirkt als „ab Version“ (`verFrom`); gemischte Versionen werden angesagt. Zeitraum: 30 Tage.
 - Echte Partien sind Standard. Beispieldaten nur per Auswahl, dann mit Banner über der Auswertung.
 - „Gerade online“: die Seite ruft den Herzschlag `/api/online` mit einer festen Kennung je Browser und zieht sich selbst ab. Folge: Solange die Übersicht offen ist, zählt der Zähler im Spiel eins mehr; eine zweite Person auf der Admin-Seite zählt mit.
+- Zu kurze (unter 2 min) und unbestätigte Partien bleiben draußen und stehen in der Datenlage; „auch ausgeschlossene mitzählen“ (`all=1`) ist standardmäßig aus.
+- Die Modus-Knöpfe entstehen aus `MODES` in `admin-balance.js`; ein neuer Modus ist dort eine Zeile (der Server muss ihn kennen).
 - Namen: Einheiten und Fraktionen aus den Tabellen `CARD`/`FAC` der Seite, Forschungen aus `research-tree.js`, Gebäude und Sonderschläge in `admin-balance.js`.
 
 ## Was der Schnittstelle fehlt
+- **Wunsch:** `/api/admin` liefert ein Feld `online` (Zahl der offenen Tabs, ohne einen neuen einzutragen). `/api/online` kennt nur „ich bin da“, kein Abmelden; deshalb zählt die offene Übersicht im Spiel eins mehr.
 - Kein Vergleich zweier Versionen in einem Abruf.
 - `loadouts` ist leer, bis man in der Lobby eines wählen kann; die Wahlmöglichkeiten haben dann noch keine deutschen Namen.
 - Kein Schaden, keine Abschüsse, keine Kosten je Einheit (nur in den bisherigen Zahlen).

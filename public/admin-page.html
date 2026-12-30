@@ -149,12 +149,13 @@
   <div id="blFilters">
     <button type="button" id="blSum">Filter ▾</button>
     <label class="bl-f">Version<select id="blVer"><option value="0">alle Versionen</option></select></label>
-    <div class="bl-f">Modus<span class="seg" data-f="mode"><button type="button" data-v="alt">Classic</button><button type="button" data-v="classic">Endless Spawn</button></span></div>
+    <div class="bl-f">Modus<span class="seg" data-f="mode"></span></div>
     <div class="bl-f">Zeitraum<span class="seg" data-f="days"><button type="button" data-v="7">7 T</button><button type="button" data-v="30">30 T</button><button type="button" data-v="90">90 T</button><button type="button" data-v="0">alles</button></span></div>
     <div class="bl-f">Spielstärke<span class="seg" data-f="skill"><button type="button" data-v="all">alle</button><button type="button" data-v="low">niedrig</button><button type="button" data-v="mid">mittel</button><button type="button" data-v="high">hoch</button></span></div>
     <div class="bl-f">Spielart<span class="seg" data-f="kind"><button type="button" data-v="ranked">Rangliste</button><button type="button" data-v="normal">Gegnersuche</button><button type="button" data-v="link">Einladung</button><button type="button" data-v="bot">Bot</button></span></div>
     <label class="bl-f">Mindestzahl<select id="blMin"><option value="50">50 Partien</option><option value="100">100 Partien</option><option value="400">400 Partien</option></select></label>
     <label class="bl-f">Daten<select id="blDemo"><option value="0">Echte Partien</option><option value="1">Beispieldaten</option></select></label>
+    <label class="bl-f bl-check"><span><input type="checkbox" id="blAll"> auch ausgeschlossene mitzählen</span></label>
     <div class="bl-count"><b id="blCount">–</b>Partien ausgewertet</div>
   </div>
   <div id="blBody"><p class="bl-none">lädt …</p></div>
@@ -178,6 +179,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const FAC = { aegis: 'Terra Magnum', cartel: 'La Familia', aurora: 'AURORA Intelligence', krasny: 'Krasny Vektor', freedom: 'Nunca Voltar' };
 const CARD = { sic: 'Sicario', fco: 'Francotirador', spw: 'Spawn-LKW', uzi: 'Hoodlum', ak: 'Sturmsoldat', gl: 'Grenadier', snp: 'Scharfschütze', flame: 'Scorcher', jav: 'Javelin', tec: 'Technical', mini: 'Mosquito', kol: 'Kampfpanzer', zar: 'Zar', dro: 'Cobra', mas: 'Mastodon', bik: 'Macheten-Biker', rek: 'Rekruten-Trupp', med: 'Sanitäts-LKW', rad: 'Radar-LKW', rsn: 'Heckenschütze', pkr: 'Panzerkarre', plz: 'Planierpanzer', pzf: 'Stinger', mg: 'MG-Nest', pak: 'Panzerabwehr', mor: 'Artillerie', wire: 'Stacheldraht', camp: 'Sammellager', snk: 'Ochotnik', gue: 'Guerillero', gur: 'Berittener Guerillero', grb: 'Tunnelgräber', mol: 'Molotow-Werfer', rkt: 'Panzerfaust', rpg: 'RPG-Schütze', vol: 'K2-Volga', tgr: 'Tigr', hmr: 'HUM-R', apc: 'Búfalo', shm: 'Matador', hal: 'Halcón', eli: 'Elitesoldat', smu: 'Schmuggler', erp: 'Erpresser', nar: 'Narco-Pickup', bos: 'Kartellboss', vos: 'Vostok-7', btr: 'BTR-97', lob: 'Lobster', bmb: 'Nordstar', tun: 'Tunnel', tex: 'Großer Tunnelausgang', bab: 'Babushka', dhe: 'DIY-Helikopter', dar: 'DARIA-2', bag: 'Sandsäcke', hes: 'HESCO-Block' };
 const facName = (f) => FAC[f] ?? f ?? '–';
+// the kind of a match as the server notes it (live list, guest matches, match history)
+const KINDN = { human: 'Spieler gegen Spieler', duo: '2 gegen 2', bot: 'Bot', 'bot:easy': 'Bot (leicht)', 'bot:medium': 'Bot (mittel)', 'bot:hard': 'Bot (schwer)', 'bot:veryhard': 'Bot (sehr schwer)' };
+const kindName = (k) => KINDN[k] ?? (String(k).startsWith('bot') ? 'Bot' : k);
 const cardName = (k) => CARD[k] ?? k;
 const num = (n) => Math.round(n).toLocaleString('de');
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
@@ -262,13 +266,13 @@ function render() {
   kpis(d, SD, now, LIVE_MAX, today);
 
   $('live').innerHTML = d.live.length ? table([{ t: 'Seit' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Version', n: 1 }, { t: 'Zuschauen' }],
-    d.live.map((m) => '<tr><td>' + (now - m.started > LIVE_MAX ? '<span class="pill" title="Nie als beendet gemeldet, älter als 40 Minuten: vermutlich geschlossen oder verlassen">vermutlich verlassen</span>' : '<span class="pill live">läuft</span>') + ' ' + esc(ago(m.started, now)) + '</td><td>' + esc(m.names[0]) + ' <span class="dim">gegen</span> ' + esc(m.names[1]) + '</td><td>' + esc(m.kind === 'duo' ? '2 gegen 2' : m.kind) + '</td><td>' + (m.kind === 'duo' ? [0, 2, 1, 3] : [0, 1]).map((i) => esc(facName(m.facs[i]))).join(' · ') + '</td><td class="n">' + (m.ver ?? '') + '</td><td>' + (m.game ? '<a style="color:var(--acc)" href="/#' + esc(m.game) + '" target="_blank" rel="noopener">▶ zuschauen</a>' : '<span class="dim">–</span>') + '</td></tr>'))
+    d.live.map((m) => '<tr><td>' + (now - m.started > LIVE_MAX ? '<span class="pill" title="Nie als beendet gemeldet, älter als 40 Minuten: vermutlich geschlossen oder verlassen">vermutlich verlassen</span>' : '<span class="pill live">läuft</span>') + ' ' + esc(ago(m.started, now)) + '</td><td>' + esc(m.names[0]) + ' <span class="dim">gegen</span> ' + esc(m.names[1]) + '</td><td>' + esc(kindName(m.kind)) + '</td><td>' + (m.kind === 'duo' ? [0, 2, 1, 3] : [0, 1]).map((i) => esc(facName(m.facs[i]))).join(' · ') + '</td><td class="n">' + (m.ver ?? '') + '</td><td>' + (m.game ? '<a style="color:var(--acc)" href="/#' + esc(m.game) + '" target="_blank" rel="noopener">▶ zuschauen</a>' : '<span class="dim">–</span>') + '</td></tr>'))
     : '<div class="empty">Im Moment läuft kein Spiel (Tutorial zählt nicht). Verlassene Spiele verschwinden nach 90 Minuten.</div>';
 
   const G = d.guests, mm = (sec) => (sec ? Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : '–');
   $('guests').innerHTML = '<div class="cards" style="margin-bottom:10px">' + [[G.today, 'Gast-Spiele in 24 h'], [G.week, 'in 7 Tagen'], [G.total, 'insgesamt'], [G.vsBot, 'davon gegen den Bot']].map(([n, t]) => '<div class="card"><b>' + num(n) + '</b><span>' + esc(t) + '</span></div>').join('') + '</div>' +
     (G.rows.length ? table([{ t: 'Wann' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Sieger' }, { t: 'Dauer', n: 1 }, { t: 'Version', n: 1 }],
-      G.rows.map((r) => '<tr><td>' + dt(r.ts) + '</td><td>' + esc(r.names[0]) + ' <span class="dim">gegen</span> ' + esc(r.names[1]) + ' <span class="pill">' + (r.guests === 2 ? 'beide Gast' : 'ein Gast') + '</span></td><td>' + esc(r.kind) + '</td><td>' + esc(facName(r.facs[0])) + ' · ' + esc(facName(r.facs[1])) + '</td><td>' + (r.winner === null ? '–' : esc(r.names[r.winner])) + '</td><td class="n">' + mm(r.dur) + '</td><td class="n">' + (r.ver ?? '') + '</td></tr>'))
+      G.rows.map((r) => '<tr><td>' + dt(r.ts) + '</td><td>' + esc(r.names[0]) + ' <span class="dim">gegen</span> ' + esc(r.names[1]) + ' <span class="pill">' + (r.guests === 2 ? 'beide Gast' : 'ein Gast') + '</span></td><td>' + esc(kindName(r.kind)) + '</td><td>' + esc(facName(r.facs[0])) + ' · ' + esc(facName(r.facs[1])) + '</td><td>' + (r.winner === null ? '–' : esc(r.names[r.winner])) + '</td><td class="n">' + mm(r.dur) + '</td><td class="n">' + (r.ver ?? '') + '</td></tr>'))
       : '<div class="empty">Noch kein beendetes Gast-Spiel aufgezeichnet seit dem Beginn der Zählung (siehe oben). Frühere Spiele ohne Anmeldung sind nicht gespeichert.</div>');
 
   const R = d.rank || { matches: 0, players: 0, aborted: 0, abortedRanked: 0, list: [] };
@@ -341,7 +345,7 @@ function render() {
   const hist = (SC === 'guest' ? gAs : SC === 'all' ? d.matches.concat(gAs.filter((m) => m.kind.startsWith('bot') || m.g === 2)) : d.matches).slice().sort((a, b) => b.ts - a.ts);
   const ms = hist.filter((m) => !kind || (kind === 'bot') === m.kind.startsWith('bot'));
   $('matches').innerHTML = ms.length ? table([{ t: 'Wann' }, { t: 'Spieler 1' }, { t: 'Spieler 2' }, { t: 'Sieger' }, { t: 'Art' }, { t: 'Modus' }, { t: 'Dauer', n: 1 }, { t: 'Version', n: 1 }],
-    ms.map((m) => '<tr><td>' + dt(m.ts) + '</td><td class="' + (m.winner === 0 ? 'win' : '') + '">' + esc(m.names[0] || '?') + ' <span class="dim">' + esc(facName(m.facs[0])) + '</span></td><td class="' + (m.winner === 1 ? 'win' : '') + '">' + esc(m.names[1] || '?') + ' <span class="dim">' + esc(facName(m.facs[1])) + '</span></td><td>' + (m.winner < 0 ? '–' : esc(m.names[m.winner] || '?')) + '</td><td>' + esc(m.kind) + (m.g ? ' <span class="pill">Gast</span>' : '') + '</td><td>' + (m.g ? '–' : m.mode === 'alt' ? 'Classic' : 'Endlos') + '</td><td class="n">' + (m.dur ? mmss(m.dur) : '–') + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>')) : '<div class="empty">Noch keine Spiele.</div>';
+    ms.map((m) => '<tr><td>' + dt(m.ts) + '</td><td class="' + (m.winner === 0 ? 'win' : '') + '">' + esc(m.names[0] || '?') + ' <span class="dim">' + esc(facName(m.facs[0])) + '</span></td><td class="' + (m.winner === 1 ? 'win' : '') + '">' + esc(m.names[1] || '?') + ' <span class="dim">' + esc(facName(m.facs[1])) + '</span></td><td>' + (m.winner < 0 ? '–' : esc(m.names[m.winner] || '?')) + '</td><td>' + esc(kindName(m.kind)) + (m.g ? ' <span class="pill">Gast</span>' : '') + '</td><td>' + (m.g ? '–' : m.mode === 'alt' ? 'Classic' : 'Endlos') + '</td><td class="n">' + (m.dur ? mmss(m.dur) : '–') + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>')) : '<div class="empty">Noch keine Spiele.</div>';
 }
 
 /** Browsers with an open tab: the heartbeat of the game (/api/online) always counts the caller, so this page sends one fixed id per browser and takes itself off again. */

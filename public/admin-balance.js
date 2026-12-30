@@ -6,6 +6,8 @@ import { fortCards } from './rt-cards.js';
 const RESEARCH = Object.fromEntries(nodesOf(null).map((n) => [n.k, n.nm[0]]));
 export const BUILD = { oil: 'Ölbohrturm', chip: 'Chipfabrik', lab: 'Forschungszentrum', sat: 'Satellitenstation', meth: 'Drogenlabor', fact: 'Waffenfabrik', air: 'Flugplatz' };
 export const POWER = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP' };
+/** The game modes of the filter (`mode` of the request); a new one the server knows is one more line here. */
+export const MODES = [['alt', 'Classic'], ['classic', 'Endless Spawn']];
 export const TYPE = { faction: 'Fraktion', unit: 'Einheit', research: 'Forschung', building: 'Gebäude', power: 'Sonderschlag', loadout: 'Loadout' };
 export const TABS = [['faction', 'Fraktionen', 'factions'], ['unit', 'Einheiten', 'units'], ['research', 'Forschung', 'research'], ['building', 'Gebäude', 'buildings'], ['power', 'Sonderschläge', 'powers'], ['loadout', 'Loadout', 'loadouts']];
 const VERDICT = { strong: '▲ zu stark', weak: '▼ zu schwach', even: '● im Rahmen', unused: '○ spielt keiner', unclear: 'noch nicht aussagekräftig' };
@@ -34,6 +36,7 @@ export function queryOf(s, now = Date.now()) {
   const q = new URLSearchParams({ mode: s.mode, skill: s.skill, minN: String(s.minN), kind: s.kind.join(',') });
   if (s.verFrom) q.set('verFrom', String(s.verFrom));
   if (s.days) q.set('days', String(s.days));
+  if (s.all) q.set('all', '1');
   if (s.demo) q.set('demo', '1');
   return q.toString();
 }
@@ -121,8 +124,9 @@ export function details(d, names, ui) {
 /** The line about what the numbers rest on. */
 export function dataLine(d) {
   const c = d.checked ?? {}, e = d.excluded ?? {};
+  const left = d.filters?.all ? 'zu kurze und unbestätigte mitgezählt' : `${num(e.short)} zu kurz (unter 2 min), ${num(e.unconfirmed)} unbestätigt`;
   return [`${num(d.matches)} gewertet`, `${num(c.both)} von beiden Browsern bestätigt`, `${num(c.single)} nur ein Bericht`, `${num(c.mismatch)} Berichte abweichend`,
-    `${num(d.endings?.forfeit)} durch Weggehen entschieden`, `nicht gewertet: ${num(e.aborted)} abgebrochen, ${num(e.unrated)} ohne Ergebnis, ${num(e.disputed)} widersprüchlich`, `${num(d.unfinished)} ohne Ende`, `mittlere Dauer ${mmss(d.duration?.medianSec)}`].join(' · ');
+    `${num(d.endings?.forfeit)} durch Weggehen entschieden`, `nicht gewertet: ${num(e.aborted)} abgebrochen, ${num(e.unrated)} ohne Ergebnis, ${num(e.disputed)} widersprüchlich, ${left}`, `${num(d.unfinished)} ohne Ende`, `mittlere Dauer ${mmss(d.duration?.medianSec)}`].join(' · ');
 }
 
 /** Versions of this mode that the version filter lets through. */
@@ -134,12 +138,12 @@ export function viewHtml(d, names, ui) {
   if (d.demo) h += '<div class="bl-banner">BEISPIELDATEN: alles auf diesem Reiter ist erfunden und hat mit echten Partien nichts zu tun. Zurück über „Daten: Echte Partien“.</div>';
   const vers = mixedVersions(d, ui.verFrom);
   if (vers.length > 1 && d.matches) h += `<div class="bl-hint">Versionen gemischt (V${Number(vers[0])} bis V${Number(vers[vers.length - 1])}): Regeländerungen dazwischen verwischen die Quoten. Bei genug Partien „ab Version“ eingrenzen.</div>`;
-  if (d.truncated) h += '<div class="bl-hint">Es gibt mehr passende Partien: ausgewertet sind nur die 5.000 neuesten.</div>';
+  if (d.truncated) h += `<div class="bl-hint">Gelesen werden nur die neuesten ${num(d.window)} Partien je Modus: Ältere fehlen, auch wenn Version oder Zeitraum nach ihnen fragt.</div>`;
   if (!d.matches) {
     const nothing = !(d.versions ?? []).length;
     return h + `<section class="bl-zero"><h2>${nothing ? 'Noch keine Partie gezählt' : 'Keine Partie passt zu diesen Filtern'}</h2><p>${nothing
       ? 'Die Auswertung zählt neu: Jede Partie, die ab jetzt endet, erscheint hier. Ältere Spiele werden nicht nachgetragen; die bisherigen Zahlen stehen unten.'
-      : 'Zeitraum, Spielstärke, Spielart oder Version weiter fassen.'}</p><p class="bl-dim">Ein Urteil gibt es je Quote ab ${num(d.minN)} Partien. Zum Ansehen des Aufbaus: oben „Daten: Beispieldaten“.</p></section>` + `<section><h2>Datenlage <small>${dataLine(d)}</small></h2></section>`;
+      : 'Zeitraum, Spielstärke, Spielart oder Version weiter fassen.' + ((d.excluded?.short ?? 0) + (d.excluded?.unconfirmed ?? 0) ? ' Es gibt zu kurze oder unbestätigte Partien: „auch ausgeschlossene mitzählen“ zeigt sie.' : '')}</p><p class="bl-dim">Ein Urteil gibt es je Quote ab ${num(d.minN)} Partien. Zum Ansehen des Aufbaus: oben „Daten: Beispieldaten“.</p></section>` + `<section><h2>Datenlage <small>${dataLine(d)}</small></h2></section>`;
   }
   return h + trio(d, names, ui.open) + `<section id="blDetails">${details(d, names, ui)}</section><section><h2>Datenlage <small>${dataLine(d)}</small></h2></section>`;
 }
@@ -149,18 +153,20 @@ export function viewHtml(d, names, ui) {
 const KIND_LABEL = { ranked: 'Rangliste', normal: 'Gegnersuche', link: 'Einladung', bot: 'Bot' };
 
 export function summaryOf(s) {
-  return [s.demo ? 'BEISPIELDATEN' : null, s.mode === 'alt' ? 'Classic' : 'Endless Spawn', s.verFrom ? 'ab V' + s.verFrom : 'alle Versionen', s.days ? s.days + ' Tage' : 'gesamter Zeitraum',
-    { all: 'alle Stärken', low: 'niedrig', mid: 'mittel', high: 'hoch' }[s.skill], s.kind.includes('bot') ? 'mit Bot' : 'ohne Bot'].filter(Boolean).join(' · ');
+  return [s.demo ? 'BEISPIELDATEN' : null, MODES.find((m) => m[0] === s.mode)?.[1] ?? s.mode, s.verFrom ? 'ab V' + s.verFrom : 'alle Versionen', s.days ? s.days + ' Tage' : 'gesamter Zeitraum',
+    { all: 'alle Stärken', low: 'niedrig', mid: 'mittel', high: 'hoch' }[s.skill], s.kind.includes('bot') ? 'mit Bot' : 'ohne Bot', s.all ? 'mit ausgeschlossenen' : null].filter(Boolean).join(' · ');
 }
 
 function init() {
   const $ = (id) => document.getElementById(id);
   // CARD and FAC are the name tables of admin-page.html (globals of its classic script)
   const names = { card: typeof CARD === 'object' ? CARD : {}, fac: typeof FAC === 'object' ? FAC : {} }; // eslint-disable-line no-undef
-  const state = { mode: 'alt', verFrom: 0, days: 30, skill: 'all', kind: ['ranked', 'normal', 'link'], minN: 50, demo: false };
+  const state = { mode: 'alt', verFrom: 0, days: 30, skill: 'all', kind: ['ranked', 'normal', 'link'], minN: 50, all: false, demo: false };
   const ui = { tab: 'unit', fac: '', sort: 'auto', open: {}, get verFrom() { return state.verFrom; } };
   let data = null, seq = 0, asked = '';
   const shown = () => location.hash === '#balance';
+
+  document.querySelector('#blFilters [data-f="mode"]').innerHTML = MODES.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
 
   function paintFilters() {
     for (const seg of document.querySelectorAll('#blFilters [data-f]')) {
@@ -212,6 +218,7 @@ function init() {
   });
   $('blFilters').addEventListener('change', (e) => {
     if (e.target.id === 'blVer') state.verFrom = Number(e.target.value);
+    else if (e.target.id === 'blAll') state.all = e.target.checked;
     else if (e.target.id === 'blMin') state.minN = Number(e.target.value);
     else if (e.target.id === 'blDemo') { state.demo = e.target.value === '1'; state.verFrom = 0; data = null; $('blBody').innerHTML = '<p class="bl-none">lädt …</p>'; }
     load();
