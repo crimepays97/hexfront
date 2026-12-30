@@ -1,6 +1,7 @@
 // The map "Außenposten" (public/maps/aussenposten.js): fair, four bridges, the banks only joined over them, no house in the water. The Classic stays as it is.
+import { botDue, botPlan } from '../public/rt-bot.js';
 import { describe, expect, it } from 'vitest';
-import { createRt, rtStep } from '../public/rt.js';
+import { createRt, rtStep, rtApply } from '../public/rt.js';
 import { outpostCity, outpostLayers, BRIDGES, MAP, W, H } from '../public/maps/aussenposten.js';
 import { CELL, cellOf, keyOf, wet } from '../public/map-town.js';
 
@@ -43,10 +44,13 @@ describe('map Außenposten', () => {
     for (const h of houses) { expect(water.some((w: any) => over(h, w))).toBe(false); expect(houses.some((o: any) => o !== h && over(h, o))).toBe(false); }
   });
 
-  it('starts a match of the Classic on it', () => {
+  it('starts a match of the Classic on it, the bot orders and troops get over the bridges', () => {
     const b: any = createRt(1, { probe: true, alt: true, map: MAP });
     expect([b.mapId, b.w, b.ch]).toEqual(['aussenposten', W, H]);
     expect(b.plaza).toBeTruthy();
-    for (let i = 0; i < 600; i++) rtStep(b);
+    let over = false;
+    b.money.fill(9e8); b.oil = [1e9, 1e9];
+    for (let i = 0; i < 9000 && !b.over; i++) { if (i % 60 === 0) over ||= b.units.some((u: any) => u.t !== 'mgx' && (u.team === 0 ? u.x > W / 2 + 2500 : u.x < W / 2 - 2500)); rtStep(b); if (botDue(b) && i % 60 === 0) for (const team of [0, 1] as const) for (const o of botPlan(b, team, () => 0.5)) rtApply(b, team, o); }
+    expect(over).toBe(true); // over the island and the far arm
   });
 });
