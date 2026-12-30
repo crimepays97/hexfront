@@ -44,12 +44,14 @@ export function mkbgOutpost(k) {
   return { canvas: B };
 }
 
+let land = null; // the bare ground of the last painting, laid again over what lies beyond a shaped field
 let bigTown = false, hasRiver = false; // the large map (city.$zones): trees and gear in the size of a man of 2 m. Set when its town is painted, so the old map never changes.
 
 /** The ground of the field. Own half and enemy half keep their team colours. */
 export function paintGroundOutpost(ctx, bg, ME, k) {
   const { TS, OX, OY, W, H, RT, Q: q, HL, BACK, zoneTint, current, mkzone } = k;
   bigTown = hasRiver = false; // paintTownOutpost follows when there is a town
+  land = bg;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bg, 0, 0);
   ctx.scale(TS, TS); ctx.translate(-OX, -OY);
   const own = zoneTint(current.own), foe = zoneTint(current.enemy);
@@ -116,11 +118,16 @@ function paving(ctx, city, avenues, k) {
 
 const trace = (ctx, pts) => pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
 
-/** The ground beyond the edge of a field that is not a rectangle: dark, so that the shape of the field reads at a glance. */
+/** The ground beyond the edge of a field that is not a rectangle: the same land as around the field, so that the shape of the field reads at a glance. */
 function beyond(ctx, outline, k) {
   const { TS, OX, OY, W, H } = k;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
-  ctx.fillStyle = 'rgba(48,36,56,.5)'; ctx.beginPath(); ctx.rect(0, 0, W, H); trace(ctx, outline); ctx.closePath(); ctx.fill('evenodd');
+  ctx.beginPath(); ctx.rect(-30, -30, W + 60, H + 60); trace(ctx, outline); ctx.closePath(); ctx.clip('evenodd');
+  if (land) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(land, 0, 0); ctx.restore(); }
+  for (const col of [`rgba(${SAND_RGB},.8)`, 'rgba(86,62,82,.16)']) { ctx.fillStyle = col; ctx.fillRect(-30, -30, W + 60, H + 60); }
+  ctx.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY); ctx.lineJoin = 'round';
+  for (const [col, width] of [['rgba(44,32,52,.35)', 40], ['rgba(232,250,252,.9)', 9]]) { ctx.strokeStyle = col; ctx.lineWidth = width; ctx.beginPath(); trace(ctx, outline); ctx.closePath(); ctx.stroke(); }
   ctx.restore();
 }
 

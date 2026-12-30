@@ -10,7 +10,7 @@ export const UPM = 34;
 export const W = 24000, H = 16000; // the field with its bulges (about 706 m by 470 m); the ends are narrower
 const CX = W / 2, CY = H / 2;
 /** The ends of the field are this much narrower than the middle on each side: nothing spawns there. */
-export const SPAWN_PAD = CY - 4600;
+export const SPAWN_PAD = CY - 4000; // the flat part of an end: the box without its rounded corners
 
 /** A smooth curve through [t, value] points (t rising); flat at its ends and at every high and low point, so that it never overshoots. */
 function curve(pts) {
@@ -28,14 +28,19 @@ function curve(pts) {
   };
 }
 
-// ---- the outline: how far the field reaches from the middle line, upwards at x; downwards it is the same turned round ----
-const top = curve([[0, 4600], [3600, 4600], [5800, 5600], [8400, 7800], [10600, 6900], [13200, 8000], [15800, 6600], [18400, 5200], [20400, 4600], [W, 4600]]);
-export const topAt = (x) => top(x);
-export const botAt = (x) => top(W - x);
+// ---- the outline: a plain box with rounded corners, and over its middle a circle that widens it up and down (Ben 30.12.2026) ----
+export const BOX = { half: 5200, corner: 1200 }, ROUND = { r: CY }; // half height of the box, radius of its corners; the circle sits in the middle of the field
+/** How far the field reaches from the middle line at x, upwards and downwards alike. */
+export const topAt = (x) => {
+  const { half, corner } = BOX, edge = Math.min(x, W - x), dx = x - CX;
+  const box = edge >= corner ? half : half - corner + Math.sqrt(Math.max(0, corner * corner - (corner - edge) * (corner - edge)));
+  return Math.max(box, Math.sqrt(Math.max(0, ROUND.r * ROUND.r - dx * dx)));
+};
+export const botAt = topAt;
 const inside = (x, y, margin = 0) => y >= CY - topAt(x) + margin && y <= CY + botAt(x) - margin;
 /** The outline of the field as a polygon [x, y] (clockwise), for the picture. */
 export const outline = () => {
-  const xs = []; for (let x = 0; x <= W; x += 250) xs.push(x);
+  const xs = []; for (let x = 0; x <= W; x += 100) xs.push(x);
   return [...xs.map((x) => [x, Math.round(CY - topAt(x))]), ...[...xs].reverse().map((x) => [x, Math.round(CY + botAt(x))])];
 };
 
