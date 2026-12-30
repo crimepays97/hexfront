@@ -14,11 +14,11 @@
 6. Test `tug-bot.test.ts` billiger machen, Vollsuite, Bilder.
 
 ## Dateien
-- **Spiel:** `public/tug*.js` außer `tug-scene.js` und `tug-look*.js`, `public/tug.css`, `test/tug*`, `tools/tug-measure.mjs`, dieses Paket, `docs/features/tauziehen.md`.
-- **Grafik:** `public/tug-scene.js`, `public/tug-look*.js`, `public/render3d.js`.
+- **Regeln und Bedienung (dieses Paket):** `public/tug*.js` außer `tug-scene.js` und `tug-look*.js`, `public/tug.css`, `test/tug*`, `tools/tug-measure.mjs`, dieses Paket, `docs/features/tauziehen.md`.
+- **Aussehen (eigener Zweig):** `public/tug-scene.js`, `public/tug-look*.js`, `public/render3d.js`.
 - `sim.js` und `rt.js` bleiben unverändert (Zünden geht als Log-Eintrag an `tugApply`), damit Classic und Endless gleich rechnen.
 
-## Schnittstelle zum Feld-Element (für die Grafik)
+## Schnittstelle zum Feld-Element (für das Zeichnen)
 **Brandgraben:** je Seite ein Tank mit einem Graben quer über die Bahn, in der eigenen Hälfte. Die Seite zündet ihn (Knopf über dem Tank, Taste G). Er brennt 4 s und trifft nur gegnerische Bodeneinheiten im Streifen. Danach lädt er 75 s nach, das erste Mal ab 1:00.
 
 - Lage: `TUG.trench.x[team]` (Mitte des Streifens, Seite 0 links, Seite 1 gespiegelt), Streifenbreite `±TUG.trench.half` in x, Graben von `y = TUG.trench.y0` bis `TUG.trench.y1`, Tank bei `y = TUG.trench.tankY` (hinten, von der Kamera abgewandt, hinter der Bahn).
@@ -58,7 +58,7 @@ Zwischenstände: nur Preise und Feld, ohne Graben-Wirkung und ohne neue Regel de
 **Offene Lücken:** Ziel „doppelt so lang“ nur teilweise (1,6-fach im Computerduell, 1,2-fach gegen die Arbeiter-Strategie); die Strategie bleibt mit 65 % die stärkere; die meisten Partien enden weiter in der Verlängerung. Computerstärken leicht/schwer nicht gemessen. Keine Messung mit Menschen.
 
 ## Stand
-- [x] Feld länger · [x] Werte · [x] Brandgraben (Regeln, Knopf; Bild des Grabens kommt von der Grafik) · [x] Bedienung 3, 6, 7, 8 · [x] Test · [x] Vollsuite (vor dem Zusammenführen: 1517 von 1517)
+- [x] Feld länger · [x] Werte · [x] Brandgraben (Regeln, Knopf; das Bild des Grabens entsteht im Aussehen-Zweig) · [x] Bedienung 3, 6, 7, 8 · [x] Test · [x] Vollsuite (vor dem Zusammenführen: 1517 von 1517)
 - Laufzeit: gegen 1,5 Stunden, der größte Teil davon Messläufe.
 
 ## Definition of Done
@@ -66,3 +66,14 @@ Messung vorher/nachher hier eingetragen, Vollsuite grün, Bilder bei 1600×900 u
 
 ## Zusammenführen mit V754 (Tutorial)
 Konflikte in `tug-view.js` und `tug.css`, beide Seiten behalten. Danach Vollsuite 232 Dateien, 1527 Tests grün; das Tutorial einmal im Browser (1280×720) durchgeklickt, alle zehn Schritte, ohne Fehler. Die Zahlen der Tutorialtexte kommen aus den Konstanten und stimmen mit den neuen Werten. Es fehlt darin: Brandgraben (Knopf, Taste G), Tauzieh-Balken, „?“, Computerstärke. Der Tutorialkasten oben links verdeckt bei 1280×720 das „Du“ am eigenen Haus.
+
+## Nachrunde: eine Karte genügt nicht mehr (30.12.2026)
+
+Messung `ONLY=mit node tools/tug-measure.mjs 4 51 one hard`: 6 Arbeiter, dann nur eine Karte, gegen den Computer „schwer“.
+
+- Vor der Änderung (2 Spiele je Fall): Grenadier, RPG und Narco-Pickup 2/2, Guerilla 1/2; ohne Arbeiter keine Karte ein Sieg.
+- Geändert nur in `tug-stats.js`: Grenadier Nachladen 5 s, Schaden 38, Radius 100 · RPG 8 s, 160, Leben 90 · Narco-Pickup Leben 280, Fahrerwaffe 2,5 · Guerilla Schaden 15 · Flammenwerfer Schaden 4, Leben 160.
+- Durchlauf über alle 40 Karten: nur Flammenwerfer und Guerilla über der Hälfte (3/4); nachgezogen, danach 0/8 und 2/8. Grenadier 0/8, Narco 1/8 (später 0/4), RPG 3/6 und 2/4 (Grenze, nicht darüber).
+- Grenzen: kleine Stichproben; die letzte Änderung (Guerilla, Flammenwerfer) wurde nicht noch einmal über alle Karten gemessen; „ohne Arbeiter“ und „mittel“ nach der Änderung nicht gemessen.
+- Computerduell danach (18 Spiele): Median 12:39, Führungswechsel 6,1, wer zuerst führt gewinnt 50 %, Sitz 8:10, Verlängerung 94 %.
+- Banner lässt Klicks durch und steht tiefer, Kartennamen brechen um, 75 s zählen laut Text ab dem Zünden.

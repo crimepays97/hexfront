@@ -25,6 +25,31 @@ function rush(M, team) {
   for (let i = 0; i < 40; i++) if (M.act(team, { type: 'queue', key: list[(Math.floor(M.b.tick / 30) + i) % list.length], d: 1 })) return;
 }
 
+/** One-card strategy: (six workers,) the card's tier, then every coin into that one card. */
+function single(M, team, key, workers) {
+  const b = rtPreview(M.b, team);
+  if (workers && b.workers[team] < TUG.maxWorkers) return void M.act(team, { type: 'worker' });
+  if (b.tug.tier[team] < TUG_TIER[key]) return void M.act(team, { type: 'tierup' });
+  for (let i = 0; i < 40; i++) if (M.act(team, { type: 'queue', key, d: 1 })) return;
+}
+/** The default cards with `key` in place of the last one of its tier. */
+const withCard = (key) => {
+  if (TUG_LOADOUT.includes(key)) return TUG_LOADOUT;
+  const i = TUG_LOADOUT.findLastIndex((k) => TUG_TIER[k] === TUG_TIER[key]);
+  return TUG_LOADOUT.map((k, n) => (n === i ? key : k));
+};
+/** "one": every card as the only one, with and without workers, against the computer of `level` (`games` per case, seats alternating). */
+function playOne({ seed, key, workers, level }) {
+  const seat = seed % 2, lo = [TUG_LOADOUT, TUG_LOADOUT];
+  lo[seat] = withCard(key);
+  const M = newTugMatch({ seed, loadouts: lo, bot: [1 - seat], level }), { f, b } = M;
+  while (!b.over && b.tick < 80_000) {
+    if (b.tick % 30 === 0) single(M, seat, key, workers);
+    f.step(f, []);
+  }
+  return { key, workers, win: b.winner === seat ? 1 : 0, secs: b.tick / 60 };
+}
+
 function front(b) {
   let a = -Infinity, c = Infinity;
   for (const u of b.units) {
@@ -62,8 +87,22 @@ function play(seed, mode) {
   return { seed, seat, first, changes, ignites, secs: b.tick / 60, winner: b.over ? b.winner : 'open', hp, lo: [a, c], mirror, tier: b.tug.tier, heavy, cards4, men, peak, wl: b.tug.wl };
 }
 
-if (!isMainThread) {
+if (!isMainThread && workerData.mode === 'one') {
+  for (const job of workerData.seeds) parentPort.postMessage(playOne(job));
+} else if (!isMainThread) {
   for (const seed of workerData.seeds) parentPort.postMessage(play(seed, workerData.mode));
+} else if (process.argv[4] === 'one') {
+  // node tools/tug-measure.mjs games first one [level] [key,key,...]
+  const games = +process.argv[2], first = +process.argv[3], level = process.argv[5] ?? 'hard';
+  const keys = process.argv[6]?.split(',') ?? Object.keys(TUG_TIER);
+  const jobs = keys.flatMap((key) => (process.env.ONLY === 'mit' ? [true] : [true, false]).flatMap((workers) => Array.from({ length: games }, (_, i) => ({ seed: first + i, key, workers, level }))));
+  const n = Math.max(1, Math.min(8, availableParallelism() - 2)), res = {};
+  await Promise.all(Array.from({ length: n }, (_, w) => new Promise((ok, no) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: { mode: 'one', seeds: jobs.filter((_, i) => i % n === w) } });
+    worker.on('message', (m) => { const r = (res[`${m.key} ${m.workers ? 'mit' : 'ohne'}`] ??= [0, 0]); r[0] += m.win; if (++r[1] === games) console.log(`${m.key} ${m.workers ? 'mit' : 'ohne'} Arbeiter: ${r[0]}/${games}`); });
+    worker.on('error', no); worker.on('exit', ok);
+  })));
+  console.log(`über die Hälfte (${level}): ${Object.entries(res).filter(([, [w, m]]) => w * 2 > m).map(([k, [w, m]]) => `${k} ${w}/${m}`).join(', ') || 'keine'}`);
 } else {
   const games = +(process.argv[2] ?? 200), first = +(process.argv[3] ?? 1), mode = process.argv[4] ?? '';
   const n = Math.max(1, Math.min(6, availableParallelism() - 4));
