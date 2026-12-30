@@ -119,3 +119,4 @@ main h2 { text-transform:none; letter-spacing:0; color:var(--txt); font-size:15p
   .row2, .grid3, .chg-grid { grid-template-columns:minmax(0,1fr) !important; }
   .fold .wrap, #old .wrap, #matrix { overflow-x:auto; }
 }
+.seg button:disabled { opacity:.4; cursor:default; }

@@ -173,6 +173,8 @@ function init() {
       const key = seg.dataset.f;
       for (const b of seg.querySelectorAll('button')) { const on = key === 'kind' ? state.kind.includes(b.dataset.v) : String(state[key]) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     }
+    // two against two has no ranking points: a skill band would leave the page empty
+    for (const b of document.querySelectorAll('#blFilters [data-f="skill"] button')) { b.disabled = state.mode === 'duo'; b.title = b.disabled ? 'Im 2 gegen 2 gibt es keine Ranglisten-Punkte' : ''; }
     const vers = (data?.versions ?? []).map((v) => v.ver);
     if (state.verFrom && !vers.includes(state.verFrom)) vers.push(state.verFrom);
     $('blVer').innerHTML = '<option value="0">alle Versionen</option>' + vers.sort((a, b) => b - a).map((v) => `<option value="${Number(v)}">ab V${Number(v)}</option>`).join('');
@@ -215,7 +217,7 @@ function init() {
       if (!next.length) return; // no kind at all would fall back to the default on the server
       state.kind = next;
     } else state[key] = key === 'days' ? Number(v) : v;
-    if (key === 'mode') state.verFrom = 0;
+    if (key === 'mode') { state.verFrom = 0; if (v === 'duo') state.skill = 'all'; }
     load();
   });
   $('blFilters').addEventListener('change', (e) => {
