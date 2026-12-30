@@ -1,5 +1,6 @@
 // The pure part of the picture of "Tauziehen" (public/tug-look.js): backdrop, river, scorch marks, fire trench.
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
 import { PAD, RIVER, backdrop, createScorches, laneMarks, riverCells, riverY, trenchPhase } from "../public/tug-look.js";
 import { ASSETS } from "../public/map-assets.js";
 
@@ -54,6 +55,14 @@ describe("fire trench", () => {
     expect(trenchPhase({ ready: 8500, until: 4240 }, 4100, TRENCH).phase).toBe("burn");
     expect(trenchPhase({ ready: 8500, until: 4240 }, 4750, TRENCH).fill).toBeCloseTo(1 / 6);
     expect(trenchPhase(undefined, 0, TRENCH).phase).toBe("ready");
+  });
+});
+
+// The drawing modules need a graphics context and are not imported here: at least they have to parse,
+// a comment in the middle of a line once stopped the whole mode from loading.
+describe("tug-look: drawing modules", () => {
+  for (const f of ["tug-scene.js", "tug-look-fx.js"]) it(`${f} parses`, () => {
+    execFileSync(process.execPath, ["--check", `public/${f}`], { stdio: "pipe" });
   });
 });
 

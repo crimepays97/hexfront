@@ -83,6 +83,11 @@ Keine Bildzeit gemessen.
 - Gemeinsamer Stand mit den Regeln (`e4c3f2cc`): `npx vitest run test/tug` 63/63.
 - Keine gemeinsamen Dateien mit dem Regel-Zweig. `VERSION` und Patchnote sind nicht angefasst.
 
+## Mischstand (mit Regeln Runde 3 und `staging` V754)
+- Behoben nach der Sichtprüfung: kein Rauch ohne Feuer beim Start, Füllanzeige oben auf dem Tank (der Knopf verdeckte sie), äußere Flammenreihen bis an den Rand der Trefferfläche. Angesehen bei 1600×900 und 1280×720, keine Seitenfehler.
+- Offen (Bedienung, nicht in diesem Paket): das Tutorial erwähnt den Brandgraben nicht; bei 1280×720 verdeckt der Tutorial-Kasten in Schritt 2–9 das eigene Haus-Schild.
+- Sichtprüfung des Mischstands: 1.010 s, 316.394 Token.
+
 ## Kosten der Läufe
 - Bau (zwei Runden): 2.411 s, rund 548.000 Token (je Meldung 223.461 und 324.256).
 - Prüfung und Nachprüfung: 1.069 s, rund 547.000 Token (331.539 und 215.216).

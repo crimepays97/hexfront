@@ -190,7 +190,7 @@ const post = (rad, h, x, z, color) => painted(new THREE.CylinderGeometry(rad * W
 export function createTrenches(rules) {
   const group = new THREE.Group();
   if (!rules) return { group, frame() {}, dispose() {} };
-  const { half, y0, y1, tankY } = rules, len = y1 - y0, lines = [-0.72 * half, 0, 0.72 * half];
+  const { half, y0, y1, tankY } = rules, len = y1 - y0, lines = [-0.84 * half, 0, 0.84 * half]; // the outer flames reach the edge of the strip that burns
   const solid = new THREE.MeshLambertMaterial({ vertexColors: true }), oil = new THREE.MeshPhongMaterial({ color: 0x4a2c14, specular: 0xd9a564, shininess: 70, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const bedTex = paint(64, 256, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(110,78,48,0)'); gr.addColorStop(0.25, 'rgba(110,78,48,0.5)'); gr.addColorStop(0.5, 'rgba(78,52,30,0.72)'); gr.addColorStop(0.75, 'rgba(110,78,48,0.5)'); gr.addColorStop(1, 'rgba(110,78,48,0)');
@@ -212,10 +212,10 @@ export function createTrenches(rules) {
   const tankAt = tankY - 300; // far enough back that the control of the match (at tankY) does not cover it
   // the tank: a lying drum on two cradles, the pipe along the head of the channels
   const drum = [roll(40, 200, 0, 46, 0, 0x6f7268), roll(43, 12, -100, 46, 0, 0x4a4c44), roll(43, 12, 100, 46, 0, 0x4a4c44), box(22, 20, 78, -60, 10, 0, 0x4a3f30), box(22, 20, 78, 60, 10, 0, 0x4a3f30), post(12, 96, 34, 0, 0x4a4c44)];
-  const pipe = [roll(6, 2 * 0.72 * half + 40, 0, 1, y0 - tankAt - 18, 0x3d3a32, 8), box(14, 6, y0 - tankAt - 40, 0, 1, (y0 - tankAt) / 2, 0x3d3a32)];
+  const pipe = [roll(6, 2 * lines[2] + 40,0, 1, y0 - tankAt - 18, 0x3d3a32, 8), box(14, 6, y0 - tankAt - 40, 0, 1, (y0 - tankAt) / 2, 0x3d3a32)];
   const tankGeo = merge([...drum, ...pipe]);
-  // the gauge lies in front of the tank and fills from the left; the lamp sits on the drum
-  const gaugeBack = box(236, 14, 40, 0, 7, 0, 0x221d17), gaugeGeo = new THREE.BoxGeometry(220 * WS, 8 * WS, 26 * WS).translate(110 * WS, 0, 0), lampGeo = new THREE.SphereGeometry(17 * WS, 10, 8);
+  // the gauge lies on top of the drum and fills from the left (in front of the tank the control of the match covers it); the lamp sits at the right end
+  const gaugeBack = box(176, 10, 34, 0, 0, 0, 0x221d17), gaugeGeo = new THREE.BoxGeometry(164 * WS, 8 * WS, 24 * WS).translate(82 * WS, 0, 0), lampGeo = new THREE.SphereGeometry(17 * WS, 10, 8);
   const bedMat = new THREE.MeshLambertMaterial({ map: bedTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const glowGeo = tile(), own = [], burnOil = new THREE.MeshBasicMaterial({ color: 0xff8a1e, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const fires = []; for (const [i, dx] of lines.entries()) for (let y = y0 + 20 + i * 30; y < y1; y += 95) fires.push([dx, y]);
@@ -230,9 +230,9 @@ export function createTrenches(rules) {
     const mark = new THREE.MeshLambertMaterial({ color });
     const marks = merge([roll(42, 34, -40, 46, 0, 0xffffff), ...[-1, 1].flatMap((s) => [post(5, 56, s * half, y1 + 20 - tankAt, 0xffffff), box(30, 20, 8, s * half + 12, 52, y1 + 20 - tankAt, 0xffffff)])]);
     mesh(marks, mark, f2w(x, tankAt, 0)).castShadow = true;
-    mesh(gaugeBack, solid, f2w(x, tankAt + 68, 0));
-    const fillMat = new THREE.MeshBasicMaterial({ color: 0xffa62b }), fill = mesh(gaugeGeo, fillMat, f2w(x - 110, tankAt + 68, 17));
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0x3a130c }), lamp = mesh(lampGeo, lampMat, f2w(x + 34, tankAt, 106));
+    mesh(gaugeBack, solid, f2w(x, tankAt + 8, 90));
+    const fillMat = new THREE.MeshBasicMaterial({ color: 0xffa62b }), fill = mesh(gaugeGeo, fillMat, f2w(x - 82, tankAt + 8, 97));
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0x3a130c }), lamp = mesh(lampGeo, lampMat, f2w(x + 116, tankAt, 92));
     const glowMat = new THREE.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
     const shine = mesh(glowGeo, glowMat, f2w(x, (y0 + y1) / 2, 5), 4); shine.scale.set(2 * half * WS, 1, len * WS); shine.visible = false; shine.receiveShadow = false;
     const puffs = copies(new THREE.PlaneGeometry(1, 1), smoke, SMOKE, THREE.MeshBasicMaterial, { polygonOffset: false });
@@ -276,7 +276,8 @@ export function createTrenches(rules) {
           s.tongues.done(spots[team].length);
         }
         // smoke: dark puffs rise out of the strip while it burns and for a moment after
-        const since = state ? (tick - (state.until - rules.burn)) / 60 : -1, long = (rules.burn ?? 240) / 60, smoking = !PERF.on && since >= 0 && since < long + 2;
+        // until 0: the trench was never lit, so there is no smoke
+        const since = state?.until > 0 ? (tick - (state.until - rules.burn)) / 60 : -1, long = (rules.burn ?? 240) / 60, smoking = !PERF.on && since >= 0 && since < long + 2;
         s.puffs.mesh.visible = smoking;
         if (!smoking) return;
         seeds.forEach(([a, c, d, e], i) => {
