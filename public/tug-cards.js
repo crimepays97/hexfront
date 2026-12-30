@@ -1,21 +1,24 @@
 // tug-cards.js - numbers and card lists of the mode "Tauziehen" (docs/packages/tauziehen.md, tauziehen/preise.md). Pure data, no imports.
 export const TUG = {
-  w: 2700, ch: 1400, // the lane: wide enough for several waves side by side
+  w: 4000, ch: 1400, // the lane: wide enough for several waves side by side
   hqX: 120, hqHp: 36_000, // the head quarters: distance from the own end, hit points
   // every 0.5 s a row of cards leaves the house, one per lane across the width; a big order goes in at most `rows` rows, further cards of a row stand `deep` behind (AI's choice)
   door: { x: 90, y: [0, -130, 130, -260, 260, -390, 390, -520, 520], ticks: 30, rows: 12, deep: 40 },
   pair: [[0, 0], [-30, 26]], // where the two men of a card stand (x forward, y sideways)
   men: { rek: 2, snp: 2, snk: 2, rsn: 2, fco: 2 },
-  start: 54, income: 2, workerIncome: 0.5, payTicks: 12, // a worker of level n brings workerIncome * 2^(n-1) per second
+  start: 72, income: 2, workerIncome: 0.5, payTicks: 12, // a worker of level n brings workerIncome * 2^(n-1) per second
   workerPrice: 36, maxWorkers: 6,
-  workerUp: [0, 0, 35, 80, 160], // price to bring one worker to level 2, 3, 4; the highest level is the unlocked tier
+  workerUp: [0, 0, 70, 180, 420], // price to bring one worker to level 2, 3, 4; the highest level is the unlocked tier
   alive: { med: 2, bik: 4 }, // at most so many of a side alive: these cannot hurt a house and would pile up (AI's choice)
   stop: 150, // who never crosses the last line (the medical truck, the biker) waits so far before the enemy house
-  price: [0, 18, 50, 100, 300], // by tier; nothing else limits the order or the field
+  price: [0, 24, 80, 220, 700], // by tier; nothing else limits the order or the field
   refund: 0.3,
-  tierPrice: [0, 0, 50, 80, 250], fortPrice: 60, takt: 1200, // tierPrice: by the tier that is unlocked
-  overtime: 7 * 60 * 60, drain: 0.01, // from 7:00 both houses lose 1 % of their hit points per second
+  tierPrice: [0, 0, 120, 350, 900], fortPrice: 60, takt: 1200, // tierPrice: by the tier that is unlocked
+  overtime: 12 * 60 * 60, drain: 0.01, // from 12:00 both houses lose 1 % of their hit points per second
   roofZ: 71, // the roof of the head quarters (tug-scene.js): u.rz of the emplacements, only drawn
+  levelPay: { easy: 0.7, medium: 1, hard: 1.3 }, // what the computer earns against the player
+  // the fire trench: one per side in its own half, a tank behind the lane feeds it; ignited by its owner, it burns the enemy's ground units in the strip
+  trench: { x: [1300, 2700], half: 240, y0: 150, y1: 1250, tankY: 40, first: 60 * 60, cool: 75 * 60, burn: 4 * 60, every: 30, damage: 45 }, // x: side 0, side 1 (mirrored)
   forts: { mg: { x: 10, y: -34 }, pak: { x: 22, y: 0 }, mor: { x: -12, y: 34 } }, // their places on the house, x towards the enemy (AI's choice)
 };
 const tiers = [

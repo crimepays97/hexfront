@@ -8,7 +8,7 @@ import { tugNextUp } from './tug.js';
 const ANTI_AIR = ['ak', 'rpg', 'eli', 'rkt', 'tgr', 'hmr', 'jav', 'apc', 'dro', 'hal', 'vos'];
 const ANTI_ARMOR = ['rpg', 'rkt', 'jav', 'kol', 'zar', 'shm', 'plz', 'dro', 'hal', 'mas'];
 /** What it works towards, one after the other: ['army', money standing in the order], ['workers', count], ['tier', n], ['levels', all workers at n]. After the last one everything goes into the army. */
-const PLAN = [['army', 54], ['workers', 3], ['army', 108], ['workers', 6], ['tier', 2], ['army', 300], ['levels', 2], ['tier', 3], ['army', 660], ['levels', 3], ['tier', 4], ['levels', 4]];
+const PLAN = [['army', 72], ['workers', 3], ['army', 144], ['workers', 6], ['tier', 2], ['army', 400], ['levels', 2], ['tier', 3], ['army', 900], ['levels', 3], ['tier', 4], ['levels', 4]];
 const WEIGHT = [0, 1, 1.2, 1.2, 1]; // how the money of the order is spread over the tiers
 const PRESSED = 900; // an enemy this near to the own house presses it
 
@@ -26,6 +26,15 @@ function threats(b, team) {
   return { air, armor };
 }
 
+/** Cards' worth of the enemy on the ground inside the own fire trench. */
+function inTrench(b, team) {
+  const { x, half } = TUG.trench;
+  let n = 0;
+  for (const u of b.units) if (u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air && Math.abs(u.x - x[team]) <= half) n += 1 / menOf(u.card);
+  return n;
+}
+const IGNITE = 6; // it lights the trench when that many cards of the enemy walk through it
+
 export function tugBot(b, team, rnd) {
   if (b.over) return [];
   const out = [], T = b.tug, tier = T.tier[team], workers = b.workers[team];
@@ -34,6 +43,7 @@ export function tugBot(b, team, rnd) {
   const open = mine.filter((k) => TUG_TIER[k] <= tier);
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const add = (k) => { out.push({ type: 'queue', key: k, d: 1 }); money -= priceOf(k); };
+  if (b.tick >= T.trench[team].ready && inTrench(b, team) >= IGNITE) out.push({ type: 'ignite' });
   const fort = (key) => {
     if (T.forts[team][key] || money < TUG.fortPrice) return false;
     out.push({ type: 'fort', key, x: 0, y: 0 }); money -= TUG.fortPrice; return true;
