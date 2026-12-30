@@ -106,7 +106,7 @@ const lcg = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 166
 
 /** Soft noise 0..1 over the field, so that the quarters have no straight borders. */
 const noise = (() => {
-  const S = 1500, cols = W / S + 2, r = lcg(77), v = Array.from({ length: cols * (Math.ceil(H / S) + 2) }, r);
+  const S = 1500, cols = Math.ceil(W / S) + 2, r = lcg(77), v = Array.from({ length: cols * (Math.ceil(H / S) + 2) }, r);
   return (x, y) => {
     const i = Math.floor(x / S), j = Math.floor(y / S), a = x / S - i, b = y / S - j, at = (p, q) => v[q * cols + p];
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
