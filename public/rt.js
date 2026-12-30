@@ -8,8 +8,7 @@ import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { bonusHouses, makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
-import { CLASSIC_V2 } from "./maps/classic-v2.js";
-import { withFront } from "./maps/classic-front.js";
+import { CLASSIC_V3 } from "./maps/classic-v3.js";
 import { makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { conquerStep, goalId, targetOf } from "./conquer.js";
@@ -252,7 +251,14 @@ function foldStat(b, u) {
 
 let ground = null;
 /** The town of the new "Classic" with the ground in front of it (maps/classic-front.js). The paths are searched in the town only, as before: the posts are walked round (outpost.js postBlocks). */
-function classicTown() { const city = mapCity(ground ??= withFront(CLASSIC_V2)); city.$nav = { ...city.$town }; return city; }
+/** Only the houses round the middle make the town: those before the bases are houses to take, but the roads, the posts and the marching speed there stay as on open ground. */
+const TOWN_HALF = 4500;
+function classicTown() {
+  const city = mapCity(CLASSIC_V3), mid = city.filter((c) => !c.stall && !c.water && Math.abs(c.x - CLASSIC_V3.w / 2) <= TOWN_HALF);
+  city.$town = { x0: Math.min(...mid.map((c) => c.x - c.hw)), x1: Math.max(...mid.map((c) => c.x + c.hw)) };
+  city.$nav = { ...city.$town };
+  return city;
+}
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
 /** How far from the own end the nests stand: the same share of the way on a longer field. */
@@ -266,7 +272,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; b.cxp = [0, 0]; b.clv = [1, 1]; } } // the mode "Classic" (probe.js), one against one only
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
-  const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v2.js), not on a town that is generated
+  const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v3.js), not on a town that is generated
   b.city = !opts.tug && (opts.city ?? RT.city) ? (drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
   b.ch = fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;

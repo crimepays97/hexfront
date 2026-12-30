@@ -25,9 +25,9 @@ describe("blocks on the grid", () => {
   })
   it("leave the limit of the emplacements alone and have their own", () => {
     const b = match(); man(b, 0, 3000, 1000)
-    for (let i = 0; i < WALL.max; i++) block(b, 550 + 100 * (i % 20), 550 + 100 * Math.floor(i / 20))
-    expect(fortCheck(b, 0, { key: "bag", x: 550, y: 1550 })).toBe("walls")
-    expect(fortCheck(b, 0, { key: "mg", x: 550, y: 1550 })).toBe(null)
+    for (let i = 0; i < WALL.max; i++) block(b, 550 + 100 * (i % 20), 750 + 100 * Math.floor(i / 20))
+    expect(fortCheck(b, 0, { key: "bag", x: 550, y: 1750 })).toBe("walls")
+    expect(fortCheck(b, 0, { key: "mg", x: 550, y: 1750 })).toBe(null)
   })
   it("join their neighbours, guns and corners included", () => {
     const at = (l) => { const u = l.map(([x, y, t = "bag"], i) => ({ id: i, t, team: 0, x: gridAt(x), y: gridAt(y), hp: 1 })); return wallLinks(u[0], wallIndex(u)) }
