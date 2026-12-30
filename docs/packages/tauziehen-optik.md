@@ -13,13 +13,13 @@ Gebaut und im lokalen Spiel angesehen (1600 × 900; Leistungsmodus auf 420 × 86
 - Weiches Teamlicht unter jeder Einheit (folgt der Option für das Licht am Boden).
 - Treffer-Funken, Staub bei Toten, Feuerball bei Fahrzeugen; Krater, brennende und rauchende Wracks.
 - Das Haus raucht unter 70 %, brennt unter 45 %, stark unter 20 %.
-- Festung je `b.tug.keep[team]` (Bollwerk, Geschützkrone, Funkenwerk, Gerüst beim Bau, Versiegeln). Geprüft mit von Hand gesetztem Zustand.
+- Festung je `b.tug.keep[team]` (Bollwerk, Geschützkrone, Funkenwerk, Gerüst beim Bau, Versiegeln). Geprüft mit von Hand gesetztem Zustand (auch Gerüst bei Stufe 1, Salve, Blitze). Eigenes Licht wird mit dem Tag abgedunkelt.
 
 ## Offen
-- `b.tug.keep` gibt es in den Regeln noch nicht: ohne dieses Feld wird keine Festung gezeichnet.
-- Annahmen über das Feld: `at` = Tick, ab dem die Stufe steht; `seal` und `stun` = bis-Tick; `next` = Tick des nächsten Schusses. Blitze und Salve werden an `next` abgelesen, die Ziele nach Abstand und Haufen nachgerechnet. Liefern die Regeln Ereignisse mit Zielen, sollten die Effekte darauf umgestellt werden.
-- Das Modell des Mauerbrechers fehlt (die Einheit gibt es noch nicht).
-- Lange Bahn: Die Effekte lesen Länge und Häuser aus der Partie (`b.w`, Haus-Einheiten); mit der langen Bahn noch nicht angesehen.
+- Auf `staging` gibt es `b.tug.keep` noch nicht: ohne das Feld wird keine Festung gezeichnet.
+- Die Anzeige liest `level`, `dir`, `done` (Tick, an dem der Bau endet), `seal`, `stun`, `next` und `aim` wie auf dem Zweig mit den Ausbaustufen (noch in Arbeit). Ändern sich die Namen, muss die Anzeige mit. Die Ziele der Blitze rechnet sie selbst nach (nächste Gegner).
+- Der Mauerbrecher hat kein eigenes Modell.
+- Lange Bahn: Die Effekte lesen die Länge aus der Partie (`b.w`); auf der langen Bahn noch nicht angesehen.
 - Bildzeit nicht gemessen (kein Belastungstest).
 
 ## Abnahme

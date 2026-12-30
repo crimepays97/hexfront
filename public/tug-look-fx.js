@@ -653,6 +653,7 @@ export function createKeeps(me, base, burst) {
   const foesNear = (b, team, at, reach) => b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && Math.hypot(u.x - at.x, u.y - at.y) <= reach)
     .sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y) || p.id - q.id);
 
+  const glowing = Object.values(mats).filter((m) => m.isMeshBasicMaterial).map((m) => [m, m.color.clone()]);
   let clock = 0;
   return {
     group,
@@ -660,11 +661,12 @@ export function createKeeps(me, base, burst) {
     lift: (team) => sides[team].up ?? 0,
     frame(b, dt, fallen, sink) {
       clock += dt;
+      for (const [m, c] of glowing) m.color.copy(c).multiplyScalar(DAY_AIR.value.x);
       for (let i = bolts.length - 1; i >= 0; i--) if ((bolts[i].left -= dt) <= 0) { group.remove(bolts[i].m); bolts.splice(i, 1); }
       sides.forEach((s) => {
         const { team } = s, keep = b?.tug?.keep?.[team], house = keep && b.units.find((u) => u.id === b.tug.hq[team]);
-        const building = !!keep && b.tick < (keep.at ?? 0), shown = keep ? (building ? keep.level - 1 : keep.level) : 0;
-        const key = keep?.level ? `${shown}|${keep.dir}|${building}` : '';
+        const building = !!keep && (keep.done ?? 0) > b.tick, shown = keep?.level ?? 0;
+        const key = keep && (shown || building) ? `${shown}|${keep.dir}|${building}` : '';
         if (key !== s.key) {
           strip(own[team]); s.anim = key && house ? build(team, { level: shown, dir: keep.dir }, building) : null;
           if (s.anim && !building && s.key) burst(house.x, house.y, true); // the new stage is there: a jolt everyone sees
@@ -680,7 +682,7 @@ export function createKeeps(me, base, burst) {
         a.flashes.forEach((f, i) => { f.visible = !building && near && !fallen[team] && (clock * 7 + i * 0.37) % 1 < 0.3; if (dt > 0) f.scale.setScalar(0.7 + Math.random() * 0.6); });
         if (a.light) a.light.rotation.y = 0.75 * Math.sin(clock * 0.55 + team * 2);
         if (a.lift) a.lift.position.y = (22 + ((Math.sin(clock * 1.1) + 1) / 2) * (base[team].top + 66)) * WS;
-        a.waves.forEach((w, i) => { const k = (clock * 0.45 + i / 3) % 1; w.scale.setScalar(1 + k * 6); w.material.opacity = 0.65 * (1 - k); w.visible = !fallen[team]; });
+        a.waves.forEach((w, i) => { const k = (clock * 0.45 + i / 3) % 1; w.scale.setScalar(1 + k * 6); w.material.opacity = 0.65 * (1 - k); w.material.color.copy(mats.wave.color); w.visible = !fallen[team]; });
         a.rings.forEach((r, i) => { r.rotation.x = Math.PI / 2 + 0.35 * Math.sin(clock * 1.7 + i * 2); r.rotation.y = 0.35 * Math.cos(clock * 1.3 + i); r.rotation.z = clock * (1.4 + i * 0.5); });
         const wait = keep.next ? Math.max(0, Math.min(1, (keep.next - b.tick) / 360)) : 0.5;
         a.charge.forEach((c, i) => c.scale.setScalar(0.45 + (1 - wait) * 0.75 + 0.08 * Math.sin(clock * 23 + i * 2)));
@@ -688,13 +690,9 @@ export function createKeeps(me, base, burst) {
         if (a.shield) a.shield.visible = b.tick < (keep.seal ?? 0);
         if (b.tick < (keep.stun ?? 0) && Math.random() < dt * 9) burst(house.x + (Math.random() - 0.5) * 180, house.y + (Math.random() - 0.5) * 180, false);
         const dir = team ? -1 : 1;
-        if (shot && keep.dir === 'guns' && shown >= 4) { // the salvo lands on the thickest knot of the enemy
-          s.recoil = 1;
-          const foes = foesNear(b, team, house, 1400);
-          let hit = null, most = -1;
-          for (const f of foes) { const n = foes.reduce((c, o) => c + (Math.hypot(o.x - f.x, o.y - f.y) <= 150 ? 1 : 0), 0); if (n > most) { most = n; hit = f; } }
-          if (hit) for (const [dx, dy] of [[0, 0], [-70, 55], [60, -60]]) burst(hit.x + dx, hit.y + dy, true);
-        }
+        if (keep.aim && !s.aim) s.recoil = 1; // a salvo is in the air: the guns kick
+        else if (!keep.aim && s.aim && b.tick >= s.aim.at) for (const [x, y] of s.aim.pts) burst(x, y, true); // and lands where the rules aimed
+        s.aim = keep.aim ?? null;
         if (shot && keep.dir === 'spark' && shown >= 3) {
           const foes = foesNear(b, team, house, REACH.spark[shown]).slice(0, shown >= 4 ? 12 : 5), top = base[team].top;
           const from = a.coil ? [a.coil] : [[-52, top + 144, -base[team].hh * 0.58], [-52, top + 144, base[team].hh * 0.58]];
