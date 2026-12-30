@@ -7,7 +7,7 @@ const RESEARCH = Object.fromEntries(nodesOf(null).map((n) => [n.k, n.nm[0]]));
 export const BUILD = { oil: 'Ölbohrturm', chip: 'Chipfabrik', lab: 'Forschungszentrum', sat: 'Satellitenstation', meth: 'Drogenlabor', fact: 'Waffenfabrik', air: 'Flugplatz' };
 export const POWER = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP' };
 /** The game modes of the filter (`mode` of the request); a new one the server knows is one more line here. */
-export const MODES = [['alt', 'Classic'], ['classic', 'Endless Spawn']];
+export const MODES = [['alt', 'Classic'], ['classic', 'Endless Spawn'], ['duo', '2 gegen 2']];
 export const TYPE = { faction: 'Fraktion', unit: 'Einheit', research: 'Forschung', building: 'Gebäude', power: 'Sonderschlag', loadout: 'Loadout' };
 export const TABS = [['faction', 'Fraktionen', 'factions'], ['unit', 'Einheiten', 'units'], ['research', 'Forschung', 'research'], ['building', 'Gebäude', 'buildings'], ['power', 'Sonderschläge', 'powers'], ['loadout', 'Loadout', 'loadouts']];
 const VERDICT = { strong: '▲ zu stark', weak: '▼ zu schwach', even: '● im Rahmen', unused: '○ spielt keiner', unclear: 'noch nicht aussagekräftig' };

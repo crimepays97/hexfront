@@ -32,4 +32,4 @@ Daten: `GET /api/admin/balance` (Datenvertrag `auswertung-balance.md`). Die Seit
 
 ## Prüfung
 - Zahlen von Hand nachgerechnet: deckungsgleich. Fraktionsquote jetzt nur ab der Mindestzahl und mit Partienzahl, Grundmenge bei „Genutzt“ sichtbar.
-- Vor staging zu beheben (Erfassung, nicht diese Seite): Flugplatz, Waffenfabrik und Drogenlabor werden nie erfasst; Forschungszentrum und Satellitenstation sind nicht baubar; Sandsäcke und HESCO werden nie erfasst; Gebäude zählen auch bei Fraktionen als Gelegenheit, die sie nicht bauen können.
+- Die Erfassung lieferte anfangs Einträge, die nie gezählt werden oder nicht baubar sind; im Datenzweig behoben. Modus „2 gegen 2“ ist dazugekommen (Filter Modus).
