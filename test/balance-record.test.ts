@@ -7,7 +7,7 @@ const log = [
   { tick: 900, team: 1, a: { type: "fort", key: "mg", x: 1, y: 1 } },
 ];
 const detail = JSON.stringify({ events: [
-  { t: 1800, team: 0, k: "research", key: "stim" },
+  { t: 1800, team: 0, k: "research", key: "stahl" },
   { t: 2400, team: 0, k: "nuke" },
   { t: 100, team: 1, k: "research", key: "<script>" },
 ] });
@@ -17,7 +17,7 @@ describe("balance record", () => {
   it("counts appeared cards, takes the second of the first order and limits browser values", () => {
     const a = seat(0, { "s.ak": 3, "s.snp": 1e9, "s.evil": 4, "k.ak": 5 });
     expect(a.units).toEqual({ ak: [3, 10], snp: [5000, 20] });
-    expect(a.research).toEqual({ stim: 30 });
+    expect(a.research).toEqual({ stahl: 30 });
     expect(a.powers).toEqual({ nuke: 1 });
     const b = seat(1, { "f.mg": 2 });
     expect(b.units).toEqual({ mg: [2, 15] });
@@ -25,7 +25,7 @@ describe("balance record", () => {
     expect(seat(0, null).units).toBeNull();
   });
   it("times never pass the length of the match", () => {
-    expect(seatRecord({ seat: 0, fac: null, loadout: null, tactics: null, flat: null, log, detail, dur: 12 }).research).toEqual({ stim: 12 });
+    expect(seatRecord({ seat: 0, fac: null, loadout: null, tactics: null, flat: null, log, detail, dur: 12 }).research).toEqual({ stahl: 12 });
   });
   it("says how the match ended", () => {
     expect(endOf({ winner: 1, claims: [1, 1] })).toEqual({ end: "normal", winner: 1 });
