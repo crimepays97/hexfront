@@ -12,3 +12,11 @@ export async function passTactics(a, ...others) {
   await a.until(() => a.last.ph === "tac" || a.last.ph === "play");
   if (a.last.ph === "tac") for (const c of [a, ...others]) c.send({ type: "tactics", keys: ["strike", "emp"] });
 }
+
+// "Tauziehen": the two seats send their ready click and their loading screen; the match starts without a faction pick.
+export async function startTug(a, b) {
+  a.send({ type: "ready" }); b.send({ type: "ready" });
+  await passLoading(a, b);
+  await a.until(() => a.last.ph === "play");
+  await b.until(() => b.last.ph === "play");
+}

@@ -289,6 +289,7 @@ export default {
     // Quick match: join a waiting player or wait for one. ?own=<id> offers the caller's match, ?mode=alt searches the new Classic,
     // &map=<id> only players with the same map (test system).
     if (url.pathname === "/api/match" && request.method === "POST") {
+      if (url.searchParams.get("mode") === "tug") return new Response("Not found", { status: 404 }); // no opponent search for "Tauziehen" yet (package P5); without this it would count as Endless
       const own = url.searchParams.get("own");
       if (own !== null && !GAME_ID.test(own)) return new Response("Invalid game id", { status: 400 });
       const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));

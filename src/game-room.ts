@@ -11,6 +11,8 @@ import { agreed, BOT_LEVELS, confirmedBy, endOf, seatRecord, type BalanceRecord 
 import { forbiddenIn } from "../public/flag-check.js";
 import { cheatsOn } from "./auth.js";
 import { offeredMap } from "./maps";
+// @ts-ignore plain JS module
+import { loadoutOk } from "../public/tug-cards.js";
 
 /** Seat of a player: 0 and 1, two against two (V586) 0 to 3. The side is seat & 1: 0 and 2 against 1 and 3. */
 type Team = number;
@@ -21,13 +23,31 @@ interface Attachment {
   uid?: string;
   uname?: string;
   avatar?: string;
+  /** Browser of this connection, only for the log of a divergence. */
+  ua?: string;
+  /** "Tauziehen": the last check sums of this connection (tick, hash, log entries before the tick) and the game version of its page. */
+  sums?: { t: number; h: string; n: number }[];
+  ver?: string;
 }
+
+/** Check sums kept per seat. */
+const SUMS_KEPT = 6;
+/** "Tauziehen": the orders the room passes on; the second list only with the new rules (tug.v2). */
+const TUG_ORDERS = ["queue", "worker", "workerup", "tierup", "ignite", "fort"];
+const TUG_ORDERS_V2 = ["hold", "strike", "rig"];
+/** "Tauziehen": orders of one seat per match and per second. */
+export const TUG_PER_GAME = 3000;
+export const TUG_PER_SEC = 8;
 
 type ClientMessage =
   /** Asks for the clock of the server; t: the browser's own time, it comes back unchanged. */
   | { type: "clock"; t: number }
   /** `size`: 4 asks for a room for two against two; only the very first player of a room decides that. */
-  | { type: "join"; name?: string; token?: string; color?: string; size?: number; alt?: boolean; map?: string; pic?: string }
+  | { type: "join"; name?: string; token?: string; color?: string; size?: number; alt?: boolean; map?: string; pic?: string; tug?: boolean; cards?: unknown }
+  /** "Tauziehen": check sum of the simulation (public/tug-sum.js). */
+  | { type: "sum"; tick: number; hash: number | string; n: number; v: number | string }
+  /** "Tauziehen": give up, the opponent wins at once. */
+  | { type: "resign" }
   /** Two against two, in the lobby: take this free place (to choose the partner). */
   | { type: "seat"; to: number }
   /** Two against two, in the lobby: take the bot off this place. */
@@ -50,7 +70,7 @@ type ClientMessage =
   /** This browser has built the field and drawn it once; the countdown starts when both seats said so. */
   | { type: "loaded" }
   /** A browser saw a unit enter the enemy strip; the first claim ends the match. */
-  | { type: "over"; winner: number; tick: number; stats?: unknown; detail?: unknown }
+  | { type: "over"; winner?: number; draw?: boolean; tick: number; stats?: unknown; detail?: unknown }
   /** After the end: "play again". Against a human both have to send it (cancel: true takes it back); against the bot it starts at once. */
   | { type: "restart"; cancel?: boolean; keep?: boolean }
   /** "I am ready": against a human the match starts when both seats sent it. */
@@ -81,6 +101,15 @@ interface Stored {
   phase: "lobby" | "pick" | "tac" | "play" | "over";
   players: (Player | null)[];
   seed: number;
+  /** The room plays "Tauziehen" one against one (set by the first join, survives rematch and version reset). */
+  tug?: boolean;
+  /** "Tauziehen": the 11 cards of each seat; sent to the browsers only from the start of the match on. */
+  tugCards?: (string[] | null)[];
+  /** "Tauziehen": the match ended without a winner. */
+  draw?: boolean;
+  /** "Tauziehen": divergences of the check sums in this match, and why it is not rated. */
+  diverged?: number;
+  unratedWhy?: "diverged" | "version";
   /** Server time (ms) at which tick 0 of the match happens. */
   startAt: number;
   /** While the browsers build the field: which seats are done (bots always). Cleared when both are, or at `loadEnd`. */
@@ -227,6 +256,8 @@ const cleanColor = (c: unknown) => (typeof c === "string" && /^#[0-9a-f]{6}$/i.t
 const per = <T>(g: Stored, v: T): T[] => g.players.map(() => v);
 /** A room for two against two. */
 const isDuo = (g: Stored) => g.players.length === 4;
+/** The mode of the room, for the search, the statistics and the balance numbers. */
+const modeOfRoom = (g: Stored): "tug" | "alt" | "classic" => (g.tug ? "tug" : g.alt ? "alt" : "classic");
 const all = (a: unknown[] | undefined) => !!a && a.every(Boolean);
 /** Two against two: whoever comes in gets the place next to the first player first. */
 const DUO_ORDER = [0, 2, 1, 3];
@@ -246,6 +277,8 @@ export class GameRoom extends DurableObject<Env> {
   private touchedAt = 0;
   /** Times of the latest `tac` orders per seat (memory only), for the rate limit TAC_PER_SEC. */
   private tacTimes = new Map<number, number[]>();
+  /** The same for the orders of "Tauziehen" (TUG_PER_SEC). */
+  private tugTimes = new Map<number, number[]>();
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
@@ -257,7 +290,7 @@ export class GameRoom extends DurableObject<Env> {
     const uid = request.headers.get("x-hf-uid") ?? undefined;
     let uname: string | undefined;
     try { uname = decodeURIComponent(request.headers.get("x-hf-name") ?? "") || undefined; } catch { uname = undefined; }
-    server.serializeAttachment({ seat: null, uid, uname, avatar: request.headers.get("x-hf-avatar") ?? undefined } satisfies Attachment);
+    server.serializeAttachment({ seat: null, uid, uname, avatar: request.headers.get("x-hf-avatar") ?? undefined, ua: request.headers.get("User-Agent")?.slice(0, 160) } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -280,15 +313,21 @@ export class GameRoom extends DurableObject<Env> {
     if (msg?.type === "join") {
       const att = ws.deserializeAttachment() as Attachment;
       const before = JSON.stringify(g); // a spectator or a reload with the same token and name changes nothing: then nothing is written (Cloudflare Free plan, docs/packages/cloudflare-sparen.md V2)
-      if (msg.size === 4 && g.phase === "lobby" && g.players.every((p) => p === null)) { g.players = [null, null, null, null]; g.ready = per(g, false); }
-      if (msg.alt === true && g.phase === "lobby" && g.players.every((p) => p === null)) g.alt = true; // the new Classic is open on live (Ben 29.12.2026)
+      if ((msg.tug === true || g.tug) && !cheatsOn(this.env)) return send(ws, { type: "error", code: "closed" }); // "Tauziehen" against a human: test system and local only
+      if (msg.tug === true && g.phase === "lobby" && g.players.every((p) => p === null)) { g.tug = true; g.players = [null, null]; g.ready = [false, false]; g.alt = false; g.map = ""; }
+      const cards = g.tug && loadoutOk(msg.cards) ? [...(msg.cards as string[])] : null;
+      if (!g.tug && msg.size === 4 && g.phase === "lobby" && g.players.every((p) => p === null)) { g.players = [null, null, null, null]; g.ready = per(g, false); }
+      if (!g.tug && msg.alt === true && g.phase === "lobby" && g.players.every((p) => p === null)) g.alt = true; // the new Classic is open on live (Ben 29.12.2026)
       // the map: the first player of an alt room decides (live: official maps only); a ranked match always plays today's map
       if (g.phase === "lobby" && g.players.every((p) => p === null)) g.map = g.alt && offeredMap(msg.map, this.env.STAGING === "1") && !(await this.isRankedRoom(g)) ? offeredMap(msg.map, this.env.STAGING === "1") : "";
-      const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att);
+      // a new seat needs a matching mode: in a "Tauziehen" room 11 valid cards, and a "Tauziehen" page never sits down in another room
+      const noNewSeat = g.tug ? !cards : msg.tug === true;
+      const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att, noNewSeat);
+      if (seat !== null && cards && g.phase === "lobby") { g.tugCards = [...(g.tugCards ?? per(g, null))]; g.tugCards[seat] = cards; }
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
       if (seat !== null) { if (isAvatar(msg.pic)) g.players[seat]!.pic = msg.pic; else delete g.players[seat]!.pic; }
       if (seat !== null && cleanColor(msg.color) && (g.phase === "lobby" || g.phase === "pick" || !g.players[seat]!.color)) g.players[seat]!.color = cleanColor(msg.color); // fixed during a match
-      send(ws, { type: "joined", seat, size: g.players.length, alt: !!g.alt, map: g.map ?? "", token: seat === null ? undefined : g.players[seat]!.token });
+      send(ws, { type: "joined", seat, size: g.players.length, alt: !!g.alt, map: g.map ?? "", token: seat === null ? undefined : g.players[seat]!.token, ...(g.tug ? { tug: true } : {}) });
       this.startIfFull(g);
       await this.draftIfRanked(g);
       if (seat !== null) this.cameBack(g, seat);
@@ -299,6 +338,20 @@ export class GameRoom extends DurableObject<Env> {
 
     const { seat } = ws.deserializeAttachment() as Attachment;
     if (seat === null) return send(ws, { type: "error", code: "spect" });
+
+    if (g.tug && (msg?.type === "bot" || msg?.type === "pause" || msg?.type === "resume" || msg?.type === "speed")) return send(ws, { type: "error", code: "bad" }); // two humans, no pause, one speed
+
+    if (msg?.type === "sum") return this.checkSum(ws, g, seat, msg);
+
+    if (msg?.type === "resign") {
+      if (!g.tug || g.phase !== "play") return;
+      this.finish(g, 1 - seat, clockTick(g, Date.now()));
+      g.forfeit = true;
+      await this.settle(g);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
 
     if (msg?.type === "name") {
       g.players[seat]!.name = cleanName(msg.name);
@@ -456,6 +509,7 @@ export class GameRoom extends DurableObject<Env> {
       if (this.pauseDue(g)) { await this.persist(g); this.broadcast(); }
       if (g.pausedAt) return send(ws, { type: "error", code: "paused" });
       if (g.phase !== "play" || g.log.length >= MAX_LOG * (g.players.length / 2)) return send(ws, { type: "error", code: "bad" });
+      if (g.tug) return this.tugOrder(ws, g, seat, msg);
       // a human plays his own seat; the one human of a bot match may also play the bot's seat
       let team: Team = seat;
       if (msg.as !== undefined && msg.as !== seat) {
@@ -484,7 +538,9 @@ export class GameRoom extends DurableObject<Env> {
     }
 
     if (msg?.type === "over") {
-      if ((msg.winner !== 0 && msg.winner !== 1) || !Number.isFinite(msg.tick)) return;
+      const draw = !!g.tug && msg.draw === true;
+      if ((!draw && msg.winner !== 0 && msg.winner !== 1) || !Number.isFinite(msg.tick)) return;
+      const winner = draw ? null : (msg.winner as number), claim = winner ?? 2; // claims: 2 = draw, null = not reported yet
       const ranked = await this.rankedTwo(g); // asked before anything changes: other messages may arrive while the lobby answers
       if (g.phase !== "play" && g.phase !== "over") return;
       if (ranked) {
@@ -493,17 +549,17 @@ export class GameRoom extends DurableObject<Env> {
         if (g.phase === "play") {
           if (g.claims?.[seat] != null) return;
           const other = 1 - seat;
-          if (msg.winner !== seat) { // the own loss: the match is over; the winner's numbers may still come
+          if (winner !== seat) { // the own loss: the match is over; the winner's numbers may still come
             this.finish(g, other, msg.tick);
             if (g.claims?.[other] == null) g.statsBy = Date.now() + REPORT_MS;
           } else if (g.claims?.[other] === other) this.finish(g, other, msg.tick); // both claim the win: settle() sees the dispute
           else g.winBy = Date.now() + REPORT_MS; // the own win alone ends nothing
         }
-      } else if (g.phase === "play") this.finish(g, msg.winner, Math.min(msg.tick, Math.max(0, clockTick(g, g.pausedAt || Date.now())) + TICK_SLACK * (g.speed || 1))); // never past the clock of the server
+      } else if (g.phase === "play") this.finish(g, winner, Math.min(msg.tick, Math.max(0, clockTick(g, g.pausedAt || Date.now())) + TICK_SLACK * (g.speed || 1))); // never past the clock of the server
       // every browser reports what it saw; the result counts for the statistics only if both humans saw the same
       g.claims = [...(g.claims ?? per(g, null))] as (number | null)[];
       if (g.claims[seat] === null) {
-        g.claims[seat] = msg.winner;
+        g.claims[seat] = claim;
         const st = msg.stats as unknown[] | undefined;
         g.cstats = [...(g.cstats ?? per(g, null))] as ([Flat, Flat] | null)[];
         g.cstats[seat] = Array.isArray(st) ? [cleanFlat(st[0]), cleanFlat(st[1])] : null;
@@ -534,6 +590,7 @@ export class GameRoom extends DurableObject<Env> {
       g.phase = "lobby";
       g.ready = per(g, true); // asking for / accepting the rematch is the ready click
       g.log = []; g.winner = null; g.endTick = 0;
+      this.clearSums();
       this.startIfFull(g);
       await this.draftIfRanked(g);
       await this.persist(g);
@@ -577,6 +634,10 @@ export class GameRoom extends DurableObject<Env> {
     const together = offline && !!g.lastDrop && g.lastDrop.seat !== att.seat && now - g.lastDrop.at <= DROP_TOGETHER_MS && !this.online(ws)[1 - att.seat];
     if (together || (offline && code >= 1011 && code <= 1014)) {
       g.aborted = true; g.counted = true;
+      if (g.tug) { // unranked "Tauziehen" writes nothing but the end of the live entry
+        this.liveEnd(g);
+        return this.persist(g);
+      }
       this.clearDeadlines(g);
       await this.captureBalance(g);
       try {
@@ -616,18 +677,20 @@ export class GameRoom extends DurableObject<Env> {
     return !isDuo(g) && !!a && !!b && !a.bot && !b.bot && !!a.uid && !!b.uid && a.uid !== b.uid && (await this.isRankedRoom(g));
   }
 
-  private finish(g: Stored, winner: number, tick: number): void {
+  private finish(g: Stored, winner: number | null, tick: number): void {
     g.phase = "over";
     g.pausedAt = 0;
     g.winner = winner;
+    g.draw = !!g.tug && winner === null;
     g.endTick = Math.max(0, Math.round(tick));
     g.winBy = undefined;
-    if (g.probe && !g.unrated) { const day = new Date().toISOString().slice(0, 10), w = g.series?.day === day ? [...g.series.w] : [0, 0]; w[g.winner]++; g.series = { day, w }; }
+    if (g.probe && !g.unrated && winner !== null) { const day = new Date().toISOString().slice(0, 10), w = g.series?.day === day ? [...g.series.w] : [0, 0]; w[winner]++; g.series = { day, w }; }
   }
 
   private clearDeadlines(g: Stored): void {
     g.dropped = undefined; g.winBy = undefined; g.statsBy = undefined; g.forfeit = undefined;
     g.gone = undefined; g.apart = undefined; g.apartBy = undefined; g.away = undefined; g.winExtended = undefined; g.unrated = undefined;
+    g.unratedWhy = undefined; g.diverged = undefined; g.draw = undefined;
   }
 
   /** A player joins (again). Only after a real break does this change anything: the own timer ends, and the answer time of the other one's reported
@@ -781,7 +844,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Returns the seat for this player, reusing it if the token matches. */
-  private join(g: Stored, name: string, token: string | undefined, who: Attachment): Team | null {
+  private join(g: Stored, name: string, token: string | undefined, who: Attachment, noNewSeat = false): Team | null {
     const account = (p: Player) => { if (who.uid) { p.uid = who.uid; if (who.avatar) p.avatar = who.avatar; } };
     const existing = g.players.findIndex((p) => p && token && p.token === token);
     if (existing !== -1) {
@@ -789,6 +852,7 @@ export class GameRoom extends DurableObject<Env> {
       account(g.players[existing]!);
       return existing as Team;
     }
+    if (noNewSeat) return null;
     const free = isDuo(g) ? DUO_ORDER.find((i) => g.players[i] === null) ?? (g.phase === "lobby" ? DUO_ORDER.find((i) => this.freeSeat(g, i)) : undefined) ?? -1 : g.players.findIndex((p) => p === null);
     if (free === -1) return null; // spectator
     g.players[free] = { name, token: crypto.randomUUID() };
@@ -860,15 +924,17 @@ export class GameRoom extends DurableObject<Env> {
     const tutorial = g.players.some((p) => p?.bot === "tutorial");
     if (g.phase !== "tac") g.factions = (g.picks ?? per(g, null)).map((p) => (tutorial ? (g.alt ? "aegis" : null) /* the Classic tutorial is played with Terra Magnum on both sides, so that its texts can name cards and prices */ : p ?? PLAYABLE_IDS[Math.floor(Math.random() * PLAYABLE_IDS.length)])) as (string | null)[];
     g.tactics = tutorial ? (g.alt ? [["strike", "emp"], ["strike", "emp"]] : [null, null]) : (g.tacPicks ?? per(g, null)).map((p, i) => p ?? twoOf(g.factions?.[i])) as (string[] | null)[];
+    if (g.tug) { g.factions = per(g, null); g.tactics = per(g, null); } // "Tauziehen": the cards alone, no factions and no strikes
     g.picks = undefined; g.pickEnd = 0; g.tacPicks = undefined; g.tacEnd = 0;
     g.phase = "play";
-    g.probe = !isDuo(g) && (!tutorial || !!g.alt); // the mode "Classic" (Bene 24.12.2026): every match one against one; two against two keeps the rules without crates and cards; the tutorial only has them when it is the Classic tutorial (join with alt)
+    g.probe = !g.tug && !isDuo(g) && (!tutorial || !!g.alt); // the mode "Classic" (Bene 24.12.2026): every match one against one; two against two keeps the rules without crates and cards; the tutorial only has them when it is the Classic tutorial (join with alt)
     g.keep = undefined;
     g.claims = per(g, null);
     g.cstats = per(g, null);
     g.detail = null; g.balSig = undefined; g.balId = undefined; // a rematch in the same room starts its own report
     g.counted = false; g.aborted = false; g.lastDrop = undefined;
     this.clearDeadlines(g);
+    this.clearSums();
     if (tutorial) g.seed = crypto.getRandomValues(new Uint32Array(1))[0]; // every other match got its seed when both clicked ready (the loading screen before the pick)
     g.loaded = undefined; g.loadEnd = 0;
     g.startAt = Date.now() + COUNTDOWN_MS;
@@ -886,6 +952,7 @@ export class GameRoom extends DurableObject<Env> {
   private endLoading(g: Stored, now: number): void {
     g.loaded = undefined;
     g.loadEnd = 0;
+    if (g.tug && g.phase === "pick") return this.begin(g); // "Tauziehen": the countdown follows the loading screen at once
     if (g.phase === "pick" && !g.draft && all(g.picks)) return this.toTactics(g); // rematch in Classic with the same factions: nobody has to pick
     if (g.phase === "pick") g.pickEnd = now + PICK_MS; // the 30 s of the faction pick start when everybody is built
   }
@@ -904,7 +971,7 @@ export class GameRoom extends DurableObject<Env> {
 
   /** A ranked match (one against one, the lobby says so) chooses its factions one after the other; who goes first is drawn. */
   private async draftIfRanked(g: Stored): Promise<void> {
-    if (g.phase !== "pick" || g.draft || isDuo(g) || g.players.some((p) => !p || p.bot) || !(await this.isRankedRoom(g))) return;
+    if (g.phase !== "pick" || g.draft || g.tug || isDuo(g) || g.players.some((p) => !p || p.bot) || !(await this.isRankedRoom(g))) return;
     const first = crypto.getRandomValues(new Uint8Array(1))[0] & 1;
     g.draft = { first, turn: first };
   }
@@ -949,6 +1016,8 @@ export class GameRoom extends DurableObject<Env> {
    */
   private async captureBalance(g: Stored): Promise<void> {
     try {
+      const mode = modeOfRoom(g);
+      if (mode === "tug") return; // two humans never enter the balance numbers ("tug" there means the computer matches)
       if ((g.phase !== "over" && !g.aborted) || g.players.some((p) => p?.bot === "tutorial")) return;
       if (g.log.some((e) => (e.a as { type?: string }).type === "give")) return;
       const bot = g.players.find((p) => p?.bot);
@@ -965,14 +1034,16 @@ export class GameRoom extends DurableObject<Env> {
       const dur = Math.round((g.aborted ? played : Math.max(0, Math.min(g.endTick, played))) / 60);
       const confirmed = confirmedBy({ forfeit: g.forfeit, bot: !!bot, winner, seats: humans.map((i) => i & 1), claims });
       const seat = (i: number) => seatRecord({ partner: isDuo(g) ? i ^ 2 : undefined, seat: i, fac: g.factions?.[i] ?? null, loadout: g.loadouts?.[i], tactics: g.tactics?.[i] ?? null, flat: stats?.[i & 1] ?? null, log: g.log, detail: g.detail, dur });
-      const record: BalanceRecord = { id: g.balId, ts: Math.floor(Date.now() / 3_600_000) * 3_600_000 /* the hour only: no link to the history by the time */, ver: g.v, mode: isDuo(g) ? "duo" : g.alt ? "alt" : "classic", kind, bot: bot?.bot && BOT_LEVELS.includes(bot.bot) ? bot.bot : null, end, winner, dur, checked, confirmed, rating: [null, null], seats: g.players.map((_, i) => seat(i)) };
+      const record: BalanceRecord = { id: g.balId, ts: Math.floor(Date.now() / 3_600_000) * 3_600_000 /* the hour only: no link to the history by the time */, ver: g.v, mode: isDuo(g) ? "duo" : mode, kind, bot: bot?.bot && BOT_LEVELS.includes(bot.bot) ? bot.bot : null, end, winner, dur, checked, confirmed, rating: [null, null], seats: g.players.map((_, i) => seat(i)) };
       await this.env.STATS.get(this.env.STATS.idFromName("main")).balanceRecord(record, isDuo(g) ? [null, null] : [g.players[0]?.uid ?? null, g.players[1]?.uid ?? null]); // no rank points in two against two
     } catch (e) { console.error("balance", e); }
   }
 
   /** Counts the result for the signed-in players once both humans reported the same winner (one human against a bot: that one report). */
   private async settle(g: Stored): Promise<void> {
-    if (g.counted || g.aborted || g.phase !== "over" || g.winner === null) return;
+    if (g.counted || g.aborted || g.phase !== "over") return;
+    if (g.tug) { g.counted = true; this.liveEnd(g); return; } // unranked and link matches: no statistics, no points, no guest list
+    if (g.winner === null) return;
     const trial = !!g.alt && !(await this.rankedTwo(g)); // the new Classic counts only from the ranked search
     if (g.counted) return;
     if (isDuo(g) || trial) g.counted = true; // two against two counts in no statistics and gives no rank points (V586)
@@ -1003,7 +1074,7 @@ export class GameRoom extends DurableObject<Env> {
       await this.env.STATS.get(this.env.STATS.idFromName("main")).record({
         id: `${this.ctx.id.toString()}:${g.seed}`, winner: g.winner as 0 | 1, uids: uids as [string | null, string | null], stats, dur: Math.round(g.endTick / 60),
         oppUids: [g.players[1]?.uid ?? null, g.players[0]?.uid ?? null],
-        names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], kind: bot ? `bot:${bot.bot}` : "human", mode: g.alt ? "alt" : "classic",
+        names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], kind: bot ? `bot:${bot.bot}` : "human", mode: g.alt ? "alt" : "classic" /* "tug" returned above */,
         facs: (g.factions ?? [null, null]) as [string | null, string | null], ver: g.v, detail: stats ? g.detail ?? null : null,
         ranked: !bot && !!uids[0] && !!uids[1] && (await this.isRankedRoom(g)), // the lobby says it, never a browser
       });
@@ -1020,8 +1091,10 @@ export class GameRoom extends DurableObject<Env> {
 
   /** Whether the ranked search paired this match, in the mode this room plays (the lobby remembers it by the id of the match). */
   private async isRankedRoom(g: Stored): Promise<boolean> {
+    const mode = modeOfRoom(g);
+    if (mode === "tug") return false; // no ranked search for "Tauziehen" yet (package P5)
     const name = this.gameName ?? (await this.ctx.storage.get<string>("gameName")) ?? null;
-    return name ? this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).wasRanked(name, g.alt ? "alt" : "classic") : false;
+    return name ? this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).wasRanked(name, mode) : false;
   }
 
   private async load(): Promise<Stored> {
@@ -1031,7 +1104,7 @@ export class GameRoom extends DurableObject<Env> {
       const open = stored?.phase === "over" && !!stored.statsBy && !stored.counted; // a result that still has to be counted
       if (stored && stored.v !== VERSION && !running && !open) { // a match that is running is NOT reset by a new deploy (Ben 18.12.2026): the browsers hold the rules, the room only relays, so the two players finish on the version they started with (g.v stays the old one, also for the statistics)
         // Stored by an older version of the rules: same players, new match.
-        this.g = { ...fresh(), players: stored.players, alt: stored.alt, map: stored.map };
+        this.g = { ...fresh(), players: stored.players, alt: stored.alt, map: stored.map, tug: stored.tug, tugCards: stored.tugCards };
         this.startIfFull(this.g);
         await this.draftIfRanked(this.g);
       } else this.g = { ...fresh(), ...stored };
@@ -1093,11 +1166,68 @@ export class GameRoom extends DurableObject<Env> {
             probe: !!g.probe, alt: !!g.alt && !!g.probe, map: g.map ?? "", series: g.series?.w ?? null, cards: g.cards ?? null,
             winner: g.winner, ...(g.forfeit ? { forfeit: true } : {}), ...(g.unrated ? { unrated: true } : {}), endTick: g.endTick, aborted: !!g.aborted, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? per(g, 1),
+            ...(g.tug ? { tug: { v2: cheatsOn(this.env), loadouts: per(g, null).map((_, i) => (g.phase === "play" || g.phase === "over" ? g.tugCards?.[i] ?? null : null)) }, draw: !!g.draw, unrated: !!g.unrated, unratedWhy: g.unratedWhy ?? null } : {}),
           },
         });
       } catch {
         // socket already gone
       }
+    }
+  }
+
+  private liveEnd(g: Stored): void {
+    this.ctx.waitUntil(this.env.STATS.get(this.env.STATS.idFromName("main")).liveEnd(`${this.ctx.id.toString()}:${g.seed}`).catch(() => {}));
+  }
+
+  /** "Tauziehen": an order of this seat; only the listed kinds reach the log, at most TUG_PER_SEC a second and TUG_PER_GAME a match. */
+  private async tugOrder(ws: WebSocket, g: Stored, seat: number, msg: { action: unknown; as?: number }): Promise<void> {
+    const kind = (msg.action as { type?: unknown } | null | undefined)?.type;
+    const allowed = typeof kind === "string" && (TUG_ORDERS.includes(kind) || (cheatsOn(this.env) && TUG_ORDERS_V2.includes(kind)));
+    if (!allowed || msg.as !== undefined) return send(ws, { type: "error", code: "bad" });
+    const now = Date.now(), recent = (this.tugTimes.get(seat) ?? []).filter((t) => now - t < 1000);
+    if (recent.length >= TUG_PER_SEC || g.log.filter((e) => e.team === seat).length >= TUG_PER_GAME) return send(ws, { type: "error", code: "bad" });
+    const lead = leadOf(false, g.speed), tick = Math.max(g.log.at(-1)?.tick ?? 0, Math.floor(clockTick(g, now)) + lead, lead);
+    const entry = rtEntry(tick, seat, msg.action, undefined);
+    if (!entry) return send(ws, { type: "error", code: "bad" });
+    recent.push(now);
+    this.tugTimes.set(seat, recent);
+    g.log.push(entry);
+    await this.persistLog(g);
+    this.sendAll({ type: "act", entry });
+  }
+
+  /**
+   * "Tauziehen": the two browsers report check sums of their simulation; they are kept in the socket attachments (no storage write) and
+   * compared where tick and number of log entries agree. First difference: both replay the match ("resync"); second: not rated.
+   */
+  private async checkSum(ws: WebSocket, g: Stored, seat: number, msg: { tick: number; hash: number | string; n: number; v: number | string }): Promise<void> {
+    if (!g.tug || (g.phase !== "play" && g.phase !== "over")) return;
+    const short = (x: unknown) => (typeof x === "number" && Number.isFinite(x)) || (typeof x === "string" && x.length > 0 && x.length <= 32);
+    if (!Number.isInteger(msg.tick) || msg.tick <= 0 || !Number.isInteger(msg.n) || msg.n < 0 || !short(msg.hash) || !short(msg.v)) return;
+    const att = ws.deserializeAttachment() as Attachment;
+    const sum = { t: msg.tick, h: String(msg.hash), n: msg.n }, ver = String(msg.v);
+    ws.serializeAttachment({ ...att, ver, sums: [...(att.sums ?? []).filter((x) => x.t !== sum.t), sum].slice(-SUMS_KEPT) } satisfies Attachment);
+    const others = this.ctx.getWebSockets().filter((s) => s !== ws).map((s) => s.deserializeAttachment() as Attachment).filter((a) => a.seat === 1 - seat);
+    let changed = false;
+    if (!g.unrated && others.some((a) => a.ver !== undefined && a.ver !== ver)) { g.unrated = true; g.unratedWhy = "version"; changed = true; }
+    const clash = (g.diverged ?? 0) < 2 ? others.find((a) => a.sums?.some((x) => x.t === sum.t && x.n === sum.n && x.h !== sum.h)) : undefined;
+    if (clash) {
+      g.diverged = (g.diverged ?? 0) + 1;
+      changed = true;
+      console.log("tug diverged", JSON.stringify({ count: g.diverged, tick: sum.t, n: sum.n, v: ver, seats: { [seat]: att.ua ?? "", [1 - seat]: clash.ua ?? "" } }));
+      this.clearSums();
+      if (g.diverged === 1) this.sendAll({ type: "resync" });
+      else if (!g.unrated) { g.unrated = true; g.unratedWhy = "diverged"; }
+    }
+    if (!changed) return;
+    await this.persist(g);
+    this.broadcast();
+  }
+
+  private clearSums(): void {
+    for (const s of this.ctx.getWebSockets()) {
+      const a = s.deserializeAttachment() as Attachment | null;
+      if (a?.sums) s.serializeAttachment({ ...a, sums: undefined } satisfies Attachment);
     }
   }
 
