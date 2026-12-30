@@ -271,7 +271,7 @@ function otherMap(m) {
     if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
     return city;
   };
-  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, town };
+  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, town };
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
@@ -288,7 +288,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.w = b.alt ? RT.wAlt : RT.w;
   const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v3.js), not on a town that is generated
   const map = drawn && opts.map ? otherMap(opts.map) : null; // another map than the Classic's: an official one or one of the editor (only in the mode Classic)
-  if (map) { b.mapId = map.id; b.w = map.w; if (map.pad) b.pad = map.pad; }
+  if (map) { b.mapId = map.id; b.w = map.w; if (map.pad) b.pad = map.pad; if (map.edge) b.edge = map.edge; }
   b.city = !opts.tug && (opts.city ?? RT.city) ? (map ? map.town() : drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
   b.ch = map?.h ?? fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
@@ -549,7 +549,8 @@ function applyOne(b, team, a) {
   if (b.over) return "over";
   if (b.tug) return tugApply(b, team, a);
   if (a?.type === "workerup") return "bad";
-  if (a?.y > b.ch && a.type !== "fort") return "bad"; // beyond this field (rtValid only knows the widest one)
+  if (a?.y > b.ch && a.type !== 'fort') return 'bad'; // beyond this field (rtValid only knows the widest one)
+  if (b.edge && a?.x >= 0 && a.x <= b.w && Math.abs(a.y - b.ch / 2) > b.edge[Math.min(b.edge.length - 1, Math.floor(a.x / (b.w / b.edge.length)))]) return 'bad'; // outside the outline of the map
   if (a?.type === "speed") { if (!b.alt) return "bad"; b.spd = a.v; return null; } // noted by the server, so that the cards wait real seconds at any speed
   if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
   if (a?.type === "now") return nowApply(b, team, a);

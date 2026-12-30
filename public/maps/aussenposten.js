@@ -10,7 +10,7 @@ export const UPM = 34;
 export const W = 24000, H = 16000; // the field with its bulges (about 706 m by 470 m); the ends are narrower
 const CX = W / 2, CY = H / 2;
 /** The ends of the field are this much narrower than the middle on each side: nothing spawns there. */
-export const SPAWN_PAD = CY - 4600;
+export const SPAWN_PAD = CY - 3600; // the round corners of the box begin at this half width
 
 /** A smooth curve through [t, value] points (t rising); flat at its ends and at every high and low point, so that it never overshoots. */
 function curve(pts) {
@@ -28,10 +28,18 @@ function curve(pts) {
   };
 }
 
-// ---- the outline: how far the field reaches from the middle line, upwards at x; downwards it is the same turned round ----
-const top = curve([[0, 4600], [3600, 4600], [5800, 5600], [8400, 7800], [10600, 6900], [13200, 8000], [15800, 6600], [18400, 5200], [20400, 4600], [W, 4600]]);
-export const topAt = (x) => top(x);
-export const botAt = (x) => top(W - x);
+// ---- the outline: a plain box with round corners and one circle over its middle that widens it up and down; the same on both sides ----
+const END_HALF = 4600, CORNER = 1200, CIRCLE = CY; // half width of the box, radius of its corners, radius of the circle
+const half = (x) => {
+  const d = Math.max(0, Math.min(x, W - x, CORNER)), dx = x - CX; // d: distance to the nearer end, up to the corner radius
+  const box = END_HALF - CORNER + Math.sqrt(CORNER ** 2 - (CORNER - d) ** 2);
+  return Math.round(Math.max(box, Math.sqrt(Math.max(0, CIRCLE ** 2 - dx * dx))));
+};
+export const topAt = (x) => half(x);
+export const botAt = (x) => half(x);
+/** For the rules (no orders beyond the edge): the half width of every column of EDGE units, plain numbers. */
+export const EDGE = 200;
+const edgeRows = () => Array.from({ length: Math.ceil(W / EDGE) }, (_, i) => Math.max(half(i * EDGE), half((i + 1) * EDGE)));
 const inside = (x, y, margin = 0) => y >= CY - topAt(x) + margin && y <= CY + botAt(x) - margin;
 /** The outline of the field as a polygon [x, y] (clockwise), for the picture. */
 export const outline = () => {
@@ -223,4 +231,4 @@ export function outpostCity() {
 }
 
 /** The map as the list of maps and createRt (opts.map) take it: the format of the map editor (without items: the houses come from `town`), with its own town and its own nests. `style`: the scenery style it is always drawn in (map-theme.js). */
-export const MAP = { v: 1, id: 'aussenposten', name: 'Außenposten', style: 'outpost', w: W, h: H, nestX: NEST_X, spawnPad: SPAWN_PAD, layers: outpostLayers(), items: [], units: [], sides: [], town: outpostCity };
+export const MAP = { v: 1, id: 'aussenposten', name: 'Außenposten', style: 'outpost', w: W, h: H, nestX: NEST_X, spawnPad: SPAWN_PAD, edge: edgeRows(), layers: outpostLayers(), items: [], units: [], sides: [], town: outpostCity };

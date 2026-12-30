@@ -54,4 +54,11 @@ describe('map Außenposten', () => {
     if (!over) console.log(b.tick, JSON.stringify(b.units.map((u: any) => [u.t, u.team, Math.round(u.x), Math.round(u.y)]).slice(0, 40)));
     expect(over).toBe(true); // over the island and the far arm (the other side plans but orders nothing, so nobody stops them in the middle)
   }, 60000); // nine thousand ticks on the large map take more than the default five seconds
+
+  it('refuses an order beyond the outline', () => {
+    const b: any = createRt(1, { probe: true, alt: true, map: MAP });
+    b.money[0] = 1e9;
+    expect(rtApply(b, 0, { type: 'strike', x: 1000, y: 1000 })).toBe('bad'); // beside the narrow end
+    expect(rtApply(b, 0, { type: 'strike', x: 12000, y: 1000 })).toBe(null); // the same height in the circle
+  });
 });
