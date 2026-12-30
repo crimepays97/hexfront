@@ -1,0 +1,93 @@
+# Auswertung für die Balance (Datenvertrag)
+
+**Problem:** Die Admin-Seite zeigt nur grobe Summen; es fehlt, welche Fraktion, Einheit, Forschung und später welches Loadout zu stark, zu schwach oder ungespielt ist.
+**Intent:** Nach Live-Daten balancen, ohne Scheingenauigkeit aus wenigen Spielen.
+**Goal:** Je Partie ein Datensatz; `GET /api/admin/balance` liefert gefilterte Quoten mit Spielzahl, Vertrauensbereich und Kennzeichen „noch nicht aussagekräftig“.
+
+## Grundlagen (Recherche)
+- Riot bewertet Stärke nach Siegquote und Bann-/Wahlrate je Spielstärke, nicht mit einem Gesamtwert; wo zu wenige Spiele vorliegen, wird die Siegquote nicht verwendet: [Champion Balance Framework](https://www.leagueoflegends.com/en-us/news/dev/dev-champion-balance-framework/). → Filter Spielstärke, Mindestzahl, Nutzungsquote neben Siegquote.
+- Für Anteile empfiehlt das NIST-Handbuch das Wilson-Intervall (auch bei kleinen Zahlen brauchbar): [NIST 7.2.4.1](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm). → jede Quote trägt `lo`/`hi` (95 %).
+
+## Vorläufige Entscheidungen
+- **Mindestzahl 50** Partien je Quote (bei 50 ist der Bereich noch etwa ±14 Punkte, bei 100 ±10, bei 400 ±5). Per `minN` 10 bis 1000 änderbar.
+- **„Zu stark“:** genug Partien und die ganze Spanne über 50 % (`lo > 0.5`). **„Zu schwach“:** `hi < 0.5`. **„Spielt keiner“:** mindestens `minN` Gelegenheiten und Nutzungsquote unter 5 %.
+- **Spiegelpartien:** Die Fraktions-Siegquote zählt nur Partien mit zwei verschiedenen Fraktionen. Bei Einheiten, Forschungen, Gebäuden und Loadouts zählt die Siegquote nur Partien, in denen genau eine Seite sie genutzt hat (nutzen beide, sagt das Ergebnis nichts). Die Nutzungsquote zählt alle.
+- Einheiten-Quoten sind ein Zusammenhang, keine Ursache (teure späte Einheiten sieht man eher bei dem, der ohnehin vorne liegt). Deshalb steht `medianSec` dabei.
+- **Spielstärke:** Ranglisten-Punkte beider Plätze vor der Partie, nur ab 5 Ranglisten-Spielen; Mittelwert. `low` < 975, `mid` 975 bis 1074, `high` ≥ 1075.
+- **Bot-Partien** sind ohne `kind=bot` draußen. Tutorial, 2 gegen 2 und Partien mit Test-Cheat (Geld schenken) werden nicht gezählt.
+- Alte Partien (vor dieser Erfassung) werden nicht nachgetragen.
+
+## Datensatz je Partie
+Tabelle `balance_matches(id TEXT PRIMARY KEY, ts INTEGER, ver INTEGER, mode TEXT, data TEXT)` plus Index auf `(mode, ts)`, neu in der `Stats`-Datenbank. Bestehende Tabellen bleiben unverändert. Höchstens zwei Schreibzugriffe je Partie (erste Meldung, zweite Meldung). Keine Konto-IDs, keine Namen.
+
+`data` (JSON):
+
+| Feld | Inhalt |
+|---|---|
+| `id`, `ts` | Raum und Zufallszahl der Partie; Zeitpunkt (ms) |
+| `ver` | Regelversion, mit der gespielt wurde |
+| `mode` | `alt` (Classic) oder `classic` (Endless Spawn) |
+| `kind` | `ranked` (Rangliste), `normal` (Gegnersuche ohne Wertung), `link` (Einladung), `bot` |
+| `bot` | Bot-Stufe oder `null` |
+| `end` | `normal`, `forfeit` (weggegangen und verloren), `aborted` (Server), `unrated` (keine Antwort), `disputed` (Meldungen widersprechen sich) |
+| `winner` | 0, 1 oder `null` (bei `aborted`, `unrated`, `disputed`) |
+| `dur` | Spielzeit in Sekunden |
+| `checked` | 1 beide Browser melden dieselben Zahlen, 0 nur ein Bericht, -1 Berichte weichen ab (dann keine Einheitenzahlen) |
+| `rating` | `[Punkte oder null, Punkte oder null]` |
+| `seats[2].fac` | Fraktion |
+| `seats[2].loadout` | `{einheit: wahl}` oder `null`. Heute immer `null`; die Lobby setzt es später (`GameRoom` Feld `loadouts`) |
+| `seats[2].tactics` | die zwei gewählten Sonderschläge oder `null` |
+| `seats[2].units` | `{karte: [anzahl, ersteSekunde]}` Einheiten und Befestigungen; Anzahl erschienen bzw. gesetzt; Sekunde = erste Bestellung laut Server-Protokoll |
+| `seats[2].research` | `{forschung: sekunde}` |
+| `seats[2].build` | `{gebäude oder ausbau: sekunde}` |
+| `seats[2].powers` | `{strike/nuke/gunship/emp: anzahl}` |
+
+Browser-Werte werden begrenzt: nur bekannte Schlüssel, Anzahl höchstens 5000, Sekunden 0 bis Spieldauer.
+
+## Schnittstelle
+`GET /api/admin/balance`, nur Konten aus `ADMIN_UIDS` (401 abgemeldet, 403 nicht freigegeben).
+
+| Parameter | Werte | Standard |
+|---|---|---|
+| `mode` | `alt`, `classic` | `alt` |
+| `ver` | Zahl, oder `verFrom` / `verTo` | alle |
+| `days` | 1 bis 3650, oder `from` / `to` (ms) | alle |
+| `kind` | Liste aus `ranked,normal,link,bot` | `ranked,normal,link` |
+| `skill` | `all`, `low`, `mid`, `high` | `all` |
+| `minN` | 10 bis 1000 | 50 |
+| `demo` | `1` = erfundene Beispieldaten (`"demo": true`), nie mit echten gemischt, nichts wird gespeichert | aus |
+
+Es werden höchstens die 5000 neuesten passenden Partien ausgewertet (`truncated: true`, wenn mehr da wären).
+
+### Antwort
+```json
+{
+  "demo": false, "generatedAt": 1798675200000, "minN": 50,
+  "filters": { "mode": "alt", "verFrom": null, "verTo": null, "from": null, "to": null, "kind": ["ranked","normal","link"], "skill": "all" },
+  "versions": [ { "ver": 753, "matches": 120 } ],
+  "matches": 118, "truncated": false,
+  "excluded": { "aborted": 1, "unrated": 0, "disputed": 1 },
+  "unfinished": 7,
+  "endings": { "normal": 115, "forfeit": 3 },
+  "checked": { "both": 90, "single": 25, "mismatch": 3 },
+  "duration": { "medianSec": 612, "buckets": [ { "fromSec": 0, "n": 2 }, { "fromSec": 300, "n": 40 } ] },
+  "factions": [ { "key": "aegis", "games": 80, "pickRate": 0.34, "mirrors": 6, "n": 68, "wins": 41, "rate": 0.603, "lo": 0.484, "hi": 0.711, "enough": true, "verdict": "even" } ],
+  "matchups": [ { "a": "aegis", "b": "cartel", "n": 22, "wins": 13, "rate": 0.591, "lo": 0.387, "hi": 0.767, "enough": false } ],
+  "units": [ { "key": "snp", "faction": "aegis", "eligible": 80, "used": 31, "useRate": 0.388, "both": 2, "n": 29, "wins": 17, "rate": 0.586, "lo": 0.407, "hi": 0.745, "enough": false, "avgCount": 6.2, "medianSec": 214, "verdict": "unclear" } ],
+  "research": [ { "key": "junta", "faction": "cartel", "…": "wie units, ohne avgCount" } ],
+  "buildings": [ { "key": "chip", "faction": null, "…": "wie research" } ],
+  "powers": [ { "key": "nuke", "faction": null, "…": "wie research, mit avgCount" } ],
+  "loadouts": [],
+  "summary": {
+    "tooStrong": [ { "type": "unit", "key": "snp", "faction": "aegis", "rate": 0.64, "lo": 0.55, "hi": 0.72, "n": 120 } ],
+    "tooWeak": [], "unused": [ { "type": "unit", "key": "bos", "faction": "cartel", "useRate": 0.01, "eligible": 90 } ]
+  }
+}
+```
+- Anteile 0 bis 1. `n` = Partien, aus denen die Quote gerechnet ist; steht immer daneben. `rate`, `lo`, `hi` sind `null`, wenn `n` = 0.
+- `enough: false` ⇒ Anzeige „noch nicht aussagekräftig“, `verdict: "unclear"`. `verdict`: `strong`, `weak`, `even`, `unclear`, `unused`.
+- `faction` ist bei Einheiten, die mehrere Fraktionen haben, die Heimat-Fraktion; bei Forschungen/Gebäuden/Sonderschlägen für alle `null`. Forschungen und Einheiten sind je Schlüssel eine Zeile.
+- `unfinished`: gestartete Partien ohne Ende, älter als 90 Minuten (nur Versions- und Zeitfilter).
+
+## Stand
+- Datenvertrag: fertig. Erfassung und Schnittstelle: siehe Commits mit `[karte:auswertung]`.
