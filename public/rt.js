@@ -8,8 +8,7 @@ import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { bonusHouses, makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
-import { CLASSIC_V2 } from "./maps/classic-v2.js";
-import { withFront } from "./maps/classic-front.js";
+import { CLASSIC_V3 } from "./maps/classic-v3.js";
 import { ASSETS } from "./map-assets.js";
 import { makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
@@ -122,7 +121,7 @@ export const WORKS = { factory: { back: 1920, side: -1500 }, airfield: { back: 1
 /** In a shared base (two against two) the works stand closer to the middle of their half and are drawn smaller. */
 export const WORKS_DUO = { factory: { back: 1920, side: -900 }, airfield: { back: 1930, side: 760 } };
 /** Width of the field: two against two plays on a wider one. */
-const MAX = { w: 24000, h: 10000 }; // the largest map (LIM in map-data.js)
+const WIDEST = { w: RT.wAlt, h: RT.hDuo }; // where an order may point without another map
 let siteH = null; // the width of the field as it is drawn, for sitePos and worksPos on a map of another size (field-view.js; the rules never ask for these places)
 export const setSiteHeight = (h) => { siteH = h; };
 export const fieldH = (duo, alt) => (duo ? RT.hDuo : alt ? RT.hAlt : RT.h);
@@ -254,9 +253,14 @@ function foldStat(b, u) {
   c.kills += s.kills;
 }
 
-let ground = null;
-/** The town of the new "Classic" with the ground in front of it (maps/classic-front.js). The paths are searched in the town only, as before: the posts are walked round (outpost.js postBlocks). */
-function classicTown() { const city = mapCity(ground ??= withFront(CLASSIC_V2)); city.$nav = { ...city.$town }; return city; }
+/** Only the houses round the middle make the town: those before the bases are houses to take, but the roads, the posts and the marching speed there stay as on open ground. */
+const TOWN_HALF = 4500;
+function classicTown() {
+  const city = mapCity(CLASSIC_V3), mid = city.filter((c) => !c.stall && !c.water && Math.abs(c.x - CLASSIC_V3.w / 2) <= TOWN_HALF);
+  city.$town = { x0: Math.min(...mid.map((c) => c.x - c.hw)), x1: Math.max(...mid.map((c) => c.x + c.hw)) };
+  city.$nav = { ...city.$town };
+  return city;
+}
 /** Another map than the Classic's, as a match uses it: an official one (it may bring its own town, `town()`) or one of the map editor (MAP_V 1, map-data.js; also an export from a stranger). The map itself is left alone. */
 function otherMap(m) {
   const size = (v, d, max) => Math.max(1000, Math.min(max, Math.round(+v / 100) * 100 || d));
@@ -267,7 +271,7 @@ function otherMap(m) {
     if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
     return city;
   };
-  return { id: m.id ?? "custom", w, h, nestX: m.nestX, town };
+  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, town };
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
@@ -282,7 +286,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; b.cxp = [0, 0]; b.clv = [1, 1]; } } // the mode "Classic" (probe.js), one against one only
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
-  const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v2.js), not on a town that is generated
+  const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v3.js), not on a town that is generated
   const map = drawn && opts.map ? otherMap(opts.map) : null; // another map than the Classic's: an official one or one of the editor (only in the mode Classic)
   if (map) { b.mapId = map.id; b.w = map.w; }
   b.city = !opts.tug && (opts.city ?? RT.city) ? (map ? map.town() : drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
@@ -1392,19 +1396,19 @@ export function clockTick(c, t) {
 
 const isUnits = (o) => { const l = o && typeof o === "object" && !Array.isArray(o) ? Object.entries(o) : []; return l.length >= 1 && l.every(([k, n]) => UNIT_CARDS.includes(k) && Number.isInteger(n) && n >= 1 && n <= SQUAD.cap); };
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
-export function rtValid(a) {
+export function rtValid(a, max = WIDEST) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
-  if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= MAX.h));
+  if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= max.h));
   if (a?.type === "man") return [a.id, a.w].every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "unman") return Number.isInteger(a.id) && a.id >= 0;
   if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
-  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= MAX.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
-  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= MAX.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
+  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
+  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "gunship") return true;
-  if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= MAX.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
-  if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= MAX.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
+  if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
+  if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth";
   if (a?.type === "bossmove") return Number.isInteger(a.k) && a.k >= 0 && a.k < 1000;
   if (a?.type === "worker" || a?.type === "sitnew") return true;
@@ -1414,7 +1418,7 @@ export function rtValid(a) {
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && Number.isInteger(a.to) && a.to >= 0 && a.to <= 3;
-  if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
+  if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
   if (a?.type === "truck") return Number.isInteger(a.id) && a.id >= 0 && (a.on === true || a.on === false);
@@ -1428,8 +1432,8 @@ export function rtValid(a) {
 }
 
 /** A log entry for an action, to be applied at `tick` (the server stamps it with its clock + LEAD); null if the action is malformed. */
-export function rtEntry(tick, team, a) {
-  if (!rtValid(a) || !Number.isInteger(team) || team < 0 || team > 3) return null;
+export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on another map, else the widest field of the Classic
+  if (!rtValid(a, max) || !Number.isInteger(team) || team < 0 || team > 3) return null;
   const clean = {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
