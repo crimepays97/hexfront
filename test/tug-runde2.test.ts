@@ -216,7 +216,7 @@ describe("Runde 2: Endless and Classic compute as on 8dbab6bf", () => {
   ];
   it.each(REF)("%s", (name, opts, want) => {
     (rules as any).RT.fog = true; onTestFinished(() => { (rules as any).RT.fog = false; }); // the old code had fog; it is out of the game for now (nebel-aus.test.ts)
-    const far = { ...RANGE_ALT }; for (const k in RANGE_ALT) (RANGE_ALT as any)[k] = 0; SHOT_ALT.tank = SHOT_ALT.sniper = 1; onTestFinished(() => { Object.assign(RANGE_ALT, far); SHOT_ALT.tank = 1.5; SHOT_ALT.sniper = 1.25; }); // nor did its units reach 250 farther (reichweite-alt.test.ts)
+    const far = { ...RANGE_ALT }; for (const k in RANGE_ALT) (RANGE_ALT as any)[k] = 0; SHOT_ALT.all = SHOT_ALT.tank = SHOT_ALT.sniper = 1; onTestFinished(() => { Object.assign(RANGE_ALT, far); SHOT_ALT.tank = 1.5; SHOT_ALT.sniper = 1.25; SHOT_ALT.all = 1.25; }); // nor did its units reach 250 farther (reichweite-alt.test.ts)
     const b = createRt(11, opts);
     delete b.hz.need; delete b.hz.bon; // nor did hospital and bazaar take longer than other houses (bonushaeuser.test.ts)
     b.money = [5e6, 5e6]; b.chips = [1e6, 1e6];

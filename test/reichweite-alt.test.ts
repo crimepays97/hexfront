@@ -16,18 +16,18 @@ describe("+250 range in the new Classic", () => {
     expect(RANGE_ALT.add).toBe(250);
     const same = WIKI_CARDS.filter((k: string) => range(k, 1) === range(k));
     expect([...same].sort()).toEqual(["bik", "bmb", "rad", "spw"]);
-    for (const k of WIKI_CARDS) if (!same.includes(k)) expect(range(k, 1), k).toBe(range(k) + (TANKS.has(k) ? 1000 : ["bab", "dar"].includes(k) ? 1250 : UNITS[k]?.air ? 750 : SNIPERS.has(k) ? 1250 : WEAPONS[k] || k === "rek" ? 500 : 250));
+    for (const k of WIKI_CARDS) if (!same.includes(k)) expect(range(k, 1), k).toBe(range(k) + (TANKS.has(k) ? 1000 : ["bab", "dar"].includes(k) ? 1250 : UNITS[k]?.air ? 750 : SNIPERS.has(k) ? 1250 : k === "uzi" ? 400 : WEAPONS[k] || k === "rek" ? 500 : 250));
     for (const k of ["mg", "pak", "mor"]) { expect(range(k, 1), k).toBe(range(k) + 500); for (const lv of [2, 3]) expect((cardStats(k, { spot: 1 }, undefined, lv) as any).range, k + lv).toBe((cardStats(k, {}, undefined, lv) as any).range + 500); expect(reaches(k)).toBe(false); }
   });
   it("the unit on the field has it, elsewhere not", () => {
     for (const alt of [true, false]) { const b = match(alt), u = simUnit(b, { id: 1, t: "sol", w: "ak", team: 0, x: 3000, y: 900 } as any, 0); expect(statsFor(b, u).r).toBe(alt ? 1250 : 750); expect(rangeUp(b, u)).toBe(alt ? 500 : 0); }
   });
-  it("tank shells fly 50 % faster, other bullets and other modes as before", () => {
+  it("bullets 25 % faster, tank shells and snipers more, the PaK and other modes as before", () => {
     const speed = (alt: boolean, t: string, w?: string) => { const b = createRt(5, { ...(alt ? { probe: true, alt: true } : {}), factions: ["krasny", "cartel"], city: false, houses: false } as any) as any, at = (id: number, team: number, x: number, k: string, g?: string) => simUnit(b, { id, t: k, w: g, team, x, y: 300 } as any, 0); const e = at(2, 1, 2500, "kol"); e.hp = e.mh = 1e6; b.units = [at(1, 0, 2000, t, w), e]; for (let i = 0; i < 300; i++) { stepBattle(b, []); const s = b.bullets.find((q: any) => q.src === 1); if (s) return Math.round(Math.hypot(s.vx, s.vy)); } return 0; };
     expect(SHOT_ALT.tank).toBe(1.5);
-    for (const t of TANKS) if (t !== "lob") { const was = speed(false, t); expect(was, t).toBeGreaterThan(0); expect(speed(true, t) / was, t).toBeCloseTo(1.5, 2); }
-    for (const w of SNIPERS) expect(speed(true, "sol", w) / speed(false, "sol", w), w).toBeCloseTo(1.25, 2);
-    expect(speed(true, "btr")).toBe(speed(false, "btr")); expect(speed(true, "sol", "ak")).toBe(speed(false, "sol", "ak"));
+    for (const t of TANKS) if (t !== "lob") { const was = speed(false, t); expect(was, t).toBeGreaterThan(0); expect(speed(true, t) / was, t).toBeCloseTo(1.875, 2); }
+    for (const w of SNIPERS) expect(speed(true, "sol", w) / speed(false, "sol", w), w).toBeCloseTo(1.5625, 2);
+    expect(speed(true, "btr") / speed(false, "btr")).toBeCloseTo(1.25, 2); expect(speed(true, "sol", "ak") / speed(false, "sol", "ak")).toBeCloseTo(1.25, 2); expect(speed(true, "pak")).toBe(speed(false, "pak"));
   });
   it("the map editor has the same ranges, the mode Operation not", () => {
     const map = { ...newMap(), units: ["ak", "zar", "bab", "dro", "mg"].map((k, i) => ({ k, team: 0, x: 1000, y: 500 + 300 * i })) }, r = (far: boolean) => { const f = mapFight(map, 1, far); return map.units.map((q) => reachOf(f, q.k, 0)!.r); };

@@ -415,13 +415,15 @@ export const GUN_ALT = { gue: 15, gur: 15, snp: 100, snk: 100, flame: 7.5 }; // 
 /** Health only in the new Classic, by weapon (a man) or type (a vehicle): the Scorcher (Bene 28.12.2026; everywhere else 200), elite soldier 180, Tigr 400, Vostok-7 900, Narco pickup 750 (29.12.2026). */
 export const HP_ALT = { flame: 250, eli: 220, tgr: 600, vos: 800, nar: 700 };
 /** Range only in the new Classic: every unit reaches `add` farther (Bene 30.12.2026), its side guns and the C4 too, and the ambulance heals that much farther. Not: emplacements, the machete, and trucks and bombers whose `r` is no weapon. */
-export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500, sniper: 1000, inf: 250, fort: 500 }; // on top of `add` (all Bene 30.12.2026): the tanks, the two launchers Babushka and DARIA-2, the helicopters, the snipers, all other infantry; fort: the emplacements to buy (FORT_KINDS, every level), which have only this
+export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500, sniper: 1000, inf: 250, fort: 500, uzi: 150 }; // on top of `add` (all Bene 30.12.2026): the tanks, the two launchers Babushka and DARIA-2, the helicopters, the snipers, all other infantry; fort: the emplacements to buy (FORT_KINDS, every level), which have only this; uzi: the Hoodlum instead of `inf`, so that he reaches 1000 (Bene 30.12.2026)
 export const TANKS = new Set(["kol", "zar", "plz", "shm", "mini", "mas", "lob"]); // battle, clearance and minigun tanks; not the carriers (BTR-97, Panzerkarre, Búfalo)
 export const reaches = (t) => { const d = UNITS[t]; return !!d && !d.bld && !d.immobile && !d.bike && (d.d > 0 || !!d.heal); };
 /** Only in the new Classic: how much faster the shells and bullets of the tanks (TANKS) fly (Bene 30.12.2026); the Lobster's jet has no flight. */
-export const SHOT_ALT = { tank: 1.5, sniper: 1.25 };
+export const SHOT_ALT = { all: 1.25, tank: 1.5, sniper: 1.25 }; // all: every bullet and tank shell, on top of the other two (Bene 30.12.2026); not the PaK's rocket shot
 export const SNIPERS = new Set(["snp", "snk", "fco", "rsn"]);
-const moreOf = (t, w) => (t === "sol" ? (SNIPERS.has(w) ? RANGE_ALT.sniper : RANGE_ALT.inf) : TANKS.has(t) ? RANGE_ALT.tank : t === "bab" || t === "dar" ? RANGE_ALT.long : UNITS[t].air ? RANGE_ALT.heli : 0); // the bomber never comes here (reaches)
+/** How many times as fast the bullet or shell of this shooter flies. */
+const shotUp = (b, u) => (b.research?.[own(u)]?.spot ? SHOT_ALT.all * (TANKS.has(u.t) ? SHOT_ALT.tank : SNIPERS.has(u.w) ? SHOT_ALT.sniper : 1) : 1);
+const moreOf = (t, w) => (t === "sol" ? (SNIPERS.has(w) ? RANGE_ALT.sniper : w === "uzi" ? RANGE_ALT.uzi : RANGE_ALT.inf) : TANKS.has(t) ? RANGE_ALT.tank : t === "bab" || t === "dar" ? RANGE_ALT.long : UNITS[t].air ? RANGE_ALT.heli : 0); // the bomber never comes here (reaches)
 /** How much farther a unit reaches in this match. */
 export function rangeUp(b, u) {
   const r = b.research?.[own(u)];
@@ -1306,7 +1308,7 @@ function fire(b, u, e, dist, ev) {
   } else if (u.t === "sol" || u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "pkr" || u.t === "plz" || TOPGUN[u.t] || u.t === "nar") {
     const ms = u.t === "mas", tk = u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
-    const BS = (ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406) * (b.research?.[own(u)]?.spot ? (TANKS.has(u.t) ? SHOT_ALT.tank : SNIPERS.has(u.w) ? SHOT_ALT.sniper : 1) : 1); // bs: a weapon with its own muzzle velocity
+    const BS = (ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406) * (rk ? 1 : shotUp(b, u)); // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
     const ft = dist / BS;
     const an = datan2(e.y - u.y, e.x - u.x);
@@ -1750,7 +1752,7 @@ function sideGuns(b, u, dt, ev) {
     }
     u.sg[k] = S.cd - DT / 2; // also with nothing in the arc: the next look is one shot later
     if (!foe) continue;
-    const x = u.x + nx * S.out, y = u.y + ny * S.out, an = datan2(foe.y - y, foe.x - x), BS = 2109;
+    const x = u.x + nx * S.out, y = u.y + ny * S.out, an = datan2(foe.y - y, foe.x - x), BS = 2109 * shotUp(b, u);
     b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 20, ng: true, tl: 12.6 / BS, tg: foe.id });
     ev.push({ k: "muzzle", x, y, z: 20, a: an, side: true, team: u.team, src: u.id, i: k });
   }
@@ -1787,7 +1789,7 @@ function narGuns(b, u, dt, ev) {
     u.nt[k] = foe ? foe.id : undefined;
     u.sg[k] = S.cd + over;
     if (!foe) { u.na[k] = undefined; continue; }
-    const an = datan2(foe.y - u.y, foe.x - u.x), x = u.x + dcos(an) * S.out, y = u.y + dsin(an) * S.out, BS = 2109;
+    const an = datan2(foe.y - u.y, foe.x - u.x), x = u.x + dcos(an) * S.out, y = u.y + dsin(an) * S.out, BS = 2109 * shotUp(b, u);
     u.na[k] = an;
     (u.ns ??= [0, 0])[k]++; // the model counts the shots for the recoil of each gunner
     b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 16, ng: true, tl: 12.6 / BS, tg: foe.id });
