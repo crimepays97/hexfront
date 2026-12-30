@@ -55,6 +55,10 @@ describe('map Außenposten', () => {
     expect(over).toBe(true); // over the island and the far arm (the other side plans but orders nothing, so nobody stops them in the middle)
   }, 60000); // thousands of ticks on the long map take more than the default five seconds
 
+  it('has all three kinds of houses', () => {
+    const zones = new Set(MAP.town().filter((c: any) => !c.water).map((c: any) => c.zone));
+    for (const z of ['suburb', 'city', 'industry']) expect(zones.has(z)).toBe(true);
+  });
   it('refuses an order beyond the outline', () => {
     const b: any = createRt(1, { probe: true, alt: true, map: MAP });
     b.money[0] = 1e9;
