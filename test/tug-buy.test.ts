@@ -12,7 +12,7 @@ describe('tug: buying many', () => {
   });
   it('five at once takes as many as the money allows', () => {
     const { b, act } = newTugMatch({ bot: [] });
-    b.money[0] = 40; // two cards of 18
+    b.money[0] = 52; // two cards of 24
     expect(act(0, buyOrder('uzi', false, true))).toBeNull();
     expect(rtPreview(b, 0).queue[0].uzi).toBe(2);
     expect(rtPreview(b, 0).money[0]).toBe(4);
