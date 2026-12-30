@@ -153,7 +153,7 @@ export function houseKnow(b) {
 /** The house a unit heads for: the nearest one that its side does not know as its own (houses behind it count less), with a little spread by unit id so a group does not pile up on one.
  *  Returns { k, x, y, hold } (the point to walk to; `hold` once it stands in the area), or null when it knows no house to take (then it marches on to the enemy base). */
 /** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
-export const houseReach = (b, u) => { const a = statsFor(b, u); return sightOf(u, { r: b.tug ? a.r : (a.r0 ?? a.r) + oldUp(b, u) }); }; // since the ranges are tripled (30.12.2026) a house draws a unit from as far as before; // Ben 18.12.2026: a house is a goal only inside the unit's sight (range + 400, aircraft + 800), the same sight it sees enemies with; houses do not hide each other
+export const houseReach = (b, u) => { const a = statsFor(b, u); return sightOf(u, { r: b.tug ? a.r : (a.r0 ?? a.r) + oldUp(b, u), see: b.tug ? a.see : a.see0 }); }; // since the ranges are tripled (30.12.2026) a house draws a unit from as far as before; // Ben 18.12.2026: a house is a goal only inside the unit's sight (range + 400, aircraft + 800), the same sight it sees enemies with; houses do not hide each other
 
 const XCLAIM = new WeakMap(); // per state: { tick, m: Map(team * 10000 + house -> racketeers that hold it) }
 function xclaims(b) {

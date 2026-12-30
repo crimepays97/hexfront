@@ -166,17 +166,18 @@ describe("Machete Biker after a kill", () => {
 });
 // Bene 23.12.2026 (V664): the throttle opens 25 % earlier, the top speed is 30 % higher, it comes on in a curve, and the engine howls up with it.
 describe("Machete Biker on the run-up", () => {
-  it("opens the throttle from about 875 field units, reaches 3.9 times his pace and never jumps", () => {
-    const b = world(), k = mk(b, { t: "bik", team: 0, x: 2000, y: 2500 }), m = mk(b, { t: "sol", w: "ak", team: 1, x: 4200, y: 2500 });
+  it("opens the throttle from about 2550 field units (875 until the ranges were tripled), reaches 3.9 times his pace and never jumps", () => {
+    const b = world(), k = mk(b, { t: "bik", team: 0, x: 2000, y: 2500 }), m = mk(b, { t: "sol", w: "ak", team: 1, x: 5500, y: 2500 });
+    b.city = []; // the run-up is 2550 long now and would cross the town
     m.hp = m.mh = 1e6;
     let open = 0, top = 0, steep = 0, prev = 0;
     for (let s = 0; s < 12 * 60 && Math.hypot(m.x - k.x, m.y - k.y) > 60; s++) {
-      run(b, 1 / 60); m.x = 4200; m.y = 2500;
+      run(b, 1 / 60); m.x = 5500; m.y = 2500;
       if (k.bsp === undefined) continue;
       open ||= Math.hypot(m.x - k.x, m.y - k.y);
       top = Math.max(top, k.bsp); if (prev) steep = Math.max(steep, (k.bsp - prev) * 60); prev = k.bsp;
     }
-    expect(open).toBeGreaterThan(840); expect(open).toBeLessThan(880);
+    expect(open).toBeGreaterThan(2450); expect(open).toBeLessThan(2560);
     expect(top).toBeCloseTo(130 * BIKE.gas, 0); expect(BIKE.gas).toBe(3.9);
     expect(steep).toBeLessThan(700); // before: 840 from the first tick
   });

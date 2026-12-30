@@ -36,7 +36,7 @@ export const MARCH_GAP = 300; // ... until an enemy is within its own range plus
 export const marchGap = (u) => (u.w === "uzi" ? MARCH_GAP * 0.2 : MARCH_GAP); // the Hoodlum brakes 80 % later (Bene 19.12.2026): only 60 instead of 300 before his range
 export const SIGHT_PAD = 400; // real-time match: sight = range + 400 for everything on the ground, houses and enemies alike (Ben 18.12.2026, docs/packages/pathfinding-targeting.md)
 export const SIGHT_PAD_AIR = 800; // aircraft see further: range + 800
-export const sightOf = (u, a) => UNITS[u.t].see ?? a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
+export const sightOf = (u, a) => a.see ?? a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
 export const ART_FA = 0.09;
@@ -258,6 +258,7 @@ export const farReach = (r) => Math.round((r * REACH) / STEP) * STEP;
 const stretch = (d) => { d.r0 = d.r; d.r = farReach(d.r); if (d.min) d.min = farReach(d.min); };
 for (const k in WEAPONS) stretch(WEAPONS[k]);
 for (const k in UNITS) if (UNITS[k].r > 0 && (UNITS[k].d > 0 || UNITS[k].bomber)) stretch(UNITS[k]); // not the trucks and camps whose `r` is no weapon
+for (const k in UNITS) if (UNITS[k].see) { UNITS[k].see0 = UNITS[k].see; UNITS[k].see = farReach(UNITS[k].see); } // the set sight is how far the Machete Biker starts his run: tripled too (Ben 30.12.2026)
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
 

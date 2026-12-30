@@ -20,10 +20,10 @@
 ## Stand
 - V770 auf `staging` (30.12.2026), Testsuite 1626 von 1626 grün. Nicht im Spiel angesehen, nicht ausgeglichen, Rechenlast nicht gemessen (die Suite braucht 145 statt 125 s).
 
+- V771 (Ben 30.12.2026): Anlauf des Macheten-Bikers (`see`) ebenfalls mal 3 (875 → 2550, Tauziehen 875); Duell-Simulator Abstand 4500, höchstens 9000.
+
 ## Offene Befunde der Code-Prüfung (Nachtrag)
-- Macheten-Biker: seine Anlaufdistanz hängt an `see: 875` und ist nicht mitgewachsen.
 - Feste Sichtwerte (`look`) von DARIA-2, Bomber, Biker unverändert; nur im Nebel spürbar, der zur Zeit aus ist.
-- Duell-Simulator: Startabstand 1500, höchstens 4000, zu kurz für die neuen Reichweiten.
 - Häuser ziehen ohne Reichweiten-Zuschläge (Forschung, Dach, Deckung, Haltung) an.
 
 ## DoD
