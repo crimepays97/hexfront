@@ -101,6 +101,10 @@ Je Paket: gezielte Tests, danach einmal die Vollsuite (`npx vitest run`), Stand 
 ### P4 Browser-Gleichlauf (Tor vor Ranked und den neuen Ideen)
 - **Dateien:** neu `tools/tug-replay.mjs` (Seed, Loadouts und Log einer Partie nachrechnen, alle Summen ausgeben), Export im Testsystem (`tug-net.js`), Protokoll hier.
 - **Verhalten:** dieselbe Partie in Node (V8), Firefox und WebKit (über `playwright-core`) nachrechnen und Summen vergleichen; wiederholbar ohne Handarbeit. Die Browser-Pakete sind noch nicht installiert (Download).
+- **Protokoll (Node, Stand 30.12.2026):**
+  - Speichern, nur Testsystem: in einer Online-Partie `Shift+E` drücken (oder `tugExport()` in der Konsole), auch nach dem Ende, solange die Ansicht offen ist. Die Datei `tug-<Seed>-<Tick>-seat<Sitz>.json` enthält Version, Seed, Karten, `v2`, Befehls-Log, Tick, Sieger, Endsumme und alle Summen, keine Namen. Während ein Neuaufbau läuft, wird nichts gespeichert.
+  - Nachrechnen: `node tools/tug-replay.mjs <Datei> [weitere]`. Gibt je Tick die Summe aus und meldet die erste Abweichung; Exit 0 = gleich, 1 = Abweichung, 2 = Datei unbrauchbar. Mit demselben Code-Stand rechnen, mit dem gespielt wurde.
+  - Offen: Firefox, WebKit, 10 Partien ab 10 Minuten, echte Partie Chrome gegen Firefox.
 - **Abnahme:** 10 aufgezeichnete oder Bot-Partien ab 10 Minuten ohne abweichende Summe in allen drei Engines; dazu eine echte Partie Chrome gegen Firefox. Sonst zuerst die Ursache beheben.
 
 ### P5 Gegnersuche und Rangliste

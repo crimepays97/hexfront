@@ -3,6 +3,7 @@
 import { createSession } from './rt-session.js';
 import { createRt, rtPreview } from './rt.js';
 import { tugCheck } from './tug.js';
+import { tugSum } from './tug-sum.js';
 import { TUG } from './tug-cards.js';
 import { SHOW } from './unit-stage.js';
 
@@ -17,6 +18,13 @@ export async function createTugRoom() {
 /** This browser already holds a seat in the game. */
 export function hasTugSeat(room) {
   try { return !!localStorage.getItem('wf_token:' + room); } catch { return false; }
+}
+
+/** The match of the session `s` as tools/tug-replay.mjs reads it; null while there is none or the state is still being computed (late order, rebuild). No names, no token. */
+export function tugRecord(s, v) {
+  const b = s.b;
+  if (!b?.tug || s.late !== null || (b.tick < s.seen && !b.over)) return null;
+  return { kind: 'tug-replay', v, seed: s.seed, loadouts: s.tug.loadouts, v2: s.tug.v2, log: b.log, tick: b.tick, winner: b.winner, final: tugSum(b), sums: b.sums ?? [] };
 }
 
 /** room: the id of the game; cards: the own 11; version: of /api/me when the page was loaded; onChange(): something the page shows has changed; onError(code). */
@@ -55,6 +63,7 @@ export function newTugNet({ room, cards, name, color, pic, version, onChange, on
       if (gone) return;
       gone = true; clearTimeout(retry); clearTimeout(flushT); clearInterval(timer); clearInterval(clock); clocks.forEach(clearTimeout);
       document.removeEventListener('visibilitychange', visible); removeEventListener('pagehide', bye);
+      removeEventListener('keydown', exportKey); if (globalThis.tugExport === save) delete globalThis.tugExport;
       try { ws?.close(); } catch { /* already closed */ }
     },
   };
@@ -150,6 +159,19 @@ export function newTugNet({ room, cards, name, color, pic, version, onChange, on
     retry = setTimeout(() => { if (document.hidden) waiting = true; else connect(); }, Math.min(60_000, 2000 * 2 ** tries++));
   }
   const bye = () => M.leave();
+  /* test system only: Shift+E (or tugExport() in the console) saves the match as JSON for tools/tug-replay.mjs */
+  function save() {
+    const rec = tugRecord(s, version);
+    if (!rec) return false;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
+    a.download = `tug-${rec.seed}-${rec.tick}-seat${M.seat}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return true;
+  }
+  function exportKey(e) { if (e.code === 'KeyE' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) save(); }
+  fetch('/api/me').then((r) => r.json()).then((me) => { if (!gone && me.cheats) { globalThis.tugExport = save; addEventListener('keydown', exportKey); } }).catch(() => {});
   document.addEventListener('visibilitychange', visible); addEventListener('pagehide', bye);
   connect();
   return M;
