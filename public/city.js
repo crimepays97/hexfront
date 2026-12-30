@@ -265,7 +265,7 @@ function hurt(b, c, dm, ev) {
 }
 
 // ---- paths: one distance field per direction over the cells of the town, found again whenever a house falls ----
-const CELL = 10;
+const NAV_CELL = 10; // a map may ask for coarser cells (city.$cell, maps/outpost.js): a large town then costs no more to search
 /** How far the centre of a body keeps from a wall in the path field: [men, vehicles]. Larger than the body (HB in sim.js: man 16, tank 44),
  *  so a unit that follows the path is never pushed off it. A vehicle needs 2 x 48: it passes the avenues, not the narrow lanes. */
 export const PADS = [18, 48, 50]; // third: the Mastodon
@@ -273,7 +273,7 @@ const navs = new WeakMap();
 
 function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way to this area instead of the one to the end of the town
   const PAD = PADS[cls];
-  const box = b.city.$nav ?? cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
+  const CELL = b.city.$cell ?? NAV_CELL, box = b.city.$nav ?? cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
   const cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
   const blocked = blockedOf?.[cls] ?? new Uint8Array(cols * rows);
   if (!blockedOf?.[cls]) for (const c of b.city) { // every standing house, grown by PAD, marks its cells
@@ -308,7 +308,7 @@ function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way
     }
   }
   if (blockedOf) blockedOf[cls] = blocked; // the same grid serves both teams
-  return { X0, X1, cols, rows, dist, blocked };
+  return { cell: CELL, X0, X1, cols, rows, dist, blocked };
 }
 
 function nav(b, team, cls) {
@@ -339,7 +339,7 @@ export function cityReach(b, cls, team, x, y) {
   if (!b.city?.length) return true;
   const f = nav(b, team, cls);
   if (x < f.X0 || x >= f.X1) return true;
-  const i = Math.floor((x - f.X0) / CELL), j = Math.min(f.rows - 1, Math.max(0, Math.floor(y / CELL)));
+  const i = Math.floor((x - f.X0) / f.cell), j = Math.min(f.rows - 1, Math.max(0, Math.floor(y / f.cell)));
   return !f.blocked[i * f.rows + j] && f.dist[i * f.rows + j] < 1e9;
 }
 
@@ -354,7 +354,7 @@ function astar(n) {
 export function cityPath(b, cls, team, ax, ay, bx, by) {
   if (!b.city?.length) return null;
   const f = nav(b, team, cls), { cols, rows, blocked } = f, PAD = PADS[cls];
-  const ci = (x) => Math.max(0, Math.min(cols - 1, Math.floor((x - f.X0) / CELL))), cj = (y) => Math.max(0, Math.min(rows - 1, Math.floor(y / CELL)));
+  const ci = (x) => Math.max(0, Math.min(cols - 1, Math.floor((x - f.X0) / f.cell))), cj = (y) => Math.max(0, Math.min(rows - 1, Math.floor(y / f.cell)));
   // the start may sit in a blocked cell (a man at a wall): the nearest free cell within 3
   const near = (i, j) => { if (!blocked[i * rows + j]) return [i, j]; for (let r = 1; r <= 3; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) { const ni = i + di, nj = j + dj; if (ni >= 0 && nj >= 0 && ni < cols && nj < rows && !blocked[ni * rows + nj]) return [ni, nj]; } return null; };
   const s = near(ci(ax), cj(ay)), g = near(ci(bx), cj(by));
@@ -376,10 +376,10 @@ export function cityPath(b, cls, team, ax, ay, bx, by) {
     return top;
   };
   const tmap = cls ? (f.tight ??= new Uint8Array(nCells)) : null; // 0 unknown, 1 open, 2 narrow: a lane that is only just wide enough (cached per field)
-  const tight = (i, j) => {
+  const T = Math.round(50 / f.cell); const tight = (i, j) => {
     const q = i * rows + j, c = tmap[q]; if (c) return c === 2;
     let r = false;
-    for (let di = -5; di <= 5 && !r; di += 5) for (let dj = -5; dj <= 5; dj += 5) { const ni = i + di, nj = j + dj; if ((di || dj) && ni >= 0 && nj >= 0 && ni < cols && nj < rows && blocked[ni * rows + nj]) { r = true; break; } }
+    for (let di = -T; di <= T && !r; di += T) for (let dj = -T; dj <= T; dj += T) { const ni = i + di, nj = j + dj; if ((di || dj) && ni >= 0 && nj >= 0 && ni < cols && nj < rows && blocked[ni * rows + nj]) { r = true; break; } }
     tmap[q] = r ? 2 : 1; return r;
   };
   seen[sid] = stamp; cost[sid] = 0; from[sid] = -1;
@@ -400,7 +400,7 @@ export function cityPath(b, cls, team, ax, ay, bx, by) {
   }
   if (!found) return null;
   const cells = [];
-  for (let id = gid; id !== -1; id = from[id]) cells.push([f.X0 + (Math.floor(id / rows) + 0.5) * CELL, (id % rows + 0.5) * CELL]);
+  for (let id = gid; id !== -1; id = from[id]) cells.push([f.X0 + (Math.floor(id / rows) + 0.5) * f.cell, (id % rows + 0.5) * f.cell]);
   cells.reverse();
   const pts = [], pad = PAD - 2; // pulled straight: from the last corner to the farthest cell that is still in the open
   let from0 = [ax, ay], k = 0;
@@ -424,13 +424,13 @@ export function cityWayTo(b, u, cls, to) {
   if (to.x0 >= ends.X1) return wayOn(ends, b, u, cls);
   if (to.x1 < ends.X0) return wayOn(nav(b, 1, cls), b, u, cls);
   const n = navs.get(b), f = ((n.to ??= {})[to.id + "/" + cls] ??= field(b, 0, cls, n.bl, to));
-  const d = f.dist[Math.floor((u.x - f.X0) / CELL) * f.rows + Math.min(f.rows - 1, Math.max(0, Math.floor(u.y / CELL)))];
+  const d = f.dist[Math.floor((u.x - f.X0) / f.cell) * f.rows + Math.min(f.rows - 1, Math.max(0, Math.floor(u.y / f.cell)))];
   return d === 0 ? null : wayOn(f, b, u, cls);
 }
 
 function wayOn(f, b, u, cls) {
   if (u.x < f.X0 || u.x >= f.X1) return null;
-  let ci = Math.floor((u.x - f.X0) / CELL), cj = Math.min(f.rows - 1, Math.max(0, Math.floor(u.y / CELL)));
+  let ci = Math.floor((u.x - f.X0) / f.cell), cj = Math.min(f.rows - 1, Math.max(0, Math.floor(u.y / f.cell)));
   const step = (i, j) => {
     let bi = i, bj = j, bd = f.dist[i * f.rows + j];
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
@@ -452,7 +452,7 @@ function wayOn(f, b, u, cls) {
       if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
       const ni = ci + di, nj = cj + dj;
       if (ni < 0 || nj < 0 || ni >= f.cols || nj >= f.rows || f.blocked[ni * f.rows + nj]) continue;
-      const s = f.dist[ni * f.rows + nj] + Math.hypot(di, dj) * CELL * 2;
+      const s = f.dist[ni * f.rows + nj] + Math.hypot(di, dj) * f.cell * 2;
       if (s < bs) { bs = s; bi = ni; bj = nj; }
     }
     if (bi >= 0) { ci = bi; cj = bj; pocket = true; }
@@ -462,15 +462,15 @@ function wayOn(f, b, u, cls) {
   for (let n = 0, far = u.t === "bik" ? 18 : 7; n < far; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
   let pick = way.length > 1 && !pocket ? 1 : 0;
   for (let n = way.length - 1; n > 1 && !pocket; n--) {
-    const px = f.X0 + (way[n][0] + 0.5) * CELL, py = (way[n][1] + 0.5) * CELL;
+    const px = f.X0 + (way[n][0] + 0.5) * f.cell, py = (way[n][1] + 0.5) * f.cell;
     if (!cityBlocked(b.city, u.x, u.y, px, py, PADS[cls] - 2)) { pick = n; break; }
   }
   const [wi, wj] = way[pick];
   const inside = u.x > f.X0 + 80 && u.x < f.X1 - 80;
   if (inside) u.cwt = b.tick; // (the lane look-ahead of a vehicle, `houseAhead` in sim.js, leaves the walls to the path field in the tick it was asked)
-  if (!b.sand) return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside };
+  if (!b.sand) return { x: f.X0 + (wi + 0.5) * f.cell, y: (wj + 0.5) * f.cell, inside };
   const t = cityBox(b.city); // open: the path field covers this place, but it is no town (water): marching speed, nobody stops at corners
-  return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside, open: !(u.x > t.x0 - 40 && u.x < t.x1 + 40) };
+  return { x: f.X0 + (wi + 0.5) * f.cell, y: (wj + 0.5) * f.cell, inside, open: !(u.x > t.x0 - 40 && u.x < t.x1 + 40) };
 }
 
 /** Which free cells hang together (maps of the editor only): a number per cell, so that a place beyond water without a bridge is known at once instead of searching the whole map. */
@@ -488,7 +488,7 @@ function parts(f) {
 export function cityTo(b, u, cls, x, y) {
   const ver = b.cityVer || 0; let p = u.mw;
   if (!p || p.ver !== ver || b.tick >= p.t || Math.hypot(p.x - x, p.y - y) > 150) {
-    const f = nav(b, u.team, cls), part = parts(f), at = (ax, ay) => { const i = Math.floor((ax - f.X0) / CELL), j = Math.floor(ay / CELL); for (let r = 0; r <= 6; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) { const ni = Math.max(0, Math.min(f.cols - 1, i + di)), nj = Math.max(0, Math.min(f.rows - 1, j + dj)), v = part[ni * f.rows + nj]; if (v) return v; } return 0; };
+    const f = nav(b, u.team, cls), part = parts(f), at = (ax, ay) => { const i = Math.floor((ax - f.X0) / f.cell), j = Math.floor(ay / f.cell); for (let r = 0; r <= 6; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) { const ni = Math.max(0, Math.min(f.cols - 1, i + di)), nj = Math.max(0, Math.min(f.rows - 1, j + dj)), v = part[ni * f.rows + nj]; if (v) return v; } return 0; };
     p = u.mw = { t: b.tick + 30 + (u.id % 15), ver, x, y, i: 0, pts: at(u.x, u.y) === at(x, y) ? cityPath(b, cls, u.team, u.x, u.y, x, y) : null };
   }
   if (!p.pts) return { x: u.x, y: u.y, hold: true };
