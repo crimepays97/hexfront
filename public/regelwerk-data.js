@@ -3,6 +3,7 @@
 
 /** Stand der Angaben, die sich nicht aus ausgelieferten Dateien lesen lassen (Tests, Handskripte, Server-Einstellung). */
 import { AUDIT } from './regelwerk-befunde.js';
+import { metres, PER_METRE } from './metres.js';
 export const FIXED_DATE = '23.12.2026';
 /** Von Hand geschriebene Angaben (Namen, Erklärtexte, nachgelesene ja/nein-Felder). Die Zahlen daneben sind aktuell. */
 export const HAND_DATE = '22.12.2026';
@@ -217,7 +218,7 @@ if (tree.buildBlock('radio', 'aegis', {}) === '') findings.push({ id: 'funk', cl
 const promised = deNum(research.find((r) => r.id === 'krasny-warhead')?.c.desc.map((s) => s.t ?? s).join('').match(/Fallout ([\d.]+) s/)?.[1]);
 if (promised != null && promised !== FALLOUT.secs) findings.push({ id: 'arsenal', cls: 'Widerspruch', text: `„Atomares Arsenal“: Der Text verspricht ${num(promised)} Sekunden Verstrahlung, im Spiel sind es ${FALLOUT.secs}.`, checked: NOW, code: ['research-tree.js: Text von „warhead“', `sim.js: FALLOUT.secs = ${FALLOUT.secs}`], go: { table: 'forschung', row: 'krasny-warhead', col: 'desc' } });
 const span2 = research.find((r) => r.id === 'freedom-schule')?.c.desc.map((s) => s.t ?? s).join('').match(/([\d.]+) → ([\d.]+)/);
-if (span2 && rsnFac && rsnRes && (deNum(span2[1]) * 10 !== rsnFac.range || deNum(span2[2]) * 10 !== rsnRes.range)) findings.push({ id: 'hecke', cls: 'Widerspruch', text: `Heckenschütze: Der Forschungstext nennt Reichweite ${span2[1]} → ${span2[2]} m (1 m = 10 Einheiten), im Spiel sind es ${num(rsnFac.range)} → ${num(rsnRes.range)}.`, checked: NOW, code: ['research-tree.js: Text von „schule“'], go: { table: 'forschung', row: 'freedom-schule', col: 'desc' } });
+if (span2 && rsnFac && rsnRes && (span2[1] !== metres(rsnFac.range, 'de', true) || span2[2] !== metres(rsnRes.range, 'de', true))) findings.push({ id: 'hecke', cls: 'Widerspruch', text: `Heckenschütze: Der Forschungstext nennt Reichweite ${span2[1]} → ${span2[2]} m (1 m = ${PER_METRE} Einheiten), im Spiel sind es ${num(rsnFac.range)} → ${num(rsnRes.range)}.`, checked: NOW, code: ['research-tree.js: Text von „schule“'], go: { table: 'forschung', row: 'freedom-schule', col: 'desc' } });
   return { id: 'forschung', title: 'Forschung', noun: 'Forschungen', nameLabel: 'Forschung', groupBy: 'Fraktion', note: 'Jede Fraktion hat ihren eigenen Forschungsbaum.',
     columns: [
       C('tier', 'Stufe', 'tier', { edit: false, help: 'Stufe im Forschungsbaum, I bis III.' }), C('price', 'Preis $', 'num', { bar: true, full: 'Preis in $' }), C('secs', 'Dauer s', 'num', { full: 'Dauer in Sekunden' }),

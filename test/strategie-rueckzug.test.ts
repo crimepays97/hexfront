@@ -55,7 +55,7 @@ it("without oil nobody retreats; new units kneel but never spawn in a retreat; o
 });
 
 it("the window names range and speed; a wave shows the new strategies", () => {
-  expect(stratInfo(6, null, "de").html).toContain("Reichweite</span><b>+10 m"); expect(stratInfo(7, null, "de").html).toContain(">Rückzug<"); expect(stratInfo(7, null, "en").html).toContain(">Retreat<");
-  expect(unitBoosts({ u: { t: "sol", w: "ak", id: 1 }, guard: true, lang: "de" })[0]).toMatchObject({ name: "Defensivhaltung", lines: ["+10 m Reichweite"] });
+  expect(stratInfo(6, null, "de").html).toContain("Reichweite</span><b>+2,9 m"); expect(stratInfo(7, null, "de").html).toContain(">Rückzug<"); expect(stratInfo(7, null, "en").html).toContain(">Retreat<");
+  expect(unitBoosts({ u: { t: "sol", w: "ak", id: 1 }, guard: true, lang: "de" })[0]).toMatchObject({ name: "Defensivhaltung", lines: ["+2,9 m Reichweite"] });
   const b = world(), u = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: Y }); u.wv = 1; b.waves = [[{ t: 1, n: 1, p: 1 }], []]; give(b, [u], TAC.FLEE); expect(waveList(b, 0)[0].mode).toBe(7);
 });
