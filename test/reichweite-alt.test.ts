@@ -22,14 +22,14 @@ describe("+250 range in the new Classic", () => {
   it("the unit on the field has it, elsewhere not", () => {
     for (const alt of [true, false]) { const b = match(alt), u = simUnit(b, { id: 1, t: "sol", w: "ak", team: 0, x: 3000, y: 900 } as any, 0); expect(statsFor(b, u).r).toBe(alt ? 1250 : 750); expect(rangeUp(b, u)).toBe(alt ? 500 : 0); }
   });
-  it("bullets 2.5 times as fast, tank shells and snipers more, grenades and artillery twice, the PaK's rocket and other modes as before", () => {
+  it("bullets 2.5 times as fast, tank shells and snipers more, grenades twice, artillery, the PaK's rocket and other modes as before", () => {
     const speed = (alt: boolean, t: string, w?: string) => { const b = createRt(5, { ...(alt ? { probe: true, alt: true } : {}), factions: ["krasny", "cartel"], city: false, houses: false } as any) as any, at = (id: number, team: number, x: number, k: string, g?: string) => simUnit(b, { id, t: k, w: g, team, x, y: 300 } as any, 0); const e = at(2, 1, 2500, "kol"); e.hp = e.mh = 1e6; b.units = [at(1, 0, 2000, t, w), e]; for (let i = 0; i < 300; i++) { stepBattle(b, []); const s = b.bullets.find((q: any) => q.src === 1); if (s) return Math.round(Math.hypot(s.vx, s.vy)); } return 0; };
     expect(SHOT_ALT.tank).toBe(1.5);
     for (const t of TANKS) if (t !== "lob") { const was = speed(false, t); expect(was, t).toBeGreaterThan(0); expect(speed(true, t) / was, t).toBeCloseTo(3.75, 2); }
     for (const w of SNIPERS) expect(speed(true, "sol", w) / speed(false, "sol", w), w).toBeCloseTo(3.125, 2);
     expect(speed(true, "btr") / speed(false, "btr")).toBeCloseTo(2.5, 2); expect(speed(true, "sol", "ak") / speed(false, "sol", "ak")).toBeCloseTo(2.5, 2); expect(speed(true, "pak")).toBe(speed(false, "pak"));
     const pace = (alt: boolean, t: string, w?: string) => { const b = match(alt), at = (id: number, team: number, x: number, k: string, g?: string) => simUnit(b, { id, t: k, w: g, team, x, y: 300 } as any, 0), e = at(2, 1, t === "mor" ? 2900 : 2600, "kol"); e.hp = e.mh = 1e6; b.units = [at(1, 0, 2000, t, w), e]; for (let i = 0; i < 900; i++) { stepBattle(b, []); const s = [...b.nades, ...b.shells].find((q: any) => q.src === 1); if (s) return Math.hypot(s.x1 - s.x0, s.y1 - s.y0) / s.T; } return 0; };
-    for (const [t, w] of [["sol", "gl"], ["mor"]] as const) { const was = pace(false, t, w); expect(was, t).toBeGreaterThan(0); const r = pace(true, t, w) / was; expect(r, t).toBeGreaterThan(1.9); expect(r, t).toBeLessThan(2.3); }
+    for (const [t, w] of [["sol", "gl"], ["mor"]] as const) { const was = pace(false, t, w); expect(was, t).toBeGreaterThan(0); const r = pace(true, t, w) / was; if (t === "mor") expect(r, t).toBeCloseTo(1, 1); else { expect(r, t).toBeGreaterThan(1.9); expect(r, t).toBeLessThan(2.3); } }
   });
   it("the map editor has the same ranges, the mode Operation not", () => {
     const map = { ...newMap(), units: ["ak", "zar", "bab", "dro", "mg"].map((k, i) => ({ k, team: 0, x: 1000, y: 500 + 300 * i })) }, r = (far: boolean) => { const f = mapFight(map, 1, far); return map.units.map((q) => reachOf(f, q.k, 0)!.r); };

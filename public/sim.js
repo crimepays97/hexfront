@@ -419,7 +419,7 @@ export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500, sniper: 1
 export const TANKS = new Set(["kol", "zar", "plz", "shm", "mini", "mas", "lob"]); // battle, clearance and minigun tanks; not the carriers (BTR-97, Panzerkarre, Búfalo)
 export const reaches = (t) => { const d = UNITS[t]; return !!d && !d.bld && !d.immobile && !d.bike && (d.d > 0 || !!d.heal); };
 /** Only in the new Classic: how much faster the shells and bullets of the tanks (TANKS) fly (Bene 30.12.2026); the Lobster's jet has no flight. */
-export const SHOT_ALT = { all: 2.5, tank: 1.5, sniper: 1.25, lob: 2 }; // all: every bullet and tank shell, on top of the other two; lob: hand and rifle grenades, Molotovs and the artillery (both doubled by Bene 30.12.2026). Not: rockets and missiles, the PaK's rocket shot too
+export const SHOT_ALT = { all: 2.5, tank: 1.5, sniper: 1.25, lob: 2 }; // all: every bullet and tank shell, on top of the other two; lob: hand and rifle grenades, Molotovs (both doubled by Bene 30.12.2026). Not: the artillery (Bene), rockets and missiles, the PaK's rocket shot too
 export const SNIPERS = new Set(["snp", "snk", "fco", "rsn"]);
 /** How many times as fast the bullet or shell of this shooter flies. */
 const shotUp = (b, u) => (b.research?.[own(u)]?.spot ? SHOT_ALT.all * (TANKS.has(u.t) ? SHOT_ALT.tank : SNIPERS.has(u.w) ? SHOT_ALT.sniper : 1) : 1);
@@ -1282,7 +1282,7 @@ function fire(b, u, e, dist, ev) {
     const sr = Math.sqrt(b.rng()) * (6 + dist * 0.035);
     const tx = u.ax + dcos(sa) * sr;
     const ty = u.ay + dsin(sa) * sr;
-    const T = len(tx - mx, ty - my) / ASS / lobUp(b, u);
+    const T = len(tx - mx, ty - my) / ASS;
     u.rc = 1;
     b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team, src: u.id });
     ev.push({ k: "mortar", u, x: mx, y: my, x1: tx, y1: ty, T });
