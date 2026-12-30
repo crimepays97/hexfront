@@ -22,10 +22,10 @@ import { WS } from './models3d.js';
 import * as THREE from 'three';
 
 const T = {
-  de: { title: 'Map-Editor', close: 'Schließen', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
+  de: { title: 'Map-Editor', close: 'Schließen', publish: 'Veröffentlichen', sending: 'Wird veröffentlicht …', published: 'Veröffentlicht: Die Karte steht jetzt unter „Community-Karten“.', pubLarge: 'Die Karte ist zu groß zum Veröffentlichen.', pubBad: 'Der Server nimmt diese Karte nicht an.', pubFail: 'Veröffentlichen ist fehlgeschlagen. Versuche es später noch einmal.', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
     allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
     need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechtsklick: löschen · Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster · Strg: bündig anheften', paused: 'angehalten' },
-  en: { title: 'Map editor', close: 'Close', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
+  en: { title: 'Map editor', close: 'Close', publish: 'Publish', sending: 'Publishing …', published: 'Published: the map is now listed under “Community maps”.', pubLarge: 'The map is too large to publish.', pubBad: 'The server does not accept this map.', pubFail: 'Publishing failed. Try again later.', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
     allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
     need: 'Place units for both teams first.', win: (n) => `Team ${n} wins`, draw: 'No winner', after: (s) => `after ${s} s`, unit: 'Unit', alive: 'Survived', dmg: 'Damage', kills: 'Kills', quota: 'The storage of the browser is full. Keep the map as a file.', hint: 'Right click: delete · Right drag: move · Shift + right drag: turn · Wheel: zoom · Shift: off the grid · Ctrl: attach flush', paused: 'paused' },
 };
@@ -33,8 +33,8 @@ const DRAFT = 'wf_map', STORE = 'wf_maps', pics = new Map();
 let models = null;
 const read = (key, d) => { try { return JSON.parse(localStorage.getItem(key)) ?? d; } catch { return d; } };
 
-/** Opens the editor over the main menu; done() after closing. */
-export function openMapEditor(lang, done) {
+/** Opens the editor over the main menu; done() after closing. test: on the test system a map can be published. */
+export function openMapEditor(lang, done, test = false) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], loc = l === 'de' ? 'de-DE' : 'en-US', num = (v) => Math.round(v).toLocaleString(loc), plain = (k) => cardName(k, l).replace(/\u00ad/g, ''), nameOf = (a) => a[l];
   let map = cleanMap(read(DRAFT, null)), fight = null, on = false, speed = 1, seed = 1, group = 'ground', tool = { t: 'pick' }, sel = null, opt = { size: 1, fl: 1, fac: 'aegis', team: 0 }, turn = 0, variant = 1, note = '', noteT = 0, strike = null;
   const past = [], future = [], scene = createMapScene(() => map), view = SHOW.view, keys = new Set();
@@ -42,7 +42,7 @@ export function openMapEditor(lang, done) {
   el.style.setProperty('--c0', current.own); el.style.setProperty('--c1', current.enemy);
   const btn = (act, label, title = '', cls = '') => `<button type="button" data-act="${act}" class="${cls}"${title ? ` title="${title}"` : ''}>${label}</button>`, attr = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   el.innerHTML = `<header class="me-top"><h2>${t.title}</h2><input class="me-name" type="text" maxlength="40" placeholder="${t.name}" aria-label="${t.name}"><label>${t.w}<input class="me-w" type="number" step="100" min="${LIM.w[0]}" max="${LIM.w[1]}"></label><label>${t.h}<input class="me-h" type="number" step="100" min="${LIM.h[0]}" max="${LIM.h[1]}"></label>
-<span class="me-g">${btn('undo', '↶', t.undo)}${btn('redo', '↷', t.redo)}${btn('grid', '▦', t.grid)}</span><span class="me-g">${btn('fresh', t.fresh)}${btn('load', t.load)}${btn('save', t.save, '', 'me-hot')}</span>${btn('close', '✕ ' + t.close, '', 'me-x')}</header>
+<span class="me-g">${btn('undo', '↶', t.undo)}${btn('redo', '↷', t.redo)}${btn('grid', '▦', t.grid)}</span><span class="me-g">${btn('fresh', t.fresh)}${btn('load', t.load)}${btn('save', t.save, '', 'me-hot')}${test ? btn('publish', t.publish) : ''}</span>${btn('close', '✕ ' + t.close, '', 'me-x')}</header>
 <section class="me-p"><nav class="me-tabs"></nav><div class="me-o"></div><div class="me-s"></div></section>
 <div class="me-res" aria-live="polite" hidden></div><div class="me-box" hidden></div><div class="me-note" role="status" hidden></div>
 <footer class="me-bar">${btn('run', '', '', 'me-go')}${btn('back', '↺ ' + t.back)}<span class="me-g" role="group" aria-label="${t.speed}">${[1, 2, 4].map((s) => `<button type="button" data-speed="${s}">${s}×</button>`).join('')}</span><span class="me-hint">${t.hint}</span></footer><input type="file" class="me-file" accept=".json,application/json" hidden>`;
@@ -133,6 +133,17 @@ export function openMapEditor(lang, done) {
   // ---- save, load, files ----
   const store = () => { const s = read(STORE, {}); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; }, write = (s) => { try { localStorage.setItem(STORE, JSON.stringify(s)); return true; } catch { say(t.quota); return false; } };
   function save() { if (!map.name.trim()) { say(t.unnamed); $('.me-name').focus(); return; } const s = store(); s[map.name.trim()] = map; if (write(s)) say(t.saved); }
+  /** The map goes to the server, for everybody on the test system to play. */
+  async function publish() {
+    const name = map.name.trim(); if (!name) { say(t.unnamed); $('.me-name').focus(); return; }
+    const b = $('[data-act=publish]'); let by = ''; try { by = (localStorage.getItem('wf_name') || '').trim().slice(0, 16); } catch { /* private */ }
+    b.disabled = true; say(t.sending);
+    try {
+      const r = await fetch('/api/maps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, by, map }) });
+      say(r.ok && (await r.json()).id ? t.published : r.status === 413 ? t.pubLarge : r.status === 400 ? t.pubBad : t.pubFail);
+    } catch { say(t.pubFail); }
+    b.disabled = false;
+  }
   function loads() {
     const b = $('.me-box'), s = store(), names = Object.keys(s).sort((a, c) => a.localeCompare(c, loc));
     b.innerHTML = `<h3>${t.load}</h3><div class="me-ls"><div><button type="button" data-tpl="classic"><b>${t.classic}</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="alt"><b>${t.classicAlt}</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="v2"><b>CLASSIC V2</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="v3"><b>Classic V3</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="big"><b>Big City Standard</b><small>${t.copy}</small></button></div>${names.length ? names.map((n) => `<div><button type="button" data-open="${attr(n)}"><b>${attr(n)}</b><small>${num(s[n].w)} × ${num(s[n].h)}</small></button><button type="button" data-drop="${attr(n)}" aria-label="${t.del}">✕</button></div>`).join('') : `<p>${t.none}</p>`}</div><div class="me-r">${btn('import', t.import)}${btn('export', t.export)}${btn('shut', t.close)}</div>`; b.hidden = false; b.querySelector('button').focus({ preventScroll: true });
@@ -238,7 +249,7 @@ export function openMapEditor(lang, done) {
   const close = () => { alive = false; SHOW.reach = null; document.removeEventListener('click', onBar, true); removeEventListener('keyup', up); clearTimeout(draftT); try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } SHOW.onOver = null; SHOW.stop(); delete view.grab; document.body.classList.remove('stage'); el.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { SHOW.scene = null; scene.dispose(); })); done?.(); };
   const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(); };
   document.addEventListener('click', onBar, true);
-  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
+  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.act) ACTS[d.act]?.(); else if (d.tab) { group = d.tab; use({ t: 'pick' }); list(); }
