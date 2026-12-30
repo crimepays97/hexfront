@@ -4,10 +4,10 @@ import { nodesOf, researchOpen } from './research-tree.js';
 import { fortCards } from './rt-cards.js';
 
 const RESEARCH = Object.fromEntries(nodesOf(null).map((n) => [n.k, n.nm[0]]));
-export const BUILD = { oil: 'Ölbohrturm', chip: 'Chipfabrik', lab: 'Forschungszentrum', sat: 'Satellitenstation', meth: 'Drogenlabor', fact: 'Waffenfabrik', air: 'Flugplatz' };
-export const POWER = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP' };
+export const BUILD = { oil: 'Ölbohrturm', chip: 'Chipfabrik', lab: 'Forschungszentrum', sat: 'Satellitenstation', meth: 'Drogenlabor', fact: 'Waffenfabrik', air: 'Flugplatz', worker: 'Arbeiter', workerup: 'Arbeiter verbessert', tier2: 'Stufe 2', tier3: 'Stufe 3', tier4: 'Stufe 4' };
+export const POWER = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP', trench: 'Brandgraben' };
 /** The game modes of the filter (`mode` of the request); a new one the server knows is one more line here. */
-export const MODES = [['alt', 'Classic'], ['classic', 'Endless Spawn'], ['duo', '2 gegen 2']];
+export const MODES = [['alt', 'Classic'], ['classic', 'Endless Spawn'], ['duo', '2 gegen 2'], ['tug', 'Tauziehen']];
 export const TYPE = { faction: 'Fraktion', unit: 'Einheit', research: 'Forschung', building: 'Gebäude', power: 'Sonderschlag', loadout: 'Loadout' };
 export const TABS = [['faction', 'Fraktionen', 'factions'], ['unit', 'Einheiten', 'units'], ['research', 'Forschung', 'research'], ['building', 'Gebäude', 'buildings'], ['power', 'Sonderschläge', 'powers'], ['loadout', 'Loadout', 'loadouts']];
 const VERDICT = { strong: '▲ zu stark', weak: '▼ zu schwach', even: '● im Rahmen', unused: '○ spielt keiner', unclear: 'noch nicht aussagekräftig' };
@@ -41,7 +41,12 @@ export function queryOf(s, now = Date.now()) {
   return q.toString();
 }
 
-/* scale 20 % to 80 %, the line in the middle is 50 %; values outside sit at the edge (the number beside it is exact) */
+const isTug = (d) => d.filters?.mode === 'tug';
+const baseOf = (d) => d.baseline ?? 0.5;
+/** The tabs a mode has: Tauziehen knows no factions and no research, and its one special strike is the fire trench. */
+export const tabsOf = (d) => (isTug(d) ? TABS.filter(([t]) => t !== 'faction' && t !== 'research').map(([t, l, f]) => [t, t === 'power' ? 'Brandgraben' : l, f]) : TABS);
+
+/* scale 20 % to 80 %, the line at --mid is what a rate is compared with; values outside sit at the edge (the number beside it is exact) */
 const pos = (v) => Math.max(0, Math.min(100, ((v - 0.2) / 0.6) * 100));
 export function interval(x) {
   if (x.rate === null || x.rate === undefined) return '<div class="bl-iv bl-empty"></div>';
@@ -52,35 +57,35 @@ export function interval(x) {
 
 const subOf = (x, names) => (x.type === 'unit' && FORTS.has(x.key) ? 'Befestigung' : TYPE[x.type]) + (x.type !== 'faction' && x.faction ? ' · ' + (names.fac[x.faction] ?? x.faction) : '');
 
-function sumRow(x, names, enough) {
-  return `<div class="bl-row"><div class="bl-nm"><b>${esc(nameOf(x.type, x.key, names))}</b><span>${esc(subOf(x, names))}</span></div>${interval({ ...x, enough, verdict: x.lo > 0.5 ? 'strong' : 'weak' })}<div class="bl-v"><b>${pc(x.rate)}</b><span>${num(x.n)} Partien</span></div></div>`;
+function sumRow(x, names, enough, base = 0.5) {
+  return `<div class="bl-row"><div class="bl-nm"><b>${esc(nameOf(x.type, x.key, names))}</b><span>${esc(subOf(x, names))}</span></div>${interval({ ...x, enough, verdict: x.lo > base ? 'strong' : 'weak' })}<div class="bl-v"><b>${pc(x.rate)}</b><span>${num(x.n)} Partien</span></div></div>`;
 }
 function unusedRow(x, names) {
   return `<div class="bl-row"><div class="bl-nm"><b>${esc(nameOf(x.type, x.key, names))}</b><span>${esc(subOf(x, names))}</span></div><div class="bl-use"><i style="width:${Math.min(100, (x.useRate / 0.05) * 100)}%"></i></div><div class="bl-v"><b>${pc1(x.useRate)}</b><span>in ${num(x.used ?? Math.round(x.useRate * x.eligible))} von ${num(x.eligible)}</span></div></div>`;
 }
 
-const allItems = (d) => TABS.flatMap(([type, , field]) => (d[field] ?? []).map((x) => ({ ...x, type })));
+const allItems = (d) => tabsOf(d).flatMap(([type, , field]) => (d[field] ?? []).map((x) => ({ ...x, type })));
 
 /** The three answers of the first view. `open` = the lists that show everything. */
 export function trio(d, names, open = {}) {
-  const items = allItems(d), unclear = items.filter((x) => !x.enough && x.verdict !== 'unused').length, judged = items.some((x) => x.enough);
+  const ref = pc(baseOf(d)), items = allItems(d), unclear = items.filter((x) => !x.enough && x.verdict !== 'unused').length, judged = items.some((x) => x.enough);
   const box = (id, cls, sign, title, hint, list, row) => {
     const shown = open[id] ? list : list.slice(0, 5);
     const none = id === 'unused' ? `Nichts: alles, was mindestens ${num(d.minN)} Gelegenheiten hatte, wird benutzt.`
-      : judged ? 'Nichts: keine Spanne liegt ganz ' + (id === 'strong' ? 'über' : 'unter') + ' 50 %.' : `Noch kein Urteil möglich: keine Quote hat ${num(d.minN)} Partien.`;
+      : judged ? 'Nichts: keine Spanne liegt ganz ' + (id === 'strong' ? 'über' : 'unter') + ` ${ref}.` : `Noch kein Urteil möglich: keine Quote hat ${num(d.minN)} Partien.`;
     return `<div class="bl-box ${cls}" id="bl-${id}"><h2><span class="bl-big">${sign} ${list.length}</span> ${title} <small>${hint}</small></h2>${shown.length ? shown.map(row).join('') : `<p class="bl-none">${none}</p>`}` +
       (list.length > 5 ? `<button type="button" class="bl-more" data-open="${id}">${open[id] ? 'weniger anzeigen' : 'alle ' + list.length + ' anzeigen ›'}</button>` : '') +
       (id === 'unused' && unclear ? `<p class="bl-none">${num(unclear)} Einträge sind noch nicht aussagekräftig (unter ${num(d.minN)} Partien).</p>` : '') + '</div>';
   };
   const S = d.summary ?? { tooStrong: [], tooWeak: [], unused: [] };
   return `<div class="bl-jump"><button type="button" class="s" data-jump="bl-strong">▲ ${S.tooStrong.length} zu stark</button><button type="button" class="w" data-jump="bl-weak">▼ ${S.tooWeak.length} zu schwach</button><button type="button" class="n" data-jump="bl-unused">○ ${S.unused.length} spielt keiner</button></div><div class="bl-trio">` +
-    box('strong', 's', '▲', 'Zu stark', 'ganze Spanne über 50 %', S.tooStrong, (x) => sumRow(x, names, true)) +
-    box('weak', 'w', '▼', 'Zu schwach', 'ganze Spanne unter 50 %', S.tooWeak, (x) => sumRow(x, names, true)) +
+    box('strong', 's', '▲', 'Zu stark', `ganze Spanne über ${ref}`, S.tooStrong, (x) => sumRow(x, names, true, baseOf(d))) +
+    box('weak', 'w', '▼', 'Zu schwach', `ganze Spanne unter ${ref}`, S.tooWeak, (x) => sumRow(x, names, true, baseOf(d))) +
     box('unused', 'n', '○', 'Spielt keiner', 'unter 5 % genutzt · voller Balken = 5 %', S.unused, (x) => unusedRow(x, names)) + '</div>';
 }
 
-export function sortItems(list, how, names) {
-  const off = (x) => (x.verdict === 'strong' ? x.lo - 0.5 : x.verdict === 'weak' ? 0.5 - x.hi : 0);
+export function sortItems(list, how, names, base = 0.5) {
+  const off = (x) => (x.verdict === 'strong' ? x.lo - base : x.verdict === 'weak' ? base - x.hi : 0);
   const use = (x) => x.useRate ?? x.pickRate ?? 0;
   const by = how === 'use' ? (a, b) => use(b) - use(a) : how === 'n' ? (a, b) => b.n - a.n : (a, b) => RANK[a.verdict] - RANK[b.verdict] || off(b) - off(a) || b.n - a.n;
   return [...list].sort((a, b) => by(a, b) || nameOf(a.type, a.key, names).localeCompare(nameOf(b.type, b.key, names), 'de'));
@@ -97,34 +102,35 @@ function tableRow(x, names, facRate) {
     `<span class="bl-u bl-x" title="${usedOf}"><span class="bl-use grey"><i style="width:${(use ?? 0) * 100}%"></i></span><span class="bl-pc">${pc(use)}<small>${x.eligible === undefined ? `${num(x.games)} Partien` : `${num(x.used)} von ${num(x.eligible)}`}</small></span></span><span class="bl-r bl-x">${last}</span><span><span class="bl-tag ${v === 'strong' ? 's' : v === 'weak' ? 'w' : v === 'unused' ? 'n' : ''}">${VERDICT[v] ?? ''}</span></span></div>`;
 }
 
-const HEAD = (first, facCol, last) => `<div class="bl-tr bl-th"><span>${first}</span><span class="bl-x">${facCol}</span><span class="bl-axis"><span>20 %</span><span>50 %</span><span>80 %</span></span><span class="bl-r">Siege</span><span class="bl-r bl-x">Partien</span><span class="bl-x">Genutzt</span><span class="bl-r bl-x">${last}</span><span>Urteil</span></div>`;
+const HEAD = (first, facCol, last, mid = '50 %') => `<div class="bl-tr bl-th"><span>${first}</span><span class="bl-x">${facCol}</span><span class="bl-axis"><span>20 %</span><b>${mid}</b><span>80 %</span></span><span class="bl-r">Siege</span><span class="bl-r bl-x">Partien</span><span class="bl-x">Genutzt</span><span class="bl-r bl-x">${last}</span><span>Urteil</span></div>`;
 
 /** The detail tabs below the three answers. `ui` = { tab, fac, sort }. */
 export function details(d, names, ui) {
-  const [type, label, field] = TABS.find((t) => t[0] === ui.tab) ?? TABS[1];
+  const tug = isTug(d), own = tabsOf(d), [type, label, field] = own.find((t) => t[0] === ui.tab) ?? own.find((t) => t[0] === 'unit');
   const facRate = Object.fromEntries((d.factions ?? []).filter((f) => f.rate !== null && f.enough).map((f) => [f.key, `${pc(f.rate)}, ${num(f.n)} Partien`]));
   let list = (d[field] ?? []).map((x) => ({ ...x, type }));
   if (ui.fac && type !== 'faction') list = list.filter((x) => (x.faction ? x.faction === ui.fac : type !== 'research' || researchOpen(x.key, ui.fac)));
   if (type === 'faction') list = list.map((x) => ({ ...x, faction: x.key }));
-  const tabs = TABS.map(([t, l, f]) => `<button type="button" data-tab="${t}" class="${t === type ? 'on' : ''}" aria-pressed="${t === type}">${l} <em>${(d[f] ?? []).length || 'noch leer'}</em></button>`).join('');
+  const tabs = own.map(([t, l, f]) => `<button type="button" data-tab="${t}" class="${t === type ? 'on' : ''}" aria-pressed="${t === type}">${l} <em>${(d[f] ?? []).length || 'noch leer'}</em></button>`).join('');
   const facSel = type === 'faction' ? '' : `<select id="blFac" aria-label="Fraktion"><option value="">alle Fraktionen</option>${(d.factions ?? []).map((f) => `<option value="${esc(f.key)}"${ui.fac === f.key ? ' selected' : ''}>${esc(names.fac[f.key] ?? f.key)}</option>`).join('')}</select>`;
   const sort = `<select id="blSort" aria-label="Sortierung">${[['auto', 'Auffälligstes zuerst'], ['use', 'Nutzung'], ['n', 'Partien']].map(([v, l]) => `<option value="${v}"${ui.sort === v ? ' selected' : ''}>Sortierung: ${l}</option>`).join('')}</select>`;
-  const empty = type === 'loadout' ? 'Noch leer: Loadouts werden gezählt, sobald man sie in der Lobby wählen kann.' : 'Nichts in dieser Auswahl.';
+  const empty = type === 'loadout' && !tug ? 'Noch leer: Loadouts werden gezählt, sobald man sie in der Lobby wählen kann.' : 'Nichts in dieser Auswahl.';
   let html = `<div class="bl-tabs">${tabs}</div>`;
   if (!list.length) return html + `<p class="bl-none">${empty}</p>`;
-  html += `<div class="bl-tools">${facSel}${sort}<span class="bl-dim">Punkt = Siegquote, Strich = 95-%-Spanne, Mittellinie = 50 %</span></div>` +
-    HEAD(label, type === 'faction' ? '' : 'Fraktion (deren Quote)', type === 'faction' ? 'Spiegel' : 'Ø Anzahl') + sortItems(list, ui.sort, names).map((x) => tableRow(x, names, type === 'faction' ? {} : facRate)).join('');
+  html += `<div class="bl-tools">${facSel}${sort}<span class="bl-dim">Punkt = Siegquote, Strich = 95-%-Spanne, Mittellinie = ${tug ? `${pc(baseOf(d))} (so oft gewinnen Spieler insgesamt)` : '50 %'}</span></div>` +
+    HEAD(label, type === 'faction' ? '' : tug ? 'Fraktion' : 'Fraktion (deren Quote)', type === 'faction' ? 'Spiegel' : 'Ø Anzahl', pc(baseOf(d))) + sortItems(list, ui.sort, names, baseOf(d)).map((x) => tableRow(x, names, type === 'faction' ? {} : facRate)).join('');
   if (type === 'faction' && d.matchups?.length) {
     html += '<h3>Fraktion gegen Fraktion <small>Siegquote der erstgenannten</small></h3>' + d.matchups.map((m) =>
       `<div class="bl-row"><div class="bl-nm"><b>${esc(names.fac[m.a] ?? m.a)}</b><span>gegen ${esc(names.fac[m.b] ?? m.b)}</span></div>${interval({ ...m, verdict: !m.enough ? 'unclear' : m.lo > 0.5 ? 'strong' : m.hi < 0.5 ? 'weak' : 'even' })}<div class="bl-v"><b>${pc(m.rate)}</b><span>${num(m.n)} Partien${m.enough ? '' : ' · noch nicht aussagekräftig'}</span></div></div>`).join('');
   }
-  return html + `<p class="bl-note">${type === 'faction' ? 'Siegquote nur aus Partien zweier verschiedener Fraktionen; Nutzung zählt alle.' : 'Siegquote zählt nur Partien, in denen genau eine Seite den Eintrag genutzt hat. Sie zeigt einen Zusammenhang, keine Ursache.'} Bei rund 100 Einträgen liegen auch ohne echte Schieflage einige zufällig daneben: nach der nächsten Version nachprüfen.</p>`;
+  return html + `<p class="bl-note">${type === 'faction' ? 'Siegquote nur aus Partien zweier verschiedener Fraktionen; Nutzung zählt alle.' : tug ? `Siegquote der Spieler, die den Eintrag genutzt haben, gegen den Computer. „Zu stark“ und „zu schwach“ messen sich an ${pc(baseOf(d))}, so oft gewinnen Spieler insgesamt. Sie zeigt einen Zusammenhang, keine Ursache.` : 'Siegquote zählt nur Partien, in denen genau eine Seite den Eintrag genutzt hat. Sie zeigt einen Zusammenhang, keine Ursache.'} Bei rund 100 Einträgen liegen auch ohne echte Schieflage einige zufällig daneben: nach der nächsten Version nachprüfen.</p>`;
 }
 
 /** The line about what the numbers rest on. */
 export function dataLine(d) {
   const c = d.checked ?? {}, e = d.excluded ?? {};
   const left = d.filters?.all ? 'zu kurze und unbestätigte mitgezählt' : `${num(e.short)} zu kurz (unter 2 min), ${num(e.unconfirmed)} unbestätigt`;
+  if (isTug(d)) return [`${num(d.matches)} gewertet`, 'jede Partie meldet der Browser des Spielers', `${num(d.endings?.forfeit)} aufgegeben (zählt als Niederlage)`, `nicht gewertet: ${num(e.aborted)} verlassen, ${num(e.unrated)} unentschieden, ${num(e.short)} zu kurz`, `${num(d.overtime)} in der Verlängerung (ab 12 min)`, `mittlere Dauer ${mmss(d.duration?.medianSec)}`].join(' · ');
   return [`${num(d.matches)} gewertet`, `${num(c.both)} von beiden Browsern bestätigt`, `${num(c.single)} nur ein Bericht`, `${num(c.mismatch)} Berichte abweichend`,
     `${num(d.endings?.forfeit)} durch Weggehen entschieden`, `nicht gewertet: ${num(e.aborted)} abgebrochen, ${num(e.unrated)} ohne Ergebnis, ${num(e.disputed)} widersprüchlich, ${left}`, `${num(d.unfinished)} ohne Ende`, `mittlere Dauer ${mmss(d.duration?.medianSec)}`].join(' · ');
 }
@@ -143,7 +149,7 @@ export function viewHtml(d, names, ui) {
     const nothing = !(d.versions ?? []).length;
     return h + `<section class="bl-zero"><h2>${nothing ? 'Noch keine Partie gezählt' : 'Keine Partie passt zu diesen Filtern'}</h2><p>${nothing
       ? 'Die Auswertung zählt neu: Jede Partie, die ab jetzt endet, erscheint hier. Ältere Spiele werden nicht nachgetragen; die bisherigen Zahlen stehen unten.'
-      : 'Zeitraum, Spielstärke, Spielart oder Version weiter fassen.' + ((d.excluded?.short ?? 0) + (d.excluded?.unconfirmed ?? 0) ? ' Es gibt zu kurze oder unbestätigte Partien: „auch ausgeschlossene mitzählen“ zeigt sie.' : '')}</p><p class="bl-dim">Ein Urteil gibt es je Quote ab ${num(d.minN)} Partien. Zum Ansehen des Aufbaus: oben „Daten: Beispieldaten“.</p></section>` + `<section><h2>Datenlage <small>${dataLine(d)}</small></h2></section>`;
+      : (isTug(d) ? 'Zeitraum oder Version weiter fassen.' : 'Zeitraum, Spielstärke, Spielart oder Version weiter fassen.') + ((d.excluded?.short ?? 0) + (d.excluded?.unconfirmed ?? 0) ? ' Es gibt zu kurze oder unbestätigte Partien: „auch ausgeschlossene mitzählen“ zeigt sie.' : '')}</p><p class="bl-dim">Ein Urteil gibt es je Quote ab ${num(d.minN)} Partien. Zum Ansehen des Aufbaus: oben „Daten: Beispieldaten“.</p></section>` + `<section><h2>Datenlage <small>${dataLine(d)}</small></h2></section>`;
   }
   return h + trio(d, names, ui.open) + `<section id="blDetails">${details(d, names, ui)}</section><section><h2>Datenlage <small>${dataLine(d)}</small></h2></section>`;
 }
@@ -154,7 +160,7 @@ const KIND_LABEL = { ranked: 'Rangliste', normal: 'Gegnersuche', link: 'Einladun
 
 export function summaryOf(s) {
   return [s.demo ? 'BEISPIELDATEN' : null, MODES.find((m) => m[0] === s.mode)?.[1] ?? s.mode, s.verFrom ? 'ab V' + s.verFrom : 'alle Versionen', s.days ? s.days + ' Tage' : 'gesamter Zeitraum',
-    { all: 'alle Stärken', low: 'niedrig', mid: 'mittel', high: 'hoch' }[s.skill], s.kind.includes('bot') ? 'mit Bot' : 'ohne Bot', s.all ? 'mit ausgeschlossenen' : null].filter(Boolean).join(' · ');
+    ...(s.mode === 'tug' ? ['gegen den Computer'] : [{ all: 'alle Stärken', low: 'niedrig', mid: 'mittel', high: 'hoch' }[s.skill], s.kind.includes('bot') ? 'mit Bot' : 'ohne Bot']), s.all ? 'mit ausgeschlossenen' : null].filter(Boolean).join(' · ');
 }
 
 function init() {
@@ -173,8 +179,9 @@ function init() {
       const key = seg.dataset.f;
       for (const b of seg.querySelectorAll('button')) { const on = key === 'kind' ? state.kind.includes(b.dataset.v) : String(state[key]) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     }
-    // two against two has no ranking points: a skill band would leave the page empty
-    for (const b of document.querySelectorAll('#blFilters [data-f="skill"] button')) { b.disabled = state.mode === 'duo'; b.title = b.disabled ? 'Im 2 gegen 2 gibt es keine Ranglisten-Punkte' : ''; }
+    // two against two and Tauziehen have no ranking points (a skill band would leave the page empty); Tauziehen is always against the computer
+    for (const b of document.querySelectorAll('#blFilters [data-f="skill"] button')) { b.disabled = state.mode === 'duo' || state.mode === 'tug'; b.title = b.disabled ? 'In diesem Modus gibt es keine Ranglisten-Punkte' : ''; }
+    for (const b of document.querySelectorAll('#blFilters [data-f="kind"] button')) { b.disabled = state.mode === 'tug'; b.title = b.disabled ? 'Tauziehen wird immer gegen den Computer gespielt' : ''; }
     const vers = (data?.versions ?? []).map((v) => v.ver);
     if (state.verFrom && !vers.includes(state.verFrom)) vers.push(state.verFrom);
     $('blVer').innerHTML = '<option value="0">alle Versionen</option>' + vers.sort((a, b) => b - a).map((v) => `<option value="${Number(v)}">ab V${Number(v)}</option>`).join('');
@@ -186,6 +193,7 @@ function init() {
     if (!data) return;
     $('blCount').textContent = num(data.matches);
     const had = document.activeElement, mark = $('blBody').contains(had) ? ['data-tab', 'data-open', 'data-jump'].map((a) => had.hasAttribute(a) && `[${a}="${CSS.escape(had.getAttribute(a))}"]`).find(Boolean) || (had.id && '#' + had.id) : null;
+    $('blBody').style.setProperty('--mid', pos(data.baseline ?? 0.5) + '%');
     $('blBody').innerHTML = viewHtml(data, names, ui);
     if (mark) $('blBody').querySelector(mark)?.focus({ preventScroll: true });
   }
@@ -217,7 +225,7 @@ function init() {
       if (!next.length) return; // no kind at all would fall back to the default on the server
       state.kind = next;
     } else state[key] = key === 'days' ? Number(v) : v;
-    if (key === 'mode') { state.verFrom = 0; if (v === 'duo') state.skill = 'all'; }
+    if (key === 'mode') { state.verFrom = 0; if (v === 'duo' || v === 'tug') state.skill = 'all'; }
     load();
   });
   $('blFilters').addEventListener('change', (e) => {

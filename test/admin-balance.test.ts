@@ -61,6 +61,21 @@ describe("admin balance view", () => {
     expect(fac({ n: 80, enough: true })).toContain("80 Partien)");
   });
 
+  it("shows Tauziehen against the share the players win anyway, without factions and research", async () => {
+    // @ts-ignore
+    const { TUG_TIER, TUG } = await import("../public/tug-cards.js");
+    const keys = [...Object.keys(TUG_TIER), ...Object.keys(TUG.forts)];
+    expect(keys.filter((k) => !names.card[k])).toEqual([]);
+    expect(["worker", "workerup", "tier2", "tier3", "tier4"].filter((k) => !BUILD[k as keyof typeof BUILD])).toEqual([]);
+    expect(POWER).toHaveProperty("trench");
+    const h = viewHtml(answer({ filters: { mode: "tug" }, baseline: 0.62 }), names, ui);
+    expect(h).toContain("ganze Spanne über 62 %");
+    expect(h).not.toContain("50 %");
+    expect(h).not.toContain('data-tab="faction"');
+    expect(h).not.toContain('data-tab="research"');
+    expect(h).toContain("Brandgraben");
+  });
+
   it("explains the empty state and marks demo data", () => {
     const empty = viewHtml(answer({ matches: 0, versions: [], units: [] }), names, ui);
     expect(empty).toContain("Die Auswertung zählt neu");
