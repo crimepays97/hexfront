@@ -89,5 +89,18 @@ Es werden höchstens die 5000 neuesten passenden Partien ausgewertet (`truncated
 - `faction` ist bei Einheiten, die mehrere Fraktionen haben, die Heimat-Fraktion; bei Forschungen/Gebäuden/Sonderschlägen für alle `null`. Forschungen und Einheiten sind je Schlüssel eine Zeile.
 - `unfinished`: gestartete Partien ohne Ende, älter als 90 Minuten (nur Versions- und Zeitfilter).
 
+## Lücken (vorläufig)
+- 2 gegen 2 und Tauziehen werden nicht erfasst.
+- Ausbau Drogenlabor, Flugplatz und Waffenfabrik stehen nicht in den Ereignissen der Endseite und fehlen deshalb unter `buildings`.
+- `units.medianSec` ist die erste Bestellung laut Server-Protokoll; eine abgelehnte Bestellung zählt dabei mit (etwas zu früh).
+- `unfinished` enthält auch Server-Abbrüche und reicht höchstens 7 Tage zurück (so lange bleiben laufende Spiele gespeichert).
+- `kind=bot`, Sieg durch Weggehen und Server-Abbruch sind nur durch Rechentests abgedeckt, nicht im Serverlauf.
+
+## Vor der Auslieferung
+Karte `auswertung` in `public/changes.json` anlegen (sonst schlägt `changes-coverage` an). Changelog und `VERSION` nur, falls die Seite für Spieler sichtbar würde; die Erfassung ändert keine Regeln. `public/messprotokoll.json`: neuer Eintrag „Balance-Datensatz je Partie“ mit Datum des Pushs (vorher nichts nachtragbar).
+
+## Prüfen
+`npx vitest run test/balance-numbers.test.ts test/balance-record.test.ts`; Serverlauf `test/rt-balance.mjs` (Kopf der Datei).
+
 ## Stand
-- Datenvertrag: fertig. Erfassung und Schnittstelle: siehe Commits mit `[karte:auswertung]`.
+Vertrag, Erfassung und Schnittstelle gebaut (30.12.2026). Laufzeit dieses Bau-Laufs etwa 15 Minuten; Token nicht messbar.

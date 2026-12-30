@@ -944,7 +944,7 @@ export class GameRoom extends DurableObject<Env> {
       if (isDuo(g) || (g.phase !== "over" && !g.aborted) || g.players.some((p) => p?.bot === "tutorial")) return;
       if (g.log.some((e) => (e.a as { type?: string }).type === "give")) return;
       const bot = g.players.find((p) => p?.bot);
-      const kind = bot ? "bot" : (await this.isRankedRoom(g)) ? "ranked" : this.gameName && (await this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).wasSearched(this.gameName)) ? "normal" : "link";
+      const kind = bot ? "bot" : (await this.isRankedRoom(g)) ? "ranked" : (await this.isSearchedRoom()) ? "normal" : "link";
       const humans = ([0, 1] as const).filter((i) => g.players[i] && !g.players[i]!.bot);
       const claims = humans.map((i) => g.claims?.[i] ?? null);
       const { end, winner } = endOf({ aborted: g.aborted, unrated: g.unrated, forfeit: g.forfeit, winner: g.winner, claims });
@@ -999,6 +999,12 @@ export class GameRoom extends DurableObject<Env> {
     } catch (e) {
       console.error("stats", e);
     }
+  }
+
+  /** Whether the unranked search paired this match (else it came over an invite link). */
+  private async isSearchedRoom(): Promise<boolean> {
+    const name = this.gameName ?? (await this.ctx.storage.get<string>("gameName")) ?? null;
+    return name ? this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).wasSearched(name) : false;
   }
 
   /** Whether the ranked search paired this match, in the mode this room plays (the lobby remembers it by the id of the match). */
