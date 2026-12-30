@@ -169,7 +169,7 @@ function cleanDetail(x: unknown): string | null {
   const o = x as Record<string, unknown>;
   const series = Array.isArray(o.series) ? o.series.slice(0, 1200) : [];
   const events = Array.isArray(o.events) ? o.events.slice(0, 2000) : [];
-  const keep = { series, events, power: o.power ?? null, secs: Number(o.secs) || 0, names: o.names ?? null, facs: o.facs ?? null, stats: o.stats ?? null };
+  const keep = { series, events, placed: Array.isArray(o.placed) ? o.placed.slice(0, 4) : null /* what each player really built */, power: o.power ?? null, secs: Number(o.secs) || 0, names: o.names ?? null, facs: o.facs ?? null, stats: o.stats ?? null };
   try {
     const t = JSON.stringify(keep);
     return t.length <= 400_000 ? t : null;

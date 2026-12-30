@@ -1,11 +1,13 @@
 // Adds up the balance records into the answer of GET /api/admin/balance (docs/packages/auswertung-balance.md). Pure code: no storage, no network.
 // @ts-ignore plain JS module, shared with the browser and the tests
-import { ALT_CARDS, cardIn, fortCards, fortOpen, UNIT_CARDS, UNIT_FACTION } from "../public/rt-cards.js";
+import { ALT_CARDS, fortCards, fortOpen, UNIT_CARDS, UNIT_FACTION, unitOpen } from "../public/rt-cards.js";
 // @ts-ignore plain JS module
-import { RESEARCH_KEYS, researchOpen } from "../public/research-tree.js";
+import { researchOpen } from "../public/research-tree.js";
 // @ts-ignore plain JS module
 import { PLAYABLE_IDS } from "../public/factions.js";
-import { BUILDING_KEYS, cleanLoadout, LOADOUT_CHOICES, POWER_KEYS, type BalanceRecord, type Kind, type Mode, type SeatRecord } from "./balance-record";
+// @ts-ignore plain JS module
+import { isWall } from "../public/wall.js";
+import { BUILDING_KEYS, buildingOpen, cleanLoadout, LOADOUT_CHOICES, PLACED_BUILDINGS, POWER_KEYS, RESEARCH_LIST, type BalanceRecord, type Kind, type Mode, type SeatRecord } from "./balance-record";
 
 export const MIN_N = 50, UNUSED_BELOW = 0.05, LIMIT = 5000, MIN_DUR = 120;
 const SKILL = { low: [-Infinity, 975], mid: [975, 1075], high: [1075, Infinity] } as const;
@@ -129,12 +131,12 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
         const mine = of[t].filter((s) => s.fac === key).length, theirs = of[1 - t].some((s) => s.fac === key);
         games += mine;
         if (!mine) continue;
-        if (theirs) mirrors += mine;
+        if (theirs) { if (t === 0) mirrors++; } // a match with it on both sides, once
         else if (of[1 - t].some((s) => s.fac)) { n++; if (r.winner === t) wins++; } // once per match, also when both partners play it
       }
     }
     const w = wilson(wins, n);
-    return { key, games, pickRate: seats ? Math.round((games / seats) * 1000) / 1000 : null, mirrors: mirrors / 2, n, wins, ...w, enough: n >= f.minN, verdict: judge(n, w, f.minN) };
+    return { key, games, pickRate: seats ? Math.round((games / seats) * 1000) / 1000 : null, mirrors, n, wins, ...w, enough: n >= f.minN, verdict: judge(n, w, f.minN) };
   });
 
   const matchups: ({ a: string; b: string; n: number; wins: number; enough: boolean } & ReturnType<typeof wilson>)[] = [];
@@ -153,10 +155,10 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
   const unitFac = UNIT_FACTION as Record<string, string>;
   const units = items(decided, f.minN, {
     keys: cards, table: (s) => s.units, get: (s, k) => { const u = s.units![k]; return [!!u, u?.[0] ?? null, u?.[1] ?? null]; },
-    open: (s, k) => cards.includes(k) && !!s.fac && (UNIT_CARDS.includes(k) ? cardIn(k, s.fac) : fortOpen(k, s.fac)), faction: (k) => unitFac[k] ?? null,
+    open: (s, k) => cards.includes(k) && !!s.fac && (UNIT_CARDS.includes(k) ? unitOpen(k, s.fac) : fortOpen(k, s.fac) && (!isWall(k) || !!s.placed)), faction: (k) => unitFac[k] ?? null,
   });
-  const research = items(decided, f.minN, { keys: RESEARCH_KEYS as string[], table: (s) => s.research, get: (s, k) => flag(s.research![k]), open: (s, k) => !!s.fac && researchOpen(k, s.fac), faction: () => null });
-  const buildings = items(decided, f.minN, { keys: BUILDING_KEYS, table: (s) => s.build, get: (s, k) => flag(s.build![k]), open: (s, k) => k !== "meth" || s.fac === "cartel", faction: () => null });
+  const research = items(decided, f.minN, { keys: RESEARCH_LIST, table: (s) => s.research, get: (s, k) => flag(s.research![k]), open: (s, k) => !!s.fac && researchOpen(k, s.fac), faction: () => null });
+  const buildings = items(decided, f.minN, { keys: BUILDING_KEYS, table: (s) => s.build, get: (s, k) => flag(s.build![k]), open: (s, k) => !!s.fac && buildingOpen(k, s.fac) && (!PLACED_BUILDINGS.has(k) || !!s.placed), faction: () => null });
   const powers = items(decided, f.minN, { keys: POWER_KEYS, table: (s) => s.powers, get: (s, k) => { const v = s.powers![k]; return [!!v, v ?? null, null]; }, open: (s, k) => !s.tactics || s.tactics.includes(k), faction: () => null });
   // loadouts: one row per "unit:choice"; a side could use it when it offered any choice for that unit
   const chosen = (s: SeatRecord) => { const l = cleanLoadout(s.loadout); return l ? Object.fromEntries(Object.entries(l).map(([u, c]) => [`${u}:${c}`, 1])) : null; };

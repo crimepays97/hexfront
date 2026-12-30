@@ -35,7 +35,7 @@ async function match(game) {
   a.send({ type: "action", action: { type: "deploy", units: { ak: 2 } } }); b.send({ type: "action", action: { type: "deploy", units: { uzi: 3 } } });
   await new Promise((r) => setTimeout(r, 300));
   const stats = a.seat === 0 ? [{ "s.ak": 2 }, { "s.uzi": 3 }] : [{ "s.uzi": 3 }, { "s.ak": 2 }];
-  const over = { type: "over", winner: a.seat, tick: 1e15, stats, detail: { events: [{ t: 120, team: a.seat, k: "research", key: "stahl" }], series: [] } };
+  const over = { type: "over", winner: a.seat, tick: 1e15, stats, detail: { events: [{ t: 120, team: a.seat, k: "research", key: "stahl" }], series: [], placed: [0, 1].map((i) => (i === a.seat ? { air: 1, bag: 2 } : {})) } };
   a.send(over); await a.until(() => a.last.ph === "over");
   b.send(over); await new Promise((r) => setTimeout(r, 800));
   a.ws.close(); b.ws.close();
@@ -61,6 +61,8 @@ assert.equal(body.factions.find((x) => x.key === "aegis").games, 2);
 const ak = body.units.find((u) => u.key === "ak"), uzi = body.units.find((u) => u.key === "uzi");
 assert.equal(ak.used, 2); assert.equal(ak.avgCount, 2); assert.equal(uzi.avgCount, 3);
 assert.equal(body.research.find((x) => x.key === "stahl").used, 2);
+assert.equal(body.buildings.find((x) => x.key === "air").used, 2, "what was really built arrives");
+assert.equal(body.units.find((x) => x.key === "bag").used, 2, "walls too");
 assert.ok(!JSON.stringify(body).match(/Ada|Bob|fake:/), "no names, no accounts");
 console.log("✓ zwei Partien gespeichert und ausgewertet:", JSON.stringify({ ak, kinds: body.filters.kind, unfinished: body.unfinished }));
 assert.equal((await api(ca, "?all=1&kind=ranked")).body.matches, 0);
@@ -94,7 +96,7 @@ await new Promise((r) => setTimeout(r, Math.max(0, (p.last.startAt ?? 0) - Date.
 p.send({ type: "action", action: { type: "deploy", units: { uzi: 2 } } });
 p.send({ type: "action", action: { type: "build", key: "meth" } });
 await new Promise((r) => setTimeout(r, 300));
-const end = { type: "over", winner: 0, tick: 200, stats: [{ "s.uzi": 2 }, {}], detail: { events: [], series: [] } };
+const end = { type: "over", winner: 0, tick: 200, stats: [{ "s.uzi": 2 }, {}], detail: { events: [], series: [], placed: [0, 1, 2, 3].map((i) => (i === p.seat ? { meth: 1 } : {})) } };
 p.send(end); q.send(end); await p.until(() => p.last.ph === "over");
 await new Promise((r) => setTimeout(r, 800));
 const two = (await api(ca, "?mode=duo&kind=bot&all=1")).body;

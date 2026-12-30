@@ -295,7 +295,7 @@ export class Stats extends DurableObject<Env> {
       try { records.push(JSON.parse(r.data) as BalanceRecord); } catch { /* a broken row is left out */ }
     }
     const versions = [...perVer].sort((a, b) => b[0] - a[0]).map(([ver, matches]) => ({ ver, matches }));
-    const unfinished = (sql.exec("SELECT COUNT(*) AS n FROM live WHERE ended = 0 AND kind <> 'duo' AND ver >= ? AND ver <= ? AND started >= ? AND started <= ? AND started < ?", ...range, now - 90 * 60_000).toArray()[0] as { n: number }).n;
+    const unfinished = (sql.exec("SELECT COUNT(*) AS n FROM live WHERE ended = 0 AND (kind = 'duo') = ? AND ver >= ? AND ver <= ? AND started >= ? AND started <= ? AND started < ?", f.mode === "duo" ? 1 : 0, ...range, now - 90 * 60_000).toArray()[0] as { n: number }).n;
     return { ...head, versions, window: LIMIT, truncated: rows.length > LIMIT, unfinished, ...aggregate(records, f) };
   }
 

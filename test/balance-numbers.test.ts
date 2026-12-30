@@ -81,5 +81,6 @@ describe("balance numbers", () => {
     const out = aggregate([four], f("mode=duo"));
     expect(out.factions.find((x) => x.key === "aegis")).toMatchObject({ games: 2, n: 1, wins: 1 });
     expect(out.matchups).toEqual([]);
+    expect(aggregate([{ ...four, seats: [seat("aegis"), seat("aegis"), seat("aegis"), seat("krasny")] }], f("mode=duo")).factions.find((x) => x.key === "aegis")).toMatchObject({ games: 3, mirrors: 1, n: 0 });
   });
 });
