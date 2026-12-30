@@ -283,15 +283,20 @@ export class Stats extends DurableObject<Env> {
     const head = { demo, generatedAt: now, minN: f.minN, filters: f };
     if (demo) {
       const inRange = demoRecords(f.mode, now).filter((r) => (f.verFrom === null || r.ver >= f.verFrom) && (f.verTo === null || r.ver <= f.verTo) && (f.from === null || r.ts >= f.from) && (f.to === null || r.ts <= f.to));
-      return { ...head, versions: [{ ver: 753, matches: 600 }], truncated: false, unfinished: 0, ...aggregate(inRange, f) };
+      return { ...head, versions: [{ ver: 753, matches: 600 }], window: LIMIT, truncated: false, unfinished: 0, ...aggregate(inRange, f) };
     }
     const range = [f.verFrom ?? 0, f.verTo ?? 1e9, f.from ?? 0, f.to ?? 1e15] as const;
-    const rows = sql.exec("SELECT data FROM balance_matches WHERE mode = ? AND ver >= ? AND ver <= ? AND ts >= ? AND ts <= ? ORDER BY ts DESC LIMIT ?", f.mode, ...range, LIMIT + 1).toArray() as { data: string }[];
-    const records: BalanceRecord[] = [];
-    for (const r of rows.slice(0, LIMIT)) { try { records.push(JSON.parse(r.data) as BalanceRecord); } catch { /* a broken row is left out */ } }
-    const versions = sql.exec("SELECT ver, COUNT(*) AS matches FROM balance_matches WHERE mode = ? GROUP BY ver ORDER BY ver DESC LIMIT 100", f.mode).toArray() as { ver: number; matches: number }[];
+    // only the newest LIMIT matches of the mode are ever read (index on mode and time); version and time are filtered afterwards
+    const rows = sql.exec("SELECT ver, ts, data FROM balance_matches WHERE mode = ? ORDER BY ts DESC LIMIT ?", f.mode, LIMIT + 1).toArray() as { ver: number; ts: number; data: string }[];
+    const records: BalanceRecord[] = [], perVer = new Map<number, number>();
+    for (const r of rows.slice(0, LIMIT)) {
+      perVer.set(r.ver, (perVer.get(r.ver) ?? 0) + 1);
+      if (r.ver < range[0] || r.ver > range[1] || r.ts < range[2] || r.ts > range[3]) continue;
+      try { records.push(JSON.parse(r.data) as BalanceRecord); } catch { /* a broken row is left out */ }
+    }
+    const versions = [...perVer].sort((a, b) => b[0] - a[0]).map(([ver, matches]) => ({ ver, matches }));
     const unfinished = (sql.exec("SELECT COUNT(*) AS n FROM live WHERE ended = 0 AND kind <> 'duo' AND ver >= ? AND ver <= ? AND started >= ? AND started <= ? AND started < ?", ...range, now - 90 * 60_000).toArray()[0] as { n: number }).n;
-    return { ...head, versions, truncated: rows.length > LIMIT, unfinished, ...aggregate(records, f) };
+    return { ...head, versions, window: LIMIT, truncated: rows.length > LIMIT, unfinished, ...aggregate(records, f) };
   }
 
   /** Everything the admin page shows. */

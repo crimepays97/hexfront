@@ -11,6 +11,9 @@
 ## Vorläufige Entscheidungen
 - **Mindestzahl 50** Partien je Quote (bei 50 ist der Bereich noch etwa ±14 Punkte, bei 100 ±10, bei 400 ±5). Per `minN` 10 bis 1000 änderbar.
 - **„Zu stark“:** genug Partien und die ganze Spanne über 50 % (`lo > 0.5`). **„Zu schwach“:** `hi < 0.5`. **„Spielt keiner“:** mindestens `minN` Gelegenheiten und Nutzungsquote unter 5 %.
+- **Kurz und einseitig (vorläufig):** Aus den Quoten bleiben Partien unter 120 s (`excluded.short`; die Admin-Seite wertet unter 2 min schon als Abbruch) und Ergebnisse, die nur der behauptete Sieger meldet (`excluded.unconfirmed`). Bestätigt sind: beide melden denselben Sieger, der Verlierer meldet seine Niederlage, Sieg durch Weggehen (Server entscheidet), Bot-Partie. Begründung aus dem Code (Live-Zahlen gibt es noch nicht): jeder Browser meldet das Ende selbst, sobald seine Simulation es sieht (`overDue` in `game.js`), eine ehrliche Partie liefert also zwei Meldungen, außer ein Tab ist geschlossen, getrennt oder im Hintergrund. Aufgeben gibt es nicht; wer ohne Ende geht, erzeugt gar keine Meldung. `all=1` zählt beides mit. Zwei Konten, die sich absprechen, erkennt das nicht.
+- Spielzeit und gemeldeter Tick sind auf die Serveruhr begrenzt. `ts` ist auf die volle Stunde gerundet, `id` ist eine eigene Zufallszahl (kein Bezug zur Match-Historie der Konten).
+- **Nur bekannte Schlüssel:** Fraktionen, Einheiten, Forschungen, Gebäude, Sonderschläge und Loadout-Wahlen stehen auf Listen aus den Spieldaten (`balance-record.ts`). `LOADOUT_CHOICES` ist leer, bis es Loadouts gibt.
 - **Spiegelpartien:** Die Fraktions-Siegquote zählt nur Partien mit zwei verschiedenen Fraktionen. Bei Einheiten, Forschungen, Gebäuden und Loadouts zählt die Siegquote nur Partien, in denen genau eine Seite sie genutzt hat (nutzen beide, sagt das Ergebnis nichts). Die Nutzungsquote zählt alle.
 - Einheiten-Quoten sind ein Zusammenhang, keine Ursache (teure späte Einheiten sieht man eher bei dem, der ohnehin vorne liegt). Deshalb steht `medianSec` dabei.
 - **Spielstärke:** Ranglisten-Punkte beider Plätze vor der Partie, nur ab 5 Ranglisten-Spielen; Mittelwert. `low` < 975, `mid` 975 bis 1074, `high` ≥ 1075.
@@ -24,7 +27,7 @@ Tabelle `balance_matches(id TEXT PRIMARY KEY, ts INTEGER, ver INTEGER, mode TEXT
 
 | Feld | Inhalt |
 |---|---|
-| `id`, `ts` | Raum und Zufallszahl der Partie; Zeitpunkt (ms) |
+| `id`, `ts` | eigene Zufalls-ID; Zeitpunkt auf die Stunde (ms) |
 | `ver` | Regelversion, mit der gespielt wurde |
 | `mode` | `alt` (Classic) oder `classic` (Endless Spawn) |
 | `kind` | `ranked` (Rangliste), `normal` (Gegnersuche ohne Wertung), `link` (Einladung), `bot` |
@@ -33,6 +36,7 @@ Tabelle `balance_matches(id TEXT PRIMARY KEY, ts INTEGER, ver INTEGER, mode TEXT
 | `winner` | 0, 1 oder `null` (bei `aborted`, `unrated`, `disputed`) |
 | `dur` | Spielzeit in Sekunden |
 | `checked` | 1 beide Browser melden dieselben Zahlen, 0 nur ein Bericht, -1 Berichte weichen ab (dann keine Einheitenzahlen) |
+| `confirmed` | `false`: nur der behauptete Sieger hat gemeldet |
 | `rating` | `[Punkte oder null, Punkte oder null]` |
 | `seats[2].fac` | Fraktion |
 | `seats[2].loadout` | `{einheit: wahl}` oder `null`. Heute immer `null`; die Lobby setzt es später (`GameRoom` Feld `loadouts`) |
@@ -55,9 +59,10 @@ Browser-Werte werden begrenzt: nur bekannte Schlüssel, Anzahl höchstens 5000, 
 | `kind` | Liste aus `ranked,normal,link,bot` | `ranked,normal,link` |
 | `skill` | `all`, `low`, `mid`, `high` | `all` |
 | `minN` | 10 bis 1000 | 50 |
+| `all` | `1` = auch zu kurze und unbestätigte Partien | aus |
 | `demo` | `1` = erfundene Beispieldaten (`"demo": true`), nie mit echten gemischt, nichts wird gespeichert | aus |
 
-Es werden höchstens die 5000 neuesten passenden Partien ausgewertet (`truncated: true`, wenn mehr da wären).
+Gelesen werden je Abfrage höchstens die 5000 neuesten Partien des Modus (`window`); `truncated: true` heißt, ältere bleiben unberücksichtigt, auch wenn der Versions- oder Zeitfilter nach ihnen fragt. `versions` zählt innerhalb dieses Fensters.
 
 ### Antwort
 ```json
@@ -65,8 +70,8 @@ Es werden höchstens die 5000 neuesten passenden Partien ausgewertet (`truncated
   "demo": false, "generatedAt": 1798675200000, "minN": 50,
   "filters": { "mode": "alt", "verFrom": null, "verTo": null, "from": null, "to": null, "kind": ["ranked","normal","link"], "skill": "all" },
   "versions": [ { "ver": 753, "matches": 120 } ],
-  "matches": 118, "truncated": false,
-  "excluded": { "aborted": 1, "unrated": 0, "disputed": 1 },
+  "matches": 118, "window": 5000, "truncated": false,
+  "excluded": { "aborted": 1, "unrated": 0, "disputed": 1, "short": 4, "unconfirmed": 2 },
   "unfinished": 7,
   "endings": { "normal": 115, "forfeit": 3 },
   "checked": { "both": 90, "single": 25, "mismatch": 3 },

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { aggregate, filtersOf, wilson } from "../src/balance";
 import { demoRecords } from "../src/balance-demo";
-import type { BalanceRecord, SeatRecord } from "../src/balance-record";
+import { seatRecord, type BalanceRecord, type SeatRecord } from "../src/balance-record";
 
 const f = (q = "") => filtersOf(new URLSearchParams(q));
 const seat = (fac: string, units: SeatRecord["units"] = {}): SeatRecord => ({ fac, loadout: null, tactics: null, units, research: {}, build: {}, powers: {} });
 const rec = (a: SeatRecord, b: SeatRecord, winner: 0 | 1, extra: Partial<BalanceRecord> = {}): BalanceRecord =>
-  ({ id: Math.random().toString(), ts: 1, ver: 1, mode: "alt", kind: "link", bot: null, end: "normal", winner, dur: 100, checked: 1, rating: [null, null], seats: [a, b], ...extra });
+  ({ id: Math.random().toString(), ts: 1, ver: 1, mode: "alt", kind: "link", bot: null, end: "normal", winner, dur: 300, checked: 1, confirmed: true, rating: [null, null], seats: [a, b], ...extra });
 
 describe("balance numbers", () => {
   it("has a Wilson interval", () => {
@@ -54,5 +54,26 @@ describe("balance numbers", () => {
     expect(out.matches).toBeGreaterThan(400);
     expect(JSON.stringify(out).length).toBeLessThan(100_000);
     expect(out.summary.tooStrong.length).toBeGreaterThan(0);
+  });
+  it("leaves short and one-sided claims out and says how many", () => {
+    const list = [rec(seat("aegis"), seat("cartel"), 0, { dur: 0 }), rec(seat("aegis"), seat("cartel"), 0, { confirmed: false }), rec(seat("aegis"), seat("cartel"), 0)];
+    const out = aggregate(list, f());
+    expect(out.matches).toBe(1);
+    expect(out.excluded).toMatchObject({ short: 1, unconfirmed: 1 });
+    expect(aggregate(list, f("all=1")).matches).toBe(3);
+  });
+  it("cannot be filled with made-up keys", () => {
+    const list = Array.from({ length: 400 }, (_, i) => {
+      const events = Array.from({ length: 40 }, (_, n) => ({ t: 60, team: 0, k: "build", key: `x${i}y${n}` }));
+      events.push({ t: 60, team: 0, k: "build", key: "benmueller" }, { t: 60, team: 0, k: "research", key: "benmueller" }, { t: 60, team: 0, k: "upgrade", key: "chip" });
+      const s = seatRecord({ seat: 0, fac: "benmueller", loadout: { ak: "benmueller", benmueller: "x" }, tactics: ["benmueller", "emp"], flat: { "s.benmueller": 3, "f.benmueller": 1 }, log: [], detail: JSON.stringify({ events }), dur: 300 });
+      expect(s).toMatchObject({ fac: null, loadout: null, tactics: ["emp"], units: {}, research: {}, build: { chip: 1 } });
+      // even a record that already holds such keys adds no row
+      return rec({ ...s, fac: "aegis", build: { ...s.build, [`z${i}`]: 1, benmueller: 1 } }, seat("cartel"), 0);
+    });
+    const text = JSON.stringify(aggregate(list, f()));
+    expect(text).not.toContain("benmueller");
+    expect(text).not.toContain('"z1"');
+    expect(text.length).toBeLessThan(60_000);
   });
 });

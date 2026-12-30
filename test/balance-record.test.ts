@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreed, cleanLoadout, endOf, seatRecord } from "../src/balance-record";
+import { agreed, cleanLoadout, confirmedBy, endOf, seatRecord } from "../src/balance-record";
 
 const log = [
   { tick: 600, team: 0, a: { type: "deploy", units: { ak: 2 } } },
@@ -41,8 +41,18 @@ describe("balance record", () => {
     expect(agreed([x, y])).toEqual({ stats: null, checked: -1 });
     expect(agreed([null]).stats).toBeNull();
   });
-  it("keeps only plain loadout tables", () => {
-    expect(cleanLoadout({ ak: "scope", nope: "x", snp: "<b>" })).toEqual({ ak: "scope" });
-    expect(cleanLoadout("x")).toBeNull();
+  it("needs no second report unless only the winner speaks", () => {
+    const x = { seats: [0, 1], winner: 0 };
+    expect(confirmedBy({ ...x, claims: [0, null] })).toBe(false); // only the one who says "I won"
+    expect(confirmedBy({ ...x, claims: [null, 0] })).toBe(true); // the loser says it
+    expect(confirmedBy({ ...x, claims: [0, 0] })).toBe(true);
+    expect(confirmedBy({ ...x, claims: [null, null], forfeit: true })).toBe(true);
+    expect(confirmedBy({ seats: [1], winner: 1, claims: [1], bot: true })).toBe(true);
+  });
+  it("accepts only loadouts the game offers", () => {
+    const offered = { ak: ["scope"] };
+    expect(cleanLoadout({ ak: "scope", nope: "x" }, offered)).toEqual({ ak: "scope" });
+    expect(cleanLoadout({ ak: "benmueller" }, offered)).toBeNull();
+    expect(cleanLoadout({ ak: "scope" })).toBeNull(); // none yet
   });
 });

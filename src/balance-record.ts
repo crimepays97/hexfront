@@ -5,6 +5,10 @@ import { fortCards, UNIT_CARDS } from "../public/rt-cards.js";
 // @ts-ignore plain JS module
 import { RESEARCH_KEYS } from "../public/research-tree.js";
 import { canon, type Flat } from "../public/match-stats.js";
+// @ts-ignore plain JS module
+import { RT, TACTICS } from "../public/rt.js";
+// @ts-ignore plain JS module
+import { PLAYABLE_IDS } from "../public/factions.js";
 
 export type Kind = "ranked" | "normal" | "link" | "bot";
 export type End = "normal" | "forfeit" | "aborted" | "unrated" | "disputed";
@@ -26,22 +30,34 @@ export interface BalanceRecord {
   end: End; winner: 0 | 1 | null; dur: number;
   /** 1: both browsers reported the same numbers, 0: one report only, -1: the reports differ (no unit numbers). */
   checked: -1 | 0 | 1;
+  /** False: the only report is the one of the player who claims the win (left out of the quotas unless asked for). */
+  confirmed: boolean;
   /** Rank points of the two seats before the match (only from the placement on), added by the statistics object. */
   rating: [number | null, number | null];
   seats: [SeatRecord, SeatRecord];
 }
 
 export const MAX_COUNT = 5000;
-const CARDS = new Set<string>([...UNIT_CARDS, ...fortCards(true)]);
-const RESEARCH = new Set<string>(RESEARCH_KEYS);
-const POWERS = new Set(["strike", "nuke", "gunship", "emp"]);
-const KEY = /^[a-z0-9]{1,12}$/;
+// The allow-lists, taken from the data of the game. Every key that comes from a browser has to be on one of them, so that no free text
+// (a name, a message) reaches the numbers and the size of the answer is bounded.
+export const CARD_KEYS: readonly string[] = [...new Set<string>([...UNIT_CARDS, ...fortCards(true)])];
+export const RESEARCH_LIST: readonly string[] = RESEARCH_KEYS;
+export const BUILDING_KEYS: readonly string[] = [...new Set<string>([...Object.keys(RT.buildCost), "chip", "oil"])];
+export const POWER_KEYS: readonly string[] = TACTICS;
+export const FACTION_KEYS: readonly string[] = PLAYABLE_IDS;
+export const BOT_LEVELS = ["easy", "medium", "hard", "veryhard"];
+/** Unit -> the loadout choices the game offers. Empty until there are loadouts: until then nothing is accepted. */
+export const LOADOUT_CHOICES: Record<string, readonly string[]> = {};
+const CARDS = new Set(CARD_KEYS), RESEARCH = new Set(RESEARCH_LIST), BUILDINGS = new Set(BUILDING_KEYS), POWERS = new Set(POWER_KEYS), FACTIONS = new Set(FACTION_KEYS);
 
-/** The loadout of one seat as a small table of plain keys; anything else is dropped. */
-export function cleanLoadout(x: unknown): Record<string, string> | null {
+/** The loadout of one seat: only units and choices the game knows. */
+export function cleanLoadout(x: unknown, offered = LOADOUT_CHOICES): Record<string, string> | null {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(x).slice(0, 60)) if (CARDS.has(k) && typeof v === "string" && KEY.test(v)) out[k] = v;
+  for (const [u, choices] of Object.entries(offered)) {
+    const v = (x as Record<string, unknown>)[u];
+    if (typeof v === "string" && choices.includes(v)) out[u] = v;
+  }
   return Object.keys(out).length ? out : null;
 }
 
@@ -51,6 +67,16 @@ export function endOf(x: { aborted?: boolean; unrated?: boolean; forfeit?: boole
   if (!x.forfeit && x.claims.some((c) => c !== null && c !== x.winner)) return { end: "disputed", winner: null };
   if (x.unrated || (x.winner !== 0 && x.winner !== 1)) return { end: "unrated", winner: null };
   return { end: x.forfeit ? "forfeit" : "normal", winner: x.winner as 0 | 1 };
+}
+
+/**
+ * Whether a result needs no second report: decided by the server (forfeit), a match against a bot (there is no second one), both humans named
+ * the same winner, or the only report names the other one as the winner (nobody gains by making up a loss). `claims[i]` is the report of `seats[i]`.
+ */
+export function confirmedBy(x: { forfeit?: boolean; bot?: boolean; winner: number | null; seats: number[]; claims: (number | null)[] }): boolean {
+  if (x.forfeit || x.bot) return true;
+  if (x.claims.length > 1 && x.claims.every((c) => c === x.winner)) return true;
+  return x.claims.some((c, i) => c === x.winner && x.winner !== x.seats[i]);
 }
 
 /** The numbers both sides can be trusted with: one report as it is, two only when they agree. */
@@ -97,11 +123,12 @@ export function seatRecord(x: {
     research = {}; build = {}; powers = {};
     for (const e of events) {
       if (!e || e.team !== x.seat || typeof e.k !== "string" || typeof e.t !== "number" || !Number.isFinite(e.t)) continue;
-      const key = typeof e.key === "string" && KEY.test(e.key) ? e.key : null, at = sec(e.t / 60);
+      const key = typeof e.key === "string" ? e.key : null, at = sec(e.t / 60);
       if (e.k === "research" && key && RESEARCH.has(key)) research[key] ??= at;
-      else if ((e.k === "build" || e.k === "upgrade" || e.k === "oil") && (key ?? e.k) && Object.keys(build).length < 40) build[key ?? e.k] ??= at;
+      else if (e.k === "build" || e.k === "upgrade" || e.k === "oil") { const b = e.k === "oil" ? "oil" : key; if (b && BUILDINGS.has(b)) build[b] ??= at; }
       else if (POWERS.has(e.k)) powers[e.k] = Math.min(MAX_COUNT, (powers[e.k] ?? 0) + 1);
     }
   }
-  return { fac: x.fac, loadout: cleanLoadout(x.loadout), tactics: x.tactics, units, research, build, powers };
+  const fac = x.fac && FACTIONS.has(x.fac) ? x.fac : null, tactics = x.tactics ? x.tactics.filter((k) => POWERS.has(k)).slice(0, 2) : null;
+  return { fac, loadout: cleanLoadout(x.loadout), tactics, units, research, build, powers };
 }

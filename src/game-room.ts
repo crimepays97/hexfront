@@ -7,7 +7,7 @@ import { cleanDesign } from "../public/flag-design.js";
 // @ts-ignore plain JS module
 import { avatarUrl, isAvatar } from "../public/avatars.js";
 import type { PlayerCard } from "./stats";
-import { agreed, endOf, seatRecord, type BalanceRecord } from "./balance-record";
+import { agreed, BOT_LEVELS, confirmedBy, endOf, seatRecord, type BalanceRecord } from "./balance-record";
 import { forbiddenIn } from "../public/flag-check.js";
 import { cheatsOn } from "./auth.js";
 
@@ -120,6 +120,8 @@ interface Stored {
   loadouts?: (Record<string, string> | null)[];
   /** State of the match as last written to the balance numbers: the same state is not written again. */
   balSig?: string;
+  /** Random id of the balance record of this match: it cannot be linked to the match history of the accounts. */
+  balId?: string;
   /** The result was counted (or disputed): never again. */
   counted?: boolean;
   /** The server broke the match off (both humans dropped together, or a server close code): it counts for nobody, no rank points. */
@@ -491,7 +493,7 @@ export class GameRoom extends DurableObject<Env> {
           } else if (g.claims?.[other] === other) this.finish(g, other, msg.tick); // both claim the win: settle() sees the dispute
           else g.winBy = Date.now() + REPORT_MS; // the own win alone ends nothing
         }
-      } else if (g.phase === "play") this.finish(g, msg.winner, msg.tick);
+      } else if (g.phase === "play") this.finish(g, msg.winner, Math.min(msg.tick, Math.max(0, clockTick(g, g.pausedAt || Date.now())) + TICK_SLACK * (g.speed || 1))); // never past the clock of the server
       // every browser reports what it saw; the result counts for the statistics only if both humans saw the same
       g.claims = [...(g.claims ?? per(g, null))] as (number | null)[];
       if (g.claims[seat] === null) {
@@ -858,7 +860,7 @@ export class GameRoom extends DurableObject<Env> {
     g.keep = undefined;
     g.claims = per(g, null);
     g.cstats = per(g, null);
-    g.detail = null; g.balSig = undefined; // a rematch in the same room starts its own report
+    g.detail = null; g.balSig = undefined; g.balId = undefined; // a rematch in the same room starts its own report
     g.counted = false; g.aborted = false; g.lastDrop = undefined;
     this.clearDeadlines(g);
     if (tutorial) g.seed = crypto.getRandomValues(new Uint32Array(1))[0]; // every other match got its seed when both clicked ready (the loading screen before the pick)
@@ -944,6 +946,7 @@ export class GameRoom extends DurableObject<Env> {
       if (isDuo(g) || (g.phase !== "over" && !g.aborted) || g.players.some((p) => p?.bot === "tutorial")) return;
       if (g.log.some((e) => (e.a as { type?: string }).type === "give")) return;
       const bot = g.players.find((p) => p?.bot);
+      g.balId ??= crypto.randomUUID(); // before the first await: two reports that cross write the same record
       const kind = bot ? "bot" : (await this.isRankedRoom(g)) ? "ranked" : (await this.isSearchedRoom()) ? "normal" : "link";
       const humans = ([0, 1] as const).filter((i) => g.players[i] && !g.players[i]!.bot);
       const claims = humans.map((i) => g.claims?.[i] ?? null);
@@ -952,9 +955,11 @@ export class GameRoom extends DurableObject<Env> {
       const sig = `${g.seed}:${end}:${winner}:${claims.filter((c) => c !== null).length}:${checked}`;
       if (g.balSig === sig) return;
       g.balSig = sig;
-      const dur = Math.max(0, Math.round((g.aborted ? Math.max(0, clockTick(g, g.pausedAt || Date.now())) : g.endTick) / 60));
+      const played = Math.max(0, clockTick(g, g.pausedAt || Date.now())); // the clock of the server: no report makes a match longer than this
+      const dur = Math.round((g.aborted ? played : Math.max(0, Math.min(g.endTick, played))) / 60);
+      const confirmed = confirmedBy({ forfeit: g.forfeit, bot: !!bot, winner, seats: [...humans], claims });
       const seat = (i: 0 | 1) => seatRecord({ seat: i, fac: g.factions?.[i] ?? null, loadout: g.loadouts?.[i], tactics: g.tactics?.[i] ?? null, flat: stats?.[i] ?? null, log: g.log, detail: g.detail, dur });
-      const record: BalanceRecord = { id: `${this.ctx.id.toString()}:${g.seed}`, ts: Date.now(), ver: g.v, mode: g.alt ? "alt" : "classic", kind, bot: bot?.bot ?? null, end, winner, dur, checked, rating: [null, null], seats: [seat(0), seat(1)] };
+      const record: BalanceRecord = { id: g.balId, ts: Math.floor(Date.now() / 3_600_000) * 3_600_000 /* the hour only: no link to the history by the time */, ver: g.v, mode: g.alt ? "alt" : "classic", kind, bot: bot?.bot && BOT_LEVELS.includes(bot.bot) ? bot.bot : null, end, winner, dur, checked, confirmed, rating: [null, null], seats: [seat(0), seat(1)] };
       await this.env.STATS.get(this.env.STATS.idFromName("main")).balanceRecord(record, [g.players[0]?.uid ?? null, g.players[1]?.uid ?? null]);
     } catch (e) { console.error("balance", e); }
   }

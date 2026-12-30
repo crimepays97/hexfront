@@ -25,7 +25,7 @@ export function demoRecords(mode: "alt" | "classic", now = Date.now(), count = 6
     const edge = (seats[0].fac === facs[0] ? 0.15 : 0) - (seats[1].fac === facs[0] ? 0.15 : 0);
     return {
       id: `demo:${i}`, ts: now - Math.floor(rnd() * 30 * 86_400_000), ver: 753, mode, kind: rnd() < 0.4 ? "ranked" : rnd() < 0.5 ? "normal" : "link", bot: null,
-      end: rnd() < 0.05 ? "forfeit" : "normal", winner: rnd() < 0.5 + edge ? 0 : 1, dur, checked: 1,
+      end: rnd() < 0.05 ? "forfeit" : "normal", winner: rnd() < 0.5 + edge ? 0 : 1, dur, checked: 1, confirmed: true,
       rating: [900 + Math.floor(rnd() * 300), 900 + Math.floor(rnd() * 300)], seats,
     };
   });

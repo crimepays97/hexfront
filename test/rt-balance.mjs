@@ -35,7 +35,7 @@ async function match(game) {
   a.send({ type: "action", action: { type: "deploy", units: { ak: 2 } } }); b.send({ type: "action", action: { type: "deploy", units: { uzi: 3 } } });
   await new Promise((r) => setTimeout(r, 300));
   const stats = a.seat === 0 ? [{ "s.ak": 2 }, { "s.uzi": 3 }] : [{ "s.uzi": 3 }, { "s.ak": 2 }];
-  const over = { type: "over", winner: a.seat, tick: 600, stats, detail: { events: [{ t: 120, team: a.seat, k: "research", key: "stahl" }], series: [] } };
+  const over = { type: "over", winner: a.seat, tick: 1e15, stats, detail: { events: [{ t: 120, team: a.seat, k: "research", key: "stahl" }], series: [] } };
   a.send(over); await a.until(() => a.last.ph === "over");
   b.send(over); await new Promise((r) => setTimeout(r, 800));
   a.ws.close(); b.ws.close();
@@ -48,7 +48,11 @@ assert.equal(id1, id2, "the search paired the two");
 await match(id1); // searched match
 assert.equal((await api(null)).status, 401);
 assert.equal((await api(cc)).status, 403);
-const { status, body } = await api(ca, "?minN=10");
+const short = (await api(ca)).body;
+assert.equal(short.matches, 0, "a few seconds: left out of the quotas");
+assert.equal(short.excluded.short, 2);
+const { status, body } = await api(ca, "?minN=10&all=1");
+assert.ok(body.duration.medianSec < 30, "a made-up tick does not make the match longer than the clock of the server");
 assert.equal(status, 200);
 assert.equal(body.demo, false);
 assert.equal(body.matches, 2, "two finished matches, once each");
@@ -59,11 +63,11 @@ assert.equal(ak.used, 2); assert.equal(ak.avgCount, 2); assert.equal(uzi.avgCoun
 assert.equal(body.research.find((x) => x.key === "stahl").used, 2);
 assert.ok(!JSON.stringify(body).match(/Ada|Bob|fake:/), "no names, no accounts");
 console.log("✓ zwei Partien gespeichert und ausgewertet:", JSON.stringify({ ak, kinds: body.filters.kind, unfinished: body.unfinished }));
-assert.equal((await api(ca, "?kind=ranked")).body.matches, 0);
-assert.equal((await api(ca, "?kind=link")).body.matches, 1);
-assert.equal((await api(ca, "?kind=normal")).body.matches, 1);
+assert.equal((await api(ca, "?all=1&kind=ranked")).body.matches, 0);
+assert.equal((await api(ca, "?all=1&kind=link")).body.matches, 1);
+assert.equal((await api(ca, "?all=1&kind=normal")).body.matches, 1);
 const demo = (await api(ca, "?demo=1")).body;
 assert.ok(demo.demo && demo.matches > 100);
-assert.equal((await api(ca)).body.matches, 2, "demo stores nothing");
+assert.equal((await api(ca, "?all=1")).body.matches, 2, "demo stores nothing");
 console.log("✓ Zugang, Filter, Beispieldaten");
 process.exit(0);

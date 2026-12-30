@@ -5,9 +5,9 @@ import { ALT_CARDS, cardIn, fortCards, fortOpen, UNIT_CARDS, UNIT_FACTION } from
 import { RESEARCH_KEYS, researchOpen } from "../public/research-tree.js";
 // @ts-ignore plain JS module
 import { PLAYABLE_IDS } from "../public/factions.js";
-import { cleanLoadout, type BalanceRecord, type Kind, type SeatRecord } from "./balance-record";
+import { BUILDING_KEYS, cleanLoadout, LOADOUT_CHOICES, POWER_KEYS, type BalanceRecord, type Kind, type SeatRecord } from "./balance-record";
 
-export const MIN_N = 50, UNUSED_BELOW = 0.05, LIMIT = 5000;
+export const MIN_N = 50, UNUSED_BELOW = 0.05, LIMIT = 5000, MIN_DUR = 120;
 const SKILL = { low: [-Infinity, 975], mid: [975, 1075], high: [1075, Infinity] } as const;
 const KINDS: Kind[] = ["ranked", "normal", "link", "bot"];
 /** Cards nobody can order: never listed as "nobody plays it". */
@@ -20,6 +20,8 @@ export interface Filters {
   kind: Kind[];
   skill: "all" | "low" | "mid" | "high";
   minN: number;
+  /** Also count matches that are too short or only claimed by the winner. */
+  all: boolean;
 }
 
 /** The filters of a request; unknown or impossible values fall back to the default. */
@@ -34,6 +36,7 @@ export function filtersOf(q: URLSearchParams, now = Date.now()): Filters {
     kind: kind.length ? kind : ["ranked", "normal", "link"],
     skill: skill === "low" || skill === "mid" || skill === "high" ? skill : "all",
     minN: minN === null ? MIN_N : Math.max(10, Math.min(1000, minN)),
+    all: q.get("all") === "1",
   };
 }
 
@@ -65,12 +68,10 @@ type Has = [used: boolean, count: number | null, sec: number | null];
 
 /** One kind of item (units, researches ...): who could use it, who did, and what became of the side that used it alone. */
 function items(records: BalanceRecord[], minN: number, o: {
-  keys: (string | null)[] | null; table: (s: SeatRecord) => object | null; get: (s: SeatRecord, key: string) => Has; open: (s: SeatRecord, key: string) => boolean; faction: (key: string) => string | null;
+  keys: readonly string[]; table: (s: SeatRecord) => object | null; get: (s: SeatRecord, key: string) => Has; open: (s: SeatRecord, key: string) => boolean; faction: (key: string) => string | null;
 }): Item[] {
-  const keys = new Set<string>((o.keys ?? []) as string[]);
-  for (const r of records) for (const s of r.seats) for (const k of Object.keys(o.table(s) ?? {})) keys.add(k);
   const out: Item[] = [];
-  for (const key of keys) {
+  for (const key of o.keys) { // only the keys the game knows: whatever else a record holds is ignored
     let eligible = 0, used = 0, both = 0, n = 0, wins = 0, count = 0, counted = 0;
     const secs: number[] = [];
     for (const r of records) {
@@ -107,9 +108,11 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
     const avg = pts.reduce((a, b) => a + b, 0) / pts.length, [lo, hi] = SKILL[f.skill];
     return avg >= lo && avg < hi;
   });
-  const excluded = { aborted: 0, unrated: 0, disputed: 0 }, endings = { normal: 0, forfeit: 0 }, checked = { both: 0, single: 0, mismatch: 0 };
+  const excluded = { aborted: 0, unrated: 0, disputed: 0, short: 0, unconfirmed: 0 }, endings = { normal: 0, forfeit: 0 }, checked = { both: 0, single: 0, mismatch: 0 };
   const decided = mine.filter((r) => {
     if (r.end === "aborted" || r.end === "unrated" || r.end === "disputed") { excluded[r.end]++; return false; }
+    if (!f.all && r.dur < MIN_DUR) { excluded.short++; return false; }
+    if (!f.all && !r.confirmed) { excluded.unconfirmed++; return false; }
     endings[r.end]++;
     checked[r.checked === 1 ? "both" : r.checked === 0 ? "single" : "mismatch"]++;
     return r.winner !== null;
@@ -146,12 +149,12 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
     keys: cards, table: (s) => s.units, get: (s, k) => { const u = s.units![k]; return [!!u, u?.[0] ?? null, u?.[1] ?? null]; },
     open: (s, k) => cards.includes(k) && !!s.fac && (UNIT_CARDS.includes(k) ? cardIn(k, s.fac) : fortOpen(k, s.fac)), faction: (k) => unitFac[k] ?? null,
   });
-  const research = items(decided, f.minN, { keys: RESEARCH_KEYS, table: (s) => s.research, get: (s, k) => flag(s.research![k]), open: (s, k) => !!s.fac && researchOpen(k, s.fac), faction: () => null });
-  const buildings = items(decided, f.minN, { keys: null, table: (s) => s.build, get: (s, k) => flag(s.build![k]), open: () => true, faction: () => null });
-  const powers = items(decided, f.minN, { keys: null, table: (s) => s.powers, get: (s, k) => { const v = s.powers![k]; return [!!v, v ?? null, null]; }, open: (s, k) => !s.tactics || s.tactics.includes(k), faction: () => null });
+  const research = items(decided, f.minN, { keys: RESEARCH_KEYS as string[], table: (s) => s.research, get: (s, k) => flag(s.research![k]), open: (s, k) => !!s.fac && researchOpen(k, s.fac), faction: () => null });
+  const buildings = items(decided, f.minN, { keys: BUILDING_KEYS, table: (s) => s.build, get: (s, k) => flag(s.build![k]), open: () => true, faction: () => null });
+  const powers = items(decided, f.minN, { keys: POWER_KEYS, table: (s) => s.powers, get: (s, k) => { const v = s.powers![k]; return [!!v, v ?? null, null]; }, open: (s, k) => !s.tactics || s.tactics.includes(k), faction: () => null });
   // loadouts: one row per "unit:choice"; a side could use it when it offered any choice for that unit
   const chosen = (s: SeatRecord) => { const l = cleanLoadout(s.loadout); return l ? Object.fromEntries(Object.entries(l).map(([u, c]) => [`${u}:${c}`, 1])) : null; };
-  const loadouts = items(decided, f.minN, { keys: null, table: chosen, get: (s, k) => [!!chosen(s)![k], null, null], open: (s, k) => !!s.loadout?.[k.split(":")[0]], faction: (k) => unitFac[k.split(":")[0]] ?? null });
+  const loadouts = items(decided, f.minN, { keys: Object.entries(LOADOUT_CHOICES).flatMap(([u, l]) => l.map((c) => `${u}:${c}`)), table: chosen, get: (s, k) => [!!chosen(s)![k], null, null], open: (s, k) => !!s.loadout?.[k.split(":")[0]], faction: (k) => unitFac[k.split(":")[0]] ?? null });
 
   const rows: (Item & { type: Type } | (typeof factions)[number] & { type: "faction" })[] = [
     ...factions.map((x) => ({ ...x, type: "faction" as const })),
