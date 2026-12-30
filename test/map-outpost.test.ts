@@ -53,5 +53,5 @@ describe('map Außenposten', () => {
     for (let i = 0; i < 9000 && !b.over; i++) { if (i % 60 === 0) over ||= b.units.some((u: any) => u.t !== 'mgx' && u.team === 0 && u.x > W / 2 + 2500); rtStep(b); if (botDue(b) && i % 60 === 0) for (const team of [0, 1] as const) for (const o of botPlan(b, team, () => 0.5)) if (team === 0) rtApply(b, team, o); }
     if (!over) console.log(b.tick, JSON.stringify(b.units.map((u: any) => [u.t, u.team, Math.round(u.x), Math.round(u.y)]).slice(0, 40)));
     expect(over).toBe(true); // over the island and the far arm (the other side plans but orders nothing, so nobody stops them in the middle)
-  });
+  }, 60000); // nine thousand ticks on the large map take more than the default five seconds
 });

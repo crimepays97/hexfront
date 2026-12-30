@@ -131,9 +131,9 @@ export const sitePos = (player, key, duo, w = RT.w) => key === "fact" || key ===
 /** Field position of one of the two works at the back. */
 export const worksPos = (player, key, duo, w = RT.w) => behind(player, (duo ? WORKS_DUO : WORKS)[key] ?? HQ_AT, duo, w);
 /** Where a wave can be centred (the whole row stays on the field). */
-export const clampSpawnY = (y, player = 0, duo = false, h = RT.h) => { const [lo, hi] = spawnRange(player, duo, h); return Math.max(lo + RT.spawnHalf, Math.min(hi - RT.spawnHalf, y)); };
+export const clampSpawnY = (y, player = 0, duo = false, h = RT.h, pad = 0) => { const [lo, hi] = spawnRange(player, duo, h, pad); return Math.max(lo + RT.spawnHalf, Math.min(hi - RT.spawnHalf, y)); };
 /** The part of the width where this player's units may appear: the whole field, two against two only the player's own half, at most up to the middle (Bene 22.12.2026). */
-export const spawnRange = (player, duo, h = RT.h) => (!duo ? [0, h] : (player < 2) === (sideOf(player) === 0) ? [0, RT.hDuo / 2] : [RT.hDuo / 2, RT.hDuo]);
+export const spawnRange = (player, duo, h = RT.h, pad = 0) => (!duo ? [pad, h - pad] : (player < 2) === (sideOf(player) === 0) ? [0, RT.hDuo / 2] : [RT.hDuo / 2, RT.hDuo]);
 
 /** Price of the next worker. */
 export const workerPrice = (n, fac, alt = false) => {
@@ -264,14 +264,14 @@ function classicTown() {
 /** Another map than the Classic's, as a match uses it: an official one (it may bring its own town, `town()`) or one of the map editor (MAP_V 1, map-data.js; also an export from a stranger). The map itself is left alone. */
 function otherMap(m) {
   const size = (v, d, max) => Math.max(1000, Math.min(max, Math.round(+v / 100) * 100 || d));
-  const w = size(m.w, RT.wAlt, 24000), h = size(m.h, RT.hAlt, 10000), layers = { water: {}, bridge: {}, road: {}, plaza: {}, ...m.layers };
+  const w = size(m.w, RT.wAlt, 24000), h = size(m.h, RT.hAlt, 16000), layers = { water: {}, bridge: {}, road: {}, plaza: {}, ...m.layers };
   const items = (Array.isArray(m.items) ? m.items : []).filter((i) => ASSETS[i?.a] && Number.isFinite(i.x) && Number.isFinite(i.y)).map((i) => ({ r: 0, s: 0, ...i }));
   const town = () => {
     const city = m.town ? m.town() : mapCity({ ...m, town: undefined, w, h, layers, items });
     if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
     return city;
   };
-  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, town };
+  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, town };
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
@@ -288,7 +288,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.w = b.alt ? RT.wAlt : RT.w;
   const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v3.js), not on a town that is generated
   const map = drawn && opts.map ? otherMap(opts.map) : null; // another map than the Classic's: an official one or one of the editor (only in the mode Classic)
-  if (map) { b.mapId = map.id; b.w = map.w; }
+  if (map) { b.mapId = map.id; b.w = map.w; if (map.pad) b.pad = map.pad; }
   b.city = !opts.tug && (opts.city ?? RT.city) ? (map ? map.town() : drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
   b.ch = map?.h ?? fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
@@ -342,7 +342,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.free = b.factions.map((f) => facMods(f).startWorkers); // workers a faction owns from the start: they count to the 50, but the price steps count only the bought ones
   b.workers = [...b.free];
   b.dry = per(false);
-  b.spawnY = pl.map((p) => { const [lo, hi] = spawnRange(p, duo, b.ch); return (lo + hi) / 2; });
+  b.spawnY = pl.map((p) => { const [lo, hi] = spawnRange(p, duo, b.ch, b.pad); return (lo + hi) / 2; });
   b.exitSel = per(null); // id of the large tunnel exit each side chose as its spawn point (null: the first finished one, -1: the base)
   b.winner = null;
   b.raze = []; // ids of own emplacements ordered to be torn down (done at the start of the next step)
@@ -498,7 +498,7 @@ function deploy(b, team, a) {
   if (err) return err;
   const c = deployCost(b, team, a.units);
   b.money[team] -= c.m; b.chips[team] -= c.c; b.scrap[team] -= c.s;
-  b.calls = [...b.calls, { team, units: a.units, line: a.y1 === undefined ? null : squadLine(a.y1, a.y2, spawnRange(team, b.duo, b.ch)) }]; // a new array: rtPreview works on a shallow copy
+  b.calls = [...b.calls, { team, units: a.units, line: a.y1 === undefined ? null : squadLine(a.y1, a.y2, spawnRange(team, b.duo, b.ch, b.pad)) }]; // a new array: rtPreview works on a shallow copy
   b.st = { ...b.st, bought: Object.entries(a.units).reduce((m, [k, n]) => bumpKey(m, team, k, n), b.st.bought) };
   return null;
 }
@@ -510,7 +510,7 @@ function squadsOut(b, ev) {
       door = sitDoor(b, sideOf(team), line ? (line[0] + line[1]) / 2 : b.spawnY[team]);
       if (door) { all = { ...all }; for (const k of ORDER) while (all[k] > 0 && foot(spawnOf(k)) && b.sit.on[team].tunnel > 0) { all[k]--; down[k] = (down[k] ?? 0) + 1; b.sit.on[team].tunnel--; } }
     }
-    const side = sideOf(team), fwd = side === 0 ? 1 : -1, at0 = spawnExit(b, team), house = at0 && UNITS[at0.t].shelter ? recDoor(b, at0) : null /* the recruiting house: everything comes out at its door, not along the line */, ex = house ? null : at0, [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
+    const side = sideOf(team), fwd = side === 0 ? 1 : -1, at0 = spawnExit(b, team), house = at0 && UNITS[at0.t].shelter ? recDoor(b, at0) : null /* the recruiting house: everything comes out at its door, not along the line */, ex = house ? null : at0, [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch, b.pad)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
     const truck = gift || house ? null : truckOpen(b, team), { front, base: units, used } = house ? { front: all, base: {}, used: 0 } : truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
     const group = Object.values(asked).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0, u: {} }; // u: men per card, for the window of the wave (wave-info.js); q in the record: the cards as ordered, to order them again (waveOrder)
     for (const s of squadSpots(units, mid - half, mid + half)) {
@@ -520,13 +520,13 @@ function squadsOut(b, ev) {
     if (used || house) {
       const from = house ?? { x: truck.x - fwd * SPW.behind, y: truck.y };
       if (used) truckUse(b, truck, used);
-      const [f0, f1] = squadLine(from.y, from.y, spawnRange(team, b.duo, b.ch));
+      const [f0, f1] = squadLine(from.y, from.y, spawnRange(team, b.duo, b.ch, b.pad));
       for (const s of squadSpots(front, f0, f1)) {
         const at = cityFreeNear(b, UNITS[spawnOf(s.key).t].armor ? 1 : 0, from.x - fwd * s.row * SQUAD.row, s.y); // not inside a house
         putCard(b, team, s.key, at.x, at.y, ev, sum, wv);
       }
     }
-    if (door) { const [d0, d1] = squadLine(door.y, door.y, spawnRange(team, b.duo, b.ch)); for (const s of squadSpots(down, d0, d1)) { const at = cityFreeNear(b, 0, door.x - fwd * s.row * SQUAD.row, door.y + (s.y - door.y) / 2); putCard(b, team, s.key, at.x, at.y, ev, sum, wv); } }
+    if (door) { const [d0, d1] = squadLine(door.y, door.y, spawnRange(team, b.duo, b.ch, b.pad)); for (const s of squadSpots(down, d0, d1)) { const at = cityFreeNear(b, 0, door.x - fwd * s.row * SQUAD.row, door.y + (s.y - door.y) / 2); putCard(b, team, s.key, at.x, at.y, ev, sum, wv); } }
     if (group) {
       const live = new Set(b.units.map((u) => (own(u) === team && !u.dead && !u.home ? u.wv : undefined)));
       b.waves = b.money.map((_, i) => (i === team ? [...(b.waves?.[i] ?? []).filter((w) => live.has(w.t)), { t: wv, ...sum, q: asked }] : b.waves?.[i] ?? []));
@@ -898,7 +898,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "spawn") {
     if (!Number.isFinite(a.y)) return "bad";
-    b.spawnY[team] = clampSpawnY(a.y, team, b.duo, b.ch);
+    b.spawnY[team] = clampSpawnY(a.y, team, b.duo, b.ch, b.pad);
     return null;
   }
   return "bad";
@@ -1322,7 +1322,7 @@ export function rtStep(b, ev = []) {
   if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order),
     // the new "Classic": units a card brings (free, from the base), vehicles on loan, their leaving, shells
     bring: (t, all) => { let room = SQUAD.cap - fieldCount(b, t); const units = {}; for (const [k, n] of Object.entries(all)) { const each = fieldPoints(b, t, k), m = Math.min(n, Math.floor(room / each)); if (m > 0) { units[k] = m; room -= m * each; } } if (Object.keys(units).length) b.calls = [...(b.calls ?? []), { team: t, units, line: null, gift: 1 }]; },
-    loan: (t, units, until) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch)), from = b.nid; for (const s of squadSpots(units, l0, l1)) putCard(b, t, s.key, t ? b.w - RT.inset : RT.inset, s.y, ev, { n: 0, p: 0 }); for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
+    loan: (t, units, until) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch, b.pad)), from = b.nid; for (const s of squadSpots(units, l0, l1)) putCard(b, t, s.key, t ? b.w - RT.inset : RT.inset, s.y, ev, { n: 0, p: 0 }); for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
     away: (u) => { beamAway(b, ev, u); b.units = b.units.filter((q) => q !== u); },
     shells: (l) => { b.bombs = [...b.bombs.slice(b.bomb), ...l].sort((p, q) => p.tick - q.tick); b.bomb = 0; },
   }); }
@@ -1469,7 +1469,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
 /** Logs an action for tick + lead on this match (used by the browser that plays the bot and by tests). */
 export function rtSchedule(b, team, a, lead = LEAD) {
   if (b.over) return null;
-  const e = rtEntry(b.tick + lead, team, a);
+  const e = rtEntry(b.tick + lead, team, a, b.mapId ? { w: b.w, h: b.ch } : undefined);
   if (e) b.log.push(e);
   return e;
 }

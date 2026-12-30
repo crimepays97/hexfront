@@ -114,6 +114,30 @@ function paving(ctx, city, avenues, k) {
   ctx.restore();
 }
 
+const trace = (ctx, pts) => pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+
+/** The ground beyond the edge of a field that is not a rectangle: dark, so that the shape of the field reads at a glance. */
+function beyond(ctx, outline, k) {
+  const { TS, OX, OY, W, H } = k;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
+  ctx.fillStyle = 'rgba(48,36,56,.5)'; ctx.beginPath(); ctx.rect(0, 0, W, H); trace(ctx, outline); ctx.closePath(); ctx.fill('evenodd');
+  ctx.restore();
+}
+
+/** The curved streets of the large map: a dark smooth band, two lines of light at its edges, amber marks in the middle (the look of the lanes in paving). */
+function streets(ctx, list, outline, k) {
+  const { TS, OX, OY } = k;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
+  if (outline) { ctx.beginPath(); trace(ctx, outline); ctx.closePath(); ctx.clip(); }
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const stroke = (style, width, dash = []) => { ctx.strokeStyle = style; ctx.setLineDash(dash); for (const s of list) { ctx.lineWidth = width(s); ctx.beginPath(); trace(ctx, s.pts); ctx.stroke(); } };
+  stroke(`rgba(${LIT},.5)`, (s) => 2 * s.half); // the edge lines: a band of light, the dark road laid into it
+  stroke('#6d6474', (s) => 2 * s.half - 18);
+  stroke('rgba(56,48,70,.55)', (s) => 2 * s.half - 90);
+  stroke(`rgba(${WARMLIT},.6)`, () => 8, [34, 86]);
+  ctx.restore();
+}
+
 /** An inlaid hexagon under every mast, pylon and array of the open field: they stand on something and are easier to make out. */
 function pads(ctx, city, k) {
   const { TS, OX, OY } = k, PAD = { palm: 40, datePalm: 40, yardPalm: 36, tree: 42, grove: 66, well: 34 };
@@ -125,7 +149,7 @@ function pads(ctx, city, k) {
   ctx.restore();
 }
 
-export function paintTownOutpost(ctx, city, k) { bigTown = !!city.$zones; hasRiver = !!city.$river; paving(ctx, city, city.avenues || [], k); pads(ctx, city, k); }
+export function paintTownOutpost(ctx, city, k) { bigTown = !!city.$zones; hasRiver = !!city.$river; if (city.$outline) beyond(ctx, city.$outline, k); paving(ctx, city, city.avenues || [], k); if (city.$streets) streets(ctx, city.$streets, city.$outline, k); pads(ctx, city, k); }
 /** The town of a map of the editor (city.$map). */
 export const paintMapOutpost = paintTownOutpost;
 
