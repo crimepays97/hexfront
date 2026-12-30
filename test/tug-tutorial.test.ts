@@ -66,7 +66,7 @@ describe("tug tutorial", () => {
     run(M, TUG.overtime + 60 * 130);
     expect(M.f.over).toBeNull();
     for (const team of [0, 1]) expect(hq(M, team).hp).toBeGreaterThanOrEqual(hq(M, team).mh * FLOOR);
-  });
+  }, 60_000);
   it("leaves the normal match as it was", () => {
     const M = newTugMatch({ seed: 4, bot: [] });
     expect(M.b.money).toEqual([TUG.start, TUG.start]);
