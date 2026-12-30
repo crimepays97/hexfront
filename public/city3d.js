@@ -584,7 +584,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   }
   const farAt = () => (PERF.on ? 0 : y50 || out ? 6 : FAR_AT); // the houses of a built map came with the distance of the editor (34): in a match they were never drawn the simple way (V725)
   for (const c of city) {
-    if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
+    if (o.made && (c.stall || c.item !== undefined)) { const hb = c.stall ? new THREE.Group() : o.made(c); setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
     if (out) { buildOutpost(k, c, city); if (far) buildOutpost(far, c, city, true); mt(M.none); }

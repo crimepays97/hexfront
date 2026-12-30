@@ -14,7 +14,7 @@ export interface RtMatch {
   queue: [Record<string, number>, Record<string, number>]; oil: [number, number]; oilLv: [number, number]; chip: [boolean, boolean]; lab: [boolean, boolean]; sat: [boolean, boolean]; workers: [number, number]; dry: [boolean, boolean]; spawnY: [number, number]; bonusOf: [boolean, boolean]; units: RtUnit[]; log: RtLogEntry[]; li: number;
   [k: string]: unknown;
 }
-export function createRt(seed: number): RtMatch;
+export function createRt(seed: number, opts?: Record<string, unknown>): RtMatch;
 export const YARD: Record<"oil" | "chip" | "lab" | "sat", { back: number; side: number }>;
 export function sitePos(team: 0 | 1, key: "oil" | "chip" | "lab" | "sat"): { x: number; y: number };
 export function clampSpawnY(y: number): number;
