@@ -79,9 +79,10 @@ Kampfbilder schwanken mit der Zahl der Einheiten. Nachgebessert nach `pruefung.m
 Keine Bildzeit gemessen.
 
 ## Übergabe
-- Ein Paket: Zweig `grafik/tauziehen-look` mit Regeln Runde 3, Aussehen und `staging` V755; nicht gepusht.
-- Volle Testsperre (`node tools/push-gate.mjs tests`) grün: im ersten Lauf 1.568 von 1.588, die 11 roten Testdateien einzeln wiederholt 88 von 88. `node tools/push-gate.mjs`: frei.
-- `VERSION` (755) und Patchnote sind für diese Runde noch nicht gesetzt.
+- Ein Paket: Zweig `grafik/tauziehen-look` mit Regeln Runde 3 (`4268b3fa`), Aussehen und `staging` V755; nicht gepusht.
+- Volle Testsperre auf `80c0b7db` grün: 1.588 von 1.588. `node tools/push-gate.mjs`: frei.
+- Bei 1280×720 angesehen: Stufen-Banner unter den Grabenknöpfen, Graben und Flammen unverändert, Kartennamen ohne Auslassung; in der oberen Kartenreihe brechen „Kampfpanzer“ und „Panzerfaust“ mitten im Wort.
+- `VERSION` und Patchnote sind für diese Runde noch nicht gesetzt.
 - Die Prüf-Bilder und `pruefung.md` bleiben lokal.
 
 ## Mischstand (mit Regeln Runde 3 und `staging` V754)
