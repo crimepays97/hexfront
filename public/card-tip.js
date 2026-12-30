@@ -1,7 +1,7 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { SPW } from './spawn-truck.js';
-import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, RANGE_ALT, armorOf, paxArmor, penOf, GUNSHIP, NUKE, BOSS, C4, FIRE, MOUNT, LAZ } from './sim.js';
+import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE, BOSS, C4, FIRE, MOUNT, LAZ } from './sim.js';
 import { bossBonusText } from './houses.js';
 import { UP as HOUSE_UP } from './house-up.js';
 import { TUN } from './tunnel.js';
@@ -35,7 +35,7 @@ export function levelNote(level, lang, key, fac) {
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
 export function cardStats(key, research = {}, faction, level = 1) { // level: of an emplacement or of a unit (1 to 3)
   if (level > 1 && unitLevels(key)) { const s = cardStats(key, research, faction), n = level - 1; return s && { ...s, hp: s.hp * (1 + XP.hp * n), dmg: s.dmg * (1 + XP.dmg * n), speed: s.speed * (1 + XP.spd * n) }; } // the XP levels of the new "Classic" (xp.js), as probe-army.js and sim.js give them
-  if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.spot ? RANGE_ALT.add + RANGE_ALT.inf : 0) + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
+  if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 340 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
   if (research.spot && HP_ALT[key]) s.hp = HP_ALT[key];
@@ -127,8 +127,8 @@ const DESC = {
     hal: 'Hubschrauber aus bestochenem Militär: schnell, MG-Salven gegen Boden und Luft.',
     hmr: 'Gepanzerter Geländewagen mit ferngesteuertem MG auf dem Dach: trifft Boden- und Luftziele.',
     tgr: 'Allzweck-Jeep mit MG auf dem Dach: trifft Boden- und Luftziele.',
-    dar: 'Mobiler Werfer für vier Tomahawk-Raketen: hält an, richtet die Rohre auf und trifft einzelne Ziele am Boden und in der Luft aus großer Ferne. Wehrlos unter 22,1 m und beim Nachladen.',
-    vol: 'Scud-Werfer: richtet die Rakete auf und schlägt aus großer Ferne ein. Unter 22,1 m kann er nicht feuern.',
+    dar: 'Mobiler Werfer für vier Tomahawk-Raketen: hält an, richtet die Rohre auf und trifft einzelne Ziele am Boden und in der Luft aus großer Ferne. Wehrlos unter 65 m und beim Nachladen.',
+    vol: 'Scud-Werfer: richtet die Rakete auf und schlägt aus großer Ferne ein. Unter 65 m kann er nicht feuern.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
@@ -151,8 +151,8 @@ const DESC = {
     mor: 'Große Reichweite, Flächenschaden; trifft nichts näher als {min}.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
-    bag: 'Ein Block auf dem 2,9-m-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +5,9 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Ohne Soldat dahinter zielt kein Gegner darauf, außer der Block versperrt ihm den Weg. Eigene Einheiten steigen darüber.',
-    hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat geht dahinter in Deckung: +5,9 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst die Bastion. Ohne Soldat dahinter zielt kein Gegner darauf, außer sie versperrt ihm den Weg.',
+    bag: 'Ein Block auf dem 2,9-m-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +20 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Ohne Soldat dahinter zielt kein Gegner darauf, außer der Block versperrt ihm den Weg. Eigene Einheiten steigen darüber.',
+    hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat geht dahinter in Deckung: +20 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst die Bastion. Ohne Soldat dahinter zielt kein Gegner darauf, außer sie versperrt ihm den Weg.',
     wire: 'Hält Infanterie auf: sie muss außen herumlaufen. Panzer überfahren und zerstören sie. Nie Ziel von Beschuss. Mit R drehen, 2,9 m Abstand zur nächsten.',
     camp: 'Schießt nicht. Eigene Einheiten in Reichweite sammeln sich hier, stellen sich nach Typ auf und halten die Stellung.',
   },
@@ -186,8 +186,8 @@ const DESC = {
     hal: 'Helicopter from bribed military: fast, machine-gun salvos against ground and air.',
     hmr: 'Armoured off-roader with a remote machine gun on the roof: hits ground and air targets.',
     tgr: 'All-round jeep with a roof machine gun: hits ground and air targets.',
-    dar: 'Mobile launcher for four Tomahawk missiles: stops, raises its tubes and hits single targets on the ground and in the air at long range. Defenceless below 22.1 m and while reloading.',
-    vol: 'Scud launcher: raises its missile and strikes from far away. It cannot fire below 22.1 m.',
+    dar: 'Mobile launcher for four Tomahawk missiles: stops, raises its tubes and hits single targets on the ground and in the air at long range. Defenceless below 65 m and while reloading.',
+    vol: 'Scud launcher: raises its missile and strikes from far away. It cannot fire below 65 m.',
     gl: 'Area damage: blows tight infantry groups apart.',
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
@@ -210,8 +210,8 @@ const DESC = {
     mor: 'Long range, area damage; cannot hit anything closer than {min}.',
     mg: 'Holds a line: rapid fire from a fixed position.',
     pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
-    bag: 'One block on a grid of 2.9 m; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +5.9 m range, 180° field of fire. Fire from the front hits the block first. With nobody behind it no enemy aims at it, unless it bars his way. Own units climb over it.',
-    hes: 'Like sandbags, but twice as tough. One soldier takes cover behind it: +5.9 m range, 180° field of fire. Fire from the front hits the bastion first. With nobody behind it no enemy aims at it, unless it bars his way.',
+    bag: 'One block on a grid of 2.9 m; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +20 m range, 180° field of fire. Fire from the front hits the block first. With nobody behind it no enemy aims at it, unless it bars his way. Own units climb over it.',
+    hes: 'Like sandbags, but twice as tough. One soldier takes cover behind it: +20 m range, 180° field of fire. Fire from the front hits the bastion first. With nobody behind it no enemy aims at it, unless it bars his way.',
     wire: 'Stops infantry: they must walk round it. Tanks drive over and flatten it. Never shot at. Turn with R, 2.9 m clear of the next.',
     camp: 'Does not shoot. Own units in range gather here, form up by type and hold the position.',
   },
@@ -303,7 +303,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor() + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', m(s.range), undefined, 'range');
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(key === 'erp' ? DESC[l][key].replace('250', extortPer({ research: [research] }, 0)) : descText(key, l, research, faction, s))}</div>` : '') +
     up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + armor() + pen() + up(t.cd, 'cd', ` ${t.s}`) +
-    up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${fmt(BTR.side.d * dm, l)} / ${fmt(BTR.side.cd, l)} ${t.s} · ${m(BTR.side.r + (research.spot ? RANGE_ALT.add : 0))}`, undefined, 'dmg') : '') + (key === 'vos' ? row(l === 'de' ? 'Raketen' : 'Rockets', `${UNITS.vos.pods.n} × ${fmt(UNITS.vos.pods.d * dm, l)} / ${fmt(UNITS.vos.pods.cd, l)} ${t.s} (${t.radius} ${m(UNITS.vos.pods.splash)})`, undefined, 'dmg') : '') + (s.min ? row(t.minr, m(s.min), undefined, 'minr') : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', `${(research.wehr ? REK.offWehr : REK.off).length} ${l === 'de' ? 'Mann je Karte' : 'men per card'}`, research.wehr ? REK.off.length : undefined, 'place') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`, undefined, 'oil') : '') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
+    up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${fmt(BTR.side.d * dm, l)} / ${fmt(BTR.side.cd, l)} ${t.s} · ${m(BTR.side.r)}`, undefined, 'dmg') : '') + (key === 'vos' ? row(l === 'de' ? 'Raketen' : 'Rockets', `${UNITS.vos.pods.n} × ${fmt(UNITS.vos.pods.d * dm, l)} / ${fmt(UNITS.vos.pods.cd, l)} ${t.s} (${t.radius} ${m(UNITS.vos.pods.splash)})`, undefined, 'dmg') : '') + (s.min ? row(t.minr, m(s.min), undefined, 'minr') : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', `${(research.wehr ? REK.offWehr : REK.off).length} ${l === 'de' ? 'Mann je Karte' : 'men per card'}`, research.wehr ? REK.off.length : undefined, 'place') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`, undefined, 'oil') : '') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
   const scrap = () => row(l === 'de' ? 'Schrott' : 'Scrap', fmt(unitScrap(key, faction, research), l), fmt(research.spot ? unitScrap(key, 'freedom', { spot: research.spot }) : scrapPrice(key), l), 'scrap');
   return html + stages + (HELIS.has(key) ? row(l === 'de' ? 'Deckt auf, auch hinter Häusern' : 'Uncovers, behind houses too', m(HELI_SIGHT.r)) : '') + (chipPrice(key, faction) ? chips() : '') + (scrapPrice(key) ? scrap() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
 }

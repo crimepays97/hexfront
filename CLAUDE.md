@@ -391,6 +391,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Derselbe Maßstab gilt für jede weitere Modellarbeit (Häuser, Fahrzeuge, Einheiten, Deko): eine Figur ist 2 m = 68 Einheiten. Bestehende Modelle werden beim nächsten Überarbeiten angeglichen.
 - Nur Anzeige und Aussehen: `sim.js`, Karten, `cardStats` und alle Zahlen in dieser Datei bleiben in Einheiten. Von der KI gewählt: Tempo und die Kartenmaße im Editor ohne Meter. Test `test/metres.test.ts`.
 
+## Alle Waffenreichweiten dreifach (Ben 30.12.2026)
+
+- Was in `UNITS`/`WEAPONS` steht, ist die **Grundzahl**. Beim Laden von `sim.js` wird jede Waffenreichweite und Mindestreichweite mal 3 genommen und auf 5 m (170 Einheiten) gerundet (`farReach`); `r` ist der Spielwert, `r0` die Grundzahl. Neue Werte also weiter als Grundzahl eintragen. Zuschläge (Dach, Block, Forschung, Haltung) stehen schon dreifach im Code, Geschosse fliegen dreimal so schnell. Nicht verdreifacht: Sprengradien, Schläge, Heil-, Radar- und Lager-Radien, die Häuser als Laufziel und Tauziehen. Paket `docs/packages/reichweiten-x3.md`.
+
 ## Bodentexturen im Map-Editor (Bene 30.12.2026, V766)
 
 - 32 Materialien in `GROUNDS` (`map-ground.js`, ohne DOM: Format `map.ground`, Pinselstrich, Prüfung beim Laden). **Die Nummer eines Materials ist sein Platz in der Liste und steht in gespeicherten Karten: nur hinten anhängen**, nie umsortieren. Bild: `ground-paint.js` (eine Haut über dem Sand, im Editor und in der Partie), Laden: `ground-tex.js`.

@@ -3,7 +3,7 @@
 export const WALL = {
   cell: 100, // the grid emplacements stand on, the same as in the map editor (Bene 26.12.2026)
   max: 60, // blocks a side may have; they do not count towards the limit of the emplacements
-  range: 200, // more range for the man in position (Bene 26.12.2026)
+  range: 680, range0: 200, // more range for the man in position (Bene 26.12.2026); tripled with all ranges (Ben 30.12.2026), Tauziehen keeps range0
   back: 27, // how far behind the middle of the block he kneels
   turn: 2.4, idle: 1.3, // how fast he swings round to a target and back to the front (radians per second)
   stop: 3, // seconds an enemy walks against a block before he shoots at it although nobody is behind it
