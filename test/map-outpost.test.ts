@@ -1,0 +1,52 @@
+// The map "Außenposten" (public/maps/aussenposten.js): fair, four bridges, the banks only joined over them, no house in the water. The Classic stays as it is.
+import { describe, expect, it } from 'vitest';
+import { createRt, rtStep } from '../public/rt.js';
+import { outpostCity, outpostLayers, BRIDGES, MAP, W, H } from '../public/maps/aussenposten.js';
+import { CELL, cellOf, keyOf, wet } from '../public/map-town.js';
+
+const layers = outpostLayers(), map = { layers };
+const turned = (k: number) => { const [c, r] = cellOf(k); return keyOf(W / CELL - 1 - c, H / CELL - 1 - r); };
+/** Cells of open ground reachable from (c, r). */
+function reach(blocked: (k: number) => boolean, c: number, r: number) {
+  const seen = new Set([keyOf(c, r)]), todo = [keyOf(c, r)];
+  while (todo.length) {
+    const [a, b] = cellOf(todo.pop()!);
+    for (const [x, y] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) {
+      const k = keyOf(x, y);
+      if (x >= 0 && y >= 0 && x < W / CELL && y < H / CELL && !seen.has(k) && !blocked(k)) { seen.add(k); todo.push(k); }
+    }
+  }
+  return seen;
+}
+
+describe('map Außenposten', () => {
+  const city = outpostCity(), houses = city.filter((c: any) => !c.water), water = city.filter((c: any) => c.water && !c.edge);
+
+  it('is the same for both sides', () => {
+    for (const l of Object.values(layers)) for (const k of Object.keys(l as object)) expect((l as any)[turned(+k)]).toBe((l as any)[k]);
+    const key = (c: any, x: number, y: number) => `${x},${y},${c.hw},${c.hh},${c.fl},${c.model ?? ''},${c.edge ?? 0}`;
+    const all = new Set(houses.map((c: any) => key(c, c.x, c.y)));
+    for (const c of houses) expect(all.has(key(c, W - c.x, H - c.y))).toBe(true);
+  });
+
+  it('has four bridges and joins the banks only over them', () => {
+    expect(BRIDGES).toHaveLength(4);
+    expect(reach((k) => wet(map, k), 10, 45).has(keyOf(W / CELL - 11, 44))).toBe(true);
+    expect(reach((k) => k in layers.water, 10, 45).has(keyOf(W / CELL - 11, 44))).toBe(false);
+    for (const b of BRIDGES) expect(b.d).toBeGreaterThanOrEqual(12 * 34);
+  });
+
+  it('keeps the houses out of the water and apart, four special buildings among them', () => {
+    expect(houses.filter((c: any) => c.model).map((c: any) => c.model).sort()).toEqual(['bazaar', 'bazaar', 'hospital', 'hospital']);
+    expect(houses.length).toBeGreaterThan(30);
+    const over = (a: any, b: any) => Math.abs(a.x - b.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh;
+    for (const h of houses) { expect(water.some((w: any) => over(h, w))).toBe(false); expect(houses.some((o: any) => o !== h && over(h, o))).toBe(false); }
+  });
+
+  it('starts a match of the Classic on it', () => {
+    const b: any = createRt(1, { probe: true, alt: true, map: MAP });
+    expect([b.mapId, b.w, b.ch]).toEqual(['aussenposten', W, H]);
+    expect(b.plaza).toBeTruthy();
+    for (let i = 0; i < 600; i++) rtStep(b);
+  });
+});
