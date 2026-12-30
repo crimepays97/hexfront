@@ -100,7 +100,7 @@ describe("situation cards: what they do", () => {
   });
   it("last man: men stay twice as long, the order has five places less", () => {
     const b = make(), n = maxQueueOf(b, 0); play(b, 0, "last", hands); expect(maxQueueOf(b, 0)).toBe(n - 5); expect(maxQueueOf(b, 1)).toBe(n);
-    const u = man(b, 0, 300, 300), v = man(b, 1, RT.w - 300, 300, "gue"); u.tac = v.tac = 1; to(b, RT.lifeCycles * RT.ticks); expect(b.units.includes(u)).toBe(true); expect(b.units.includes(v)).toBe(false);
+    const u = man(b, 0, 300, 300), v = man(b, 1, RT.w - 300, 300, "gue"); u.tac = v.tac = 1; u.hp = u.mh = v.hp = v.mh = 1e9 /* only time takes them, not the nests' longer reach */; to(b, RT.lifeCycles * RT.ticks); expect(b.units.includes(u)).toBe(true); expect(b.units.includes(v)).toBe(false);
   });
   it("roof command lifts only own emplacements on roofs, never above level 3", () => {
     const b = make(); const a = simUnit(b, { id: b.nid++, t: "mg", team: 0, x: 0, y: 0 }, 0), c = simUnit(b, { id: b.nid++, t: "mg", team: 0, x: 0, y: 0 }, 0), d = simUnit(b, { id: b.nid++, t: "mg", team: 0, x: 0, y: 0 }, 0); a.roof = 1; c.roof = 2; c.lv = 3; b.units.push(a, c, d); const hp = a.mh;
@@ -130,9 +130,9 @@ describe("instant order", () => {
 describe("veterans", () => {
   const kills = (b, u, n) => { b.stat[u.id] = { dmg: 0, kills: n }; };
   it("five kills: stays beyond its time; at most five a side, the sixth moves up when one falls", () => {
-    const b = make(); const l = Array.from({ length: 6 }, (_, i) => man(b, 0, 300, 300 + i * 200)); l.forEach((u) => kills(b, u, VET.kills)); to(b, 6); expect(l.map((u) => u.vet)).toEqual([1, 1, 1, 1, 1, undefined]);
+    const b = make(); const l = Array.from({ length: 6 }, (_, i) => man(b, 0, 300, 300 + i * 200)); l.forEach((u) => { kills(b, u, VET.kills); u.hp = u.mh = 1e9; }); /* only time takes them, not the nests' longer reach */ to(b, 6); expect(l.map((u) => u.vet)).toEqual([1, 1, 1, 1, 1, undefined]);
     l[0].hp = 0; const ev = to(b, 12); expect(ev.filter((e) => e.k === "vetlost")).toHaveLength(1); expect(b.town[1]).toBe(VET.points * PROBE.acts[0].mult); expect(l[5].vet).toBe(1); to(b, 24); expect(b.town[1]).toBe(VET.points * PROBE.acts[0].mult);
-    const old = man(b, 1, RT.w - 300, 300, "gue"); for (const u of l) u.tac = 1; old.tac = 1; to(b, RT.lifeCycles * RT.ticks + 1200); expect(b.units.includes(l[1])).toBe(true); expect(b.units.includes(old)).toBe(false);
+    const old = man(b, 1, RT.w - 300, 300, "gue"); old.hp = old.mh = 1e9; for (const u of l) u.tac = 1; old.tac = 1; to(b, RT.lifeCycles * RT.ticks + 1200); expect(b.units.includes(l[1])).toBe(true); expect(b.units.includes(old)).toBe(false);
   });
   it("does not exist outside Classic", () => { const b = make({ probe: false }), u = man(b, 0, 300, 300); kills(b, u, 9); to(b, 12); expect(u.vet).toBeUndefined(); });
 });

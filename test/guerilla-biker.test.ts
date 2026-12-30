@@ -1,7 +1,7 @@
 // @ts-nocheck
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { createRt, rtAdvance, rtApply, fortZone } from "../public/rt.js";
-import { simUnit, UNITS, BIKE } from "../public/sim.js";
+import { simUnit, UNITS, BIKE, WEAPONS } from "../public/sim.js";
 import { bikeRev } from "../public/drive-sfx.js";
 
 const world = (facs = ["cartel", "aegis"]) => {
@@ -10,6 +10,10 @@ const world = (facs = ["cartel", "aegis"]) => {
   return b;
 };
 const mk = (b, o) => { const u = simUnit(b, { id: b.nid++, ...o }, 0); b.units.push(u); return u; };
+/** The start nests reach 4080 since 30.12.2026 and would shoot the biker down on the way: where only the biker and his target are looked at, they go. */
+const noNests = (b) => { b.units = b.units.filter((u) => u.t !== "mgx"); return b; };
+/** For scenes whose subject is the ride, not the range: a rifle with its base range (750), a weapon of its own so that no cached "ak" is touched. */
+const shortAk = () => { WEAPONS.akShort = { ...WEAPONS.ak, r: WEAPONS.ak.r0 }; onTestFinished(() => { delete WEAPONS.akShort; }); return "akShort"; };
 const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvance(b, b.tick + 1, ev); return ev; };
 
 describe("Machete Biker", () => {
@@ -22,7 +26,7 @@ describe("Machete Biker", () => {
     expect(rtApply(b, 1, { type: "queue", key: "bik", d: 1 })).toBe("faction");
   });
   it("beheads an infantryman in one blow, also an Aegis one with +10 % hp", () => {
-    const b = world();
+    const b = noNests(world());
     const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
     const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3900, y: 2500 });
     const ev = run(b, 14);
@@ -35,7 +39,7 @@ describe("Machete Biker", () => {
     expect(bik.hp).toBeGreaterThan(0);
   });
   it("swings out and strikes again", () => {
-    const b = world(); b.gnss = [true, true]; // without fog: only the strikes are looked at, not who sees whom
+    const b = noNests(world()); b.gnss = [true, true]; // without fog: only the strikes are looked at, not who sees whom
     const bk = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); bk.hp = bk.mh = 1e5; // the Hoodlums got stronger: here only the strikes are counted
     for (const [x, y] of [[4300, 2500], [4450, 2700]]) mk(b, { t: "sol", w: "uzi", team: 1, x, y });
     const ev = run(b, 20);
@@ -43,9 +47,9 @@ describe("Machete Biker", () => {
   });
   it("passes the target on its right and the blade is where the target is when it hits", () => {
     for (const [x, y] of [[4300, 2500], [4300, 2300], [4500, 2800]]) {
-      const b = world(); b.gnss = [true, true];
+      const b = noNests(world()); b.gnss = [true, true]; const w = shortAk();
       const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
-      const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3700, y: 2500 });
+      const foe = mk(b, { t: "sol", w, team: 1, x: 3700, y: 2500 });
       foe.x = x; foe.y = y; foe.hp = 1e9; // stays alive: only the geometry is looked at
       let got = false;
       for (let s = 0; s < 60 * 12 && !got; s++) {
@@ -147,7 +151,8 @@ describe("Machete Biker after a kill", () => {
   it("banks round and comes back for the next man, one after the other, also round the houses of the town", () => {
     const b = world(); b.gnss = [true, true]; b.units.length = 0;
     const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); bik.hp = bik.mh = 1e6;
-    const men = [[4200, 2400], [4400, 2900], [4600, 2100], [4800, 2600]].map(([x, y]) => mk(b, { t: "sol", w: "ak", team: 1, x, y }));
+    const w = shortAk(); // with rifles of 2210 the flight from their reach lasts full length and he loses the last man
+    const men = [[4200, 2400], [4400, 2900], [4600, 2100], [4800, 2600]].map(([x, y]) => mk(b, { t: "sol", w, team: 1, x, y }));
     const seen = new Set(); for (let s = 0; s < 60 * 40 && men.some((m) => m.hp > 0); s++) { rtAdvance(b, b.tick + 1, []); if (bik.bk) seen.add(bik.bk.ph); }
     expect(men.filter((m) => m.hp > 0)).toEqual([]);
     expect([...seen].sort()).toEqual(["back", "flee", "out", "swing"]);

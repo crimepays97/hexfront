@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { applyAction, baseDamage, createGame, manpower, MAX_STRUCTURES, stakes, START_HP, startIfFull, type Action, type Game, type Team } from "../src/game/rules";
-import { CLEANUP_SECONDS, createBattle, MAX_SECONDS, outcome, runBattle, stepBattle, type SimInput } from "../public/sim.js";
+import { CLEANUP_SECONDS, createBattle, MAX_SECONDS, outcome, runBattle, stepBattle, UNITS, type SimInput } from "../public/sim.js";
 
 const one = { sol: 1, kol: 1, mor: 1, dro: 1, mg: 1, mini: 1, pak: 1 };
 const lv = [one, one];
@@ -68,6 +68,8 @@ describe("rules: stakes and timeouts", () => {
   });
 
   it("decides a battle that runs out of time by what is left on the field", () => {
+    // the nests must not reach each other on this small field: back to their base range, only for this test (30.12.2026: all ranges tripled)
+    const far = UNITS.mg.r; UNITS.mg.r = UNITS.mg.r0; onTestFinished(() => { UNITS.mg.r = far; });
     const g0 = createGame();
     g0.players = [{ name: "a", token: "a" }, { name: "b", token: "b" }];
     startIfFull(g0);

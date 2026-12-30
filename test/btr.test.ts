@@ -22,8 +22,8 @@ const sides = (x: number, y: number) => {
 
 describe("BTR-97", () => {
   it("has the stats of the order", () => {
-    expect(UNITS.btr).toMatchObject({ hp: 1500, d: 13.3, cd: 0.1333, r: 900, s: 60, fuel: 8 }); // 7.5 shots a second to the gun recording, the same damage per second (Bene 23.12.2026) // Krasny: oil use 8/s (Ben 20.12.2026) (Ben 19.12.2026)
-    expect(BTR.side).toMatchObject({ d: 10, cd: 0.15, r: 700 });
+    expect(UNITS.btr).toMatchObject({ hp: 1500, d: 13.3, cd: 0.1333, r: 2720, s: 60, fuel: 8 }); // 7.5 shots a second to the gun recording, the same damage per second (Bene 23.12.2026) // Krasny: oil use 8/s (Ben 20.12.2026) (Ben 19.12.2026)
+    expect(BTR.side).toMatchObject({ d: 10, cd: 0.15, r: 2040 });
     expect([cardPrice("btr"), chipPrice("btr"), placesOf("btr"), UNIT_FACTION.btr]).toEqual([450_000, 20, 5, "krasny"]);
   });
   it("only Krasny Vektor can order it", () => {
@@ -32,11 +32,11 @@ describe("BTR-97", () => {
     expect(rtApply(b, 1, { type: "queue", key: "btr", d: 1 })).toBe("faction");
     expect(rtApply(b, 0, { type: "queue", key: "btr", d: 1 })).toBeNull();
   });
-  it("fires the side guns only into the 90 degrees of each side, up to 700", () => {
+  it("fires the side guns only into the 90 degrees of each side, up to 2040 (60 m)", () => {
     expect(sides(3000, 3000)).toBe(1); // abeam
     expect(sides(3000, 2000)).toBe(1); // the other side
     expect(sides(3500, 2500)).toBe(0); // dead ahead: the turret's business
-    expect(sides(3000, 3300)).toBe(0); // 800 away
+    expect(sides(3000, 4600)).toBe(0); // 2100 away
   });
   it("aims and drives by the heavy gun: the hull does not swing round to a target in range", () => {
     const b = field(["btr", 0, 3000, 2500], ["kol", 1, 3000, 3000]);

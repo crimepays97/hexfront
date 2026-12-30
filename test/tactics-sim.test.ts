@@ -31,7 +31,7 @@ describe("tactic modes: standard stays as it was", () => {
     play(b, 3000, (i) => { if (i % 300 === 0) h.update(JSON.stringify(b.units.map((u) => [u.id, u.t, Math.round(u.x * 1000), Math.round(u.y * 1000), Math.round(u.hp * 10), u.dead ? 1 : 0, u.home ? 1 : 0]))); });
     expect(b.units.length).toBeGreaterThan(80);
     expect(b.units.some((u) => u.tac || u.tp)).toBe(false);
-    expect(h.digest("hex").slice(0, 16)).toBe("3193d717f81f558d"); // 23.12.2026 V639: Uzi rate and Scorcher range (with the old two values the old hash comes out). Before: the balance of 22.12.2026 (assault trooper range, tank health and more)
+    expect(h.digest("hex").slice(0, 16)).toBe("fb05337ffd3ce057"); // 30.12.2026: all ranges tripled, new reference value (no longer comparable to the old one). Before 3193d717f81f558d, 23.12.2026 V639: Uzi rate and Scorcher range (with the old two values the old hash comes out). Before: the balance of 22.12.2026 (assault trooper range, tank health and more)
   }, 120_000);
 
   it("a mode that is written as 0 (standard) behaves like none", () => {
@@ -113,11 +113,11 @@ describe("tactic modes: attack (2)", () => {
 
   it("only the base speed once an enemy is in range (no marching bonus)", () => {
     const b = world();
-    const a = mk(b, { t: "sol", w: "ak", team: 0, x: 3000, y: 2400, ...tough });
+    const a = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: 2400, ...tough });
     a.tac = 2;
-    dummy(b, { x: 4000 });
+    dummy(b, { x: 4000 }); // 2500 away: beyond the range (2210), short of the town so that no house hides it
     const near: number[] = [], far: number[] = [];
-    play(b, 900, () => { const e = b.units.find((u) => u.t === "mg"); const d = Math.hypot(e.x - a.x, e.y - a.y); (d < UNITS.sol.r ? near : far).push(Math.hypot(a.vx, a.vy)); });
+    play(b, 2400, () => { const e = b.units.find((u) => u.t === "mg"); const d = Math.hypot(e.x - a.x, e.y - a.y); (d < UNITS.sol.r ? near : far).push(Math.hypot(a.vx, a.vy)); });
     expect(near.length).toBeGreaterThan(30);
     expect(Math.max(...far)).toBeGreaterThan(WEAPONS.ak.s * 1.8); // marching bonus far from the enemy
     expect(Math.max(...near)).toBeLessThanOrEqual(WEAPONS.ak.s + 0.01); // base speed in range
@@ -137,7 +137,7 @@ describe("tactic modes: defence (1)", () => {
     const b = world();
     const us = Array.from({ length: 6 }, (_, i) => mk(b, { t: "sol", w: "ak", team: 0, x: 3000, y: 2400 + i * 4, ...tough }));
     us.forEach((u) => { u.tac = 1; });
-    dummy(b, { x: LINE(b, 0) + 1000 }); // far in front: in sight (2800) but beyond the range
+    dummy(b, { x: LINE(b, 0) + 2150 }); // far in front: in sight (2610) but beyond the range (2210) from the whole area
     play(b, 3600);
     const edge = tacEdge(b, 0);
     for (const u of us) { expect(edge - u.x).toBeGreaterThan(160); expect(edge - u.x).toBeLessThan(500); } // the area: 230..430 behind the edge (no line)

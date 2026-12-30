@@ -16,13 +16,13 @@ const run = (b: any, s: number) => { const ev: any[] = []; for (let i = 0; i < s
 
 describe("K2-Volga", () => {
   it("is a Tier IV card of Krasny Vektor with the agreed numbers", () => {
-    expect(UNITS.vol).toMatchObject({ d: 1000, r: 2500, min: 750, s: 40, cd: 12, fuel: 15, noAir: 1, scud: { splash: 600 } });
+    expect(UNITS.vol).toMatchObject({ d: 1000, r: 7480, min: 2210, s: 40, cd: 12, fuel: 15, noAir: 1, scud: { splash: 600 } });
     expect([TIER.vol, chipPrice("vol"), cardPrice("vol")]).toEqual([4, 100, 1_200_000]);
     expect(unitOpen("vol", "krasny") && !unitOpen("vol", "aegis")).toBe(true);
   });
   it("raises the missile, fires every 20 s and hits for 1000", () => {
-    const { b, vol, foe } = field(1500);
-    foe.ret = 0; const hp = foe.hp, x = vol.x;
+    const { b, vol, foe } = field(3000);
+    foe.ret = 0; foe.cd = 1e9; const hp = foe.hp, x = vol.x;
     expect(run(b, 2).filter((e) => e.k === "rkt").length).toBe(0);
     expect(run(b, 2).filter((e) => e.k === "rkt").length).toBe(1);
     const ev = run(b, 5);
@@ -31,8 +31,8 @@ describe("K2-Volga", () => {
     expect(Math.abs(vol.x - x)).toBeLessThan(5);
   });
   it("bursts where it lands even when nobody is there any more", () => {
-    const { b, foe } = field(1500);
-    foe.ret = 0;
+    const { b, foe } = field(3000);
+    foe.ret = 0; foe.cd = 1e9;
     run(b, 4);
     foe.dead = true; foe.hp = 0; b.units = b.units.filter((u) => u !== foe);
     const hit = run(b, 5).filter((e) => e.k === "rkthit");
@@ -46,8 +46,8 @@ describe("K2-Volga", () => {
 });
 
 describe("RPG soldier", () => {
-  it("is a Tier I card of Krasny Vektor for 150,000: range 750, 200 damage every 4.8 s, 150 HP, ground and air", () => {
-    expect(WEAPONS.rpg).toMatchObject({ d: 200, r: 750, cd: 4.8, hp: 150, core: 10, blast: 30 });
+  it("is a Tier I card of Krasny Vektor for 150,000: range 2210, 200 damage every 4.8 s, 150 HP, ground and air", () => {
+    expect(WEAPONS.rpg).toMatchObject({ d: 200, r: 2210, cd: 4.8, hp: 150, core: 10, blast: 30 });
     expect((WEAPONS.rpg as any).noAir).toBeUndefined();
     expect([TIER.rpg, cardPrice("rpg"), chipPrice("rpg")]).toEqual([1, 150_000, 0]);
     const b = createRt(1, { factions: ["krasny", "aegis"] });
@@ -67,13 +67,15 @@ describe("Nuclear warhead (research 'warhead')", () => {
     expect(c.fallout.length).toBe(0);
   });
   it("leaves the ground within the blast radius contaminated for 12 s", () => {
-    const { b, vol, foe } = field(1500);
+    const { b, vol, foe } = field(3000);
+    foe.cd = 1e9;
     b.research = [{ warhead: 1 }, {}];
     foe.ret = 0; foe.hp = foe.mh = 1e7;
     const ev = run(b, 9);
     expect(ev.filter((e) => e.k === "rkthit" && e.nuke).length).toBe(1);
     expect(vol.nk).toBe(1);
     expect(b.fallout.length).toBe(1);
+    vol.cd = 1e9; // no second missile: it would leave a new fallout (the flight is three times as fast since 30.12.2026)
     const nest = simUnit(b, { id: b.nid++, t: "mgx", team: 1, x: b.fallout[0].x, y: b.fallout[0].y }, 0); // stands still on the contaminated ground
     nest.hp = nest.mh = 1e7; b.units.push(nest);
     run(b, 4);

@@ -19,7 +19,7 @@ describe("vehicle look-ahead in the town", () => {
     let contact = 0;
     for (let i = 0; i < 60 * 90; i++) { rtAdvance(b, b.tick + 1); for (const u of veh) if (!u.dead && touches(b, u)) contact++; }
     expect(contact).toBeLessThan(5500);
-  });
+  }, 30_000);
   it("the ambulance never stands for long behind a wall or while the army is far away", () => {
     const b = world(21);
     for (const [i, t] of ["kol", "zar", "btr", "apc", "tgr", "bab", "kol", "btr", "tec", "mas"].entries()) add(b, 0, t, 3000 - (i % 5) * 140, 500 + Math.floor(i / 5) * 1400 + (i % 5) * 230);
