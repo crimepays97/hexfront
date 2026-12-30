@@ -2,6 +2,7 @@
 // and advances the same deterministic simulation (rt.js) the other browser runs. No network code here (game.js owns the socket).
 import { clockTick, createRt, rtAdvance } from "./rt.js";
 import { mulberry32 } from "./sim.js";
+import { mapOf } from "./maps/list.js";
 import { sitNow } from "./situation.js"; // every tick in this file is one of the server clock: it runs on while the match stands still for the situation cards
 
 /** The client plays this many ticks behind the server clock, so an action stamped by the server never arrives for a tick already played. */
@@ -38,6 +39,8 @@ export function createSession(now = () => Date.now(), store = null) {
     clocks: [], lag: 0, lagAt: 0, late: null, // late: the earliest tick of the orders that came too late and are not worked in yet
     waitLoad: false, pickSeed: null, b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
     winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], cards: null, replaying: false, replayAt: 0, loading: false, saved: 0,
+    /** What createRt gets for this match; `map` only when there is one, so today's map is built as before. The same for a replay and the key moment. */
+    opts() { const o = { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }, map = mapOf(s.map); if (map) o.map = map; return o; },
     /** Takes a `state` message of the server. */
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
@@ -54,8 +57,8 @@ export function createSession(now = () => Date.now(), store = null) {
       if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; s.pickSeed = st.ph === "lobby" ? null : st.seed ?? null; return; } // pickSeed: the town of this match is built behind the loading screen before the pick
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt; s.late = null;
-        s.factions = st.factions; s.tactics = st.tactics; s.probe = !!st.probe; s.alt = !!st.alt; // probe: the rules of Classic (probe.js), fixed for this match
-        s.b = createRt(st.seed, { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt });
+        s.factions = st.factions; s.tactics = st.tactics; s.probe = !!st.probe; s.alt = !!st.alt; s.map = st.map || ''; // probe: the rules of Classic (probe.js), fixed for this match
+        s.b = createRt(st.seed, s.opts());
         s.b.log = st.log.map((e) => ({ ...e }));
         s.saved = 0;
         if (store && st.ph === "play") s.load(s.b);
@@ -104,7 +107,7 @@ export function createSession(now = () => Date.now(), store = null) {
     startReplay() {
       if (s.ph !== "over" || !s.seed || !s.b) return false;
       const log = s.b.log.map((e) => ({ ...e }));
-      s.b = shareMap(createRt(s.seed, { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }), s.b);
+      s.b = shareMap(createRt(s.seed, s.opts()), s.b);
       s.b.log = log; s.late = null;
       s.replaying = true;
       s.replayAt = now() + 800;
@@ -134,7 +137,7 @@ export function createSession(now = () => Date.now(), store = null) {
       let at = null;
       for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].tick <= from) { at = snaps[i]; break; }
       const keep = at ? snaps.slice(0, snaps.indexOf(at) + 1) : [];
-      if (at) { s.b = shareMap(copyState(at.b), old); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = shareMap(createRt(s.seed, { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }), old); }
+      if (at) { s.b = shareMap(copyState(at.b), old); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = shareMap(createRt(s.seed, s.opts()), old); }
       s.b.log = log;
       s.snaps = keep; s.snapsOf = s.b;
       s.resyncs++;

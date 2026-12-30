@@ -1,4 +1,4 @@
-# Karte Außenposten (Datei: docs/features/karte-aussenposten-gross.md)
+# Karte Außenposten (Datei: docs/features/aussenposten-gross.md)
 
 ## Zweck
 Eine zweite, größere Karte für den Modus Classic: länger und breiter, mit Fluss, Insel, vier Brücken und Zonen mit Häusern in realistischer Größe. Zuerst nur auf der Testseite.
