@@ -69,3 +69,24 @@ Summe bis oben: 1.830 $ (teuerste Einzelkarte heute: 700 $). Ziele wählt `tug.j
 - Versiegeln ist der einzige neue aktive Knopf der Festung; alles andere wirkt von selbst.
 - Ob die Zahlen die Messlatte halten, ist nicht gemessen. Größtes Risiko: längere Partien durch Leben und Reparatur.
 - Alle Namen sind eigene und vorläufig.
+
+## Stand 31.12.2026 (gebaut, nur `b.tug.v2`; Zahlen in `tug-cards.js` `TUG.keep`, `TUG.breaker`)
+Angepasst an die lange Bahn (8000) und das Haus mit 36.000 Leben:
+
+| Wert | Entwurf | gebaut |
+|---|---|---|
+| Leben Stufe 1 | +2.000 | +3.000 |
+| Bollwerk 2/3/4 | +4.000 / +6.000 / +10.000 | +6.000 / +9.000 / +15.000 |
+| Reparatur 2 / ab 3 | 20 / 50 je s | 30 / 75 je s |
+| Geschützkrone 3/4, Funkenwerk 3/4 | +1.500 / +2.000, +2.000 / +3.000 | +2.200 / +3.000, +3.000 / +4.500 |
+| Funkenwerk ab 3: Geld | +1,5 $/s | +1,5 $/s vor dem Zahlfaktor (= 2 $/s) |
+| Mauerbrecher Tempo / Schaden | 45 / 700 je 5 s | 110 / 1.000 je 5 s |
+| Versiegeln, Taste | V | **M** (V ist belegt) |
+
+Preise, Reichweiten (Türme 700, Bogen 850, Mast 900, Spule 1100, Salve 1400, Mauerbrecher 1200) und Zeiten wie im Entwurf.
+Tasten: B Wallwerk, J/K/L Richtung, Esc schließt, N Mauerbrecher, M Versiegeln.
+Code: Regeln in `public/tug-keep.js`; Zustand `b.tug.keep[team]` (in der Prüfsumme, `tools/tug-replay.mjs` rechnet ihn mit). Mauerbrecher nutzt Modell/Werte-Basis `plz`, Karte `brk`.
+
+**Für die Grafik** (`tug-scene.js`, `tug-look-fx.js`): `b.tug.keep[team] {level, dir, done, seal, stun, aim}`; Ereignisse `keepdone {team, level, dir}`, `keeptower {team, tower, x, y}`, `keeparc {team, level, pts}`, `keepaim`/`keepsalvo {team, pts}` (1 s Abstand), `keepseal {team}`, `keepshot {team, id, x, y}`, `breach {team, x, y}`. Modelle je Stufe/Richtung, Gerüst, eigener Mauerbrecher, `roof[team]`/`u.rz`.
+
+**Geprüft:** `test/tug-keep.test.ts` (13), Gesamtlauf (rot nur `changes-coverage`; `preload` nach `gen-preload` grün), Start bei 1600×900 ohne Konsolenfehler. **Offen:** Messlatte (keine Bot-Messungen, auf Wunsch), 1 gegen 1 mit zwei Browsern und Raum-Server, 1280×720 und hochkant.
