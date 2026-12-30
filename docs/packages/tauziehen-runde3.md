@@ -19,7 +19,7 @@
 - `sim.js` und `rt.js` bleiben unverändert (Zünden geht als Log-Eintrag an `tugApply`), damit Classic und Endless gleich rechnen.
 
 ## Schnittstelle zum Feld-Element (für das Zeichnen)
-**Brandgraben:** je Seite ein Tank mit einem Graben quer über die Bahn, in der eigenen Hälfte. Die Seite zündet ihn (Knopf über dem Tank, Taste G). Er brennt 4 s und trifft nur gegnerische Bodeneinheiten im Streifen. Danach lädt er 75 s nach, das erste Mal ab 1:00.
+**Brandgraben:** je Seite ein Tank mit einem Graben quer über die Bahn, in der eigenen Hälfte. Die Seite zündet ihn (Knopf über dem Tank, Taste G). Er brennt 4 s und trifft nur gegnerische Bodeneinheiten im Streifen. Ab dem Zünden lädt er 75 s, das erste Mal ist er ab 1:00 bereit.
 
 - Lage: `TUG.trench.x[team]` (Mitte des Streifens, Seite 0 links, Seite 1 gespiegelt), Streifenbreite `±TUG.trench.half` in x, Graben von `y = TUG.trench.y0` bis `TUG.trench.y1`, Tank bei `y = TUG.trench.tankY` (hinten, von der Kamera abgewandt, hinter der Bahn).
 - Zustand: `b.tug.trench[team] = { ready, until }` in Ticks (60 je Sekunde). Es brennt, solange `b.tick < until`; geladen, sobald `b.tick >= ready`.
@@ -55,7 +55,7 @@ Strategie „6 Arbeiter, dann Masse Stufe 1/2“ gegen den Computer, vorher 80 S
 
 Zwischenstände: nur Preise und Feld, ohne Graben-Wirkung und ohne neue Regel des Computers, gewann die Strategie 95 bis 96 %; der Computer sparte auf teure Stufen und wurde überrannt.
 
-**Offene Lücken:** Ziel „doppelt so lang“ nur teilweise (1,6-fach im Computerduell, 1,2-fach gegen die Arbeiter-Strategie); die Strategie bleibt mit 65 % die stärkere; die meisten Partien enden weiter in der Verlängerung. Computerstärken leicht/schwer nicht gemessen. Keine Messung mit Menschen.
+**Offene Lücken:** Ziel „doppelt so lang“ nur teilweise (1,6-fach im Computerduell, 1,2-fach gegen die Arbeiter-Strategie); die Strategie bleibt mit 65 % die stärkere; die meisten Partien enden weiter in der Verlängerung. Computerstärken leicht/schwer nicht gemessen. Keine Messung mit Menschen. Gegen die Computerstärke mittel gewinnt man weiterhin mit nur einer Karte (RPG, Narco-Pickup, Flammenwerfer, Guerillero; kleine Stichproben, schon vor Runde 3 so); gegen schwer höchstens etwa die Hälfte (RPG). Nächster Schritt: nach dem Spielen entscheiden, ob Werte oder Computer nachgezogen werden.
 
 ## Stand
 - [x] Feld länger · [x] Werte · [x] Brandgraben (Regeln, Knopf; das Bild des Grabens entsteht im Aussehen-Zweig) · [x] Bedienung 3, 6, 7, 8 · [x] Test · [x] Vollsuite (vor dem Zusammenführen: 1517 von 1517)

@@ -1,5 +1,5 @@
 // tug-scene.js - the picture of the mode "Tauziehen": the lane with its backdrop (a map of the editor), the two head quarters (flat roofed houses of the game,
-// marked in the team colour) and the workers behind them. Looks only, nothing here touches the rules. The stage is the one of the map editor (map-view3d.js, unit-stage.js).
+// marked in the team colour), the workers behind them, the marks on the lane and the fire trenches (tug-look*.js). Looks only, nothing here touches the rules. The stage is the one of the map editor (map-view3d.js, unit-stage.js).
 import * as THREE from 'three';
 import { createMapScene } from './map-view3d.js';
 import { CELL, keyOf, newMap, houseOf, paint } from './map-data.js';
@@ -7,24 +7,21 @@ import { houseMesh } from './map-models.js';
 import { WS, f2w } from './models3d.js';
 import { buildWorkerShow } from './yard-crew.js';
 import { current } from './colors.js';
+import { PERF } from './perf.js';
 import { TUG } from './tug-cards.js';
+import { PAD, backdrop, riverCells } from './tug-look.js';
+import { createEveningLight, createLane, createTrenches } from './tug-look-fx.js';
 
 const WORKER_SCALE = 2.88; // as the units (render3d.js USC)
 const FACTIONS = ['aegis', 'krasny']; // the look of the two sides (AI's choice)
 /** The house of a side as an item of a map: one storey, so that its roof is flat and free for the emplacements. */
 const hqItem = (team) => ({ a: 'house22', x: team ? TUG.w - TUG.hqX : TUG.hqX, y: TUG.ch / 2, r: 0, s: 6, fl: 1 });
-/** What stands behind (negative y: away from the camera) and beside the lane: [asset, x, y, turn, storeys]. */
-const BACKDROP = [
-  ['house21', 250, -330, 0, 1], ['palm', 470, -200], ['house11', 640, -390, 0, 1], ['crateStack', 760, -130], ['house22', 960, -440, 0, 2], ['datePalm', 1120, -210], ['dryShrub', 1260, -110],
-  ['house32', 1450, -520, 0, 1], ['palm', 1620, -240], ['house11', 1800, -330, 0, 2], ['barrels', 1930, -130], ['house21', 2150, -420, 0, 1], ['datePalm', 2330, -220], ['house11', 2520, -300, 0, 1],
-  ['grove', -260, -250], ['grove', 2960, -270], ['palm', -330, 80], ['palm', 3030, 90], ['house22', -80, -560, 0, 1], ['house22', 2780, -560, 0, 1], ['house32', 700, -760, 0, 2], ['house22', 2000, -780, 0, 2],
-  ...[['rocks', 420, 140], ['bush', 900, 200], ['carWreck', 1380, 160], ['rocks', 1900, 220], ['dryShrub', 2350, 140], ['agave', 120, 190], ['palm', -250, 60], ['palm', 2950, 80]].map(([a, x, y]) => [a, x, TUG.ch + y]), // in front of the lane
-];
-
+/** The map of the scene: larger than the lane (tug-look.js), the lane lies in it PAD.x from the left and PAD.top from the back. */
 function lane() {
-  const map = newMap(TUG.w, TUG.ch);
-  for (let c = 0; c < TUG.w / CELL; c++) for (let r = 1; r < TUG.ch / CELL - 1; r++) paint(map, 'road', 'dirt', keyOf(c, r)); // the beaten way of the lane
-  map.items = BACKDROP.map(([a, x, y, r = 0, fl], i) => ({ a, x, y, r, s: 101 + i * 7, ...(fl ? { fl } : {}) }));
+  const map = newMap(TUG.w + 2 * PAD.x, PAD.top + TUG.ch + PAD.bottom), cx = PAD.x / CELL, cy = PAD.top / CELL;
+  if (!PERF.on) for (const [c, r] of riverCells(TUG.w, CELL)) paint(map, 'water', 'water', keyOf(c, r));
+  for (let c = 0; c < TUG.w / CELL; c++) for (let r = 1; r < TUG.ch / CELL - 1; r++) paint(map, 'road', 'dirt', keyOf(c + cx, r + cy)); // the beaten way of the lane
+  map.items = backdrop(TUG.w, TUG.ch, TUG.trench, PERF.on).map(([a, x, y, r, fl], i) => ({ a, x: x + PAD.x, y: y + PAD.top, r, s: 101 + i * 7, ...(fl ? { fl } : {}) }));
   return map;
 }
 
@@ -55,7 +52,16 @@ function roofOf(mesh, c) {
 
 export function createTugScene() {
   const map = lane(), scene = createMapScene(() => map);
-  const own = new THREE.Group(); scene.root.add(own);
+  scene.root.position.set(-PAD.x * WS, 0, -PAD.top * WS); // the lane of the map lies where the lane of the match is
+  const own = new THREE.Group(); own.position.set(PAD.x * WS, 0, PAD.top * WS); scene.root.add(own); // everything in here stands in the field units of the match
+  const ground = createLane(TUG.w, TUG.ch), trenches = createTrenches(TUG.trench), light = createEveningLight();
+  own.add(ground.group, trenches.group);
+  // the light and the haze of the evening, for as long as the scene is in the picture
+  let ctx = null;
+  const { attach, detach, frame } = scene;
+  scene.attach = (c) => { attach(c); ctx = c; light.on(c.scene); };
+  scene.detach = () => { light.off(); ctx = null; detach(); };
+  scene.frame = (st, now) => { frame(st, now); if (ctx) light.haze(ctx.scene, ctx.dist()); };
   const marks = [], roof = [0, 0];
   const houses = [0, 1].map((team) => {
     const c = houseOf(hqItem(team)), body = houseMesh(c), top = roofOf(body, c), m = teamMarks(c, team, top), g = new THREE.Group();
@@ -77,13 +83,16 @@ export function createTugScene() {
   return {
     scene, map, roof,
     workers,
-    /** Before each picture: the workers swing, a fallen house sinks into itself. fallen: [bool, bool]. */
-    frame(now, dt, fallen) {
+    /** Before each picture: the workers swing, a fallen house sinks into itself, the trenches and the marks follow the match. fallen: [bool, bool]; b: the match, may be missing. */
+    frame(now, dt, fallen, b) {
+      ground.frame(b); trenches.frame(b, dt, ctx?.camera);
       for (const list of crews) for (const w of list) w.pose(now + w.lag);
       scene.root.traverse((o) => { if (o.isLineSegments) o.visible = false; }); // grid and rim belong to the editor
       houses.forEach((h, team) => { h.scale.y = fallen[team] ? Math.max(0.22, h.scale.y - dt * 0.6) : 1; });
     },
     dispose() {
+      light.off();
+      own.remove(ground.group, trenches.group); ground.dispose(); trenches.dispose();
       own.traverse((o) => o.geometry?.dispose());
       for (const m of marks) m.dispose();
       scene.root.remove(own); scene.dispose();
