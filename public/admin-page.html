@@ -99,50 +99,84 @@
   .livelist { margin-top:12px; } .livelist summary { cursor:pointer; color:var(--dim); font-size:12px; }
   .livelist .chg { margin-top:8px; }
 </style>
+<link rel="stylesheet" href="/admin-balance.css">
 </head>
 <body>
 <header>
   <h1>NO MAN'S TABLE · ADMIN</h1>
-  <small id="meta">lädt …</small>
+  <nav><a href="#uebersicht" id="nU">Übersicht</a><a href="#balance" id="nB">Auswertung</a></nav>
   <span id="err"></span>
-  <div class="scopebar">Zahlen von <div class="seg" id="scopeSeg"><button type="button" data-sc="reg">Angemeldete</button><button type="button" data-sc="guest">Gäste</button><button type="button" data-sc="all">Alle</button></div></div>
 </header>
 <div id="modal"></div>
-<main>
-  <section id="pendSec"><h2>Wartet auf eure Abnahme</h2><div class="sub">Das läuft zurzeit nur auf dem Testsystem. Probiert es aus und klickt dann auf „Zustimmen“. Das zählt für das Konto, mit dem ihr angemeldet seid. Haben beide zugestimmt, zieht der nächste Claude-Agent es ohne Rückfrage auf Live. Mit „Ablehnen“ bleibt eine Änderung in der Liste und geht nicht live. Stimmt einer zu und einer lehnt ab, müsst ihr darüber reden.</div><div id="pend"><div class="empty">lädt …</div></div></section>
-  <section><h2>Überblick</h2><div class="cards" id="cards"></div></section>
+<main id="ovw">
+  <section id="pendSec"><h2>Wartet auf eure Abnahme</h2><details><summary>So funktioniert die Abnahme</summary><div class="sub">Das läuft zurzeit nur auf dem Testsystem. Probiert es aus und klickt dann auf „Zustimmen“. Das zählt für das Konto, mit dem ihr angemeldet seid. Haben beide zugestimmt, zieht der nächste Claude-Agent es ohne Rückfrage auf Live. Mit „Ablehnen“ bleibt eine Änderung in der Liste und geht nicht live. Stimmt einer zu und einer lehnt ab, müsst ihr darüber reden.</div></details><div id="pend"><div class="empty">lädt …</div></div></section>
+  <div class="ov-scope"><span>Zahlen von</span><div class="seg scopeSeg" id="scopeSeg"><button type="button" data-sc="reg">Angemeldete</button><button type="button" data-sc="guest">Gäste</button><button type="button" data-sc="all">Alle</button></div><small id="meta">lädt …</small></div>
+  <div id="kpi"></div>
   <section><h2>Läuft gerade<span class="scope g">inkl. Gäste</span></h2><div id="live"></div></section>
-  <section><h2>Gäste · Spiele ohne Anmeldung<span class="scope o">nur Gäste</span></h2><div class="sub">Wer nicht mit Discord angemeldet ist, hat keine eigene Statistik. Hier steht trotzdem jedes beendete Spiel mit mindestens einem Gast (Tutorial nicht). <b id="guestSince"></b></div><div id="guests"></div></section>
-  <section><h2>Messprotokoll · wann sich die Zählweise geändert hat</h2><div class="sub">Für die Auswertung: ab wann wird etwas anders gezählt, und wie war es davor. Die drei neuesten stehen oben, ältere klappen auf.</div><div id="mlog"></div></section>
-  <div class="grid3">
-    <section><h2>Spiele pro Tag · letzte 30 Tage<span class="scope sw"><i class="scn"></i></span></h2><div id="chDay"></div><div class="legend"><span><i style="background:var(--acc)"></i>gegen Spieler</span><span><i style="background:#4a6272"></i>gegen Bot</span></div></section>
-    <section><h2>Gleichzeitig laufende Spiele · Spitze je Tag<span class="scope g">inkl. Gäste</span></h2><div id="chPeak"></div><div class="sub">Aus Start und Ende jedes Spiels (nur Spiele, die ein Ende gemeldet haben). Gäste und Bot-Spiele zählen mit, das Tutorial nicht.</div></section>
-    <section><h2>Neue Konten pro Tag<span class="scope a">nur Angemeldete</span></h2><div id="chSign"></div></section>
+  <h2 class="ov-h">Mehr</h2>
+  <div class="fold">
+    <details><summary>Weitere Kennzahlen</summary>
+      <section><div class="cards" id="cards"></div></section>
+    </details>
+    <details><summary>Verlauf: Spiele, Spitzen, neue Konten</summary>
+      <section><h2>Spiele pro Tag · letzte 30 Tage<span class="scope sw"><i class="scn"></i></span></h2><div id="chDay"></div><div class="legend"><span><i style="background:var(--acc)"></i>gegen Spieler</span><span><i style="background:#4a6272"></i>gegen Bot</span></div></section>
+      <section><h2>Gleichzeitig laufende Spiele · Spitze je Tag<span class="scope g">inkl. Gäste</span></h2><div id="chPeak"></div><div class="sub">Aus Start und Ende jedes Spiels (nur Spiele, die ein Ende gemeldet haben). Gäste und Bot-Spiele zählen mit, das Tutorial nicht.</div></section>
+      <section><h2>Neue Konten pro Tag<span class="scope a">nur Angemeldete</span></h2><div id="chSign"></div></section>
+    </details>
+    <details><summary>Auslastung, Dauer, Wiederkehr</summary>
+      <section><h2>Auslastung · Wochentag und Uhrzeit<span class="scope sw"><i class="scn"></i></span></h2><div id="heat"></div><div class="sub">Spielstart (Ende minus Dauer), letzte 3000 Spiele, Ortszeit deines Browsers. Heller = mehr Spiele.</div></section>
+      <section><h2>Wie lange dauern Spiele<span class="scope sw"><i class="scn"></i></span></h2><div id="dur"></div><div class="sub" id="durNote"></div></section>
+      <section><h2>Kommen Spieler wieder?<span class="scope a">nur Angemeldete</span></h2><div id="ret"></div><div class="sub" id="retNote"></div></section>
+    </details>
+    <details><summary>Rangliste und Sperren</summary>
+      <section><h2>Rangliste · Kampfkraft<span class="scope a">nur Angemeldete</span></h2><div class="sub">Nur Ranked-Spiele Mensch gegen Mensch mit beiden Konten zählen. Ein Konto aus der Rangliste zu nehmen rechnet alle Punkte ohne dessen Spiele neu. Die Rangliste im Menü zeigt Spieler ab 5 Ranked-Spielen.</div><div class="wrap" id="rankSec"></div></section>
+    </details>
+    <details><summary>Spieler</summary>
+      <section><h2>Spieler<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="players"></div></section>
+    </details>
+    <details><summary>Match-Historie</summary>
+      <section><h2>Match-Historie <span class="scope sw"><i class="scn"></i></span><select id="kindSel"><option value="">alle</option><option value="human">nur Spieler gegen Spieler</option><option value="bot">nur gegen Bot</option></select></h2><div class="wrap" id="matches"></div></section>
+    </details>
+    <details><summary>Gast-Spiele</summary>
+      <section><h2>Gäste · Spiele ohne Anmeldung<span class="scope o">nur Gäste</span></h2><div class="sub">Wer nicht mit Discord angemeldet ist, hat keine eigene Statistik. Hier steht trotzdem jedes beendete Spiel mit mindestens einem Gast (Tutorial nicht). <b id="guestSince"></b></div><div id="guests"></div></section>
+    </details>
+    <details><summary>Messprotokoll</summary>
+      <section><h2>Messprotokoll · wann sich die Zählweise geändert hat</h2><div class="sub">Für die Auswertung: ab wann wird etwas anders gezählt, und wie war es davor. Die drei neuesten stehen oben, ältere klappen auf.</div><div id="mlog"></div></section>
+    </details>
   </div>
-  <div class="grid3">
-    <section><h2>Auslastung · Wochentag und Uhrzeit<span class="scope sw"><i class="scn"></i></span></h2><div id="heat"></div><div class="sub">Spielstart (Ende minus Dauer), letzte 3000 Spiele, Ortszeit deines Browsers. Heller = mehr Spiele.</div></section>
-    <section><h2>Wie lange dauern Spiele<span class="scope sw"><i class="scn"></i></span></h2><div id="dur"></div><div class="sub" id="durNote"></div></section>
-    <section><h2>Kommen Spieler wieder?<span class="scope a">nur Angemeldete</span></h2><div id="ret"></div><div class="sub" id="retNote"></div></section>
+</main>
+<main id="bal" hidden>
+  <div id="blFilters">
+    <button type="button" id="blSum">Filter ▾</button>
+    <label class="bl-f">Version<select id="blVer"><option value="0">alle Versionen</option></select></label>
+    <div class="bl-f">Modus<span class="seg" data-f="mode"><button type="button" data-v="alt">Classic</button><button type="button" data-v="classic">Endless Spawn</button></span></div>
+    <div class="bl-f">Zeitraum<span class="seg" data-f="days"><button type="button" data-v="7">7 T</button><button type="button" data-v="30">30 T</button><button type="button" data-v="90">90 T</button><button type="button" data-v="0">alles</button></span></div>
+    <div class="bl-f">Spielstärke<span class="seg" data-f="skill"><button type="button" data-v="all">alle</button><button type="button" data-v="low">niedrig</button><button type="button" data-v="mid">mittel</button><button type="button" data-v="high">hoch</button></span></div>
+    <div class="bl-f">Spielart<span class="seg" data-f="kind"><button type="button" data-v="ranked">Rangliste</button><button type="button" data-v="normal">Gegnersuche</button><button type="button" data-v="link">Einladung</button><button type="button" data-v="bot">Bot</button></span></div>
+    <label class="bl-f">Mindestzahl<select id="blMin"><option value="50">50 Partien</option><option value="100">100 Partien</option><option value="400">400 Partien</option></select></label>
+    <label class="bl-f">Daten<select id="blDemo"><option value="0">Echte Partien</option><option value="1">Beispieldaten</option></select></label>
+    <div class="bl-count"><b id="blCount">–</b>Partien ausgewertet</div>
   </div>
-  <div class="row2">
-    <section><h2>Fraktionen · Spielhäufigkeit und Siegquote<span class="scope sw"><i class="scn"></i></span></h2><div id="fac"></div><div class="note" id="facNote"></div></section>
-    <section><h2>Fraktion gegen Fraktion · Siegquote der Zeile<span class="scope sw"><i class="scn"></i></span></h2><div id="matrix"></div><div class="note">Zelle: Siegquote der Fraktion links gegen die Fraktion oben, darunter die Anzahl Spiele. Grün = Zeile gewinnt öfter, rot = verliert öfter. Unter 5 Spiele blass.</div></section>
-  </div>
-  <section><h2>Wirtschaft und Kampf je Fraktion · Durchschnitt pro Spiel<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="econ"></div></section>
-  <div class="row2">
-    <section><h2>Was wird benutzt · Taktik, Forschung, Gebäude<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="feat"></div><div class="note" id="featNote"></div></section>
-    <section><h2>Spiele nach Regelversion<span class="scope a">nur Angemeldete</span></h2><div id="ver"></div></section>
-  </div>
-  <section><h2>Einheiten und Befestigungen · Nutzung und Schaden<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="units"></div><div class="note">Summe über alle Spiele mit übereinstimmenden Zahlen beider Browser. „Schaden je Stück“ = Schaden ÷ erschienene Einheiten (Befestigungen: ÷ gesetzte). „Siegquote wenn genutzt“ ist ein Hinweis, kein Beweis: wer gewinnt, kauft oft mehr. Klick auf eine Spaltenüberschrift sortiert.</div></section>
-  <section><h2>Rangliste · Kampfkraft<span class="scope a">nur Angemeldete</span></h2><div class="sub">Nur Ranked-Spiele Mensch gegen Mensch mit beiden Konten zählen. Ein Konto aus der Rangliste zu nehmen rechnet alle Punkte ohne dessen Spiele neu. Die Rangliste im Menü zeigt Spieler ab 5 Ranked-Spielen.</div><div class="wrap" id="rankSec"></div></section>
-  <section><h2>Spieler<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="players"></div></section>
-  <section><h2>Match-Historie <span class="scope sw"><i class="scn"></i></span><select id="kindSel"><option value="">alle</option><option value="human">nur Spieler gegen Spieler</option><option value="bot">nur gegen Bot</option></select></h2><div class="wrap" id="matches"></div></section>
+  <div id="blBody"><p class="bl-none">lädt …</p></div>
+  <section><details id="old"><summary>Bisherige Zahlen (alte Zählung: Fraktionen, Matrix, Wirtschaft, Funktionen, Einheiten und Schaden, Spiele nach Version)</summary>
+    <div class="ov-scope"><span>Zahlen von</span><div class="seg scopeSeg"><button type="button" data-sc="reg">Angemeldete</button><button type="button" data-sc="guest">Gäste</button><button type="button" data-sc="all">Alle</button></div></div>
+    <div class="row2">
+      <section><h2>Fraktionen · Spielhäufigkeit und Siegquote<span class="scope sw"><i class="scn"></i></span></h2><div id="fac"></div><div class="note" id="facNote"></div></section>
+      <section><h2>Fraktion gegen Fraktion · Siegquote der Zeile<span class="scope sw"><i class="scn"></i></span></h2><div id="matrix"></div><div class="note">Zelle: Siegquote der Fraktion links gegen die Fraktion oben, darunter die Anzahl Spiele. Grün = Zeile gewinnt öfter, rot = verliert öfter. Unter 5 Spiele blass.</div></section>
+    </div>
+    <section><h2>Wirtschaft und Kampf je Fraktion · Durchschnitt pro Spiel<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="econ"></div></section>
+    <div class="row2">
+      <section><h2>Was wird benutzt · Taktik, Forschung, Gebäude<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="feat"></div><div class="note" id="featNote"></div></section>
+      <section><h2>Spiele nach Regelversion<span class="scope a">nur Angemeldete</span></h2><div id="ver"></div></section>
+    </div>
+    <section><h2>Einheiten und Befestigungen · Nutzung und Schaden<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="units"></div><div class="note">Summe über alle Spiele mit übereinstimmenden Zahlen beider Browser. „Schaden je Stück“ = Schaden ÷ erschienene Einheiten (Befestigungen: ÷ gesetzte). „Siegquote wenn genutzt“ ist ein Hinweis, kein Beweis: wer gewinnt, kauft oft mehr. Klick auf eine Spaltenüberschrift sortiert.</div></section>
+  </details></section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const FAC = { aegis: 'Terra Magnum', cartel: 'La Familia', aurora: 'AURORA Intelligence', krasny: 'Krasny Vektor', freedom: 'Nunca Voltar' };
-const CARD = { sic: 'Sicario', fco: 'Francotirador', spw: 'Spawn-LKW', uzi: 'Hoodlum', ak: 'Sturmsoldat', gl: 'Grenadier', snp: 'Scharfschütze', flame: 'Scorcher', jav: 'Javelin', tec: 'Technical', mini: 'Mosquito', kol: 'Kampfpanzer', zar: 'Zar', dro: 'Cobra', mas: 'Mastodon', bik: 'Macheten-Biker', rek: 'Rekruten-Trupp', med: 'Sanitäts-LKW', rad: 'Radar-LKW', rsn: 'Heckenschütze', pkr: 'Panzerkarre', plz: 'Planierpanzer', pzf: 'Stinger', mg: 'MG-Nest', pak: 'Panzerabwehr', mor: 'Artillerie', wire: 'Stacheldraht', camp: 'Sammellager', snk: 'Ochotnik', gue: 'Guerillero', gur: 'Berittener Guerillero', grb: 'Tunnelgräber', mol: 'Molotow-Werfer', rkt: 'Panzerfaust', rpg: 'RPG-Schütze', vol: 'K2-Volga', tgr: 'Tigr', hmr: 'HUM-R', apc: 'Búfalo', shm: 'Matador', hal: 'Halcón', eli: 'Elitesoldat', smu: 'Schmuggler', erp: 'Erpresser', nar: 'Narco-Pickup', bos: 'Kartellboss', vos: 'Vostok-7', btr: 'BTR-97', lob: 'Lobster', bmb: 'Nordstar', tun: 'Tunnel', tex: 'Großer Tunnelausgang', bab: 'Babushka', dhe: 'DIY-Helikopter', dar: 'DARIA-2' };
+const CARD = { sic: 'Sicario', fco: 'Francotirador', spw: 'Spawn-LKW', uzi: 'Hoodlum', ak: 'Sturmsoldat', gl: 'Grenadier', snp: 'Scharfschütze', flame: 'Scorcher', jav: 'Javelin', tec: 'Technical', mini: 'Mosquito', kol: 'Kampfpanzer', zar: 'Zar', dro: 'Cobra', mas: 'Mastodon', bik: 'Macheten-Biker', rek: 'Rekruten-Trupp', med: 'Sanitäts-LKW', rad: 'Radar-LKW', rsn: 'Heckenschütze', pkr: 'Panzerkarre', plz: 'Planierpanzer', pzf: 'Stinger', mg: 'MG-Nest', pak: 'Panzerabwehr', mor: 'Artillerie', wire: 'Stacheldraht', camp: 'Sammellager', snk: 'Ochotnik', gue: 'Guerillero', gur: 'Berittener Guerillero', grb: 'Tunnelgräber', mol: 'Molotow-Werfer', rkt: 'Panzerfaust', rpg: 'RPG-Schütze', vol: 'K2-Volga', tgr: 'Tigr', hmr: 'HUM-R', apc: 'Búfalo', shm: 'Matador', hal: 'Halcón', eli: 'Elitesoldat', smu: 'Schmuggler', erp: 'Erpresser', nar: 'Narco-Pickup', bos: 'Kartellboss', vos: 'Vostok-7', btr: 'BTR-97', lob: 'Lobster', bmb: 'Nordstar', tun: 'Tunnel', tex: 'Großer Tunnelausgang', bab: 'Babushka', dhe: 'DIY-Helikopter', dar: 'DARIA-2', bag: 'Sandsäcke', hes: 'HESCO-Block' };
 const facName = (f) => FAC[f] ?? f ?? '–';
 const cardName = (k) => CARD[k] ?? k;
 const num = (n) => Math.round(n).toLocaleString('de');
@@ -203,7 +237,7 @@ const featName = (k) => FEATN[k] ?? (k.startsWith('research.') ? 'Forschung: ' +
 
 function render() {
   const d = D, now = d.now, E = d.engage, SD = scoped(d), tl = SD.tl;
-  for (const b of document.querySelectorAll('#scopeSeg button')) b.classList.toggle('on', b.dataset.sc === SC);
+  for (const b of document.querySelectorAll('.scopeSeg button')) b.classList.toggle('on', b.dataset.sc === SC);
   for (const e of document.querySelectorAll('.scn')) e.textContent = SCN[SC];
   $('meta').textContent = 'Stand ' + new Date(now).toLocaleTimeString('de') + ' · Regelversion ' + d.version + ' · aktualisiert alle 15 s';
   const humans = d.kinds.human || 0, bots = d.kinds.bot || 0;
@@ -224,6 +258,8 @@ function render() {
     [startedN ? pct(finished, startedN) + ' %' : '–', 'gestartete Spiele, die zu Ende gespielt wurden'], [mmss(med), 'mittlere Spieldauer'],
     [per.length ? pct(multi, per.length) + ' %' : '–', 'Spieler an 2+ Tagen aktiv'], [humans + ' / ' + bots, 'gegen Spieler / gegen Bot'],
   ].map(([n, t]) => '<div class="card"><b>' + (typeof n === 'number' ? num(n) : n) + '</b><span>' + esc(t) + '</span></div>').join('');
+
+  kpis(d, SD, now, LIVE_MAX, today);
 
   $('live').innerHTML = d.live.length ? table([{ t: 'Seit' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Version', n: 1 }, { t: 'Zuschauen' }],
     d.live.map((m) => '<tr><td>' + (now - m.started > LIVE_MAX ? '<span class="pill" title="Nie als beendet gemeldet, älter als 40 Minuten: vermutlich geschlossen oder verlassen">vermutlich verlassen</span>' : '<span class="pill live">läuft</span>') + ' ' + esc(ago(m.started, now)) + '</td><td>' + esc(m.names[0]) + ' <span class="dim">gegen</span> ' + esc(m.names[1]) + '</td><td>' + esc(m.kind === 'duo' ? '2 gegen 2' : m.kind) + '</td><td>' + (m.kind === 'duo' ? [0, 2, 1, 3] : [0, 1]).map((i) => esc(facName(m.facs[i]))).join(' · ') + '</td><td class="n">' + (m.ver ?? '') + '</td><td>' + (m.game ? '<a style="color:var(--acc)" href="/#' + esc(m.game) + '" target="_blank" rel="noopener">▶ zuschauen</a>' : '<span class="dim">–</span>') + '</td></tr>'))
@@ -306,6 +342,35 @@ function render() {
   const ms = hist.filter((m) => !kind || (kind === 'bot') === m.kind.startsWith('bot'));
   $('matches').innerHTML = ms.length ? table([{ t: 'Wann' }, { t: 'Spieler 1' }, { t: 'Spieler 2' }, { t: 'Sieger' }, { t: 'Art' }, { t: 'Modus' }, { t: 'Dauer', n: 1 }, { t: 'Version', n: 1 }],
     ms.map((m) => '<tr><td>' + dt(m.ts) + '</td><td class="' + (m.winner === 0 ? 'win' : '') + '">' + esc(m.names[0] || '?') + ' <span class="dim">' + esc(facName(m.facs[0])) + '</span></td><td class="' + (m.winner === 1 ? 'win' : '') + '">' + esc(m.names[1] || '?') + ' <span class="dim">' + esc(facName(m.facs[1])) + '</span></td><td>' + (m.winner < 0 ? '–' : esc(m.names[m.winner] || '?')) + '</td><td>' + esc(m.kind) + (m.g ? ' <span class="pill">Gast</span>' : '') + '</td><td>' + (m.g ? '–' : m.mode === 'alt' ? 'Classic' : 'Endlos') + '</td><td class="n">' + (m.dur ? mmss(m.dur) : '–') + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>')) : '<div class="empty">Noch keine Spiele.</div>';
+}
+
+/** Browsers with an open tab: the heartbeat of the game (/api/online) always counts the caller, so this page sends one fixed id per browser and takes itself off again. */
+let ONLINE = null;
+async function loadOnline() {
+  if (document.hidden) return;
+  try {
+    let id = null; try { id = localStorage.getItem('adm_tab'); } catch (e) { /* ohne Speicher */ }
+    if (!/^adm[a-z0-9]{8,29}$/.test(id || '')) { id = 'adm' + Math.random().toString(36).slice(2, 12).padEnd(10, '0'); try { localStorage.setItem('adm_tab', id); } catch (e) { /* ohne Speicher */ } }
+    const r = await fetch('/api/online?id=' + id, { method: 'POST' });
+    ONLINE = r.ok ? Math.max(0, (await r.json()).online - 1) : null;
+  } catch (e) { ONLINE = null; }
+  if (D) render();
+}
+/** The large numbers of the overview. The match list of /api/admin is built from the newest 3000 rows, so the total says so when that is reached. */
+function kpis(d, SD, now, LIVE_MAX, today) {
+  const capped = d.engage.per.reduce((a, p) => a + p.n, 0) >= 3000;
+  const total = SC === 'guest' ? d.guests.total : SC === 'all' ? d.matchTotal + (d.guests.all || []).filter((g) => g[1] || g[7] === 2).length : d.matchTotal;
+  const totalHint = SC === 'guest' ? 'alle Gast-Spiele' : capped || (SC === 'all' && (d.guests.all || []).length >= 3000) ? 'mindestens: gezählt werden nur die neuesten 3.000 Einträge' : 'aus der Match-Historie';
+  const list = [
+    [d.users.total, 'Konten mit Discord', '+' + num(d.engage.signups.filter((t) => t >= now - 7 * DAY).length) + ' in 7 Tagen'],
+    ...(ONLINE === null ? [] : [[ONLINE, 'gerade online', 'offene Browser-Tabs außer diesem']]),
+    [d.live.filter((m) => now - m.started <= LIVE_MAX).length, 'laufende Spiele', 'inkl. Gäste'],
+    [SD.tl.filter((m) => m[0] >= today).length, 'Spiele heute', SCN[SC]],
+    [SD.tl.filter((m) => m[0] >= now - 7 * DAY).length, 'Spiele in 7 Tagen', SCN[SC]],
+    [total, 'Spiele gesamt', totalHint],
+    ['V' + d.version, 'Regelversion', 'dieses Systems'],
+  ];
+  $('kpi').innerHTML = list.map(([n, t, h]) => '<div class="card"><b>' + (typeof n === 'number' ? num(n) : esc(n)) + '</b><span>' + esc(t) + '</span><span>' + esc(h) + '</span></div>').join('');
 }
 
 function renderTech(p) {
@@ -422,9 +487,10 @@ async function load() {
   } catch (e) { $('err').textContent = 'Verbindung gestört'; }
 }
 document.addEventListener('click', (e) => { const th = e.target.closest('th[data-k]'); if (th && th.dataset.k && D) { sortKey[th.dataset.t] = th.dataset.k; render(); } });
-document.addEventListener('click', (e) => { const b = e.target.closest('#scopeSeg button'); if (b) setScope(b.dataset.sc); });
+document.addEventListener('click', (e) => { const b = e.target.closest('.scopeSeg button'); if (b) setScope(b.dataset.sc); });
 $('kindSel').addEventListener('change', (e) => { kind = e.target.value; if (D) render(); });
-load(); loadPending(); loadMlog(); setInterval(load, 15000); setInterval(loadPending, 120000);
+load(); loadPending(); loadMlog(); loadOnline(); setInterval(loadOnline, 60000); setInterval(load, 15000); setInterval(loadPending, 120000);
 </script>
+<script type="module" src="/admin-balance.js"></script>
 </body>
 </html>
