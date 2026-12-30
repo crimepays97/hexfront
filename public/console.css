@@ -369,6 +369,7 @@ body.laycl #dropGot{top:144px}
 #dropGot>span{align-self:stretch;display:flex;align-items:center;justify-content:center;gap:6px;padding:2px 8px 6px;background:rgba(19,20,22,.84)}#dropGot .lm-u{display:none}
 /* the bonus houses carry their picture like the played cards (Bene 26.12.2026) */
 .sd.sd-boon{aspect-ratio:3/2;height:auto}
+.sitdock.sd-many{display:grid;grid-template-columns:88px 88px;gap:6px;align-content:start}.sitdock.sd-many .sd{width:88px;min-width:0;box-sizing:border-box}.sitdock.sd-many .sd-i{transform:scale(.8);transform-origin:0 100%}
 .sd.sd-boon[data-k=hosp]{background-image:url(/img/op/hospital.webp)}
 .sd.sd-boon[data-k=bazaar]{background-image:url(/img/op/market.webp)}
 .sd.sd-boon[data-k=boss]{background-image:url(/img/card/bos.webp);background-position:50% 25%}

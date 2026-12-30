@@ -2,6 +2,7 @@
 // where the income of this moment comes from, money earned and spent so far, oil made and burned. The parts add up to the figure in the panel (test/money-info.test.ts).
 import { postOil } from './outpost.js';
 import { RT, baseIncome, bossIncome, extortPer, fieldCount, gnssPrice, oilDemand, oilRate, oilRatesOf, own, sideOf, startOf, workerPay } from './rt.js';
+import { boonCash, boonOil } from './plaza.js';
 import { bossIn, extortRate } from './houses.js';
 import { facMods } from './factions.js';
 import { cardName } from './rt-cards.js';
@@ -22,14 +23,14 @@ export function incomeParts(b, p) {
   add('bonus', sum * more);
   if (bossIn(b, p)) add('boss', sum * (1 + more) * bossIncome(b, p));
   add('extort', extortRate(b, p, extortPer(b, p)));
-  add('tax', sitTax(b, p));
+  add('tax', sitTax(b, p)); add('town', boonCash(b, sideOf(p)));
   if (b.meth?.[p]) add('lab', -RT.methUpkeep[b.methLv[p] || 1]);
   if (b.gnss?.[p]) add('gnss', -gnssPrice(b, p));
   return out;
 }
 /** Oil per second: made (and the share of the workers), burned, and the types of vehicles that burn most. */
 /** The oil of the filling stations, less what "Pipeline-Klau" takes and more what it brings. */
-const postShare = (b, p) => sitOil(b, p, (q) => postOil(b, q & 1));
+const postShare = (b, p) => sitOil(b, p, (q) => postOil(b, q & 1)), heatShare = (b, p) => sitOil(b, p, (q) => boonOil(b, q & 1));
 export function oilParts(b, p) {
   const f = b.fac?.[p]?.workerOil ?? 0, by = new Map();
   for (const u of b.units) {
@@ -37,11 +38,11 @@ export function oilParts(b, p) {
     const v = oilDemand({ ...b, units: [u] }, p); if (!v) continue;
     const k = u.card ?? (u.t === 'sol' ? u.w : u.t), e = by.get(k) ?? { k, n: 0, v: 0 }; e.n++; e.v += v; by.set(k, e);
   }
-  return { made: oilRate(b, p) - postShare(b, p), post: postShare(b, p), work: f * Math.min(b.workers[p], RT.maxWorkers) * oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]], used: oilDemand(b, p), by: [...by.values()].sort((a, c) => c.v - a.v) };
+  return { made: oilRate(b, p) - postShare(b, p) - heatShare(b, p), post: postShare(b, p), heat: heatShare(b, p), work: f * Math.min(b.workers[p], RT.maxWorkers) * oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]], used: oilDemand(b, p), by: [...by.values()].sort((a, c) => c.v - a.v) };
 }
 const T = {
-  de: { title: 'Einnahmen', pump: 'Tankstellen', oilT: 'Öl', rig: 'Bohrturm', lv: 'Stufe', noRig: 'nicht gebaut', stock: 'Vorrat', now: 'Einnahmen pro Sekunde', base: 'Grundeinkommen', work: 'Arbeiter', schmier: 'Schmiergeld-Netz', gazprom: 'Gazprom-Aktien', konto: 'Schwarzgeld-Konto', bonus: 'Stadtplatz', boss: 'Boss', extort: 'Schutzgeld', tax: 'Stadtsteuer', lab: 'Drogenlabor', gnss: 'GNSS-Lizenz', none: 'keine', all: 'Bisher im Match', got: 'Eingenommen', sales: 'davon Verkäufe', smug: 'davon Schmuggel', spent: 'Ausgegeben', oil: 'Öl pro Sekunde', made: 'Förderung', mWork: 'davon Arbeiter', used: 'Verbrauch', rest: 'Weitere' },
-  en: { title: 'Income', pump: 'Filling stations', oilT: 'Oil', rig: 'Oil derrick', lv: 'Level', noRig: 'not built', stock: 'Stock', now: 'Income per second', base: 'Base income', work: 'Workers', schmier: 'Bribe network', gazprom: 'Gazprom shares', konto: 'Black money account', bonus: 'Town square', boss: 'Boss', extort: 'Protection money', tax: 'City tax', lab: 'Drug lab', gnss: 'GNSS licence', none: 'none', all: 'This match so far', got: 'Earned', sales: 'of it sales', smug: 'of it smuggling', spent: 'Spent', oil: 'Oil per second', made: 'Production', mWork: 'of it workers', used: 'Consumption', rest: 'Others' },
+  de: { title: 'Einnahmen', pump: 'Tankstellen', heat: 'Kesselhaus', town: 'Garagen und Trafohäuser', oilT: 'Öl', rig: 'Bohrturm', lv: 'Stufe', noRig: 'nicht gebaut', stock: 'Vorrat', now: 'Einnahmen pro Sekunde', base: 'Grundeinkommen', work: 'Arbeiter', schmier: 'Schmiergeld-Netz', gazprom: 'Gazprom-Aktien', konto: 'Schwarzgeld-Konto', bonus: 'Stadtplatz', boss: 'Boss', extort: 'Schutzgeld', tax: 'Stadtsteuer', lab: 'Drogenlabor', gnss: 'GNSS-Lizenz', none: 'keine', all: 'Bisher im Match', got: 'Eingenommen', sales: 'davon Verkäufe', smug: 'davon Schmuggel', spent: 'Ausgegeben', oil: 'Öl pro Sekunde', made: 'Förderung', mWork: 'davon Arbeiter', used: 'Verbrauch', rest: 'Weitere' },
+  en: { title: 'Income', pump: 'Filling stations', heat: 'Boiler house', town: 'Garages and transformer houses', oilT: 'Oil', rig: 'Oil derrick', lv: 'Level', noRig: 'not built', stock: 'Stock', now: 'Income per second', base: 'Base income', work: 'Workers', schmier: 'Bribe network', gazprom: 'Gazprom shares', konto: 'Black money account', bonus: 'Town square', boss: 'Boss', extort: 'Protection money', tax: 'City tax', lab: 'Drug lab', gnss: 'GNSS licence', none: 'none', all: 'This match so far', got: 'Earned', sales: 'of it sales', smug: 'of it smuggling', spent: 'Spent', oil: 'Oil per second', made: 'Production', mWork: 'of it workers', used: 'Consumption', rest: 'Others' },
 };
 export function moneyInfo(b, p, lang) {
   const de = lang === 'de', t = T[de ? 'de' : 'en'], loc = de ? 'de-DE' : 'en-US', parts = incomeParts(b, p), st = b.st;
@@ -57,7 +58,7 @@ export function oilInfo(b, p, lang) {
   const de = lang === 'de', t = T[de ? 'de' : 'en'], loc = de ? 'de-DE' : 'en-US', oil = oilParts(b, p), cut = oil.by.length > 5 ? 4 : 5, top = oil.by.slice(0, cut), rest = oil.by.slice(cut), max = facMods(b.factions?.[p]).oilMax, lv = b.oilLv[p];
   const sg = (v, d) => `${v < 0 ? '−' : '+'} ${Math.abs(v).toLocaleString(loc, { maximumFractionDigits: d })}`, row = (k, v, c = '') => `<div class="ct-row${c ? ' ' + c : ''}"><span>${k}</span><b${/^−/.test(v) ? ' class="mi-neg"' : ''}>${v}</b></div>`, head = (k, v) => `<div class="mi-h"><span>${k}</span><b>${v}</b></div>`;
   const html = head(t.rig, lv ? `${t.lv} ${lv} / ${max}` : t.noRig) + row(t.stock, Math.floor(b.oil[p]).toLocaleString(loc)) +
-    head(t.oil, sg(Math.round((oil.made + oil.post - oil.used) * 100) / 100, 2)) + row(t.made, sg(oil.made, 2)) + (oil.post ? row(t.pump, sg(oil.post, 2)) : '') + (oil.work ? row(`${t.mWork} (${b.workers[p]})`, sg(oil.work, 2), 'mi-sub') : '') + row(t.used, oil.used ? sg(-oil.used, 2) : '0') +
+    head(t.oil, sg(Math.round((oil.made + oil.post + oil.heat - oil.used) * 100) / 100, 2)) + row(t.made, sg(oil.made, 2)) + (oil.post ? row(t.pump, sg(oil.post, 2)) : '') + (oil.heat ? row(t.heat, sg(oil.heat, 2)) : '') + (oil.work ? row(`${t.mWork} (${b.workers[p]})`, sg(oil.work, 2), 'mi-sub') : '') + row(t.used, oil.used ? sg(-oil.used, 2) : '0') +
     top.map((x) => row(`${x.n}× ${cardName(x.k, de ? 'de' : 'en')}`, sg(-x.v, 2), 'mi-sub')).join('') + (rest.length ? row(`${rest.reduce((a, x) => a + x.n, 0)}× ${t.rest}`, sg(-rest.reduce((a, x) => a + x.v, 0), 2), 'mi-sub') : '');
   return { card: 'oil', sheet: html, title: t.oilT, lang };
 }

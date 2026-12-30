@@ -3,6 +3,7 @@
 import { sitClock } from './sit-clock.js';
 import { LOAN, SIT, handOf, redrawOk, orderSeen, sitNow, sitSquare } from './situation.js';
 import { PLAZA } from './plaza.js';
+import { BOONS as HOUSE_BOONS, boonPic, boonRow, boonTitle } from './boons.js';
 import { BOSS } from './sim.js';
 import { pointsMult } from './probe.js';
 import { RT } from './rt.js';
@@ -204,14 +205,15 @@ function leftOf(b, s, p, k) {
 }
 /** The played cards at the sides of the screen, the own ones on the left, the enemy's on the right: they slide there when both have been turned over, and go when their effect is over. */
 const dock = [null, null];
-/** The bonus houses of Classic Alternativ, shown with the cards of the side that holds them: [drawing, number, German, English]. */
+/** The bonuses of the new "Classic", shown with the cards of the side that holds them: [drawing, number, German, English]. */
+const HOUSE_OF = Object.fromEntries(Object.entries(HOUSE_BOONS).map(([k, q]) => [q.dock ?? k, k])), dockOf = (k) => HOUSE_BOONS[k].dock ?? k; // name here -> key in boons.js, and back
+export const boonHouseKey = (k) => HOUSE_OF[k] ?? null;
 const BOONS = {
-  hosp: ['<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', '+1 HP/s', 'Krankenhaus gehalten: alle Einheiten heilen 1 HP je Sekunde', 'Hospital held: all units heal 1 HP per second'],
-  bazaar: ['<path d="M3 9l2-5h14l2 5a3 3 0 0 1-3 2 3 3 0 0 1-3-2 3 3 0 0 1-6 0 3 3 0 0 1-3 2 3 3 0 0 1-3-2zm2 4h14v8h-5v-5h-4v5H5z"/>', '−10 %', 'Basarhalle gehalten: alle Einheiten kosten 10 % weniger', 'Bazaar held: all units cost 10 % less'],
+  ...Object.fromEntries(Object.entries(HOUSE_OF).map(([k, key]) => [k, [HOUSE_BOONS[key].icon, '', `${boonTitle(key, 'de')}: ${boonRow(key, 'de').join(' ')}`, `${boonTitle(key, 'en')}: ${boonRow(key, 'en').join(' ')}`]])),
   boss: ['<path d="M4 8l4 4 4-7 4 7 4-4-2 11H6z"/>', '', 'Der Kartellboss sitzt in einem Haus: mehr Einkommen und Commander-XP', 'The cartel boss sits in a house: more income and commander XP'], // the hideout of La Familia (Bene 27.12.2026)
   square: ['<path d="M6 2h2v2h11l-3 4 3 4H8v10H6z"/>', '+10 %', 'Der Platz gehört dieser Seite: mehr Einkommen', 'This side holds the square: more income'], // the big square itself, with its picture (Bene 27.12.2026)
 };
-export const boonName = (k, l) => ({ hosp: ['Krankenhaus', 'Hospital'], bazaar: ['Basarhalle', 'Bazaar'], square: ['Stadtplatz', 'Town square'], boss: ['Kartellboss', 'Cartel boss'] })[k][l === 'de' ? 0 : 1];
+export const boonName = (k, l) => HOUSE_OF[k] ? boonTitle(HOUSE_OF[k], l) : ({ square: ['Stadtplatz', 'Town square'], boss: ['Kartellboss', 'Cartel boss'] })[k][l === 'de' ? 0 : 1];
 /** The card or bonus under the mouse, for the info window (sit-info.js): { key, owner (side, or null: to choose from), own (the side's own third card) } or null. */
 export function sitHover(b, me) {
   const e = b?.sit ? document.querySelector('.sitdock .sd:hover,#sitpick.sk-in .sk:hover') : null; if (!e) return null;
@@ -223,7 +225,7 @@ export function sitHover(b, me) {
 const lockLeft = (b) => Math.max(0, (b.plaza.lock - b.tick) / (PLAZA.lock * 60));
 /** The time until the bonuses of the boss who has just moved in begin, 1 to 0. */
 const bossWait = (b, p) => Math.max(0, 1 - (b.tick - b.hz.inside[p].at) / (BOSS.secs * 60));
-const boons = (b, p) => { const h = b.boon?.[p & 1], boss = b.hz?.inside?.[p] ? [['boss', 1]] : []; return h ? [...boss, b.plaza?.own === (p & 1) && ['square', 1], h.heal && ['hosp', 1], h.cheap && ['bazaar', 1]].filter(Boolean) : boss; };
+const boons = (b, p) => { const h = b.boon?.[p & 1], boss = b.hz?.inside?.[p] ? [['boss', 1]] : []; return h ? [...boss, b.plaza?.own === (p & 1) && ['square', 1], ...Object.keys(h.n ?? {}).filter((k) => !HOUSE_BOONS[k].small /* a little money: the income window names it */).map((k) => [dockOf(k), 1])].filter(Boolean) : boss; };
 function running(b, s, ctx, l, t, m) {
   for (const i of [0, 1]) {
     const p = i ? 1 - ctx.me : ctx.me;
@@ -231,12 +233,13 @@ function running(b, s, ctx, l, t, m) {
     const box = dock[i]; box.setAttribute('aria-label', `${t.sit}: ${t[i ? 'foe' : 'me']}`);
     const open = inMid(b, s); // still in the middle of the screen
     const list = !s ? [] : (s.got?.[p] ?? []).filter((k) => !(open && s.shown.keys[p] === k)).map((k) => [k, leftOf(b, s, p, k)]).filter(([, q]) => q > 0).concat(s ? boons(b, p) : []), have = new Map([...box.children].filter((e) => !e.dataset.gone).map((e) => [e.dataset.k, e]));
+    box.classList.toggle('sd-many', list.length > 3); // two columns of half the size: the panel of the money stays free
     for (const [k, e] of have) if (!list.some(([q]) => q === k)) { e.dataset.gone = 1; e.classList.add('sd-out'); setTimeout(() => e.remove(), s ? FADE : 0); }
     for (const [k, q] of list) {
       let e = have.get(k);
       if (BOONS[k]) { // a house of Classic Alternativ that the side holds (plaza.js)
         const [icon, , de, en] = BOONS[k], bar = k === 'square' || k === 'boss';
-        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; e.innerHTML = `<i class="sd-i"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>${bar ? '<u></u>' : ''}`; box.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE }); }
+        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; if (HOUSE_OF[k] && !b.plaza) e.style.backgroundImage = `url(${boonPic(HOUSE_OF[k], true)})`; e.innerHTML = `<i class="sd-i"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>${bar ? '<u></u>' : ''}`; box.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE }); }
         if (k === 'square') { e.lastChild.style.transform = `scaleX(${lockLeft(b)})`; }
         if (k === 'boss') { e.lastChild.style.transform = `scaleX(${b.hz.boss?.[p] ? 0 : bossWait(b, p)})`; }
         const say = l === 'de' ? de : en; if (e.getAttribute('aria-label') !== say) e.setAttribute('aria-label', say); // the info window says it (sit-info.js)

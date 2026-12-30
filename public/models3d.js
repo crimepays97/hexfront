@@ -8,7 +8,7 @@ import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, Q, ART_EL } from './sim.js';
-import { FH as H, FW as W, FEND } from './field-view.js';
+import { FH as H, FW as W, FEND, FBASE } from './field-view.js';
 import { RT, YARD, YARD_SCALE, WORKS, WORKS_DUO } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
@@ -603,7 +603,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     };
     // small moving parts, created after baking (see below): flags that wave, rotors, blinking lights, flames, steam
     const fxOf = (g) => ({
-      unit: (key, x, y, ang = 0, z = 0) => movers.push({ kind: 'unit', g, key, x, y, z, ang, enemy: tm !== ME, size: SZ }), // a real unit model standing about in the base (base-units.js)
+      unit: (key, x, y, ang = 0, z = 0) => movers.push({ kind: 'unit', g, key, x, y, z, ang, enemy: tm !== ME, size: SZ / (FBASE?.s ?? 1) }), // (a base drawn larger, field-view.js: its men and vehicles keep their size) // a real unit model standing about in the base (base-units.js)
       flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A, team: tm }),
       rotor: (x, y, z, len, rate, shape = 'cross') => movers.push({ kind: 'rotor', g, x, y, z, len, rate, shape }),
       blink: (x, y, z, col2, phase = 0) => movers.push({ kind: 'blink', g, x, y, z, col2, phase }),

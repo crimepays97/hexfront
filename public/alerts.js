@@ -1,10 +1,11 @@
 // alerts.js - warnings of the new "Classic" (Bene 27.12.2026): the hideout of the boss, the smugglers' warehouse and the recruiting house of La Familia are under attack or gone.
 // The state of the match is compared with the last look at it; nothing here changes the rules. A click on a warning brings the camera there.
 import { complexOf } from './house-up.js';
+import { boonPic } from './boons.js';
 import { bonusAlert, bonusNews, postAlert, postIcon, postNews } from './post-mark.js';
 
 export const ALERT = { again: 1200, show: { hit: 7000, gone: 10000 }, max: 3 }; // again: ticks until the same place warns of an attack again; show: ms a warning stays
-const PIC = { bun: '/img/card/bun.webp', dep: '/img/op/depot.webp', rec: '/img/op/inn.webp', hospital: '/img/op/hospital.webp', bazaar: '/img/op/market.webp' };
+const PIC = { bun: '/img/card/bun.webp', dep: '/img/op/depot.webp', rec: '/img/op/inn.webp', hospital: boonPic('hospital'), bazaar: boonPic('bazaar') };
 const T = {
   de: {
     bun: { hit: 'Bossversteck wird angegriffen', gone: 'Bossversteck zerstört', say: 'Der Boss ist tot, seine Boni sind weg.', won: 'Gegnerisches Bossversteck zerstört', wonSay: 'Der Boss des Gegners ist tot.' },
@@ -62,7 +63,8 @@ export function showAlerts(list, { lang, go }) {
   for (const a of list) {
     const [title, say] = alertText(a, lang), el = document.createElement('button');
     el.type = 'button'; el.className = `al al-${a.own ? a.what : 'won'}`; el.dataset.kind = a.kind;
-    el.innerHTML = `${PIC[a.kind] ? `<i style="background-image:url(${PIC[a.kind]})"></i>` : `<i class="al-po">${postIcon(a.kind)}</i>`}<span><b>${title}</b>${say ? `<small>${say}</small>` : ''}</span>`;
+    const pic = a.pic ?? PIC[a.kind];
+    el.innerHTML = `${pic ? `<i style="background-image:url(${pic})"></i>` : `<i class="al-po">${postIcon(a.kind)}</i>`}<span><b>${title}</b>${say ? `<small>${say}</small>` : ''}</span>`;
     el.addEventListener('click', () => { go(a.x, a.y); el.remove(); });
     if (a.what !== 'hit') for (const o of [...box.children]) if (o.dataset.kind === a.kind && o.classList.contains('al-hit')) o.remove(); // it is over, the warning is of no use any more
     box.prepend(el);

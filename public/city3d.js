@@ -27,6 +27,7 @@ import { HOUSE, houseComplexes } from './houses.js';
 import { depot } from './model-depot.js';
 import { topBox } from './house-up.js'; // the top roof of a house: from two storeys up it is smaller and sits against a corner, the flag must stand on it (Ben 20.12.2026: flags floated one storey above the lower roof)
 import { flameAnchor } from './flame-kit.js'; // flames over fire pits and in clay ovens
+import { ostHouse } from './ost-world.js';
 import { MAP } from './map-theme.js'; // the surroundings of this match: desert or green (terra); the town plan and the rules are the same
 import { buildModern, kiosk, TERRA } from './house-modern.js';
 import { build2050, P2050 } from './houses-2050.js'; // the scenery style 2050
@@ -525,7 +526,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   const y50 = MAP.id === 'y2050', out = MAP.id === 'outpost', terra = MAP.id === 'terra' || y50, storey = FL * MAP.lift; // the green theme: other drawings, taller houses (picture only)
   const P = out ? P_OUTPOST : y50 ? P2050 : terra ? TERRA : DESERT, root = new THREE.Group(), items = [], M_VC = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M_VC); m.castShadow = m.receiveShadow = true; return m; };
-  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, extra = terra ? stripKit(S, 1500 / Q) : null, { cx, cy, fires: gf } = o.made ? { cx: 0, cy: 0, fires: [] } : terra || out ? terraGround(gk, city, rec, extra) : ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
+  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, extra = terra ? stripKit(S, 1500 / Q) : null, { cx, cy, fires: gf } = o.made || MAP.id === 'ost' ? { cx: 0, cy: 0, fires: [] } : terra || out ? terraGround(gk, city, rec, extra) : ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
   const loose = []; // the meadow of the green town (grass, flowers): strips of their own, so that the performance mode can simply hide them
@@ -586,7 +587,8 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   }
   const farAt = () => (PERF.on ? 0 : y50 || out ? 6 : FAR_AT); // the houses of a built map came with the distance of the editor (34): in a match they were never drawn the simple way (V725)
   for (const c of city) {
-    if (c.water) { const hb = new THREE.Group(); root.add(hb); items.push({ c, hb, rb: null }); continue; } // water and the ground beyond the edge of a large map: nothing stands there
+    if (c.water) { const hb = new THREE.Group(); root.add(hb); items.push({ c, hb, rb: null }); continue; }
+    if (c.ost !== undefined && MAP.id === 'ost') { const hb = ostHouse(c); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); continue; } // the world Ost (ost-world.js) draws its own houses // water and the ground beyond the edge of a large map: nothing stands there
     if (o.made && (c.stall || c.item !== undefined)) { const hb = c.stall ? new THREE.Group() : o.made(c); setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
@@ -620,8 +622,9 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   const mains = new Set(houseComplexes(city).main); // one flag per complex of houses, on its biggest building
   items.forEach((it, id) => {
     const c = it.c; if (c.stall || !mains.has(id)) return;
-    const r = seeded(c.seed + 311), kind = Math.floor(r() * 3), g = new THREE.Group(), tb = topBox(c), sx = (tb.x - c.x) * WS + (r() < 0.5 ? -1 : 1) * tb.hw * 0.55 * WS, sz = (tb.y - c.y) * WS + (r() < 0.5 ? -1 : 1) * tb.hh * 0.55 * WS;
-    const top = c.fl * storey * S + 0.05, rec = { g, kind, ph: r() * 6.28, sx, sz, top, mats: [], sw: null, pole: null };
+    const r = seeded(c.seed + 311), real = c.ost !== undefined && MAP.id === 'ost', kind = real ? 0 * r() : Math.floor(r() * 3), g = new THREE.Group(), // (a house of the world Ost, drawn in its real size: a flag on a pole, three times the size, on its real roof)
+      tb = topBox(c), sx = (tb.x - c.x) * WS + (r() < 0.5 ? -1 : 1) * tb.hw * 0.55 * WS, sz = (tb.y - c.y) * WS + (r() < 0.5 ? -1 : 1) * tb.hh * 0.55 * WS;
+    const top = real ? c.roofZ * WS : c.fl * storey * S + 0.05, rec = { g, kind, ph: r() * 6.28, sx, sz, top, big: real ? 3.2 : 1, mats: [], sw: null, pole: null };
     if (kind === 0) { // flag on a pole
       g.add(bar(0.025, FLAGH, 0.025, 0, FLAGH / 2, 0)); const f = cloth(0.62, 0.4, FM.none); f.position.y = FLAGH - 0.22; g.add(f); rec.sw = f; rec.cl = [f];
       g.add(bar(0.05, 0.035, 0.05, 0, FLAGH + 0.017, 0)); g.add(bar(0.04, 0.014, 0.04, 0, FLAGH - 0.03, 0)); g.add(bar(0.04, 0.014, 0.04, 0, FLAGH - 0.41, 0)); g.add(bar(0.045, 0.03, 0.045, 0, 0.015, 0)); // knob on top, the two ties of the cloth, a foot
@@ -789,8 +792,8 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         if (f.prev === undefined) f.prev = o; // the first picture is not an event
         else if (f.prev !== o) { f.from = f.prev === -1 ? FM.none : f.prev === me ? FM.own : FM.foe; f.old = f.prev; f.t0 = now; f.prev = o; } // a new holder: the cloth comes down and the new one goes up
         const p = f.t0 === undefined || PERF.on ? 1 : clamp01((now - f.t0) / HOIST); // performance mode: no hoisting animation
-        if (c.dead) { f.g.position.set(it.hb.position.x, it.hb.position.y + 0.12, it.hb.position.z); f.g.rotation.set(0.15, f.ph, 0.28); f.g.scale.setScalar(0.8); }
-        else { f.g.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top, it.hb.position.z + f.sz); f.g.rotation.set(0, f.kind === 2 ? 0 : 0, 0); f.g.scale.setScalar(1); }
+        if (c.dead) { f.g.position.set(it.hb.position.x, it.hb.position.y + 0.12, it.hb.position.z); f.g.rotation.set(0.15, f.ph, 0.28); f.g.scale.setScalar(0.8 * f.big); }
+        else { f.g.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top, it.hb.position.z + f.sz); f.g.rotation.set(0, f.kind === 2 ? 0 : 0, 0); f.g.scale.setScalar(f.big); }
         const early = p < 0.4, mat0 = early && f.from ? f.from : m; // first half: the old cloth, second half: the new one
         const own0 = early && f.from ? f.old : o, L = own0 >= 0 && hasFlag(own0) ? own0 + 1 : 0; // the side whose cloth is up now, and its own design (flag-skin.js)
         if (f.alt) { const pf = PERF.on || L > 0; f.alt.visible = pf; for (const o of f.stat) o.visible = !pf; f.altCl.material = L ? FM.white : m; f.altCl.userData.logo = L; if (pf) f.altCl.rotation.y = 0; } // an awning gives way to a flag on a pole when the holder has its own design
@@ -812,11 +815,11 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         if (showRing && !hz.bon?.[k] /* the bonus houses have their wheel: post-mark.js */) {
           const q = Math.min(1, hz.cs[k] / (hz.need?.[k] ?? HOUSE.secs)), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.min(RING_STEPS, Math.ceil(q * RING_STEPS - 1e-6));
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, qq / RING_STEPS, col); }
-          rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.6, it.hb.position.z + f.sz); rg.sp.visible = true;
+          rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + (FLAGH + 0.6) * f.big, it.hb.position.z + f.sz); rg.sp.scale.setScalar(0.72 * f.big); rg.sp.visible = true;
         } else rg.sp.visible = false;
         const bsn = hz.boss && me !== null && me !== undefined ? [hz.boss[me], hz.boss[me + 2]].find((o) => o?.k === k) /* two against two: the partner's too */ : null, crown = crownFor(k, flagG);
         crown.visible = !!(bsn && bsn.k === k && !c.dead);
-        if (crown.visible) crown.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 1.7, it.hb.position.z + f.sz);
+        if (crown.visible) crown.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + (FLAGH + 1.7) * f.big, it.hb.position.z + f.sz);
         const zn = showRing ? zoneFor(k, hz, '#' + (tk === me ? FM.own : FM.foe).color.getHexString()) : zoneOf.get(k);
         if (zn) { zn.m.visible = showRing; if (showRing) { zn.seen = now; zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } else if (now - zn.seen > KEEP) dropZone(k, zn); } // the edge breathes while it is taken
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);

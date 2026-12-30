@@ -1,10 +1,11 @@
 // goal-pick.js - choosing the goal of the strategy "conquer" (conquer.js, Bene 28.12.2026): while the player chooses, every possible goal glows (map-view3d.js glow) and carries a small arrow
 // that bobs up and down. No words over the field (Bene); what a goal is and gives stands in the info window while the mouse is over it. Only a display; the rules are in conquer.js.
+import { BOONS, boonTitle } from './boons.js';
 const NAMES = {
-  de: { square: 'Stadtplatz', hospital: 'Krankenhaus', bazaar: 'Basarhalle', fuel: 'Tankstelle', mast: 'Funkmast', crate: 'Vorratsabwurf' },
-  en: { square: 'Town square', hospital: 'Hospital', bazaar: 'Bazaar', fuel: 'Filling station', mast: 'Radio mast', crate: 'Supply drop' },
+  de: { square: 'Stadtplatz', fuel: 'Tankstelle', mast: 'Funkmast', crate: 'Vorratsabwurf', house: 'Haus' },
+  en: { square: 'Town square', fuel: 'Filling station', mast: 'Radio mast', crate: 'Supply drop', house: 'House' },
 };
-export const goalName = (kind, lang) => NAMES[lang === 'de' ? 'de' : 'en'][kind];
+export const goalName = (kind, lang) => BOONS[kind] ? boonTitle(kind, lang) : NAMES[lang === 'de' ? 'de' : 'en'][kind];
 
 let root = null, pickFn = null, over = null;
 /** The goal whose arrow is under the mouse (its id), or null. */

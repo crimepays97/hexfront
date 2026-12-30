@@ -4,10 +4,12 @@
 //   test: true                             offered on the test system only
 // Community maps have the id 'c:<10 characters>' and come from the server (/api/maps).
 import { MAP as AUSSENPOSTEN } from './aussenposten.js';
+import { MAP as VOSTOKGOROD } from './vostokgorod.js';
 
 export const MAPS = [
   { id: '', de: 'Heutige Karte', en: 'Current map' },
   { id: 'aussenposten', de: 'Außenposten', en: 'Outpost', test: true, map: AUSSENPOSTEN },
+  { id: 'vostokgorod', de: 'Vostokgorod', en: 'Vostokgorod', test: true, map: VOSTOKGOROD },
 ];
 
 export const COMMUNITY = /^c:[a-z0-9]{10}$/;

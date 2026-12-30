@@ -22,7 +22,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
-import { FH, FW as W, FEND, FSHAPE, halfAt } from './field-view.js';
+import { FH, FW as W, FEND, FSHAPE, FBASE, baseField, halfAt } from './field-view.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
 import { WIRE } from './wire.js';
 import { isWall, wallIndex, wallLook, wallLinks, DIRS as WDIR } from './wall.js';
@@ -44,6 +44,9 @@ import { LOOK2050, mkbg2050, paintGround2050, paintTown2050, paintMap2050, build
 import { LOOK_OUTPOST, mkbgOutpost, paintGroundOutpost, paintTownOutpost, paintMapOutpost, buildOutpostLand } from './world-outpost.js'; // the scenery style Outpost
 import { createMapScene } from './map-view3d.js';
 import { createPostLook } from './outpost-look.js';
+import { LOOK_OST, OST, buildOstLand, ostTick, ostUse, createOstFx } from './ost-world.js';
+import { createPost } from './ost/post.js';
+import { skyEnv } from './ost/tex.js'; // the world Ost of the map Vostokgorod
 import { glowUnit, glowSet, glowGround } from './team-glow.js'; // units shimmer in the colour of their side
 import { groundTone } from './scene-tone.js';
 const DEAD_THINGS = new Set(['wire', 'tun', 'tux', 'tex', 'bun', 'wrb']); // no shimmer: they are no men and no machines
@@ -143,7 +146,8 @@ export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky
 const usc = (t) => USC * unitGrow(t); // the scale of one kind: larger in the style 2050 (map-theme.js)
 const USC = 2.88; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const SHAKE_MAX = 22, SHAKE_GAIN = 0.09; // how hard the table can shake at most, and how far that moves the camera
-const ZMIN = 0.5, ZMAX = 24, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera; 24 since Bene 29.12.2026, 14 before: closer than that it looks into the houses), field of view, elevation of the flat (narrow window) view
+const ZMIN = 0.5, ZNEAR = 24, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera; 24 since Bene 29.12.2026, 14 before: closer than that it looks into the houses), field of view, elevation of the flat (narrow window) view
+const zMax = () => ZNEAR * Math.max(1, W / RT.wAlt); // a field longer than the Classic is drawn smaller to fit the window: the eye may come as close to a man as there
 // Fixed room: the camera never depends on the field. Only the field follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the field footprint (world units)
 let K; // field scale
@@ -212,6 +216,7 @@ export function createRenderer(cv, opts) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap; hardShadows();
   renderer.setClearColor(0x1c150c); // warm dark like the page behind it: no blue flash before the first picture
   let shadowTick = 0;
+  ostUse(renderer);
   const scene = new THREE.Scene(); quickMatrices(scene); // hidden and unmoved parts cost no matrix work
   scene.fog = new THREE.Fog(0x010204, 70, 150);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 1500);
@@ -291,7 +296,7 @@ export function createRenderer(cv, opts) {
   let mapG = null; // the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
   let desert = null, envId = null, cityKey = null; // desert: the surroundings that stand now (of the theme envId); cityKey: the houses whose ground is painted into the texture
   // the themes (map-theme.js): their light, their ground and what stands round the field. The names of the desert stay where the code means "the surroundings".
-  const LOOKS = { desert: { ...DESERT, fog: 0xf0dfc4, fogOfWar: 0xeadfca, track: 0xe6cfa8, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra }, y2050: { ...LOOK2050, mk: mkbg2050, paint: paintGround2050, town: paintTown2050, map: paintMap2050, build: build2050Land }, outpost: { ...DESERT, ...LOOK_OUTPOST, mk: mkbgOutpost, paint: paintGroundOutpost, town: paintTownOutpost, map: paintMapOutpost, build: buildOutpostLand }, flat: { ...DESERT, ...FLAT_LOOK, mk: mkbgDesert, paint: paintGroundDesert, town: paintTown, build: buildDesert } };
+  const LOOKS = { desert: { ...DESERT, fog: 0xf0dfc4, fogOfWar: 0xeadfca, track: 0xe6cfa8, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra }, y2050: { ...LOOK2050, mk: mkbg2050, paint: paintGround2050, town: paintTown2050, map: paintMap2050, build: build2050Land }, outpost: { ...DESERT, ...LOOK_OUTPOST, mk: mkbgOutpost, paint: paintGroundOutpost, town: paintTownOutpost, map: paintMapOutpost, build: buildOutpostLand }, flat: { ...DESERT, ...FLAT_LOOK, mk: mkbgDesert, paint: paintGroundDesert, town: paintTown, build: buildDesert }, ost: { ...DESERT, ...LOOK_OST, mk: mkbgDesert, paint: paintGroundDesert, town: () => {}, build: () => buildOstLand() } };
   const look = () => LOOKS[MAP.id] || LOOKS.desert, bgs = {};
   function repaint() { // the ground in the look that is on now
     const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey && !cityKey.$map) L.town(gctx, cityKey, KD); else if (mapG) { L.map?.(gctx, mapG.city, KD); if (mapG.city.$zones) L.town(gctx, mapG.city, KD); } // (the large map: paving round its houses as in a town)
@@ -303,17 +308,18 @@ export function createRenderer(cv, opts) {
     for (const root of [desert.field, desert.env]) { ZG.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.map?.dispose(); /* the materials themselves are not disposed: their shaders may still be in the making (compileAsync), and both themes share them anyway */ if (o.isInstancedMesh) o.dispose(); }); }
     desert = null;
   }
-  let wasFlat = false, qLast = null;
+  let wasFlat = false, qLast = null, ostEnv = null;
   function applySkin() { // the look of the theme: what is shown, the light, the haze, the ground
     const L = look();
     if (envId !== MAP.id) dropSurroundings();
     if (!desert) { desert = L.build(KD); envId = MAP.id; simEdge(desert.env, { hx: HX, hz: HZ, scale: K, haze: L.fog, theme: MAP.id }); desert.field.userData.scenic = desert.env.userData.scenic = true; ZG.add(desert.field, desert.env); }
     DETAIL.on.value = 1; DETAIL.tone.value.fromArray(groundTone());
-    desert.field.visible = desert.env.visible = true;
-    scene.fog = desertFog; scene.background = skyTex;
+    desert.field.visible = desert.env.visible = true; ground.visible = !L.sunDir; // (the world Ost brings its own ground)
+    scene.fog = L.sunDir ? null : desertFog; scene.background = skyTex; // (the world Ost: its air is laid over the finished picture, ost/post.js)
+    scene.environment = L.sunDir ? (ostEnv ??= skyEnv(renderer)) : null; scene.environmentIntensity = L.sunDir ? 0.55 : 1;
     desertFog.color.set(L.fog); TRK_SAND.set(L.track);
     hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = L.hemi ?? 1.25;
-    sun.color.set(L.sun); sun.intensity = L.sunInt ?? 3.1; sun.position.set(-13, 11, -6); sunBase.copy(sun.position); sunInt = sun.intensity;
+    sun.color.set(L.sun); sun.intensity = L.sunInt ?? 3.1; sun.position.set(-13, 11, -6); if (L.sunDir) sun.position.fromArray(L.sunDir).multiplyScalar(18); sunBase.copy(sun.position); sunInt = sun.intensity;
     bloom.strength = isFlat() ? 0 : 0.1; // white would glow
     if (wasFlat !== isFlat()) { wasFlat = isFlat(); if (qLast) R.setQuality(qLast); } // no pictures and none of their effects in Flat White
     fogU.uCol.value.set(L.fogOfWar); // the fog takes the colour of the air: dusty in the desert, clear over the meadows
@@ -341,7 +347,8 @@ export function createRenderer(cv, opts) {
   function rebuildBases() {
     if (basesDue) return;
     const old = basesG;
-    const b = buildBasesCached(baseSections, seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6]);
+    const b = baseField(() => buildBasesCached(baseSections, seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6]));
+    b.root.scale.setScalar(FBASE?.s ?? 1); b.root.position.z = (FBASE?.dy ?? 0) * 0.01; // (a map with larger bases further out, field-view.js)
     // taken down after the new one is built: what it carries over has left the old tree by then
     if (old) { ZG.remove(old); old.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
     basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
@@ -608,10 +615,10 @@ export function createRenderer(cv, opts) {
   // the town is built per theme as well: rebuilt when the theme changes
   const sameTown = (a, b) => a.length === b.length && a[0].x === b[0].x && a[0].y === b[0].y && a[a.length - 1].x === b[b.length - 1].x && a[a.length - 1].seed === b[b.length - 1].seed;
   function syncCity(city, tick, PT, dt, dc, hz, hk, me, nukes) {
-    const zoned = dressOutpost(city); forceScenery(zoned ? 'outpost' : null); // the large map: its houses are drawn like a town, always in the style Outpost
-    const drawn = city?.$map, key = city && city.length && (!drawn || zoned) ? city : null, sk = MAP.id;
+    const zoned = dressOutpost(city), ost = city?.$map?.style === 'ost'; forceScenery(zoned ? 'outpost' : ost ? 'ost' : null); // the large map: its houses are drawn like a town, always in the style Outpost
+    const drawn = city?.$map, key = city && city.length && (!drawn || zoned || ost) ? city : null, sk = MAP.id;
     if (mapG && (mapG.map !== drawn || mapG.sk !== sk)) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
-    if (drawn && !mapG) { mapG = { map: drawn, sk, city, scene: null }; const shown = zoned ? { ...drawn, layers: { ...drawn.layers, water: {}, bridge: {} } } : drawn; mapG.scene = createMapScene(() => shown, { bare: true }); // (river and bridges of the large map: outpost-river.js)
+    if (drawn && !mapG && !ost) { mapG = { map: drawn, sk, city, scene: null }; const shown = zoned ? { ...drawn, layers: { ...drawn.layers, water: {}, bridge: {} } } : drawn; mapG.scene = createMapScene(() => shown, { bare: true }); // (river and bridges of the large map: outpost-river.js)
       mapG.scene.join({ ZG }); if (look().map) repaint(); }
     if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
@@ -621,6 +628,7 @@ export function createRenderer(cv, opts) {
     (river ??= createOutpostRiver(ZG)).sync(city, performance.now());
     if (cityG) cityG.flags(hz, hk, me, performance.now(), current); // who holds which house
     const puff = PT && ((c, d) => { // a falling house throws dust out at its foot and a cloud up above it (picture only)
+      if (ostFx && c.ost !== undefined && MAP.id === 'ost') { ostFx.dust(c); return; } // the world Ost: a cloud with real depth instead
       const n = Math.min(6, Math.ceil(d * 150 * (dt || 0.016))), w = c.hw + 20, h = c.hh + 20;
       for (let i = 0; i < n && PT.length < 560; i++) { const an = Math.random() * 6.283, up = Math.random() < 0.4; PT.push({ x: c.x + Math.cos(an) * w * (up ? 0.5 : 1), y: c.y + Math.sin(an) * h * (up ? 0.5 : 1), vx: Math.cos(an) * (up ? 12 : 70 + Math.random() * 60), vy: Math.sin(an) * (up ? 12 : 70 + Math.random() * 60), h: up ? 30 + Math.random() * 60 : 6, vh: up ? 40 + Math.random() * 40 : 10 + Math.random() * 14, l: 1.6 + Math.random(), m: 2.6, s: 34 + Math.random() * 30, c: Math.random() < 0.5 ? '201,176,135' : '168,146,112' }); }
     });
@@ -1329,7 +1337,7 @@ export function createRenderer(cv, opts) {
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
     const ez = (f) => 1 - Math.pow(1 - f, fdt * 60); // frame-rate independent easing: a slow frame rate must not stall the camera
     if (Math.abs(cam.yawT) > Math.PI * 4) { const s = Math.PI * 2 * Math.round(cam.yawT / (Math.PI * 2)); cam.yawT -= s; cam.yaw -= s; } // keep the numbers small, the turn is endless
-    cam.tiltT = clampPitch(cam.tiltT); clampPan(); cam.zoom = Math.min(ZMAX, Math.max(ZMIN, cam.zoom));
+    cam.tiltT = clampPitch(cam.tiltT); clampPan(); cam.zoom = Math.min(zMax(), Math.max(ZMIN, cam.zoom));
     const sm = (a, b, f, eps) => (Math.abs(b - a) < eps ? b : a + (b - a) * ez(f));
     cam.yaw = sm(cam.yaw, cam.yawT, 0.2, 1e-4); cam.tilt = sm(cam.tilt, cam.tiltT, 0.2, 1e-4); cam.zs = sm(cam.zs, cam.zoom, 0.12, 5e-4);
     sp.x = sm(sp.x, cam.px, 0.18, 1e-4); sp.z = sm(sp.z, cam.py, 0.18, 1e-4);
@@ -1379,7 +1387,7 @@ export function createRenderer(cv, opts) {
       R.resize();
     },
     quality: () => ({ scale: resScale, shadows: sun.castShadow, pixelRatio: renderer.getPixelRatio() }),
-    cam, unitScale: USC, ZMIN, ZMAX, pick, projC, airZ: () => airLift() / WS, flameAt,
+    cam, unitScale: USC, ZMIN, get ZMAX() { return zMax(); }, pick, projC, airZ: () => airLift() / WS, flameAt,
     setSeat,
     setBuildings,
     picks,
@@ -1392,7 +1400,7 @@ export function createRenderer(cv, opts) {
       cam.px += p1.x - p2.x; cam.py += p1.z - p2.z; clampPan();
     },
     zoomAt(cx, cy, f) { // zoom towards the cursor: the ground point under it stays under it
-      const z0 = cam.zoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z0 * f));
+      const z0 = cam.zoom, z1 = Math.min(zMax(), Math.max(ZMIN, z0 * f));
       if (z1 === z0) return;
       const n = ndc(cx, cy);
       wantedPose(); const P = groundAt(tcam, n);
@@ -1411,7 +1419,7 @@ export function createRenderer(cv, opts) {
     /** Brings a field point (z: height over the ground) to a place of the window (client pixels), close enough to see what stands there and steep enough to look into the streets. */
     show(x, y, { z = 0, zoom, cx, cy }) {
       const v = f2w(x, y, z).clone().applyMatrix4(ZG.matrixWorld), n = ndc(cx, cy), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), -v.y), hit = new THREE.Vector3();
-      cam.zoom = Math.min(ZMAX, Math.max(ZMIN, zoom)); cam.tiltT = clampPitch(Math.max(cam.tiltT, 0.85)); cam.px = v.x; cam.py = v.z;
+      cam.zoom = Math.min(zMax(), Math.max(ZMIN, zoom)); cam.tiltT = clampPitch(Math.max(cam.tiltT, 0.85)); cam.px = v.x; cam.py = v.z;
       for (let i = 0; i < 6; i++) { wantedPose(); rc.setFromCamera(n, tcam); if (!rc.ray.intersectPlane(flat, hit)) break; cam.px += v.x - hit.x; cam.py += v.z - hit.z; clampPan(); }
     },
     focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom ?? cam.zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // (no zoom: it stays) glide to a field point (the briefing)
@@ -1450,14 +1458,17 @@ export function createRenderer(cv, opts) {
     room(s) { if (!s?.u?.worker && !s?.u?.site) digger?.group.removeFromParent(); const was = roomSt?.scene, sc = s?.scene; if (was && was !== sc) { was.detach(); room.leave(); if (sharp !== null) { tilt.uniforms.uAmt.value = sharp; sharp = null; } } if (s) { daylight(null); room.enter(!!sc); if (sc && was !== sc) sc.attach({ scene, ZG, camera, canvas: cv, toField, dist: () => room.dist }); } else if (roomSt) { room.leave(); shadowFit(null, 0); R.resize(); } if (s && roomSt && s.run === roomSt.run) s.fresh = roomSt.fresh; if (s?.run !== roomSt?.run) { shot.clear(); tyres.clear(); feet.clear(); for (const o of LIGHTS) { o.i = 0; o.l.intensity = 0; } } roomSt = s; },
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
+    /** The events of a step of the battle, for the clouds of the world Ost (nothing elsewhere and in performance mode). */
+    ostEvents(ev) { if (ostFx && MAP.id === 'ost' && !PERF.on) ostFx.events(ev); },
     frame(st) {
       if (basesDue && !roomSt) { basesDue = false; rebuildBases(); }
       if (envId !== MAP.id && finT === null) applySkin(); // another match, another surroundings (map-theme.js)
+      ostTick(performance.now() / 1000);
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       glareOff(); SKYU.uGlare.value = 0; if (roomSt || finT !== null) glare = 0;
-      if (!roomSt && finT === null) daylight(isFlat() ? null : window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
+      if (!roomSt && finT === null) daylight(isFlat() || MAP.id === 'ost' ? null : window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       GATE_CARS.length = 0; for (const u of L || []) if (u.t === 'bsv' && u.est !== undefined) GATE_CARS.push(f2w(u.x, u.y, 0)); // the boss's gate opens for his car on the country road
@@ -1716,8 +1727,19 @@ export function createRenderer(cv, opts) {
   const flatView = createFlatView({ scene, camera, parent: ZG, f2w });
   sideMarks = () => { crews.forEach((g, i) => { g.userData.team = i === (seat & 1) ? 0 : 1; }); yardCrew?.teams.forEach((T, i) => { T.g.userData.team = (i & 1) === (seat & 1) ? 0 : 1; }); flatView.reset(); }; sideMarks();
   /** One picture through the composer; in the style Flat White the scene wears white for it (not in the show room and the closing scenes). */
+  let ostPost = null, ostFx = null, ostT = 0; const ostSize = new THREE.Vector2(), ostWas = new THREE.Vector2(); // ostFx: the clouds of the battle (smoke, dust and explosions with real depth, ost-world.js)
+  /** The world Ost: one picture the way the style probe puts it together (ost/post.js): the air of a wet November, the dark where things meet, a plain film look. */
+  function drawOst() {
+    ostPost ??= createPost(renderer, scene, camera, { sun: new THREE.Vector3().fromArray(OST.sun).normalize(), air: new THREE.Color(OST.air), unit: OST.unit * K }); ostFx ??= createOstFx(ostPost);
+    renderer.getDrawingBufferSize(ostSize); if (!ostSize.equals(ostWas)) { ostWas.copy(ostSize); ostPost.resize(ostSize.x, ostSize.y, 1); }
+    const u = OST.unit * K, high = Math.max(1, camera.position.y / u / OST.clear) ** 0.75; // from high above the air is thinned, or the commander would look into a grey wall: the look of the probe holds up to OST.clear metres
+    const now = performance.now() / 1000; ostFx.update(Math.min(0.1, Math.max(0, now - (ostT || now)))); ostT = now;
+    ostPost.shared.uOrg.value.set(0, HGY, -OST.zMid * u); // where the metres of the quarter begin in this picture
+    ostPost.U.uUnit.value = u; ostPost.fog.set(OST.fog[0] / high, OST.fog[1], OST.fog[2] / high, 0); ostPost.render(performance.now() / 1000);
+  }
   function drawScene() {
     glowSet(glowOn() ? 1 : 0, current.own, current.enemy);
+    if (MAP.id === 'ost' && !PERF.on && !roomSt && finT === null) { drawOst(); return; }
     if (!isFlat() || roomSt || finT !== null) { composer.render(); return; }
     flatView.wear(); try { composer.render(); } finally { flatView.strip(); }
   }
@@ -1778,7 +1800,7 @@ export function createRenderer(cv, opts) {
   { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = () => { debris.clear(); deaths.clear(); };
   R.dies = (kind) => !!DEATHS[kind]; // this vehicle has a destruction of its own (death-fx.js)
-  window.__hf3d = { composer, craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)), lodVeh: (v) => (v === undefined ? LOD_VEH_PX : (LOD_VEH_PX = v)) }; // measuring hook for tests and the camera tools
+  window.__hf3d = { ost: () => ostPost, composer, craterDecal, R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)), lodVeh: (v) => (v === undefined ? LOD_VEH_PX : (LOD_VEH_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }

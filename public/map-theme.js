@@ -23,7 +23,7 @@ export function themeOf(seed) {
  *  for his own picture: nothing of it is sent, no rule knows it. In 2050 the drawn theme is Y2050 (houses-2050.js, props-2050.js, world-2050.js). `flat` ("Flat White", Bene
  *  29.12.2026) draws the models of the desert like the analysis view, all in white, units in the colour of their side (flat-view.js); its theme is FLAT. */
 export const STYLES = ['standard', '2050', 'flat', 'outpost'];
-export const Y2050 = { id: 'y2050', lift: TALL }, FLAT = { id: 'flat', lift: TALL }, OUTPOST = { id: 'outpost', lift: TALL }; // outpost: a far-future desert settlement (houses-outpost.js, props-outpost.js, world-outpost.js)
+export const Y2050 = { id: 'y2050', lift: TALL }, FLAT = { id: 'flat', lift: TALL }, OUTPOST = { id: 'outpost', lift: TALL }, OST = { id: 'ost', lift: TALL }; // ost: the late-autumn ghost town of the map Vostokgorod (ost-world.js), never a choice of the player: the map brings it // outpost: a far-future desert settlement (houses-outpost.js, props-outpost.js, world-outpost.js)
 export const SCENERY = { id: 'standard' };
 try { const s = localStorage.getItem('wf_scenery'); if (STYLES.includes(s)) SCENERY.id = s; } catch (e) {}
 /** Is the style 2050 drawn now? */
@@ -32,6 +32,8 @@ export const is2050 = () => MAP.id === Y2050.id;
 export const isFlat = () => MAP.id === FLAT.id;
 /** Is the style Outpost drawn now? */
 export const isOutpost = () => MAP.id === OUTPOST.id;
+/** Is the world Ost drawn now? */
+export const isOst = () => MAP.id === OST.id;
 /** How much larger than its model a unit is drawn, in every style. A man is then 1.83 m of a storey of 3.1 m; aircraft, a third of their true length before, grow
  *  most. What lies on the grid or belongs to a house keeps its size: walls, wire, dugouts. The hit bodies in the rules stay. */
 const GROW = { bun: 1, wrb: 1, wire: 1, bag: 1, hes: 1, tex: 1, tux: 1, tun: 1, mgx: 1, hal: 1.6, dhe: 1.6, vos: 1.6, bmb: 1.8, dro: 1.4, med: 1.2, rad: 1.2, spw: 1.2 };
@@ -45,7 +47,7 @@ let forced = null; // a map that is always drawn in one style (the large map in 
 export function forceScenery(id) { if (id !== forced) { forced = id; setMap(plain); } }
 export function setMap(id) {
   plain = id;
-  const t = (!FIXED && { 2050: Y2050, flat: FLAT, outpost: OUTPOST }[forced ?? SCENERY.id]) || MAP_THEMES.find((m) => m.id === FIXED) || MAP_THEMES.find((m) => m.id === id) || MAP_THEMES[0];
+  const t = (!FIXED && { 2050: Y2050, flat: FLAT, outpost: OUTPOST, ost: OST }[forced ?? SCENERY.id]) || MAP_THEMES.find((m) => m.id === FIXED) || MAP_THEMES.find((m) => m.id === id) || MAP_THEMES[0];
   MAP.id = t.id; MAP.lift = t.lift;
 }
 setMap(MAP.id);

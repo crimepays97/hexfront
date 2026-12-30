@@ -1,15 +1,16 @@
 // conquer.js - what the strategy "conquer" (tactics.js TAC.TAKE, new "Classic" only, Bene 28.12.2026, docs/features/erobern-714.md) can be sent to: the square, the hospital, the bazaar,
-// the filling stations, the radio masts and the supply crate from the moment its place is known. The other houses are left out. Pure rules; how a unit walks there: sim.js goalStep.
+// the filling stations, the radio masts and the supply crate from the moment its place is known. Every other house can be a goal too (Bene 30.12.2026): it is chosen with a click on it
+// and carries no arrow (goalsOf lists only the marked goals, there are a hundred houses). Pure rules; how a unit walks there: sim.js goalStep.
 import { HOUSE, houseGap } from "./houses.js";
 import { POST } from "./outpost.js";
 import { PROBE } from "./probe.js";
+import { BOONS } from "./boons.js";
 
-const HOUSES = ["hospital", "bazaar"];
 /** The name of a goal in an order: sq the square, p<n> a post, h<n> a house complex, d<tick> the crate that lands at this tick (so an order never slips over to the next one). */
 export const goalId = (v) => typeof v === "string" && /^(sq|[ph]\d{1,4}|d\d{1,7})$/.test(v);
 
 const house = (b, k) => {
-  const kind = b.hz?.mem[k]?.map((i) => b.city[i].model).find((m) => HOUSES.includes(m)), q = kind && b.hz.bb[k];
+  const mem = b.hz?.mem[k], bon = b.hz?.bon?.[k], kind = mem && (bon && !BOONS[bon].small ? bon : "house"), q = kind && b.hz.bb[k];
   return q ? { id: "h" + k, kind, k, x: (q[0] + q[1]) / 2, y: (q[2] + q[3]) / 2, own: b.hz.own[k], x0: q[0], x1: q[1], y0: q[2], y1: q[3] } : null;
 };
 const round = (id, kind, z, r, own) => ({ id, kind, x: z.x, y: z.y, own, r, x0: z.x - r, x1: z.x + r, y0: z.y - r, y1: z.y + r });
@@ -22,15 +23,21 @@ export function targetOf(b, id) {
   if (id[0] === "d") return b.drop?.at === n ? round(id, "crate", b.drop, PROBE.drop.r, -1) : null;
   return house(b, n);
 }
-/** Where side can send units now: everything that is there and not its own. */
+/** The marked goals side can send units to now: everything that is there and not its own, without the ordinary houses (those: houseGoalAt, or targetOf by name). */
 export function goalsOf(b, side) {
-  const ids = [...(b.drop ? ["d" + b.drop.at] : []), ...(b.hz?.mem ?? []).flatMap((_, k) => (house(b, k) ? ["h" + k] : [])), ...(b.posts ?? []).map((_, i) => "p" + i), "sq"];
+  const ids = [...(b.drop ? ["d" + b.drop.at] : []), ...(b.hz?.mem ?? []).flatMap((_, k) => (house(b, k)?.kind !== "house" ? ["h" + k] : [])), ...(b.posts ?? []).map((_, i) => "p" + i), "sq"];
   return ids.map((id) => targetOf(b, id)).filter((g) => g && g.own !== side);
 }
 /** Does a unit at (x, y) count as standing at the goal? The same areas in which it is taken. */
 export const atGoal = (b, g, x, y) => (g.k !== undefined ? houseGap(b, g.k, x, y) <= HOUSE.zone : g.r ? (x - g.x) ** 2 + (y - g.y) ** 2 <= g.r * g.r : x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1);
 /** The goal under a point of the field (the crate first: it can lie on the square), or null. */
-export const goalAt = (b, side, x, y) => goalsOf(b, side).find((g) => atGoal(b, g, x, y)) ?? null;
+export const goalAt = (b, side, x, y) => goalsOf(b, side).find((g) => atGoal(b, g, x, y)) ?? houseGoalAt(b, side, x, y);
+/** The house of another side whose area holds this point (the nearest wall wins), as a goal, or null. */
+export function houseGoalAt(b, side, x, y) {
+  let best = null, gap = HOUSE.zone;
+  (b.hz?.mem ?? []).forEach((_, k) => { if (b.hz.own[k] === side) return; const q = b.hz.bb[k]; if (x < q[0] - gap || x > q[1] + gap || y < q[2] - gap || y > q[3] + gap) return; const d = houseGap(b, k, x, y); if (d <= gap) { gap = d; best = k; } });
+  return best === null ? null : house(b, best);
+}
 
 /** After the rules of the places: who had a goal that is taken now, or gone (the crate), fights as usual again; the same for the order for new units. */
 export function conquerStep(b) {

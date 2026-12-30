@@ -61,7 +61,7 @@ export function tierBuy(b, p) {
   return null;
 }
 /** Adds worth in $ to the commander's pot (kills, losses, and a part of the money the Cartel's couriers and racketeers bring in), more while the Cartel boss sits in his hideout. */
-export function gain(b, p, v) { if (b.cxp && v > 0) b.cxp[p] += v * XP.gain * (bossIn(b, p) ? 1 + BOSS.xp : 1); }
+export function gain(b, p, v) { if (b.cxp && v > 0) b.cxp[p] += v * XP.gain * (bossIn(b, p) ? 1 + BOSS.xp : 1) * (1 + (b.boon?.[p & 1]?.xp ?? 0)); }
 /** Taking a house or the big square is worth a little, too. `ev`: only the events of this tick. */
 export function takeGain(b, ev) { if (b.cxp) for (const e of ev) if (e.k === "take") gain(b, e.team, XP.house); else if (e.k === "plaza") gain(b, e.team, XP.plaza); }
 /** Sets a unit on the level of its type. fresh: it just appears, with full health; else its greatest health grows and it is NOT healed (Bene). */

@@ -32,8 +32,13 @@ export const HOUSE = {
 /** Buildings of the map editor that count as industry (map-assets.js); the official maps say it by `zone`. */
 const INDUSTRY = new Set(['sawHall', 'factory', 'foundry', 'logistics']);
 /** What one building pays, a small house 1. */
-export const houseValue = (city, c) => (c.zone === 'industry' || INDUSTRY.has(city.$map?.items?.[c.item]?.a) ? HOUSE.value.industry
-  : c.zone === 'city' || c.zone === 'special' || c.fl >= HOUSE.value.bigFl ? HOUSE.value.big : 1);
+export const houseValue = (city, c) => c.pts ?? (c.zone === 'industry' || INDUSTRY.has(city.$map?.items?.[c.item]?.a) ? HOUSE.value.industry
+  : c.zone === 'city' || c.zone === 'special' || c.fl >= HOUSE.value.bigFl ? HOUSE.value.big : 1); // pts: a map says it itself (maps/vostokgorod.js: a house people lived in pays 1 whatever its height)
+/** A map can give its buildings their own time to take (`secs` of a house, seconds): h.need, which is read before HOUSE.secs. Once, when the match is made. */
+export function houseSecs(h, city) {
+  const need = h.mem.map((l) => { const s = l.map((i) => city[i].secs).filter((v) => v > 0); return s.length ? Math.max(...s) : null; });
+  if (need.some((v) => v !== null)) h.need = need;
+}
 /** The target of a match on these houses (`h`: what makeHouses returns). */
 export const houseTarget = (h) => Math.max(HOUSE.goal.step, Math.round((h.val.reduce((a, v) => a + v, 0) * HOUSE.goal.per) / HOUSE.goal.step) * HOUSE.goal.step);
 

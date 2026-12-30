@@ -1,6 +1,7 @@
 // house-win.js - the small window of a clicked house: health, who holds it, and the upgrades (house-up.js). Same look as the building windows (yard.css).
 import { esc, num, priceK } from './hotbar.js';
 import { metres } from './metres.js';
+import { boonKey, boonLine, boonPic, boonTitle } from './boons.js';
 import { icon } from './tablet-icons.js';
 import { CAMERA_ICON } from './unit-stats.js';
 import { CARD_ICON, cardName } from './rt-cards.js';
@@ -28,11 +29,8 @@ const T = {
     depotNote: (n, v) => `Every smuggler takes up to ${n} shards at your line, carries them into the warehouse, walks back and collects $${v} per shard. One warehouse only. If the enemy takes the house or it collapses, the warehouse is gone.`,
     giveUpTip: (v) => `You get $${v} back. Shards still on the way return to your store.` },
 };
-/** The two bonus houses of the new "Classic" (plaza.js): [name, bonus, picture]. */
-const BOON_HOUSE = {
-  hospital: { pic: 'hospital', de: ['Krankenhaus', 'Wer es hält: +1 HP/s für alle Einheiten'], en: ['Hospital', 'Holder: +1 HP/s for all units'] },
-  bazaar: { pic: 'market', de: ['Basarhalle', 'Wer sie hält: alle Einheiten 10 % billiger'], en: ['Bazaar', 'Holder: all units cost 10 % less'] },
-};
+/** A bonus house of the new "Classic" (boons.js): { pic, de: [name, bonus], en }, or null. */
+const boonHouse = (b, c) => { const key = b.boon && boonKey(c); return key ? { pic: boonPic(key, c.boon), de: [boonTitle(key, 'de'), boonLine(key, 'de')], en: [boonTitle(key, 'en'), boonLine(key, 'en')] } : null; };
 const ORDER = ['mor', 'mg', 'pak', 'bunker', 'pool', 'depot', 'undepot', 'wrb'];
 const OWN_ICON = ['bunker', 'pool', 'depot', 'wrb']; // no unit card behind them: an icon of their own
 const ROOF = ['mor', 'mg', 'pak'];
@@ -43,9 +41,9 @@ export function houseWindow(ctx) {
   if (!c || c.stall) return '';
   const k = complexOf(b, ctx.i), own = k < 0 ? -1 : b.hz.own[k], mine = own === ctx.team, has = upsOf(b, ctx.i);
   const pct = Math.max(0, Math.min(100, Math.round((100 * Math.max(0, c.hp)) / c.mh)));
-  const q = b.plaza ? BOON_HOUSE[c.model] : null, [name, gift] = q ? q[ctx.lang === 'de' ? 'de' : 'en'] : [];
+  const q = boonHouse(b, c), [name, gift] = q ? q[ctx.lang === 'de' ? 'de' : 'en'] : [];
   const head = `<div class="yw-head"><b>${q ? esc(name) : `${esc(t.house)} · ${esc(t.floors(c.fl))}`}</b><button type="button" data-act="close">×</button></div>` +
-    (q && !c.dead ? `<div class="hw-boon" style="background-image:url(/img/op/${q.pic}.webp)"><b>${esc(gift)}</b></div>` : '');
+    (q && !c.dead ? `<div class="hw-boon"${q.pic ? ` style="background-image:url(${q.pic})"` : ''}><b>${esc(gift)}</b></div>` : '');
   const state = c.dead ? t.wreck : own < 0 ? t.free : mine ? t.mine : t.foe;
   const hp = `<div class="hw-hp${pct < 35 ? ' low' : ''}" role="img" aria-label="${esc(t.hp)} ${pct} %"><i style="width:${pct}%"></i></div><p class="hw-line"><span>${esc(t.hp)}</span><b>${num(Math.max(0, c.hp), ctx.lang)} / ${num(c.mh, ctx.lang)}</b></p><p class="hw-line"><span>${esc(state)}</span></p>`;
   const boss = !c.dead && k >= 0 && b.hz.boss?.[ctx.team]?.k === k && mine ? `<p class="hw-boss"><b>${esc(t.boss)}</b><span>${esc(bossBonusText(ctx.lang, !!b.cxp))}</span></p>` : '';
@@ -84,7 +82,7 @@ const M = {
 export function houseMenu(ctx) {
   const l = ctx.lang === 'de' ? 'de' : 'en', t = T[l], m = M[l], b = ctx.b, c = b?.city?.[ctx.i];
   if (!c || c.stall) return null;
-  const k = complexOf(b, ctx.i), own = k < 0 ? -1 : b.hz.own[k], mine = !c.dead && own === (ctx.team & 1), has = upsOf(b, ctx.i), q = b.plaza ? BOON_HOUSE[c.model] : null, inside = mine && b.hz.inside?.[ctx.team]?.k === k;
+  const k = complexOf(b, ctx.i), own = k < 0 ? -1 : b.hz.own[k], mine = !c.dead && own === (ctx.team & 1), has = upsOf(b, ctx.i), q = boonHouse(b, c), inside = mine && b.hz.inside?.[ctx.team]?.k === k;
   const pct = Math.max(0, Math.min(100, Math.round((100 * Math.max(0, c.hp)) / c.mh))), state = c.dead ? t.wreck : own < 0 ? t.free : mine ? t.mine : t.foe;
   let html = `<div class="im-top"><b class="${mine ? 'im-me' : own >= 0 && !c.dead ? 'im-foe' : ''}">${esc(state)}</b><b>${num(Math.max(0, c.hp), l)} / ${num(c.mh, l)} HP</b></div><div class="im-hp${pct < 35 ? ' low' : ''}"><i style="width:${pct}%"></i></div>`;
   if (q && !c.dead) html += `<p class="im-gift">${esc(q[l][1])}</p>`;

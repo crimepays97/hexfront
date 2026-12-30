@@ -5,8 +5,8 @@ import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP,
 import { facMods } from "./factions.js";
 import { stratOk, tacAlt, tacFits, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
-import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, houseTarget, makeHouses, houseKnow } from "./houses.js";
-import { bonusHouses, makePlaza, plazaStep } from "./plaza.js";
+import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, houseTarget, makeHouses, houseKnow, houseSecs } from "./houses.js";
+import { bonusHouses, boonCash, boonOil, makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
 import { CLASSIC_V3 } from "./maps/classic-v3.js";
 import { ASSETS } from "./map-assets.js";
@@ -124,8 +124,10 @@ export const WORKS_DUO = { factory: { back: 1920, side: -900 }, airfield: { back
 const WIDEST = { w: RT.wAlt, h: RT.hDuo }; // where an order may point without another map
 let siteH = null; // the width of the field as it is drawn, for sitePos and worksPos on a map of another size (field-view.js; the rules never ask for these places)
 export const setSiteHeight = (h) => { siteH = h; };
+let siteFit = null; // a map that draws its bases larger and further out (field-view.js FBASE): { s: how many times larger, out: field units beyond the end, dy: to the side }
+export const setSiteFit = (f) => { siteFit = f; };
 export const fieldH = (duo, alt) => (duo ? RT.hDuo : alt ? RT.hAlt : RT.h);
-const behind = (player, at, duo, w) => ({ x: sideOf(player) === 0 ? -at.back : w + at.back, y: (siteH ?? fieldH(duo, w === RT.wAlt)) / 2 + (sideOf(player) === 0 ? 1 : -1) * laneSide(player, at.side, duo) });
+const behind = (player, at, duo, w) => { const s = siteFit?.s ?? 1, back = (siteFit?.out ?? 0) + s * at.back; return { x: sideOf(player) === 0 ? -back : w + back, y: (siteH ?? fieldH(duo, w === RT.wAlt)) / 2 + (siteFit?.dy ?? 0) + (sideOf(player) === 0 ? 1 : -1) * s * laneSide(player, at.side, duo) }; };
 /** Field position of a building site of a player (`duo`: the base is shared by two partners, each has his half). */
 export const sitePos = (player, key, duo, w = RT.w) => key === "fact" || key === "air" ? worksPos(player, key === "fact" ? "factory" : "airfield", duo, w) : behind(player, YARD[key], duo, w);
 /** Field position of one of the two works at the back. */
@@ -151,7 +153,7 @@ export const oilMul = (b, team) => {
 export const oilRatesOf = (faction, alt) => (alt ? RT.altOilRate[faction] : undefined) ?? RT.oilRate;
 export const oilCostOf = (faction, alt) => (alt ? RT.altOilCost[faction] ?? RT.altOilCost.all : RT.oilCost);
 export const oilSellOf = (faction, alt) => (alt ? RT.altOilSell[faction] : undefined) ?? facMods(faction).oilSell;
-export const oilRate = (b, team) => sitOil(b, team, (p) => oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]] * oilMul(b, p) + postOil(b, p & 1)); // sitOil: the situation card "Pipeline-Klau"
+export const oilRate = (b, team) => sitOil(b, team, (p) => oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]] * oilMul(b, p) + postOil(b, p & 1) + boonOil(b, p & 1)); // sitOil: the situation card "Pipeline-Klau"
 /** Money for one oil sold by this team (Krasny Vektor: 20 times, in the new "Classic" 10 times). */
 export const oilPriceOf = (b, team) => RT.oilPrice * ((b.alt ? RT.altOilSell[b.factions?.[team]] : undefined) ?? b.fac?.[team]?.oilSell ?? 1);
 export const workerPay = (b, team) => (b.alt ? RT.altWorkerPay[b.factions?.[team]] : undefined) ?? RT.workerPay;
@@ -264,14 +266,14 @@ function classicTown() {
 /** Another map than the Classic's, as a match uses it: an official one (it may bring its own town, `town()`) or one of the map editor (MAP_V 1, map-data.js; also an export from a stranger). The map itself is left alone. */
 function otherMap(m) {
   const size = (v, d, max) => Math.max(1000, Math.min(max, Math.round(+v / 100) * 100 || d));
-  const w = size(m.w, RT.wAlt, 32000), h = size(m.h, RT.hAlt, 16000), layers = { water: {}, bridge: {}, road: {}, plaza: {}, ...m.layers };
+  const w = size(m.w, RT.wAlt, 64000), h = size(m.h, RT.hAlt, 24000), layers = { water: {}, bridge: {}, road: {}, plaza: {}, ...m.layers };
   const items = (Array.isArray(m.items) ? m.items : []).filter((i) => ASSETS[i?.a] && Number.isFinite(i.x) && Number.isFinite(i.y)).map((i) => ({ r: 0, s: 0, ...i }));
   const town = () => {
     const city = m.town ? m.town() : mapCity({ ...m, town: undefined, w, h, layers, items });
     if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
     return city;
   };
-  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, town };
+  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, spawnY: m.spawnY, goal: m.goal > 0 ? Math.round(m.goal) : undefined, town }; // goal: a map may set the points that win (maps/vostokgorod.js)
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
@@ -303,8 +305,10 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
-  if (b.hz.ids.length) b.goal = houseTarget(b.hz); // the values of all houses times 40 (houses.js)
-  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; if (!map) b.posts = makePosts(b.w, b.clear); bonusHouses(b); } // the posts stand on the ground of the Classic only (maps/classic-front.js)
+  houseSecs(b.hz, b.city); // a map may give its buildings their own time to take
+  if (b.hz.ids.length) b.goal = map?.goal ?? houseTarget(b.hz); // the values of all houses times 40 (houses.js)
+  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; if (!map) b.posts = makePosts(b.w, b.clear); }
+  if (b.alt && (b.plaza || b.city.some((c) => c.boon))) bonusHouses(b); // the posts stand on the ground of the Classic only (maps/classic-front.js)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
@@ -343,7 +347,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.free = b.factions.map((f) => facMods(f).startWorkers); // workers a faction owns from the start: they count to the 50, but the price steps count only the bought ones
   b.workers = [...b.free];
   b.dry = per(false);
-  b.spawnY = pl.map((p) => { const [lo, hi] = spawnRange(p, duo, b.ch, b.pad); return (lo + hi) / 2; });
+  b.spawnY = pl.map((p) => { const [lo, hi] = spawnRange(p, duo, b.ch, b.pad); return map?.spawnY > lo && map.spawnY < hi ? map.spawnY : (lo + hi) / 2; }); // (a map may say where its road comes in)
   b.exitSel = per(null); // id of the large tunnel exit each side chose as its spawn point (null: the first finished one, -1: the base)
   b.winner = null;
   b.raze = []; // ids of own emplacements ordered to be torn down (done at the start of the next step)
@@ -1189,7 +1193,7 @@ export function researchIncome(b, team) {
 export const extortPer = (b, team) => { const r = b.research?.[team]; return Math.round((r?.erpresserring ? 350 : EXT.rate) * (r?.spot ? EXT.alt : 1)); };
 export const baseIncome = (b, team) => (b.alt ? RT.altIncome[b.factions?.[team]] : undefined) ?? RT.income + (b.fac?.[team]?.income ?? 0);
 export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + sitSquare(b, RT.bonus) : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team)); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + sitSquare(b, RT.bonus) : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team) + boonCash(b, sideOf(team))); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {

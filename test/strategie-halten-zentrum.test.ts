@@ -77,6 +77,17 @@ describe("conquer (Bene 28.12.2026)", () => {
     for (let i = 0; i < 60 * 260 && !taken; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); if (targetOf(b, id).own === 0) taken = true; else for (const u of us) expect(u.tac).toBe(5); }
     expect(taken).toBe(true); for (const u of us) { expect(u.tac).toBe(0); expect(u.to).toBe(undefined); }
   });
+  it("an ordinary house is a goal too (Bene 30.12.2026): named, found under a point, taken, and no arrow for it", () => {
+    const b = world(), far = b.hz.mem.map((_, k) => targetOf(b, "h" + k)).filter((g) => g.kind === "house" && g.x > b.w * 0.55), g = far[0], id = g.id;
+    expect(far.length).toBeGreaterThan(5); expect(goalsOf(b, 0).some((q) => q.kind === "house")).toBe(false); // (a hundred arrows would hide the field)
+    const at = goalAt(b, 0, g.x0 - 40, (g.y0 + g.y1) / 2); expect(at?.kind).toBe("house"); expect(atGoal(b, at, g.x0 - 40, (g.y0 + g.y1) / 2)).toBe(true);
+    b.hz.own[g.k] = 0; expect(goalAt(b, 0, g.x, g.y)?.id).not.toBe(id); expect(send(b, [mk(b, { t: "sol", w: "ak", team: 0, x: 400, y: 2000 })], id)).toBe("goalno"); b.hz.own[g.k] = -1; // its own house is no goal
+    const us = [["sol", "ak"], ["sol", "ak"], ["hmr"]].map(([t, w], i) => mk(b, { t, w, team: 0, x: 1500, y: 1800 + i * 400, hp: 1e6 }));
+    expect(send(b, us, id)).toBeFalsy(); let taken = false;
+    for (let i = 0; i < 60 * 260 && !taken; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); if (b.hz.own[g.k] === 0) taken = true; else for (const u of us) expect(u.tac).toBe(5); }
+    expect(taken).toBe(true); rtStep(b, []); for (const u of us) { expect(u.tac).toBe(0); expect(u.to).toBe(undefined); }
+    expect(sitInfo(b, 0, { key: "house", owner: 1, goal: targetOf(b, "h" + far[1].k) }, "de").sheet).toContain("Punkte");
+  });
   it("every kind of ground unit reaches every goal, each has a place of its own", () => {
     for (const kind of ["square", "hospital", "bazaar", "fuel", "mast"]) for (const team of [["bab", "btr", "nar", "bik"], ["zar", "lob", "tec"], ["vol", "mini", "dar"]]) { // a few at a time: a crowd of ten heavy vehicles does not fit round one house
       const b = world(), g = targetOf(b, idOf(b, kind)), us = team.map((t, i) => mk(b, { t, team: 0, x: g.x < 6400 ? 400 : 6000, y: 500 + i * 900, hp: 1e6 })); // before the town
@@ -120,7 +131,7 @@ describe("conquer (Bene 28.12.2026)", () => {
     for (const to of ["sq", "p3", "h258", "d14400"]) { expect(rtValid({ type: "tacnext", mode: 5, to })).toBe(true); expect(rtEntry(5, 0, { type: "tac", ids: [3], mode: 5, to }).a.to).toBe(to); }
     for (const to of [undefined, "x", "p", "h1e9", 4, "sq "]) expect(rtValid({ type: "tacnext", mode: 5, to })).toBe(false);
     expect(rtValid({ type: "tac", ids: [1], mode: 2, to: "sq" })).toBe(false); expect(rtValid({ type: "tacnext", mode: 4 })).toBe(true); expect(rtValid({ type: "tacnext", mode: 8 })).toBe(false);
-    const b = world(), u = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: 2500 }); for (const to of ["p9", "h0", "d5"]) expect(send(b, [u], to), to).toBe("goalno"); b.plaza.own = 0; expect(send(b, [u], "sq")).toBe("goalno");
+    const b = world(), u = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: 2500 }); for (const to of ["p9", "h9999", "d5"]) expect(send(b, [u], to), to).toBe("goalno"); b.hz.own[0] = 0; expect(send(b, [u], "h0")).toBe("goalno"); b.hz.own[0] = -1; expect(send(b, [u], "h0")).toBeFalsy(); // (an ordinary house is a goal since 30.12.2026, a house that is not there or its own is none) b.plaza.own = 0; expect(send(b, [u], "sq")).toBe("goalno");
     const o = createRt(5), w = mk(o, { t: "sol", w: "ak", team: 0, x: 1500, y: 2500 }); expect(rtApply(o, 0, { type: "tac", ids: [w.id], mode: 4 })).toBe("bad"); expect(send(o, [w], "sq")).toBe("bad");
   });
 });
