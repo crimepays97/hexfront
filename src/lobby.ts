@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { touch } from "./presence";
 import type { Mode } from "./modes";
+import { MAPS_MAX, type MapInfo } from "./maps";
 // @ts-ignore plain JS module, shared with the browser and the tests
 import { RANK, windowFor } from "../public/rank.js";
 
@@ -36,9 +37,9 @@ export class Lobby extends DurableObject<Env> {
    * Returns the match to join: the one of a waiting player, or else the caller's
    * own (`own`, or a new one), which then waits for the next caller.
    */
-  async match(own: string | null, mode: Mode = "classic"): Promise<string> {
+  async match(own: string | null, mode: Mode = "classic", map = ""): Promise<string> {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const key = mode === "classic" ? "waiting" : `waiting:${mode}`; // the old key stays: nobody waiting is lost at a deploy
+      const key = (mode === "classic" ? "waiting" : `waiting:${mode}`) + (map ? `:map:${map}` : ""); // the old keys stay: nobody waiting is lost at a deploy; each map has its own queue
       const waiting = await this.ctx.storage.get<Waiting>(key);
       if (waiting && waiting.id !== own && (await this.isOpen(waiting))) {
         await this.ctx.storage.delete(key);
@@ -83,6 +84,28 @@ export class Lobby extends DurableObject<Env> {
       await this.ctx.storage.put(queue, [...kept, mine ?? { id, at: now, uid, rating }]);
       return id;
     });
+  }
+
+  /** Publishes a community map (checked by the caller, src/maps.ts) and returns its id; only the newest MAPS_MAX are kept. */
+  async publishMap(name: string, by: string, map: Record<string, {}>): Promise<string> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const id = newGameId(), info: MapInfo = { id, name, by, w: map.w as number, h: map.h as number, at: Date.now() };
+      const list = [info, ...(await this.listMaps())];
+      await this.ctx.storage.put({ [`map:${id}`]: map, maps: list.slice(0, MAPS_MAX) });
+      for (const old of list.slice(MAPS_MAX)) await this.ctx.storage.delete(`map:${old.id}`);
+      return id;
+    });
+  }
+
+  /** Newest first, without the maps themselves. */
+  async listMaps(): Promise<MapInfo[]> {
+    return (await this.ctx.storage.get<MapInfo[]>("maps")) ?? [];
+  }
+
+  async getMap(id: string): Promise<(MapInfo & { map: Record<string, {}> }) | null> {
+    const info = (await this.listMaps()).find((m) => m.id === id);
+    const map = info && (await this.ctx.storage.get<Record<string, {}>>(`map:${id}`));
+    return info && map ? { ...info, map } : null;
   }
 
   /** Whether this match came from the unranked search. */

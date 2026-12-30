@@ -9,6 +9,7 @@ import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, 
 import { bonusHouses, makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
 import { CLASSIC_V3 } from "./maps/classic-v3.js";
+import { ASSETS } from "./map-assets.js";
 import { makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { conquerStep, goalId, targetOf } from "./conquer.js";
@@ -120,16 +121,19 @@ export const WORKS = { factory: { back: 1920, side: -1500 }, airfield: { back: 1
 /** In a shared base (two against two) the works stand closer to the middle of their half and are drawn smaller. */
 export const WORKS_DUO = { factory: { back: 1920, side: -900 }, airfield: { back: 1930, side: 760 } };
 /** Width of the field: two against two plays on a wider one. */
+const WIDEST = { w: RT.wAlt, h: RT.hDuo }; // where an order may point without another map
+let siteH = null; // the width of the field as it is drawn, for sitePos and worksPos on a map of another size (field-view.js; the rules never ask for these places)
+export const setSiteHeight = (h) => { siteH = h; };
 export const fieldH = (duo, alt) => (duo ? RT.hDuo : alt ? RT.hAlt : RT.h);
-const behind = (player, at, duo, w) => ({ x: sideOf(player) === 0 ? -at.back : w + at.back, y: fieldH(duo, w === RT.wAlt) / 2 + (sideOf(player) === 0 ? 1 : -1) * laneSide(player, at.side, duo) });
+const behind = (player, at, duo, w) => ({ x: sideOf(player) === 0 ? -at.back : w + at.back, y: (siteH ?? fieldH(duo, w === RT.wAlt)) / 2 + (sideOf(player) === 0 ? 1 : -1) * laneSide(player, at.side, duo) });
 /** Field position of a building site of a player (`duo`: the base is shared by two partners, each has his half). */
 export const sitePos = (player, key, duo, w = RT.w) => key === "fact" || key === "air" ? worksPos(player, key === "fact" ? "factory" : "airfield", duo, w) : behind(player, YARD[key], duo, w);
 /** Field position of one of the two works at the back. */
 export const worksPos = (player, key, duo, w = RT.w) => behind(player, (duo ? WORKS_DUO : WORKS)[key] ?? HQ_AT, duo, w);
 /** Where a wave can be centred (the whole row stays on the field). */
-export const clampSpawnY = (y, player = 0, duo = false, h = RT.h) => { const [lo, hi] = spawnRange(player, duo, h); return Math.max(lo + RT.spawnHalf, Math.min(hi - RT.spawnHalf, y)); };
+export const clampSpawnY = (y, player = 0, duo = false, h = RT.h, pad = 0) => { const [lo, hi] = spawnRange(player, duo, h, pad); return Math.max(lo + RT.spawnHalf, Math.min(hi - RT.spawnHalf, y)); };
 /** The part of the width where this player's units may appear: the whole field, two against two only the player's own half, at most up to the middle (Bene 22.12.2026). */
-export const spawnRange = (player, duo, h = RT.h) => (!duo ? [0, h] : (player < 2) === (sideOf(player) === 0) ? [0, RT.hDuo / 2] : [RT.hDuo / 2, RT.hDuo]);
+export const spawnRange = (player, duo, h = RT.h, pad = 0) => (!duo ? [pad, h - pad] : (player < 2) === (sideOf(player) === 0) ? [0, RT.hDuo / 2] : [RT.hDuo / 2, RT.hDuo]);
 
 /** Price of the next worker. */
 export const workerPrice = (n, fac, alt = false) => {
@@ -249,8 +253,6 @@ function foldStat(b, u) {
   c.kills += s.kills;
 }
 
-let ground = null;
-/** The town of the new "Classic" with the ground in front of it (maps/classic-front.js). The paths are searched in the town only, as before: the posts are walked round (outpost.js postBlocks). */
 /** Only the houses round the middle make the town: those before the bases are houses to take, but the roads, the posts and the marching speed there stay as on open ground. */
 const TOWN_HALF = 4500;
 function classicTown() {
@@ -258,6 +260,18 @@ function classicTown() {
   city.$town = { x0: Math.min(...mid.map((c) => c.x - c.hw)), x1: Math.max(...mid.map((c) => c.x + c.hw)) };
   city.$nav = { ...city.$town };
   return city;
+}
+/** Another map than the Classic's, as a match uses it: an official one (it may bring its own town, `town()`) or one of the map editor (MAP_V 1, map-data.js; also an export from a stranger). The map itself is left alone. */
+function otherMap(m) {
+  const size = (v, d, max) => Math.max(1000, Math.min(max, Math.round(+v / 100) * 100 || d));
+  const w = size(m.w, RT.wAlt, 24000), h = size(m.h, RT.hAlt, 16000), layers = { water: {}, bridge: {}, road: {}, plaza: {}, ...m.layers };
+  const items = (Array.isArray(m.items) ? m.items : []).filter((i) => ASSETS[i?.a] && Number.isFinite(i.x) && Number.isFinite(i.y)).map((i) => ({ r: 0, s: 0, ...i }));
+  const town = () => {
+    const city = m.town ? m.town() : mapCity({ ...m, town: undefined, w, h, layers, items });
+    if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
+    return city;
+  };
+  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, town };
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
@@ -273,8 +287,10 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
   const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v3.js), not on a town that is generated
-  b.city = !opts.tug && (opts.city ?? RT.city) ? (drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
-  b.ch = fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
+  const map = drawn && opts.map ? otherMap(opts.map) : null; // another map than the Classic's: an official one or one of the editor (only in the mode Classic)
+  if (map) { b.mapId = map.id; b.w = map.w; if (map.pad) b.pad = map.pad; if (map.edge) b.edge = map.edge; }
+  b.city = !opts.tug && (opts.city ?? RT.city) ? (map ? map.town() : drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
+  b.ch = map?.h ?? fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
   b.nid = 1;
@@ -287,7 +303,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
-  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; b.posts = makePosts(b.w, b.clear); bonusHouses(b); }
+  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; if (!map) b.posts = makePosts(b.w, b.clear); bonusHouses(b); } // the posts stand on the ground of the Classic only (maps/classic-front.js)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
@@ -326,7 +342,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.free = b.factions.map((f) => facMods(f).startWorkers); // workers a faction owns from the start: they count to the 50, but the price steps count only the bought ones
   b.workers = [...b.free];
   b.dry = per(false);
-  b.spawnY = pl.map((p) => { const [lo, hi] = spawnRange(p, duo, b.ch); return (lo + hi) / 2; });
+  b.spawnY = pl.map((p) => { const [lo, hi] = spawnRange(p, duo, b.ch, b.pad); return (lo + hi) / 2; });
   b.exitSel = per(null); // id of the large tunnel exit each side chose as its spawn point (null: the first finished one, -1: the base)
   b.winner = null;
   b.raze = []; // ids of own emplacements ordered to be torn down (done at the start of the next step)
@@ -337,7 +353,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   // the starting MG nests: too far apart to reach each other
   // two per side, evenly spread over the width (at 1/4 and 3/4): with range 1350 their circles overlap, so together they cover the whole width in front of them
   for (const team of [0, 1]) for (const f of RT.nestRows) {
-    const nest = simUnit(b, { id: b.nid++, t: "mgx", ...mark(b, duo && f > 0.5 ? team + 2 : team) /* each partner has the nest of his half */, x: team ? b.w - nestXOf(b.w) : nestXOf(b.w), y: b.ch * (team ? 1 - f : f) }, b.rng() * 0.5);
+    const nest = simUnit(b, { id: b.nid++, t: "mgx", ...mark(b, duo && f > 0.5 ? team + 2 : team) /* each partner has the nest of his half */, x: team ? b.w - (map?.nestX ?? nestXOf(b.w)) : (map?.nestX ?? nestXOf(b.w)), y: b.ch * (team ? 1 - f : f) }, b.rng() * 0.5);
     nest.card = "mgx";
     b.units.push(nest);
   }
@@ -482,7 +498,7 @@ function deploy(b, team, a) {
   if (err) return err;
   const c = deployCost(b, team, a.units);
   b.money[team] -= c.m; b.chips[team] -= c.c; b.scrap[team] -= c.s;
-  b.calls = [...b.calls, { team, units: a.units, line: a.y1 === undefined ? null : squadLine(a.y1, a.y2, spawnRange(team, b.duo, b.ch)) }]; // a new array: rtPreview works on a shallow copy
+  b.calls = [...b.calls, { team, units: a.units, line: a.y1 === undefined ? null : squadLine(a.y1, a.y2, spawnRange(team, b.duo, b.ch, b.pad)) }]; // a new array: rtPreview works on a shallow copy
   b.st = { ...b.st, bought: Object.entries(a.units).reduce((m, [k, n]) => bumpKey(m, team, k, n), b.st.bought) };
   return null;
 }
@@ -494,7 +510,7 @@ function squadsOut(b, ev) {
       door = sitDoor(b, sideOf(team), line ? (line[0] + line[1]) / 2 : b.spawnY[team]);
       if (door) { all = { ...all }; for (const k of ORDER) while (all[k] > 0 && foot(spawnOf(k)) && b.sit.on[team].tunnel > 0) { all[k]--; down[k] = (down[k] ?? 0) + 1; b.sit.on[team].tunnel--; } }
     }
-    const side = sideOf(team), fwd = side === 0 ? 1 : -1, at0 = spawnExit(b, team), house = at0 && UNITS[at0.t].shelter ? recDoor(b, at0) : null /* the recruiting house: everything comes out at its door, not along the line */, ex = house ? null : at0, [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
+    const side = sideOf(team), fwd = side === 0 ? 1 : -1, at0 = spawnExit(b, team), house = at0 && UNITS[at0.t].shelter ? recDoor(b, at0) : null /* the recruiting house: everything comes out at its door, not along the line */, ex = house ? null : at0, [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch, b.pad)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
     const truck = gift || house ? null : truckOpen(b, team), { front, base: units, used } = house ? { front: all, base: {}, used: 0 } : truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
     const group = Object.values(asked).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0, u: {} }; // u: men per card, for the window of the wave (wave-info.js); q in the record: the cards as ordered, to order them again (waveOrder)
     for (const s of squadSpots(units, mid - half, mid + half)) {
@@ -504,13 +520,13 @@ function squadsOut(b, ev) {
     if (used || house) {
       const from = house ?? { x: truck.x - fwd * SPW.behind, y: truck.y };
       if (used) truckUse(b, truck, used);
-      const [f0, f1] = squadLine(from.y, from.y, spawnRange(team, b.duo, b.ch));
+      const [f0, f1] = squadLine(from.y, from.y, spawnRange(team, b.duo, b.ch, b.pad));
       for (const s of squadSpots(front, f0, f1)) {
         const at = cityFreeNear(b, UNITS[spawnOf(s.key).t].armor ? 1 : 0, from.x - fwd * s.row * SQUAD.row, s.y); // not inside a house
         putCard(b, team, s.key, at.x, at.y, ev, sum, wv);
       }
     }
-    if (door) { const [d0, d1] = squadLine(door.y, door.y, spawnRange(team, b.duo, b.ch)); for (const s of squadSpots(down, d0, d1)) { const at = cityFreeNear(b, 0, door.x - fwd * s.row * SQUAD.row, door.y + (s.y - door.y) / 2); putCard(b, team, s.key, at.x, at.y, ev, sum, wv); } }
+    if (door) { const [d0, d1] = squadLine(door.y, door.y, spawnRange(team, b.duo, b.ch, b.pad)); for (const s of squadSpots(down, d0, d1)) { const at = cityFreeNear(b, 0, door.x - fwd * s.row * SQUAD.row, door.y + (s.y - door.y) / 2); putCard(b, team, s.key, at.x, at.y, ev, sum, wv); } }
     if (group) {
       const live = new Set(b.units.map((u) => (own(u) === team && !u.dead && !u.home ? u.wv : undefined)));
       b.waves = b.money.map((_, i) => (i === team ? [...(b.waves?.[i] ?? []).filter((w) => live.has(w.t)), { t: wv, ...sum, q: asked }] : b.waves?.[i] ?? []));
@@ -533,7 +549,8 @@ function applyOne(b, team, a) {
   if (b.over) return "over";
   if (b.tug) return tugApply(b, team, a);
   if (a?.type === "workerup") return "bad";
-  if (a?.y > b.ch && a.type !== "fort") return "bad"; // beyond this field (rtValid only knows the widest one)
+  if (a?.y > b.ch && a.type !== 'fort') return 'bad'; // beyond this field (rtValid only knows the widest one)
+  if (b.edge && a?.x >= 0 && a.x <= b.w && Math.abs(a.y - b.ch / 2) > b.edge[Math.min(b.edge.length - 1, Math.floor(a.x / (b.w / b.edge.length)))]) return 'bad'; // outside the outline of the map
   if (a?.type === "speed") { if (!b.alt) return "bad"; b.spd = a.v; return null; } // noted by the server, so that the cards wait real seconds at any speed
   if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
   if (a?.type === "now") return nowApply(b, team, a);
@@ -882,7 +899,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "spawn") {
     if (!Number.isFinite(a.y)) return "bad";
-    b.spawnY[team] = clampSpawnY(a.y, team, b.duo, b.ch);
+    b.spawnY[team] = clampSpawnY(a.y, team, b.duo, b.ch, b.pad);
     return null;
   }
   return "bad";
@@ -1306,7 +1323,7 @@ export function rtStep(b, ev = []) {
   if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order),
     // the new "Classic": units a card brings (free, from the base), vehicles on loan, their leaving, shells
     bring: (t, all) => { let room = SQUAD.cap - fieldCount(b, t); const units = {}; for (const [k, n] of Object.entries(all)) { const each = fieldPoints(b, t, k), m = Math.min(n, Math.floor(room / each)); if (m > 0) { units[k] = m; room -= m * each; } } if (Object.keys(units).length) b.calls = [...(b.calls ?? []), { team: t, units, line: null, gift: 1 }]; },
-    loan: (t, units, until) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch)), from = b.nid; for (const s of squadSpots(units, l0, l1)) putCard(b, t, s.key, t ? b.w - RT.inset : RT.inset, s.y, ev, { n: 0, p: 0 }); for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
+    loan: (t, units, until) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch, b.pad)), from = b.nid; for (const s of squadSpots(units, l0, l1)) putCard(b, t, s.key, t ? b.w - RT.inset : RT.inset, s.y, ev, { n: 0, p: 0 }); for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
     away: (u) => { beamAway(b, ev, u); b.units = b.units.filter((q) => q !== u); },
     shells: (l) => { b.bombs = [...b.bombs.slice(b.bomb), ...l].sort((p, q) => p.tick - q.tick); b.bomb = 0; },
   }); }
@@ -1380,19 +1397,19 @@ export function clockTick(c, t) {
 
 const isUnits = (o) => { const l = o && typeof o === "object" && !Array.isArray(o) ? Object.entries(o) : []; return l.length >= 1 && l.every(([k, n]) => UNIT_CARDS.includes(k) && Number.isInteger(n) && n >= 1 && n <= SQUAD.cap); };
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
-export function rtValid(a) {
+export function rtValid(a, max = WIDEST) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
-  if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= RT.hDuo));
+  if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= max.h));
   if (a?.type === "man") return [a.id, a.w].every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "unman") return Number.isInteger(a.id) && a.id >= 0;
   if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
-  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
-  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
+  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
+  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "gunship") return true;
-  if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
-  if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
+  if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
+  if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth";
   if (a?.type === "bossmove") return Number.isInteger(a.k) && a.k >= 0 && a.k < 1000;
   if (a?.type === "worker" || a?.type === "sitnew") return true;
@@ -1402,7 +1419,7 @@ export function rtValid(a) {
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && Number.isInteger(a.to) && a.to >= 0 && a.to <= 3;
-  if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
+  if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
   if (a?.type === "truck") return Number.isInteger(a.id) && a.id >= 0 && (a.on === true || a.on === false);
@@ -1416,8 +1433,8 @@ export function rtValid(a) {
 }
 
 /** A log entry for an action, to be applied at `tick` (the server stamps it with its clock + LEAD); null if the action is malformed. */
-export function rtEntry(tick, team, a) {
-  if (!rtValid(a) || !Number.isInteger(team) || team < 0 || team > 3) return null;
+export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on another map, else the widest field of the Classic
+  if (!rtValid(a, max) || !Number.isInteger(team) || team < 0 || team > 3) return null;
   const clean = {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
@@ -1453,7 +1470,7 @@ export function rtEntry(tick, team, a) {
 /** Logs an action for tick + lead on this match (used by the browser that plays the bot and by tests). */
 export function rtSchedule(b, team, a, lead = LEAD) {
   if (b.over) return null;
-  const e = rtEntry(b.tick + lead, team, a);
+  const e = rtEntry(b.tick + lead, team, a, b.mapId ? { w: b.w, h: b.ch } : undefined);
   if (e) b.log.push(e);
   return e;
 }

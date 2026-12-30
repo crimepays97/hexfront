@@ -71,3 +71,6 @@
 body.stage:has(#mapedit) #units{visibility:hidden}
 @media (max-width:1180px){#mapedit .me-hint{display:none}#mapedit .me-top h2{display:none}#mapedit .me-name{width:130px}}
 @media (max-width:900px){#mapedit{--me-w:210px}#mapedit .me-l{grid-template-columns:repeat(2,1fr)}#mapedit .me-tabs{grid-template-columns:repeat(3,1fr)}#mapedit .me-top{overflow-x:auto}}
+/* with the publish button the top bar is full at 1280: the buttons stay on one line, the name field gives way */
+#mapedit .me-top button{white-space:nowrap;flex:none}
+#mapedit .me-top .me-name{flex:0 1 190px}

@@ -14,7 +14,7 @@ export interface RtMatch {
   queue: [Record<string, number>, Record<string, number>]; oil: [number, number]; oilLv: [number, number]; chip: [boolean, boolean]; lab: [boolean, boolean]; sat: [boolean, boolean]; workers: [number, number]; dry: [boolean, boolean]; spawnY: [number, number]; bonusOf: [boolean, boolean]; units: RtUnit[]; log: RtLogEntry[]; li: number;
   [k: string]: unknown;
 }
-export function createRt(seed: number): RtMatch;
+export function createRt(seed: number, opts?: Record<string, unknown>): RtMatch;
 export const YARD: Record<"oil" | "chip" | "lab" | "sat", { back: number; side: number }>;
 export function sitePos(team: 0 | 1, key: "oil" | "chip" | "lab" | "sat"): { x: number; y: number };
 export function clampSpawnY(y: number): number;
@@ -30,8 +30,8 @@ export function leadOf(solo: boolean, speed?: number): number;
 export const SPEEDS: number[];
 export const TACTICS: string[];
 export function clockTick(c: { startAt: number; speed?: number; speedAt?: number; speedTick?: number }, t: number): number;
-export function rtValid(a: unknown): boolean;
-export function rtEntry(tick: number, team: number, a: unknown): RtLogEntry | null;
+export function rtValid(a: unknown, max?: { w: number; h: number }): boolean;
+export function rtEntry(tick: number, team: number, a: unknown, max?: { w: number; h: number }): RtLogEntry | null;
 export function rtSchedule(b: RtMatch, team: 0 | 1, a: unknown, lead?: number): RtLogEntry | null;
 export function rtStep(b: RtMatch, ev?: unknown[]): void;
 export function rtAdvance(b: RtMatch, tick: number, ev?: unknown[]): void;

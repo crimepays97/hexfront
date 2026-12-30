@@ -32,7 +32,7 @@ import { buildModern, kiosk, TERRA } from './house-modern.js';
 import { build2050, P2050 } from './houses-2050.js'; // the scenery style 2050
 import { DRAW2050, KIND2050 } from './props-2050.js';
 import { buildOutpost, P_OUTPOST } from './houses-outpost.js'; // the scenery style Outpost
-import { DRAW_OUTPOST } from './props-outpost.js';
+import { DRAW_OUTPOST, DRAW_OUTPOST_BIG } from './props-outpost.js';
 import { townBlocks } from './far-cost.js';
 import { moved, paneMat, joinPanes } from './smooth-kit.js';
 import { drawPiece, grass as meadowGrass, flowers as meadowFlowers } from './props-modern.js';
@@ -481,6 +481,7 @@ const layouts = new Map();
 const townKey = (city) => city.length + ':' + city.reduce((s, c) => (s + Math.round(c.x * 3 + c.y * 5 + c.hw * 7 + c.hh * 11 + (c.seed || 0))) % 1000003, 0);
 /** The list of the decoration of this town: [{ kind, x, y, r, solid }], the id of a piece is its place in the list. It does not depend on ?oldworld=1 (both players count alike). */
 export function decoLayout(city) {
+  if (city.$deco) return city.$deco; // the large map brings its own trees (outpost-map.js)
   const key = townKey(city); let l = layouts.get(key);
   if (!l) {
     const was = OLDW; OLDW = false;
@@ -504,7 +505,7 @@ function terraGround(k, city, rec, extra) {
     const X = (d.x - cx) / Q, Y = (d.y - cy) / Q, r = posr(d.x, d.y), a = d.kind === 'lantern' ? toStreet(d.x, d.y) ?? r() * 6.283 : r() * 6.283, k0 = k.counts(), fine = [];
     const since = (from) => { const out = []; for (const [i, n] of k.counts()) { const was = from.get(i) || 0; if (n > was) out.push([i, was, n]); } return out; };
     mt(M.none);
-    const own = MAP.id === 'outpost' ? DRAW_OUTPOST[d.kind] : MAP.id === 'y2050' && DRAW2050[KIND2050[d.kind] ?? d.kind];
+    const own = MAP.id === 'outpost' ? (city.$zones ? DRAW_OUTPOST_BIG : DRAW_OUTPOST)[d.kind] : MAP.id === 'y2050' && DRAW2050[KIND2050[d.kind] ?? d.kind];
     if (own) own(moved(k.at(X), X, Y, a), r); else drawPiece(d.kind, k, X, Y, d.r / Q, a, r, (draw) => { const f0 = k.counts(); draw(); fine.push(...since(f0)); });
     rec.items.push({ ...d, rg: since(k0), fine });
   }
@@ -577,6 +578,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   // neighbours use least, so no two houses side by side look the same. From the place and the seed only: the same town, the same variants.
   const variant = new Map();
   for (const c of city) {
+    if (c.water) continue;
     const near = [...variant.keys()].map((o) => [Math.hypot(o.x - c.x, o.y - c.y), variant.get(o)]).sort((p, q) => p[0] - q[0]).slice(0, 4), score = [0, 0, 0, 0];
     near.forEach(([, v], i) => { score[v] += 4 - i; });
     let best = c.seed & 3; for (let j = 1; j < 4; j++) { const v = (c.seed + j) & 3; if (score[v] < score[best]) best = v; }
@@ -584,7 +586,8 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   }
   const farAt = () => (PERF.on ? 0 : y50 || out ? 6 : FAR_AT); // the houses of a built map came with the distance of the editor (34): in a match they were never drawn the simple way (V725)
   for (const c of city) {
-    if (o.made) { const hb = c.stall ? new THREE.Group() : o.made(c); setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
+    if (c.water) { const hb = new THREE.Group(); root.add(hb); items.push({ c, hb, rb: null }); continue; } // water and the ground beyond the edge of a large map: nothing stands there
+    if (o.made && (c.stall || c.item !== undefined)) { const hb = c.stall ? new THREE.Group() : o.made(c); setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
     if (out) { buildOutpost(k, c, city); if (far) buildOutpost(far, c, city, true); mt(M.none); }
@@ -827,7 +830,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       heaps.frame(); shards.frame(tick, nukes, items);
       for (let id = 0; id < items.length; id++) {
         const it = items[id], c = it.c;
-        if (o.made && c.stall) continue; // water, main buildings and low walls of a built map: there is nothing here to bend
+        if (c.water || (o.made && c.stall)) continue; // water, main buildings and low walls of a built map: there is nothing here to bend
         if (c.bk && !it.pl) { const pk = makeWorldKit(S); plates(pk, c, P, storey); it.pl = new THREE.Mesh(pk.done(), WM); it.pl.castShadow = it.pl.receiveShadow = true; it.hb.add(it.pl); }
         if (it.pl) it.pl.visible = !!c.bk;
         depotMesh(it, c, id);

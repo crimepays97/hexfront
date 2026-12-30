@@ -1,0 +1,54 @@
+// Map choice (test system only, env.STAGING): the id of a map and the community maps that the lobby keeps. The server never runs the
+// simulation, so for a match the id is all it needs; the content of a map is only checked roughly here, the browser cleans it (cleanMap).
+
+/** The limits of public/map-data.js (LIM), written out so that the worker does not bundle the rules of the game; a test keeps them equal. */
+export const MAP_LIM = { w: [1000, 24000], h: [1000, 10000], items: 4000, units: 300 };
+
+/** '' = today's map | an official map | "c:<id>" for a community map. Anything else counts as ''. */
+export const mapId = (v: unknown): string => (typeof v === "string" && /^(?:[a-z0-9-]{1,32}|c:[a-z0-9]{10})$/.test(v) ? v : "");
+
+export const MAP_BODY_MAX = 600_000;
+export const MAPS_MAX = 200;
+
+export interface MapInfo { id: string; name: string; by: string; w: number; h: number; at: number }
+
+const clean = (v: unknown, min: number, max: number): string | null => {
+  if (typeof v !== "string") return null;
+  const t = v.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim();
+  return t.length >= min && t.length <= max ? t : null;
+};
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const within = (v: unknown, [lo, hi]: number[]) => typeof v === "number" && v >= lo && v <= hi;
+
+/** The body of POST /api/maps, checked; null: bad input. */
+export function publishOf(body: unknown): { name: string; by: string; map: Record<string, {}> } | null {
+  if (!isObj(body)) return null;
+  const name = clean(body.name, 1, 40), by = clean(body.by, 0, 16), m = body.map;
+  if (name === null || by === null || !isObj(m)) return null;
+  if (typeof m.v !== "number" || typeof m.name !== "string" || !within(m.w, MAP_LIM.w) || !within(m.h, MAP_LIM.h) || !isObj(m.layers)) return null;
+  if (!Array.isArray(m.items) || m.items.length > MAP_LIM.items || !Array.isArray(m.units) || m.units.length > MAP_LIM.units || !Array.isArray(m.sides)) return null;
+  return { name, by, map: m as Record<string, {}> };
+}
+
+/** /api/maps and /api/maps/<id>. The caller has already made sure this is the test system. */
+export async function mapRoutes(request: Request, env: Env, url: URL): Promise<Response> {
+  const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
+  const head = { headers: { "Cache-Control": "no-store" } };
+  if (url.pathname === "/api/maps") {
+    if (request.method === "GET") return Response.json({ maps: await lobby.listMaps() }, head);
+    if (request.method !== "POST") return Response.json({ error: "method" }, { status: 405 });
+    if (request.headers.get("Origin") !== url.origin) return Response.json({ error: "forbidden" }, { status: 403 }); // only from our own page
+    const large = () => Response.json({ error: "large" }, { status: 413 });
+    if (Number(request.headers.get("Content-Length")) > MAP_BODY_MAX) return large();
+    const text = await request.text();
+    if (new TextEncoder().encode(text).length > MAP_BODY_MAX) return large();
+    let body: unknown = null;
+    try { body = JSON.parse(text); } catch { /* not JSON */ }
+    const p = publishOf(body);
+    if (!p) return Response.json({ error: "bad" }, { status: 400 });
+    return Response.json({ id: await lobby.publishMap(p.name, p.by, p.map) }, head);
+  }
+  const id = url.pathname.match(/^\/api\/maps\/([a-z0-9]{10})$/)?.[1];
+  const found = id && request.method === "GET" ? await lobby.getMap(id) : null;
+  return found ? Response.json(found, head) : Response.json({ error: "not-found" }, { status: 404 });
+}
