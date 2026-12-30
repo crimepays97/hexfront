@@ -208,3 +208,45 @@ export const DRAW_OUTPOST = {
     ring(-3, -2, 0); ring(-3 + r(), -2, 3); ring(-3, -2 + r(), 6); ring(5, 4, 0);
   },
 };
+
+// ---------- the large map (city.$zones): the same pieces at the places of the simulation, drawn to the size of a man of 2 m (68 field units).
+// The old map of this style keeps DRAW_OUTPOST. Radii of the rules stay; only the picture grows.
+const M1 = 34 / 1.15; // one metre in kit units (34 field units, Q = 1.15)
+const BARK = '#b9a18f', LEAF = ['#4f8a7c', '#5f9d86', '#3f7a78', '#77a58a'], BLOSSOM = ['#9a6d9c', '#b57f9e'];
+
+/** A tree of the outpost: a pale leaning trunk, a few boughs, flat pads of foliage high above the heads and the turrets. H: height, C: width of the crown (metres). */
+export function outpostTree(k, r, H, C) {
+  const h = H * M1, R = (C * M1) / 2, lean = r() * 6.283, tx = Math.cos(lean) * R * 0.12, ty = Math.sin(lean) * R * 0.12, fork = h * 0.42, t = [tx, ty, fork];
+  const leaf = pick(r, r() < 0.2 ? BLOSSOM : LEAF);
+  S(); lathe(k, 0, 0, 0, [[9.5, 0], [6.5, 7], [5.5, fork * 0.6], [4.5, fork]], BARK, 7, { dx: tx, dy: ty, cap: false });
+  const pad = (x, y, z, w, th, c) => lathe(k, x, y, z, [[w * 0.12, 0, shade(c, 0.55)], [w * 0.82, th * 0.12, shade(c, 0.72)], [w, th * 0.4, shade(c, 0.95)], [w * 0.66, th * 0.82, shade(c, 1.18)], [w * 0.08, th, shade(c, 1.3)]], c, 9, { rot: r() * 6, cap: false });
+  const n = 5, a0 = r() * 6.283;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (i / n) * 6.283 + (r() - 0.5) * 0.5, e = R * (0.5 + r() * 0.14), z = h * (0.66 + r() * 0.16), end = [tx + Math.cos(a) * e, ty + Math.sin(a) * e, z];
+    tube(k, t, end, 3.6, BARK, 5, 1.6);
+    pad(end[0], end[1], z - 4, R * (0.4 + r() * 0.1), h * (0.09 + r() * 0.03), mixc(leaf, pick(r, LEAF), r() * 0.35));
+  }
+  tube(k, t, [tx * 1.4, ty * 1.4, h * 0.86], 3.4, BARK, 5, 1.6); pad(tx * 1.4, ty * 1.4, h * 0.84, R * 0.55, h * 0.16, shade(leaf, 1.05));
+}
+/** The drawing k, stretched by sxy across and sz upwards. */
+function grown(k, sxy, sz) {
+  const p = (v) => [v[0] * sxy, v[1] * sxy, v[2] * sz, v[3] || 0], n = (v) => { const a = v[0] / sxy, b = v[1] / sxy, c = v[2] / sz, l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l]; };
+  return { S: k.S, tn: (a, b, c, na, nb, nc, ...cols) => k.tn(p(a), p(b), p(c), n(na), n(nb), n(nc), ...cols) };
+}
+/** kind: [across, up]; what is not named keeps its size (masts and pylons are tall already). */
+const GROW = {
+  bush: [2.2, 2.6], plant: [1.8, 2.2], stones: [1.3, 2.2],
+  crate: [2.2, 2.3], barrel: [2, 2.2], jar: [1.8, 2.2], sacks: [2, 2.3], baskets: [2, 2.3], sandbags: [1.3, 2.8],
+  cart: [3.4, 3.2], carWreck: [2.2, 2.6], camp: [2.4, 2.8], tarpShelter: [2.2, 3], mudWall: [1.3, 2.2], brokenWall: [1.8, 2.4], hedgehog: [1.6, 2],
+  clothesLine: [1.5, 4.6], well: [1.6, 2.6], coop: [2, 2.6], hayStack: [2, 2.6], clayOven: [1.8, 2.4], trough: [1.8, 2.2], rugStand: [2.2, 2.6], firePit: [1.6, 1.8], tyrePile: [2, 2.4],
+};
+export const DRAW_OUTPOST_BIG = Object.fromEntries(Object.entries(DRAW_OUTPOST).map(([kind, draw]) => { const g = GROW[kind]; return [kind, g ? (k, r) => draw(grown(k, g[0], g[1]), r) : draw]; }));
+Object.assign(DRAW_OUTPOST_BIG, {
+  palm(k, r) { if (r() < 0.65) outpostTree(k, r, 6 + r() * 1.8, 4 + r() * 1.2); else DRAW_OUTPOST.palm(grown(k, 1.5, 2.3), () => 0.4 + r() * 0.6); }, // trees, and between them the low masts grown to 6-8 m
+  yardPalm(k, r) { outpostTree(k, r, 6.2 + r() * 1.4, 4 + r()); },
+  tree(k, r) { outpostTree(k, r, 8 + r(), 5.2 + r() * 0.8); },
+  grove(k, r) { const t = r() * 6.283; for (let i = 0; i < 3; i++) { const a = t + i * 2.094; outpostTree(shifted(k, Math.cos(a) * 34, Math.sin(a) * 34), r, 6 + i * 1.3 + r() * 0.4, 4 + r()); } crystals(k, 0, 0, r, 22, 52, 4, VIOLET); },
+  lantern(k, r) { yardLamp(grown(k, 1.7, 2.8), r); }, // 4.5 m
+});
+/** The drawing k, set down at (x, y). */
+function shifted(k, x, y) { const p = (v) => [v[0] + x, v[1] + y, v[2], v[3] || 0]; return { S: k.S, tn: (a, b, c, ...rest) => k.tn(p(a), p(b), p(c), ...rest) }; }

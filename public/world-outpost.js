@@ -12,7 +12,7 @@ import { landHeight, reliefMesh } from './land-relief.js';
 import { makeWorldKit, rng, rgb, shade, mt } from './world-kit.js';
 import { M } from './world-mats.js';
 import { lathe, ball, tube, rbox, slab } from './smooth-kit.js';
-import { DRAW_OUTPOST, yardLamp, shard, dish, lattice, IVORY, SAND, WARM, METAL, STEEL, PANEL, ROCK, ROCK2, CYAN, AMBER, VIOLET, MINT } from './props-outpost.js';
+import { DRAW_OUTPOST, DRAW_OUTPOST_BIG, outpostTree, yardLamp, shard, dish, lattice, IVORY, SAND, WARM, METAL, STEEL, PANEL, ROCK, ROCK2, CYAN, AMBER, VIOLET, MINT } from './props-outpost.js';
 import { PERF } from './perf.js';
 import { Q } from './sim.js';
 
@@ -44,9 +44,12 @@ export function mkbgOutpost(k) {
   return { canvas: B };
 }
 
+let bigTown = false, hasRiver = false; // the large map (city.$zones): trees and gear in the size of a man of 2 m. Set when its town is painted, so the old map never changes.
+
 /** The ground of the field. Own half and enemy half keep their team colours. */
 export function paintGroundOutpost(ctx, bg, ME, k) {
   const { TS, OX, OY, W, H, RT, Q: q, HL, BACK, zoneTint, current, mkzone } = k;
+  bigTown = hasRiver = false; // paintTownOutpost follows when there is a town
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bg, 0, 0);
   ctx.scale(TS, TS); ctx.translate(-OX, -OY);
   const own = zoneTint(current.own), foe = zoneTint(current.enemy);
@@ -115,14 +118,14 @@ function paving(ctx, city, avenues, k) {
 function pads(ctx, city, k) {
   const { TS, OX, OY } = k, PAD = { palm: 40, datePalm: 40, yardPalm: 36, tree: 42, grove: 66, well: 34 };
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
-  for (const d of decoLayout(city)) { const R = PAD[d.kind]; if (!R) continue;
+  for (const d of decoLayout(city)) { const R = PAD[d.kind] * (bigTown ? 1.5 : 1); if (!R) continue;
     ctx.fillStyle = 'rgba(58,46,72,.36)'; ctx.beginPath(); hex(ctx, d.x, d.y, R); ctx.fill(); ctx.fillStyle = 'rgba(150,140,158,.7)'; ctx.beginPath(); hex(ctx, d.x, d.y, R * 0.66); ctx.fill();
     ctx.strokeStyle = `rgba(${LIT},.55)`; ctx.lineWidth = 4.5; ctx.beginPath(); hex(ctx, d.x, d.y, R * 0.8); ctx.stroke();
   }
   ctx.restore();
 }
 
-export function paintTownOutpost(ctx, city, k) { paving(ctx, city, city.avenues || [], k); pads(ctx, city, k); }
+export function paintTownOutpost(ctx, city, k) { bigTown = !!city.$zones; hasRiver = !!city.$river; paving(ctx, city, city.avenues || [], k); pads(ctx, city, k); }
 /** The town of a map of the editor (city.$map). */
 export const paintMapOutpost = paintTownOutpost;
 
@@ -273,11 +276,13 @@ export function buildOutpostLand(k) {
   deko.add(new THREE.Mesh(glow.done(), lit));
 
   // ---- the loose gear of both yards: cargo, cells, barriers, light posts. It keeps clear of the building sites, the oil rig and the workers in the middle.
-  const gear = new THREE.Group(), gk = makeWorldKit(S), HL = k.HL; mt(M.none);
+  const gear = new THREE.Group(), HL = k.HL;
+  const yardGear = (big) => { // big: the large map; the same places, each thing in its grown drawing instead of the plain 1.5
+  const gk = makeWorldKit(S), f = big ? 1 : 1.5; mt(M.none);
   for (const tm of [0, 1]) {
     const s = rng(6100 + tm * 97), T = (a, b) => a + s() * (b - a), sg = tm ? -1 : 1, X = (lx) => sg * lx - sg * (k.W / 2) / k.Q, Y = (ly) => sg * ly;
-    const put = (kind, lx, ly, a = 0) => { const x = X(lx), y = Y(ly), c = Math.cos(a + (tm ? Math.PI : 0)), si = Math.sin(a + (tm ? Math.PI : 0)), p = (w) => [x + (w[0] * c - w[1] * si) * 1.5, y + (w[0] * si + w[1] * c) * 1.5, w[2] * 1.5], n = (w) => [w[0] * c - w[1] * si, w[0] * si + w[1] * c, w[2]];
-      (kind === 'lantern' ? yardLamp : DRAW_OUTPOST[kind])({ tn: (a1, b, d, na, nb, nc, ...cols) => gk.tn(p(a1), p(b), p(d), n(na), n(nb), n(nc), ...cols) }, rng((s() * 4294967296) >>> 0)); };
+    const put = (kind, lx, ly, a = 0) => { const x = X(lx), y = Y(ly), c = Math.cos(a + (tm ? Math.PI : 0)), si = Math.sin(a + (tm ? Math.PI : 0)), p = (w) => [x + (w[0] * c - w[1] * si) * f, y + (w[0] * si + w[1] * c) * f, w[2] * f], n = (w) => [w[0] * c - w[1] * si, w[0] * si + w[1] * c, w[2]];
+      (big ? DRAW_OUTPOST_BIG[kind] : kind === 'lantern' ? yardLamp : DRAW_OUTPOST[kind])({ tn: (a1, b, d, na, nb, nc, ...cols) => gk.tn(p(a1), p(b), p(d), n(na), n(nb), n(nc), ...cols) }, rng((s() * 4294967296) >>> 0)); };
     const CL = [
       (lx, ly) => { put('barrel', lx, ly); put('barrel', lx + 26, ly + 22); put('barrel', lx + 8, ly - 30); put('sandbags', lx - 40, ly, 1.5708); },
       (lx, ly) => { for (let i = 0; i < 3; i++) put('crate', lx + (i - 1) * 38, ly + T(-8, 8), T(-0.2, 0.2)); put('baskets', lx + 8, ly + 38); },
@@ -290,7 +295,21 @@ export function buildOutpostLand(k) {
     for (let ly = -HL + 60; ly < HL - 60; ly += 62) if (!(ly > -720 && ly < -380) && s() > 0.12) put('sandbags', -748, ly, 1.5708); // the barrier along the back line, open behind the oil rig
     for (let ly = -HL + 200; ly < HL - 100; ly += 520) if (Math.abs(ly + 548) > 200) put('lantern', -722, ly + T(-30, 30));
   }
-  const gm = new THREE.Mesh(gk.done(), lam); gm.castShadow = gm.receiveShadow = true; gear.add(gm); field.add(gear);
+  const gm = new THREE.Mesh(gk.done(), lam); gm.castShadow = gm.receiveShadow = true; gear.add(gm); return gm;
+  };
+  const plainGear = yardGear(false); let grownGear = null, groves = null; field.add(gear);
+
+  // ---- the large map only: trees round the field beyond the kerb (built the first time such a town is painted)
+  const growGroves = () => {
+    const s = rng(9203), at = [];
+    for (let i = 0; i < 70; i++) { for (let n = 0; n < 40; n++) { const x = (s() * 2 - 1) * (HX + 16), z = (s() * 2 - 1) * (HZ + 16), d = gap(x, z); if (d > 1.6 && d < 14) { at.push([x, z, 0.8 + s() * 0.35, s() * 6.283]); break; } } }
+    groves = new THREE.Group(); deko.add(groves);
+    for (const [n, H, C] of [[0, 6.5, 4.2], [1, 8.4, 5.6]]) {
+      const geo = proto(S, 71 + n, (kit, r2) => outpostTree(kit, r2, H, C)), list = at.filter((_, i) => i % 2 === n), m = new THREE.InstancedMesh(geo, lam, list.length);
+      list.forEach(([x, z, sc, turn], i) => { q.setFromAxisAngle(up, turn); m4.compose(v.set(x, PY + hill(x, z) - 0.03, z), q, new THREE.Vector3(sc, sc, sc)); m.setMatrixAt(i, m4); });
+      m.castShadow = m.receiveShadow = true; groves.add(m);
+    }
+  };
 
   // ---- dust on the wind
   const NDU = 200, dpos = new Float32Array(NDU * 3), dseed = [];
@@ -306,6 +325,9 @@ export function buildOutpostLand(k) {
   let lastT = 0;
   const update = (t) => {
     deko.visible = !PERF.on; gear.visible = !PERF.on;
+    kerb.visible = dash.visible = !hasRiver; // a river leaves the field: no kerb dams it (the painted edge line stays)
+    if (bigTown && !grownGear) { grownGear = yardGear(true); growGroves(); }
+    plainGear.visible = !bigTown; if (grownGear) grownGear.visible = groves.visible = bigTown;
     if (plainFlat !== PERF.on) { plainFlat = PERF.on; plain.material.map = plainFlat ? null : plainMap; plain.material.color.set(plainFlat ? plainCol : 0xffffff); plain.material.needsUpdate = true; }
     if (PERF.on) return;
     life.update(t);
