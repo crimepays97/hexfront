@@ -18,7 +18,8 @@ import { oilInfo } from "../public/money-info.js"
 import { RT as FOGGY } from "../public/rt.js";
 FOGGY.fog = true; // these rules rest while the fog is out of the game (test/nebel-aus.test.ts)
 
-const match = () => { const b: any = createRt(3, { probe: true, alt: true, factions: ["aegis", "krasny"] }); b.units = []; b.oil = [9e5, 9e5]; return b }
+// without houses: units would go and take those before the bases instead of what is tested here
+const match = () => { const b: any = createRt(3, { probe: true, alt: true, houses: false, factions: ["aegis", "krasny"] }); b.units = []; b.oil = [9e5, 9e5]; return b }
 const man = (b: any, team: number, x: number, y: number, o: any = {}) => { const u = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team, x, y, ...o }, 0); b.units.push(u); return u }
 const heldMatch = () => { const b = match(); for (const z of b.posts) z.own = z.home; return b } // each side has taken the two in front of its base
 const run = (b: any, secs: number) => { const ev: any[] = []; for (let i = 0, n = Math.round(secs / DT); i < n; i++) { b.tick++; postStep(b, ev) } return ev }
@@ -93,7 +94,7 @@ describe("the roads between base and town", () => {
     m.items.slice(0, n).forEach((it: any, i: number) => { const o = CLASSIC_V2.items[i]; expect({ ...it, y: o.y }).toEqual(o); if (it.y !== o.y) expect(Math.min(o.x, m.w - o.x)).toBeLessThan(6001) })
     for (let i = 0; i < half; i++) { expect(ASSETS[add[i].a], add[i].a).toBeTruthy(); expect([add[i].a, add[i].x + add[i + half].x, add[i].y]).toEqual([add[i + half].a, m.w, add[i + half].y]) }
     for (const k of Object.keys(m.layers.road).map(Number)) { const c = Math.floor(k / 1000); if (c < 60) expect(m.layers.road[(m.w / 100 - 1 - c) * 1000 + (k % 1000)]).toBe("dirt") }
-    const b = heldMatch(); expect(b.city.$town).toEqual({ x0: 6396, x1: 14004 }); expect(b.city.$nav).toEqual(b.city.$town); expect(b.hz.ids.length).toBe(264); expect(RT.wAlt).toBe(m.w)
+    const b = heldMatch(); expect(b.city.$town).toEqual({ x0: 6396, x1: 14004 }); expect(b.city.$nav).toEqual(b.city.$town); expect((createRt(3, { probe: true, alt: true }) as any).hz.ids.length).toBe(270); expect(RT.wAlt).toBe(m.w)
     const solid = b.city.deco.filter((d: any) => d.solid && d.x > 200 && d.x < 5700); for (const y of FRONT.roads) for (const d of solid) expect(Math.abs(d.y - y), `${d.kind} ${d.x} ${d.y}`).toBeGreaterThan(d.r + 80)
   })
 })

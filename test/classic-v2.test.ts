@@ -5,7 +5,7 @@ import { CLASSIC_V2 } from "../public/maps/classic-v2.js";
 import { CLASSIC_V3 } from "../public/maps/classic-v3.js";
 import { withFront } from "../public/maps/classic-front.js";
 import { cleanMap, mapCity } from "../public/map-data.js";
-import { nestXOf, RT } from "../public/rt.js";
+import { createRt, nestXOf, RT } from "../public/rt.js";
 
 describe("CLASSIC V2: the long map with 1200 less at both ends (Bene 27.12.2026)", () => {
   const old = mapCity(ALT_STD), now = mapCity(CLASSIC_V2);
@@ -18,8 +18,11 @@ describe("CLASSIC V2: the long map with 1200 less at both ends (Bene 27.12.2026)
   });
   it("the nests keep their distance to the town", () => { expect(nestXOf(RT.wAlt)).toBe(5760 - 1200); expect(nestXOf(RT.w)).toBe(RT.nestX); });
   it("the editor loads it whole, by its name", () => { const m = cleanMap(structuredClone(CLASSIC_V2)); expect(m.name).toBe("CLASSIC V2"); expect(m.items.length).toBe(CLASSIC_V2.items.length); });
-  it("Classic V3 is the whole map of the match and the editor loses nothing of it", () => {
+  it("Classic V3 is the map of the match: the V2 map with its front and six houses before the bases; the editor loses nothing of it", () => {
     const m = cleanMap(structuredClone(CLASSIC_V3)); expect(m.name).toBe("Classic V3"); expect(m.items).toEqual(CLASSIC_V3.items); expect(m.layers).toEqual(CLASSIC_V3.layers);
-    expect(CLASSIC_V3.items.length).toBe(withFront(CLASSIC_V2).items.length);
+    expect(CLASSIC_V3.items.length).toBe(withFront(CLASSIC_V2).items.length + 6 - 2);
+    const b = createRt(5, { probe: true, alt: true, factions: ["krasny", "cartel"] });
+    expect(b.city.$map).toBe(CLASSIC_V3); expect(b.city.$town).toEqual(mapCity(withFront(CLASSIC_V2)).$town);
+    expect(b.city.filter((c) => !c.stall && (c.x < 6000 || c.x > 14400) && c.roof !== undefined && c.fl > 0).length).toBe(6);
   });
 });
