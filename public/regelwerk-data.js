@@ -781,11 +781,11 @@ const VIEWS = [
   ['konto', 'Hauptmenü', 'Konto-Klappfeld (Name, Anmeldung)', 'Startmenü, oben rechts', 'beide', 'start.js: data-drop="acc"', null],
   ['notiz', 'Hauptmenü', 'Notiz der Entwickler', 'Startmenü, unten rechts', 'beide', 'start.js: data-drop="note"', null],
   ['neu', 'Hauptmenü', 'Neuigkeiten', 'Startmenü, unten links', 'beide', 'changelog-menu.js: export async function openChangelog', null, 'openChangelog'],
-  ['einheiten', 'Wiki', 'Einheiten-Übersicht (Wiki)', 'Startmenü, „Einheiten“', 'beide', 'units-menu.js: export function openUnits', null, 'openUnits'],
-  ['vorfuehr', 'Wiki', 'Vorführraum (eine Einheit schießt vor)', 'In der Einheiten-Übersicht', 'beide', 'unit-stage-view.js: export function openStage', null, 'openStage'],
-  ['duell', 'Wiki', 'Duell-Simulator', 'In der Einheiten-Übersicht', 'beide', 'duel-view.js: export function openDuel', null, 'openDuel'],
+  ['einheiten', 'Kommandozentrale', 'Kommandozentrale (Einheiten-Übersicht)', 'Startmenü, „Kommandozentrale“', 'beide', 'units-menu.js: export function openUnits', null, 'openUnits'],
+  ['vorfuehr', 'Kommandozentrale', 'Vorführraum (eine Einheit schießt vor)', 'In der Einheiten-Übersicht', 'beide', 'unit-stage-view.js: export function openStage', null, 'openStage'],
+  ['duell', 'Kommandozentrale', 'Duell-Simulator', 'In der Einheiten-Übersicht', 'beide', 'duel-view.js: export function openDuel', null, 'openDuel'],
   ['mapeditor', 'Hauptmenü', 'Map-Editor', 'Startmenü, „Map-Editor“', 'beide', 'map-editor.js: export function openMapEditor', null, 'openMapEditor'],
-  ['flaggen', 'Hauptmenü', 'Flaggen-Designer', 'Startmenü, „Flaggen“', 'beide', 'flag-designer.js: export function openFlagDesigner', null, 'openFlagDesigner'],
+  ['flaggen', 'Kommandozentrale', 'Flaggen-Designer', 'In der Kommandozentrale, unten', 'beide', 'flag-designer.js: export function openFlagDesigner', null, 'openFlagDesigner'],
   ['statistik', 'Statistik', 'Eigene Statistik (Profil)', 'Konto-Klappfeld, angemeldet', 'beide', 'stats-view.js: export async function openProfile', null, 'openProfile'],
   ['rangliste', 'Statistik', 'Rangliste', 'Konto-Klappfeld, angemeldet', 'beide', 'leaderboard.js: export async function openBoard', null, 'openBoard'],
   ['grafiktest', 'Optionen', 'Grafik testen', 'Startmenü', 'beide', "benchmark.js: id = 'gfxBench'", ['gfx-menu.mjs', 'gfxBench'], 'mountBenchButton'],
@@ -847,7 +847,7 @@ const VIEWS = [
   });
 
   const findings = [];
-  const bare = rows.filter((r) => ['Hauptmenü', 'Wiki', 'Statistik'].includes(r.group) && r.c.hand === 'nein');
+  const bare = rows.filter((r) => ['Hauptmenü', 'Kommandozentrale', 'Statistik'].includes(r.group) && r.c.hand === 'nein');
   if (rows.every((r) => r.c.test === 'nein')) findings.push({ id: 'fenster-ohne-test', cls: 'Prüfen', text: `Kein automatischer Test öffnet eine der Ansichten. Geht ein Fenster kaputt, merkt es nur, wer es selbst öffnet. (Stand vom ${FIXED_DATE})`, checked: `Stand vom ${FIXED_DATE}; die Tests werden nicht mit der Seite ausgeliefert.`, code: ['test/*.test.ts'], go: { row: rows[0].id, col: 'test' } });
   if (rows.some((r) => r.id === 'gebaeude' && r.c.hand === 'ungeprüft')) findings.push({ id: 'fenster-yardwin', cls: 'Fehler', text: 'Die Bildschirmfoto-Skripte suchen das Gebäude-Fenster unter einem Namen, den es im Spiel nicht gibt („yardwin“).' + ` (Stand vom ${FIXED_DATE})`, checked: `Stand vom ${FIXED_DATE}; die Skripte werden nicht mit der Seite ausgeliefert.`, code: ['test/ui-shots.mjs: #yardwin'], go: { row: 'gebaeude', col: 'hand' } });
   if (bare.length) findings.push({ id: 'fenster-menue-ohne-skript', cls: 'Prüfen', text: `Für ${bare.length} Ansichten aus dem Hauptmenü gibt es auch kein Skript zum Durchklicken: ${bare.map((r) => r.c.name).join(', ')}. (Stand vom ${FIXED_DATE})`, checked: `Stand vom ${FIXED_DATE}.`, code: ['test/'], go: { row: bare[0].id, col: 'hand' } });

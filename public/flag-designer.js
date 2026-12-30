@@ -1,4 +1,4 @@
-// flag-designer.js - "Flaggen-Designer" in the main menu (Bene 18.12.2026): a canvas of the proportions of the flags in the game (620 x 400), geometric shapes in up to
+// flag-designer.js - "Flaggen-Designer", opened from the foot of the "Kommandozentrale" (units-menu.js; Bene 18.12.2026): a canvas of the proportions of the flags in the game (620 x 400), geometric shapes in up to
 // 20 layers (place, size, turn, slant, colour, opacity), 5 places to save, and one of them is the flag used in matches (flag-design.js, flag-skin.js).
 import { forbiddenIn } from './flag-check.js';
 import { FLAG_W, FLAG_H, MAX_LAYERS, SLOTS, SHAPES, SHAPE_IDS, newDesign, newLayer, cleanLayer, drawDesign, loadStore, saveStore } from './flag-design.js';
@@ -8,7 +8,7 @@ const T = {
   en: { title: 'Flag designer', close: 'Close', shapes: 'Shapes', layers: 'Layers', add: 'Add', bg: 'Background', slots: 'Save slots', save: 'Save', load: 'Load', del: 'Delete', use: 'Use in match', using: 'Used in matches', none: 'No custom flag in matches', empty: 'empty', slot: 'Slot', up: 'Forward', down: 'Backward', dup: 'Duplicate', rm: 'Delete layer', clear: 'New', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', reset: 'Double-click: default', full: 'At most 20 layers.', banned: 'This motif is not allowed (unconstitutional symbol: {s}). The flag is not saved and not shown in matches.', hint: 'Pick a shape, then drag on the canvas. Layer 1 is at the bottom.', x: 'Left/Right', y: 'Up/Down', w: 'Width', h: 'Height', rot: 'Rotation', k: 'Skew', o: 'Opacity', col: 'Colour', pick: 'Pick or add a shape.', saved: 'Saved in slot', preview: 'On a flagpole' },
 };
 
-export function openFlagDesigner(lang) {
+export function openFlagDesigner(lang, back) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l];
   const store = loadStore();
   let d = JSON.parse(JSON.stringify(store.sel >= 0 ? store.slots[store.sel] : newDesign())), cur = d.l.length ? d.l.length - 1 : -1, slot = store.sel >= 0 ? store.sel : 0, shape = 'star5', note = '';
@@ -64,7 +64,7 @@ export function openFlagDesigner(lang) {
     save() { if (banned()) return; store.slots[slot] = JSON.parse(JSON.stringify(d)); saveStore(store); note = `${t.saved} ${slot + 1}`; },
     use() { if (banned()) return; store.slots[slot] = JSON.parse(JSON.stringify(d)); store.sel = store.sel === slot ? -1 : slot; saveStore(store); note = ''; },
   };
-  const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
+  const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); back?.(); };
   const onKey = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
     else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) { e.preventDefault(); e.stopPropagation(); (e.key.toLowerCase() === 'y' || e.shiftKey ? redo : undo)(); }

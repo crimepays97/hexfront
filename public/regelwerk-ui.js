@@ -272,7 +272,7 @@ function grid() {
   const line = (r) => {
     const name = String(plain(r.c[t.nameKey]));
     return `<tr data-row="${esc(r.id)}" class="${n++ % 2 ? 'alt' : ''}${ui.sel === r.id ? ' sel' : ''}">
-    <th scope="row" data-col="${esc(t.nameKey)}" style="--fc:${hex6(r.color) ?? '#c6c5c1'}"><button class="rowbtn" data-act="row" title="${esc(r.group ? `${name} · ${r.group}` : name)}"><span class="nm" lang="de">${esc(name)}</span>${badRow(r) ? '<span class="tag" title="Text und Spiel stimmen nicht überein">≠</span>' : r.draft ? '<span class="tag wiki" title="nur im Wiki, nicht kaufbar">Wiki</span>' : ''}</button></th>
+    <th scope="row" data-col="${esc(t.nameKey)}" style="--fc:${hex6(r.color) ?? '#c6c5c1'}"><button class="rowbtn" data-act="row" title="${esc(r.group ? `${name} · ${r.group}` : name)}"><span class="nm" lang="de">${esc(name)}</span>${badRow(r) ? '<span class="tag" title="Text und Spiel stimmen nicht überein">≠</span>' : r.draft ? '<span class="tag wiki" title="nur in der Kommandozentrale, nicht kaufbar">Wiki</span>' : ''}</button></th>
     ${cols.map((c) => cell(c, r, max[c.k])).join('')}<td></td></tr>`;
   };
   const span = cols.length + 2;
@@ -348,7 +348,7 @@ function pane() {
   const anyAvg = fields.some((c) => average(row, c));
   p.innerHTML = `<div class="titlebar"><h2 id="pane-title">Eigenschaften</h2><button class="wb" data-act="pane-close" aria-label="Eigenschaften schließen">✕</button></div>
     <div class="props">
-      <div class="who">${sw(row.color)}<div><h3 lang="de">${esc(plain(row.c[t.nameKey]))}</h3><p class="small">${esc(row.meta ?? row.group ?? t.title)}${row.draft ? ' · nur im Wiki, nicht kaufbar' : ''}</p></div></div>
+      <div class="who">${sw(row.color)}<div><h3 lang="de">${esc(plain(row.c[t.nameKey]))}</h3><p class="small">${esc(row.meta ?? row.group ?? t.title)}${row.draft ? ' · nur in der Kommandozentrale, nicht kaufbar' : ''}</p></div></div>
       ${long.map((c) => `<div data-prop="${esc(c.k)}">${long.length > 1 ? `<h4>${esc(full(c))}</h4>` : ''}<div class="ptext">${rich(eff(cur, row, c.k))}</div></div>`).join('')}
       ${facts.length ? `<dl class="kv">${facts.map((c) => `<dt data-prop="${esc(c.k)}" title="${esc(c.help ?? '')}">${esc(full(c))}</dt><dd>${c.type === 'yn' ? `${box(ynKind(eff(cur, row, c.k)))} ${esc(plain(eff(cur, row, c.k)))}` : esc(fmt(c, eff(cur, row, c.k)))}</dd>`).join('')}</dl>` : ''}
       ${fields.length ? `<fieldset><legend>Werte ändern</legend>${fields.map((c) => field(row, c)).join('')}</fieldset>` : ''}

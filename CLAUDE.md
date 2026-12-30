@@ -379,6 +379,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Hauptmenü:** „Gegner finden“ und „Gegen Bot“ öffnen zuerst das Fenster „Spielmodus wählen“ (`MODES` in `start.js`), danach Gegner (1 gegen 1, 2 gegen 2, Einladungslink) oder Bot-Stärke; „Wiki“ oben, „Patchnotes“.
 - Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
 
+## Wiki heißt Kommandozentrale (Bene 30.12.2026, V746)
+
+- Sichtbar heißt das Wiki überall „Kommandozentrale“ (englisch „Command center“); im Code und in dieser Datei bleibt „Wiki“ (`units-menu.js`, `#units`).
+- Der Flaggen-Designer öffnet sich aus ihrer Fußleiste neben dem Duell-Simulator (`.um-flag`), nicht mehr aus dem Hauptmenü.
+
 ## Menüleiste, Wiki, Anzeigen und zwei Menübilder (Bene 23.12.2026, V625; gilt vor älteren Angaben)
 
 - **Menüleiste** flacher (etwa 56 px statt 92). **Wiki und Duell-Simulator** hängen darunter (`top:var(--mb-h)`, Ende von `menu-bar.css`), die Leiste bleibt bedienbar. Das Wiki hat die Farben der Leiste, keinen eigenen Titel, Reiter nur mit Logo (Name beim Darüberfahren), den Duell-Knopf unten (`.um-bottom`).
