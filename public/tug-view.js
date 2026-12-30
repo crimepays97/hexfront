@@ -7,6 +7,7 @@ import { newTugMatch } from './tug-match.js';
 import { createTugScene } from './tug-scene.js';
 import { chooseLoadout } from './tug-loadout.js';
 import { createHud } from './tug-hud.js';
+import { createTugTutorial, tutorialMatch } from './tug-tutorial.js';
 
 const PITCH = (35 * Math.PI) / 180, FOV = 28; // elevation of the camera, field of view of the renderer
 const HALF = 1550; // half of what the picture is wide at least: the lane, both houses and the workers behind them
@@ -14,11 +15,11 @@ const PAN = 100; // how far the camera slides to either side
 const UPRIGHT = { half: 920, pitch: (55 * Math.PI) / 180, back: -900 }; // upright: half of the width of the lane in view, a steeper look, the middle of the picture moved towards the own house (above the controls)
 const T = { de: { title: 'Tauziehen', own: 'Dein Haus', foe: 'Gegnerisches Haus' }, en: { title: 'Tug of war', own: 'Your house', foe: 'Enemy house' } };
 
-/** Opens the mode; done() after closing. */
-export function openTug(lang, done) {
+/** Opens the mode; done() after closing. `tutorial`: the guided match of tug-tutorial.js, without the choice of cards. */
+export function openTug(lang, done, { tutorial = false } = {}) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v) => Math.max(0, Math.ceil(v)).toLocaleString(l === 'de' ? 'de-DE' : 'en-US');
   const view = SHOW.view;
-  let M = null, stage = null, hud = null, paused = false, alive = true, pan = 0, drag = null, last = performance.now(), loadout = null;
+  let M = null, stage = null, hud = null, paused = false, alive = true, pan = 0, drag = null, last = performance.now(), loadout = null, lesson = null;
   const keys = new Set();
 
   const el = document.createElement('div'); el.id = 'tug'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
@@ -39,16 +40,18 @@ export function openTug(lang, done) {
   };
 
   function start() {
-    M = newTugMatch({ seed: (Math.random() * 1e9) | 0, loadouts: [loadout] });
+    M = tutorial ? tutorialMatch() : newTugMatch({ seed: (Math.random() * 1e9) | 0, loadouts: [loadout] });
     stage = createTugScene();
     SHOW.scene = stage.scene; SHOW.startDuel(M.f); SHOW.duel.aimed = true;
     paused = false; pan = 0; aim();
     document.body.classList.add('stage');
     hud = createHud(el, M, { lang: l, pause: (on) => { paused = on ?? !paused; return paused; }, again, close });
     el.focus({ preventScroll: true });
+    if (tutorial) lesson = createTugTutorial(el, M, { lang: l, again, close });
   }
   function end() {
     if (!M) return;
+    lesson?.dispose(); lesson = null;
     hud.dispose(); hud = null;
     SHOW.stop(); document.body.classList.remove('stage');
     const old = stage; M = null; stage = null; for (const b of bars) b.hidden = true;
@@ -79,10 +82,11 @@ export function openTug(lang, done) {
     const side = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     pan = Math.max(-PAN, Math.min(PAN, pan + side * 1400 * dt));
     aim();
-    SHOW.duel.running = !paused;
+    const held = lesson?.frame() || paused; // the tutorial holds the match while it explains
+    SHOW.duel.running = !held;
     for (const team of [0, 1]) stage.workers(team, M.b.workers[team]);
     const fallen = life();
-    stage.frame(now, paused ? 0 : dt, fallen);
+    stage.frame(now, held ? 0 : dt, fallen);
     if (M.f.over) for (const u of M.b.units) if (u.safe && fallen[u.team]) u.rz = Math.max(12, u.rz - dt * 45); // the match is over: they sink with their house
     hud.frame();
   }
@@ -102,7 +106,7 @@ export function openTug(lang, done) {
   const up = (e) => keys.delete(e.key.toLowerCase()); addEventListener('keyup', up);
 
   document.body.append(el); step();
-  chooseLoadout(el, l).then((list) => { if (!alive) return; if (!list) return close(); loadout = list; start(); });
+  if (tutorial) start(); else chooseLoadout(el, l).then((list) => { if (!alive) return; if (!list) return close(); loadout = list; start(); });
   if (typeof window !== 'undefined') window.__tug = { // for developers and tests
     get M() { return M; }, view, get stage() { return stage; }, close,
     /** Plays `seconds` of the match at once, without being shown. */
