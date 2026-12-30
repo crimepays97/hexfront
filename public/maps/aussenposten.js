@@ -1,16 +1,17 @@
-// aussenposten.js - the map "Außenposten" of the Classic (docs/packages/karte-aussenposten-gross.md): a winding river with an island, four bridges, curved streets, a town that grew
-// along them: dense inner town by the water, suburb towards the bases, industry out in the two bulges. Pure data and rules, no DOM, no three, the same for every match and every
-// engine (no Math.sin). The map is the same for both sides turned by 180 degrees about the middle of the field, so the two bulges are not mirror images of each other.
+// aussenposten.js - the map "Außenposten" of the Classic (docs/packages/karte-aussenposten-gross.md): a winding river with an island, four bridges, a net of curved streets
+// and a town that grew along it: loose suburb towards the bases, a dense inner town towards the middle, industry out in the two bulges, a paved square round every
+// special building. Pure data and rules, no DOM, no three, the same for every match and every engine (no Math.sin). The map is the same for both sides turned by 180
+// degrees about the middle of the field, so the two bulges are not mirror images of each other.
 // All lengths come from UPM (a figure is 2 m); buildings, streets, river and bridges are in real size.
 import { CELL, keyOf, waterRects, plazaRect } from '../map-town.js';
 
 /** Field units per metre. */
 export const UPM = 34;
 
-export const W = 32000, H = 16000; // the field with its bulges (about 941 m by 470 m); the ends are narrower
+export const W = 20000, H = 11000; // the field with its bulges (about 590 m by 320 m); the ends are narrower
 const CX = W / 2, CY = H / 2;
 /** The ends of the field are this much narrower than the middle on each side: nothing spawns there. */
-export const SPAWN_PAD = CY - 5200; // the ends are as wide as the box (BOX.half)
+export const SPAWN_PAD = CY - 3600; // the ends are as wide as the box (BOX.half)
 
 /** A smooth curve through [t, value] points (t rising); flat at its ends and at every high and low point, so that it never overshoots. */
 function curve(pts) {
@@ -30,7 +31,7 @@ function curve(pts) {
 
 // ---- the outline: a plain box as wide as the two bases, and over its middle a circle that widens it up and down (Ben 30.12.2026).
 // The corners are rounded only at the two ends of the table, behind the bases: the picture does that. ----
-export const BOX = { half: 5200, corner: 1200 }, ROUND = { r: CY }; // half height of the box, radius of the corners of the table; the circle sits in the middle of the field
+export const BOX = { half: 3600, corner: 800 }, ROUND = { r: CY }; // half height of the box, radius of the corners of the table; the circle sits in the middle of the field
 /** How far the field reaches from the middle line at x, upwards and downwards alike. */
 export const topAt = (x) => { const dx = x - CX; return Math.max(BOX.half, Math.sqrt(Math.max(0, ROUND.r * ROUND.r - dx * dx))); };
 export const botAt = topAt;
@@ -45,10 +46,10 @@ export const outline = () => {
 };
 
 // ---- the river: comes in at the top as one, two arms round the island, one again, leaves at the bottom ----
-const SPLIT = 4200;
+const SPLIT = 2900;
 export const RIVER = { stem: (20 * UPM) / 2, arm: (18 * UPM) / 2 }; // half widths
-const stemTop = curve([[-900, -100], [450, -300], [2400, -1000], [SPLIT, 200]]); // away from the middle line of the field
-const westArm = curve([[SPLIT, 200], [5100, -1500], [6200, -2600], [7800, -2000], [9200, -2900], [10700, -1800], [H - SPLIT, -200]]);
+const stemTop = curve([[-700, -80], [300, -220], [1650, -650], [SPLIT, 150]]); // away from the middle line of the field
+const westArm = curve([[SPLIT, 150], [3550, -1100], [4350, -1800], [5400, -1400], [6350, -1950], [7400, -1200], [H - SPLIT, -150]]);
 /** Middle of every arm at this height. */
 const riverAt = (y) => (y <= SPLIT ? [CX + stemTop(y)] : y >= H - SPLIT ? [CX - stemTop(H - y)] : [CX + westArm(y), CX - westArm(H - y)]);
 const halfOf = (y) => { const d = Math.min(Math.abs(y - SPLIT), Math.abs(y - (H - SPLIT))); return y > SPLIT && y < H - SPLIT && d > 900 ? RIVER.arm : RIVER.stem; };
@@ -58,31 +59,64 @@ const riverDist = (x, y) => Math.min(...riverAt(y).map((m) => Math.abs(x - m) - 
 
 /** The four bridges: middle, width along the river (d, 14 m and more), and the rows of cells they cover. `arm`: which water they cross. Where they stand the river runs straight down. */
 export const BRIDGES = [
-  { id: 'north', arm: 'stem', y0: 2150, y1: 2650 },
-  { id: 'west', arm: 'west', y0: 6000, y1: 6500 },
-  { id: 'east', arm: 'east', y0: H - 6500, y1: H - 6000 },
-  { id: 'south', arm: 'stem', y0: H - 2650, y1: H - 2150 },
+  { id: 'north', arm: 'stem', y0: 1400, y1: 1900 },
+  { id: 'west', arm: 'west', y0: 4100, y1: 4600 },
+  { id: 'east', arm: 'east', y0: H - 4600, y1: H - 4100 },
+  { id: 'south', arm: 'stem', y0: H - 1900, y1: H - 1400 },
 ].map((q) => { const y = (q.y0 + q.y1) / 2, arms = riverAt(y); return { ...q, x: Math.round(q.arm === 'east' ? arms[1] : arms[0]), y, d: q.y1 - q.y0 }; });
 
 /** The big square on the island (the middle bonus of the Classic). */
-export const SQUARE = { x0: CX - 1000, x1: CX + 1000, y0: CY - 1000, y1: CY + 1000 };
+export const SQUARE = { x0: CX - 800, x1: CX + 800, y0: CY - 800, y1: CY + 800 };
 
-// ---- the streets: curves from the bases to every bridge and two roads across; the picture paints them, the houses line up along them ----
-const along = (pts, step = 150) => { const f = curve(pts), out = [], a = pts[0][0], b = pts[pts.length - 1][0]; for (let t = a; t < b; t += step) out.push([t, Math.round(f(t))]); out.push([b, pts[pts.length - 1][1]]); return out; };
-const across = (pts) => along(pts).map(([y, x]) => [x, y]);
-/** The street points were drawn for a field of 24000: what is near a base stays there, what is near the river moves with the middle, the ground between is stretched. */
-const sx = (x) => (x <= 3000 ? x : x >= 10400 ? x + CX - 12000 : Math.round(3000 + ((x - 3000) * (CX - 4600)) / 7400));
+// ---- the streets: one net of curves. Every street begins and ends at a base, a bridge, a square or another street; the picture paints them, the houses line up along them ----
+/** A curve through the points in any direction (Catmull-Rom), sampled about every `step` units. */
+function spline(pts, step = 150) {
+  const out = [], n = pts.length;
+  for (let i = 0; i < n - 1; i++) {
+    const a = pts[i > 0 ? i - 1 : 0], b = pts[i], c = pts[i + 1], d = pts[i + 2 < n ? i + 2 : n - 1], m = Math.max(1, Math.ceil(Math.sqrt((c[0] - b[0]) ** 2 + (c[1] - b[1]) ** 2) / step));
+    for (let k = 0; k < m; k++) {
+      const u = k / m, u2 = u * u, u3 = u2 * u;
+      out.push([0, 1].map((j) => Math.round(0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u3))));
+    }
+  }
+  out.push(pts[n - 1]);
+  return out;
+}
+/** A closed road round a square: straight sides, round corners of radius R. */
+function ring({ x, y, hw, hh }, R = 320) {
+  const x0 = x - hw, x1 = x + hw, y0 = y - hh, y1 = y + hh, out = [];
+  const corner = (p, q, r) => { for (let k = 0; k <= 6; k++) { const u = k / 6, v = 1 - u; out.push([Math.round(v * v * p[0] + 2 * v * u * q[0] + u * u * r[0]), Math.round(v * v * p[1] + 2 * v * u * q[1] + u * u * r[1])]); } };
+  corner([x1 - R, y0], [x1, y0], [x1, y0 + R]); corner([x1, y1 - R], [x1, y1], [x1 - R, y1]);
+  corner([x0 + R, y1], [x0, y1], [x0, y1 - R]); corner([x0, y0 + R], [x0, y0], [x0 + R, y0]);
+  out.push(out[0]);
+  return out;
+}
+
+/** The squares round the special buildings (west half) and the one in the middle of the island. */
+const WEST_PLAZAS = [{ model: 'hospital', x: 6900, y: 2900, hw: 900, hh: 750 }, { model: 'bazaar', x: 6700, y: 8050, hw: 900, hh: 750 }];
+export const PLAZAS = [...WEST_PLAZAS, ...WEST_PLAZAS.map((q) => ({ ...q, x: W - q.x, y: H - q.y }))];
+const MIDDLE_RING = { x: CX, y: CY, hw: 900, hh: 900 };
+
 const WEST_STREETS = [
-  { half: 200, pts: along([[sx(0), 5900], [sx(3000), 5900], [sx(5600), 4350], [sx(8200), 2800], [sx(9600), 2400], [BRIDGES[0].x, 2400]]) }, // to the north bridge
-  { half: 200, pts: along([[sx(0), 11000], [sx(3000), 11000], [sx(5400), 12100], [sx(8000), 13650], [sx(10400), 13600], [BRIDGES[3].x, 13600]]) }, // to the south bridge
-  { half: 200, pts: along([[sx(0), 7900], [sx(3000), 7900], [sx(5600), 7200], [sx(7600), 6300], [BRIDGES[1].x, 6250], [sx(10600), 6350], [sx(11300), 7300], [CX, 7750]]) }, // over the west bridge to the square
-  { half: 170, pts: across([[sx(3000), 6100], [sx(5100), 5200], [sx(7800), 4800], [sx(10450), 5500], [sx(13100), 4900]]) }, // ring road of the suburb
-  { half: 170, pts: across([[sx(1700), 8900], [sx(4000), 7900], [sx(5800), 7300], [sx(8450), 7500], [sx(10450), 8300], [sx(12700), 7600], [sx(14650), 8400]]) }, // boulevard of the inner town
+  // from the three gates of a base to the bridges
+  { half: 170, pts: spline([[0, 3200], [1900, 3150], [3900, 2900], [5200, 2800], [6050, 2900]]) }, // north road to the hospital square
+  { half: 170, pts: spline([[7750, 2750], [8500, 2000], [BRIDGES[0].x, BRIDGES[0].y]]) }, // and on to the north bridge
+  { half: 170, pts: spline([[0, 5500], [1800, 5500], [3600, 5300], [5000, 5450], [6300, 4900], [7300, 4350], [BRIDGES[1].x, BRIDGES[1].y], [8800, 4400], [9300, 4600]]) }, // over the west bridge to the square
+  { half: 170, pts: spline([[0, 7800], [2000, 7850], [3900, 8150], [5100, 8250], [5850, 8100]]) }, // south road to the market square
+  { half: 170, pts: spline([[7550, 8150], [8500, 8800], [9500, 9400], [BRIDGES[3].x, BRIDGES[3].y]]) }, // and on to the south bridge
+  // the cross streets, tying the three roads together
+  { half: 125, pts: spline([[3900, 2900], [3450, 4100], [3600, 5300], [4100, 6750], [3900, 8150]]) }, // through the outer suburb
+  { half: 125, pts: spline([[5200, 2800], [5700, 3900], [6300, 4900], [5900, 6300], [6050, 6850], [6500, 7350]]) }, // through the inner suburb
+  { half: 125, pts: spline([[6900, 3600], [7300, 4350], [7500, 5500], [7300, 6500], [7100, 7350]]) }, // along the river
+  // the loops of the two industry quarters
+  { half: 125, pts: spline([[5200, 2800], [5950, 2150], [6850, 1350], [7600, 1000], [8450, 1150], [8500, 2000]]) },
+  { half: 125, pts: spline([[6500, 8750], [6950, 9800], [8000, 10200], [8900, 9950], [9500, 9400]]) },
 ];
-export const STREETS = [...WEST_STREETS, ...WEST_STREETS.map((s) => ({ half: s.half, pts: s.pts.map(([x, y]) => [W - x, H - y]) }))];
+export const STREETS = [...WEST_STREETS, ...WEST_PLAZAS.map((q) => ({ half: 130, pts: ring(q), ring: true }))]
+  .flatMap((s) => [s, { ...s, pts: s.pts.map(([x, y]) => [W - x, H - y]) }]).concat({ half: 130, pts: ring(MIDDLE_RING), ring: true });
 
 /** The start nests of a side stand this far from its own end. */
-export const NEST_X = 4000;
+export const NEST_X = 2600;
 
 /** The layers of the map in the format of the map editor (water, bridge, road, plaza). Items stay empty: the houses come from the town below. The streets are not cells: the picture paints the curves (STREETS). */
 export function outpostLayers() {
@@ -113,26 +147,28 @@ const noise = (() => {
   };
 })();
 
-/** What is built at this place (west half; the east half is the same turned round): 'industry' out in the bulges, 'suburb' towards the base, 'city' by the water. */
+/** What is built at this place (west half; the east half is the same turned round): 'industry' out in the bulges, 'city' towards the middle and by the water,
+ *  'suburb' towards the base. */
 export function zoneAt(x, y) {
   if (x > W / 2) return zoneAt(W - x, H - y);
   const n = noise(x, y) - 0.5;
-  if (riverDist(x, y) < 1900 + n * 1600) return Math.abs(y - CY) > 5900 + n * 1500 && x < CX - 2200 ? 'industry' : 'city';
-  if (Math.abs(y - CY) > 4550 + n * 1800 && x > 8200) return 'industry';
-  return x < 9300 + n * 2200 ? 'suburb' : 'city';
+  if (x > 5200 + n * 600 && Math.abs(y - CY) > 2750 + n * 500) return 'industry';
+  if (x > 5300 + n * 1100) return 'city';
+  return 'suburb';
 }
 
-/** The four special buildings: two diagonal pairs. `model` is what the bonus rules read (plaza.js). Half sizes. */
-const SPECIAL_WEST = [{ model: 'hospital', x: 12100, y: 4550 }, { model: 'bazaar', x: 11800, y: 11550 }];
-const SPECIAL_SIZE = { hospital: [450, 300], bazaar: [500, 300] };
-export const SPECIALS = [...SPECIAL_WEST, ...SPECIAL_WEST.map((q) => ({ model: q.model, x: W - q.x, y: H - q.y }))].map((q) => ({ ...q, hw: SPECIAL_SIZE[q.model][0], hh: SPECIAL_SIZE[q.model][1] }));
+/** The four special buildings, each in the middle of its own square: two diagonal pairs. `model` is what the bonus rules read (plaza.js). Half sizes. */
+const SPECIAL_SIZE = { hospital: [440, 320], bazaar: [470, 320] };
+export const SPECIALS = PLAZAS.map((q) => ({ model: q.model, x: q.x, y: q.y, hw: SPECIAL_SIZE[q.model][0], hh: SPECIAL_SIZE[q.model][1] }));
 
-// half sizes [min, max] across and along in field units (8 to 60 m a side), storeys, the free strip round a house
+// half sizes [min, max] across and along in field units (8 to 40 m a side), storeys, the free strip round a house, how many a side may have
 const KINDS = {
-  suburb: { hw: [135, 205], hh: [135, 205], fl: [1, 2], gap: 100, tries: 16000 },
-  city: { hw: [255, 390], hh: [255, 390], fl: [5, 8], gap: 120, tries: 19000 },
-  industry: { hw: [510, 1020], hh: [255, 410], fl: [2, 2], gap: 180, tries: 12000 },
+  industry: { hw: [350, 540], hh: [240, 340], fl: [2, 2], gap: 130, max: 5 },
+  city: { hw: [190, 300], hh: [190, 300], fl: [4, 6], gap: 80, max: 36 },
+  suburb: { hw: [135, 200], hh: [135, 200], fl: [1, 2], gap: 90, max: 42 },
 };
+/** The suburb thins out towards the base: more room between its houses there. */
+const gapAt = (zone, x) => KINDS[zone].gap + (zone === 'suburb' ? Math.round(Math.max(0, 5000 - x) * 0.05) : 0);
 const hpOf = (fl, hw, hh) => Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (4 * hw * hh) / 60000))); // as a large house of the map editor (map-town.js houseOf)
 const touches = (a, x0, x1, y0, y1, gap = 0) => a.x + a.hw + gap > x0 && a.x - a.hw - gap < x1 && a.y + a.hh + gap > y0 && a.y - a.hh - gap < y1;
 
@@ -150,7 +186,7 @@ function streetCells() {
 }
 
 function westHouses(layers) {
-  const r = lcg(20261230), out = [], street = streetCells();
+  const r = lcg(20261231), out = [], street = streetCells(), count = { industry: 0, city: 0, suburb: 0 };
   const span = ([lo, hi]) => Math.round(lo + r() * (hi - lo));
   const clear = (q, pad) => { // no water, square or street under the house (water with a bank of its own)
     for (let c = Math.floor((q.x - q.hw - pad) / CELL); c <= Math.floor((q.x + q.hw + pad) / CELL); c++) for (let rr = Math.floor((q.y - q.hh - pad) / CELL); rr <= Math.floor((q.y + q.hh + pad) / CELL); rr++) {
@@ -160,40 +196,48 @@ function westHouses(layers) {
     }
     return true;
   };
-  const free = (q, gap) => q.x - q.hw > 4600 && q.x + q.hw <= CX
+  const inRect = (q, p, pad) => touches(q, p.x - p.hw - pad, p.x + p.hw + pad, p.y - p.hh - pad, p.y + p.hh + pad);
+  const free = (q, gap) => q.x - q.hw > 2800 && q.x + q.hw <= CX
     && inside(q.x - q.hw, q.y - q.hh, 120) && inside(q.x + q.hw, q.y - q.hh, 120) && inside(q.x - q.hw, q.y + q.hh, 120) && inside(q.x + q.hw, q.y + q.hh, 120)
-    && clear(q, 150)
-    && !BRIDGES.some((b) => touches(q, b.x - 800, b.x + 800, b.y0 - 100, b.y1 + 100))
-    && !touches(q, SQUARE.x0, SQUARE.x1, SQUARE.y0, SQUARE.y1, 150)
-    && !SPECIALS.some((s) => touches(q, s.x - s.hw, s.x + s.hw, s.y - s.hh, s.y + s.hh, gap))
+    && clear(q, 80)
+    && !BRIDGES.some((b) => touches(q, b.x - 700, b.x + 700, b.y0 - 100, b.y1 + 100))
+    && !inRect(q, MIDDLE_RING, 200)
+    && !PLAZAS.some((p) => inRect(q, p, 180))
     && !out.some((o) => touches(q, o.x - o.hw, o.x + o.hw, o.y - o.hh, o.y + o.hh, gap));
-  const house = (x, y, zone, fixed) => {
-    const kind = KINDS[zone], hw = fixed?.hw ?? span(kind.hw), hh = fixed?.hh ?? span(kind.hh);
-    const q = { x: Math.round(x / 10) * 10, y: Math.round(y / 10) * 10, hw, hh, fl: span(kind.fl), zone };
-    if (!free(q, kind.gap)) return false;
-    out.push(q); return true;
+  const house = (x, y, zone, size) => {
+    const kind = KINDS[zone];
+    if (count[zone] >= kind.max) return false;
+    const q = { x: Math.round(x / 10) * 10, y: Math.round(y / 10) * 10, hw: size.hw, hh: size.hh, fl: span(kind.fl), zone };
+    if (zone === 'city' && (CX - q.x) * (CX - q.x) + (CY - q.y) * (CY - q.y) < 3200 * 3200) q.fl += 2; // the town grows up towards the middle
+    if (PLAZAS.some((p) => inRect(q, p, 800))) q.fl = Math.min(q.fl, zone === 'city' ? 3 : 2); // low round the squares, so that the special buildings stand out
+    if (!free(q, gapAt(zone, q.x))) return false;
+    out.push(q); count[zone]++; return true;
   };
-  // first the rows along the streets, both sides of them: that is what makes the town look grown
-  for (const s of STREETS) {
-    for (const side of [-1, 1]) {
-      let next = 0;
-      for (let i = 1; i < s.pts.length; i++) {
-        const [x0, y0] = s.pts[i - 1], [x1, y1] = s.pts[i], len = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) || 1;
-        next -= len; if (next > 0) continue;
-        const nx = (-(y1 - y0) / len) * side, ny = ((x1 - x0) / len) * side, px = x1, py = y1;
-        if (px > CX || px < 4600) continue;
-        const zone = zoneAt(px + nx * 500, py + ny * 500), kind = KINDS[zone], hw = span(kind.hw), hh = span(kind.hh);
-        const off = s.half + 90 + Math.abs(nx) * hw + Math.abs(ny) * hh + r() * 120;
-        next = house(px + nx * off, py + ny * off, zone, { hw, hh }) ? 2 * Math.max(hw, hh) + kind.gap * (0.6 + r()) : 200;
-      }
-    }
+  const sizeOf = (zone) => ({ hw: span(KINDS[zone].hw), hh: span(KINDS[zone].hh) });
+  // every place beside a street, both sides of it, in a shuffled order so that no street takes them all
+  const spots = [];
+  for (const s of STREETS) for (let i = 1; i < s.pts.length; i++) for (const side of [-1, 1]) spots.push([s, i, side]);
+  for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+  // the industry halls first: they are the largest
+  for (let n = 0; n < 6000 && count.industry < KINDS.industry.max; n++) { const x = 5600 + r() * (CX - 5600), y = r() * H; if (zoneAt(x, y) === 'industry') house(x, y, 'industry', sizeOf('industry')); }
+  for (const [s, i, side] of spots) {
+    const [x0, y0] = s.pts[i - 1], [x1, y1] = s.pts[i], len = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) || 1;
+    const nx = (-(y1 - y0) / len) * side, ny = ((x1 - x0) / len) * side;
+    if (x1 > CX || x1 < 2800) continue;
+    const zone = zoneAt(x1 + nx * 500, y1 + ny * 500);
+    if (zone === 'industry') continue;
+    const size = sizeOf(zone), off = s.half + 90 + Math.abs(nx) * size.hw + Math.abs(ny) * size.hh + r() * 100;
+    house(x1 + nx * off, y1 + ny * off, zone, size);
   }
-  // then what fills the quarters behind them, the large halls first
-  for (const zone of ['industry', 'city', 'suburb']) {
-    for (let n = 0; n < KINDS[zone].tries; n++) {
-      const x = 4700 + r() * (CX - 4700), y = r() * H;
-      if (zoneAt(x, y) === zone) house(x, y, zone);
-    }
+  // then what fills the quarters behind the rows
+  for (const zone of ['city', 'suburb']) for (let n = 0; n < 9000 && count[zone] < KINDS[zone].max; n++) {
+    const x = 2800 + r() * (CX - 2800), y = r() * H;
+    if (zoneAt(x, y) === zone) house(x, y, zone, sizeOf(zone));
+  }
+  // last the gaps: smaller houses between the larger ones, so that the quarters read as grown and dense
+  for (const zone of ['industry', 'city', 'suburb']) for (let n = 0; n < 9000 && count[zone] < KINDS[zone].max; n++) {
+    const x = 2800 + r() * (CX - 2800), y = r() * H, s = sizeOf(zone), f = zone === 'suburb' ? 0.82 : 0.72;
+    if (zoneAt(x, y) === zone) house(x, y, zone, { hw: Math.round(s.hw * f), hh: Math.round(s.hh * f) });
   }
   return out;
 }
@@ -202,7 +246,7 @@ function westHouses(layers) {
  *  A house has no `item`: the picture draws it from x, y, hw, hh, fl, seed (and `zone`, `model`). `water` entries block walking, not shots; those with `edge` are the ground outside the field. */
 export function outpostCity() {
   const layers = outpostLayers(), map = { name: 'Außenposten', w: W, h: H, layers, items: [], units: [], sides: [] };
-  const rects = waterRects(map), west = [...SPECIALS.filter((s) => s.x < CX).map((s) => ({ ...s, fl: s.model === 'hospital' ? 5 : 2, zone: 'special' })), ...westHouses(layers)];
+  const rects = waterRects(map), west = [...SPECIALS.filter((s) => s.x < CX).map((s) => ({ ...s, fl: s.model === 'hospital' ? 6 : 3, zone: 'special' })), ...westHouses(layers)];
   const r = lcg(3012), city = [], fix = { fl: 0, roof: 0, seed: 0, comp: -1, stall: 1, low: 1, water: 1, mh: Infinity, hp: Infinity, dead: false, dieTick: -1 };
   const house = (q, comp, mirror) => { const mh = hpOf(q.fl, q.hw, q.hh); return { x: mirror ? W - q.x : q.x, y: mirror ? H - q.y : q.y, hw: q.hw, hh: q.hh, fl: q.fl, roof: Math.floor(r() * 5), seed: Math.floor(r() * 1e6), comp, mirror, zone: q.zone, ...(q.model ? { model: q.model } : {}), mh, hp: mh, dead: false, dieTick: -1 }; };
   west.forEach((q, i) => city.push(house(q, i, false)));
@@ -225,7 +269,7 @@ export function outpostCity() {
   city.$map = map; city.$plaza = plazaRect(map);
   city.$town = { x0: Math.min(...built.map((c) => c.x - c.hw)), x1: Math.max(...built.map((c) => c.x + c.hw)) };
   city.$cell = 30; // coarse path cells: the field is large and the paths are searched again whenever a house falls
-  city.$nav = { x0: 4400, x1: W - 4400 }; // the paths are searched between the suburbs; in front of them the ground is open
+  city.$nav = { x0: 2800, x1: W - 2800 }; // the paths are searched between the suburbs; in front of them the ground is open
   return city;
 }
 
