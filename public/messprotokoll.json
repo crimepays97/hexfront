@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "balance-datensatz",
+      "at": "",
+      "version": "offen",
+      "title": "Balance-Datensatz je Partie",
+      "before": "Die Admin-Seite zeigte nur grobe Summen; je Partie wurde nichts zu Fraktionen, Einheiten oder Forschungen gespeichert.",
+      "now": "Je Partie ein Datensatz ohne Konto-Kennungen und Namen (Fraktion, Einheiten, Forschungen, Gebäude, Sonderschläge, Sieger, Dauer). Abrufbar unter /api/admin/balance.",
+      "note": "2 gegen 2 und Tauziehen werden getrennt gezählt. Tauziehen meldet der Browser, auch für Gäste und je Stunde begrenzt. Nicht erfasst: Tutorial, Partien mit Test-Cheat. Frühere Partien sind nicht nachzutragen."
+    },
+    {
       "id": "ranking-luecke-classic",
       "at": "",
       "version": "offen",

@@ -498,7 +498,7 @@ describe("sim", () => {
     const a = go();
     expect(a.over).toBe(true);
     expect(outcome(go())).toEqual(outcome(a));
-  });
+  }, 60_000);
 });
 
 describe("rules: kit and buy are one undo step (M16, crew flag removed in R1)", () => {

@@ -4,6 +4,8 @@ import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
 import { TAB_ID } from "./presence";
 import { modeOf } from "./modes";
+import { filtersOf } from "./balance";
+import { TUG_MAX_BYTES, tugRecord } from "./balance-tug";
 
 export { GameRoom } from "./game-room";
 export { Lobby } from "./lobby";
@@ -141,7 +143,7 @@ export default {
     }
 
     // Admin page and its data: only for the Discord accounts in ADMIN_UIDS.
-    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/rank-ban") {
+    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/rank-ban" || url.pathname === "/api/admin/balance") {
       const user = await userOf(request, env);
       const api = url.pathname.startsWith("/api/");
       if (!user) return api ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login?next=admin`, 302);
@@ -152,6 +154,10 @@ export default {
         if (!body || typeof body.uid !== "string" || body.uid.length > 80 || typeof body.on !== "boolean") return Response.json({ error: "bad" }, { status: 400 });
         await env.STATS.get(env.STATS.idFromName("main")).rankBan(body.uid, body.on);
         return Response.json({ ok: true });
+      }
+      if (url.pathname === "/api/admin/balance") { // numbers for balancing (docs/packages/auswertung-balance.md); no personal data in them
+        const data = await env.STATS.get(env.STATS.idFromName("main")).balance(filtersOf(url.searchParams), url.searchParams.get("demo") === "1");
+        return Response.json(data, { headers: { "Cache-Control": "no-store" } });
       }
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (url.pathname === "/api/admin/approvals" && request.method === "GET") {
@@ -245,6 +251,20 @@ export default {
       if (!lv || bad(lv.trim) || bad(lv.group) || (lv.master !== undefined && (typeof lv.master !== "number" || lv.master < -24 || lv.master > 12))) return Response.json({ error: "bad" }, { status: 400 });
       const n = await stats.soundApply(lv, user.name);
       return Response.json({ ok: true, stored: n });
+    }
+
+    // One finished (or left) match of "Tauziehen" for the balance numbers. Guests too; no name and no account is read or kept.
+    if (url.pathname === "/api/tug-report" && request.method === "POST") {
+      const origin = request.headers.get("Origin");
+      if (origin !== url.origin) return new Response("Forbidden", { status: 403 }); // only from our own page
+      if (Number(request.headers.get("Content-Length")) > TUG_MAX_BYTES) return new Response("Too large", { status: 413 });
+      const text = await request.text();
+      let body: unknown = null;
+      try { if (text.length <= TUG_MAX_BYTES) body = JSON.parse(text); } catch { /* not JSON */ }
+      const record = tugRecord(body);
+      if (!record) return new Response("Bad report", { status: 400 });
+      const ok = await env.STATS.get(env.STATS.idFromName("main")).tugMatch(record, request.headers.get("CF-Connecting-IP") ?? "local", (await userOf(request, env))?.uid ?? null, VERSION);
+      return new Response(null, { status: ok ? 204 : 429 });
     }
 
     // Create a new match and return its id.

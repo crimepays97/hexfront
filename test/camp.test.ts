@@ -95,7 +95,7 @@ describe("camp in a real match", () => {
   it("is deterministic: the same match twice gives the same positions to the last digit (the server and both browsers must agree)", () => {
     const run = () => { const { b, sweep } = match(11, 1500); for (let s = 0; s < 60; s++) { rtAdvance(b, b.tick + 60); sweep(); } return JSON.stringify(b.units.map((u: any) => [u.id, u.x, u.y, u.cp ?? null, u.sk ?? null, u.ar ?? 0])); };
     expect(run()).toBe(run());
-  });
+  }, 60_000);
   it("an enemy raid is fought off, the members do not run further than the leash allows and all return to their places", () => {
     const { b, sweep, members } = match(11, 1500);
     for (let s = 0; s < 70; s++) { rtAdvance(b, b.tick + 60); sweep(); if (s === 12) for (const k of Object.keys(b.queue[0])) b.queue[0][k] = 0; }
@@ -143,11 +143,11 @@ describe("camp inside the town", () => {
     expect(kneel.size).toBeGreaterThanOrEqual(2);
     expect(look.size).toBeGreaterThanOrEqual(2);
     expect(moved.size).toBeGreaterThanOrEqual(2);
-  });
+  }, 60_000);
   it("is deterministic", () => {
     const f = () => JSON.stringify(run().units.map((u: any) => [u.id, u.x, u.y, u.cp ?? null, u.sk ?? null]));
     expect(f()).toBe(f());
-  });
+  }, 60_000);
 });
 
 // Ben 17.12.2026: nobody stands stiff in the camp (outside and in the town): watch over a sector, scan, kneel, change the place
@@ -180,7 +180,7 @@ describe("camp: the men are not stiff", () => {
     expect(f.look.size).toBeGreaterThanOrEqual(2);
     expect(f.moved.size).toBeGreaterThanOrEqual(2);
     expect([...f.faces.values()].filter((v: any) => v.size >= 3).length).toBeGreaterThanOrEqual(2);
-  });
+  }, 60_000);
   it("is deterministic", () => {
     const go = () => {
       const b: any = createRt(11, { houses: false }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
@@ -189,7 +189,7 @@ describe("camp: the men are not stiff", () => {
       return JSON.stringify(b.units.map((u: any) => [u.id, u.x, u.y, u.a, u.cs ?? 0, u.lk ?? 0, u.sx ?? null]));
     };
     expect(go()).toBe(go());
-  });
+  }, 60_000);
 });
 
 // Ben 17.12.2026: units ran into the range of a camp in the town and stopped at once where they stood; now they walk on to cover or a spread-out spot

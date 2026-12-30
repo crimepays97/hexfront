@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import * as sim from "../public/sim.js";
 // @ts-ignore
-import { TUG_LOADOUT, TUG_TIER } from "../public/tug-cards.js";
+import { rtApply } from "../public/rt.js";
+// @ts-ignore
+import { TUG, TUG_LOADOUT, TUG_TIER } from "../public/tug-cards.js";
 // @ts-ignore
 import { tugCheck } from "../public/tug.js";
 // @ts-ignore
@@ -45,21 +47,34 @@ describe("Tauziehen: own numbers", () => {
 });
 
 describe("Tauziehen: the computer opponent", () => {
-  it("never asks for something the rules refuse; buys workers, tiers, emplacements", () => {
-    const { f, b, act } = newTugMatch({ seed: 3, bot: [] });
+  it("never asks for something the rules refuse; buys workers, tiers, levels", () => {
+    const { b } = newTugMatch({ seed: 3, bot: [] });
     const rnd = [mulberry32(1), mulberry32(2)];
     const refused: string[] = [];
-    while (!b.over) {
-      if (b.tick % 30 === 0) for (const team of [0, 1]) for (const a of tugBot(b, team, rnd[team])) { const err = act(team, a); if (err) refused.push(`${b.tick} ${a.type} ${err}`); }
-      f.step(f, []);
+    // the plan needs no battle: the money is handed out, nothing is stepped (a whole match of two computers takes minutes here)
+    for (let turn = 0; turn < 300; turn++) {
+      for (const team of [0, 1]) {
+        b.money[team] += 80;
+        for (const a of tugBot(b, team, rnd[team])) { const err = rtApply(b, team, a); if (err) refused.push(`${turn} ${a.type} ${err}`); }
+      }
     }
     expect(refused).toEqual([]);
     for (const team of [0, 1]) {
-      expect(b.workers[team]).toBeGreaterThan(0);
-      expect(b.tug.tier[team]).toBeGreaterThan(1);
+      expect(b.workers[team]).toBe(TUG.maxWorkers);
+      expect(b.tug.tier[team]).toBe(4);
+      expect(b.tug.wl[team]).toContain(4);
     }
-    expect(Object.keys(b.tug.forts[0]).length + Object.keys(b.tug.forts[1]).length).toBeGreaterThan(0);
-  }, 60_000);
+  });
+  it("builds emplacements and lights its trench when the enemy comes", () => {
+    const { b } = newTugMatch({ seed: 3, bot: [] });
+    b.money = [500, 500];
+    b.tick = TUG.trench.first;
+    const at = (x: number, i: number) => ({ id: 100 + i, team: 1, t: "sol", w: "ak", card: "ak", born: 0, x, y: 700, dead: false });
+    b.units.push(...Array.from({ length: 12 }, (_, i) => at(TUG.hqX + 500, i)), ...Array.from({ length: 8 }, (_, i) => at(TUG.trench.x[0], 20 + i)));
+    const types = tugBot(b, 0, mulberry32(1)).map((a: any) => a.key ?? a.type);
+    expect(types).toContain("ignite");
+    expect(types).toContain("mg");
+  });
   it("reads the field, not the enemy's money or order, and does not change the match", () => {
     const { b } = newTugMatch({ seed: 1, loadouts: [TUG_LOADOUT, TUG_LOADOUT] });
     const before = JSON.stringify([b.money, b.queue, b.workers]);

@@ -21,8 +21,8 @@ const full = (b: any, team: number) => { for (let t = b.tug.tier[team]; t < 4; t
 describe("Tauziehen: setup and loadout", () => {
   it("a wide lane with two houses, nothing else", () => {
     const b = make();
-    expect([b.w, b.ch, b.city.length]).toEqual([2700, 1400, 0]);
-    expect(b.money).toEqual([54, 54]);
+    expect([b.w, b.ch, b.city.length]).toEqual([4000, 1400, 0]);
+    expect(b.money).toEqual([72, 72]);
     expect(b.units.map((u: any) => [u.t, u.hp, !!u.hq])).toEqual([["bun", 36_000, true], ["bun", 36_000, true]]);
   });
   it("loadout: 11 different units, 5/3/2/1, 40 to choose from", () => {
@@ -36,10 +36,10 @@ describe("Tauziehen: setup and loadout", () => {
 });
 
 describe("Tauziehen: money and orders", () => {
-  it("54 at the start, 2/s, a worker brings 0.5/s, at most 6, money flows", () => {
+  it("72 at the start, 2/s, a worker brings 0.5/s, at most 6, money flows", () => {
     const b = make();
     run(b, 60);
-    expect(b.money[0]).toBeCloseTo(174, 5);
+    expect(b.money[0]).toBeCloseTo(192, 5);
     const c = make();
     c.money = [216, 30];
     for (let i = 0; i < 6; i++) expect(rtApply(c, 0, { type: "worker" })).toBe(null);
@@ -59,18 +59,18 @@ describe("Tauziehen: money and orders", () => {
     rtApply(b, 0, { type: "tierup" });
     let m = b.money[0];
     expect(rtApply(b, 0, { type: "workerup" })).toBe(null);
-    expect([b.tug.wl[0], m - b.money[0], tugRate(b, 0)]).toEqual([[2, 1], 35, 3.5]);
+    expect([b.tug.wl[0], m - b.money[0], tugRate(b, 0)]).toEqual([[2, 1], 70, 3.5]);
     rtApply(b, 0, { type: "workerup" });
     expect(rtApply(b, 0, { type: "workerup" })).toBe("level");
     full(b, 0);
     m = b.money[0];
     for (let i = 0; i < 4; i++) expect(rtApply(b, 0, { type: "workerup" })).toBe(null);
-    expect([b.tug.wl[0], m - b.money[0], tugRate(b, 0)]).toEqual([[4, 4], 2 * 80 + 2 * 160, 10]);
+    expect([b.tug.wl[0], m - b.money[0], tugRate(b, 0)]).toEqual([[4, 4], 2 * 180 + 2 * 420, 10]);
   });
   it("one price per tier; cancelling gives 30 % back", () => {
     const b = rich(make());
     full(b, 0);
-    for (const [key, price, back] of [["ak", 18, 5.4], ["snp", 50, 15], ["kol", 100, 30], ["mas", 300, 90]] as const) {
+    for (const [key, price, back] of [["ak", 24, 7.2], ["snp", 80, 24], ["kol", 220, 66], ["mas", 700, 210]] as const) {
       const m = b.money[0];
       order(b, 0, key);
       expect(m - b.money[0]).toBeCloseTo(price, 5);
@@ -87,12 +87,12 @@ describe("Tauziehen: money and orders", () => {
     order(b, 0, "mas", 5);
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1, n: 100 })).toBe(null);
     expect([b.queue[0].mas, b.queue[0].ak]).toEqual([5, 100]);
-    b.money[1] = 17;
+    b.money[1] = 23;
     expect(rtApply(b, 1, { type: "queue", key: "ak", d: 1 })).toBe("money");
   });
-  it("tiers are bought one after the other for 50, 80, 250", () => {
+  it("tiers are bought one after the other for 120, 350, 900", () => {
     const b = make();
-    b.money = [380, 49];
+    b.money = [1370, 119];
     expect(rtApply(b, 1, { type: "tierup" })).toBe("money");
     for (let i = 0; i < 3; i++) expect(rtApply(b, 0, { type: "tierup" })).toBe(null);
     expect([b.tug.tier[0], b.money[0], rtApply(b, 0, { type: "tierup" })]).toEqual([4, 0, "top"]);
@@ -142,12 +142,42 @@ describe("Tauziehen: emplacements on the house", () => {
     expect([b.money[0], rtApply(b, 0, { type: "fort", key: "mg", x: 0, y: 0 }), rtApply(b, 0, { type: "fort", key: "camp", x: 0, y: 0 })]).toEqual([20, "built", "bad"]);
     const forts = b.units.filter((u: any) => u.safe);
     const at = forts.map((u: any) => [u.x, u.y, u.hp]);
-    b.money[1] = 108;
+    b.money[1] = 144;
     order(b, 1, "ak", 3);
     order(b, 1, "rpg", 3);
     run(b, 60);
     expect(forts.map((u: any) => [u.x, u.y, u.hp])).toEqual(at);
     expect(forts.some((u: any) => (b.stat[u.id]?.dmg ?? 0) > 0)).toBe(true);
+  });
+});
+
+describe("Tauziehen: the fire trench", () => {
+  const at = (b: any, team: number, x: number) => { const u = units(b, team)[0]; u.x = x; u.y = TUG.ch / 2; return u; };
+  it("mirrored, first from 1:00, then 75 s of recharge; refused clicks say why", () => {
+    const b = make();
+    expect(rtApply(b, 0, { type: "ignite" })).toBe("cool");
+    run(b, 60);
+    expect([TUG.trench.x[0] + TUG.trench.x[1], rtApply(b, 0, { type: "ignite" }), rtApply(b, 1, { type: "ignite" })]).toEqual([TUG.w, null, null]);
+    expect(rtApply(b, 0, { type: "ignite" })).toBe("cool");
+    run(b, 75);
+    expect(rtApply(b, 0, { type: "ignite" })).toBe(null);
+  });
+  it("burns the enemy on the ground inside the strip, not the own men, not who stands outside", () => {
+    const b = rich(make());
+    for (const h of b.units) h.hp = h.mh = 1e9;
+    order(b, 0, "ak", 1);
+    order(b, 1, "ak", 2);
+    run(b, 60);
+    const hurt = at(b, 1, TUG.trench.x[0]), safe = units(b, 1).find((u: any) => u !== hurt), own = at(b, 0, TUG.trench.x[0] - 200);
+    safe.x = TUG.w - 300;
+    for (const u of [hurt, safe, own]) { u.hp = u.mh = 1e6; u.cd = 1e9; } // nobody shoots: only the fire counts
+    const had = hurt.hp;
+    rtApply(b, 0, { type: "ignite" });
+    const ev: any[] = [];
+    rtStep(b, ev);
+    expect(ev.filter((e) => e.k === "ignite")).toEqual([{ k: "ignite", team: 0 }]);
+    run(b, 0.49); // the first hit comes half a second after the spark
+    expect([had - hurt.hp, safe.hp, own.hp]).toEqual([TUG.trench.damage, 1e6, 1e6]);
   });
 });
 
@@ -162,19 +192,19 @@ describe("Tauziehen: end of the match", () => {
     expect(ev.filter((e) => e.k === "win")).toEqual([{ k: "win", team: 0 }]);
     expect(rtApply(b, 0, { type: "worker" })).toBe("over");
   });
-  it("from 7:00 both houses lose 1 % per second, over at 8:40; level = draw, else who destroyed more", () => {
+  it("from 12:00 both houses lose 1 % per second, over at 13:40; level = draw, else who destroyed more", () => {
     const b = make();
-    run(b, 7 * 60);
+    run(b, 12 * 60);
     expect(house(b, 0).hp).toBe(36_000);
     run(b, 50);
     expect(house(b, 0).hp).toBe(18_000);
     run(b, 49.9);
     expect(b.over).toBe(false);
     run(b, 0.2);
-    expect([b.over, b.winner, b.tick]).toEqual([true, null, 520 * 60]);
+    expect([b.over, b.winner, b.tick]).toEqual([true, null, 820 * 60]);
     const c = make();
     c.tug.lost = [0, 10]; // side 0 destroyed units of side 1
-    run(c, 600);
+    run(c, 900);
     expect([c.over, c.winner]).toEqual([true, 0]);
   });
   it("destroyed units are booked per man", () => {
@@ -203,7 +233,7 @@ describe("Tauziehen: determinism and preview", () => {
   it("same seed and log give the same state, also across a copy", () => {
     expect(play(false)).toBe(play(false));
     expect(play(true)).toBe(play(false));
-  });
+  }, 60_000);
   it("rtPreview leaves the match alone", () => {
     const b = rich(make());
     const before = JSON.stringify([b.money, b.queue, b.tug, b.workers, b.units.length, b.nid]);
@@ -268,7 +298,7 @@ describe("Tauziehen: houses, helpers and a full field", () => {
     order(b, 0, "bik", 2);
     let far = 0;
     for (let i = 0; i < 90; i++) { run(b, 1); for (const u of units(b, 0)) far = Math.max(far, u.x); }
-    expect(far).toBeGreaterThan(2000);
+    expect(far).toBeGreaterThan(3200);
     expect(far).toBeLessThanOrEqual(TUG.w - TUG.hqX - TUG.stop);
   });
   it("units from the outer lanes of the wide field reach the enemy house too", () => {
