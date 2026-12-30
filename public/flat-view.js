@@ -5,7 +5,7 @@
 // corner shadows of the composer work as always, and the way back to another style is just not calling wear().
 // Marks in userData: team 0 own / 1 enemy / 2 wreck (on the group of a unit, models3d.js buildUnit; on the batches of far-batch.js), flag (keeps its colour), scenic (its see-through parts are not drawn).
 import * as THREE from 'three';
-import { FH, FW } from './field-view.js';
+import { FH, FW, FEND, FSHAPE, halfAt } from './field-view.js';
 import { current } from './colors.js';
 import { FX_MONO } from './real-fx.js';
 
@@ -41,8 +41,8 @@ export function createFlatView(kit) {
   const list = [], hidden = [], glow = [], dust = [];
   function makeGrid() {
     const pts = [], seg = (x0, y0, x1, y1) => { const a = kit.f2w(x0, y0, 3), b = kit.f2w(x1, y1, 3); pts.push(a.x, a.y, a.z, b.x, b.y, b.z); };
-    for (let x = 0; x <= FW; x += FW / 24) seg(x, 0, x, FH);
-    for (let y = 0; y <= FH; y += FH / 10) seg(0, y, FW, y);
+    for (let x = 0; x <= FW; x += FW / 24) seg(x, FH / 2 - halfAt(x), x, FH / 2 + halfAt(x));
+    for (let y = 0; y <= FH; y += FH / 10) { const dy = Math.abs(y - FH / 2), dx = dy <= FEND ? FW / 2 : Math.sqrt(Math.max(0, FSHAPE.r * FSHAPE.r - dy * dy)); seg(FW / 2 - dx, y, FW / 2 + dx, y); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     const m = new THREE.LineSegments(g, line(0x7f8d9b, 0.4)); m.visible = false; m.userData.sim = true; kit.parent.add(m); return m;
   }

@@ -8,7 +8,7 @@ import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, Q, ART_EL } from './sim.js';
-import { FH as H, FW as W } from './field-view.js';
+import { FH as H, FW as W, FEND } from './field-view.js';
 import { RT, YARD, YARD_SCALE, WORKS, WORKS_DUO } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
@@ -546,7 +546,7 @@ const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil };
 const EXTRA_SITE = { sat: detailSat }; // finer detail added to a building that keeps its model
 export const BASE_DEPTH = 2350; // the yard behind the barracks
 export const MODULES = {
-  barracks: { x: 170, y: 0, w: 200, get d() { return H - 80; }, h: 105 }, // spans the whole width of the field
+  barracks: { x: 170, y: 0, w: 200, get d() { return 2 * FEND - 80; }, h: 105 }, // spans the whole width of its end of the field
 };
 /** Field position of a team's module (team 1 is rotated by 180 degrees). */
 export const moduleAt = (name, team) => {
@@ -618,7 +618,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       root.add(g);
       fn(kit(g, false), g);
     };
-    if (pl < 2) part('kerb', '', () => { for (let j = -Math.floor((H / 2 - 168) / 52); j <= Math.floor((H / 2 - 168) / 52); j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); } });
+    if (pl < 2) part('kerb', '', () => { for (let j = -Math.floor((FEND - 168) / 52); j <= Math.floor((FEND - 168) / 52); j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); } });
     // A module: a platform with a corridor to the base line; the building stands on it. Sizes in kit units.
     const dock = (name, build) => {
       const m = MODULES[name], w = m.w / Q, d = (duo ? m.d / 2 - 40 : m.d) / Q, h = m.h / Q;
@@ -879,7 +879,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     if (duo && pl > 1) for (let u = 330; u < BASE_DEPTH - 60; u += 26) add(-u / Q, 0, (k) => { k.box(0, 0, 2.4, 2.4, 0, 13, '#6f6a5c'); k.box(0, 0, 26 / Q, 0.7, 11, 0.8, '#8c8674'); k.box(0, 0, 26 / Q, 0.7, 6, 0.8, '#8c8674'); }); // the fence between the partners
     if (pl > 1) return;
     // ground fence: posts and two wires (groundBase)
-    const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;
+    const HL = FEND / Q, back = (BASE_DEPTH - 30) / Q;
     for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-back, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });
     const w = (lx, ly) => [ax + (lx * ca - ly * sa) * Q, ay + (lx * sa + ly * ca) * Q];
     const pts = [];

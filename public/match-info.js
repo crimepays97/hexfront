@@ -34,13 +34,13 @@ const row = (k, v, c = '') => `<div class="ct-row${c ? ' ' + c : ''}"><span>${k}
 const kit = (lang) => { const l = lang === 'de' ? 'de' : 'en', loc = l === 'de' ? 'de-DE' : 'en-US'; return { l, t: T[l], num: (v, d = 0) => v.toLocaleString(loc, { maximumFractionDigits: d }) }; };
 
 /** Points a side gets at the next tick of the 20 s ticker with the houses it holds now (the sum in houseStep). */
-export const payOf = (b, t) => (b.hz?.n?.[t] ?? 0) * HOUSE.pts * HOUSE.every * (b.hz?.mult?.[t] ?? 1) * pointsMult(b) * sitPay(b);
+export const payOf = (b, t) => ((b.hz?.v ?? b.hz?.n)?.[t] ?? 0) * HOUSE.pts * HOUSE.every * (b.hz?.mult?.[t] ?? 1) * pointsMult(b) * sitPay(b);
 /** Seconds until the next payout. */
 export const payIn20 = (b) => { const n = Math.round(HOUSE.every / DT); return Math.ceil((n - (b.tick % n)) * DT); };
 /** Who reaches the goal first if the houses stay as they are, and in how many seconds; null when nobody does before the time is up. */
 export function outlook(b) {
   const every = HOUSE.every, first = payIn20(b), goal = goalOf(b), left = (RT.timeLimit - b.tick) * DT;
-  const secs = [0, 1].map((t) => { const p = b.hz?.mult?.[t] === undefined ? 0 : (b.hz.n[t] * HOUSE.pts * every * b.hz.mult[t] * pointsMult(b)); return p > 0 ? first + Math.max(0, Math.ceil((goal - b.town[t]) / p) - 1) * every : Infinity; });
+  const secs = [0, 1].map((t) => { const p = b.hz?.mult?.[t] === undefined ? 0 : ((b.hz.v ?? b.hz.n)[t] * HOUSE.pts * every * b.hz.mult[t] * pointsMult(b)); return p > 0 ? first + Math.max(0, Math.ceil((goal - b.town[t]) / p) - 1) * every : Infinity; });
   const team = secs[0] === secs[1] ? -1 : secs[0] < secs[1] ? 0 : 1;
   return team < 0 || secs[team] > left ? null : { team, secs: secs[team] };
 }

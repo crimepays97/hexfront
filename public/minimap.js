@@ -1,7 +1,7 @@
 // Minimap (ui2): a small top-down 2D drawing of the field, outlines only. Own units are glowing dots in the own colour (heavier unit = bigger dot),
 // revealed enemies pop up red, the fogged half is dimmed with soft holes where the own units see. Display only: it reads the state, it changes nothing.
 import { cur } from './cursor.js';
-import { FH, FW } from './field-view.js';
+import { FH, FW, halfAt } from './field-view.js';
 import { RT } from './rt.js';
 import { sizable } from './winmgr.js';
 
@@ -72,8 +72,9 @@ export function drawMinimap(ctx) {
   const sx = (x) => (x / FW) * (W - 8) + 4, sy = (y) => (y / FH) * (H - 8) + 4;
   g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, W, H);
   // field
-  g.fillStyle = '#17120a'; g.fillRect(sx(0), sy(0), sx(FW) - sx(0), sy(FH) - sy(0));
-  g.strokeStyle = '#8a6a35'; g.lineWidth = 1; g.strokeRect(sx(0) + .5, sy(0) + .5, sx(FW) - sx(0) - 1, sy(FH) - sy(0) - 1);
+  const xs = Array.from({ length: 49 }, (_, i) => (FW * i) / 48), edge = [...xs.map((x) => [x, FH / 2 - halfAt(x)]), ...[...xs].reverse().map((x) => [x, FH / 2 + halfAt(x)])];
+  g.beginPath(); edge.forEach(([x, y], i) => (i ? g.lineTo(sx(x), sy(y)) : g.moveTo(sx(x), sy(y)))); g.closePath();
+  g.fillStyle = '#17120a'; g.fill(); g.strokeStyle = '#8a6a35'; g.lineWidth = 1; g.stroke();
   g.strokeStyle = 'rgba(138,106,53,.35)'; g.beginPath(); g.moveTo(sx(FW / 2), sy(0)); g.lineTo(sx(FW / 2), sy(FH)); g.stroke();
   // houses: outlines, filled thin in the colour of the holder
   const h = b.hz;

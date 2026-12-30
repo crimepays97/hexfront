@@ -160,6 +160,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) gewinnt, wer mehr Stadt-Punkte hat (`b.town`); bei Gleichstand wessen vorderste Bodeneinheit weiter vorn steht (`front()`), dann die höhere Kampfkraft. **Kampfkraft** (`strength()` in rt.js, enthält seit 17.12.2026 die Stadt-Punkte, `town`; die Auswertung zeigt sie als Zeile „Stadt“): Tier-Punkte (`TIER` in rt-cards.js: Soldaten und Technical 1, Minigun-, Kampfpanzer und Cobra 2, Mastodon 3) mal Gebiet, für beide Seiten gleich vom eigenen Ende aus (Drittel ×1 / ×1,5 / ×2, die Einheit im Zielstreifen ×10, dazu einmal +10 Siegbonus für den Sieger durch Durchbruch); Stellungen zählen nicht. Die Leiste oben zeigt nur die Tier-Punkte. Abrechnung am Matchende als Lagebriefing wie bei einem Analysedienst: tally.js (erst Sieger, dann Verlierer; Kamera fährt mit der Erfassung mit, Esc überspringt), die Häuser, die eine Seite hält, werden beim Überfahren mit dem Scanner in Teamfarbe umrandet und die Stadt-Punkte dabei hochgezählt; dabei wird die Simulation „aufgedeckt“: sim-view.js zeichnet die Szene als untexturierte Modelle mit Kanten (nur Materialtausch für diesen Zeichengang, `R.sim` in render3d.js). Nüchtern halten, kein Mobile-Game-Look. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
 - Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
 
+## Hauspunkte und Zielpunktzahl (30.12.2026, Ben, V762; gilt vor älteren Angaben zu Punkten je Haus und Ziel)
+
+- Alle 20 s bringt ein gehaltenes kleines Haus 1 Punkt, ein großes (ab 3 Stockwerken, oder Innenstadt/Sondergebäude einer offiziellen Karte) 2, Industrie 3 (`houseValue`, `HOUSE.value` in `houses.js`).
+- Zielpunktzahl eines Matches: Werte aller Häuser auf dem Feld mal 40, auf 500 gerundet (`houseTarget`, `b.goal`, `goalOf`). `HOUSE.target`/`targetAlt`/`targetDuo` gelten nur noch für Matches ohne Häuser.
+- Der Häuser-Bonus (über 50 % / 80 %), der Einkommens-Bonus und das K.O. zählen weiter die Anzahl Häuser.
+
 ## Revanche gegen einen Menschen (seit 17.12.2026, VERSION 233)
 
 - Auf der Auswertungsseite ist „Nochmal spielen“ gegen einen Menschen nur ein Angebot (`restart` setzt `again[seat]` im Raum, `cancel: true` nimmt es zurück). Erst wenn beide Plätze zugestimmt haben, geht es in die Fraktionswahl (Zustimmen ist der Bereit-Klick). Der andere bleibt auf seiner Auswertung und sieht unten Hinweis und „Annehmen“ (`setMatchAgain` in `stats-view.js`, `againRefresh` in `game.js`). Verlässt jemand den Raum, verschwindet sein Angebot. Gegen den Bot startet der Klick sofort. Test: `node test/rt-rematch.mjs`.
@@ -379,18 +385,18 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Hauptmenü:** „Gegner finden“ und „Gegen Bot“ öffnen zuerst das Fenster „Spielmodus wählen“ (`MODES` in `start.js`), danach Gegner (1 gegen 1, 2 gegen 2, Einladungslink) oder Bot-Stärke; „Wiki“ oben, „Patchnotes“.
 - Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
 
-## Reichweiten in Metern (Bene 30.12.2026, V766)
+## Reichweiten in Metern (Bene 30.12.2026, V768)
 
 - Jede angezeigte Reichweite, jeder Radius und jeder Abstand steht in Metern: 10 Einheiten = 1 m, immer über `metres(units, lang)` aus `metres.js`. Neue Texte rechnen nie selbst um und zeigen nie rohe Einheiten.
 - Nur Anzeige: `sim.js`, Karten, `cardStats` und alle Zahlen in dieser Datei bleiben in Einheiten. Von der KI gewählt: Tempo und die Kartenmaße im Editor ohne Meter. Test `test/metres.test.ts`.
 
-## Bodentexturen im Map-Editor (Bene 30.12.2026, V764)
+## Bodentexturen im Map-Editor (Bene 30.12.2026, V766)
 
 - 32 Materialien in `GROUNDS` (`map-ground.js`, ohne DOM: Format `map.ground`, Pinselstrich, Prüfung beim Laden). **Die Nummer eines Materials ist sein Platz in der Liste und steht in gespeicherten Karten: nur hinten anhängen**, nie umsortieren. Bild: `ground-paint.js` (eine Haut über dem Sand, im Editor und in der Partie), Laden: `ground-tex.js`.
 - **Bene will fotorealistische Texturen, nichts Gemaltes:** Fotos von Poly Haven (CC0), Liste in `docs/lizenzen-texturen.md`. Neue: Foto und Höhenkarte in einen Ordner, Zeile in `GROUNDS`, `node tools/ground-photos.mjs <ordner>`.
 - Nur Darstellung, die Regeln lesen `map.ground` nie. Test `test/map-ground.test.ts`. Von der KI gewählt: Materialien, Farben, Kachelgrößen, Punktabstand 25.
 
-## Hintergründe der Actionbilder nach Tier, keine blauen Himmel (Bene 30.12.2026, V763; gilt vor älteren Angaben zu Himmel und Stimmung der Bilder)
+## Hintergründe der Actionbilder nach Tier, keine blauen Himmel (Bene 30.12.2026, V765; gilt vor älteren Angaben zu Himmel und Stimmung der Bilder)
 
 - **Je Fraktion vier Hintergründe** (`MOODS` in `tools/faction-scenes/backdrops.js`): Tier I ruhig, II farbiger Himmel und Rauchsäulen, III brennender Horizont, IV Weltuntergang. `cards.mjs` nimmt das Tier aus `tierIn(key, true)`, bei Stellungen die Stufe. **Wechselt eine Einheit das Tier, beide Bilder (Leiste und Wiki samt `-2`/`-3`) neu rendern.**
 - **Kein blauer Himmel in irgendeinem Actionbild:** `warm` in `hero.js` macht aus Blau in Himmel, Dunst und Licht warme Töne; nicht umgehen. Wiki-Kacheln und Banner danach mit `wiki-crops.mjs` neu schneiden.
@@ -406,7 +412,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `RANGE_ALT.add` in `sim.js`, vergeben in `statsNow` über `rangeUp(b, u)`; die Grundwerte `r` und alle Reichweiten-Angaben in dieser Datei gelten ohne diesen Zuschlag. **Eine neue Nebenwaffe mit eigener Reichweite zählt `rangeUp` dazu** (wie Seiten-MGs, `narGuns`, C4, `healStep`).
 - MG-Nest, Panzerabwehr und Artillerie bekommen nur `fort` (+500, jede Stufe; Bene, V751).
 - Von der KI gewählt: nicht für das feste MG (`mgx`), Macheten-Biker, Bomber, Radar- und Spawn-LKW (`reaches`).
-- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Scharfschützen (`SNIPERS`): `sniper` (+1.250 insgesamt), Kugeln 1,25 mal so schnell; übrige Infanterie `inf` (+500 insgesamt) (V750). Ausnahme Hoodlum: `uzi` statt `inf`, er reicht 1.000 (V752). Alle Kugeln und Panzergranaten fliegen dort zusätzlich `SHOT_ALT.all` (2,5; bis V764 1,25) mal so schnell (`shotUp`), Granaten und Molotows `SHOT_ALT.lob` (2) mal (`lobUp`, Bene 30.12.2026, V765); die Artillerie (Bene), Raketen, der Raketenschuss der Panzerabwehr, Bomben und C4 nicht. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu. Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte; die Operation nicht. Ein neuer Panzer gehört in diese Liste.
+- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Scharfschützen (`SNIPERS`): `sniper` (+1.250 insgesamt), Kugeln 1,25 mal so schnell; übrige Infanterie `inf` (+500 insgesamt) (V750). Ausnahme Hoodlum: `uzi` statt `inf`, er reicht 1.000 (V752). Alle Kugeln und Panzergranaten fliegen dort zusätzlich `SHOT_ALT.all` (2,5; bis V766 1,25) mal so schnell (`shotUp`), Granaten und Molotows `SHOT_ALT.lob` (2) mal (`lobUp`, Bene 30.12.2026, V767); die Artillerie (Bene), Raketen, der Raketenschuss der Panzerabwehr, Bomben und C4 nicht. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu. Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte; die Operation nicht. Ein neuer Panzer gehört in diese Liste.
 
 ## Wiki heißt Kommandozentrale (Bene 30.12.2026, V746)
 
