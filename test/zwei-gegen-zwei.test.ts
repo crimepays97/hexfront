@@ -197,7 +197,7 @@ describe("two against two", () => {
     expect(rtApply(b, 0, { type: "strike", x: 6000, y: 6200 })).toBeNull();
     expect(rtApply(one, 0, { type: "strike", x: 6000, y: 6200 })).toBe("bad");
     expect(rtApply(one, 0, { type: "spawn", y: 6200 })).toBe("bad");
-    expect(rtEntry(1, 0, { type: "strike", x: 6000, y: 6400 })).toBeNull();
+    expect(rtEntry(1, 0, { type: "strike", x: 6000, y: 10001 })).toBeNull(); // the server takes orders up to the largest map, the field of a match is checked by the rules
     rtApply(b, 2, { type: "spawn", y: RT.hDuo });
     for (let i = 0; i < 9; i++) rtApply(b, 2, { type: "queue", key: "uzi", d: 1 });
     rtAdvance(b, RT.ticks + 900);

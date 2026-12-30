@@ -100,7 +100,7 @@ describe("spawn truck", () => {
     expect(q.got).toEqual(r.got); // the same in every browser
   }, 60000);
 });
-describe("EMP order", () => { it("passes the check of the server (it was refused since V688)", () => { expect(rtValid({ type: "emp", x: RT.w / 2, y: 500 })).toBe(true); expect(rtValid({ type: "emp", x: RT.wAlt + 1, y: 500 })).toBe(false); }); });
+describe("EMP order", () => { it("passes the check of the server (it was refused since V688)", () => { expect(rtValid({ type: "emp", x: RT.w / 2, y: 500 })).toBe(true); expect(rtValid({ type: "emp", x: 24001, y: 500 })).toBe(false); }); });
 
 it("burns 2 oil per second for Krasny Vektor and 0.5 for Terra Magnum, in the match and on the card (Bene 27.12.2026)", async () => {
   // @ts-ignore browser module

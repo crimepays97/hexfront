@@ -12,7 +12,7 @@ const fn = <T>(name: string): T => new Function("return " + cut(game, new RegExp
 const TEXT = new Function("return " + cut(start, /const TEXT = (\{[\s\S]*?\r?\n\});/))() as Record<"de" | "en", Record<string, string>>;
 const matchBox = (lang: "de" | "en", game: string, signedIn: boolean): string => {
   const card = cut(start, /const card = (.*);\r?\n/), match = cut(start, / {6}match: (.*),\r?\n/);
-  return new Function("L", "game", "signedIn", "box", `const card = ${card}; const back = '<back>'; return (${match})();`)(TEXT[lang], game, signedIn, (_t: string, body: string) => body);
+  return new Function("L", "game", "signedIn", "box", `const card = ${card}; const back = '<back>'; const map = ''; const chosen = () => ''; return (${match})();`)(TEXT[lang], game, signedIn, (_t: string, body: string) => body);
 };
 const cards = (html: string) => [...html.matchAll(/<button[^>]*class="st-c" ([^>]*)><span class="st-n">([^<]*)</g)].map((m) => [m[2], m[1]]);
 

@@ -273,7 +273,8 @@ function otherMap(m) {
     if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
     return city;
   };
-  return { id: m.id ?? "custom", w, h, nestX: m.nestX, town };
+  const id = m.id ?? "custom";
+  return { id, w, h, nestX: m.nestX, town };
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
