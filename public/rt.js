@@ -10,6 +10,7 @@ import { bonusHouses, makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
 import { CLASSIC_V2 } from "./maps/classic-v2.js";
 import { withFront } from "./maps/classic-front.js";
+import { ASSETS } from "./map-assets.js";
 import { makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { conquerStep, goalId, targetOf } from "./conquer.js";
@@ -121,8 +122,11 @@ export const WORKS = { factory: { back: 1920, side: -1500 }, airfield: { back: 1
 /** In a shared base (two against two) the works stand closer to the middle of their half and are drawn smaller. */
 export const WORKS_DUO = { factory: { back: 1920, side: -900 }, airfield: { back: 1930, side: 760 } };
 /** Width of the field: two against two plays on a wider one. */
+const MAX = { w: 24000, h: 10000 }; // the largest map (LIM in map-data.js)
+let siteH = null; // the width of the field as it is drawn, for sitePos and worksPos on a map of another size (field-view.js; the rules never ask for these places)
+export const setSiteHeight = (h) => { siteH = h; };
 export const fieldH = (duo, alt) => (duo ? RT.hDuo : alt ? RT.hAlt : RT.h);
-const behind = (player, at, duo, w) => ({ x: sideOf(player) === 0 ? -at.back : w + at.back, y: fieldH(duo, w === RT.wAlt) / 2 + (sideOf(player) === 0 ? 1 : -1) * laneSide(player, at.side, duo) });
+const behind = (player, at, duo, w) => ({ x: sideOf(player) === 0 ? -at.back : w + at.back, y: (siteH ?? fieldH(duo, w === RT.wAlt)) / 2 + (sideOf(player) === 0 ? 1 : -1) * laneSide(player, at.side, duo) });
 /** Field position of a building site of a player (`duo`: the base is shared by two partners, each has his half). */
 export const sitePos = (player, key, duo, w = RT.w) => key === "fact" || key === "air" ? worksPos(player, key === "fact" ? "factory" : "airfield", duo, w) : behind(player, YARD[key], duo, w);
 /** Field position of one of the two works at the back. */
@@ -253,6 +257,18 @@ function foldStat(b, u) {
 let ground = null;
 /** The town of the new "Classic" with the ground in front of it (maps/classic-front.js). The paths are searched in the town only, as before: the posts are walked round (outpost.js postBlocks). */
 function classicTown() { const city = mapCity(ground ??= withFront(CLASSIC_V2)); city.$nav = { ...city.$town }; return city; }
+/** Another map than the Classic's, as a match uses it: an official one (it may bring its own town, `town()`) or one of the map editor (MAP_V 1, map-data.js; also an export from a stranger). The map itself is left alone. */
+function otherMap(m) {
+  const size = (v, d, max) => Math.max(1000, Math.min(max, Math.round(+v / 100) * 100 || d));
+  const w = size(m.w, RT.wAlt, 24000), h = size(m.h, RT.hAlt, 10000), layers = { water: {}, bridge: {}, road: {}, plaza: {}, ...m.layers };
+  const items = (Array.isArray(m.items) ? m.items : []).filter((i) => ASSETS[i?.a] && Number.isFinite(i.x) && Number.isFinite(i.y)).map((i) => ({ r: 0, s: 0, ...i }));
+  const town = () => {
+    const city = m.town ? m.town() : mapCity({ ...m, town: undefined, w, h, layers, items });
+    if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
+    return city;
+  };
+  return { id: m.id ?? "custom", w, h, nestX: m.nestX, town };
+}
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
 /** How far from the own end the nests stand: the same share of the way on a longer field. */
@@ -267,8 +283,10 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = b.alt ? RT.wAlt : RT.w;
   const drawn = b.alt && !duo && !opts.wide; // Classic Alternativ is played on a map of the editor (maps/classic-v2.js), not on a town that is generated
-  b.city = !opts.tug && (opts.city ?? RT.city) ? (drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
-  b.ch = fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
+  const map = drawn && opts.map ? otherMap(opts.map) : null; // another map than the Classic's: an official one or one of the editor (only in the mode Classic)
+  if (map) { b.mapId = map.id; b.w = map.w; }
+  b.city = !opts.tug && (opts.city ?? RT.city) ? (map ? map.town() : drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
+  b.ch = map?.h ?? fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
   b.nid = 1;
@@ -281,7 +299,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
-  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; b.posts = makePosts(b.w, b.clear); bonusHouses(b); }
+  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; if (!map) b.posts = makePosts(b.w, b.clear); bonusHouses(b); } // the posts stand on the ground of the Classic only (maps/classic-front.js)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
@@ -331,7 +349,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   // the starting MG nests: too far apart to reach each other
   // two per side, evenly spread over the width (at 1/4 and 3/4): with range 1350 their circles overlap, so together they cover the whole width in front of them
   for (const team of [0, 1]) for (const f of RT.nestRows) {
-    const nest = simUnit(b, { id: b.nid++, t: "mgx", ...mark(b, duo && f > 0.5 ? team + 2 : team) /* each partner has the nest of his half */, x: team ? b.w - nestXOf(b.w) : nestXOf(b.w), y: b.ch * (team ? 1 - f : f) }, b.rng() * 0.5);
+    const nest = simUnit(b, { id: b.nid++, t: "mgx", ...mark(b, duo && f > 0.5 ? team + 2 : team) /* each partner has the nest of his half */, x: team ? b.w - (map?.nestX ?? nestXOf(b.w)) : (map?.nestX ?? nestXOf(b.w)), y: b.ch * (team ? 1 - f : f) }, b.rng() * 0.5);
     nest.card = "mgx";
     b.units.push(nest);
   }
@@ -1376,17 +1394,17 @@ const isUnits = (o) => { const l = o && typeof o === "object" && !Array.isArray(
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
 export function rtValid(a) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
-  if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= RT.hDuo));
+  if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= MAX.h));
   if (a?.type === "man") return [a.id, a.w].every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "unman") return Number.isInteger(a.id) && a.id >= 0;
   if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
-  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
-  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
+  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= MAX.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
+  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= MAX.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "gunship") return true;
-  if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
-  if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.wAlt && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
+  if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= MAX.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
+  if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= MAX.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
   if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth";
   if (a?.type === "bossmove") return Number.isInteger(a.k) && a.k >= 0 && a.k < 1000;
   if (a?.type === "worker" || a?.type === "sitnew") return true;
@@ -1396,7 +1414,7 @@ export function rtValid(a) {
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && Number.isInteger(a.to) && a.to >= 0 && a.to <= 3;
-  if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.hDuo;
+  if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= MAX.h;
   if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
   if (a?.type === "truck") return Number.isInteger(a.id) && a.id >= 0 && (a.on === true || a.on === false);
