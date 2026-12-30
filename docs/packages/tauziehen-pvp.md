@@ -62,6 +62,8 @@ Vorbilder sind Age of War, der Modus „Tug of War“ in WarSelection und Warpip
 
 ## 4. Baupakete (in dieser Reihenfolge)
 
+**Stand 30.12.2026:** P1 bis P3 gebaut (Einladungslink, beide Sitze, Prüfsumme). Vollsuite 1652 von 1653 (es fehlt nur die Karte); lokale Partie in zwei Fenstern ohne abweichende Summe. Offen: Testsystem, zwei echte Rechner, andere Browser (P4), Englisch, hochkant liegt das eigene Haus unter der Kartenleiste.
+
 Je Paket: gezielte Tests, danach einmal die Vollsuite (`npx vitest run`), Stand in `docs/features/tauziehen.md` nachziehen. Vor Paket 1 `git fetch` und gegen `origin/staging` prüfen. Für jeden Stand aufs Testsystem gelten die Regeln aus `CLAUDE.md` (`VERSION`, Karte in `changes.json`, Eintrag unter „Neuigkeiten“, Messprotokoll bei geänderter Zählung).
 
 ### P1 Gleichlauf-Kern

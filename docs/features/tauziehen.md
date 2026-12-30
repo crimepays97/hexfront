@@ -40,7 +40,7 @@ In der Kartenwahl: leicht (Computer verdient 30 % weniger und zündet seinen Gra
 Wer das gegnerische Haupthaus zerstört, gewinnt. Ab 12:00 verlieren beide Häuser 1 % Lebenspunkte je Sekunde, spätestens gegen 13:40 ist das Spiel vorbei. Fallen beide im selben Augenblick und steht keines besser da, ist es unentschieden. Am Ende: Nochmal, Karten ändern, Hauptmenü.
 
 ## Gehört nicht dazu
-Online gegen Menschen und Rangliste (geplant), 2 gegen 2, Loadout-Vorlagen außer „Standard“.
+Gegnersuche und Rangliste (geplant), 2 gegen 2, Loadout-Vorlagen außer „Standard“. Gegen Menschen geht es per Einladungslink, ungewertet, nur auf dem Testsystem (Plan: docs/packages/tauziehen-pvp.md).
 
 ## Entscheidungen
 - Vom Menschen: eigener vierter Modus, Takt von 20 Sekunden, Stufen selbst freikaufen, Loadout 5 / 3 / 2 / 1, Geld durchgehend, keine Grenze, Steuerung nur über Preise, Stufe 4 sehr teuer, Arbeiter einzeln hochlevelbar, 30 % beim Abbestellen, längeres Feld, höhere Stufen teurer, etwas auf dem Feld zum Bedienen.
