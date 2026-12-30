@@ -268,9 +268,8 @@ export default {
       return new Response(null, { status: ok ? 204 : 429 });
     }
 
-    // Community maps of the map choice: test system only.
+    // Community maps of the map choice (live too since V774).
     if (url.pathname === "/api/maps" || url.pathname.startsWith("/api/maps/")) {
-      if (env.STAGING !== "1") return Response.json({ error: "not-found" }, { status: 404 });
       return mapRoutes(request, env, url);
     }
 

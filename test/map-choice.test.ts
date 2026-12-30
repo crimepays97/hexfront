@@ -49,6 +49,6 @@ describe('maps offered on live', () => {
   it('keeps the server list equal to public/maps/list.js', async () => {
     const { MAPS } = await import('../public/maps/list.js' as string), { LIVE_MAPS, offeredMap } = await import('../src/maps');
     expect(LIVE_MAPS).toEqual(MAPS.filter((m: any) => m.id && !m.test).map((m: any) => m.id));
-    expect([offeredMap('aussenposten', false), offeredMap('c:abcdefghij', false), offeredMap('c:abcdefghij', true), offeredMap('nope', false)]).toEqual(['aussenposten', '', 'c:abcdefghij', '']);
+    expect([offeredMap('aussenposten', false), offeredMap('c:abcdefghij', false), offeredMap('c:abcdefghij', true), offeredMap('nope', false)]).toEqual(['aussenposten', 'c:abcdefghij', 'c:abcdefghij', '']);
   });
 });

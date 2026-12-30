@@ -9,8 +9,8 @@ export const mapId = (v: unknown): string => (typeof v === "string" && /^(?:[a-z
 
 /** Official maps that live offers too: the entries of public/maps/list.js without test: true (a test keeps them equal). */
 export const LIVE_MAPS = ["aussenposten"];
-/** The map a room or a search may use: the test system takes every id, live only the official maps above. */
-export const offeredMap = (v: unknown, staging: boolean): string => { const id = mapId(v); return staging || LIVE_MAPS.includes(id) ? id : ""; };
+/** The map a room or a search may use: the test system takes every id, live the official maps above and community maps. */
+export const offeredMap = (v: unknown, staging: boolean): string => { const id = mapId(v); return staging || id.startsWith("c:") || LIVE_MAPS.includes(id) ? id : ""; };
 
 export const MAP_BODY_MAX = 600_000;
 export const MAPS_MAX = 200;
@@ -35,7 +35,7 @@ export function publishOf(body: unknown): { name: string; by: string; map: Recor
   return { name, by, map: m as Record<string, {}> };
 }
 
-/** /api/maps and /api/maps/<id>. The caller has already made sure this is the test system. */
+/** /api/maps and /api/maps/<id>. Open on live too since V774. */
 export async function mapRoutes(request: Request, env: Env, url: URL): Promise<Response> {
   const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
   const head = { headers: { "Cache-Control": "no-store" } };
