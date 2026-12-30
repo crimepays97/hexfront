@@ -41,9 +41,11 @@ export const unitGrow = (t) => GROW[t] ?? 1.12;
 export const MAP = { id: 'desert', lift: TALL };
 let plain = 'desert'; // the theme of the match itself, for the way back from 2050
 export function setScenery(id) { SCENERY.id = STYLES.includes(id) ? id : 'standard'; setMap(plain); }
+let forced = null; // a map that is always drawn in one style (the large map in the style Outpost); the player's own choice stays stored
+export function forceScenery(id) { if (id !== forced) { forced = id; setMap(plain); } }
 export function setMap(id) {
   plain = id;
-  const t = (!FIXED && { 2050: Y2050, flat: FLAT, outpost: OUTPOST }[SCENERY.id]) || MAP_THEMES.find((m) => m.id === FIXED) || MAP_THEMES.find((m) => m.id === id) || MAP_THEMES[0];
+  const t = (!FIXED && { 2050: Y2050, flat: FLAT, outpost: OUTPOST }[forced ?? SCENERY.id]) || MAP_THEMES.find((m) => m.id === FIXED) || MAP_THEMES.find((m) => m.id === id) || MAP_THEMES[0];
   MAP.id = t.id; MAP.lift = t.lift;
 }
 setMap(MAP.id);

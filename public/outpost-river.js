@@ -133,19 +133,30 @@ function bridgeGeometry(b, segs) {
   return { solid: merge(solid), glow: merge(glow), shade: merge(shade) };
 }
 
+/** The edge of a field that is not a rectangle: a low kerb along the outline (field units, closed). */
+function kerb(pts, mat) {
+  const list = pts.map((a, i) => {
+    const b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dy = b[1] - a[1];
+    return paint(new THREE.BoxGeometry(Math.hypot(dx, dy) + 24, 26, 46).rotateY(-Math.atan2(dy, dx)).translate((a[0] + b[0]) / 2, 8, (a[1] + b[1]) / 2), 0xd9cec3);
+  });
+  const m = new THREE.Mesh(mergeGeometries(list, false), mat), o = f2w(0, 0, 0); for (const g of list) g.dispose();
+  m.position.set(o.x, 0, o.z); m.scale.setScalar(WS); return m;
+}
+
 export function createOutpostRiver(parent) {
   const root = new THREE.Group(), uT = { value: 0 };
   root.userData.scenic = true; parent.add(root);
   let water = null, stone = null, lamp = null, dim = null;
   let seenR, seenB, key = '';
   const clear = () => { root.traverse((o) => o.geometry?.dispose()); root.clear(); };
-  function build(river, bridges) {
+  function build(river, bridges, outline) {
     water ??= waterMaterial(uT);
     stone ??= new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
     lamp ??= new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -5 });
     dim ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });
     const segs = segments(river), wg = waterGeometry(segs);
     if (wg) { const m = new THREE.Mesh(wg, water); m.receiveShadow = true; m.renderOrder = -1; root.add(m); }
+    if (outline) root.add(kerb(outline, stone));
     for (const b of bridges) {
       const g = bridgeGeometry(b, segs), at = new THREE.Group();
       at.position.copy(f2w(b.x, b.y, 0)); at.rotation.y = -b.a; at.scale.setScalar(WS);
@@ -157,11 +168,11 @@ export function createOutpostRiver(parent) {
     group: root,
     /** city: the houses of the battle; now: milliseconds (performance.now()). Builds only when river or bridges change. */
     sync(city, now = 0) {
-      const river = city?.$river, bridges = city?.$bridges;
+      const river = city?.$river, bridges = city?.$bridges, outline = city?.$outline;
       if (river !== seenR || bridges !== seenB) {
         seenR = river; seenB = bridges;
-        const next = river || bridges ? JSON.stringify([river, bridges]) : '';
-        if (next !== key) { key = next; clear(); if (next) build(river || [], bridges || []); }
+        const next = river || bridges ? JSON.stringify([river, bridges, outline]) : '';
+        if (next !== key) { key = next; clear(); if (next) build(river || [], bridges || [], outline); }
       }
       if (!key) return;
       uT.value = (now / 1000) % 3600;

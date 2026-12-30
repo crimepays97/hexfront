@@ -36,6 +36,9 @@ import { createFinales } from './finale-scenes.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { quickMatrices } from './quick-matrices.js';
 import { buildCity, paintTown } from './city3d.js';
+import { createOutpostRiver } from './outpost-river.js';
+import { dressOutpost } from './outpost-map.js';
+import { forceScenery } from './map-theme.js';
 import { simEdge } from './sim-edge.js'; // the land runs out into a grid
 import { LOOK2050, mkbg2050, paintGround2050, paintTown2050, paintMap2050, build2050Land } from './world-2050.js'; // the scenery style 2050
 import { LOOK_OUTPOST, mkbgOutpost, paintGroundOutpost, paintTownOutpost, paintMapOutpost, buildOutpostLand } from './world-outpost.js'; // the scenery style Outpost
@@ -269,13 +272,14 @@ export function createRenderer(cv, opts) {
   }
   let sideMarks = null; // tells the style Flat White whose workers are whose (below, once they exist)
   const KD = { outline, loft, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
+  let river = null; // river and bridges of the large map (outpost-river.js)
   let mapG = null; // the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
   let desert = null, envId = null, cityKey = null; // desert: the surroundings that stand now (of the theme envId); cityKey: the houses whose ground is painted into the texture
   // the themes (map-theme.js): their light, their ground and what stands round the field. The names of the desert stay where the code means "the surroundings".
   const LOOKS = { desert: { ...DESERT, fog: 0xf0dfc4, fogOfWar: 0xeadfca, track: 0xe6cfa8, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra }, y2050: { ...LOOK2050, mk: mkbg2050, paint: paintGround2050, town: paintTown2050, map: paintMap2050, build: build2050Land }, outpost: { ...DESERT, ...LOOK_OUTPOST, mk: mkbgOutpost, paint: paintGroundOutpost, town: paintTownOutpost, map: paintMapOutpost, build: buildOutpostLand }, flat: { ...DESERT, ...FLAT_LOOK, mk: mkbgDesert, paint: paintGroundDesert, town: paintTown, build: buildDesert } };
   const look = () => LOOKS[MAP.id] || LOOKS.desert, bgs = {};
   function repaint() { // the ground in the look that is on now
-    const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey && !cityKey.$map) L.town(gctx, cityKey, KD); else if (mapG) L.map?.(gctx, mapG.city, KD);
+    const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey && !cityKey.$map) L.town(gctx, cityKey, KD); else if (mapG) { L.map?.(gctx, mapG.city, KD); if (mapG.city.$zones) L.town(gctx, mapG.city, KD); } // (the large map: paving round its houses as in a town)
     gtex.needsUpdate = true;
   }
   const skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
@@ -588,14 +592,17 @@ export function createRenderer(cv, opts) {
   // the town is built per theme as well: rebuilt when the theme changes
   const sameTown = (a, b) => a.length === b.length && a[0].x === b[0].x && a[0].y === b[0].y && a[a.length - 1].x === b[b.length - 1].x && a[a.length - 1].seed === b[b.length - 1].seed;
   function syncCity(city, tick, PT, dt, dc, hz, hk, me, nukes) {
-    const drawn = city?.$map, key = city && city.length && !drawn ? city : null, sk = MAP.id;
+    const zoned = dressOutpost(city); forceScenery(zoned ? 'outpost' : null); // the large map: its houses are drawn like a town, always in the style Outpost
+    const drawn = city?.$map, key = city && city.length && (!drawn || zoned) ? city : null, sk = MAP.id;
     if (mapG && (mapG.map !== drawn || mapG.sk !== sk)) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
-    if (drawn && !mapG) { mapG = { map: drawn, sk, city, scene: createMapScene(() => drawn, { bare: true }) }; mapG.scene.join({ ZG }); if (look().map) repaint(); }
+    if (drawn && !mapG) { mapG = { map: drawn, sk, city, scene: null }; const shown = zoned ? { ...drawn, layers: { ...drawn.layers, water: {}, bridge: {} } } : drawn; mapG.scene = createMapScene(() => shown, { bare: true }); // (river and bridges of the large map: outpost-river.js)
+      mapG.scene.join({ ZG }); if (look().map) repaint(); }
     if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
     if (cityKey !== key) { cityKey = key; repaint(); } // the ground of the town is part of the ground texture
     if (cityG) cityG.sync(dc); // the decoration the vehicles have flattened
+    (river ??= createOutpostRiver(ZG)).sync(city, performance.now());
     if (cityG) cityG.flags(hz, hk, me, performance.now(), current); // who holds which house
     const puff = PT && ((c, d) => { // a falling house throws dust out at its foot and a cloud up above it (picture only)
       const n = Math.min(6, Math.ceil(d * 150 * (dt || 0.016))), w = c.hw + 20, h = c.hh + 20;
