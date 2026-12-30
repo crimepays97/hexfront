@@ -38,7 +38,7 @@
 #tug .tg-card :is(span,small,u),#tug .tg-pick :is(span,small){text-transform:none;letter-spacing:0}
 @media (max-width:1100px){#tug .tg-card small,#tug .tg-buy u{display:none}}
 #tug .tg-up .tg-arrow{display:flex;align-items:center;justify-content:center;font-style:normal;color:#8fe06a;font-size:clamp(16px,1.6vw,26px)}
-#tug .tg-levelup{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:1;margin:0;padding:10px 26px;white-space:nowrap;font-size:clamp(18px,2.4vw,34px);font-weight:700;color:#1b1406;background:#d9a441;border:2px solid #ffdf9a;border-radius:4px;animation:tg-pop .45s ease-out}
+#tug .tg-levelup{position:absolute;left:50%;top:56%;transform:translateX(-50%);z-index:1;pointer-events:none;margin:0;padding:10px 26px;white-space:nowrap;font-size:clamp(18px,2.4vw,34px);font-weight:700;color:#1b1406;background:#d9a441;border:2px solid #ffdf9a;border-radius:4px;animation:tg-pop .45s ease-out}
 #tug .tg-levelup[hidden]{display:none}
 @keyframes tg-pop{from{transform:translateX(-50%) scale(1.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
 #tug .tg-buy em{font-size:clamp(10px,.85vw,14px)}
@@ -69,7 +69,7 @@
 #tug .tg-tiers section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(62px,7vw,88px),1fr));gap:4px}
 #tug .tg-tiers .tg-pick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;opacity:.6}
 #tug .tg-pick i{width:100%;aspect-ratio:1;background:center/cover no-repeat;border-radius:2px}
-#tug .tg-pick span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+#tug .tg-pick span{max-width:100%;overflow-wrap:anywhere;line-height:1.15;text-align:center;font-size:11px}
 #tug .tg-tiers .tg-pick[aria-pressed=true]{opacity:1;border-color:#ffcc55;background:rgba(255,204,85,.22)}
 /* fingers: nothing to tap is lower than 40 px */
 @media (pointer:coarse){#tug .tg-buy kbd{display:none}#tug .tg-card .tg-less{height:40px}#tug .tg-top button{min-width:44px;min-height:40px}#tug .tg-worker,#tug .tg-tier .tg-unlock{min-height:40px}}
@@ -98,6 +98,35 @@
 #tug .tg-takt{width:120px}
 #tug .tg-levelup{white-space:normal;width:calc(100% - 40px);text-align:center;box-sizing:border-box}
 }
+/* tug bar, trench buttons, rules, strength, card choice */
+#tug .tg-front{position:absolute;left:50%;top:50px;transform:translateX(-50%);width:clamp(220px,34vw,520px);height:10px;background:var(--tg-foe,#c4453a);border:1px solid #000a;border-radius:5px;pointer-events:auto}
+#tug .tg-front i{position:absolute;inset:0;background:var(--tg-own,#3b7bd6);transform-origin:0 0;border-radius:5px 0 0 5px}
+#tug .tg-front b{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#ffe9b4;border-radius:2px;box-shadow:0 0 4px #000}
+#tug .tg-goal{top:70px}
+#tug .tg-say{top:112px}
+#tug .tg-top button{min-width:30px}
+#tug .tg-tank{position:absolute;left:0;top:0;z-index:1;margin:0;padding:4px 9px;white-space:nowrap;font-size:clamp(11px,1vw,14px);background:rgba(14,13,11,.88);border:1px solid rgba(227,190,110,.5);border-radius:4px;font-variant-numeric:tabular-nums}
+#tug .tg-tank[hidden]{display:none}
+#tug span.tg-tank{opacity:.85;pointer-events:none}
+#tug button.tg-tank.tg-hot{background:#d9a441;color:#1b1406}
+#tug .tg-tank.tg-burning{background:#c2521b;color:#fff;border-color:#ffcf7a}
+#tug .tg-box ul{margin:0;padding-left:20px;max-width:640px;text-align:left;line-height:1.5;overflow-y:auto}
+#tug .tg-box ul[hidden]{display:none}
+#tug .tg-chosen{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}
+#tug .tg-chosen>span{display:flex;gap:3px}
+#tug .tg-chosen button{display:flex;flex-direction:column;align-items:center;width:clamp(44px,5.4vw,72px);min-height:56px;padding:2px;overflow:hidden}
+#tug .tg-chosen i{width:70%;aspect-ratio:1;background:center/cover no-repeat;border-radius:2px}
+#tug .tg-chosen small{max-width:100%;overflow-wrap:anywhere;line-height:1.1;font-size:10px}
+#tug .tg-chosen .tg-gap{justify-content:center;border-style:dashed;opacity:.7}
+#tug .tg-chosen .tg-gap small{white-space:normal}
+#tug .tg-lo p.tg-swap{min-height:1.3em;margin:-8px 0;color:#ffd27a}
+#tug .tg-tabs{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+#tug .tg-tabs button[aria-selected=true]{background:rgba(255,204,85,.25);border-color:#ffcc55;font-weight:700}
+#tug .tg-levels{display:flex;align-items:center;gap:4px;margin-right:auto}
+#tug .tg-levels button{padding:0 12px;font-size:14px}
+#tug .tg-levels button[aria-checked=true]{background:rgba(255,204,85,.25);border-color:#ffcc55;font-weight:700}
+#tug .tg-lo footer{flex-wrap:wrap;align-items:center}
+#tug .tg-tiers section>div{grid-template-columns:repeat(auto-fill,minmax(clamp(62px,6vw,82px),1fr))}
 /* the tutorial (tug-tutorial.js) in the look of tutorial.css; its box stays at the top left, clear of the cards and the lane */
 #tug.tu-on .tg-goal{display:none}
 #tug .tu-box{left:10px;top:10px;width:min(340px,calc(100vw - 20px));max-height:calc(100% - 20px);overflow-y:auto}

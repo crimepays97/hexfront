@@ -29,7 +29,8 @@ export function tugSetup(b, opts) {
     b.units.push(u);
     return u.id;
   });
-  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [] }; // wl: the level of every worker
+  const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
+  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => TUG.levelPay[opts.levels?.[t]] ?? 1) }; // wl: the level of every worker
 }
 
 /** Why this order is refused now; null when it is fine. */
@@ -47,6 +48,7 @@ export function tugCheck(b, team, a) {
   if (a?.type === 'worker') return a.d === -1 ? 'bad' : b.workers[team] >= TUG.maxWorkers ? 'workers' : money < TUG.workerPrice ? 'money' : null;
   if (a?.type === 'workerup') { const up = tugNextUp(b, team); return up ? (money < up.price ? 'money' : null) : b.workers[team] ? 'level' : 'noworker'; }
   if (a?.type === 'tierup') return T.tier[team] >= 4 ? 'top' : money < TUG.tierPrice[T.tier[team] + 1] ? 'money' : null;
+  if (a?.type === 'ignite') return b.tick < T.trench[team].ready ? 'cool' : null;
   if (a?.type === 'fort') return !Object.hasOwn(TUG.forts, a.key) ? 'bad' : T.forts[team][a.key] ? 'built' : money < TUG.fortPrice ? 'money' : null;
   return 'bad';
 }
@@ -71,6 +73,8 @@ function one(b, team, a) {
   } else if (a.type === 'tierup') {
     b.money[team] = round(b.money[team] - TUG.tierPrice[T.tier[team] + 1]);
     b.tug = { ...T, tier: swap(T.tier, team, T.tier[team] + 1) };
+  } else if (a.type === 'ignite') {
+    b.tug = { ...T, trench: swap(T.trench, team, { ready: b.tick + TUG.trench.cool, until: b.tick + TUG.trench.burn }) };
   } else {
     b.money[team] = round(b.money[team] - TUG.fortPrice);
     const p = TUG.forts[a.key];
@@ -95,7 +99,7 @@ export function tugApply(b, team, a) {
 }
 
 /** Money per second. */
-export const tugRate = (b, team) => TUG.income + b.tug.wl[team].reduce((s, lv) => s + levelIncome(lv), 0);
+export const tugRate = (b, team) => (TUG.income + b.tug.wl[team].reduce((s, lv) => s + levelIncome(lv), 0)) * b.tug.pay[team];
 /** The worker the next level-up goes to (the lowest one under the unlocked tier) and its price; null when there is none. */
 export function tugNextUp(b, team) {
   const wl = b.tug.wl[team], low = Math.min(...wl);
@@ -116,6 +120,20 @@ function deliver(b, team, key, n, ev) {
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
     b.units.push(u);
     ev.push({ k: 'spawn', u });
+  }
+}
+
+/** The burning trenches: every half second each enemy on the ground inside the strip takes a hit. Aircraft, houses and emplacements are out of reach. */
+function burn(b, ev) {
+  const { x, half, every, damage, burn: long } = TUG.trench;
+  for (const team of [0, 1]) {
+    const left = b.tug.trench[team].until - b.tick;
+    if (left === long - 1) ev.push({ k: 'ignite', team }); // the first tick after the order
+    if (left <= 0 || (long - left) % every !== 0) continue;
+    for (const u of b.units) {
+      if (u.team === team || u.dead || u.born === undefined || UNITS[u.t].air || Math.abs(u.x - x[team]) > half) continue;
+      b.tug.hits.push([u.id, damage, `trench${team}`]);
+    }
   }
 }
 
@@ -148,6 +166,7 @@ export function tugStep(b, ev = []) {
   if (b.over) return;
   b.units.reverse(); // who moves and shoots first changes every tick: neither side is always the first (the mirror test)
   stepBattle(b, ev);
+  burn(b, ev);
   strike(b, ev);
   const houses = b.tug.hq.map((id) => b.units.find((u) => u.id === id));
   for (const u of houses) { u.x = hqX(u.team); u.y = TUG.ch / 2; } // a house is never pushed

@@ -195,6 +195,7 @@ describe("Runde 2: determinism and fairness", () => {
   }, 120_000);
   it("mirrored orders: over 8 seeds neither side destroys clearly more, neither wins them all", () => {
     const sum = [0, 0], wins = [0, 0];
+    const late = TUG.overtime; TUG.overtime = 7 * 60 * 60; onTestFinished(() => { TUG.overtime = late; }); // short overtime: every seed ends by 8:40
     for (let seed = 1; seed <= 8; seed++) {
       const b = match(seed, 0, 525);
       expect(b.over).toBe(true);
