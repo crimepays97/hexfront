@@ -13,7 +13,7 @@ import { RT, TACTICS } from "../public/rt.js";
 import { PLAYABLE_IDS } from "../public/factions.js";
 
 export type Kind = "ranked" | "normal" | "link" | "bot";
-export type Mode = "alt" | "classic" | "duo";
+export type Mode = "alt" | "classic" | "duo" | "tug";
 export type End = "normal" | "forfeit" | "aborted" | "unrated" | "disputed";
 
 export interface SeatRecord {
@@ -31,7 +31,7 @@ export interface SeatRecord {
 }
 
 export interface BalanceRecord {
-  id: string; ts: number; ver: number; /** "duo" is two against two, kept apart from the one against one modes. */
+  id: string; ts: number; ver: number; /** "duo" (two against two) and "tug" (only the player against the computer: one seat) are kept apart from the other modes. */
   mode: Mode; kind: Kind; bot: string | null;
   end: End; winner: 0 | 1 | null; dur: number;
   /** 1: both browsers reported the same numbers, 0: one report only, -1: the reports differ (no unit numbers). */
@@ -42,6 +42,8 @@ export interface BalanceRecord {
   rating: [number | null, number | null];
   /** One per player: two, or four in "duo". Seat i plays for side i % 2. */
   seats: SeatRecord[];
+  /** "tug" only: it went past the overtime mark. */
+  overtime?: true;
 }
 
 export const MAX_COUNT = 5000;

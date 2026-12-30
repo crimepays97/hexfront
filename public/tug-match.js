@@ -5,9 +5,10 @@ import { mulberry32 } from './sim.js';
 import { TUG } from './tug-cards.js';
 import { tugCheck } from './tug.js';
 import { tugBot } from './tug-bot.js';
+import { sendTugReport, tugReport } from './balance-tug.js';
 
 /** bot: the sides the computer plays. */
-export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'medium' } = {}) {
+export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'medium', report = false } = {}) {
   const b = createRt(seed, { tug: { loadouts, levels: [0, 1].map((t) => (bot.includes(t) ? level : 'medium')) } });
   const rnd = mulberry32(seed ^ 0x5eed); // the bot's own dice, never b.rng
   /** Orders for a side; returns why it is refused (tugCheck, orders still on their way counted), else null. */
@@ -24,8 +25,17 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
     step(fight, ev = []) {
       if (b.tick % 30 === 0 && !b.over) for (const team of bot) for (const a of tugBot(rtPreview(b, team), team, rnd)) if (level !== 'easy' || a.type !== 'ignite') act(team, a); // the easy computer leaves its trench cold
       rtAdvance(b, b.tick + 1, ev);
-      if (b.over && !f.over) f.over = { winner: b.winner, t: b.tick / 60 };
+      if (b.over && !f.over) { f.over = { winner: b.winner, t: b.tick / 60 }; leave(); }
     },
   };
-  return { f, b, act };
+  /** Tells the server how the match went, once: at the end, or when the player leaves it. */
+  let sent = !report;
+  function leave() {
+    if (sent) return;
+    sent = true;
+    globalThis.removeEventListener?.('pagehide', leave);
+    sendTugReport(tugReport({ level, loadout: b.tug.lo[0], orders: b.log, ticks: b.tick, over: b.over, winner: b.winner }));
+  }
+  if (report) globalThis.addEventListener?.('pagehide', leave);
+  return { f, b, act, leave };
 }

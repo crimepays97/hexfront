@@ -102,6 +102,9 @@ const rankTable = (mode: Mode): string => (mode === "classic" ? "users" : `(SELE
  * Win/loss numbers of the signed-in players. One Durable Object (SQLite storage), so no database has to be set up on the account.
  * Only a match whose result both browsers agreed on reaches it (game-room.ts).
  */
+/** "Tauziehen" reports: per sender 20 s apart and 20 an hour; 3000 a day in all. */
+const TUG_GAP_MS = 20_000, TUG_PER_HOUR = 20, TUG_PER_DAY = 3000;
+
 export class Stats extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -271,10 +274,28 @@ export class Stats extends DurableObject<Env> {
       return;
     }
     const rating = uids.map((uid) => {
-      const s = uid && r.mode !== "duo" ? this.rankState(uid, r.mode) : undefined;
+      const s = uid && (r.mode === "alt" || r.mode === "classic") ? this.rankState(uid, r.mode) : undefined;
       return s && s.n >= RANK.placement ? Math.round(s.r) : null;
     }) as [number | null, number | null];
     sql.exec("INSERT INTO balance_matches (id, ts, ver, mode, data) VALUES (?, ?, ?, ?, ?)", r.id, r.ts, r.ver, r.mode, JSON.stringify({ ...r, rating }));
+  }
+
+  // Reports of "Tauziehen" come straight from a browser: these limits keep them from flooding the table. Held in memory only, no address is stored.
+  private tugSenders = new Map<string, number[]>();
+  private tugDay = { day: 0, n: 0 };
+
+  /** Writes one match of "Tauziehen"; false when this sender or all of them together sent too much. */
+  tugMatch(r: Omit<BalanceRecord, "id" | "ts" | "ver">, sender: string, ver: number): boolean {
+    const sql = this.ctx.storage.sql, now = Date.now(), day = Math.floor(now / 86_400_000);
+    if (this.tugDay.day !== day) this.tugDay = { day, n: (sql.exec("SELECT COUNT(*) AS n FROM balance_matches WHERE mode = 'tug' AND ts >= ?", day * 86_400_000).toArray()[0] as { n: number }).n };
+    if (this.tugSenders.size > 5000) this.tugSenders.clear();
+    const sent = (this.tugSenders.get(sender) ?? []).filter((t) => now - t < 3_600_000);
+    if (this.tugDay.n >= TUG_PER_DAY || sent.length >= TUG_PER_HOUR || now - (sent[sent.length - 1] ?? 0) < TUG_GAP_MS) return false;
+    this.tugSenders.set(sender, [...sent, now]);
+    this.tugDay.n++;
+    const rec: BalanceRecord = { ...r, id: crypto.randomUUID(), ts: Math.floor(now / 3_600_000) * 3_600_000, ver };
+    sql.exec("INSERT INTO balance_matches (id, ts, ver, mode, data) VALUES (?, ?, ?, ?, ?)", rec.id, rec.ts, rec.ver, rec.mode, JSON.stringify(rec));
+    return true;
   }
 
   /** The answer of GET /api/admin/balance. `demo` computes invented matches instead and reads nothing. */
@@ -295,7 +316,7 @@ export class Stats extends DurableObject<Env> {
       try { records.push(JSON.parse(r.data) as BalanceRecord); } catch { /* a broken row is left out */ }
     }
     const versions = [...perVer].sort((a, b) => b[0] - a[0]).map(([ver, matches]) => ({ ver, matches }));
-    const unfinished = (sql.exec("SELECT COUNT(*) AS n FROM live WHERE ended = 0 AND (kind = 'duo') = ? AND ver >= ? AND ver <= ? AND started >= ? AND started <= ? AND started < ?", f.mode === "duo" ? 1 : 0, ...range, now - 90 * 60_000).toArray()[0] as { n: number }).n;
+    const unfinished = f.mode === "tug" ? 0 : (sql.exec("SELECT COUNT(*) AS n FROM live WHERE ended = 0 AND (kind = 'duo') = ? AND ver >= ? AND ver <= ? AND started >= ? AND started <= ? AND started < ?", f.mode === "duo" ? 1 : 0, ...range, now - 90 * 60_000).toArray()[0] as { n: number }).n;
     return { ...head, versions, window: LIMIT, truncated: rows.length > LIMIT, unfinished, ...aggregate(records, f) };
   }
 

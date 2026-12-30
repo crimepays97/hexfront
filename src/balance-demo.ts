@@ -6,12 +6,20 @@ import { researchOpen } from "../public/research-tree.js";
 // @ts-ignore plain JS module
 import { PLAYABLE_IDS } from "../public/factions.js";
 import { BUILDING_KEYS, buildingOpen, RESEARCH_LIST } from "./balance-record";
+import { TUG_CARD_KEYS } from "./balance-tug";
 import type { BalanceRecord, SeatRecord, Mode } from "./balance-record";
 
 export function demoRecords(mode: Mode, now = Date.now(), count = 600): BalanceRecord[] {
   let a = 12345;
   const rnd = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
   const facs = PLAYABLE_IDS as string[];
+  if (mode === "tug") return Array.from({ length: count }, (_, i): BalanceRecord => {
+    const ticks = 7200 + Math.floor(rnd() * 40_000), win = rnd() < 0.6;
+    const cards = [...(TUG_CARD_KEYS as string[])].sort(() => rnd() - 0.5).slice(0, 11);
+    const seat: SeatRecord = { fac: null, loadout: Object.fromEntries(cards.map((k) => [k, "in"])), tactics: null, research: {}, powers: rnd() < 0.5 ? { trench: 1 } : {},
+      units: Object.fromEntries(cards.filter(() => rnd() < 0.6).map((k) => [k, [1 + Math.floor(rnd() * 6), Math.floor(rnd() * 200)]])), build: rnd() < 0.7 ? { worker: Math.floor(rnd() * 60) } : {} };
+    return { id: `demo:${i}`, ts: now - Math.floor(rnd() * 30 * 86_400_000), ver: 755, mode, kind: "bot", bot: "medium", end: "normal", winner: win ? 0 : 1, dur: Math.round(ticks / 60), checked: 0, confirmed: true, rating: [null, null], seats: [seat] };
+  });
   return Array.from({ length: count }, (_, i): BalanceRecord => {
     const dur = 240 + Math.floor(rnd() * 900);
     const seat = (): SeatRecord => {

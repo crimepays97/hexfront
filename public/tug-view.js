@@ -52,7 +52,7 @@ export function openTug(lang, done, { tutorial = false } = {}) {
   };
 
   function start() {
-    M = tutorial ? tutorialMatch() : newTugMatch({ seed: (Math.random() * 1e9) | 0, loadouts: [loadout], level });
+    M = tutorial ? tutorialMatch() : newTugMatch({ seed: (Math.random() * 1e9) | 0, loadouts: [loadout], level, report: true });
     stage = createTugScene();
     SHOW.scene = stage.scene; SHOW.startDuel(M.f); SHOW.duel.aimed = true;
     paused = false; pan = 0; aim();
@@ -63,6 +63,7 @@ export function openTug(lang, done, { tutorial = false } = {}) {
   }
   function end() {
     if (!M) return;
+    M.leave?.(); // a match left before its end still counts for the balance numbers
     lesson?.dispose(); lesson = null;
     hud.dispose(); hud = null;
     SHOW.stop(); document.body.classList.remove('stage');
