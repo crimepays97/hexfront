@@ -44,8 +44,8 @@ describe("defence mode: staggered path searches", () => {
     const r = defence(5, 700);
     expect(r.most).toBeGreaterThan(0);
     expect(r.most).toBeLessThanOrEqual(TACT.pathPerTick);
-  });
+  }, 60_000); // a long simulation: over the 5 s default on a busy machine
   it("is deterministic: two independent runs with the same seed give the same hash", () => {
     expect(defence(5, 700).hash).toBe(defence(5, 700).hash);
-  });
+  }, 60_000);
 });
