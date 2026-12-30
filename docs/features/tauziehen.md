@@ -26,6 +26,7 @@ Ein einfacher Modus neben Classic und Endless Spawn: eine Bahn, zwei Häuser, ke
 2. Die Bestellung geht alle 20 Sekunden los, die erste bei 0:20, verteilt über neun Spuren.
 3. Geld ausgeben für Einheiten, Arbeiter, Arbeiter-Level, Dachwaffen oder die nächste Stufe.
 4. Ein Arbeiter-Level ist höchstens so hoch wie die freigeschaltete Stufe.
+5. Bedienung: Klick bestellt eine, „−“ oder Rechtsklick nimmt eine zurück (30 % zurück). Umschalt nimmt oder bestellt 5 (so viele, wie das Geld reicht). Die Tasten 1–9, 0 und ß (englisch -) bestellen die Karten der Reihe nach, mit Alt nehmen sie zurück. Gedrückt gehaltene Maustaste oder Taste wiederholt.
 
 ## Sieg
 Wer das gegnerische Haupthaus zerstört, gewinnt. Ab 7:00 verlieren beide Häuser 1 % Lebenspunkte je Sekunde, spätestens gegen 8:40 ist das Spiel vorbei. Fallen beide im selben Augenblick und steht keines besser da, ist es unentschieden.
