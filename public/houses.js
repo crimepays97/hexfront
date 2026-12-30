@@ -1,6 +1,6 @@
 // Houses as the objective (Ben 17.12.2026, docs/packages/haeuser-flaggen.md). Pure rules, shared by server, browsers and tests.
 // Every house (not the market stalls) has an area round it (HOUSE.zone from the wall). A side that stands alone in it for HOUSE.secs seconds takes the house;
-// its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
+// its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second times its value (small 1, large 2, industry 3);
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
 import { BOSS, DT, UNITS, WEAPONS, hurt, simUnit, revealRadius, seesAll, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
@@ -21,14 +21,24 @@ export const HOUSE = {
   bonus: [[0.8, 1.2], [0.5, 1.1]], // holding more than this share of the houses multiplies the points (Ben 17.12.2026)
   secs: 3, // seconds a side has to stand alone in the area of a house to take it
   zone: 90, // the area round a house, measured from its wall
+  value: { bigFl: 3, big: 2, industry: 3 }, // what a house pays (Ben 30.12.2026): small 1, large (from bigFl storeys, or the inner town) 2, industry 3
+  goal: { per: 40, step: 500 }, // the target of a match: the values of all houses on the field times `per`, rounded to `step` (Ben 30.12.2026)
   targetDuo: 5000, // two against two (Bene 22.12.2026, V587)
   target: 4000, // the first side to this many points wins (Ben 17.12.2026, vorher 5000)
   targetAlt: 10000, // the new "Classic" (Bene 27.12.2026, before 4000)
   through: [0, 10, 30, 60, 100], // points for a ground unit that gets through to the enemy base, by tier (the unit is used up)
 };
 
-/** Points that win this match. */
-export const goalOf = (b) => (b?.duo ? HOUSE.targetDuo : b?.alt ? HOUSE.targetAlt : HOUSE.target);
+/** Buildings of the map editor that count as industry (map-assets.js); the official maps say it by `zone`. */
+const INDUSTRY = new Set(['sawHall', 'factory', 'foundry', 'logistics']);
+/** What one building pays, a small house 1. */
+export const houseValue = (city, c) => (c.zone === 'industry' || INDUSTRY.has(city.$map?.items?.[c.item]?.a) ? HOUSE.value.industry
+  : c.zone === 'city' || c.zone === 'special' || c.fl >= HOUSE.value.bigFl ? HOUSE.value.big : 1);
+/** The target of a match on these houses (`h`: what makeHouses returns). */
+export const houseTarget = (h) => Math.max(HOUSE.goal.step, Math.round((h.val.reduce((a, v) => a + v, 0) * HOUSE.goal.per) / HOUSE.goal.step) * HOUSE.goal.step);
+
+/** Points that win this match (`b.goal` from the houses; the fixed numbers only for a match without houses). */
+export const goalOf = (b) => b?.goal ?? (b?.duo ? HOUSE.targetDuo : b?.alt ? HOUSE.targetAlt : HOUSE.target);
 
 /** Houses that men cannot walk between (the gap is narrower than a man plus the room he keeps from walls, 2 x PADS[0] in city.js) form one complex, like one plot (Ben 17.12.2026):
  *  it is taken once and pays once, however many buildings it has or how many of them fall. Returns { mem: [[city index, ...]], main: [city index of the biggest building] } (stalls left out). */
@@ -52,7 +62,7 @@ export function makeHouses(city, players = 2) {
   const list = city ?? [], cx = list.length ? houseComplexes(list) : { mem: [], main: [] };
   const ids = cx.main, mem = cx.mem, n = ids.length, fill = (v) => new Array(n).fill(v);
   const bb = mem.map((m) => [Math.min(...m.map((i) => list[i].x - list[i].hw)), Math.max(...m.map((i) => list[i].x + list[i].hw)), Math.min(...m.map((i) => list[i].y - list[i].hh)), Math.max(...m.map((i) => list[i].y + list[i].hh))]);
-  return { boss: new Array(players).fill(null), inside: new Array(players).fill(null), ids, mem, bb, own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
+  return { boss: new Array(players).fill(null), inside: new Array(players).fill(null), ids, mem, bb, val: mem.map((m) => Math.max(...m.map((i) => houseValue(list, list[i])))), own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], v: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
 }
 /** Distance from a point to the nearest wall of a complex. */
 const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const g = gap(b.city[i], x, y); if (g < d) d = g; } return d; };
@@ -113,15 +123,15 @@ export function houseStep(b, ev) {
         ev.push({ k: "take", team: t, house: h.ids[k], x: c.x, y: c.y });
       }
     }
-    h.n = [0, 0];
-    for (let k = 0; k < n; k++) if (h.own[k] >= 0) h.n[h.own[k]]++;
+    h.n = [0, 0]; h.v = [0, 0]; // houses held, and what they are worth
+    for (let k = 0; k < n; k++) if (h.own[k] >= 0) { h.n[h.own[k]]++; h.v[h.own[k]] += h.val?.[k] ?? 1; }
     h.mult = [0, 1].map((t) => { const s = h.n[t] / n; for (const [th, m] of HOUSE.bonus) if (s > th) return m; return 1; });
     if (!b.plaza) { // Classic Alternativ: the square decides the income bonus instead (plaza.js)
     b.holder = h.n[0] > h.n[1] ? 0 : h.n[1] > h.n[0] ? 1 : null;
     b.bonusOf = [b.holder === 0, b.holder === 1];
     }
   }
-  if (b.tick > 0 && b.tick % Math.round(HOUSE.every / DT) === 0) for (const t of [0, 1]) b.town[t] += h.n[t] * HOUSE.pts * HOUSE.every * h.mult[t] * pointsMult(b, b.tick - 1) * sitPay(b) /* the 20 s that end now */; // the ticker pays: 2 points a house at 0.1 per second
+  if (b.tick > 0 && b.tick % Math.round(HOUSE.every / DT) === 0) for (const t of [0, 1]) b.town[t] += (h.v ?? h.n)[t] * HOUSE.pts * HOUSE.every * h.mult[t] * pointsMult(b, b.tick - 1) * sitPay(b) /* the 20 s that end now */; // the ticker pays: 2 points a house at 0.1 per second
 }
 
 /** What each side knows of the owners of the houses: updated while it sees the house (its own half of the field is always seen; a GNSS licence shows everything). */

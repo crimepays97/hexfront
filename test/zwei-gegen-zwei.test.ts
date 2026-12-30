@@ -178,9 +178,9 @@ describe("two against two", () => {
   }, 60000);
 
   // V587 (Bene 22.12.2026): 5000 points, a field a quarter wider with as many more houses, statistics per player
-  it("plays to 5000 points on a field a quarter wider; one against one stays as it was", () => {
+  it("plays on a field a quarter wider with a higher target; one against one stays as it was", () => {
     const b = duo(), one = createRt(7, { factions: ["aegis", "krasny"] }) as any;
-    expect(goalOf(b)).toBe(5000); expect(goalOf(one)).toBe(4000);
+    expect(goalOf(b)).toBe(5500); expect(goalOf(one)).toBe(4500);
     expect(b.ch).toBe(RT.h * 1.25); expect(one.ch).toBe(5064);
     const n = houseComplexes(b.city).main.length / houseComplexes(one.city).main.length;
     expect(n).toBeGreaterThan(1.2); expect(n).toBeLessThan(1.32);

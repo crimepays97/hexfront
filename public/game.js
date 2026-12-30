@@ -123,23 +123,23 @@ function helpText(mode,l){const de=l==='de',n=v=>v.toLocaleString(de?'de-DE':'en
 const alt=de?['<b>Classic</b>','Klick auf eine Karte unten legt die Einheit in die Warteschlange, Rechtsklick nimmt sie wieder heraus (bis dahin kostet es nichts). Der Spawn-Knopf oder die Leertaste stellt die ganze Warteschlange auf einmal auf: bezahlt wird dann, die Einheiten erscheinen an der Spawn-Linie am eigenen Ende (Linie ziehen; mit dem Mausrad darüber wird sie breiter oder schmaler) und bleiben, bis sie fallen. Strg + Klick stellt eine Einheit sofort auf.',
 'In die Warteschlange passen '+SQUAD.queue+' Punkte, auf dem Feld dürfen '+SQUAD.cap+' stehen (Tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). Die Tiers II, III und IV schaltest du nacheinander für Geld frei.',
 'Wer den Stadtplatz hält, bekommt '+bon+' % mehr Einkommen.',
-'Sieg: zuerst '+n(HOUSE.targetAlt)+' Punkte, oder per K.O.: alle Häuser '+KO.secs+' Sekunden lang halten, der Gegner keines.']
+'Sieg: zuerst die Zielpunktzahl (Punkte aller Häuser mal '+HOUSE.goal.per+', gerundet), oder per K.O.: alle Häuser '+KO.secs+' Sekunden lang halten, der Gegner keines.']
 :['<b>Classic</b>','Click a card at the bottom to put the unit into the queue, right click takes it out again (until then it costs nothing). The spawn button or the space bar sends out the whole queue at once: you pay then, the units appear on the spawn line at your end (drag the line; the mouse wheel over it makes it wider or narrower) and stay until they fall. Ctrl + click sends a unit out at once.',
 'The queue holds '+SQUAD.queue+' points, '+SQUAD.cap+' may stand on the field (tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). You unlock tiers II, III and IV one after the other for money.',
 'Whoever holds the town square earns '+bon+' % more income.',
-'Win: first to '+n(HOUSE.targetAlt)+' points, or by K.O.: hold every house for '+KO.secs+' seconds while the enemy holds none.'];
+'Win: first to the target (the points of all houses times '+HOUSE.goal.per+', rounded), or by K.O.: hold every house for '+KO.secs+' seconds while the enemy holds none.'];
 const endless=de?['<b>Endless Spawn 20s</b>','Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht). Alle '+RT.tickSecs+' Sekunden erscheint die ganze Bestellung an der Kaserne und läuft von selbst los, immer wieder. Jede Einheit bleibt '+RT.lifeCycles*RT.tickSecs+' Sekunden. Rechtsklick nimmt eine aus der Bestellung, '+SELL_BACK*10+' % des Preises kommen zurück.',
 'Die Bestellung hat '+RT.maxQueue+' Plätze (2 gegen 2: '+RT.maxQueueDuo+'; Tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
 'Wer mehr Häuser hält, bekommt '+bon+' % mehr Einkommen.',
-'Sieg: zuerst '+n(HOUSE.target)+' Punkte (2 gegen 2: '+n(HOUSE.targetDuo)+').']
+'Sieg: zuerst die Zielpunktzahl (Punkte aller Häuser mal '+HOUSE.goal.per+', gerundet).']
 :['<b>Endless Spawn 20s</b>','Click a card at the bottom to order a unit (the price is charged at once). Every '+RT.tickSecs+' seconds the whole order appears at the barracks and starts walking on its own, again and again. Each unit stays '+RT.lifeCycles*RT.tickSecs+' seconds. Right click takes one out of the order, '+SELL_BACK*10+' % of the price comes back.',
 'The order has '+RT.maxQueue+' places (2 vs 2: '+RT.maxQueueDuo+'; tier I '+pl[1]+', II '+pl[2]+', III '+pl[3]+', IV '+pl[4]+'). The arrow on your end line sets where the next wave comes out (drag it).',
 'Whoever holds more houses earns '+bon+' % more income.',
-'Win: first to '+n(HOUSE.target)+' points (2 vs 2: '+n(HOUSE.targetDuo)+').'];
-const both=de?['Häuser einnehmen bringt Punkte, alle '+HOUSE.every+' Sekunden. Eine Bodeneinheit, die den Endstreifen des Gegners erreicht, wird verbraucht und bringt Punkte nach Tier ('+thr+'). Nach '+min+' Minuten gewinnt, wer mehr Punkte hat.',
+'Win: first to the target (the points of all houses times '+HOUSE.goal.per+', rounded).'];
+const both=de?['Häuser einnehmen bringt Punkte, alle '+HOUSE.every+' Sekunden: kleines Haus 1, großes Haus (ab '+HOUSE.value.bigFl+' Stockwerken) '+HOUSE.value.big+', Industrie '+HOUSE.value.industry+'. Eine Bodeneinheit, die den Endstreifen des Gegners erreicht, wird verbraucht und bringt Punkte nach Tier ('+thr+'). Nach '+min+' Minuten gewinnt, wer mehr Punkte hat.',
 'Befestigungen: Karte anklicken, dann zwischen dem eigenen Ende und der vordersten eigenen Bodeneinheit bauen (höchstens '+RT.maxForts+', je Art '+RT.maxPerFort+'). Luftschlag: Karte anklicken, dann das Ziel.',
 'Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist '+step+' % teurer).']
-:['Taking houses scores points every '+HOUSE.every+' seconds. A ground unit that reaches the enemy end strip is used up and scores points by its tier ('+thr+'). After '+min+' minutes the side with more points wins.',
+:['Taking houses scores points every '+HOUSE.every+' seconds: a small house 1, a large one ('+HOUSE.value.bigFl+' storeys or more) '+HOUSE.value.big+', industry '+HOUSE.value.industry+'. A ground unit that reaches the enemy end strip is used up and scores points by its tier ('+thr+'). After '+min+' minutes the side with more points wins.',
 'Fortifications: click a card, then build between your end and your foremost ground unit (at most '+RT.maxForts+', '+RT.maxPerFort+' of a kind). Air strike: click the card, then the target.',
 'Vehicles and aircraft burn oil: build the oil tower in the building menu, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs '+step+' % more).'];
 const modes=mode==='alt'?[alt]:mode==='endless'?[endless]:[alt,endless];return[...modes.map(m=>m.join('<br>')),both.join('<br>')].join('<br><br>')}

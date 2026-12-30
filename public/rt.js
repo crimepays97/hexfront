@@ -5,7 +5,7 @@ import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP,
 import { facMods } from "./factions.js";
 import { stratOk, tacAlt, tacFits, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
-import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
+import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, houseTarget, makeHouses, houseKnow } from "./houses.js";
 import { bonusHouses, makePlaza, plazaStep } from "./plaza.js";
 import { mapCity } from "./map-town.js";
 import { CLASSIC_V3 } from "./maps/classic-v3.js";
@@ -303,6 +303,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
+  if (b.hz.ids.length) b.goal = houseTarget(b.hz); // the values of all houses times 40 (houses.js)
   if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; if (!map) b.posts = makePosts(b.w, b.clear); bonusHouses(b); } // the posts stand on the ground of the Classic only (maps/classic-front.js)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
