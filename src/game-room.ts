@@ -10,6 +10,7 @@ import type { PlayerCard } from "./stats";
 import { agreed, BOT_LEVELS, confirmedBy, endOf, seatRecord, type BalanceRecord } from "./balance-record";
 import { forbiddenIn } from "../public/flag-check.js";
 import { cheatsOn } from "./auth.js";
+import { mapId } from "./maps";
 
 /** Seat of a player: 0 and 1, two against two (V586) 0 to 3. The side is seat & 1: 0 and 2 against 1 and 3. */
 type Team = number;
@@ -26,7 +27,7 @@ type ClientMessage =
   /** Asks for the clock of the server; t: the browser's own time, it comes back unchanged. */
   | { type: "clock"; t: number }
   /** `size`: 4 asks for a room for two against two; only the very first player of a room decides that. */
-  | { type: "join"; name?: string; token?: string; color?: string; size?: number; alt?: boolean; pic?: string }
+  | { type: "join"; name?: string; token?: string; color?: string; size?: number; alt?: boolean; map?: string; pic?: string }
   /** Two against two, in the lobby: take this free place (to choose the partner). */
   | { type: "seat"; to: number }
   /** Two against two, in the lobby: take the bot off this place. */
@@ -134,6 +135,8 @@ interface Stored {
   probe?: boolean;
   /** The room plays "Classic Alternativ" (public/squad.js): wished by whoever opened it, only on the test system. */
   alt?: boolean;
+  /** Map choice (src/maps.ts), chosen by whoever opened an alt room; missing or '': today's map. */
+  map?: string;
   /** Trial: who takes the same faction and strikes into the rematch, and how many matches of today each seat has won in this room. */
   keep?: boolean[];
   /** The faction the player chose for the bot; missing = by lot. It stays for the rematch. */
@@ -278,11 +281,13 @@ export class GameRoom extends DurableObject<Env> {
       const before = JSON.stringify(g); // a spectator or a reload with the same token and name changes nothing: then nothing is written (Cloudflare Free plan, docs/packages/cloudflare-sparen.md V2)
       if (msg.size === 4 && g.phase === "lobby" && g.players.every((p) => p === null)) { g.players = [null, null, null, null]; g.ready = per(g, false); }
       if (msg.alt === true && g.phase === "lobby" && g.players.every((p) => p === null)) g.alt = true; // the new Classic is open on live (Ben 29.12.2026)
+      // the map: the first player of an alt room decides, on the test system only; a ranked match always plays today's map
+      if (g.phase === "lobby" && g.players.every((p) => p === null)) g.map = this.env.STAGING === "1" && g.alt && mapId(msg.map) && !(await this.isRankedRoom(g)) ? mapId(msg.map) : "";
       const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att);
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
       if (seat !== null) { if (isAvatar(msg.pic)) g.players[seat]!.pic = msg.pic; else delete g.players[seat]!.pic; }
       if (seat !== null && cleanColor(msg.color) && (g.phase === "lobby" || g.phase === "pick" || !g.players[seat]!.color)) g.players[seat]!.color = cleanColor(msg.color); // fixed during a match
-      send(ws, { type: "joined", seat, size: g.players.length, alt: !!g.alt, token: seat === null ? undefined : g.players[seat]!.token });
+      send(ws, { type: "joined", seat, size: g.players.length, alt: !!g.alt, map: g.map ?? "", token: seat === null ? undefined : g.players[seat]!.token });
       this.startIfFull(g);
       await this.draftIfRanked(g);
       if (seat !== null) this.cameBack(g, seat);
@@ -397,7 +402,7 @@ export class GameRoom extends DurableObject<Env> {
       for (const s of this.ctx.getWebSockets()) { // every connection of this player moves along
         const a = s.deserializeAttachment() as Attachment;
         if (a.seat === to) s.serializeAttachment({ ...a, seat: null } satisfies Attachment);
-        else if (a.seat === seat) { s.serializeAttachment({ ...a, seat: to } satisfies Attachment); send(s, { type: "joined", seat: to, size: g.players.length, alt: !!g.alt, token: g.players[to]!.token }); }
+        else if (a.seat === seat) { s.serializeAttachment({ ...a, seat: to } satisfies Attachment); send(s, { type: "joined", seat: to, size: g.players.length, alt: !!g.alt, map: g.map ?? "", token: g.players[to]!.token }); }
       }
       await this.persist(g);
       this.broadcast();
@@ -1025,7 +1030,7 @@ export class GameRoom extends DurableObject<Env> {
       const open = stored?.phase === "over" && !!stored.statsBy && !stored.counted; // a result that still has to be counted
       if (stored && stored.v !== VERSION && !running && !open) { // a match that is running is NOT reset by a new deploy (Ben 18.12.2026): the browsers hold the rules, the room only relays, so the two players finish on the version they started with (g.v stays the old one, also for the statistics)
         // Stored by an older version of the rules: same players, new match.
-        this.g = { ...fresh(), players: stored.players, alt: stored.alt };
+        this.g = { ...fresh(), players: stored.players, alt: stored.alt, map: stored.map };
         this.startIfFull(this.g);
         await this.draftIfRanked(this.g);
       } else this.g = { ...fresh(), ...stored };
@@ -1084,7 +1089,7 @@ export class GameRoom extends DurableObject<Env> {
             names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), flags: g.players.map((p) => p?.flag ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
             draft: g.phase === "pick" ? g.draft ?? null : null,
             factions: g.phase === "pick" ? (g.picks ?? per(g, null)).map((p, i) => (g.draft || (seat !== null && (i & 1) === (seat & 1)) ? p : null)) /* partners see each other's choice; in a draft everybody sees every choice */ : g.factions ?? per(g, null), picked: (g.picks ?? per(g, null)).map(Boolean), pickEnd: g.pickEnd ?? 0, botFac: g.botFac ?? null, tacEnd: g.tacEnd ?? 0, tacPicked: (g.tacPicks ?? per(g, null)).map(Boolean), tacChosen: g.tacPicks?.[seat ?? 0] ?? null, tactics: g.tactics ?? per(g, null), ready: g.ready ?? per(g, false), again: g.again ?? per(g, false), avatars: g.players.map((p) => (p?.pic ? avatarUrl(p.pic) : p?.avatar ?? null)), accounts: g.players.map((p) => !!p?.uid),
-            probe: !!g.probe, alt: !!g.alt && !!g.probe, series: g.series?.w ?? null, cards: g.cards ?? null,
+            probe: !!g.probe, alt: !!g.alt && !!g.probe, map: g.map ?? "", series: g.series?.w ?? null, cards: g.cards ?? null,
             winner: g.winner, ...(g.forfeit ? { forfeit: true } : {}), ...(g.unrated ? { unrated: true } : {}), endTick: g.endTick, aborted: !!g.aborted, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? per(g, 1),
           },

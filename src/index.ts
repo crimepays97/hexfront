@@ -4,6 +4,7 @@ import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
 import { TAB_ID } from "./presence";
 import { modeOf } from "./modes";
+import { mapId, mapRoutes } from "./maps";
 import { filtersOf } from "./balance";
 import { TUG_MAX_BYTES, tugRecord } from "./balance-tug";
 
@@ -267,6 +268,12 @@ export default {
       return new Response(null, { status: ok ? 204 : 429 });
     }
 
+    // Community maps of the map choice: test system only.
+    if (url.pathname === "/api/maps" || url.pathname.startsWith("/api/maps/")) {
+      if (env.STAGING !== "1") return Response.json({ error: "not-found" }, { status: 404 });
+      return mapRoutes(request, env, url);
+    }
+
     // Create a new match and return its id.
     if (url.pathname === "/api/games" && request.method === "POST") {
       return Response.json({ id: newGameId() });
@@ -280,20 +287,23 @@ export default {
       return Response.json({ online }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    // Quick match: join a waiting player or wait for one. ?own=<id> offers the caller's match, ?mode=alt searches the new Classic.
+    // Quick match: join a waiting player or wait for one. ?own=<id> offers the caller's match, ?mode=alt searches the new Classic,
+    // &map=<id> only players with the same map (test system).
     if (url.pathname === "/api/match" && request.method === "POST") {
       const own = url.searchParams.get("own");
       if (own !== null && !GAME_ID.test(own)) return new Response("Invalid game id", { status: 400 });
       const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
       const mode = modeOf(url.searchParams.get("mode"));
+      const map = env.STAGING === "1" ? mapId(url.searchParams.get("map")) : "";
       if (url.searchParams.get("ranked") === "1") { // ranked: only for signed-in players, never as a guest
+        if (map) return Response.json({ error: "map" }, { status: 400 }); // a ranked match is always on today's map
         const user = await userOf(request, env);
         if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
         const r = await env.STATS.get(env.STATS.idFromName("main")).rating(user.uid, mode);
         if (!r) return Response.json({ error: "banned" }, { status: 403 });
         return Response.json({ id: await lobby.matchRanked(own, user.uid, r.rating, mode), ranked: true });
       }
-      return Response.json({ id: await lobby.match(own, mode) });
+      return Response.json({ id: await lobby.match(own, mode, mode === "alt" ? map : "") });
     }
 
     // Connect to a match: /api/games/<id>/ws
