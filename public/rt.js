@@ -262,6 +262,7 @@ function classicTown() {
   city.$town = { x0: Math.min(...mid.map((c) => c.x - c.hw)), x1: Math.max(...mid.map((c) => c.x + c.hw)) };
   city.$nav = { ...city.$town };
   return city;
+}
 /** Another map than the Classic's, as a match uses it: an official one (it may bring its own town, `town()`) or one of the map editor (MAP_V 1, map-data.js; also an export from a stranger). The map itself is left alone. */
 function otherMap(m) {
   const size = (v, d, max) => Math.max(1000, Math.min(max, Math.round(+v / 100) * 100 || d));
