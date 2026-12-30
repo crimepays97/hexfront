@@ -29,10 +29,37 @@
 - **Neue Feldlänge:** `TUG.w = 4000` (vorher 2700), `TUG.ch = 1400` unverändert. `BACKDROP` in `tug-scene.js` endet bei etwa x = 3000 und muss bis 4000 reichen.
 
 ## Vorläufige Entscheidungen
-(werden nachgetragen)
+- **Feld-Element:** Brandgraben, je Seite einer in der eigenen Hälfte. Herleitung aus den Vorbildern: aus dem Straßenkampf-Vorbild die Fässer, Wracks und die Tankstelle mitten auf der Bahn, die hochgehen, aus dem Epochen-Vorbild die Sonderaktion mit Ladezeit. Ein Punkt zum Erobern wurde verworfen, weil er dem Führenden noch mehr gibt; der Graben hilft dem, der zurückgedrängt wird.
+- Werte: Bahn 4000; Preise 24/80/220/700; Freischalten 120/350/900; Arbeiter-Level 70/180/420; Start 72; Verlängerung ab 12:00; Graben 45 Schaden je halbe Sekunde, 4 s, Ladezeit 75 s, erstmals 1:00.
+- Computerstärke über das Einkommen (70 % / 100 % / 130 %); „leicht“ zündet nicht.
+- Farbring unter den Einheiten nicht gebaut: die Teamfarben reichen zusammen mit „Du“/„Computer“ und dem Tauzieh-Balken.
+
+## Messung (`node tools/tug-measure.mjs <n> 1 [rush]`)
+Computer gegen Computer, vorher 80 Spiele, nachher 24:
+
+| | vorher | nachher |
+|---|---|---|
+| Dauer Median | 7:58 | 12:38 |
+| Führungswechsel je Spiel | 3,0 | 5,5 |
+| Spiele ohne Wechsel | 11 % | 0 % |
+| Wer zuerst führt, gewinnt | 59 % | 58 % |
+| Verlängerung | 91 % | 79 % |
+| Einheiten gleichzeitig, Spitze (Median) | 177 | 129 |
+
+Strategie „6 Arbeiter, dann Masse Stufe 1/2“ gegen den Computer, vorher 80 Spiele, nachher 40:
+
+| | vorher | nachher |
+|---|---|---|
+| Siegquote | 83 % | 65 % |
+| Dauer Median | 7:15 | 8:52 |
+
+Zwischenstände: nur Preise und Feld, ohne Graben-Wirkung und ohne neue Regel des Computers, gewann die Strategie 95 bis 96 %; der Computer sparte auf teure Stufen und wurde überrannt.
+
+**Offene Lücken:** Ziel „doppelt so lang“ nur teilweise (1,6-fach im Computerduell, 1,2-fach gegen die Arbeiter-Strategie); die Strategie bleibt mit 65 % die stärkere; die meisten Partien enden weiter in der Verlängerung. Computerstärken leicht/schwer nicht gemessen. Keine Messung mit Menschen.
 
 ## Stand
-- [ ] Feld länger · [ ] Werte · [ ] Brandgraben · [ ] Bedienung · [ ] Test · [ ] Vollsuite und Bilder
+- [x] Feld länger · [x] Werte · [x] Brandgraben (Regeln, Knopf; Bild des Grabens kommt von der Grafik) · [x] Bedienung 3, 6, 7, 8 · [x] Test · [x] Vollsuite (vor dem Zusammenführen: 1517 von 1517)
+- Laufzeit: gegen 1,5 Stunden, der größte Teil davon Messläufe.
 
 ## Definition of Done
 Messung vorher/nachher hier eingetragen, Vollsuite grün, Bilder bei 1600×900 und 1280×720 angesehen.
