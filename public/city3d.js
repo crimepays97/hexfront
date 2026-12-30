@@ -806,7 +806,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         // the ring: only for what the viewer does himself (and for spectators), so that the fog gives nothing away
         const tk = hz.ct[k], showRing = !c.dead && hz.cs[k] > 0 && tk >= 0 && (know === null || know === undefined ? true : tk === know) && f.g.visible !== false;
         const rg = ringFor(k, flagG);
-        if (showRing) {
+        if (showRing && !hz.bon?.[k] /* the bonus houses have their wheel: post-mark.js */) {
           const q = Math.min(1, hz.cs[k] / (hz.need?.[k] ?? HOUSE.secs)), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.min(RING_STEPS, Math.ceil(q * RING_STEPS - 1e-6));
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, qq / RING_STEPS, col); }
           rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.6, it.hb.position.z + f.sz); rg.sp.visible = true;

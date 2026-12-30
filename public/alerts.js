@@ -1,10 +1,10 @@
 // alerts.js - warnings of the new "Classic" (Bene 27.12.2026): the hideout of the boss, the smugglers' warehouse and the recruiting house of La Familia are under attack or gone.
 // The state of the match is compared with the last look at it; nothing here changes the rules. A click on a warning brings the camera there.
 import { complexOf } from './house-up.js';
-import { postAlert, postIcon, postNews } from './post-mark.js';
+import { bonusAlert, bonusNews, postAlert, postIcon, postNews } from './post-mark.js';
 
 export const ALERT = { again: 1200, show: { hit: 7000, gone: 10000 }, max: 3 }; // again: ticks until the same place warns of an attack again; show: ms a warning stays
-const PIC = { bun: '/img/card/bun.webp', dep: '/img/op/depot.webp', rec: '/img/op/inn.webp' };
+const PIC = { bun: '/img/card/bun.webp', dep: '/img/op/depot.webp', rec: '/img/op/inn.webp', hospital: '/img/op/hospital.webp', bazaar: '/img/op/market.webp' };
 const T = {
   de: {
     bun: { hit: 'Bossversteck wird angegriffen', gone: 'Bossversteck zerstört', say: 'Der Boss ist tot, seine Boni sind weg.', won: 'Gegnerisches Bossversteck zerstört', wonSay: 'Der Boss des Gegners ist tot.' },
@@ -33,7 +33,7 @@ function ending(b, p, kind, was) {
 }
 /** What happened since the last look: [{ kind, what: 'hit' | 'gone' | 'taken', own, x, y }]. mem: an object kept by the caller. Of the enemy's places only their end is told. */
 export function alertStep(mem, b, me) {
-  if (mem.tick === undefined || b.tick < mem.tick || mem.city !== b.city?.length) { mem.at = {}; mem.list = null; mem.posts = null; mem.hit = {}; }
+  if (mem.tick === undefined || b.tick < mem.tick || mem.city !== b.city?.length) { mem.at = {}; mem.list = null; mem.posts = null; mem.hit = {}; mem.bon = null; mem.bonHit = {}; mem.bonHad = {}; }
   mem.tick = b.tick; mem.city = b.city?.length;
   const now = b.money.map((_, p) => placesOf(b, p)), out = [];
   if (mem.list && !b.over) now.forEach((places, p) => {
@@ -46,13 +46,13 @@ export function alertStep(mem, b, me) {
     }
   });
   mem.list = now;
-  if (!b.over) out.push(...postNews(mem, b, me & 1, ALERT.again)); // the filling stations and radio masts
+  if (!b.over) out.push(...postNews(mem, b, me & 1, ALERT.again), ...bonusNews(mem, b, me & 1, ALERT.again)); // the filling stations and radio masts, the hospital and the bazaar
   return out;
 }
 /** The words of one warning: [title, second line]. */
 export function alertText(a, lang) {
   const t = T[lang === 'de' ? 'de' : 'en'], k = t[a.kind];
-  if (!k) return postAlert(a, lang);
+  if (!k) return bonusAlert(a, lang) ?? postAlert(a, lang);
   return a.own ? [k[a.what], a.what === 'hit' ? '' : k.say] : [k.won, k.wonSay];
 }
 let box = null;

@@ -25,7 +25,7 @@ export const TREES = {
   aegis: [
     n('fabrik', 'tech', 1, 350_000, [], ['Fertigungsautomatisierung', 'Production automation'], ['Chipfabrik +30 % Chips pro Sekunde.', 'Chip factory +30 % chips per second.']),
     n('liefer', 'tech', 2, 600_000, ['fabrik'], ['Lieferverträge', 'Supply contracts'], ['Alle Chip-Preise der Karten −15 %.', 'All chip prices of the cards −15 %.']),
-    n('lazarett', 'med', 1, 350_000, [], ['Feldlazarett', 'Field hospital'], ['Sanitäts-LKW heilt 30 statt 20 HP/s\nReichweite 700 → 800', 'Medic truck heals 30 instead of 20 HP/s\nRange 700 → 800']),
+    n('lazarett', 'med', 1, 350_000, [], ['Feldlazarett', 'Field hospital'], ['Sanitäts-LKW heilt 30 statt 20 HP/s\nReichweite 700 → 800', 'Medic truck heals 30 instead of 20 HP/s\nRange 700 → 800'], undefined, { alt: ['Sanitäts-LKW heilt 30 statt 20 HP/s\nReichweite 950 → 1.050', 'Medic truck heals 30 instead of 20 HP/s\nRange 950 → 1,050'] }),
     n('sanis', 'med', 2, 600_000, ['lazarett'], ['Kampfsanitäter', 'Combat medics'], ['Infanterie regeneriert 3 HP/s, wenn sie 5 s nicht getroffen wurde.', 'Infantry regenerates 3 HP/s when not hit for 5 s.']),
     n('combat', 'inf', 1, 250_000, [], ['Taktisches Training', 'Tactical training'], ['Sturmsoldat +100 Reichweite\nSturmsoldat +10 Tempo', 'Assault trooper +100 range\nAssault trooper +10 speed']),
     n('javblock', 'inf', 2, 500_000, ['combat'], ['Javelin Block II', 'Javelin Block II'], ['Javelin +25 % Schaden\nJavelin +150 Reichweite', 'Javelin +25 % damage\nJavelin +150 range']),
@@ -34,11 +34,11 @@ export const TREES = {
   ],
   cartel: [
     n('schmier', 'street', 1, 400_000, [], ['Schmiergeld-Netz', 'Bribe network'], ['+60 $/s je gehaltenem Haus (höchstens +3.000 $/s).', '+60 $/s per held house (at most +3,000 $/s).']),
-    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Erpresser kassieren 350 statt 250 $/s.', 'Racketeers collect 350 instead of 250 $/s.'], undefined, { alt: ['Erpresser kassieren 140 statt 100 $/s.', 'Racketeers collect 140 instead of 100 $/s.'] }),
+    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Erpresser kassieren 350 statt 250 $/s.', 'Racketeers collect 350 instead of 250 $/s.'], undefined, { alt: ['Erpresser kassieren 280 statt 200 $/s.', 'Racketeers collect 280 instead of 200 $/s.'] }),
     n('konto', 'hoard', 1, 500_000, [], ['Schwarzgeld-Konto', 'Black money account'], ['Zins: +0,15 % des Kontostands pro Sekunde\nHöchstens +2.000 $/s', 'Interest: +0.15 % of the balance per second\nAt most +2,000 $/s']),
     n('fracht', 'hoard', 2, 300_000, ['konto'], ['Doppelte Fracht', 'Double freight'], ['Diamantensplitter der Schmuggler 50 % mehr wert (15.000 statt 10.000 $)\nSchmuggler +10 Tempo', "The smugglers' diamond shards are worth 50 % more (15,000 instead of 10,000)\nSmuggler +10 speed"]),
     n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto', 'killer'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Bestell-Limit +5 Plätze\nZins bis +3.000 $/s\nAlle Einheiten: {Panzerung} +5', 'Deployment limit +5 places\nInterest up to +3,000 $/s\nAll units: {Armor} +5'], 'top', { alt: PAX_ALT }),
-    n('killer', 'veh', 2, 750_000, ['kuh'], ['Auftragskillernetz', 'Hitman network'], ['Narco-Pickup ist mit Sicarios statt Hoodlums besetzt\n+20 % Feuerkraft\nReichweite 650 → 750', 'Narco pickup is crewed by Sicarios instead of Hoodlums\n+20 % firepower\nRange 650 → 750']),
+    n('killer', 'veh', 2, 750_000, ['kuh'], ['Auftragskillernetz', 'Hitman network'], ['Narco-Pickup ist mit Sicarios statt Hoodlums besetzt\n+20 % Feuerkraft\nReichweite 650 → 750', 'Narco pickup is crewed by Sicarios instead of Hoodlums\n+20 % firepower\nRange 650 → 750'], undefined, { alt: ['Narco-Pickup ist mit Sicarios statt Hoodlums besetzt\n+20 % Feuerkraft\nReichweite 900 → 1.000', 'Narco pickup is crewed by Sicarios instead of Hoodlums\n+20 % firepower\nRange 900 → 1,000'] }),
     n('diy', 'fight', 1, 250_000, [], ['Handfeuerwaffen DIY', 'DIY firearms'], ['Hoodlum +20 % Feuerrate.', 'Hoodlum +20 % fire rate.']),
     n('westen', 'fight', 2, 300_000, ['diy'], ['Schwarzmarkt-Westen', 'Black market vests'], ['Hoodlum, Schmuggler, Erpresser und Biker +30 % Leben.', 'Hoodlum, smuggler, racketeer and biker +30 % health.']),
     n('kuh', 'veh', 1, 400_000, [], ['Kuhfänger & Platten', 'Bull bars & plates'], ['Narco-Pickup +35 % Leben\nBiker +25 % Leben', 'Narco pickup +35 % health\nBiker +25 % health']),
@@ -62,7 +62,7 @@ export const TREES = {
     n('volk', 'scrap', 3, 1_200_000, ['recruit', 'kav'], ['Volksheer', 'People’s army'], ['Guerillero, Molotow, Panzerfaust, Heckenschütze +25 % Leben\nGuerillero, Molotow, Panzerfaust +10 % Tempo\nHeckenschütze ist getarnt und nicht anvisierbar, wenn er 5 s nicht geschossen hat', 'Guerrilla, Molotov, Panzerfaust, Hedge sniper +25 % health\nGuerrilla, Molotov, Panzerfaust +10 % speed\nThe hedge sniper is camouflaged and cannot be targeted when he has not fired for 5 s'], 'top'),
     n('stuetz', 'tunnel', 1, 250_000, [], ['Stützbalken', 'Support beams'], ['Tunneleingang 400 statt 100 Leben\nGräber 75 statt 50 Länge/s', 'Tunnel entrance 400 instead of 100 health\nDigger 75 instead of 50 length/s']),
     n('spreng', 'tunnel', 2, 800_000, ['stuetz'], ['Sprengfallen', 'Booby traps'], ['Eigene Fahrzeugwracks explodieren einmal, wenn ein Gegner näher als 100 kommt: 300 Schaden.', 'Own vehicle wrecks explode once when an enemy comes closer than 100: 300 damage.']),
-    n('schule', 'guer', 1, 350_000, [], ['Scharfschützen-Schule', 'Sniper school'], ['Heckenschütze +100 Reichweite (1.200 → 1.300)\nHeckenschütze +20 % Schaden', 'Hedge sniper +100 range (1,200 → 1,300)\nHedge sniper +20 % damage']),
+    n('schule', 'guer', 1, 350_000, [], ['Scharfschützen-Schule', 'Sniper school'], ['Heckenschütze +100 Reichweite (1.200 → 1.300)\nHeckenschütze +20 % Schaden', 'Hedge sniper +100 range (1,200 → 1,300)\nHedge sniper +20 % damage'], undefined, { alt: ['Heckenschütze +100 Reichweite (1.450 → 1.550)\nHeckenschütze +20 % Schaden', 'Hedge sniper +100 range (1,450 → 1,550)\nHedge sniper +20 % damage'] }),
     n('drill', 'guer', 2, 400_000, ['schule'], ['Taktisches Training', 'Tactical training'], ['Guerillero +10 % Tempo\nGuerillero +15 % Feuerrate', 'Guerrilla +10 % speed\nGuerrilla +15 % fire rate']),
   ],
 };

@@ -53,8 +53,8 @@ describe("the big square of Classic Alternativ", () => {
   it("unit prices are whole thousands, with the bazaar too", () => {
     for (const key of UNIT_CARDS) for (const spot of [SQUAD.price, SQUAD.price * 0.9]) expect(unitPrice(key, "aegis", { spot }) % 1000).toBe(0);
   });
-  it("the racketeer collects 100 $/s here, with his research 140; elsewhere as before", () => {
-    expect([extortPer(match(), 1), extortPer({ research: [{ erpresserring: true, spot: SQUAD.price }] }, 0)]).toEqual([100, 140]);
+  it("the racketeer collects 200 $/s here, with his research 280 (Bene 30.12.2026); elsewhere as before", () => {
+    expect([extortPer(match(), 1), extortPer({ research: [{ erpresserring: true, spot: SQUAD.price }] }, 0)]).toEqual([200, 280]);
     expect([extortPer({ research: [{}] }, 0), extortPer({ research: [{ erpresserring: true }] }, 0)]).toEqual([250, 350]);
   });
   it("base income per faction here, the old one elsewhere", () => {

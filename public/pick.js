@@ -13,8 +13,8 @@ export const ALT_ECO = {
     en: ['Oil selling price: 400%, base income 1,000 $/s', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Gazprom shares: income per oil tower level'],
   },
   cartel: {
-    de: ['Keine Arbeiter, Grundeinkommen 500 $/s', 'Erpresser kassieren 100 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +20 % Einkommen', 'Exklusiv: Drogenlabor'],
-    en: ['No workers, base income 500 $/s', 'Extortioners collect 100 $/s in held houses', 'Cartel boss in a house: +20% income', 'Exclusive: drug lab'],
+    de: ['Keine Arbeiter, Grundeinkommen 500 $/s', 'Erpresser kassieren 200 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +20 % Einkommen', 'Exklusiv: Drogenlabor'],
+    en: ['No workers, base income 500 $/s', 'Extortioners collect 200 $/s in held houses', 'Cartel boss in a house: +20% income', 'Exclusive: drug lab'],
   },
 };
 export const PICK_SECONDS = 30;

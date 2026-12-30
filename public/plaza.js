@@ -11,10 +11,16 @@ export const PLAZA = {
   fast: 5, // ... but never faster than this (chosen by the AI)
   lock: 90, // seconds nobody can take it after it has changed hands
 };
-export const BOON = { heal: 1, cheap: 0.1 }; // hospital: HP per second for every unit; bazaar: share taken off every unit price
+export const BOON = { heal: 1, cheap: 0.1, secs: 20 }; // secs: a side has to stand alone at one of the two houses that long to take it (Bene 30.12.2026, before 3 like any house); hospital: HP per second for every unit; bazaar: share taken off every unit price
 
 /** The square of a match (null: none). own: the holder (-1 nobody), take: who is taking it, p: how far (0..1), lock: tick the lock ends, both: units of both sides on it. */
 export const makePlaza = (rect) => (rect ? { ...rect, own: -1, take: -1, p: 0, lock: 0, both: false } : null);
+
+/** The two bonus houses take longer: h.need (seconds, as in the mode Operation) and h.bon (which house is one: 'hospital', 'bazaar' or null). Once, when the match is made. */
+export function bonusHouses(b) {
+  const h = b.hz, bon = h?.mem.map((l) => l.map((i) => b.city[i].model).find((m) => m === "hospital" || m === "bazaar") ?? null);
+  if (bon?.some(Boolean)) { h.bon = bon; h.need = bon.map((m) => (m ? BOON.secs : null)); }
+}
 
 /** One tick of the square and of the two bonus houses. Called after houseStep. */
 export function plazaStep(b, ev) {

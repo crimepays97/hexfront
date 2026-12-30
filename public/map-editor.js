@@ -56,7 +56,7 @@ export function openMapEditor(lang, done) {
   const whole = (m) => { map = m; sel = null; laid = -1; scene.sync('all'); limits(); heads(); options(); stand(); mark(); keep(); bar(); };
   const go = (from, to) => { if (!from.length) return; to.push(JSON.stringify(map)); whole(JSON.parse(from.pop())); };
   /** Shows the units of the map as they stand (or, for a test, starts the fight with them). */
-  function stand() { fight = mapFight(map, seed); SHOW.scene = scene; SHOW.startDuel(fight); SHOW.duel.speed = speed; for (const u of fight.b.units) u.ang = u.a = u.team ? Math.PI : 0; }
+  function stand() { fight = mapFight(map, seed, true); SHOW.scene = scene; SHOW.startDuel(fight); SHOW.duel.speed = speed; for (const u of fight.b.units) u.ang = u.a = u.team ? Math.PI : 0; }
 
   // ---- panel ----
   const picture = (key) => {

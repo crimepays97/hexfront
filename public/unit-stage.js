@@ -7,7 +7,7 @@ import { REK, WIKI_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
 import { duelStep, gunner } from './duel-sim.js';
 import { XP } from './xp.js';
 import { isSite } from './site-info.js';
-import { simUnit, statsFor, UNITS, WEAPONS, FORT_KINDS, FORT_LV, GUN_ALT, HP_ALT } from './sim.js';
+import { simUnit, statsFor, UNITS, WEAPONS, FORT_KINDS, FORT_LV } from './sim.js';
 
 /** Emplacements that shoot; the others (wire, camp, tunnel) have nothing to show. */
 export const STAGE_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
@@ -65,7 +65,7 @@ export const SHOW = {
     const fac = UNIT_FACTION[key] ?? (FORT_CARDS.includes(key) ? SHOW.fac ?? null : null), cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
     const b = createRt(11 + SHOW.n, { factions: [fac, null], city: false, houses: false });
     b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3];
-    if (FORT_KINDS.has(key) || GUN_ALT[key] || HP_ALT[key]) b.research[0].spot = 1; // the numbers of the new Classic (FORT_STATS_ALT, GUN_ALT)
+    b.research[0].spot = 1; // the numbers of the new Classic (FORT_STATS_ALT, GUN_ALT, HP_ALT, RANGE_ALT)
     const put = (u) => { const v = simUnit(b, { id: b.nid++, ...u }, 1.4); b.units.push(v); return v; };
     const men = (key === 'rek' ? REK.off : [[0, 0]]).map(([ox, oy]) => { const u = put({ ...spawnOf(key), team: 0, x: x + ox, y: y + oy }); u.card = key; return u; });
     if (FORT_KINDS.has(key) && SHOW.lv > 1) for (const u of men) { u.lv = SHOW.lv; u.mh *= FORT_LV[SHOW.lv].hp; u.hp = u.mh; } // the chosen upgrade fights with its own numbers

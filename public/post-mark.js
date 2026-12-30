@@ -1,8 +1,10 @@
 // post-mark.js - the filling stations and radio masts in front of the town (outpost.js, Bene 27.12.2026): a small badge over each, in the colour of the side that holds it, with a ring that
 // fills while somebody takes it; the texts of the info window and of the warnings. Only a display.
 import { POST } from './outpost.js';
+import { HOUSE } from './houses.js';
 
 const ICON = {
+  hospital: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', bazaar: '<path d="M3 9l2-5h14l2 5a3 3 0 0 1-3 2 3 3 0 0 1-3-2 3 3 0 0 1-6 0 3 3 0 0 1-3 2 3 3 0 0 1-3-2zm2 4h14v8h-5v-5h-4v5H5z"/>',
   fuel: '<path d="M4 3h9v8h2a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-3-3 1.4-1.4L21 8.2V17a3 3 0 0 1-6 0v-4h-2v6h1v2H3v-2h1zm2 2v4h5V5z"/>',
   mast: '<path d="M11 9.7a2 2 0 1 1 2 0L16.5 21h-2.1l-.9-3h-3l-.9 3H7.5zm.1 6.3h1.8L12 13zM7.800 3.800l1.400 1.400a4 4 0 0 0 0 5.600L7.800 12.200a6 6 0 0 1 0-8.400zm8.400 0a6 6 0 0 1 0 8.400l-1.400-1.400a4 4 0 0 0 0-5.600zM5 1l1.400 1.400a8 8 0 0 0 0 11.200L5 15A10 10 0 0 1 5 1zm14 0a10 10 0 0 1 0 14l-1.400-1.400a8 8 0 0 0 0-11.200z"/>',
 };
@@ -22,7 +24,7 @@ const T = {
   },
 };
 const words = (lang) => T[lang === 'de' ? 'de' : 'en'];
-export const postName = (kind, lang) => words(lang)[kind][0];
+export const postName = (kind, lang) => (words(lang)[kind] ?? HT[lang === 'de' ? 'de' : 'en'][kind])[0];
 
 /** What a badge shows. Pure, for the tests. */
 export const badgeOf = (z) => ({ owner: z.own, take: !z.both && z.take >= 0 && z.p > 0 ? { side: z.take, part: Math.min(1, z.p) } : null, both: z.both });
@@ -48,6 +50,29 @@ export function postNews(mem, b, me, again) {
   return out;
 }
 
+// ---- the hospital and the bazaar (plaza.js h.bon, Bene 30.12.2026): the same slim wheel over the house, and what happens there ----
+const HT = {
+  de: { hospital: ['Krankenhaus', 'Hol es dir zurück.', 'Nimm es ihm ab.', 'Deine Einheiten heilen jetzt.'], bazaar: ['Basarhalle', 'Hol sie dir zurück.', 'Nimm sie ihm ab.', 'Deine Einheiten kosten jetzt weniger.'], hit: (n) => `${n} wird angegriffen`, lost: (n) => `${n} verloren`, foe: (n) => `Gegner hat erobert: ${n}`, won: (n) => `${n} erobert`, back: (n) => `${n} zurückerobert` },
+  en: { hospital: ['Hospital', 'Take it back.', 'Take it from them.', 'Your units heal now.'], bazaar: ['Bazaar', 'Take it back.', 'Take it from them.', 'Your units cost less now.'], hit: (n) => `${n} under attack`, lost: (n) => `${n} lost`, foe: (n) => `Enemy captured: ${n}`, won: (n) => `${n} captured`, back: (n) => `${n} recaptured` },
+};
+/** The two houses in the shape of a post, for the wheel: { kind, k, x, y, own, take, p, both, hp, dead }. */
+export const bonusMarks = (b) => (b?.hz?.bon ?? []).flatMap((kind, k) => { if (!kind) return []; const h = b.hz, c = b.city[h.ids[k]]; return [{ kind, k, x: c.x, y: c.y, own: h.own[k], take: h.ct[k], p: h.cs[k] / (h.need?.[k] ?? HOUSE.secs), both: !!h.cm?.[k], hp: c.hp, dead: !!c.dead }]; });
+/** What changed at them since the last look: what = hit (ours is shot at or being taken), lost, foe (the enemy took a free one), won, back (ours again). own: bad news. */
+export function bonusNews(mem, b, me, again) {
+  const now = bonusMarks(b), was = mem.bon, out = []; mem.bonHit ??= {}; mem.bonHad ??= {};
+  if (was?.length === now.length) now.forEach((z, i) => {
+    const o = was[i], say = (what, own) => out.push({ kind: z.kind, what, own, x: z.x, y: z.y });
+    if (z.own !== o.own) {
+      delete mem.bonHit[i];
+      if (z.own === me) say(mem.bonHad[i] ? 'back' : 'won', false); else if (o.own === me) { mem.bonHad[i] = true; say('lost', true); } else if (z.own >= 0) say('foe', true);
+    } else if (z.own === me && ((z.take === 1 - me && z.p > 0) || z.hp < o.hp - 0.01) && !(b.tick - mem.bonHit[i] < again)) { mem.bonHit[i] = b.tick; say('hit', true); }
+  });
+  mem.bon = now;
+  return out;
+}
+/** The words of such a warning, or null when it is about something else. */
+export function bonusAlert(a, lang) { const t = HT[lang === 'de' ? 'de' : 'en'], q = t[a.kind]; return Array.isArray(q) ? [t[a.what](q[0]), { hit: '', lost: q[1], foe: q[2], won: q[3], back: q[3] }[a.what]] : null; }
+
 export const FREE = '#d8d0bf'; // the colour of a post nobody holds
 const R = 15.5, LEN = 2 * Math.PI * R; let root = null, mouse = null, spots = []; // mouse: where it is over the field, null over a panel
 /** Every frame. at(z): [x, y] on the screen or null; null instead of a list: hide all. */
@@ -57,7 +82,7 @@ export function postMarks(posts, { at, colors, lang }) {
   root.hidden = false;
   while (root.children.length < posts.length) { const e = document.createElement('div'); e.className = 'po'; e.setAttribute('role', 'img'); root.append(e); }
   posts.forEach((z, i) => {
-    const e = root.children[i], p = at(z), m = badgeOf(z); e.hidden = !p; spots[i] = p; if (!p) return;
+    const e = root.children[i], p = at(z), m = badgeOf(z); e.hidden = !p; spots[i] = z.k === undefined ? p : null /* a house: the mouse is over the house itself */; if (!p) return;
     e.style.transform = `translate(${Math.round(p[0])}px,${Math.round(p[1])}px) translate(-50%,-100%)`;
     if (e.dataset.kind !== z.kind) { e.dataset.kind = z.kind; e.innerHTML = `${postIcon(z.kind)}<svg class="po-r" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${R}" stroke-dasharray="${LEN}"/></svg>`; }
     const key = [m.owner, m.both, m.take?.side, m.take && Math.floor(m.take.part * 100), colors, lang].join(); if (e.dataset.k === key) return;

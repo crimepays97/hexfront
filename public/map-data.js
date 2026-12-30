@@ -44,12 +44,12 @@ export const unitKeys = (fac = null) => [...duelCards(fac), 'wire'];
 const UNIT_KEYS = new Set(unitKeys());
 
 /** A fight on the map, the same object as setUp of duel-sim.js makes: duelStep, tally and the stage (unit-stage.js) work with it. */
-export function mapFight(map, seed = 1) {
+export function mapFight(map, seed = 1, far = false) { // far: with the ranges of the new Classic (RANGE_ALT in sim.js): the editor, not the mode Operation
   const b = createRt(seed, { factions: map.sides.map((s) => s.fac), city: false, houses: false });
   b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
   b.sand = true; // a fight of the editor: no end strips, no time limit, targets are reached round water and walls (city.js cityTo)
   b.w = map.w; b.ch = map.h; b.airLine = 60; b.city = mapCity(map); b.hz = makeHouses(b.city, 2);
-  b.research = map.sides.map((s) => ({ ...s.res }));
+  b.research = map.sides.map((s) => ({ ...s.res, ...(far ? { far: 1 } : {}) }));
   const men = [];
   map.units.forEach((q, from) => {
     const side = map.sides[q.team], offs = q.k === 'rek' ? (side.res.wehr ? REK.offWehr : REK.off) : [[0, 0]], cost = priceOf(q.k, side) / offs.length, fwd = q.team ? -1 : 1;

@@ -379,6 +379,17 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Hauptmenü:** „Gegner finden“ und „Gegen Bot“ öffnen zuerst das Fenster „Spielmodus wählen“ (`MODES` in `start.js`), danach Gegner (1 gegen 1, 2 gegen 2, Einladungslink) oder Bot-Stärke; „Wiki“ oben, „Patchnotes“.
 - Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
 
+## Krankenhaus und Basarhalle (Bene 30.12.2026, V749)
+
+- Einnehmen dauert im neuen Classic `BOON.secs` (20 s, `plaza.js`): `bonusHouses` trägt es beim Start in `hz.need` ein und merkt in `hz.bon`, welches Haus es ist. Wer die Einnahmezeit eines Hauses braucht, liest immer `hz.need?.[k] ?? HOUSE.secs`.
+- Rädchen (`postMarks`) und Mitteilungen (`bonusNews`, `bonusAlert`) stehen in `post-mark.js`; der 3D-Ring entfällt an diesen beiden Häusern. Test `test/bonushaeuser.test.ts`.
+
+## Neuer Classic: alle Einheiten +250 Reichweite (Bene 30.12.2026, V748)
+
+- `RANGE_ALT.add` in `sim.js`, vergeben in `statsNow` über `rangeUp(b, u)`; die Grundwerte `r` und alle Reichweiten-Angaben in dieser Datei gelten ohne diesen Zuschlag. **Eine neue Nebenwaffe mit eigener Reichweite zählt `rangeUp` dazu** (wie Seiten-MGs, `narGuns`, C4, `healStep`).
+- Von der KI gewählt: nicht für Stellungen, Macheten-Biker, Bomber, Radar- und Spawn-LKW (`reaches`).
+- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte; die Operation nicht. Ein neuer Panzer gehört in diese Liste.
+
 ## Wiki heißt Kommandozentrale (Bene 30.12.2026, V746)
 
 - Sichtbar heißt das Wiki überall „Kommandozentrale“ (englisch „Command center“); im Code und in dieser Datei bleibt „Wiki“ (`units-menu.js`, `#units`).
@@ -1272,6 +1283,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Schmuggler zahlt nur die Splitter (Bene 19.12.2026, V422):** keine pauschalen 100.000 $ mehr beim Durchbruch, nur `sh × 10.000 $` (ohne Splitter 0 $, nur die Tier-I-Punkte). **Von der KI gewählt:** die Forschung „Doppelte Fracht“ macht die Splitter 50 % wertvoller (15.000 statt 10.000, vorher 150.000 statt 100.000 pauschal).
 - **Hoodlum bremst 80 % später (Bene 19.12.2026, V425):** Das Marschtempo (Grundtempo + 115) endet beim Hoodlum (`w === "uzi"`) erst 60 statt 300 Einheiten vor seiner Reichweite (`marchGap` in `sim.js`, wirkt auf Boden- und Stadtmarsch). **„80 % später“ von der KI so gelesen:** der Bremsabstand ist um 80 % kürzer. Narco-Pickup und andere sind unberührt.
 - **Sicario (Kartell, Tier II, Bene 19.12.2026, V425):** Karte `sic`, 250.000 $, keine Chips, 150 HP, Tempo 85, AK-47: Dreiersalve (je 15 Schaden, 0,1 s Abstand) genau jede Sekunde, Reichweite 750, Boden und Luft (`WEAPONS.sic`, `salvo` wie der Elitesoldat). Schussgeräusch des Rekruten-Trupps (`rek`, `sound-keys.js`). Dazu **C4** (`c4Step`, `C4` in `sim.js`): alle 6 s wirft er eine Ladung auf das nächste gegnerische Fahrzeug in 750 Reichweite (`armor`, kein Flieger, keine Stellung); sie haftet am Fahrzeug (`b.c4`), zündet 1 s später von selbst („Knopfdruck“ automatisch) und macht 300 Schaden an genau diesem Fahrzeug (Ereignisse `c4throw`, `c4`, `rkthit`). **Von der KI gewählt:** kein Streuschaden, Zündung automatisch statt per Klick, Wurfflug wie eine Granate, die Ladung folgt dem Ziel, Forschung „Westen“ gilt nicht für ihn, `make`-Preis 75.000. Modell `sicarioGear` in `model-soldier.js` (schwarze Jacke, Weste mit Magazintaschen, Teamfarben-Band, Sonnenbrille, Bart), Galerie `unit('sol','Sicario','sic')`. Test `test/sicario.test.ts`.
+- **Erpresser im neuen Classic 200 $/s (Bene 30.12.2026, V747):** `EXT.alt` 0,8 (vorher 0,4 = 100 $/s); Erpresserring damit 280 (von der KI gewählt, gleiches Verhältnis). Endless Spawn unverändert.
 - **Erpresser 250 $/s, Anzeige alle 4 s (Bene 19.12.2026, V426):** `EXT.rate` 250 (vorher 200), das +N über dem Kopf alle 4 s (`EXT_SHOW` 4 in `houses.js`) = +1.000. **Von der KI gewählt:** die Forschungen wieder im Verhältnis angepasst, Erpresserring 350 und Pax Mafiosa 500 $/s (vorher 280 / 400). Ältere Angaben (200 $/s, alle 5 s, +2.500) gelten nicht mehr.
 - **Endbildschirm (V428, Bene 19.12.2026):** Tabelle ohne Befestigungen und Luftschläge; darunter je Seite die beste Einheit gross mit Modell (`createCardModel().portrait`, meiste Abschüsse, dann Schaden) und die drei meistausgebildeten; Schrift grösser (`stats-view.js`, `stats-view.css`).
 - **Kartell-Statistik (V428):** `b.st.smug/smugPay/extorted` -> `g.smug`, `g.smugpay`, `g.extorted` (match-stats.js); Zeilen im Endbildschirm nur wenn eine Seite Werte hat, im Profil unter Wirtschaft; Splitter-Erlös zählt jetzt in `st.income`.
