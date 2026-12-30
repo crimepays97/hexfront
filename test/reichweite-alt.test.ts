@@ -46,7 +46,7 @@ describe("+250 range in the new Classic", () => {
     expect([BTR.side.r, NAR.r]).toEqual([700, 650]);
     for (const [k, f, unit] of [["lazarett", "aegis"], ["killer", "cartel"], ["schule", "freedom", "rsn"]] as const) for (const spot of [undefined, 1]) {
       const row = symbolStats(k, unit as any, "de", spot as any).find((r: any) => r[0] === "range")!;
-      expect(whOf(nodeOf(k, f), 0, spot), k).toContain(`${row[2].toLocaleString("de-DE")} → ${row[3].toLocaleString("de-DE")}`);
+      expect(whOf(nodeOf(k, f), 0, spot), k).toContain(`${row[2].replace(" m", "")} → ${row[3]}`);
     }
   });
 });

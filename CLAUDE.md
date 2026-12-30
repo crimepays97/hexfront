@@ -379,6 +379,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Hauptmenü:** „Gegner finden“ und „Gegen Bot“ öffnen zuerst das Fenster „Spielmodus wählen“ (`MODES` in `start.js`), danach Gegner (1 gegen 1, 2 gegen 2, Einladungslink) oder Bot-Stärke; „Wiki“ oben, „Patchnotes“.
 - Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
 
+## Reichweiten in Metern (Bene 30.12.2026, V766)
+
+- Jede angezeigte Reichweite, jeder Radius und jeder Abstand steht in Metern: 10 Einheiten = 1 m, immer über `metres(units, lang)` aus `metres.js`. Neue Texte rechnen nie selbst um und zeigen nie rohe Einheiten.
+- Nur Anzeige: `sim.js`, Karten, `cardStats` und alle Zahlen in dieser Datei bleiben in Einheiten. Von der KI gewählt: Tempo und die Kartenmaße im Editor ohne Meter. Test `test/metres.test.ts`.
+
 ## Bodentexturen im Map-Editor (Bene 30.12.2026, V764)
 
 - 32 Materialien in `GROUNDS` (`map-ground.js`, ohne DOM: Format `map.ground`, Pinselstrich, Prüfung beim Laden). **Die Nummer eines Materials ist sein Platz in der Liste und steht in gespeicherten Karten: nur hinten anhängen**, nie umsortieren. Bild: `ground-paint.js` (eine Haut über dem Sand, im Editor und in der Partie), Laden: `ground-tex.js`.

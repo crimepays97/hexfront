@@ -1,6 +1,7 @@
 // research-detail.js - the detail view of one research (Bene 23.12.2026, V662): a click on a research card fills the whole column (the category) with it: what it does,
 // the model of the unit it changes, the values before and after, the price and, in a match, the button to research. Pure HTML-string functions; research-view.js places them.
 import { cardStats } from './card-tip.js';
+import { metres } from './metres.js';
 import { UNIT_CARDS, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 import { statIcon } from './stat-icons.js';
 import { bonusHtml, whOf } from './research-tree.js';
@@ -38,7 +39,7 @@ export function changedValues(k, u, faction, research, lang) {
   const l = lang === 'de' ? 0 : 1, without = { ...research, [k]: false }, withIt = { ...research, [k]: true };
   const a = cardStats(u, without, faction), b = cardStats(u, withIt, faction), out = [], num = (n) => n.toLocaleString(l ? 'en-US' : 'de-DE');
   if (!a || !b) return out;
-  const push = (key, x, y) => { if (x !== y) out.push([key, STAT[key][l], num(x), num(y)]); };
+  const push = (key, x, y) => { if (x !== y) out.push([key, STAT[key][l], key === 'range' ? metres(x, lang) : num(x), key === 'range' ? metres(y, lang) : num(y)]); };
   for (const key of ['hp', 'dmg', 'range', 'speed']) if (a[key] && b[key]) push(key, Math.round(a[key]), Math.round(b[key]));
   push('armorVal', a.armorVal ?? 0, b.armorVal ?? 0); // may start at 0
   if (a.dmg && a.cd && b.cd) push('rate', Math.round(10 / a.cd) / 10, Math.round(10 / b.cd) / 10);

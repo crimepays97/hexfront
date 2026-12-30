@@ -2,6 +2,7 @@
 // the head symbols over own units. Pure functions first (tested in test/tactics-ui.test.ts), then DOM and canvas parts that game.js wires up.
 // Modes (tactics.js): 0 standard, 1 town control (older modes only), 2 attack, 3 man a position, 4 hold, 5 conquer, 6 defensive stance, 7 retreat (new "Classic" only). The keys 1, 2, 3 ... follow stratsOf().
 import { ATTACK_SPEED, GUARD_RANGE, stratsOf, tacOk, tacOf, TAC } from './tactics.js';
+import { metres } from './metres.js';
 import { TAC_PATHS, TAC_COLORS } from './tactic-icons.js';
 import { uiStance } from './ui-icons.js';
 import { sizable } from './winmgr.js';
@@ -106,7 +107,7 @@ const ROWS = { de: { who: 'Gilt für', speed: 'Tempo', range: 'Reichweite', goal
  * What the unit window shows for a strategy: a card like that of a unit (name, rows, text). state = barState(). */
 export function stratInfo(mode, state, lang) {
   const l = lang === 'de' ? 'de' : 'en', t = ROWS[l], row = (k, v) => `<div class="ct-row"><span>${k}</span><b>${v}</b></div>`;
-  return { card: 'strat' + mode, build: true, lang: l, html: `<div class="ct-name">${NAMES[l][mode][0]}</div>${row(t.who, state?.kind === 'sel' ? state.n : state?.field?.[mode] ?? 0)}${mode === TAC.TAKE && state?.goals?.length ? row(t.goal, state.goals.length > 1 ? t.many : goalName(state.goals[0], l)) : ''}${mode === TAC.ATT ? row(t.speed, `+${Math.round(ATTACK_SPEED * 100)} %`) : ''}${mode === TAC.GUARD ? row(t.range, `+${GUARD_RANGE}`) : ''}<div class="ct-desc">${NAMES[l][mode][1]}</div>` };
+  return { card: 'strat' + mode, build: true, lang: l, html: `<div class="ct-name">${NAMES[l][mode][0]}</div>${row(t.who, state?.kind === 'sel' ? state.n : state?.field?.[mode] ?? 0)}${mode === TAC.TAKE && state?.goals?.length ? row(t.goal, state.goals.length > 1 ? t.many : goalName(state.goals[0], l)) : ''}${mode === TAC.ATT ? row(t.speed, `+${Math.round(ATTACK_SPEED * 100)} %`) : ''}${mode === TAC.GUARD ? row(t.range, `+${metres(GUARD_RANGE, l)}`) : ''}<div class="ct-desc">${NAMES[l][mode][1]}</div>` };
 }
 
 // ---------- the bar ----------

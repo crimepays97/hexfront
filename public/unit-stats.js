@@ -2,6 +2,7 @@ import { statTag, initStatHint } from './stat-icons.js';
 import { sceneUrl, priceK } from './hotbar.js';
 import { cardName } from './rt-cards.js';
 import { UNITS } from './sim.js';
+import { metres } from './metres.js';
 // unit-stats.js - the window of a clicked unit, docked bottom left next to the minimap (the order bar makes room): its 3D model, its values,
 // the upgrades and researches that work on it, and its buttons.
 let makeModel = null, modelOf = () => null;
@@ -127,7 +128,7 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
   const timed = info.left != null, secs = timed ? Math.max(0, Math.ceil(info.left)) : 0, deg = timed ? Math.round(360 * Math.max(0, info.left / info.total)) : 360;
   fill(parts.head, `<div class="ub-name">${info.name}${info.rename ? `<button type="button" class="ub-ren" data-ren="1" title="${info.lang === 'de' ? 'Umbenennen' : 'Rename'}" aria-label="${info.lang === 'de' ? 'Umbenennen' : 'Rename'}">✎</button>` : ''}</div>`);
   fill(parts.time, info.rank ? rankRing(info.rank, t) : `<div class="ub-ring" style="--deg:${deg}deg" role="img" aria-label="${t.life}: ${timed ? secs + ' s' : t.stays}"><b>${timed ? secs + ' s' : '∞'}</b></div>`);
-  fill(parts.stats, `<div class="ub-rows"><div><span>${statTag('hp', L, t.hp)}</span><b data-k="hp">${num(Math.min(Math.ceil(Math.max(0, info.hp) - 1e-6), Math.round(info.mh)))} / ${num(info.mh)}</b></div><div><span>${statTag('armor', L, t.armor)}</span><b data-k="armor">${num(info.armor || 0)}</b></div><div><span>${statTag('pen', L, t.pen)}</span><b data-k="pen">${num(info.pen || 0)}</b></div><div><span>${statTag('range', L, t.range)}</span><b data-k="range">${info.min ? `${num(info.min)}–` : ''}${num(info.range)}</b></div><div><span>${statTag('dmg', L, t.dmg)}</span><b data-k="dmg">${num(info.dmg)}</b></div><div><span>${statTag('kills', L, t.kills)}</span><b data-k="kills">${num(info.kills)}</b></div></div>` +
+  fill(parts.stats, `<div class="ub-rows"><div><span>${statTag('hp', L, t.hp)}</span><b data-k="hp">${num(Math.min(Math.ceil(Math.max(0, info.hp) - 1e-6), Math.round(info.mh)))} / ${num(info.mh)}</b></div><div><span>${statTag('armor', L, t.armor)}</span><b data-k="armor">${num(info.armor || 0)}</b></div><div><span>${statTag('pen', L, t.pen)}</span><b data-k="pen">${num(info.pen || 0)}</b></div><div><span>${statTag('range', L, t.range)}</span><b data-k="range">${info.min ? `${metres(info.min, L, true)}–` : ''}${metres(info.range, L)}</b></div><div><span>${statTag('dmg', L, t.dmg)}</span><b data-k="dmg">${num(info.dmg)}</b></div><div><span>${statTag('kills', L, t.kills)}</span><b data-k="kills">${num(info.kills)}</b></div></div>` +
     (info.shards ? `<div class="ub-rows"><div><span>${info.owed ? t.owed : t.shards}</span><b data-k="shards">${info.shards} · ${num(info.shards * (info.shardValue || 10000))} $</b></div></div>` : ''));
   fill(parts.boosts, info.boosts ? `<h4>${t.boosts}</h4>` + (info.boosts.length ? `<ul>${info.boosts.map((b) => `<li class="ub-b-${b.kind}${b.left !== undefined ? ' run' : ''}"><b>${esc(b.name)}${b.left !== undefined ? `<i>${t.runs} ${b.left} s</i>` : ''}</b>${b.lines.map((x) => `<span>${esc(x)}</span>`).join('')}</li>`).join('')}</ul>` : `<p>${t.none}</p>`) : '');
   fill(parts.actions, (info.boss ? `<button type="button" class="ub-follow ub-up" data-boss="1"><span>${t.boss}</span></button>` : '') +
@@ -136,7 +137,7 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
     (info.follow ? `<button type="button" class="ub-follow" data-follow="1">${CAM}<span>${t.follow}</span></button>` : '') +
     (info.spawn ? `<button type="button" class="ub-follow${info.spawn === 'on' ? ' on' : ''}" data-spawn="${info.spawn}"${info.spawn === 'on' ? ' disabled' : ''}><span>${info.spawn === 'on' ? t.spawnOn : t.spawnOff}</span></button><button type="button" class="ub-follow${info.base ? ' on' : ''}" data-spawn="${info.base ? 'baseon' : 'base'}"${info.base ? ' disabled' : ''}><span>${info.base ? t.baseOn : t.baseOff}</span></button>` : '') +
     (info.up ? `<button type="button" class="ub-follow ub-up" data-up="1"${info.up.can ? '' : ' disabled'}><span>${t.up(info.up.to)} · ${priceK(info.up.cost, info.lang)} $</span></button>` : '') +
-    (info.up?.gain ? `<div class="ub-rows">${info.up.gain.map(([k, a, b]) => `<div><span>${k === 'd' ? t.shot : t.range}</span><b>${num(a)} → ${num(b)}</b></div>`).join('')}</div>` : '') +
+    (info.up?.gain ? `<div class="ub-rows">${info.up.gain.map(([k, a, b]) => `<div><span>${k === 'd' ? t.shot : t.range}</span><b>${k === 'd' ? num(a) : metres(a, L)} → ${k === 'd' ? num(b) : metres(b, L)}</b></div>`).join('')}</div>` : '') +
     (info.raze !== undefined ? `<button type="button" class="ub-raze" data-raze="1">${t.raze} · +${num(info.raze)} $</button>` : ''));
   parts.model.parentElement.title = info.lang === 'de' ? 'Kamera auf die Einheit' : 'Centre the camera on the unit';
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }

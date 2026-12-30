@@ -1,6 +1,7 @@
 // research-view.js - the research tree of the head quarters: a big window that opens when the own head quarters (or the research centre) is clicked.
 // Pure HTML-string functions plus the line drawing (SVG over the tree), like yard.js. ctx = { lang, faction, research, study, money, live, lab, airLv, radar }.
 import { pinBtn } from './trade-win.js';
+import { metres } from './metres.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { statIcon } from './stat-icons.js';
 import { RANGE_ALT, SNIPERS, statSources, statsFor, WEAPONS, UNITS, SCRAP, MINE, NAR, NARK, LAZ, SANIS } from './sim.js';
@@ -41,18 +42,18 @@ const STAT_NAME = { men: ['Mann je Karte', 'Men per card'], range: ['Reichweite'
 
 /** What the research `k` changes on the soldier `unit`, from the values of the game: [symbol, short, before, after]. */
 export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alternativ (research.spot), where the racketeer collects less
-  const num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), off = Math.round((1 - RECRUIT) * 100), pct = (n) => `${num(n)} %`, far = spot ? RANGE_ALT.add + (SNIPERS.has(unit) ? RANGE_ALT.sniper : WEAPONS[unit] ? RANGE_ALT.inf : 0) : 0; // every unit reaches farther in the new Classic
+  const len = (v) => metres(v, lang), num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), off = Math.round((1 - RECRUIT) * 100), pct = (n) => `${num(n)} %`, far = spot ? RANGE_ALT.add + (SNIPERS.has(unit) ? RANGE_ALT.sniper : WEAPONS[unit] ? RANGE_ALT.inf : 0) : 0; // every unit reaches farther in the new Classic
   // researches that change no soldier: [symbol, short, before (null = new), after, [name de, en]]
   if (k === 'recruit') return [['money', `−${off} %`, pct(100), pct(100 - off), ['Geld je Karte', 'Money per card']], ['scrap', `−${off} %`, pct(100), pct(100 - off), ['Schrott je Karte', 'Scrap per card']]];
   if (k === 'recycling') return [['scrap', `+${num(SCRAP.passive)}/s`, `${num(SCRAP.passive)}/s`, `${num(SCRAP.passive * 2)}/s`, ['Schrott je Infanterist', 'Scrap per infantryman']], ['veh', '+25 %', pct(100), pct(125), ['Schrott aus Wracks', 'Scrap from wrecks']]];
-  if (k === 'stuetz') { const hp = UNITS.tun.hp, up = Math.round(hp * hpFactor({ stuetz: 1 }, { t: 'tun', card: 'tun' })); return [['hp', `+${num(up - hp)}`, hp, up, ['Leben Eingang', 'Entrance health']], ['speed', '+50 %', TUN.dig, TUN.dig * 1.5, ['Graben je Sekunde', 'Dug per second']]]; }
-  if (k === 'spreng') return [['dmg', num(MINE.dm), null, MINE.dm, ['Schaden, einmal je Wrack', 'Damage, once per wreck']], ['splash', num(MINE.r), null, MINE.r, ['Auslöser und Radius', 'Trigger and radius']]];
+  if (k === 'stuetz') { const hp = UNITS.tun.hp, up = Math.round(hp * hpFactor({ stuetz: 1 }, { t: 'tun', card: 'tun' })); return [['hp', `+${num(up - hp)}`, hp, up, ['Leben Eingang', 'Entrance health']], ['speed', '+50 %', len(TUN.dig), len(TUN.dig * 1.5), ['Graben je Sekunde', 'Dug per second']]]; }
+  if (k === 'spreng') return [['dmg', num(MINE.dm), null, MINE.dm, ['Schaden, einmal je Wrack', 'Damage, once per wreck']], ['splash', len(MINE.r), null, len(MINE.r), ['Auslöser und Radius', 'Trigger and radius']]];
   // what stands for itself: read from the same functions the game plays by
   const res = { research: [{ [k]: true }] }, more = (x) => `+${pct(Math.round((x - 1) * 100))}`, plus = (n) => `+${num(n)}`;
   const rise = (key, x, name, label) => [key, label ?? more(x), pct(100), pct(Math.round(x * 100)), name];
   if (k === 'fabrik') { const b = { chipLv: [1], factions: ['aegis'] }; return [rise('chips', chipRate({ ...b, ...res }, 0) / chipRate({ ...b, research: [{}] }, 0), ['Chips je Sekunde', 'Chips per second'])]; }
   if (k === 'liefer') { const x = unitChips('bmb', 'aegis', res.research[0]) / unitChips('bmb', 'aegis', {}), off = Math.round((1 - x) * 100); return [['chips', `−${pct(off)}`, pct(100), pct(100 - off), ['Chips je Karte', 'Chips per card']]]; }
-  if (k === 'lazarett') { const d = UNITS.med; return [['heal', `+${num(d.heal * (LAZ.heal - 1))}/s`, `${num(d.heal)}/s`, `${num(d.heal * LAZ.heal)}/s`, ['Heilung', 'Healing']], ['range', plus(LAZ.range), d.r + far, d.r + far + LAZ.range]]; }
+  if (k === 'lazarett') { const d = UNITS.med; return [['heal', `+${num(d.heal * (LAZ.heal - 1))}/s`, `${num(d.heal)}/s`, `${num(d.heal * LAZ.heal)}/s`, ['Heilung', 'Healing']], ['range', `+${len(LAZ.range)}`, len(d.r + far), len(d.r + far + LAZ.range)]]; }
   if (k === 'sanis') return [['heal', `+${num(SANIS.hp)}/s`, null, `${num(SANIS.hp)}/s`, ['Leben zurück', 'Health back']], ['cd', `${num(SANIS.ticks / 60)} s`, null, `${num(SANIS.ticks / 60)} s`, ['ohne Treffer', 'without a hit']]];
   if (k === 'schmier') { const at = (n) => researchIncome({ ...res, hz: { n: [n, 0] }, money: [0] }, 0); return [['house', `+${num(at(1))}/s`, null, `${num(at(1))} $/s`, ['Je gehaltenem Haus', 'Per held house']], ['cap', `${num(at(1e4))}/s`, null, `${num(at(1e4))} $/s`, ['Höchstens', 'At most']]]; }
   if (k === 'konto') { const at = (m) => researchIncome({ ...res, money: [m] }, 0), share = `${num(at(1e4) / 100)} %`; return [['money', `+${share}`, null, `${share}/s`, ['Zins je Sekunde', 'Interest per second']], ['cap', `${num(at(1e12))}/s`, null, `${num(at(1e12))} $/s`, ['Höchstens', 'At most']]]; }
@@ -60,11 +61,11 @@ export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alter
   if (k === 'fracht') { const now = RT.shardValue * 1.5, s = WEAPONS.smu.s, up = statSources().RSTAT.smu.find(([r]) => r === k)[1].s; return [rise('money', now / RT.shardValue, ['Wert je Splitter', 'Value per shard']), ['speed', plus(up), s, s + up]]; }
   if (k === 'westen') return [rise('hp', hpFactor({ westen: 1 }, { card: 'uzi' }), ['Leben', 'Health'])];
   if (k === 'kuh') return ['nar', 'bik'].map((u) => { const hp = u === 'nar' ? UNITS.nar.hp : UNITS.bik.hp, x = hpFactor({ kuh: 1 }, { card: u }); return ['hp', more(x), hp, Math.round(hp * x), [`Leben ${cardName(u, 'de')}`, `Health ${cardName(u, 'en')}`]]; });
-  if (k === 'killer') { const x = (NARK.d / NARK.cd) / (NAR.d / NAR.cd); return [['dmg', more(x), pct(100), pct(Math.round(x * 100)), ['Feuerkraft (Sicarios an Bord)', 'Firepower (Sicarios aboard)']], ['range', plus(NARK.r - NAR.r), NAR.r + far, NARK.r + far]]; }
+  if (k === 'killer') { const x = (NARK.d / NARK.cd) / (NAR.d / NAR.cd); return [['dmg', more(x), pct(100), pct(Math.round(x * 100)), ['Feuerkraft (Sicarios an Bord)', 'Firepower (Sicarios aboard)']], ['range', `+${len(NARK.r - NAR.r)}`, len(NAR.r + far), len(NARK.r + far)]]; }
   if (k === 'opec') { const b = { workers: [0], fac: [{}] }; return [rise('oil', oilMul({ ...b, ...res }, 0), ['Ölförderung', 'Oil output'])]; }
   if (k === 'gazprom') { const n = researchIncome({ ...res, oilLv: [1], money: [0] }, 0); return [['money', `+${num(n)}/s`, null, `${num(n)} $/s`, ['Je Bohrturmstufe', 'Per derrick level']]]; }
   if (k === 'napalm') return [rise('dmg', statsFor(res, { t: 'lob', team: 0 }).d / UNITS.lob.d, ['Schaden', 'Damage'])];
-  if (k === 'thermo') { const a = UNITS.lob, b = statsFor(res, { t: 'lob', team: 0 }); return [['splash', plus(b.blast - a.blast), a.blast, b.blast, ['Splash-Radius', 'Splash radius']]]; }
+  if (k === 'thermo') { const a = UNITS.lob, b = statsFor(res, { t: 'lob', team: 0 }); return [['splash', `+${len(b.blast - a.blast)}`, len(a.blast), len(b.blast), ['Splash-Radius', 'Splash radius']]]; }
   if (k === 'wehr') return [['men', plus(REK.offWehr.length - REK.off.length), REK.off.length, REK.offWehr.length]];
   if (k === 'speznas') {
     const row = (u) => statSources().RSTAT[u].find(([r]) => r === k)[1].set, salvo = row('eli').salvo, cd = row('snk').cd, secs = (n) => `${num(n)} s`;
@@ -73,7 +74,7 @@ export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alter
   const base = WEAPONS[unit], rs = statSources().RSTAT[unit]?.find(([r]) => r === k)?.[1] ?? {}, hp = hpFactor({ [k]: 1 }, { card: unit }), out = [];
   const add = (key, after, was, pct) => out.push([key, pct ? `+${Math.round((after / was - 1) * 100)} %` : `+${Math.round(after - was)}`, Math.round(was), Math.round(after)]);
   if (hp > 1) add('hp', base.hp * hp, base.hp, false);
-  if (rs.r) add('range', base.r + far + rs.r, base.r + far, false);
+  if (rs.r) out.push(['range', `+${len(rs.r)}`, len(base.r + far), len(base.r + far + rs.r)]);
   if (rs.dm) add('dmg', base.d * rs.dm, base.d, true);
   if (rs.sm) add('speed', base.s * rs.sm, base.s, true);
   if (rs.s) add('speed', base.s + rs.s, base.s, false);

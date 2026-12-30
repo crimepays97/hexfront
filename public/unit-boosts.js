@@ -1,6 +1,7 @@
 // unit-boosts.js - what makes a clicked unit better than its card: the level of its type, the level of its emplacement, roof and cover, the boss
 // and every research that changes it (RESEARCH_SHOWS). Pure lists for the unit window, nothing here changes the match.
 import { XP, xlOf } from './xp.js';
+import { metres } from './metres.js';
 import { RESEARCH_SHOWS } from './research-detail.js';
 import { nodeOf, plainBonus, whOf } from './research-tree.js';
 import { cardName } from './rt-cards.js';
@@ -18,10 +19,10 @@ export function unitBoosts({ u, lv = 1, research = {}, study = {}, faction, boss
   const xl = xlOf(u);
   if (xl > 1) out.push({ kind: 'level', name: `${de ? 'Stufe' : 'Level'} ${xl === 2 ? 'II' : 'III'}`, lines: [`+${pct(XP.hp * (xl - 1))} % ${de ? 'Leben und Schaden' : 'health and damage'}, +${pct(XP.spd * (xl - 1))} % ${de ? 'Tempo' : 'speed'}`] });
   if (lv > 1) out.push({ kind: 'post', name: `${de ? 'Ausbau Stufe' : 'Upgrade level'} ${lv}`, lines: [de ? 'Stärkere Waffe und mehr Leben' : 'Stronger weapon and more health'] });
-  if (u.roof !== undefined && u.roof !== null) out.push({ kind: 'post', name: de ? 'Auf dem Dach' : 'On the roof', lines: [de ? '+100 Reichweite und Sicht' : '+100 range and sight'] });
+  if (u.roof !== undefined && u.roof !== null) out.push({ kind: 'post', name: de ? 'Auf dem Dach' : 'On the roof', lines: [de ? '+10 m Reichweite und Sicht' : '+10 m range and sight'] });
   if (u.ic) out.push({ kind: 'post', name: de ? 'In Deckung' : 'In cover', lines: [de ? 'Mehr Reichweite' : 'More range'] });
   if (rush) out.push({ kind: 'post', name: de ? 'Strategie Angriff' : 'Strategy Attack', lines: [`+${pct(ATTACK_SPEED)} % ${de ? 'Tempo' : 'speed'}`] });
-  if (guard) out.push({ kind: 'post', name: de ? 'Defensivhaltung' : 'Defensive stance', lines: [`+${GUARD_RANGE} ${de ? 'Reichweite' : 'range'}`] });
+  if (guard) out.push({ kind: 'post', name: de ? 'Defensivhaltung' : 'Defensive stance', lines: [`+${metres(GUARD_RANGE, lang)} ${de ? 'Reichweite' : 'range'}`] });
   if (boss && !research.spot) out.push({ kind: 'post', name: de ? 'Kartellboss' : 'Cartel boss', lines: [de ? '+15 % Feuerrate' : '+15 % rate of fire'] });
   for (const [k, shows] of Object.entries(RESEARCH_SHOWS)) {
     const on = !!research[k], left = study[k];

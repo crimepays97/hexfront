@@ -1,6 +1,7 @@
 // map-editor.js - the page of the map editor (main menu; docs/features/map-editor.md): palette on the left, the map in the picture, a test fight below. The rules are in map-data.js, the table of the
 // assets in map-assets.js, the picture in map-view3d.js. A fight is the one of the duel simulator (duel-sim.js duelStep, unit-stage.js) on this map.
 import { SHOW } from './unit-stage.js';
+import { metres } from './metres.js';
 import { duelCards, duelNodes, duelTacs, toggleResearch, tally } from './duel-sim.js';
 import { cardName } from './rt-cards.js';
 import { FACTIONS, logoSvg } from './factions.js';
@@ -120,7 +121,7 @@ export function openMapEditor(lang, done, test = false) {
   }
   function use(next) { tool = next; rule = { a: null, b: null }; laid = -1; tip = null; if (next.t !== 'pick') sel = null; scene.ghost(null, []); mark(); options(); press(); }
 
-  // ---- ruler (Bene 30.12.2026): two points on the ground and the way between them, in the units of the ranges ----
+  // ---- ruler (Bene 30.12.2026): two points on the ground and the way between them, in metres like the ranges ----
   let rule = { a: null, b: null }, aim = null; // aim: the field point under the pointer, the loose end while B is not set
   const setPoint = (p) => { if (!rule.a || rule.b) rule = { a: p, b: null }; else rule.b = p; };
   function ruled() {
@@ -130,7 +131,7 @@ export function openMapEditor(lang, done, test = false) {
     for (const l of svg.querySelectorAll('line')) { l.setAttribute('x1', P[0]); l.setAttribute('y1', P[1]); l.setAttribute('x2', Q2[0]); l.setAttribute('y2', Q2[1]); }
     for (const [c, q] of [[c0, P], [c1, Q2]]) { c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]); }
     put($('.me-ra'), P[0], P[1] - 13); put($('.me-rb'), Q2[0], Q2[1] - 13); put($('.me-rd'), (P[0] + Q2[0]) / 2, (P[1] + Q2[1]) / 2 - 10);
-    $('.me-rd').textContent = R ? num(Math.hypot(b[0] - a[0], b[1] - a[1])) : ''; $('.me-rb').textContent = R ? 'B' : ''; c1.toggleAttribute('hidden', !R);
+    $('.me-rd').textContent = R ? metres(Math.hypot(b[0] - a[0], b[1] - a[1]), l) : ''; $('.me-rb').textContent = R ? 'B' : ''; c1.toggleAttribute('hidden', !R);
   }
 
   /** The rim of the texture brush on the ground, dashed inside: where its soft edge begins. */

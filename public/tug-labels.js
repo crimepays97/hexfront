@@ -1,5 +1,6 @@
 // tug-labels.js - the words on the cards of "Tauziehen" (German and English only).
 import { cardName } from './rt-cards.js';
+import { metres } from './metres.js';
 import { statsOf, WEAPONS } from './sim.js';
 import { REKGUN } from './rek.js';
 import { tugStats } from './tug-stats.js';
@@ -20,5 +21,5 @@ export function cardTip(key, lang) {
   const w = INFO[lang === 'de' ? 'de' : 'en'];
   const d = key === 'rek' ? REKGUN : tugStats(statsOf(WEAPONS[key] ? 'sol' : key, WEAPONS[key] ? key : undefined), key);
   const num = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
-  return [tugName(key, lang), d.hp && `${w.hp} ${num(d.hp)}`, d.d && d.cd && `${w.dmg} ${num(Math.round(d.d / d.cd))}`, d.r && `${w.range} ${num(d.r)}`, TUG.men[key] && `${TUG.men[key]} ${w.men}`].filter(Boolean).join(' · ');
+  return [tugName(key, lang), d.hp && `${w.hp} ${num(d.hp)}`, d.d && d.cd && `${w.dmg} ${num(Math.round(d.d / d.cd))}`, d.r && `${w.range} ${metres(d.r, lang)}`, TUG.men[key] && `${TUG.men[key]} ${w.men}`].filter(Boolean).join(' · ');
 }

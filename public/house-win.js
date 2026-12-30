@@ -1,5 +1,6 @@
 // house-win.js - the small window of a clicked house: health, who holds it, and the upgrades (house-up.js). Same look as the building windows (yard.css).
 import { esc, num, priceK } from './hotbar.js';
+import { metres } from './metres.js';
 import { icon } from './tablet-icons.js';
 import { CAMERA_ICON } from './unit-stats.js';
 import { CARD_ICON, cardName } from './rt-cards.js';
@@ -13,7 +14,7 @@ const T = {
   de: { house: 'Haus', floors: (n) => `${n} Stockwerk${n > 1 ? 'e' : ''}`, hp: 'HP', mine: 'Gehört dir', foe: 'Gehört dem Gegner', free: 'Niemand hält es', wreck: 'Eingestürzt', close: 'Schließen',
     boss: 'Kartellboss aktiv', evac: 'Evakuieren', evacTip: 'Der Boss zieht aus, fährt mit seiner Crew zu einem anderen Haus von dir und zieht dort ein. Unterwegs gibt es keine Boni.', up: 'Ausbau', locked: 'Nur ein Haus, das du hältst, lässt sich ausbauen.', garrison: 'Besatzung', bunker: 'Bunker', built: 'gebaut', off: 'nicht im Kampf', need: 'zu teuer',
     hint: { mor: 'Artillerie auf dem Dach', mg: 'MG-Nest auf dem Dach', pak: 'Panzerabwehr auf dem Dach', bunker: 'Stahlplatten: doppelte HP', pool: 'Ein Pool. Nur für den Flex.', wrb: 'Neuer Spawn-Punkt für alle Einheiten' }, pool: 'Pool', poolHead: 'Bossversteck', roof: 'Dach · nur eine Stellung', fort: 'Befestigung', one: 'Es steht schon eine Stellung auf dem Dach.', limit: 'Limit der Befestigungen erreicht.',
-    note: `Alles auf dem Dach hat ${UP.roofRange} mehr Reichweite. Bodeneinheiten schießen nicht aufs Dach, nur Luftfahrzeuge.`,
+    note: `Alles auf dem Dach hat ${metres(UP.roofRange, 'de')} mehr Reichweite. Bodeneinheiten schießen nicht aufs Dach, nur Luftfahrzeuge.`,
     wrb: 'Rekrutierungs\u00adhaus', recHead: 'Rekrutierung', recMove: 'Dein jetziges Rekrutierungshaus wird dafür aufgegeben.', recBar: 'Hier nicht möglich: Dachstellung, Lager, Boss oder Bonus-Haus.', recNote: (hp) => `Alle neuen Einheiten kommen hier heraus statt in der Basis. ${hp} HP. Solange es steht, kann der Gegner das Haus nicht einnehmen. Ist es zerstört, ist der Spawn-Punkt weg.`,
     depot: 'Schmuggler-Lager', depotHead: 'Schmuggel', depotElse: 'Du hast schon ein Lager.', giveUp: 'Lager aufgeben', depotHint: 'Schmuggler bringen Diamantensplitter hierher',
     depotNote: (n, v) => `Jeder Schmuggler nimmt an deiner Linie bis zu ${n} Splitter mit, bringt sie ins Lager, läuft zurück und kassiert ${v} $ je Splitter. Nur ein Lager. Nimmt der Gegner das Haus oder stürzt es ein, ist das Lager weg.`,
@@ -21,7 +22,7 @@ const T = {
   en: { house: 'House', floors: (n) => `${n} floor${n > 1 ? 's' : ''}`, hp: 'HP', mine: 'You hold it', foe: 'The enemy holds it', free: 'Nobody holds it', wreck: 'Collapsed', close: 'Close',
     boss: 'Cartel boss active', evac: 'Evacuate', evacTip: 'The boss moves out, drives with his crew to another house of yours and moves in there. No bonuses on the way.', up: 'Upgrades', locked: 'Only a house you hold can be upgraded.', garrison: 'Garrison', bunker: 'Bunker', built: 'built', off: 'not in battle', need: 'too expensive',
     hint: { mor: 'Artillery on the roof', mg: 'Machine gun nest on the roof', pak: 'Anti-tank on the roof', bunker: 'Steel plates: double HP', pool: 'A pool. Only for the flex.', wrb: 'New spawn point for all units' }, pool: 'Pool', poolHead: 'Boss hideout', roof: 'Roof · one emplacement only', fort: 'Fortification', one: 'A roof emplacement is already built.', limit: 'Fortification limit reached.',
-    note: `Everything on the roof has ${UP.roofRange} more range. Ground units do not shoot at the roof, only aircraft do.`,
+    note: `Everything on the roof has ${metres(UP.roofRange, 'en')} more range. Ground units do not shoot at the roof, only aircraft do.`,
     wrb: 'Recruiting house', recHead: 'Recruiting', recMove: 'Your present recruiting house is given up for it.', recBar: 'Not possible here: roof emplacement, warehouse, boss or bonus house.', recNote: (hp) => `All new units come out here instead of at the base. ${hp} HP. While it stands the enemy cannot take the house. Once it is destroyed the spawn point is gone.`,
     depot: 'Smuggler warehouse', depotHead: 'Smuggling', depotElse: 'You already have a warehouse.', giveUp: 'Give up warehouse', depotHint: 'Smugglers carry diamond shards here',
     depotNote: (n, v) => `Every smuggler takes up to ${n} shards at your line, carries them into the warehouse, walks back and collects $${v} per shard. One warehouse only. If the enemy takes the house or it collapses, the warehouse is gone.`,
@@ -74,9 +75,9 @@ export function houseWindow(ctx) {
 }
 
 const M = {
-  de: { mor: `Auf dem Dach, +${UP.roofRange} Reichweite`, mg: `Auf dem Dach, +${UP.roofRange} Reichweite`, pak: `Auf dem Dach, +${UP.roofRange} Reichweite`, bunker: 'Stahlplatten: doppelte HP', pool: 'Nur für den Flex', wrb: (hp) => `Neuer Spawn-Punkt mit ${hp} HP`, wrbMove: 'Ersetzt dein jetziges Rekrutierungshaus', depot: (v) => `${v} $ je Diamantensplitter`, evac: 'Umzug, unterwegs keine Boni', undepot: (v) => `Du bekommst ${v} $ zurück`,
+  de: { mor: `Auf dem Dach, +${metres(UP.roofRange, 'de')} Reichweite`, mg: `Auf dem Dach, +${metres(UP.roofRange, 'de')} Reichweite`, pak: `Auf dem Dach, +${metres(UP.roofRange, 'de')} Reichweite`, bunker: 'Stahlplatten: doppelte HP', pool: 'Nur für den Flex', wrb: (hp) => `Neuer Spawn-Punkt mit ${hp} HP`, wrbMove: 'Ersetzt dein jetziges Rekrutierungshaus', depot: (v) => `${v} $ je Diamantensplitter`, evac: 'Umzug, unterwegs keine Boni', undepot: (v) => `Du bekommst ${v} $ zurück`,
     one: 'Das Dach ist schon belegt', elsewhere: 'Du hast schon ein Lager', bar: 'Hier nicht: Haus schon belegt', limit: 'Limit der Befestigungen erreicht', built: 'Gebaut', ride: 'Gebaut. Klick: Kamera fährt mit', roofNote: 'Dachstellungen trifft nur, was fliegt.' },
-  en: { mor: `On the roof, +${UP.roofRange} range`, mg: `On the roof, +${UP.roofRange} range`, pak: `On the roof, +${UP.roofRange} range`, bunker: 'Steel plates: double HP', pool: 'Only for the flex', wrb: (hp) => `New spawn point with ${hp} HP`, wrbMove: 'Replaces your present recruiting house', depot: (v) => `$${v} per diamond shard`, evac: 'He moves, no bonuses on the way', undepot: (v) => `You get $${v} back`,
+  en: { mor: `On the roof, +${metres(UP.roofRange, 'en')} range`, mg: `On the roof, +${metres(UP.roofRange, 'en')} range`, pak: `On the roof, +${metres(UP.roofRange, 'en')} range`, bunker: 'Steel plates: double HP', pool: 'Only for the flex', wrb: (hp) => `New spawn point with ${hp} HP`, wrbMove: 'Replaces your present recruiting house', depot: (v) => `$${v} per diamond shard`, evac: 'He moves, no bonuses on the way', undepot: (v) => `You get $${v} back`,
     one: 'The roof is already taken', elsewhere: 'You already have a warehouse', bar: 'Not here: house already in use', limit: 'Fortification limit reached', built: 'Built', ride: 'Built. Click: ride along', roofNote: 'Only aircraft can hit roof emplacements.' },
 };
 /** The same for the info window of the new Classic (Bene 27.12.2026): { title, html }, one line per upgrade with what it does and its price; null when there is no such house. The clicks are those of houseWindow. */
