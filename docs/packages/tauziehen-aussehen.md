@@ -79,9 +79,10 @@ Kampfbilder schwanken mit der Zahl der Einheiten. Nachgebessert nach `pruefung.m
 Keine Bildzeit gemessen.
 
 ## Übergabe
-- Zu übernehmen: `public/tug-scene.js`, `public/tug-look.js`, `public/tug-look-fx.js`, `test/tug-look.test.ts` und diese Datei mit `kampf.jpg`, `graben-brennt.jpg`, `perf-brennt.jpg`, `zielbild.jpg`. Die Prüf-Bilder und `pruefung.md` bleiben lokal.
-- Gemeinsamer Stand mit den Regeln (`e4c3f2cc`): `npx vitest run test/tug` 63/63.
-- Keine gemeinsamen Dateien mit dem Regel-Zweig. `VERSION` und Patchnote sind nicht angefasst.
+- Ein Paket: Zweig `grafik/tauziehen-look` mit Regeln Runde 3, Aussehen und `staging` V755; nicht gepusht.
+- Volle Testsperre (`node tools/push-gate.mjs tests`) grün: im ersten Lauf 1.568 von 1.588, die 11 roten Testdateien einzeln wiederholt 88 von 88. `node tools/push-gate.mjs`: frei.
+- `VERSION` (755) und Patchnote sind für diese Runde noch nicht gesetzt.
+- Die Prüf-Bilder und `pruefung.md` bleiben lokal.
 
 ## Mischstand (mit Regeln Runde 3 und `staging` V754)
 - Behoben nach der Sichtprüfung: kein Rauch ohne Feuer beim Start, Füllanzeige oben auf dem Tank (der Knopf verdeckte sie), äußere Flammenreihen bis an den Rand der Trefferfläche. Angesehen bei 1600×900 und 1280×720, keine Seitenfehler.
