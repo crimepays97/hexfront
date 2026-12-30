@@ -55,4 +55,16 @@ describe("balance record", () => {
     expect(cleanLoadout({ ak: "benmueller" }, offered)).toBeNull();
     expect(cleanLoadout({ ak: "scope" })).toBeNull(); // none yet
   });
+  it("splits two against two by player and reads the buildings missing from the time axis from the log", () => {
+    const log = [
+      { tick: 60, team: 0, a: { type: "deploy", units: { ak: 1 } } }, { tick: 120, team: 2, a: { type: "deploy", units: { ak: 1, uzi: 1 } } },
+      { tick: 600, team: 2, a: { type: "build", key: "air" } }, { tick: 660, team: 2, a: { type: "build", key: "meth" } }, { tick: 700, team: 2, a: { type: "build", key: "benmueller" } },
+    ];
+    const events = [{ t: 240, team: 0, own: 2, k: "research", key: "stahl" }];
+    const s = seatRecord({ seat: 2, partner: 0, fac: "aegis", loadout: null, tactics: null, flat: { "s.ak": 4, "s.uzi": 2 }, log, detail: JSON.stringify({ events }), dur: 300 });
+    expect(s.units).toEqual({ ak: [2, 2], uzi: [2, 2] });
+    expect(s.research).toEqual({ stahl: 4 });
+    expect(s.build).toEqual({ air: 10 }); // no drug lab outside the Cartel
+    expect(seatRecord({ seat: 0, partner: 2, fac: "cartel", loadout: null, tactics: null, flat: { "s.ak": 4, "s.uzi": 2 }, log, detail: JSON.stringify({ events }), dur: 300 }).units).toEqual({ ak: [2, 1] });
+  });
 });

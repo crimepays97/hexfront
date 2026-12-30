@@ -5,9 +5,9 @@ import { cardIn, UNIT_CARDS } from "../public/rt-cards.js";
 import { RESEARCH_KEYS, researchOpen } from "../public/research-tree.js";
 // @ts-ignore plain JS module
 import { PLAYABLE_IDS } from "../public/factions.js";
-import type { BalanceRecord, SeatRecord } from "./balance-record";
+import type { BalanceRecord, SeatRecord, Mode } from "./balance-record";
 
-export function demoRecords(mode: "alt" | "classic", now = Date.now(), count = 600): BalanceRecord[] {
+export function demoRecords(mode: Mode, now = Date.now(), count = 600): BalanceRecord[] {
   let a = 12345;
   const rnd = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
   const facs = PLAYABLE_IDS as string[];
@@ -20,7 +20,7 @@ export function demoRecords(mode: "alt" | "classic", now = Date.now(), count = 6
       (RESEARCH_KEYS as string[]).filter((k) => researchOpen(k, fac)).forEach((k) => { if (rnd() < 0.2) research[k] = Math.floor(rnd() * dur); });
       return { fac, loadout: null, tactics: ["strike", "emp"], units, research, build: rnd() < 0.5 ? { chip: Math.floor(rnd() * dur) } : {}, powers: rnd() < 0.3 ? { strike: 1 } : {} };
     };
-    const seats: [SeatRecord, SeatRecord] = [seat(), seat()];
+    const seats: SeatRecord[] = mode === "duo" ? [seat(), seat(), seat(), seat()] : [seat(), seat()];
     // the first faction of the list wins a bit more often, so that the preview shows something "too strong"
     const edge = (seats[0].fac === facs[0] ? 0.15 : 0) - (seats[1].fac === facs[0] ? 0.15 : 0);
     return {

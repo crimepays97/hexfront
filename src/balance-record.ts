@@ -11,6 +11,7 @@ import { RT, TACTICS } from "../public/rt.js";
 import { PLAYABLE_IDS } from "../public/factions.js";
 
 export type Kind = "ranked" | "normal" | "link" | "bot";
+export type Mode = "alt" | "classic" | "duo";
 export type End = "normal" | "forfeit" | "aborted" | "unrated" | "disputed";
 
 export interface SeatRecord {
@@ -26,7 +27,8 @@ export interface SeatRecord {
 }
 
 export interface BalanceRecord {
-  id: string; ts: number; ver: number; mode: "alt" | "classic"; kind: Kind; bot: string | null;
+  id: string; ts: number; ver: number; /** "duo" is two against two, kept apart from the one against one modes. */
+  mode: Mode; kind: Kind; bot: string | null;
   end: End; winner: 0 | 1 | null; dur: number;
   /** 1: both browsers reported the same numbers, 0: one report only, -1: the reports differ (no unit numbers). */
   checked: -1 | 0 | 1;
@@ -34,7 +36,8 @@ export interface BalanceRecord {
   confirmed: boolean;
   /** Rank points of the two seats before the match (only from the placement on), added by the statistics object. */
   rating: [number | null, number | null];
-  seats: [SeatRecord, SeatRecord];
+  /** One per player: two, or four in "duo". Seat i plays for side i % 2. */
+  seats: SeatRecord[];
 }
 
 export const MAX_COUNT = 5000;
@@ -71,11 +74,10 @@ export function endOf(x: { aborted?: boolean; unrated?: boolean; forfeit?: boole
 
 /**
  * Whether a result needs no second report: decided by the server (forfeit), a match against a bot (there is no second one), both humans named
- * the same winner, or the only report names the other one as the winner (nobody gains by making up a loss). `claims[i]` is the report of `seats[i]`.
+ * the same winner, or a player of the losing side names the winner (nobody gains by making up a loss). `seats[i]` is the side of the report `claims[i]`.
  */
 export function confirmedBy(x: { forfeit?: boolean; bot?: boolean; winner: number | null; seats: number[]; claims: (number | null)[] }): boolean {
   if (x.forfeit || x.bot) return true;
-  if (x.claims.length > 1 && x.claims.every((c) => c === x.winner)) return true;
   return x.claims.some((c, i) => c === x.winner && x.winner !== x.seats[i]);
 }
 
@@ -88,6 +90,20 @@ export function agreed(reports: ([Flat, Flat] | null | undefined)[]): { stats: [
 }
 
 type LogEntry = { tick: number; team: number; a?: unknown };
+
+/** The buildings the game leaves off its time axis (rt.js): they are read from the orders in the log of the server instead. */
+const LOGGED_BUILDINGS = new Set(["meth", "fact", "air"]);
+
+/** Second of the first order of each building of LOGGED_BUILDINGS by this seat. An order the simulation refused looks the same. */
+function orderedBuildings(log: LogEntry[], seat: number, fac: string | null): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of log) {
+    const a = e.a as { type?: string; key?: string } | undefined;
+    if (e.team !== seat || a?.type !== "build" || typeof a.key !== "string" || !LOGGED_BUILDINGS.has(a.key) || (a.key === "meth" && fac !== "cartel")) continue;
+    if (!out.has(a.key)) out.set(a.key, Math.round(e.tick / 60));
+  }
+  return out;
+}
 
 /** Second of the first order of each card by this seat, from the log of the server (an order may have been refused; units that never appeared are left out by the caller). */
 function firstOrders(log: LogEntry[], seat: number): Map<string, number> {
@@ -102,32 +118,36 @@ function firstOrders(log: LogEntry[], seat: number): Map<string, number> {
 }
 
 export function seatRecord(x: {
-  seat: 0 | 1; fac: string | null; loadout: unknown; tactics: string[] | null; flat: Flat | null; log: LogEntry[]; detail: string | null | undefined; dur: number;
+  seat: number; fac: string | null; loadout: unknown; tactics: string[] | null; flat: Flat | null; log: LogEntry[]; detail: string | null | undefined; dur: number;
+  /** Two against two: the seat of the partner. The unit numbers are those of the side, so a seat gets only the cards it ordered itself. */
+  partner?: number;
 }): SeatRecord {
   const sec = (v: number) => Math.max(0, Math.min(x.dur, Math.round(v)));
   let units: SeatRecord["units"] = null;
   if (x.flat) {
-    const first = firstOrders(x.log, x.seat);
+    const first = firstOrders(x.log, x.seat), other = x.partner === undefined ? null : firstOrders(x.log, x.partner);
     units = {};
     for (const [k, v] of Object.entries(x.flat)) {
       const m = /^[sf]\.(.+)$/.exec(k);
       if (!m || !CARDS.has(m[1]) || !(v > 0)) continue;
       const at = first.get(m[1]);
-      units[m[1]] = [Math.min(MAX_COUNT, (units[m[1]]?.[0] ?? 0) + Math.round(v)), at === undefined ? null : sec(at)];
+      if (other && at === undefined) continue;
+      units[m[1]] = [Math.min(MAX_COUNT, (units[m[1]]?.[0] ?? 0) + Math.round(other?.has(m[1]) ? v / 2 : v)), at === undefined ? null : sec(at)]; // count halved when both partners ordered the card
     }
   }
   let research: SeatRecord["research"] = null, build: SeatRecord["build"] = null, powers: SeatRecord["powers"] = null;
-  let events: { t?: unknown; team?: unknown; k?: unknown; key?: unknown }[] | null = null;
+  let events: { t?: unknown; team?: unknown; own?: unknown; k?: unknown; key?: unknown }[] | null = null;
   try { const d = x.detail ? (JSON.parse(x.detail) as { events?: unknown }) : null; events = d && Array.isArray(d.events) ? d.events : null; } catch { events = null; }
   if (events) {
     research = {}; build = {}; powers = {};
     for (const e of events) {
-      if (!e || e.team !== x.seat || typeof e.k !== "string" || typeof e.t !== "number" || !Number.isFinite(e.t)) continue;
+      if (!e || (e.own ?? e.team) !== x.seat || /* two against two: `own` is the player, `team` the side */ typeof e.k !== "string" || typeof e.t !== "number" || !Number.isFinite(e.t)) continue;
       const key = typeof e.key === "string" ? e.key : null, at = sec(e.t / 60);
       if (e.k === "research" && key && RESEARCH.has(key)) research[key] ??= at;
       else if (e.k === "build" || e.k === "upgrade" || e.k === "oil") { const b = e.k === "oil" ? "oil" : key; if (b && BUILDINGS.has(b)) build[b] ??= at; }
       else if (POWERS.has(e.k)) powers[e.k] = Math.min(MAX_COUNT, (powers[e.k] ?? 0) + 1);
     }
+    for (const [k, at] of orderedBuildings(x.log, x.seat, x.fac)) build[k] ??= sec(at);
   }
   const fac = x.fac && FACTIONS.has(x.fac) ? x.fac : null, tactics = x.tactics ? x.tactics.filter((k) => POWERS.has(k)).slice(0, 2) : null;
   return { fac, loadout: cleanLoadout(x.loadout), tactics, units, research, build, powers };

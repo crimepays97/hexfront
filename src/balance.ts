@@ -5,7 +5,7 @@ import { ALT_CARDS, cardIn, fortCards, fortOpen, UNIT_CARDS, UNIT_FACTION } from
 import { RESEARCH_KEYS, researchOpen } from "../public/research-tree.js";
 // @ts-ignore plain JS module
 import { PLAYABLE_IDS } from "../public/factions.js";
-import { BUILDING_KEYS, cleanLoadout, LOADOUT_CHOICES, POWER_KEYS, type BalanceRecord, type Kind, type SeatRecord } from "./balance-record";
+import { BUILDING_KEYS, cleanLoadout, LOADOUT_CHOICES, POWER_KEYS, type BalanceRecord, type Kind, type Mode, type SeatRecord } from "./balance-record";
 
 export const MIN_N = 50, UNUSED_BELOW = 0.05, LIMIT = 5000, MIN_DUR = 120;
 const SKILL = { low: [-Infinity, 975], mid: [975, 1075], high: [1075, Infinity] } as const;
@@ -14,7 +14,7 @@ const KINDS: Kind[] = ["ranked", "normal", "link", "bot"];
 const NOT_BUYABLE = new Set(["bos"]);
 
 export interface Filters {
-  mode: "alt" | "classic";
+  mode: Mode;
   verFrom: number | null; verTo: number | null;
   from: number | null; to: number | null;
   kind: Kind[];
@@ -30,7 +30,7 @@ export function filtersOf(q: URLSearchParams, now = Date.now()): Filters {
   const ver = num("ver"), days = num("days"), skill = q.get("skill"), minN = num("minN");
   const kind = (q.get("kind") ?? "").split(",").filter((k): k is Kind => (KINDS as string[]).includes(k));
   return {
-    mode: q.get("mode") === "classic" ? "classic" : "alt",
+    mode: q.get("mode") === "classic" ? "classic" : q.get("mode") === "duo" ? "duo" : "alt",
     verFrom: ver ?? num("verFrom"), verTo: ver ?? num("verTo"),
     from: days ? now - Math.min(3650, days) * 86_400_000 : num("from"), to: days ? null : num("to"),
     kind: kind.length ? kind : ["ranked", "normal", "link"],
@@ -76,7 +76,7 @@ function items(records: BalanceRecord[], minN: number, o: {
     const secs: number[] = [];
     for (const r of records) {
       const has = r.seats.map((s) => (o.table(s) ? o.get(s, key) : null));
-      for (const i of [0, 1] as const) {
+      for (let i = 0; i < has.length; i++) {
         const h = has[i];
         if (!h || !(h[0] || o.open(r.seats[i], key))) continue;
         eligible++;
@@ -85,8 +85,10 @@ function items(records: BalanceRecord[], minN: number, o: {
         if (h[1] !== null) { count += h[1]; counted++; }
         if (h[2] !== null) secs.push(h[2]);
       }
-      if (has[0]?.[0] && has[1]?.[0]) both++;
-      else if (has[0] && has[1] && (has[0][0] || has[1][0])) { n++; if (r.winner === (has[0][0] ? 0 : 1)) wins++; } // used by exactly one side
+      // by side (seat i % 2); in two against two a side used it when one of the partners did
+      const known = [0, 1].map((t) => has.some((h, i) => i % 2 === t && h)), did = [0, 1].map((t) => has.some((h, i) => i % 2 === t && h?.[0]));
+      if (did[0] && did[1]) both++;
+      else if (known[0] && known[1] && (did[0] || did[1])) { n++; if (r.winner === (did[0] ? 0 : 1)) wins++; } // used by exactly one side
     }
     if (!eligible) continue;
     const useRate = Math.round((used / eligible) * 1000) / 1000, w = wilson(wins, n);
@@ -120,13 +122,16 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
 
   const factions = (PLAYABLE_IDS as string[]).map((key) => {
     let games = 0, mirrors = 0, n = 0, wins = 0, seats = 0;
-    for (const r of decided) for (const i of [0, 1] as const) {
-      if (!r.seats[i].fac) continue;
-      seats++;
-      if (r.seats[i].fac !== key) continue;
-      games++;
-      if (r.seats[1 - i].fac === key) mirrors++;
-      else if (r.seats[1 - i].fac) { n++; if (r.winner === i) wins++; }
+    for (const r of decided) {
+      seats += r.seats.filter((s) => s.fac).length;
+      const of = [0, 1].map((t) => r.seats.filter((s, i) => i % 2 === t));
+      for (const t of [0, 1]) {
+        const mine = of[t].filter((s) => s.fac === key).length, theirs = of[1 - t].some((s) => s.fac === key);
+        games += mine;
+        if (!mine) continue;
+        if (theirs) mirrors += mine;
+        else if (of[1 - t].some((s) => s.fac)) { n++; if (r.winner === t) wins++; } // once per match, also when both partners play it
+      }
     }
     const w = wilson(wins, n);
     return { key, games, pickRate: seats ? Math.round((games / seats) * 1000) / 1000 : null, mirrors: mirrors / 2, n, wins, ...w, enough: n >= f.minN, verdict: judge(n, w, f.minN) };
@@ -137,20 +142,21 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
   for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) {
     let n = 0, wins = 0;
     for (const r of decided) {
+      if (r.seats.length !== 2) continue; // faction against faction only one against one
       const a = r.seats[0].fac === ids[x] && r.seats[1].fac === ids[y] ? 0 : r.seats[1].fac === ids[x] && r.seats[0].fac === ids[y] ? 1 : -1;
       if (a >= 0) { n++; if (r.winner === a) wins++; }
     }
     if (n) matchups.push({ a: ids[x], b: ids[y], n, wins, ...wilson(wins, n), enough: n >= f.minN });
   }
 
-  const cards = [...UNIT_CARDS, ...fortCards(f.mode === "alt")].filter((k: string) => f.mode === "alt" || !ALT_CARDS.has(k)) as string[];
+  const cards = [...UNIT_CARDS, ...fortCards(f.mode === "alt")].filter((k: string) => f.mode === "alt" || !ALT_CARDS.has(k)) as string[]; // "duo" has the rules of the old classic
   const unitFac = UNIT_FACTION as Record<string, string>;
   const units = items(decided, f.minN, {
     keys: cards, table: (s) => s.units, get: (s, k) => { const u = s.units![k]; return [!!u, u?.[0] ?? null, u?.[1] ?? null]; },
     open: (s, k) => cards.includes(k) && !!s.fac && (UNIT_CARDS.includes(k) ? cardIn(k, s.fac) : fortOpen(k, s.fac)), faction: (k) => unitFac[k] ?? null,
   });
   const research = items(decided, f.minN, { keys: RESEARCH_KEYS as string[], table: (s) => s.research, get: (s, k) => flag(s.research![k]), open: (s, k) => !!s.fac && researchOpen(k, s.fac), faction: () => null });
-  const buildings = items(decided, f.minN, { keys: BUILDING_KEYS, table: (s) => s.build, get: (s, k) => flag(s.build![k]), open: () => true, faction: () => null });
+  const buildings = items(decided, f.minN, { keys: BUILDING_KEYS, table: (s) => s.build, get: (s, k) => flag(s.build![k]), open: (s, k) => k !== "meth" || s.fac === "cartel", faction: () => null });
   const powers = items(decided, f.minN, { keys: POWER_KEYS, table: (s) => s.powers, get: (s, k) => { const v = s.powers![k]; return [!!v, v ?? null, null]; }, open: (s, k) => !s.tactics || s.tactics.includes(k), faction: () => null });
   // loadouts: one row per "unit:choice"; a side could use it when it offered any choice for that unit
   const chosen = (s: SeatRecord) => { const l = cleanLoadout(s.loadout); return l ? Object.fromEntries(Object.entries(l).map(([u, c]) => [`${u}:${c}`, 1])) : null; };

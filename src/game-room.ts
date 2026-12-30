@@ -938,17 +938,17 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /**
-   * The finished match for the balance numbers (docs/packages/auswertung-balance.md): every match one against one, also with guests, bots and
-   * invite links. Not the tutorial, not two against two, not a match with a money cheat. Written when a report changes it, at most twice.
+   * The finished match for the balance numbers (docs/packages/auswertung-balance.md): every match, also with guests, bots and
+   * invite links; two against two as its own mode "duo". Not the tutorial, not a match with a money cheat. Written when a report changes it.
    */
   private async captureBalance(g: Stored): Promise<void> {
     try {
-      if (isDuo(g) || (g.phase !== "over" && !g.aborted) || g.players.some((p) => p?.bot === "tutorial")) return;
+      if ((g.phase !== "over" && !g.aborted) || g.players.some((p) => p?.bot === "tutorial")) return;
       if (g.log.some((e) => (e.a as { type?: string }).type === "give")) return;
       const bot = g.players.find((p) => p?.bot);
       g.balId ??= crypto.randomUUID(); // before the first await: two reports that cross write the same record
       const kind = bot ? "bot" : (await this.isRankedRoom(g)) ? "ranked" : (await this.isSearchedRoom()) ? "normal" : "link";
-      const humans = ([0, 1] as const).filter((i) => g.players[i] && !g.players[i]!.bot);
+      const humans = g.players.map((_, i) => i).filter((i) => g.players[i] && !g.players[i]!.bot);
       const claims = humans.map((i) => g.claims?.[i] ?? null);
       const { end, winner } = endOf({ aborted: g.aborted, unrated: g.unrated, forfeit: g.forfeit, winner: g.winner, claims });
       const { stats, checked } = agreed(humans.map((i) => g.cstats?.[i]));
@@ -957,10 +957,10 @@ export class GameRoom extends DurableObject<Env> {
       g.balSig = sig;
       const played = Math.max(0, clockTick(g, g.pausedAt || Date.now())); // the clock of the server: no report makes a match longer than this
       const dur = Math.round((g.aborted ? played : Math.max(0, Math.min(g.endTick, played))) / 60);
-      const confirmed = confirmedBy({ forfeit: g.forfeit, bot: !!bot, winner, seats: [...humans], claims });
-      const seat = (i: 0 | 1) => seatRecord({ seat: i, fac: g.factions?.[i] ?? null, loadout: g.loadouts?.[i], tactics: g.tactics?.[i] ?? null, flat: stats?.[i] ?? null, log: g.log, detail: g.detail, dur });
-      const record: BalanceRecord = { id: g.balId, ts: Math.floor(Date.now() / 3_600_000) * 3_600_000 /* the hour only: no link to the history by the time */, ver: g.v, mode: g.alt ? "alt" : "classic", kind, bot: bot?.bot && BOT_LEVELS.includes(bot.bot) ? bot.bot : null, end, winner, dur, checked, confirmed, rating: [null, null], seats: [seat(0), seat(1)] };
-      await this.env.STATS.get(this.env.STATS.idFromName("main")).balanceRecord(record, [g.players[0]?.uid ?? null, g.players[1]?.uid ?? null]);
+      const confirmed = confirmedBy({ forfeit: g.forfeit, bot: !!bot, winner, seats: humans.map((i) => i & 1), claims });
+      const seat = (i: number) => seatRecord({ partner: isDuo(g) ? i ^ 2 : undefined, seat: i, fac: g.factions?.[i] ?? null, loadout: g.loadouts?.[i], tactics: g.tactics?.[i] ?? null, flat: stats?.[i & 1] ?? null, log: g.log, detail: g.detail, dur });
+      const record: BalanceRecord = { id: g.balId, ts: Math.floor(Date.now() / 3_600_000) * 3_600_000 /* the hour only: no link to the history by the time */, ver: g.v, mode: isDuo(g) ? "duo" : g.alt ? "alt" : "classic", kind, bot: bot?.bot && BOT_LEVELS.includes(bot.bot) ? bot.bot : null, end, winner, dur, checked, confirmed, rating: [null, null], seats: g.players.map((_, i) => seat(i)) };
+      await this.env.STATS.get(this.env.STATS.idFromName("main")).balanceRecord(record, isDuo(g) ? [null, null] : [g.players[0]?.uid ?? null, g.players[1]?.uid ?? null]); // no rank points in two against two
     } catch (e) { console.error("balance", e); }
   }
 

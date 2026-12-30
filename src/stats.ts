@@ -271,7 +271,7 @@ export class Stats extends DurableObject<Env> {
       return;
     }
     const rating = uids.map((uid) => {
-      const s = uid ? this.rankState(uid, r.mode) : undefined;
+      const s = uid && r.mode !== "duo" ? this.rankState(uid, r.mode) : undefined;
       return s && s.n >= RANK.placement ? Math.round(s.r) : null;
     }) as [number | null, number | null];
     sql.exec("INSERT INTO balance_matches (id, ts, ver, mode, data) VALUES (?, ?, ?, ?, ?)", r.id, r.ts, r.ver, r.mode, JSON.stringify({ ...r, rating }));
