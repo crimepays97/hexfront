@@ -54,6 +54,9 @@ describe("tug tutorial", () => {
   it("has German and English texts without open placeholders", () => {
     for (const lang of ["de", "en"] as const) {
       for (const s of STEPS as Step[]) for (const o of [s.t, s.x, s.hint, s.had]) if (o) expect(fill(o[lang], lang), `${s.id} ${lang}`).not.toMatch(/[{}]|undefined|NaN/);
+      // the guns on the house are called by their card names (an unknown key would show as itself)
+      const fort = STEPS.find((s) => s.id === "fort")!, names = fill(fort.x[lang], lang).replace(/\u00ad/g, ""); // card names carry a soft hyphen
+      for (const name of lang === "de" ? ["MG-Nest", "Panzerabwehr", "Mörser"] : ["MG nest", "Anti-tank", "Mortar"]) expect(names.toLowerCase(), `fort ${lang}`).toContain(name.toLowerCase());
       for (const v of Object.values(TXT[lang])) expect(v).toBeTruthy();
     }
     expect(Object.keys(TXT.de)).toEqual(Object.keys(TXT.en));

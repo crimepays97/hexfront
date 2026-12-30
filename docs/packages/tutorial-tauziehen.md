@@ -22,7 +22,7 @@ Nach höchstens zehn Schritten ist klar: wie man gewinnt, dass die Bestellung al
 | 9 | task | Viele auf einmal (Umschalt, Halten) | fünf mehr bestellt |
 | 10 | info | Verlängerung | Weiter, danach „Nochmal“ oder Hauptmenü |
 
-`info` hält das Spiel an, `task` läuft weiter und ist überspringbar. Ist eine Aufgabe schon erledigt, erscheint sie als Erklärung. „Tutorial beenden“ geht jederzeit. Alle Zahlen in den Texten kommen aus den Konstanten.
+`info` hält das Spiel an, `task` läuft weiter und ist überspringbar. Ist eine Aufgabe schon erledigt (Lieferung, Arbeiter, Stufe, Level, MG), erscheint sie als Erklärung. „Tutorial beenden“ geht jederzeit. Alle Zahlen in den Texten kommen aus den Konstanten.
 
 ## Entscheidungen
 - Kachel „Tauziehen“ im Fenster „Tutorial“ nur dort, wo der Modus angeboten wird (Testsystem, `tut: 'test'` in `MODES`). Auf Live erscheint weder Modus noch Tutorial. Ein Name ist nicht nötig.
@@ -35,3 +35,5 @@ Nach höchstens zehn Schritten ist klar: wie man gewinnt, dass die Bestellung al
 ## Offen
 - Auf 1280×720 verdeckt das Fenster in manchen Schritten die Lebensanzeige des eigenen Hauses.
 - Hochformat und Touch sind nicht im Browser geprüft.
+- Hängt Schritt „Lieferung“, weil alles abbestellt wurde, sagt der Hinweis, wieder auf die Karte zu klicken; automatisch wird nichts neu bestellt.
+- Classic-Tutorial: die erste Lagekarte kann vor dem Schritt kommen, der sie erklärt.
