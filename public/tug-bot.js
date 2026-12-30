@@ -1,7 +1,7 @@
 // tug-bot.js - the computer opponent of "Tauziehen", one strength. It returns the actions it wants now (tug-match.js asks every half second).
 // It reads only what a player sees: its own money, order and houses, and what stands on the field - never the enemy's money or order. It pays like a player.
 import { UNITS } from './sim.js';
-import { TUG, TUG_TIER } from './tug-cards.js';
+import { TUG, TUG_TIER, tugRules } from './tug-cards.js';
 import { tugNextUp } from './tug.js';
 
 /** Which cards answer what, the cheapest sensible first. */
@@ -28,7 +28,7 @@ function threats(b, team) {
 
 /** Cards' worth of the enemy on the ground inside the own fire trench. */
 function inTrench(b, team) {
-  const { x, half } = TUG.trench;
+  const { x, half } = tugRules(b.tug.v2).trench;
   let n = 0;
   for (const u of b.units) if (u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air && Math.abs(u.x - x[team]) <= half) n += 1 / menOf(u.card);
   return n;
@@ -57,7 +57,7 @@ export function tugBot(b, team, rnd) {
     add(pick(open.filter((k) => TUG_TIER[k] === t)));
     return true;
   };
-  const near = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && Math.abs(u.x - (team === 0 ? TUG.hqX : TUG.w - TUG.hqX)) < PRESSED).length;
+  const near = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && Math.abs(u.x - (team === 0 ? TUG.hqX : b.w - TUG.hqX)) < PRESSED).length;
 
   // 1. answer what stands on the field: one counter card in the order for every three of the enemy's
   const seen = threats(b, team);

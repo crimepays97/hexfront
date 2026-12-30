@@ -20,7 +20,12 @@ export const TUG = {
   // the fire trench: one per side in its own half, a tank behind the lane feeds it; ignited by its owner, it burns the enemy's ground units in the strip
   trench: { x: [1300, 2700], half: 240, y0: 150, y1: 1250, tankY: 40, first: 60 * 60, cool: 75 * 60, burn: 4 * 60, every: 30, damage: 45 }, // x: side 0, side 1 (mirrored)
   forts: { mg: { x: 10, y: -34 }, pak: { x: 22, y: 0 }, mor: { x: -12, y: 34 } }, // their places on the house, x towards the enemy (AI's choice)
+  // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
+  // per second (base and workers), so that several waves are on the field at once
+  v2: { w: 8000, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 5400] },
 };
+/** The numbers of a match: the old rules (live, tutorial) or the new ones (b.tug.v2). */
+export const tugRules = (v2) => (v2 ? { ...TUG, ...TUG.v2, trench: { ...TUG.trench, x: TUG.v2.trenchX } } : TUG);
 const tiers = [
   'uzi ak gue rek gl flame rpg mol bik',
   'snp snk rsn fco eli jav rkt tgr hmr gur tec nar sic med',

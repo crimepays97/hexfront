@@ -18,6 +18,12 @@ Ein einfacher Modus neben Classic und Endless Spawn: eine Bahn, zwei Häuser, ke
 - Keine Grenze für Bestellungen und Einheiten; nur die Preise begrenzen.
 - Vergleich: In Endless Spawn begrenzt eine Zahl von Bestellplätzen die Armee und eine Einheit läuft nach 160 Sekunden ab.
 
+## Neue Regeln (nur Testsystem, gegen Computer und zu zweit)
+- Bahn 8000 statt 4000.
+- Lieferung alle 15 Sekunden statt 20, die erste bei 0:15.
+- Ein Drittel mehr Geld je Sekunde (Grundeinkommen und Arbeiter).
+- Die Kamera folgt der Front. Ziehen, A/D oder die Pfeiltasten schieben, Mausrad oder zwei Finger zoomen, F folgt wieder, V zeigt die ganze Bahn. Die Leiste oben zeigt beide Häuser, alle Einheiten und den Bildausschnitt; ein Klick dorthin springt.
+
 ## Brandgraben
 Je Seite ein Tank mit Graben quer über die Bahn, in der eigenen Hälfte (Seite gegen Seite gespiegelt). Die Seite zündet ihn mit dem Knopf über dem Tank oder der Taste G. Er brennt 4 s und trifft alle halbe Sekunde jede gegnerische Bodeneinheit im Streifen mit 45 Schaden; Luft, Häuser und Dachwaffen bleiben unberührt, eigene Einheiten auch. Das erste Mal ab 1:00, danach ist er 75 s nach dem Zünden wieder bereit.
 

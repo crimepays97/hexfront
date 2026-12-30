@@ -38,6 +38,26 @@ describe("Tauziehen: setup and loadout", () => {
   });
 });
 
+describe("Tauziehen: the new rules (tug.v2)", () => {
+  const v2 = () => createRt(1, { tug: { loadouts: [TUG_LOADOUT, TUG_LOADOUT], v2: true } });
+  it("a lane twice as long, the houses and the trenches at its ends", () => {
+    const b = v2();
+    expect([b.w, house(b, 0).x, house(b, 1).x]).toEqual([8000, TUG.hqX, 8000 - TUG.hqX]);
+    expect(TUG.v2.trenchX[0] + TUG.v2.trenchX[1]).toBe(8000);
+  });
+  it("a third more money, nothing lost to rounding, and a delivery every 15 s", () => {
+    const b = v2();
+    order(b, 0, "uzi");
+    run(b, 14.5);
+    expect(units(b, 0).length).toBe(0);
+    run(b, 1);
+    expect(units(b, 0).length).toBe(1);
+    const had = b.money[0];
+    run(b, 60);
+    expect(b.money[0] - had).toBeCloseTo(60 * 2 * (4 / 3), 0); // orders round to 0.1
+  });
+});
+
 describe("Tauziehen: money and orders", () => {
   it("72 at the start, 2/s, a worker brings 0.5/s, at most 6, money flows", () => {
     const b = make();

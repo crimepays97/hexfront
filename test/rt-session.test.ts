@@ -103,7 +103,7 @@ describe("client session", () => {
     const s = createSession(() => 10_000)
     s.setState(state({ tug: { v2: true, loadouts: [null, null] }, factions: ["cartel", "cartel"], probe: true }))
     expect(s.opts()).toEqual({ tug: { v2: true, loadouts: [null, null] } })
-    expect([(s.b as any).tug.v2, (s.b as any).w, (s.b as any).factions?.filter(Boolean) ?? []]).toEqual([true, 4000, []])
+    expect([(s.b as any).tug.v2, (s.b as any).w, (s.b as any).factions?.filter(Boolean) ?? []]).toEqual([true, 8000, []])
   })
 
   it("batched queue action: n clicks in one message", () => {

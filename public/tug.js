@@ -3,7 +3,7 @@
 // b.tug holds plain data only (the match is copied), and orders replace its objects instead of changing them (rtPreview works on a shallow copy).
 import { simUnit, statsOf, stepBattle, UNITS, WEAPONS } from './sim.js';
 import { REKGUN } from './rek.js';
-import { TUG, TUG_TIER, TUG_LOADOUT, loadoutOk } from './tug-cards.js';
+import { TUG, TUG_TIER, TUG_LOADOUT, loadoutOk, tugRules } from './tug-cards.js';
 import { tugKey, tugStats } from './tug-stats.js';
 
 const DT = 1 / 60;
@@ -12,25 +12,26 @@ const priceOf = (key) => TUG.price[TUG_TIER[key]];
 const levelIncome = (lv) => TUG.workerIncome * 2 ** (lv - 1);
 const round = (v) => Math.round(v * 100) / 100; // money in steps of 0.1: no float dust
 const dirOf = (team) => (team === 0 ? 1 : -1);
-const hqX = (team) => (team === 0 ? TUG.hqX : TUG.w - TUG.hqX);
+const hqX = (b, team) => (team === 0 ? TUG.hqX : b.w - TUG.hqX); // b.w: the length of this match
 const swap = (arr, i, v) => arr.map((x, k) => (k === i ? v : x));
 
 export function tugSetup(b, opts) {
   const lo = [0, 1].map((t) => [...(loadoutOk(opts.loadouts?.[t]) ? opts.loadouts[t] : TUG_LOADOUT)]);
-  b.w = TUG.w; b.ch = TUG.ch;
+  const rules = tugRules(opts.v2);
+  b.w = rules.w; b.ch = TUG.ch;
   b.units = []; b.nid = 1;
   b.money = [TUG.start, TUG.start];
   b.queue = [{}, {}];
   b.workers = [0, 0]; b.free = [0, 0];
   b.gnss = [true, true]; // no fog
   const hq = [0, 1].map((team) => {
-    const u = simUnit(b, { id: b.nid++, t: 'bun', team, x: hqX(team), y: TUG.ch / 2, hpMax: TUG.hqHp }, 0);
+    const u = simUnit(b, { id: b.nid++, t: 'bun', team, x: hqX(b, team), y: TUG.ch / 2, hpMax: TUG.hqHp }, 0);
     u.hq = true;
     b.units.push(u);
     return u.id;
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
-  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => TUG.levelPay[opts.levels?.[t]] ?? 1), v2: !!opts.v2 }; // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
+  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2 }; // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
 }
 
 /** Why this order is refused now; null when it is fine. */
@@ -78,7 +79,7 @@ function one(b, team, a) {
   } else {
     b.money[team] = round(b.money[team] - TUG.fortPrice);
     const p = TUG.forts[a.key];
-    const u = simUnit(b, { id: b.nid++, t: a.key, team, x: hqX(team) + dirOf(team) * p.x, y: TUG.ch / 2 + p.y, hpMax: tugStats(statsOf(a.key), a.key).hp }, 0.5);
+    const u = simUnit(b, { id: b.nid++, t: a.key, team, x: hqX(b, team) + dirOf(team) * p.x, y: TUG.ch / 2 + p.y, hpMax: tugStats(statsOf(a.key), a.key).hp }, 0.5);
     u.card = a.key;
     u.safe = true; // on the house: nobody aims at it, nothing hurts it
     u.rz = TUG.roofZ;
@@ -113,7 +114,7 @@ function deliver(b, team, key, n, ev) {
   const hpMax = key === 'rek' ? REKGUN.hp : tugStats(statsOf(kind.t, kind.w), key).hp;
   for (let i = 0; i < menOf(key); i++) {
     const [ox, oy] = TUG.pair[i];
-    const u = simUnit(b, { id: b.nid++, ...kind, team, x: hqX(team) + dir * (TUG.door.x - back + ox + (b.rng() - 0.5) * 6), y: TUG.ch / 2 + lane + oy, hpMax }, b.rng() * 0.5);
+    const u = simUnit(b, { id: b.nid++, ...kind, team, x: hqX(b, team) + dir * (TUG.door.x - back + ox + (b.rng() - 0.5) * 6), y: TUG.ch / 2 + lane + oy, hpMax }, b.rng() * 0.5);
     u.card = key;
     u.born = b.tick;
     u.a = team === 0 ? 0 : Math.PI;
@@ -125,7 +126,7 @@ function deliver(b, team, key, n, ev) {
 
 /** The burning trenches: every half second each enemy on the ground inside the strip takes a hit. Aircraft, houses and emplacements are out of reach. */
 function burn(b, ev) {
-  const { x, half, every, damage, burn: long } = TUG.trench;
+  const { x, half, every, damage, burn: long } = tugRules(b.tug.v2).trench;
   for (const team of [0, 1]) {
     const left = b.tug.trench[team].until - b.tick;
     if (left === long - 1) ev.push({ k: 'ignite', team }); // the first tick after the order
@@ -169,17 +170,17 @@ export function tugStep(b, ev = []) {
   burn(b, ev);
   strike(b, ev);
   const houses = b.tug.hq.map((id) => b.units.find((u) => u.id === id));
-  for (const u of houses) { u.x = hqX(u.team); u.y = TUG.ch / 2; } // a house is never pushed
-  const wall = hqX(1) - TUG.stop; // seen from team 0; mirrored for team 1
-  for (const u of b.units) if (!u.dead && u.born !== undefined && (UNITS[u.t].noEnd || UNITS[u.t].foot)) u.x = u.team === 0 ? Math.min(u.x, wall) : Math.max(u.x, TUG.w - wall);
+  for (const u of houses) { u.x = hqX(b, u.team); u.y = TUG.ch / 2; } // a house is never pushed
+  const wall = hqX(b, 1) - TUG.stop; // seen from team 0; mirrored for team 1
+  for (const u of b.units) if (!u.dead && u.born !== undefined && (UNITS[u.t].noEnd || UNITS[u.t].foot)) u.x = u.team === 0 ? Math.min(u.x, wall) : Math.max(u.x, b.w - wall);
   if (b.tick % 60 === 0) b.units = b.units.filter((u) => !u.dead || u.hq || b.tick - u.deadAt < 1800);
 
   if (b.tick % TUG.payTicks === 0) for (const team of [0, 1]) {
     const pay = tugRate(b, team) * TUG.payTicks * DT;
-    b.money[team] = round(b.money[team] + pay);
+    b.money[team] = b.tug.v2 ? Math.round((b.money[team] + pay) * 1000) / 1000 : round(b.money[team] + pay); // v2 earns thirds: steps of 0.1 would lose some of it
     b.st.income[team] += pay;
   }
-  if (b.tick % TUG.takt === 0) for (const team of [0, 1]) {
+  if (b.tick % tugRules(b.tug.v2).takt === 0) for (const team of [0, 1]) {
     const out = b.tug.out[team];
     for (const key of b.tug.lo[team]) {
       let have = TUG.alive[key] ? b.units.filter((u) => u.team === team && u.card === key && !u.dead && u.born !== undefined).length + out.filter((k) => k === key).length : 0;

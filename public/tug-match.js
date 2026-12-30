@@ -8,8 +8,8 @@ import { tugBot } from './tug-bot.js';
 import { sendTugReport, tugReport } from './balance-tug.js';
 
 /** bot: the sides the computer plays. */
-export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'medium', report = false } = {}) {
-  const b = createRt(seed, { tug: { loadouts, levels: [0, 1].map((t) => (bot.includes(t) ? level : 'medium')) } });
+export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'medium', report = false, v2 = false } = {}) {
+  const b = createRt(seed, { tug: { loadouts, levels: [0, 1].map((t) => (bot.includes(t) ? level : 'medium')), v2 } }); // v2: the page sets it on the test system
   const rnd = mulberry32(seed ^ 0x5eed); // the bot's own dice, never b.rng
   /** Orders for a side; returns why it is refused (tugCheck, orders still on their way counted), else null. */
   const act = (team, a) => {
@@ -33,7 +33,7 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
     if (sent) return;
     sent = true;
     globalThis.removeEventListener?.('pagehide', leave);
-    sendTugReport(tugReport({ level, loadout: b.tug.lo[0], orders: b.log, ticks: b.tick, over: b.over, winner: b.winner, gaveUp: gaveUp === true }));
+    sendTugReport(tugReport({ level, loadout: b.tug.lo[0], orders: b.log, ticks: b.tick, over: b.over, winner: b.winner, gaveUp: gaveUp === true, v2: b.tug.v2 }));
   }
   if (report) globalThis.addEventListener?.('pagehide', leave);
   return { f, b, act, leave };

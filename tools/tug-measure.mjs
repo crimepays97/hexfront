@@ -6,8 +6,12 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { mulberry32, UNITS } from '../public/sim.js';
 import { rtPreview } from '../public/rt.js';
-import { TUG, TUG_TIER, TUG_SLOTS, TUG_LOADOUT } from '../public/tug-cards.js';
+import { TUG, TUG_TIER, TUG_SLOTS, TUG_LOADOUT, tugRules } from '../public/tug-cards.js';
 import { newTugMatch } from '../public/tug-match.js';
+
+// V2='{}' plays with the rules of the test system (b.tug.v2); V2='{"w":10000,"pay":2}' tries other values.
+const V2 = !!process.env.V2;
+if (V2) Object.assign(TUG.v2, JSON.parse(process.env.V2));
 
 function draw(rnd) {
   return [1, 2, 3, 4].flatMap((t) => {
@@ -42,7 +46,7 @@ const withCard = (key) => {
 function playOne({ seed, key, workers, level }) {
   const seat = seed % 2, lo = [TUG_LOADOUT, TUG_LOADOUT];
   lo[seat] = withCard(key);
-  const M = newTugMatch({ seed, loadouts: lo, bot: [1 - seat], level }), { f, b } = M;
+  const M = newTugMatch({ seed, loadouts: lo, bot: [1 - seat], level, v2: V2 }), { f, b } = M;
   while (!b.over && b.tick < 80_000) {
     if (b.tick % 30 === 0) single(M, seat, key, workers);
     f.step(f, []);
@@ -64,27 +68,41 @@ function play(seed, mode) {
   const isRush = mode === 'rush', seat = seed % 2; // the seat of the fixed strategy
   const mirror = isRush || seed % 2 === 0;
   const a = mirror ? TUG_LOADOUT : draw(rnd), c = mirror ? TUG_LOADOUT : draw(rnd);
-  const M = newTugMatch({ seed, loadouts: [a, c], bot: isRush ? [1 - seat] : [0, 1] }), { f, b } = M;
+  const M = newTugMatch({ seed, loadouts: [a, c], bot: isRush ? [1 - seat] : [0, 1], v2: V2 }), { f, b } = M;
   const ev = [];
   let peak = 0;
+  let contact = null, at4 = null; // first hit (s), who leads at 4:00
+  // every 10 s from 3:00: per side the waves alive (a delivery with at least 3 men still standing), and all men on the field
+  const waves = [], field = [], takt = tugRules(V2).takt;
+  const count = () => {
+    for (const t of [0, 1]) {
+      const n = new Map();
+      for (const u of b.units) if (!u.dead && u.born !== undefined && u.team === t) { const k = Math.floor(u.born / takt); n.set(k, (n.get(k) ?? 0) + 1); }
+      waves.push([...n.values()].filter((v) => v >= 3).length);
+    }
+    field.push(b.units.filter((u) => !u.dead && u.born !== undefined).length);
+  };
   let lead = null, first = null, changes = 0, ignites = [0, 0];
   while (!b.over && b.tick < 80_000) {
     if (isRush && b.tick % 30 === 0) rush(M, seat);
     f.step(f, ev);
     for (const e of ev) if (e.k === 'ignite') ignites[e.team]++;
     ev.length = 0;
+    if (contact === null && b.tick % 6 === 0 && Object.values(b.stat).some((s) => s.dmg > 0)) contact = b.tick / 60;
+    if (b.tick % 600 === 0 && b.tick >= 3 * 60 * 60) count();
     if (b.tick % 300 === 0) {
       peak = Math.max(peak, b.units.filter((u) => !u.dead).length);
       const x = front(b), now = x > 0.6 ? 0 : x < 0.4 ? 1 : lead;
       if (now !== null && lead !== null && now !== lead) changes++;
       lead = now; first ??= now;
+      if (b.tick === 4 * 60 * 60) at4 = lead;
     }
   }
   const hp = b.tug.hq.map((id) => Math.round(b.units.find((u) => u.id === id).hp));
   const heavy = [0, 1].map((t) => Object.entries(b.st.spawned[t]).reduce((s, [k, n]) => s + (TUG_TIER[k] === 4 ? n : 0), 0));
   const cards4 = [0, 1].map((t) => Object.entries(b.queue[t]).reduce((s, [k, n]) => s + (TUG_TIER[k] === 4 ? n : 0), 0));
   const men = [0, 1].map((t) => Object.values(b.st.spawned[t]).reduce((s, n) => s + n, 0));
-  return { seed, seat, first, changes, ignites, secs: b.tick / 60, winner: b.over ? b.winner : 'open', hp, lo: [a, c], mirror, tier: b.tug.tier, heavy, cards4, men, peak, wl: b.tug.wl };
+  return { seed, seat, waves, field, contact, at4, first, changes, ignites, secs: b.tick / 60, winner: b.over ? b.winner : 'open', hp, lo: [a, c], mirror, tier: b.tug.tier, heavy, cards4, men, peak, wl: b.tug.wl };
 }
 
 if (!isMainThread && workerData.mode === 'one') {
@@ -123,6 +141,11 @@ if (!isMainThread && workerData.mode === 'one') {
   console.log(`Führungswechsel je Spiel: Mittel ${(all.reduce((s, g) => s + g.changes, 0) / all.length).toFixed(2)}, Spiele ohne Wechsel ${pct(all.filter((g) => !g.changes).length)}`);
   const led = all.filter((g) => g.first !== null && (g.winner === 0 || g.winner === 1));
   console.log(`Wer zuerst führt, gewinnt: ${pct(led.filter((g) => g.winner === g.first).length, led.length || 1)} (${led.length} Spiele)`);
+  const four = all.filter((g) => g.at4 !== null && (g.winner === 0 || g.winner === 1)), hit = all.map((g) => g.contact ?? Infinity).sort((x, y) => x - y);
+  console.log(`Erster Treffer: Median ${hit[hit.length >> 1].toFixed(1)} s, spätester ${hit.at(-1).toFixed(1)} s`);
+  console.log(`Wer bei 4:00 führt, gewinnt: ${pct(four.filter((g) => g.winner === g.at4).length, four.length || 1)} (${four.length} von ${all.length} Spielen mit Führendem)`);
+  const w = all.flatMap((g) => g.waves).sort((x, y) => x - y), men_ = all.flatMap((g) => g.field).sort((x, y) => x - y), q = (l, p) => l[Math.floor((l.length - 1) * p)];
+  console.log(`Wellen je Seite ab 3:00 (alle 10 s): Median ${q(w, 0.5)}, unteres Zehntel ${q(w, 0.1)}, mindestens 5 in ${pct(w.filter((v) => v >= 5).length, w.length)}; Einheiten auf dem Feld Median ${q(men_, 0.5)}, oberes Zehntel ${q(men_, 0.9)}`);
   console.log(`Brandgraben gezündet je Spiel (beide Seiten): ${(all.reduce((s, g) => s + g.ignites[0] + g.ignites[1], 0) / all.length).toFixed(1)}`);
   if (mode === 'rush') console.log(`Strategie "6 Arbeiter, Masse 1/2": Siegquote ${pct(all.filter((g) => g.winner === g.seat).length)}`);
   console.log(`Verlängerung: ${pct(all.filter((g) => g.secs * 60 > TUG.overtime).length)}`);

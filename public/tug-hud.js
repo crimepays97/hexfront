@@ -1,6 +1,6 @@
 // tug-hud.js - the controls of a match of "Tauziehen": clock and 20 s bar on top; money, workers, the eleven cards and the three emplacements at the bottom; pause and end.
 // It reads the match as it will be once the orders still on their way have arrived (rtPreview) and orders only through M.act (the way of the real match).
-import { TUG, TUG_TIER, TUG_TAGS } from './tug-cards.js';
+import { TUG, TUG_TIER, TUG_TAGS, tugRules } from './tug-cards.js';
 import { tugRate, tugNextUp } from './tug.js';
 import { tugStats } from './tug-stats.js';
 import { statsOf, UNITS } from './sim.js';
@@ -28,6 +28,7 @@ const T = {
 
 export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const t = T[lang], team = M.seat ?? 0, online = !!M.online, lo = M.b.tug.lo[team];
+  const rules = tugRules(M.b.tug.v2), secs = (text) => text.replace('20 s', `${rules.takt / 60} s`); // the texts name the 20 s of the old rules
   const state = () => rtPreview(M.b, team, M.pending?.() ?? []);
   const root = document.createElement('div'); root.className = 'tg-hud';
   const art = (key) => `<i style="background-image:url(${sceneUrl(key, 'aegis')})"></i>`;
@@ -36,7 +37,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const backTip = (k) => `${t.back(Math.round(TUG.refund * 100))} (+${refundOf(TUG.price[TUG_TIER[k]]).toLocaleString(lang)} ${t.money})`;
   root.innerHTML = `<div class="tg-top">` + (online ? `<button type="button" data-hud="quit" title="${t.resign}" aria-label="${t.resign}">⚑</button>` : `<button type="button" data-hud="pause" title="${t.pause} (P)" aria-label="${t.pause}">❚❚</button>`) + `<b class="tg-clock"></b><span class="tg-takt"><i></i><s></s></span><button type="button" data-hud="help" title="${t.help}" aria-label="${t.help}">?</button></div>`
     + `<div class="tg-front" role="img" aria-label="${t.front}" title="${t.front}"><i></i><b></b></div>`
-    + `<p class="tg-goal">${t.goal}</p>`
+    + `<p class="tg-goal">${secs(t.goal)}</p>`
     + '<p class="tg-say" role="status" hidden></p><p class="tg-levelup" role="status" hidden></p>'
     + `<div class="tg-bottom"><div class="tg-eco"><b class="tg-money"></b><small class="tg-rate"></small><button type="button" class="tg-worker" data-worker="1">${art('worker')}<span></span>${price(TUG.workerPrice)}</button><button type="button" class="tg-worker tg-up" data-workerup="1"><i class="tg-arrow">▲</i><span></span>${price(0)}</button></div>`
     + `<div class="tg-cards">${[1, 2, 3, 4].map((n) => `<div class="tg-tier" data-tier="${n}">${lo.filter((k) => TUG_TIER[k] === n).map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-buy="${k}" title="${cardTip(k, lang)}">${art(k)}<kbd>${keyLabel(cards.indexOf(k), lang)}</kbd><b hidden></b><span>${tugName(k, lang).replace(BREAKS, '$&\u00ad')}</span>${tagWords(TUG_TAGS[k], lang)}<div>${price(TUG.price[n])}${TUG.alive[k] ? `<u>${t.max} ${TUG.alive[k]}</u>` : ''}</div></button>`
@@ -61,7 +62,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       if (u.team === 0) own = Math.max(own, u.x); else foe = Math.min(foe, u.x); // by the lane: side 0 on the left
     }
     if (own === -Infinity && foe === Infinity) return;
-    const x = ((own === -Infinity ? 0 : own) + (foe === Infinity ? TUG.w : foe)) / 2 / TUG.w;
+    const x = ((own === -Infinity ? 0 : own) + (foe === Infinity ? M.b.w : foe)) / 2 / M.b.w;
     at += (Math.max(0, Math.min(1, x)) - at) * 0.08; // glides, one death does not make it jump
     const mirror = team === 1 && !flip(), p = mirror ? 1 - at : at, bar = $('.tg-front');
     if (team === 1) { bar.style.setProperty('--tg-own', mirror ? current.own : current.enemy); bar.style.setProperty('--tg-foe', mirror ? current.enemy : current.own); }
@@ -77,7 +78,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     armed = key;
     if (!SHOW.duel) return;
     const p = key && TUG.forts[key];
-    SHOW.duel.aim = p ? { x: team ? TUG.w - TUG.hqX - p.x : TUG.hqX + p.x, y: TUG.ch / 2 + p.y, r: tugStats(statsOf(key), key).r } : null;
+    SHOW.duel.aim = p ? { x: team ? M.b.w - TUG.hqX - p.x : TUG.hqX + p.x, y: TUG.ch / 2 + p.y, r: tugStats(statsOf(key), key).r } : null;
   };
 
   function window_(kind, title, buttons) {
@@ -122,7 +123,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (M.f.over || shown === 'end') return;
     letGo(); aim(null); pause(on);
     window_(on ? 'help' : '', t.help, [['on', t.close, true]]);
-    if (on) screen.querySelector('ul').innerHTML = [...t.rules, t.lateRule(late)].map((r) => `<li>${r}</li>`).join('');
+    if (on) screen.querySelector('ul').innerHTML = [...t.rules.map(secs), t.lateRule(late)].map((r) => `<li>${r}</li>`).join('');
     else el.focus({ preventScroll: true });
   };
   const end = (title) => {
@@ -184,10 +185,10 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       clock.title = over ? t.late : t.lateSoon(late);
       if (over && !warned) { warned = true; const up = $('.tg-levelup'); up.textContent = t.late; up.hidden = false; clearTimeout(upT); upT = setTimeout(() => { up.hidden = true; }, 5000); }
       front();
-      const rest = TUG.takt - (M.b.tick % TUG.takt);
-      takt.style.transform = `scaleX(${1 - rest / TUG.takt})`;
+      const rest = rules.takt - (M.b.tick % rules.takt);
+      takt.style.transform = `scaleX(${1 - rest / rules.takt})`;
       set(left, `${t.next} ${Math.ceil(rest / 60)} s`);
-      $('.tg-goal').hidden = M.b.tick >= TUG.takt || M.b.over; // the goal of the match, until the first delivery
+      $('.tg-goal').hidden = M.b.tick >= rules.takt || M.b.over; // the goal of the match, until the first delivery
       if (tier > tierSeen) { // a tier is a level up: a banner over the lane
         tierSeen = tier;
         const up = $('.tg-levelup'); up.textContent = t.level(tier); up.hidden = false; clearTimeout(upT); upT = setTimeout(() => { up.hidden = true; }, 2600);
@@ -195,7 +196,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       // a button that hid itself lets the focus fall on the body: the keys would be lost
       if (!shown && document.activeElement === document.body) el.focus({ preventScroll: true });
       set($('.tg-money'), `${Math.floor(money)} ${t.money}`);
-      set($('.tg-rate'), `+${tugRate(b, team).toLocaleString(lang)}/s`);
+      set($('.tg-rate'), `+${tugRate(b, team).toLocaleString(lang, { maximumFractionDigits: 1 })}/s`);
       const workers = b.workers[team], next = tugNextUp(b, team), levels = b.tug.wl[team];
       set($('.tg-worker span'), `${t.worker} ${workers}/${TUG.maxWorkers}`);
       const upBtn = $('.tg-up');
@@ -223,7 +224,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
         if (!built) mark(f, why(TUG.fortPrice)); else { f.classList.remove('tg-no'); f.removeAttribute('aria-disabled'); f.dataset.why = t.no.built; }
         f.title = [cardTip(k, lang), f.dataset.why].filter(Boolean).join(' · ');
       }
-      const gain = (lv) => (TUG.workerIncome * 2 ** (lv - 1)).toLocaleString(lang), say_ = (node, text) => { node.title = [text, node.dataset.why].filter(Boolean).join(' · '); };
+      const gain = (lv) => (TUG.workerIncome * 2 ** (lv - 1) * b.tug.pay[team]).toLocaleString(lang, { maximumFractionDigits: 1 }), say_ = (node, text) => { node.title = [text, node.dataset.why].filter(Boolean).join(' · '); };
       say_($('.tg-worker'), t.workerTip(TUG.workerPrice, gain(1)));
       say_(upBtn, t.upTip(gain(next ? next.level - 1 : 1)));
       for (const n of root.querySelectorAll('.tg-unlock')) say_(n, t.unlockTip(+n.closest('.tg-tier').dataset.tier));

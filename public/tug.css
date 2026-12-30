@@ -143,3 +143,12 @@
 #tug .tg-net{position:absolute;left:50%;top:132px;transform:translateX(-50%);z-index:4;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;margin:0;padding:5px 12px;text-align:center;color:#ffd27a;background:rgba(14,13,11,.88);border:1px solid rgba(227,190,110,.34);border-radius:4px;pointer-events:none}
 #tug .tg-count{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1;margin:0;font-size:clamp(60px,12vw,150px);font-weight:700;color:#ffe9b4;text-shadow:0 0 12px #000;pointer-events:none}
 #tug :is(.tg-net,.tg-count)[hidden]{display:none}
+/* the long lane of the new rules (tug-map.js): the overview strip takes the place of the tug bar */
+#tug.tg-long .tg-front{display:none}
+#tug .tg-map{position:absolute;left:50%;top:50px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 8px)}
+#tug .tg-map canvas{position:static;inset:auto;flex:none;height:36px;width:min(720px,calc(100vw - 110px));background:rgba(14,13,11,.86);border:1px solid rgba(227,190,110,.34);border-radius:4px;cursor:pointer;touch-action:none}
+#tug .tg-map button{width:40px;height:38px;padding:0;font-size:18px;background:rgba(14,13,11,.86)}
+#tug .tg-map button[aria-pressed=true]{background:rgba(255,204,85,.3);border-color:#ffcc55}
+#tug.tg-long .tg-goal{top:96px}
+#tug.tg-long .tg-say{top:136px}
+#tug.tg-long .tg-net{top:164px}

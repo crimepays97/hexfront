@@ -148,6 +148,25 @@ Je Paket: gezielte Tests, danach einmal die Vollsuite (`npx vitest run`), Stand 
 - **Verhalten:** Brandgraben, Tauzieh-Balken, „?“, Computerstärke (fehlen schon heute) plus Sammeln, Sperrfeuer, Pumpwerk, Nachschubwelle.
 - **Abnahme:** alle Schritte im Browser bei 1280×720 durchgeklickt, Kasten verdeckt „Du“ nicht.
 
+## Große Schlachten (31.12.2026, nur hinter `tug.v2`, für beide Arten)
+
+Auftrag: mehrere Wellen zugleich auf dem Feld, große Schlachten; Partiedauer ist kein Ziel. Alle Werte nach Rechnung und Urteil gesetzt (`TUG.v2` in `tug-cards.js`), **nicht mit Bot-Partien nachgemessen**.
+
+| Größe | alt (live) | neu |
+|---|---|---|
+| Länge der Bahn | 4000 | 8000 (Brandgräben bei 2600 / 5400) |
+| Lieferung | alle 20 s | alle 15 s, die erste bei 0:15 |
+| Geld je Sekunde | 2 + Arbeiter | × 4/3 (Grundeinkommen und Arbeiter) |
+| Haus-Leben, Verlängerung ab 12:00, Preise | unverändert | unverändert |
+
+Rechnung: Ein Mann braucht für die Bahn bei etwa 180 je Sekunde rund 43 s (vorher 21 s), bei 15 s Takt sind das 2 bis 3 Wellen je Seite allein auf dem Marsch, dazu die im Kampf. Offen: ob wirklich mindestens 5 Wellen zugleich stehen, wie lange Partien jetzt dauern und wer bei 4:00 Führender gewinnt. `tools/tug-measure.mjs` zählt das (`V2='{}'`, Wellen und Einheiten ab 3:00); der Lauf wurde nicht zu Ende geführt. Das Geld wird mit den neuen Regeln in Tausendsteln gebucht, sonst gingen durch die Rundung 6 % verloren.
+
+Gemessen vorher (`node tools/tug-measure.mjs 40 1`, alte Regeln): Median 12:38, Verlängerung 88 %, erster Treffer 28,3 s, wer bei 4:00 führt, gewinnt 48 %, Sitz 1 / 2 = 18 / 22.
+
+Kamera (`tug-view.js`, `tug-map.js`): folgt der Front, Einheiten so groß wie bisher; Ziehen, A/D, Pfeile; Mausrad oder zwei Finger zoomen; F = wieder folgen, V = ganze Bahn; Übersichtsleiste oben ersetzt den Balken. Angesehen nur bei 1600 × 900; 1280 × 720 und hochkant offen.
+
+Die Grenze „Dauer 9 bis 12 Minuten“ aus Abschnitt 5 ist damit hinfällig.
+
 ## 5. Messbare Abnahme
 
 Gemessen mit `node tools/tug-measure.mjs <Spiele> <erster Seed>` (Computer gegen Computer) und den Modi `rush` und `one`; neue Modi `hold`, `holdfire` und `rig` kommen in P7 bis P9. Der Computer nutzt alle neuen Befehle, sonst misst man sie nicht. Lange Läufe in Päckchen zu 50 Spielen, Ergebnis je Päckchen eintragen.
