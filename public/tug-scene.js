@@ -26,8 +26,8 @@ function lane() {
 }
 
 /** The rim in the team colour round the roof and the flag at its back corner. */
-function teamMarks(house, team, top) {
-  const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: team ? current.enemy : current.own, side: THREE.DoubleSide });
+function teamMarks(house, team, top, own) {
+  const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: own ? current.own : current.enemy, side: THREE.DoubleSide });
   const box = (w, h, d, x, y, z, m = mat) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w * WS, h * WS, d * WS), m); o.position.set(x * WS, y * WS, z * WS); o.castShadow = true; g.add(o); return o; };
   const { hw, hh } = house;
   for (const s of [-1, 1]) { box(2 * hw + 6, 9, 7, 0, top - 14, s * hh); box(7, 9, 2 * hh + 6, s * hw, top - 14, 0); }
@@ -50,11 +50,12 @@ function roofOf(mesh, c) {
   return hits.length ? hits[hits.length >> 1] : 100;
 }
 
-export function createTugScene() {
+/** me: the seat of this browser; its house and trench wear the own colour. */
+export function createTugScene(me = 0) {
   const map = lane(), scene = createMapScene(() => map);
   scene.root.position.set(-PAD.x * WS, 0, -PAD.top * WS); // the lane of the map lies where the lane of the match is
   const own = new THREE.Group(); own.position.set(PAD.x * WS, 0, PAD.top * WS); scene.root.add(own); // everything in here stands in the field units of the match
-  const ground = createLane(TUG.w, TUG.ch), trenches = createTrenches(TUG.trench), light = createEveningLight();
+  const ground = createLane(TUG.w, TUG.ch), trenches = createTrenches(TUG.trench, me), light = createEveningLight();
   own.add(ground.group, trenches.group);
   // the light and the haze of the evening, for as long as the scene is in the picture
   let ctx = null;
@@ -64,7 +65,7 @@ export function createTugScene() {
   scene.frame = (st, now) => { frame(st, now); if (ctx) light.haze(ctx.scene, ctx.dist()); };
   const marks = [], roof = [0, 0];
   const houses = [0, 1].map((team) => {
-    const c = houseOf(hqItem(team)), body = houseMesh(c), top = roofOf(body, c), m = teamMarks(c, team, top), g = new THREE.Group();
+    const c = houseOf(hqItem(team)), body = houseMesh(c), top = roofOf(body, c), m = teamMarks(c, team, top, team === me), g = new THREE.Group();
     g.add(body, m.g); g.position.copy(f2w(c.x, c.y)); own.add(g);
     marks.push(...m.mats); roof[team] = top;
     return g;

@@ -9,28 +9,32 @@ import { tugName, tagWords, cardTip } from './tug-labels.js';
 import { sceneUrl } from './hotbar.js';
 import { buyOrder, cardOfKey, createHold, keyLabel, refundOf } from './tug-buy.js';
 import { SHOW } from './unit-stage.js';
+import { current } from './colors.js';
 
 const FORTS = Object.keys(TUG.forts);
 const BREAKS = /^(Kampf|Panzer|Sturm|Scharf|Grena|Hecken|Franco|Guerril|Elite|Molotow|Sanitäts|Planier|Mosqu|Scor)(?=\p{L}{3})/u; // where a long name may break on a narrow card
 const T = {
   de: { money: '$', next: 'Nächste Lieferung', goal: 'Zerstöre das gegnerische Haus. Deine Bestellung kommt alle 20 s wieder. Arbeiter bringen Geld, jedes Level verdoppelt.', max: 'max.', time: 'Dauer', own: 'Dein Haus', foe: 'Gegner', worker: 'Arbeiter', up: (n) => `Arbeiter auf Lv ${n}`, upNone: 'Arbeiter-Level', level: (n) => `Level ${n}! Stufe ${n} frei · Arbeiter bis Lv ${n}`, unlock: (n) => `Stufe ${n} freikaufen`, built: 'steht', build: 'Bauen?', less: 'Abbestellen', back: (p) => `${p} % zurück`, keys: (k) => `Taste ${k} · Umschalt: 5 · Alt: 1 zurück · halten wiederholt`, pause: 'Pause', on: 'Weiter', give: 'Aufgeben', sure: 'Wirklich aufgeben?', over: 'Verlängerung', win: 'Sieg', lose: 'Niederlage', draw: 'Unentschieden', again: 'Nochmal', cards: 'Karten ändern', menu: 'Zum Hauptmenü', help: 'Regeln', close: 'Weiter spielen', front: 'Tauzieh-Balken: wo die Front steht', g: 'G',
+    resign: 'Aufgeben', rematch: 'Revanche', rematchWait: 'Warte auf den Gegner …', rematchOffer: 'Revanche annehmen', foeLeft: 'Gegner ist weg',
     workerTip: (price, gain) => `Neuer Arbeiter: ${price} $, bringt +${gain} $ je Sekunde`, upTip: (gain) => `Ein Arbeiter-Level verdoppelt, was dieser Arbeiter bringt (+${gain} $/s). Höchstens so hoch wie die freigeschaltete Stufe.`, unlockTip: (n) => `Stufe ${n} freikaufen: ihre Karten werden bestellbar, Arbeiter dürfen bis Lv ${n}.`, late: 'Verlängerung: beide Häuser verlieren jede Sekunde 1 % ihrer Lebenspunkte.', lateSoon: (m) => `Ab ${m}:00 läuft die Verlängerung: beide Häuser verlieren dann Leben.`,
     rules: [`Zerstöre das gegnerische Haus. Alle 20 s geht deine Bestellung los und kommt dann immer wieder.`, 'Geld fließt von selbst. Arbeiter bringen mehr; jedes Level verdoppelt ihren Ertrag.', 'Stufe 2 bis 4 werden freigekauft. Höhere Stufen sind teurer und stärker.', 'MG-Nest, Panzerabwehr und Mörser auf dem Haus: erster Klick zeigt die Reichweite, zweiter baut.', 'Der Brandgraben in deiner Hälfte (Knopf über dem Tank oder Taste G) brennt 4 s und trifft gegnerische Bodeneinheiten; 75 s nach dem Zünden ist er wieder bereit.', 'Zurücknehmen mit „−“ oder Rechtsklick gibt 30 % zurück. Umschalt: 5 auf einmal.'], lateRule: (m) => `Ab ${m}:00 ist Verlängerung: beide Häuser verlieren jede Sekunde 1 % Leben. Wer mehr zerstört hat, gewinnt bei Gleichstand.`,
     no: { money: 'Zu wenig Geld', tier: 'Stufe noch gesperrt', level: 'Erst die nächste Stufe freikaufen', noworker: 'Erst einen Arbeiter bauen', none: 'Nichts bestellt', card: 'Nicht in deinen Karten', workers: `Höchstens ${TUG.maxWorkers} Arbeiter`, top: 'Höchste Stufe erreicht', built: 'Steht schon', cool: 'Brandgraben lädt noch', over: 'Das Spiel ist vorbei', bad: 'Geht nicht' } },
   en: { money: '$', next: 'Next delivery', goal: 'Destroy the enemy house. Your order comes again every 20 s. Workers earn money, every level doubles it.', max: 'max.', time: 'Time', own: 'Your house', foe: 'Enemy', worker: 'Workers', up: (n) => `Worker to lv ${n}`, upNone: 'Worker level', level: (n) => `Level ${n}! Tier ${n} unlocked · workers up to lv ${n}`, unlock: (n) => `Unlock tier ${n}`, built: 'built', build: 'Build?', less: 'Cancel one', back: (p) => `${p}% back`, keys: (k) => `Key ${k} · Shift: 5 · Alt: 1 back · hold to repeat`, pause: 'Pause', on: 'Resume', give: 'Give up', sure: 'Really give up?', over: 'Overtime', win: 'Victory', lose: 'Defeat', draw: 'Draw', again: 'Again', cards: 'Change cards', menu: 'Main menu', help: 'Rules', close: 'Keep playing', front: 'Tug bar: where the front stands', g: 'G',
+    resign: 'Give up', rematch: 'Rematch', rematchWait: 'Waiting for your opponent …', rematchOffer: 'Accept rematch', foeLeft: 'Opponent has left',
     workerTip: (price, gain) => `New worker: ${price} $, earns +${gain} $ per second`, upTip: (gain) => `A worker level doubles what this worker earns (+${gain} $/s). Never above the unlocked tier.`, unlockTip: (n) => `Unlock tier ${n}: its cards can be ordered, workers may reach lv ${n}.`, late: 'Overtime: both houses lose 1% of their health every second.', lateSoon: (m) => `Overtime starts at ${m}:00: both houses then lose health.`,
     rules: ['Destroy the enemy house. Your order leaves every 20 s and then keeps coming.', 'Money flows by itself. Workers bring more; every level doubles their earnings.', 'Tiers 2 to 4 are unlocked for money. Higher tiers are dearer and stronger.', 'MG nest, anti-tank gun and mortar on the house: first click shows the range, the second builds.', 'The fire trench in your half (button over the tank or key G) burns for 4 s and hits enemy ground units; it is ready again 75 s after you light it.', 'Taking an order back with “−” or right click returns 30%. Shift: five at once.'], lateRule: (m) => `From ${m}:00 it is overtime: both houses lose 1% health every second. If both fall, whoever destroyed more wins.`,
     no: { money: 'Not enough money', tier: 'Tier still locked', level: 'Unlock the next tier first', noworker: 'Build a worker first', none: 'Nothing ordered', card: 'Not in your cards', workers: `${TUG.maxWorkers} workers at most`, top: 'Highest tier reached', built: 'Already built', cool: 'Fire trench still recharging', over: 'The match is over', bad: 'Not possible' } },
 };
 
 export function createHud(el, M, { lang, pause, again, cards: change, close }) {
-  const t = T[lang], team = 0, lo = M.b.tug.lo[team];
+  const t = T[lang], team = M.seat ?? 0, online = !!M.online, lo = M.b.tug.lo[team];
+  const state = () => rtPreview(M.b, team, M.pending?.() ?? []);
   const root = document.createElement('div'); root.className = 'tg-hud';
   const art = (key) => `<i style="background-image:url(${sceneUrl(key, 'aegis')})"></i>`;
   const price = (n) => `<em>${n}</em>`;
   const cards = [1, 2, 3, 4].flatMap((n) => lo.filter((k) => TUG_TIER[k] === n)); // as they stand on the bar: the number keys
   const backTip = (k) => `${t.back(Math.round(TUG.refund * 100))} (+${refundOf(TUG.price[TUG_TIER[k]]).toLocaleString(lang)} ${t.money})`;
-  root.innerHTML = `<div class="tg-top"><button type="button" data-hud="pause" title="${t.pause} (P)" aria-label="${t.pause}">❚❚</button><b class="tg-clock"></b><span class="tg-takt"><i></i><s></s></span><button type="button" data-hud="help" title="${t.help}" aria-label="${t.help}">?</button></div>`
+  root.innerHTML = `<div class="tg-top">` + (online ? `<button type="button" data-hud="quit" title="${t.resign}" aria-label="${t.resign}">⚑</button>` : `<button type="button" data-hud="pause" title="${t.pause} (P)" aria-label="${t.pause}">❚❚</button>`) + `<b class="tg-clock"></b><span class="tg-takt"><i></i><s></s></span><button type="button" data-hud="help" title="${t.help}" aria-label="${t.help}">?</button></div>`
     + `<div class="tg-front" role="img" aria-label="${t.front}" title="${t.front}"><i></i><b></b></div>`
     + `<p class="tg-goal">${t.goal}</p>`
     + '<p class="tg-say" role="status" hidden></p><p class="tg-levelup" role="status" hidden></p>'
@@ -46,30 +50,34 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const mark = (node, why) => { node.classList.toggle('tg-no', !!why); node.setAttribute('aria-disabled', !!why); node.dataset.why = why ? t.no[why] : ''; };
 
+  // the colours of the tug bar follow the seat: its left end is the left end of the lane (upright: always the own end)
+  const flip = () => team === 1 && innerHeight <= innerWidth;
   let armed = null, sayT = 0, endAt = 0, shown = '', tierSeen = 1, upT = 0, warned = false, at = 0.5;
   /** The tug bar: the middle between the two foremost ground units, from the own end (left) to the enemy's. */
   const front = () => {
     let own = -Infinity, foe = Infinity;
     for (const u of M.b.units) {
       if (u.dead || u.born === undefined || UNITS[u.t].air) continue;
-      if (u.team === team) own = Math.max(own, u.x); else foe = Math.min(foe, u.x);
+      if (u.team === 0) own = Math.max(own, u.x); else foe = Math.min(foe, u.x); // by the lane: side 0 on the left
     }
     if (own === -Infinity && foe === Infinity) return;
     const x = ((own === -Infinity ? 0 : own) + (foe === Infinity ? TUG.w : foe)) / 2 / TUG.w;
     at += (Math.max(0, Math.min(1, x)) - at) * 0.08; // glides, one death does not make it jump
-    $('.tg-front i').style.transform = `scaleX(${at})`; $('.tg-front b').style.left = `${at * 100}%`;
+    const mirror = team === 1 && !flip(), p = mirror ? 1 - at : at, bar = $('.tg-front');
+    if (team === 1) { bar.style.setProperty('--tg-own', mirror ? current.own : current.enemy); bar.style.setProperty('--tg-foe', mirror ? current.enemy : current.own); }
+    $('.tg-front i').style.transform = `scaleX(${p})`; $('.tg-front b').style.left = `${p * 100}%`;
   };
   const sound = (k) => window.hexfront?.sound?.ui?.(k); // the interface sounds of the game (game.js)
   const tell = (why) => { if (!why) return; sound('lack'); say.textContent = t.no[why]; say.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { say.hidden = true; }, 1600); };
   const order = (a, quiet) => { // quiet: a repeat of a held button says nothing when it is refused
-    const why = M.act(team, a);
+    const why = M.act(team, a, quiet);
     if (why) { if (!quiet) tell(why); } else sound(a.type === 'queue' ? (a.d < 0 ? 'unorder' : 'order') : a.type === 'worker' ? 'order' : a.type === 'fort' ? 'build' : 'research');
   };
   const aim = (key) => {
     armed = key;
     if (!SHOW.duel) return;
     const p = key && TUG.forts[key];
-    SHOW.duel.aim = p ? { x: TUG.hqX + p.x, y: TUG.ch / 2 + p.y, r: tugStats(statsOf(key), key).r } : null;
+    SHOW.duel.aim = p ? { x: team ? TUG.w - TUG.hqX - p.x : TUG.hqX + p.x, y: TUG.ch / 2 + p.y, r: tugStats(statsOf(key), key).r } : null;
   };
 
   function window_(kind, title, buttons) {
@@ -105,6 +113,10 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     window_(on ? 'pause' : '', t.pause, [['on', t.on, true], ['give', t.give]]);
     if (!on) el.focus({ preventScroll: true });
   };
+  const quit = () => { // online: no pause, only giving up
+    if (M.f.over || shown === 'end') return;
+    letGo(); aim(null); window_('quit', t.resign, [['on', t.close, true], ['give', t.resign]]);
+  };
   const late = TUG.overtime / 3600;
   const help = (on) => {
     if (M.f.over || shown === 'end') return;
@@ -114,7 +126,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     else el.focus({ preventScroll: true });
   };
   const end = (title) => {
-    letGo(); aim(null); window_('end', title, [['again', t.again, true], ['cards', t.cards], ['menu', t.menu]]);
+    letGo(); aim(null); window_('end', title, online ? [['again', t.rematch, true], ['menu', t.menu]] : [['again', t.again, true], ['cards', t.cards], ['menu', t.menu]]);
     const sec = Math.floor(M.b.tick / 60), hp = M.b.tug.hq.map((id) => Math.max(0, Math.ceil(M.b.units.find((u) => u.id === id).hp)).toLocaleString(lang));
     screen.querySelector('p').textContent = `${t.time} ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} · ${t.own} ${hp[team]} · ${t.foe} ${hp[1 - team]}`;
   };
@@ -128,14 +140,15 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     else if (d.workerup) order({ type: 'workerup' });
     else if (d.up) order({ type: 'tierup' });
     else if (d.fort) { // first tap shows the range, the second one builds
-      if (armed === d.fort && !rtPreview(M.b, team).tug.forts[team][d.fort]) { order({ type: 'fort', key: d.fort, x: 0, y: 0 }); aim(null); }
+      if (armed === d.fort && !state().tug.forts[team][d.fort]) { order({ type: 'fort', key: d.fort, x: 0, y: 0 }); aim(null); }
       else aim(armed === d.fort ? null : d.fort);
     } else if (d.hud === 'pause') halt(true);
-    else if (d.hud === 'on') { if (shown === 'help') help(false); else halt(false); }
+    else if (d.hud === 'on') { if (shown === 'help') help(false); else if (shown === 'quit') { window_(''); el.focus({ preventScroll: true }); } else halt(false); }
+    else if (d.hud === 'quit') quit();
     else if (d.hud === 'help') help(true);
     else if (d.hud === 'cards') change();
-    else if (d.hud === 'give') { if (d.sure) { M.leave?.(true); end(t.lose); } else { d.sure = 1; b.textContent = t.sure; } }
-    else if (d.hud === 'again') again();
+    else if (d.hud === 'give') { if (!d.sure) { d.sure = 1; b.textContent = t.sure; } else if (online) { M.resign(); window_(''); el.focus({ preventScroll: true }); } else { M.leave?.(true); end(t.lose); } }
+    else if (d.hud === 'again') { if (online) M.restart(); else again(); }
     else if (d.hud === 'menu') close();
   });
   root.addEventListener('contextmenu', (e) => { // the right click takes an order back
@@ -156,6 +169,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       return;
     }
     if (e.altKey) return;
+    if (online) { if (e.key === 'Escape') { if (armed) aim(null); else if (shown === 'help') help(false); else if (shown === 'quit') window_(''); else quit(); } return; }
     if (e.key.toLowerCase() === 'p' || e.key === 'Escape') { if (armed && e.key === 'Escape') aim(null); else if (shown === 'help') help(false); else halt(shown !== 'pause'); }
   };
   el.addEventListener('pointerdown', off);
@@ -163,7 +177,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
 
   return {
     frame() {
-      const b = rtPreview(M.b, team), money = b.money[team], tier = b.tug.tier[team];
+      const b = state(), money = b.money[team], tier = b.tug.tier[team];
       const sec = Math.floor(M.b.tick / 60), over = M.b.tick >= TUG.overtime;
       set(clock, `${over ? t.over + ' ' : ''}${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
       clock.classList.toggle('tg-late', over);
@@ -217,7 +231,12 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       if (M.f.over && shown !== 'end') { // a moment to see the house fall
         endAt ||= performance.now() + 1800;
         if (performance.now() >= endAt) end(M.f.over.winner === null ? t.draw : M.f.over.winner === team ? t.win : t.lose);
-        else if (shown === 'pause') window_('');
+        else if (shown === 'pause' || shown === 'quit') window_('');
+      }
+      if (online && shown === 'end') { // the rematch needs both
+        const s = M.session, btn = screen.querySelector('[data-hud="again"]'), gone = s.online[1 - team] === false;
+        set(btn, gone ? t.foeLeft : s.again[team] ? t.rematchWait : s.again[1 - team] ? t.rematchOffer : t.rematch);
+        btn.disabled = gone || !!s.again[team];
       }
     },
     dispose() {

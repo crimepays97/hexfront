@@ -139,7 +139,7 @@ function buildStart() {
       box(L.tutT, '<div class="st-gms">' + MODES.filter((m) => !m.hide || !!m.tut).map((m) => `<button type="button" class="st-gm"${m.tut ? ` data-tutgame="${m.key}"` : ' disabled'}><i style="background-image:url(/img/show/${m.pic}.avif)"></i><b>${(lang() === 'en' && m.en) || m.name}</b><span>${m.tut ? L.tutD : 'COMING SOON'}</span></button>`).join('') + `</div><button type="button" class="st-b" data-rkx="1">${L.rkX}</button>`, ' st-gmb').dataset.go = 'tut';
     };
     const modes = (go) => {
-      const may = (m) => !(m.test && !(el.dataset.test === '1' && (go === 'bot' || !m.bot))) && !(m.bot && go !== 'bot');
+      const may = (m) => !(m.test && !(el.dataset.test === '1' && (go === 'bot' || !m.bot))) && !(m.bot && go !== 'bot' && !(m.key === 'tug' && el.dataset.test === '1')); // Tauziehen for two (invite link): test system only
       box(L.gmT, '<div class="st-gms">' + MODES.filter((m) => !m.hide || may(m)).map((m) => (may(m) ? m : { pic: m.pic })).map((m) => `<button type="button" class="st-gm"${m.name ? ` data-game="${m.key}"` : ' disabled'}><i style="background-image:url(/img/show/${m.pic}.avif)"></i>${m.name ? `<b>${(lang() === 'en' && m.en) || m.name}</b><span>${{ operation: L.opD, alt: L.altD, tug: L.tugD }[m.key] ?? L.gmD}</span>` : '<b>COMING SOON</b>'}</button>`).join('') + `</div><button type="button" class="st-b" data-rkx="1">${L.rkX}</button>`, ' st-gmb').dataset.go = go;
     };
     const card = (attr, name, text = '') => `<button type="button" class="st-c" ${attr}><span class="st-n">${name}</span>${text && `<span class="st-d">${text}</span>`}</button>`;
@@ -168,6 +168,7 @@ function buildStart() {
     const next = {
       // Classic: search (ranked, unranked) or invite link, no two against two (Ben 29.12.2026)
       match: () => game === 'alt' ? box(L.rkT, chosen() + card(`data-mode="match" data-ranked="1"${signedIn && !map ? '' : ' disabled'}`, `${L.srch} ${L.rkR}`, map ? L.rkMap : signedIn ? L.rkRD : L.rkRoff) + card('data-mode="match" data-ranked="0"', `${L.srch} ${L.rkU}`, L.rkUD) + card('data-mode="invite"', L.invN, `${L.one}: ${L.invD}`) + back) : box(L.rkT, card(`data-mode="match" data-ranked="1"${signedIn ? '' : ' disabled'}`, `${L.one} · ${L.rkR}`, signedIn ? L.rkRD : L.rkRoff) + card('data-mode="match" data-ranked="0"', `${L.one} · ${L.rkU}`, L.rkUD) + card('data-mode="duo"', L.duo, L.duoD) + card('data-mode="invite"', L.inv, `${L.one}: ${L.invD}`) + back),
+      tug: () => box(L.rkT, card('data-mode="tug"', L.invN, `${L.one}: ${L.invD}`) + back),
       bot: () => box(L.lvT, chosen() + ['easy', 'medium', 'hard', 'veryhard'].map((v) => card(`data-mode="bot" data-level="${v}"`, L[v])).join('') + back),
     };
     const pick = (b) => {
@@ -195,6 +196,8 @@ function buildStart() {
       else if (b && b.dataset.back) { const c = el.querySelector('.st-rk'); if (c.dataset.step === 'next' && game === 'alt' && choosable()) maps(); else modes(c.dataset.go); }
       else if (b && b.dataset.map !== undefined) { map = b.dataset.map; label = b.querySelector('.st-n').textContent; opponents(); }
       else if (b && b.dataset.game === 'operation') { b.disabled = true; import('./op-view.js').then((m) => { shut(); m.openOperation(lang(), () => el.querySelector('[data-go="bot"]')?.focus()); }).finally(() => { b.disabled = false; }); }
+      else if (b && b.dataset.game === 'tug' && el.querySelector('.st-rk').dataset.go === 'match') { game = 'tug'; next.tug(); }
+      else if (b && b.dataset.mode === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => {}, { online: true }); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.game === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => el.querySelector('[data-go="bot"]')?.focus()); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.game) { game = b.dataset.game; map = ''; if (game === 'alt' && choosable()) maps(); else opponents(); }
       else if (b && b.dataset.options) import('./options-menu.js').then((m) => m.openOptions());

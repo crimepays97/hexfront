@@ -187,7 +187,7 @@ const box = (w, h, d, x, y, z, color) => painted(new THREE.BoxGeometry(w * WS, h
 const roll = (rad, len, x, y, z, color, sides = 14) => painted(new THREE.CylinderGeometry(rad * WS, rad * WS, len * WS, sides).rotateZ(Math.PI / 2).translate(x * WS, y * WS, z * WS), color);
 const post = (rad, h, x, z, color) => painted(new THREE.CylinderGeometry(rad * WS, rad * WS, h * WS, 8).translate(x * WS, (h / 2) * WS, z * WS), color);
 
-export function createTrenches(rules) {
+export function createTrenches(rules, me = 0) {
   const group = new THREE.Group();
   if (!rules) return { group, frame() {}, dispose() {} };
   const { half, y0, y1, tankY } = rules, len = y1 - y0, lines = [-0.84 * half, 0, 0.84 * half]; // the outer flames reach the edge of the strip that burns
@@ -220,7 +220,7 @@ export function createTrenches(rules) {
   const glowGeo = tile(), own = [], burnOil = new THREE.MeshBasicMaterial({ color: 0xff8a1e, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const fires = []; for (const [i, dx] of lines.entries()) for (let y = y0 + 20 + i * 30; y < y1; y += 95) fires.push([dx, y]);
   const sides = [0, 1].map((team) => {
-    const x = rules.x[team], g = new THREE.Group(), color = team ? current.enemy : current.own;
+    const x = rules.x[team], g = new THREE.Group(), color = team === me ? current.own : current.enemy;
     const mesh = (geo, mat, at, order = 0) => { const m = new THREE.Mesh(geo, mat); m.position.copy(at); m.renderOrder = order; m.receiveShadow = true; g.add(m); return m; };
     mesh(bedGeo, bedMat, f2w(x, y0, 2.6), 2);
     const liquid = mesh(oilGeo, oil, f2w(x, y0, 3.6), 3);
