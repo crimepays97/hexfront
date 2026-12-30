@@ -18,7 +18,7 @@ const boss = (b: any, team = 0) => b.units.find((u: any) => u.team === team && !
 
 describe("Cartel boss", () => {
   it("is a Tier II unit for 350.000 with the Smuggler's pistol (the numbers stay for the units overview)", () => {
-    expect(WEAPONS.bos).toMatchObject({ d: 15, cd: 0.5, r: 600, c: 350_000 });
+    expect(WEAPONS.bos).toMatchObject({ d: 15, cd: 0.5, r: 1870, c: 350_000 });
     expect([TIER.bos, cardPrice("bos"), chipPrice("bos"), placesOf("bos")]).toEqual([2, 350_000, 0, 3]);
     expect(unitOpen("bos", "cartel") && !unitOpen("bos", "aegis")).toBe(true);
   });

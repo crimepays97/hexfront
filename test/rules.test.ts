@@ -138,7 +138,7 @@ describe("rules", () => {
   });
 
   it("gives upgraded weapons their effect", () => {
-    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, ]).toEqual([937.5, 0.5 * 0.75]);
+    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, ]).toEqual([2762.5, 0.5 * 0.75]);
   });
 
   it("sells a machine only to a player with the men for it, who board at once", () => {
@@ -180,7 +180,7 @@ describe("rules", () => {
     let g = run(started(), 0, { type: "recruit", n: 3 }, { type: "buy", t: "kol" });
     const id = g.army[0].at(-1)!.id;
     g = run(g, 0, { type: "place", id, x: 300, y: 300 });
-    g = ready(deploy(g, 1, 1));
+    g = ready(deploy(g, 1, 4)); // several riflemen: with the longer ranges one would be shot down before the order
     const t0 = g.startAt;
     expect(err(() => applyAction(g, 1, { type: "command", id, c: "evac" }, t0))).toBe("bad"); // not the enemy's
     g = applyAction(g, 0, { type: "command", id, c: "retreat" }, t0 + 1000);
@@ -197,7 +197,7 @@ describe("rules", () => {
     const id = g.army[0].at(-1)!.id;
     g = run(g, 0, { type: "place", id, x: 300, y: 300 });
     const t1 = 1_000_000;
-    g = applyAction(deploy(g, 1, 1), 0, { type: "ready", on: true }, t1);
+    g = applyAction(deploy(g, 1, 4), 0, { type: "ready", on: true }, t1);
     g = applyAction(g, 1, { type: "ready", on: true }, t1);
     expect(g.phase).toBe("bat");
     expect(g.startAt).toBe(t1 + BATTLE_LEAD_MS);
@@ -373,6 +373,7 @@ describe("rules", () => {
     const r = g.replay!;
     const b = createBattle(r.ros, r.lv, r.seed, [], r.strikes);
     const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the salvo arrives about 5 s after the order
+    for (const u of b.units) { u.cd = 1e9; if (u.team === 0) u.hp = u.mh = 1e9; } // nobody shoots: since the ranges are tripled the armies would kill each other before the bombs land
     for (let i = 0; i < 6 * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
     expect(b.units.filter((u) => u.team === 1 && !u.dead)).toHaveLength(0);
   });
@@ -382,6 +383,7 @@ describe("rules", () => {
     const at = (id: number, t: string, x: number) => ({ id, t, team: 1, x, y: 800, crew: [] });
     const b = createBattle([[at(9, "sol", 300)].map((u) => ({ ...u, team: 0 })), [at(1, "kol", 1800), at(2, "mg", 2120)]], [lv, lv], 1, [], [{ team: 0, x: 1800, y: 800 }]);
     const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the salvo arrives about 5 s after the order
+    for (const u of b.units) { u.cd = 1e9; if (u.team === 0) u.hp = u.mh = 1e9; } // nobody shoots: only the bombs are looked at
     for (let i = 0; i < 6 * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
     const lost = (id: number) => { const u = b.units.find((o) => o.id === id)!; return u.mh - u.hp; };
     expect(lost(1)).toBe(290); // one bomb: 300 less the armour of the tank
@@ -445,12 +447,12 @@ describe("sim", () => {
   });
 
   it("has the new helicopter and anti-air values", () => {
-    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 650, 200_000, 900]);
+    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 650, 200_000, 2720]);
   });
 
   it("makes shotgun carriers fast and fragile", () => {
     const s = statsOf("sol", "sg");
-    expect([s.hp, s.s, s.r]).toEqual([65, 88, 77]);
+    expect([s.hp, s.s, s.r]).toEqual([65, 88, 170]);
     const b = fight([[{ id: 1, t: "sol", w: "sg", team: 0, x: 1000, y: 450 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 1060, y: 450, hp: 0.2 }]], 1);
     expect(b.units[1].dead).toBe(true);
   });

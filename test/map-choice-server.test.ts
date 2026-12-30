@@ -90,7 +90,7 @@ describe("map choice", () => {
     expect((await live.call("/api/match?mode=alt&ranked=1&map=oasis", "POST")).status).toBe(200);
   });
 
-  it("publish, list, get and the limits; the routes exist on the test system only", async () => {
+  it("publish, list, get and the limits; the routes exist on live too (V774)", async () => {
     const w = world();
     const map = { v: 1, name: "Oase", w: 6000, h: 4000, layers: {}, items: [], units: [], sides: [] };
     const post = (body: Any, origin?: string) => w.call("/api/maps", "POST", typeof body === "string" ? body : JSON.stringify(body), origin);
@@ -107,7 +107,7 @@ describe("map choice", () => {
     const list = (await w.json("/api/maps")).maps;
     expect([list.length, list[0].name]).toEqual([MAPS_MAX, `n${MAPS_MAX - 1}`]);
     expect(w.store.m.has(`map:${id}`)).toBe(false);
-    for (const path of ["/api/maps", `/api/maps/${id}`]) expect((await world(false).call(path)).status).toBe(404);
+    expect((await world(false).call("/api/maps")).status).toBe(200);
   });
 });
 

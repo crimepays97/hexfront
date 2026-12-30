@@ -15,10 +15,10 @@ const give = (b, us, mode, team = 0) => rtApply(b, team, { type: "tac", ids: us.
 const Y = 2500, shots = (ev, u) => ev.filter((e) => ["fire", "muzzle", "rkt"].includes(e.k) && (e.u?.id ?? e.src) === u.id).length;
 
 describe("defensive stance", () => {
-  it("infantry stays, looks where it was heading, reaches 100 further and a hit does not end it", () => {
+  it("infantry stays, looks where it was heading, reaches 340 (10 m) further and a hit does not end it", () => {
     const b = world(), u = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: Y, hp: 1e6 }), r = statsFor(b, u).r; play(b, 30);
     expect(give(b, [u], TAC.GUARD)).toBeFalsy(); const at = [u.x, u.y], a = u.a;
-    expect(statsFor(b, u).r).toBe(r + 100); play(b, 200); expect([u.x, u.y, u.a]).toEqual([...at, a]);
+    expect(statsFor(b, u).r).toBe(r + 340); play(b, 200); expect([u.x, u.y, u.a]).toEqual([...at, a]);
     const e = mk(b, { t: "sol", w: "ak", team: 1, x: u.x + r + 60, y: Y, hp: 1e6 }); e.tac = TAC.HOLD; e.hat = 1e9; play(b, 300); // only in range because of the bonus
     expect(e.hp).toBeLessThan(e.mh); expect([u.x, u.y]).toEqual(at);
     e.x = u.x + 300; play(b, 200); expect(u.hp).toBeLessThan(u.mh); expect(u.tac).toBe(TAC.GUARD); expect([u.x, u.y]).toEqual(at);

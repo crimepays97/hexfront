@@ -25,7 +25,7 @@ export const STAGE_TAC = {
 /** What differs from "stands in the middle and fires at a target in front of it". d: distance of the target, loop: seconds after which the show starts afresh
  *  (units that drive or run away), foe: 'men' = visible soldiers who can die (only for the unit that needs them), ally: a damaged vehicle of its own side to be healed, yaw: where the camera stands (default: behind and beside it), pin: it stays where it is (it would walk off to a house or to its army). */
 export const STAGE = {
-  bos: { pin: 1 }, dar: { d: 1000, loop: 26 },
+  bos: { pin: 1 }, dar: { d: 2600, loop: 26 },
   bik: { d: 700, loop: 9, foe: 'men' },
   nar: { d: 700, loop: 14 }, smu: { d: 500, loop: 9 }, bmb: { d: 900, loop: 9, yaw: 0.75 },
   med: { ally: 1, pin: 1, loop: 30 }, rad: { loop: 30 }, spw: { pin: 1, loop: 30 },

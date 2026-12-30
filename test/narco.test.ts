@@ -9,10 +9,10 @@ import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
 import { cardStats } from "../public/card-tip.js";
 
 describe("Narco-Pickup (Drug Cartel)", () => {
-  it("is a Tier II cartel card: 250.000, 750 HP, speed 110, no chips, Hoodlum weapon, range 650", () => {
-    expect(UNITS.nar).toMatchObject({ s: 110, hp: 750, r: 650, d: 3.25, cd: 0.065 });
+  it("is a Tier II cartel card: 250.000, 750 HP, speed 110, no chips, Hoodlum weapon, range 1870", () => {
+    expect(UNITS.nar).toMatchObject({ s: 110, hp: 750, r: 1870, d: 3.25, cd: 0.065 });
     expect([TIER.nar, cardPrice("nar"), chipPrice("nar")]).toEqual([2, 300_000, 0]);
-    expect(NAR).toMatchObject({ r: 650, d: 3.25, cd: 0.065 });
+    expect(NAR).toMatchObject({ r: 1870, d: 3.25, cd: 0.065 });
     expect(unitOpen("nar", "cartel") && !unitOpen("nar", "aegis")).toBe(true);
     const b = createRt(1, { factions: ["cartel", "aegis"] });
     b.money = [1_000_000, 0];
@@ -35,8 +35,8 @@ describe("Narco-Pickup (Drug Cartel)", () => {
     expect(f.hp).toBeLessThan(1e7 - 4 * 10);
     expect(b.bullets.some((p: any) => p.src === nar.id) || f.hp < 1e7).toBe(true);
   });
-  it("research 'killer' (Auftragskillernetz): Sicarios in the pickup, 15 damage every 0.25 s, range 750", () => {
-    expect(NARK).toMatchObject({ d: 15, r: 750, cd: 0.25 });
+  it("research 'killer' (Auftragskillernetz): Sicarios in the pickup, 15 damage every 0.25 s, range 2210", () => {
+    expect(NARK).toMatchObject({ d: 15, r: 2210, cd: 0.25 });
     const dmg = (killer: boolean) => {
       const b: any = createRt(3, { factions: ["cartel", "aegis"], houses: false, city: false });
       b.units = b.units.filter((u: any) => u.t !== "mgx");

@@ -234,6 +234,21 @@ function grown(k, sxy, sz) {
   return { S: k.S, tn: (a, b, c, na, nb, nc, ...cols) => k.tn(p(a), p(b), p(c), n(na), n(nb), n(nc), ...cols) };
 }
 /** kind: [across, up]; what is not named keeps its size (masts and pylons are tall already). */
+/** A date palm: a leaning ringed trunk and a crown of drooping fronds. H in metres. */
+function desertPalm(k, r, H) {
+  const top = H * M1, lx = (r() - 0.5) * top * 0.22, ly = (r() - 0.5) * top * 0.22, P = (t) => [lx * t * t, ly * t * t, top * t];
+  mt(M.smooth);
+  for (let i = 0; i < 6; i++) { const A = P(i / 6), B = P((i + 1) / 6), R = 9 - i * 0.7; tube(k, A, B, R, i % 2 ? '#9a7450' : '#a9835c', 6, R * 0.8); }
+  const C = P(1), turn = r() * 6.283;
+  for (let i = 0; i < 10; i++) {
+    const a = turn + (i / 10) * 6.283 + r() * 0.25, up = i % 2 ? 0.42 : 0.1, L = (2.3 + r() * 0.7) * M1, ca = Math.cos(a), sa = Math.sin(a), col = pick(r, ['#5f8a4a', '#729b52', '#4f7a46']);
+    const mid = [C[0] + ca * L * 0.55, C[1] + sa * L * 0.55, C[2] + L * up], tip = [C[0] + ca * L, C[1] + sa * L, C[2] - L * (0.34 - up * 0.5)];
+    const side = (p, w) => [[p[0] - sa * w, p[1] + ca * w, p[2] - 3], [p[0] + sa * w, p[1] - ca * w, p[2] - 3]], [m0, m1] = side(mid, 15), n = [ca * 0.3, sa * 0.3, 0.9];
+    for (const [A, B, D] of [[C, m0, mid], [C, mid, m1], [mid, m0, tip], [mid, tip, m1]]) k.tn(A, B, D, n, n, n, c3(col), c3(col), shade(col, 1.2));
+  }
+  ball(k, C[0], C[1], C[2] - 4, 9, 9, 8, '#c9852f', { plain: true, dark: 0.2 });
+}
+
 const GROW = {
   bush: [2.2, 2.6], plant: [1.8, 2.2], stones: [1.3, 2.2],
   crate: [2.2, 2.3], barrel: [2, 2.2], jar: [1.8, 2.2], sacks: [2, 2.3], baskets: [2, 2.3], sandbags: [1.3, 2.8],
@@ -243,7 +258,10 @@ const GROW = {
 export const DRAW_OUTPOST_BIG = Object.fromEntries(Object.entries(DRAW_OUTPOST).map(([kind, draw]) => { const g = GROW[kind]; return [kind, g ? (k, r) => draw(grown(k, g[0], g[1]), r) : draw]; }));
 Object.assign(DRAW_OUTPOST_BIG, {
   palm(k, r) { if (r() < 0.65) outpostTree(k, r, 6 + r() * 1.8, 4 + r() * 1.2); else DRAW_OUTPOST.palm(grown(k, 1.5, 2.3), () => 0.4 + r() * 0.6); }, // trees, and between them the low masts grown to 6-8 m
-  yardPalm(k, r) { outpostTree(k, r, 6.2 + r() * 1.4, 4 + r()); },
+  yardPalm(k, r) { desertPalm(k, r, 6.4 + r() * 1.8); },
+  stones(k, r) { // weathered sandstone
+    for (let i = 0, n = 3 + Math.floor(r() * 3); i < n; i++) { const a = r() * 6.283, d = i ? 14 + r() * 26 : 0, R = i ? 7 + r() * 9 : 20 + r() * 10; mt(M.smooth); ball(k, Math.cos(a) * d, Math.sin(a) * d, R * 0.3, R, R * (0.7 + r() * 0.4), R * (0.45 + r() * 0.25), pick(r, ['#b9895f', '#a87752', '#c49b72']), { plain: true, dark: 0.35 }); }
+  },
   tree(k, r) { outpostTree(k, r, 8 + r(), 5.2 + r() * 0.8); },
   grove(k, r) { const t = r() * 6.283; for (let i = 0; i < 3; i++) { const a = t + i * 2.094; outpostTree(shifted(k, Math.cos(a) * 34, Math.sin(a) * 34), r, 6 + i * 1.3 + r() * 0.4, 4 + r()); } crystals(k, 0, 0, r, 22, 52, 4, VIOLET); },
   lantern(k, r) { yardLamp(grown(k, 1.7, 2.8), r); }, // 4.5 m

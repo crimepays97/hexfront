@@ -4,7 +4,7 @@ import { pinBtn } from './trade-win.js';
 import { metres } from './metres.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { statIcon } from './stat-icons.js';
-import { RANGE_ALT, SNIPERS, statSources, statsFor, WEAPONS, UNITS, SCRAP, MINE, NAR, NARK, LAZ, SANIS } from './sim.js';
+import { RANGE_ALT, statSources, statsFor, WEAPONS, UNITS, SCRAP, MINE, NAR, NARK, LAZ, SANIS } from './sim.js';
 import { TUN } from './tunnel.js';
 import { RT, hpFactor, chipRate, extortPer, oilMul, researchIncome } from './rt.js';
 import { cardName, unitChips, RECRUIT, REK } from './rt-cards.js';
@@ -42,7 +42,7 @@ const STAT_NAME = { men: ['Mann je Karte', 'Men per card'], range: ['Reichweite'
 
 /** What the research `k` changes on the soldier `unit`, from the values of the game: [symbol, short, before, after]. */
 export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alternativ (research.spot), where the racketeer collects less
-  const len = (v) => metres(v, lang), num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), off = Math.round((1 - RECRUIT) * 100), pct = (n) => `${num(n)} %`, far = spot ? RANGE_ALT.add + (SNIPERS.has(unit) ? RANGE_ALT.sniper : WEAPONS[unit] ? RANGE_ALT.inf : 0) : 0; // every unit reaches farther in the new Classic
+  const len = (v) => metres(v, lang), num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), off = Math.round((1 - RECRUIT) * 100), pct = (n) => `${num(n)} %`;
   // researches that change no soldier: [symbol, short, before (null = new), after, [name de, en]]
   if (k === 'recruit') return [['money', `−${off} %`, pct(100), pct(100 - off), ['Geld je Karte', 'Money per card']], ['scrap', `−${off} %`, pct(100), pct(100 - off), ['Schrott je Karte', 'Scrap per card']]];
   if (k === 'recycling') return [['scrap', `+${num(SCRAP.passive)}/s`, `${num(SCRAP.passive)}/s`, `${num(SCRAP.passive * 2)}/s`, ['Schrott je Infanterist', 'Scrap per infantryman']], ['veh', '+25 %', pct(100), pct(125), ['Schrott aus Wracks', 'Scrap from wrecks']]];
@@ -53,7 +53,7 @@ export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alter
   const rise = (key, x, name, label) => [key, label ?? more(x), pct(100), pct(Math.round(x * 100)), name];
   if (k === 'fabrik') { const b = { chipLv: [1], factions: ['aegis'] }; return [rise('chips', chipRate({ ...b, ...res }, 0) / chipRate({ ...b, research: [{}] }, 0), ['Chips je Sekunde', 'Chips per second'])]; }
   if (k === 'liefer') { const x = unitChips('bmb', 'aegis', res.research[0]) / unitChips('bmb', 'aegis', {}), off = Math.round((1 - x) * 100); return [['chips', `−${pct(off)}`, pct(100), pct(100 - off), ['Chips je Karte', 'Chips per card']]]; }
-  if (k === 'lazarett') { const d = UNITS.med; return [['heal', `+${num(d.heal * (LAZ.heal - 1))}/s`, `${num(d.heal)}/s`, `${num(d.heal * LAZ.heal)}/s`, ['Heilung', 'Healing']], ['range', `+${len(LAZ.range)}`, len(d.r + far), len(d.r + far + LAZ.range)]]; }
+  if (k === 'lazarett') { const d = UNITS.med, far = spot ? RANGE_ALT.add : 0; return [['heal', `+${num(d.heal * (LAZ.heal - 1))}/s`, `${num(d.heal)}/s`, `${num(d.heal * LAZ.heal)}/s`, ['Heilung', 'Healing']], ['range', `+${len(LAZ.range)}`, len(d.r + far), len(d.r + far + LAZ.range)]]; }
   if (k === 'sanis') return [['heal', `+${num(SANIS.hp)}/s`, null, `${num(SANIS.hp)}/s`, ['Leben zurück', 'Health back']], ['cd', `${num(SANIS.ticks / 60)} s`, null, `${num(SANIS.ticks / 60)} s`, ['ohne Treffer', 'without a hit']]];
   if (k === 'schmier') { const at = (n) => researchIncome({ ...res, hz: { n: [n, 0] }, money: [0] }, 0); return [['house', `+${num(at(1))}/s`, null, `${num(at(1))} $/s`, ['Je gehaltenem Haus', 'Per held house']], ['cap', `${num(at(1e4))}/s`, null, `${num(at(1e4))} $/s`, ['Höchstens', 'At most']]]; }
   if (k === 'konto') { const at = (m) => researchIncome({ ...res, money: [m] }, 0), share = `${num(at(1e4) / 100)} %`; return [['money', `+${share}`, null, `${share}/s`, ['Zins je Sekunde', 'Interest per second']], ['cap', `${num(at(1e12))}/s`, null, `${num(at(1e12))} $/s`, ['Höchstens', 'At most']]]; }
@@ -61,7 +61,7 @@ export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alter
   if (k === 'fracht') { const now = RT.shardValue * 1.5, s = WEAPONS.smu.s, up = statSources().RSTAT.smu.find(([r]) => r === k)[1].s; return [rise('money', now / RT.shardValue, ['Wert je Splitter', 'Value per shard']), ['speed', plus(up), s, s + up]]; }
   if (k === 'westen') return [rise('hp', hpFactor({ westen: 1 }, { card: 'uzi' }), ['Leben', 'Health'])];
   if (k === 'kuh') return ['nar', 'bik'].map((u) => { const hp = u === 'nar' ? UNITS.nar.hp : UNITS.bik.hp, x = hpFactor({ kuh: 1 }, { card: u }); return ['hp', more(x), hp, Math.round(hp * x), [`Leben ${cardName(u, 'de')}`, `Health ${cardName(u, 'en')}`]]; });
-  if (k === 'killer') { const x = (NARK.d / NARK.cd) / (NAR.d / NAR.cd); return [['dmg', more(x), pct(100), pct(Math.round(x * 100)), ['Feuerkraft (Sicarios an Bord)', 'Firepower (Sicarios aboard)']], ['range', `+${len(NARK.r - NAR.r)}`, len(NAR.r + far), len(NARK.r + far)]]; }
+  if (k === 'killer') { const x = (NARK.d / NARK.cd) / (NAR.d / NAR.cd); return [['dmg', more(x), pct(100), pct(Math.round(x * 100)), ['Feuerkraft (Sicarios an Bord)', 'Firepower (Sicarios aboard)']], ['range', `+${len(NARK.r - NAR.r)}`, len(NAR.r), len(NARK.r)]]; }
   if (k === 'opec') { const b = { workers: [0], fac: [{}] }; return [rise('oil', oilMul({ ...b, ...res }, 0), ['Ölförderung', 'Oil output'])]; }
   if (k === 'gazprom') { const n = researchIncome({ ...res, oilLv: [1], money: [0] }, 0); return [['money', `+${num(n)}/s`, null, `${num(n)} $/s`, ['Je Bohrturmstufe', 'Per derrick level']]]; }
   if (k === 'napalm') return [rise('dmg', statsFor(res, { t: 'lob', team: 0 }).d / UNITS.lob.d, ['Schaden', 'Damage'])];
@@ -74,7 +74,7 @@ export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alter
   const base = WEAPONS[unit], rs = statSources().RSTAT[unit]?.find(([r]) => r === k)?.[1] ?? {}, hp = hpFactor({ [k]: 1 }, { card: unit }), out = [];
   const add = (key, after, was, pct) => out.push([key, pct ? `+${Math.round((after / was - 1) * 100)} %` : `+${Math.round(after - was)}`, Math.round(was), Math.round(after)]);
   if (hp > 1) add('hp', base.hp * hp, base.hp, false);
-  if (rs.r) out.push(['range', `+${len(rs.r)}`, len(base.r + far), len(base.r + far + rs.r)]);
+  if (rs.r) out.push(['range', `+${len(rs.r)}`, len(base.r), len(base.r + rs.r)]);
   if (rs.dm) add('dmg', base.d * rs.dm, base.d, true);
   if (rs.sm) add('speed', base.s * rs.sm, base.s, true);
   if (rs.s) add('speed', base.s + rs.s, base.s, false);

@@ -55,7 +55,7 @@ describe("fog grid", () => {
 describe("fog in the rules", () => {
   it("a house in the line hides an enemy that stands in range; without the house it is seen; the fog begins at the edge of the town", () => {
     const b: any = createRt(41, { houses: false }); b.units.length = 0; b.fogD = fogReach(b.city, RT.w); // the real town fixes the reach; a test wall replaces the houses below
-    const add = (id: number, team: number, x: number, y: number) => { const u = simUnit(b, { id, hp: 1e6, t: "sol", w: "snp", team, x, y }, 0); u.cd = 1e9; b.units.push(u); return u; };
+    const add = (id: number, team: number, x: number, y: number) => { const u = simUnit(b, { id, hp: 1e6, t: "sol", w: id === 1 ? "uzi" : "snp", team, x, y }, 0); u.cd = 1e9; b.units.push(u); return u; }; // the eye carries an Uzi (1870): with a sniper (4080) it would see the whole fog zone
     const box = cityBox(b.city), y = 2500;
     const eye = add(1, 0, box.x0 - 200, y), foe = add(2, 1, box.x0 + 700, y); // foe: in the fog zone of team 0
     b.city = [{ x: box.x0 + 300, y, hw: 60, hh: 200 }];
@@ -67,7 +67,7 @@ describe("fog in the rules", () => {
     const far = add(3, 1, box.x0 + 40, y + 3000); // just inside the edge of the town, no unit near: hidden (fog starts at the town edge, not at the middle)
     rtStep(b, []);
     expect(far.hid).toBe(false); // 40 into the fog zone: the thin edge, still counts as seen
-    const deep = add(4, 1, RT.w / 2 - 300, 4500);
+    const deep = add(4, 1, RT.w / 2 - 300, 5000);
     rtStep(b, []);
     expect(deep.hid).toBe(true); // left of the middle, but inside the fog zone and nobody near
     void eye;

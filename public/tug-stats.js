@@ -25,8 +25,10 @@ function change(base, key) {
   const over = { ...TUG_STAT[key] };
   for (const k in over) if (typeof over[k] === 'object') over[k] = { ...base[k], ...over[k] }; // pods, scud
   const max = TUG_RANGE.longKeys.includes(key) ? TUG_RANGE.long : TUG_RANGE.base;
-  if ((over.r ?? base.r) > max) over.r = max;
+  const want = Math.min(over.r ?? base.r0 ?? base.r, max); // the base number, not the tripled one (sim.js): the lane is short
+  if (want !== base.r) over.r = want; else delete over.r;
   if (base.min) over.min = 0;
+  if (base.see0) over.see = base.see0;
   return Object.keys(over).length ? { ...base, ...over } : base;
 }
 const cache = new WeakMap();

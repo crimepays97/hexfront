@@ -177,7 +177,7 @@ describe("card tip", () => {
     expect(ak).toContain("Leben");
     expect(ak).toContain("Feuerrate");
     expect(ak).toContain("Reichweite");
-    expect(cardTip("mor", "en")).toContain("175 m");
+    expect(cardTip("mor", "en")).toContain("155 m");
     expect(ak).toContain("Boden und Luft");
     expect(cardTip("kol", "de")).toContain("nur Bodeneinheiten");
     expect(cardTip("pzf", "de")).toContain("nur Luftziele");
@@ -212,7 +212,7 @@ describe("card tip with research", () => {
     const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*) <i /g)].map((m) => m[1]);
     expect(up("uzi", {})).toEqual([]);
     expect(up("uzi", { diy: true })).toEqual(["0,054 s"]);
-    expect(up("ak", { combat: true })).toEqual(["85 m", "75"]);
+    expect(up("ak", { combat: true })).toEqual(["75 m", "75"]);
     expect(up("kol", { kevlar: true })).toEqual([]);
     expect(up("kol", { stahl: true })).toEqual(["1.437,5"]); // heavy steel +15 % (the shared "armor" research is gone)
     expect(up("flame", { napalm: true }).length).toBe(1); // only the damage: the area names just its radius (Bene 27.12.2026)

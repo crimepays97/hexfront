@@ -28,7 +28,7 @@ Basis im Industriegebiet → Garagen und Kleingärten → Plattenbauviertel (Mik
 ## Folgen für die Regeln (offen, vor dem Bau zu klären)
 1. **Spieldauer:** Im neuen Classic läuft keine Einheit ab (`sitLife` gibt dort unendlich), die Länge ist also spielbar. Ein Trupp braucht bei 180 Einheiten/s rund 3 Minuten bis zur Mitte.
 2. **Grenzen:** erledigt für die Regeln (`otherMap` in `rt.js` und `MAP_LIMIT` in `game-room.ts` nehmen 64.000); der Bot kennt die Länge noch nicht.
-3. **Maßstab der Anzeige:** Reichweiten stehen seit V768 in Metern mit 10 Einheiten je Meter, die Welt wird mit 34 je Meter gebaut. Ein Sturmsoldat reicht dann im Bild nur etwa 37 m weit. Entweder Anzeige anpassen oder Reichweiten für diese Karte.
+3. **Maßstab der Anzeige:** erledigt. Seit V769 zeigt das Spiel 34 Einheiten als 1 m, genau der Maßstab dieser Karte; seit V770 reichen alle Waffen dreimal so weit (Sturmsoldat 65 m).
 4. **Außenposten** (Ben) und die Wüste: ersetzen erst, wenn beide zustimmen.
 
 ## Hausmechaniken (Pflicht für jedes neue Gebäude, Bene 30.12.2026)

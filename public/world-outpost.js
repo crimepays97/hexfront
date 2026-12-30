@@ -93,7 +93,8 @@ function paving(ctx, city, avenues, k) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const oct = (c, e, cut) => { const x0 = c.x - c.hw - e, x1 = c.x + c.hw + e, y0 = c.y - c.hh - e, y1 = c.y + c.hh + e; ctx.moveTo(x0 + cut, y0); ctx.lineTo(x1 - cut, y0); ctx.lineTo(x1, y0 + cut); ctx.lineTo(x1, y1 - cut); ctx.lineTo(x1 - cut, y1); ctx.lineTo(x0 + cut, y1); ctx.lineTo(x0, y1 - cut); ctx.lineTo(x0, y0 + cut); ctx.closePath(); };
   const all = (e, cut, style) => { ctx.fillStyle = style; ctx.beginPath(); for (const c of list) oct(c, e, cut); ctx.fill('nonzero'); };
-  all(E + 34, 46, 'rgba(74,58,82,.22)'); all(E + 8, 34, 'rgba(66,56,76,.5)'); all(E, 30, '#8f8591');
+  if (bigTown) { all(E + 34, 46, 'rgba(122,86,66,.2)'); all(E + 8, 34, 'rgba(120,88,70,.45)'); all(E, 30, '#b39a85'); } // sandstone slabs
+  else { all(E + 34, 46, 'rgba(74,58,82,.22)'); all(E + 8, 34, 'rgba(66,56,76,.5)'); all(E, 30, '#8f8591'); }
   ctx.save(); ctx.beginPath(); for (const c of list) oct(c, E, 30); ctx.clip('nonzero'); // the hexagon inlay, one lattice over the whole town
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const c of list) { x0 = Math.min(x0, c.x - c.hw - E); x1 = Math.max(x1, c.x + c.hw + E); y0 = Math.min(y0, c.y - c.hh - E); y1 = Math.max(y1, c.y + c.hh + E); }
   const R = 30, dx = R * 1.5, dy = R * 1.732;
@@ -133,15 +134,24 @@ function beyond(ctx, outline, k) {
 
 /** The curved streets of the large map: a dark smooth band, two lines of light at its edges, amber marks in the middle (the look of the lanes in paving). */
 function streets(ctx, list, outline, k) {
+  const r = rng(6151);
   const { TS, OX, OY } = k;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
   if (outline) { ctx.beginPath(); trace(ctx, outline); ctx.closePath(); ctx.clip(); }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const stroke = (style, width, dash = []) => { ctx.strokeStyle = style; ctx.setLineDash(dash); for (const s of list) { ctx.lineWidth = width(s); ctx.beginPath(); trace(ctx, s.pts); ctx.stroke(); } };
-  stroke(`rgba(${LIT},.5)`, (s) => 2 * s.half); // the edge lines: a band of light, the dark road laid into it
-  stroke('#6d6474', (s) => 2 * s.half - 18);
-  stroke('rgba(56,48,70,.55)', (s) => 2 * s.half - 90);
-  stroke(`rgba(${WARMLIT},.6)`, () => 8, [34, 86]);
+  stroke('rgba(226,196,160,.75)', (s) => 2 * s.half + 70); // trodden sand along the road
+  stroke('#8d7565', (s) => 2 * s.half); // the kerb, a warm stone
+  stroke('#a89180', (s) => 2 * s.half - 26);
+  stroke('rgba(104,82,74,.42)', (s) => 2 * s.half - 110); // the worn middle
+  stroke(`rgba(${WARMLIT},.45)`, () => 7, [34, 110]);
+  ctx.setLineDash([]);
+  for (const s of list) for (let i = 1; i < s.pts.length; i++) { // tongues of sand blown over the edges
+    const [x0, y0] = s.pts[i - 1], [x1, y1] = s.pts[i], len = Math.hypot(x1 - x0, y1 - y0) || 1, side = r() < 0.5 ? -1 : 1;
+    if (r() < 0.45) continue;
+    const o = (s.half - 8 - r() * 30) * side, x = x1 - ((y1 - y0) / len) * o, y = y1 + ((x1 - x0) / len) * o, a = Math.atan2(y1 - y0, x1 - x0);
+    for (const [f, col] of [[1, 'rgba(206,172,140,.55)'], [0.6, 'rgba(228,200,166,.6)']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, (40 + r() * 70) * f, (14 + r() * 26) * f, a + (r() - 0.5) * 0.5, 0, 7); ctx.fill(); }
+  }
   ctx.restore();
 }
 
@@ -156,7 +166,28 @@ function pads(ctx, city, k) {
   ctx.restore();
 }
 
-export function paintTownOutpost(ctx, city, k) { bigTown = !!city.$zones; hasRiver = !!city.$river; if (city.$outline) beyond(ctx, city.$outline, k); paving(ctx, city, city.avenues || [], k); if (city.$streets) streets(ctx, city.$streets, city.$outline, k); pads(ctx, city, k); }
+/** The large map lies in a warmer, golden desert: a tint over the whole painted ground (the plain round it is tinted alike, see update). */
+function warmSand(ctx, k) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(190,142,86,.5)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
+
+/** The paved square round a special building: sandstone, a double border, a star of darker stone under the house. */
+function squares(ctx, list, k) {
+  const { TS, OX, OY } = k;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
+  for (const p of list) {
+    const box = (inset, col, fill, w = 0) => { const hw = p.hw - inset, hh = p.hh - inset, c = 190; ctx.beginPath();
+      [[-hw + c, -hh], [hw - c, -hh], [hw, -hh + c], [hw, hh - c], [hw - c, hh], [-hw + c, hh], [-hw, hh - c], [-hw, -hh + c]].forEach(([u, v], i) => (i ? ctx.lineTo(p.x + u, p.y + v) : ctx.moveTo(p.x + u, p.y + v))); ctx.closePath();
+      if (fill) { ctx.fillStyle = col; ctx.fill(); } else { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); } };
+    box(-40, 'rgba(214,184,148,.55)', true); box(40, '#d2b48c', true); box(165, '#9a7458', false, 26); box(215, '#e3cba4', false, 16);
+    for (const [n, R, col] of [[16, 0.86, '#b98f6c'], [12, 0.68, '#e0c8a0']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * 6.28318, f = i % 2 ? R * 0.74 : R; const x = p.x + Math.cos(a) * (p.hw - 150) * f, y = p.y + Math.sin(a) * (p.hh - 150) * f; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(128,96,74,.3)'; ctx.lineWidth = 5; ctx.beginPath(); // the joints of the flags
+    for (let x = p.x - p.hw + 190; x < p.x + p.hw - 150; x += 120) { ctx.moveTo(x, p.y - p.hh + 60); ctx.lineTo(x, p.y + p.hh - 60); }
+    for (let y = p.y - p.hh + 190; y < p.y + p.hh - 150; y += 120) { ctx.moveTo(p.x - p.hw + 60, y); ctx.lineTo(p.x + p.hw - 60, y); }
+    ctx.stroke(); box(120, `rgba(${LIT},.4)`, false, 5);
+  }
+  ctx.restore();
+}
+
+export function paintTownOutpost(ctx, city, k) { bigTown = !!city.$zones; hasRiver = !!city.$river; if (city.$outline) beyond(ctx, city.$outline, k); if (bigTown) warmSand(ctx, k); paving(ctx, city, city.avenues || [], k); if (city.$plazas) squares(ctx, city.$plazas, k); if (city.$streets) streets(ctx, city.$streets, city.$outline, k); pads(ctx, city, k); }
 /** The town of a map of the editor (city.$map). */
 export const paintMapOutpost = paintTownOutpost;
 
@@ -206,7 +237,7 @@ export function buildOutpostLand(k) {
   const tile = sandTileOutpost(); tile.repeat.set(70, 70);
   const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
-  const plainMap = plain.material.map, plainCol = new THREE.Color(0xbea6a0); let plainFlat = false;
+  const plainMap = plain.material.map, plainCol = new THREE.Color(0xbea6a0); let plainFlat = false, plainWarm = false;
   const hill = landHeight(HX, HZ, 41);
   const sky = buildSky({ haze: HAZE, hazeRgb: '216,193,194', sky: ['#2b2c63', '#41488a', '#6573ac', '#8f97c0', '#c4b4c8', '#e2c3b8'], ridges: [[3.0, 0.5, 'rgba(140,122,158,.55)', 61], [2.2, 0.25, 'rgba(146,116,140,.7)', 73], [1.3, 0.05, 'rgba(158,122,132,.8)', 87]] });
   paintSkyline(sky); env.add(sky);
@@ -350,7 +381,8 @@ export function buildOutpostLand(k) {
   const dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xeedbd6, size: 0.4, map: new THREE.CanvasTexture(dc), transparent: true, opacity: 0.14, depthWrite: false })); dust.frustumCulled = false; deko.add(dust);
 
   mergeStill(env);
-  deko.add(reliefMesh(hill, HX, HZ, PY, detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35), { a: 0xa88a92, b: 0x6a5670, dry: 0xc6b0ae }));
+  const slopes = detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35); // the hills: warm with the plain on the large map
+  deko.add(reliefMesh(hill, HX, HZ, PY, slopes, { a: 0xa88a92, b: 0x6a5670, dry: 0xc6b0ae }));
   env.add(deko);
   field.visible = env.visible = false;
   let lastT = 0;
@@ -359,7 +391,7 @@ export function buildOutpostLand(k) {
     kerb.visible = dash.visible = !hasRiver; // a river leaves the field: no kerb dams it (the painted edge line stays)
     if (bigTown && !grownGear) { grownGear = yardGear(true); growGroves(); }
     plainGear.visible = !bigTown; if (grownGear) grownGear.visible = groves.visible = bigTown;
-    if (plainFlat !== PERF.on) { plainFlat = PERF.on; plain.material.map = plainFlat ? null : plainMap; plain.material.color.set(plainFlat ? plainCol : 0xffffff); plain.material.needsUpdate = true; }
+    if (plainFlat !== PERF.on || plainWarm !== bigTown) { plainFlat = PERF.on; plainWarm = bigTown; plain.material.map = plainFlat ? null : plainMap; plain.material.color.set(plainFlat ? (bigTown ? 0xbe966e : plainCol) : bigTown ? 0xffe6bc : 0xffffff); plain.material.needsUpdate = true; slopes.color.set(bigTown ? 0xffe6bc : 0xffffff); }
     if (PERF.on) return;
     life.update(t);
     const dt = Math.min(0.1, t - (lastT || t)); lastT = t;

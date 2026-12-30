@@ -8,7 +8,7 @@ import { MAP as VOSTOKGOROD } from './vostokgorod.js';
 
 export const MAPS = [
   { id: '', de: 'Heutige Karte', en: 'Current map' },
-  { id: 'aussenposten', de: 'Außenposten', en: 'Outpost', test: true, map: AUSSENPOSTEN },
+  { id: 'aussenposten', de: 'Außenposten', en: 'Outpost', map: AUSSENPOSTEN },
   { id: 'vostokgorod', de: 'Vostokgorod', en: 'Vostokgorod', test: true, map: VOSTOKGOROD },
 ];
 

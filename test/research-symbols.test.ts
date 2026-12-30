@@ -11,7 +11,7 @@ const html = (lang: string, faction = "freedom") => researchTree({ lang, faction
 
 describe("research cards with symbols", () => {
   it("takes its numbers from the values of the game", () => {
-    expect(symbolStats("schule", "rsn")).toEqual([["range", "+10 m", "120 m", "130 m"], ["dmg", "+20 %", 50, 60]]);
+    expect(symbolStats("schule", "rsn")).toEqual([["range", "+10 m", "105 m", "115 m"], ["dmg", "+20 %", 50, 60]]);
     expect(symbolStats("kav", "gur")).toEqual([["hp", "+60", 300, 360], ["speed", "+10 %", 121, 133]]);
     expect(symbolStats("drill", "gue")).toEqual([["speed", "+10 %", 65, 72], ["rate", "+15 %", 2.5, 2.9]]);
   });
@@ -19,8 +19,8 @@ describe("research cards with symbols", () => {
     const short = (k: string) => symbolStats(k, SYMBOL_CARDS[k]).map((r: any) => [r[0], r[1], r[2], r[3]]);
     expect(short("recruit")).toEqual([["money", "−15 %", "100 %", "85 %"], ["scrap", "−15 %", "100 %", "85 %"]]);
     expect(short("recycling")).toEqual([["scrap", "+0,1/s", "0,1/s", "0,2/s"], ["veh", "+25 %", "100 %", "125 %"]]);
-    expect(short("stuetz")).toEqual([["hp", "+300", 100, 400], ["speed", "+50 %", "5 m", "7,5 m"]]);
-    expect(short("spreng")).toEqual([["dmg", "300", null, 300], ["splash", "10 m", null, "10 m"]]);
+    expect(short("stuetz")).toEqual([["hp", "+300", 100, 400], ["speed", "+50 %", "1,5 m", "2,2 m"]]);
+    expect(short("spreng")).toEqual([["dmg", "300", null, 300], ["splash", "2,9 m", null, "2,9 m"]]);
   });
   it("shows the unit and the symbols, the words only in the hover window", () => {
     const de = html("de");
@@ -31,8 +31,8 @@ describe("research cards with symbols", () => {
     const card = de.slice(de.indexOf('data-k="schule"'), de.indexOf("</button>", de.indexOf('data-k="schule"')));
     expect(card).not.toContain("rv-what");
     expect(card.slice(0, card.indexOf('class="rv-more"'))).not.toContain(">Reichweite<");
-    expect(card.slice(card.indexOf('class="rv-more"'))).toContain("120 m → 130 m");
-    expect(html("en")).toContain("120 m → 130 m");
+    expect(card.slice(card.indexOf('class="rv-more"'))).toContain("105 m → 115 m");
+    expect(html("en")).toContain("105 m → 115 m");
   });
   it("leaves the two cards of the decision with their words", () => {
     for (const f of FACS) {
@@ -43,9 +43,9 @@ describe("research cards with symbols", () => {
   it("reads the numbers of the other three trees from the game", () => {
     const short = (k: string) => symbolStats(k, SYMBOL_CARDS[k]).map((r: any) => [r[0], r[1]]);
     const want: Record<string, string[][]> = {
-      fabrik: [["chips", "+30 %"]], liefer: [["chips", "−15 %"]], lazarett: [["heal", "+10/s"], ["range", "+10 m"]], sanis: [["heal", "+3/s"], ["cd", "5 s"]], combat: [["range", "+10 m"], ["speed", "+10"]], javblock: [["range", "+15 m"], ["dmg", "+25 %"]],
+      fabrik: [["chips", "+30 %"]], liefer: [["chips", "−15 %"]], lazarett: [["heal", "+10/s"], ["range", "+2,9 m"]], sanis: [["heal", "+3/s"], ["cd", "5 s"]], combat: [["range", "+10 m"], ["speed", "+10"]], javblock: [["range", "+15 m"], ["dmg", "+25 %"]],
       schmier: [["house", "+60/s"], ["cap", "3.000/s"]], erpresserring: [["money", "+100/s"]], konto: [["money", "+0,15 %"], ["cap", "2.000/s"]], fracht: [["money", "+50 %"], ["speed", "+10"]], killer: [["dmg", "+20 %"], ["range", "+10 m"]], diy: [["rate", "+20 %"]], westen: [["hp", "+30 %"]], kuh: [["hp", "+35 %"], ["hp", "+25 %"]],
-      opec: [["oil", "+50 %"]], napalm: [["dmg", "+25 %"]], thermo: [["splash", "+3 m"]], wehr: [["men", "+1"]], speznas: [["rate", "+33 %"], ["reload", "−1 s"]],
+      opec: [["oil", "+50 %"]], napalm: [["dmg", "+25 %"]], thermo: [["splash", "+0,9 m"]], wehr: [["men", "+1"]], speznas: [["rate", "+33 %"], ["reload", "−1 s"]],
     };
     for (const [k, rows] of Object.entries(want)) expect(short(k), k).toEqual(rows);
   });

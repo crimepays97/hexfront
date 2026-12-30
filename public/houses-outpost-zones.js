@@ -12,6 +12,8 @@ import { tube, lathe, flat } from './smooth-kit.js';
 import { P_OUTPOST, band, cap, airlock, geo, sail, tank, antenna, dish } from './houses-outpost.js';
 
 const METAL = '#3a4047', METAL2 = '#575f68', PLINTH = '#6e675e', CYAN = '#7df2ff', AMBER = '#ffbe55', RED = '#c8463a', WHITE = '#f2eee4', FRAME = '#efe7d4';
+const ADOBE = ['#d9b98c', '#cfa577', '#e8d6b0', '#c28e63', '#efe3c8', '#d2a983']; // sun-dried walls of the desert town
+const CLOTH = ['#b5452f', '#d9a441', '#3f6a7a', '#7a8a3a', '#c47a4c'];
 const INSET = 16; // the walls stand this far inside the footprint: the steps of the door and the canopies fit
 const SMOOTH = () => mt(M.smooth), LIT = () => mt(M.none), C = (c) => shade(c, 1);
 const UPV = [0, 0, 1];
@@ -69,9 +71,34 @@ function rail(k, a, z, sides = [0, 1, 2, 3], step = 62) {
     for (let j = 0; j <= n; j++) { const u = -L / 2 + (j * L) / n; const q = [fp(f, u - 1.2, z), fp(f, u + 1.2, z), fp(f, u + 1.2, z + 30), fp(f, u - 1.2, z + 30)]; flat(k, ...q, N, C(METAL)); flat(k, ...q, M2, C(METAL)); }
   }
 }
+/** A round arch of pale stone standing out of the face f over u: radius R from height z. */
+function arch(k, f, u, z, R, c, n = 7, out = 4) {
+  SMOOTH(); const N = [f.nx, f.ny, 0];
+  for (let i = 0; i < n; i++) { const a0 = (i / n) * 3.14159, a1 = ((i + 1) / n) * 3.14159, P = (a, rr) => fp(f, u - Math.cos(a) * rr, z + Math.sin(a) * rr, out);
+    flat(k, P(a0, R), P(a1, R), P(a1, R + 7), P(a0, R + 7), N, C(c)); flat(k, P(a0, 1), P(a1, 1), P(a1, R), P(a0, R), N, C('#5b3d30')); }
+}
+/** A striped awning from the face f, sloping down and out. */
+function awning(k, f, u0, u1, z, depth, c) {
+  const n = Math.max(3, Math.round((u1 - u0) / 22)), N = [f.nx * 0.45, f.ny * 0.45, 0.9]; SMOOTH();
+  for (let i = 0; i < n; i++) { const a = u0 + (i * (u1 - u0)) / n, b = u0 + ((i + 1) * (u1 - u0)) / n, col = i % 2 ? WHITE : c;
+    const q = [fp(f, a, z, 0), fp(f, b, z, 0), fp(f, b, z - 16, depth), fp(f, a, z - 16, depth)]; flat(k, ...q, N, C(col)); flat(k, ...q, [-N[0], -N[1], -0.9], C(shade(col, 0.6))); }
+}
+/** A wind catcher: a square shaft with dark slots under a flat cap. */
+function windTower(k, x, y, z, s, h, tone) {
+  const a = R(x, y, s, s); block(k, a, z, z + h, tone, 3);
+  for (let i = 0; i < 4; i++) { const f = face(a, i); SMOOTH(); for (const u of [-s * 0.26, 0, s * 0.26]) on(k, f, u - s * 0.07, u + s * 0.07, z + h * 0.56, z + h * 0.9, 0.8, '#4a3428'); }
+  block(k, grow(a, 4), z + h, z + h + 6, '#efe3c8', 3); block(k, grow(a, -s * 0.2), z + h + 6, z + h + 12, tone, 2);
+}
+/** Merlons round the roof a. */
+function parapet(k, a, z, tone) {
+  for (let i = 0; i < 4; i++) { const f = face(a, i), n = Math.max(3, Math.round(f.len / 80)); SMOOTH(); for (let j = 0; j < n; j++) { const u = -f.len / 2 + ((j + 0.5) * f.len) / n; ledge(k, f, u - 13, u + 13, z + 2, z + 16, 3, tone, true); } }
+}
+/** A clay jar. */
+const jar = (k, x, y, s, c) => { SMOOTH(); lathe(k, x, y, 2, [[s * 0.55, 0], [s, s * 0.9], [s * 0.85, s * 1.6], [s * 0.4, s * 2], [s * 0.55, s * 2.3]], c, 7); };
 /** The entrance on side fi of the wall a: the airlock of the style (a door of 2.4 m), noted on the kit of the house. */
 function entrance(k, a, fi, u, frame, lamp, leaf, far) {
   const f = face(a, fi); SMOOTH(); airlock(k, f, u, frame, lamp, far); noteDoor(k, f, u, 17, 3, 71, -2, leaf);
+  if (!far) arch(k, f, u, 2 + 82, 28, '#efe3c8');
   return { fi: f.fi, u, half: 32, z: 2 + 86, f };
 }
 /** The side of the house with no neighbour before it, if there is one. */
@@ -85,7 +112,7 @@ function setup(c, far) {
   const r = rng(Math.imul(c.seed ^ 0x20e5, 2654435761) >>> 0), d = () => rng(Math.floor(r() * 4294967296));
   const w = (2 * c.hw) / Q - 2, dp = (2 * c.hh) / Q - 2, fl = c.fl, H = 58 * MAP.lift, top = 2 + fl * H, tb = topBox(c);
   const foot = R(0, 0, w, dp), roofAt = R((tb.x - c.x) / Q, (tb.y - c.y) / Q, (2 * tb.hw) / Q, (2 * tb.hh) / Q);
-  const wall = pick(r, P_OUTPOST.walls), wall2 = pick(r, P_OUTPOST.walls), acc = pick(r, P_OUTPOST.accent), glow = r() < 0.55 ? CYAN : AMBER, floor = pick(r, ['#c3b69c', '#a89c88', '#d8cfba', '#b9ae9b']), door = pick(r, P_OUTPOST.door);
+  const wall = pick(r, ADOBE), wall2 = pick(r, ADOBE), acc = pick(r, P_OUTPOST.accent), glow = r() < 0.55 ? CYAN : AMBER, floor = pick(r, ['#c3b69c', '#a89c88', '#d8cfba', '#b9ae9b']), door = pick(r, P_OUTPOST.door);
   return { r, dice: d, w, d: dp, fl, H, top, foot, roofAt, wall, wall2, acc, glow, floor, door, far };
 }
 /** The rectangle of the wall under a deck that must cover topBox: the deck over it, the wall a little inside. */
@@ -100,7 +127,7 @@ const corner = (a, i, e) => [a.x + (i & 1 ? -1 : 1) * (a.w / 2 - e), a.y + (i & 
 // ---- the suburb: houses of 8 to 12 m, one or two storeys, seven forms
 function suburb(k, c, all, S) {
   const { r, H, top, fl, far, glow, foot, door } = S, form = (c.seed >>> 0) % 7, fi = doorSide(c, all, r);
-  const tone = [S.wall, S.wall2, WHITE, '#cfb489', '#e6dbc2', '#b9774a', '#c4b8a6'][form], acc = S.acc;
+  const tone = [S.wall, S.wall2, '#efe3c8', '#d9b98c', '#e8d6b0', '#c28e63', '#cfa577'][form], acc = S.acc;
   const roofC = ['#565b63', '#b56f45', '#d8cfba', '#4f7c84', '#c9a356', '#a89c88', '#8d6a52'][(form + (c.seed >>> 4)) % 7];
   const base = grow(foot, -INSET), f0 = face(base, fi);
   plinth(k, foot);
@@ -120,6 +147,12 @@ function suburb(k, c, all, S) {
     if (!far) rail(k, grow(foot, -9), 2 + H + 1.5);
   }
   const body = upper ?? ground;
+  for (let s = 0; s < 4; s++) { const g = face(body, s); ledge(k, g, -g.len / 2 + ch * 0.6, g.len / 2 - ch * 0.6, top - 17, top - 11, 5, '#efe3c8', true); } // the cornice under the roof
+  if (!far) { // life at the door: a cloth over it or two jars beside it
+    const g = face(ground, fi), du = gaps[0].u;
+    if (c.seed % 3 !== 0) awning(k, g, du - 62, du + 62, 2 + 132 > 2 + H - 14 ? 2 + H - 14 : 2 + 132, 44, CLOTH[(c.seed >>> 5) % CLOTH.length]);
+    for (const s of [-1, 1]) if (c.seed % 3 === 0 || s > 0) { const p = fp(g, du + s * 56, 0, 9); jar(k, p[0], p[1], 9 + (c.seed & 3), s > 0 ? '#b06a3c' : '#c99a6b'); }
+  }
   deck(k, roof, top, ch, form === 2 ? WHITE : form === 6 ? acc : tone, roofC, form % 2 ? acc : METAL2, far);
   // what tells the roofs apart from above: a second colour painted on the deck
   if (form === 1) for (let i = -1; i <= 1; i++) paint(k, R(roof.x + i * roof.w * 0.26, roof.y, roof.w * 0.11, roof.d - 22), top, '#e6dbc2');
@@ -154,7 +187,9 @@ function suburb(k, c, all, S) {
       SMOOTH(); for (let j = 0; j < n; j++) { const a0 = (j / n) * 3.14159, a1 = ((j + 1) / n) * 3.14159, P = (a, y) => [x + Math.cos(a) * 24, y, top + 4 + Math.sin(a) * 26], nm = [Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2)]; flat(k, P(a0, roof.y - L / 2), P(a0, roof.y + L / 2), P(a1, roof.y + L / 2), P(a1, roof.y - L / 2), nm, C(j % 2 ? acc : '#e6dbc2')); for (const e of [-1, 1]) k.tn([x, roof.y + (e * L) / 2, top + 4], P(a0, roof.y + (e * L) / 2), P(a1, roof.y + (e * L) / 2), [0, e, 0], [0, e, 0], [0, e, 0], C(METAL2), C(METAL2), C(METAL2)); }
     }
   }
-  if (!far && form !== 5) { const p = put(at ^ 2, 18, 8); if (p) antenna(k, p[0], p[1], top + 1.5, 40 + r() * 36, r, false); }
+  if (!far && (form === 2 || form === 6)) parapet(k, roof, top, tone);
+  if ((c.seed >>> 6) % 3 === 0 && form !== 5) { const p = put(at ^ 1, 34, 26); if (p) windTower(k, p[0], p[1], top + 1.5, 46, 92, tone); }
+  else if (!far && form !== 5) { const p = put(at ^ 2, 18, 8); if (p) antenna(k, p[0], p[1], top + 1.5, 40 + r() * 36, r, false); }
 }
 
 // ---- the town: 15 to 30 m, five to eight storeys, five variants
@@ -168,7 +203,8 @@ function town(k, c, all, S) {
   const gaps = [entrance(k, g, fi, (r() - 0.5) * face(g, fi).len * 0.3, METAL, glow === CYAN ? AMBER : CYAN, door, far)];
   gaps[0].half = 50;
   windows(k, g, 2, { far, r, gaps, H, sill: 14, hz: 66, wu: 62, bay: 90, margin: form === 3 ? 74 : 24, frame: METAL });
-  ledge(k, face(g, fi), gaps[0].u - 70, gaps[0].u + 70, 2 + 88, 2 + 96, 14, acc, far);
+  awning(k, face(g, fi), gaps[0].u - 90, gaps[0].u + 90, 2 + 148, 60, CLOTH[(c.seed >>> 5) % CLOTH.length]);
+  if (!far) for (const s of [0, 1, 2, 3]) { const h = face(g, s), n = Math.floor((h.len - 80) / 120); for (let j = 0; j < n; j++) { const u = -h.len / 2 + 40 + (j + 0.5) * ((h.len - 80) / n); if (!inGap(gaps, h, u - 42, u + 42, 20)) arch(k, h, u, 2 + 80, 36, '#efe3c8', 6, 2); } }
   deck(k, grow(foot, -5), 2 + H - 6, form === 3 ? 76 : 14, tone, floor, METAL, true);
   // the storeys above: in one, two or three stacks; each stack is narrower than the one below and still carries topBox
   const cuts = form === 1 ? [1, Math.ceil(fl * 0.6), fl] : form === 4 ? [1, 1 + Math.ceil((fl - 1) / 3), 1 + Math.ceil(((fl - 1) * 2) / 3), fl] : [1, fl];
@@ -199,6 +235,7 @@ function town(k, c, all, S) {
   }
   const { a, roof, ch } = last;
   deck(k, roof, top, ch, form === 2 ? WHITE : tone, floor, acc, far);
+  if (!far && (form === 0 || form === 4)) parapet(k, roof, top, '#efe3c8');
   LIT(); for (let s = 0; s < 4; s++) { const f = face(a, s); on(k, f, -f.len / 2 + ch + 4, f.len / 2 - ch - 4, top - 18, top - 14, 1.6, glow); }
   if (!far) rail(k, grow(roof, -5), top + 1.5, [0, 1, 2, 3], 80);
   // the crown and what climbs the wall
@@ -217,7 +254,7 @@ function industry(k, c, all, S) {
   const tone = pick(r, ['#c4b8a6', '#cfb489', '#b9ae9b', '#d8cfba']), trim = pick(r, ['#b06a3c', '#3f6a72', '#c08a3e', '#6d5a55']);
   plinth(k, foot);
   // the hall takes the end of the footprint where topBox lies; what is left is the yard
-  const tu = long ? roofAt.x : roofAt.y, end = tu > 1 ? 1 : tu < -1 ? -1 : r() < 0.5 ? -1 : 1, lu = L * 0.74;
+  const tu = long ? roofAt.x : roofAt.y, end = tu > 1 ? 1 : tu < -1 ? -1 : r() < 0.5 ? -1 : 1, lu = L * 0.66;
   const U = under(S, clip(union(rect((end * (L - lu)) / 2, 0, lu - 2 * INSET, D - 2 * INSET), grow(roofAt, -4)), grow(foot, -INSET))), a = U.wall;
   const au = long ? a.x : a.y, al = long ? a.w : a.d, sides = long ? [2, 3] : [0, 1], fi = sides[Math.floor(r() * 2)];
   prism(k, a, 2, top - 8, tone, 10); prism(k, a, 2, 24, METAL2, 10.5); prism(k, a, top - 30, top - 20, trim, 10.5);
@@ -227,7 +264,7 @@ function industry(k, c, all, S) {
   if (!far) for (let z = 16; z < gh; z += 14) on(k, fg, gu - gw, gu + gw, 2 + z, 2 + z + 2, 2.4, METAL);
   for (const s of [-1, 1]) { LIT(); on(k, fg, gu + s * (gw + 3) - 2, gu + s * (gw + 3) + 2, 20, 2 + gh, 2.6, glow); if (!far) { SMOOTH(); const p = fp(fg, gu + s * (gw + 14), 0, 8); lathe(k, p[0], p[1], 0, [[5, 0], [5, 30], [1, 34]], '#c8a24a', 5); } }
   const du = gu + (gu > 0 ? -1 : 1) * (gw + 70), gaps = [entrance(k, a, fi, du, METAL, AMBER, door, far), { fi: fg.fi, u: gu, half: gw + 16, z: 2 + gh + 14 }];
-  for (let i = 0; i < c.fl; i++) windows(k, a, 2 + i * H, { far, r, H, gaps, sill: i ? 36 : 34, hz: 34, wu: i ? 70 : 34, bay: i ? 100 : 130, margin: 28, frame: METAL2 });
+  windows(k, a, 2 + (c.fl - 1) * H, { far, r, H, gaps, sill: 42, hz: 22, wu: 56, bay: 104, margin: 28, frame: METAL2 }); // one high band of light, as a works hall has
   // pilasters between the bays
   for (let s = 0; s < 4; s++) { const f = face(a, s), n = Math.max(2, Math.round(f.len / (far ? 360 : 180))); for (let j = 0; j <= n; j++) { const u = -f.len / 2 + 14 + (j * (f.len - 28)) / n; if (!inGap(gaps, f, u - 7, u + 7, 2)) ledge(k, f, u - 6, u + 6, 3.5, top - 8, 7, shade(tone, 0.86), far); } }
   const roof = U.roof;
@@ -241,23 +278,45 @@ function industry(k, c, all, S) {
   for (const s of [-1, 1]) for (let j = 0; j < 3; j++) {
     const [x, y] = P(ru + s * (rl / 2 - 60 - j * 56), rv);
     if (!freeOnRoof(S, x, y, 30)) continue;
-    const b = rect(ru + s * (rl / 2 - 60 - j * 56), rv, 26, rd * 0.6);
-    block(k, b, top + 1.5, top + 13, METAL, 4); mt(M.glass); cap(k, cham(grow(b, -5), 2), top + 12.6, '#4f929c');
+    sawtooth(k, P, ru + s * (rl / 2 - 60 - j * 56), rv, 52, rd * 0.82, top + 1.5, 72, metal, far);
   }
   // the yard: tanks and chimneys; without a yard they stand at the far end of the hall roof
   const yard = L / 2 - (far_ * au + al / 2) - 8, stacks = 1 + Math.floor(r() * 3), th = top * 0.8;
   const yu = far_ * (L / 2 - Math.max(yard, 120) / 2 - 4);
   if (yard > 90) {
-    const tr = Math.min(58, yard * 0.38, D * 0.14);
+    const tr = Math.min(76, yard * 0.44, D * 0.17);
     for (let i = 0; i < 3; i++) { const [x, y] = P(far_ * (L / 2 - tr - 10), -D / 2 + tr + 14 + i * (tr * 2 + 18)); if (-D / 2 + 14 + (i + 1) * (tr * 2 + 18) > D * 0.18) break; tank(k, x, y, 2, tr, th + (i % 2) * 34, i % 2 ? trim : WHITE, far); }
-    for (let i = 0; i < stacks; i++) { const [x, y] = P(far_ * (L / 2 - 34 - (i % 2) * Math.min(60, yard - 70)), D / 2 - 40 - i * 58); chimney(k, x, y, 0, top + 180 + r() * 90, trim, far); }
+    for (let i = 0; i < stacks; i++) { const [x, y] = P(far_ * (L / 2 - 40 - (i % 2) * Math.min(70, yard - 70)), D / 2 - 46 - i * 76); chimney(k, x, y, 0, top + 300 + r() * 180, trim, far); }
+    crane(k, P, far_ * (L / 2 - yard * 0.5), D, top + 120, r, far);
     SMOOTH(); const [x0, y0] = P(far_ * (L / 2 - tr - 10), -D / 2 + tr + 14), [x1, y1] = P(au + far_ * (al / 2), -D / 2 + tr + 14); tube(k, [x0, y0, th * 0.6], [x1, y1, th * 0.6], 7, METAL2, far ? 3 : 6);
     if (!far) for (let i = 0; i < 4; i++) { const [x, y] = P(yu + (r() - 0.5) * 50, -D * 0.02 + i * 34); block(k, R(x, y, 30, 30), 2, 30 + (i % 2) * 14, i % 2 ? trim : '#8d7a66', 3); }
-  } else for (let i = 0; i < stacks + 1; i++) { const [x, y] = P(ru + far_ * (rl / 2 - 34 - (i % 2) * 66), rv + (i < 2 ? 1 : -1) * (rd / 2 - 34)); if (freeOnRoof(S, x, y, 20)) chimney(k, x, y, top, i === 3 ? 60 : 120 + r() * 90, trim, far); }
+  } else for (let i = 0; i < stacks + 1; i++) { const [x, y] = P(ru + far_ * (rl / 2 - 34 - (i % 2) * 66), rv + (i < 2 ? 1 : -1) * (rd / 2 - 34)); if (freeOnRoof(S, x, y, 20)) chimney(k, x, y, top, i === 3 ? 90 : 200 + r() * 140, trim, far); }
+  // the pipe bridge along the long wall that has no gate
+  const bs = face(a, sides[0] === fi ? sides[1] : sides[0]), bl = bs.len / 2 - 30;
+  SMOOTH(); for (const [z, o, rr, col] of [[top * 0.42, 12, 7, '#8b9298'], [top * 0.6, 11, 9, trim], [top * 0.76, 10, 5, '#c9bda6']]) tube(k, fp(bs, -bl, z, o), fp(bs, bl, z, o), rr, col, far ? 3 : 6);
+  if (!far) for (let j = 0; j <= 5; j++) { const u = -bl + (j * 2 * bl) / 5; tube(k, fp(bs, u, 2, 14), fp(bs, u, top * 0.8, 14), 3, METAL, 4); }
 }
 function chimney(k, x, y, z, h, c, far) {
-  SMOOTH(); lathe(k, x, y, z, [[22, 0, METAL2], [22, 16], [16, 20, '#c9bda6'], [13, h, '#c9bda6']], '#c9bda6', far ? 6 : 10, { cap: METAL });
-  for (const t of far ? [0.9] : [0.55, 0.9]) lathe(k, x, y, z + h * t, [[14.6, 0], [14.4, h * 0.06]], c, far ? 6 : 10, { cap: false });
+  SMOOTH(); lathe(k, x, y, z, [[36, 0, METAL2], [36, 24], [28, 30, '#c9bda6'], [20, h, '#b7a88f']], '#c9bda6', far ? 6 : 12, { cap: '#3a2a26' });
+  for (const [t, col] of far ? [[0.9, RED]] : [[0.62, c], [0.76, RED], [0.84, WHITE], [0.92, RED]]) lathe(k, x, y, z + h * t, [[30 - t * 9, 0], [29.3 - t * 9, h * 0.055]], col, far ? 6 : 12, { cap: false });
+}
+/** One tooth of a sheet roof: a slope up and a glazed step down, across the hall. */
+function sawtooth(k, P, u, v, lu, lv, z, h, c, far) {
+  const at = (du, dv, dz) => { const [x, y] = P(u + du, v + dv); return [x, y, z + dz]; }, nu = P(1, 0), a = lu / 2, b = lv / 2;
+  SMOOTH(); flat(k, at(-a, -b, 0), at(a, -b, h), at(a, b, h), at(-a, b, 0), [-nu[0] * 0.6, -nu[1] * 0.6, 0.8], C(c));
+  mt(M.glass); flat(k, at(a, -b, 0), at(a, b, 0), at(a, b, h), at(a, -b, h), [nu[0], nu[1], 0], C('#4f7f8c'));
+  SMOOTH(); if (!far) for (const s of [-1, 1]) k.tn(at(-a, s * b, 0), at(a, s * b, 0), at(a, s * b, h), [0, s, 0], [0, s, 0], [0, s, 0], C(METAL2), C(METAL2), C(METAL2));
+}
+/** A yellow gantry crane over the yard, its girder across the whole depth, a load on the hook. */
+function crane(k, P, u, D, z, r, far) {
+  const at = (du, v, h) => { const [x, y] = P(u + du, v); return [x, y, h]; }, gold = '#d9a53a', e = D / 2 - 14, hook = (r() - 0.5) * D * 0.5;
+  SMOOTH();
+  for (const s of [-1, 1]) { for (const du of [-34, 34]) tube(k, at(du, s * e, 2), at(du * 0.3, s * e, z), 6, gold, far ? 3 : 5); tube(k, at(-44, s * e, 4), at(44, s * e, 4), 7, METAL, 4); }
+  for (const du of [-10, 10]) tube(k, at(du, -e, z), at(du, e, z), 7, gold, far ? 3 : 5);
+  if (far) return;
+  for (let i = 0; i < 6; i++) tube(k, at(-10, -e + (i * 2 * e) / 6, z), at(10, -e + ((i + 1) * 2 * e) / 6, z), 2.5, gold, 3);
+  tube(k, at(0, hook, z), at(0, hook, 74), 1.6, METAL, 3);
+  const [x, y] = P(u, hook); block(k, R(x, y, 56, 56), 34, 74, '#b5452f', 4);
 }
 
 // ---- special buildings
@@ -281,8 +340,10 @@ function hospital(k, c, all, S) {
   // the beacon in a free corner, a storey and a half over the roof
   for (let i = 0; i < 4; i++) {
     const p = corner(roof, (i + (c.seed >>> 2)) % 4, 40); if (!freeOnRoof(S, p[0], p[1], 34)) continue;
-    block(k, R(p[0], p[1], 56, 56), top + 1.5, top + 120, WHITE, 14, METAL2); for (let s = 0; s < 4; s++) cross(k, face(R(p[0], p[1], 56, 56), s), 0, top + 84, 36, 1.5);
-    antenna(k, p[0], p[1], top + 120, 70, r, far); break;
+    const t = R(p[0], p[1], 96, 96); block(k, t, top + 1.5, top + 330, WHITE, 18, METAL2);
+    for (let s = 0; s < 4; s++) { const g = face(t, s); cross(k, g, 0, top + 250, 76, 2); SMOOTH(); on(k, g, -40, 40, top + 150, top + 162, 1.5, RED); mt(M.glass); on(k, g, -30, 30, top + 60, top + 130, 1.5, '#2d505c', '#6fa9b4'); }
+    SMOOTH(); lathe(k, p[0], p[1], top + 330, [[58, 0, RED], [52, 12, RED], [46, 14, WHITE], [40, 44], [24, 66], [1, 76]], WHITE, far ? 8 : 16);
+    antenna(k, p[0], p[1], top + 404, 80, r, far); break;
   }
 }
 /** A stall under an awning of the market: a counter at hip height with goods, the cloth over it at 2.6 m. */
@@ -317,8 +378,15 @@ function market(k, c, all, S) {
   const stripes = Math.max(4, Math.round(roof.w / 110)), sw = (roof.w - 40) / stripes, cloth = CL[(c.seed >>> 2) % 5];
   for (let i = 0; i < stripes; i += 2) paint(k, R(roof.x - roof.w / 2 + 20 + (i + 0.5) * sw, roof.y, sw, roof.d - 40), top, cloth, 2);
   LIT(); for (let s = 0; s < 4; s++) { const f = face(roof, s); on(k, f, -f.len / 2 + 30, f.len / 2 - 30, top - 2, top + 2, 0.8, s % 2 ? glow : AMBER); }
-  // pennant masts at the free corners of the roof
-  for (let i = 0; i < 4; i++) { const p = corner(roof, i, 14); if (!freeOnRoof(S, p[0], p[1], 8)) continue; SMOOTH(); tube(k, [p[0], p[1], top], [p[0], p[1], top + 90], 2.2, METAL, far ? 3 : 5); const s = i & 1 ? 1 : -1; for (const nn of [1, -1]) k.tn([p[0], p[1], top + 90], [p[0], p[1], top + 60], [p[0] + s * 46, p[1], top + 75], [0, nn, 0], [0, nn, 0], [0, nn, 0], C(CL[i]), C(CL[i]), C(CL[i])); }
+  // a tower with a tiled dome at every free corner of the roof, the landmark of the bazaar
+  for (let i = 0; i < 4; i++) {
+    const p = corner(roof, i, 40); if (!freeOnRoof(S, p[0], p[1], 36)) continue;
+    const n = far ? 8 : 14, h = i === (c.seed >>> 3) % 4 ? 250 : 170;
+    SMOOTH(); lathe(k, p[0], p[1], top, [[34, 0, '#d8c094'], [30, h - 30], [38, h - 24, '#efe3c8'], [38, h - 12], [30, h - 10, '#d8c094'], [30, h]], '#d8c094', n);
+    lathe(k, p[0], p[1], top + h, [[36, 0, '#2f7f86'], [44, 22, '#3f9aa0'], [36, 48, '#2f7f86'], [16, 66], [1, 80]], '#3f9aa0', n);
+    lathe(k, p[0], p[1], top + h + 80, [[5, 0], [2, 18], [6, 24], [1, 36]], '#d9a53a', 6);
+    if (!far) for (let s = 0; s < 4; s++) { const g = face(R(p[0], p[1], 58, 58), s); on(k, g, -8, 8, top + h - 100, top + h - 50, 1, '#4a3428'); arch(k, g, 0, top + h - 50, 8, '#efe3c8', 5, 1.5); }
+  }
 }
 function plazaSquare(k, c, all, S) {
   const { r, H, top, far, glow, foot, acc } = S, n = far ? 12 : 24;

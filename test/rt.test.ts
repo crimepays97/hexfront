@@ -413,10 +413,10 @@ describe("sight", () => {
     return b.units[0];
   };
   it("marches straight ahead until an enemy is within four times its range", () => {
-    const far = walk(2500, 1900); // 3140 away, sight is 2800
+    const far = walk(2500, 1900); // 3140 away, sight is 2610 (range 2210 + 400)
     expect(far.y).toBe(800);
     expect(far.x).toBeGreaterThan(1000);
-    expect(walk(800, 800).y).toBeGreaterThan(810); // 1131 away: turns towards it
+    expect(walk(1700, 1700).y).toBeGreaterThan(810); // 2404 away, in sight but out of range: turns towards it
   });
 });
 
@@ -453,7 +453,7 @@ describe("start", () => {
     // together the two circles of a side cover the whole width at their x
     expect(RT.h / 4).toBeLessThanOrEqual(UNITS.mgx.r);
     expect(UNITS.mgx.hp).toBe(UNITS.mg.hp * 1.5);
-    expect([UNITS.mgx.r, UNITS.mg.r]).toEqual([1350, 900]);
+    expect([UNITS.mgx.r, UNITS.mg.r]).toEqual([4080, 2720]);
     expect(FORT_CARDS).not.toContain("mgx"); // cannot be bought
     rtAdvance(b, b.tick + 600);
     expect(b.units.every((u: any) => u.hp === u.mh)).toBe(true);
@@ -511,8 +511,8 @@ describe("march speed", () => {
       for (let i = 0; i < 30; i++) stepBattle(c, []);
       return (c.units[0].x - 500) * 2;
     };
-    expect(speed(1400)).toBeCloseTo(65 + MARCH_ADD, 0); // in sight, but further than 700 + 500
-    expect(speed(980)).toBeCloseTo(65, 0);
+    expect(speed(2605)).toBeCloseTo(65 + MARCH_ADD, 0); // in sight, but further than 2210 + 300
+    expect(speed(2440)).toBeCloseTo(65, 0);
   });
 });
 
@@ -557,10 +557,10 @@ describe("patch 14.12.", () => {
     expect(c.units[1].x).toBeGreaterThan(1700);
   });
   it("the fortified nest has no sight and never turns: it only fires at what is in range", () => {
-    const c = field([{ id: 1, t: "mgx", team: 0, x: 2000, y: 1688 }, { id: 2, t: "mg", team: 1, x: 2000 + 1500, y: 1688 + 300 }]);
+    const c = field([{ id: 1, t: "mgx", team: 0, x: 2000, y: 1688 }, { id: 2, t: "mg", team: 1, x: 2000 + 4200, y: 1688 + 300 }]);
     c.units[1].cd = 999;
     for (let i = 0; i < 3 * 60; i++) stepBattle(c, []);
-    expect(c.units[1].hp).toBe(c.units[1].mh); // 1530 away: out of range, the nest does not even look at it
+    expect(c.units[1].hp).toBe(c.units[1].mh); // 4210 away: out of range, the nest does not even look at it
     expect(c.units[0].tg ?? null).toBeNull();
     c.units[1].x = 2000 + 800;
     for (let i = 0; i < 3 * 60; i++) stepBattle(c, []);
@@ -568,7 +568,7 @@ describe("patch 14.12.", () => {
     expect(c.units[0].a ?? 0).toBe(0); // still facing the enemy end
   });
   it("new numbers", () => {
-    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 700, 200, 800, 200, 8, 450]);
+    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 2040, 200, 2380, 200, 8, 450]);
   });
 });
 
@@ -726,12 +726,12 @@ describe("construction time", () => {
 
 describe("targeting emplacements", () => {
   it("a unit whose locked target ran off turns to a nearer emplacement instead of chasing past it", () => {
-    const b: any = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 2000, y: 1600, crew: [] }], [{ id: 2, t: "sol", w: "uzi", team: 1, x: 2600, y: 1600, crew: [] }, { id: 3, t: "mg", team: 1, x: 2000, y: 2400, crew: [] }]] as any, [{}, {}], 1);
+    const b: any = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 2000, y: 1600, crew: [] }], [{ id: 2, t: "sol", w: "uzi", team: 1, x: 4000, y: 1600, crew: [] }, { id: 3, t: "mg", team: 1, x: 2000, y: 3900, crew: [] }]] as any, [{}, {}], 1);
     b.rt = true; b.w = 8640; b.airLine = 280; b.over = false;
     for (const u of b.units) { u.empty = false; u.hp = u.mh = 1e6; }
     const [me, runner] = b.units;
     stepBattle(b, []);
-    runner.x = 3600;
+    runner.x = 5600;
     const y0 = me.y;
     for (let i = 0; i < 30; i++) stepBattle(b, []);
     expect(me.y).toBeGreaterThan(y0 + 10); // heading for the nest
@@ -772,9 +772,9 @@ describe("research center", () => {
     expect(rate(b, 0)).toBe(before[0]);
     expect(oilRate(b, 0)).toBe(before[1]);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });
-    expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([850, 75, 6.25]);
+    expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([2550, 75, 6.25]);
     expect(s("uzi").cd).toBeCloseTo(0.065 / 1.2, 9);
-    expect(s("ak", 1).r).toBe(750);
+    expect(s("ak", 1).r).toBe(2210);
   });
 });
 
@@ -839,7 +839,7 @@ describe("fog of war in the rules", () => {
   const meet = (gnss: boolean, scout: boolean) => {
     const b: any = createRt(28);
     const at = (id: number, team: number, t: string, x: number, w?: string) => ({ id, team, t, w, x, y: 1600 });
-    const n: any = createBattle([[at(1, 0, "sol", 3600, "snp"), ...(scout ? [at(3, 0, "sol", 4300, "snp")] : [])], [at(2, 1, "sol", 6000, "ak")]] as any, [{}, {}], 1);
+    const n: any = createBattle([[at(1, 0, "sol", 3600, "snp"), ...(scout ? [at(3, 0, "sol", 8800, "snp")] : [])], [at(2, 1, "sol", 10800, "ak")]] as any, [{}, {}], 1);
     for (const u of n.units) { u.cd = 1e9; b.units.push(u); }
     b.gnss = [gnss, false];
     rtStep(b, []);
@@ -882,19 +882,19 @@ describe("technical", () => {
     const b: any = createRt(3);
     const add = (o: any) => { const u = { hp: 1000, mh: 1000, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, ...o }; b.units.push(u); return u; };
     const tec = add({ id: 1, t: "tec", team: 0, x: 2000, y: 1600 }); // a long run-up earns the whole drift
-    add({ id: 2, t: "sol", w: "ak", team: 1, x: 4300, y: 1600, hp: 100000, mh: 100000, cons: 1e9 });
+    add({ id: 2, t: "sol", w: "ak", team: 1, x: 6100, y: 1600, hp: 100000, mh: 100000, cons: 1e9 });
     const ev: any[] = [];
     for (let i = 0; i < 30; i++) stepBattle(b, ev);
     expect(tec.yaw ?? 0).toBe(0);
     let fast = 0;
     for (let i = 0; i < 600 && !tec.yaw; i++) { stepBattle(b, ev); if (!tec.sk) fast = tec.v; }
     expect(fast).toBeCloseTo(UNITS.tec.s + MARCH_ADD, 0); // no slowing down before the drift
-    expect(4300 - tec.x).toBeGreaterThan(UNITS.tec.r + 120);
+    expect(6100 - tec.x).toBeGreaterThan(UNITS.tec.r + 120);
     for (let i = 0; i < 150; i++) stepBattle(b, ev);
-    expect(4300 - tec.x).toBeLessThan(UNITS.tec.r);
+    expect(6100 - tec.x).toBeLessThan(UNITS.tec.r);
     expect(tec.v).toBe(0);
     expect(Math.abs(tec.yaw)).toBeCloseTo(DRIFT.yaw, 1);
-    expect(tec.ga).toBeCloseTo(Math.atan2(1600 - tec.y, 4300 - tec.x), 2);
+    expect(tec.ga).toBeCloseTo(Math.atan2(1600 - tec.y, 6100 - tec.x), 2);
     expect(ev.filter((e) => e.k === "fire" && e.u === tec).length).toBeGreaterThan(2);
 
     // the next enemy in range: the truck stays as it stands, only the gun swings over

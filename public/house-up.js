@@ -12,7 +12,7 @@ export const UP = {
   bunkerPrice: 200_000, // steel plates round the façade (Ben 17.12.2026)
   poolPrice: 1_000_000, // a pool on the roof of the Cartel boss's hideout (Bene 20.12.2026): "A pool. Only for the flex." Pure show, no effect on the fight
   bunkerHp: 2, // times the health of the house
-  roofRange: 100, // everything on a roof sees and shoots this much further (high ground)
+  roofRange: 340, roofRange0: 100, // everything on a roof sees and shoots this much further (high ground); tripled with all ranges, Tauziehen keeps roofRange0
   garrison: 5, // men in one house
   join: 120, // an infantryman this close to the wall of a house with a garrison joins it
   buildTicks: 300, // the same 5 s as every emplacement (RT.buildTicks)

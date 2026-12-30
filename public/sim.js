@@ -36,7 +36,7 @@ export const MARCH_GAP = 300; // ... until an enemy is within its own range plus
 export const marchGap = (u) => (u.w === "uzi" ? MARCH_GAP * 0.2 : MARCH_GAP); // the Hoodlum brakes 80 % later (Bene 19.12.2026): only 60 instead of 300 before his range
 export const SIGHT_PAD = 400; // real-time match: sight = range + 400 for everything on the ground, houses and enemies alike (Ben 18.12.2026, docs/packages/pathfinding-targeting.md)
 export const SIGHT_PAD_AIR = 800; // aircraft see further: range + 800
-export const sightOf = (u, a) => UNITS[u.t].see ?? a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
+export const sightOf = (u, a) => a.see ?? a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
 export const ART_FA = 0.09;
@@ -250,6 +250,15 @@ export const WEAPONS = {
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
   flame: { c: 40000, make: 33000, d: 5, r: 700, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.5 }, // burn: oil per second, only while he shoots
 };
+/** Ben 30.12.2026: every weapon reaches three times as far as the base number written in UNITS and WEAPONS, rounded to a step of 5 m
+ *  (34 units = 1 m, metres.js). `r0` keeps the base number: Tauziehen plays with it on its short lane, and a house still draws a unit only from as far as before. */
+export const REACH = 3;
+const STEP = 170; // 5 m
+export const farReach = (r) => Math.round((r * REACH) / STEP) * STEP;
+const stretch = (d) => { d.r0 = d.r; d.r = farReach(d.r); if (d.min) d.min = farReach(d.min); };
+for (const k in WEAPONS) stretch(WEAPONS[k]);
+for (const k in UNITS) if (UNITS[k].r > 0 && (UNITS[k].d > 0 || UNITS[k].bomber)) stretch(UNITS[k]); // not the trucks and camps whose `r` is no weapon
+for (const k in UNITS) if (UNITS[k].see) { UNITS[k].see0 = UNITS[k].see; UNITS[k].see = farReach(UNITS[k].see); } // the set sight is how far the Machete Biker starts his run: tripled too (Ben 30.12.2026)
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
 
@@ -400,14 +409,14 @@ export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, 
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
 /** MG nest and anti-tank gun: damage per shot and range of the upgraded stages are set values, not factors (Bene 23.12.2026: stage 2; stage 3 raised by
  *  the same order so that it is never the weaker one). Health and rate of fire still follow FORT_LV. */
-export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075, cd: 0.1094 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
+export const FORT_STATS = { mg: { 2: { d: 20, r: farReach(1000) }, 3: { d: 23, r: farReach(1075), cd: 0.1094 } }, pak: { 2: { d: 350, r: farReach(1200) }, 3: { d: 420, r: farReach(1290) } } };
 /** Only in the new Classic (its players carry `spot` in their research): the shell of the upgraded howitzer (Bene 26.12.2026; everywhere else 144 and 174 by FORT_LV). */
 export const FORT_STATS_ALT = { mor: { 2: { d: 250 }, 3: { d: 500 } /* 29.12.2026, before 200 and 350 */ } };
 const FORTY = new Map(), FORTY_ALT = new Map();
 function fortStats(d, lv, set, memo) {
   let m = memo.get(d); if (!m) memo.set(d, (m = new Map()));
   let o = m.get(lv);
-  if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd, ...set?.[lv] })); }
+  if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round((d.r * f.r) / STEP) * STEP, cd: d.cd * f.cd, ...set?.[lv] })); }
   return o;
 }
 /** Damage a shot only in the new Classic (`spot`, as above): the Guerillero, and the mounted one with the same gun (Bene 27.12.2026: 18; everywhere else 20). */
@@ -418,19 +427,23 @@ export const HP_ALT = { flame: 250, eli: 220, tgr: 600, vos: 800, nar: 700 };
 export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500, sniper: 1000, inf: 250, fort: 500, uzi: 150 }; // on top of `add` (all Bene 30.12.2026): the tanks, the two launchers Babushka and DARIA-2, the helicopters, the snipers, all other infantry; fort: the emplacements to buy (FORT_KINDS, every level), which have only this; uzi: the Hoodlum instead of `inf`, so that he reaches 1000 (Bene 30.12.2026)
 export const TANKS = new Set(["kol", "zar", "plz", "shm", "mini", "mas", "lob"]); // battle, clearance and minigun tanks; not the carriers (BTR-97, Panzerkarre, Búfalo)
 export const reaches = (t) => { const d = UNITS[t]; return !!d && !d.bld && !d.immobile && !d.bike && (d.d > 0 || !!d.heal); };
+/** With ranges REACH times as long (30.12.2026) everything that flies over a distance is REACH times as fast too: bullets, shells, grenades, artillery, missiles, pods and cruise missiles. Tauziehen keeps its own. */
+const farShot = (b) => (b.rt && !b.tug ? REACH : 1);
 /** Only in the new Classic: how much faster the shells and bullets of the tanks (TANKS) fly (Bene 30.12.2026); the Lobster's jet has no flight. */
 export const SHOT_ALT = { all: 2.5, tank: 1.5, sniper: 1.25, lob: 2 }; // all: every bullet and tank shell, on top of the other two; lob: hand and rifle grenades, Molotovs (both doubled by Bene 30.12.2026). Not: the artillery (Bene), rockets and missiles, the PaK's rocket shot too
 export const SNIPERS = new Set(["snp", "snk", "fco", "rsn"]);
 /** How many times as fast the bullet or shell of this shooter flies. */
-const shotUp = (b, u) => (b.research?.[own(u)]?.spot ? SHOT_ALT.all * (TANKS.has(u.t) ? SHOT_ALT.tank : SNIPERS.has(u.w) ? SHOT_ALT.sniper : 1) : 1);
-const lobUp = (b, u) => (b.research?.[own(u)]?.spot ? SHOT_ALT.lob : 1);
+const shotUp = (b, u) => (b.research?.[own(u)]?.spot ? SHOT_ALT.all * (TANKS.has(u.t) ? SHOT_ALT.tank : SNIPERS.has(u.w) ? SHOT_ALT.sniper : 1) : 1) * farShot(b);
+const lobUp = (b, u) => (b.research?.[own(u)]?.spot ? SHOT_ALT.lob : 1) * farShot(b);
 const moreOf = (t, w) => (t === "sol" ? (SNIPERS.has(w) ? RANGE_ALT.sniper : w === "uzi" ? RANGE_ALT.uzi : RANGE_ALT.inf) : TANKS.has(t) ? RANGE_ALT.tank : t === "bab" || t === "dar" ? RANGE_ALT.long : UNITS[t].air ? RANGE_ALT.heli : 0); // the bomber never comes here (reaches)
-/** How much farther a unit reaches in this match. */
-export function rangeUp(b, u) {
+/** The add-on RANGE_ALT of the new Classic, as it was before the ranges were tripled (30.12.2026): how far a house draws a unit still counts it. */
+export function oldUp(b, u) {
   const r = b.research?.[own(u)];
   if (!r?.spot && !r?.far) return 0;
   return FORT_KINDS.has(u.t) ? RANGE_ALT.fort : reaches(u.t) ? RANGE_ALT.add + moreOf(u.t, u.w) : 0; // far: a fight of the map editor (map-data.js) has only the ranges of the new Classic
 }
+/** How much farther a unit reaches in this match: only the ambulance still heals that much farther, the weapons have it in their base numbers. */
+export const rangeUp = (b, u) => (UNITS[u.t]?.heal ? oldUp(b, u) : 0);
 const FAR = new WeakMap(); // stats object -> the same with the longer range (a stable object, for RCACHE)
 function farStats(d, add) {
   let o = FAR.get(d);
@@ -445,9 +458,9 @@ function gunStats(d, dmg) {
 }
 /** The recruits of Krasny Vektor carry the AK, but with their own range and rate of fire (Bene 17.12.2026). */
 const REKD = new WeakMap();
-function rekStats(d) {
+function rekStats(d, lane) {
   let o = REKD.get(d);
-  if (!o) REKD.set(d, (o = { ...d, d: REKGUN.d, r: REKGUN.r, cd: REKGUN.cd }));
+  if (!o) REKD.set(d, (o = { ...d, d: REKGUN.d, r: lane ? REKGUN.r0 : REKGUN.r, r0: REKGUN.r0, cd: REKGUN.cd }));
   return o;
 }
 /** Keeps a unit out of the houses. The long hulls (`long`: BTR-97, Babushka) are drawn far longer than their round hit area: their nose and tail
@@ -473,19 +486,19 @@ export function statsFor(b, u) {
   if (u.eg > b.tick) d = { ...d, r: d.r * (1 + SIT.cards.adler.range) };
   const rush = tacRush(b, u); if (rush > 1) d = { ...d, s: d.s * rush }; // strategy attack
   const more = tacReach(b, u); if (more) d = { ...d, r: d.r + more }; // strategy defensive stance
-  return u.ic ? { ...d, r: d.r + WALL.range } : d;
+  return u.ic ? { ...d, r: d.r + (b.tug ? WALL.range0 : WALL.range) } : d;
 }
 function statsNow(b, u) {
   let d = withSpeed(b.tug ? tugStats(statsOf(u.t, u.w), tugKey(u)) : statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
-  if (u.card === "rek") d = rekStats(d);
+  if (u.card === "rek") d = rekStats(d, !!b.tug);
   if (GUN_ALT[u.w] && b.research?.[own(u)]?.spot) d = gunStats(d, GUN_ALT[u.w]);
   if (u.lv > 1 && FORT_KINDS.has(u.t)) {
     const alt = b.research?.[own(u)]?.spot && FORT_STATS_ALT[u.t];
     d = fortStats(d, u.lv, alt || FORT_STATS[u.t], alt ? FORTY_ALT : FORTY);
   }
   const far = rangeUp(b, u); if (far) d = farStats(d, far);
-  if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
+  if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + (b.tug ? HUP.roofRange0 : HUP.roofRange) }; // high ground
   const r = b.research?.[own(u)];
   if (!r) return d;
   if (r.napalm && d.flame) d = { ...d, d: d.d * 1.25 };
@@ -513,10 +526,10 @@ const RCACHE = new WeakMap();
 export const cacheSizes = () => ({ speedy: SPEEDY.size, sol: SOL_STATS.size, fort: FORTY.size });
 const WALZE_UP = ["walze", { sm: 1.1 }], VOLK_UP = ["volk", { sm: 1.1 }];
 const RSTAT = {
-  ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP, ["drill", { sm: 1.1, cdm: 1 / 1.15 }]], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]], nar: [["killer", { set: { d: 15, cd: 0.25 }, r: 100 }]],
-  jav: [["javblock", { dm: 1.25, r: 150 }]], zar: [WALZE_UP], btr: [WALZE_UP],
+  ak: [["combat", { r: 340, s: 10 }]], gue: [["combat", { r: 340, s: 10 }], VOLK_UP, ["drill", { sm: 1.1, cdm: 1 / 1.15 }]], gur: [["combat", { r: 340, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]], nar: [["killer", { set: { d: 15, cd: 0.25 }, r: 340 }]],
+  jav: [["javblock", { dm: 1.25, r: 510 }]], zar: [WALZE_UP], btr: [WALZE_UP],
   lob: [["thermo", { set: { splash: 0.8, blast: 130 } }], WALZE_UP], bab: [WALZE_UP], smu: [["fracht", { s: 10 }]],
-  rsn: [["schule", { r: 100, dm: 1.2 }]], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
+  rsn: [["schule", { r: 340, dm: 1.2 }]], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 /** For tools/wertquellen.mjs: the tables that change a unit's numbers (research, fortification level). */
@@ -1282,7 +1295,7 @@ function fire(b, u, e, dist, ev) {
     const sr = Math.sqrt(b.rng()) * (6 + dist * 0.035);
     const tx = u.ax + dcos(sa) * sr;
     const ty = u.ay + dsin(sa) * sr;
-    const T = len(tx - mx, ty - my) / ASS;
+    const T = len(tx - mx, ty - my) / (ASS * farShot(b));
     u.rc = 1;
     b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team, src: u.id });
     ev.push({ k: "mortar", u, x: mx, y: my, x1: tx, y1: ty, T });
@@ -1309,7 +1322,7 @@ function fire(b, u, e, dist, ev) {
   } else if (u.t === "sol" || u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "pkr" || u.t === "plz" || TOPGUN[u.t] || u.t === "nar") {
     const ms = u.t === "mas", tk = u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
-    const BS = (ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406) * (rk ? 1 : shotUp(b, u)); // bs: a weapon with its own muzzle velocity
+    const BS = (ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406) * (rk ? farShot(b) : shotUp(b, u)); // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
     const ft = dist / BS;
     const an = datan2(e.y - u.y, e.x - u.x);
@@ -1421,7 +1434,7 @@ function walkHome(u, speed, dt, ev) {
 
 /** Fog of war: without the GNSS licence every unit sees FOG_SIGHT times its base range (Ben 23.12.2026: 1.75, before 2.4; in the town 1.75 x 0.75 x 0.8 = 1.05: an enemy is found just before he is in range). A unit without a gun sees SIGHT_BARE,
  *  nobody further than SIGHT_MAX; `look` in UNITS is a set sight in field units (DARIA-2, ambulance, radar truck, bomber: far below or without their own range). */
-export const FOG_SIGHT = 1.75, SIGHT_BARE = 600, SIGHT_MAX = 2400;
+export const FOG_SIGHT = 1.75, SIGHT_BARE = 600, SIGHT_MAX = 2400 * REACH;
 /** Eye height of a unit on a roof (emplacement or garrison man), 0 for everyone else: from up there the view only stops at houses higher than the line of sight. */
 export const roofEye = (u) => (u.roof !== undefined || u.gar !== undefined) && u.rz ? u.rz + 8 : 0;
 const sightBase = (u) => { const r = u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r; return r > 0 ? Math.min(SIGHT_MAX, FOG_SIGHT * r) : SIGHT_BARE; };
@@ -1731,12 +1744,12 @@ export const AIRFIELD = {
 export const airPlace = (b, player, p) => ({ x: (player & 1) === 0 ? -p.back : b.w + p.back, y: (b.ch ?? H) / 2 + ((player & 1) === 0 ? 1 : -1) * laneSide(player, p.side, b.duo) }); // the airfield of this player
 /** The side guns of the BTR: damage, range, rate of fire and half the angle each side covers (90 degrees in all). */
 /** The Narco-Pickup's two bed gunners: each covers his side (100 degrees from `from` 40 to 140) and goes on round to the rear (to 180); Uzi shots. */
-export const NAR = { pass: 110, gas: 1.6, accel: 240, past: 260, outT: 2, grace: 1.5,  d: 3.25, r: 650, cd: 0.065, from: (40 * PI) / 180, out: 14 };
-export const NARK = { ...NAR, d: 15, r: 750, cd: 0.25 }; // the gunners of the pickup with the research 'killer' (Sicarios: 15 damage every 0.25 s, range 750)
-export const BTR = { side: { d: 10, r: 700, cd: 0.15, half: PI / 4, out: 17 } };
+export const NAR = { r0: 650, pass: 110, gas: 1.6, accel: 240, past: 260, outT: 2, grace: 1.5,  d: 3.25, r: farReach(650), cd: 0.065, from: (40 * PI) / 180, out: 14 };
+export const NARK = { ...NAR, d: 15, r: farReach(750), r0: 750, cd: 0.25 }; // the gunners of the pickup with the research 'killer' (Sicarios: 15 damage every 0.25 s, range 750)
+export const BTR = { side: { d: 10, r: farReach(700), r0: 700, cd: 0.15, half: PI / 4, out: 17 } };
 /** One gun per side, each on the nearest enemy on the ground inside its own arc; it never turns or stops the carrier. */
 function sideGuns(b, u, dt, ev) {
-  const S = BTR.side, hd = u.a ?? (u.team === 1 ? PI : 0), reach = S.r + rangeUp(b, u) + (u.roof !== undefined ? HUP.roofRange : 0), cone = dcos(S.half);
+  const S = BTR.side, hd = u.a ?? (u.team === 1 ? PI : 0), reach = (b.tug ? S.r0 : S.r) + (u.roof !== undefined ? (b.tug ? HUP.roofRange0 : HUP.roofRange) : 0), cone = dcos(S.half);
   u.sg ??= [0, 0];
   for (let k = 0; k < 2; k++) {
     u.sg[k] = Math.max(0, u.sg[k] - dt);
@@ -1762,7 +1775,7 @@ function sideGuns(b, u, dt, ev) {
 function narGuns(b, u, dt, ev) {
   const sk = b.research?.[own(u)]?.killer ? 1 : 0; // research 'killer': Sicarios in the pickup (the model shows them): 15 damage every 0.25 s, range 750
   if ((u.sk ?? 0) !== sk) u.sk = sk;
-  const S = sk ? NARK : NAR, reach = S.r + rangeUp(b, u);
+  const S = sk ? NARK : NAR, reach = b.tug ? S.r0 : S.r;
   u.sg ??= [0, 0];
   u.na ??= [undefined, undefined];
   for (let k = 0; k < 2; k++) {
@@ -1946,7 +1959,7 @@ function podStep(b, u, d, e, dist, ev) {
   if (b.tick < k.at) return;
   const foe = k.id === e.id ? e : b.units.find((o) => o.id === k.id && !o.dead && o.hp > 0) ?? e;
   const a = u.a ?? (u.team === 1 ? PI : 0), off = (k.i % 2 ? -1 : 1) * P.side;
-  const x0 = u.x + dcos(a) * P.out - dsin(a) * off, y0 = u.y + dsin(a) * P.out + dcos(a) * off, T = Math.max(0.2, len(foe.x - x0, foe.y - y0) / P.speed);
+  const x0 = u.x + dcos(a) * P.out - dsin(a) * off, y0 = u.y + dsin(a) * P.out + dcos(a) * off, T = Math.max(0.2, len(foe.x - x0, foe.y - y0) / (P.speed * farShot(b)));
   (b.rockets ??= []).push({ x1: foe.x, y1: foe.y, tg: foe.id, t: 0, T, dm: P.d, splash: P.splash, inner: P.inner, edge: P.edge, all: 1, pod: 1, team: u.team, src: u.id });
   ev.push({ k: "rkt", x0, y0, x1: foe.x, y1: foe.y, z0: P.z, z1: UNITS[foe.t].air ? P.z : 6, flat: 1, pod: 1, T, team: u.team, src: u.id });
   u.rc = 1;
@@ -1979,7 +1992,7 @@ function cruiseStep(b, u, d, dt, ev) {
   if (e && dist <= d.r && dist >= d.min) {
     u.er = Math.min(1, (u.er ?? 0) + dt / M.raise);
     if (u.er >= 1 && !(u.cd > 0)) {
-      const a = u.a ?? (u.team === 1 ? PI : 0), x0 = u.x - dcos(a) * M.back, y0 = u.y - dsin(a) * M.back, T = Math.max(0.2, dist / M.speed);
+      const a = u.a ?? (u.team === 1 ? PI : 0), x0 = u.x - dcos(a) * M.back, y0 = u.y - dsin(a) * M.back, T = Math.max(0.2, dist / (M.speed * farShot(b)));
       u.cd = d.cd;
       (b.rockets ??= []).push({ x1: e.x, y1: e.y, tg: e.id, t: 0, T, dm: d.d, splash: M.splash, inner: M.inner, edge: M.edge, all: 1, cruise: 1, team: u.team, src: u.id });
       ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: M.z, z1: UNITS[e.t].air ? UNITS.vos.pods.z : 6, T, cruise: 1, team: u.team, src: u.id });
@@ -2874,11 +2887,11 @@ function moveNades(b, dt, ev) {
   c4Step(b, ev);
 }
 /** The Sicario's C4 (Bene 19.12.2026): every C4.cd s he throws a charge at the nearest enemy vehicle within his range (C4.r); it sticks to it and is set off C4.fuse s later (the "button" is pressed by itself), 300 damage to that vehicle. */
-export const C4 = { dm: 300, cd: 6, fuse: 1, r: 750, rad: 100 };
+export const C4 = { dm: 300, cd: 6, fuse: 1, r: farReach(750), r0: 750, rad: 100 };
 function c4Step(b, ev) {
   for (const u of b.units) {
     if (u.w !== "sic" || u.dead || u.home || u.ghost || (u.c4 ?? 0) > b.tick) continue;
-    let best = null, bd = C4.r + rangeUp(b, u);
+    let best = null, bd = b.tug ? C4.r0 : C4.r;
     for (const o of b.units) {
       const od = UNITS[o.t];
       if (o.team === u.team || o.dead || o.home || o.hid || o.ghost || o.empty || o.hp <= 0 || !od.armor || od.air || od.wire || od.immobile) continue;
@@ -2934,7 +2947,7 @@ function moveStinger(b, m, dt, ev) {
   if (o) { m.tx = o.x; m.ty = o.y; }
   m.v = Math.min(STINGER.max, m.v + STINGER.acc * dt);
   const dx = (m.tx ?? m.x) - m.x, dy = (m.ty ?? m.y) - m.y, dz = STINGER.air - m.z;
-  const dist = Math.sqrt(dx * dx + dy * dy + dz * dz), step = m.v * dt;
+  const dist = Math.sqrt(dx * dx + dy * dy + dz * dz), step = m.v * farShot(b) * dt;
   if (dist <= step + (o ? UNITS[o.t].rad : 0)) { // there: it bursts, and hurts if the target is still flying
     m.done = 1;
     ev.push({ k: "airhit", x: m.x + dx, y: m.y + dy });
@@ -2968,7 +2981,7 @@ function moveMissiles(b, dt, ev) {
     const flies = !!o && !!UNITS[o.t].air, tx = o ? o.x : m.x, ty = o ? o.y : m.y, tz = flies ? STINGER.air : 8;
     const dx = tx - m.x, dy = ty - m.y, dz = tz - m.z;
     const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    const step = JAV.speed * dt;
+    const step = JAV.speed * farShot(b) * dt;
     if (dist <= step) {
       m.done = 1;
       ev.push({ k: flies ? "airhit" : "javhit", x: tx, y: ty, rpg: m.rpg && o && o.t !== "sol" ? 1 : undefined }); // rpg: the RPG hit a vehicle or a building (the sound of the burst)

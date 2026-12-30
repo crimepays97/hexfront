@@ -14,7 +14,7 @@ describe("Molotov thrower", () => {
   it("has the Grenadier's numbers, tier I, the Rebels'", () => {
     for (const k of ["cd", "s", "core", "blast", "edge", "noAir"]) expect(WEAPONS.mol[k]).toBe(WEAPONS.gl[k]);
     expect(WEAPONS.mol.d).toBe(30); // the impact: the Grenadier throws 45
-    expect(WEAPONS.mol.r).toBe(600); // Ben 23.12.2026: the former Rebel bonus in the base number (the Grenadier: 800)
+    expect(WEAPONS.mol.r).toBe(1870); // Ben 23.12.2026: the former Rebel bonus in the base number (the Grenadier: 2380); three times as far since 30.12.2026
     expect(WEAPONS.mol.fire).toBe(1);
     expect(TIER.mol).toBe(1);
     expect(UNIT_FACTION.mol).toBe("freedom");

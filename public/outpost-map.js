@@ -1,6 +1,6 @@
 // outpost-map.js - what the picture reads from the map "Außenposten" (maps/aussenposten.js holds the numbers): the zones, the course of the river, the bridges and the outline
 // of the field. Set on the town of a match the first time it is drawn; the rules never read it.
-import { W, H, RIVER, BRIDGES, STREETS, riverCourse, outline, topAt, botAt, zoneAt } from './maps/aussenposten.js';
+import { W, H, RIVER, BRIDGES, STREETS, PLAZAS, riverCourse, outline, topAt, botAt, zoneAt } from './maps/aussenposten.js';
 import { CELL, keyOf } from './map-town.js';
 
 function river() {
@@ -40,9 +40,11 @@ function trees(city) {
     west.push({ kind, x: Math.round(x), y: Math.round(y), r: 30, solid: false }); return true;
   };
   for (const row of riverCourse(380)) for (const x of row.x) for (const side of [-1, 1]) add(x + side * (row.half + 210 + r() * 60), row.y + (r() - 0.5) * 120, 'tree');
-  for (const [type, count, kinds] of [['suburb', 120, ['tree', 'yardPalm', 'grove']], ['city', 48, ['tree', 'yardPalm']]]) {
+  // date palms in two rows of four round every square: the special building stands open between them
+  for (const p of PLAZAS) for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-0.36, -1], [0.36, -1], [-0.36, 1], [0.36, 1]]) add(p.x + u * (p.hw - 235), p.y + v * (p.hh - 235), 'yardPalm');
+  for (const [type, count, kinds] of [['suburb', 90, ['tree', 'yardPalm', 'yardPalm', 'grove', 'stones']], ['city', 24, ['yardPalm']], ['industry', 14, ['stones']]]) {
     for (let tries = 0, n = 0; n < count && tries < 3000; tries++) {
-      const x = 4200 + r() * (W / 2 - 4200), y = r() * H;
+      const x = 2400 + r() * (W / 2 - 2400), y = r() * H;
       if (zoneAt(x, y) === type && add(x, y, kinds[Math.floor(r() * kinds.length)])) n++;
     }
   }
@@ -53,6 +55,6 @@ function trees(city) {
 /** Is this the town of the map "Außenposten"? Then it carries what the picture needs ($zones, $streets, $river, $bridges, $outline). */
 export function dressOutpost(city) {
   if (city?.$map?.name !== 'Außenposten') return false;
-  if (!city.$river) { city.$zones = true; city.$streets = STREETS; city.$river = river(); city.$bridges = bridges(); city.$outline = outline(); city.$deco = trees(city); }
+  if (!city.$river) { city.$zones = true; city.$plazas = PLAZAS; city.$streets = STREETS; city.$river = river(); city.$bridges = bridges(); city.$outline = outline(); city.$deco = trees(city); }
   return true;
 }

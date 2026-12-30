@@ -385,10 +385,15 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Hauptmenü:** „Gegner finden“ und „Gegen Bot“ öffnen zuerst das Fenster „Spielmodus wählen“ (`MODES` in `start.js`), danach Gegner (1 gegen 1, 2 gegen 2, Einladungslink) oder Bot-Stärke; „Wiki“ oben, „Patchnotes“.
 - Von der KI gewählt: Aussehen, Basis-Leben, Maße und Grautöne. Nicht auf schwachen Rechnern gemessen.
 
-## Reichweiten in Metern (Bene 30.12.2026, V768)
+## Maßstab: 34 Einheiten = 1 m (Ben 30.12.2026; ersetzt „10 Einheiten = 1 m“ von V768)
 
-- Jede angezeigte Reichweite, jeder Radius und jeder Abstand steht in Metern: 10 Einheiten = 1 m, immer über `metres(units, lang)` aus `metres.js`. Neue Texte rechnen nie selbst um und zeigen nie rohe Einheiten.
-- Nur Anzeige: `sim.js`, Karten, `cardStats` und alle Zahlen in dieser Datei bleiben in Einheiten. Von der KI gewählt: Tempo und die Kartenmaße im Editor ohne Meter. Test `test/metres.test.ts`.
+- Jede angezeigte Reichweite, jeder Radius und jeder Abstand steht in Metern: 34 Einheiten = 1 m (ein Faktor für alles, auch Schussweiten), immer über `metres(units, lang)` aus `metres.js`. Neue Texte rechnen nie selbst um und zeigen nie rohe Einheiten.
+- Derselbe Maßstab gilt für jede weitere Modellarbeit (Häuser, Fahrzeuge, Einheiten, Deko): eine Figur ist 2 m = 68 Einheiten. Bestehende Modelle werden beim nächsten Überarbeiten angeglichen.
+- Nur Anzeige und Aussehen: `sim.js`, Karten, `cardStats` und alle Zahlen in dieser Datei bleiben in Einheiten. Von der KI gewählt: Tempo und die Kartenmaße im Editor ohne Meter. Test `test/metres.test.ts`.
+
+## Alle Waffenreichweiten dreifach (Ben 30.12.2026)
+
+- Was in `UNITS`/`WEAPONS` steht, ist die **Grundzahl**. Beim Laden von `sim.js` wird jede Waffenreichweite und Mindestreichweite mal 3 genommen und auf 5 m (170 Einheiten) gerundet (`farReach`); `r` ist der Spielwert, `r0` die Grundzahl. Neue Werte also weiter als Grundzahl eintragen. Zuschläge (Dach, Block, Forschung, Haltung) stehen schon dreifach im Code, Geschosse fliegen dreimal so schnell. Nicht verdreifacht: Sprengradien, Schläge, Heil-, Radar- und Lager-Radien, die Häuser als Laufziel und Tauziehen. Paket `docs/packages/reichweiten-x3.md`.
 
 ## Bodentexturen im Map-Editor (Bene 30.12.2026, V766)
 

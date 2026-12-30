@@ -19,7 +19,7 @@ describe("anti-tank emplacement targets", () => {
     expect(list[0].hp).toBe(hp[0]);
   });
   it("shoots a soldier when no vehicle is in range", () => {
-    const { b, list } = field("pak", [["sol", 120], ["tec", 2500]]);
+    const { b, list } = field("pak", [["sol", 120], ["tec", 4000]]);
     const hp0 = list[0].hp;
     for (let i = 0; i < 60; i++) rtStep(b, []);
     expect(list[0].hp).toBeLessThan(hp0);

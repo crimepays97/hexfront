@@ -38,7 +38,7 @@ export function tacOk(u) {
 /** May THIS unit have the strategy m? The defensive stance is for soldiers on foot. */
 export const tacFits = (m, u) => tacOk(u) && (m === TAC.GUARD ? u.t === "sol" && u.w !== "gur" : true);
 /** The defensive stance reaches this much further; the retreat ends this far from the own end. */
-export const GUARD_RANGE = 100, HOME_LINE = 300;
+export const GUARD_RANGE = 340, HOME_LINE = 300;
 export const tacReach = (b, u) => (b.alt && u.tac === TAC.GUARD && tacFits(TAC.GUARD, u) ? GUARD_RANGE : 0);
 
 /** New "Classic": units with the strategy attack are this much faster, on the march as well (Bene 27.12.2026). */
