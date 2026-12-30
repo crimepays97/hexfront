@@ -74,6 +74,10 @@ describe("admin balance view", () => {
     expect(h).not.toContain('data-tab="faction"');
     expect(h).not.toContain('data-tab="research"');
     expect(h).toContain("Brandgraben");
+    // most matches won: the scale opens to 100 % and no end label sits under the line
+    const high = viewHtml(answer({ filters: { mode: "tug" }, baseline: 1 }), names, ui);
+    expect(high).toContain("<span>0 %</span><b>100 %</b><span></span>");
+    expect(viewHtml(answer(), names, ui)).toContain("<span>20 %</span><b>50 %</b><span>80 %</span>");
   });
 
   it("explains the empty state and marks demo data", () => {

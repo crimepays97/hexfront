@@ -46,8 +46,11 @@ const baseOf = (d) => d.baseline ?? 0.5;
 /** The tabs a mode has: Tauziehen knows no factions and no research, and its one special strike is the fire trench. */
 export const tabsOf = (d) => (isTug(d) ? TABS.filter(([t]) => t !== 'faction' && t !== 'research').map(([t, l, f]) => [t, t === 'power' ? 'Brandgraben' : l, f]) : TABS);
 
-/* scale 20 % to 80 %, the line at --mid is what a rate is compared with; values outside sit at the edge (the number beside it is exact) */
-const pos = (v) => Math.max(0, Math.min(100, ((v - 0.2) / 0.6) * 100));
+/* scale 20 % to 80 %, the line at --mid is what a rate is compared with; values outside sit at the edge (the number beside it is exact).
+   A comparison line near or beyond those ends (players winning most matches against the computer) gets the whole 0 % to 100 %. */
+let scale = [0.2, 0.8];
+const useScale = (d) => { const b = baseOf(d); scale = b < 0.3 || b > 0.7 ? [0, 1] : [0.2, 0.8]; };
+const pos = (v) => Math.max(0, Math.min(100, ((v - scale[0]) / (scale[1] - scale[0])) * 100));
 export function interval(x) {
   if (x.rate === null || x.rate === undefined) return '<div class="bl-iv bl-empty"></div>';
   const cls = x.verdict === 'strong' ? ' s' : x.verdict === 'weak' ? ' w' : '';
@@ -102,10 +105,11 @@ function tableRow(x, names, facRate) {
     `<span class="bl-u bl-x" title="${usedOf}"><span class="bl-use grey"><i style="width:${(use ?? 0) * 100}%"></i></span><span class="bl-pc">${pc(use)}<small>${x.eligible === undefined ? `${num(x.games)} Partien` : `${num(x.used)} von ${num(x.eligible)}`}</small></span></span><span class="bl-r bl-x">${last}</span><span><span class="bl-tag ${v === 'strong' ? 's' : v === 'weak' ? 'w' : v === 'unused' ? 'n' : ''}">${VERDICT[v] ?? ''}</span></span></div>`;
 }
 
-const HEAD = (first, facCol, last, mid = '50 %') => `<div class="bl-tr bl-th"><span>${first}</span><span class="bl-x">${facCol}</span><span class="bl-axis"><span>20 %</span><b>${mid}</b><span>80 %</span></span><span class="bl-r">Siege</span><span class="bl-r bl-x">Partien</span><span class="bl-x">Genutzt</span><span class="bl-r bl-x">${last}</span><span>Urteil</span></div>`;
+const HEAD = (first, facCol, last, mid) => `<div class="bl-tr bl-th"><span>${first}</span><span class="bl-x">${facCol}</span><span class="bl-axis"><span>${pos(mid) < 18 ? '' : pc(scale[0])}</span><b>${pc(mid)}</b><span>${pos(mid) > 82 ? '' : pc(scale[1])}</span></span><span class="bl-r">Siege</span><span class="bl-r bl-x">Partien</span><span class="bl-x">Genutzt</span><span class="bl-r bl-x">${last}</span><span>Urteil</span></div>`;
 
 /** The detail tabs below the three answers. `ui` = { tab, fac, sort }. */
 export function details(d, names, ui) {
+  useScale(d);
   const tug = isTug(d), own = tabsOf(d), [type, label, field] = own.find((t) => t[0] === ui.tab) ?? own.find((t) => t[0] === 'unit');
   const facRate = Object.fromEntries((d.factions ?? []).filter((f) => f.rate !== null && f.enough).map((f) => [f.key, `${pc(f.rate)}, ${num(f.n)} Partien`]));
   let list = (d[field] ?? []).map((x) => ({ ...x, type }));
@@ -118,7 +122,7 @@ export function details(d, names, ui) {
   let html = `<div class="bl-tabs">${tabs}</div>`;
   if (!list.length) return html + `<p class="bl-none">${empty}</p>`;
   html += `<div class="bl-tools">${facSel}${sort}<span class="bl-dim">Punkt = Siegquote, Strich = 95-%-Spanne, Mittellinie = ${tug ? `${pc(baseOf(d))} (so oft gewinnen Spieler insgesamt)` : '50 %'}</span></div>` +
-    HEAD(label, type === 'faction' ? '' : tug ? 'Fraktion' : 'Fraktion (deren Quote)', type === 'faction' ? 'Spiegel' : 'Ø Anzahl', pc(baseOf(d))) + sortItems(list, ui.sort, names, baseOf(d)).map((x) => tableRow(x, names, type === 'faction' ? {} : facRate)).join('');
+    HEAD(label, type === 'faction' ? '' : tug ? 'Fraktion' : 'Fraktion (deren Quote)', type === 'faction' ? 'Spiegel' : 'Ø Anzahl', baseOf(d)) + sortItems(list, ui.sort, names, baseOf(d)).map((x) => tableRow(x, names, type === 'faction' ? {} : facRate)).join('');
   if (type === 'faction' && d.matchups?.length) {
     html += '<h3>Fraktion gegen Fraktion <small>Siegquote der erstgenannten</small></h3>' + d.matchups.map((m) =>
       `<div class="bl-row"><div class="bl-nm"><b>${esc(names.fac[m.a] ?? m.a)}</b><span>gegen ${esc(names.fac[m.b] ?? m.b)}</span></div>${interval({ ...m, verdict: !m.enough ? 'unclear' : m.lo > 0.5 ? 'strong' : m.hi < 0.5 ? 'weak' : 'even' })}<div class="bl-v"><b>${pc(m.rate)}</b><span>${num(m.n)} Partien${m.enough ? '' : ' · noch nicht aussagekräftig'}</span></div></div>`).join('');
@@ -140,6 +144,7 @@ export const mixedVersions = (d, verFrom) => (d.versions ?? []).filter((v) => !v
 
 /** The whole answer: banner, hints, three answers, tabs, data line. */
 export function viewHtml(d, names, ui) {
+  useScale(d);
   let h = '';
   if (d.demo) h += '<div class="bl-banner">BEISPIELDATEN: Urteile und Tabellen der Auswertung sind erfunden. „Bisherige Zahlen“ ganz unten sind echt. Zurück über „Daten: Echte Partien“.</div>';
   const vers = mixedVersions(d, ui.verFrom);
@@ -177,7 +182,7 @@ function init() {
   function paintFilters() {
     for (const seg of document.querySelectorAll('#blFilters [data-f]')) {
       const key = seg.dataset.f;
-      for (const b of seg.querySelectorAll('button')) { const on = key === 'kind' ? state.kind.includes(b.dataset.v) : String(state[key]) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+      for (const b of seg.querySelectorAll('button')) { const on = key === 'kind' ? (state.mode === 'tug' ? b.dataset.v === 'bot' : state.kind.includes(b.dataset.v)) : String(state[key]) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     }
     // two against two and Tauziehen have no ranking points (a skill band would leave the page empty); Tauziehen is always against the computer
     for (const b of document.querySelectorAll('#blFilters [data-f="skill"] button')) { b.disabled = state.mode === 'duo' || state.mode === 'tug'; b.title = b.disabled ? 'In diesem Modus gibt es keine Ranglisten-Punkte' : ''; }
@@ -193,8 +198,8 @@ function init() {
     if (!data) return;
     $('blCount').textContent = num(data.matches);
     const had = document.activeElement, mark = $('blBody').contains(had) ? ['data-tab', 'data-open', 'data-jump'].map((a) => had.hasAttribute(a) && `[${a}="${CSS.escape(had.getAttribute(a))}"]`).find(Boolean) || (had.id && '#' + had.id) : null;
-    $('blBody').style.setProperty('--mid', pos(data.baseline ?? 0.5) + '%');
     $('blBody').innerHTML = viewHtml(data, names, ui);
+    $('blBody').style.setProperty('--mid', pos(baseOf(data)) + '%');
     if (mark) $('blBody').querySelector(mark)?.focus({ preventScroll: true });
   }
   async function load() {
