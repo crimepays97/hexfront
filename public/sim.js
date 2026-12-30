@@ -415,16 +415,17 @@ export const GUN_ALT = { gue: 15, gur: 15, snp: 100, snk: 100, flame: 7.5 }; // 
 /** Health only in the new Classic, by weapon (a man) or type (a vehicle): the Scorcher (Bene 28.12.2026; everywhere else 200), elite soldier 180, Tigr 400, Vostok-7 900, Narco pickup 750 (29.12.2026). */
 export const HP_ALT = { flame: 250, eli: 220, tgr: 600, vos: 800, nar: 700 };
 /** Range only in the new Classic: every unit reaches `add` farther (Bene 30.12.2026), its side guns and the C4 too, and the ambulance heals that much farther. Not: emplacements, the machete, and trucks and bombers whose `r` is no weapon. */
-export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500 }; // on top of `add` (all Bene 30.12.2026): the tanks, the two launchers Babushka and DARIA-2, the helicopters
+export const RANGE_ALT = { add: 250, tank: 750, long: 1000, heli: 500, sniper: 1000, inf: 250 }; // on top of `add` (all Bene 30.12.2026): the tanks, the two launchers Babushka and DARIA-2, the helicopters, the snipers, all other infantry
 export const TANKS = new Set(["kol", "zar", "plz", "shm", "mini", "mas", "lob"]); // battle, clearance and minigun tanks; not the carriers (BTR-97, Panzerkarre, Búfalo)
 export const reaches = (t) => { const d = UNITS[t]; return !!d && !d.bld && !d.immobile && !d.bike && (d.d > 0 || !!d.heal); };
 /** Only in the new Classic: how much faster the shells and bullets of the tanks (TANKS) fly (Bene 30.12.2026); the Lobster's jet has no flight. */
-export const SHOT_ALT = { tank: 1.5 };
-const moreOf = (t) => (TANKS.has(t) ? RANGE_ALT.tank : t === "bab" || t === "dar" ? RANGE_ALT.long : UNITS[t].air ? RANGE_ALT.heli : 0); // the bomber never comes here (reaches)
+export const SHOT_ALT = { tank: 1.5, sniper: 1.25 };
+export const SNIPERS = new Set(["snp", "snk", "fco", "rsn"]);
+const moreOf = (t, w) => (t === "sol" ? (SNIPERS.has(w) ? RANGE_ALT.sniper : RANGE_ALT.inf) : TANKS.has(t) ? RANGE_ALT.tank : t === "bab" || t === "dar" ? RANGE_ALT.long : UNITS[t].air ? RANGE_ALT.heli : 0); // the bomber never comes here (reaches)
 /** How much farther a unit reaches in this match. */
 export function rangeUp(b, u) {
   const r = b.research?.[own(u)];
-  return (r?.spot || r?.far) && reaches(u.t) ? RANGE_ALT.add + moreOf(u.t) : 0; // far: a fight of the map editor (map-data.js) has only the ranges of the new Classic
+  return (r?.spot || r?.far) && reaches(u.t) ? RANGE_ALT.add + moreOf(u.t, u.w) : 0; // far: a fight of the map editor (map-data.js) has only the ranges of the new Classic
 }
 const FAR = new WeakMap(); // stats object -> the same with the longer range (a stable object, for RCACHE)
 function farStats(d, add) {
@@ -1304,7 +1305,7 @@ function fire(b, u, e, dist, ev) {
   } else if (u.t === "sol" || u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "pkr" || u.t === "plz" || TOPGUN[u.t] || u.t === "nar") {
     const ms = u.t === "mas", tk = u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
-    const BS = (ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406) * (TANKS.has(u.t) && b.research?.[own(u)]?.spot ? SHOT_ALT.tank : 1); // bs: a weapon with its own muzzle velocity
+    const BS = (ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406) * (b.research?.[own(u)]?.spot ? (TANKS.has(u.t) ? SHOT_ALT.tank : SNIPERS.has(u.w) ? SHOT_ALT.sniper : 1) : 1); // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
     const ft = dist / BS;
     const an = datan2(e.y - u.y, e.x - u.x);

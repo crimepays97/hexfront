@@ -3,7 +3,7 @@
 import { pinBtn } from './trade-win.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { statIcon } from './stat-icons.js';
-import { RANGE_ALT, statSources, statsFor, WEAPONS, UNITS, SCRAP, MINE, NAR, NARK, LAZ, SANIS } from './sim.js';
+import { RANGE_ALT, SNIPERS, statSources, statsFor, WEAPONS, UNITS, SCRAP, MINE, NAR, NARK, LAZ, SANIS } from './sim.js';
 import { TUN } from './tunnel.js';
 import { RT, hpFactor, chipRate, extortPer, oilMul, researchIncome } from './rt.js';
 import { cardName, unitChips, RECRUIT, REK } from './rt-cards.js';
@@ -41,7 +41,7 @@ const STAT_NAME = { men: ['Mann je Karte', 'Men per card'], range: ['Reichweite'
 
 /** What the research `k` changes on the soldier `unit`, from the values of the game: [symbol, short, before, after]. */
 export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alternativ (research.spot), where the racketeer collects less
-  const num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), off = Math.round((1 - RECRUIT) * 100), pct = (n) => `${num(n)} %`, far = spot ? RANGE_ALT.add : 0; // every unit reaches farther in the new Classic
+  const num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), off = Math.round((1 - RECRUIT) * 100), pct = (n) => `${num(n)} %`, far = spot ? RANGE_ALT.add + (SNIPERS.has(unit) ? RANGE_ALT.sniper : WEAPONS[unit] ? RANGE_ALT.inf : 0) : 0; // every unit reaches farther in the new Classic
   // researches that change no soldier: [symbol, short, before (null = new), after, [name de, en]]
   if (k === 'recruit') return [['money', `−${off} %`, pct(100), pct(100 - off), ['Geld je Karte', 'Money per card']], ['scrap', `−${off} %`, pct(100), pct(100 - off), ['Schrott je Karte', 'Scrap per card']]];
   if (k === 'recycling') return [['scrap', `+${num(SCRAP.passive)}/s`, `${num(SCRAP.passive)}/s`, `${num(SCRAP.passive * 2)}/s`, ['Schrott je Infanterist', 'Scrap per infantryman']], ['veh', '+25 %', pct(100), pct(125), ['Schrott aus Wracks', 'Scrap from wrecks']]];

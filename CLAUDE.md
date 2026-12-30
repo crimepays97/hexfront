@@ -388,7 +388,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `RANGE_ALT.add` in `sim.js`, vergeben in `statsNow` über `rangeUp(b, u)`; die Grundwerte `r` und alle Reichweiten-Angaben in dieser Datei gelten ohne diesen Zuschlag. **Eine neue Nebenwaffe mit eigener Reichweite zählt `rangeUp` dazu** (wie Seiten-MGs, `narGuns`, C4, `healStep`).
 - Von der KI gewählt: nicht für Stellungen, Macheten-Biker, Bomber, Radar- und Spawn-LKW (`reaches`).
-- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte; die Operation nicht. Ein neuer Panzer gehört in diese Liste.
+- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Scharfschützen (`SNIPERS`): `sniper` (+1.250 insgesamt), Kugeln 1,25 mal so schnell; übrige Infanterie `inf` (+500 insgesamt) (V750). Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte; die Operation nicht. Ein neuer Panzer gehört in diese Liste.
 
 ## Wiki heißt Kommandozentrale (Bene 30.12.2026, V746)
 
