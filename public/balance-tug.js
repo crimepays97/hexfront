@@ -2,7 +2,7 @@
 // The match runs only in the browser, so this is the only source. Only the orders of the player; no name, no account.
 
 /** The report of one match; null when nothing happened yet. `orders` is the log of the match, `ticks` how long it ran. */
-export function tugReport({ level, loadout, orders, ticks, over, winner }) {
+export function tugReport({ level, loadout, orders, ticks, over, winner, gaveUp }) {
   if (ticks < 300) return null;
   const units = {}, build = {};
   let trench = 0, rank = 1;
@@ -16,7 +16,8 @@ export function tugReport({ level, loadout, orders, ticks, over, winner }) {
     else if (a.type === 'ignite') trench++;
   }
   for (const [k, u] of Object.entries(units)) if (!u[0]) delete units[k]; // ordered and taken back again
-  return { level, loadout, result: !over ? 'left' : winner === 0 ? 'win' : winner === 1 ? 'loss' : 'draw', ticks, units, build, trench };
+  const result = over ? (winner === 0 ? 'win' : winner === 1 ? 'loss' : 'draw') : gaveUp ? 'loss' : 'left'; // giving up is a lost match
+  return { level, loadout, result, ...(gaveUp && !over ? { gaveUp: true } : {}), ticks, units, build, trench };
 }
 
 /** Sends it; a failure is of no concern to the player. `keepalive`: also while the tab closes. */

@@ -30,11 +30,11 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
   };
   /** Tells the server how the match went, once: at the end, or when the player leaves it. */
   let sent = !report;
-  function leave() {
+  function leave(gaveUp) { // `true` from the button "give up"; the event of pagehide does not count as that
     if (sent) return;
     sent = true;
     globalThis.removeEventListener?.('pagehide', leave);
-    sendTugReport(tugReport({ level, loadout: b.tug.lo[0], orders: b.log, ticks: b.tick, over: b.over, winner: b.winner }));
+    sendTugReport(tugReport({ level, loadout: b.tug.lo[0], orders: b.log, ticks: b.tick, over: b.over, winner: b.winner, gaveUp: gaveUp === true }));
   }
   if (report) globalThis.addEventListener?.('pagehide', leave);
   return { f, b, act, leave };

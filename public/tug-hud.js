@@ -134,7 +134,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     else if (d.hud === 'on') { if (shown === 'help') help(false); else halt(false); }
     else if (d.hud === 'help') help(true);
     else if (d.hud === 'cards') change();
-    else if (d.hud === 'give') { if (d.sure) end(t.lose); else { d.sure = 1; b.textContent = t.sure; } }
+    else if (d.hud === 'give') { if (d.sure) { M.leave?.(true); end(t.lose); } else { d.sure = 1; b.textContent = t.sure; } }
     else if (d.hud === 'again') again();
     else if (d.hud === 'menu') close();
   });

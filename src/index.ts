@@ -263,7 +263,7 @@ export default {
       try { if (text.length <= TUG_MAX_BYTES) body = JSON.parse(text); } catch { /* not JSON */ }
       const record = tugRecord(body);
       if (!record) return new Response("Bad report", { status: 400 });
-      const ok = await env.STATS.get(env.STATS.idFromName("main")).tugMatch(record, request.headers.get("CF-Connecting-IP") ?? "local", VERSION);
+      const ok = await env.STATS.get(env.STATS.idFromName("main")).tugMatch(record, request.headers.get("CF-Connecting-IP") ?? "local", (await userOf(request, env))?.uid ?? null, VERSION);
       return new Response(null, { status: ok ? 204 : 429 });
     }
 
