@@ -127,3 +127,11 @@
 #tug .tg-levels button[aria-checked=true]{background:rgba(255,204,85,.25);border-color:#ffcc55;font-weight:700}
 #tug .tg-lo footer{flex-wrap:wrap;align-items:center}
 #tug .tg-tiers section>div{grid-template-columns:repeat(auto-fill,minmax(clamp(62px,6vw,82px),1fr))}
+/* the tutorial (tug-tutorial.js) in the look of tutorial.css; its box stays at the top left, clear of the cards and the lane */
+#tug.tu-on .tg-goal{display:none}
+#tug .tu-box{left:10px;top:10px;width:min(340px,calc(100vw - 20px));max-height:calc(100% - 20px);overflow-y:auto}
+#tug .tu-box.end{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 20px))}
+#tug .tu-b button{font:700 13px 'Courier New',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;padding:8px 14px;min-height:38px;border:1px solid var(--ac);border-radius:0;background:transparent;color:var(--ac)}
+#tug .tu-b .tu-go{background:var(--ac);color:#2a1c08}
+#tug .tu-b .tu-q{border-color:transparent;opacity:.65;font-weight:400}
+@media (max-width:1100px){#tug .tu-box{top:56px;width:min(280px,calc(100vw - 20px))}}
