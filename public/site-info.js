@@ -12,7 +12,7 @@ export const TOWN_SITES = Object.keys(TOWN), isTown = (key) => key in TOWN;
 export const SITE_KEYS = ['hq', 'oil', 'chip', 'sat', 'fact', 'air', 'meth', 'bun', 'wrb', ...TOWN_SITES];
 export const isSite = (key) => SITE_KEYS.includes(key);
 /** The buildings in the yard of a faction, in the order of the building bar (yard.js yardCards). */
-export const sitesOf = (fac) => SITE_KEYS.slice(0, 7).filter((k) => (k !== 'meth' || fac === 'cartel') && (k !== 'chip' || !['cartel', 'krasny', 'freedom'].includes(fac)));
+export const sitesOf = (fac) => SITE_KEYS.slice(0, 7).filter((k) => (RT.fog || k !== 'sat') && (k !== 'meth' || fac === 'cartel') && (k !== 'chip' || !['cartel', 'krasny', 'freedom'].includes(fac)));
 /** How many levels a building has; 1 = none to choose. */
 export const siteLevels = (key, fac) => ({ oil: facMods(fac).oilMax, chip: RT.chipCost.length, fact: RT.factMax, air: 1 + RT.airMax, meth: RT.methMax })[key] ?? 1;
 

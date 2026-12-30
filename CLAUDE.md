@@ -997,6 +997,19 @@ Optionen -> Performance-Modus (public/perf.js, PERF.on, gespeichert in wf_perf):
 - Neues, das im Weiß seine Farbe behalten muss, bekommt `userData.flag`; wem eine Gruppe gehört, sagt `userData.team` (0 eigen, 1 Gegner, 2 Wrack); durchsichtige Bodenbilder der Kulisse `userData.scenic` (werden weggelassen).
 - Der Ring beim Einnehmen (`drawRing` in `city3d.js`) ist eine schlanke Linie ohne grauen Kreis dahinter (Bene; nicht wieder einbauen), in allen Stilen.
 
+## Kein Kriegsnebel (Bene 30.12.2026, V745; gilt vor allen Absätzen über Nebel, GNSS und Funkmast)
+
+- `RT.fog` ist `false`: `createRt` setzt `b.clear`, `seesAll(b, t)` (`sim.js`) ist die eine Frage „sieht die Seite alles?“ für Regeln, Häuser und Bild. `true` bringt den Nebel in allen Modi zurück.
+- Mit dem Nebel ruhen (von der KI gewählt) Satellitenstation samt GNSS-Lizenz und die Funkmasten: nicht kaufbar, nicht einnehmbar, Masten bleiben Kulisse und Hindernis (`makePosts`, `postBlocks`). Texte fragen `RT.fog`.
+- Tests der Nebelregeln laufen mit `RT.fog = true` weiter; der Spielstand ohne Nebel steht in `test/nebel-aus.test.ts`.
+- Operation: In der Planung bleiben neue gegnerische Trupps verdeckt (`op-view.js` `veil`), damit der Plan geheim ist.
+
+## Farben der Wüstenstadt, Schimmer der Einheiten (Bene 30.12.2026, V745)
+
+- Stil „Standard“ hat seit V745 Häuser und Deko mit weniger Farbe und hellen Sand (Richtwert `#f5d7b5`). Farben in `scene-tone.js`: Boden über `DETAIL.tone` (`detailize` in `desert3d.js`), Häuser und Deko über `toneShape` in `world-kit.js`. Texturen bleiben, nur die Farbe darunter ändert sich. Andere Stile sind neutral.
+- `team-glow.js`: Einheiten schimmern in der Spielerfarbe (`GLOW`), am Boden darunter ein weicher Fleck (`SPOT`), abschaltbar (`FLOOR_GLOW` in `perf.js`, `wf_floorglow`), aus im Performance-Modus. **Bene will beides ganz subtil: keine farbigen Ränder, keine Ringe.** Wer nicht ganz sichtbar ist (Nebel), bekommt keinen Fleck.
+- Zwischenspeicher von Modellen brauchen `MAP.id` im Schlüssel, sonst tragen sie nach einem Stilwechsel die falschen Farben.
+
 ## Oberflächen mit Tiefe (Parallax, Bene 29.12.2026, V730)
 
 - `relief.js` (nur Darstellung) gibt Häusern, Dächern, Pflaster und dem Boden echte Tiefe, im normalen Modus (`LOOK.normal`, nur nah, wenige Schritte) und im HQ-Modus (`LOOK.hq`, über `hq-fx/facade-depth.js`). Aus im Performance-Modus und im Stil „2050“. Die Höhen rechnet `relief-worker.js` aus den vorhandenen Normalenbildern, kein Download; bis dahin ist alles flach (`uHqOn` 0).

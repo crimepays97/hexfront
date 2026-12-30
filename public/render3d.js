@@ -2,7 +2,7 @@
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import { createRacketFx, knock, shiftOf } from './racket-fx.js';
-import { PERF, HQ, BLOOD } from './perf.js';
+import { PERF, FLOOR_GLOW, HQ, BLOOD } from './perf.js';
 import { DAY_AIR, SKYU, hazeOf, lightAt, setSky } from './day-cycle.js'; // the hour of the day
 import { fogTile } from './real-fx.js';
 import { REAL } from './real.js'; // the column of smoke of a fire comes from real-fx.js (burn) while REAL is on
@@ -41,6 +41,9 @@ import { LOOK2050, mkbg2050, paintGround2050, paintTown2050, paintMap2050, build
 import { LOOK_OUTPOST, mkbgOutpost, paintGroundOutpost, paintTownOutpost, paintMapOutpost, buildOutpostLand } from './world-outpost.js'; // the scenery style Outpost
 import { createMapScene } from './map-view3d.js';
 import { createPostLook } from './outpost-look.js';
+import { glowUnit, glowSet, glowGround } from './team-glow.js'; // units shimmer in the colour of their side
+import { groundTone } from './scene-tone.js';
+const DEAD_THINGS = new Set(['wire', 'tun', 'tux', 'tex', 'bun', 'wrb']); // no shimmer: they are no men and no machines
 import { recruitLook } from './recruit-house.js';
 import { isFlat, MAP, roofLift, wallTop, unitGrow } from './map-theme.js'; // which surroundings the field wears (chosen at random for every match, picture only)
 import { TERRA_LOOK, mkbgTerra, paintGroundTerra, paintTownTerra, buildTerra } from './world-terra.js';
@@ -269,7 +272,7 @@ export function createRenderer(cv, opts) {
   let mapG = null; // the town of a match that is played on a map of the editor (city.$map, map-view3d.js)
   let desert = null, envId = null, cityKey = null; // desert: the surroundings that stand now (of the theme envId); cityKey: the houses whose ground is painted into the texture
   // the themes (map-theme.js): their light, their ground and what stands round the field. The names of the desert stay where the code means "the surroundings".
-  const LOOKS = { desert: { ...DESERT, fogOfWar: 0xe0d6c2, track: 0xcdb58c, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra }, y2050: { ...LOOK2050, mk: mkbg2050, paint: paintGround2050, town: paintTown2050, map: paintMap2050, build: build2050Land }, outpost: { ...DESERT, ...LOOK_OUTPOST, mk: mkbgOutpost, paint: paintGroundOutpost, town: paintTownOutpost, map: paintMapOutpost, build: buildOutpostLand }, flat: { ...DESERT, ...FLAT_LOOK, mk: mkbgDesert, paint: paintGroundDesert, town: paintTown, build: buildDesert } };
+  const LOOKS = { desert: { ...DESERT, fog: 0xf0dfc4, fogOfWar: 0xeadfca, track: 0xe6cfa8, mk: mkbgDesert, ground: DESERT.ground, paint: paintGroundDesert, town: paintTown, build: buildDesert }, terra: { ...TERRA_LOOK, track: 0x7d8a52, mk: mkbgTerra, paint: paintGroundTerra, town: paintTownTerra, build: buildTerra }, y2050: { ...LOOK2050, mk: mkbg2050, paint: paintGround2050, town: paintTown2050, map: paintMap2050, build: build2050Land }, outpost: { ...DESERT, ...LOOK_OUTPOST, mk: mkbgOutpost, paint: paintGroundOutpost, town: paintTownOutpost, map: paintMapOutpost, build: buildOutpostLand }, flat: { ...DESERT, ...FLAT_LOOK, mk: mkbgDesert, paint: paintGroundDesert, town: paintTown, build: buildDesert } };
   const look = () => LOOKS[MAP.id] || LOOKS.desert, bgs = {};
   function repaint() { // the ground in the look that is on now
     const L = look(); bgs[MAP.id] = bgs[MAP.id] || L.mk(KD); L.paint(gctx, bgs[MAP.id].canvas, seat, KD); if (cityKey && !cityKey.$map) L.town(gctx, cityKey, KD); else if (mapG) L.map?.(gctx, mapG.city, KD);
@@ -286,7 +289,7 @@ export function createRenderer(cv, opts) {
     const L = look();
     if (envId !== MAP.id) dropSurroundings();
     if (!desert) { desert = L.build(KD); envId = MAP.id; simEdge(desert.env, { hx: HX, hz: HZ, scale: K, haze: L.fog, theme: MAP.id }); desert.field.userData.scenic = desert.env.userData.scenic = true; ZG.add(desert.field, desert.env); }
-    DETAIL.on.value = 1;
+    DETAIL.on.value = 1; DETAIL.tone.value.fromArray(groundTone());
     desert.field.visible = desert.env.visible = true;
     scene.fog = desertFog; scene.background = skyTex;
     desertFog.color.set(L.fog); TRK_SAND.set(L.track);
@@ -333,6 +336,7 @@ export function createRenderer(cv, opts) {
 
   // ----- dynamic content -----
   const dyn = new THREE.Group();
+  const spots = glowGround(ZG), glowOn = () => MAP.id === 'desert' && (!roomSt || !!roomSt.scene) && finT === null; // not in the show room and the closing scenes; the field of Tauziehen is a room with a scene
   const tyres = tyreTracks(dyn), feet = footTracks(dyn, f2w(0, 0, 0.8).y, f2w(0, 0, 0), f2w(W, H, 0)); // footprints of the infantry (foot-tracks.js)
   const clouds = cloudShade(dyn, f2w(0, 0, 0).y + 4.5, f2w(0, 0, 0), f2w(W, H, 0)); // high-quality mode: shadows of drifting clouds (cloud-shade.js)
   ZG.add(dyn);
@@ -1442,7 +1446,7 @@ export function createRenderer(cv, opts) {
       if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
       racketFx(S.ph === 'bat' && !roomSt ? L : [], st.ctick || 0, st.hz, st.city); // the racketeers go to the doors of their houses
-      const seen = new Set(), farList = [], solList = [];
+      const seen = new Set(), farList = [], solList = [], spotOn = glowOn() && FLOOR_GLOW.on && !PERF.on; spots.begin();
       const row = Array.isArray(ghost) ? ghost : null; // a row of field works being drawn: all of it shows
       const wix = L.some((u) => isWall(u.t)) || (row ? row.length : ghost && isWall(ghost.t)) ? wallIndex(L, st.grid && ghost) : null; // sandbags and HESCO join up with their neighbours (wall.js), the one being placed included
       const hopOf = (u) => { // how far a unit is on top of a block it climbs over: 0..1
@@ -1456,7 +1460,7 @@ export function createRenderer(cv, opts) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
           e.xl = u.xl || 1; if (was && e.xl > (was.xl || 1)) { for (const p of ['lx', 'ly', 'vx', 'vy', 'mv', 'mvs', 'dist', 'gait', 'la', 'yr', 'lmv', 'acc', 's1', 's2', 'gv']) if (was[p] !== undefined) e[p] = was[p]; // it keeps running in step
             const s = Q * WS * USC, big = u.t !== 'sol'; levelFx.rise(e, e.xl, { r: (big ? 27 : 10) * s, h: (big ? 26 : 19) * s }, now); } }
         seen.add(u);
@@ -1515,6 +1519,7 @@ export function createRenderer(cv, opts) {
         if (e.lod && VFAR.has(u.t) && !u.ghost && !(u.cons > 0) && FARB) farList.push(e); // far stage: drawn in batches (far-batch.js)
         if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
         if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
+        if (spotOn && !u.yard && !u.ghost && u.hp > 0 && !u.rz && u.roof === undefined && u.gar === undefined && !U[u.t]?.air && !isWall(u.t) && !DEAD_THINGS.has(u.t) && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) spots.add(e.group.position, f2w(0, 0, 1).y, (u.t === 'sol' ? 17 : 44) * Q * WS * USC, en ? 1 : 0); // like the prints: nobody in the fog is given away
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
         if ((u.t === 'dro' || u.t === 'dhe' || (u.t === 'vos' || u.t === 'hal') || u.t === 'bmb') && !u.yard) {
           if (airT !== t) { airT = t; airTop = 0; for (const c of st.city || []) if (!c.dead) airTop = Math.max(airTop, wallTop(c) * Q * WS + (c.stall ? 0 : 0.3)); } // storeys and roof fittings of the highest house
@@ -1538,6 +1543,7 @@ export function createRenderer(cv, opts) {
       }
       farBatch.run(farList); farBatch.runSoldiers(solList);
       tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq(); if (!HQ.on) { if (skin() === 'desert') reliefTick(sun, false); else reliefOff(); } /* the high-quality mode: hq-fx/facade-depth.js */
+      spots.end();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); forgetPlane(u.id); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }
       // placement preview
@@ -1688,6 +1694,7 @@ export function createRenderer(cv, opts) {
   sideMarks = () => { crews.forEach((g, i) => { g.userData.team = i === (seat & 1) ? 0 : 1; }); yardCrew?.teams.forEach((T, i) => { T.g.userData.team = (i & 1) === (seat & 1) ? 0 : 1; }); flatView.reset(); }; sideMarks();
   /** One picture through the composer; in the style Flat White the scene wears white for it (not in the show room and the closing scenes). */
   function drawScene() {
+    glowSet(glowOn() ? 1 : 0, current.own, current.enemy);
     if (!isFlat() || roomSt || finT !== null) { composer.render(); return; }
     flatView.wear(); try { composer.render(); } finally { flatView.strip(); }
   }

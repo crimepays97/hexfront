@@ -21,7 +21,8 @@ export const ROAD = {
 };
 
 /** The posts of a match: [{ kind, home (side), x, y, own, take, p, both }]. own: the side that holds it, -1 nobody yet; take: who is taking it (-1 nobody), p: how far (0..1), both: units of both sides there. */
-export const makePosts = (w) => frontPosts(w).map((q) => ({ ...q, own: -1, take: -1, p: 0, both: false }));
+/** clear: a match without fog. The radio masts only uncover enemies: they then stand there as scenery (still an obstacle, see postBlocks), nobody takes them. */
+export const makePosts = (w, clear = false) => frontPosts(w).filter((q) => !clear || q.kind !== "mast").map((q) => ({ ...q, own: -1, take: -1, p: 0, both: false }));
 
 /** One tick of the posts, called after plazaStep. */
 export function postStep(b, ev) {
@@ -56,7 +57,7 @@ export function postGoal(b, u) {
 const SPOT = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
 
 /** What units walk round at the posts, for sim.js steer: circles like the emplacements. */
-export const postBlocks = (b) => (b.posts ? (b.posts.$walls ??= b.posts.flatMap((z) => z.boxes.map(([x, y, hb]) => ({ x: z.x + x, y: z.y + y, t: "wire", id: -1, hb })))) : []);
+export const postBlocks = (b) => (b.posts ? (b.posts.$walls ??= frontPosts(b.w).flatMap((z) => z.boxes.map(([x, y, hb]) => ({ x: z.x + x, y: z.y + y, t: "wire", id: -1, hb })))) : []);
 const between = (b, x) => { const t = b.city.$town; return !t ? -1 : x < t.x0 ? 0 : x > t.x1 ? 1 : -1; };
 /** Factor on the marching speed: on a road outside the town. */
 export const roadPace = (b, u) => (b.posts && !UNITS[u.t].air && between(b, u.x) >= 0 && FRONT.roads.some((y) => Math.abs(u.y - y) <= ROAD.half) ? ROAD.fast : 1);

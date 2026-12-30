@@ -73,7 +73,7 @@ const paneMesh = (g) => { const o = new THREE.Mesh(g, paneMat()); o.renderOrder 
 const shapes = new Map();
 /** The shape of a piece of scenery (kept: every one of its kind on the map uses it). */
 export function shapeOf(id, variant = 0) {
-  const new2050 = isOutpost() ? DRAW_OUTPOST[id] : is2050() && DRAW2050[id], key = (new2050 ? (isOutpost() ? 'out:' : '2050:') : '') + id + variant; let g = shapes.get(key);
+  const new2050 = isOutpost() ? DRAW_OUTPOST[id] : is2050() && DRAW2050[id], key = (new2050 ? (isOutpost() ? 'out:' : '2050:') : '') + MAP.id + id + variant; let g = shapes.get(key);
   if (!g) { const k = makeWorldKit(S); mt(M.none); mv(variant & 3); (new2050 || DRAW[id])(k, rng(7919 * (variant + 1) + id.length * 131)); mv(0); mt(M.none); g = k.done(); g.computeBoundingBox(); if (k.glass) g.userData.glass = k.glass.done(); /* its panes, map-view3d.js */ shapes.set(key, g); }
   return g;
 }
@@ -167,7 +167,7 @@ export function dirtCell(k, t) {
 }
 /** A stretch of road along x, round (0, 0), n cells wide. z: its height class, so that crossing roads do not flicker. */
 export function roadMesh(kind, len, z, n = 1) {
-  const key = [kind, len, z, n, is2050()].join(); let g = roads.get(key);
+  const key = [kind, len, z, n, MAP.id].join(); let g = roads.get(key);
   if (!g) { const r = new THREE.Group(); if (kind === 'dirt') r.add(dirtRoad(len / Q, z, n)); else PAVE[kind](kit(r, false), len / Q, roadWidth(n) / Q, z, n, false); g = kind === 'dirt' ? r : bake(r); g.traverse((o) => { o.castShadow = false; }); roads.set(key, g); }
   return g.clone();
 }

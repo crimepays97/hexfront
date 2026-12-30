@@ -188,8 +188,8 @@ export function openOperation(lang, done) {
     const what = icon('flag') + (M.round === LAST ? t.heldFirst(OP.win) : t.held); if (what !== heldWhat) $('.op-what').innerHTML = heldWhat = what; } // what the seconds on both sides count
   /** What the player does not see: enemies his units do not see are not drawn, the ground there lies under a veil. */
   function veil(now) {
-    const b = M.b, fog = !b.gnss[0] && M.phase !== 'over'; for (const u of b.units) if (u.team === 1) { if (!u.hid) seen.set(u.id, now); u.unseen = fog && !!u.hid && !(M.phase === 'fight' && now - (seen.get(u.id) ?? -1e9) < 500); }
-    if (!fog) { scene.fog(null); return; } if (now - fogT < 300) return;
+    const b = M.b, fog = !b.gnss[0] && M.phase !== 'over' && !(b.clear && M.phase === 'fight'); /* without fog only the plan of the enemy stays secret */ for (const u of b.units) if (u.team === 1) { if (!u.hid) seen.set(u.id, now); u.unseen = fog && !!u.hid && !(M.phase === 'fight' && now - (seen.get(u.id) ?? -1e9) < 500); }
+    if (!fog || b.clear) { scene.fog(null); return; } if (now - fogT < 300) return;
     scene.fog(buildFogGrid(b.city, b.units.filter((u) => u.team === 0 && !u.dead && !u.home).map((u) => [u.x, u.y, revealRadius(u, b.city)]), b.w, b.ch, fogMem, Math.min(0.5, (now - fogT) / 1000))); fogT = now;
   }
 

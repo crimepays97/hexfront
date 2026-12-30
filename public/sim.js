@@ -1413,10 +1413,12 @@ export function gazeEye(u, city = [], cap = Infinity) {
   const k = Math.min(1, (m - GAZE.min) / (GAZE.full - GAZE.min)), r = revealRadius(u, city, cap), ang = u.a - u.lk; // the head turns against the heading angle (see poseSoldier)
   return [u.x + Math.cos(ang) * GAZE.at * r * k, u.y + Math.sin(ang) * GAZE.at * r * k, GAZE.r * r * (0.5 + 0.5 * k)];
 }
+/** Does side t see the whole field? No fog in this match (b.clear), or the GNSS licence runs, the own or the partner's. */
+export const seesAll = (b, t) => !!(b.clear || b.gnss?.[t] || b.gnss?.[t + 2]);
 /** Sets e.hid on every unit the other side cannot know of: it stands in the fog (from the edge of the town on the far side of the middle), deeper than the thin edge of the fog, and no
  *  unit of the other side sees it (near enough and no house in the line; in the town they see 25 % less far) (the fortified nest of the start reveals nothing). Screen and rules use the same radii. */
 function hideInFog(b) {
-  const eyes = [0, 1].map((t) => (b.gnss?.[t] || b.gnss?.[t + 2] /* the partner's licence shows both the enemy */ ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
+  const eyes = [0, 1].map((t) => (seesAll(b, t) ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
   // every eye: [unit x, unit y, squared radius, centre x, centre y]; a head turned to the side adds a forward eye (the line of sight starts at the unit)
   const sight = eyes.map((l, t) => l && l.flatMap((u) => { const cap = sitSight(b, u.team), r = 0.8 * revealRadius(u, b.city, cap), g = gazeEye(u, b.city, cap), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, out = [[u.x, u.y, r * r, u.x, u.y, ez, own]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own]); if (HELIS.has(u.t)) out.push([u.x, u.y, Math.min(cap, HELI_SIGHT.r) ** 2, u.x, u.y, HELI_SIGHT.eye, null]); return out; }).concat(postEyes(b, t, sitSight(b, t)).map((q) => [q.x, q.y, q.r * q.r, q.x, q.y, POST.eye, null]))); // beyond 0.8 r the fog is more than half as thick

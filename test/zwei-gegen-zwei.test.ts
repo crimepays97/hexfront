@@ -1,5 +1,5 @@
 // Two against two (V586, docs/packages/zwei-gegen-zwei.md): four players, two sides, each partner with his own half of the base.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { createRt, fortCheck, maxQueueOf, queueTotal, rate, RT, rtAdvance, rtApply, rtEntry, rtPreview, rtSchedule, sample, sitePos, spawnRange, worksPos } from "../public/rt.js";
 import { botPlan, botReact } from "../public/rt-bot.js";
 import { matchStats } from "../public/match-stats.js";
@@ -40,6 +40,7 @@ describe("two against two", () => {
   });
 
   it("keeps what a player buys, builds and researches to himself", () => {
+    (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = false; }); // the fog, and with it the station, is out of the game for now (nebel-aus.test.ts)
     const b = duo({ houses: false });
     b.money.fill(9e6);
     expect(rtApply(b, 0, { type: "build", key: "sat" })).toBeNull();

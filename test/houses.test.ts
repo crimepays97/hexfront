@@ -1,5 +1,5 @@
 // Houses as the objective (docs/packages/haeuser-flaggen.md): taking, points, bonuses, ruins, fog knowledge, breakthrough, target.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 // @ts-ignore rt.js has no type file
 import { createRt, rtAdvance, rtApply, RT, strength } from "../public/rt.js";
 // @ts-ignore
@@ -96,6 +96,7 @@ describe("houses", () => {
     expect(strength(b).town[0]).toBeGreaterThanOrEqual(HOUSE.target);
   });
   it("the owner of a far house stays unknown to the enemy while it is in the fog, and is learnt when a unit sees it", () => {
+    (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = false; }); // the rule rests while the fog is out of the game
     const { b, k, c } = world();
     b.gnss = [false, false];
     const [x, y] = at(c);

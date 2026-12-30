@@ -8,6 +8,7 @@ import { roomWind } from './rooms.js';
 import * as THREE from 'three';
 import { M } from './world-mats.js';
 import { tuft } from './leafage.js';
+import { toneShape } from './scene-tone.js';
 
 const _c = new THREE.Color(), cache = new Map();
 /** '#hex' or [r,g,b] (linear) -> [r,g,b] (linear). */
@@ -116,7 +117,7 @@ export function makeWorldKit(S) {
       if (!P.length) return null;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3));
-      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(toneShape(new Float32Array(C), MT), 3));
       if (windy) g.setAttribute('aWind', new THREE.BufferAttribute(new Float32Array(W), 2));
       g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(MT), 1));
       g.setAttribute('aLay', new THREE.BufferAttribute(new Uint8Array(LY), 1));

@@ -99,6 +99,7 @@ export const RT = {
   /** Money is booked every this many ticks (0.2 s). */
   gazprom: 800, // research "Gazprom-Aktien" of Krasny Vektor: money per second for every level of the own oil tower (a trait from 19.12. to V674)
   payTicks: 12, // ticks: after an air strike the next one of that team waits 30 s
+  fog: false, // the fog of war is out of the game for now (Bene 30.12.2026). true brings it back everywhere, with the satellite station and the radio masts, which only lift fog (b.clear)
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
@@ -259,6 +260,7 @@ export const nestXOf = (w) => (w === RT.wAlt ? RT.nestAlt : (RT.nestX * w) / RT.
 export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (squad.js), only together with probe
   const b = createBattle([[], []], {}, seed);
   b.rt = true;
+  if (!RT.fog) b.clear = true; // both sides see everything (sim.js seesAll)
   const duo = opts.players === 4 || opts.factions?.length === 4, pl = duo ? [0, 1, 2, 3] : [0, 1], per = (v) => pl.map(() => v), perObj = () => pl.map(() => ({})); // one entry per player; what belongs to a side (town, holder, bonusOf, houses) keeps two
   if (duo) b.duo = true;
   else if (opts.probe) { b.probe = true; b.drop = null; b.vouch = per(0); b.sit = sitStart(); b.now = [[], []]; if (opts.alt) { b.alt = true; b.now = null; b.calls = []; b.waveN = [0, 0]; b.cxp = [0, 0]; b.clv = [1, 1]; } } // the mode "Classic" (probe.js), one against one only
@@ -279,7 +281,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
-  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; b.posts = makePosts(b.w); }
+  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; b.posts = makePosts(b.w, b.clear); }
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
@@ -663,6 +665,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "build") {
+    if (a.key === "sat" && b.clear) return "bad"; // it only sells the licence against the fog
     if (a.key === "lab") return "bad"; // the research center is gone (Bene 18.12.2026)
     if (!Object.hasOwn(YARD, a.key) && a.key !== "fact" && a.key !== "air") return "bad";
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel

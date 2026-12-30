@@ -4,6 +4,8 @@ import { cityBox, fogReach, makeCity, townSight } from "../public/city.js";
 import { buildFogGrid, fogGridAt, FOG_FADE, FOG_HOLD } from "../public/fog.js";
 import { createRt, RT, rtStep } from "../public/rt.js";
 import { FOG_SIGHT, gazeEye, revealRadius, SIGHT_BARE, SIGHT_MAX, simUnit, UNITS, WEAPONS } from "../public/sim.js";
+import { RT as FOGGY } from "../public/rt.js";
+FOGGY.fog = true; // these rules rest while the fog is out of the game (test/nebel-aus.test.ts)
 
 const wall = (x: number, y: number) => ({ x, y, hw: 40, hh: 300 });
 const clearAt = (g: any, x: number, y: number) => 1 - fogGridAt(g, x, y);

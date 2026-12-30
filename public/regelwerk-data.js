@@ -564,7 +564,7 @@ async function tabelleTaktik() {
   const rule = {
     strike: () => strike('strike', { cool: sec(RT.strikeCool), uses: 'beliebig oft', delay: STRIKE.from, secs: Math.round((STRIKE.to - STRIKE.from) * 100) / 100, dmg: STRIKE.dmg, house: STRIKE.dmg, count: STRIKE.bombs, r: STRIKE.r, hit: STRIKE.splash, own: 'nein', houses: 'ja', effect: `${STRIKE.bombs} Bomben fallen nacheinander ins Zielgebiet. Panzerung verringert den Schaden jeder Bombe.` }, ['sim.js: STRIKE, strikeBombs(), explodeBomb()', 'rt.js: RT.strikeCool', price]),
     emp: () => strike('emp', { cool: sec(RT.empCool), uses: 'beliebig oft', delay: EMP.delay, secs: EMP.secs, r: EMP.r, slow: Math.round((1 - EMP.slow) * 100), own: 'ja', houses: 'nein', effect: `Kein Schaden. Alle Einheiten im Kreis sind langsamer, auch eigene. Nicht feuern können: ${jamNames}.` }, ['sim.js: EMP, jammed(), stepBattle()', 'rt.js: RT.empCool', price]),
-    gunship: () => strike('gunship', { grow: Math.round((RT.tacGrow - 1) * 100), cool: sec(RT.gunCool), uses: 'beliebig oft, wird teurer', secs: GUNSHIP.secs, own: 'nein', houses: 'ja', effect: 'Du feuerst selbst mit zwei Geschützen (eigene Zeilen darunter) und siehst das ganze Feld ohne Nebel.' }, ['sim.js: GUNSHIP', 'rt.js: RT.gunCool, RT.tacGrow, tacPrice()', 'game.js: fogUpdate()', price]),
+    gunship: () => strike('gunship', { grow: Math.round((RT.tacGrow - 1) * 100), cool: sec(RT.gunCool), uses: 'beliebig oft, wird teurer', secs: GUNSHIP.secs, own: 'nein', houses: 'ja', effect: 'Du feuerst selbst mit zwei Geschützen (eigene Zeilen darunter) und siehst das ganze Feld von oben.' }, ['sim.js: GUNSHIP', 'rt.js: RT.gunCool, RT.tacGrow, tacPrice()', 'game.js: fogUpdate()', price]),
     nuke: () => strike('nuke', { uses: 'einmal je Spiel', delay: NUKE.delay, secs: NUKE.secs, dmg: NUKE.dmg, house: NUKE.dmg, r: NUKE.r, wave: NUKE.wave.r, kill: NUKE.wave.dmg ?? null, rad: `${num(NUKE.hurt * 100)} % des vollen Lebens je Sekunde`, own: 'ja', houses: 'ja', effect: `Trifft alle im Kreis. Die Druckwelle läuft weiter, reißt Häuser ein${NUKE.wave.dmg ? ` und trifft jede Einheit einmal für ${num(NUKE.wave.dmg)} Schaden, ohne Abzug der Panzerung` : ''}. Danach bleibt der Kreis verstrahlt.` }, ['sim.js: NUKE, nukeStep(), nukeWave()', 'rt.js: nukeBlock()', 'rt-cards.js: TAC_FACTIONS, cardPrice()']),
   };
   for (const k of TACTICS) {
@@ -582,7 +582,7 @@ async function tabelleTaktik() {
   try {
   // Strategien: Namen und Texte aus der Leiste im Spiel
   const de = need('tactic-bar.js', 'const NAMES = \\{\\s*de: \\[(.*)\\],\\n')[1];
-  texts = [...de.matchAll(/\['([^']*)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]);
+  texts = [...de.matchAll(/\['([^']*)', '([^']*)'\]/g)].map((m) => [m[1], rt.RT.fog ? m[2] : m[2].replace(/, Funkmast(en)?\b/, '')]);
   if (false && texts.length !== Object.keys(tac.TAC).length) throw new Error('taktik: Zahl der Strategien passt nicht');
   const cannot = rc.WIKI_CARDS.filter((k) => !tac.tacOk(UNITS[k] ? { t: k, w: k } : { t: 'sol', w: k }));
   const band = (t) => tac.tacBand({ t });
@@ -596,7 +596,7 @@ async function tabelleTaktik() {
     HOLD: ['hold', 'Nur im neuen Classic. Die Einheit bewegt sich nicht und schießt auf Ziele in Reichweite. Fahrzeuge verbrauchen dabei nur halb so viel Öl. Der erste Treffer beendet den Befehl, danach kämpft sie neutral weiter.'],
     GUARD: ['guard', `Nur im neuen Classic und nur für Infanterie zu Fuß. Der Soldat kniet, bewegt sich nicht und hat ${num(tac.GUARD_RANGE)} mehr Reichweite. Er zielt in seine letzte Laufrichtung und dreht sich nur zu Gegnern in Reichweite. Ein Treffer beendet die Haltung nicht.`],
     FLEE: ['flee', 'Nur im neuen Classic. Die Einheit dreht um und läuft mit Marschtempo zur eigenen Basis. Sie schießt nicht und nimmt keine Häuser ein, bis sie eine andere Strategie bekommt.'],
-    TAKE: ['take', 'Nur im neuen Classic. Der Spieler wählt ein Ziel, das ihm nicht gehört: Stadtplatz, Krankenhaus, Basarhalle, Tankstelle, Funkmast oder einen angekündigten Vorratsabwurf. Die Einheit geht dorthin, schießt unterwegs auf Ziele in Reichweite, verfolgt sie aber nicht und nimmt keine anderen Häuser ein. Gehört das Ziel der eigenen Seite oder ist der Abwurf weg, kämpft sie neutral weiter. Lufteinheiten fliegen mit, nehmen aber nichts ein.'],
+    TAKE: ['take', 'Nur im neuen Classic. Der Spieler wählt ein Ziel, das ihm nicht gehört: Stadtplatz, Krankenhaus, Basarhalle, Tankstelle' + (rt.RT.fog ? ', Funkmast' : '') + ' oder einen angekündigten Vorratsabwurf. Die Einheit geht dorthin, schießt unterwegs auf Ziele in Reichweite, verfolgt sie aber nicht und nimmt keine anderen Häuser ein. Gehört das Ziel der eigenen Seite oder ist der Abwurf weg, kämpft sie neutral weiter. Lufteinheiten fliegen mit, nehmen aber nichts ein.'],
   };
   for (const [key, mode] of Object.entries(tac.TAC)) {
     const [id, effect] = strat[key] ?? [key.toLowerCase(), 'Neu im Spiel, hier noch nicht beschrieben.'];

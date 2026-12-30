@@ -1,7 +1,7 @@
 // options-menu.js - the big options window (Bene 22.12.2026): tabs Graphics, Sound, Keys, Gameplay. Its controls are built by tablet-system.js (markup) and
 // wired by game.js as before, only their place changed; the key mapper is hotkeys.js. Opened by the gear in a match and by "Options" bottom left in the menu.
 import { mountMapper, mapperKey } from './hotkeys.js';
-import { BLOOD } from './perf.js';
+import { BLOOD, FLOOR_GLOW } from './perf.js';
 
 const $ = (id) => document.getElementById(id);
 let back = null; // the element that had the focus before
@@ -37,6 +37,8 @@ function wire(w) {
     else if (k === 'help') { closeOptions(); setTimeout(() => { $('help').hidden = false; }, 0); }
     else showTab(k);
   });
+  const floor = $('gfxFloorGlow'); floor.checked = FLOOR_GLOW.on;
+  floor.onchange = () => { FLOOR_GLOW.on = floor.checked; try { localStorage.setItem('wf_floorglow', FLOOR_GLOW.on ? '1' : '0'); } catch (e) {} };
   const blood = $('optBlood');
   blood.checked = BLOOD.on;
   blood.onchange = () => { BLOOD.on = blood.checked; try { localStorage.setItem('wf_blood', BLOOD.on ? '1' : '0'); } catch (e) {} };

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, onTestFinished } from "vitest"
 import { buildPrice, createRt, gnssPrice, RT, rtAdvance, rtApply } from "../public/rt.js"
 import { statsFor } from "../public/sim.js"
 import { cleanFaction, facMods, FACTION_IDS } from "../public/factions.js"
@@ -40,6 +40,7 @@ describe("factions", () => {
   })
 
   it("Aurora pays half for the satellite station and the GNSS licence", () => {
+    (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = false; }); // the fog, and with it the station, is out of the game for now (nebel-aus.test.ts)
     const b = createRt(5, { factions: ["aurora", "aegis"] })
     expect(buildPrice(b, 0, "sat")).toBe(RT.buildCost.sat / 2)
     expect(buildPrice(b, 1, "sat")).toBe(RT.buildCost.sat)

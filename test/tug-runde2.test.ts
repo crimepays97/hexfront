@@ -1,6 +1,6 @@
 // Tauziehen round 2, written from the order (docs/packages/tauziehen-masse.md), not from the builder's code.
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 // @ts-ignore plain JS modules
 import * as rules from "../public/rt.js";
 // @ts-ignore
@@ -213,6 +213,7 @@ describe("Runde 2: Endless and Classic compute as on 8dbab6bf", () => {
     ["classicAlt", { probe: true, alt: true }, "04e54ed21713ed3aad50db0805bcb7c5f65d17bb"],
   ];
   it.each(REF)("%s", (name, opts, want) => {
+    (rules as any).RT.fog = true; onTestFinished(() => { (rules as any).RT.fog = false; }); // the old code had fog; it is out of the game for now (nebel-aus.test.ts)
     const b = createRt(11, opts);
     b.money = [5e6, 5e6]; b.chips = [1e6, 1e6];
     for (const t of [0, 1]) {

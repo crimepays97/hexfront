@@ -5,6 +5,8 @@ import { createRt, rtStep } from "../public/rt.js";
 import { simUnit } from "../public/sim.js";
 // @ts-ignore
 import { buildFogGrid, FOG_CELL } from "../public/fog.js";
+import { RT as FOGGY } from "../public/rt.js";
+FOGGY.fog = true; // these rules rest while the fog is out of the game (test/nebel-aus.test.ts)
 
 /** An enemy 450 from a unit of side 0, deep on the far side of the town, with a house between them. */
 function seen(t: string, dist: number) {

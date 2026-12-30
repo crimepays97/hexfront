@@ -19,6 +19,8 @@ const inside = (z, u, m = 0) => u.x >= z.x0 - m && u.x <= z.x1 + m && u.y >= z.y
 import { sitInfo } from "../public/sit-info.js";
 // @ts-ignore
 import { goalOn, mapX as minimapX, mapY as minimapY } from "../public/minimap.js";
+import { RT as FOGGY } from "../public/rt.js";
+FOGGY.fog = true; // these rules rest while the fog is out of the game (test/nebel-aus.test.ts)
 describe("hold position", () => {
   it("the machete biker burns 0.25 oil in the new Classic, 0.15 elsewhere (Bene 29.12.2026)", () => {
     for (const [alt, want] of [[true, 0.25], [false, 0.15]]) { const b: any = createRt(5, { factions: ["cartel", "aegis"], probe: true, alt, houses: false }); b.units.length = 0; mk(b, { t: "bik", team: 0, x: 2000, y: 2500 }); expect(oilDemand(b, 0)).toBeCloseTo(want, 6); expect(oilInfo(b, 0, "de").sheet.split("− " + String(want).replace(".", ",")).length).toBe(4); /* sum, use, line of the biker: never rounded apart */ expect(cardTip("bik", "de", b.research[0], "cartel")).toContain(String(want).replace(".", ",")); }

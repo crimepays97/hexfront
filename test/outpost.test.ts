@@ -15,6 +15,8 @@ import { ASSETS } from "../public/map-assets.js"
 import { badgeOf, postAlert, postInfo, postNews } from "../public/post-mark.js"
 // @ts-ignore
 import { oilInfo } from "../public/money-info.js"
+import { RT as FOGGY } from "../public/rt.js";
+FOGGY.fog = true; // these rules rest while the fog is out of the game (test/nebel-aus.test.ts)
 
 const match = () => { const b: any = createRt(3, { probe: true, alt: true, factions: ["aegis", "krasny"] }); b.units = []; b.oil = [9e5, 9e5]; return b }
 const man = (b: any, team: number, x: number, y: number, o: any = {}) => { const u = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team, x, y, ...o }, 0); b.units.push(u); return u }

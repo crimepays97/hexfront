@@ -19,7 +19,7 @@ for (const k of RESEARCH_KEYS) { const nd = nodeOf(k, undefined); T.de.res[k] = 
 export const yardText = (lang) => (lang === 'de' ? T.de : T.en);
 const dec2 = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de' : 'en');
-export const BUILDINGS = ['oil', 'chip', 'sat', 'meth', 'fact', 'air']; // 'fact' and 'air': vehicle factory and airfield, bought first except by the Cartel and the Rebels (the research centre is gone, Bene 18.12.2026)
+export const BUILDINGS = ['oil', 'chip', 'sat', 'meth', 'fact', 'air'].filter((k) => RT.fog || k !== 'sat'); // 'fact' and 'air': vehicle factory and airfield, bought first except by the Cartel and the Rebels (the research centre is gone, Bene 18.12.2026)
 const built = (c, key) => (key === 'oil' ? c.oilLv > 0 : !!c[key]);
 const price = (key, ctx) => (key === 'oil' ? oilCostOf(ctx?.faction, ctx?.alt)[0] : ctx?.prices?.[key] ?? RT.buildCost[key]);
 

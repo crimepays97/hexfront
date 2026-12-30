@@ -8,6 +8,7 @@ import { makeWorldKit, rng } from './world-kit.js';
 import { WIND, tickWind } from './world-plants.js';
 import { DETAIL, detailize, sandTile, DESERT } from './desert3d.js';
 import { buildSky } from './world-desert.js';
+import { groundTone } from './scene-tone.js';
 import { hqGround } from './hq-ground.js';
 import { hqReady } from './hq-tex.js';
 import { hqBases } from './hq-base.js';
@@ -251,7 +252,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     frame(st, now) {
       const k = [current.own, current.enemy].join(); if (k !== look) { look = k; if (solids.size) { forgetSites(); dirty.add('items'); } }
       const h = hqReady(); if (h !== hq) { hq = h; for (const e of moving) hqBases(e.o, hq); hqBases(G.road, hq); if (ghost) hqBases(ghost, hq); }
-      tickWind(); tickGround(); tickOuter(); DETAIL.on.value = PERF.on ? 0 : 1;
+      tickWind(); tickGround(); tickOuter(); DETAIL.on.value = PERF.on ? 0 : 1; DETAIL.tone.value.fromArray(groundTone());
       if (dirty.has('land')) land(); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
       if (st.running) fight(st); else if (townOf) peace();
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }

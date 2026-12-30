@@ -128,7 +128,7 @@ function copyOf(s, m) {
     c.name = m.name; c.userData = { pbr: m.uuid, pbrV: vc, pbrK: k, src: m.userData.src };
     const fl = s.ctx.following(), q = fl && fl.dbl && fl.dbl.find((x) => x[0] === m); // the original is drawn from both sides just now (cockpit view): the copy too, and both go back together
     if (q) { c.side = THREE.DoubleSide; fl.dbl.push([c, q[1]]); }
-    if (m.userData.camo) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } // the camouflage of level II and III (model-level-veh.js)
+    if (m.userData.camo || m.userData.glow) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } // the camouflage of level II and III (model-level-veh.js)
     s.recs.set(m.uuid, r = { orig: m, copy: c });
   }
   return r;

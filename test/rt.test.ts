@@ -1,6 +1,6 @@
 // @ts-ignore no type file
 import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS, armorOf, penOf } from "../public/sim.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeAll, afterAll, onTestFinished } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, workerPrice, townHolder, townValue, oilDemand, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
 // @ts-ignore
@@ -219,6 +219,7 @@ describe("oil and the yard", () => {
     expect(mine(c, 0).length).toBe(1);
   });
   it("builds, upgrades, sells", () => {
+    (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = false; }); // the satellite station is only sold with fog
     const b = createRt(13);
     b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     expect(rtApply(b, 0, { type: "upgrade" })).toBe("bad");
@@ -572,6 +573,7 @@ describe("patch 14.12.", () => {
 });
 
 describe("GNSS licence (fog of war)", () => {
+  beforeAll(() => { (RT as any).fog = true; }); afterAll(() => { (RT as any).fog = false; }); // the rule rests while the fog is out of the game (nebel-aus.test.ts)
   it("needs the satellite station, costs 5.000 per second and lapses without money", () => {
     const b = createMatch(5);
     expect(rtApply(b, 0, { type: "gnss", on: true })).toBe("bad"); // no satellite station
@@ -833,6 +835,7 @@ describe("money cheats", () => {
 });
 
 describe("fog of war in the rules", () => {
+  beforeAll(() => { (RT as any).fog = true; }); afterAll(() => { (RT as any).fog = false; }); // the rule rests while the fog is out of the game (nebel-aus.test.ts)
   const meet = (gnss: boolean, scout: boolean) => {
     const b: any = createRt(28);
     const at = (id: number, team: number, t: string, x: number, w?: string) => ({ id, team, t, w, x, y: 1600 });

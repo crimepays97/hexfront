@@ -9,6 +9,7 @@ import { landHeight, reliefMesh } from './land-relief.js'; // hills and small mo
 import { DAY_AIR } from './day-cycle.js';
 import * as THREE from 'three';
 import { PERF } from './perf.js';
+import { groundTone } from './scene-tone.js';
 import { groundDetail, buildSky, buildOutskirts, yardGround, buildYardDeco } from './world-desert.js';
 import { buildLife } from './world-fx.js';
 const SPHERE_DUNES = false; // true = the 16 big sand humps of the plain
@@ -92,7 +93,7 @@ export function skyTexture() {
 
 // ---- fine ground detail: a tiling grey texture (mean 0.5) that is laid over any ground in the shader, in world space, at two scales, and
 // fades out with distance. It brings back the small structure the big baked texture cannot hold: grain, tiny pebbles, soft bumps.
-export const DETAIL = { on: { value: 0 } };
+export const DETAIL = { on: { value: 0 }, tone: { value: new THREE.Vector4().fromArray(groundTone()) } }; // tone: the colour of the sand (scene-tone.js)
 let detailTex = null;
 function makeDetail() {
   const N = 512, rnd = seeded(91), img = new Float32Array(N * N);
@@ -113,13 +114,13 @@ export function detailize(m, s1 = 0.5, s2 = 2.2, d1 = 60, d2 = 16, amt = 0.7) {
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     detailTex = detailTex || makeDetail();
-    sh.uniforms.tDet = { value: detailTex }; sh.uniforms.uDetOn = DETAIL.on; sh.uniforms.uDetS = { value: new THREE.Vector4(s1, s2, d1, d2) }; sh.uniforms.uDetAmt = { value: amt };
+    sh.uniforms.tDet = { value: detailTex }; sh.uniforms.uTone = DETAIL.tone; sh.uniforms.uDetOn = DETAIL.on; sh.uniforms.uDetS = { value: new THREE.Vector4(s1, s2, d1, d2) }; sh.uniforms.uDetAmt = { value: amt };
     sh.vertexShader = 'varying vec3 vDW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n #ifdef USE_INSTANCING\n vDW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n vDW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');
-    sh.fragmentShader = 'uniform sampler2D tDet; uniform float uDetOn; uniform vec4 uDetS; uniform float uDetAmt; varying vec3 vDW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'uniform vec4 uTone; uniform sampler2D tDet; uniform float uDetOn; uniform vec4 uDetS; uniform float uDetAmt; varying vec3 vDW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       { float dd = length(vViewPosition);
         vec3 da = texture2D(tDet, vDW.xz * uDetS.x).rgb, db = texture2D(tDet, vDW.xz * uDetS.y + 0.37).rgb;
         float fa = (1.0 - smoothstep(uDetS.z * 0.4, uDetS.z, dd)) * uDetOn * uDetAmt, fb = (1.0 - smoothstep(uDetS.w * 0.4, uDetS.w, dd)) * uDetOn * uDetAmt;
-        diffuseColor.rgb *= mix(vec3(1.0), da * 2.2, fa) * mix(vec3(1.0), db * 2.2, fb); }`);
+        diffuseColor.rgb *= mix(vec3(1.0), da * 2.2, fa) * mix(vec3(1.0), db * 2.2, fb); }`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, uTone.w);\n { vec3 tx = diffuseColor.rgb / vec3(0.584, 0.434, 0.242); diffuseColor.rgb *= 1.0 + (uTone.xyz - 1.0) * min(vec3(1.0), 2.0 / (1.0 + tx * tx)); }'); // scene-tone.js gain(): the same sum
   };
   m.customProgramCacheKey = () => key + 'det';
   m.needsUpdate = true;

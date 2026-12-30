@@ -33,7 +33,7 @@ import{isDark,current as COL,loadColors,barColor,ui as uiCol,setFoeColor,newMatc
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{bossIn,bossBonusText}from'./houses.js';import{shiftOf}from'./racket-fx.js';import{cur}from'./cursor.js';
-import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,armorOf,paxArmor,penOf,EMP,revealRadius,roofEye,gazeEye,HELI_SIGHT,GUNSHIP,NUKE,setDecoSource}from'./sim.js';import{MAP,setMap,themeOf,setScenery,SCENERY}from'./map-theme.js';import{HELIS}from'./heli-sway.js';
+import{FORT_KINDS,REPAIRABLE,UNITS,WEAPONS,sightOf,DT,ART_FA,STRIKE,statsOf,statsFor,armorOf,paxArmor,penOf,EMP,revealRadius,seesAll,roofEye,gazeEye,HELI_SIGHT,GUNSHIP,NUKE,setDecoSource}from'./sim.js';import{MAP,setMap,themeOf,setScenery,SCENERY}from'./map-theme.js';import{HELIS}from'./heli-sway.js';
 import{decoLayout}from'./city3d.js';
 import{goalOf,houseCounts,HOUSE}from'./houses.js';import{queueScale}from'./sq-scale.js';import{FH, FW,setFieldView}from'./field-view.js';
 setDecoSource((c)=>c&&c.length?decoLayout(c):null); // the decoration the vehicles meet (palms stand, barrels are flattened): the same list in every browser
@@ -829,7 +829,7 @@ CLOSING=CLOSING.filter(c=>t-c.t<FOG_CLOSE);for(const c of CLOSING){const k=(t-c.
 if(t-FGT>Math.max(150,FGC*7)){FGRID=buildFogGrid(b.city,holes,FW,b.ch,FMEM,Math.min(.5,(t-FGT)/1000));FGC=performance.now()-t;FGT=t}// the grid costs time: never more than about one seventh of it// houses block the view: one grid for screen and unit visibility
 FOG=LASTFOG={side:ME,holes,grid:FGRID,d:FD};foes(b)}
 function foes(b){for(const u of b.units){if(u.team===ME)continue;const a=unitAlpha(u.x,u.y);if(a<.02)HID.add(u);else if(a<.999)FADE.set(u,a)}}
-const gnssOn=b=>!!b?.gnss&&!!(b.gnss[ME]||b.gnss[ME+2]); // the partner's licence lifts the fog for both
+const gnssOn=b=>!!b&&seesAll(b,ME); // no fog in this match, or a licence runs (the partner's lifts the fog for both)
 const fogMask=a=>yardHid()?a.map((v,i)=>(i&1)===ME?v:typeof v==='number'?0:false):a;
 // ---------- corpses ----------
 const CP=[];
