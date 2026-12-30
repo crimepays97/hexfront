@@ -25,6 +25,9 @@ describe("Tauziehen: setup and loadout", () => {
     expect(b.money).toEqual([72, 72]);
     expect(b.units.map((u: any) => [u.t, u.hp, !!u.hq])).toEqual([["bun", 36_000, true], ["bun", 36_000, true]]);
   });
+  it("the switch for the new rules is off unless the server sets it", () => {
+    expect([make().tug.v2, createRt(1, { tug: { loadouts: [], v2: true } }).tug.v2]).toEqual([false, true]);
+  });
   it("loadout: 11 different units, 5/3/2/1, 40 to choose from", () => {
     expect(Object.keys(TUG_TIER).length).toBe(40);
     expect(loadoutOk(TUG_LOADOUT)).toBe(true);

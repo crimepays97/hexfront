@@ -949,7 +949,7 @@ const BIKE_SWERVE = [0.25, 0.5, 0.8, 1.15, 1.5, 1.9, 2.4];
 function bikeWay(b, u, want, sp, reach = 1e9) {
   const circle = sp / Math.max(0.5, bikeRate(UNITS[u.t], sp)), L = Math.min(reach, Math.max(50 + sp * 0.7, circle * 1.1 + 40)), half = hbOf(u) * 0.6 + 6; // looks one turning circle ahead: fast, it needs the room to bend round in time
   const foes = []; // enemy vehicles in sight: the biker goes round them (their guns would kill it); the charge itself goes for infantry only
-  if (b.units) { const sg = sightOf(u, statsFor(b, u)); for (const f of b.units) if (f.team !== u.team && !f.dead && !f.home && !f.ghost && !f.hid && UNITS[f.t].armor && Math.hypot(f.x - u.x, f.y - u.y) < sg) foes.push(f); }
+  if (b.units) { const sg = sightOf(u, statsFor(b, u)); for (const f of b.units) if (f.team !== u.team && !f.dead && !f.home && !f.ghost && !f.hid && UNITS[f.t].armor && len(f.x - u.x, f.y - u.y) < sg) foes.push(f); }
   const free = (h) => {
     const cx = dcos(h), cy = dsin(h), ey = u.y + cy * L;
     let ok = true;
@@ -1448,7 +1448,7 @@ export function gazeEye(u, city = [], cap = Infinity) {
   const m = Math.abs(u.lk || 0);
   if (m < GAZE.min) return null;
   const k = Math.min(1, (m - GAZE.min) / (GAZE.full - GAZE.min)), r = revealRadius(u, city, cap), ang = u.a - u.lk; // the head turns against the heading angle (see poseSoldier)
-  return [u.x + Math.cos(ang) * GAZE.at * r * k, u.y + Math.sin(ang) * GAZE.at * r * k, GAZE.r * r * (0.5 + 0.5 * k)];
+  return [u.x + dcos(ang) * GAZE.at * r * k, u.y + dsin(ang) * GAZE.at * r * k, GAZE.r * r * (0.5 + 0.5 * k)];
 }
 /** Does side t see the whole field? No fog in this match (b.clear), or the GNSS licence runs, the own or the partner's. */
 export const seesAll = (b, t) => !!(b.clear || b.gnss?.[t] || b.gnss?.[t + 2]);
@@ -2575,7 +2575,7 @@ function tacSlot(b, u) {
   const coverFor = (px, py) => { // a place next to it that does not see the field
     let best = null, bv = 9;
     for (let j = 0; j < 28; j++) {
-      const an = tacHash(u.id, 500 + j) * 2 * PI, rr = 40 + tacHash(u.id, 600 + j) * 55, x = px + Math.cos(an) * rr, y = py + Math.sin(an) * rr;
+      const an = tacHash(u.id, 500 + j) * 2 * PI, rr = 40 + tacHash(u.id, 600 + j) * 55, x = px + dcos(an) * rr, y = py + dsin(an) * rr;
       if (!free(x, y, 60)) continue;
       const v = tacView(b, x, y, u.team);
       if (v <= VIEW_COVER) return { x, y };
@@ -2761,7 +2761,7 @@ function decoStep(b) {
       const l = Math.sqrt(l2) || 1, k = (rr - l) / l;
       u.x += dx * (l2 ? k : 0) + (l2 ? 0 : rr); u.y += dy * (l2 ? k : 0);
       // and slide along the piece in the direction it is heading, so that it does not stand pushed back head-on for ever
-      const tx = -dy / l, ty = dx / l, fwd = tx * Math.cos(u.a || 0) + ty * Math.sin(u.a || 0), sg = fwd === 0 ? ((u.id + id) % 2 ? 1 : -1) : fwd > 0 ? 1 : -1, sl = Math.min(6, Math.max(1.5, (rr - l) * 1.2));
+      const tx = -dy / l, ty = dx / l, fwd = tx * dcos(u.a || 0) + ty * dsin(u.a || 0), sg = fwd === 0 ? ((u.id + id) % 2 ? 1 : -1) : fwd > 0 ? 1 : -1, sl = Math.min(6, Math.max(1.5, (rr - l) * 1.2));
       u.x += tx * sg * sl; u.y += ty * sg * sl;
     };
     if (!(u.thru > b.tick)) decoNear(deco, deco.solid, u.x, u.y, hb, keepOut); // thru: goalStep

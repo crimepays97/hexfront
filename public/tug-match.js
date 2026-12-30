@@ -15,8 +15,7 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
   const act = (team, a) => {
     const err = tugCheck(rtPreview(b, team), team, a);
     if (err) return err;
-    if (a.type === 'ignite') b.log.push({ tick: b.tick + leadOf(true), team, a: { type: 'ignite' } }); // rt.js knows no such action: it goes into the log directly
-    else rtSchedule(b, team, a, leadOf(true));
+    rtSchedule(b, team, a, leadOf(true));
     return null;
   };
   const sound = Object.fromEntries([...b.tug.lo.flat(), ...Object.keys(TUG.forts)].map((k) => [k, 1])); // the stage loads the sounds of these

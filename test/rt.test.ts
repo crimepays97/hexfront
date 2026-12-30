@@ -2,7 +2,7 @@
 import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS, armorOf, penOf } from "../public/sim.js";
 import { describe, expect, it, beforeAll, afterAll, onTestFinished } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt as createMatch, workerPrice, townHolder, townValue, oilDemand, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
+import { createRt as createMatch, workerPrice, townHolder, townValue, rtEntry, oilDemand, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 import { HOUSE } from "../public/houses.js";
@@ -1006,4 +1006,9 @@ describe("fortification levels", () => {
     expect(rtApply(b, 1, { type: "fortup", id })).toBe("bad"); // not the enemy's
     expect(cardPrice("mg")).toBe(price);
   });
+});
+
+it("ignite is an order the server stamps (\"Tauziehen\"); the other modes refuse it", () => {
+  expect(rtEntry(5, 1, { type: "ignite", x: 1 })).toEqual({ tick: 5, team: 1, a: { type: "ignite" } });
+  expect(rtApply(createMatch(1, { city: false }), 0, { type: "ignite" })).toBe("bad");
 });

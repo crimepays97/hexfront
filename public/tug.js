@@ -30,7 +30,7 @@ export function tugSetup(b, opts) {
     return u.id;
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
-  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => TUG.levelPay[opts.levels?.[t]] ?? 1) }; // wl: the level of every worker
+  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => TUG.levelPay[opts.levels?.[t]] ?? 1), v2: !!opts.v2 }; // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
 }
 
 /** Why this order is refused now; null when it is fine. */
