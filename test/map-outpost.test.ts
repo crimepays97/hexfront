@@ -40,6 +40,7 @@ describe('map Außenposten', () => {
   it('keeps the houses out of the water and apart, four special buildings among them', () => {
     expect(houses.filter((c: any) => c.model).map((c: any) => c.model).sort()).toEqual(['bazaar', 'bazaar', 'hospital', 'hospital']);
     expect(houses.length).toBeGreaterThan(30);
+    for (const zone of ['suburb', 'city', 'industry']) expect(houses.filter((c: any) => c.zone === zone).length).toBeGreaterThanOrEqual(8); // small, tall and long houses
     const over = (a: any, b: any) => Math.abs(a.x - b.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh;
     for (const h of houses) { expect(water.some((w: any) => over(h, w))).toBe(false); expect(houses.some((o: any) => o !== h && over(h, o))).toBe(false); }
   });
