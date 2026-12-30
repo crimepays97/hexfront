@@ -173,7 +173,7 @@ function buildStart() {
       else if (b && b.dataset.tutgame) { game = b.dataset.tutgame; pick({ dataset: { mode: 'tutorial' } }); }
       else if (b && b.dataset.back) modes(el.querySelector('.st-rk').dataset.go);
       else if (b && b.dataset.game === 'operation') { b.disabled = true; import('./op-view.js').then((m) => { shut(); m.openOperation(lang(), () => el.querySelector('[data-go="bot"]')?.focus()); }).finally(() => { b.disabled = false; }); }
-      else if (b && b.dataset.game === 'tug') { b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => el.querySelector('[data-go="bot"]')?.focus()); }).finally(() => { b.disabled = false; }); }
+      else if (b && b.dataset.game === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => el.querySelector('[data-go="bot"]')?.focus()); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.game) { game = b.dataset.game; next[el.querySelector('.st-rk').dataset.go](); }
       else if (b && b.dataset.options) import('./options-menu.js').then((m) => m.openOptions());
       else if (b && b.dataset.changes) import('./changelog-menu.js').then((m) => m.openChangelog(lang(), el.dataset.test === '1'));
