@@ -42,6 +42,7 @@ export class Lobby extends DurableObject<Env> {
       const waiting = await this.ctx.storage.get<Waiting>(key);
       if (waiting && waiting.id !== own && (await this.isOpen(waiting))) {
         await this.ctx.storage.delete(key);
+        await this.ctx.storage.put(`normal:${waiting.id}`, Date.now()); // the balance numbers tell searched matches from invite links
         return waiting.id;
       }
       const id = own ?? newGameId();
@@ -82,6 +83,11 @@ export class Lobby extends DurableObject<Env> {
       await this.ctx.storage.put(queue, [...kept, mine ?? { id, at: now, uid, rating }]);
       return id;
     });
+  }
+
+  /** Whether this match came from the unranked search. */
+  async wasSearched(id: string): Promise<boolean> {
+    return (await this.ctx.storage.get(`normal:${id}`)) !== undefined;
   }
 
   /** Whether this match came from the ranked search of this mode. */
