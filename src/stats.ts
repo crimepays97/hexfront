@@ -1,6 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { addTotals, type Flat } from "../public/match-stats.js";
 import { features } from "./features";
+import type { BalanceRecord } from "./balance-record";
+import { aggregate, LIMIT, type Filters } from "./balance";
+import { demoRecords } from "./balance-demo";
 import { RANK_MODES, type Mode } from "./modes";
 // @ts-ignore plain JS module, shared with the browser and the tests
 import { RANK, replay, rankStep } from "../public/rank.js";
@@ -147,6 +150,9 @@ export class Stats extends DurableObject<Env> {
       sql.exec("CREATE TABLE IF NOT EXISTS mode_rank (uid TEXT NOT NULL, mode TEXT NOT NULL, rating REAL NOT NULL, rgames INTEGER NOT NULL, rlast INTEGER NOT NULL, PRIMARY KEY (uid, mode))");
       // matches that broke off because of the server (deploy, error, room lost): never counted, never rated; one row per match (Ben 20.12.2026)
       sql.exec("CREATE TABLE IF NOT EXISTS aborted_matches (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, kind TEXT NOT NULL, names TEXT NOT NULL, uids TEXT NOT NULL, ranked INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL, ver INTEGER)");
+      // balance numbers: one row per match, without accounts or names (docs/packages/auswertung-balance.md)
+      sql.exec("CREATE TABLE IF NOT EXISTS balance_matches (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, ver INTEGER NOT NULL, mode TEXT NOT NULL, data TEXT NOT NULL)");
+      sql.exec("CREATE INDEX IF NOT EXISTS balance_mode_ts ON balance_matches (mode, ts DESC)");
       sql.exec("CREATE INDEX IF NOT EXISTS users_rating ON users (rating DESC)");
       sql.exec("CREATE INDEX IF NOT EXISTS matches_pair ON matches (uid, opp_uid, ts)");
       sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
@@ -253,6 +259,44 @@ export class Stats extends DurableObject<Env> {
 
   liveEnd(id: string): void {
     this.ctx.storage.sql.exec("UPDATE live SET ended = ? WHERE id = ?", Date.now(), id);
+  }
+
+  /** Writes (or completes) the balance record of one match. The accounts are only used to look up the rank points and are not stored. */
+  balanceRecord(r: BalanceRecord, uids: [string | null, string | null]): void {
+    const sql = this.ctx.storage.sql;
+    const old = sql.exec("SELECT data FROM balance_matches WHERE id = ?", r.id).toArray()[0] as { data: string } | undefined;
+    if (old) {
+      const was = JSON.parse(old.data) as BalanceRecord; // the time and the points from before the match stay
+      sql.exec("UPDATE balance_matches SET data = ? WHERE id = ?", JSON.stringify({ ...r, ts: was.ts, rating: was.rating }), r.id);
+      return;
+    }
+    const rating = uids.map((uid) => {
+      const s = uid ? this.rankState(uid, r.mode) : undefined;
+      return s && s.n >= RANK.placement ? Math.round(s.r) : null;
+    }) as [number | null, number | null];
+    sql.exec("INSERT INTO balance_matches (id, ts, ver, mode, data) VALUES (?, ?, ?, ?, ?)", r.id, r.ts, r.ver, r.mode, JSON.stringify({ ...r, rating }));
+  }
+
+  /** The answer of GET /api/admin/balance. `demo` computes invented matches instead and reads nothing. */
+  balance(f: Filters, demo: boolean) {
+    const sql = this.ctx.storage.sql, now = Date.now();
+    const head = { demo, generatedAt: now, minN: f.minN, filters: f };
+    if (demo) {
+      const inRange = demoRecords(f.mode, now).filter((r) => (f.verFrom === null || r.ver >= f.verFrom) && (f.verTo === null || r.ver <= f.verTo) && (f.from === null || r.ts >= f.from) && (f.to === null || r.ts <= f.to));
+      return { ...head, versions: [{ ver: 753, matches: 600 }], window: LIMIT, truncated: false, unfinished: 0, ...aggregate(inRange, f) };
+    }
+    const range = [f.verFrom ?? 0, f.verTo ?? 1e9, f.from ?? 0, f.to ?? 1e15] as const;
+    // only the newest LIMIT matches of the mode are ever read (index on mode and time); version and time are filtered afterwards
+    const rows = sql.exec("SELECT ver, ts, data FROM balance_matches WHERE mode = ? ORDER BY ts DESC LIMIT ?", f.mode, LIMIT + 1).toArray() as { ver: number; ts: number; data: string }[];
+    const records: BalanceRecord[] = [], perVer = new Map<number, number>();
+    for (const r of rows.slice(0, LIMIT)) {
+      perVer.set(r.ver, (perVer.get(r.ver) ?? 0) + 1);
+      if (r.ver < range[0] || r.ver > range[1] || r.ts < range[2] || r.ts > range[3]) continue;
+      try { records.push(JSON.parse(r.data) as BalanceRecord); } catch { /* a broken row is left out */ }
+    }
+    const versions = [...perVer].sort((a, b) => b[0] - a[0]).map(([ver, matches]) => ({ ver, matches }));
+    const unfinished = (sql.exec("SELECT COUNT(*) AS n FROM live WHERE ended = 0 AND kind <> 'duo' AND ver >= ? AND ver <= ? AND started >= ? AND started <= ? AND started < ?", ...range, now - 90 * 60_000).toArray()[0] as { n: number }).n;
+    return { ...head, versions, window: LIMIT, truncated: rows.length > LIMIT, unfinished, ...aggregate(records, f) };
   }
 
   /** Everything the admin page shows. */

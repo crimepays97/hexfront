@@ -4,6 +4,7 @@ import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
 import { TAB_ID } from "./presence";
 import { modeOf } from "./modes";
+import { filtersOf } from "./balance";
 
 export { GameRoom } from "./game-room";
 export { Lobby } from "./lobby";
@@ -141,7 +142,7 @@ export default {
     }
 
     // Admin page and its data: only for the Discord accounts in ADMIN_UIDS.
-    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/rank-ban") {
+    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/rank-ban" || url.pathname === "/api/admin/balance") {
       const user = await userOf(request, env);
       const api = url.pathname.startsWith("/api/");
       if (!user) return api ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login?next=admin`, 302);
@@ -152,6 +153,10 @@ export default {
         if (!body || typeof body.uid !== "string" || body.uid.length > 80 || typeof body.on !== "boolean") return Response.json({ error: "bad" }, { status: 400 });
         await env.STATS.get(env.STATS.idFromName("main")).rankBan(body.uid, body.on);
         return Response.json({ ok: true });
+      }
+      if (url.pathname === "/api/admin/balance") { // numbers for balancing (docs/packages/auswertung-balance.md); no personal data in them
+        const data = await env.STATS.get(env.STATS.idFromName("main")).balance(filtersOf(url.searchParams), url.searchParams.get("demo") === "1");
+        return Response.json(data, { headers: { "Cache-Control": "no-store" } });
       }
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (url.pathname === "/api/admin/approvals" && request.method === "GET") {

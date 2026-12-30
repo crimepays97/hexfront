@@ -42,6 +42,7 @@ export class Lobby extends DurableObject<Env> {
       const waiting = await this.ctx.storage.get<Waiting>(key);
       if (waiting && waiting.id !== own && (await this.isOpen(waiting))) {
         await this.ctx.storage.delete(key);
+        await this.noteSearched(waiting.id); // the balance numbers tell searched matches from invite links
         return waiting.id;
       }
       const id = own ?? newGameId();
@@ -82,6 +83,17 @@ export class Lobby extends DurableObject<Env> {
       await this.ctx.storage.put(queue, [...kept, mine ?? { id, at: now, uid, rating }]);
       return id;
     });
+  }
+
+  /** Whether this match came from the unranked search. */
+  async wasSearched(id: string): Promise<boolean> {
+    return id in ((await this.ctx.storage.get<Record<string, number>>("normal")) ?? {});
+  }
+
+  /** One entry for all of them; older than a day is dropped (a match lasts minutes), and at most 2000 are kept. */
+  private async noteSearched(id: string): Promise<void> {
+    const now = Date.now(), old = Object.entries((await this.ctx.storage.get<Record<string, number>>("normal")) ?? {});
+    await this.ctx.storage.put("normal", Object.fromEntries([...old.filter(([, at]) => now - at < 86_400_000).slice(-1999), [id, now]]));
   }
 
   /** Whether this match came from the ranked search of this mode. */
