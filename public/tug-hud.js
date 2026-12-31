@@ -33,8 +33,8 @@ const L = {
 };
 /** The words of combo, bonus and boons; the names of the bonus draws are those of TUG_BONUS. */
 const B = {
-  de: { bonus: 'Bonus', foe: 'Gegner', run: 'Serie', speed: 'Tempo', free: 'gratis' },
-  en: { bonus: 'Bonus', foe: 'Enemy', run: 'Streak', speed: 'Speed', free: 'free' },
+  de: { bonus: 'Bonus', foe: 'Gegner', run: 'Serie', speed: 'Tempo', free: 'gratis', you: 'Du' },
+  en: { bonus: 'Bonus', foe: 'Enemy', run: 'Streak', speed: 'Speed', free: 'free', you: 'You' },
 };
 const BONUS_ICONS = { crate: '💰', double: '×2', strike: '☄', rage: '⚔' };
 /** The keys of the two tactical strikes. */
@@ -81,7 +81,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     + `<div class="tg-forts">${FORTS.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-fort="${k}" title="${cardTip(k, lang, !!M.b.tug.v2)}"><span>${t.short[k]}</span>${price(TUG.fortPrice)}</button></div>`).join('')}</div>`
     + (keeps ? `<button type="button" class="tg-breaker" data-breaker="1"><kbd>N</kbd><span><b>${k_.breaker}</b><small></small></span><em>${TUG.breaker.price}</em></button><button type="button" class="tg-seal" data-seal="1" hidden><kbd>M</kbd><span><b>${k_.seal}</b><small></small></span></button>` : '') + '</div></div>'
     + (keeps ? `<div class="tg-choose" role="dialog" aria-label="${k_.pick}" hidden><h3>${k_.pick}</h3><div>${KEEP_DIRS.map((d, i) => `<button type="button" data-dir="${d}" class="tg-dir-${d}"><kbd>${'JKL'[i]}</kbd><b>${words[d][0]}</b><span>${[2, 3, 4].map((n) => `<u>${keepName(n, d, lang)}: ${keepWhat(n, d, lang)}</u>`).join('')}</span></button>`).join('')}</div><footer><em>${TUG.keep.price[2]}</em> · ${k_.secs} <button type="button" data-shut="1">${k_.close}</button></footer></div>` : '')
-    + [0, 1].map((i) => `<div class="tg-combo ${i ? 'tg-theirs' : 'tg-own'}" hidden><div class="tg-plate"><u></u><b></b><span><var>»</var><small></small></span><i></i></div><s></s></div>`).join('')
+    + [0, 1].map((i) => `<div class="tg-combo ${i ? 'tg-theirs' : 'tg-own'}" hidden><div class="tg-plate"><u></u><em>${b_.run}</em><b></b><span><var>»</var><small></small><q>${b_.speed}</q></span><i></i></div><s></s></div>`).join('')
     + `<p class="tg-soon" role="timer" hidden><var>🎰</var><b></b><small>${b_.bonus}</small></p><div class="tg-bonus" role="status" hidden></div>`
     + '<div class="tg-screen" hidden><div class="tg-box"><h2></h2><p></p><ul hidden></ul><footer></footer><div class="tg-recap"></div></div></div>';
   el.append(root);
@@ -220,7 +220,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     bonusT.forEach(clearTimeout); bonusT = [];
     const sides = [team, 1 - team].filter((s) => keys[s]);
     if (!sides.length) return;
-    prize.innerHTML = sides.map((s) => `<figure class="${s === team ? 'tg-own' : 'tg-theirs'}">${s === team ? '' : `<em>${b_.foe}</em>`}<div>${symbol(keys[s])}</div><figcaption>${info(keys[s]).label}</figcaption></figure>`).join('');
+    prize.innerHTML = `<strong>${b_.bonus}</strong>` + sides.map((s) => `<figure class="${s === team ? 'tg-own' : 'tg-theirs'}"><em>${s === team ? b_.you : b_.foe}</em><div>${symbol(keys[s])}</div><figcaption>${info(keys[s]).label}</figcaption></figure>`).join('');
     prize.hidden = false;
     prize.querySelectorAll('figure').forEach((fig, i) => {
       const land = () => { fig.classList.remove('tgr-spin'); fig.classList.add('tgr-land'); };
@@ -426,7 +426,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       for (const node of root.querySelectorAll('[data-blast]')) {
         const k = node.dataset.blast, v = strikeView(b, team, k), wait = node.querySelector('b');
         wait.hidden = v.wait <= 0; if (v.wait > 0) set(wait, `${v.wait} s`);
-        set(node.querySelector('em'), v.free ? b_.free : String(TUG_STRIKES[k].price));
+        set(node.querySelector('em'), v.free ? `${b.tug.boon[team].free}× ${b_.free}` : String(TUG_STRIKES[k].price)); // one shared stock for all strikes
         node.classList.toggle('tg-free', v.free);
         mark(node, v.why, money / TUG_STRIKES[k].price);
       }
