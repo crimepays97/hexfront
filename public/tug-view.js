@@ -319,7 +319,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   });
   const up = (e) => keys.delete(e.key.toLowerCase()); addEventListener('keyup', up);
 
-  const unguard = guardMatch(() => !!M?.b && !M.f.over && !M.f.quit && (!M.online || M.session.ph === 'play')); // Ctrl+W by mistake; online the lobby shows a field too
+  const unguard = guardMatch(() => !!M?.b && !M.f.over && !M.f.quit && !lesson?.ended && (!M.online || (M.session.ph === 'play' && M.seat != null))); // Ctrl+W by mistake; online only with a seat and a running match
   document.body.append(el); step();
   if (tutorial) start();
   else if (room && hasTugSeat(room)) { loadout = kept(); connect(); } // back after a reload: the room knows the cards of the seat
