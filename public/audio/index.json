@@ -1,6 +1,14 @@
 {
  "files": [
   {
+   "file": "air-alarm.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": [
+    "building-alarm-sfx.js"
+   ]
+  },
+  {
    "file": "ak-shot.mp3",
    "bytes": 36909,
    "seconds": null,

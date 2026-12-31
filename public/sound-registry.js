@@ -114,7 +114,7 @@ export const REGISTRY = [
   Y('site', 'build', 'Baustelle', 'Building site'),
   Y('tex', 'build', 'Tunnelausgang der Rebellen entsteht', 'Rebel tunnel exit appears'),
   // events
-  Y('alarm', 'events', 'Alarm (Luftschlag)', 'Alarm (air strike)'),
+  { ...Y('alarm', 'events', 'Alarm (Luftschlag)', 'Alarm (air strike)'), kind: 'sample', file: 'air-alarm.mp3' },
   E('upgrade', 'Forschung fertig', 'Research complete', 'sample', 'upgrade.m4a'),
   E('nuke', 'Atombombe: Explosion (Einschlag)', 'Atomic bomb: explosion (impact)', 'sample', 'nuke-blast2.mp3'),
   E('nukewave', 'Atombombe: Druckwelle', 'Atomic bomb: blast wave', 'sample', 'nuke-wave.mp3'),
