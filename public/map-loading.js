@@ -2,9 +2,9 @@
 // of the map and its name; a thin line keeps running at the bottom instead of the turning ring. It goes only when everything is built and the pictures run without a jolt
 // (smoothGate). The elements stay the two loading screens there were (#loadscreen in game.js, #spinload in loader.js: <b> title, <span> note, <i> ring); this file only dresses them.
 // Styles: the end of hotbar.css (.mapload). Pictures: public/img/map/<name>.webp, 1920 x 1080.
-import { mapName } from './maps/list.js';
+import { mapName, VOSTOK } from './maps/list.js';
 
-const ART = { '': 'sand-canyon', vostokgorod: 'vostokgorod' }; // a map without a picture of its own (Außenposten, the maps of the community) shows the one of the standard map
+const ART = { '': 'sand-canyon', vostokgorod: 'vostokgorod', [VOSTOK]: 'vostokgorod', citadel: 'citadel' }; // a map without a picture of its own (Außenposten, the maps of the community) shows the one of the standard map
 export const mapArt = (id) => `/img/map/${ART[id] ?? ART['']}.webp`;
 /** Fetches the picture ahead of the screen, so it is there when the screen appears. */
 export function mapArtWarm(id) { if (typeof Image !== 'undefined') new Image().src = mapArt(id ?? ''); }

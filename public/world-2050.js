@@ -7,7 +7,7 @@ const AIR = new THREE.Color(0xe6efff), LAND = new THREE.Color(0xc3cabc), SUN = n
 const cool = (c, to, a) => c.lerp(T.copy(to).multiplyScalar(Math.max(c.r, c.g, c.b)), a);
 /** The light of the hours is made for sand; here white has to be white. Evening and night keep part of their colour. */
 const light = (hemi, sun) => { cool(hemi.color, AIR, 0.8); cool(hemi.groundColor, LAND, 0.85); cool(sun.color, SUN, 0.6); hemi.intensity *= 1.36; };
-export const LOOK2050 = { light, fog: 0xd3dfdc, sun: 0xfff0d6, sky: 0xe2eefa, ground: 0x93a07e, fogOfWar: 0xb9cdc6, track: 0xb5ba98 };
+export const LOOK2050 = { light, fog: 0xd3dfdc, mist: 0x3b464b, mistLit: 0xa9b3ac, sun: 0xfff0d6, sky: 0xe2eefa, ground: 0x93a07e, fogOfWar: 0xb9cdc6, track: 0xb5ba98 };
 const VEIL = 'rgba(203,206,176,.5)'; // over the meadow: the green calms down and the white houses stand out
 const veil = (c) => { const g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = VEIL; g.fillRect(0, 0, c.width, c.height); g.restore(); };
 

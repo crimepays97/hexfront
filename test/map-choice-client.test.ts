@@ -10,7 +10,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("map choice: the list", () => {
   it("today's map comes first and is no map object", async () => {
-    expect(MAPS[0]).toMatchObject({ id: "", de: "Sand Canyon", en: "Sand Canyon" });
+    expect(MAPS[0]).toMatchObject({ id: "", de: "Sandy Outpost", en: "Sandy Outpost" });
     expect(mapOf("")).toBeUndefined(); expect(mapReady("")).toBe(true); expect(await loadMap("")).toBeUndefined();
   });
   it("a map of its own file is cleaned and kept", async () => {

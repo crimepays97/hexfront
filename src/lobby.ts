@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { touch } from "./presence";
 import type { Mode } from "./modes";
-import { MAPS_MAX, VOTERS_MAX, type MapInfo } from "./maps";
+import { BUILT_IN, MAPS_MAX, VOTERS_MAX, type MapInfo } from "./maps";
 // @ts-ignore plain JS module, shared with the browser and the tests
 import { RANK, windowFor } from "../public/rank.js";
 
@@ -90,10 +90,20 @@ export class Lobby extends DurableObject<Env> {
   async publishMap(name: string, by: string, map: Record<string, {}>): Promise<string> {
     return this.ctx.blockConcurrencyWhile(async () => {
       const id = newGameId(), info: MapInfo = { id, name, by, w: map.w as number, h: map.h as number, at: Date.now() };
-      const list = [info, ...(await this.listMaps())];
-      await this.ctx.storage.put({ [`map:${id}`]: map, maps: list.slice(0, MAPS_MAX) });
-      for (const old of list.slice(MAPS_MAX)) { await this.ctx.storage.delete(`map:${old.id}`); await this.ctx.storage.delete(`votes:${old.id}`); }
+      const all = [info, ...(await this.listMaps())], fixed = all.filter((m) => m.id === BUILT_IN.id), made = all.filter((m) => m.id !== BUILT_IN.id);
+      await this.ctx.storage.put({ [`map:${id}`]: map, maps: [...fixed, ...made.slice(0, MAPS_MAX)] });
+      for (const old of made.slice(MAPS_MAX)) { await this.ctx.storage.delete(`map:${old.id}`); await this.ctx.storage.delete(`votes:${old.id}`); }
       return id;
+    });
+  }
+
+  /** Sets the map that comes with the game at the head of the list, once (src/maps.ts). */
+  async keepBuiltIn(name: string, by: string, map: Record<string, {}>): Promise<void> {
+    await this.ctx.blockConcurrencyWhile(async () => {
+      const list = await this.listMaps();
+      if (list.some((m) => m.id === BUILT_IN.id)) return;
+      const info: MapInfo = { id: BUILT_IN.id, name, by, w: map.w as unknown as number, h: map.h as unknown as number, at: Date.now() };
+      await this.ctx.storage.put({ [`map:${BUILT_IN.id}`]: map, maps: [info, ...list] });
     });
   }
 

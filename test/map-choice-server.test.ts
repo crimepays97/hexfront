@@ -7,7 +7,7 @@ vi.mock("../src/auth", () => ({ handleAuth: async () => null, userOf: async () =
 import worker from "../src/index";
 import { GameRoom } from "../src/game-room";
 import { Lobby } from "../src/lobby";
-import { MAPS_MAX, MAP_LIM } from "../src/maps";
+import { BUILT_IN, MAPS_MAX, MAP_LIM } from "../src/maps";
 // @ts-ignore plain JS module, shared with the browser
 import { LIM } from "../public/map-data.js";
 
@@ -113,4 +113,18 @@ describe("map choice", () => {
 
 it("the limits of the server are those of the editor", () => {
   expect(MAP_LIM).toEqual({ w: LIM.w.slice(0, 2), h: LIM.h.slice(0, 2), items: LIM.items, units: LIM.units });
+});
+
+describe("the community map that comes with the game", () => {
+  const copy = JSON.stringify({ v: 1, name: "Vostokgorod", w: 30600, h: 22100, layers: {}, items: [], units: [] });
+  it("is set into the list once, keeps its place when the list is full, and the list works without its file", async () => {
+    const { env, lobby, json } = world(); const files = vi.fn(async () => new Response(copy));
+    expect((await json("/api/maps")).maps).toEqual([]); // no file at hand: an empty list, no error
+    env.ASSETS = { fetch: files };
+    expect((await json("/api/maps")).maps).toMatchObject([{ id: BUILT_IN.id, name: "Vostokgorod", by: "No Man's Table", w: 30600, h: 22100 }]);
+    await json("/api/maps"); expect(files).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < MAPS_MAX + 3; i++) await lobby.publishMap(`m${i}`, "Ada", { w: 1000, h: 1000 } as Any);
+    const list = (await json("/api/maps")).maps; expect(list).toHaveLength(MAPS_MAX + 1); expect(list.filter((m: Any) => m.id === BUILT_IN.id)).toHaveLength(1);
+    expect((await json(`/api/maps/${BUILT_IN.id}`)).map.w).toBe(30600);
+  });
 });

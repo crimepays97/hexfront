@@ -2,6 +2,8 @@
 
 Konzept und Technik: `docs/packages/welt-ost.md`.
 
+**Seit dem 31.12.2026 (Bene) keine Hauptkarte mehr, sondern Community-Karte und Vorlage im Editor** (`kartenwahl.md`, `map-editor.md`).
+
 ## Zweck
 Eine neue Welt für Classic: verlassene osteuropäische Stadt im Spätherbst, im echten Maßstab. Die Gebäude ohne Bewohner geben einen Bonus statt Punkte, der Fluss teilt die Stadt.
 

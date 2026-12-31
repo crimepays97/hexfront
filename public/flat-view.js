@@ -11,7 +11,7 @@ import { FX_MONO } from './real-fx.js';
 
 const BG = new THREE.Color(0xf3f5f7);
 /** Light and air of the style, for LOOKS in render3d.js: neutral, so white stays white; a strong sun and little light from the sky, so the sides of a house differ clearly. */
-export const FLAT_LOOK = { fog: 0xf3f5f7, veil: 0x5d6873, veilA: 0.72, fogOfWar: 0xaab3bd, track: 0xe4e7ea, sky: 0xf4f8ff, ground: 0xb9c0c9, sun: 0xffffff, hemi: 1.15, sunInt: 2.35 };
+export const FLAT_LOOK = { fog: 0xf3f5f7, veil: 0x5d6873, veilA: 0.72, mist: 0x74808c, mistLit: 0xd9e0e6, fogOfWar: 0xaab3bd, track: 0xe4e7ea, sky: 0xf4f8ff, ground: 0xb9c0c9, sun: 0xffffff, hemi: 1.15, sunInt: 2.35 };
 const WHITE = 0xeceef0, GROUND = 0xe9ebed;
 
 /** kit: { scene, camera, parent (field group), f2w } */

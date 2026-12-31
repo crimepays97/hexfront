@@ -1,4 +1,4 @@
-// The loading screen of a map (map-loading.js, Bene 31.12.2026): a picture for every map, the name "Sand Canyon" for the standard map, and the gate that keeps the screen
+// The loading screen of a map (map-loading.js, Bene 31.12.2026): a picture for every map, the name "Sandy Outpost" for the standard map, and the gate that keeps the screen
 // until the pictures run without a jolt.
 import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
@@ -13,8 +13,8 @@ describe("the loading screen of a map", () => {
     expect(mapArt("vostokgorod")).not.toBe(mapArt(""));
     expect(mapArt("c:abcdefghij")).toBe(mapArt(""));
   });
-  it("the standard map is called Sand Canyon in both languages", () => {
-    expect(mapName("", "de")).toBe("Sand Canyon"); expect(mapName("", "en")).toBe("Sand Canyon");
+  it("the standard map is called Sandy Outpost in both languages", () => {
+    expect(mapName("", "de")).toBe("Sandy Outpost"); expect(mapName("", "en")).toBe("Sandy Outpost");
   });
   it("a map of the community has its name as soon as the menu knows it", () => {
     expect(mapName("c:abcdefghij", "de")).toBe("");

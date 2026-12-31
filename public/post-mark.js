@@ -30,6 +30,9 @@ const T = {
 const words = (lang) => T[lang === 'de' ? 'de' : 'en'];
 export const postName = (kind, lang) => BOONS[kind] ? boonTitle(kind, lang) : words(lang)[kind][0];
 
+/** What such a place gives its holder, as [what, number] like boonRow (boons.js): for the list of a map in the map choice. */
+export const postGift = (kind, lang) => { const t = words(lang); return kind === 'tower' ? [t.sight, t.whole] : kind === 'mast' ? [t.sight, metres(POST.sight, lang)] : [t.oil[2], `+${POST.oil} ${t.s}`]; };
+
 /** What a badge shows. Pure, for the tests. */
 export const badgeOf = (z) => ({ owner: z.own, take: !z.both && z.take >= 0 && z.p > 0 ? { side: z.take, part: Math.min(1, z.p) } : null, both: z.both });
 

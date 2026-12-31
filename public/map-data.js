@@ -4,7 +4,7 @@
 import { ASSETS, LAYERS, LAYER_NOT, FACS, footOf } from './map-assets.js';
 import { cleanGround } from './map-ground.js';
 import { cleanHeight } from './map-height.js';
-import { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects, shapes } from './map-town.js';
+import { CELL, keyOf, cellOf, wet, mapCity, coarse, turnBox, partsOf, houseOf, waterRects, shapes } from './map-town.js';
 import { cleanZone } from './take-area.js';
 import { cleanBases } from './base-place.js';
 import { RT, createRt, rtApply, spawnOf } from './rt.js';
@@ -19,8 +19,8 @@ export { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRect
 export const MAP_V = 1;
 /** Height of the water surface in the picture (field units). The editor digs a bed and fills it; a match has its own closed ground at height 0, so there the water lies just above it (below the decks of the bridges). */
 export const waterLevel = (inMatch) => (inMatch ? 0.15 : -15);
-/** Smallest, largest and starting size, and how much one map may hold (chosen by the AI: the paths are searched in cells of 10, 2 million of them take about a tenth of a second). */
-export const LIM = { w: [1000, 24000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300, roads: 200, points: 60, knots: 12 };
+/** Smallest, largest and starting size, and how much one map may hold (chosen by the AI; large enough for the copy of Vostokgorod, a town that large is searched in cells of 20: map-town.js coarse). */
+export const LIM = { w: [1000, 32000, 6000], h: [1000, 24000, 4000], items: 4000, units: 300, roads: 200, points: 60, knots: 12 };
 
 export const cellAt = (x, y) => keyOf(Math.floor(x / CELL), Math.floor(y / CELL));
 const num = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : d);
@@ -251,7 +251,7 @@ export function mapFight(map, seed = 1) {
   const b = createRt(seed, { factions: map.sides.map((s) => s.fac), city: false, houses: false });
   b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
   b.sand = true; // a fight of the editor: no end strips, no time limit, targets are reached round water and walls (city.js cityTo)
-  b.w = map.w; b.ch = map.h; b.airLine = 60; b.city = mapCity(map, { relief: RT.relief }); b.hz = makeHouses(b.city, 2);
+  b.w = map.w; b.ch = map.h; b.airLine = 60; b.city = coarse(mapCity(map, { relief: RT.relief }), map.h); b.hz = makeHouses(b.city, 2);
   b.research = map.sides.map((s) => ({ ...s.res }));
   const men = [];
   map.units.forEach((q, from) => {

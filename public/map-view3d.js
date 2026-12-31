@@ -59,10 +59,13 @@ function waterMaterial() {
           vec3 c = mix(vec3(0.33, 0.46, 0.38), vec3(0.055, 0.17, 0.19), smoothstep(0.0, 1.0, d)); c *= 1.0 + 0.10 * w;
           float line = smoothstep(0.55, 0.95, sin(vDeep * 0.9 - uWT * 1.3 + w * 1.6)) * smoothstep(7.0, 0.5, vDeep); // the water laps at the bank
           diffuseColor.rgb = mix(c, vec3(0.78, 0.76, 0.66), 0.45 * line); diffuseColor.a = smoothstep(0.0, 9.0, vDeep) * (0.72 + 0.22 * d) + 0.25 * line * step(0.05, vDeep); }`)
+      .replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
+        { vec2 q = vWp * 0.55; float gust = sin(q.x * 1.3 + uWT * 0.21 + sin(q.y * 0.9) * 1.7) * sin(q.y * 1.7 - uWT * 0.17 + sin(q.x * 0.7) * 1.9); // the sun glitters in patches where the wind touches the water, and only as fine as the picture can show it
+          float foot = max(fwidth(vWp.x), fwidth(vWp.y)); specularStrength *= (0.06 + 0.5 * smoothstep(0.1, 0.8, gust)) * mix(1.0, 0.16, smoothstep(0.015, 0.07, foot)); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { float e = 0.03, h = wh(vWp); vec3 n = normalize(vec3((h - wh(vWp + vec2(e, 0.0))) * 1.5, 1.0, (h - wh(vWp + vec2(0.0, e))) * 1.5)); normal = normalize((viewMatrix * vec4(n, 0.0)).xyz); }`);
+        { float e = 0.03, h = wh(vWp), k = 1.5 * (1.0 - 0.8 * smoothstep(0.015, 0.07, max(fwidth(vWp.x), fwidth(vWp.y)))); vec3 n = normalize(vec3((h - wh(vWp + vec2(e, 0.0))) * k, 1.0, (h - wh(vWp + vec2(0.0, e))) * k)); normal = normalize((viewMatrix * vec4(n, 0.0)).xyz); }`);
   };
-  m.customProgramCacheKey = () => 'map-water';
+  m.customProgramCacheKey = () => 'map-water-2';
   return m;
 }
 

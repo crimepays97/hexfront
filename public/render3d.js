@@ -11,6 +11,7 @@ import { hqSet, hqReady, hqWanted } from './hq-tex.js';
 import { hqFxAttach, hqFxSet, hqFxFrame } from './hq-fx/index.js'; // picture effects of the high-quality mode (docs/packages/aaa-grafik.md)
 import { hqBases } from './hq-base.js';
 import * as THREE from 'three';
+import { fogFrag, fogGlide, mistTexture, MIST, MIST_LIT } from './fog-veil.js';
 import { onePass } from './one-pass.js';
 import { trimFar, lookFrom, inSight } from './far-cost.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -328,7 +329,7 @@ export function createRenderer(cv, opts) {
     sun.color.set(L.sun); sun.intensity = L.sunInt ?? 3.1; sun.position.set(-13, 11, -6); if (L.sunDir) sun.position.fromArray(L.sunDir).multiplyScalar(18); sunBase.copy(sun.position); sunInt = sun.intensity;
     bloom.strength = isFlat() ? 0 : 0.1; // white would glow
     if (wasFlat !== isFlat()) { wasFlat = isFlat(); if (qLast) R.setQuality(qLast); } // no pictures and none of their effects in Flat White
-    fogU.uCol.value.set(L.veil ?? 0x0c0f15); fogU.uAlpha.value = L.veilA ?? 0.9; fogU.uGain.value.set(L.veilGain ?? 1, L.veilCover ?? 1); // (a world whose picture is brightened afterwards may ask for a darker or thinner veil) // the fog takes the colour of the air: dusty in the desert, clear over the meadows
+    fogU.uCol.value.set(L.veil ?? 0x0c0f15); fogU.uMist.value.set(L.mist ?? MIST); fogU.uLit.value.set(L.mistLit ?? MIST_LIT); fogU.uAlpha.value = L.veilA ?? 0.9; fogU.uGain.value.set(L.veilGain ?? 1, L.veilCover ?? 1); // (a world whose picture is brightened afterwards may ask for a darker or thinner veil) // the fog takes the colour of the air: dusty in the desert, clear over the meadows
     rebuildBases(); // the barracks looks different in the desert
     repaint();
   }
@@ -455,64 +456,16 @@ export function createRenderer(cv, opts) {
     }
     selMat.opacity = 0.12 + 0.12 * (0.5 + 0.5 * Math.sin((now / 1000) * 8.37758));
   }
-  // ----- fog of war (Bene 31.12.2026, after the shroud of Generals Zero Hour): the enemy half lies under a dark veil - the ground stays readable, nearly without colour -
-  // with thin streaks of wind running through it and a wide soft border; own units cut clear holes as far as they see. When the GNSS licence starts, a radar sweep
-  // wipes it away. It is one sheet over the whole picture: every point looks up the ground under it, so houses and trees in the fog are dark too.
+  // ----- fog of war (Bene 31.12.2026): the enemy half lies under a bank of mist over a dark veil, the ground stays readable; own units cut clear holes as far as they see.
+  // The look and the shader: fog-veil.js. When the GNSS licence starts, a radar sweep wipes it away. One sheet over the whole picture: houses and trees in the fog are dark too.
   const FOG_N = 48, RCF = RC / 0.01; // most holes; corner radius of the island in field units
-  let fogSide = -1, fogD = -1, fogSweep = 0, fogWas = false, fogGridTex = null;
+  let fogSide = -1, fogD = -1, fogSweep = 0, fogWas = false; const fogGrid = fogGlide();
   const fogU = { uAir: DAY_AIR, uGain: { value: new THREE.Vector2(1, 1) }, uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 },
-    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uShape: { value: new THREE.Vector2(FSHAPE?.end ?? 0, FSHAPE?.r ?? 0) }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0x0c0f15) }, uAlpha: { value: 0.9 },
+    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uShape: { value: new THREE.Vector2(FSHAPE?.end ?? 0, FSHAPE?.r ?? 0) }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0x0c0f15) }, uAlpha: { value: 0.9 }, uMist: { value: new THREE.Color(MIST) }, uLit: { value: new THREE.Color(MIST_LIT) }, uSun: { value: new THREE.Vector2(1, 0) }, uRich: { value: 1 }, uGK: { value: 1 }, uNoise: { value: mistTexture() },
     uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) },
     uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() } };
-  const fogFrag = `uniform vec3 uAir; uniform vec2 uGain; uniform float uT; uniform float uAlpha; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform vec2 uShape; uniform float uSweep; uniform vec3 uCol; uniform float uD; uniform vec4 uGR; uniform vec2 uGS; uniform sampler2D uGrid; uniform mat4 uInv; uniform vec3 uEye;
-      varying vec2 vN;
-      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-      // one family of streaks: p.x along the wind, p.y across; one streak per band of width gap, in pieces of length len that run with the wind. Thinner than a point of the picture it only fades
-      float streaks(vec2 p, float gap, float len, float speed, float width, float seed){
-        float band = floor(p.y / gap), r1 = hash(vec2(band, seed)), r2 = hash(vec2(band, seed + 1.7));
-        float fw = fwidth(p.y), line = (1.0 - smoothstep(0.0, max(width, fw), abs(p.y - (band + 0.2 + 0.6 * r1) * gap))) * min(1.0, width / max(fw, 0.001) + 0.25);
-        float s = fract((p.x - uT * speed * (0.7 + 0.6 * r2)) / len + r2 * 7.0);
-        return line * smoothstep(0.0, 0.3, s) * (1.0 - smoothstep(0.45, 0.85, s)) * (0.35 + 0.65 * r1);
-      }
-      void main(){
-        vec4 far = uInv * vec4(vN, 0.5, 1.0); vec3 ray = far.xyz / far.w - uEye;
-        float t = (0.2 - uEye.y) / ray.y; if (!(t > 0.0)) discard; // 0.2: a little over the ground, between the roofs and the feet
-        vec2 vF = (uEye + ray * t).xz / ${WS.toFixed(4)} + vec2(${(W / 2).toFixed(1)}, ${(H / 2).toFixed(1)});
-        vec2 c = (uIsl.xy + uIsl.zw) * 0.5, hs = (uIsl.zw - uIsl.xy) * 0.5 - vec2(uRC);
-        vec2 q = abs(vF - c) - hs; float dI = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRC;
-        float f = noise(vF / 900.0 + vec2(uT * 0.025, 0.0)) * 0.65 + noise(vF / 330.0 - vec2(uT * 0.05, uT * 0.01)) * 0.35; // a slow unevenness, so the border breathes
-        float soft = clamp(uEye.y * ${(0.24 / WS).toFixed(1)}, 1200.0, 4200.0); // how wide a border runs out, in field units: wider from higher up, so it looks as soft at every zoom
-        float rag = (f - 0.5) * soft * 0.42; // no border of the veil is a straight line
-        // every border runs out on both sides of itself (Bene 31.12.2026): towards the edge of the table and past it, and from the middle into both halves
-        float isl = 1.0 - smoothstep(-soft * 0.42, soft * 0.62, dI + rag);
-        if (uShape.x > 0.0) { float dx = vF.x - ${(W / 2).toFixed(1)}; isl *= 1.0 - smoothstep(-soft * 0.42, soft * 0.62, abs(vF.y - ${(H / 2).toFixed(1)}) - max(uShape.x, sqrt(max(0.0, uShape.y * uShape.y - dx * dx))) - ${PAD.toFixed(1)} + rag); }
-        float into = (vF.x - ${(W / 2).toFixed(1)}) * uSide + uD + rag; // distance from the middle line into the enemy half
-        float edge = smoothstep(-soft * 0.5, soft * 0.65, into);
-        float vis = 1.0;
-        if (uGR.z > uGR.x && vF.x >= uGR.x && vF.x <= uGR.z) { vec2 gt = (vF - uGR.xy) / (uGR.zw - uGR.xy), a = max(2.0 / uGS, vec2(soft * 0.1) / (uGR.zw - uGR.xy)), b = a * 1.7; // nine looks into the grid, two rings wide, so that the border runs out softly into the clear and into the fog
-          vis = 0.2 * texture2D(uGrid, gt).r
-            + 0.12 * (texture2D(uGrid, gt + vec2(a.x, 0.0)).r + texture2D(uGrid, gt - vec2(a.x, 0.0)).r + texture2D(uGrid, gt + vec2(0.0, a.y)).r + texture2D(uGrid, gt - vec2(0.0, a.y)).r)
-            + 0.08 * (texture2D(uGrid, gt + b).r + texture2D(uGrid, gt - b).r + texture2D(uGrid, gt + vec2(b.x, -b.y)).r + texture2D(uGrid, gt - vec2(b.x, -b.y)).r);
-          vis = smoothstep(0.0, 1.0, vis); }
-        else for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy) * (1.0 + (f - 0.5) * 0.22);
-          vis = min(vis, smoothstep(h.z * 0.5, max(h.z, 1.0), d)); } // a soft clearing around each own unit (the same field as fogAt in game.js)
-        vis = clamp(vis, 0.0, 1.0);
-        float front = uSweep * (${(W / 2 + BASE_DEPTH + 200).toFixed(1)} + uD);
-        float gone = uSweep > 0.0 ? smoothstep(front - 260.0, front, into) : 1.0;
-        // the streaks climb a little to the right of the picture, whichever seat one sits on
-        vec2 wind = uSide * vec2(0.9806, -0.1961), p = vec2(dot(vF, wind), dot(vF, vec2(-wind.y, wind.x)));
-        float st = clamp(streaks(p, 85.0, 1100.0, 240.0, 2.4, 1.0) + streaks(p, 210.0, 1900.0, 330.0, 4.2, 9.0), 0.0, 1.0);
-        vec3 col = mix(uCol * (0.8 + 0.4 * f), uCol * 2.0 + 0.2, st * 0.75);
-        float alpha = uAlpha * (0.94 + 0.06 * f) * edge * vis * gone;
-        float scan = uSweep > 0.0 ? smoothstep(front - 260.0, front - 10.0, into) * smoothstep(-(front + 40.0), -(front - 10.0), -into) : 0.0;
-        col = mix(col, vec3(1.0, 0.7, 0.2), scan); alpha = max(alpha, scan * 0.8 * step(0.0, into));
-        if (alpha * isl < 0.004) discard;
-        gl_FragColor = vec4(col * uAir * uAir * uGain.x, alpha * isl * uGain.y);
-      }`;
   const fogSheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: fogU, transparent: true, depthWrite: false, depthTest: false,
-    vertexShader: 'varying vec2 vN; void main(){ vN = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: fogFrag }));
+    vertexShader: 'varying vec2 vN; void main(){ vN = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: fogFrag({ holes: FOG_N, ws: WS, w: W, h: H, pad: PAD, depth: BASE_DEPTH }) }));
   fogSheet.visible = false; fogSheet.renderOrder = 3; fogSheet.frustumCulled = false; fogSheet.raycast = () => {}; dyn.add(fogSheet);
   const fogInv = new THREE.Matrix4();
   fogSheet.onBeforeRender = (r, s, cam3) => { // from a point of the picture back into the field, for this camera
@@ -544,8 +497,7 @@ export function createRenderer(cv, opts) {
       const d = fog.d || 0; if (fog.side !== fogSide || d !== fogD) { fogSide = fog.side; fogD = d; fogU.uD.value = d; fogTurn(fogSide); }
       const g = fog.grid;
       if (g) {
-        if (!fogGridTex || fogGridTex.image.width !== g.cols || fogGridTex.image.height !== g.rows) { if (fogGridTex) fogGridTex.dispose(); fogGridTex = new THREE.DataTexture(new Uint8Array(g.cols * g.rows), g.cols, g.rows, THREE.RedFormat, THREE.UnsignedByteType); fogGridTex.minFilter = fogGridTex.magFilter = THREE.LinearFilter; fogGridTex.unpackAlignment = 1; fogU.uGrid.value = fogGridTex; }
-        if (fogGridTex.userData.src !== g) { fogGridTex.image.data.set(g.data); fogGridTex.userData.src = g; fogGridTex.needsUpdate = true; }
+        const { tex, k } = fogGrid.take(g, now); fogU.uGrid.value = tex; fogU.uGK.value = k; // the borders glide from one grid to the next
         fogU.uGR.value.set(g.x0, g.y0, g.x1, g.y1); fogU.uGS.value.set(g.cols, g.rows);
       } else fogU.uGR.value.set(0, 0, 0, 0);
       const hs = fogU.uH.value, n = Math.min(FOG_N, fog.holes.length);
@@ -554,9 +506,10 @@ export function createRenderer(cv, opts) {
     } else if (fogWas) { fogWas = false; fogSweep = now; }
     if (!fog && fogSweep) {
       const k = (now - fogSweep) / 1400;
-      if (k >= 1) { fogSweep = 0; fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
+      if (k >= 1) { fogSweep = 0; fogGrid.drop(); fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
     }
-    fogU.uT.value = PERF.on ? 0 : now / 1000; // performance mode: the fog stands still
+    fogU.uT.value = now / 1000; fogU.uRich.value = PERF.on ? 0 : 1; // performance mode: the veil alone, without the drifting mist
+    fogU.uSun.value.set(sun.position.x - sun.target.position.x, sun.position.z - sun.target.position.z).normalize();
   }
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */

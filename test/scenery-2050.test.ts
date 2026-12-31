@@ -34,8 +34,8 @@ describe('scenery style 2050', () => {
     const used = new Set<string>();
     for (const f of readdirSync('public/maps')) for (const map of Object.values(await import(`../public/maps/${f}`)) as any[]) for (const i of map?.items ?? []) if (ASSETS[i.a] && ASSETS[i.a].col !== 'house') used.add(i.a);
     expect(used.size).toBeGreaterThan(30);
-    const own = ['bigMast', 'fence', 'eastVan', 'eastHatch']; // drawn in their own detail already (the great mast, the wire fence, the cars of Vostokgorod)
-    expect([...used].filter((id) => !rows.has(id) && !own.includes(id))).toEqual([]);
+    const own = ['bigMast', 'fence']; // drawn in their own detail already, like every piece of Vostokgorod (east…: the copy of that map for the editor)
+    expect([...used].filter((id) => !rows.has(id) && !own.includes(id) && !/^east[A-Z]/.test(id))).toEqual([]);
   });
 
   it('Flat White has the sizes of the standard style, and the flags of the players keep their colours', () => {

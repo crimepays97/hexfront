@@ -47,7 +47,7 @@ const cut = (m, joint, test, to) => { const U = m.dyn.S, mine = new Set(), c = n
 const variant = (name, base, over) => { addRoles({ [name]: { ...roleOf(base), ...over } }); TF_HOLD[name] = TF_HOLD[base]; TF_GUNS[name] = TF_GUNS[base]; return name; };
 
 /* ---------- cloth with a sign ---------- */
-const pics = {}; for (const f of ['aegis', 'cartel', 'krasny']) { const im = new Image(); im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" color="${{ aegis: '#f2efe2', cartel: '#e8cf8a', krasny: '#f0c22e' }[f]}">${LOGO[f]}</svg>`); await im.decode(); pics[f] = im; }
+const pics = {}; for (const f of ['aegis', 'cartel', 'krasny', 'freedom']) { const im = new Image(); im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" color="${{ freedom: '#f4e6c4', aegis: '#f2efe2', cartel: '#e8cf8a', krasny: '#f0c22e' }[f]}">${LOGO[f]}</svg>`); await im.decode(); pics[f] = im; }
 const signTex = (f, col, w, h, s, cx = 0.5) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, w, h); g.drawImage(pics[f], w * cx - s / 2, (h - s) / 2, s, s); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /** A flag that flies from the pole at p towards +x of its group. */
 const cloth = (w, h, tex, amp = 0.3, k = 2.2, sag = 0) => { const g = new THREE.PlaneGeometry(w, h, 48, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + w / 2, y = p.getY(i), t = x / w; p.setXYZ(i, x, y - sag * t * t + Math.sin(x * k * 0.8 + 1) * amp * 0.16 * t, Math.sin(x * k + y * 0.7) * amp * Math.min(1, t * 2.4) + Math.sin(x * k * 2.1 + y * 1.7) * amp * 0.22 * t); } g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; return m; };
@@ -542,3 +542,4 @@ tile('wikiKrasny', 'krasny11', V(-1.4, 4.8, 30), V(7, 0, -4), 56);
 tile('wikiFreedom', 'freedom9', V(1.4, 5.2, 37), V(0.2, 0, 12), 56);
 // the wiki's Krasny banner is the strip 392..952 of this 2560 x 1440 picture (horizon 214 px = 38.2 % below its top), scaled to 1920 x 420
 tile('bannerKrasny', 'krasny12', V(-4.4, 27 + 7.3, 24.5), V(-4.6, 0, 0), 53);
+Object.assign(H, { bend, lay, dress, cloth, signTex, rod6: rod, noGun6: noGun }); // for hero-defs14.js

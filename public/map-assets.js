@@ -167,6 +167,12 @@ eastHouse([ // what gives its holder something there (boons.js) gives it here to
   ['eastFactory', 'Fabrik', 'Factory', 'factory', {}, { boon: 'factory', zone: 'industry' }], ['eastBoiler', 'Kesselhaus', 'Boiler house', 'boiler', {}, { boon: 'boiler', zone: 'industry' }],
   ['eastGarages', 'Garagenreihe', 'Row of garages', 'garage', { n: 12 }, { boon: 'garage' }], ['eastSub', 'Trafohaus', 'Transformer house', 'sub', {}, { boon: 'sub' }],
 ]);
+eastHouse([ // `old`: not in the palette, the lengths and fronts only the copy of that map needs (tools/map-vostokgorod.mjs)
+  ['eastK5brick4', 'Ziegelblock, 5 Etagen', 'Brick block, 5 storeys', 'k5', { sections: 4, look: 'brick', roof: 'pitch' }, { home: 1, old: 1 }], ['eastK5plaster4', 'Putzbau, 5 Etagen', 'Plaster block, 5 storeys', 'k5', { sections: 4, look: 'plaster' }, { home: 1, old: 1 }],
+  ['eastK5p3', 'Plattenbau, 5 Etagen', 'Panel block, 5 storeys', 'k5', { sections: 3, look: 'panel' }, { home: 1, old: 1 }], ['eastP9m', 'Plattenbau, 9 Etagen', 'Panel slab, 9 storeys', 'p9', { sections: 4 }, { home: 1, old: 1 }],
+  ['eastP9l', 'Plattenbau, 9 Etagen, lang', 'Panel slab, 9 storeys, long', 'p9', { sections: 6 }, { home: 1, old: 1 }], ['eastOldS', 'Altbau, 2 Etagen, kurz', 'Old house, 2 storeys, short', 'old', { len: 24.5 }, { home: 1, old: 1 }],
+  ['eastGarages16', 'Garagenreihe', 'Row of garages', 'garage', { n: 16 }, { boon: 'garage', old: 1 }], ['eastGarages14', 'Garagenreihe', 'Row of garages', 'garage', { n: 14 }, { boon: 'garage', old: 1 }], ['eastGarages9', 'Garagenreihe', 'Row of garages', 'garage', { n: 9 }, { boon: 'garage', old: 1 }],
+]);
 // vehicles: nobody walks or drives through one, shots pass (as a container); [id, de, en, length, width, type of ost/cars.js, state]
 for (const [id, de, en, w, h, type, state = 'ok'] of [
   ['eastSedan', 'Limousine', 'Saloon', 140, 56, 'sedan'], ['eastWagon', 'Kombi', 'Estate car', 140, 56, 'wagon'], ['eastMini', 'Kleinwagen', 'Small car', 122, 52, 'mini'], ['eastHatch', 'Schrägheck', 'Hatchback', 160, 58, 'hatch'],

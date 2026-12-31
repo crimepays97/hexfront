@@ -22,7 +22,7 @@ const WS = 0.01; // three.js units per field unit (models3d.js)
 /** unit: three.js units per metre; zMid: the z of the quarter that lies on the middle line of the field; air and sun as in the probe (ost-lab.js). */
 export const OST = { unit: UPM * WS, zMid: (Z0 + Z1) / 2, air: LOOK.air, sun: [-0.62, 0.42, 0.55], fog: LOOK.fog, clear: 170, apron: 260 }; // apron: the wasteland round the quarter in metres, the approaches and the bases stand on it // fog: thickness near the ground, how fast it thins upwards, thickness everywhere (ost/post.js); clear: camera height in metres up to which the air is as in the probe
 /** The look of the theme for render3d.js: a low sun behind thin cloud, cool light from the sky, grey air. */
-export const LOOK_OST = { fog: OST.air, fogOfWar: OST.air, sun: LOOK.sunCol, sunInt: LOOK.sun, sunDir: OST.sun, sky: LOOK.sky, ground: LOOK.earth, hemi: LOOK.hemi, track: 0x47443d };
+export const LOOK_OST = { fog: OST.air, veil: 0x0a0d12, veilA: 0.8, mist: 0x1a1e23, mistLit: 0x605f58, /* the picture of this world is brightened afterwards */ fogOfWar: OST.air, sun: LOOK.sunCol, sunInt: LOOK.sun, sunDir: OST.sun, sky: LOOK.sky, ground: LOOK.earth, hemi: LOOK.hemi, track: 0x47443d };
 
 let REN = null, WARM = null;
 /** The renderer of the page, told once (render3d.js). warm(meshes): builds their shaders ahead of time and settles when they are ready. */

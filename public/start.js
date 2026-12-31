@@ -9,9 +9,10 @@ startCursors();
 import { changelogText } from './changelog-menu.js';
 import { openBoard } from './leaderboard.js';
 import { MAPS, mapName, noteName } from './maps/list.js';
+import { mapArt } from './map-loading.js';
 import './online.js'; // starts the heartbeat that counts the browsers on the page
 /** The game modes in the window before a match. `test`: only where the server allows the test cheats (never on live), `bot`: only against the computer. `hide`: not even the empty place where the mode may not be played. Without `name` the place is still empty (COMING SOON). `tut`: the tutorial of this mode is ready; all other modes show COMING SOON in the tutorial window; `tut: 'own'`: the mode has its own guided match and its window shows the tile although the mode is hidden elsewhere (a new mode is one line here). Names since 26.12.2026 (Bene): key 'alt' is shown as "Classic" (squad.js), key 'classic' as "Endless Spawn 20s" = the rules of probe.js, which the server gives every match one against one (game-room.ts begin). */
-const MODES = [{ key: 'alt', name: 'Classic', pic: 'cartel4', tut: true }, { key: 'tug', name: 'Tauziehen', en: 'Tug of war', pic: 'aegis6', hide: true, tut: 'own' }];
+const MODES = [{ key: 'alt', name: 'Classic', pic: 'cartel4', tut: true }, { key: 'tug', name: 'Tauziehen', en: 'Tug of war', pic: 'aegis22', hide: true, tut: 'own' }];
 const DISCORD_INVITE = 'https://discord.gg/axMF5CEep'; // the community server (an invite that never expires)
 const TEXT = {
   de: { tutT: 'Tutorial: Spielmodus wählen', gmT: 'Spielmodus wählen', altD: 'Einheiten und Trupps direkt kaufen und setzen', lvT: 'Wie stark soll der Bot sein?', back: 'Zurück', opt: 'Optionen', findS: 'Zufälliger Spieler', invS: 'Freunde einladen', duoS: 'Zu zweit in einer Basis', botS: 'Allein spielen', accG: 'Profil · Rangliste', accN: 'Profil · Anmelden', prof: 'Profil', menu: 'Hauptmenü', news: 'Nachricht der Entwickler', note: 'Hi, danke dass du No Man\'s Table spielst und für uns testest. Falls das dein erstes Mal ist, empfehlen wir dir, das Tutorial zu absolvieren und anschließend gegen einen leichten Bot einzusteigen, um dich mit den Spielmechaniken vertraut zu machen. Wir hoffen, du hast Spaß!', sign: 'LG, Ben & Benedict', find: 'Gegner finden', findD: '1 gegen 1 oder per Einladungslink', one: '1 gegen 1', inv: 'per Einladungslink', invD: 'Link an Freunde schicken · immer Unranked', board: 'Rangliste', rkT: 'Wie möchtest du spielen?', rkR: 'Ranked', rkRD: 'Zählt für Kampfkraft und Rangliste. Nur mit Discord-Anmeldung. Gegen dasselbe Gegnerkonto zählt jedes weitere Ranked-Spiel am Tag nur halb so viel wie das vorige.', rkRoff: 'Nur mit Discord-Anmeldung', rkU: 'Unranked', rkUD: 'Zufälliger Gegner, zählt nicht für die Rangliste.', rkX: 'Abbrechen', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', units: 'Kommandozentrale', editor: 'Map-Editor', editorD: 'Eigene Karten bauen und Gefechte darauf testen', unitsD: 'Fraktionen, Einheiten, Duell-Simulator und Flaggen-Designer', tut: 'Tutorial', tutD: 'Schritt für Schritt lernen, gegen einen festen Gegner', dc: 'Discord-Server beitreten', dcD: 'Mitspielen, Rückmeldung geben, Gegner finden', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.', mapT: 'Karte wählen', mapC: 'Community-Karten', mapNone: 'Noch keine Karten veröffentlicht.', mapWait: 'Wird geladen …', mapErr: 'Die Liste konnte nicht geladen werden.', map: 'Karte', rkMap: 'Rangliste nur auf der heutigen Karte', srch: "Gegnersuche", invN: "Einladungslink", tugStats: "Statistik Tauziehen", ghost: "Gegen einen Geist spielen", ghostD: "Alte Partien nachspielen · zählt nicht", tugD: "Eine Bahn, zwei Häuser: bestelle Einheiten und reiß das andere ein" },
@@ -149,17 +150,23 @@ function buildStart() {
     let game = 'alt'; // the mode chosen in the first step
     // Classic only: the map, before the opponent window and before the bot strength
     let map = '', label = ''; // the id and the shown name of the chosen map
-    const official = () => MAPS.filter((m) => !m.test || el.dataset.test === '1'), choosable = () => true;
+    const official = () => MAPS.filter((m) => !m.off).filter((m) => !m.test || el.dataset.test === '1'), choosable = () => true;
     const chosen = () => (game === 'alt' && map ? `<p class="st-mapn">${L.map}: ${esc(label)}</p>` : '');
     let cmQuery = ''; // what was searched for among the community maps
     let cmMaps = []; // their entries, for the window of one map
-    const mapInfo = (info) => {
-      const c = box(esc(info.name), '<div class="mc-d"></div>' + back);
-      c.dataset.step = 'mapinfo';
-      import('./map-community.js').then((m) => m.mapDetail(c.querySelector('.mc-d'), info, { lang: lang(), signedIn }));
+    // the window beside the list (Bene 31.12.2026): the map that was clicked, large from above, with its numbers and the button that takes it
+    let shown = null; // the id of the map in it, kept while the menu is open; null: nothing clicked yet, no window
+    const showMap = (id) => {
+      const c = el.querySelector('.st-rk'), info = id.startsWith('c:') ? cmMaps.find((m) => 'c:' + m.id === id) : null; if (c?.dataset.step !== 'maps' || (id.startsWith('c:') && !info)) return;
+      let side = c.querySelector('.st-side'); if (!side) { side = document.createElement('section'); side.className = 'st-rkb st-side'; c.appendChild(side); }
+      shown = id;
+      for (const b of c.querySelectorAll('[data-pick]')) b.setAttribute('aria-pressed', String(b.dataset.pick === id));
+      side.innerHTML = `<h2>${esc(info ? info.name : mapName(id, lang()))}</h2><div class="mc-d"></div>`; side.scrollTop = 0; side.setAttribute('aria-label', side.firstChild.textContent);
+      const host = side.lastChild;
+      import('./map-community.js').then((m) => (info ? m.mapDetail(host, info, { lang: lang(), signedIn }) : m.officialDetail(host, id, { lang: lang() })));
     };
-    const maps = (community = false) => {
-      const c = box(L.mapT, official().map((m) => card(`data-map="${m.id}"`, esc(mapName(m.id, lang())))).join('') + `<details class="st-cm"><summary>${L.mapC}</summary><div class="st-cml"></div></details>` + back);
+    const maps = () => {
+      const c = box(L.mapT, `<div class="st-maps">${official().map((m) => `<button type="button" class="st-c st-map" data-pick="${m.id}" aria-pressed="false"><img src="${mapArt(m.id)}" alt="" width="1920" height="1080" decoding="async"><span class="st-n">${esc(mapName(m.id, lang()))}</span></button>`).join('')}</div><details class="st-cm"><summary>${L.mapC}</summary><div class="st-cml"></div></details>` + back, ' st-mapb');
       c.dataset.step = 'maps';
       const d = c.querySelector('.st-cm'), list = c.querySelector('.st-cml');
       d?.addEventListener('toggle', async () => {
@@ -170,11 +177,12 @@ function buildStart() {
           if (!r.ok) throw new Error(r.status);
           const found = (await r.json()).maps.filter((m) => /^[a-z0-9]{10}$/.test(m.id));
           cmMaps = found;
-          if (found.length) (await import('./map-community.js')).communityList(list, found, { lang: lang(), query: cmQuery, onQuery: (q) => { cmQuery = q; } });
+          if (found.length) (await import('./map-community.js')).communityList(list, found, { lang: lang(), query: cmQuery, onQuery: (q) => { cmQuery = q; }, shown: () => shown });
           else list.innerHTML = `<p>${L.mapNone}</p>`;
+          if (shown?.startsWith('c:')) showMap(shown);
         } catch (e) { list.dataset.got = ''; list.innerHTML = `<p>${L.mapErr}</p>`; }
       });
-      if (community && d) d.open = true; // back from the window of a map
+      if (shown?.startsWith('c:')) d.open = true; else if (official().some((m) => m.id === shown)) showMap(shown); // back from the next step: the same map again
     };
     const opponents = () => { next[el.querySelector('.st-rk').dataset.go](); if (game === 'alt' && choosable()) el.querySelector('.st-rk').dataset.step = 'next'; };
     const next = {
@@ -212,8 +220,8 @@ function buildStart() {
       else if (b && b.dataset.tut) { drop(null); tutorials(); }
       else if (b && b.dataset.tutgame === 'tug') { b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => el.querySelector('[data-tut]')?.focus(), { tutorial: true }); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.tutgame) { game = b.dataset.tutgame; pick({ dataset: { mode: 'tutorial' } }); }
-      else if (b && b.dataset.back) { const c = el.querySelector('.st-rk'); if (c.dataset.step === 'next' && game === 'alt' && choosable()) maps(); else if (c.dataset.step === 'mapinfo') maps(true); else if (c.dataset.step === 'maps' && offered(c.dataset.go).length === 1) shut(); else modes(c.dataset.go); }
-      else if (b && b.dataset.cm) { const info = cmMaps.find((m) => m.id === b.dataset.cm); if (info) mapInfo(info); }
+      else if (b && b.dataset.back) { const c = el.querySelector('.st-rk'); if (c.dataset.step === 'next' && game === 'alt' && choosable()) maps(); else if (c.dataset.step === 'maps' && offered(c.dataset.go).length === 1) shut(); else modes(c.dataset.go); }
+      else if (b && b.dataset.pick !== undefined) { showMap(b.dataset.pick); if (innerWidth <= 900) { const s = el.querySelector('.st-side'); s.parentNode.scrollTop = s.offsetTop - 12; } }
       else if (b && b.dataset.map !== undefined) { map = b.dataset.map; label = b.dataset.label ?? b.querySelector('.st-n').textContent; opponents(); }
       else if (b && b.dataset.game === 'tug' && el.querySelector('.st-rk').dataset.go === 'match') { game = 'tug'; next.tug(); }
       else if (b && b.dataset.mode === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => {}, { online: true }); }).finally(() => { b.disabled = false; }); }

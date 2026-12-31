@@ -19,7 +19,7 @@ import { leafTree, fir, shrub, grass, flowers, boulders } from './props-modern.j
 
 const HAZE = '#c4d5cf';
 /** The light of the green theme (render3d.js): the haze at the edge of the plain, the sun, the sky light and the light from the ground. */
-export const TERRA_LOOK = { fog: 0xc4d5cf, sun: 0xfff2dc, sky: 0xdcebff, ground: 0x6a9042, fogOfWar: 0xd6dfda, clear: 0x1a2016 };
+export const TERRA_LOOK = { fog: 0xc4d5cf, mist: 0x38434a, mistLit: 0xa2ada8, sun: 0xfff2dc, sky: 0xdcebff, ground: 0x6a9042, fogOfWar: 0xd6dfda, clear: 0x1a2016 };
 
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const blob = (c, x, y, rx, ry, a, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, 7); c.fill(); };

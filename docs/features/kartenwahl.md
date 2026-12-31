@@ -5,13 +5,13 @@ Vor der Gegnersuche oder dem Bot-Start wählt man im Classic die Karte. Karten a
 
 ## Werte
 - Kostet im Spiel nichts, ändert keinen Preis und keine Einheit.
-- Community-Karten: Name 1 bis 40 Zeichen, Anzeigename bis 16 Zeichen, höchstens 600.000 Zeichen je Karte, höchstens 200 Karten (die älteste fällt weg). Größen wie im Editor (Breite 1.000 bis 24.000, Höhe 1.000 bis 10.000, bis 4.000 Dinge).
-- Rangliste nur auf der Standardkarte „Sand Canyon“; je Karte eine eigene Warteschlange in der offenen Suche.
+- Community-Karten: Name 1 bis 40 Zeichen, Anzeigename bis 16 Zeichen, höchstens 600.000 Zeichen je Karte, höchstens 200 Karten (die älteste fällt weg). Größen wie im Editor (Breite 1.000 bis 32.000, Höhe 1.000 bis 24.000, bis 4.000 Dinge).
+- Rangliste nur auf der Standardkarte „Sandy Outpost“; je Karte eine eigene Warteschlange in der offenen Suche.
 - Beim Einladungslink gilt die Karte des Gastgebers.
 
 ## Spielertext
-- DE: „Karte wählen“, „Sand Canyon“ (Bene 31.12.2026, vorher „Heutige Karte“), „Community-Karten“, „Veröffentlichen“.
-- EN: "Choose a map", "Sand Canyon", "Community maps", "Publish".
+- DE: „Karte wählen“, „Sandy Outpost“ (Bene 31.12.2026, vorher „Sand Canyon“, davor „Heutige Karte“), „Community-Karten“, „Veröffentlichen“.
+- EN: "Choose a map", "Sandy Outpost", "Community maps", "Publish".
 
 ## Ladebildschirm der Karte (Bene 31.12.2026)
 - Beim Laden einer Partie im Classic steht statt des Ladekreises ein Vollbild: Action-Bild der Karte, ihr Name, unten eine laufende Linie (`map-loading.js`, Stil `.mapload` in `hotbar.css`). Bilder: `public/img/map/sand-canyon.webp`, `vostokgorod.webp` (1920 x 1080). Eine Karte ohne eigenes Bild (Außenposten, Community-Karten) zeigt das von Sand Canyon mit ihrem Namen; eine neue offizielle Karte bekommt eine Zeile in `ART`.
@@ -22,11 +22,14 @@ Vor der Gegnersuche oder dem Bot-Start wählt man im Classic die Karte. Karten a
 
 ## Suche, Kartenfenster und Bewertung (Bene 31.12.2026)
 - Über der Community-Liste steht eine Suche nach Kartenname und Ersteller.
-- Ein Klick auf eine Karte öffnet ihr Fenster: Bild von oben, Ersteller, Größe in Metern, wie oft gespielt, Häuser, Einheiten, Datum, Bewertung; „Diese Karte spielen“ wählt sie.
+- Jede offizielle Karte zeigt als Vorschau ihr Ladebild mit dem Kartennamen. Ein Klick klappt daneben ein Fenster auf: Draufsicht, Größe, Häuser, Punkte zum Sieg, dann Kästchen mit den Gebäuden und ihren Boni und den Häusern nach Punkten; bei Community-Karten dazu Ersteller, wie oft gespielt, Datum und Bewertung. „Diese Karte spielen“ wählt sie. Die Zahlen liest `mapFacts` aus einer echten Partie.
 - Gespielt zählt jedes gestartete Match auf der Karte (auch gegen den Bot und jede Revanche).
 - Bewertet wird mit 1 bis 5 Sternen, nur angemeldet, eine Stimme je Konto (eine neue ersetzt die alte), höchstens 5.000 Konten je Karte. Fällt eine Karte aus der Liste, gehen ihre Zahlen mit.
 - Spielertext DE: „Karte oder Ersteller suchen“, „Gespielt“, „Zum Bewerten anmelden“, „Diese Karte spielen“. EN: "Search map or creator", "Played", "Sign in to rate", "Play this map".
 - Test: `test/community-maps.test.ts`.
+
+## Vostokgorod (Bene 31.12.2026)
+- Nicht mehr bei den Hauptkarten, sondern eine Community-Karte „von No Man's Table“; der Server setzt sie selbst in die Liste. Gespielt wird das Original.
 
 ## Stark und schwach gegen
 Keine Einheit und keine Regel, daher kein Konter. Ungeprüft ist, ob eine selbst gebaute Karte fair ist: Sie muss nicht punktsymmetrisch sein.

@@ -1,20 +1,23 @@
 // Map choice (test system only, env.STAGING): the id of a map and the community maps that the lobby keeps. The server never runs the
 // simulation, so for a match the id is all it needs; the content of a map is only checked roughly here, the browser cleans it (cleanMap).
 import { userOf } from "./auth";
+import type { Lobby } from "./lobby";
 
 /** The limits of public/map-data.js (LIM), written out so that the worker does not bundle the rules of the game; a test keeps them equal. */
-export const MAP_LIM = { w: [1000, 24000], h: [1000, 10000], items: 4000, units: 300 };
+export const MAP_LIM = { w: [1000, 32000], h: [1000, 24000], items: 4000, units: 300 };
 
 /** '' = today's map | an official map | "c:<id>" for a community map. Anything else counts as ''. */
 export const mapId = (v: unknown): string => (typeof v === "string" && /^(?:[a-z0-9-]{1,32}|c:[a-z0-9]{10})$/.test(v) ? v : "");
 
-/** Official maps that live offers too: the entries of public/maps/list.js without test: true (a test keeps them equal). */
-export const LIVE_MAPS = ["aussenposten", "vostokgorod"];
+/** Official maps that live offers too: the entries of public/maps/list.js without test: true or off: true (a test keeps them equal). */
+export const LIVE_MAPS: string[] = [];
 /** The map a room or a search may use: the test system takes every id, live the official maps above and community maps. */
 export const offeredMap = (v: unknown, staging: boolean): string => { const id = mapId(v); return staging || id.startsWith("c:") || LIVE_MAPS.includes(id) ? id : ""; };
 
 export const MAP_BODY_MAX = 600_000;
 export const MAPS_MAX = 200;
+/** The community map that comes with the game (Bene 31.12.2026): set into the list when it is missing, never pushed out by newer ones. A match on it plays public/maps/vostokgorod.js (VOSTOK in public/maps/list.js). */
+export const BUILT_IN = { id: "vostokgoro", name: "Vostokgorod", by: "No Man's Table", file: "/maps/vostokgorod.json" };
 
 /** plays: started matches on the map; stars: sum of all ratings (1 to 5 each), votes: how many gave one. Absent: none yet. */
 export interface MapInfo { id: string; name: string; by: string; w: number; h: number; at: number; plays?: number; stars?: number; votes?: number }
@@ -39,12 +42,24 @@ export function publishOf(body: unknown): { name: string; by: string; map: Recor
   return { name, by, map: m as Record<string, {}> };
 }
 
+/** The list of the community maps, with the one that comes with the game. */
+async function withBuiltIn(lobby: DurableObjectStub<Lobby>, env: Env, url: URL): Promise<MapInfo[]> {
+  const maps = await lobby.listMaps();
+  if (maps.some((m) => m.id === BUILT_IN.id)) return maps;
+  try {
+    const file = await env.ASSETS.fetch(new Request(`${url.origin}${BUILT_IN.file}`));
+    if (!file.ok) return maps;
+    await lobby.keepBuiltIn(BUILT_IN.name, BUILT_IN.by, (await file.json()) as Record<string, {}>);
+    return await lobby.listMaps();
+  } catch { return maps; } // the maps of the players matter more than this one
+}
+
 /** /api/maps, /api/maps/<id> and /api/maps/<id>/rate (signed in only: one rating per account). Open on live too since V774. */
 export async function mapRoutes(request: Request, env: Env, url: URL): Promise<Response> {
   const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
   const head = { headers: { "Cache-Control": "no-store" } };
   if (url.pathname === "/api/maps") {
-    if (request.method === "GET") return Response.json({ maps: await lobby.listMaps() }, head);
+    if (request.method === "GET") return Response.json({ maps: await withBuiltIn(lobby, env, url) }, head);
     if (request.method !== "POST") return Response.json({ error: "method" }, { status: 405 });
     if (request.headers.get("Origin") !== url.origin) return Response.json({ error: "forbidden" }, { status: 403 }); // only from our own page
     const large = () => Response.json({ error: "large" }, { status: 413 });

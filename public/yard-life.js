@@ -106,7 +106,7 @@ export function createYardLife({ parent, usc, fx }) {
     const any = st.oil > 0 || st.chip || st.lab || st.sat || st.meth || Object.keys(st.works || {}).length > 0;
     T.g.visible = any;
     if (!any) return;
-    if (camera) { pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm); T.g.updateWorldMatrix(true, false); sphere.center.copy(f2w(X(team, 450), H / 2, 0)).applyMatrix4(T.g.matrixWorld); sphere.radius = 950 * WS * T.g.getWorldScale(_p).x; if (!fr.intersectsSphere(sphere)) { T.g.visible = false; return; } }
+    if (camera) { pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm); T.g.updateWorldMatrix(true, false); sphere.center.copy(f2w(X(team, 450), homeY(team & 1), 0)).applyMatrix4(T.g.matrixWorld); sphere.radius = 950 * WS * T.g.getWorldScale(_p).x; if (!fr.intersectsSphere(sphere)) { T.g.visible = false; return; } }
     const tt = t / 1000;
     // signal masts
     for (const k of ['oil', 'chip', 'lab', 'sat', 'meth']) {

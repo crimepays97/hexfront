@@ -14,7 +14,7 @@ const hero = "import { buildHq } from './base-hq.js'; import { parts } from './m
 fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(); p.setDefaultTimeout(90000); p.on('console', (m) => { if (m.type() === 'error' || /THREE|hq/.test(m.text())) console.log('LOG', m.text().slice(0, 600)); }); p.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 400)));
-const files = { '/x-hero.html': [read('hero.html'), 'text/html'], '/_hero.js': [hero, 'text/javascript'] }; for (const n of ['', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']) files[`/_hero-defs${n}.js`] = [read(`hero-defs${n}.js`), 'text/javascript'];
+const files = { '/x-hero.html': [read('hero.html'), 'text/html'], '/_hero.js': [hero, 'text/javascript'] }; for (const n of ['', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14']) files[`/_hero-defs${n}.js`] = [read(`hero-defs${n}.js`), 'text/javascript'];
 await p.route((u) => u.pathname in files, (r) => { const [body, contentType] = files[new URL(r.request().url()).pathname]; return r.fulfill({ body, contentType }); });
 await p.goto(base + '/x-hero.html'); await p.waitForFunction(() => !!window.renderScene);
 // the big cards run out dark at the bottom, where their words stand (the colour of the card, V661)

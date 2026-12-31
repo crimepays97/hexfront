@@ -109,6 +109,22 @@ export const DRAW2050 = {
   },
   archway(k, r) { S(); for (const s of [-1, 1]) rbox(k, s * 62, 0, 0, 40, 48, 118, WHITE, { r: 12, seg: 4, b: 2 }); rbox(k, 0, 0, 104, 164, 44, 18, WHITE, { r: 12, seg: 4, open: true }); for (let i = 0; i < 12; i++) { L(); ball(k, -70 + i * 12.8, sp(r, 20), 124, 11, 11, 9, pick(r, LEAF), { w: 0.003 }); } },
 };
+/** A figure on a tall plinth with water round its foot: the monuments of the towns with heights (map-assets.js statueEmir, statueMarshal). arm: which hand is raised. */
+function monument(k, r, arm, cloak) {
+  S(); lathe(k, 0, 0, 0, [[78, 0], [78, 7], [74, 9], [66, 9], [66, 5]], WHITE, 32, { cap: false }); mt(M.glass); lathe(k, 0, 0, 5.5, [[66, 0], [65.9, 0.1]], '#4f9aa0', 32); S(); lathe(k, 0, 0, 0, [[40, 0], [40, 12], [30, 16], [25, 52], [29, 56]], STONE, 24);
+  lathe(k, 0, 0, 56, [[15, 0], [17, 8], [13, 44], [10, 50]], cloak, 18, { cap: false }); lathe(k, 0, 0, 104, [[12, 0], [17, 4], [18, 14], [10, 24], [5, 28]], PALE, 18); ball(k, 0, 1, 139, 8.5, 8.5, 10, PALE, { fine: true }); tube(k, [arm * 15, 0, 122], [arm * 26, 6, 148], 4.4, PALE, 10, 3.4); tube(k, [-arm * 15, 0, 121], [-arm * 20, 7, 92], 4.4, PALE, 10, 3.4); ball(k, arm * 26, 6, 150, 4.2, 4.2, 4.6, PALE); void r;
+}
+Object.assign(DRAW2050, { // the pieces of Citadel (Bene 31.12.2026)
+  starMosaic: (k, r) => { S(); rbox(k, 0, 0, 0, 255, 255, 1.2, STONE, { r: 40, seg: 6, b: 0.3 }); off(); for (const [R, c, z] of [[112, WHITE, 1.4], [92, TEAL, 1.6], [84, WHITE, 1.8], [46, SAGE, 2], [38, WHITE, 2.2], [12, ORANGE, 2.4]]) lathe(k, 0, 0, z, [[R, 0], [R - 0.1, 0.1]], c, 40); for (let i = 0; i < 8; i++) { const a = i * 0.7854, c = Math.cos(a), t = Math.sin(a); flat(k, [c * 82, t * 82, 2.1], [c * 50 - t * 10, t * 50 + c * 10, 2.1], [c * 34, t * 34, 2.1], [c * 50 + t * 10, t * 50 - c * 10, 2.1], [0, 0, 1], c1(i % 2 ? TEAL : ORANGE)); } void r; },
+  sunSail: (k, r) => { solarRoof(k, 156, 150, 72, r); },
+  cityWall: (k, r) => { S(); rbox(k, 0, 0, 0, 260, 38, 78, WHITE, { r: 9, seg: 4, b: 2 }); rbox(k, 0, 0, 78, 256, 30, 6, SOIL, { r: 8, seg: 3 }); for (const s of [-1, 1]) for (const x of [-87, 0, 87]) { mt(M.glass); rbox(k, x, s * 19, 34, 56, 1.4, 14, '#5f8f9a', { r: 0.5, seg: 1 }); S(); } for (let i = 0; i < 9; i++) shrub(k, -112 + i * 28, sp(r, 8), r, 13, 100); },
+  wallTower: (k, r) => { S(); lathe(k, 0, 0, 0, [[40, 0], [38, 6], [34, 60], [36, 104], [40, 112], [40, 118], [35, 120]], WHITE, 28); mt(M.glass); lathe(k, 0, 0, 72, [[35.6, 0], [36.2, 22]], '#5f8f9a', 28, { cap: false }); for (let i = 0; i < 6; i++) shrub(k, Math.cos(i * 1.047) * 25, Math.sin(i * 1.047) * 25, r, 11, 138); solarPanel(k, 0, 0, 122, 30, 24); },
+  market: (k, r) => { for (const [x, y] of [[-126, -113], [126, -113], [-126, 113], [126, 113]]) { S(); for (const dx of [-56, 56]) lathe(k, x + dx, y, 0, [[4, 0], [2, 8], [1.8, 62]], WHITE, 8); rbox(k, x, y, 62, 158, 58, 5, WHITE, { r: 22, seg: 5, open: true }); solarPanel(k, x - 34, y, 67, 56, 36); solarPanel(k, x + 34, y, 67, 56, 36); for (const s of [-1, 1]) { rbox(k, x, y + s * 13, 0, 128, 15, 17, PALE, { r: 5, seg: 2 }); for (let i = 0; i < 5; i++) goods(k, x - 50 + i * 25, y + s * 13, 17, r, 20, 11); } } sculpture(k, r, 30, 78); for (const s of [-1, 1]) bench(k, 46, s * 62, 0); },
+  parking: (k, r) => { S(); rbox(k, 0, 0, 0, 260, 260, 1, '#cfcdc2', { r: 24, seg: 5, b: 0.3 }); off(); for (const s of [-1, 1]) for (let i = 0; i <= 7; i++) rbox(k, -122 + i * 34.8, s * 88, 1.1, 2, 62, 0.4, WHITE, { r: 0.8, seg: 1 }); for (let i = 0; i < 5; i++) { planter(k, -96 + i * 48, 0, 1, 30, 14, 9, r); } },
+  statueEmir: (k, r) => monument(k, r, -1, SAGE), statueMarshal: (k, r) => monument(k, r, 1, '#5f7f92'),
+  eastDrums: (k, r) => { for (const [x, y] of [[-9, -6], [8, -8], [0, 9]]) tank(k, x, y, 0, r, 7, 21); }, eastCrates: (k, r) => { crate(k, -8, -3, 0, r, 15, 14); crate(k, 9, 2, 0, r, 13, 12, 0.3, true); crate(k, -7, -3, 14, r, 12, 11); },
+  stairs: (k, r) => { S(); for (let i = 0; i < 10; i++) rbox(k, 0, -78 + i * 17.4, 0, 84, 17.6, 4 + (9 - i) * 0.01, i % 2 ? WHITE : PALE, { r: 1.2, seg: 1 }); void r; },
+});
 Object.assign(DRAW2050, { leafTree: DRAW2050.palm, fir: DRAW2050.cypress, woods: DRAW2050.grove, shrub: DRAW2050.bush, boulders: DRAW2050.rocks });
 export const KIND2050 = { plant: 'agave', stones: 'rocks', yardPalm: 'palm' };
 void dome; void glassOf;

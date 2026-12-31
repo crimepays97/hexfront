@@ -48,11 +48,15 @@ Lage und Breite der beiden Basen: `basis-im-editor.md`.
 
 Behoben am 31.12.2026: Klicken, Setzen und Kamera treffen den gesehenen Boden (`groundHit` in `terrain.js`, Test `boden-treffer`); Absturz im Match bei Karten mit „Haus mit Garten“, Supermarkt oder Logistikhalle; Straßen verschwinden weder von weit weg (`GROUND_ORDER` in `ground-paint.js`: Boden, Farbe, dann alles andere) noch über abgesenktem Boden (`plain-geo.js`: Loch in der Sandebene unter dem Feld, Test `ebene-loch`).
 
-## Canyon City, Prototyp der neuen Classic-Karte (Bene 31.12.2026)
+## Citadel, Prototyp der neuen Classic-Karte (Bene 31.12.2026)
 
-- `public/templates/canyon-city.json`, gebaut von `tools/map-canyon-city.mjs` (Zahl am Ende = Verteilung der Häuser), im Editor unter „Laden“ als Vorlage (erst beim Anklicken geholt). 20000 × 10000, ohne Spiegelung. In der Kartenauswahl steht sie nicht; sie dort anzubieten oder zum Classic zu machen ist Stufe Groß (Ja von beiden). Dann kommt sie nach `public/maps`, und elf ihrer Teile (Stadtmauer, Mauerturm, Statuen, Parkplatz, Treppe, Markt u. a.) brauchen eine Zeichnung im Stil „2050“ (`test/scenery-2050.test.ts`); bis dahin sehen sie dort aus wie im Standard.
+- `public/maps/citadel.json`, gebaut von `tools/map-citadel.mjs` (Zahl am Ende = Verteilung der Häuser), im Editor unter „Laden“ als Vorlage (erst beim Anklicken geholt). 20000 × 10000, ohne Spiegelung. Seit dem 31.12.2026 steht sie auf dem Testsystem auch in der Kartenauswahl (`citadel.md`; live erst mit dem Ja von beiden). Elf ihrer Teile (Stadtmauer, Mauerturm, Statuen, Parkplatz, Treppe, Markt u. a.) brauchen eine Zeichnung im Stil „2050“ (`test/scenery-2050.test.ts`); bis dahin sehen sie dort aus wie im Standard.
 - Altstadt, Neustadt, Gartensiedlung, Dorf; Krankenhaus mit Ringstraße und Gärten; Gewerbepark am Hafen; Funkturm auf dem Hügel in der Mitte; Zitadelle auf dem Felsen als abgelegener Ort; Fluss mit fünf Brücken.
 - Von der KI gewählt: die ganze Gestaltung. Eine Karte zum Teilen darf höchstens 600 KB groß sein (`MAP_BODY_MAX`), diese hat 548.
+
+## Vostokgorod als Vorlage (Bene 31.12.2026)
+
+`public/maps/vostokgorod.json`, gebaut von `tools/map-vostokgorod.mjs` bei laufendem Dev-Server: 30.600 × 22.100, alle 37 Gebäude, Fluss mit drei Brücken, Bäume, Autos, Laternen, zwei Funkmasten. Licht und Umland sind im Editor die der Wüste (von der KI so gelöst), das Original spielt man über die Community-Karten. Karten dürfen dafür jetzt bis 32.000 × 24.000 groß sein.
 
 ## Erweitern
 | Was | Wo |

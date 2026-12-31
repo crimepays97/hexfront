@@ -71,6 +71,8 @@ type ClientMessage =
   /** The two tactical strikes this seat takes into the match (after the faction, while the tactics screen is up). */
   | { type: "tactics"; keys: string[] }
   | { type: "name"; name: string }
+  /** One line of the text chat (public/chat.js): everyone in the room gets it, nothing is stored. */
+  | { type: "chat"; text: string }
   /** Play against the computer: it takes the free seat (lobby only). The human's browser plays the bot. */
   | { type: "bot"; level?: string; lang?: string; seat?: number }
   /** `as`: the bot seat, only allowed for the one human of a bot match. */
@@ -276,6 +278,9 @@ const MAX_LOG = 6000;
 export const TAC_PER_SEC = 8;
 export const TAC_PER_GAME = 600;
 
+/** A line of the chat: at most 160 characters on one line, without control characters and without the marks that turn the direction of the text. */
+const CHAT_PER_10S = 8;
+const cleanChat = (t: unknown) => (typeof t === "string" ? t.slice(0, 400).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g, " ").trim().slice(0, 160) : "");
 const cleanName = (n: unknown) => (typeof n === "string" ? n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, NAME_LENGTH) : "");
 const cleanColor = (c: unknown) => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : undefined);
 /** One entry per seat. */
@@ -305,6 +310,8 @@ export class GameRoom extends DurableObject<Env> {
   private tacTimes = new Map<number, number[]>();
   /** The same for the orders of "Tauziehen" (TUG_PER_SEC). */
   private tugTimes = new Map<number, number[]>();
+  /** The same for the lines of the chat (CHAT_PER_10S). */
+  private chatTimes = new Map<number, number[]>();
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
@@ -386,6 +393,15 @@ export class GameRoom extends DurableObject<Env> {
       await this.settle(g);
       await this.persist(g);
       this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "chat") {
+      const text = cleanChat(msg.text), now = Date.now(), recent = (this.chatTimes.get(seat) ?? []).filter((t) => now - t < 10_000);
+      if (!text || recent.length >= CHAT_PER_10S) return; // no error: the browser would take it for a refused order
+      recent.push(now);
+      this.chatTimes.set(seat, recent);
+      this.sendAll({ type: "chat", seat, name: g.players[seat]!.name, text });
       return;
     }
 

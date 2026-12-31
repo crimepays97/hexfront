@@ -9,7 +9,7 @@ import { stratOk, tacAlt, tacFits, tacMode, tacOf, tacOk, TAC } from "./tactics.
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, houseTarget, makeHouses, houseKnow, houseSecs } from "./houses.js";
 import { bonusHouses, boonCash, boonOil, makePlaza, plazaStep } from "./plaza.js";
-import { mapCity, areaAt } from "./map-town.js";
+import { mapCity, areaAt, coarse } from "./map-town.js";
 import { CLASSIC_V3 } from "./maps/classic-v3.js";
 import { ASSETS } from "./map-assets.js";
 import { postAreas, makePosts, postOil, postStep } from "./outpost.js";
@@ -290,8 +290,7 @@ function otherMap(m) {
   const items = (Array.isArray(m.items) ? m.items : []).filter((i) => ASSETS[i?.a] && Number.isFinite(i.x) && Number.isFinite(i.y)).map((i) => ({ r: 0, s: 0, ...i }));
   const town = () => {
     const city = m.town ? m.town() : mapCity({ ...m, town: undefined, w, h, layers, items }, { relief: RT.relief });
-    if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
-    return city;
+    return coarse(city, h);
   };
   const bases = cleanBases(m.bases, h); // where the bases stand and how wide they spawn (base-place.js)
   return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: bases ? spansOf(bases) : m.spawnPad, edge: m.edge, spawnY: m.spawnY, goal: m.goal > 0 ? Math.round(m.goal) : undefined, posts: Array.isArray(m.posts) && m.town ? m.posts : towerPost(items), town }; // goal: a map may set the points that win (maps/vostokgorod.js)

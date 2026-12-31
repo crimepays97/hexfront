@@ -10,6 +10,8 @@ import { cleanZone } from './take-area.js';
 export const CELL = 100;
 const BANK = 6; // the water begins this far inside its cell: a bridge one cell wide then lets every vehicle through (PADS in city.js)
 const HOUSE_GAP = 4; // the same for houses: a lane of one cell stays passable
+/** A large town: coarser path cells (city.js), they are searched again whenever a house falls. */
+export function coarse(city, h) { if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; return city; }
 export const keyOf = (col, row) => col * 1000 + row;
 export const cellOf = (key) => [Math.floor(key / 1000), key % 1000];
 
