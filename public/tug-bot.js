@@ -57,7 +57,7 @@ export function tugBot(b, team, rnd) {
   if (T.dam?.[team].at === null && atDam(b, team) >= FLOODED) out.push({ type: 'flood' });
   for (const key of T.strikes?.[team] ?? []) { // a tactical strike on the thickest group of the enemy (the EMP: of its vehicles)
     const S = TUG_STRIKES[key];
-    if (b.tick < (T.blastAt[team][key] ?? 0) || b.money[team] < S.price) continue;
+    if (!T.boon?.[team].free && (b.tick < (T.blastAt[team][key] ?? 0) || b.money[team] < S.price)) continue; // the drawn extra strike needs neither
     const foes = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air && (key !== 'emp' || u.t !== 'sol'));
     let best = null, most = key === 'emp' ? 2 : 5;
     for (let i = 0, step = Math.ceil(foes.length / 60); i < foes.length; i += step) { const u = foes[i], n = foes.filter((o) => Math.hypot(o.x - u.x, o.y - u.y) <= S.r).length; if (n >= most) { most = n + 1; best = u; } }
