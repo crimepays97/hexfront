@@ -23,6 +23,12 @@ export function tugPrice(b, key) {
   if (e.infPrice && (key === 'rek' || WEAPONS[key])) return round(base * e.infPrice);
   return base;
 }
+/** The gear drawn for a card in this match, the same for both sides: [{ icon, label: { de, en }, plus }] (icon: a key of stat-icons.js). */
+export function tugLoadout(b, card) { return tugLoadoutFor(b.tug?.gear, card); }
+/** The same before the match exists (the card draft): from the seed of the match and the card. */
+export function tugLoadoutFor(seed, card) { return []; }
+/** The price of a card before the match exists (the card draft). */
+export const tugPriceFor = (seed, card, event) => tugPrice({ tug: { v2: true, gear: seed, event } }, card);
 /** Ticks between two deliveries in this match. */
 export const tugTakt = (b) => eventRules(b).takt ?? tugRules(b.tug.v2).takt;
 /** Ticks from now to the next delivery, and the length of that wait. The first one of the new rules comes early. */
@@ -52,6 +58,7 @@ export function tugSetup(b, opts, seed = 1) {
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
   b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, ...(opts.v2 ? { mines: [{ ready: 0 }, { ready: 0 }], dam: [{ at: null }, { at: null }] } : {}), pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), lvl: [{}, {}], strikes: [0, 1].every((t) => strikesOk(opts.strikes?.[t])) ? opts.strikes.map((x) => [...x]) : null, blast: [], blastAt: [{}, {}], event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
+  if (opts.v2) { b.tug.gear = seed; b.tug.combo = [0, 1].map(() => ({ n: 0, level: 0, until: 0 })); }
   if (opts.v2) nests(b, rules);
   const pay = eventRules(b).pay;
   if (pay) b.tug.pay = b.tug.pay.map((p) => p * pay);
