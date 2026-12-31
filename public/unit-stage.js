@@ -6,6 +6,7 @@ import { SPW } from './spawn-truck.js';
 import { REK, WIKI_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
 import { duelStep, gunner } from './duel-sim.js';
 import { XP } from './xp.js';
+import { fitFx } from './fits.js';
 import { isSite } from './site-info.js';
 import { simUnit, statsFor, UNITS, WEAPONS, FORT_KINDS, FORT_LV } from './sim.js';
 
@@ -34,7 +35,7 @@ export const STAGE = {
 const FOE = { t: 'med' }; // armoured, so every weapon may aim at it, and without a gun of its own
 
 export const SHOW = {
-  b: null, key: '', acc: 0, me: null, foes: [], pinned: [], n: 0, due: false, view: { yaw: 0, pitch: 0, zoom: 1, held: false, px: 0, py: 0 }, // view: how the visitor looks at it
+  fit: null, /* the workshop (unit-stage-view.js): { card: code of its modules } */ b: null, key: '', acc: 0, me: null, foes: [], pinned: [], n: 0, due: false, view: { yaw: 0, pitch: 0, zoom: 1, held: false, px: 0, py: 0 }, // view: how the visitor looks at it
   resetView(key) { const d = key === 'duel'; if (STAGE_TAC[key]) { Object.assign(SHOW.view, { yaw: -0.35, pitch: key === 'nuke' ? 0.2 : 0.42, zoom: 1, held: false, px: 0, py: 0 }); return; } Object.assign(SHOW.view, { yaw: d ? 0 : STAGE[key]?.yaw ?? -0.5, pitch: d ? 0.62 : 0.24, zoom: 1, held: false, px: 0, py: 0 }); },
   duel: null, onOver: null, // the duel simulator (duel-view.js): { f: the fight of duel-sim.js, running, speed, tail: seconds it still runs after the decision }
   scene: null, // the surroundings of the fight instead of the empty room: a map of the editor (map-view3d.js, R.room)
@@ -71,6 +72,7 @@ export const SHOW = {
     const men = (key === 'rek' ? REK.off : [[0, 0]]).map(([ox, oy]) => { const u = put({ ...spawnOf(key), team: 0, x: x + ox, y: y + oy }); u.card = key; return u; });
     if (FORT_KINDS.has(key) && SHOW.lv > 1) for (const u of men) { u.lv = SHOW.lv; u.mh *= FORT_LV[SHOW.lv].hp; u.hp = u.mh; } // the chosen upgrade fights with its own numbers
     if (!FORT_KINDS.has(key) && SHOW.lv > 1 && !['bos', 'med', 'rad', 'spw'].includes(key)) for (const u of men) { u.xl = SHOW.lv; u.mh *= 1 + XP.hp * (SHOW.lv - 1); u.hp = u.mh; b.stat[u.id] = { dmg: 0, kills: 0, lv: SHOW.lv }; } // a unit of level II or III
+    const ft = SHOW.fit?.[key], fx = ft && fitFx(ft); if (fx) { b.research[0].fit = { [key]: ft }; for (const u of men) { u.ft = ft; u.mh = Math.round(u.mh * fx.hp); u.hp = u.mh; } } // the workshop: the unit as it is fitted out there
     if (key === 'spw') { men[0].stn = 1; men[0].stt = 90 + SPW.up; } // shown while it is set up
     SHOW.me = men[0]; SHOW.foes = []; SHOW.pinned = cfg.pin ? [men[0]] : [];
     for (const u of men) if (HELIS.has(u.t)) u.calm = true; // no jolt of the whole airframe on every shot: that close it reads as a shaking camera

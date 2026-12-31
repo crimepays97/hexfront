@@ -42,7 +42,7 @@ export function createSession(now = () => Date.now(), store = null) {
     replaying: false, replayAt: 0, loading: false, saved: 0,
     budget: 0, // ms of rules per call of advance() (0: no limit, as before; game.js sets it for the picture loop), see go()
     /** What createRt gets for this match; `map` only when there is one, so today's map is built as before. The same for a replay and the key moment. */
-    opts() { if (s.tug) return { tug: s.tug }; const o = { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }, map = mapOf(s.map); if (map) o.map = map; return o; },
+    opts() { if (s.tug) return { tug: s.tug }; const o = { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }, map = mapOf(s.map); if (s.fits) o.fits = s.fits; /* fits: the workshop (fits.js), only when somebody brought one */ if (map) o.map = map; return o; },
     /** Takes a `state` message of the server. */
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
@@ -60,7 +60,7 @@ export function createSession(now = () => Date.now(), store = null) {
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt; s.late = null; s.seen = 0;
         s.tug = st.tug ? { loadouts: st.tug.loadouts, v2: !!st.tug.v2, ...(st.tug.strikes ? { strikes: st.tug.strikes } : {}) } : null; // "Tauziehen": no factions, tactics or Classic rules
-        s.factions = st.factions; s.tactics = st.tactics; s.probe = !!st.probe; s.alt = !!st.alt; s.map = st.map || ''; // probe: the rules of Classic (probe.js), fixed for this match
+        s.factions = st.factions; s.tactics = st.tactics; s.probe = !!st.probe; s.alt = !!st.alt; s.map = st.map || ''; s.fits = st.fits || null; // probe: the rules of Classic (probe.js), fixed for this match
         s.b = createRt(st.seed, s.opts());
         s.b.log = st.log.map((e) => ({ ...e }));
         s.saved = 0;

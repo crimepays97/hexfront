@@ -64,6 +64,7 @@ export const fortOpen = (key, faction) => !FORT_FACTION[key] || FORT_FACTION[key
 /** Which research a faction has: the trees of research-tree.js (concept 18.12.2026). Without a faction (tutorial, tests) everything is open. */
 import { researchOpen, RESEARCH_KEYS } from './research-tree.js';
 import { XP } from './xp.js';
+import { fitFx } from './fits.js';
 export { researchOpen };
 const FACS = ['aegis', 'cartel', 'krasny', 'freedom', 'aurora'];
 /** key -> the factions that have it, for the keys that not every faction has (the unit overview). */
@@ -110,7 +111,7 @@ export const ALT_UNIT = { uzi: 10_000, smu: 15_000, kol: 120_000, dro: 150_000, 
 /** The price of a unit card before every discount: the card price, in a match with `res.spot` its part or the own price above (the bazaar lowers both). */
 export const spotBase = (key, res) => (res?.spot ? (ALT_UNIT[key] !== undefined ? ALT_UNIT[key] / SPOT : cardPrice(key)) * res.spot : cardPrice(key));
 /** `res.spot`: the part of every price a match without a standing order asks for (squad.js); it stands in the research of each player, like fd and ad. */
-export const unitPrice = (key, fac, res) => wholeK(res, spotBase(key, res) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.ul ? XP.mark[(res.ul[key] ?? 1) - 1] : 1)); // ul: the level of each unit type (type-levels.js), a higher one costs more
+export const unitPrice = (key, fac, res) => wholeK(res, spotBase(key, res) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.ul ? XP.mark[(res.ul[key] ?? 1) - 1] : 1) * (res?.fit?.[key] ? fitFx(res.fit[key]).price : 1)); // ul: the level of each unit type (type-levels.js), a higher one costs more; fit: the modules of the workshop (fits.js) add to the price or take from it
 // Classic Alternativ: unit prices are whole thousands, so that no card shows a comma (Bene 26.12.2026: the bazaar's 10 % made 10,8 K)
 const wholeK = (res, v) => (res?.spot ? Math.max(1, Math.round(v / 1000)) * 1000 : Math.round(v));
 export const unitScrap = (key, fac, res) => fac !== 'freedom' ? 0 : spotOf(res, scrapPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.koenige && SCRAP_VEH.has(key) ? 0.75 : 1)); // 'koenige' (Schrottkönige): vehicle cards 25 % less scrap
@@ -122,7 +123,8 @@ const OWN = { de: { flak: 'Luft\u00adabwehr\u00adsystem', spr: 'Spreng\u00adläu
 
 /** The look a unit is drawn with: what `buildUnit` gets as weapon. The recruits are Hoodlum soldiers in four different outfits (by id). */
 const lvOf = (u) => ((u.xl ?? u.tl) > 1 ? '~' + (u.xl ?? u.tl) : ''); // tl: the level of a card in "Tauziehen" // the look of level II and III of the new "Classic" (model-level.js, model-level-veh.js)
-export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) + lvOf(u) : (u.roof !== undefined || u.safe ? 'roof' : '') /* u.safe: on a head quarters of Tauziehen */ + (u.lv > 1 ? 'L' + u.lv : '') || (u.xl > 1 ? (u.w || '') + lvOf(u) : u.w)); // 'roof': the compact model of an emplacement on a house
+export const skinOf = (u) => (u.ft ? (skin0(u) || '') + '#' + u.ft : skin0(u)); // '#long.heavy': the modules of the workshop (fits.js), seen on the model
+const skin0 = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) + lvOf(u) : (u.roof !== undefined || u.safe ? 'roof' : '') /* u.safe: on a head quarters of Tauziehen */ + (u.lv > 1 ? 'L' + u.lv : '') || (u.xl > 1 ? (u.w || '') + lvOf(u) : u.w)); // 'roof': the compact model of an emplacement on a house
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {

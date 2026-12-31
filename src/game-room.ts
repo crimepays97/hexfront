@@ -4,6 +4,7 @@ import { clockTick, leadOf, rtEntry, SPEEDS, TACTICS, type RtLogEntry } from "..
 import { canon, cleanFlat, type Flat } from "../public/match-stats.js";
 import { FACTION_IDS, PLAYABLE_IDS } from "../public/factions.js";
 import { cleanDesign } from "../public/flag-design.js";
+import { cleanFits } from "../public/fits.js";
 // @ts-ignore plain JS module
 import { avatarUrl, isAvatar } from "../public/avatars.js";
 import type { PlayerCard, TugPair } from "./stats";
@@ -60,6 +61,8 @@ type ClientMessage =
   | { type: "color"; color: string }
   /** The seat's own flag design (public/flag-design.js), or null to take it away. */
   | { type: "flag"; flag: unknown }
+  /** The seat's fits of the workshop (public/fits.js): { faction: { card: code } }, or null for none. Taken until the match starts. */
+  | { type: "fits"; fits: unknown }
   /** The faction of this seat, once, while the pick screen is up (after both are ready). */
   | { type: "faction"; faction: string; color?: string }
   /** Against a bot (one against one): which faction it plays; null = by lot. Until the player has chosen the own one. */
@@ -90,6 +93,8 @@ interface Player {
   token: string;
   /** The flag design the player made (public/flag-design.js, checked by cleanDesign). */
   flag?: { b: string; l: unknown[] };
+  /** What the player bolted onto his unit types in the workshop (public/fits.js, checked by cleanFits). */
+  fits?: Record<string, Record<string, string>>;
   color?: string;
   bot?: "easy" | "medium" | "hard" | "veryhard" | "tutorial";
   /** Signed-in account (Discord) and its picture, for the statistics and the ready screen. */
@@ -147,6 +152,8 @@ interface Stored {
   tacEnd?: number;
   /** The two tactical strikes each seat plays with (fixed at the start; null: all four, as in the tutorial). */
   tactics?: (string[] | null)[];
+  /** The fits of the workshop each seat plays with (fixed at the start, only for the faction it plays; new "Classic" only). */
+  fits?: (Record<string, Record<string, string>> | null)[] | null;
   /** Ranked matches: the factions are chosen one after the other (draft). Who was drawn to choose first and whose turn it is; only during the pick. */
   draft?: { first: number; turn: number; done?: boolean } | null;
   /** Seats that clicked "ready" (human matches only). */
@@ -388,6 +395,15 @@ export class GameRoom extends DurableObject<Env> {
       if (flag) g.players[seat]!.flag = flag; else delete g.players[seat]!.flag;
       await this.persist(g);
       this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "fits") { // the workshop: checked and bounded here, cut to the tech slots by the rules (matchFits in createRt); fixed once the match starts
+      if (g.phase === "play" || g.phase === "over") return;
+      const fits = cleanFits(msg.fits);
+      if (JSON.stringify(fits) === JSON.stringify(g.players[seat]!.fits ?? null)) return;
+      if (fits) g.players[seat]!.fits = fits; else delete g.players[seat]!.fits;
+      await this.persist(g);
       return;
     }
 
@@ -955,6 +971,7 @@ export class GameRoom extends DurableObject<Env> {
     if (g.phase !== "tac") g.factions = (g.picks ?? per(g, null)).map((p) => (tutorial ? (g.alt ? "aegis" : null) /* the Classic tutorial is played with Terra Magnum on both sides, so that its texts can name cards and prices */ : p ?? PLAYABLE_IDS[Math.floor(Math.random() * PLAYABLE_IDS.length)])) as (string | null)[];
     g.tactics = tutorial ? (g.alt ? [["strike", "emp"], ["strike", "emp"]] : [null, null]) : (g.tacPicks ?? per(g, null)).map((p, i) => p ?? twoOf(g.factions?.[i])) as (string[] | null)[];
     if (g.tug) { g.factions = per(g, null); g.tactics = per(g, null); } // "Tauziehen": the cards alone, no factions and no strikes
+    { const fits = g.alt && !tutorial ? g.players.map((p, i) => { const fac = g.factions?.[i], f = fac && !p?.bot ? p?.fits?.[fac] : null; return f ? { [fac as string]: f } : null; }) : null; g.fits = fits?.some(Boolean) ? fits : null; } // the workshop: each seat's fits for the faction it plays
     g.picks = undefined; g.pickEnd = 0; g.tacPicks = undefined; g.tacEnd = 0;
     g.phase = "play";
     g.probe = !g.tug && !isDuo(g) && (!tutorial || !!g.alt); // the mode "Classic" (Bene 24.12.2026): every match one against one; two against two keeps the rules without crates and cards; the tutorial only has them when it is the Classic tutorial (join with alt)
@@ -1241,7 +1258,7 @@ export class GameRoom extends DurableObject<Env> {
             names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), flags: g.players.map((p) => p?.flag ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
             draft: g.phase === "pick" ? g.draft ?? null : null,
             factions: g.phase === "pick" ? (g.picks ?? per(g, null)).map((p, i) => (g.draft || (seat !== null && (i & 1) === (seat & 1)) ? p : null)) /* partners see each other's choice; in a draft everybody sees every choice */ : g.factions ?? per(g, null), picked: (g.picks ?? per(g, null)).map(Boolean), pickEnd: g.pickEnd ?? 0, botFac: g.botFac ?? null, tacEnd: g.tacEnd ?? 0, tacPicked: (g.tacPicks ?? per(g, null)).map(Boolean), tacChosen: g.tacPicks?.[seat ?? 0] ?? null, tactics: g.tactics ?? per(g, null), ready: g.ready ?? per(g, false), again: g.again ?? per(g, false), avatars: g.players.map((p) => (p?.pic ? avatarUrl(p.pic) : p?.avatar ?? null)), accounts: g.players.map((p) => !!p?.uid),
-            probe: !!g.probe, alt: !!g.alt && !!g.probe, map: g.map ?? "", series: g.series?.w ?? null, cards: g.cards ?? null,
+            probe: !!g.probe, alt: !!g.alt && !!g.probe, map: g.map ?? "", ...(g.fits && (g.phase === "play" || g.phase === "over") ? { fits: g.fits } : {}), series: g.series?.w ?? null, cards: g.cards ?? null,
             winner: g.winner, ...(g.forfeit ? { forfeit: true } : {}), ...(g.unrated ? { unrated: true } : {}), endTick: g.endTick, aborted: !!g.aborted, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? per(g, 1),
             ...(g.tug ? { tug: { pair: g.pair ?? null, v2: true, loadouts: per(g, null).map((_, i) => (g.phase === "play" || g.phase === "over" ? g.tugCards?.[i] ?? null : null)), strikes: g.phase === "play" || g.phase === "over" ? g.tugStrikes ?? null : null, draft: g.tugDraft && g.phase === "pick" ? { event: g.tugDraft.event, picks: g.tugDraft.picks, mine: seat === null ? null : g.tugDraft.now[seat], chosen: g.tugDraft.now.map((v) => v !== null), from: g.tugDraft.from, until: g.tugDraft.until } : null }, draw: !!g.draw, unrated: !!g.unrated, unratedWhy: g.unratedWhy ?? null } : {}),

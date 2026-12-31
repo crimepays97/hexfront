@@ -3,6 +3,7 @@
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
 import { XP } from "./xp.js";
+import { fitFx } from "./fits.js";
 import { HELIS } from "./heli-sway.js";
 import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay, cityWayTo, CITY_PACE, fogReach, townSight } from "./city.js";
 import { defenseLine, tacBand, tacEdge, tacFoot, tacHash, tacOk, tacReach, tacRush, tacView, HOME_LINE, TAC, VIEW_COVER, VIEW_OK } from "./tactics.js";
@@ -192,7 +193,7 @@ for (const k in UNITS) UNITS[k].pen = DURCHSCHLAG[k] ?? 0;
 export const penOf = (t) => UNITS[t]?.pen ?? 0;
 const PEN_BY_ID = new WeakMap(); // per battle and tick: unit id -> the unit (looked up only when the target has Panzerung or in the new "Classic")
 /** The Durchschlag behind a damage source: a unit's id, or a bomb ("bomb<team>:<bomber id>"); tactic strikes and anything else 0. */
-function penetration(b, src) { const u = shooterBy(b, src); return u ? UNITS[u.t].pen + sitPen(b, u) : 0; }
+function penetration(b, src) { const u = shooterBy(b, src); return u ? UNITS[u.t].pen + sitPen(b, u) + (u.ft ? fitFx(u.ft).pen : 0) : 0; }
 /** The unit behind a damage source, if there is one. */
 function shooterBy(b, src) {
   const id = typeof src === "number" ? src : typeof src === "string" && src.startsWith("bomb") ? +src.slice(src.indexOf(":") + 1) : -1;
@@ -460,6 +461,7 @@ const RANGED = new WeakMap(); // stats object -> the same with an extra range of
 /** The numbers a unit fights with now; a man in position behind a block (wall.js) reaches farther. */
 export function statsFor(b, u) {
   let d = statsNow(b, u);
+  if (u.ft) d = fitStats(d, u.ft);
   if (u.xl > 1) d = { ...d, s: d.s * (1 + XP.spd * (u.xl - 1)) };
   if (u.wg > b.tick) d = { ...d, s: d.s * (1 + SIT.cards.keil.speed) }; // situation cards "Panzerkeil" and "Adlerauge"
   if (u.eg > b.tick) d = { ...d, r: d.r * (1 + SIT.cards.adler.range) };
@@ -467,6 +469,14 @@ export function statsFor(b, u) {
   const more = tacReach(b, u); if (more) d = { ...d, r: d.r + more }; // strategy defensive stance
   if (b.tug?.event) d = eventStats(d, b.tug.event); // "Tauziehen": the event of the match
   return u.ic ? { ...d, r: d.r + WALL.range } : d;
+}
+/** The workshop (fits.js): the modules of a unit on its numbers. The secondary guns (side slits, the men in the bed, rocket pods) keep theirs. */
+const FITTED = new WeakMap(); // stats object -> code -> the same with the fit (kept stable, as RANGED)
+function fitStats(d, code) {
+  const f = fitFx(code); if (!f || (f.dm === 1 && f.rof === 1 && f.rm === 1 && f.sm === 1)) return d;
+  let m = FITTED.get(d); if (!m) FITTED.set(d, (m = new Map()));
+  let o = m.get(code); if (!o) m.set(code, (o = { ...d, d: d.d * f.dm, cd: d.cd / f.rof, r: d.r > 0 ? d.r * f.rm : d.r, s: d.s * f.sm }));
+  return o;
 }
 function statsNow(b, u) {
   let d = withSpeed(b.tug ? tugStats(statsOf(u.t, u.w), tugKey(u)) : statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
@@ -1386,7 +1396,7 @@ function damage(b, o, amount, src, raw) {
   if (b.research) amount = researchHit(b, o, amount, src);
   const lv = b.stat[src]?.lv; if (lv) amount *= 1 + XP.dmg * (lv - 1); // levels of the new "Classic" (probe-army.js); only there is it ever set
   if (b.alt && !raw) amount *= sitHit(b, o, shooterBy(b, src)); // situation cards "Leuchtraketen", "Blutrache"
-  let pz = raw ? 0 : (o.wg > b.tick ? SIT.cards.keil.armor : 0) + (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t);
+  let pz = raw ? 0 : (o.wg > b.tick ? SIT.cards.keil.armor : 0) + (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t) + (o.ft ? fitFx(o.ft).pz : 0);
   if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
   if (b.tug) return void b.tug.hits.push([o.id, amount, src]); // "Tauziehen": applied together at the end of the tick (tug.js)
@@ -1458,7 +1468,7 @@ export const roofEye = (u) => (u.roof !== undefined || u.gar !== undefined) && u
 const sightBase = (u) => { const r = u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r; return r > 0 ? Math.min(SIGHT_MAX, FOG_SIGHT * r) : SIGHT_BARE; };
 /** Helicopters (Bene 26.12.2026): everything within `r` of one is uncovered, houses hide nothing from it. `eye`: a height no house reaches (cityBlockedHigh). */
 export const HELI_SIGHT = { r: 500, eye: 1e6 };
-export const revealRadius = (u, city = [], cap = Infinity) => Math.min(cap, townSight(city, u.x) * (UNITS[u.t].look ?? sightBase(u))); // cap: the situation card "Funkstille"
+export const revealRadius = (u, city = [], cap = Infinity) => Math.min(cap, townSight(city, u.x) * (UNITS[u.t].look ?? sightBase(u)) * (u.ft ? fitFx(u.ft).sight : 1)); // ft: a scope, a drone, a thermal sight (fits.js) // cap: the situation card "Funkstille"
 /** Looking round pays: while a soldier turns his head to the side (u.lk, set in lookRound), he sees further in the direction of the head: a second, forward clearing
  *  (centre GAZE.at r ahead, radius GAZE.r r, so up to 35 % further than normal). It grows with how far the head is turned. Screen (game.js) and rules (hideInFog) use the same. */
 export const GAZE = { min: 0.25, full: 0.6, at: 0.55, r: 0.8 };
@@ -1518,7 +1528,8 @@ function eyeIndex(list, w, slot) {
   return X;
 }
 function eyeSees(b, list, X, i, e, ex, ey, walls) {
-  if (!((X.cx[i] - ex) * (X.cx[i] - ex) + (X.cy[i] - ey) * (X.cy[i] - ey) <= X.r2[i])) return false;
+  const hide = e.ft ? fitFx(e.ft).hide : 1; // a cloak or a net (fits.js): seen only from this part of the distance
+  if (!((X.cx[i] - ex) * (X.cx[i] - ex) + (X.cy[i] - ey) * (X.cy[i] - ey) <= X.r2[i] * hide * hide)) return false;
   if (!walls) return true;
   const s = list[i];
   return !(s[5] ? cityBlockedHigh(b.city, s[0], s[1], s[5], ex, ey, e.rz || 0, s[6]) : cityBlocked(b.city, s[0], s[1], ex, ey));

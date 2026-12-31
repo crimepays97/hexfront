@@ -19,6 +19,7 @@ import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDr
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { gain, hasLevels, levelBuy, tierBuy, toLevel, takeGain } from "./type-levels.js";
 import { XP } from "./xp.js";
+import { FIT, fitFx, matchFits } from "./fits.js";
 import { payIn, spentOf } from "./ledger.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { tugApply, tugSetup, tugStep } from "./tug.js";
@@ -192,6 +193,15 @@ function harden(b) {
     u.hp *= f / cur;
   }
 }
+/** The workshop (fits.js): a unit with a first-aid kit or a tool kit mends itself while nobody has hit it for FIT.calm seconds. Only matches with fits ever look (b.fitOn). */
+function mendFits(b) {
+  if (!b.fitOn || b.tick % FIT.every) return;
+  const calm = FIT.calm / DT;
+  for (const u of b.units) {
+    if (!u.ft || u.dead || u.home || !(u.hp > 0) || u.hp >= u.mh || b.tick - (u.ht ?? -1e9) < calm) continue;
+    const g = fitFx(u.ft).regen; if (g) u.hp = Math.min(u.mh, u.hp + u.mh * g * FIT.every * DT);
+  }
+}
 /** Upgrading ONE emplacement (mortar, MG nest, anti-tank) costs money, no research any more (Bene 19.12.2026): level 2 half the card price, level 3 the whole price.
  *  Level 2 of the MG nest and the anti-tank gun has a set price instead (Bene 23.12.2026). */
 export const FORT_UP_SHARE = [0, 0, 0.5, 1];
@@ -211,7 +221,7 @@ const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
 /** All the oil of one unit per second. */
-const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team], b.research?.[team]) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
+const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team], b.research?.[team]) * fuelMul(b.research?.[team], u) * (u.ft ? fitFx(u.ft).fuel : 1) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? fuelNow(b, team, u) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? oilCostOf(b.factions?.[team], b.alt)[b.oilLv[team]] ?? null : null);
@@ -345,6 +355,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.nukes = []; // falling or with the ground still contaminated: { id, team, x, y, tick }
   b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs gnssPrice(b, team) per second)
   b.research = b.alt ? pl.map(() => ({ spot: SQUAD.price })) : perObj();
+  if (b.alt && opts.fits) pl.forEach((p) => { const fac = b.factions[p], f = matchFits(opts.fits[p]?.[fac], UNIT_CARDS.filter((k) => unitOpen(k, fac))); if (Object.keys(f).length) { b.research[p].fit = f; b.fitOn = true; } }); // the workshop (fits.js): each player's fits for the faction he plays, at most TECH_SLOTS tech modules
   b.study = perObj(); // research under way: key -> ticks left
   b.emps = [];
   b.empAt = per(-1e9);
@@ -1008,6 +1019,7 @@ function putCard(b, team, key, x, y, ev, sum, wv) {
     u.born = b.tick;
     if (wv !== undefined) { u.wv = wv; sum.u[key] = (sum.u[key] ?? 0) + 1; }
     u.card = key;
+    { const ft = b.research[team].fit?.[key], f = ft && fitFx(ft); if (f) { u.ft = ft; if (f.hp !== 1) { u.mh = Math.round(u.mh * f.hp); u.hp = u.mh; } /* whole health, as the card window shows it */ } } // the workshop (fits.js): what this player bolted onto the type
     if (b.alt && TIER_ALT[key]) u.tier = TIER_ALT[key]; // its points go by the tier of this mode
     if (b.tacNext?.[team] && b.tacNext[team] !== TAC.POST && tacFits(b.tacNext[team], u)) { u.tac = b.tacNext[team]; if (b.tacTo?.[team]) u.to = b.tacTo[team]; } // 0 is never written: old replays stay the same
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
@@ -1294,6 +1306,7 @@ export function rtStep(b, ev = []) {
     if (b.tick - e.tick === Math.round(EMP.delay / DT)) ev.push({ k: "emphit", x: e.x, y: e.y, team: e.team });
   }
   harden(b);
+  mendFits(b);
   stepBattle(b, ev);
   if (b.tick % 60 === 0) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;

@@ -11,6 +11,7 @@ import { statIcon, statTag } from './stat-icons.js';
 import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitPrice, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { XP } from './xp.js';
+import { fitExtras, fitFx, fitParts, modName, statName } from './fits.js';
 import { levelCost } from './type-levels.js';
 import { esc, num, priceK } from './hotbar.js';
 import { facMods } from './factions.js';
@@ -34,8 +35,15 @@ export function levelNote(level, lang, key, fac) {
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
 export function cardStats(key, research = {}, faction, level = 1) { // level: of an emplacement or of a unit (1 to 3)
-  if (level > 1 && unitLevels(key)) { const s = cardStats(key, research, faction), n = level - 1; return s && { ...s, hp: s.hp * (1 + XP.hp * n), dmg: s.dmg * (1 + XP.dmg * n), speed: s.speed * (1 + XP.spd * n) }; } // the XP levels of the new "Classic" (xp.js), as probe-army.js and sim.js give them
-  if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
+  const s = plainStats(key, research, faction, level), f = s && research.fit?.[key] ? fitFx(research.fit[key]) : null; // fit: the modules of the workshop (fits.js), as putCard, statsFor and damage apply them
+  if (!f) return s;
+  s.dmg *= f.dm; s.cd /= f.rof; if (s.range > 0) s.range *= f.rm; s.speed *= f.sm; s.hp = Math.round(s.hp * f.hp); if (s.fuel) s.fuel *= f.fuel;
+  s.armorVal = (s.armorVal ?? 0) + f.pz; s.penVal = (s.penVal ?? 0) + f.pen;
+  return s;
+}
+function plainStats(key, research, faction, level) {
+  if (level > 1 && unitLevels(key)) { const s = plainStats(key, research, faction, 1), n = level - 1; return s && { ...s, hp: s.hp * (1 + XP.hp * n), dmg: s.dmg * (1 + XP.dmg * n), speed: s.speed * (1 + XP.spd * n) }; } // the XP levels of the new "Classic" (xp.js), as probe-army.js and sim.js give them
+  if (key === 'rek') { const s = plainStats('ak', research, faction, 1); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
   if (research.spot && HP_ALT[key]) s.hp = HP_ALT[key];
@@ -63,8 +71,8 @@ function baseStats(key) {
 
 /** Where a number of a card stands among all cards: 0 (has none) to 1 (the best); a short attack interval is good. k: dmg, hp, cd, range, speed, armorVal, penVal. By rank, not by size: a few giants would otherwise press every other bar flat. */
 const RANKS = {};
-export function statRank(key, k, level = 1) {
-  const val = (q, lv = 1) => (k === 'dmg' && q === 'bmb' ? BMB.dmg * (1 + XP.dmg * (lv - 1)) : cardStats(q, { spot: 1 }, undefined, lv)?.[k] ?? 0), v = val(key, level);
+export function statRank(key, k, level = 1, fit = '') { // fit: with these modules of the workshop (the list it is ranked in stays the standard units)
+  const val = (q, lv = 1, ft = '') => (k === 'dmg' && q === 'bmb' ? BMB.dmg * (1 + XP.dmg * (lv - 1)) : cardStats(q, ft ? { spot: 1, fit: { [q]: ft } } : { spot: 1 }, undefined, lv)?.[k] ?? 0), v = val(key, level, fit);
   if (!v) return 0;
   const all = (RANKS[k] ??= [...new Set([...WIKI_CARDS, ...FORT_KINDS].map((q) => val(q)).filter((x) => x > 0))].sort((a, b) => (k === 'cd' ? b - a : a - b)));
   return all.filter((x) => (k === 'cd' ? x >= v : x <= v)).length / all.length; // an upgraded emplacement has a number no card has
@@ -256,7 +264,9 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   // a row of one of the card's own numbers, with the base value behind it when something changed it
   const m = (v) => metres(v, l), val = (v, k) => (k === 'range' ? m(v) : k === 'speed' ? kmh(v, l) : fmt(v, l)); // lengths in metres, speeds in km/h
   const up = (label, k, unit = '') => row(label, `${val(s[k], k)}${unit}`, `${val(base[k], k)}${unit}`, k, k);
-  const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen', 'penVal');
+  const pen = () => row(t.pen, fmt(s.penVal, l), research.fit?.[key] ? fmt(base.penVal, l) : undefined, 'pen', 'penVal');
+  // the workshop (fits.js): the modules by name, and what no main number shows
+  const fitCode = research.fit?.[key], fitRows = fitCode ? row(l === 'de' ? 'Werkstatt' : 'Workshop', Object.values(fitParts(key, fitCode)).map((id) => modName(id, l, key)).join(' · '), undefined, 'fit') + fitExtras(fitCode).map(([k, v]) => `<div class="ct-row" data-i="${k}"><span>${iconsOnly ? statTag(k, l, statName(k, l)) : statIcon(k) + esc(statName(k, l))}</span><b class="ct-up">${esc(v)}</b></div>`).join('') : '';
   const armor = () => row(t.armor, fmt(s.armorVal, l), fmt(base.armorVal, l), 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Eine Bombe je Ziel, trifft alles im Zielkreis. Im Classic markierst du zwei Ziele, die zweite Bombe fällt ${fmt(STRIKE.second, l)} s nach der ersten.` : `One bomb per target, hits everything in the target circle. In Classic you mark two targets, the second bomb falls ${fmt(STRIKE.second, l)} s after the first.`}</div>` + row(t.dmg, fmt(STRIKE.dmg, l), undefined, 'dmg', 'dmg') + splash;
   if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld von oben. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet ${Math.round((RT.tacGrow - 1) * 100)} % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field from above. ${RT.gunCool / 60} s cooldown, every further use costs ${Math.round((RT.tacGrow - 1) * 100)} % more.`}</div>`;
@@ -307,7 +317,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
     up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + armor() + pen() + up(t.cd, 'cd', ` ${t.s}`) +
     up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${fmt(BTR.side.d * dm, l)} / ${fmt(BTR.side.cd, l)} ${t.s} · ${m(BTR.side.r)}`, undefined, 'dmg') : '') + (key === 'vos' ? row(l === 'de' ? 'Raketen' : 'Rockets', `${UNITS.vos.pods.n} × ${fmt(UNITS.vos.pods.d * dm, l)} / ${fmt(UNITS.vos.pods.cd, l)} ${t.s} (${t.radius} ${m(UNITS.vos.pods.splash)})`, undefined, 'dmg') : '') + (s.min ? row(t.minr, m(s.min), undefined, 'minr') : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', `${(research.wehr ? REK.offWehr : REK.off).length} ${l === 'de' ? 'Mann je Karte' : 'men per card'}`, research.wehr ? REK.off.length : undefined, 'place') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`, undefined, 'oil') : '') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
   const scrap = () => row(l === 'de' ? 'Schrott' : 'Scrap', fmt(unitScrap(key, faction, research), l), fmt(research.spot ? unitScrap(key, 'freedom', { spot: research.spot }) : scrapPrice(key), l), 'scrap');
-  return html + stages + (HELIS.has(key) ? row(l === 'de' ? 'Deckt auf, auch hinter Häusern' : 'Uncovers, behind houses too', m(HELI_SIGHT.r)) : '') + (chipPrice(key, faction) ? chips() : '') + (scrapPrice(key) ? scrap() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
+  return html + fitRows + stages + (HELIS.has(key) ? row(l === 'de' ? 'Deckt auf, auch hinter Häusern' : 'Uncovers, behind houses too', m(HELI_SIGHT.r)) : '') + (chipPrice(key, faction) ? chips() : '') + (scrapPrice(key) ? scrap() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
 }
 
 const B = {

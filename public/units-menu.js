@@ -19,6 +19,7 @@ import { isSite, siteSwitch, sitesOf, siteText, TOWN_SITES } from './site-info.j
 import { SIT_GROUPS, sitHead, sitText } from './sit-wiki.js';
 import { openStage } from './unit-stage-view.js';
 import { openDuel } from './duel-view.js';
+import { fitable } from './fits.js';
 
 const TEXT = {
   de: { back: 'Übersicht', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', allRes: 'Forschung für alle Fraktionen', title: 'Kommandozentrale', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
@@ -208,7 +209,7 @@ export function openUnits(lang, back) {
   const ART = ['aegis', 'cartel', 'krasny', 'freedom'];
   const tile = (p) => `<button type="button" class="um-tile${isFac(p) ? '' : ' um-wide'}${ART.includes(p) ? ' um-art' : ''} um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}${ART.includes(p) ? `;--pic:url(/img/wiki/${p}.webp)` : ''}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`;
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
-  el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button><button type="button" class="um-duel um-flag" title="${l === 'de' ? 'Gestalte dein eigenes Logo für Fahnen und Häuser' : 'Design your own emblem for your flags and houses'}">⚑ ${l === 'de' ? 'Flaggen-Designer' : 'Flag designer'}</button></div>`;
+  el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel um-fit">🔧︎ ${l === 'de' ? 'Werkstatt' : 'Workshop'}</button><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button><button type="button" class="um-duel um-flag" title="${l === 'de' ? 'Gestalte dein eigenes Logo für Fahnen und Häuser' : 'Design your own emblem for your flags and houses'}">⚑ ${l === 'de' ? 'Flaggen-Designer' : 'Flag designer'}</button></div>`;
   const stage = el.querySelector('.um-stage');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
@@ -323,6 +324,10 @@ export function openUnits(lang, back) {
     const g = e.target.closest('[data-go]');
     if (g) { go(PAGES.indexOf(g.dataset.go), 'open'); return; }
     if (e.target.closest('.um-flag')) { info(null); import('./flag-designer.js').then((m) => m.openFlagDesigner(l, () => $('.um-flag')?.focus())); return; } // from the main menu to here (Bene 30.12.2026)
+    if (e.target.closest('.um-fit')) { // the workshop (fits.js): the show room with the slots of every unit of a faction
+      const facs = PAGES.filter((p) => isFac(p) && !FACTION_SOON.includes(p)), lists = Object.fromEntries(facs.map((f) => [f, [1, 2, 3, 4].flatMap((tier) => WIKI_CARDS.filter((k) => cardIn(k, f) && fitable(k) && tierIn(k, true) === tier).sort((a, b) => spotBase(a, ALT_RES) - spotBase(b, ALT_RES)))])), fac = facs.includes(PAGES[cur]) ? PAGES[cur] : facs.includes(cfac) ? cfac : facs[0];
+      info(null); openStage(lists[fac][0], lists[fac], l, colorOf(fac), () => { $('.um-fit')?.focus(); info(null); }, fac, 1, { facs, lists, color: colorOf, name: label, logo }); return;
+    }
     if (e.target.closest('.um-duel')) { info(null); openDuel(l, () => { $('.um-duel').focus(); info(null); }); return; }
     if (e.target.closest('.lv-sw')) { // the level of an emplacement or a unit: only this card changes, the show room stays closed
       const b = e.target.closest('button'), c = e.target.closest('.um-c, .um-k'); if (!b) return;
