@@ -248,3 +248,4 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - **Anzeige:** Kartenwahl als Automat, Plus/Minus je Karte, Serien-Zähler, Bonusziehung; in einer Partie gegen den Computer angespielt. Nicht geprüft: zu zweit online, Ton, reduzierte Bewegung, Bildrate.
 - **Kosten der Anzeige:** Bau 278k Token in 19 min, Prüfung 167k Token in 3 min.
 - **Kosten Runde 5/6 Oberfläche:** Kartenwahl 242k Token in 15 min, Draht-Knopf 284k in 13 min, Leiste/Infofenster/Einstellungen 245k in 22 min, Prüfung mit Nachbesserung 199k in 16 min. Nicht geprüft: Handy (pausiert), Ton, Kombo-Zähler, zu zweit online.
+- Runde 9: nur neue Regeln teurer: Arbeiter 54 $ (vorher 36), Stufe 2/3/4 280/380/1200 $ (120/350/900), Aufstufen 105/270/630 $ (70/180/420); Leiste zeigt bis zur Umstellung noch die alten Preise (test/tug-prices.test.ts).
