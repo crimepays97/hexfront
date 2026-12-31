@@ -9,10 +9,10 @@ import { stratOk, tacAlt, tacFits, tacMode, tacOf, tacOk, TAC } from "./tactics.
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, houseTarget, makeHouses, houseKnow, houseSecs } from "./houses.js";
 import { bonusHouses, boonCash, boonOil, makePlaza, plazaStep } from "./plaza.js";
-import { mapCity } from "./map-town.js";
+import { mapCity, areaAt } from "./map-town.js";
 import { CLASSIC_V3 } from "./maps/classic-v3.js";
 import { ASSETS } from "./map-assets.js";
-import { makePosts, postOil, postStep } from "./outpost.js";
+import { postAreas, makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { conquerStep, goalId, targetOf } from "./conquer.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
@@ -104,6 +104,7 @@ export const RT = {
   /** Money is booked every this many ticks (0.2 s). */
   gazprom: 800, // research "Gazprom-Aktien" of Krasny Vektor: money per second for every level of the own oil tower (a trait from 19.12. to V674)
   payTicks: 12, // ticks: after an air strike the next one of that team waits 30 s
+  relief: true, // heights of a map of the editor (map-height.js, docs/features/gelaende-hoehen.md): hills hide, steep slopes stop vehicles, high ground reaches farther. false: every map is flat again, in rules and picture, and the editor shows no height tools
   fog: true, // the fog of war, with the satellite station and the radio masts (back since Bene 31.12.2026; it was out from V745). false takes all three out again: both sides then see everything (b.clear)
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
@@ -278,16 +279,18 @@ function classicTown() {
   return city;
 }
 /** Another map than the Classic's, as a match uses it: an official one (it may bring its own town, `town()`) or one of the map editor (MAP_V 1, map-data.js; also an export from a stranger). The map itself is left alone. */
+/** The great radio tower of a map of the editor as a post of the match (outpost.js): the first one, [] boxes because the tower itself is a wall of the town. */
+const towerPost = (items) => { const i = items.find((q) => ASSETS[q.a].tower), area = i && areaAt(i); return i ? [{ kind: 'tower', home: -1, x: i.x, y: i.y, boxes: [], ...(area ? { area } : {}) }] : undefined; }; // area: the map shapes where it is taken (take-area.js)
 function otherMap(m) {
   const size = (v, d, max) => Math.max(1000, Math.min(max, Math.round(+v / 100) * 100 || d));
   const w = size(m.w, RT.wAlt, 64000), h = size(m.h, RT.hAlt, 24000), layers = { water: {}, bridge: {}, road: {}, plaza: {}, ...m.layers };
   const items = (Array.isArray(m.items) ? m.items : []).filter((i) => ASSETS[i?.a] && Number.isFinite(i.x) && Number.isFinite(i.y)).map((i) => ({ r: 0, s: 0, ...i }));
   const town = () => {
-    const city = m.town ? m.town() : mapCity({ ...m, town: undefined, w, h, layers, items });
+    const city = m.town ? m.town() : mapCity({ ...m, town: undefined, w, h, layers, items }, { relief: RT.relief });
     if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
     return city;
   };
-  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, spawnY: m.spawnY, goal: m.goal > 0 ? Math.round(m.goal) : undefined, posts: Array.isArray(m.posts) && m.town ? m.posts : undefined, town }; // goal: a map may set the points that win (maps/vostokgorod.js)
+  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, spawnY: m.spawnY, goal: m.goal > 0 ? Math.round(m.goal) : undefined, posts: Array.isArray(m.posts) && m.town ? m.posts : towerPost(items), town }; // goal: a map may set the points that win (maps/vostokgorod.js)
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
@@ -322,7 +325,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   houseSecs(b.hz, b.city); // a map may give its buildings their own time to take
   if (b.hz.ids.length) b.goal = map?.goal ?? houseTarget(b.hz); // the values of all houses times 40 (houses.js)
   if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; if (!map) b.posts = makePosts(b.w, b.clear); }
-  if (b.alt && map?.posts) b.posts = makePosts(b.w, b.clear, map.posts); // a map with posts of its own
+  if (b.alt && map?.posts) { b.posts = makePosts(b.w, b.clear, map.posts); postAreas(b); } // a map with posts of its own
   if (b.alt && (b.plaza || b.city.some((c) => c.boon))) bonusHouses(b); // the posts stand on the ground of the Classic only (maps/classic-front.js)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)

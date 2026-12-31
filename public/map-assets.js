@@ -13,11 +13,12 @@ import { CLAY } from './maps/classic.js';
 import { CLAY_ALT } from './maps/classic-alt.js';
 import { CLAY_BIG } from './maps/big-city.js';
 import { KINDS } from './deco.js';
+import { sizeOf, PARTS, ROOF, STOREYS } from './ost/plan.js';
 
 export const GROUPS = [
   { id: 'ground', de: 'Gelände', en: 'Ground' }, { id: 'paint', de: 'Texturen', en: 'Textures' }, { id: 'house', de: 'Häuser', en: 'Houses' }, { id: 'base', de: 'Basis', en: 'Base' },
   { id: 'public', de: 'Öffentlich', en: 'Public' }, { id: 'work', de: 'Gewerbe', en: 'Business' }, { id: 'plaza', de: 'Plätze', en: 'Squares' },
-  { id: 'plant', de: 'Pflanzen', en: 'Plants' }, { id: 'village', de: 'Dorf', en: 'Village' }, { id: 'war', de: 'Militär', en: 'Military' }, { id: 'city', de: 'Stadt', en: 'City' },
+  { id: 'plant', de: 'Pflanzen', en: 'Plants' }, { id: 'village', de: 'Dorf', en: 'Village' }, { id: 'war', de: 'Militär', en: 'Military' }, { id: 'city', de: 'Stadt', en: 'City' }, { id: 'east', de: 'Vostokgorod', en: 'Vostokgorod' },
 ];
 /** What is painted cell by cell: layer -> its kinds. */
 export const LAYERS = {
@@ -82,7 +83,11 @@ add('public', 'wall', [
   ['radioMast', 'Funkmast', 'Radio mast', 100, 100, { boxes: [[0, 0, 70, 70]] }],
   ['cityGate', 'Stadttor', 'City gate', 300, 100, { boxes: [[-108, 0, 84, 76], [108, 0, 84, 76]] }], ['cityWall', 'Stadtmauer', 'City wall', 300, 100, { boxes: [[0, 0, 300, 56]] }], ['wallTower', 'Mauerturm', 'Wall tower', 100, 100],
 ], { snap: true });
+// the great radio tower (docs/features/grosser-funkturm.md): one a map at the most (`one`); in a match whoever holds it sees the whole map (`tower`, outpost.js)
+add('public', 'wall', [['bigMast', 'Großer Funkturm', 'Great radio tower', 300, 300, { boxes: [[0, 0, 210, 210]], one: 1, tower: 1 }]], { snap: true });
 add('plant', null, [['cropField', 'Acker', 'Field', 400, 300]], { snap: true });
+// ways up a slope for men (map-height.js STEP, docs/features/gelaende-hoehen.md): where one lies, a cliff lets infantry through; `step`: which pace
+add('ground', null, [['stairs', 'Treppe', 'Stairs', 100, 200, { step: 'stairs' }], ['ladder', 'Leiter', 'Ladder', 100, 100, { step: 'ladder' }]]);
 add('plaza', null, [['starMosaic', 'Sternmosaik', 'Star mosaic', 300, 300], ['pergola', 'Pergola', 'Pergola', 200, 100], ['sunSail', 'Sonnensegel', 'Sun sail', 200, 200]], { snap: true });
 add('plaza', 'low', [
   ['bigFountain', 'Großer Brunnen', 'Large fountain', 200, 200, { hp: 900 }], ['pool', 'Wasserbecken', 'Pool', 300, 100, { hp: 700 }], ['obelisk', 'Obelisk', 'Obelisk', 100, 100, { hp: 700 }], ['statue', 'Denkmal', 'Monument', 100, 100, { hp: 700 }],
@@ -139,6 +144,45 @@ add('city', 'low', [['kiosk', 'Kiosk', 'Kiosk', 60, 24]], { hp: 220 });
 
 // the houses of the town of Classic (maps/classic.js), each in its own size. `old`: not in the palette, they only come with that map. 8 = twice HOUSE_GAP (map-data.js)
 for (const [id, w, h] of [...CLAY, ...CLAY_ALT, ...CLAY_BIG]) add('house', 'house', [[id, 'Lehmhaus', 'Mud house', w + 8, h + 8]], { style: 'desert', snap: true, floors: 3, old: 1 });
+// ---- the town of the map Vostokgorod (ost/plan.js, ost/build.js; docs/features/map-editor.md "Vostokgorod"): its houses, the buildings one takes there, its cars, trees and street
+// furniture, in their real size (EAST_M field units a metre, as on that map). `east`: what the picture builds (east-assets.js). A building: { kind, o: the options of its drawing,
+// parts: its rectangles on the ground [x, y, w, h] in field units round the middle of the item, the first is the house itself }.
+export const EAST_M = 34;
+const eastHouse = (rows) => { for (const [id, de, en, kind, o = {}, more = {}] of rows) {
+  const [L, D] = sizeOf({ kind, o }), raw = (PARTS[kind] ?? [[0, 0, L, D]]).map((p) => p.map((v) => v * EAST_M));
+  const x0 = Math.min(...raw.map(([x, , w]) => x - w / 2)), x1 = Math.max(...raw.map(([x, , w]) => x + w / 2)), y0 = Math.min(...raw.map(([, y, , h]) => y - h / 2)), y1 = Math.max(...raw.map(([, y, , h]) => y + h / 2));
+  const up = (v) => Math.ceil((v + 8) / 100) * 100, cx = Math.round((x0 + x1) / 2), cy = Math.round((y0 + y1) / 2); // 8: a lane stays between two of them, as round every house (HOUSE_GAP)
+  A[id] = { id, g: 'east', col: 'house', de, en, w: up(x1 - x0), h: up(y1 - y0), style: 'east', snap: true, fl: STOREYS[kind], roofZ: Math.round(ROOF[kind] * EAST_M), east: { kind, o, parts: raw.map(([x, y, w, h]) => [Math.round(x - cx), Math.round(y - cy), Math.round(w), Math.round(h)]) }, ...more };
+} };
+eastHouse([ // homes: taken like every house
+  ['eastK5', 'Plattenbau, 5 Etagen', 'Panel block, 5 storeys', 'k5', { sections: 4, look: 'panel' }, { home: 1 }], ['eastK5s', 'Plattenbau, 5 Etagen, kurz', 'Panel block, 5 storeys, short', 'k5', { sections: 2, look: 'panel' }, { home: 1 }],
+  ['eastK5brick', 'Ziegelblock, 5 Etagen', 'Brick block, 5 storeys', 'k5', { sections: 3, look: 'brick', roof: 'pitch' }, { home: 1 }], ['eastK5mural', 'Ziegelblock mit Wandbild', 'Brick block with mural', 'k5', { sections: 4, look: 'brick', mural: true }, { home: 1 }],
+  ['eastK5plaster', 'Putzbau, 5 Etagen', 'Plaster block, 5 storeys', 'k5', { sections: 3, look: 'plaster' }, { home: 1 }],
+  ['eastP9', 'Plattenbau, 9 Etagen', 'Panel slab, 9 storeys', 'p9', { sections: 5 }, { home: 1 }], ['eastP9s', 'Plattenbau, 9 Etagen, kurz', 'Panel slab, 9 storeys, short', 'p9', { sections: 3 }, { home: 1 }],
+  ['eastTower', 'Wohnhochhaus, 16 Etagen', 'Tower block, 16 storeys', 'tower', {}, { home: 1 }],
+  ['eastOld', 'Altbau, 2 Etagen', 'Old house, 2 storeys', 'old', { len: 28 }, { home: 1 }], ['eastOldL', 'Altbau, 2 Etagen, lang', 'Old house, 2 storeys, long', 'old', { len: 35 }, { home: 1 }],
+]);
+eastHouse([ // what gives its holder something there (boons.js) gives it here too; zone: its worth in points (houses.js houseValue)
+  ['eastHospital', 'Krankenhaus', 'Hospital', 'hospital', {}, { boon: 'hospital' }], ['eastSchool', 'Schule', 'School', 'school', {}, { boon: 'school' }], ['eastShop', 'Kaufhaus', 'Department store', 'shop', {}, { boon: 'shop' }],
+  ['eastFactory', 'Fabrik', 'Factory', 'factory', {}, { boon: 'factory', zone: 'industry' }], ['eastBoiler', 'Kesselhaus', 'Boiler house', 'boiler', {}, { boon: 'boiler', zone: 'industry' }],
+  ['eastGarages', 'Garagenreihe', 'Row of garages', 'garage', { n: 12 }, { boon: 'garage' }], ['eastSub', 'Trafohaus', 'Transformer house', 'sub', {}, { boon: 'sub' }],
+]);
+// vehicles: nobody walks or drives through one, shots pass (as a container); [id, de, en, length, width, type of ost/cars.js, state]
+for (const [id, de, en, w, h, type, state = 'ok'] of [
+  ['eastSedan', 'Limousine', 'Saloon', 140, 56, 'sedan'], ['eastWagon', 'Kombi', 'Estate car', 140, 56, 'wagon'], ['eastMini', 'Kleinwagen', 'Small car', 122, 52, 'mini'], ['eastHatch', 'Schrägheck', 'Hatchback', 160, 58, 'hatch'],
+  ['eastVan', 'Kleinbus', 'Minibus', 148, 66, 'van'], ['eastTruck', 'Pritschenlaster', 'Flatbed lorry', 228, 84, 'truck'],
+  ['eastCarFlat', 'Auto mit Plattfuß', 'Car with flat tyres', 140, 56, 'sedan', 'flat'], ['eastCarBlocks', 'Aufgebocktes Auto', 'Car on blocks', 140, 56, 'sedan', 'blocks'], ['eastCarBurnt', 'Ausgebranntes Auto', 'Burnt-out car', 140, 56, 'sedan', 'burnt'],
+  ['eastTruckBurnt', 'Ausgebrannter Laster', 'Burnt-out lorry', 228, 84, 'truck', 'burnt'],
+]) A[id] = { id, g: 'east', col: 'low', de, en, w, h, hp: type === 'truck' ? 1500 : 600, east: { car: type, state } };
+// trees and street furniture: [id, de, en, kind of deco.js, radius, what east-assets.js draws]
+for (const [id, de, en, col, rad, draw] of [
+  ['eastPoplar', 'Pappel', 'Poplar', 'tree', 14, 'poplar'], ['eastBirch', 'Birke', 'Birch', 'tree', 10, 'birch'], ['eastLinden', 'Linde', 'Linden', 'tree', 14, 'linden'], ['eastSapling', 'Jungbaum', 'Sapling', 'bush', 8, 'sapling'],
+  ['eastDeadTree', 'Toter Baum', 'Dead tree', 'tree', 14, 'dead'], ['eastBush', 'Gebüsch', 'Bushes', 'bush', 30, 'bush'],
+  ['eastLamp', 'Peitschenlampe', 'Street lamp', 'lantern', 8, 'lamp'], ['eastBench', 'Parkbank', 'Park bench', 'trough', 26, 'bench'], ['eastKiosk', 'Kiosk', 'Kiosk', 'well', 50, 'kiosk'],
+  ['eastBusStop', 'Bushaltestelle', 'Bus stop', 'tarpShelter', 60, 'busStop'], ['eastBins', 'Müllplatz', 'Bin shelter', 'crate', 50, 'bins'], ['eastPlayground', 'Spielplatz', 'Playground', 'camp', 90, 'playground'],
+  ['eastColumn', 'Litfaßsäule', 'Advertising column', 'well', 28, 'column'], ['eastHydrant', 'Hydrant', 'Hydrant', 'lantern', 6, 'hydrant'], ['eastContainer', 'Seecontainer', 'Shipping container', 'hedgehog', 60, 'container'],
+  ['eastDrums', 'Fässer', 'Drums', 'barrel', 40, 'drums'], ['eastCrates', 'Kisten', 'Crates', 'crate', 40, 'crates'], ['eastBlocks', 'Betonblöcke', 'Concrete blocks', 'sandbags', 44, 'blocks'], ['eastRubble', 'Schutt', 'Rubble', 'stones', 40, 'rubble'],
+]) A[id] = { id, g: 'east', col, de, en, w: 2 * rad, h: 2 * rad, rad, east: { draw } };
 export const ASSETS = A;
 /** Turn in degrees -> the footprint as it lies on the field: [half width, half height]. */
 export function footOf(a, deg = 0) {
