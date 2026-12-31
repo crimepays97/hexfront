@@ -9,7 +9,7 @@ vi.mock("../src/auth", async (orig) => ({ ...(await orig<Any>()), userOf: async 
 import worker from "../src/index";
 import { GameRoom, VERSION } from "../src/game-room";
 import { Stats } from "../src/stats";
-import { softStart, TUG_KEEP_ALL, TUG_KEEP_DAYS, TUG_KEEP_PER_ACCOUNT, TUG_PAIR_PER_DAY, TUG_UPLOAD_BYTES, tugNums, type TugEnd, type TugSaved } from "../src/tug-store";
+import { softStart, TUG_BOT_ALL, TUG_BOT_PER_ACCOUNT, TUG_KEEP_ALL, TUG_KEEP_DAYS, TUG_KEEP_PER_ACCOUNT, TUG_PAIR_PER_DAY, TUG_UPLOAD_BYTES, tugNums, type TugEnd, type TugSaved } from "../src/tug-store";
 // @ts-ignore plain JS module, shared with the browser
 import { TUG_LOADOUT } from "../public/tug-cards.js";
 
@@ -27,10 +27,11 @@ function make() {
     const r = st.run(...a);
     return { toArray: () => [], rowsWritten: Number(r.changes) };
   };
-  const ctx = { storage: { sql: { exec }, transactionSync: (f: () => void) => f() }, blockConcurrencyWhile: (f: () => unknown) => f() };
+  let alarm: number | null = null;
+  const ctx = { storage: { sql: { exec }, transactionSync: (f: () => void) => f(), getAlarm: async () => alarm, setAlarm: async (t: number) => { alarm = t; } }, blockConcurrencyWhile: (f: () => unknown) => f() };
   const s = new (Stats as Any)(ctx, {}) as Stats;
   for (const [uid, name] of [[A, "Ada"], [B, "Bob"], [C, "Cleo"]]) s.upsertUser(uid, name, `https://cdn.discordapp.com/avatars/${uid.slice(1)}/x.png`);
-  return { s, db };
+  return { s, db, alarm: () => alarm, ring: async () => { alarm = null; await s.alarm(); } };
 }
 
 const zero = tugNums(null);
@@ -43,7 +44,7 @@ function end(uids: [string | null, string | null], winner: 0 | 1 | null = 0, ove
 // guest_matches and the other tables of before are not touched by deleting or expiry
 const count = (db: DatabaseSync) => (db.prepare("SELECT COUNT(*) AS n FROM tug_games").get() as Any).n as number;
 
-beforeEach(() => { vi.useFakeTimers({ now: Date.UTC(2027, 0, 10) }); session = null; });
+beforeEach(() => { vi.useFakeTimers({ now: Date.UTC(2027, 0, 10) }); vi.stubGlobal("WebSocket", { READY_STATE_OPEN: 1 }); session = null; });
 afterEach(() => vi.useRealTimers());
 
 describe("saved matches", () => {
@@ -189,7 +190,7 @@ function room(stats: Stats, uids: (string | undefined)[]) {
     delete: async (k: string) => { m.delete(k); }, deleteAll: async () => m.clear(), setAlarm: async () => {}, deleteAlarm: async () => {},
   };
   const r = new (GameRoom as Any)({ storage, id: { toString: () => "room" }, waitUntil: (p: Promise<unknown>) => { waiting.push(p); }, getWebSockets: () => sockets }, env) as GameRoom;
-  const ws = uids.map((uid) => {
+  const ws: Any[] = uids.map((uid) => {
     let att: Any = { seat: null, uid };
     const s = { readyState: 1, send: () => {}, close: () => {}, serializeAttachment: (a: Any) => { att = a; }, deserializeAttachment: () => att };
     sockets.push(s);
@@ -201,7 +202,10 @@ function room(stats: Stats, uids: (string | undefined)[]) {
     for (const t of ["ready", "loaded"]) for (const s of ws) await say(s, { type: t });
     vi.setSystemTime(m.get("game").startAt + 10_000);
   };
-  return { a: ws[0], b: ws[1], say, start, g: () => m.get("game") };
+  const drop = async (s: Any) => { s.readyState = 3; await r.webSocketClose(s, 1001); };
+  /** Lets the time pass and runs the alarm of the room. */
+  const wait = async (ms: number) => { vi.advanceTimersByTime(ms); await r.alarm(); };
+  return { a: ws[0], b: ws[1], say, start, drop, wait, g: () => m.get("game") };
 }
 
 describe("from the room", () => {
@@ -238,8 +242,122 @@ describe("from the room", () => {
     expect([count(db), s.tugOwn(A).games, s.tugSeasonBoard(A).rows.length]).toEqual([0, 0, 0]);
     const q = room(s, [A, B]);
     await q.start();
+    vi.setSystemTime(q.g().startAt + 130_000);
     await q.say(q.a, { type: "resign" });
     expect([count(db), s.tugOwn(B).wins, s.tugSeasonBoard(A).rows[0].name]).toEqual([0, 1, "Bob"]);
+  });
+});
+
+/** A running match of two accounts, `secs` seconds in. */
+async function playing(secs: number) {
+  const x = make(), w = room(x.s, [A, B]);
+  await w.start();
+  vi.setSystemTime(w.g().startAt + secs * 1000);
+  return { ...x, ...w };
+}
+const wins = (s: Stats) => [s.tugOwn(A).wins, s.tugOwn(B).losses, s.tugSeasonBoard(A).rows.length];
+
+describe("staying away", () => {
+  const over = { type: "over", winner: 0, tick: 9000 };
+
+  it("counts as a loss after the grace time, for season and lifetime numbers, not for the pair balance", async () => {
+    const w = await playing(150);
+    await w.drop(w.b);
+    await w.wait(59_000);
+    expect(wins(w.s)).toEqual([0, 0, 0]);
+    await w.wait(2000);
+    expect(wins(w.s)).toEqual([1, 1, 2]);
+    expect(w.s.tugOwn(A).secs).toBe(150);
+    expect([count(w.db), w.s.tugPair([A, B])]).toEqual([0, null]);
+  });
+
+  it("the winner's own report alone ends nothing while the other is away, and leaving afterwards does not save the other", async () => {
+    const w = await playing(170);
+    await w.drop(w.b);
+    await w.say(w.a, over);
+    expect([w.g().phase, ...wins(w.s)]).toEqual(["play", 0, 0, 0]);
+    vi.advanceTimersByTime(10_000);
+    await w.drop(w.a);
+    await w.wait(60_000);
+    expect(wins(w.s)).toEqual([1, 1, 2]);
+  });
+
+  it("closing the page right after the winner's report counts too; coming back and reporting is a normal end", async () => {
+    const w = await playing(170);
+    await w.say(w.a, over);
+    await w.drop(w.b);
+    expect(wins(w.s)).toEqual([0, 0, 0]);
+    await w.wait(61_000);
+    expect(wins(w.s)).toEqual([1, 1, 2]);
+    const q = await playing(170);
+    await q.say(q.a, over);
+    await q.say(q.b, over);
+    await q.drop(q.b);
+    await q.wait(61_000);
+    expect([count(q.db), ...wins(q.s)]).toEqual([1, 1, 1, 2]);
+  });
+
+  it("a report alone without anybody leaving counts nothing", async () => {
+    const w = await playing(170);
+    await w.say(w.a, over);
+    await w.wait(120_000);
+    expect(wins(w.s)).toEqual([0, 0, 0]);
+  });
+
+  it("no season points before two minutes of play, neither for giving up nor for leaving", async () => {
+    const w = await playing(100);
+    await w.say(w.b, { type: "resign" });
+    expect(wins(w.s)).toEqual([1, 1, 0]);
+    const q = await playing(90);
+    await q.drop(q.b);
+    await q.wait(61_000);
+    expect(wins(q.s)).toEqual([1, 1, 0]);
+    const late = await playing(125);
+    await late.say(late.b, { type: "resign" });
+    expect(wins(late.s)).toEqual([1, 1, 2]);
+  });
+
+  it("a match with a difference in the check sums is not saved, also when it shows after the end", async () => {
+    const sum = (hash: number) => ({ type: "sum", tick: 600, hash, n: 0, v: 1 });
+    const w = await playing(150);
+    await w.say(w.a, sum(1));
+    await w.say(w.b, sum(2));
+    for (const x of [w.a, w.b]) await w.say(x, over);
+    expect([count(w.db), ...wins(w.s)]).toEqual([0, 1, 1, 2]);
+    const q = await playing(150);
+    for (const x of [q.a, q.b]) await q.say(x, over);
+    expect(count(q.db)).toBe(1);
+    await q.say(q.a, sum(1));
+    await q.say(q.b, sum(2));
+    expect(count(q.db)).toBe(0);
+  });
+});
+
+describe("uploads and expiry", () => {
+  const up = (uid: string, game: string): TugSaved => ({ game, uids: [uid, null], winner: 0, dur: 60, ver: VERSION, rules: 0, data: { ...data(), bot: { seat: 1, level: "easy" } } });
+
+  it(`uploads never push out a match of the room: ${TUG_BOT_PER_ACCOUNT} per account, ${TUG_BOT_ALL} in all, apart`, async () => {
+    const { s, db } = make();
+    await s.tugArchive(end([A, B]));
+    let t = 0;
+    for (let account = 0; account < 12; account++)
+      for (let i = 0; i < TUG_BOT_PER_ACCOUNT + 2; i++) { vi.advanceTimersByTime(200_000); await s.tugAdd(up(account ? `u${account}` : A, `bot:${++t}`), account ? `u${account}` : A); }
+    expect(count(db)).toBe(TUG_BOT_ALL + 1);
+    expect(s.tugGames(A).filter((g) => g.mine && g.names.includes("Computer")).length).toBe(0); // the oldest went first
+    expect(s.tugGames(A).map((g) => g.names)).toContainEqual(["Ada", "Bob"]);
+    expect((db.prepare("SELECT COUNT(*) AS n FROM tug_games WHERE ua = 'u11'").get() as Any).n).toBe(TUG_BOT_PER_ACCOUNT);
+  });
+
+  it("the daily alarm deletes what expired without anybody asking, and stops when nothing is left", async () => {
+    const x = make();
+    await x.s.tugArchive(end([A, B]));
+    expect(x.alarm()).toBe(Date.now() + DAY);
+    vi.advanceTimersByTime(DAY);
+    await x.ring();
+    expect([count(x.db), x.alarm()]).toEqual([1, Date.now() + DAY]);
+    vi.advanceTimersByTime(TUG_KEEP_DAYS * DAY);
+    await x.ring();
+    expect([count(x.db), x.alarm()]).toEqual([0, null]);
   });
 });
 
