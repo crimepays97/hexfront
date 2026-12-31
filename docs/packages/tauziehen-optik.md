@@ -122,3 +122,27 @@ Kombo-Marker mit Einschlag, Nachfedern, Ruck, Aufblitzen, Schablonenschnitt, Ran
 **Geprüft:** Standbilder aus dem echten Spiel; Töne offline gerendert (Spitzen 0,30 bis 0,62, Regler 0 = still), keine Konsolenfehler, 13 Tests grün. **Offen:** Töne nicht nach Gehör abgenommen; die hohe Kombo-Zahl verdeckt Einheiten und kann eine Schadenszahl überlagern. **Ungeprüft:** Performance-Modus, Nacht, Hochformat, Sitz 2, echtes `b.tug.combo`.
 
 **Kosten:** derselbe Experte, 348 s, 268k Token.
+
+## Runde 6, Draht aufziehen und wegnehmen (31.12.2026)
+
+Die Rollen ziehen sich in etwa 1 s quer über die Bahn aus, Pfosten und Wimpel springen nacheinander auf, dazu Staub (nicht im Performance-Modus); Abbauen läuft rückwärts, danach ist nichts mehr zu sehen. Die Optik liest `b.tug.wire[team] = { up, until }`; fehlt der Eintrag, steht der Draht. Keine neue Geometrie je Schaltvorgang.
+
+**Geprüft:** Standbilder aus dem echten Spiel (Stand von Hand gesetzt), 6-mal Umschalten ohne Zuwachs bei den Geometrien (426 → 419), keine Konsolenfehler, 17 Tests grün. **Ungeprüft:** echter Spielstand, Performance-Modus, Nacht.
+
+**Kosten:** ein Experte, 206 s, 191k Token.
+
+## Runde 7, Kombo-Zähler am Bildschirm (31.12.2026)
+
+Fester Zähler ab 2 Abschüssen in Folge (`tug-combo-hud.js`): eigene Serie links groß, Gegner rechts, Stufenton mit dem Einschlag, dazu ein gedrosselter Zähl-Klick. Darunter die Punktzahl je Seite, die nur wächst. Der Feldmarker erscheint jetzt erst ab 5. Die Anzeige liest `b.tug.score[team]`; fehlt der Wert, zählt sie selbst (100 × (Stufe + 1) je Abschuss).
+
+**Geprüft:** Bilder aus dem echten Spiel am PC und am Handy hoch, keine Konsolenfehler, nach Verlassen der Partie ist die Anzeige weg, 13 Tests grün. **Offen:** Ton nicht angehört; Schilder im Feld (Haus, Brandgraben) können den Zähler kurz überlappen. **Ungeprüft:** echte Punktzahl und Serie vom Spiel.
+
+**Kosten:** ein Experte, 454 s, 226k Token.
+
+## Runde 10, eigene Wahlbilder (31.12.2026)
+
+Je Einheit der Wahl ein eigenes Bild (43 Stück, `public/img/tug/unit/<key>.webp`) und je taktischem Schlag ein gezeichnetes Bildchen ohne Einheit (`public/img/tug/strike/<name>.webp`), je 400 × 320, zusammen 336 KB. Neu rendern: `node tools/tug-cards-render.mjs <adresse> [keys]` bei laufendem Dev-Server.
+
+**Geprüft:** Übersichtsbogen angesehen, nichts angeschnitten oder leer, Ausschnitt für die Bildfelder 462 × 243 / 313 / 543 nachgestellt. **Offen:** Einbau in die Kartenwahl; in sehr hohen Fenstern (Bildfeld etwa 462 × 893) würde `cover` die Seiten abschneiden, dort `background-size: contain` nehmen.
+
+**Kosten:** ein Experte, 254 s, 255k Token.

@@ -2,6 +2,7 @@
 // Looks only: a pure function of the tick, so both players see the same hour, and the rules never read it. render3d.js applies it (daylight), world-desert.js paints the
 // sky with the uniforms below. Options: "Tag und Nacht" (wf_day). Every value in here is chosen by the AI (CLAUDE.md).
 import { DAY } from './day-hour.js';
+import { cloudNoise } from './sky-clouds.js';
 import * as THREE from 'three';
 
 /** The hour of the day at this tick of a match. */
@@ -47,7 +48,7 @@ export function lightAt(h) {
 
 // ---------- the sky: uniforms of the dome (world-desert.js) ----------
 const SUN0 = new THREE.Vector3(-13, 11, -6).normalize(); // without the cycle the sun stands where the light of the desert look comes from (render3d.js)
-export const SKYU = { uTint: { value: new THREE.Vector3(1, 1, 1) }, uGlow: { value: new THREE.Vector3() }, uSunD: { value: SUN0.clone() }, uSunC: { value: new THREE.Vector3(1, 0.984, 0.914) }, uSunK: { value: 1 }, uMoon: { value: 0 }, uNight: { value: 0 }, uGlare: { value: 0 } };
+export const SKYU = { uTint: { value: new THREE.Vector3(1, 1, 1) }, uGlow: { value: new THREE.Vector3() }, uSunD: { value: SUN0.clone() }, uSunC: { value: new THREE.Vector3(1, 0.984, 0.914) }, uSunK: { value: 1 }, uMoon: { value: 0 }, uNight: { value: 0 }, uGlare: { value: 0 }, uTime: { value: 0 }, uClouds: { value: null } };
 /** How bright the air is, 0..1 as a colour (1 = the look without the cycle): for things that are drawn without light (fog of war, mirror pictures). */
 export const DAY_AIR = { value: new THREE.Vector3(1, 1, 1) };
 
@@ -66,20 +67,45 @@ export function setSky(l) {
 /** Puts sun, moon, stars and the colour of the hour over the painted dome. */
 export function litSky(m) {
   m.onBeforeCompile = (sh) => {
+    SKYU.uClouds.value ??= cloudNoise();
     Object.assign(sh.uniforms, SKYU);
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vSky;\nvoid main() { vSky = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vSky; uniform vec3 uTint, uGlow, uSunD, uSunC; uniform float uSunK, uMoon, uNight, uGlare;
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vSky; uniform vec3 uTint, uGlow, uSunD, uSunC; uniform float uSunK, uMoon, uNight, uGlare, uTime; uniform sampler2D uClouds;
 float skyHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main() {`).replace('#include <map_fragment>', `#include <map_fragment>
   { vec3 d = normalize(vSky), c = pow(max(diffuseColor.rgb, 0.0), vec3(1.0 / 2.2)); float el = degrees(asin(clamp(d.y, -1.0, 1.0))), a = degrees(acos(clamp(dot(d, uSunD), -1.0, 1.0)));
     float up = smoothstep(-0.2, 2.5, el), day = 1.0 - uMoon; // nothing of the halo below the horizon: there the haze has to meet the plain in one colour
     c = c * uTint + uGlow * exp(-max(el, 0.0) / 9.0);
-    if (uNight > 0.01 && el > 0.5) { vec3 g = d * 190.0, id = floor(g); float s = skyHash(id), r = length(fract(g) - 0.5); c += vec3(0.85, 0.9, 1.0) * step(0.9965, s) * smoothstep(0.42, 0.05, r) * (0.4 + 0.6 * fract(s * 7919.0)) * uNight * smoothstep(0.5, 9.0, el); }
+    float toSun = max(dot(d, uSunD), 0.0);
+    c += uSunC * pow(toSun, 6.0) * exp(-max(el, 0.0) / 11.0) * 0.16 * uSunK * (1.0 - uMoon) * smoothstep(-0.2, 1.5, el); // the air near the sun is warmer, most of all low down
+    if (uNight > 0.01 && el > 0.5) { float band = exp(-pow(dot(d, normalize(vec3(0.55, 0.62, -0.56))) / 0.16, 2.0)); // the milky way
+      vec2 q = vec2(atan(d.z, d.x) * 0.9549, d.y * 2.0); c += vec3(0.20, 0.23, 0.34) * band * smoothstep(0.25, 0.85, texture2D(uClouds, q).r) * uNight * smoothstep(0.5, 8.0, el); }
+    if (uNight > 0.01 && el > 0.5) { vec3 g = d * 190.0, id = floor(g); float s = skyHash(id), r = length(fract(g) - 0.5); c += vec3(0.85, 0.9, 1.0) * step(0.9965, s) * smoothstep(0.42, 0.05, r) * (0.4 + 0.6 * fract(s * 7919.0)) * (0.82 + 0.18 * sin(uTime * 2.3 + s * 4000.0)) * uNight * smoothstep(0.3, 3.5, el); }
     float w = up * uSunK, halo = 0.16 * max(0.0, 1.0 - a / 57.0) + 0.22 * max(0.0, 1.0 - a / 27.0) + 0.5 * max(0.0, 1.0 - a / 9.8);
     c = mix(c, uSunC, min(1.0, halo) * w * mix(0.45, 1.0, day));
     float disc = 1.0 - smoothstep(1.7, 1.95, a);
     vec3 face = uSunC * mix(1.0 - 0.16 * smoothstep(0.35, 0.65, skyHash(floor(d * 60.0))) * 0.5, 1.0, day);
     c = mix(c, face, disc * w);
+    if (el > 0.0) { // the clouds: the camera sees only the lowest degrees of the sky, so they are laid round the horizon (round, height), flat banks low and streaks above
+      vec3 light = clamp(uTint * 1.08 + uGlow * 1.2, 0.0, 1.0);
+      vec3 bright = mix(vec3(1.0, 0.99, 0.96), uSunC, mix(0.55, 0.2, smoothstep(2.0, 20.0, el))) * light;
+      vec3 shade = mix(c, vec3(0.42, 0.43, 0.62) * uTint, 0.72);
+      float turn = atan(d.z, d.x) / 6.2831853, high = pow(el, 0.8), wind = uTime * 0.0006;
+      vec2 q = vec2(turn * 5.0 + wind, high * 0.19);
+      vec2 qx = vec2(dFdx(turn), 0.0), qy = vec2(dFdy(turn), 0.0); qx.x -= floor(qx.x + 0.5); qy.x -= floor(qy.x + 0.5); // no seam where the angle jumps back
+      qx = vec2(qx.x * 5.0, dFdx(high) * 0.19); qy = vec2(qy.x * 5.0, dFdy(high) * 0.19);
+      vec2 hq = vec2(q.x * 0.6 + wind * 0.7 + high * 0.05, high * 0.16 + 0.37); // high streaks
+      float streaks = smoothstep(0.46, 0.9, textureGrad(uClouds, hq, qx * 0.6, qy * 0.6).b);
+      c = mix(c, mix(bright, vec3(1.0), 0.3 * day), streaks * 0.75 * smoothstep(1.0, 3.5, el) * (1.0 - smoothstep(20.0, 40.0, el)));
+      float fine = textureGrad(uClouds, q * 2.0, qx * 2.0, qy * 2.0).g - 0.5, cover = textureGrad(uClouds, vec2(turn * 2.0 + wind * 0.4, 0.71 + high * 0.03), qx * 0.4, qy * 0.4).r;
+      float shape = textureGrad(uClouds, q, qx, qy).r + fine * 0.38 + (cover - 0.5) * 0.6, thick = smoothstep(0.47, 0.64, shape);
+      vec2 nq = q + vec2((fract(atan(uSunD.z, uSunD.x) / 6.2831853 - turn + 0.5) - 0.5) * 0.12, 0.045); // a step towards the sun: the side of the sun, or above
+      float nearer = textureGrad(uClouds, nq, qx, qy).r + (textureGrad(uClouds, nq * 2.0, qx * 2.0, qy * 2.0).g - 0.5) * 0.38 + (cover - 0.5) * 0.6;
+      float lit = clamp(0.55 + (shape - nearer) * 3.6 - thick * 0.08, 0.0, 1.0);
+      vec3 cl = mix(shade, bright, lit) + uSunC * pow(toSun, 9.0) * (1.0 - thick) * 0.7 * uSunK * mix(0.35, 1.0, day); // thin edges glow against the sun
+      cl = mix(cl, c, exp(-el / 1.3) * 0.5); // far clouds sink into the haze
+      c = mix(c, cl, thick * 0.94 * smoothstep(0.25, 1.3, el) * (1.0 - smoothstep(14.0, 30.0, el))); }
+    c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0 * smoothstep(0.0, 1.0, el); // no steps in the soft colours
     c = mix(c, c * vec3(0.34, 0.10, 0.07) + vec3(0.42, 0.06, 0.02) * exp(-max(el, 0.0) / 14.0), uGlare * 0.92); // the atom bomb: the sky turns black and red
     diffuseColor.rgb = pow(clamp(c, 0.0, 1.0), vec3(2.2)); }`);
   };

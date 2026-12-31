@@ -115,8 +115,8 @@ export function tugBot(b, team, rnd) {
     }
     if (what === 'army' ? value() >= n : what === 'workers' ? workers >= n : what === 'tier' ? tier >= n : T.wl[team].length && T.wl[team].every((l) => l >= n)) continue;
     if (what === 'army') army();
-    else if (what === 'workers') { if (money >= TUG.workerPrice) out.push({ type: 'worker' }); }
-    else if (what === 'tier') { if (money >= TUG.tierPrice[tier + 1]) out.push({ type: 'tierup' }); }
+    else if (what === 'workers') { if (money >= tugRules(T.v2).workerPrice) out.push({ type: 'worker' }); }
+    else if (what === 'tier') { if (money >= tugRules(T.v2).tierPrice[tier + 1]) out.push({ type: 'tierup' }); }
     else { const up = tugNextUp(b, team); if (up && money >= up.price) out.push({ type: 'workerup' }); }
     return out;
   }

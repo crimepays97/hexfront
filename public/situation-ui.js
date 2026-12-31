@@ -83,7 +83,7 @@ const SAY = {
     rache: () => `For ${C.rache.secs} s: ${pc(C.rache.step)} % more damage for each unit you lose, at most ${pc(C.rache.max)} %.`,
   },
 };
-const T = { de: { sit: 'Lagekarten', again: 'Neue Karten ziehen (nur im Rückstand, einmal je Spiel)', me: 'Du', foe: 'Gegner', own: 'Für deine Lage', order: 'Bestellung des Gegners', call: 'Spiel pausiert: Lagekarte wählen', done: 'Festgelegt. Warten auf den Gegner', locked: 'Festgelegt', foeLocked: 'Gegner hat festgelegt', both: 'Beide festgelegt', late: 'Zeit um: jetzt wählen!', wait: 'Warten auf den Gegner', look: 'Spiel pausiert: Lagekarten werden gewählt', show: 'Die Karten sind aufgedeckt' }, en: { sit: 'Situation cards', again: 'Draw new cards (only when behind, once a match)', me: 'You', foe: 'Enemy', own: 'For your situation', order: "The enemy's order", call: 'Match paused: choose a situation card', done: 'Locked in. Waiting for the enemy', locked: 'Locked', foeLocked: 'Enemy has locked in', both: 'Both locked in', late: 'Time is up: choose now!', wait: 'Waiting for the enemy', look: 'Match paused: situation cards are being chosen', show: 'The cards are on the table' } };
+const T = { de: { sit: 'Lagekarten', again: 'Neue Karten ziehen (nur im Rückstand, einmal je Spiel)', me: 'Du', foe: 'Gegner', own: 'Für deine Lage', order: 'Bestellung des Gegners', call: 'Spiel pausiert: Lagekarte wählen', done: 'Festgelegt. Warten auf den Gegner', locked: 'Festgelegt', foeLocked: 'Gegner hat festgelegt', both: 'Beide festgelegt', look: 'Spiel pausiert: Lagekarten werden gewählt', show: 'Die Karten sind aufgedeckt' }, en: { sit: 'Situation cards', again: 'Draw new cards (only when behind, once a match)', me: 'You', foe: 'Enemy', own: 'For your situation', order: "The enemy's order", call: 'Match paused: choose a situation card', done: 'Locked in. Waiting for the enemy', locked: 'Locked', foeLocked: 'Enemy has locked in', both: 'Both locked in', look: 'Match paused: situation cards are being chosen', show: 'The cards are on the table' } };
 const tx = (l) => (l === 'de' ? 'de' : 'en'), ic = (n, s = 15) => icon(n, { size: s });
 /** Symbols and numbers of a card. */
 const MARK = {
@@ -175,15 +175,14 @@ export function sitPanel(b, ctx) {
     if (foe && heard !== o.at + ':' + ctx.me) { heard = o.at + ':' + ctx.me; ctx.foeLock?.(); }
     root.querySelector('.sk-row')?.classList.toggle('sk-done', mine !== null);
     if (b.alt) {
-      const over = now >= o.end, till = over ? o.last ?? o.end : o.end;
-      line = { say: over ? (mine === null ? t.late : t.wait) : mine === null ? t.call : t.done, ask: mine === null, over, beat: true, bar: !over }; // the clock ticks as long as the match stands still
+      line = { say: mine === null ? t.call : t.done, ask: mine === null, beat: true, bar: true }; // the clock ticks as long as the match stands still
       root.classList.toggle('sk-call', mine === null);
       if (both) { CLOCK.stop(); line = null; root.classList.remove('sk-hurry'); head(t.both, null); } // nothing left to count: the cards are turned over at once
-      else CLOCK.see('open' + o.at + over, ((till - now) / sec) * 1000, ((over ? till - o.end : o.end - o.at) / sec) * 1000, ctx.paused);
+      else CLOCK.see('open' + o.at, ((o.end - now) / sec) * 1000, ((o.end - o.at) / sec) * 1000, ctx.paused);
     }
-    const u = root.querySelector('.sk-t u'); if (u && (!b.alt || now >= o.end)) u.style.transform = `scaleX(${Math.max(0, (o.end - now) / (o.end - o.at))})`;
+    const u = root.querySelector('.sk-t u'); if (u && !b.alt) u.style.transform = `scaleX(${Math.max(0, (o.end - now) / (o.end - o.at))})`;
   } else if (o && b.alt) { // who only watches sees why nothing moves
-    show('wait', HEAD); line = { say: t.look }; const till = now >= o.end ? o.last ?? o.end : o.end; CLOCK.see('look' + till, ((till - now) / sec) * 1000, ((o.end - o.at) / sec) * 1000, ctx.paused);
+    show('wait', HEAD); line = { say: t.look }; CLOCK.see('look' + o.end, ((o.end - now) / sec) * 1000, ((o.end - o.at) / sec) * 1000, ctx.paused);
   } else if (inMid(b, s)) {
     const { keys, at } = s.shown, side = (p, c) => `<span class="sk sk-${c}" ${b.alt ? 'aria-label' : 'title'}="${t[c]}: ${sitSay(keys[p], l, m, s.third[p] ?? 'strike', b.factions?.[p])}" style="${pic(keys[p])}">${face(b, keys[p], p, l)}</span>`;
     if (!b.alt) show('shown' + at, `<div class="sk-row sk-two">${side(ctx.me, 'me')}${side(1 - ctx.me, 'foe')}</div>`);

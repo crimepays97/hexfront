@@ -2995,13 +2995,13 @@ function decoStep(b) {
 function separate(b) {
   if (b.tug && b.tick % 2 && b.units.length > SHOVE_MANY) return; // "Tauziehen": a big crowd is pushed apart every second tick
   const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !u.safe && !UNITS[u.t].wire && !UNITS[u.t].tunnel); // a barricade is no body (wireStep)
-  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W, !!b.tug); // bodies are drawn twice as big in the real-time game
+  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W, !!b.tug, !!b.tug?.v2); // bodies are drawn twice as big in the real-time game
   if (b.rt) spread(alive.filter((u) => UNITS[u.t].air && !u.away), SPACING, 2, b.w);
 }
 
 const SHOVE_MANY = 900;
 let NEARBUF = new Int32Array(1024), FARBUF = new Float64Array(1024);
-function spread(g, gap, k = 1, w = W, fine = false) {
+function spread(g, gap, k = 1, w = W, fine = false, pass = false) {
   // real-time crowds: only neighbours can touch. The cell is wider than the widest pair, with room for the pushing.
   let near = null, grid = null, nn = 0;
   if (GRID.on && g.length > 48) {
@@ -3056,7 +3056,15 @@ function spread(g, gap, k = 1, w = W, fine = false) {
         else if (!va && (a.tac === TAC.GUARD) !== (c.tac === TAC.GUARD)) { fa = a.tac === TAC.GUARD ? 0 : 2; fb = 2 - fa; } // a man in the defensive stance does not give way to another man
         else if (va) {
           const ma = !!(a.vx || a.vy), mc = !!(c.vx || c.vy);
-          if (ma !== mc) { fa = ma ? 2 : 0; fb = mc ? 2 : 0; }
+          if (ma !== mc) {
+            fa = ma ? 2 : 0; fb = mc ? 2 : 0;
+            // "Tauziehen", new rules: the driving one of two own vehicles is pushed aside, not back, so it gets past the standing one
+            if (pass && a.team === c.team) {
+              const o = ma ? a : c, v = len(o.vx, o.vy), l = len(px, py), nx = -o.vy / v, ny = o.vx / v, side = px * nx + py * ny;
+              const s = side > 0 ? 1 : side < 0 ? -1 : a.id % 2 ? 1 : -1;
+              px = nx * s * l; py = ny * s * l;
+            }
+          }
         }
       }
       a.x -= px * p * fa;

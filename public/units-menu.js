@@ -79,18 +79,17 @@ function cascadeSound(times) {
   } catch { /* no audio: the picture alone is fine */ }
 }
 
-// a quiet recording of Bene's (31.12.2026) when the mouse moves onto a faction
-let hoverBuf = null, hoverLoading = null;
-function factionHover() {
+// quiet recordings of Bene's (31.12.2026) when the mouse moves onto a faction, or onto "Für alle", "Lagekarten" or "Werkstatt" (the sound of the buttons bottom left in the main menu, start.js)
+const hoverBufs = {};
+function hoverClip(file, level) {
   let vol = 1;
   try { const v = localStorage.getItem('wf_vol_fx'); if (v !== null && !Number.isNaN(+v)) vol = Math.max(0, Math.min(1, +v)); } catch { /* private mode */ }
   if (!vol) return;
   try {
     sndCtx ??= new (window.AudioContext || window.webkitAudioContext)();
     const ac = sndCtx; if (ac.state === 'suspended') ac.resume();
-    const play = () => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = hoverBuf; g.gain.value = 0.45 * vol; s.connect(g); g.connect(ac.destination); s.start(); };
-    if (hoverBuf) { play(); return; }
-    hoverLoading ??= fetch('/audio/faction-hover.mp3').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { hoverBuf = b; play(); }).catch(() => { hoverLoading = null; });
+    const play = (buf) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = level * vol; s.connect(g); g.connect(ac.destination); s.start(); };
+    (hoverBufs[file] ??= fetch(file).then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a))).then(play).catch(() => { delete hoverBufs[file]; });
   } catch { /* no audio */ }
 }
 
@@ -377,7 +376,7 @@ export function openUnits(lang, back) {
     else if (e.target.closest('.um-back')) go(-1);
   });
   el.addEventListener('mouseover', (e) => info(e.target.closest('.um-k')));
-  el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-tab, .um-fpick'); if (f && isFac(f.dataset.go ?? f.dataset.fpick) && !f.contains(e.relatedTarget)) factionHover(); }); // once per entry, not for every child
+  el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-tab, .um-fpick'); if (!f || f.contains(e.relatedTarget)) return; if (isFac(f.dataset.go ?? f.dataset.fpick)) hoverClip('/audio/faction-hover.mp3', 0.45); else if (['common', 'cards', 'shop'].includes(f.dataset.go)) hoverClip('/audio/menu-hover-foot.mp3', 0.5); }); // once per entry, not for every child
   el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) info(k); });
   el.addEventListener('mouseleave', () => info(null));
   el.classList.add('um-home'); // the overview: the slideshow of the menu stays behind it, blurred (menu-bar.css)

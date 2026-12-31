@@ -1448,6 +1448,7 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "bossmove") return Number.isInteger(a.k) && a.k >= 0 && a.k < 1000;
   if (a?.type === "worker" || a?.type === "sitnew") return true;
   if (a?.type === "ignite" || a?.type === "flood") return true; // "Tauziehen" only: rtApply refuses it elsewhere
+  if (a?.type === "fence") return true; // "Tauziehen": the own barbed wire up or down
   if (a?.type === "breaker" || a?.type === "seal") return true; // "Tauziehen" (fortifications), as above
   if (a?.type === "keep") return a.dir === undefined || a.dir === "wall" || a.dir === "guns" || a.dir === "spark";
   if (a?.type === "speed") return SPEEDS.includes(a.v);
@@ -1481,7 +1482,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }),
-    ignite: () => ({ type: "ignite" }), flood: () => ({ type: "flood" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), lvl: () => ({ type: "lvl", key: a.key }), blast: () => ({ type: "blast", key: a.key, x: a.x, y: a.y }), workerup: () => ({ type: "workerup" }),
+    ignite: () => ({ type: "ignite" }), fence: () => ({ type: "fence" }), flood: () => ({ type: "flood" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), lvl: () => ({ type: "lvl", key: a.key }), blast: () => ({ type: "blast", key: a.key, x: a.x, y: a.y }), workerup: () => ({ type: "workerup" }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),

@@ -11,7 +11,7 @@ export function showTab(tab) {
   w.dataset.tab = tab;
   for (const b of w.querySelectorAll('.ow-tabs button')) b.setAttribute('aria-selected', String(b.dataset.ow === tab));
   for (const s of w.querySelectorAll('[data-p]')) s.hidden = s.dataset.p !== tab;
-  if (tab === 'keys') mountMapper($('optKeys'));
+  if (tab === 'keys') { if (window.hfKeyTab) window.hfKeyTab.mount($('optKeys')); else mountMapper($('optKeys')); } // a mode with keys of its own (Tauziehen, tug-keymap.js) brings its page
 }
 
 export function closeOptions() {
@@ -23,7 +23,7 @@ export function closeOptions() {
 
 function onKey(e) { // while the window is open no key reaches the game behind it
   e.stopPropagation();
-  if ($('optwin').dataset.tab === 'keys' && mapperKey(e)) return;
+  if ($('optwin').dataset.tab === 'keys' && (window.hfKeyTab ? window.hfKeyTab.key(e) : mapperKey(e))) return;
   if (e.key === 'Escape') { e.preventDefault(); closeOptions(); }
 }
 

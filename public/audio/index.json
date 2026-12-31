@@ -81,6 +81,14 @@
    ]
   },
   {
+   "file": "building-alarm.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "building-alarm-sfx.js"
+   ]
+  },
+  {
    "file": "c4-beep.wav",
    "bytes": 33560,
    "seconds": 0.38,
@@ -124,9 +132,7 @@
    "file": "commander-lvup.mp3",
    "bytes": 73197,
    "seconds": null,
-   "usedBy": [
-    "cards-sfx.js"
-   ]
+   "usedBy": []
   },
   {
    "file": "daria.mp3",
@@ -174,6 +180,14 @@
    "seconds": null,
    "usedBy": [
     "music.js"
+   ]
+  },
+  {
+   "file": "drum-roll.mp3",
+   "bytes": 121581,
+   "seconds": null,
+   "usedBy": [
+    "drum-roll-sfx.js"
    ]
   },
   {
@@ -471,6 +485,14 @@
    ]
   },
   {
+   "file": "match-end.mp3",
+   "bytes": 193581,
+   "seconds": null,
+   "usedBy": [
+    "match-end-sfx.js"
+   ]
+  },
+  {
    "file": "match-start.mp3",
    "bytes": 49581,
    "seconds": null,
@@ -488,7 +510,9 @@
    "file": "menu-hover-foot.mp3",
    "bytes": 13293,
    "seconds": null,
-   "usedBy": []
+   "usedBy": [
+    "units-menu.js"
+   ]
   },
   {
    "file": "menu-hover.mp3",

@@ -92,7 +92,7 @@ export function createTugScene(me = 0, v2 = false) {
     workers,
     /** Before each picture: the workers swing, a fallen house sinks into itself, the trenches and the marks follow the match. fallen: [bool, bool]; b: the match, may be missing. */
     frame(now, dt, fallen, b) {
-      ground.frame(b); trenches.frame(b, dt, ctx?.camera); field.frame(b, dt); lines.frame(b);
+      ground.frame(b); trenches.frame(b, dt, ctx?.camera); field.frame(b, dt); lines.frame(b, dt);
       for (const list of crews) for (const w of list) w.pose(now + w.lag);
       scene.root.traverse((o) => { if (o.isLineSegments) o.visible = false; }); // grid and rim belong to the editor
       houses.forEach((h, team) => { h.scale.y = fallen[team] ? Math.max(0.22, h.scale.y - dt * 0.6) : 1; });

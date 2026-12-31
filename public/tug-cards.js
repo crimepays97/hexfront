@@ -44,12 +44,13 @@ export const TUG = {
       kol: 230, zar: 260, shm: 215, plz: 270, apc: 190, bab: 250, dro: 185, hal: 200, dhe: 170, btr: 235, pkr: 245, mini: 195, vos: 265,
       mas: 760, lob: 560, vol: 820, dar: 690,
     },
-    w: 10400, ch: 1820, takt: 15 * 60, first: 5 * 60, start: 240, pay: 2.5, trenchX: [2600, 7800],
+    workerPrice: 54, workerUp: [0, 0, 105, 270, 630], tierPrice: [0, 0, 280, 380, 1200],
+    w: 10400, ch: 2280, takt: 15 * 60, first: 5 * 60, start: 240, pay: 2.5, trenchX: [2600, 7800],
     // a bought unit leaves the field after `factor` times its way over the whole lane, at least `min` ticks; houses, fortifications and workers stay
     life: { factor: 1.8, min: 60 * 60 },
-    // two lighter lines between minefield and middle, measured from the own end: barbed wire slows enemy ground units (`half` to both sides of `at`,
+    // two lighter lines between minefield and middle, measured from the own end: barbed wire slows ground units of both sides while it is up (`half` to both sides of `at`,
     // `factor` of the step), behind it sandbag posts with a weak MG (`y`: share of the width; can be destroyed)
-    wire: { at: 4500, half: 100, factor: 0.5 }, nest: { at: 3900, y: [0.3, 0.7], hp: 250, dmg: 0.2, range: 550 },
+    wire: { at: 4500, half: 100, factor: 0.5, cool: 30 * 60 }, nest: { at: 3900, y: [0.3, 0.7], hp: 250, dmg: 0.2, range: 550 },
     // the two other traps of a side, measured from its end of the lane: a minefield near the middle that goes off by itself and is laid again,
     // and a dam in front of the house that its owner breaks once a match; the wave throws the enemy's ground units back
     mineField: { at: 3300, half: 185, damage: 150, reload: 40 * 60 }, damBreak: { at: 1100, back: 280, damage: 400, push: 350 } },

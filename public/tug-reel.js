@@ -17,8 +17,8 @@ export function reel(host, items, ms) {
   return () => strip.remove();
 }
 
-/** The marks of a card (tugLoadout): [{ icon: a key of stat-icons.js, label: { de, en }, plus }] as chips. small: without the word. */
-export const gearHtml = (list, cls, small, lang) => (list?.length ? `<u class="${cls}">${list.map((g) => `<s class="${g.plus ? 'tg-plus' : 'tg-minus'}" title="${g.label[lang]}"><var>${statIcon(g.icon)}</var>${small ? '' : `<small>${g.label[lang]}</small>`}</s>`).join('')}</u>` : '');
+/** The marks of a card (tugLoadout): [{ icon: a key of stat-icons.js, label: { de, en }, plus }] as chips. small: without the word. aria: the words as aria-label, no browser bubble (card draft). */
+export const gearHtml = (list, cls, small, lang, aria) => (list?.length ? `<u class="${cls}">${list.map((g) => `<s class="${g.plus ? 'tg-plus' : 'tg-minus'}" ${aria ? `role="img" aria-label="${g.plus ? '+' : '−'} ${g.label[lang]}"` : `title="${g.label[lang]}"`}><var>${statIcon(g.icon)}</var>${small ? '' : `<small>${g.label[lang]}</small>`}</s>`).join('')}</u>` : '');
 
 /** The combo of a side as it is shown, or null. c = b.tug.combo[team] = { n, level, until, last }: the run (n) counts while the next kill can still follow,
  *  the speed bonus (level) holds until the tick `until`. n = 0: the run is over, only the bonus runs on. left: share of the time of what is shown. */

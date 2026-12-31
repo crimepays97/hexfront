@@ -1,10 +1,10 @@
 // promo.js - the promotion of the own commander in the new "Classic" (Bene 28.12.2026): his picture in a ring, the new level struck into it, and what it brings. Only a display; the rules are in type-levels.js.
-// The sound is uiSnd('promo') in game.js: a drum hit and a short rising fanfare, timed to the strike of the number (PROMO.hit).
+// The sound is uiSnd('promo') in game.js: the drum roll (drum-roll-sfx.js); the number strikes on its hard stroke (PROMO.hit).
 import { commander } from './type-levels.js';
 import { XP } from './xp.js';
 import { faceInto, faceOf } from './commander-ui.js';
 
-export const PROMO = { show: 3600, out: 400, hit: 420 }; // ms: how long it stands, how long it fades, when the number strikes
+export const PROMO = { show: 3600, out: 400, hit: 1090 }; // ms: how long it stands, how long it fades, when the number strikes
 const T = {
   de: { up: 'Commander befördert', lv: 'Stufe', pts: (n) => `${n} ${n === 1 ? 'freier Punkt' : 'freie Punkte'}`, use: 'Für eine Einheitenstufe', top: 'Einheiten-Stufe III ist jetzt möglich' },
   en: { up: 'Commander promoted', lv: 'Level', pts: (n) => `${n} free ${n === 1 ? 'point' : 'points'}`, use: 'For a unit level', top: 'Unit level III is now possible' },

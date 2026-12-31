@@ -242,5 +242,10 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - **Ausrüstung:** jede Karte zieht je Partie ein Teil aus der Werkstatt (`tug-gear.js`), Wirkung höchstens 15 %, Preis höchstens 10 %.
 - **Combo:** Abschüsse innerhalb von 3 s zählen hoch; bei 5 / 10 / 20 sind die Einheiten 5 s lang 5 / 10 / 15 % schneller.
 - **Bonus:** alle 5 Minuten zieht jede Seite Geld (200 $), doppelte Lieferung, einen Gratis-Schlag oder 30 s +20 % Schaden. Offen: Balance.
+- Runde 6: eigener Stacheldraht schaltbar (30 s Sperre); aufgezogen bremst er eigene und gegnerische Bodeneinheiten, sonst niemanden (test/tug-fence.test.ts).
+- Runde 6: Feld in den neuen Regeln 2280 statt 1820 breit (+25 %); alles übrige leitet sich daraus ab.
+- Runde 6: ein fahrendes eigenes Fahrzeug wird an einem stehenden seitlich statt zurück gedrückt (sim.js, nur neue Regeln); Anteil kaum fahrender Fahrzeuge ohne Ziel 4,0 auf 1,9 % (Zwei-Bot-Lauf, 3 Partien).
 - **Anzeige:** Kartenwahl als Automat, Plus/Minus je Karte, Serien-Zähler, Bonusziehung; in einer Partie gegen den Computer angespielt. Nicht geprüft: zu zweit online, Ton, reduzierte Bewegung, Bildrate.
 - **Kosten der Anzeige:** Bau 278k Token in 19 min, Prüfung 167k Token in 3 min.
+- **Kosten Runde 5/6 Oberfläche:** Kartenwahl 242k Token in 15 min, Draht-Knopf 284k in 13 min, Leiste/Infofenster/Einstellungen 245k in 22 min, Prüfung mit Nachbesserung 199k in 16 min. Nicht geprüft: Handy (pausiert), Ton, Kombo-Zähler, zu zweit online.
+- Runde 9: nur neue Regeln teurer: Arbeiter 54 $ (vorher 36), Stufe 2/3/4 280/380/1200 $ (120/350/900), Aufstufen 105/270/630 $ (70/180/420); Leiste zeigt bis zur Umstellung noch die alten Preise (test/tug-prices.test.ts).

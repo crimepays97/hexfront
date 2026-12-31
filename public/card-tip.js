@@ -115,12 +115,12 @@ const DESC = {
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
     gur: 'Guerillero zu Pferd: Tempo {speed} und das Pferd als Zusatzleben ({horse}), es wird zuerst getroffen. Stirbt das Pferd, kämpft der Reiter zu Fuß weiter, mit den Werten eines normalen Guerilleros.',
-    rkt: 'Panzerfaust von Nunca Voltar: fliegt fast gerade, trifft alles (auch Infanterie) und sprengt beim Einschlag in kleinem Umkreis. Deutlich weniger Schaden als der Javelin, dafür billiger.',
+    rkt: 'Panzerfaust der Rebellen: fliegt fast gerade, trifft alles (auch Infanterie) und sprengt beim Einschlag in kleinem Umkreis. Deutlich weniger Schaden als der Javelin, dafür billiger.',
     mol: 'Wirft Brandflaschen: wenig Schaden beim Aufschlag, dann brennt die Fläche {secs} s lang ({dps} Leben je Sekunde). Nur Boden, trifft auch eigene Einheiten.',
-    grb: 'Gräbt für Nunca Voltar Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort {dig} m pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
+    grb: 'Gräbt für die Rebellen Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort {dig} m pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
     tex: 'Ein Klick. Bis zu {max} Stück. Bis zur eigenen Stadtgrenze, aber nur hinter deinen Einheiten. Nach {build} s Bau kannst du ihn anklicken und als Spawn-Punkt wählen: alle neuen Einheiten erscheinen dann hier statt an deiner Basis. {hp} Leben, kann zerstört werden, läuft nie ab. Fällt der gewählte, nimmt der nächste fertige seinen Platz, sonst die Basis.',
     tun: 'Gräbt per 2 Klicks (Eingang → Ausgang) einen unsichtbaren Einweg-Tunnel für eigene Infanterie. Bis zum Durchbruch existiert nur der Eingang (100 LP) – fällt er vorher, stirbt der Gräber.',
-    gue: 'Kampferfahrener Zivilist von Nunca Voltar mit M2-Karabiner: ohne Uniform, aber mit viel Erfahrung.',
+    gue: 'Kampferfahrener Zivilist der Rebellen mit M2-Karabiner: ohne Uniform, aber mit viel Erfahrung.',
     pzf: 'Holt Hubschrauber vom Himmel.',
     rpg: 'Raketenschütze mit RPG: trifft Ziele am Boden und in der Luft mit kleiner Sprengwirkung.',
     vos: 'Kampfhubschrauber: alle 5 s eine Salve aus 4 Raketen aus den seitlichen Werfern und ein MG unter dem Rumpf, gegen Boden und Luft.',
@@ -142,9 +142,9 @@ const DESC = {
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
     snp: 'Weiteste Reichweite der Infanterie (gleichauf mit dem Francotirador): erledigt Schützen, bevor sie feuern können. Etwas mehr Reichweite als der Ochotnik.',
-    rsn: 'Der Heckenschütze von Nunca Voltar: schießt alle {cd} s für {dmg} Schaden (Scharfschütze: alle {scd} s für {sdmg}), also viel öfter, aber mit etwas weniger Reichweite.',
-    pkr: 'Selbstgebaute Panzerkarre von Nunca Voltar: {diff} $ billiger als der BTR-97, ähnlich bewaffnet, aber auch Schrott aus Wracks kostet sie.',
-    plz: 'Selbstgebauter Planierpanzer von Nunca Voltar: {diff} $ billiger als der Zar, derselbe Schaden pro Sekunde, aber auch Schrott aus Wracks kostet er.',
+    rsn: 'Der Heckenschütze der Rebellen: schießt alle {cd} s für {dmg} Schaden (Scharfschütze: alle {scd} s für {sdmg}), also viel öfter, aber mit etwas weniger Reichweite.',
+    pkr: 'Selbstgebaute Panzerkarre der Rebellen: {diff} $ billiger als der BTR-97, ähnlich bewaffnet, aber auch Schrott aus Wracks kostet sie.',
+    plz: 'Selbstgebauter Planierpanzer der Rebellen: {diff} $ billiger als der Zar, derselbe Schaden pro Sekunde, aber auch Schrott aus Wracks kostet er.',
     snk: 'Der Scharfschütze von Krasny Vektor: trifft auf große Distanz, mit etwas weniger Reichweite als sein westliches Gegenstück.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
@@ -153,7 +153,7 @@ const DESC = {
     bab: 'Raketenwerfer: eine Salve von 16 Raketen über ein großes Gebiet, dann 7,5 s Nachladen im Stand.',
     btr: 'Gepanzerter Truppentransporter: das schwere MG führt, die Männer im Inneren schießen durch die Seitenschlitze mit.',
     mas: 'Ein Schuss, ein Kampfpanzer: langsam, durstig und gegen Luftziele wehrlos.',
-    dhe: 'Selbstgebauter Hubschrauber von Nunca Voltar: fliegt wie die Cobra, schießt mit der Minigun des Mosquito, aber nur 500 Leben und ein Pilot.',
+    dhe: 'Selbstgebauter Hubschrauber der Rebellen: fliegt wie die Cobra, schießt mit der Minigun des Mosquito, aber nur 500 Leben und ein Pilot.',
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
     bmb: 'Legt ab dem ersten anvisierten Gegner einen Teppich aus 8 Bomben (je 500 Schaden), auch gegen Häuser. Fliegt danach zum Flugplatz und lädt 5 s nach.',
     mini: 'Minigun: mäht Infanterie nieder und holt Hubschrauber herunter. Läuft vor dem ersten Schuss 1,5 s warm. Das Geschütz schwenkt 60° (30° je Seite), darüber dreht die Wanne.',
@@ -175,12 +175,12 @@ const DESC = {
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
     gur: 'Guerrillero on horseback: speed {speed} and the horse as extra health ({horse}), hit first. When the horse dies the rider fights on at foot with the numbers of a plain Guerrillero.',
-    rkt: "Nunca Voltar's Panzerfaust: flies almost straight, hits everything (infantry too) and bursts in a small radius. Far less damage than the Javelin, but cheaper.",
+    rkt: "The Rebels' Panzerfaust: flies almost straight, hits everything (infantry too) and bursts in a small radius. Far less damage than the Javelin, but cheaper.",
     mol: 'Throws fire bottles: little damage on impact, then the area burns for {secs} s ({dps} HP per second). Ground only, hurts your own units too.',
-    grb: 'Digs tunnels for Nunca Voltar: with an own tunnel entrance in range he goes underground and digs {dig} m per second. Sidearm, range of the Hoodlum.',
+    grb: 'Digs tunnels for the Rebels: with an own tunnel entrance in range he goes underground and digs {dig} m per second. Sidearm, range of the Hoodlum.',
     tex: 'One click. Up to {max}. Up to your own edge of the town, but only behind your units. After {build} s of building click it to choose it as the spawn point: every new unit then appears here instead of at your base. {hp} HP, can be destroyed, never expires. If the chosen one falls, the next finished one takes over, else the base.',
     tun: 'Two clicks (entrance → exit) dig an invisible one-way tunnel for your own infantry. Until the breakthrough only the entrance exists (100 HP) – if it falls before that, the digger dies.',
-    gue: "Battle-hardened civilian of Nunca Voltar with an M2 carbine: no uniform, but plenty of experience.",
+    gue: "Battle-hardened civilian of the Rebels with an M2 carbine: no uniform, but plenty of experience.",
     pzf: 'Brings helicopters down.',
     rpg: 'Rocket soldier with an RPG: hits targets on the ground and in the air with a small burst.',
     vos: 'Gunship: every 5 s a volley of 4 rockets from the side pods, and a machine gun under the hull, against ground and air.',
@@ -202,9 +202,9 @@ const DESC = {
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
     snp: 'Longest infantry range (level with the Francotirador): picks off shooters before they can fire. A little more range than the Ochotnik.',
-    rsn: "Nunca Voltar's marksman: a shot every {cd} s for {dmg} damage (sniper: every {scd} s for {sdmg}), so far more often, but with a little less range.",
-    pkr: "Nunca Voltar's home-built armoured jalopy: ${diff} cheaper than the BTR-97 and armed alike, but it also costs scrap from wrecks.",
-    plz: "Nunca Voltar's home-built dozer tank: ${diff} cheaper than the Zar with the same damage per second, but it also costs scrap from wrecks.",
+    rsn: "The Rebels' marksman: a shot every {cd} s for {dmg} damage (sniper: every {scd} s for {sdmg}), so far more often, but with a little less range.",
+    pkr: "The Rebels' home-built armoured jalopy: ${diff} cheaper than the BTR-97 and armed alike, but it also costs scrap from wrecks.",
+    plz: "The Rebels' home-built dozer tank: ${diff} cheaper than the Zar with the same damage per second, but it also costs scrap from wrecks.",
     snk: "Krasny Vektor's sniper: hits at long range, with a little less reach than its western counterpart.",
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
@@ -213,7 +213,7 @@ const DESC = {
     bab: 'Rocket launcher: a salvo of 16 rockets over a wide area, then it stands and loads for 7.5 s.',
     btr: 'Armoured personnel carrier: the heavy machine gun leads, the men inside add fire through the side slits.',
     mas: 'One shot, one battle tank: slow, thirsty and helpless against aircraft.',
-    dhe: "Nunca Voltar's home-built helicopter: flies like the Cobra, fires the Mosquito's minigun, but only 500 health and one pilot.",
+    dhe: "The Rebels' home-built helicopter: flies like the Cobra, fires the Mosquito's minigun, but only 500 health and one pilot.",
     dro: 'Fast and agile from the air, flies over every obstacle.',
     bmb: 'Lays a carpet of 8 bombs (500 damage each) from the first enemy it aims at, houses too. Then flies home to the airfield and reloads for 5 s.',
     mini: 'Minigun: mows infantry down and shoots helicopters. Spins up for 1.5 s before the first shot. The gun traverses 60° (30° each side), beyond that the hull turns.',
@@ -253,8 +253,8 @@ const fmt = (v, lang) => { const k = v && Math.abs(v) < 0.1 ? 1000 : 100; return
 
 /** Inner HTML of the pop; '' for an unknown card. */
 /** iconsOnly: the rows with a symbol show the symbol alone (its name appears on hover, stat-icons.js); only for windows the mouse can reach. */
-/** What holds for a ground vehicle in the new Classic (houses.js, tank-road.js; Bene 31.12.2026). */
-const vehicleNote = (key, l) => (UNITS[key]?.armor && !UNITS[key].air ? `<div class="ct-desc">${ROAD_BOUND.has(key) ? (l === 'de' ? 'Classic: fährt nur auf Straßen und nimmt keine Gebäude ein.' : 'Classic: drives on roads only and takes no buildings.') : l === 'de' ? 'Classic: nimmt keine Gebäude ein.' : 'Classic: takes no buildings.'}</div>` : '');
+/** What holds for a ground vehicle in the new Classic (houses.js, tank-road.js; Bene 31.12.2026); '' for all else. Only the show room says it (unit-stage-view.js), not the windows over the cards. */
+export const vehicleNote = (key, l) => (UNITS[key]?.armor && !UNITS[key].air ? (ROAD_BOUND.has(key) ? (l === 'de' ? 'Classic: fährt nur auf Straßen und nimmt keine Gebäude ein.' : 'Classic: drives on roads only and takes no buildings.') : l === 'de' ? 'Classic: nimmt keine Gebäude ein.' : 'Classic: takes no buildings.') : '');
 
 export function cardTip(key, lang, research = {}, faction, iconsOnly = false, level) { // level: this level of an emplacement is shown (the switch in the wiki); without it the upgrades are listed below
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
@@ -317,7 +317,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   if (key === 'tex') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(descText(key, l, research, faction, s))}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor();
   if (UNITS[key]?.block) return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor() + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', m(s.range), undefined, 'range');
-  const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(key === 'erp' ? DESC[l][key].replace('250', extortPer({ research: [research] }, 0)) : descText(key, l, research, faction, s))}</div>` : '') + vehicleNote(key, l) +
+  const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(key === 'erp' ? DESC[l][key].replace('250', extortPer({ research: [research] }, 0)) : descText(key, l, research, faction, s))}</div>` : '') +
     up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + armor() + pen() + up(t.cd, 'cd', ` ${t.s}`) +
     up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${fmt(BTR.side.d * dm, l)} / ${fmt(BTR.side.cd, l)} ${t.s} · ${m(BTR.side.r)}`, undefined, 'dmg') : '') + (key === 'vos' ? row(l === 'de' ? 'Raketen' : 'Rockets', `${UNITS.vos.pods.n} × ${fmt(UNITS.vos.pods.d * dm, l)} / ${fmt(UNITS.vos.pods.cd, l)} ${t.s} (${t.radius} ${m(UNITS.vos.pods.splash)})`, undefined, 'dmg') : '') + (s.min ? row(t.minr, m(s.min), undefined, 'minr') : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', `${(research.wehr ? REK.offWehr : REK.off).length} ${l === 'de' ? 'Mann je Karte' : 'men per card'}`, research.wehr ? REK.off.length : undefined, 'place') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`, undefined, 'oil') : '') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
   const scrap = () => row(l === 'de' ? 'Schrott' : 'Scrap', fmt(unitScrap(key, faction, research), l), fmt(research.spot ? unitScrap(key, 'freedom', { spot: research.spot }) : scrapPrice(key), l), 'scrap');
