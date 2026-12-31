@@ -15,6 +15,7 @@ import { KEEP_DIRS, fortKey } from './tug-keep.js';
 import { draftPic, SHOTS } from './tug-draft-ui.js';
 import { buyOrder, cardOfKey, createHold, refundOf } from './tug-buy.js';
 import { SHOW } from './unit-stage.js';
+import { createPlates } from './tug-plates.js';
 import { pairLine, recapHtml } from './tug-recap.js';
 import { current } from './colors.js';
 
@@ -178,6 +179,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   paintCaps();
   const keyTab = createKeyTab({ cards, strikes: strikeList, lang, moments, changed: () => { own = loadOwn(); paintCaps(); } });
   window.hfKeyTab = keyTab; // options-menu.js shows it in place of the mapper of the game
+  const plates = createPlates(root, el, { team, lang: lang === 'de' ? 'de' : 'en', key: () => cap('wire'), wire: () => { if (!shown && !M.f.over) { aim(null); order({ type: 'fence' }); } } }); // wire and mines on the field
   const infoWin = createInfo(el, describe, root.querySelector('.tg-guide'));
   let shownTier = 1, partsOpen = false;
   let optOpen = false, optPaused = false;
@@ -638,6 +640,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       keepFrame(b, why);
       wireFrame(b);
       momentFrame(b);
+      plates.frame(b, !!M.f.over);
       boonFrame(b);
       bonusFrame();
       setTip(hire, [hire.dataset.head, full ? t.upTip(gain(next ? next.level - 1 : 1)) : t.workerTip(R.workerPrice, gain(1)), hire.dataset.why].filter(Boolean).join(' · '));
