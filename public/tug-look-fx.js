@@ -9,7 +9,7 @@ import { flameFire } from './flame-kit.js';
 import { current } from './colors.js';
 import { HB, UNITS } from './sim.js';
 import { TUG } from './tug-cards.js';
-import { PERF, FLOOR_GLOW } from './perf.js';
+import { PERF, FLOOR_GLOW, BLOOD } from './perf.js';
 import { createScorches, laneMarks, seeded, trenchPhase } from './tug-look.js';
 
 // ----- the light: the sun a little lower and warmer than in the field view, weaker than a sunset, so that both team colours stay clear -----
@@ -286,7 +286,7 @@ export function createTrenches(rules, me = 0) {
 // Looks only, everything is read off the match (b) and nothing is written into it.
 // the front line: one place along the lane, the middle between the foremost few of both sides, so that no single runner tears it with him; it follows slowly
 const LEAD = 3, FOLLOW = 0.6, CREEP = 220; // how many count, how fast it closes in (per second), and its top speed (field units per second)
-const LIGHTS = 900, GLOWS = 260, DUSTS = 320, WRECKS = 10, HOLES = 30, WRECK_LIFE = 25, FIRE_LIFE = 12;
+const LIGHTS = 900, GLOWS = 420, FALLS = 90, HEAVY = 40, DUSTS = 320, WRECKS = 10, HOLES = 30, WRECK_LIFE = 25, FIRE_LIFE = 12;
 
 /** A soft round light, no edge and no ring. */
 const discTex = () => paint(96, 96, (g) => {
@@ -318,10 +318,18 @@ const territoryMaterial = () => new THREE.ShaderMaterial({
     }`,
 });
 
+/** The mark of the fallen: a plain white cross with a dark rim, tinted in the team colour. */
+function crossTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.lineCap = 'round';
+  for (const [width, color] of [[20, '#14100c'], [10, '#ffffff']]) { g.lineWidth = width; g.strokeStyle = color; g.beginPath(); g.moveTo(16, 16); g.lineTo(48, 48); g.moveTo(48, 16); g.lineTo(16, 48); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 /** me: the seat of this browser. */
 export function createBattle(me = 0) {
   const group = new THREE.Group(), colors = [0, 1].map((team) => new THREE.Color(team === me ? current.own : current.enemy));
-  const textures = [discTex(), sparkTex(), smokeTex(), craterTex()], [disc, spark, smoke, crater] = textures;
+  const textures = [discTex(), sparkTex(), smokeTex(), craterTex(), crossTex()], [disc, spark, smoke, crater, cross] = textures;
   // the ground: whose side of the front it is
   const land = new THREE.Mesh(tile(), territoryMaterial()); land.renderOrder = 2; land.frustumCulled = false; land.visible = false; group.add(land);
   const uni = land.material.uniforms; uni.left.value.copy(colors[0]); uni.right.value.copy(colors[1]);
@@ -335,9 +343,10 @@ export function createBattle(me = 0) {
   const lights = layer(disc, LIGHTS, 4, { polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, true);
   const holes = layer(crater, HOLES, 3, {}, true);
   const dust = layer(smoke, DUSTS, 8, { polygonOffset: false });
-  const glow = layer(spark, GLOWS, 9, { polygonOffset: false, blending: THREE.AdditiveBlending, fog: false });
+  const glow = layer(spark, GLOWS, 9, { polygonOffset: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }); // flashes are wide: the ground must not cut them
   const pool = (n) => ({ list: Array.from({ length: n }, () => ({ age: 1, life: 0 })), at: 0 });
-  const flames = pool(GLOWS), puffs = pool(DUSTS);
+  const marks = layer(cross, FALLS, 10, { polygonOffset: false, depthTest: false, fog: false });
+  const flames = pool(GLOWS), puffs = pool(DUSTS), falls = pool(FALLS);
   /** One particle: from where, how fast, how big from a to b, how long, which colour; g: pulls it down; f: strength. */
   const emit = (p, x, y, z, vx, vy, vz, a, b, life, color, g = 0, f = 1) => {
     const o = p.list[p.at]; p.at = (p.at + 1) % p.list.length;
@@ -360,6 +369,27 @@ export function createBattle(me = 0) {
     sparks(x, y, 50, 14, 330);
   }
 
+  /** A hit, in two steps: a small one only glints, a heavy one flashes white, throws sparks and kicks up dust. */
+  function hit(u, lost) {
+    const heavy = lost >= HEAVY || lost >= 0.25 * u.mh;
+    if (!heavy) { if (rnd() < 0.7) emit(flames, u.x + around(14), u.y + around(14), 32 + rnd() * 22, 0, 0, 0, 50, 12, 0.14, 0xffd070); return; }
+    emit(flames, u.x, u.y, 46, 0, 0, 0, 90, 30, 0.18, 0xfff4d8, 0, 0.85);
+    if (PERF.on) return;
+    sparks(u.x, u.y, 42, 5, 190);
+    for (let i = 0; i < 2; i++) emit(puffs, u.x + around(16), u.y + around(16), 24, around(60), 50 + rnd() * 40, around(60), 30, 90, 0.5, 0x8a7050, 0, 0.85);
+  }
+  /** Whoever falls leaves his mark: a cross in the team colour that rises; a man also a dark red burst. */
+  function fall(u) {
+    const man = u.t === 'sol';
+    emit(falls, u.x, u.y, 60, 0, man ? 120 : 160, 0, man ? 46 : 84, man ? 36 : 66, man ? 0.9 : 1.3, colors[u.team], 70, 2.6);
+    if (man && BLOOD.on) for (let i = 0; i < 3; i++) emit(puffs, u.x + around(12), u.y + around(12), 30 + rnd() * 16, around(70), 30 + rnd() * 60, around(70), 26, 74, 0.45 + rnd() * 0.25, 0x6e0d08, 220, 0.95);
+  }
+  /** An emplacement falls (on the roof or a sandbag position): a white flash and its pieces flying. */
+  function collapse(u) {
+    emit(flames, u.x, u.y, 150, 0, 0, 0, 340, 150, 0.28, 0xfff0d0);
+    for (let i = 0; i < (PERF.on ? 5 : 14); i++) emit(puffs, u.x, u.y, 50, around(260), 140 + rnd() * 220, around(260), 34, 26, 0.9 + rnd() * 0.5, i % 2 ? 0x2c241c : 0x9a7b52, 620, 1);
+  }
+
   const seen = new Map(); // id -> hit points at the last picture
   const wrecks = [], pits = [], lead = [new Array(LEAD), new Array(LEAD)];
   let front = null;
@@ -370,7 +400,7 @@ export function createBattle(me = 0) {
   /** A new match in the same scene (the next one against the same person): nothing of the old one stays. */
   function forget() {
     seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
-    for (const p of [flames, puffs]) for (const o of p.list) o.age = o.life;
+    for (const p of [flames, puffs, falls]) for (const o of p.list) o.age = o.life;
   }
 
   function setFront(b, dt, houses) {
@@ -409,12 +439,13 @@ export function createBattle(me = 0) {
       last = b.tick;
       let n = 0;
       for (const u of b.units) {
-        if (u.born === undefined) continue;
         const was = seen.get(u.id);
+        if (u.born === undefined && !u.roof && u.t !== 'mg') continue; // houses and the like: they show their damage their own way
         if (u.dead) {
           if (live && was > 0) {
             const big = u.t !== 'sol';
-            burst(u.x, u.y, big);
+            burst(u.x, u.y, big); fall(u);
+            if (u.roof || u.t === 'mg') collapse(u);
             if (big) { wrecks.push({ x: u.x, y: u.y, t: clock, next: 0 }); pits.push({ x: u.x, y: u.y, turn: (u.id % 7) * 0.9 }); }
             if (wrecks.length > WRECKS) wrecks.shift();
             if (pits.length > HOLES) pits.shift();
@@ -422,12 +453,9 @@ export function createBattle(me = 0) {
           seen.set(u.id, 0);
           continue;
         }
-        if (live && was !== undefined && u.hp < was - 0.5 && rnd() < 0.5) {
-          emit(flames, u.x + around(14), u.y + around(14), 30 + rnd() * 25, 0, 0, 0, 46, 12, 0.14, 0xffd070);
-          if (!PERF.on) sparks(u.x, u.y, 36, 2, 120);
-        }
+        if (live && was !== undefined && u.hp < was - 0.5) hit(u, was - u.hp);
         seen.set(u.id, u.hp);
-        if (n >= LIGHTS || !FLOOR_GLOW.on) continue; // the option that switches the light on the ground off counts here too
+        if (u.born === undefined || n >= LIGHTS || !FLOOR_GLOW.on) continue; // the option that switches the light on the ground off counts here too
         const air = !!UNITS[u.t].air, size = (HB[u.t] ?? 24) * 5.2 * WS;
         lights.set(n, place(u.x, u.y, 4.6), 0, size, size, air ? 0.4 : 0.82);
         lights.mesh.setColorAt(n, tint.copy(colors[u.team]).multiplyScalar(DAY_AIR.value.x));
@@ -457,7 +485,7 @@ export function createBattle(me = 0) {
       });
       // move and draw the particles
       group.getWorldQuaternion(face).invert(); if (camera) face.multiply(camera.quaternion);
-      for (const [p, set, lit] of [[flames, glow, true], [puffs, dust, false]]) {
+      for (const [p, set, lit] of [[flames, glow, true], [puffs, dust, false], [falls, marks, true]]) {
         let m = 0;
         for (const o of p.list) {
           if (o.age >= o.life) continue;
@@ -474,7 +502,7 @@ export function createBattle(me = 0) {
       }
     },
     dispose() {
-      for (const o of [land, lights.mesh, holes.mesh, dust.mesh, glow.mesh]) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); }
+      for (const o of [land, lights.mesh, holes.mesh, dust.mesh, glow.mesh, marks.mesh]) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); }
       for (const t of textures) t.dispose();
     },
   };
