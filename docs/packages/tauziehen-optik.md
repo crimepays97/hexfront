@@ -172,3 +172,11 @@ Gelesen wird tolerant: `b.tug.crate = null | { x, y, at, hold, by, takenAt, priz
 **Geprüft:** Standbilder mit von Hand gesetztem Stand, keine Konsolenfehler, Geometrien wachsen nicht, nach Verlassen und bei Pause kein Ton, Trommelspitze 0,41, 13 Tests grün. **Offen:** Klang und Bewegung nicht angehört oder angesehen.
 
 **Kosten:** ein Experte in zwei Läufen, 508 s / 260k und 629 s / 282k Token.
+
+## Runde 18, Stacheldraht weg, weniger Rauch (31.12.2026)
+
+Der aufgerollte Draht verschwindet: `tug-lines.js` las `b.tug.wire`, das Spiel führt den Stand in `b.tug.fence`. Rauch im Tauziehen lebt halb so lang und ist dünner (`SMOKE_CUT` in `real-fx.js`, nur solange die Tauziehen-Szene hängt): Explosion 4,2–7,6 auf 2,1–3,8 s, Wracksäule 7–10,5 auf 3,5–5,25 s, Grabenwolken 26 auf 13. Der klassische Modus bleibt gleich.
+
+**Geprüft:** Draht weg und wieder da (Bilder), keine Konsolenfehler, 13 Tests grün. **Offen:** Rauchwirkung nicht im Bildvergleich, Bildzeit nicht gemessen. Punkte-Boni: erst Zielbild, Bau nach Zustimmung.
+
+**Kosten:** ein Experte (Bau und Zielbild), 602 s, 204k Token.

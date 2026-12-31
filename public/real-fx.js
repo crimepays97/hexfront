@@ -174,11 +174,19 @@ let maxSol = 1400, ready = false, SOL = null, ADD = null, pool = [], living = 0,
 const vis = [], camP = new THREE.Matrix4(), _m = new THREE.Matrix4();
 const DUSTC = [0.8, 0.7, 0.54], DUSTC1 = [0.66, 0.6, 0.5];
 
+/** Thinner smoke: only the mode "Tauziehen" switches it on (tug-scene.js). Every second smoke puff is left out and the others live half as long. */
+export const SMOKE_CUT = { on: false };
+let cutTurn = false;
+
 /** One particle. Positions in drawing coordinates, speeds and sizes in field units (like shot-fx.js emit). Own: c0/c1/c2 heat gradient (ck = where c1 sits),
  * g < 0 lifts (buoyancy), wf = wind factor, tb = turbulence, sh = how much the smoke is lit (0 = plain), fl = stays that share of its size above the ground,
  * delay = seconds until it starts, trail = seconds between puffs of smoke it leaves, fire = solid body plus glow, add = light only. */
 function E(p) {
   if (!ready) return null;
+  if (SMOKE_CUT.on && p.cell >= RC.smokeA && p.cell <= RC.smokeD && !p.fire && !p.add) {
+    if ((cutTurn = !cutTurn)) return null;
+    p = { ...p, life: p.life * 0.5 };
+  }
   if (living >= cap && !p.keep) return null;
   for (let i = 0; i < pool.length; i++) {
     const o = pool[(cursor + i) % pool.length];
