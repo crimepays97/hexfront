@@ -2,7 +2,6 @@
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { SPW } from './spawn-truck.js';
 import { HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE, BOSS, C4, FIRE, MOUNT, LAZ } from './sim.js';
-import { ROAD_BOUND } from './tank-road.js';
 import { bossBonusText } from './houses.js';
 import { UP as HOUSE_UP } from './house-up.js';
 import { TUN } from './tunnel.js';
@@ -253,8 +252,6 @@ const fmt = (v, lang) => { const k = v && Math.abs(v) < 0.1 ? 1000 : 100; return
 
 /** Inner HTML of the pop; '' for an unknown card. */
 /** iconsOnly: the rows with a symbol show the symbol alone (its name appears on hover, stat-icons.js); only for windows the mouse can reach. */
-/** What holds for a ground vehicle in the new Classic (houses.js, tank-road.js; Bene 31.12.2026); '' for all else. Only the show room says it (unit-stage-view.js), not the windows over the cards. */
-export const vehicleNote = (key, l) => (UNITS[key]?.armor && !UNITS[key].air ? (ROAD_BOUND.has(key) ? (l === 'de' ? 'Classic: fährt nur auf Straßen und nimmt keine Gebäude ein.' : 'Classic: drives on roads only and takes no buildings.') : l === 'de' ? 'Classic: nimmt keine Gebäude ein.' : 'Classic: takes no buildings.') : '');
 
 export function cardTip(key, lang, research = {}, faction, iconsOnly = false, level) { // level: this level of an emplacement is shown (the switch in the wiki); without it the upgrades are listed below
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';

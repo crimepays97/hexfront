@@ -25,7 +25,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
-import { FH, FW as W, FEND, FSHAPE, FBASE, baseField, halfAt } from './field-view.js';
+import { FH, FW as W, FEND, FSHAPE, FBASE, baseField, halfAt, homeY } from './field-view.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
 import { WIRE } from './wire.js';
 import { isWall, wallIndex, wallLook, wallLinks, DIRS as WDIR } from './wall.js';
@@ -46,6 +46,7 @@ import { simEdge } from './sim-edge.js'; // the land runs out into a grid
 import { LOOK2050, mkbg2050, paintGround2050, paintTown2050, paintMap2050, build2050Land } from './world-2050.js'; // the scenery style 2050
 import { LOOK_OUTPOST, mkbgOutpost, paintGroundOutpost, paintTownOutpost, paintMapOutpost, buildOutpostLand } from './world-outpost.js'; // the scenery style Outpost
 import { createMapScene } from './map-view3d.js';
+import { GROUND_ORDER } from './ground-paint.js';
 import { createPostLook } from './outpost-look.js';
 import { LOOK_OST, OST, buildOstLand, ostTick, ostUse, createOstFx, ostPrepare, ostReady } from './ost-world.js';
 import { createPost } from './ost/post.js';
@@ -90,10 +91,11 @@ import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { GATE_CARS, LIFE_VIEW } from './base-life.js';
 import { SKIN_ROLL } from './model-soldier.js';
-import { terrainH, setFlatSide, getFlatSide, getRelief } from './terrain.js';
+import { terrainH, setFlatSide, getFlatSide, getRelief, groundHit } from './terrain.js';
 import { onFlags } from './flag-skin.js';
 import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBasesCached, BASE_DEPTH } from './models3d.js';
+import { killFeed } from './tug-combo-hud.js';
 
 // The island has the shape of the field plus a margin: a rounded rectangle, or what the map says (field-view.js: FSHAPE). Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD; let GW, GH; // room for the building modules behind both bases // margin around the field (field units), ground texture size
@@ -109,9 +111,12 @@ function tableHalf(x) {
 }
 /** The ground of the island as a grid (one cell a field unit hundred), corners pulled onto the rounded outline, lifted by the relief (terrain.js). The texture mapping is the one of the flat shape. */
 function groundGeometry(fine = 1) { // fine 2: a point every 50 field units, the grid of the heights of a map (map-height.js); the cells are cut the same way as there
-  const nx = Math.round(2 * HX * fine), nz = Math.round(2 * HZ * fine), pos = [], uv = [], idx = [];
+  const nx = Math.round(2 * HX * fine), rows = [], pos = [], uv = [], idx = [];
+  if (fine === 1) for (let j = 0, n = Math.round(2 * HZ); j <= n; j++) rows.push(-HZ + (2 * HZ * j) / n);
+  else { rows.push(-HZ); for (let y = H + 50; y >= -50; y -= 50) rows.push((H / 2 - y) * WS); rows.push(HZ); } // exactly on the points of the heights (the rim of PAD is no multiple of 50): else the ground stands above the roads here and there
+  const nz = rows.length - 1;
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    let px = -HX + (2 * HX * i) / nx, py = -HZ + (2 * HZ * j) / nz;
+    let px = -HX + (2 * HX * i) / nx, py = rows[j];
     const ax = Math.abs(px), az = Math.abs(py), qx = ax - (HX - RC), qz = az - (HZ - RC);
     if (FSHAPE) py *= (tableHalf(px / WS + W / 2) * WS) / HZ; // every column as wide as the table is there
     else if (qx > 0 && qz > 0) { const d = Math.hypot(qx, qz); if (d > RC) { const s = RC / d; px = Math.sign(px) * (HX - RC + qx * s); py = Math.sign(py) * (HZ - RC + qz * s); } }
@@ -383,11 +388,11 @@ export function createRenderer(cv, opts) {
     list.forEach((w, i) => {
       const dist = 420 + (i % 5) * 70, off = -126 + Math.floor(i / 5) * 28; // in the middle of the yard, between the building sites
       w.scale.setScalar(USC); // as large as a soldier
-      w.position.copy(f2w(team ? W + dist : -dist, H / 2 + (team ? -off : off)));
+      w.position.copy(f2w(team ? W + dist : -dist, homeY(team & 1) + (team ? -off : off)));
       w.rotation.y = team ? 0 : -Math.PI; // facing away from the field
       const phase = (t - w.userData.t0) / 260, hits = Math.floor(phase / Math.PI); // each swings from the moment it was hired
       w.userData.arm.rotation.z = 0.35 + 0.95 * Math.abs(Math.sin(phase));
-      if (hits > w.userData.hits) { w.userData.hits = hits; const dist2 = 420 + (i % 5) * 70; if (picks.length < 60) picks.push({ x: team ? W + dist2 : -dist2, y: H / 2 + (team ? -off : off) }); }
+      if (hits > w.userData.hits) { w.userData.hits = hits; const dist2 = 420 + (i % 5) * 70; if (picks.length < 60) picks.push({ x: team ? W + dist2 : -dist2, y: homeY(team & 1) + (team ? -off : off) }); }
     });
   }
   const rowE = []; // the blocks of a drawn row, kept for the next one
@@ -593,6 +598,7 @@ export function createRenderer(cv, opts) {
   function syncCity(city, tick, PT, dt, dc, hz, hk, me, nukes) {
     const zoned = dressOutpost(city), ost = city?.$map?.style === 'ost'; forceScenery(zoned ? 'outpost' : ost ? 'ost' : null); // the large map: its houses are drawn like a town, always in the style Outpost
     const drawn = city?.$map, key = city && city.length && (!drawn || zoned || ost) ? city : null, sk = MAP.id;
+    ground.renderOrder = drawn ? GROUND_ORDER : 0; // a drawn map paints its ground: sand, paint, then everything that lies on it
     if (mapG && (mapG.map !== drawn || mapG.sk !== sk)) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
     if (drawn && !mapG && !ost) { mapG = { map: drawn, sk, city, scene: null }; const shown = zoned ? { ...drawn, layers: { ...drawn.layers, water: {}, bridge: {} } } : drawn; mapG.scene = createMapScene(() => shown, { bare: true }); // (river and bridges of the large map: outpost-river.js)
       mapG.scene.join({ ZG, relief: mapRelief }); if (look().map) repaint(); }
@@ -1302,7 +1308,7 @@ export function createRenderer(cv, opts) {
   // ----- the empty room of the firing demonstration (stage-room.js): the field is hidden, one unit stands big in the picture -----
   const room = createRoom({ scene, sun, hemi, ZG, dyn, camera, K, hide: () => [ground, basesG, desert?.field, desert?.env, cityG?.root, mapG?.scene.root, yardG, ...crews] }); let roomSt = null;
   let sharp = null; // while a map is built the picture is sharp up to its edges: the blur it had before
-  const toWorld = (x, y) => ZG.localToWorld(f2w(x, y, 0)), toField = (p) => { const q = ZG.worldToLocal(_cw.copy(p)); return [q.x / WS + W / 2, q.z / WS + H / 2]; };
+  const toWorld = (x, y, z) => ZG.localToWorld(f2w(x, y, z === undefined ? 0 : z - terrainH(x, y))) /* z: a height of its own, not above the ground */, toField = (p) => { const q = ZG.worldToLocal(_cw.copy(p)); return [q.x / WS + W / 2, q.z / WS + H / 2]; };
   let digger = null; // the worker of the show room, built when he is first shown
   function showDigger() {
     const fac = roomSt.u.fac ?? null, st = roomSt.u.site, id = [st, fac, st && roomSt.u.lv].join(); if (digger && digger.id !== id) { digger.group.removeFromParent(); digger = null; }
@@ -1335,6 +1341,7 @@ export function createRenderer(cv, opts) {
   const _pl = new THREE.Plane(), _lv = new THREE.Vector3();
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
     rc.setFromCamera(ndc(cx, cy), camera);
+    if (getRelief()) { const o = HG.worldToLocal(_v.copy(rc.ray.origin)), a = [o.x / WS + W / 2, o.z / WS + H / 2, o.y / WS], d = HG.worldToLocal(_v.copy(rc.ray.origin).add(rc.ray.direction)), q = groundHit(...a, d.x / WS + W / 2 - a[0], d.z / WS + H / 2 - a[1], d.y / WS - a[2]); return q && [q[0], q[1]]; } // hills: the ground that is seen there
     if (!rc.ray.intersectPlane(plane, _v)) return null;
     HG.worldToLocal(_v);
     let x = _v.x / WS + W / 2, y = _v.z / WS + H / 2;
@@ -1484,7 +1491,11 @@ export function createRenderer(cv, opts) {
     ostPrepare,
     /** The world Ost is still being built (the match shows a waiting ring over the last picture until it stands). */
     get building() { return MAP.id === 'ost' && !PERF.on && !(ostReady() && ostPost?.ready); },
-    ostEvents(ev) { if (ostFx && MAP.id === 'ost' && !PERF.on) ostFx.events(ev); },
+    ostEvents(ev) {
+      for (const e of ev) if (e.kill) killFeed.push(e.kill); // "Tauziehen": the points of the kills, for the numbers on the screen (tug-combo.js)
+      if (killFeed.length > 200) killFeed.splice(0, killFeed.length - 200);
+      if (ostFx && MAP.id === 'ost' && !PERF.on) ostFx.events(ev);
+    },
     frame(st) {
       cvR = null;
       if (basesDue && !roomSt) { basesDue = false; rebuildBases(); }

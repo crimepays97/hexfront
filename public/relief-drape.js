@@ -39,7 +39,7 @@ const WARN = new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, o
  *  bad(x, y): is this place of the field to be marked (the editor: too steep for vehicles)? Those triangles get a red skin (a child of the mesh, userData.mark). */
 export function drapeAll(obj, root, toField, h, unit, step, bad = null) {
   root.updateWorldMatrix(true, false); INV.copy(root.matrixWorld).invert();
-  const todo = []; obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.userData.mark && o.geometry?.attributes.position) todo.push(o); });
+  const todo = []; obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.userData.mark && o.geometry?.attributes.position?.count) todo.push(o); }); // a shape without corners has an endless box
   for (const o of todo) {
     o.updateWorldMatrix(true, false); const rel = REL.copy(INV).multiply(o.matrixWorld).clone();
     const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); BOX.copy(g.boundingBox).applyMatrix4(rel);

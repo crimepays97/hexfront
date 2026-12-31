@@ -1,7 +1,7 @@
-// blocks.js - in the new Classic "conquer" sends infantry to a block of houses, not to a single one (Bene 31.12.2026); tanks sent to a block drive round it (tank-road.js).
+// blocks.js - in the new Classic "conquer" sends units to a block of houses, not to a single one (Bene 31.12.2026).
 // A block is what stands together on one side of the streets: houses whose walls are close and between which no road runs, cut in two while it is too big, a lone house added to the
 // block beside it. The same for both sides and computed once per match from the houses and the roads of the map. Pure rules, no random numbers.
-import { roadNet } from './tank-road.js';
+import { roadNet } from './road-net.js';
 
 /** link: houses this close belong together; most: houses of a block; side: its longest edge; lone: how far a single house looks for a block to join. The lengths grow with the
  *  houses of the map (their typical longest side), so that the slabs of Vostokgorod form blocks like the cottages of a town. */

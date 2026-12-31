@@ -1,7 +1,7 @@
 // conquer.js - what the strategy "conquer" (tactics.js TAC.TAKE, new "Classic" only, Bene 28.12.2026, docs/features/erobern-714.md) can be sent to: the square, the hospital, the bazaar,
 // the filling stations, the radio masts and the supply crate from the moment its place is known. Every other house can be a goal too (Bene 30.12.2026): it is chosen with a click on it
-// and carries no arrow (goalsOf lists only the marked goals, there are a hundred houses). Since 31.12.2026 (Bene) it is not the single house but its block (blocks.js): the soldiers
-// share out its houses, tanks drive round it. Pure rules; how a unit walks there: sim.js goalStep.
+// and carries no arrow (goalsOf lists only the marked goals, there are a hundred houses). Since 31.12.2026 (Bene) it is not the single house but its block (blocks.js): the units
+// share out its houses. Pure rules; how a unit walks there: sim.js goalStep.
 import { HOUSE, houseGap, houseIn, houseArea } from "./houses.js";
 import { areaIn } from "./take-area.js";
 import { postR } from "./outpost.js";

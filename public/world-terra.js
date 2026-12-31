@@ -6,6 +6,7 @@
 //   buildTerra(k)                       { field, env, update }: a verge round the field, the land with woods, farm fields, hills, turbines
 // Performance mode, as in the desert: the scenery nothing in the game touches is hidden, the plain is one flat colour, nothing moves.
 import * as THREE from 'three';
+import { plainGeometry } from './plain-geo.js';
 import { landHeight, reliefMesh } from './land-relief.js'; // hills and small mountains round the field
 import { PERF } from './perf.js';
 import { buildSky, buildYardDeco } from './world-desert.js';
@@ -268,7 +269,7 @@ export function buildTerra(k) {
   const { outline, loft, HX, HZ } = k;
   const field = new THREE.Group(), env = new THREE.Group(), deko = new THREE.Group(), rnd = seeded(777), PY = -0.14;
   const tile = grassTile(); tile.repeat.set(70, 70);
-  const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
+  const plain = new THREE.Mesh(plainGeometry(THREE, outline(0.992)), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
   let plainFlat = false;
   env.add(buildSky({ haze: HAZE, hazeRgb: '196,213,207', sky: ['#3a6fb8', '#4f89cc', '#76a8dc', '#a2c6e4', '#c0d8e4', '#c6d8d6'], ridges: [[3.4, 0.5, 'rgba(132,158,176,.6)', 11], [2.5, 0.25, 'rgba(104,138,128,.75)', 23], [1.5, 0.05, 'rgba(92,124,82,.88)', 37]] }));

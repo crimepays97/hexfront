@@ -67,6 +67,9 @@
 #mapedit .me-zone polygon{fill:rgba(126,224,138,.12);stroke:#7ee08a;stroke-width:2.5;stroke-linejoin:round}
 #mapedit .me-zone polygon.me-zs{fill:none;stroke-width:2;stroke-dasharray:7 6;opacity:.75}
 #mapedit .me-zone .me-zk{fill:#7ee08a;stroke:#10161c;stroke-width:2.5}
+#mapedit .me-home polygon{fill:color-mix(in srgb,var(--c) 16%,transparent);stroke:var(--c);stroke-width:2.5;stroke-linejoin:round}
+#mapedit .me-home polygon.me-zs{fill:none;stroke-width:2;stroke-dasharray:7 6;opacity:.7}
+#mapedit .me-home circle{fill:var(--c);stroke:#10161c;stroke-width:2.5}
 #mapedit .me-zone .me-zm{fill:rgba(16,22,28,.6);stroke:#7ee08a;stroke-width:2}
 #mapedit .me-s>.me-r{margin-bottom:8px}
 #mapedit .me-sn{flex:1;min-width:0}

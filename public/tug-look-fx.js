@@ -7,6 +7,7 @@ import { terrainH } from './terrain.js';
 import { DAY_AIR } from './day-cycle.js';
 import { createCombo } from './tug-combo.js';
 import { createUnitHover } from './tug-unit-hover.js';
+import { createTugEvent } from './tug-event.js';
 import { flameFire } from './flame-kit.js';
 import { current } from './colors.js';
 import { HB, UNITS } from './sim.js';
@@ -157,7 +158,7 @@ export function createLane(w, ch) {
 
 // ----- the fire trenches: per side three dug channels across the lane, a tank behind it feeds them -----
 // Without a word: oil stands in the channels as far as the tank has filled them (and the gauge on it rises), full with pilot flames = ready, ablaze = burning.
-const SMOKE = 26; // puffs per side
+const SMOKE = 13; // puffs per side
 const PILOT = { rate: 16 }, BLAZE = { rate: 17 }, DAY_WHITE = new THREE.Color(1, 1, 1);
 function painted(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
@@ -261,12 +262,12 @@ export function createTrenches(rules, me = 0) {
         }
         // smoke: dark puffs rise out of the strip while it burns and for a moment after
         // until 0: the trench was never lit, so there is no smoke
-        const since = state?.until > 0 ? (tick - (state.until - rules.burn)) / 60 : -1, long = (rules.burn ?? 240) / 60, smoking = !PERF.on && since >= 0 && since < long + 2;
+        const since = state?.until > 0 ? (tick - (state.until - rules.burn)) / 60 : -1, long = (rules.burn ?? 240) / 60, smoking = !PERF.on && since >= 0 && since < long + 1;
         s.puffs.mesh.visible = smoking;
         if (!smoking) return;
         seeds.forEach(([a, c, d, e], i) => {
-          const born = e * 1.6, age = (since - born) % 1.9, alive = since >= born && since - age < long;
-          const k = alive ? age / 1.9 : 0, size = (110 + 190 * k) * (0.7 + d * 0.6);
+          const born = e * 0.8, age = (since - born) % 0.95, alive = since >= born && since - age < long;
+          const k = alive ? age / 0.95 : 0, size = (110 + 190 * k) * (0.7 + d * 0.6);
           at.set(s.from.x + ((a - 0.5) * 2 * half + 90 * k) * WS, s.from.y + (90 + 380 * k) * WS, s.from.z + (c * len - 40 * k) * WS);
           s.puffs.mesh.setMatrixAt(i, M4.compose(at, face, one.setScalar(alive ? size * WS : 0)));
           s.puffs.fade.array[i] = alive ? Math.sin(Math.PI * Math.min(1, k * 1.15)) * 0.9 : 0;
@@ -367,7 +368,7 @@ export function createBattle(me = 0) {
     emit(flames, x, y, 70, 0, 0, 0, 420, 170, 0.34, 0xfff0c0);
     for (let i = 0; i < 7; i++) emit(flames, x + around(45), y + around(45), 40 + rnd() * 50, around(90), 60 + rnd() * 120, around(90), 100, 220, 0.45 + rnd() * 0.3, i % 2 ? 0xff8a1e : 0xd8480e, 0, 0.9);
     if (PERF.on) return;
-    for (let i = 0; i < 9; i++) emit(puffs, x + around(55), y + around(55), 40 + rnd() * 60, around(60), 90 + rnd() * 130, around(60), 110, 300, 1.4 + rnd(), 0x241c16, 0, 0.92);
+    for (let i = 0; i < 5; i++) emit(puffs, x + around(55), y + around(55), 40 + rnd() * 60, around(60), 90 + rnd() * 130, around(60), 110, 300, 0.7 + rnd() * 0.5, 0x241c16, 0, 0.92);
     sparks(x, y, 50, 14, 330);
   }
 
@@ -404,12 +405,14 @@ export function createBattle(me = 0) {
     sparks(x, y, 60, 5 + 4 * step, 240 + 60 * step);
     for (let i = 0; i < 3 + 2 * step; i++) emit(puffs, x + around(70), y + around(40), 14, around(150 + 40 * step), 25 + rnd() * 50, around(110), 40, 130 + 25 * step, 0.55 + rnd() * 0.35, i % 2 ? 0x8a7050 : 0x4a3b2a, 0, 0.8);
   };
-  const combo = createCombo(colors, place, slam, me); group.add(combo.group);
   let view = null;
+  const combo = createCombo(colors, place, slam, me, (x, y, z) => view && place(x, y, z).applyMatrix4(group.matrixWorld).project(view)); group.add(combo.group);
   const hover = createUnitHover(colors, (x, y, z) => place(x, y, z).applyMatrix4(group.matrixWorld).project(view));
+  // the supply crate, the assault and the drums; their dust and flashes come out of the pools above
+  const event = createTugEvent(colors, me, { place, camera: () => view, project: (x, y, z) => place(x, y, z).applyMatrix4(group.matrixWorld).project(view), glow: (...a) => emit(flames, ...a), dust: (...a) => emit(puffs, ...a) }); group.add(event.group);
   /** A new match in the same scene (the next one against the same person): nothing of the old one stays. */
   function forget() {
-    combo.forget(); hover.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
+    combo.forget(); hover.forget(); event.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
     for (const p of [flames, puffs, falls]) for (const o of p.list) o.age = o.life;
   }
 
@@ -483,8 +486,8 @@ export function createBattle(me = 0) {
         const age = clock - w.t;
         if (age < FIRE_LIFE && dt > 0) { const p = f2w(w.x, w.y, 26); flameFire(p.x, p.y, p.z, 34 * WS, 1 - age / FIRE_LIFE / 2, dt); }
         if (clock < w.next) continue;
-        w.next = clock + 0.22;
-        emit(puffs, w.x + around(18), w.y + around(18), 60, 20 + around(14), 120 + rnd() * 50, around(14), 60, 230, 2.6, 0x1e1a17, 0, 0.75 * Math.min(1, 2 * (1 - age / WRECK_LIFE)));
+        w.next = clock + 0.44;
+        emit(puffs, w.x + around(18), w.y + around(18), 60, 20 + around(14), 120 + rnd() * 50, around(14), 60, 230, 1.3, 0x1e1a17, 0, 0.75 * Math.min(1, 2 * (1 - age / WRECK_LIFE)));
       }
       // the house shows its damage: smoke from 70 %, fire from 45 %, much of it from 20 %
       houses.forEach((u, team) => {
@@ -493,11 +496,13 @@ export function createBattle(me = 0) {
         for (let i = 0; i < count; i++) {
           const [dx, dy, z] = spots[i], x = u.x + (team ? -dx : dx), y = u.y + dy;
           if (share < 0.45 && !PERF.on && dt > 0) { const p = f2w(x, y, z); flameFire(p.x, p.y, p.z, (share < 0.2 ? 24 : 17) * WS, 0.8, dt); }
-          if (rnd() < dt * (PERF.on ? 1.5 : 5)) emit(puffs, x, y, z + 40, 25 + around(16), 90 + rnd() * 60, around(16), 50, 210, 2.4, 0x221d19, 0, 0.7);
+          if (rnd() < dt * (PERF.on ? 0.75 : 2.5)) emit(puffs, x, y, z + 40, 25 + around(16), 90 + rnd() * 60, around(16), 50, 210, 1.2, 0x221d19, 0, 0.7);
         }
       });
+      view = camera;
       combo.frame(b, clock, dt, DAY_AIR.value.x);
-      if ((view = camera)) hover.frame(b);
+      if (view) hover.frame(b);
+      event.frame(b, dt, lead);
       // move and draw the particles
       group.getWorldQuaternion(face).invert(); if (camera) face.multiply(camera.quaternion);
       for (const [p, set, lit] of [[flames, glow, true], [puffs, dust, false], [falls, marks, true]]) {
@@ -517,7 +522,7 @@ export function createBattle(me = 0) {
       }
     },
     dispose() {
-      combo.dispose(); hover.dispose();
+      combo.dispose(); hover.dispose(); event.dispose();
       for (const o of [land, lights.mesh, holes.mesh, dust.mesh, glow.mesh, marks.mesh]) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); }
       for (const t of textures) t.dispose();
     },

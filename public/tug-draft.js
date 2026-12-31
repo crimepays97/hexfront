@@ -5,6 +5,8 @@ import { TUG_TIER, TUG_STRIKES } from './tug-cards.js';
 import { TUG_EVENTS } from './tug-events.js';
 
 export const DRAFT_MS = 15_000;
+/** How long the screen shows both cards of a round; the time of the next round only starts after it (tug-draft-ui.js). */
+export const DRAFT_REVEAL_MS = 4400;
 /** The cards that fly (the room must not load the rules of the battle for this; test/tug-draft.test.ts checks them against those). */
 export const UNIT_AIR = new Set(['dro', 'hal', 'dhe', 'vos']);
 /** The tier of every round: 3 pairs of tier I, 2 of II, 2 of III, 1 of IV for each side, so a deck has 6 / 4 / 4 / 2 cards; the last round (0) is the two tactical strikes. */
@@ -70,5 +72,5 @@ export function draftTimeout(d, now) {
 }
 function settle(d, chosen, now) {
   const picks = [...d.picks, chosen], done = picks.length >= DRAFT_ROUNDS;
-  return { ...d, picks, now: [null, null], until: done ? 0 : now + DRAFT_MS, done };
+  return { ...d, picks, now: [null, null], until: done ? 0 : now + DRAFT_REVEAL_MS + DRAFT_MS, done };
 }

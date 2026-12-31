@@ -1,6 +1,7 @@
 import { handleAuth, isAdmin, userOf } from "./auth";
 import { ADMIN_EXT } from "./admin-ext";
-import { VERSION } from "./game-room";
+import { TUG_ORDERS, TUG_ORDERS_V2, VERSION } from "./game-room";
+import { TUG_UPLOAD_BYTES, tugUpload } from "./tug-store";
 import { newGameId } from "./lobby";
 import { TAB_ID } from "./presence";
 import { modeOf } from "./modes";
@@ -93,6 +94,49 @@ async function approvalState(env: Env, origin: string) {
     try { const l = await liveSync(env); if (l.ok) rows = (await l.json()) as Vote[]; else { down = true; why = l.status; } } catch { down = true; }
   } else rows = await env.STATS.get(env.STATS.idFromName("main")).approvals();
   return { items, rows, shared: shared(env), down, why };
+}
+
+/** /api/tug/*: see docs/packages/tauziehen-speicherung.md. Answers carry names, never account ids. */
+async function tugRoutes(request: Request, env: Env, url: URL): Promise<Response> {
+  const user = await userOf(request, env);
+  if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
+  const stats = env.STATS.get(env.STATS.idFromName("main")), headers = { "Cache-Control": "no-store" };
+  if (url.pathname === "/api/tug/games" && request.method === "POST") {
+    if (request.headers.get("Origin") !== url.origin) return Response.json({ error: "forbidden" }, { status: 403 }); // only from our own page
+    if (Number(request.headers.get("Content-Length")) > TUG_UPLOAD_BYTES) return Response.json({ error: "too-large" }, { status: 413 });
+    const text = await request.text();
+    if (text.length > TUG_UPLOAD_BYTES) return Response.json({ error: "too-large" }, { status: 413 });
+    let body: unknown = null;
+    try { body = JSON.parse(text); } catch { /* not JSON */ }
+    const m = tugUpload(body, [...TUG_ORDERS, ...TUG_ORDERS_V2], VERSION);
+    if (!m) return Response.json({ error: "bad" }, { status: 400 });
+    const { seat, ...rest } = m;
+    const uids: [string | null, string | null] = seat === 0 ? [user.uid, null] : [null, user.uid];
+    const r = await stats.tugAdd({ ...rest, game: `bot:${user.uid}:${rest.data.seed}:${rest.data.ticks}`, uids }, user.uid);
+    return r === "ok" ? new Response(null, { status: 204 }) : Response.json({ error: r }, { status: 429 });
+  }
+  if (url.pathname === "/api/tug/games" && request.method === "DELETE") {
+    if (request.headers.get("Origin") !== url.origin) return Response.json({ error: "forbidden" }, { status: 403 });
+    return Response.json({ deleted: await stats.tugForget(user.uid) }, { headers });
+  }
+  if (url.pathname === "/api/tug/optout" && request.method === "POST") {
+    if (request.headers.get("Origin") !== url.origin) return Response.json({ error: "forbidden" }, { status: 403 });
+    const hidden = ((await request.json().catch(() => null)) as { hidden?: unknown } | null)?.hidden;
+    if (typeof hidden !== "boolean") return Response.json({ error: "bad" }, { status: 400 });
+    await stats.tugSetOptOut(user.uid, hidden);
+    return new Response(null, { status: 204 });
+  }
+  if (request.method !== "GET") return Response.json({ error: "method" }, { status: 405 });
+  if (url.pathname === "/api/tug/optout") return Response.json({ hidden: await stats.tugOptOut(user.uid) }, { headers });
+  if (url.pathname === "/api/tug/season") return Response.json(await stats.tugSeasonBoard(user.uid), { headers });
+  if (url.pathname === "/api/tug/me") return Response.json(await stats.tugOwn(user.uid), { headers });
+  if (url.pathname === "/api/tug/games") return Response.json({ games: await stats.tugGames(user.uid) }, { headers });
+  if (url.pathname === "/api/tug/game") {
+    const id = url.searchParams.get("id") ?? "";
+    const g = id.length <= 40 ? await stats.tugGame(user.uid, id) : null;
+    return g ? Response.json(g, { headers }) : Response.json({ error: "none" }, { status: 404 });
+  }
+  return Response.json({ error: "none" }, { status: 404 });
 }
 
 export default {
@@ -267,6 +311,9 @@ export default {
       const ok = await env.STATS.get(env.STATS.idFromName("main")).tugMatch(record, request.headers.get("CF-Connecting-IP") ?? "local", (await userOf(request, env))?.uid ?? null, VERSION);
       return new Response(null, { status: ok ? 204 : 429 });
     }
+
+    // "Tauziehen": season board, own lifetime numbers, saved matches and the upload of a match against the computer. Signed-in players only.
+    if (url.pathname.startsWith("/api/tug/")) return tugRoutes(request, env, url);
 
     // Community maps of the map choice (live too since V774).
     if (url.pathname === "/api/maps" || url.pathname.startsWith("/api/maps/")) {

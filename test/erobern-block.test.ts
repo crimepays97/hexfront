@@ -2,11 +2,11 @@
 import { describe, expect, it } from "vitest";
 import { createRt, rtApply, rtStep } from "../public/rt.js";
 import { simUnit } from "../public/sim.js";
-import { blockGoalOf, blocks, houseGoalAt, plainHouse, targetOf } from "../public/conquer.js";
+import { blockGoalOf, blocks, houseGoalAt, plainHouse } from "../public/conquer.js";
 import { BLOCK } from "../public/blocks.js";
-import { roadNet } from "../public/tank-road.js";
+import { roadNet } from "../public/road-net.js";
 
-// "Conquer" goes to a block of houses (new "Classic", Bene 31.12.2026): soldiers share out its houses, tanks drive round it on the road.
+// "Conquer" goes to a block of houses (new "Classic", Bene 31.12.2026): soldiers and vehicles share out its houses.
 const world = () => { const b = createRt(5, { probe: true, alt: true, factions: ["aegis", "krasny"] }); rtStep(b, []); b.units = []; b.oil = [1e7, 1e7]; return b; };
 const mk = (b, o) => { const u = simUnit(b, { id: b.nid++, team: 0, x: 1500, y: 1800, ...o }, 0); u.hp = u.mh = 1e6; u.loan = 1e12; b.units.push(u); return u; };
 const send = (b, us, to) => rtApply(b, 0, { type: "tac", ids: us.map((u) => u.id), mode: 5, to });
@@ -39,26 +39,14 @@ describe("conquer: house blocks", () => {
     rtStep(b, []);
     for (const u of men) { expect(u.tac | 0).toBe(0); expect(u.to).toBe(undefined); }
   });
-  it("tanks sent with them drive round the block on the road, take nothing and keep moving; other ground vehicles get no order", () => {
-    const b = world(), bl = pick(b), tanks = [mk(b, { t: "kol", y: 1800 }), mk(b, { t: "btr", y: 4300 })], jeep = mk(b, { t: "hmr", y: 3000 });
-    expect(send(b, [...tanks, jeep], "b" + bl.i)).toBeFalsy();
-    expect([tanks[0].tac, tanks[1].tac, jeep.tac | 0]).toEqual([5, 5, 0]);
-    const g = targetOf(b, "b" + bl.i), far = (u) => Math.max(g.x0 - u.x, u.x - g.x1, 0) + Math.max(g.y0 - u.y, u.y - g.y1, 0);
-    for (let i = 0; i < 60 * 180; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); }
-    const net = roadNet(b), at = tanks.map((u) => ({ x: u.x, y: u.y }));
-    let way = tanks.map(() => 0), worst = 0;
-    for (let s = 0; s < 40; s++) {
-      for (let i = 0; i < 60; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); }
-      tanks.forEach((u, i) => {
-        way[i] += Math.hypot(u.x - at[i].x, u.y - at[i].y); at[i] = { x: u.x, y: u.y }; worst = Math.max(worst, far(u));
-        const c = Math.floor(u.x / net.size), r = Math.floor(u.y / net.size);
-        let near = false;
-        for (let a = -2; a <= 2; a++) for (let d = -2; d <= 2; d++) near ||= net.at[(c + a) * net.rows + r + d] >= 0;
-        expect(near).toBe(true);
-      });
+  it("vehicles get the order too and take the houses, a tank as well as a jeep and a motorbike", () => {
+    for (const t of ["kol", "hmr", "bik"]) {
+      const b = world(), bl = pick(b), us = [1500, 3000, 4500].map((y) => mk(b, { t, y }));
+      expect(send(b, us, "b" + bl.i)).toBeFalsy();
+      expect(us.map((u) => u.tac), t).toEqual([5, 5, 5]);
+      let done = false;
+      for (let i = 0; i < 60 * 400 && !done; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); done = bl.ks.every((k) => b.hz.own[k] === 0); }
+      expect(done, t).toBe(true);
     }
-    for (const w of way) expect(w).toBeGreaterThan(600); // on patrol, not parked
-    expect(worst).toBeLessThan(1500); // and they stay by the block
-    expect(bl.ks.every((k) => b.hz.own[k] === -1)).toBe(true);
   });
 });

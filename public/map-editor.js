@@ -16,7 +16,7 @@ import { CLASSIC_V2 } from './maps/classic-v2.js';
 import { CLASSIC_V3 } from './maps/classic-v3.js';
 import { bigCityMap } from './maps/big-city.js';
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, FACS, footOf } from './map-assets.js';
-import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, reachOf, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell, roadAt, roadGap, roadWidth, roadAnchors, anchorAt, itemBox } from './map-data.js';
+import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, menOf, mapStrike, reachOf, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell, roadAt, roadGap, roadWidth, roadAnchors, anchorAt, itemBox } from './map-data.js';
 import { newKnots, shapeRoad } from './road-knots.js';
 import { roadPath } from './road-line.js';
 import { createMapScene } from './map-view3d.js';
@@ -26,6 +26,7 @@ import { AREA, cleanZone, areaRim, boxKnots, ringKnots } from './take-area.js';
 import { shapes, areaAt, turnPoint } from './map-town.js';
 import { POST } from './outpost.js';
 import { HOUSE } from './houses.js';
+import { PLACE, basesOf, cleanBases } from './base-place.js';
 import { STAMP, stampRect, cutStamp, cleanStamp, turnStamp, pasteStamp, stampAt, stampBoxes, stampDraw } from './map-stamp.js';
 import { eastObject, eastReady, whenEast } from './east-assets.js';
 import { materials, shapeOf, siteMesh, roadMesh, bridgeCell, paveCell, wholeItem, looksOf, lookOf } from './map-models.js';
@@ -36,12 +37,14 @@ import * as THREE from 'three';
 
 const T = {
   de: { title: 'Map-Editor', close: 'Schließen', publish: 'Veröffentlichen', sending: 'Wird veröffentlicht …', published: 'Veröffentlicht: Die Karte steht jetzt unter „Community-Karten“.', pubLarge: 'Die Karte ist zu groß zum Veröffentlichen.', pubBad: 'Der Server nimmt diese Karte nicht an.', pubFail: 'Veröffentlichen ist fehlgeschlagen. Versuche es später noch einmal.', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', area: 'Bereich', areaHint: 'Bereich: Fläche auf dem Boden ziehen, danach malt und löscht jeder Pinsel nur darin. Nochmal B oder Esc hebt ihn auf.', ruler: 'Lineal', rulerHint: 'Lineal: Punkt A anklicken, dann Punkt B', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', edge: 'Kante', hard: 'Hart', soft: 'Weich', power: 'Deckkraft', wipeTex: 'Textur radieren', texTip: 'Textur wählen und auf die Karte malen. Tasten + und −: Pinselgröße · Rechtsklick: Textur wegnehmen. Texturen ändern nur das Aussehen.', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
+    homeW: 'Basis: Breite', homeAt: 'Basis: Lage', homeStd: 'Volle Breite',
     zone: 'Einnahmebereich', zStd: 'Standard', zRing: 'Kreis', zForm: 'Form', zRad: 'Radius', zTip: 'Knoten ziehen · Punkt auf einer Kante ziehen: neuer Knoten · Rechtsklick: Knoten entfernen',
     own: 'Eigene', ownPick: 'Bereich ziehen', ownName: 'Name der Gruppe', ownSave: 'Als Asset speichern', ownNone: 'Noch keine eigenen Assets.', ownNeed: 'Ziehe zuerst einen Bereich um die Gruppe.', ownUnnamed: 'Gib der Gruppe erst einen Namen.', ownEmpty: 'In diesem Bereich liegt nichts.', ownMany: `Höchstens ${STAMP.many} eigene Assets.`, ownSaved: 'Asset gespeichert', ownDel: 'Asset löschen', ownFull: 'Der Speicher des Browsers ist voll.',
     hLabel: 'Höhe', hUp: 'Heben', hDown: 'Senken', hSmooth: 'Glätten', hLevel: 'Ebnen', hRamp: 'Rampe', hShow: 'Steilheit zeigen',
     turnAt: 'Drehung', shape: 'Verlauf', cells: 'Raster', curve: 'Kurve', finish: 'Fertig', noRoom: 'Kein Platz.', allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
     need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechtsklick: löschen · Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster, beim Ziehen gerade Linie · Strg: bündig anheften', paused: 'angehalten' },
   en: { title: 'Map editor', close: 'Close', publish: 'Publish', sending: 'Publishing …', published: 'Published: the map is now listed under “Community maps”.', pubLarge: 'The map is too large to publish.', pubBad: 'The server does not accept this map.', pubFail: 'Publishing failed. Try again later.', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', area: 'Area', areaHint: 'Area: drag a rectangle on the ground, then every brush paints and erases only inside it. B again or Esc removes it.', ruler: 'Ruler', rulerHint: 'Ruler: click point A, then point B', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', edge: 'Edge', hard: 'Hard', soft: 'Soft', power: 'Strength', wipeTex: 'Erase texture', texTip: 'Pick a texture and paint it on the map. Keys + and −: brush size · Right click: take the texture away. Textures only change the look.', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
+    homeW: 'Base: width', homeAt: 'Base: position', homeStd: 'Full width',
     zone: 'Capture area', zStd: 'Default', zRing: 'Circle', zForm: 'Shape', zRad: 'Radius', zTip: 'Drag a knot · drag a point on an edge: new knot · right click: remove a knot',
     own: 'Own', ownPick: 'Drag an area', ownName: 'Name of the group', ownSave: 'Save as asset', ownNone: 'No assets of your own yet.', ownNeed: 'Drag an area round the group first.', ownUnnamed: 'Give the group a name first.', ownEmpty: 'Nothing lies in this area.', ownMany: `At most ${STAMP.many} assets of your own.`, ownSaved: 'Asset saved', ownDel: 'Delete asset', ownFull: 'The storage of the browser is full.',
     hLabel: 'Height', hUp: 'Raise', hDown: 'Lower', hSmooth: 'Smooth', hLevel: 'Level', hRamp: 'Ramp', hShow: 'Show slopes',
@@ -60,7 +63,7 @@ export function openMapEditor(lang, done, test = false) {
   const el = document.createElement('div'); el.id = 'mapedit'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   el.style.setProperty('--c0', current.own); el.style.setProperty('--c1', current.enemy);
   const btn = (act, label, title = '', cls = '') => `<button type="button" data-act="${act}" class="${cls}"${title ? ` title="${title}"` : ''}>${label}</button>`, attr = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  el.innerHTML = `<svg class="me-rule" aria-hidden="true" hidden><line class="me-r0"/><line class="me-r1"/><circle r="6"/><circle r="6"/><text class="me-ra">A</text><text class="me-rb">B</text><text class="me-rd"></text></svg><svg class="me-rule me-area" aria-hidden="true" hidden><polygon/></svg><svg class="me-rule me-knots" aria-hidden="true"></svg><svg class="me-rule me-zone" aria-hidden="true"></svg><svg class="me-rule me-ring" aria-hidden="true" hidden><polygon class="me-r0"/><polygon class="me-r1"/><polygon class="me-r2"/></svg><header class="me-top"><h2>${t.title}</h2><input class="me-name" type="text" maxlength="40" placeholder="${t.name}" aria-label="${t.name}"><label>${t.w}<input class="me-w" type="number" step="100" min="${LIM.w[0]}" max="${LIM.w[1]}"></label><label>${t.h}<input class="me-h" type="number" step="100" min="${LIM.h[0]}" max="${LIM.h[1]}"></label>
+  el.innerHTML = `<svg class="me-rule" aria-hidden="true" hidden><line class="me-r0"/><line class="me-r1"/><circle r="6"/><circle r="6"/><text class="me-ra">A</text><text class="me-rb">B</text><text class="me-rd"></text></svg><svg class="me-rule me-area" aria-hidden="true" hidden><polygon/></svg><svg class="me-rule me-knots" aria-hidden="true"></svg><svg class="me-rule me-zone" aria-hidden="true"></svg><svg class="me-rule me-home" aria-hidden="true"></svg><svg class="me-rule me-ring" aria-hidden="true" hidden><polygon class="me-r0"/><polygon class="me-r1"/><polygon class="me-r2"/></svg><header class="me-top"><h2>${t.title}</h2><input class="me-name" type="text" maxlength="40" placeholder="${t.name}" aria-label="${t.name}"><label>${t.w}<input class="me-w" type="number" step="100" min="${LIM.w[0]}" max="${LIM.w[1]}"></label><label>${t.h}<input class="me-h" type="number" step="100" min="${LIM.h[0]}" max="${LIM.h[1]}"></label>
 <span class="me-g">${btn('undo', '↶', t.undo)}${btn('redo', '↷', t.redo)}${btn('grid', '▦', t.grid)}${btn('ruler', '📏 ' + t.ruler, t.ruler + ' (L)')}${btn('area', '⬚ ' + t.area, t.area + ' (B)')}</span><span class="me-g">${btn('fresh', t.fresh)}${btn('load', t.load)}${btn('save', t.save, '', 'me-hot')}${test ? btn('publish', t.publish) : ''}</span>${btn('close', '✕ ' + t.close, '', 'me-x')}</header>
 <section class="me-p"><nav class="me-tabs"></nav><div class="me-o"></div><div class="me-s"></div></section>
 <div class="me-res" aria-live="polite" hidden></div><div class="me-box" hidden></div><div class="me-note" role="status" hidden></div>
@@ -137,7 +140,10 @@ export function openMapEditor(lang, done, test = false) {
       const tall = ASSETS[sel?.t === 'item' ? map.items[sel.n].a : tool.a]; if (tall?.floors) h += row(t.floors, 'fl', Array.from({ length: tall.floors - (tall.minFl ?? 1) + 1 }, (_, i) => (tall.minFl ?? 1) + i).map((n) => [n, n]), sel?.t === 'item' ? map.items[sel.n].fl : opt.fl);
       const zi = zoneItem(); if (zi) { const kind = zoneKind(zi); h += row(t.zone, 'zone', [['std', t.zStd], ['ring', t.zRing], ['form', t.zForm, t.zTip]], kind); if (kind === 'ring') h += `<div class="me-r me-sl"><span>${t.zRad}</span><input type="range" data-slide="zr" aria-label="${t.zRad}" min="${AREA.r[0]}" max="${AREA.r[1]}" step="10" value="${zi.zone.r}"><output>${metres(zi.zone.r, l)}</output></div>`; } // where the chosen building is taken (take-area.js)
       if (tool.t === 'stamp') h += `<div class="me-r">${btn('turn', t.turn)}${btn('dropstamp', t.ownDel)}</div>`;
-      if (group === 'base') h += facs(FACS, 'fac', opt.fac) + teams;
+      if (group === 'base') {
+        const q = basesOf(map)[opt.team], line = (name, label, lo, hi, step, v) => `<div class="me-r me-sl"><span>${label}</span><input type="range" data-slide="${name}" aria-label="${label}" min="${lo}" max="${hi}" step="${step}" value="${v}"><output>${metres(v, l)}</output></div>`;
+        h += facs(FACS, 'fac', opt.fac) + teams + line('hw', t.homeW, Math.min(PLACE.min, map.h), map.h, 100, q.w) + line('hy', t.homeAt, 0, map.h, 50, q.y) + (map.bases ? `<div class="me-r">${btn('homestd', t.homeStd)}</div>` : '');
+      }
       if (group === 'unit') h += teams + facs([...FACS, null], 'side', side.fac) + `<div class="me-r"><button type="button" data-act="res" aria-pressed="${Object.keys(side.res).length > 0}">${t.allRes}</button></div>`;
       if (act && sel?.t !== 'unit' && sel?.t !== 'road') h += `<div class="me-r me-sl"><span>${t.turnAt}</span><input type="range" data-slide="turn" aria-label="${t.turnAt}" min="0" max="359" step="1" value="${turnNow()}"><output>${turnNow()}°</output></div>`;
       if (act || sel) h += `<div class="me-r">${act && sel?.t !== 'unit' && sel?.t !== 'road' ? btn('turn', t.turn) + btn('other', t.other) : ''}${sel ? btn('del', t.del) : ''}</div>`;
@@ -287,6 +293,33 @@ export function openMapEditor(lang, done, test = false) {
     const base = g.t === 'm' ? [...i.zone.p.slice(0, g.i + 1), k, ...i.zone.p.slice(g.i + 1)] : i.zone.p, n = g.t === 'm' ? g.i + 1 : g.i, next = base.map((q, j) => (j === n ? k : q)), z = cleanZone({ p: next });
     if (z && z.p.length === next.length) { i.zone = z; act.grip = { t: 'k', i: n }; act.moved = true; }
   }
+  // ---- the bases (Bene 31.12.2026, base-place.js): where each stands at its end of the field and how wide it spawns ----
+  const HOME_X = RT.zone;
+  /** The three grips of a base: its middle moves it, its ends make it wider or narrower. */
+  const homeGrips = () => (on || group !== 'base' ? [] : basesOf(map).flatMap((q, n) => { const x = n ? map.w - HOME_X / 2 : HOME_X / 2; return [{ n, k: 'mid', x, y: q.y }, { n, k: 'lo', x, y: q.y - q.w / 2 }, { n, k: 'hi', x, y: q.y + q.w / 2 }]; }));
+  function homeAt(e) { let best = null, bd = 15; for (const g of homeGrips()) { const q = scene.px(g.x, g.y), d = q ? Math.hypot(q[0] - e.clientX, q[1] - e.clientY) : bd; if (d < bd) { bd = d; best = g; } } return best; }
+  function homeSet(n, q) { const list = basesOf(map).map((o, k) => (k === n ? { ...o, ...q } : o)), c = cleanBases(list, map.h); if (c) map.bases = c; else delete map.bases; return basesOf(map)[n]; }
+  function homeDrag(p) {
+    const g = act.grip, o = act.from, y = Math.max(0, Math.min(map.h, p[1])); act.moved = true;
+    if (g.k === 'mid') homeSet(g.n, { y: o.y + p[1] - act.y0 });
+    else { const far = g.k === 'lo' ? o.y + o.w / 2 : o.y - o.w / 2, w = Math.max(PLACE.min, Math.round(Math.abs(g.k === 'lo' ? far - y : y - far) / 100) * 100); homeSet(g.n, { w, y: g.k === 'lo' ? far - w / 2 : far + w / 2 }); }
+    homeSlides();
+  }
+  /** The sliders follow the chosen side's base. */
+  function homeSlides() { const q = basesOf(map)[opt.team]; for (const [name, v] of [['hw', q.w], ['hy', q.y]]) { const s = el.querySelector(`[data-slide=${name}]`); if (s) { if (document.activeElement !== s || act) s.value = v; s.nextElementSibling.textContent = metres(v, l); } } }
+  function homeSlide(name, v) { turnWas ??= JSON.stringify(map); homeSet(opt.team, name === 'hw' ? { w: v } : { y: v }); homeSlides(); keep(); }
+  let homeDrawn = '';
+  function homed() {
+    const out = [], edit = group === 'base';
+    if (!on && (edit || map.bases)) {
+      basesOf(map).forEach((q, n) => {
+        const x0 = n ? map.w - HOME_X : 0, x1 = x0 + HOME_X, y0 = q.y - q.w / 2, side = (x, a, b) => Array.from({ length: 13 }, (_, i) => scene.px(x, a + ((b - a) * i) / 12)), pts = [...side(x0, y0, y0 + q.w), ...side(x1, y0 + q.w, y0)].filter(Boolean);
+        if (pts.length > 2) out.push(`<polygon class="${edit ? '' : 'me-zs'}" style="--c:var(--c${n})" points="${pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`);
+      });
+      for (const g of homeGrips()) { const q = scene.px(g.x, g.y); if (q) out.push(`<circle style="--c:var(--c${g.n})" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${g.k === 'mid' ? 9 : 7}"/>`); }
+    }
+    const s = out.join(''); if (s !== homeDrawn) $('.me-home').innerHTML = homeDrawn = s;
+  }
   let zoneDrawn = '';
   function zoned() {
     const i = zoneItem(), out = [];
@@ -350,35 +383,43 @@ export function openMapEditor(lang, done, test = false) {
   }
   function loads() {
     const b = $('.me-box'), s = store(), names = Object.keys(s).sort((a, c) => a.localeCompare(c, loc));
-    b.innerHTML = `<h3>${t.load}</h3><div class="me-ls"><div><button type="button" data-tpl="classic"><b>${t.classic}</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="alt"><b>${t.classicAlt}</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="v2"><b>CLASSIC V2</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="v3"><b>Classic V3</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="big"><b>Big City Standard</b><small>${t.copy}</small></button></div>${names.length ? names.map((n) => `<div><button type="button" data-open="${attr(n)}"><b>${attr(n)}</b><small>${num(s[n].w)} × ${num(s[n].h)}</small></button><button type="button" data-drop="${attr(n)}" aria-label="${t.del}">✕</button></div>`).join('') : `<p>${t.none}</p>`}</div><div class="me-r">${btn('import', t.import)}${btn('export', t.export)}${btn('shut', t.close)}</div>`; b.hidden = false; b.querySelector('button').focus({ preventScroll: true });
+    b.innerHTML = `<h3>${t.load}</h3><div class="me-ls"><div><button type="button" data-tpl="classic"><b>${t.classic}</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="alt"><b>${t.classicAlt}</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="v2"><b>CLASSIC V2</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="v3"><b>Classic V3</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="canyon"><b>Canyon City</b><small>${t.copy}</small></button></div><div><button type="button" data-tpl="big"><b>Big City Standard</b><small>${t.copy}</small></button></div>${names.length ? names.map((n) => `<div><button type="button" data-open="${attr(n)}"><b>${attr(n)}</b><small>${num(s[n].w)} × ${num(s[n].h)}</small></button><button type="button" data-drop="${attr(n)}" aria-label="${t.del}">✕</button></div>`).join('') : `<p>${t.none}</p>`}</div><div class="me-r">${btn('import', t.import)}${btn('export', t.export)}${btn('shut', t.close)}</div>`; b.hidden = false; b.querySelector('button').focus({ preventScroll: true });
   }
+  // "Canyon City" (half a megabyte) is fetched when it is picked, not with the game; a list closed meanwhile keeps the map that is open
+  async function canyonCity() { try { const r = await fetch('/templates/canyon-city.json'); if (!r.ok) throw 0; const m = cleanMap(await r.json()); if ($('.me-box').hidden) return; snap(); shut(); whole(m); limits(true); } catch { say(t.broken); } }
   const shut = () => { $('.me-box').hidden = true; el.focus({ preventScroll: true }); };
   function toFile() { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(map)], { type: 'application/json' })); a.href = url; a.download = (map.name.trim().replace(/[^\p{L}\p{N} _-]/gu, '') || 'map') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
   $('.me-file').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const m = JSON.parse(await f.text()); if (!m || !m.layers || !Array.isArray(m.items)) throw 0; snap(); shut(); whole(cleanMap(m)); limits(true); } catch { say(t.broken); } });
 
   // ---- camera ----
-  const limits = (home) => { view.lim = [-300, map.w + 300, -300, map.h + 300]; view.max = Math.max(map.w, map.h * 1.4) * 1.6 + 800; if (home) Object.assign(view, { x: map.w / 2, y: map.h / 2, yaw: 0, pitch: 0.95, d: Math.min(view.max, Math.max(map.h * 1.95, map.w * 1.42)) }); view.d = Math.min(view.d, view.max); want = view.d; };
-  let want = 0, alive = true, lastF = performance.now();
+  const limits = (home) => { view.lim = [-300, map.w + 300, -300, map.h + 300]; view.max = Math.max(map.w, map.h * 1.4) * 1.6 + 800; if (home) Object.assign(view, { x: map.w / 2, y: map.h / 2, yaw: 0, pitch: 0.95, h: 0, d: Math.min(view.max, Math.max(map.h * 1.95, map.w * 1.42)) }); view.d = Math.min(view.d, view.max); want = view.d; wantH = view.h ??= 0; };
+  const groundAt = (p) => heightAt(heightField(map), p[0], p[1]);
+  let want = 0, wantH = 0 /* the height the camera looks at: it goes up to the hill that is zoomed in on and back down when zooming out */, alive = true, lastF = performance.now();
   const step = () => {
     if (!alive) return; const now = performance.now(), dt = Math.min(0.1, (now - lastF) / 1000); lastF = now; view.shift = innerWidth > 900 ? -$('.me-p').offsetWidth / innerWidth : 0; view.shift = -view.shift;
-    if (Math.abs(want - view.d) > 1) view.d += (want - view.d) * (1 - Math.exp(-dt * 14)); else if (view.grab?.wheel) delete view.grab;
+    const glide = 1 - Math.exp(-dt * 14); if (Math.abs(want - view.d) > 1 || Math.abs(wantH - view.h) > 1) { view.d += (want - view.d) * glide; view.h += (wantH - view.h) * glide; } else if (view.grab?.wheel) delete view.grab;
     const x = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0), q = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
     if (x || y) { const v = view.d * 0.9 * dt, c = Math.cos(view.yaw), s = Math.sin(view.yaw); delete view.grab; view.x = Math.max(view.lim[0], Math.min(view.lim[1], view.x + (x * c + y * s) * v)); view.y = Math.max(view.lim[2], Math.min(view.lim[3], view.y + (y * c - x * s) * v)); }
     if (q) view.yaw += q * dt * 1.6;
-    ruled(); ringed(); framed(); knotted(); zoned(); requestAnimationFrame(step);
+    ruled(); ringed(); framed(); knotted(); zoned(); homed(); requestAnimationFrame(step);
   };
 
   // ---- tools ----
   const boxOf = (s) => { if (!s) return []; if (s.t === 'unit') { const u = map.units[s.n], b = UNITS[fight.men.find((m) => m.u.from === s.n)?.u.t] && BODY[fight.men.find((m) => m.u.from === s.n).u.t]; return [[u.x, u.y, (b?.[0] ?? 22) + 6, (b?.[1] ?? 22) + 6]]; } if (s.t === 'road') return []; /* its knots are drawn over the picture (knotted) */ const i = map.items[s.n]; if (i.r % 90) return [[i.x, i.y, ASSETS[i.a].w / 2, ASSETS[i.a].h / 2, i.r]]; const [hw, hh] = footOf(ASSETS[i.a], i.r); return [[i.x, i.y, Math.max(14, hw), Math.max(14, hh)]]; };
   function mark() { scene.chosen(on ? [] : boxOf(sel)); reach(); }
+  let preKey = '', preMen = [];
   let laid = -1, tip = null; // the unit put down last; where the pointer would put the next one
   /** The range (Bene 27.12.2026): of the unit at the pointer, else of the chosen one or of the one put down last. SHOW.reach = [lit up, thin line] is drawn by the picture of the match. */
   function reach(p = tip) {
     tip = p; const ring = (k, team, x, y) => { const r = reachOf(fight, k, team); return r && { x, y, ...r }; }, u = map.units[sel?.t === 'unit' ? sel.n : tool.t === 'unit' ? laid : -1], rest = u && ring(u.k, u.team, u.x, u.y);
+    const w = !on && tool.t === 'unit' && tip, key = w ? [tool.k, opt.team, JSON.stringify(map.sides[opt.team])].join() : '';
+    if (key !== preKey) { preKey = key; let id = 1e6; preMen = w ? menOf(fight.b, map.sides[opt.team], { k: tool.k, team: opt.team, x: 0, y: 0 }, () => id++, () => 0).map((u) => { u.ang = u.a = opt.team ? Math.PI : 0; return { u, x: u.x, y: u.y }; }) : []; }
+    if (w) for (const m of preMen) { m.u.x = m.u.px = tip[0] + m.x; m.u.y = m.u.py = tip[1] + m.y; } SHOW.pre = w ? preMen.map((m) => m.u) : null; // its model hangs at the pointer until it is set down
     SHOW.reach = on ? null : tool.t === 'unit' && tip ? [ring(tool.k, opt.team, ...tip), rest] : [rest, null];
   }
-  const unitAt = (x, y) => { let best = -1, bd = 1e9; for (const u of fight.b.units) { const d = Math.hypot(u.x - x, u.y - y), r = Math.max(30, BODY[u.t]?.[0] ?? 0, view.d / 90); if (d < r && d < bd) { bd = d; best = u.from; } } return best; };
-  const itemAt = (e, x, y) => { let best = -1, bd = 1e9; map.items.forEach((i, n) => { const a = ASSETS[i.a]; if (a.col === 'house' || a.col === 'block') return; const [hw, hh] = footOf(a, i.r), m = Math.max(8, view.d / 160); if (Math.abs(i.x - x) < hw + m && Math.abs(i.y - y) < hh + m) { const d = Math.hypot(i.x - x, i.y - y); if (d < bd) { bd = d; best = n; } } }); if (best >= 0) return best; const s = scene.solidAt(e.clientX, e.clientY); return s >= 0 ? s : map.items.findIndex((i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return ASSETS[i.a].body && Math.abs(i.x - x) < hw && Math.abs(i.y - y) < hh; }); }; // last: the yard of a house
+  /** The unit under the pointer, as it is seen: near the line from its feet to its head, however high it stands. */
+  const unitAt = (e) => { let best = -1, bd = 1; for (const u of fight.b.units) { const wide = Math.max(34, BODY[u.t]?.[0] ?? 0), a = scene.px(u.x, u.y, 0), h = scene.px(u.x, u.y, 60), s = scene.px(u.x + wide, u.y, 0), q = scene.px(u.x, u.y + wide, 0); if (!a || !h || !s || !q) continue; const r = Math.max(11, Math.hypot(s[0] - a[0], s[1] - a[1]), Math.hypot(q[0] - a[0], q[1] - a[1])), vx = h[0] - a[0], vy = h[1] - a[1], k = Math.max(0, Math.min(1, ((e.clientX - a[0]) * vx + (e.clientY - a[1]) * vy) / (vx * vx + vy * vy || 1))), d = Math.hypot(e.clientX - a[0] - k * vx, e.clientY - a[1] - k * vy) / r; if (d < bd) { bd = d; best = u.from; } } return best; };
+  const itemAt = (e, x, y) => { let best = -1, bd = 1e9; map.items.forEach((i, n) => { const a = ASSETS[i.a]; if (a.col === 'house' || a.col === 'block') return; const [hw, hh] = footOf(a, i.r), m = Math.max(8, view.d / 160); if (Math.abs(i.x - x) < hw + m && Math.abs(i.y - y) < hh + m) { const d = Math.hypot(i.x - x, i.y - y); if (d < bd) { bd = d; best = n; } } }); if (best >= 0) return best; const seen = scene.decoAt(e.clientX, e.clientY); if (seen >= 0) return seen; const s = scene.solidAt(e.clientX, e.clientY); return s >= 0 ? s : map.items.findIndex((i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return ASSETS[i.a].body && Math.abs(i.x - x) < hw && Math.abs(i.y - y) < hh; }); }; // last: the yard of a house
   const placed = (a, r, x, y, free, glue, skip) => (glue ? flushed(map, a, r, x, y, skip) : gridOn ? snapped(a, r, x, y, free) : [Math.round(x), Math.round(y)]);
   const newItem = (x, y, free, glue) => { const a = ASSETS[tool.a], r = turn, [px, py] = placed(a, r, x, y, free, glue), i = { a: a.id, x: px, y: py, r: r % 360, s: variant }; if (a.floors) i.fl = opt.fl; if (a.fac) { i.fac = opt.fac; i.team = opt.team; } return i; };
   const foot = (i) => { if (i.r % 90) return [i.x, i.y, Math.max(10, ASSETS[i.a].w / 2), Math.max(10, ASSETS[i.a].h / 2), i.r]; const [hw, hh] = footOf(ASSETS[i.a], i.r); return [i.x, i.y, Math.max(10, hw), Math.max(10, hh)]; }, cellBox = (k) => { const [c, r] = cellOf(k); return [(c + 0.5) * CELL, (r + 0.5) * CELL, CELL / 2, CELL / 2]; };
@@ -402,6 +443,7 @@ export function openMapEditor(lang, done, test = false) {
     if (tool.t === 'ruler') { setPoint(onGrid(p, e.shiftKey)); act = { t: 'ruler', x: e.clientX, y: e.clientY }; return; }
     if (tool.t === 'area') { if (!on) { area = null; act = { t: 'area', a: p, x: e.clientX, y: e.clientY }; } return; }
     if (on) { if (strike && x >= 0 && y >= 0 && x <= map.w && y <= map.h && !fight.over) { mapStrike(fight, opt.team, strike, x, y); fight.tac[opt.team].used[strike] = (fight.tac[opt.team].used[strike] ?? 0) + 1; if (!SHOW.duel.running) { SHOW.duel.running = true; bar(); } } return; }
+    { const grip = homeAt(e); if (grip) { act = { t: 'home', grip, from: basesOf(map)[grip.n], y0: y, was: JSON.stringify(map), moved: false, x: e.clientX, y: e.clientY }; if (opt.team !== grip.n) { opt.team = grip.n; options(); } return; } } // a grip of a base goes before everything that lies there
     if (tool.t === 'curve') {
       if (draft.length) { layRoad(aimAt(p, { from: draft[0], shift: e.shiftKey })); return; }
       const i = knotAt(e); if (i >= 0) { grab(e, i); return; }
@@ -410,10 +452,10 @@ export function openMapEditor(lang, done, test = false) {
     if (tool.t === 'pick') {
       const grip = zoneAt(e); if (grip) { act = { t: 'zone', grip, was: JSON.stringify(map), moved: false, x: e.clientX, y: e.clientY }; return; } // a grip of the chosen building's area goes before whatever lies there
       const knot = knotAt(e); if (knot >= 0) { grab(e, knot); return; } // a knot of the chosen road goes before whatever lies there
-      const u = unitAt(x, y), n = u >= 0 ? -1 : itemAt(e, x, y), way = u >= 0 || n >= 0 ? -1 : roadAt(map, x, y);
+      const u = unitAt(e), n = u >= 0 ? -1 : itemAt(e, x, y), way = u >= 0 || n >= 0 ? -1 : roadAt(map, x, y);
       sel = way >= 0 ? { t: 'road', n: way } : u >= 0 ? { t: 'unit', n: u } : n >= 0 ? { t: 'item', n } : null; mark(); options();
-      if (way >= 0) { act = { t: 'pan' }; view.grab = { ...ndc(e), x, y }; return; }
-      if (sel) { const o = u >= 0 ? map.units[u] : map.items[n]; act = { t: 'move', dx: o.x - x, dy: o.y - y, x0: o.x, y0: o.y, was: JSON.stringify(map), moved: false }; } else act = { t: 'pan' }, (view.grab = { ...ndc(e), x, y });
+      if (way >= 0) { act = { t: 'pan' }; view.grab = { ...ndc(e), x, y, z: groundAt(p) }; return; }
+      if (sel) { const o = u >= 0 ? map.units[u] : map.items[n]; act = { t: 'move', dx: o.x - x, dy: o.y - y, x0: o.x, y0: o.y, was: JSON.stringify(map), moved: false }; } else act = { t: 'pan' }, (view.grab = { ...ndc(e), x, y, z: groundAt(p) });
       return;
     }
     if (tool.t === 'hgt' && tool.m === 'ramp') { // a click for the foot, a click for the top
@@ -452,7 +494,7 @@ export function openMapEditor(lang, done, test = false) {
   /** Shift held during a stroke (Bene 31.12.2026): the pointer only counts along x or y, whichever it left the anchor on first, so a road stays straight. The anchor is
    *  where the stroke began, or where it was when Shift went down. */
   function straight(e, p) {
-    if (act.t === 'pan' || act.t === 'area' || act.t === 'zone') return p;
+    if (act.t === 'pan' || act.t === 'area' || act.t === 'zone' || act.t === 'home') return p;
     if (!e.shiftKey) { act.pin = p; act.axis = null; return p; }
     const [ax, ay] = act.pin, dx = p[0] - ax, dy = p[1] - ay;
     if (act.axis == null) { if (Math.hypot(dx, dy) < CELL / 2) return act.pin; act.axis = Math.abs(dx) < Math.abs(dy) ? 1 : 0; }
@@ -463,6 +505,7 @@ export function openMapEditor(lang, done, test = false) {
     if (act.t === 'area') { if (Math.hypot(e.clientX - act.x, e.clientY - act.y) > 6) area = rectOf(act.a, p, e.shiftKey || !gridOn); return; }
     if (act.t === 'pan') { Object.assign(view.grab, ndc(e)); return; }
     if (act.t === 'zone') { if (act.moved || Math.hypot(e.clientX - act.x, e.clientY - act.y) >= 4) zoneDrag(e, p); return; }
+    if (act.t === 'home') { if (act.moved || Math.hypot(e.clientX - act.x, e.clientY - act.y) >= 4) homeDrag(p); return; }
     if (act.t === 'wayA') { if (Math.hypot(e.clientX - act.x, e.clientY - act.y) > 8) act.far = { shift: e.shiftKey }; return hover(e, p); }
     if (act.t === 'point') { // the road is taken out of the picture while it is bent, and drawn as the ghost of itself
       if (!act.moved) { if (Math.hypot(e.clientX - act.x, e.clientY - act.y) < 5) return; act.moved = true; map.roads.splice(sel.n, 1); holds = { skip: -1, at: roadAnchors(map) }; scene.sync('land'); scene.chosen([]); }
@@ -477,6 +520,7 @@ export function openMapEditor(lang, done, test = false) {
     const a = act; act = null; if (!a) return;
     if (a.t === 'ruler') { if (rule.a && !rule.b && aim && last && Math.hypot(last.clientX - a.x, last.clientY - a.y) > 8) setPoint(aim); } // pressed at A, dragged, let go at B
     else if (a.t === 'pan') delete view.grab;
+    else if (a.t === 'home') { if (a.moved) { past.push(a.was); if (past.length > 80) past.shift(); future.length = 0; after('units'); options(); } }
     else if (a.t === 'zone') { if (a.moved) { past.push(a.was); if (past.length > 80) past.shift(); future.length = 0; after('units'); } }
     else if (a.t === 'point') {
       if (a.moved) { map.roads.splice(sel.n, 0, a.road); scene.way(null); past.push(a.was); future.length = 0; after('land'); mark(); bar(); }
@@ -527,10 +571,10 @@ export function openMapEditor(lang, done, test = false) {
   }
   function research() { const s = map.sides[opt.team]; let r = {}; if (!Object.keys(s.res).length) { const forks = new Set(); for (const n of duelNodes(s.fac)) { if (n.fork && s.fac) { if (forks.has(n.fork)) continue; forks.add(n.fork); } if (!r[n.k]) r = toggleResearch(r, n.k, s.fac); } } snap(); s.res = r; after('units'); options(); }
 
-  const close = () => { endWay(); alive = false; SHOW.reach = null; document.removeEventListener('click', onBar, true); removeEventListener('keyup', up); clearTimeout(draftT); try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } SHOW.onOver = null; SHOW.stop(); delete view.grab; document.body.classList.remove('stage'); el.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { SHOW.scene = null; scene.dispose(); })); done?.(); };
+  const close = () => { endWay(); alive = false; SHOW.reach = SHOW.pre = null; document.removeEventListener('click', onBar, true); removeEventListener('keyup', up); clearTimeout(draftT); try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } SHOW.onOver = null; SHOW.stop(); delete view.grab; document.body.classList.remove('stage'); el.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { SHOW.scene = null; scene.dispose(); })); done?.(); };
   const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(); };
   document.addEventListener('click', onBar, true);
-  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), dropway: dropWay, other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), wipetex: () => use({ t: 'tex', m: 0 }), slopes: () => { slopesOn = !slopesOn; scene.slopes(tool.t === 'hgt' && slopesOn); press(); }, area: toggleArea, ownsave: saveStamp, ownpick: () => { area = null; if (tool.t !== 'area') { before = { t: 'pick' }; use({ t: 'area' }); } press(); el.focus({ preventScroll: true }); }, dropstamp: () => { const b = $('[data-act=dropstamp]'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t.sure; return; } delete stamps()[tool.name]; keepStamps(); pics.delete('stamp:' + tool.name); stampCache = null; use({ t: 'pick' }); list(); }, ruler: () => { const off = tool.t === 'ruler'; use({ t: off ? 'pick' : 'ruler' }); say(off ? '' : t.rulerHint); el.focus({ preventScroll: true }); }, grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
+  const ACTS = { close, homestd: () => { snap(); delete map.bases; after('units'); options(); }, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), dropway: dropWay, other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), wipetex: () => use({ t: 'tex', m: 0 }), slopes: () => { slopesOn = !slopesOn; scene.slopes(tool.t === 'hgt' && slopesOn); press(); }, area: toggleArea, ownsave: saveStamp, ownpick: () => { area = null; if (tool.t !== 'area') { before = { t: 'pick' }; use({ t: 'area' }); } press(); el.focus({ preventScroll: true }); }, dropstamp: () => { const b = $('[data-act=dropstamp]'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t.sure; return; } delete stamps()[tool.name]; keepStamps(); pics.delete('stamp:' + tool.name); stampCache = null; use({ t: 'pick' }); list(); }, ruler: () => { const off = tool.t === 'ruler'; use({ t: off ? 'pick' : 'ruler' }); say(off ? '' : t.rulerHint); el.focus({ preventScroll: true }); }, grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.act) ACTS[d.act]?.(); else if (d.tab) { group = d.tab; use({ t: 'pick' }); list(); }
@@ -538,12 +582,13 @@ export function openMapEditor(lang, done, test = false) {
     else if (d.stamp !== undefined) use({ t: 'stamp', name: d.stamp, q: 0 });
     else if (d.tac) { strike = strike === d.tac ? null : d.tac; if (strike === 'gunship') { mapStrike(fight, opt.team, strike); strike = null; } press(); }
     else if (d.speed) { speed = +d.speed; SHOW.duel.speed = speed; bar(); }
+    else if (d.tpl === 'canyon') canyonCity();
     else if (d.tpl) { snap(); shut(); whole(cleanMap(({ alt: () => structuredClone(ALT_STD), v2: () => structuredClone(CLASSIC_V2), v3: () => structuredClone(CLASSIC_V3), big: bigCityMap }[d.tpl] ?? classicMap)())); limits(true); }
     else if (d.open !== undefined) { snap(); const m = cleanMap(store()[d.open]); shut(); whole(m); limits(true); }
     else if (d.drop !== undefined) { if (b.dataset.sure) { const s = store(); delete s[d.drop]; write(s); loads(); } else { b.dataset.sure = 1; b.textContent = t.sure; } }
   });
-  $('.me-o').addEventListener('input', (e) => { const n = e.target.dataset.slide; if (n === 'turn') turnTo(+e.target.value); else if (n === 'zr') zoneRad(+e.target.value); else if (n) setSlide(n, +e.target.value); });
-  $('.me-o').addEventListener('change', (e) => { const n = e.target.dataset.slide; if ((n === 'turn' || n === 'zr') && turnWas) { past.push(turnWas); if (past.length > 80) past.shift(); future.length = 0; turnWas = null; if (n === 'zr') after('units'); bar(); } });
+  $('.me-o').addEventListener('input', (e) => { const n = e.target.dataset.slide; if (n === 'turn') turnTo(+e.target.value); else if (n === 'zr') zoneRad(+e.target.value); else if (n === 'hw' || n === 'hy') homeSlide(n, +e.target.value); else if (n) setSlide(n, +e.target.value); });
+  $('.me-o').addEventListener('change', (e) => { const n = e.target.dataset.slide; if (['turn', 'zr', 'hw', 'hy'].includes(n) && turnWas) { past.push(turnWas); if (past.length > 80) past.shift(); future.length = 0; turnWas = null; if (n === 'zr') after('units'); if (n[0] === 'h') options(); bar(); } });
   $('.me-s').addEventListener('input', (e) => { if (e.target.classList.contains('me-sn')) stampName = e.target.value; });
   $('.me-s').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('me-sn')) saveStamp(); });
   $('.me-o').addEventListener('change', (e) => { if (e.target.dataset.slide) el.focus({ preventScroll: true }); }); // the keys belong to the map again
@@ -566,7 +611,7 @@ export function openMapEditor(lang, done, test = false) {
     else if (k === 'r') rotate(e.shiftKey); else if (k === 'v') other(); else if (k === 'delete' || k === 'backspace') { e.preventDefault(); remove(); }
   });
   const up = (e) => { keys.delete(e.key.toLowerCase()); if ((e.key === 'Control' || e.key === 'Meta') && last && !act) hover({ ...last, ctrlKey: false, metaKey: false }); }; addEventListener('keyup', up);
-  const ndc = (e) => ({ cx: (e.clientX / innerWidth) * 2 - 1, cy: 1 - (e.clientY / innerHeight) * 2 }), free = (e) => e.target === el; let cam = null, last = null, tap = null; // tap: a right click that has not moved yet
+  const ndc = (e) => ({ cx: (e.clientX / innerWidth) * 2 - 1, cy: 1 - (e.clientY / innerHeight) * 2 }), free = (e) => e.target === el; let cam = null, last = null, tap = null, hold = null; // tap: a right click that has not moved yet
   /** A right click without dragging takes away what lies there: a unit, a piece, else the ground cell. */
   const zap = (e) => {
     if (tool.t === 'ruler') { rule = { a: null, b: null }; return; }
@@ -576,28 +621,30 @@ export function openMapEditor(lang, done, test = false) {
     const k = knotAt(e); if (k >= 0 && release(k)) return; // a right click on a dragged knot lets go of it
     const p = scene.at(e.clientX, e.clientY); if (!p || on || act) return;
     if (tool.t === 'tex') { const was = JSON.stringify(map); if (brushOf(0).to(...p)) { past.push(was); if (past.length > 80) past.shift(); future.length = 0; after('ground'); } return; }
-    const was = JSON.stringify(map), size = opt.size; act = {}; opt.size = 1; const w = wipe(e, p[0], p[1]); opt.size = size; act = null;
+    const was = JSON.stringify(map), size = opt.size, u = unitAt(e), n = u >= 0 ? -1 : itemAt(e, ...p), hit = u >= 0 ? map.units[u] : map.items[n]; let w = null;
+    if (hit) { if (inArea(hit.x, hit.y)) { (u >= 0 ? map.units : map.items).splice(u >= 0 ? u : n, 1); w = u >= 0 ? 'units' : 'items'; } } // what is seen under the pointer goes first
+    else { act = {}; opt.size = 1; w = wipe(e, p[0], p[1]); opt.size = size; act = null; }
     if (!w) return; past.push(was); if (past.length > 80) past.shift(); future.length = 0; sel = null; laid = -1; after(w); mark(); options(); bar(); hover(e);
   };
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   el.addEventListener('pointerdown', (e) => {
-    if (!free(e)) return; el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); const p = scene.at(e.clientX, e.clientY); want = view.d; delete view.grab;
+    if (!free(e)) return; el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); const p = scene.at(e.clientX, e.clientY); want = view.d; wantH = view.h; delete view.grab;
     tap = e.button === 2 && !e.shiftKey ? { x: e.clientX, y: e.clientY } : null;
-    if (e.button === 1 || (e.button === 2 && e.shiftKey)) { e.preventDefault(); cam = 'turn'; } else if (e.button === 2) { cam = 'pan'; if (p) view.grab = { ...ndc(e), x: p[0], y: p[1] }; } else if (e.button === 0 && p && !act) { begin(e, p); if (act) act.pin = p; }
+    if (e.button === 1 || (e.button === 2 && e.shiftKey)) { e.preventDefault(); cam = 'turn'; } else if (e.button === 2) { cam = 'pan'; hold = p ? { ...ndc(e), x: p[0], y: p[1], z: groundAt(p) } : null; } else if (e.button === 0 && p && !act) { begin(e, p); if (act) act.pin = p; }
   });
   el.addEventListener('pointermove', (e) => {
     last = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, target: e.target };
     if (cam === 'turn') { view.yaw -= e.movementX * 0.006; view.pitch = Math.max(0.12, Math.min(1.52, view.pitch + e.movementY * 0.005)); return; }
-    if (cam === 'pan') { if (view.grab) Object.assign(view.grab, ndc(e)); return; }
+    if (cam === 'pan') { if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) return; /* still a click: the picture stands still */ tap = null; if (hold) view.grab = Object.assign(hold, ndc(e)); return; }
     if (!free(e) && !act) { scene.ghost(null, []); reach(null); if (tool.t === 'tex') aim = null; return; }
     let q = null;
-    if (act) { const p = scene.at(e.clientX, e.clientY); if (p) drag(e, (q = straight(e, p))); if (act?.t === 'move' || act?.t === 'pan' || act?.t === 'point' || act?.t === 'zone') return; }
+    if (act) { const p = scene.at(e.clientX, e.clientY); if (p) drag(e, (q = straight(e, p))); if (act?.t === 'move' || act?.t === 'pan' || act?.t === 'point' || act?.t === 'zone' || act?.t === 'home') return; }
     hover(e, q);
   });
-  for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, (e) => { if (tap && ev === 'pointerup' && e.button === 2 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) zap(e); tap = null; if (cam) { cam = null; delete view.grab; } end(); });
-  el.addEventListener('wheel', (e) => { if (!free(e)) return; e.preventDefault(); const p = scene.at(e.clientX, e.clientY); want = Math.max(120, Math.min(view.max, want * (e.deltaY > 0 ? 1.16 : 0.86))); if (p && !cam && act?.t !== 'pan') view.grab = { ...ndc(e), x: p[0], y: p[1], wheel: true }; }, { passive: false });
+  for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, (e) => { if (tap && ev === 'pointerup' && e.button === 2 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) zap({ clientX: tap.x, clientY: tap.y, target: e.target }); tap = null; if (cam) { cam = null; delete view.grab; } end(); });
+  el.addEventListener('wheel', (e) => { if (!free(e)) return; e.preventDefault(); const p = scene.at(e.clientX, e.clientY); const out = e.deltaY > 0; want = Math.max(120, Math.min(view.max, want * (out ? 1.16 : 0.86))); wantH = out ? wantH / 1.16 : p ? groundAt(p) + (wantH - groundAt(p)) * 0.86 : wantH; if (p && !cam && act?.t !== 'pan') view.grab = { ...ndc(e), x: p[0], y: p[1], z: groundAt(p), wheel: true }; }, { passive: false });
 
   document.body.append(el); document.body.classList.add('stage');
   limits(true); heads(); tabs(); options(); list(); stand(); bar(); step(); el.focus({ preventScroll: true });
-  if (typeof window !== 'undefined') window.__mapEditor = { get map() { return map; }, set map(m) { whole(cleanMap(m)); limits(true); }, get fight() { return fight; }, view, scene, look(o) { Object.assign(view, o); want = view.d; } }; // for developers and tests
+  if (typeof window !== 'undefined') window.__mapEditor = { get map() { return map; }, set map(m) { whole(cleanMap(m)); limits(true); }, get fight() { return fight; }, view, scene, look(o) { Object.assign(view, o); want = view.d; wantH = view.h; } }; // for developers and tests
 }

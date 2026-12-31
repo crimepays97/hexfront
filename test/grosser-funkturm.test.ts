@@ -37,11 +37,11 @@ describe("the great radio tower", () => {
     hold(b, POST.towerSecs - 2); expect(b.posts[0].own).toBe(-1); expect(seesAll(b, 0)).toBe(false);
     hold(b, 3); expect(b.posts[0].own).toBe(0); expect(holdsTower(b, 0)).toBe(true); expect(seesAll(b, 0)).toBe(true); expect(seesAll(b, 1)).toBe(false);
   });
-  it("more men are no faster, a tank takes nothing, and an enemy in the area stops the taking", () => {
+  it("more men are no faster, a tank takes it in the same time, and an enemy in the area stops the taking", () => {
     const many = match(); many.units = []; for (let i = 0; i < 6; i++) man(many, 0, 100 + i * 30);
     hold(many, 100); expect(many.posts[0].own).toBe(-1);
     const tank = match(); tank.units = []; man(tank, 0, 150, "kol", undefined);
-    hold(tank, POST.towerSecs + 10); expect(tank.posts[0].own).toBe(-1);
+    hold(tank, 100); expect(tank.posts[0].own).toBe(-1); hold(tank, POST.towerSecs - 90); expect(tank.posts[0].own).toBe(0);
     const both = match(); both.units = []; man(both, 0, 150); man(both, 1, -150);
     hold(both, POST.towerSecs + 10); expect(both.posts[0].own).toBe(-1); expect(both.posts[0].both).toBe(true);
   });

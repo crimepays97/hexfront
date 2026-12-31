@@ -63,7 +63,7 @@ export function createBlasts() {
       puff('flash', delay, 0.17, x, y, 46, 0, 0, 0, 190, 330);
       const fire = PERF.on ? 3 : 6;
       for (let k = 0; k < fire; k++) puff('fire', delay + k * 0.012, 0.45 + Math.random() * 0.35, x + R(50), y + R(40), 30 + k * 9, R(90), R(70), 70 + Math.random() * 170, 60 + Math.random() * 30, 130 + Math.random() * 60);
-      for (let k = 0; k < (PERF.on ? 1 : 3); k++) puff('smoke', delay + 0.28 + k * 0.16, 1.9 + Math.random() * 1.1, x + R(40), y + R(30), 50 + k * 14, 16 + R(30), R(24), 55 + Math.random() * 40, 70, 180);
+      for (let k = 0; k < (PERF.on ? 1 : 2); k++) puff('smoke', delay + 0.28 + k * 0.16, 0.95 + Math.random() * 0.55, x + R(40), y + R(30), 50 + k * 14, 16 + R(30), R(24), 55 + Math.random() * 40, 70, 180);
       for (let k = 0; k < (PERF.on ? 5 : 13); k++) throwClod(x, y, delay, 190, 430, 8, k % 3 ? '#4a3220' : '#8a6a42');
     },
     /** stone dust and chips where the gate gives way */

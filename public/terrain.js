@@ -5,7 +5,7 @@
 import { FH } from './field-view.js';
 import { RT } from './rt.js';
 import { CITY_REACH } from './city.js';
-import { heightAt } from './map-height.js';
+import { heightAt, HMAX, HMIN } from './map-height.js';
 
 export const TERRAIN_AMP = 0; // 0 = flat ground. Switched off 17.12.2026 (Ben): the swells made the range views wrong and were hardly visible; set 50 to bring them back
 const TOWN = (RT.w / 2 - RT.nestX) * CITY_REACH + 260; // half width of the flat ground around the middle of the town
@@ -25,6 +25,20 @@ export const getFlatSide = () => flatSide;
 let relief = null;
 export const setRelief = (f) => { relief = f ?? null; };
 export const getRelief = () => relief;
+/** Where a ray meets the ground of a map with hills: (ox, oy, oz) its start, (dx, dy, dz) its direction, all in field units (z: height). It is followed step by step to the first ground it runs into,
+ *  so a point on a cliff or behind a hill is the one that is seen there. -> [x, y, z] or null. */
+export function groundHit(ox, oy, oz, dx, dy, dz) {
+  if (!(dz < 0)) return null;
+  const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+  let t = oz > HMAX ? (HMAX - oz) / dz : 0; const end = (HMIN - 1 - oz) / dz, over = (s) => oz + dz * s - terrainH(ox + dx * s, oy + dy * s), step = 20 / Math.max(0.05, Math.hypot(dx, dy)); // the heights lie 50 apart
+  if (over(t) <= 0) return [ox + dx * t, oy + dy * t, terrainH(ox + dx * t, oy + dy * t)];
+  for (let n = 0; n < 6000; n++) {
+    const u = Math.min(end, t + step);
+    if (over(u) <= 0) { let a = t, b = u; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (over(m) > 0) a = m; else b = m; } const x = ox + dx * b, y = oy + dy * b; return [x, y, terrainH(x, y)]; }
+    if (u >= end) return null; t = u;
+  }
+  return null;
+}
 export function terrainH(x, y) {
   if (relief) return heightAt(relief, x, y);
   if (!TERRAIN_AMP) return 0;

@@ -8,6 +8,7 @@
 import { landHeight, reliefMesh } from './land-relief.js'; // hills and small mountains round the field
 import { DAY_AIR } from './day-cycle.js';
 import * as THREE from 'three';
+import { plainGeometry } from './plain-geo.js';
 import { PERF } from './perf.js';
 import { groundTone } from './scene-tone.js';
 import { groundDetail, buildSky, buildOutskirts, yardGround, buildYardDeco } from './world-desert.js';
@@ -169,7 +170,7 @@ export function buildDesert(k) {
   const PY = -0.14; // height of the plain under the field
   // the plain: a huge disc below the field, fading into the haze
   const tile = sandTile(); tile.repeat.set(70, 70);
-  const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
+  const plain = new THREE.Mesh(plainGeometry(THREE, outline(0.992)), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
   const plainMap = plain.material.map, plainCol = new THREE.Color(0xc9b087); // performance mode: the plain is one flat colour (the average of the sand tile), no texture is sampled
   { const c = plainMap.image, g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let r = 0, gg = 0, b = 0; const n = d.length / 4; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; } plainCol.setRGB(r / n / 255, gg / n / 255, b / n / 255, THREE.SRGBColorSpace); }

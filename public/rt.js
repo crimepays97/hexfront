@@ -32,6 +32,7 @@ import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from ".
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, orderKeys, studyCount, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, TIER_ALT, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 import { ORDER, SQUAD, squadLine, squadSpots } from "./squad.js";
+import { cleanBases, homeMid, spansOf } from "./base-place.js";
 import { recDoor, recStep } from "./recruit-house.js";
 import { SPW, truckApply, truckLock, truckOf, truckOpen, truckSplit, truckStep, truckUse } from "./spawn-truck.js";
 
@@ -132,8 +133,10 @@ let siteH = null; // the width of the field as it is drawn, for sitePos and work
 export const setSiteHeight = (h) => { siteH = h; };
 let siteFit = null; // a map that draws its bases larger and further out (field-view.js FBASE): { s: how many times larger, out: field units beyond the end, dy: to the side }
 export const setSiteFit = (f) => { siteFit = f; };
+let siteHomes = null; // the bases of a map that places them itself (base-place.js), for the picture
+export const setSiteHomes = (q) => { siteHomes = q; };
 export const fieldH = (duo, alt) => (duo ? RT.hDuo : alt ? RT.hAlt : RT.h);
-const behind = (player, at, duo, w) => { const s = siteFit?.s ?? 1, back = (siteFit?.out ?? 0) + s * at.back; return { x: sideOf(player) === 0 ? -back : w + back, y: (siteH ?? fieldH(duo, w === RT.wAlt)) / 2 + (siteFit?.dy ?? 0) + (sideOf(player) === 0 ? 1 : -1) * s * laneSide(player, at.side, duo) }; };
+const behind = (player, at, duo, w) => { const s = siteFit?.s ?? 1, back = (siteFit?.out ?? 0) + s * at.back; return { x: sideOf(player) === 0 ? -back : w + back, y: (siteHomes?.[sideOf(player)].y ?? (siteH ?? fieldH(duo, w === RT.wAlt)) / 2) + (siteFit?.dy ?? 0) + (sideOf(player) === 0 ? 1 : -1) * s * laneSide(player, at.side, duo) }; };
 /** Field position of a building site of a player (`duo`: the base is shared by two partners, each has his half). */
 export const sitePos = (player, key, duo, w = RT.w) => key === "fact" || key === "air" ? worksPos(player, key === "fact" ? "factory" : "airfield", duo, w) : behind(player, YARD[key], duo, w);
 /** Field position of one of the two works at the back. */
@@ -141,7 +144,7 @@ export const worksPos = (player, key, duo, w = RT.w) => behind(player, (duo ? WO
 /** Where a wave can be centred (the whole row stays on the field). */
 export const clampSpawnY = (y, player = 0, duo = false, h = RT.h, pad = 0) => { const [lo, hi] = spawnRange(player, duo, h, pad); return Math.max(lo + RT.spawnHalf, Math.min(hi - RT.spawnHalf, y)); };
 /** The part of the width where this player's units may appear: the whole field, two against two only the player's own half, at most up to the middle (Bene 22.12.2026). */
-export const spawnRange = (player, duo, h = RT.h, pad = 0) => (!duo ? [pad, h - pad] : (player < 2) === (sideOf(player) === 0) ? [0, RT.hDuo / 2] : [RT.hDuo / 2, RT.hDuo]);
+export const spawnRange = (player, duo, h = RT.h, pad = 0) => (!duo ? Array.isArray(pad) ? pad[sideOf(player)] : [pad, h - pad] : (player < 2) === (sideOf(player) === 0) ? [0, RT.hDuo / 2] : [RT.hDuo / 2, RT.hDuo]);
 
 /** Price of the next worker. */
 export const workerPrice = (n, fac, alt = false) => {
@@ -290,7 +293,8 @@ function otherMap(m) {
     if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
     return city;
   };
-  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, spawnY: m.spawnY, goal: m.goal > 0 ? Math.round(m.goal) : undefined, posts: Array.isArray(m.posts) && m.town ? m.posts : towerPost(items), town }; // goal: a map may set the points that win (maps/vostokgorod.js)
+  const bases = cleanBases(m.bases, h); // where the bases stand and how wide they spawn (base-place.js)
+  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: bases ? spansOf(bases) : m.spawnPad, edge: m.edge, spawnY: m.spawnY, goal: m.goal > 0 ? Math.round(m.goal) : undefined, posts: Array.isArray(m.posts) && m.town ? m.posts : towerPost(items), town }; // goal: a map may set the points that win (maps/vostokgorod.js)
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
@@ -379,7 +383,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   // the starting MG nests: too far apart to reach each other
   // two per side, evenly spread over the width (at 1/4 and 3/4): with range 1350 their circles overlap, so together they cover the whole width in front of them
   for (const team of [0, 1]) for (const f of RT.nestRows) {
-    const nest = simUnit(b, { id: b.nid++, t: "mgx", ...mark(b, duo && f > 0.5 ? team + 2 : team) /* each partner has the nest of his half */, x: team ? b.w - (map?.nestX ?? nestXOf(b.w)) : (map?.nestX ?? nestXOf(b.w)), y: b.ch * (team ? 1 - f : f) }, b.rng() * 0.5);
+    const nest = simUnit(b, { id: b.nid++, t: "mgx", ...mark(b, duo && f > 0.5 ? team + 2 : team) /* each partner has the nest of his half */, x: team ? b.w - (map?.nestX ?? nestXOf(b.w)) : (map?.nestX ?? nestXOf(b.w)), y: Array.isArray(b.pad) ? b.pad[team][0] + (b.pad[team][1] - b.pad[team][0]) * (team ? 1 - f : f) : b.ch * (team ? 1 - f : f) }, b.rng() * 0.5);
     nest.card = "mgx";
     b.units.push(nest);
   }
@@ -391,7 +395,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
 /** The Cartel boss is no card any more (Bene 21.12.2026): he stands in his hacienda from the start of the match in front of his parked SUV, his five Elite Sicarios round him,
  *  and waits for the player's order to a house (`bossmove`, houses.js). He is the only unit the player commands. Once dead he never comes back. Neither he nor his gang ever run out. */
 function startBoss(b, team) {
-  const st = estatePts(team, b.w, b.ch, b.duo)[0], side = sideOf(team), fwd = side === 0 ? 1 : -1;
+  const st = estatePts(team, b.w, b.ch, b.duo, homeMid(b, team))[0], side = sideOf(team), fwd = side === 0 ? 1 : -1;
   const car = simUnit(b, { id: b.nid++, t: "bsv", ...mark(b, team), x: st.x, y: st.y, a: side === 0 ? 0 : Math.PI }, 0);
   const boss = simUnit(b, { id: b.nid++, ...spawnOf("bos"), ...mark(b, team), x: st.x + fwd * 170, y: st.y }, 0);
   boss.card = "bos"; boss.wait = 1; boss.haz = 1; // haz: stands in the hacienda behind the end line, the field edge does not push him in
@@ -1466,6 +1470,8 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "kill") return Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "tac") return (tacMode(a.mode) || tacAlt(a.mode)) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0) && toFits(a);
   if (a?.type === "lvup") return hasLevels(a.key);
+  if (a?.type === "hold") return a.on === true || a.on === false; // "Tauziehen": saving the deliveries
+  if (a?.type === "rush") return true; // "Tauziehen": the assault
   if (a?.type === "tierup" || a?.type === "workerup") return true; // workerup: "Tauziehen" only
   if (a?.type === "lvl") return typeof a.key === "string" && a.key.length <= 8; // "Tauziehen": the level of a card, tugCheck judges it
   if (a?.type === "blast") return typeof a.key === "string" && a.key.length <= 10 && Number.isFinite(a.x) && Number.isFinite(a.y); // "Tauziehen": a tactical strike
@@ -1484,6 +1490,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }),
+    hold: () => ({ type: "hold", on: a.on }), rush: () => ({ type: "rush" }),
     ignite: () => ({ type: "ignite" }), fence: () => ({ type: "fence" }), flood: () => ({ type: "flood" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), lvl: () => ({ type: "lvl", key: a.key }), blast: () => ({ type: "blast", key: a.key, x: a.x, y: a.y }), workerup: () => ({ type: "workerup" }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),

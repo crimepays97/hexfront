@@ -2,7 +2,7 @@
 // f, b, act, leave, plus `seat`. The room only relays: both browsers run the same match from seed and log; this file sends orders, check sums and the end.
 import { createSession } from './rt-session.js';
 import { createRt, rtPreview } from './rt.js';
-import { tugCheck } from './tug.js';
+import { tugCheck, tugSummary } from './tug.js';
 import { tugSum } from './tug-sum.js';
 import { TUG } from './tug-cards.js';
 import { SHOW } from './unit-stage.js';
@@ -106,7 +106,7 @@ export function newTugNet({ room, cards, name, color, pic, picz, version, onChan
     let due = null;
     for (const x of b.sums ?? []) if (x.tick > sentSum && b.tick >= x.tick + SUM_AFTER) due = x;
     if (due && send({ type: 'sum', tick: due.tick, hash: due.hash, n: b.log.filter((e) => e.tick < due.tick).length, v: version })) sentSum = due.tick;
-    if (b.over && caught && !sentOver) sentOver = send(b.winner === null ? { type: 'over', draw: true, tick: b.tick } : { type: 'over', winner: b.winner, tick: b.tick });
+    if (b.over && caught && !sentOver) sentOver = send({ type: 'over', ...(b.winner === null ? { draw: true } : { winner: b.winner }), tick: b.tick, ...(M.seat === 0 || M.seat === 1 ? { tugStats: tugSummary(b, M.seat) } : {}) }); // tugStats: only the own seat
   }
 
   /* the clock of the server, as in game.js: five short questions, later one every 20 s */
@@ -125,7 +125,7 @@ export function newTugNet({ room, cards, name, color, pic, picz, version, onChan
       clockAsk();
     } else if (m.type === 'state') {
       const st = m.state;
-      M.pair = st.tug?.pair ?? null; M.v2 = !!st.tug?.v2; M.draft = st.tug?.draft ?? null;
+      M.pair = st.tug?.pair ?? null; M.v2 = !!st.tug?.v2; M.draft = st.tug?.draft ?? null; M.strikes = st.tug?.strikes ?? null;
       if (M.seat !== null && (st.seat === 0 || st.seat === 1) && st.seat !== M.seat) { M.seat = f.seat = st.seat; pending = []; bundles.clear(); } // a rematch changes the sides
       M.draw = !!st.draw; M.unrated = !!st.unrated; M.why = st.unratedWhy ?? ''; M.colors = st.colors ?? [];
       if (st.ph !== 'lobby' && st.ph !== 'pick' && st.seed !== seed) { seed = st.seed; sentSum = 0; sentOver = false; pending = []; bundles.clear(); f.over = null; }

@@ -1,11 +1,12 @@
 // map-data.js - the maps of the map editor: format, limits, water and bridges, and a fight on such a map (docs/features/map-editor.md). Pure rules, no DOM and no three.
-// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team?, zone? (take-area.js) }], roads?: [{ k, n, p: [[x, y], …] }] (curved roads), units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), height?: hills and valleys (map-height.js), sides: [{ fac, res }, …] }
+// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team?, zone? (take-area.js) }], roads?: [{ k, n, p: [[x, y], …] }] (curved roads), units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), height?: hills and valleys (map-height.js), bases?: [{ y, w }, { y, w }] (base-place.js), sides: [{ fac, res }, …] }
 // key of a cell of 100 x 100: column * 1000 + row, so that a map keeps its cells when its size changes.
 import { ASSETS, LAYERS, LAYER_NOT, FACS, footOf } from './map-assets.js';
 import { cleanGround } from './map-ground.js';
 import { cleanHeight } from './map-height.js';
 import { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects, shapes } from './map-town.js';
 import { cleanZone } from './take-area.js';
+import { cleanBases } from './base-place.js';
 import { RT, createRt, rtApply, spawnOf } from './rt.js';
 import { REK, WIKI_CARDS } from './rt-cards.js';
 import { makeHouses } from './houses.js';
@@ -48,6 +49,7 @@ export function cleanMap(m) {
   const roads = cleanRoads(m.roads, w, h); if (roads.length) out.roads = roads;
   const ground = cleanGround(m.ground, w, h); if (ground) out.ground = ground;
   const height = cleanHeight(m.height, w, h); if (height) out.height = height; // hills and valleys (map-height.js)
+  const bases = cleanBases(m.bases, h); if (bases) out.bases = bases; // where the bases stand and how wide they spawn
   out.sides = [0, 1].map((t) => { const s = m.sides?.[t] ?? {}, fac = s.fac === null || FACS.includes(s.fac) ? s.fac : d.sides[t].fac; let res = {}; for (const n of duelNodes(fac)) if (s.res?.[n.k] && !res[n.k]) res = toggleResearch(res, n.k, fac); return { fac, res }; });
   return out;
 }
@@ -239,6 +241,11 @@ export function alongLine(line, s) {
 export const unitKeys = (fac = null) => [...duelCards(fac), 'wire'];
 const UNIT_KEYS = new Set(unitKeys());
 
+/** The men or the vehicle of one placed card q = { k, team, x, y } as units of the fight b (a squad of recruits: several). */
+export function menOf(b, side, q, id, wait) {
+  const offs = q.k === 'rek' ? (side.res.wehr ? REK.offWehr : REK.off) : [[0, 0]], fwd = q.team ? -1 : 1;
+  return offs.map(([ox, oy]) => { const u = simUnit(b, { id: id(), ...(WIKI_CARDS.includes(q.k) ? spawnOf(q.k) : { t: q.k }), team: q.team, x: q.x + fwd * ox, y: q.y + oy }, wait()); u.card = q.k; return u; });
+}
 /** A fight on the map, the same object as setUp of duel-sim.js makes: duelStep, tally and the stage (unit-stage.js) work with it. */
 export function mapFight(map, seed = 1) {
   const b = createRt(seed, { factions: map.sides.map((s) => s.fac), city: false, houses: false });
@@ -248,11 +255,8 @@ export function mapFight(map, seed = 1) {
   b.research = map.sides.map((s) => ({ ...s.res }));
   const men = [];
   map.units.forEach((q, from) => {
-    const side = map.sides[q.team], offs = q.k === 'rek' ? (side.res.wehr ? REK.offWehr : REK.off) : [[0, 0]], cost = priceOf(q.k, side) / offs.length, fwd = q.team ? -1 : 1;
-    for (const [ox, oy] of offs) {
-      const u = simUnit(b, { id: b.nid++, ...(WIKI_CARDS.includes(q.k) ? spawnOf(q.k) : { t: q.k }), team: q.team, x: q.x + fwd * ox, y: q.y + oy }, b.rng() * 0.5);
-      u.card = q.k; u.from = from; b.units.push(u); men.push({ u, side: q.team, k: q.k, cost, s: null });
-    }
+    const side = map.sides[q.team], l = menOf(b, side, q, () => b.nid++, () => b.rng() * 0.5), cost = priceOf(q.k, side) / l.length;
+    for (const u of l) { u.from = from; b.units.push(u); men.push({ u, side: q.team, k: q.k, cost, s: null }); }
   });
   return { b, men, swap: false, over: null, t: 0, sand: true, tac: [{ left: {}, used: {} }, { left: {}, used: {} }], seen: new Map(), cost: new Map(men.map((m) => [m.u.id, m.cost])) };
 }
