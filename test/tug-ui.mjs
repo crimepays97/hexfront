@@ -110,6 +110,7 @@ for (const size of (process.env.PVP_SIZES ?? "1600x900,1280x720,390x844").split(
   const playing = (p) => p.waitForFunction(() => { const M = window.__tug?.M; return M?.session.ph === "play" && M.b && M.b.tick > 30; }, null, { timeout: 90000 });
   const both = async (fn) => { await fn(A); await fn(B); };
   const click = async (p, sel, options) => { await p.click(sel, options); await p.waitForTimeout(300); };
+  const both2 = async (fn) => [await fn(A), await fn(B)];
 
   await A.goto(BASE + "/?start");
   await A.waitForSelector('#start[data-test="1"]', { timeout: 30000, state: "attached" });
@@ -118,30 +119,41 @@ for (const size of (process.env.PVP_SIZES ?? "1600x900,1280x720,390x844").split(
   await click(A, '#start [data-game="tug"]');
   await A.screenshot({ path: `${OUT}/pvp-${size}-invite-menu.png` });
   await click(A, '#start [data-mode="tug"]');
-  await click(A, '#tug [data-lo="go"]');
   await A.waitForSelector("#tug .tg-link", { timeout: 30000 });
   const link = await A.inputValue("#tug .tg-link");
   check(/\?m=tug#[a-z0-9]{6,32}$/.test(link), `${size} link ${link}`);
   await A.screenshot({ path: `${OUT}/pvp-${size}-seat0-waiting.png` });
   await B.goto(link);
-  await B.waitForSelector('#tug [data-lo="go"]', { timeout: 30000 });
-  await click(B, '#tug [data-lo="go"]');
   await both((p) => click(p, '#tug [data-net="ready"]'));
   await both(playing);
   check((await read(A))?.seat === 0 && (await read(B))?.seat === 1, `${size} seats`);
+  // the draft (an automated browser takes the first card at once): 16 cards each, none shared, two strikes each
+  const decks = await A.evaluate(() => ({ lo: window.__tug.M.b.tug.lo, s: window.__tug.M.b.tug.strikes }));
+  check(decks.lo.every((l) => l.length === 16) && !decks.lo[0].some((k) => decks.lo[1].includes(k)), `${size} decks ${JSON.stringify(decks.lo)}`);
+  check(decks.s?.flat().length === 4 && new Set(decks.s.flat()).size === 4, `${size} strikes ${JSON.stringify(decks.s)}`);
   check(!(await A.$('#tug [data-hud="pause"]')) && !(await B.$('#tug [data-hud="pause"]')), `${size} pause button online`);
-  await click(A, '#tug [data-buy="ak"]');
-  await click(B, '#tug [data-buy="uzi"]');
-  await click(B, '#tug [data-buy="ak"]');
+  const first = await both2((p) => p.evaluate(() => document.querySelector('#tug .tg-tier[data-tier="1"] [data-buy]').dataset.buy));
+  await click(A, `#tug [data-buy="${first[0]}"]`);
+  await click(B, `#tug [data-buy="${first[1]}"]`);
   await A.keyboard.press("p");
   await A.waitForTimeout(1500);
-  check((await read(A)).queue.ak === 1 && (await read(B)).queue.uzi === 1, `${size} orders`);
+  check((await read(A)).queue[first[0]] === 1 && (await read(B)).queue[first[1]] === 1, `${size} orders`);
   await A.waitForTimeout(25000);
   await shot("fight");
+  // a tactical strike: the key, the ring under the pointer, a click on the lane (the money is given to both browsers only for the picture, so no check sum yet)
+  await A.waitForFunction(() => window.__tug.M.b.money[0] >= 300, null, { timeout: 90000 });
+  await A.keyboard.press("x");
+  await A.mouse.move(width / 2, height * 0.45);
+  await A.waitForTimeout(600);
+  await A.screenshot({ path: `${OUT}/pvp-${size}-seat0-aim.png` });
+  await A.mouse.down(); await A.mouse.up();
+  await A.waitForTimeout(1500);
+  await shot("strike");
+  check(await A.evaluate(() => Object.keys(window.__tug.M.b.tug.blastAt[0]).length === 1), `${size} strike ordered`);
   // seat 1 goes to the background: no pictures, its own timer goes on
   await B.evaluate(() => { const raf = window.requestAnimationFrame.bind(window), held = []; window.__show = () => { window.requestAnimationFrame = raf; delete document.hidden; for (const f of held) raf(f); }; window.requestAnimationFrame = (f) => held.push(f); Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); });
   const before = (await read(B)).tick;
-  await click(A, '#tug [data-buy="uzi"]');
+  await click(A, `#tug [data-buy="${first[0]}"]`);
   await A.waitForTimeout(12000);
   check((await read(B)).tick > before + 600, `${size} hidden window stands still (${before} -> ${(await read(B)).tick})`);
   await B.evaluate(() => window.__show());
@@ -150,7 +162,7 @@ for (const size of (process.env.PVP_SIZES ?? "1600x900,1280x720,390x844").split(
   await playing(B); // straight back into the match, without choosing cards again
   await B.waitForTimeout(6000);
   const [x, y] = [await read(A), await read(B)];
-  check(y.seat === 1 && Math.abs(x.tick - y.tick) < 120 && y.queue.uzi === 1, `${size} after the reload ${JSON.stringify([x, y])}`);
+  check(y.seat === 1 && Math.abs(x.tick - y.tick) < 120 && y.queue[first[1]] === 1, `${size} after the reload ${JSON.stringify([x, y])}`);
   await A.waitForTimeout(12000);
   await shot("later");
   const common = [...sums[0].keys()].filter((t) => sums[1].has(t));

@@ -202,3 +202,61 @@
 #tug .tg-down-side{bottom:2px}
 #tug .tg-turn{margin:6px 0 0;font-size:13px;line-height:1.4}
 #tug .tg-turn i{display:inline-block;width:3px;height:12px;margin-right:6px;background:#ffd24a;vertical-align:-1px}
+/* the card draft before a match (tug-draft-ui.js) */
+#tug .tg-draftwin{z-index:3;background:rgba(8,6,3,.7)}
+#tug .tg-draft{width:min(980px,calc(100% - 16px));gap:8px;overflow-y:auto;padding:12px 18px}
+#tug .tgr-round{font-weight:700;color:#ffdf9a;font-size:17px}
+#tug .tgr-time{position:relative;height:16px;flex:none;background:#0007;border:1px solid #000a;border-radius:2px;overflow:hidden}
+#tug .tgr-time i{position:absolute;inset:0;background:#d9a441;transform-origin:0 0}
+#tug .tgr-time s{position:absolute;inset:0;text-decoration:none;font-size:12px;line-height:16px;text-shadow:0 0 3px #000}
+#tug .tgr-pair{display:flex;justify-content:center;gap:clamp(12px,4vw,48px)}
+#tug .tg-draft .tgr-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:min(290px,46%);padding:8px;border-width:3px}
+#tug .tg-draft .tgr-card:disabled{opacity:1;cursor:default}
+#tug .tgr-card i{width:clamp(96px,24vh,210px);aspect-ratio:1;background:center/cover no-repeat;border-radius:4px}
+#tug .tgr-card b{font-size:clamp(17px,2vw,24px);color:#ffe9b4}
+#tug .tgr-card span{font-size:12px;line-height:1.25;min-height:2.5em;opacity:.85}
+#tug .tgr-card em::after{content:''}
+#tug .tgr-card em{font-size:16px;padding:2px 14px;border-radius:3px;background:rgba(255,255,255,.1);text-transform:uppercase}
+#tug .tgr-card kbd{position:absolute;left:6px;top:4px;font:700 12px inherit;opacity:.7}
+#tug .tg-draft .tgr-mine{border-color:#7fd36a;background:rgba(127,211,106,.16)}
+#tug .tgr-mine em{background:#7fd36a;color:#10250a}
+#tug .tg-draft .tgr-theirs{border-color:#ff6a5a;background:rgba(255,106,90,.14)}
+#tug .tgr-theirs em{background:#ff6a5a;color:#2a0905}
+#tug .tgr-last{display:flex;justify-content:center;gap:28px}
+#tug .tgr-last[hidden]{display:none}
+#tug .tgr-last figure{display:flex;align-items:center;gap:8px;margin:0;text-align:left}
+#tug .tgr-last i{width:54px;height:54px;background:center/cover no-repeat;border-radius:3px;border:2px solid #7fd36a}
+#tug .tgr-last .tgr-got i{border-color:#ffd54a;box-shadow:0 0 10px #ffd54a88}
+#tug .tgr-last figcaption{display:flex;flex-direction:column;font-size:12px}
+#tug .tgr-last b{font-size:17px}
+#tug .tgr-decks{display:flex;flex-direction:column;gap:4px}
+#tug .tgr-decks h3{margin:0 0 2px;font-size:12px;text-align:left;color:#e6d6ad}
+#tug .tgr-decks>div>div{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;min-height:50px}
+#tug .tgr-chip{display:flex;flex-direction:column;align-items:center;min-width:0;border:1px solid rgba(227,190,110,.34);border-radius:3px;padding:1px}
+#tug .tgr-chip i{width:100%;max-width:40px;aspect-ratio:1;background:center/cover no-repeat}
+#tug .tgr-chip small{max-width:100%;overflow:hidden;white-space:nowrap;font-size:9px}
+#tug .tgr-gift{border-color:#ffd54a;background:rgba(255,213,74,.14)}
+#tug .tg-draft footer button{min-height:30px;font-size:13px}
+@media (max-width:700px){#tug .tgr-decks>div>div{grid-template-columns:repeat(8,minmax(0,1fr))}}
+/* a drafted deck has 16 cards: narrower ones */
+#tug.tg-deck16{--tg-card:clamp(36px,3.1vw,60px)}
+#tug.tg-deck16 .tg-bottom{gap:clamp(4px,.6vw,10px)}
+#tug.tg-deck16 .tg-cards{gap:clamp(3px,.4vw,8px)}
+#tug.tg-deck16 .tg-tier{gap:2px}
+/* the level of a card (test system) */
+#tug .tg-card .tg-lvl{display:block;width:100%;margin-top:2px;padding:1px 0;font-size:clamp(9px,.7vw,12px);line-height:1.25;white-space:nowrap}
+#tug .tg-card .tg-lvl em::after{content:''}
+#tug .tg-card .tg-rank{position:absolute;left:3px;bottom:auto;top:calc(var(--tg-card) - 20px);padding:0 4px;border-radius:2px;background:#d9a441;color:#1b1406;font:700 11px/15px inherit;text-decoration:none;pointer-events:none}
+#tug .tg-card .tg-rank[hidden]{display:none}
+@media (orientation:portrait) and (max-width:700px){#tug.tg-deck16{--tg-card:100%}#tug .tg-card .tg-rank{top:4px;left:auto;right:4px}}
+/* the two tactical strikes beside the bar */
+#tug .tg-blasts{display:flex;flex-direction:column;gap:4px;justify-content:flex-end}
+#tug .tg-blast{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px}
+#tug .tg-blast i{width:var(--tg-card,44px);aspect-ratio:1;background:center/cover no-repeat;border-radius:3px}
+#tug .tg-blast span{max-width:var(--tg-card,44px);overflow:hidden;font-size:9px;white-space:nowrap}
+#tug .tg-blast kbd{position:absolute;left:2px;top:1px;font:700 10px inherit;text-shadow:0 0 3px #000}
+#tug .tg-blast b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-size:17px}
+#tug .tg-blast b[hidden]{display:none}
+#tug .tg-blast.tg-armed{border-color:#ffd54a;box-shadow:0 0 10px #ffd54a}
+#tug.tg-aiming{cursor:crosshair}
+@media (orientation:portrait) and (max-width:700px){#tug .tg-blasts{flex-direction:row;justify-content:center}}

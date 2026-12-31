@@ -13,7 +13,9 @@ import { cheatsOn } from "./auth.js";
 import { offeredMap } from "./maps";
 // @ts-ignore plain JS module
 import { loadoutOk } from "../public/tug-cards.js";
-import { TUG_DRAW_MS } from "../public/tug-events.js";
+import { eventOf, TUG_DRAW_MS } from "../public/tug-events.js";
+// @ts-ignore plain JS module, shared with the browser
+import { draftDecks, draftPick, draftRounds, draftStrikes, draftTimeout, newDraft } from "../public/tug-draft.js";
 
 /** Seat of a player: 0 and 1, two against two (V586) 0 to 3. The side is seat & 1: 0 and 2 against 1 and 3. */
 type Team = number;
@@ -35,7 +37,7 @@ interface Attachment {
 const SUMS_KEPT = 6;
 /** "Tauziehen": the orders the room passes on; the second list only with the new rules (tug.v2). */
 const TUG_ORDERS = ["queue", "worker", "workerup", "tierup", "ignite", "fort"];
-const TUG_ORDERS_V2 = ["hold", "strike", "rig", "keep", "breaker", "seal"];
+const TUG_ORDERS_V2 = ["hold", "strike", "rig", "keep", "breaker", "seal", "lvl", "blast"];
 /** "Tauziehen": orders of one seat per match and per second. */
 export const TUG_PER_GAME = 3000;
 export const TUG_PER_SEC = 8;
@@ -44,7 +46,9 @@ type ClientMessage =
   /** Asks for the clock of the server; t: the browser's own time, it comes back unchanged. */
   | { type: "clock"; t: number }
   /** `size`: 4 asks for a room for two against two; only the very first player of a room decides that. */
-  | { type: "join"; name?: string; token?: string; color?: string; size?: number; alt?: boolean; map?: string; pic?: string; tug?: boolean; cards?: unknown }
+  | { type: "join"; name?: string; token?: string; color?: string; size?: number; alt?: boolean; map?: string; pic?: string; tug?: boolean; cards?: unknown; draft?: boolean }
+  /** "Tauziehen": the card draft, the choice of one round (tug-draft.js). */
+  | { type: "draft"; round: number; i: number }
   /** "Tauziehen": check sum of the simulation (public/tug-sum.js). */
   | { type: "sum"; tick: number; hash: number | string; n: number; v: number | string }
   /** "Tauziehen": give up, the opponent wins at once. */
@@ -97,6 +101,7 @@ interface Player {
 }
 
 /** What the Durable Object stores. */
+interface TugDraft { seed: number; event: string; picks: number[][]; now: (number | null)[]; from: number; until: number; done: boolean }
 interface Stored {
   v: number;
   phase: "lobby" | "pick" | "tac" | "play" | "over";
@@ -108,6 +113,10 @@ interface Stored {
   tugCards?: (string[] | null)[];
   /** "Tauziehen": the balance of the two accounts in this room, by seat (stats.ts, tugPair). */
   pair?: TugPair | null;
+  /** seats draft their cards before every match (set by the first join, test system only), and the draft of the coming match. */
+  tugDraftOn?: boolean;
+  tugDraft?: TugDraft;
+  tugStrikes?: string[][];
   /** "Tauziehen": the match ended without a winner. */
   draw?: boolean;
   /** "Tauziehen": divergences of the check sums in this match, and why it is not rated. */
@@ -317,14 +326,14 @@ export class GameRoom extends DurableObject<Env> {
       const att = ws.deserializeAttachment() as Attachment;
       const before = JSON.stringify(g); // a spectator or a reload with the same token and name changes nothing: then nothing is written (Cloudflare Free plan, docs/packages/cloudflare-sparen.md V2)
       if ((msg.tug === true || g.tug) && !cheatsOn(this.env)) return send(ws, { type: "error", code: "closed" }); // "Tauziehen" against a human: test system and local only
-      if (msg.tug === true && g.phase === "lobby" && g.players.every((p) => p === null)) { g.tug = true; g.players = [null, null]; g.ready = [false, false]; g.alt = false; g.map = ""; }
+      if (msg.tug === true && g.phase === "lobby" && g.players.every((p) => p === null)) { g.tug = true; g.tugDraftOn = msg.draft === true; g.players = [null, null]; g.ready = [false, false]; g.alt = false; g.map = ""; }
       const cards = g.tug && loadoutOk(msg.cards) ? [...(msg.cards as string[])] : null;
       if (!g.tug && msg.size === 4 && g.phase === "lobby" && g.players.every((p) => p === null)) { g.players = [null, null, null, null]; g.ready = per(g, false); }
       if (!g.tug && msg.alt === true && g.phase === "lobby" && g.players.every((p) => p === null)) g.alt = true; // the new Classic is open on live (Ben 29.12.2026)
       // the map: the first player of an alt room decides (live: official maps only); a ranked match always plays today's map
       if (g.phase === "lobby" && g.players.every((p) => p === null)) g.map = g.alt && offeredMap(msg.map, this.env.STAGING === "1") && !(await this.isRankedRoom(g)) ? offeredMap(msg.map, this.env.STAGING === "1") : "";
       // a new seat needs a matching mode: in a "Tauziehen" room 11 valid cards, and a "Tauziehen" page never sits down in another room
-      const noNewSeat = g.tug ? !cards : msg.tug === true;
+      const noNewSeat = g.tug ? (g.tugDraftOn ? msg.tug !== true : !cards) : msg.tug === true;
       const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att, noNewSeat);
       if (seat !== null && cards && g.phase === "lobby") { g.tugCards = [...(g.tugCards ?? per(g, null))]; g.tugCards[seat] = cards; }
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
@@ -344,6 +353,16 @@ export class GameRoom extends DurableObject<Env> {
     if (seat === null) return send(ws, { type: "error", code: "spect" });
 
     if (g.tug && (msg?.type === "bot" || msg?.type === "pause" || msg?.type === "resume" || msg?.type === "speed")) return send(ws, { type: "error", code: "bad" }); // two humans, no pause, one speed
+
+    if (msg?.type === "draft") {
+      if (!g.tugDraft || g.phase !== "pick") return;
+      const next = draftPick(g.tugDraft, seat, msg.round, msg.i, Date.now()) as TugDraft | null;
+      if (!next) return;
+      this.drafted(g, next);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
 
     if (msg?.type === "sum") return this.checkSum(ws, g, seat, msg);
 
@@ -797,6 +816,13 @@ export class GameRoom extends DurableObject<Env> {
       this.broadcast();
       return;
     }
+    const late = g.phase === "pick" && g.tugDraft ? (draftTimeout(g.tugDraft, Date.now()) as TugDraft | null) : null;
+    if (late) { // "Tauziehen": a seat did not choose in time
+      this.drafted(g, late);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
     if (g.phase === "pick" && g.pickEnd && Date.now() >= g.pickEnd) { // the 30 s are over: the factions are drawn by lot, the tactics screen follows
       const d = g.draft, picks = [...(g.picks ?? [])] as (string | null)[];
       if (d && !d.done) { // draft: only the seat whose turn it was gets one by lot; then the other one has its own 30 s, or both factions are shown
@@ -904,6 +930,7 @@ export class GameRoom extends DurableObject<Env> {
     g.ready = per(g, false);
     if (tutorial) { g.picks = [null, null]; this.begin(g); return; } // the tutorial has no factions
     g.phase = "pick";
+    g.tugDraft = undefined;
     // Ben 21.12.2026: the shared loading screen comes BEFORE the faction pick: the browsers build the town of this match (its seed is drawn now), the shaders and the pictures; the 30 s of the pick start when both are done,
     // so the pick, the tactics and the start of the match run without load. At the latest after LOAD_MAX_MS the pick starts anyway.
     g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -942,7 +969,7 @@ export class GameRoom extends DurableObject<Env> {
     this.clearSums();
     if (tutorial) g.seed = crypto.getRandomValues(new Uint32Array(1))[0]; // every other match got its seed when both clicked ready (the loading screen before the pick)
     g.loaded = undefined; g.loadEnd = 0;
-    g.startAt = Date.now() + (g.tug && cheatsOn(this.env) ? TUG_DRAW_MS : COUNTDOWN_MS); // "Tauziehen" with the new rules: the drawing of the event is the countdown
+    g.startAt = Date.now() + (g.tug && cheatsOn(this.env) && !g.tugDraft ? TUG_DRAW_MS : COUNTDOWN_MS); // after a draft the drawing has been shown already // "Tauziehen" with the new rules: the drawing of the event is the countdown
     this.ctx.waitUntil(this.report(g));
     g.cards = undefined;
     this.ctx.waitUntil(this.readCards(g));
@@ -957,9 +984,23 @@ export class GameRoom extends DurableObject<Env> {
   private endLoading(g: Stored, now: number): void {
     g.loaded = undefined;
     g.loadEnd = 0;
-    if (g.tug && g.phase === "pick") return this.begin(g); // "Tauziehen": the countdown follows the loading screen at once
+    if (g.tug && g.phase === "pick") {
+      if (!g.tugDraftOn) return this.begin(g); // "Tauziehen": the countdown follows the loading screen at once
+      g.tugDraft ??= newDraft(g.seed, eventOf(g.seed), now, TUG_DRAW_MS) as TugDraft; // the drawing of the event, then the draft
+      return;
+    }
     if (g.phase === "pick" && !g.draft && all(g.picks)) return this.toTactics(g); // rematch in Classic with the same factions: nobody has to pick
     if (g.phase === "pick") g.pickEnd = now + PICK_MS; // the 30 s of the faction pick start when everybody is built
+  }
+
+  /** "Tauziehen": a step of the draft; after the last round the decks are the cards of the match and the match begins. */
+  private drafted(g: Stored, d: TugDraft): void {
+    g.tugDraft = d;
+    if (!d.done) return;
+    const rounds = draftRounds(d.seed, d.event);
+    g.tugCards = draftDecks(rounds, d.picks) as string[][];
+    g.tugStrikes = draftStrikes(rounds, d.picks) as string[][];
+    this.begin(g);
   }
 
   /** Draft: the other seat is on, with its own 30 s. */
@@ -1143,7 +1184,7 @@ export class GameRoom extends DurableObject<Env> {
       const open = stored?.phase === "over" && !!stored.statsBy && !stored.counted; // a result that still has to be counted
       if (stored && stored.v !== VERSION && !running && !open) { // a match that is running is NOT reset by a new deploy (Ben 18.12.2026): the browsers hold the rules, the room only relays, so the two players finish on the version they started with (g.v stays the old one, also for the statistics)
         // Stored by an older version of the rules: same players, new match.
-        this.g = { ...fresh(), players: stored.players, alt: stored.alt, map: stored.map, tug: stored.tug, tugCards: stored.tugCards, pair: stored.pair };
+        this.g = { ...fresh(), players: stored.players, alt: stored.alt, map: stored.map, tug: stored.tug, tugDraftOn: stored.tugDraftOn, tugCards: stored.tugCards, tugStrikes: stored.tugStrikes, pair: stored.pair };
         this.startIfFull(this.g);
         await this.draftIfRanked(this.g);
       } else this.g = { ...fresh(), ...stored };
@@ -1176,7 +1217,7 @@ export class GameRoom extends DurableObject<Env> {
 
   /** There is only one alarm per room: the next phase end or ranked deadline, else the clean-up. */
   private nextAlarm(g: Stored): number {
-    return Math.min(g.phase === "pick" && g.pickEnd ? g.pickEnd + 200 : g.phase === "tac" && g.tacEnd ? g.tacEnd + 200 : g.phase === "pick" && g.loaded && g.loadEnd ? g.loadEnd + 200 : Date.now() + EXPIRE_MS, this.deadline(g));
+    return Math.min(g.phase === "pick" && g.pickEnd ? g.pickEnd + 200 : g.phase === "tac" && g.tacEnd ? g.tacEnd + 200 : g.phase === "pick" && g.loaded && g.loadEnd ? g.loadEnd + 200 : g.phase === "pick" && g.tugDraft ? g.tugDraft.until + 200 : Date.now() + EXPIRE_MS, this.deadline(g));
   }
 
   /** `touched` and the alarm of the room (the next phase end, else the abandoned-match clean-up). */
@@ -1205,7 +1246,7 @@ export class GameRoom extends DurableObject<Env> {
             probe: !!g.probe, alt: !!g.alt && !!g.probe, map: g.map ?? "", series: g.series?.w ?? null, cards: g.cards ?? null,
             winner: g.winner, ...(g.forfeit ? { forfeit: true } : {}), ...(g.unrated ? { unrated: true } : {}), endTick: g.endTick, aborted: !!g.aborted, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? per(g, 1),
-            ...(g.tug ? { tug: { pair: g.pair ?? null, v2: cheatsOn(this.env), loadouts: per(g, null).map((_, i) => (g.phase === "play" || g.phase === "over" ? g.tugCards?.[i] ?? null : null)) }, draw: !!g.draw, unrated: !!g.unrated, unratedWhy: g.unratedWhy ?? null } : {}),
+            ...(g.tug ? { tug: { pair: g.pair ?? null, v2: cheatsOn(this.env), loadouts: per(g, null).map((_, i) => (g.phase === "play" || g.phase === "over" ? g.tugCards?.[i] ?? null : null)), strikes: g.phase === "play" || g.phase === "over" ? g.tugStrikes ?? null : null, draft: g.tugDraft && g.phase === "pick" ? { event: g.tugDraft.event, picks: g.tugDraft.picks, mine: seat === null ? null : g.tugDraft.now[seat], chosen: g.tugDraft.now.map((v) => v !== null), from: g.tugDraft.from, until: g.tugDraft.until } : null }, draw: !!g.draw, unrated: !!g.unrated, unratedWhy: g.unratedWhy ?? null } : {}),
           },
         });
       } catch {

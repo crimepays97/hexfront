@@ -24,7 +24,7 @@ export function hasTugSeat(room) {
 export function tugRecord(s, v) {
   const b = s.b;
   if (!b?.tug || s.late !== null || (b.tick < s.seen && !b.over)) return null;
-  return { kind: 'tug-replay', v, seed: s.seed, loadouts: s.tug.loadouts, v2: s.tug.v2, log: b.log, tick: b.tick, winner: b.winner, final: tugSum(b), sums: b.sums ?? [] };
+  return { kind: 'tug-replay', v, seed: s.seed, loadouts: s.tug.loadouts, v2: s.tug.v2, strikes: s.tug.strikes, log: b.log, tick: b.tick, winner: b.winner, final: tugSum(b), sums: b.sums ?? [] };
 }
 
 /** room: the id of the game; cards: the own 11; version: of /api/me when the page was loaded; onChange(): something the page shows has changed; onError(code). */
@@ -37,11 +37,13 @@ export function newTugNet({ room, cards, name, color, pic, version, onChange, on
   const sounds = (b) => [0, 1].map(() => ({ left: Object.fromEntries([...b.tug.lo.flat(), ...Object.keys(TUG.forts)].map((k) => [k, 1])), used: {} })); // the stage loads the sounds of these
   const f = { b: null, over: null, men: [], tac: [{ left: {}, used: {} }, { left: {}, used: {} }], step: (fight, ev) => step(ev) };
   const M = {
+    draft: null, // the card draft of the coming match, as the room tells it (game-room.ts)
+    draftPick: (round, i) => send({ type: 'draft', round, i }),
     online: true, f, pair: null, v2: false, seat: null, session: s, joined: false, connected: false, fatal: '', draw: false, unrated: false, why: '', resyncs: 0,
     get b() { return f.b; },
     pending: () => [...pending, ...bundles.values()],
     /** The field behind the loading screen, before the room has started the match. */
-    preview() { show(createRt(s.pickSeed ?? 1, { tug: { loadouts: [cards, cards], v2: M.v2 }, factions: [null, null], tactics: [null, null] })); return f.b; },
+    preview() { show(createRt(s.pickSeed ?? 1, { tug: { loadouts: [cards ?? null, cards], v2: M.v2 }, factions: [null, null], tactics: [null, null] })); return f.b; },
     ready: () => send({ type: 'ready' }),
     loaded() { if (!sentLoaded) { sentLoaded = true; send({ type: 'loaded' }); } },
     resign: () => send({ type: 'resign' }),
@@ -123,7 +125,7 @@ export function newTugNet({ room, cards, name, color, pic, version, onChange, on
       clockAsk();
     } else if (m.type === 'state') {
       const st = m.state;
-      M.pair = st.tug?.pair ?? null; M.v2 = !!st.tug?.v2;
+      M.pair = st.tug?.pair ?? null; M.v2 = !!st.tug?.v2; M.draft = st.tug?.draft ?? null;
       if (M.seat !== null && (st.seat === 0 || st.seat === 1) && st.seat !== M.seat) { M.seat = f.seat = st.seat; pending = []; bundles.clear(); } // a rematch changes the sides
       M.draw = !!st.draw; M.unrated = !!st.unrated; M.why = st.unratedWhy ?? ''; M.colors = st.colors ?? [];
       if (st.ph !== 'lobby' && st.ph !== 'pick' && st.seed !== seed) { seed = st.seed; sentSum = 0; sentOver = false; pending = []; bundles.clear(); f.over = null; }
@@ -149,7 +151,7 @@ export function newTugNet({ room, cards, name, color, pic, version, onChange, on
   function connect() {
     if (gone) return;
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/games/${room}/ws`);
-    ws.onopen = () => { M.connected = true; send({ type: 'join', name, color, pic: pic || undefined, token: store.get(), tug: true, cards }); onChange?.(); };
+    ws.onopen = () => { M.connected = true; send({ type: 'join', name, color, pic: pic || undefined, token: store.get(), tug: true, draft: true, cards: cards ?? undefined }); onChange?.(); };
     ws.onmessage = message;
     ws.onclose = () => { M.connected = false; pending = []; bundles.clear(); sentOver = false; sentLoaded = false; if (!gone && !M.fatal) redial(); onChange?.(); };
   }

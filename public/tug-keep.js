@@ -1,7 +1,7 @@
 // tug-keep.js - the fortifications on the houses of "Tauziehen" (docs/packages/tauziehen-befestigungen.md): four stages in one of three directions, the
 // wall breaker against them, the seal. Only in the new rules (b.tug.v2; else b.tug.keep does not exist). Plain data, objects are replaced by orders and steps.
 // No dice: targets go by distance, ties to the smaller id; both browsers compute the same.
-import { simUnit, statsOf, UNITS } from './sim.js';
+import { camoOf, simUnit, statsOf, UNITS } from './sim.js';
 import { TUG } from './tug-cards.js';
 import { tugStats } from './tug-stats.js';
 import { eventRules } from './tug-events.js';
@@ -99,10 +99,10 @@ function finish(b, team, ev) {
 }
 
 /** The enemies of a house that stand within `r` of it, the nearest first. */
-function near(b, team, r, ground) {
+function near(b, team, r, ground, blind) { // blind: an area hit, it also catches what cannot be aimed at
   const x = hqX(b, team), y = TUG.ch / 2, list = [];
   for (const u of b.units) {
-    if (u.team === team || u.dead || u.safe || u.born === undefined || u.hp <= 0 || (ground && UNITS[u.t].air)) continue;
+    if (u.team === team || u.dead || u.safe || u.born === undefined || u.hp <= 0 || (ground && UNITS[u.t].air) || (!blind && camoOf(b, u))) continue;
     const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
     if (d <= r * r) list.push([d, u.id, u]);
   }
@@ -195,7 +195,7 @@ export function keepStep(b, ev) {
     } else if (k.dir === 'guns' && k.level >= 4) {
       const S = K.salvo, range = reach(b, S.range), radius = S.radius * (eventRules(b).blast ?? 1);
       if (k.aim && b.tick >= k.aim.at) {
-        for (const [x, y] of k.aim.pts) for (const o of near(b, team, range + 2 * radius, true)) if ((o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) <= radius * radius) b.tug.hits.push([o.id, S.damage, src]);
+        for (const [x, y] of k.aim.pts) for (const o of near(b, team, range + 2 * radius, true, true)) if ((o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) <= radius * radius) b.tug.hits.push([o.id, S.damage, src]);
         ev.push({ k: 'keepsalvo', team, pts: k.aim.pts });
         set(b, team, { aim: null });
       } else if (!k.aim && b.tick >= k.next) {

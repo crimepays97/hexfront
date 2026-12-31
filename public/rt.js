@@ -1439,6 +1439,8 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "tac") return (tacMode(a.mode) || tacAlt(a.mode)) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0) && toFits(a);
   if (a?.type === "lvup") return hasLevels(a.key);
   if (a?.type === "tierup" || a?.type === "workerup") return true; // workerup: "Tauziehen" only
+  if (a?.type === "lvl") return typeof a.key === "string" && a.key.length <= 8; // "Tauziehen": the level of a card, tugCheck judges it
+  if (a?.type === "blast") return typeof a.key === "string" && a.key.length <= 10 && Number.isFinite(a.x) && Number.isFinite(a.y); // "Tauziehen": a tactical strike
   if (a?.type === "tacnext") return (tacMode(a.mode) || tacAlt(a.mode)) && toFits(a); // rtApply takes these in the new "Classic" only
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
@@ -1454,7 +1456,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }),
-    ignite: () => ({ type: "ignite" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), workerup: () => ({ type: "workerup" }),
+    ignite: () => ({ type: "ignite" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), lvl: () => ({ type: "lvl", key: a.key }), blast: () => ({ type: "blast", key: a.key, x: a.x, y: a.y }), workerup: () => ({ type: "workerup" }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),

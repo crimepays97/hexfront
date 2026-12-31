@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import * as rules from "../public/rt.js";
 // @ts-ignore
-import { TUG, TUG_LOADOUT, TUG_TIER, loadoutOk } from "../public/tug-cards.js";
+import { TUG, TUG_LOADOUT, TUG_NEW, TUG_TIER, loadoutOk } from "../public/tug-cards.js";
 // @ts-ignore
 import { tugCheck, tugRate } from "../public/tug.js";
 // @ts-ignore
@@ -28,8 +28,8 @@ describe("Tauziehen: setup and loadout", () => {
   it("the switch for the new rules is off unless the server sets it", () => {
     expect([make().tug.v2, createRt(1, { tug: { loadouts: [], v2: true } }).tug.v2]).toEqual([false, true]);
   });
-  it("loadout: 11 different units, 5/3/2/1, 40 to choose from", () => {
-    expect(Object.keys(TUG_TIER).length).toBe(40);
+  it("loadout: 11 different units, 5/3/2/1, 40 to choose from (three more only in the draft)", () => {
+    expect(Object.keys(TUG_TIER).filter((k) => !TUG_NEW.includes(k)).length).toBe(40);
     expect(loadoutOk(TUG_LOADOUT)).toBe(true);
     expect(loadoutOk(TUG_LOADOUT.slice(1))).toBe(false);
     expect(loadoutOk(["uzi", ...TUG_LOADOUT.slice(1, 10), "uzi"])).toBe(false);
@@ -292,7 +292,7 @@ describe("Endless is untouched by Tauziehen", () => {
 describe("Tauziehen: every unit of the list", () => {
   it("comes out of the house; all but the biker and the ambulance damage the enemy house", () => {
     const idle: string[] = [];
-    for (const key of Object.keys(TUG_TIER)) {
+    for (const key of Object.keys(TUG_TIER).filter((k) => !TUG_NEW.includes(k))) { // the new three: tug-draft.test.ts
       const lo = [...TUG_LOADOUT];
       if (!lo.includes(key)) lo[lo.findIndex((k) => TUG_TIER[k] === TUG_TIER[key])] = key;
       const b = rich(make(5, lo, lo));

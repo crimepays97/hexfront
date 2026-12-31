@@ -34,7 +34,7 @@ export const MARCH_ADD = 115; // real-time match: far from any enemy a unit move
 export const MARCH_ADD_TOWN_SOL = 85; // soldiers: a little more, they stop at corners now (cityPace)
 export const MARCH_ADD_TOWN = 50; // ... but inside the town only this much (streets and corners: no rushing through at full pace)
 export const MARCH_GAP = 300; // ... until an enemy is within its own range plus this
-export const marchGap = (u) => (u.w === "uzi" ? MARCH_GAP * 0.2 : MARCH_GAP); // the Hoodlum brakes 80 % later (Bene 19.12.2026): only 60 instead of 300 before his range
+export const marchGap = (u) => (u.w === "uzi" ? MARCH_GAP * 0.2 : WEAPONS[u.w]?.rush ? 0 : MARCH_GAP); // rush: the bomb runner and the ninja keep their marching speed up to the enemy // the Hoodlum brakes 80 % later (Bene 19.12.2026): only 60 instead of 300 before his range
 export const SIGHT_PAD = 400; // real-time match: sight = range + 400 for everything on the ground, houses and enemies alike (Ben 18.12.2026, docs/packages/pathfinding-targeting.md)
 export const SIGHT_PAD_AIR = 800; // aircraft see further: range + 800
 export const sightOf = (u, a) => a.see ?? a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
@@ -121,7 +121,7 @@ export const UNITS = {
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
-  bik: { fuel: 0.15, c: 100000, hp: 350, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1, see: 875, look: 656 }, // see: a set sight for picking the man to charge; he opens the throttle 25 % earlier than before (Bene 23.12.2026, V664: see 700 -> 875, look 525 -> 656)
+  bik: { fuel: 0.15, c: 100000, hp: 350, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, passes: 1, foot: 1, see: 875, look: 656 }, // see: a set sight for picking the man to charge; he opens the throttle 25 % earlier than before (Bene 23.12.2026, V664: see 700 -> 875, look 525 -> 656)
   // Field ambulance (special unit of Aegis, docs/packages/spezialeinheiten-krasny-aegis-aurora.md): no weapon. Every own unit within r (vehicles and emplacements too) gets `heal` HP per second back
   // (`healStep`, never stacked). It follows the own army and stands in its middle (`supportStep`). `look`: how far it clears the fog (a truck sees little).
   med: { fuel: 0.4, c: 280000, hp: 450, d: 0, r: 700, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 720 },
@@ -141,6 +141,8 @@ export const UNITS = {
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
   bmb: { fuel: 8, c: 1_970_000, hp: 1500, d: 0, r: 800, s: 350, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 720 },
+  // "Tauziehen" only, test system: the biker with an Uzi. He drives attack runs past the enemy and fires on the way (narRun); a light vehicle without armour, ground targets only.
+  bku: { c: 0, hp: 280, d: 3.25, r: 600, s: 130, cd: 0.065, exact: 1, bs: 2109, spread: 0.13, rad: 9, noAir: 1, armor: 1, light: 1, noEnd: 1, runs: 1, passes: 1 },
   // Mosquito minigun (Bene 18.12.2026): 15 rounds a second (every 4th tick, the pulse of the recording) with 5 damage = the old 20 x 3.75 = 75 a second; it must run up first (MINI).
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 1.2, c: 480000, hp: 900, d: 5, r: 900, s: 85, cd: 1 / 15, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
@@ -236,6 +238,10 @@ export const WEAPONS = {
   // Impact 30 (splash scales down with it: edge 60 % of 30), the fire does the real damage; the impact hurts the thrower's own side too (`ff`), the fire always does.
   mol: { c: 120000, make: 36000, d: 30, r: 600, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1, fire: 1, ff: 1 },
   gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
+  // "Tauziehen" only, test system. Bomb runner: runs into the first enemy group and blows up (tug.js does the explosion, `boom`: fire() does nothing).
+  spr: { c: 0, make: 0, d: 0, r: 40, cd: 1, s: 150, hp: 240, noAir: 1, boom: 1, rush: 1 },
+  // "Tauziehen" only, test system. Ninja: cloaked, shows up just before he strikes, kills one infantryman with the blade (`blade`), then stays visible for NIN.seen ticks.
+  nin: { c: 0, make: 0, d: 5000, r: 80, cd: 2.2, s: 140, hp: 40, noAir: 1, foot: 1, blade: 1, rush: 1 },
   // Javelin: fire-and-forget missile against vehicles, emplacements and helicopters; a heavy hit (450).
   jav: { c: 290000, make: 57000, d: 450, r: 1000, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 }, // antiAir: helicopters count although they are not armored
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
@@ -1267,10 +1273,30 @@ function miniWarm(b, u, ev) {
 
 /** Research 'volk' (Volksheer): the Rebels' Hedge sniper is camouflaged, nobody can aim at him, as long as he has not fired for CAMO s (Bene 19.12.2026). */
 export const CAMO = 5;
-export const camoOf = (b, u) => u.t === "sol" && u.w === "rsn" && !!b.research?.[own(u)]?.volk && b.tick - (u.fa ?? -1e9) > CAMO * 60;
+/** The ninja of "Tauziehen" (ticks): `show` he is visible before the blow, `wind` the blow takes, `seen` he stays visible after it. */
+export const NIN = { show: 30, wind: 0.3, seen: 120 };
+/** Cloaked ninja: nobody aims at him; explosions, fire and trenches still hit him. */
+const stealth = (b, u) => !!b.tug && !!WEAPONS[u.w]?.blade && !(b.tick < u.shown); // only soldiers have a weapon
+/** True when the ninja may strike now; he first shows himself for a moment. */
+function ambush(b, u) {
+  if (u.cd > 0) return false;
+  if (b.tick < u.shown) return true;
+  u.shown = b.tick + NIN.show;
+  u.cd = NIN.wind;
+  return false;
+}
+export const camoOf = (b, u) => stealth(b, u) || u.t === "sol" && u.w === "rsn" && !!b.research?.[own(u)]?.volk && b.tick - (u.fa ?? -1e9) > CAMO * 60;
 function fire(b, u, e, dist, ev) {
   const d = statsFor(b, u);
   u.fa = b.tick; // the tick of his last shot (camouflage)
+  if (d.boom) return; // the bomb runner does not shoot: tug.js blows him up
+  if (d.blade) { // the ninja's blade: one infantryman, then he is visible for a while
+    u.cd = d.cd; u.shown = b.tick + NIN.seen;
+    ev.push({ k: "swish", x: u.x, y: u.y, T: 0.2 }, { k: "chop", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, src: u.id, tg: e.id });
+    damage(b, e, d.d, u.id);
+    e.lh = { x: u.x, y: u.y };
+    return;
+  }
   if (d.scud || d.cruise) return; // the K2-Volga and DARIA-2 fire in their own steps, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   // `exact`: 65 ms is no whole number of 1/60 steps. What the last pause ran over is taken off the next one, so the rate is met to the tick on
@@ -1321,7 +1347,7 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id, hot: u.t === "lob" });
-  } else if (u.t === "sol" || u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "pkr" || u.t === "plz" || TOPGUN[u.t] || u.t === "nar") {
+  } else if (u.t === "sol" || u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "pkr" || u.t === "plz" || TOPGUN[u.t] || u.t === "nar" || d.runs) {
     const ms = u.t === "mas", tk = u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
     const BS = (ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406) * (rk ? farShot(b) : shotUp(b, u)); // bs: a weapon with its own muzzle velocity
@@ -1330,7 +1356,7 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const dh = u.t === "dhe", mt = u.t === "mini" || dh, up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : (u.t === "btr" || u.t === "pkr") ? 21 : TOPGUN[u.t] ? TOPGUN[u.t][0] : u.t === "nar" ? 16 : 7;
+    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : (u.t === "btr" || u.t === "pkr") ? 21 : TOPGUN[u.t] ? TOPGUN[u.t][0] : u.t === "nar" || d.runs ? 16 : 7;
     const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : (u.t === "btr" || u.t === "pkr") ? 24 : TOPGUN[u.t] ? TOPGUN[u.t][1] : u.t === "nar" ? 12 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
@@ -1529,7 +1555,7 @@ export function stepBattle(b, ev) {
     const dry = !!(d.fuel && !u.loan && b.dry?.[own(u)]);
     if (tm === TAC.FLEE) { fleeStep(b, u, d, dry, jam, dt); continue; }
     if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
-    if (u.w === "rsn" && u.t === "sol") { const c = camoOf(b, u) ? 1 : 0; if ((u.cam ?? 0) !== c) u.cam = c; } // the model shows the camouflage
+    if ((u.w === "rsn" && u.t === "sol") || WEAPONS[u.w]?.blade) { const c = camoOf(b, u) ? 1 : 0; if ((u.cam ?? 0) !== c) u.cam = c; } // the model shows the camouflage
     if (u.cov !== undefined && wallHold(b, u, d, jam, dt, ev)) continue; // on his way to a block, or in position behind it
     if (tm === TAC.GUARD) { guardStep(b, u, d, jam, dt, ev); continue; }
     if (u.t === "nar" && b.rt) narGuns(b, u, dt, ev);
@@ -1549,7 +1575,7 @@ export function stepBattle(b, ev) {
     if (b.rt && d.support && !sq) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (tm === 1 && b.rt && !stuck && (d.air || d.bike) && tacAirDef(b, u, d, e, fast, dt, ev)) continue; // defence: aircraft and the biker circle in front of the town edge
     if (u.t === "bik" && tm !== 5 && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
-    if (u.t === "nar" && tm !== 1 && tm !== 5 && b.rt && !stuck && (e || u.nrn) && narRun(b, u, e, d, dt, ev)) continue; // the Narco pickup: attack runs past the enemy, the crew firing as it goes
+    if ((u.t === "nar" || d.runs) && tm !== 1 && tm !== 5 && b.rt && !stuck && (e || u.nrn) && narRun(b, u, e, d, dt, ev)) continue; // the Narco pickup: attack runs past the enemy, the crew firing as it goes
     if (u.t === "bmb" && b.rt && (stuck || bomberStep(b, u, e || bomberHunt(b, u), d, dt, ev, fast))) continue; // the bombing run: its own way of closing in
     if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
     const slides = u.t === "tec" && (!tm ? drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt) : (drive(u, null, 0, stuck, d, fast, dt), false)); // with a tactic mode the technical does not drift (it only keeps its speed `v` and the run-up up to date); its gun is aimed by the mode code
@@ -1610,7 +1636,7 @@ export function stepBattle(b, ev) {
     if (dist <= d.r) {
       if (d.pods && b.rt) podStep(b, u, d, e, dist, ev);
       if (u.t === "mini" && b.rt) miniWarm(b, u, ev); // only in the real-time game (the old round mode has no run-up)
-      if (u.cd <= 0 && (u.t === "mas" || u.t === "mini" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav)) && !(u.t === "mini" && b.rt && b.tick < u.wu)) fire(b, u, e, dist, ev);
+      if (d.blade ? ambush(b, u) : u.cd <= 0 && (u.t === "mas" || u.t === "mini" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav)) && !(u.t === "mini" && b.rt && b.tick < u.wu)) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides && !hold) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
       const town = b.city && !sq && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
@@ -1759,7 +1785,7 @@ function sideGuns(b, u, dt, ev) {
     const side = hd + (k ? -PI / 2 : PI / 2), nx = dcos(side), ny = dsin(side);
     let foe = null, best = reach;
     for (const o of b.units) {
-      if (o.team === u.team || o.dead || o.home || o.hid || o.away || o.safe || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
+      if (o.team === u.team || o.dead || o.home || o.hid || o.away || o.safe || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o) || camoOf(b, o)) continue;
       const dx = o.x - u.x, dy = o.y - u.y;
       if (dx > best || dx < -best || dy > best || dy < -best) continue;
       const l = len(dx, dy);
@@ -1787,13 +1813,13 @@ function narGuns(b, u, dt, ev) {
     // 360 degrees (Bene 18.12.2026): each gunner picks his own target, independent of the other: he keeps his target while it is in range and in sight,
     // and otherwise takes the nearest one the other does not shoot at (with only one foe both shoot it)
     u.nt ??= [undefined, undefined];
-    const ok = (o) => o && !o.dead && !o.home && !o.hid && !o.away && !o.safe && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && !bareWall(o) && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
+    const ok = (o) => o && !camoOf(b, o) && !o.dead && !o.home && !o.hid && !o.away && !o.safe && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && !bareWall(o) && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
     let foe = u.nt[k] !== undefined ? b.units.find((o) => o.id === u.nt[k]) : null;
     if (!ok(foe)) {
       foe = null;
       let best = 1e9, other = u.nt[1 - k];
       for (const o of b.units) {
-        if (o.team === u.team || o.dead || o.home || o.hid || o.away || o.safe || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
+        if (o.team === u.team || o.dead || o.home || o.hid || o.away || o.safe || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o) || camoOf(b, o)) continue;
         const dx = o.x - u.x, dy = o.y - u.y;
         if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
         const l = len(dx, dy);
@@ -2797,7 +2823,7 @@ function spread(g, gap, k = 1, w = W) {
     for (let n = 0, end = grid ? near.length : g.length - i - 1; n < end; n++) {
       const a = g[i];
       const c = g[grid ? near[n] : i + 1 + n];
-      if ((a.t === "bik" || c.t === "bik") && a.team !== c.team) continue; // the biker passes an enemy close by: nothing pushes them apart
+      if ((UNITS[a.t].passes || UNITS[c.t].passes) && a.team !== c.team) continue; // the biker passes an enemy close by: nothing pushes them apart
       if (a.team === c.team && (UNITS[a.t].block || UNITS[c.t].block)) continue; // the own side climbs over its sandbags
       const m = k === 2 ? hbOf(a) + hbOf(c) + gap : (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
       let dx = c.x - a.x;

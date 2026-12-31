@@ -58,7 +58,7 @@ export function createSession(now = () => Date.now(), store = null) {
       if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; s.pickSeed = st.ph === "lobby" ? null : st.seed ?? null; return; } // pickSeed: the town of this match is built behind the loading screen before the pick
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt; s.late = null; s.seen = 0;
-        s.tug = st.tug ? { loadouts: st.tug.loadouts, v2: !!st.tug.v2 } : null; // "Tauziehen": no factions, tactics or Classic rules
+        s.tug = st.tug ? { loadouts: st.tug.loadouts, v2: !!st.tug.v2, ...(st.tug.strikes ? { strikes: st.tug.strikes } : {}) } : null; // "Tauziehen": no factions, tactics or Classic rules
         s.factions = st.factions; s.tactics = st.tactics; s.probe = !!st.probe; s.alt = !!st.alt; s.map = st.map || ''; // probe: the rules of Classic (probe.js), fixed for this match
         s.b = createRt(st.seed, s.opts());
         s.b.log = st.log.map((e) => ({ ...e }));

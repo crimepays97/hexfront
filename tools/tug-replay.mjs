@@ -8,7 +8,7 @@ import { tugSum } from '../public/tug-sum.js';
 /** rec: the JSON of tugRecord (tug-net.js). sums: all of the replay; diff: the first difference ({ tick, saved, replay }) or null. */
 export function replay(rec) {
   if (rec?.kind !== 'tug-replay' || !Array.isArray(rec.log) || !Array.isArray(rec.sums) || !Number.isInteger(rec.tick)) throw new Error('not a tug-replay file');
-  const b = createRt(rec.seed, { tug: { loadouts: rec.loadouts, v2: rec.v2 } });
+  const b = createRt(rec.seed, { tug: { loadouts: rec.loadouts, v2: rec.v2, strikes: rec.strikes } });
   b.log = rec.log.map((e) => ({ ...e }));
   rtAdvance(b, rec.tick);
   const sums = b.sums ?? [];
