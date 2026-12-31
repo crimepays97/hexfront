@@ -245,3 +245,5 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - Runde 6: eigener Stacheldraht schaltbar (30 s Sperre); aufgezogen bremst er eigene und gegnerische Bodeneinheiten, sonst niemanden (test/tug-fence.test.ts).
 - Runde 6: Feld in den neuen Regeln 2280 statt 1820 breit (+25 %); alles übrige leitet sich daraus ab.
 - Runde 6: ein fahrendes eigenes Fahrzeug wird an einem stehenden seitlich statt zurück gedrückt (sim.js, nur neue Regeln); Anteil kaum fahrender Fahrzeuge ohne Ziel 4,0 auf 1,9 % (Zwei-Bot-Lauf, 3 Partien).
+- **Anzeige:** Kartenwahl als Automat, Plus/Minus je Karte, Serien-Zähler, Bonusziehung; in einer Partie gegen den Computer angespielt. Nicht geprüft: zu zweit online, Ton, reduzierte Bewegung, Bildrate.
+- **Kosten der Anzeige:** Bau 278k Token in 19 min, Prüfung 167k Token in 3 min.

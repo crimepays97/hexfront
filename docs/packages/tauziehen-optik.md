@@ -106,3 +106,19 @@ Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binde
 **Offen:** Ob Laptops damit nicht mehr abstürzen, ist unbelegt (Browser-Lasttest braucht Bens Ja). Die Kosten je lebender Einheit sind unverändert. Leichen und Wracks verschwinden im Tauziehen ab der ersten Minute sofort (Zeitstempel 0, `wreck0` in `game.js`); nicht geändert, weil mehr davon Leistung kostet.
 
 **Kosten:** keine Subagenten.
+
+## Runde 4: Marker für Massentreffer und Kombos (31.12.2026)
+
+`tug-combo.js`: „×N“ in der Farbe der Seite, die getroffen hat, am letzten Abschussort; ab 2 sichtbar, größer ab 5 / 10 / 20 mit kurzem Aufspringen, eine neue Kombo beginnt, während die alte ausblendet. Vier feste Sprites, Zeichnen nur bei neuer Zahl (höchstens 10-mal je Sekunde). `b.tug.combo[team] = { n, level, until }` gilt, sobald das Spiel es liefert; bis dahin zählt der Marker selbst (abgelaufene Einheiten zählen nicht).
+
+**Geprüft:** Standbild im echten Spiel (×4 und ×22), keine Konsolenfehler, kein Wachstum im Grafikspeicher über die Kombo-Runden, 13 Tests grün. **Ungeprüft:** echtes `b.tug.combo`, Nacht, Hochformat, Sitz 2. **Annahme:** `level` 0 bis 3 ist die Stufe, ein Wert über 3 die Abschusszahl.
+
+**Kosten:** ein Experte, 197 s, 215k Token.
+
+## Runde 4, Nachtrag Wucht (31.12.2026)
+
+Kombo-Marker mit Einschlag, Nachfedern, Ruck, Aufblitzen, Schablonenschnitt, Rangstreifen, Funken und Staub; Schadenszahlen gebündelt ab 200, höchstens 8; Performance-Modus schlichter; je Stufe ein selbst erzeugter Ton (`tug-combo-sfx.js`, Lautstärke = Effektregler).
+
+**Geprüft:** Standbilder aus dem echten Spiel; Töne offline gerendert (Spitzen 0,30 bis 0,62, Regler 0 = still), keine Konsolenfehler, 13 Tests grün. **Offen:** Töne nicht nach Gehör abgenommen; die hohe Kombo-Zahl verdeckt Einheiten und kann eine Schadenszahl überlagern. **Ungeprüft:** Performance-Modus, Nacht, Hochformat, Sitz 2, echtes `b.tug.combo`.
+
+**Kosten:** derselbe Experte, 348 s, 268k Token.
