@@ -2,6 +2,7 @@
 import { TUG_TIER, TUG_STRIKES, STRIKE_PIC } from './tug-cards.js';
 import { draftRounds, draftCards, DRAFT_ROUNDS, DRAFT_MS } from './tug-draft.js';
 import { tugName, cardTip, STRIKE_WORDS } from './tug-labels.js';
+import { tugPrice } from './tug.js';
 import { sceneUrl } from './hotbar.js';
 
 const T = {
@@ -16,7 +17,8 @@ const tierOf = (k) => TUG_TIER[k] ?? 5; // the tactical strikes stand behind the
 export function createDraftView(parent, { lang, seed, event, side, foe, onPick, onLeave, instant }) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], rounds = draftRounds(seed, event);
   const name = (k) => STRIKE_WORDS[l][k]?.[0] ?? tugName(k, l);
-  const about = (k) => STRIKE_WORDS[l][k] ? `${STRIKE_WORDS[l][k][1]} · ${TUG_STRIKES[k].price} $ · ${TUG_STRIKES[k].cool} s` : cardTip(k, l).split(' · ').slice(1).join(' · ');
+  const about = (k) => STRIKE_WORDS[l][k] ? `${STRIKE_WORDS[l][k][1]} · ${TUG_STRIKES[k].cool} s` : cardTip(k, l, true).split(' · ').slice(1).join(' · ');
+  const price = (k) => `${(STRIKE_WORDS[l][k] ? TUG_STRIKES[k].price : tugPrice({ tug: { event } }, k)).toLocaleString(l)}\u00a0$`; // as the rules of this match charge it (the event included)
   const box = document.createElement('div'); box.className = 'tg-screen tg-draftwin'; box.tabIndex = -1;
   box.innerHTML = `<div class="tg-box tg-draft"><h2>${t.head}</h2><p class="tgr-round"></p><div class="tgr-time"><i></i><s></s></div><p class="tgr-ask"></p>`
     + `<div class="tgr-pair">${[0, 1].map((i) => `<button type="button" class="tgr-card" data-pick="${i}"></button>`).join('')}</div>`
@@ -53,11 +55,11 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
     for (const b of box.querySelectorAll('[data-pick]')) {
       const k = pair[+b.dataset.pick];
       b.dataset.key = k;
-      b.innerHTML = `<kbd>${+b.dataset.pick + 1}</kbd>${pic(k)}<b>${name(k)}</b><span>${about(k)}</span><em></em>`;
+      b.innerHTML = `<kbd>${+b.dataset.pick + 1}</kbd>${pic(k)}<b>${name(k)}</b><strong class="tgr-price">${price(k)}</strong><span>${about(k)}</span><em></em>`;
     }
     $('.tgr-round').textContent = t.round(r + 1, TUG_TIER[pair[0]] ?? 0);
   }
-  const chip = (k, note) => `<span class="tgr-chip${note ? ' tgr-gift' : ''}" title="${name(k)}${note ? ' · ' + note : ''}">${pic(k)}<small>${name(k)}</small></span>`;
+  const chip = (k, note) => `<span class="tgr-chip${note ? ' tgr-gift' : ''}" title="${name(k)} · ${price(k)}${note ? ' · ' + note : ''}">${pic(k)}<small>${name(k)}</small><u>${price(k)}</u></span>`;
   function history(picks) {
     const all = [0, 1].map((s) => draftCards(rounds, picks, s));
     for (const s of [0, 1]) {
@@ -67,7 +69,7 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
     }
     const last = all[side][picks.length - 1], el = $('.tgr-last');
     el.hidden = !last;
-    if (last) el.innerHTML = `<figure class="tgr-kept">${pic(last.own)}<figcaption>${t.kept}<b>${name(last.own)}</b></figcaption></figure><figure class="tgr-got">${pic(last.gift)}<figcaption>${t.got}<b>${name(last.gift)}</b></figcaption></figure>`;
+    if (last) el.innerHTML = `<figure class="tgr-kept">${pic(last.own)}<figcaption>${t.kept}<b>${name(last.own)} · ${price(last.own)}</b></figcaption></figure><figure class="tgr-got">${pic(last.gift)}<figcaption>${t.got}<b>${name(last.gift)} · ${price(last.gift)}</b></figcaption></figure>`;
   }
   return {
     update({ picks, mine: m, left }) {
