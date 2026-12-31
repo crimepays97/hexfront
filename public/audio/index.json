@@ -1,6 +1,14 @@
 {
  "files": [
   {
+   "file": "air-alarm.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": [
+    "building-alarm-sfx.js"
+   ]
+  },
+  {
    "file": "ak-shot.mp3",
    "bytes": 36909,
    "seconds": null,
@@ -662,7 +670,7 @@
   },
   {
    "file": "research-start.mp3",
-   "bytes": 49581,
+   "bytes": 73197,
    "seconds": null,
    "usedBy": [
     "radio-sfx.js"
@@ -733,8 +741,40 @@
    ]
   },
   {
+   "file": "tally-bonus.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
+   ]
+  },
+  {
+   "file": "tally-boom.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
+   ]
+  },
+  {
    "file": "tally-count.mp3",
    "bytes": 13293,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
+   ]
+  },
+  {
+   "file": "tally-reveal.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
+   ]
+  },
+  {
+   "file": "tally-through.mp3",
+   "bytes": 73197,
    "seconds": null,
    "usedBy": [
     "tally-sfx.js"

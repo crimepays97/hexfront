@@ -11,11 +11,11 @@ import { areaIn, areaSpot, areaSpots } from "./take-area.js";
 export const POST = {
   r: 260, // how far round its middle a unit stands "at" the post
   secs: 20, fast: 5, // one unit alone takes it in 20 s, n units in 20 / n, never faster than 5 s (chosen by the AI)
-  mastSecs: 60, // the radio mast takes a full minute, however many stand there (Bene 31.12.2026)
+  mastSecs: 10, // the radio mast is taken quickly, in 10 s however many stand there (Bene 31.12.2026; before a full minute)
   towerSecs: 120, towerR: 320, // the great radio tower of a map of the editor (docs/features/grosser-funkturm.md): two minutes alone in its area, however many; its holder sees the whole map
   reach: 800, // a unit without another goal walks to a post this near that is not its side's (chosen by the AI)
   oil: 2, // filling station: oil per second, as much as an oil derrick of level 1 (chosen by the AI)
-  sight: 1800, // radio mast: enemies this near are uncovered, houses hide nothing from it (chosen by the AI)
+  sight: 2100, // radio mast: enemies this near are uncovered, houses hide nothing from it (Bene 31.12.2026: a small circle, a little larger than the 1800 of before)
   eye: 1e6, // the height of that eye: over every house
 };
 export const ROAD = {
@@ -59,16 +59,8 @@ export function postStep(b, ev) {
 const held = (b, side, kind) => (b.posts ? b.posts.filter((z) => z.own === side && z.kind === kind) : []);
 /** Oil per second from the filling stations a side holds. */
 export const postOil = (b, side) => (b.posts ? held(b, side, "fuel").length * POST.oil : 0);
-/** What one radio mast uncovers (Bene 31.12.2026): about the half of the town on its side of the field. A row of circles over that half, from the edge of the town to its middle
- *  (between two circles the edge falls back a little: "about"). Without a town it looks POST.sight round itself. */
-export function mastEyes(b, z) {
-  const t = b.city?.length ? cityBox(b.city) : null;
-  if (!t || !(t.x1 > t.x0)) return [{ x: z.x, y: z.y, r: POST.sight }];
-  const mid = b.posts?.[0]?.map ? b.w / 2 : (t.x0 + t.x1) / 2, end = z.home === 0 ? t.x0 : t.x1, r = Math.abs(mid - end) / 2, x = (mid + end) / 2, n = Math.max(2, Math.ceil(b.ch / r) + 1);
-  return Array.from({ length: n }, (_, i) => ({ x, y: (b.ch * i) / (n - 1), r }));
-}
-/** The eyes of the radio masts a side holds: [{ x, y, r }]. cap: the situation card "Funkstille". */
-export const postEyes = (b, side, cap = Infinity) => held(b, side, "mast").flatMap((z) => mastEyes(b, z).map((q) => ({ ...q, r: Math.min(cap, q.r) })));
+/** The eyes of the radio masts a side holds: [{ x, y, r }], a small circle round each. cap: the situation card "Funkstille". */
+export const postEyes = (b, side, cap = Infinity) => held(b, side, "mast").map((z) => ({ x: z.x, y: z.y, r: Math.min(cap, POST.sight) }));
 
 /** Where a unit with nothing else to do goes: a near post that is not its side's; at the post it stays until it is taken. */
 export function postGoal(b, u) {

@@ -15,15 +15,14 @@ describe("radio masts on Vostokgorod", () => {
     for (const u of b.units) u.x = 100;
     expect(roadPace(b, { t: "sol", x: 500, y: 1800 } as any)).toBe(1);
   });
-  it("taken, it uncovers its own half of the town and not beyond the middle", () => {
+  it("taken, it uncovers a small circle round it", () => {
     const b = match(), z = b.posts[0], u = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 0, x: z.x + 120, y: z.y } as any, 0);
     b.units.push(u);
     for (let i = 0; i < 60 * 70 && z.own !== 0; i++) { b.tick += 1; postStep(b, []); u.x = z.x + 120; u.y = z.y; }
     expect(z.own).toBe(0);
     const eyes = postEyes(b, 0), seen = (x: number, y: number) => eyes.some((e: any) => Math.hypot(x - e.x, y - e.y) <= e.r);
-    expect(seen(b.city.$town.x0 + 1000, 3000)).toBe(true);
-    expect(seen(b.w / 2 - 2500, b.ch / 2)).toBe(true);
-    expect(seen(b.w / 2 + 500, b.ch / 2)).toBe(false);
+    expect(seen(z.x + 2000, z.y)).toBe(true);
+    expect(seen(z.x + 2200, z.y)).toBe(false);
     expect(postEyes(b, 1)).toEqual([]);
   });
   it("the match runs with them", () => {

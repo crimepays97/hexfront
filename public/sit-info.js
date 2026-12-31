@@ -70,7 +70,7 @@ const T = {
 export function sitInfo(b, me, { key, owner, own, goal }, lang) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v, d = 0) => v.toLocaleString(l === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: d }), foe = owner !== null && owner !== me, S = 60, rows = [], add = (k, v) => rows.push(`<div class="ct-row"><span>${k}</span><b>${v}</b></div>`);
   const free = owner !== null && owner < 0 && key !== 'square', who = free ? `<div class="mi-who mi-free">${t.nobody}</div>` : owner === null ? `<div class="mi-who">${t.pick}</div>` : `<div class="mi-who ${foe ? 'mi-foe' : 'mi-me'}">${foe ? t.foe : t.mine}</div>`, sheet = (pic, say, title) => ({ card: 'sit', title, lang, sheet: `${pic}${who}<p class="mi-p">${say}</p>${rows.join('')}` });
-  if ((key === 'hosp' || key === 'bazaar') && b.plaza) { // a house: its model turns in the window (site-model.js), in the view of the cards of the buildings
+  if ((key === 'hosp' || key === 'bazaar') && b.boon) { // a house: its model turns in the window (site-model.js), in the view of the cards of the buildings
     add(...(key === 'hosp' ? [t.heals[free ? 2 : foe ? 1 : 0], `${BOON.heal} ${t.ps}`] : [t.cheaper[free ? 2 : foe ? 1 : 0], `−${pc(BOON.cheap)} %`])); add(t.secs, t.hold);
     if (goal?.k !== undefined && foe) { const h = b.hz, by = h.ct[goal.k]; add(t.takeH, `${h.need?.[goal.k] ?? HOUSE.secs} s`); if (by >= 0 && h.cs[goal.k] > 0) add(t.taking[by === me ? 0 : 1], `${Math.floor(Math.min(1, h.cs[goal.k] / (h.need?.[goal.k] ?? HOUSE.secs)) * 100)} %`); } // chosen as a goal (goal-pick.js)
     const model = { key: key === 'hosp' ? 'hospital' : key, fac: null, level: 1, foe: false };

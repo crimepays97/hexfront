@@ -18,11 +18,11 @@ describe("CLASSIC V2: the long map with 1200 less at both ends (Bene 27.12.2026)
   });
   it("the nests keep their distance to the town", () => { expect(nestXOf(RT.wAlt)).toBe(5760 - 1200); expect(nestXOf(RT.w)).toBe(RT.nestX); });
   it("the editor loads it whole, by its name", () => { const m = cleanMap(structuredClone(CLASSIC_V2)); expect(m.name).toBe("CLASSIC V2"); expect(m.items.length).toBe(CLASSIC_V2.items.length); });
-  it("Classic V3 is the map of the match: the V2 map with its front and six houses before the bases; the editor loses nothing of it", () => {
+  it("Classic V3 (Sand Canyon) is the map of the match: no big square, the great radio tower in the middle; the editor loses nothing of it", () => {
     const m = cleanMap(structuredClone(CLASSIC_V3)); expect(m.name).toBe("Classic V3"); expect(m.items).toEqual(CLASSIC_V3.items); expect(m.layers).toEqual(CLASSIC_V3.layers);
-    expect(CLASSIC_V3.items.length).toBe(withFront(CLASSIC_V2).items.length + 6 - 2);
+    expect(Object.keys(CLASSIC_V3.layers.plaza)).toEqual([]); expect(CLASSIC_V3.items.filter((i: any) => i.a === "bigMast").length).toBe(1);
     const b = createRt(5, { probe: true, alt: true, factions: ["krasny", "cartel"] });
-    expect(b.city.$map).toBe(CLASSIC_V3); expect(b.city.$town).toEqual(mapCity(withFront(CLASSIC_V2)).$town);
+    expect(b.city.$map).toBe(CLASSIC_V3); expect(b.plaza).toBeUndefined(); expect(b.posts.map((z: any) => z.kind)).toEqual(["fuel", "mast", "fuel", "mast", "tower"]);
     expect(b.city.filter((c) => !c.stall && (c.x < 6000 || c.x > 14400) && c.roof !== undefined && c.fl > 0).length).toBe(6);
   });
 });

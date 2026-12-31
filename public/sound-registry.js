@@ -114,7 +114,7 @@ export const REGISTRY = [
   Y('site', 'build', 'Baustelle', 'Building site'),
   Y('tex', 'build', 'Tunnelausgang der Rebellen entsteht', 'Rebel tunnel exit appears'),
   // events
-  Y('alarm', 'events', 'Alarm (Luftschlag)', 'Alarm (air strike)'),
+  { ...Y('alarm', 'events', 'Alarm (Luftschlag)', 'Alarm (air strike)'), kind: 'sample', file: 'air-alarm.mp3' },
   E('upgrade', 'Forschung fertig', 'Research complete', 'sample', 'upgrade.m4a'),
   E('nuke', 'Atombombe: Explosion (Einschlag)', 'Atomic bomb: explosion (impact)', 'sample', 'nuke-blast2.mp3'),
   E('nukewave', 'Atombombe: Druckwelle', 'Atomic bomb: blast wave', 'sample', 'nuke-wave.mp3'),
@@ -132,9 +132,9 @@ export const REGISTRY = [
   E('radarOff', 'Satellit aus', 'Satellite off', 'synth'),
   E('drumroll', 'Trommelwirbel', 'Drum roll', 'sample', 'drum-roll.mp3'),
   E('tally.count', 'Auswertung: Zähl-Piep', 'Tally: counting blip', 'synth'),
-  E('tally.reveal', 'Auswertung: Modell aufgedeckt', 'Tally: model uncovered', 'synth'),
-  E('tally.through', 'Auswertung: Durchbruch', 'Tally: breakthrough', 'synth'),
-  E('tally.bonus', 'Auswertung: Bonus', 'Tally: bonus', 'synth'),
+  E('tally.reveal', 'Auswertung: Modell aufgedeckt', 'Tally: model uncovered', 'sample', 'tally-reveal.mp3'),
+  E('tally.through', 'Auswertung: Durchbruch', 'Tally: breakthrough', 'sample', 'tally-through.mp3'),
+  E('tally.bonus', 'Auswertung: Bonus', 'Tally: bonus', 'sample', 'tally-bonus.mp3'),
   E('tally.laugh', 'Auswertung: Lachen', 'Tally: laugh', 'synth'),
   // interface
   { key: 'vsgo', fn: 'ui', group: 'ui', de: 'Beide bereit, Lichtblitz zur Fraktionswahl', en: 'Both ready, flash into the faction pick', kind: 'sample', file: 'vs-go.mp3', units: [] },

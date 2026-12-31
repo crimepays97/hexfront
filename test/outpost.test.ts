@@ -4,6 +4,7 @@ import { createRt, oilRate, rtStep, fortCheck, RT } from "../public/rt.js"
 // @ts-ignore
 import { DT, simUnit, stepBattle } from "../public/sim.js"
 // @ts-ignore
+import { metres } from "../public/metres.js"
 import { POST, ROAD, postEyes, postStep, postGoal, roadDir, roadPace } from "../public/outpost.js"
 // @ts-ignore
 import { FRONT, withFront } from "../public/maps/classic-front.js"
@@ -27,7 +28,7 @@ const post = (b: any, kind: string, home: number) => b.posts.find((z: any) => z.
 
 describe("filling stations and radio masts in front of the town (new Classic)", () => {
   it("two on each side, mirrored, nobody's at the start: no oil and no sight from them; other modes have none", () => {
-    const b = match(); expect(b.posts.length).toBe(4)
+    const b = match(); expect(b.posts.length).toBe(5) // and the great radio tower of the map in the middle
     for (const kind of ["fuel", "mast"]) { const [p, q] = [post(b, kind, 0), post(b, kind, 1)]; expect([p.own, q.own]).toEqual([-1, -1]); expect(p.x + q.x).toBe(b.w); expect(p.y).toBe(q.y) }
     const rig = 2; // Krasny Vektor begins with a derrick
     expect(oilRate(b, 0)).toBe(0); expect(oilRate(b, 1)).toBe(rig); expect(postEyes(b, 0)).toEqual([]); expect(postEyes(b, 1)).toEqual([])
@@ -38,7 +39,7 @@ describe("filling stations and radio masts in front of the town (new Classic)", 
     for (let i = 0; i < 60 * 40 && z.own < 0; i++) rtStep(b, []); expect(z.own).toBe(0); expect(oilRate(b, 0)).toBe(POST.oil)
     const c = match(), q = post(c, "mast", 0); const foe = man(c, 1, q.x, q.y + 150); run(c, 8); man(c, 0, q.x, q.y - 150); run(c, 30); expect(q).toMatchObject({ own: -1, both: true })
     foe.dead = true; run(c, 1); expect(q.take).toBe(0); expect(q.p).toBeLessThan(0.1) // what the enemy had begun is lost
-    run(c, POST.mastSecs - 1.5); expect(q.own).toBe(-1); run(c, 2); expect(q.own).toBe(0) // the radio mast takes a minute
+    run(c, POST.mastSecs - 1.5); expect(q.own).toBe(-1); run(c, 2); expect(q.own).toBe(0) // the radio mast takes 10 s
   })
   it("nobody's post in the picture: neutral words; the enemy taking the one before my base is told, the one before his own is not", () => {
     const b = match(), mem: any = {}; expect(postInfo(post(b, "fuel", 0), 0, "de").sheet).toContain("Neutral"); expect(postInfo(post(b, "mast", 1), 0, "en").sheet).toContain("Whoever holds it"); expect(JSON.stringify(postInfo(post(b, "mast", 1), 0, "de"))).not.toContain("undefined")
@@ -64,7 +65,7 @@ describe("filling stations and radio masts in front of the town (new Classic)", 
     run(b, 30); expect(z).toMatchObject({ own: 0, p: 0 })
   })
   it("the radio mast uncovers enemies near it, behind houses too, for whoever holds it", () => {
-    const b = heldMatch(), z = post(b, "mast", 1), near = man(b, 1, z.x - 1500, z.y), far = man(b, 1, z.x + 1900, z.y)
+    const b = heldMatch(), z = post(b, "mast", 1), near = man(b, 1, z.x - 1500, z.y), far = man(b, 1, z.x + 2300, z.y)
     stepBattle(b, []); expect([near.hid, far.hid]).toEqual([true, true])
     z.own = 0; stepBattle(b, []); expect([near.hid, far.hid]).toEqual([false, true])
   })
@@ -107,7 +108,7 @@ describe("what the player reads about the posts", () => {
     z.own = 0; expect(postAlert(postNews(mem, b, 0, 1200)[0], "en")[0]).toBe("Filling station taken")
   })
   it("the info window and the oil window take their numbers from the rules", () => {
-    const b = heldMatch(); for (const l of ["de", "en"]) { expect(postInfo(post(b, "fuel", 0), 0, l).sheet).toContain(`+${POST.oil} `); expect(postInfo(post(b, "mast", 1), 0, l).sheet).toContain(l === "de" ? "halbe Stadt" : "half the town") }
+    const b = heldMatch(); for (const l of ["de", "en"]) { expect(postInfo(post(b, "fuel", 0), 0, l).sheet).toContain(`+${POST.oil} `); expect(postInfo(post(b, "mast", 1), 0, l).sheet).toContain(metres(POST.sight, l)) }
     expect(oilInfo(b, 0, "de").sheet).toContain("Tankstellen")
   })
 })
