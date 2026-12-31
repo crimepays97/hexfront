@@ -360,11 +360,18 @@ export function openUnits(lang, back) {
   // the menu bar stays usable above the wiki: a click there closes the wiki (the wiki button only closes it)
   const onBar = (e) => { const b = e.target.closest?.('.mb button'); if (!b || !el.isConnected) return; if (b.dataset.units) { e.stopPropagation(); e.preventDefault(); } close(); };
   document.addEventListener('click', onBar, true);
+  // Esc leads back to the main menu from every page (Bene 31.12.2026), also when nothing in here has the focus; an open research card closes first, and the show room
+  // and the duel lie on top and take Esc themselves
+  const onEsc = (e) => {
+    if (e.key !== 'Escape' || !el.isConnected || document.querySelector('#stage, #duel')) return;
+    e.preventDefault(); e.stopPropagation();
+    const rt = stage.querySelector('.um-page:not(.out) .um-rtree[data-open]:not([data-open=""])'); if (rt) showResearch(rt, { type: 'open', key: '' }); else close();
+  };
+  document.addEventListener('keydown', onEsc, true);
   let gone = false; // it fades out like the rest of the menu (start.css), then it is taken down
-  const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); el.classList.add('um-gone'); el.inert = true; info(null); setTimeout(() => el.remove(), 200); back?.focus(); };
+  const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); document.removeEventListener('keydown', onEsc, true); el.classList.add('um-gone'); el.inert = true; info(null); setTimeout(() => el.remove(), 200); back?.focus(); };
   el.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('um-show')) { e.preventDefault(); demo(e.target); }
-    else if (e.key === 'Escape') { const rt = stage.querySelector('.um-page:not(.out) .um-rtree[data-open]:not([data-open=""])'); if (rt) showResearch(rt, { type: 'open', key: '' }); else if (cur !== -1) go(-1); else close(); }
     else if (cur !== -1 && e.key === 'ArrowRight') { e.preventDefault(); step(1); }
     else if (cur !== -1 && e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
     e.stopPropagation();

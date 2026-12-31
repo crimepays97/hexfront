@@ -25,12 +25,12 @@ import { WS } from './models3d.js';
 import * as THREE from 'three';
 
 const T = {
-  de: { title: 'Map-Editor', close: 'Schließen', publish: 'Veröffentlichen', sending: 'Wird veröffentlicht …', published: 'Veröffentlicht: Die Karte steht jetzt unter „Community-Karten“.', pubLarge: 'Die Karte ist zu groß zum Veröffentlichen.', pubBad: 'Der Server nimmt diese Karte nicht an.', pubFail: 'Veröffentlichen ist fehlgeschlagen. Versuche es später noch einmal.', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', ruler: 'Lineal', rulerHint: 'Lineal: Punkt A anklicken, dann Punkt B', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', edge: 'Kante', hard: 'Hart', soft: 'Weich', power: 'Deckkraft', wipeTex: 'Textur radieren', texTip: 'Textur wählen und auf die Karte malen. Tasten + und −: Pinselgröße · Rechtsklick: Textur wegnehmen. Texturen ändern nur das Aussehen.', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
+  de: { title: 'Map-Editor', close: 'Schließen', publish: 'Veröffentlichen', sending: 'Wird veröffentlicht …', published: 'Veröffentlicht: Die Karte steht jetzt unter „Community-Karten“.', pubLarge: 'Die Karte ist zu groß zum Veröffentlichen.', pubBad: 'Der Server nimmt diese Karte nicht an.', pubFail: 'Veröffentlichen ist fehlgeschlagen. Versuche es später noch einmal.', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', area: 'Bereich', areaHint: 'Bereich: Fläche auf dem Boden ziehen, danach malt und löscht jeder Pinsel nur darin. Nochmal B oder Esc hebt ihn auf.', ruler: 'Lineal', rulerHint: 'Lineal: Punkt A anklicken, dann Punkt B', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', edge: 'Kante', hard: 'Hart', soft: 'Weich', power: 'Deckkraft', wipeTex: 'Textur radieren', texTip: 'Textur wählen und auf die Karte malen. Tasten + und −: Pinselgröße · Rechtsklick: Textur wegnehmen. Texturen ändern nur das Aussehen.', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
     allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
-    need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechtsklick: löschen · Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster · Strg: bündig anheften', paused: 'angehalten' },
-  en: { title: 'Map editor', close: 'Close', publish: 'Publish', sending: 'Publishing …', published: 'Published: the map is now listed under “Community maps”.', pubLarge: 'The map is too large to publish.', pubBad: 'The server does not accept this map.', pubFail: 'Publishing failed. Try again later.', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', ruler: 'Ruler', rulerHint: 'Ruler: click point A, then point B', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', edge: 'Edge', hard: 'Hard', soft: 'Soft', power: 'Strength', wipeTex: 'Erase texture', texTip: 'Pick a texture and paint it on the map. Keys + and −: brush size · Right click: take the texture away. Textures only change the look.', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
+    need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechtsklick: löschen · Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster, beim Ziehen gerade Linie · Strg: bündig anheften', paused: 'angehalten' },
+  en: { title: 'Map editor', close: 'Close', publish: 'Publish', sending: 'Publishing …', published: 'Published: the map is now listed under “Community maps”.', pubLarge: 'The map is too large to publish.', pubBad: 'The server does not accept this map.', pubFail: 'Publishing failed. Try again later.', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', area: 'Area', areaHint: 'Area: drag a rectangle on the ground, then every brush paints and erases only inside it. B again or Esc removes it.', ruler: 'Ruler', rulerHint: 'Ruler: click point A, then point B', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', edge: 'Edge', hard: 'Hard', soft: 'Soft', power: 'Strength', wipeTex: 'Erase texture', texTip: 'Pick a texture and paint it on the map. Keys + and −: brush size · Right click: take the texture away. Textures only change the look.', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
     allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
-    need: 'Place units for both teams first.', win: (n) => `Team ${n} wins`, draw: 'No winner', after: (s) => `after ${s} s`, unit: 'Unit', alive: 'Survived', dmg: 'Damage', kills: 'Kills', quota: 'The storage of the browser is full. Keep the map as a file.', hint: 'Right click: delete · Right drag: move · Shift + right drag: turn · Wheel: zoom · Shift: off the grid · Ctrl: attach flush', paused: 'paused' },
+    need: 'Place units for both teams first.', win: (n) => `Team ${n} wins`, draw: 'No winner', after: (s) => `after ${s} s`, unit: 'Unit', alive: 'Survived', dmg: 'Damage', kills: 'Kills', quota: 'The storage of the browser is full. Keep the map as a file.', hint: 'Right click: delete · Right drag: move · Shift + right drag: turn · Wheel: zoom · Shift: off the grid, while dragging a straight line · Ctrl: attach flush', paused: 'paused' },
 };
 const DRAFT = 'wf_map', STORE = 'wf_maps', pics = new Map();
 let models = null;
@@ -44,8 +44,8 @@ export function openMapEditor(lang, done, test = false) {
   const el = document.createElement('div'); el.id = 'mapedit'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   el.style.setProperty('--c0', current.own); el.style.setProperty('--c1', current.enemy);
   const btn = (act, label, title = '', cls = '') => `<button type="button" data-act="${act}" class="${cls}"${title ? ` title="${title}"` : ''}>${label}</button>`, attr = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  el.innerHTML = `<svg class="me-rule" aria-hidden="true" hidden><line class="me-r0"/><line class="me-r1"/><circle r="6"/><circle r="6"/><text class="me-ra">A</text><text class="me-rb">B</text><text class="me-rd"></text></svg><svg class="me-rule me-ring" aria-hidden="true" hidden><polygon class="me-r0"/><polygon class="me-r1"/><polygon class="me-r2"/></svg><header class="me-top"><h2>${t.title}</h2><input class="me-name" type="text" maxlength="40" placeholder="${t.name}" aria-label="${t.name}"><label>${t.w}<input class="me-w" type="number" step="100" min="${LIM.w[0]}" max="${LIM.w[1]}"></label><label>${t.h}<input class="me-h" type="number" step="100" min="${LIM.h[0]}" max="${LIM.h[1]}"></label>
-<span class="me-g">${btn('undo', '↶', t.undo)}${btn('redo', '↷', t.redo)}${btn('grid', '▦', t.grid)}${btn('ruler', '📏 ' + t.ruler, t.ruler + ' (L)')}</span><span class="me-g">${btn('fresh', t.fresh)}${btn('load', t.load)}${btn('save', t.save, '', 'me-hot')}${test ? btn('publish', t.publish) : ''}</span>${btn('close', '✕ ' + t.close, '', 'me-x')}</header>
+  el.innerHTML = `<svg class="me-rule" aria-hidden="true" hidden><line class="me-r0"/><line class="me-r1"/><circle r="6"/><circle r="6"/><text class="me-ra">A</text><text class="me-rb">B</text><text class="me-rd"></text></svg><svg class="me-rule me-area" aria-hidden="true" hidden><polygon/></svg><svg class="me-rule me-ring" aria-hidden="true" hidden><polygon class="me-r0"/><polygon class="me-r1"/><polygon class="me-r2"/></svg><header class="me-top"><h2>${t.title}</h2><input class="me-name" type="text" maxlength="40" placeholder="${t.name}" aria-label="${t.name}"><label>${t.w}<input class="me-w" type="number" step="100" min="${LIM.w[0]}" max="${LIM.w[1]}"></label><label>${t.h}<input class="me-h" type="number" step="100" min="${LIM.h[0]}" max="${LIM.h[1]}"></label>
+<span class="me-g">${btn('undo', '↶', t.undo)}${btn('redo', '↷', t.redo)}${btn('grid', '▦', t.grid)}${btn('ruler', '📏 ' + t.ruler, t.ruler + ' (L)')}${btn('area', '⬚ ' + t.area, t.area + ' (B)')}</span><span class="me-g">${btn('fresh', t.fresh)}${btn('load', t.load)}${btn('save', t.save, '', 'me-hot')}${test ? btn('publish', t.publish) : ''}</span>${btn('close', '✕ ' + t.close, '', 'me-x')}</header>
 <section class="me-p"><nav class="me-tabs"></nav><div class="me-o"></div><div class="me-s"></div></section>
 <div class="me-res" aria-live="polite" hidden></div><div class="me-box" hidden></div><div class="me-note" role="status" hidden></div>
 <footer class="me-bar">${btn('run', '', '', 'me-go')}${btn('back', '↺ ' + t.back)}<span class="me-g" role="group" aria-label="${t.speed}">${[1, 2, 4].map((s) => `<button type="button" data-speed="${s}">${s}×</button>`).join('')}</span><span class="me-hint">${t.hint}</span></footer><input type="file" class="me-file" accept=".json,application/json" hidden>`;
@@ -110,7 +110,7 @@ export function openMapEditor(lang, done, test = false) {
   function press() {
     const set = (q, f) => { for (const b of el.querySelectorAll(q)) b.setAttribute('aria-pressed', String(!!f(b.dataset))); };
     set('[data-tab]', (d) => d.tab === group); set('[data-asset]', (d) => tool.t === 'item' && d.asset === tool.a); set('[data-unit]', (d) => tool.t === 'unit' && d.unit === tool.k); set('[data-layer]', (d) => tool.t === 'layer' && d.layer === tool.layer && d.kind === tool.kind); set('[data-tac]', (d) => d.tac === strike); set('[data-tex]', (d) => tool.t === 'tex' && +d.tex === tool.m); set('[data-act=wipetex]', () => tool.t === 'tex' && !tool.m); set('[data-opt=hard]', (d) => +d.v === opt.hard);
-    set('[data-act=ruler]', () => tool.t === 'ruler'); set('[data-act=pick]', () => tool.t === 'pick'); set('[data-act=erase]', () => tool.t === 'erase');
+    set('[data-act=ruler]', () => tool.t === 'ruler'); set('[data-act=area]', () => tool.t === 'area' || !!area); set('[data-act=pick]', () => tool.t === 'pick'); set('[data-act=erase]', () => tool.t === 'erase');
   }
   function heads() { $('.me-name').value = map.name; $('.me-w').value = map.w; $('.me-h').value = map.h; }
   let gridOn = true;
@@ -134,13 +134,31 @@ export function openMapEditor(lang, done, test = false) {
     $('.me-rd').textContent = R ? metres(Math.hypot(b[0] - a[0], b[1] - a[1]), l) : ''; $('.me-rb').textContent = R ? 'B' : ''; c1.toggleAttribute('hidden', !R);
   }
 
+  // ---- area (Bene 31.12.2026): a rectangle on the ground; while it is there, brushes and the eraser only work inside it ----
+  let area = null, before = null; // area: [x0, y0, x1, y1] in field units; before: the tool to go back to after dragging it
+  const inArea = (x, y) => !area || (x >= area[0] && y >= area[1] && x <= area[2] && y <= area[3]);
+  const cellIn = (k) => { const [c, r] = cellOf(k); return inArea((c + 0.5) * CELL, (r + 0.5) * CELL); };
+  const itemIn = (i) => { if (!area) return true; const [hw, hh] = footOf(ASSETS[i.a], i.r); return inArea(i.x - hw + 1, i.y - hh + 1) && inArea(i.x + hw - 1, i.y + hh - 1); };
+  /** The rectangle between two points, on the lines of the grid unless free (Shift). */
+  const rectOf = (a, b, free) => { const g = (v, max, up) => Math.max(0, Math.min(max, free ? Math.round(v) : (up ? Math.ceil(v / CELL) : Math.floor(v / CELL)) * CELL)); return [g(Math.min(a[0], b[0]), map.w), g(Math.min(a[1], b[1]), map.h), g(Math.max(a[0], b[0]), map.w, true), g(Math.max(a[1], b[1]), map.h, true)]; };
+  function toggleArea() {
+    if (area || tool.t === 'area') { area = null; if (tool.t === 'area') use(before); say(''); }
+    else { before = tool.t === 'ruler' ? { t: 'pick' } : tool; use({ t: 'area' }); say(t.areaHint); }
+    press(); el.focus({ preventScroll: true });
+  }
+  function framed() {
+    const svg = $('.me-area'), p = [];
+    if (area && !on) { const [x0, y0, x1, y1] = area, c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; c.forEach((a, k) => { const b = c[(k + 1) % 4]; for (let i = 0; i < 16; i++) { const q = scene.px(a[0] + ((b[0] - a[0]) * i) / 16, a[1] + ((b[1] - a[1]) * i) / 16); if (q) p.push(q[0].toFixed(1) + ',' + q[1].toFixed(1)); } }); }
+    svg.toggleAttribute('hidden', !p.length); if (p.length) svg.firstElementChild.setAttribute('points', p.join(' '));
+  }
+
   /** The rim of the texture brush on the ground, dashed inside: where its soft edge begins. */
   function ringed() {
     const svg = $('.me-ring'), show = tool.t === 'tex' && aim && !on && !cam; svg.toggleAttribute('hidden', !show); if (!show) return;
     const poly = (r) => { const p = []; for (let i = 0; i < 48; i++) { const q = scene.px(aim[0] + Math.cos(i * 0.1309) * r, aim[1] + Math.sin(i * 0.1309) * r); if (!q) return ''; p.push(q[0].toFixed(1) + ',' + q[1].toFixed(1)); } return p.join(' '); }, [a, b, c] = svg.children, rim = poly(opt.rad);
     a.setAttribute('points', rim); b.setAttribute('points', rim); c.setAttribute('points', opt.hard > 0 && opt.hard < 1 ? poly(opt.rad * opt.hard) : '');
   }
-  const brushOf = (id) => groundStroke(map, id, { radius: opt.rad, hard: opt.hard, strength: opt.power });
+  const brushOf = (id) => groundStroke(map, id, { radius: opt.rad, hard: opt.hard, strength: opt.power, clip: area });
   const setSlide = (name, v) => { opt[name] = name === 'rad' ? Math.max(25, Math.min(1000, v)) : v / 100; const i = el.querySelector(`[data-slide=${name}]`); if (i) { i.value = v; i.nextElementSibling.textContent = slideText(name); } press(); };
 
   // ---- test fight ----
@@ -190,7 +208,7 @@ export function openMapEditor(lang, done, test = false) {
     const x = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0), q = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
     if (x || y) { const v = view.d * 0.9 * dt, c = Math.cos(view.yaw), s = Math.sin(view.yaw); delete view.grab; view.x = Math.max(view.lim[0], Math.min(view.lim[1], view.x + (x * c + y * s) * v)); view.y = Math.max(view.lim[2], Math.min(view.lim[3], view.y + (y * c - x * s) * v)); }
     if (q) view.yaw += q * dt * 1.6;
-    ruled(); ringed(); requestAnimationFrame(step);
+    ruled(); ringed(); framed(); requestAnimationFrame(step);
   };
 
   // ---- tools ----
@@ -209,18 +227,19 @@ export function openMapEditor(lang, done, test = false) {
   const foot = (i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return [i.x, i.y, Math.max(10, hw), Math.max(10, hh)]; }, cellBox = (k) => { const [c, r] = cellOf(k); return [(c + 0.5) * CELL, (r + 0.5) * CELL, CELL / 2, CELL / 2]; };
   let city = null; const solidNow = () => (city ??= mapCity(map));
   /** What the tool shows under the pointer. */
-  function hover(e) {
-    const p = scene.at(e.clientX, e.clientY); aim = p; if (tool.t === 'ruler' || (tool.t === 'tex' && !on)) { reach(null); scene.ghost(null, []); return; } if (!p || on) { reach(null); scene.ghost(null, on && strike && p ? [[p[0], p[1], 60, 60]] : []); return; }
-    if (tool.t === 'item') { const i = newItem(p[0], p[1], e.shiftKey, e.ctrlKey || e.metaKey); scene.ghost(i, [foot(i)], !fits(map, i)); }
-    else if (tool.t === 'layer') { const c = brush(map, p[0], p[1], opt.size); scene.ghost(null, c.map(cellBox), !c.some((k) => paintable(map, tool.layer, k))); }
-    else if (tool.t === 'erase') scene.ghost(null, brush(map, p[0], p[1], opt.size).map(cellBox), true);
-    else if (tool.t === 'unit') { const b = BODY[UNITS[tool.k] ? tool.k : 'sol'] ?? [22, 22]; scene.ghost(null, [[p[0], p[1], b[0], b[1]]], !canStand(map, solidNow(), tool.k, p[0], p[1])); reach(p); }
+  function hover(e, at) {
+    const p = at ?? scene.at(e.clientX, e.clientY); aim = p; if (tool.t === 'ruler' || tool.t === 'area' || (tool.t === 'tex' && !on)) { reach(null); scene.ghost(null, []); return; } if (!p || on) { reach(null); scene.ghost(null, on && strike && p ? [[p[0], p[1], 60, 60]] : []); return; }
+    if (tool.t === 'item') { const i = newItem(p[0], p[1], e.shiftKey, e.ctrlKey || e.metaKey); scene.ghost(i, [foot(i)], !fits(map, i) || !itemIn(i)); }
+    else if (tool.t === 'layer') { const c = brush(map, p[0], p[1], opt.size).filter(cellIn); scene.ghost(null, c.map(cellBox), !c.some((k) => paintable(map, tool.layer, k))); }
+    else if (tool.t === 'erase') scene.ghost(null, brush(map, p[0], p[1], opt.size).filter(cellIn).map(cellBox), true);
+    else if (tool.t === 'unit') { const b = BODY[UNITS[tool.k] ? tool.k : 'sol'] ?? [22, 22]; scene.ghost(null, [[p[0], p[1], b[0], b[1]]], !canStand(map, solidNow(), tool.k, p[0], p[1]) || !inArea(...p)); reach(p); }
     else scene.ghost(null, []);
   }
   let act = null; // the gesture that is under way
   function begin(e, p) {
     const [x, y] = p; city = null;
     if (tool.t === 'ruler') { setPoint(p); act = { t: 'ruler', x: e.clientX, y: e.clientY }; return; }
+    if (tool.t === 'area') { if (!on) { area = null; act = { t: 'area', a: p, x: e.clientX, y: e.clientY }; } return; }
     if (on) { if (strike && x >= 0 && y >= 0 && x <= map.w && y <= map.h && !fight.over) { mapStrike(fight, opt.team, strike, x, y); fight.tac[opt.team].used[strike] = (fight.tac[opt.team].used[strike] ?? 0) + 1; if (!SHOW.duel.running) { SHOW.duel.running = true; bar(); } } return; }
     if (tool.t === 'pick') {
       const u = unitAt(x, y), n = u >= 0 ? -1 : itemAt(e, x, y); sel = u >= 0 ? { t: 'unit', n: u } : n >= 0 ? { t: 'item', n } : null; mark(); options();
@@ -234,24 +253,34 @@ export function openMapEditor(lang, done, test = false) {
     const from = act.last ?? [x, y], far = Math.hypot(x - from[0], y - from[1]), n = Math.max(1, Math.ceil(far / 45)); act.last = [x, y]; let did = 0, what = '';
     for (let j = 1; j <= n; j++) {
       const px = from[0] + ((x - from[0]) * j) / n, py = from[1] + ((y - from[1]) * j) / n;
-      if (tool.t === 'layer') { for (const k of brush(map, px, py, opt.size)) if (paintCell(map, tool.layer, tool.kind, k)) { did++; what = 'land'; } }
-      else if (tool.t === 'item') { const i = newItem(px, py, e.shiftKey, e.ctrlKey || e.metaKey), key = i.x + ',' + i.y; if (act.n && !ASSETS[i.a].snap && Math.hypot(i.x - act.px, i.y - act.py) < Math.max(50, ASSETS[i.a].w)) continue; if (act.seen.has(key) || !fits(map, i)) continue; if (map.items.length >= LIM.items) { say(t.full); break; } act.seen.add(key); act.n++; act.px = i.x; act.py = i.y; map.items.push(i); variant = Math.floor(Math.random() * 1e6); did++; what = 'items'; }
-      else if (tool.t === 'unit') { if (act.n && Math.hypot(px - act.px, py - act.py) < Math.max(60, 2.4 * (BODY[tool.k]?.[0] ?? 25))) continue; if (map.units.length >= LIM.units) { say(t.full); break; } if (!canStand(map, solidNow(), tool.k, px, py)) continue; act.n++; act.px = px; act.py = py; map.units.push({ k: tool.k, team: opt.team, x: Math.round(px), y: Math.round(py) }); laid = map.units.length - 1; did++; what = 'units'; }
+      if (tool.t === 'layer') { for (const k of brush(map, px, py, opt.size)) if (cellIn(k) && paintCell(map, tool.layer, tool.kind, k)) { did++; what = 'land'; } }
+      else if (tool.t === 'item') { const i = newItem(px, py, e.shiftKey, e.ctrlKey || e.metaKey), key = i.x + ',' + i.y; if (act.n && !ASSETS[i.a].snap && Math.hypot(i.x - act.px, i.y - act.py) < Math.max(50, ASSETS[i.a].w)) continue; if (act.seen.has(key) || !itemIn(i) || !fits(map, i)) continue; if (map.items.length >= LIM.items) { say(t.full); break; } act.seen.add(key); act.n++; act.px = i.x; act.py = i.y; map.items.push(i); variant = Math.floor(Math.random() * 1e6); did++; what = 'items'; }
+      else if (tool.t === 'unit') { if (act.n && Math.hypot(px - act.px, py - act.py) < Math.max(60, 2.4 * (BODY[tool.k]?.[0] ?? 25))) continue; if (map.units.length >= LIM.units) { say(t.full); break; } if (!inArea(px, py) || !canStand(map, solidNow(), tool.k, px, py)) continue; act.n++; act.px = px; act.py = py; map.units.push({ k: tool.k, team: opt.team, x: Math.round(px), y: Math.round(py) }); laid = map.units.length - 1; did++; what = 'units'; }
       else if (tool.t === 'erase') { const w = wipe(e, px, py); if (w) { did++; what = what && what !== w ? 'all' : w; } }
     }
     if (did) { act.did = true; if (tool.t !== 'unit') laid = -1; after(what); reach(); }
   }
   /** One stroke of the eraser takes away one kind of thing: what lay on top where it began. */
   function wipe(e, x, y) {
-    const half = (opt.size * CELL) / 2, cells = brush(map, x, y, opt.size), near = (o, m = 0) => Math.abs(o.x - x) < half + m && Math.abs(o.y - y) < half + m;
-    const kinds = { units: () => { const n = map.units.length; map.units = map.units.filter((u) => !near(u)); return n !== map.units.length && 'units'; }, items: () => { const n = map.items.length; map.items = map.items.filter((i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r), big = ASSETS[i.a].snap; return !(Math.abs(i.x - x) < (big ? hw - 1 : half) && Math.abs(i.y - y) < (big ? hh - 1 : half)); }); return n !== map.items.length && 'items'; } };
+    const half = (opt.size * CELL) / 2, cells = brush(map, x, y, opt.size).filter(cellIn), near = (o, m = 0) => Math.abs(o.x - x) < half + m && Math.abs(o.y - y) < half + m;
+    const kinds = { units: () => { const n = map.units.length; map.units = map.units.filter((u) => !near(u) || !inArea(u.x, u.y)); return n !== map.units.length && 'units'; }, items: () => { const n = map.items.length; map.items = map.items.filter((i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r), big = ASSETS[i.a].snap; return !inArea(i.x, i.y) || !(Math.abs(i.x - x) < (big ? hw - 1 : half) && Math.abs(i.y - y) < (big ? hh - 1 : half)); }); return n !== map.items.length && 'items'; } };
     for (const layer of ['bridge', 'road', 'plaza', 'water']) kinds[layer] = () => { let n = 0; for (const k of cells) if (k in map.layers[layer]) { delete map.layers[layer][k]; if (layer === 'water') delete map.layers.bridge[k]; n++; } return n && 'land'; };
-    kinds.ground = () => act.t === 'erase' && groundStroke(map, 0, { radius: half }).to(x, y) && 'ground';
+    kinds.ground = () => act.t === 'erase' && groundStroke(map, 0, { radius: half, clip: area }).to(x, y) && 'ground';
     for (const k of act.kind ? [act.kind] : Object.keys(kinds)) { const r = kinds[k](); if (r) { act.kind = k; return r; } }
     return null;
   }
+  /** Shift held during a stroke (Bene 31.12.2026): the pointer only counts along x or y, whichever it left the anchor on first, so a road stays straight. The anchor is
+   *  where the stroke began, or where it was when Shift went down. */
+  function straight(e, p) {
+    if (act.t === 'pan' || act.t === 'area') return p;
+    if (!e.shiftKey) { act.pin = p; act.axis = null; return p; }
+    const [ax, ay] = act.pin, dx = p[0] - ax, dy = p[1] - ay;
+    if (act.axis == null) { if (Math.hypot(dx, dy) < CELL / 2) return act.pin; act.axis = Math.abs(dx) < Math.abs(dy) ? 1 : 0; }
+    return act.axis ? [ax, p[1]] : [p[0], ay];
+  }
   function drag(e, p) {
     if (act.t === 'ruler') { aim = p; return; }
+    if (act.t === 'area') { if (Math.hypot(e.clientX - act.x, e.clientY - act.y) > 6) area = rectOf(act.a, p, e.shiftKey); return; }
     if (act.t === 'pan') { Object.assign(view.grab, ndc(e)); return; }
     if (act.t !== 'move') return paintAt(e, p);
     const x = p[0] + act.dx, y = p[1] + act.dy; if (!act.moved && Math.hypot(x - act.x0, y - act.y0) < 6) return; act.moved = true;
@@ -262,6 +291,7 @@ export function openMapEditor(lang, done, test = false) {
     const a = act; act = null; if (!a) return;
     if (a.t === 'ruler') { if (rule.a && !rule.b && aim && last && Math.hypot(last.clientX - a.x, last.clientY - a.y) > 8) setPoint(aim); } // pressed at A, dragged, let go at B
     else if (a.t === 'pan') delete view.grab;
+    else if (a.t === 'area') { say(''); use(before); }
     else if (a.t === 'move') { scene.hide(-1); scene.ghost(null, []); if (a.moved && a.ok) { if (sel.t === 'item') { map.items[sel.n].x = a.to[0]; map.items[sel.n].y = a.to[1]; } past.push(a.was); future.length = 0; after(sel.t === 'item' ? 'items' : 'units'); } else if (a.moved) { map = JSON.parse(a.was); stand(); } mark(); }
     else if (a.did) { past.push(a.was); if (past.length > 80) past.shift(); future.length = 0; bar(); }
   }
@@ -283,7 +313,7 @@ export function openMapEditor(lang, done, test = false) {
   const close = () => { alive = false; SHOW.reach = null; document.removeEventListener('click', onBar, true); removeEventListener('keyup', up); clearTimeout(draftT); try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } SHOW.onOver = null; SHOW.stop(); delete view.grab; document.body.classList.remove('stage'); el.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { SHOW.scene = null; scene.dispose(); })); done?.(); };
   const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(); };
   document.addEventListener('click', onBar, true);
-  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), wipetex: () => use({ t: 'tex', m: 0 }), ruler: () => { const off = tool.t === 'ruler'; use({ t: off ? 'pick' : 'ruler' }); say(off ? '' : t.rulerHint); el.focus({ preventScroll: true }); }, grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
+  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), wipetex: () => use({ t: 'tex', m: 0 }), area: toggleArea, ruler: () => { const off = tool.t === 'ruler'; use({ t: off ? 'pick' : 'ruler' }); say(off ? '' : t.rulerHint); el.focus({ preventScroll: true }); }, grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.act) ACTS[d.act]?.(); else if (d.tab) { group = d.tab; use({ t: 'pick' }); list(); }
@@ -300,12 +330,12 @@ export function openMapEditor(lang, done, test = false) {
   for (const [q, k] of [['.me-w', 'w'], ['.me-h', 'h']]) $(q).addEventListener('change', (e) => { const v = sizeOf(e.target.value, LIM[k]); if (v !== map[k]) { snap(); whole(cleanMap({ ...map, [k]: v })); limits(true); } heads(); });
   el.addEventListener('keydown', (e) => {
     e.stopPropagation(); const k = e.key.toLowerCase(), typing = e.target.matches('input');
-    if (e.key === 'Escape') { if (!$('.me-box').hidden) shut(); else if (typing) el.focus(); else if (strike) { strike = null; press(); } else if (tool.t === 'ruler' || (tool.t !== 'pick' && !on)) use({ t: 'pick' }); else if (sel) { sel = null; mark(); options(); } return; }
+    if (e.key === 'Escape') { if (!$('.me-box').hidden) shut(); else if (typing) el.focus(); else if (strike) { strike = null; press(); } else if (area || tool.t === 'area') toggleArea(); else if (tool.t === 'ruler' || (tool.t !== 'pick' && !on)) use({ t: 'pick' }); else if (sel) { sel = null; mark(); options(); } return; }
     if (typing) { if (e.key === 'Enter') el.focus({ preventScroll: true }); return; }
     if (e.key === 'Control' || e.key === 'Meta') { if (last && !act) hover({ ...last, ctrlKey: true }); return; } // the ghost jumps at once
     if (e.ctrlKey || e.metaKey) { if (on) return; if (k === 'z') { e.preventDefault(); (e.shiftKey ? ACTS.redo : ACTS.undo)(); } else if (k === 'y') { e.preventDefault(); ACTS.redo(); } else if (k === 's') { e.preventDefault(); save(); } return; }
     if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
-    else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); run(); } else if (k === 'g') ACTS.grid(); else if (k === 'l') ACTS.ruler(); else if (on) return;
+    else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); run(); } else if (k === 'g') ACTS.grid(); else if (k === 'l') ACTS.ruler(); else if (on) return; else if (k === 'b') toggleArea();
     else if (tool.t === 'tex' && (k === '+' || k === '-')) setSlide('rad', opt.rad + (k === '+' ? 1 : -1) * (opt.rad < 200 || (opt.rad === 200 && k === '-') ? 25 : 50));
     else if (k === 'r') rotate(e.shiftKey); else if (k === 'v') other(); else if (k === 'delete' || k === 'backspace') { e.preventDefault(); remove(); }
   });
@@ -314,6 +344,7 @@ export function openMapEditor(lang, done, test = false) {
   /** A right click without dragging takes away what lies there: a unit, a piece, else the ground cell. */
   const zap = (e) => {
     if (tool.t === 'ruler') { rule = { a: null, b: null }; return; }
+    if (tool.t === 'area') { toggleArea(); return; }
     const p = scene.at(e.clientX, e.clientY); if (!p || on || act) return;
     if (tool.t === 'tex') { const was = JSON.stringify(map); if (brushOf(0).to(...p)) { past.push(was); if (past.length > 80) past.shift(); future.length = 0; after('ground'); } return; }
     const was = JSON.stringify(map), size = opt.size; act = {}; opt.size = 1; const w = wipe(e, p[0], p[1]); opt.size = size; act = null;
@@ -323,15 +354,16 @@ export function openMapEditor(lang, done, test = false) {
   el.addEventListener('pointerdown', (e) => {
     if (!free(e)) return; el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); const p = scene.at(e.clientX, e.clientY); want = view.d; delete view.grab;
     tap = e.button === 2 && !e.shiftKey ? { x: e.clientX, y: e.clientY } : null;
-    if (e.button === 1 || (e.button === 2 && e.shiftKey)) { e.preventDefault(); cam = 'turn'; } else if (e.button === 2) { cam = 'pan'; if (p) view.grab = { ...ndc(e), x: p[0], y: p[1] }; } else if (e.button === 0 && p && !act) begin(e, p);
+    if (e.button === 1 || (e.button === 2 && e.shiftKey)) { e.preventDefault(); cam = 'turn'; } else if (e.button === 2) { cam = 'pan'; if (p) view.grab = { ...ndc(e), x: p[0], y: p[1] }; } else if (e.button === 0 && p && !act) { begin(e, p); if (act) act.pin = p; }
   });
   el.addEventListener('pointermove', (e) => {
     last = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, target: e.target };
     if (cam === 'turn') { view.yaw -= e.movementX * 0.006; view.pitch = Math.max(0.12, Math.min(1.52, view.pitch + e.movementY * 0.005)); return; }
     if (cam === 'pan') { if (view.grab) Object.assign(view.grab, ndc(e)); return; }
     if (!free(e) && !act) { scene.ghost(null, []); reach(null); if (tool.t === 'tex') aim = null; return; }
-    if (act) { const p = scene.at(e.clientX, e.clientY); if (p) drag(e, p); if (act?.t === 'move' || act?.t === 'pan') return; }
-    hover(e);
+    let q = null;
+    if (act) { const p = scene.at(e.clientX, e.clientY); if (p) drag(e, (q = straight(e, p))); if (act?.t === 'move' || act?.t === 'pan') return; }
+    hover(e, q);
   });
   for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, (e) => { if (tap && ev === 'pointerup' && e.button === 2 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) zap(e); tap = null; if (cam) { cam = null; delete view.grab; } end(); });
   el.addEventListener('wheel', (e) => { if (!free(e)) return; e.preventDefault(); const p = scene.at(e.clientX, e.clientY); want = Math.max(120, Math.min(view.max, want * (e.deltaY > 0 ? 1.16 : 0.86))); if (p && !cam && act?.t !== 'pan') view.grab = { ...ndc(e), x: p[0], y: p[1], wheel: true }; }, { passive: false });

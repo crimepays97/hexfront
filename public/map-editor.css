@@ -63,6 +63,7 @@
 #mapedit .me-rule circle{fill:#ffd45a;stroke:#10161c;stroke-width:2}
 #mapedit .me-rule text{fill:#fff;stroke:#10161c;stroke-width:4;paint-order:stroke;text-anchor:middle;font-size:14px;font-variant-numeric:tabular-nums}
 #mapedit .me-rule .me-rd{font-size:19px;font-weight:600;fill:#ffe3a0}
+#mapedit .me-area polygon{fill:rgba(255,212,90,.09);stroke:#ffd45a;stroke-width:2;stroke-dasharray:9 6}
 #mapedit .me-ring polygon{fill:none}
 #mapedit .me-ring .me-r2{stroke:#ffd45a;stroke-width:1.5;stroke-dasharray:5 6}
 #mapedit .me-sl input{flex:1;padding:0;border:0;background:none;accent-color:#ffcc55;cursor:pointer}
