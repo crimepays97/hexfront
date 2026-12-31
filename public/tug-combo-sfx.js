@@ -2,6 +2,8 @@
 // metal knock, a field drum, a double drum on an anvil, a gun with a horn. Plays into the game's own AudioContext at the level of the effects
 // slider (wf_vol_fx, 0 = silent); never two at once: a higher step cuts the running one off, anything else waits its turn. Between them a short
 // count click that rises with the run, at most one every 70 ms.
+// The counting work of the points: a ratchet while the reels spin (rising), a clack as each one locks, a strike at the end, a larger one with a
+// horn for a big jump. One rattle at a time (a new one cuts the old), strikes at least 180 ms apart.
 
 const LEN = [0.22, 0.42, 0.7, 1.15], noises = new WeakMap();
 function noiseOf(ac) {
@@ -54,10 +56,55 @@ const volume = () => {
   return 1;
 };
 
+/** The rattle of the reels into dest from time t: ratchet ticks that rise, and a clack for each of the n reels as it locks. */
+export function rattle(ac, dest, t, len, n, first, gap) {
+  for (let k = 0, at = 0; at < len; k++, at += 0.038) {
+    const f = 900 * 2 ** (at / Math.max(len, 0.1));
+    burst(ac, dest, t + at, 'bandpass', f * 2.2, 6, 0.5, 0.02); tone(ac, dest, t + at, 'square', f, f * 0.7, 0.05, 0.022, 0.001, 5000);
+  }
+  for (let i = 0; i < n; i++) {
+    const at = t + first + i * gap - 0.02;
+    iron(ac, dest, at, 300 * 2 ** (i / 6), 0.1, 0.09); burst(ac, dest, at, 'lowpass', 2600, 0.8, 0.45, 0.04);
+  }
+}
+/** The strike of the standing number; big: a drum, iron and a horn that rises. */
+export function landing(ac, dest, t, big) {
+  drum(ac, dest, t, big ? 0.6 : 0.4, big ? 0.55 : 0.2); iron(ac, dest, t, big ? 523 : 784, big ? 0.13 : 0.08, big ? 0.7 : 0.25);
+  if (!big) return;
+  burst(ac, dest, t, 'highpass', 3000, 0.7, 0.25, 0.3);
+  [392, 523, 659, 784].forEach((f, i) => tone(ac, dest, t + 0.05 + i * 0.075, 'sawtooth', f, f * 1.01, 0.11, i === 3 ? 0.55 : 0.16, 0.012, 2400));
+}
+
 /** ctx: the AudioContext of the game (its own page hook, game.js SNDHOOK); without one the marks are silent. */
 export function createComboSfx(ctx = () => window.hexfront?.sound?.ctx) {
   let playing = null, clicked = null; // { out, step, until }; { ac, t }
+  let spinning = null, landed = null; // { ac, out, gain, until }; { ac, t, big }
+  const ready = () => { const ac = ctx(), vol = volume(); return ac && vol && (ac.state === 'running' || ac.startRendering) ? [ac, vol] : null; };
+  const bus = (ac, level) => { const out = ac.createGain(); out.gain.value = level; out.connect(ac.destination); return out; };
   return {
+    /** len: s of the roll; n: reels that lock (first at `first`, then every `gap`); share: 1 own side, less for the enemy. */
+    roll(len, n, first, gap, share = 1) {
+      const a = ready();
+      if (!a || !n) return false;
+      const [ac, vol] = a, t = ac.currentTime + 0.005, level = 0.8 * vol * share;
+      if (spinning?.ac === ac && t < spinning.until) {
+        if (level <= spinning.level) return false; // the own counting is not cut off by the enemy's
+        spinning.out.gain.setTargetAtTime(0, t, 0.01);
+      }
+      spinning = { ac, out: bus(ac, level), level, until: t + len };
+      rattle(ac, spinning.out, t, len, n, first, gap);
+      return true;
+    },
+    land(big, share = 1) {
+      const a = ready();
+      if (!a) return false;
+      const [ac, vol] = a, t = ac.currentTime + 0.005;
+      if (landed?.ac === ac && t - landed.t < (landed.big ? 0.6 : 0.18) && !(big && !landed.big)) return false;
+      landed = { ac, t, big };
+      landing(ac, bus(ac, 0.66 * vol * share), t, big);
+      return true;
+    },
+    stop() { for (const p of [spinning, playing]) p?.out.gain.setTargetAtTime(0, p.ac.currentTime, 0.01); spinning = playing = null; },
     tick(n) {
       const ac = ctx(), vol = volume();
       if (!ac || !vol || (ac.state !== 'running' && !ac.startRendering)) return false;

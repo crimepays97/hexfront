@@ -6,6 +6,7 @@ import { WS, f2w } from './models3d.js';
 import { terrainH } from './terrain.js';
 import { DAY_AIR } from './day-cycle.js';
 import { createCombo } from './tug-combo.js';
+import { createUnitHover } from './tug-unit-hover.js';
 import { flameFire } from './flame-kit.js';
 import { current } from './colors.js';
 import { HB, UNITS } from './sim.js';
@@ -404,9 +405,11 @@ export function createBattle(me = 0) {
     for (let i = 0; i < 3 + 2 * step; i++) emit(puffs, x + around(70), y + around(40), 14, around(150 + 40 * step), 25 + rnd() * 50, around(110), 40, 130 + 25 * step, 0.55 + rnd() * 0.35, i % 2 ? 0x8a7050 : 0x4a3b2a, 0, 0.8);
   };
   const combo = createCombo(colors, place, slam, me); group.add(combo.group);
+  let view = null;
+  const hover = createUnitHover(colors, (x, y, z) => place(x, y, z).applyMatrix4(group.matrixWorld).project(view));
   /** A new match in the same scene (the next one against the same person): nothing of the old one stays. */
   function forget() {
-    combo.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
+    combo.forget(); hover.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
     for (const p of [flames, puffs, falls]) for (const o of p.list) o.age = o.life;
   }
 
@@ -494,6 +497,7 @@ export function createBattle(me = 0) {
         }
       });
       combo.frame(b, clock, dt, DAY_AIR.value.x);
+      if ((view = camera)) hover.frame(b);
       // move and draw the particles
       group.getWorldQuaternion(face).invert(); if (camera) face.multiply(camera.quaternion);
       for (const [p, set, lit] of [[flames, glow, true], [puffs, dust, false], [falls, marks, true]]) {
@@ -513,7 +517,7 @@ export function createBattle(me = 0) {
       }
     },
     dispose() {
-      combo.dispose();
+      combo.dispose(); hover.dispose();
       for (const o of [land, lights.mesh, holes.mesh, dust.mesh, glow.mesh, marks.mesh]) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); }
       for (const t of textures) t.dispose();
     },

@@ -155,8 +155,10 @@ export function tugApply(b, team, a) {
   return null;
 }
 
+/** The share of the full income at this tick (new rules: it runs up at the start). */
+const rampOf = (b) => { const r = tugRules(b.tug.v2).ramp; return r ? r.from + (1 - r.from) * Math.min(1, b.tick / r.ticks) : 1; };
 /** Money per second. */
-export const tugRate = (b, team) => (TUG.income + b.tug.wl[team].reduce((s, lv) => s + levelIncome(lv), 0) + (b.tug.keep?.[team].dir === 'spark' && b.tug.keep[team].level >= 3 ? TUG.keep.pay : 0)) * b.tug.pay[team];
+export const tugRate = (b, team) => (TUG.income + b.tug.wl[team].reduce((s, lv) => s + levelIncome(lv), 0) + (b.tug.keep?.[team].dir === 'spark' && b.tug.keep[team].level >= 3 ? TUG.keep.pay : 0)) * b.tug.pay[team] * rampOf(b);
 /** The worker the next level-up goes to (the lowest one under the unlocked tier) and its price; null when there is none. */
 export function tugNextUp(b, team) {
   const wl = b.tug.wl[team], low = Math.min(...wl);
