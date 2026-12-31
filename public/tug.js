@@ -5,10 +5,11 @@ import { simUnit, statsOf, stepBattle, UNITS, WEAPONS } from './sim.js';
 import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
 import { TUG, TUG_TIER, TUG_LOADOUT, loadoutOk, tugRules } from './tug-cards.js';
-import { tugKey, tugStats } from './tug-stats.js';
+import { TUG_FOCUS, tugKey, tugStats } from './tug-stats.js';
 import { keepInit, keepCheck, keepOrder, keepDeliver, keepBefore, keepMove, keepStep, sealed, buildFort } from './tug-keep.js';
 
 const DT = 1 / 60;
+const FOCUS_WAIT = 120; // ticks between two changes of the target choice: no endless clicking
 const menOf = (key) => TUG.men[key] ?? 1;
 const priceOf = (key) => (key === 'brk' ? TUG.breaker.price : TUG.price[TUG_TIER[key]]);
 const levelIncome = (lv) => TUG.workerIncome * 2 ** (lv - 1);
@@ -44,7 +45,7 @@ export function tugSetup(b, opts, seed = 1) {
     return u.id;
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
-  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
+  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), focus: [null, null], focusAt: [0, 0], event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
   const pay = eventRules(b).pay;
   if (pay) b.tug.pay = b.tug.pay.map((p) => p * pay);
 }
@@ -67,6 +68,7 @@ export function tugCheck(b, team, a) {
   if (a?.type === 'ignite') return b.tick < T.trench[team].ready ? 'cool' : null;
   if (a?.type === 'fort') return !Object.hasOwn(TUG.forts, a.key) ? 'bad' : T.forts[team][a.key] ? 'built' : money < TUG.fortPrice ? 'money' : null;
   if (a?.type === 'keep' || a?.type === 'breaker' || a?.type === 'seal') return keepCheck(b, team, a);
+  if (a?.type === 'focus') return !T.focus || !TUG_FOCUS.includes(a.key) ? 'bad' : (T.focus[team] ?? 'std') === a.key ? 'same' : b.tick < T.focusAt[team] ? 'focuswait' : null;
   return 'bad';
 }
 
@@ -95,6 +97,8 @@ function one(b, team, a) {
   } else if (a.type === 'fort') {
     b.money[team] = round(b.money[team] - TUG.fortPrice);
     buildFort(b, team, a.key);
+  } else if (a.type === 'focus') {
+    b.tug = { ...T, focus: swap(T.focus, team, a.key === 'std' ? null : a.key), focusAt: swap(T.focusAt, team, b.tick + FOCUS_WAIT) };
   } else keepOrder(b, team, a);
   return null;
 }

@@ -18,7 +18,7 @@ import { atGoal, targetOf } from "./conquer.js";
 import { POST, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
 import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
-import { tugKey, tugStats } from "./tug-stats.js";
+import { focusKind, tugKey, tugStats } from "./tug-stats.js";
 import { eventRules, eventStats } from "./tug-events.js";
 import { opGoal, opFoe } from "./op-path.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
@@ -1121,7 +1121,10 @@ function target(b, u) {
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
   const first = UNITS[u.t].first; // 1: vehicles before soldiers, however near the soldier stands (anti-tank emplacement); 2: vehicles and emplacements (DARIA-2)
   const prime = (e) => UNITS[e.t].armor || (first === 2 && UNITS[e.t].bld);
-  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked) && !(first && !prime(locked))) return locked;
+  const pref = b.tug?.focus?.[u.team]; // "Tauziehen": the side shoots this kind first where it is in range
+  const liked = (e) => !!e && focusKind(e, UNITS[e.t]) === pref && dist2(e) <= r2;
+  const held = locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked) && !(first && !prime(locked));
+  if (held && (!pref || liked(locked))) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
@@ -1139,7 +1142,7 @@ function target(b, u) {
     if (near(e)) return;
     if (camoOf(b, e)) return; // Volksheer: the camouflaged Hedge sniper cannot be aimed at
     // an empty machine counts as twice as far, a sandbag or HESCO block too; a block that is only in the way comes after everything else
-    const d = dist2(e) * (e.empty || UNITS[e.t].block ? 4 : 1) + (first && !(prime(e) && dist2(e) <= r2) ? 1e12 : 0) + (bare ? 1e13 : 0); // 1e12: behind every prime target that is in range
+    const d = dist2(e) * (e.empty || UNITS[e.t].block ? 4 : 1) + (first && !(prime(e) && dist2(e) <= r2) ? 1e12 : 0) + (pref && !liked(e) ? 5e12 : 0) + (bare ? 1e13 : 0); // 1e12: behind every prime target that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
       bd = d;
       best = e;
@@ -1150,6 +1153,7 @@ function target(b, u) {
     scan(b, u, UNITS[u.t].fixed ? a.r : sight, look, () => bd);
   } else for (const e of b.units) look(e);
   const inRange = best && dist2(best) <= r2;
+  if (pref) { if (held && !liked(best)) return locked; if (!liked(best)) bd -= 5e12; } // none of the chosen kind in range: as usual
   // real-time match: a unit only knows about enemies within its sight (range + 400, aircraft + 800); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= sight * sight;
   // a locked enemy that has left the range is only followed while nothing else is nearer: emplacements count like anyone else
@@ -1751,20 +1755,22 @@ export const NARK = { ...NAR, d: 15, r: farReach(750), r0: 750, cd: 0.25 }; // t
 export const BTR = { side: { d: 10, r: farReach(700), r0: 700, cd: 0.15, half: PI / 4, out: 17 } };
 /** One gun per side, each on the nearest enemy on the ground inside its own arc; it never turns or stops the carrier. */
 function sideGuns(b, u, dt, ev) {
+  const pref = b.tug?.focus?.[u.team];
   const S = BTR.side, hd = u.a ?? (u.team === 1 ? PI : 0), reach = ((b.tug ? S.r0 : S.r) + (u.roof !== undefined ? (b.tug ? HUP.roofRange0 : HUP.roofRange) : 0)) * (eventRules(b).range ?? 1), cone = dcos(S.half);
   u.sg ??= [0, 0];
   for (let k = 0; k < 2; k++) {
     u.sg[k] = Math.max(0, u.sg[k] - dt);
     if (u.sg[k] > 1e-9) continue;
     const side = hd + (k ? -PI / 2 : PI / 2), nx = dcos(side), ny = dsin(side);
-    let foe = null, best = reach;
+    let foe = null, best = 1e9;
     for (const o of b.units) {
       if (o.team === u.team || o.dead || o.home || o.hid || o.away || o.safe || UNITS[o.t].air || UNITS[o.t].wire || bareWall(o)) continue;
       const dx = o.x - u.x, dy = o.y - u.y;
-      if (dx > best || dx < -best || dy > best || dy < -best) continue;
+      if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
       const l = len(dx, dy);
-      if (l > best || dx * nx + dy * ny < l * cone || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
-      foe = o; best = l;
+      if (l > reach || dx * nx + dy * ny < l * cone || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
+      const c = l + (pref && focusKind(o, UNITS[o.t]) !== pref ? 1e6 : 0);
+      if (c <= best) { foe = o; best = c; }
     }
     u.sg[k] = S.cd * (eventRules(b).rate ?? 1) - DT / 2; // also with nothing in the arc: the next look is one shot later
     if (!foe) continue;
@@ -1775,6 +1781,7 @@ function sideGuns(b, u, dt, ev) {
 }
 /** The bed gunners of the Narco-Pickup: the left one takes the nearest enemy to the left and behind, the right one to the right and behind; `u.na[k]` is the angle he fires at (for the model). */
 function narGuns(b, u, dt, ev) {
+  const pref = b.tug?.focus?.[u.team];
   const sk = b.research?.[own(u)]?.killer ? 1 : 0; // research 'killer': Sicarios in the pickup (the model shows them): 15 damage every 0.25 s, range 750
   if ((u.sk ?? 0) !== sk) u.sk = sk;
   const S = sk ? NARK : NAR, reach = (b.tug ? S.r0 : S.r) * (eventRules(b).range ?? 1);
@@ -1789,7 +1796,8 @@ function narGuns(b, u, dt, ev) {
     u.nt ??= [undefined, undefined];
     const ok = (o) => o && !o.dead && !o.home && !o.hid && !o.away && !o.safe && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && !bareWall(o) && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
     let foe = u.nt[k] !== undefined ? b.units.find((o) => o.id === u.nt[k]) : null;
-    if (!ok(foe)) {
+    const chosen = (o) => focusKind(o, UNITS[o.t]) === pref;
+    if (!ok(foe) || (pref && !chosen(foe) && b.units.some((o) => ok(o) && chosen(o)))) { // one of the chosen kind came into reach
       foe = null;
       let best = 1e9, other = u.nt[1 - k];
       for (const o of b.units) {
@@ -1798,7 +1806,7 @@ function narGuns(b, u, dt, ev) {
         if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
         const l = len(dx, dy);
         if (l > reach || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
-        const c = l + (o.id === other ? 200 : 0);
+        const c = l + (o.id === other ? 200 : 0) + (pref && focusKind(o, UNITS[o.t]) !== pref ? 1e6 : 0);
         if (c < best) { foe = o; best = c; }
       }
     }

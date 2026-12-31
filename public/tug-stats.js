@@ -20,6 +20,10 @@ export const TUG_STAT = {
 };
 /** The longest range: 900, snipers and emplacements 1000. No unit has a minimum range on the lane. */
 export const TUG_RANGE = { base: 900, long: 1000, longKeys: ['snp', 'snk', 'rsn', 'fco', 'mg', 'pak', 'mor'] };
+/** The target choice of a side (b.tug.focus): as usual, infantry, tanks (every ground vehicle), aircraft. */
+export const TUG_FOCUS = ['std', 'inf', 'arm', 'air'];
+/** Which of these a target is; null for a house and for what is none of them. d: its UNITS entry. */
+export const focusKind = (u, d) => (d.air ? 'air' : u.t === 'sol' ? 'inf' : d.armor && !u.hq ? 'arm' : null);
 /** Under which key a unit stands in TUG_STAT: its card, else its weapon (soldiers) or type. */
 export const tugKey = (u) => u.kv ?? u.card ?? (u.t === 'sol' ? u.w : u.t); // kv: an emplacement under the fortifications, "key*damage*range"
 function change(base, key) {

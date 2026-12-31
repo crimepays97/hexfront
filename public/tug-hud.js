@@ -13,6 +13,8 @@ import { SHOW } from './unit-stage.js';
 import { current } from './colors.js';
 
 const FORTS = Object.keys(TUG.forts);
+/** The target choice (new rules): the keys Q W E R. */
+const FOCUS = { std: ['KeyQ', 'Standard', 'Standard'], inf: ['KeyW', 'Infanterie', 'Infantry'], arm: ['KeyE', 'Panzer', 'Tanks'], air: ['KeyR', 'Luft', 'Air'] };
 /** The words of the fortifications (new rules). */
 const K = {
   de: { stage: (n) => `Stufe ${n}`, pick: 'Richtung wählen (fest für die ganze Partie)', building: (s) => `Bau ${s} s`, top: 'Voll ausgebaut', breaker: 'Mauerbrecher', seal: 'Versiegeln', sealed: (s) => `Versiegelt ${s} s`, ready: (s) => `bereit in ${s} s`, soon: 'kommt mit der Lieferung', secs: 'Bauzeit 8 s', close: 'Schließen (Esc)',
@@ -30,12 +32,12 @@ const T = {
     resign: 'Aufgeben', rematch: 'Revanche', rematchWait: 'Warte auf den Gegner …', rematchOffer: 'Revanche annehmen', foeLeft: 'Gegner ist weg',
     workerTip: (price, gain) => `Neuer Arbeiter: ${price} $, bringt +${gain} $ je Sekunde`, upTip: (gain) => `Ein Arbeiter-Level verdoppelt, was dieser Arbeiter bringt (+${gain} $/s). Höchstens so hoch wie die freigeschaltete Stufe.`, unlockTip: (n) => `Stufe ${n} freikaufen: ihre Karten werden bestellbar, Arbeiter dürfen bis Lv ${n}.`, late: 'Verlängerung: beide Häuser verlieren jede Sekunde 1 % ihrer Lebenspunkte.', lateSoon: (m) => `Ab ${m}:00 läuft die Verlängerung: beide Häuser verlieren dann Leben.`,
     rules: [`Zerstöre das gegnerische Haus. Alle 20 s geht deine Bestellung los und kommt dann immer wieder.`, 'Geld fließt von selbst. Arbeiter bringen mehr; jedes Level verdoppelt ihren Ertrag.', 'Stufe 2 bis 4 werden freigekauft. Höhere Stufen sind teurer und stärker.', 'MG-Nest, Panzerabwehr und Mörser auf dem Haus: erster Klick zeigt die Reichweite, zweiter baut.', 'Der Brandgraben in deiner Hälfte (Knopf über dem Tank oder Taste G) brennt 4 s und trifft gegnerische Bodeneinheiten; 75 s nach dem Zünden ist er wieder bereit.', 'Zurücknehmen mit „−“ oder Rechtsklick gibt 30 % zurück. Umschalt: 5 auf einmal.'], lateRule: (m) => `Ab ${m}:00 ist Verlängerung: beide Häuser verlieren jede Sekunde 1 % Leben. Wer mehr zerstört hat, gewinnt bei Gleichstand.`,
-    no: { money: 'Zu wenig Geld', tier: 'Stufe noch gesperrt', level: 'Erst die nächste Stufe freikaufen', noworker: 'Erst einen Arbeiter bauen', none: 'Nichts bestellt', card: 'Nicht in deinen Karten', workers: `Höchstens ${TUG.maxWorkers} Arbeiter`, top: 'Höchste Stufe erreicht', built: 'Steht schon', cool: 'Brandgraben lädt noch', nofly: 'Flugverbot: keine Hubschrauber', over: 'Das Spiel ist vorbei', bad: 'Geht nicht' } },
+    no: { money: 'Zu wenig Geld', tier: 'Stufe noch gesperrt', level: 'Erst die nächste Stufe freikaufen', noworker: 'Erst einen Arbeiter bauen', none: 'Nichts bestellt', card: 'Nicht in deinen Karten', workers: `Höchstens ${TUG.maxWorkers} Arbeiter`, top: 'Höchste Stufe erreicht', built: 'Steht schon', cool: 'Brandgraben lädt noch', nofly: 'Flugverbot: keine Hubschrauber', focuswait: 'Ziel gerade erst gewechselt', same: 'Schon gewählt', over: 'Das Spiel ist vorbei', bad: 'Geht nicht' } },
   en: { money: '$', next: 'Next delivery', goal: 'Destroy the enemy house. Your order comes again every 20 s. Workers earn money, every level doubles it.', max: 'max.', time: 'Time', own: 'Your house', foe: 'Enemy', worker: 'Workers', up: (n) => `Worker to lv ${n}`, upNone: 'Worker level', level: (n) => `Level ${n}! Tier ${n} unlocked · workers up to lv ${n}`, unlock: (n) => `Unlock tier ${n}`, built: 'built', build: 'Build?', less: 'Cancel one', back: (p) => `${p}% back`, keys: (k) => `Key ${k} · Shift: 5 · Alt: 1 back · hold to repeat`, pause: 'Pause', on: 'Resume', give: 'Give up', sure: 'Really give up?', over: 'Overtime', win: 'Victory', lose: 'Defeat', draw: 'Draw', again: 'Again', cards: 'Change cards', menu: 'Main menu', help: 'Rules', close: 'Keep playing', front: 'Tug bar: where the front stands', g: 'G',
     resign: 'Give up', rematch: 'Rematch', rematchWait: 'Waiting for your opponent …', rematchOffer: 'Accept rematch', foeLeft: 'Opponent has left',
     workerTip: (price, gain) => `New worker: ${price} $, earns +${gain} $ per second`, upTip: (gain) => `A worker level doubles what this worker earns (+${gain} $/s). Never above the unlocked tier.`, unlockTip: (n) => `Unlock tier ${n}: its cards can be ordered, workers may reach lv ${n}.`, late: 'Overtime: both houses lose 1% of their health every second.', lateSoon: (m) => `Overtime starts at ${m}:00: both houses then lose health.`,
     rules: ['Destroy the enemy house. Your order leaves every 20 s and then keeps coming.', 'Money flows by itself. Workers bring more; every level doubles their earnings.', 'Tiers 2 to 4 are unlocked for money. Higher tiers are dearer and stronger.', 'MG nest, anti-tank gun and mortar on the house: first click shows the range, the second builds.', 'The fire trench in your half (button over the tank or key G) burns for 4 s and hits enemy ground units; it is ready again 75 s after you light it.', 'Taking an order back with “−” or right click returns 30%. Shift: five at once.'], lateRule: (m) => `From ${m}:00 it is overtime: both houses lose 1% health every second. If both fall, whoever destroyed more wins.`,
-    no: { money: 'Not enough money', tier: 'Tier still locked', level: 'Unlock the next tier first', noworker: 'Build a worker first', none: 'Nothing ordered', card: 'Not in your cards', workers: `${TUG.maxWorkers} workers at most`, top: 'Highest tier reached', built: 'Already built', cool: 'Fire trench still recharging', nofly: 'No-fly zone: no helicopters', over: 'The match is over', bad: 'Not possible' } },
+    no: { money: 'Not enough money', tier: 'Tier still locked', level: 'Unlock the next tier first', noworker: 'Build a worker first', none: 'Nothing ordered', card: 'Not in your cards', workers: `${TUG.maxWorkers} workers at most`, top: 'Highest tier reached', built: 'Already built', cool: 'Fire trench still recharging', nofly: 'No-fly zone: no helicopters', focuswait: 'Target choice just changed', same: 'Already chosen', over: 'The match is over', bad: 'Not possible' } },
 };
 
 export function createHud(el, M, { lang, pause, again, cards: change, close }) {
@@ -57,7 +59,8 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       + `<button type="button" class="tg-less" data-less="${k}" title="${t.less} · ${backTip(k)}" aria-label="${t.less}: ${tugName(k, lang)} · ${backTip(k)}">−<small>+${refundOf(tugPrice(M.b, k)).toLocaleString(lang)} ${t.money}</small></button></div>`).join('')}`
       + (n > 1 ? `<button type="button" class="tg-unlock" data-up="1"><span>${t.unlock(n)}</span>${price(TUG.tierPrice[n])}</button>` : '') + '</div>').join('')}</div>`
     + `<div class="tg-forts">${FORTS.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-fort="${k}" title="${cardTip(k, lang)}">${art(k)}<span>${tugName(k, lang)}</span>${tagWords(TUG_TAGS[k], lang)}${price(TUG.fortPrice)}</button></div>`).join('')}</div>`
-    + (keeps ? `<div class="tg-keep"><button type="button" data-keep="1"><kbd>B</kbd><b></b><small></small><em></em></button><button type="button" data-breaker="1"><kbd>N</kbd><b>${k_.breaker}</b><small></small><em>${TUG.breaker.price}</em></button><button type="button" data-seal="1" hidden><kbd>M</kbd><b>${k_.seal}</b><small></small></button></div>` : '') + '</div>'
+    + (keeps ? `<div class="tg-keep"><button type="button" data-keep="1"><kbd>B</kbd><b></b><small></small><em></em></button><button type="button" data-breaker="1"><kbd>N</kbd><b>${k_.breaker}</b><small></small><em>${TUG.breaker.price}</em></button><button type="button" data-seal="1" hidden><kbd>M</kbd><b>${k_.seal}</b><small></small></button></div>` : '')
+    + (keeps ? `<div class="tg-focus" role="radiogroup" aria-label="${lang === 'de' ? 'Ziel zuerst' : 'Shoot first'}"><b>${lang === 'de' ? 'Ziel zuerst' : 'Shoot first'}</b>${Object.entries(FOCUS).map(([k, [code, de, en]]) => `<button type="button" role="radio" data-focus="${k}" title="${lang === 'de' ? de : en} (${code.slice(3)})"><kbd>${code.slice(3)}</kbd>${lang === 'de' ? de : en}</button>`).join('')}</div>` : '') + '</div>'
     + (keeps ? `<div class="tg-choose" role="dialog" aria-label="${k_.pick}" hidden><h3>${k_.pick}</h3><div>${KEEP_DIRS.map((d, i) => `<button type="button" data-dir="${d}" class="tg-dir-${d}"><kbd>${'JKL'[i]}</kbd><b>${words[d][0]}</b><span>${[2, 3, 4].map((n) => `<u>${keepName(n, d, lang)}: ${keepWhat(n, d, lang)}</u>`).join('')}</span></button>`).join('')}</div><footer><em>${TUG.keep.price[2]}</em> · ${k_.secs} <button type="button" data-shut="1">${k_.close}</button></footer></div>` : '')
     + '<div class="tg-screen" hidden><div class="tg-box"><h2></h2><p></p><ul hidden></ul><footer></footer></div></div>';
   el.append(root);
@@ -87,7 +90,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const tell = (why) => { if (!why) return; sound('lack'); say.textContent = t.no[why] ?? k_.no[why]; say.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { say.hidden = true; }, 1600); };
   const order = (a, quiet) => { // quiet: a repeat of a held button says nothing when it is refused
     const why = M.act(team, a, quiet);
-    if (why) { if (!quiet) tell(why); } else sound(a.type === 'queue' ? (a.d < 0 ? 'unorder' : 'order') : a.type === 'worker' || a.type === 'breaker' ? 'order' : a.type === 'keep' || a.type === 'seal' ? 'build' : a.type === 'fort' ? 'build' : 'research');
+    if (why) { if (!quiet) tell(why); } else sound(a.type === 'queue' ? (a.d < 0 ? 'unorder' : 'order') : a.type === 'worker' || a.type === 'breaker' ? 'order' : a.type === 'keep' || a.type === 'seal' ? 'build' : a.type === 'fort' ? 'build' : a.type === 'focus' ? 'order' : 'research');
   };
   const aim = (key) => {
     armed = key;
@@ -108,6 +111,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   };
   const pickDir = (dir) => { choose(false); order({ type: 'keep', dir }); };
   let foeSeen = 0;
+  const focusOn = (key) => { if (!shown && !M.f.over && (state().tug.focus[team] ?? 'std') !== key) order({ type: 'focus', key }); };
   /** Draws the three buttons and tells when the enemy builds. */
   function keepFrame(b, why) {
     if (!keeps) return;
@@ -176,7 +180,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (M.f.over || shown === 'end') return;
     letGo(); aim(null); pause(on);
     window_(on ? 'help' : '', t.help, [['on', t.close, true]]);
-    if (on) screen.querySelector('ul').innerHTML = [...t.rules.map(secs), ...(keeps ? [k_.rule] : []), t.lateRule(late)].map((r) => `<li>${r}</li>`).join('');
+    if (on) screen.querySelector('ul').innerHTML = [...t.rules.map(secs), ...(keeps ? [k_.rule, lang === 'de' ? 'Zielwahl (Q W E R): Deine Einheiten und Stellungen beschießen zuerst Infanterie, Panzer oder Luft, soweit in Reichweite und ihre Waffe es kann.' : 'Target choice (Q W E R): your units and emplacements shoot infantry, tanks or aircraft first, where in range and their weapon can.'] : []), t.lateRule(late)].map((r) => `<li>${r}</li>`).join('');
     else el.focus({ preventScroll: true });
   };
   const end = (title) => {
@@ -191,6 +195,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (!d.fort) aim(null);
     if (d.keep) keepNext();
     else if (d.breaker) order({ type: 'breaker' });
+    else if (d.focus) focusOn(d.focus);
     else if (d.seal) order({ type: 'seal' });
     else if (d.dir) pickDir(d.dir);
     else if (d.shut) choose(false);
@@ -230,6 +235,8 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (e.altKey) return;
     if (keeps && !shown && !M.f.over) {
       const c = e.key.toLowerCase(), dir = KEEP_DIRS['jkl'.indexOf(c)];
+      const want = keeps && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && Object.keys(FOCUS).find((k) => FOCUS[k][0] === e.code);
+      if (want) { e.preventDefault(); if (!e.repeat) focusOn(want); return; }
       if (c === 'escape' && choosing()) { e.preventDefault(); choose(false); return; }
       if (c === 'b' || c === 'n' || c === 'm' || (dir && choosing())) {
         e.preventDefault();
@@ -294,6 +301,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
         f.title = [cardTip(k, lang), f.dataset.why].filter(Boolean).join(' · ');
       }
       keepFrame(b, why);
+      if (keeps) for (const n of root.querySelectorAll('[data-focus]')) { const on = (b.tug.focus[team] ?? 'std') === n.dataset.focus; n.classList.toggle('tg-on', on); n.setAttribute('aria-checked', on); }
       const gain = (lv) => (TUG.workerIncome * 2 ** (lv - 1) * b.tug.pay[team]).toLocaleString(lang, { maximumFractionDigits: 1 }), say_ = (node, text) => { node.title = [text, node.dataset.why].filter(Boolean).join(' · '); };
       say_($('.tg-worker'), t.workerTip(TUG.workerPrice, gain(1)));
       say_(upBtn, t.upTip(gain(next ? next.level - 1 : 1)));
