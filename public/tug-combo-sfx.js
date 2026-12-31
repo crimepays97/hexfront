@@ -1,6 +1,7 @@
 // tug-combo-sfx.js - the four strikes of the combo marks of "Tauziehen" (steps 0..3: from 2, 5, 10, 20 kills), all made here with WebAudio: a hard
 // metal knock, a field drum, a double drum on an anvil, a gun with a horn. Plays into the game's own AudioContext at the level of the effects
-// slider (wf_vol_fx, 0 = silent); never two at once: a higher step cuts the running one off, anything else waits its turn.
+// slider (wf_vol_fx, 0 = silent); never two at once: a higher step cuts the running one off, anything else waits its turn. Between them a short
+// count click that rises with the run, at most one every 70 ms.
 
 const LEN = [0.22, 0.42, 0.7, 1.15], noises = new WeakMap();
 function noiseOf(ac) {
@@ -55,8 +56,18 @@ const volume = () => {
 
 /** ctx: the AudioContext of the game (its own page hook, game.js SNDHOOK); without one the marks are silent. */
 export function createComboSfx(ctx = () => window.hexfront?.sound?.ctx) {
-  let playing = null; // { out, step, until }
+  let playing = null, clicked = null; // { out, step, until }; { ac, t }
   return {
+    tick(n) {
+      const ac = ctx(), vol = volume();
+      if (!ac || !vol || (ac.state !== 'running' && !ac.startRendering)) return false;
+      const t = ac.currentTime + 0.005;
+      if (clicked?.ac === ac && t - clicked.t < 0.07) return false;
+      clicked = { ac, t };
+      const f = 420 * 2 ** (Math.min(n, 40) / 20);
+      tone(ac, ac.destination, t, 'square', f * 1.5, f, 0.07 * vol, 0.045, 0.001, 3800);
+      return true;
+    },
     play(step) {
       const ac = ctx(), vol = volume();
       if (!ac || !vol || (ac.state !== 'running' && !ac.startRendering)) return false;

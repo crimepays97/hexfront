@@ -403,7 +403,7 @@ export function createBattle(me = 0) {
     sparks(x, y, 60, 5 + 4 * step, 240 + 60 * step);
     for (let i = 0; i < 3 + 2 * step; i++) emit(puffs, x + around(70), y + around(40), 14, around(150 + 40 * step), 25 + rnd() * 50, around(110), 40, 130 + 25 * step, 0.55 + rnd() * 0.35, i % 2 ? 0x8a7050 : 0x4a3b2a, 0, 0.8);
   };
-  const combo = createCombo(colors, place, slam); group.add(combo.group);
+  const combo = createCombo(colors, place, slam, me); group.add(combo.group);
   /** A new match in the same scene (the next one against the same person): nothing of the old one stays. */
   function forget() {
     combo.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;

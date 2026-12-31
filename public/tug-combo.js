@@ -1,13 +1,15 @@
 // tug-combo.js - the numbers in the field of "Tauziehen": the mass hits ("×7" in the colour of the side that killed, stencilled, slammed down where
 // the last one fell) and, far smaller, the damage, many losses close together summed into one number. Looks only. A fixed handful of sprites, each
 // with one canvas of its own: nothing is made per event, a canvas is drawn anew only when its number changes (at most ten times a second each).
-// b.tug.combo[team] = { n, level, until } rules when the match carries it; without it the mark counts itself.
+// b.tug.combo[team] = { n, level, until } and b.tug.score[team] rule when the match carries them; without them it counts itself. The counter on the
+// screen (from two kills on, with the sounds) is tug-combo-hud.js; in the field a mark stands only for the large runs.
 import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
 import { createComboSfx } from './tug-combo-sfx.js';
+import { createComboHud } from './tug-combo-hud.js';
 
-const WINDOW = 180, SHOWN = 2, FADE = 30, PER_SIDE = 2; // ticks of 3 s; the smallest number shown; ticks of fading out; a new combo starts while the old one fades
+const WINDOW = 180, SHOWN = 5, FADE = 30, PER_SIDE = 2; // ticks of 3 s; the smallest number shown in the field; ticks of fading out; a new combo starts while the old one fades
 const STEPS = [5, 10, 20], HIGH = [135, 185, 240, 300]; // from how many on a step, and how tall the mark is in field units
 const EDGE = ['#d9cfb8', '#f4ead0', '#ffb52e', '#ff6a14']; // the rim of the steps; the fill stays the side's colour
 const W = 256, H = 144;
@@ -25,14 +27,17 @@ function sheet(w, h, order) {
 }
 
 /** colors: per team; at(x, y, z): the world place of a field point (one shared vector is fine); impact(x, y, step): sparks and dust of a slam. */
-export function createCombo(colors, at, impact) {
-  const group = new THREE.Group(), sfx = createComboSfx();
+export function createCombo(colors, at, impact, me = 0) {
+  const group = new THREE.Group(), hud = createComboHud(colors, me, createComboSfx());
   const marks = [0, 1].map((team) => Array.from({ length: PER_SIDE }, () => ({ team, ...sheet(W, H, 13), n: 0, step: 0, drawn: 0, x: 0, y: 0, until: 0, age: 9, bump: 0 })));
   const hurts = Array.from({ length: HURTS }, () => ({ ...sheet(128, 64, 14), of: null, shown: 0, drawn: 0, age: 0 }));
   const buckets = Array.from({ length: BUCKETS }, () => ({ team: 0, x: 0, y: 0, sum: 0, born: -9, last: -9, live: false, mark: null }));
   for (const m of [...marks.flat(), ...hurts]) group.add(m.sprite);
-  const own = [0, 1].map(() => ({ n: 0, until: -1 })), newest = [0, 0], place = [null, null];
+  const own = [0, 1].map(() => ({ n: 0, until: -1 })), score = [0, 0], newest = [0, 0], place = [null, null];
   let now = 0;
+
+  // level: 0..3 counts the steps; a larger value is read as the number the step begins at (assumption, the match does not say yet)
+  const levelOf = (given, n) => Math.max(0, Math.min(3, given?.level === undefined ? stepOf(n) : given.level > 3 ? stepOf(given.level) : given.level));
 
   function draw(m) {
     const { g } = m, text = `×${m.n}`, y = 66;
@@ -75,6 +80,7 @@ export function createCombo(colors, at, impact) {
     kill(team, x, y, tick) {
       const c = own[team];
       c.n = tick < c.until ? c.n + 1 : 1; c.until = tick + WINDOW;
+      score[team] += 100 * (stepOf(c.n) + 1);
       (place[team] ??= { x: 0, y: 0 }); place[team].x = x; place[team].y = y;
     },
     /** A unit of side team lost hit points there. */
@@ -90,7 +96,7 @@ export function createCombo(colors, at, impact) {
     },
     forget() {
       for (const c of own) { c.n = 0; c.until = -1; }
-      place.fill(null);
+      place.fill(null); score.fill(0); hud.forget();
       for (const m of marks.flat()) { m.sprite.visible = false; m.n = 0; m.until = 0; }
       for (const b of buckets) { b.live = false; b.mark = null; }
       for (const m of hurts) { m.of = null; m.sprite.visible = false; }
@@ -99,6 +105,8 @@ export function createCombo(colors, at, impact) {
     frame(b, clock, dt, air) {
       now = clock;
       const light = Math.max(0.6, air), calm = PERF.on;
+      const runs = [0, 1].map((team) => { const given = b.tug.combo?.[team], c = given ?? own[team]; return { n: c.n, until: c.until, step: levelOf(given, c.n), points: 100 }; });
+      hud.frame(b.tick, runs, [b.tug.score?.[0] ?? score[0], b.tug.score?.[1] ?? score[1]], dt, calm);
       for (let team = 0; team < 2; team++) {
         const given = b.tug.combo?.[team], c = given ?? own[team], p = place[team];
         let m = marks[team][newest[team]];
@@ -108,10 +116,9 @@ export function createCombo(colors, at, impact) {
           if (fresh) { m.n = 0; m.step = 0; m.drawn = -1; }
           m.x = p.x + (team ? 90 : -90); m.y = p.y; m.until = c.until; m.sprite.visible = true;
           if (c.n !== m.n && clock - m.drawn >= 0.1) {
-            // level: 0..3 counts the steps; a larger value is read as the number the step begins at (assumption, the match does not say yet)
-            const step = Math.max(0, Math.min(3, given?.level === undefined ? stepOf(c.n) : given.level > 3 ? stepOf(given.level) : given.level));
+            const step = levelOf(given, c.n);
             if (fresh || step > m.step) { // the slam
-              m.age = 0; sfx.play(step);
+              m.age = 0;
               if (!calm) impact?.(m.x, m.y, step);
             } else m.bump = 1;
             m.n = c.n; m.step = step; m.drawn = clock; draw(m);
@@ -160,6 +167,7 @@ export function createCombo(colors, at, impact) {
       }
     },
     dispose() {
+      hud.dispose();
       for (const m of [...marks.flat(), ...hurts]) { m.tex.dispose(); m.sprite.material.dispose(); }
     },
   };
