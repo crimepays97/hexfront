@@ -50,11 +50,18 @@ describe("the points of a kill", () => {
       for (const k of [own, mid, half, end]) expect(k.pts).toBe(Math.round((k.worth * 4 * k.mult) / 10) * 10);
     }
   });
-  it("adds up over a run; the combo gives no extra points", () => {
+  it("Serie vervielfacht die neuen Punkte wie vorher", () => {
     const b = make(), ev = fall(b, 1, () => 1000, 6);
     expect(b.tug.combo[0].n).toBe(6);
     expect(b.tug.score[0]).toBe(ev.reduce((s: number, e: Any) => s + e.kill.pts, 0));
-    expect(new Set(ev.map((e: Any) => e.kill.pts)).size).toBe(1);
+    // as before: 1 + combo stage, so the first four count once and the 5th and 6th of the run twice
+    expect(ev.map((e: Any) => e.kill.series)).toEqual([1, 1, 1, 1, 2, 2]);
+    const one = ev[0].kill.pts;
+    expect(ev.map((e: Any) => e.kill.pts)).toEqual([1, 1, 1, 1, 2, 2].map((s) => s * one));
+    const [next] = fall(b, 1, () => 1000); // the run goes on in a later tick
+    expect([next.kill.series, next.kill.pts]).toEqual([2, 2 * one]);
+    rtAdvance(b, b.tug.combo[0].last + 3 * 60 + 1); // the run has ended
+    expect(fall(b, 1, () => 1000)[0].kill.series).toBe(1);
   });
   it("leaves the old rules without points", () => {
     const b = make(false), [e] = fall(b, 1, () => 1000);
