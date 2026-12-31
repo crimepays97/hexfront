@@ -2,6 +2,7 @@
 import { TUG, TUG_TIER, TUG_TAGS, TUG_SLOTS, TUG_LOADOUT, TUG_NEW, loadoutOk } from './tug-cards.js';
 import { tugName, tagWords, cardTip } from './tug-labels.js';
 import { sceneUrl } from './hotbar.js';
+import { createInfo } from './tug-info.js';
 
 const KEY = 'wf_tug', LEVEL_KEY = 'wf_tug_level';
 const ORDER = Object.keys(TUG_TIER).filter((k) => !TUG_NEW.includes(k)); // the cards of a loadout are delivered in this order
@@ -23,12 +24,12 @@ const storedLevel = () => {
 export function chooseLevel(el, lang) {
   const t = T[lang];
   return new Promise((resolve) => {
-    let level = storedLevel();
+    let level = storedLevel(), info = null;
     const box = document.createElement('div'); box.className = 'tg-screen';
-    box.innerHTML = `<div class="tg-box"><h2>${t.draftHead}</h2><p>${t.draftNote}</p><footer><span class="tg-levels" role="radiogroup" aria-label="${t.cpu}"><b>${t.cpu}</b>${LEVELS.map((v) => `<button type="button" role="radio" data-level="${v}" title="${t.tip[v]}">${t[v]}</button>`).join('')}</span>`
+    box.innerHTML = `<div class="tg-box"><h2>${t.draftHead}</h2><p>${t.draftNote}</p><footer><span class="tg-levels" role="radiogroup" aria-label="${t.cpu}"><b>${t.cpu}</b>${LEVELS.map((v) => `<button type="button" role="radio" data-level="${v}" data-tip="${t[v]} · ${t.tip[v]}" aria-label="${t[v]}: ${t.tip[v]}">${t[v]}</button>`).join('')}</span>`
       + `<button type="button" data-lo="back">${t.back}</button><button type="button" class="tg-hot" data-lo="go">${t.go}</button></footer></div>`;
     const paint = () => { for (const b of box.querySelectorAll('[data-level]')) b.setAttribute('aria-checked', b.dataset.level === level); try { localStorage.setItem(LEVEL_KEY, level); } catch { /* private window */ } };
-    const done = (out) => { el.removeEventListener('keydown', key); box.remove(); resolve(out); };
+    const done = (out) => { el.removeEventListener('keydown', key); info.dispose(); box.remove(); resolve(out); };
     const key = (e) => { if (e.key === 'Escape') done(null); };
     el.addEventListener('keydown', key);
     box.addEventListener('click', (e) => {
@@ -37,6 +38,7 @@ export function chooseLevel(el, lang) {
     });
     paint();
     el.append(box);
+    info = createInfo(el);
     box.querySelector('[data-lo="go"]').focus();
   });
 }
@@ -46,14 +48,14 @@ export function chooseLoadout(el, lang) {
   const t = T[lang];
   return new Promise((resolve) => {
     let picked = [...stored()]; // in the order of choosing: a full tier gives up its oldest card
-    let level = storedLevel(), tab = 1;
+    let level = storedLevel(), tab = 1, info = null;
     const pic = (k) => `<i style="background-image:url(${sceneUrl(k)})"></i>`;
     const box = document.createElement('div'); box.className = 'tg-screen';
     box.innerHTML = `<div class="tg-box tg-lo"><h2>${t.head}</h2><p>${t.note}</p><div class="tg-chosen" role="group" aria-label="${t.chosen}"></div><p class="tg-swap" role="status"></p>`
       + `<div class="tg-tabs" role="tablist">${[1, 2, 3, 4].map((n) => `<button type="button" role="tab" data-tab="${n}"></button>`).join('')}</div>`
       + `<div class="tg-tiers">${[1, 2, 3, 4].map((n) => `<section data-tier="${n}"><div>${ORDER.filter((k) => TUG_TIER[k] === n)
-        .map((k) => `<button type="button" class="tg-pick" data-pick="${k}" title="${cardTip(k, lang)}">${pic(k)}<span>${tugName(k, lang)}</span>${tagWords(TUG_TAGS[k], lang)}</button>`).join('')}</div></section>`).join('')}</div>`
-      + `<footer><span class="tg-levels" role="radiogroup" aria-label="${t.cpu}"><b>${t.cpu}</b>${LEVELS.map((v) => `<button type="button" role="radio" data-level="${v}" title="${t.tip[v]}">${t[v]}</button>`).join('')}</span>`
+        .map((k) => `<button type="button" class="tg-pick" data-pick="${k}" data-tip="${cardTip(k, lang)}">${pic(k)}<span>${tugName(k, lang)}</span>${tagWords(TUG_TAGS[k], lang)}</button>`).join('')}</div></section>`).join('')}</div>`
+      + `<footer><span class="tg-levels" role="radiogroup" aria-label="${t.cpu}"><b>${t.cpu}</b>${LEVELS.map((v) => `<button type="button" role="radio" data-level="${v}" data-tip="${t[v]} · ${t.tip[v]}" aria-label="${t[v]}: ${t.tip[v]}">${t[v]}</button>`).join('')}</span>`
       + `<button type="button" data-lo="back">${t.back}</button><button type="button" data-lo="std">${t.std}</button><button type="button" class="tg-hot" data-lo="go">${t.go}</button></footer></div>`;
     const of = (n) => picked.filter((k) => TUG_TIER[k] === n);
     const paint = () => {
@@ -65,13 +67,13 @@ export function chooseLoadout(el, lang) {
       }
       box.querySelector('.tg-chosen').innerHTML = [1, 2, 3, 4].map((n) => `<span>${Array.from({ length: TUG_SLOTS[n] }, (_, i) => {
         const k = of(n)[i];
-        return k ? `<button type="button" data-drop="${k}" title="${tugName(k, lang)} · ${t.drop}">${pic(k)}<small>${tugName(k, lang)}</small></button>` : `<button type="button" data-tab="${n}" class="tg-gap"><small>${t.tier} ${n} ${t.free}</small></button>`;
+        return k ? `<button type="button" data-drop="${k}" data-tip="${tugName(k, lang)} · ${t.drop}">${pic(k)}<small>${tugName(k, lang)}</small></button>` : `<button type="button" data-tab="${n}" class="tg-gap"><small>${t.tier} ${n} ${t.free}</small></button>`;
       }).join('')}</span>`).join('');
       for (const b of box.querySelectorAll('[data-level]')) b.setAttribute('aria-checked', b.dataset.level === level);
       box.querySelector('[data-lo="go"]').disabled = !loadoutOk(picked);
       try { localStorage.setItem(KEY, JSON.stringify(picked)); localStorage.setItem(LEVEL_KEY, level); } catch { /* private window */ } // "back" and Escape keep the choice
     };
-    const done = (out) => { el.removeEventListener('keydown', key); box.remove(); resolve(out); };
+    const done = (out) => { el.removeEventListener('keydown', key); info.dispose(); box.remove(); resolve(out); };
     const key = (e) => { if (e.key === 'Escape') done(null); };
     el.addEventListener('keydown', key);
     box.addEventListener('click', (e) => {
@@ -95,6 +97,7 @@ export function chooseLoadout(el, lang) {
     });
     paint();
     el.append(box);
+    info = createInfo(el);
     box.querySelector('[data-lo="go"]').focus();
   });
 }
