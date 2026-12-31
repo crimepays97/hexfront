@@ -1,172 +1,131 @@
-// tug-combo-hud.js - the combo counter of "Tauziehen" on the screen: per side a stencilled "×N" that slams in from two kills on and counts up, and
-// under it the points of the side on a steel counting work: one reel per digit, they spin and lock one after the other, then the plate is struck
-// (a big jump strikes harder and flashes). The own side stands where the own house is in the picture (seat 0 left, seat 1 right) and is larger.
-// A plain DOM layer in #tug with its own styles. Cheap: the DOM is written only when something changes, only transform and opacity move,
-// nothing is measured.
-const CSS = `
-#tug .tch{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:Impact,"Arial Narrow","Arial Black",sans-serif;font-variant-numeric:tabular-nums;line-height:1}
-#tug .tch-side{position:absolute;top:108px;display:flex;flex-direction:column-reverse;align-items:flex-start;--c:#fff;--fs:clamp(62px,8vw,128px)}
-#tug .tch-l{left:clamp(8px,2vw,32px)}
-#tug .tch-r{right:clamp(8px,2vw,32px);align-items:flex-end}
-#tug .tch-foe{--fs:clamp(36px,4.4vw,70px)}
-#tug .tch-pts{order:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:6px 9px 8px;--d:clamp(38px,3.4vw,60px);
-  background:linear-gradient(#3b3d3c,#191a19 45%,#24251f);border:2px solid #0b0907;border-top-color:#6d706b;border-bottom:4px solid var(--c);box-shadow:0 3px 8px #0009;transform-origin:0 0;white-space:nowrap}
-#tug .tch-r .tch-pts{align-items:flex-end;transform-origin:100% 0}
-#tug .tch-foe .tch-pts{--d:clamp(24px,2vw,34px);padding:4px 6px 5px}
-#tug .tch-pts small{font-size:12px;letter-spacing:.2em;color:#d9cfb8}
-#tug .tch-reels{display:flex;gap:2px;padding:2px;background:#050403}
-#tug .tch-cell{position:relative;width:calc(var(--d) * .66);height:var(--d);overflow:hidden;background:#d9cfb8;font-size:calc(var(--d) * .8);color:#17130e;text-align:center}
-#tug .tch-cell::after{content:"";position:absolute;inset:0;background:linear-gradient(#000d,#0000 30%,#0000 68%,#000d),linear-gradient(#0000 49%,#17130e66 49% 52%,#0000 52%)}
-#tug .tch-strip{display:block;will-change:transform}
-#tug .tch-strip span{display:block;height:var(--d);line-height:var(--d)}
-#tug .tch-cell.tch-zero{filter:brightness(.55)}
-#tug .tch-flash{position:absolute;inset:-2px;background:#ffd27a;opacity:0;pointer-events:none}
-#tug .tch-gain{position:absolute;top:100%;left:0;margin-top:8px;font-size:clamp(18px,1.9vw,30px);color:#ffb52e;text-shadow:2px 2px 0 #0e0b08}
-#tug .tch-r .tch-gain{left:auto;right:0}
-#tug .tch-combo{order:0;margin-top:34px;height:calc(var(--fs) + 34px);display:flex;flex-direction:column;justify-content:flex-end;align-items:inherit;visibility:hidden;transform-origin:0 100%;margin-bottom:-2px}
-#tug .tch-r .tch-combo{transform-origin:100% 100%}
-#tug .tch-num{display:block;font-size:var(--fs);color:var(--c);-webkit-text-stroke:.09em #0e0b08;paint-order:stroke fill;text-shadow:.05em .06em 0 #0e0b08;padding:0 .08em;margin-bottom:-.11em;transform-origin:30% 70%;transform:rotate(-4deg);
-  -webkit-mask:linear-gradient(#000 0 49%,transparent 49% 53%,#000 53%);mask:linear-gradient(#000 0 49%,transparent 49% 53%,#000 53%)}
-#tug .tch-r .tch-num{transform:rotate(4deg);transform-origin:70% 70%}
-#tug .tch-tag{display:flex;align-items:center;gap:4px;padding:3px 8px;background:#0e0b08;color:#f4ead0;font-size:clamp(11px,1.2vw,17px);letter-spacing:.2em}
-#tug .tch-tag i{width:14px;height:.55em;background:#ffb52e;transform:skewX(-20deg);display:none}
-#tug .tch-time{width:100%;height:4px;margin:2px 0 4px;background:var(--c);transform-origin:0 50%}
-#tug .tch-r .tch-time{transform-origin:100% 50%}
-#tug .tch-s2 .tch-tag{color:#ffb52e} #tug .tch-s3 .tch-tag{background:#ff6a14;color:#0e0b08} #tug .tch-s3 .tch-tag i{background:#0e0b08}
-#tug .tch-s2 .tch-num{text-shadow:.05em .06em 0 #0e0b08,0 0 .18em #ffb52e} #tug .tch-s3 .tch-num{text-shadow:.05em .06em 0 #0e0b08,0 0 .25em #ff6a14}
-@media (orientation:portrait) and (max-width:700px){#tug .tch-side{top:178px}#tug .tch-r{right:54px}#tug .tch-pts{padding:4px 7px}#tug .tch-pts small{display:none}}
-`;
-const HOLD = 0.8, PER_STEP = 0.055; // s: the end value stays that long; time between two counted numbers
-const DIGITS = 3, SPIN = 0.42, LOCK = 0.13, BIG = 5; // reels at least; s until the first locks; s from one lock to the next; points at once that are a big jump
+// tug-combo-hud.js - the points of "Tauziehen" on the screen: per side a score plate (the own one large, on the side of the own house), the number that
+// pops at the kill and flies into its corner (with a "×" stamp from a factor over 1), and the banner of a series of the own side. Behaviour only, the
+// look is tug-pop-look.js. Cheap: a fixed pool of nodes, the DOM is written only when something changes, only transform and opacity move, the size of
+// the layer and the height of the bottom bar are measured only when they change. Only numbers of the match are shown: none is made up.
+import { CSS, plateHtml, popHtml, bannerHtml, seriesText } from './tug-pop-look.js';
+
+const POOL = 10, SERIES = 5, SHOW = 1600, BIG = 15; // numbers at once; kills from which the banner stands; ms it stays; points that are a big one
 const spaced = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-// a reel: the ten digits three times over, so it can turn a full round before it locks
-const STRIP = Array.from({ length: 30 }, (_, i) => `<span>${i % 10}</span>`).join('');
-const turn = (k) => `translateY(calc(var(--d) * ${-k}))`;
+const shift = (x, y, k = 1) => `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) scale(${k})`;
 
 /** colors: per team (THREE.Color); me: the own team; sfx: createComboSfx(). */
 export function createComboHud(colors, me, sfx) {
-  let el = null, sides = null;
+  let el = null, watch = null, plates = null, pool = null, banner = null, bannerFx = null, de = true, width = 0, height = 0, bar = 0;
+  const run = { last: null, base: null, score: null };
 
+  function measure() {
+    const root = el.parentNode, bottom = root?.querySelector('.tg-bottom');
+    width = el.clientWidth; height = el.clientHeight; bar = bottom?.offsetHeight ?? 0;
+    for (const p of plates) if (p.node.offsetWidth) p.at = [p.node.offsetLeft + p.node.offsetWidth / 2, p.node.offsetTop + p.node.offsetHeight / 2];
+    if (bottom && !watch.bottom) watch.observe((watch.bottom = bottom));
+  }
   function build(root) {
     el = document.createElement('div'); el.className = 'tch'; el.setAttribute('aria-hidden', 'true');
-    const de = root.lang !== 'en';
-    el.innerHTML = `<style>${CSS}</style>` + [me, 1 - me].map((team, i) => `<div class="tch-side ${i ? 'tch-foe' : 'tch-own'} ${team ? 'tch-r' : 'tch-l'}" style="--c:#${colors[team].getHexString()}">`
-      + `<div class="tch-pts"><small>${i ? (de ? 'GEGNER' : 'ENEMY') : de ? 'PUNKTE' : 'SCORE'}</small><div class="tch-reels"></div><span class="tch-gain"></span><div class="tch-flash"></div></div>`
-      + `<div class="tch-combo"><span class="tch-num"></span><span class="tch-tag">${de ? 'KOMBO' : 'COMBO'}<i></i><i></i><i></i></span><div class="tch-time"></div></div></div>`).join('');
-    sides = [];
-    [...el.querySelectorAll('.tch-side')].forEach((node, i) => {
-      const q = (s) => node.querySelector(s);
-      const s = sides[i ? 1 - me : me] = { own: !i, node, pts: q('.tch-pts'), reels: q('.tch-reels'), cells: [], flash: q('.tch-flash'), gain: q('.tch-gain'), combo: q('.tch-combo'), num: q('.tch-num'), bars: [...node.querySelectorAll('.tch-tag i')], time: q('.tch-time'),
-        n: 0, step: -1, wait: 0, hold: 0, on: false, span: 1, left: -1, score: 0, shown: 0, busy: 0, jump: 0, from: 0, base: 0, seen: 0 };
-      reels(s, DIGITS); settle(s, 0);
-    });
+    de = root.lang !== 'en';
+    const hex = (team) => `#${colors[team].getHexString()}`;
+    el.innerHTML = `<style>${CSS}</style>`
+      + [0, 1].map((team) => `<div class="tch-plate ${team ? 'tch-r' : 'tch-l'}${team === me ? '' : ' tch-foe'}" style="--c:${hex(team)}">${plateHtml(team === me ? (de ? 'PUNKTE' : 'SCORE') : de ? 'GEGNER' : 'ENEMY')}</div>`).join('')
+      + `<div class="tch-banner">${bannerHtml}</div>` + `<div class="tch-pop">${popHtml}</div>`.repeat(POOL);
+    plates = [...el.querySelectorAll('.tch-plate')].map((node) => ({ node, num: node.querySelector('span'), score: 0, shown: null, pending: 0, at: [0, 0] }));
+    pool = [...el.querySelectorAll('.tch-pop')].map((node) => ({ node, bits: node.querySelector('.tch-bits'), num: node.querySelector('.tch-num'), sub: node.querySelector('.tch-sub'), x: node.querySelector('.tch-x'), use: null }));
+    banner = el.querySelector('.tch-banner');
   }
 
-  function reels(s, n) {
-    while (s.cells.length < n) {
-      const cell = document.createElement('span'); cell.className = 'tch-cell'; cell.innerHTML = `<span class="tch-strip">${STRIP}</span>`;
-      s.reels.prepend(cell); s.cells.unshift({ cell, strip: cell.firstChild, d: 0 });
+  function write(p, value) {
+    if (value !== p.shown) p.num.textContent = spaced((p.shown = value));
+  }
+  /** The plate shows the score less what is still on its way to it; never less than it showed before, unless the score itself fell. */
+  const settle = (p) => write(p, p.score < p.shown ? p.score : Math.max(p.shown ?? 0, p.score - Math.max(0, p.pending)));
+  const hop = (p, calm) => p.node.animate?.([{ transform: 'scale(1)' }, { transform: `scale(${calm ? 1.05 : 1.22}) translateY(${calm ? 0 : -4}px)`, offset: 0.35 }, { transform: 'scale(1)' }], { duration: 240 });
+
+  function fill(u) {
+    const { points, mult, team } = u.use, value = points / mult;
+    u.num.textContent = `+${spaced(points)}`;
+    u.x.textContent = mult > 1 ? `×${mult}` : ''; u.x.style.display = mult > 1 ? '' : 'none';
+    u.sub.textContent = mult > 1 && Number.isInteger(value) ? `${value} × ${mult}` : ''; u.sub.style.display = u.sub.textContent ? '' : 'none';
+    u.node.className = `tch-pop${team !== me ? ' tch-foe-pop' : points >= BIG || mult > 1 ? ' tch-big' : ''}`;
+  }
+  /** at: [x, y] in the layer. With all nodes busy the points are added to the newest number of that side, else they go straight to the plate. */
+  function pop(team, points, mult, at, calm) {
+    const plate = plates[team], big = points >= BIG || mult > 1;
+    let u = pool.find((q) => !q.use);
+    if (!u) {
+      const same = pool.filter((q) => q.use.team === team).sort((a, b) => b.use.born - a.use.born)[0];
+      if (!same) return;
+      same.use.points += points; same.use.mult = 1; plate.pending += points; fill(same);
+      return;
     }
-  }
-  /** Puts value on the reels at once; the leading zeros stay dim. */
-  function settle(s, value) {
-    const text = String(value).padStart(DIGITS, '0'); reels(s, text.length);
-    const lead = s.cells.length - String(value).length;
-    s.cells.forEach((c, i) => {
-      for (const a of c.strip.getAnimations?.() ?? []) a.cancel();
-      c.d = +(text.padStart(s.cells.length, '0')[i]); c.strip.style.transform = turn(c.d); c.cell.classList.toggle('tch-zero', i < lead);
-    });
-    s.shown = value; s.busy = 0;
-  }
-  /** The reels spin and lock from the left to the right; the strike follows in side() when the last one stands. */
-  function spin(s, value, calm) {
-    const jump = value - s.shown, old = s.cells.map((c) => c.d), before = s.cells.length;
-    settle(s, value); // the end stands already, the pictures on the way are animation
-    const moving = [];
-    s.cells.forEach((c, i) => { const from = old[i - (s.cells.length - before)] ?? 0; if (!c.cell.classList.contains('tch-zero')) moving.push([c, from]); });
-    let last = 0;
-    moving.forEach(([c, from], i) => {
-      const dur = calm ? 0.2 : SPIN + i * LOCK, to = c.d, end = (calm ? 0 : 10) + from + ((to - from + 10) % 10);
-      c.strip.animate?.([{ transform: turn(from) }, { transform: turn(end + 0.28), offset: 0.86 }, { transform: turn(end) }], { duration: dur * 1000, easing: 'cubic-bezier(.3,.1,.35,1)' });
-      last = Math.max(last, dur);
-    });
-    s.busy = last; s.jump = jump;
-    sfx.roll(last, calm ? 0 : moving.length, SPIN, LOCK, s.own ? 1 : 0.45);
-  }
-  function strikePlate(s, calm) {
-    const big = s.jump >= BIG;
-    punch(s.pts, calm ? 1.06 : big ? 1.34 : 1.14, big ? 300 : 170);
-    if (!calm) s.flash.animate?.([{ opacity: big ? 0.9 : 0.35 }, { opacity: 0 }], { duration: big ? 520 : 200, easing: 'ease-out' });
-    if (big && !calm) s.node.animate?.([0, 1, -1, 0.6, -0.3, 0].map((k) => ({ translate: `${k * 9}px ${-k * 5}px` })), { duration: 300 });
-    sfx.land(big, s.own ? 1 : 0.45);
+    u.use = { team, points, mult, born: performance.now() };
+    plate.pending += points; fill(u);
+    u.node.style.setProperty('--c', `#${colors[team].getHexString()}`);
+    const pad = big ? 150 : 70, x = Math.max(pad, Math.min(width - pad, at[0])), y = Math.max(110, Math.min(height - bar - 60, at[1])), [tx, ty] = plate.at;
+    const still = big ? 850 : 500, fly = 420, all = still + fly;
+    u.node.style.visibility = 'visible';
+    const move = u.node.animate([
+      { transform: shift(x, y, calm ? 1 : 2), opacity: 0 },
+      { transform: shift(x, y, 1), opacity: 1, offset: 100 / all },
+      { transform: shift(x, y - 14, 1), opacity: 1, offset: still / all, easing: 'cubic-bezier(.5,0,.9,.6)' },
+      { transform: shift(tx, ty, 0.45), opacity: 0.9 },
+    ], { duration: all, fill: 'forwards' });
+    if (!calm) u.bits.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: `scale(${big ? 2.4 : 1})`, opacity: 0 }], { duration: big ? 520 : 320, easing: 'ease-out' });
+    if (mult > 1) u.x.animate([{ transform: 'scale(3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1) rotate(-10deg)', opacity: 1 }], { duration: 140, delay: 160, easing: 'ease-in', fill: 'both' });
+    move.onfinish = () => {
+      if (!u.use) return;
+      plate.pending -= u.use.points; u.use = null;
+      u.node.style.visibility = 'hidden'; move.cancel();
+      for (const a of u.x.getAnimations()) a.cancel();
+      settle(plate); hop(plate, calm);
+    };
+    sfx.pop(big, team === me ? 1 : 0.4);
   }
 
-  const punch = (node, from, ms) => node.animate?.([{ transform: `scale(${from})` }, { transform: 'scale(.88)', offset: 0.55 }, { transform: 'scale(1)' }], { duration: ms, easing: 'ease-in' });
-
-  function end(s) {
-    s.on = false; s.n = 0; s.step = -1; s.gain.textContent = '';
-    s.combo.style.visibility = 'hidden';
+  function series(n, sum, calm) {
+    banner.firstChild.textContent = seriesText(de, n); banner.lastChild.textContent = `+${spaced(sum)}`;
+    const x = width / 2, y = height * 0.25;
+    bannerFx?.cancel(); banner.style.visibility = 'visible';
+    bannerFx = banner.animate([
+      { transform: shift(x, y, calm ? 1 : 1.9), opacity: 0 },
+      { transform: shift(x, y, 0.94), opacity: 1, offset: 0.09 },
+      { transform: shift(x, y, 1), opacity: 1, offset: 0.14 },
+      { transform: shift(x, y, 1), opacity: 1, offset: 0.82 },
+      { transform: shift(x, y - 30, 1), opacity: 0 },
+    ], { duration: SHOW, fill: 'forwards' });
+    bannerFx.onfinish = () => { banner.style.visibility = 'hidden'; };
+    sfx.series(n);
   }
 
-  function side(s, c, tick, score, dt, calm) {
-    // the points before this run: s.score is still the one of the last picture here
-    if (!c.n) s.base = score; else if (!s.seen || c.n < s.seen) s.base = s.score;
-    s.seen = c.n;
-    const live = c.n >= 2 && tick < c.until;
-    if (live) {
-      if (s.on && c.n < s.n) end(s); // a new run
-      const fresh = !s.on;
-      if (fresh) { s.on = true; s.combo.style.visibility = 'visible'; s.combo.style.opacity = ''; s.wait = 0; }
-      s.hold = HOLD; s.wait -= dt; s.from = s.base;
-      if (fresh || (c.n > s.n && s.wait <= 0)) {
-        s.n = fresh ? 2 : s.n + Math.ceil((c.n - s.n) / 8); s.wait = PER_STEP; s.span = Math.max(1, c.until - tick);
-        s.num.textContent = `×${s.n}`;
-        const step = Math.max(c.step, 0), slam = fresh || step > s.step;
-        if (step !== s.step) {
-          s.step = step; s.combo.className = `tch-combo tch-s${step}`;
-          s.bars.forEach((bar, i) => { bar.style.display = i < step ? 'block' : 'none'; });
-        }
-        if (slam) {
-          sfx.play(step);
-          punch(s.combo, calm ? 1.4 : 2.2 + 0.3 * step, 230);
-          if (!calm) s.node.animate?.([0, 1, -1, 0.6, -0.4, 0].map((k) => ({ translate: `${k * (5 + 3 * step)}px ${-k * (3 + 2 * step)}px` })), { duration: 260, delay: 110 });
-        } else {
-          if (s.own) sfx.tick(s.n);
-          punch(s.num, (calm ? 1.15 : 1.3 + 0.07 * step), 130);
-        }
-      }
-      // the time the run still has, in forty steps
-      const left = Math.round(Math.min(1, (c.until - tick) / s.span) * 40);
-      if (left !== s.left) { s.left = left; s.time.style.transform = `scaleX(${left / 40})`; }
-    } else if (s.on) {
-      if (s.hold === HOLD) { s.num.textContent = `×${Math.max(s.n, c.n)}`; s.time.style.transform = 'scaleX(0)'; s.left = 0; }
-      s.hold -= dt;
-      if (s.hold <= 0) end(s);
-      else if (s.hold < 0.3) s.combo.style.opacity = (s.hold / 0.3).toFixed(1);
-    }
-    if (score !== s.score) {
-      s.score = score;
-      s.gain.textContent = s.on && score > s.from ? `+${spaced(score - s.from)}` : '';
-      if (score < s.shown) settle(s, score);
-    }
-    if (s.busy > 0) { s.busy -= dt; if (s.busy <= 0) strikePlate(s, calm); } else if (s.score > s.shown) spin(s, s.score, calm);
+  function clear() {
+    for (const u of pool ?? []) { u.use = null; u.node.style.visibility = 'hidden'; for (const a of u.node.getAnimations?.({ subtree: true }) ?? []) a.cancel(); }
+    for (const p of plates ?? []) { p.score = p.pending = 0; p.shown = null; }
+    bannerFx?.cancel(); if (banner) banner.style.visibility = 'hidden';
+    run.last = run.base = run.score = null;
   }
 
   return {
-    /** runs: per team { n, step, until, points (of the newest kill that began it) }; scores: per team. */
-    frame(tick, runs, scores, dt, calm) {
+    /** scores: the points per side, undefined when the match carries none (then nothing shows); n: the kills of the own series;
+     *  pops: [{ team, points, mult, at: [ndcX, ndcY] | null }] that are new in this picture. */
+    frame(scores, n, pops, calm) {
       if (!el?.isConnected) {
         const root = document.getElementById('tug');
-        if (!root) return;
+        if (!root || !scores) return;
         if (!el) build(root);
         root.append(el);
+        watch?.disconnect(); watch = new ResizeObserver(measure); watch.observe(el); measure();
       }
-      for (let team = 0; team < 2; team++) side(sides[team], runs[team], tick, scores[team], dt, calm);
+      if (!scores) return;
+      for (const q of pops) pop(q.team, q.points, q.mult, q.at ? [((q.at[0] + 1) / 2) * width, ((1 - q.at[1]) / 2) * height] : [width / 2, height / 2], calm);
+      for (let team = 0; team < 2; team++) {
+        const p = plates[team];
+        if (p.score !== scores[team] || p.shown === null) { if (scores[team] < p.score) p.pending = 0; p.score = scores[team]; settle(p); }
+      }
+      // the sum of a series is counted from the score before its first kill; a series that ran before we looked gets no banner
+      if (run.last !== null && n !== run.last) {
+        if (run.last === 0 || n < run.last) run.base = run.score;
+        if (n >= SERIES && n > run.last && run.base !== null) series(n, scores[me] - run.base, calm);
+      }
+      run.last = n; run.score = scores[me];
     },
-    forget() {
-      if (!sides) return;
-      for (const s of sides) { end(s); s.score = s.from = s.base = s.seen = 0; settle(s, 0); }
-    },
-    dispose() { sfx.stop?.(); el?.remove(); el = null; sides = null; },
+    forget: clear,
+    dispose() { clear(); watch?.disconnect(); watch = null; sfx.stop?.(); el?.remove(); el = null; plates = pool = banner = null; },
   };
 }

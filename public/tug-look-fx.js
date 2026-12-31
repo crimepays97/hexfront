@@ -405,8 +405,8 @@ export function createBattle(me = 0) {
     sparks(x, y, 60, 5 + 4 * step, 240 + 60 * step);
     for (let i = 0; i < 3 + 2 * step; i++) emit(puffs, x + around(70), y + around(40), 14, around(150 + 40 * step), 25 + rnd() * 50, around(110), 40, 130 + 25 * step, 0.55 + rnd() * 0.35, i % 2 ? 0x8a7050 : 0x4a3b2a, 0, 0.8);
   };
-  const combo = createCombo(colors, place, slam, me); group.add(combo.group);
   let view = null;
+  const combo = createCombo(colors, place, slam, me, (x, y, z) => view && place(x, y, z).applyMatrix4(group.matrixWorld).project(view)); group.add(combo.group);
   const hover = createUnitHover(colors, (x, y, z) => place(x, y, z).applyMatrix4(group.matrixWorld).project(view));
   // the supply crate, the assault and the drums; their dust and flashes come out of the pools above
   const event = createTugEvent(colors, me, { place, camera: () => view, project: (x, y, z) => place(x, y, z).applyMatrix4(group.matrixWorld).project(view), glow: (...a) => emit(flames, ...a), dust: (...a) => emit(puffs, ...a) }); group.add(event.group);
@@ -499,8 +499,9 @@ export function createBattle(me = 0) {
           if (rnd() < dt * (PERF.on ? 0.75 : 2.5)) emit(puffs, x, y, z + 40, 25 + around(16), 90 + rnd() * 60, around(16), 50, 210, 1.2, 0x221d19, 0, 0.7);
         }
       });
+      view = camera;
       combo.frame(b, clock, dt, DAY_AIR.value.x);
-      if ((view = camera)) hover.frame(b);
+      if (view) hover.frame(b);
       event.frame(b, dt, lead);
       // move and draw the particles
       group.getWorldQuaternion(face).invert(); if (camera) face.multiply(camera.quaternion);

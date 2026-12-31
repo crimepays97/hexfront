@@ -180,3 +180,11 @@ Der aufgerollte Draht verschwindet: `tug-lines.js` las `b.tug.wire`, das Spiel f
 **Geprüft:** Draht weg und wieder da (Bilder), keine Konsolenfehler, 13 Tests grün. **Offen:** Rauchwirkung nicht im Bildvergleich, Bildzeit nicht gemessen. Punkte-Boni: erst Zielbild, Bau nach Zustimmung.
 
 **Kosten:** ein Experte (Bau und Zielbild), 602 s, 204k Token.
+
+## Runde 19, Punkte-Boni: Ablauf (31.12.2026)
+
+Zahl am Abschussort, ×-Stempel, Flug in die eigene Ecke, Serienbanner ab 5, eigener Ton; die Rollräder und der große Rand-Zähler sind weg. Das Aussehen ist vorläufig und steht allein in `tug-pop-look.js`; es wird nach dem neuen Zielbild (Spieloptik, bunt) gebaut. Gelesen wird `b.tug.pops = [{ team, x, y, points, mult, at }]`; fehlt es, zählt der echte Zuwachs aus `b.tug.score`, ohne Faktor.
+
+**Geprüft:** im Spiel ohne Konsolenfehler, nach Verlassen nichts übrig, Tonspitze 0,56, 13 Tests grün; Faktor nur mit von Hand gesetzten Werten. **Offen:** Aussehen, kleine „×N“-Marken im Feld, Ton nicht angehört.
+
+**Kosten:** ein Experte, 439 s, 175k Token.
