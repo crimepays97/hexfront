@@ -58,10 +58,20 @@ export function createInfo(el, describe) {
   }
 
   let node = null, html = '', timer = 0;
-  const off = () => { clearTimeout(timer); node = null; box.hidden = true; el.classList.remove('tg-informed'); };
+  let last = null;
+  // on a PC the window never leaves: with the pointer on nothing it shows the last card (or tile of the bar) looked at, at first the first card
+  const stays = () => matchMedia('(min-width:900px) and (orientation:landscape)').matches;
+  const usable = (n) => !!n && n.isConnected && !n.closest('[hidden]') && !!n.dataset.tip;
+  const rest = () => (usable(last) ? last : [...el.querySelectorAll('[data-buy]')].find(usable) ?? null);
+  const off = () => {
+    clearTimeout(timer); node = stays() ? rest() : null;
+    if (node) return paint();
+    box.hidden = true; el.classList.remove('tg-informed');
+  };
   function paint() {
+    if (!node && stays()) node = rest();
     if (!node) return;
-    if (!node.isConnected || node.closest('[hidden]')) return off();
+    if (!node.isConnected || node.closest('[hidden]')) { if (node === last) last = null; return off(); }
     let next = describe?.(node);
     if (!next) {
       const [head, ...lines] = (node.dataset.tip ?? '').split(' · ');
@@ -71,7 +81,7 @@ export function createInfo(el, describe) {
     if (next !== html) { html = next; box.innerHTML = next; }
     box.hidden = false; el.classList.add('tg-informed');
   }
-  const show = (n) => { clearTimeout(timer); node = n; paint(); };
+  const show = (n) => { clearTimeout(timer); node = n; if (n.closest('.tg-bottom') && !n.classList.contains('tg-less')) last = n; paint(); };
   const hideSoon = (ms) => { clearTimeout(timer); timer = setTimeout(off, ms); };
   const find = (e) => { const n = e.target.closest?.('[data-tip]'); return n && n.closest(ROOTS) ? n : null; };
   const over = (e) => { if (e.pointerType === 'touch') return; const n = find(e); if (n) show(n); };
@@ -89,7 +99,7 @@ export function createInfo(el, describe) {
     frame: paint,
     hide: off,
     dispose() {
-      off(); watch.disconnect(); box.remove();
+      clearTimeout(timer); node = null; watch.disconnect(); box.remove();
       for (const [n, f] of events) document.removeEventListener(n, f, true);
       for (const [n, text] of moved) if (!n.hasAttribute('title')) n.setAttribute('title', text);
     },
