@@ -21,7 +21,7 @@ import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, house
 import { dropGoal } from "./probe.js";
 import { atGoal, targetOf } from "./conquer.js";
 import { areaBox } from "./take-area.js";
-import { POST, holdsTower, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
+import { POST, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
 import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
 import { roleStats, tugKey, tugStats } from "./tug-stats.js";
@@ -428,6 +428,21 @@ function fortStats(d, lv, set, memo) {
 export const GUN_ALT = { gue: 15, gur: 15, snp: 100, snk: 100, flame: 7.5 }; // the two snipers: Bene 28.12.2026, everywhere else 150 and 170; the Scorcher: 29.12.2026, everywhere else 5
 /** Health only in the new Classic, by weapon (a man) or type (a vehicle): the Scorcher (Bene 28.12.2026; everywhere else 200), elite soldier 180, Tigr 400, Vostok-7 900, Narco pickup 750 (29.12.2026). */
 export const HP_ALT = { flame: 250, eli: 220, tgr: 600, vos: 800, nar: 700 };
+/** Range only in the new Classic, in metres (34 units = 1 m), by card (Bene 01.01.2027); who is missing here keeps the range of UNITS / WEAPONS. Upgrades, research, roof and level add to it as before. */
+export const RANGE_ALT = {
+  ak: 30, rek: 30, gl: 30, snp: 100, snk: 100, fco: 100, rsn: 90, jav: 35, hmr: 35, tec: 35, tgr: 35, nar: 35, med: 40, mini: 50, kol: 50, dro: 50, dar: 120, mas: 65, bmb: 100,
+  uzi: 25, erp: 25, smu: 25, bik: 10, sic: 35, bos: 25, apc: 50, shm: 50, hal: 50, btr: 50, zar: 55, bab: 120, vos: 50, lob: 60, vol: 200,
+  gue: 30, grb: 20, mol: 25, gur: 35, rkt: 35, rpg: 35, pkr: 50, plz: 50, dhe: 50, mor: 120, mg: 50, pak: 60, flak: 60,
+};
+const cardOf = (u) => (u.card === "rek" ? "rek" : WEAPONS[u.w] ? u.w : u.t), gunOf = (k) => (k in REKS ? REKS[k] : WEAPONS[k] ?? UNITS[k]), REKS = { rek: REKGUN };
+/** How much farther this unit reaches in the new Classic than its base number says. */
+export const rangeUp = (u) => { const k = cardOf(u), m = RANGE_ALT[k]; return m ? m * 34 - gunOf(k).r : 0; };
+const RANGEUP = new WeakMap();
+function farStats(d, up) {
+  let o = RANGEUP.get(d);
+  if (!o || o.r !== d.r + up) RANGEUP.set(d, (o = { ...d, r: d.r + up }));
+  return o;
+}
 export const TANKS = new Set(["kol", "zar", "plz", "shm", "mini", "mas", "lob"]); // battle, clearance and minigun tanks; not the carriers (BTR-97, Panzerkarre, Búfalo)
 /** Only in the new Classic: how much faster the shells and bullets of the tanks (TANKS) fly (Bene 30.12.2026); the Lobster's jet has no flight. */
 export const SHOT_ALT = { all: 2.5, tank: 1.5, sniper: 1.25, lob: 2 }; // all: every bullet and tank shell, on top of the other two; lob: hand and rifle grenades, Molotovs (both doubled by Bene 30.12.2026). Not: the artillery (Bene), rockets and missiles, the PaK's rocket shot too
@@ -494,6 +509,7 @@ function statsNow(b, u) {
     const alt = b.research?.[own(u)]?.spot && FORT_STATS_ALT[u.t];
     d = fortStats(d, u.lv, alt || FORT_STATS[u.t], alt ? FORTY_ALT : FORTY);
   }
+  if (b.research?.[own(u)]?.spot) { const up = rangeUp(u); if (up) d = farStats(d, up); } // after the level of an emplacement: its extra range stays
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[own(u)];
   if (!r) return d;
@@ -529,7 +545,7 @@ const RSTAT = {
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 /** For tools/wertquellen.mjs: the tables that change a unit's numbers (research, fortification level). */
-export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS, FORT_STATS_ALT, GUN_ALT, HP_ALT });
+export const statSources = () => ({ RSTAT, FORT_LV, FORT_STATS, FORT_STATS_ALT, GUN_ALT, HP_ALT, RANGE_ALT });
 const PI = Math.PI;
 const TAU = 2 * PI;
 
@@ -1158,9 +1174,11 @@ function notStraight(b, u, p) {
 // --- A map with heights (map-height.js, docs/features/gelaende-hoehen.md). b.city.$relief = { f, steps } comes with the map (map-town.js); a flat field has none and nothing below is asked. ---
 /** Does the ground hide one place on it from another? Both ends at head height, so whoever sees is seen. */
 function hillCut(b, ax, ay, bx, by) {
-  const rel = b.city?.$relief; if (!rel) return false;
+  const rel = b.city?.$relief; if (!rel || (b.alt && nextTo(ax, ay, bx, by))) return false;
   return ridge(rel.f, ax, ay, heightAt(rel.f, ax, ay) + EYE, bx, by, heightAt(rel.f, bx, by) + EYE);
 }
+/** So close to each other that no fold of the ground hides one from the other (only houses do). */
+function nextTo(ax, ay, bx, by) { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy <= SEE_ALT.near * SEE_ALT.near; }
 /** A straight shot or look over the ground: cut by a house or by a hill. */
 const sightCut = (b, ax, ay, bx, by) => cityBlocked(b.city, ax, ay, bx, by) || hillCut(b, ax, ay, bx, by);
 /** High ground: the factor on the range of a unit on the ground against this target on the ground (1 when it stands no higher). */
@@ -1210,7 +1228,7 @@ function seek(b, u) {
   return (u.sk = target(b, u));
 }
 const SEEK_MANY = 600, SEEK_EVERY = 4;
-function target(b, u) {
+function target(b, u, only) { // only: is this one a target for it, too, that it can see from here (strikeBack)?
   const a = statsFor(b, u);
   const r2 = a.r * a.r, sight = sightOf(u, a);
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
@@ -1221,7 +1239,7 @@ function target(b, u) {
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
   const first = UNITS[u.t].first; // 1: vehicles before soldiers, however near the soldier stands (anti-tank emplacement); 2: vehicles and emplacements (DARIA-2)
   const prime = (e) => UNITS[e.t].armor || (first === 2 && UNITS[e.t].bld);
-  if (locked && dist2(locked) <= (in2 ? in2(locked) : r2) && !near(locked) && !shut(b, u, a, locked) && !(first && !prime(locked))) return locked;
+  if (!only && locked && dist2(locked) <= (in2 ? in2(locked) : r2) && !near(locked) && !shut(b, u, a, locked) && !(first && !prime(locked))) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
@@ -1245,6 +1263,7 @@ function target(b, u) {
       best = e;
     }
   };
+  if (only) { look(only); return best; }
   if (b.rt && foes) {
     // a fixed emplacement (the fortified nest) cannot turn and has no sight: it only knows what is in range
     scan(b, u, UNITS[u.t].fixed ? (in2 ? a.r * (1 + HIGH.rangeMax) : a.r) : sight, look, () => bd);
@@ -1261,7 +1280,7 @@ function target(b, u) {
 function spotted(b, u, e) {
   for (const o of b.units) {
     if (o === u || o.team !== u.team || o.dead || o.home || o.hp <= 0) continue;
-    const r = UNITS[o.t].r * 1.2, dx = o.x - e.x, dy = o.y - e.y;
+    const r = (UNITS[o.t].r + (b.alt ? rangeUp(o) : 0)) * 1.2, dx = o.x - e.x, dy = o.y - e.y;
     if (dx * dx + dy * dy > r * r) continue;
     if (UNITS[o.t].air || !sightCut(b, o.x, o.y, e.x, e.y)) return true;
   }
@@ -1499,6 +1518,7 @@ function damage(b, o, amount, src, raw) {
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
   o.ht = b.tick; // the tick it was last hit (Kampfsanitäter)
+  if (o.tac === TAC.TAKE && typeof src === "number") o.fb = src; // who shot at it: it turns on him (strikeBack)
   if (o.t === "bsv" && o.cargo && typeof src === "number" && !(o.hb ??= []).includes(src)) o.hb.push(src); // who shot the boss's car (they learn where he went)
   if (o.hp <= 0) o.killer = src; // a unit's id or the name of a tactic (kills pay nothing since Bene 18.12.2026)
   if (o.hp <= 0 && !isWall(o.t)) s.kills += 1 + (o.crew?.length ?? 0); // a block is no kill (no XP)
@@ -1559,28 +1579,32 @@ function walkHome(u, speed, dt, ev) {
 export const FOG_SIGHT = 1.75, SIGHT_BARE = 600, SIGHT_MAX = 2400;
 /** Eye height of a unit on a roof (emplacement or garrison man), 0 for everyone else: from up there the view only stops at houses higher than the line of sight. */
 export const roofEye = (u) => (u.roof !== undefined || u.gar !== undefined) && u.rz ? u.rz + 8 : 0;
-const sightBase = (u) => { const r = u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r; return r > 0 ? Math.min(SIGHT_MAX, FOG_SIGHT * r) : SIGHT_BARE; };
+const sightBase = (u, alt) => { const r = gunOf(cardOf(u)).r + (alt ? rangeUp(u) : 0); return r > 0 ? Math.min(SIGHT_MAX, FOG_SIGHT * r) : SIGHT_BARE; };
 /** Helicopters (Bene 26.12.2026): everything within `r` of one is uncovered, houses hide nothing from it. `eye`: a height no house reaches (cityBlockedHigh). */
 export const HELI_SIGHT = { r: 500, eye: 1e6 };
-export const revealRadius = (u, city = [], cap = Infinity) => Math.min(cap, townSight(city, u.x) * (UNITS[u.t].look ?? sightBase(u)) * (u.ft ? fitFx(u.ft).sight : 1)); // ft: a scope, a drone, a thermal sight (fits.js) // cap: the situation card "Funkstille"
+/** The new Classic (Bene 01.01.2027, no more "ghost fights"): whoever fires straight sees at least as far as he shoots, in the town too (the rules count 0.8 of the radius: 1.12 times his range).
+ *  Artillery, rockets and a set sight (`look`) are left out: they still need somebody who sees for them. */
+export const SEE_ALT = { range: 1.4, near: 340, shot: 180, keep: 90 }; // near: so close (10 m) no fold of the ground hides anybody; shot, keep: ticks (3 s, 1.5 s) an enemy stays known after his own shot and after he was last seen
+const ownSight = (u) => { const w = gunOf(cardOf(u)); return w.look || w.min || w.rockets || !(w.r > 0) ? 0 : SEE_ALT.range * (w.r + rangeUp(u)); };
+export const revealRadius = (u, city = [], cap = Infinity, alt = false) => Math.min(cap, Math.max(alt ? ownSight(u) : 0, townSight(city, u.x) * (UNITS[u.t].look ?? sightBase(u, alt))) * (u.ft ? fitFx(u.ft).sight : 1)); // ft: a scope, a drone, a thermal sight (fits.js) // cap: the situation card "Funkstille"
 /** Looking round pays: while a soldier turns his head to the side (u.lk, set in lookRound), he sees further in the direction of the head: a second, forward clearing
  *  (centre GAZE.at r ahead, radius GAZE.r r, so up to 35 % further than normal). It grows with how far the head is turned. Screen (game.js) and rules (hideInFog) use the same. */
 export const GAZE = { min: 0.25, full: 0.6, at: 0.55, r: 0.8 };
-export function gazeEye(u, city = [], cap = Infinity) {
+export function gazeEye(u, city = [], cap = Infinity, alt = false) { // alt: the new Classic with its own ranges (RANGE_ALT)
   const m = Math.abs(u.lk || 0);
   if (m < GAZE.min) return null;
-  const k = Math.min(1, (m - GAZE.min) / (GAZE.full - GAZE.min)), r = revealRadius(u, city, cap), ang = u.a - u.lk; // the head turns against the heading angle (see poseSoldier)
+  const k = Math.min(1, (m - GAZE.min) / (GAZE.full - GAZE.min)), r = revealRadius(u, city, cap, alt), ang = u.a - u.lk; // the head turns against the heading angle (see poseSoldier)
   return [u.x + dcos(ang) * GAZE.at * r * k, u.y + dsin(ang) * GAZE.at * r * k, GAZE.r * r * (0.5 + 0.5 * k)];
 }
-/** Does side t see the whole field? No fog in this match (b.clear), the GNSS licence runs, the own or the partner's, or its side holds the great radio tower of the map (outpost.js). */
-export const seesAll = (b, t) => !!(b.clear || b.gnss?.[t] || b.gnss?.[t + 2] || holdsTower(b, t & 1));
+/** Does side t see the whole field? No fog in this match (b.clear), or the GNSS licence runs, the own or the partner's. (The great radio tower uncovers a great circle: outpost.js postEyes.) */
+export const seesAll = (b, t) => !!(b.clear || b.gnss?.[t] || b.gnss?.[t + 2]);
 /** Sets e.hid on every unit the other side cannot know of: it stands in the fog (from the edge of the town on the far side of the middle), deeper than the thin edge of the fog, and no
  *  unit of the other side sees it (near enough and no house in the line; in the town they see 25 % less far) (the fortified nest of the start reveals nothing). Screen and rules use the same radii. */
 function hideInFog(b) {
   const eyes = [0, 1].map((t) => (seesAll(b, t) ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
   // every eye: [unit x, unit y, squared radius, centre x, centre y]; a head turned to the side adds a forward eye (the line of sight starts at the unit)
-  const sight = eyes.map((l, t) => l && l.flatMap((u) => { const cap = sitSight(b, u.team), r = 0.8 * revealRadius(u, b.city, cap), g = gazeEye(u, b.city, cap), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, air = UNITS[u.t].air ? 1 : 0, out = [[u.x, u.y, r * r, u.x, u.y, ez, own, air]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own, air]); if (HELIS.has(u.t)) out.push([u.x, u.y, Math.min(cap, HELI_SIGHT.r) ** 2, u.x, u.y, HELI_SIGHT.eye, null]); return out; }).concat(postEyes(b, t, sitSight(b, t)).map((q) => [q.x, q.y, q.r * q.r, q.x, q.y, POST.eye, null]))); // beyond 0.8 r the fog is more than half as thick
+  const sight = eyes.map((l, t) => l && l.flatMap((u) => { const cap = sitSight(b, u.team), r = 0.8 * revealRadius(u, b.city, cap, b.alt), g = gazeEye(u, b.city, cap, b.alt), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, air = UNITS[u.t].air ? 1 : 0, out = [[u.x, u.y, r * r, u.x, u.y, ez, own, air]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own, air]); if (HELIS.has(u.t)) out.push([u.x, u.y, Math.min(cap, HELI_SIGHT.r) ** 2, u.x, u.y, HELI_SIGHT.eye, null]); return out; }).concat(postEyes(b, t, sitSight(b, t)).map((q) => [q.x, q.y, q.r * q.r, q.x, q.y, POST.eye, null]))); // beyond 0.8 r the fog is more than half as thick
   // (speed: "does any eye see it" does not depend on the order, so the eye that saw a unit last is asked first and after it only the eyes near enough; the answer is the old one)
   const town = !!b.city?.length, idx = sight.map((l, t) => (l ? eyeIndex(l, b.w, t, b.city?.$relief ? 1 + HIGH.sightMax : 1) : null));
   for (const e of b.units) {
@@ -1594,6 +1618,10 @@ function hideInFog(b) {
     else {
       const c0 = X.col(ex - X.far), c1 = X.col(ex + X.far), r0 = X.row(ey - X.far), r1 = X.row(ey + X.far);
       scan: for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) { const cl = X.cells[c * X.rows + r]; for (let q = 0; q < cl.length; q++) if (eyeSees(b, list, X, cl[q], e, ex, ey, walls)) { seen = true; SEEN.set(e, cl[q]); break scan; } }
+    }
+    if (b.alt) { // who has just fired is known to the other side, and nobody vanishes the moment a corner covers him (else a fight breaks off and starts again all the time)
+      if (seen || (b.tick - e.fa <= SEE_ALT.shot && ownSight(e))) e.sn = b.tick; // (artillery and rockets stay hidden, they are to be found)
+      seen = b.tick - e.sn <= SEE_ALT.keep;
     }
     e.hid = !seen;
   }
@@ -1639,7 +1667,7 @@ function eyeSeesHigh(b, f, s, X, i, e, ex, ey, walls, hide) {
   const flies = !!UNITS[e.t].air, over = s[5] >= 1e6 || s[7] || flies, hz = heightAt(f, s[0], s[1]) + (s[5] && s[5] < 1e6 ? s[5] : 0), tz = heightAt(f, ex, ey), k = flies || s[7] ? 1 : highSight(hz - tz);
   if (!(d2 <= far * k * k)) return false;
   if (!walls) return true;
-  if (!over && ridge(f, s[0], s[1], hz + EYE, ex, ey, tz + EYE)) return false;
+  if (!over && !(b.alt && nextTo(s[0], s[1], ex, ey)) && ridge(f, s[0], s[1], hz + EYE, ex, ey, tz + EYE)) return false;
   return !(s[5] ? cityBlockedHigh(b.city, s[0], s[1], s[5], ex, ey, e.rz || 0, s[6]) : cityBlocked(b.city, s[0], s[1], ex, ey));
 }
 
@@ -1718,6 +1746,7 @@ export function stepBattle(b, ev) {
     if (d.cruise && b.rt && cruiseStep(b, u, d, dt, ev)) continue;
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
     let e = u.esc !== undefined && escortFar(b, u) ? null : b.tug && b.units.length > SEEK_MANY ? seek(b, u) : target(b, u); // a guard far from the boss ignores the enemy and goes back
+    if (tm === TAC.TAKE && b.rt) { const foe = strikeBack(b, u); if (foe) { if (!(e && len(e.x - u.x, e.y - u.y) <= d.r)) e = foe; tm = 0; u.at = false; } } // conquer: as long as it deals with its attacker it fights as usual; an enemy in range comes first
     if (rel && e) { const k = highOver(rel, u, e); if (k > 1) d = { ...d, r: d.r * k }; } // high ground: against this target it reaches farther (target() chose it by the same rule)
     if (e && u.esc !== undefined && len(e.x - u.x, e.y - u.y) > d.r && !(u.ht !== undefined && b.tick - u.ht < 180)) e = null; // a guard only defends: he shoots what is in range, and goes after an enemy farther away only when he is under fire himself (Bene 19.12.2026)
     const rush = tacRush(b, u) * (jam ? EMP.slow : 1) * PACE, fast = d.bomber ? d.s : (d.s + MARCH_ADD * rush) * roadPace(b, u); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
@@ -1959,7 +1988,7 @@ function sideGuns(b, u, dt, ev) {
 function narGuns(b, u, dt, ev) {
   const sk = b.research?.[own(u)]?.killer ? 1 : 0; // research 'killer': Sicarios in the pickup (the model shows them): 15 damage every 0.25 s, range 750
   if ((u.sk ?? 0) !== sk) u.sk = sk;
-  const S = sk ? NARK : NAR, reach = S.r * (eventRules(b).range ?? 1);
+  const S = sk ? NARK : NAR, reach = (S.r + (b.research?.[own(u)]?.spot ? rangeUp(u) : 0)) * (eventRules(b).range ?? 1);
   u.sg ??= [0, 0];
   u.na ??= [undefined, undefined];
   for (let k = 0; k < 2; k++) {
@@ -2833,6 +2862,17 @@ function blockHouse(b, u, g) {
   }
   u.qg = u.to; u.tq = undefined; u.at = false;
   return (u.qk = best);
+}
+/** Strategy "conquer" (Bene 01.01.2027): who is shot at on the way or at the goal breaks off and goes for the one who shot, until he is dead or gone; the goal stays (u.to) and it goes on by itself afterwards.
+ *  Returns the attacker, or null. It keeps to one attacker (u.fo) before it takes the next (u.fb: the last who hit it). It gives up on one who no longer hits it for TAKE_BACK ticks, on one its side does not see, and on one it cannot shoot at. */
+const TAKE_BACK = 480, TAKE_FAR = 2250; // farther away than this (snipers, artillery, rockets: 66 m; tanks reach up to 65 m) it is not worth leaving the goal for
+function strikeBack(b, u) {
+  if (u.fb === undefined && u.fo === undefined) return null;
+  if (b.tick - (u.ht ?? -1e9) > TAKE_BACK) { u.fo = u.fb = undefined; return null; }
+  const of = (id) => { const o = id === undefined ? null : b.units.find((x) => x.id === id); return o && o.hp > 0 && len(o.x - u.x, o.y - u.y) <= TAKE_FAR && target(b, u, o) ? o : null; };
+  const o = of(u.fo) ?? of(u.fb);
+  u.fo = o?.id;
+  return o;
 }
 /** One step of it. An enemy in range is fought from where it stands; an enemy at the goal is gone for once the unit is there itself; nobody else is followed. 1 = done for this tick, 2 = stand and wait for the enemy in sight, 0 = the normal fight. */
 function goalStep(b, u, d, e, fast, townFast, stuck, dt) {

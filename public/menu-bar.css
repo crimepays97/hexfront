@@ -258,16 +258,15 @@ html:root[data-skin] body #start#start .st-rkb .mc-stars button:hover:not(:disab
 html:root[data-skin] body #start#start .st-rkb .mc-stars button:disabled{cursor:default}
 @media (max-width:520px){#start .mc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* the map choice shows every map from above (Bene 31.12.2026): a tile per official map, a small drawing per map of the community */
-html:root[data-skin] body #start#start .st-rk:has(.st-mapb){gap:16px;align-items:stretch;padding:20px 64px;box-sizing:border-box}
-html:root[data-skin] body #start#start .st-mapb{flex:0 0 clamp(340px,28vw,460px);width:auto;max-width:none;scrollbar-width:thin}
-html:root[data-skin] body #start#start .st-side{flex:0 1 1180px;width:auto;min-width:0;max-width:none;scrollbar-width:thin} /* the window beside the list: the map that was clicked */
+html:root[data-skin] body #start#start .st-rk:has(.st-mapb){display:grid;grid-template-columns:clamp(300px,25vw,430px) minmax(0,1060px);grid-template-rows:fit-content(100%);gap:16px;align-content:center;justify-content:center;align-items:stretch;padding:calc(var(--mb-h,56px) + 16px) 62px calc(var(--mb-low,170px) + 16px);box-sizing:border-box} /* between the bar and the title of the game (Bene 01.01.2027) */
+html:root[data-skin] body #start#start .st-mapb{width:auto;min-height:0;max-width:none;scrollbar-width:thin}
+html:root[data-skin] body #start#start .st-side{width:auto;min-width:0;min-height:0;max-width:none;scrollbar-width:thin} /* the window beside the list: the map that was clicked */
 html:root[data-skin] body #start#start .st-side h2{font-size:32px}
 html:root[data-skin] body #start#start .st-rkb .st-c[data-pick][aria-pressed="true"]{background:rgba(227,190,110,.22)!important;border-color:#ffd24a!important}
 #start .st-side{animation:mcOut .28s cubic-bezier(.2,.8,.3,1)}
 @keyframes mcOut{from{opacity:0;transform:translateX(-48px)}}
 @media (prefers-reduced-motion:reduce){#start .st-side{animation:none}}
 #start .mc-foot{position:sticky;bottom:-26px;margin:0 -28px -26px;padding:14px 28px;display:flex;justify-content:flex-end;background:#16110a;border-top:1px solid rgba(227,190,110,.28)}
-html:root[data-skin] body #start#start .st-rk:not(:has(.st-side)) .st-mapb{align-self:center}
 #start .st-side .mc-d{gap:18px}
 #start .st-side h3{margin:4px 0 8px;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#e3be6e}
 #start .mc-more{display:flex;flex-direction:column}
@@ -279,12 +278,12 @@ html:root[data-skin] body #start#start .st-rk:not(:has(.st-side)) .st-mapb{align
 #start .mc-boxes b{font-size:16px;font-weight:600}
 #start .mc-boxes span{font-size:14px;opacity:.8}
 #start .mc-boxes em{font-style:normal;font-size:16px;font-weight:700;color:#ffd98a}
-#start .st-side .mc-pic{max-height:56vh;min-height:200px;object-fit:contain}
+#start .st-side .mc-pic{max-height:max(180px,calc(100vh - var(--mb-h,56px) - var(--mb-low,170px) - 420px));min-height:180px;object-fit:contain}
 #start .st-side .mc-top{width:100%;object-fit:cover}
 html:root[data-skin] body #start#start .st-rkb .mc-go{width:auto;min-width:min(320px,100%);justify-items:center;background:#d9a64e!important;color:#1a1206}
 html:root[data-skin] body #start#start .st-rkb .mc-go:hover:not(:disabled){background:#ffd98a!important}
 #start .st-mapb .st-cml{max-height:none}
-@media (max-width:900px){html:root[data-skin] body #start#start .st-rk:has(.st-mapb){flex-direction:column;justify-content:flex-start;overflow-y:auto;padding:12px}html:root[data-skin] body #start#start :is(.st-mapb,.st-side){flex:none;max-height:none}}
+@media (max-width:900px){html:root[data-skin] body #start#start .st-rk:has(.st-mapb){display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;padding:calc(var(--mb-h,56px) + 12px) 12px 12px}html:root[data-skin] body #start#start :is(.st-mapb,.st-side){flex:none;max-height:none}}
 #start .st-maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
 html:root[data-skin] body #start#start .st-rkb .st-c.st-map{position:relative;padding:0;gap:0;overflow:hidden}
 #start .st-map img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:filter .2s}

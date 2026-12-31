@@ -11,7 +11,7 @@ import { hqSet, hqReady, hqWanted } from './hq-tex.js';
 import { hqFxAttach, hqFxSet, hqFxFrame } from './hq-fx/index.js'; // picture effects of the high-quality mode (docs/packages/aaa-grafik.md)
 import { hqBases } from './hq-base.js';
 import * as THREE from 'three';
-import { fogFrag, fogGlide, mistTexture, MIST, MIST_LIT } from './fog-veil.js';
+import { fogFrag, fogGlide, lowFrag, lowVert, LOW, LOW_FAST, mistTexture, MIST, MIST_LIT } from './fog-veil.js';
 import { onePass } from './one-pass.js';
 import { trimFar, lookFrom, inSight } from './far-cost.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -463,7 +463,7 @@ export function createRenderer(cv, opts) {
   const fogU = { uAir: DAY_AIR, uGain: { value: new THREE.Vector2(1, 1) }, uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uShape: { value: new THREE.Vector2(FSHAPE?.end ?? 0, FSHAPE?.r ?? 0) }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0x0c0f15) }, uAlpha: { value: 0.9 }, uMist: { value: new THREE.Color(MIST) }, uLit: { value: new THREE.Color(MIST_LIT) }, uSun: { value: new THREE.Vector2(1, 0) }, uRich: { value: 1 }, uGK: { value: 1 }, uNoise: { value: mistTexture() },
     uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) },
-    uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() } };
+    uOn: { value: 1 }, uFwd: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() } };
   const fogSheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: fogU, transparent: true, depthWrite: false, depthTest: false,
     vertexShader: 'varying vec2 vN; void main(){ vN = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: fogFrag({ holes: FOG_N, ws: WS, w: W, h: H, pad: PAD, depth: BASE_DEPTH }) }));
   fogSheet.visible = false; fogSheet.renderOrder = 3; fogSheet.frustumCulled = false; fogSheet.raycast = () => {}; dyn.add(fogSheet);
@@ -472,8 +472,12 @@ export function createRenderer(cv, opts) {
     fogInv.copy(dyn.matrixWorld).invert();
     fogU.uInv.value.multiplyMatrices(fogInv, cam3.matrixWorld).multiply(cam3.projectionMatrixInverse);
     fogU.uEye.value.setFromMatrixPosition(cam3.matrixWorld).applyMatrix4(fogInv);
+    fogU.uFwd.value.multiplyMatrices(cam3.projectionMatrix, cam3.matrixWorldInverse).multiply(dyn.matrixWorld);
     fogSheet.material.uniformsNeedUpdate = true;
   };
+  const lowG = new THREE.InstancedBufferGeometry().copy(fogSheet.geometry); lowG.setAttribute('aH', new THREE.InstancedBufferAttribute(new Float32Array(LOW), 1)); // the fog on the ground: what is higher stands out of it
+  const fogLow = new THREE.Mesh(lowG, new THREE.ShaderMaterial({ uniforms: fogU, transparent: true, depthWrite: false, depthTest: true, vertexShader: lowVert, fragmentShader: lowFrag({ holes: FOG_N, ws: WS, w: W, h: H, pad: PAD, depth: BASE_DEPTH }) }));
+  fogLow.renderOrder = 3; fogLow.frustumCulled = false; fogLow.raycast = () => {}; fogLow.onBeforeRender = () => { fogLow.material.uniformsNeedUpdate = true; }; fogSheet.add(fogLow); // drawn after the veil, which sets the matrices of this camera
   /** A map with heights came or went (map-view3d.js sets them, terrain.js): the ground takes the finer grid of the heights, or the coarse one again, and is lifted anew. */
   function mapRelief() {
     const fine = getRelief() ? 2 : 1;
@@ -508,7 +512,7 @@ export function createRenderer(cv, opts) {
       const k = (now - fogSweep) / 1400;
       if (k >= 1) { fogSweep = 0; fogGrid.drop(); fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
     }
-    fogU.uT.value = now / 1000; fogU.uRich.value = PERF.on ? 0 : 1; // performance mode: the veil alone, without the drifting mist
+    fogU.uT.value = now / 1000; fogU.uRich.value = PERF.on ? 0 : 1; lowG.instanceCount = PERF.on ? LOW_FAST : LOW.length; fogU.uOn.value = PERF.on ? LOW.length / LOW_FAST * 0.9 : 1; // performance mode: the veil alone, without the drifting mist
     fogU.uSun.value.set(sun.position.x - sun.target.position.x, sun.position.z - sun.target.position.z).normalize();
   }
 
@@ -1078,6 +1082,7 @@ export function createRenderer(cv, opts) {
     if (S.ph === 'bat' && !window.__hqSmoke && !REAL) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0, wd: 1 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
+    if (shot.veilAt) for (const p of PT) if (!p.fs) { p.fs = 1; if (p.k !== 1 && !p.burn && shot.veilAt(p.x, p.y)) p.l = 0; } // smoke, dust and soil that rise in the fog of war stay unseen (Bene 01.01.2027)
     if (REAL && !PERF.on && shot.real?.ready) for (const p of PT) if (p.k === 1 && !p.burn && !p.d && p.l > 0) p.l = 0; // the old fireball and flash sprites: the real blasts of shot-fx.js (burst) replace them
     if (REAL && !PERF.on) for (const p of PT) { // smoke and dust of the field particles become real puffs (real-fx.js): lit, billowing, drifting with the wind
       if (p.k || p.burn || p.rx || p.l <= 0) continue;
@@ -1541,7 +1546,7 @@ export function createRenderer(cv, opts) {
         unitFade(e, (st.fade ? st.fade.get(u) ?? 1 : 1) * (u.cam ? (u.team === ME ? 0.34 : 0.2) + 0.06 * Math.sin(now / 420 + u.id) : 1)); // a camouflaged Hedge sniper (Volksheer) shimmers see-through
         if (u.t === 'sol' && FARB && e.dyn && e.dyn.far && e.dyn.fmesh && !u.ghost && !(u.cons > 0)) solList.push(e); // a soldier in the far stage: his baked mesh is drawn in a batch
         if (e.lod && VFAR.has(u.t) && !u.ghost && !(u.cons > 0) && FARB) farList.push(e); // far stage: drawn in batches (far-batch.js)
-        if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
+        if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) tyres.drive(e, u, t, PT);
         if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && !(u.cam && u.w === 'nin') && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
         if (spotOn && !u.yard && !u.ghost && u.hp > 0 && !(u.cam && u.w === 'nin') && !u.rz && u.roof === undefined && u.gar === undefined && !U[u.t]?.air && !isWall(u.t) && !DEAD_THINGS.has(u.t) && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) spots.add(e.group.position, f2w(0, 0, 1).y, (u.t === 'sol' ? 17 : 44) * Q * WS * USC, en ? 1 : 0); // like the prints: nobody in the fog is given away
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
@@ -1614,6 +1619,7 @@ export function createRenderer(cv, opts) {
       if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME, st.nukes); syncPlaza(st.plaza, st.ME); syncPosts(roomSt ? null : st.posts ?? null, st.ME === 1 ? [current.enemy, current.own] : [current.own, current.enemy], now); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR, st.ctick || 0); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); deaths.step(st.ctick || 0, PT, st.cue); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
+      { const o = f2w(0, 0), at = st.fogAt; shot.veilAt = at ? (x, y) => at(x, y) > 0.3 : null; shot.veil = at ? (x, z) => at((x - o.x) / WS, (z - o.z) / WS) > 0.3 : null; } // 0.3: the units have begun to fade there
       shot.frame(dt); tankShells.step(Math.min(0.05, dt) * shot.slow);
       if (yardCrew && !roomSt) for (const T of yardCrew.teams.slice(oil.length)) T.g.visible = false;
       if (yardLife && !roomSt) for (const T of yardLife.teams.slice(oil.length)) T.g.visible = false;

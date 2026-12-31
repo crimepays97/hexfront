@@ -101,7 +101,7 @@ register('dust', {
     const units = ctx.units(); s.seen.clear();
     for (const u of st.L || []) {
       const cls = TRACKED.has(u.t) ? CLASS.tracked : WHEELED.has(u.t) ? CLASS.wheeled : null;
-      if (!cls || u.dead || u.yard || u.home || u.hp <= 0 || u.rz || u.cons > 0) continue;
+      if (!cls || u.dead || u.yard || u.home || u.hp <= 0 || u.rz || u.cons > 0 || (st.fogAt && st.fogAt(u.x, u.y) > 0.3)) continue;
       const e = units.get(u); if (!e || !(e.mv > 0)) continue;
       const k = smooth(30, 140, e.mv); if (k <= 0) continue; // no dust standing, little when creeping
       s.seen.add(u);
@@ -122,7 +122,7 @@ register('dust', {
     for (const u of s.acc.keys()) if (!s.seen.has(u)) s.acc.delete(u);
     // --- impacts: every new shell / grenade / bomb / rocket explosion entry of the field effects ---
     for (const fx of (st.S && st.S.fx) || []) {
-      if (!fx.sp || s.fx.has(fx)) continue; s.fx.add(fx);
+      if (!fx.sp || s.fx.has(fx)) continue; s.fx.add(fx); if (st.fogAt && st.fogAt(fx.x, fx.y) > 0.3) continue; // nothing rises out of the fog of war
       const k = Math.min(240, Math.max(30, fx.sp)) / 100; // 0.3 (grenade) .. 2.4 (bomb)
       const nr = Math.round(6 + 4 * k);
       for (let i = 0; i < nr; i++) { // the shock: a low ring racing out along the ground

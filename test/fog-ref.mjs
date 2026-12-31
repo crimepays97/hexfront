@@ -31,7 +31,7 @@ function crosses(list, ax, ay, bx, by) {
  *  Returns { x0, y0, x1, y1, cell, cols, rows, data } over the whole field (data: 255 fog .. 0 clear). */
 export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
   const x0 = 0, cols = Math.ceil(w / FOG_CELL), x1 = cols * FOG_CELL, rows = Math.ceil(h / FOG_CELL), data = new Uint8Array(cols * rows).fill(255);
-  const standing = (city || []).filter((c) => !c.dead && !c.low);
+  const standing = (city || []).filter((c) => !c.dead && !c.low && !c.open);
   const kept = [];
   for (const hole of [...holes].sort((a, b) => b[2] - a[2])) {
     const [hx, hy, r, hz, own] = hole; // hz: eye height of a unit on a roof (it looks over low houses, never through high ones, nor through its own)

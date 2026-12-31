@@ -73,6 +73,9 @@ function buildStart() {
     // the bar gets higher on small screens: the buttons top right (#tools) stay below it
     const bar = el.querySelector('.mb'), size = () => document.body.style.setProperty('--mb-h', bar.offsetHeight + 'px');
     size(); new ResizeObserver(size).observe(bar);
+    // how much of the picture the title and the bar at the foot take: the map window ends above them (Bene 01.01.2027)
+    const brand = el.querySelector('.mb-brand'), low = () => el.style.setProperty('--mb-low', Math.max(0, Math.round(innerHeight - brand.getBoundingClientRect().top)) + 'px'), lowO = new ResizeObserver(low);
+    lowO.observe(brand); lowO.observe(el);
     // one menu open at a time: account, note of the developers
     const drop = (id, focus = true) => {
       el.querySelectorAll('[data-drop]').forEach((b) => { const on = b.dataset.drop === id; b.setAttribute('aria-expanded', String(on)); el.querySelector('#' + b.getAttribute('aria-controls')).hidden = !on; });
@@ -155,7 +158,7 @@ function buildStart() {
     let cmQuery = ''; // what was searched for among the community maps
     let cmMaps = []; // their entries, for the window of one map
     // the window beside the list (Bene 31.12.2026): the map that was clicked, large from above, with its numbers and the button that takes it
-    let shown = null; // the id of the map in it, kept while the menu is open; null: nothing clicked yet, no window
+    let shown = null; // the id of the map in it, kept while the menu is open; null: nothing clicked yet, then the first map
     const showMap = (id) => {
       const c = el.querySelector('.st-rk'), info = id.startsWith('c:') ? cmMaps.find((m) => 'c:' + m.id === id) : null; if (c?.dataset.step !== 'maps' || (id.startsWith('c:') && !info)) return;
       let side = c.querySelector('.st-side'); if (!side) { side = document.createElement('section'); side.className = 'st-rkb st-side'; c.appendChild(side); }
@@ -182,7 +185,7 @@ function buildStart() {
           if (shown?.startsWith('c:')) showMap(shown);
         } catch (e) { list.dataset.got = ''; list.innerHTML = `<p>${L.mapErr}</p>`; }
       });
-      if (shown?.startsWith('c:')) d.open = true; else if (official().some((m) => m.id === shown)) showMap(shown); // back from the next step: the same map again
+      if (shown?.startsWith('c:')) d.open = true; else showMap(official().some((m) => m.id === shown) ? shown : official()[0].id); // both windows at once (Bene 01.01.2027); back from the next step: the same map again
     };
     const opponents = () => { next[el.querySelector('.st-rk').dataset.go](); if (game === 'alt' && choosable()) el.querySelector('.st-rk').dataset.step = 'next'; };
     const next = {

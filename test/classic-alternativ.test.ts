@@ -48,10 +48,10 @@ describe("Classic Alternativ: buying", () => {
     for (const f of ["tac-pick.js", "duel-view.js"]) { expect(src(f)).toMatch(/priceIn\(/); expect(src(f)).not.toMatch(/cardPrice/); }
     expect(src("game.js")).toMatch(/tacUpdate\(\{alt:ROOMALT,/);
   });
-  it("puts a single unit exactly on the middle of the line in the next step, paid once, in no wave", () => {
+  it("puts a single unit exactly on the middle of the line in the next step, paid once, as a wave of its own (Bene 01.01.2027)", () => {
     const b = make(); rtApply(b, 0, { type: "spawn", y: 1500 }); const m = b.money[0], p = unitPrice("ak", "aegis", b.research[0]);
     expect(rtApply(b, 0, { type: "deploy", units: { ak: 1 }, y1: 1000, y2: 2000 })).toBeNull(); expect(b.money[0]).toBe(m - p);
-    run(b, 1); expect(mine(b)).toHaveLength(1); expect(Math.abs(mine(b)[0].y - clampSpawnY(1500))).toBeLessThan(5); expect(waveList(b, 0)).toEqual([]);
+    run(b, 1); expect(mine(b)).toHaveLength(1); expect(Math.abs(mine(b)[0].y - clampSpawnY(1500))).toBeLessThan(5); expect(waveList(b, 0).map((w) => [w.num, w.n])).toEqual([[1, 1]]);
     run(b, RT.ticks); expect(mine(b)).toHaveLength(1); // no second one with the tick
   });
   it("puts a group round the middle of its line, as a wave with its own number", () => {

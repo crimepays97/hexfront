@@ -9,7 +9,7 @@ import { ALT_RES } from './squad.js';
 import { tacText } from './tac-pick.js';
 import { createCardModel } from './card-model.js';
 import { FACTIONS, logoSvg } from './factions.js';
-import { bonusHtml } from './research-tree.js';
+import { bonusHtml, whOf } from './research-tree.js';
 import { current } from './colors.js';
 
 const T = {
@@ -143,7 +143,7 @@ export function openDuel(lang, done) {
     const side = setup.sides[+q.closest('.du-p').dataset.side];
     if (TACTICS.includes(q.dataset.k)) tip.innerHTML = `<div class="ct-name">${plain(q.dataset.k)}</div><div class="ct-desc">${tacText(q.dataset.k, l)}</div><div class="ct-desc">${t.tacTip}</div><div class="du-w">${kilo(priceIn(q.dataset.k, true))}</div>`;
     else if (q.dataset.k) tip.innerHTML = cardTip(q.dataset.k, l, { ...side.res, ...ALT_RES }, side.fac ?? undefined);
-    else { const n = duelNodes(side.fac).find((x) => x.k === q.dataset.r); tip.innerHTML = `<div class="ct-name">${n.nm[l === 'de' ? 0 : 1]}</div>${bonusHtml(n.wh[l === 'de' ? 0 : 1])}<div class="du-w">${kilo(n.c)}${NO_EFFECT.has(n.k) ? ' · ' + t.noFx : COST_ONLY.has(n.k) ? ' · ' + t.costFx : ''}</div>`; }
+    else { const n = duelNodes(side.fac).find((x) => x.k === q.dataset.r); tip.innerHTML = `<div class="ct-name">${n.nm[l === 'de' ? 0 : 1]}</div>${bonusHtml(whOf(n, l === 'de' ? 0 : 1, true))}<div class="du-w">${kilo(n.c)}${NO_EFFECT.has(n.k) ? ' · ' + t.noFx : COST_ONLY.has(n.k) ? ' · ' + t.costFx : ''}</div>`; }
     tip.hidden = false; const r = q.closest('.du-p').getBoundingClientRect(), y = q.getBoundingClientRect().top, left = +q.closest('.du-p').dataset.side === 0;
     tip.style.left = (left ? Math.min(innerWidth - tip.offsetWidth - 8, r.right + 8) : Math.max(8, r.left - tip.offsetWidth - 8)) + 'px'; tip.style.top = Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, y)) + 'px';
   };

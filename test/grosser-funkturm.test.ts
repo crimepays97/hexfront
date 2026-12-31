@@ -1,17 +1,19 @@
 // The great radio tower (docs/features/grosser-funkturm.md): an asset of the map editor, one a map; in a match infantry that holds its area alone for two minutes takes it,
-// and whoever holds it sees the whole map until the other side takes it the same way.
+// and whoever holds it sees a great circle, four fifths of the map, until the other side takes it the same way.
 import { describe, it, expect } from "vitest";
 // @ts-ignore
 import { createRt, rtStep } from "../public/rt.js";
 // @ts-ignore
-import { POST, holdsTower, postStep } from "../public/outpost.js";
+import { POST, holdsTower, postEyes, postStep } from "../public/outpost.js";
 // @ts-ignore
-import { simUnit, seesAll } from "../public/sim.js";
+import { simUnit } from "../public/sim.js";
 // @ts-ignore
 import { newMap, cleanMap, fits } from "../public/map-data.js";
 // @ts-ignore
 import { postInfo } from "../public/post-mark.js";
 
+/** Does this side look out from the tower? */
+const circle = (b: any, side: number) => postEyes(b, side).length > 0;
 const tower = (x = 3000, y = 2000) => ({ a: "bigMast", x, y, r: 0, s: 1 });
 const theMap = () => { const m = newMap(6000, 4000); m.items.push(tower()); return cleanMap(m); };
 const match = (map = theMap()) => createRt(3, { probe: true, alt: true, factions: ["aegis", "cartel"], map } as any) as any;
@@ -29,13 +31,13 @@ describe("the great radio tower", () => {
   it("a map with one has it as a post of the match, nobody's at the start; a map without has none", () => {
     const b = match();
     expect(b.posts.map((z: any) => [z.kind, z.x, z.y, z.own])).toEqual([["tower", 3000, 2000, -1]]);
-    expect(seesAll(b, 0) || seesAll(b, 1)).toBe(false);
+    expect(circle(b, 0) || circle(b, 1)).toBe(false);
     expect(match(cleanMap(newMap(6000, 4000))).posts).toBeUndefined();
   });
-  it("infantry alone in the area takes it in two minutes, and then its side sees the whole map", () => {
+  it("infantry alone in the area takes it in two minutes, and then its side sees the great circle", () => {
     const b = match(); b.units = []; man(b, 0, 150);
-    hold(b, POST.towerSecs - 2); expect(b.posts[0].own).toBe(-1); expect(seesAll(b, 0)).toBe(false);
-    hold(b, 3); expect(b.posts[0].own).toBe(0); expect(holdsTower(b, 0)).toBe(true); expect(seesAll(b, 0)).toBe(true); expect(seesAll(b, 1)).toBe(false);
+    hold(b, POST.towerSecs - 2); expect(b.posts[0].own).toBe(-1); expect(circle(b, 0)).toBe(false);
+    hold(b, 3); expect(b.posts[0].own).toBe(0); expect(holdsTower(b, 0)).toBe(true); expect(circle(b, 0)).toBe(true); expect(circle(b, 1)).toBe(false);
   });
   it("more men are no faster, a tank takes it in the same time, and an enemy in the area stops the taking", () => {
     const many = match(); many.units = []; for (let i = 0; i < 6; i++) man(many, 0, 100 + i * 30);
@@ -47,15 +49,15 @@ describe("the great radio tower", () => {
   });
   it("the enemy takes it back the same way, and the fog returns for the first holder", () => {
     const b = match(); b.units = []; const a = man(b, 0, 150);
-    hold(b, POST.towerSecs + 1); expect(seesAll(b, 0)).toBe(true);
+    hold(b, POST.towerSecs + 1); expect(circle(b, 0)).toBe(true);
     a.dead = true; b.units = []; man(b, 1, -150);
     hold(b, 60); expect(b.posts[0].own).toBe(0); // half way: still the old holder's
-    hold(b, 61); expect(b.posts[0].own).toBe(1); expect(seesAll(b, 0)).toBe(false); expect(seesAll(b, 1)).toBe(true);
+    hold(b, 61); expect(b.posts[0].own).toBe(1); expect(circle(b, 0)).toBe(false); expect(circle(b, 1)).toBe(true);
   });
   it("the info window names it, what it does and the two minutes, in both languages", () => {
     const b = match(), de = postInfo(b.posts[0], 0, "de"), en = postInfo(b.posts[0], 0, "en");
-    expect(de.title).toBe("Großer Funkturm"); expect(de.sheet).toContain("ganze Karte"); expect(de.sheet).toContain(`${POST.towerSecs} s`);
-    expect(en.title).toBe("Great radio tower"); expect(en.sheet).toContain("whole map");
+    expect(de.title).toBe("Großer Funkturm"); expect(de.sheet).toContain("80 % der Karte"); expect(de.sheet).toContain(`${POST.towerSecs} s`);
+    expect(en.title).toBe("Great radio tower"); expect(en.sheet).toContain("80 % of the map");
   });
   it("the match runs with it", () => {
     const b = match(), ev: any[] = [];

@@ -16,6 +16,7 @@ import { hqBases } from './hq-base.js';
 import { animateBases } from './base-anim.js';
 import { buildCity } from './city3d.js';
 import { eastParts, eastObject, eastReady, whenEast, eastTick, EAST_S } from './east-assets.js';
+import { waterfall } from './waterfall.js';
 import { SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
 import { current } from './colors.js';
@@ -137,7 +138,7 @@ export function bridgeCells(map) {
 
 /** The scene of one editor page. `map` is read when told so: sync('land' | 'items' | 'all'). */
 export function createMapScene(getMap, { bare = false } = {}) { // bare: inside a match (render3d.js), which has its own ground: only what stands and lies on it
-  const root = new THREE.Group(), G = Object.fromEntries(['land', 'deck', 'road', 'solid', 'deco', 'step', 'marks'].map((n) => { const g = new THREE.Group(); root.add(g); return [n, g]; })), dirty = new Set(['land', 'items']);
+  const root = new THREE.Group(), G = Object.fromEntries(['land', 'deck', 'road', 'solid', 'deco', 'step', 'fall', 'marks'].map((n) => { const g = new THREE.Group(); root.add(g); return [n, g]; })), dirty = new Set(['land', 'items']);
   const tile = is2050() ? tile2050() : sandTile(), ground = detailize(new THREE.MeshLambertMaterial({ map: tile, vertexColors: true }), 0.45, 2.0, 55, 14, 0.5), tickGround = hqGround(ground), outer = detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.45, 2.0, 55, 14, 0.5), tickOuter = hqGround(outer), wMat = waterMaterial();
   const line = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), gridM = line(0x3a2a16, 0.2), edgeM = line(0xfff3d0, 0.75);
   const fog = new THREE.Fog(DESERT.fog, 60, 400), bg = new THREE.Color(DESERT.fog); let sky = null, ctx = null, old = null, hq = false, look = '';
@@ -223,8 +224,10 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   function items() {
     const map = getMap(), used = new Set(), per = new Map(), houses = map.items.filter((i) => ASSETS[i.a].col === 'house').map(houseOf); let h = 0;
     moving.length = 0; for (const o of [...G.step.children]) { G.step.remove(o); if (o.userData.own) o.geometry.dispose(); }
+    empty(G.fall, true);
     map.items.forEach((i, n) => {
       const a = ASSETS[i.a];
+      if (a.fall && getRelief()) { const o = waterfall(map, getRelief(), i, waterLevel(bare)); if (o) { o.position.copy(corner()); o.visible = n !== hidden; G.fall.add(o); return; } }
       if (a.step) { const o = new THREE.Mesh(shapeOf(i.a, 0), materials().one), p = f2w(i.x, i.y); p.y = 0; o.position.copy(p); o.rotation.y = (-i.r * Math.PI) / 180; o.visible = n !== hidden; o.castShadow = o.receiveShadow = true; G.step.add(o); return; } // stairs and ladders: built flat, laid onto the slope below
       if (a.col === 'house' || a.col === 'block') {
         let near = [], key = [i.a, a.model ? i.r : i.r % 180, i.s, i.fl, i.fac, i.team].join(), c = null;
@@ -384,7 +387,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
     },
     dispose() { // everything that is this map's own; shapes and roads kept in map-models.js stay
-      empty(G.land, true); empty(G.deck, true); freeJoints(); for (const g of curves.values()) freeCurve(g); curves.clear();
+      empty(G.land, true); empty(G.deck, true); empty(G.fall, true); freeJoints(); for (const g of curves.values()) freeCurve(g); curves.clear();
       for (const set of solids.values()) for (const e of set) e.o.traverse((q) => q.geometry?.dispose()); solids.clear(); empty(G.solid); moving.length = 0;
       paint?.dispose(); for (const m of [ground, outer, wMat, gridM, edgeM, plateM]) m.dispose(); if (veil) { veil.geometry.dispose(); veil.material.map.dispose(); veil.material.dispose(); }
       for (const d of deco.values()) d.m.dispose(); if (sky) { sky.geometry.dispose(); sky.material.map?.dispose(); sky.material.dispose(); } tile.dispose(); },

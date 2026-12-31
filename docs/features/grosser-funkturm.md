@@ -45,3 +45,7 @@ Von der KI gewählt: Bereich 320, Grundfläche, nicht zerstörbar, keine Punkte,
 Bauteil `bigMast` (`map-assets.js`, `one`, `tower`), Posten der Art `tower` (`towerPost` in `rt.js`, `POST.towerSecs`, `POST.towerR`, `holdsTower` in `outpost.js`), Sicht über `seesAll` (`sim.js`), Modell `OUTPOST.bigMast` (`outpost-models.js`). Test `test/grosser-funkturm.test.ts`.
 
 Geprüfte unangenehme Fälle: mehr Männer nehmen nicht schneller ein und ein Panzer nimmt in derselben Zeit ein; stehen beide Seiten im Bereich, läuft nichts; ein zweiter Turm in einer Kartendatei fällt beim Laden weg.
+
+## Kreis statt ganzer Karte (Bene, 01.01.2027; gilt vor allem oben)
+
+Der Halter sieht einen großen Kreis um den Turm, auch hinter Häuser: so groß, dass 80 % des Feldes offen liegen, seine eigene Hälfte eingerechnet. Nebel bleibt im letzten Stück vor der gegnerischen Basis und an den Rändern dort etwas weiter vor. Auf der Standardkarte sind das 186 m, auf Citadel 211 m. Die GNSS-Lizenz deckt weiter alles auf und lohnt sich damit auch für den Halter. Von der KI gewählt: Die 80 % zählen die ganze Karte; die Lagekarte „Funkstille“ begrenzt den Turm wie den Funkmast. Der Turm ist ein Gitter: man sieht und schießt hindurch, läuft aber außen herum.

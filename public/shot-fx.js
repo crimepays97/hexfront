@@ -149,7 +149,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   if (REAL) realFx.attach({ dyn, limits: FX_LIMITS }); // real
   const api = { slow: 1, old: OFF, limits: FX_LIMITS, stats: { add: 0, solid: 0, parts: 0 } };
   api.legacy = (p, kind) => !!(REAL && realFx.ready && realFx.legacy(p, kind)); // real: take over a smoke/dust particle of the field list
-  api.burn = (p, size, power, dt) => { if (REAL && realFx.ready) realFx.burn(p, size, power, dt); }; // real: the column of smoke of a fire (real-fx.js burn)
+  api.burn = (p, size, power, dt) => { if (REAL && realFx.ready && !(api.veil && api.veil(p.x, p.z))) realFx.burn(p, size, power, dt); }; // real: the column of smoke of a fire (real-fx.js burn)
   let clock = 0; // seconds of effect time (runs slower with api.slow, for the freeze pictures)
 
   // ----- anchors -----
@@ -208,8 +208,11 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   const pool = Array.from({ length: FX_LIMITS.pool }, () => ({ on: false })); let cursor = 0, living = 0;
   const rnd = Math.random; // looks only: nothing here is compared between the two browsers
   /** One particle; positions in drawing coordinates, speeds and sizes in field units (per second). */
+  /** Smoke and dust in the fog of war stay unseen (Bene 01.01.2027): render3d.js sets veil(x, z) in drawing coordinates, true where the fog hides. Fire and flashes (add) stay. */
+  const veiled = (p) => !!api.veil && api.veil(p.x, p.z);
   const STUB = {}; // what emit() returns for a particle that real-fx.js took over
   function emit(p) {
+    if (!p.add && veiled(p)) return null;
     // performance mode: no smoke and no dust (blood and fire stay)
     if (PERF.on && !p.add && (p.c === DUST || ((p.cell === CELL.smoke || p.cell === CELL.dust || p.cell === CELL.puff) && p.c[1] > 0.2))) return null;
     if (REAL && realFx.ready && !p.add && (p.cell === CELL.smoke || p.cell === CELL.puff || p.cell === CELL.dust || (p.cell === CELL.wave && p.mode === 2)) && realFx.legacy(p, p.cell === CELL.dust ? 'd' : p.cell === CELL.wave ? 'w' : 's')) return STUB; // real: smoke, dust and ground rings as lit puffs (real-fx.js legacy)
@@ -457,7 +460,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (st.by === undefined) {
       st.by = st.mz.y + (FLAT / 2) * Math.hypot(ND.x - st.mz.x, ND.z - st.mz.z);
       for (const c of cityBlocked(api.city || [], o.x0, o.y0, o.x1, o.y1) ? api.city : []) {
-        if (c.dead || c.low) continue;
+        if (c.dead || c.low || c.open) continue;
         for (let q = 0.06; q < 0.95; q += 0.04) {
           if (Math.abs(o.x0 + (o.x1 - o.x0) * q - c.x) > c.hw || Math.abs(o.y0 + (o.y1 - o.y0) * q - c.y) > c.hh) continue;
           st.by = Math.max(st.by, Math.min(500 * WS, (f2w(c.x, c.y, houseTop(c) * MAP.lift + 12).y - (1 - q) ** 2 * st.mz.y - q * q * ND.y) / (2 * q * (1 - q))));

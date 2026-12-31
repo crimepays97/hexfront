@@ -127,6 +127,8 @@ export const skinOf = (u) => (u.ft ? (skin0(u) || '') + '#' + u.ft : skin0(u)); 
 const skin0 = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) + lvOf(u) : (u.roof !== undefined || u.safe ? 'roof' : '') /* u.safe: on a head quarters of Tauziehen */ + (u.lv > 1 ? 'L' + u.lv : '') || (u.xl > 1 ? (u.w || '') + lvOf(u) : u.w)); // 'roof': the compact model of an emplacement on a house
 
 /** Display name (de/en only). */
+/** What stands over a unit one clicks: like its card, but the men of the recruit squad are "Rekruten", not assault troopers with the same rifle (Bene 01.01.2027). */
+export const unitName = (u, lang) => (u.card === 'rek' ? (lang === 'de' ? 'Rekruten' : 'Recruits') : cardName(u.w || u.t, lang));
 export function cardName(key, lang) {
   const l = lang === 'de' ? 'de' : 'en';
   if (OWN[l][key]) return OWN[l][key];

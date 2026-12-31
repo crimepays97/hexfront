@@ -45,6 +45,7 @@ const lamp = (fac) => (k) => { mt(M.metalPaint); LAMP[fac]({ box: (...a) => k.bo
 /** id -> (kit, random numbers): draws the piece in kit units (Q field units each). */
 export const DRAW = {
   palm: big((k, r) => PL.palm(k, 0, 0, r)), datePalm: big((k, r) => PL.palmTree(k, 0, 0, r, { kind: 'date', h: 70 + r() * 20 })), grove: big((k, r) => PL.grove(k, 0, 0, r)), tree: (k, r) => PL.tree(k, 0, 0, r, 1.25), bush: big((k, r) => PL.bush(k, 0, 0, r, 1.4)),
+  waterfall: (k, r) => PL.rocks(k, 0, 0, 5, 20, r), // (stands for it where it is shown alone; on a map: waterfall.js)
   dryShrub: (k, r) => PL.dryShrub(k, 0, 0, r, 1.6), agave: (k, r) => PL.agave(k, 0, 0, r, 1.4), opuntia: (k, r) => PL.opuntia(k, 0, 0, r, 1.4), grass: big((k, r) => PL.grassPatch(k, 0, 0, 22, 8, r)), rocks: big((k, r) => PL.rocks(k, 0, 0, 5, 10, r)),
   leafTree: (k, r) => MOD.leafTree(k, 0, 0, r, 1.1), fir: (k, r) => MOD.fir(k, 0, 0, r, 1.1), woods: modern('grove'), shrub: modern('bush'), flowers: modern('plant'), boulders: modern('stones'),
   well: big((k, r) => PR.well(k, 0, 0, r)), camp: big((k, r) => PR.camp(k, 0, 0, r)), tarpShelter: (k, r) => PR.tarpShelter(k, 0, 0, 0, r), mudWall: big((k, r) => PR.mudWall(k, 0, 0, 0, r, DESERT.walls)), cart: big((k, r) => PR.cart(k, 0, 0, 0, r)),

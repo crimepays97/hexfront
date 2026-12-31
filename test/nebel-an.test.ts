@@ -37,7 +37,7 @@ describe("a radio mast uncovers a small circle (Bene 31.12.2026)", () => {
     expect(u.x).toBeLessThan(t.x1); expect(u.x).toBeGreaterThan(mid);
     stepBattle(g, []); expect(u.hid).toBe(true);
     m.own = 0; stepBattle(g, []); expect(u.hid).toBe(false);
-    m.own = 1; stepBattle(g, []); expect(u.hid).toBe(true);
+    m.own = 1; g.tick += 100; stepBattle(g, []); expect(u.hid).toBe(true); // (seen on for a second and a half, SEE_ALT.keep)
   });
   it("the situation card that caps the sight caps the mast too", () => {
     const g = alt(); mast(g, 0).own = 0;

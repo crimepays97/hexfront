@@ -108,7 +108,7 @@ export function mapCity(map, { relief = true } = {}) { // relief: false: the rul
     if (!a.col) return;
     if (a.col === 'house') { const area = areaAt(i); for (const c of [houseOf(i), ...wingsOf(i)]) city.push({ ...c, comp: item, item, ...(area ? { area } : {}) }); } // area: the map shapes where it is taken (houses.js)
     else if (a.col === 'block') { const [hw, hh] = footOf(a, quarterOf(i.r)[0]); city.push(tiltBy({ ...fix, x: i.x, y: i.y, hw: hw - 10, hh: hh - 10, mh: Infinity, hp: Infinity, item }, i.r)); }
-    else if (a.col === 'low' || a.col === 'wall') for (const b of a.boxes ?? [[0, 0, a.w, a.h]]) city.push(tiltBy({ ...fix, ...(a.col === 'low' ? { low: 1, mh: a.hp, hp: a.hp } : { mh: Infinity, hp: Infinity }), ...partBox(i, b), item }, i.r));
+    else if (a.col === 'low' || a.col === 'wall') for (const b of a.boxes ?? [[0, 0, a.w, a.h]]) city.push(tiltBy({ ...fix, ...(a.col === 'low' ? { low: 1, mh: a.hp, hp: a.hp } : { mh: Infinity, hp: Infinity }), ...(a.open ? { open: 1 } : {}), ...partBox(i, b), item }, i.r));
     else city.deco.push({ kind: a.col, x: i.x, y: i.y, r: a.rad ?? KINDS[a.col][1], solid: !!KINDS[a.col][0], item });
   });
   const built = city.filter((c) => !c.stall), box = (l) => ({ x0: Math.min(...l.map((c) => c.x - c.hw)), x1: Math.max(...l.map((c) => c.x + c.hw)) });

@@ -6,6 +6,7 @@
 //     'wall'   the same, drawn as one piece (map-models.js DRAW) instead of a base building
 //     'low'    a low thing with HP: units go round it, shots pass     a kind of deco.js KINDS  scenery: driven round or flattened      null  looks only
 //   boxes: [[x, y, w, h], …] for 'low' and 'wall': only these parts are in the way, the rest is open ground
+//   open: 1  a lattice: nobody walks through it, but everybody looks and shoots through it (Bene 01.01.2027)
 //   model: a house drawn by big-houses.js / public-houses.js / work-houses.js; fl: its storeys (floors, minFl: the storeys can be chosen between minFl and floors); top: [x, y, half w, half h] of the roof that carries the flag
 //   body: [x, y, w, h] the house takes up only this part of its place; the rest is its yard (work-houses.js YARDS): open ground that stays when the house falls
 //   with: [[asset, x, y, degrees, share], …] scenery that comes with the item (cars, lamps, hedges) and counts in the rules like scenery placed by hand. share: how often it is there (the seed decides)
@@ -80,11 +81,11 @@ add('work', null, [['parking', 'Parkplatz', 'Car park', 300, 300, { with: [...ca
 add('public', 'low', [['market', 'Marktplatz', 'Market square', 500, 400, { hp: 600, boxes: [[-145, -130, 176, 60], [145, -130, 176, 60], [-145, 130, 176, 60], [145, 130, 176, 60], [0, 0, 56, 56]] }]], { snap: true });
 add('public', 'wall', [
   ['fuelStation', 'Tankstelle', 'Filling station', 300, 200, { boxes: [[-97, 30, 30, 78], [0, 30, 30, 78], [94, -39, 98, 102]] }],
-  ['radioMast', 'Funkmast', 'Radio mast', 100, 100, { boxes: [[0, 0, 70, 70]] }],
+  ['radioMast', 'Funkmast', 'Radio mast', 100, 100, { boxes: [[0, 0, 70, 70]], open: 1 }],
   ['cityGate', 'Stadttor', 'City gate', 300, 100, { boxes: [[-108, 0, 84, 76], [108, 0, 84, 76]] }], ['cityWall', 'Stadtmauer', 'City wall', 300, 100, { boxes: [[0, 0, 300, 56]] }], ['wallTower', 'Mauerturm', 'Wall tower', 100, 100],
 ], { snap: true });
-// the great radio tower (docs/features/grosser-funkturm.md): one a map at the most (`one`); in a match whoever holds it sees the whole map (`tower`, outpost.js)
-add('public', 'wall', [['bigMast', 'Großer Funkturm', 'Great radio tower', 300, 300, { boxes: [[0, 0, 210, 210]], one: 1, tower: 1 }]], { snap: true });
+// the great radio tower (docs/features/grosser-funkturm.md): one a map at the most (`one`); in a match whoever holds it sees a great circle round it, four fifths of the field (`tower`, outpost.js towerSight)
+add('public', 'wall', [['bigMast', 'Großer Funkturm', 'Great radio tower', 300, 300, { boxes: [[0, 0, 210, 210]], one: 1, tower: 1, open: 1 }]], { snap: true });
 add('plant', null, [['cropField', 'Acker', 'Field', 400, 300]], { snap: true });
 // ways up a slope for men (map-height.js STEP, docs/features/gelaende-hoehen.md): where one lies, a cliff lets infantry through; `step`: which pace
 add('ground', null, [['stairs', 'Treppe', 'Stairs', 100, 200, { step: 'stairs' }], ['ladder', 'Leiter', 'Ladder', 100, 100, { step: 'ladder' }]]);
@@ -139,6 +140,7 @@ deco('city', [
 ]);
 deco('work', [['trolleys', 'Einkaufswagen', 'Shopping trolleys', 'cart', 30]]);
 deco('city', [['powerPole', 'Strommast', 'Power pole', 'lantern', 6], ['billboard', 'Plakatwand', 'Billboard', 'signPost', 40], ['cafe', 'Café-Tische', 'Café tables', 'trough', 40]]);
+add('plant', null, [['waterfall', 'Wasserfall', 'Waterfall', 200, 200]], { fall: 1, old: 1 }); // `fall`: built from the slope it stands on (waterfall.js), nobody bumps into it; not in the palette: it needs a slope that ends in water
 add('plaza', 'low', [['balustrade', 'Balustrade', 'Balustrade', 100, 14, { hp: 300 }]]);
 add('city', 'low', [['kiosk', 'Kiosk', 'Kiosk', 60, 24]], { hp: 220 });
 

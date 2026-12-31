@@ -25,11 +25,11 @@ describe("upgrades of the emplacements (Bene 23.12.2026)", () => {
     expect(fort("mor", 2).d).toBeCloseTo(UNITS.mor.d * FORT_LV[2]!.d);
     expect(fort("mg", 2, { roof: 0 }).r).toBe(FORT_STATS.mg[2].r + 100);
   });
-  it("in the new Classic the shell of the howitzer deals 250 and 500 (Bene 29.12.2026), its rate stays, its range is the same", () => {
+  it("in the new Classic the shell of the howitzer deals 250 and 500 (Bene 29.12.2026), its rate stays, its range grows by the same steps from 120 m", () => {
     const alt = (lv: number) => statsFor({ research: [ALT_RES] }, { t: "mor", team: 0, lv } as any);
     expect([1, 2, 3].map((n) => alt(n).d)).toEqual([120, 250, 500]);
     expect([1, 2, 3].map((n) => Math.round(fort("mor", n).d))).toEqual([120, 144, 174]);
-    for (const n of [2, 3]) expect([alt(n).r, alt(n).cd]).toEqual([fort("mor", n).r, fort("mor", n).cd]);
+    for (const n of [2, 3]) expect([alt(n).r - 120 * 34, alt(n).cd]).toEqual([fort("mor", n).r - fort("mor", 1).r, fort("mor", n).cd]);
     expect([1, 2, 3].map((n) => cardStats("mor", ALT_RES, "aegis", n)!.dmg)).toEqual([120, 250, 500]);
   });
   it("a shell in a real match of the new Classic hits that hard, in the other modes as before", () => {

@@ -420,7 +420,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Neuer Classic: keine Reichweiten-Zuschläge mehr, schnellere Geschosse bleiben (Bene 31.12.2026, V782; ersetzt „alle Einheiten +250 Reichweite“ von V748 bis V752)
 
-- `RANGE_ALT` und `rangeUp` gibt es nicht mehr: im neuen Classic reicht jede Einheit so weit wie ihr Grundwert `r` (Hoodlum 600, kein +250, kein Zuschlag für Panzer, Scharfschützen, Helikopter, Infanterie oder Stellungen). Auch der Karteneditor hat keinen Merker `far` mehr (`mapFight(map, seed)`).
+- Die pauschalen Zuschläge kommen nicht zurück. Seit 01.01.2027 hat der neue Classic stattdessen eigene Reichweiten je Einheit in Metern (Abschnitt „Reichweiten in Metern“ am Ende). Der Karteneditor hat keinen Merker `far` mehr (`mapFight(map, seed)`).
 - Geblieben ist das Geschosstempo des neuen Classic (`SHOT_ALT` in `sim.js`, gilt, wenn `b.research[spieler].spot` gesetzt ist): alle Kugeln und Panzergranaten `all` 2,5-fach, Panzer (`TANKS`) zusätzlich `tank` 1,5-fach, Scharfschützen (`SNIPERS`) zusätzlich `sniper` 1,25-fach (`shotUp`), Granaten und Molotows `lob` 2-fach (`lobUp`). Nicht schneller: Artillerie, Raketen, der Raketenschuss der Panzerabwehr, Bomben und C4. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu, ein neuer Panzer gehört in `TANKS`. Test `test/reichweite-alt.test.ts`.
 
 ## Wiki heißt Kommandozentrale (Bene 30.12.2026, V746)
@@ -1562,6 +1562,30 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - **Vostokgorod ist eine Community-Karte** (`VOSTOK` in `maps/list.js`, `BUILT_IN` in `src/maps.ts`; der Server setzt sie selbst in die Liste, sie fällt nie heraus). Eine Partie spielt dort das Original mit eigener Welt. Die Kopie für den Editor (`maps/vostokgorod.json`) baut `tools/map-vostokgorod.mjs`; ändert sich `ost/plan.js`, neu bauen. Im Editor steht sie in Wüstenlicht. Kartengröße dort bis 32.000 x 24.000.
 - **Kartenmenü** (`start.js`, `map-community.js`): Vorschau = Ladebild mit Kartenname (`mapArt`), erst ein Klick klappt daneben das Fenster auf: Draufsicht (`mapTop`), Zahlen, Kästchen der Gebäude mit Bonus, Häuser nach Punkten. Die Zahlen kommen aus einer echten Partie (`mapFacts`), nichts von Hand eintragen. Eine neue offizielle Karte braucht Ladebild (`ART`) und Draufsicht (`img/map/top/`).
 - **Text-Chat** (`chat.js`, `chat.css`, Nachricht `chat` in `game-room.ts`): Enter öffnet und sendet, Esc schließt; nur im Classic gegen Menschen, Schalter „Text-Chat“ (`wf_chat`). Er steht immer über der Geldanzeige und weicht den Lagekarten aus (`chatSpot`). Der Server speichert nichts, höchstens 160 Zeichen und 8 Zeilen je 10 s. Spielertext nur als Textknoten einsetzen, nie als `innerHTML`. Enter spawnt gegen Menschen keine Warteschlange mehr (dafür Leertaste).
-- **Nebel neu gezeichnet** (`fog-veil.js`, Farben je Welt `veil`, `veilA`, `mist`, `mistLit` im Look): nur Darstellung, das Raster aus `fog.js` ist unverändert.
+- **Nebel neu gezeichnet** (`fog-veil.js`, Farben je Welt `veil`, `veilA`, `mist`, `mistLit` im Look): nur Darstellung, das Raster aus `fog.js` ist unverändert. Seit 01.01.2027 (Bene) heller und in flachen Schichten über dem Boden (`LOW`, Höhen von der KI gewählt): Häuser und Bäume ragen heraus.
 - **Menübilder:** jetzt 55; 26 alte heraus, 16 neue auf Citadel (`hero-defs13.js`, `hero-defs14.js`). Nummern in `GONE` (`menu-show.js`) nie wieder benutzen.
 - `test/undefined-names.test.ts` findet Namen, die nirgends definiert sind (so fielen zwei Abstürze auf).
+
+## Nebel, Lebensbalken, Wellen, Erobern unter Beschuss (Bene 01.01.2027; gilt vor älteren Angaben)
+
+- **Kein Staub und Rauch aus dem Nebel:** `render3d.js` setzt je Bild `shot.veilAt(x, y)` (Feld) und `shot.veil(x, z)` (Zeichenmaße); `emit`/`burn` in `shot-fx.js`, die Teilchenliste `PT` und `hq-fx/dust.js` lassen dort nichts entstehen. Ein neuer Rauch- oder Staub-Effekt läuft über einen dieser Wege oder fragt selbst `st.fogAt`.
+- **Lebensbalken eigener Einheiten** sind im neuen Classic immer zu sehen, bei jedem Zoom (`ownBar`, Mindestgröße `OWN_BAR` in `game.js`; Größe von der KI gewählt). Gegner weiter nur nach Schaden, bei Mausüber oder Auswahl.
+- **Wellen:** auch eine einzelne Einheit ist eine Welle. Maus auf dem Wellen-Symbol oder Drücken hebt alle ihre Einheiten hervor (`waveLit`: Leuchten am Modell, weißer Rand um den Balken).
+- **Erobern:** wer getroffen wird, stellt erst den Angreifer und geht dann zum Ziel zurück (`strikeBack` in `sim.js`, Blatt `docs/features/erobern-714.md`, Test `test/erobern-angriff.test.ts`).
+- **Feld hinter Ladebild und Lobby** (`menu-demo.js`) ist immer die Karte der Partie (`DEMO.field(breit, alt, karte)`), nie mehr die alte erzeugte Stadt.
+
+## Reichweiten in Metern, keine Geistergefechte, Kreis des Funkturms (Bene 01.01.2027, nur neuer Classic; gilt dort vor älteren Zahlen)
+
+- **Reichweiten:** Tabelle `RANGE_ALT` in `sim.js`, in Metern je Karte (34 Einheiten = 1 m). `UNITS`/`WEAPONS` bleiben für die anderen Modi. Wer eine Reichweite roh liest (`UNITS[t].r`), rechnet im neuen Classic `rangeUp(u)` dazu. Forschung, Dach, Höhe und Ausbaustufe kommen wie bisher obendrauf. Nicht genannt und unverändert: Elitesoldat, Scorcher, Radar- und Spawn-LKW, Sammellager, Start-Nester.
+- **Wer direkt schießt, sieht mindestens so weit, wie er schießt** (`SEE_ALT.range`, `ownSight`), auch in der Stadt. Artillerie, Babushka, DARIA-2, K2-Volga und Nordstar brauchen weiter jemanden, der für sie sieht.
+- **Bekannt bleibt ein Gegner** 3 s nach seinem eigenen Schuss (nicht Artillerie und Raketenwerfer) und 1,5 s, nachdem er zuletzt gesehen wurde. Näher als 10 m verdeckt keine Bodenwelle mehr. Zahlen von der KI gewählt.
+- **Bild = Regel:** ob ein Gegner gezeichnet wird, entscheidet im neuen Classic nur `u.hid` (`foes` in `game.js`), nie das Nebelraster. Das Raster ist dort nur Bild und wird über mehrere Bilder verteilt (`fogJob`, `FOG_MS`).
+- **Gittermasten** (`open: 1` in `map-assets.js`: beide Funktürme) stoppen Männer, aber weder Blick noch Schuss. Ein neues offenes Bauwerk bekommt denselben Merker.
+- **Großer Funkturm:** deckt nicht mehr alles auf, sondern einen Kreis, mit dem 80 % des Feldes offen liegen (`POST.towerShare`, `towerSight` in `outpost.js`, je Karte und Seite berechnet; die eigene Hälfte zählt mit). Nebel bleibt vor der gegnerischen Basis. „Funkstille“ begrenzt ihn wie den Funkmast.
+- **Name:** eine angeklickte Einheit heißt nach `unitName` (`rt-cards.js`), Rekruten also „Rekruten“.
+- Geprüfte unangenehme Fälle (`test/reichweiten-meter.test.ts`): Gegner beiderseits des Funkturms in jeder Strategie; ein Scharfschütze trifft jemanden, der ihn nicht sehen könnte; Artillerie verrät sich nicht durch ihren Schuss.
+
+## Wasserfall auf Citadel, Kartenfenster (Bene 01.01.2027; gilt vor „erst ein Klick klappt daneben das Fenster auf“ von V813)
+
+- **Wasserfall:** `waterfall.js`, nur Darstellung. Ein Eintrag `waterfall` in einer Karte mit Höhen baut Wasser, Fels, Schaum und Sprühnebel aus dem Hang bis zum ersten Wasser (`fallLine` in `waterfall-line.js`). Merker `fall` in `map-assets.js`, nicht in der Palette des Editors. Er steht als letzter Eintrag in der Karte, damit sich keine Nummer verschiebt. Test `test/wasserfall.test.ts`.
+- **Kartenfenster:** Nach der Moduswahl stehen Liste und Vorschau sofort nebeneinander, gewählt ist die erste oder die zuletzt angesehene Karte. Beide liegen zwischen Menüleiste (`--mb-h`) und Schriftzug (`--mb-low`, gemessen in `start.js`) und schneiden in keins von beiden; was nicht passt, wird gescrollt.

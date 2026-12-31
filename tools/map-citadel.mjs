@@ -312,6 +312,8 @@ for (const s of [0, 1]) { const X = (x) => (s ? W - x : x); scatter(['acacia', '
 for (const [x, y] of [[2300, 4000], [17700, 6100]]) { deco('camp', x, y); deco('camp', x + 110, y + 60); deco('firePit', x + 40, y + 90); deco('carWreck', x - 160, y + 40); } // nomads before each base
 
 map.bases = BASES;
+for (const i of map.items) if (Math.abs(i.x - 12560) < 200 && i.y < 520) i.x = 12560 + (i.x < 12560 ? -1 : 1) * (205 + Math.round(Math.abs(i.x - 12560) * 0.4)); // nothing grows in the waterfall
+map.items.push({ a: 'waterfall', x: 12560, y: 12, r: 0, s: 5 }); // last, so that nothing else changes its number (Bene 01.01.2027)
 const out = cleanMap(map), file = process.argv[2] ?? 'public/maps/citadel.json';
 mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(out));
 for (const b of boxes) for (const q of roads) { const p = q.line.find(([x, y]) => boxGap(b, x, y) < q.half); if (p) console.log('road through', Math.round(b.x), Math.round(b.y), b.w, b.h, q.k, q.z, p.map(Math.round)); }

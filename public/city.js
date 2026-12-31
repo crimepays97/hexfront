@@ -131,7 +131,7 @@ export const houseTop = (c) => (c.east ? c.roofZ : 1.15 * (2 + (c.fl || 0) * 58 
 export function cityBlockedHigh(city, ax, ay, az, bx, by, bz = 0, own = null) {
   const dx = bx - ax, dy = by - ay;
   for (const c of city) {
-    if (c === own || c.dead || c.low) continue;
+    if (c === own || c.dead || c.low || c.open) continue;
     let x0 = c.x - c.hw, x1 = c.x + c.hw, y0 = c.y - c.hh, y1 = c.y + c.hh;
     if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
     let px = ax, py = ay, vx = dx, vy = dy;
@@ -210,7 +210,7 @@ export function cityFirst(city, ax, ay, bx, by, pad = 0, any = false) {
 
 /** Where (0..1) the line enters this standing house; 2: not at all. */
 function enters(c, ax, ay, bx, by, dx, dy, pad) {
-  if (c.dead || (c.low && !pad) || (c.steep && !WHEELS)) return 2; // a low stall does not stop shots (pad > 0 is a walking test: it does stop a man); a steep slope only stops vehicles
+  if (c.dead || ((c.low || c.open) && !pad) || (c.steep && !WHEELS)) return 2; // a low stall does not stop shots (pad > 0 is a walking test: it does stop a man); a steep slope only stops vehicles
   let x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
   if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) return 2; // cheap reject
   if (c.cs !== undefined) { const [sx, sy] = toHouse(c, ax, ay), [ex, ey] = toHouse(c, bx, by); ax = sx; ay = sy; dx = ex - sx; dy = ey - sy; x0 = -c.ow - pad; x1 = c.ow + pad; y0 = -c.oh - pad; y1 = c.oh + pad; } // a turned house: the line seen from the house

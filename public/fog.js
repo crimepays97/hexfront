@@ -50,14 +50,41 @@ function crossesN(m, ax, ay, bx, by) { // does the line from (ax,ay) to (bx,by) 
   }
   return false;
 }
+// Hills for an eye that sees far (tanks and snipers of the new Classic, V814): the horizon grows ring by ring outwards, one look at the ground per cell, instead of walking the whole line to every cell
+// (15 snipers on the march: 150 ms a grid before). HZ: the steepest look up to and with this cell, HV: 1 = no hill in between. Near eyes keep the exact line (ridge).
+const FAR_EYE = 1600; let HZ = new Float64Array(4096), HV = new Uint8Array(4096);
+function horizon(f, hx, hy, az, i0, i1, j0, j1) {
+  const W = i1 - i0 + 1, need = W * (j1 - j0 + 1); if (HZ.length < need) { HZ = new Float64Array(need * 2); HV = new Uint8Array(need * 2); }
+  const ie = Math.floor(hx / FOG_CELL), je = Math.floor(hy / FOG_CELL), last = Math.max(ie - i0, i1 - ie, je - j0, j1 - je);
+  const cell = (i, j, k) => {
+    const x = (i + 0.5) * FOG_CELL, y = (j + 0.5) * FOG_CELL, dx = x - hx, dy = y - hy, d = Math.sqrt(dx * dx + dy * dy) || 1, h = heightAt(f, x, y) - az, q = (j - j0) * W + i - i0; let m = -Infinity;
+    if (k > 1) { // what the line has passed: between two cells of the ring before
+      const flat = Math.abs(i - ie) === k, s = flat ? dx : dy, back = FOG_CELL / Math.abs(s), g = (flat ? y - dy * back : x - dx * back) / FOG_CELL - 0.5, mid = flat ? je : ie, lo = Math.max(mid - k + 1, flat ? j0 : i0), hi = Math.min(mid + k - 1, flat ? j1 : i1);
+      const p = Math.max(lo, Math.min(hi, Math.floor(g))), n = Math.max(lo, Math.min(hi, p + 1)), t = Math.max(0, Math.min(1, g - p)), w = flat ? i - Math.sign(i - ie) - i0 : j - Math.sign(j - je) - j0;
+      const a = flat ? HZ[(p - j0) * W + w] : HZ[w * W + p - i0], b = flat ? HZ[(n - j0) * W + w] : HZ[w * W + n - i0]; m = a === b ? a : a * (1 - t) + b * t;
+    }
+    HV[q] = m <= (h + EYE) / d + 1e-6 ? 1 : 0; HZ[q] = k ? Math.max(m, h / d) : -1e9;
+  };
+  if (ie >= i0 && ie <= i1 && je >= j0 && je <= j1) cell(ie, je, 0);
+  for (let k = 1; k <= last; k++) {
+    const a = Math.max(i0, ie - k), b = Math.min(i1, ie + k), c = Math.max(j0, je - k + 1), e = Math.min(j1, je + k - 1);
+    if (je - k >= j0) for (let i = a; i <= b; i++) cell(i, je - k, k);
+    if (je + k <= j1) for (let i = a; i <= b; i++) cell(i, je + k, k);
+    if (ie - k >= i0) for (let j = c; j <= e; j++) cell(ie - k, j, k);
+    if (ie + k <= i1) for (let j = c; j <= e; j++) cell(ie + k, j, k);
+  }
+  return W;
+}
 const STILL = new Map(); // "x|y|r" of a ground eye -> { seen, k: Int32Array | null, v: Uint8Array | null }: the cells it clears and how far
 let stillCity = null, stillN = -1, stillCols = 0, stillRows = 0, stamp = 0, TK = new Int32Array(1024), TV = new Uint8Array(1024);
 
 /** holes: [[x, y, r]] of own units; mem: { m: Float32Array | null } keeps what was explored between calls (dt seconds since the last).
  *  Returns { x0, y0, x1, y1, cell, cols, rows, data } over the whole field (data: 255 fog .. 0 clear). */
-export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
+export function buildFogGrid(...a) { const job = fogJob(...a); for (;;) { const s = job.next(); if (s.done) return s.value; } }
+/** The same in steps, one eye each: the picture of the new Classic spreads a grid over several frames (game.js). One job at a time. */
+export function* fogJob(city, holes, w, h, mem = null, dt = 0, free = null) { // free: [from x, to x] of the ground that never has fog for this side: not reckoned (game.js fogAt never asks there)
   const x0 = 0, cols = Math.ceil(w / FOG_CELL), x1 = cols * FOG_CELL, rows = Math.ceil(h / FOG_CELL), data = new Uint8Array(cols * rows).fill(255);
-  const standing = (city || []).filter((c) => !c.dead && !c.low);
+  const standing = (city || []).filter((c) => !c.dead && !c.low && !c.open); // open: a lattice (the radio towers)
   const F = city?.$relief?.f ?? null; // a map with heights (map-height.js): an eye sees lower ground farther and a hill hides what lies behind it, as in the rules (sim.js eyeSeesHigh)
   if (city !== stillCity || standing.length !== stillN || cols !== stillCols || rows !== stillRows) { STILL.clear(); stillCity = city; stillN = standing.length; stillCols = cols; stillRows = rows; } // a house fell: every eye looks anew
   stamp++;
@@ -74,22 +101,28 @@ export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
     const near = hz >= 1e6 ? [] : standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r), nn = near.length;
     if (!hz && nn) { if (NB.length < nn * 4) { NB = new Float64Array(nn * 8); CB = new Int32Array(nn * 2); } for (let q = 0; q < nn; q++) { const c = near[q]; NB[q * 4] = c.x - c.hw; NB[q * 4 + 1] = c.x + c.hw; NB[q * 4 + 2] = c.y - c.hh; NB[q * 4 + 3] = c.y + c.hh; TURNED[q] = c.cs === undefined ? null : c; } }
     const i0 = Math.max(0, Math.floor((hx - r - x0) / FOG_CELL)), i1 = Math.min(cols - 1, Math.floor((hx + r - x0) / FOG_CELL));
+    const o0 = free ? Math.ceil(free[0] / FOG_CELL) : 0, o1 = free ? Math.floor(free[1] / FOG_CELL) - 1 : -1; // the columns that lie in it whole
     const j0 = Math.max(0, Math.floor((hy - r) / FOG_CELL)), j1 = Math.min(rows - 1, Math.floor((hy + r) / FOG_CELL));
     let tn = 0; if (all) { const need = (i1 - i0 + 1) * (j1 - j0 + 1); if (need > 0 && TK.length < need) { TK = new Int32Array(need * 2); TV = new Uint8Array(need * 2); } }
+    const wide = hill && r0 > FAR_EYE && hx >= 0 && hy >= 0 && hx < x1 && hy < rows * FOG_CELL ? horizon(hill, hx, hy, ez + EYE, i0, i1, j0, j1) : 0;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      if (i >= o0 && i <= o1) { i = o1; continue; }
       const cx = x0 + (i + 0.5) * FOG_CELL, cy = (j + 0.5) * FOG_CELL, d = Math.hypot(cx - hx, cy - hy);
       let rr = r0;
-      if (hill) { const cz = heightAt(hill, cx, cy); rr = r0 * highSight(ez - cz); if (d >= rr || ridge(hill, hx, hy, ez + EYE, cx, cy, cz + EYE)) continue; }
+      let cz = 0;
+      if (hill) { if (d >= r) continue; cz = heightAt(hill, cx, cy); rr = r0 * highSight(ez - cz); }
       if (d >= rr) continue;
       const v = Math.round(sstep(rr * 0.5, rr, d) * 255), k = j * cols + i;
       if (!all && v >= data[k]) continue; // an earlier unit already clears it better
+      if (hill && (wide ? !HV[(j - j0) * wide + i - i0] : ridge(hill, hx, hy, ez + EYE, cx, cy, cz + EYE))) continue; // (the dear question comes last)
       let f = 1; // how much of the cell the unit sees: five rays (middle and four corners) so a wall edge fades instead of cutting a step
-      if (nn) { let seen = 0; const m = hz ? 0 : between(nn, hx, hy, cx, cy); for (let q = 0; q < RAYS.length; q++) { const ox = RAYS[q][0], oy = RAYS[q][1]; if (hz ? !cityBlockedHigh(near, hx, hy, hz, cx + ox, cy + oy, 0, own) : !crossesN(m, hx, hy, cx + ox, cy + oy)) seen++; } f = seen / RAYS.length; if (!f) continue; }
+      if (nn) { let seen = 0; const m = hz ? 0 : between(nn, hx, hy, cx, cy); const rays = wide && d > FAR_EYE ? 1 : RAYS.length; /* far off on a map with hills: the middle of the cell will do, blur() softens it */ for (let q = 0; q < rays; q++) { const ox = RAYS[q][0], oy = RAYS[q][1]; if (hz ? !cityBlockedHigh(near, hx, hy, hz, cx + ox, cy + oy, 0, own) : !crossesN(m, hx, hy, cx + ox, cy + oy)) seen++; } f = seen / rays; if (!f) continue; }
       const val = Math.round(255 - (255 - v) * f);
       if (all) { TK[tn] = k; TV[tn++] = val; }
       if (val < data[k]) data[k] = val;
     }
     if (all) { st.k = TK.slice(0, tn); st.v = TV.slice(0, tn); }
+    yield;
   }
   for (const [key, st] of STILL) if (st.seen !== stamp) STILL.delete(key); // it has moved on or is gone
   if (mem) { // explored ground stays clear a while (m: 0..1+hold, counts down while nobody sees the cell)

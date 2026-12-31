@@ -14,9 +14,11 @@ Der Spieler schickt Einheiten gezielt los, um ein bestimmtes Gebäude oder einen
 Deutsch und Englisch in `public/tactic-bar.js` (Name und Beschreibung), `public/goal-pick.js` (Namen der Ziele für Vorleseprogramme) und `public/regelwerk-data.js` (Eintrag TAKE).
 
 ## Stark und schwach gegen
-Stark, um Posten, Boni und Abwürfe schnell zu sichern. Schwach gegen Verteidiger auf dem Weg: Die Einheiten schießen, verfolgen aber niemanden und lassen Häuser liegen.
+Stark, um Posten, Boni und Abwürfe schnell zu sichern. Schwach gegen Verteidiger auf dem Weg: Wer getroffen wird, hält an und kämpft erst; Häuser am Weg bleiben liegen.
 
 ## Entscheidungen
+- Bene 01.01.2027: Wer im Erobern-Modus angegriffen wird, unterbricht, stellt den Angreifer und geht danach zum ursprünglichen Ziel zurück (`strikeBack` in `sim.js`; Ziel bleibt in `u.to`, solange gilt der normale Kampf). Kein Grundwert und keine Tabelle konnten das ausdrücken, deshalb Code-Logik; sie ersetzt „verfolgt niemanden“. Von der KI gewählt: nur die getroffene Einheit selbst, nicht die ganze Welle; Abbruch nach 8 s ohne Treffer, bei mehr als 1500 Abstand (Artillerie, K2-Volga), wenn der Angreifer unsichtbar ist oder die Waffe ihn nicht treffen kann.
+- Geprüfte unangenehme Fälle dazu (`test/erobern-angriff.test.ts`): Angreifer weiter weg als die eigene Reichweite; Angreifer, den die Waffe nicht treffen kann (Luft) oder der zu weit steht; das Ziel wird während des Kampfes von der eigenen Seite eingenommen.
 - Bene 31.12.2026: Häuserblöcke statt einzelner Wohnhäuser; Fahrzeuge erobern wie Soldaten (die Streife der Panzer auf der Straße ist verworfen). Von der KI gewählt: die Einteilung (Abstände, höchstens 8 Häuser), der Befehl endet für alle, sobald der Block genommen ist. Geprüft: `test/erobern-block.test.ts`, `test/vehicles-capture.test.ts`.
 - Bene 30.12.2026: „Erobern“ befehligt Einheiten auch, ein normales Haus einzunehmen. Von der KI gewählt: Häuser tragen keinen Pfeil (über hundert auf dem Feld), der Pfeil erscheint erst unter dem Mauszeiger; das Infofenster zeigt Punkte je 20 s und Einnahmezeit. Geprüft (`test/strategie-halten-zentrum.test.ts`): eigenes Haus ist kein Ziel, ein Haus, das es nicht gibt, auch nicht; nach dem Einnehmen sind die Einheiten wieder Neutral.
 - Bene 28.12.2026: Name, welche Ziele es gibt, danach zurück in den Standard, Abwurf schon vor der Landung, Auswahl im Feld und auf der Minikarte. Bei der Wahl keine Schrift über dem Feld: Die Gebäude leuchten, darüber wippt ein kleiner Pfeil; Einzelheiten zum Ziel stehen beim Darüberfahren im Infofenster.

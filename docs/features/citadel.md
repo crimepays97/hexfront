@@ -12,7 +12,7 @@ Eine zweite Karte für den Classic, die nicht aus gleichmäßig verteilten Häus
 | Häuser | 258 | 270 |
 | Punkte zum Sieg | 12.000 | 12.500 |
 | Gebäude mit Bonus | Krankenhaus +1 HP/s, Kesselhaus +2 Öl/s, 2 Basarhallen je −10 % auf alle Einheiten | Krankenhaus, Basarhalle |
-| Posten | ein großer Funkturm (deckt die ganze Karte auf, 120 s allein halten) | 2 Tankstellen, 2 Funkmasten, ein großer Funkturm |
+| Posten | ein großer Funkturm (deckt etwa 80 % der Karte auf, 120 s allein halten) | 2 Tankstellen, 2 Funkmasten, ein großer Funkturm |
 
 Einnahmezeiten und Boni sind die der übrigen Karten, es gibt keine eigene Regel.
 
@@ -24,3 +24,7 @@ Die Brücken sind Engpässe: Flächenwaffen und Stellungen sind dort stark. Hubs
 
 ## Entscheidungen
 Von Bene (31.12.2026): die Karte selbst, Fluss mit Brücke, Funkturm in der Mitte, der Name „Citadel“, feste wählbare Karte, Ladebild und Draufsicht. Von der KI gewählt: Aufbau und Lage aller Viertel, keine Rangliste auf dieser Karte, vorerst nur auf dem Testsystem. Offen: das Ja von Ben für live.
+
+## Wasserfall (Bene, 01.01.2027)
+
+Von der Klippe über dem Quellsee läuft ein Wasserfall in den See. Nur Darstellung (`waterfall.js`, Eintrag `waterfall` am Ende der Karte): Die Regeln kennen ihn nicht, er hält niemanden auf. Der Lauf ergibt sich aus dem Hang. Sechs Pflanzen und Steine stehen dafür etwas weiter zur Seite. Von der KI gewählt: Ort in der Kerbe der Klippe, Breite, zwei Stufen, Schaum und Sprühnebel; im Performance-Modus ohne Sprühnebel.

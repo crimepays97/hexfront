@@ -284,12 +284,13 @@ function classicTown() {
 /** Another map than the Classic's, as a match uses it: an official one (it may bring its own town, `town()`) or one of the map editor (MAP_V 1, map-data.js; also an export from a stranger). The map itself is left alone. */
 /** The great radio tower of a map of the editor as a post of the match (outpost.js): the first one, [] boxes because the tower itself is a wall of the town. */
 const towerPost = (items) => { const i = items.find((q) => ASSETS[q.a].tower), area = i && areaAt(i); return i ? [{ kind: 'tower', home: -1, x: i.x, y: i.y, boxes: [], ...(area ? { area } : {}) }] : undefined; }; // area: the map shapes where it is taken (take-area.js)
+const DRAWN = new WeakMap(); // map as loaded -> what its pictures are drawn from: one object for every match on it, so that the field built behind the loading screen is the one of the match (map-view3d.js)
 function otherMap(m) {
   const size = (v, d, max) => Math.max(1000, Math.min(max, Math.round(+v / 100) * 100 || d));
   const w = size(m.w, RT.wAlt, 64000), h = size(m.h, RT.hAlt, 24000), layers = { water: {}, bridge: {}, road: {}, plaza: {}, ...m.layers };
   const items = (Array.isArray(m.items) ? m.items : []).filter((i) => ASSETS[i?.a] && Number.isFinite(i.x) && Number.isFinite(i.y)).map((i) => ({ r: 0, s: 0, ...i }));
   const town = () => {
-    const city = m.town ? m.town() : mapCity({ ...m, town: undefined, w, h, layers, items }, { relief: RT.relief });
+    const city = m.town ? m.town() : mapCity(DRAWN.get(m) ?? DRAWN.set(m, { ...m, town: undefined, w, h, layers, items }).get(m), { relief: RT.relief });
     return coarse(city, h);
   };
   const bases = cleanBases(m.bases, h); // where the bases stand and how wide they spawn (base-place.js)
@@ -531,7 +532,7 @@ function deploy(b, team, a) {
   b.st = { ...b.st, bought: Object.entries(a.units).reduce((m, [k, n]) => bumpKey(m, team, k, n), b.st.bought) };
   return null;
 }
-/** The ordered units appear: centred on the spawn line, or at the tunnel exit the side has chosen. Several together are a wave of their own (u.wv, b.waves); a single one belongs to none. */
+/** The ordered units appear: centred on the spawn line, or at the tunnel exit the side has chosen. Whatever is ordered together is a wave of its own (u.wv, b.waves), a single unit as well (Bene 01.01.2027). */
 function squadsOut(b, ev) {
   for (const { team, units: asked, line, gift } of b.calls) {
     let all = asked, door = null, down = {}; // situation card "Katakomben": the first foot soldiers come out at an own house
@@ -541,7 +542,7 @@ function squadsOut(b, ev) {
     }
     const side = sideOf(team), fwd = side === 0 ? 1 : -1, at0 = spawnExit(b, team), house = at0 && UNITS[at0.t].shelter ? recDoor(b, at0) : null /* the recruiting house: everything comes out at its door, not along the line */, ex = house ? null : at0, [l0, l1] = line ?? squadLine(b.spawnY[team], b.spawnY[team], spawnRange(team, b.duo, b.ch, b.pad)), half = (l1 - l0) / 2, mid = ex ? ex.y : (l0 + l1) / 2;
     const truck = gift || house ? null : truckOpen(b, team), { front, base: units, used } = house ? { front: all, base: {}, used: 0 } : truck ? truckSplit(b, truck, all, ORDER) : { front: {}, base: all, used: 0 }; // the spawn truck takes what fits, the rest comes from the base
-    const group = Object.values(asked).reduce((n, v) => n + v, 0) > 1, wv = group ? ++b.waveN[team] : undefined, sum = { n: 0, p: 0, u: {} }; // u: men per card, for the window of the wave (wave-info.js); q in the record: the cards as ordered, to order them again (waveOrder)
+    const wv = ++b.waveN[team], sum = { n: 0, p: 0, u: {} }; // u: men per card, for the window of the wave (wave-info.js); q in the record: the cards as ordered, to order them again (waveOrder)
     for (const s of squadSpots(units, mid - half, mid + half)) {
       const x = (ex ? ex.x : side === 0 ? RT.inset : b.w - RT.inset) - fwd * s.row * SQUAD.row;
       putCard(b, team, s.key, x, Math.max(SQUAD.edge, Math.min(b.ch - SQUAD.edge, s.y)), ev, sum, wv);
@@ -556,7 +557,7 @@ function squadsOut(b, ev) {
       }
     }
     if (door) { const [d0, d1] = squadLine(door.y, door.y, spawnRange(team, b.duo, b.ch, b.pad)); for (const s of squadSpots(down, d0, d1)) { const at = cityFreeNear(b, 0, door.x - fwd * s.row * SQUAD.row, door.y + (s.y - door.y) / 2); putCard(b, team, s.key, at.x, at.y, ev, sum, wv); } }
-    if (group) {
+    {
       const live = new Set(b.units.map((u) => (own(u) === team && !u.dead && !u.home ? u.wv : undefined)));
       b.waves = b.money.map((_, i) => (i === team ? [...(b.waves?.[i] ?? []).filter((w) => live.has(w.t)), { t: wv, ...sum, q: asked }] : b.waves?.[i] ?? []));
     }
