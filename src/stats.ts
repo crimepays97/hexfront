@@ -4,7 +4,7 @@ import { features } from "./features";
 import type { BalanceRecord } from "./balance-record";
 import { aggregate, LIMIT, type Filters } from "./balance";
 import { TugGate } from "./balance-tug";
-import { tugBoard, tugDelete, tugEnd, tugHidden, tugHide, tugList, tugMine, tugOne, tugSave, tugSchema, type TugEnd, type TugSaved } from "./tug-store";
+import { tugBoard, tugDelete, tugDropGame, tugEnd, tugHidden, tugHide, tugList, tugMine, tugOne, tugSave, tugSchema, tugTidy, type TugEnd, type TugSaved } from "./tug-store";
 import { demoRecords } from "./balance-demo";
 import { RANK_MODES, type Mode } from "./modes";
 // @ts-ignore plain JS module, shared with the browser and the tests
@@ -198,16 +198,29 @@ export class Stats extends DurableObject<Env> {
   }
 
   /** "Tauziehen": the end of a room match (season, lifetime numbers, saved match); the same one again changes nothing. */
-  tugArchive(e: TugEnd): void {
+  async tugArchive(e: TugEnd): Promise<void> {
     this.ctx.storage.transactionSync(() => tugEnd(this.ctx.storage.sql, e, Date.now()));
+    if (e.replay) await this.tugSchedule();
+  }
+
+  tugDrop(game: string): void { tugDropGame(this.ctx.storage.sql, game); }
+
+  /** Saved matches expire also when nobody asks: one alarm a day while there are any (this object uses its alarm for nothing else). */
+  private async tugSchedule(): Promise<void> {
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 86_400_000);
+  }
+
+  async alarm(): Promise<void> {
+    if (tugTidy(this.ctx.storage.sql, Date.now())) await this.ctx.storage.setAlarm(Date.now() + 86_400_000);
   }
 
   private uploadGate = new TugGate();
 
   /** "Tauziehen": a match against the computer sent by a signed-in browser; never rated. "limit": too many in a short time. */
-  tugAdd(m: TugSaved, uid: string): "ok" | "limit" {
+  async tugAdd(m: TugSaved, uid: string): Promise<"ok" | "limit"> {
     if (!this.uploadGate.allow("", uid, Date.now())) return "limit";
     this.ctx.storage.transactionSync(() => { tugSave(this.ctx.storage.sql, m, Date.now()); });
+    await this.tugSchedule();
     return "ok";
   }
 
