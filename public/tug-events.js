@@ -61,7 +61,7 @@ export const eventRules = (b) => TUG_EVENTS[b.tug?.event] ?? NONE;
 
 function changed(d, e) {
   const out = { ...d }, k = e.blast;
-  if (e.range && d.r > 0 && !d.support && !d.bike) out.r = d.r * e.range; // shooting only: heal radius and the biker's blade stay
+  if (e.range && d.r > 0 && !d.support && !d.bike && !d.blade && !d.boom) out.r = d.r * e.range; // shooting only: heal radius and the biker's blade stay
   if (e.speed && d.s) out.s = d.s * e.speed;
   if (e.rate) {
     if (d.cd) out.cd = d.cd * e.rate;

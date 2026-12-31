@@ -78,7 +78,7 @@ function sparks(g, w, h, t, color) {
  * Plays the drawing of `id` over `parent`. elapsed: seconds that have passed already (online: the room has started the clock);
  * freeze: show exactly this second and stay (lab page); done(): called when the countdown is over.
  */
-export function playDraw(parent, { id, lang = 'de', elapsed = 0, freeze, done }) {
+export function playDraw(parent, { id, lang = 'de', elapsed = 0, freeze, done, next }) { // next: what the countdown runs to, instead of the start
   const l = lang === 'de' ? 'de' : 'en', t = T[l], words = EVENT_WORDS[l], end = LOOPS * N + EVENT_IDS.indexOf(id);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.createElement('div'); root.className = 'tg-draw'; root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', t.head);
@@ -119,7 +119,7 @@ export function playDraw(parent, { id, lang = 'de', elapsed = 0, freeze, done })
     flash.style.opacity = String(!still && after >= 0 && after < 0.45 ? 0.95 * (1 - after / 0.45) ** 2 : 0);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     sparks(g, w, h, still ? -1 : after, COLORS[id]);
-    const text = after < 0 ? t.soon : t.go(Math.max(1, Math.ceil(total - s)));
+    const text = after < 0 ? t.soon : next ? `${next} ${Math.max(1, Math.ceil(total - s))}` : t.go(Math.max(1, Math.ceil(total - s)));
     if (count.textContent !== text) count.textContent = text;
     return p;
   }

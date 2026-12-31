@@ -1,7 +1,7 @@
 // tug-bot.js - the computer opponent of "Tauziehen", one strength. It returns the actions it wants now (tug-match.js asks every half second).
 // It reads only what a player sees: its own money, order and houses, and what stands on the field - never the enemy's money or order. It pays like a player.
 import { UNITS } from './sim.js';
-import { TUG, TUG_TIER, tugRules } from './tug-cards.js';
+import { TUG, TUG_TIER, TUG_STRIKES, TUG_LVL, lvlPrice, tugRules } from './tug-cards.js';
 import { tugNextUp, tugCheck, tugPrice, tugBanned } from './tug.js';
 import { KEEP_DIRS } from './tug-keep.js';
 
@@ -45,6 +45,14 @@ export function tugBot(b, team, rnd) {
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const add = (k) => { out.push({ type: 'queue', key: k, d: 1 }); money -= priceOf(k); };
   if (b.tick >= T.trench[team].ready && inTrench(b, team) >= IGNITE) out.push({ type: 'ignite' });
+  for (const key of T.strikes?.[team] ?? []) { // a tactical strike on the thickest group of the enemy (the EMP: of its vehicles)
+    const S = TUG_STRIKES[key];
+    if (b.tick < (T.blastAt[team][key] ?? 0) || b.money[team] < S.price) continue;
+    const foes = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air && (key !== 'emp' || u.t !== 'sol'));
+    let best = null, most = key === 'emp' ? 2 : 5;
+    for (const u of foes) { const n = foes.filter((o) => Math.hypot(o.x - u.x, o.y - u.y) <= S.r).length; if (n >= most) { most = n + 1; best = u; } }
+    if (best) { out.push({ type: 'blast', key, x: Math.max(0, Math.min(b.w, best.x + (team === 0 ? -1 : 1) * 80 * S.delay)), y: best.y }); break; } // they walk towards him: aim ahead of them
+  }
   const fort = (key) => {
     if (T.forts[team][key] || money < TUG.fortPrice) return false;
     out.push({ type: 'fort', key, x: 0, y: 0 }); money -= TUG.fortPrice; return true;
@@ -87,6 +95,11 @@ export function tugBot(b, team, rnd) {
   const men = (mine_) => b.units.reduce((s, u) => s + (!u.dead && u.born !== undefined && (u.team === team) === mine_ ? 1 / menOf(u.card) : 0), 0);
   if (men(false) > 6 + men(true) * 1.3) { army(); army(); army(); return out; }
   if (near >= 8) { army(); return out; }
+  // a level for the card it orders most (new rules), once enough of it stands in the order
+  if (T.lvl) {
+    const k = open.filter((c) => (T.lvl[team][c] ?? 1) < TUG_LVL.max && (queue[c] ?? 0) >= 3).sort((p, q) => queue[q] - queue[p])[0];
+    if (k && money >= lvlPrice(k, (T.lvl[team][k] ?? 1) + 1)) { out.push({ type: 'lvl', key: k }); return out; }
+  }
   // 3. the next step of the plan
   for (const [what, n] of PLAN) {
     if (what === 'keep') {
