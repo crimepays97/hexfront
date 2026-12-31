@@ -61,12 +61,9 @@
 #tug [data-tier="2"]{--tg-tint:#2cc4bd}
 #tug [data-tier="3"]{--tg-tint:#b07aec}
 #tug [data-tier="4"]{--tg-tint:#f39338}
-#tug .tg-step{display:flex;width:clamp(62px,5.4vw,74px);min-width:0}
 #tug .tg-bottom button.tg-stufe{flex:1;border:2px solid var(--tg-tint);background:color-mix(in srgb,var(--tg-tint) 16%,#100e0a);padding:0 1px 2px}
 #tug .tg-stufe>b{align-self:stretch;margin:0 -1px;background:var(--tg-tint);color:#14120d;font-size:13px;line-height:18px;white-space:nowrap}
 #tug .tg-stufe>small,#tug .tg-stufe>s{font-size:10px;line-height:14px;white-space:nowrap;text-decoration:none;letter-spacing:-.02em}
-#tug .tg-bottom button.tg-stufe.tg-sel{border-color:#fff;box-shadow:inset 0 0 0 2px #fff;background:color-mix(in srgb,var(--tg-tint) 45%,#100e0a)}
-#tug .tg-bottom button.tg-stufe.tg-unlock>i{filter:grayscale(1) brightness(.5)}
 #tug .tg-stufe var{align-self:stretch;font-style:normal;font-weight:700;font-size:11px;line-height:17px;background:rgba(0,0,0,.72);color:#ffe08a;border-radius:2px;white-space:nowrap}
 #tug .tg-stufe var:empty{display:none}
 #tug .tg-bottom .tg-stufe em{font-size:12px;line-height:17px}
@@ -75,11 +72,6 @@
 #tug .tg-sets{flex:1;min-height:0;display:flex}
 #tug .tg-set{flex:1;min-width:0;display:flex;justify-content:flex-start;gap:4px}
 #tug :is(.tg-sets,.tg-set,.tg-parts)[hidden]{display:none}
-#tug .tg-grp{flex:var(--n) 1 0;min-width:0;max-width:calc(var(--n) * 128px);display:flex;flex-direction:column;border-radius:4px;background:#1d2a1d}
-#tug .tg-g-veh{background:#3a2f1d}
-#tug .tg-g-air{background:#16293f}
-#tug .tg-grp h5{margin:0;display:flex;justify-content:center;align-items:center;gap:4px;flex:none;height:15px;font-size:11px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
-#tug .tg-grp h5 svg{width:12px;height:12px;fill:currentColor}
 #tug .tg-row{flex:1;min-height:0;display:flex;gap:2px;padding:0 1px 1px}
 #tug .tg-card{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
 #tug .tg-bottom .tg-card button.tg-buy{flex:1;min-height:0;width:100%;padding:1px}
@@ -158,7 +150,6 @@
 #tug .tg-meter s{line-height:18px}
 #tug .tg-purse{width:60px}
 #tug .tg-bottom button.tg-worker{width:66px}
-#tug .tg-step{width:58px}
 #tug .tg-stufe>small,#tug .tg-stufe>s,#tug .tg-stufe var{letter-spacing:-.05em;font-size:10px}
 }
 /* the block height: the pictures take what is left of it */
@@ -227,7 +218,6 @@ body:has(#tug) #optwin :is([data-p="gfx"] .ow-row:has(#gfxScenery,#gfxDof),#optB
 #tug .tg-troops{flex:0 0 100%;order:-1;min-height:190px;overflow-x:auto}
 #tug .tg-set{flex-wrap:wrap}
 #tug .tg-parts{flex-wrap:wrap}
-#tug .tg-grp{flex:1 1 100%;max-width:none;min-height:150px}
 #tug .tg-goal{width:calc(100% - 16px)}
 #tug .tg-top{gap:8px;padding:5px 8px;left:8px;transform:none}
 #tug .tg-clock{font-size:15px}
@@ -479,3 +469,83 @@ body:has(#tug) #optwin #gfxBtn[data-tip][aria-expanded="false"]:is(:hover,:focus
 #tug .tg-bottom .tg-info{position:static;display:flex;flex-wrap:nowrap;height:58px;padding:2px 10px 2px 2px;gap:12px}
 #tug .tg-bottom .tg-info[hidden]{display:flex;visibility:hidden}
 }
+/* the bar with every card of the deck in view: money | the tiers side by side, two rows each | house | strikes | your moment */
+@media (min-width:900px) and (orientation:landscape){
+#tug .tg-blocks{height:198px;gap:5px}
+#tug .tg-bk{min-height:0}
+#tug .tg-head{font-size:12px}
+#tug .tg-eco{flex:none;width:96px}
+#tug .tg-eco .tg-bkrow{flex-direction:column;gap:4px}
+#tug .tg-purse{width:100%;flex:none}
+#tug .tg-bottom button.tg-worker{width:100%;flex:1}
+#tug .tg-troops{flex:1;min-width:0}
+#tug .tg-sets{gap:5px}
+#tug .tg-set{flex:var(--cols) 1 0;min-width:0;max-width:calc(var(--cols) * 132px);display:flex;flex-direction:column;gap:2px;border:1px solid var(--tg-tint);border-radius:4px;padding:1px}
+#tug .tg-bottom button.tg-stufe{flex:none;height:22px;flex-direction:row;justify-content:center;align-items:center;gap:6px;border:0;padding:0 2px;background:var(--tg-tint);color:#14120d;font-weight:700;font-size:12px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+#tug .tg-bottom button.tg-stufe.tg-unlock{background:rgba(0,0,0,.55);color:var(--tg-tint);border:1px solid var(--tg-tint)}
+#tug .tg-stufe>b{background:none;color:inherit;display:flex;align-items:center;gap:3px;font-size:12px;line-height:18px;margin:0;align-self:center}
+#tug .tg-stufe>b svg{width:12px;height:12px;fill:currentColor}
+#tug .tg-stufe u{text-decoration:none}
+#tug .tg-one .tg-stufe u{display:none}
+#tug .tg-bottom .tg-stufe em{padding:0 4px;font-size:12px;line-height:16px;align-self:center}
+#tug .tg-bottom .tg-stufe em:empty{display:none}
+#tug .tg-row{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2px;padding:0}
+#tug .tg-card{min-height:0;gap:1px}
+#tug .tg-bottom .tg-card button.tg-buy{display:grid;grid-template-columns:minmax(0,1fr) 38px;grid-template-rows:13px minmax(0,1fr) auto 15px;grid-template-areas:"name name" "pic gear" "pic count" "pic price";gap:0 1px;padding:0 1px 1px;overflow:hidden;background:rgba(255,255,255,.05)}
+#tug .tg-card .tg-buy>.tg-name{grid-area:name;min-width:0;max-width:none;padding:0 20px 0 1px;font-size:10.5px;line-height:13px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+#tug .tg-bottom .tg-card button.tg-buy>i{grid-area:pic;width:100%;height:100%;min-height:0}
+#tug .tg-card i.tg-cut,#tug .tg-card i.tg-pic{background-size:contain,cover;background-position:center bottom,center}
+#tug .tg-card .tg-buy>.tg-name.tg-long{font-size:9.5px;letter-spacing:-.04em}
+#tug .tg-card .tg-buy>div{grid-area:price;align-self:stretch}
+#tug .tg-card .tg-buy>div em{display:block;padding:0;font-size:11.5px;letter-spacing:-.04em;line-height:15px;white-space:nowrap}
+#tug .tg-card .tg-buy>b{grid-area:count;position:static;border-radius:8px;font-size:11px;line-height:13px}
+#tug .tg-card .tg-buy>.tg-gear{grid-area:gear;position:static;align-self:start;justify-content:center;flex-wrap:wrap;gap:1px;overflow:hidden;max-height:100%}
+#tug .tg-card .tg-gear var{font-size:8px}
+#tug .tg-card .tg-rank{left:auto;right:2px;top:0;font-size:9px;line-height:13px;letter-spacing:-.12em}
+#tug .tg-card .tg-buy kbd{left:1px;right:auto;top:13px}
+#tug .tg-bottom .tg-card button.tg-lvl{height:24px;min-height:24px;font-size:11px}
+#tug .tg-bottom .tg-card button.tg-lvl::before{content:'▲';margin-right:3px;color:#9fe08a;font-size:9px}
+#tug .tg-bottom .tg-card button.tg-less{left:auto;right:2px;top:14px;width:34px;height:20px;line-height:1}
+#tug .tg-set.tg-locked .tg-card{filter:grayscale(1) brightness(.75)}
+#tug .tg-parts{gap:3px}
+#tug .tg-house,#tug .tg-blasts,#tug .tg-moment{flex:none;width:96px;display:flex;flex-direction:column}
+#tug :is(.tg-house,.tg-blasts,.tg-moment) .tg-bkrow{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px}
+#tug .tg-bottom :is(.tg-house,.tg-blasts,.tg-moment) .tg-bkrow>button{flex:1 1 0;min-height:0;width:100%;display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pic words" "val val";align-items:center;gap:1px 3px;padding:2px;overflow:hidden}
+#tug .tg-bottom :is(.tg-house,.tg-blasts,.tg-moment) .tg-bkrow>button>i{grid-area:pic;width:30px;height:100%;background-size:contain,cover;background-position:center,center}
+#tug .tg-house button>span{grid-area:words;min-width:0}
+#tug :is(.tg-house,.tg-blasts,.tg-moment) .tg-bkrow>button :is(b,small){min-height:0;margin:0;font-size:10.5px;line-height:1.1;display:block}
+#tug :is(.tg-house,.tg-blasts,.tg-moment) .tg-bkrow>button small{font-size:9.5px}
+#tug .tg-house button>:is(em,s){grid-area:val;justify-self:stretch;font-size:12px;line-height:16px}
+#tug .tg-blast{grid-template-rows:auto auto auto!important;grid-template-areas:"pic words" "pic line" "val val"!important;align-content:center}
+#tug .tg-blast>span{grid-area:words;line-height:1.1;font-size:11px}
+#tug .tg-blast>small{grid-area:line}
+#tug .tg-bottom .tg-blast>em{grid-area:val;justify-self:stretch;font-size:12px;line-height:16px}
+#tug .tg-bottom .tg-moment .tg-bkrow>button{grid-template-rows:auto auto auto;grid-template-areas:"pic words" "pic line" "val val";align-content:center}
+#tug .tg-moment button>b{grid-area:words;white-space:normal}
+#tug .tg-moment button>small{grid-area:line}
+#tug .tg-moment :is(.tg-slots,.tg-meter){grid-area:val;height:16px}
+#tug .tg-moment .tg-slots s,#tug .tg-moment .tg-meter s{line-height:14px}
+#tug .tg-guide,#tug .tg-guide:empty{height:66px}
+#tug .tg-bottom .tg-info{height:66px}
+#tug .tg-info>i{width:100px;height:60px}
+#tug .tg-info>i.tg-cut{background-size:contain,cover!important;background-position:center,center!important}
+}
+#tug .tg-gstats svg{width:13px;height:13px;vertical-align:-2px}
+#tug .tg-ic-hp{fill:#ff7b6b}
+#tug .tg-ic-dmg{fill:#ffb347}
+#tug .tg-ic-range{fill:none;stroke:#7cc4ff;stroke-width:1.6}
+#tug .tg-gstats dt span{margin-left:5px;text-transform:none;font-size:12px}
+#tug .tg-pop{position:absolute;z-index:6;width:250px;box-sizing:border-box;padding:8px 10px;pointer-events:none;background:rgba(18,15,10,.98);border:2px solid #ffdf9a;border-radius:6px;box-shadow:0 4px 18px #000a}
+#tug .tg-pop[hidden]{display:none}
+#tug .tg-pop header{display:flex;gap:8px;align-items:center;margin-bottom:5px}
+#tug .tg-pop header>i{flex:none;width:72px;height:54px;border-radius:3px;background-repeat:no-repeat;background-size:contain,cover;background-position:center,center}
+#tug .tg-pop h4{margin:0 0 3px;font-size:16px;line-height:1.1;text-transform:uppercase;color:#ffe9b4}
+#tug .tg-pop header em{font-style:normal;font-weight:700;padding:0 6px;border-radius:3px;background:#ffd76a;color:#1b1406}
+#tug .tg-pop .tg-gstats{width:auto;font-size:12px;gap:3px 8px}
+#tug .tg-pop p{margin:6px 0 0;padding-top:5px;border-top:1px solid rgba(227,190,110,.3);font-size:12px}
+#tug .tg-pop p b{color:#9fe08a}
+#tug .tg-bottom .tg-info.tg-enemy{border-color:#ff6a5a;background:rgba(60,18,14,.97)}
+@media (min-width:900px) and (max-width:1199px) and (orientation:landscape){#tug .tg-bottom .tg-card button.tg-lvl{font-size:10px;letter-spacing:-.04em}#tug .tg-bottom .tg-card button.tg-lvl::before{display:none}#tug .tg-card .tg-buy>.tg-name{font-size:9.5px;padding-right:14px;letter-spacing:-.04em}#tug .tg-card .tg-buy>.tg-name.tg-long{font-size:8.5px;letter-spacing:-.05em;padding-right:10px}#tug .tg-card .tg-rank{font-size:8px;letter-spacing:-.2em}}
+#tug .tg-gwho h4 u{text-decoration:none;font-size:11px;margin-right:6px;padding:1px 5px;border-radius:3px;background:#d9463a;color:#fff;vertical-align:2px}
+#tug .tg-ghp{display:block;height:8px;background:#0009;border-radius:2px;overflow:hidden}
+#tug .tg-ghp i{display:block;height:100%;background:#e3544a}

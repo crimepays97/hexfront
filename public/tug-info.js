@@ -54,7 +54,7 @@ const ROOTS = '#tug,#tools,#radio';
 const WATCH = ['tools', 'radio', 'optwin']; // outside the mode; the options window draws its own hint (tug.css)
 
 /** The window inside `el`. describe(node) may return the markup of a rich window (cards); else data-tip is shown. */
-export function createInfo(el, describe, host = el) {
+export function createInfo(el, describe, host = el, pinned = null, drawn = null) { // drawn(box): after new markup is in the window
   const box = document.createElement('div'); box.className = 'tg-info'; box.hidden = true; box.setAttribute('role', 'tooltip');
   (matchMedia('(min-width:900px) and (orientation:landscape)').matches ? host : el).append(box); // on a PC: the strip on top of the bar
   const moved = new Map(); // node outside the mode -> its title, given back at the end
@@ -75,18 +75,21 @@ export function createInfo(el, describe, host = el) {
     sweep(root); watch.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
   }
 
-  let node = null, html = '', timer = 0;
+  let node = null, html = '', timer = 0, hover = false; // pinned(): markup that stands while the pointer is on nothing (an enemy clicked on the field)
   let last = null;
   // on a PC the window never leaves: with the pointer on nothing it shows the last card (or tile of the bar) looked at, at first the first card
   const stays = () => matchMedia('(min-width:900px) and (orientation:landscape)').matches;
   const usable = (n) => !!n && n.isConnected && !n.closest('[hidden]') && !!n.dataset.tip;
   const rest = () => (usable(last) ? last : [...el.querySelectorAll('[data-buy]'), ...el.querySelectorAll('.tg-bottom button[data-tip]')].find(usable) ?? null);
   const off = () => {
-    clearTimeout(timer); node = stays() ? rest() : null;
+    clearTimeout(timer); hover = false; node = stays() ? rest() : null;
     if (node) return paint();
     box.hidden = true; el.classList.remove('tg-informed');
   };
   function paint() {
+    const held = hover ? null : pinned?.();
+    box.classList.toggle('tg-enemy', !!held);
+    if (held) { if (held !== html) { html = held; box.innerHTML = held; drawn?.(box); } box.hidden = false; el.classList.add('tg-informed'); return; }
     if (!node && stays()) node = rest();
     if (!node) return;
     if (!node.isConnected || node.closest('[hidden]')) { if (node === last) last = null; return off(); }
@@ -96,10 +99,10 @@ export function createInfo(el, describe, host = el) {
       if (!head) return off();
       next = `<h4>${esc(head)}</h4>${lines.map((x) => `<p>${esc(x)}</p>`).join('')}`;
     }
-    if (next !== html) { html = next; box.innerHTML = next; }
+    if (next !== html) { html = next; box.innerHTML = next; drawn?.(box); }
     box.hidden = false; el.classList.add('tg-informed');
   }
-  const show = (n) => { clearTimeout(timer); node = n; if (n.closest('.tg-bottom') && !n.classList.contains('tg-less')) last = n; paint(); };
+  const show = (n) => { clearTimeout(timer); hover = true; node = n; if (n.closest('.tg-bottom') && !n.classList.contains('tg-less')) last = n; paint(); };
   const hideSoon = (ms) => { clearTimeout(timer); timer = setTimeout(off, ms); };
   const find = (e) => { const n = e.target.closest?.('[data-tip]'); return n && n.closest(ROOTS) ? n : null; };
   const over = (e) => { if (e.pointerType === 'touch') return; const n = find(e); if (n) show(n); };
