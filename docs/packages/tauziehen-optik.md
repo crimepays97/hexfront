@@ -138,3 +138,11 @@ Fester Zähler ab 2 Abschüssen in Folge (`tug-combo-hud.js`): eigene Serie link
 **Geprüft:** Bilder aus dem echten Spiel am PC und am Handy hoch, keine Konsolenfehler, nach Verlassen der Partie ist die Anzeige weg, 13 Tests grün. **Offen:** Ton nicht angehört; Schilder im Feld (Haus, Brandgraben) können den Zähler kurz überlappen. **Ungeprüft:** echte Punktzahl und Serie vom Spiel.
 
 **Kosten:** ein Experte, 454 s, 226k Token.
+
+## Runde 10, eigene Wahlbilder (31.12.2026)
+
+Je Einheit der Wahl ein eigenes Bild (43 Stück, `public/img/tug/unit/<key>.webp`) und je taktischem Schlag ein gezeichnetes Bildchen ohne Einheit (`public/img/tug/strike/<name>.webp`), je 400 × 320, zusammen 336 KB. Neu rendern: `node tools/tug-cards-render.mjs <adresse> [keys]` bei laufendem Dev-Server.
+
+**Geprüft:** Übersichtsbogen angesehen, nichts angeschnitten oder leer, Ausschnitt für die Bildfelder 462 × 243 / 313 / 543 nachgestellt. **Offen:** Einbau in die Kartenwahl; in sehr hohen Fenstern (Bildfeld etwa 462 × 893) würde `cover` die Seiten abschneiden, dort `background-size: contain` nehmen.
+
+**Kosten:** ein Experte, 254 s, 255k Token.
