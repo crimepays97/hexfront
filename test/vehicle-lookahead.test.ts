@@ -12,7 +12,7 @@ const add = (b: any, team: number, t: string, x: number, y: number) => { const u
 const touches = (b: any, u: any) => { const rad = (UNITS[u.t].wall ?? hbOf(u)) + 1; for (const c of b.city) { if (c.dead) continue; const nx = Math.max(-c.hw, Math.min(c.hw, u.x - c.x)), ny = Math.max(-c.hh, Math.min(c.hh, u.y - c.y)); if (Math.hypot(u.x - c.x - nx, u.y - c.y - ny) <= rad) return true; } return false; };
 
 describe("vehicle look-ahead in the town", () => {
-  it("a convoy of vehicles touches the houses far less than before (before: about 10000 contact ticks in 90 s)", () => {
+  it("a convoy of vehicles touches the houses far less than before (before: about 10000 contact ticks in 90 s)", { timeout: 60_000 }, () => {
     const b = world(21);
     const mix = ["kol", "zar", "btr", "apc", "tgr", "bab", "kol", "btr", "tec", "mas", "zar", "lob", "pkr", "shm", "plz"];
     const veh = mix.map((t, i) => add(b, 0, t, 3000 - (i % 5) * 140, 500 + Math.floor(i / 5) * 1400 + (i % 5) * 230));

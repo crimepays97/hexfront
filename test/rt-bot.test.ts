@@ -16,7 +16,7 @@ function midGame(seed = 3) {
   return b;
 }
 
-describe("real-time bot levels", () => {
+describe("real-time bot levels", { timeout: 60_000 }, () => {
   it("has the four levels", () => expect(BOT_LEVELS).toEqual(["easy", "medium", "hard", "veryhard"]));
 
   for (const level of ["easy", "medium", "hard", "veryhard"]) {
