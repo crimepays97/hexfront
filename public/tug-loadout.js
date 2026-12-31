@@ -1,7 +1,7 @@
 // tug-loadout.js - the choice of the eleven cards before a match of "Tauziehen": 5 / 3 / 2 / 1 over the four tiers, from all factions; preselected and kept in this browser.
 import { TUG, TUG_TIER, TUG_TAGS, TUG_SLOTS, TUG_LOADOUT, TUG_NEW, loadoutOk } from './tug-cards.js';
 import { tugName, tagWords, cardTip } from './tug-labels.js';
-import { sceneUrl } from './hotbar.js';
+import { draftPic } from './tug-draft-ui.js';
 import { createInfo } from './tug-info.js';
 
 const KEY = 'wf_tug', LEVEL_KEY = 'wf_tug_level';
@@ -49,7 +49,7 @@ export function chooseLoadout(el, lang) {
   return new Promise((resolve) => {
     let picked = [...stored()]; // in the order of choosing: a full tier gives up its oldest card
     let level = storedLevel(), tab = 1, info = null;
-    const pic = (k) => `<i style="background-image:url(${sceneUrl(k)})"></i>`;
+    const pic = (k) => `<i style="background-image:url(${draftPic(k).url})"></i>`;
     const box = document.createElement('div'); box.className = 'tg-screen';
     box.innerHTML = `<div class="tg-box tg-lo"><h2>${t.head}</h2><p>${t.note}</p><div class="tg-chosen" role="group" aria-label="${t.chosen}"></div><p class="tg-swap" role="status"></p>`
       + `<div class="tg-tabs" role="tablist">${[1, 2, 3, 4].map((n) => `<button type="button" role="tab" data-tab="${n}"></button>`).join('')}</div>`

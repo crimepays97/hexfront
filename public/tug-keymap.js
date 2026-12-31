@@ -1,7 +1,7 @@
 // tug-keymap.js - the page of the key bindings of "Tauziehen" in the options window of the game (options-menu.js, window.hfKeyTab), in the look of its mapper (options.css).
 import { TUG_TIER } from './tug-cards.js';
 import { tugName, STRIKE_WORDS } from './tug-labels.js';
-import { sceneUrl } from './hotbar.js';
+import { draftPic } from './tug-draft-ui.js';
 import { defaults, bindings, bind, bindable, loadOwn, saveOwn, codeName } from './tug-keys.js';
 
 const T = {
@@ -19,7 +19,7 @@ export function createKeyTab({ cards, strikes, lang, changed }) {
     const [kind, k] = id.split(':');
     return kind === 'card' ? tugName(k, lang) : kind === 'blast' ? STRIKE_WORDS[l][k][0] : t.act[id];
   };
-  const art = (id) => (id.startsWith('card:') ? ` style="background-image:url(${sceneUrl(id.slice(5), 'aegis')})"` : '');
+  const art = (id) => (/^(card|blast):/.test(id) ? ` style="background-image:url(${draftPic(id.split(':')[1]).url})"` : '');
   function paint() {
     const s = loadOwn(), now = bindings(std, s.own), cap = (id) => codeName(now[id], l, s.names);
     const tile = (id) => `<button type="button" class="km-card${sel === id ? ' on' : ''}" data-tk="sel" data-v="${id}" aria-label="${name(id)}, ${t.key}: ${cap(id) || t.none}"${art(id)}>${now[id] ? `<kbd>${cap(id)}</kbd>` : ''}<span>${name(id)}</span></button>`;

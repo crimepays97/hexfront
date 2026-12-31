@@ -12,7 +12,7 @@ import { defaults, bindings, lookup, loadOwn, codeName } from './tug-keys.js';
 import { createKeyTab } from './tug-keymap.js';
 import { metres } from './metres.js';
 import { KEEP_DIRS, fortKey } from './tug-keep.js';
-import { sceneUrl } from './hotbar.js';
+import { draftPic } from './tug-draft-ui.js';
 import { buyOrder, cardOfKey, createHold, refundOf } from './tug-buy.js';
 import { SHOW } from './unit-stage.js';
 import { pairLine, recapHtml } from './tug-recap.js';
@@ -80,7 +80,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const takt_ = tugTakt(M.b), secs = (text) => text.replace('20 s', `${takt_ / 60} s`); // the texts name the 20 s of the old rules
   const state = () => rtPreview(M.b, team, M.pending?.() ?? []);
   const root = document.createElement('div'); root.className = 'tg-hud';
-  const art = (key) => `<i style="background-image:url(${sceneUrl(key, 'aegis')})"></i>`;
+  const art = (key) => `<i style="background-image:url(${draftPic(key).url})"></i>`;
   const price = (n) => `<em>${n}</em>`;
   const b_ = B[lang === 'de' ? 'de' : 'en'], gear = (k) => gearHtml(tugLoadout(M.b, k), 'tg-gear', true, lang === 'de' ? 'de' : 'en');
   const cards = [1, 2, 3, 4].flatMap((n) => lo.filter((k) => TUG_TIER[k] === n)); // as they stand on the bar: the number keys
@@ -97,7 +97,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     + `<div class="tg-cards"><div class="tg-line">${[1, 2, 3, 4].map((n) => (n === 3 ? '</div><div class="tg-line">' : '') + `<div class="tg-tier" data-tier="${n}" style="--n:${lo.filter((k) => TUG_TIER[k] === n).length}"><b class="tg-head">${k_.stage(n)}</b><div class="tg-row">${lo.filter((k) => TUG_TIER[k] === n).map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-buy="${k}">${art(k)}<kbd></kbd><b hidden></b><span>${soft(tugName(k, lang))}</span><div>${price(tugPrice(M.b, k))}</div>${gear(k)}</button>` + (lvls ? `<s class="tg-rank"></s><button type="button" class="tg-lvl" data-lvl="${k}"></button>` : '')
       + `<button type="button" class="tg-less" data-less="${k}">−</button></div>`).join('')}</div>`
       + (n > 1 ? `<button type="button" class="tg-unlock" data-up="${n}" aria-label="${t.unlock(n)}">${lock}<span class="tg-mini">${lo.filter((k) => TUG_TIER[k] === n).slice(0, 4).map(art).join('')}</span>${price(R.tierPrice[n])}</button>` : '') + '</div>').join('')}`
-    + (strikes.length ? `<div class="tg-blasts"><b class="tg-head">${t.blasts}</b>${strikes.map((k, i) => `<button type="button" class="tg-blast" data-blast="${k}"><kbd></kbd><span>${soft(sw(k)[0])}</span>${price(TUG_STRIKES[k].price)}<b hidden></b></button>`).join('')}</div>` : '') + '</div></div>'
+    + (strikes.length ? `<div class="tg-blasts"><b class="tg-head">${t.blasts}</b>${strikes.map((k, i) => `<button type="button" class="tg-blast" data-blast="${k}"><kbd></kbd>${art(k)}<span>${soft(sw(k)[0])}</span>${price(TUG_STRIKES[k].price)}<b hidden></b></button>`).join('')}</div>` : '') + '</div></div>'
     + `<div class="tg-house"><b class="tg-head">${t.own}</b>` + (keeps ? '<button type="button" class="tg-keep" data-keep="1"><kbd></kbd><span><b></b><small></small></span><em></em></button>' : '')
     + `<div class="tg-forts">${FORTS.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-fort="${k}"><span>${soft(t.short[k])}</span>${price(TUG.fortPrice)}</button></div>`).join('')}</div>`
     + (keeps ? `<button type="button" class="tg-breaker" data-breaker="1"><kbd></kbd><span><b>${soft(k_.breaker)}</b><small></small></span><em>${TUG.breaker.price}</em></button><button type="button" class="tg-seal" data-seal="1" hidden><kbd></kbd><span><b>${soft(k_.seal)}</b><small></small></span></button>` : '') + (wires ? `<button type="button" class="tg-wire" data-wire="1">${WIRE_ICON}<i hidden></i><span><b></b><small></small><small class="tg-hint">${w_.hint}</small></span><kbd></kbd></button>` : '') + '</div></div>'
@@ -140,7 +140,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     const bar = (stat) => { const on = barsOf(k, stat, v2); return on ? `<dt>${w[stat]}</dt><dd>${[1, 2, 3, 4, 5].map((i) => `<i${i <= on ? ' class="on"' : ''}></i>`).join('')}<small>${value[stat]}</small></dd>` : ''; };
     const tags = (TUG_TAGS[k] ?? []).map((x) => `<b>${w.tags[x] ?? x}</b>`).join('');
     const lines = [...cardTip(k, lang, v2).split(' · ').slice(1).filter((x) => !skip.some((p) => x.startsWith(p))), TUG.alive[k] ? `${t.max} ${TUG.alive[k]}` : '', t.keys(cap('card:' + k) || '–')].filter(Boolean);
-    return `<div class="tg-ihead" data-tier="${tier_}"><i style="background-image:url(${sceneUrl(k, 'aegis')})"></i><em>${w.tiers[tier_ - 1]}</em><h4>${esc(tugName(k, lang))}</h4></div>`
+    return `<div class="tg-ihead" data-tier="${tier_}">${art(k)}<em>${w.tiers[tier_ - 1]}</em><h4>${esc(tugName(k, lang))}</h4></div>`
       + (tags ? `<div class="tg-itags"><span>${w.strong}</span>${tags}</div>` : '')
       + `<dl class="tg-ibars">${bar('hp')}${bar('dmg')}${bar('range')}</dl><div class="tg-ilines">${lines.map((x) => `<p>${esc(x)}</p>`).join('')}</div>`
       + `<div class="tg-ifoot">${gear(k)}<em class="tg-iprice${b.money[team] < cost ? ' tg-poor' : ''}">${cost}</em></div>`

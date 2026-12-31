@@ -94,6 +94,7 @@
 #tug .tg-blasts{display:grid;grid-template-columns:repeat(2,minmax(max(var(--tg-card),52px),max-content));grid-template-rows:auto 1fr;align-items:stretch;justify-content:center;gap:4px}
 #tug .tg-blasts>.tg-head{grid-column:1/-1}
 #tug .tg-blast{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:3px;line-height:1.2}
+#tug .tg-blast>i{display:none}
 #tug .tg-blast span{white-space:nowrap;font-size:clamp(9px,.8vw,13px)}
 #tug .tg-bottom button.tg-blast em{align-self:stretch;font-size:clamp(11px,.95vw,15px)}
 #tug .tg-blast kbd{position:absolute;left:3px;top:1px;font-family:inherit;font-size:10px;opacity:0}
@@ -524,7 +525,8 @@ body:has(#tug) #optwin #gfxBtn[data-tip][aria-expanded="false"]:is(:hover,:focus
 #tug .tg-lock{width:14px;height:16px}
 #tug .tg-blasts{display:grid;grid-template-columns:none;grid-template-rows:13px 1fr;grid-auto-flow:column;grid-auto-columns:var(--tg-w);gap:2px}
 #tug .tg-blasts>.tg-head{grid-row:1;grid-column:1/span 2}
-#tug .tg-blast{grid-row:2;justify-content:space-between;padding:4px 1px 2px;min-width:0}
+#tug .tg-blast{grid-row:2;justify-content:space-between;padding:1px 1px 2px;min-width:0}
+#tug .tg-blast>i{display:block;flex:none;width:100%;height:var(--tg-pic);background:center/cover no-repeat;border-radius:2px}
 #tug .tg-blast span{white-space:normal;font-size:var(--tg-fs);overflow-wrap:anywhere;hyphens:manual;margin:auto 0;text-align:center}
 #tug .tg-bottom button.tg-blast em{font-size:clamp(10px,.8vw,14px);padding:0;white-space:nowrap}
 #tug .tg-house{display:grid;width:auto;grid-template-rows:13px 1fr;grid-auto-flow:column;grid-auto-columns:var(--tg-w);gap:2px}
@@ -543,10 +545,12 @@ body:has(#tug) #optwin #gfxBtn[data-tip][aria-expanded="false"]:is(:hover,:focus
 #tug .tg-info{left:6px;bottom:calc(var(--tg-bar,130px) + 12px);width:var(--tg-iw);height:calc(var(--tg-iw) * 9 / 16);max-height:none;padding:0;font-size:calc(var(--tg-iw) / 25);line-height:1.22;display:flex;flex-direction:column;justify-content:flex-start;flex-wrap:nowrap}
 #tug .tg-info>h4,#tug .tg-info>p{margin:.55em .8em 0;font-size:1em}
 #tug .tg-info>h4{font-size:1.35em}
-#tug .tg-info:has(.tg-ihead){display:grid;grid-template-columns:36% minmax(0,1fr);grid-template-rows:repeat(5,auto) 1fr;align-content:start;column-gap:0}
-#tug .tg-ihead{grid-column:1;grid-row:1/-1;height:auto}
+#tug .tg-info:has(.tg-ihead){display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:repeat(5,auto) 1fr;align-content:start;column-gap:0}
+/* the whole figure or vehicle, uncut, with the name under it (never over it, never broken inside a word) */
+#tug .tg-ihead{grid-column:1;grid-row:1/-1;height:auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.3em;padding:1.6em .3em .4em;background:linear-gradient(#5d4b33 55%,#241d13 55%)}
+#tug .tg-ihead i{position:static;width:100%;aspect-ratio:5/4;background-size:contain;border:0}
 #tug .tg-ihead em{font-size:.95em;padding:0 .5em}
-#tug .tg-ihead h4{left:.4em;right:.3em;bottom:.4em;font-size:1.25em;hyphens:manual;overflow-wrap:anywhere}
+#tug .tg-ihead h4{position:static;margin:0;font-size:1.1em;text-align:center;hyphens:none;overflow-wrap:normal;word-break:keep-all;border-top:2px solid var(--tg-tint);padding-top:.25em}
 #tug .tg-itags,#tug .tg-ibars,#tug .tg-ilines,#tug .tg-ifoot,#tug .tg-info .tg-iwhy{grid-column:2;margin:.35em .6em 0}
 #tug .tg-itags{gap:.2em .35em}
 #tug .tg-itags span{font-size:.8em}
