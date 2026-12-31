@@ -34,6 +34,18 @@
 #tug .tg-draftwin .tgk-head footer{flex:none}
 #tug .tg-draftwin .tgk-head footer button{min-height:36px;padding:0 10px;font-size:13px}
 
+/* PC: the clock of a pick is large enough to read from the corner of the eye; the last three seconds of an open choice turn red and beat */
+@media (min-width:701px) and (min-height:541px) and (pointer:fine){
+  #tug .tg-draftwin .tgr-time{width:108px;height:108px;margin:-4px 0}
+  #tug .tg-draftwin .tgr-time s{width:88px;height:88px;font-size:56px}
+  #tug .tg-draftwin .tgr-time.tgr-urgent{background:conic-gradient(#ff3b30 calc(var(--p,1) * 360deg),#5a1712 0);box-shadow:0 0 0 3px #ff3b30,0 0 22px 3px #ff3b30aa}
+  #tug .tg-draftwin .tgr-time.tgr-urgent s{background:#b3140c;color:#fff}
+}
+@media (min-width:701px) and (min-height:541px) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #tug .tg-draftwin .tgr-time.tgr-urgent.tgr-beat{animation:tgr-beat .6s ease-out}
+}
+@keyframes tgr-beat{0%{transform:scale(1)}25%{transform:scale(1.12)}100%{transform:scale(1)}}
+
 /* the two cards */
 #tug .tg-draftwin .tgr-pair{position:relative;display:flex;justify-content:center;align-items:stretch;gap:108px;flex:1 0 320px;min-height:320px}
 #tug .tg-draftwin .tgk-card{order:1;position:relative;container-type:inline-size;display:flex;flex-direction:column;align-items:stretch;gap:0;flex:0 1 470px;width:auto;min-width:0;margin:0;padding:0;border:2px solid var(--c);border-radius:5px;background:rgba(14,13,11,.96);color:inherit;font:inherit;text-align:center;text-transform:none;letter-spacing:normal;opacity:1;cursor:pointer}

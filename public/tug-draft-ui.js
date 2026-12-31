@@ -43,6 +43,10 @@ function faces(k) {
   return [k, ...Array.from({ length: 11 }, () => pool[(Math.random() * pool.length) | 0] ?? k)].map(face);
 }
 
+/** The last seconds of a choice that is still open: the second to warn about (3, 2, 1), otherwise 0. */
+export const warnSecond = (left, open) => (open && left > 0 && Math.ceil(left) <= 3 ? Math.ceil(left) : 0);
+const PC = '(min-width:701px) and (min-height:541px) and (pointer:fine)'; // the big clock and its warning: PC only (tug-draft-ui.css)
+
 /** side: the own seat; foe: the opponent's name; onPick(round, i); onLeave(): the button "back" (none: no button).
  *  gear(seed, card): the plus and minus marks of a card (standard: the rules, tugLoadoutFor).
  *  instant: choose the first card at once (automated browsers). Returns { update({ picks, mine, left }), dispose() }. */
@@ -76,7 +80,7 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
   parent.append(box);
   const $ = (q) => box.querySelector(q);
   let shown = -1, done = -1, mine = null, sent = -1, alive = true;
-  let spinning = false, timers = [], reels = [];
+  let spinning = false, timers = [], reels = [], warned = '';
   /** Stops the machine: both cards stand as they are. */
   function settle() {
     timers.forEach(clearTimeout); reels.forEach((off) => off()); timers = []; reels = []; spinning = false;
@@ -167,6 +171,12 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
       clock.style.setProperty('--p', s / (DRAFT_MS / 1000));
       clock.setAttribute('aria-label', t.secs(Math.ceil(s)));
       $('.tgr-time s').textContent = Math.ceil(s);
+      const warn = window.matchMedia?.(PC).matches && !box.closest('.tu-on') ? warnSecond(s, r < DRAFT_ROUNDS && mine === null) : 0;
+      clock.classList.toggle('tgr-urgent', warn > 0);
+      if (warn && warned !== `${r}:${warn}`) { // once per second; the game's own sound follows the effects volume and mute
+        warned = `${r}:${warn}`; window.hexfront?.sound?.ui?.('sitlast');
+        clock.classList.remove('tgr-beat'); void clock.offsetWidth; clock.classList.add('tgr-beat');
+      }
       if (instant) choose(0);
     },
     dispose() { alive = false; settle(); box.remove(); },
