@@ -47,7 +47,7 @@ export const TUG = {
     w: 10400, ch: 1820, takt: 15 * 60, first: 5 * 60, start: 240, pay: 2.5, trenchX: [2600, 7800],
     // a bought unit leaves the field after `factor` times its way over the whole lane, at least `min` ticks; houses, fortifications and workers stay
     life: { factor: 1.8, min: 60 * 60 },
-    // two lighter lines between minefield and middle, measured from the own end: barbed wire slows enemy ground units (`half` to both sides of `at`,
+    // two lighter lines between minefield and middle, measured from the own end: barbed wire slows ground units of both sides while it is up (`half` to both sides of `at`,
     // `factor` of the step), behind it sandbag posts with a weak MG (`y`: share of the width; can be destroyed)
     wire: { at: 4500, half: 100, factor: 0.5, cool: 30 * 60 }, nest: { at: 3900, y: [0.3, 0.7], hp: 250, dmg: 0.2, range: 550 },
     // the two other traps of a side, measured from its end of the lane: a minefield near the middle that goes off by itself and is laid again,

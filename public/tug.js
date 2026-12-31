@@ -205,11 +205,11 @@ function nests(b, rules) {
   }
 }
 
-/** The barbed wire: who of the enemy walks through it on the ground (before the step of the fight), and afterwards his step is cut. */
+/** The barbed wire: who walks through one that is up, friend or enemy, on the ground (before the step of the fight), and afterwards that step is cut. */
 function wireBefore(b) {
   if (!b.tug.v2) return [];
-  const W = tugRules(true).wire;
-  return b.units.filter((u) => !u.dead && u.born !== undefined && !UNITS[u.t].air && Math.abs(u.x - (u.team ? W.at : b.w - W.at)) <= W.half).map((u) => [u, u.x, u.y]);
+  const W = tugRules(true).wire, at = [0, 1].filter((t) => b.tug.fence[t].up).map((t) => (t ? b.w - W.at : W.at));
+  return b.units.filter((u) => !u.dead && u.born !== undefined && !UNITS[u.t].air && at.some((x) => Math.abs(u.x - x) <= W.half)).map((u) => [u, u.x, u.y]);
 }
 function wireMove(was) {
   const f = TUG.v2.wire.factor;
