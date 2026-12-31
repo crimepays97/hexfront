@@ -1,21 +1,28 @@
-// tug-tutorial.js - the tutorial of "Tauziehen" (docs/packages/tutorial-tauziehen.md): ten steps on the page of tug-view.js, in the look of tutorial.css.
+// tug-tutorial.js - the tutorial of "Tauziehen" (docs/packages/tutorial-tauziehen.md): eleven steps on the page of tug-view.js, in the look of tutorial.css.
 // 'info' steps hold the match ("Next"), 'task' steps let it run and go on by themselves; they can be skipped. The match is local, is counted nowhere and cannot be lost:
-// both houses keep at least half of their hit points, the enemy gives one small order. All numbers of the texts come from the constants of the game.
-import { TUG, TUG_TIER, TUG_LOADOUT } from './tug-cards.js';
+// both houses keep at least half of their hit points, the enemy gives one small order. It plays the rules of a real match with fixed cards and without an event.
+// All numbers of the texts come from the constants of the game.
+import { TUG, TUG_TIER, TUG_LVL, DRAFT_SLOTS, lvlPrice, tugRules, TUG_STRIKES } from './tug-cards.js';
+import { DRAFT_MS, DRAFT_ROUNDS } from './tug-draft.js';
 import { newTugMatch } from './tug-match.js';
 import { rtPreview } from './rt.js';
 import { BULK, keyLabel } from './tug-buy.js';
-import { tugName } from './tug-labels.js';
+import { tugName, STRIKE_WORDS } from './tug-labels.js';
 
+const R = tugRules(true);
+/** The fixed cards of the tutorial, in the shape of a drafted deck, and its two tactical strikes (keys X and C). */
+export const DECK = ['uzi', 'ak', 'gl', 'flame', 'rpg', 'mol', 'snp', 'tgr', 'rkt', 'med', 'kol', 'dro', 'apc', 'bab', 'mas', 'vol'];
+export const STRIKES = ['salvo', 'airstrike'];
 /** The card the tutorial works with: the first one on the bar (tier I). */
-export const CARD = TUG_LOADOUT.find((k) => TUG_TIER[k] === 1);
+export const CARD = DECK.find((k) => TUG_TIER[k] === 1);
 export const FLOOR = 0.5; // share of its hit points a house never falls below
-const PRICE = TUG.price[1];
+const PRICE = TUG.price[1], LVL = lvlPrice(CARD, 2), BLAST = TUG_STRIKES[STRIKES[0]].price;
 const SHOWN = 2500; // a task stays at least this long before it goes on by itself
+const OWN_HALF = 2800; // where the camera looks for the traps: they lie between 1100 and 4500 from the own end
 
 /** The match of the tutorial: the computer does nothing but one standing order of one card; neither house falls. */
 export function tutorialMatch(seed = 1) {
-  const M = newTugMatch({ seed, loadouts: [TUG_LOADOUT, TUG_LOADOUT], bot: [] });
+  const M = newTugMatch({ seed, loadouts: [DECK, DECK], bot: [], v2: true, strikes: [STRIKES, STRIKES], event: null });
   M.act(1, { type: 'queue', key: CARD, d: 1 });
   const step = M.f.step, houses = M.b.tug.hq;
   M.f.step = (fight, ev) => {
@@ -35,16 +42,21 @@ export function top(M, need) {
 }
 /** An order the tutorial gives itself, for a step that needs what an earlier, skipped step would have brought. */
 function give(M, a, price) { top(M, price); M.act(0, a); }
-const worker = (M) => { if (!view(M).workers[0]) give(M, { type: 'worker' }, TUG.workerPrice); };
+const struck = (M) => (view(M).tug.blastAt[0][STRIKES[0]] ?? 0) > 0 || (view(M).tug.blastAt[0][STRIKES[1]] ?? 0) > 0;
 const someCard = (M) => { if (!queued(M, CARD)) give(M, { type: 'queue', key: CARD, d: 1 }, PRICE); };
 
 /** The numbers of the texts ({name} in STEPS). */
 export function numbers(lang) {
+  const tenth = (v) => Math.round(v * 10) / 10;
   return {
-    hp: TUG.hqHp, secs: TUG.takt / 60, price: PRICE, back: Math.round(TUG.refund * 100), backMoney: Math.round(PRICE * TUG.refund * 100) / 100,
-    income: TUG.income, worker: TUG.workerPrice, wpay: TUG.workerIncome, wmax: TUG.maxWorkers, tier2: TUG.tierPrice[2], up2: TUG.workerUp[2], fort: TUG.fortPrice,
-    bulk: BULK, over: `${Math.floor(TUG.overtime / 3600)}:${String((TUG.overtime / 60) % 60).padStart(2, '0')}`, drain: TUG.drain * 100,
+    hp: TUG.hqHp, secs: R.takt / 60, price: PRICE, back: Math.round(TUG.refund * 100), bulk: BULK,
+    income: tenth(TUG.income * R.pay), worker: TUG.workerPrice, wpay: tenth(TUG.workerIncome * R.pay), wmax: TUG.maxWorkers, tier2: TUG.tierPrice[2],
+    lvl: LVL, boost: TUG_LVL.boost * 100, lvmax: TUG_LVL.max, fort: TUG.fortPrice, breaker: TUG.breaker.price,
+    rounds: DRAFT_ROUNDS, dsecs: DRAFT_MS / 1000, units: DRAFT_SLOTS.reduce((a, c) => a + c, 0), strikes: STRIKES.length,
+    mines: R.mineField.reload / 60, dam: R.damBreak.damage, burn: R.trench.burn / 60, cool: R.trench.cool / 60,
+    over: `${Math.floor(TUG.overtime / 3600)}:${String((TUG.overtime / 60) % 60).padStart(2, '0')}`,
     card: tugName(CARD, lang), key: keyLabel(0, lang), mg: tugName('mg', lang), pak: tugName('pak', lang), mor: tugName('mor', lang),
+    strike: STRIKE_WORDS[lang === 'de' ? 'de' : 'en'][STRIKES[0]][0], blast: BLAST,
   };
 }
 export function fill(text, lang) {
@@ -53,18 +65,19 @@ export function fill(text, lang) {
 }
 
 /** hi: selectors, the first one that can be seen is highlighted. need: money of the task. prep(M): what it takes first. already(M): done before it begins (shown as an explanation with `had`).
- *  base(M): what done() compares with. */
+ *  base(M): what done() compares with. hold: the match stands still. draft: the screen of the card draft lies over the page. look: where the camera looks (from the own end). */
 export const STEPS = [
-  { id: 'goal', kind: 'info', hi: ['.tug-life[data-team="1"]'], t: { de: 'So gewinnst du', en: 'How you win' }, x: { de: 'Eine Bahn, zwei Häuser. Wer das gegnerische Haus zerstört ({hp} Leben), gewinnt. Deine Leute laufen und kämpfen von selbst, du bestellst nur. Im Tutorial fällt kein Haus.', en: 'One lane, two houses. Destroy the enemy house ({hp} hit points) and you win. Your troops walk and fight on their own, you only order. In the tutorial no house falls.' } },
-  { id: 'order', kind: 'task', hi: [`[data-buy="${CARD}"]`], t: { de: 'Bestellen', en: 'Order' }, x: { de: 'Klick auf eine Karte bestellt sie, hier {card} für {price} $ (Taste {key}). Bezahlt wird nur einmal. Die Zahl an der Karte zeigt, wie viele bestellt sind.', en: 'Clicking a card orders it, here {card} for ${price} (key {key}). You pay only once. The number on the card shows how many you have ordered.' }, hint: { de: 'Bestelle {card}.', en: 'Order {card}.' }, need: PRICE, done: (M) => queued(M) >= 1 },
-  { id: 'delivery', kind: 'task', hi: ['.tg-takt'], t: { de: 'Die Lieferung', en: 'The delivery' }, x: { de: 'Alle {secs} s kommt deine ganze Bestellung aus deinem Haus, und das immer wieder, ohne neu zu bezahlen. Der Balken zeigt, wann es so weit ist.', en: 'Every {secs} s your whole order comes out of your house, again and again, without paying again. The bar shows when.' }, hint: { de: 'Warte auf die erste Lieferung. Alles abbestellt? Klick wieder auf {card}.', en: 'Wait for the first delivery. Cancelled everything? Click {card} again.' }, prep: someCard, already: (M) => spawned(M) > 0, had: { de: 'Die erste Lieferung ist schon draußen.', en: 'The first delivery is already out.' }, done: (M) => spawned(M) > 0 },
-  { id: 'worker', kind: 'task', hi: ['.tg-worker:not(.tg-up)'], t: { de: 'Geld und Arbeiter', en: 'Money and workers' }, x: { de: 'Geld kommt von selbst: {income} $ je Sekunde. Jeder Arbeiter ({worker} $, höchstens {wmax}) bringt {wpay} $ je Sekunde dazu. Früh gebaut lohnt er sich mehr.', en: 'Money comes by itself: ${income} per second. Each worker (${worker}, at most {wmax}) adds ${wpay} per second. Built early, he pays off more.' }, hint: { de: 'Baue einen Arbeiter. Fehlendes Geld schenken wir dir.', en: 'Build a worker. We give you the money you lack.' }, need: TUG.workerPrice, already: (M) => view(M).workers[0] >= 1, had: { de: 'Du hast schon einen Arbeiter.', en: 'You already have a worker.' }, done: (M) => view(M).workers[0] >= 1 },
-  { id: 'tier', kind: 'task', hi: ['[data-tier="2"] .tg-unlock', '[data-tier="2"]'], t: { de: 'Stufe freischalten', en: 'Unlock a tier' }, x: { de: 'Am Anfang gehen nur die Karten der Stufe 1. Die Stufen 2 bis 4 schaltest du nacheinander frei (Stufe 2: {tier2} $). Dort warten stärkere Einheiten.', en: 'At first only tier 1 cards work. You unlock tiers 2 to 4 one after the other (tier 2: ${tier2}). Stronger units wait there.' }, hint: { de: 'Schalte Stufe 2 frei.', en: 'Unlock tier 2.' }, need: TUG.tierPrice[2], already: (M) => view(M).tug.tier[0] >= 2, had: { de: 'Stufe 2 ist schon frei.', en: 'Tier 2 is already unlocked.' }, done: (M) => view(M).tug.tier[0] >= 2 },
-  { id: 'level', kind: 'task', hi: ['.tg-up'], t: { de: 'Arbeiter-Level', en: 'Worker levels' }, x: { de: 'Mit freier Stufe kannst du Arbeiter aufwerten (auf Lv 2: {up2} $). Jedes Level verdoppelt, was der Arbeiter bringt. Das höchste Level ist deine freie Stufe.', en: 'With a tier unlocked you can level up workers (to lv 2: ${up2}). Every level doubles what the worker earns. The highest level is your unlocked tier.' }, hint: { de: 'Werte einen Arbeiter auf.', en: 'Level up a worker.' }, need: TUG.workerUp[2], prep: (M) => { worker(M); if (view(M).tug.tier[0] < 2) give(M, { type: 'tierup' }, TUG.tierPrice[2]); }, already: (M) => view(M).tug.wl[0].some((l) => l >= 2), had: { de: 'Ein Arbeiter ist schon aufgewertet.', en: 'A worker is already levelled up.' }, done: (M) => view(M).tug.wl[0].some((l) => l >= 2) },
-  { id: 'fort', kind: 'task', hi: ['[data-fort="mg"]'], t: { de: 'Auf dem Haus', en: 'On the house' }, x: { de: '{mg}, {pak} und {mor} sitzen auf deinem Haus (je {fort} $, jedes einmal). Sie schießen von dort und sind unzerstörbar. Erster Klick zeigt die Reichweite, der zweite baut.', en: '{mg}, {pak} and {mor} sit on your house (${fort} each, one of each). They shoot from there and cannot be destroyed. The first click shows the range, the second builds.' }, hint: { de: 'Baue das {mg}: zweimal klicken.', en: 'Build the {mg}: click twice.' }, need: TUG.fortPrice, already: (M) => !!view(M).tug.forts[0].mg, had: { de: 'Das MG steht schon.', en: 'The MG is already built.' }, done: (M) => !!view(M).tug.forts[0].mg },
-  { id: 'cancel', kind: 'task', hi: [`[data-less="${CARD}"]`, `[data-buy="${CARD}"]`], t: { de: 'Abbestellen', en: 'Cancel an order' }, x: { de: 'Falsch bestellt? Der Knopf „−“ auf der Karte, ein Rechtsklick oder Alt + Taste nimmt eine zurück. Du bekommst {back} % wieder ({card}: {backMoney} $).', en: 'Ordered the wrong one? The “−” button on the card, a right click or Alt + key takes one back. You get {back}% back ({card}: ${backMoney}).' }, hint: { de: 'Bestelle eine Einheit ab.', en: 'Cancel one unit.' }, prep: someCard, base: (M) => ({ peak: queued(M) }), done: (M, b) => { b.peak = Math.max(b.peak, queued(M)); return queued(M) < b.peak; } },
-  { id: 'bulk', kind: 'task', hi: [`[data-buy="${CARD}"]`], t: { de: 'Viele auf einmal', en: 'Many at once' }, x: { de: 'Umschalt + Klick oder Umschalt + Zahlentaste bestellt {bulk} auf einmal, so weit dein Geld reicht. Halten wiederholt. Bei diesen Karten gibt es keine Platzgrenze.', en: 'Shift + click or Shift + number key orders {bulk} at once, as far as your money goes. Holding repeats. These cards have no limit of places.' }, hint: { de: 'Bestelle {bulk} auf einmal (Umschalt + Klick auf {card}).', en: 'Order {bulk} at once (Shift + click on {card}).' }, need: PRICE * BULK, base: (M) => queued(M), done: (M, n) => queued(M) >= n + BULK },
-  { id: 'overtime', kind: 'info', hi: ['.tg-clock'], t: { de: 'Verlängerung', en: 'Overtime' }, x: { de: 'Ab {over} läuft die Verlängerung: Beide Häuser verlieren je Sekunde {drain} % ihrer Leben. Spätestens dann fällt eines. Jetzt kennst du alles.', en: 'From {over} on it is overtime: both houses lose {drain}% of their hit points every second. Then one of them will fall. Now you know it all.' } },
+  { id: 'goal', kind: 'info', hi: ['.tug-life[data-team="1"]'], t: { de: 'So gewinnst du', en: 'How you win' }, x: { de: 'Eine Bahn, zwei Häuser. Zerstöre das gegnerische ({hp} Leben). Deine Leute laufen und kämpfen von selbst, du bestellst nur. Ab {over} verlieren beide Häuser Leben. Im Tutorial fällt keines.', en: 'One lane, two houses. Destroy the enemy one ({hp} hit points). Your troops walk and fight on their own, you only order. From {over} on both houses lose health. In the tutorial none falls.' } },
+  { id: 'draft', kind: 'task', hold: true, draft: true, hi: ['.tg-draft .tgr-pair'], t: { de: 'Kartenwahl', en: 'Card draft' }, x: { de: 'Jede Partie beginnt mit {rounds} Wahlen zu je {dsecs} s: Du nimmst eine Karte, die andere bekommt der Gegner. So bekommst du {units} Einheiten und {strikes} Taktikschläge. Dazu wird ein Ereignis gezogen.', en: 'Every match starts with {rounds} picks of {dsecs} s: you take one card, your opponent gets the other one. That gives you {units} units and {strikes} tactical strikes. An event is drawn as well.' }, hint: { de: 'Nimm eine Karte, zur Probe. Gespielt wird hier mit festen Karten.', en: 'Take a card, just to try. The tutorial plays with fixed cards.' }, base: () => ({ picked: false }), done: (M, b) => b.picked },
+  { id: 'order', kind: 'task', hi: [`[data-buy="${CARD}"]`], t: { de: 'Bestellen', en: 'Order' }, x: { de: 'Klick auf eine Karte bestellt sie: {card} für {price} $ (Taste {key}). Umschalt bestellt {bulk} auf einmal. „−“ oder Rechtsklick nimmt zurück, du bekommst {back} %.', en: 'Click a card to order it: {card} for ${price} (key {key}). Shift orders {bulk} at once. “−” or a right click takes one back, you get {back}%.' }, hint: { de: 'Bestelle {card}.', en: 'Order {card}.' }, need: PRICE, done: (M) => queued(M) >= 1 },
+  { id: 'delivery', kind: 'task', hi: ['.tg-takt'], t: { de: 'Die Lieferung', en: 'The delivery' }, x: { de: 'Alle {secs} s kommt deine ganze Bestellung aus dem Haus, immer wieder, ohne neu zu bezahlen. Gekaufte Einheiten bleiben nicht ewig: ⏳ zählt ihre letzten 10 s.', en: 'Every {secs} s your whole order comes out of your house, again and again, without paying again. Bought units do not stay for ever: ⏳ counts their last 10 s.' }, hint: { de: 'Warte auf die erste Lieferung. Alles abbestellt? Klick wieder auf {card}.', en: 'Wait for the first delivery. Cancelled everything? Click {card} again.' }, prep: someCard, already: (M) => spawned(M) > 0, had: { de: 'Die erste Lieferung ist schon draußen.', en: 'The first delivery is already out.' }, done: (M) => spawned(M) > 0 },
+  { id: 'worker', kind: 'task', hi: ['.tg-worker:not(.tg-up)'], t: { de: 'Geld und Arbeiter', en: 'Money and workers' }, x: { de: 'Geld kommt von selbst: {income} $ je Sekunde. Jeder Arbeiter ({worker} $, höchstens {wmax}) bringt {wpay} $ dazu. Mit freier Stufe 2 kannst du Arbeiter verdoppeln.', en: 'Money comes by itself: ${income} per second. Each worker (${worker}, at most {wmax}) adds ${wpay}. With tier 2 unlocked you can double a worker.' }, hint: { de: 'Baue einen Arbeiter. Fehlendes Geld schenken wir dir.', en: 'Build a worker. We give you the money you lack.' }, need: TUG.workerPrice, already: (M) => view(M).workers[0] >= 1, had: { de: 'Du hast schon einen Arbeiter.', en: 'You already have a worker.' }, done: (M) => view(M).workers[0] >= 1 },
+  { id: 'tier', kind: 'task', hi: ['[data-tier="2"] .tg-unlock', '[data-tier="2"]'], t: { de: 'Stufe freischalten', en: 'Unlock a tier' }, x: { de: 'Am Anfang gehen nur die Karten der Stufe 1. Die Stufen 2 bis 4 kaufst du nacheinander frei (Stufe 2: {tier2} $). Dort warten stärkere Einheiten.', en: 'At first only tier 1 cards work. You unlock tiers 2 to 4 one after the other (tier 2: ${tier2}). Stronger units wait there.' }, hint: { de: 'Schalte Stufe 2 frei.', en: 'Unlock tier 2.' }, need: TUG.tierPrice[2], already: (M) => view(M).tug.tier[0] >= 2, had: { de: 'Stufe 2 ist schon frei.', en: 'Tier 2 is already unlocked.' }, done: (M) => view(M).tug.tier[0] >= 2 },
+  { id: 'level', kind: 'task', hi: [`[data-lvl="${CARD}"]`], t: { de: 'Karte verstärken', en: 'Level up a card' }, x: { de: '▲ an der Karte hebt die Einheit bis Level {lvmax}: je +{boost} % Leben und Schaden, auch für die schon laufenden ({card}: {lvl} $).', en: '▲ on the card raises the unit up to level {lvmax}: +{boost}% health and damage each, also for those already walking ({card}: ${lvl}).' }, hint: { de: 'Klick auf ▲ bei {card}.', en: 'Click ▲ on {card}.' }, need: LVL, already: (M) => (view(M).tug.lvl[0][CARD] ?? 1) >= 2, had: { de: '{card} ist schon verstärkt.', en: '{card} is already levelled up.' }, done: (M) => (view(M).tug.lvl[0][CARD] ?? 1) >= 2 },
+  { id: 'fort', kind: 'task', hi: ['[data-fort="mg"]'], t: { de: 'Dein Haus', en: 'Your house' }, x: { de: '{mg}, {pak} und {mor} kommen aufs Haus (je {fort} $). Erster Klick zeigt die Reichweite, der zweite baut. „Haus ▲“ (B) baut das Haus in vier Stufen aus. Gegen ein starkes Haus hilft der Mauerbrecher (N, {breaker} $).', en: '{mg}, {pak} and {mor} go on your house (${fort} each). The first click shows the range, the second builds. “House ▲” (B) builds the house up in four stages. The wall breaker (N, ${breaker}) counters a strong house.' }, hint: { de: 'Baue das {mg}: zweimal klicken.', en: 'Build the {mg}: click twice.' }, need: TUG.fortPrice, already: (M) => !!view(M).tug.forts[0].mg, had: { de: 'Das MG steht schon.', en: 'The MG is already built.' }, done: (M) => !!view(M).tug.forts[0].mg },
+  { id: 'strike', kind: 'task', hi: [`[data-blast="${STRIKES[0]}"]`], t: { de: 'Taktikschlag', en: 'Tactical strike' }, x: { de: 'Deine zwei Schläge treffen eine Stelle deiner Wahl: Knopf oder Taste X/C, dann Klick aufs Feld. Danach lädt der Schlag neu ({strike}: {blast} $).', en: 'Your two strikes hit a spot you choose: button or key X/C, then click on the field. Then the strike recharges ({strike}: ${blast}).' }, hint: { de: '{strike} wählen (X), dann auf die Gegner klicken.', en: 'Pick {strike} (X), then click on the enemies.' }, need: BLAST, already: (M) => struck(M), had: { de: 'Du hast schon einen Schlag gerufen.', en: 'You have already called a strike.' }, done: (M) => struck(M) },
+  { id: 'lines', kind: 'info', look: OWN_HALF, hi: [], t: { de: 'Deine Linien', en: 'Your lines' }, x: { de: 'Vor deinem Haus: Stacheldraht bremst, die MG-Stellung schießt (zerstörbar), das Minenfeld zündet von selbst und liegt nach {mines} s neu. Der Gegner hat dasselbe.', en: 'In front of your house: barbed wire slows, the MG post shoots (can be destroyed), the minefield goes off by itself and is laid again after {mines} s. The enemy has the same.' } },
+  { id: 'dam', kind: 'task', look: 0, stay: 6000, hi: ['[data-dam]'], t: { de: 'Damm und Brandgraben', en: 'Dam and fire trench' }, x: { de: 'Der Damm (H) bricht einmal je Partie: {dam} Schaden, die Welle wirft Gegner zurück. Der Brandgraben (G) brennt {burn} s und ist nach {cool} s wieder bereit.', en: 'The dam (H) breaks once a match: {dam} damage, the wave throws enemies back. The fire trench (G) burns for {burn} s and is ready again after {cool} s.' }, hint: { de: 'Brich den Damm: Knopf am Feld oder Taste H.', en: 'Break the dam: button on the field or key H.' }, already: (M) => view(M).tug.dam[0].at !== null, had: { de: 'Der Damm ist schon gebrochen.', en: 'The dam is already broken.' }, done: (M) => view(M).tug.dam[0].at !== null },
 ];
 
 export const TXT = {
@@ -73,17 +86,20 @@ export const TXT = {
 };
 
 /** The tutorial on the page `el` of the mode. frame() is called once per picture and returns true while the match has to stand still. */
-export function createTugTutorial(el, M, { lang, again, close }) {
+export function createTugTutorial(el, M, { lang, again, close, draft, look }) { // draft(onPick): the draft screen of the page; look(x|null): move the camera, null = follow again
   const t = TXT[lang], text = (o) => fill(o[lang], lang);
-  let i = -1, kind = 'info', base, since = 0, ended = false;
+  let i = -1, kind = 'info', base, since = 0, ended = false, pick = null; // pick: the draft screen of its step
   const hi = document.createElement('div'), box = document.createElement('div');
   hi.className = 'tu-hi'; hi.hidden = true; box.className = 'tu-box';
   el.classList.add('tu-on');
   el.append(hi, box);
 
+  const dropDraft = () => { pick?.dispose(); pick = null; };
   function enter(n) {
+    dropDraft();
     i = n;
     const s = STEPS[i];
+    look?.(s.look ?? null);
     s.prep?.(M);
     kind = s.already?.(M) ? 'info' : s.kind;
     base = s.base?.(M); since = performance.now();
@@ -93,9 +109,14 @@ export function createTugTutorial(el, M, { lang, again, close }) {
       + (hint ? `<p class="tu-h">${text(hint)}</p>` : '')
       + `<div class="tu-b"><button type="button" ${info ? 'class="tu-go" data-a="next"' : 'data-a="skip"'}>${info ? t.next : t.skip}</button><button type="button" class="tu-q" data-a="quit">${t.quit}</button></div>`;
     if (info) box.querySelector('.tu-go').focus();
+    if (s.draft && draft) { // one pick to try; the screen is the one of a real match
+      const state = base, show = (mine) => pick?.update({ picks: [], mine, left: DRAFT_MS / 1000 });
+      pick = draft((round, k) => { state.picked = true; show(k); });
+      show(null);
+    }
   }
   function finish() {
-    ended = true; hi.hidden = true;
+    ended = true; hi.hidden = true; dropDraft(); look?.(null);
     box.className = 'tu-box info end won';
     box.innerHTML = `<h2>${t.done}</h2><p>${t.doneX}</p><div class="tu-b"><button type="button" class="tu-go" data-a="again">${t.again}</button><button type="button" data-a="quit">${t.menu}</button></div>`;
     box.querySelector('.tu-go').focus();
@@ -127,7 +148,7 @@ export function createTugTutorial(el, M, { lang, again, close }) {
     get ended() { return ended; },
     frame() {
       // the windows of the mode itself (pause, giving up) lie over the tutorial
-      const covered = !!el.querySelector('.tg-screen:not([hidden])');
+      const covered = !!el.querySelector('.tg-screen:not([hidden]):not(.tg-draftwin)');
       box.style.visibility = covered ? 'hidden' : '';
       if (covered) { hi.hidden = true; return false; }
       if (ended) return true;
@@ -135,14 +156,15 @@ export function createTugTutorial(el, M, { lang, again, close }) {
       if (kind === 'task') {
         const done = s.done(M, base);
         if (!done && s.need) top(M, s.need);
-        if (done && performance.now() - since >= SHOWN) next();
+        if (done && performance.now() - since >= (s.stay ?? SHOWN)) next();
       }
       if (!ended) highlight();
-      return kind === 'info' || ended;
+      return kind === 'info' || ended || !!s.hold;
     },
     dispose() {
       el.removeEventListener('keydown', enterKey);
       el.classList.remove('tu-on');
+      dropDraft();
       hi.remove(); box.remove();
     },
   };
