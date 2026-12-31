@@ -28,3 +28,12 @@ Gebaut und im lokalen Spiel angesehen (1600 × 900; Leistungsmodus auf 420 × 86
 
 ## Kosten
 Prüfdurchsicht: 140.596 Token, 55 s. Bau: nicht gemessen.
+
+## Drei neue Figuren (31.12.2026, `public/model-tug-new.js`)
+
+Sprengläufer, Biker mit Uzi und Ninja. Noch nicht im Spiel: die Regeln binden sie ein.
+
+- `buildNinja` / `buildBlastRunner` stehen auf den Gelenken der Soldaten (gehen, zielen, werfen wie diese), `buildUziBiker` auf dem Motorrad des Macheten-Bikers; `TUG_FIGURES` führt sie unter `nin`, `bmb`, `bku`. Aufruf wie jedes Modell: `({ g, mat, S, sh, rank })`.
+- Achtung: `bmb` ist als Einheit schon der große Bomber; der Sprengläufer braucht in den Regeln einen eigenen Schlüssel.
+- Der Biker liest `u.tg`, `u.rc` und `u.ga` (Winkel zum Ziel, 0 = geradeaus). Ohne Wrack-Eintrag und Todesablauf.
+- Angesehen nur in der Modellansicht (im Browser eingehängt), auch als kleines Fern-Modell gebaut; nicht in einer Partie.
