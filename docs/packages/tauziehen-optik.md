@@ -90,3 +90,19 @@ Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binde
 - **Kosten:** kein Subagent.
 - **Offen:** Das Stocken von 50 ms und die leisere Tonspur beim Fall der Dachstellung gehören nicht zur
   Optik und sind nicht gebaut.
+
+## Runde 3: Ruckeln und Absturz im späten Spiel, Darstellung (31.12.2026)
+
+**Gemessen** (lokales Spiel, je Welle 40 Mann und 8 Kampfpanzer, kein Lasttest; gezählt werden Teile im Grafikspeicher):
+- Fahrzeuge, die klein im Bild sterben, ließen ihre Besatzung für immer im Grafikspeicher (48 Teile nach 48 Panzern), weil `poseUnit` die Besatzung aus dem Baum nimmt. Behoben in `freeUnit`.
+- Wracks mit Todesanimation ließen ihre Einzelteile liegen (aus dem Code, `wreck-bake.js`; die Zählung oben trifft diesen Weg nicht). Behoben: `bakeWreck` und `freeOwned` geben alles frei.
+- 14 Wellen: vorher 640 auf 957 Teile und weiter steigend, nachher 704 auf 821; in der Nachmessung steht der Stand ab Welle 9 bei 794 bis 795.
+- Gilt in jedem Modus, nicht nur im Tauziehen.
+
+**Aus dem Code, ohne Messung:** neu gebaute Figur bei Stufenwechsel gab die alte nicht frei (behoben); Instanz-Puffer (Kettenglieder) wurden nie freigegeben (behoben); im Tauziehen bleiben höchstens 30 Krater (vorher 160) und 600 Teilchen, im Performance-Modus 12 und 250 (`tug-limits.js`).
+
+**Verworfen, weil ohne Wirkung in der Messung:** gemeinsame Bauteile beim Tod behalten; ab 130 Einheiten gröber zeichnen.
+
+**Offen:** Ob Laptops damit nicht mehr abstürzen, ist unbelegt (Browser-Lasttest braucht Bens Ja). Die Kosten je lebender Einheit sind unverändert. Leichen und Wracks verschwinden im Tauziehen ab der ersten Minute sofort (Zeitstempel 0, `wreck0` in `game.js`); nicht geändert, weil mehr davon Leistung kostet.
+
+**Kosten:** keine Subagenten.

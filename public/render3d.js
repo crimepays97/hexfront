@@ -607,7 +607,11 @@ export function createRenderer(cv, opts) {
     for (const [, , m1] of e.fm) m1.opacity = m1.userData.o0 * a;
   }
 
-  const freeUnit = (e) => e.group.traverse((o) => { if (o.isMesh && o.material !== selMat) o.geometry.dispose(); o.skeleton?.dispose(); });
+  const freeUnit = (e) => {
+    const drop = (o) => { if (o.isMesh && o.material !== selMat) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); o.skeleton?.dispose(); };
+    e.group.traverse(drop);
+    if (e.crewN) for (const [c] of e.crewN) if (!c.parent) c.traverse(drop); // a small vehicle has taken its crew out of the picture (poseUnit): it dies without them in the tree
+  };
   const setRing = (m, x, y, r) => {
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
@@ -1548,7 +1552,7 @@ export function createRenderer(cv, opts) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; onePass(e.group); if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); /* the old picture (a new level, say) gives back what was its own */ } SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; onePass(e.group); if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
           e.xl = u.xl || 1; if (was && e.xl > (was.xl || 1)) { for (const p of ['lx', 'ly', 'vx', 'vy', 'mv', 'mvs', 'dist', 'gait', 'la', 'yr', 'lmv', 'acc', 's1', 's2', 'gv']) if (was[p] !== undefined) e[p] = was[p]; // it keeps running in step
             const s = Q * WS * USC, big = u.t !== 'sol'; levelFx.rise(e, e.xl, { r: (big ? 27 : 10) * s, h: (big ? 26 : 19) * s }, now); } }
         seen.add(u);

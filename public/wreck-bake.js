@@ -66,7 +66,7 @@ export function bakeWreck(wreck, split = false) {
     const parts = split ? [wreck.children[0]] : wreck.children.slice(), plates = split ? wreck.children.slice(1) : [];
     const a = bakeParts(wreck, parts), b = plates.length ? bakeParts(wreck, plates) : null;
     if (!a || (plates.length && !b)) { if (a) for (const g of a.own) g.dispose(); if (b) for (const g of b.own) g.dispose(); return wreck; }
-    const old = wreck.children.slice(); for (const o of old) wreck.remove(o);
+    const old = wreck.children.slice(); for (const o of old) { wreck.remove(o); o.traverse(release); } // a wreck that was drawn in parts (death-fx.js) gives them back
     wreck.add(a.group); if (b) wreck.add(b.group);
     wreck.userData.baked = true; wreck.userData.own = [...a.own, ...(b ? b.own : [])];
     wreck.updateMatrixWorld(true);
@@ -74,7 +74,10 @@ export function bakeWreck(wreck, split = false) {
   } catch (e) { return wreck; }
 }
 
-/** Releases what a wreck owns exclusively (its merged geometries). Safe to call twice. */
+// What a part holds on the graphics card. A geometry that a living figure shares is simply sent there again with its next picture.
+const release = (o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); };
+
+/** Releases what a wreck (or a scar) holds: its merged geometries and whatever was never merged. Safe to call twice. */
 export function freeOwned(group) {
-  group.traverse((o) => { const own = o.userData && o.userData.own; if (own) { for (const g of own) g.dispose(); o.userData.own = null; } });
+  group.traverse((o) => { release(o); const own = o.userData && o.userData.own; if (own) { for (const g of own) g.dispose(); o.userData.own = null; } });
 }
