@@ -4,7 +4,7 @@
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
 import { TUG_STRIKES } from './tug-cards.js';
 import{PERF,HQ}from'./perf.js';import{uiIcon,VIEW_NAMES}from'./ui-icons.js';
-import{tidySoon}from'./tidy.js';import{fireKey}from'./sound-keys.js';import*as SLV from'./sound-levels.js';
+import{tidySoon}from'./tidy.js';import{guardMatch,leaving}from'./leave-guard.js';import{fireKey}from'./sound-keys.js';import*as SLV from'./sound-levels.js';
 import{pistolShot,preloadPistol}from'./pistol-sfx.js';
 import{fleshHit,preloadFlesh}from'./flesh-sfx.js';
 import{akShot,preloadAk}from'./ak-sfx.js';import{grenadierShot,grenadierHit,preloadGrenadier}from'./grenadier-sfx.js';
@@ -213,7 +213,8 @@ showMatchEnd({lang:LANG,players:DU()?[PL,PL^2,(PL&1)^1,((PL&1)^1)+2].map(p=>({na
 ...(SESS.probe?{lines:endLines(b,{lang:LANG,me:ME,winner:SESS.winner,wins:SESS.series}),onOther:FORFEIT?undefined:()=>{if(S.ph==='over')send({type:'restart',keep:false})}}:{}),/* Classic: "again" keeps faction and strikes, the button beside it goes to the pick */
 keep:!solo(),onAgain:()=>{if(S.ph==='over')send({type:'restart',cancel:!!SESS.again[SEAT],...(SESS.probe?{keep:true}:{})})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}});if(FORFEIT){const h=document.querySelector('#svEnd .sv-sub');if(h)h.textContent=forfeitText(SESS.winner===ME)+' · '+h.textContent}}
 const forfeitText=won=>LANG==='de'?(won?'Dein Gegner hat das Spiel verlassen, du hast gewonnen':'Du warst zu lange getrennt, der Gegner gewinnt'):(won?'Your opponent left the match, you win':'You were disconnected too long, your opponent wins');
-const toMenu=()=>location.assign(location.pathname+location.search);
+const toMenu=()=>{leaving();location.assign(location.pathname+location.search)};
+guardMatch(()=>SEAT!==null&&SESS.ph==='play'&&!SESS.replaying&&!SESS.b?.over&&!TUT.ended);
 /* does this browser owe the server its report of the end? Only over a joined socket: send() drops silently otherwise. */
 const overDue=(over,ph,replaying,seat,sent,online)=>!!over&&(ph==='bat'||ph==='over')&&!replaying&&seat!==null&&!sent&&online;
 const waitText=(won,de)=>de?(won?'Sieg!':'Spiel entschieden.')+' Bitte warte auf die Bestätigung des Gegners, sonst zählt das Spiel nicht.':(won?'Victory!':'Match decided.')+' Please wait for the opponent to confirm, or the match does not count.';
@@ -1191,7 +1192,7 @@ unitRect:()=>{const b=B(),u=b&&b.units.find(q=>q.team===ME&&!q.dead&&!q.home&&q.
 squad:()=>SQ,line:()=>lineNow(),lineX:()=>lineX(),selection:()=>TSEL,camera:()=>({px:R.cam.px,py:R.cam.py,zoom:R.cam.zoom,yaw:R.cam.yawT}),lineRect:()=>{if(!B()?.alt||!live())return null;const p=lineNow().map(y=>R.projC(lineX(),y));if(!p.every(inFront))return null;const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),l=Math.min(...xs),t=Math.min(...ys);return{left:l-12,top:t,width:Math.max(24,Math.max(...xs)-l+24),height:Math.max(1,Math.max(...ys)-t)}},
 onQuit:toMenu,onAgain:tutAgain});
 /* "Nochmal": the finished tutorial is only paused, the server restarts no such match, so a new one is opened; boot() takes the note */
-async function tutAgain(){try{const{id}=await(await fetch('/api/games',{method:'POST'})).json();if(!id)return toMenu();sessionStorage.setItem('hf_again',JSON.stringify({id,alt:ROOMALT}));location.hash=id}catch(e){toMenu()}}
+async function tutAgain(){try{const{id}=await(await fetch('/api/games',{method:'POST'})).json();if(!id)return toMenu();sessionStorage.setItem('hf_again',JSON.stringify({id,alt:ROOMALT}));leaving();location.hash=id}catch(e){toMenu()}}
 window.addEventListener('hf-tut',()=>TUT);
 
 // ---------- start ----------
