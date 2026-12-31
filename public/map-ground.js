@@ -48,14 +48,14 @@ export function falloff(d, radius, hard) { const inner = Math.min(radius * hard,
 
 /** One stroke of the brush, from pressing to letting go. id 0 takes paint away. to(x, y) goes on in a straight line and returns whether anything changed.
  *  A place takes the strongest touch of the stroke, not the sum: going to and fro does not make a soft rim hard. */
-export function groundStroke(map, id, { radius, hard = 1, strength = 1 }) {
+export function groundStroke(map, id, { radius, hard = 1, strength = 1, clip = null }) {
   const was = new Map(), mask = new Map(); let last = null;
   return { to(x, y) {
     const [ax, ay] = last ?? [x, y], dx = x - ax, dy = y - ay, l2 = dx * dx + dy * dy, R = radius + GP; last = [x, y]; let did = false;
     for (let c = Math.max(0, Math.floor((Math.min(x, ax) - R) / SPAN)); c * SPAN < Math.min(map.w, Math.max(x, ax) + R); c++) for (let r = Math.max(0, Math.floor((Math.min(y, ay) - R) / SPAN)); r * SPAN < Math.min(map.h, Math.max(y, ay) + R); r++) {
       const key = c * 1000 + r; let a = null, m = mask.get(key), o = was.get(key), hit = false;
       for (let j = 0; j < BLOCK; j++) for (let i = 0; i < BLOCK; i++) {
-        const px = c * SPAN + (i + 0.5) * GP, py = r * SPAN + (j + 0.5) * GP; if (px > map.w || py > map.h) continue;
+        const px = c * SPAN + (i + 0.5) * GP, py = r * SPAN + (j + 0.5) * GP; if (px > map.w || py > map.h || (clip && (px < clip[0] || py < clip[1] || px > clip[2] || py > clip[3]))) continue;
         const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0, f = falloff(Math.hypot(px - ax - t * dx, py - ay - t * dy), radius, hard) * strength; if (f <= 0) continue;
         if (!m) { mask.set(key, (m = new Float32Array(N))); was.set(key, (o = unpack(map.ground?.[key]) ?? empty())); }
         const n = j * BLOCK + i; if (f <= m[n]) continue; m[n] = f; a ??= unpack(map.ground?.[key]) ?? empty(); hit = mix(a, o, n, id, f) || hit;
