@@ -1,7 +1,7 @@
 // tug-hud.js - the controls of a match of "Tauziehen": clock and 20 s bar on top; money, workers, the eleven cards and the three emplacements at the bottom; pause and end.
 // It reads the match as it will be once the orders still on their way have arrived (rtPreview) and orders only through M.act (the way of the real match).
 import { TUG, TUG_TIER, TUG_TAGS, TUG_LVL, TUG_STRIKES, lvlPrice, tugRules } from './tug-cards.js';
-import { tugRate, tugNextUp, tugCheck, tugPrice, tugTakt, tugBanned } from './tug.js';
+import { tugRate, tugNextUp, tugCheck, tugPrice, tugTakt, tugDue, tugBanned } from './tug.js';
 import { tugStats } from './tug-stats.js';
 import { statsOf, UNITS } from './sim.js';
 import { rtPreview } from './rt.js';
@@ -220,7 +220,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (M.f.over || shown === 'end') return;
     letGo(); aim(null); pause(on);
     window_(on ? 'help' : '', t.help, [['on', t.close, true]]);
-    if (on) screen.querySelector('ul').innerHTML = [...t.rules.map(secs), ...(lvls ? [l_.rule] : []), ...(keeps ? [k_.rule] : []), t.lateRule(late)].map((r) => `<li>${r}</li>`).join('');
+    if (on) screen.querySelector('ul').innerHTML = [...t.rules.map(secs), ...(lvls ? [l_.rule] : []), ...(keeps ? [k_.rule] : []), t.lateRule(late), ...(M.b.tug.v2 ? [lang === 'de' ? 'In der Verlängerung sind Minen, Brandgraben und Damm für beide aus.' : 'In overtime mines, fire trench and dam are off for both.'] : [])].map((r) => `<li>${r}</li>`).join('');
     else el.focus({ preventScroll: true });
   };
   const end = (title) => {
@@ -313,10 +313,10 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       set(clock, `${over ? t.over + ' ' : ''}${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
       clock.classList.toggle('tg-late', over);
       clock.title = over ? t.late : t.lateSoon(late);
-      if (over && !warned) { warned = true; const up = $('.tg-levelup'); up.textContent = t.late; up.hidden = false; clearTimeout(upT); upT = setTimeout(() => { up.hidden = true; }, 5000); }
+      if (over && !warned) { warned = true; const up = $('.tg-levelup'); up.textContent = t.late + (M.b.tug.v2 ? (lang === 'de' ? ' · Minen, Graben und Damm sind aus' : ' · mines, trench and dam are off') : ''); up.hidden = false; clearTimeout(upT); upT = setTimeout(() => { up.hidden = true; }, 5000); }
       front();
-      const rest = takt_ - (M.b.tick % takt_);
-      takt.style.transform = `scaleX(${1 - rest / takt_})`;
+      const { rest, span } = tugDue(M.b);
+      takt.style.transform = `scaleX(${1 - rest / span})`;
       set(left, `${t.next} ${Math.ceil(rest / 60)} s`);
       $('.tg-goal').hidden = M.b.tick >= takt_ || M.b.over; // the goal of the match, until the first delivery
       if (tier > tierSeen) { // a tier is a level up: a banner over the lane

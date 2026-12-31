@@ -331,10 +331,11 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
       node.style.transform = `translate(${Math.round(at[0] - node.offsetWidth / 2)}px,${Math.round(at[1] - node.offsetHeight)}px)`;
     };
     if (M.b.tug.v2 && M.f.over === null) {
+      const off = M.b.tick >= TUG.overtime; // overtime: the traps are off (rules: tugTrapsOff)
       const { mineField, wire, trench } = tugRules(true), tick = M.b.tick, de = l === 'de';
       for (const team of [0, 1]) {
         const from = (v) => (team ? M.b.w - v : v), wait = Math.ceil((M.b.tug.mines[team].ready - tick) / 60);
-        put(from(mineField.at), trench.tankY, 90, wait > 0 ? `${de ? 'Minen' : 'Mines'} ${wait} s` : de ? 'Minen bereit' : 'Mines ready');
+        if (!off) put(from(mineField.at), trench.tankY, 90, wait > 0 ? `${de ? 'Minen' : 'Mines'} ${wait} s` : de ? 'Minen bereit' : 'Mines ready');
         put(from(wire.at), trench.tankY, 40, de ? 'Stacheldraht' : 'Barbed wire');
       }
       for (const u of M.b.units) if (n < 60 && !u.dead && u.die - tick <= 600) put(u.x, u.y, 60, `⏳${Math.max(1, Math.ceil((u.die - tick) / 60))}`);
@@ -346,12 +347,12 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     const { x, tankY } = tugRules(M.b.tug.v2).trench, tick = M.b.tick, own = me();
     if (gate) {
       const d = M.b.tug.dam?.[own], at = d && stage.scene.px(own ? M.b.w - tugRules(true).damBreak.at : tugRules(true).damBreak.at, tankY, 90);
-      gate.hidden = !at || d.at !== null || M.f.over !== null;
+      gate.hidden = !at || d.at !== null || M.f.over !== null || (tick >= TUG.overtime);
       if (!gate.hidden) gate.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - gate.offsetWidth - 4, at[0] - gate.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - gate.offsetHeight))}px)`;
     }
     tanks.forEach((n, team) => {
       const s = M.b.tug.trench[team], at = stage.scene.px(x[team], tankY, 90);
-      n.hidden = !at || M.f.over !== null; if (n.hidden) return;
+      n.hidden = !at || M.f.over !== null || (M.b.tug.v2 && tick >= TUG.overtime); if (n.hidden) return;
       const burning = tick < s.until, wait = Math.ceil((s.ready - tick) / 60);
       const text = burning ? t.burning : wait > 0 ? t.wait(wait) : team !== own ? t.ready : t.fire;
       if (n.textContent !== text) n.textContent = text;

@@ -26,6 +26,13 @@ export function tugPrice(b, key) {
 }
 /** Ticks between two deliveries in this match. */
 export const tugTakt = (b) => eventRules(b).takt ?? tugRules(b.tug.v2).takt;
+/** Ticks from now to the next delivery, and the length of that wait. The first one of the new rules comes early. */
+export function tugDue(b) {
+  const takt = tugTakt(b), first = tugRules(b.tug.v2).first ?? takt;
+  return b.tick < first ? { rest: first - b.tick, span: first } : { rest: takt - ((b.tick - first) % takt), span: takt };
+}
+/** New rules: in overtime the traps of both sides are off, so that the end is decided on the field. */
+export const tugTrapsOff = (b) => !!b.tug.v2 && b.tick >= TUG.overtime;
 /** Why the event forbids this card; null when it does not. */
 export const tugBanned = (b, key) => (eventRules(b).noAir && UNITS[key]?.air ? 'nofly' : null);
 
@@ -34,7 +41,7 @@ export function tugSetup(b, opts, seed = 1) {
   const rules = tugRules(opts.v2);
   b.w = rules.w; b.ch = opts.v2 ? rules.ch : TUG_CH;
   b.units = []; b.nid = 1;
-  b.money = [TUG.start, TUG.start];
+  b.money = [0, 1].map(() => tugRules(opts.v2).start);
   b.queue = [{}, {}];
   b.workers = [0, 0]; b.free = [0, 0];
   b.gnss = [true, true]; // no fog
@@ -66,6 +73,7 @@ export function tugCheck(b, team, a) {
   if (a?.type === 'worker') return a.d === -1 ? 'bad' : b.workers[team] >= TUG.maxWorkers ? 'workers' : money < TUG.workerPrice ? 'money' : null;
   if (a?.type === 'workerup') { const up = tugNextUp(b, team); return up ? (money < up.price ? 'money' : null) : b.workers[team] ? 'level' : 'noworker'; }
   if (a?.type === 'tierup') return T.tier[team] >= 4 ? 'top' : money < TUG.tierPrice[T.tier[team] + 1] ? 'money' : null;
+  if ((a?.type === 'flood' || a?.type === 'ignite') && tugTrapsOff(b)) return 'late';
   if (a?.type === 'flood') return !T.dam ? 'bad' : T.dam[team].at !== null ? 'used' : null;
   if (a?.type === 'ignite') return b.tick < T.trench[team].ready ? 'cool' : null;
   if (a?.type === 'fort') return !Object.hasOwn(TUG.forts, a.key) ? 'bad' : T.forts[team][a.key] ? 'built' : money < TUG.fortPrice ? 'money' : null;
@@ -251,6 +259,7 @@ function blasts(b, ev) {
 
 /** The burning trenches: every half second each enemy on the ground inside the strip takes a hit. Aircraft, houses and emplacements are out of reach. */
 function burn(b, ev) {
+  if (tugTrapsOff(b)) return;
   const { x, half, every, damage, burn: long } = tugRules(b.tug.v2).trench;
   for (const team of [0, 1]) {
     const left = b.tug.trench[team].until - b.tick;
@@ -266,7 +275,7 @@ function burn(b, ev) {
 /** The minefields and the broken dams (new rules): ground units of the enemy only, never a house. */
 function traps(b) {
   const T = b.tug;
-  if (!T.mines) return;
+  if (!T.mines || tugTrapsOff(b)) return;
   const { mineField: M, damBreak: D } = tugRules(true);
   const enemies = (team) => b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air);
   for (const team of [0, 1]) {
@@ -348,7 +357,8 @@ export function tugStep(b, ev = []) {
     b.money[team] = b.tug.v2 ? Math.round((b.money[team] + pay) * 1000) / 1000 : round(b.money[team] + pay); // v2 earns thirds: steps of 0.1 would lose some of it
     b.st.income[team] += pay;
   }
-  if (b.tick % tugTakt(b) === 0) for (const team of [0, 1]) {
+  const due = tugDue(b);
+  if (due.rest === due.span && b.tick > 0) for (const team of [0, 1]) {
     const out = b.tug.out[team];
     keepDeliver(b, team, out);
     for (const key of b.tug.lo[team]) {

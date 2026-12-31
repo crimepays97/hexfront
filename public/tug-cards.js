@@ -37,7 +37,7 @@ export const TUG = {
   breaker: { price: 260, need: 2, range: 1200, every: 5 * 60, damage: 1000, stun: 2 * 60, immune: 3 * 60, alive: 2, again: 30 * 60 },
   // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
   // per second (base and workers), so that several waves are on the field at once
-  v2: { w: 10400, ch: 1820, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 7800],
+  v2: { w: 10400, ch: 1820, takt: 15 * 60, first: 5 * 60, start: 240, pay: 2.5, trenchX: [2600, 7800],
     // a bought unit leaves the field after `factor` times its way over the whole lane, at least `min` ticks; houses, fortifications and workers stay
     life: { factor: 1.8, min: 60 * 60 },
     // two lighter lines between minefield and middle, measured from the own end: barbed wire slows enemy ground units (`half` to both sides of `at`,

@@ -224,3 +224,9 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - Maßstab für alles Weitere: ultra simpel.
 - Offen: Balance ungemessen, die drei neuen Figuren sind Platzhalter, der Allein-Teil von `test/tug-ui.mjs` klickt noch die alte Auswahl.
 - Minenfeld (löst von selbst aus, lädt nach 40 s) und Dammbruch (Taste H, einmal je Partie) sind als Regeln drin; Werte ungemessen.
+
+## Runde 2 (31.12.2026): Anfang, Ende, Spielstand
+- **Früher Schlacht:** erste Lieferung nach 5 s (danach alle 15 s), Start 240 $, Einkommen das 2,5-Fache.
+- **Ende auf dem Feld:** ab 12:00 sind Minen, Brandgraben und Damm für beide aus.
+- **Wer vorne liegt:** der Frontbalken steht auch auf der langen Bahn, unter der Übersicht.
+- Offen: Bildrate mit den größeren Wellen, Balance.
