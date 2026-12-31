@@ -1,7 +1,7 @@
 // @ts-ignore plain JS module
 import { rtValid as validOrder } from "../public/rt.js";
 // @ts-ignore plain JS module
-import { TUG_NEW as TUG_NEW_KEYS, TUG, TUG_TIER, tugCardPrice } from "../public/tug-cards.js";
+import { TUG_NEW as TUG_NEW_KEYS, tugCardPrice } from "../public/tug-cards.js";
 // The draft of "Tauziehen" (pairs, decks, the room), the three new cards and the levels.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
