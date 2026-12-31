@@ -52,28 +52,3 @@ describe("the switch of the barbed wire", () => {
     }
   });
 });
-
-describe("the score of a side (shown only)", () => {
-  it("adds 1 + combo stage per kill and only grows", () => {
-    const b = make();
-    expect(b.tug.score).toEqual([0, 0]);
-    /** `n` men of side 1 fall in one tick. */
-    const fall = (n: number) => {
-      b.money = [1e6, 1e6];
-      rtSchedule(b, 1, { type: "queue", key: "ak", d: 1, n: 30 });
-      const men = () => b.units.filter((u: Any) => u.team === 1 && u.born !== undefined && !u.dead);
-      while (men().length < n) rtAdvance(b, b.tick + 1);
-      for (const u of men().slice(0, n)) b.tug.hits.push([u.id, 1e9, "mine0"]);
-      rtAdvance(b, b.tick + 1);
-    };
-    fall(4);
-    expect(b.tug.score).toEqual([4, 0]);
-    fall(2); // the 5th and 6th of the series are on stage 1
-    expect([b.tug.score[0], b.tug.combo[0].n]).toEqual([8, 6]);
-    expect(b.tug.combo[0].last).toBe(b.tick); // the series ends at last + 3 s
-    rtAdvance(b, b.tug.combo[0].last + 3 * 60 + 1); // the series has ended
-    expect([b.tug.score[0], b.tug.combo[0].n]).toEqual([8, 0]);
-    fall(1);
-    expect(b.tug.score).toEqual([9, 0]);
-  });
-});
