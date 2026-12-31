@@ -4,7 +4,7 @@
 //   buildOutskirts(k)    { group, update(t) }: crescent dunes, stone fields, dry plants and palms outside the fence, cloud shadows, birds
 // Everything is placed by fixed seeds (never Math.random), so both players see the same world. Nothing here is known to the simulation.
 import * as THREE from 'three';
-import { litSky } from './day-cycle.js';
+import { litSky, SKYU } from './day-cycle.js';
 import { stripKit, makeWorldKit, rng, mixc, shade, pick, mt } from './world-kit.js';
 import { M } from './world-mats.js';
 import * as PL from './world-plants.js';
@@ -72,23 +72,13 @@ export function buildSky(o = {}) { // o: the colours of another theme (world-ter
   const haze = o.haze || HAZE, hzc = o.hazeRgb || '226,210,178', c = o.sky || ['#4a7fbd', '#5f93c9', '#7fadd6', '#a6c8de', '#cfdcd6', '#e6dcc2'];
   const TW = 4096, TH = 1024, SPAN = 0.62, HOR = 0.5 / SPAN; // SPAN: share of the half turn the dome covers; HOR: where the horizon lies in the picture (from the top)
   const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH;
-  const g = cv.getContext('2d'), r = rng(2203), R = (a, b) => a + r() * (b - a), hy = TH * HOR, deg = TH / (180 * SPAN);
+  const g = cv.getContext('2d'), hy = TH * HOR, deg = TH / (180 * SPAN);
   const gr = g.createLinearGradient(0, 0, 0, TH);
   const at = (el) => (hy - el * deg) / TH; // the camera never looks far up, so the blue has to begin low over the horizon
   gr.addColorStop(0, c[0]); gr.addColorStop(at(40), c[1]); gr.addColorStop(at(12), c[2]); gr.addColorStop(at(5), c[3]); gr.addColorStop(at(2.2), c[4]); gr.addColorStop(at(0.6), c[5]); gr.addColorStop(HOR, haze); gr.addColorStop(1, haze);
   g.fillStyle = gr; g.fillRect(0, 0, TW, TH);
-  const wrap = (fn) => { for (const dx of [-TW, 0, TW]) fn(dx); };
   // the sun itself is drawn by the material (day-cycle.js litSky): it moves with the hour of the day
-  // thin high clouds: long streaks made of many faint strokes, and a few small puffs lower down
-  for (let i = 0; i < 46; i++) {
-    const x = r() * TW, el = R(7, 55), y = hy - el * deg, len = R(160, 620) * (1 + el / 60), th = R(5, 16), tilt = R(-0.06, 0.06), n = 26;
-    wrap((dx) => { const h = rng(i * 131 + 7); for (let j = 0; j < n; j++) { const t = h(), px = x + dx + (t - 0.5) * len, py = y + (t - 0.5) * len * tilt + (h() - 0.5) * th * 2.2, w = len * (0.12 + h() * 0.2) * (1 - Math.abs(t - 0.5)); g.fillStyle = `rgba(255,252,244,${0.035 + h() * 0.04})`; g.beginPath(); g.ellipse(px, py, w, th * (0.35 + h() * 0.5), tilt, 0, 7); g.fill(); } });
-  }
-  for (let i = 0; i < 22; i++) {
-    const x = r() * TW, el = R(3.5, 14), y = hy - el * deg, w = R(40, 120), n = 9;
-    wrap((dx) => { const h = rng(i * 977 + 3); for (let j = 0; j < n; j++) { const px = x + dx + (h() - 0.5) * w * 1.6, py = y - h() * w * 0.16, rr = w * (0.2 + h() * 0.25); g.fillStyle = 'rgba(255,250,238,.11)'; g.beginPath(); g.ellipse(px, py, rr, rr * 0.42, 0, 0, 7); g.fill(); }
-      g.fillStyle = 'rgba(170,160,150,.07)'; g.beginPath(); g.ellipse(x + dx, y + w * 0.05, w * 0.8, w * 0.07, 0, 0, 7); g.fill(); }); // a flat grey base
-  }
+  // the clouds are not painted: the material computes them (day-cycle.js litSky, sky-clouds.js)
   // far ridges: three rows, each nearer one a little darker and warmer; the haze swallows their feet
   for (const [amp, base, col, seed] of o.ridges || [[3.4, 0.5, 'rgba(176,170,172,.55)', 11], [2.5, 0.25, 'rgba(178,160,140,.7)', 23], [1.5, 0.05, 'rgba(184,158,124,.8)', 37]]) {
     const h = rng(seed), ph = [h() * 6, h() * 6, h() * 6, h() * 6], f = [3, 7, 17, 41];
@@ -101,6 +91,7 @@ export function buildSky(o = {}) { // o: the colours of another theme (world-ter
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1300, 48, 20, 0, Math.PI * 2, 0, Math.PI * SPAN), litSky(new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })));
   dome.renderOrder = -10; dome.frustumCulled = false;
+  dome.onBeforeRender = () => { SKYU.uTime.value = performance.now() / 1000; }; // the clouds drift
   return dome;
 }
 
