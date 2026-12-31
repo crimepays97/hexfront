@@ -3,13 +3,14 @@
 // with one canvas of its own: nothing is made per event, a canvas is drawn anew only when its number changes (at most ten times a second each).
 // b.tug.combo[team] = { n, level, until } rules when the match carries it; without it it counts itself. The points on the screen (plates,
 // numbers at the kill, series banner, sounds) are tug-combo-hud.js; in the field a mark stands only for the large runs.
-// b.tug.pops = [{ team, x, y, points, mult, at }] rules the numbers at the kills when the match carries it; without it the real gain of b.tug.score[team]
-// stands where that side killed last (no factor).
+// The numbers at the kills come from the death events (e.kill = { team, pts, mult, x, y }, handed in through killFeed); they are used only as far as
+// they fit into the real gain of b.tug.score[team]. What they do not explain (no events, events replayed after a late order) stands as one number
+// without a factor where that side killed last.
 import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
 import { createComboSfx } from './tug-combo-sfx.js';
-import { createComboHud } from './tug-combo-hud.js';
+import { createComboHud, killFeed } from './tug-combo-hud.js';
 
 const WINDOW = 180, SHOWN = 5, FADE = 30, PER_SIDE = 2; // ticks of 3 s; the smallest number shown in the field; ticks of fading out; a new combo starts while the old one fades
 const STEPS = [5, 10, 20], HIGH = [135, 185, 240, 300]; // from how many on a step, and how tall the mark is in field units
@@ -36,18 +37,20 @@ export function createCombo(colors, at, impact, me = 0, project = null) {
   const buckets = Array.from({ length: BUCKETS }, () => ({ team: 0, x: 0, y: 0, sum: 0, born: -9, last: -9, live: false, mark: null }));
   for (const m of [...marks.flat(), ...hurts]) group.add(m.sprite);
   const own = [0, 1].map(() => ({ n: 0, until: -1 })), newest = [0, 0], place = [null, null];
-  let now = 0, last = null; // { tick, score, at: the newest pop taken }
+  let now = 0, last = null; // { tick, score }
   const screen = (p) => { if (!p || !project) return null; const v = project(p.x, p.y, 120); return v && [v.x, v.y]; };
-  /** The numbers that are new in this picture; after a jump in time none. */
+  /** The numbers that are new in this picture; after a jump in time none. Their sum per side is never more than what the score gained. */
   function news(b) {
-    const score = b.tug.score, list = b.tug.pops, out = [], live = last && b.tick >= last.tick && b.tick - last.tick < 120;
-    const newest = list?.reduce((m, p) => Math.max(m, p.at), -1) ?? -1;
-    if (live && list) {
-      for (const p of list) if (p.at > last.at && p.points > 0) out.push({ team: p.team, points: p.points, mult: p.mult > 1 ? p.mult : 1, at: screen(p) });
-    } else if (live && score) {
-      for (let team = 0; team < 2; team++) { const gain = score[team] - last.score[team]; if (gain > 0 && place[team]) out.push({ team, points: gain, mult: 1, at: screen(place[team]) }); }
+    const score = b.tug.score, kills = killFeed.splice(0), out = [];
+    if (score && last && b.tick >= last.tick && b.tick - last.tick < 120) for (let team = 0; team < 2; team++) {
+      let rest = score[team] - last.score[team];
+      if (!(rest > 0)) continue;
+      let own = kills.filter((k) => k.team === team && k.pts > 0);
+      if (own.reduce((s, k) => s + k.pts, 0) > rest) own = []; // ticks computed a second time: the events do not fit the score
+      for (const k of own) { rest -= k.pts; out.push({ team, points: k.pts, mult: k.mult > 1 ? k.mult : 1, at: screen(k) }); }
+      if (rest > 0 && place[team]) out.push({ team, points: rest, mult: 1, at: screen(place[team]) });
     }
-    last = { tick: b.tick, score: score ? [score[0], score[1]] : [0, 0], at: live ? Math.max(last.at, newest) : newest };
+    last = { tick: b.tick, score: score ? [score[0], score[1]] : [0, 0] };
     return out;
   }
 
@@ -110,7 +113,7 @@ export function createCombo(colors, at, impact, me = 0, project = null) {
     },
     forget() {
       for (const c of own) { c.n = 0; c.until = -1; }
-      place.fill(null); last = null; hud.forget();
+      place.fill(null); last = null; killFeed.length = 0; hud.forget();
       for (const m of marks.flat()) { m.sprite.visible = false; m.n = 0; m.until = 0; }
       for (const b of buckets) { b.live = false; b.mark = null; }
       for (const m of hurts) { m.of = null; m.sprite.visible = false; }

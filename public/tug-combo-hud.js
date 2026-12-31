@@ -4,7 +4,9 @@
 // the layer and the height of the bottom bar are measured only when they change. Only numbers of the match are shown: none is made up.
 import { CSS, plateHtml, popHtml, bannerHtml, seriesText } from './tug-pop-look.js';
 
-const POOL = 10, SERIES = 5, SHOW = 1600, BIG = 15; // numbers at once; kills from which the banner stands; ms it stays; points that are a big one
+/** The kills of the death events not yet shown ({ team, pts, mult, x, y }): unit-stage.js fills it, tug-combo.js empties it each picture. */
+export const killFeed = [];
+const POOL = 10, SERIES = 5, SHOW = 1600, BIG = 400; // numbers at once; kills from which the banner stands; ms it stays; points that are a big one
 const spaced = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const shift = (x, y, k = 1) => `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) scale(${k})`;
 
@@ -43,11 +45,11 @@ export function createComboHud(colors, me, sfx) {
     u.num.textContent = `+${spaced(points)}`;
     u.x.textContent = mult > 1 ? `×${mult}` : ''; u.x.style.display = mult > 1 ? '' : 'none';
     u.sub.textContent = mult > 1 && Number.isInteger(value) ? `${value} × ${mult}` : ''; u.sub.style.display = u.sub.textContent ? '' : 'none';
-    u.node.className = `tch-pop${team !== me ? ' tch-foe-pop' : points >= BIG || mult > 1 ? ' tch-big' : ''}`;
+    u.node.className = `tch-pop${team !== me ? ' tch-foe-pop' : points >= BIG ? ' tch-big' : ''}`;
   }
   /** at: [x, y] in the layer. With all nodes busy the points are added to the newest number of that side, else they go straight to the plate. */
   function pop(team, points, mult, at, calm) {
-    const plate = plates[team], big = points >= BIG || mult > 1;
+    const plate = plates[team], big = points >= BIG;
     let u = pool.find((q) => !q.use);
     if (!u) {
       const same = pool.filter((q) => q.use.team === team).sort((a, b) => b.use.born - a.use.born)[0];

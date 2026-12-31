@@ -188,3 +188,11 @@ Zahl am Abschussort, ×-Stempel, Flug in die eigene Ecke, Serienbanner ab 5, eig
 **Geprüft:** im Spiel ohne Konsolenfehler, nach Verlassen nichts übrig, Tonspitze 0,56, 13 Tests grün; Faktor nur mit von Hand gesetzten Werten. **Offen:** Aussehen, kleine „×N“-Marken im Feld, Ton nicht angehört.
 
 **Kosten:** ein Experte, 439 s, 175k Token.
+
+## Runde 19, Boni an die neuen Punktwerte (31.12.2026)
+
+Die Zahlen kommen aus `kill = { team, pts, mult, x, y }` am Todes-Ereignis (Spielstand 3a1c1002), zugeführt über `ostEvents` in `render3d.js`. Groß (Münzregen) erst ab 400 Punkten; der ×-Stempel steht bei Faktor über 1. Punktplatten fassen 6 Stellen. Angezeigt wird nie mehr, als in `b.tug.score` ankommt; Serienpunkte zählen mit, sobald das Spiel sie dort verbucht.
+
+**Geprüft:** im Spiel kommen die Tode im Zufluss an, Stempel mit von Hand gesetzten Werten gesehen, 13 Tests grün. **Offen:** echte Faktoren erst nach dem Zusammenführen mit dem Spiel-Stand; die Punktplatte wird von den Schildern „Brandgraben“ und „Minen“ überdeckt (wird mit der neuen Optik versetzt).
+
+**Kosten:** ein Experte in zwei Läufen, etwa 244k Token, 358 s.

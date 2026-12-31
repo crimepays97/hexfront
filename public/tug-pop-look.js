@@ -2,10 +2,10 @@
 // Plain on purpose (the final look follows the owner's picture); everything about the appearance is here, the behaviour is tug-combo-hud.js.
 export const CSS = `
 #tug .tch{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:Impact,"Arial Narrow","Arial Black",sans-serif;font-variant-numeric:tabular-nums;line-height:1.05;text-align:center}
-#tug .tch-plate{position:absolute;top:108px;min-width:150px;padding:6px 14px 8px;box-sizing:border-box;background:#2c301ff2;border:2px solid #0e0b08;border-bottom:6px solid var(--c);color:#ffc61a;font-size:clamp(34px,3.4vw,54px)}
+#tug .tch-plate{position:absolute;top:108px;min-width:max(150px,4.2em);padding:6px 14px 8px;box-sizing:border-box;background:#2c301ff2;border:2px solid #0e0b08;border-bottom:6px solid var(--c);color:#ffc61a;font-size:clamp(34px,3.4vw,54px)}
 #tug .tch-plate small{display:block;font-size:13px;letter-spacing:.25em;color:#e8dcb6}
 #tug .tch-l{left:14px} #tug .tch-r{right:14px}
-#tug .tch-foe{min-width:100px;font-size:clamp(22px,2vw,32px);color:#fff}
+#tug .tch-foe{min-width:max(100px,4.2em);font-size:clamp(22px,2vw,32px);color:#fff}
 #tug .tch-pop,#tug .tch-banner{position:absolute;left:0;top:0;width:0;height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;visibility:hidden}
 #tug .tch-pop span,#tug .tch-banner span,#tug .tch-pop b{-webkit-text-stroke:.14em #0e0b08;paint-order:stroke fill}
 #tug .tch-num{color:#b9f02a;font-size:40px}

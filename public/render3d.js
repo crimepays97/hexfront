@@ -94,6 +94,7 @@ import { terrainH, setFlatSide, getFlatSide, getRelief } from './terrain.js';
 import { onFlags } from './flag-skin.js';
 import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBasesCached, BASE_DEPTH } from './models3d.js';
+import { killFeed } from './tug-combo-hud.js';
 
 // The island has the shape of the field plus a margin: a rounded rectangle, or what the map says (field-view.js: FSHAPE). Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD; let GW, GH; // room for the building modules behind both bases // margin around the field (field units), ground texture size
@@ -1484,7 +1485,11 @@ export function createRenderer(cv, opts) {
     ostPrepare,
     /** The world Ost is still being built (the match shows a waiting ring over the last picture until it stands). */
     get building() { return MAP.id === 'ost' && !PERF.on && !(ostReady() && ostPost?.ready); },
-    ostEvents(ev) { if (ostFx && MAP.id === 'ost' && !PERF.on) ostFx.events(ev); },
+    ostEvents(ev) {
+      for (const e of ev) if (e.kill) killFeed.push(e.kill); // "Tauziehen": the points of the kills, for the numbers on the screen (tug-combo.js)
+      if (killFeed.length > 200) killFeed.splice(0, killFeed.length - 200);
+      if (ostFx && MAP.id === 'ost' && !PERF.on) ostFx.events(ev);
+    },
     frame(st) {
       cvR = null;
       if (basesDue && !roomSt) { basesDue = false; rebuildBases(); }
