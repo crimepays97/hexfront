@@ -14,6 +14,7 @@ import { recAt } from "./recruit-house.js";
 import { own, playersOf } from "./estate.js";
 import { pointsMult } from "./probe.js";
 import { sitPay, sitSight, sitTake, sitTrap } from "./situation.js";
+import { areaIn, areaSpot, areaSpots } from "./take-area.js";
 
 /** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
 export const HOUSE = {
@@ -67,12 +68,28 @@ export function makeHouses(city, players = 2) {
   const list = city ?? [], cx = list.length ? houseComplexes(list) : { mem: [], main: [] };
   const ids = cx.main, mem = cx.mem, n = ids.length, fill = (v) => new Array(n).fill(v);
   const bb = mem.map((m) => [Math.min(...m.map((i) => list[i].x - list[i].hw)), Math.max(...m.map((i) => list[i].x + list[i].hw)), Math.min(...m.map((i) => list[i].y - list[i].hh)), Math.max(...m.map((i) => list[i].y + list[i].hh))]);
-  return { boss: new Array(players).fill(null), inside: new Array(players).fill(null), ids, mem, bb, val: mem.map((m) => Math.max(...m.map((i) => houseValue(list, list[i])))), own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], v: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
+  // ar: the areas the map shapes itself (take-area.js), one for a complex or null; an area without room for a man does not count
+  const free = freeIn(list), ar = mem.map((m) => { for (const i of m) if (list[i].area) return areaSpots(list[i].area, free).list.length ? list[i].area : null; return null; });
+  return { boss: new Array(players).fill(null), inside: new Array(players).fill(null), ids, mem, bb, val: mem.map((m) => Math.max(...m.map((i) => houseValue(list, list[i])))), own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], v: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)], ...(ar.some(Boolean) ? { ar } : {}) };
 }
 /** Distance from a point to the nearest wall of a complex. */
 const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const g = gap(b.city[i], x, y); if (g < d) d = g; } return d; };
 
 export const houseGap = gapK; // for conquer.js
+/** Can a man stand at this place of the town? Not in a wall or in water, and not right at one (a steep slope stops only vehicles). */
+const freeIn = (city) => (x, y) => { for (const c of city) if (!c.steep && gap(c, x, y) < 26) return false; return true; };
+const FREE = new WeakMap(); // city -> its freeIn (the areas keep their places beside themselves, take-area.js)
+const freeOf = (b) => { let f = FREE.get(b.city); if (!f) FREE.set(b.city, (f = freeIn(b.city))); return f; };
+/** Is the point in the area in which house k is taken? Round its walls (HOUSE.zone), or the area its map shapes. */
+export const houseIn = (b, k, x, y) => { const ar = b.hz.ar?.[k]; return ar ? areaIn(ar, x, y) : gapK(b, k, x, y) <= HOUSE.zone; };
+/** The area of house k as its map shapes it, or null (for the picture and conquer.js). */
+export const houseArea = (b, k) => b.hz?.ar?.[k] ?? null;
+/** Where a unit stands at a house whose area the map shapes: the free place in it nearest to the unit; it is there once it stands inside. null: the house has its usual area. to: sim.js walks to that very point. */
+function areaStand(b, k, u) {
+  const ar = b.hz.ar?.[k]; if (!ar) return null;
+  const free = freeOf(b), s = areaSpot(ar, free, u.x, u.y, u.id); if (!s) return null;
+  return { k, x: s[0], y: s[1], hold: areaIn(ar, u.x, u.y, areaSpots(ar, free).hold), to: 1 };
+}
 /** The point to walk to for a unit in the area of house k while enemies are in it as well, whom it does not see through the walls; null when none is there. */
 export const houseHunt = (b, u, k) => (b.hz.cm?.[k] && houseTaker(b, u) && foeAtHouse(b, u, k) ? circleGoal(b, u, k) : null);
 
@@ -97,6 +114,7 @@ export function houseStep(b, ev) {
       const gb = u.esc !== undefined ? bossOf(b, u) : undefined; // a guard is bound to the hideout of his boss (Bene 19.12.2026): he takes no other house, he only guards
       for (let k = 0; k < n; k++) {
         if (gb && gb.bk !== k) continue;
+        const ar = h.ar?.[k]; if (ar) { if (areaIn(ar, u.x, u.y)) cnt[u.team][k]++; continue; } // the map shapes this area itself
         const bb = h.bb[k];
         if (u.x < bb[0] - zone || u.x > bb[1] + zone || u.y < bb[2] - zone || u.y > bb[3] + zone) continue;
         if (gapK(b, k, u.x, u.y) <= zone) cnt[u.team][k]++;
@@ -119,7 +137,7 @@ export function houseStep(b, ev) {
         if (boom) { // situation card "Sprengfalle": the house blows up under who takes it and belongs to nobody
           h.own[k] = h.ct[k] = h.kn[0][k] = h.kn[1][k] = -1; h.cs[k] = 0; knMoved(h);
           const c = city[h.ids[k]];
-          for (const u of b.units) if (u.team === t && !u.dead && !u.home && !UNITS[u.t].air && gapK(b, k, u.x, u.y) <= zone) { hurt(b, u, boom, "trap" + was); u.lh = { x: c.x, y: c.y }; }
+          for (const u of b.units) if (u.team === t && !u.dead && !u.home && !UNITS[u.t].air && houseIn(b, k, u.x, u.y)) { hurt(b, u, boom, "trap" + was); u.lh = { x: c.x, y: c.y }; }
           ev.push({ k: "gunhit", x: c.x, y: c.y, gun: 1, team: was });
           continue;
         }
@@ -191,6 +209,7 @@ export function extortGoal(b, u) {
     if (best < 0) return null;
     u.xk = best; cl.set(key(best), (cl.get(key(best)) || 0) + 1);
   }
+  { const s = areaStand(b, u.xk, u); if (s) return s; } // the map shapes its area: a place in it
   let c = b.city[h.ids[u.xk]], cd = 1e9;
   for (const i of h.mem[u.xk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
   const [nx, ny] = nearest(c, u.x, u.y);
@@ -200,7 +219,7 @@ export function extortGoal(b, u) {
 }
 /** Money of the racketeers standing in the zone of a house their side holds: `rate` per second, booked in the 0.2 s pay step. */
 /** Is this racketeer collecting right now (at a house his side holds, in its zone)? */
-const collecting = (b, u) => u.xk !== undefined && !u.dead && !u.home && WEAPONS[u.w]?.extort && b.hz.own[u.xk] === u.team && gapK(b, u.xk, u.x, u.y) <= HOUSE.zone;
+const collecting = (b, u) => u.xk !== undefined && !u.dead && !u.home && WEAPONS[u.w]?.extort && b.hz.own[u.xk] === u.team && houseIn(b, u.xk, u.x, u.y);
 /** What the racketeers of a team bring in per second at this moment: it is part of the income (`rate` in rt.js), so that the display and the booking agree. */
 export function extortRate(b, team, rate) {
   const h = b.hz;
@@ -295,6 +314,7 @@ export function bossGoal(b, u) {
     u.bk = best;
   }
   if (h.own[u.bk] !== u.team && b.tick % 60 === 0) { let best = u.bk, bc = 1e18; for (let k = 0; k < h.ids.length; k++) if (h.own[k] === u.team && !recAt(b, k)) { const g = gapK(b, k, u.x, u.y); if (g < bc) { bc = g; best = k; } } u.bk = best; } // one of his own has come up meanwhile
+  { const s = areaStand(b, u.bk, u); if (s) return s; } // the map shapes its area: a place in it
   let c = b.city[h.ids[u.bk]], cd = 1e9;
   for (const i of h.mem[u.bk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
   const [nx, ny] = nearest(c, u.x, u.y);
@@ -343,7 +363,7 @@ export function bossStep(b) {
     }
     const u = b.units.find((o) => own(o) === team && !o.dead && !o.home && WEAPONS[o.w]?.boss);
     if (!u || u.bk === undefined || h.own[u.bk] !== (team & 1)) { h.boss[team] = null; if (u) u.bin = 0; continue; }
-    if (gapK(b, u.bk, u.x, u.y) > HOUSE.zone) { u.bin = 0; continue; }
+    if (!houseIn(b, u.bk, u.x, u.y)) { u.bin = 0; continue; }
     enterBoss(b, u, u.bk); // he steps in at once
   }
 }
@@ -362,6 +382,7 @@ export function bossCarGoal(b, u) {
     }
     u.ck = best;
   }
+  { const s = areaStand(b, u.ck, u); if (s) return s; } // the map shapes its area: a place in it
   let c = b.city[h.ids[u.ck]], cd = 1e9;
   for (const i of h.mem[u.ck]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
   const [nx, ny] = nearest(c, u.x, u.y);
@@ -378,7 +399,7 @@ export function bossCarStep(b, ev) {
     if (u.t === "bsv" && u.empty && !u.dead && !b.units.some((o) => o.id === u.bid && !o.dead && o.hp > 0) && b.hz?.inside?.[own(u)]?.u.id !== u.bid) gone = u.gone = true; // the boss is dead: the car goes
     if (u.t !== "bsv" || !u.cargo) continue;
     if (u.est !== undefined && !u.dead && u.hp > 0) continue; // still on the road out of the hacienda
-    const h = b.hz, at = !h || !h.ids.length || (u.ck !== undefined && gapK(b, u.ck, u.x, u.y) <= HOUSE.zone);
+    const h = b.hz, at = !h || !h.ids.length || (u.ck !== undefined && houseIn(b, u.ck, u.x, u.y));
     if (!u.dead && u.hp > 0 && !at) continue;
     const a = u.a ?? (u.team === 1 ? Math.PI : 0), ca = dcos(a), sa = dsin(a);
     const wreck = u.dead || u.hp <= 0, hideout = wreck && h?.ids.length && u.ck !== undefined && h.own[u.ck] === u.team && !h.inside[own(u)] ? u.ck : -1; // the car was shot up: the boss does not get out in the open, he is in his house at once
@@ -400,10 +421,10 @@ export function bossCarStep(b, ev) {
  *  stood there trying to take the house): he goes for the nearest enemy man in the same area until the two see each other and fight. Remembered for a second. */
 function foeAtHouse(b, u, k) {
   const keep = u.hf && b.tick < u.hf.t ? b.units.find((o) => o.id === u.hf.id) : null;
-  if (keep && !keep.dead && !keep.home && gapK(b, k, keep.x, keep.y) <= HOUSE.zone) return keep;
+  if (keep && !keep.dead && !keep.home && houseIn(b, k, keep.x, keep.y)) return keep;
   let best = null, bd = 1e9;
   for (const o of b.units) {
-    if (o.team === u.team || o.dead || o.home || !houseTaker(b, o) || gapK(b, k, o.x, o.y) > HOUSE.zone) continue; // `hid` (not seen) does not matter: the men in the area are known to the rules, that is the point
+    if (o.team === u.team || o.dead || o.home || !houseTaker(b, o) || !houseIn(b, k, o.x, o.y)) continue; // `hid` (not seen) does not matter: the men in the area are known to the rules, that is the point
     const d = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
     if (d < bd) { bd = d; best = o; }
   }
@@ -454,6 +475,7 @@ export function houseGoal(b, u) {
     u.hg = g;
   }
   if (!g) return null;
+  { const s = areaStand(b, g.k, u); if (s) { const f = s.hold && h.cm?.[g.k] ? foeAtHouse(b, u, g.k) : null; return f ? { k: g.k, x: f.x, y: f.y, hold: false, hunt: 1, slow: 1, to: 1 } : s; } } // the map shapes its area: a place in it; an enemy in the same area is looked for
   let c = b.city[h.ids[g.k]], cd = 1e9;
   for (const i of h.mem[g.k]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } } // the building of the complex nearest to the unit
   const [nx, ny] = nearest(c, u.x, u.y);

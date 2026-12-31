@@ -1,6 +1,7 @@
 // map-models.js - the drawings of the assets of the map editor (table: map-assets.js). Every drawing is the one the game already uses; new are only bridges, roads of several cells and the buildings of big-houses.js, public-houses.js, plaza-models.js.
 // A new asset: one line in DRAW (scenery, drawn round (0, 0), its front along +x) with the id of its row in map-assets.js. Houses and main buildings are found by `col`.
 import { turnDoor } from './house-door.js';
+import { eastHouse, eastObject } from './east-assets.js';
 import { upright } from './tilt.js';
 import * as THREE from 'three';
 import { Q } from './sim.js';
@@ -55,12 +56,15 @@ export const DRAW = {
   car: modern('carWreck'), fountain: modern('well'), playground: modern('camp'), pavilion: modern('tarpShelter'), hedge: modern('mudWall'), bench: modern('trough'), bikes: modern('cart'), bin: modern('barrel'), planter: modern('jar'), flowerBox: modern('baskets'), trash: modern('sacks'),
   barrier: modern('sandbags'), grill: modern('clayOven'), sign: modern('signPost'), roundBale: modern('hayStack'), lampModern: modern('lantern'), lampAegis: lamp('aegis'), lampKrasny: lamp('krasny'), lampCartel: lamp('cartel'), lampFreedom: lamp('freedom'), kiosk: (k, r) => kiosk(k, 0, -12 / Q, 0, 1, r),
   ...PIECES, ...YARDS, ...STATUES, ...OUTPOST,
+  // ways up a slope, drawn flat: the picture lays them onto the ground (relief-drape.js). 100 x 200 and 100 x 100 field units
+  stairs: (k) => { const w = 100 / Q, l = 200 / Q, n = 12; for (const s of [-1, 1]) k.box((s * (w - 8 / Q)) / 2, 0, 8 / Q, l, 0, 9 / Q, '#8d8474'); for (let i = 0; i < n; i++) k.box(0, -l / 2 + ((i + 0.5) * l) / n, w - 16 / Q, (l / n) * 0.72, 0, (3 + (i % 2)) / Q, i % 2 ? '#b3a892' : '#a59a84'); },
+  ladder: (k) => { const w = 44 / Q, l = 100 / Q, n = 7; for (const s of [-1, 1]) k.box((s * w) / 2, 0, 5 / Q, l, 0, 6 / Q, '#7a5a38'); for (let i = 0; i < n; i++) k.box(0, -l / 2 + ((i + 0.5) * l) / n, w, 4 / Q, 2 / Q, 3 / Q, '#8f6b42'); },
 };
 const HOUSES = { ...BIG, ...PUBLIC, ...WORK, ...ORIENT, ...MONUMENTS };
 /** The paving of one cell of a square. */
 export const paveCell = (k, kind, x, y, open, seed) => (is2050() ? pave2050(k, x, y, open, seed, kind === 'lawn') : paveStandard(k, kind, x, y, open, seed));
 /** Is there a drawing for this row of the table? (test/map-editor.test.ts) */
-export const drawn = (a) => a.model ? !!HOUSES[a.model] && (!a.body || !!DRAW[yardOf(a)]) : a.col === 'house' || a.col === 'block' || !!DRAW[a.id];
+export const drawn = (a) => a.east ? true : a.model ? !!HOUSES[a.model] && (!a.body || !!DRAW[yardOf(a)]) : a.col === 'house' || a.col === 'block' || !!DRAW[a.id];
 
 /** The drawing of the yard of a house. */
 export const yardOf = (a) => a.id + 'Yard';
@@ -80,6 +84,7 @@ export function shapeOf(id, variant = 0) {
 }
 /** A house as two levels of detail, round (0, 0). near: the houses beside it, so that touching walls have no windows. */
 export function houseMesh(c, near = []) {
+  if (c.east) return eastHouse(c); // a building of the town of Vostokgorod: a group of its own, turned already, filled once that town is loaded (east-assets.js)
   if (c.cs !== undefined) return turnedHouse(c); // turned freely (tilt.js)
   if (is2050() || isOutpost()) return house2050(c, near);
   const k = makeWorldKit(S), far = farKit(S), M3 = c.model && HOUSES[c.model], all = [c, ...near], m = materials().one; mv(c.seed & 3); mt(M.none);
@@ -112,8 +117,8 @@ function house2050(c, near) {
 export function dressing(i) { const a = ASSETS[i.a]; return [...(a.body ? [{ id: yardOf(a), x: i.x, y: i.y, r: i.r, s: i.s, part: -1 }] : []), ...partsOf(i).map((p) => ({ ...p, id: p.a }))]; }
 /** A whole item as one group round its middle, already turned (the ghost under the pointer, the pictures of the palette). The shapes of the scenery are shared: userData.kept. */
 export function wholeItem(i, near = true) {
-  const g = new THREE.Group(), a = ASSETS[i.a], put = (o, x, y, r) => { o.position.set((x - i.x) * WS, 0, (y - i.y) * WS); o.rotation.y = (-r * Math.PI) / 180; g.add(o); return o; }, piece = (id, x, y, r, s) => { const q = shapeOf(id, lookOf(id, s)), o = put(new THREE.Mesh(q, materials().one), x, y, r); o.userData.kept = true; if (q.userData.glass) { const p = paneMesh(q.userData.glass); p.userData.kept = true; o.add(p); } };
-  if (a.col === 'house') { const c = houseOf(i), h = houseMesh(c); put(near ? h.levels[0].object : h, c.x, c.y, 0); } /* drawn turned already */ else piece(i.a, i.x, i.y, i.r, i.s);
+  const g = new THREE.Group(), a = ASSETS[i.a], put = (o, x, y, r) => { o.position.set((x - i.x) * WS, 0, (y - i.y) * WS); o.rotation.y = (-r * Math.PI) / 180; g.add(o); return o; }, piece = (id, x, y, r, s) => { if (ASSETS[id].east) { put(eastObject(id, lookOf(id, s)), x, y, r); return; } const q = shapeOf(id, lookOf(id, s)), o = put(new THREE.Mesh(q, materials().one), x, y, r); o.userData.kept = true; if (q.userData.glass) { const p = paneMesh(q.userData.glass); p.userData.kept = true; o.add(p); } };
+  if (a.col === 'house') { const c = houseOf(i), h = houseMesh(c); put(near && h.isLOD ? h.levels[0].object : h, c.x, c.y, 0); } /* drawn turned already */ else piece(i.a, i.x, i.y, i.r, i.s);
   for (const p of dressing(i)) piece(p.id, p.x, p.y, p.r, p.s);
   return g;
 }

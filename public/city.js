@@ -115,13 +115,17 @@ export function townSight(city, x) {
 }
 
 /** Is a point inside a standing house (grown by pad)? */
+// A steep slope of a map with heights (c.steep, map-town.js) stops vehicles and lets men through. Who asks about walls without naming a path class is told
+// beforehand whether the one who walks is a vehicle (sim.js, once per unit and tick); the fields of the paths know it from their class. Maps without heights have no such box.
+let WHEELS = false;
+export const cityAsk = (vehicle) => { WHEELS = !!vehicle; };
 export function cityHit(city, x, y, pad = 0) {
-  for (const c of city) if (!c.dead && inside(c, x, y, pad)) return c;
+  for (const c of city) if (!c.dead && !(c.steep && !WHEELS) && inside(c, x, y, pad)) return c;
   return null;
 }
 
 /** Height of the top of a house in field units (a kit unit is 1.15 field units, a storey 58, the deck 1.5; the same numbers as roofZ in house-up.js, for the whole footprint). */
-export const houseTop = (c) => 1.15 * (2 + (c.fl || 0) * 58 + 1.5);
+export const houseTop = (c) => (c.east ? c.roofZ : 1.15 * (2 + (c.fl || 0) * 58 + 1.5)); // east: a building of the map editor in its real height (map-town.js eastBox)
 /** Line of sight from a roof: from (ax,ay) at height az to (bx,by) at height bz. A house only blocks when its top is above the line where the line crosses it
  *  (low houses are looked over, high ones block), the house the eye stands on (own) never does. Plain loop over the houses, only used for the few eyes on roofs. */
 export function cityBlockedHigh(city, ax, ay, az, bx, by, bz = 0, own = null) {
@@ -206,7 +210,7 @@ export function cityFirst(city, ax, ay, bx, by, pad = 0, any = false) {
 
 /** Where (0..1) the line enters this standing house; 2: not at all. */
 function enters(c, ax, ay, bx, by, dx, dy, pad) {
-  if (c.dead || (c.low && !pad)) return 2; // a low stall does not stop shots (pad > 0 is a walking test: it does stop a man)
+  if (c.dead || (c.low && !pad) || (c.steep && !WHEELS)) return 2; // a low stall does not stop shots (pad > 0 is a walking test: it does stop a man); a steep slope only stops vehicles
   let x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
   if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) return 2; // cheap reject
   if (c.cs !== undefined) { const [sx, sy] = toHouse(c, ax, ay), [ex, ey] = toHouse(c, bx, by); ax = sx; ay = sy; dx = ex - sx; dy = ey - sy; x0 = -c.ow - pad; x1 = c.ow + pad; y0 = -c.oh - pad; y1 = c.oh + pad; } // a turned house: the line seen from the house
@@ -225,13 +229,21 @@ function firstPlain(city, ax, ay, bx, by, pad) {
 }
 
 /** Takes a unit out of the walls it was pushed into. */
+const SLOPES = new WeakMap(); // city -> its cliffs and steep slopes
+/** On a map with heights: does the straight way between two places cross a cliff (or, for a vehicle, a steep slope)? The last way out of a stuck unit (sim.js freeSpot) must not jump one. */
+export function slopeBetween(city, ax, ay, bx, by) {
+  if (!city.$relief) return false;
+  let l = SLOPES.get(city); if (!l) SLOPES.set(city, (l = city.filter((c) => c.cliff || c.steep)));
+  for (const c of l) if (enters(c, ax, ay, bx, by, bx - ax, by - ay, 1) <= 1) return true;
+  return false;
+}
 export function cityPush(city, u, rad) {
   if (!city.length) return;
   const ix = indexOf(city), i = Math.floor((u.x - ix.x0) / IC), j = Math.floor((u.y - ix.y0) / IC);
   if (i < 0 || j < 0 || i >= ix.cols || j >= ix.rows) return; // further than NEAR from every house
   for (const k of ix.push[i * ix.rows + j]) {
     const c = city[k];
-    if (c.dead) continue;
+    if (c.dead || (c.steep && !WHEELS)) continue;
     if (c.cs !== undefined) { pushTurned(c, u, rad); continue; }
     const dx = u.x - c.x, dy = u.y - c.y, ex = c.hw + rad, ey = c.hh + rad;
     if (Math.abs(dx) >= ex || Math.abs(dy) >= ey) continue; // cheap reject
@@ -297,7 +309,7 @@ function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way
   const cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
   const blocked = blockedOf?.[cls] ?? new Uint8Array(cols * rows);
   if (!blockedOf?.[cls]) for (const c of b.city) { // every standing house, grown by PAD, marks its cells
-    if (c.dead) continue;
+    if (c.dead || (c.steep && cls === 0)) continue; // (a steep slope is ground for men)
     const i0 = Math.max(0, Math.floor((c.x - c.hw - PAD - X0) / CELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + PAD - X0) / CELL));
     const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD) / CELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD) / CELL));
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
@@ -350,7 +362,7 @@ function freeCells(city, fallen, PAD, CELL, X0, Y0, cols, rows, blocked) {
     const i0 = Math.max(0, Math.floor((c.x - c.hw - PAD - X0) / CELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + PAD - X0) / CELL));
     const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD - Y0) / CELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD - Y0) / CELL));
     if (i1 < i0 || j1 < j0) continue;
-    const near = city.filter((o) => !o.dead && Math.abs(o.x - c.x) < o.hw + c.hw + 2 * PAD + CELL && Math.abs(o.y - c.y) < o.hh + c.hh + 2 * PAD + CELL);
+    const near = city.filter((o) => !o.dead && !(o.steep && PAD === PADS[0]) && Math.abs(o.x - c.x) < o.hw + c.hw + 2 * PAD + CELL && Math.abs(o.y - c.y) < o.hh + c.hh + 2 * PAD + CELL);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const id = i * rows + j; if (!blocked[id]) continue;
       const x = X0 + (i + 0.5) * CELL, y = Y0 + (j + 0.5) * CELL;
@@ -448,7 +460,7 @@ function nav(b, team, cls) {
 /** The nearest point to (x, y) where a body of path class `cls` clears every standing house (tactic modes: a defence place must lie on the paths). Rings of growing size, integer steps, no random numbers. */
 export function cityFreeNear(b, cls, x, y) {
   if (!b.city?.length) return { x, y };
-  const PAD = PADS[cls], free = (px, py) => { for (const c of b.city) if (!c.dead && inside(c, px, py, PAD)) return false; return true; };
+  const PAD = PADS[cls], free = (px, py) => { for (const c of b.city) if (!c.dead && !(c.steep && cls === 0) && inside(c, px, py, PAD)) return false; return true; };
   if (free(x, y)) return { x, y };
   for (let r = 10; r <= 400; r += 10) {
     let best = null, bd = 1e18;
@@ -574,7 +586,7 @@ function wayOn(f, b, u, cls) {
   // a vehicle that stands closer to a wall than the clearance of its field (PADS; the body only keeps `wall` from it, pushWalls) sits in a blocked cell: no neighbour is lower, the
   // way would be the cell itself and it stood there (the ambulance at a corner, docs/packages/vehicle-lookahead.md). It first goes to the best free cell within 4 cells.
   let pocket = false;
-  if (cls && f.blocked[ci * f.rows + cj]) { // (vehicles only: a man holds his place by a wall on purpose, the guards of the boss)
+  if ((cls || b.sand) && f.blocked[ci * f.rows + cj]) { // (vehicles only: a man holds his place by a wall on purpose, the guards of the boss; on a map of the editor a man too, else the test below takes his blocked cell for "no way" and he stands for ever)
     let bi = -1, bj = -1, bs = Infinity;
     for (let r = 1; r <= 4 && bi < 0; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
       if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
@@ -666,7 +678,7 @@ function houseField(b, k, cls, wide = -1) {
   const cols = (X1 - X0) / HCELL, rows = (Y1 - Y0) / HCELL;
   const blocked = new Uint8Array(cols * rows);
   for (const c of b.city) {
-    if (c.dead || c.x + c.hw + PAD < X0 || c.x - c.hw - PAD > X1 || c.y + c.hh + PAD < Y0 || c.y - c.hh - PAD > Y1) continue;
+    if (c.dead || (c.steep && cls === 0) || c.x + c.hw + PAD < X0 || c.x - c.hw - PAD > X1 || c.y + c.hh + PAD < Y0 || c.y - c.hh - PAD > Y1) continue;
     const i0 = Math.max(0, Math.floor((c.x - c.hw - PAD - X0) / HCELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + PAD - X0) / HCELL));
     const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD - Y0) / HCELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD - Y0) / HCELL));
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {

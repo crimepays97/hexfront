@@ -90,7 +90,7 @@ import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { GATE_CARS, LIFE_VIEW } from './base-life.js';
 import { SKIN_ROLL } from './model-soldier.js';
-import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
+import { terrainH, setFlatSide, getFlatSide, getRelief } from './terrain.js';
 import { onFlags } from './flag-skin.js';
 import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBasesCached, BASE_DEPTH } from './models3d.js';
@@ -108,8 +108,8 @@ function tableHalf(x) {
   return halfAt(x) + PAD - (d < c ? c - Math.sqrt(c * c - (c - d) * (c - d)) : 0);
 }
 /** The ground of the island as a grid (one cell a field unit hundred), corners pulled onto the rounded outline, lifted by the relief (terrain.js). The texture mapping is the one of the flat shape. */
-function groundGeometry() {
-  const nx = Math.round(2 * HX / 1), nz = Math.round(2 * HZ / 1), pos = [], uv = [], idx = [];
+function groundGeometry(fine = 1) { // fine 2: a point every 50 field units, the grid of the heights of a map (map-height.js); the cells are cut the same way as there
+  const nx = Math.round(2 * HX * fine), nz = Math.round(2 * HZ * fine), pos = [], uv = [], idx = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     let px = -HX + (2 * HX * i) / nx, py = -HZ + (2 * HZ * j) / nz;
     const ax = Math.abs(px), az = Math.abs(py), qx = ax - (HX - RC), qz = az - (HZ - RC);
@@ -267,7 +267,8 @@ export function createRenderer(cv, opts) {
   const gctx = gcv.getContext('2d');
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
-  const gg = groundGeometry(), gu = gg.attributes.uv, gp = gg.attributes.position, groundBase = Float32Array.from({ length: gp.count * 2 }, (_, i) => gp.array[3 * (i >> 1) + (i & 1)]);
+  const baseOf = (g) => { const gp = g.attributes.position; return Float32Array.from({ length: gp.count * 2 }, (_, i) => gp.array[3 * (i >> 1) + (i & 1)]); };
+  const gg = groundGeometry(); let groundBase = baseOf(gg), groundFine = 1;
   const ground = new THREE.Mesh(gg, detailize(new THREE.MeshLambertMaterial({ map: gtex }), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
   const groundHq = hqGround(ground.material); // high-quality mode: sand and packed earth in the sharpness of the houses (hq-ground.js)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
@@ -515,6 +516,12 @@ export function createRenderer(cv, opts) {
     fogU.uEye.value.setFromMatrixPosition(cam3.matrixWorld).applyMatrix4(fogInv);
     fogSheet.material.uniformsNeedUpdate = true;
   };
+  /** A map with heights came or went (map-view3d.js sets them, terrain.js): the ground takes the finer grid of the heights, or the coarse one again, and is lifted anew. */
+  function mapRelief() {
+    const fine = getRelief() ? 2 : 1;
+    if (fine !== groundFine) { groundFine = fine; const g = groundGeometry(fine); ground.geometry.dispose(); ground.geometry = g; groundBase = baseOf(g); }
+    reRelief();
+  }
   function reRelief() { // the relief changed (the fogged half went flat): lift ground and scenery anew
     const p = ground.geometry.attributes.position, q = groundBase;
     for (let i = 0; i < p.count; i++) p.setZ(i, terrainH(q[2 * i] / WS + W / 2, -q[2 * i + 1] / WS + H / 2) * WS);
@@ -588,7 +595,7 @@ export function createRenderer(cv, opts) {
     const drawn = city?.$map, key = city && city.length && (!drawn || zoned || ost) ? city : null, sk = MAP.id;
     if (mapG && (mapG.map !== drawn || mapG.sk !== sk)) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
     if (drawn && !mapG && !ost) { mapG = { map: drawn, sk, city, scene: null }; const shown = zoned ? { ...drawn, layers: { ...drawn.layers, water: {}, bridge: {} } } : drawn; mapG.scene = createMapScene(() => shown, { bare: true }); // (river and bridges of the large map: outpost-river.js)
-      mapG.scene.join({ ZG }); if (look().map) repaint(); }
+      mapG.scene.join({ ZG, relief: mapRelief }); if (look().map) repaint(); }
     if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }

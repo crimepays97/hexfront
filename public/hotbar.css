@@ -193,6 +193,19 @@ html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u
 #loadscreen span,#spinload span{font-size:clamp(14px,1.6vw,18px);opacity:.8}
 #loadscreen i,#spinload i{order:-1;display:block;width:74px;height:74px;margin-bottom:12px;border-radius:50%;border:6px solid rgba(227,190,110,.2);border-top-color:#f2cc78;border-right-color:#c8923c;animation:ldspin .9s linear infinite;will-change:transform}
 @keyframes ldspin{to{transform:rotate(360deg)}}
+/* the loading screen of a map (map-loading.js, Bene 31.12.2026): its action picture over the whole screen, its name at the bottom left, a thin line that keeps running instead of the ring */
+#loadscreen.mapload,#spinload.mapload{align-items:flex-start;justify-content:flex-end;gap:8px;padding:0 5vw 9vh;text-align:left;background:#0b0906 var(--ml-pic) center/cover no-repeat;animation:ml-in .2s ease-out}
+.mapload::before{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(8,6,3,.9) 0,rgba(8,6,3,.4) 30%,rgba(8,6,3,0) 58%);pointer-events:none}
+.mapload>*{position:relative}
+#loadscreen.mapload b,#spinload.mapload b{font-size:clamp(34px,6.4vw,92px);letter-spacing:.05em;line-height:1;text-transform:uppercase;color:#fff3d2;text-shadow:0 2px 22px rgba(0,0,0,.75)}
+#loadscreen.mapload span,#spinload.mapload span{min-height:1.3em;letter-spacing:.08em;text-transform:uppercase}
+#loadscreen.mapload i,#spinload.mapload i{order:3;position:absolute;left:0;right:0;bottom:0;width:auto;height:4px;margin:0;border:0;border-radius:0;background:rgba(227,190,110,.16);overflow:hidden;animation:none}
+.mapload i::after{content:'';position:absolute;top:0;bottom:0;left:0;width:26%;background:linear-gradient(90deg,rgba(242,204,120,0),#f2cc78 40%,#f2cc78 60%,rgba(242,204,120,0));animation:ml-run 1.25s ease-in-out infinite;will-change:transform}
+.mapload.ml-out{opacity:0;transition:opacity .25s ease-in}
+body:has(.mapload:not([hidden])) #countdown{z-index:130} /* the countdown of the match counts on the picture of the map */
+@keyframes ml-in{from{opacity:0}}
+@keyframes ml-run{from{transform:translateX(-110%)}to{transform:translateX(495%)}}
+@media (prefers-reduced-motion:reduce){.mapload i::after{animation-duration:3s}}
 @keyframes ldslide{0%{background-position:-60% 0}100%{background-position:160% 0}}
 
 /* ---- windows (Ben 19.12.2026): the four bars can be dragged by their header (winmgr.js); the tiers are always open and are plain rows ---- */

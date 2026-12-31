@@ -8,7 +8,7 @@ import { startCursors } from './cursor.js';
 startCursors();
 import { changelogText } from './changelog-menu.js';
 import { openBoard } from './leaderboard.js';
-import { MAPS, mapName } from './maps/list.js';
+import { MAPS, mapName, noteName } from './maps/list.js';
 import './online.js'; // starts the heartbeat that counts the browsers on the page
 /** The game modes in the window before a match. `test`: only where the server allows the test cheats (never on live), `bot`: only against the computer. `hide`: not even the empty place where the mode may not be played. Without `name` the place is still empty (COMING SOON). `tut`: the tutorial of this mode is ready; all other modes show COMING SOON in the tutorial window; `tut: 'own'`: the mode has its own guided match and its window shows the tile although the mode is hidden elsewhere (a new mode is one line here). Names since 26.12.2026 (Bene): key 'alt' is shown as "Classic" (squad.js), key 'classic' as "Endless Spawn 20s" = the rules of probe.js, which the server gives every match one against one (game-room.ts begin). */
 const MODES = [{ key: 'alt', name: 'Classic', pic: 'cartel4', tut: true }, { key: 'tug', name: 'Tauziehen', en: 'Tug of war', pic: 'aegis6', hide: true, tut: 'own' }];
@@ -189,6 +189,7 @@ function buildStart() {
       try { if (name) localStorage.setItem('wf_name', name); } catch (e) {}
       el.removeEventListener('keydown', onKey);
       el.remove();
+      noteName(map, label); // a map of the community: the loading screen shows its name before the map is fetched
       resolve({ mode: b.dataset.mode, level: b.dataset.level, name, ranked: b.dataset.ranked === '1', alt: game === 'alt', map: game === 'alt' && b.dataset.mode !== 'tutorial' ? map : '' });
     };
     el.addEventListener('click', (e) => {
