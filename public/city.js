@@ -311,9 +311,117 @@ function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way
   return { cell: CELL, X0, X1, cols, rows, dist, blocked };
 }
 
+// ---- a house fell: the fields are mended round the gap instead of found anew over the whole town (V789) ----
+// A fall only frees cells, so ways only get shorter. Dijkstra from the cells round the freed ones gives the very numbers a search from scratch
+// gives (shortest distances are unique), at the cost of the cells that really change. Before, every fall cost a search of the whole town for
+// every class and side, and of the window of every house somebody walks to: about 100 ms in one tick on a large map.
+const deadOf = (city) => Uint8Array.from(city, (c) => (c.dead ? 1 : 0));
+/** The houses that fell since `was` (deadOf) was taken; null when the list is not the same any more (then everything is found anew). */
+function fallenSince(city, was) {
+  if (!was || was.length !== city.length) return null;
+  const out = [];
+  for (let i = 0; i < city.length; i++) { const d = city[i].dead ? 1 : 0; if (d !== was[i]) { if (!d) return null; out.push(city[i]); } }
+  return out.length ? out : null;
+}
+/** Clears in `blocked` the cells the fallen houses held and no standing house holds (the marking rule of the fields); returns their ids (i * rows + j). */
+function freeCells(city, fallen, PAD, CELL, X0, Y0, cols, rows, blocked) {
+  const out = [];
+  for (const c of fallen) {
+    const i0 = Math.max(0, Math.floor((c.x - c.hw - PAD - X0) / CELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + PAD - X0) / CELL));
+    const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD - Y0) / CELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD - Y0) / CELL));
+    if (i1 < i0 || j1 < j0) continue;
+    const near = city.filter((o) => !o.dead && Math.abs(o.x - c.x) < o.hw + c.hw + 2 * PAD + CELL && Math.abs(o.y - c.y) < o.hh + c.hh + 2 * PAD + CELL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const id = i * rows + j; if (!blocked[id]) continue;
+      const x = X0 + (i + 0.5) * CELL, y = Y0 + (j + 0.5) * CELL;
+      let held = false; for (const o of near) if (Math.abs(x - o.x) < o.hw + PAD && Math.abs(y - o.y) < o.hh + PAD) { held = true; break; }
+      if (!held) { blocked[id] = 0; out.push(id); }
+    }
+  }
+  return out;
+}
+/** dist: the distances before the fall, blocked: the cells after it, freed: the ids that became free. INF: no way (and the cap of a house field).
+ *  dear: the step factor of a column (the boss's long drive) or null; source(i, j): is this free cell a goal of the field? */
+function mend(dist, blocked, cols, rows, freed, INF, dear, source) {
+  const hd = [], hi = []; // a heap of [distance, cell]
+  const push = (d, id) => { let k = hd.length; hd.push(d); hi.push(id); while (k > 0) { const p = (k - 1) >> 1; if (hd[p] <= d) break; hd[k] = hd[p]; hi[k] = hi[p]; k = p; } hd[k] = d; hi[k] = id; };
+  const pop = () => { const n = hd.length - 1, d = hd[n], id = hi[n]; hd.pop(); hi.pop(); if (n > 0) { let k = 0; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && hd[c + 1] < hd[c]) c++; if (hd[c] >= d) break; hd[k] = hd[c]; hi[k] = hi[c]; k = c; } hd[k] = d; hi[k] = id; } };
+  const seen = new Set();
+  const look = (ci, cj) => { // the best way into this cell from its neighbours as they stand (a freed cell opens ways into itself and, round its corners, between its neighbours)
+    const id = ci * rows + cj; if (ci < 0 || cj < 0 || ci >= cols || cj >= rows || blocked[id] || seen.has(id)) return;
+    seen.add(id);
+    let best = source(ci, cj) ? 0 : dist[id]; const f = dear ? dear[ci] : 1;
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue;
+      const mi = ci + di, mj = cj + dj;
+      if (mi < 0 || mj < 0 || mi >= cols || mj >= rows || blocked[mi * rows + mj]) continue;
+      if (di && dj && (blocked[ci * rows + mj] || blocked[mi * rows + cj])) continue; // no cutting corners
+      const dm = dist[mi * rows + mj]; if (dm >= INF) continue;
+      const nd = dm + (di && dj ? 14 : 10) * f;
+      if (nd < INF && nd < best) best = nd;
+    }
+    if (best < dist[id]) { dist[id] = best; push(best, id); }
+  };
+  for (const id of freed) { const ci = (id / rows) | 0, cj = id - ci * rows; for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) look(ci + di, cj + dj); }
+  while (hd.length) {
+    const d = hd[0], id = hi[0]; pop();
+    if (dist[id] !== d) continue;
+    const ci = (id / rows) | 0, cj = id - ci * rows;
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue;
+      const ni = ci + di, nj = cj + dj;
+      if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
+      if (di && dj && (blocked[ci * rows + nj] || blocked[ni * rows + cj])) continue;
+      const nd = d + (di && dj ? 14 : 10) * (dear ? dear[ni] : 1), nid = ni * rows + nj;
+      if (nd < INF && nd < dist[nid]) { dist[nid] = nd; push(nd, nid); }
+    }
+  }
+}
+/** The fields of the town after a fall, mended from those before it; null: find them anew. */
+function navMended(b, n, ver) {
+  const fallen = fallenSince(b.city, n.was); if (!fallen) return null;
+  const CELL = b.city.$cell ?? NAV_CELL, box = b.city.$nav ?? cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL, cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
+  const out = { ver, f: PADS.map(() => [null, null]), bl: [], was: deadOf(b.city) };
+  for (let cls = 0; cls < PADS.length; cls++) {
+    const any = n.f[cls][0] ?? n.f[cls][1]; if (!n.bl[cls] || !any) continue;
+    if (any.cell !== CELL || any.X0 !== X0 || any.X1 !== X1 || any.cols !== cols || any.rows !== rows) return null;
+    const bl = n.bl[cls].slice(), freed = freeCells(b.city, fallen, PADS[cls], CELL, X0, 0, cols, rows, bl);
+    out.bl[cls] = bl;
+    for (let team = 0; team < 2; team++) {
+      const f = n.f[cls][team]; if (!f) continue;
+      const dist = f.dist.slice(), goal = team === 0 ? cols - 1 : 0;
+      if (freed.length) mend(dist, bl, cols, rows, freed, 1e9, null, (i) => i === goal);
+      out.f[cls][team] = { cell: CELL, X0, X1, cols, rows, dist, blocked: bl };
+    }
+  }
+  return out;
+}
+/** The fields to the houses after a fall: those whose window the fallen houses do not touch stay, the others are mended. */
+function houseMended(b, m, ver) {
+  const fallen = fallenSince(b.city, m.was); if (!fallen) return null;
+  const out = { ver, f: new Map(), was: deadOf(b.city) };
+  for (const [key, f] of m.f) {
+    if (!f) continue; // no way to it then: asked anew
+    const wide = key >= 1e6 ? Math.floor(key / 1e6) - 1 : -1, rest = key - (wide >= 0 ? 1e6 * (1 + wide) : 0), cls = rest % 4, k = (rest - cls) / 4, PAD = PADS[cls];
+    const hit = fallen.filter((c) => !(c.x + c.hw + PAD < f.X0 || c.x - c.hw - PAD > f.X1 || c.y + c.hh + PAD < f.Y0 || c.y - c.hh - PAD > f.Y1));
+    if (!hit.length) { out.f.set(key, f); continue; }
+    const bl = f.blocked.slice(), freed = freeCells(b.city, hit, PAD, HCELL, f.X0, f.Y0, f.cols, f.rows, bl), dist = f.dist.slice();
+    if (freed.length) {
+      let dear = null; if (wide >= 0) { dear = new Uint8Array(f.cols); for (let i = 0; i < f.cols; i++) dear[i] = (wide === 0 ? f.X0 + (i + 0.5) * HCELL > b.w / 2 : f.X0 + (i + 0.5) * HCELL < b.w / 2) ? 2 : 1; }
+      const mem = b.hz.mem[k], reach = PAD + HCELL * 1.5;
+      mend(dist, bl, f.cols, f.rows, freed, HINF, dear, (i, j) => { const x = f.X0 + (i + 0.5) * HCELL, y = f.Y0 + (j + 0.5) * HCELL; for (const idx of mem) { const c = b.city[idx]; if (Math.hypot(Math.max(Math.abs(x - c.x) - c.hw, 0), Math.max(Math.abs(y - c.y) - c.hh, 0)) <= reach) return true; } return false; });
+    }
+    out.f.set(key, { X0: f.X0, X1: f.X1, Y0: f.Y0, Y1: f.Y1, cols: f.cols, rows: f.rows, dist, blocked: bl });
+  }
+  return out;
+}
+/** For the tests: the fields kept for this battle as they stand. */
+export const fieldsOf = (b) => ({ nav: navs.get(b) ?? null, house: hfields.get(b) ?? null });
+
 function nav(b, team, cls) {
-  let n = navs.get(b);
-  if (!n || n.ver !== (b.cityVer || 0)) { n = { ver: b.cityVer || 0, f: PADS.map(() => [null, null]), bl: [] }; navs.set(b, n); }
+  let n = navs.get(b); const ver = b.cityVer || 0;
+  if (n && n.ver !== ver) { n = navMended(b, n, ver); if (n) navs.set(b, n); }
+  if (!n) { n = { ver, f: PADS.map(() => [null, null]), bl: [], was: deadOf(b.city) }; navs.set(b, n); }
   return (n.f[cls][team] ??= field(b, team, cls, n.bl));
 }
 
@@ -527,8 +635,9 @@ export function cityPace(b, u) {
 const HCELL = 20, HSPAN = 1900, HINF = 65000;
 const hfields = new WeakMap();
 function houseField(b, k, cls, wide = -1) {
-  let m = hfields.get(b);
-  if (!m || m.ver !== (b.cityVer || 0)) { m = { ver: b.cityVer || 0, f: new Map() }; hfields.set(b, m); }
+  let m = hfields.get(b); const ver = b.cityVer || 0;
+  if (m && m.ver !== ver) { m = houseMended(b, m, ver); if (m) hfields.set(b, m); }
+  if (!m) { m = { ver, f: new Map(), was: deadOf(b.city) }; hfields.set(b, m); }
   const key = k * 4 + cls + (wide >= 0 ? 1e6 * (1 + wide) : 0); // `wide` = the team of a long drive (the boss's SUV): the field covers the whole field and the enemy half costs double
   if (m.f.has(key)) return m.f.get(key);
   const PAD = PADS[cls], bb = b.hz.bb[k], span = wide >= 0 ? 12000 : HSPAN;

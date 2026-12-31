@@ -79,7 +79,7 @@ function dress(b, team) {
 /** An emplacement on the roof (bought, or a gift of the double mount). */
 export function buildFort(b, team, key) {
   const p = TUG.forts[key];
-  const u = simUnit(b, { id: b.nid++, t: key, team, x: hqX(b, team) + dirOf(team) * p.x, y: TUG.ch / 2 + p.y, hpMax: tugStats(statsOf(key), key).hp }, 0.5);
+  const u = simUnit(b, { id: b.nid++, t: key, team, x: hqX(b, team) + dirOf(team) * p.x, y: b.ch / 2 + p.y, hpMax: tugStats(statsOf(key), key).hp }, 0.5);
   u.card = key;
   u.safe = true; // on the house: nobody aims at it, nothing hurts it
   u.rz = TUG.roofZ;
@@ -100,7 +100,7 @@ function finish(b, team, ev) {
 
 /** The enemies of a house that stand within `r` of it, the nearest first. */
 function near(b, team, r, ground, blind) { // blind: an area hit, it also catches what cannot be aimed at
-  const x = hqX(b, team), y = TUG.ch / 2, list = [];
+  const x = hqX(b, team), y = b.ch / 2, list = [];
   for (const u of b.units) {
     if (u.team === team || u.dead || u.safe || u.born === undefined || u.hp <= 0 || (ground && UNITS[u.t].air) || (!blind && camoOf(b, u))) continue;
     const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
@@ -150,7 +150,7 @@ function breach(b, team, ev) {
   if (b.tick < k.immune) return;
   set(b, team, { stun: b.tick + B.stun, immune: b.tick + B.stun + B.immune, aim: null });
   for (const id of Object.values(b.tug.forts[team])) { const u = b.units.find((o) => o.id === id); if (u) u.cd = Math.max(u.cd, B.stun * DT); }
-  ev.push({ k: 'breach', team, x: hqX(b, team), y: TUG.ch / 2 });
+  ev.push({ k: 'breach', team, x: hqX(b, team), y: b.ch / 2 });
 }
 
 /** The builds, the seals, the wall breakers and every work of the houses; hits go into b.tug.hits and land together with all others. */
@@ -168,7 +168,7 @@ export function keepStep(b, ev) {
     if (u.shot > b.tick) continue;
     u.shot = b.tick + pause(b, B.every);
     b.tug.hits.push([b.tug.hq[foe], B.damage, `brk${u.team}`]);
-    ev.push({ k: 'keepshot', team: u.team, id: u.id, x: hqX(b, foe), y: TUG.ch / 2 });
+    ev.push({ k: 'keepshot', team: u.team, id: u.id, x: hqX(b, foe), y: b.ch / 2 });
     breach(b, foe, ev);
   }
   for (const team of [0, 1]) {

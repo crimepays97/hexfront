@@ -10,46 +10,70 @@ export const FOG_HOLD = 2.5, FOG_FADE = 5;
 const RAYS = [[0, 0], [-30, -30], [30, -30], [-30, 30], [30, 30]];
 const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
-/** Does the line from (ax,ay) to (bx,by) cross one of these houses (boxes {x,y,hw,hh})? */
-function crosses(list, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  for (const c of list) {
-    const x0 = c.x - c.hw, x1 = c.x + c.hw, y0 = c.y - c.hh, y1 = c.y + c.hh;
+
+// Speed (V789, the same numbers as before): the houses near an eye as plain numbers, and what a standing ground eye clears is kept from one
+// grid to the next (a battle line that stands was reckoned anew seven times a second: about 10 ms each time with a hundred units).
+let NB = new Float64Array(256), CB = new Int32Array(64); // NB: x0, x1, y0, y1 of the houses near the eye at work; CB: those of them that can lie between the eye and the cell at work
+const REACH = 30; // how far the rays of a cell end from its middle (RAYS)
+/** Fills CB with the houses that can lie on a line from the eye to this cell (the others every one of its five rays would pass by); returns how many. */
+function between(n, ax, ay, cx, cy) {
+  const lx = Math.min(ax, cx - REACH), hx = Math.max(ax, cx + REACH), ly = Math.min(ay, cy - REACH), hy = Math.max(ay, cy + REACH); let m = 0;
+  for (let q = 0, e = n * 4; q < e; q += 4) if (!(hx < NB[q] || lx > NB[q + 1] || hy < NB[q + 2] || ly > NB[q + 3])) CB[m++] = q;
+  return m;
+}
+function crossesN(m, ax, ay, bx, by) { // does the line from (ax,ay) to (bx,by) cross one of the first m houses noted in CB? (the slab test of the old crosses(), which test/fog-ref.mjs keeps)
+  const dx = bx - ax, dy = by - ay, sx = Math.abs(dx) < 1e-9, sy = Math.abs(dy) < 1e-9;
+  for (let p = 0; p < m; p++) {
+    const q = CB[p], x0 = NB[q], x1 = NB[q + 1], y0 = NB[q + 2], y1 = NB[q + 3];
     if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
     let t0 = 0, t1 = 1;
-    if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) continue; }
-    else { let a = (x0 - ax) / dx, e = (x1 - ax) / dx; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
-    if (Math.abs(dy) < 1e-9) { if (ay < y0 || ay > y1) continue; }
-    else { let a = (y0 - ay) / dy, e = (y1 - ay) / dy; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    if (sx) { if (ax < x0 || ax > x1) continue; }
+    else { let a = (x0 - ax) / dx, e2 = (x1 - ax) / dx; if (a > e2) { const t = a; a = e2; e2 = t; } if (a > t0) t0 = a; if (e2 < t1) t1 = e2; if (t0 > t1) continue; }
+    if (sy) { if (ay < y0 || ay > y1) continue; }
+    else { let a = (y0 - ay) / dy, e2 = (y1 - ay) / dy; if (a > e2) { const t = a; a = e2; e2 = t; } if (a > t0) t0 = a; if (e2 < t1) t1 = e2; if (t0 > t1) continue; }
     return true;
   }
   return false;
 }
+const STILL = new Map(); // "x|y|r" of a ground eye -> { seen, k: Int32Array | null, v: Uint8Array | null }: the cells it clears and how far
+let stillCity = null, stillN = -1, stillCols = 0, stillRows = 0, stamp = 0, TK = new Int32Array(1024), TV = new Uint8Array(1024);
 
 /** holes: [[x, y, r]] of own units; mem: { m: Float32Array | null } keeps what was explored between calls (dt seconds since the last).
  *  Returns { x0, y0, x1, y1, cell, cols, rows, data } over the whole field (data: 255 fog .. 0 clear). */
 export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
   const x0 = 0, cols = Math.ceil(w / FOG_CELL), x1 = cols * FOG_CELL, rows = Math.ceil(h / FOG_CELL), data = new Uint8Array(cols * rows).fill(255);
   const standing = (city || []).filter((c) => !c.dead && !c.low);
+  if (city !== stillCity || standing.length !== stillN || cols !== stillCols || rows !== stillRows) { STILL.clear(); stillCity = city; stillN = standing.length; stillCols = cols; stillRows = rows; } // a house fell: every eye looks anew
+  stamp++;
   const kept = [];
   for (const hole of [...holes].sort((a, b) => b[2] - a[2])) {
     const [hx, hy, r, hz, own] = hole; // hz: eye height of a unit on a roof (it looks over low houses, never through high ones, nor through its own)
     if (r < 2 || kept.some((q) => q[2] >= r * 0.92 && (q[3] || 0) >= (hz || 0) /* a lower eye does not stand for a higher one */ && Math.hypot(q[0] - hx, q[1] - hy) < 90)) continue; // a crowd of units on one spot clears it once
     kept.push(hole);
-    const near = hz >= 1e6 ? [] : standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r);
+    const key = hz ? null : hx + '|' + hy + '|' + r; let st = key === null ? null : STILL.get(key); // (an eye on a roof looks by the heights of the houses, which change as they are shot down: never kept)
+    if (st) st.seen = stamp;
+    if (st && st.k) { const K = st.k, V = st.v; for (let q = 0; q < K.length; q++) if (V[q] < data[K[q]]) data[K[q]] = V[q]; continue; } // it stands where it stood: the same cells, the same numbers
+    const all = !!st; // seen at this very place the last time: this time every cell it clears is reckoned and kept (not only those no other eye clears better)
+    if (key !== null && !st) STILL.set(key, { seen: stamp, k: null, v: null });
+    const near = hz >= 1e6 ? [] : standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r), nn = near.length;
+    if (!hz && nn) { if (NB.length < nn * 4) { NB = new Float64Array(nn * 8); CB = new Int32Array(nn * 2); } for (let q = 0; q < nn; q++) { const c = near[q]; NB[q * 4] = c.x - c.hw; NB[q * 4 + 1] = c.x + c.hw; NB[q * 4 + 2] = c.y - c.hh; NB[q * 4 + 3] = c.y + c.hh; } }
     const i0 = Math.max(0, Math.floor((hx - r - x0) / FOG_CELL)), i1 = Math.min(cols - 1, Math.floor((hx + r - x0) / FOG_CELL));
     const j0 = Math.max(0, Math.floor((hy - r) / FOG_CELL)), j1 = Math.min(rows - 1, Math.floor((hy + r) / FOG_CELL));
+    let tn = 0; if (all) { const need = (i1 - i0 + 1) * (j1 - j0 + 1); if (need > 0 && TK.length < need) { TK = new Int32Array(need * 2); TV = new Uint8Array(need * 2); } }
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const cx = x0 + (i + 0.5) * FOG_CELL, cy = (j + 0.5) * FOG_CELL, d = Math.hypot(cx - hx, cy - hy);
       if (d >= r) continue;
       const v = Math.round(sstep(r * 0.5, r, d) * 255), k = j * cols + i;
-      if (v >= data[k]) continue; // an earlier unit already clears it better
+      if (!all && v >= data[k]) continue; // an earlier unit already clears it better
       let f = 1; // how much of the cell the unit sees: five rays (middle and four corners) so a wall edge fades instead of cutting a step
-      if (near.length) { let seen = 0; for (const [ox, oy] of RAYS) if (hz ? !cityBlockedHigh(near, hx, hy, hz, cx + ox, cy + oy, 0, own) : !crosses(near, hx, hy, cx + ox, cy + oy)) seen++; f = seen / RAYS.length; if (!f) continue; }
+      if (nn) { let seen = 0; const m = hz ? 0 : between(nn, hx, hy, cx, cy); for (let q = 0; q < RAYS.length; q++) { const ox = RAYS[q][0], oy = RAYS[q][1]; if (hz ? !cityBlockedHigh(near, hx, hy, hz, cx + ox, cy + oy, 0, own) : !crossesN(m, hx, hy, cx + ox, cy + oy)) seen++; } f = seen / RAYS.length; if (!f) continue; }
       const val = Math.round(255 - (255 - v) * f);
+      if (all) { TK[tn] = k; TV[tn++] = val; }
       if (val < data[k]) data[k] = val;
     }
+    if (all) { st.k = TK.slice(0, tn); st.v = TV.slice(0, tn); }
   }
+  for (const [key, st] of STILL) if (st.seen !== stamp) STILL.delete(key); // it has moved on or is gone
   if (mem) { // explored ground stays clear a while (m: 0..1+hold, counts down while nobody sees the cell)
     const up = 1 + FOG_HOLD / FOG_FADE, down = dt / FOG_FADE;
     if (!mem.m || mem.m.length !== data.length) mem.m = new Float32Array(data.length);

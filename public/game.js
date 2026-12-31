@@ -105,7 +105,7 @@ const isFlat=()=>innerWidth<FLAT_BELOW;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 // ---------- state ----------
-const SESS=createSession(undefined,idbStore());
+const SESS=createSession(undefined,idbStore());SESS.budget=40;// ms of rules per picture at most (rt-session.js go): a battle too big for the processor runs late instead of freezing the picture
 let WROT=0,JOINED=false,TUTNAME='',WS=null,GAME=null,SEAT=null,ME=0/* my side: whom I fight for, fog, colours */,PL=0/* me as a player: money, buildings, orders; one against one the same number (V586) */,GATE=false,BOTREQ=null,DUOREQ=false,ALTREQ=true/* Classic is the only mode with a room of its own (Bene 31.12.2026) */,ROOMALT=false,MAPREQ=''/* the map chosen in the menu, sent with `join` */,ROOMMAP=''/* the map of the room: its first player decides */,PLACING=null,PEND=[],SENT_OVER=false,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
 const S={ph:'lobby',fl:new Map(),fx:[],sh:[],bu:[],up:[],mx:-1,my:-1};
 const B=()=>SESS.b;

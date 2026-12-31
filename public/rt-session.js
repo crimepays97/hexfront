@@ -40,6 +40,7 @@ export function createSession(now = () => Date.now(), store = null) {
     waitLoad: false, pickSeed: null, b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
     winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], cards: null, tug: null, seen: 0, // tug: what createRt gets in a "Tauziehen" room; seen: the tick already shown before a rebuild in pieces
     replaying: false, replayAt: 0, loading: false, saved: 0,
+    budget: 0, // ms of rules per call of advance() (0: no limit, as before; game.js sets it for the picture loop), see go()
     /** What createRt gets for this match; `map` only when there is one, so today's map is built as before. The same for a replay and the key moment. */
     opts() { if (s.tug) return { tug: s.tug }; const o = { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }, map = mapOf(s.map); if (map) o.map = map; return o; },
     /** Takes a `state` message of the server. */
@@ -157,8 +158,21 @@ export function createSession(now = () => Date.now(), store = null) {
     /** Like play, at most MAX_STEPS; the events of ticks that were already shown before a rebuild are dropped. */
     go(b, to, ev) {
       const goal = Math.min(to, sitNow(b) + MAX_STEPS);
-      if (s.seen > sitNow(b)) s.play(b, Math.min(s.seen, goal), []);
-      s.play(b, goal, ev);
+      if (!(s.budget > 0)) {
+        if (s.seen > sitNow(b)) s.play(b, Math.min(s.seen, goal), []);
+        s.play(b, goal, ev);
+        return;
+      }
+      // (V789) With a limit of time: tick by tick until the goal or until the time is used up, at least one tick. A browser that cannot reckon the
+      // ticks as fast as they come fell behind, then had more ticks to do for the next picture, and so on, up to 240 ticks (seconds) per picture:
+      // the picture stood still. Now it falls behind the clock instead and stays usable; it catches up as soon as the battle gets lighter.
+      // More than three seconds behind: more time for the rules, to come back sooner. The same ticks in the same order, only spread over more pictures.
+      const t0 = performance.now(), lim = goal - sitNow(b) > 180 ? s.budget * 2.25 : s.budget;
+      for (;;) {
+        const at = sitNow(b); if (at >= goal || b.over) break;
+        if (s.seen > at) s.play(b, Math.min(s.seen, at + 1), []); else s.play(b, at + 1, ev);
+        if (sitNow(b) === at || performance.now() - t0 >= lim) break;
+      }
     },
     /** Advances `b` to `to` in short steps and notes the deaths and a copy now and then (only for a match followed from tick 0; otherwise it is a plain advance). */
     play(b, to, ev) {

@@ -58,3 +58,18 @@ Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binde
 
 **Offen:** Feuerbälle wirken gleichförmig; die Welle verdeckt anfangs den Torbruch; Nacht, Performance-Modus der neuen Teile und Bildrate sind nicht geprüft.
 
+
+## Größeres Feld und zwei leichte Linien zur Mitte (31.12.2026)
+
+- **Problem:** Das Feld soll je 30 % länger und breiter werden; Deko und Fallen standen an festen Plätzen.
+  Für Stacheldraht und MG-Stellungen gab es kein Bild.
+- **Absicht:** Die Darstellung folgt den Maßen der Regeln von selbst.
+- **Ziel:** Bei geänderten Maßen (`rules.w`, `rules.ch`, `mineField`, `damBreak`) wandert alles mit;
+  Draht und Stellung erscheinen, sobald die Regeln sie melden.
+- **Gebaut:** `tug-scene.js` (Breite aus `rules.ch`), `tug-field.js` und `tug-field-map.js` (Plätze aus den
+  Regeln, Deko mit der Länge gestreckt), `tug-water.js` (Welle mit der Bahnbreite gestreckt), neu
+  `tug-lines.js`, `render3d.js` (Modell einer Einheit mit `post` bleibt aus).
+- **Vertrag mit den Regeln:** `b.tug.wire[team]` wahr = Draht liegt (Platz `rules.wireLine.at`, sonst 0,475
+  der Länge vom eigenen Ende); eine Einheit mit `post: true` = MG-Stellung dort, wo sie steht; verschwindet
+  sie, bleiben die zerrissenen Säcke.
+- **Offen:** Draht und Stellungen nicht im Spiel angesehen (die Regeln fehlen noch); Leistung ungemessen.

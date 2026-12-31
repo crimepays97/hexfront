@@ -115,13 +115,13 @@ export function houseStep(b, ev) {
       if (h.cs[k] >= need - 1e-6) {
         const was = h.own[k], boom = was === 1 - t ? sitTrap(b, was) : 0;
         if (boom) { // situation card "Sprengfalle": the house blows up under who takes it and belongs to nobody
-          h.own[k] = h.ct[k] = h.kn[0][k] = h.kn[1][k] = -1; h.cs[k] = 0;
+          h.own[k] = h.ct[k] = h.kn[0][k] = h.kn[1][k] = -1; h.cs[k] = 0; knMoved(h);
           const c = city[h.ids[k]];
           for (const u of b.units) if (u.team === t && !u.dead && !u.home && !UNITS[u.t].air && gapK(b, k, u.x, u.y) <= zone) { hurt(b, u, boom, "trap" + was); u.lh = { x: c.x, y: c.y }; }
           ev.push({ k: "gunhit", x: c.x, y: c.y, gun: 1, team: was });
           continue;
         }
-        h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t;
+        h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t; knMoved(h);
         houseTaken(b, k, t);
         const c = city[h.ids[k]];
         b.town[t] += sitTake(b, t); // situation card "Zwangsräumung"
@@ -149,8 +149,8 @@ export function houseKnow(b) {
     const s = t === 0 ? 1 : -1;
     for (let k = 0; k < h.ids.length; k++) {
       const c = b.city[h.ids[k]];
-      if (h.own[k] === t) { h.kn[t][k] = t; continue; }
-      if (!eyes || (c.x - b.w / 2) * s + reach <= 80 || eyes.some((e) => gapK(b, k, e.x, e.y) <= e.r)) h.kn[t][k] = h.own[k];
+      if (h.own[k] === t) { if (h.kn[t][k] !== t) { h.kn[t][k] = t; knMoved(h); } continue; }
+      if (!eyes || (c.x - b.w / 2) * s + reach <= 80 || eyes.some((e) => gapK(b, k, e.x, e.y) <= e.r)) { if (h.kn[t][k] !== h.own[k]) { h.kn[t][k] = h.own[k]; knMoved(h); } }
     }
   }
 }
@@ -418,22 +418,37 @@ function circleGoal(b, u, k) {
   return { k, x: cx + dx * t, y: cy + dy * t, hold: false, hunt: 1, slow: 1 };
 }
 
+// Speed: a unit that knows no house to take would look at every house again in every tick. So the look that found nothing notes how far the
+// unit is from the outline of the nearest house it does not know as its own (`room`: that distance minus its reach). Until it has moved or
+// its reach has grown by that much, or its side learns something new about a house, the answer is still "none" and the look is skipped.
+const KN = new WeakMap(), NONE = new WeakMap(); // houses -> counter; unit -> { h, ver, x, y, reach, room }
+const knMoved = (h) => KN.set(h, (KN.get(h) ?? 0) + 1);
 export function houseGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
   const reach = houseReach(b, u);
   let g = u.hg;
   if (g && gapK(b, g.k, u.x, u.y) > reach + 150) g = null; // drifted out of sight
+  if (!g) {
+    const n = NONE.get(u);
+    if (n && n.h === h && n.ver === (KN.get(h) ?? 0) && Math.sqrt((u.x - n.x) * (u.x - n.x) + (u.y - n.y) * (u.y - n.y)) + Math.max(0, reach - n.reach) < n.room - 2) { u.hg = null; return null; }
+  }
   if (!g || b.tick >= g.until || h.kn[u.team][g.k] === u.team) {
-    let best = -1, bc = 1e9;
+    let best = -1, bc = 1e9, room = Infinity;
+    const far2 = (reach + 1) * (reach + 1);
     for (let k = 0; k < h.ids.length; k++) {
       if (h.kn[u.team][k] === u.team) continue;
+      { const q = h.bb[k], qx = Math.max(0, q[0] - u.x, u.x - q[1]), qy = Math.max(0, q[2] - u.y, u.y - q[3]), d2 = qx * qx + qy * qy; if (d2 < room) room = d2; } // (also for a house it avoids for a moment, u.hgx: that ends by itself)
       if (u.hgx && u.hgx.k === k && b.tick < u.hgx.until) continue; // it got stuck on the way to this one a moment ago (stage 1 of unstick): another house first
-      if (gapK(b, k, u.x, u.y) > reach) continue;
-      const cost = gapK(b, k, u.x, u.y) + ((u.id * 31 + k * 17) % 97) * 0.3; // the nearest house first (a few units of spread by id only break ties, so a group does not pile up on one)
+      const bb = h.bb[k], bx = Math.max(0, bb[0] - u.x, u.x - bb[1]), by = Math.max(0, bb[2] - u.y, u.y - bb[3]);
+      if (bx * bx + by * by > far2) continue; // (speed: not even the outline of the complex is in reach, so no wall of it is)
+      const gk = gapK(b, k, u.x, u.y);
+      if (gk > reach) continue;
+      const cost = gk + ((u.id * 31 + k * 17) % 97) * 0.3; // the nearest house first (a few units of spread by id only break ties, so a group does not pile up on one)
       if (cost < bc) { bc = cost; best = k; }
     }
     g = best < 0 ? null : { k: best, until: b.tick + 90 + (u.id % 30) };
+    if (!g) { const n = NONE.get(u) ?? {}; n.h = h; n.ver = KN.get(h) ?? 0; n.x = u.x; n.y = u.y; n.reach = reach; n.room = Math.sqrt(room) - reach; NONE.set(u, n); }
     u.hg = g;
   }
   if (!g) return null;

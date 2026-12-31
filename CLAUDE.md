@@ -499,6 +499,19 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Heckenschütze (`rsn`) hat seine eigene Aufnahme `public/audio/rsn-shot.mp3` (unverändert), Modul `rsn-sfx.js`, Schlüssel `rsn`.
 - Motoren und Rotoren (`LEVEL` in `drive-sfx.js`) 40 % lauter; MG der Cobra und des Halcón (Schlüssel `heli`) 60 % lauter; Minigun des Mosquito samt Anlauf 15 % leiser; das Pfeifen der Nordstar-Bomben 40 % leiser (`WHISTLE` in `bomb-fall-sfx.js`, die Explosion bleibt). Zahlen außer den 15 % von der KI gewählt. Ältere Lautstärken in dieser Datei gelten für diese Geräusche nicht mehr.
 
+## Tempo-Überholung (Bene 31.12.2026, V789)
+
+- **Regel für jede Beschleunigung der Simulation:** dieselbe Partie, Bit für Bit. Prüfen: `node tools/perf/sim.mjs stand|echt …` (Prüfsumme gleich, auch gegen `--root <alter Stand>`), `node tools/tactics-measure.mjs hash`, `test/grid.test.ts`, `test/perf-path.test.ts`. Zwischenspeicher liegen in `WeakMap`s oder Modul-Variablen, nie als Feld an Einheit oder Zustand (`copyState` kopiert sie mit). Bild messen: `node tools/perf/bild.mjs` (`N`, `MAPID`, `VIEW`, `PROF=1`).
+- **Basen:** ein Abschnitt = eine Zeichnung. `bakePart(…, one)`/`fuse` in `models3d.js` schreiben die Farbe schlichter Materialien (`plain`) in die Ecken; `userData.runs` nennt je Stück die Farbe, daraus liest der HQ-Modus das Material (`tagRuns` in `hq-base.js`). Material mit Textur, Durchsicht oder eigenem Shader bleibt von selbst ein eigenes Mesh.
+- **Durchsichtig und beidseitig** kostet in three.js zwei Durchgänge und zwei Shader-Suchen je Bild: nach dem Bau `onePass(root)` (`one-pass.js`), wo ein Durchgang dasselbe Bild gibt.
+- **Gehäutete Figuren** (`skinify`): die Einzelteile sind Knochen (`userData.bone`, Ebene 31). Wer Ebenen setzt (`trimFar`), lässt sie aus, sonst wird jede Figur doppelt gezeichnet (`test/skin-bones.test.ts`).
+- **Nebelraster** (`fog.js`): stehende Augen behalten ihre Zellen (`STILL`), Häuser liegen als Zahlen vor (`NB`). Muss dasselbe Raster geben wie `test/fog-ref.mjs` (`test/fog-speed.test.ts`).
+- **Hausfall:** Wegfelder werden um die Lücke geflickt (`navMended`, `houseMended`, `mend` in `city.js`), nicht neu gesucht. Wer Schrittkosten oder Sperrregel in `field`/`houseField` ändert, ändert `mend`/`freeCells` mit (`test/city-mend.test.ts` vergleicht mit der Neusuche).
+- **Hindernisse beim Lenken** (`steer`): `BKX`/`BKY`/`BKH` sortieren nur weit entfernte Blöcke aus (`BLOCK_SLACK`), gelesen wird weiter von der Einheit. `walkOn` ersetzt `roll(u, ...steer(…detour(…)))`.
+- **Zeitgrenze:** `SESS.budget` (40 ms Regeln je Bild, `go` in `rt-session.js`): ein zu langsamer Rechner läuft der Uhr hinterher, statt einzufrieren (`test/session-budget.test.ts`).
+- **Anzeige:** `console.js` misst Breiten und Balkenhöhen nur, wenn sich die Geometrie geändert hat (`GEO`, `widthOf`). Neuer Code in `ui()` liest kein `offsetWidth`/`getBoundingClientRect` je Aufruf.
+- **Fahnen der Basen** bewegen sich nur im Bild (`animateBases(…, seen)`, `inSight` in `far-cost.js`).
+
 ## Nur Bewegtes und Sichtbares wird gerechnet (Bene 24.12.2026, V676)
 
 - `quick-matrices.js` gibt der Szene einen eigenen Durchlauf für die Positionen (`matrixWorld`): Teile unter einer versteckten Gruppe und versteckte Einzelteile werden ausgelassen und beim Auftauchen nachgeholt, unbewegte nur verglichen. Die Zahlen aller gezeichneten Teile sind exakt die von three.js.

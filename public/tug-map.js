@@ -37,7 +37,7 @@ export function createTugMap(el, t, { match, me, upright, lookAt, follow, overvi
         if (u.dead || u.born === undefined) continue;
         g.fillStyle = colour(u.team);
         const s = UNITS[u.t].armor ? 5 : 3;
-        g.fillRect(X(u.x) - s / 2, 3 + (Math.max(0, Math.min(TUG.ch, u.y)) / TUG.ch) * (H - 6) - s / 2, s, s);
+        g.fillRect(X(u.x) - s / 2, 3 + (Math.max(0, Math.min(b.ch, u.y)) / b.ch) * (H - 6) - s / 2, s, s);
       }
       for (const team of [0, 1]) { g.fillStyle = colour(team); g.fillRect(X(team ? b.w - TUG.hqX : TUG.hqX) - 6, H / 2 - 9, 12, 18); }
       const cam = state();

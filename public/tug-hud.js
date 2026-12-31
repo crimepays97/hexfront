@@ -65,12 +65,12 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     + `<p class="tg-goal">${secs(t.goal)}</p>`
     + '<p class="tg-say" role="status" hidden></p><p class="tg-levelup" role="status" hidden></p>'
     + `<div class="tg-bottom"><div class="tg-eco"><p class="tg-purse"><b class="tg-money"></b><small class="tg-rate"></small></p><button type="button" class="tg-worker" data-worker="1">${art('worker')}<span><b>${t.one}</b>${pips}<small></small></span>${price(TUG.workerPrice)}</button><button type="button" class="tg-worker tg-up" data-workerup="1">${art('worker')}<span><b>${t.twice}</b><small></small></span>${price(0)}</button></div>`
-    + `<div class="tg-cards">${[1, 2, 3, 4].map((n) => `<div class="tg-tier" data-tier="${n}"><b class="tg-head">${k_.stage(n)}</b><div class="tg-row">${lo.filter((k) => TUG_TIER[k] === n).map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-buy="${k}" title="${cardTip(k, lang)}">${art(k)}<kbd>${keyLabel(cards.indexOf(k), lang)}</kbd><b hidden></b><span>${tugName(k, lang).replace(BREAKS, '$&\u00ad')}</span><div>${price(tugPrice(M.b, k))}</div></button>` + (lvls ? `<s class="tg-rank"></s><button type="button" class="tg-lvl" data-lvl="${k}"></button>` : '')
+    + `<div class="tg-cards">${[1, 2, 3, 4].map((n) => `<div class="tg-tier" data-tier="${n}"><b class="tg-head">${k_.stage(n)}</b><div class="tg-row">${lo.filter((k) => TUG_TIER[k] === n).map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-buy="${k}" title="${cardTip(k, lang, !!M.b.tug.v2)}">${art(k)}<kbd>${keyLabel(cards.indexOf(k), lang)}</kbd><b hidden></b><span>${tugName(k, lang).replace(BREAKS, '$&\u00ad')}</span><div>${price(tugPrice(M.b, k))}</div></button>` + (lvls ? `<s class="tg-rank"></s><button type="button" class="tg-lvl" data-lvl="${k}"></button>` : '')
       + `<button type="button" class="tg-less" data-less="${k}" title="${t.less} · ${backTip(k)}" aria-label="${t.less}: ${tugName(k, lang)} · ${backTip(k)}">−</button></div>`).join('')}</div>`
       + (n > 1 ? `<button type="button" class="tg-unlock" data-up="${n}" aria-label="${t.unlock(n)}">${lock}<span class="tg-mini">${lo.filter((k) => TUG_TIER[k] === n).slice(0, 4).map(art).join('')}</span>${price(TUG.tierPrice[n])}</button>` : '') + '</div>').join('')}</div>`
     + (strikes.length ? `<div class="tg-blasts"><b class="tg-head">${t.blasts}</b>${strikes.map((k, i) => `<button type="button" class="tg-blast" data-blast="${k}" title="${sw(k)[0]} (${BLAST_KEYS[i].slice(3)}) · ${sw(k)[1]}"><kbd>${BLAST_KEYS[i].slice(3)}</kbd><span>${sw(k)[0]}</span>${price(TUG_STRIKES[k].price)}<b hidden></b></button>`).join('')}</div>` : '')
     + `<div class="tg-house"><b class="tg-head">${t.own}</b>` + (keeps ? '<button type="button" class="tg-keep" data-keep="1"><kbd>B</kbd><span><b></b><small></small></span><em></em></button>' : '')
-    + `<div class="tg-forts">${FORTS.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-fort="${k}" title="${cardTip(k, lang)}"><span>${t.short[k]}</span>${price(TUG.fortPrice)}</button></div>`).join('')}</div>`
+    + `<div class="tg-forts">${FORTS.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-fort="${k}" title="${cardTip(k, lang, !!M.b.tug.v2)}"><span>${t.short[k]}</span>${price(TUG.fortPrice)}</button></div>`).join('')}</div>`
     + (keeps ? `<button type="button" class="tg-breaker" data-breaker="1"><kbd>N</kbd><span><b>${k_.breaker}</b><small></small></span><em>${TUG.breaker.price}</em></button><button type="button" class="tg-seal" data-seal="1" hidden><kbd>M</kbd><span><b>${k_.seal}</b><small></small></span></button>` : '') + '</div></div>'
     + (keeps ? `<div class="tg-choose" role="dialog" aria-label="${k_.pick}" hidden><h3>${k_.pick}</h3><div>${KEEP_DIRS.map((d, i) => `<button type="button" data-dir="${d}" class="tg-dir-${d}"><kbd>${'JKL'[i]}</kbd><b>${words[d][0]}</b><span>${[2, 3, 4].map((n) => `<u>${keepName(n, d, lang)}: ${keepWhat(n, d, lang)}</u>`).join('')}</span></button>`).join('')}</div><footer><em>${TUG.keep.price[2]}</em> · ${k_.secs} <button type="button" data-shut="1">${k_.close}</button></footer></div>` : '')
     + '<div class="tg-screen" hidden><div class="tg-box"><h2></h2><p></p><ul hidden></ul><footer></footer><div class="tg-recap"></div></div></div>';
@@ -111,7 +111,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     armed = key;
     if (!SHOW.duel) return;
     const p = key && TUG.forts[key];
-    SHOW.duel.aim = p ? { x: team ? M.b.w - TUG.hqX - p.x : TUG.hqX + p.x, y: TUG.ch / 2 + p.y, r: tugStats(statsOf(key), fortKey(key, M.b.tug.keep?.[team])).r } : null;
+    SHOW.duel.aim = p ? { x: team ? M.b.w - TUG.hqX - p.x : TUG.hqX + p.x, y: M.b.ch / 2 + p.y, r: tugStats(statsOf(key), fortKey(key, M.b.tug.keep?.[team])).r } : null;
   };
 
   // the tactical strikes: button or key, then a click on the lane (Esc or right click: not after all)
@@ -133,7 +133,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (e.button !== 0) { take(blast); return; }
     const p = spot(e); if (!p) return;
     const k = blast;
-    order({ type: 'blast', key: k, x: Math.round(Math.max(0, Math.min(M.b.w, p[0]))), y: Math.round(Math.max(0, Math.min(TUG.ch, p[1]))) });
+    order({ type: 'blast', key: k, x: Math.round(Math.max(0, Math.min(M.b.w, p[0]))), y: Math.round(Math.max(0, Math.min(M.b.ch, p[1]))) });
     take(k);
   };
   el.addEventListener('pointermove', aimMove);
@@ -349,7 +349,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
         set(badge, String(n)); badge.hidden = !n;
         buy.parentNode.querySelector('.tg-less').hidden = !n;
         mark(buy, why(tugPrice(b, k), TUG_TIER[k] > tier ? 'tier' : tugBanned(b, k)), money / tugPrice(b, k));
-        buy.title = [cardTip(k, lang), tagWords(TUG_TAGS[k], lang, true), TUG.alive[k] ? `${t.max} ${TUG.alive[k]}` : '', t.keys(keyLabel(cards.indexOf(k), lang)), buy.dataset.why].filter(Boolean).join(' · ');
+        buy.title = [cardTip(k, lang, !!M.b.tug.v2), tagWords(TUG_TAGS[k], lang, true), TUG.alive[k] ? `${t.max} ${TUG.alive[k]}` : '', t.keys(keyLabel(cards.indexOf(k), lang)), buy.dataset.why].filter(Boolean).join(' · ');
       }
       for (const node of root.querySelectorAll('[data-blast]')) {
         const k = node.dataset.blast, left = Math.ceil(((b.tug.blastAt[team][k] ?? 0) - b.tick) / 60), wait = node.querySelector('b');
@@ -369,7 +369,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
         set(f.querySelector('em'), built ? t.built : armed === k ? t.build : String(TUG.fortPrice));
         f.classList.toggle('tg-built', built); f.classList.toggle('tg-armed', armed === k);
         if (!built) mark(f, why(TUG.fortPrice), money / TUG.fortPrice); else { f.classList.remove('tg-no'); f.removeAttribute('aria-disabled'); f.dataset.why = t.no.built; f.dataset.have = '0'; f.style.setProperty('--have', 0); }
-        f.title = [cardTip(k, lang), tagWords(TUG_TAGS[k], lang, true), f.dataset.why].filter(Boolean).join(' · ');
+        f.title = [cardTip(k, lang, !!M.b.tug.v2), tagWords(TUG_TAGS[k], lang, true), f.dataset.why].filter(Boolean).join(' · ');
       }
       keepFrame(b, why);
       say_(hire, t.workerTip(TUG.workerPrice, gain(1)));

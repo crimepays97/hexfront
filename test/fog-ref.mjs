@@ -1,0 +1,77 @@
+// The fog grid as it was reckoned before V789 (fog.js then), kept as the measure for test/fog-speed.test.ts: the faster one must give the same bytes.
+// Fog of war on the town: what own units really see. Houses block the view, so the clearings are cut by walls.
+// One low-resolution grid (1 = fogged, 0 = clear) over the town and its surroundings: the screen (render3d.js), the
+// visibility of enemy units (game.js) and the rules (sim.js `hideInFog`, which asks the same walls) agree on it.
+
+import { cityBlockedHigh } from '../public/city.js';
+
+export const FOG_CELL = 80;
+/** What has been explored stays clear for FOG_HOLD seconds after the last unit saw it, then the fog closes again over FOG_FADE seconds. */
+export const FOG_HOLD = 2.5, FOG_FADE = 5;
+const RAYS = [[0, 0], [-30, -30], [30, -30], [-30, 30], [30, 30]];
+const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+
+/** Does the line from (ax,ay) to (bx,by) cross one of these houses (boxes {x,y,hw,hh})? */
+function crosses(list, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  for (const c of list) {
+    const x0 = c.x - c.hw, x1 = c.x + c.hw, y0 = c.y - c.hh, y1 = c.y + c.hh;
+    if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
+    let t0 = 0, t1 = 1;
+    if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) continue; }
+    else { let a = (x0 - ax) / dx, e = (x1 - ax) / dx; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    if (Math.abs(dy) < 1e-9) { if (ay < y0 || ay > y1) continue; }
+    else { let a = (y0 - ay) / dy, e = (y1 - ay) / dy; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    return true;
+  }
+  return false;
+}
+
+/** holes: [[x, y, r]] of own units; mem: { m: Float32Array | null } keeps what was explored between calls (dt seconds since the last).
+ *  Returns { x0, y0, x1, y1, cell, cols, rows, data } over the whole field (data: 255 fog .. 0 clear). */
+export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
+  const x0 = 0, cols = Math.ceil(w / FOG_CELL), x1 = cols * FOG_CELL, rows = Math.ceil(h / FOG_CELL), data = new Uint8Array(cols * rows).fill(255);
+  const standing = (city || []).filter((c) => !c.dead && !c.low);
+  const kept = [];
+  for (const hole of [...holes].sort((a, b) => b[2] - a[2])) {
+    const [hx, hy, r, hz, own] = hole; // hz: eye height of a unit on a roof (it looks over low houses, never through high ones, nor through its own)
+    if (r < 2 || kept.some((q) => q[2] >= r * 0.92 && (q[3] || 0) >= (hz || 0) /* a lower eye does not stand for a higher one */ && Math.hypot(q[0] - hx, q[1] - hy) < 90)) continue; // a crowd of units on one spot clears it once
+    kept.push(hole);
+    const near = hz >= 1e6 ? [] : standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r);
+    const i0 = Math.max(0, Math.floor((hx - r - x0) / FOG_CELL)), i1 = Math.min(cols - 1, Math.floor((hx + r - x0) / FOG_CELL));
+    const j0 = Math.max(0, Math.floor((hy - r) / FOG_CELL)), j1 = Math.min(rows - 1, Math.floor((hy + r) / FOG_CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cx = x0 + (i + 0.5) * FOG_CELL, cy = (j + 0.5) * FOG_CELL, d = Math.hypot(cx - hx, cy - hy);
+      if (d >= r) continue;
+      const v = Math.round(sstep(r * 0.5, r, d) * 255), k = j * cols + i;
+      if (v >= data[k]) continue; // an earlier unit already clears it better
+      let f = 1; // how much of the cell the unit sees: five rays (middle and four corners) so a wall edge fades instead of cutting a step
+      if (near.length) { let seen = 0; for (const [ox, oy] of RAYS) if (hz ? !cityBlockedHigh(near, hx, hy, hz, cx + ox, cy + oy, 0, own) : !crosses(near, hx, hy, cx + ox, cy + oy)) seen++; f = seen / RAYS.length; if (!f) continue; }
+      const val = Math.round(255 - (255 - v) * f);
+      if (val < data[k]) data[k] = val;
+    }
+  }
+  if (mem) { // explored ground stays clear a while (m: 0..1+hold, counts down while nobody sees the cell)
+    const up = 1 + FOG_HOLD / FOG_FADE, down = dt / FOG_FADE;
+    if (!mem.m || mem.m.length !== data.length) mem.m = new Float32Array(data.length);
+    const m = mem.m;
+    for (let k = 0; k < data.length; k++) { m[k] = Math.max((1 - data[k] / 255) * up, m[k] - down); data[k] = Math.round((1 - Math.min(1, m[k])) * 255); }
+  }
+  return { x0, y0: 0, x1, y1: rows * FOG_CELL, cell: FOG_CELL, cols, rows, data: blur(data, cols, rows) };
+}
+
+/** One soft pass (1 2 1 both ways): clearings get round edges instead of staircases. */
+function blur(d, cols, rows) {
+  const a = new Uint8Array(d.length), o = new Uint8Array(d.length);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = j * cols + i; a[k] = (d[k - (i > 0 ? 1 : 0)] + 2 * d[k] + d[k + (i < cols - 1 ? 1 : 0)] + 2) >> 2; }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = j * cols + i; o[k] = (a[k - (j > 0 ? cols : 0)] + 2 * a[k] + a[k + (j < rows - 1 ? cols : 0)] + 2) >> 2; }
+  return o;
+}
+
+/** Fog (0 = clear .. 1 = full) at a point of the grid, bilinear; null outside of it. */
+export function fogGridAt(g, x, y) {
+  if (!g || x < g.x0 || x > g.x1 || y < 0 || y > g.y1) return null;
+  const fx = Math.min(g.cols - 1, Math.max(0, (x - g.x0) / g.cell - 0.5)), fy = Math.min(g.rows - 1, Math.max(0, y / g.cell - 0.5));
+  const i = Math.floor(fx), j = Math.floor(fy), i2 = Math.min(g.cols - 1, i + 1), j2 = Math.min(g.rows - 1, j + 1), a = fx - i, b = fy - j, d = g.data, c = g.cols;
+  return ((d[j * c + i] * (1 - a) + d[j * c + i2] * a) * (1 - b) + (d[j2 * c + i] * (1 - a) + d[j2 * c + i2] * a) * b) / 255;
+}

@@ -3,7 +3,7 @@
 import { SHOW } from './unit-stage.js';
 import { UNITS } from './sim.js';
 import { current } from './colors.js';
-import { TUG, tugRules } from './tug-cards.js';
+import { TUG, TUG_CH, tugRules } from './tug-cards.js';
 import { createTugMap } from './tug-map.js';
 import { newTugMatch } from './tug-match.js';
 import { createTugScene } from './tug-scene.js';
@@ -44,8 +44,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   const me = () => M?.seat ?? 0;
   const long = () => !!M?.b?.tug.v2;
   const cam = { x: TUG.w / 2, zoom: 1, follow: true }, touches = new Map();
-  let onTest = false; // the test system plays the new rules against the computer too (online the room says so: tug.v2)
-  const who = online || tutorial ? null : loadMe().then((a) => { onTest = !!a?.cheats; }, () => {});
+  const newRules = !online && !tutorial; // the new rules against the computer, open on live since V788 (online the room says so: tug.v2)
   const keys = new Set();
 
   const el = document.createElement('div'); el.id = 'tug'; if (online) el.className = 'tg-online'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
@@ -110,7 +109,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     return ((a === -Infinity ? 0 : a) + (c === Infinity ? M.b.w : c)) / 2;
   }
   function aimLong(aspect, up, side) {
-    const half = (up ? UPRIGHT.half : NEAR) * cam.zoom, w = M.b.w;
+    const half = (up ? UPRIGHT.half * (M.b.ch / TUG_CH) : NEAR) * cam.zoom, w = M.b.w;
     // the range of an emplacement is shown on the own house, wherever the camera was
     const at = SHOW.duel?.aim ? (me() ? w - TUG.hqX : TUG.hqX) : cam.x;
     const edge = half - 200, x = up ? Math.max(200, Math.min(w - 200, at)) + side * UPRIGHT.back : edge * 2 >= w ? w / 2 : Math.max(edge, Math.min(w - edge, at));
@@ -159,8 +158,8 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   }
 
   function start(drafted) {
-    if (!drafted && onTest && !online && !tutorial) return draftLocal();
-    M = tutorial ? tutorialMatch() : newTugMatch({ seed: drafted?.seed ?? (Math.random() * 1e9) | 0, loadouts: drafted?.decks ?? [loadout], level, report: true, v2: onTest, strikes: drafted?.strikes ?? null });
+    if (!drafted && newRules) return draftLocal();
+    M = tutorial ? tutorialMatch() : newTugMatch({ seed: drafted?.seed ?? (Math.random() * 1e9) | 0, loadouts: drafted?.decks ?? [loadout], level, report: true, v2: newRules, strikes: drafted?.strikes ?? null });
     dress(); build(); controls();
     el.focus({ preventScroll: true });
     if (tutorial) lesson = createTugTutorial(el, M, { lang: l, again, close });
@@ -168,6 +167,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   }
   /** The scene and the match on the stage. */
   function build() {
+    TUG.ch = M.b.ch; // the picture (tug-scene.js, the camera) takes the width of this match; the rules never read it
     stage = createTugScene(me(), long()); builtSeat = me();
     SHOW.scene = stage.scene; SHOW.startDuel(M.f); SHOW.duel.aimed = true;
     paused = false; pan = 0;
@@ -201,8 +201,8 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   function cards() { end(); choose(); }
   async function choose() {
     if (online) return connect(); // against a person the cards are drafted in the room
-    await who; if (!alive) return;
-    if (onTest) { const lv = await chooseLevel(el, l); if (!alive) return; if (!lv) return close(); level = lv; return start(); }
+    if (!alive) return;
+    if (newRules) { const lv = await chooseLevel(el, l); if (!alive) return; if (!lv) return close(); level = lv; return start(); }
     const pick = await chooseLoadout(el, l);
     if (!alive) return; if (!pick) return close();
     loadout = pick.list; level = pick.level; start();
@@ -292,7 +292,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   }
   function close() {
     if (!alive) return;
-    alive = false; unguard(); end(); removeEventListener('keyup', up); el.remove(); done?.();
+    alive = false; TUG.ch = TUG_CH; unguard(); end(); removeEventListener('keyup', up); el.remove(); done?.();
     if (online) { setFoeColor(null); location.assign(location.pathname); } // a fresh page: the menu, without the room in the address
   }
 
@@ -317,6 +317,29 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
       o.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - o.offsetWidth - 4, at[0] - o.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - o.offsetHeight))}px)`;
     });
     return houses.map((u) => u.hp <= 0);
+  }
+
+  // new rules: the reload of the minefields, the names of the wire, and the last seconds of a unit
+  const pool = [];
+  function marks() {
+    let n = 0;
+    const put = (x, y, z, text) => {
+      const at = stage.scene.px(x, y, z); if (!at) return;
+      let node = pool[n];
+      if (!node) { node = pool[n] = document.createElement('span'); node.className = 'tg-tank'; el.append(node); }
+      n++; node.hidden = false; if (node.textContent !== text) node.textContent = text;
+      node.style.transform = `translate(${Math.round(at[0] - node.offsetWidth / 2)}px,${Math.round(at[1] - node.offsetHeight)}px)`;
+    };
+    if (M.b.tug.v2 && M.f.over === null) {
+      const { mineField, wire, trench } = tugRules(true), tick = M.b.tick, de = l === 'de';
+      for (const team of [0, 1]) {
+        const from = (v) => (team ? M.b.w - v : v), wait = Math.ceil((M.b.tug.mines[team].ready - tick) / 60);
+        put(from(mineField.at), trench.tankY, 90, wait > 0 ? `${de ? 'Minen' : 'Mines'} ${wait} s` : de ? 'Minen bereit' : 'Mines ready');
+        put(from(wire.at), trench.tankY, 40, de ? 'Stacheldraht' : 'Barbed wire');
+      }
+      for (const u of M.b.units) if (n < 60 && !u.dead && u.die - tick <= 600) put(u.x, u.y, 60, `⏳${Math.max(1, Math.ceil((u.die - tick) / 60))}`);
+    }
+    for (let i = n; i < pool.length; i++) pool[i].hidden = true;
   }
 
   function fire() {
@@ -359,6 +382,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     const fallen = life();
     stage.frame(now, held ? 0 : dt, fallen, M.b);
     fire();
+    marks();
     lanemap?.frame();
     if (M.f.over) for (const u of M.b.units) if (u.safe && fallen[u.team]) u.rz = Math.max(12, u.rz - dt * 45); // the match is over: they sink with their house
     hud?.frame();
@@ -377,7 +401,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     if (two) { if (long() && was) zoomBy(was / Math.max(1, spread())); return; }
     const up = upright(), dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY];
     if (long()) { // the ground follows the finger; upright the lane runs up the screen
-      const d = up ? dy * (me() ? -1 : 1) * ((2 * UPRIGHT.half * cam.zoom) / innerWidth) : -dx * ((2 * NEAR * cam.zoom) / innerWidth);
+      const d = up ? dy * (me() ? -1 : 1) * ((2 * UPRIGHT.half * (M.b.ch / TUG_CH) * cam.zoom) / innerWidth) : -dx * ((2 * NEAR * cam.zoom) / innerWidth);
       if (d) lookAt(view.x - (up ? (me() ? -1 : 1) * UPRIGHT.back : 0) + d);
     } else if (!up) pan = Math.max(-PAN, Math.min(PAN, pan - dx * ((2 * HALF) / innerWidth)));
   });
@@ -397,7 +421,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   });
   const up = (e) => keys.delete(e.key.toLowerCase()); addEventListener('keyup', up);
 
-  const unguard = guardMatch(() => !!M?.b && !M.f.over && !M.f.quit && (!M.online || M.session.ph === 'play')); // Ctrl+W by mistake; online the lobby shows a field too
+  const unguard = guardMatch(() => !!M?.b && !M.f.over && !M.f.quit && !lesson?.ended && (!M.online || (M.session.ph === 'play' && M.seat != null))); // Ctrl+W by mistake; online only with a seat and a running match
   document.body.append(el); step();
   if (tutorial) start();
   else if (room && hasTugSeat(room)) connect(); // back after a reload: the room knows the cards of the seat

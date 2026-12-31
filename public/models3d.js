@@ -605,7 +605,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       if (ONLY && (pl !== 0 || name !== ONLY.name)) return;
       const id = pl + ':' + name, key = `${look}|${facs[pl]}|${state}`;
       let c = cache?.get(id);
-      if (!c || c.key !== key) { root = new THREE.Group(); movers = []; build(); c = { key, movers, ...bakePart(root, true) }; cache?.set(id, c); }
+      if (!c || c.key !== key) { c?.fused?.dispose(); root = new THREE.Group(); movers = []; build(); c = { key, movers, ...bakePart(root, true, true) }; if (cache) { cache.set(id, c); if (c.fused) c.fused.userData.kept = true; } } // kept: the section owns its fused shape, the base that is taken down leaves it (render3d.js rebuildBases)
       used.push(c);
     };
     // small moving parts, created after baking (see below): flags that wave, rotors, blinking lights, flames, steam
@@ -1001,16 +1001,37 @@ export function skinify(root) {
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData.parts = parts;
     root.add(mesh);
-    for (const p of parts) p.layers.set(31);
+    for (const p of parts) { p.layers.set(31); p.userData.bone = 1; } // bone: far-cost.js must not bring it back into the picture
   }
 }
 
 // Merge every static mesh per material to keep the draw calls low (meshes marked dyn stay apart). Two halves, so that a base can be kept in
 // sections: bakePart merges one section, assemble puts sections together (copying ready shapes, which is cheap). `drop` takes the merged
 // meshes out of the tree; the groups they stood in stay, the moving parts are placed by them.
-function bakePart(root, drop) {
+/** May this material share one drawing with others that differ from it in colour only? (the plain colours of mat()) */
+const plain = (m) => m.isMeshLambertMaterial && !m.vertexColors && !m.transparent && m.opacity === 1 && !m.map && !m.emissiveMap && !m.alphaTest && !m.flatShading && m.side === THREE.FrontSide && m.emissive.getHex() === 0 && !Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile');
+/** list: [material, geometry]. ONE geometry of them all, the colour of each material written to the corners of its parts: a section of a base is one
+ *  drawing instead of one per colour (a base was 560 drawings, and as many again for its shadow). userData.runs: [first corner, corners, colour name] for hq-base.js. */
+function fuse(list) {
+  let n = 0, ni = 0; for (const [, g] of list) { n += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Uint16Array(n * 3), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), runs = [];
+  let at = 0, ai = 0, last = null;
+  for (const [m, g] of list) {
+    const c = g.attributes.position.count, r = Math.round(m.color.r * 65535), gr = Math.round(m.color.g * 65535), bl = Math.round(m.color.b * 65535);
+    P.set(g.attributes.position.array, at * 3); N.set(g.attributes.normal.array, at * 3);
+    for (let i = at * 3, e = (at + c) * 3; i < e; i += 3) { C[i] = r; C[i + 1] = gr; C[i + 2] = bl; }
+    if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) I[ai++] = a[i] + at; } else for (let i = 0; i < c; i++) I[ai++] = at + i;
+    if (last && last[3] === m) last[1] += c; else runs.push(last = [at, c, String(m.userData.src || '#' + m.color.getHexString()), m]);
+    at += c;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); out.setIndex(new THREE.BufferAttribute(I, 1));
+  out.userData.runs = runs.map((q) => q.slice(0, 3));
+  return out;
+}
+function bakePart(root, drop, one = false) {
   root.updateMatrixWorld(true);
-  const groups = new Map(), keep = [], lines = [], done = [];
+  const groups = new Map(), keep = [], lines = [], done = [], mix = [];
   root.traverse((o) => {
     if (o.isLineSegments) lines.push(o);
     if (!o.isMesh) return;
@@ -1020,9 +1041,10 @@ function bakePart(root, drop) {
     (groups.get(o.material) || groups.set(o.material, []).get(o.material)).push(g);
     done.push(o);
   });
+  if (one) for (const [m, gs] of groups) if (plain(m) && gs.every((g) => g.attributes.normal && g.attributes.position.array instanceof Float32Array && g.attributes.normal.array instanceof Float32Array && !g.attributes.position.isInterleavedBufferAttribute && !g.attributes.normal.isInterleavedBufferAttribute)) { for (const g of gs) mix.push([m, g]); groups.delete(m); }
   for (const [m, gs] of groups) groups.set(m, mergeGeometries(gs, false));
   if (drop) for (const o of done) if (!o.children.length) o.removeFromParent();
-  return { groups, keep, lines };
+  return { groups, keep, lines, fused: mix.length ? fuse(mix) : null };
 }
 function assemble(sections) {
   const all = new Map();
@@ -1030,6 +1052,11 @@ function assemble(sections) {
   const out = new THREE.Group();
   for (const [m, gs] of all) {
     const mesh = new THREE.Mesh(mergeGeometries(gs, false), m); // always a copy: the base that is taken down frees its shapes, the sections keep theirs
+    mesh.castShadow = mesh.receiveShadow = true;
+    out.add(mesh);
+  }
+  for (const s of sections) if (s.fused) { // the plain colours of a section: one drawing (fuse)
+    const mesh = new THREE.Mesh(s.fused.userData.kept ? s.fused : s.fused.clone(), mat('vc'));
     mesh.castShadow = mesh.receiveShadow = true;
     out.add(mesh);
   }

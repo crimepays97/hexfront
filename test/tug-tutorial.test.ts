@@ -85,9 +85,10 @@ describe("tug tutorial menu", () => {
   const MODES = new Function(`return [${/const MODES = \[(.*?)\];/s.exec(start)![1]}]`)() as any[];
   const filter = /tutorials = \(\) => \{[\s\S]*?MODES\.filter\((.*?)\)\.map\(/.exec(start)![1];
   const tiles = (test: boolean) => (new Function("MODES", "el", `return MODES.filter(${filter})`)(MODES, { dataset: test ? { test: "1" } : {} }) as any[]);
-  it("offers Tauziehen on live and on the test system, only against the computer", () => {
+  it("offers Tauziehen on live and on the test system, against the computer and for two", () => {
     const tug = MODES.find((m) => m.key === "tug");
-    expect(tug).toMatchObject({ bot: true, hide: true, tut: "own" });
+    expect(tug).toMatchObject({ hide: true, tut: "own" });
+    expect(tug.bot).toBeUndefined();
     expect(tug.test).toBeUndefined();
     expect(tiles(false).map((m) => m.key)).toContain("tug");
     const shown = tiles(true).find((m) => m.key === "tug");
