@@ -2,7 +2,7 @@
 // Gegner finden und Gegen Bot fragen zuerst nach dem Spielmodus (Bene 24.12.2026): MODES.
 // Antwort: {mode:'match'} | {mode:'invite'} | {mode:'bot', level:'easy'|'medium'|'hard'|'veryhard'}. Nur Deutsch und Englisch.
 import { loadMe, login, fakeLogin, logout } from './account.js';
-import { avatarUrl, ownAvatar } from './avatars.js';
+import { avatarUrl, ownAvatar, ownZoom, zoomed, zoomStyle } from './avatars.js';
 import { openProfile } from './stats-view.js';
 import { startCursors } from './cursor.js';
 startCursors();
@@ -14,8 +14,8 @@ import './online.js'; // starts the heartbeat that counts the browsers on the pa
 const MODES = [{ key: 'alt', name: 'Classic', pic: 'cartel4', tut: true }, { key: 'tug', name: 'Tauziehen', en: 'Tug of war', pic: 'aegis6', hide: true, tut: 'own' }];
 const DISCORD_INVITE = 'https://discord.gg/axMF5CEep'; // the community server (an invite that never expires)
 const TEXT = {
-  de: { tutT: 'Tutorial: Spielmodus wählen', gmT: 'Spielmodus wählen', altD: 'Einheiten und Trupps direkt kaufen und setzen', lvT: 'Wie stark soll der Bot sein?', back: 'Zurück', opt: 'Optionen', findS: 'Zufälliger Spieler', invS: 'Freunde einladen', duoS: 'Zu zweit in einer Basis', botS: 'Allein spielen', accG: 'Profil · Rangliste', accN: 'Profil · Anmelden', prof: 'Profil', menu: 'Hauptmenü', news: 'Nachricht der Entwickler', note: 'Hi, danke dass du No Man\'s Table spielst und für uns testest. Falls das dein erstes Mal ist, empfehlen wir dir, das Tutorial zu absolvieren und anschließend gegen einen leichten Bot einzusteigen, um dich mit den Spielmechaniken vertraut zu machen. Wir hoffen, du hast Spaß!', sign: 'LG, Ben & Benedict', find: 'Gegner finden', findD: '1 gegen 1 oder per Einladungslink', one: '1 gegen 1', inv: 'per Einladungslink', invD: 'Link an Freunde schicken · immer Unranked', board: 'Rangliste', rkT: 'Wie möchtest du spielen?', rkR: 'Ranked', rkRD: 'Zählt für Kampfkraft und Rangliste. Nur mit Discord-Anmeldung. Gegen dasselbe Gegnerkonto zählt jedes weitere Ranked-Spiel am Tag nur halb so viel wie das vorige.', rkRoff: 'Nur mit Discord-Anmeldung', rkU: 'Unranked', rkUD: 'Zufälliger Gegner, zählt nicht für die Rangliste.', rkX: 'Abbrechen', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', units: 'Kommandozentrale', editor: 'Map-Editor', editorD: 'Eigene Karten bauen und Gefechte darauf testen', unitsD: 'Fraktionen, Einheiten, Duell-Simulator und Flaggen-Designer', tut: 'Tutorial', tutD: 'Schritt für Schritt lernen, gegen einen festen Gegner', dc: 'Discord-Server beitreten', dcD: 'Mitspielen, Rückmeldung geben, Gegner finden', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.', mapT: 'Karte wählen', mapC: 'Community-Karten', mapBy: (n) => `von ${n}`, mapNone: 'Noch keine Karten veröffentlicht.', mapWait: 'Wird geladen …', mapErr: 'Die Liste konnte nicht geladen werden.', map: 'Karte', rkMap: 'Rangliste nur auf der heutigen Karte', srch: "Gegnersuche", invN: "Einladungslink", tugD: "Eine Bahn, zwei Häuser: bestelle Einheiten und reiß das andere ein" },
-  en: { tutT: 'Tutorial: choose a game mode', gmT: 'Choose a game mode', altD: 'Buy and place units and squads directly', lvT: 'How strong should the bot be?', back: 'Back', opt: 'Options', findS: 'Random player', invS: 'Invite friends', duoS: 'Two share one base', botS: 'Play alone', accG: 'Profile · Leaderboard', accN: 'Profile · Sign in', prof: 'Profile', menu: 'Main menu', news: 'Message from the developers', note: 'Hi, thanks for playing No Man\'s Table and testing it for us. If this is your first time, we recommend doing the tutorial and then starting out against an easy bot to get familiar with the game mechanics. We hope you have fun!', sign: 'Best, Ben & Benedict', find: 'Find opponent', findD: '1 vs 1 or by invite link', one: '1 vs 1', inv: 'via invite link', invD: 'Send a link to a friend · always unranked', board: 'Leaderboard', rkT: 'How do you want to play?', rkR: 'Ranked', rkRD: 'Counts for combat power and the leaderboard. Needs a Discord sign-in. Against the same opponent account every further ranked match in a day counts half as much as the one before.', rkRoff: 'Needs a Discord sign-in', rkU: 'Unranked', rkUD: 'Random opponent, does not count for the leaderboard.', rkX: 'Cancel', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon', units: 'Command center', editor: 'Map editor', editorD: 'Build maps and test fights on them', unitsD: 'Factions, units, duel simulator and flag designer', tut: 'Tutorial', tutD: 'Learn step by step against a fixed opponent', dc: 'Join our Discord server', dcD: 'Play along, give feedback, find opponents', skin: 'Design', holo: 'Hologram', desert: 'Desert', name: 'Your name', nameH: 'Enter a name to start', discord: 'Sign in with Discord', as: 'Signed in as', out: 'Sign out', stats: 'Statistics', wins: 'Wins', losses: 'Losses', vsBot: 'vs bot', none: 'No matches yet. When signed in, your matches count here.', won: 'Win', lost: 'Loss', test: 'Test sign-in', recent: 'Recent matches', guest: 'Without signing in nothing is counted.', mapT: 'Choose a map', mapC: 'Community maps', mapBy: (n) => `by ${n}`, mapNone: 'No maps published yet.', mapWait: 'Loading …', mapErr: 'The list could not be loaded.', map: 'Map', rkMap: 'Ranked only on the current map', srch: "Matchmaking", invN: "Invite link", tugD: "One lane, two houses: order units and tear the other one down" },
+  de: { tutT: 'Tutorial: Spielmodus wählen', gmT: 'Spielmodus wählen', altD: 'Einheiten und Trupps direkt kaufen und setzen', lvT: 'Wie stark soll der Bot sein?', back: 'Zurück', opt: 'Optionen', findS: 'Zufälliger Spieler', invS: 'Freunde einladen', duoS: 'Zu zweit in einer Basis', botS: 'Allein spielen', accG: 'Profil · Rangliste', accN: 'Profil · Anmelden', prof: 'Profil', menu: 'Hauptmenü', news: 'Nachricht der Entwickler', note: 'Hi, danke dass du No Man\'s Table spielst und für uns testest. Falls das dein erstes Mal ist, empfehlen wir dir, das Tutorial zu absolvieren und anschließend gegen einen leichten Bot einzusteigen, um dich mit den Spielmechaniken vertraut zu machen. Wir hoffen, du hast Spaß!', sign: 'LG, Ben & Benedict', find: 'Gegner finden', findD: '1 gegen 1 oder per Einladungslink', one: '1 gegen 1', inv: 'per Einladungslink', invD: 'Link an Freunde schicken · immer Unranked', board: 'Rangliste', rkT: 'Wie möchtest du spielen?', rkR: 'Ranked', rkRD: 'Zählt für Kampfkraft und Rangliste. Nur mit Discord-Anmeldung. Gegen dasselbe Gegnerkonto zählt jedes weitere Ranked-Spiel am Tag nur halb so viel wie das vorige.', rkRoff: 'Nur mit Discord-Anmeldung', rkU: 'Unranked', rkUD: 'Zufälliger Gegner, zählt nicht für die Rangliste.', rkX: 'Abbrechen', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', units: 'Kommandozentrale', editor: 'Map-Editor', editorD: 'Eigene Karten bauen und Gefechte darauf testen', unitsD: 'Fraktionen, Einheiten, Duell-Simulator und Flaggen-Designer', tut: 'Tutorial', tutD: 'Schritt für Schritt lernen, gegen einen festen Gegner', dc: 'Discord-Server beitreten', dcD: 'Mitspielen, Rückmeldung geben, Gegner finden', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.', mapT: 'Karte wählen', mapC: 'Community-Karten', mapNone: 'Noch keine Karten veröffentlicht.', mapWait: 'Wird geladen …', mapErr: 'Die Liste konnte nicht geladen werden.', map: 'Karte', rkMap: 'Rangliste nur auf der heutigen Karte', srch: "Gegnersuche", invN: "Einladungslink", tugD: "Eine Bahn, zwei Häuser: bestelle Einheiten und reiß das andere ein" },
+  en: { tutT: 'Tutorial: choose a game mode', gmT: 'Choose a game mode', altD: 'Buy and place units and squads directly', lvT: 'How strong should the bot be?', back: 'Back', opt: 'Options', findS: 'Random player', invS: 'Invite friends', duoS: 'Two share one base', botS: 'Play alone', accG: 'Profile · Leaderboard', accN: 'Profile · Sign in', prof: 'Profile', menu: 'Main menu', news: 'Message from the developers', note: 'Hi, thanks for playing No Man\'s Table and testing it for us. If this is your first time, we recommend doing the tutorial and then starting out against an easy bot to get familiar with the game mechanics. We hope you have fun!', sign: 'Best, Ben & Benedict', find: 'Find opponent', findD: '1 vs 1 or by invite link', one: '1 vs 1', inv: 'via invite link', invD: 'Send a link to a friend · always unranked', board: 'Leaderboard', rkT: 'How do you want to play?', rkR: 'Ranked', rkRD: 'Counts for combat power and the leaderboard. Needs a Discord sign-in. Against the same opponent account every further ranked match in a day counts half as much as the one before.', rkRoff: 'Needs a Discord sign-in', rkU: 'Unranked', rkUD: 'Random opponent, does not count for the leaderboard.', rkX: 'Cancel', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon', units: 'Command center', editor: 'Map editor', editorD: 'Build maps and test fights on them', unitsD: 'Factions, units, duel simulator and flag designer', tut: 'Tutorial', tutD: 'Learn step by step against a fixed opponent', dc: 'Join our Discord server', dcD: 'Play along, give feedback, find opponents', skin: 'Design', holo: 'Hologram', desert: 'Desert', name: 'Your name', nameH: 'Enter a name to start', discord: 'Sign in with Discord', as: 'Signed in as', out: 'Sign out', stats: 'Statistics', wins: 'Wins', losses: 'Losses', vsBot: 'vs bot', none: 'No matches yet. When signed in, your matches count here.', won: 'Win', lost: 'Loss', test: 'Test sign-in', recent: 'Recent matches', guest: 'Without signing in nothing is counted.', mapT: 'Choose a map', mapC: 'Community maps', mapNone: 'No maps published yet.', mapWait: 'Loading …', mapErr: 'The list could not be loaded.', map: 'Map', rkMap: 'Ranked only on the current map', srch: "Matchmaking", invN: "Invite link", tugD: "One lane, two houses: order units and tear the other one down" },
 };
 const lang = () => {
   try { const v = localStorage.getItem('wf_lang'); if (v === 'de' || v === 'en') return v; } catch (e) {}
@@ -87,7 +87,7 @@ function buildStart() {
       el.querySelector('#stWho').textContent = n || L.name;
       el.querySelector('[data-drop="acc"]').title = signedIn ? L.accG : L.accN;
       const av = el.querySelector('#stAv'), pic = ownAvatar() ? avatarUrl(ownAvatar()) : signedIn && me0.user.avatar;
-      av.innerHTML = pic ? `<img src="${esc(pic)}" alt="" width="64" height="64">` : esc([...(n || '?')][0].toUpperCase());
+      av.innerHTML = `<span>${pic ? `<img src="${esc(pic)}" alt="" width="64" height="64" style="${zoomStyle(zoomed(pic, ownZoom()))}">` : esc([...(n || '?')][0].toUpperCase())}</span>`;
       el.querySelector('#stNh').hidden = !!n;
     };
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -151,7 +151,14 @@ function buildStart() {
     let map = '', label = ''; // the id and the shown name of the chosen map
     const official = () => MAPS.filter((m) => !m.test || el.dataset.test === '1'), choosable = () => true;
     const chosen = () => (game === 'alt' && map ? `<p class="st-mapn">${L.map}: ${esc(label)}</p>` : '');
-    const maps = () => {
+    let cmQuery = ''; // what was searched for among the community maps
+    let cmMaps = []; // their entries, for the window of one map
+    const mapInfo = (info) => {
+      const c = box(esc(info.name), '<div class="mc-d"></div>' + back);
+      c.dataset.step = 'mapinfo';
+      import('./map-community.js').then((m) => m.mapDetail(c.querySelector('.mc-d'), info, { lang: lang(), signedIn }));
+    };
+    const maps = (community = false) => {
       const c = box(L.mapT, official().map((m) => card(`data-map="${m.id}"`, esc(mapName(m.id, lang())))).join('') + `<details class="st-cm"><summary>${L.mapC}</summary><div class="st-cml"></div></details>` + back);
       c.dataset.step = 'maps';
       const d = c.querySelector('.st-cm'), list = c.querySelector('.st-cml');
@@ -162,9 +169,12 @@ function buildStart() {
           const r = await fetch('/api/maps');
           if (!r.ok) throw new Error(r.status);
           const found = (await r.json()).maps.filter((m) => /^[a-z0-9]{10}$/.test(m.id));
-          list.innerHTML = found.length ? found.map((m) => card(`data-map="c:${m.id}"`, esc(m.name), m.by ? esc(L.mapBy(m.by)) : '')).join('') : `<p>${L.mapNone}</p>`;
+          cmMaps = found;
+          if (found.length) (await import('./map-community.js')).communityList(list, found, { lang: lang(), query: cmQuery, onQuery: (q) => { cmQuery = q; } });
+          else list.innerHTML = `<p>${L.mapNone}</p>`;
         } catch (e) { list.dataset.got = ''; list.innerHTML = `<p>${L.mapErr}</p>`; }
       });
+      if (community && d) d.open = true; // back from the window of a map
     };
     const opponents = () => { next[el.querySelector('.st-rk').dataset.go](); if (game === 'alt' && choosable()) el.querySelector('.st-rk').dataset.step = 'next'; };
     const next = {
@@ -195,8 +205,9 @@ function buildStart() {
       else if (b && b.dataset.tut) { drop(null); tutorials(); }
       else if (b && b.dataset.tutgame === 'tug') { b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => el.querySelector('[data-tut]')?.focus(), { tutorial: true }); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.tutgame) { game = b.dataset.tutgame; pick({ dataset: { mode: 'tutorial' } }); }
-      else if (b && b.dataset.back) { const c = el.querySelector('.st-rk'); if (c.dataset.step === 'next' && game === 'alt' && choosable()) maps(); else if (c.dataset.step === 'maps' && offered(c.dataset.go).length === 1) shut(); else modes(c.dataset.go); }
-      else if (b && b.dataset.map !== undefined) { map = b.dataset.map; label = b.querySelector('.st-n').textContent; opponents(); }
+      else if (b && b.dataset.back) { const c = el.querySelector('.st-rk'); if (c.dataset.step === 'next' && game === 'alt' && choosable()) maps(); else if (c.dataset.step === 'mapinfo') maps(true); else if (c.dataset.step === 'maps' && offered(c.dataset.go).length === 1) shut(); else modes(c.dataset.go); }
+      else if (b && b.dataset.cm) { const info = cmMaps.find((m) => m.id === b.dataset.cm); if (info) mapInfo(info); }
+      else if (b && b.dataset.map !== undefined) { map = b.dataset.map; label = b.dataset.label ?? b.querySelector('.st-n').textContent; opponents(); }
       else if (b && b.dataset.game === 'tug' && el.querySelector('.st-rk').dataset.go === 'match') { game = 'tug'; next.tug(); }
       else if (b && b.dataset.mode === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => {}, { online: true }); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.game === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => el.querySelector('[data-go="bot"]')?.focus()); }).finally(() => { b.disabled = false; }); }
@@ -222,13 +233,21 @@ function buildStart() {
       }
     }
     el.addEventListener('keydown', onKey);
-    // a recording of Bene's (31.12.2026) when the mouse moves onto "find opponent"; quiet until the browser lets the page sound (a first click or key)
-    const find = el.querySelector('[data-go="match"]'), ping = new Audio('/audio/find-hover.mp3');
-    ping.preload = 'auto';
-    find?.addEventListener('mouseenter', () => {
-      let v = 1; try { const x = localStorage.getItem('wf_vol_fx'); if (x !== null && !Number.isNaN(+x)) v = Math.max(0, Math.min(1, +x)); } catch (e) {}
-      if (!v) return;
-      ping.volume = 0.5 * v; ping.currentTime = 0; ping.play().catch(() => {});
-    });
+    // recordings of Bene's (31.12.2026): the mouse moves onto "find opponent", onto the other tabs, onto the buttons bottom left, and a click anywhere in the menu;
+    // quiet until the browser lets the page sound (a first click or key)
+    const clip = (file, vol) => {
+      const a = new Audio('/audio/' + file); a.preload = 'auto';
+      return () => {
+        let v = 1; try { const x = localStorage.getItem('wf_vol_fx'); if (x !== null && !Number.isNaN(+x)) v = Math.max(0, Math.min(1, +x)); } catch (e) {}
+        if (!v) return;
+        a.volume = vol * v; a.currentTime = 0; a.play().catch(() => {});
+      };
+    };
+    const hover = (list, play) => el.querySelectorAll(list).forEach((n) => n.addEventListener('mouseenter', play));
+    hover('[data-go="match"]', clip('find-hover.mp3', 0.5));
+    hover('[data-go="bot"], [data-units], [data-editor]', clip('menu-hover.mp3', 0.2));
+    hover('.mb-fl .mb-f', clip('menu-hover-foot.mp3', 0.5));
+    const click = clip('menu-click.mp3', 0.25); // (the volumes even out how loud the recordings are: all about as loud as "find opponent")
+    el.addEventListener('click', (e) => { if (e.target.closest('button, a[href], [role="button"], label, select, input[type="checkbox"]')) click(); }, true);
   });
 };

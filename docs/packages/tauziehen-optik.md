@@ -68,8 +68,73 @@ Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binde
   Draht und Stellung erscheinen, sobald die Regeln sie melden.
 - **Gebaut:** `tug-scene.js` (Breite aus `rules.ch`), `tug-field.js` und `tug-field-map.js` (Plätze aus den
   Regeln, Deko mit der Länge gestreckt), `tug-water.js` (Welle mit der Bahnbreite gestreckt), neu
-  `tug-lines.js`, `render3d.js` (Modell einer Einheit mit `post` bleibt aus).
-- **Vertrag mit den Regeln:** `b.tug.wire[team]` wahr = Draht liegt (Platz `rules.wireLine.at`, sonst 0,475
-  der Länge vom eigenen Ende); eine Einheit mit `post: true` = MG-Stellung dort, wo sie steht; verschwindet
-  sie, bleiben die zerrissenen Säcke.
-- **Offen:** Draht und Stellungen nicht im Spiel angesehen (die Regeln fehlen noch); Leistung ungemessen.
+  `tug-lines.js`.
+- **Stand der Linien:** Der Draht liegt nach `rules.wire`; die MG-Stellungen sind Einheiten vom Typ `mg`
+  und haben das Modell jedes MG-Nests (siehe Runde 2).
+
+## Runde 2: Treffer, Tod, Draht als Figur (31.12.2026)
+
+- **Problem:** Treffer und Tod gingen im Gefecht unter; vom Draht war nur die Beschriftung zu sehen.
+- **Absicht:** Man sieht sofort, wer getroffen wird und wer fällt.
+- **Ziel:** Zwei Trefferstufen, ein sichtbares Zeichen je Gefallenem, Draht und MG-Stellung als Figuren.
+- **Gebaut:**
+  - `tug-look-fx.js`: kleiner Treffer glimmt, schwerer (ab 40 Schaden oder einem Viertel des Lebens) blitzt
+    weiß, mit Funken und Staub. Wer fällt, hinterlässt ein aufsteigendes Kreuz in Teamfarbe, ein Mann dazu
+    einen dunkelroten Spritzer (nur bei eingeschaltetem Blut). Fällt eine Stellung: Blitz und Trümmer.
+    Blitze werden nicht mehr vom Boden abgeschnitten (`depthTest` aus).
+  - `tug-lines.js`: je Seite zwei Rollen Draht über die ganze Breite, Wimpel in Teamfarbe.
+  - MG-Stellung: nichts gebaut, das vorhandene MG-Nest-Modell steht dort schon als Figur. Der eigene,
+    nie sichtbare Sandsack-Entwurf ist wieder entfernt.
+- **Angesehen:** Bilder aus dem echten Spiel mit eingesetzten Männern (Treffer, Kreuze, Draht, Stellungen,
+  Fall einer Stellung), keine Seitenfehler. Leistung nicht gemessen.
+- **Kosten:** kein Subagent.
+- **Offen:** Das Stocken von 50 ms und die leisere Tonspur beim Fall der Dachstellung gehören nicht zur
+  Optik und sind nicht gebaut.
+
+## Runde 3: Ruckeln und Absturz im späten Spiel, Darstellung (31.12.2026)
+
+**Gemessen** (lokales Spiel, je Welle 40 Mann und 8 Kampfpanzer, kein Lasttest; gezählt werden Teile im Grafikspeicher):
+- Fahrzeuge, die klein im Bild sterben, ließen ihre Besatzung für immer im Grafikspeicher (48 Teile nach 48 Panzern), weil `poseUnit` die Besatzung aus dem Baum nimmt. Behoben in `freeUnit`.
+- Wracks mit Todesanimation ließen ihre Einzelteile liegen (aus dem Code, `wreck-bake.js`; die Zählung oben trifft diesen Weg nicht). Behoben: `bakeWreck` und `freeOwned` geben alles frei.
+- 14 Wellen: vorher 640 auf 957 Teile und weiter steigend, nachher 704 auf 821; in der Nachmessung steht der Stand ab Welle 9 bei 794 bis 795.
+- Gilt in jedem Modus, nicht nur im Tauziehen.
+
+**Aus dem Code, ohne Messung:** neu gebaute Figur bei Stufenwechsel gab die alte nicht frei (behoben); Instanz-Puffer (Kettenglieder) wurden nie freigegeben (behoben); im Tauziehen bleiben höchstens 30 Krater (vorher 160) und 600 Teilchen, im Performance-Modus 12 und 250 (`tug-limits.js`).
+
+**Verworfen, weil ohne Wirkung in der Messung:** gemeinsame Bauteile beim Tod behalten; ab 130 Einheiten gröber zeichnen.
+
+**Offen:** Ob Laptops damit nicht mehr abstürzen, ist unbelegt (Browser-Lasttest braucht Bens Ja). Die Kosten je lebender Einheit sind unverändert. Leichen und Wracks verschwinden im Tauziehen ab der ersten Minute sofort (Zeitstempel 0, `wreck0` in `game.js`); nicht geändert, weil mehr davon Leistung kostet.
+
+**Kosten:** keine Subagenten.
+
+## Runde 4: Marker für Massentreffer und Kombos (31.12.2026)
+
+`tug-combo.js`: „×N“ in der Farbe der Seite, die getroffen hat, am letzten Abschussort; ab 2 sichtbar, größer ab 5 / 10 / 20 mit kurzem Aufspringen, eine neue Kombo beginnt, während die alte ausblendet. Vier feste Sprites, Zeichnen nur bei neuer Zahl (höchstens 10-mal je Sekunde). `b.tug.combo[team] = { n, level, until }` gilt, sobald das Spiel es liefert; bis dahin zählt der Marker selbst (abgelaufene Einheiten zählen nicht).
+
+**Geprüft:** Standbild im echten Spiel (×4 und ×22), keine Konsolenfehler, kein Wachstum im Grafikspeicher über die Kombo-Runden, 13 Tests grün. **Ungeprüft:** echtes `b.tug.combo`, Nacht, Hochformat, Sitz 2. **Annahme:** `level` 0 bis 3 ist die Stufe, ein Wert über 3 die Abschusszahl.
+
+**Kosten:** ein Experte, 197 s, 215k Token.
+
+## Runde 4, Nachtrag Wucht (31.12.2026)
+
+Kombo-Marker mit Einschlag, Nachfedern, Ruck, Aufblitzen, Schablonenschnitt, Rangstreifen, Funken und Staub; Schadenszahlen gebündelt ab 200, höchstens 8; Performance-Modus schlichter; je Stufe ein selbst erzeugter Ton (`tug-combo-sfx.js`, Lautstärke = Effektregler).
+
+**Geprüft:** Standbilder aus dem echten Spiel; Töne offline gerendert (Spitzen 0,30 bis 0,62, Regler 0 = still), keine Konsolenfehler, 13 Tests grün. **Offen:** Töne nicht nach Gehör abgenommen; die hohe Kombo-Zahl verdeckt Einheiten und kann eine Schadenszahl überlagern. **Ungeprüft:** Performance-Modus, Nacht, Hochformat, Sitz 2, echtes `b.tug.combo`.
+
+**Kosten:** derselbe Experte, 348 s, 268k Token.
+
+## Runde 6, Draht aufziehen und wegnehmen (31.12.2026)
+
+Die Rollen ziehen sich in etwa 1 s quer über die Bahn aus, Pfosten und Wimpel springen nacheinander auf, dazu Staub (nicht im Performance-Modus); Abbauen läuft rückwärts, danach ist nichts mehr zu sehen. Die Optik liest `b.tug.wire[team] = { up, until }`; fehlt der Eintrag, steht der Draht. Keine neue Geometrie je Schaltvorgang.
+
+**Geprüft:** Standbilder aus dem echten Spiel (Stand von Hand gesetzt), 6-mal Umschalten ohne Zuwachs bei den Geometrien (426 → 419), keine Konsolenfehler, 17 Tests grün. **Ungeprüft:** echter Spielstand, Performance-Modus, Nacht.
+
+**Kosten:** ein Experte, 206 s, 191k Token.
+
+## Runde 7, Kombo-Zähler am Bildschirm (31.12.2026)
+
+Fester Zähler ab 2 Abschüssen in Folge (`tug-combo-hud.js`): eigene Serie links groß, Gegner rechts, Stufenton mit dem Einschlag, dazu ein gedrosselter Zähl-Klick. Darunter die Punktzahl je Seite, die nur wächst. Der Feldmarker erscheint jetzt erst ab 5. Die Anzeige liest `b.tug.score[team]`; fehlt der Wert, zählt sie selbst (100 × (Stufe + 1) je Abschuss).
+
+**Geprüft:** Bilder aus dem echten Spiel am PC und am Handy hoch, keine Konsolenfehler, nach Verlassen der Partie ist die Anzeige weg, 13 Tests grün. **Offen:** Ton nicht angehört; Schilder im Feld (Haus, Brandgraben) können den Zähler kurz überlappen. **Ungeprüft:** echte Punktzahl und Serie vom Spiel.
+
+**Kosten:** ein Experte, 454 s, 226k Token.

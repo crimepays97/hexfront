@@ -226,9 +226,7 @@
    "file": "find-hover.mp3",
    "bytes": 13293,
    "seconds": null,
-   "usedBy": [
-    "start.js"
-   ]
+   "usedBy": []
   },
   {
    "file": "flame-lob.wav",
@@ -501,6 +499,24 @@
    "usedBy": [
     "cards-sfx.js"
    ]
+  },
+  {
+   "file": "menu-click.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": []
+  },
+  {
+   "file": "menu-hover-foot.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": []
+  },
+  {
+   "file": "menu-hover.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": []
   },
   {
    "file": "mg1-loop.wav",

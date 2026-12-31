@@ -52,7 +52,7 @@ describe("what the 14 cards do", () => {
   });
   it("Sprengfalle: three houses blow up under who takes them and belong to nobody", () => {
     const b = make(["krasny", "aegis"]); turn(b, "falle"); const h = b.hz, k = 0, bb = h.bb[k]; b.town = [0, 0];
-    for (let i = 1; i <= 4; i++) { b.units = []; h.own[k] = 0; const t = man(b, 1, bb[0] - 40, (bb[2] + bb[3]) / 2, "kol"); t.tac = 0; const hp = t.hp; for (let n = 0; n < 400 && h.own[k] === 0; n++) { t.x = bb[0] - 40; t.y = (bb[2] + bb[3]) / 2; run(b, 1); } expect(h.own[k]).toBe(i <= 3 ? -1 : 1); if (i <= 3) expect(t.hp).toBeLessThan(hp - 200); else expect(t.hp).toBe(hp); }
+    for (let i = 1; i <= 4; i++) { b.units = []; h.own[k] = 0; const t = man(b, 1, bb[0] - 40, (bb[2] + bb[3]) / 2, "ak"); t.hp = t.mh = 1250; t.tac = 0; /* (a man: vehicles take no houses; with the health of the tank that stood here) */ const hp = t.hp; for (let n = 0; n < 400 && h.own[k] === 0; n++) { t.x = bb[0] - 40; t.y = (bb[2] + bb[3]) / 2; run(b, 1); } expect(h.own[k]).toBe(i <= 3 ? -1 : 1); if (i <= 3) expect(t.hp).toBeLessThan(hp - 200); else expect(t.hp).toBe(hp); }
   });
   it("Einberufung: up to eight workers become men; Krasny Vektor gets pairs", () => {
     for (const f of FACS) { const b = make([f, "aegis"]); b.workers[0] = 9; turn(b, "einzug"); run(b, 2); expect(b.workers[0], f).toBe(1); expect(fieldCount(b, 0), f).toBe(8); expect(b.free[0]).toBeLessThanOrEqual(1); }

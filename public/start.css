@@ -682,3 +682,17 @@ body:has(#start) #stage .sg-w{max-height:calc(100vh - var(--mb-h,92px) - 232px)}
 #stage .sg-pr em{font-style:normal;font-size:15px;color:#93a5b3}
 @media (max-width:1280px){#stage .sg-w{left:12px;width:min(300px,calc(100vw - 24px))}#stage.sg-shop .sg-p{display:none}}
 @media (max-width:900px){#stage.sg-shop .sg-s{top:auto;bottom:96px;max-height:22vh}#stage .sg-w{top:72px;max-height:calc(100vh - 72px - 22vh - 130px)}}
+/* the workshop page of the command center (units-menu.js, Bene 31.12.2026): cards with what a unit carries into the match */
+#units .um-shtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px}
+#units .um-slots{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:13px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:color-mix(in srgb,var(--fc) 45%,#fff)}
+#units .um-slots i{display:flex;gap:6px}
+#units .um-slots u{width:9px;height:9px;border:1px solid #ffffff77;transform:rotate(45deg);text-decoration:none}
+#units .um-slots u.on{background:var(--fc);border-color:var(--fc)}
+#units .um-slots b{color:#eef5fa;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#units .um-sk .um-kp s{margin-left:8px;font-weight:400;font-size:13px;color:#a89b83}
+#units .um-k.um-sk>span{justify-content:flex-start;font-size:12.5px;line-height:1.25;color:#f1ebdd}
+#units .um-k.um-sk>span.um-std{color:#a89b83}
+#units .um-k.um-sk.um-fitted{border-color:var(--fc);box-shadow:inset 0 -3px 0 var(--fc)}
+#units .um-k.um-sk.um-fitted::after{height:62%}
+@media (min-width:761px){#units .um-tiles{grid-template-columns:repeat(12,1fr)}#units .um-tile{grid-column:span 3}#units .um-tile.um-wide{grid-column:span 4}} /* "for everyone", situation cards and workshop share one row */
+#units .um-k.um-sk>span{flex:0 0 100%}

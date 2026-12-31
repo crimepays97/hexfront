@@ -31,14 +31,14 @@ export function plazaMark(b, { at, me, lang, names, colors, avatars, now }) {
   if (z && z.p !== last.p) last = { p: z.p, at: now, moving: true }; else if (now - last.at > 700) last.moving = false; // nobody is on the square any more: what was begun stands still
   const m = z ? markModel(z, b.tick, { me, lang, names, moving: last.moving }) : null;
   if (!m) { if (el) el.hidden = true; return; }
-  if (!el) { el = document.createElement('div'); el.id = 'plazamark'; el.innerHTML = `<div class="pm-row"><img class="pm-o" alt="" draggable="false">${wheel('take')}${wheel('lock')}</div><span class="pm-s"></span>`; document.body.append(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'plazamark'; el.innerHTML = `<div class="pm-row"><span class="pm-o"><img alt="" draggable="false"></span>${wheel('take')}${wheel('lock')}</div><span class="pm-s"></span>`; document.body.append(el); }
   el.hidden = false; el.style.transform = `translate(${Math.round(at[0])}px,${Math.round(at[1])}px) translate(-50%,-100%)`;
   const key = JSON.stringify([m.owner, m.take && [m.take.side, Math.floor(m.take.part * 100)], m.lock?.left, m.say, colors, avatars, b.factions]);
   if (el.dataset.k === key) return;
   el.dataset.k = key; el.dataset.s = m.state;
   const [o, take, lock] = el.firstChild.children, ring = (w, part, text) => { w.querySelector('.pm-r').style.strokeDashoffset = LEN * (1 - part); w.lastChild.textContent = text; };
-  o.hidden = m.owner === null; if (m.owner !== null) { faceInto(o, faceOf(b, m.owner, avatars)); o.style.setProperty('--c', colors[m.owner]); }
-  take.hidden = !m.take; if (m.take) { faceInto(take.firstChild, faceOf(b, m.take.side, avatars)); take.style.setProperty('--c', colors[m.take.side]); ring(take, m.take.part, ''); }
+  o.hidden = m.owner === null; if (m.owner !== null) { faceInto(o.firstChild, faceOf(b, m.owner, avatars)); o.style.setProperty('--c', colors[m.owner]); }
+  take.hidden = !m.take; if (m.take) { faceInto(take.firstChild, faceOf(b, m.take.side, avatars), true); take.style.setProperty('--c', colors[m.take.side]); ring(take, m.take.part, ''); }
   lock.hidden = !m.lock; if (m.lock) { lock.style.setProperty('--c', colors[m.owner]); ring(lock, m.lock.part, m.lock.left); }
   const s = el.lastChild; s.hidden = !m.say; s.textContent = m.say + (m.take ? ` · ${Math.floor(m.take.part * 100)} %` : ''); s.style.setProperty('--c', m.take ? colors[m.take.side] : '#ffd21f');
 }

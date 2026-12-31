@@ -23,6 +23,15 @@ Der Spieler baut in einer leeren Wüste auf einem Raster von 100 Einheiten eine 
 - **Bodentexturen (V766):** 32 Materialien, gemalt mit einem runden Pinsel von 50 bis 2.000 Durchmesser, Kante 0 % (weich) bis 100 % (hart), Deckkraft 5 bis 100 %. Je Punkt (alle 25) bis zu zwei Materialien. Nur Aussehen, keine Wirkung auf Regeln.
 - Grenzen: 4.000 Teile, 300 Einheiten.
 
+## Schräg und rund (31.12.2026)
+- **Frei drehen:** Jedes Gebäude und jedes feste Teil lässt sich in jedem Winkel aufstellen (Regler „Drehung“ 0–359°, R = 15°, Umschalt+R = zurück). Auf den Vierteln (0, 90, 180, 270) liegt alles wie bisher im Raster; schräg liegt es auf Zehnerschritten (Umschalt: ganz frei). R überspringt Winkel, in denen kein Platz ist.
+- **Regeln:** Ein schräges Haus steht für die Regeln da, wo seine Wände sind (Laufen, Schüsse, Sicht, Nebel, Besetzen, Dachstellungen, Einsturz): `public/tilt.js`. In der Liste `b.city` bleiben x, y, hw, hh der gerade Kasten darum; dazu kommen rot, cs, sn, ow, oh. Häuser auf den Vierteln tragen diese Felder nicht und rechnen genau wie vorher.
+- **Kurvenstraßen:** Bei einer Straßenart „Verlauf: Kurve“ wählen, Anfang A und Ende B klicken (oder von A nach B ziehen). Zwischen beiden liegen 3 bis 7 Knoten zum Ziehen. Die Linie geht durch die Enden und die gezogenen Knoten und biegt dabei so wenig wie möglich (`road-knots.js`); die freien Knoten verteilen sich gleichmäßig darauf. Rechtsklick auf einen gezogenen Knoten lässt ihn wieder los. Knoten lassen sich auch mit „Auswählen“ ziehen, dort auch Breite ändern und löschen. Vor dem zweiten Klick bricht Rechtsklick oder Esc ab.
+- **Einrasten:** Anfang und Ende einer Kurve halten sich an den Enden anderer Straßen (dann läuft die neue ohne Knick weiter) und auf deren Mittellinie (Abzweig, Kreuzung). Das gilt für Kurven, Rasterstraßen und Feldwege. Umschalt beim Ziehen dreht in 15°-Schritten. Ein Klick auf ein Ende beginnt dort die nächste Straße.
+- **Raster (Taste G):** Eingeschaltet rasten Kurvenpunkte, Teile, Einheiten, Lineal, Texturpinsel und Bereich ein (Punkte in 50er-Schritten); ausgeschaltet liegt alles frei. Straßen haben vor dem Raster Vorrang.
+- Format: `map.roads = [{ k, n, p: [[x, y], …], c?: Knoten, h?: gezogene Knoten }]`, höchstens 200 Straßen mit je 60 Punkten und 12 Knoten. Ältere Straßen ohne Knoten bekommen ihre Punkte als Knoten.
+- Kurvenstraßen sind nur Bild, wie die Straßen im Raster. Über Wasser hören sie auf; dort trägt eine gemalte Brücke den Weg.
+
 ## Spielertext
 Deutsch: „Map-Editor“, „Testen“, „Zurück zum Bauen“, Namen der Bausteine. Englisch: „Map editor“, „Test“, „Back to building“. Alle Namen stehen zweisprachig in `public/map-assets.js`.
 
@@ -49,7 +58,15 @@ Format der Karte: Kopf von `map-data.js`. Es trägt eine Versionsnummer; `cleanM
 
 Prüfen: `npx vitest run test/map-editor.test.ts` (Regeln) und `node test/map-editor-check.mjs` (zeichnet jeden Baustein in jeder Form im Browser).
 
+**Kreuzungen.** Wo sich befestigte Straßen (Asphalt, Betonplatten, Terrakotta) kreuzen oder eine auf die andere stößt,
+setzt das Bild von selbst eine Kreuzung: offene Fläche mit runden Ecken, auf jedem Arm Zebrastreifen, Haltelinie und
+Ampel (breite Straßen mit Ausleger). Gerechnet in `junctions(map)` (map-data.js), gezeichnet in `junctionMesh`
+(map-models.js). Nur Bild, keine Regel liest es. Feldwege bekommen keine. Eine Straße, die spitz (unter 25°) in eine
+andere einläuft, gilt als Einfädelung und bekommt keine.
+
 ## Entscheidungen
+- Bene (31.12.2026): Straßen diagonal und in richtigen Bögen bauen, Gebäude frei drehen. Von der KI gewählt: Bedienung, 15°-Schritte, Grenzen für Kurvenstraßen.
+- Bene (31.12.2026): Kurven mit A und B und Knoten zum Ziehen, sauber verbindbar, gleichmäßig; Raster für alles zuschaltbar. Von der KI gewählt: 3 bis 7 Knoten, Art der Linie, Anschluss bis etwa 80° ohne Knick, Rasterweite 50, Pinsel eingeschlossen.
 - Bene (24.12.2026): Editor aus allen vorhandenen Bausteinen, freie Maße, Raster 100, Flüsse und Brücken, Start in leerer Wüste, Einheiten und Gefechte wie im Duell-Simulator, Zugang über das Hauptmenü.
 - Bene (24.12.2026): größere Wohnhäuser, öffentliche Gebäude, Beläge für Plätze, viel Deko; 2, 3 oder 4 Straßenzellen nebeneinander werden eine große Straße, ebenso Feldwege.
 - Bene (25.12.2026): Supermarkt mit Parkplatz, kleine Wohnhäuser, Fabrikhallen, Lagerhäuser.
@@ -59,3 +76,12 @@ Prüfen: `npx vitest run test/map-editor.test.ts` (Regeln) und `node test/map-ed
 - Bene (27.12.2026): Vorlage „CLASSIC V2“ unter „Laden“ (`public/maps/classic-v2.js`), die gekürzte Karte des neuen Classic. Änderungen im Editor wirken nicht auf das Spiel; die Datei selbst ist aber die Spielkarte.
 - Bene (29.12.2026): Vorlage „Classic V3“ (`public/maps/classic-v3.js`), Kopie der Karte des neuen Classic, wie sie im Match steht: `classic-v2.js` samt Vorfeld aus `classic-front.js` (Feldwege, Tankstellen, Funkmasten, Felder). Von der KI gewählt: feste Kopie; das Spiel liest sie nicht, spätere Änderungen an der Spielkarte kommen nicht hinein.
 - Bene (27.12.2026): Reichweitenkreis beim Platzieren (vor und nach dem Klick) und beim Anklicken einer Einheit (`reachOf` in `map-data.js`, `reach` in `map-editor.js`). Von der KI gewählt: die zuletzt gesetzte Einheit behält einen dünnen Kreis, kein Kreis im Testkampf.
+
+## Saubere Einmündungen und echte Zebrastreifen (Bene 31.12.2026)
+
+- Wo Straßen zusammentreffen, zeichnet das Bild dort nur noch die offene Fläche; die Straßen selbst enden an ihrem Rand (`cuts`, `cutLine` in `map-data.js`). So ragt keine Linie und kein Straßenende mehr hinein.
+- Flache Abzweigungen sind zwei Arme, die Kreuzung beginnt dort, wo sie auseinander sind. Zwei Straßen, die sich im Winkel an den Enden treffen, werden ohne Markierungen verbunden (`bends`).
+- Zebrastreifen: viele schmale Streifen längs der Straße mit gleich breiten Lücken.
+- Von der KI gewählt: Streifenmaße, Grenze der Abzweigung (höchstens 700 Einheiten), die Verbindung am Knick. Nur Darstellung.
+- Radieren: unveränderte Kurven werden nicht mehr neu gebaut, der Kurvenbau und die Kreuzungssuche sind schneller.
+- Pinsel bis 1000 (Kurvenstraßen weiter höchstens 500, mehr Spuren gibt es nicht).

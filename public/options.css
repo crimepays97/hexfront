@@ -54,8 +54,8 @@ html:root body:has(#start) :is(#tools #optBox,#tools #gfxBox,#tools #langBox,#to
 #optwin .km-bar{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:stretch}
 #optwin .km-cat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;background:rgba(227,190,110,.08);border:1px solid rgba(227,190,110,.35)}
 #optwin .km-row{display:flex;flex-wrap:wrap;gap:6px}
-#optwin .km-card{position:relative;width:86px;height:80px;padding:0;background:#1b150c center/cover;border:1px solid rgba(227,190,110,.35)}
-#optwin .km-card span{position:absolute;left:0;right:0;bottom:0;padding:2px 3px;font-size:10.5px;line-height:1.15;background:rgba(0,0,0,.68);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#optwin .km-card{position:relative;width:104px;height:80px;padding:0;background:#1b150c center/cover;border:1px solid rgba(227,190,110,.35)}
+#optwin .km-card span{position:absolute;left:0;right:0;bottom:0;padding:2px 3px;font-size:10.5px;line-height:1.15;background:rgba(0,0,0,.68);overflow:hidden;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
 #optwin .km-card kbd{position:absolute;top:3px;left:3px}
 #optwin :is(.km-card,.km-cat):hover{border-color:#ffd98e}
 #optwin :is(.km-card,.km-cat).on{border:2px solid #ffd98e;box-shadow:0 0 0 2px rgba(255,217,142,.35),0 0 14px rgba(255,217,142,.5)}

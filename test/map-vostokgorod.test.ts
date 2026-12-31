@@ -57,7 +57,7 @@ describe('map Vostokgorod', () => {
   it('men and tanks reach the other bank, and only over the bridges', () => {
     const b: any = createRt(5, { probe: true, alt: true, factions: ['aegis', 'krasny'], map: MAP }); b.units = b.units.filter((u: any) => u.t !== 'mgx'); b.hz.own.fill(0); b.hz.need = b.hz.need.map(() => 1e9);
     const west = riverX(0) - RIVER.bank - 9, mk = (z: number, o: any) => { const [x, y] = toField(west, z), u = simUnit(b, { id: b.nid++, team: 0, x, y, ...o }, 0); u.born = undefined; b.units.push(u); return u; };
-    const men = [-100, -20, 90, 100].map((z) => mk(z, { t: 'sol', w: 'ak' })), tank = mk(20, { t: 'kol' }), all = [...men, tank], done = new Set<number>(); b.oil = [1e7, 1e7];
+    const men = [-100, -20, 90, 100].map((z) => mk(z, { t: 'sol', w: 'ak' })), tank = mk(130, { t: 'kol' }) /* on the avenue: a tank keeps to the roads */, all = [...men, tank], done = new Set<number>(); b.oil = [1e7, 1e7];
     for (let i = 0; i < 60 * 150 && done.size < all.length; i++) {
       rtStep(b, []);
       for (const u of all) { const [x, z] = fromField(u.x, u.y); if (Math.abs(x - riverX(z)) < RIVER.water) expect(BRIDGES.some((q) => Math.abs(z - q.z) < q.hw + 0.5), 'in the water at ' + x.toFixed(1) + ', ' + z.toFixed(1)).toBe(true); if (x > riverX(z) + RIVER.bank) done.add(u.id); }

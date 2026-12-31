@@ -1,5 +1,6 @@
 // duo-lobby.js - the lobby of a match two against two (V586): two teams side by side, two places each. Whoever sits here can take another free place,
 // fill a free place with a bot, share the invite link and say ready. Only the DOM; the connection lives in game.js, the rules of the places in src/game-room.ts.
+import { zoomStyle } from './avatars.js';
 const LEVELS = ['easy', 'medium', 'hard', 'veryhard'];
 const T = {
   de: { title: '2 gegen 2', mine: 'Dein Team', theirs: 'Gegner', you: 'Du', free: 'Freier Platz', move: 'Hierher wechseln', add: 'Bot dazu', out: 'Entfernen', left: 'Links in der Basis', right: 'Rechts in der Basis',
@@ -23,7 +24,7 @@ function place(m, t, i) {
   if (freePlace(m, i)) return `<div class="dl-p free"><div class="wx-av"><span>+</span></div><div class="dl-m"><b>${t.free}</b><small>${half}</small></div><div class="dl-a"><button type="button" class="wx-bt wx-q" data-seat="${i}">${t.move}</button>`
     + `<span class="dl-b"><select data-level aria-label="${t.bot}">${LEVELS.map((l) => `<option value="${l}"${l === level ? ' selected' : ''}>${t[l]}</option>`).join('')}</select><button type="button" class="wx-bt wx-q" data-bot="${i}">${t.add}</button></span></div></div>`;
   const av = m.avatars?.[i], me = i === m.me, bot = m.bots[i], ready = bot || m.ready[i];
-  return `<div class="dl-p${me ? ' me' : ''}"><div class="wx-av">${av ? `<img src="${esc(av)}" alt="">` : `<span>${esc([...m.names[i]][0].toUpperCase())}</span>`}</div><div class="dl-m"><b>${esc(m.names[i])}</b><small>${half}${me ? ' · ' + t.you : ''}</small></div>`
+  return `<div class="dl-p${me ? ' me' : ''}"><div class="wx-av">${av ? `<img src="${esc(av)}" alt="" style="${zoomStyle(av, true)}">` : `<span>${esc([...m.names[i]][0].toUpperCase())}</span>`}</div><div class="dl-m"><b>${esc(m.names[i])}</b><small>${half}${me ? ' · ' + t.you : ''}</small></div>`
     + `<div class="dl-a"><span class="dl-r${ready ? ' on' : ''}">${ready ? '✓ ' + t.ready : t.wait}</span>${bot ? `<button type="button" class="wx-bt wx-q" data-unbot="${i}">${t.out}</button>` : ''}</div></div>`;
 }
 

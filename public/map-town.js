@@ -1,6 +1,8 @@
 // map-town.js - a map as the town of a match: houses, walls, water, scenery and the big square. Pure rules, no DOM and no three.
 // Apart from map-data.js so that rt.js can use it (map-data.js imports rt.js).
-import { ASSETS, footOf } from './map-assets.js';
+import { ASSETS, footOf, quarterOf } from './map-assets.js';
+import { tilted } from './tilt.js';
+import { dsin, dcos } from './sim.js';
 import { KINDS } from './deco.js';
 
 export const CELL = 100;
@@ -46,18 +48,29 @@ export function waterRects(map) {
 }
 /** [x, y, half w, half h] of a part of an item -> where it lies after the turn of the item (quarters). */
 export function turnBox([x, y, w, h], deg) { const q = ((Math.round(deg / 90) % 4) + 4) % 4; return q === 0 ? [x, y, w, h] : q === 1 ? [-y, x, h, w] : q === 2 ? [-x, -y, w, h] : [y, -x, h, w]; }
+/** [x, y] turned by any angle round (0, 0): the quarters exactly, the rest with the sine of sim.js (the same in every browser). */
+export function turnPoint(x, y, deg) {
+  const [q, rest] = quarterOf(deg), [px, py] = turnBox([x, y, 0, 0], q);
+  if (!rest) return [px, py];
+  const a = (rest * Math.PI) / 180, c = dcos(a), s = dsin(a);
+  return [px * c - py * s, px * s + py * c];
+}
+/** A box along the axes turned round its own middle by the part of `deg` that is no quarter (tilt.js). */
+const tiltBy = (box, deg) => { const rest = quarterOf(deg)[1]; if (!rest) return box; const a = (rest * Math.PI) / 180; return tilted(box, rest, dcos(a), dsin(a)); };
+/** A part [x, y, w, h] of an item -> its box on the field, without id and kind. */
+const partBox = (i, [bx, by, w, h]) => { const [q] = quarterOf(i.r), [, , hw, hh] = turnBox([0, 0, w / 2, h / 2], q), [ox, oy] = turnPoint(bx, by, i.r); return { x: i.x + ox, y: i.y + oy, hw, hh }; };
 const chance = (seed, n) => { const s = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); };
 /** The scenery that comes with an item (`with` in map-assets.js), where it lies on the field: [{ a, x, y, r, s, part }]. part: its number, the same in the rules and in the picture. */
 export function partsOf(i) {
   const list = ASSETS[i.a].with; if (!list) return [];
-  return list.map(([a, x, y, deg, share = 1], part) => { const [px, py] = turnBox([x, y, 0, 0], i.r); return { a, x: i.x + px, y: i.y + py, r: (deg + i.r) % 360, s: Math.floor(chance(i.s, part + 100) * 1000), part, on: share >= 1 || chance(i.s, part) < share }; }).filter((p) => p.on);
+  return list.map(([a, x, y, deg, share = 1], part) => { const [px, py] = turnPoint(x, y, i.r); return { a, x: i.x + px, y: i.y + py, r: (deg + i.r) % 360, s: Math.floor(chance(i.s, part + 100) * 1000), part, on: share >= 1 || chance(i.s, part) < share }; }).filter((p) => p.on);
 }
 /** The part of an item that is house: [x, y, w, h] round its middle, unturned. */
 const bodyOf = (a) => a.body ?? [0, 0, a.w, a.h];
 /** The house of an item as the rules see it (city.js makeCity makes the same). */
 export function houseOf(i) {
-  const a = ASSETS[i.a], [bx, by, bw, bh] = bodyOf(a), [ox, oy, hw, hh] = turnBox([bx, by, bw / 2, bh / 2], i.r), fl = i.fl ?? a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (bw * bh) / 60000))); // a house of up to 6 cells as in the town of a match, a larger one up to three times as much
-  return { x: i.x + ox, y: i.y + oy, hw: hw - HOUSE_GAP, hh: hh - HOUSE_GAP, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, ...(a.model ? { model: a.model, turn: i.r, w0: bw, h0: bh, top: turnBox(a.top, i.r) } : {}) };
+  const a = ASSETS[i.a], [bx, by, bw, bh] = bodyOf(a), [q] = quarterOf(i.r), [, , hw, hh] = turnBox([0, 0, bw / 2, bh / 2], q), [ox, oy] = turnPoint(bx, by, i.r), fl = i.fl ?? a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (bw * bh) / 60000))); // a house of up to 6 cells as in the town of a match, a larger one up to three times as much
+  return tiltBy({ x: i.x + ox, y: i.y + oy, hw: hw - HOUSE_GAP, hh: hh - HOUSE_GAP, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, ...(a.model ? { model: a.model, turn: q, w0: bw, h0: bh, top: turnBox(a.top, q) } : {}) }, i.r);
 }
 /** What stands on the map, for the rules: the list b.city (houses, buildings, low walls, water), with .deco (deco.js) and .$town / .$nav (city.js). `item`: number of the item it came from; `part`: number of the scenery that came with it. */
 export function mapCity(map) {
@@ -68,8 +81,8 @@ export function mapCity(map) {
     for (const p of partsOf(i)) { const kind = ASSETS[p.a].col; if (kind) city.deco.push({ kind, x: p.x, y: p.y, r: ASSETS[p.a].rad ?? KINDS[kind][1], solid: !!KINDS[kind][0], item, part: p.part }); }
     if (!a.col) return;
     if (a.col === 'house') city.push({ ...houseOf(i), comp: item, item });
-    else if (a.col === 'block') { const [hw, hh] = footOf(a, i.r); city.push({ ...fix, x: i.x, y: i.y, hw: hw - 10, hh: hh - 10, mh: Infinity, hp: Infinity, item }); }
-    else if (a.col === 'low' || a.col === 'wall') for (const b of a.boxes ?? [[0, 0, a.w, a.h]]) { const [x, y, hw, hh] = turnBox([b[0], b[1], b[2] / 2, b[3] / 2], i.r); city.push({ ...fix, ...(a.col === 'low' ? { low: 1, mh: a.hp, hp: a.hp } : { mh: Infinity, hp: Infinity }), x: i.x + x, y: i.y + y, hw, hh, item }); }
+    else if (a.col === 'block') { const [hw, hh] = footOf(a, quarterOf(i.r)[0]); city.push(tiltBy({ ...fix, x: i.x, y: i.y, hw: hw - 10, hh: hh - 10, mh: Infinity, hp: Infinity, item }, i.r)); }
+    else if (a.col === 'low' || a.col === 'wall') for (const b of a.boxes ?? [[0, 0, a.w, a.h]]) city.push(tiltBy({ ...fix, ...(a.col === 'low' ? { low: 1, mh: a.hp, hp: a.hp } : { mh: Infinity, hp: Infinity }), ...partBox(i, b), item }, i.r));
     else city.deco.push({ kind: a.col, x: i.x, y: i.y, r: a.rad ?? KINDS[a.col][1], solid: !!KINDS[a.col][0], item });
   });
   const built = city.filter((c) => !c.stall), box = (l) => ({ x0: Math.min(...l.map((c) => c.x - c.hw)), x1: Math.max(...l.map((c) => c.x + c.hw)) });

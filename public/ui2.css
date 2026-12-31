@@ -325,6 +325,7 @@ html:root body.ui2.laycl #scorebox#scorebox.sc-alt .cm-b:hover .cm-p{filter:brig
 #unitbox#unitbox.sheet .mi-top{display:flex;gap:.7em;align-items:center;margin-bottom:.35em}
 #unitbox#unitbox.sheet .mi-top>i{flex:none;width:92px;height:84px;background:#1d170f center/cover;border:1px solid #8a6d3b}
 #unitbox#unitbox.sheet .mi-top>div{min-width:0;display:grid;gap:.25em}
+html:root #unitbox#unitbox.sheet .mi-top>i>s{display:block;width:100%;height:100%;background:center/cover;text-decoration:none}
 #unitbox#unitbox.sheet .mi-fac{display:flex;align-items:center;gap:.4em;color:var(--fc);white-space:nowrap}
 #unitbox#unitbox.sheet .mi-fac .fc-logo{flex:none;width:1.5em;height:1.5em}
 #unitbox#unitbox.sheet .mi-dim{color:#9da2a9}

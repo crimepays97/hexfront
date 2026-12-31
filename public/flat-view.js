@@ -11,7 +11,7 @@ import { FX_MONO } from './real-fx.js';
 
 const BG = new THREE.Color(0xf3f5f7);
 /** Light and air of the style, for LOOKS in render3d.js: neutral, so white stays white; a strong sun and little light from the sky, so the sides of a house differ clearly. */
-export const FLAT_LOOK = { fog: 0xf3f5f7, fogOfWar: 0xaab3bd, track: 0xe4e7ea, sky: 0xf4f8ff, ground: 0xb9c0c9, sun: 0xffffff, hemi: 1.15, sunInt: 2.35 };
+export const FLAT_LOOK = { fog: 0xf3f5f7, veil: 0x5d6873, veilA: 0.72, fogOfWar: 0xaab3bd, track: 0xe4e7ea, sky: 0xf4f8ff, ground: 0xb9c0c9, sun: 0xffffff, hemi: 1.15, sunInt: 2.35 };
 const WHITE = 0xeceef0, GROUND = 0xe9ebed;
 
 /** kit: { scene, camera, parent (field group), f2w } */
@@ -63,7 +63,7 @@ export function createFlatView(kit) {
     const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m) return;
     const clear = !o.isMesh || m.isShaderMaterial || m.transparent || m.blending === THREE.AdditiveBlending || m.side === THREE.BackSide;
     if (clear && r.scenic) { o.visible = false; hidden.push(o); return; }
-    let mat;
+    let mat; const who = held?.get(o);
     if (clear) {
       if (o.isSprite && m.blending === THREE.NormalBlending) { const c = m.color, hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b); if (hi > lo && hi - lo < 0.7 * hi) { dust.push(m, c.getHex()); c.setRGB(hi, hi, hi); } return; } // dust and smoke without colour
       if (r.team === undefined || !o.isMesh || m.isShaderMaterial || m.blending !== THREE.NormalBlending || m.side === THREE.BackSide) { // light on white cannot be seen: what shines is painted instead of added
@@ -72,16 +72,18 @@ export function createFlatView(kit) {
       }
       const base = copy(r.team, o, m); // a unit that fades out of the fog, a camouflaged one, the preview while placing
       if (!r.fade) { r.fade = shape(base.clone(), r.team); r.fade.transparent = true; } r.fade.color.copy(base.color); r.fade.emissive.copy(base.emissive); r.fade.opacity = m.opacity; r.fade.depthWrite = m.depthWrite; mat = r.fade;
-    } else { if (r.src !== o.material) { r.src = o.material; r.mat = copy(r.team ?? (r.flat ? 'ground' : 'solid'), o, m); } mat = r.mat; }
+    } else if (who !== undefined) mat = copy(who, o, m);
+    else { if (r.src !== o.material) { r.src = o.material; r.mat = copy(r.team ?? (r.flat ? 'ground' : 'solid'), o, m); } mat = r.mat; }
     list.push(o, o.material, o.isInstancedMesh ? o.instanceColor : null); o.material = mat; if (o.isInstancedMesh) o.instanceColor = null;
   }
-  let bg = null, on = false;
+  let bg = null, on = false, held = null; // held: object -> whose it is now (the houses of a taken complex, at the end of a match)
   return {
     get on() { return on; }, materials: BASE,
     /** Another seat or colour of the sides: everything is looked up anew. */
     reset() { recs = new WeakMap(); painted = ''; },
-    wear() {
-      if (on) return; on = true; FX_MONO.value = 1; paint(); grid ??= makeGrid(); grid.visible = true;
+    /** houses: [[object, 0 own | 1 enemy]] drawn in the colour of who holds them, else none. */
+    wear(houses) {
+      if (on) return; on = true; held = null; if (houses?.length) { held = new Map(); for (const [h, t] of houses) h.traverse((o) => held.set(o, t)); } FX_MONO.value = 1; paint(); grid ??= makeGrid(); grid.visible = true;
       camera.updateWorldMatrix(true, false); // it has just been moved
       scene.traverseVisible(visit);
       bg = scene.background; scene.background = BG;

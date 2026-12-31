@@ -4,6 +4,7 @@
 //   spectUpdate - schmale Leiste oben fuer Zuschauer (wer spielt, wer gewonnen hat) mit Hauptmenue
 // Die Logik (Verbinden, Kopieren) liegt in game.js; hier steht nur das DOM. Optik wie flow.js/flow.css. Nur Deutsch und Englisch.
 import { onlineCount } from './online.js';
+import { zoomStyle } from './avatars.js';
 const T = {
   de: { gateT: 'Wie heißt du?', gateS: 'Der Name steht im Spiel und in der Statistik.', name: 'Name', go: 'Los geht’s', waitT: 'Warte auf Mitspieler', you: 'Du', foe: 'Gegner', foeWait: 'wartet …', link: 'Einladungslink', copy: 'Kopieren', copied: 'Kopiert ✓', hint: 'Schick den Link deinem Mitspieler – er sitzt dann dir gegenüber.', menu: 'Hauptmenü', cancel: 'Suche abbrechen · Hauptmenü', watch: (a, b) => `Zuschauer · ${a} gegen ${b}`, over: (w) => `Spiel vorbei · ${w} hat gewonnen`, over0: 'Spiel vorbei', on1: 'Nur du bist gerade online', onN: (n) => `${n} Spieler online` },
   en: { gateT: 'What is your name?', gateS: 'Your name shows in the game and in the statistics.', name: 'Name', go: 'Start', waitT: 'Waiting for opponent', you: 'You', foe: 'Enemy', foeWait: 'waiting …', link: 'Invite link', copy: 'Copy', copied: 'Copied ✓', hint: 'Send the link to your opponent – they take the seat opposite you.', menu: 'Main menu', cancel: 'Cancel search · main menu', watch: (a, b) => `Spectating · ${a} vs ${b}`, over: (w) => `Game over · ${w} won`, over0: 'Game over', on1: 'Only you are online right now', onN: (n) => `${n} players online` },
@@ -56,7 +57,7 @@ export function waitUpdate(m) {
   if (on) { on.hidden = n === null; if (n !== null) on.textContent = n > 1 ? t.onN(n) : t.on1; }
   if (key === waitKey) return;
   waitKey = key;
-  const pic = m.meAvatar ? `<img src="${esc(m.meAvatar)}" alt="">` : `<span>${initial(m.meName)}</span>`;
+  const pic = m.meAvatar ? `<img src="${esc(m.meAvatar)}" alt="" style="${zoomStyle(m.meAvatar, true)}">` : `<span>${initial(m.meName)}</span>`;
   waitEl.innerHTML =
     `<div class="wx-b wide"><div class="wx-h">${t.waitT}</div><div class="wx-row">` +
     `<div class="wx-s2 me"><div class="wx-av">${pic}</div><div class="wx-n">${esc(m.meName) || t.you}</div><div class="wx-st">${t.you}</div></div>` +

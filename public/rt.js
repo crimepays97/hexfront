@@ -1,6 +1,7 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { koBonus, koStep } from "./ko.js";
+import { gaps } from "./tilt.js";
 import { TUG_NEW } from "./tug-cards.js";
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
@@ -902,6 +903,8 @@ function applyOne(b, team, a) {
       if (tacOf(u) === a.mode && u.to === a.to) continue; // to: the goal of "conquer", nothing with the others
       if (a.mode === TAC.HOLD) u.hat = b.tick; // only a hit after the order ends it
       if (u.tq !== undefined) u.tq = undefined;
+      if (u.qg !== undefined) u.qg = undefined; // conquer: the house of the block and the patrol start afresh
+      if (u.qp !== undefined) u.qp = undefined;
       if (u.gd !== undefined) u.gd = undefined;
       if (a.to !== undefined || u.to !== undefined) { u.to = a.to; u.at = false; }
       u.tac = a.mode; // 0 is written as 0 (no delete: the shape of the unit stays)
@@ -967,7 +970,7 @@ function smuggleStep(b, ev) {
     const line = u.team === 0 ? RT.smugLine : b.w - RT.smugLine;
     u.ly ??= Math.max(60, Math.min((b.ch ?? RT.h) - 60, u.y)); // the lane he loads in
     if (u.sh > 0 && i >= 0) {
-      const c = b.city[i], gx = Math.max(Math.abs(u.x - c.x) - c.hw, 0), gy = Math.max(Math.abs(u.y - c.y) - c.hh, 0);
+      const c = b.city[i], [gx, gy] = gaps(c, u.x, u.y);
       if (gx * gx + gy * gy <= RT.smugReach * RT.smugReach) { u.dl = u.sh; u.sh = 0; } // dropped: now back for the money
     } else if ((u.x - line) * dir <= 40) {
       if (u.sh > 0) { b.shards = b.shards.map((v, k) => (k === p ? v + u.sh : v)); u.sh = 0; } // no warehouse to take them to any more
@@ -1009,7 +1012,7 @@ function beamAway(b, ev, u) {
 /** "Conquer" names a goal, no other strategy does. */
 const toFits = (a) => (a.mode === TAC.TAKE ? goalId(a.to) : a.to === undefined);
 /** Can this player send units to it now? */
-const toTake = (b, team, id) => { const g = targetOf(b, id); return !!g && g.own !== sideOf(team); };
+const toTake = (b, team, id) => { const g = targetOf(b, id); return !!g && g.own !== sideOf(team) && !(g.kind === "house" && b.alt); }; // ordinary houses are ordered by the block (b<n>)
 /** One card appears at (x, y); counts its units and tier points into `sum`. wv: the number of the squad it belongs to (squad.js). */
 function putCard(b, team, key, x, y, ev, sum, wv) {
   const fwd = sideOf(team) === 0 ? 1 : -1;
@@ -1442,6 +1445,7 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "bossmove") return Number.isInteger(a.k) && a.k >= 0 && a.k < 1000;
   if (a?.type === "worker" || a?.type === "sitnew") return true;
   if (a?.type === "ignite" || a?.type === "flood") return true; // "Tauziehen" only: rtApply refuses it elsewhere
+  if (a?.type === "fence") return true; // "Tauziehen": the own barbed wire up or down
   if (a?.type === "breaker" || a?.type === "seal") return true; // "Tauziehen" (fortifications), as above
   if (a?.type === "keep") return a.dir === undefined || a.dir === "wall" || a.dir === "guns" || a.dir === "spark";
   if (a?.type === "speed") return SPEEDS.includes(a.v);
@@ -1475,7 +1479,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }),
-    ignite: () => ({ type: "ignite" }), flood: () => ({ type: "flood" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), lvl: () => ({ type: "lvl", key: a.key }), blast: () => ({ type: "blast", key: a.key, x: a.x, y: a.y }), workerup: () => ({ type: "workerup" }),
+    ignite: () => ({ type: "ignite" }), fence: () => ({ type: "fence" }), flood: () => ({ type: "flood" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), lvl: () => ({ type: "lvl", key: a.key }), blast: () => ({ type: "blast", key: a.key, x: a.x, y: a.y }), workerup: () => ({ type: "workerup" }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),

@@ -12,6 +12,7 @@ import { hqMatAttr, hqForget } from './hq-tex.js';
 import { NUKE, Q } from './sim.js';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
+import { upright } from './tilt.js';
 
 const S = Q * WS;
 
@@ -19,6 +20,7 @@ const S = Q * WS;
 const SHAPES = [[78, 78], [78, 78], [70, 74], [82, 76], [104, 56], [104, 56], [98, 50], [110, 60]], LONG = 4; // half sizes of the heaps in field units; from LONG on for long houses
 const PART = 1300; // field units: one drawing per heap and square of this size
 export function heapOf(c) { // which heap a house gets, and how it is turned and stretched
+  if (c.cs !== undefined) { const h = heapOf(upright(c)); return { ...h, turn: h.turn - c.rot / 90 }; } // a turned house: its heap is turned with it
   const lx = Math.max(c.hw, c.hh), ly = Math.min(c.hw, c.hh), long = lx > ly * 1.35, v = (long ? LONG : 0) + ((c.seed >>> 3) & 3), [a, b] = SHAPES[v];
   const swap = long ? c.hh > c.hw : !!(c.seed & 4), turn = (swap ? 1 : 0) + (c.seed & 2); // quarter turns
   const sx = (swap ? c.hh : c.hw) / a, sz = (swap ? c.hw : c.hh) / b;

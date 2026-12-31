@@ -6,29 +6,31 @@ Stand: gebaut (`public/tug-tutorial.js`, Test `test/tug-tutorial.test.ts`). Rege
 Der Modus Tauziehen hatte kein Tutorial. Ein Neuling sah elf Karten, Arbeiter, Stufen und Befestigungen ohne Erklärung.
 
 ## Ziel
-Nach höchstens zehn Schritten ist klar: wie man gewinnt, dass die Bestellung alle paar Sekunden wiederkommt, Geld, Arbeiter und ihre Level, Stufen, Befestigungen auf dem Haus, Abbestellen, viele auf einmal und die Verlängerung.
+Nach höchstens elf Schritten ist klar: wie man gewinnt, wie die Kartenwahl geht, dass die Bestellung immer wiederkommt und Einheiten ablaufen, Geld und Arbeiter, Stufen, Karten-Level, das Haus, Taktikschläge, die Linien auf dem Feld, Damm und Brandgraben.
 
 ## Schritte
 | Nr. | Art | Inhalt | Weiter, wenn |
 |---|---|---|---|
-| 1 | info | Ziel: das gegnerische Haus zerstören | Weiter |
-| 2 | task | Bestellen (Karte, Taste) | etwas ist bestellt |
-| 3 | task | Lieferung: die Bestellung kommt immer wieder | erste Lieferung ist draußen |
-| 4 | task | Geld und Arbeiter | ein Arbeiter |
-| 5 | task | Stufe 2 freischalten | Stufe 2 |
-| 6 | task | Arbeiter-Level | ein Arbeiter auf Level 2 |
-| 7 | task | Befestigung auf dem Haus (MG, zwei Klicks) | MG steht |
-| 8 | task | Abbestellen (Rückzahlung) | eine Karte weniger |
-| 9 | task | Viele auf einmal (Umschalt, Halten) | fünf mehr bestellt |
-| 10 | info | Verlängerung | Weiter, danach „Nochmal“ oder Hauptmenü |
+| 1 | info | Ziel: das gegnerische Haus zerstören, Verlängerung | Weiter |
+| 2 | task | Kartenwahl: eine Probewahl auf dem echten Bildschirm, Spiel steht | eine Karte genommen |
+| 3 | task | Bestellen, Zurücknehmen, fünf auf einmal | etwas ist bestellt |
+| 4 | task | Lieferung und Ablaufzeit | erste Lieferung ist draußen |
+| 5 | task | Geld und Arbeiter | ein Arbeiter |
+| 6 | task | Stufe 2 freischalten | Stufe 2 |
+| 7 | task | Karte verstärken (Level) | Karte auf Level 2 |
+| 8 | task | Haus: MG (zwei Klicks); Ausbau und Mauerbrecher erklärt | MG steht |
+| 9 | task | Taktikschlag | ein Schlag gerufen |
+| 10 | info | Stacheldraht, MG-Stellung, Minenfeld | Weiter |
+| 11 | task | Damm brechen; Brandgraben erklärt | Damm gebrochen, danach „Nochmal“ oder Hauptmenü |
 
-`info` hält das Spiel an, `task` läuft weiter und ist überspringbar. Ist eine Aufgabe schon erledigt (Lieferung, Arbeiter, Stufe, Level, MG), erscheint sie als Erklärung. „Tutorial beenden“ geht jederzeit. Alle Zahlen in den Texten kommen aus den Konstanten.
+`info` hält das Spiel an, `task` läuft weiter und ist überspringbar (Ausnahme Kartenwahl: Spiel steht). Ist eine Aufgabe schon erledigt, erscheint sie als Erklärung. „Tutorial beenden“ geht jederzeit. Alle Zahlen in den Texten kommen aus den Konstanten.
 
 ## Entscheidungen
-- Kachel „Tauziehen“ im Fenster „Tutorial“ nur dort, wo der Modus angeboten wird (Testsystem, `tut: 'test'` in `MODES`). Auf Live erscheint weder Modus noch Tutorial. Ein Name ist nicht nötig.
-- Ohne Kartenwahl: die Standard-Karten. Gegner: eine stehende Bestellung der ersten Karte, sonst nichts.
+- Gespielt wird mit den Regeln einer echten Partie (lange Bahn, Level, Linien), aber mit festen 16 Karten, zwei festen Schlägen und ohne Ereignis. Ein Name ist nicht nötig.
+- Die Probewahl ändert die Karten des Tutorials nicht; das sagt der Hinweis.
+- Gegner: eine stehende Bestellung der ersten Karte, sonst nichts.
 - Niemand verliert: beide Häuser fallen nie unter die Hälfte ihrer Leben.
-- Fehlt für eine Aufgabe Geld, wird es im lokalen Spiel ergänzt. Wurde eine nötige frühere Aufgabe übersprungen (Arbeiter, Stufe, Bestellung), holt das Tutorial sie nach.
+- Fehlt für eine Aufgabe Geld, wird es im lokalen Spiel ergänzt. Wurde eine nötige frühere Aufgabe übersprungen, holt das Tutorial sie nach.
 - Die Partie ist lokal und zählt nirgends: kein Ergebnis, keine Statistik, keine Rangliste, kein Server.
 - Aussehen wie `tutorial.css`, das Fenster steht oben links.
 

@@ -2,7 +2,7 @@
 // (uncovers enemies round it), and two roads. Pure rules. The picture: maps/classic-front.js (the things themselves) and outpost-look.js (flag and ring).
 // All four belong to nobody at the start (Bene 28.12.2026, before that each side had its own two). Whoever stands alone at a post takes it, more units faster (the times: POST), and has its bonus until it is taken back. No points.
 import { DT, UNITS } from "./sim.js";
-import { taker } from "./houses.js";
+import { houseTaker } from "./houses.js";
 import { FRONT, frontPosts } from "./maps/classic-front.js";
 import { cityBox } from "./city.js";
 
@@ -32,7 +32,7 @@ const onClassic = (b) => !!b.posts && !b.posts[0]?.map;
 export function postStep(b, ev) {
   if (!b.posts || b.tick % 6 !== 0) return;
   const n = b.posts.map(() => [0, 0]);
-  for (const u of b.units) if (taker(u)) b.posts.forEach((z, i) => { if ((u.x - z.x) ** 2 + (u.y - z.y) ** 2 <= POST.r * POST.r) n[i][u.team]++; });
+  for (const u of b.units) if (houseTaker(b, u)) b.posts.forEach((z, i) => { if ((u.x - z.x) ** 2 + (u.y - z.y) ** 2 <= POST.r * POST.r) n[i][u.team]++; });
   b.posts.forEach((z, i) => {
     z.both = n[i][0] > 0 && n[i][1] > 0;
     const side = n[i][0] > 0 ? 0 : n[i][1] > 0 ? 1 : -1;
@@ -59,7 +59,7 @@ export const postEyes = (b, side, cap = Infinity) => held(b, side, "mast").flatM
 
 /** Where a unit with nothing else to do goes: a near post that is not its side's; at the post it stays until it is taken. */
 export function postGoal(b, u) {
-  if (!b.posts || !taker(u)) return null;
+  if (!b.posts || !houseTaker(b, u)) return null;
   let best = null, bd = POST.reach;
   for (const z of b.posts) { if (z.own === u.team) continue; const d = Math.sqrt((u.x - z.x) ** 2 + (u.y - z.y) ** 2); if (d < bd) { bd = d; best = z; } }
   if (!best) return null;

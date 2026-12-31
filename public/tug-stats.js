@@ -35,13 +35,15 @@ function boost(base, key) {
   const [k, dmg, range] = key.split('*'), d = tugStats(base, k);
   return { ...d, d: d.d * +dmg, ...(+range ? { r: +range } : {}) };
 }
-/** New rules only (b.tug.v2): [factor on the range, factor on the damage] of a card. Close fighters short and hard, riflemen in the middle,
- *  snipers, missiles and artillery far (and slow, as they are). */
+/** New rules only (b.tug.v2): [range, factor on the damage, factor on the speed] of a card. The ranges follow the order of the base game,
+ *  drawn closer together and spread so that hardly two cards share one: close fighters short and hard, snipers, missiles and artillery far. */
 export const TUG_ROLE = {
-  uzi: [0.6, 1.35], flame: [0.55, 1.3], gue: [0.65, 1.3], bku: [0.65, 1.35], mol: [0.8, 1.2], nar: [0.7, 1.3], sic: [0.75, 1.25], lob: [0.65, 1.35], gur: [0.8, 1.2], mini: [0.75, 1.25],
-  ak: [1, 1], gl: [1.1, 1], rpg: [0.95, 1.05], eli: [1.05, 1], tgr: [0.9, 1.1], hmr: [0.85, 1.1], tec: [0.9, 1.1], apc: [0.85, 1.15], bab: [0.9, 1.1], btr: [0.85, 1.15], dhe: [0.85, 1.15],
-  hal: [0.9, 1.1], dro: [1, 1], vos: [1, 1], kol: [1, 1.05], zar: [1.05, 1], mas: [1.15, 1], pkr: [1.1, 1], plz: [1.15, 0.95], shm: [1.15, 0.95],
-  snp: [1.5, 0.9], snk: [1.6, 0.9], rsn: [1.35, 1], fco: [1.4, 0.95], jav: [1.35, 0.95], rkt: [1.25, 0.95], dar: [1.55, 0.85], vol: [1.7, 0.85],
+  uzi: [420, 1.35, 1.1], flame: [330, 1.3, 0.95], mol: [520, 1.2, 1.05], gue: [600, 1.3, 1.1], ak: [750, 1, 1], rpg: [850, 1.05, 0.9], gl: [950, 1, 0.9], bku: [430, 1.35, 1],
+  sic: [550, 1.25, 1], gur: [620, 1.2, 1], nar: [480, 1.3, 1], hmr: [700, 1.1, 0.95], tgr: [780, 1.1, 1.1], tec: [860, 1.1, 1], eli: [920, 1, 1], jav: [1250, 0.95, 0.9],
+  rkt: [1350, 0.95, 0.9], rsn: [1450, 1, 1.2], fco: [1500, 0.95, 1], snp: [1650, 0.9, 0.9], snk: [1800, 0.9, 0.85],
+  mini: [640, 1.25, 1], dhe: [700, 1.15, 1], vos: [760, 1, 1], apc: [800, 1.15, 1.1], bab: [820, 1.1, 1], hal: [870, 1.1, 0.9], btr: [920, 1.15, 1.2], dro: [970, 1, 1],
+  shm: [900, 0.95, 1.1], kol: [1050, 1.05, 1.15], pkr: [1120, 1, 0.9], zar: [1180, 1, 0.85], plz: [1320, 0.95, 0.9],
+  lob: [600, 1.35, 1], mas: [1220, 1, 0.9], dar: [1600, 0.85, 1], vol: [1900, 0.85, 0.85],
 };
 const roles = new WeakMap();
 /** The numbers of a card with its role laid over them; one stable object per input, as above. */
@@ -51,7 +53,7 @@ export function roleStats(d, key) {
   let m = roles.get(d);
   if (!m) roles.set(d, (m = new Map()));
   let out = m.get(key);
-  if (!out) m.set(key, (out = { ...d, r: Math.round(d.r * f[0]), d: d.d * f[1], ...(d.pods ? { pods: { ...d.pods, d: d.pods.d * f[1] } } : {}) }));
+  if (!out) m.set(key, (out = { ...d, r: f[0], d: d.d * f[1], s: Math.round(d.s * f[2]), ...(d.pods ? { pods: { ...d.pods, d: d.pods.d * f[1] } } : {}) }));
   return out;
 }
 const cache = new WeakMap();

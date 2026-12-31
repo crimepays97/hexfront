@@ -5,13 +5,14 @@ import { camoOf, strikeBombs, hbOf, hurt, simUnit, statsFor, statsOf, stepBattle
 import { FLOOD, FRONT } from './tug-flood-data.js';
 import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
-import { TUG, TUG_CH, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugRules } from './tug-cards.js';
+import { TUG, TUG_CH, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, TUG_BONUS, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugCardPrice, tugRules } from './tug-cards.js';
 import { tugKey, tugStats } from './tug-stats.js';
+import { COMBO, comboSpeed, fitFx, gearCode, gearPrice, gearRows, roll } from './tug-gear.js';
+import { FIT } from './fits.js';
 import { keepInit, keepCheck, keepOrder, keepDeliver, keepBefore, keepMove, keepStep, sealed, buildFort } from './tug-keep.js';
 
 const DT = 1 / 60;
 const menOf = (key) => TUG.men[key] ?? 1;
-const priceOf = (key) => (key === 'brk' ? TUG.breaker.price : TUG.price[TUG_TIER[key]]);
 const levelIncome = (lv) => TUG.workerIncome * 2 ** (lv - 1);
 const round = (v) => Math.round(v * 100) / 100; // money in steps of 0.1: no float dust
 const dirOf = (team) => (team === 0 ? 1 : -1);
@@ -19,13 +20,27 @@ const hqX = (b, team) => (team === 0 ? TUG.hqX : b.w - TUG.hqX); // b.w: the len
 const swap = (arr, i, v) => arr.map((x, k) => (k === i ? v : x));
 /** What a card costs in this match (the event can halve tanks or infantry). */
 export function tugPrice(b, key) {
-  const base = priceOf(key), e = eventRules(b);
+  const card = tugCardPrice(b.tug.v2, key), e = eventRules(b);
+  const base = card + Math.trunc(card * (gearPrice(b.tug.gear, key) - 1)); // the drawn gear: never more than its share of the card price
   if (e.tankPrice && TANK_CARDS.includes(key)) return round(base * e.tankPrice);
   if (e.infPrice && (key === 'rek' || WEAPONS[key])) return round(base * e.infPrice);
   return base;
 }
+/** The gear drawn for a card in this match, the same for both sides: [{ icon, label: { de, en }, plus }] (icon: a key of stat-icons.js). */
+export function tugLoadout(b, card) { return tugLoadoutFor(b.tug?.gear, card); }
+/** The same before the match exists (the card draft): from the seed of the match and the card. */
+export function tugLoadoutFor(seed, card) { return gearRows(seed, card); }
+/** The price of a card before the match exists (the card draft). */
+export const tugPriceFor = (seed, card, event) => tugPrice({ tug: { v2: true, gear: seed, event } }, card);
 /** Ticks between two deliveries in this match. */
 export const tugTakt = (b) => eventRules(b).takt ?? tugRules(b.tug.v2).takt;
+/** Ticks from now to the next delivery, and the length of that wait. The first one of the new rules comes early. */
+export function tugDue(b) {
+  const takt = tugTakt(b), first = tugRules(b.tug.v2).first ?? takt;
+  return b.tick < first ? { rest: first - b.tick, span: first } : { rest: takt - ((b.tick - first) % takt), span: takt };
+}
+/** New rules: in overtime the traps of both sides are off, so that the end is decided on the field. */
+export const tugTrapsOff = (b) => !!b.tug.v2 && b.tick >= TUG.overtime;
 /** Why the event forbids this card; null when it does not. */
 export const tugBanned = (b, key) => (eventRules(b).noAir && UNITS[key]?.air ? 'nofly' : null);
 
@@ -34,7 +49,7 @@ export function tugSetup(b, opts, seed = 1) {
   const rules = tugRules(opts.v2);
   b.w = rules.w; b.ch = opts.v2 ? rules.ch : TUG_CH;
   b.units = []; b.nid = 1;
-  b.money = [TUG.start, TUG.start];
+  b.money = [0, 1].map(() => tugRules(opts.v2).start);
   b.queue = [{}, {}];
   b.workers = [0, 0]; b.free = [0, 0];
   b.gnss = [true, true]; // no fog
@@ -46,6 +61,7 @@ export function tugSetup(b, opts, seed = 1) {
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
   b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, ...(opts.v2 ? { mines: [{ ready: 0 }, { ready: 0 }], dam: [{ at: null }, { at: null }] } : {}), pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), lvl: [{}, {}], strikes: [0, 1].every((t) => strikesOk(opts.strikes?.[t])) ? opts.strikes.map((x) => [...x]) : null, blast: [], blastAt: [{}, {}], event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
+  if (opts.v2) { b.tug.gear = seed; b.tug.combo = [0, 1].map(() => ({ n: 0, level: 0, until: 0 })); b.tug.bonus = { nextAt: TUG_BONUS.every, last: [null, null] }; b.tug.boon = [0, 1].map(() => ({ double: false, free: 0, rage: 0 })); b.tug.fence = [0, 1].map(() => ({ up: true, lockUntil: 0 })); b.tug.score = [0, 0]; }
   if (opts.v2) nests(b, rules);
   const pay = eventRules(b).pay;
   if (pay) b.tug.pay = b.tug.pay.map((p) => p * pay);
@@ -66,12 +82,15 @@ export function tugCheck(b, team, a) {
   if (a?.type === 'worker') return a.d === -1 ? 'bad' : b.workers[team] >= TUG.maxWorkers ? 'workers' : money < TUG.workerPrice ? 'money' : null;
   if (a?.type === 'workerup') { const up = tugNextUp(b, team); return up ? (money < up.price ? 'money' : null) : b.workers[team] ? 'level' : 'noworker'; }
   if (a?.type === 'tierup') return T.tier[team] >= 4 ? 'top' : money < TUG.tierPrice[T.tier[team] + 1] ? 'money' : null;
+  if ((a?.type === 'flood' || a?.type === 'ignite') && tugTrapsOff(b)) return 'late';
   if (a?.type === 'flood') return !T.dam ? 'bad' : T.dam[team].at !== null ? 'used' : null;
   if (a?.type === 'ignite') return b.tick < T.trench[team].ready ? 'cool' : null;
+  if (a?.type === 'fence') return !T.fence ? 'bad' : b.tick < T.fence[team].lockUntil ? 'cool' : null;
   if (a?.type === 'fort') return !Object.hasOwn(TUG.forts, a.key) ? 'bad' : T.forts[team][a.key] ? 'built' : money < TUG.fortPrice ? 'money' : null;
   if (a?.type === 'keep' || a?.type === 'breaker' || a?.type === 'seal') return keepCheck(b, team, a);
   if (a?.type === 'blast') {
     if (!T.strikes || !T.strikes[team].includes(a.key) || !(a.x >= 0 && a.x <= b.w && a.y >= 0 && a.y <= b.ch)) return 'bad';
+    if (T.boon?.[team].free) return null; // the drawn extra strike
     return b.tick < (T.blastAt[team][a.key] ?? 0) ? 'cool' : money < TUG_STRIKES[a.key].price ? 'money' : null;
   }
   if (a?.type === 'lvl') {
@@ -106,13 +125,16 @@ function one(b, team, a) {
     b.tug = { ...T, dam: swap(T.dam, team, { at: Math.max(1, b.tick), hit: [] }) };
   } else if (a.type === 'ignite') {
     b.tug = { ...T, trench: swap(T.trench, team, { ready: b.tick + TUG.trench.cool, until: b.tick + TUG.trench.burn }) };
+  } else if (a.type === 'fence') {
+    b.tug = { ...T, fence: swap(T.fence, team, { up: !T.fence[team].up, lockUntil: b.tick + TUG.v2.wire.cool }) };
   } else if (a.type === 'fort') {
     b.money[team] = round(b.money[team] - TUG.fortPrice);
     buildFort(b, team, a.key);
   } else if (a.type === 'blast') {
     const S = TUG_STRIKES[a.key], x = Math.round(a.x), y = Math.round(a.y), call = { id: b.nid++, team, x, y, tick: b.tick };
-    b.money[team] = round(b.money[team] - S.price);
-    b.tug = { ...T, blast: [...T.blast, { ...call, key: a.key, at: b.tick + Math.round(S.delay * 60), left: S.shots }], blastAt: swap(T.blastAt, team, { ...T.blastAt[team], [a.key]: b.tick + S.cool * 60 }) };
+    const free = !!T.boon?.[team].free; // costs nothing and leaves the wait of this strike as it is
+    if (!free) b.money[team] = round(b.money[team] - S.price);
+    b.tug = { ...T, blast: [...T.blast, { ...call, key: a.key, at: b.tick + Math.round(S.delay * 60), left: S.shots }], ...(free ? { boon: swap(T.boon, team, { ...T.boon[team], free: T.boon[team].free - 1 }) } : { blastAt: swap(T.blastAt, team, { ...T.blastAt[team], [a.key]: b.tick + S.cool * 60 }) }) };
     // the pictures of the game: the jet of the air strike and the EMP (the EMP also works through sim.js); new arrays, rtPreview runs orders on a shallow copy
     if (a.key === 'airstrike') b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), { ...call, bombs: strikeBombs({ team, x, y }) }];
     else if (a.key === 'emp') b.emps = [...b.emps.filter((e) => b.tick - e.tick < 1200), call];
@@ -145,12 +167,14 @@ export function tugNextUp(b, team) {
 function deliver(b, team, key, n, ev) {
   const dir = dirOf(team), lanes = TUG.door.y.length, row = Math.floor(n / lanes), lane = TUG.door.y[n % lanes] + Math.floor(row / 3) * 12, back = (row % 3) * TUG.door.deep; // a huge row starts over beside itself: never behind the house; x below varies by 3 px per man, or ties always fall to the same side
   const kind = key === 'brk' ? { t: 'plz' } : key === 'rek' ? { t: 'sol', w: 'ak' } : WEAPONS[key] ? { t: 'sol', w: key } : { t: key };
-  const hpMax = (key === 'rek' ? REKGUN.hp : tugStats(statsOf(kind.t, kind.w), key).hp) * (eventRules(b).hp ?? 1);
+  const ft = gearCode(b.tug.gear, key), gear = fitFx(ft);
+  const hpMax = (key === 'rek' ? REKGUN.hp : tugStats(statsOf(kind.t, kind.w), key).hp) * (eventRules(b).hp ?? 1) * (gear?.hp ?? 1);
   for (let i = 0; i < menOf(key); i++) {
     const [ox, oy] = TUG.pair[i];
     const u = simUnit(b, { id: b.nid++, ...kind, team, x: hqX(b, team) + dir * (TUG.door.x - back + ox + (b.rng() - 0.5) * 6), y: b.ch / 2 + lane * (b.ch / TUG_CH) + oy, hpMax }, b.rng() * 0.5);
     u.card = key;
     u.born = b.tick;
+    if (ft) u.ft = ft;
     levelUp(b, u);
     if (b.tug.v2) u.die = b.tick + lifeTicks(b, u);
     u.a = team === 0 ? 0 : Math.PI;
@@ -162,7 +186,7 @@ function deliver(b, team, key, n, ev) {
 
 /** How long a bought unit stays: its way over the whole lane at its speed, with reserve (tugRules(true).life). */
 function lifeTicks(b, u) {
-  const { factor, min } = tugRules(true).life, s = statsFor(b, u).s;
+  const { factor, min } = tugRules(true).life, s = statsFor(b, u).s / comboSpeed(b, u.team); // a bonus of a moment does not shorten the stay
   return Math.max(min, s > 0 ? Math.round((factor * b.w * 60) / s) : min);
 }
 /** Whose time is up leaves the field; it counts for neither side as destroyed. */
@@ -181,15 +205,20 @@ function nests(b, rules) {
   }
 }
 
-/** The barbed wire: who of the enemy walks through it on the ground (before the step of the fight), and afterwards his step is cut. */
+/** The barbed wire: who walks through one that is up, friend or enemy, on the ground (before the step of the fight), and afterwards that step is cut. */
 function wireBefore(b) {
   if (!b.tug.v2) return [];
-  const W = tugRules(true).wire;
-  return b.units.filter((u) => !u.dead && u.born !== undefined && !UNITS[u.t].air && Math.abs(u.x - (u.team ? W.at : b.w - W.at)) <= W.half).map((u) => [u, u.x, u.y]);
+  const W = tugRules(true).wire, at = [0, 1].filter((t) => b.tug.fence[t].up).map((t) => (t ? b.w - W.at : W.at));
+  return b.units.filter((u) => !u.dead && u.born !== undefined && !UNITS[u.t].air && at.some((x) => Math.abs(u.x - x) <= W.half)).map((u) => [u, u.x, u.y]);
 }
 function wireMove(was) {
   const f = TUG.v2.wire.factor;
   for (const [u, x, y] of was) { u.x = x + (u.x - x) * f; u.y = y + (u.y - y) * f; }
+}
+
+/** A switch of the wire in this tick is reported to the display (orders have no list of events of their own). */
+function fenceNews(b, ev) {
+  b.tug.fence?.forEach((f, team) => { if (f.lockUntil - b.tick === TUG.v2.wire.cool - 1) ev.push({ k: 'fence', team, up: f.up }); });
 }
 
 /** A card's level: its units, also the running ones, carry it (u.tl); health grows at once, damage in strike(). */
@@ -251,6 +280,7 @@ function blasts(b, ev) {
 
 /** The burning trenches: every half second each enemy on the ground inside the strip takes a hit. Aircraft, houses and emplacements are out of reach. */
 function burn(b, ev) {
+  if (tugTrapsOff(b)) return;
   const { x, half, every, damage, burn: long } = tugRules(b.tug.v2).trench;
   for (const team of [0, 1]) {
     const left = b.tug.trench[team].until - b.tick;
@@ -266,7 +296,7 @@ function burn(b, ev) {
 /** The minefields and the broken dams (new rules): ground units of the enemy only, never a house. */
 function traps(b) {
   const T = b.tug;
-  if (!T.mines) return;
+  if (!T.mines || tugTrapsOff(b)) return;
   const { mineField: M, damBreak: D } = tugRules(true);
   const enemies = (team) => b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air);
   for (const team of [0, 1]) {
@@ -292,6 +322,65 @@ function traps(b) {
   }
 }
 
+/** The stage of a series of n kills. */
+const stageOf = (n) => COMBO.stages.filter((s) => n >= s).length;
+/** Kills of this tick count up for the other side; reaching a stage gives its bonus. Each kill adds 1 + stage points (shown only, read by no rule). */
+function combo(b, down, ev) {
+  const got = [0, 0];
+  for (const u of down) if (u.born !== undefined) got[1 - u.team]++;
+  for (const team of [0, 1]) {
+    if (!got[team]) continue;
+    const c = b.tug.combo[team], on = b.tick < c.until, chain = c.n && b.tick - c.last <= COMBO.window;
+    const was = chain ? c.n : 0, n = was + got[team], stage = stageOf(n);
+    let points = 0;
+    for (let i = was + 1; i <= n; i++) points += 1 + stageOf(i);
+    b.tug.score = swap(b.tug.score, team, b.tug.score[team] + points);
+    let { level, until } = c;
+    if (stage > stageOf(was)) {
+      level = on ? Math.max(level, stage) : stage;
+      until = b.tick + COMBO.ticks;
+      ev.push({ k: 'combo', team, level: stage, n });
+    }
+    b.tug.combo = swap(b.tug.combo, team, { n, level, until, last: b.tick });
+  }
+}
+/** The counter falls back when no kill follows in time, the bonus when its time is up. */
+function comboEnd(b) {
+  for (const team of [0, 1]) {
+    const c = b.tug.combo[team], n = c.n && b.tick - c.last > COMBO.window ? 0 : c.n, level = c.level && b.tick >= c.until ? 0 : c.level;
+    if (n !== c.n || level !== c.level) b.tug.combo = swap(b.tug.combo, team, { ...c, n, level });
+  }
+}
+
+/** Drawn gear that mends (the workshop's rule, rt.js): while nobody has hit the unit for a while. */
+function mend(b) {
+  if (b.tick % FIT.every) return;
+  for (const u of b.units) {
+    if (!u.ft || u.dead || !(u.hp > 0) || u.hp >= u.mh || b.tick - (u.ht ?? -1e9) < FIT.calm / DT) continue;
+    const g = fitFx(u.ft).regen;
+    if (g) u.hp = Math.min(u.mh, u.hp + u.mh * g * FIT.every * DT);
+  }
+}
+
+/** The bonus draw: every few minutes each side gets one thing of the pool, from the seed of the match (own dice: b.rng is not touched). */
+function draw(b, ev) {
+  const { nextAt } = b.tug.bonus;
+  if (b.tick < nextAt) return;
+  const nr = nextAt / TUG_BONUS.every;
+  const keys = [0, 1].map((team) => {
+    const pool = Object.keys(TUG_BONUS.pool).filter((k) => k !== 'strike' || b.tug.strikes);
+    const key = pool[Math.floor(roll(b.tug.gear, `bonus${nr}:${team}`) * pool.length)], boon = { ...b.tug.boon[team] };
+    if (key === 'crate') b.money[team] = round(b.money[team] + TUG_BONUS.pool.crate.money);
+    else if (key === 'double') boon.double = true;
+    else if (key === 'strike') boon.free++;
+    else boon.rage = b.tick + TUG_BONUS.pool.rage.ticks;
+    b.tug.boon = swap(b.tug.boon, team, boon);
+    return key;
+  });
+  b.tug = { ...b.tug, bonus: { nextAt: nextAt + TUG_BONUS.every, last: keys } };
+  ev.push({ k: 'bonus', keys });
+}
+
 /** The hits of this step, all at once: whoever shot first this tick, both sides fired. */
 function strike(b, ev) {
   const hits = b.tug.hits;
@@ -302,7 +391,11 @@ function strike(b, ev) {
     const o = byId.get(id);
     if (!o || o.dead) continue;
     let amount = sealed(b, o, full, src);
-    if (typeof src === 'number') amount *= lvlFactor(byId.get(src)?.tl);
+    if (typeof src === 'number') {
+      const by = byId.get(src);
+      amount *= lvlFactor(by?.tl);
+      if (by && b.tick < (b.tug.boon?.[by.team].rage ?? 0)) amount *= TUG_BONUS.pool.rage.factor;
+    }
     if (!amount) continue;
     const s = (b.stat[src] ??= { dmg: 0, kills: 0 }), was = o.hp;
     s.dmg += Math.max(0, Math.min(was, amount));
@@ -312,6 +405,7 @@ function strike(b, ev) {
     if (was > 0 && o.hp <= 0) { o.killer = src; s.kills++; down.push(o); }
   }
   hits.length = 0;
+  if (b.tug.combo) combo(b, down, ev);
   for (const u of down) {
     u.dead = true;
     u.deadAt = b.tick;
@@ -331,11 +425,15 @@ export function tugStep(b, ev = []) {
   boomers(b, ev);
   keepMove(b, was);
   wireMove(wired);
+  fenceNews(b, ev);
   burn(b, ev);
   traps(b);
   blasts(b, ev);
   keepStep(b, ev);
   strike(b, ev);
+  if (b.tug.combo) comboEnd(b);
+  if (b.tug.bonus) draw(b, ev);
+  if (b.tug.gear !== undefined) mend(b);
   expire(b, ev);
   const houses = b.tug.hq.map((id) => b.units.find((u) => u.id === id));
   for (const u of houses) { u.x = hqX(b, u.team); u.y = b.ch / 2; } // a house is never pushed
@@ -348,16 +446,19 @@ export function tugStep(b, ev = []) {
     b.money[team] = b.tug.v2 ? Math.round((b.money[team] + pay) * 1000) / 1000 : round(b.money[team] + pay); // v2 earns thirds: steps of 0.1 would lose some of it
     b.st.income[team] += pay;
   }
-  if (b.tick % tugTakt(b) === 0) for (const team of [0, 1]) {
+  const due = tugDue(b);
+  if (due.rest === due.span && b.tick > 0) for (const team of [0, 1]) {
     const out = b.tug.out[team];
     keepDeliver(b, team, out);
+    const twice = b.tug.boon?.[team].double ? 2 : 1, before = out.length;
     for (const key of b.tug.lo[team]) {
       let have = TUG.alive[key] ? b.units.filter((u) => u.team === team && u.card === key && !u.dead && u.born !== undefined).length + out.filter((k) => k === key).length : 0;
-      for (let n = b.queue[team][key] ?? 0; n > 0; n--) {
+      for (let n = (b.queue[team][key] ?? 0) * twice; n > 0; n--) {
         if (TUG.alive[key] && have++ >= TUG.alive[key]) break;
         out.push(key);
       }
     }
+    if (twice > 1 && out.length > before) b.tug.boon = swap(b.tug.boon, team, { ...b.tug.boon[team], double: false });
     b.tug = { ...b.tug, per: swap(b.tug.per, team, Math.max(TUG.door.y.length, Math.ceil(out.length / TUG.door.rows))) };
   }
   if (b.tick % TUG.door.ticks === 0) for (const team of [0, 1]) {

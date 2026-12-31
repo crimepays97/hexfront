@@ -1,5 +1,6 @@
 // Map choice (test system only, env.STAGING): the id of a map and the community maps that the lobby keeps. The server never runs the
 // simulation, so for a match the id is all it needs; the content of a map is only checked roughly here, the browser cleans it (cleanMap).
+import { userOf } from "./auth";
 
 /** The limits of public/map-data.js (LIM), written out so that the worker does not bundle the rules of the game; a test keeps them equal. */
 export const MAP_LIM = { w: [1000, 24000], h: [1000, 10000], items: 4000, units: 300 };
@@ -15,7 +16,10 @@ export const offeredMap = (v: unknown, staging: boolean): string => { const id =
 export const MAP_BODY_MAX = 600_000;
 export const MAPS_MAX = 200;
 
-export interface MapInfo { id: string; name: string; by: string; w: number; h: number; at: number }
+/** plays: started matches on the map; stars: sum of all ratings (1 to 5 each), votes: how many gave one. Absent: none yet. */
+export interface MapInfo { id: string; name: string; by: string; w: number; h: number; at: number; plays?: number; stars?: number; votes?: number }
+/** How many accounts one map keeps a rating of. */
+export const VOTERS_MAX = 5000;
 
 const clean = (v: unknown, min: number, max: number): string | null => {
   if (typeof v !== "string") return null;
@@ -35,7 +39,7 @@ export function publishOf(body: unknown): { name: string; by: string; map: Recor
   return { name, by, map: m as Record<string, {}> };
 }
 
-/** /api/maps and /api/maps/<id>. Open on live too since V774. */
+/** /api/maps, /api/maps/<id> and /api/maps/<id>/rate (signed in only: one rating per account). Open on live too since V774. */
 export async function mapRoutes(request: Request, env: Env, url: URL): Promise<Response> {
   const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
   const head = { headers: { "Cache-Control": "no-store" } };
@@ -53,7 +57,19 @@ export async function mapRoutes(request: Request, env: Env, url: URL): Promise<R
     if (!p) return Response.json({ error: "bad" }, { status: 400 });
     return Response.json({ id: await lobby.publishMap(p.name, p.by, p.map) }, head);
   }
+  const rate = url.pathname.match(/^\/api\/maps\/([a-z0-9]{10})\/rate$/)?.[1];
+  if (rate) {
+    if (request.method !== "POST") return Response.json({ error: "method" }, { status: 405 });
+    if (request.headers.get("Origin") !== url.origin) return Response.json({ error: "forbidden" }, { status: 403 });
+    const user = await userOf(request, env);
+    if (!user) return Response.json({ error: "login" }, { status: 401 });
+    let stars: unknown = null;
+    try { stars = ((await request.json()) as { stars?: unknown } | null)?.stars; } catch { /* not JSON */ }
+    if (!Number.isInteger(stars) || (stars as number) < 1 || (stars as number) > 5) return Response.json({ error: "bad" }, { status: 400 });
+    const done = await lobby.rateMap(rate, user.uid, stars as number);
+    return done ? Response.json(done, head) : Response.json({ error: "not-found" }, { status: 404 });
+  }
   const id = url.pathname.match(/^\/api\/maps\/([a-z0-9]{10})$/)?.[1];
-  const found = id && request.method === "GET" ? await lobby.getMap(id) : null;
+  const found = id && request.method === "GET" ? await lobby.getMap(id, (await userOf(request, env))?.uid ?? null) : null;
   return found ? Response.json(found, head) : Response.json({ error: "not-found" }, { status: 404 });
 }

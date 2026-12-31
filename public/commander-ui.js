@@ -2,6 +2,7 @@
 // Only a display: a point is spent on the unit cards of the order bar (hotbar.js levelMark). The rules are in type-levels.js.
 import { commander } from './type-levels.js';
 import { sceneUrl } from './hotbar.js';
+import { zoomStyle } from './avatars.js';
 
 export const FACE = { aegis: 'ak', krasny: 'snk', cartel: 'bos', freedom: 'gue' }; // without a profile picture: a fighter of the faction
 const T = {
@@ -17,7 +18,7 @@ export function badgeModel(b, p, own, lang) {
 }
 /** The picture of a player: the own one, without it a fighter of the faction: [src, fallback]. */
 export const faceOf = (b, p, avatars) => { const own = sceneUrl(FACE[b.factions?.[p]] ?? 'ak'); return [avatars?.[p] || own, own]; };
-export function faceInto(img, [pic, own]) { if (img.getAttribute('src') !== pic) { img.onerror = () => { img.onerror = null; img.setAttribute('src', own); }; img.setAttribute('src', pic); } }
+export function faceInto(img, [pic, own], round = false) { if (img.getAttribute('src') !== pic) { img.onerror = () => { img.onerror = null; img.style.cssText = ''; img.setAttribute('src', own); }; img.style.cssText = zoomStyle(pic, round); img.setAttribute('src', pic); } }
 let was = null;
 export function commanderBadges(b, { me, lang, show, avatars }) {
   const box = document.getElementById('scorebox'); if (!box) return;

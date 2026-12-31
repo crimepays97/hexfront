@@ -224,3 +224,27 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - Maßstab für alles Weitere: ultra simpel.
 - Offen: Balance ungemessen, die drei neuen Figuren sind Platzhalter, der Allein-Teil von `test/tug-ui.mjs` klickt noch die alte Auswahl.
 - Minenfeld (löst von selbst aus, lädt nach 40 s) und Dammbruch (Taste H, einmal je Partie) sind als Regeln drin; Werte ungemessen.
+
+## Runde 2 (31.12.2026): Anfang, Ende, Spielstand
+- **Früher Schlacht:** erste Lieferung nach 5 s (danach alle 15 s), Start 240 $, Einkommen das 2,5-Fache.
+- **Ende auf dem Feld:** ab 12:00 sind Minen, Brandgraben und Damm für beide aus.
+- **Wer vorne liegt:** der Frontbalken steht auch auf der langen Bahn, unter der Übersicht.
+- Offen: Bildrate mit den größeren Wellen, Balance.
+
+## Runde 3 (31.12.2026): Ruckeln, Werte, Preise
+- **Ruckeln:** Rechenzeit je Schritt in Node gemessen (zwei Bots, ohne Grafik). Vorher 24 ms bei 1.760 und 54 ms bei 2.750
+  Einheiten (erlaubt sind 16,7 ms), nachher 10 ms bei 1.600 und 18 ms bei 2.340. Über etwa 2.300 Einheiten reicht es noch nicht.
+- **Werte:** jede Karte hat eigene Reichweite (330 bis 1.900), eigenes Tempo und einen eigenen Preis (`TUG.v2.cardPrice`,
+  `tugCardPrice`).
+- Offen: Bildrate im Browser (Darstellung), Balance.
+
+## Runde 4 (31.12.2026): Zufall und Combos
+- **Ausrüstung:** jede Karte zieht je Partie ein Teil aus der Werkstatt (`tug-gear.js`), Wirkung höchstens 15 %, Preis höchstens 10 %.
+- **Combo:** Abschüsse innerhalb von 3 s zählen hoch; bei 5 / 10 / 20 sind die Einheiten 5 s lang 5 / 10 / 15 % schneller.
+- **Bonus:** alle 5 Minuten zieht jede Seite Geld (200 $), doppelte Lieferung, einen Gratis-Schlag oder 30 s +20 % Schaden. Offen: Balance.
+- Runde 6: eigener Stacheldraht schaltbar (30 s Sperre); aufgezogen bremst er eigene und gegnerische Bodeneinheiten, sonst niemanden (test/tug-fence.test.ts).
+- Runde 6: Feld in den neuen Regeln 2280 statt 1820 breit (+25 %); alles übrige leitet sich daraus ab.
+- Runde 6: ein fahrendes eigenes Fahrzeug wird an einem stehenden seitlich statt zurück gedrückt (sim.js, nur neue Regeln); Anteil kaum fahrender Fahrzeuge ohne Ziel 4,0 auf 1,9 % (Zwei-Bot-Lauf, 3 Partien).
+- **Anzeige:** Kartenwahl als Automat, Plus/Minus je Karte, Serien-Zähler, Bonusziehung; in einer Partie gegen den Computer angespielt. Nicht geprüft: zu zweit online, Ton, reduzierte Bewegung, Bildrate.
+- **Kosten der Anzeige:** Bau 278k Token in 19 min, Prüfung 167k Token in 3 min.
+- **Kosten Runde 5/6 Oberfläche:** Kartenwahl 242k Token in 15 min, Draht-Knopf 284k in 13 min, Leiste/Infofenster/Einstellungen 245k in 22 min, Prüfung mit Nachbesserung 199k in 16 min. Nicht geprüft: Handy (pausiert), Ton, Kombo-Zähler, zu zweit online.

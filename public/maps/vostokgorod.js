@@ -18,6 +18,9 @@ export const toQuarter = (x, y) => [x / UPM - QUARTER / 2 - APPROACH, y / UPM + 
 /** The avenue runs the whole length and on out of town, the road both bases stand at (metres, z of its middle). */
 export const AVENUE = 130;
 
+/** The streets of the quarter as the picture paves them (ost/district.js), [x, z, width, depth] in metres: the vehicles bound to the roads drive here (tank-road.js). */
+const ROADS = [[0, AVENUE, TOWN, 14], [-251, 0, 8, TOWN], [219, 0, 8, TOWN], [0, -150, TOWN, 7], [-41, 41, 420, 6.4], [0, 40, 94, 11.4], [0, -150, 94, 12.4]];
+
 /** Points that win a match here (Bene 30.12.2026). */
 export const GOAL = 1000;
 /** Seconds a side has to stand alone at a building to take it (Bene 30.12.2026: a home 20, the factory 60; the others as a home, chosen by the AI). */
@@ -60,6 +63,7 @@ export function vostokCity() {
   city.push(...riverRects()); city.forEach((c, i) => { c.id = i; });
   city.h = H; city.deco = []; city.$map = map; city.$plaza = null;
   city.$town = town;
+  city.$roadRects = ROADS.map(([x, z, w, d]) => [...toField(x - w / 2, z - d / 2), ...toField(x + w / 2, z + d / 2)]);
   city.$cell = 20; city.$nav = { ...city.$town };
   return city;
 }

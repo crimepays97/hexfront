@@ -3,6 +3,7 @@
 // visibility of enemy units (game.js) and the rules (sim.js `hideInFog`, which asks the same walls) agree on it.
 
 import { cityBlockedHigh } from './city.js';
+import { toHouse } from './tilt.js';
 
 export const FOG_CELL = 80;
 /** What has been explored stays clear for FOG_HOLD seconds after the last unit saw it, then the fog closes again over FOG_FADE seconds. */
@@ -14,7 +15,18 @@ const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a)
 // Speed (V789, the same numbers as before): the houses near an eye as plain numbers, and what a standing ground eye clears is kept from one
 // grid to the next (a battle line that stands was reckoned anew seven times a second: about 10 ms each time with a hundred units).
 let NB = new Float64Array(256), CB = new Int32Array(64); // NB: x0, x1, y0, y1 of the houses near the eye at work; CB: those of them that can lie between the eye and the cell at work
+const TURNED = []; // beside NB: the house itself when it is turned (tilt.js), else null
 const REACH = 30; // how far the rays of a cell end from its middle (RAYS)
+/** The same slab test for a turned house: the line seen from the house. */
+function crossesTurned(c, ax, ay, bx, by) {
+  const [px, py] = toHouse(c, ax, ay), [ex, ey] = toHouse(c, bx, by), dx = ex - px, dy = ey - py;
+  let t0 = 0, t1 = 1;
+  if (Math.abs(dx) < 1e-9) { if (Math.abs(px) > c.ow) return false; }
+  else { let a = (-c.ow - px) / dx, e = (c.ow - px) / dx; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) return false; }
+  if (Math.abs(dy) < 1e-9) { if (Math.abs(py) > c.oh) return false; }
+  else { let a = (-c.oh - py) / dy, e = (c.oh - py) / dy; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) return false; }
+  return true;
+}
 /** Fills CB with the houses that can lie on a line from the eye to this cell (the others every one of its five rays would pass by); returns how many. */
 function between(n, ax, ay, cx, cy) {
   const lx = Math.min(ax, cx - REACH), hx = Math.max(ax, cx + REACH), ly = Math.min(ay, cy - REACH), hy = Math.max(ay, cy + REACH); let m = 0;
@@ -26,6 +38,8 @@ function crossesN(m, ax, ay, bx, by) { // does the line from (ax,ay) to (bx,by) 
   for (let p = 0; p < m; p++) {
     const q = CB[p], x0 = NB[q], x1 = NB[q + 1], y0 = NB[q + 2], y1 = NB[q + 3];
     if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
+    const turned = TURNED[q >> 2];
+    if (turned) { if (crossesTurned(turned, ax, ay, bx, by)) return true; continue; }
     let t0 = 0, t1 = 1;
     if (sx) { if (ax < x0 || ax > x1) continue; }
     else { let a = (x0 - ax) / dx, e2 = (x1 - ax) / dx; if (a > e2) { const t = a; a = e2; e2 = t; } if (a > t0) t0 = a; if (e2 < t1) t1 = e2; if (t0 > t1) continue; }
@@ -56,7 +70,7 @@ export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
     const all = !!st; // seen at this very place the last time: this time every cell it clears is reckoned and kept (not only those no other eye clears better)
     if (key !== null && !st) STILL.set(key, { seen: stamp, k: null, v: null });
     const near = hz >= 1e6 ? [] : standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r), nn = near.length;
-    if (!hz && nn) { if (NB.length < nn * 4) { NB = new Float64Array(nn * 8); CB = new Int32Array(nn * 2); } for (let q = 0; q < nn; q++) { const c = near[q]; NB[q * 4] = c.x - c.hw; NB[q * 4 + 1] = c.x + c.hw; NB[q * 4 + 2] = c.y - c.hh; NB[q * 4 + 3] = c.y + c.hh; } }
+    if (!hz && nn) { if (NB.length < nn * 4) { NB = new Float64Array(nn * 8); CB = new Int32Array(nn * 2); } for (let q = 0; q < nn; q++) { const c = near[q]; NB[q * 4] = c.x - c.hw; NB[q * 4 + 1] = c.x + c.hw; NB[q * 4 + 2] = c.y - c.hh; NB[q * 4 + 3] = c.y + c.hh; TURNED[q] = c.cs === undefined ? null : c; } }
     const i0 = Math.max(0, Math.floor((hx - r - x0) / FOG_CELL)), i1 = Math.min(cols - 1, Math.floor((hx + r - x0) / FOG_CELL));
     const j0 = Math.max(0, Math.floor((hy - r) / FOG_CELL)), j1 = Math.min(rows - 1, Math.floor((hy + r) / FOG_CELL));
     let tn = 0; if (all) { const need = (i1 - i0 + 1) * (j1 - j0 + 1); if (need > 0 && TK.length < need) { TK = new Int32Array(need * 2); TV = new Uint8Array(need * 2); } }
