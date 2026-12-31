@@ -14,7 +14,7 @@ import { CLASSIC_V2 } from './maps/classic-v2.js';
 import { CLASSIC_V3 } from './maps/classic-v3.js';
 import { bigCityMap } from './maps/big-city.js';
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, FACS, footOf } from './map-assets.js';
-import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, reachOf, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell } from './map-data.js';
+import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, reachOf, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell, roadAt, roadGap, roadWidth } from './map-data.js';
 import { createMapScene } from './map-view3d.js';
 import { GROUNDS, groundStroke } from './map-ground.js';
 import { groundThumb } from './ground-tex.js';
@@ -26,10 +26,10 @@ import * as THREE from 'three';
 
 const T = {
   de: { title: 'Map-Editor', close: 'Schließen', publish: 'Veröffentlichen', sending: 'Wird veröffentlicht …', published: 'Veröffentlicht: Die Karte steht jetzt unter „Community-Karten“.', pubLarge: 'Die Karte ist zu groß zum Veröffentlichen.', pubBad: 'Der Server nimmt diese Karte nicht an.', pubFail: 'Veröffentlichen ist fehlgeschlagen. Versuche es später noch einmal.', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', area: 'Bereich', areaHint: 'Bereich: Fläche auf dem Boden ziehen, danach malt und löscht jeder Pinsel nur darin. Nochmal B oder Esc hebt ihn auf.', ruler: 'Lineal', rulerHint: 'Lineal: Punkt A anklicken, dann Punkt B', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', edge: 'Kante', hard: 'Hart', soft: 'Weich', power: 'Deckkraft', wipeTex: 'Textur radieren', texTip: 'Textur wählen und auf die Karte malen. Tasten + und −: Pinselgröße · Rechtsklick: Textur wegnehmen. Texturen ändern nur das Aussehen.', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
-    allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
+    turnAt: 'Drehung', shape: 'Verlauf', cells: 'Raster', curve: 'Kurve', finish: 'Fertig', noRoom: 'Kein Platz.', allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
     need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechtsklick: löschen · Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster, beim Ziehen gerade Linie · Strg: bündig anheften', paused: 'angehalten' },
   en: { title: 'Map editor', close: 'Close', publish: 'Publish', sending: 'Publishing …', published: 'Published: the map is now listed under “Community maps”.', pubLarge: 'The map is too large to publish.', pubBad: 'The server does not accept this map.', pubFail: 'Publishing failed. Try again later.', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', area: 'Area', areaHint: 'Area: drag a rectangle on the ground, then every brush paints and erases only inside it. B again or Esc removes it.', ruler: 'Ruler', rulerHint: 'Ruler: click point A, then point B', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', edge: 'Edge', hard: 'Hard', soft: 'Soft', power: 'Strength', wipeTex: 'Erase texture', texTip: 'Pick a texture and paint it on the map. Keys + and −: brush size · Right click: take the texture away. Textures only change the look.', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
-    allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
+    turnAt: 'Rotation', shape: 'Course', cells: 'Grid', curve: 'Curve', finish: 'Done', noRoom: 'No room.', allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
     need: 'Place units for both teams first.', win: (n) => `Team ${n} wins`, draw: 'No winner', after: (s) => `after ${s} s`, unit: 'Unit', alive: 'Survived', dmg: 'Damage', kills: 'Kills', quota: 'The storage of the browser is full. Keep the map as a file.', hint: 'Right click: delete · Right drag: move · Shift + right drag: turn · Wheel: zoom · Shift: off the grid, while dragging a straight line · Ctrl: attach flush', paused: 'paused' },
 };
 const DRAFT = 'wf_map', STORE = 'wf_maps', pics = new Map();
@@ -39,7 +39,7 @@ const read = (key, d) => { try { return JSON.parse(localStorage.getItem(key)) ??
 /** Opens the editor over the main menu; done() after closing. test: on the test system a map can be published. */
 export function openMapEditor(lang, done, test = false) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], loc = l === 'de' ? 'de-DE' : 'en-US', num = (v) => Math.round(v).toLocaleString(loc), plain = (k) => cardName(k, l).replace(/\u00ad/g, ''), nameOf = (a) => a[l];
-  let map = cleanMap(read(DRAFT, null)), fight = null, on = false, speed = 1, seed = 1, group = 'ground', tool = { t: 'pick' }, sel = null, opt = { rad: 200, hard: 0.5, power: 1, size: 1, fl: 1, fac: 'aegis', team: 0 }, turn = 0, variant = 1, note = '', noteT = 0, strike = null;
+  let map = cleanMap(read(DRAFT, null)), fight = null, on = false, speed = 1, seed = 1, group = 'ground', tool = { t: 'pick' }, sel = null, opt = { rad: 200, hard: 0.5, power: 1, size: 1, fl: 1, fac: 'aegis', team: 0, shape: 'cells' }, draft = [], turnWas = null, turn = 0, variant = 1, note = '', noteT = 0, strike = null;
   const past = [], future = [], scene = createMapScene(() => map), view = SHOW.view, keys = new Set();
   const el = document.createElement('div'); el.id = 'mapedit'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   el.style.setProperty('--c0', current.own); el.style.setProperty('--c1', current.enemy);
@@ -56,7 +56,7 @@ export function openMapEditor(lang, done, test = false) {
   const keep = () => { clearTimeout(draftT); draftT = setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } }, 400); };
   const snap = () => { past.push(JSON.stringify(map)); if (past.length > 80) past.shift(); future.length = 0; };
   const after = (what) => { if (what !== 'units') scene.sync(what); if (what !== 'ground') stand(); keep(); bar(); };
-  const whole = (m) => { map = m; sel = null; laid = -1; scene.sync('all'); limits(); heads(); options(); stand(); mark(); keep(); bar(); };
+  const whole = (m) => { map = m; sel = null; laid = -1; draft = []; scene.way(null); scene.sync('all'); limits(); heads(); options(); stand(); mark(); keep(); bar(); };
   const go = (from, to) => { if (!from.length) return; to.push(JSON.stringify(map)); whole(JSON.parse(from.pop())); };
   /** Shows the units of the map as they stand (or, for a test, starts the fight with them). */
   function stand() { fight = mapFight(map, seed); SHOW.scene = scene; SHOW.startDuel(fight); SHOW.duel.speed = speed; for (const u of fight.b.units) u.ang = u.a = u.team ? Math.PI : 0; }
@@ -91,6 +91,8 @@ export function openMapEditor(lang, done, test = false) {
     $('.me-s').innerHTML = h; if (!painting) { painting = true; requestAnimationFrame(paint); } press();
   }
   const slideText = (name) => (name === 'rad' ? num(opt.rad * 2) : num(opt[name] * 100) + ' %');
+  /** Which way the chosen item (or the next one) is turned, in degrees. */
+  const turnNow = () => (sel?.t === 'item' ? map.items[sel.n].r : turn);
   /** The choices above the list: what fits the group that is open. */
   function options() {
     const row = (label, name, vals, cur) => `<div class="me-r"><span>${label}</span>${vals.map(([v, s, tip]) => `<button type="button" data-opt="${name}" data-v="${v}" aria-pressed="${String(v) === String(cur)}"${tip ? ` title="${tip}"` : ''}>${s}</button>`).join('')}</div>`, teams = row(t.team, 'team', [[0, '1'], [1, '2']], opt.team), facs = (list, name, cur) => `<div class="me-r me-f">${list.map((f) => `<button type="button" data-opt="${name}" data-v="${f ?? ''}" aria-pressed="${f === cur}" title="${f ? FACTIONS[f][l].name : t.all}">${f ? logoSvg(f) : t.all}</button>`).join('')}</div>`;
@@ -99,17 +101,20 @@ export function openMapEditor(lang, done, test = false) {
     else {
       h = `<div class="me-r">${btn('pick', t.pick)}${group === 'paint' ? btn('wipetex', t.wipeTex) : btn('erase', t.erase)}</div>`;
       if (group === 'paint') { const slide = (name, label, min, max, step, v, more = '') => `<div class="me-r me-sl"><span>${label}</span><input type="range" data-slide="${name}" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${slideText(name)}</output>${more}</div>`; h += slide('rad', t.size, 25, 1000, 25, opt.rad) + slide('hard', t.edge, 0, 100, 5, Math.round(opt.hard * 100)) + `<div class="me-r"><span></span><button type="button" data-opt="hard" data-v="1">${t.hard}</button><button type="button" data-opt="hard" data-v="0">${t.soft}</button></div>` + slide('power', t.power, 5, 100, 5, Math.round(opt.power * 100)); }
-      if (Object.values(LAYER_AT).includes(group) || tool.t === 'erase') h += row(t.size, 'size', [1, 2, 3, 5].map((n) => [n, n * 100]), opt.size);
+      if (tool.t === 'curve' || (tool.t === 'layer' && tool.layer === 'road')) h += row(t.shape, 'shape', [['cells', t.cells], ['curve', t.curve]], opt.shape);
+      if (Object.values(LAYER_AT).includes(group) || tool.t === 'erase' || sel?.t === 'road') h += row(t.size, 'size', [1, 2, 3, 5].map((n) => [n, n * 100]), sel?.t === 'road' ? map.roads[sel.n].n : opt.size);
+      if (draft.length) h += `<div class="me-r">${btn('endway', '✓ ' + t.finish, 'Enter')}${btn('dropway', '✕', 'Esc')}</div>`;
       const tall = ASSETS[sel?.t === 'item' ? map.items[sel.n].a : tool.a]; if (tall?.floors) h += row(t.floors, 'fl', Array.from({ length: tall.floors - (tall.minFl ?? 1) + 1 }, (_, i) => (tall.minFl ?? 1) + i).map((n) => [n, n]), sel?.t === 'item' ? map.items[sel.n].fl : opt.fl);
       if (group === 'base') h += facs(FACS, 'fac', opt.fac) + teams;
       if (group === 'unit') h += teams + facs([...FACS, null], 'side', side.fac) + `<div class="me-r"><button type="button" data-act="res" aria-pressed="${Object.keys(side.res).length > 0}">${t.allRes}</button></div>`;
-      if (act) h += `<div class="me-r">${sel?.t !== 'unit' ? btn('turn', t.turn) + btn('other', t.other) : ''}${sel ? btn('del', t.del) : ''}</div>`;
+      if (act && sel?.t !== 'unit' && sel?.t !== 'road') h += `<div class="me-r me-sl"><span>${t.turnAt}</span><input type="range" data-slide="turn" aria-label="${t.turnAt}" min="0" max="359" step="1" value="${turnNow()}"><output>${turnNow()}°</output></div>`;
+      if (act || sel) h += `<div class="me-r">${act && sel?.t !== 'unit' && sel?.t !== 'road' ? btn('turn', t.turn) + btn('other', t.other) : ''}${sel ? btn('del', t.del) : ''}</div>`;
     }
     $('.me-o').innerHTML = h; $('.me-o').style.setProperty('--c', `var(--c${opt.team})`); press();
   }
   function press() {
     const set = (q, f) => { for (const b of el.querySelectorAll(q)) b.setAttribute('aria-pressed', String(!!f(b.dataset))); };
-    set('[data-tab]', (d) => d.tab === group); set('[data-asset]', (d) => tool.t === 'item' && d.asset === tool.a); set('[data-unit]', (d) => tool.t === 'unit' && d.unit === tool.k); set('[data-layer]', (d) => tool.t === 'layer' && d.layer === tool.layer && d.kind === tool.kind); set('[data-tac]', (d) => d.tac === strike); set('[data-tex]', (d) => tool.t === 'tex' && +d.tex === tool.m); set('[data-act=wipetex]', () => tool.t === 'tex' && !tool.m); set('[data-opt=hard]', (d) => +d.v === opt.hard);
+    set('[data-tab]', (d) => d.tab === group); set('[data-asset]', (d) => tool.t === 'item' && d.asset === tool.a); set('[data-unit]', (d) => tool.t === 'unit' && d.unit === tool.k); set('[data-layer]', (d) => (tool.t === 'layer' && d.layer === tool.layer && d.kind === tool.kind) || (tool.t === 'curve' && d.layer === 'road' && d.kind === tool.kind)); set('[data-tac]', (d) => d.tac === strike); set('[data-tex]', (d) => tool.t === 'tex' && +d.tex === tool.m); set('[data-act=wipetex]', () => tool.t === 'tex' && !tool.m); set('[data-opt=hard]', (d) => +d.v === opt.hard);
     set('[data-act=ruler]', () => tool.t === 'ruler'); set('[data-act=area]', () => tool.t === 'area' || !!area); set('[data-act=pick]', () => tool.t === 'pick'); set('[data-act=erase]', () => tool.t === 'erase');
   }
   function heads() { $('.me-name').value = map.name; $('.me-w').value = map.w; $('.me-h').value = map.h; }
@@ -119,7 +124,23 @@ export function openMapEditor(lang, done, test = false) {
     $('[data-act=grid]').setAttribute('aria-pressed', String(gridOn)); for (const b of el.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', String(+b.dataset.speed === speed));
     for (const q of ['.me-name', '.me-w', '.me-h', '[data-act=fresh]', '[data-act=load]']) $(q).disabled = on; el.classList.toggle('me-on', on); $('.me-tabs').hidden = on;
   }
-  function use(next) { tool = next; rule = { a: null, b: null }; laid = -1; tip = null; if (next.t !== 'pick') sel = null; scene.ghost(null, []); mark(); options(); press(); }
+  /** The curved road that is being drawn becomes one of the map (two points at least). */
+  function endWay() {
+    if (tool.t === 'curve' && draft.length > 1) {
+      if ((map.roads?.length ?? 0) >= LIM.roads) say(t.full); else { snap(); (map.roads ??= []).push({ k: tool.kind, n: opt.size, p: draft }); after('land'); }
+    }
+    dropWay();
+  }
+  function dropWay() { if (!draft.length) return; draft = []; scene.way(null); options(); }
+  /** The road as it would be with the point under the pointer. */
+  const showWay = (p) => scene.way(draft.length && tool.t === 'curve' ? { k: tool.kind, n: opt.size, p: p ? [...draft, p] : draft } : null);
+  /** Shift: the next stretch lies at a multiple of 15 degrees. */
+  function wayPoint(p, round) {
+    const q = draft[draft.length - 1]; let [x, y] = p;
+    if (q && round) { const a = Math.round(Math.atan2(y - q[1], x - q[0]) / (Math.PI / 12)) * (Math.PI / 12), l = Math.hypot(x - q[0], y - q[1]); x = q[0] + Math.cos(a) * l; y = q[1] + Math.sin(a) * l; }
+    return [Math.round(Math.max(0, Math.min(map.w, x))), Math.round(Math.max(0, Math.min(map.h, y)))];
+  }
+  function use(next) { endWay(); tool = next; rule = { a: null, b: null }; laid = -1; tip = null; if (next.t !== 'pick') sel = null; scene.ghost(null, []); mark(); options(); press(); }
 
   // ---- ruler (Bene 30.12.2026): two points on the ground and the way between them, in metres like the ranges ----
   let rule = { a: null, b: null }, aim = null; // aim: the field point under the pointer, the loose end while B is not set
@@ -163,7 +184,7 @@ export function openMapEditor(lang, done, test = false) {
 
   // ---- test fight ----
   function run() {
-    if (!on) {
+    if (!on) { endWay();
       if (![0, 1].every((s) => map.units.some((u) => u.team === s))) return say(t.need);
       seed++; stand(); on = true; strike = null; sel = null; laid = -1; scene.ghost(null, []); mark(); options(); list();
     } else if (fight.over) { back(); return run(); }
@@ -179,10 +200,10 @@ export function openMapEditor(lang, done, test = false) {
 
   // ---- save, load, files ----
   const store = () => { const s = read(STORE, {}); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; }, write = (s) => { try { localStorage.setItem(STORE, JSON.stringify(s)); return true; } catch { say(t.quota); return false; } };
-  function save() { if (!map.name.trim()) { say(t.unnamed); $('.me-name').focus(); return; } const s = store(); s[map.name.trim()] = map; if (write(s)) say(t.saved); }
+  function save() { endWay(); if (!map.name.trim()) { say(t.unnamed); $('.me-name').focus(); return; } const s = store(); s[map.name.trim()] = map; if (write(s)) say(t.saved); }
   /** The map goes to the server, for everybody on the test system to play. */
   async function publish() {
-    const name = map.name.trim(); if (!name) { say(t.unnamed); $('.me-name').focus(); return; }
+    endWay(); const name = map.name.trim(); if (!name) { say(t.unnamed); $('.me-name').focus(); return; }
     const b = $('[data-act=publish]'); let by = ''; try { by = (localStorage.getItem('wf_name') || '').trim().slice(0, 16); } catch { /* private */ }
     b.disabled = true; say(t.sending);
     try {
@@ -212,7 +233,7 @@ export function openMapEditor(lang, done, test = false) {
   };
 
   // ---- tools ----
-  const boxOf = (s) => { if (!s) return []; if (s.t === 'unit') { const u = map.units[s.n], b = UNITS[fight.men.find((m) => m.u.from === s.n)?.u.t] && BODY[fight.men.find((m) => m.u.from === s.n).u.t]; return [[u.x, u.y, (b?.[0] ?? 22) + 6, (b?.[1] ?? 22) + 6]]; } const i = map.items[s.n], [hw, hh] = footOf(ASSETS[i.a], i.r); return [[i.x, i.y, Math.max(14, hw), Math.max(14, hh)]]; };
+  const boxOf = (s) => { if (!s) return []; if (s.t === 'unit') { const u = map.units[s.n], b = UNITS[fight.men.find((m) => m.u.from === s.n)?.u.t] && BODY[fight.men.find((m) => m.u.from === s.n).u.t]; return [[u.x, u.y, (b?.[0] ?? 22) + 6, (b?.[1] ?? 22) + 6]]; } if (s.t === 'road') { const r = Math.max(16, view.d / 110); return map.roads[s.n].p.map(([x, y]) => [x, y, r, r]); } const i = map.items[s.n]; if (i.r % 90) return [[i.x, i.y, ASSETS[i.a].w / 2, ASSETS[i.a].h / 2, i.r]]; const [hw, hh] = footOf(ASSETS[i.a], i.r); return [[i.x, i.y, Math.max(14, hw), Math.max(14, hh)]]; };
   function mark() { scene.chosen(on ? [] : boxOf(sel)); reach(); }
   let laid = -1, tip = null; // the unit put down last; where the pointer would put the next one
   /** The range (Bene 27.12.2026): of the unit at the pointer, else of the chosen one or of the one put down last. SHOW.reach = [lit up, thin line] is drawn by the picture of the match. */
@@ -223,12 +244,13 @@ export function openMapEditor(lang, done, test = false) {
   const unitAt = (x, y) => { let best = -1, bd = 1e9; for (const u of fight.b.units) { const d = Math.hypot(u.x - x, u.y - y), r = Math.max(30, BODY[u.t]?.[0] ?? 0, view.d / 90); if (d < r && d < bd) { bd = d; best = u.from; } } return best; };
   const itemAt = (e, x, y) => { let best = -1, bd = 1e9; map.items.forEach((i, n) => { const a = ASSETS[i.a]; if (a.col === 'house' || a.col === 'block') return; const [hw, hh] = footOf(a, i.r), m = Math.max(8, view.d / 160); if (Math.abs(i.x - x) < hw + m && Math.abs(i.y - y) < hh + m) { const d = Math.hypot(i.x - x, i.y - y); if (d < bd) { bd = d; best = n; } } }); if (best >= 0) return best; const s = scene.solidAt(e.clientX, e.clientY); return s >= 0 ? s : map.items.findIndex((i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return ASSETS[i.a].body && Math.abs(i.x - x) < hw && Math.abs(i.y - y) < hh; }); }; // last: the yard of a house
   const placed = (a, r, x, y, free, glue, skip) => (glue ? flushed(map, a, r, x, y, skip) : snapped(a, r, x, y, free));
-  const newItem = (x, y, free, glue) => { const a = ASSETS[tool.a], r = a.snap ? Math.round(turn / 90) * 90 : turn, [px, py] = placed(a, r, x, y, free, glue), i = { a: a.id, x: px, y: py, r: r % 360, s: variant }; if (a.floors) i.fl = opt.fl; if (a.fac) { i.fac = opt.fac; i.team = opt.team; } return i; };
-  const foot = (i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r); return [i.x, i.y, Math.max(10, hw), Math.max(10, hh)]; }, cellBox = (k) => { const [c, r] = cellOf(k); return [(c + 0.5) * CELL, (r + 0.5) * CELL, CELL / 2, CELL / 2]; };
+  const newItem = (x, y, free, glue) => { const a = ASSETS[tool.a], r = turn, [px, py] = placed(a, r, x, y, free, glue), i = { a: a.id, x: px, y: py, r: r % 360, s: variant }; if (a.floors) i.fl = opt.fl; if (a.fac) { i.fac = opt.fac; i.team = opt.team; } return i; };
+  const foot = (i) => { if (i.r % 90) return [i.x, i.y, Math.max(10, ASSETS[i.a].w / 2), Math.max(10, ASSETS[i.a].h / 2), i.r]; const [hw, hh] = footOf(ASSETS[i.a], i.r); return [i.x, i.y, Math.max(10, hw), Math.max(10, hh)]; }, cellBox = (k) => { const [c, r] = cellOf(k); return [(c + 0.5) * CELL, (r + 0.5) * CELL, CELL / 2, CELL / 2]; };
   let city = null; const solidNow = () => (city ??= mapCity(map));
   /** What the tool shows under the pointer. */
   function hover(e, at) {
     const p = at ?? scene.at(e.clientX, e.clientY); aim = p; if (tool.t === 'ruler' || tool.t === 'area' || (tool.t === 'tex' && !on)) { reach(null); scene.ghost(null, []); return; } if (!p || on) { reach(null); scene.ghost(null, on && strike && p ? [[p[0], p[1], 60, 60]] : []); return; }
+    if (tool.t === 'curve') { const q = wayPoint(p, e.shiftKey), r = roadWidth(opt.size) / 2; reach(null); showWay(q); scene.ghost(null, [[q[0], q[1], r, r]]); return; }
     if (tool.t === 'item') { const i = newItem(p[0], p[1], e.shiftKey, e.ctrlKey || e.metaKey); scene.ghost(i, [foot(i)], !fits(map, i) || !itemIn(i)); }
     else if (tool.t === 'layer') { const c = brush(map, p[0], p[1], opt.size).filter(cellIn); scene.ghost(null, c.map(cellBox), !c.some((k) => paintable(map, tool.layer, k))); }
     else if (tool.t === 'erase') scene.ghost(null, brush(map, p[0], p[1], opt.size).filter(cellIn).map(cellBox), true);
@@ -241,8 +263,17 @@ export function openMapEditor(lang, done, test = false) {
     if (tool.t === 'ruler') { setPoint(p); act = { t: 'ruler', x: e.clientX, y: e.clientY }; return; }
     if (tool.t === 'area') { if (!on) { area = null; act = { t: 'area', a: p, x: e.clientX, y: e.clientY }; } return; }
     if (on) { if (strike && x >= 0 && y >= 0 && x <= map.w && y <= map.h && !fight.over) { mapStrike(fight, opt.team, strike, x, y); fight.tac[opt.team].used[strike] = (fight.tac[opt.team].used[strike] ?? 0) + 1; if (!SHOW.duel.running) { SHOW.duel.running = true; bar(); } } return; }
+    if (tool.t === 'curve') {
+      const q = wayPoint(p, e.shiftKey), l = draft[draft.length - 1];
+      if (l && Math.hypot(q[0] - l[0], q[1] - l[1]) < Math.max(40, view.d / 70)) { endWay(); return; } // a second click on the last point ends the road
+      if (draft.length < LIM.points) draft.push(q); showWay(); options(); return;
+    }
     if (tool.t === 'pick') {
-      const u = unitAt(x, y), n = u >= 0 ? -1 : itemAt(e, x, y); sel = u >= 0 ? { t: 'unit', n: u } : n >= 0 ? { t: 'item', n } : null; mark(); options();
+      const grip = Math.max(30, view.d / 60), pointAt = (n) => map.roads[n].p.findIndex((q) => Math.hypot(q[0] - x, q[1] - y) < grip);
+      const held = sel?.t === 'road' && pointAt(sel.n) >= 0 ? sel.n : -1; // a point of the chosen road goes before whatever lies there
+      const u = held >= 0 ? -1 : unitAt(x, y), n = held >= 0 || u >= 0 ? -1 : itemAt(e, x, y), way = held >= 0 ? held : u >= 0 || n >= 0 ? -1 : roadAt(map, x, y);
+      sel = way >= 0 ? { t: 'road', n: way } : u >= 0 ? { t: 'unit', n: u } : n >= 0 ? { t: 'item', n } : null; mark(); options();
+      if (way >= 0) { const i = pointAt(way); if (i >= 0) act = { t: 'point', i, was: JSON.stringify(map), moved: false }; else { act = { t: 'pan' }; view.grab = { ...ndc(e), x, y }; } return; }
       if (sel) { const o = u >= 0 ? map.units[u] : map.items[n]; act = { t: 'move', dx: o.x - x, dy: o.y - y, x0: o.x, y0: o.y, was: JSON.stringify(map), moved: false }; } else act = { t: 'pan' }, (view.grab = { ...ndc(e), x, y });
       return;
     }
@@ -264,6 +295,7 @@ export function openMapEditor(lang, done, test = false) {
   function wipe(e, x, y) {
     const half = (opt.size * CELL) / 2, cells = brush(map, x, y, opt.size).filter(cellIn), near = (o, m = 0) => Math.abs(o.x - x) < half + m && Math.abs(o.y - y) < half + m;
     const kinds = { units: () => { const n = map.units.length; map.units = map.units.filter((u) => !near(u) || !inArea(u.x, u.y)); return n !== map.units.length && 'units'; }, items: () => { const n = map.items.length; map.items = map.items.filter((i) => { const [hw, hh] = footOf(ASSETS[i.a], i.r), big = ASSETS[i.a].snap; return !inArea(i.x, i.y) || !(Math.abs(i.x - x) < (big ? hw - 1 : half) && Math.abs(i.y - y) < (big ? hh - 1 : half)); }); return n !== map.items.length && 'items'; } };
+    kinds.ways = () => { const n = map.roads?.length ?? 0; if (!n || !inArea(x, y)) return false; map.roads = map.roads.filter((q) => roadGap(q, x, y) > roadWidth(q.n) / 2 + half - 50); return n !== map.roads.length && 'land'; };
     for (const layer of ['bridge', 'road', 'plaza', 'water']) kinds[layer] = () => { let n = 0; for (const k of cells) if (k in map.layers[layer]) { delete map.layers[layer][k]; if (layer === 'water') delete map.layers.bridge[k]; n++; } return n && 'land'; };
     kinds.ground = () => act.t === 'erase' && groundStroke(map, 0, { radius: half, clip: area }).to(x, y) && 'ground';
     for (const k of act.kind ? [act.kind] : Object.keys(kinds)) { const r = kinds[k](); if (r) { act.kind = k; return r; } }
@@ -282,6 +314,10 @@ export function openMapEditor(lang, done, test = false) {
     if (act.t === 'ruler') { aim = p; return; }
     if (act.t === 'area') { if (Math.hypot(e.clientX - act.x, e.clientY - act.y) > 6) area = rectOf(act.a, p, e.shiftKey); return; }
     if (act.t === 'pan') { Object.assign(view.grab, ndc(e)); return; }
+    if (act.t === 'point') { // the road is taken out of the picture while it is bent, and drawn as the ghost of itself
+      if (!act.moved) { act.moved = true; act.road = map.roads[sel.n]; map.roads.splice(sel.n, 1); scene.sync('land'); scene.chosen([]); }
+      act.road.p[act.i] = [Math.round(Math.max(0, Math.min(map.w, p[0]))), Math.round(Math.max(0, Math.min(map.h, p[1])))]; scene.way(act.road); return;
+    }
     if (act.t !== 'move') return paintAt(e, p);
     const x = p[0] + act.dx, y = p[1] + act.dy; if (!act.moved && Math.hypot(x - act.x0, y - act.y0) < 6) return; act.moved = true;
     if (sel.t === 'unit') { const u = map.units[sel.n]; act.ok = canStand(map, solidNow(), u.k, x, y); u.x = Math.round(x); u.y = Math.round(y); const men = fight.b.units.filter((m) => m.from === sel.n), mx = men.reduce((s, m) => s + m.x, 0) / men.length, my = men.reduce((s, m) => s + m.y, 0) / men.length; for (const m of men) { m.x += u.x - mx; m.y += u.y - my; m.px = m.x; m.py = m.y; } mark(); scene.ghost(null, boxOf(sel), !act.ok); }
@@ -291,45 +327,67 @@ export function openMapEditor(lang, done, test = false) {
     const a = act; act = null; if (!a) return;
     if (a.t === 'ruler') { if (rule.a && !rule.b && aim && last && Math.hypot(last.clientX - a.x, last.clientY - a.y) > 8) setPoint(aim); } // pressed at A, dragged, let go at B
     else if (a.t === 'pan') delete view.grab;
+    else if (a.t === 'point') { if (a.moved) { map.roads.splice(sel.n, 0, a.road); scene.way(null); past.push(a.was); future.length = 0; after('land'); mark(); } }
     else if (a.t === 'area') { say(''); use(before); }
     else if (a.t === 'move') { scene.hide(-1); scene.ghost(null, []); if (a.moved && a.ok) { if (sel.t === 'item') { map.items[sel.n].x = a.to[0]; map.items[sel.n].y = a.to[1]; } past.push(a.was); future.length = 0; after(sel.t === 'item' ? 'items' : 'units'); } else if (a.moved) { map = JSON.parse(a.was); stand(); } mark(); }
     else if (a.did) { past.push(a.was); if (past.length > 80) past.shift(); future.length = 0; bar(); }
   }
   /** Changes the chosen item, or what the tool is about to place. */
   function change(fn) {
-    if (sel?.t !== 'item') return false; const q = { ...map.items[sel.n] }; fn(q); const a = ASSETS[q.a]; if (a.snap) [q.x, q.y] = snapped(a, q.r, q.x, q.y); if (!fits(map, q, sel.n)) return true; snap(); map.items[sel.n] = q; after('items'); mark(); return true;
+    if (sel?.t !== 'item') return false; const q = { ...map.items[sel.n] }; fn(q); const a = ASSETS[q.a]; if (a.snap) [q.x, q.y] = snapped(a, q.r, q.x, q.y); if (!fits(map, q, sel.n)) return 'no'; snap(); map.items[sel.n] = q; after('items'); mark(); return true;
   }
-  const rotate = (back) => { const by = (a) => (back ? -1 : 1) * (a.snap ? 90 : 45); if (!change((q) => { q.r = (q.r + by(ASSETS[q.a]) + 360) % 360; })) turn = (turn + by(ASSETS[tool.a] ?? {}) + 360) % 360; if (last) hover(last); };
+  const rotate = (back) => { // steps of 15 degrees; a chosen item skips the angles at which there is no room
+    const by = back ? -15 : 15;
+    if (sel?.t !== 'item') turn = (turn + by + 360) % 360;
+    else { let done = 'no'; for (let n = 1; n < 24 && done === 'no'; n++) done = change((q) => { q.r = (q.r + by * n + 3600) % 360; }); if (done === 'no') say(t.noRoom); }
+    options(); if (last) hover(last);
+  };
+  /** The slider: any angle. One drag is one step for undo. */
+  function turnTo(v) {
+    if (sel?.t !== 'item') turn = v;
+    else {
+      const q = { ...map.items[sel.n], r: v }, a = ASSETS[q.a]; if (a.snap) [q.x, q.y] = snapped(a, v, q.x, q.y);
+      if (fits(map, q, sel.n)) { turnWas ??= JSON.stringify(map); map.items[sel.n] = q; after('items'); mark(); say(''); } else say(t.noRoom);
+    }
+    const i = el.querySelector('[data-slide=turn]'); if (i) i.nextElementSibling.textContent = v + '°';
+  }
   const other = () => { if (!change((q) => { q.s = ASSETS[q.a].col === 'house' ? Math.floor(Math.random() * 1e6) : lookOf(q.a, q.s) + 1; })) variant++; if (last) hover(last); };
-  const remove = () => { if (!sel || on) return; snap(); map[sel.t === 'unit' ? 'units' : 'items'].splice(sel.n, 1); const what = sel.t === 'unit' ? 'units' : 'items'; sel = null; after(what); mark(); options(); };
+  const remove = () => { if (!sel || on) return; snap(); const list = { unit: 'units', item: 'items', road: 'roads' }[sel.t]; map[list].splice(sel.n, 1); const what = sel.t === 'road' ? 'land' : list; sel = null; after(what); mark(); options(); };
   function choose(name, v) {
     if (name === 'side') { snap(); map.sides[opt.team] = { fac: v || null, res: {} }; after('units'); list(); }
-    else if (name === 'hard') return setSlide('hard', v * 100); else if (name === 'size') opt.size = +v; else if (name === 'fl') { opt.fl = +v; change((q) => { if (ASSETS[q.a].floors) q.fl = +v; }); }
+    else if (name === 'hard') return setSlide('hard', v * 100); else if (name === 'shape') { opt.shape = v; const kind = tool.kind; return use(v === 'curve' ? { t: 'curve', kind } : { t: 'layer', layer: 'road', kind }); }
+    else if (name === 'size' && sel?.t === 'road') { snap(); map.roads[sel.n].n = +v; after('land'); } else if (name === 'size') { opt.size = +v; showWay(); } else if (name === 'fl') { opt.fl = +v; change((q) => { if (ASSETS[q.a].floors) q.fl = +v; }); }
     else if (name === 'team') { opt.team = +v; if (group === 'base') change((q) => { if (ASSETS[q.a].fac) q.team = +v; }); list(); } else if (name === 'fac') { opt.fac = v; change((q) => { if (ASSETS[q.a].fac) q.fac = v; }); if (tool.a === 'meth' && v !== 'cartel') tool = { t: 'pick' }; list(); }
     options();
   }
   function research() { const s = map.sides[opt.team]; let r = {}; if (!Object.keys(s.res).length) { const forks = new Set(); for (const n of duelNodes(s.fac)) { if (n.fork && s.fac) { if (forks.has(n.fork)) continue; forks.add(n.fork); } if (!r[n.k]) r = toggleResearch(r, n.k, s.fac); } } snap(); s.res = r; after('units'); options(); }
 
-  const close = () => { alive = false; SHOW.reach = null; document.removeEventListener('click', onBar, true); removeEventListener('keyup', up); clearTimeout(draftT); try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } SHOW.onOver = null; SHOW.stop(); delete view.grab; document.body.classList.remove('stage'); el.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { SHOW.scene = null; scene.dispose(); })); done?.(); };
+  const close = () => { endWay(); alive = false; SHOW.reach = null; document.removeEventListener('click', onBar, true); removeEventListener('keyup', up); clearTimeout(draftT); try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } SHOW.onOver = null; SHOW.stop(); delete view.grab; document.body.classList.remove('stage'); el.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { SHOW.scene = null; scene.dispose(); })); done?.(); };
   const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(); };
   document.addEventListener('click', onBar, true);
-  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), wipetex: () => use({ t: 'tex', m: 0 }), area: toggleArea, ruler: () => { const off = tool.t === 'ruler'; use({ t: off ? 'pick' : 'ruler' }); say(off ? '' : t.rulerHint); el.focus({ preventScroll: true }); }, grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
+  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), endway: endWay, dropway: dropWay, other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), wipetex: () => use({ t: 'tex', m: 0 }), area: toggleArea, ruler: () => { const off = tool.t === 'ruler'; use({ t: off ? 'pick' : 'ruler' }); say(off ? '' : t.rulerHint); el.focus({ preventScroll: true }); }, grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.act) ACTS[d.act]?.(); else if (d.tab) { group = d.tab; use({ t: 'pick' }); list(); }
-    else if (d.asset) { const a = ASSETS[d.asset]; if (a.floors) opt.fl = a.fl ?? Math.min(opt.fl, a.floors); use({ t: 'item', a: d.asset }); } else if (d.unit) use({ t: 'unit', k: d.unit }); else if (d.tex) use({ t: 'tex', m: +d.tex }); else if (d.layer) use({ t: 'layer', layer: d.layer, kind: d.kind }); else if (d.opt) choose(d.opt, d.v);
+    else if (d.asset) { const a = ASSETS[d.asset]; if (a.floors) opt.fl = a.fl ?? Math.min(opt.fl, a.floors); use({ t: 'item', a: d.asset }); } else if (d.unit) use({ t: 'unit', k: d.unit }); else if (d.tex) use({ t: 'tex', m: +d.tex }); else if (d.layer) use(d.layer === 'road' && opt.shape === 'curve' ? { t: 'curve', kind: d.kind } : { t: 'layer', layer: d.layer, kind: d.kind }); else if (d.opt) choose(d.opt, d.v);
     else if (d.tac) { strike = strike === d.tac ? null : d.tac; if (strike === 'gunship') { mapStrike(fight, opt.team, strike); strike = null; } press(); }
     else if (d.speed) { speed = +d.speed; SHOW.duel.speed = speed; bar(); }
     else if (d.tpl) { snap(); shut(); whole(cleanMap(({ alt: () => structuredClone(ALT_STD), v2: () => structuredClone(CLASSIC_V2), v3: () => structuredClone(CLASSIC_V3), big: bigCityMap }[d.tpl] ?? classicMap)())); limits(true); }
     else if (d.open !== undefined) { snap(); const m = cleanMap(store()[d.open]); shut(); whole(m); limits(true); }
     else if (d.drop !== undefined) { if (b.dataset.sure) { const s = store(); delete s[d.drop]; write(s); loads(); } else { b.dataset.sure = 1; b.textContent = t.sure; } }
   });
-  $('.me-o').addEventListener('input', (e) => { const n = e.target.dataset.slide; if (n) setSlide(n, +e.target.value); });
+  $('.me-o').addEventListener('input', (e) => { const n = e.target.dataset.slide; if (n === 'turn') turnTo(+e.target.value); else if (n) setSlide(n, +e.target.value); });
+  $('.me-o').addEventListener('change', (e) => { if (e.target.dataset.slide === 'turn' && turnWas) { past.push(turnWas); if (past.length > 80) past.shift(); future.length = 0; turnWas = null; bar(); } });
   $('.me-o').addEventListener('change', (e) => { if (e.target.dataset.slide) el.focus({ preventScroll: true }); }); // the keys belong to the map again
   $('.me-name').addEventListener('input', (e) => { map.name = e.target.value; keep(); });
   for (const [q, k] of [['.me-w', 'w'], ['.me-h', 'h']]) $(q).addEventListener('change', (e) => { const v = sizeOf(e.target.value, LIM[k]); if (v !== map[k]) { snap(); whole(cleanMap({ ...map, [k]: v })); limits(true); } heads(); });
   el.addEventListener('keydown', (e) => {
     e.stopPropagation(); const k = e.key.toLowerCase(), typing = e.target.matches('input');
+    if (draft.length && !typing) { // while a road is being drawn
+      if (e.key === 'Enter') { e.preventDefault(); endWay(); return; }
+      if (e.key === 'Escape') { dropWay(); return; }
+      if (k === 'backspace' || k === 'delete' || ((e.ctrlKey || e.metaKey) && k === 'z')) { e.preventDefault(); draft.pop(); showWay(); options(); return; }
+    }
     if (e.key === 'Escape') { if (!$('.me-box').hidden) shut(); else if (typing) el.focus(); else if (strike) { strike = null; press(); } else if (area || tool.t === 'area') toggleArea(); else if (tool.t === 'ruler' || (tool.t !== 'pick' && !on)) use({ t: 'pick' }); else if (sel) { sel = null; mark(); options(); } return; }
     if (typing) { if (e.key === 'Enter') el.focus({ preventScroll: true }); return; }
     if (e.key === 'Control' || e.key === 'Meta') { if (last && !act) hover({ ...last, ctrlKey: true }); return; } // the ghost jumps at once
@@ -345,6 +403,7 @@ export function openMapEditor(lang, done, test = false) {
   const zap = (e) => {
     if (tool.t === 'ruler') { rule = { a: null, b: null }; return; }
     if (tool.t === 'area') { toggleArea(); return; }
+    if (draft.length) { draft.pop(); showWay(); options(); return; } // back by one point
     const p = scene.at(e.clientX, e.clientY); if (!p || on || act) return;
     if (tool.t === 'tex') { const was = JSON.stringify(map); if (brushOf(0).to(...p)) { past.push(was); if (past.length > 80) past.shift(); future.length = 0; after('ground'); } return; }
     const was = JSON.stringify(map), size = opt.size; act = {}; opt.size = 1; const w = wipe(e, p[0], p[1]); opt.size = size; act = null;

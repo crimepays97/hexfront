@@ -3,7 +3,7 @@
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
 import { TUG_STRIKES } from './tug-cards.js';
-import{PERF,HQ}from'./perf.js';import{uiIcon,VIEW_NAMES}from'./ui-icons.js';
+import{corners}from'./tilt.js';import{PERF,HQ}from'./perf.js';import{uiIcon,VIEW_NAMES}from'./ui-icons.js';
 import{tidySoon}from'./tidy.js';import{guardMatch,leaving}from'./leave-guard.js';import{fireKey}from'./sound-keys.js';import*as SLV from'./sound-levels.js';
 import{pistolShot,preloadPistol}from'./pistol-sfx.js';
 import{fleshHit,preloadFlesh}from'./flesh-sfx.js';
@@ -237,7 +237,7 @@ const VB=document.createElement('button');VB.id='viewbtn';VB.type='button';VB.hi
 // camera modes (keys 1 to 4, buttons top left): 1 normal, 2 analysis (model view), 3 action (the camera floats to where damage happens, else to the foremost own unit; a place is kept 5 s at least), 4 cinema (close shots of the hardest hits, slow orbit)
 let CAMM=1;const CBS=[1,3,4].map(n=>{const e=document.createElement('button');e.className='cambtn';e.type='button';e.hidden=true;e.dataset.m=n;e.onclick=()=>setCamMode(n);document.body.append(e);return e});
 const CAMBTN={1:CBS[0],2:VB,3:CBS[1],4:CBS[2]};
-function setSimV(on){if(on===SIMV)return;SIMV=on;if(!TALLY&&!HL&&!GUNV)R.sim(on?1:0)}
+function setSimV(on){if(on===SIMV)return;SIMV=on;if(!TALLY&&!HL&&!GUNV)R.sim(on?1:0,true)/* true: the dark table; the end of a match is white */}
 function camPaint(){for(const m of[1,2,3,4]){const e=CAMBTN[m];e.classList.toggle('on',m===CAMM);e.setAttribute('aria-pressed',m===CAMM?'true':'false')}}
 function setCamMode(m,keep){if(m===2&&CAMM===2)m=1;if(m===CAMM)return;const was=CAMM;CAMM=m;setSimV(m===2);CAMA.hold=0;CAMA.shot=-1;CAMA.on=0;CAMA.cz=2.7;CAMA.vx=0;CAMA.vy=0;if(m>2)CAMA.yaw0=R.cam.yawT;if(was>2&&m<3&&!keep)dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));camPaint()}
 VB.onclick=()=>setCamMode(2);
@@ -832,7 +832,7 @@ const fogged=(x,y)=>fogAt(x,y)>.75;
 const myShip=b=>b&&SEAT!==null?b.gunships.find(g=>isMine(g)&&b.tick>=g.tick&&b.tick<g.until):undefined;
 const gunshipAir=b=>b&&b.gunships.length?{tick:b.tick,own:myShip(b)?.id,ships:b.gunships.filter(g=>b.tick<g.until),shells:b.bombs.slice(b.bomb).filter(s=>s.gun!==undefined).map(s=>({...s,ship:b.gunships.findLast(g=>g.team===s.team)})).filter(s=>s.ship)}:null;
 let GUNV=null;
-function gunView(){if(!GUNV&&myShip(B()))GUNV=createGunshipView({lang:LANG,team:ME,colors:[0,1].map(t=>t===ME?COL.own:COL.enemy),battle:B,ship:()=>myShip(B()),sim:k=>R.sim(k),sound:tallySound,
+function gunView(){if(!GUNV&&myShip(B()))GUNV=createGunshipView({lang:LANG,team:ME,colors:[0,1].map(t=>t===ME?COL.own:COL.enemy),battle:B,ship:()=>myShip(B()),sim:k=>R.sim(k,true),sound:tallySound,
 camera:{focus:(x,y,z)=>R.focus(x,y,z),orbit:(y,t)=>R.orbit(y,t),project:(x,y,z)=>R.projC(x,y,z),pick:(x,y)=>R.pick(x,y),reset:()=>R.reset()},
 fire:(gun,x,y)=>order({type:'shot',gun,x:Math.round(x),y:Math.round(y)})});if(GUNV){GUNV.frame();if(!GUNV.on)GUNV=null}}
 // enemies come out of the fog softly: fully there only where it has cleared
@@ -1089,7 +1089,7 @@ const TSEL=new Set(),TACPEND=new Map();const ZHEAD=.9; /* head symbols vanish be
 const tbar=createTacBar({lang:LANG,onPick:m=>tacSet(m)});
 function tacState(b){return{...barState(b.units,TSEL,PL,TNP?TNP.mode:(b.tacNext?.[PL]|0),TACPEND),posts:!!b.alt,goals:tacGoals(b)}}
 const tacPend=(ids,m,t)=>{const s=new Set(ids);for(const u of B()?.units??[])if(s.has(u.id)&&tacFits(m,u))TACPEND.set(u.id,{mode:m,t})};/* only units that can have the strategy show it at once */let TACW=0;function tacWait(now,again){clearTimeout(TACW);if(now-TACT>=150)return false;TACW=setTimeout(again,155-(now-TACT));return true} /* the server takes 8 of these a second: a faster click is not lost, the last one follows at once */
-function tacSet(m){const b=B();if(!live()||!b||m>=3&&!b.alt)return;const st=tacState(b);if(m===5){if(st.kind!=='disabled')goalStart(st.kind==='sel'?st.ids:null);return}GPICK=null;if(st.kind!=='disabled'&&st.mode===m)return;const a=modeAction(st,m),now=performance.now();if(!a||tacWait(now,()=>tacSet(m)))return;TACT=now;if(!order(a))return;if(a.type==='tac'){if(m!==3)tacPend(a.ids,m,now)} /* a position: only who finds a place changes */else{TNP={mode:m,t:now};if(m===4||m===6)msg('nextstay')}}
+function tacSet(m){const b=B();if(!live()||!b||m>=3&&!b.alt)return;const st=tacState(b);if(m===5){if(st.kind==='disabled')return;const ids=st.kind==='sel'?st.ids.filter(i=>b.units.some(u=>u.id===i&&tacFits(5,u))):null;if(ids&&!ids.length){msg('modeno');return}goalStart(ids);return}GPICK=null;if(st.kind!=='disabled'&&st.mode===m)return;const a=modeAction(st,m),now=performance.now();if(!a||tacWait(now,()=>tacSet(m)))return;TACT=now;if(!order(a))return;if(a.type==='tac'){if(m!==3)tacPend(a.ids,m,now)} /* a position: only who finds a place changes */else{TNP={mode:m,t:now};if(m===4||m===6)msg('nextstay')}}
 /* strategy "conquer" (conquer.js): GPICK = { ids: the units, null = new units } while the player chooses the goal on the field or the minimap */let GPICK=null;
 function goalStart(ids,keep){if(GPICK&&!keep){GPICK=null;return}PLACING=null;GPICK={ids:ids?ids.slice(0,300):null};uiSnd('select')}
 function goalList(){if(!GPICK)return null;const b=B();if(!live()||!b?.alt||SEAT===null||FOLLOW!==null||PLACING||GPICK.ids&&!b.units.some(u=>GPICK.ids.includes(u.id)&&!u.dead&&!u.home)){GPICK=null;return null}return goalsOf(b,ME)}
@@ -1146,7 +1146,7 @@ const[ax,ay,az]=R.projC(...drawnAt(u),z0);if(!inFront([0,0,az]))continue;const[t
 const vx=tx-ax,vy=ty-ay,q=Math.max(0,Math.min(1,((cx-ax)*vx+(cy-ay)*vy)/(vx*vx+vy*vy||1))),k=Math.hypot(cx-ax-q*vx,cy-ay-q*vy)/reach;
 if(k<bd){bd=k;best=u}}return best}
 // which house stands under a screen point: the box of its footprint from the ground to the roof (a stall does not count)
-function houseAt(cx,cy){const b=B();if(!b?.city)return null;let best=null,bd=1e9;b.city.forEach((c,i)=>{if(c.stall||c.dead)return;const zt=c.fl*75*MAP.lift+20,xs=[],ys=[];for(const sx of[-1,1])for(const sy of[-1,1])for(const z of[0,zt]){const q=R.projC(c.x+sx*c.hw,c.y+sy*c.hh,z);if(!inFront(q))return;xs.push(q[0]);ys.push(q[1])}const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(cx<x0||cx>x1||cy<y0||cy>y1)return;const m=R.projC(c.x,c.y,zt/2),d=Math.hypot(cx-m[0],cy-m[1]);if(d<bd){bd=d;best=i}});return best}
+function houseAt(cx,cy){const b=B();if(!b?.city)return null;let best=null,bd=1e9;b.city.forEach((c,i)=>{if(c.stall||c.dead)return;const zt=c.fl*75*MAP.lift+20,xs=[],ys=[];for(const[px,py]of corners(c))for(const z of[0,zt]){const q=R.projC(px,py,z);if(!inFront(q))return;xs.push(q[0]);ys.push(q[1])}const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(cx<x0||cx>x1||cy<y0||cy>y1)return;const m=R.projC(c.x,c.y,zt/2),d=Math.hypot(cx-m[0],cy-m[1]);if(d<bd){bd=d;best=i}});return best}
 // a click into the own end strip (the entrance of the barracks) puts the spawn arrow there
 const spawnZone=(x,y)=>y>=spawnRange(PL,DU(),FH,B()?.pad)[0]&&y<=spawnRange(PL,DU(),FH,B()?.pad)[1]&&(ME===0?x>=-140&&x<=RT.zone:x>=FW-RT.zone&&x<=FW+140);
 function tap(e){if(goalList()){goalTap(e);return}if(BPICK){const hi=houseAt(e.clientX,e.clientY),b=B(),k=hi===null||!b?-1:complexOf(b,hi);BPICK=false;if(k>=0&&order({type:'bossmove',k}))msg('bmove');else msg('bpickno');return}if(!PLACING&&laycl())menuOff();if(!PLACING&&looking()){const w=pickUnit(e.clientX,e.clientY),bs=w&&isMine(w)&&B()?(w.wait?w:w.t==='bsv'&&w.haz?B().units.find(q=>q.id===w.bid):null):null;if(bs){SEL=bs.id!==SEL?bs.id:null;return}} /* the waiting Cartel boss and his parked SUV stand in the hacienda: a click on them is for them, not for the head quarters behind (Bene 21.12.2026) */let key=!PLACING&&yardAt(e);if(key&&houseAt(e.clientX,e.clientY)!==null){const g=R.pick(e.clientX,e.clientY);if(g&&g.x>=0&&g.x<=FW)key=null} /* a house in the field in front of a yard building (Krasny Vektor starts with the oil rig): the click is meant for the house */if(key==='hq'){openTree();return}if(key){if(!PINS.has(key))YW=key;renderYard();return}if(!PLACING&&looking()&&wallTap(e))return;if(!PLACING&&looking()){const u=pickUnit(e.clientX,e.clientY);if(u&&u.t==='bun'&&isMine(u)&&B()?.hz?.inside?.[PL]?.sid===u.id){SEL=null;YW='house';HWI=B().hz.ids[B().hz.inside[PL].k];renderYard();return}if(u){SEL=u.id!==SEL?u.id:null;tacPick(u,(e.ctrlKey||e.metaKey)&&e.shiftKey);if(YW==='house'){YW=null;HWI=null;renderYard()}return}SEL=null;TSEL.clear();if(MARK){MARK=null;markUi()}const hi=houseAt(e.clientX,e.clientY);if(hi!==null){YW='house';HWI=hi;renderYard();return}if(YW==='house'){YW=null;HWI=null;renderYard()}const p=R.pick(e.clientX,e.clientY);if(!p)return;

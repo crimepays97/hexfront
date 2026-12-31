@@ -5,6 +5,7 @@ import { Q, UNITS, simUnit } from "./sim.js";
 import { priceIn } from "./rt-cards.js";
 import { mark, own } from "./estate.js";
 import { REC, recAt, recBuild, recCheck } from "./recruit-house.js";
+import { gaps, toField, upright } from "./tilt.js";
 
 export const UP = {
   keys: ["mor", "mg", "pak", "bunker", "pool", "depot", "undepot", "wrb"], // depot: the smugglers' warehouse of the Cartel, one per player (Bene 23.12.2026, V665); undepot gives it up
@@ -35,6 +36,7 @@ const lcg = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664
 /** The top roof of a building in field units: its middle, half sizes and height (a kit unit is Q field units, a storey 58, the deck 1.5). From two storeys up the top storey is smaller and
  *  sits against a corner; its place is drawn from the seed in the same order as buildHouse in world-house.js, so everything on the roof stands ON that top roof, not inside the storey. */
 export function topBox(c) {
+  if (c.cs !== undefined) { const t = topBox(upright(c)), [x, y] = turnedOn(c, t.x, t.y); return { ...t, x, y }; } // a turned house: the roof turns with it
   if (c.top) return { x: c.x + c.top[0], y: c.y + c.top[1], hw: c.top[2], hh: c.top[3], z: Q * (2 + c.fl * 58 + 1.5) }; // a large building of the map editor names its own roof (map-assets.js)
   const w = (2 * c.hw) / Q - 2, d = (2 * c.hh) / Q - 2;
   let tx = 0, ty = 0, tw = w, td = d;
@@ -45,6 +47,8 @@ export function topBox(c) {
   }
   return { x: c.x + tx * Q, y: c.y + ty * Q, hw: (tw * Q) / 2, hh: (td * Q) / 2, z: Q * (2 + c.fl * 58 + 1.5) };
 }
+/** A place given for the house standing straight -> where it lies when the house is turned (tilt.js). */
+const turnedOn = (c, x, y) => (c.cs === undefined ? [x, y] : toField(c, x - c.x, y - c.y));
 /** Height (field units) of the top roof of a building (what stands on the roof is drawn this high). */
 export const roofZ = (c) => topBox(c).z;
 
@@ -88,13 +92,13 @@ export function houseUpCheck(b, team, a) {
 
 /** The place on the roof of an emplacement: the three kinds stand side by side. */
 export function roofSpot(c, key) {
-  const t = topBox(c), step = Math.min(34, t.hw * 0.7), n = key === "mor" ? -1 : key === "pak" ? 1 : 0;
-  return { x: t.x + n * step, y: t.y };
+  const t = topBox(upright(c)), step = Math.min(34, t.hw * 0.7), n = key === "mor" ? -1 : key === "pak" ? 1 : 0, [x, y] = turnedOn(c, t.x + n * step, t.y);
+  return { x, y };
 }
 /** The place of a man of the garrison (slot 0..4): two rows along the roof. */
 export function garrisonSpot(c, slot) {
-  const t = topBox(c), sx = Math.min(24, (t.hw * 0.9) / 2), sy = Math.min(16, t.hh * 0.45);
-  return { x: t.x + (slot - 2) * sx, y: t.y + (slot % 2 ? sy : -sy) };
+  const t = topBox(upright(c)), sx = Math.min(24, (t.hw * 0.9) / 2), sy = Math.min(16, t.hh * 0.45), [x, y] = turnedOn(c, t.x + (slot - 2) * sx, t.y + (slot % 2 ? sy : -sy));
+  return { x, y };
 }
 
 /** Books the order (money out, upgrade pending). */
@@ -160,7 +164,7 @@ export function houseTaken(b, k, team) {
 }
 
 const canJoin = (u) => u.t === "sol" && !u.dead && !u.home && !u.empty && !u.flee && !(u.cons > 0) && u.hp > 0 && u.evac === undefined && u.gar === undefined && u.cp === undefined && !u.tac; // (a unit with a tactic mode never joins a garrison: attack ignores houses, defence holds its place)
-const wallGap = (c, x, y) => { const dx = Math.max(0, Math.abs(x - c.x) - c.hw), dy = Math.max(0, Math.abs(y - c.y) - c.hh); return Math.sqrt(dx * dx + dy * dy); };
+const wallGap = (c, x, y) => { const [dx, dy] = gaps(c, x, y); return Math.sqrt(dx * dx + dy * dy); };
 
 /** Once per step: infantry of the holder close to a house with a garrison goes in (up to five). */
 export function garrisonPlan(b) {

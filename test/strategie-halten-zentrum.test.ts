@@ -72,27 +72,29 @@ describe("conquer (Bene 28.12.2026)", () => {
     const id = crate(b, 10200, 1500, 4800); expect(ids(b)[0]).toBe(id); expect(goalAt(b, 0, 10200, 1500).kind).toBe("crate"); expect(goalAt(b, 0, 300, 300)).toBe(null);
     b.drop = null; expect(targetOf(b, id)).toBe(null);
   });
-  for (const [kind, east] of [["square"], ["hospital"], ["bazaar"], ["fuel", false], ["mast", false], ["fuel", true], ["mast", true]]) it(`soldiers and vehicles take the ${kind}${east ? " of the other side" : ""} and then fight as usual`, () => {
+  for (const [kind, east] of [["square"], ["hospital"], ["bazaar"], ["fuel", false], ["mast", false], ["fuel", true], ["mast", true]]) it(`soldiers take the ${kind}${east ? " of the other side" : ""} and then fight as usual; vehicles get no such order`, () => {
     const b = world({ factions: ["aegis", "krasny"] }), id = idOf(b, kind, east);
     const us = [["sol", "ak"], ["sol", "ak"], ["kol"], ["mas"], ["hmr"]].map(([t, w], i) => mk(b, { t, w, team: 0, x: 1500, y: 1800 + i * 400, hp: 1e6 }));
-    expect(send(b, us, id)).toBeFalsy(); let taken = false;
-    for (let i = 0; i < 60 * 260 && !taken; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); if (targetOf(b, id).own === 0) taken = true; else for (const u of us) expect(u.tac).toBe(5); }
-    expect(taken).toBe(true); for (const u of us) { expect(u.tac).toBe(0); expect(u.to).toBe(undefined); }
+    expect(send(b, us, id)).toBeFalsy(); let taken = false; const men = us.filter((u) => u.t === "sol"); // no vehicle gets "conquer" (Bene 31.12.2026)
+    for (const u of us) expect(u.tac | 0).toBe(u.t === "sol" ? 5 : 0);
+    for (let i = 0; i < 60 * 260 && !taken; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); if (targetOf(b, id).own === 0) taken = true; else for (const u of men) expect(u.tac).toBe(5); }
+    expect(taken).toBe(true); for (const u of us) { expect(u.tac | 0).toBe(0); expect(u.to).toBe(undefined); }
   });
   it("an ordinary house is a goal too (Bene 30.12.2026): named, found under a point, taken, and no arrow for it", () => {
     const b = world(), far = b.hz.mem.map((_, k) => targetOf(b, "h" + k)).filter((g) => g.kind === "house" && g.x > b.w * 0.55), g = far[0], id = g.id;
     expect(far.length).toBeGreaterThan(5); expect(goalsOf(b, 0).some((q) => q.kind === "house")).toBe(false); // (a hundred arrows would hide the field)
     const at = goalAt(b, 0, g.x0 - 40, (g.y0 + g.y1) / 2); expect(at?.kind).toBe("house"); expect(atGoal(b, at, g.x0 - 40, (g.y0 + g.y1) / 2)).toBe(true);
     b.hz.own[g.k] = 0; expect(goalAt(b, 0, g.x, g.y)?.id).not.toBe(id); expect(send(b, [mk(b, { t: "sol", w: "ak", team: 0, x: 400, y: 2000 })], id)).toBe("goalno"); b.hz.own[g.k] = -1; // its own house is no goal
-    const us = [["sol", "ak"], ["sol", "ak"], ["hmr"]].map(([t, w], i) => mk(b, { t, w, team: 0, x: 1500, y: 1800 + i * 400, hp: 1e6 }));
+    const us = [["sol", "ak"], ["sol", "ak"], ["sol", "gur"]].map(([t, w], i) => mk(b, { t, w, team: 0, x: 1500, y: 1800 + i * 400, hp: 1e6 }));
     expect(send(b, us, id)).toBeFalsy(); let taken = false;
     for (let i = 0; i < 60 * 260 && !taken; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); if (b.hz.own[g.k] === 0) taken = true; else for (const u of us) expect(u.tac).toBe(5); }
     expect(taken).toBe(true); rtStep(b, []); for (const u of us) { expect(u.tac).toBe(0); expect(u.to).toBe(undefined); }
     expect(sitInfo(b, 0, { key: "house", owner: 1, goal: targetOf(b, "h" + far[1].k) }, "de").sheet).toContain("Punkte");
   });
-  it("every kind of ground unit reaches every goal, each has a place of its own", () => {
-    for (const kind of ["square", "hospital", "bazaar", "fuel", "mast"]) for (const team of [["bab", "btr", "nar", "bik"], ["zar", "lob", "tec"], ["vol", "mini", "dar"]]) { // a few at a time: a crowd of ten heavy vehicles does not fit round one house
-      const b = world(), g = targetOf(b, idOf(b, kind)), us = team.map((t, i) => mk(b, { t, team: 0, x: g.x < 6400 ? 400 : 6000, y: 500 + i * 900, hp: 1e6 })); // before the town
+  it("every kind of soldier reaches every goal, each has a place of its own; no vehicle gets the order", () => {
+    const v = world(); expect(send(v, ["bab", "zar", "btr", "bik"].map((t, i) => mk(v, { t, team: 0, x: 400, y: 500 + i * 900 })), idOf(v, "square"))).toBe("modeno");
+    for (const kind of ["square", "hospital", "bazaar", "fuel", "mast"]) {
+      const b = world(), g = targetOf(b, idOf(b, kind)), us = ["ak", "gur", "jav"].map((w, i) => mk(b, { t: "sol", w, team: 0, x: g.x < 6400 ? 400 : 6000, y: 500 + i * 900, hp: 1e6 })); // before the town
       expect(send(b, us, g.id)).toBeFalsy(); if (kind === "square") b.plaza.lock = 1e9; const h = b.hz; const freeze = () => { b.oil = [1e7, 1e7]; if (g.k !== undefined) { h.cs[g.k] = 0; h.own[g.k] = -1; } const p = b.posts.find((z) => z.x === g.x && z.y === g.y); if (p) { p.own = -1; p.p = 0; } }; // nobody takes it, so all have the time to come
       for (let i = 0; i < 60 * 200; i++) { freeze(); rtStep(b, []); }
       expect(us.filter((u) => !atGoal(b, g, u.x, u.y)).map((u) => `${kind} ${u.t} ${u.x | 0} ${u.y | 0}`)).toEqual([]);

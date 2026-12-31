@@ -6,7 +6,7 @@ Stufe: neu. Bene 31.12.2026. Gilt für den neuen Classic (`b.alt`), 1 gegen 1.
 In der Kommandozentrale rüstet der Spieler seine Einheitentypen um: Waffe, Aufsatz, Panzerung oder Bauart, Ausrüstung und ein Tech-Modul. Jedes Modul gibt etwas und kostet etwas (einen Wert oder Geld), sodass dieselbe Einheit als Fernkämpfer, Stürmer, Späher oder Panzerbrecher gespielt werden kann. Jeder Umbau ist am Modell zu sehen.
 
 ## Werte
-**Ablauf.** Kommandozentrale, Knopf „Werkstatt“: der Vorführraum öffnet sich. Am Modell sitzen Marken (Waffe, Aufsatz, Brust, Gürtel, Rücken; beim Fahrzeug Rohr, Wanne, Heck, Dach). Klick auf eine Marke oder auf die Stelle am Modell öffnet unter der Einheit die Auswahl dieses Platzes. Die Tafel links zeigt nur an (Bene: „das Menü ist nur zur Darstellung“), die Tafel rechts die Werte mit Ausrüstung (geändert gelb, Grundwert grau in Klammern) und den Preis im Match.
+**Ablauf.** Die Werkstatt ist ein eigener Reiter der Kommandozentrale (Bene 31.12.2026, vorher ein Knopf unten): je Fraktion die Einheiten als Karten mit Preis, Ausrüstung und den belegten Tech-Slots. Ein Klick auf eine Karte öffnet den Vorführraum. Am Modell sitzen Marken (Waffe, Aufsatz, Brust, Gürtel, Rücken; beim Fahrzeug Rohr, Wanne, Heck, Dach). Klick auf eine Marke oder auf die Stelle am Modell öffnet unter der Einheit die Auswahl dieses Platzes. Die Tafel links zeigt nur an (Bene: „das Menü ist nur zur Darstellung“), die Tafel rechts die Werte mit Ausrüstung (geändert gelb, Grundwert grau in Klammern) und den Preis im Match.
 
 **Plätze.** Infanterie: Bewaffnung, Aufsatz, Panzerung, Ausrüstung, Tech. Fahrzeuge: Bewaffnung, Bauart, Ausrüstung, Tech. Helikopter: Bewaffnung, Bauart, Tech. Ohne Waffenplatz: Macheten-Biker, Babushka, K2-Volga, DARIA-2. Ohne Werkstatt: Nordstar, Kartellboss, Sanitäts-LKW, Radar-LKW, Spawn-LKW.
 
@@ -47,7 +47,7 @@ Beispiel Sturmsoldat (10.000 $, 100 Leben, 22,1 m): mit Langem Lauf, Schwerer Pa
 Daten: `MODULES`, `TECH_SLOTS`, `FIT` in `public/fits.js`; Speicher `public/fit-store.js`.
 
 ## Spielertext
-Knopf „Werkstatt“ / „Workshop“. Plätze: Bewaffnung / Weapon, Aufsatz / Attachment, Panzerung / Armor, Bauart / Build, Ausrüstung / Equipment, Tech / Tech, leer „Standard“.
+Reiter „Werkstatt“ / „Workshop“. Plätze: Bewaffnung / Weapon, Aufsatz / Attachment, Panzerung / Armor, Bauart / Build, Ausrüstung / Equipment, Tech / Tech, leer „Standard“.
 Module (de / en): Langer Lauf / Long barrel (Werfer: Weitschuss-Treibsatz / Long-range charge, Flamme: Druckdüse / Pressure nozzle), Kurzer Lauf / Short barrel (Schnelllader / Quick loader, Breitdüse / Wide nozzle), Hartkern-Munition / Hard-core rounds, Zielfernrohr / Scope, Trommelmagazin / Drum magazine, Leichte Weste / Light vest, Schwere Panzerung / Heavy armor, Verbandszeug / First-aid kit, Tarnumhang / Ghillie cloak, Exoskelett / Exoskeleton, Smart-Visier / Smart sight, Aufklärungsdrohne / Scout drone, Langrohr / Long gun, Schweres Kaliber / Heavy caliber, Schnelllader / Autoloader, Leichtbau / Light build, Zusatzpanzerung / Add-on armor, Bordwerkzeug / Tool kit, Tarnnetz / Camouflage net, Aktivschutz / Active protection, Feuerleitrechner / Fire control, Wärmebildgerät / Thermal sight, Turbolader / Turbocharger.
 Jede Kachel zeigt die Wirkung als Symbol mit Zahl: grün Vorteil, rot Nachteil, gold Preis. Die Zahlen kommen aus `MODULES` (`modRows`). Im Match stehen die Module im Kartenfenster (Zeile „Werkstatt“, geänderte Werte gelb mit Grundwert) und im Einheitenfenster je Modul eine Zeile.
 

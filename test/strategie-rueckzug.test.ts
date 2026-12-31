@@ -6,6 +6,7 @@ import { stratInfo } from "../public/tactic-bar.js";
 import { waveList } from "../public/wave-bar.js";
 import { unitBoosts } from "../public/unit-boosts.js";
 import { HOME_LINE, TAC } from "../public/tactics.js";
+import { ROAD_BOUND } from "../public/tank-road.js";
 
 // Defensive stance (6), retreat (7), new "Classic" only (Bene 28.12.2026).
 const world = (f = ["aegis", "krasny"]) => { const b = createRt(5, { probe: true, alt: true, factions: f }); b.units = []; b.oil = [1e7, 1e7]; return b; };
@@ -33,7 +34,8 @@ describe("defensive stance", () => {
 const KINDS = [["sol", "ak"], ["sol", "gur"], ["sol", "jav"], ["kol"], ["zar"], ["mas"], ["mini"], ["tec"], ["nar"], ["bik"], ["btr"], ["bab"], ["vol"], ["dar"], ["plz"], ["hmr"], ["lob"]];
 describe("retreat", () => {
   for (const [t, w] of [...KINDS, ["dro"], ["vos"]]) it(`${w ?? t}: runs to the base and never fires until the next order`, () => {
-    const b = world(), u = mk(b, { t, w, team: 0, x: 3000, y: Y, hp: 1e6 }), foe = mk(b, { t: "kol", team: 1, x: 3300, y: Y, hp: 1e6 }), man = mk(b, { t: "sol", w: "ak", team: 1, x: 3200, y: Y + 60, hp: 1e6 });
+    const at = ROAD_BOUND.has(t) ? 1800 : Y; // tanks drive on the roads only: they start on the northern one
+    const b = world(), u = mk(b, { t, w, team: 0, x: 3000, y: at, hp: 1e6 }), foe = mk(b, { t: "kol", team: 1, x: 3300, y: at, hp: 1e6 }), man = mk(b, { t: "sol", w: "ak", team: 1, x: 3200, y: at + 60, hp: 1e6 });
     play(b, 60); b.bullets = []; expect(give(b, [u], TAC.FLEE)).toBeFalsy(); const x = u.x, ev = play(b, 180);
     expect(shots(ev, u)).toBe(0); expect(x - u.x).toBeGreaterThan(t === "mas" ? -150 : statsFor(b, u).s * 2.4); // the heavy walker turns round in a wide arc first
     const more = play(b, 2400); expect(shots(more, u)).toBe(0); expect(Math.abs(u.x - HOME_LINE)).toBeLessThan(120);

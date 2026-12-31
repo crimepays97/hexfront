@@ -222,13 +222,21 @@ function buildStart() {
       }
     }
     el.addEventListener('keydown', onKey);
-    // a recording of Bene's (31.12.2026) when the mouse moves onto "find opponent"; quiet until the browser lets the page sound (a first click or key)
-    const find = el.querySelector('[data-go="match"]'), ping = new Audio('/audio/find-hover.mp3');
-    ping.preload = 'auto';
-    find?.addEventListener('mouseenter', () => {
-      let v = 1; try { const x = localStorage.getItem('wf_vol_fx'); if (x !== null && !Number.isNaN(+x)) v = Math.max(0, Math.min(1, +x)); } catch (e) {}
-      if (!v) return;
-      ping.volume = 0.5 * v; ping.currentTime = 0; ping.play().catch(() => {});
-    });
+    // recordings of Bene's (31.12.2026): the mouse moves onto "find opponent", onto the other tabs, onto the buttons bottom left, and a click anywhere in the menu;
+    // quiet until the browser lets the page sound (a first click or key)
+    const clip = (file, vol) => {
+      const a = new Audio('/audio/' + file); a.preload = 'auto';
+      return () => {
+        let v = 1; try { const x = localStorage.getItem('wf_vol_fx'); if (x !== null && !Number.isNaN(+x)) v = Math.max(0, Math.min(1, +x)); } catch (e) {}
+        if (!v) return;
+        a.volume = vol * v; a.currentTime = 0; a.play().catch(() => {});
+      };
+    };
+    const hover = (list, play) => el.querySelectorAll(list).forEach((n) => n.addEventListener('mouseenter', play));
+    hover('[data-go="match"]', clip('find-hover.mp3', 0.5));
+    hover('[data-go="bot"], [data-units], [data-editor]', clip('menu-hover.mp3', 0.2));
+    hover('.mb-fl .mb-f', clip('menu-hover-foot.mp3', 0.5));
+    const click = clip('menu-click.mp3', 0.25); // (the volumes even out how loud the recordings are: all about as loud as "find opponent")
+    el.addEventListener('click', (e) => { if (e.target.closest('button, a[href], [role="button"], label, select, input[type="checkbox"]')) click(); }, true);
   });
 };

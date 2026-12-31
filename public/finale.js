@@ -41,14 +41,14 @@ export function runFinale(o) {
     const f = T - PRE; // f: time of the table scene
     if (!rumbled) { rumbled = true; o.sound('reveal', 1); }
     if (T < PRE) {
-      o.R.sim(Math.max(0.001, ease(T / PRE))); // into the analysis look again
+      o.R.sim(Math.max(0.001, ease(T / PRE)), S.simFrom >= total); // into the analysis look again (a scene that keeps the model view as a hologram: on the dark table)
       // warm-up behind a black cover: the table, the generals and their shaders are built and compiled once, here, not at the first visible frame of the dissolve
       if (warmed === 0 && T > 0.1) { warmed = 1; o.R.finale(S.warm, o.colors); fade.style.opacity = '1'; } // one single frame
       else if (warmed === 1) { warmed = 2; o.R.finale(null); fade.style.opacity = "0"; }
     }
     else {
       o.R.finale(Math.min(f, S.total), o.colors); // the table scene is over long before the music is
-      o.R.sim(f < S.simFrom ? 1 : Math.max(0, 1 - ease((f - S.simFrom) / (S.simTo - S.simFrom)))); // the model view runs back to the left while the world dissolves into the table
+      o.R.sim(f < S.simFrom ? 1 : Math.max(0, 1 - ease((f - S.simFrom) / (S.simTo - S.simFrom))), S.simFrom >= total); // the model view runs back to the left while the world dissolves into the table
       if (!wiped && f >= S.dissolve0) { wiped = true; o.sound('finale-dissolve', 1); }
       o.track?.step(f);
       if (!laughed && f >= S.laugh0) { laughed = true; o.sound('laugh', 1); }

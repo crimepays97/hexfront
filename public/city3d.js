@@ -13,6 +13,7 @@ import { FH, FW } from './field-view.js';
 import { nestXOf, RT } from './rt.js';
 import { FLAGS, hasFlag } from './flag-skin.js';
 import { cityHit } from './city.js';
+import { corners } from './tilt.js';
 import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded, mt, slimNormals } from './world-kit.js';
 import { M } from './world-mats.js';
 import { buildHouse } from './world-house.js';
@@ -737,13 +738,15 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
     }
     if (z.col !== col) {
       z.col = col; const g = z.cv.getContext('2d'), T = (r, d) => [(r.x - r.hw - d - z.x0) * z.px, (r.y - r.hh - d - z.y0) * z.px, (2 * (r.hw + d)) * z.px, (2 * (r.hh + d)) * z.px];
-      const path = (c, d) => { c.beginPath(); for (const i of hz.mem[k]) { const r = city[i], a = T(r, d); c.roundRect(a[0], a[1], a[2], a[3], Math.max(1, d * z.px)); } };
+      const path = (c, d) => { c.beginPath(); for (const i of hz.mem[k]) zoneShape(c, city[i], d); };
+      // the outline of one house, grown by d; a turned one (tilt.js) is drawn as its own four corners with the same rounding
+      const zoneShape = (c, r, d) => { const round = Math.max(1, d * z.px); if (r.cs === undefined) { const a = T(r, d); c.roundRect(a[0], a[1], a[2], a[3], round); return; } c.save(); c.translate((r.x - z.x0) * z.px, (r.y - z.y0) * z.px); c.rotate((r.rot * Math.PI) / 180); c.roundRect(-(r.ow + d) * z.px, -(r.oh + d) * z.px, 2 * (r.ow + d) * z.px, 2 * (r.oh + d) * z.px, round); c.restore(); };
       g.clearRect(0, 0, z.cv.width, z.cv.height);
       g.globalAlpha = 0.2; g.fillStyle = col; path(g, Z); g.fill(); // the area, softly filled
       g.globalAlpha = 1; // and its edge: every outline dashed, then what lies inside the area taken out again
       const o = document.createElement('canvas'); o.width = z.cv.width; o.height = z.cv.height; const og = o.getContext('2d');
       og.strokeStyle = col; og.lineWidth = EDGE * z.px;
-      for (const i of hz.mem[k]) { const r = city[i], d = Z - EDGE / 2, a = T(r, d), len = (4 * (r.hw + r.hh) + 6.2832 * d) * z.px, n = Math.max(8, Math.round(len / (DASH * 1.7 * z.px))); og.setLineDash([(len / n) * 0.6, (len / n) * 0.4]); og.beginPath(); og.roundRect(a[0], a[1], a[2], a[3], Math.max(1, d * z.px)); og.stroke(); }
+      for (const i of hz.mem[k]) { const r = city[i], d = Z - EDGE / 2, len = (4 * ((r.ow ?? r.hw) + (r.oh ?? r.hh)) + 6.2832 * d) * z.px, n = Math.max(8, Math.round(len / (DASH * 1.7 * z.px))); og.setLineDash([(len / n) * 0.6, (len / n) * 0.4]); og.beginPath(); zoneShape(og, r, d); og.stroke(); }
       og.globalCompositeOperation = 'destination-out'; path(og, Z - EDGE - 0.5); og.fill();
       g.drawImage(o, 0, 0); z.t.needsUpdate = true;
     }

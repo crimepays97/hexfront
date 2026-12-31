@@ -36,7 +36,7 @@ export function tacOk(u) {
 }
 
 /** May THIS unit have the strategy m? The defensive stance is for soldiers on foot. */
-export const tacFits = (m, u) => tacOk(u) && (m === TAC.GUARD ? u.t === "sol" && u.w !== "gur" : true);
+export const tacFits = (m, u) => tacOk(u) && (m === TAC.GUARD ? u.t === "sol" && u.w !== "gur" : m === TAC.TAKE ? !(UNITS[u.t].armor && !UNITS[u.t].air) : true); // no vehicle gets "conquer" (Bene 31.12.2026)
 /** The defensive stance reaches this much further; the retreat ends this far from the own end. */
 export const GUARD_RANGE = 100, HOME_LINE = 300;
 export const tacReach = (b, u) => (b.alt && u.tac === TAC.GUARD && tacFits(TAC.GUARD, u) ? GUARD_RANGE : 0);

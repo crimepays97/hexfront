@@ -4,6 +4,8 @@
 // Scale (measured against the units): a soldier is about 14 field units; the base buildings are about 200 deep and two to three
 // storeys high. A street must let a tank (about 130 long, 58 wide) pass: lanes along the field are at least 150, cross streets 165.
 
+import { inside, gaps, corners, toHouse, toField } from './tilt.js';
+
 /** Share of the way from the middle to the machine-gun nest that the town covers (to each side). */
 export const CITY_REACH = 0.5;
 /** Infantry in the town moves at this fraction of its normal pace: no MARCH sprint between the houses. */
@@ -114,7 +116,7 @@ export function townSight(city, x) {
 
 /** Is a point inside a standing house (grown by pad)? */
 export function cityHit(city, x, y, pad = 0) {
-  for (const c of city) if (!c.dead && Math.abs(x - c.x) < c.hw + pad && Math.abs(y - c.y) < c.hh + pad) return c;
+  for (const c of city) if (!c.dead && inside(c, x, y, pad)) return c;
   return null;
 }
 
@@ -126,13 +128,15 @@ export function cityBlockedHigh(city, ax, ay, az, bx, by, bz = 0, own = null) {
   const dx = bx - ax, dy = by - ay;
   for (const c of city) {
     if (c === own || c.dead || c.low) continue;
-    const x0 = c.x - c.hw, x1 = c.x + c.hw, y0 = c.y - c.hh, y1 = c.y + c.hh;
+    let x0 = c.x - c.hw, x1 = c.x + c.hw, y0 = c.y - c.hh, y1 = c.y + c.hh;
     if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
+    let px = ax, py = ay, vx = dx, vy = dy;
+    if (c.cs !== undefined) { const [sx, sy] = toHouse(c, ax, ay), [ex, ey] = toHouse(c, bx, by); px = sx; py = sy; vx = ex - sx; vy = ey - sy; x0 = -c.ow; x1 = c.ow; y0 = -c.oh; y1 = c.oh; } // a turned house: the line seen from the house
     let t0 = 0, t1 = 1;
-    if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) continue; }
-    else { let a = (x0 - ax) / dx, e = (x1 - ax) / dx; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
-    if (Math.abs(dy) < 1e-9) { if (ay < y0 || ay > y1) continue; }
-    else { let a = (y0 - ay) / dy, e = (y1 - ay) / dy; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    if (Math.abs(vx) < 1e-9) { if (px < x0 || px > x1) continue; }
+    else { let a = (x0 - px) / vx, e = (x1 - px) / vx; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    if (Math.abs(vy) < 1e-9) { if (py < y0 || py > y1) continue; }
+    else { let a = (y0 - py) / vy, e = (y1 - py) / vy; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
     const zIn = az + (bz - az) * t0, zOut = az + (bz - az) * t1;
     if (houseTop(c) > Math.min(zIn, zOut)) return true;
   }
@@ -203,8 +207,9 @@ export function cityFirst(city, ax, ay, bx, by, pad = 0, any = false) {
 /** Where (0..1) the line enters this standing house; 2: not at all. */
 function enters(c, ax, ay, bx, by, dx, dy, pad) {
   if (c.dead || (c.low && !pad)) return 2; // a low stall does not stop shots (pad > 0 is a walking test: it does stop a man)
-  const x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
+  let x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
   if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) return 2; // cheap reject
+  if (c.cs !== undefined) { const [sx, sy] = toHouse(c, ax, ay), [ex, ey] = toHouse(c, bx, by); ax = sx; ay = sy; dx = ex - sx; dy = ey - sy; x0 = -c.ow - pad; x1 = c.ow + pad; y0 = -c.oh - pad; y1 = c.oh + pad; } // a turned house: the line seen from the house
   let t0 = 0, t1 = 1;
   if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) return 2; }
   else { let a = (x0 - ax) / dx, b = (x1 - ax) / dx; if (a > b) { const t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return 2; }
@@ -227,6 +232,7 @@ export function cityPush(city, u, rad) {
   for (const k of ix.push[i * ix.rows + j]) {
     const c = city[k];
     if (c.dead) continue;
+    if (c.cs !== undefined) { pushTurned(c, u, rad); continue; }
     const dx = u.x - c.x, dy = u.y - c.y, ex = c.hw + rad, ey = c.hh + rad;
     if (Math.abs(dx) >= ex || Math.abs(dy) >= ey) continue; // cheap reject
     const nx = Math.max(-c.hw, Math.min(c.hw, dx)), ny = Math.max(-c.hh, Math.min(c.hh, dy)); // nearest point of the wall
@@ -240,13 +246,27 @@ export function cityPush(city, u, rad) {
   }
 }
 
+/** The same as in cityPush for a turned house: worked out from the house, then laid back on the field. */
+function pushTurned(c, u, rad) {
+  let [dx, dy] = toHouse(c, u.x, u.y);
+  const ex = c.ow + rad, ey = c.oh + rad;
+  if (Math.abs(dx) >= ex || Math.abs(dy) >= ey) return;
+  const nx = Math.max(-c.ow, Math.min(c.ow, dx)), ny = Math.max(-c.oh, Math.min(c.oh, dy)), ox = dx - nx, oy = dy - ny, d2 = ox * ox + oy * oy;
+  if (d2 > 0) {
+    if (d2 >= rad * rad) return;
+    const k2 = rad / Math.sqrt(d2); dx = nx + ox * k2; dy = ny + oy * k2;
+  } else if (ex - Math.abs(dx) < ey - Math.abs(dy)) dx = dx < 0 ? -ex : ex;
+  else dy = dy < 0 ? -ey : ey;
+  [u.x, u.y] = toField(c, dx, dy);
+}
+
 /** A blast hurts every standing house it reaches; a house that runs out of HP falls (the picture reads `dieTick`). */
 /** wave: the blast wave of the atom bomb; the house then falls away from it (c.wv = the direction, looks only). */
 export function cityBlast(b, x, y, reach, dm, ev, wave) {
   if (!b.city) return;
   for (const c of b.city) {
     if (c.dead) continue;
-    const dx = Math.max(Math.abs(x - c.x) - c.hw, 0), dy = Math.max(Math.abs(y - c.y) - c.hh, 0);
+    const [dx, dy] = c.cs === undefined ? [Math.max(Math.abs(x - c.x) - c.hw, 0), Math.max(Math.abs(y - c.y) - c.hh, 0)] : gaps(c, x, y);
     if (dx * dx + dy * dy > reach * reach) continue;
     if (wave) c.wv = Math.atan2(c.y - y, c.x - x);
     hurt(b, c, dm, ev);
@@ -282,7 +302,7 @@ function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way
     const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD) / CELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD) / CELL));
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const x = X0 + (i + 0.5) * CELL, y = (j + 0.5) * CELL;
-      if (Math.abs(x - c.x) < c.hw + PAD && Math.abs(y - c.y) < c.hh + PAD) blocked[i * rows + j] = 1;
+      if (inside(c, x, y, PAD)) blocked[i * rows + j] = 1;
     }
   }
   // Dial's bucket queue: the steps cost 10 or 14, so 15 rotating buckets do; the distances are the same numbers as with a heap (they are the unique shortest ones)
@@ -334,7 +354,7 @@ function freeCells(city, fallen, PAD, CELL, X0, Y0, cols, rows, blocked) {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const id = i * rows + j; if (!blocked[id]) continue;
       const x = X0 + (i + 0.5) * CELL, y = Y0 + (j + 0.5) * CELL;
-      let held = false; for (const o of near) if (Math.abs(x - o.x) < o.hw + PAD && Math.abs(y - o.y) < o.hh + PAD) { held = true; break; }
+      let held = false; for (const o of near) if (inside(o, x, y, PAD)) { held = true; break; }
       if (!held) { blocked[id] = 0; out.push(id); }
     }
   }
@@ -409,7 +429,7 @@ function houseMended(b, m, ver) {
     if (freed.length) {
       let dear = null; if (wide >= 0) { dear = new Uint8Array(f.cols); for (let i = 0; i < f.cols; i++) dear[i] = (wide === 0 ? f.X0 + (i + 0.5) * HCELL > b.w / 2 : f.X0 + (i + 0.5) * HCELL < b.w / 2) ? 2 : 1; }
       const mem = b.hz.mem[k], reach = PAD + HCELL * 1.5;
-      mend(dist, bl, f.cols, f.rows, freed, HINF, dear, (i, j) => { const x = f.X0 + (i + 0.5) * HCELL, y = f.Y0 + (j + 0.5) * HCELL; for (const idx of mem) { const c = b.city[idx]; if (Math.hypot(Math.max(Math.abs(x - c.x) - c.hw, 0), Math.max(Math.abs(y - c.y) - c.hh, 0)) <= reach) return true; } return false; });
+      mend(dist, bl, f.cols, f.rows, freed, HINF, dear, (i, j) => { const x = f.X0 + (i + 0.5) * HCELL, y = f.Y0 + (j + 0.5) * HCELL; for (const idx of mem) { const c = b.city[idx]; if (Math.hypot(...gaps(c, x, y)) <= reach) return true; } return false; });
     }
     out.f.set(key, { X0: f.X0, X1: f.X1, Y0: f.Y0, Y1: f.Y1, cols: f.cols, rows: f.rows, dist, blocked: bl });
   }
@@ -428,7 +448,7 @@ function nav(b, team, cls) {
 /** The nearest point to (x, y) where a body of path class `cls` clears every standing house (tactic modes: a defence place must lie on the paths). Rings of growing size, integer steps, no random numbers. */
 export function cityFreeNear(b, cls, x, y) {
   if (!b.city?.length) return { x, y };
-  const PAD = PADS[cls], free = (px, py) => { for (const c of b.city) if (!c.dead && Math.abs(px - c.x) < c.hw + PAD && Math.abs(py - c.y) < c.hh + PAD) return false; return true; };
+  const PAD = PADS[cls], free = (px, py) => { for (const c of b.city) if (!c.dead && inside(c, px, py, PAD)) return false; return true; };
   if (free(x, y)) return { x, y };
   for (let r = 10; r <= 400; r += 10) {
     let best = null, bd = 1e18;
@@ -607,7 +627,7 @@ export function cityTo(b, u, cls, x, y) {
 // every man in the town runs on, stops for a moment at a house corner to look round and clear it, and runs on: at irregular intervals (2.5 to 9.5 s)
 // and for different lengths (0.7 to 3 s, now and then 4 s), each in his own rhythm, so the groups mix up on their way through
 const hash = (a, c) => { let h = (Math.imul(a + 1, 73856093) ^ Math.imul(c + 7, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
-const nearCorner = (city, u, d) => { for (const c of city) { if (c.dead || c.low || Math.abs(u.x - c.x) > c.hw + d + 8 || Math.abs(u.y - c.y) > c.hh + d + 8) continue; for (const sx of [-1, 1]) for (const sy of [-1, 1]) if (Math.hypot(u.x - (c.x + sx * c.hw), u.y - (c.y + sy * c.hh)) < d) return true; } return false; };
+const nearCorner = (city, u, d) => { for (const c of city) { if (c.dead || c.low || Math.abs(u.x - c.x) > c.hw + d + 8 || Math.abs(u.y - c.y) > c.hh + d + 8) continue; for (const [x, y] of corners(c)) if (Math.hypot(u.x - x, u.y - y) < d) return true; } return false; };
 /** While the man looks round (u.pz = { until, t0, dur, a0, keys, snap, creep }, sim.js `lookRound` turns his body through the glances) he creeps on at 3 to 12 % of
  *  the pace (the Hoodlum 10 to 30 %), never quite still, else CITY_PACE. Squad rhythm: men with the same id>>2 share a cycle of 5.5 s (Hoodlum 3.8 s) and the even and odd
  *  half stop one after the other, so one half moves while the other covers (bounding overwatch); not every man stops in every cycle, and where in the window and for
@@ -651,7 +671,7 @@ function houseField(b, k, cls, wide = -1) {
     const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD - Y0) / HCELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD - Y0) / HCELL));
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const x = X0 + (i + 0.5) * HCELL, y = Y0 + (j + 0.5) * HCELL;
-      if (Math.abs(x - c.x) < c.hw + PAD && Math.abs(y - c.y) < c.hh + PAD) blocked[i * rows + j] = 1;
+      if (inside(c, x, y, PAD)) blocked[i * rows + j] = 1;
     }
   }
   const dist = new Uint16Array(cols * rows).fill(HINF), bk = Array.from({ length: 29 }, () => []); // Dial's bucket queue (steps of 10, 14, 20, 28: 29 rotating buckets), the same distances as with a heap
@@ -666,7 +686,7 @@ function houseField(b, k, cls, wide = -1) {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       if (blocked[i * rows + j] || dist[i * rows + j] === 0) continue;
       const x = X0 + (i + 0.5) * HCELL, y = Y0 + (j + 0.5) * HCELL;
-      if (Math.hypot(Math.max(Math.abs(x - c.x) - c.hw, 0), Math.max(Math.abs(y - c.y) - c.hh, 0)) <= reach) { dist[i * rows + j] = 0; push(0, i * rows + j); sources++; }
+      if (Math.hypot(...gaps(c, x, y)) <= reach) { dist[i * rows + j] = 0; push(0, i * rows + j); sources++; }
     }
   }
   for (let d = 0; pending; d++) {

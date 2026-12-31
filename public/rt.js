@@ -1,6 +1,7 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { koBonus, koStep } from "./ko.js";
+import { gaps } from "./tilt.js";
 import { TUG_NEW } from "./tug-cards.js";
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
@@ -967,7 +968,7 @@ function smuggleStep(b, ev) {
     const line = u.team === 0 ? RT.smugLine : b.w - RT.smugLine;
     u.ly ??= Math.max(60, Math.min((b.ch ?? RT.h) - 60, u.y)); // the lane he loads in
     if (u.sh > 0 && i >= 0) {
-      const c = b.city[i], gx = Math.max(Math.abs(u.x - c.x) - c.hw, 0), gy = Math.max(Math.abs(u.y - c.y) - c.hh, 0);
+      const c = b.city[i], [gx, gy] = gaps(c, u.x, u.y);
       if (gx * gx + gy * gy <= RT.smugReach * RT.smugReach) { u.dl = u.sh; u.sh = 0; } // dropped: now back for the money
     } else if ((u.x - line) * dir <= 40) {
       if (u.sh > 0) { b.shards = b.shards.map((v, k) => (k === p ? v + u.sh : v)); u.sh = 0; } // no warehouse to take them to any more

@@ -5,6 +5,7 @@
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
 import { BOSS, DT, UNITS, WEAPONS, hurt, simUnit, revealRadius, seesAll, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
 import { fogReach, houseTop } from "./city.js";
+import { gaps, nearest, houseDist } from "./tilt.js";
 import { postEyes } from "./outpost.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
@@ -53,8 +54,7 @@ export function houseComplexes(city) {
   const ids = [];
   city.forEach((c, i) => { if (!c.stall) ids.push(i); });
   const up = ids.map((_, i) => i), root = (i) => (up[i] === i ? i : (up[i] = root(up[i])));
-  const far = (a, b) => { const dx = Math.max(0, Math.abs(a.x - b.x) - a.hw - b.hw), dy = Math.max(0, Math.abs(a.y - b.y) - a.hh - b.hh); return Math.sqrt(dx * dx + dy * dy); };
-  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (far(city[ids[i]], city[ids[j]]) < JOIN_GAP) up[root(i)] = root(j);
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (houseDist(city[ids[i]], city[ids[j]]) < JOIN_GAP) up[root(i)] = root(j);
   const groups = new Map();
   ids.forEach((id, i) => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(id); });
   const mem = [...groups.values()], main = mem.map((m) => m.reduce((best, id) => (city[id].hw * city[id].hh > city[best].hw * city[best].hh ? id : best), m[0]));
@@ -74,12 +74,14 @@ const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const
 
 export const houseGap = gapK; // for conquer.js
 /** The point to walk to for a unit in the area of house k while enemies are in it as well, whom it does not see through the walls; null when none is there. */
-export const houseHunt = (b, u, k) => (b.hz.cm?.[k] && taker(u) && foeAtHouse(b, u, k) ? circleGoal(b, u, k) : null);
+export const houseHunt = (b, u, k) => (b.hz.cm?.[k] && houseTaker(b, u) && foeAtHouse(b, u, k) ? circleGoal(b, u, k) : null);
 
 /** A unit that can take houses: a living ground unit with a tier (not aircraft, emplacements, empty vehicles, the dead, those used up at the enemy base, or a vehicle still being built). */
 export const taker = (u) => u.tac !== 2 && u.tac !== 7 /* it runs away */ && !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
+/** Who takes a building (houses, filling stations, radio masts): in the new Classic no vehicle does, and none holds a taking up (Bene 31.12.2026). The square and the drop crate are no buildings: `taker`. */
+export const houseTaker = (b, u) => taker(u) && !(b.alt && UNITS[u.t].armor);
 /** Distance from a point to the wall of a house (0 inside). */
-const gap = (c, x, y) => { const dx = Math.max(0, Math.abs(x - c.x) - c.hw), dy = Math.max(0, Math.abs(y - c.y) - c.hh); return Math.sqrt(dx * dx + dy * dy); };
+const gap = (c, x, y) => { const [dx, dy] = gaps(c, x, y); return Math.sqrt(dx * dx + dy * dy); };
 const STEP = 6; // the taking is calculated every 6 ticks (0.1 s)
 
 /** One tick of the house rules: taking (every STEP ticks), points of this tick, the income bonus. */
@@ -91,7 +93,7 @@ export function houseStep(b, ev) {
   if (b.tick % STEP === 0) {
     const dt = STEP * DT, cnt = [new Array(n).fill(0), new Array(n).fill(0)];
     for (const u of b.units) {
-      if (!taker(u)) continue;
+      if (!houseTaker(b, u)) continue;
       const gb = u.esc !== undefined ? bossOf(b, u) : undefined; // a guard is bound to the hideout of his boss (Bene 19.12.2026): he takes no other house, he only guards
       for (let k = 0; k < n; k++) {
         if (gb && gb.bk !== k) continue;
@@ -191,7 +193,7 @@ export function extortGoal(b, u) {
   }
   let c = b.city[h.ids[u.xk]], cd = 1e9;
   for (const i of h.mem[u.xk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
-  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  const [nx, ny] = nearest(c, u.x, u.y);
   let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
   if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
   return { k: u.xk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
@@ -295,7 +297,7 @@ export function bossGoal(b, u) {
   if (h.own[u.bk] !== u.team && b.tick % 60 === 0) { let best = u.bk, bc = 1e18; for (let k = 0; k < h.ids.length; k++) if (h.own[k] === u.team && !recAt(b, k)) { const g = gapK(b, k, u.x, u.y); if (g < bc) { bc = g; best = k; } } u.bk = best; } // one of his own has come up meanwhile
   let c = b.city[h.ids[u.bk]], cd = 1e9;
   for (const i of h.mem[u.bk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
-  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  const [nx, ny] = nearest(c, u.x, u.y);
   let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
   if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
   return { k: u.bk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
@@ -362,7 +364,7 @@ export function bossCarGoal(b, u) {
   }
   let c = b.city[h.ids[u.ck]], cd = 1e9;
   for (const i of h.mem[u.ck]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
-  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  const [nx, ny] = nearest(c, u.x, u.y);
   let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
   if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
   return { k: u.ck, x: nx + (dx / d) * 60, y: ny + (dy / d) * 60, hold: d <= HOUSE.zone - 10 };
@@ -401,7 +403,7 @@ function foeAtHouse(b, u, k) {
   if (keep && !keep.dead && !keep.home && gapK(b, k, keep.x, keep.y) <= HOUSE.zone) return keep;
   let best = null, bd = 1e9;
   for (const o of b.units) {
-    if (o.team === u.team || o.dead || o.home || !taker(o) || gapK(b, k, o.x, o.y) > HOUSE.zone) continue; // `hid` (not seen) does not matter: the men in the area are known to the rules, that is the point
+    if (o.team === u.team || o.dead || o.home || !houseTaker(b, o) || gapK(b, k, o.x, o.y) > HOUSE.zone) continue; // `hid` (not seen) does not matter: the men in the area are known to the rules, that is the point
     const d = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
     if (d < bd) { bd = d; best = o; }
   }
@@ -425,7 +427,7 @@ const KN = new WeakMap(), NONE = new WeakMap(); // houses -> counter; unit -> { 
 const knMoved = (h) => KN.set(h, (KN.get(h) ?? 0) + 1);
 export function houseGoal(b, u) {
   const h = b.hz;
-  if (!h || !h.ids.length || !taker(u)) return null;
+  if (!h || !h.ids.length || !houseTaker(b, u)) return null;
   const reach = houseReach(b, u);
   let g = u.hg;
   if (g && gapK(b, g.k, u.x, u.y) > reach + 150) g = null; // drifted out of sight
@@ -454,7 +456,7 @@ export function houseGoal(b, u) {
   if (!g) return null;
   let c = b.city[h.ids[g.k]], cd = 1e9;
   for (const i of h.mem[g.k]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } } // the building of the complex nearest to the unit
-  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  const [nx, ny] = nearest(c, u.x, u.y);
   let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
   if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
   const stand = 50;

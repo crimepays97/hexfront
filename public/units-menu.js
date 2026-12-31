@@ -19,7 +19,8 @@ import { isSite, siteSwitch, sitesOf, siteText, TOWN_SITES } from './site-info.j
 import { SIT_GROUPS, sitHead, sitText } from './sit-wiki.js';
 import { openStage } from './unit-stage-view.js';
 import { openDuel } from './duel-view.js';
-import { fitable } from './fits.js';
+import { fitable, fitParts, modName, TECH_SLOTS } from './fits.js';
+import { loadFits, activeOf, techUsed } from './fit-store.js';
 
 const TEXT = {
   de: { back: 'Übersicht', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', allRes: 'Forschung für alle Fraktionen', title: 'Kommandozentrale', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
@@ -161,11 +162,11 @@ export function openUnits(lang, back) {
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
   // the pages: the five factions, then "for everyone" (emplacements and tactics)
-  // the last page: the situation cards (sit-wiki.js)
-  const PAGES = [...FACTION_IDS.filter((f) => f !== 'aurora'), 'common', 'cards'], isFac = (p) => p !== 'common' && p !== 'cards'; // AURORA is left out of the menu for now (Bene 19.12.2026)
-  const label = (p) => (p === 'common' ? t.common : p === 'cards' ? sitHead(l).title : FACTIONS[p][l].name);
-  const logo = (p) => (p === 'cards' ? '<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M8.2 5.2 3.4 6.9a1 1 0 0 0-.6 1.3l3.7 10.4a1 1 0 0 0 1.3.6l1-.35"/><rect x="9.2" y="3" width="11.6" height="16.4" rx="1.2"/><path d="m15 7.2 1.2 2.6 2.8.35-2.05 1.95.52 2.8L15 13.55l-2.47 1.35.52-2.8L11 10.15l2.8-.35z"/></svg>' : p === 'common' ? '<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 20 6v6c0 4.6-3.2 8.2-8 9.5C7.2 20.2 4 16.6 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>' : logoSvg(p));
-  const colorOf = (p) => (p === 'common' || p === 'cards' ? '#ffcc55' : p === 'cartel' ? '#d9dbe0' : FACTIONS[p].color); // the cartel's own colour is black: a light grey on the dark menu
+  // then the situation cards (sit-wiki.js), and last the workshop (fits.js, its own tab: Bene 31.12.2026)
+  const PAGES = [...FACTION_IDS.filter((f) => f !== 'aurora'), 'common', 'cards', 'shop'], isFac = (p) => p !== 'common' && p !== 'cards' && p !== 'shop'; // AURORA is left out of the menu for now (Bene 19.12.2026)
+  const label = (p) => (p === 'shop' ? (l === 'de' ? 'Werkstatt' : 'Workshop') : p === 'common' ? t.common : p === 'cards' ? sitHead(l).title : FACTIONS[p][l].name);
+  const logo = (p) => (p === 'shop' ? '<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M15.2 3.2a5.2 5.2 0 0 0-5.1 6.9l-6.5 6.6a2.2 2.2 0 0 0 3.1 3.1l6.6-6.5a5.2 5.2 0 0 0 6.9-6.3l-3.1 3.1-3.1-.8-.8-3.1 3.1-3.1a5 5 0 0 0-1.1.1z"/></svg>' : p === 'cards' ? '<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M8.2 5.2 3.4 6.9a1 1 0 0 0-.6 1.3l3.7 10.4a1 1 0 0 0 1.3.6l1-.35"/><rect x="9.2" y="3" width="11.6" height="16.4" rx="1.2"/><path d="m15 7.2 1.2 2.6 2.8.35-2.05 1.95.52 2.8L15 13.55l-2.47 1.35.52-2.8L11 10.15l2.8-.35z"/></svg>' : p === 'common' ? '<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 20 6v6c0 4.6-3.2 8.2-8 9.5C7.2 20.2 4 16.6 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>' : logoSvg(p));
+  const colorOf = (p) => (p === 'common' || p === 'cards' || p === 'shop' ? '#ffcc55' : p === 'cartel' ? '#d9dbe0' : FACTIONS[p].color); // the cartel's own colour is black: a light grey on the dark menu
   const o = OWN[l], n = (x) => x.toLocaleString(l), pct = (f) => (f >= 1 ? '+' : '−') + Math.round(Math.abs(f - 1) * 100) + ' %';
   /** The numbers of a faction's rule values (MODS in factions.js) that differ from the standard, one chip each. The pages carry no description text (Bene, V669). */
   const propsOf = (p) => {
@@ -197,7 +198,30 @@ export function openUnits(lang, back) {
   const facPick = () => `<div class="um-facpick" role="group" aria-label="${l === 'de' ? 'Fraktion' : 'Faction'}">${PAGES.filter(isFac).map((p) => `<button type="button" class="um-fpick um-f-${p}" data-fpick="${p}" aria-pressed="${p === cfac}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`).join('')}<b>${label(cfac)}</b></div>`;
   // a situation card: its picture from the match, what it does, its numbers, below the symbols it carries in the match
   const sitCard = (k) => { const x = sitText(k, l); return `<article class="um-c um-sit" data-k="${k}"><div class="um-pic"></div><div class="ct-name">${x.name}</div><div class="ct-desc">${x.what}</div>${x.rows.map(([a, b]) => row(a, b)).join('')}<div class="um-foot">${x.mark}</div></article>`; };
+  // the workshop: the units of one faction as cards with what they carry into the match; a click opens the show room with the slots
+  const shopList = (f) => [1, 2, 3, 4].flatMap((tier) => WIKI_CARDS.filter((k) => cardIn(k, f) && fitable(k) && tierIn(k, true) === tier).sort((a, b) => spotBase(a, ALT_RES) - spotBase(b, ALT_RES)));
+  const shopCard = (k, f, store) => {
+    const code = activeOf(store, f, k), ids = Object.values(fitParts(k, code)), K = (v) => (v / 1000).toLocaleString(l) + ' K', price = unitPrice(k, f, code ? { ...ALT_RES, fit: { [k]: code } } : ALT_RES), base = unitPrice(k, f, ALT_RES);
+    return `<article class="um-k um-sk um-show${ids.length ? ' um-fitted' : ''}" data-k="${k}" data-fac="${f}" tabindex="0" role="button"><div class="um-pic"></div><div class="um-kn">${cardName(k, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${K(price)}${price !== base ? `<s>${K(base)}</s>` : ''}</div>${ids.length ? ids.map((id) => `<span>${modName(id, l, k)}</span>`).join('') : '<span class="um-std">Standard</span>'}</article>`;
+  };
+  const shopHtml = () => {
+    const f = cfac, store = loadFits(), used = techUsed(store, f), list = shopList(f);
+    const tiers = ROMAN.map((r, i) => { const ks = list.filter((k) => tierIn(k, true) === i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b></div><div class="um-cards">${ks.map((k) => shopCard(k, f, store)).join('')}</div></div>` : ''; }).join('');
+    return `<div class="um-ph"><div class="um-pl">${logo('shop')}</div><div><h2>${label('shop')}</h2><p class="um-tag">${l === 'de' ? 'Neuer Classic' : 'New Classic'}</p></div></div><div class="um-shtop">${facPick()}<span class="um-slots">Tech<i>${Array.from({ length: TECH_SLOTS }, (_, i) => `<u${i < used ? ' class="on"' : ''}></u>`).join('')}</i><b>${used}/${TECH_SLOTS}</b></span></div>${tiers}`;
+  };
+  /** Draws the workshop page again (another faction, or after the show room), where it was scrolled to; key: the card to focus. */
+  const fillShop = (key) => {
+    const pg = stage.querySelector('.um-page.um-f-shop:not(.out)'); if (!pg) return;
+    const top = pg.scrollTop;
+    pg.style.setProperty('--fc', colorOf(cfac)); pg.innerHTML = shopHtml(); pg.scrollTop = top; paintPics(pg);
+    if (key) pg.querySelector(`.um-sk[data-k="${key}"]`)?.focus({ preventScroll: true });
+  };
+  const openShop = (key, f) => {
+    const facs = PAGES.filter((p) => isFac(p) && !FACTION_SOON.includes(p)), lists = Object.fromEntries(facs.map((x) => [x, shopList(x)]));
+    info(null); openStage(key, lists[f], l, colorOf(f), (last) => { info(null); fillShop(last); }, f, 1, { facs, lists, color: colorOf, name: label, logo, picked: (x) => { cfac = x; } });
+  };
   const pageHtml = (p) => {
+    if (p === 'shop') return shopHtml();
     if (p === 'cards') { const h = sitHead(l); return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${h.title}</h2><p class="um-tag">${h.sub}</p></div></div><div class="um-props">${h.facts.map((x) => `<span>${x}</span>`).join('')}</div>${SIT_GROUPS.map((g, i) => `<h3>${h.groups[i]}</h3><div class="um-g">${g.map(sitCard).join('')}</div>`).join('')}`; }
     if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}${[false, true].map((gun) => `<div class="um-cards">${byPrice([...WALL_CARDS, ...FORT_CARDS], true).filter((k) => !FORT_FACTION[k] && FORT_KINDS.has(k) === gun).map((k) => card(k, gun || k === 'camp' ? cfac : undefined)).join('')}</div>`).join('')}<h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div><h3>${l === 'de' ? 'Häuser der Stadt' : 'Houses of the town'}</h3><div class="um-g um-sites">${TOWN_SITES.map((k) => siteCard(k)).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
@@ -209,7 +233,7 @@ export function openUnits(lang, back) {
   const ART = ['aegis', 'cartel', 'krasny', 'freedom'];
   const tile = (p) => `<button type="button" class="um-tile${isFac(p) ? '' : ' um-wide'}${ART.includes(p) ? ' um-art' : ''} um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}${ART.includes(p) ? `;--pic:url(/img/wiki/${p}.webp)` : ''}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`;
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
-  el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel um-fit">🔧︎ ${l === 'de' ? 'Werkstatt' : 'Workshop'}</button><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button><button type="button" class="um-duel um-flag" title="${l === 'de' ? 'Gestalte dein eigenes Logo für Fahnen und Häuser' : 'Design your own emblem for your flags and houses'}">⚑ ${l === 'de' ? 'Flaggen-Designer' : 'Flag designer'}</button></div>`;
+  el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button><button type="button" class="um-duel um-flag" title="${l === 'de' ? 'Gestalte dein eigenes Logo für Fahnen und Häuser' : 'Design your own emblem for your flags and houses'}">⚑ ${l === 'de' ? 'Flaggen-Designer' : 'Flag designer'}</button></div>`;
   const stage = el.querySelector('.um-stage');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
@@ -221,7 +245,7 @@ export function openUnits(lang, back) {
     const k = c.dataset.k, lv = +(c.dataset.lv || 1);
     try {
       if (c.classList.contains('um-sit')) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/sit/${k}.webp)`; return; }
-      if (c.classList.contains('um-k') && !isFort(k)) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${picOf(k, PAGES[cur])}${k === 'worker' ? '-' + c.dataset.fac : ''}${lv > 1 ? '-' + lv : ''}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
+      if (c.classList.contains('um-k') && !isFort(k)) { c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/card/${picOf(k, c.classList.contains('um-sk') ? c.dataset.fac : PAGES[cur])}${k === 'worker' ? '-' + c.dataset.fac : ''}${lv > 1 ? '-' + lv : ''}.webp)`; return; } // a unit card: its action picture lies over the whole face (Bene 23.12.2026), the others keep the small model
       if (isWall(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k)})`; return; } // sandbags and HESCO have no drawn picture yet: their model
       if (isSite(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k, c.dataset.fac || null, lv, [320, 300])})`; return; } // a building: its 3D model (Bene 27.12.2026)
       // fortification and strike cards: an action picture with the models of the faction of the page, on "for everyone" of the chosen one (Bene 23.12.2026)
@@ -244,6 +268,7 @@ export function openUnits(lang, back) {
   // all numbers of a unit slide over its picture, which blurs behind them (Bene 29.12.2026); k: the card, null closes. One card at a time
   let open = null;
   const info = (k) => {
+    if (k?.classList.contains('um-sk')) k = null; // a card of the workshop says all it has on its face
     if (open !== k) { open?.classList.remove('on'); open = k; }
     if (!k) return;
     if (!k.querySelector('.um-info')) { // built at the first look, and again after another level was drawn
@@ -271,7 +296,7 @@ export function openUnits(lang, back) {
       if (isFac(PAGES[i])) cfac = PAGES[i]; // "for everyone" starts with the faction seen last
       pg = document.createElement('section');
       pg.className = 'um-page um-fp um-f-' + PAGES[i];
-      pg.style.setProperty('--fc', colorOf(PAGES[i]));
+      pg.style.setProperty('--fc', colorOf(PAGES[i] === 'shop' ? cfac : PAGES[i])); // the workshop wears the colour of the faction it shows
       pg.innerHTML = pageHtml(PAGES[i]);
       stage.append(pg);
       paintPics(pg);
@@ -302,6 +327,7 @@ export function openUnits(lang, back) {
   const step = (d) => { const j = cur + d; go(j < 0 ? PAGES.length - 1 : j >= PAGES.length ? 0 : j, j < 0 || j >= PAGES.length ? 'wrap' : 'step'); };
   /** The big firing demonstration of a card (unit-stage.js); leafs through the units of this page. */
   const demo = (c) => {
+    if (c.classList.contains('um-sk')) return openShop(c.dataset.k, c.dataset.fac);
     const pg = c.closest('.um-page'), list = [...pg.querySelectorAll('.um-show')].map((q) => q.dataset.k);
     info(null);
     const fac = PAGES[cur] === 'common' ? cfac : PAGES[cur]; // the faction of the page, also for an emplacement leafed to from a unit
@@ -324,10 +350,6 @@ export function openUnits(lang, back) {
     const g = e.target.closest('[data-go]');
     if (g) { go(PAGES.indexOf(g.dataset.go), 'open'); return; }
     if (e.target.closest('.um-flag')) { info(null); import('./flag-designer.js').then((m) => m.openFlagDesigner(l, () => $('.um-flag')?.focus())); return; } // from the main menu to here (Bene 30.12.2026)
-    if (e.target.closest('.um-fit')) { // the workshop (fits.js): the show room with the slots of every unit of a faction
-      const facs = PAGES.filter((p) => isFac(p) && !FACTION_SOON.includes(p)), lists = Object.fromEntries(facs.map((f) => [f, [1, 2, 3, 4].flatMap((tier) => WIKI_CARDS.filter((k) => cardIn(k, f) && fitable(k) && tierIn(k, true) === tier).sort((a, b) => spotBase(a, ALT_RES) - spotBase(b, ALT_RES)))])), fac = facs.includes(PAGES[cur]) ? PAGES[cur] : facs.includes(cfac) ? cfac : facs[0];
-      info(null); openStage(lists[fac][0], lists[fac], l, colorOf(fac), () => { $('.um-fit')?.focus(); info(null); }, fac, 1, { facs, lists, color: colorOf, name: label, logo }); return;
-    }
     if (e.target.closest('.um-duel')) { info(null); openDuel(l, () => { $('.um-duel').focus(); info(null); }); return; }
     if (e.target.closest('.lv-sw')) { // the level of an emplacement or a unit: only this card changes, the show room stays closed
       const b = e.target.closest('button'), c = e.target.closest('.um-c, .um-k'); if (!b) return;
@@ -338,6 +360,10 @@ export function openUnits(lang, back) {
     if (pick) {
       cfac = pick.dataset.fpick;
       const pg = pick.closest('.um-page');
+      if (pg.classList.contains('um-f-shop')) { // other units: the page is drawn anew and fades in
+        fillShop(); if (!reduce) for (const q of pg.querySelectorAll('.um-tr')) q.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+        pg.querySelector(`[data-fpick="${cfac}"]`)?.focus({ preventScroll: true }); return;
+      }
       for (const b of pg.querySelectorAll('[data-fpick]')) b.setAttribute('aria-pressed', String(b === pick));
       pg.querySelector('.um-facpick b').textContent = label(cfac);
       for (const c of pg.querySelectorAll('.um-k[data-fac]')) { c.dataset.fac = cfac; redraw(c); }

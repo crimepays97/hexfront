@@ -1,5 +1,5 @@
 // map-data.js - the maps of the map editor: format, limits, water and bridges, and a fight on such a map (docs/features/map-editor.md). Pure rules, no DOM and no three.
-// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team? }], units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), sides: [{ fac, res }, …] }
+// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team? }], roads?: [{ k, n, p: [[x, y], …] }] (curved roads), units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), sides: [{ fac, res }, …] }
 // key of a cell of 100 x 100: column * 1000 + row, so that a map keeps its cells when its size changes.
 import { ASSETS, LAYERS, LAYER_NOT, FACS, footOf } from './map-assets.js';
 import { cleanGround } from './map-ground.js';
@@ -9,13 +9,15 @@ import { REK, WIKI_CARDS } from './rt-cards.js';
 import { makeHouses } from './houses.js';
 import { simUnit, statsFor, UNITS } from './sim.js';
 import { duelCards, duelNodes, toggleResearch, priceOf } from './duel-sim.js';
+import { overlap, tilted } from './tilt.js';
+import { roadPath } from './road-line.js';
 
 export { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects };
 export const MAP_V = 1;
 /** Height of the water surface in the picture (field units). The editor digs a bed and fills it; a match has its own closed ground at height 0, so there the water lies just above it (below the decks of the bridges). */
 export const waterLevel = (inMatch) => (inMatch ? 0.15 : -15);
 /** Smallest, largest and starting size, and how much one map may hold (chosen by the AI: the paths are searched in cells of 10, 2 million of them take about a tenth of a second). */
-export const LIM = { w: [1000, 24000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300 };
+export const LIM = { w: [1000, 24000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300, roads: 200, points: 60 };
 
 export const cellAt = (x, y) => keyOf(Math.floor(x / CELL), Math.floor(y / CELL));
 const num = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : d);
@@ -39,9 +41,112 @@ export function cleanMap(m) {
     out.items.push(o);
   }
   for (const u of Array.isArray(m.units) ? m.units : []) if (UNIT_KEYS.has(u?.k) && Number.isFinite(u.x) && Number.isFinite(u.y) && u.x >= 0 && u.y >= 0 && u.x <= w && u.y <= h && out.units.length < LIM.units) out.units.push({ k: u.k, team: u.team === 1 ? 1 : 0, x: Math.round(u.x), y: Math.round(u.y) });
+  const roads = cleanRoads(m.roads, w, h); if (roads.length) out.roads = roads;
   const ground = cleanGround(m.ground, w, h); if (ground) out.ground = ground;
   out.sides = [0, 1].map((t) => { const s = m.sides?.[t] ?? {}, fac = s.fac === null || FACS.includes(s.fac) ? s.fac : d.sides[t].fac; let res = {}; for (const n of duelNodes(fac)) if (s.res?.[n.k] && !res[n.k]) res = toggleResearch(res, n.k, fac); return { fac, res }; });
   return out;
+}
+/** Curved roads (Bene 31.12.2026): { k: kind of road, n: lanes, p: [[x, y], …] } - a smooth line through these points. Looks only, no rule reads them. */
+function cleanRoads(list, w, h) {
+  const out = [];
+  for (const q of Array.isArray(list) ? list : []) {
+    if (out.length >= LIM.roads || !LAYERS.road[q?.k]) continue;
+    const p = [];
+    for (const pt of Array.isArray(q.p) ? q.p : []) { if (p.length >= LIM.points || !Number.isFinite(pt?.[0]) || !Number.isFinite(pt?.[1])) continue; const x = Math.round(Math.max(0, Math.min(w, pt[0]))), y = Math.round(Math.max(0, Math.min(h, pt[1]))), l = p[p.length - 1]; if (!l || Math.hypot(x - l[0], y - l[1]) >= 10) p.push([x, y]); }
+    if (p.length > 1) out.push({ k: q.k, n: Math.round(num(q.n, 1, 5, 1)), p });
+  }
+  return out;
+}
+export { roadPath };
+/** How far the point is from the middle line of a curved road. */
+export function roadGap(q, x, y) {
+  const line = roadPath(q.p, 50); let best = Infinity;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [ax, ay] = line[i], dx = line[i + 1][0] - ax, dy = line[i + 1][1] - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)) : 0;
+    best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+  }
+  return best;
+}
+/** The curved road under this point, or -1; `reach`: how far beside its edge it still counts. The last one lies on top. */
+export function roadAt(map, x, y, reach = 0) {
+  const list = map.roads ?? [];
+  for (let i = list.length - 1; i >= 0; i--) if (roadGap(list[i], x, y) <= roadWidth(list[i].n) / 2 + reach) return i;
+  return -1;
+}
+/** Where paved roads meet (Bene 31.12.2026): the picture puts a crossing there, with zebra stripes, stop lines and traffic lights. Looks only, no rule reads it.
+ *  -> [{ x, y, kind, surface: the outline of the open surface [[x, y], …], arms: [{ h: half width, mouth: where the arm leaves the surface, along its line, line: [[x, y], …] outwards }] }] */
+export function junctions(map) {
+  const PAVED = { aegis: 1, krasny: 1, cartel: 1 }, lines = [];
+  const add = (kind, h, p) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); lines.push({ kind, h, p, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }); };
+  for (const q of map.roads ?? []) if (PAVED[q.k]) add(q.k, roadWidth(q.n) / 2, roadPath(q.p, 50));
+  for (const q of roadRuns(map, new Set(dirtTracks(map).map((t) => keyOf(t.c, t.r))))) if (PAVED[q.kind]) { const a = q.len / 2; add(q.kind, roadWidth(q.n) / 2, q.v ? [[q.x, q.y - a], [q.x, q.y + a]] : [[q.x - a, q.y], [q.x + a, q.y]]); }
+  // where do two lines cross? Each end reaches a little further, so that a road that stops on another one meets it
+  const longer = (p, by) => { const end = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + ((a[0] - b[0]) / l) * by, a[1] + ((a[1] - b[1]) / l) * by]; }; return [end(p[0], p[1]), ...p.slice(1, -1), end(p[p.length - 1], p[p.length - 2])]; };
+  const found = [];
+  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+    const A = lines[i], B = lines[j], pad = A.h + B.h + 60;
+    if (A.box[0] > B.box[2] + pad || B.box[0] > A.box[2] + pad || A.box[1] > B.box[3] + pad || B.box[1] > A.box[3] + pad) continue;
+    const a = longer(A.p, B.h + 30), b = longer(B.p, A.h + 30);
+    for (let s = 0; s + 1 < a.length; s++) for (let t = 0; t + 1 < b.length; t++) {
+      const ux = a[s + 1][0] - a[s][0], uy = a[s + 1][1] - a[s][1], vx = b[t + 1][0] - b[t][0], vy = b[t + 1][1] - b[t][1], cross = ux * vy - uy * vx;
+      if (Math.abs(cross) < 0.42 * Math.hypot(ux, uy) * Math.hypot(vx, vy)) continue; // (nearly) side by side: no crossing
+      const wx = b[t][0] - a[s][0], wy = b[t][1] - a[s][1], f = (wx * vy - wy * vx) / cross, g = (wx * uy - wy * ux) / cross;
+      if (f < 0 || f > 1 || g < 0 || g > 1) continue;
+      const x = a[s][0] + ux * f, y = a[s][1] + uy * f, near = found.find((c) => Math.hypot(c.x - x, c.y - y) < Math.max(A.h, B.h) * 2 + 60);
+      if (near) { near.ids.add(i).add(j); near.x = (near.x * near.n + x) / (near.n + 1); near.y = (near.y * near.n + y) / (near.n + 1); near.n++; }
+      else found.push({ x, y, n: 1, ids: new Set([i, j]) });
+    }
+  }
+  const out = [];
+  for (const c of found) {
+    if (keyOf(Math.floor(c.x / CELL), Math.floor(c.y / CELL)) in map.layers.water) continue;
+    const ids = [...c.ids], wide = Math.max(...ids.map((i) => lines[i].h)), arms = [];
+    for (const i of ids) {
+      const L = lines[i]; let at = 0, best = null;
+      for (let s = 0; s + 1 < L.p.length; s++) {
+        const [ax, ay] = L.p[s], dx = L.p[s + 1][0] - ax, dy = L.p[s + 1][1] - ay, l = Math.hypot(dx, dy), f = l ? Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.y - ay) * dy) / (l * l))) : 0, d = Math.hypot(c.x - ax - dx * f, c.y - ay - dy * f);
+        if (!best || d < best.d) best = { d, s, p: [ax + dx * f, ay + dy * f] };
+        at += l;
+      }
+      if (!best || best.d > L.h + wide + 60) continue;
+      const reach = Math.max(...ids.filter((k) => k !== i).map((k) => lines[k].h)) + 150;
+      for (const line of [[best.p, ...L.p.slice(best.s + 1)], [best.p, ...L.p.slice(0, best.s + 1).reverse()]]) {
+        let len = 0; for (let s = 1; s < line.length; s++) len += Math.hypot(line[s][0] - line[s - 1][0], line[s][1] - line[s - 1][1]);
+        if (len < reach) continue; // the road ends here: no arm this way
+        const to = alongLine(line, reach), dx = to.x - best.p[0], dy = to.y - best.p[1], l = Math.hypot(dx, dy) || 1;
+        arms.push({ dx: dx / l, dy: dy / l, h: L.h, kind: L.kind, len, line });
+      }
+    }
+    const kept = []; for (const a of arms.sort((a, b) => b.h - a.h || b.len - a.len)) if (!kept.some((o) => o.dx * a.dx + o.dy * a.dy > 0.866)) kept.push(a);
+    if (kept.length < 3) continue; // a bend or a road that goes on is no crossing
+    for (const a of kept) {
+      let t = 0;
+      for (const b of kept) { const cos = a.dx * b.dx + a.dy * b.dy; if (b === a || cos < -0.906) continue; t = Math.max(t, (b.h + a.h * cos) / Math.sqrt(Math.max(0.05, 1 - cos * cos))); }
+      a.mouth = Math.min(a.len, Math.min(t, wide * 3) + 36); // 36: the round kerb of the corner
+    }
+    kept.sort((a, b) => Math.atan2(a.dy, a.dx) - Math.atan2(b.dy, b.dx));
+    // the outline: across the mouth of every arm, then round the corner to the next one
+    const ends = kept.map((a) => { const p = alongLine(a.line, a.mouth), nx = -p.dy * a.h, ny = p.dx * a.h; return [[p.x - nx, p.y - ny], [p.x + nx, p.y + ny]]; }), surface = [];
+    kept.forEach((a, i) => {
+      const k = (i + 1) % kept.length, b = kept[k], P = ends[i][1], R = ends[k][0], turn = (Math.atan2(b.dy, b.dx) - Math.atan2(a.dy, a.dx) + Math.PI * 2) % (Math.PI * 2);
+      surface.push(ends[i][0], P);
+      if (turn > 2.96) return; // the straight side of a T
+      const cross = a.dx * b.dy - a.dy * b.dx; if (Math.abs(cross) < 0.2) return;
+      const ax = c.x - a.dy * a.h, ay = c.y + a.dx * a.h, bx = c.x + b.dy * b.h, by = c.y - b.dx * b.h, s = ((bx - ax) * b.dy - (by - ay) * b.dx) / cross, C = [ax + a.dx * s, ay + a.dy * s];
+      for (let f = 1; f < 6; f++) { const u = f / 6, v = 1 - u; surface.push([v * v * P[0] + 2 * u * v * C[0] + u * u * R[0], v * v * P[1] + 2 * u * v * C[1] + u * u * R[1]]); }
+    });
+    out.push({ x: c.x, y: c.y, kind: kept.reduce((m, a) => (a.h > m.h ? a : m)).kind, surface, arms: kept.map((a) => ({ h: a.h, mouth: a.mouth, len: a.len, line: a.line })) });
+  }
+  return out;
+}
+/** The point this far along a line of points and the direction there. */
+export function alongLine(line, s) {
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [ax, ay] = line[i], dx = line[i + 1][0] - ax, dy = line[i + 1][1] - ay, l = Math.hypot(dx, dy);
+    if ((s <= l && l > 0) || i + 2 === line.length) return { x: ax + (dx / (l || 1)) * s, y: ay + (dy / (l || 1)) * s, dx: dx / (l || 1), dy: dy / (l || 1) };
+    s -= l;
+  }
+  return { x: line[0][0], y: line[0][1], dx: 1, dy: 0 };
 }
 /** Every unit and emplacement that can be placed (the cards of the duel simulator, plus barbed wire). */
 export const unitKeys = (fac = null) => [...duelCards(fac), 'wire'];
@@ -86,8 +191,9 @@ export function mapStrike(f, team, key, x, y) {
 // ---- what the editor asks before it changes something ----
 /** Where an item comes to lie: big things on the grid of 100, small ones on its lines and middles, `free`: anywhere. */
 export function snapped(a, deg, x, y, free) {
-  if (a.snap) { const [hw, hh] = footOf(a, deg); return [Math.round((x - hw) / CELL) * CELL + hw, Math.round((y - hh) / CELL) * CELL + hh]; }
-  return free ? [Math.round(x), Math.round(y)] : [Math.round(x / 50) * 50, Math.round(y / 50) * 50];
+  if (a.snap && deg % 90 === 0) { const [hw, hh] = footOf(a, deg); return [Math.round((x - hw) / CELL) * CELL + hw, Math.round((y - hh) / CELL) * CELL + hh]; }
+  const step = a.snap ? 10 : 50; // a building turned away from the grid: no lines to lie on
+  return free ? [Math.round(x), Math.round(y)] : [Math.round(x / step) * step, Math.round(y / step) * step];
 }
 /** Ctrl held: the thing is attached to the piece by the pointer, on the side the pointer is on, edge against edge. Along that side it lies flush left (top), in the
  *  middle or flush right (bottom), whichever is nearest. Without a piece nearby it lies flush against the lines of the grid. skip: the item that is being moved. */
@@ -105,12 +211,20 @@ export function flushed(map, a, deg, x, y, skip = -1) {
   return [along(best.x, best.w, hw, x), best.y + (y < best.y ? -1 : 1) * (best.h + hh)];
 }
 const SOLID = new Set(['house', 'block', 'low', 'wall']);
+/** The footprint of an item as a box of tilt.js, turned as it lies (the picture and the editor only: the rules of a fight make theirs in map-town.js). */
+export function itemBox(i) {
+  const a = ASSETS[i.a], rest = i.r % 90 === 0 ? 0 : i.r - Math.round(i.r / 90) * 90, [hw, hh] = footOf(a, i.r - rest), r = (rest * Math.PI) / 180;
+  return tilted({ x: i.x, y: i.y, hw, hh }, rest, Math.cos(r), Math.sin(r));
+}
+const cellBoxAt = (c, r) => ({ x: (c + 0.5) * CELL, y: (r + 0.5) * CELL, hw: CELL / 2, hh: CELL / 2 });
 /** Can this item lie here? Solid things neither on each other nor in water, scenery not inside a house. skip: number of the item that is being moved. */
 export function fits(map, i, skip = -1) {
   const a = ASSETS[i.a], [hw, hh] = footOf(a, i.r), solid = SOLID.has(a.col);
   if (solid ? i.x - hw < 0 || i.y - hh < 0 || i.x + hw > map.w || i.y + hh > map.h : i.x < 0 || i.y < 0 || i.x > map.w || i.y > map.h) return false;
-  if (solid) for (let c = Math.floor((i.x - hw + 1) / CELL); c <= Math.floor((i.x + hw - 1) / CELL); c++) for (let r = Math.floor((i.y - hh + 1) / CELL); r <= Math.floor((i.y + hh - 1) / CELL); r++) if (keyOf(c, r) in map.layers.water) return false;
-  return !map.items.some((o, n) => { if (n === skip || !SOLID.has(ASSETS[o.a].col)) return false; const b = ASSETS[o.a].boxes ?? (ASSETS[o.a].body && [ASSETS[o.a].body]); if (b && !solid) return b.some((q) => { const [x, y, w, h] = turnBox(q, o.r); return Math.abs(o.x + x - i.x) < w / 2 - 1 && Math.abs(o.y + y - i.y) < h / 2 - 1; }); /* small things may stand in the lanes of a market and in the yard of a house */ const [ow, oh] = footOf(ASSETS[o.a], o.r), px = solid ? hw : 0, py = solid ? hh : 0; return Math.abs(o.x - i.x) < ow + px - 1 && Math.abs(o.y - i.y) < oh + py - 1; });
+  const me = itemBox(i);
+  if (solid) for (let c = Math.floor((i.x - hw + 1) / CELL); c <= Math.floor((i.x + hw - 1) / CELL); c++) for (let r = Math.floor((i.y - hh + 1) / CELL); r <= Math.floor((i.y + hh - 1) / CELL); r++) if (keyOf(c, r) in map.layers.water && (me.cs === undefined || overlap(me, cellBoxAt(c, r), 1))) return false;
+  return !map.items.some((o, n) => { if (n === skip || !SOLID.has(ASSETS[o.a].col)) return false; const b = ASSETS[o.a].boxes ?? (ASSETS[o.a].body && [ASSETS[o.a].body]); if (b && !solid && o.r % 90) { const t = (-o.r * Math.PI) / 180, dx = i.x - o.x, dy = i.y - o.y, lx = dx * Math.cos(t) - dy * Math.sin(t), ly = dx * Math.sin(t) + dy * Math.cos(t); return b.some(([x, y, w, h]) => Math.abs(lx - x) < w / 2 - 1 && Math.abs(ly - y) < h / 2 - 1); }
+    if (b && !solid) return b.some((q) => { const [x, y, w, h] = turnBox(q, o.r); return Math.abs(o.x + x - i.x) < w / 2 - 1 && Math.abs(o.y + y - i.y) < h / 2 - 1; }); /* small things may stand in the lanes of a market and in the yard of a house */ const other = itemBox(o); if (other.cs !== undefined || (solid && me.cs !== undefined)) return overlap(solid ? me : { x: i.x, y: i.y, hw: 0.5, hh: 0.5 }, other, 1); if (me.cs !== undefined) return overlap(me, other, 1); const [ow, oh] = footOf(ASSETS[o.a], o.r), px = solid ? hw : 0, py = solid ? hh : 0; return Math.abs(o.x - i.x) < ow + px - 1 && Math.abs(o.y - i.y) < oh + py - 1; });
 }
 /** The cells a brush of this width covers round a point. */
 export function brush(map, x, y, size) {
@@ -124,7 +238,7 @@ export function paintable(map, layer, key) {
   if (layer !== 'water' && key in map.layers.water) return false; // water has to be taken away first
   if (layer === 'plaza' || layer === 'road') return true; // paving may lie under anything
   const [c, r] = cellOf(key), x = (c + 0.5) * CELL, y = (r + 0.5) * CELL;
-  return !map.items.some((o) => { if (!SOLID.has(ASSETS[o.a].col)) return false; const [hw, hh] = footOf(ASSETS[o.a], o.r); return Math.abs(o.x - x) < hw + 49 && Math.abs(o.y - y) < hh + 49; });
+  return !map.items.some((o) => { if (!SOLID.has(ASSETS[o.a].col)) return false; const [hw, hh] = footOf(ASSETS[o.a], o.r); if (o.r % 90) return overlap(itemBox(o), cellBoxAt(c, r), 1); return Math.abs(o.x - x) < hw + 49 && Math.abs(o.y - y) < hh + 49; });
 }
 /** Paints a cell; what cannot share it goes (LAYER_NOT). Returns whether anything changed. */
 export function paint(map, layer, kind, key) {

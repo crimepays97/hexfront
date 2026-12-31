@@ -266,7 +266,7 @@ export function outpostCity() {
   city.forEach((c, i) => { c.id = i; });
   city.h = H;
   city.deco = [];
-  city.$map = map; city.$plaza = plazaRect(map);
+  city.$map = map; city.$plaza = plazaRect(map); city.$streets = STREETS;
   city.$town = { x0: Math.min(...built.map((c) => c.x - c.hw)), x1: Math.max(...built.map((c) => c.x + c.hw)) };
   city.$cell = 30; // coarse path cells: the field is large and the paths are searched again whenever a house falls
   city.$nav = { x0: 2800, x1: W - 2800 }; // the paths are searched between the suburbs; in front of them the ground is open

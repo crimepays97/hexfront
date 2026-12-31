@@ -141,4 +141,10 @@ add('city', 'low', [['kiosk', 'Kiosk', 'Kiosk', 60, 24]], { hp: 220 });
 for (const [id, w, h] of [...CLAY, ...CLAY_ALT, ...CLAY_BIG]) add('house', 'house', [[id, 'Lehmhaus', 'Mud house', w + 8, h + 8]], { style: 'desert', snap: true, floors: 3, old: 1 });
 export const ASSETS = A;
 /** Turn in degrees -> the footprint as it lies on the field: [half width, half height]. */
-export function footOf(a, deg = 0) { const t = Math.round(deg / 90) & 1; return t ? [a.h / 2, a.w / 2] : [a.w / 2, a.h / 2]; }
+export function footOf(a, deg = 0) {
+  if (deg % 90 === 0) { const t = Math.round(deg / 90) & 1; return t ? [a.h / 2, a.w / 2] : [a.w / 2, a.h / 2]; }
+  const r = (deg * Math.PI) / 180, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)); // turned freely: the box along the axes round it
+  return [(a.w * c + a.h * s) / 2, (a.w * s + a.h * c) / 2];
+}
+/** A turn in degrees -> [the quarter the thing is drawn in (0, 90, 180, 270), the rest it is turned on from there (-45 .. 45)]. */
+export function quarterOf(deg) { const q = Math.round(deg / 90); return [(((q % 4) + 4) % 4) * 90, deg - q * 90]; }

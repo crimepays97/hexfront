@@ -1,9 +1,10 @@
 // map-models.js - the drawings of the assets of the map editor (table: map-assets.js). Every drawing is the one the game already uses; new are only bridges, roads of several cells and the buildings of big-houses.js, public-houses.js, plaza-models.js.
 // A new asset: one line in DRAW (scenery, drawn round (0, 0), its front along +x) with the id of its row in map-assets.js. Houses and main buildings are found by `col`.
 import { turnDoor } from './house-door.js';
+import { upright } from './tilt.js';
 import * as THREE from 'three';
 import { Q } from './sim.js';
-import { WS, siteSection, kit, bake } from './models3d.js';
+import { WS, siteSection, kit, bake, mat } from './models3d.js';
 import { makeWorldKit, farKit, scaled, rng, mt, mv, shade, slimNormals, stretch } from './world-kit.js';
 import { M } from './world-mats.js';
 import * as PL from './world-plants.js';
@@ -22,7 +23,7 @@ import { MONUMENTS, STATUES } from './monument-models.js';
 import { OUTPOST } from './outpost-models.js';
 import { hqMat, hqMatAttr } from './hq-tex.js';
 import { ASSETS } from './map-assets.js';
-import { roadWidth, partsOf, houseOf } from './map-data.js';
+import { roadWidth, partsOf, houseOf, alongLine } from './map-data.js';
 import { buildOutpost } from './houses-outpost.js';
 import { DRAW_OUTPOST } from './props-outpost.js';
 import { is2050, isOutpost, MAP } from './map-theme.js'; // the scenery style of the options: Standard or 2050
@@ -79,6 +80,7 @@ export function shapeOf(id, variant = 0) {
 }
 /** A house as two levels of detail, round (0, 0). near: the houses beside it, so that touching walls have no windows. */
 export function houseMesh(c, near = []) {
+  if (c.cs !== undefined) return turnedHouse(c); // turned freely (tilt.js)
   if (is2050() || isOutpost()) return house2050(c, near);
   const k = makeWorldKit(S), far = farKit(S), M3 = c.model && HOUSES[c.model], all = [c, ...near], m = materials().one; mv(c.seed & 3); mt(M.none);
   if (M3) for (const q of [k, far]) q.rise = stretch(MAP.lift, 2 + c.fl * 58), M3(q, { w: (c.w0 - 8) / Q - 2, d: (c.h0 - 8) / Q - 2, fl: c.fl, r: rng(c.seed) });
@@ -88,6 +90,13 @@ export function houseMesh(c, near = []) {
   const near0 = k.done(), far0 = far.done(); if (M3 && c.turn) for (const g of [near0, far0]) g.rotateY((-c.turn * Math.PI) / 180);
   slimNormals(near0); slimNormals(far0); lod.userData.door = turnDoor(k.door, M3 ? c.turn : 0);
   lod.addLevel(mesh(near0), 0); lod.addLevel(mesh(far0), M3 ? 70 : 34);
+  return lod;
+}
+/** A house turned freely: drawn standing straight, then its shapes are turned (not the object: the town merges the far houses and the panes by their place alone). No neighbours: its walls touch none squarely. */
+function turnedHouse(c) {
+  const lod = houseMesh(upright(c)), turn = (-c.rot * Math.PI) / 180;
+  lod.traverse((o) => { if (o.isMesh) o.geometry.rotateY(turn); });
+  lod.userData.door = turnDoor(lod.userData.door, c.rot);
   return lod;
 }
 function house2050(c, near) {
@@ -104,7 +113,7 @@ export function dressing(i) { const a = ASSETS[i.a]; return [...(a.body ? [{ id:
 /** A whole item as one group round its middle, already turned (the ghost under the pointer, the pictures of the palette). The shapes of the scenery are shared: userData.kept. */
 export function wholeItem(i, near = true) {
   const g = new THREE.Group(), a = ASSETS[i.a], put = (o, x, y, r) => { o.position.set((x - i.x) * WS, 0, (y - i.y) * WS); o.rotation.y = (-r * Math.PI) / 180; g.add(o); return o; }, piece = (id, x, y, r, s) => { const q = shapeOf(id, lookOf(id, s)), o = put(new THREE.Mesh(q, materials().one), x, y, r); o.userData.kept = true; if (q.userData.glass) { const p = paneMesh(q.userData.glass); p.userData.kept = true; o.add(p); } };
-  if (a.col === 'house') { const c = houseOf(i), h = houseMesh(c); put(near ? h.levels[0].object : h, c.x, c.y, 0); } else piece(i.a, i.x, i.y, i.r, i.s);
+  if (a.col === 'house') { const c = houseOf(i), h = houseMesh(c); put(near ? h.levels[0].object : h, c.x, c.y, 0); } /* drawn turned already */ else piece(i.a, i.x, i.y, i.r, i.s);
   for (const p of dressing(i)) piece(p.id, p.x, p.y, p.r, p.s);
   return g;
 }
@@ -124,6 +133,38 @@ export function roadJoints(rects, stones) {
   const r = new THREE.Group(), k = kit(r, false); for (const q of rects) if (SURFACE[q.kind]) k.box(q.x / Q, q.y / Q, q.w / Q, q.h / Q, 0.9, 0.95, SURFACE[q.kind]);
   for (const s of stones) k.box(s.x / Q, s.y / Q, s.v ? 3.4 : 12, s.v ? 12 : 3.4, 0.3, 3.2, s.red ? '#a8352b' : '#d8d4c8');
   const g = bake(r); g.traverse((o) => { o.castShadow = false; }); return g;
+}
+/** The crossings (map-data.js junctions) as one group: the open surface, on every arm zebra stripes, the stop line of the side that drives in and a traffic light beside
+ *  it. blocked(x, y): no post may stand there (a house). Everything in field units; the group lies at the zero point of the map. */
+export function junctionMesh(list, blocked = () => false) {
+  const paint = new THREE.Group(), out = new THREE.Group(), k = kit(paint, false), WHITE = '#e8e4d8', Z = 2.1, up = Z * Q * WS;
+  for (const j of list) {
+    const pos = [], P = (p) => [p[0] * WS, up, p[1] * WS];
+    j.surface.forEach((p, i) => pos.push(...P([j.x, j.y]), ...P(j.surface[(i + 1) % j.surface.length]), ...P(p)));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    const m = new THREE.Mesh(g, mat(SURFACE[j.kind])); m.receiveShadow = true; m.material.side = THREE.FrontSide; m.userData.own = true; out.add(m);
+    for (const a of j.arms) {
+      if (a.len < a.mouth + 100) continue; // too short for markings
+      const bar = (p, side, along, across, z = Z, h = 0.14, col = WHITE) => k.box((p.x - p.dy * side) / Q, (p.y + p.dx * side) / Q, along / Q, across / Q, z, h, col, Math.atan2(p.dy, p.dx));
+      const zebra = alongLine(a.line, a.mouth + 31), count = Math.max(2, Math.floor((a.h * 2 - 16) / 28));
+      for (let i = 0; i < count; i++) bar(zebra, (i - (count - 1) / 2) * 28, 46, 14);
+      // whoever drives in comes against the direction of the arm: on their right is the side -n of the arm
+      const stop = alongLine(a.line, a.mouth + 72); bar(stop, -(a.h / 2 - 1), 9, a.h - 6);
+      const side = -(a.h + 14), px = stop.x - stop.dy * side, py = stop.y + stop.dx * side;
+      if (blocked(px, py)) continue;
+      const turn = Math.atan2(stop.dy, stop.dx);
+      const head = (s, top) => {
+        const x = stop.x - stop.dy * s, y = stop.y + stop.dx * s;
+        k.box(x / Q, y / Q, 5, 6, top - 15, 15, '#23262a', turn);
+        ['#ff3b30', '#ffb300', '#34d058'].forEach((col, i) => k.box((x + stop.dx * 2.8 * Q) / Q, (y + stop.dy * 2.8 * Q) / Q, 0.9, 3.4, top - 4.4 - i * 4.6, 3.4, col, turn));
+      };
+      k.cyl(px / Q, py / Q, 2.6, 0, 3, '#6b6f6c'); k.cyl(px / Q, py / Q, 1.2, 3, 52, '#4b514e'); head(side, 66);
+      if (a.h > 100) { const reach = a.h / 2 + 14; bar(stop, side + reach / 2, 2.2, reach, 54, 2.2, '#4b514e'); head(side + reach, 54); } // a wide road: an arm over the lane with a second head
+    }
+  }
+  const lamps = bake(paint); lamps.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.userData.own = true; } }); out.add(lamps);
+  return out;
 }
 /** A dirt track of n cells: trodden earth with soft, uneven edges that run out into the sand, two ruts per cell, grass between them. */
 function dirtRoad(L, z, n) {
@@ -170,6 +211,49 @@ export function roadMesh(kind, len, z, n = 1) {
   const key = [kind, len, z, n, MAP.id].join(); let g = roads.get(key);
   if (!g) { const r = new THREE.Group(); if (kind === 'dirt') r.add(dirtRoad(len / Q, z, n)); else PAVE[kind](kit(r, false), len / Q, roadWidth(n) / Q, z, n, false); g = kind === 'dirt' ? r : bake(r); g.traverse((o) => { o.castShadow = false; }); roads.set(key, g); }
   return g.clone();
+}
+
+/** A road along a line of points (field units, closely spaced): built as one straight stretch in its paving and then bent along the line. origin: where (0, 0) of the map lies.
+ *  Not kept: every curve is its own. */
+export function curveMesh(kind, line, z, n, origin) {
+  const at = [0];
+  for (let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const len = at[at.length - 1], straight = new THREE.Group();
+  if (kind === 'dirt') straight.add(dirtRoad(len / Q, z, n)); else PAVE[kind](kit(straight, false), len / Q, roadWidth(n) / Q, z, n, false);
+  const made = kind === 'dirt' ? straight : bake(straight), out = new THREE.Group();
+  // the place s along the line: its point and direction (before the start and past the end the line goes straight on)
+  const spot = (s) => { let lo = 0, hi = at.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (at[m] <= s) lo = m; else hi = m - 1; } const [ax, ay] = line[lo], [bx, by] = line[lo + 1], l = at[lo + 1] - at[lo] || 1, f = (s - at[lo]) / l; return [ax + (bx - ax) * f, ay + (by - ay) * f, (bx - ax) / l, (by - ay) / l]; };
+  // the direction turns softly from point to point, so that the edges of a bend show no notches
+  const heading = (s) => { const a = spot(Math.max(0, s - 20)), b = spot(Math.min(len, s + 20)), x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  made.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = sliced(o.geometry, 30 * WS), p = g.attributes.position, nr = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      const s = p.getX(i) / WS + len / 2, v = p.getZ(i) / WS, [px, py] = spot(s), [tx, ty] = heading(s);
+      p.setXYZ(i, (px - ty * v) * WS, p.getY(i), (py + tx * v) * WS);
+      if (nr) { const x = nr.getX(i), zn = nr.getZ(i); nr.setXYZ(i, x * tx - zn * ty, nr.getY(i), x * ty + zn * tx); }
+    }
+    g.computeBoundingSphere(); g.computeBoundingBox();
+    const m = new THREE.Mesh(g, o.material); m.receiveShadow = true; m.position.copy(origin); m.userData.own = true; out.add(m);
+    if (kind !== 'dirt') o.geometry.dispose();
+  });
+  return out;
+}
+/** A copy of the shape whose triangles are no longer than `step` along x (a long box has corners only at its ends and could not be bent). */
+function sliced(src, step) {
+  const g = src.index ? src.toNonIndexed() : src, names = Object.keys(g.attributes), list = names.map((k) => g.attributes[k]), count = g.attributes.position.count, X = names.indexOf('position');
+  const out = list.map(() => []), corner = (i) => list.map((a) => Array.from({ length: a.itemSize }, (_, c) => a.getComponent(i, c)));
+  const cut = (a, b, c, deep) => {
+    const span = (p, q) => Math.abs(p[X][0] - q[X][0]), ab = span(a, b), bc = span(b, c), ca = span(c, a), m = Math.max(ab, bc, ca);
+    if (m <= step || deep > 10) { for (const v of [a, b, c]) v.forEach((values, k) => out[k].push(...values)); return; }
+    const mid = (p, q) => p.map((values, k) => values.map((w, c) => (w + q[k][c]) / 2));
+    if (m === ab) { const d = mid(a, b); cut(a, d, c, deep + 1); cut(d, b, c, deep + 1); } else if (m === bc) { const d = mid(b, c); cut(a, b, d, deep + 1); cut(a, d, c, deep + 1); } else { const d = mid(c, a); cut(a, b, d, deep + 1); cut(d, b, c, deep + 1); }
+  };
+  for (let i = 0; i + 2 < count; i += 3) cut(corner(i), corner(i + 1), corner(i + 2), 0);
+  const made = new THREE.BufferGeometry();
+  names.forEach((k, n) => made.setAttribute(k, new THREE.Float32BufferAttribute(out[n], list[n].itemSize)));
+  if (g !== src) g.dispose();
+  return made;
 }
 
 /** One cell of a bridge into the kit, at (x, y) in kit units. along: 0 = the way runs along x, 1 = along y. open: [before, after, left, right], true where the bridge ends or has its edge. */

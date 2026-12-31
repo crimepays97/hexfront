@@ -23,6 +23,12 @@ Der Spieler baut in einer leeren Wüste auf einem Raster von 100 Einheiten eine 
 - **Bodentexturen (V766):** 32 Materialien, gemalt mit einem runden Pinsel von 50 bis 2.000 Durchmesser, Kante 0 % (weich) bis 100 % (hart), Deckkraft 5 bis 100 %. Je Punkt (alle 25) bis zu zwei Materialien. Nur Aussehen, keine Wirkung auf Regeln.
 - Grenzen: 4.000 Teile, 300 Einheiten.
 
+## Schräg und rund (31.12.2026)
+- **Frei drehen:** Jedes Gebäude und jedes feste Teil lässt sich in jedem Winkel aufstellen (Regler „Drehung“ 0–359°, R = 15°, Umschalt+R = zurück). Auf den Vierteln (0, 90, 180, 270) liegt alles wie bisher im Raster; schräg liegt es auf Zehnerschritten (Umschalt: ganz frei). R überspringt Winkel, in denen kein Platz ist.
+- **Regeln:** Ein schräges Haus steht für die Regeln da, wo seine Wände sind (Laufen, Schüsse, Sicht, Nebel, Besetzen, Dachstellungen, Einsturz): `public/tilt.js`. In der Liste `b.city` bleiben x, y, hw, hh der gerade Kasten darum; dazu kommen rot, cs, sn, ow, oh. Häuser auf den Vierteln tragen diese Felder nicht und rechnen genau wie vorher.
+- **Kurvenstraßen:** Bei einer Straßenart „Verlauf: Kurve“ wählen und Punkte setzen; die Straße läuft weich durch alle Punkte, zwei Punkte geben eine gerade Schräge. Fertig mit Eingabetaste, „Fertig“ oder zweitem Klick auf den letzten Punkt; Rechtsklick nimmt den letzten Punkt zurück, Esc verwirft. Mit „Auswählen“ lassen sich Punkte ziehen, Breite ändern und die Straße löschen. Format: `map.roads = [{ k, n, p: [[x, y], …] }]`, höchstens 200 Straßen mit je 60 Punkten.
+- Kurvenstraßen sind nur Bild, wie die Straßen im Raster. Über Wasser hören sie auf; dort trägt eine gemalte Brücke den Weg.
+
 ## Spielertext
 Deutsch: „Map-Editor“, „Testen“, „Zurück zum Bauen“, Namen der Bausteine. Englisch: „Map editor“, „Test“, „Back to building“. Alle Namen stehen zweisprachig in `public/map-assets.js`.
 
@@ -49,7 +55,14 @@ Format der Karte: Kopf von `map-data.js`. Es trägt eine Versionsnummer; `cleanM
 
 Prüfen: `npx vitest run test/map-editor.test.ts` (Regeln) und `node test/map-editor-check.mjs` (zeichnet jeden Baustein in jeder Form im Browser).
 
+**Kreuzungen.** Wo sich befestigte Straßen (Asphalt, Betonplatten, Terrakotta) kreuzen oder eine auf die andere stößt,
+setzt das Bild von selbst eine Kreuzung: offene Fläche mit runden Ecken, auf jedem Arm Zebrastreifen, Haltelinie und
+Ampel (breite Straßen mit Ausleger). Gerechnet in `junctions(map)` (map-data.js), gezeichnet in `junctionMesh`
+(map-models.js). Nur Bild, keine Regel liest es. Feldwege bekommen keine. Eine Straße, die spitz (unter 25°) in eine
+andere einläuft, gilt als Einfädelung und bekommt keine.
+
 ## Entscheidungen
+- Bene (31.12.2026): Straßen diagonal und in richtigen Bögen bauen, Gebäude frei drehen. Von der KI gewählt: Bedienung, 15°-Schritte, Grenzen für Kurvenstraßen.
 - Bene (24.12.2026): Editor aus allen vorhandenen Bausteinen, freie Maße, Raster 100, Flüsse und Brücken, Start in leerer Wüste, Einheiten und Gefechte wie im Duell-Simulator, Zugang über das Hauptmenü.
 - Bene (24.12.2026): größere Wohnhäuser, öffentliche Gebäude, Beläge für Plätze, viel Deko; 2, 3 oder 4 Straßenzellen nebeneinander werden eine große Straße, ebenso Feldwege.
 - Bene (25.12.2026): Supermarkt mit Parkplatz, kleine Wohnhäuser, Fabrikhallen, Lagerhäuser.

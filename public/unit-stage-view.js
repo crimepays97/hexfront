@@ -139,7 +139,7 @@ export function openStage(key, list, lang, color, done, fac = null, level = 1, s
       if (spot) pick(open === spot.dataset.slot ? null : spot.dataset.slot);
       else if (m && !m.disabled) { if (m.getAttribute('aria-pressed') !== 'true' && setSlot(store, fac, key, m.dataset.slot, m.dataset.id)) again(`.sw-mod[data-slot="${m.dataset.slot}"][data-id="${m.dataset.id}"]`); }
       else if (v && !v.disabled) { if (pickVariant(store, fac, key, +v.dataset.var)) again(`.sw-var[data-var="${v.dataset.var}"]`); }
-      else if (f && f.dataset.fac !== fac) { fac = SHOW.fac = f.dataset.fac; list = shop.lists[fac]; el.style.setProperty('--fc', shop.color(fac)); $('.sg-p').hidden = $('.sg-n').hidden = list.length < 2; show(list[0]); $(`.sw-fac[data-fac="${fac}"]`)?.focus({ preventScroll: true }); }
+      else if (f && f.dataset.fac !== fac) { fac = SHOW.fac = f.dataset.fac; shop.picked?.(fac); list = shop.lists[fac]; el.style.setProperty('--fc', shop.color(fac)); $('.sg-p').hidden = $('.sg-n').hidden = list.length < 2; show(list[0]); $(`.sw-fac[data-fac="${fac}"]`)?.focus({ preventScroll: true }); }
     });
     // a click on the model itself takes the nearest mark (the weapon, the chest ...); a click beside everything closes the choice
     el.addEventListener('pointerdown', (e) => { down = e.target.closest('button, .sg-w, .sg-s, .sw-pick') ? null : [e.clientX, e.clientY]; });
