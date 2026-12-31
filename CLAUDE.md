@@ -1538,7 +1538,7 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - Über eigenen Einheiten springt ein Pfeil in Spielerfarbe (`own-arrow.js`, nur Vostokgorod, von der KI gewählt).
 - Die Stadt wird in kleinen Schritten gebaut (Generatoren, `ostPrepare(hurry)` in `ost-world.js`).
 
-## Benes Töne für Forschung, GNSS, Karten und Endabrechnung (31.12.2026, V783)
+## Benes Töne für Forschung, GNSS, Karten und Endabrechnung (31.12.2026, V784)
 
 - `radio-sfx.js`: `SIGNALS` ordnet die Töne zu (`forkgo` Forschung mit Entscheidung, `resgo` jede andere Forschung, `gnssgo` Lizenz holen, `gnssoff` kündigen oder verlieren), `radioFor(action, fork)` wählt beim Befehl; `cardHover` ist der leise Klick über Einheitenkarten (`.hb-u[data-card]` mit Eintrag in `UNIT_CARDS`). Jede Aufnahme wird beim Laden auf eine Lautstärke gebracht und ohne die Stille am Anfang gespielt (`trim`).
 - `tally-sfx.js`: die Zähltöne der Endabrechnung. `beeps` schneidet die sieben Pieptöne aus `tally-count.mp3`, je Zählschritt spielt einer, bei höherem Wert etwas höher (`pitchOf`).

@@ -29,9 +29,9 @@ const PAN = 100; // how far the camera slides to either side
 const NEAR = 2200; // half of the width in view at zoom 1: the units are as large as on the old lane
 const UPRIGHT = { half: 920, pitch: (55 * Math.PI) / 180, back: -900 }; // upright: half of the width of the lane in view, a steeper look, the middle of the picture moved towards the own house (above the controls)
 const T = {
-  de: { title: 'Tauziehen', own: 'Dein Haus', foe: 'Gegnerisches Haus', you: 'Du', cpu: 'Computer', fire: 'Brandgraben zünden', fireTip: 'Brennt 4 s und trifft gegnerische Bodeneinheiten im Streifen (Taste G). 75 s nach dem Zünden wieder bereit.', wait: (s) => `Brandgraben ${s} s`, follow: 'Front folgen (Taste F)', whole: 'Ganze Bahn (Taste V)', map: 'Übersicht der Bahn: klicken oder ziehen zum Hinschauen', burning: 'Brennt!', ready: 'Brandgraben bereit',
+  de: { title: 'Tauziehen', dam: 'Damm brechen (H)', damTip: 'Einmal je Partie: die Welle trifft gegnerische Bodentruppen ab dem Damm und wirft sie zurück', own: 'Dein Haus', foe: 'Gegnerisches Haus', you: 'Du', cpu: 'Computer', fire: 'Brandgraben zünden', fireTip: 'Brennt 4 s und trifft gegnerische Bodeneinheiten im Streifen (Taste G). 75 s nach dem Zünden wieder bereit.', wait: (s) => `Brandgraben ${s} s`, follow: 'Front folgen (Taste F)', whole: 'Ganze Bahn (Taste V)', map: 'Übersicht der Bahn: klicken oder ziehen zum Hinschauen', burning: 'Brennt!', ready: 'Brandgraben bereit',
     foeName: 'Gegner', connecting: 'Verbinde …', waiting: 'Warte auf deinen Gegner', send: 'Schick deinem Gegner diesen Link:', copy: 'Link kopieren', copied: 'Kopiert', found: (n) => `Gegner gefunden: ${n}`, go: 'Bereit', waitReady: 'Warte auf den Gegner …', building: 'Spielfeld wird aufgebaut …', full: 'Diese Partie ist schon voll', closed: 'Tauziehen zu zweit ist hier nicht offen', menu: 'Zum Hauptmenü', lost: 'Verbindung weg, neuer Versuch …', foeGone: 'Gegner nicht verbunden', unrated: 'Nicht gewertet', why: { diverged: 'die Spielstände sind auseinandergelaufen', version: 'verschiedene Spielversionen, bitte nach der Partie neu laden' }, fail: 'Es konnte keine Partie angelegt werden' },
-  en: { title: 'Tug of war', own: 'Your house', foe: 'Enemy house', you: 'You', cpu: 'Computer', fire: 'Light the fire trench', fireTip: 'Burns for 4 s and hits enemy ground units in the strip (key G). Ready again 75 s after lighting.', wait: (s) => `Fire trench ${s} s`, follow: 'Follow the front (key F)', whole: 'Whole lane (key V)', map: 'Overview of the lane: click or drag to look there', burning: 'Burning!', ready: 'Fire trench ready',
+  en: { title: 'Tug of war', dam: 'Break the dam (H)', damTip: 'Once a match: the wave hits enemy ground units from the dam on and throws them back', own: 'Your house', foe: 'Enemy house', you: 'You', cpu: 'Computer', fire: 'Light the fire trench', fireTip: 'Burns for 4 s and hits enemy ground units in the strip (key G). Ready again 75 s after lighting.', wait: (s) => `Fire trench ${s} s`, follow: 'Follow the front (key F)', whole: 'Whole lane (key V)', map: 'Overview of the lane: click or drag to look there', burning: 'Burning!', ready: 'Fire trench ready',
     foeName: 'Opponent', connecting: 'Connecting …', waiting: 'Waiting for your opponent', send: 'Send your opponent this link:', copy: 'Copy link', copied: 'Copied', found: (n) => `Opponent found: ${n}`, go: 'Ready', waitReady: 'Waiting for your opponent …', building: 'Building the field …', full: 'This match is already full', closed: 'Tug of war for two is not open here', menu: 'Main menu', lost: 'Connection lost, trying again …', foeGone: 'Opponent not connected', unrated: 'Not rated', why: { diverged: 'the two matches drifted apart', version: 'different game versions, please reload after the match' }, fail: 'The match could not be created' },
 };
 
@@ -72,11 +72,14 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   }
   // the fire trenches: a button over the own tank, a countdown over the enemy's
   let tanks = [];
+  const flood = () => { if (M?.b?.tug.dam && !paused && !M.f.over) window.hexfront?.sound?.ui?.(M.act(me(), { type: 'flood' }) ? 'lack' : 'build'); };
+  let gate = null;
   const ignite = () => { if (M?.b && !paused && !M.f.over) window.hexfront?.sound?.ui?.(M.act(me(), { type: 'ignite' }) ? 'lack' : 'build'); };
   function dress() { // who is "you": labels, colours and the button follow the seat
     const own = me(), foe = (online && M.session.names[1 - own]) || (online ? t.foeName : t.cpu);
     bars.forEach((b, team) => { b.title = team === own ? t.own : t.foe; b.firstChild.textContent = team === own ? t.you : foe; });
     for (const n of tanks) n.remove();
+    gate?.remove(); gate = document.createElement('button'); gate.type = 'button'; gate.className = 'tg-tank tg-hot'; gate.dataset.dam = '1'; gate.hidden = true; gate.title = t.damTip; gate.textContent = t.dam; gate.addEventListener('click', flood); el.append(gate);
     tanks = [0, 1].map((team) => {
       const mine = team === own, n = document.createElement(mine ? 'button' : 'span'); if (mine) { n.type = 'button'; n.title = t.fireTip; n.addEventListener('click', ignite); }
       n.className = 'tg-tank'; n.dataset.team = team; n.hidden = true; el.append(n); return n;
@@ -318,6 +321,11 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
 
   function fire() {
     const { x, tankY } = tugRules(M.b.tug.v2).trench, tick = M.b.tick, own = me();
+    if (gate) {
+      const d = M.b.tug.dam?.[own], at = d && stage.scene.px(own ? M.b.w - tugRules(true).damBreak.at : tugRules(true).damBreak.at, tankY, 90);
+      gate.hidden = !at || d.at !== null || M.f.over !== null;
+      if (!gate.hidden) gate.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - gate.offsetWidth - 4, at[0] - gate.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - gate.offsetHeight))}px)`;
+    }
     tanks.forEach((n, team) => {
       const s = M.b.tug.trench[team], at = stage.scene.px(x[team], tankY, 90);
       n.hidden = !at || M.f.over !== null; if (n.hidden) return;
@@ -383,6 +391,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     const k = e.key.toLowerCase();
     if (e.key === 'Escape' && online && !hud) { close(); return; }
     if (k === 'g') { if (!e.repeat) ignite(); e.preventDefault(); return; }
+    if (k === 'h') { if (!e.repeat) flood(); e.preventDefault(); return; }
     if (long() && (k === 'f' || k === 'v')) { if (k === 'f') cam.follow = true; else if (!e.repeat) overview(); e.preventDefault(); return; }
     if (['a', 'd', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
   });

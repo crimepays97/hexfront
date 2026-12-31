@@ -93,22 +93,6 @@ const tongueTex = () => paint(64, 128, (g, w, h) => {
     g.fill();
   }
 });
-/** Two worn wheel tracks along the whole strip: they wander, break off and come back; soft and pale, no tread and no straight edge. */
-const rutTex = (seed) => paint(2048, 128, (g, w) => {
-  const r = seeded(seed);
-  for (const y of [42, 86]) {
-    const p = r() * 6.3, q = r() * 6.3;
-    for (let x = 30; x < w - 30; x += 4) {
-      const worn = Math.sin(x / 97 + p) + 0.7 * Math.sin(x / 41 + q) + (r() - 0.5) * 0.9;
-      if (worn < -0.35) continue;
-      const cy = y + 9 * Math.sin(x / 173 + q) + 4 * Math.sin(x / 53 + p) + (r() - 0.5) * 5, rad = 7 + r() * 9, fade = Math.min(1, x / 220, (w - x) / 220);
-      const gr = g.createRadialGradient(x, cy, 0, x, cy, rad);
-      gr.addColorStop(0, `rgba(92,62,36,${(0.13 + 0.08 * Math.min(1, worn + 0.35)) * fade})`); gr.addColorStop(1, 'rgba(92,62,36,0)');
-      g.fillStyle = gr; g.fillRect(x - rad, cy - rad, 2 * rad, 2 * rad);
-    }
-  }
-});
-
 /** A flat square lying on the ground, side 1. */
 const tile = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -135,16 +119,11 @@ function copies(geo, map, max, material = THREE.MeshLambertMaterial, more = {}) 
   };
 }
 
-// ----- the lane: ruts, a few soft craters, pebbles and the scorch marks of the fallen -----
+// ----- the lane: a few faint craters, pebbles and the scorch marks of the fallen (the tracks are in tug-marks.js) -----
 export function createLane(w, ch) {
-  const group = new THREE.Group(), textures = [craterTex(), scorchTex(), rutTex(23), rutTex(67)], [crater, scorch, ...ruts] = textures;
+  const group = new THREE.Group(), textures = [craterTex(), scorchTex()], [crater, scorch] = textures;
   const { craters, pebbles } = laneMarks(w, ch);
-  const from = 330, long = w - 2 * from, rutGeo = tile();
-  const rutMats = ruts.map((map) => new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  [ch / 2 - 210, ch / 2 + 210].forEach((y, i) => {
-    const m = new THREE.Mesh(rutGeo, rutMats[i]); m.position.copy(f2w(w / 2, y, 2.2)); m.scale.set(long * WS, 1, 180 * WS); m.receiveShadow = true; m.renderOrder = 1; group.add(m);
-  });
-  const holes = copies(tile(), crater, craters.length);
+  const holes = copies(tile(), crater, craters.length, THREE.MeshLambertMaterial, { opacity: 0.4 }); // only a hint, no blotches under the troops
   craters.forEach(([x, y, size], i) => holes.set(i, f2w(x, y, 2.5), (i % 5) * 0.25 - 0.5, size * WS, size * 0.85 * WS));
   holes.done(craters.length); holes.mesh.renderOrder = 2; group.add(holes.mesh);
   const stone = new THREE.DodecahedronGeometry(1, 0), stoneMat = new THREE.MeshLambertMaterial({ color: 0xa4835c });
@@ -166,8 +145,8 @@ export function createLane(w, ch) {
       marks.done(list.length);
     },
     dispose() {
-      for (const g of [rutGeo, holes.mesh.geometry, stone, marks.mesh.geometry]) g.dispose();
-      for (const m of [...rutMats, holes.mesh.material, stoneMat, marks.mesh.material]) m.dispose();
+      for (const g of [holes.mesh.geometry, stone, marks.mesh.geometry]) g.dispose();
+      for (const m of [holes.mesh.material, stoneMat, marks.mesh.material]) m.dispose();
       for (const t of textures) t.dispose();
       holes.mesh.dispose(); stones.dispose(); marks.mesh.dispose();
     },
@@ -331,10 +310,10 @@ const territoryMaterial = () => new THREE.ShaderMaterial({
       float x = vAt.x * size.x, y = (1.0 - vAt.y) * size.y;
       float d = x - front - 7.0 * sin(y / 240.0 + clock * 0.4); // all but straight, a slow breath
       vec3 side = d < 0.0 ? left : right;
-      float tint = 0.11 + 0.2 * exp(-abs(d) / 420.0), line = exp(-d * d / 500.0), halo = exp(-abs(d) / 60.0);
+      float tint = 0.05 + 0.1 * exp(-abs(d) / 420.0), line = exp(-d * d / 500.0), halo = exp(-abs(d) / 60.0);
       float edge = smoothstep(0.0, 0.07, vAt.y) * smoothstep(0.0, 0.07, 1.0 - vAt.y) * smoothstep(0.0, 260.0, x) * smoothstep(0.0, 260.0, size.x - x);
       vec3 col = mix(mix(side, vec3(1.0, 0.3, 0.0), halo * 0.85), vec3(1.0, 0.8, 0.25), line) * air;
-      gl_FragColor = vec4(col, clamp(tint + 0.45 * halo + 0.8 * line, 0.0, 0.95) * edge);
+      gl_FragColor = vec4(col, clamp(tint + 0.3 * halo + 0.8 * line, 0.0, 0.95) * edge);
       #include <colorspace_fragment>
     }`,
 });

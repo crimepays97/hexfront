@@ -20,9 +20,8 @@ const FACTIONS = ['aegis', 'krasny']; // the look of the two sides (AI's choice)
 const hqItem = (team, w) => ({ a: 'house22', x: team ? w - TUG.hqX : TUG.hqX, y: TUG.ch / 2, r: 0, s: 6, fl: 1 });
 /** The map of the scene: larger than the lane (tug-look.js), the lane lies in it PAD.x from the left and PAD.top from the back. */
 function lane(rules) {
-  const map = newMap(rules.w + 2 * PAD.x, PAD.top + TUG.ch + PAD.bottom), cx = PAD.x / CELL, cy = PAD.top / CELL;
+  const map = newMap(rules.w + 2 * PAD.x, PAD.top + TUG.ch + PAD.bottom); // no road on the lane: its ruts in every cell ruled it like lined paper
   if (!PERF.on) for (const [c, r] of riverCells(rules.w, CELL)) paint(map, 'water', 'water', keyOf(c, r));
-  for (let c = 0; c < rules.w / CELL; c++) for (let r = 1; r < TUG.ch / CELL - 1; r++) paint(map, 'road', 'dirt', keyOf(c + cx, r + cy)); // the beaten way of the lane
   map.items = backdrop(rules.w, TUG.ch, rules.trench, PERF.on).map(([a, x, y, r, fl], i) => ({ a, x: x + PAD.x, y: y + PAD.top, r, s: 101 + i * 7, ...(fl ? { fl } : {}) }));
   dressMap(map, rules.w, TUG.ch, PAD, PERF.on);
   return map;

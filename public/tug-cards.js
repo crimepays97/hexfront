@@ -36,7 +36,10 @@ export const TUG = {
   breaker: { price: 260, need: 2, range: 1200, every: 5 * 60, damage: 1000, stun: 2 * 60, immune: 3 * 60, alive: 2, again: 30 * 60 },
   // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
   // per second (base and workers), so that several waves are on the field at once
-  v2: { w: 8000, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 5400] },
+  v2: { w: 8000, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 5400],
+    // the two other traps of a side, measured from its end of the lane: a minefield near the middle that goes off by itself and is laid again,
+    // and a dam in front of the house that its owner breaks once a match; the wave throws the enemy's ground units back
+    mineField: { at: 3300, half: 185, damage: 150, reload: 40 * 60 }, damBreak: { at: 1100, back: 280, damage: 400, push: 350 } },
 };
 /** The numbers of a match: the old rules (live, tutorial) or the new ones (b.tug.v2). */
 export const tugRules = (v2) => (v2 ? { ...TUG, ...TUG.v2, trench: { ...TUG.trench, x: TUG.v2.trenchX } } : TUG);

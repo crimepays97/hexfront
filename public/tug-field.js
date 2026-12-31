@@ -9,7 +9,9 @@ import { DAY_AIR } from './day-cycle.js';
 import { PERF } from './perf.js';
 import { seeded } from './tug-look.js';
 import { FIELD, LONG, damPhase, minePhase, trapX } from './tug-field-map.js';
-import { FLOOD, WOOD } from './tug-flood-data.js';
+import { createWater } from './tug-water.js';
+import { createMarks } from './tug-marks.js';
+import { createBlasts } from './tug-mine-fx.js';
 
 // ----- the makings -----
 const geoOf = (geo, color) => {
@@ -30,109 +32,8 @@ function canvas(w, h, draw) {
 }
 const STONE = ['#b8a078', '#a58d68', '#c7b08a'], WALL = ['#9d8c70', '#8b7a60', '#b0a084'];
 
-// ----- the water -----
-const WATER_HEAD = /* glsl */`
-  uniform sampler2D film; uniform float f0, f1, blend, time, dir;
-  const vec2 GRID = vec2(${FLOOD.nx}.0, ${FLOOD.ny}.0), ATLAS = vec2(${FLOOD.cols * FLOOD.nx}.0, ${Math.ceil(FLOOD.frames / FLOOD.cols) * FLOOD.ny}.0);
-  vec3 take(float f, vec2 c) { vec2 tile = vec2(mod(f, ${FLOOD.cols}.0), floor(f / ${FLOOD.cols}.0)); return texture2D(film, (tile * GRID + clamp(c, vec2(0.5), GRID - 0.5)) / ATLAS).rgb; }
-  float deep(float r) { float k = r * 255.0 / 254.0; return k * k * ${FLOOD.hMax}.0; }
-  vec3 state(vec2 c) { vec3 a = take(f0, c), b = take(f1, c); return vec3(mix(deep(a.r), deep(b.r), blend), mix(a.g, b.g, blend), mix(a.b, b.b, blend)); }
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
-`;
-const CELL_TO_WORLD = `vec3((${FLOOD.u0}.0 + cell.x * ${FLOOD.dx}.0) * dir * ${WS}, 0.0, (${FLOOD.v0}.0 + cell.y * ${FLOOD.dx}.0) * ${WS})`;
-const water = () => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { film: { value: null }, f0: { value: 0 }, f1: { value: 0 }, blend: { value: 0 }, time: { value: 0 }, dir: { value: 1 }, air: { value: new THREE.Vector3(1, 1, 1) }, sun: { value: new THREE.Vector3(-0.72, 0.66, -0.3).normalize() }, fade: { value: 1 } }]),
-  vertexShader: `${WATER_HEAD}
-    attribute vec2 cell; varying vec2 vCell; varying vec3 vWorld;
-    #include <fog_pars_vertex>
-    void main() {
-      vCell = cell; vec3 s = state(cell), p = ${CELL_TO_WORLD};
-      p.y = (s.x < 0.8 ? -6.0 : 2.0 + s.x * 1.35 + 2.2 * s.y * noise(cell * 0.7 + time * 5.0) * min(s.x / 8.0, 1.0) * 6.0) * ${WS};
-      vec4 world = modelMatrix * vec4(p, 1.0), mvPosition = viewMatrix * world; vWorld = world.xyz; gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-    }`,
-  fragmentShader: `${WATER_HEAD}
-    uniform vec3 air, sun; uniform float fade; varying vec2 vCell; varying vec3 vWorld;
-    #include <fog_pars_fragment>
-    void main() {
-      vec3 s = state(vCell); float d = s.x; if (d < 0.8) discard;
-      float e = 1.1, hx = state(vCell + vec2(e, 0.0)).x - state(vCell - vec2(e, 0.0)).x, hy = state(vCell + vec2(0.0, e)).x - state(vCell - vec2(0.0, e)).x;
-      // ripples ride on the current: two layers of noise that run away from the gate
-      vec2 q = vCell * vec2(0.9, 1.5) - vec2(time * 7.0, time * 1.3), r = vCell * vec2(2.3, 3.1) - vec2(time * 11.0, -time * 4.0);
-      float a = noise(q), b = noise(r), churn = 0.35 + 0.9 * s.y;
-      vec2 rip = vec2(noise(q + vec2(0.35, 0.0)) - a + noise(r + vec2(0.35, 0.0)) - b, noise(q + vec2(0.0, 0.35)) - a + noise(r + vec2(0.0, 0.35)) - b) * churn;
-      vec3 n = normalize(vec3(-(hx * 1.35) / (2.0 * e * ${FLOOD.dx}.0) * dir - rip.x * dir * 1.3, 1.0, -(hy * 1.35) / (2.0 * e * ${FLOOD.dx}.0) - rip.y * 1.3));
-      vec3 v = normalize(cameraPosition - vWorld);
-      // silt in the shallows, green-blue where it stands deep
-      vec3 col = mix(vec3(0.26, 0.17, 0.08), vec3(0.028, 0.165, 0.17), smoothstep(3.0, 30.0, d));
-      col = mix(col, vec3(0.004, 0.06, 0.095), smoothstep(30.0, 120.0, d));
-      float lit = 0.45 + 0.75 * max(dot(n, sun), 0.0), fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-      col = col * lit + vec3(0.78, 0.56, 0.30) * fres * 0.6; // the warm sky mirrored
-      col += vec3(1.0, 0.86, 0.6) * pow(max(dot(reflect(-sun, n), v), 0.0), 70.0) * 1.6;
-      // foam: where the simulation broke the water, and as a lace along the rim
-      float lace = noise(vCell * 2.2 - vec2(time * 6.0, 0.0)) * 0.6 + noise(vCell * 5.5 - vec2(time * 9.0, time * 2.0)) * 0.4;
-      float froth = smoothstep(0.34, 0.9, s.y * 1.25 + (lace - 0.5) * 0.9 + smoothstep(7.0, 1.0, d) * 0.45);
-      col = mix(col, vec3(0.86, 0.87, 0.82) * (0.75 + 0.35 * lace) * lit, froth);
-      float alpha = max(mix(0.62, 0.93, smoothstep(1.0, 40.0, d)), froth * 0.96) * smoothstep(0.8, 2.4, d) * fade * smoothstep(GRID.y - 0.5, GRID.y - 4.0, vCell.y);
-      gl_FragColor = vec4(col * air, alpha);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      #include <fog_fragment>
-    }`,
-});
-/** Drops thrown up where the water breaks: one point per cell, lifted and dropped on the card. */
-const spray = (uniforms) => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, fog: false, uniforms: { ...uniforms, px: { value: 500 } },
-  vertexShader: `${WATER_HEAD}
-    attribute vec2 cell; attribute vec3 rnd; uniform float px; varying float vA;
-    void main() {
-      vec2 c = cell + rnd.xy - 0.5; vec3 s = state(c), p = ${CELL_TO_WORLD.replaceAll('cell.', 'c.')};
-      float k = fract(time * (1.1 + rnd.z) + rnd.x * 7.0), high = s.y * (10.0 + 55.0 * rnd.y * rnd.y);
-      p.y = (2.0 + s.x * 1.35 + high * 4.0 * k * (1.0 - k)) * ${WS};
-      p.x += dir * k * 26.0 * s.y * ${WS};
-      vec4 mv = modelViewMatrix * vec4(p, 1.0);
-      gl_Position = s.x < 1.5 || s.y < 0.45 + 0.4 * rnd.x ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
-      gl_PointSize = (2.0 + 5.0 * rnd.z * rnd.z) * ${WS} * projectionMatrix[1][1] * px / -mv.z;
-      vA = s.y * (1.0 - 0.7 * k);
-    }`,
-  fragmentShader: `uniform vec3 air; varying float vA;
-    void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vec3(0.95, 0.96, 0.9) * air, (1.0 - r * r) * vA * 0.6);
-      #include <colorspace_fragment>
-    }`,
-});
-/** The ground the water has touched stays dark for a while. */
-const soaked = (uniforms) => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide, uniforms: { ...uniforms, dry: { value: 1 } },
-  vertexShader: `${WATER_HEAD}
-    attribute vec2 cell; varying vec2 vCell;
-    void main() { vCell = cell; gl_Position = projectionMatrix * modelViewMatrix * vec4(${CELL_TO_WORLD}, 1.0); }`,
-  fragmentShader: `${WATER_HEAD}
-    uniform float dry; varying vec2 vCell;
-    void main() { float w = state(vCell).z; if (w < 0.05) discard; gl_FragColor = vec4(0.045, 0.025, 0.01, w * dry * (0.42 + 0.18 * noise(vCell * 0.8)));
-      #include <colorspace_fragment>
-    }`,
-});
-/** The grid of the film as a mesh, step: cells per square. */
-function sheetGeo(step) {
-  const nx = Math.round(FLOOD.nx / step), ny = Math.round(FLOOD.ny / step), cell = [], idx = [];
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) cell.push(i * step, j * step);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('cell', new THREE.Float32BufferAttribute(cell, 2)); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(cell.length * 1.5), 3)); g.setIndex(idx);
-  return g;
-}
-function dropGeo() {
-  const r = seeded(91), cell = [], rnd = [];
-  for (let j = 0; j < FLOOD.ny; j++) for (let i = 0; i < FLOOD.nx; i++) { cell.push(i + 0.5, j + 0.5); rnd.push(r(), r(), r()); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('cell', new THREE.Float32BufferAttribute(cell, 2)); g.setAttribute('rnd', new THREE.Float32BufferAttribute(rnd, 3)); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(rnd.length), 3));
-  return g;
-}
-
-/** rules: tugRules(v2); w, ch: the lane; burst(x, y, big): an explosion of the battle picture. */
-export function createField(rules, w, ch, burst) {
+/** rules: tugRules(v2); w, ch: the lane. */
+export function createField(rules, w, ch) {
   const group = new THREE.Group(), geos = [], mats = [], texs = [];
   const keep = (list, x) => { list.push(x); return x; };
   const solid = keep(mats, new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -187,32 +88,8 @@ export function createField(rules, w, ch, burst) {
   const flat = (map) => keep(mats, new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   const lie = (wd, dp, x, y, z, turn) => { const g = new THREE.PlaneGeometry(wd * WS, dp * WS).rotateX(-Math.PI / 2); return place(g, x, y, z, turn); };
   const laid = (parts, mat, into, order) => { const g = mergeGeometries(parts); for (const p of parts) p.dispose(); return mesh(g, mat, into, order); };
-  // ---- marks on the lane: sand blown in, cracks, and the old paved square with its star in the middle ----
-  const onLane = (map) => { const m = flat(map); m.polygonOffsetFactor = m.polygonOffsetUnits = -2.5; return m; };
-  const dirtMat = onLane(blot('112,82,50', 0.17, 31)), driftMat = onLane(blot('232,196,142', 0.3, 44));
-  const crackMat = onLane(keep(texs, canvas(256, 256, (g) => {
-    const q = seeded(63), j = (n) => (q() - 0.5) * n; g.strokeStyle = 'rgba(74,48,28,0.55)';
-    for (let i = 0; i < 7; i++) { let x = 128 + j(120), y = 128 + j(120); g.lineWidth = 1.5 + q() * 1.5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += j(60); y += j(60); g.lineTo(x, y); } g.stroke(); }
-  })));
-  const dirts = [], drifts = [], cracks = [];
-  for (let x = 450; x < w - 400; x += 330) { dirts.push(lie(520, 420, x + jit(120), ch / 2 + jit(560), 2.1, r() * 6)); drifts.push(lie(420, 240, x + jit(200), (r() < 0.5 ? 110 : ch - 110) + jit(90), 2.3, jit(0.5))); }
-  for (let i = 0; i < w / 170; i++) cracks.push(lie(260, 260, 500 + r() * (w - 1000), 100 + r() * (ch - 200), 2.5, r() * 6));
-  laid(dirts, dirtMat, group, 1); laid(drifts, driftMat, group, 2); laid(cracks, crackMat, group, 2);
-  const star = keep(texs, canvas(512, 512, (g) => {
-    const q = seeded(29), j = (n) => (q() - 0.5) * n; g.translate(256, 256);
-    for (let rad = 236, ring = 0; rad > 30; rad -= 34, ring++) {
-      const n = Math.max(6, Math.round(rad / 17));
-      for (let i = 0; i < n; i++) {
-        if (q() < 0.12) continue;
-        const a0 = (i / n) * 6.283 + ring * 0.3, a1 = a0 + (6.283 / n) * 0.9;
-        g.fillStyle = `rgba(${150 + j(40)},${124 + j(32)},${92 + j(26)},0.92)`; g.beginPath(); g.arc(0, 0, rad, a0, a1); g.arc(0, 0, rad - 29, a1, a0, true); g.closePath(); g.fill();
-      }
-    }
-    g.fillStyle = 'rgba(92,70,48,0.95)'; g.beginPath();
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283, rad = i % 2 ? 24 : 82; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rad, Math.sin(a) * rad); }
-    g.fill();
-  }));
-  laid([lie(760, 760, w / 2, ch / 2, 2.8, 0)], onLane(star), group, 2);
+  const marks = createMarks(w, ch);
+  group.add(marks.group);
 
   // ---- the minefields ----
   const half = FIELD.mine.half;
@@ -222,10 +99,25 @@ export function createField(rules, w, ch, burst) {
   }));
   const signMat = keep(mats, new THREE.MeshLambertMaterial({ map: skull, side: THREE.DoubleSide, alphaTest: 0.5 }));
   const dotMat = keep(mats, new THREE.MeshBasicMaterial({ vertexColors: true }));
-  const soilMat = flat(blot('70,46,28', 0.62, 12)), holeMat = flat(blot('30,20,12', 0.9, 27));
+  const soilMat = flat(blot('70,46,28', 0.62, 12));
+  const blasts = createBlasts(); group.add(blasts.group);
+  // a crater: black bowl, a lip of pale fresh earth, soot thrown outwards in tongues
+  const craterMat = flat(keep(texs, canvas(128, 128, (g) => {
+    const q = seeded(27), dab = (x, y, rad, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(0.6, `rgba(${rgb},${a * 0.7})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); };
+    for (let i = 0; i < 17; i++) { const a = q() * 6.283, len = 34 + q() * 26; for (let k = 0; k < 6; k++) { const d = 24 + (len - 24) * (k / 5); dab(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 9 - k, '38,24,14', 0.75); } }
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283 + q() * 0.2, d = 30 + q() * 6; dab(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 10 + q() * 5, '150,108,66', 0.95); }
+    dab(64, 64, 36, '42,26,14', 1); dab(62, 58, 27, '12,7,3', 1); dab(68, 72, 14, '96,66,40', 0.6);
+  })));
+  const zero = f2w(0, 0, 0), local = (parts) => { const g = mergeGeometries(parts); for (const p of parts) p.dispose(); return g.translate(-zero.x, -zero.y, -zero.z); };
+  const mineGeo = keep(geos, local([cyl(27, 33, 11, 0, 0, 0, '#4d5236', 14), cyl(14, 17, 7, 0, 0, 11, '#6d7350'), ...[0, 1, 2, 3].map((k) => box(5, 6, 5, Math.cos(k * 1.57) * 27, Math.sin(k * 1.57) * 27, 9, '#2f3322'))]));
+  const dotGeo = keep(geos, local([place(geoOf(new THREE.SphereGeometry(5.5 * WS, 8, 6), '#ff3b24'), 0, 0, 20)]));
+  const craterGeo = keep(geos, local([lie(175, 160, 0, 0, 3.2, 0)]));
+  // the thrown up lip: uneven lumps, not all the way round
+  const lipGeo = keep(geos, local(Array.from({ length: 15 }, (_, i) => { const a = (i / 17) * 6.283 + jit(0.4), d = 40 + jit(14); return rock(6 + r() * 11, Math.cos(a) * d, Math.sin(a) * d * 0.9, 3, pick(['#8a6640', '#6e4d2e', '#a27c50']), r() * 6, 0.6); })));
+  const many = (geo, mat, n, into, order = 0) => { const m = new THREE.InstancedMesh(geo, mat, n); m.renderOrder = order; m.receiveShadow = true; m.frustumCulled = false; into.add(m); return m; };
   const mines = long && [0, 1].map((team) => {
-    const cx = trapX(rules.mines?.x[team] ?? FIELD.mine.at, rules.mines ? 0 : team, w), g = sub(), armed = sub(g), spent = sub(g);
-    const soil = [], fence = [], signs = [], bodies = [], dots = [], holes = [], shards = [], spots = [];
+    const cx = trapX(rules.mines?.x[team] ?? FIELD.mine.at, rules.mines ? 0 : team, w), g = sub();
+    const soil = [], fence = [], signs = [], spots = [];
     for (let y = 100; y < ch; y += 190) soil.push(lie(420, 330, cx + jit(50), y, 2.8, r() * 6));
     for (const s of [-1, 1]) {
       for (let y = 30; y <= ch - 20; y += 165) fence.push(cyl(4, 4, 34, cx + s * half, y, 0, '#5a4630', 6), box(5, 14, 6, cx + s * half, y, 30, '#c8321e'));
@@ -234,79 +126,107 @@ export function createField(rules, w, ch, burst) {
     for (const y of [-60, ch + 60]) for (const dx of [-150, 150]) { fence.push(cyl(4, 4, 60, cx + dx, y, 0, '#4c3a26', 6)); signs.push(place(new THREE.PlaneGeometry(58 * WS, 58 * WS).rotateX(-0.35), cx + dx, y + 3, 78)); }
     for (let i = 0; i < Math.floor(ch / 140) * 3; i++) {
       const x = cx + ((i % 3) - 1) * 115 + jit(60), y = 70 + Math.floor(i / 3) * 132 + jit(60);
-      spots.push([x, y]);
-      bodies.push(cyl(27, 33, 11, x, y, 0, '#4d5236', 14), cyl(14, 17, 7, x, y, 11, '#6d7350'));
-      for (let k = 0; k < 4; k++) bodies.push(box(5, 6, 5, x + Math.cos(k * 1.57) * 27, y + Math.sin(k * 1.57) * 27, 9, '#2f3322'));
-      dots.push(place(geoOf(new THREE.SphereGeometry(5.5 * WS, 8, 6), '#ff3b24'), x, y, 20));
-      holes.push(lie(150, 130, x, y, 3.2, r() * 6));
-      for (let k = 0; k < 5; k++) shards.push(rock(6 + r() * 8, x + jit(110), y + jit(100), 3, '#5b3f27', r() * 6));
+      spots.push({ x, y, turn: r() * 6, delay: 0 });
     }
+    spots.map((s) => [r(), s]).sort((a, b) => a[0] - b[0]).forEach(([, s], i) => { s.delay = 0.05 + (i / spots.length) * 1.15; }); // one after the other, all over the field
     laid(soil, soilMat, g, 2); merged(fence, g); laid(signs, signMat, g, 0);
-    merged(bodies, armed); merged(dots, armed, false, dotMat);
-    laid(holes, holeMat, spent, 3); merged(shards, spent, false);
+    const n = spots.length, body = many(mineGeo, solid, n, g), dot = many(dotGeo, dotMat, n, g), crater = many(craterGeo, craterMat, n, g, 3), lip = many(lipGeo, solid, n, g);
+    body.castShadow = !PERF.on;
     g.visible = false;
-    return { cx, g, armed, spent, spots, ready: null };
+    return { cx, g, spots, body, dot, crater, lip, ready: null, spent: false, age: 0, done: true, drawn: false };
   });
+
+  /** mines and craters of one side: age = seconds since they went off (spent) or since they are loaded again (not spent) */
+  const d = new THREE.Object3D(), clamp = (v) => Math.min(1, Math.max(0, v));
+  const put = (mesh, i, s, z, size, turn) => { d.position.copy(f2w(s.x, s.y, z)); d.rotation.set(0, turn, 0); d.scale.setScalar(size); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); };
+  function layMines(m) {
+    let done = true;
+    m.spots.forEach((s, i) => {
+      let mine, hole, rise = 0;
+      if (m.spent) { const gone = m.age >= s.delay; mine = gone ? 0 : 1; hole = gone ? 1 : 0; done &&= gone; }
+      else { const k = clamp((m.age - s.delay) / 0.55); mine = k > 0 ? 1 : 0; rise = (1 - k) * (1 - k) * -26 + Math.sin(k * Math.PI) * 9; hole = 1 - clamp((m.age - s.delay + 0.15) / 0.3); done &&= k >= 1; }
+      put(m.body, i, s, rise, mine, s.turn); put(m.dot, i, s, rise, mine, 0); put(m.crater, i, s, 0, hole, s.turn); put(m.lip, i, s, 0, hole, s.turn);
+    });
+    for (const x of [m.body, m.dot, m.crater, m.lip]) x.instanceMatrix.needsUpdate = true;
+    m.done = done; m.drawn = true;
+  }
 
   // ---- the dams ----
   const dirt = keep(texs, canvas(64, 16, (g, wd, h) => { const gr = g.createLinearGradient(0, 0, wd, 0); for (const [at, a] of [[0, 0], [0.2, 0.85], [0.5, 0.9], [0.8, 0.85], [1, 0]]) gr.addColorStop(at, `rgba(92,68,44,${a})`); g.fillStyle = gr; g.fillRect(0, 0, wd, h); }));
   const bedMat = flat(dirt);
   const pool = keep(mats, new THREE.MeshPhongMaterial({ color: '#1f6f80', specular: '#ffe9b8', shininess: 80, transparent: true, opacity: 0.93 }));
-  const woodMat = keep(mats, new THREE.MeshLambertMaterial({ color: '#6d4e2e' })), plankGeo = keep(geos, new THREE.BoxGeometry(70 * WS, 9 * WS, 17 * WS));
-  let film = null;
-  const loadFilm = () => film ??= keep(texs, Object.assign(new THREE.TextureLoader().load(new URL('./tug-flood.png', import.meta.url).href), { flipY: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  const fine = long && keep(geos, sheetGeo(PERF.on ? 1 : 0.5)), coarse = long && keep(geos, sheetGeo(3)), drops = long && !PERF.on && keep(geos, dropGeo());
+  const water = long ? createWater() : null;
   const floods = long && [0, 1].map((team) => {
-    const dir = team ? -1 : 1, cx = dams[team], g = sub(), shut = sub(g), broken = sub(g);
-    const walls = [], bits = [], stones = [], gate = [], rubble = [];
-    const wallLine = (x0, y0, x1, y1, h, size) => {
-      const len = Math.hypot(x1 - x0, y1 - y0), turn = -Math.atan2(y1 - y0, x1 - x0);
-      for (let row = 0; row * 26 < h; row++) for (let d = ((row % 2) * size) / 2; d < len; d += size) walls.push(box(size - 4, 24, 44, x0 + ((x1 - x0) * d) / len, y0 + ((y1 - y0) * d) / len, row * 26, pick(WALL), turn));
+    const dir = team ? -1 : 1, cx = dams[team], g = sub(), broken = sub(g);
+    const walls = [], stones = [], rubble = [], planks = [], blocks = [];
+    // a wall of coursed stone with a row of cap stones; loose: (x, y, row) -> this stone breaks out when the gate goes
+    const wallLine = (x0, y0, x1, y1, h, size, loose) => {
+      const len = Math.hypot(x1 - x0, y1 - y0), turn = -Math.atan2(y1 - y0, x1 - x0), rows = Math.ceil(h / 26);
+      for (let row = 0; row <= rows; row++) for (let at = row === rows ? 0 : ((row % 2) * size) / 2; at < len; at += row === rows ? size * 0.66 : size) {
+        const x = x0 + ((x1 - x0) * at) / len, y = y0 + ((y1 - y0) * at) / len, cap = row === rows;
+        const block = { w: cap ? size * 0.4 : size - 4, h: cap ? 34 : 24 + jit(4), d: cap ? 16 : 44, x, y, z: row * 26 + (cap ? 18 : 0), color: cap ? '#c4b08c' : pick(WALL), turn };
+        if (loose?.(x, row)) blocks.push(block); else walls.push(box(block.w, block.h, block.d, x, y, block.z, block.color, turn));
+      }
     };
     wallLine(cx - 270, -640, cx + 270, -640, 100, 72); wallLine(cx - 270, -640, cx - 270, -110, 100, 72); wallLine(cx + 270, -640, cx + 270, -110, 100, 72);
-    wallLine(cx - 270, -100, cx - 105, -100, 125, 66); wallLine(cx + 105, -100, cx + 270, -100, 125, 66);
-    for (const s of [-1, 1]) walls.push(box(70, 180, 70, cx + s * 108, -100, 0, '#857359'), box(86, 18, 86, cx + s * 108, -100, 180, '#c4b08c'));
-    walls.push(box(300, 26, 46, cx, -100, 168, '#5d4329'), place(geoOf(new THREE.TorusGeometry(34 * WS, 6 * WS, 8, 18), '#2c2a26'), cx, -74, 214));
-    for (let k = 0; k < 4; k++) walls.push(place(geoOf(new THREE.BoxGeometry(68 * WS, 6 * WS, 6 * WS).rotateZ(k * 0.785), '#2c2a26'), cx, -74, 214));
+    const near = (x, row) => Math.abs(x - cx) < 215 - (4 - row) * 14 && row > 0;
+    wallLine(cx - 270, -100, cx - 140, -100, 125, 50, near); wallLine(cx + 140, -100, cx + 270, -100, 125, 50, near);
+    for (const s of [-1, 1]) {
+      // the gate towers: foot, shaft, banded top, merlons and a lantern
+      walls.push(box(92, 30, 92, cx + s * 108, -100, 0, '#6f5f47'), box(70, 150, 70, cx + s * 108, -100, 30, '#857359'), box(86, 16, 86, cx + s * 108, -100, 180, '#c4b08c'));
+      for (const dx of [-30, 30]) for (const dy of [-30, 30]) walls.push(box(24, 22, 24, cx + s * 108 + dx, -100 + dy, 196, '#b7a180'));
+      for (const z of [58, 112]) walls.push(box(74, 8, 8, cx + s * 108, -64, z, '#5c4d37'));
+      walls.push(box(18, 28, 8, cx + s * 108, -62, 134, '#2c2a26'), box(12, 18, 9, cx + s * 108, -61, 139, '#ffcf6a'));
+      // buttresses in front of the wall and beside the basin
+      for (const x of [232, 268]) walls.push(box(24, 62, 58, cx + s * x, -82, 0, '#7a6a52'), box(28, 12, 40, cx + s * x, -90, 62, '#b7a180'));
+      for (const y of [-520, -370, -230]) walls.push(box(46, 74, 30, cx + s * 290, y, 0, '#7a6a52'), box(52, 10, 36, cx + s * 290, y, 74, '#c4b08c'));
+    }
+    // sacks, barrels and a ladder that the keepers left
+    for (let i = 0; i < 7; i++) walls.push(rock(15, cx - 196 + (i % 4) * 22 + jit(6), -52 + Math.floor(i / 4) * 6, 8 + Math.floor(i / 4) * 17, '#b9a070', r() * 6, 0.6));
+    for (const [x, y] of [[176, -56], [204, -46]]) walls.push(cyl(14, 14, 38, cx + x, y, 0, '#6d4e2e', 9), cyl(15, 15, 4, cx + x, y, 9, '#2c2a26', 9), cyl(15, 15, 4, cx + x, y, 27, '#2c2a26', 9));
+    // the dry mud of the basin, seen once the water has run out
+    for (let i = 0; i < 46; i++) stones.push(rock(5 + r() * 12, cx + jit(470), -372 + jit(470), 4, pick(['#5a4a34', '#6e5c40', '#453824']), r() * 6, 0.5));
+    stones.push(box(504, 2, 508, cx, -372, 0, '#6b5133'));
+    for (let i = 0; i < 7; i++) stones.push(rock(30 + r() * 34, cx + jit(360), -350 + jit(380), 0, '#4a3822', r() * 6, 0.08));
     // the dry spillway across the lane, lined with stones
     laid([lie(300, ch + 60, cx, ch / 2, 2.4, 0)], bedMat, g, 1);
     for (const s of [-1, 1]) for (let y = -10; y < ch + 20; y += 44) if (r() > 0.12) stones.push(rock(14 + r() * 9, cx + s * 138 + jit(14), y, 3, pick(WALL), r() * 6));
     for (let i = 0; i < ch / 16; i++) stones.push(rock(4 + r() * 6, cx + jit(230), r() * ch, 2, '#b9a98b', r() * 6, 0.5));
-    for (let i = 0; i < 6; i++) gate.push(box(24, 140, 16, cx - 60 + i * 24, -96, 0, i % 2 ? '#6d4e2e' : '#5d4329'));
-    for (const z of [34, 104]) gate.push(box(150, 9, 6, cx, -84, z, '#2c2a26'));
-    for (let i = 0; i < 16; i++) rubble.push(rock(18 + r() * 18, cx + jit(290), -90 + r() * 110, 5, pick(WALL), r() * 6));
-    for (const s of [-1, 1]) rubble.push(place(geoOf(new THREE.BoxGeometry(22 * WS, 120 * WS, 14 * WS).rotateZ(s * 0.5), '#5d4329'), cx + s * 62, -92, 56));
-    merged(walls, g); merged(stones, g, false); merged(gate, shut); merged(rubble, broken);
-    const lake = mesh(lie(500, 505, 0, 0, 0, 0).translate(-f2w(0, 0, 0).x, -f2w(0, 0, 0).y, -f2w(0, 0, 0).z), pool, g);
+    // the gate: planks in two halves, iron bands with rivets, the beam, the wheel and its chains
+    for (let i = 0; i < 9; i++) for (const [z, h] of [[0, 78], [78, 74]]) planks.push({ w: 15.5, h: h + jit(5), d: 18, x: cx - 64 + i * 16, y: -96, z, color: pick(['#7a5732', '#634526', '#6d4e2e']), turn: 0 });
+    for (const z of [26, 112]) for (const s of [-1, 1]) planks.push({ w: 72, h: 7, d: 10, x: cx + s * 36, y: -85, z, color: '#2c2a26', turn: 0, rivets: true });
+    planks.push({ w: 150, h: 30, d: 30, x: cx - 76, y: -100, z: 168, color: '#5d4329', turn: 0 }, { w: 150, h: 30, d: 30, x: cx + 76, y: -100, z: 168, color: '#6d4e2e', turn: 0 });
+    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) planks.push({ w: 6, h: 13, d: 5, x: cx + s * 40, y: -82, z: 118 + k * 14, color: '#3a3833', turn: 0 });
+    for (let i = 0; i < 24; i++) rubble.push(rock(12 + r() * 20, cx + (i % 2 ? 1 : -1) * (60 + r() * 130), -90 + r() * 120, 5, pick(WALL), r() * 6));
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) rubble.push(box(38 - k * 8, 22 + k * 6, 26, cx + s * (150 + k * 24), -100, k * 16, pick(WALL), jit(0.5)));
+    merged(walls, g); merged(stones, g, false); merged(rubble, broken);
+    // what breaks: each piece flies from its place to where it comes to rest, all told by the time since the break
+    const loose = [];
+    const fly = (mesh, p, far) => {
+      const side = Math.sign(p.x - cx) || 1, to = { x: p.x + side * (20 + r() * 90) + dir * r() * far * 0.5, y: p.y + 40 + r() * far, z: 3 + r() * 8 };
+      mesh.position.copy(f2w(p.x, p.y, p.z)); g.add(mesh);
+      loose.push({ mesh, from: mesh.position.clone(), to: f2w(to.x, to.y, to.z), turn: p.turn, rest: [(r() < 0.5 ? -1 : 1) * Math.PI / 2 + jit(0.3), p.turn + jit(3), jit(0.5)], spin: jit(9), arc: (60 + r() * 190) * WS, wait: r() * 0.22 + Math.abs(p.x - cx) * 0.0012, time: 0.7 + r() * 0.6 });
+    };
+    const piece = (p) => {
+      const parts = [box(p.w, p.h, p.d, 0, 0, -p.h / 2, p.color)];
+      if (p.rivets) for (let k = -2; k <= 2; k++) parts.push(box(5, 5, 4, k * 14, 5.5, -2.5, '#7c776c'));
+      const m = new THREE.Mesh(keep(geos, local(parts)), solid); m.castShadow = !PERF.on; m.receiveShadow = true; return m;
+    };
+    for (const p of planks) fly(piece(p), { ...p, z: p.z + p.h / 2 }, 300);
+    for (const p of blocks) fly(piece(p), { ...p, z: p.z + p.h / 2 }, 190);
+    const spokes = [place(geoOf(new THREE.TorusGeometry(38 * WS, 6 * WS, 8, 18), '#2c2a26'), 0, 0, 0), place(geoOf(new THREE.SphereGeometry(9 * WS, 8, 6), '#7c776c'), 0, 0, 0)];
+    for (let k = 0; k < 4; k++) spokes.push(place(geoOf(new THREE.BoxGeometry(76 * WS, 6 * WS, 6 * WS).rotateZ(k * 0.785), '#2c2a26'), 0, 0, 0));
+    const wheel = new THREE.Mesh(keep(geos, local(spokes)), solid); wheel.castShadow = !PERF.on;
+    fly(wheel, { x: cx + 1, y: -74, z: 218, turn: 0 }, 260);
+    const lake = mesh(lie(504, 508, 0, 0, 0, 0).translate(-zero.x, -zero.y, -zero.z), pool, g);
     const lakeAt = f2w(cx, -372, 92); lake.position.copy(lakeAt);
-    // the water
-    const mat = keep(mats, water()), u = mat.uniforms;
-    u.dir.value = dir;
-    const shared = { film: u.film, f0: u.f0, f1: u.f1, blend: u.blend, time: u.time, dir: u.dir, air: u.air };
-    const flow = sub(g), origin = f2w(cx, 0, 0);
-    const add = (o, order) => { o.position.copy(origin); o.frustumCulled = false; o.renderOrder = order; flow.add(o); return o; };
-    const wet = keep(mats, soaked(shared)); add(new THREE.Mesh(coarse, wet), 3);
-    const wave = add(new THREE.Mesh(fine, mat), 5);
-    const mist = drops ? add(new THREE.Points(drops, keep(mats, spray(shared))), 8) : null;
-    const wood = keep(geos, new THREE.InstancedMesh(plankGeo, woodMat, WOOD.length)); wood.frustumCulled = false; wood.castShadow = !PERF.on; flow.add(wood);
+    // the water (tug-water.js)
+    const flow = water.side(cx, dir); g.add(flow.group);
     g.visible = false;
-    return { cx, dir, g, shut, broken, lake, lakeAt, flow, u, wet, wave, mist, wood, t: 0 };
+    return { g, cx, broken, loose, lake, lakeAt, flow, t: 0, was: null, laidAt: -1 };
   });
 
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(), P = new THREE.Vector3();
   let clock = 0;
-  /** The drifting wood at frame fr. */
-  function drift(f, fr) {
-    const i = Math.min(FLOOD.frames - 1, Math.floor(fr)), k = Math.min(1, fr - i);
-    WOOD.forEach((path, n) => {
-      const a = path[i], b = path[Math.min(FLOOD.frames - 1, i + 1)] || a;
-      if (!a) { f.wood.setMatrixAt(n, M.makeScale(0, 0, 0)); return; }
-      const u = a[0] + (b[0] - a[0]) * k, v = a[1] + (b[1] - a[1]) * k, h = a[2] + (b[2] - a[2]) * k, turn = a[3] + (b[3] - a[3]) * k;
-      f.wood.setMatrixAt(n, M.compose(P.copy(f2w(f.cx + f.dir * u, v, 5 + h * 1.35)), Q.setFromAxisAngle(UP, turn * f.dir), S.set(1, 1, 1)));
-    });
-    f.wood.instanceMatrix.needsUpdate = true;
-  }
-
   return {
     group,
     frame(b, dt) {
@@ -316,35 +236,50 @@ export function createField(rules, w, ch, burst) {
       mines && mines.forEach((m, team) => {
         const s = b?.tug?.mines?.[team], phase = minePhase(s, b?.tick ?? 0);
         m.g.visible = phase !== 'none';
-        if (phase === 'none') { m.ready = null; return; }
+        if (phase === 'none') { m.ready = null; m.drawn = false; return; }
+        const spent = phase === 'spent';
         // a later "ready" than before: the field has just gone off
-        if (m.ready !== null && (s.ready ?? 0) > m.ready && phase === 'spent') for (let i = team; i < m.spots.length; i += 4) burst(m.spots[i][0], m.spots[i][1], true);
+        const went = spent && m.ready !== null && (s.ready ?? 0) > m.ready;
         m.ready = s.ready ?? 0;
-        m.armed.visible = phase === 'armed'; m.spent.visible = phase === 'spent';
+        if (went) { m.spent = true; m.age = 0; for (const p of m.spots) blasts.boom(p.x, p.y, p.delay); }
+        else if (spent !== m.spent || !m.drawn) { // loaded again (they come up out of the ground), or first seen: no pictures of the past
+          m.age = m.drawn && !spent ? 0 : 9; m.spent = spent;
+        } else if (m.done) return; else m.age += dt;
+        layMines(m);
       });
       floods && floods.forEach((f, team) => {
         const { phase, t } = damPhase(b?.tug?.dam?.[team], b?.tick ?? 0);
         f.g.visible = phase !== 'none';
-        if (phase === 'none') return;
-        loadFilm();
-        f.shut.visible = phase === 'shut'; f.broken.visible = phase !== 'shut';
+        if (phase === 'none') { f.was = null; return; }
+        if (f.was === 'shut' && phase === 'flood' && t < 0.6) blasts.burstWall(f.cx, -80);
+        f.was = phase;
         // the picture runs smoothly between two ticks of the match and follows it when it jumps
         f.t = phase === 'shut' ? 0 : Math.abs(f.t - t) > 0.25 ? t : f.t + dt + (t - f.t - dt) * 0.15;
-        const fr = Math.max(0, f.t * FLOOD.fps);
-        f.lake.position.y = f.lakeAt.y - Math.min(1, f.t / 3.2) * 74 * WS + (phase === 'shut' ? Math.sin(clock * 1.7 + team) * 0.8 * WS : 0);
-        f.flow.visible = phase !== 'shut';
-        if (phase === 'shut') return;
-        const i = Math.min(FLOOD.frames - 1, Math.floor(fr));
-        f.u.film.value = film; f.u.f0.value = i; f.u.f1.value = Math.min(FLOOD.frames - 1, i + 1); f.u.blend.value = Math.min(1, fr - i);
-        f.u.time.value = f.t; f.u.air.value.copy(DAY_AIR.value);
-        f.wave.visible = phase === 'flood';
-        if (f.mist) { f.mist.visible = phase === 'flood'; f.mist.material.uniforms.px.value = (globalThis.innerHeight ?? 900) * (globalThis.devicePixelRatio ?? 1) * 0.5; }
-        f.wet.uniforms.dry.value = Math.max(0, 1 - Math.max(0, t - LONG) / 14);
-        drift(f, Math.min(fr, FLOOD.frames - 1));
+        // the basin runs empty: fast at first, then the last of it, down below the mud
+        const low = Math.min(1, f.t / 4.5), sunk = 1 - (1 - low) * (1 - low);
+        f.lake.visible = low < 1;
+        f.lake.position.y = f.lakeAt.y - sunk * 92 * WS + (phase === 'shut' ? Math.sin(clock * 1.7 + team) * 0.8 * WS : 0);
+        f.broken.visible = f.t > 0.45;
+        const at = Math.min(2, f.t);
+        if (at !== f.laidAt) {
+          f.laidAt = at;
+          for (const p of f.loose) {
+            const k = clamp((at - p.wait) / p.time), e = 1 - (1 - k) * (1 - k);
+            p.mesh.position.lerpVectors(p.from, p.to, e); p.mesh.position.y = p.from.y + (p.to.y - p.from.y) * k * k + p.arc * 4 * k * (1 - k);
+            const tumble = Math.sin(k * Math.PI) * p.spin;
+            p.mesh.rotation.set(p.rest[0] * k + tumble, p.turn + (p.rest[1] - p.turn) * k, p.rest[2] * k + tumble * 0.6);
+          }
+        }
+        f.flow.frame(phase, t, f.t);
       });
+      blasts.frame(dt);
     },
     dispose() {
       for (const x of [...geos, ...mats, ...texs]) x.dispose();
+      water?.dispose();
+      blasts.dispose();
+      group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
+      marks.dispose();
       group.clear();
     },
   };
