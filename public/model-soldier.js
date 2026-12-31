@@ -6,6 +6,7 @@
 import { rockBack } from './rock-back.js';
 import * as THREE from 'three';
 import { levelPart } from './model-level.js';
+import { fitPart, fitTag } from './model-fit.js';
 import { collector, pivotGroup } from './model-tank.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildHorse, poseHorse, SEAT_HIP, RIDE } from './model-horse.js';
@@ -1138,6 +1139,7 @@ const hoodRoll = () => { if (SKIN_ROLL.seed === null || SKIN_ROLL.seed === undef
 /** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
 export const CREW = { aegis: 'tf', cartel: 'uzi', aurora: 'agt', krasny: 'ama', freedom: 'gue' };
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
+  const fit = /#([a-z.]+)/.exec(weapon || '')?.[1] ?? ''; if (fit) weapon = weapon.replace(/#[a-z.]+/, ''); // '#long.heavy': the modules of the workshop (fits.js, model-fit.js)
   const lv = +(/~(\d)/.exec(weapon || '')?.[1] ?? 1); if (lv > 1) weapon = weapon.replace(/~\d/, ''); // '~2', '~3': a unit of level II or III (model-level.js)
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
   const key = rek ? (general ? 'uzi' : 'ak') : weapon && weapon !== 'tf' ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
@@ -1146,7 +1148,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
   const dark = !!(tf && roleOf(tf)?.tf) && darkRoll();
-  const part = (parent, name, draw) => tfMesh(parent, mat, S, `${tf}|${name}|${sh.C}${lv > 1 ? '~' + lv : ''}`, lv > 1 ? levelPart(tf, lv, name, draw, sh, H?.mode) : draw, dark);
+  const part = (parent, name, draw) => tfMesh(parent, mat, S, `${tf}|${name}|${sh.C}${lv > 1 ? '~' + lv : ''}${fitTag(fit, name, H?.mode)}`, fitPart(fit, name, lv > 1 ? levelPart(tf, lv, name, draw, sh, H?.mode) : draw, sh, H?.mode, H?.R?.[0]), dark);
   if (tf) part(pel.I, 'pelvis', (b) => tfPelvis(b, tf, sh));
   else pelvis(pc, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt); pc.flush(pel.I, mat);
   const horse = ride ? buildHorse({ parent: rig, mat, S, lv, sh }) : null; // the mounted Guerrillero: his horse stands in the same rig (it is posed with him)
@@ -1201,7 +1203,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   d.rig = rig; d.host = g;
   if (!d.grip && !ride) { // a man on his own feet can be drawn as one baked mesh (not the rider: his horse has its own stride) when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
-    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, tf, rk, armed ? 1 : 0, dark ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid, lv].join('|'); }
+    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, tf, rk, armed ? 1 : 0, dark ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid, lv, fit].join('|'); }
   }
   if (d.grip) { // lean towards a grip that the arms could not reach from upright
     for (d.lean = 0; d.lean < 0.6; d.lean += 0.06) {

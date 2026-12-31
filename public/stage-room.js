@@ -79,7 +79,9 @@ export function createRoom(c) {
       if (!e) return;
       const now = performance.now() / 1000;
       if (unit !== e || now - t0 < 0.6) { // measured at the start of a show, until the model stands in its pose: how big the unit is and where its middle lies
-        const first = unit !== e; if (first) { unit = e; t0 = now; } e.group.updateMatrixWorld(true); box.setFromObject(e.group); box.getSize(size);
+        const first = unit !== e; if (first) { unit = e; t0 = now; } e.group.updateMatrixWorld(true);
+        e.group.traverse((o) => { if (o.isSkinnedMesh) o.boundingBox = null; }); // three.js keeps the box of a skinned figure from its first measuring: taken before its bones stood, it stayed wrong (the camera far away)
+        box.setFromObject(e.group); box.getSize(size);
         r = Math.max(0.02, Math.hypot(size.x, size.y, size.z) / 2); box.getCenter(off); e.group.getWorldPosition(p); off.sub(p); off.x = off.z = 0;
         if (first) at.copy(p).add(off);
       }
@@ -89,7 +91,7 @@ export function createRoom(c) {
       g.position.set(at.x / c.K, 0, at.z / c.K);
       const cam = c.camera, d = room.dist = (r * 1.25) / Math.sin((cam.fov * Math.PI) / 360) / Math.min(1, cam.aspect) / v.zoom, yaw = v.yaw + (v.held ? 0 : Math.sin((now - t0) * 0.35) * 0.22), cp = Math.cos(v.pitch);
       fog.near = d * 1.5 + 1; fog.far = d * 5 + 6;
-      if (cam.view) { cam.view.offsetY = cam.view.fullHeight * (cam.view.fullWidth > 900 ? 0.05 : -0.1); cam.view.offsetX = cam.view.fullWidth > 900 ? cam.view.fullWidth * 0.1 : 0; /* the stats stand on the right */ cam.updateProjectionMatrix(); } // the field view pushes the picture far up for the bars at the bottom; here only a little, for the name
+      if (cam.view) { cam.view.offsetY = cam.view.fullHeight * (cam.view.fullWidth > 900 ? 0.05 : -0.1); cam.view.offsetX = cam.view.fullWidth > 900 && !v.mid ? cam.view.fullWidth * 0.1 : 0; /* the stats stand on the right; in the workshop a panel stands on each side */ cam.updateProjectionMatrix(); } // the field view pushes the picture far up for the bars at the bottom; here only a little, for the name
       cam.up.set(0, 1, 0);
       cam.position.set(at.x + d * cp * Math.sin(yaw), Math.max(0.01, at.y + d * Math.sin(v.pitch)), at.z + d * cp * Math.cos(yaw));
       const s = shake * d * 0.012; cam.position.x += s * Math.sin(now * 53); cam.position.y += s * Math.sin(now * 71 + 1);

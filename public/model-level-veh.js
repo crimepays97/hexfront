@@ -229,38 +229,121 @@ const KIT = {
 const BANDS = { dro: [-24, -22.4, -20.8, -19.2], hal: [-20, -18.4, -16.8, -15.2], vos: [-26, -24.4, -22.8, -21.2], dhe: [-24, -22.6, -21.2, -19.8], bmb: [-24, -21.8, -19.6, -17.4] };
 
 const BUILT = new Map();
+/** The fixed parts of a finished vehicle (no rotors, no crew, nothing see-through), where they sit at rest, and which of them carry the turret and the gun. */
+function survey(group, dyn) {
+  const tg = dyn.tg ?? dyn.tec?.tg, bg = dyn.bg ?? dyn.tec?.gun, skip = new Set([dyn.rg, dyn.tr, dyn.props, dyn.missile].flat().filter((o) => o?.isObject3D)), list = [];
+  group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert();
+  const walk = (o) => { if (skip.has(o) || o.userData.crew || o.userData.fit) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.material.transparent && !o.material.map && o.geometry.attributes.color && o.geometry.attributes.normal) list.push({ mesh: o, host: o.parent, m: inv.clone().multiply(o.matrixWorld) }); for (const c of o.children) walk(c); };
+  walk(group);
+  const under = (o, g) => { for (; o; o = o.parent) if (o === g) return true; return false; }, hosts = {};
+  for (const o of list) if (tg && under(o.host, tg) && !(bg && under(o.host, bg))) hosts.tg ??= o.host; else if (bg && under(o.host, bg)) hosts.bg ??= o.host; else hosts.hull ??= o.host;
+  return { list, inv, hosts, bg, tg, under, order: [...new Set(list.map((o) => o.host))] };
+}
+/** Scans the vehicle and lets place(W, sc) bolt its pieces on: [[index of the part it hangs on, geometry], ...]. */
+function fitted(V, S, P, team, place) {
+  const { list, inv, hosts, bg, under, order } = V, sc = scan(list, S);
+  if (hosts.bg) { // the muzzle: the foremost ring of the gun
+    let far = -1e9; const v = new THREE.Vector3(), pts = []; for (const o of list) if (under(o.host, bg)) { const p = o.mesh.geometry.attributes.position; for (let i = 0; i < p.count; i += 1) { v.fromBufferAttribute(p, i).applyMatrix4(o.m); pts.push([v.x / S, v.z / S, v.y / S]); far = Math.max(far, v.x / S); } }
+    const e = pts.filter((p) => p[0] > far - 5), mm = (i) => { const a = e.map((p) => p[i]); return [Math.min(...a), Math.max(...a)]; }, y = mm(1), z = mm(2); hosts.muzzle = [far, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2, Math.min(y[1] - y[0], z[1] - z[0]) / 2];
+  }
+  const { W, out } = workshop(sc, P, team, hosts); place(W, sc);
+  return [...out].map(([host, tris]) => { // into the space of the part it hangs on
+    const n = tris.length * 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), camo = new Float32Array(n * 4), M = host.matrixWorld.clone().premultiply(inv).invert(), c = new THREE.Color(), v = [0, 1, 2].map(() => new THREE.Vector3()), e = new THREE.Vector3(), f = new THREE.Vector3(); let i = 0;
+    for (const [A, B, C, cl, paint] of tris) {
+      c.set(cl); [A, B, C].forEach((p, j) => { v[j].set(p[0] * S, p[2] * S, p[1] * S).applyMatrix4(M); });
+      const q = [0, 2, 1]; e.subVectors(v[2], v[0]); f.subVectors(v[1], v[0]); e.cross(f).normalize(); // x, z, y mirrors: the other way round
+      for (const j of q) { const p = [A, B, C][j]; v[j].toArray(pos, i * 3); e.toArray(nor, i * 3); c.toArray(col, i * 3); camo.set([p[0], p[1], p[2], paint], i * 4); i++; }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aCamo', new THREE.BufferAttribute(camo, 4)); g.dispose = () => {};
+    return [order.indexOf(host), g];
+  });
+}
 /** Dresses a finished vehicle for level II or III. Everything about the model stays, its moving parts too. */
 export function levelVehicle(k, lv, group, dyn, S, team) {
   const U = UNIT[k]; if (!U || !(lv > 1)) return; lv = Math.min(3, lv);
-  const P = PAINT[U.fac][lv], tg = dyn.tg ?? dyn.tec?.tg, bg = dyn.bg ?? dyn.tec?.gun, skip = new Set([dyn.rg, dyn.tr, dyn.props, dyn.missile].flat().filter((o) => o?.isObject3D)), list = [];
-  group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert();
-  const walk = (o) => { if (skip.has(o) || o.userData.crew) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.material.transparent && !o.material.map && o.geometry.attributes.color && o.geometry.attributes.normal) list.push({ mesh: o, host: o.parent, m: inv.clone().multiply(o.matrixWorld) }); for (const c of o.children) walk(c); };
-  walk(group);
+  const P = PAINT[U.fac][lv], V = survey(group, dyn), { list, order } = V;
   const b = BANDS[k] ?? [0, 0, 0, 0], bands = lv > 2 ? b : [b[0], b[1], 0, 0];
-  const under = (o, g) => { for (; o; o = o.parent) if (o === g) return true; return false; }, hosts = {};
-  for (const o of list) if (tg && under(o.host, tg) && !(bg && under(o.host, bg))) hosts.tg ??= o.host; else if (bg && under(o.host, bg)) hosts.bg ??= o.host; else hosts.hull ??= o.host;
   const id = `${k}|${lv}|${team}|${S}`; let made = BUILT.get(id);
-  const order = [...new Set(list.map((o) => o.host))];
-  if (!made) {
-    const sc = scan(list, S);
-    if (hosts.bg) { // the muzzle: the foremost ring of the gun
-      let far = -1e9; const v = new THREE.Vector3(), pts = []; for (const o of list) if (under(o.host, bg)) { const p = o.mesh.geometry.attributes.position; for (let i = 0; i < p.count; i += 1) { v.fromBufferAttribute(p, i).applyMatrix4(o.m); pts.push([v.x / S, v.z / S, v.y / S]); far = Math.max(far, v.x / S); } }
-      const e = pts.filter((p) => p[0] > far - 5), mm = (i) => { const a = e.map((p) => p[i]); return [Math.min(...a), Math.max(...a)]; }, y = mm(1), z = mm(2); hosts.muzzle = [far, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2, Math.min(y[1] - y[0], z[1] - z[0]) / 2];
-    }
-    const { W, out } = workshop(sc, P, team, hosts); KIT[k]?.(W, lv);
-    made = [...out].map(([host, tris]) => { // into the space of the part it hangs on
-      const n = tris.length * 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), camo = new Float32Array(n * 4), M = host.matrixWorld.clone().premultiply(inv).invert(), c = new THREE.Color(), v = [0, 1, 2].map(() => new THREE.Vector3()), e = new THREE.Vector3(), f = new THREE.Vector3(); let i = 0;
-      for (const [A, B, C, cl, paint] of tris) {
-        c.set(cl); [A, B, C].forEach((p, j) => { v[j].set(p[0] * S, p[2] * S, p[1] * S).applyMatrix4(M); });
-        const q = [0, 2, 1]; e.subVectors(v[2], v[0]); f.subVectors(v[1], v[0]); e.cross(f).normalize(); // x, z, y mirrors: the other way round
-        for (const j of q) { const p = [A, B, C][j]; v[j].toArray(pos, i * 3); e.toArray(nor, i * 3); c.toArray(col, i * 3); camo.set([p[0], p[1], p[2], paint], i * 4); i++; }
-      }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aCamo', new THREE.BufferAttribute(camo, 4)); g.dispose = () => {};
-      return [order.indexOf(host), g];
-    });
-    BUILT.set(id, made);
-  }
+  if (!made) BUILT.set(id, (made = fitted(V, S, P, team, (W) => KIT[k]?.(W, lv))));
   const src = list[0]?.mesh.material;
   for (const o of list) { o.mesh.geometry = repaint(o.mesh.geometry, k, lv, o.m, S); o.mesh.material = camoMat(o.mesh.material, U.fac, lv, bands); }
   for (const [i, g] of made) { const m = new THREE.Mesh(g, camoMat(src, U.fac, lv, bands)); m.castShadow = m.receiveShadow = true; order[i]?.add(m); }
+}
+
+// ---------------------------------------------------------------- the workshop (fits.js) ----
+// What the modules of the workshop look like on a vehicle (Bene 31.12.2026: every change is seen on the model). Placed by the measures of the scanned
+// model, so one description fits every vehicle; a vehicle of level II or III is scanned with its level armour on. Looks only. Pieces and colours chosen by the AI.
+const FIT_P = { dark: '#1d2023', gear: '#3d4247', trim: '#8f9aa3', lens: '#5fe3ff' }, MOSS = ['#55603a', '#6d6a41', '#3f4a2c', '#7c7450', '#4a4f31'];
+const rnd = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+function fitKit(W, sc, ids, air) {
+  // the body without its gun and aerials: the columns (seen from above) at least half as wide as the widest, and the height most of the roof lies under
+  const cols = new Map(); for (const key of sc.maps.T.keys()) { const i = Math.floor(key / 1000); cols.set(i, (cols.get(i) || 0) + 1); }
+  const wide = Math.max(...cols.values()) * 0.5, body = [...cols].filter(([, n]) => n >= wide).map(([i]) => (i - 500) * CELL), x0 = Math.min(...body), x1 = Math.max(...body);
+  const hs = []; for (const [key, h] of sc.maps.T) { const u = (Math.floor(key / 1000) - 500) * CELL; if (u >= x0 && u <= x1) hs.push(h.d); } hs.sort((a, b) => a - b);
+  const [, , y0, y1, z0] = sc.box, z1 = hs[Math.floor(hs.length * 0.92)], deck = hs[Math.floor(hs.length * 0.45)];
+  const L = x1 - x0, Wd = y1 - y0, H = z1 - z0, cx = (x0 + x1) / 2, P = W.P, top = (x, y) => W.at('T', x, y);
+  /** Where the turret is, seen from above: [x0, x1, y0, y1], or the middle of the hull when there is none. */
+  const tur = (() => { if (!W.tg) return null; let a = [1e9, -1e9, 1e9, -1e9]; for (const [key, h] of sc.maps.T) { if (h.o.host !== W.tg) continue; const u = (Math.floor(key / 1000) - 500) * CELL, v = ((key % 1000) - 500) * CELL; a = [Math.min(a[0], u), Math.max(a[1], u), Math.min(a[2], v), Math.max(a[3], v)]; } return a[0] < 1e8 ? a : null; })();
+  const tx = tur ? (tur[0] + tur[1]) / 2 : cx, tw = tur ? tur[3] - tur[2] : Wd * 0.5, tl = tur ? tur[1] - tur[0] : L * 0.3;
+  const post = (x, y, h, r = 0.4) => { const q = top(x, y); if (!q) return null; W.rod(q.host, [x, y, q.d - 0.4], [x, y, q.d + h], r, P.dark, 6); return { host: q.host, z: q.d + h }; };
+  if (ids.has('plated')) { // bolted slabs of steel on the sides and the nose
+    const n = Math.max(3, Math.round((L * 0.76) / 6.5)), za = z0 + (deck - z0) * (air ? 0.3 : 0.42), zb = Math.max(za + 2.6, deck - 0.6);
+    for (const d of both) W.era(d, x0 + L * 0.1, x1 - L * 0.1, n, za, zb, 1, { t: 1.5, bolt: 1, col: P.plate, dev: air ? 4 : 5, face: 0.3 });
+    if (!air) W.era('F', -Wd * 0.36, Wd * 0.36, 4, za, zb, 1, { t: 1.5, bolt: 1, col: P.plate, dev: 10, face: 0.2 });
+  }
+  if (ids.has('lite')) { // stripped: two slanted flashes in the side's colour on each flank
+    const za = z0 + (deck - z0) * 0.5, zb = Math.max(za + 2.2, deck - 0.8);
+    for (const d of both) for (const f of [0.6, 0.68]) W.era(d, x0 + L * f, x0 + L * (f + 0.05), 1, za, zb, 1, { t: 0.14, col: W.team, gap: 0, dev: 99, face: 0.2 });
+  }
+  const M = W.muzzle, gunHost = W.bg;
+  if (ids.has('longgun')) {
+    if (M && gunHost) { const [x, y, z, r] = M; W.rod(gunHost, [x - 1, y, z], [x + 7.5, y, z], Math.max(0.35, r * 0.9), P.dark, 10); W.rod(gunHost, [x + 6.6, y, z], [x + 7.9, y, z], Math.max(0.5, r * 1.3), P.gear, 10); }
+    else for (const s of [-1, 1]) { const q = W.at('F', s * Wd * 0.2, z0 + H * 0.35); if (q) { W.rod(q.host, [q.p[0] - 6, s * Wd * 0.2, q.p[2]], [q.p[0] + 6, s * Wd * 0.2, q.p[2]], 0.42, P.dark, 8); W.rod(q.host, [q.p[0] + 5, s * Wd * 0.2, q.p[2]], [q.p[0] + 6.4, s * Wd * 0.2, q.p[2]], 0.6, P.gear, 8); } }
+  }
+  if (ids.has('bigcal')) {
+    if (M && gunHost) { const [x, y, z, r] = M, R = Math.max(0.5, r); W.rod(gunHost, [x - 10, y, z], [x - 0.5, y, z], R * 1.5, P.gear, 10); W.rod(gunHost, [x - 0.6, y, z], [x + 3.4, y, z], R * 1.9, P.dark, 8); for (const q of [0.4, 1.9]) W.box(gunHost, x + q, y, z - R * 0.6, 0.6, R * 4.4, R * 1.2, '#0b0b0b', 0.02); for (const q of [-8.6, -5.6]) W.rod(gunHost, [x + q, y, z], [x + q + 0.8, y, z], R * 1.7, P.trim, 10); }
+    else for (const s of [-1, 1]) { const q = W.at('F', s * Wd * 0.2, z0 + H * 0.35); if (q) { W.rod(q.host, [q.p[0] - 5, s * Wd * 0.2, q.p[2]], [q.p[0] + 3, s * Wd * 0.2, q.p[2]], 0.85, P.gear, 8); W.rod(q.host, [q.p[0] + 2.4, s * Wd * 0.2, q.p[2]], [q.p[0] + 4, s * Wd * 0.2, q.p[2]], 1.15, P.dark, 8); } }
+  }
+  if (ids.has('autoload')) { // an ammunition box with a belt feed behind the weapon
+    const x = tur ? tur[0] + tl * 0.22 : cx - L * 0.12, y = tur ? 0 : Wd * 0.2, s = W.stow(x, y, Math.min(5, tl * 0.4), Math.min(6, tw * 0.6), 2.4, { col: '#4c4a36' });
+    if (s) { W.box(s.host, x, y, s.z, 1.2, 1.2, 0.5, P.trim, 0.1); W.rod(s.host, [x + 0.4, y, s.z + 0.3], [x + Math.min(6, tl * 0.5), y, s.z - 0.6], 0.34, '#b9923a', 6); }
+  }
+  if (ids.has('tools')) { // a red tool chest, a canister and a spare shovel at the back
+    const x = x0 + L * 0.17;
+    W.stow(x, -Wd * 0.2, Math.min(6, L * 0.14), Math.min(5, Wd * 0.3), 2.2, { col: '#8c2f25' }); const c = W.stow(x, Wd * 0.22, 2.2, 3.4, 3.4, { col: '#56603c', strap: 0 });
+    if (c) { W.box(c.host, x, Wd * 0.22, c.z, 0.9, 0.9, 0.5, P.dark, 0.1); W.rod(c.host, [x + 2, Wd * 0.22 - 2.4, c.z - 3.2], [x + 9, Wd * 0.22 - 2.4, c.z - 3.2], 0.24, '#7a5a34', 6); W.box(c.host, x + 9.6, Wd * 0.22 - 2.4, c.z - 3.6, 2, 1.5, 0.3, P.gear, 0.05); }
+  }
+  if (ids.has('net')) { // a camouflage net: scraps of cloth over the roof and down the sides
+    const step = Math.max(2.2, Math.sqrt((L * Wd) / 260)); let i = 0;
+    for (let x = x0 + step / 2; x < x1; x += step) for (let y = y0 + step / 2; y < y1; y += step) {
+      i++; if (rnd(i) < 0.3) continue; const q = top(x + (rnd(i * 3) - 0.5) * step * 0.6, y + (rnd(i * 5) - 0.5) * step * 0.6); if (!q || q.host === W.bg || q.face < 0.25) continue;
+      const a = rnd(i * 7) * 3.14, e1 = [Math.cos(a), Math.sin(a), 0], e2 = [-Math.sin(a), Math.cos(a), 0];
+      W.block(q.host, [q.p[0], q.p[1], q.p[2] + 0.25], e1, e2, [0, 0, 1], step * (0.8 + rnd(i * 11) * 0.7), step * (0.6 + rnd(i * 13) * 0.6), 0.3 + rnd(i * 17) * 0.5, 0.4, MOSS[i % MOSS.length]);
+    }
+    for (const d of both) for (let x = x0 + step; x < x1; x += step * 1.3) { i++; if (rnd(i) < 0.35) continue; const q = W.at(d, x, z0 + H * (0.45 + rnd(i * 3) * 0.35)); if (!q || q.host === W.bg) continue; const e1 = [1, 0, 0], e2 = [0, 0, 1], n = [0, d === 'R' ? 1 : -1, 0]; W.block(q.host, [q.p[0], q.p[1] + n[1] * 0.2, q.p[2]], e1, e2, n, step * 1.1, step * (0.9 + rnd(i * 5)), 0.35, 0.4, MOSS[i % MOSS.length]); }
+  }
+  if (ids.has('aps')) { // four launchers at the corners and their radar panels
+    for (const i of [-1, 1]) for (const j of [-1, 1]) {
+      const x = tx + i * tl * 0.36, y = j * tw * 0.42, p = post(x, y, 1.2, 0.5); if (!p) continue;
+      W.box(p.host, x, y, p.z, 2.2, 1.8, 1.5, P.gear, 0.2); for (const k of [-0.45, 0.45]) W.rod(p.host, [x + i * 0.6, y + k, p.z + 0.8], [x + i * 1.9, y + k + j * 0.3, p.z + 1.2], 0.36, P.dark, 6);
+      W.block(p.host, [x, y + j * 0.95, p.z + 0.75], [1, 0, 0], [0, 0, 1], [0, j, 0], 1.5, 1.0, 0.14, 0.06, P.lens);
+    }
+  }
+  if (ids.has('fcs')) { const x = tx - tl * 0.1, y = tw * 0.3, p = post(x, y, 5.5, 0.42); if (p) { W.box(p.host, x, y, p.z, 2.6, 2.2, 1.9, P.gear, 0.2); W.block(p.host, [x + 1.32, y, p.z + 0.95], [0, 1, 0], [0, 0, 1], [1, 0, 0], 1.5, 1.2, 0.14, 0.06, P.lens); W.rod(p.host, [x - 0.6, y, p.z + 1.9], [x - 0.9, y, p.z + 5.5], 0.12, P.dark, 4, 0.05); } } // a sensor head on a mast
+  if (ids.has('thermal')) { const x = tx + tl * 0.18, y = -tw * 0.3, q = top(x, y); if (q) { W.box(q.host, x, y, q.d - 0.2, 3.0, 2.4, 2.3, P.gear, 0.25); W.block(q.host, [x + 1.52, y, q.d + 1.0], [0, 1, 0], [0, 0, 1], [1, 0, 0], 1.7, 1.5, 0.16, 0.08, '#c4502c'); W.box(q.host, x + 0.9, y, q.d + 2.1, 1.6, 2.6, 0.2, P.dark, 0.05); } } // a box with a big red lens
+  if (ids.has('turbo')) for (const s of [-1, 1]) { // two exhaust stacks and an air scoop at the back
+    const x = x0 + L * 0.14, y = s * Wd * 0.3, q = top(x, y); if (!q) continue;
+    W.rod(q.host, [x, y, q.d - 0.6], [x - 0.8, y, q.d + 4.6], 0.7, '#5f6266', 8); W.rod(q.host, [x - 0.8, y, q.d + 4.4], [x - 1.5, y, q.d + 5.6], 0.8, '#141516', 8);
+    if (s > 0) W.box(q.host, x + 3.4, 0, top(x + 3.4, 0)?.d ?? q.d, 3.4, Math.min(5, Wd * 0.3), 1.5, P.gear, 0.35);
+  }
+}
+const FIT_BUILT = new Map();
+/** Bolts the modules of a fit (its code, fits.js) onto a finished vehicle. air: an aircraft. lv: the level it was dressed for before (part of the cache key). */
+export function fitVehicle(k, code, group, dyn, S, team, lv = 1, air = false) {
+  if (!code) return;
+  const V = survey(group, dyn), src = V.list[0]?.mesh.material; if (!src) return;
+  const id = `${k}|${code}|${lv}|${team}|${S}`; let made = FIT_BUILT.get(id);
+  if (!made) FIT_BUILT.set(id, (made = fitted(V, S, { ...FIT_P, base: '#' + (UNIT[k]?.paint?.[0] ?? '55585a'), plate: '#' + new THREE.Color('#' + (UNIT[k]?.paint?.[0] ?? '55585a')).multiplyScalar(0.55).getHexString(), t: [] }, team, (W, sc) => fitKit(W, sc, new Set(code.split('.')), air))));
+  if (!V.list[0].mesh.geometry.getAttribute('aCamo')) for (const [, g] of made) g.deleteAttribute('aCamo'); // the plain paint of level I knows no camouflage: the far picture (far-batch.js) melts only geometries of one make
+  for (const [i, g] of made) { const m = new THREE.Mesh(g, src); m.castShadow = m.receiveShadow = true; m.userData.fit = true; V.order[i]?.add(m); }
 }

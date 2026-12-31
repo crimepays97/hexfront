@@ -1376,6 +1376,30 @@ export function createRenderer(cv, opts) {
     const r = cvRect(), v = f2w(x, y, z).applyMatrix4(ZG.matrixWorld).project(camera);
     return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height, v.z]; // v.z outside -1..1: the point is behind the camera (or past its far plane), its pixels are mirrored nonsense (Bene 18.12.2026: the spawn arrow drew a line across the field)
   }
+  /** Where the areas of a drawn unit are on screen (the workshop, unit-stage-view.js: its slots are picked on the model): slot -> [x, y] in client pixels.
+   *  A soldier: weapon, the sight on it, chest, belt, back; a vehicle: gun, hull, rear deck, roof. Read from where the model stands in this picture, so they follow its pose. */
+  const SPOT_AT = new WeakMap(), _wb = new THREE.Box3(), _ws = new THREE.Vector3(), _wo = new THREE.Vector3(), _wf = new THREE.Vector3(), _wd = new THREE.Vector3(), _wp = new THREE.Vector3(), _wq = new THREE.Quaternion(), _wm = new THREE.Vector3();
+  function fitSpots(u) {
+    const e = unitMap.get(u); if (!e || !e.group.visible) return null;
+    const g = e.group, r = cvRect(), now = performance.now(), out = {}, d = e.dyn || {};
+    let m = SPOT_AT.get(e); // how big it is: measured anew for a moment, until it stands in its pose
+    if (!m) SPOT_AT.set(e, m = { t0: now, t: -1e9, H: 0, L: 0 });
+    if (now - m.t > (now - m.t0 < 1500 ? 200 : 1e9)) { g.updateWorldMatrix(true, true); g.traverse((o) => { if (o.isSkinnedMesh) o.boundingBox = null; }); _wb.setFromObject(g).getSize(_ws); m.H = _ws.y; m.L = Math.max(_ws.x, _ws.z); m.t = now; }
+    const H = m.H, L = m.L, fwdOf = (o, to) => to.set(1, 0, 0).applyQuaternion(o.getWorldQuaternion(_wq)).normalize();
+    g.getWorldPosition(_wo); fwdOf(g, _wf); _wf.y = 0; _wf.normalize(); _wd.set(-_wf.z, 0, _wf.x); // base, forward, sideways
+    const put = (k, from, f, up, side = 0, dir = _wf) => { _wp.copy(from).addScaledVector(dir, f).addScaledVector(_wd, side); _wp.y += up; _wp.project(camera); out[k] = [r.left + ((_wp.x + 1) / 2) * r.width, r.top + ((1 - _wp.y) / 2) * r.height]; };
+    if (u.t === 'sol') {
+      if (d.wg?.parent) { d.wg.getWorldPosition(_wm); const gf = fwdOf(d.wg, new THREE.Vector3()); put('w', _wm, 0.3 * H, 0.02 * H, 0, gf); put('a', _wm, 0.1 * H, 0.1 * H, 0, gf); }
+      else { put('w', _wo, 0.18 * H, 0.58 * H); put('a', _wo, 0.06 * H, 0.95 * H); }
+      put('p', _wo, 0.05 * H, 0.6 * H, -0.1 * H); put('e', _wo, 0, 0.4 * H, 0.13 * H); put('t', _wo, -0.26 * H, 0.76 * H);
+    } else {
+      const gun = d.bg ?? d.tec?.gun, tur = d.tg ?? d.tec?.tg;
+      if (gun?.isObject3D) { _wb.setFromObject(gun); if (_wb.isEmpty()) put('w', _wo, 0.4 * L, 0.42 * H); else put('w', _wb.getCenter(_wm), 0, 0); } else put('w', _wo, 0.4 * L, 0.42 * H); // the middle of the barrel, wherever the turret points
+      put('b', _wo, 0.14 * L, 0.3 * H); put('e', _wo, -0.36 * L, 0.55 * H);
+      if (tur?.isObject3D) { tur.getWorldPosition(_wm); _wm.y = _wo.y; put('t', _wm, -0.1 * L, 0.92 * H); } else put('t', _wo, -0.08 * L, 0.95 * H);
+    }
+    return out;
+  }
   let startAt = null; // where the picture of a match begins: { x, y, zoom } over the own base (Bene 30.12.2026); null: the whole field (watching, tutorial, demonstrations)
   function startView() {
     cam.zoom = 1; cam.px = cam.py = 0;
@@ -1406,6 +1430,7 @@ export function createRenderer(cv, opts) {
     setBuildings,
     picks,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
+    spots: fitSpots,
     panPx(dx, dy, x, y) { // grab-drag: the ground point under (x, y) follows the pointer by (dx, dy); (x, y) defaults to the picture centre
       const r = cvRect(), ax = x === undefined ? r.left + r.width / 2 : x, ay = y === undefined ? r.top + r.height / 2 : y;
       wantedPose();

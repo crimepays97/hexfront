@@ -74,7 +74,7 @@ import { buildSoldier, poseSoldier, poseGunner, CREW } from './model-soldier.js'
 import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
 import { forKind } from './kind-mat.js';
-import { levelVehicle } from './model-level-veh.js';
+import { fitVehicle, levelVehicle } from './model-level-veh.js';
 import { desertBarracks } from './desert-barracks.js';
 import { factionFront, FRONT_FACTIONS } from './base-front.js';
 
@@ -241,7 +241,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const dyn = {}, lvl = +(/~(\d)/.exec(weapon)?.[1] ?? 1); // '~2', '~3': a unit of level II or III of the new "Classic"
   const rank = lvl > 1 ? '~' + lvl : ''; // for the crews that are seen
   const facTok = /@(\w*)/.exec(weapon)?.[1] ?? '', crew = CREW[facTok || 'aegis'] ?? ''; // '@aurora': the fortifications are manned by that faction's standard man, without a faction by Terra Firma's (show room, tutorial); '@none': no men at all (card pictures)
-  const fig = TUG_FIGURES[k === 'sol' ? weapon.split(/[~@+]/)[0] : k];
+  const fig = TUG_FIGURES[k === 'sol' ? weapon.split(/[~@+#]/)[0] : k];
+  const fit = /#([a-z.]+)/.exec(weapon)?.[1] ?? ''; // the modules of the workshop (fits.js): model-fit.js for men, fitVehicle for vehicles
   if (fig) {
     Object.assign(dyn, fig.build({ g, mat: (col) => mat(col, ghost), box, S, sh, rank, armed }));
   } else if (k === 'sol') {
@@ -355,6 +356,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   }
   if (k === 'sol' && !ghost) skinify(g);
   else if (!ghost && lvl > 1) levelVehicle(k, lvl, g, dyn, S, C);
+  if (fit && k !== 'sol' && !ghost) fitVehicle(k, fit, g, dyn, S, C, lvl, !!UNITS[k]?.air);
   if ((facTok === 'none' || / nomen/.test(weapon)) && dyn.crew) { // card pictures show the fortification without its men
     const gone = []; g.traverse((o) => { if (o.userData.crew) gone.push(o); }); for (const o of gone) o.removeFromParent(); dyn.crew = [];
   }

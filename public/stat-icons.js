@@ -29,6 +29,11 @@ const PATHS = {
   cap: 'M3 2.5h10 M8 14V5 M4.3 8.6L8 5l3.7 3.6', // research cards: at most
   men: 'M5.5 7a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z M1.5 13.5c0-2.6 1.8-4.3 4-4.3s4 1.7 4 4.3 M11 7.3a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8z M10.8 9.3c2.2 0 3.7 1.6 3.7 4.2', // research cards: men per card
   len: 'M2 3v10 M14 3v10 M4.5 8h7 M6.5 5.7L4.2 8l2.3 2.3 M9.5 5.7L11.8 8l-2.3 2.3',
+  // the workshop (fits.js, Bene 31.12.2026): wrench, eye, eye struck through, heart with a cross
+  fit: 'M10.2 2a3.6 3.6 0 0 0-3.3 5L2 11.9 4.1 14l4.9-4.9a3.6 3.6 0 0 0 5-3.3l-2.2 2.2-2-.6-.6-2z',
+  sight: 'M1.5 8c2-3.3 4.2-5 6.5-5s4.5 1.7 6.5 5c-2 3.3-4.2 5-6.5 5s-4.5-1.7-6.5-5z M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  hide: 'M1.5 8c2-3.3 4.2-5 6.5-5s4.5 1.7 6.5 5c-2 3.3-4.2 5-6.5 5s-4.5-1.7-6.5-5z M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M3 13.5L13 2.5',
+  regen: 'M8 13.5C4 11 2 8.6 2 6.2A3.2 3.2 0 0 1 8 4.6a3.2 3.2 0 0 1 6 1.6c0 2.4-2 4.8-6 7.3z M8 6.3v3.6 M6.2 8.1h3.6',
 };
 export const STAT_ICON_KEYS = Object.keys(PATHS);
 
@@ -67,6 +72,10 @@ const HINTS = {
   cap: ['Höchstens', 'At most', 'Obergrenze.', 'Upper limit.'],
   men: ['Mann', 'Men', 'Soldaten je Karte.', 'Soldiers per card.'],
   len: ['Länge', 'Length', 'Wie lang es sein darf.', 'How long it may be.'],
+  fit: ['Werkstatt', 'Workshop', 'Die Module, die du dieser Einheit gegeben hast.', 'The modules you gave this unit.'],
+  sight: ['Sicht', 'Sight', 'Wie weit sie Gegner im Nebel aufdeckt.', 'How far it uncovers enemies in the fog.'],
+  hide: ['Sichtbarkeit', 'Visibility', 'Gegner entdecken sie erst aus kürzerer Entfernung.', 'Enemies only spot it from a shorter distance.'],
+  regen: ['Regeneration', 'Regeneration', 'Heilt sich, solange sie einige Sekunden nicht getroffen wurde.', 'Mends itself while it has not been hit for a few seconds.'],
 };
 const escA = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
