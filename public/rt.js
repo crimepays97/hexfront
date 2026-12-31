@@ -1,6 +1,7 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { koBonus, koStep } from "./ko.js";
+import { TUG_NEW } from "./tug-cards.js";
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
 import { stratOk, tacAlt, tacFits, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
@@ -1412,7 +1413,7 @@ export function clockTick(c, t) {
 const isUnits = (o) => { const l = o && typeof o === "object" && !Array.isArray(o) ? Object.entries(o) : []; return l.length >= 1 && l.every(([k, n]) => UNIT_CARDS.includes(k) && Number.isInteger(n) && n >= 1 && n <= SQUAD.cap); };
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
 export function rtValid(a, max = WIDEST) {
-  if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
+  if (a?.type === "queue") return (UNIT_CARDS.includes(a.key) || TUG_NEW.includes(a.key)) && /* TUG_NEW: the units that exist in "Tauziehen" only; rtApply refuses them elsewhere */ (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
   if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= max.h));
   if (a?.type === "man") return [a.id, a.w].every((i) => Number.isInteger(i) && i >= 0);
   if (a?.type === "unman") return Number.isInteger(a.id) && a.id >= 0;

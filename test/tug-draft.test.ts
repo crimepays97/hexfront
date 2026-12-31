@@ -1,3 +1,7 @@
+// @ts-ignore plain JS module
+import { rtValid as validOrder } from "../public/rt.js";
+// @ts-ignore plain JS module
+import { TUG_NEW as TUG_NEW_KEYS } from "../public/tug-cards.js";
 // The draft of "Tauziehen" (pairs, decks, the room), the three new cards and the levels.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -245,5 +249,11 @@ describe("tactical strikes", () => {
   });
   it("there is none without a draft", () => {
     expect(tugCheck(make(), 0, { type: "blast", key: "salvo", x: 100, y: 100 })).toBe("bad");
+  });
+});
+
+describe("the orders of the new units pass the filter of the order log", () => {
+  it("a bought unit of every new kind stays in the log", () => {
+    for (const key of TUG_NEW_KEYS as string[]) expect(validOrder({ type: "queue", key, d: 1 }), key).toBe(true);
   });
 });
