@@ -6,7 +6,7 @@ export const STORE = 'wf_tugkeys';
 export const CARD_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO'];
 export const BLAST_CODES = ['KeyX', 'KeyC'];
 /** The actions of the house and of the match, with their keys. */
-export const HOUSE_CODES = { keep: 'KeyB', wire: 'KeyR', breaker: 'KeyN', seal: 'KeyM', flood: 'KeyG', dam: 'KeyH', pause: 'KeyP' };
+export const HOUSE_CODES = { keep: 'KeyB', wire: 'KeyR', breaker: 'KeyN', seal: 'KeyM', flood: 'KeyG', dam: 'KeyH', hold: 'KeyQ', rush: 'KeyE', pause: 'KeyP' };
 /** Never bindable: cancel, five at once / one back, the camera and the directions of the fortifications. */
 const FIXED = /^(Escape|Shift|Control|Alt|Meta|OS|Tab|Enter|KeyA|KeyD|KeyF|KeyV|KeyJ|KeyK|KeyL|Arrow)/;
 export const bindable = (code) => !!code && !FIXED.test(code);

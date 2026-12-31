@@ -37,7 +37,16 @@ export const TUG = {
   breaker: { price: 260, need: 2, range: 1200, every: 5 * 60, damage: 1000, stun: 2 * 60, immune: 3 * 60, alive: 2, again: 30 * 60 },
   // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
   // per second (base and workers), so that several waves are on the field at once
-  v2: { // the price of each card: a little dearer or cheaper than its tier, by what it can (cards not named keep the price of the tier)
+  v2: {
+    rules: 1, // the state of these rules, stored with saved matches: raise it when an order log would play differently
+    // the crate in the middle: held by ground units of one side alone for `take` ticks within `radius`; gone after `life` without a winner,
+    // shown for `stay` after one, the next one `again` after it is gone; `y`: share of the width it can land in; `money`: when nothing is ordered
+    crate: { first: 2 * 60 * 60, again: 90 * 60, radius: 400, take: 6 * 60, life: 30 * 60, stay: 3 * 60, money: 150, y: [0.2, 0.8] },
+    hold: { max: 2 }, // saved deliveries; the next one goes out together with them
+    // the assault: `weight` by the tier of a destroyed unit (a card of two men counts half per man); the bar asks for `full` points and `full` more
+    // after every assault of that side, as the fight grows during a match (about 2 to 3 minutes of fighting per assault)
+    rush: { ticks: 8 * 60, factor: 1.5, full: 75, weight: [0, 1, 3, 7, 18] },
+    // the price of each card: a little dearer or cheaper than its tier, by what it can (cards not named keep the price of the tier)
     cardPrice: {
       uzi: 24, ak: 26, gue: 28, rek: 22, gl: 32, flame: 27, rpg: 34, mol: 23, bik: 30, spr: 20, bku: 29, nin: 36,
       snp: 95, snk: 105, rsn: 70, fco: 100, eli: 88, jav: 110, rkt: 100, tgr: 72, hmr: 76, gur: 66, tec: 74, nar: 68, sic: 62, med: 82,
@@ -57,6 +66,9 @@ export const TUG = {
     // and a dam in front of the house that its owner breaks once a match; the wave throws the enemy's ground units back
     mineField: { at: 3300, half: 185, damage: 150, reload: 40 * 60 }, damBreak: { at: 1100, back: 280, damage: 400, push: 350 } },
 };
+/** The points of the new rules (shown only). A kill is worth `per` points per $ of one unit of the card (a simple foot soldier: about 100), times a factor of the
+ *  place where it fell, seen from the shooter: 1 up to the middle of the lane, then evenly up to `top` at the last line before the enemy house (TUG.stop); both rounded. A run of kills multiplies on top (1 + its combo stage). */
+export const TUG_SCORE = { per: 4, top: 3, round: 10 };
 /** The numbers of a match: the old rules (live, tutorial) or the new ones (b.tug.v2). */
 export const tugRules = (v2) => (v2 ? { ...TUG, ...TUG.v2, trench: { ...TUG.trench, x: TUG.v2.trenchX, y1: TUG.v2.ch - TUG.trench.y0 } } : TUG);
 const tiers = [

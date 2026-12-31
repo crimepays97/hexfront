@@ -136,19 +136,33 @@
 #tug .tg-draftwin .tgk-foe .tgk-slot.f{opacity:.85}
 #tug .tg-draftwin .tgk-foe q{display:none}
 
-/* the round is over: the own card and the received one, large, over the whole screen */
-#tug .tg-draftwin .tgk-reveal{position:absolute;inset:0;z-index:5;display:flex;justify-content:center;padding:12px 24px;background:#0a0805f2;cursor:pointer}
-#tug .tg-draftwin .tgk-reveal>div{display:flex;flex-direction:column;gap:10px;width:min(1200px,100%);min-height:0;box-sizing:border-box;padding:10px 16px;border:2px solid #d9a441;border-radius:8px;background:#14110c}
-#tug .tg-draftwin .tgk-reveal h2{margin:0;flex:none;font-size:20px;letter-spacing:.06em;text-align:center;text-transform:uppercase;color:#ffe08a}
-#tug .tg-draftwin .tgk-reveal h2>span{font-size:13px;color:#a99d80}
-#tug .tg-draftwin .tgk-reveal .tgr-pair{gap:24px;flex:1 1 0;min-height:0}
-#tug .tg-draftwin .tgk-reveal .tgk-card{order:0;flex:0 1 380px;min-height:0;cursor:pointer}
-#tug .tg-draftwin .tgk-reveal .tgr-own{border-color:#7fd36a}
-#tug .tg-draftwin .tgk-reveal .tgr-own .tgk-flag{background:#7fd36a;color:#10250a}
-#tug .tg-draftwin .tgk-reveal .tgr-gift{border-color:#f39338}
-#tug .tg-draftwin .tgk-reveal .tgr-gift .tgk-flag{background:#f39338;color:#1b0f02}
-#tug .tg-draftwin .tgk-reveal .tgk-art{min-height:0}
+/* the round is over: two sides, the own card left, the received one right; then both fly into the deck below (tug-draft-ui.js) */
+#tug .tg-draftwin .tgk-reveal{position:absolute;inset:0;z-index:5;display:flex;justify-content:center;padding:12px 24px;background:#070604f7;cursor:pointer}
+#tug .tg-draftwin .tgk-reveal>div{display:flex;flex-direction:column;gap:8px;width:min(1300px,100%);min-height:0}
+#tug .tg-draftwin .tgk-rev-round,#tug .tg-draftwin .tgk-rev-hint{margin:0;flex:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-align:center;color:#a99d80}
+/* the round line is as high as the menu and sound buttons at the top right: the two sides begin below them */
+#tug .tg-draftwin .tgk-rev-round{height:50px;line-height:50px}
+#tug .tg-draftwin .tgk-sides{display:flex;gap:16px;flex:1 1 0;min-height:0}
+#tug .tg-draftwin .tgk-sides>section{--side:#7fd36a;display:flex;flex:1 1 0;min-width:0;min-height:0;flex-direction:column;align-items:center;gap:10px;padding:12px 16px 16px;box-sizing:border-box;border-top:6px solid var(--side);background:linear-gradient(color-mix(in srgb,var(--side) 26%,#0b0a07),color-mix(in srgb,var(--side) 7%,#0b0a07))}
+#tug .tg-draftwin .tgk-sides>section.tgr-gift{--side:#f39338}
+#tug .tg-draftwin .tgk-sides h2{margin:0;flex:none;font-size:42px;line-height:1.05;letter-spacing:.04em;text-transform:uppercase;text-align:center;color:var(--side)}
+#tug .tg-draftwin .tgk-sides .tgk-card{order:0;flex:1 1 0;width:min(440px,100%);min-height:0;border:3px solid var(--side);gap:0;cursor:pointer}
+#tug .tg-draftwin .tgk-sides .tgk-art{min-height:0}
+#tug .tg-draftwin .tgk-sides .tgk-art::after{content:none}
+#tug .tg-draftwin .tgk-sides .tgk-name{flex:none;padding:6px 10px 0;font-size:min(30px,8cqw)}
+#tug .tg-draftwin .tgk-sides .tgk-price{align-self:center;flex:none;padding:0 0 6px;font-size:28px}
+#tug .tg-draftwin .tgk-sides .tgk-price u{font-size:18px}
+#tug .tg-draftwin .tgk-sides .tgk-card.tgr-fly{position:relative;z-index:6}
+#tug .tg-draftwin .tgr-hidden>*{visibility:hidden}
 #tug .tg-draftwin .tgk-reveal .tgr-decks>div.tgk-fields{--slot:min(56px,calc((100vw - 250px) / 18))}
+#tug .tg-draftwin .tgk-reveal .tgk-slot.tgr-wait{box-shadow:none}
+#tug .tg-draftwin .tgk-reveal .tgk-slot.tgr-wait>*{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){
+  #tug .tg-draftwin .tgr-own>*,#tug .tg-draftwin .tgr-in>*{animation:tgr-pop .35s ease-out}
+}
+@keyframes tgr-pop{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:none}}
+@media (max-width:700px){#tug .tg-draftwin .tgk-reveal{padding:6px}#tug .tg-draftwin .tgk-sides{gap:6px}#tug .tg-draftwin .tgk-sides>section{padding:6px}#tug .tg-draftwin .tgk-sides h2{font-size:20px}}
+@media (max-height:540px){#tug .tg-draftwin .tgk-sides h2{font-size:22px}#tug .tg-draftwin .tgk-reveal .tgr-decks{display:none}}
 
 @media (max-width:1200px){#tug .tg-draftwin .tgk-head{gap:12px}#tug .tg-draftwin .tgk-title h2{font-size:19px}#tug .tg-draftwin .tgr-round{letter-spacing:.06em}}
 @media (max-width:1100px){#tug .tg-draftwin .tgr-pair{gap:80px}#tug .tg-draftwin .tgr-decks>div.tgk-fields{--slot:42px;flex-wrap:wrap;justify-content:center}#tug .tg-draftwin .tgk-clock>span{display:none}}

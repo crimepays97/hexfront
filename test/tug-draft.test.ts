@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("cloudflare:workers", () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }));
 
-import { GameRoom } from "../src/game-room";
+import { GameRoom, LOAD_MAX_MS } from "../src/game-room";
 import { tugRecord } from "../src/balance-tug";
 // @ts-ignore plain JS modules
 import { DRAFT_MS, DRAFT_ROUNDS, UNIT_AIR, autoPick, draftDecks, draftStrikes, draftPick, draftRounds, draftTimeout, newDraft } from "../public/tug-draft.js";
@@ -101,6 +101,30 @@ describe("the room runs the draft", () => {
     for (const ws of [a, b]) await w.say(ws, { type: "loaded" });
     return { w, a, b };
   }
+  it("the drawing starts only after both have loaded, or after the longest wait", async () => {
+    const seats = async () => {
+      const w = room(), a = w.socket(), b = w.socket();
+      for (const ws of [a, b]) await w.say(ws, { type: "join", tug: true, draft: true });
+      for (const ws of [a, b]) await w.say(ws, { type: "ready" });
+      return { w, a, b };
+    };
+    const both = await seats();
+    vi.advanceTimersByTime(4000);
+    await both.w.say(both.a, { type: "loaded" });
+    expect(both.w.g().tugDraft).toBeUndefined();
+    vi.advanceTimersByTime(3000);
+    await both.w.say(both.b, { type: "loaded" });
+    expect(both.w.g().tugDraft).toMatchObject({ from: Date.now(), until: Date.now() + TUG_DRAW_MS + DRAFT_MS });
+
+    const hung = await seats();
+    await hung.w.say(hung.a, { type: "loaded" });
+    vi.advanceTimersByTime(LOAD_MAX_MS - 1);
+    await hung.w.r.alarm();
+    expect(hung.w.g().tugDraft).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    await hung.w.r.alarm();
+    expect(hung.w.g().tugDraft).toMatchObject({ from: Date.now(), until: Date.now() + TUG_DRAW_MS + DRAFT_MS });
+  });
   it("starts only when both have chosen all rounds; nobody sees the other's choice early", async () => {
     const { w, a, b } = await drafting();
     expect(w.g().phase).toBe("pick");

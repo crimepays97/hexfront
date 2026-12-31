@@ -79,7 +79,7 @@ describe("the lock", () => {
   });
 });
 
-describe("a link match writes nothing but the balance of two accounts", () => {
+describe("what a link match writes", () => {
   for (const [what, end] of [
     ["win", async (w: Any, a: Any) => w.say(a, { type: "over", winner: 0, tick: 500 })],
     ["draw", async (w: Any, a: Any) => w.say(a, { type: "over", draw: true, tick: 500 })],
@@ -91,7 +91,7 @@ describe("a link match writes nothing but the balance of two accounts", () => {
         await end(w, a);
         const waits = what === "win" && !!uids[0]; // two accounts: the balance waits for the other browser
         expect(w.g()).toMatchObject({ phase: "over", ...(waits ? {} : { counted: true }) });
-        expect(w.writes).toEqual(what === "resign" && uids[0] ? ["tugResult"] : []);
+        expect(w.writes).toEqual(what === "resign" && uids[0] ? ["tugArchive", "tugResult"] : []); // the archive: season and lifetime numbers (tug-store.test.ts)
       }
     });
   }
@@ -109,7 +109,7 @@ describe("the balance and the rematch", () => {
     const { w, a, b } = await playing();
     await w.say(a, over);
     await w.say(b, over);
-    expect(w.writes).toEqual(["tugResult"]);
+    expect(w.writes).toEqual(["tugArchive", "tugResult"]);
     const two = await playing();
     (two.w.room as Any).g.unrated = true;
     await two.w.say(two.a, over);

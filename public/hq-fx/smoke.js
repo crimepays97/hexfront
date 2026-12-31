@@ -16,6 +16,7 @@ import { UNITS } from '../sim.js';
 import { WIND } from '../world-plants.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { flameFireW } from '../flame-kit.js';
+import { SMOKE_CUT } from '../real-fx.js'; // "Tauziehen": half the puffs, half as long
 
 // Chosen by the AI (Ben has not confirmed them):
 const MAXS = 12, NS = 44, NF = 22, NK = 6, PER = NS + NF + NK, MAXP = MAXS * PER; // slots, particles per slot (smoke, fire, sparks): 864 in all (before 792)
@@ -185,11 +186,12 @@ register('smoke', {
       const glow = sl.fireA * 0.9;
       // smoke: rises fast, then slowly, widens, thins, drifts with the wind
       const fz = sl.fireA, hmax = (150 + 110 * str) * sc * fu * (1 + 0.5 * fz), fh = 2 * sc * fu * fz, show = Math.min(1, 0.3 + str + 0.5 * fz); // a burning source: a taller, denser, darker column that starts at the tip of the flames (they stay seen)
-      for (let i = 0; i < NS; i++) {
+      const cut = SMOKE_CUT.on;
+      for (let i = 0; i < NS; i += cut ? 2 : 1) {
         const h = hash(h0 + i * 1.7), h2 = hash(h0 + i * 3.1 + 5), h3 = hash(h0 + i * 5.3 + 9);
         if (h2 > show) continue;
-        const T = 7.5 + 4 * h3, a = ((t + sl.t0) / T + h) % 1, ts = a * T;
-        const up = hmax * (1 - Math.pow(1 - a, 1.45 + 0.25 * fz)), spread = (6 + 22 * a) * sc * fu, ang = h * 6.2832 + a * 1.3, dr = Math.pow(ts, 1.25) * WIND_PUSH * fu;
+        const T = (7.5 + 4 * h3) * (cut ? 0.5 : 1), a = ((t + sl.t0) / T + h) % 1, ts = a * T;
+        const up = hmax * (cut ? 0.6 : 1) * (1 - Math.pow(1 - a, 1.45 + 0.25 * fz)), spread = (6 + 22 * a) * sc * fu, ang = h * 6.2832 + a * 1.3, dr = Math.pow(ts, 1.25) * WIND_PUSH * fu;
         const rad = (13 + 64 * Math.sqrt(a) + 40 * a * a) * sc * fu * (0.8 + 0.4 * h3); // wider at the top, so the end dissolves instead of stopping
         const al = Math.min(1, a / (0.07 - 0.04 * fz)) * Math.pow(1 - a, 1.35 - 0.35 * fz) * (1 - 0.45 * a) * (1 - smoothstep(0.5 + 0.25 * fz, 1.0, a)) * (0.6 + 0.42 * str) * (1 + 0.7 * fz) * (1 - 0.55 * fz) * sa; // the top thins out softly; a burning column is only half as dense as it was (Ben 19.12.2026: units behind it stay to be seen)
         put(base.x + Math.cos(ang) * spread + wx * dr, base.y + 4 * sc * fu + fh + up, base.z + Math.sin(ang) * spread + wz * dr, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * (0.45 - 0.27 * fz), h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn - 1.0 * fz);

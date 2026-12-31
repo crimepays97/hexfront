@@ -6,6 +6,7 @@ import { TUG } from './tug-cards.js';
 import { tugCheck } from './tug.js';
 import { tugBot } from './tug-bot.js';
 import { sendTugReport, tugReport } from './balance-tug.js';
+import { saveMatch } from './tug-ghost.js';
 
 /** bot: the sides the computer plays. */
 export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'medium', report = false, v2 = false, strikes = null, event } = {}) {
@@ -24,7 +25,11 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
     step(fight, ev = []) {
       if (b.tick % 30 === 0 && !b.over) for (const team of bot) for (const a of tugBot(rtPreview(b, team), team, rnd)) if (level !== 'easy' || (a.type !== 'ignite' && a.type !== 'blast' && a.type !== 'flood')) act(team, a); // the easy computer leaves its trench cold
       rtAdvance(b, b.tick + 1, ev);
-      if (b.over && !f.over) { f.over = { winner: b.winner, t: b.tick / 60 }; leave(); }
+      if (b.over && !f.over) {
+        f.over = { winner: b.winner, t: b.tick / 60 };
+        leave();
+        if (report && bot.length === 1) saveMatch({ seed, ticks: b.tick, seat: 1 - bot[0], level, winner: b.winner, v2: !!b.tug.v2, rules: TUG.v2.rules ?? 0, loadouts: b.tug.lo, strikes: b.tug.strikes ?? null, log: b.log.filter((e) => e.tick <= b.tick) });
+      }
     },
   };
   /** Tells the server how the match went, once: at the end, or when the player leaves it. */

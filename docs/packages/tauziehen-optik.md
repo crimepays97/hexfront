@@ -162,3 +162,45 @@ Einheiten und Schläge freigestellt (längere Seite über 900 px) unter `public/
 **Geprüft:** Kartenwahl mit probeweise eingesetztem CSS (1920 und 1600 breit angesehen, 1366 nur gemessen), Übersichtsbogen angesehen, 3 Testdateien grün. **Offen:** Einbau in Kartenwahl und Infofenster.
 
 **Kosten:** Bild-Experte etwa 317k Token / 814 s (Fortsetzung von Runde 10), Ablage 95k / 31 s.
+
+## Runde 15, Kiste, Sturmangriff, Trommeln (31.12.2026)
+
+`tug-event.js` und `tug-event-sfx.js`, eingehängt in `tug-look-fx.js`. Kiste: Abwurf am Fallschirm, Fortschritt je Seite als Balken und Fahnen, Deckel springt auf, Belohnung als Text (beim Gegner klar benannt). Sturmangriff: Horn, Signalrakete, Banner, Fahnen, Staub. Trommeln setzen ein und werden dichter, je näher die Front an ein Haus rückt (Musik-Regler).
+
+Gelesen wird tolerant: `b.tug.crate = null | { x, y, at, hold, by, takenAt, prize: {de,en} }` und `b.tug.rush = [bisTick0, bisTick1]`. Ohne diese Werte erscheinen Kiste und Sturm nicht. Die Öffnung braucht `takenAt`, `by` und `prize` noch kurz nach dem Holen.
+
+**Geprüft:** Standbilder mit von Hand gesetztem Stand, keine Konsolenfehler, Geometrien wachsen nicht, nach Verlassen und bei Pause kein Ton, Trommelspitze 0,41, 13 Tests grün. **Offen:** Klang und Bewegung nicht angehört oder angesehen.
+
+**Kosten:** ein Experte in zwei Läufen, 508 s / 260k und 629 s / 282k Token.
+
+## Runde 18, Stacheldraht weg, weniger Rauch (31.12.2026)
+
+Der aufgerollte Draht verschwindet: `tug-lines.js` las `b.tug.wire`, das Spiel führt den Stand in `b.tug.fence`. Rauch im Tauziehen lebt halb so lang und ist dünner (`SMOKE_CUT` in `real-fx.js`, nur solange die Tauziehen-Szene hängt): Explosion 4,2–7,6 auf 2,1–3,8 s, Wracksäule 7–10,5 auf 3,5–5,25 s, Grabenwolken 26 auf 13. Der klassische Modus bleibt gleich.
+
+**Geprüft:** Draht weg und wieder da (Bilder), keine Konsolenfehler, 13 Tests grün. **Offen:** Rauchwirkung nicht im Bildvergleich, Bildzeit nicht gemessen. Punkte-Boni: erst Zielbild, Bau nach Zustimmung.
+
+**Kosten:** ein Experte (Bau und Zielbild), 602 s, 204k Token.
+
+## Runde 19, Punkte-Boni: Ablauf (31.12.2026)
+
+Zahl am Abschussort, ×-Stempel, Flug in die eigene Ecke, Serienbanner ab 5, eigener Ton; die Rollräder und der große Rand-Zähler sind weg. Das Aussehen ist vorläufig und steht allein in `tug-pop-look.js`; es wird nach dem neuen Zielbild (Spieloptik, bunt) gebaut. Gelesen wird `b.tug.pops = [{ team, x, y, points, mult, at }]`; fehlt es, zählt der echte Zuwachs aus `b.tug.score`, ohne Faktor.
+
+**Geprüft:** im Spiel ohne Konsolenfehler, nach Verlassen nichts übrig, Tonspitze 0,56, 13 Tests grün; Faktor nur mit von Hand gesetzten Werten. **Offen:** Aussehen, kleine „×N“-Marken im Feld, Ton nicht angehört.
+
+**Kosten:** ein Experte, 439 s, 175k Token.
+
+## Runde 19, Boni an die neuen Punktwerte (31.12.2026)
+
+Die Zahlen kommen aus `kill = { team, pts, mult, x, y }` am Todes-Ereignis (Spielstand 3a1c1002), zugeführt über `ostEvents` in `render3d.js`. Groß (Münzregen) erst ab 400 Punkten; der ×-Stempel steht bei Faktor über 1. Punktplatten fassen 6 Stellen. Angezeigt wird nie mehr, als in `b.tug.score` ankommt; Serienpunkte zählen mit, sobald das Spiel sie dort verbucht.
+
+**Geprüft:** im Spiel kommen die Tode im Zufluss an, Stempel mit von Hand gesetzten Werten gesehen, 13 Tests grün. **Offen:** echte Faktoren erst nach dem Zusammenführen mit dem Spiel-Stand; die Punktplatte wird von den Schildern „Brandgraben“ und „Minen“ überdeckt (wird mit der neuen Optik versetzt).
+
+**Kosten:** ein Experte in zwei Läufen, etwa 244k Token, 358 s.
+
+## Runde 19, Boni-Optik im Zwischenstil (31.12.2026)
+
+Dunkle Stahlplatten mit Nieten, Splitter und Funken, Leuchtspur, roter ×-Stempel, Serienbanner mit Warnstreifen (`tug-pop-look.js`); die kleinen „×N“-Marken im Feld sind weg. Die Punktplatten sind flach, damit der Knopf „Damm brechen“ und die Zahl sich in der Startansicht nicht überlappen.
+
+**Geprüft:** Bilder bei 1600 × 900 und 1366 × 768, keine Konsolenfehler, nach Verlassen nichts übrig, 13 Tests grün. **Offen:** Faktoren nur mit von Hand gesetzten Werten; Bewegung und Ton nicht angesehen oder angehört; beim Verschieben der Kamera kann ein Knopf über die Platte wandern.
+
+**Kosten:** ein Experte in drei Läufen, etwa 174k Token, 361 / 442 / 634 s.
