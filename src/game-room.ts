@@ -9,7 +9,6 @@ import { avatarUrl, isAvatar } from "../public/avatars.js";
 import type { PlayerCard, TugPair } from "./stats";
 import { agreed, BOT_LEVELS, confirmedBy, endOf, seatRecord, type BalanceRecord } from "./balance-record";
 import { forbiddenIn } from "../public/flag-check.js";
-import { cheatsOn } from "./auth.js";
 import { offeredMap } from "./maps";
 // @ts-ignore plain JS module
 import { loadoutOk } from "../public/tug-cards.js";
@@ -325,7 +324,6 @@ export class GameRoom extends DurableObject<Env> {
     if (msg?.type === "join") {
       const att = ws.deserializeAttachment() as Attachment;
       const before = JSON.stringify(g); // a spectator or a reload with the same token and name changes nothing: then nothing is written (Cloudflare Free plan, docs/packages/cloudflare-sparen.md V2)
-      if ((msg.tug === true || g.tug) && !cheatsOn(this.env)) return send(ws, { type: "error", code: "closed" }); // "Tauziehen" against a human: test system and local only
       if (msg.tug === true && g.phase === "lobby" && g.players.every((p) => p === null)) { g.tug = true; g.tugDraftOn = msg.draft === true; g.players = [null, null]; g.ready = [false, false]; g.alt = false; g.map = ""; }
       const cards = g.tug && loadoutOk(msg.cards) ? [...(msg.cards as string[])] : null;
       if (!g.tug && msg.size === 4 && g.phase === "lobby" && g.players.every((p) => p === null)) { g.players = [null, null, null, null]; g.ready = per(g, false); }
@@ -610,7 +608,7 @@ export class GameRoom extends DurableObject<Env> {
       if (g.statsBy && !g.counted) { g.statsBy = Date.now(); await this.settle(g); } // a rematch never throws away a result that is not counted yet
       if (g.phase !== "over") return; // the other click already began the rematch
       this.clearDeadlines(g);
-      if (g.tug && cheatsOn(this.env)) this.swapSides(g);
+      if (g.tug) this.swapSides(g);
       g.phase = "lobby";
       g.ready = per(g, true); // asking for / accepting the rematch is the ready click
       g.log = []; g.winner = null; g.endTick = 0;
@@ -969,7 +967,7 @@ export class GameRoom extends DurableObject<Env> {
     this.clearSums();
     if (tutorial) g.seed = crypto.getRandomValues(new Uint32Array(1))[0]; // every other match got its seed when both clicked ready (the loading screen before the pick)
     g.loaded = undefined; g.loadEnd = 0;
-    g.startAt = Date.now() + (g.tug && cheatsOn(this.env) && !g.tugDraft ? TUG_DRAW_MS : COUNTDOWN_MS); // after a draft the drawing has been shown already // "Tauziehen" with the new rules: the drawing of the event is the countdown
+    g.startAt = Date.now() + (g.tug && !g.tugDraft ? TUG_DRAW_MS : COUNTDOWN_MS); // after a draft the drawing has been shown already // "Tauziehen" with the new rules: the drawing of the event is the countdown
     this.ctx.waitUntil(this.report(g));
     g.cards = undefined;
     this.ctx.waitUntil(this.readCards(g));
@@ -1088,7 +1086,7 @@ export class GameRoom extends DurableObject<Env> {
   /** "Tauziehen": the two accounts of the room, when both seats have one and they differ (the balance is for two friends). */
   private tugAccounts(g: Stored): [string, string] | null {
     const [a, b] = [g.players[0]?.uid, g.players[1]?.uid];
-    return g.tug && cheatsOn(this.env) && a && b && a !== b ? [a, b] : null;
+    return g.tug && a && b && a !== b ? [a, b] : null;
   }
   private async readPair(g: Stored): Promise<void> {
     const uids = this.tugAccounts(g);
@@ -1246,7 +1244,7 @@ export class GameRoom extends DurableObject<Env> {
             probe: !!g.probe, alt: !!g.alt && !!g.probe, map: g.map ?? "", series: g.series?.w ?? null, cards: g.cards ?? null,
             winner: g.winner, ...(g.forfeit ? { forfeit: true } : {}), ...(g.unrated ? { unrated: true } : {}), endTick: g.endTick, aborted: !!g.aborted, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? per(g, 1),
-            ...(g.tug ? { tug: { pair: g.pair ?? null, v2: cheatsOn(this.env), loadouts: per(g, null).map((_, i) => (g.phase === "play" || g.phase === "over" ? g.tugCards?.[i] ?? null : null)), strikes: g.phase === "play" || g.phase === "over" ? g.tugStrikes ?? null : null, draft: g.tugDraft && g.phase === "pick" ? { event: g.tugDraft.event, picks: g.tugDraft.picks, mine: seat === null ? null : g.tugDraft.now[seat], chosen: g.tugDraft.now.map((v) => v !== null), from: g.tugDraft.from, until: g.tugDraft.until } : null }, draw: !!g.draw, unrated: !!g.unrated, unratedWhy: g.unratedWhy ?? null } : {}),
+            ...(g.tug ? { tug: { pair: g.pair ?? null, v2: true, loadouts: per(g, null).map((_, i) => (g.phase === "play" || g.phase === "over" ? g.tugCards?.[i] ?? null : null)), strikes: g.phase === "play" || g.phase === "over" ? g.tugStrikes ?? null : null, draft: g.tugDraft && g.phase === "pick" ? { event: g.tugDraft.event, picks: g.tugDraft.picks, mine: seat === null ? null : g.tugDraft.now[seat], chosen: g.tugDraft.now.map((v) => v !== null), from: g.tugDraft.from, until: g.tugDraft.until } : null }, draw: !!g.draw, unrated: !!g.unrated, unratedWhy: g.unratedWhy ?? null } : {}),
           },
         });
       } catch {
@@ -1262,7 +1260,7 @@ export class GameRoom extends DurableObject<Env> {
   /** "Tauziehen": an order of this seat; only the listed kinds reach the log, at most TUG_PER_SEC a second and TUG_PER_GAME a match. */
   private async tugOrder(ws: WebSocket, g: Stored, seat: number, msg: { action: unknown; as?: number }): Promise<void> {
     const kind = (msg.action as { type?: unknown } | null | undefined)?.type;
-    const allowed = typeof kind === "string" && (TUG_ORDERS.includes(kind) || (cheatsOn(this.env) && TUG_ORDERS_V2.includes(kind)));
+    const allowed = typeof kind === "string" && (TUG_ORDERS.includes(kind) || TUG_ORDERS_V2.includes(kind));
     if (!allowed || msg.as !== undefined) return send(ws, { type: "error", code: "bad" });
     const now = Date.now(), recent = (this.tugTimes.get(seat) ?? []).filter((t) => now - t < 1000);
     if (recent.length >= TUG_PER_SEC || g.log.filter((e) => e.team === seat).length >= TUG_PER_GAME) return send(ws, { type: "error", code: "bad" });

@@ -44,8 +44,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   const me = () => M?.seat ?? 0;
   const long = () => !!M?.b?.tug.v2;
   const cam = { x: TUG.w / 2, zoom: 1, follow: true }, touches = new Map();
-  let onTest = false; // the test system plays the new rules against the computer too (online the room says so: tug.v2)
-  const who = online || tutorial ? null : loadMe().then((a) => { onTest = !!a?.cheats; }, () => {});
+  const newRules = !online && !tutorial; // the new rules against the computer, open on live since V788 (online the room says so: tug.v2)
   const keys = new Set();
 
   const el = document.createElement('div'); el.id = 'tug'; if (online) el.className = 'tg-online'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
@@ -159,8 +158,8 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   }
 
   function start(drafted) {
-    if (!drafted && onTest && !online && !tutorial) return draftLocal();
-    M = tutorial ? tutorialMatch() : newTugMatch({ seed: drafted?.seed ?? (Math.random() * 1e9) | 0, loadouts: drafted?.decks ?? [loadout], level, report: true, v2: onTest, strikes: drafted?.strikes ?? null });
+    if (!drafted && newRules) return draftLocal();
+    M = tutorial ? tutorialMatch() : newTugMatch({ seed: drafted?.seed ?? (Math.random() * 1e9) | 0, loadouts: drafted?.decks ?? [loadout], level, report: true, v2: newRules, strikes: drafted?.strikes ?? null });
     dress(); build(); controls();
     el.focus({ preventScroll: true });
     if (tutorial) lesson = createTugTutorial(el, M, { lang: l, again, close });
@@ -202,8 +201,8 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   function cards() { end(); choose(); }
   async function choose() {
     if (online) return connect(); // against a person the cards are drafted in the room
-    await who; if (!alive) return;
-    if (onTest) { const lv = await chooseLevel(el, l); if (!alive) return; if (!lv) return close(); level = lv; return start(); }
+    if (!alive) return;
+    if (newRules) { const lv = await chooseLevel(el, l); if (!alive) return; if (!lv) return close(); level = lv; return start(); }
     const pick = await chooseLoadout(el, l);
     if (!alive) return; if (!pick) return close();
     loadout = pick.list; level = pick.level; start();

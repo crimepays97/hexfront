@@ -59,11 +59,10 @@ beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => vi.useRealTimers());
 
 describe("the lock", () => {
-  it("without the test switch no Tauziehen room comes into being", async () => {
+  it("Tauziehen is open without the test switch (live since V788)", async () => {
     const w = world(false), a = w.socket("a");
     await w.say(a, join);
-    expect(a.sent).toEqual([{ type: "error", code: "closed" }]);
-    expect(w.g()).toBeUndefined();
+    expect(a.sent[0]).toMatchObject({ type: "joined", seat: 0, tug: true });
   });
   it("a normal match still works without the switch", async () => {
     const w = world(false), a = w.socket("a");

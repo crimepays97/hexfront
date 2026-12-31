@@ -8,7 +8,7 @@ export const MAP_LIM = { w: [1000, 24000], h: [1000, 10000], items: 4000, units:
 export const mapId = (v: unknown): string => (typeof v === "string" && /^(?:[a-z0-9-]{1,32}|c:[a-z0-9]{10})$/.test(v) ? v : "");
 
 /** Official maps that live offers too: the entries of public/maps/list.js without test: true (a test keeps them equal). */
-export const LIVE_MAPS = ["aussenposten"];
+export const LIVE_MAPS = ["aussenposten", "vostokgorod"];
 /** The map a room or a search may use: the test system takes every id, live the official maps above and community maps. */
 export const offeredMap = (v: unknown, staging: boolean): string => { const id = mapId(v); return staging || id.startsWith("c:") || LIVE_MAPS.includes(id) ? id : ""; };
 
