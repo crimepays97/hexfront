@@ -22,6 +22,7 @@ import { payIn, spentOf } from "./ledger.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { tugApply, tugSetup, tugStep } from "./tug.js";
 import { noteSum, SUM_TICKS } from "./tug-sum.js";
+import { noteRecap, RECAP_TICKS } from "./tug-recap.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
@@ -365,7 +366,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
     b.units.push(nest);
   }
   if (b.hz.ids.length) for (const team of pl) if (b.factions[team] === "cartel") startBoss(b, team);
-  if (opts.tug) tugSetup(b, opts.tug); // the mode "Tauziehen" (tug.js): its own field, units, orders and steps
+  if (opts.tug) tugSetup(b, opts.tug, seed); // the mode "Tauziehen" (tug.js): its own field, units, orders and steps
   return b;
 }
 
@@ -1386,6 +1387,7 @@ export function rtAdvance(b, tick, ev = []) {
     }
     rtStep(b, ev);
     if (b.tug && b.tick % SUM_TICKS === 0) noteSum(b); // "Tauziehen" online: both browsers compare these (tug-sum.js)
+    if (b.tug?.v2 && b.tick % RECAP_TICKS === 0) noteRecap(b); // the course of the match for the end screen (display only)
   }
 }
 
@@ -1441,6 +1443,8 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "tac") return (tacMode(a.mode) || tacAlt(a.mode)) && Array.isArray(a.ids) && a.ids.length >= 1 && a.ids.length <= 300 && a.ids.every((i) => Number.isInteger(i) && i >= 0) && toFits(a);
   if (a?.type === "lvup") return hasLevels(a.key);
   if (a?.type === "tierup" || a?.type === "workerup") return true; // workerup: "Tauziehen" only
+  if (a?.type === "lvl") return typeof a.key === "string" && a.key.length <= 8; // "Tauziehen": the level of a card, tugCheck judges it
+  if (a?.type === "blast") return typeof a.key === "string" && a.key.length <= 10 && Number.isFinite(a.x) && Number.isFinite(a.y); // "Tauziehen": a tactical strike
   if (a?.type === "tacnext") return (tacMode(a.mode) || tacAlt(a.mode)) && toFits(a); // rtApply takes these in the new "Classic" only
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
@@ -1456,7 +1460,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }),
-    ignite: () => ({ type: "ignite" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), workerup: () => ({ type: "workerup" }),
+    ignite: () => ({ type: "ignite" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), lvl: () => ({ type: "lvl", key: a.key }), blast: () => ({ type: "blast", key: a.key, x: a.x, y: a.y }), workerup: () => ({ type: "workerup" }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),

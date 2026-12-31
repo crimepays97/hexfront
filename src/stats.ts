@@ -72,6 +72,8 @@ export interface FullProfile extends Profile {
   playedSecs: number;
 }
 
+/** Wins of the first and the second account asked for; `last`: which of them won the last one, `run` times in a row. */
+export interface TugPair { w: [number, number]; last: 0 | 1; run: number }
 export interface AdminMatch { id: string; ts: number; kind: string; dur: number; ver: number | null; names: [string, string] | string[]; facs: (string | null)[]; winner: number; mode?: "classic" | "alt" }
 export interface AdminData {
   now: number; version: number;
@@ -156,6 +158,8 @@ export class Stats extends DurableObject<Env> {
       sql.exec("CREATE INDEX IF NOT EXISTS balance_mode_ts ON balance_matches (mode, ts DESC)");
       sql.exec("CREATE INDEX IF NOT EXISTS users_rating ON users (rating DESC)");
       sql.exec("CREATE INDEX IF NOT EXISTS matches_pair ON matches (uid, opp_uid, ts)");
+      // "Tauziehen": the balance of two accounts (a < b); counts only, no names
+      sql.exec("CREATE TABLE IF NOT EXISTS tug_pairs (a TEXT NOT NULL, b TEXT NOT NULL, wa INTEGER NOT NULL, wb INTEGER NOT NULL, last TEXT NOT NULL, run INTEGER NOT NULL, game TEXT NOT NULL, PRIMARY KEY (a, b))");
       sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
       sql.exec("CREATE TABLE IF NOT EXISTS sound_levels (key TEXT PRIMARY KEY, trim_db REAL NOT NULL, updated_at INTEGER NOT NULL, who TEXT NOT NULL)"); // /sound: dB trim per sound key ("m", "g:<group>", channel ids)
       // once: the board is calculated from all matches played so far (human against human, both signed in)
@@ -173,6 +177,24 @@ export class Stats extends DurableObject<Env> {
   }
 
   /** The saved sound levels of the test system (see public/sound-levels.js): { trim: {channel: dB}, group: {id: dB}, master: dB }. */
+  /** "Tauziehen": the balance of two accounts in the order they are asked in; null before their first counted match. */
+  tugPair(uids: [string, string]): TugPair | null {
+    const [a, b] = [...uids].sort();
+    const r = this.ctx.storage.sql.exec("SELECT wa, wb, last, run FROM tug_pairs WHERE a = ? AND b = ?", a, b).toArray()[0] as { wa: number; wb: number; last: string; run: number } | undefined;
+    if (!r) return null;
+    return { w: uids[0] === a ? [r.wa, r.wb] : [r.wb, r.wa], last: r.last === uids[0] ? 0 : 1, run: r.run };
+  }
+
+  /** Enters a match once (`game`: room and seed; the same one again changes nothing). */
+  tugResult(game: string, uids: [string, string], winner: 0 | 1): TugPair | null {
+    const [a, b] = [...uids].sort(), won = uids[winner], wa = won === a ? 1 : 0;
+    this.ctx.storage.sql.exec(
+      "INSERT INTO tug_pairs (a, b, wa, wb, last, run, game) VALUES (?, ?, ?, ?, ?, 1, ?) ON CONFLICT(a, b) DO UPDATE SET wa = wa + excluded.wa, wb = wb + excluded.wb, run = CASE WHEN last = excluded.last THEN run + 1 ELSE 1 END, last = excluded.last, game = excluded.game WHERE game <> excluded.game",
+      a, b, wa, 1 - wa, won, game,
+    );
+    return this.tugPair(uids);
+  }
+
   soundLevels(): { trim: Record<string, number>; group: Record<string, number>; master: number; at: number } {
     const rows = this.ctx.storage.sql.exec("SELECT key, trim_db, updated_at FROM sound_levels").toArray() as { key: string; trim_db: number; updated_at: number }[];
     const out = { trim: {} as Record<string, number>, group: {} as Record<string, number>, master: 0, at: 0 };

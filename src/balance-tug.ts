@@ -1,12 +1,12 @@
 // The report of a match of "Tauziehen" (public/balance-tug.js). It comes from one browser alone, so every key is checked against the data of
 // the mode and every number is limited; a report with anything unknown is refused as a whole.
 // @ts-ignore plain JS module, shared with the browser and the tests
-import { loadoutOk, TUG, TUG_TIER } from "../public/tug-cards.js";
+import { draftDeckOk, loadoutOk, TUG, TUG_TIER } from "../public/tug-cards.js";
 import type { BalanceRecord, SeatRecord } from "./balance-record";
 
 export const TUG_CARD_KEYS: readonly string[] = Object.keys(TUG_TIER);
 export const TUG_FORT_KEYS: readonly string[] = Object.keys(TUG.forts);
-export const TUG_BUILD_KEYS: readonly string[] = ["worker", "workerup", "tier2", "tier3", "tier4", "keep1", "keep2", "keep3", "keep4", "wall", "guns", "spark"];
+export const TUG_BUILD_KEYS: readonly string[] = ["worker", "workerup", "tier2", "tier3", "tier4", "keep1", "keep2", "keep3", "keep4", "wall", "guns", "spark", "lvl2", "lvl3"];
 export const TUG_LEVELS = ["easy", "medium", "hard"];
 /** The houses lose their last hit points by themselves shortly after the overtime: no match reaches 20 minutes. */
 export const TUG_MAX_TICKS = 20 * 60 * 60;
@@ -17,7 +17,7 @@ const whole = (v: unknown, lo: number, hi: number): v is number => typeof v === 
 
 /** The record of a report, without id, time and version (the server sets them); null when it is not a plausible report. */
 export function tugRecord(x: unknown): Omit<BalanceRecord, "id" | "ts" | "ver"> | null {
-  if (!table(x) || !TUG_LEVELS.includes(x.level as string) || !loadoutOk(x.loadout) || !["win", "loss", "draw", "left"].includes(x.result as string)) return null;
+  if (!table(x) || !TUG_LEVELS.includes(x.level as string) || !(loadoutOk(x.loadout) || draftDeckOk(x.loadout)) || !["win", "loss", "draw", "left"].includes(x.result as string)) return null;
   if (!whole(x.ticks, 300, TUG_MAX_TICKS) || !whole(x.trench, 0, Math.ceil(x.ticks / TUG.trench.cool) + 1) || !table(x.units) || !table(x.build)) return null;
   const cards = x.loadout as string[], ticks = x.ticks;
   const units: NonNullable<SeatRecord["units"]> = {}, build: Record<string, number> = {};

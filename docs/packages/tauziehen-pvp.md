@@ -216,3 +216,10 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 5. **Computer als Messgerät:** er spielt nicht wie ein Mensch; die Grenzen belegen keinen Spielspaß.
 6. **Eintönige Eröffnung:** verdeckte Auswahl bis zur ersten Lieferung (20 s) und 45 s Sammel-Ladezeit; gleiche Ladezeiten takten beide Seiten gleich. In den Testpartien beobachten.
 7. **Cloudflare Free:** jeder Befehl schreibt eine Zeile; die Summen erhöhen die Zahl der Nachrichten.
+
+## Stand 31.12.2026: Kartenwahl
+
+- Kartenwahl vor jeder Partie (6/4/4/2 Einheiten und 2 Taktikschläge je Spieler), Level für Einheiten, drei neue Einheiten.
+- Vom Inhaber gestrichen: Zielwahl für die Armee, Pumpwerk (P9), Sammeln (P7). Sperrfeuer (P8) ist als Taktikschlag in der Kartenwahl aufgegangen.
+- Maßstab für alles Weitere: ultra simpel.
+- Offen: Balance ungemessen, die drei neuen Figuren sind Platzhalter, der Allein-Teil von `test/tug-ui.mjs` klickt noch die alte Auswahl.

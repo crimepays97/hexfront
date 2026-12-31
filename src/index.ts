@@ -59,7 +59,7 @@ function verdict(rows: { id: string; uid: string; ver: number; vote: number; pro
 
 type Vote = { id: string; uid: string; name: string; ver: number; at: number; vote: number; proxy_by?: string | null };
 /** Internal viewer pages (html and script): test system and local only. */
-const VIEWERS = ["/fx-lab", "/gallery", "/model-view", "/perf-view", "/world-view"];
+const VIEWERS = ["/fx-lab", "/gallery", "/model-view", "/perf-view", "/world-view", "/tug-draw-lab"];
 /** The one account (PROXY_UID, an admin too) that may enter both approvals at once when the second admin agreed verbally. Nobody when the variable is not set. */
 const isProxy = (env: Env, uid: string) => !!env.PROXY_UID && env.PROXY_UID.trim() === uid && isAdmin(env, uid);
 /** The second admin account for the proxy: the first one in ADMIN_UIDS that is not the proxy itself. */

@@ -14,7 +14,7 @@ type Any = any; // eslint-disable-line
 
 function world(staging: boolean) {
   const writes: string[] = [];
-  const stats = new Proxy({}, { get: (_, k: string) => async () => { if (k !== "liveStart" && k !== "liveEnd") writes.push(k); return null; } });
+  const stats = new Proxy({}, { get: (_, k: string) => async () => { if (k !== "liveStart" && k !== "liveEnd" && k !== "tugPair") writes.push(k); return null; } });
   const env: Any = { STAGING: staging ? "1" : undefined, STATS: { idFromName: () => 0, get: () => stats }, LOBBY: { idFromName: () => 0, get: () => ({ wasRanked: async () => true, wasSearched: async () => false }) } };
   const m = new Map<string, Any>();
   const storage = {
@@ -80,7 +80,7 @@ describe("the lock", () => {
   });
 });
 
-describe("a link match writes nothing", () => {
+describe("a link match writes nothing but the balance of two accounts", () => {
   for (const [what, end] of [
     ["win", async (w: Any, a: Any) => w.say(a, { type: "over", winner: 0, tick: 500 })],
     ["draw", async (w: Any, a: Any) => w.say(a, { type: "over", draw: true, tick: 500 })],
@@ -90,8 +90,9 @@ describe("a link match writes nothing", () => {
       for (const uids of [["a", "b"], [undefined, undefined]]) {
         const { w, a } = await playing(uids);
         await end(w, a);
-        expect(w.g()).toMatchObject({ phase: "over", counted: true });
-        expect(w.writes).toEqual([]);
+        const waits = what === "win" && !!uids[0]; // two accounts: the balance waits for the other browser
+        expect(w.g()).toMatchObject({ phase: "over", ...(waits ? {} : { counted: true }) });
+        expect(w.writes).toEqual(what === "resign" && uids[0] ? ["tugResult"] : []);
       }
     });
   }
@@ -100,6 +101,38 @@ describe("a link match writes nothing", () => {
     for (const ws of [a, b]) { ws.readyState = 3; await w.room.webSocketClose(ws as Any, 1012); }
     expect(w.g().aborted).toBe(true);
     expect(w.writes).toEqual([]);
+  });
+});
+
+describe("the balance and the rematch", () => {
+  const over = { type: "over", winner: 0, tick: 500 };
+  it("counts once, when both browsers agree; not when the match is unrated", async () => {
+    const { w, a, b } = await playing();
+    await w.say(a, over);
+    await w.say(b, over);
+    expect(w.writes).toEqual(["tugResult"]);
+    const two = await playing();
+    (two.w.room as Any).g.unrated = true;
+    await two.w.say(two.a, over);
+    await two.w.say(two.b, over);
+    expect(two.w.writes).toEqual([]);
+  });
+  it("changes the sides and starts without another click", async () => {
+    const { w, a, b } = await playing();
+    const [first, second] = w.g().players.map((p: Any) => p.token), seed = w.g().seed;
+    (w.room as Any).g.tugCards = [["one"], ["two"]];
+    await w.say(a, over);
+    await w.say(b, over);
+    await w.say(a, { type: "restart" });
+    expect(w.state(b).again).toEqual([true, false]);
+    await w.say(b, { type: "restart" });
+    expect(w.g().phase).toBe("pick");
+    expect(w.g().seed).not.toBe(seed);
+    expect(w.g().players.map((p: Any) => p.token)).toEqual([second, first]);
+    expect(w.g().tugCards).toEqual([["two"], ["one"]]);
+    expect([w.state(a).seat, w.state(b).seat]).toEqual([1, 0]);
+    for (const ws of [a, b]) await w.say(ws, { type: "loaded" });
+    expect(w.g().phase).toBe("play");
   });
 });
 

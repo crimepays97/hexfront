@@ -12,7 +12,7 @@ import { tugRecord } from "../src/balance-tug";
 import { newTugMatch } from "../public/tug-match.js";
 
 const LO = [TUG_LOADOUT, TUG_LOADOUT];
-const make = (v2 = true) => { const b = createRt(7, { tug: { loadouts: LO, v2 } }); b.money = [1e6, 1e6]; b.tug.tier = [4, 4]; return b; };
+const make = (v2 = true) => { const b = createRt(7, { tug: { loadouts: LO, v2, event: null } }); b.money = [1e6, 1e6]; b.tug.tier = [4, 4]; return b; };
 const run = (b, ticks) => rtAdvance(b, b.tick + ticks, []);
 const house = (b, t) => b.units.find((u) => u.id === b.tug.hq[t]);
 /** Buys and finishes stages up to `level` in `dir`. */

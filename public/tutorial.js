@@ -235,6 +235,7 @@ export function createTutorial(ctx) {
       if (typeof document !== 'undefined') explaining(false);
     },
     get active() { return active; },
+    get ended() { return active && ended; },
     /** Called a few times per second by game.js. */
     update() {
       if (!active || ended) return;

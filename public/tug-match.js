@@ -8,8 +8,8 @@ import { tugBot } from './tug-bot.js';
 import { sendTugReport, tugReport } from './balance-tug.js';
 
 /** bot: the sides the computer plays. */
-export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'medium', report = false, v2 = false } = {}) {
-  const b = createRt(seed, { tug: { loadouts, levels: [0, 1].map((t) => (bot.includes(t) ? level : 'medium')), v2 } }); // v2: the page sets it on the test system
+export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'medium', report = false, v2 = false, strikes = null } = {}) {
+  const b = createRt(seed, { tug: { loadouts, levels: [0, 1].map((t) => (bot.includes(t) ? level : 'medium')), v2, strikes } }); // v2: the page sets it on the test system
   const rnd = mulberry32(seed ^ 0x5eed); // the bot's own dice, never b.rng
   /** Orders for a side; returns why it is refused (tugCheck, orders still on their way counted), else null. */
   const act = (team, a) => {
@@ -22,7 +22,7 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
   const f = {
     b, over: null, men: [], tac: [0, 1].map(() => ({ left: sound, used: {} })),
     step(fight, ev = []) {
-      if (b.tick % 30 === 0 && !b.over) for (const team of bot) for (const a of tugBot(rtPreview(b, team), team, rnd)) if (level !== 'easy' || a.type !== 'ignite') act(team, a); // the easy computer leaves its trench cold
+      if (b.tick % 30 === 0 && !b.over) for (const team of bot) for (const a of tugBot(rtPreview(b, team), team, rnd)) if (level !== 'easy' || (a.type !== 'ignite' && a.type !== 'blast')) act(team, a); // the easy computer leaves its trench cold
       rtAdvance(b, b.tick + 1, ev);
       if (b.over && !f.over) { f.over = { winner: b.winner, t: b.tick / 60 }; leave(); }
     },
@@ -30,6 +30,7 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
   /** Tells the server how the match went, once: at the end, or when the player leaves it. */
   let sent = !report;
   function leave(gaveUp) { // `true` from the button "give up"; the event of pagehide does not count as that
+    if (gaveUp === true) f.quit = true; // given up: the match no longer runs
     if (sent) return;
     sent = true;
     globalThis.removeEventListener?.('pagehide', leave);
