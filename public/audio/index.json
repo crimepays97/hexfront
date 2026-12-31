@@ -510,7 +510,9 @@
    "file": "menu-hover-foot.mp3",
    "bytes": 13293,
    "seconds": null,
-   "usedBy": []
+   "usedBy": [
+    "units-menu.js"
+   ]
   },
   {
    "file": "menu-hover.mp3",

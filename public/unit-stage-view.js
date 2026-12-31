@@ -5,7 +5,7 @@ import { ALT_RES } from './squad.js';
 import { statIcon } from './stat-icons.js';
 import { yardText } from './yard.js';
 import { facMods } from './factions.js';
-import { buildTip, cardTip, statRank, fortPrice, levelSwitch, unitLevels, levelMark, levelNote } from './card-tip.js';
+import { buildTip, cardTip, vehicleNote, statRank, fortPrice, levelSwitch, unitLevels, levelMark, levelNote } from './card-tip.js';
 import { RT, TACTICS, workerPrice } from './rt.js';
 import { FORT_KINDS } from './sim.js';
 import { EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
@@ -103,7 +103,7 @@ export function openStage(key, list, lang, color, done, fac = null, level = 1, s
     }
     const fit = shop ? activeOf(store, fac, k) : ''; if (shop) { SHOW.fit = fit ? { [k]: fit } : null; const w = $('.sg-w'), top = keep ? w.scrollTop : 0; w.innerHTML = shopHtml(k, fac, lang, store, shop); w.scrollTop = top; if (!keep) pick(null); $('.sw-spots').innerHTML = spotsHtml(k, fac, lang, store); if (open) { $('.sw-pick').innerHTML = pickHtml(k, fac, lang, store, open); $(`.sw-spot[data-slot="${open}"]`)?.setAttribute('aria-expanded', 'true'); } }
     const tac = TACTICS.includes(k), name = cardName(k, lang).replace(/\u00ad/g, ''), tmp = document.createElement('div'); const lv = FORT_KINDS.has(k) || unitLevels(k) ? SHOW.lv : 0; if (!tac) tmp.innerHTML = cardTip(k, lang, WIKI_CARDS.includes(k) || FORT_CARDS.includes(k) ? (fit ? { ...ALT_RES, fit: { [k]: fit } } : ALT_RES) : {}, WIKI_CARDS.includes(k) ? homeOf(k, fac) : fac && FORT_CARDS.includes(k) ? fac : undefined, false, lv || undefined);
-    $('h2').innerHTML = (unitLevels(k) && lv > 1 ? `<i class="lv-mark">${levelMark(lv)}</i> ` : '') + name; el.setAttribute('aria-label', name); $('small').textContent = (shop ? (FT[lang] ?? FT.en).shop + ' · ' : '') + (tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : tierIn(k, true) ? `${t.tier} ${ROMAN[tierIn(k, true)]}` : ''); $('p').textContent = tac ? tacText(k, lang) : tmp.querySelector('.ct-desc')?.textContent ?? '';
+    $('h2').innerHTML = (unitLevels(k) && lv > 1 ? `<i class="lv-mark">${levelMark(lv)}</i> ` : '') + name; el.setAttribute('aria-label', name); $('small').textContent = (shop ? (FT[lang] ?? FT.en).shop + ' · ' : '') + (tac ? (lang === 'de' ? 'Taktik' : 'Tactics') : tierIn(k, true) ? `${t.tier} ${ROMAN[tierIn(k, true)]}` : ''); $('p').textContent = tac ? tacText(k, lang) : [tmp.querySelector('.ct-desc')?.textContent, vehicleNote(k, lang)].filter(Boolean).join(' ');
     { const s = $('.sg-s'), top = keep && shop ? s.scrollTop : 0; s.innerHTML = tac ? tacHtml(k, lang) : statsHtml(k, tmp, t, lang, lv, fac, fit); s.scrollTop = top; }
     if (!keep) SHOW.resetView(k); SHOW.start(k);
   };
