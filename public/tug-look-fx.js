@@ -7,6 +7,7 @@ import { terrainH } from './terrain.js';
 import { DAY_AIR } from './day-cycle.js';
 import { createCombo } from './tug-combo.js';
 import { createUnitHover } from './tug-unit-hover.js';
+import { createTugEvent } from './tug-event.js';
 import { flameFire } from './flame-kit.js';
 import { current } from './colors.js';
 import { HB, UNITS } from './sim.js';
@@ -407,9 +408,11 @@ export function createBattle(me = 0) {
   const combo = createCombo(colors, place, slam, me); group.add(combo.group);
   let view = null;
   const hover = createUnitHover(colors, (x, y, z) => place(x, y, z).applyMatrix4(group.matrixWorld).project(view));
+  // the supply crate, the assault and the drums; their dust and flashes come out of the pools above
+  const event = createTugEvent(colors, me, { place, camera: () => view, project: (x, y, z) => place(x, y, z).applyMatrix4(group.matrixWorld).project(view), glow: (...a) => emit(flames, ...a), dust: (...a) => emit(puffs, ...a) }); group.add(event.group);
   /** A new match in the same scene (the next one against the same person): nothing of the old one stays. */
   function forget() {
-    combo.forget(); hover.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
+    combo.forget(); hover.forget(); event.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
     for (const p of [flames, puffs, falls]) for (const o of p.list) o.age = o.life;
   }
 
@@ -498,6 +501,7 @@ export function createBattle(me = 0) {
       });
       combo.frame(b, clock, dt, DAY_AIR.value.x);
       if ((view = camera)) hover.frame(b);
+      event.frame(b, dt, lead);
       // move and draw the particles
       group.getWorldQuaternion(face).invert(); if (camera) face.multiply(camera.quaternion);
       for (const [p, set, lit] of [[flames, glow, true], [puffs, dust, false], [falls, marks, true]]) {
@@ -517,7 +521,7 @@ export function createBattle(me = 0) {
       }
     },
     dispose() {
-      combo.dispose(); hover.dispose();
+      combo.dispose(); hover.dispose(); event.dispose();
       for (const o of [land, lights.mesh, holes.mesh, dust.mesh, glow.mesh, marks.mesh]) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); }
       for (const t of textures) t.dispose();
     },
