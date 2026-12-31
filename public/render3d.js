@@ -5,6 +5,7 @@ import { createRacketFx, knock, shiftOf } from './racket-fx.js';
 import { PERF, FLOOR_GLOW, HQ, BLOOD } from './perf.js';
 import { DAY_AIR, SKYU, hazeOf, lightAt, setSky } from './day-cycle.js'; // the hour of the day
 import { fogTile } from './real-fx.js';
+import { leaving } from './leave-guard.js';
 import { REAL } from './real.js'; // the column of smoke of a fire comes from real-fx.js (burn) while REAL is on
 import { WIND } from './world-plants.js'; // the one wind: the smoke of fires and wrecks drifts with it (Ben 19.12.2026)
 import { hqSet, hqReady, hqWanted } from './hq-tex.js';
@@ -210,7 +211,7 @@ export function createRenderer(cv, opts) {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); }); // let the browser restore the context instead of leaving a dead canvas
-  cv.addEventListener('webglcontextrestored', () => location.reload());
+  cv.addEventListener('webglcontextrestored', () => { leaving(); location.reload(); }); // the game's own reload: no question
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap; hardShadows();

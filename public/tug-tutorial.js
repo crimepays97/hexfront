@@ -124,6 +124,7 @@ export function createTugTutorial(el, M, { lang, again, close }) {
 
   enter(0);
   return {
+    get ended() { return ended; },
     frame() {
       // the windows of the mode itself (pause, giving up) lie over the tutorial
       const covered = !!el.querySelector('.tg-screen:not([hidden])');
