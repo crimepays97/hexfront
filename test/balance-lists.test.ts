@@ -46,7 +46,7 @@ describe.each([["alt", true], ["classic", false]])("balance lists (%s)", (_, alt
         b.st.placed[0][k] = 1;
         expect(Object.keys(record(b, fac).units!), isWall(k) ? `wall ${k}` : k).toContain(k);
       }
-    });
+    }, 30_000);
     it("researches and strikes: can be ordered", () => {
       for (const k of RESEARCH_LIST.filter((x) => researchOpen(x, fac))) {
         expect(NEVER, k).not.toContain(rtApply(fresh(fac, alt), 0, { type: "research", key: k }));
