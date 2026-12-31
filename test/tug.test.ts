@@ -40,10 +40,10 @@ describe("Tauziehen: setup and loadout", () => {
 
 describe("Tauziehen: the new rules (tug.v2)", () => {
   const v2 = () => createRt(1, { tug: { loadouts: [TUG_LOADOUT, TUG_LOADOUT], v2: true, event: null } });
-  it("a lane twice as long, the houses and the trenches at its ends", () => {
+  it("a long lane, the houses and the trenches at its ends", () => {
     const b = v2();
-    expect([b.w, house(b, 0).x, house(b, 1).x]).toEqual([8000, TUG.hqX, 8000 - TUG.hqX]);
-    expect(TUG.v2.trenchX[0] + TUG.v2.trenchX[1]).toBe(8000);
+    expect([b.w, house(b, 0).x, house(b, 1).x]).toEqual([10400, TUG.hqX, 10400 - TUG.hqX]);
+    expect(TUG.v2.trenchX[0] + TUG.v2.trenchX[1]).toBe(10400);
   });
   it("a third more money, nothing lost to rounding, and a delivery every 15 s", () => {
     const b = v2();

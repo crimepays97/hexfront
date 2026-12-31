@@ -18,7 +18,7 @@ import { atGoal, targetOf } from "./conquer.js";
 import { POST, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
 import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
-import { tugKey, tugStats } from "./tug-stats.js";
+import { roleStats, tugKey, tugStats } from "./tug-stats.js";
 import { eventRules, eventStats } from "./tug-events.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
@@ -470,6 +470,7 @@ export function statsFor(b, u) {
 }
 function statsNow(b, u) {
   let d = withSpeed(b.tug ? tugStats(statsOf(u.t, u.w), tugKey(u)) : statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
+  if (b.tug?.v2) d = roleStats(d, tugKey(u)); // "Tauziehen", new rules: range and damage by the role of the card
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
   if (u.card === "rek") d = rekStats(d);
   if (GUN_ALT[u.w] && b.research?.[own(u)]?.spot) d = gunStats(d, GUN_ALT[u.w]);
