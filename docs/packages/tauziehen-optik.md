@@ -68,8 +68,25 @@ Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binde
   Draht und Stellung erscheinen, sobald die Regeln sie melden.
 - **Gebaut:** `tug-scene.js` (Breite aus `rules.ch`), `tug-field.js` und `tug-field-map.js` (Plätze aus den
   Regeln, Deko mit der Länge gestreckt), `tug-water.js` (Welle mit der Bahnbreite gestreckt), neu
-  `tug-lines.js`, `render3d.js` (Modell einer Einheit mit `post` bleibt aus).
-- **Vertrag mit den Regeln:** `b.tug.wire[team]` wahr = Draht liegt (Platz `rules.wireLine.at`, sonst 0,475
-  der Länge vom eigenen Ende); eine Einheit mit `post: true` = MG-Stellung dort, wo sie steht; verschwindet
-  sie, bleiben die zerrissenen Säcke.
-- **Offen:** Draht und Stellungen nicht im Spiel angesehen (die Regeln fehlen noch); Leistung ungemessen.
+  `tug-lines.js`.
+- **Stand der Linien:** Der Draht liegt nach `rules.wire`; die MG-Stellungen sind Einheiten vom Typ `mg`
+  und haben das Modell jedes MG-Nests (siehe Runde 2).
+
+## Runde 2: Treffer, Tod, Draht als Figur (31.12.2026)
+
+- **Problem:** Treffer und Tod gingen im Gefecht unter; vom Draht war nur die Beschriftung zu sehen.
+- **Absicht:** Man sieht sofort, wer getroffen wird und wer fällt.
+- **Ziel:** Zwei Trefferstufen, ein sichtbares Zeichen je Gefallenem, Draht und MG-Stellung als Figuren.
+- **Gebaut:**
+  - `tug-look-fx.js`: kleiner Treffer glimmt, schwerer (ab 40 Schaden oder einem Viertel des Lebens) blitzt
+    weiß, mit Funken und Staub. Wer fällt, hinterlässt ein aufsteigendes Kreuz in Teamfarbe, ein Mann dazu
+    einen dunkelroten Spritzer (nur bei eingeschaltetem Blut). Fällt eine Stellung: Blitz und Trümmer.
+    Blitze werden nicht mehr vom Boden abgeschnitten (`depthTest` aus).
+  - `tug-lines.js`: je Seite zwei Rollen Draht über die ganze Breite, Wimpel in Teamfarbe.
+  - MG-Stellung: nichts gebaut, das vorhandene MG-Nest-Modell steht dort schon als Figur. Der eigene,
+    nie sichtbare Sandsack-Entwurf ist wieder entfernt.
+- **Angesehen:** Bilder aus dem echten Spiel mit eingesetzten Männern (Treffer, Kreuze, Draht, Stellungen,
+  Fall einer Stellung), keine Seitenfehler. Leistung nicht gemessen.
+- **Kosten:** kein Subagent.
+- **Offen:** Das Stocken von 50 ms und die leisere Tonspur beim Fall der Dachstellung gehören nicht zur
+  Optik und sind nicht gebaut.
