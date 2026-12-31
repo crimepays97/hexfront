@@ -76,3 +76,12 @@ andere einläuft, gilt als Einfädelung und bekommt keine.
 - Bene (27.12.2026): Vorlage „CLASSIC V2“ unter „Laden“ (`public/maps/classic-v2.js`), die gekürzte Karte des neuen Classic. Änderungen im Editor wirken nicht auf das Spiel; die Datei selbst ist aber die Spielkarte.
 - Bene (29.12.2026): Vorlage „Classic V3“ (`public/maps/classic-v3.js`), Kopie der Karte des neuen Classic, wie sie im Match steht: `classic-v2.js` samt Vorfeld aus `classic-front.js` (Feldwege, Tankstellen, Funkmasten, Felder). Von der KI gewählt: feste Kopie; das Spiel liest sie nicht, spätere Änderungen an der Spielkarte kommen nicht hinein.
 - Bene (27.12.2026): Reichweitenkreis beim Platzieren (vor und nach dem Klick) und beim Anklicken einer Einheit (`reachOf` in `map-data.js`, `reach` in `map-editor.js`). Von der KI gewählt: die zuletzt gesetzte Einheit behält einen dünnen Kreis, kein Kreis im Testkampf.
+
+## Saubere Einmündungen und echte Zebrastreifen (Bene 31.12.2026)
+
+- Wo Straßen zusammentreffen, zeichnet das Bild dort nur noch die offene Fläche; die Straßen selbst enden an ihrem Rand (`cuts`, `cutLine` in `map-data.js`). So ragt keine Linie und kein Straßenende mehr hinein.
+- Flache Abzweigungen sind zwei Arme, die Kreuzung beginnt dort, wo sie auseinander sind. Zwei Straßen, die sich im Winkel an den Enden treffen, werden ohne Markierungen verbunden (`bends`).
+- Zebrastreifen: viele schmale Streifen längs der Straße mit gleich breiten Lücken.
+- Von der KI gewählt: Streifenmaße, Grenze der Abzweigung (höchstens 700 Einheiten), die Verbindung am Knick. Nur Darstellung.
+- Radieren: unveränderte Kurven werden nicht mehr neu gebaut, der Kurvenbau und die Kreuzungssuche sind schneller.
+- Pinsel bis 1000 (Kurvenstraßen weiter höchstens 500, mehr Spuren gibt es nicht).

@@ -1,6 +1,6 @@
 // Buildings turned freely and curved roads in the map editor (Bene 31.12.2026; docs/features/map-editor.md).
 import { describe, it, expect } from "vitest";
-import { newMap, cleanMap, mapCity, mapFight, fits, roadPath, roadAt, houseOf, junctions } from "../public/map-data.js";
+import { newMap, cleanMap, mapCity, mapFight, fits, roadPath, roadAt, houseOf, junctions, cutLine } from "../public/map-data.js";
 import { cityBlocked, cityHit, cityPush } from "../public/city.js";
 import { inside, overlap, nearest, corners } from "../public/tilt.js";
 import { duelStep } from "../public/duel-sim.js";
@@ -88,5 +88,26 @@ describe("crossings", () => {
     const j = junctions(paint("aegis"));
     expect(j.map((q) => q.arms.length)).toEqual([4]);
     expect(junctions(paint("dirt")).length).toBe(0);
+  });
+  it("takes the roads out of the crossing, so that no line or road end reaches into it", () => {
+    const j: any = junctions(made([curve("aegis", [[400, 900], [1800, 900]]), curve("aegis", [[1500, 1600], [1100, 900]])])); // ends on the other at a slant
+    const [through, side] = [0, 1].map((q) => cutLine([[[400, 900], [1800, 900]], [[1500, 1600], [1100, 900]]][q], j.cuts.filter((c: any) => c.q === q)));
+    expect(through.length).toBe(2); // left and right of the crossing
+    expect(side.length).toBe(1);
+    const [x, y] = side[0][side[0].length - 1];
+    expect(y).toBeGreaterThan(900 + 41); // it stops before the other road, not at its middle
+    expect(Math.hypot(x - 1100, y - 900)).toBeGreaterThan(60);
+  });
+  it("makes a flat fork two arms, with the crossing where they have come apart", () => {
+    const j: any = junctions(made([curve("aegis", [[400, 900], [2400, 900]]), curve("aegis", [[800, 900], [1400, 800], [2000, 500]])]));
+    expect(j.length).toBe(1);
+    expect(j[0].arms.length).toBe(3);
+    expect(Math.max(...j[0].arms.map((a: any) => a.mouth))).toBeGreaterThan(200);
+  });
+  it("joins two roads that end at each other without markings", () => {
+    const j: any = junctions(made([curve("aegis", [[400, 500], [900, 900]]), curve("aegis", [[900, 900], [1400, 500]])]));
+    expect(j.length).toBe(0);
+    expect(j.bends.length).toBe(1);
+    expect(j.cuts.length).toBe(2);
   });
 });
