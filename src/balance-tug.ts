@@ -6,7 +6,7 @@ import type { BalanceRecord, SeatRecord } from "./balance-record";
 
 export const TUG_CARD_KEYS: readonly string[] = Object.keys(TUG_TIER);
 export const TUG_FORT_KEYS: readonly string[] = Object.keys(TUG.forts);
-export const TUG_BUILD_KEYS: readonly string[] = ["worker", "workerup", "tier2", "tier3", "tier4"];
+export const TUG_BUILD_KEYS: readonly string[] = ["worker", "workerup", "tier2", "tier3", "tier4", "keep1", "keep2", "keep3", "keep4", "wall", "guns", "spark"];
 export const TUG_LEVELS = ["easy", "medium", "hard"];
 /** The houses lose their last hit points by themselves shortly after the overtime: no match reaches 20 minutes. */
 export const TUG_MAX_TICKS = 20 * 60 * 60;
@@ -22,7 +22,7 @@ export function tugRecord(x: unknown): Omit<BalanceRecord, "id" | "ts" | "ver"> 
   const cards = x.loadout as string[], ticks = x.ticks;
   const units: NonNullable<SeatRecord["units"]> = {}, build: Record<string, number> = {};
   for (const [k, v] of Object.entries(x.units)) {
-    if (!(cards.includes(k) || TUG_FORT_KEYS.includes(k)) || !Array.isArray(v) || !whole(v[0], 1, 500) || !whole(v[1], 0, ticks)) return null;
+    if (!(cards.includes(k) || TUG_FORT_KEYS.includes(k) || k === "brk") || !Array.isArray(v) || !whole(v[0], 1, 500) || !whole(v[1], 0, ticks)) return null;
     units[k] = [v[0], Math.round(v[1] / 60)];
   }
   for (const [k, v] of Object.entries(x.build)) {

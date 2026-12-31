@@ -152,3 +152,27 @@
 #tug.tg-long .tg-goal{top:96px}
 #tug.tg-long .tg-say{top:136px}
 #tug.tg-long .tg-net{top:164px}
+/* the fortifications (tug-keep.js): the three buttons beside the roof guns, the choice of the direction, stage and direction under the life of a house */
+#tug .tg-keep{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;width:clamp(96px,9vw,160px)}
+#tug .tg-keep button{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 4px;line-height:1.15;font-size:clamp(9px,.8vw,13px)}
+#tug .tg-keep button[hidden]{display:none}
+#tug .tg-keep small{font-size:clamp(8px,.65vw,11px);color:#a9cbe0;text-align:center}
+#tug .tg-keep small:empty{display:none}
+#tug .tg-keep kbd,#tug .tg-choose kbd{position:absolute;left:3px;top:2px;font:10px inherit;opacity:.7}
+#tug .tg-choose{position:absolute;left:50%;bottom:190px;transform:translateX(-50%);z-index:2;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;padding:10px 12px;text-align:center;background:rgba(18,15,10,.96);border:1px solid rgba(227,190,110,.5);border-radius:4px;pointer-events:auto}
+#tug .tg-choose[hidden]{display:none}
+#tug .tg-choose h3{margin:0 0 8px;font-size:15px;color:#ffe9b4}
+#tug .tg-choose>div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#tug .tg-choose>div button{position:relative;width:230px;display:flex;flex-direction:column;gap:5px;padding:8px}
+#tug .tg-choose>div b{font-size:17px}
+#tug .tg-choose u{display:block;text-decoration:none;font-size:12px;line-height:1.3;margin-top:3px}
+#tug .tg-choose footer{margin-top:8px}
+#tug .tg-no.tg-dir-wall,#tug .tg-no.tg-dir-guns,#tug .tg-no.tg-dir-spark,#tug .tg-keep .tg-no{opacity:.55}
+#tug .tg-dir-wall b,#tug .tg-works[data-dir=wall]{color:#b8d4ee}
+#tug .tg-dir-guns b,#tug .tg-works[data-dir=guns]{color:#ffa45c}
+#tug .tg-dir-spark b,#tug .tg-works[data-dir=spark]{color:#8ff3ff}
+#tug .tg-works{font-weight:700;line-height:1.15;font-size:clamp(10px,.85vw,13px)}
+#tug .tg-works[hidden]{display:none}
+#tug .tg-works.tg-sealed{color:#fff;text-shadow:0 0 6px #6cf,0 0 3px #000}
+#tug .tg-works.tg-stunned{color:#ff6a5a}
+@media (orientation:portrait) and (max-width:700px){#tug .tg-keep{flex-direction:row;width:auto}#tug .tg-keep button{flex:1;min-height:40px}#tug .tg-keep small{display:none}#tug .tg-choose{bottom:40%}#tug .tg-choose>div button{width:100%}}

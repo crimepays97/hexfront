@@ -2,13 +2,14 @@
 // It reads only what a player sees: its own money, order and houses, and what stands on the field - never the enemy's money or order. It pays like a player.
 import { UNITS } from './sim.js';
 import { TUG, TUG_TIER, tugRules } from './tug-cards.js';
-import { tugNextUp } from './tug.js';
+import { tugNextUp, tugCheck } from './tug.js';
+import { KEEP_DIRS } from './tug-keep.js';
 
 /** Which cards answer what, the cheapest sensible first. */
 const ANTI_AIR = ['ak', 'rpg', 'eli', 'rkt', 'tgr', 'hmr', 'jav', 'apc', 'dro', 'hal', 'vos'];
 const ANTI_ARMOR = ['rpg', 'rkt', 'jav', 'kol', 'zar', 'shm', 'plz', 'dro', 'hal', 'mas'];
 /** What it works towards, one after the other: ['army', money standing in the order], ['workers', count], ['tier', n], ['levels', all workers at n]. After the last one everything goes into the army. */
-const PLAN = [['army', 72], ['workers', 3], ['army', 144], ['workers', 6], ['tier', 2], ['army', 400], ['levels', 2], ['tier', 3], ['army', 900], ['levels', 3], ['tier', 4], ['levels', 4]];
+const PLAN = [['army', 72], ['workers', 3], ['keep', 1], ['army', 144], ['workers', 6], ['tier', 2], ['army', 400], ['keep', 2], ['levels', 2], ['tier', 3], ['keep', 3], ['army', 900], ['levels', 3], ['tier', 4], ['keep', 4], ['levels', 4]]; // 'keep': only the new rules (b.tug.v2)
 const WEIGHT = [0, 1, 1.2, 1.2, 1]; // how the money of the order is spread over the tiers
 const PRESSED = 900; // an enemy this near to the own house presses it
 
@@ -71,6 +72,10 @@ export function tugBot(b, team, rnd) {
     if (money >= priceOf(k)) add(k);
     return out; // bought, or saving for it
   }
+  // the fortifications (new rules): seal under pressure, a wall breaker against a grown house
+  const K = T.keep?.[team];
+  if (K && !tugCheck(b, team, { type: 'seal' }) && (near >= 8 || b.units.some((u) => u.team !== team && u.card === 'brk' && !u.dead))) out.push({ type: 'seal' });
+  if (K && near < 8 && !tugCheck(b, team, { type: 'breaker' }) && value() >= 144) { out.push({ type: 'breaker' }); money -= TUG.breaker.price; }
   // 2. emplacements when the enemy stands before the house
   for (const [key, men] of [['mg', 8], ['pak', 16], ['mor', 24]]) if (near >= men) fort(key);
   // the enemy has clearly more on the field: the army first, no saving for later
@@ -79,6 +84,11 @@ export function tugBot(b, team, rnd) {
   if (near >= 8) { army(); return out; }
   // 3. the next step of the plan
   for (const [what, n] of PLAN) {
+    if (what === 'keep') {
+      if (!K || K.level >= n || K.done || tier < TUG.keep.tierNeed[K.level + 1]) continue;
+      if (money >= TUG.keep.price[K.level + 1]) out.push({ type: 'keep', ...(K.level === 1 ? { dir: KEEP_DIRS[Math.floor(rnd() * KEEP_DIRS.length)] } : {}) });
+      return out;
+    }
     if (what === 'army' ? value() >= n : what === 'workers' ? workers >= n : what === 'tier' ? tier >= n : T.wl[team].length && T.wl[team].every((l) => l >= n)) continue;
     if (what === 'army') army();
     else if (what === 'workers') { if (money >= TUG.workerPrice) out.push({ type: 'worker' }); }
