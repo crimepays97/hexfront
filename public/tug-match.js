@@ -30,6 +30,7 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
   /** Tells the server how the match went, once: at the end, or when the player leaves it. */
   let sent = !report;
   function leave(gaveUp) { // `true` from the button "give up"; the event of pagehide does not count as that
+    if (gaveUp === true) f.quit = true; // given up: the match no longer runs
     if (sent) return;
     sent = true;
     globalThis.removeEventListener?.('pagehide', leave);

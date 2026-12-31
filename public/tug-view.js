@@ -15,6 +15,7 @@ import { newTugNet, createTugRoom, hasTugSeat } from './tug-net.js';
 import { setFoeColor } from './colors.js';
 import { loadMe } from './account.js';
 import { ownAvatar } from './avatars.js';
+import { guardMatch } from './leave-guard.js';
 
 const PITCH = (35 * Math.PI) / 180, FOV = 28; // elevation of the camera, field of view of the renderer
 const HALF = TUG.w / 2 + 200; // half of what the picture is wide at least: the lane, both houses and the workers behind them
@@ -222,7 +223,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   }
   function close() {
     if (!alive) return;
-    alive = false; end(); removeEventListener('keyup', up); el.remove(); done?.();
+    alive = false; unguard(); end(); removeEventListener('keyup', up); el.remove(); done?.();
     if (online) { setFoeColor(null); location.assign(location.pathname); } // a fresh page: the menu, without the room in the address
   }
 
@@ -318,6 +319,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   });
   const up = (e) => keys.delete(e.key.toLowerCase()); addEventListener('keyup', up);
 
+  const unguard = guardMatch(() => !!M?.b && !M.f.over && !M.f.quit && (!M.online || M.session.ph === 'play')); // Ctrl+W by mistake; online the lobby shows a field too
   document.body.append(el); step();
   if (tutorial) start();
   else if (room && hasTugSeat(room)) { loadout = kept(); connect(); } // back after a reload: the room knows the cards of the seat
