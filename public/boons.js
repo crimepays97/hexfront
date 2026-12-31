@@ -18,8 +18,8 @@ export const BOONS = {
   sub: { cash: 100, small: 1, n: 'n', icon: P.bolt, de: 'Trafohaus', en: 'Transformer house' },
 };
 const FIELDS = ['heal', 'cheap', 'veh', 'oil', 'xp', 'cash'];
-/** The picture of such a house: on the map Vostokgorod (ost) a view of the house that stands there. */
-export const boonPic = (key, ost) => (ost ? `/img/op/ost-${key}.webp` : BOONS[key].pic ? `/img/op/${BOONS[key].pic}.webp` : null);
+/** The picture of such a house: on the map Vostokgorod (ost) a view of the house that stands there. No bazaar stands there, so it has no such view. */
+export const boonPic = (key, ost) => (ost && key !== 'bazaar' ? `/img/op/ost-${key}.webp` : BOONS[key].pic ? `/img/op/${BOONS[key].pic}.webp` : null);
 /** The bonus of a building (a line of BOONS), or null. The maps before Vostokgorod name their two by the model. */
 export const boonKey = (c) => c?.boon ?? (c?.model === 'hospital' || c?.model === 'bazaar' ? c.model : null);
 /** What a side holds, added up: { heal, cheap, veh, oil, xp, cash, n: { key: how many } }. */
