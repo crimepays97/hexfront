@@ -12,10 +12,10 @@ const field = () => { const b: any = createRt(1, { factions: ["aegis", "krasny"]
 const put = (b: any, u: any) => { const s = simUnit(b, { id: b.nid++, y: 2500, ...u }, 0); b.units.push(s); return s; };
 
 describe("HUM-R", () => {
-  it("has the Tigr's drive with 100 more health, twice the damage, range 2380 (70 m) and a price of 350,000", () => {
-    const { hp, fuel, c, d, r, r0, cd, half, ...rest } = UNITS.hmr, { hp: th, fuel: tf, c: _c, d: td, r: _r, r0: _r0, cd: tcd, ...tigr } = UNITS.tgr;
+  it("has the Tigr's drive with 100 more health, twice the damage, range 800 and a price of 350,000", () => {
+    const { hp, fuel, c, d, r, cd, half, ...rest } = UNITS.hmr, { hp: th, fuel: tf, c: _c, d: td, r: _r, cd: tcd, ...tigr } = UNITS.tgr;
     expect(rest).toEqual(tigr);
-    expect([hp - th, fuel / tf, r, r0, cd, half]).toEqual([100, 1, 2380, 800, 0.125, 1]);
+    expect([hp - th, fuel / tf, r, cd, half]).toEqual([100, 1, 800, 0.125, 1]);
     expect(d / cd).toBeCloseTo(2 * td / (7 / 60), 0); // slower gun since 23.12.2026, the same damage per second
     expect([TIER.hmr, cardPrice("hmr"), chipPrice("hmr")]).toEqual([2, 350_000, 0]);
   });

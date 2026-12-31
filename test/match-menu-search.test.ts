@@ -27,12 +27,9 @@ describe("window of the mode Classic", () => {
     expect(matchBox("de", "alt", true)).toContain("<back>");
     expect(matchBox("de", "alt", true)).not.toContain("duo");
   });
-  it("locks ranked without a sign-in, like Endless Spawn", () => {
+  it("locks ranked without a sign-in", () => {
     expect(cards(matchBox("de", "alt", false))[0][1]).toBe('data-mode="match" data-ranked="1" disabled');
     expect(matchBox("de", "alt", false)).toContain(TEXT.de.rkRoff);
-  });
-  it("leaves the window of Endless Spawn with two against two", () => {
-    expect(matchBox("de", "classic", true)).toContain('data-mode="duo"');
   });
 });
 

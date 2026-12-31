@@ -5,13 +5,14 @@ import { cardName, priceIn, CARD_ICON, tacOpen } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
 
 export const TAC_SECONDS = 15;
+const TAC_LOW = 5; // the last seconds without a choice
 const T = {
   de: { head: 'Wähle zwei Taktikschläge', sub: 'Nur diese beiden stehen dir im ganzen Spiel zur Verfügung.', ok: 'Bestätigen', left: (n) => `Noch ${n} wählen`, wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Bestätigung entscheidet das Los.', price: 'Preis', cool: 'Abklingzeit', once: 'Einsätze je Spiel', s: 's' },
   en: { head: 'Choose two tactical strikes', sub: 'Only these two are available to you for the whole match.', ok: 'Confirm', left: (n) => `Choose ${n} more`, wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a confirmation, lots are drawn.', price: 'Price', cool: 'Cooldown', once: 'Uses per match', s: 's' },
 };
 const DESC = {
-  de: { strike: 'Jet wirft eine schwere Bombe: 300 Schaden für alles im angeklickten Kreis.', emp: 'Störimpuls im Kreis: alle Einheiten 15 s lang 75 % langsamer, Javelins feuern nicht.', gunship: 'Du steuerst 30 s lang ein Kampfflugzeug und siehst das ganze Feld von oben.', nuke: 'Zerstört nach 5 s alles im großen Radius, auch Eigenes; die Druckwelle reißt weithin Häuser ein. Nur einmal je Spiel.' },
-  en: { strike: 'A jet drops one heavy bomb: 300 damage to everything in the clicked circle.', emp: 'Pulse in a circle: every unit 75 % slower for 15 s, Javelins cannot fire.', gunship: 'You steer a gunship for 30 s and see the whole field from above.', nuke: 'After 5 s it destroys everything in a wide radius, your own units too; the blast wave brings down houses far around. Only once per match.' },
+  de: { strike: 'Jet wirft eine schwere Bombe: 300 Schaden für alles im angeklickten Kreis. Im Classic markierst du zwei Ziele, zwei Jets kommen kurz nacheinander.', emp: 'Störimpuls im Kreis: alle Einheiten 15 s lang 75 % langsamer, Javelins feuern nicht.', gunship: 'Du steuerst 30 s lang ein Kampfflugzeug und siehst das ganze Feld von oben.', nuke: 'Zerstört nach 5 s alles im großen Radius, auch Eigenes; die Druckwelle reißt weithin Häuser ein. Nur einmal je Spiel.' },
+  en: { strike: 'A jet drops one heavy bomb: 300 damage to everything in the clicked circle. In Classic you mark two targets, two jets come in quick succession.', emp: 'Pulse in a circle: every unit 75 % slower for 15 s, Javelins cannot fire.', gunship: 'You steer a gunship for 30 s and see the whole field from above.', nuke: 'After 5 s it destroys everything in a wide radius, your own units too; the blast wave brings down houses far around. Only once per match.' },
 };
 /** What a strike does, in one or two sentences (also for the units overview and the duel simulator). */
 export const tacText = (key, lang) => DESC[lang === 'de' ? 'de' : 'en'][key];
@@ -42,8 +43,10 @@ export function tacUpdate(o) {
       const c = e.target.closest('[data-tac]'); if (c) { toggle(c.dataset.tac); return; }
       if (e.target.closest('.tp-ok') && sel.length === 2) last.onPick([...sel]);
     });
+    let sec = 0;
     const tick = () => {
-      const left = Math.max(0, (last.endAt - Date.now()) / 1000);
+      const left = Math.max(0, (last.endAt - Date.now()) / 1000), s = Math.ceil(left);
+      if (s !== sec) { sec = s; if (s > 0 && s <= TAC_LOW && !last.chosen) last.onLow?.(); } // the clock ticks as the number jumps
       el.querySelector('.tp-s').textContent = Math.ceil(left) + ' ' + T[lang].s;
       el.querySelector('.tp-bar i').style.transform = `scaleX(${Math.min(1, left / TAC_SECONDS)})`;
     };

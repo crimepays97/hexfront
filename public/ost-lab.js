@@ -8,6 +8,7 @@ import { createGround } from './ost/ground.js';
 import { buildDistrict } from './ost/district.js';
 import { PHOTOS, std, makeMats } from './ost/mats.js';
 import * as river from './ost/river.js';
+import { LOOK } from './ost/look.js';
 
 const q = new URLSearchParams(location.search), cv = document.getElementById('cv'), info = document.getElementById('info');
 if (q.get('shot')) document.body.classList.add('shot');
@@ -15,13 +16,13 @@ const opt = async (path) => { try { return await import(path); } catch (e) { con
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 1, 4000);
-const AIR = new THREE.Color('#a3a8a6'); scene.background = AIR;
-const sun = new THREE.DirectionalLight('#ffe6c8', 1.5), SUN = new THREE.Vector3(-0.62, 0.42, 0.55).normalize(); sun.position.copy(SUN).multiplyScalar(500); sun.castShadow = true;
+const AIR = new THREE.Color(LOOK.air); scene.background = AIR;
+const sun = new THREE.DirectionalLight(LOOK.sunCol, LOOK.sun), SUN = new THREE.Vector3(-0.62, 0.42, 0.55).normalize(); sun.position.copy(SUN).multiplyScalar(500); sun.castShadow = true;
 Object.assign(sun.shadow.camera, { left: -440, right: 440, top: 440, bottom: -440, near: 50, far: 1200 }); sun.shadow.mapSize.set(8192, 8192); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.25; sun.shadow.radius = 3;
-scene.add(sun, sun.target, new THREE.HemisphereLight('#b4bfca', '#4b4439', 1.25));
+scene.add(sun, sun.target, new THREE.HemisphereLight(LOOK.sky, LOOK.earth, LOOK.hemi));
 
 await loadPhotos(PHOTOS);
-scene.environment = skyEnv(renderer); scene.environmentIntensity = 0.55;
+scene.environment = skyEnv(renderer); scene.environmentIntensity = LOOK.env;
 const mats = makeMats();
 const ground = createGround(renderer); scene.add(ground.mesh);
 const K = new Kit(), C = makeCtx(K, mats), [props, trees] = await Promise.all([opt('./ost/props.js'), opt('./ost/trees.js')]);
@@ -56,6 +57,6 @@ for (const e of (q.get('gren') || '').split(';').filter(Boolean)) { const [x, z,
 const warm = +(q.get('t') || 0); let tw = 0; const due = () => { for (const b of window.__booms || []) if (!b.done && tw >= b.at) { b.done = 1; b.g ? fx?.grenade(b.x, b.z) : fx?.explode(b.x, b.z, b.s); } };
 for (; tw < warm; tw += 1 / 30) { due(); step(1 / 30); ground.tracks.flush(); } due();
 const follow = q.get('follow');
-const frame = (now) => { if (follow && fx) { const g = follow === 'men' ? fx.men[2].group : fx.mover.group; V.x = g.position.x; V.z = g.position.z; } const dt = q.get('freeze') ? 0 : Math.max(0, Math.min(0.05, (now - prev) / 1000)); prev = now; step(dt); place(); ground.tracks.flush(); post ? post.render(t) : renderer.render(scene, cam);
+const frame = (now) => { if (follow && fx) { const g = follow === 'men' ? fx.men[2].group : fx.mover.group; V.x = g.position.x; V.z = g.position.z; } const dt = q.get('freeze') ? 0 : Math.max(0, Math.min(0.05, (now - prev) / 1000)); prev = now; step(dt); window.__ostCam ? window.__ostCam(cam) : place(); ground.tracks.flush(); /* __ostCam: a picture tool sets its own camera (tools/faction-scenes/ost-shots.mjs) */ post ? post.render(t) : renderer.render(scene, cam);
   acc += dt; if (++frames >= 30) { info.textContent = `${Math.round(frames / acc)} Bilder/s · ${renderer.info.render.triangles.toLocaleString('de-DE')} Dreiecke`; frames = 0; acc = 0; } window.__ostReady = true; requestAnimationFrame(frame); };
-window.__ost = { V, setView, fx, ground, scene, cam, town }; requestAnimationFrame(frame);
+window.__ost = { V, setView, fx, ground, scene, cam, town, post, mats, renderer, sun }; requestAnimationFrame(frame);

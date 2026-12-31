@@ -54,6 +54,35 @@ function pane(ctx, r, x, y, w, h, o) {
   if (state === 'broken' && r() < 0.45) blotch(ctx, r, x + w / 2, y - 4, w * 1.1, '8,7,6', 0.75); // a fire was in there
 }
 
+// Graffiti (Bene 30.12.2026). Words nobody owns: echo, winter, silence, mole, wind, sleep, homewards, empty, north, fox, we are here, east, and a few names of crews that never were.
+const WORDS = ['ЭХО', 'ЗИМА', 'ТИШИНА', 'КРОТ', 'ВЕТЕР', 'СОН', 'ДОМОЙ', 'ПУСТО', 'НОРД', 'ЛИС', 'МЫ ТУТ', 'ВОСТОК', 'ZEF', 'RAKS', 'NOX', 'KIRO', 'DUST', 'ОЛЯ + ДИМА'];
+const PAINT = ['#ec4a2e', '#f4ab1f', '#25b7a6', '#3d83e6', '#d9408f', '#8fd23e', '#f1eee4', '#7d52d6'];
+/** One piece, w by h pixels, standing on `base` about cx: bubble letters with an outline and drips, a quick tag, or a figure; worn by the years. */
+function spray(ctx, r, cx, base, w, h) {
+  const c = canvas(w + 12, h + 16), x = c.getContext('2d'), kind = r(), col = pick(r, PAINT), dark = '#15151a', word = pick(r, WORDS); x.translate(6 + w / 2, 4 + h / 2); x.rotate((r() - 0.5) * 0.07); x.lineJoin = x.lineCap = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (kind < 0.62) { // a throw-up: fat letters, a dark outline, a second colour from below, light on the upper edges
+    let px = h * 0.82; x.font = `900 ${px}px Impact, "Arial Black", sans-serif`; const mw = x.measureText(word).width; if (mw > w * 0.92) { px *= (w * 0.92) / mw; x.font = `900 ${px}px Impact, "Arial Black", sans-serif`; }
+    const col2 = pick(r, PAINT.filter((q) => q !== col)), g = x.createLinearGradient(0, -px / 2, 0, px / 2); g.addColorStop(0.35, col); g.addColorStop(1, col2);
+    x.strokeStyle = dark; x.lineWidth = Math.max(3, px * 0.2); x.strokeText(word, px * 0.05, px * 0.06); x.strokeText(word, 0, 0); x.fillStyle = g; x.fillText(word, 0, 0);
+    x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = Math.max(1, px * 0.035); x.save(); x.beginPath(); x.rect(-w, -h, 2 * w, h * 0.86); x.clip(); x.strokeText(word, -px * 0.012, -px * 0.02); x.restore(); x.fillStyle = g; x.fillText(word, 0, px * 0.015);
+    x.strokeStyle = col2; x.lineWidth = Math.max(1, px * 0.03); for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) { const dx = (r() - 0.5) * Math.min(mw, w * 0.9) * 0.9; x.beginPath(); x.moveTo(dx, px * 0.3); x.lineTo(dx, px * (0.5 + r() * 0.35)); x.stroke(); }
+  } else if (kind < 0.86) { // a tag: one fast line of writing and the stroke under it
+    let px = h * 0.6; x.font = `italic 700 ${px}px "Segoe Script", "Comic Sans MS", cursive`; const mw = x.measureText(word).width; if (mw > w * 0.9) { px *= (w * 0.9) / mw; x.font = `italic 700 ${px}px "Segoe Script", "Comic Sans MS", cursive`; }
+    x.fillStyle = x.strokeStyle = r() < 0.4 ? dark : col; x.lineWidth = Math.max(1, px * 0.05); x.fillText(word, 0, -px * 0.1); x.strokeText(word, 0, -px * 0.1); x.lineWidth = Math.max(1.5, px * 0.09); x.beginPath(); x.moveTo(-w * 0.38, px * 0.5); x.quadraticCurveTo(0, px * (0.3 + r() * 0.3), w * 0.4, px * 0.42); x.stroke();
+  } else { // a figure: a sun, a heart, an eye or a star
+    const s = Math.min(w, h) * 0.42, f = Math.floor(r() * 4); x.strokeStyle = dark; x.fillStyle = col; x.lineWidth = Math.max(2, s * 0.16); x.beginPath();
+    if (f === 0) { x.arc(0, 0, s * 0.55, 0, 7); for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; x.moveTo(Math.cos(a) * s * 0.72, Math.sin(a) * s * 0.72); x.lineTo(Math.cos(a) * s, Math.sin(a) * s); } }
+    else if (f === 1) { x.moveTo(0, s * 0.8); x.bezierCurveTo(-s * 1.5, -s * 0.2, -s * 0.5, -s * 1.1, 0, -s * 0.35); x.bezierCurveTo(s * 0.5, -s * 1.1, s * 1.5, -s * 0.2, 0, s * 0.8); }
+    else if (f === 2) { x.moveTo(-s * 1.2, 0); x.quadraticCurveTo(0, -s, s * 1.2, 0); x.quadraticCurveTo(0, s, -s * 1.2, 0); x.moveTo(s * 0.38, 0); x.arc(0, 0, s * 0.38, 0, 7); }
+    else for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283 - 1.571, q = i % 2 ? s * 0.45 : s; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); if (i === 9) x.closePath(); }
+    x.stroke(); x.fill(); x.stroke();
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-out'; // the years: flakes gone, a damp foot, scratches along the joints
+  for (let i = 0, n = (w * h) / 26; i < n; i++) { x.fillStyle = `rgba(0,0,0,${0.3 + r() * 0.7})`; x.fillRect(r() * c.width, r() * c.height, 1 + r() * 2.5, 1 + r() * 2); }
+  for (let i = 0; i < 3; i++) { x.fillStyle = `rgba(0,0,0,${0.15 + r() * 0.3})`; x.fillRect(0, r() * c.height, c.width, 1 + r() * 2); }
+  ctx.save(); ctx.globalAlpha = 0.78 + r() * 0.2; ctx.drawImage(c, cx - c.width / 2, base - c.height + 6); ctx.restore();
+}
+
 /**
  * A facade. spec: { cols: [[kind, width m], …], storeys, sh, plinth, top, wall: [photo, tint], seams, tile, accent, band, sign, frame, mural }
  * kinds: w window, n narrow window, b balcony door, l loggia, s stair (door below), x blank, g shop glass, e shop entrance, d service door, i industrial window, G garage door.
@@ -107,6 +136,10 @@ export function facade(spec, seed) {
   const damp = ctx.createLinearGradient(0, H - (plinth + 1.6) * PX, 0, H); damp.addColorStop(0, 'rgba(30,34,26,0)'); damp.addColorStop(1, 'rgba(30,34,26,.5)'); ctx.fillStyle = damp; ctx.fillRect(0, H - (plinth + 1.6) * PX, W, (plinth + 1.6) * PX);
   for (let i = 0; i < Wm * 0.12; i++) blotch(ctx, r, r() * W, r() * H, (1 + r() * 3) * PX, r() < 0.6 ? '25,24,22' : '215,210,195', 0.1 + r() * 0.12);
   for (let i = 0; i < Wm * (spec.graffiti ?? 0.06); i++) { ctx.strokeStyle = `rgba(${pick(r, ['15,15,18', '40,60,110', '210,205,195', '120,30,30'])},.7)`; ctx.lineWidth = 1.5 + r() * 1.5; let gx = r() * W, gy = H - (plinth * 0.3 + 0.4 + r() * 1.3) * PX; ctx.beginPath(); ctx.moveTo(gx, gy); for (let j = 0; j < 7; j++) { gx += 3 + r() * 9; gy += (r() - 0.5) * 16; ctx.lineTo(gx, gy); } ctx.stroke(); }
+  { // pieces on the blank walls and on garage doors (Bene 30.12.2026: colour in the grey town). Their own dice, so the rest of the wall stays as it was.
+    const rg = rng(seed * 17 + 3), chance = Math.min(0.9, 0.3 + (spec.graffiti ?? 0.06) * 2.2), room = Math.min(sh * 0.86, 3.4); let gx = 0;
+    for (const [kind, cw] of cols) { if (kind === 'G' ? rg() < 0.22 : kind === 'x' && cw >= 2.4) for (let x0 = gx + 0.3; x0 + 2 <= gx + cw - 0.2;) { const w = Math.min(gx + cw - 0.3 - x0, 2.2 + rg() * 5.5); if (rg() < chance) spray(ctx, rg, (x0 + w / 2) * PX, H - (plinth * (kind === 'G' ? 1 : 0.35) + 0.2 + rg() * 0.3) * PX, w * PX, Math.min(room, w * 0.6) * PX); x0 += w + 0.4 + rg() * 3; } gx += cw; }
+  }
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, 2);
   return { tex: texOf(c), w: Wm, h: Hm, holes: o.holes };
 }

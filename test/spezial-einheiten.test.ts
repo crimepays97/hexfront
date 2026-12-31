@@ -58,7 +58,7 @@ describe("recruit squad (Krasny Vektor)", () => {
     const rek = b.units.find((u) => u.card === "rek");
     const hood = mk(b, { t: "sol", w: "ak", team: 0, x: 500, y: 500 });
     expect(rek.w).toBe(hood.w);
-    expect(statsFor(b, rek)).toMatchObject({ d: 12, r: 2040, cd: 0.7 });
+    expect(statsFor(b, rek)).toMatchObject({ d: 12, r: 700, cd: 0.7 });
     expect(rek.mh).toBe(80); // V568: 80 HP per recruit
   });
   it("Terra Magnum gives no health bonus any more: the own maximum stays", () => {

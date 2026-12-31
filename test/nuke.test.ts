@@ -36,7 +36,6 @@ describe("atom bomb", () => {
     rtApply(b, 0, { type: "nuke", x: 6000, y: 2000 });
     run(b, NUKE.delay * 60 + 1);
     const at = b.nukes[0];
-    b.units = [foe]; // only the fallout: with the longer ranges the nests would shoot him as well
     const hold = (n: number) => { for (let i = 0; i < n; i++) { foe.x = at.x; foe.y = at.y; rtStep(b, []); } };
     const full = foe.hp;
     hold(4 * 60);

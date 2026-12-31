@@ -18,6 +18,7 @@ export const ALT_ECO = {
   },
 };
 export const PICK_SECONDS = 30;
+const PICK_LOW = 5; // the last seconds without a choice
 /** May this seat choose now? Without a draft always; in a ranked draft only on its own turn. */
 export const myTurn = (o) => !o.draft || (!o.draft.done && o.draft.turn === o.seat);
 // the own colour is chosen here, before the game, and nowhere else; the last one used is preselected
@@ -106,8 +107,10 @@ export function pickUpdate(o) {
     el.addEventListener('click', (e) => { const c = e.target.closest('[data-col]:not(:disabled)'); if (c && !last.chosen) last.onColor(c.dataset.col); });
     el.addEventListener('click', (e) => { const f = e.target.closest('[data-bf]:not(:disabled)'); if (f && !last.chosen) last.onBotFac?.(f.dataset.bf || null); }); // against a bot: its faction, before the own choice
     el.querySelector('.pk-own').addEventListener('change', (e) => { if (!last.chosen) last.onColor(e.target.value); }); // 'change', not 'input': the field is repainted once per choice
+    let sec = 0;
     const tick = () => {
-      const left = Math.max(0, (last.endAt - Date.now()) / 1000);
+      const left = Math.max(0, (last.endAt - Date.now()) / 1000), s = Math.ceil(left);
+      if (s !== sec) { sec = s; if (s > 0 && s <= PICK_LOW && !last.chosen && !last.draft?.done && myTurn(last)) last.onLow?.(); } // the clock ticks as the number jumps
       el.querySelector('.pk-s').textContent = Math.ceil(left) + ' ' + x.s;
       el.querySelector('.pk-bar i').style.transform = `scaleX(${Math.min(1, left / (last.draft?.done ? 3 : PICK_SECONDS))})`;
     };

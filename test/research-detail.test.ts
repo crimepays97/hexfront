@@ -41,7 +41,7 @@ describe("detail view of a research", () => {
   });
   it("shows the values before and after, and cannot research in the wiki", () => {
     const open = ctx("freedom", { open: "drill" });
-    expect(researchTree(open)).toContain("65 → 72");
+    expect(researchTree(open)).toContain("6,9 km/h → 7,6 km/h");
     const wiki = researchTree({ ...open, live: false });
     expect(wiki).toContain("400.000 $");
     expect(wiki).not.toContain("rv-buy");

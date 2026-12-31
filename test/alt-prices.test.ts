@@ -31,7 +31,7 @@ describe("prices of the new Classic (Bene 26.12.2026)", () => {
     const b = match(true); b.money = [1e6, 1e6]; b.oilLv = [0, 0]; expect(rtApply(b, 1, { type: "build", key: "oil" })).toBeNull(); expect(1e6 - b.money[1]).toBe(50_000);
   });
   it("satellite station 200,000 $; elsewhere it stays", () => {
-    (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = false; }); // the fog, and with it the station, is out of the game for now (nebel-aus.test.ts)
+    (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = true; }); // the fog, and with it the station, is out of the game for now (nebel-aus.test.ts)
     for (const [alt, want] of [[true, 200_000], [false, 500_000]] as const) for (const p of [0, 1]) { const b = match(alt); b.money = [1e6, 1e6]; expect(buildPrice(b, p, "sat")).toBe(want); expect(rtApply(b, p, { type: "build", key: "sat" })).toBeNull(); expect(1e6 - b.money[p]).toBe(want); }
     expect(buildPrice(match(true), 0, "fact")).toBe(250_000);
   });

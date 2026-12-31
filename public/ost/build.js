@@ -13,7 +13,7 @@ export function makeCtx(K, mats) {
     const p = paneTex();
     mats.pane = new THREE.MeshStandardMaterial({ map: p.map, roughnessMap: p.orm, metalnessMap: p.orm, roughness: 1, metalness: 1, transparent: true, vertexColors: true, envMapIntensity: 3 });
     mats.cloth = new THREE.MeshStandardMaterial({ map: clothTex(), vertexColors: true, roughness: 1 });
-    mats.room = new THREE.MeshBasicMaterial({ map: plainTex('concrete', '#ffffff', { strength: 0.5 }), vertexColors: true }); // what is behind a window: dim, and no sun where the wall would shade it
+    mats.room = new THREE.MeshBasicMaterial({ map: plainTex('concrete', '#ffffff', { strength: 0.5 }), vertexColors: true }); mats.room.userData.noShadow = true; // what is behind a window: dim, and no sun where the wall would shade it
   }
   return { K, mats, face(spec, seed) { const f = facade(spec, seed), name = 'f' + id++; mats[name] = new THREE.MeshStandardMaterial({ map: f.tex, vertexColors: true, roughness: 0.93 }); return { name, ...f }; } };
 }

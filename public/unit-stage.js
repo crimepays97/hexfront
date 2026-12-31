@@ -25,7 +25,7 @@ export const STAGE_TAC = {
 /** What differs from "stands in the middle and fires at a target in front of it". d: distance of the target, loop: seconds after which the show starts afresh
  *  (units that drive or run away), foe: 'men' = visible soldiers who can die (only for the unit that needs them), ally: a damaged vehicle of its own side to be healed, yaw: where the camera stands (default: behind and beside it), pin: it stays where it is (it would walk off to a house or to its army). */
 export const STAGE = {
-  bos: { pin: 1 }, dar: { d: 2600, loop: 26 },
+  bos: { pin: 1 }, dar: { d: 1000, loop: 26 },
   bik: { d: 700, loop: 9, foe: 'men' },
   nar: { d: 700, loop: 14 }, smu: { d: 500, loop: 9 }, bmb: { d: 900, loop: 9, yaw: 0.75 },
   med: { ally: 1, pin: 1, loop: 30 }, rad: { loop: 30 }, spw: { pin: 1, loop: 30 },
@@ -65,7 +65,7 @@ export const SHOW = {
     const fac = UNIT_FACTION[key] ?? (FORT_CARDS.includes(key) ? SHOW.fac ?? null : null), cfg = STAGE[key] ?? {}, x = RT.w / 2, y = RT.h / 2;
     const b = createRt(11 + SHOW.n, { factions: [fac, null], city: false, houses: false });
     b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3];
-    b.research[0].spot = 1; // the numbers of the new Classic (FORT_STATS_ALT, GUN_ALT, HP_ALT, RANGE_ALT)
+    b.research[0].spot = 1; // the numbers of the new Classic (FORT_STATS_ALT, GUN_ALT, HP_ALT)
     const put = (u) => { const v = simUnit(b, { id: b.nid++, ...u }, 1.4); b.units.push(v); return v; };
     const men = (key === 'rek' ? REK.off : [[0, 0]]).map(([ox, oy]) => { const u = put({ ...spawnOf(key), team: 0, x: x + ox, y: y + oy }); u.card = key; return u; });
     if (FORT_KINDS.has(key) && SHOW.lv > 1) for (const u of men) { u.lv = SHOW.lv; u.mh *= FORT_LV[SHOW.lv].hp; u.hp = u.mh; } // the chosen upgrade fights with its own numbers

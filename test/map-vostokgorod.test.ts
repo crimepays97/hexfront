@@ -49,7 +49,8 @@ describe('map Vostokgorod', () => {
   it('the river parts the town: water from edge to edge with three gaps, each a bridge; no house stands in it', () => {
     expect(BRIDGES.length).toBe(3); expect(river.length).toBeGreaterThan(30);
     const wet = (x: number, z: number) => { const [fx, fy] = toField(x, z); return river.some((c) => Math.abs(fx - c.x) <= c.hw && Math.abs(fy - c.y) <= c.hh); };
-    for (let z = Z0 + 1; z < Z1; z += 1.5) { const over = BRIDGES.some((b) => Math.abs(z - b.z) < b.hw - 1), near = BRIDGES.some((b) => Math.abs(z - b.z) < b.hw + 1); if (over) expect(wet(riverX(z), z), 'z ' + z).toBe(false); else if (!near) for (const d of [-RIVER.water, 0, RIVER.water]) expect(wet(riverX(z) + d, z), 'z ' + z + ' d ' + d).toBe(true); }
+    for (let z = Z0 + 1; z < Z1; z += 1.5) { const over = BRIDGES.some((b) => Math.abs(z - b.z) < b.hw - 1), near = BRIDGES.some((b) => Math.abs(z - b.z) < b.hw + 1); if (over) expect(wet(riverX(z), z), 'z ' + z).toBe(false); else if (!near) for (const d of [-RIVER.water, 0, RIVER.water, -(RIVER.bank + 0.3), RIVER.bank + 0.3 /* the parapet and the railing: nobody walks through them (Bene 30.12.2026) */]) expect(wet(riverX(z) + d, z), 'z ' + z + ' d ' + d).toBe(true); }
+    for (const z of [-200, -60, 0, 90, 250]) for (const s of [-1, 1]) expect(wet(riverX(z) + s * (RIVER.bank + 2.6), z), 'promenade ' + z).toBe(false); // ... but on the slabs behind it
     for (const c of houses) { const [x, z] = fromField(c.x, c.y); for (const sx of [-1, 1]) for (const sz of [-1, 1]) expect(inRiver(x + (sx * c.hw) / UPM, z + (sz * c.hh) / UPM, 0, true)).toBe(false); }
   });
 

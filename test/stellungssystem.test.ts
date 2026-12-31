@@ -51,7 +51,7 @@ describe("a man in position", () => {
     expect(Math.hypot(u.x - s.x, u.y - s.y)).toBeLessThan(2)
     expect(u.x).toBeLessThan(w.x) // behind it, seen from the enemy
     expect(Math.abs(u.a)).toBeLessThan(0.01)
-    expect(statsFor(b, u).r).toBe(r0 + 680)
+    expect(statsFor(b, u).r).toBe(r0 + 200)
     steps(b, 600); expect(Math.hypot(u.x - s.x, u.y - s.y)).toBeLessThan(2)
   })
   it("one man per block, only own soldiers, only free blocks", () => {

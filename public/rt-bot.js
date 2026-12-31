@@ -9,7 +9,7 @@
 //  - the Javelin only hurts machines and aircraft, anti-aircraft only aircraft: buy them against what the enemy actually has;
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
 import { oilPriceOf, clampSpawnY, own, sideOf, spawnRange, maxQueueOf, chipNext, deployCheck, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
-import { fuelOf, UNITS } from "./sim.js";
+import { fuelOf, STRIKE, UNITS } from "./sim.js";
 import { botCard } from "./situation.js";
 import { botNow } from "./probe-army.js";
 import { bossWaits } from "./houses.js";
@@ -258,16 +258,19 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
   const money = b.money[team];
   if (L.strike && money >= priceIn("strike", b.alt) + 300_000 && b.tick - (memo.strikeAt ?? -1e9) > 20 * 60) {
     // the densest group of enemy ground units within the blast radius of a strike
-    let best = null;
+    let best = null; const groups = [];
     for (const u of b.units) {
       if (!mobile(u) || u.team === side) continue;
       let value = 0;
       for (const e of b.units) if (mobile(e) && e.team !== side && Math.hypot(e.x - u.x, e.y - u.y) < 110) value += cardPrice(kindOf(e));
       if (best === null || value > best.value) best = { value, x: u.x, y: u.y };
+      if (b.alt) groups.push({ value, x: u.x, y: u.y });
     }
     if (best && best.value >= priceIn("strike", b.alt) * 0.9 * L.strikeF) {
       memo.strikeAt = b.tick;
-      out.push({ type: "strike", x: Math.round(best.x), y: Math.round(best.y) });
+      // the new Classic: the second mark goes on the best group beside the first circle, without one on the same place
+      const next = groups.filter((g) => Math.hypot(g.x - best.x, g.y - best.y) > STRIKE.r).reduce((m, g) => (!m || g.value > m.value ? g : m), null) ?? best;
+      out.push({ type: "strike", x: Math.round(best.x), y: Math.round(best.y), ...(b.alt ? { x2: Math.round(next.x), y2: Math.round(next.y) } : {}) });
       return out;
     }
   }

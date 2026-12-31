@@ -9,12 +9,12 @@ const table = (spd?: number) => { const b = createRt(7, { factions: ["krasny", "
 const until = (b: any, f: () => boolean, max = 9000) => { let n = 0; const ev: any[] = []; while (!f() && n < max) { rtStep(b, ev); n++ } return { n, ev } }
 
 describe("the match stands still for the situation cards", () => {
-  it("nothing moves for 15 s although both have chosen, then both cards for 5 s, then it goes on and they take effect", () => {
+  it("once both have chosen the rest of the countdown is skipped: then both cards for 5 s, then it goes on and they take effect", () => {
     const b = table(), at = b.tick, money = [...b.money]
     expect(b.hold).toBe(1)
     for (const t of [0, 1]) expect(rtApply(b, t, { type: "sit", i: t })).toBeNull()
     const keys = [0, 1].map((t) => handOf(b.sit.open, t)[t])
-    const a = until(b, () => !b.sit.open); expect(a.n).toBe(15 * 60); expect(a.ev.some((e) => e.k === "sitshow")).toBe(true)
+    const a = until(b, () => !b.sit.open); expect(a.n).toBe(Math.round(SIT.lock * 60)); expect(a.ev.some((e) => e.k === "sitshow")).toBe(true)
     expect(b.sit.shown.keys).toEqual(keys); expect([b.tick, b.money]).toEqual([at, money]); expect(b.sit.got.flat()).toEqual([])
     expect(until(b, () => !b.hold).n).toBe(5 * 60); expect(b.tick).toBe(at)
     rtStep(b); expect(b.tick).toBe(at + 1); expect(b.sit.got.map((l: string[]) => l[0])).toEqual(keys)
@@ -23,7 +23,7 @@ describe("the match stands still for the situation cards", () => {
     const b = table(); rtApply(b, 0, { type: "sit", i: 0 }); const hand = handOf(b.sit.open, 1)
     for (let i = 0; i < 20 * 60; i++) rtStep(b); expect(b.sit.open).not.toBeNull()
     const c = structuredClone({ ...b, rng: null }); expect(until(b, () => !b.sit.open).n).toBe(10 * 60); expect(b.sit.shown.keys[1]).toBe(hand[1])
-    expect(rtApply(c, 1, { type: "sit", i: 2 })).toBeNull(); expect(until(c, () => !c.sit.open).n).toBe(1); expect(c.sit.shown.keys[1]).toBe(hand[2])
+    expect(rtApply(c, 1, { type: "sit", i: 2 })).toBeNull(); expect(until(c, () => !c.sit.open).n).toBe(Math.round(SIT.lock * 60)); expect(c.sit.shown.keys[1]).toBe(hand[2])
   })
   it("15 real seconds at triple speed too", () => { const b = table(3); expect(b.sit.open.end - b.sit.open.at).toBe(45 * 60) })
   it("the other modes do not stand still", () => { const b = createRt(7, { factions: ["krasny", "aegis"], probe: true } as any) as any; b.tick = SIT.at[0] * 60 - 1; for (let i = 0; i < 5; i++) rtStep(b); expect(b.sit.open).not.toBeNull(); expect(b.hold).toBeUndefined() })
