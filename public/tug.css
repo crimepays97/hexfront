@@ -525,6 +525,10 @@ body:has(#tug) #optwin #gfxBtn[data-tip][aria-expanded="false"]:is(:hover,:focus
 #tug .tg-lock{width:14px;height:16px}
 #tug .tg-blasts{display:grid;grid-template-columns:none;grid-template-rows:13px 1fr;grid-auto-flow:column;grid-auto-columns:var(--tg-w);gap:2px}
 #tug .tg-blasts>.tg-head{grid-row:1;grid-column:1/span 2}
+/* zoom into the pictures (400 x 320, figure in the middle) so that the figure or vehicle fills the tile */
+#tug :is(.tg-buy,.tg-blast)>i.tg-shot{background-size:175%;background-position:50% 30%}
+#tug :is(.tg-buy,.tg-blast)>i.tg-shot.tg-wide{background-size:148%;background-position:50% 40%}
+#tug .tg-blast>i.tg-shot{background-size:165%;background-position:50% 40%}
 #tug .tg-blast{grid-row:2;justify-content:space-between;padding:1px 1px 2px;min-width:0}
 #tug .tg-blast>i{display:block;flex:none;width:100%;height:var(--tg-pic);background:center/cover no-repeat;border-radius:2px}
 #tug .tg-blast span{white-space:normal;font-size:var(--tg-fs);overflow-wrap:anywhere;hyphens:manual;margin:auto 0;text-align:center}
@@ -549,6 +553,8 @@ body:has(#tug) #optwin #gfxBtn[data-tip][aria-expanded="false"]:is(:hover,:focus
 /* the whole figure or vehicle, uncut, with the name under it (never over it, never broken inside a word) */
 #tug .tg-ihead{grid-column:1;grid-row:1/-1;height:auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.3em;padding:1.6em .3em .4em;background:linear-gradient(#5d4b33 55%,#241d13 55%)}
 #tug .tg-ihead i{position:static;width:100%;aspect-ratio:5/4;background-size:contain;border:0}
+#tug .tg-ihead i.tg-shot{background-size:150%;background-position:50% 26%}
+#tug .tg-ihead i.tg-shot.tg-wide{background-size:135%;background-position:50% 38%}
 #tug .tg-ihead em{font-size:.95em;padding:0 .5em}
 #tug .tg-ihead h4{position:static;margin:0;font-size:1.1em;text-align:center;hyphens:none;overflow-wrap:normal;word-break:keep-all;border-top:2px solid var(--tg-tint);padding-top:.25em}
 #tug .tg-itags,#tug .tg-ibars,#tug .tg-ilines,#tug .tg-ifoot,#tug .tg-info .tg-iwhy{grid-column:2;margin:.35em .6em 0}

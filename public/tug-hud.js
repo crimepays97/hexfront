@@ -19,6 +19,8 @@ import { pairLine, recapHtml } from './tug-recap.js';
 import { current } from './colors.js';
 
 const FORTS = Object.keys(TUG.forts);
+/** Cards whose picture is a vehicle that fills much of the width. */
+const WIDE = new Set('apc bab btr dar dhe dro hal hmr kol lob mas mini nar pkr plz shm tec vol vos zar'.split(' '));
 /** The words of the fortifications (new rules). */
 const K = {
   de: { stage: (n) => `Stufe ${n}`, pick: 'Richtung wählen (fest für die ganze Partie)', building: (s) => `Bau ${s} s`, top: 'Voll ausgebaut', breaker: 'Mauerbrecher', seal: 'Versiegeln', sealed: (s) => `Versiegelt ${s} s`, ready: (s) => `bereit in ${s} s`, soon: 'kommt mit der Lieferung', secs: 'Bauzeit 8 s', close: 'Schließen (Esc)',
@@ -80,7 +82,8 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const takt_ = tugTakt(M.b), secs = (text) => text.replace('20 s', `${takt_ / 60} s`); // the texts name the 20 s of the old rules
   const state = () => rtPreview(M.b, team, M.pending?.() ?? []);
   const root = document.createElement('div'); root.className = 'tg-hud';
-  const art = (key) => `<i style="background-image:url(${draftPic(key).url})"></i>`;
+  // the new pictures have a wide margin: the tiles and the info window zoom in (tug.css), wide vehicles less
+  const art = (key) => `<i class="${draftPic(key).cls ? (WIDE.has(key) ? 'tg-shot tg-wide' : 'tg-shot') : ''}" style="background-image:url(${draftPic(key).url})"></i>`;
   const price = (n) => `<em>${n}</em>`;
   const b_ = B[lang === 'de' ? 'de' : 'en'], gear = (k) => gearHtml(tugLoadout(M.b, k), 'tg-gear', true, lang === 'de' ? 'de' : 'en');
   const cards = [1, 2, 3, 4].flatMap((n) => lo.filter((k) => TUG_TIER[k] === n)); // as they stand on the bar: the number keys
