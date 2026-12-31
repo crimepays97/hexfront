@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WS, f2w } from './models3d.js';
 import { terrainH } from './terrain.js';
 import { DAY_AIR } from './day-cycle.js';
+import { createCombo } from './tug-combo.js';
 import { flameFire } from './flame-kit.js';
 import { current } from './colors.js';
 import { HB, UNITS } from './sim.js';
@@ -397,9 +398,10 @@ export function createBattle(me = 0) {
   let clock = 0, last = -1, origin = f2w(0, 0);
   /** As f2w, written into the one vector: the picture of a full field makes nothing anew. */
   const place = (x, y, z) => at.set(origin.x + x * WS, (z + terrainH(x, y)) * WS, origin.z + y * WS);
+  const combo = createCombo(colors, place); group.add(combo.group); // the numbers of the mass hits
   /** A new match in the same scene (the next one against the same person): nothing of the old one stays. */
   function forget() {
-    seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
+    combo.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
     for (const p of [flames, puffs, falls]) for (const o of p.list) o.age = o.life;
   }
 
@@ -445,6 +447,7 @@ export function createBattle(me = 0) {
           if (live && was > 0) {
             const big = u.t !== 'sol';
             burst(u.x, u.y, big); fall(u);
+            if (!(u.die <= (u.deadAt ?? b.tick))) combo.kill(1 - u.team, u.x, u.y, b.tick); // whose time ran out was not killed
             if (u.roof || u.t === 'mg') collapse(u);
             if (big) { wrecks.push({ x: u.x, y: u.y, t: clock, next: 0 }); pits.push({ x: u.x, y: u.y, turn: (u.id % 7) * 0.9 }); }
             if (wrecks.length > WRECKS) wrecks.shift();
@@ -483,6 +486,7 @@ export function createBattle(me = 0) {
           if (rnd() < dt * (PERF.on ? 1.5 : 5)) emit(puffs, x, y, z + 40, 25 + around(16), 90 + rnd() * 60, around(16), 50, 210, 2.4, 0x221d19, 0, 0.7);
         }
       });
+      combo.frame(b, clock, dt, DAY_AIR.value.x);
       // move and draw the particles
       group.getWorldQuaternion(face).invert(); if (camera) face.multiply(camera.quaternion);
       for (const [p, set, lit] of [[flames, glow, true], [puffs, dust, false], [falls, marks, true]]) {
@@ -502,6 +506,7 @@ export function createBattle(me = 0) {
       }
     },
     dispose() {
+      combo.dispose();
       for (const o of [land, lights.mesh, holes.mesh, dust.mesh, glow.mesh, marks.mesh]) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); }
       for (const t of textures) t.dispose();
     },
