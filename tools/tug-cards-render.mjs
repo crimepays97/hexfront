@@ -1,6 +1,7 @@
-// tug-cards-render.mjs - the pictures of the card draft of "Tauziehen": public/img/tug/unit/<key>.webp and public/img/tug/strike/<name>.webp (400 x 320).
+// tug-cards-render.mjs - the pictures of the card draft of "Tauziehen" (also for the info window of a match): public/img/tug/bg.webp (1600 x 1200, the one
+// background), cut/unit/<key>.webp and cut/strike/<name>.webp (transparent, cut close to the subject with its shadow, longer side about 1100 px).
 // node tools/tug-cards-render.mjs [base url] [keys,...]   Needs the dev server and Chrome or Edge (CHROME=path). New units come from TUG_TIER by themselves.
-// The subject always lies inside the middle of the picture (x 17..83 %, y 11..73 %): the draft cuts with "cover" and boxes from about 0.85 to 1.9 wide, the deck slots are square.
+// Show them as two layers: bg.webp "cover", the picture "contain" with 5 % room around it. Then it fills a frame of any shape and nothing is cut.
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import fs from 'fs';
@@ -16,15 +17,17 @@ const HTML = '<!doctype html><meta charset="utf-8"><script type="importmap">{"im
 async function draw(only) {
   const { createCardModel } = await import('/card-model.js');
   const { TUG_TIER, TUG_STRIKES } = await import('/tug-cards.js');
-  const W = 800, H = 640, out = {}, errors = [];
+  const out = {}, errors = [], LONG = 1050; // LONG: the longer side of a subject in the file
   let seed = 1;
   const rnd = (a = 0, b = 1) => { seed = (seed * 1664525 + 1013904223) >>> 0; return a + (b - a) * (seed / 4294967296); };
-  const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
+  const load = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
   const radial = (g, x, y, r, stops) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); stops.forEach(([at, c]) => gr.addColorStop(at, c)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-  /** The one background of all pictures: a smoky war evening in warm earth colours. */
+  /** The one background of all pictures: a smoky war evening in warm earth colours (drawn on 800 x 600, kept at twice that). */
   function ground() {
     seed = 7;
-    const c = canvas(W, H), g = c.getContext('2d'), line = H * 0.52;
+    const W = 800, H = 600, c = canvas(W * 2, H * 2), g = c.getContext('2d'), line = H * 0.46;
+    g.scale(2, 2);
     let gr = g.createLinearGradient(0, 0, 0, line); gr.addColorStop(0, '#4c3d2a'); gr.addColorStop(1, '#a98a60'); g.fillStyle = gr; g.fillRect(0, 0, W, line);
     for (let i = 0; i < 40; i++) { const x = rnd(0, W), y = rnd(H * 0.05, line), r = rnd(50, 130), col = rnd() < 0.5 ? '60,46,32' : '196,166,120'; radial(g, x, y, r, [[0, `rgba(${col},.16)`], [1, `rgba(${col},0)`]]); }
     g.fillStyle = '#6a563a'; g.beginPath(); g.moveTo(0, line); // a far ridge with broken stumps
@@ -32,35 +35,37 @@ async function draw(only) {
     for (let i = 0; i < 9; i++) { const x = rnd(0, W); g.fillRect(x, line - rnd(30, 62), rnd(4, 9), 40); }
     gr = g.createLinearGradient(0, line, 0, H); gr.addColorStop(0, '#7d6441'); gr.addColorStop(1, '#2e2316'); g.fillStyle = gr; g.fillRect(0, line, W, H - line);
     for (let i = 0; i < 260; i++) { const t = rnd() ** 0.7, y = line + t * (H - line); g.fillStyle = rnd() < 0.5 ? 'rgba(40,30,18,.35)' : 'rgba(190,160,112,.22)'; g.beginPath(); g.ellipse(rnd(0, W), y, rnd(3, 12) * (0.4 + t), rnd(1, 4) * (0.4 + t), 0, 0, 7); g.fill(); }
-    radial(g, W / 2, H * 0.42, W * 0.46, [[0, 'rgba(255,224,165,.42)'], [1, 'rgba(255,224,165,0)']]);
+    radial(g, W / 2, H * 0.45, W * 0.46, [[0, 'rgba(255,224,165,.42)'], [1, 'rgba(255,224,165,0)']]);
     gr = g.createRadialGradient(W / 2, H * 0.45, W * 0.3, W / 2, H * 0.45, W * 0.68); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(12,8,4,.55)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     return c;
   }
-  const BG = ground();
-  const fresh = () => { const c = canvas(W, H), g = c.getContext('2d'); g.drawImage(BG, 0, 0); return [c, g]; };
-  const load = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-  // the safe frame of the subject (see the head of the file)
-  const BOX = { x: W * 0.17, y: H * 0.11, w: W * 0.66, h: H * 0.62 };
+  if (!only || only.includes('bg')) out.bg = ground().toDataURL('image/png');
+  /** The part of a canvas that shows anything. */
+  function bounds(c) {
+    const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (px[(y * c.width + x) * 4 + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
 
   const cm = createCardModel();
   for (const key of Object.keys(TUG_TIER)) {
     if (only && !only.includes(key)) continue;
-    const url = cm.portrait(key, null, 1, [1000, 1000]);
+    const url = cm.portrait(key, null, 1, [2500, 2500]);
     if (!url) { errors.push(key + ': no model'); continue; }
-    const img = await load(url), src = canvas(img.width, img.height), sg = src.getContext('2d');
-    sg.drawImage(img, 0, 0);
-    const px = sg.getImageData(0, 0, src.width, src.height).data;
-    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-    for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (px[(y * src.width + x) * 4 + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 < 0) { errors.push(key + ': empty'); continue; }
-    if (x0 <= 1 || y0 <= 1 || x1 >= src.width - 2 || y1 >= src.height - 2) errors.push(key + ': touches the edge of the render');
-    const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min(BOX.w / bw, BOX.h / bh), w = bw * k, h = bh * k, x = BOX.x + (BOX.w - w) / 2, y = BOX.y + BOX.h - h - (BOX.h - h) * 0.3;
-    const [c, g] = fresh(), foot = y + h;
-    g.save(); g.translate(W / 2, foot - h * 0.04); g.scale(1, 0.16); radial(g, 0, 0, w * 0.62, [[0, 'rgba(15,9,3,.7)'], [0.55, 'rgba(15,9,3,.45)'], [1, 'rgba(15,9,3,0)']]); g.restore();
+    const img = await load(url), src = canvas(img.width, img.height);
+    src.getContext('2d').drawImage(img, 0, 0);
+    const b = bounds(src);
+    if (!b) { errors.push(key + ': empty'); continue; }
+    if (b.x <= 1 || b.y <= 1 || b.x + b.w >= src.width - 1 || b.y + b.h >= src.height - 1) errors.push(key + ': touches the edge of the render');
+    const k = LONG / Math.max(b.w, b.h), w = b.w * k, h = b.h * k, pad = 24;
+    if (k > 1) errors.push(key + ': enlarged ' + k.toFixed(2));
+    const c = canvas(w + 2 * pad, h + h * 0.04 + 2 * pad), g = c.getContext('2d'), foot = pad + h;
+    g.save(); g.translate(c.width / 2, foot - h * 0.035); g.scale(1, Math.min(0.14, (h * 0.075 + pad) / (w * 0.5))); radial(g, 0, 0, w * 0.5, [[0, 'rgba(15,9,3,.7)'], [0.55, 'rgba(15,9,3,.45)'], [1, 'rgba(15,9,3,0)']]); g.restore();
     g.imageSmoothingQuality = 'high';
-    g.shadowColor = 'rgba(20,12,4,.75)'; g.shadowBlur = 14;
+    g.shadowColor = 'rgba(20,12,4,.75)'; g.shadowBlur = 20;
     g.filter = 'brightness(1.12) contrast(1.06)';
-    g.drawImage(src, x0, y0, bw, bh, x, y, w, h);
+    g.drawImage(src, b.x, b.y, b.w, b.h, pad, pad, w, h);
     out['unit/' + key] = c.toDataURL('image/png');
   }
 
@@ -100,7 +105,7 @@ async function draw(only) {
       poly(g, [[445, 80], [320, 295], [390, 295], [345, 465], [495, 235], [415, 235], [485, 80]], '#ffffff', '#0d4f80', 10);
     },
     fire(g) { // burning ground: a wall of flames
-      radial(g, 400, 390, 270, [[0, 'rgba(255,130,20,.85)'], [1, 'rgba(200,50,0,0)']]);
+      radial(g, 400, 300, 215, [[0, 'rgba(255,130,20,.8)'], [1, 'rgba(200,50,0,0)']]);
       const flame = (x, y, w, h, col, lean) => { g.beginPath(); g.moveTo(x - w, y - w * 0.35); g.bezierCurveTo(x - w * 1.25, y - h * 0.45, x - w * 0.1, y - h * 0.55, x + lean, y - h); g.bezierCurveTo(x + w * 0.15, y - h * 0.6, x + w * 1.3, y - h * 0.45, x + w, y - w * 0.35); g.quadraticCurveTo(x, y + w * 0.4, x - w, y - w * 0.35); g.fillStyle = col; g.fill(); };
       for (const [x, h, w, lean] of [[235, 230, 62, -20], [565, 250, 62, 22], [320, 320, 75, 18], [480, 290, 72, -16], [400, 390, 90, 6]]) { flame(x, 450, w, h, '#d93a0c', lean); flame(x, 450, w * 0.68, h * 0.72, '#ff8a14', lean * 0.6); flame(x, 448, w * 0.36, h * 0.44, '#ffe072', lean * 0.3); }
       g.fillStyle = '#21150c'; g.beginPath(); g.ellipse(400, 458, 232, 22, 0, 0, 7); g.fill();
@@ -111,9 +116,11 @@ async function draw(only) {
     if (only && !only.includes(name)) continue;
     if (!strikes[name]) { errors.push(name + ': no drawing'); continue; }
     seed = 11;
-    const [c, g] = fresh();
-    g.translate(W / 2, 270); g.scale(0.9, 0.9); g.translate(-W / 2, -270); // inside the safe frame
+    const big = canvas(1760, 1408), g = big.getContext('2d');
+    g.scale(2.2, 2.2);
     strikes[name](g);
+    const b = bounds(big), k = Math.min(1, LONG / Math.max(b.w, b.h)), c = canvas(b.w * k, b.h * k), cg = c.getContext('2d');
+    cg.imageSmoothingQuality = 'high'; cg.drawImage(big, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
     out['strike/' + name] = c.toDataURL('image/png');
   }
   return { out, errors };
@@ -128,11 +135,14 @@ try {
   await p.goto(base + '/x-tug-cards.html');
   const { out, errors } = await p.evaluate(draw, only ?? null);
   for (const [name, url] of Object.entries(out)) {
-    const file = path.join(ROOT, name + '.webp');
+    const file = path.join(ROOT, name === 'bg' ? '' : 'cut', name + '.webp');
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    await sharp(Buffer.from(url.split(',')[1], 'base64')).resize(400, 320).webp({ quality: 80, effort: 6 }).toFile(file);
+    const png = Buffer.from(url.split(',')[1], 'base64');
+    let webp;
+    for (const quality of [76, 66, 56, 46]) { webp = await sharp(png).webp({ quality, alphaQuality: 75, effort: 6 }).toBuffer(); if (webp.length < 80 * 1024) break; } // under 80 KB a picture
+    fs.writeFileSync(file, webp);
   }
-  const sizes = Object.keys(out).map((n) => fs.statSync(path.join(ROOT, n + '.webp')).size);
+  const sizes = Object.keys(out).map((n) => fs.statSync(path.join(ROOT, n === 'bg' ? '' : 'cut', n + '.webp')).size);
   console.log(sizes.length, 'pictures, total', Math.round(sizes.reduce((a, c) => a + c, 0) / 1024), 'KB, largest', Math.round(Math.max(...sizes) / 1024), 'KB');
   for (const e of errors) console.log('!', e);
 } finally {

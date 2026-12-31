@@ -154,3 +154,11 @@ Die eigene Punktzahl und Serie stehen auf der Seite des eigenen Hauses. Die Punk
 **Geprüft:** beide Sitze im echten Spiel, Bilder, keine Konsolenfehler, nach Verlassen der Partie alles weg, 13 Tests grün; Tonspitze höchstens 0,77. **Offen:** Ton nicht angehört; beim Einschlag überdeckt „×N“ kurz die Nachbarschaft, Zähler und Feld-Schilder können sich überlappen.
 
 **Kosten:** ein Experte, 977 s, 284k Token.
+
+## Runde 12, randfüllende und scharfe Wahlbilder (31.12.2026)
+
+Einheiten und Schläge freigestellt (längere Seite über 900 px) unter `public/img/tug/cut/`, dazu ein Hintergrund `public/img/tug/bg.webp` (1600 × 1200); zusammen 2,85 MB, je höchstens 80 KB. Die Bilder aus Runde 10 bleiben, bis die Kartenwahl auf die neuen umgestellt ist.
+
+**Geprüft:** Kartenwahl mit probeweise eingesetztem CSS (1920 und 1600 breit angesehen, 1366 nur gemessen), Übersichtsbogen angesehen, 3 Testdateien grün. **Offen:** Einbau in Kartenwahl und Infofenster.
+
+**Kosten:** Bild-Experte etwa 317k Token / 814 s (Fortsetzung von Runde 10), Ablage 95k / 31 s.
