@@ -122,7 +122,7 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
   parent.append(box);
   const $ = (q) => box.querySelector(q);
   let shown = -1, done = -1, mine = null, sent = -1, alive = true;
-  let spinning = false, timers = [], reels = [], warned = '', peek = null, sheet = null, sheetTimers = [], opened = 0;
+  let spinning = false, timers = [], reels = [], warned = '', peek = null, sheet = null, sheetTimers = [], opened = 0, after = null; // after: what follows the reveal of the last round
   /** Stops the machine: both cards stand as they are. */
   function settle() {
     timers.forEach(clearTimeout); reels.forEach((off) => off()); timers = []; reels = []; spinning = false;
@@ -132,6 +132,8 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
     sheetTimers.forEach(clearTimeout); sheetTimers = [];
     sheet?.remove(); sheet = null;
   }
+  /** The reveal is over (its time or a click or key). */
+  function closeReveal() { uncover(); const go = after; after = null; go?.(); }
   /** The round r is over: the own card large, then the one received beside it, then both fly into the deck. It goes by itself or with any click or key. */
   function reveal(r, picks) {
     uncover();
@@ -149,7 +151,7 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
     sound('sitlock');
     sheetTimers.push(setTimeout(() => { gift.classList.remove('tgr-hidden'); gift.classList.add('tgr-in'); sound('sitfoelock'); }, GIFT_AT));
     sheetTimers.push(setTimeout(() => fly(slots), FLY_AT));
-    sheetTimers.push(setTimeout(uncover, DRAFT_REVEAL_MS));
+    sheetTimers.push(setTimeout(closeReveal, DRAFT_REVEAL_MS));
   }
   /** Both cards shrink into their slot of the deck; the slot shows its card when they arrive. */
   function fly(slots) {
@@ -184,7 +186,7 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
     sent = shown; mine = i; mark(); window.hexfront?.sound?.ui?.('order');
     onPick(shown, i);
   };
-  const dismiss = () => { if (performance.now() - opened > CLOSE_GUARD) uncover(); };
+  const dismiss = () => { if (performance.now() - opened > CLOSE_GUARD) closeReveal(); };
   box.addEventListener('click', (e) => {
     if (sheet) { dismiss(); return; }
     const b = e.target.closest('button'); if (!b) return;
@@ -281,6 +283,13 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
       }
       if (instant) choose(0);
     },
-    dispose() { alive = false; settle(); uncover(); box.remove(); },
+    /** The last round is over: it is revealed like the others, then go() starts the match. */
+    finish(picks, go) {
+      if (!alive) return;
+      done = picks.length; settle(); history(picks);
+      if (instant || box.closest('.tu-on')) return go();
+      after = go; reveal(picks.length - 1, picks); box.focus({ preventScroll: true });
+    },
+    dispose() { alive = false; after = null; settle(); uncover(); box.remove(); },
   };
 }

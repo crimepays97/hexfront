@@ -140,6 +140,8 @@
 #tug .tg-draftwin .tgk-reveal{position:absolute;inset:0;z-index:5;display:flex;justify-content:center;padding:12px 24px;background:#070604f7;cursor:pointer}
 #tug .tg-draftwin .tgk-reveal>div{display:flex;flex-direction:column;gap:8px;width:min(1300px,100%);min-height:0}
 #tug .tg-draftwin .tgk-rev-round,#tug .tg-draftwin .tgk-rev-hint{margin:0;flex:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-align:center;color:#a99d80}
+/* the round line is as high as the menu and sound buttons at the top right: the two sides begin below them */
+#tug .tg-draftwin .tgk-rev-round{height:50px;line-height:50px}
 #tug .tg-draftwin .tgk-sides{display:flex;gap:16px;flex:1 1 0;min-height:0}
 #tug .tg-draftwin .tgk-sides>section{--side:#7fd36a;display:flex;flex:1 1 0;min-width:0;min-height:0;flex-direction:column;align-items:center;gap:10px;padding:12px 16px 16px;box-sizing:border-box;border-top:6px solid var(--side);background:linear-gradient(color-mix(in srgb,var(--side) 26%,#0b0a07),color-mix(in srgb,var(--side) 7%,#0b0a07))}
 #tug .tg-draftwin .tgk-sides>section.tgr-gift{--side:#f39338}

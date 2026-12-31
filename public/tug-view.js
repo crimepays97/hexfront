@@ -9,7 +9,7 @@ import { newTugMatch } from './tug-match.js';
 import { createTugScene } from './tug-scene.js';
 import { chooseLoadout, chooseLevel } from './tug-loadout.js';
 import { createDraftView } from './tug-draft-ui.js';
-import { newDraft, draftPick, draftTimeout, draftRounds, draftDecks, draftStrikes, autoPick } from './tug-draft.js';
+import { newDraft, draftPick, draftTimeout, draftRounds, draftDecks, draftStrikes, autoPick, DRAFT_ROUNDS } from './tug-draft.js';
 import { createHud } from './tug-hud.js';
 import { playDraw, skipDraw, eventIcon, eventColor } from './tug-draw.js';
 import { EVENT_WORDS, TUG_DRAW_MS, eventOf } from './tug-events.js';
@@ -124,8 +124,9 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
 
   // ----- the card draft (test system) -----
   let dv = null, local = null, deckDraw = null; // local: the draft against the computer; deckDraw: the drawing of the event before a draft
+  let closing = false, netDraft = null; // closing: the last round is being revealed; netDraft: the last state of the room's draft
   const drafting = () => ({ lang: l, foe: online ? M.session.names[1 - me()] || t.foeName : t.cpu, side: me(), instant: skipDraw() });
-  function dropDraft() { dv?.dispose(); dv = null; deckDraw?.dispose(); deckDraw = null; local = null; drawHeld = false; }
+  function dropDraft() { dv?.dispose(); dv = null; deckDraw?.dispose(); deckDraw = null; local = null; closing = false; netDraft = null; drawHeld = false; }
   /** Shows the state d: the drawing of the event first, then the screen of the pairs. now: the clock d.from / d.until are measured with. */
   function draftFrame(d, seed, now, pick, mine, leave) {
     if (!dv) {
@@ -147,8 +148,11 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     const d = local, foePick = (s) => draftPick(s, 1, s.picks.length, autoPick(s.seed ^ 0x5eed, 1, s.picks.length), Date.now()) ?? s;
     if (!d.done) local = draftTimeout(d, Date.now()) ?? (d.now[1] === null ? foePick(d) : d);
     if (local.done) {
+      if (closing) return;
       const rounds = draftRounds(local.seed, local.event), decks = draftDecks(rounds, local.picks), strikes = draftStrikes(rounds, local.picks), seed = local.seed;
-      dropDraft(); start({ seed, decks, strikes });
+      const go = () => { dropDraft(); start({ seed, decks, strikes }); };
+      closing = true;
+      if (dv) dv.finish(local.picks, go); else go(); // the match starts once the last pair has been shown
       return;
     }
     draftFrame(local, local.seed, Date.now(), (round, i) => { if (local) local = draftPick(local, 0, round, i, Date.now()) ?? local; }, local.now[0], close);
@@ -156,10 +160,24 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   /** One picture of the draft against a person: the room counts the rounds. */
   function onlineFrame() {
     const s = M.session, d = s.ph === 'pick' ? M.draft : null;
-    if (!d) { if (dv || deckDraw) dropDraft(); return; }
+    if (!d) {
+      if (closing) return;
+      if (s.ph === 'play' && dv && netDraft?.picks.length === DRAFT_ROUNDS - 1 && M.strikes) return lastReveal();
+      if (dv || deckDraw) dropDraft();
+      return;
+    }
     if (s.pickSeed === null) return;
+    netDraft = { ...d, seed: s.pickSeed };
     drawnSeed = s.pickSeed; // the drawing is not shown once more at the start
     draftFrame(d, s.pickSeed, Date.now() + s.off, (round, i) => M.draftPick(round, i), d.mine, null);
+  }
+
+  /** The room has begun the match (its countdown waits for this): the last round is revealed. The room names the two strikes, from them the choices follow. */
+  function lastReveal() {
+    const pairs = draftRounds(netDraft.seed, netDraft.event)[DRAFT_ROUNDS - 1], mine = me(), [own, gift] = M.strikes[mine], last = [];
+    last[mine] = pairs[mine].indexOf(own); last[1 - mine] = 1 - pairs[1 - mine].indexOf(gift);
+    closing = true;
+    dv.finish([...netDraft.picks, last], dropDraft);
   }
 
   function start(drafted) {
@@ -288,7 +306,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     const id = M.b?.tug.event, left = c ?? 0;
     if (id && stage && left > 0.3 && drawnSeed !== s.seed && !skipDraw()) { drawnSeed = s.seed; draw?.dispose(); draw = playDraw(el, { id, lang: l, elapsed: Math.max(0, TUG_DRAW_MS / 1000 - left), done: () => el.focus({ preventScroll: true }) }); }
     if (draw?.alive && s.ph !== 'play') { draw.dispose(); draw = null; }
-    count.hidden = c === null || !!draw?.alive; if (c !== null) count.textContent = String(Math.ceil(c));
+    count.hidden = c === null || !!draw?.alive || closing; if (c !== null) count.textContent = String(Math.ceil(c));
     const texts = [];
     if (M.joined && !M.connected) texts.push(t.lost);
     else if (s.ph === 'play' && s.online[1 - M.seat] === false) texts.push(t.foeGone);
