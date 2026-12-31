@@ -103,3 +103,123 @@ SC.sitRache = () => { team(NUNCA); const scene = dusk([30, 190]); sunDisc(scene,
   rod(scene, V(0.9, 0.2, 0), V(0.9, 1.6, 0), 0.06, '#24272a'); rod(scene, V(0.9, 1.5, 0), V(0.9, 2.35, 0), 0.11, '#7a5030'); cube(scene, 0.3, 0.36, 0.14, '#24272a', 0.98, 1.35, 0); { const h = mesh(scene, new THREE.SphereGeometry(0.46, 24, 14, 0, 6.29, 0, 1.7), '#4c5a34', V(0.9, 2.3, 0), { side: THREE.DoubleSide }); h.scale.set(1, 0.85, 1.15); mesh(scene, new THREE.TorusGeometry(0.46, 0.04, 8, 30), '#d8382f', V(0.9, 2.26, 0)).rotation.x = Math.PI / 2; }
   { const m = noGun(kneel(soldier(scene, -1.7, 0.4, 0.05, 'gue', { s: 15.5, ...IDLE }), 0.4)); arm(m, 0, [0.6, 0.1, 0.1], [0.9, 0.2, 0]); } soldier(scene, 3.9, -0.7, 2.6, 'rkt', { s: 14, ...IDLE }); soldier(scene, 5.6, -1.4, 2.7, 'gue', { s: 14, ...IDLE });
   A.wreckOf(scene, 'tec', { x: -6.8, z: -6, ang: 0.6, s: 11, seed: 0.5 }); A.smoke(scene, V(-6.6, 2, -6), { n: 14, r: 1, h: 9, op: 0.5, drift: 2 }); light(scene, V(-2, 4, 5), '#ffc8a0', 12, 14); return out(scene, cam(1.8, 10.5, -0.03, 36), '#ff8a50', 0.2, 0.45); };
+
+// aegis21: the speech of the President (menu picture). Needs hero-defs.js.
+{
+const A = window.__api, H = window.__hero, { THREE, V, R } = A;
+const { buildSoldier, poseSoldier } = await import('./model-soldier.js');
+const { teamShades } = await import('./colors.js');
+const { put, soldier, town, sunDisc, flag, sandbags } = H;
+// (Bene 31.12.2026: the speech of the President of Terra Magnum, the seal and the poster are invented)
+const GREEN = '#3fa34d', NAVY = '#1c2a44';
+const cache = new Map();
+const mat = (c) => cache.get(c) || cache.set(c, new THREE.MeshLambertMaterial(c === 'vc' ? { vertexColors: true } : { color: c })).get(c);
+const lam = (c, e) => new THREE.MeshLambertMaterial({ color: c, ...(e ? { emissive: e } : {}) });
+const cube = (g, w, h, d, c, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'string' ? lam(c) : c); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+const ball = (g, r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), new THREE.MeshLambertMaterial({ color: c, flatShading: true })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; g.add(m); return m; };
+
+/** The President: the soldier figure of the game in a navy suit, silver hair, white shirt, green tie. He looks along +x of G. */
+function president(arms) {
+  const G = new THREE.Group(), man = new THREE.Group(); G.add(man);
+  const general = { gen: true, hat: 'bandana', hatCol: '#c9c7c2', jacket: NAVY, shirt: '#f2efe6', trousers: '#18233a', band: GREEN, flair: true };
+  const d = buildSoldier({ g: man, mat, S: 0.1, sh: teamShades(GREEN), armed: false, general, grip: [[3.2, 1.6, 10.6], [3.2, -1.6, 10.6]] });
+  poseSoldier(d, 0, 0, 0, 0);
+  // model units / 10, x = forward, y = up, z = side
+  const g = new THREE.Group(); G.add(g);
+  cube(g, 0.05, 0.3, 0.2, '#f4f1ea', 0.195, 1.29, 0); // shirt front
+  for (const s of [-1, 1]) cube(g, 0.045, 0.36, 0.085, '#111a2e', 0.222, 1.27, s * 0.12, s * 0.33, 0, 0); // lapels
+  cube(g, 0.03, 0.05, 0.065, '#1e6b33', 0.235, 1.405, 0); cube(g, 0.03, 0.27, 0.055, '#2c8a43', 0.235, 1.24, 0); // tie
+  cube(g, 0.02, 0.035, 0.05, '#d8b13a', 0.25, 1.33, 0.13); // pin
+  // silver hair swept back
+  ball(g, 0.2, '#d4d1ca', -0.05, 1.745, 0, 1.05, 0.62, 1.12);
+  ball(g, 0.12, '#e2dfd8', 0.07, 1.8, 0.02, 1.15, 0.6, 1.25);
+  ball(g, 0.14, '#bdbab4', -0.14, 1.66, 0, 0.8, 1.0, 1.25);
+  arms?.(d);
+  return { G, d };
+}
+const lift = (d, i, dir, fore) => { const a = d.arms[i], dn = V(0, -1, 0), u = V(...dir).normalize(); a.s.quaternion.setFromUnitVectors(dn, u); a.e.quaternion.setFromUnitVectors(dn, V(...fore).normalize().applyQuaternion(a.s.quaternion.clone().invert())); };
+
+/* ---------- the poster: his own face, printed in four tones ---------- */
+function bust() {
+  const W = 900, Hh = 900, r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, Hh, false);
+  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight('#ffffff', '#404040', 1.1)); const l = new THREE.DirectionalLight('#ffffff', 2.6); l.position.set(3, 3, -1.6); s.add(l);
+  const p = president((d) => { lift(d, 0, [0.15, -1, 0.25], [0.5, -0.8, 0]); lift(d, 1, [0.15, -1, -0.25], [0.5, -0.8, 0]); }); s.add(p.G);
+  p.G.rotation.y = -0.55;
+  const c = new THREE.PerspectiveCamera(30, 1, 0.1, 30); c.position.set(2.0, 1.32, 0.35); c.lookAt(0, 1.58, 0); r.render(s, c);
+  const k = document.createElement('canvas'); k.width = W; k.height = Hh; const g = k.getContext('2d'); g.drawImage(r.domElement, 0, 0);
+  const id = g.getImageData(0, 0, W, Hh), px = id.data, T = [[20, 42, 30], [34, 98, 58], [118, 160, 92], [240, 222, 170]];
+  for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 40) continue; const lum = (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) / 255; const t = T[lum < 0.2 ? 0 : lum < 0.36 ? 1 : lum < 0.58 ? 2 : 3]; px[i] = t[0]; px[i + 1] = t[1]; px[i + 2] = t[2]; px[i + 3] = 255; }
+  g.putImageData(id, 0, 0); r.dispose(); return k;
+}
+function poster() {
+  const W = 1200, Hh = 1500, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
+  g.fillStyle = '#efe0b4'; g.fillRect(0, 0, W, Hh);
+  g.save(); g.translate(W / 2, 560); g.fillStyle = '#e2a63a'; for (let i = 0; i < 18; i++) { g.rotate(Math.PI / 9); g.beginPath(); g.moveTo(0, 0); g.lineTo(1400, -110); g.lineTo(1400, 110); g.fill(); } g.restore();
+  g.drawImage(bust(), 40, -20, 1120, 1120);
+  g.fillStyle = '#14291e'; g.fillRect(0, 985, W, Hh - 985); g.fillStyle = '#e2a63a'; g.fillRect(0, 985, W, 16);
+  const line = (txt, y, size, col) => { g.font = `900 ${size}px "Arial Black", Impact, sans-serif`; const w = g.measureText(txt).width, k = Math.min(1, 1090 / w); g.save(); g.translate(W / 2, y); g.scale(k, 1); g.fillStyle = col; g.textAlign = 'center'; g.fillText(txt, 0, 0); g.restore(); };
+  line("IT'S A BIG WORLD...", 1092, 82, '#efe0b4');
+  line("IT'S A SMALL WORLD...", 1186, 82, '#efe0b4');
+  line("IT'S KIND OF A", 1280, 82, '#efe0b4');
+  line('MEDIUM-SIZED WORLD', 1396, 118, '#f2b640');
+  line('T E R R A   M A G N U M', 1462, 42, '#8fc08a');
+  g.strokeStyle = '#14291e'; g.lineWidth = 34; g.strokeRect(17, 17, W - 34, Hh - 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
+}
+
+window.SCENES.aegis21 = () => {
+  A.current.own = GREEN; A.current.enemy = '#7a7f86';
+  const scene = A.base([[0, '#3a2a3a'], [0.28, '#8a5a50'], [0.5, '#f0a060'], [0.6, '#ffd090'], [1, '#6a5a44']], '#d99a68', 30, 260, '#ffc080', V(-24, 20, -16), ['#ffd8b0', '#5a4a38', 1.05]);
+  const fill = new THREE.DirectionalLight('#ffe6c8', 1.25); fill.position.set(5, 5, 9); scene.add(fill);
+  A.ground(scene, { base: '#b4925f', dark: '#7d6240', rough: 0, size: 600 });
+  sunDisc(scene, V(-42, 17, -150), 14, '#ffe0a8');
+  town(scene, { x0: -120, x1: 120, z0: -150, z1: -48, bw: 12, gap: 8, hMin: 5, hMax: 22, lit: 0.25, wall: ['#c8ac80', '#b89a70', '#d6bc90', '#a88c68'], glass: '#3a3028', roof: '#7a6248', rough: 0 });
+  for (const [x, z, h, s] of [[-34, -70, 26, 0.3], [-15, -96, 30, 1.2], [27, -90, 28, 2.0], [46, -72, 24, 0.8]]) A.turbine(scene, x, z, h, '#f0e4cc', s);
+  // the stage with its steps and a skirt in the colours of the state
+  const st = new THREE.Group(); scene.add(st);
+  cube(st, 9.6, 1.2, 3.6, '#6b5436', 0, 0.6, -0.4); cube(st, 9.7, 0.1, 3.7, '#8a6e47', 0, 1.22, -0.4);
+  for (let i = 0; i < 16; i++) cube(st, 0.6, 0.95, 0.05, i % 2 ? '#2c8a43' : '#efe0b4', -4.5 + i * 0.6, 0.62, 1.43);
+  cube(st, 9.6, 0.1, 0.07, '#d8b13a', 0, 1.13, 1.45);
+  // the President, one fist up, the other hand on the lectern
+  const p = president((d) => { lift(d, 0, [0.15, 0.72, 0.68], [0.3, 1, -0.05]); lift(d, 1, [0.15, -0.85, -0.55], [0.9, -0.35, -0.15]); });
+  p.G.position.set(-1.3, 1.27, 0.35); p.G.scale.setScalar(1.32); p.G.rotation.y = -Math.PI / 2 + 0.36; scene.add(p.G);
+  // lectern with seal and microphones
+  const L = new THREE.Group(); L.position.set(-1.07, 1.27, 0.98); L.rotation.y = 0.18; L.scale.set(1.15, 1.06, 1.1); scene.add(L);
+  cube(L, 0.7, 0.86, 0.34, '#4a3520', 0, 0.43, 0); cube(L, 0.84, 0.08, 0.46, '#8a6a40', 0, 0.9, 0, 0.16);
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 24), lam('#d8b13a')); seal.rotation.x = Math.PI / 2; seal.position.set(0, 0.52, 0.19); L.add(seal);
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.05, 24), lam('#2c8a43')); inner.rotation.x = Math.PI / 2; inner.position.set(0, 0.52, 0.2); L.add(inner);
+  { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 + Math.PI / 2, rr = i % 2 ? 0.05 : 0.12; sh[i ? 'lineTo' : 'moveTo'](rr * Math.cos(q), rr * Math.sin(q)); } const star = new THREE.Mesh(new THREE.ShapeGeometry(sh), lam('#f2d060', '#3a2c08')); star.position.set(0, 0.52, 0.232); L.add(star); }
+  for (const [x, tilt] of [[-0.28, 0.42], [-0.12, 0.22], [0.27, -0.45]]) { cube(L, 0.018, 0.34, 0.018, '#202020', x, 1.07, 0.02, -0.35, 0, tilt); ball(L, 0.045, '#1a1a1a', x - tilt * 0.17, 1.25, -0.045, 1, 1.3, 1); }
+  { const sp = new THREE.SpotLight('#ffe9c0', 34, 14, 0.3, 0.6, 1.4); sp.position.set(0.6, 6.2, 4.2); sp.target.position.set(-1.3, 3.0, 0.35); scene.add(sp, sp.target);
+    const rim = new THREE.PointLight('#ffb060', 9, 5, 1.6); rim.position.set(-2.3, 3.6, -0.7); scene.add(rim); A.sprite(scene, A.glowTex, V(-1.3, 3.2, -0.9), 3.6, '#ffc478', 0.5); }
+  // the poster on its scaffold
+  const P = new THREE.Group(); P.position.set(1.62, 0.2, -1.9); P.rotation.y = -0.16; scene.add(P);
+  const tex = poster();
+  cube(P, 3.66, 4.5, 0.12, '#2a2018', 0, 3.62, -0.08);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 4.375), new THREE.MeshBasicMaterial({ map: tex, fog: false, color: '#f2e8da' })); face.position.set(0, 3.62, 0); P.add(face);
+  for (const s of [-1.9, 1.9]) { cube(P, 0.14, 6.1, 0.14, '#3a3a38', s, 3.05, -0.1); for (let i = 0; i < 5; i++) cube(P, 0.06, 1.45, 0.06, '#3a3a38', s, 0.8 + i * 1.15, -0.28, 0.5); }
+  for (const x of [-1.2, 0, 1.2]) { cube(P, 0.3, 0.14, 0.2, '#202020', x, 1.27, 0.35); A.sprite(scene, A.glowTex, V(1.62 + x, 1.62, -1.45), 1.0, '#ffe2a0', 0.55); }
+  // banners of the state
+  const bc = document.createElement('canvas'); bc.width = 256; bc.height = 768; { const g = bc.getContext('2d'); g.fillStyle = '#23703a'; g.beginPath(); g.moveTo(0, 0); g.lineTo(256, 0); g.lineTo(256, 768); g.lineTo(128, 690); g.lineTo(0, 768); g.fill(); g.fillStyle = '#d8b13a'; g.fillRect(14, 0, 12, 700); g.fillRect(230, 0, 12, 700);
+    g.strokeStyle = '#efe0b4'; g.lineWidth = 14; g.beginPath(); for (let i = 0; i < 6; i++) { const q = i * Math.PI / 3 - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](128 + 92 * Math.cos(q), 250 + 92 * Math.sin(q)); } g.closePath(); g.stroke(); g.fillStyle = '#efe0b4'; g.beginPath(); for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? 26 : 62; g[i ? 'lineTo' : 'moveTo'](128 + rr * Math.cos(q), 250 + rr * Math.sin(q)); } g.fill(); g.font = '900 170px "Arial Black"'; g.textAlign = 'center'; g.fillText('TM', 128, 520); }
+  const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
+  for (const [x, z, y] of [[-4.55, -1.9, 3.6], [-2.95, -2.7, 3.9], [4.55, -2.2, 3.55]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 3.15, 6, 18), new THREE.MeshLambertMaterial({ map: bt, side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 }));
+    const a = b.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(a.getX(i) * 5 + a.getY(i) * 1.6 + x) * 0.07); b.geometry.computeVertexNormals(); b.position.set(x, y, z); scene.add(b); cube(scene, 1.25, 0.07, 0.07, '#d8b13a', x, y + 1.6, z); cube(scene, 0.08, y + 1.6, 0.08, '#2a2018', x, (y + 1.6) / 2, z - 0.1); }
+  // the militia: honour guard at attention on the ground and on the stage
+  const guard = (x, y, z, ang, s = 10) => soldier(scene, x, z, ang, 'ak', { y, s, ex: { tg: 0, rc: 0 } });
+  for (const [x, z, a] of [[-4.3, 1.9, 1.35], [-3.4, 2.2, 1.55], [3.0, 1.9, 1.75], [4.0, 1.6, 1.9]]) guard(x, 0, z, a, 9.6);
+  for (const [x, z, a] of [[-3.55, -0.7, 1.4], [-2.65, -1.1, 1.5]]) guard(x, 1.27, z, a);
+  // a tank of the militia and a technical behind the stage, gunships and bombers in the sky
+  put(scene, 'kol', { x: -8.6, z: -7, ang: 1.15, s: 9 });
+  put(scene, 'kol', { x: 9.6, z: -9, ang: 2.0, s: 9 });
+  for (const [x, y, z, s] of [[-5.6, 7.3, -13, 10], [8.6, 8.2, -17, 10], [-12.5, 9.6, -24, 10]]) put(scene, 'dro', { x, y, z, ang: 1.25, s, mv: 100 });
+  // the crowd in front: backs of the men, rifles and fists up
+  const crowd = [[-2.7, 3.5, 1], [-1.9, 3.9, 1], [-0.8, 3.65, 0], [0.2, 4.05, 0], [1.05, 3.8, 0], [1.9, 4.0, 0], [2.8, 3.4, 1]];
+  crowd.forEach(([x, z, up], i) => { const o = soldier(scene, x, z, -1.57 + R(-0.2, 0.2), 'ak', { y: (up && x < 0 ? -0.2 : -0.52) - (i % 3) * 0.05, ex: { tg: 0, rc: 0 } }); if (up) { const side = x < 0 ? 1 : 0; A.raise(o, side, [0.45, 1, side ? -0.5 : 0.5], [0.15, 1, side ? -0.1 : 0.1]); } });
+  for (const [x, z, lean] of [[-9, -20, 0.38], [-3, -30, -0.2], [7, -26, 0.16], [13, -18, -0.4]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.12, 30, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#ffdca0', transparent: true, opacity: 0.055, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); c.position.set(x - Math.sin(lean) * 15, Math.cos(lean) * 15, z); c.rotation.z = lean; scene.add(c); }
+  // confetti
+  for (let i = 0; i < 260; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.035), new THREE.MeshBasicMaterial({ color: ['#2c8a43', '#efe0b4', '#f2b640', '#ffffff'][i % 4], side: THREE.DoubleSide })); m.position.set(R(-5.5, 5.5), R(1.4, 6), R(-1.6, 3)); if (Math.abs(m.position.x + 1.2) < 0.5 && m.position.y < 3.2) m.position.y += 1.6; if (m.position.x > -0.2 && m.position.x < 3.4 && m.position.z > -1.8 && m.position.y < 2.7) m.position.x -= 3.9; m.rotation.set(R(0, 3), R(0, 3), R(0, 3)); scene.add(m); }
+  for (let i = 0; i < 70; i++) A.sprite(scene, A.glowTex, V(R(-9, 9), R(0.4, 7), R(-12, -3)), R(0.05, 0.14), '#ffd890', 0.8);
+  return { scene, cam: A.camera(V(-0.1, 1.55, 6.7), V(0.08, 3.06, 0), 40), grade: { tint: '#ff9a5a', tintA: 0.2, bloom: 0.26, vig: 0.5 } };
+};
+}
