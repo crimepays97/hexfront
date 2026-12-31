@@ -49,7 +49,7 @@ export const TUG = {
     life: { factor: 1.8, min: 60 * 60 },
     // two lighter lines between minefield and middle, measured from the own end: barbed wire slows enemy ground units (`half` to both sides of `at`,
     // `factor` of the step), behind it sandbag posts with a weak MG (`y`: share of the width; can be destroyed)
-    wire: { at: 4500, half: 100, factor: 0.5 }, nest: { at: 3900, y: [0.3, 0.7], hp: 250, dmg: 0.2, range: 550 },
+    wire: { at: 4500, half: 100, factor: 0.5, cool: 30 * 60 }, nest: { at: 3900, y: [0.3, 0.7], hp: 250, dmg: 0.2, range: 550 },
     // the two other traps of a side, measured from its end of the lane: a minefield near the middle that goes off by itself and is laid again,
     // and a dam in front of the house that its owner breaks once a match; the wave throws the enemy's ground units back
     mineField: { at: 3300, half: 185, damage: 150, reload: 40 * 60 }, damBreak: { at: 1100, back: 280, damage: 400, push: 350 } },
