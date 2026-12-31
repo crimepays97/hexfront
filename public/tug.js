@@ -5,7 +5,7 @@ import { camoOf, strikeBombs, hbOf, hurt, simUnit, statsFor, statsOf, stepBattle
 import { FLOOD, FRONT } from './tug-flood-data.js';
 import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
-import { TUG, TUG_CH, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, TUG_BONUS, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugCardPrice, tugRules } from './tug-cards.js';
+import { TUG, TUG_CH, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, TUG_BONUS, TUG_SCORE, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugCardPrice, tugRules } from './tug-cards.js';
 import { tugKey, tugStats } from './tug-stats.js';
 import { COMBO, comboSpeed, fitFx, gearCode, gearPrice, gearRows, roll, tugRush } from './tug-gear.js';
 import { FIT } from './fits.js';
@@ -427,17 +427,22 @@ function traps(b) {
 
 /** The stage of a series of n kills. */
 const stageOf = (n) => COMBO.stages.filter((s) => n >= s).length;
-/** Kills of this tick count up for the other side; reaching a stage gives its bonus. Each kill adds 1 + stage points (shown only, read by no rule). */
+/** The points of a destroyed unit of the field, for the other side: { team, pts, mult, x, y } (TUG_SCORE); `worth`: its price in this match,
+ *  `series`: the factor of the run of kills it belongs to (1 + stage, `combo`). */
+function killScore(b, u, worth, series) {
+  const team = 1 - u.team, mid = b.w / 2, way = team ? b.w - u.x : u.x; // way: how far from the shooter's own end
+  const mult = Math.round((1 + (TUG_SCORE.top - 1) * Math.max(0, Math.min(1, (way - mid) / (b.w - TUG.stop - mid)))) * 10) / 10; // one decimal: the shown factor is the counted one
+  return { team, pts: Math.round((worth * TUG_SCORE.per * mult) / TUG_SCORE.round) * TUG_SCORE.round * series, mult, series, x: u.x, y: u.y };
+}
+
+/** Kills of this tick count up for the other side; reaching a stage gives its bonus. Returns how long each side's run was before. */
 function combo(b, down, ev) {
-  const got = [0, 0];
+  const got = [0, 0], before = [0, 0];
   for (const u of down) if (u.born !== undefined) got[1 - u.team]++;
   for (const team of [0, 1]) {
     if (!got[team]) continue;
     const c = b.tug.combo[team], on = b.tick < c.until, chain = c.n && b.tick - c.last <= COMBO.window;
-    const was = chain ? c.n : 0, n = was + got[team], stage = stageOf(n);
-    let points = 0;
-    for (let i = was + 1; i <= n; i++) points += 1 + stageOf(i);
-    b.tug.score = swap(b.tug.score, team, b.tug.score[team] + points);
+    const was = (before[team] = chain ? c.n : 0), n = was + got[team], stage = stageOf(n);
     let { level, until } = c;
     if (stage > stageOf(was)) {
       level = on ? Math.max(level, stage) : stage;
@@ -447,6 +452,7 @@ function combo(b, down, ev) {
     b.tug.combo = swap(b.tug.combo, team, { n, level, until, last: b.tick });
     if (b.tug.tally && n > b.tug.tally[team].bestCombo) tally(b, team, 'bestCombo', () => n);
   }
+  return before;
 }
 /** The counter falls back when no kill follows in time, the bonus when its time is up. */
 function comboEnd(b) {
@@ -509,13 +515,21 @@ function strike(b, ev) {
     if (was > 0 && o.hp <= 0) { o.killer = src; s.kills++; down.push(o); }
   }
   hits.length = 0;
-  if (b.tug.combo) combo(b, down, ev);
+  const run = b.tug.combo ? combo(b, down, ev) : [0, 0]; // the place in the run of each side, counted on below
   for (const u of down) {
     u.dead = true;
     u.deadAt = b.tick;
-    if (u.born !== undefined) b.tug.lost[u.team] += tugPrice(b, tugKey(u)) / menOf(tugKey(u));
-    if (b.tug.meter && u.born !== undefined) score(b, u);
-    ev.push({ k: 'death', u });
+    const death = { k: 'death', u };
+    if (u.born !== undefined) {
+      const worth = tugPrice(b, tugKey(u)) / menOf(tugKey(u));
+      b.tug.lost[u.team] += worth;
+      if (b.tug.meter) score(b, u); // the assault bar counts by tier, not by these points
+      if (b.tug.score) {
+        death.kill = killScore(b, u, worth, 1 + stageOf(++run[1 - u.team])); // the display shows it at the place of the kill
+        b.tug.score = swap(b.tug.score, death.kill.team, b.tug.score[death.kill.team] + death.kill.pts);
+      }
+    }
+    ev.push(death);
   }
 }
 
