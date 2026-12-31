@@ -11,6 +11,7 @@ import { seeded } from './tug-look.js';
 import { FIELD, LONG, damPhase, minePhase, trapX } from './tug-field-map.js';
 import { createWater } from './tug-water.js';
 import { createMarks } from './tug-marks.js';
+import { createBlasts } from './tug-mine-fx.js';
 
 // ----- the makings -----
 const geoOf = (geo, color) => {
@@ -31,8 +32,8 @@ function canvas(w, h, draw) {
 }
 const STONE = ['#b8a078', '#a58d68', '#c7b08a'], WALL = ['#9d8c70', '#8b7a60', '#b0a084'];
 
-/** rules: tugRules(v2); w, ch: the lane; burst(x, y, big): an explosion of the battle picture. */
-export function createField(rules, w, ch, burst) {
+/** rules: tugRules(v2); w, ch: the lane. */
+export function createField(rules, w, ch) {
   const group = new THREE.Group(), geos = [], mats = [], texs = [];
   const keep = (list, x) => { list.push(x); return x; };
   const solid = keep(mats, new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -98,10 +99,25 @@ export function createField(rules, w, ch, burst) {
   }));
   const signMat = keep(mats, new THREE.MeshLambertMaterial({ map: skull, side: THREE.DoubleSide, alphaTest: 0.5 }));
   const dotMat = keep(mats, new THREE.MeshBasicMaterial({ vertexColors: true }));
-  const soilMat = flat(blot('70,46,28', 0.62, 12)), holeMat = flat(blot('30,20,12', 0.9, 27));
+  const soilMat = flat(blot('70,46,28', 0.62, 12));
+  const blasts = createBlasts(); group.add(blasts.group);
+  // a crater: black bowl, a lip of pale fresh earth, soot thrown outwards in tongues
+  const craterMat = flat(keep(texs, canvas(128, 128, (g) => {
+    const q = seeded(27), dab = (x, y, rad, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(0.6, `rgba(${rgb},${a * 0.7})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); };
+    for (let i = 0; i < 17; i++) { const a = q() * 6.283, len = 34 + q() * 26; for (let k = 0; k < 6; k++) { const d = 24 + (len - 24) * (k / 5); dab(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 9 - k, '38,24,14', 0.75); } }
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283 + q() * 0.2, d = 30 + q() * 6; dab(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 10 + q() * 5, '150,108,66', 0.95); }
+    dab(64, 64, 36, '42,26,14', 1); dab(62, 58, 27, '12,7,3', 1); dab(68, 72, 14, '96,66,40', 0.6);
+  })));
+  const zero = f2w(0, 0, 0), local = (parts) => { const g = mergeGeometries(parts); for (const p of parts) p.dispose(); return g.translate(-zero.x, -zero.y, -zero.z); };
+  const mineGeo = keep(geos, local([cyl(27, 33, 11, 0, 0, 0, '#4d5236', 14), cyl(14, 17, 7, 0, 0, 11, '#6d7350'), ...[0, 1, 2, 3].map((k) => box(5, 6, 5, Math.cos(k * 1.57) * 27, Math.sin(k * 1.57) * 27, 9, '#2f3322'))]));
+  const dotGeo = keep(geos, local([place(geoOf(new THREE.SphereGeometry(5.5 * WS, 8, 6), '#ff3b24'), 0, 0, 20)]));
+  const craterGeo = keep(geos, local([lie(175, 160, 0, 0, 3.2, 0)]));
+  // the thrown up lip: uneven lumps, not all the way round
+  const lipGeo = keep(geos, local(Array.from({ length: 15 }, (_, i) => { const a = (i / 17) * 6.283 + jit(0.4), d = 40 + jit(14); return rock(6 + r() * 11, Math.cos(a) * d, Math.sin(a) * d * 0.9, 3, pick(['#8a6640', '#6e4d2e', '#a27c50']), r() * 6, 0.6); })));
+  const many = (geo, mat, n, into, order = 0) => { const m = new THREE.InstancedMesh(geo, mat, n); m.renderOrder = order; m.receiveShadow = true; m.frustumCulled = false; into.add(m); return m; };
   const mines = long && [0, 1].map((team) => {
-    const cx = trapX(rules.mines?.x[team] ?? FIELD.mine.at, rules.mines ? 0 : team, w), g = sub(), armed = sub(g), spent = sub(g);
-    const soil = [], fence = [], signs = [], bodies = [], dots = [], holes = [], shards = [], spots = [];
+    const cx = trapX(rules.mines?.x[team] ?? FIELD.mine.at, rules.mines ? 0 : team, w), g = sub();
+    const soil = [], fence = [], signs = [], spots = [];
     for (let y = 100; y < ch; y += 190) soil.push(lie(420, 330, cx + jit(50), y, 2.8, r() * 6));
     for (const s of [-1, 1]) {
       for (let y = 30; y <= ch - 20; y += 165) fence.push(cyl(4, 4, 34, cx + s * half, y, 0, '#5a4630', 6), box(5, 14, 6, cx + s * half, y, 30, '#c8321e'));
@@ -110,19 +126,30 @@ export function createField(rules, w, ch, burst) {
     for (const y of [-60, ch + 60]) for (const dx of [-150, 150]) { fence.push(cyl(4, 4, 60, cx + dx, y, 0, '#4c3a26', 6)); signs.push(place(new THREE.PlaneGeometry(58 * WS, 58 * WS).rotateX(-0.35), cx + dx, y + 3, 78)); }
     for (let i = 0; i < Math.floor(ch / 140) * 3; i++) {
       const x = cx + ((i % 3) - 1) * 115 + jit(60), y = 70 + Math.floor(i / 3) * 132 + jit(60);
-      spots.push([x, y]);
-      bodies.push(cyl(27, 33, 11, x, y, 0, '#4d5236', 14), cyl(14, 17, 7, x, y, 11, '#6d7350'));
-      for (let k = 0; k < 4; k++) bodies.push(box(5, 6, 5, x + Math.cos(k * 1.57) * 27, y + Math.sin(k * 1.57) * 27, 9, '#2f3322'));
-      dots.push(place(geoOf(new THREE.SphereGeometry(5.5 * WS, 8, 6), '#ff3b24'), x, y, 20));
-      holes.push(lie(150, 130, x, y, 3.2, r() * 6));
-      for (let k = 0; k < 5; k++) shards.push(rock(6 + r() * 8, x + jit(110), y + jit(100), 3, '#5b3f27', r() * 6));
+      spots.push({ x, y, turn: r() * 6, delay: 0 });
     }
+    spots.map((s) => [r(), s]).sort((a, b) => a[0] - b[0]).forEach(([, s], i) => { s.delay = 0.05 + (i / spots.length) * 1.15; }); // one after the other, all over the field
     laid(soil, soilMat, g, 2); merged(fence, g); laid(signs, signMat, g, 0);
-    merged(bodies, armed); merged(dots, armed, false, dotMat);
-    laid(holes, holeMat, spent, 3); merged(shards, spent, false);
+    const n = spots.length, body = many(mineGeo, solid, n, g), dot = many(dotGeo, dotMat, n, g), crater = many(craterGeo, craterMat, n, g, 3), lip = many(lipGeo, solid, n, g);
+    body.castShadow = !PERF.on;
     g.visible = false;
-    return { cx, g, armed, spent, spots, ready: null };
+    return { cx, g, spots, body, dot, crater, lip, ready: null, spent: false, age: 0, done: true, drawn: false };
   });
+
+  /** mines and craters of one side: age = seconds since they went off (spent) or since they are loaded again (not spent) */
+  const d = new THREE.Object3D(), clamp = (v) => Math.min(1, Math.max(0, v));
+  const put = (mesh, i, s, z, size, turn) => { d.position.copy(f2w(s.x, s.y, z)); d.rotation.set(0, turn, 0); d.scale.setScalar(size); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); };
+  function layMines(m) {
+    let done = true;
+    m.spots.forEach((s, i) => {
+      let mine, hole, rise = 0;
+      if (m.spent) { const gone = m.age >= s.delay; mine = gone ? 0 : 1; hole = gone ? 1 : 0; done &&= gone; }
+      else { const k = clamp((m.age - s.delay) / 0.55); mine = k > 0 ? 1 : 0; rise = (1 - k) * (1 - k) * -26 + Math.sin(k * Math.PI) * 9; hole = 1 - clamp((m.age - s.delay + 0.15) / 0.3); done &&= k >= 1; }
+      put(m.body, i, s, rise, mine, s.turn); put(m.dot, i, s, rise, mine, 0); put(m.crater, i, s, 0, hole, s.turn); put(m.lip, i, s, 0, hole, s.turn);
+    });
+    for (const x of [m.body, m.dot, m.crater, m.lip]) x.instanceMatrix.needsUpdate = true;
+    m.done = done; m.drawn = true;
+  }
 
   // ---- the dams ----
   const dirt = keep(texs, canvas(64, 16, (g, wd, h) => { const gr = g.createLinearGradient(0, 0, wd, 0); for (const [at, a] of [[0, 0], [0.2, 0.85], [0.5, 0.9], [0.8, 0.85], [1, 0]]) gr.addColorStop(at, `rgba(92,68,44,${a})`); g.fillStyle = gr; g.fillRect(0, 0, wd, h); }));
@@ -130,32 +157,73 @@ export function createField(rules, w, ch, burst) {
   const pool = keep(mats, new THREE.MeshPhongMaterial({ color: '#1f6f80', specular: '#ffe9b8', shininess: 80, transparent: true, opacity: 0.93 }));
   const water = long ? createWater() : null;
   const floods = long && [0, 1].map((team) => {
-    const dir = team ? -1 : 1, cx = dams[team], g = sub(), shut = sub(g), broken = sub(g);
-    const walls = [], bits = [], stones = [], gate = [], rubble = [];
-    const wallLine = (x0, y0, x1, y1, h, size) => {
-      const len = Math.hypot(x1 - x0, y1 - y0), turn = -Math.atan2(y1 - y0, x1 - x0);
-      for (let row = 0; row * 26 < h; row++) for (let d = ((row % 2) * size) / 2; d < len; d += size) walls.push(box(size - 4, 24, 44, x0 + ((x1 - x0) * d) / len, y0 + ((y1 - y0) * d) / len, row * 26, pick(WALL), turn));
+    const dir = team ? -1 : 1, cx = dams[team], g = sub(), broken = sub(g);
+    const walls = [], stones = [], rubble = [], planks = [], blocks = [];
+    // a wall of coursed stone with a row of cap stones; loose: (x, y, row) -> this stone breaks out when the gate goes
+    const wallLine = (x0, y0, x1, y1, h, size, loose) => {
+      const len = Math.hypot(x1 - x0, y1 - y0), turn = -Math.atan2(y1 - y0, x1 - x0), rows = Math.ceil(h / 26);
+      for (let row = 0; row <= rows; row++) for (let at = row === rows ? 0 : ((row % 2) * size) / 2; at < len; at += row === rows ? size * 0.66 : size) {
+        const x = x0 + ((x1 - x0) * at) / len, y = y0 + ((y1 - y0) * at) / len, cap = row === rows;
+        const block = { w: cap ? size * 0.4 : size - 4, h: cap ? 34 : 24 + jit(4), d: cap ? 16 : 44, x, y, z: row * 26 + (cap ? 18 : 0), color: cap ? '#c4b08c' : pick(WALL), turn };
+        if (loose?.(x, row)) blocks.push(block); else walls.push(box(block.w, block.h, block.d, x, y, block.z, block.color, turn));
+      }
     };
     wallLine(cx - 270, -640, cx + 270, -640, 100, 72); wallLine(cx - 270, -640, cx - 270, -110, 100, 72); wallLine(cx + 270, -640, cx + 270, -110, 100, 72);
-    wallLine(cx - 270, -100, cx - 105, -100, 125, 66); wallLine(cx + 105, -100, cx + 270, -100, 125, 66);
-    for (const s of [-1, 1]) walls.push(box(70, 180, 70, cx + s * 108, -100, 0, '#857359'), box(86, 18, 86, cx + s * 108, -100, 180, '#c4b08c'));
-    walls.push(box(300, 26, 46, cx, -100, 168, '#5d4329'), place(geoOf(new THREE.TorusGeometry(34 * WS, 6 * WS, 8, 18), '#2c2a26'), cx, -74, 214));
-    for (let k = 0; k < 4; k++) walls.push(place(geoOf(new THREE.BoxGeometry(68 * WS, 6 * WS, 6 * WS).rotateZ(k * 0.785), '#2c2a26'), cx, -74, 214));
+    const near = (x, row) => Math.abs(x - cx) < 215 - (4 - row) * 14 && row > 0;
+    wallLine(cx - 270, -100, cx - 140, -100, 125, 50, near); wallLine(cx + 140, -100, cx + 270, -100, 125, 50, near);
+    for (const s of [-1, 1]) {
+      // the gate towers: foot, shaft, banded top, merlons and a lantern
+      walls.push(box(92, 30, 92, cx + s * 108, -100, 0, '#6f5f47'), box(70, 150, 70, cx + s * 108, -100, 30, '#857359'), box(86, 16, 86, cx + s * 108, -100, 180, '#c4b08c'));
+      for (const dx of [-30, 30]) for (const dy of [-30, 30]) walls.push(box(24, 22, 24, cx + s * 108 + dx, -100 + dy, 196, '#b7a180'));
+      for (const z of [58, 112]) walls.push(box(74, 8, 8, cx + s * 108, -64, z, '#5c4d37'));
+      walls.push(box(18, 28, 8, cx + s * 108, -62, 134, '#2c2a26'), box(12, 18, 9, cx + s * 108, -61, 139, '#ffcf6a'));
+      // buttresses in front of the wall and beside the basin
+      for (const x of [232, 268]) walls.push(box(24, 62, 58, cx + s * x, -82, 0, '#7a6a52'), box(28, 12, 40, cx + s * x, -90, 62, '#b7a180'));
+      for (const y of [-520, -370, -230]) walls.push(box(46, 74, 30, cx + s * 290, y, 0, '#7a6a52'), box(52, 10, 36, cx + s * 290, y, 74, '#c4b08c'));
+    }
+    // sacks, barrels and a ladder that the keepers left
+    for (let i = 0; i < 7; i++) walls.push(rock(15, cx - 196 + (i % 4) * 22 + jit(6), -52 + Math.floor(i / 4) * 6, 8 + Math.floor(i / 4) * 17, '#b9a070', r() * 6, 0.6));
+    for (const [x, y] of [[176, -56], [204, -46]]) walls.push(cyl(14, 14, 38, cx + x, y, 0, '#6d4e2e', 9), cyl(15, 15, 4, cx + x, y, 9, '#2c2a26', 9), cyl(15, 15, 4, cx + x, y, 27, '#2c2a26', 9));
+    // the dry mud of the basin, seen once the water has run out
+    for (let i = 0; i < 46; i++) stones.push(rock(5 + r() * 12, cx + jit(470), -372 + jit(470), 4, pick(['#5a4a34', '#6e5c40', '#453824']), r() * 6, 0.5));
+    stones.push(box(504, 2, 508, cx, -372, 0, '#6b5133'));
+    for (let i = 0; i < 7; i++) stones.push(rock(30 + r() * 34, cx + jit(360), -350 + jit(380), 0, '#4a3822', r() * 6, 0.08));
     // the dry spillway across the lane, lined with stones
     laid([lie(300, ch + 60, cx, ch / 2, 2.4, 0)], bedMat, g, 1);
     for (const s of [-1, 1]) for (let y = -10; y < ch + 20; y += 44) if (r() > 0.12) stones.push(rock(14 + r() * 9, cx + s * 138 + jit(14), y, 3, pick(WALL), r() * 6));
     for (let i = 0; i < ch / 16; i++) stones.push(rock(4 + r() * 6, cx + jit(230), r() * ch, 2, '#b9a98b', r() * 6, 0.5));
-    for (let i = 0; i < 6; i++) gate.push(box(24, 140, 16, cx - 60 + i * 24, -96, 0, i % 2 ? '#6d4e2e' : '#5d4329'));
-    for (const z of [34, 104]) gate.push(box(150, 9, 6, cx, -84, z, '#2c2a26'));
-    for (let i = 0; i < 16; i++) rubble.push(rock(18 + r() * 18, cx + jit(290), -90 + r() * 110, 5, pick(WALL), r() * 6));
-    for (const s of [-1, 1]) rubble.push(place(geoOf(new THREE.BoxGeometry(22 * WS, 120 * WS, 14 * WS).rotateZ(s * 0.5), '#5d4329'), cx + s * 62, -92, 56));
-    merged(walls, g); merged(stones, g, false); merged(gate, shut); merged(rubble, broken);
-    const lake = mesh(lie(500, 505, 0, 0, 0, 0).translate(-f2w(0, 0, 0).x, -f2w(0, 0, 0).y, -f2w(0, 0, 0).z), pool, g);
+    // the gate: planks in two halves, iron bands with rivets, the beam, the wheel and its chains
+    for (let i = 0; i < 9; i++) for (const [z, h] of [[0, 78], [78, 74]]) planks.push({ w: 15.5, h: h + jit(5), d: 18, x: cx - 64 + i * 16, y: -96, z, color: pick(['#7a5732', '#634526', '#6d4e2e']), turn: 0 });
+    for (const z of [26, 112]) for (const s of [-1, 1]) planks.push({ w: 72, h: 7, d: 10, x: cx + s * 36, y: -85, z, color: '#2c2a26', turn: 0, rivets: true });
+    planks.push({ w: 150, h: 30, d: 30, x: cx - 76, y: -100, z: 168, color: '#5d4329', turn: 0 }, { w: 150, h: 30, d: 30, x: cx + 76, y: -100, z: 168, color: '#6d4e2e', turn: 0 });
+    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) planks.push({ w: 6, h: 13, d: 5, x: cx + s * 40, y: -82, z: 118 + k * 14, color: '#3a3833', turn: 0 });
+    for (let i = 0; i < 24; i++) rubble.push(rock(12 + r() * 20, cx + (i % 2 ? 1 : -1) * (60 + r() * 130), -90 + r() * 120, 5, pick(WALL), r() * 6));
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) rubble.push(box(38 - k * 8, 22 + k * 6, 26, cx + s * (150 + k * 24), -100, k * 16, pick(WALL), jit(0.5)));
+    merged(walls, g); merged(stones, g, false); merged(rubble, broken);
+    // what breaks: each piece flies from its place to where it comes to rest, all told by the time since the break
+    const loose = [];
+    const fly = (mesh, p, far) => {
+      const side = Math.sign(p.x - cx) || 1, to = { x: p.x + side * (20 + r() * 90) + dir * r() * far * 0.5, y: p.y + 40 + r() * far, z: 3 + r() * 8 };
+      mesh.position.copy(f2w(p.x, p.y, p.z)); g.add(mesh);
+      loose.push({ mesh, from: mesh.position.clone(), to: f2w(to.x, to.y, to.z), turn: p.turn, rest: [(r() < 0.5 ? -1 : 1) * Math.PI / 2 + jit(0.3), p.turn + jit(3), jit(0.5)], spin: jit(9), arc: (60 + r() * 190) * WS, wait: r() * 0.22 + Math.abs(p.x - cx) * 0.0012, time: 0.7 + r() * 0.6 });
+    };
+    const piece = (p) => {
+      const parts = [box(p.w, p.h, p.d, 0, 0, -p.h / 2, p.color)];
+      if (p.rivets) for (let k = -2; k <= 2; k++) parts.push(box(5, 5, 4, k * 14, 5.5, -2.5, '#7c776c'));
+      const m = new THREE.Mesh(keep(geos, local(parts)), solid); m.castShadow = !PERF.on; m.receiveShadow = true; return m;
+    };
+    for (const p of planks) fly(piece(p), { ...p, z: p.z + p.h / 2 }, 300);
+    for (const p of blocks) fly(piece(p), { ...p, z: p.z + p.h / 2 }, 190);
+    const spokes = [place(geoOf(new THREE.TorusGeometry(38 * WS, 6 * WS, 8, 18), '#2c2a26'), 0, 0, 0), place(geoOf(new THREE.SphereGeometry(9 * WS, 8, 6), '#7c776c'), 0, 0, 0)];
+    for (let k = 0; k < 4; k++) spokes.push(place(geoOf(new THREE.BoxGeometry(76 * WS, 6 * WS, 6 * WS).rotateZ(k * 0.785), '#2c2a26'), 0, 0, 0));
+    const wheel = new THREE.Mesh(keep(geos, local(spokes)), solid); wheel.castShadow = !PERF.on;
+    fly(wheel, { x: cx + 1, y: -74, z: 218, turn: 0 }, 260);
+    const lake = mesh(lie(504, 508, 0, 0, 0, 0).translate(-zero.x, -zero.y, -zero.z), pool, g);
     const lakeAt = f2w(cx, -372, 92); lake.position.copy(lakeAt);
     // the water (tug-water.js)
     const flow = water.side(cx, dir); g.add(flow.group);
     g.visible = false;
-    return { g, shut, broken, lake, lakeAt, flow, t: 0 };
+    return { g, cx, broken, loose, lake, lakeAt, flow, t: 0, was: null, laidAt: -1 };
   });
 
   let clock = 0;
@@ -168,26 +236,49 @@ export function createField(rules, w, ch, burst) {
       mines && mines.forEach((m, team) => {
         const s = b?.tug?.mines?.[team], phase = minePhase(s, b?.tick ?? 0);
         m.g.visible = phase !== 'none';
-        if (phase === 'none') { m.ready = null; return; }
+        if (phase === 'none') { m.ready = null; m.drawn = false; return; }
+        const spent = phase === 'spent';
         // a later "ready" than before: the field has just gone off
-        if (m.ready !== null && (s.ready ?? 0) > m.ready && phase === 'spent') for (let i = team; i < m.spots.length; i += 4) burst(m.spots[i][0], m.spots[i][1], true);
+        const went = spent && m.ready !== null && (s.ready ?? 0) > m.ready;
         m.ready = s.ready ?? 0;
-        m.armed.visible = phase === 'armed'; m.spent.visible = phase === 'spent';
+        if (went) { m.spent = true; m.age = 0; for (const p of m.spots) blasts.boom(p.x, p.y, p.delay); }
+        else if (spent !== m.spent || !m.drawn) { // loaded again (they come up out of the ground), or first seen: no pictures of the past
+          m.age = m.drawn && !spent ? 0 : 9; m.spent = spent;
+        } else if (m.done) return; else m.age += dt;
+        layMines(m);
       });
       floods && floods.forEach((f, team) => {
         const { phase, t } = damPhase(b?.tug?.dam?.[team], b?.tick ?? 0);
         f.g.visible = phase !== 'none';
-        if (phase === 'none') return;
-        f.shut.visible = phase === 'shut'; f.broken.visible = phase !== 'shut';
+        if (phase === 'none') { f.was = null; return; }
+        if (f.was === 'shut' && phase === 'flood' && t < 0.6) blasts.burstWall(f.cx, -80);
+        f.was = phase;
         // the picture runs smoothly between two ticks of the match and follows it when it jumps
         f.t = phase === 'shut' ? 0 : Math.abs(f.t - t) > 0.25 ? t : f.t + dt + (t - f.t - dt) * 0.15;
-        f.lake.position.y = f.lakeAt.y - Math.min(1, f.t / 3.2) * 74 * WS + (phase === 'shut' ? Math.sin(clock * 1.7 + team) * 0.8 * WS : 0);
+        // the basin runs empty: fast at first, then the last of it, down below the mud
+        const low = Math.min(1, f.t / 4.5), sunk = 1 - (1 - low) * (1 - low);
+        f.lake.visible = low < 1;
+        f.lake.position.y = f.lakeAt.y - sunk * 92 * WS + (phase === 'shut' ? Math.sin(clock * 1.7 + team) * 0.8 * WS : 0);
+        f.broken.visible = f.t > 0.45;
+        const at = Math.min(2, f.t);
+        if (at !== f.laidAt) {
+          f.laidAt = at;
+          for (const p of f.loose) {
+            const k = clamp((at - p.wait) / p.time), e = 1 - (1 - k) * (1 - k);
+            p.mesh.position.lerpVectors(p.from, p.to, e); p.mesh.position.y = p.from.y + (p.to.y - p.from.y) * k * k + p.arc * 4 * k * (1 - k);
+            const tumble = Math.sin(k * Math.PI) * p.spin;
+            p.mesh.rotation.set(p.rest[0] * k + tumble, p.turn + (p.rest[1] - p.turn) * k, p.rest[2] * k + tumble * 0.6);
+          }
+        }
         f.flow.frame(phase, t, f.t);
       });
+      blasts.frame(dt);
     },
     dispose() {
       for (const x of [...geos, ...mats, ...texs]) x.dispose();
       water?.dispose();
+      blasts.dispose();
+      group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
       marks.dispose();
       group.clear();
     },
