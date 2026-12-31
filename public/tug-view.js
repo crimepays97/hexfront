@@ -19,7 +19,7 @@ import { newTugNet, createTugRoom, hasTugSeat } from './tug-net.js';
 import { setFoeColor } from './colors.js';
 import { loadMe } from './account.js';
 import { pairLine } from './tug-recap.js';
-import { ownAvatar } from './avatars.js';
+import { ownAvatar, ownZoom } from './avatars.js';
 import { guardMatch } from './leave-guard.js';
 
 const PITCH = (35 * Math.PI) / 180, FOV = 28; // elevation of the camera, field of view of the renderer
@@ -240,7 +240,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     const q = new URLSearchParams(location.search); q.set('m', 'tug');
     history.replaceState(null, '', `${location.pathname}?${q}#${room}`);
     let name = ''; try { name = localStorage.getItem('wf_name') || ''; } catch { /* private window */ }
-    M = newTugNet({ room, cards: loadout, name, color: current.own, pic: ownAvatar(), version, onChange: refresh });
+    M = newTugNet({ room, cards: loadout, name, color: current.own, pic: ownAvatar(), picz: ownZoom(), version, onChange: refresh });
     refresh();
   }
   const link = () => `${location.origin}${location.pathname}?m=tug#${room}`;

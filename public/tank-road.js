@@ -74,7 +74,7 @@ function build(b) {
     }
     good.push(lo <= 1 && hi >= cols - 2);
   }
-  return good.some(Boolean) ? { cols, rows, at, list, nb, rim, comp, good, fields: new Map(), near: new Map() } : null;
+  return good.some(Boolean) ? { size: S, cols, rows, at, list, nb, rim, comp, good, fields: new Map(), near: new Map() } : null;
 }
 export function roadNet(b) {
   if (!b.city) return null;
@@ -184,6 +184,34 @@ export function roadWay(b, u, to) {
     if (n === 0 || clear(net, u.x, u.y, mx(net, cur), my(net, cur))) aim = cur; else break;
   }
   return toward(mx(net, aim) - u.x, my(net, aim) - u.y);
+}
+/** Where a patrol round the box (x0..x1, y0..y1) turns: the road nearest to eight places round it, in their order round the box, without doubles and without those the road
+ *  reaches only by a long way round. A goal at one street only: up and down that street in front of it. With no road near: the one nearest point. null on a map without roads. */
+export function roadRound(b, x0, y0, x1, y1) {
+  const net = roadNet(b);
+  if (!net) return null;
+  const key = x0 + '/' + y0 + '/' + x1 + '/' + y1;
+  let out = (net.rounds ??= new Map()).get(key);
+  if (out) return out;
+  const off = (p) => Math.max(x0 - p.x, p.x - x1, 0) + Math.max(y0 - p.y, p.y - y1, 0), mid = (x0 + x1) / 2, half = (y0 + y1) / 2, w = x0 - 120, e = x1 + 120, n = y0 - 120, s = y1 + 120;
+  const found = [[w, n], [mid, n], [e, n], [e, half], [e, s], [mid, s], [w, s], [w, half]].flatMap(([px, py]) => {
+    const k = nearest(net, px, py);
+    if (k < 0) return [];
+    const p = { x: mx(net, k), y: my(net, k), k };
+    return off(p) <= 900 ? [p] : [];
+  });
+  out = [];
+  if (found.length) {
+    const home = found.reduce((a, p) => (off(p) < off(a) ? p : a)), f = field(net, home.k, () => [home.k]);
+    for (const p of found) {
+      const straight = Math.sqrt((p.x - home.x) * (p.x - home.x) + (p.y - home.y) * (p.y - home.y));
+      if (f[p.k] * (S / 10) > 2.5 * straight + 800 || out.some((o) => (o.x - p.x) * (o.x - p.x) + (o.y - p.y) * (o.y - p.y) < 250 * 250)) continue;
+      out.push({ x: p.x, y: p.y });
+    }
+  }
+  if (!out.length) { const k = nearest(net, mid, half); if (k >= 0) out.push({ x: mx(net, k), y: my(net, k) }); } // no road near: it covers from the nearest one
+  net.rounds.set(key, out);
+  return out;
 }
 /** Is the point p further from the road than `reach`, so that a bound vehicle never gets there? */
 export function roadFar(b, u, p, reach) {

@@ -17,9 +17,9 @@ describe("vehicles take no buildings (new Classic, Bene 31.12.2026)", () => {
     expect(houseTaker(b, { ...unit("sol"), w: "ak" })).toBe(true);
   });
 
-  it("no vehicle gets the order to conquer, a man does", () => {
-    for (const t of ["kol", "btr", "tgr", "bik"]) {
-      expect(tacFits(TAC.TAKE, unit(t))).toBe(false);
+  it("of the ground vehicles only tanks get the order to conquer (they drive round the goal), a man does", () => {
+    for (const [t, want] of [["kol", true], ["btr", true], ["tgr", false], ["bik", false]] as const) {
+      expect(tacFits(TAC.TAKE, unit(t)), t).toBe(want);
       expect(tacFits(TAC.ATT, unit(t))).toBe(true);
     }
     expect(tacFits(TAC.TAKE, { ...unit("sol"), w: "ak" })).toBe(true);

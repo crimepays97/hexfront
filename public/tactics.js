@@ -1,6 +1,7 @@
 // Tactic modes per unit (docs/packages/taktik-modi.md): 0 standard, 1 defence, 2 attack (the order of the keys 1/2/3, Ben 21.12.2026). Foundation (P0): constants, who may have a mode, helpers.
 // The behaviour itself lives in sim.js/houses.js (package A); the action `tac` in rt.js. A missing `u.tac` means standard.
 import { UNITS, WEAPONS } from "./sim.js";
+import { ROAD_BOUND } from "./tank-road.js";
 import { cityBlocked, cityBox } from "./city.js";
 
 export const TAC = { STD: 0, DEF: 1, ATT: 2, POST: 3, HOLD: 4, TAKE: 5, GUARD: 6, FLEE: 7 }; // GUARD, FLEE (new "Classic" only, Bene 28.12.2026): infantry kneels, stays and reaches 100 further; runs to the base without a shot. // HOLD, TAKE (new "Classic" only): stand until hit (Bene 27.12.2026); conquer the goal the player has chosen (u.to, conquer.js), then fight as usual (Bene 28.12.2026, before that "take the centre"). // POST (new "Classic" only): an order, not a kept mode - the man goes behind a free block (wall.js, u.cov)
@@ -36,7 +37,7 @@ export function tacOk(u) {
 }
 
 /** May THIS unit have the strategy m? The defensive stance is for soldiers on foot. */
-export const tacFits = (m, u) => tacOk(u) && (m === TAC.GUARD ? u.t === "sol" && u.w !== "gur" : m === TAC.TAKE ? !(UNITS[u.t].armor && !UNITS[u.t].air) : true); // no vehicle gets "conquer" (Bene 31.12.2026)
+export const tacFits = (m, u) => tacOk(u) && (m === TAC.GUARD ? u.t === "sol" && u.w !== "gur" : m === TAC.TAKE ? !(UNITS[u.t].armor && !UNITS[u.t].air) || ROAD_BOUND.has(u.t) : true); // "conquer": of the ground vehicles only the tanks, which drive round the goal (Bene 31.12.2026)
 /** The defensive stance reaches this much further; the retreat ends this far from the own end. */
 export const GUARD_RANGE = 100, HOME_LINE = 300;
 export const tacReach = (b, u) => (b.alt && u.tac === TAC.GUARD && tacFits(TAC.GUARD, u) ? GUARD_RANGE : 0);

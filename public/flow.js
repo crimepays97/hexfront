@@ -1,5 +1,6 @@
 // flow.js - Bildschirme vor und nach dem Match: Bereit-Bildschirm (links ich, rechts Gegner) und das Fenster "Spiel schon zu Ende".
 // Die Logik (Server-Nachrichten, Replay) liegt in game.js; hier steht nur das DOM. Nur Deutsch und Englisch.
+import { zoomStyle } from './avatars.js';
 const T = {
   de: { ready: 'Bereit', wait: 'Warte auf', youReady: 'Du bist bereit', foeReady: 'ist bereit', foeNot: 'noch nicht bereit', foeOff: 'ist nicht mehr da', vs: 'VS', head: 'Gegner gefunden', tag: 'BEREIT', you: 'Du', endT: 'Das Spiel ist schon zu Ende', endS: 'Dieses Match wurde bereits gespielt.', menu: 'Zurück zum Hauptmenü', replay: 'Replay ansehen', replayDone: 'Replay zu Ende', replayHud: 'Replay', win: 'Sieger', spiel: 'Spieler' },
   en: { ready: 'Ready', wait: 'Waiting for', youReady: 'You are ready', foeReady: 'is ready', foeNot: 'not ready yet', foeOff: 'has left', vs: 'VS', head: 'Opponent found', tag: 'READY', you: 'You', endT: 'This game is already over', endS: 'This match has already been played.', menu: 'Back to main menu', replay: 'Watch replay', replayDone: 'Replay finished', replayHud: 'Replay', win: 'Winner', spiel: 'Player' },
@@ -12,7 +13,7 @@ let vsEl = null, endEl = null, vsKey = '', hud = null;
 const LAUNCH_MS = 4000; // upper limit for the "both accepted" animation (flow.css, vs-clash / vs-flash, about 1.4 s; a busy browser may start it late)
 
 function side(cls, name, avatar, ready, label) {
-  const pic = avatar ? `<img src="${esc(avatar)}" alt="">` : `<span>${initial(name)}</span>`;
+  const pic = avatar ? `<img src="${esc(avatar)}" alt="" style="${zoomStyle(avatar, true)}">` : `<span>${initial(name)}</span>`;
   return `<div class="vs-s ${cls}${ready ? ' rdy' : ''}"><div class="vs-av">${pic}</div><div class="vs-n">${esc(name) || esc(label)}</div><div class="vs-st">${esc(ready.text || '')}</div></div>`;
 }
 
@@ -56,7 +57,7 @@ export function vsUpdate(m) {
   if (key !== vsKey) {
     vsKey = key;
     const mk = (cls, name, av, label) => {
-      const pic = av ? `<img src="${esc(av)}" alt="">` : `<span>${initial(name)}</span>`;
+      const pic = av ? `<img src="${esc(av)}" alt="" style="${zoomStyle(av, true)}">` : `<span>${initial(name)}</span>`;
       return `<div class="vs-s ${cls}"><i class="vs-edge"></i><div class="vs-av"><svg class="vs-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="100"/></svg>${pic}</div>` +
         `<div class="vs-n">${esc(name) || esc(label)}</div><div class="vs-st"></div><div class="vs-tag" aria-hidden="true">${esc(t.tag)}</div></div>`;
     };

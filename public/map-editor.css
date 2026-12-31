@@ -65,6 +65,11 @@
 #mapedit .me-rule .me-rd{font-size:19px;font-weight:600;fill:#ffe3a0}
 #mapedit .me-area polygon{fill:rgba(255,212,90,.09);stroke:#ffd45a;stroke-width:2;stroke-dasharray:9 6}
 #mapedit .me-ring polygon{fill:none}
+#mapedit .me-knots .me-end{fill:rgba(16,22,28,.55);stroke:#fff;stroke-width:2}
+#mapedit .me-knots .me-ab{fill:#ffd45a;stroke:#10161c;stroke-width:3}
+#mapedit .me-knots .me-knot{fill:#fff;stroke:#10161c;stroke-width:2.5}
+#mapedit .me-knots .me-held{fill:#ffe9a8}
+#mapedit .me-knots .me-grip{fill:none;stroke:#7ee08a;stroke-width:3}
 #mapedit .me-ring .me-r2{stroke:#ffd45a;stroke-width:1.5;stroke-dasharray:5 6}
 #mapedit .me-sl input{flex:1;padding:0;border:0;background:none;accent-color:#ffcc55;cursor:pointer}
 #mapedit .me-sl output{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}

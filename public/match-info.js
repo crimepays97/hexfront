@@ -1,6 +1,7 @@
 // match-info.js - what the info window shows in the new "Classic" while the mouse is over the score box, over the timer of the supply crate under it, or over the badge of a player
 // (Bene 27.12.2026). Same kind of sheet as money-info.js. Only what the player may know: nothing about the enemy's money, units or free points.
 import { DT } from './sim.js';
+import { zoomStyle } from './avatars.js';
 import { RT } from './rt.js';
 import { HOUSE, goalOf } from './houses.js';
 import { KO, koLeft } from './ko.js';
@@ -62,7 +63,7 @@ export function dropInfo(b, me, lang, { fac, cardName }) {
 export function playerInfo(b, me, p, lang, s) {
   const { l, t, num } = kit(lang), own = p === me, f = b.factions?.[p], F = FACTIONS[f], c = commander(b, p), bot = !!s.bots?.[p], r = s.cards?.[p] ?? null, cry = (w, n) => (w + n ? `${num((100 * w) / (w + n))} %` : '–');
   const pic = s.avatars?.[p] || sceneUrl(FACE[f] ?? 'ak'), color = f === 'cartel' ? '#e4e6ea' : F?.color;
-  let html = `<div class="mi-top"><i style="background-image:url(${esc(pic)})"></i><div><div class="mi-who ${own ? 'mi-me' : 'mi-foe'}">${own ? t.self : t.opp}</div>${F ? `<div class="mi-fac" style="--fc:${color}">${logoSvg(f)}<b>${esc(F[l].name)}</b></div>` : ''}<div class="mi-dim">${t.diff}: ${DIFF_TXT[l][LORE[f]?.diff] ?? '–'}</div></div></div>`;
+  let html = `<div class="mi-top"><i><s style="background-image:url(${esc(pic)});${zoomStyle(pic)}"></s></i><div><div class="mi-who ${own ? 'mi-me' : 'mi-foe'}">${own ? t.self : t.opp}</div>${F ? `<div class="mi-fac" style="--fc:${color}">${logoSvg(f)}<b>${esc(F[l].name)}</b></div>` : ''}<div class="mi-dim">${t.diff}: ${DIFF_TXT[l][LORE[f]?.diff] ?? '–'}</div></div></div>`;
   html += row(t.cmd, `${l === 'de' ? 'Stufe' : 'Level'} ${c.lv}`) + (own ? row(t.xp, c.next === null ? t.cmdMax : `${num(c.xp)} / ${num(c.next)}`) : '');
   const day = s.series && s.series[0] + s.series[1] > 0 ? row(t.today, `${s.series[p]} : ${s.series[1 - p]}`) : '';
   if (bot) html += head(t.bot, t.lv[s.botLv?.[p]] ?? '') + day;

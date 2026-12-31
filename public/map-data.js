@@ -17,7 +17,7 @@ export const MAP_V = 1;
 /** Height of the water surface in the picture (field units). The editor digs a bed and fills it; a match has its own closed ground at height 0, so there the water lies just above it (below the decks of the bridges). */
 export const waterLevel = (inMatch) => (inMatch ? 0.15 : -15);
 /** Smallest, largest and starting size, and how much one map may hold (chosen by the AI: the paths are searched in cells of 10, 2 million of them take about a tenth of a second). */
-export const LIM = { w: [1000, 24000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300, roads: 200, points: 60 };
+export const LIM = { w: [1000, 24000, 6000], h: [1000, 10000, 4000], items: 4000, units: 300, roads: 200, points: 60, knots: 12 };
 
 export const cellAt = (x, y) => keyOf(Math.floor(x / CELL), Math.floor(y / CELL));
 const num = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : d);
@@ -53,7 +53,11 @@ function cleanRoads(list, w, h) {
     if (out.length >= LIM.roads || !LAYERS.road[q?.k]) continue;
     const p = [];
     for (const pt of Array.isArray(q.p) ? q.p : []) { if (p.length >= LIM.points || !Number.isFinite(pt?.[0]) || !Number.isFinite(pt?.[1])) continue; const x = Math.round(Math.max(0, Math.min(w, pt[0]))), y = Math.round(Math.max(0, Math.min(h, pt[1]))), l = p[p.length - 1]; if (!l || Math.hypot(x - l[0], y - l[1]) >= 10) p.push([x, y]); }
-    if (p.length > 1) out.push({ k: q.k, n: Math.round(num(q.n, 1, 5, 1)), p });
+    if (p.length < 2) continue;
+    const road = { k: q.k, n: Math.round(num(q.n, 1, 5, 1)), p }, c = [];
+    for (const pt of Array.isArray(q.c) ? q.c : []) if (c.length < LIM.knots && Number.isFinite(pt?.[0]) && Number.isFinite(pt?.[1])) c.push([Math.round(Math.max(0, Math.min(w, pt[0]))), Math.round(Math.max(0, Math.min(h, pt[1])))]);
+    if (c.length > 1) { road.c = c; road.h = [...new Set(Array.isArray(q.h) ? q.h : [])].filter((i) => Number.isInteger(i) && i > 0 && i < c.length - 1).sort((a, b) => a - b); } // the knots of the editor (road-knots.js)
+    out.push(road);
   }
   return out;
 }
@@ -72,6 +76,41 @@ export function roadAt(map, x, y, reach = 0) {
   const list = map.roads ?? [];
   for (let i = list.length - 1; i >= 0; i--) if (roadGap(list[i], x, y) <= roadWidth(list[i].n) / 2 + reach) return i;
   return -1;
+}
+/** Where the editor lets a new road hold on (Bene 31.12.2026): the ends of roads, with the direction they point in, and their middle lines. skip: the curved road being shaped.
+ *  -> { ends: [{ x, y, dx, dy }], lines: [{ h: half width, p: [[x, y], …] }] } */
+export function roadAnchors(map, skip = -1) {
+  const ends = [], lines = [];
+  const end = (p, from) => { const l = Math.hypot(p[0] - from[0], p[1] - from[1]) || 1; ends.push({ x: Math.round(p[0]), y: Math.round(p[1]), dx: (p[0] - from[0]) / l, dy: (p[1] - from[1]) / l }); };
+  (map.roads ?? []).forEach((q, i) => {
+    if (i === skip) return;
+    const p = roadPath(q.p, 25);
+    end(p[0], p[1]); end(p[p.length - 1], p[p.length - 2]); lines.push({ h: roadWidth(q.n) / 2, p });
+  });
+  const tracks = dirtTracks(map);
+  for (const q of roadRuns(map, new Set(tracks.map((t) => keyOf(t.c, t.r))))) {
+    const a = q.v ? [q.x, q.y - q.len / 2] : [q.x - q.len / 2, q.y], b = q.v ? [q.x, q.y + q.len / 2] : [q.x + q.len / 2, q.y];
+    end(a, b); end(b, a); lines.push({ h: roadWidth(q.n) / 2, p: [a, b] });
+  }
+  for (const t of tracks) { // a dirt track is drawn cell by cell: from the middle of a cell to the sides it leads out of
+    const mid = [(t.c + 0.5) * CELL, (t.r + 0.5) * CELL], sides = t.arms.map((d) => [mid[0] + [1, 0, -1, 0][d] * (CELL / 2), mid[1] + [0, 1, 0, -1][d] * (CELL / 2)]);
+    for (const s of sides) lines.push({ h: CELL / 2 - 9, p: [mid, s] });
+    if (sides.length === 1) end([2 * mid[0] - sides[0][0], 2 * mid[1] - sides[0][1]], mid);
+  }
+  return { ends, lines };
+}
+/** The point to hold on to near (x, y): an end within `reach`, else the nearest point of a middle line the pointer is on. -> { x, y, dx, dy, end } (dx, dy: outwards, only at an end) or null. */
+export function anchorAt(anchors, x, y, reach) {
+  let best = null, bd = reach;
+  for (const a of anchors.ends) { const d = Math.hypot(a.x - x, a.y - y); if (d <= bd) { bd = d; best = { ...a, end: true }; } }
+  if (best) return best;
+  let near = Infinity;
+  for (const l of anchors.lines) for (let i = 0; i + 1 < l.p.length; i++) {
+    const [ax, ay] = l.p[i], dx = l.p[i + 1][0] - ax, dy = l.p[i + 1][1] - ay, s = dx * dx + dy * dy, t = s ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / s)) : 0;
+    const px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py);
+    if (d <= Math.max(l.h, reach / 2) && d < near) { near = d; best = { x: Math.round(px), y: Math.round(py), dx: 0, dy: 0, end: false }; }
+  }
+  return best;
 }
 /** Where paved roads meet (Bene 31.12.2026): the picture puts a crossing there, with zebra stripes, stop lines and traffic lights. Looks only, no rule reads it.
  *  -> [{ x, y, kind, surface: the outline of the open surface [[x, y], …], arms: [{ h: half width, mouth: where the arm leaves the surface, along its line, line: [[x, y], …] outwards }] }] */
