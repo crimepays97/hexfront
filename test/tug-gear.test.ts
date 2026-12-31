@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createRt, rtAdvance } from "../public/rt.js";
+import { createRt, rtApply, rtAdvance } from "../public/rt.js";
 import { statsFor } from "../public/sim.js";
 import { MODULES } from "../public/fits.js";
 import { tugLoadout, tugLoadoutFor, tugPrice, tugPriceFor } from "../public/tug.js";
 import { COMBO, gearCode, gearPool } from "../public/tug-gear.js";
-import { TUG, TUG_TIER } from "../public/tug-cards.js";
+import { TUG, TUG_BONUS, TUG_TIER } from "../public/tug-cards.js";
 
 const match = (seed: number) => createRt(seed, { tug: { loadouts: [null, null], v2: true, event: null } });
 const all = (b: any) => Object.keys(TUG_TIER).map((k) => [tugLoadout(b, k), tugPrice(b, k)]);
@@ -41,5 +41,45 @@ describe("tug: combo", () => {
     rtAdvance(b, b.tick + COMBO.ticks + 1, []);
     expect(b.tug.combo[0]).toMatchObject({ n: 0, level: 0 });
     expect(statsFor(b, own).s).toBeCloseTo(slow);
+  });
+});
+
+describe("tug: bonus draw", () => {
+  const E = TUG_BONUS.every, strikes = [["salvo", "emp"], ["salvo", "emp"]];
+  // jumps to the tick before draw number `nr`
+  const drawn = (seed: number, nr = 1) => {
+    const b: any = createRt(seed, { tug: { loadouts: [null, null], v2: true, event: null, strikes } }), ev: any[] = [];
+    b.tug = { ...b.tug, bonus: { nextAt: nr * E, last: [null, null] } };
+    b.tick = nr * E - 1;
+    const money = [...b.money];
+    rtAdvance(b, nr * E, ev);
+    return { b, money, keys: ev.find((e) => e.k === "bonus")?.keys };
+  };
+  const find = (key: string) => { for (let s = 1; ; s++) { const d = drawn(s); if (d.keys[0] === key) return d; } };
+  it("comes every five minutes, the same for the same seed", () => {
+    expect((match(5) as any).tug.bonus).toEqual({ nextAt: E, last: [null, null] });
+    expect(drawn(5).keys).toEqual(drawn(5).keys);
+    expect(drawn(5).b.tug.bonus).toEqual({ nextAt: 2 * E, last: drawn(5).keys });
+  });
+  it("every draw works", () => {
+    const c = find("crate");
+    expect(c.b.money[0] - c.money[0]).toBeGreaterThanOrEqual(TUG_BONUS.pool.crate.money);
+    const s = find("strike"), call = { type: "blast", key: "salvo", x: 500, y: 500 };
+    s.b.money[0] = 0;
+    expect(rtApply(s.b, 0, call)).toBeNull();
+    expect(s.b.tug.boon[0].free).toBe(0);
+    expect(rtApply(s.b, 0, call)).toBe("money");
+    const d = find("double");
+    d.b.money[0] = 1000;
+    expect(rtApply(d.b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
+    while (d.b.tug.boon[0].double) rtAdvance(d.b, d.b.tick + 1, []);
+    rtAdvance(d.b, d.b.tick + 60, []);
+    expect(d.b.st.spawned[0].ak).toBe(2);
+    const r = find("rage"), u = { id: r.b.nid++, t: "sol", w: "ak", team: 1, x: 7000, y: 100, hp: 100, mh: 100, born: 0, card: "ak", cd: 9, a: 0, vx: 0, vy: 0 };
+    const by = { ...u, id: r.b.nid++, team: 0, x: 3000 };
+    r.b.units.push(u, by);
+    r.b.tug.hits.push([u.id, 10, by.id]);
+    rtAdvance(r.b, r.b.tick + 1, []);
+    expect(u.hp).toBeCloseTo(100 - 10 * TUG_BONUS.pool.rage.factor);
   });
 });

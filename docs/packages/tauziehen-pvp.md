@@ -237,3 +237,8 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - **Werte:** jede Karte hat eigene Reichweite (330 bis 1.900), eigenes Tempo und einen eigenen Preis (`TUG.v2.cardPrice`,
   `tugCardPrice`).
 - Offen: Bildrate im Browser (Darstellung), Balance.
+
+## Runde 4 (31.12.2026): Zufall und Combos
+- **Ausrüstung:** jede Karte zieht je Partie ein Teil aus der Werkstatt (`tug-gear.js`), Wirkung höchstens 15 %, Preis höchstens 10 %.
+- **Combo:** Abschüsse innerhalb von 3 s zählen hoch; bei 5 / 10 / 20 sind die Einheiten 5 s lang 5 / 10 / 15 % schneller.
+- **Bonus:** alle 5 Minuten zieht jede Seite Geld (200 $), doppelte Lieferung, einen Gratis-Schlag oder 30 s +20 % Schaden. Offen: Balance.

@@ -15,7 +15,8 @@ const useful = (id) => Object.entries(MODULES[id].fx).some(([k, v]) => !IDLE.inc
 /** The modules a card can draw; empty: the workshop has nothing for it. */
 export const gearPool = (card) => (fitClass(card) ? slotsOf(card).flatMap((s) => slotMods(card, s)).filter(useful) : []);
 
-function roll(seed, card) {
+/** The dice of a match: a number from the seed and a word. */
+export function roll(seed, card) {
   let h = (seed ^ 0x3c6ef372) >>> 0;
   for (let i = 0; i < card.length; i++) h = Math.imul(h ^ card.charCodeAt(i), 0x01000193) >>> 0;
   h = Math.imul(h ^ (h >>> 16), 0x21f0aaad);
