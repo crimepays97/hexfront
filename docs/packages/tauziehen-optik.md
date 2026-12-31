@@ -54,3 +54,7 @@ Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binde
 | Minenexplosion sieht aus wie Tintenklecks | Feuerball, fliegende Erde, Krater, dünner Rauch, ohne Bodenringe | `tug-field.js`, `tug-mine-fx.js` |
 | Bahnboden wie liniertes Papier mit Flecken | ruhiger Sand, Laufspuren, wenige Steine, Verwehungen am Rand, Teamfarbe nur als Hauch | `tug-marks.js`, `tug-field-map.js`, Boden in `tug-scene.js` |
 
+**Ergebnis Runde 2:** alle drei Schwächen bearbeitet und in Bildern angesehen. Ruhiger Sand mit Pflaster-Rund (die Spurrillen aus `createLane` sind entfernt), Minen mit Blitz, Feuerball, Erdbrocken, Rauch und Krater, Staudamm bricht sichtbar und läuft leer, die Welle steht als Front quer über die Bahn und lässt nasse Erde zurück. Film 145 KB, Daten 50 KB. Front je Sekunde: 510 / 930 / 1330 / 1610. Alle Tests grün (1677). Kosten: drei Bildbearbeiter je rund 230.000 bis 245.000 Token und 5 bis 6 Minuten, Kritik davor 115.000.
+
+**Offen:** Feuerbälle wirken gleichförmig; die Welle verdeckt anfangs den Torbruch; Nacht, Performance-Modus der neuen Teile und Bildrate sind nicht geprüft.
+
