@@ -21,6 +21,7 @@ import { loadMe } from './account.js';
 import { pairLine } from './tug-recap.js';
 import { ownAvatar, ownZoom } from './avatars.js';
 import { guardMatch } from './leave-guard.js';
+import { overFrame } from './tug-over-ui.js';
 
 const PITCH = (35 * Math.PI) / 180, FOV = 28; // elevation of the camera, field of view of the renderer
 const HALF = TUG.w / 2 + 200; // half of what the picture is wide at least: the lane, both houses and the workers behind them
@@ -389,6 +390,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     lanemap?.frame();
     if (M.f.over) for (const u of M.b.units) if (u.safe && fallen[u.team]) u.rz = Math.max(12, u.rz - dt * 45); // the match is over: they sink with their house
     hud?.frame();
+    if (!lesson) overFrame(el, M, me(), l);
   }
 
   // only sideways, never turning; the long lane (b.tug.v2) can also be zoomed: wheel or two fingers
