@@ -162,7 +162,9 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     M = tutorial ? tutorialMatch() : newTugMatch({ seed: drafted?.seed ?? (Math.random() * 1e9) | 0, loadouts: drafted?.decks ?? [loadout], level, report: true, v2: newRules, strikes: drafted?.strikes ?? null });
     dress(); build(); controls();
     el.focus({ preventScroll: true });
-    if (tutorial) lesson = createTugTutorial(el, M, { lang: l, again, close });
+    if (tutorial) lesson = createTugTutorial(el, M, { lang: l, again, close,
+      draft: (onPick) => createDraftView(el, { lang: l, seed: 7, event: null, side: 0, foe: t.cpu, onPick }),
+      look: (x) => { if (x === null) cam.follow = true; else lookAt(x); } });
     else if (M.b.tug.event && !drafted && !skipDraw()) draw = playDraw(el, { id: M.b.tug.event, lang: l, done: () => el.focus({ preventScroll: true }) }); // the match is held until it is over (step)
   }
   /** The scene and the match on the stage. */

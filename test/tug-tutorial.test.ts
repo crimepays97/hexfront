@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { CARD, FLOOR, STEPS, TXT, fill, queued, top, tutorialMatch } from "../public/tug-tutorial.js";
+import { CARD, DECK, FLOOR, STEPS, STRIKES, TXT, fill, queued, top, tutorialMatch } from "../public/tug-tutorial.js";
 import { newTugMatch } from "../public/tug-match.js";
 import { rtPreview } from "../public/rt.js";
 import { BULK, buyOrder } from "../public/tug-buy.js";
-import { TUG } from "../public/tug-cards.js";
+import { TUG, draftDeckOk, strikesOk, tugRules } from "../public/tug-cards.js";
 
 type Match = ReturnType<typeof tutorialMatch>;
 type Step = (typeof STEPS)[number] & Record<string, any>;
@@ -16,26 +16,36 @@ const DO: Record<string, (M: Match) => void> = {
   delivery: () => {},
   worker: (M) => M.act(0, { type: "worker" }),
   tier: (M) => M.act(0, { type: "tierup" }),
-  level: (M) => M.act(0, { type: "workerup" }),
+  level: (M) => M.act(0, { type: "lvl", key: CARD }),
   fort: (M) => M.act(0, { type: "fort", key: "mg", x: 0, y: 0 }),
-  cancel: (M) => M.act(0, buyOrder(CARD, true)),
-  bulk: (M) => M.act(0, buyOrder(CARD, false, true)),
+  strike: (M) => M.act(0, { type: "blast", key: STRIKES[0], x: 5200, y: 900 }),
+  dam: (M) => M.act(0, { type: "flood" }),
 };
 function play(M: Match, s: Step) {
   s.prep?.(M);
   if (s.already?.(M)) return;
   const base = s.base?.(M);
+  if (s.draft) { base.picked = true; expect(s.done(M, base), s.id).toBe(true); return; } // the click on the draft screen
   s.done(M, base);
   if (s.need) top(M, s.need); // what the page does while the task waits
   expect(DO[s.id](M), s.id).toBeFalsy(); // not refused
-  for (let t = 0; t <= TUG.takt + 60 && !s.done(M, base); t += 30) run(M, 30);
+  for (let t = 0; t <= tugRules(true).takt + 60 && !s.done(M, base); t += 30) run(M, 30);
   expect(s.done(M, base), s.id).toBe(true);
 }
 
 describe("tug tutorial", () => {
-  it("has at most ten steps, the tasks have a player action", () => {
-    expect(STEPS.length).toBeLessThanOrEqual(10);
-    for (const s of STEPS) if (s.kind === "task") expect(DO[s.id], s.id).toBeTypeOf("function");
+  it("has at most eleven steps, the tasks have a player action", () => {
+    expect(STEPS.length).toBeLessThanOrEqual(11);
+    for (const s of STEPS as Step[]) if (s.kind === "task" && !s.draft) expect(DO[s.id], s.id).toBeTypeOf("function");
+  });
+  it("plays the rules of a real match: drafted deck, the new lane, no event", () => {
+    expect(draftDeckOk(DECK)).toBe(true);
+    expect(strikesOk(STRIKES)).toBe(true);
+    const M = tutorialMatch(1);
+    expect(M.b.tug.v2).toBe(true);
+    expect(M.b.tug.event).toBeNull();
+    expect(M.b.tug.lo[0]).toEqual(DECK);
+    expect(M.b.w).toBe(tugRules(true).w);
   });
   it("every step can be done with the money at hand, one after the other", () => {
     const M = tutorialMatch(1);
