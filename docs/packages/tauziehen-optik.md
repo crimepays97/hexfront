@@ -31,9 +31,9 @@ Prüfdurchsicht: 140.596 Token, 55 s. Bau: nicht gemessen.
 
 ## Drei neue Figuren (31.12.2026, `public/model-tug-new.js`)
 
-Sprengläufer, Biker mit Uzi und Ninja. Noch nicht im Spiel: die Regeln binden sie ein.
+Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binden sie ein: `TUG_FIGURES[schlüssel].build({ g, mat, S, sh, rank })`.
 
-- `buildNinja` / `buildBlastRunner` stehen auf den Gelenken der Soldaten (gehen, zielen, werfen wie diese), `buildUziBiker` auf dem Motorrad des Macheten-Bikers; `TUG_FIGURES` führt sie unter `nin`, `bmb`, `bku`. Aufruf wie jedes Modell: `({ g, mat, S, sh, rank })`.
-- Achtung: `bmb` ist als Einheit schon der große Bomber; der Sprengläufer braucht in den Regeln einen eigenen Schlüssel.
-- Der Biker liest `u.tg`, `u.rc` und `u.ga` (Winkel zum Ziel, 0 = geradeaus). Ohne Wrack-Eintrag und Todesablauf.
-- Angesehen nur in der Modellansicht (im Browser eingehängt), auch als kleines Fern-Modell gebaut; nicht in einer Partie.
+- Die zwei Männer stehen auf den Gelenken der Soldaten, der Biker auf dem Motorrad des Macheten-Bikers. Stufe II zeigt eine Stahlplatte je Schulter, Stufe III zwei goldene.
+- **Ninja mit Klinge:** Kurzschwert in der Hand, leere Scheide auf dem Rücken. Getarnt (`u.cam`) läuft er vorgebeugt und wirft keinen Schatten, beim Verschwinden und Auftauchen ein Rauchstoß, beim Ausholen die Klinge über dem Kopf, beim Schlag ein heller Bogen. Durchsichtig macht ihn die vorhandene Tarnung in `render3d.js`; dort neu: ein getarnter Ninja hinterlässt keine Spuren und keinen Bodenschein. Kein Fern-Modell für ihn (ein später getauschtes Netz wäre nicht durchsichtig).
+- Der Biker liest `u.tg`, `u.rc` und `u.ga`. Ohne Todesablauf.
+- Angesehen nur in der Modellansicht (im Browser eingehängt). Die Durchsichtigkeit und eine Partie sind nicht angesehen; Leistung nicht gemessen.

@@ -1,10 +1,11 @@
-// model-tug-new.js - three new figures for the Tug of War: the demolition runner (bmb), the biker with an Uzi (bku) and the ninja (nin).
+// model-tug-new.js - three new figures for the Tug of War: the demolition runner (spr), the biker with an Uzi (bku) and the ninja (nin).
 // Each builder takes what buildUnit (models3d.js) hands to every model and returns the moving parts:
-//   Object.assign(dyn, TUG_FIGURES.nin({ g, mat: (col) => mat(col, ghost), S, sh }));
+//   Object.assign(dyn, TUG_FIGURES.nin.build({ g, mat: (col) => mat(col, ghost), S, sh, rank }));   // rank '', '~2' or '~3'
 // The two men stand on the joints of the soldiers (model-soldier.js walks and aims them); only what hangs on the joints is drawn here.
 // The biker rides the machete biker's motorcycle (model-biker.js). Units are field units: x forward, y sideways (right +), z height.
 import * as THREE from 'three';
 import { PERF } from './perf.js';
+import { DAY_AIR } from './day-cycle.js';
 import { collector } from './model-tank.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { buildBiker } from './model-biker.js';
@@ -18,8 +19,17 @@ const ringPts = (x, z, rx, ry, n = 10) => Array.from({ length: n }, (_, i) => { 
 /** A smooth body through level cross sections [x, z, rx, ry]. */
 const body = (c, secs, col) => { for (let i = 0; i < secs.length - 1; i++) c.hull([...ringPts(...secs[i]), ...ringPts(...secs[i + 1])], col); };
 
+/** Level II: a steel plate on each shoulder; level III: two gold ones. */
+function levelMark(c, y, side, rank) {
+  const lv = +(rank || '').slice(1) || 1;
+  if (lv < 2) return;
+  const col = lv > 2 ? '#f0b429' : '#d5dde2';
+  c.ball(0, y + side * 0.3, SHOULDER + 0.85, 1.35, 1.3, 0.55, col);
+  if (lv > 2) c.ball(0, y + side * 1.0, SHOULDER + 0.05, 1.15, 0.75, 0.45, col);
+}
+
 /** Takes a soldier's own clothes and weapon off the joints and draws these instead. */
-function dress(d, mat, S, look, key, sh) {
+function dress(d, mat, S, look, key, sh, rank) {
   const old = []; d.rig.traverse((o) => { if (o.isMesh) old.push(o); });
   for (const m of old) m.removeFromParent();
   draw(inner(d.pel), mat, S, look.pelvis);
@@ -31,11 +41,11 @@ function dress(d, mat, S, look, key, sh) {
   draw(inner(d.hd), mat, S, look.head);
   for (const a of d.arms) {
     const y = a.side * SIDE;
-    draw(inner(a.s), mat, S, (c) => look.upper(c, y, a.side)); draw(inner(a.e), mat, S, (c) => look.fore(c, y, a.side));
+    draw(inner(a.s), mat, S, (c) => { look.upper(c, y, a.side); levelMark(c, y, a.side, rank); }); draw(inner(a.e), mat, S, (c) => look.fore(c, y, a.side));
   }
   if (d.wg && look.held) { draw(inner(d.wg), mat, S, look.held); inner(d.wg).traverse((o) => { if (o.isMesh) o.userData.solo = true; }); } // solo: what is thrown can be hidden
   let first = null; d.rig.traverse((o) => { if (!first && o.isMesh) first = o; });
-  d.fmat = first.material; d.fshadow = first.castShadow; d.fkey = `tug-${key}|${S}|${sh.C}|${first.material.uuid}`; // its own far mesh, never another soldier's
+  d.fmat = first.material; d.fshadow = first.castShadow; d.fkey = `tug-${key}|${rank}|${S}|${sh.C}|${first.material.uuid}`; // its own far mesh, never another soldier's
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
 }
 
@@ -49,27 +59,29 @@ const limbs = ({ cloth, shade, boot, hand, wrap }) => ({
   fore: (c, y) => { c.rod([0, y, ELBOW], [0, y, PALM + 0.3], 0.78, 0.6, cloth, 9); if (wrap) for (const z of [8.3, 8.9]) c.rod([0, y, z], [0, y, z + 0.35], 0.72, 0.74, wrap, 9); c.ball(0, y, PALM, 0.72, 0.68, 0.8, hand); },
 });
 
-/** A throwing star with four points, flat in x-z, in the coordinates of whatever holds it. */
-function star(c, x, y, z, r) {
-  const k = r * 0.28;
-  c.prism([[x - r, z], [x - k, z + k], [x, z + r], [x + k, z + k], [x + r, z], [x + k, z - k], [x, z - r], [x - k, z - k]], y - 0.22, y + 0.22, STEEL);
-  c.wheel(x, z, r * 0.22, y - 0.32, y + 0.32, BLACK);
-}
-
-/** The ninja: all in dark cloth, hooded, a sash and a headband in the team colour, a sword on his back, a star in the throwing hand. */
-export function buildNinja({ g, mat, S, sh }) {
+/** The ninja: all in dark cloth, hooded, a sash and a headband in the team colour, a short sword in his fist, the empty scabbard on his back.
+ *  He reads u.cam (cloaked), u.cd (the wind-up is short, the pause after a blow long). Cloaked he leans into his run and casts no shadow; he
+ *  shows and hides in a puff of smoke; the blow is a swing from over his head with a bright arc. render3d.js does the see-through. */
+export function buildNinja({ g, mat, S, sh, rank = '' }) {
   const CLOTH = '#2a2d38', SHADE = '#191b23', WRAP = '#4a4f60', TEAM = sh.C;
-  const d = buildSoldier({ g, mat, S, sh, armed: true, weapon: 'mol' }); // the thrower's joints: he throws overarm
+  const d = buildSoldier({ g, mat, S, sh, armed: false, weapon: '' });
+  const base = limbs({ cloth: CLOTH, shade: SHADE, boot: BLACK, hand: BLACK, wrap: WRAP });
   const look = {
-    ...limbs({ cloth: CLOTH, shade: SHADE, boot: BLACK, hand: BLACK, wrap: WRAP }),
+    ...base,
+    fore: (c, y, side) => {
+      base.fore(c, y, side);
+      if (side < 0) return;
+      const z = PALM;
+      c.rod([-1.5, y, z], [0.9, y, z], 0.3, 0.3, WRAP, 6); c.ball(-1.65, y, z, 0.38, 0.38, 0.38, TEAM); c.box(1.1, y, 0.4, 1.3, z - 0.65, 1.3, BLACK); // grip, pommel, guard
+      c.prism([[1.25, z - 0.42], [7.8, z - 0.2], [9.8, z + 1.1], [7.6, z + 0.62], [1.25, z + 0.46]], y - 0.16, y + 0.16, STEEL); // the blade, its tip swept up
+    },
     chest: (c) => {
       body(c, [[0, 9.8, 1.2, 1.75], [0, 12.2, 1.45, 2.05], [0, 14.3, 1.5, 2.45], [0, 15.1, 0.8, 1.2]], CLOTH);
       c.rod([1.5, -1.9, 14.2], [1.45, 1.6, 10.6], 0.34, 0.34, SHADE, 6); c.rod([1.55, 1.9, 14.2], [1.5, -1.6, 10.6], 0.3, 0.3, SHADE, 6); // the crossed lapels
       body(c, [[0, 9.7, 1.45, 2.05], [0, 10.9, 1.5, 2.1]], TEAM); // the sash
       for (const [y, z] of [[-1.5, 7.2], [-0.7, 6.4]]) c.limb([-1.4, -1.3, 10.1], [-1.9, y, z], 0.55, TEAM); // its two ends
       c.rod([-1.9, -2.0, 9.2], [-1.9, 1.7, 15.4], 0.42, 0.42, BLACK, 7); // the scabbard across the back
-      c.rod([-1.9, 1.7, 15.4], [-1.9, 2.8, 17.2], 0.34, 0.34, WRAP, 7); c.ball(-1.9, 1.75, 15.5, 0.6, 0.6, 0.25, TEAM); c.ball(-1.9, 2.85, 17.3, 0.42, 0.42, 0.42, STEEL); // grip, guard, pommel
-      star(c, 1.55, -0.95, 10.3, 0.75); // a spare star in the sash
+      c.ball(-1.9, 1.75, 15.5, 0.55, 0.55, 0.4, TEAM); // its empty mouth
     },
     head: (c) => {
       c.rod([0.2, 0, 14.6], [0.25, 0, 15.6], 0.9, 1.0, SHADE, 8); // the cloth round the neck
@@ -79,14 +91,57 @@ export function buildNinja({ g, mat, S, sh }) {
       body(c, [[0.25, 16.95, 2.18, 2.22], [0.22, 17.65, 1.95, 1.98]], TEAM); // the headband
       for (const [y, z] of [[-1.5, 15.9], [0.9, 15.2]]) { c.limb([-1.8, 0, 17.2], [-3.7, y * 0.6, z + 0.8], 0.5, TEAM); c.limb([-3.7, y * 0.6, z + 0.8], [-5.2, y, z], 0.42, TEAM); } // its two ends fly behind him
     },
-    held: (c) => star(c, 3.0, 1.3, 5.3, 2.9),
   };
-  dress(d, mat, S, look, 'nin', sh);
+  dress(d, mat, S, look, 'nin', sh, rank);
+  d.fkey = null; // no far mesh: render3d.js fades the meshes he has when the cloak starts, one swapped in later would be solid
+  d.pose = ninjaMoves(d, g, S);
   return d;
 }
 
+/** A mesh of his effects: its own (never merged into the body), lit by itself, so it takes the colour of the hour from DAY_AIR. */
+function glow(parent, geo, col, opacity) {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+  m.userData.solo = true; m.userData.col = new THREE.Color(col); m.visible = false; m.castShadow = false; parent.add(m);
+  return m;
+}
+const lit = (m) => m.material.color.setRGB(m.userData.col.r * DAY_AIR.value.x, m.userData.col.g * DAY_AIR.value.y, m.userData.col.b * DAY_AIR.value.z);
+
+/** What the ninja does on top of the soldier's walk: called each frame after it. */
+function ninjaMoves(d, g, S) {
+  const arc = glow(g, new THREE.RingGeometry(6.5 * S, 11 * S, 20, 1, -1.35, 2.7).rotateX(-Math.PI / 2 + 0.45), '#eef6ff', 0.6);
+  arc.position.set(1.5 * S, 11.5 * S, 0);
+  const ball = new THREE.IcosahedronGeometry(2.2 * S, 1);
+  const puff = Array.from({ length: 6 }, (_, i) => glow(g, ball, i % 2 ? '#5a5f6b' : '#787d88', 0.45));
+  const arm = d.arms[0].s, elbow = d.arms[0].e;
+  const st = {};
+  return (u, t, m) => {
+    const cam = u.cam ? 1 : 0;
+    if (st.cam !== cam) {
+      if (st.cam !== undefined && t) st.puffAt = t;
+      st.cam = cam;
+      g.traverse((o) => { if (o.isMesh) { if (o.userData.shadow === undefined) o.userData.shadow = o.castShadow; o.castShadow = !cam && o.userData.shadow; } }); // a shadow would give him away
+    }
+    if (st.cd !== undefined && (u.cd || 0) - st.cd > 1) st.hitAt = t; // the pause after a blow has just begun
+    st.cd = u.cd || 0;
+    if (cam && (m?.mv || 0) > 30) { d.up.rotation.z -= 0.38; d.hd.rotation.z += 0.26; } // low and forward, the eyes up
+    const hit = t && st.hitAt !== undefined ? (t - st.hitAt) / 1000 : 9;
+    if (!cam && st.cd > 0 && st.cd <= 0.35 && hit > 1) { arm.rotation.set(-0.35, -0.3, 2.7); elbow.rotation.set(0, 0, 0.5); } // the blade over his head
+    else if (hit < 0.3) { const k = Math.min(1, hit / 0.18); arm.rotation.set(-0.35 + 0.5 * k, -0.3 + 1.2 * k, 2.6 - 2.0 * k); elbow.rotation.set(0, 0, 0.5 - 0.35 * k); d.up.rotation.z -= 0.25 * k; } // the cut
+    arc.visible = hit < 0.22;
+    if (arc.visible) { arc.scale.setScalar(0.8 + hit * 1.6); arc.rotation.y = -0.5 + hit * 6; lit(arc); }
+    const p = t && st.puffAt !== undefined && !PERF.on ? (t - st.puffAt) / 420 : 1;
+    for (let i = 0; i < puff.length; i++) {
+      const q = puff[i];
+      q.visible = p < 1;
+      if (!q.visible) continue;
+      const a = i * 1.05, r = (2 + 5 * p) * S;
+      q.position.set(Math.cos(a) * r, (4 + (i % 3) * 4.5 + 3 * p) * S, Math.sin(a) * r); q.scale.setScalar(1.25 - p); lit(q);
+    }
+  };
+}
+
 /** The demolition runner: light overalls, a vest and a pack full of red charges, a detonator in his fist, a red lamp that blinks. */
-export function buildBlastRunner({ g, mat, S, sh }) {
+export function buildBlastRunner({ g, mat, S, sh, rank = '' }) {
   const CLOTH = '#a8946a', SHADE = '#7d6c4a', RED = '#c22d20', CAP = '#e8d8a0', TEAM = sh.C;
   const d = buildSoldier({ g, mat, S, sh, armed: false, weapon: '' });
   const stick = (c, x, y, z0, z1, r = 0.55) => { c.rod([x, y, z0], [x, y, z1], r, r, RED, 8); c.rod([x, y, z1], [x, y, z1 + 0.35], r * 0.75, r * 0.6, CAP, 8); };
@@ -115,7 +170,7 @@ export function buildBlastRunner({ g, mat, S, sh }) {
       c.box(1.9, 0, 0.3, 1.3, 15.45, 0.3, BLACK); // the mouth, shouting
     },
   };
-  dress(d, mat, S, look, 'bmb', sh);
+  dress(d, mat, S, look, 'spr', sh, rank);
   const lamp = new THREE.Group(); inner(d.up).add(lamp);
   draw(lamp, mat, S, (c) => { c.ball(-2.6, 0, 17.2, 0.85, 0.85, 0.85, '#ff2a1a'); c.rod([-2.6, 0, 14.9], [-2.6, 0, 16.6], 0.3, 0.3, BLACK, 5); });
   lamp.traverse((o) => { if (o.isMesh) o.userData.solo = true; });
@@ -141,6 +196,7 @@ export function buildUziBiker({ g, mat, S, sh, rank = '' }) {
     body(c, [[0.15, 16.95, 2.4, 2.7], [0.05, 18.1, 2.1, 2.3], [0, 18.95, 1.05, 1.15]], sh.C);
     c.box(2.2, 0, 0.45, 3.3, 16.9, 0.7, BLACK); for (const s of [-1, 1]) c.box(2.45, s * 0.75, 0.12, 1.05, 17.0, 0.5, '#e8b54a');
   });
+  for (const a of k.d.arms) draw(inner(a.s), mat, S, (c) => levelMark(c, a.side * SIDE, a.side, rank));
   draw(g, mat, S, (c) => { // a pennant on a whip at the back and two panniers in the team colour: it is not the machete biker
     c.rod([-9.6, 0, 8.0], [-11.2, 0, 21.0], 0.18, 0.1, BLACK, 5);
     c.hull([[-11.2, 0.1, 21.0], [-11.2, -0.1, 21.0], [-10.8, 0.1, 17.8], [-10.8, -0.1, 17.8], [-16.0, 0.05, 19.0], [-16.0, -0.05, 19.0]], sh.C);
@@ -175,4 +231,4 @@ function poseUziBiker(u, t, m) {
 }
 
 /** By the unit keys of the order: the demolition runner, the Uzi biker, the ninja. */
-export const TUG_FIGURES = { bmb: buildBlastRunner, bku: buildUziBiker, nin: buildNinja };
+export const TUG_FIGURES = { spr: { build: buildBlastRunner }, bku: { build: buildUziBiker }, nin: { build: buildNinja } };
