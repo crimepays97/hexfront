@@ -13,6 +13,7 @@ import { forbiddenIn } from "../public/flag-check.js";
 import { offeredMap } from "./maps";
 // @ts-ignore plain JS module
 import { loadoutOk } from "../public/tug-cards.js";
+import { tugNums, tugRulesVersion, type TugNums } from "./tug-store";
 import { eventOf, TUG_DRAW_MS } from "../public/tug-events.js";
 // @ts-ignore plain JS module, shared with the browser
 import { draftDecks, draftPick, draftRounds, draftStrikes, draftTimeout, newDraft } from "../public/tug-draft.js";
@@ -36,8 +37,8 @@ interface Attachment {
 /** Check sums kept per seat. */
 const SUMS_KEPT = 6;
 /** "Tauziehen": the orders the room passes on; the second list only with the new rules (tug.v2). */
-const TUG_ORDERS = ["queue", "worker", "workerup", "tierup", "ignite", "fort"];
-const TUG_ORDERS_V2 = ["hold", "strike", "rig", "keep", "breaker", "seal", "lvl", "blast", "flood", "fence"];
+export const TUG_ORDERS = ["queue", "worker", "workerup", "tierup", "ignite", "fort"];
+export const TUG_ORDERS_V2 = ["hold", "strike", "rig", "keep", "breaker", "seal", "lvl", "blast", "flood", "fence", "rush"];
 /** "Tauziehen": orders of one seat per match and per second. */
 export const TUG_PER_GAME = 3000;
 export const TUG_PER_SEC = 8;
@@ -77,7 +78,7 @@ type ClientMessage =
   /** This browser has built the field and drawn it once; the countdown starts when both seats said so. */
   | { type: "loaded" }
   /** A browser saw a unit enter the enemy strip; the first claim ends the match. */
-  | { type: "over"; winner?: number; draw?: boolean; tick: number; stats?: unknown; detail?: unknown }
+  | { type: "over"; winner?: number; draw?: boolean; tick: number; stats?: unknown; detail?: unknown; tugStats?: unknown }
   /** After the end: "play again". Against a human both have to send it (cancel: true takes it back); against the bot it starts at once. */
   | { type: "restart"; cancel?: boolean; keep?: boolean }
   /** "I am ready": against a human the match starts when both seats sent it. */
@@ -172,6 +173,9 @@ interface Stored {
   balSig?: string;
   /** Random id of the balance record of this match: it cannot be linked to the match history of the accounts. */
   balId?: string;
+  /** "Tauziehen": the lifetime numbers each browser sent for its own seat, and whether the end went to the season and the saved matches. */
+  tugNums?: (TugNums | null)[];
+  tugArchived?: boolean;
   /** The result was counted (or disputed): never again. */
   counted?: boolean;
   /** The server broke the match off (both humans dropped together, or a server close code): it counts for nobody, no rank points. */
@@ -603,6 +607,7 @@ export class GameRoom extends DurableObject<Env> {
         g.cstats = [...(g.cstats ?? per(g, null))] as ([Flat, Flat] | null)[];
         g.cstats[seat] = Array.isArray(st) ? [cleanFlat(st[0]), cleanFlat(st[1])] : null;
         if (!g.detail) g.detail = cleanDetail(msg.detail);
+        if (g.tug) { g.tugNums = [...(g.tugNums ?? per(g, null))] as (TugNums | null)[]; g.tugNums[seat] = tugNums(msg.tugStats); }
       }
       await this.captureBalance(g); // before settle: the rank points are still those from before the match
       await this.settle(g);
@@ -983,6 +988,7 @@ export class GameRoom extends DurableObject<Env> {
     g.cstats = per(g, null);
     g.detail = null; g.balSig = undefined; g.balId = undefined; // a rematch in the same room starts its own report
     g.counted = false; g.aborted = false; g.lastDrop = undefined;
+    g.tugNums = undefined; g.tugArchived = false;
     this.clearDeadlines(g);
     this.clearSums();
     if (tutorial) g.seed = crypto.getRandomValues(new Uint32Array(1))[0]; // every other match got its seed when both clicked ready (the loading screen before the pick)
@@ -1126,6 +1132,29 @@ export class GameRoom extends DurableObject<Env> {
       if (g.seed === seed) g.pair = pair; // a rematch may have begun meanwhile
     } catch (e) { console.error("tug pair", e); }
   }
+  /** "Tauziehen": the end of the match for the season and the lifetime numbers (tug-store.ts), once. It counts when both browsers agree or the
+   *  server decided it (resigned, stayed away); only a match both agreed on is saved. Everything is read before the first await. */
+  private async archiveTug(g: Stored): Promise<void> {
+    if (g.tugArchived || g.unrated) return;
+    const want = g.winner ?? 2, claims = g.claims ?? [null, null];
+    if (claims.some((c) => c !== null && c !== want) && !g.forfeit) return; // the browsers disagree
+    const agreed = claims.length === 2 && claims.every((c) => c === want);
+    if (!agreed && !g.forfeit) return; // still waiting for the other report
+    g.tugArchived = true;
+    const game = `${this.ctx.id.toString()}:${g.seed}`;
+    const uids = [0, 1].map((i) => g.players[i]?.uid ?? null) as [string | null, string | null];
+    const winner = g.winner as 0 | 1 | null, dur = Math.round(g.endTick / 60);
+    const replay = agreed && g.tugCards?.[0] && g.tugCards[1] ? {
+      game, uids, winner, dur, ver: g.v, rules: tugRulesVersion(),
+      data: { seed: g.seed, loadouts: g.tugCards.map((c) => c && [...c]), v2: true, strikes: g.tugStrikes ?? null, log: [...g.log], ticks: g.endTick },
+    } : null;
+    if (!replay && !uids[0] && !uids[1]) return;
+    const nums = [0, 1].map((i) => g.tugNums?.[i] ?? tugNums(null)) as [TugNums, TugNums];
+    try {
+      await this.env.STATS.get(this.env.STATS.idFromName("main")).tugArchive({ game, uids, winner, dur, nums, replay });
+    } catch (e) { console.error("tug archive", e); }
+  }
+
   /** "Tauziehen": the rematch is played from the other end. Players, their cards and their open connections change seats. */
   private swapSides(g: Stored): void {
     g.players = [g.players[1], g.players[0]];
@@ -1139,8 +1168,13 @@ export class GameRoom extends DurableObject<Env> {
 
   /** Counts the result for the signed-in players once both humans reported the same winner (one human against a bot: that one report). */
   private async settle(g: Stored): Promise<void> {
-    if (g.counted || g.aborted || g.phase !== "over") return;
-    if (g.tug) return this.settleTug(g); // unranked and link matches: no statistics, no points, no guest list; only the balance of two accounts
+    if (g.aborted || g.phase !== "over") return;
+    if (g.tug) { // unranked and link matches: no statistics, no rank points, no guest list; the balance of two accounts, season, lifetime numbers and the saved match
+      const saved = this.archiveTug(g); // also after `counted`: a draw is agreed only with the second report
+      if (!g.counted) await this.settleTug(g);
+      return saved;
+    }
+    if (g.counted) return;
     if (g.winner === null) return;
     const trial = !!g.alt && !(await this.rankedTwo(g)); // the new Classic counts only from the ranked search
     if (g.counted) return;
