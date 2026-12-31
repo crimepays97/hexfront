@@ -167,14 +167,13 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     stage = createTugScene(me(), long()); builtSeat = me();
     SHOW.scene = stage.scene; SHOW.startDuel(M.f); SHOW.duel.aimed = true;
     paused = false; pan = 0;
-    el.classList.toggle('tg-deck16', M.b.tug.lo[me()].length > 11);
     Object.assign(cam, { x: me() ? M.b.w : 0, zoom: 1, follow: true });
     el.classList.toggle('tg-long', long());
     lanemap?.dispose(); lanemap = long() ? createTugMap(el, t, { match: () => M, me, upright, lookAt, overview, follow: () => { cam.follow = true; }, state: () => ({ x: view.x, half: (upright() ? UPRIGHT.half : NEAR) * cam.zoom, follow: cam.follow }) }) : null;
     aim();
     document.body.classList.add('stage');
   }
-  function controls() { hud = createHud(el, M, { lang: l, pause: (on) => { paused = !online && (on ?? !paused); return paused; }, again, close, cards, level }); }
+  function controls() { el.classList.toggle('tg-deck16', M.b.tug.lo[me()].length > 11); /* the decks of a draft arrive after the stage */ hud = createHud(el, M, { lang: l, pause: (on) => { paused = !online && (on ?? !paused); return paused; }, again, close, cards, level }); }
   /** Takes the match off the stage; the connection of an online match stays. */
   function clear() {
     dropDraft();

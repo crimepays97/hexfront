@@ -187,9 +187,10 @@ for (const size of (process.env.PVP_SIZES ?? "1600x900,1280x720,390x844").split(
   await both(playing);
   check((await read(A)).tick < 900 && !(await read(B)).over, `${size} rematch`);
   check((await read(A)).seat === 1 && (await read(B)).seat === 0, `${size} sides not changed`);
-  await click(A, '#tug [data-buy="ak"]');
+  const mine = await A.evaluate(() => document.querySelector('#tug .tg-tier[data-tier="1"] [data-buy]').dataset.buy); // the decks of the new match are drafted anew
+  await click(A, `#tug [data-buy="${mine}"]`);
   await A.waitForTimeout(2000);
-  check((await read(A)).queue.ak === 1, `${size} order after the change of sides`);
+  check((await read(A)).queue[mine] === 1, `${size} order after the change of sides`);
   await shot("rematch");
   await click(A, '#tug [data-hud="quit"]');
   await click(A, '#tug [data-hud="give"]');
