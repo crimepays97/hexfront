@@ -15,159 +15,147 @@
 #tug .tg-goal{position:absolute;left:50%;top:52px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;margin:0;padding:5px 12px;text-align:center;background:rgba(14,13,11,.86);border-radius:4px}
 #tug .tg-goal[hidden]{display:none}
 #tug .tg-say{position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:1;margin:0;padding:6px 14px;white-space:nowrap;color:#ffd27a}
-/* the bar below: money and workers, the tiers in two lines with the strikes, the own house. Yellow price = can be bought now,
-   dark price filling with gold = the money already there, grey and hatched = locked. On a wide window the info window (tug-info.js) has the bottom left corner. */
-#tug{--tg-info:0px;--tg-card:clamp(44px,calc((100vw - var(--tg-info) - 440px) / 10.6),76px)}
-@media (min-width:900px) and (orientation:landscape){#tug{--tg-info:clamp(200px,21vw,300px)}}
-#tug.tg-deck16{--tg-card:clamp(42px,calc((100vw - var(--tg-info) - 440px) / 11),72px)}
-#tug .tg-bottom{position:absolute;left:calc(50% + var(--tg-info) / 2);bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:translateX(-50%);width:max-content;max-width:calc(100% - var(--tg-info) - 8px);max-height:calc(100% - 100px);overflow:auto;display:flex;align-items:flex-end;gap:clamp(4px,.6vw,10px);padding:clamp(4px,.5vw,8px);font-variant-numeric:tabular-nums}
-#tug .tg-bottom>*{flex:none}
-#tug .tg-cards{display:flex;flex-direction:column;align-items:center;gap:clamp(3px,.4vw,6px)}
-#tug .tg-line{display:flex;justify-content:center;align-items:stretch;gap:clamp(3px,.4vw,6px)}
-#tug .tg-head{display:block;font-size:clamp(9px,.75vw,12px);line-height:1.6;letter-spacing:.06em;text-transform:uppercase;text-align:center;white-space:nowrap}
+/* the bar below: on top the strip that explains (tug-info.js), under it five numbered blocks: money, tiers, troops of the chosen tier (or the parts of the house),
+   strikes, house. Yellow price = can be bought now, dark price filling with gold = the money already there, grey = locked. */
+#tug .tg-bottom{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:translateX(-50%);width:calc(100% - 8px);max-width:1500px;max-height:calc(100% - 100px);overflow:auto;display:flex;flex-direction:column;gap:4px;padding:4px;font-variant-numeric:tabular-nums}
+#tug .tg-guide{flex:none}
+#tug .tg-guide:empty{display:none}
+#tug .tg-blocks{display:flex;align-items:stretch;gap:6px;min-width:0}
+#tug .tg-bk{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0}
+#tug .tg-bkrow{flex:1;display:flex;align-items:stretch;gap:3px;min-width:0;min-height:0}
+#tug .tg-head{display:flex;align-items:center;gap:4px;height:17px;flex:none;font-size:12px;line-height:17px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;color:#ffe9b4;border-bottom:1px solid rgba(227,190,110,.34)}
+#tug .tg-head[hidden]{display:none}
+#tug .tg-head i{flex:none;width:14px;height:14px;line-height:14px;border-radius:50%;background:#e3be6e;color:#14120d;text-align:center;font-size:11px;font-style:normal}
 #tug em{font-style:normal;font-weight:700;color:#ffe08a}
 #tug em::after{content:' $';font-weight:400}
-#tug .tg-built em::after,#tug .tg-armed em::after{content:''}
-#tug .tg-bottom button{--have:0}
+#tug .tg-built em::after,#tug .tg-armed em::after,#tug .tg-part:is(.tg-seal,.tg-wire) em::after,#tug .tg-worker[data-price=""] em::after{content:''}
+#tug .tg-bottom button{--have:0;text-transform:none!important;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:2px;line-height:1.15;text-align:center}
 #tug .tg-bottom button :is(span,b,small,em){text-transform:none;letter-spacing:0}
 #tug .tg-bottom em:empty{display:none}
 /* the price: a yellow chip while it can be paid, else dark with the money already there as gold */
-#tug .tg-bottom button em{display:block;padding:0 5px;border-radius:2px;background:#ffd76a;color:#1b1406;line-height:1.35;text-align:center}
+#tug .tg-bottom button em{display:block;align-self:stretch;padding:0 3px;border-radius:2px;background:#ffd76a;color:#1b1406;font-size:15px;line-height:1.25;text-align:center;white-space:nowrap}
 #tug .tg-bottom button.tg-no em{background:linear-gradient(to right,rgba(217,164,65,.75) calc(var(--have)*100%),rgba(0,0,0,.6) 0);color:#f1e2bd;box-shadow:inset 0 0 0 1px rgba(227,190,110,.45)}
-#tug .tg-bottom button.tg-blocked em{background:rgba(0,0,0,.6);color:#8f8a7d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+#tug .tg-bottom button.tg-blocked em{background:rgba(0,0,0,.6);color:#b5ae9d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 #tug .tg-bottom button:not(.tg-no){border-color:rgba(255,215,106,.85)}
-#tug .tg-bottom button.tg-no{cursor:default;border-color:rgba(227,190,110,.25)}
+#tug .tg-bottom button.tg-no{cursor:default;border-color:rgba(227,190,110,.3)}
 #tug .tg-bottom button.tg-blocked{background:repeating-linear-gradient(135deg,rgba(0,0,0,.55) 0 5px,rgba(255,255,255,.05) 5px 10px)}
 #tug .tg-no>i{filter:grayscale(.35) brightness(.72)}
-#tug .tg-blocked>i{filter:grayscale(1) brightness(.4)}
-#tug .tg-blocked span{opacity:.55}
-/* money and workers */
-#tug .tg-eco{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;width:clamp(128px,11.5vw,200px)}
-#tug .tg-purse{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;margin:0}
-#tug .tg-money{font-size:clamp(26px,2.8vw,44px);line-height:1;color:#ffe08a;white-space:nowrap}
-#tug .tg-rate{font-size:clamp(11px,1vw,15px);color:#9fe08a}
-#tug .tg-eco .tg-worker{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;width:100%;padding:3px;text-align:left;line-height:1.2}
-#tug .tg-worker>i{flex:none;width:clamp(28px,2.6vw,44px);aspect-ratio:1;background:center/cover no-repeat;border-radius:2px}
-#tug .tg-worker>span{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;row-gap:2px}
-#tug .tg-worker b{font-size:clamp(11px,.95vw,15px)}
-#tug .tg-worker small{font-size:clamp(9px,.72vw,11px);color:#9fe08a;line-height:1.15}
-#tug .tg-bottom button.tg-worker em{flex:0 0 100%;font-size:clamp(12px,1.1vw,17px)}
-#tug .tg-pips{display:flex;gap:2px;text-decoration:none}
-#tug .tg-pips i{width:6px;height:6px;border-radius:1px;background:rgba(255,255,255,.2)}
-#tug .tg-pips i.tg-on{background:#ffe08a}
-/* the tiers: a field in their colour with their number; a locked one is a single hatched tile */
-#tug .tg-tier{--tg-tint:#c3c7cc;display:flex;flex-direction:column;gap:3px;padding:0 3px 3px;border:2px solid var(--tg-tint);border-radius:5px;background:color-mix(in srgb,var(--tg-tint) 22%,#100e0a)}
-#tug .tg-tier[data-tier="2"]{--tg-tint:#2cc4bd}
-#tug .tg-tier[data-tier="3"]{--tg-tint:#b07aec}
-#tug .tg-tier[data-tier="4"]{--tg-tint:#f39338}
-#tug .tg-tier>.tg-head{margin:0 -3px;background:var(--tg-tint);color:#14120d;font-weight:800}
-#tug .tg-tier>.tg-head::before{content:'I\00a0\00a0';font-size:1.25em}
-#tug .tg-tier[data-tier="2"]>.tg-head::before{content:'II\00a0\00a0'}
-#tug .tg-tier[data-tier="3"]>.tg-head::before{content:'III\00a0\00a0'}
-#tug .tg-tier[data-tier="4"]>.tg-head::before{content:'IV\00a0\00a0'}
-#tug .tg-row{display:flex;align-items:stretch;justify-content:center;gap:clamp(2px,.25vw,4px)}
-#tug .tg-tier.tg-shut .tg-row{display:none}
-#tug .tg-tier .tg-unlock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:max(var(--tg-card),62px);padding:3px;background:repeating-linear-gradient(135deg,rgba(0,0,0,.55) 0 6px,color-mix(in srgb,var(--tg-tint) 22%,transparent) 6px 12px)}
-#tug .tg-tier .tg-unlock[hidden]{display:none}
-#tug .tg-lock{width:20px;height:23px;flex:none;fill:var(--tg-tint)}
-#tug .tg-mini{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:100%;max-width:90px}
-#tug .tg-mini i{aspect-ratio:1;background:center/cover no-repeat;border-radius:2px;filter:grayscale(1) brightness(.55)}
-/* a card: picture, name, price; below it the button for its level */
-#tug .tg-card{position:relative;display:flex;flex-direction:column;gap:3px;width:var(--tg-card)}
-#tug .tg-card .tg-buy{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;padding:2px;line-height:1.15}
-#tug .tg-buy i{display:block;width:100%;aspect-ratio:1;background:center/cover no-repeat;border-radius:2px}
-#tug .tg-card .tg-buy span{max-width:100%;min-height:2.3em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;hyphens:manual;font-size:clamp(9px,.72vw,12px)}
-#tug .tg-card .tg-buy em{width:100%;box-sizing:border-box;font-size:clamp(11px,1vw,16px);white-space:nowrap;margin-top:auto}
-#tug .tg-buy b{position:absolute;right:-3px;top:-5px;min-width:19px;padding:0 4px;border-radius:10px;background:#d9a441;color:#1b1406;font-size:12px;line-height:19px;box-sizing:border-box}
-#tug .tg-buy kbd{position:absolute;right:3px;top:calc(var(--tg-card) - 17px);min-width:1.3em;border-radius:2px;background:rgba(14,13,11,.85);font-family:inherit;font-size:10px;font-weight:700;line-height:1.3;text-align:center;text-transform:none;opacity:0;pointer-events:none}
-#tug .tg-buy kbd:empty{display:none}
-#tug .tg-card:hover kbd,#tug .tg-buy:focus-visible kbd{opacity:1}
-#tug .tg-card:hover .tg-buy{outline:2px solid #fff;outline-offset:0}
-#tug .tg-card .tg-less{position:absolute;left:0;top:0;width:clamp(20px,1.8vw,28px);height:clamp(20px,1.8vw,28px);padding:0;line-height:1;font-size:18px;background:rgba(14,13,11,.92);opacity:0;pointer-events:none}
-#tug .tg-card:hover .tg-less,#tug .tg-card .tg-less:focus-visible,#tug.tu-on .tg-card .tg-less{opacity:1;pointer-events:auto}
-#tug .tg-bottom button.tg-less{border-color:#e3be6e}
-#tug .tg-card .tg-rank{position:absolute;left:3px;top:calc(var(--tg-card) - 17px);font-size:11px;line-height:14px;color:#ffd54a;text-decoration:none;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none}
-#tug .tg-card .tg-lvl{display:block;width:100%;padding:1px 0;font-size:clamp(9px,.75vw,13px);line-height:1.35;white-space:nowrap;background:rgba(0,0,0,.35)}
-#tug .tg-bottom .tg-card button.tg-lvl em{display:inline;padding:0;background:none;box-shadow:none;color:inherit}
+#tug .tg-blocked>i{filter:grayscale(1) brightness(.45)}
+#tug .tg-bottom button:hover{outline:2px solid #fff;outline-offset:-1px}
+/* pictures: figure or vehicle cut out over one background, filling the tile */
+#tug .tg-bottom button>i{display:block;flex:1 1 0;min-height:0;align-self:stretch;border-radius:2px;background:center/cover no-repeat;font-style:normal}
+#tug i.tg-cut{background-repeat:no-repeat;background-size:118% auto,cover;background-position:50% 60%,center}
+#tug i.tg-cut.tg-foot{background-size:auto 132%,cover;background-position:50% 4%,center}
+#tug i.tg-cut.tg-hit{background-size:cover,cover;background-position:center,center}
+/* money and the one button for the workers */
+#tug .tg-purse{width:70px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+#tug .tg-money{font-size:clamp(16px,1.6vw,21px);line-height:1;color:#ffe08a;white-space:nowrap}
+#tug .tg-rate{font-size:11px;color:#9fe08a;white-space:nowrap}
+#tug .tg-bottom button.tg-worker{width:76px}
+#tug .tg-worker>span{display:flex;flex-direction:column;align-items:center}
+#tug .tg-worker b{font-size:11px;min-height:2.3em;display:flex;align-items:center;justify-content:center}
+#tug .tg-worker small{font-size:11px;color:#b9ae95;white-space:nowrap}
+#tug .tg-bottom button.tg-worker[data-price=""] em{background:rgba(0,0,0,.6);color:#f1e2bd;font-size:11px}
+/* the four tier buttons */
+#tug [data-tier]{--tg-tint:#c3c7cc}
+#tug [data-tier="2"]{--tg-tint:#2cc4bd}
+#tug [data-tier="3"]{--tg-tint:#b07aec}
+#tug [data-tier="4"]{--tg-tint:#f39338}
+#tug .tg-step{display:flex;width:clamp(62px,5.4vw,74px);min-width:0}
+#tug .tg-bottom button.tg-stufe{flex:1;border:2px solid var(--tg-tint);background:color-mix(in srgb,var(--tg-tint) 16%,#100e0a);padding:0 1px 2px}
+#tug .tg-stufe>b{align-self:stretch;margin:0 -1px;background:var(--tg-tint);color:#14120d;font-size:13px;line-height:18px;white-space:nowrap}
+#tug .tg-stufe>small,#tug .tg-stufe>s{font-size:10px;line-height:14px;white-space:nowrap;text-decoration:none;letter-spacing:-.02em}
+#tug .tg-bottom button.tg-stufe.tg-sel{border-color:#fff;box-shadow:inset 0 0 0 2px #fff;background:color-mix(in srgb,var(--tg-tint) 45%,#100e0a)}
+#tug .tg-bottom button.tg-stufe.tg-unlock>i{filter:grayscale(1) brightness(.5)}
+#tug .tg-stufe var{align-self:stretch;font-style:normal;font-weight:700;font-size:11px;line-height:17px;background:rgba(0,0,0,.72);color:#ffe08a;border-radius:2px;white-space:nowrap}
+#tug .tg-stufe var:empty{display:none}
+#tug .tg-bottom .tg-stufe em{font-size:12px;line-height:17px}
+/* the troops of the chosen tier: foot troops, vehicles, air */
+#tug .tg-troops{flex:1}
+#tug .tg-sets{flex:1;min-height:0;display:flex}
+#tug .tg-set{flex:1;min-width:0;display:flex;justify-content:flex-start;gap:4px}
+#tug :is(.tg-sets,.tg-set,.tg-parts)[hidden]{display:none}
+#tug .tg-grp{flex:var(--n) 1 0;min-width:0;max-width:calc(var(--n) * 128px);display:flex;flex-direction:column;border-radius:4px;background:#1d2a1d}
+#tug .tg-g-veh{background:#3a2f1d}
+#tug .tg-g-air{background:#16293f}
+#tug .tg-grp h5{margin:0;display:flex;justify-content:center;align-items:center;gap:4px;flex:none;height:15px;font-size:11px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+#tug .tg-grp h5 svg{width:12px;height:12px;fill:currentColor}
+#tug .tg-row{flex:1;min-height:0;display:flex;gap:2px;padding:0 1px 1px}
+#tug .tg-card{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+#tug .tg-bottom .tg-card button.tg-buy{flex:1;min-height:0;width:100%;padding:1px}
+#tug .tg-card .tg-buy span{max-width:100%;font-size:11.5px;font-weight:700;line-height:1.15;overflow-wrap:anywhere;hyphens:manual}
+#tug .tg-card .tg-buy>div{align-self:stretch}
+#tug .tg-buy b{position:absolute;left:2px;right:2px;top:2px;border-radius:9px;background:#d9a441;color:#1b1406;font-size:11px;line-height:16px;white-space:nowrap}
+#tug .tg-buy b[hidden]{display:none}
+#tug .tg-card .tg-gear{top:34px}
+#tug .tg-card .tg-rank{position:absolute;left:3px;top:19px;font-size:11px;line-height:14px;color:#ffd54a;text-decoration:none;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none}
+#tug .tg-bottom .tg-card button.tg-lvl{flex:none;width:100%;min-height:25px;justify-content:center;flex-direction:row;padding:0;font-size:11px;font-weight:700;white-space:nowrap;background:rgba(0,0,0,.45);letter-spacing:-.03em}
+#tug .tg-bottom .tg-card button.tg-lvl em{display:inline;align-self:center;margin-left:3px;padding:0;background:none;box-shadow:none;color:inherit;font-size:11px}
 #tug .tg-bottom .tg-card button.tg-lvl:not(.tg-no){color:#ffe08a}
-/* the tactical strikes */
-#tug .tg-blasts{display:grid;grid-template-columns:repeat(2,minmax(max(var(--tg-card),52px),max-content));grid-template-rows:auto 1fr;align-items:stretch;justify-content:center;gap:4px}
-#tug .tg-blasts>.tg-head{grid-column:1/-1}
-#tug .tg-blast{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:3px;line-height:1.2}
-#tug .tg-blast span{white-space:nowrap;font-size:clamp(9px,.8vw,13px)}
-#tug .tg-bottom button.tg-blast em{align-self:stretch;font-size:clamp(11px,.95vw,15px)}
-#tug .tg-blast kbd{position:absolute;left:3px;top:1px;font-family:inherit;font-size:10px;opacity:0}
-#tug .tg-blast:hover kbd{opacity:.8}
+#tug .tg-bottom .tg-card button.tg-less{position:absolute;left:1px;top:34px;width:24px;height:24px;justify-content:center;padding:0;font-size:18px;background:rgba(14,13,11,.92);border-color:#e3be6e;opacity:0;pointer-events:none}
+#tug .tg-card:hover button.tg-less,#tug .tg-card .tg-less:focus-visible,#tug.tu-on .tg-card button.tg-less{opacity:1;pointer-events:auto}
+#tug .tg-card .tg-less[hidden]{display:none}
+#tug .tg-buy kbd,#tug .tg-blast kbd,#tug .tg-part kbd,#tug .tg-house kbd{position:absolute;right:2px;top:20px;min-width:1.3em;border-radius:2px;background:rgba(14,13,11,.85);font-family:inherit;font-size:10px;font-weight:700;line-height:1.3;text-align:center;text-transform:none;opacity:0;pointer-events:none}
+#tug .tg-blast kbd,#tug .tg-house kbd{top:2px}
+#tug .tg-bottom kbd:empty{display:none}
+#tug .tg-card:hover kbd,#tug .tg-bottom button:hover kbd,#tug .tg-bottom button:focus-visible kbd{opacity:.9}
+/* the parts of the house, where the troops stand otherwise */
+#tug .tg-parts{flex:1;min-height:0;display:flex;gap:3px}
+#tug .tg-bottom button.tg-part{flex:1 1 0;max-width:110px}
+#tug .tg-part span{font-size:11.5px;font-weight:700;overflow-wrap:anywhere;hyphens:manual}
+#tug .tg-part small{font-size:10px;line-height:1.15;color:#b9ae95;min-height:3.45em;hyphens:manual}
+#tug .tg-bottom .tg-part em{font-size:13px}
+#tug .tg-bottom .tg-part:is(.tg-seal,.tg-wire) em{font-size:11px;white-space:normal;line-height:1.15}
+#tug .tg-bottom button.tg-back{justify-content:center;border:2px dashed #f1e9d6;gap:6px}
+#tug .tg-bottom button.tg-back>i{flex:none;font-size:26px;line-height:1}
+#tug .tg-bottom button.tg-back span{min-height:0}
+#tug .tg-shield{display:flex!important;align-items:center;justify-content:center}
+#tug .tg-shield svg{height:80%;max-width:80%;fill:#e3be6e}
+#tug .tg-bottom button.tg-built{border-color:#8fbf6a;opacity:.75}
+#tug .tg-bottom button.tg-built em{background:rgba(0,0,0,.6);color:#a9d98a}
+#tug .tg-bottom button.tg-armed{border-color:#ffcc55;background:rgba(255,204,85,.3)}
+/* the own barbed wire: a draining shade while it is locked */
+#tug .tg-bottom .tg-wire.tg-locked{background:linear-gradient(to right,rgba(255,255,255,.22) calc(var(--left,0)*100%),rgba(0,0,0,.45) 0)}
+/* strikes and house */
+#tug .tg-bottom button.tg-blast{width:clamp(54px,4.6vw,66px);overflow:hidden}
+#tug .tg-blast span{font-size:11.5px;font-weight:700;overflow-wrap:anywhere;hyphens:manual}
+#tug .tg-blast small{font-size:10px;line-height:1.15;color:#b9ae95;min-height:2.3em;display:flex;align-items:center}
 #tug .tg-blast b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;font-size:17px}
 #tug .tg-blast b[hidden]{display:none}
 #tug .tg-bottom button.tg-blast.tg-armed{border-color:#ffd54a;box-shadow:0 0 10px #ffd54a}
-/* the own house: its next stage, the guns on the roof, the wall breaker */
-#tug .tg-house{display:flex;flex-direction:column;gap:4px;width:clamp(140px,12vw,210px)}
-#tug .tg-house>.tg-head{text-align:left}
-#tug .tg-house :is(.tg-keep,.tg-breaker,.tg-seal){position:relative;display:flex;align-items:center;gap:6px;width:100%;padding:3px 6px;text-align:left;line-height:1.15}
-#tug .tg-house button[hidden]{display:none}
-#tug .tg-house button>span{flex:1;min-width:0;display:flex;flex-direction:column}
-#tug .tg-house button b{font-size:clamp(10px,.9vw,14px)}
-#tug .tg-house button small{font-size:clamp(9px,.7vw,11px);color:#9fe08a}
-#tug .tg-house button small:empty{display:none}
-#tug .tg-house button em{flex:none;white-space:nowrap}
-#tug .tg-house button kbd{position:absolute;right:2px;top:0;font-family:inherit;font-size:9px;opacity:0}
-#tug .tg-house button:hover kbd{opacity:.8}
-/* the own barbed wire: solid amber strands while it stands, dashed grey when it is away; a draining shade with the seconds while locked */
-#tug .tg-house .tg-wire{position:relative;display:flex;align-items:center;gap:6px;width:100%;padding:3px 6px;text-align:left;line-height:1.15}
-#tug .tg-wire svg{flex:none;width:clamp(26px,2.4vw,38px);fill:none;stroke:#8d8a80;stroke-width:2;stroke-linecap:round}
-#tug .tg-wire .tg-strand{stroke-dasharray:3 6}
-#tug .tg-wire.tg-strung svg{stroke:#ffc247}
-#tug .tg-wire.tg-strung .tg-strand{stroke-dasharray:none}
-#tug .tg-wire small{color:#b9b4a6}
-#tug .tg-wire.tg-strung small{color:#ffd27a}
-#tug .tg-house .tg-wire small.tg-hint{color:#c9b48a;line-height:1.1}
-#tug .tg-house .tg-wire kbd{opacity:.7}
-/* locked: the seconds take the place of the strands, the light fill drains to the left */
-#tug .tg-house .tg-wire.tg-locked{background:linear-gradient(to right,rgba(255,255,255,.22) calc(var(--left,0)*100%),rgba(0,0,0,.45) 0)}
-#tug .tg-wire.tg-locked svg{display:none}
-#tug .tg-wire i{flex:none;width:clamp(26px,2.4vw,38px);text-align:center;font-style:normal;font-size:clamp(12px,1.1vw,17px);font-weight:700;color:#fff;white-space:nowrap}
-#tug .tg-wire i[hidden]{display:none}
-#tug .tg-forts{display:flex;gap:4px}
-#tug .tg-forts .tg-card{flex:1;width:auto}
-#tug .tg-forts .tg-card .tg-buy{justify-content:center;min-height:34px;padding:2px 1px}
-#tug .tg-forts .tg-card .tg-buy span{min-height:0}
-#tug .tg-forts .tg-card .tg-buy em{font-size:clamp(10px,.85vw,14px)}
-#tug .tg-bottom button.tg-built{border-color:#8fbf6a;opacity:.7}
-#tug .tg-bottom button.tg-built em{background:none;color:#a9d98a}
-#tug .tg-bottom button.tg-armed{border-color:#ffcc55;background:rgba(255,204,85,.3)}
-/* the info window (tug-info.js): bottom left on a wide window, flat above the bar on a phone */
-#tug .tg-info{position:absolute;left:6px;bottom:6px;z-index:1;width:calc(var(--tg-info) - 12px);max-height:calc(100% - 130px);overflow:hidden;box-sizing:border-box;padding:0 0 8px;pointer-events:none;background:rgba(18,15,10,.95);border:2px solid rgba(227,190,110,.55);border-radius:5px;line-height:1.3}
+#tug .tg-house :is(.tg-keep,.tg-more){width:clamp(60px,5.2vw,74px)}
+#tug .tg-house button>span{display:flex;flex-direction:column;align-items:center}
+#tug .tg-house button b{font-size:11.5px;min-height:2.3em;display:flex;align-items:center;justify-content:center}
+#tug .tg-house button small{font-size:10px;line-height:1.15;color:#b9ae95;min-height:2.3em;display:flex;align-items:center;justify-content:center}
+#tug .tg-more s{align-self:stretch;text-decoration:none;font-size:10.5px;letter-spacing:-.03em;font-weight:700;line-height:19px;background:rgba(227,190,110,.25);border-radius:2px;white-space:nowrap}
+#tug .tg-bottom button.tg-more.tg-sel{background:rgba(227,190,110,.3);border-color:#fff}
+/* the block height: the pictures take what is left of it */
+#tug .tg-blocks{height:clamp(166px,26vh,184px)}
+/* the strip that explains (tug-info.js); on a phone it floats above the bar */
+#tug .tg-info{position:absolute;left:4px;right:4px;bottom:calc(var(--tg-bar,180px) + 12px);z-index:1;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:4px 8px 4px 4px;overflow:hidden;pointer-events:none;background:rgba(34,28,18,.96);border:1px solid rgba(227,190,110,.45);border-radius:5px;line-height:1.3}
 #tug:not([style*="--tg-bar"]) .tg-info,#tug .tg-info[hidden]{display:none}
-#tug .tg-info>h4,#tug .tg-info>p{margin:6px 10px 0}
-#tug .tg-info>h4{font-size:17px;color:#ffe9b4;text-transform:uppercase}
-#tug .tg-info p{font-size:12px}
-#tug .tg-ihead{--tg-tint:#c3c7cc;position:relative;height:clamp(70px,15vh,130px)}
-#tug .tg-ihead[data-tier="2"]{--tg-tint:#2cc4bd}
-#tug .tg-ihead[data-tier="3"]{--tg-tint:#b07aec}
-#tug .tg-ihead[data-tier="4"]{--tg-tint:#f39338}
-#tug .tg-ihead i{position:absolute;inset:0;background:center/cover no-repeat;border-bottom:3px solid var(--tg-tint)}
-#tug .tg-ihead em{position:absolute;left:0;top:0;padding:1px 9px;background:var(--tg-tint);color:#14120d;font-size:15px}
-#tug .tg-ihead em::after{content:''}
-#tug .tg-ihead h4{position:absolute;left:10px;right:10px;bottom:5px;margin:0;font-size:clamp(17px,1.8vw,25px);line-height:1.05;text-transform:uppercase;text-shadow:0 1px 3px #000,0 0 6px #000}
-#tug .tg-itags{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 10px 0}
-#tug .tg-itags span{font-size:10px;text-transform:uppercase;opacity:.7}
-#tug .tg-itags b{padding:1px 7px;border:1px solid rgba(227,190,110,.5);border-radius:3px;font-size:12px}
-#tug .tg-ibars{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;margin:6px 10px 0;font-size:11px;text-transform:uppercase}
-#tug .tg-ibars dd{display:flex;gap:3px;margin:0;align-items:center}
-#tug .tg-ibars dd i{flex:1;height:9px;background:rgba(255,255,255,.16)}
-#tug .tg-ibars dd i.on{background:#f3ddaa}
-#tug .tg-ibars small{width:6.2ch;text-align:right;font-size:10px;text-transform:none;opacity:.8}
-#tug .tg-ilines{margin:5px 10px 0}
-#tug .tg-ilines p{margin:0;font-size:11px;opacity:.85}
-#tug .tg-ifoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 10px 0}
-#tug .tg-ifoot .tg-gear{position:static;gap:4px}
-#tug .tg-ifoot .tg-gear var{font-size:15px}
-#tug .tg-ifoot .tg-gear s{padding:2px 6px}
-#tug .tg-iprice{margin-left:auto;padding:0 8px;border-radius:3px;background:#ffd76a;color:#1b1406;font-size:22px}
+#tug .tg-info>i{flex:none;width:92px;height:52px;border-radius:3px;background:center/cover no-repeat;font-style:normal;display:flex;align-items:center;justify-content:center}
+#tug .tg-info>i.tg-cut.tg-foot{background-size:auto 150%,cover;background-position:50% 4%,center}
+#tug .tg-info>i.tg-cut.tg-veh,#tug .tg-info>i.tg-cut.tg-air{background-size:contain,cover;background-position:center,center}
+#tug .tg-info .tg-shield{height:52px}
+#tug .tg-gwho{flex:none;width:clamp(160px,17vw,220px);display:flex;flex-direction:column;gap:1px}
+#tug .tg-gwho h4{margin:0;font-size:clamp(15px,1.5vw,20px);line-height:1.1;text-transform:uppercase;color:#ffe9b4}
+#tug .tg-gwho small{font-size:11px;color:#b9ae95}
+#tug .tg-gwho .tg-gear{position:static;gap:3px}
+#tug .tg-gwhat{flex:1;min-width:180px}
+#tug .tg-gwhat p{margin:0;font-size:12.5px;line-height:1.25}
+#tug .tg-gwhat p.tg-gsg{font-size:11.5px;line-height:1.2;color:#b9ae95}
+#tug .tg-gsg b{color:#9fe08a}
+#tug .tg-info .tg-iwhy{color:#ffb36b;font-weight:700}
+#tug .tg-gstats{flex:none;width:150px;display:grid;grid-template-columns:auto 1fr;gap:1px 7px;align-items:center;margin:0;font-size:10.5px;text-transform:uppercase}
+#tug .tg-gstats dd{display:flex;gap:2px;margin:0;align-items:center}
+#tug .tg-gstats dd i{flex:1;height:8px;background:rgba(255,255,255,.16)}
+#tug .tg-gstats dd i.on{background:#f3ddaa}
+#tug .tg-gstats small{width:5.6ch;text-align:right;font-size:10px;text-transform:none;opacity:.85}
+#tug .tg-gprice{flex:none;text-align:center;font-size:10px;color:#b9ae95;text-transform:uppercase}
+#tug .tg-gprice em{display:block}
+#tug .tg-iprice{padding:0 8px;border-radius:3px;background:#ffd76a;color:#1b1406;font-size:20px;white-space:nowrap}
 #tug .tg-iprice.tg-poor{background:rgba(0,0,0,.6);color:#f1e2bd;box-shadow:inset 0 0 0 1px rgba(227,190,110,.45)}
-#tug .tg-info .tg-iwhy{margin:5px 10px 0;color:#ffb36b;font-weight:700}
-@media (pointer:coarse){#tug .tg-ilines{display:none}}
 /* the options of the game inside the mode: only what works on this field (no depth of field, day cycle, scenery, colours, language, benchmark) */
 body:has(#tug) #optwin :is([data-p="gfx"] .ow-row:has(#gfxScenery,#gfxDof),#optBench,[data-p="play"] .ow-row:has(#langBox,#gfxDay,[data-ow="help"],.sw),#colPop,#optDev){display:none!important}
 #optwin .km-bar b.km-cat{cursor:default}
@@ -198,54 +186,21 @@ body:has(#tug) #optwin :is([data-p="gfx"] .ow-row:has(#gfxScenery,#gfxDof),#optB
 #tug .tg-pick span{max-width:100%;overflow-wrap:anywhere;line-height:1.15;text-align:center;font-size:11px}
 #tug .tg-tiers .tg-pick[aria-pressed=true]{opacity:1;border-color:#ffcc55;background:rgba(255,204,85,.22)}
 /* fingers: nothing to tap is lower than 40 px */
-@media (pointer:coarse){#tug .tg-buy kbd{display:none}#tug .tg-card .tg-less{position:static;width:100%;height:36px;opacity:1;pointer-events:auto}#tug .tg-top button{min-width:44px;min-height:40px}#tug .tg-eco .tg-worker,#tug .tg-tier .tg-unlock,#tug .tg-card .tg-lvl{min-height:40px}}
-/* a phone held upright: everything in view, the cards in a grid of six, the minus under its card */
+@media (pointer:coarse){#tug .tg-buy kbd{display:none}#tug .tg-bottom .tg-card button.tg-less{position:static;width:100%;height:36px;opacity:1;pointer-events:auto}#tug .tg-top button{min-width:44px;min-height:40px}#tug .tg-bottom .tg-card button.tg-lvl{min-height:40px}}
+/* a phone held upright: the blocks wrap, the troops keep their row */
 @media (orientation:portrait) and (max-width:700px){
-#tug,#tug.tg-deck16{--tg-card:100%}
-#tug .tg-bottom{left:50%;width:calc(100% - 8px);max-width:calc(100% - 8px);max-height:62%;flex-direction:column;align-items:stretch;gap:5px;padding:4px}
-#tug .tg-eco{width:auto;flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:4px}
-#tug .tg-purse{flex:0 0 100%;justify-content:center}
-#tug .tg-eco .tg-worker{flex:1;width:auto;min-width:0;flex-wrap:nowrap}
-#tug .tg-bottom .tg-eco button.tg-worker em{flex:none}
-#tug .tg-worker>i{width:26px}
-#tug .tg-worker small{display:none}
-#tug .tg-cards{flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:4px}
-#tug .tg-line{display:contents}
-#tug .tg-tier{flex:var(--n) 1 0;min-width:0;order:2}
-#tug .tg-tier[data-tier="1"]{flex:0 0 100%;order:0}
-#tug .tg-tier[data-tier="2"]{order:1}
-#tug .tg-tier[data-tier="4"]{order:1;flex-grow:2}
-#tug .tg-tier[data-tier="3"]{order:2;flex-grow:4}
-#tug .tg-blasts{order:3;flex:2 1 0;width:auto;align-content:flex-start}
-#tug .tg-blast{min-height:58px}
-#tug .tg-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start;gap:3px}
-#tug .tg-tier[data-tier="1"] .tg-row{grid-template-columns:repeat(6,minmax(0,1fr))}
-#tug .tg-tier .tg-unlock{min-width:0;width:auto;min-height:70px}
-#tug .tg-mini{max-width:60px}
-#tug .tg-card .tg-buy span{font-size:9px}
-#tug .tg-card .tg-less{position:static;width:100%;height:32px;opacity:1;pointer-events:auto}
-#tug .tg-buy i{aspect-ratio:4/3}
-#tug .tg-buy kbd{display:none}
-#tug .tg-card .tg-rank{top:4px;left:auto;right:4px}
-#tug .tg-house{width:auto}
-#tug .tg-house>.tg-head{display:none}
+#tug .tg-bottom{width:calc(100% - 8px);max-width:calc(100% - 8px);max-height:62%}
+#tug .tg-blocks{height:auto;flex-wrap:wrap}
+#tug .tg-bk{min-height:150px}
+#tug .tg-troops{flex:0 0 100%;order:-1;min-height:190px;overflow-x:auto}
+#tug .tg-set{flex-wrap:wrap}
+#tug .tg-parts{flex-wrap:wrap}
+#tug .tg-grp{flex:1 1 100%;max-width:none;min-height:150px}
 #tug .tg-goal{width:calc(100% - 16px)}
 #tug .tg-top{gap:8px;padding:5px 8px;left:8px;transform:none}
 #tug .tg-clock{font-size:15px}
 #tug .tg-takt{width:100px}
 #tug .tg-levelup{white-space:normal;width:calc(100% - 40px);text-align:center;box-sizing:border-box}
-#tug .tg-info{left:4px;bottom:calc(var(--tg-bar) + 12px);width:min(300px,calc(100% - 8px));max-height:150px;padding:0;display:grid;grid-template-columns:92px 1fr;grid-auto-rows:min-content;align-content:start}
-#tug .tg-info[hidden]{display:none}
-#tug .tg-info>h4,#tug .tg-info>p{grid-column:1/-1}
-#tug .tg-ihead{grid-column:1;grid-row:1/span 5;height:auto;min-height:104px}
-#tug .tg-ihead h4{left:4px;right:2px;font-size:13px}
-#tug .tg-ihead em{font-size:11px;padding:0 6px}
-#tug .tg-itags span{display:none}
-#tug .tg-itags,#tug .tg-ibars,#tug .tg-ifoot,#tug .tg-info .tg-iwhy{grid-column:2;margin:3px 6px 0}
-#tug .tg-ibars{font-size:9px;gap:2px 5px}
-#tug .tg-ibars dd i{height:7px}
-#tug .tg-ifoot{margin-bottom:4px}
-#tug .tg-iprice{font-size:16px}
 }
 /* tug bar, trench buttons, rules, strength, card choice */
 #tug .tg-front{position:absolute;left:50%;top:50px;transform:translateX(-50%);width:clamp(220px,34vw,520px);height:10px;background:var(--tg-foe,#c4453a);border:1px solid #000a;border-radius:5px;pointer-events:auto}
@@ -485,79 +440,10 @@ body:has(#tug) #uiResetBtn{display:none!important}
 body:has(#tug) #optwin #gfxBtn{position:relative}
 body:has(#tug) #optwin #gfxBtn[data-tip][aria-expanded="false"]:is(:hover,:focus-visible)::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:5;width:max-content;max-width:300px;padding:6px 10px;background:rgba(18,15,10,.97);border:2px solid rgba(227,190,110,.55);border-radius:5px;color:#f1e9d4;font-size:12px;font-weight:400;line-height:1.35;letter-spacing:0;text-transform:none;text-align:left;white-space:normal;pointer-events:none}
 #optwin #optKeys kbd{text-transform:none}
-/* PC (wide window): one row of tiles with one height, and the info window above its left end, always there, always the same size.
-   --tg-w is the width of one tile: tug-hud.js counts the tiles (--tg-n), so the row fits from 1150 px up and nothing is cut. */
+/* PC (wide window): the strip sits on top of the bar, always there and always as high */
 @media (min-width:900px) and (orientation:landscape){
-#tug,#tug.tg-deck16{--tg-info:0px;--tg-pic:clamp(34px,3vw,54px);--tg-w:clamp(34px,calc((100vw - 170px) / var(--tg-n,26)),66px);--tg-card:var(--tg-w);--tg-fs:clamp(9px,.62vw,11.5px);--tg-iw:clamp(300px,22vw,420px)}
-#tug .tg-bottom{left:50%;max-width:calc(100% - 8px);overflow:hidden;align-items:stretch;gap:4px;padding:4px}
-#tug .tg-eco{flex-direction:row;align-items:stretch;justify-content:flex-start;width:auto;gap:2px}
-#tug .tg-purse{width:clamp(62px,5.6vw,104px);flex-direction:column;align-items:center;justify-content:center;align-content:center;flex-wrap:nowrap;gap:2px;text-align:center}
-#tug .tg-money{font-size:clamp(18px,1.6vw,30px)}
-#tug .tg-rate{font-size:var(--tg-fs);white-space:nowrap}
-#tug .tg-eco .tg-worker{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:1px;width:var(--tg-w);padding:2px;text-align:center;line-height:1.15}
-#tug .tg-worker>i{width:100%;height:var(--tg-pic);aspect-ratio:auto;margin-top:14px}
-#tug .tg-worker>span{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;row-gap:1px}
-#tug .tg-worker b{font-size:var(--tg-fs);overflow-wrap:anywhere;hyphens:manual}
-#tug .tg-worker small{display:none}
-#tug .tg-pips{gap:1px}
-#tug .tg-pips i{width:4px;height:4px}
-#tug .tg-bottom button.tg-worker em{flex:none;align-self:stretch;font-size:clamp(10px,.8vw,14px);margin-top:auto;white-space:nowrap}
-#tug .tg-cards{flex-direction:row;align-items:stretch;gap:4px}
-#tug .tg-line{display:contents}
-#tug .tg-tier{padding:0 1px 2px;gap:2px;border-width:1px}
-#tug .tg-tier>.tg-head{margin:0 -1px}
-#tug .tg-head{font-size:var(--tg-fs);line-height:13px;letter-spacing:0;height:13px;overflow:hidden}
-#tug .tg-tier>.tg-head::before{font-size:1em}
-#tug .tg-tier.tg-shut>.tg-head{font-size:0}
-#tug .tg-tier.tg-shut>.tg-head::before{font-size:11px}
-#tug .tg-row{flex:1;gap:2px}
-#tug .tg-card{width:var(--tg-w);gap:2px}
-#tug .tg-card .tg-buy{padding:1px}
-#tug .tg-buy i{aspect-ratio:auto;height:var(--tg-pic)}
-#tug .tg-card .tg-buy span{font-size:var(--tg-fs);line-height:1.12;min-height:3.36em;-webkit-line-clamp:3;text-align:center}
-#tug .tg-card .tg-buy em{font-size:clamp(10px,.8vw,14px);padding:0}
-#tug .tg-buy kbd,#tug .tg-card .tg-rank{top:calc(var(--tg-pic) - 14px)}
-#tug .tg-card .tg-lvl{font-size:calc(var(--tg-fs) - .5px);min-height:0;letter-spacing:-.03em;padding:1px 0;overflow:hidden}
-#tug .tg-tier .tg-unlock{flex:none;width:46px;min-width:0;gap:3px;padding:2px}
-#tug .tg-mini{max-width:36px}
-#tug .tg-bottom .tg-unlock em{font-size:11px;white-space:nowrap}
-#tug .tg-lock{width:14px;height:16px}
-#tug .tg-blasts{display:grid;grid-template-columns:none;grid-template-rows:13px 1fr;grid-auto-flow:column;grid-auto-columns:var(--tg-w);gap:2px}
-#tug .tg-blasts>.tg-head{grid-row:1;grid-column:1/span 2}
-#tug .tg-blast{grid-row:2;justify-content:space-between;padding:4px 1px 2px;min-width:0}
-#tug .tg-blast span{white-space:normal;font-size:var(--tg-fs);overflow-wrap:anywhere;hyphens:manual;margin:auto 0;text-align:center}
-#tug .tg-bottom button.tg-blast em{font-size:clamp(10px,.8vw,14px);padding:0;white-space:nowrap}
-#tug .tg-house{display:grid;width:auto;grid-template-rows:13px 1fr;grid-auto-flow:column;grid-auto-columns:var(--tg-w);gap:2px}
-#tug .tg-house>.tg-head{grid-row:1;grid-column:1/span 6;text-align:center}
-#tug .tg-forts{display:contents}
-#tug .tg-house>button,#tug .tg-forts .tg-card{grid-row:2;min-width:0}
-#tug .tg-forts .tg-card{width:auto}
-#tug .tg-house :is(.tg-keep,.tg-breaker,.tg-seal,.tg-wire),#tug .tg-forts .tg-card .tg-buy{flex-direction:column;align-items:center;justify-content:space-between;gap:2px;width:100%;padding:4px 1px 2px;text-align:center;line-height:1.15}
-#tug .tg-house button>span,#tug .tg-forts .tg-card .tg-buy span{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;min-height:0;font-size:var(--tg-fs);overflow-wrap:anywhere;hyphens:manual}
-#tug .tg-house button b{font-size:var(--tg-fs)}
-#tug .tg-house button small{font-size:clamp(8px,.56vw,10.5px);line-height:1.1}
-#tug .tg-house .tg-wire small.tg-hint{display:none}
-#tug .tg-wire svg{width:100%;max-width:38px}
-#tug .tg-house button em,#tug .tg-forts .tg-card .tg-buy em{align-self:stretch;font-size:clamp(10px,.8vw,14px);padding:0;margin:0}
-/* the info window: 16:9, picture and name on the left, the numbers on the right; its letters scale with its width, so its size never changes with its words */
-#tug .tg-info{left:6px;bottom:calc(var(--tg-bar,130px) + 12px);width:var(--tg-iw);height:calc(var(--tg-iw) * 9 / 16);max-height:none;padding:0;font-size:calc(var(--tg-iw) / 25);line-height:1.22;display:flex;flex-direction:column;justify-content:flex-start;flex-wrap:nowrap}
-#tug .tg-info>h4,#tug .tg-info>p{margin:.55em .8em 0;font-size:1em}
-#tug .tg-info>h4{font-size:1.35em}
-#tug .tg-info:has(.tg-ihead){display:grid;grid-template-columns:36% minmax(0,1fr);grid-template-rows:repeat(5,auto) 1fr;align-content:start;column-gap:0}
-#tug .tg-ihead{grid-column:1;grid-row:1/-1;height:auto}
-#tug .tg-ihead em{font-size:.95em;padding:0 .5em}
-#tug .tg-ihead h4{left:.4em;right:.3em;bottom:.4em;font-size:1.25em;hyphens:manual;overflow-wrap:anywhere}
-#tug .tg-itags,#tug .tg-ibars,#tug .tg-ilines,#tug .tg-ifoot,#tug .tg-info .tg-iwhy{grid-column:2;margin:.35em .6em 0}
-#tug .tg-itags{gap:.2em .35em}
-#tug .tg-itags span{font-size:.8em}
-#tug .tg-itags b{font-size:.9em;padding:0 .4em}
-#tug .tg-ibars{font-size:.88em;gap:.1em .5em}
-#tug .tg-ibars dd i{height:.65em}
-#tug .tg-ibars small{font-size:.95em}
-#tug .tg-ilines p{font-size:.92em}
-#tug .tg-ifoot .tg-gear var{font-size:1.1em}
-#tug .tg-iprice{font-size:1.4em;white-space:nowrap}
-#tug .tg-ifoot .tg-gear{flex-wrap:nowrap}
-#tug .tg-info .tg-iwhy{font-size:.9em}
-#tug .tg-info[hidden]{display:none}
+#tug .tg-bottom{overflow:hidden}
+#tug .tg-guide,#tug .tg-guide:empty{display:block;height:58px}
+#tug .tg-bottom .tg-info{position:static;display:flex;flex-wrap:nowrap;height:58px;padding:2px 10px 2px 2px;gap:12px}
+#tug .tg-bottom .tg-info[hidden]{display:flex;visibility:hidden}
 }

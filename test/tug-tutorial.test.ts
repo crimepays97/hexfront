@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { CARD, DECK, FLOOR, STEPS, STRIKES, TXT, fill, queued, top, tutorialMatch } from "../public/tug-tutorial.js";
 import { newTugMatch } from "../public/tug-match.js";
 import { rtPreview } from "../public/rt.js";
+import { tugPrice } from "../public/tug.js";
 import { BULK, buyOrder } from "../public/tug-buy.js";
 import { TUG, draftDeckOk, strikesOk, tugRules } from "../public/tug-cards.js";
 
@@ -56,7 +57,7 @@ describe("tug tutorial", () => {
   });
   it("bulk orders as many as the text says", () => {
     const M = tutorialMatch(3);
-    top(M, TUG.price[1] * BULK);
+    top(M, tugPrice(M.b, CARD) * BULK); // the price of the match (card price and drawn gear)
     M.act(0, buyOrder(CARD, false, true));
     expect(queued(M, CARD)).toBe(BULK);
     expect(rtPreview(M.b, 0).money[0]).toBeGreaterThanOrEqual(0);

@@ -2,6 +2,8 @@
 // assets in map-assets.js, the picture in map-view3d.js. A fight is the one of the duel simulator (duel-sim.js duelStep, unit-stage.js) on this map.
 import { SHOW } from './unit-stage.js';
 import { metres } from './metres.js';
+import { RT } from './rt.js';
+import { heightStroke, ramp as rampTo, levelUnder, heightField, heightAt, SLOPE } from './map-height.js';
 import { duelCards, duelNodes, duelTacs, toggleResearch, tally } from './duel-sim.js';
 import { cardName } from './rt-cards.js';
 import { FACTIONS, logoSvg } from './factions.js';
@@ -14,12 +16,18 @@ import { CLASSIC_V2 } from './maps/classic-v2.js';
 import { CLASSIC_V3 } from './maps/classic-v3.js';
 import { bigCityMap } from './maps/big-city.js';
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, FACS, footOf } from './map-assets.js';
-import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, reachOf, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell, roadAt, roadGap, roadWidth, roadAnchors, anchorAt } from './map-data.js';
+import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, mapStrike, reachOf, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell, roadAt, roadGap, roadWidth, roadAnchors, anchorAt, itemBox } from './map-data.js';
 import { newKnots, shapeRoad } from './road-knots.js';
 import { roadPath } from './road-line.js';
 import { createMapScene } from './map-view3d.js';
 import { GROUNDS, groundStroke } from './map-ground.js';
 import { groundThumb } from './ground-tex.js';
+import { AREA, cleanZone, areaRim, boxKnots, ringKnots } from './take-area.js';
+import { shapes, areaAt, turnPoint } from './map-town.js';
+import { POST } from './outpost.js';
+import { HOUSE } from './houses.js';
+import { STAMP, stampRect, cutStamp, cleanStamp, turnStamp, pasteStamp, stampAt, stampBoxes, stampDraw } from './map-stamp.js';
+import { eastObject, eastReady, whenEast } from './east-assets.js';
 import { materials, shapeOf, siteMesh, roadMesh, bridgeCell, paveCell, wholeItem, looksOf, lookOf } from './map-models.js';
 import { makeWorldKit } from './world-kit.js';
 import { Q } from './sim.js';
@@ -28,13 +36,19 @@ import * as THREE from 'three';
 
 const T = {
   de: { title: 'Map-Editor', close: 'Schließen', publish: 'Veröffentlichen', sending: 'Wird veröffentlicht …', published: 'Veröffentlicht: Die Karte steht jetzt unter „Community-Karten“.', pubLarge: 'Die Karte ist zu groß zum Veröffentlichen.', pubBad: 'Der Server nimmt diese Karte nicht an.', pubFail: 'Veröffentlichen ist fehlgeschlagen. Versuche es später noch einmal.', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', area: 'Bereich', areaHint: 'Bereich: Fläche auf dem Boden ziehen, danach malt und löscht jeder Pinsel nur darin. Nochmal B oder Esc hebt ihn auf.', ruler: 'Lineal', rulerHint: 'Lineal: Punkt A anklicken, dann Punkt B', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', edge: 'Kante', hard: 'Hart', soft: 'Weich', power: 'Deckkraft', wipeTex: 'Textur radieren', texTip: 'Textur wählen und auf die Karte malen. Tasten + und −: Pinselgröße · Rechtsklick: Textur wegnehmen. Texturen ändern nur das Aussehen.', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
+    zone: 'Einnahmebereich', zStd: 'Standard', zRing: 'Kreis', zForm: 'Form', zRad: 'Radius', zTip: 'Knoten ziehen · Punkt auf einer Kante ziehen: neuer Knoten · Rechtsklick: Knoten entfernen',
+    own: 'Eigene', ownPick: 'Bereich ziehen', ownName: 'Name der Gruppe', ownSave: 'Als Asset speichern', ownNone: 'Noch keine eigenen Assets.', ownNeed: 'Ziehe zuerst einen Bereich um die Gruppe.', ownUnnamed: 'Gib der Gruppe erst einen Namen.', ownEmpty: 'In diesem Bereich liegt nichts.', ownMany: `Höchstens ${STAMP.many} eigene Assets.`, ownSaved: 'Asset gespeichert', ownDel: 'Asset löschen', ownFull: 'Der Speicher des Browsers ist voll.',
+    hLabel: 'Höhe', hUp: 'Heben', hDown: 'Senken', hSmooth: 'Glätten', hLevel: 'Ebnen', hRamp: 'Rampe', hShow: 'Steilheit zeigen',
     turnAt: 'Drehung', shape: 'Verlauf', cells: 'Raster', curve: 'Kurve', finish: 'Fertig', noRoom: 'Kein Platz.', allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
     need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechtsklick: löschen · Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster, beim Ziehen gerade Linie · Strg: bündig anheften', paused: 'angehalten' },
   en: { title: 'Map editor', close: 'Close', publish: 'Publish', sending: 'Publishing …', published: 'Published: the map is now listed under “Community maps”.', pubLarge: 'The map is too large to publish.', pubBad: 'The server does not accept this map.', pubFail: 'Publishing failed. Try again later.', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', area: 'Area', areaHint: 'Area: drag a rectangle on the ground, then every brush paints and erases only inside it. B again or Esc removes it.', ruler: 'Ruler', rulerHint: 'Ruler: click point A, then point B', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', edge: 'Edge', hard: 'Hard', soft: 'Soft', power: 'Strength', wipeTex: 'Erase texture', texTip: 'Pick a texture and paint it on the map. Keys + and −: brush size · Right click: take the texture away. Textures only change the look.', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
+    zone: 'Capture area', zStd: 'Default', zRing: 'Circle', zForm: 'Shape', zRad: 'Radius', zTip: 'Drag a knot · drag a point on an edge: new knot · right click: remove a knot',
+    own: 'Own', ownPick: 'Drag an area', ownName: 'Name of the group', ownSave: 'Save as asset', ownNone: 'No assets of your own yet.', ownNeed: 'Drag an area round the group first.', ownUnnamed: 'Give the group a name first.', ownEmpty: 'Nothing lies in this area.', ownMany: `At most ${STAMP.many} assets of your own.`, ownSaved: 'Asset saved', ownDel: 'Delete asset', ownFull: 'The storage of the browser is full.',
+    hLabel: 'Height', hUp: 'Raise', hDown: 'Lower', hSmooth: 'Smooth', hLevel: 'Level', hRamp: 'Ramp', hShow: 'Show slopes',
     turnAt: 'Rotation', shape: 'Course', cells: 'Grid', curve: 'Curve', finish: 'Done', noRoom: 'No room.', allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
     need: 'Place units for both teams first.', win: (n) => `Team ${n} wins`, draw: 'No winner', after: (s) => `after ${s} s`, unit: 'Unit', alive: 'Survived', dmg: 'Damage', kills: 'Kills', quota: 'The storage of the browser is full. Keep the map as a file.', hint: 'Right click: delete · Right drag: move · Shift + right drag: turn · Wheel: zoom · Shift: off the grid, while dragging a straight line · Ctrl: attach flush', paused: 'paused' },
 };
-const DRAFT = 'wf_map', STORE = 'wf_maps', pics = new Map();
+const DRAFT = 'wf_map', STORE = 'wf_maps', STAMPS = 'wf_stamps', pics = new Map();
 let models = null;
 const read = (key, d) => { try { return JSON.parse(localStorage.getItem(key)) ?? d; } catch { return d; } };
 
@@ -46,7 +60,7 @@ export function openMapEditor(lang, done, test = false) {
   const el = document.createElement('div'); el.id = 'mapedit'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   el.style.setProperty('--c0', current.own); el.style.setProperty('--c1', current.enemy);
   const btn = (act, label, title = '', cls = '') => `<button type="button" data-act="${act}" class="${cls}"${title ? ` title="${title}"` : ''}>${label}</button>`, attr = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  el.innerHTML = `<svg class="me-rule" aria-hidden="true" hidden><line class="me-r0"/><line class="me-r1"/><circle r="6"/><circle r="6"/><text class="me-ra">A</text><text class="me-rb">B</text><text class="me-rd"></text></svg><svg class="me-rule me-area" aria-hidden="true" hidden><polygon/></svg><svg class="me-rule me-knots" aria-hidden="true"></svg><svg class="me-rule me-ring" aria-hidden="true" hidden><polygon class="me-r0"/><polygon class="me-r1"/><polygon class="me-r2"/></svg><header class="me-top"><h2>${t.title}</h2><input class="me-name" type="text" maxlength="40" placeholder="${t.name}" aria-label="${t.name}"><label>${t.w}<input class="me-w" type="number" step="100" min="${LIM.w[0]}" max="${LIM.w[1]}"></label><label>${t.h}<input class="me-h" type="number" step="100" min="${LIM.h[0]}" max="${LIM.h[1]}"></label>
+  el.innerHTML = `<svg class="me-rule" aria-hidden="true" hidden><line class="me-r0"/><line class="me-r1"/><circle r="6"/><circle r="6"/><text class="me-ra">A</text><text class="me-rb">B</text><text class="me-rd"></text></svg><svg class="me-rule me-area" aria-hidden="true" hidden><polygon/></svg><svg class="me-rule me-knots" aria-hidden="true"></svg><svg class="me-rule me-zone" aria-hidden="true"></svg><svg class="me-rule me-ring" aria-hidden="true" hidden><polygon class="me-r0"/><polygon class="me-r1"/><polygon class="me-r2"/></svg><header class="me-top"><h2>${t.title}</h2><input class="me-name" type="text" maxlength="40" placeholder="${t.name}" aria-label="${t.name}"><label>${t.w}<input class="me-w" type="number" step="100" min="${LIM.w[0]}" max="${LIM.w[1]}"></label><label>${t.h}<input class="me-h" type="number" step="100" min="${LIM.h[0]}" max="${LIM.h[1]}"></label>
 <span class="me-g">${btn('undo', '↶', t.undo)}${btn('redo', '↷', t.redo)}${btn('grid', '▦', t.grid)}${btn('ruler', '📏 ' + t.ruler, t.ruler + ' (L)')}${btn('area', '⬚ ' + t.area, t.area + ' (B)')}</span><span class="me-g">${btn('fresh', t.fresh)}${btn('load', t.load)}${btn('save', t.save, '', 'me-hot')}${test ? btn('publish', t.publish) : ''}</span>${btn('close', '✕ ' + t.close, '', 'me-x')}</header>
 <section class="me-p"><nav class="me-tabs"></nav><div class="me-o"></div><div class="me-s"></div></section>
 <div class="me-res" aria-live="polite" hidden></div><div class="me-box" hidden></div><div class="me-note" role="status" hidden></div>
@@ -58,15 +72,22 @@ export function openMapEditor(lang, done, test = false) {
   const keep = () => { clearTimeout(draftT); draftT = setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } }, 400); };
   const snap = () => { past.push(JSON.stringify(map)); if (past.length > 80) past.shift(); future.length = 0; };
   let holds = null; // the points a road can hold on to, until the map changes
-  const after = (what) => { holds = null; if (what !== 'units') scene.sync(what); if (what !== 'ground') stand(); keep(); bar(); };
+  const after = (what) => { holds = null; if (what !== 'units') scene.sync(what); if (what !== 'ground' && what !== 'height') stand(); if (what !== 'height') keep(); bar(); }; // height: a stroke of a height tool under way, the rest follows when it ends
   const whole = (m) => { map = m; holds = null; sel = null; laid = -1; draft = []; scene.way(null); scene.sync('all'); limits(); heads(); options(); stand(); mark(); keep(); bar(); };
   const go = (from, to) => { if (!from.length) return; to.push(JSON.stringify(map)); whole(JSON.parse(from.pop())); };
   /** Shows the units of the map as they stand (or, for a test, starts the fight with them). */
   function stand() { fight = mapFight(map, seed); SHOW.scene = scene; SHOW.startDuel(fight); SHOW.duel.speed = speed; for (const u of fight.b.units) u.ang = u.a = u.team ? Math.PI : 0; }
 
   // ---- panel ----
+  // the groups a player keeps as assets of their own (map-stamp.js): in this browser, under their names
+  let stampsNow = null, stampName = '', stampCache = null;
+  const stamps = () => { if (!stampsNow) { stampsNow = {}; const s = read(STAMPS, {}); if (s && typeof s === 'object' && !Array.isArray(s)) for (const [n, v] of Object.entries(s)) { const c = cleanStamp(v); if (c) stampsNow[n] = c; } } return stampsNow; };
+  const keepStamps = () => { try { localStorage.setItem(STAMPS, JSON.stringify(stampsNow)); return true; } catch { say(t.ownFull); return false; } };
+  /** The group in the hand, turned as often as R was pressed. */
+  const stampNow = () => { if (stampCache?.name !== tool.name || stampCache.q !== tool.q) { let s = stamps()[tool.name]; for (let i = 0; s && i < (tool.q ?? 0); i++) s = turnStamp(s); stampCache = { name: tool.name, q: tool.q, s }; } return stampCache.s; };
   const picture = (key) => {
     if (key.startsWith('tex:')) return groundThumb(+key.slice(4));
+    if (key.startsWith('stamp:')) { const s = stamps()[key.slice(6)], cv = document.createElement('canvas'); cv.width = cv.height = 184; if (s) stampDraw(cv.getContext('2d'), s, 184); return cv.toDataURL(); }
     models ??= createCardModel(); const [kind, id, fac, team] = key.split(':'), wrap = (o, turnBy = 0.75, fit = 0.7) => models.portrait({ o, fit, turn: turnBy });
     if (kind === 'unit') return models.portrait(id);
     const g = new THREE.Group();
@@ -75,21 +96,24 @@ export function openMapEditor(lang, done, test = false) {
     if (kind === 'bridge') { const k = makeWorldKit(Q * WS); for (const i of [0, 1]) bridgeCell(k, id, (i * 100) / Q, 0, 0, [!i, !!i, true, true], 34 / Q); g.add(new THREE.Mesh(k.done(), materials().one)); return wrap(g, 1); }
     if (kind === 'water') { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 40), new THREE.MeshLambertMaterial({ color: '#2c6670' })), b = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.3, 0.07, 40), new THREE.MeshLambertMaterial({ color: '#c9b087' })); g.add(b, m); return wrap(g); }
     const a = ASSETS[id];
-    if (a.col === 'house' || a.with) g.add(wholeItem({ a: id, x: 0, y: 0, r: 0, s: 7, fl: a.model ? a.fl : 2 })); else if (a.col === 'block') g.add(siteMesh(id, fac, +team).root); else g.add(new THREE.Mesh(shapeOf(id, 0), materials().one));
+    if (a.col === 'house' || a.with) g.add(wholeItem({ a: id, x: 0, y: 0, r: 0, s: 7, fl: a.model ? a.fl : 2 })); else if (a.col === 'block') g.add(siteMesh(id, fac, +team).root); else if (a.east) g.add(eastObject(id, 0)); else g.add(new THREE.Mesh(shapeOf(id, 0), materials().one));
     return wrap(g, a.col === 'block' ? 0.7 : 0.9);
   };
   let painting = false;
-  const paint = () => { const c = el.isConnected && el.querySelector('.me-k i:not(.ok)'); if (!c) { painting = false; return; } const k = c.dataset.p; c.classList.add('ok'); try { if (!pics.has(k)) pics.set(k, picture(k)); c.style.backgroundImage = `url(${pics.get(k)})`; } catch (e) { console.warn('map editor picture', k, e); } requestAnimationFrame(paint); };
+  const paint = () => { const c = el.isConnected && el.querySelector('.me-k i:not(.ok):not(.wait)'); if (!c) { painting = false; return; } const k = c.dataset.p;
+    if (ASSETS[k.split(':')[1]]?.east && !eastReady()) { c.classList.add('wait'); whenEast(() => { for (const w of el.querySelectorAll('.me-k i.wait')) w.classList.remove('wait'); if (!painting) { painting = true; requestAnimationFrame(paint); } }); requestAnimationFrame(paint); return; } // a piece of the town of Vostokgorod: its picture once that town is loaded
+    c.classList.add('ok'); try { if (!pics.has(k)) pics.set(k, picture(k)); c.style.backgroundImage = `url(${pics.get(k)})`; } catch (e) { console.warn('map editor picture', k, e); } requestAnimationFrame(paint); };
   const card = (data, pic, label, sub = '') => `<button type="button" class="me-k" ${data} title="${attr(label)}"><i data-p="${pic}"></i><span>${label}</span>${sub}</button>`;
-  function tabs() { $('.me-tabs').innerHTML = [...GROUPS, { id: 'unit', de: t.units, en: t.units }].map((g) => `<button type="button" data-tab="${g.id}">${nameOf(g)}</button>`).join(''); }
+  function tabs() { $('.me-tabs').innerHTML = [...GROUPS, { id: 'unit', de: t.units, en: t.units }, { id: 'own', de: t.own, en: t.own }].map((g) => `<button type="button" data-tab="${g.id}">${nameOf(g)}</button>`).join(''); }
   function list() {
     let h = '';
     if (on) h = `<p class="me-t">${t.tacHint}</p><div class="me-l">${duelTacs(map.sides[opt.team].fac).map((k) => card(`data-tac="${k}"`, `unit:${k}`, plain(k))).join('')}</div>`;
     else if (group === 'unit') h = `<div class="me-l">${[...duelCards(map.sides[opt.team].fac), 'wire'].map((k) => card(`data-unit="${k}"`, `unit:${k}`, plain(k))).join('')}</div>`;
+    else if (group === 'own') { const names = Object.keys(stamps()).sort((a, c) => a.localeCompare(c, loc)); h = `<div class="me-r"><input class="me-sn" type="text" maxlength="${STAMP.name}" placeholder="${t.ownName}" aria-label="${t.ownName}" value="${attr(stampName)}"></div><div class="me-r me-ow">${btn('ownpick', '⬚ ' + t.ownPick)}${btn('ownsave', t.ownSave, '', 'me-hot')}</div>` + (names.length ? `<div class="me-l">${names.map((n) => card(`data-stamp="${attr(n)}"`, `stamp:${attr(n)}`, attr(n))).join('')}</div>` : `<p class="me-t">${t.ownNone}</p>`); }
     else if (group === 'paint') h = `<p class="me-t">${t.texTip}</p><div class="me-l me-tex">${GROUNDS.map((g) => card(`data-tex="${g.id}"`, `tex:${g.id}`, nameOf(g))).join('')}</div>`;
     else {
       h = Object.entries(LAYERS).filter(([layer]) => LAYER_AT[layer] === group).map(([layer, kinds]) => `<div class="me-l">${Object.entries(kinds).map(([k, n]) => card(`data-layer="${layer}" data-kind="${k}"`, `${layer}:${k}`, n[l === 'de' ? 0 : 1])).join('')}</div>`).join('');
-      const list = Object.values(ASSETS).filter((a) => a.g === group && !a.old && (a.id !== 'meth' || opt.fac === 'cartel')); if (list.length) h += `<div class="me-l">${list.map((a) => card(`data-asset="${a.id}"`, `item:${a.id}:${a.fac ? opt.fac : ''}:${a.fac ? opt.team : ''}`, nameOf(a))).join('')}</div>`;
+      const list = Object.values(ASSETS).filter((a) => a.g === group && !a.old && (a.id !== 'meth' || opt.fac === 'cartel') && (!a.step || RT.relief)); if (list.length) h += `<div class="me-l">${list.map((a) => card(`data-asset="${a.id}"`, `item:${a.id}:${a.fac ? opt.fac : ''}:${a.fac ? opt.team : ''}`, nameOf(a))).join('')}</div>`;
     }
     $('.me-s').innerHTML = h; if (!painting) { painting = true; requestAnimationFrame(paint); } press();
   }
@@ -103,11 +127,16 @@ export function openMapEditor(lang, done, test = false) {
     if (on) h = teams;
     else {
       h = `<div class="me-r">${btn('pick', t.pick)}${group === 'paint' ? btn('wipetex', t.wipeTex) : btn('erase', t.erase)}</div>`;
-      if (group === 'paint') { const slide = (name, label, min, max, step, v, more = '') => `<div class="me-r me-sl"><span>${label}</span><input type="range" data-slide="${name}" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${slideText(name)}</output>${more}</div>`; h += slide('rad', t.size, 25, 1000, 25, opt.rad) + slide('hard', t.edge, 0, 100, 5, Math.round(opt.hard * 100)) + `<div class="me-r"><span></span><button type="button" data-opt="hard" data-v="1">${t.hard}</button><button type="button" data-opt="hard" data-v="0">${t.soft}</button></div>` + slide('power', t.power, 5, 100, 5, Math.round(opt.power * 100)); }
+      const slide = (name, label, min, max, step, v, more = '') => `<div class="me-r me-sl"><span>${label}</span><input type="range" data-slide="${name}" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${slideText(name)}</output>${more}</div>`;
+      if (group === 'ground' && RT.relief) h += `<div class="me-r"><span>${t.hLabel}</span>${['Up', 'Down', 'Smooth', 'Level', 'Ramp'].map((m) => `<button type="button" data-hgt="${m.toLowerCase()}">${t['h' + m]}</button>`).join('')}</div>`; // hills and valleys (map-height.js)
+      if (tool.t === 'hgt') h += slide('rad', t.size, 25, 1000, 25, opt.rad) + (tool.m === 'ramp' ? '' : slide('hard', t.edge, 0, 100, 5, Math.round(opt.hard * 100)) + slide('power', t.power, 5, 100, 5, Math.round(opt.power * 100))) + `<div class="me-r"><button type="button" data-act="slopes">${t.hShow}</button><output class="me-z"></output></div>`;
+      if (group === 'paint') { h += slide('rad', t.size, 25, 1000, 25, opt.rad) + slide('hard', t.edge, 0, 100, 5, Math.round(opt.hard * 100)) + `<div class="me-r"><span></span><button type="button" data-opt="hard" data-v="1">${t.hard}</button><button type="button" data-opt="hard" data-v="0">${t.soft}</button></div>` + slide('power', t.power, 5, 100, 5, Math.round(opt.power * 100)); }
       if (tool.t === 'curve' || (tool.t === 'layer' && tool.layer === 'road')) h += row(t.shape, 'shape', [['cells', t.cells], ['curve', t.curve]], opt.shape);
-      if (Object.values(LAYER_AT).includes(group) || tool.t === 'erase' || sel?.t === 'road') h += sel?.t === 'road' || tool.t === 'curve' ? row(t.size, 'size', [1, 2, 3, 5].map((n) => [n, n * 100]), sel?.t === 'road' ? map.roads[sel.n].n : lanes()) : row(t.size, 'size', [1, 2, 3, 5, 10].map((n) => [n, n * 100]), opt.size); // a curved road has at most five lanes, a brush goes to 1000
+      if (tool.t !== 'hgt' && (Object.values(LAYER_AT).includes(group) || tool.t === 'erase' || sel?.t === 'road')) h += sel?.t === 'road' || tool.t === 'curve' ? row(t.size, 'size', [1, 2, 3, 5].map((n) => [n, n * 100]), sel?.t === 'road' ? map.roads[sel.n].n : lanes()) : row(t.size, 'size', [1, 2, 3, 5, 10].map((n) => [n, n * 100]), opt.size); // a curved road has at most five lanes, a brush goes to 1000
       if (draft.length) h += `<div class="me-r">${btn('dropway', '✕', 'Esc')}</div>`;
       const tall = ASSETS[sel?.t === 'item' ? map.items[sel.n].a : tool.a]; if (tall?.floors) h += row(t.floors, 'fl', Array.from({ length: tall.floors - (tall.minFl ?? 1) + 1 }, (_, i) => (tall.minFl ?? 1) + i).map((n) => [n, n]), sel?.t === 'item' ? map.items[sel.n].fl : opt.fl);
+      const zi = zoneItem(); if (zi) { const kind = zoneKind(zi); h += row(t.zone, 'zone', [['std', t.zStd], ['ring', t.zRing], ['form', t.zForm, t.zTip]], kind); if (kind === 'ring') h += `<div class="me-r me-sl"><span>${t.zRad}</span><input type="range" data-slide="zr" aria-label="${t.zRad}" min="${AREA.r[0]}" max="${AREA.r[1]}" step="10" value="${zi.zone.r}"><output>${metres(zi.zone.r, l)}</output></div>`; } // where the chosen building is taken (take-area.js)
+      if (tool.t === 'stamp') h += `<div class="me-r">${btn('turn', t.turn)}${btn('dropstamp', t.ownDel)}</div>`;
       if (group === 'base') h += facs(FACS, 'fac', opt.fac) + teams;
       if (group === 'unit') h += teams + facs([...FACS, null], 'side', side.fac) + `<div class="me-r"><button type="button" data-act="res" aria-pressed="${Object.keys(side.res).length > 0}">${t.allRes}</button></div>`;
       if (act && sel?.t !== 'unit' && sel?.t !== 'road') h += `<div class="me-r me-sl"><span>${t.turnAt}</span><input type="range" data-slide="turn" aria-label="${t.turnAt}" min="0" max="359" step="1" value="${turnNow()}"><output>${turnNow()}°</output></div>`;
@@ -117,7 +146,7 @@ export function openMapEditor(lang, done, test = false) {
   }
   function press() {
     const set = (q, f) => { for (const b of el.querySelectorAll(q)) b.setAttribute('aria-pressed', String(!!f(b.dataset))); };
-    set('[data-tab]', (d) => d.tab === group); set('[data-asset]', (d) => tool.t === 'item' && d.asset === tool.a); set('[data-unit]', (d) => tool.t === 'unit' && d.unit === tool.k); set('[data-layer]', (d) => (tool.t === 'layer' && d.layer === tool.layer && d.kind === tool.kind) || (tool.t === 'curve' && d.layer === 'road' && d.kind === tool.kind)); set('[data-tac]', (d) => d.tac === strike); set('[data-tex]', (d) => tool.t === 'tex' && +d.tex === tool.m); set('[data-act=wipetex]', () => tool.t === 'tex' && !tool.m); set('[data-opt=hard]', (d) => +d.v === opt.hard);
+    set('[data-tab]', (d) => d.tab === group); set('[data-asset]', (d) => tool.t === 'item' && d.asset === tool.a); set('[data-unit]', (d) => tool.t === 'unit' && d.unit === tool.k); set('[data-layer]', (d) => (tool.t === 'layer' && d.layer === tool.layer && d.kind === tool.kind) || (tool.t === 'curve' && d.layer === 'road' && d.kind === tool.kind)); set('[data-tac]', (d) => d.tac === strike); set('[data-tex]', (d) => tool.t === 'tex' && +d.tex === tool.m); set('[data-stamp]', (d) => tool.t === 'stamp' && d.stamp === tool.name); set('[data-act=ownpick]', () => tool.t === 'area'); set('[data-act=wipetex]', () => tool.t === 'tex' && !tool.m); set('[data-hgt]', (d) => tool.t === 'hgt' && d.hgt === tool.m); set('[data-act=slopes]', () => slopesOn); set('[data-opt=hard]', (d) => +d.v === opt.hard);
     set('[data-act=ruler]', () => tool.t === 'ruler'); set('[data-act=area]', () => tool.t === 'area' || !!area); set('[data-act=pick]', () => tool.t === 'pick'); set('[data-act=erase]', () => tool.t === 'erase');
   }
   function heads() { $('.me-name').value = map.name; $('.me-w').value = map.w; $('.me-h').value = map.h; }
@@ -198,7 +227,11 @@ export function openMapEditor(lang, done, test = false) {
   /** The road as it would be with B at the point under the pointer. */
   const lanes = () => Math.min(5, opt.size);
   const showWay = (B) => scene.way(draft.length && B && tool.t === 'curve' && Math.hypot(B.x - draft[0].x, B.y - draft[0].y) > 40 ? { k: tool.kind, n: lanes(), p: wayOf(draft[0], B).p } : null);
-  function use(next) { endWay(); held = null; tool = next; rule = { a: null, b: null }; laid = -1; tip = null; if (next.t !== 'pick') sel = null; scene.ghost(null, []); mark(); options(); press(); }
+  let slopesOn = true, rampA = null; // the height tools: the slopes are coloured while one is in the hand; the first end of a ramp
+  const heightBrush = () => heightStroke(map, tool.m, { radius: opt.rad, hard: opt.hard, strength: opt.power, clip: area });
+  /** A building levels the ground under it (only on a map that has heights). */
+  const settle = (i) => { const a = ASSETS[i.a]; if (map.height && (a.col === 'house' || a.col === 'block') && levelUnder(map, itemBox(i))) scene.sync('land'); };
+  function use(next) { endWay(); held = null; rampA = null; scene.slopes(next.t === 'hgt' && slopesOn); tool = next; rule = { a: null, b: null }; laid = -1; tip = null; if (next.t !== 'pick') sel = null; scene.ghost(null, []); mark(); options(); press(); }
 
   // ---- ruler (Bene 30.12.2026): two points on the ground and the way between them, in metres like the ranges ----
   let rule = { a: null, b: null }, aim = null; // aim: the field point under the pointer, the loose end while B is not set
@@ -231,11 +264,56 @@ export function openMapEditor(lang, done, test = false) {
     svg.toggleAttribute('hidden', !p.length); if (p.length) svg.firstElementChild.setAttribute('points', p.join(' '));
   }
 
+  // ---- the area in which a building is taken (Bene 31.12.2026, take-area.js): a circle or a shape with knots, for every building that is taken but no home ----
+  const zoneItem = () => { const i = sel?.t === 'item' && !on ? map.items[sel.n] : null; return i && shapes(ASSETS[i.a]) ? i : null; };
+  const zoneKind = (i) => (i.zone?.p ? 'form' : i.zone ? 'ring' : 'std');
+  /** The usual area of a building, as the shape its own one starts from. */
+  const zoneStd = (i) => { const a = ASSETS[i.a]; return a.tower ? { r: POST.towerR } : { p: boxKnots(a.w / 2, a.h / 2, HOUSE.zone) }; };
+  /** The grips of the chosen building's area on the field: the rim of a circle, the knots of a shape and the middles of its sides (a new knot). */
+  function zoneGrips(i) {
+    const z = i.zone, at = (x, y) => { const [px, py] = turnPoint(x, y, i.r ?? 0); return [i.x + px, i.y + py]; }, out = [];
+    if (!z) return out;
+    if (z.r !== undefined) return [{ t: 'r', x: i.x + z.r, y: i.y }];
+    z.p.forEach((k, n) => { const [x, y] = at(k[0], k[1]); out.push({ t: 'k', i: n, x, y }); });
+    if (z.p.length < AREA.knots[1]) z.p.forEach((k, n) => { const b = z.p[(n + 1) % z.p.length], [x, y] = at((k[0] + b[0]) / 2, (k[1] + b[1]) / 2); out.push({ t: 'm', i: n, x, y }); });
+    return out;
+  }
+  function zoneAt(e) { const i = zoneItem(); if (!i || act) return null; let best = null, bd = 13; for (const g of zoneGrips(i)) { const q = scene.px(g.x, g.y), d = q ? Math.hypot(q[0] - e.clientX, q[1] - e.clientY) : bd; if (d < bd) { bd = d; best = g; } } return best; }
+  /** A grip is dragged: the circle grows and shrinks, a knot moves (a point on a side becomes a knot). A shape that would cross itself or have no room is not taken. */
+  function zoneDrag(e, p) {
+    const i = map.items[sel.n], g = act.grip;
+    if (g.t === 'r') { i.zone = cleanZone({ r: Math.round(Math.hypot(p[0] - i.x, p[1] - i.y) / 10) * 10 }); act.moved = true; const s = el.querySelector('[data-slide=zr]'); if (s) { s.value = i.zone.r; s.nextElementSibling.textContent = metres(i.zone.r, l); } return; }
+    const [fx, fy] = gridOn && !e.shiftKey ? [Math.round(p[0] / 25) * 25, Math.round(p[1] / 25) * 25] : p, [lx, ly] = turnPoint(fx - i.x, fy - i.y, -(i.r ?? 0)), k = [Math.round(lx), Math.round(ly)];
+    const base = g.t === 'm' ? [...i.zone.p.slice(0, g.i + 1), k, ...i.zone.p.slice(g.i + 1)] : i.zone.p, n = g.t === 'm' ? g.i + 1 : g.i, next = base.map((q, j) => (j === n ? k : q)), z = cleanZone({ p: next });
+    if (z && z.p.length === next.length) { i.zone = z; act.grip = { t: 'k', i: n }; act.moved = true; }
+  }
+  let zoneDrawn = '';
+  function zoned() {
+    const i = zoneItem(), out = [];
+    if (i) {
+      const ar = areaAt(i) ?? areaAt({ ...i, zone: zoneStd(i) }), pts = ar ? areaRim(ar, 40).map(([x, y]) => scene.px(x, y)).filter(Boolean) : [];
+      if (pts.length > 2) out.push(`<polygon${i.zone ? '' : ' class="me-zs"'} points="${pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`);
+      for (const g of zoneGrips(i)) { const q = scene.px(g.x, g.y); if (q) out.push(`<circle class="${g.t === 'm' ? 'me-zm' : 'me-zk'}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${g.t === 'm' ? 5 : 7}"/>`); }
+    }
+    const s = out.join(''); if (s !== zoneDrawn) $('.me-zone').innerHTML = zoneDrawn = s;
+  }
+  function zoneRad(v) { const i = zoneItem(); if (!i?.zone || i.zone.r === undefined) return; turnWas ??= JSON.stringify(map); i.zone = cleanZone({ r: v }); const s = el.querySelector('[data-slide=zr]'); if (s) s.nextElementSibling.textContent = metres(i.zone.r, l); keep(); }
+  // ---- groups as assets of the player's own (Bene 31.12.2026, map-stamp.js): what lies in the area is kept under a name and set down again from the tab "Eigene" ----
+  function saveStamp() {
+    const name = stampName.trim();
+    if (!area) { say(t.ownNeed); if (tool.t !== 'area') ACTS.ownpick(); return; }
+    if (!name) { say(t.ownUnnamed); $('.me-sn')?.focus(); return; }
+    const all = stamps(), s = cutStamp(map, stampRect(map, [area[0], area[1]], [area[2], area[3]]));
+    if (!s) return say(t.ownEmpty); if (!(name in all) && Object.keys(all).length >= STAMP.many) return say(t.ownMany);
+    const was = all[name]; all[name] = s; if (!keepStamps()) { if (was) all[name] = was; else delete all[name]; return; }
+    pics.delete('stamp:' + name); stampName = ''; stampCache = null; area = null; say(t.ownSaved); use({ t: 'stamp', name, q: 0 }); list();
+  }
+
   /** The rim of the texture brush on the ground, dashed inside: where its soft edge begins. */
   function ringed() {
-    const svg = $('.me-ring'), show = tool.t === 'tex' && aim && !on && !cam; svg.toggleAttribute('hidden', !show); if (!show) return;
+    const svg = $('.me-ring'), show = (tool.t === 'tex' || tool.t === 'hgt') && aim && !on && !cam; svg.toggleAttribute('hidden', !show); if (!show) return;
     const poly = (r) => { const p = []; for (let i = 0; i < 48; i++) { const q = scene.px(aim[0] + Math.cos(i * 0.1309) * r, aim[1] + Math.sin(i * 0.1309) * r); if (!q) return ''; p.push(q[0].toFixed(1) + ',' + q[1].toFixed(1)); } return p.join(' '); }, [a, b, c] = svg.children, rim = poly(opt.rad);
-    a.setAttribute('points', rim); b.setAttribute('points', rim); c.setAttribute('points', opt.hard > 0 && opt.hard < 1 ? poly(opt.rad * opt.hard) : '');
+    a.setAttribute('points', rim); b.setAttribute('points', rim); c.setAttribute('points', opt.hard > 0 && opt.hard < 1 && tool.m !== 'ramp' ? poly(opt.rad * opt.hard) : '');
   }
   const brushOf = (id) => groundStroke(map, id, { radius: opt.rad, hard: opt.hard, strength: opt.power, clip: area });
   const setSlide = (name, v) => { opt[name] = name === 'rad' ? Math.max(25, Math.min(1000, v)) : v / 100; const i = el.querySelector(`[data-slide=${name}]`); if (i) { i.value = v; i.nextElementSibling.textContent = slideText(name); } press(); };
@@ -287,7 +365,7 @@ export function openMapEditor(lang, done, test = false) {
     const x = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0), q = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
     if (x || y) { const v = view.d * 0.9 * dt, c = Math.cos(view.yaw), s = Math.sin(view.yaw); delete view.grab; view.x = Math.max(view.lim[0], Math.min(view.lim[1], view.x + (x * c + y * s) * v)); view.y = Math.max(view.lim[2], Math.min(view.lim[3], view.y + (y * c - x * s) * v)); }
     if (q) view.yaw += q * dt * 1.6;
-    ruled(); ringed(); framed(); knotted(); requestAnimationFrame(step);
+    ruled(); ringed(); framed(); knotted(); zoned(); requestAnimationFrame(step);
   };
 
   // ---- tools ----
@@ -304,14 +382,17 @@ export function openMapEditor(lang, done, test = false) {
   const placed = (a, r, x, y, free, glue, skip) => (glue ? flushed(map, a, r, x, y, skip) : gridOn ? snapped(a, r, x, y, free) : [Math.round(x), Math.round(y)]);
   const newItem = (x, y, free, glue) => { const a = ASSETS[tool.a], r = turn, [px, py] = placed(a, r, x, y, free, glue), i = { a: a.id, x: px, y: py, r: r % 360, s: variant }; if (a.floors) i.fl = opt.fl; if (a.fac) { i.fac = opt.fac; i.team = opt.team; } return i; };
   const foot = (i) => { if (i.r % 90) return [i.x, i.y, Math.max(10, ASSETS[i.a].w / 2), Math.max(10, ASSETS[i.a].h / 2), i.r]; const [hw, hh] = footOf(ASSETS[i.a], i.r); return [i.x, i.y, Math.max(10, hw), Math.max(10, hh)]; }, cellBox = (k) => { const [c, r] = cellOf(k); return [(c + 0.5) * CELL, (r + 0.5) * CELL, CELL / 2, CELL / 2]; };
-  let city = null; const solidNow = () => (city ??= mapCity(map));
+  let city = null; const solidNow = () => (city ??= mapCity(map, { relief: RT.relief }));
   /** What the tool shows under the pointer. */
   function hover(e, at) {
-    let p = at ?? scene.at(e.clientX, e.clientY); if (p && !on && (tool.t === 'ruler' || tool.t === 'tex' || tool.t === 'unit')) p = onGrid(p, e.shiftKey); aim = p; if (tool.t !== 'curve') held = null; if (tool.t === 'ruler' || tool.t === 'area' || (tool.t === 'tex' && !on)) { reach(null); scene.ghost(null, []); return; } if (!p || on) { reach(null); scene.ghost(null, on && strike && p ? [[p[0], p[1], 60, 60]] : []); return; }
+    let p = at ?? scene.at(e.clientX, e.clientY); if (p && !on && (tool.t === 'ruler' || tool.t === 'tex' || tool.t === 'unit')) p = onGrid(p, e.shiftKey); aim = p; if (tool.t !== 'curve') held = null;
+    if (tool.t === 'hgt' && !on) { reach(null); scene.ghost(null, rampA ? [[rampA[0], rampA[1], 30, 30]] : []); const z = $('.me-z'); if (z) { const f = heightField(map), h = p ? heightAt(f, p[0], p[1]) : 0, far = rampA && p ? Math.hypot(p[0] - rampA[0], p[1] - rampA[1]) : 0, grade = far > 1 ? Math.abs(h - heightAt(f, rampA[0], rampA[1])) / far : 0; z.textContent = p ? metres(h, l) + (far > 1 ? ' · ' + Math.round(grade * 100) + ' %' : '') : ''; z.classList.toggle('me-bad', grade > SLOPE.steep); } return; } // while a ramp is laid: how steep it would be, red when vehicles could not climb it
+    if (tool.t === 'ruler' || tool.t === 'area' || (tool.t === 'tex' && !on)) { reach(null); scene.ghost(null, []); return; } if (!p || on) { reach(null); scene.ghost(null, on && strike && p ? [[p[0], p[1], 60, 60]] : []); return; }
     if (tool.t === 'curve') { reach(null); if (!draft.length && knotAt(e) >= 0) { held = null; scene.ghost(null, []); return; } const q = aimAt(p, { from: draft[0], shift: e.shiftKey }), r = roadWidth(lanes()) / 2; held = q.held; showWay(q); scene.ghost(null, [[q.x, q.y, r, r]]); return; }
     if (tool.t === 'item') { const i = newItem(p[0], p[1], e.shiftKey, e.ctrlKey || e.metaKey); scene.ghost(i, [foot(i)], !fits(map, i) || !itemIn(i)); }
     else if (tool.t === 'layer') { const c = brush(map, p[0], p[1], opt.size).filter(cellIn); scene.ghost(null, c.map(cellBox), !c.some((k) => paintable(map, tool.layer, k))); }
     else if (tool.t === 'erase') scene.ghost(null, brush(map, p[0], p[1], opt.size).filter(cellIn).map(cellBox), true);
+    else if (tool.t === 'stamp') { const s = stampNow(); if (!s) { scene.ghost(null, []); return; } const [x0, y0] = stampAt(s, p[0], p[1]), key = x0 + ',' + y0; if (stampCache.at !== key || stampCache.map !== map) { stampCache.at = key; stampCache.map = map; stampCache.ok = !!pasteStamp(map, s, x0, y0); } scene.ghost(null, stampBoxes(s, x0, y0), !stampCache.ok); }
     else if (tool.t === 'unit') { const b = BODY[UNITS[tool.k] ? tool.k : 'sol'] ?? [22, 22]; scene.ghost(null, [[p[0], p[1], b[0], b[1]]], !canStand(map, solidNow(), tool.k, p[0], p[1]) || !inArea(...p)); reach(p); }
     else scene.ghost(null, []);
   }
@@ -327,6 +408,7 @@ export function openMapEditor(lang, done, test = false) {
       const A = aimAt(p); draft = [{ x: A.x, y: A.y, t: A.t }]; held = A.held; sel = null; mark(); options(); act = { t: 'wayA', x: e.clientX, y: e.clientY }; return;
     }
     if (tool.t === 'pick') {
+      const grip = zoneAt(e); if (grip) { act = { t: 'zone', grip, was: JSON.stringify(map), moved: false, x: e.clientX, y: e.clientY }; return; } // a grip of the chosen building's area goes before whatever lies there
       const knot = knotAt(e); if (knot >= 0) { grab(e, knot); return; } // a knot of the chosen road goes before whatever lies there
       const u = unitAt(x, y), n = u >= 0 ? -1 : itemAt(e, x, y), way = u >= 0 || n >= 0 ? -1 : roadAt(map, x, y);
       sel = way >= 0 ? { t: 'road', n: way } : u >= 0 ? { t: 'unit', n: u } : n >= 0 ? { t: 'item', n } : null; mark(); options();
@@ -334,15 +416,24 @@ export function openMapEditor(lang, done, test = false) {
       if (sel) { const o = u >= 0 ? map.units[u] : map.items[n]; act = { t: 'move', dx: o.x - x, dy: o.y - y, x0: o.x, y0: o.y, was: JSON.stringify(map), moved: false }; } else act = { t: 'pan' }, (view.grab = { ...ndc(e), x, y });
       return;
     }
-    act = { t: tool.t, was: JSON.stringify(map), n: 0, last: null, seen: new Set(), brush: tool.t === 'tex' ? brushOf(tool.m) : null }; paintAt(e, p);
+    if (tool.t === 'hgt' && tool.m === 'ramp') { // a click for the foot, a click for the top
+      if (!rampA) { rampA = p; hover(e, p); return; }
+      const was = JSON.stringify(map), a = rampA; rampA = null; if (rampTo(map, a[0], a[1], p[0], p[1], opt.rad * 2)) { past.push(was); if (past.length > 80) past.shift(); future.length = 0; after('land'); } hover(e, p); return;
+    }
+    if (tool.t === 'stamp') { // the group is set down: all of it or nothing
+      const s = stampNow(), q = s && pasteStamp(map, s, ...stampAt(s, x, y)); if (!q) { say(t.noRoom); return; }
+      snap(); const n = map.items.length; map = q; if (map.height) for (const i of map.items.slice(n)) { const a = ASSETS[i.a]; if (a.col === 'house' || a.col === 'block') levelUnder(map, itemBox(i)); }
+      after('all'); hover(e, p); return;
+    }
+    act = { t: tool.t, was: JSON.stringify(map), n: 0, last: null, seen: new Set(), brush: tool.t === 'tex' ? brushOf(tool.m) : tool.t === 'hgt' ? heightBrush() : null }; paintAt(e, p);
   }
   function paintAt(e, [x, y]) {
-    if (act.brush) { if (act.brush.to(...onGrid([x, y], e.shiftKey))) { act.did = true; after('ground'); } return; }
+    if (act.brush) { if (act.brush.to(...(act.t === 'hgt' ? [x, y] : onGrid([x, y], e.shiftKey)))) { act.did = true; after(act.t === 'hgt' ? 'height' : 'ground'); } return; }
     const from = act.last ?? [x, y], far = Math.hypot(x - from[0], y - from[1]), n = Math.max(1, Math.ceil(far / 45)); act.last = [x, y]; let did = 0, what = '';
     for (let j = 1; j <= n; j++) {
       const px = from[0] + ((x - from[0]) * j) / n, py = from[1] + ((y - from[1]) * j) / n;
-      if (tool.t === 'layer') { for (const k of brush(map, px, py, opt.size)) if (cellIn(k) && paintCell(map, tool.layer, tool.kind, k)) { did++; what = 'land'; } }
-      else if (tool.t === 'item') { const i = newItem(px, py, e.shiftKey, e.ctrlKey || e.metaKey), key = i.x + ',' + i.y; if (act.n && !ASSETS[i.a].snap && Math.hypot(i.x - act.px, i.y - act.py) < Math.max(50, ASSETS[i.a].w)) continue; if (act.seen.has(key) || !itemIn(i) || !fits(map, i)) continue; if (map.items.length >= LIM.items) { say(t.full); break; } act.seen.add(key); act.n++; act.px = i.x; act.py = i.y; map.items.push(i); variant = Math.floor(Math.random() * 1e6); did++; what = 'items'; }
+      if (tool.t === 'layer') { for (const k of brush(map, px, py, opt.size)) if (cellIn(k) && paintCell(map, tool.layer, tool.kind, k)) { did++; what = 'land'; if (tool.layer === 'water' && map.height) { const [c, r] = cellOf(k); act.lake ??= heightAt(heightField(map), px, py); levelUnder(map, { x: (c + 0.5) * CELL, y: (r + 0.5) * CELL, hw: CELL / 2, hh: CELL / 2 }, 100, act.lake); } } } // a lake lies level: at the height where the stroke began
+      else if (tool.t === 'item') { const i = newItem(px, py, e.shiftKey, e.ctrlKey || e.metaKey), key = i.x + ',' + i.y; if (act.n && !ASSETS[i.a].snap && Math.hypot(i.x - act.px, i.y - act.py) < Math.max(50, ASSETS[i.a].w)) continue; if (act.seen.has(key) || !itemIn(i) || !fits(map, i)) continue; if (map.items.length >= LIM.items) { say(t.full); break; } act.seen.add(key); act.n++; act.px = i.x; act.py = i.y; map.items.push(i); settle(i); variant = Math.floor(Math.random() * 1e6); did++; what = 'items'; }
       else if (tool.t === 'unit') { const [ux, uy] = onGrid([px, py], e.shiftKey); if (act.n && Math.hypot(ux - act.px, uy - act.py) < Math.max(60, 2.4 * (BODY[tool.k]?.[0] ?? 25))) continue; if (map.units.length >= LIM.units) { say(t.full); break; } if (!inArea(ux, uy) || !canStand(map, solidNow(), tool.k, ux, uy)) continue; act.n++; act.px = ux; act.py = uy; map.units.push({ k: tool.k, team: opt.team, x: ux, y: uy }); laid = map.units.length - 1; did++; what = 'units'; }
       else if (tool.t === 'erase') { const w = wipe(e, px, py); if (w) { did++; what = what && what !== w ? 'all' : w; } }
     }
@@ -361,7 +452,7 @@ export function openMapEditor(lang, done, test = false) {
   /** Shift held during a stroke (Bene 31.12.2026): the pointer only counts along x or y, whichever it left the anchor on first, so a road stays straight. The anchor is
    *  where the stroke began, or where it was when Shift went down. */
   function straight(e, p) {
-    if (act.t === 'pan' || act.t === 'area') return p;
+    if (act.t === 'pan' || act.t === 'area' || act.t === 'zone') return p;
     if (!e.shiftKey) { act.pin = p; act.axis = null; return p; }
     const [ax, ay] = act.pin, dx = p[0] - ax, dy = p[1] - ay;
     if (act.axis == null) { if (Math.hypot(dx, dy) < CELL / 2) return act.pin; act.axis = Math.abs(dx) < Math.abs(dy) ? 1 : 0; }
@@ -371,6 +462,7 @@ export function openMapEditor(lang, done, test = false) {
     if (act.t === 'ruler') { aim = p; return; }
     if (act.t === 'area') { if (Math.hypot(e.clientX - act.x, e.clientY - act.y) > 6) area = rectOf(act.a, p, e.shiftKey || !gridOn); return; }
     if (act.t === 'pan') { Object.assign(view.grab, ndc(e)); return; }
+    if (act.t === 'zone') { if (act.moved || Math.hypot(e.clientX - act.x, e.clientY - act.y) >= 4) zoneDrag(e, p); return; }
     if (act.t === 'wayA') { if (Math.hypot(e.clientX - act.x, e.clientY - act.y) > 8) act.far = { shift: e.shiftKey }; return hover(e, p); }
     if (act.t === 'point') { // the road is taken out of the picture while it is bent, and drawn as the ghost of itself
       if (!act.moved) { if (Math.hypot(e.clientX - act.x, e.clientY - act.y) < 5) return; act.moved = true; map.roads.splice(sel.n, 1); holds = { skip: -1, at: roadAnchors(map) }; scene.sync('land'); scene.chosen([]); }
@@ -385,6 +477,7 @@ export function openMapEditor(lang, done, test = false) {
     const a = act; act = null; if (!a) return;
     if (a.t === 'ruler') { if (rule.a && !rule.b && aim && last && Math.hypot(last.clientX - a.x, last.clientY - a.y) > 8) setPoint(aim); } // pressed at A, dragged, let go at B
     else if (a.t === 'pan') delete view.grab;
+    else if (a.t === 'zone') { if (a.moved) { past.push(a.was); if (past.length > 80) past.shift(); future.length = 0; after('units'); } }
     else if (a.t === 'point') {
       if (a.moved) { map.roads.splice(sel.n, 0, a.road); scene.way(null); past.push(a.was); future.length = 0; after('land'); mark(); bar(); }
       else if (tool.t === 'curve' && (a.i === 0 || a.i === a.road.c.length - 1)) { // a click on an end: the next road starts there and runs on from this one
@@ -395,8 +488,8 @@ export function openMapEditor(lang, done, test = false) {
     }
     else if (a.t === 'wayA') { if (a.far && draft.length && aim) layRoad(aimAt(aim, { from: draft[0], shift: a.far.shift })); } // pressed at A, dragged, let go at B
     else if (a.t === 'area') { say(''); use(before); }
-    else if (a.t === 'move') { scene.hide(-1); scene.ghost(null, []); if (a.moved && a.ok) { if (sel.t === 'item') { map.items[sel.n].x = a.to[0]; map.items[sel.n].y = a.to[1]; } past.push(a.was); future.length = 0; after(sel.t === 'item' ? 'items' : 'units'); } else if (a.moved) { map = JSON.parse(a.was); stand(); } mark(); }
-    else if (a.did) { past.push(a.was); if (past.length > 80) past.shift(); future.length = 0; bar(); }
+    else if (a.t === 'move') { scene.hide(-1); scene.ghost(null, []); if (a.moved && a.ok) { if (sel.t === 'item') { map.items[sel.n].x = a.to[0]; map.items[sel.n].y = a.to[1]; settle(map.items[sel.n]); } past.push(a.was); future.length = 0; after(sel.t === 'item' ? 'items' : 'units'); } else if (a.moved) { map = JSON.parse(a.was); stand(); } mark(); }
+    else if (a.did) { past.push(a.was); if (past.length > 80) past.shift(); future.length = 0; if (a.t === 'hgt') after('land'); /* now the roads and the units follow the new ground */ bar(); }
   }
   /** Changes the chosen item, or what the tool is about to place. */
   function change(fn) {
@@ -404,6 +497,7 @@ export function openMapEditor(lang, done, test = false) {
   }
   const rotate = (back) => { // steps of 15 degrees; a chosen item skips the angles at which there is no room
     const by = back ? -15 : 15;
+    if (tool.t === 'stamp') { tool.q = ((tool.q ?? 0) + (back ? 3 : 1)) % 4; if (last) hover(last); return; } // a group turns in quarters
     if (sel?.t !== 'item') turn = (turn + by + 360) % 360;
     else { let done = 'no'; for (let n = 1; n < 24 && done === 'no'; n++) done = change((q) => { q.r = (q.r + by * n + 3600) % 360; }); if (done === 'no') say(t.noRoom); }
     options(); if (last) hover(last);
@@ -420,6 +514,11 @@ export function openMapEditor(lang, done, test = false) {
   const other = () => { if (!change((q) => { q.s = ASSETS[q.a].col === 'house' ? Math.floor(Math.random() * 1e6) : lookOf(q.a, q.s) + 1; })) variant++; if (last) hover(last); };
   const remove = () => { if (!sel || on) return; snap(); const list = { unit: 'units', item: 'items', road: 'roads' }[sel.t]; map[list].splice(sel.n, 1); const what = sel.t === 'road' ? 'land' : list; sel = null; after(what); mark(); options(); };
   function choose(name, v) {
+    if (name === 'zone') { // the area in which the chosen building is taken: its usual one, a circle, a shape
+      const i = zoneItem(); if (!i || zoneKind(i) === v) return; snap(); const a = ASSETS[i.a];
+      if (v === 'std') delete i.zone; else if (v === 'ring') i.zone = cleanZone({ r: a.tower ? POST.towerR : Math.round((Math.max(a.w, a.h) / 2 + HOUSE.zone) / 10) * 10 }); else i.zone = cleanZone({ p: i.zone?.r ? ringKnots(i.zone.r) : zoneStd(i).p ?? ringKnots(POST.towerR) });
+      after('units'); return options();
+    }
     if (name === 'side') { snap(); map.sides[opt.team] = { fac: v || null, res: {} }; after('units'); list(); }
     else if (name === 'hard') return setSlide('hard', v * 100); else if (name === 'shape') { opt.shape = v; const kind = tool.kind; return use(v === 'curve' ? { t: 'curve', kind } : { t: 'layer', layer: 'road', kind }); }
     else if (name === 'size' && sel?.t === 'road') { snap(); map.roads[sel.n].n = +v; opt.size = +v; after('land'); } else if (name === 'size') { opt.size = +v; showWay(); } else if (name === 'fl') { opt.fl = +v; change((q) => { if (ASSETS[q.a].floors) q.fl = +v; }); }
@@ -431,19 +530,22 @@ export function openMapEditor(lang, done, test = false) {
   const close = () => { endWay(); alive = false; SHOW.reach = null; document.removeEventListener('click', onBar, true); removeEventListener('keyup', up); clearTimeout(draftT); try { localStorage.setItem(DRAFT, JSON.stringify(map)); } catch { /* full or private */ } SHOW.onOver = null; SHOW.stop(); delete view.grab; document.body.classList.remove('stage'); el.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { SHOW.scene = null; scene.dispose(); })); done?.(); };
   const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(); };
   document.addEventListener('click', onBar, true);
-  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), dropway: dropWay, other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), wipetex: () => use({ t: 'tex', m: 0 }), area: toggleArea, ruler: () => { const off = tool.t === 'ruler'; use({ t: off ? 'pick' : 'ruler' }); say(off ? '' : t.rulerHint); el.focus({ preventScroll: true }); }, grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
+  const ACTS = { close, undo: () => go(past, future), redo: () => go(future, past), save, publish, load: loads, shut, import: () => $('.me-file').click(), export: toFile, run, back, turn: () => rotate(), dropway: dropWay, other, del: remove, res: research, pick: () => use({ t: 'pick' }), erase: () => use({ t: 'erase' }), wipetex: () => use({ t: 'tex', m: 0 }), slopes: () => { slopesOn = !slopesOn; scene.slopes(tool.t === 'hgt' && slopesOn); press(); }, area: toggleArea, ownsave: saveStamp, ownpick: () => { area = null; if (tool.t !== 'area') { before = { t: 'pick' }; use({ t: 'area' }); } press(); el.focus({ preventScroll: true }); }, dropstamp: () => { const b = $('[data-act=dropstamp]'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t.sure; return; } delete stamps()[tool.name]; keepStamps(); pics.delete('stamp:' + tool.name); stampCache = null; use({ t: 'pick' }); list(); }, ruler: () => { const off = tool.t === 'ruler'; use({ t: off ? 'pick' : 'ruler' }); say(off ? '' : t.rulerHint); el.focus({ preventScroll: true }); }, grid: () => { gridOn = !gridOn; scene.grid(gridOn); bar(); }, fresh: () => { snap(); const m = newMap(map.w, map.h); m.sides = map.sides; whole(m); } };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.act) ACTS[d.act]?.(); else if (d.tab) { group = d.tab; use({ t: 'pick' }); list(); }
-    else if (d.asset) { const a = ASSETS[d.asset]; if (a.floors) opt.fl = a.fl ?? Math.min(opt.fl, a.floors); use({ t: 'item', a: d.asset }); } else if (d.unit) use({ t: 'unit', k: d.unit }); else if (d.tex) use({ t: 'tex', m: +d.tex }); else if (d.layer) use(d.layer === 'road' && opt.shape === 'curve' ? { t: 'curve', kind: d.kind } : { t: 'layer', layer: d.layer, kind: d.kind }); else if (d.opt) choose(d.opt, d.v);
+    else if (d.asset) { const a = ASSETS[d.asset]; if (a.floors) opt.fl = a.fl ?? Math.min(opt.fl, a.floors); use({ t: 'item', a: d.asset }); } else if (d.unit) use({ t: 'unit', k: d.unit }); else if (d.tex) use({ t: 'tex', m: +d.tex }); else if (d.hgt) use({ t: 'hgt', m: d.hgt }); else if (d.layer) use(d.layer === 'road' && opt.shape === 'curve' ? { t: 'curve', kind: d.kind } : { t: 'layer', layer: d.layer, kind: d.kind }); else if (d.opt) choose(d.opt, d.v);
+    else if (d.stamp !== undefined) use({ t: 'stamp', name: d.stamp, q: 0 });
     else if (d.tac) { strike = strike === d.tac ? null : d.tac; if (strike === 'gunship') { mapStrike(fight, opt.team, strike); strike = null; } press(); }
     else if (d.speed) { speed = +d.speed; SHOW.duel.speed = speed; bar(); }
     else if (d.tpl) { snap(); shut(); whole(cleanMap(({ alt: () => structuredClone(ALT_STD), v2: () => structuredClone(CLASSIC_V2), v3: () => structuredClone(CLASSIC_V3), big: bigCityMap }[d.tpl] ?? classicMap)())); limits(true); }
     else if (d.open !== undefined) { snap(); const m = cleanMap(store()[d.open]); shut(); whole(m); limits(true); }
     else if (d.drop !== undefined) { if (b.dataset.sure) { const s = store(); delete s[d.drop]; write(s); loads(); } else { b.dataset.sure = 1; b.textContent = t.sure; } }
   });
-  $('.me-o').addEventListener('input', (e) => { const n = e.target.dataset.slide; if (n === 'turn') turnTo(+e.target.value); else if (n) setSlide(n, +e.target.value); });
-  $('.me-o').addEventListener('change', (e) => { if (e.target.dataset.slide === 'turn' && turnWas) { past.push(turnWas); if (past.length > 80) past.shift(); future.length = 0; turnWas = null; bar(); } });
+  $('.me-o').addEventListener('input', (e) => { const n = e.target.dataset.slide; if (n === 'turn') turnTo(+e.target.value); else if (n === 'zr') zoneRad(+e.target.value); else if (n) setSlide(n, +e.target.value); });
+  $('.me-o').addEventListener('change', (e) => { const n = e.target.dataset.slide; if ((n === 'turn' || n === 'zr') && turnWas) { past.push(turnWas); if (past.length > 80) past.shift(); future.length = 0; turnWas = null; if (n === 'zr') after('units'); bar(); } });
+  $('.me-s').addEventListener('input', (e) => { if (e.target.classList.contains('me-sn')) stampName = e.target.value; });
+  $('.me-s').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('me-sn')) saveStamp(); });
   $('.me-o').addEventListener('change', (e) => { if (e.target.dataset.slide) el.focus({ preventScroll: true }); }); // the keys belong to the map again
   $('.me-name').addEventListener('input', (e) => { map.name = e.target.value; keep(); });
   for (const [q, k] of [['.me-w', 'w'], ['.me-h', 'h']]) $(q).addEventListener('change', (e) => { const v = sizeOf(e.target.value, LIM[k]); if (v !== map[k]) { snap(); whole(cleanMap({ ...map, [k]: v })); limits(true); } heads(); });
@@ -460,7 +562,7 @@ export function openMapEditor(lang, done, test = false) {
     if (e.ctrlKey || e.metaKey) { if (on) return; if (k === 'z') { e.preventDefault(); (e.shiftKey ? ACTS.redo : ACTS.undo)(); } else if (k === 'y') { e.preventDefault(); ACTS.redo(); } else if (k === 's') { e.preventDefault(); save(); } return; }
     if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
     else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); run(); } else if (k === 'g') ACTS.grid(); else if (k === 'l') ACTS.ruler(); else if (on) return; else if (k === 'b') toggleArea();
-    else if (tool.t === 'tex' && (k === '+' || k === '-')) setSlide('rad', opt.rad + (k === '+' ? 1 : -1) * (opt.rad < 200 || (opt.rad === 200 && k === '-') ? 25 : 50));
+    else if ((tool.t === 'tex' || tool.t === 'hgt') && (k === '+' || k === '-')) setSlide('rad', opt.rad + (k === '+' ? 1 : -1) * (opt.rad < 200 || (opt.rad === 200 && k === '-') ? 25 : 50));
     else if (k === 'r') rotate(e.shiftKey); else if (k === 'v') other(); else if (k === 'delete' || k === 'backspace') { e.preventDefault(); remove(); }
   });
   const up = (e) => { keys.delete(e.key.toLowerCase()); if ((e.key === 'Control' || e.key === 'Meta') && last && !act) hover({ ...last, ctrlKey: false, metaKey: false }); }; addEventListener('keyup', up);
@@ -470,6 +572,7 @@ export function openMapEditor(lang, done, test = false) {
     if (tool.t === 'ruler') { rule = { a: null, b: null }; return; }
     if (tool.t === 'area') { toggleArea(); return; }
     if (draft.length) { dropWay(); return; }
+    { const g = zoneAt(e); if (g?.t === 'k') { const i = map.items[sel.n], z = i.zone.p.length > AREA.knots[0] && cleanZone({ p: i.zone.p.filter((_, n) => n !== g.i) }); if (z) { snap(); i.zone = z; after('units'); } return; } } // a right click on a knot of an area takes it out
     const k = knotAt(e); if (k >= 0 && release(k)) return; // a right click on a dragged knot lets go of it
     const p = scene.at(e.clientX, e.clientY); if (!p || on || act) return;
     if (tool.t === 'tex') { const was = JSON.stringify(map); if (brushOf(0).to(...p)) { past.push(was); if (past.length > 80) past.shift(); future.length = 0; after('ground'); } return; }
@@ -488,7 +591,7 @@ export function openMapEditor(lang, done, test = false) {
     if (cam === 'pan') { if (view.grab) Object.assign(view.grab, ndc(e)); return; }
     if (!free(e) && !act) { scene.ghost(null, []); reach(null); if (tool.t === 'tex') aim = null; return; }
     let q = null;
-    if (act) { const p = scene.at(e.clientX, e.clientY); if (p) drag(e, (q = straight(e, p))); if (act?.t === 'move' || act?.t === 'pan' || act?.t === 'point') return; }
+    if (act) { const p = scene.at(e.clientX, e.clientY); if (p) drag(e, (q = straight(e, p))); if (act?.t === 'move' || act?.t === 'pan' || act?.t === 'point' || act?.t === 'zone') return; }
     hover(e, q);
   });
   for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, (e) => { if (tap && ev === 'pointerup' && e.button === 2 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) zap(e); tap = null; if (cam) { cam = null; delete view.grab; } end(); });

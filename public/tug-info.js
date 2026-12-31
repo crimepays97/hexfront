@@ -1,4 +1,4 @@
-// tug-info.js - the info window of "Tauziehen" instead of the text bubbles of the browser. An element carries its words in data-tip ("name · line · line");
+// tug-info.js - the info window (on a PC the strip on top of the bar) of "Tauziehen" instead of the text bubbles of the browser. An element carries its words in data-tip ("name · line · line");
 // any `title` set inside the mode (also by files that know nothing of this) is moved there and to aria-label, so the browser never shows its own bubble.
 import { TUG_TIER } from './tug-cards.js';
 import { TUG_ROLE, roleStats, tugStats } from './tug-stats.js';
@@ -37,8 +37,9 @@ const ROOTS = '#tug,#tools,#radio';
 const WATCH = ['tools', 'radio', 'optwin']; // outside the mode; the options window draws its own hint (tug.css)
 
 /** The window inside `el`. describe(node) may return the markup of a rich window (cards); else data-tip is shown. */
-export function createInfo(el, describe) {
-  const box = document.createElement('div'); box.className = 'tg-info'; box.hidden = true; box.setAttribute('role', 'tooltip'); el.append(box);
+export function createInfo(el, describe, host = el) {
+  const box = document.createElement('div'); box.className = 'tg-info'; box.hidden = true; box.setAttribute('role', 'tooltip');
+  (matchMedia('(min-width:900px) and (orientation:landscape)').matches ? host : el).append(box); // on a PC: the strip on top of the bar
   const moved = new Map(); // node outside the mode -> its title, given back at the end
   const strip = (node) => {
     const text = node.getAttribute?.('title'); if (text === null || text === undefined) return;
@@ -62,7 +63,7 @@ export function createInfo(el, describe) {
   // on a PC the window never leaves: with the pointer on nothing it shows the last card (or tile of the bar) looked at, at first the first card
   const stays = () => matchMedia('(min-width:900px) and (orientation:landscape)').matches;
   const usable = (n) => !!n && n.isConnected && !n.closest('[hidden]') && !!n.dataset.tip;
-  const rest = () => (usable(last) ? last : [...el.querySelectorAll('[data-buy]')].find(usable) ?? null);
+  const rest = () => (usable(last) ? last : [...el.querySelectorAll('[data-buy]'), ...el.querySelectorAll('.tg-bottom button[data-tip]')].find(usable) ?? null);
   const off = () => {
     clearTimeout(timer); node = stays() ? rest() : null;
     if (node) return paint();

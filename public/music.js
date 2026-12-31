@@ -24,6 +24,7 @@ export function createMusic() {
   const buffers = new Map(), listeners = new Set();
   let intro = true; // the start title has not had its turn yet
   let endTimer = 0;
+  let themeRun = -1; // the run of the Main Theme that the loading screen of a map started (theme): while it is the current one, the match that follows does not start the track anew
   /** fade: seconds in which the loudness glides to its new value (the showroom and the duel simulator, Bene 23.12.2026), 0 at once (slider, mute). */
   const apply = (fade = 0) => {
     if (!master) return;
@@ -102,10 +103,22 @@ export function createMusic() {
     /** In the main menu (true) or in a match (false); only a change does anything. */
     menu(on) {
       if (on === menuOn) return;
-      menuOn = on; index = on && intro ? TRACKS.findIndex((t) => t.name === MENU_TRACK) : 0; intro = false; offset = 0; loopEnd = 0;
+      menuOn = on;
+      if (!on && themeRun === run) { intro = false; return; } // the Main Theme of the loading screen plays on into the match
+      index = on && intro ? TRACKS.findIndex((t) => t.name === MENU_TRACK) : 0; intro = false; offset = 0; loopEnd = 0;
       if (!started) return tell();
       silence(FADE);
       if (paused) tell(); else play(0, FADE);
+    },
+    /** The loading screen of a map is up (Bene 31.12.2026): the Main Theme from its start, with a cross fade. again: also when it already plays from an earlier loading screen
+     *  (a new match is being set up); else that one plays on. A paused radio stays paused and only remembers the track. */
+    theme(again = false) {
+      if (!again && themeRun === run) return;
+      index = 0; offset = 0; loopEnd = 0;
+      if (!started) { themeRun = run + 1; return tell(); } // the first click starts the music with it
+      unhush(); silence(FADE);
+      if (paused) tell(); else play(0, FADE);
+      themeRun = run;
     },
     /** The match is over: Frenemies from the start, going round before the outro for as long as the briefing takes. */
     endBriefing() { cue(0, OUTRO.from, false); },

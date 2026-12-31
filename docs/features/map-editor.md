@@ -39,7 +39,11 @@ Deutsch: „Map-Editor“, „Testen“, „Zurück zum Bauen“, Namen der Baus
 Wie im Duell-Simulator: Wer zuletzt noch Einheiten hat, gewinnt das Testgefecht. Es zählt in keiner Statistik.
 
 ## Gehört nicht dazu
-Mehrspieler auf eigenen Karten, Karten teilen über den Server, Höhenunterschiede, eigene Siegbedingungen.
+Mehrspieler auf eigenen Karten, Karten teilen über den Server, eigene Siegbedingungen.
+
+## Gelände und großer Funkturm (Bene 31.12.2026)
+
+Höhen (Heben, Senken, Glätten, Ebnen, Rampe, Treppe, Leiter) stehen in `gelaende-hoehen.md`, der große Funkturm (Gruppe Öffentlich, höchstens einer je Karte) in `grosser-funkturm.md`.
 
 ## Erweitern
 | Was | Wo |
@@ -85,3 +89,37 @@ andere einläuft, gilt als Einfädelung und bekommt keine.
 - Von der KI gewählt: Streifenmaße, Grenze der Abzweigung (höchstens 700 Einheiten), die Verbindung am Knick. Nur Darstellung.
 - Radieren: unveränderte Kurven werden nicht mehr neu gebaut, der Kurvenbau und die Kreuzungssuche sind schneller.
 - Pinsel bis 1000 (Kurvenstraßen weiter höchstens 500, mehr Spuren gibt es nicht).
+
+## Einnahmebereich je Gebäude (Bene 31.12.2026)
+
+- Für jedes Gebäude, das man einnimmt, außer Wohnhäusern (`shapes(a)` in `map-town.js`): im Editor das Gebäude wählen, dann „Einnahmebereich“. Kreis (Radius 60 bis 1500) oder Form mit 3 bis 24 Knoten; Knoten ziehen, auf einer Kante klicken fügt einen hinzu, Rechtsklick entfernt ihn. „Standard“ nimmt die Angabe wieder weg.
+- Gespeichert am Gegenstand als `zone` (`{ r }` oder `{ p: [[x, y], …] }`, um die Mitte des Gegenstands, dreht mit ihm). Geometrie ohne DOM und ohne Regeln: `take-area.js` (`cleanZone`, `areaIn`, `areaSpots`). Regeln: `areaAt` in `map-town.js`, `houseIn`/`houseArea`/`areaStand` in `houses.js`, Außenposten und großer Funkturm in `outpost.js`. Bild: `zoneFor` in `city3d.js`.
+- Ohne `zone` gilt alles wie vorher (offizielle Karten unverändert, Prüfsummen gleich).
+- Von der KI gewählt: die Grenzen (60 bis 1500, 3 bis 24 Knoten), Standardumriss = Grundriss + 90, Stehplätze im 40er-Raster, an Häusern mit eigener Form klopft kein Erpresser an.
+- **Abschlussfeld**, geprüft in `test/einnahmebereich.test.ts`: (1) eine Form, die sich selbst kreuzt oder zu klein für einen Mann ist, wird beim Laden verworfen; (2) eine Form, die neben dem Haus liegt: Einheiten gehen dorthin und nehmen dort ein, nicht an der Mauer; (3) zwei Seiten in derselben Form: Streit wie im Standardbereich, niemand nimmt ein.
+
+## Eigene Asset-Gruppen, Reiter „Eigene“ (Bene 31.12.2026)
+
+- „Bereich“ aufziehen, dann „Als Asset speichern“: Gebäude, Deko, gemalte Flächen (Wasser, Brücke, Straße, Platz), Kurvenstraßen und Bodentexturen im Rechteck werden unter einem Namen gespeichert und stehen im Reiter „Eigene“. Anklicken, mit R in Vierteldrehungen drehen, setzen. Das X auf der Karte löscht die Gruppe.
+- `map-stamp.js` (ohne DOM): `cut`, `turned`, `paste`, `cleanStamps`. Gespeichert im Browser (`wf_stamps`), nicht in der Karte: eine gesetzte Gruppe ist danach gewöhnlicher Karteninhalt.
+- Von der KI gewählt: höchstens 60 Gruppen, Seite höchstens 4000, ein Gegenstand gehört nach seiner Mitte dazu, keine Einheiten und keine Höhen in einer Gruppe, nur Vierteldrehungen.
+- Test `test/map-stamp.test.ts`.
+
+## Vostokgorod (Bene 31.12.2026)
+
+- Reiter „Vostokgorod“: die Stadt der Karte Vostokgorod als Einzelstücke. Wohnhäuser (Plattenbau 5 und 9 Etagen, Ziegelblock, Putzbau, Wohnhochhaus, Altbau), Gebäude zum Einnehmen (Krankenhaus, Schule, Kaufhaus, Fabrik, Kesselhaus, Garagenreihe, Trafohaus), zehn Autos und Wracks, Bäume und Straßenmöbel.
+- Tabelle: Zeilen mit `g: 'east'` und Feld `east` in `map-assets.js`; Maße aus `ost/plan.js` im echten Maßstab (34 Einheiten = 1 m, `EAST_M`). Regeln: `eastBox`/`wingsOf` in `map-town.js` (ein Gebäude = ein Komplex aus Hauptteil und Flügeln, echte Dachhöhe `roofZ` für Sicht und Dachstellungen). Bild: `east-assets.js` lädt die Module aus `ost/` erst, wenn ein solches Stück gebraucht wird; die Palette wartet darauf (`whenEast`).
+
+| Gebäude | Bonus (wie auf Vostokgorod) | Wert |
+|---|---|---|
+| Krankenhaus | `hospital` | groß |
+| Schule | `school` | groß |
+| Kaufhaus | `shop` | groß |
+| Fabrik | `factory` | Industrie (3) |
+| Kesselhaus | `boiler` | Industrie (3) |
+| Garagenreihe | `garage` | nach Stockwerken |
+| Trafohaus | `sub` | nach Stockwerken |
+
+- Autos sind niedrige Hindernisse (600 HP, Laster 1500), Bäume und Möbel Deko mit Radius wie die übrige Deko.
+- Von der KI gewählt: eigener Reiter, Auswahl und Namen der Stücke, die Boni der Stadt gelten auch für die Einzelstücke, Fabrik und Kesselhaus zählen als Industrie, die 20-s/60-s-Einnahmezeiten von Vostokgorod gelten auf Editor-Karten nicht (dort die üblichen Zeiten), Flügel fallen nur mit dem Hauptteil.
+- **Abschlussfeld**, geprüft in `test/east-assets.test.ts`: (1) ein gedrehtes Krankenhaus: Hauptteil und beide Flügel drehen mit, bleiben ein Haus, zählen einmal; (2) Wohnhäuser bekommen keinen formbaren Einnahmebereich und keinen Bonus; (3) eine Karte ohne solche Stücke hat kein solches Haus, die Prüfsummen der Simulation sind gleich (`tools/tactics-measure.mjs hash`).

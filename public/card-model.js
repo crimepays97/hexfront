@@ -286,6 +286,7 @@ export function createCardModel(opts = {}) {
         const px = c.dot(right), py = c.dot(upv), pz = c.dot(dirv);
         d = Math.max(d, Math.abs(px) / (tx * margin) + pz, Math.abs(py) / (ty * usable * margin) + pz);
       }
+      if (d > 20) { view.near = d / 20; view.far = d * 4; view.updateProjectionMatrix(); } // a thing as large as a block of flats (map-assets.js `east`): the usual far end would cut it off
       view.position.copy(mid).addScaledVector(dirv, d);
       mid.addScaledVector(upv, -2 * d * ty * (0.5 - usable / 2));
       view.lookAt(mid);

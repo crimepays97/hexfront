@@ -1,4 +1,4 @@
-// list.js - the maps a match of the mode Classic can be played on. '' is today's map. A new map is one file in public/maps/ plus one line in MAPS:
+// list.js - the maps a match of the mode Classic can be played on. '' is the standard map, "Sand Canyon" (Bene 31.12.2026; before: "today's map"). A new map is one file in public/maps/ plus one line in MAPS:
 //   { id, de, en, map }                    a map object (format of the map editor, map-data.js)
 //   { id, de, en, file: '/maps/x.json' }   a file exported by the map editor
 //   test: true                             offered on the test system only
@@ -7,7 +7,7 @@ import { MAP as AUSSENPOSTEN } from './aussenposten.js';
 import { MAP as VOSTOKGOROD } from './vostokgorod.js';
 
 export const MAPS = [
-  { id: '', de: 'Heutige Karte', en: 'Current map' },
+  { id: '', de: 'Sand Canyon', en: 'Sand Canyon' },
   { id: 'aussenposten', de: 'Außenposten', en: 'Outpost', map: AUSSENPOSTEN },
   { id: 'vostokgorod', de: 'Vostokgorod', en: 'Vostokgorod', map: VOSTOKGOROD },
 ];
@@ -19,6 +19,8 @@ const loaded = new Map(), pending = new Map(), names = new Map();
 export const mapOf = (id) => (id ? loaded.get(id) ?? MAPS.find((m) => m.id === id)?.map : undefined);
 /** Is loadMap done for this id? */
 export const mapReady = (id) => !id || loaded.has(id);
+/** The menu knows the name of a map of the community before the map itself is fetched: the loading screen shows it. */
+export const noteName = (id, name) => { if (COMMUNITY.test(id) && name) names.set(id, String(name)); };
 /** The name to show, '' while it is not known. */
 export const mapName = (id, lang) => { const m = MAPS.find((e) => e.id === id); return m ? (lang === 'de' ? m.de : m.en) : names.get(id) ?? ''; };
 

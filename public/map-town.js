@@ -4,6 +4,8 @@ import { ASSETS, footOf, quarterOf } from './map-assets.js';
 import { tilted } from './tilt.js';
 import { dsin, dcos } from './sim.js';
 import { KINDS } from './deco.js';
+import { heightField, squareRects, squareKind, STEP } from './map-height.js';
+import { cleanZone } from './take-area.js';
 
 export const CELL = 100;
 const BANK = 6; // the water begins this far inside its cell: a bridge one cell wide then lets every vehicle through (PADS in city.js)
@@ -69,27 +71,56 @@ export function partsOf(i) {
 const bodyOf = (a) => a.body ?? [0, 0, a.w, a.h];
 /** The house of an item as the rules see it (city.js makeCity makes the same). */
 export function houseOf(i) {
-  const a = ASSETS[i.a], [bx, by, bw, bh] = bodyOf(a), [q] = quarterOf(i.r), [, , hw, hh] = turnBox([0, 0, bw / 2, bh / 2], q), [ox, oy] = turnPoint(bx, by, i.r), fl = i.fl ?? a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (bw * bh) / 60000))); // a house of up to 6 cells as in the town of a match, a larger one up to three times as much
+  const a = ASSETS[i.a]; if (a.east) return eastBox(i, a, 0);
+  const [bx, by, bw, bh] = bodyOf(a), [q] = quarterOf(i.r), [, , hw, hh] = turnBox([0, 0, bw / 2, bh / 2], q), [ox, oy] = turnPoint(bx, by, i.r), fl = i.fl ?? a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (bw * bh) / 60000))); // a house of up to 6 cells as in the town of a match, a larger one up to three times as much
   return tiltBy({ x: i.x + ox, y: i.y + oy, hw: hw - HOUSE_GAP, hh: hh - HOUSE_GAP, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, ...(a.model ? { model: a.model, turn: q, w0: bw, h0: bh, top: turnBox(a.top, q) } : {}) }, i.r);
 }
+/** A building of the town of Vostokgorod (map-assets.js `east`): the rectangle `n` it stands on, in its real size. The first one is the house the picture draws (east-assets.js: `east`
+ *  its asset, `turn` its quarter); roofZ: its real roof, zone and boon: what it is worth and gives (houses.js, boons.js). The strength of each part as that of a house of its ground. */
+function eastBox(i, a, n) {
+  const [bx, by, bw, bh] = a.east.parts[n], [q] = quarterOf(i.r), [, , hw, hh] = turnBox([0, 0, bw / 2, bh / 2], q), [ox, oy] = turnPoint(bx, by, i.r), fl = a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (bw * bh) / 60000)));
+  return tiltBy({ x: i.x + ox, y: i.y + oy, hw, hh, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, east: a.id, turn: q, roofZ: a.roofZ, ...(n ? { part: n } : {}), ...(a.zone ? { zone: a.zone } : {}), ...(a.boon ? { boon: a.boon } : {}) }, i.r);
+}
+/** The other rectangles such a building stands on (a wing, a hall beside the offices): boxes of the same house, taken and counted with it. */
+export const wingsOf = (i) => { const a = ASSETS[i.a]; return a.east ? a.east.parts.slice(1).map((p, n) => eastBox(i, a, n + 1)) : []; };
+/** May a map shape the area in which this building is taken (take-area.js)? Every building that is taken, but no home (the group 'house'). */
+export const shapes = (a) => !!a && ((a.col === 'house' && a.g !== 'house' && !a.home) || !!a.tower);
+/** The area of an item on the field as its map shapes it ({ x, y, r } or { p }), or null: it keeps its usual one. The knots of a shape turn with the item. */
+export function areaAt(i) {
+  const z = shapes(ASSETS[i.a]) ? cleanZone(i.zone) : null; if (!z) return null;
+  return z.r !== undefined ? { x: i.x, y: i.y, r: z.r } : { p: z.p.map(([x, y]) => { const [px, py] = turnPoint(x, y, i.r ?? 0); return [i.x + px, i.y + py]; }) };
+}
+/** The heights of a map as the rules know them (map-height.js): { f, steps } or null on a flat map. steps: the stairs and ladders, each the box of its item with its pace. */
+export function reliefOf(map) {
+  const f = heightField(map); if (!f) return null;
+  const steps = map.items.filter((i) => ASSETS[i.a].step).map((i) => { const [hw, hh] = footOf(ASSETS[i.a], quarterOf(i.r)[0]); return { ...tiltBy({ x: i.x, y: i.y, hw, hh }, i.r), pace: STEP[ASSETS[i.a].step] }; });
+  return { f, steps };
+}
 /** What stands on the map, for the rules: the list b.city (houses, buildings, low walls, water), with .deco (deco.js) and .$town / .$nav (city.js). `item`: number of the item it came from; `part`: number of the scenery that came with it. */
-export function mapCity(map) {
+export function mapCity(map, { relief = true } = {}) { // relief: false: the rules take the map for flat (the switch RT.relief)
   const city = [], fix = { fl: 0, roof: 0, seed: 0, comp: -1, stall: 1, dead: false, dieTick: -1 };
   city.deco = [];
   map.items.forEach((i, item) => {
     const a = ASSETS[i.a];
     for (const p of partsOf(i)) { const kind = ASSETS[p.a].col; if (kind) city.deco.push({ kind, x: p.x, y: p.y, r: ASSETS[p.a].rad ?? KINDS[kind][1], solid: !!KINDS[kind][0], item, part: p.part }); }
     if (!a.col) return;
-    if (a.col === 'house') city.push({ ...houseOf(i), comp: item, item });
+    if (a.col === 'house') { const area = areaAt(i); for (const c of [houseOf(i), ...wingsOf(i)]) city.push({ ...c, comp: item, item, ...(area ? { area } : {}) }); } // area: the map shapes where it is taken (houses.js)
     else if (a.col === 'block') { const [hw, hh] = footOf(a, quarterOf(i.r)[0]); city.push(tiltBy({ ...fix, x: i.x, y: i.y, hw: hw - 10, hh: hh - 10, mh: Infinity, hp: Infinity, item }, i.r)); }
     else if (a.col === 'low' || a.col === 'wall') for (const b of a.boxes ?? [[0, 0, a.w, a.h]]) city.push(tiltBy({ ...fix, ...(a.col === 'low' ? { low: 1, mh: a.hp, hp: a.hp } : { mh: Infinity, hp: Infinity }), ...partBox(i, b), item }, i.r));
     else city.deco.push({ kind: a.col, x: i.x, y: i.y, r: a.rad ?? KINDS[a.col][1], solid: !!KINDS[a.col][0], item });
   });
   const built = city.filter((c) => !c.stall), box = (l) => ({ x0: Math.min(...l.map((c) => c.x - c.hw)), x1: Math.max(...l.map((c) => c.x + c.hw)) });
   for (const r of waterRects(map)) city.push({ ...fix, ...r, low: 1, water: 1, mh: Infinity, hp: Infinity });
+  const rel = relief ? reliefOf(map) : null;
+  if (rel) { // slopes: a cliff stops everybody on the ground like water does, a steep slope only vehicles (`steep`, city.js cityAsk); shots and aircraft pass over both
+    const kind = new Uint8Array((rel.f.cols - 1) * (rel.f.rows - 1)); for (let j = 0; j < rel.f.rows - 1; j++) for (let i = 0; i < rel.f.cols - 1; i++) kind[j * (rel.f.cols - 1) + i] = squareKind(rel, i, j);
+    const of = (i, j) => kind[j * (rel.f.cols - 1) + i];
+    for (const r of squareRects(rel.f, of, 2)) city.push({ ...fix, ...r, low: 1, water: 1, cliff: 1, mh: Infinity, hp: Infinity });
+    for (const r of squareRects(rel.f, of, 1)) city.push({ ...fix, ...r, low: 1, water: 1, steep: 1, mh: Infinity, hp: Infinity });
+  }
   city.forEach((c, i) => { c.id = i; });
   city.h = map.h;
-  city.$map = map; city.$plaza = plazaRect(map); // map: what the picture is drawn from (map-view3d.js)
+  city.$relief = rel; city.$map = map; city.$plaza = plazaRect(map); // map: what the picture is drawn from (map-view3d.js)
   city.$town = built.length ? box(built) : { x0: map.w / 2 + 90, x1: map.w / 2 - 90 }; // no houses, no town: a band turned inside out, which nothing lies in; the line of defence (tactics.js) then is the one of a field without a town
   if (city.length) city.$nav = box(city);
   return city;

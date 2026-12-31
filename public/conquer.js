@@ -2,8 +2,9 @@
 // the filling stations, the radio masts and the supply crate from the moment its place is known. Every other house can be a goal too (Bene 30.12.2026): it is chosen with a click on it
 // and carries no arrow (goalsOf lists only the marked goals, there are a hundred houses). Since 31.12.2026 (Bene) it is not the single house but its block (blocks.js): the soldiers
 // share out its houses, tanks drive round it. Pure rules; how a unit walks there: sim.js goalStep.
-import { HOUSE, houseGap } from "./houses.js";
-import { POST } from "./outpost.js";
+import { HOUSE, houseGap, houseIn, houseArea } from "./houses.js";
+import { areaIn } from "./take-area.js";
+import { postR } from "./outpost.js";
 import { PROBE } from "./probe.js";
 import { BOONS } from "./boons.js";
 import { blocksOf } from "./blocks.js";
@@ -28,7 +29,8 @@ export function blockGoalOf(b, side, k) {
 }
 const house = (b, k) => {
   const mem = b.hz?.mem[k], bon = b.hz?.bon?.[k], kind = mem && (bon && !BOONS[bon].small ? bon : "house"), q = kind && b.hz.bb[k];
-  return q ? { id: "h" + k, kind, k, x: (q[0] + q[1]) / 2, y: (q[2] + q[3]) / 2, own: b.hz.own[k], x0: q[0], x1: q[1], y0: q[2], y1: q[3] } : null;
+  const ar = q && houseArea(b, k); // the map shapes its area (take-area.js)
+  return q ? { id: "h" + k, kind, k, x: (q[0] + q[1]) / 2, y: (q[2] + q[3]) / 2, own: b.hz.own[k], x0: q[0], x1: q[1], y0: q[2], y1: q[3], ...(ar ? { ar } : {}) } : null;
 };
 const round = (id, kind, z, r, own) => ({ id, kind, x: z.x, y: z.y, own, r, x0: z.x - r, x1: z.x + r, y0: z.y - r, y1: z.y + r });
 /** One goal: { id, kind, x, y, own (side, -1 nobody), x0..y1 (its box), r (a round one), k (a house) }, or null when there is none of that name (any more). */
@@ -36,7 +38,7 @@ export function targetOf(b, id) {
   if (!goalId(id)) return null;
   const n = +id.slice(1);
   if (id === "sq") { const z = b.plaza; return z ? { id, kind: "square", x: (z.x0 + z.x1) / 2, y: (z.y0 + z.y1) / 2, own: z.own, x0: z.x0, x1: z.x1, y0: z.y0, y1: z.y1 } : null; }
-  if (id[0] === "p") { const z = b.posts?.[n]; return z ? round(id, z.kind, z, POST.r, z.own) : null; }
+  if (id[0] === "p") { const z = b.posts?.[n]; return z ? { ...round(id, z.kind, z, postR(z), z.own), ...(z.area ? { ar: z.area } : {}) } : null; }
   if (id[0] === "b") return block(b, n);
   if (id[0] === "d") return b.drop?.at === n ? round(id, "crate", b.drop, PROBE.drop.r, -1) : null;
   return house(b, n);
@@ -47,7 +49,7 @@ export function goalsOf(b, side) {
   return ids.map((id) => targetOf(b, id)).filter((g) => g && g.own !== side);
 }
 /** Does a unit at (x, y) count as standing at the goal? The same areas in which it is taken. */
-export const atGoal = (b, g, x, y) => (g.k !== undefined ? houseGap(b, g.k, x, y) <= HOUSE.zone : g.ks ? x >= g.x0 - HOUSE.zone && x <= g.x1 + HOUSE.zone && y >= g.y0 - HOUSE.zone && y <= g.y1 + HOUSE.zone : g.r ? (x - g.x) ** 2 + (y - g.y) ** 2 <= g.r * g.r : x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1);
+export const atGoal = (b, g, x, y) => (g.k !== undefined ? houseIn(b, g.k, x, y) : g.ar ? areaIn(g.ar, x, y) : g.ks ? x >= g.x0 - HOUSE.zone && x <= g.x1 + HOUSE.zone && y >= g.y0 - HOUSE.zone && y <= g.y1 + HOUSE.zone : g.r ? (x - g.x) ** 2 + (y - g.y) ** 2 <= g.r * g.r : x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1);
 /** The goal under a point of the field (the crate first: it can lie on the square), or null. */
 export const goalAt = (b, side, x, y) => goalsOf(b, side).find((g) => atGoal(b, g, x, y)) ?? houseGoalAt(b, side, x, y);
 /** The house under this point (the nearest wall wins) as a goal: an ordinary house stands for its block; null when side has it all already. */
