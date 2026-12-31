@@ -63,10 +63,6 @@ export function tugBot(b, team, rnd) {
 
   // 1. answer what stands on the field: one counter card in the order for every three of the enemy's
   const seen = threats(b, team);
-  if (T.focus) { // the target choice: aircraft before all, else the tanks when there are several
-    const key = seen.air >= 0.5 ? 'air' : seen.armor >= 2 ? 'arm' : 'std';
-    if (!tugCheck(b, team, { type: 'focus', key })) out.push({ type: 'focus', key });
-  }
   for (const [n, list] of [[seen.air, ANTI_AIR], [seen.armor, ANTI_ARMOR]]) {
     const cards = open.filter((k) => list.includes(k));
     if (n <= 0 || !cards.length) continue; // nothing for it yet: the next tier brings it

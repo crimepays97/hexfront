@@ -3,7 +3,7 @@
 // No dice: targets go by distance, ties to the smaller id; both browsers compute the same.
 import { simUnit, statsOf, UNITS } from './sim.js';
 import { TUG } from './tug-cards.js';
-import { focusKind, tugStats } from './tug-stats.js';
+import { tugStats } from './tug-stats.js';
 import { eventRules } from './tug-events.js';
 
 const DT = 1 / 60;
@@ -98,16 +98,15 @@ function finish(b, team, ev) {
   ev.push({ k: 'keepdone', team, level, dir: k.dir });
 }
 
-const liked = (b, team, u) => focusKind(u, UNITS[u.t]) === b.tug.focus?.[team];
-/** The enemies of a house that stand within `r` of it, the nearest first; the kind the side has chosen before the others. */
+/** The enemies of a house that stand within `r` of it, the nearest first. */
 function near(b, team, r, ground) {
   const x = hqX(b, team), y = TUG.ch / 2, list = [];
   for (const u of b.units) {
     if (u.team === team || u.dead || u.safe || u.born === undefined || u.hp <= 0 || (ground && UNITS[u.t].air)) continue;
     const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
-    if (d <= r * r) list.push([d, u.id, u, liked(b, team, u) ? 0 : 1]);
+    if (d <= r * r) list.push([d, u.id, u]);
   }
-  return list.sort((p, q) => p[3] - q[3] || p[0] - q[0] || p[1] - q[1]).map((p) => p[2]);
+  return list.sort((p, q) => p[0] - q[0] || p[1] - q[1]).map((p) => p[2]);
 }
 
 /** Where to drop a salvo: the enemy with the most neighbours. */
@@ -200,7 +199,7 @@ export function keepStep(b, ev) {
         ev.push({ k: 'keepsalvo', team, pts: k.aim.pts });
         set(b, team, { aim: null });
       } else if (!k.aim && b.tick >= k.next) {
-        const all = near(b, team, range, true), want = all.filter((u) => liked(b, team, u)), c = cluster(want.length ? want : all, radius);
+        const c = cluster(near(b, team, range, true), radius);
         if (!c) continue;
         const pts = [-1, 0, 1].map((i) => [c.x, c.y + i * S.spread]);
         set(b, team, { aim: { at: b.tick + S.delay, pts }, next: b.tick + pause(b, S.every) });

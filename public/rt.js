@@ -1424,7 +1424,6 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "worker" || a?.type === "sitnew") return true;
   if (a?.type === "ignite") return true; // "Tauziehen" only: rtApply refuses it elsewhere
   if (a?.type === "breaker" || a?.type === "seal") return true; // "Tauziehen" (fortifications), as above
-  if (a?.type === "focus") return a.key === "std" || a.key === "inf" || a.key === "arm" || a.key === "air"; // "Tauziehen": the target choice
   if (a?.type === "keep") return a.dir === undefined || a.dir === "wall" || a.dir === "guns" || a.dir === "spark";
   if (a?.type === "speed") return SPEEDS.includes(a.v);
   if (a?.type === "sit") return a.i === 0 || a.i === 1 || a.i === 2;
@@ -1454,7 +1453,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     man: () => ({ type: "man", id: a.id, w: a.w }), unman: () => ({ type: "unman", id: a.id }),
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
-    keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }), focus: () => ({ type: "focus", key: a.key }),
+    keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }),
     ignite: () => ({ type: "ignite" }), lvup: () => ({ type: "lvup", key: a.key }), tierup: () => ({ type: "tierup" }), workerup: () => ({ type: "workerup" }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
