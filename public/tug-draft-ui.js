@@ -1,6 +1,6 @@
 // tug-draft-ui.js - the screen of the card draft before a match of "Tauziehen" (rules: tug-draft.js). It only shows the state it is given and reports the choice.
 import { TUG_TIER, TUG_STRIKES, TUG_TAGS, STRIKE_PIC } from './tug-cards.js';
-import { draftRounds, draftCards, DRAFT_TIERS, DRAFT_ROUNDS, DRAFT_MS } from './tug-draft.js';
+import { draftRounds, draftCards, DRAFT_TIERS, DRAFT_ROUNDS, DRAFT_MS, DRAFT_REVEAL_MS } from './tug-draft.js';
 import { tugName, cardTip, STRIKE_WORDS } from './tug-labels.js';
 import { tugLoadoutFor, tugPriceFor } from './tug.js';
 import { reel, still } from './tug-reel.js';
@@ -13,9 +13,9 @@ import { tugStats, roleStats } from './tug-stats.js';
 import { metres } from './metres.js';
 
 const T = {
-  de: { round: (r) => `Wahl ${r} von ${DRAFT_ROUNDS}`, tier: (n) => (n ? `Stufe ${n}` : 'Taktikschlag'), ask: 'Nimm eine Karte. Die andere bekommt dein Gegner.', title: 'Nimm eine der zwei Karten', swap: '1 für dich<br>1 für den Gegner', take: (n) => `Nehmen (Taste ${n})`, mine: '✔ Deine Karte', theirs: 'Geht an den Gegner', wait: 'Gegner wählt noch …', got: 'Vom Gegner bekommen', chosen: '✔ Deine Wahl', you: 'Dein Deck', next: 'kommt hierher', newest: 'neu', open: 'aufgedeckt', on: (s) => `weiter in ${s} s · Klick schließt`, count: (n, all, last) => `${n} von ${all} Einheiten gewählt · die 2 Schläge kommen in Wahl ${last}`, now: (n, all) => `jetzt ${n} von ${all} Einheiten`, step: ['✓ fertig', 'jetzt', 'kommt'], strike: 'Schlag', left: 'noch', unit: 'Sekunden', kind: { men: 'Fußtruppen', veh: 'Fahrzeug', air: 'Luft' }, vs: 'stark gegen', both: 'Gilt nur in dieser Partie, für dich und den Gegner gleich. Ausgelost.', foe: (n) => `Deck von ${n}`, them: 'Gegner', fromFoe: 'vom Gegner', fromYou: 'von dir', back: 'Zurück', secs: (s) => `${s} s`,
+  de: { round: (r) => `Wahl ${r} von ${DRAFT_ROUNDS}`, tier: (n) => (n ? `Stufe ${n}` : 'Taktikschlag'), ask: 'Nimm eine Karte. Die andere bekommt dein Gegner.', title: 'Nimm eine der zwei Karten', swap: '1 für dich<br>1 für den Gegner', take: (n) => `Nehmen (Taste ${n})`, mine: '✔ Deine Karte', theirs: 'Geht an den Gegner', wait: 'Gegner wählt noch …', got: 'Vom Gegner bekommen', chosen: '✔ Deine Wahl', you: 'Dein Deck', next: 'kommt hierher', newest: 'neu', close: 'Klick oder Taste schließt', count: (n, all, last) => `${n} von ${all} Einheiten gewählt · die 2 Schläge kommen in Wahl ${last}`, now: (n, all) => `jetzt ${n} von ${all} Einheiten`, step: ['✓ fertig', 'jetzt', 'kommt'], strike: 'Schlag', left: 'noch', unit: 'Sekunden', kind: { men: 'Fußtruppen', veh: 'Fahrzeug', air: 'Luft' }, vs: 'stark gegen', both: 'Gilt nur in dieser Partie, für dich und den Gegner gleich. Ausgelost.', foe: (n) => `Deck von ${n}`, them: 'Gegner', fromFoe: 'vom Gegner', fromYou: 'von dir', back: 'Zurück', secs: (s) => `${s} s`,
     head: 'Kartenwahl', strikes: 'Schläge', hp: 'Leben', dmg: 'Schaden', range: 'Weite', area: 'Radius', cool: 'Pause', boom: 'Explosion', heal: 'Heilt', slows: 'Bremst', tags: { armor: 'Panzer', air: 'Luft', group: 'Masse' }, of5: (n) => `${n} von 5` },
-  en: { round: (r) => `Pick ${r} of ${DRAFT_ROUNDS}`, tier: (n) => (n ? `Tier ${n}` : 'Tactical strike'), ask: 'Take one card. Your opponent gets the other one.', title: 'Take one of the two cards', swap: '1 for you<br>1 for your foe', take: (n) => `Take (key ${n})`, mine: '✔ Your card', theirs: 'Goes to opponent', wait: 'Opponent is still choosing …', got: 'Received from opponent', chosen: '✔ Your pick', you: 'Your deck', next: 'goes here', newest: 'new', open: 'revealed', on: (s) => `continue in ${s} s · click to close`, count: (n, all, last) => `${n} of ${all} units chosen · the 2 strikes come in pick ${last}`, now: (n, all) => `now ${n} of ${all} units`, step: ['✓ done', 'now', 'next'], strike: 'Strike', left: 'still', unit: 'seconds', kind: { men: 'Infantry', veh: 'Vehicle', air: 'Air' }, vs: 'strong against', both: 'Only in this match, the same for you and your opponent. Drawn by lot.', foe: (n) => `Deck of ${n}`, them: 'Opponent', fromFoe: 'from opponent', fromYou: 'from you', back: 'Back', secs: (s) => `${s} s`,
+  en: { round: (r) => `Pick ${r} of ${DRAFT_ROUNDS}`, tier: (n) => (n ? `Tier ${n}` : 'Tactical strike'), ask: 'Take one card. Your opponent gets the other one.', title: 'Take one of the two cards', swap: '1 for you<br>1 for your foe', take: (n) => `Take (key ${n})`, mine: '✔ Your card', theirs: 'Goes to opponent', wait: 'Opponent is still choosing …', got: 'Received from opponent', chosen: '✔ Your pick', you: 'Your deck', next: 'goes here', newest: 'new', close: 'Click or press a key to close', count: (n, all, last) => `${n} of ${all} units chosen · the 2 strikes come in pick ${last}`, now: (n, all) => `now ${n} of ${all} units`, step: ['✓ done', 'now', 'next'], strike: 'Strike', left: 'still', unit: 'seconds', kind: { men: 'Infantry', veh: 'Vehicle', air: 'Air' }, vs: 'strong against', both: 'Only in this match, the same for you and your opponent. Drawn by lot.', foe: (n) => `Deck of ${n}`, them: 'Opponent', fromFoe: 'from opponent', fromYou: 'from you', back: 'Back', secs: (s) => `${s} s`,
     head: 'Card draft', strikes: 'Strikes', hp: 'Health', dmg: 'Damage', range: 'Range', area: 'Radius', cool: 'Cooldown', boom: 'Explosion', heal: 'Heals', slows: 'Slows', tags: { armor: 'Tanks', air: 'Air', group: 'Groups' }, of5: (n) => `${n} of 5` },
 };
 // the pictures of this screen (400 x 320, the whole figure or vehicle in the middle); a key without one keeps the picture of the hotbar (test/tug-draft-pics.test.ts)
@@ -40,7 +40,8 @@ const WHY = {
   pen: ['pen', (n) => `Übergeht <b>${n} Panzerung</b> des Ziels.`, (n) => `Ignores <b>${n} armor</b> of the target.`],
   regen: ['regen', (n) => `Heilt sich um <b>${n} % Leben je Sekunde</b>.`, (n) => `Heals <b>${n} % health per second</b>.`],
 };
-const REVEAL_MS = 2200; // as long as the reels it stands in for: no choosing time is lost by it
+// the reveal of a round (DRAFT_REVEAL_MS): the own card, then the one from the opponent beside it, then both fly to their place in the deck
+const GIFT_AT = 1100, FLY_AT = 3400, FLY_MS = 750, CLOSE_GUARD = 300; // CLOSE_GUARD: the second click of a double click on a card does not close it
 const UNIT_TOTAL = DRAFT_TIERS.filter(Boolean).length * 2;
 const TIERS = [1, 2, 3, 4, 0]; // the fields of the screen; 0: the tactical strikes
 const ROMAN = ['⚡', 'I', 'II', 'III', 'IV'];
@@ -121,7 +122,7 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
   parent.append(box);
   const $ = (q) => box.querySelector(q);
   let shown = -1, done = -1, mine = null, sent = -1, alive = true;
-  let spinning = false, timers = [], reels = [], warned = '', peek = null, sheet = null, sheetTimers = [];
+  let spinning = false, timers = [], reels = [], warned = '', peek = null, sheet = null, sheetTimers = [], opened = 0, after = null; // after: what follows the reveal of the last round
   /** Stops the machine: both cards stand as they are. */
   function settle() {
     timers.forEach(clearTimeout); reels.forEach((off) => off()); timers = []; reels = []; spinning = false;
@@ -131,16 +132,39 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
     sheetTimers.forEach(clearTimeout); sheetTimers = [];
     sheet?.remove(); sheet = null;
   }
-  /** The round r is over: the own card and the one received, large side by side, the new cards marked in the deck. It goes by itself or with any click or key. */
+  /** The reveal is over (its time or a click or key). */
+  function closeReveal() { uncover(); const go = after; after = null; go?.(); }
+  /** The round r is over: the own card large, then the one received beside it, then both fly into the deck. It goes by itself or with any click or key. */
   function reveal(r, picks) {
     uncover();
-    const got = draftCards(rounds, picks, side)[r], tier = DRAFT_TIERS[r], secs = Math.ceil(REVEAL_MS / 1000);
+    const got = draftCards(rounds, picks, side)[r], tier = DRAFT_TIERS[r];
+    const half = (w, k, c) => `<section class="${c}"><h2>${w}</h2><div class="tgk-card" data-tier="${tier}"><span class="tgk-art"><i class="tgk-pic ${draftPic(k).cls}" style="background-image:url(${draftPic(k).url})"></i></span><b class="tgk-name">${name(k)}</b><strong class="tgk-price">${price(k).replace(/\s*\$$/, '')}<u>$</u></strong></div></section>`;
     sheet = document.createElement('div'); sheet.className = 'tgk-reveal'; sheet.dataset.tier = tier;
-    sheet.innerHTML = `<div role="status"><h2>${t.round(r + 1)} · ${t.open} · <span>${t.on(secs)}</span></h2><div class="tgr-pair">${[[t.chosen, got.own, 'tgr-own'], [t.got, got.gift, 'tgr-gift']].map(([w, k, c]) => `<div class="tgk-card ${c}" data-tier="${tier}"><span class="tgk-flag">${w}</span>${body(k)}</div>`).join('')}</div><section class="tgr-decks">${deck(picks, t.now(units(picks), UNIT_TOTAL), false)}</section></div>`;
+    sheet.innerHTML = `<div role="status"><p class="tgk-rev-round">${t.round(r + 1)}</p><div class="tgk-sides">${half(t.chosen.replace('✔ ', ''), got.own, 'tgr-own')}${half(t.got, got.gift, 'tgr-gift')}</div>`
+      + `<section class="tgr-decks">${deck(picks, t.now(units(picks), UNIT_TOTAL), false)}</section><p class="tgk-rev-hint">${t.close}</p></div>`;
     box.append(sheet);
-    for (let x = 1; x < secs; x++) sheetTimers.push(setTimeout(() => { sheet.querySelector('h2>span').textContent = t.on(secs - x); }, x * 1000));
-    sheetTimers.push(setTimeout(uncover, REVEAL_MS));
-    window.hexfront?.sound?.ui?.('select');
+    opened = performance.now();
+    const gift = sheet.querySelector('.tgr-gift'), slots = ['.tgk-slot.new:not(.tgk-gift)', '.tgk-slot.new.tgk-gift'].map((q) => sheet.querySelector(q));
+    gift.classList.add('tgr-hidden');
+    for (const x of slots) x?.classList.add('tgr-wait');
+    const sound = (k) => window.hexfront?.sound?.ui?.(k);
+    sound('sitlock');
+    sheetTimers.push(setTimeout(() => { gift.classList.remove('tgr-hidden'); gift.classList.add('tgr-in'); sound('sitfoelock'); }, GIFT_AT));
+    sheetTimers.push(setTimeout(() => fly(slots), FLY_AT));
+    sheetTimers.push(setTimeout(closeReveal, DRAFT_REVEAL_MS));
+  }
+  /** Both cards shrink into their slot of the deck; the slot shows its card when they arrive. */
+  function fly(slots) {
+    const land = (x) => x?.classList.remove('tgr-wait');
+    [...sheet.querySelectorAll('.tgk-sides .tgk-card')].forEach((card, i) => {
+      const to = slots[i];
+      if (!to || !card.animate || still()) return land(to);
+      const a = card.getBoundingClientRect(), b = to.getBoundingClientRect(), z = a.width / card.offsetWidth || 1;
+      const dx = (b.left + b.width / 2 - a.left - a.width / 2) / z, dy = (b.top + b.height / 2 - a.top - a.height / 2) / z;
+      card.classList.add('tgr-fly');
+      card.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(${b.width / a.width})`, opacity: .9 }], { duration: FLY_MS, easing: 'cubic-bezier(.5,0,.25,1)', fill: 'forwards' });
+      sheetTimers.push(setTimeout(() => { card.style.visibility = 'hidden'; land(to); }, FLY_MS));
+    });
   }
   /** A new round: both reels roll and stop one after the other; no choice before that. */
   function spin() {
@@ -162,14 +186,15 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
     sent = shown; mine = i; mark(); window.hexfront?.sound?.ui?.('order');
     onPick(shown, i);
   };
+  const dismiss = () => { if (performance.now() - opened > CLOSE_GUARD) closeReveal(); };
   box.addEventListener('click', (e) => {
-    if (sheet) { uncover(); return; }
+    if (sheet) { dismiss(); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.leave) onLeave(); else if (b.dataset.pick !== undefined) choose(+b.dataset.pick);
   });
   box.addEventListener('keydown', (e) => {
     e.stopPropagation();
-    if (sheet) { uncover(); return; }
+    if (sheet) { if (!e.repeat) dismiss(); return; }
     if (e.key === '1' || e.key === '2') choose(+e.key - 1);
     else if (e.key === 'Escape') onLeave?.();
   });
@@ -258,6 +283,13 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
       }
       if (instant) choose(0);
     },
-    dispose() { alive = false; settle(); uncover(); box.remove(); },
+    /** The last round is over: it is revealed like the others, then go() starts the match. */
+    finish(picks, go) {
+      if (!alive) return;
+      done = picks.length; settle(); history(picks);
+      if (instant || box.closest('.tu-on')) return go();
+      after = go; reveal(picks.length - 1, picks); box.focus({ preventScroll: true });
+    },
+    dispose() { alive = false; after = null; settle(); uncover(); box.remove(); },
   };
 }

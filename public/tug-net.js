@@ -125,7 +125,7 @@ export function newTugNet({ room, cards, name, color, pic, picz, version, onChan
       clockAsk();
     } else if (m.type === 'state') {
       const st = m.state;
-      M.pair = st.tug?.pair ?? null; M.v2 = !!st.tug?.v2; M.draft = st.tug?.draft ?? null;
+      M.pair = st.tug?.pair ?? null; M.v2 = !!st.tug?.v2; M.draft = st.tug?.draft ?? null; M.strikes = st.tug?.strikes ?? null;
       if (M.seat !== null && (st.seat === 0 || st.seat === 1) && st.seat !== M.seat) { M.seat = f.seat = st.seat; pending = []; bundles.clear(); } // a rematch changes the sides
       M.draw = !!st.draw; M.unrated = !!st.unrated; M.why = st.unratedWhy ?? ''; M.colors = st.colors ?? [];
       if (st.ph !== 'lobby' && st.ph !== 'pick' && st.seed !== seed) { seed = st.seed; sentSum = 0; sentOver = false; pending = []; bundles.clear(); f.over = null; }
