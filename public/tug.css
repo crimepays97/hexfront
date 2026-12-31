@@ -269,9 +269,11 @@
 #tug .tgr-pair{display:flex;justify-content:center;gap:clamp(12px,4vw,48px)}
 #tug .tg-draft .tgr-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:min(290px,46%);padding:8px;border-width:3px}
 #tug .tg-draft .tgr-card:disabled{opacity:1;cursor:default}
-#tug .tgr-card i{width:clamp(96px,24vh,210px);aspect-ratio:1;background:center/cover no-repeat;border-radius:4px}
+#tug .tgr-card i{width:clamp(96px,24vh,210px);max-width:100%;aspect-ratio:1;background:center/cover no-repeat;border-radius:4px}
 #tug .tgr-card b{font-size:clamp(17px,2vw,24px);color:#ffe9b4}
 #tug .tgr-card span{font-size:12px;line-height:1.25;min-height:2.5em;opacity:.85}
+#tug .tgr-card .tgr-price{font-size:clamp(26px,4.4vh,40px);line-height:1;font-weight:800;color:#ffd36b;font-variant-numeric:tabular-nums}
+#tug .tgr-chip u{text-decoration:none;font-size:11px;font-weight:700;color:#ffd36b;white-space:nowrap}
 #tug .tgr-card em::after{content:''}
 #tug .tgr-card em{font-size:16px;padding:2px 14px;border-radius:3px;background:rgba(255,255,255,.1);text-transform:uppercase}
 #tug .tgr-card kbd{position:absolute;left:6px;top:4px;font:700 12px inherit;opacity:.7}
