@@ -9,7 +9,7 @@ Stufe klein (reine Darstellung, nur Testsystem-Modus). Nur `public/tug-scene.js`
 
 ## Stand (31.12.2026)
 Gebaut und im lokalen Spiel angesehen (1600 × 900; Leistungsmodus auf 420 × 860):
-- Boden in der Farbe des Halters, warm glühende wandernde Front.
+- Boden in der Farbe des Halters, warm glühende Front: fast gerade, in der Mitte zwischen den je drei Vordersten, folgt träge (höchstens 220 Einheiten je Sekunde; vorher zackig je Querstreifen, Ben 31.12.2026).
 - Weiches Teamlicht unter jeder Einheit (folgt der Option für das Licht am Boden).
 - Treffer-Funken, Staub bei Toten, Feuerball bei Fahrzeugen; Krater, brennende und rauchende Wracks.
 - Das Haus raucht unter 70 %, brennt unter 45 %, stark unter 20 %.
@@ -19,7 +19,7 @@ Gebaut und im lokalen Spiel angesehen (1600 × 900; Leistungsmodus auf 420 × 86
 - Auf `staging` gibt es `b.tug.keep` noch nicht: ohne das Feld wird keine Festung gezeichnet.
 - Die Anzeige liest `level`, `dir`, `done` (Tick, an dem der Bau endet), `seal`, `stun`, `next` und `aim` wie auf dem Zweig mit den Ausbaustufen (noch in Arbeit). Ändern sich die Namen, muss die Anzeige mit. Die Ziele der Blitze rechnet sie selbst nach (nächste Gegner).
 - Der Mauerbrecher hat kein eigenes Modell.
-- Lange Bahn: Die Effekte lesen die Länge aus der Partie (`b.w`); auf der langen Bahn noch nicht angesehen.
+- Lange Bahn: Front und Schlacht angesehen, die Ausbaustufen dort noch nicht.
 - Bildzeit nicht gemessen (kein Belastungstest).
 
 ## Abnahme
