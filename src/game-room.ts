@@ -37,7 +37,7 @@ interface Attachment {
 const SUMS_KEPT = 6;
 /** "Tauziehen": the orders the room passes on; the second list only with the new rules (tug.v2). */
 const TUG_ORDERS = ["queue", "worker", "workerup", "tierup", "ignite", "fort"];
-const TUG_ORDERS_V2 = ["hold", "strike", "rig", "keep", "breaker", "seal", "lvl", "blast"];
+const TUG_ORDERS_V2 = ["hold", "strike", "rig", "keep", "breaker", "seal", "lvl", "blast", "flood"];
 /** "Tauziehen": orders of one seat per match and per second. */
 export const TUG_PER_GAME = 3000;
 export const TUG_PER_SEC = 8;

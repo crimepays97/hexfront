@@ -2,6 +2,7 @@
 // A match is a match of rt.js with `b.tug` (createRt(seed, { tug: { loadouts } })); rt.js hands setup, orders and steps over to here, the fight itself is sim.js.
 // b.tug holds plain data only (the match is copied), and orders replace its objects instead of changing them (rtPreview works on a shallow copy).
 import { camoOf, strikeBombs, hbOf, hurt, simUnit, statsOf, stepBattle, UNITS, WEAPONS } from './sim.js';
+import { FLOOD, FRONT } from './tug-flood-data.js';
 import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
 import { TUG, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugRules } from './tug-cards.js';
@@ -44,7 +45,7 @@ export function tugSetup(b, opts, seed = 1) {
     return u.id;
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
-  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), lvl: [{}, {}], strikes: [0, 1].every((t) => strikesOk(opts.strikes?.[t])) ? opts.strikes.map((x) => [...x]) : null, blast: [], blastAt: [{}, {}], event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
+  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, ...(opts.v2 ? { mines: [{ ready: 0 }, { ready: 0 }], dam: [{ at: null }, { at: null }] } : {}), pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), lvl: [{}, {}], strikes: [0, 1].every((t) => strikesOk(opts.strikes?.[t])) ? opts.strikes.map((x) => [...x]) : null, blast: [], blastAt: [{}, {}], event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
   const pay = eventRules(b).pay;
   if (pay) b.tug.pay = b.tug.pay.map((p) => p * pay);
 }
@@ -64,6 +65,7 @@ export function tugCheck(b, team, a) {
   if (a?.type === 'worker') return a.d === -1 ? 'bad' : b.workers[team] >= TUG.maxWorkers ? 'workers' : money < TUG.workerPrice ? 'money' : null;
   if (a?.type === 'workerup') { const up = tugNextUp(b, team); return up ? (money < up.price ? 'money' : null) : b.workers[team] ? 'level' : 'noworker'; }
   if (a?.type === 'tierup') return T.tier[team] >= 4 ? 'top' : money < TUG.tierPrice[T.tier[team] + 1] ? 'money' : null;
+  if (a?.type === 'flood') return !T.dam ? 'bad' : T.dam[team].at !== null ? 'used' : null;
   if (a?.type === 'ignite') return b.tick < T.trench[team].ready ? 'cool' : null;
   if (a?.type === 'fort') return !Object.hasOwn(TUG.forts, a.key) ? 'bad' : T.forts[team][a.key] ? 'built' : money < TUG.fortPrice ? 'money' : null;
   if (a?.type === 'keep' || a?.type === 'breaker' || a?.type === 'seal') return keepCheck(b, team, a);
@@ -99,6 +101,8 @@ function one(b, team, a) {
   } else if (a.type === 'tierup') {
     b.money[team] = round(b.money[team] - TUG.tierPrice[T.tier[team] + 1]);
     b.tug = { ...T, tier: swap(T.tier, team, T.tier[team] + 1) };
+  } else if (a.type === 'flood') {
+    b.tug = { ...T, dam: swap(T.dam, team, { at: Math.max(1, b.tick), hit: [] }) };
   } else if (a.type === 'ignite') {
     b.tug = { ...T, trench: swap(T.trench, team, { ready: b.tick + TUG.trench.cool, until: b.tick + TUG.trench.burn }) };
   } else if (a.type === 'fort') {
@@ -225,6 +229,35 @@ function burn(b, ev) {
   }
 }
 
+/** The minefields and the broken dams (new rules): ground units of the enemy only, never a house. */
+function traps(b) {
+  const T = b.tug;
+  if (!T.mines) return;
+  const { mineField: M, damBreak: D } = tugRules(true);
+  const enemies = (team) => b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air);
+  for (const team of [0, 1]) {
+    const dir = team ? -1 : 1, from = (at) => (team ? b.w - at : at);
+    if (b.tick >= T.mines[team].ready) {
+      const on = enemies(team).filter((u) => Math.abs(u.x - from(M.at)) <= M.half);
+      if (on.length) {
+        for (const u of on) b.tug.hits.push([u.id, M.damage, `mine${team}`]);
+        T.mines = swap(T.mines, team, { ready: b.tick + M.reload });
+      }
+    }
+    const d = T.dam[team];
+    if (d.at === null) continue;
+    const age = b.tick - d.at, frame = Math.floor((age * FLOOD.fps) / 60);
+    if (frame >= FRONT.length || FRONT[frame] === FRONT[frame - 1]) continue; // the water has come to rest
+    const caught = enemies(team).filter((u) => { const s = (u.x - from(D.at)) * dir; return s >= -D.back && s <= FRONT[frame] && !d.hit.includes(u.id); });
+    if (!caught.length) continue;
+    for (const u of caught) {
+      b.tug.hits.push([u.id, D.damage, `dam${team}`]);
+      u.x = Math.max(TUG.stop, Math.min(b.w - TUG.stop, u.x + dir * D.push));
+    }
+    T.dam = swap(T.dam, team, { ...d, hit: [...d.hit, ...caught.map((u) => u.id)] });
+  }
+}
+
 /** The hits of this step, all at once: whoever shot first this tick, both sides fired. */
 function strike(b, ev) {
   const hits = b.tug.hits;
@@ -263,6 +296,7 @@ export function tugStep(b, ev = []) {
   boomers(b, ev);
   keepMove(b, was);
   burn(b, ev);
+  traps(b);
   blasts(b, ev);
   keepStep(b, ev);
   strike(b, ev);

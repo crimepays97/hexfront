@@ -22,7 +22,7 @@ export function newTugMatch({ seed = 1, loadouts = [], bot = [1], level = 'mediu
   const f = {
     b, over: null, men: [], tac: [0, 1].map(() => ({ left: sound, used: {} })),
     step(fight, ev = []) {
-      if (b.tick % 30 === 0 && !b.over) for (const team of bot) for (const a of tugBot(rtPreview(b, team), team, rnd)) if (level !== 'easy' || (a.type !== 'ignite' && a.type !== 'blast')) act(team, a); // the easy computer leaves its trench cold
+      if (b.tick % 30 === 0 && !b.over) for (const team of bot) for (const a of tugBot(rtPreview(b, team), team, rnd)) if (level !== 'easy' || (a.type !== 'ignite' && a.type !== 'blast' && a.type !== 'flood')) act(team, a); // the easy computer leaves its trench cold
       rtAdvance(b, b.tick + 1, ev);
       if (b.over && !f.over) { f.over = { winner: b.winner, t: b.tick / 60 }; leave(); }
     },

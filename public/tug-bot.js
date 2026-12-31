@@ -35,6 +35,15 @@ function inTrench(b, team) {
 }
 const IGNITE = 6; // it lights the trench when that many cards of the enemy walk through it
 
+/** Cards of the enemy on the ground where the wave of the own dam would catch them at once. */
+function atDam(b, team) {
+  const { at, back } = tugRules(true).damBreak, dir = team ? -1 : 1, x = team ? b.w - at : at;
+  let n = 0;
+  for (const u of b.units) if (u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air && (u.x - x) * dir >= -back && (u.x - x) * dir <= 900) n += 1 / menOf(u.card);
+  return n;
+}
+const FLOODED = 6;
+
 export function tugBot(b, team, rnd) {
   if (b.over) return [];
   const out = [], T = b.tug, tier = T.tier[team], workers = b.workers[team];
@@ -45,6 +54,7 @@ export function tugBot(b, team, rnd) {
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const add = (k) => { out.push({ type: 'queue', key: k, d: 1 }); money -= priceOf(k); };
   if (b.tick >= T.trench[team].ready && inTrench(b, team) >= IGNITE) out.push({ type: 'ignite' });
+  if (T.dam?.[team].at === null && atDam(b, team) >= FLOODED) out.push({ type: 'flood' });
   for (const key of T.strikes?.[team] ?? []) { // a tactical strike on the thickest group of the enemy (the EMP: of its vehicles)
     const S = TUG_STRIKES[key];
     if (b.tick < (T.blastAt[team][key] ?? 0) || b.money[team] < S.price) continue;

@@ -223,3 +223,4 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - Vom Inhaber gestrichen: Zielwahl für die Armee, Pumpwerk (P9), Sammeln (P7). Sperrfeuer (P8) ist als Taktikschlag in der Kartenwahl aufgegangen.
 - Maßstab für alles Weitere: ultra simpel.
 - Offen: Balance ungemessen, die drei neuen Figuren sind Platzhalter, der Allein-Teil von `test/tug-ui.mjs` klickt noch die alte Auswahl.
+- Minenfeld (löst von selbst aus, lädt nach 40 s) und Dammbruch (Taste H, einmal je Partie) sind als Regeln drin; Werte ungemessen.
