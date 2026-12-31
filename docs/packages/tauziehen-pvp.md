@@ -242,3 +242,5 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - **Ausrüstung:** jede Karte zieht je Partie ein Teil aus der Werkstatt (`tug-gear.js`), Wirkung höchstens 15 %, Preis höchstens 10 %.
 - **Combo:** Abschüsse innerhalb von 3 s zählen hoch; bei 5 / 10 / 20 sind die Einheiten 5 s lang 5 / 10 / 15 % schneller.
 - **Bonus:** alle 5 Minuten zieht jede Seite Geld (200 $), doppelte Lieferung, einen Gratis-Schlag oder 30 s +20 % Schaden. Offen: Balance.
+- **Anzeige:** Kartenwahl als Automat, Plus/Minus je Karte, Serien-Zähler, Bonusziehung; in einer Partie gegen den Computer angespielt. Nicht geprüft: zu zweit online, Ton, reduzierte Bewegung, Bildrate.
+- **Kosten der Anzeige:** Bau 278k Token in 19 min, Prüfung 167k Token in 3 min.
