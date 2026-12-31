@@ -741,8 +741,32 @@
    ]
   },
   {
+   "file": "tally-boom.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
+   ]
+  },
+  {
    "file": "tally-count.mp3",
    "bytes": 13293,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
+   ]
+  },
+  {
+   "file": "tally-reveal.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
+   ]
+  },
+  {
+   "file": "tally-through.mp3",
+   "bytes": 73197,
    "seconds": null,
    "usedBy": [
     "tally-sfx.js"

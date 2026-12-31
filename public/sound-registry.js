@@ -132,8 +132,8 @@ export const REGISTRY = [
   E('radarOff', 'Satellit aus', 'Satellite off', 'synth'),
   E('drumroll', 'Trommelwirbel', 'Drum roll', 'sample', 'drum-roll.mp3'),
   E('tally.count', 'Auswertung: Zähl-Piep', 'Tally: counting blip', 'synth'),
-  E('tally.reveal', 'Auswertung: Modell aufgedeckt', 'Tally: model uncovered', 'synth'),
-  E('tally.through', 'Auswertung: Durchbruch', 'Tally: breakthrough', 'synth'),
+  E('tally.reveal', 'Auswertung: Modell aufgedeckt', 'Tally: model uncovered', 'sample', 'tally-reveal.mp3'),
+  E('tally.through', 'Auswertung: Durchbruch', 'Tally: breakthrough', 'sample', 'tally-through.mp3'),
   E('tally.bonus', 'Auswertung: Bonus', 'Tally: bonus', 'sample', 'tally-bonus.mp3'),
   E('tally.laugh', 'Auswertung: Lachen', 'Tally: laugh', 'synth'),
   // interface

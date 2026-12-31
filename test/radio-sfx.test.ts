@@ -54,7 +54,7 @@ describe('radio signals', () => {
     c.forEach(([s, len]: number[], i: number) => { expect(Math.abs(s - at[i])).toBeLessThan(0.01); expect(len).toBeGreaterThan(0.03); expect(len).toBeLessThan(0.06); });
     expect(beeps(new Float32Array(1000), rate)).toEqual([]);
     expect(pitchOf(0.5)).toBe(1); expect(pitchOf(0.8)).toBeGreaterThan(1); expect(pitchOf(1)).toBeGreaterThan(pitchOf(0.8));
-    expect(existsSync('public/audio/tally-count.mp3')).toBe(true); expect(existsSync('public/audio/tally-bonus.mp3')).toBe(true);
-    expect(readFileSync('public/game.js', 'utf8')).toContain("if(kind==='count'){if(!tallyCount(AC,o,k))");
+    expect(existsSync('public/audio/tally-count.mp3')).toBe(true); for (const f of ['bonus', 'reveal', 'through', 'boom']) expect(existsSync(`public/audio/tally-${f}.mp3`), f).toBe(true);
+    expect(readFileSync('public/game.js', 'utf8')).toContain("if(tallySignal(AC,o,kind)){}");
   });
 });
