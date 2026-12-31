@@ -31,11 +31,11 @@ describe("tug ghost list", () => {
     expect(html).toContain("&#60;Ada&#62;");
     expect(html).not.toContain("data-play");
     expect(html).toContain("Gestern");
-    const both = rowHtml(game, "en", { play: true, current: { ver: 803, rules: 1 }, now });
+    const both = rowHtml(game, "en", { play: true, current: { rules: 1 }, now });
     expect(both.match(/data-play/g)).toHaveLength(2);
     expect(both).toContain("Play against Guest");
     expect(both).not.toContain("disabled");
-    expect(rowHtml(game, "de", { play: true, current: { ver: 804, rules: 1 }, now })).toContain("disabled");
+    expect(rowHtml(game, "de", { play: true, current: { rules: 2 }, now })).toContain("disabled");
     expect(dayLabel(now, "de", now)).toBe("Heute");
   });
   it("has the long privacy text with the limits of the server", () => {

@@ -25,6 +25,7 @@ export function overFrame(el, M, team, l) {
   tiles.innerHTML = overNumbers(M.b, team, l).map(([v, label]) => `<div class="tm-tile"><b>${v}</b><small>${label}</small></div>`).join('');
   box.querySelector('.tg-recap').before(tiles);
   screen.classList.add('tm-on');
+  if (M.ghost) return; // a ghost match is counted nowhere and never saved
   api('/api/tug/optout').then(({ hidden }) => {
     if (!tiles.isConnected) return;
     const note = document.createElement('div'); note.className = 'tm-note'; note.innerHTML = '<span role="status"></span>';

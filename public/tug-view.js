@@ -38,9 +38,13 @@ const T = {
     foeName: 'Opponent', connecting: 'Connecting …', waiting: 'Waiting for your opponent', send: 'Send your opponent this link:', copy: 'Copy link', copied: 'Copied', found: (n) => `Opponent found: ${n}`, go: 'Ready', waitReady: 'Waiting for your opponent …', building: 'Building the field …', full: 'This match is already full', closed: 'Tug of war for two is not open here', menu: 'Main menu', lost: 'Connection lost, trying again …', foeGone: 'Opponent not connected', unrated: 'Not rated', why: { diverged: 'the two matches drifted apart', version: 'different game versions, please reload after the match' }, fail: 'The match could not be created' },
 };
 
+/** Closes the page that is open (a ghost match opens its own). */
+let closeOpen = null;
+
 /** Opens the mode; done() after closing. `tutorial`: the guided match of tug-tutorial.js, without the choice of cards.
  *  `online`: against a person by invite link; `room`: the game of that link (none: a new one is made). */
 export function openTug(lang, done, { tutorial = false, room = null, online = !!room, ghost = null } = {}) { // ghost: { game, ghost } of tug-ghost.js
+  if (ghost && document.getElementById('tug')) closeOpen?.();
   const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v) => Math.max(0, Math.ceil(v)).toLocaleString(l === 'de' ? 'de-DE' : 'en-US');
   const view = SHOW.view;
   let M = null, stage = null, hud = null, paused = false, alive = true, pan = 0, drag = null, last = performance.now(), loadout = null, level = 'medium', lesson = null, shownSeed = null, copied = false, built = false, builtSeat = 0, version = 0;
@@ -439,6 +443,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
 
   const unguard = guardMatch(() => !!M?.b && !M.f.over && !M.f.quit && !lesson?.ended && (!M.online || (M.session.ph === 'play' && M.seat != null))); // Ctrl+W by mistake; online only with a seat and a running match
   document.body.append(el); step();
+  closeOpen = close;
   if (tutorial || ghost) start();
   else if (room && hasTugSeat(room)) connect(); // back after a reload: the room knows the cards of the seat
   else choose();

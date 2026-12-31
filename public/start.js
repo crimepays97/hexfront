@@ -202,7 +202,11 @@ function buildStart() {
       else if (b && b.dataset.acc === 'stats') openProfile(lang());
       else if (b && b.dataset.acc === 'board') openBoard(lang());
       else if (b && b.dataset.acc === 'tugstats') import('./tug-stats-ui.js').then((m) => m.openTugStats({ lang: lang() }));
-      else if (b && b.dataset.ghost) import('./tug-ghost-ui.js').then((m) => m.openGhosts({ lang: lang() }));
+      else if (b && b.dataset.ghost) import('./tug-ghost-ui.js').then((m) => m.openGhosts({ lang: lang(), onPlay: async (id, seat) => {
+        const ok = await (await import('./tug-ghost.js')).startGhost(lang(), id, seat, () => el.querySelector('[data-go="bot"]')?.focus());
+        if (ok) shut();
+        return ok;
+      } }));
       else if (b && b.dataset.rkx) shut();
       else if (b && b.dataset.go) { if (!getName()) return drop('acc'); drop(null); modes(b.dataset.go); }
       else if (b && b.dataset.tut) { drop(null); tutorials(); }
