@@ -196,3 +196,11 @@ Die Zahlen kommen aus `kill = { team, pts, mult, x, y }` am Todes-Ereignis (Spie
 **Geprüft:** im Spiel kommen die Tode im Zufluss an, Stempel mit von Hand gesetzten Werten gesehen, 13 Tests grün. **Offen:** echte Faktoren erst nach dem Zusammenführen mit dem Spiel-Stand; die Punktplatte wird von den Schildern „Brandgraben“ und „Minen“ überdeckt (wird mit der neuen Optik versetzt).
 
 **Kosten:** ein Experte in zwei Läufen, etwa 244k Token, 358 s.
+
+## Runde 19, Boni-Optik im Zwischenstil (31.12.2026)
+
+Dunkle Stahlplatten mit Nieten, Splitter und Funken, Leuchtspur, roter ×-Stempel, Serienbanner mit Warnstreifen (`tug-pop-look.js`); die kleinen „×N“-Marken im Feld sind weg. Die Punktplatten sind flach, damit der Knopf „Damm brechen“ und die Zahl sich in der Startansicht nicht überlappen.
+
+**Geprüft:** Bilder bei 1600 × 900 und 1366 × 768, keine Konsolenfehler, nach Verlassen nichts übrig, 13 Tests grün. **Offen:** Faktoren nur mit von Hand gesetzten Werten; Bewegung und Ton nicht angesehen oder angehört; beim Verschieben der Kamera kann ein Knopf über die Platte wandern.
+
+**Kosten:** ein Experte in drei Läufen, etwa 174k Token, 361 / 442 / 634 s.
