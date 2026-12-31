@@ -18,6 +18,8 @@ Nur Testsystem, nur PC, nur die neuen Regeln (`b.tug.v2`).
 ## Stand
 
 - 31.12.2026: begonnen.
+- 31.12.2026: Regeln, Server und Verbinden gebaut: Geist-Partie (`public/tug-ghost.js`), Partiewerte ans Ende, Upload der Partien gegen den Computer (nur angemeldet), keine Kiste in der Einführung.
+  Offen: Anzeige (Punkt 5), Ansehen im Browser.
 
 ## Fertig, wenn
 

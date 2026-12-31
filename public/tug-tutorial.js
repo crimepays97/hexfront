@@ -23,6 +23,7 @@ const OWN_HALF = 2800; // where the camera looks for the traps: they lie between
 /** The match of the tutorial: the computer does nothing but one standing order of one card; neither house falls. */
 export function tutorialMatch(seed = 1) {
   const M = newTugMatch({ seed, loadouts: [DECK, DECK], bot: [], v2: true, strikes: [STRIKES, STRIKES], event: null });
+  M.b.tug.crateAt = Number.MAX_SAFE_INTEGER; // no crate here: the steps do not explain it
   M.act(1, { type: 'queue', key: CARD, d: 1 });
   const step = M.f.step, houses = M.b.tug.hq;
   M.f.step = (fight, ev) => {

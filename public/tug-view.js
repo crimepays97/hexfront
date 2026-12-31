@@ -16,6 +16,7 @@ import { EVENT_WORDS, TUG_DRAW_MS, eventOf } from './tug-events.js';
 import { KEEP_WORDS, keepName } from './tug-labels.js';
 import { createTugTutorial, tutorialMatch } from './tug-tutorial.js';
 import { newTugNet, createTugRoom, hasTugSeat } from './tug-net.js';
+import { newGhostMatch } from './tug-ghost.js';
 import { setFoeColor } from './colors.js';
 import { loadMe } from './account.js';
 import { smoothGate } from './map-loading.js';
@@ -30,15 +31,15 @@ const PAN = 100; // how far the camera slides to either side
 const NEAR = 2200; // half of the width in view at zoom 1: the units are as large as on the old lane
 const UPRIGHT = { half: 920, pitch: (55 * Math.PI) / 180, back: -900 }; // upright: half of the width of the lane in view, a steeper look, the middle of the picture moved towards the own house (above the controls)
 const T = {
-  de: { title: 'Tauziehen', dam: 'Damm brechen (H)', damTip: 'Einmal je Partie: die Welle trifft gegnerische Bodentruppen ab dem Damm und wirft sie zurück', own: 'Dein Haus', foe: 'Gegnerisches Haus', you: 'Du', cpu: 'Computer', fire: 'Brandgraben zünden', fireTip: 'Brennt 4 s und trifft gegnerische Bodeneinheiten im Streifen (Taste G). 75 s nach dem Zünden wieder bereit.', wait: (s) => `Brandgraben ${s} s`, follow: 'Front folgen (Taste F)', whole: 'Ganze Bahn (Taste V)', map: 'Übersicht der Bahn: klicken oder ziehen zum Hinschauen', burning: 'Brennt!', ready: 'Brandgraben bereit',
+  de: { title: 'Tauziehen', dam: 'Damm brechen (H)', damTip: 'Einmal je Partie: die Welle trifft gegnerische Bodentruppen ab dem Damm und wirft sie zurück', own: 'Dein Haus', foe: 'Gegnerisches Haus', you: 'Du', cpu: 'Computer', ghost: 'Geist', fire: 'Brandgraben zünden', fireTip: 'Brennt 4 s und trifft gegnerische Bodeneinheiten im Streifen (Taste G). 75 s nach dem Zünden wieder bereit.', wait: (s) => `Brandgraben ${s} s`, follow: 'Front folgen (Taste F)', whole: 'Ganze Bahn (Taste V)', map: 'Übersicht der Bahn: klicken oder ziehen zum Hinschauen', burning: 'Brennt!', ready: 'Brandgraben bereit',
     foeName: 'Gegner', connecting: 'Verbinde …', waiting: 'Warte auf deinen Gegner', send: 'Schick deinem Gegner diesen Link:', copy: 'Link kopieren', copied: 'Kopiert', found: (n) => `Gegner gefunden: ${n}`, go: 'Bereit', waitReady: 'Warte auf den Gegner …', building: 'Spielfeld wird aufgebaut …', full: 'Diese Partie ist schon voll', closed: 'Tauziehen zu zweit ist hier nicht offen', menu: 'Zum Hauptmenü', lost: 'Verbindung weg, neuer Versuch …', foeGone: 'Gegner nicht verbunden', unrated: 'Nicht gewertet', why: { diverged: 'die Spielstände sind auseinandergelaufen', version: 'verschiedene Spielversionen, bitte nach der Partie neu laden' }, fail: 'Es konnte keine Partie angelegt werden' },
-  en: { title: 'Tug of war', dam: 'Break the dam (H)', damTip: 'Once a match: the wave hits enemy ground units from the dam on and throws them back', own: 'Your house', foe: 'Enemy house', you: 'You', cpu: 'Computer', fire: 'Light the fire trench', fireTip: 'Burns for 4 s and hits enemy ground units in the strip (key G). Ready again 75 s after lighting.', wait: (s) => `Fire trench ${s} s`, follow: 'Follow the front (key F)', whole: 'Whole lane (key V)', map: 'Overview of the lane: click or drag to look there', burning: 'Burning!', ready: 'Fire trench ready',
+  en: { title: 'Tug of war', dam: 'Break the dam (H)', damTip: 'Once a match: the wave hits enemy ground units from the dam on and throws them back', own: 'Your house', foe: 'Enemy house', you: 'You', cpu: 'Computer', ghost: 'Ghost', fire: 'Light the fire trench', fireTip: 'Burns for 4 s and hits enemy ground units in the strip (key G). Ready again 75 s after lighting.', wait: (s) => `Fire trench ${s} s`, follow: 'Follow the front (key F)', whole: 'Whole lane (key V)', map: 'Overview of the lane: click or drag to look there', burning: 'Burning!', ready: 'Fire trench ready',
     foeName: 'Opponent', connecting: 'Connecting …', waiting: 'Waiting for your opponent', send: 'Send your opponent this link:', copy: 'Copy link', copied: 'Copied', found: (n) => `Opponent found: ${n}`, go: 'Ready', waitReady: 'Waiting for your opponent …', building: 'Building the field …', full: 'This match is already full', closed: 'Tug of war for two is not open here', menu: 'Main menu', lost: 'Connection lost, trying again …', foeGone: 'Opponent not connected', unrated: 'Not rated', why: { diverged: 'the two matches drifted apart', version: 'different game versions, please reload after the match' }, fail: 'The match could not be created' },
 };
 
 /** Opens the mode; done() after closing. `tutorial`: the guided match of tug-tutorial.js, without the choice of cards.
  *  `online`: against a person by invite link; `room`: the game of that link (none: a new one is made). */
-export function openTug(lang, done, { tutorial = false, room = null, online = !!room } = {}) {
+export function openTug(lang, done, { tutorial = false, room = null, online = !!room, ghost = null } = {}) { // ghost: { game, ghost } of tug-ghost.js
   const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v) => Math.max(0, Math.ceil(v)).toLocaleString(l === 'de' ? 'de-DE' : 'en-US');
   const view = SHOW.view;
   let M = null, stage = null, hud = null, paused = false, alive = true, pan = 0, drag = null, last = performance.now(), loadout = null, level = 'medium', lesson = null, shownSeed = null, copied = false, built = false, builtSeat = 0, version = 0;
@@ -48,7 +49,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   // the drawing of the event waits for the loading screen: the ring (loader.js) is gone, and against a person the field also draws without a jolt
   const ring = () => !!document.getElementById('spinload'), steady = smoothGate();
   let builtAt = 0, drawHeld = false; // drawHeld: the draft against the computer waits for the ring
-  const newRules = !online && !tutorial; // the new rules against the computer, open on live since V788 (online the room says so: tug.v2)
+  const newRules = !online && !tutorial && !ghost; // the new rules against the computer, open on live since V788 (online the room says so: tug.v2)
   const keys = new Set();
 
   const el = document.createElement('div'); el.id = 'tug'; if (online) el.className = 'tg-online'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
@@ -79,7 +80,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   let gate = null;
   const ignite = () => { if (M?.b && !paused && !M.f.over) window.hexfront?.sound?.ui?.(M.act(me(), { type: 'ignite' }) ? 'lack' : 'build'); };
   function dress() { // who is "you": labels, colours and the button follow the seat
-    const own = me(), foe = (online && M.session.names[1 - own]) || (online ? t.foeName : t.cpu);
+    const own = me(), foe = (online && M.session.names[1 - own]) || (online ? t.foeName : ghost ? t.ghost : t.cpu);
     bars.forEach((b, team) => { b.title = team === own ? t.own : t.foe; b.firstChild.textContent = team === own ? t.you : foe; });
     for (const n of tanks) n.remove();
     gate?.remove(); gate = document.createElement('button'); gate.type = 'button'; gate.className = 'tg-tank tg-hot'; gate.dataset.dam = '1'; gate.hidden = true; gate.title = t.damTip; gate.textContent = t.dam; gate.addEventListener('click', flood); el.append(gate);
@@ -164,7 +165,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
 
   function start(drafted) {
     if (!drafted && newRules) return draftLocal();
-    M = tutorial ? tutorialMatch() : newTugMatch({ seed: drafted?.seed ?? (Math.random() * 1e9) | 0, loadouts: drafted?.decks ?? [loadout], level, report: true, v2: newRules, strikes: drafted?.strikes ?? null });
+    M = ghost ? newGhostMatch(ghost.game, ghost.ghost) : tutorial ? tutorialMatch() : newTugMatch({ seed: drafted?.seed ?? (Math.random() * 1e9) | 0, loadouts: drafted?.decks ?? [loadout], level, report: true, v2: newRules, strikes: drafted?.strikes ?? null });
     dress(); build(); controls();
     el.focus({ preventScroll: true });
     if (tutorial) lesson = createTugTutorial(el, M, { lang: l, again, close,
@@ -209,6 +210,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   async function choose() {
     if (online) return connect(); // against a person the cards are drafted in the room
     if (!alive) return;
+    if (ghost) return close(); // the cards of a ghost match are those of the record
     if (newRules) { const lv = await chooseLevel(el, l); if (!alive) return; if (!lv) return close(); level = lv; return start(); }
     const pick = await chooseLoadout(el, l);
     if (!alive) return; if (!pick) return close();
@@ -435,7 +437,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
 
   const unguard = guardMatch(() => !!M?.b && !M.f.over && !M.f.quit && !lesson?.ended && (!M.online || (M.session.ph === 'play' && M.seat != null))); // Ctrl+W by mistake; online only with a seat and a running match
   document.body.append(el); step();
-  if (tutorial) start();
+  if (tutorial || ghost) start();
   else if (room && hasTugSeat(room)) connect(); // back after a reload: the room knows the cards of the seat
   else choose();
   if (typeof window !== 'undefined') window.__tug = { // for developers and tests
