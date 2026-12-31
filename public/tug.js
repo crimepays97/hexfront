@@ -61,7 +61,7 @@ export function tugSetup(b, opts, seed = 1) {
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
   b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, ...(opts.v2 ? { mines: [{ ready: 0 }, { ready: 0 }], dam: [{ at: null }, { at: null }] } : {}), pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), lvl: [{}, {}], strikes: [0, 1].every((t) => strikesOk(opts.strikes?.[t])) ? opts.strikes.map((x) => [...x]) : null, blast: [], blastAt: [{}, {}], event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
-  if (opts.v2) { b.tug.gear = seed; b.tug.combo = [0, 1].map(() => ({ n: 0, level: 0, until: 0 })); b.tug.bonus = { nextAt: TUG_BONUS.every, last: [null, null] }; b.tug.boon = [0, 1].map(() => ({ double: false, free: 0, rage: 0 })); }
+  if (opts.v2) { b.tug.gear = seed; b.tug.combo = [0, 1].map(() => ({ n: 0, level: 0, until: 0 })); b.tug.bonus = { nextAt: TUG_BONUS.every, last: [null, null] }; b.tug.boon = [0, 1].map(() => ({ double: false, free: 0, rage: 0 })); b.tug.fence = [0, 1].map(() => ({ up: true, lockUntil: 0 })); b.tug.score = [0, 0]; }
   if (opts.v2) nests(b, rules);
   const pay = eventRules(b).pay;
   if (pay) b.tug.pay = b.tug.pay.map((p) => p * pay);
@@ -85,6 +85,7 @@ export function tugCheck(b, team, a) {
   if ((a?.type === 'flood' || a?.type === 'ignite') && tugTrapsOff(b)) return 'late';
   if (a?.type === 'flood') return !T.dam ? 'bad' : T.dam[team].at !== null ? 'used' : null;
   if (a?.type === 'ignite') return b.tick < T.trench[team].ready ? 'cool' : null;
+  if (a?.type === 'fence') return !T.fence ? 'bad' : b.tick < T.fence[team].lockUntil ? 'cool' : null;
   if (a?.type === 'fort') return !Object.hasOwn(TUG.forts, a.key) ? 'bad' : T.forts[team][a.key] ? 'built' : money < TUG.fortPrice ? 'money' : null;
   if (a?.type === 'keep' || a?.type === 'breaker' || a?.type === 'seal') return keepCheck(b, team, a);
   if (a?.type === 'blast') {
@@ -124,6 +125,8 @@ function one(b, team, a) {
     b.tug = { ...T, dam: swap(T.dam, team, { at: Math.max(1, b.tick), hit: [] }) };
   } else if (a.type === 'ignite') {
     b.tug = { ...T, trench: swap(T.trench, team, { ready: b.tick + TUG.trench.cool, until: b.tick + TUG.trench.burn }) };
+  } else if (a.type === 'fence') {
+    b.tug = { ...T, fence: swap(T.fence, team, { up: !T.fence[team].up, lockUntil: b.tick + TUG.v2.wire.cool }) };
   } else if (a.type === 'fort') {
     b.money[team] = round(b.money[team] - TUG.fortPrice);
     buildFort(b, team, a.key);
@@ -202,15 +205,20 @@ function nests(b, rules) {
   }
 }
 
-/** The barbed wire: who of the enemy walks through it on the ground (before the step of the fight), and afterwards his step is cut. */
+/** The barbed wire: who walks through one that is up, friend or enemy, on the ground (before the step of the fight), and afterwards that step is cut. */
 function wireBefore(b) {
   if (!b.tug.v2) return [];
-  const W = tugRules(true).wire;
-  return b.units.filter((u) => !u.dead && u.born !== undefined && !UNITS[u.t].air && Math.abs(u.x - (u.team ? W.at : b.w - W.at)) <= W.half).map((u) => [u, u.x, u.y]);
+  const W = tugRules(true).wire, at = [0, 1].filter((t) => b.tug.fence[t].up).map((t) => (t ? b.w - W.at : W.at));
+  return b.units.filter((u) => !u.dead && u.born !== undefined && !UNITS[u.t].air && at.some((x) => Math.abs(u.x - x) <= W.half)).map((u) => [u, u.x, u.y]);
 }
 function wireMove(was) {
   const f = TUG.v2.wire.factor;
   for (const [u, x, y] of was) { u.x = x + (u.x - x) * f; u.y = y + (u.y - y) * f; }
+}
+
+/** A switch of the wire in this tick is reported to the display (orders have no list of events of their own). */
+function fenceNews(b, ev) {
+  b.tug.fence?.forEach((f, team) => { if (f.lockUntil - b.tick === TUG.v2.wire.cool - 1) ev.push({ k: 'fence', team, up: f.up }); });
 }
 
 /** A card's level: its units, also the running ones, carry it (u.tl); health grows at once, damage in strike(). */
@@ -314,16 +322,21 @@ function traps(b) {
   }
 }
 
-/** Kills of this tick count up for the other side; reaching a stage gives its bonus. */
+/** The stage of a series of n kills. */
+const stageOf = (n) => COMBO.stages.filter((s) => n >= s).length;
+/** Kills of this tick count up for the other side; reaching a stage gives its bonus. Each kill adds 1 + stage points (shown only, read by no rule). */
 function combo(b, down, ev) {
   const got = [0, 0];
   for (const u of down) if (u.born !== undefined) got[1 - u.team]++;
   for (const team of [0, 1]) {
     if (!got[team]) continue;
     const c = b.tug.combo[team], on = b.tick < c.until, chain = c.n && b.tick - c.last <= COMBO.window;
-    const was = chain ? c.n : 0, n = was + got[team], stage = COMBO.stages.filter((s) => n >= s).length;
+    const was = chain ? c.n : 0, n = was + got[team], stage = stageOf(n);
+    let points = 0;
+    for (let i = was + 1; i <= n; i++) points += 1 + stageOf(i);
+    b.tug.score = swap(b.tug.score, team, b.tug.score[team] + points);
     let { level, until } = c;
-    if (stage > COMBO.stages.filter((s) => was >= s).length) {
+    if (stage > stageOf(was)) {
       level = on ? Math.max(level, stage) : stage;
       until = b.tick + COMBO.ticks;
       ev.push({ k: 'combo', team, level: stage, n });
@@ -412,6 +425,7 @@ export function tugStep(b, ev = []) {
   boomers(b, ev);
   keepMove(b, was);
   wireMove(wired);
+  fenceNews(b, ev);
   burn(b, ev);
   traps(b);
   blasts(b, ev);

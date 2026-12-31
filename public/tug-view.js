@@ -338,7 +338,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
       for (const team of [0, 1]) {
         const from = (v) => (team ? M.b.w - v : v), wait = Math.ceil((M.b.tug.mines[team].ready - tick) / 60);
         if (!off) put(from(mineField.at), trench.tankY, 90, wait > 0 ? `${de ? 'Minen' : 'Mines'} ${wait} s` : de ? 'Minen bereit' : 'Mines ready');
-        put(from(wire.at), trench.tankY, 40, de ? 'Stacheldraht' : 'Barbed wire');
+        if (M.b.tug.fence[team].up) put(from(wire.at), trench.tankY, 40, de ? 'Stacheldraht' : 'Barbed wire');
       }
       for (const u of M.b.units) if (n < 60 && !u.dead && u.die - tick <= 600) put(u.x, u.y, 60, `⏳${Math.max(1, Math.ceil((u.die - tick) / 60))}`);
     }
