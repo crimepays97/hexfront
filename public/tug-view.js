@@ -18,6 +18,7 @@ import { createTugTutorial, tutorialMatch } from './tug-tutorial.js';
 import { newTugNet, createTugRoom, hasTugSeat } from './tug-net.js';
 import { setFoeColor } from './colors.js';
 import { loadMe } from './account.js';
+import { smoothGate } from './map-loading.js';
 import { pairLine } from './tug-recap.js';
 import { ownAvatar, ownZoom } from './avatars.js';
 import { guardMatch } from './leave-guard.js';
@@ -44,6 +45,9 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   const me = () => M?.seat ?? 0;
   const long = () => !!M?.b?.tug.v2;
   const cam = { x: TUG.w / 2, zoom: 1, follow: true }, touches = new Map();
+  // the drawing of the event waits for the loading screen: the ring (loader.js) is gone, and against a person the field also draws without a jolt
+  const ring = () => !!document.getElementById('spinload'), steady = smoothGate();
+  let builtAt = 0, drawHeld = false; // drawHeld: the draft against the computer waits for the ring
   const newRules = !online && !tutorial; // the new rules against the computer, open on live since V788 (online the room says so: tug.v2)
   const keys = new Set();
 
@@ -121,7 +125,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   // ----- the card draft (test system) -----
   let dv = null, local = null, deckDraw = null; // local: the draft against the computer; deckDraw: the drawing of the event before a draft
   const drafting = () => ({ lang: l, foe: online ? M.session.names[1 - me()] || t.foeName : t.cpu, side: me(), instant: skipDraw() });
-  function dropDraft() { dv?.dispose(); dv = null; deckDraw?.dispose(); deckDraw = null; local = null; }
+  function dropDraft() { dv?.dispose(); dv = null; deckDraw?.dispose(); deckDraw = null; local = null; drawHeld = false; }
   /** Shows the state d: the drawing of the event first, then the screen of the pairs. now: the clock d.from / d.until are measured with. */
   function draftFrame(d, seed, now, pick, mine, leave) {
     if (!dv) {
@@ -133,6 +137,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     dv.update({ picks: d.picks, mine, left: (d.until - now) / 1000 });
   }
   function draftLocal() {
+    drawHeld = ring(); if (drawHeld) return; // step() calls again
     const seed = (Math.random() * 1e9) | 0, event = eventOf(seed);
     local = newDraft(seed, event, Date.now(), skipDraw() ? 0 : TUG_DRAW_MS);
     el.focus({ preventScroll: true });
@@ -262,10 +267,9 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     }
     if (s.ph === 'pick') {
       if (!built) {
-        clear(); built = true;
+        clear(); built = true; builtAt = performance.now(); steady.reset();
         setFoeColor(M.colors?.[1 - seat]); M.preview(); dress(); build(); SHOW.duel.running = false;
-        setTimeout(() => { if (alive && M?.session.ph === 'pick') M.loaded(); }, 1500); // the field warms up first
-      } else M.loaded();
+      } // `loaded` follows from step(), once the loading screen is gone
       if (M.draft) return unscreen(); // the draft has its own screen (onlineFrame)
       return screen(t.building, pair);
     }
@@ -368,6 +372,11 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     if (!alive) return; requestAnimationFrame(step);
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
     status();
+    if (drawHeld) draftLocal();
+    if (online && built && M?.connected && M.session.ph === 'pick') { // the field warms up first (1.5 s at least); the room starts the drawing when both have said so, at the latest after its own limit
+      steady.feed(now);
+      if (now - builtAt > 1500 && !ring() && steady.ok()) M.loaded();
+    }
     if (local) return localFrame();
     if (online && M?.session) onlineFrame();
     if (!M || !M.b || !stage || SHOW.b !== M.b) return;
