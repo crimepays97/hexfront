@@ -38,9 +38,10 @@ Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binde
 - Der Biker liest `u.tg`, `u.rc` und `u.ga`. Ohne Todesablauf.
 - Angesehen nur in der Modellansicht (im Browser eingehängt). Die Durchsichtigkeit und eine Partie sind nicht angesehen; Leistung nicht gemessen.
 
-## Feld und drei Fallen (31.12.2026, nur Zielbild, noch nicht gebaut)
+## Feld und drei Fallen (31.12.2026, Optik gebaut)
 
 - **Problem:** Das Feld ist kahl, und es gibt nur eine Sache zum Auslösen (den Brandgraben).
-- **Ziel:** je Seite drei Fallen, die zum Haus hin stärker werden: Minenfeld (löst selbst aus), Brandgraben (wie heute), Dammbruch (einmal je Partie, die Welle wirft zurück); dazu ein liebevolleres Feld mit Randmauer, Laternen, Gras, Rissen und Pflasterplatz.
-- **Plan nach Freigabe:** Bild in `tug-look-fx.js` / `tug-scene.js`, Kleinteile als Instanzen, im Performance-Modus weglassen; Regeln getrennt.
-- **Stand:** Zielbild mit Attrappen im laufenden Spiel erstellt, wartet auf Freigabe. Leistung nicht gemessen.
+- **Ziel:** je Seite drei Fallen, die zum Haus hin stärker werden: Minenfeld (löst selbst aus), Brandgraben (wie heute), Dammbruch (einmal je Partie, die Welle wirft zurück); dazu ein liebevolleres Feld. Das Zielbild ist freigegeben, mit zwei Wünschen: Wasser mit vorab berechneter Physik, mehr Liebe auf der ganzen Karte.
+- **Gebaut:** `tug-field.js` (Verzierung, Minen, Staubecken, Wiedergabe der Welle auf der Grafikkarte), `tug-field-map.js` (Plätze, Zustände, zusätzliche Kartenteile und Böden), `tools/bake-flood.mjs` (Flachwasser-Simulation, 96 x 77 Zellen, 72 Bilder; schreibt `tug-flood.png` 165 KB und `tug-flood-data.js` 17 KB). Keine Downloads.
+- **Schnittstelle zu den Regeln:** `b.tug.mines[team] = { ready: Tick }`, `b.tug.dam[team] = null | { at: Tick }`. Ohne diese Felder wird die Falle nicht gezeichnet. Die Welle läuft vom Damm zur Mitte, je Sekunde bis 510 / 850 / 1150 / 1390 / 1610 Einheiten (`FRONT`).
+- **Stand:** lokal mit gesetztem Zustand angesehen. Offen: Regeln für Minen und Damm, Leistung nicht gemessen, auf dem Testsystem noch nicht angesehen.
