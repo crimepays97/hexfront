@@ -38,6 +38,28 @@ const T = {
     foeName: 'Opponent', connecting: 'Connecting …', waiting: 'Waiting for your opponent', send: 'Send your opponent this link:', copy: 'Copy link', copied: 'Copied', found: (n) => `Opponent found: ${n}`, go: 'Ready', waitReady: 'Waiting for your opponent …', building: 'Building the field …', full: 'This match is already full', closed: 'Tug of war for two is not open here', menu: 'Main menu', lost: 'Connection lost, trying again …', foeGone: 'Opponent not connected', unrated: 'Not rated', why: { diverged: 'the two matches drifted apart', version: 'different game versions, please reload after the match' }, fail: 'The match could not be created' },
 };
 
+const GAP = 4;
+/** Where the signs go: none is cut by the edge of the screen and none lies on another or on a panel of the HUD (`blocked`).
+ *  items in the order of their rank: { x, y, w, h (top left and size), fixed (never moved) }. Gives [x, y] or null (no room: not shown) for each. */
+export function placeSigns(items, width, height, blocked = []) {
+  const taken = [...blocked];
+  return items.map(({ x, y, w, h, fixed }) => {
+    const hit = (top) => taken.find((r) => x < r.x + r.w + GAP && r.x < x + w + GAP && top < r.y + r.h + GAP && r.y < top + h + GAP);
+    const inside = (top) => x >= 0 && x + w <= width && top >= 0 && top + h <= height;
+    // first where it belongs, then stacked above and below what is in the way
+    for (const dir of fixed ? [0] : [-1, 1]) {
+      let top = y;
+      for (let i = 0; i < 4 && inside(top); i++) {
+        const other = hit(top);
+        if (!other) { taken.push({ x, y: top, w, h }); return [x, top]; }
+        if (!dir) break;
+        top = Math.round(dir < 0 ? other.y - h - GAP : other.y + other.h + GAP);
+      }
+    }
+    return null;
+  });
+}
+
 /** Closes the page that is open (a ghost match opens its own). */
 let closeOpen = null;
 
@@ -345,31 +367,26 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
       const text = `${num(u.hp)} / ${num(u.mh)}`; if (o.children[1].textContent !== text) o.children[1].textContent = text;
       works(o.querySelector('.tg-works'), M.b.tug.keep?.[team]);
       const fill = o.lastChild.firstChild; fill.style.background = team === own ? current.own : current.enemy; fill.style.transform = `scaleX(${Math.max(0, u.hp / u.mh)})`;
-      o.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - o.offsetWidth - 4, at[0] - o.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - o.offsetHeight))}px)`;
+      // a house out of the picture has no bar: it would hang over empty ground
+      o.anchor = at[0] >= 0 && at[0] <= innerWidth && at[1] >= 0 && at[1] <= innerHeight ? [at[0], at[1], true] : null;
     });
     return houses.map((u) => u.hp <= 0);
   }
 
-  // new rules: the reload of the minefields, the names of the wire, and the last seconds of a unit
+  // new rules: the last seconds of a unit (the plates of wire and mines are tug-plates.js)
   const pool = [];
   function marks() {
     let n = 0;
-    const put = (x, y, z, text) => {
-      const at = stage.scene.px(x, y, z); if (!at) return;
-      let node = pool[n];
-      if (!node) { node = pool[n] = document.createElement('span'); node.className = 'tg-tank'; el.append(node); }
-      n++; node.hidden = false; if (node.textContent !== text) node.textContent = text;
-      node.style.transform = `translate(${Math.round(at[0] - node.offsetWidth / 2)}px,${Math.round(at[1] - node.offsetHeight)}px)`;
-    };
     if (M.b.tug.v2 && M.f.over === null) {
-      const off = M.b.tick >= TUG.overtime; // overtime: the traps are off (rules: tugTrapsOff)
-      const { mineField, wire, trench } = tugRules(true), tick = M.b.tick, de = l === 'de';
-      for (const team of [0, 1]) {
-        const from = (v) => (team ? M.b.w - v : v), wait = Math.ceil((M.b.tug.mines[team].ready - tick) / 60);
-        if (!off) put(from(mineField.at), trench.tankY, 90, wait > 0 ? `${de ? 'Minen' : 'Mines'} ${wait} s` : de ? 'Minen bereit' : 'Mines ready');
-        if (M.b.tug.fence[team].up) put(from(wire.at), trench.tankY, 40, de ? 'Stacheldraht' : 'Barbed wire');
+      const tick = M.b.tick;
+      for (const u of M.b.units) {
+        if (n >= 60 || u.dead || !(u.die - tick <= 600)) continue;
+        const at = stage.scene.px(u.x, u.y, 60); if (!at) continue;
+        let node = pool[n];
+        if (!node) { node = pool[n] = document.createElement('span'); node.className = 'tg-tank'; node.dataset.timer = '1'; el.append(node); }
+        n++; node.hidden = false; node.anchor = [at[0], at[1], false];
+        const text = `⏳${Math.max(1, Math.ceil((u.die - tick) / 60))}`; if (node.textContent !== text) node.textContent = text;
       }
-      for (const u of M.b.units) if (n < 60 && !u.dead && u.die - tick <= 600) put(u.x, u.y, 60, `⏳${Math.max(1, Math.ceil((u.die - tick) / 60))}`);
     }
     for (let i = n; i < pool.length; i++) pool[i].hidden = true;
   }
@@ -379,7 +396,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     if (gate) {
       const d = M.b.tug.dam?.[own], at = d && stage.scene.px(own ? M.b.w - tugRules(true).damBreak.at : tugRules(true).damBreak.at, tankY, 90);
       gate.hidden = !at || d.at !== null || M.f.over !== null || (tick >= TUG.overtime);
-      if (!gate.hidden) gate.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - gate.offsetWidth - 4, at[0] - gate.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - gate.offsetHeight))}px)`;
+      if (!gate.hidden) gate.anchor = [at[0], at[1], true];
     }
     tanks.forEach((n, team) => {
       const s = M.b.tug.trench[team], at = stage.scene.px(x[team], tankY, 90);
@@ -389,7 +406,44 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
       if (n.textContent !== text) n.textContent = text;
       n.classList.toggle('tg-hot', team === own && !burning && wait <= 0);
       n.classList.toggle('tg-burning', burning);
-      n.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - n.offsetWidth - 4, at[0] - n.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - n.offsetHeight))}px)`;
+      n.anchor = [at[0], at[1], team === own]; // only the own button stays in reach at the edge
+    });
+  }
+
+  // the signs of the field and the bars of the houses are placed once a picture, after all have been written. A size is measured only when
+  // the text of a sign changes, and all of them before the first sign moves: a measure between the moves makes the browser lay out the page anew
+  const sizes = new WeakMap();
+  let panels = [], panelsAt = 0;
+  function settle(now) {
+    if (now - panelsAt > 500) {
+      panelsAt = now;
+      panels = [...el.querySelectorAll('.tg-top,.tg-map,.tg-front,.tg-bottom,.tg-badge,.tg-net,.tch-plate')].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
+    }
+    const signs = [];
+    for (const n of el.querySelectorAll('.tug-life,.tg-tank')) {
+      if (n.hidden) continue;
+      if (n.anchor === null) { n.style.visibility = 'hidden'; continue; }
+      const key = `${innerWidth} ${n.className} ${n.textContent}`;
+      let size = sizes.get(n);
+      if (size?.key !== key) sizes.set(n, size = { key, w: n.offsetWidth, h: n.offsetHeight });
+      const { w, h } = size;
+      let x, y;
+      if (n.anchor) {
+        const [cx, bottom, held] = n.anchor;
+        x = cx - w / 2; if (held) x = Math.max(4, Math.min(innerWidth - w - 4, x));
+        y = Math.max(2, bottom - h);
+      } else { // the plates of tug-plates.js place themselves
+        const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(n.style.transform); if (!m) continue;
+        x = +m[1]; y = +m[2];
+      }
+      const rank = n.classList.contains('tug-life') ? 0 : n.tagName === 'BUTTON' ? 1 : n.dataset.timer ? 3 : 2;
+      signs.push({ n, rank, x: Math.round(x), y: Math.round(y), w, h, fixed: rank === 3 });
+    }
+    signs.sort((a, b) => a.rank - b.rank);
+    placeSigns(signs, innerWidth, innerHeight, panels).forEach((at, i) => {
+      const { n } = signs[i], show = at ? '' : 'hidden';
+      if (n.style.visibility !== show) n.style.visibility = show;
+      if (at) n.style.transform = `translate(${at[0]}px,${at[1]}px)`;
     });
   }
 
@@ -423,6 +477,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     lanemap?.frame();
     if (M.f.over) for (const u of M.b.units) if (u.safe && fallen[u.team]) u.rz = Math.max(12, u.rz - dt * 45); // the match is over: they sink with their house
     hud?.frame();
+    settle(now);
     if (!lesson) overFrame(el, M, me(), l);
   }
 
