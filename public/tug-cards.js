@@ -66,6 +66,9 @@ export const TUG = {
     // and a dam in front of the house that its owner breaks once a match; the wave throws the enemy's ground units back
     mineField: { at: 3300, half: 185, damage: 150, reload: 40 * 60 }, damBreak: { at: 1100, back: 280, damage: 400, push: 350 } },
 };
+/** The points of the new rules (shown only). A kill is worth `per` points per $ of one unit of the card (a simple foot soldier: about 100), times a factor of the
+ *  place where it fell, seen from the shooter: 1 up to the middle of the lane, then evenly up to `top` at the last line before the enemy house (TUG.stop); both rounded. */
+export const TUG_SCORE = { per: 4, top: 3, round: 10 };
 /** The numbers of a match: the old rules (live, tutorial) or the new ones (b.tug.v2). */
 export const tugRules = (v2) => (v2 ? { ...TUG, ...TUG.v2, trench: { ...TUG.trench, x: TUG.v2.trenchX, y1: TUG.v2.ch - TUG.trench.y0 } } : TUG);
 const tiers = [
