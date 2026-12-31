@@ -48,6 +48,11 @@
 #tug .tg-draftwin .tgr-theirs .tgk-flag{background:#c4453a;color:#fff}
 #tug .tg-draftwin .tgk-art{position:relative;display:block;flex:1;min-height:110px}
 #tug .tg-draftwin .tgk-pic{position:absolute;inset:0;overflow:hidden;background:#1b160c center 30%/cover no-repeat}
+/* narrow and low cards show the whole picture (media below), a blurred copy of it behind; the wide cards of a PC fill their frame */
+#tug .tg-draftwin .tgk-pic::before,#tug .tg-draftwin .tgk-pic::after{content:'';position:absolute;inset:0;background:inherit;background-size:cover}
+#tug .tg-draftwin .tgk-pic::before{filter:blur(12px) brightness(.55);transform:scale(1.15)}
+#tug .tg-draftwin .tgk-pic::after{background:inherit;background-color:transparent;background-position:center 30%;background-repeat:no-repeat}
+#tug .tg-draftwin .tgk-pic .tgr-strip{z-index:1}
 #tug .tg-draftwin .tgk-art::after{content:'';position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#0e0d0b);pointer-events:none}
 #tug .tg-draftwin .tgk-art kbd{position:absolute;left:8px;top:8px;width:24px;height:24px;border:1px solid #e3be6e88;background:#000a;border-radius:3px;font:700 14px/22px inherit;opacity:1;z-index:1}
 #tug .tg-draftwin .tgk-art .tgr-gear{position:absolute;right:8px;top:8px;gap:6px;margin:0;z-index:1}
@@ -118,6 +123,8 @@
   #tug .tg-draftwin .tgr-pair{gap:7px;flex-basis:330px;min-height:330px}
   #tug .tg-draftwin .tgk-card{flex:1 1 0}
   #tug .tg-draftwin .tgk-swap{display:none}
+  #tug .tg-draftwin .tgk-pic::after{background-size:contain;background-position:center 40%}
+  #tug .tg-draftwin .tgk-pic .tgr-strip s{background-size:contain;background-repeat:no-repeat}
   #tug .tg-draftwin .tgk-flag{height:24px;font-size:11px;letter-spacing:.02em}
   #tug .tg-draftwin .tgk-art kbd{display:none}
   #tug .tg-draftwin .tgk-art .tgr-gear{right:4px;top:4px;gap:4px}
@@ -145,6 +152,8 @@
 }
 /* phone on its side: little height, the cards without bars, the decks small */
 @media (max-height:540px) and (min-width:701px){
+  #tug .tg-draftwin .tgk-pic::after{background-size:contain;background-position:center}
+  #tug .tg-draftwin .tgk-pic .tgr-strip s{background-size:contain;background-repeat:no-repeat}
   #tug .tg-draftwin .tg-box.tg-draft{padding:4px 10px;gap:4px}
   #tug .tg-draftwin .tgk-num,#tug .tg-draftwin .tgr-time{width:38px;height:38px;font-size:22px}
   #tug .tg-draftwin .tgr-time s{width:30px;height:30px;font-size:17px}
@@ -163,3 +172,10 @@
 /* the tutorial hides time and decks and keeps the lower part of a phone free for the window */
 #tug.tu-on .tg-draftwin .tgr-time,#tug.tu-on .tg-draftwin .tgr-decks{display:none}
 @media (max-width:760px){#tug.tu-on .tg-draftwin .tg-box.tg-draft{height:56%;max-height:56%}#tug.tu-on .tg-draftwin .tgr-pair{flex:1 0 240px;min-height:240px}#tug.tu-on .tg-draftwin .tgk-facts{display:none}#tug.tu-on .tg-draftwin .tgk-art{min-height:40px}}
+/* the buttons of #tools (sound, on some ways also the menu) stand in the head while the choice is open, never on a card; upright phone: at the end of the row of the nine picks */
+#tug .tg-draftwin .tgk-head{padding-right:92px}
+html:root body:has(#tug .tg-draftwin) #tools#tools{top:calc(env(safe-area-inset-top,0px) + 24px)!important;right:12px!important;zoom:1}
+@media (max-width:700px){#tug .tg-draftwin .tgk-head{padding-right:0}#tug .tg-draftwin .tgk-steps{flex:0 0 calc(100% - 90px)}html:root body:has(#tug .tg-draftwin) #tools#tools{top:calc(env(safe-area-inset-top,0px) + 57px)!important;right:8px!important}}
+@media (max-height:540px) and (min-width:701px){html:root body:has(#tug .tg-draftwin) #tools#tools{top:calc(env(safe-area-inset-top,0px) + 4px)!important}}
+/* the tutorial keeps the button where it is on a match */
+html:root body:has(#tug.tu-on) #tug .tg-draftwin .tgk-head{padding-right:0}
