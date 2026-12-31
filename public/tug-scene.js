@@ -11,6 +11,8 @@ import { PERF } from './perf.js';
 import { TUG, tugRules } from './tug-cards.js';
 import { PAD, backdrop, riverCells } from './tug-look.js';
 import { createEveningLight, createLane, createTrenches, createBattle, createKeeps } from './tug-look-fx.js';
+import { createField } from './tug-field.js';
+import { dressMap } from './tug-field-map.js';
 
 const WORKER_SCALE = 2.88; // as the units (render3d.js USC)
 const FACTIONS = ['aegis', 'krasny']; // the look of the two sides (AI's choice)
@@ -18,10 +20,10 @@ const FACTIONS = ['aegis', 'krasny']; // the look of the two sides (AI's choice)
 const hqItem = (team, w) => ({ a: 'house22', x: team ? w - TUG.hqX : TUG.hqX, y: TUG.ch / 2, r: 0, s: 6, fl: 1 });
 /** The map of the scene: larger than the lane (tug-look.js), the lane lies in it PAD.x from the left and PAD.top from the back. */
 function lane(rules) {
-  const map = newMap(rules.w + 2 * PAD.x, PAD.top + TUG.ch + PAD.bottom), cx = PAD.x / CELL, cy = PAD.top / CELL;
+  const map = newMap(rules.w + 2 * PAD.x, PAD.top + TUG.ch + PAD.bottom); // no road on the lane: its ruts in every cell ruled it like lined paper
   if (!PERF.on) for (const [c, r] of riverCells(rules.w, CELL)) paint(map, 'water', 'water', keyOf(c, r));
-  for (let c = 0; c < rules.w / CELL; c++) for (let r = 1; r < TUG.ch / CELL - 1; r++) paint(map, 'road', 'dirt', keyOf(c + cx, r + cy)); // the beaten way of the lane
   map.items = backdrop(rules.w, TUG.ch, rules.trench, PERF.on).map(([a, x, y, r, fl], i) => ({ a, x: x + PAD.x, y: y + PAD.top, r, s: 101 + i * 7, ...(fl ? { fl } : {}) }));
+  dressMap(map, rules.w, TUG.ch, PAD, PERF.on);
   return map;
 }
 
@@ -71,7 +73,8 @@ export function createTugScene(me = 0, v2 = false) {
     return g;
   });
   const battle = createBattle(me), keeps = createKeeps(me, base, battle.burst);
-  own.add(battle.group, keeps.group);
+  const field = createField(rules, rules.w, TUG.ch, battle.burst);
+  own.add(battle.group, keeps.group, field.group);
   const crews = [[], []];
   /** n workers of a side stand behind their house (two files of three). */
   function workers(team, n) {
@@ -88,7 +91,7 @@ export function createTugScene(me = 0, v2 = false) {
     workers,
     /** Before each picture: the workers swing, a fallen house sinks into itself, the trenches and the marks follow the match. fallen: [bool, bool]; b: the match, may be missing. */
     frame(now, dt, fallen, b) {
-      ground.frame(b); trenches.frame(b, dt, ctx?.camera);
+      ground.frame(b); trenches.frame(b, dt, ctx?.camera); field.frame(b, dt);
       for (const list of crews) for (const w of list) w.pose(now + w.lag);
       scene.root.traverse((o) => { if (o.isLineSegments) o.visible = false; }); // grid and rim belong to the editor
       houses.forEach((h, team) => { h.scale.y = fallen[team] ? Math.max(0.22, h.scale.y - dt * 0.6) : 1; });
@@ -98,7 +101,7 @@ export function createTugScene(me = 0, v2 = false) {
     },
     dispose() {
       light.off();
-      own.remove(ground.group, trenches.group, battle.group, keeps.group); ground.dispose(); trenches.dispose(); battle.dispose(); keeps.dispose();
+      own.remove(ground.group, trenches.group, battle.group, keeps.group, field.group); ground.dispose(); trenches.dispose(); battle.dispose(); keeps.dispose(); field.dispose();
       own.traverse((o) => o.geometry?.dispose());
       for (const m of marks) m.dispose();
       scene.root.remove(own); scene.dispose();

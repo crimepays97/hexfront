@@ -139,6 +139,7 @@ export const REGISTRY = [
   // interface
   { key: 'vsgo', fn: 'ui', group: 'ui', de: 'Beide bereit, Lichtblitz zur Fraktionswahl', en: 'Both ready, flash into the faction pick', kind: 'sample', file: 'vs-go.mp3', units: [] },
   U('hover', 'Karte überfahren', 'Hover a card'),
+  { key: 'cardhover', fn: 'ui', group: 'ui', de: 'Einheitenkarte überfahren (leiser Klick)', en: 'Hover a unit card (soft click)', kind: 'sample', file: 'card-hover.mp3', units: [] },
   U('select', 'Auswählen', 'Select'),
   U('order', 'Bestellen', 'Order'),
   U('unorder', 'Bestellung zurück', 'Un-order'),

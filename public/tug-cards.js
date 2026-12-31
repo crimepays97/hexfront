@@ -36,12 +36,15 @@ export const TUG = {
   breaker: { price: 260, need: 2, range: 1200, every: 5 * 60, damage: 1000, stun: 2 * 60, immune: 3 * 60, alive: 2, again: 30 * 60 },
   // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
   // per second (base and workers), so that several waves are on the field at once
-  v2: { w: 8000, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 5400] },
+  v2: { w: 8000, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 5400],
+    // the two other traps of a side, measured from its end of the lane: a minefield near the middle that goes off by itself and is laid again,
+    // and a dam in front of the house that its owner breaks once a match; the wave throws the enemy's ground units back
+    mineField: { at: 3300, half: 185, damage: 150, reload: 40 * 60 }, damBreak: { at: 1100, back: 280, damage: 400, push: 350 } },
 };
 /** The numbers of a match: the old rules (live, tutorial) or the new ones (b.tug.v2). */
 export const tugRules = (v2) => (v2 ? { ...TUG, ...TUG.v2, trench: { ...TUG.trench, x: TUG.v2.trenchX } } : TUG);
 const tiers = [
-  'uzi ak gue rek gl flame rpg mol bik',
+  'uzi ak gue rek gl flame rpg mol bik spr bku nin',
   'snp snk rsn fco eli jav rkt tgr hmr gur tec nar sic med',
   'kol zar shm plz apc bab dro hal dhe btr pkr mini vos',
   'mas lob vol dar',
@@ -50,13 +53,40 @@ const tiers = [
 export const TUG_TIER = Object.fromEntries(tiers.flatMap((list, i) => list.split(' ').map((k) => [k, i + 1])));
 export const TUG_SLOTS = [0, 5, 3, 2, 1]; // cards per tier in a loadout
 export const TUG_LOADOUT = ['uzi', 'ak', 'gl', 'rpg', 'flame', 'snp', 'rkt', 'tgr', 'kol', 'dro', 'mas'];
+/** Cards that exist only on the test system (draft): never in the old choice of eleven. */
+export const TUG_NEW = ['spr', 'bku', 'nin'];
+/** Levels of a card in a match (test system): price of stage 2 and 3 as a factor on the card price of its tier, and what one stage adds to health and damage. */
+export const TUG_LVL = { max: 3, price: [3, 6], boost: 0.25 };
+export const lvlFactor = (lv) => 1 + TUG_LVL.boost * ((lv ?? 1) - 1);
+/** The price of stage `lv` (2 or 3) of a card. */
+export const lvlPrice = (key, lv) => TUG.price[TUG_TIER[key]] * TUG_LVL.price[lv - 2];
 /** What a card is good against (at most two words on the card; AI's choice). Cards without an entry are all-rounders or helpers. */
 export const TUG_TAGS = Object.fromEntries(Object.entries({
   armor: 'rpg jav rkt kol zar shm plz mas vol dar',
   air: 'jav rkt tgr hmr apc mini dar mg',
-  group: 'uzi gl flame mol bik tgr hmr apc mini dro hal dhe lob vol mg mor',
+  group: 'uzi gl flame mol bik spr bku tgr hmr apc mini dro hal dhe lob vol mg mor',
 }).flatMap(([tag, list]) => list.split(' ').map((k) => [k, tag])).reduce((m, [k, tag]) => m.set(k, [...(m.get(k) ?? []), tag]), new Map()));
 TUG_TAGS.pak = ['armor'];
 /** Exactly 11 different units, 5/3/2/1 over the four tiers. */
-export const loadoutOk = (list) => Array.isArray(list) && list.length === 11 && new Set(list).size === 11 && list.every((k) => Object.hasOwn(TUG_TIER, k))
-  && [1, 2, 3, 4].every((t) => list.filter((k) => TUG_TIER[k] === t).length === TUG_SLOTS[t]);
+export const loadoutOk = (list) => deckShape(list, TUG_SLOTS) && !list.some((k) => TUG_NEW.includes(k));
+/** A drafted deck (test system): 6/4/4/2 different units. */
+export const DRAFT_SLOTS = [0, 6, 4, 4, 2];
+export const draftDeckOk = (list) => deckShape(list, DRAFT_SLOTS);
+function deckShape(list, slots) {
+  const n = slots.reduce((a, c) => a + c, 0);
+  return Array.isArray(list) && list.length === n && new Set(list).size === n && list.every((k) => Object.hasOwn(TUG_TIER, k))
+    && [1, 2, 3, 4].every((t) => list.filter((k) => TUG_TIER[k] === t).length === slots[t]);
+}
+
+/** The tactical strikes of a drafted match (test system): two per side, all of them from the game. `price` in $, `cool` s until it may be called again,
+ *  `delay` s of warning until it lands, `r` radius, `dmg` per hit (`shots` hits, 0.5 s apart), `house` what a head quarters takes of one hit. Aircraft are out of reach.
+ *  salvo: the barrage of the fortress; airstrike: the air strike; emp: the EMP (everybody inside, also own units); fire: the burning ground of the Molotov. */
+export const TUG_STRIKES = {
+  salvo: { price: 200, cool: 25, delay: 1.5, r: 200, dmg: 90, shots: 3, house: 25 },
+  airstrike: { price: 300, cool: 30, delay: 5.5, r: 230, dmg: 300, shots: 1, house: 100 },
+  emp: { price: 150, cool: 25, delay: 3, r: 345, dmg: 0, shots: 0, house: 0 },
+  fire: { price: 160, cool: 25, delay: 1.5, r: 160, dmg: 15, shots: 16, house: 0 },
+};
+/** The picture of a strike (/img/card/<name>.webp). */
+export const STRIKE_PIC = { salvo: 'dar', airstrike: 'strike', emp: 'emp', fire: 'mol' };
+export const strikesOk = (list) => Array.isArray(list) && list.length === 2 && list[0] !== list[1] && list.every((k) => Object.hasOwn(TUG_STRIKES, k));

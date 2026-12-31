@@ -26,11 +26,23 @@ export function tagWords(tags = [], lang, plain) {
   return plain ? words.join(', ') : words.map((w) => `<small>${w}</small>`).join('');
 }
 
+/** The tactical strikes (tug-cards.js TUG_STRIKES): name and one line. */
+export const STRIKE_WORDS = {
+  de: { salvo: ['Sperrfeuer', 'Drei Salven auf eine Stelle, nach 1,5 s'], airstrike: ['Luftschlag', 'Eine schwere Bombe, nach 5,5 s'], emp: ['EMP', 'Bremst 15 s alle in der Fläche, auch eigene; kein Schaden'], fire: ['Brandschlag', 'Der Boden brennt 8 s, gegen Bodentruppen'] },
+  en: { salvo: ['Barrage', 'Three salvos on one spot, after 1.5 s'], airstrike: ['Air strike', 'One heavy bomb, after 5.5 s'], emp: ['EMP', 'Slows everyone in the area for 15 s, own units too; no damage'], fire: ['Fire strike', 'The ground burns for 8 s, against ground troops'] },
+};
+
+/** What the new cards do, in one line. */
+const ABOUT = {
+  de: { spr: 'Läuft in die erste Gegnergruppe und explodiert (Fläche, am Haus wenig)', bku: 'Fährt vorbei und schießt mit der Uzi, nur Bodenziele', nin: 'Getarnt: taucht kurz vor dem Gegner auf und tötet einen Infanteristen, 2 s sichtbar. Nur gegen Infanterie' },
+  en: { spr: 'Runs into the first enemy group and blows up (area, little damage to the house)', bku: 'Drives past firing his Uzi, ground targets only', nin: 'Cloaked: appears right before the enemy and kills one infantryman, visible for 2 s. Infantry only' },
+};
 const INFO = { de: { hp: 'Leben', dmg: 'Schaden je s', range: 'Reichweite', men: 'Mann je Karte' }, en: { hp: 'Health', dmg: 'Damage per s', range: 'Range', men: 'men per card' } };
 /** The numbers of a card for its hint: health, damage and how often, range, two men where a card is two. */
 export function cardTip(key, lang) {
   const w = INFO[lang === 'de' ? 'de' : 'en'];
   const d = key === 'rek' ? REKGUN : tugStats(statsOf(WEAPONS[key] ? 'sol' : key, WEAPONS[key] ? key : undefined), key);
   const num = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
-  return [tugName(key, lang), d.hp && `${w.hp} ${num(d.hp)}`, d.d && d.cd && `${w.dmg} ${num(Math.round(d.d / d.cd))}`, d.r && `${w.range} ${metres(d.r, lang)}`, TUG.men[key] && `${TUG.men[key]} ${w.men}`].filter(Boolean).join(' · ');
+  const about = ABOUT[lang === 'de' ? 'de' : 'en'][key];
+  return [tugName(key, lang), about, d.hp && `${w.hp} ${num(d.hp)}`, !d.blade && d.d && d.cd && `${w.dmg} ${num(Math.round(d.d / d.cd))}`, !d.blade && !d.boom && d.r && `${w.range} ${metres(d.r, lang)}`, TUG.men[key] && `${TUG.men[key]} ${w.men}`].filter(Boolean).join(' · ');
 }

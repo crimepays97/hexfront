@@ -148,3 +148,4 @@ export const DEATHS = {
       ...[[2, 24, 0], [2.3, -20, 6], [2.6, 6, -26], [2.95, -30, -4], [3.3, 2, 24]].map(([t, f, s]) => [t, (c) => { c.boom(f, s, 4, 1.5, 2.5); c.spark(f, s, 4, 18, 300); }])],
     flow: [[0, 1.6, (c) => c.every(60, () => { c.airSmoke(4, 18, true); c.airSmoke(4, -18, false); })], burn(1.6, 4, 0, 0, 8, 28), burn(2.3, 4, -22, 6, 4, 16), burn(2.6, 4, 6, -26, 3, 15), column(1.7, 4, 0, 0, 12, 36)] },
 };
+DEATHS.bku = DEATHS.bik; // the Uzi biker of "Tauziehen" goes down like the Macheten-Biker

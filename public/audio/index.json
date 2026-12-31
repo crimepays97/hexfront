@@ -105,6 +105,14 @@
    ]
   },
   {
+   "file": "card-hover.mp3",
+   "bytes": 25389,
+   "seconds": null,
+   "usedBy": [
+    "radio-sfx.js"
+   ]
+  },
+  {
    "file": "clock-tick.mp3",
    "bytes": 241389,
    "seconds": null,
@@ -270,6 +278,14 @@
    "seconds": null,
    "usedBy": [
     "grenadier-sfx.js"
+   ]
+  },
+  {
+   "file": "gnss-off.mp3",
+   "bytes": 49581,
+   "seconds": null,
+   "usedBy": [
+    "radio-sfx.js"
    ]
   },
   {
@@ -575,6 +591,22 @@
    ]
   },
   {
+   "file": "radio-fork.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "radio-sfx.js"
+   ]
+  },
+  {
+   "file": "radio-gnss.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "radio-sfx.js"
+   ]
+  },
+  {
    "file": "ready-press.mp3",
    "bytes": 13293,
    "seconds": null,
@@ -586,6 +618,14 @@
    "seconds": null,
    "usedBy": [
     "rek-sfx.js"
+   ]
+  },
+  {
+   "file": "research-start.mp3",
+   "bytes": 49581,
+   "seconds": null,
+   "usedBy": [
+    "radio-sfx.js"
    ]
   },
   {
@@ -650,6 +690,14 @@
    "seconds": null,
    "usedBy": [
     "strike-sfx.js"
+   ]
+  },
+  {
+   "file": "tally-count.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
    ]
   },
   {

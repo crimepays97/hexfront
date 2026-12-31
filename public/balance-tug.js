@@ -6,6 +6,7 @@ export function tugReport({ level, loadout, orders, ticks, over, winner, gaveUp 
   if (ticks < 300) return null;
   const units = {}, build = {};
   let trench = 0, rank = 1, keep = 0;
+  const lv = {};
   for (const { tick, team, a } of orders) {
     if (team !== 0 || !a || tick > ticks) continue;
     const add = (k, n) => { const u = (units[k] ??= [0, tick]); u[0] = Math.max(0, Math.min(500, u[0] + n)); };
@@ -14,6 +15,7 @@ export function tugReport({ level, loadout, orders, ticks, over, winner, gaveUp 
     else if (a.type === 'worker' || a.type === 'workerup') build[a.type] ??= tick;
     else if (a.type === 'tierup' && rank < 4) build[`tier${++rank}`] ??= tick;
     else if (a.type === 'ignite') trench++;
+    else if (a.type === 'lvl') { const n = (lv[a.key] = (lv[a.key] ?? 1) + 1); if (n <= 3) build[`lvl${n}`] ??= tick; } // the first card brought to stage 2 / 3
     else if (a.type === 'keep' && keep < 4) { build[`keep${++keep}`] ??= tick; if (a.dir) build[a.dir] ??= tick; } // the fortifications: each stage and the chosen direction
     else if (a.type === 'breaker') add('brk', 1);
   }

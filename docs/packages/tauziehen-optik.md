@@ -16,10 +16,9 @@ Gebaut und im lokalen Spiel angesehen (1600 × 900; Leistungsmodus auf 420 × 86
 - Festung je `b.tug.keep[team]` (Bollwerk, Geschützkrone, Funkenwerk, Gerüst beim Bau, Versiegeln). Geprüft mit von Hand gesetztem Zustand (auch Gerüst bei Stufe 1, Salve, Blitze). Eigenes Licht wird mit dem Tag abgedunkelt.
 
 ## Offen
-- Auf `staging` gibt es `b.tug.keep` noch nicht: ohne das Feld wird keine Festung gezeichnet.
-- Die Anzeige liest `level`, `dir`, `done` (Tick, an dem der Bau endet), `seal`, `stun`, `next` und `aim` wie auf dem Zweig mit den Ausbaustufen (noch in Arbeit). Ändern sich die Namen, muss die Anzeige mit. Die Ziele der Blitze rechnet sie selbst nach (nächste Gegner).
+- Mit den Regeln aus V780 gebaut und angesehen: Gerüst, Geschützkrone 3 und 4 samt Salve, Bollwerk 4 beim Gegner. Die Ziele der Blitze rechnet die Anzeige selbst nach (nächste Gegner).
 - Der Mauerbrecher hat kein eigenes Modell.
-- Lange Bahn: Front und Schlacht angesehen, die Ausbaustufen dort noch nicht.
+- Lange Bahn: Front, Schlacht und Ausbaustufen angesehen; Funkenwerk dort nur mit von Hand gesetztem Zustand auf der kurzen Bahn.
 - Bildzeit nicht gemessen (kein Belastungstest).
 
 ## Abnahme
@@ -29,3 +28,33 @@ Gebaut und im lokalen Spiel angesehen (1600 × 900; Leistungsmodus auf 420 × 86
 
 ## Kosten
 Prüfdurchsicht: 140.596 Token, 55 s. Bau: nicht gemessen.
+
+## Drei neue Figuren (31.12.2026, `public/model-tug-new.js`)
+
+Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binden sie ein: `TUG_FIGURES[schlüssel].build({ g, mat, S, sh, rank })`.
+
+- Die zwei Männer stehen auf den Gelenken der Soldaten, der Biker auf dem Motorrad des Macheten-Bikers. Stufe II zeigt eine Stahlplatte je Schulter, Stufe III zwei goldene.
+- **Ninja mit Klinge:** Kurzschwert in der Hand, leere Scheide auf dem Rücken. Getarnt (`u.cam`) läuft er vorgebeugt und wirft keinen Schatten, beim Verschwinden und Auftauchen ein Rauchstoß, beim Ausholen die Klinge über dem Kopf, beim Schlag ein heller Bogen. Durchsichtig macht ihn die vorhandene Tarnung in `render3d.js`; dort neu: ein getarnter Ninja hinterlässt keine Spuren und keinen Bodenschein. Kein Fern-Modell für ihn (ein später getauschtes Netz wäre nicht durchsichtig).
+- Der Biker liest `u.tg`, `u.rc` und `u.ga`. Ohne Todesablauf.
+- Angesehen nur in der Modellansicht (im Browser eingehängt). Die Durchsichtigkeit und eine Partie sind nicht angesehen; Leistung nicht gemessen.
+
+## Feld und drei Fallen (31.12.2026, Optik gebaut)
+
+- **Problem:** Das Feld ist kahl, und es gibt nur eine Sache zum Auslösen (den Brandgraben).
+- **Ziel:** je Seite drei Fallen, die zum Haus hin stärker werden: Minenfeld (löst selbst aus), Brandgraben (wie heute), Dammbruch (einmal je Partie, die Welle wirft zurück); dazu ein liebevolleres Feld. Das Zielbild ist freigegeben, mit zwei Wünschen: Wasser mit vorab berechneter Physik, mehr Liebe auf der ganzen Karte.
+- **Gebaut:** `tug-field.js` (Verzierung, Minen, Staubecken, Wiedergabe der Welle auf der Grafikkarte), `tug-field-map.js` (Plätze, Zustände, zusätzliche Kartenteile und Böden), `tools/bake-flood.mjs` (Flachwasser-Simulation, 96 x 77 Zellen, 72 Bilder; schreibt `tug-flood.png` 165 KB und `tug-flood-data.js` 17 KB). Keine Downloads.
+- **Schnittstelle zu den Regeln:** `b.tug.mines[team] = { ready: Tick }`, `b.tug.dam[team] = null | { at: Tick }`. Ohne diese Felder wird die Falle nicht gezeichnet. Die Welle läuft vom Damm zur Mitte, je Sekunde bis 510 / 850 / 1150 / 1390 / 1610 Einheiten (`FRONT`).
+- **Stand:** lokal mit gesetztem Zustand angesehen. Offen: Regeln für Minen und Damm, Leistung nicht gemessen, auf dem Testsystem noch nicht angesehen.
+
+### Runde 2 (31.12.2026, nach strengem Blick auf die Bilder: Zielbild noch nicht erreicht)
+
+| Schwäche | Ziel | Dateien |
+|---|---|---|
+| Welle wirkt wie ein runder Fladen, am Ende wie eine Folie | gerichtete, breite Front quer über die Bahn mit Wucht, Trümmer, nasser Boden mit Schaumrand | `tools/bake-flood.mjs`, `tug-water.js`, `tug-flood.png`, `tug-flood-data.js` |
+| Minenexplosion sieht aus wie Tintenklecks | Feuerball, fliegende Erde, Krater, dünner Rauch, ohne Bodenringe | `tug-field.js`, `tug-mine-fx.js` |
+| Bahnboden wie liniertes Papier mit Flecken | ruhiger Sand, Laufspuren, wenige Steine, Verwehungen am Rand, Teamfarbe nur als Hauch | `tug-marks.js`, `tug-field-map.js`, Boden in `tug-scene.js` |
+
+**Ergebnis Runde 2:** alle drei Schwächen bearbeitet und in Bildern angesehen. Ruhiger Sand mit Pflaster-Rund (die Spurrillen aus `createLane` sind entfernt), Minen mit Blitz, Feuerball, Erdbrocken, Rauch und Krater, Staudamm bricht sichtbar und läuft leer, die Welle steht als Front quer über die Bahn und lässt nasse Erde zurück. Film 145 KB, Daten 50 KB. Front je Sekunde: 510 / 930 / 1330 / 1610. Alle Tests grün (1677). Kosten: drei Bildbearbeiter je rund 230.000 bis 245.000 Token und 5 bis 6 Minuten, Kritik davor 115.000.
+
+**Offen:** Feuerbälle wirken gleichförmig; die Welle verdeckt anfangs den Torbruch; Nacht, Performance-Modus der neuen Teile und Bildrate sind nicht geprüft.
+
