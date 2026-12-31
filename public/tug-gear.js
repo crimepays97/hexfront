@@ -2,6 +2,7 @@
 // Each card gets one module of the workshop, drawn from the seed of the match (own dice: b.rng is not touched), the same for both sides. The pool is read
 // from fits.js, so new modules are drawn without a change here. In a unit the gear is its `ft` code with a mark at the end ('long.~'): the rules read it
 // through fitFx below, with smaller effects than in the workshop; the model shows the module as usual (fits.js ignores the mark).
+import { TUG } from './tug-cards.js';
 import { MODULES, fitClass, slotsOf, slotMods, modRows, statName, fitFx as workshopFx } from './fits.js';
 
 const MARK = '.~';
@@ -61,13 +62,16 @@ export function gearRows(seed, card) {
 /** Combo: kills of a side within `window` ticks of each other; a stage gives its speed for `ticks`. */
 export const COMBO = { window: 3 * 60, ticks: 5 * 60, stages: [5, 10, 20], speed: [1, 1.05, 1.1, 1.15] };
 export const comboSpeed = (b, team) => { const c = b.tug?.combo?.[team]; return c && b.tick < c.until ? COMBO.speed[c.level] : 1; };
-const fast = new WeakMap(); // stats object -> [by level] the same, faster (kept stable for the caches of sim.js)
-/** The numbers of a bought unit while its side has a combo bonus. */
+/** Factor on speed and rate of fire of a side's bought units during its assault. */
+export const tugRush = (b, team) => (b.tick < (b.tug?.rush?.[team] ?? 0) ? TUG.v2.rush.factor : 1);
+const fast = new WeakMap(); // stats object -> factor -> the same, faster (kept stable for the caches of sim.js)
+/** The numbers of a bought unit while its side has a combo bonus or an assault (the rate of fire of the assault: sim.js). */
 export function comboStats(b, u, d) {
-  const f = u.born === undefined ? 1 : comboSpeed(b, u.team);
+  const f = u.born === undefined ? 1 : comboSpeed(b, u.team) * tugRush(b, u.team);
   if (f === 1) return d;
   let m = fast.get(d);
-  if (!m) fast.set(d, (m = []));
-  const lv = b.tug.combo[u.team].level;
-  return (m[lv] ??= { ...d, s: d.s * f });
+  if (!m) fast.set(d, (m = new Map()));
+  let o = m.get(f);
+  if (!o) m.set(f, (o = { ...d, s: d.s * f }));
+  return o;
 }

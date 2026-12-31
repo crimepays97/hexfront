@@ -1,0 +1,53 @@
+/* "Tauziehen": statistics and ghost list (full pages over the menu), numbers and note on the end screen */
+.tm-page{position:fixed;inset:0;z-index:120;overflow:auto;background:#201609;color:#f1e3c0;font:14px/1.45 'Courier Prime','Courier New',monospace}
+.tm-wrap{max-width:1180px;margin:0 auto;padding:18px 16px 28px}
+.tm-page header{display:flex;align-items:center;gap:18px;margin-bottom:12px}
+.tm-page h2{margin:0;color:#d8b46a;font-size:28px;letter-spacing:.14em;text-transform:uppercase}
+.tm-page h3{margin:0 0 10px;color:#d8b46a;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.tm-page h4{margin:10px 0 2px;color:#d8b46a;font-size:14px}
+.tm-page p{margin:8px 0}
+.tm-b{font:700 13px/1 'Courier Prime','Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;color:#f1e3c0;background:#201609;border:1px solid #d8b46a;padding:10px 14px;cursor:pointer}
+.tm-b:hover:not(:disabled),.tm-b:focus-visible{background:#4a3414;outline:0}
+.tm-b:disabled{opacity:.45;cursor:default}
+.tm-b.tm-danger{background:#e08a6a;border-color:#e08a6a;color:#201609}
+.tm-empty{list-style:none;text-align:center;margin:48px 0;font-size:18px}
+.tm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;align-items:start}
+.tm-panel{background:#35250f;border:1px solid #7d5f2e;padding:14px}
+.tm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.tm-grid.tm-two{grid-template-columns:repeat(2,1fr)}
+.tm-tile{display:flex;flex-direction:column;background:#201609;border:1px solid #7d5f2e;padding:8px 10px}
+.tm-tile b{font-size:19px}
+.tm-tile small{font-size:12px;opacity:.8}
+.tm-win b{color:#a6cf7c}
+.tm-loss b{color:#e08a6a}
+.tm-intro{border-left:4px solid #d8b46a;padding-left:12px}
+.tm-games{list-style:none;margin:0;padding:0}
+.tm-game{display:grid;grid-template-columns:100px 1fr auto 1fr;gap:12px;align-items:center;background:#35250f;border:1px solid #7d5f2e;padding:10px 12px;margin-bottom:8px}
+.tm-game>i{font-style:normal;opacity:.75}
+.tm-when{font-size:12px;opacity:.8}
+.tm-side p{margin:0 0 4px}
+.tm-side .tm-b{margin-top:6px;width:100%;max-width:400px;padding:8px}
+.tm-tag{border:1px solid #7d5f2e;font-size:11px;padding:1px 6px;margin-left:6px}
+.tm-tag.tm-on{background:#a6cf7c;border-color:#a6cf7c;color:#201609;font-weight:700}
+.tm-cards{display:flex;flex-wrap:wrap;gap:4px;min-height:38px}
+.tm-cards i{width:64px;height:38px;border:1px solid #7d5f2e;background:#201609 center/cover no-repeat}
+.tm-cards i.tgk-shot{background-size:contain,cover;background-position:center,center}
+.tm-privacy{border:1px solid #d8b46a;background:#2b1e0c;padding:10px 14px;margin-top:12px;font-size:13px}
+.tm-link{font:inherit;color:#d8b46a;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.tm-long{max-height:260px;overflow:auto;border-top:1px solid #7d5f2e;border-bottom:1px solid #7d5f2e;margin:8px 0;padding:0 8px 8px 0}
+.tm-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.tm-actions [hidden]{display:none}
+.tm-switch{display:flex;align-items:center;gap:10px;font:700 14px 'Courier Prime','Courier New',monospace;color:inherit;background:none;border:0;padding:4px;cursor:pointer}
+.tm-switch i{width:42px;height:20px;border:1px solid #d8b46a;border-radius:11px;position:relative}
+.tm-switch i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#d8b46a;transition:left .15s}
+.tm-switch[aria-checked=true] i{background:#d8b46a}
+.tm-switch[aria-checked=true] i::after{left:25px;background:#201609}
+.tm-ask{display:flex;align-items:center;gap:8px;border:1px dashed #e08a6a;padding:4px 8px}
+@media (max-width:760px){.tm-game{grid-template-columns:1fr}.tm-cols{grid-template-columns:1fr}}
+#tug .tg-screen.tm-on .tg-box>p{display:none}
+#tug .tm-over{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#tug .tm-over .tm-tile{padding:6px 4px;background:#0006;border-color:#e3be6e57}
+#tug .tm-over b{font-size:17px}
+#tug .tm-note{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;text-align:left}
+#tug .tm-note button{flex:none;min-height:32px;padding:0 10px}
+@media (min-height:640px){#tug .tg-screen.tm-on .tg-box footer{order:1}#tug .tm-over~.tm-note,#tug .tg-screen.tm-on .tm-note{order:2}}

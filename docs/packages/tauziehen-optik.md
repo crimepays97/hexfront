@@ -162,3 +162,13 @@ Einheiten und Schläge freigestellt (längere Seite über 900 px) unter `public/
 **Geprüft:** Kartenwahl mit probeweise eingesetztem CSS (1920 und 1600 breit angesehen, 1366 nur gemessen), Übersichtsbogen angesehen, 3 Testdateien grün. **Offen:** Einbau in Kartenwahl und Infofenster.
 
 **Kosten:** Bild-Experte etwa 317k Token / 814 s (Fortsetzung von Runde 10), Ablage 95k / 31 s.
+
+## Runde 15, Kiste, Sturmangriff, Trommeln (31.12.2026)
+
+`tug-event.js` und `tug-event-sfx.js`, eingehängt in `tug-look-fx.js`. Kiste: Abwurf am Fallschirm, Fortschritt je Seite als Balken und Fahnen, Deckel springt auf, Belohnung als Text (beim Gegner klar benannt). Sturmangriff: Horn, Signalrakete, Banner, Fahnen, Staub. Trommeln setzen ein und werden dichter, je näher die Front an ein Haus rückt (Musik-Regler).
+
+Gelesen wird tolerant: `b.tug.crate = null | { x, y, at, hold, by, takenAt, prize: {de,en} }` und `b.tug.rush = [bisTick0, bisTick1]`. Ohne diese Werte erscheinen Kiste und Sturm nicht. Die Öffnung braucht `takenAt`, `by` und `prize` noch kurz nach dem Holen.
+
+**Geprüft:** Standbilder mit von Hand gesetztem Stand, keine Konsolenfehler, Geometrien wachsen nicht, nach Verlassen und bei Pause kein Ton, Trommelspitze 0,41, 13 Tests grün. **Offen:** Klang und Bewegung nicht angehört oder angesehen.
+
+**Kosten:** ein Experte in zwei Läufen, 508 s / 260k und 629 s / 282k Token.
