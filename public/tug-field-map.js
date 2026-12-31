@@ -20,10 +20,10 @@ export function damPhase(s, tick) {
 
 // ----- the map round the lane: more life on the ground and beside the lane -----
 /** More of everything round the lane, as items and painted ground of the editor map. pad: where the lane lies in the map; lean: performance mode. */
-export function dressMap(map, w, ch, pad, lean) {
+export function dressMap(map, w, ch, pad, lean, damAt = FIELD.dam.at) {
   if (w <= 4000) return;
   const r = seeded(17), jit = (n) => Math.round((r() - 0.5) * n), pick = (l) => l[Math.floor(r() * l.length)];
-  const dams = [0, 1].map((t) => trapX(FIELD.dam.at, t, w));
+  const dams = [0, 1].map((t) => trapX(damAt, t, w)), k = w / 8000; // the places below were set on a lane 8000 long
   // where the reservoirs stand, nothing of the village does
   map.items = map.items.filter((i) => !dams.some((d) => Math.abs(i.x - pad.x - d) < 330 && i.y - pad.top > -720 && i.y - pad.top < -20));
   if (lean) return;
@@ -31,8 +31,8 @@ export function dressMap(map, w, ch, pad, lean) {
   const add = (a, x, y, turn = jit(360)) => map.items.push({ a, x: Math.round(x + pad.x), y: Math.round(y + pad.top), r: turn, s: 4001 + n++ * 13 });
   const some = (list, x, y, count, spread) => { for (let i = 0; i < count; i++) add(pick(list), x + jit(spread), y + jit(spread * 0.6)); };
   // in front of the lane: low things close to it, so that nothing hides the fight
-  for (const at of [1700, 3300, 4700, 6300]) { add('sandbags', at + jit(120), ch + 190, jit(30)); some(['ammoBoxes', 'oilDrums', 'jerrycans', 'crate', 'barrel'], at + 150, ch + 220, 4, 150); }
-  for (const at of [520, 2150, 5850, w - 520]) { add(pick(['carWreck', 'tyrePile']), at + jit(200), ch + 250 + jit(80)); some(['rocks', 'dryShrub', 'grass'], at, ch + 260, 3, 340); }
+  for (const at of [1700, 3300, 4700, 6300].map((x) => x * k)) { add('sandbags', at + jit(120), ch + 190, jit(30)); some(['ammoBoxes', 'oilDrums', 'jerrycans', 'crate', 'barrel'], at + 150, ch + 220, 4, 150); }
+  for (const at of [520, 2150 * k, 5850 * k, w - 520]) { add(pick(['carWreck', 'tyrePile']), at + jit(200), ch + 250 + jit(80)); some(['rocks', 'dryShrub', 'grass'], at, ch + 260, 3, 340); }
   // caravans rest, farmers keep their fields, a market stands before the middle
   for (const at of [w * 0.17, w * 0.83]) {
     add('camp', at, ch + 640); add('tarpShelter', at + 190, ch + 590); add('cart', at - 170, ch + 570); add('firePit', at + 40, ch + 520);
