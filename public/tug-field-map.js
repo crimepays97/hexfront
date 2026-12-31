@@ -56,6 +56,11 @@ export function dressMap(map, w, ch, pad, lean) {
     if (dams.some((d) => Math.abs(x - d) < 420) || Math.abs(x - w / 2) < 320) continue;
     some(['grass', 'bush', 'dryShrub', 'opuntia', 'rocks'], x, -470 + jit(120), 2, 200);
   }
+  // life at the back doors of the village: stores, a little green
+  for (let x = 760; x < w - 600; x += 640) {
+    if (dams.some((d) => Math.abs(x - d) < 520) || Math.abs(x - w / 2) < 560) continue;
+    some(['jars', 'baskets', 'sacks', 'barrel'], x + jit(160), -590, 3, 150); some(['grass', 'bush'], x + 170, -580, 3, 180);
+  }
   // the ground itself, photographed: paving, gravel, earth and dry grass
   const id = (key) => GROUNDS.find((g) => g.key === key)?.id;
   const paint = (key, x, y, radius, strength = 1, hard = 0.6, x2 = x, y2 = y) => {
@@ -65,10 +70,8 @@ export function dressMap(map, w, ch, pad, lean) {
   paint('flagstone', w / 2, -440, 250, 0.9, 0.7);
   for (const y of [-55, ch + 55]) paint('gravel', 300, y, 80, 0.85, 0.4, w - 300, y);
   for (const d of dams) paint('pebbles', d, 20, 150, 0.95, 0.5, d, ch - 20);
-  for (let x = 700; x < w - 600; x += 430) {
-    if (dams.some((d) => Math.abs(x - d) < 260) || Math.abs(x - w / 2) < 500) continue;
-    paint(pick(['cracked', 'earth', 'cracked']), x + jit(160), 200 + r() * (ch - 400), 130 + r() * 110, 0.55 + r() * 0.3, 0.25);
-  }
+  // the lane itself: one calm bed of trodden sand, a little deeper in tone than the land round it
+  paint('dune', 380, ch / 2, ch / 2 - 40, 0.55, 0.6, w - 380, ch / 2);
   for (let x = -300; x < w + 300; x += 240) {
     paint('dryGrass', x + jit(120), ch + 420 + jit(320), 90 + r() * 140, 0.8, 0.2);
     if (r() < 0.6) paint('dryGrass', x + jit(120), -300 + jit(260), 70 + r() * 100, 0.7, 0.2);

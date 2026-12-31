@@ -1,6 +1,7 @@
 // bake-flood.mjs - computes the dam break of "Tauziehen" once and writes it down; the game only plays it back (public/tug-field.js).
 // Shallow water equations on a grid (finite volumes, HLL flux, hydrostatic reconstruction for the bed, dry ground, bed friction), so the
-// front, the reflections off the walls and the foam come out of the physics. Run: node tools/bake-flood.mjs [--preview <png>]
+// front, the reflections off the walls and the foam come out of the physics. The water first races down the spillway across the lane and
+// from there breaks forward as one broad bore; where its front stands per row is written down too (LIP), the game rolls the breaker over it. Run: node tools/bake-flood.mjs [--preview <png>]
 // Writes public/tug-flood.png (a film of the water: red = depth, green = foam, blue = wet ground) and public/tug-flood-data.js (grid, drifting wood).
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
@@ -22,12 +23,14 @@ for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
   const u = uOf(i), v = vOf(j), n = at(i, j);
   let z = Math.max(0, 1640 - u) * 0.026;
   if (u < 140) z -= 20 * (1 - step01(95, 140, u));
+  z += 3.5 * Math.sin(u * 0.021 + 2 * Math.sin(v * 0.009)) * Math.sin(v * 0.017 + u * 0.006); // hollows: what is left stands in puddles
   for (const b of rubble) { const d = Math.hypot(u - b.u, v - b.v) / b.r; if (d < 1) z += b.h * (1 - d * d); }
   bed[n] = z;
   solid[n] = u < -170 || (v < 0 && Math.abs(u) > 130) ? 1 : 0; // the bank on the house side and the back edge but for the gate; over the front edge it runs off into the sand
 }
 
 let h = new Float64Array(N), hu = new Float64Array(N), hv = new Float64Array(N);
+const lace = new Float64Array(N); // the most foam a spot has seen: it stays behind on the ground
 const foam = new Float64Array(N), wet = new Float64Array(N), DRY = 0.4;
 const vel = (n, a) => (h[n] > DRY ? a[n] / Math.max(h[n], 2) : 0);
 
@@ -65,13 +68,23 @@ function face(l, r, x, dt) {
   if (!wallR) { dh[r] += k * F[0]; n[r] += k * (F[1] + 0.5 * G * (h[r] * h[r] - hr * hr)); t[r] += k * F[2]; }
 }
 
-/** The water that shoots out of the broken gate: height and speed at the top row of the gate. */
+/**
+ * The water that shoots out of the broken gate: it runs down the spillway across the lane (JET, field units per second) and stands up
+ * there with its drive away from the dam, so the bore leaves the spillway along the whole width of the lane.
+ */
+const JET = 2600, HEAD = 92, DRIVE = 330;
 function inflow(t) {
-  const k = 1 - step01(1.9, 3.3, t);
-  if (k <= 0) return;
-  for (let i = 0; i < NX; i++) {
-    const u = uOf(i); if (Math.abs(u) > 130) continue;
-    for (let j = 0; j < 2; j++) { const n = at(i, j), d = 240 * k * (1 - 0.35 * (u / 130) ** 2); h[n] = d; hv[n] = d * 560; hu[n] = d * 430; }
+  for (let j = 0; j < NY; j++) {
+    const v = vOf(j); if (v > 1400) continue;
+    const since = t - Math.max(0, v) / JET, k = since < 0 ? 0 : 1 - step01(0.75, 1.7, since);
+    if (k <= 0) continue;
+    const lump = 1 + 0.16 * Math.sin(v * 0.019 + 1) + 0.1 * Math.sin(v * 0.047);
+    for (let i = 0; i < NX; i++) {
+      const u = uOf(i); if (u < -110 || u > 10) continue;
+      const n = at(i, j); if (solid[n]) continue;
+      const d = HEAD * k * lump; if (h[n] >= d) continue;
+      h[n] = d; hu[n] = d * DRIVE * (0.9 + 0.2 * lump); hv[n] = v < 500 ? d * 160 : 0;
+    }
   }
 }
 
@@ -96,7 +109,7 @@ function advance(dt) {
     const drag = 1 / (1 + dt * 0.011 * Math.hypot(a, b) / Math.max(d, 4) ** 0.8);
     a *= drag; b *= drag;
     const s = Math.hypot(a, b), cap = 1100 / Math.max(s, 1100);
-    d = Math.max(0, d - dt * 0.9); // the sand drinks
+    d = Math.max(0, d - dt * (1 + 22 * step01(2.6, 4.2, t))); // the sand drinks, faster once the bore has passed
     h[n] = d; hu[n] = d * a * cap; hv[n] = d * b * cap;
   }
   froth(dt);
@@ -117,22 +130,39 @@ function froth(dt) {
     const front = [n - 1, n + 1, n - NX, n + NX].some((m) => !solid[m] && h[m] <= DRY) ? 1 : 0;
     const speed = Math.hypot(u, v);
     f += dt * (0.16 * Math.max(0, squeeze - 1.4) + 1.1 * Math.max(0, steep - 0.3) * (speed / 300) + 7.5 * front * Math.min(1, speed / 240));
-    next[n] = Math.min(1, f * Math.exp(-dt * 1.45));
+    next[n] = Math.min(1, f * Math.exp(-dt * 0.8));
+    if (next[n] > lace[n]) lace[n] = next[n];
     wet[n] = 1;
   }
   foam.set(next);
 }
 
-// ---- the wood of the gate drifts along ----
-const wood = Array.from({ length: 14 }, (_, i) => ({ u: -90 + rnd() * 180, v: 10 + rnd() * 60, from: 0.05 + i * 0.11, yaw: rnd() * 6.3, spin: (rnd() - 0.5) * 2, z: 0, out: false, path: [] }));
+// ---- the front of the bore, per row across the lane ----
+const LV = { v0: 0, dv: 70, n: 21 };
+/** How far out the water stands in each row, and how high it is right behind. */
+function frontNow() {
+  return Array.from({ length: LV.n }, (_, r) => {
+    let u = 0, high = 0;
+    for (let o = -1; o <= 1; o++) {
+      const j = Math.max(0, Math.min(NY - 1, Math.round((LV.v0 + r * LV.dv - V0) / DX - 0.5) + o));
+      let i = NX - 1; while (i > 0 && h[at(i, j)] <= 9) i--;
+      let top = 0; for (let k = Math.max(0, i - 9); k <= i; k++) top = Math.max(top, h[at(k, j)]);
+      u += uOf(i) / 3; high += top / 3;
+    }
+    return [u, high];
+  });
+}
+
+// ---- the wood of the gate drifts along, the foremost pieces are carried by the bore ----
+const wood = Array.from({ length: 24 }, (_, i) => { const v = 30 + rnd() * rnd() * 1250; return { u: -80 + rnd() * 90, v, from: v / JET + 0.04 + rnd() * 0.5, yaw: rnd() * 6.3, spin: (rnd() - 0.5) * 7, ride: i % 3 ? 0.9 + rnd() * 0.15 : 1.3, z: 0, path: [] }; });
 function drift(dt) {
   for (const w of wood) {
     if (t < w.from) continue;
     const i = Math.max(1, Math.min(NX - 2, Math.floor((w.u - U0) / DX))), j = Math.max(1, Math.min(NY - 2, Math.floor((w.v - V0) / DX))), n = at(i, j);
     if (h[n] > 6) {
       const u = vel(n, hu), v = vel(n, hv);
-      w.u += u * dt * 0.92; w.v = Math.max(20, Math.min(1380, w.v + v * dt * 0.92));
-      w.yaw += dt * (w.spin + (vel(n + NX, hu) - vel(n - NX, hu) - vel(n + 1, hv) + vel(n - 1, hv)) / (4 * DX)) * Math.min(1, Math.hypot(u, v) / 120);
+      w.u += u * dt * w.ride; w.v = Math.max(20, Math.min(1380, w.v + v * dt * 0.92 + Math.sin(t * 3 + w.yaw) * 40 * dt));
+      w.yaw += dt * (w.spin * Math.min(1, Math.hypot(u, v) / 300) + (vel(n + NX, hu) - vel(n - NX, hu) - vel(n + 1, hv) + vel(n - 1, hv)) / (4 * DX));
     }
     w.z = h[n];
   }
@@ -140,7 +170,8 @@ function drift(dt) {
 
 // ---- run and write ----
 const AW = NX * COLS, AH = NY * Math.ceil(FRAMES / COLS), film = new Uint8Array(AW * AH * 3);
-let frontMax = 0; const fronts = [];
+let frontMax = 0; const fronts = [], lips = [];
+let before = frontNow();
 for (let f = 0; f < FRAMES; f++) {
   const until = f / FPS;
   while (t < until - 1e-9) {
@@ -149,12 +180,17 @@ for (let f = 0; f < FRAMES; f++) {
     const dt = Math.min(until - t, (0.42 * DX) / Math.max(fast, 900));
     advance(dt); drift(dt);
   }
-  const fade = 1 - step01(FRAMES / FPS - 1.6, FRAMES / FPS - 0.1, until); // the last of it sinks into the sand
+  const fade = 1 - step01(3.4, 5.2, until); // the last of it sinks into the sand
+  const now = frontNow();
+  const raw = now.map(([u, high], r) => [u, high, step01(60, 260, (u - before[r][0]) * FPS) * step01(14, 34, high) * (1 - step01(1380, 1580, u)) * (1 - step01(3.6, 4.4, until))]);
+  before = now;
+  lips.push(raw.map((_, r) => { const near = [raw[Math.max(0, r - 1)], raw[r], raw[r], raw[Math.min(LV.n - 1, r + 1)]]; const avg = (k) => near.reduce((a, x) => a + x[k], 0) / 4; return [Math.round(avg(0)), Math.round(avg(1) * fade), Math.round(avg(2) * 100)]; }));
   const ox = (f % COLS) * NX, oy = Math.floor(f / COLS) * NY;
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     const n = at(i, j), p = 3 * ((oy + j) * AW + ox + i), d = solid[n] ? 0 : h[n] * fade;
+    const left = step01(0.25, 0.9, lace[n]) * 0.55; // on drained ground the green channel holds the foam that was left lying
     film[p] = Math.round(Math.sqrt(Math.min(1, d / H_MAX)) * 127) * 2; // square root: thin water keeps its steps
-    film[p + 1] = d > DRY ? Math.round(foam[n] * fade * 63) * 4 : 0;
+    film[p + 1] = Math.round((d > 3 ? foam[n] : wet[n] ? left : 0) * 31) * 8;
     film[p + 2] = wet[n] ? 255 : 0;
     if (d > 8) frontMax = Math.max(frontMax, uOf(i));
   }
@@ -181,6 +217,8 @@ const data = `// written by tools/bake-flood.mjs: the grid of the baked dam brea
 export const FLOOD = { dx: ${DX}, u0: ${U0}, v0: ${V0}, nx: ${NX}, ny: ${NY}, cols: ${COLS}, frames: ${FRAMES}, fps: ${FPS}, hMax: ${H_MAX} };
 /** How far the water has come by each frame, in field units from the gate. */
 export const FRONT = ${JSON.stringify(fronts)};
+/** The front of the bore, per frame and row across the lane (row r at v0 + r * dv): [u, height of the water, strength of the breaker in %]. */
+export const LIP = ${JSON.stringify({ ...LV, rows: lips })};
 /** Per piece of wood and frame: [u, v, depth, turn], 0 before it is loose. */
 export const WOOD = ${JSON.stringify(wood.map((w) => w.path))};
 `;
