@@ -42,7 +42,8 @@ export function createField(rules, w, ch) {
   const sub = (into = group) => { const g = new THREE.Group(); into.add(g); return g; };
   const long = w > 4000; // the traps belong to the long lane
   const r = seeded(5), jit = (n) => (r() - 0.5) * n, pick = (l) => l[Math.floor(r() * l.length)];
-  const dams = long ? [0, 1].map((t) => trapX(FIELD.dam.at, t, w)) : [];
+  const damAt = rules.damBreak?.at ?? FIELD.dam.at, mineAt = rules.mineField?.at ?? FIELD.mine.at;
+  const dams = long ? [0, 1].map((t) => trapX(damAt, t, w)) : [];
 
   // ---- the dressing: a broken stone border, lamps, dry tufts, what is left of a colonnade beside the middle ----
   const deco = [], glow = [];
@@ -92,7 +93,7 @@ export function createField(rules, w, ch) {
   group.add(marks.group);
 
   // ---- the minefields ----
-  const half = FIELD.mine.half;
+  const half = rules.mineField?.half ?? FIELD.mine.half;
   const skull = keep(texs, canvas(128, 128, (g) => {
     g.fillStyle = '#f2c230'; g.beginPath(); g.moveTo(64, 4); g.lineTo(124, 116); g.lineTo(4, 116); g.closePath(); g.fill(); g.lineWidth = 8; g.strokeStyle = '#1a1406'; g.stroke();
     g.fillStyle = '#1a1406'; g.beginPath(); g.arc(64, 68, 20, 0, 7); g.fill(); g.fillRect(53, 80, 22, 16); g.fillStyle = '#f2c230'; g.beginPath(); g.arc(56, 68, 5.5, 0, 7); g.arc(72, 68, 5.5, 0, 7); g.fill();
@@ -116,7 +117,7 @@ export function createField(rules, w, ch) {
   const lipGeo = keep(geos, local(Array.from({ length: 15 }, (_, i) => { const a = (i / 17) * 6.283 + jit(0.4), d = 40 + jit(14); return rock(6 + r() * 11, Math.cos(a) * d, Math.sin(a) * d * 0.9, 3, pick(['#8a6640', '#6e4d2e', '#a27c50']), r() * 6, 0.6); })));
   const many = (geo, mat, n, into, order = 0) => { const m = new THREE.InstancedMesh(geo, mat, n); m.renderOrder = order; m.receiveShadow = true; m.frustumCulled = false; into.add(m); return m; };
   const mines = long && [0, 1].map((team) => {
-    const cx = trapX(rules.mines?.x[team] ?? FIELD.mine.at, rules.mines ? 0 : team, w), g = sub();
+    const cx = trapX(mineAt, team, w), g = sub();
     const soil = [], fence = [], signs = [], spots = [];
     for (let y = 100; y < ch; y += 190) soil.push(lie(420, 330, cx + jit(50), y, 2.8, r() * 6));
     for (const s of [-1, 1]) {
@@ -155,7 +156,7 @@ export function createField(rules, w, ch) {
   const dirt = keep(texs, canvas(64, 16, (g, wd, h) => { const gr = g.createLinearGradient(0, 0, wd, 0); for (const [at, a] of [[0, 0], [0.2, 0.85], [0.5, 0.9], [0.8, 0.85], [1, 0]]) gr.addColorStop(at, `rgba(92,68,44,${a})`); g.fillStyle = gr; g.fillRect(0, 0, wd, h); }));
   const bedMat = flat(dirt);
   const pool = keep(mats, new THREE.MeshPhongMaterial({ color: '#1f6f80', specular: '#ffe9b8', shininess: 80, transparent: true, opacity: 0.93 }));
-  const water = long ? createWater() : null;
+  const water = long ? createWater(ch / 1400) : null; // the film is baked for a lane 1400 wide
   const floods = long && [0, 1].map((team) => {
     const dir = team ? -1 : 1, cx = dams[team], g = sub(), broken = sub(g);
     const walls = [], stones = [], rubble = [], planks = [], blocks = [];

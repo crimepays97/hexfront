@@ -203,7 +203,8 @@ function dropGeo() {
   return g;
 }
 
-export function createWater() {
+/** wide: how much wider the lane is than the one the film was baked for. */
+export function createWater(wide = 1) {
   const geos = [], mats = [], texs = [];
   const keep = (list, x) => { list.push(x); return x; };
   const woodMat = keep(mats, new THREE.MeshLambertMaterial({ color: '#6d4e2e' })), plankGeo = keep(geos, new THREE.BoxGeometry(70 * WS, 9 * WS, 17 * WS));
@@ -218,7 +219,7 @@ export function createWater() {
     u.dir.value = dir;
     const shared = { film: u.film, f0: u.f0, f1: u.f1, blend: u.blend, time: u.time, dir: u.dir, air: u.air };
     const origin = f2w(cx, 0, 0);
-    const add = (o, order) => { o.position.copy(origin); o.frustumCulled = false; o.renderOrder = order; group.add(o); return o; };
+    const add = (o, order) => { o.position.copy(origin); o.scale.z = wide; o.frustumCulled = false; o.renderOrder = order; group.add(o); return o; };
     const wet = keep(mats, soaked(shared)); add(new THREE.Mesh(coarse, wet), 3);
     const wave = add(new THREE.Mesh(fine, mat), 5);
     const rows = Array.from({ length: LIP.n }, () => new THREE.Vector3());
@@ -238,7 +239,7 @@ export function createWater() {
         // in wild water a piece rolls, pitches and dips; where it is left lying it lies flat
         const wild = Math.min(1, Math.max(0, (b[0] - a[0]) * FLOOD.fps) / 420) * Math.min(1, h / 18), w = shown * (6 + (n % 5)) + n * 2.1;
         E.set(Math.sin(w) * 1.3 * wild, turn * dir, Math.sin(w * 0.73 + n) * 0.8 * wild);
-        wood.setMatrixAt(n, M.compose(P.copy(f2w(cx + dir * at, v, 5 + h * 1.4 + (10 + 22 * Math.max(0, Math.sin(w * 0.6))) * wild)), Q.setFromEuler(E), size[n]));
+        wood.setMatrixAt(n, M.compose(P.copy(f2w(cx + dir * at, v * wide, 5 + h * 1.4 + (10 + 22 * Math.max(0, Math.sin(w * 0.6))) * wild)), Q.setFromEuler(E), size[n]));
       });
       wood.instanceMatrix.needsUpdate = true;
     }
