@@ -50,7 +50,7 @@ const U = {
 };
 const FACS = ['aegis', 'cartel', 'krasny', 'freedom'];
 for (const f of FACS) { // the emplacements with a crew: the men of the faction
-  U['mor-' + f] = { f, k: 'mor', w: '@' + f, a: 0.6, do: 'mortar' }; U['mg-' + f] = { f, k: 'mg', w: '@' + f, a: 0.6, do: 'burst', up: 0.5 }; U['camp-' + f] = { f, k: 'camp', a: 0.75, do: 'none', add: 'squad' }; U['pak-' + f] = { f, k: 'pak', w: '@' + f, a: 0.6, do: 'rocket', up: 0.6 };
+  U['mor-' + f] = { f, k: 'mor', w: '@' + f, a: 0.6, do: 'mortar' }; U['mg-' + f] = { f, k: 'mg', w: '@' + f, a: 0.6, do: 'burst', up: 0.5 }; U['camp-' + f] = { f, k: 'camp', a: 0.75, do: 'none', add: 'squad' }; U['pak-' + f] = { f, k: 'pak', w: '@' + f, a: 0.6, do: 'rocket', up: 0.6 }; U['flak-' + f] = { f, k: 'flak', w: '@' + f, a: 0.75, do: 'burst', up: 0.5 };
 }
 window.CARD_KEYS = Object.keys(U);
 // level II and III of the units, for the wiki (Bene 26.12.2026): <key>-2, <key>-3, the same scene with the look of the level (model-level.js, model-level-veh.js)
@@ -62,7 +62,7 @@ const jet = (scene, a, dir, L, k) => { for (let i = 0; i < 16; i++) { const t = 
 // stands in the upper part, above the name and the values that lie over the lower half.
 const upright = (key, c) => (window.__wiki ? { ...c, ...(c.from === undefined && c.do !== 'cruise' ? { a: Math.max(c.a, c.air ? 1.1 : 1.15) } : {}), ...(c.wiki || {}) } : c);
 // The wiki cards of fortifications and buildings (Bene 23.12.2026): every level of an emplacement, the boss's hideout and his SUV.
-for (const f of FACS) for (const k of ['mor', 'mg', 'pak']) for (const lv of [2, 3]) U[k + '-' + f + '-' + lv] = { ...U[k + '-' + f], w: '@' + f + ' L' + lv };
+for (const f of FACS) for (const k of ['mor', 'mg', 'pak', 'flak']) for (const lv of [2, 3]) U[k + '-' + f + '-' + lv] = { ...U[k + '-' + f], w: '@' + f + ' L' + lv };
 U.bun = { f: 'cartel', k: 'bun', a: 0.75, do: 'none' }; U.bsv = { f: 'cartel', k: 'bsv', a: 0.8, do: 'none' };
 for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   const c = upright(key, c0);

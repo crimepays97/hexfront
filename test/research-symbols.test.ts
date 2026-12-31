@@ -22,22 +22,18 @@ describe("research cards with symbols", () => {
     expect(short("stuetz")).toEqual([["hp", "+300", 100, 400], ["speed", "+50 %", "1,5 m", "2,2 m"]]);
     expect(short("spreng")).toEqual([["dmg", "300", null, 300], ["splash", "2,9 m", null, "2,9 m"]]);
   });
-  it("shows the unit and the symbols, the words only in the hover window", () => {
-    const de = html("de");
+  it("has a picture for every research below the big ones", () => {
     for (const f of FACS) for (const nd of nodesOf(f).filter((x: any) => !x.fork && !x.hide)) {
       expect(SYMBOL_CARDS[nd.k], `${f} ${nd.k}`).toBeTruthy();
       expect(existsSync(`public/img/card/${SYMBOL_CARDS[nd.k]}.webp`)).toBe(true);
     }
-    const card = de.slice(de.indexOf('data-k="schule"'), de.indexOf("</button>", de.indexOf('data-k="schule"')));
-    expect(card).not.toContain("rv-what");
-    expect(card.slice(0, card.indexOf('class="rv-more"'))).not.toContain(">Reichweite<");
-    expect(card.slice(card.indexOf('class="rv-more"'))).toContain("35,3 m → 38,2 m");
-    expect(html("en")).toContain("35.3 m → 38.2 m");
   });
-  it("leaves the two cards of the decision with their words", () => {
+  it("draws one package per branch and the two big ones, the words only in the panel that slides in (Bene 31.12.2026)", () => {
     for (const f of FACS) {
-      expect((html("de", f).match(/rv-symc/g) || []).length, f).toBe(nodesOf(f).filter((x: any) => !x.fork && !x.hide).length);
-      expect(html("de", f)).toContain("rv-what");
+      const out = html("de", f), branches = new Set(nodesOf(f).filter((x: any) => !x.fork && !x.hide).map((x: any) => x.br));
+      expect((out.match(/rv-pack"/g) || []).length, f).toBe(branches.size);
+      expect((out.match(/rv-slide/g) || []).length, f).toBe(branches.size + 2);
+      for (const part of out.split("<button").slice(1).map((b) => b.slice(0, b.indexOf("</button>"))).filter((b) => b.includes("rv-slide"))) expect(part.slice(part.indexOf(">") + 1, part.indexOf("rv-slide"))).not.toContain("rv-what");
     }
   });
   it("reads the numbers of the other three trees from the game", () => {

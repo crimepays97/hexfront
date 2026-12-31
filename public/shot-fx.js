@@ -138,7 +138,7 @@ const GUNS = {
   gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, rpg: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
   mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 }, vos: { fl: 17, lick: 26, smoke: 0.7, case: 1 }, hal: { fl: 17, lick: 26, smoke: 0.7, case: 1 }, dhe: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 },
   mini: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 }, kol: { fl: 70, lick: 120, smoke: 14, big: 1 }, zar: { fl: 80, lick: 135, smoke: 16, big: 1 }, shm: { fl: 80, lick: 135, smoke: 16, big: 1 }, mas: { fl: 100, lick: 170, smoke: 22, big: 1.5 },
-  pak: { fl: 26, lick: 30, smoke: 6, tube: 1, back: 1 }, mor: { fl: 60, lick: 90, smoke: 16, big: 1.2, up: 1 },
+  pak: { fl: 26, lick: 30, smoke: 6, tube: 1, back: 1 }, flak: { fl: 22, lick: 34, smoke: 3 }, mor: { fl: 60, lick: 90, smoke: 16, big: 1.2, up: 1 },
 };
 const gunKey = (t, w) => (t === 'sol' ? Object.keys(GUNS).find((k) => (w || '').startsWith(k)) || 'ak' : t);
 
@@ -167,13 +167,14 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     else if (t === 'nar') par = d.nar?.crew?.[2]?.d.wg; // the passenger's Uzi
     else if (t === 'mg') par = d.nest?.gun;
     else if (t === 'pak') { par = d.nest?.gun; two = !d.nest?.one; }
+    else if (t === 'flak') par = d.nest?.gun;
     else if (t === 'dro' || t === 'dhe' || (t === 'vos' || t === 'hal')) par = d.gun;
     else if (t === 'mgx') par = e.group;
     if (!par) return;
     let tp = tips.get(key);
     if (!tp) {
       tp = { front: [], back: [] };
-      if ((t === 'mg' || t === 'pak') && d.nest.muzzles) { tp.front = d.nest.muzzles; tp.back = d.nest.backs || []; } // the upgraded weapons name their barrels themselves
+      if ((t === 'mg' || t === 'pak' || t === 'flak') && d.nest.muzzles) { tp.front = d.nest.muzzles; tp.back = d.nest.backs || []; } // the upgraded weapons name their barrels themselves
       else if (t === 'mgx') tp.front.push(new THREE.Vector3(26.4 * S, 10.7 * S, 0)); // the heavy MG at the front wall (model-mgx.js); the nest never turns
       else if (two) { for (const s of [-1, 1]) { const side = (v) => v.z * s > 0.4 * S && v.y > 0; const a = tipOf(par, dir, side), b = tipOf(par, XN, side); if (a) tp.front.push(a); if (b) tp.back.push(b); } }
       else { const a = tipOf(par, dir); if (a) tp.front.push(a); if (GUNS[gunKey(t, w)]?.tube) { const b = tipOf(par, XN); if (b) tp.back.push(b); } }

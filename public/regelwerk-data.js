@@ -434,7 +434,7 @@ const WHEN = {
   'ui:open': 'Ein Menü geht auf.', 'ui:close': 'Ein Menü geht zu.', 'ui:research': 'Eine Forschung wird gestartet.', 'ui:build': 'Etwas wird gebaut oder ausgebaut.',
   'ui:cash': 'Etwas wird verkauft.', 'ui:sitlock': 'Die eigene Lagekarte ist gewählt und festgelegt.', 'ui:sitfoelock': 'Der Gegner hat seine Lagekarte festgelegt.', 'ui:mastwon': 'Die eigene Seite erobert einen Funkturm.', 'ui:mastlost': 'Die eigene Seite verliert einen Funkturm.', 'ui:sitshow': 'Beide Lagekarten werden aufgedeckt.', 'ui:sitcall': 'Drei Lagekarten liegen zur Wahl bereit.', 'ui:sittick': 'Die Uhr tickt, während das Spiel für die Lagekarten stillsteht.', 'ui:sittock': 'Die Uhr tickt, während das Spiel für die Lagekarten stillsteht.', 'ui:sitlast': 'Die Zeit für eine Auswahl wird knapp (Fraktion, Taktikschläge, Lagekarte).', 'ui:lack': 'Geld, Öl oder Chips reichen nicht.', 'ui:alarm': 'Das Öl ist leer.',
 };
-const FORTS = ['mg', 'mgx', 'pak', 'mor'];
+const FORTS = ['mg', 'mgx', 'pak', 'flak', 'mor'];
   const [sim, rc, reg, keys, drive, nuke] = await Promise.all(['sim.js', 'rt-cards.js', 'sound-registry.js', 'sound-keys.js', 'drive-sfx.js', 'nuke-sfx.js'].map(load));
   const { UNITS, WEAPONS } = sim;
   const game = src('public/game.js');

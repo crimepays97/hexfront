@@ -27,6 +27,7 @@ export const STAGE_TAC = {
 export const STAGE = {
   bos: { pin: 1 }, dar: { d: 1000, loop: 26 },
   bik: { d: 700, loop: 9, foe: 'men' },
+  flak: { d: 700, foe: 'air' },
   nar: { d: 700, loop: 14 }, smu: { d: 500, loop: 9 }, bmb: { d: 900, loop: 9, yaw: 0.75 },
   med: { ally: 1, pin: 1, loop: 30 }, rad: { loop: 30 }, spw: { pin: 1, loop: 30 },
 };
@@ -76,7 +77,7 @@ export const SHOW = {
     const d = cfg.d ?? stageRange(b, men[0]);
     if (cfg.ally) { const a = put({ t: 'kol', team: 0, x: x + 150, y: y - 60 }); a.hp = a.mh * 0.3; SHOW.pinned.push(a); }
     else if (cfg.foe === 'men') for (const [ox, oy] of [[0, 0], [60, 45], [110, -40]]) SHOW.foes.push(put({ t: 'sol', w: 'ak', team: 1, x: x + d + ox, y: y + oy }));
-    else if (key !== 'rad' && key !== 'spw') SHOW.foes.push(put({ ...FOE, team: 1, x: x + d, y }));
+    else if (key !== 'rad' && key !== 'spw') SHOW.foes.push(put({ ...(cfg.foe === 'air' ? { t: 'dro' } : FOE), team: 1, x: x + d, y })); // 'air': only aircraft can be aimed at
     for (const p of SHOW.pinned) { p.px = p.x; p.py = p.y; }
     for (const f of SHOW.foes) { f.px = f.x; f.py = f.y; f.unseen = cfg.foe !== 'men'; }
     SHOW.b = b; SHOW.key = key; SHOW.acc = 0; SHOW.n++; SHOW.due = false;

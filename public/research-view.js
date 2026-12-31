@@ -11,7 +11,7 @@ import { cardName, unitChips, RECRUIT, REK } from './rt-cards.js';
 import { detailHtml, mountModel } from './research-detail.js';
 export { mountModel };
 
-import { BRANCHES, MAX_STUDY, NEEDS_BUILD, bonusHtml, plainBonus, whOf, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
+import { BRANCHES, MAX_STUDY, NEEDS_BUILD, bonusHtml, plainBonus, whOf, buildBlock, nodesOf, nodeOf, researchBlock, forkOther, researchCost, researchTime, PACK_NAMES, packOf, orderKeys, studyCount } from './research-tree.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
@@ -93,11 +93,12 @@ function symbolHtml(nd, ctx, t, st, note) {
 
 /** State of one node: done | busy | fork | req | air | nolab | poor | ready. */
 export function nodeState(nd, ctx) {
-  if (ctx.research?.[nd.k]) return 'done';
-  if (ctx.study?.[nd.k] !== undefined) return 'busy';
+  const keys = orderKeys(nd.k, ctx.faction); // a package counts as one research
+  if (keys.every((k) => ctx.research?.[k])) return 'done';
+  if (keys.some((k) => ctx.study?.[k] !== undefined)) return 'busy';
   const why = researchBlock(nd.k, ctx.faction, ctx.research, ctx.study);
   if (why) return why;
-  if (ctx.study && Object.keys(ctx.study).length >= MAX_STUDY) return 'wait'; // two at a time (Bene 23.12.2026)
+  if (ctx.study && studyCount(ctx.study, ctx.faction) >= MAX_STUDY) return 'wait'; // two at a time (Bene 23.12.2026)
   const bb = buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }); // the vehicle factory / the airfield must stand
   if (bb) return bb;
   if (ctx.money < researchCost(nd.k, ctx.faction)) return 'poor';
@@ -105,35 +106,55 @@ export function nodeState(nd, ctx) {
 }
 
 const met = (ctx, k) => !!ctx.research?.[k];
+/** Name of what is ordered with a research: the package's name, else its own. */
+const orderName = (k, faction, l) => (packOf(k, faction) ? PACK_NAMES[faction][nodeOf(k, faction).br][l] : nodesOf(faction).find((o) => o.k === k)?.nm[l] ?? k);
+/** The preconditions of a research as orders: a package appears once, under its first key. */
+const needKeys = (nd, faction) => [...new Set(nd.req.map((k) => orderKeys(k, faction)[0]))];
+const noteOf = (nd, ctx, t, st, l) => (st === 'req' ? `${t.req}: ${needKeys(nd, ctx.faction).filter((k) => !met(ctx, k)).map((k) => orderName(k, ctx.faction, l)).join(', ')}` : st === 'fork' ? `${t.lock}: ${forkOther(nd.k, ctx.faction)?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'poor' ? t.poor : st === 'wait' ? t.wait : '');
+const texture = (faction, br) => `/textures/research/${faction === 'freedom' ? '' : faction}${br}.jpg`;
+const costLine = (st, ctx, t, left, secs, cost) => (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${Math.round(100 * (1 - left / (secs * 60)))}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`);
+
+/** The card of a package (Bene 31.12.2026): one picture per part, its name large, one price; on hover a panel slides in that says what it does. */
+function packHtml(parts, ctx, t) {
+  const l = ctx.lang === 'de' ? 0 : 1, nd = parts[0], st = nodeState(nd, ctx), name = orderName(nd.k, ctx.faction, l), secs = researchTime(nd.k, ctx.faction) / 60;
+  const left = parts.map((p) => ctx.study?.[p.k]).find((v) => v !== undefined), note = noteOf(nd, ctx, t, st, l);
+  const pics = [...new Set(parts.flatMap((p) => SYMBOL_PICS[p.k] ?? [SYMBOL_CARDS[p.k]]))].slice(0, 4).map((u) => `<span class="rv-unit" style="background-image:url(/img/card/${u}.webp)"></span>`).join('');
+  const what = parts.map((p) => `<span class="rv-part"><strong>${esc(p.nm[l])}</strong><span class="rv-what">${bonusHtml(whOf(p, l, ctx.research?.spot))}</span></span>`).join('');
+  return `<button type="button" class="rv-n rv-${st} rv-pack" style="--bg:url(${texture(ctx.faction, nd.br)})" data-act="open:${nd.k}" data-k="${nd.k}" data-req="" data-fork="" aria-label="${esc(`${name}: ${parts.map((p) => `${p.nm[l]}, ${plainBonus(whOf(p, l, ctx.research?.spot)).replace(/\n/g, ', ')}`).join('. ')}`)}">` +
+    `<b>${esc(name)}</b><span class="rv-picks">${pics}</span>${costLine(st, ctx, t, left, secs, researchCost(nd.k, ctx.faction))}` +
+    `<span class="rv-slide" aria-hidden="true">${what}<span class="rv-time">${l ? 'Research time' : 'Forschungszeit'} ${secs} s · ${money(researchCost(nd.k, ctx.faction), ctx.lang)}</span>${note ? `<small>${esc(note)}</small>` : ''}</span></button>`;
+}
 
 function nodeHtml(nd, ctx, t) {
   const l = ctx.lang === 'de' ? 0 : 1, st = nodeState(nd, ctx), cost = researchCost(nd.k, ctx.faction), secs = researchTime(nd.k, ctx.faction) / 60;
   const left = ctx.study?.[nd.k], pct = left !== undefined ? Math.round(100 * (1 - left / (secs * 60))) : 0;
   const other = nd.fork ? forkOther(nd.k, ctx.faction) : null;
-  const note = st === 'req' ? `${t.req}: ${nd.req.filter((k) => !met(ctx, k)).map((k) => nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k).join(', ')}` : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'poor' ? t.poor : st === 'wait' ? t.wait : '';
+  const note = noteOf(nd, ctx, t, st, l);
   const sym = SYMBOL_CARDS[nd.k] ? symbolHtml(nd, ctx, t, st, note) : null;
   const bk = ctx.noBuild ? '' : buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 }); // which building the research needs at all ('' none); met: it stands in a match (the main menu has no match: no mark)
   const bm = bk && (!ctx.live ? '' : buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }) ? 'no' : 'ok');
   const bi = bk ? `<i class="${bm === 'ok' ? 'ok' : ''}">${bm === 'ok' ? '✓ ' : bm === 'no' ? '○ ' : ''}${esc(t.bld[bk](NEEDS_BUILD[nd.k][1]))}</i>` : '';
-  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}${sym ? ' rv-symc' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : ''} data-act="open:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}" ${sym ? `aria-label="${esc(sym.label)}"` : `title="${esc(whOf(nd, l, ctx.research?.spot))}"`}>` +
+  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}${sym ? ' rv-symc' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : ''} data-act="open:${nd.k}" data-k="${nd.k}" data-req="${needKeys(nd, ctx.faction).join(',')}" data-fork="${other ? other.k : ''}" ${sym ? `aria-label="${esc(sym.label)}"` : `title="${esc(whOf(nd, l, ctx.research?.spot))}"`}>` +
     `${nd.fork ? `<span class="rv-tier"><em>${t.tier[nd.t - 1]}</em></span>` : ''}` +
-    `<b>${esc(nd.nm[l])}</b>${sym ? sym.card : `<span class="rv-what">${bonusHtml(whOf(nd, l, ctx.research?.spot))}</span>`}` +
+    `<b>${esc(nd.nm[l])}</b>${sym ? sym.card : nd.fork ? '' : `<span class="rv-what">${bonusHtml(whOf(nd, l, ctx.research?.spot))}</span>`}` +
     (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`) +
-    (nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.forkNeeds}:</small>${nd.req.length ? nd.req.map((k) => `<i class="${met(ctx, k) ? 'ok' : ''}">${met(ctx, k) ? '✓' : '○'} ${esc(nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k)}</i>`).join('') : `<i class="ok">–</i>`}${bi}</span>` : '') +
+    (nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.forkNeeds}:</small>${nd.req.length ? needKeys(nd, ctx.faction).map((k) => `<i class="${met(ctx, k) ? 'ok' : ''}">${met(ctx, k) ? '✓' : '○'} ${esc(orderName(k, ctx.faction, l))}</i>`).join('') : `<i class="ok">–</i>`}${bi}</span>` : '') +
     (bk && !nd.fork && st !== 'done' ? `<span class="rv-needs"><small>${t.bld.head}:</small>${bi}</span>` : '') +
-    (sym ? sym.more : note && !(nd.fork && st === 'req') ? `<small class="rv-note">${esc(note)}</small>` : '') + `</button>`;
+    (sym ? sym.more : nd.fork ? `<span class="rv-slide" aria-hidden="true"><span class="rv-part"><strong>${esc(nd.nm[l])}</strong><span class="rv-what">${bonusHtml(whOf(nd, l, ctx.research?.spot))}</span></span><span class="rv-time">${l ? 'Research time' : 'Forschungszeit'} ${secs} s · ${money(cost, ctx.lang)}</span>${note ? `<small>${esc(note)}</small>` : ''}</span>` : note ? `<small class="rv-note">${esc(note)}</small>` : '') + `</button>`;
 }
 
 /** The detail view of the open research (ctx.open), placed over its column or, for the decision, over the two cards. */
 function openHtml(nd, ctx, t, brs, style, cls) {
   const l = ctx.lang === 'de' ? 0 : 1, st = nodeState(nd, ctx), all = nodesOf(ctx.faction), name = (k) => all.find((o) => o.k === k)?.nm[l] ?? k;
   const other = nd.fork ? forkOther(nd.k, ctx.faction) : null, bk = ctx.noBuild ? '' : buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 });
-  const needs = nd.req.map((k) => [met(ctx, k), name(k)]);
+  const needs = needKeys(nd, ctx.faction).map((k) => [met(ctx, k), orderName(k, ctx.faction, l)]), parts = packOf(nd.k, ctx.faction);
+  const shown = parts ? { ...nd, nm: PACK_NAMES[ctx.faction][nd.br], wh: [0, 1].map((i) => parts.map((p) => whOf(p, i, ctx.research?.spot)).join('\n')) } : nd;
+  if (parts) needs.length = 0; // what a package needs comes with it
   if (bk) needs.push([!buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }), t.bld[bk](NEEDS_BUILD[nd.k][1])]);
   const note = st === 'req' || st === 'air' || st === 'fact' || st === 'airf' || st === 'meth' || st === 'sat' ? '' : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'poor' ? t.poor : st === 'wait' ? t.wait : '';
   const br = brs.find(([id]) => id === nd.br);
-  return detailHtml(nd, ctx, { st, note, needs, opens: all.filter((o) => !o.hide && o.req.includes(nd.k)).map((o) => o.nm[l]), locks: other && st !== 'fork' && st !== 'done' ? other.nm[l] : '',
-    cost: money(researchCost(nd.k, ctx.faction), ctx.lang), secs: researchTime(nd.k, ctx.faction) / 60, left: ctx.study?.[nd.k], tier: t.tier[nd.t - 1], branch: nd.fork ? t.forkTitle : br ? br[l + 1] : '', style, cls });
+  return detailHtml(shown, ctx, { st, note, needs, keys: orderKeys(nd.k, ctx.faction), opens: all.filter((o) => !o.hide && (!parts || o.fork) && o.req.some((k) => orderKeys(nd.k, ctx.faction).includes(k))).map((o) => o.nm[l]), locks: other && st !== 'fork' && st !== 'done' ? other.nm[l] : '',
+    cost: money(researchCost(nd.k, ctx.faction), ctx.lang), secs: researchTime(nd.k, ctx.faction) / 60, left: orderKeys(nd.k, ctx.faction).map((k) => ctx.study?.[k]).find((v) => v !== undefined), tier: t.tier[nd.t - 1], branch: nd.fork ? t.forkTitle : br ? br[l + 1] : '', style, cls });
 }
 
 /** The whole tree of the faction as HTML. */
@@ -143,11 +164,13 @@ export function researchTree(ctx) {
   const brs = (BRANCHES[ctx.faction] ?? []).filter(([id]) => nodes.some((nd) => nd.br === id));
   const heads = brs.map(([, de, en], i) => `<h4 style="grid-column:${i + 2};grid-row:1"><b>${esc(l ? en : de)}</b></h4>`).join('');
   const tiers = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all'));
-  const tierCells = tiers.map((tier, ti) => (ti ? '' : `<div class="rv-tl" style="grid-column:1;grid-row:2 / span ${tiers.length}"><b>${t.tier[tier - 1]}</b></div>`) + brs.map(([id], i) => `<div class="rv-cell rv-cell-${id}" style="grid-column:${i + 2};grid-row:${ti + 2}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
-  const nTiers = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).length, colBg = brs.map((_, i) => `<div class="rv-colbg rv-colbg${i % 2} rv-bg-${brs[i][0]}" style="grid-column:${i + 2};grid-row:1 / span ${nTiers + 1};--bg:url(/textures/research/${ctx.faction === 'freedom' ? '' : ctx.faction}${brs[i][0]}.jpg)"></div>`).join('');
+  const packed = brs.every(([id]) => PACK_NAMES[ctx.faction]?.[id]);
+  const packCells = brs.map(([id], i) => { const parts = nodes.filter((nd) => nd.br === id).sort((a, b) => a.t - b.t); return `<div class="rv-cell rv-cell-${id}" style="grid-column:${i + 2};grid-row:2">${packHtml(parts, ctx, t)}</div>`; }).join('');
+  const tierCells = packed ? `<div class="rv-tl" style="grid-column:1;grid-row:2"><b>${t.tier[0]}</b></div>${packCells}` : tiers.map((tier, ti) => (ti ? '' : `<div class="rv-tl" style="grid-column:1;grid-row:2 / span ${tiers.length}"><b>${t.tier[tier - 1]}</b></div>`) + brs.map(([id], i) => `<div class="rv-cell rv-cell-${id}" style="grid-column:${i + 2};grid-row:${ti + 2}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
+  const nTiers = packed ? 1 : [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).length, colBg = packed ? '' : brs.map((_, i) => `<div class="rv-colbg rv-colbg${i % 2} rv-bg-${brs[i][0]}" style="grid-column:${i + 2};grid-row:1 / span ${nTiers + 1}${packed ? '' : `;--bg:url(${texture(ctx.faction, brs[i][0])})`}"></div>`).join('');
   const open = ctx.open ? all.find((nd) => nd.k === ctx.open) : null, col = open && !open.fork ? brs.findIndex(([id]) => id === open.br) : -1;
   const inCol = col >= 0 ? openHtml(open, ctx, t, brs, `grid-column:${col + 2};grid-row:1 / span ${nTiers + 1}`, '') : '';
-  const rows = `<section class="rv-tree${inCol ? ' rv-open' : ''}" data-fac="${ctx.faction}" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${colBg}${heads}${tierCells}${inCol}</section>`;
+  const rows = `<section class="rv-tree${packed ? ' rv-packed' : ''}${inCol ? ' rv-open' : ''}" data-fac="${ctx.faction}" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${colBg}${heads}${tierCells}${inCol}</section>`;
   const common = nodes.filter((nd) => nd.br === 'all');
   const forkTier = t.tier[Math.max(...forks.map((nd) => nd.t || 3)) - 1];
   const inFork = open?.fork ? openHtml(open, ctx, t, brs, '', ' rv-d-fork') : '';

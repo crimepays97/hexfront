@@ -39,7 +39,7 @@ describe("Freedom Fighters", () => {
     expect(b.scrap[0]).toBe(600 + 120); // 30 % of the scrap comes back, like the money and the chips
   });
   it("the research 'Anwerbekampagne' makes every unit 15 % cheaper in money and chips, only for the Rebels", () => {
-    expect(RT.research.recruit).toBe(500_000);
+    expect(RT.research.recruit).toBe(250_000); // halved (Bene 31.12.2026)
     expect(researchOpen("recruit", "freedom")).toBe(true);
     for (const f of ["aegis", "cartel", "aurora", "krasny"]) expect(researchOpen("recruit", f)).toBe(false);
     const res = { recruit: true };

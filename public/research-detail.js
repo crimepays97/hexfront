@@ -19,7 +19,7 @@ export const RESEARCH_SHOWS = {
 };
 
 const BUILDING = { hq: ['Hauptgebäude', 'Head quarters'], oil: ['Bohrturm', 'Oil derrick'], chip: ['Chipfabrik', 'Chip factory'] };
-const PER_FACTION = new Set(['mor', 'mg', 'pak', 'camp']); // their card picture is one per faction
+const PER_FACTION = new Set(['mor', 'mg', 'pak', 'flak', 'camp']); // their card picture is one per faction
 const T = {
   de: { now: 'sofort', back: 'Zurück zur Übersicht', go: 'Erforschen', done: 'erforscht', runs: 'wird erforscht, noch', sec: 's', time: 'Forschungszeit', needs: 'Voraussetzung', opens: 'Schaltet frei', locks: 'Sperrt für immer', price: 'Preis' },
   en: { now: 'instant', back: 'Back to the overview', go: 'Research', done: 'researched', runs: 'being researched,', sec: 's', time: 'Research time', needs: 'Requires', opens: 'Unlocks', locks: 'Locks for good', price: 'Price' },
@@ -36,7 +36,7 @@ export function shownEntry(e, faction, lang) {
 
 /** What the research changes on the unit `u`, from the values of the game: [symbol or null, name, before, after]. Effects without a number here are in the text. */
 export function changedValues(k, u, faction, research, lang) {
-  const l = lang === 'de' ? 0 : 1, without = { ...research, [k]: false }, withIt = { ...research, [k]: true };
+  const keys = [k].flat(), set = (v) => Object.fromEntries(keys.map((x) => [x, v])), l = lang === 'de' ? 0 : 1, without = { ...research, ...set(false) }, withIt = { ...research, ...set(true) }; // several keys: a package
   const a = cardStats(u, without, faction), b = cardStats(u, withIt, faction), out = [], num = (n) => n.toLocaleString(l ? 'en-US' : 'de-DE');
   if (!a || !b) return out;
   const val = (key, n) => (key === 'range' ? metres(n, lang) : key === 'speed' ? kmh(n, lang) : num(n)), push = (key, x, y) => { if (x !== y) out.push([key, STAT[key][l], val(key, x), val(key, y)]); };
@@ -52,9 +52,9 @@ export function changedValues(k, u, faction, research, lang) {
 
 /** The view. o: { st, note, needs: [[met, name]], opens: [names], locks: name|'', cost: '350.000 $', secs, left (ticks), branch, tier, cls, style } */
 export function detailHtml(nd, ctx, o) {
-  const lang = ctx.lang === 'de' ? 'de' : 'en', t = T[lang], l = lang === 'de' ? 0 : 1, shows = (RESEARCH_SHOWS[nd.k] ?? []).map((e) => shownEntry(e, ctx.faction, lang));
+  const lang = ctx.lang === 'de' ? 'de' : 'en', t = T[lang], l = lang === 'de' ? 0 : 1, keys = o.keys ?? [nd.k], shows = [...new Set(keys.flatMap((k) => RESEARCH_SHOWS[k] ?? []))].map((e) => shownEntry(e, ctx.faction, lang));
   const sel = shows.find((s) => s.key === ctx.unit) ?? shows[0];
-  const rows = sel && !sel.building ? changedValues(nd.k, sel.key, ctx.faction, ctx.research ?? {}, lang) : [];
+  const rows = sel && !sel.building ? changedValues(keys, sel.key, ctx.faction, ctx.research ?? {}, lang) : [];
   const show = !sel ? '' : `<div class="rv-show">${sel.building ? `<div class="rv-bimg" style="background-image:url(${sel.pic})"></div>` : `<div class="rv-model" data-keep="1" data-model="${sel.key}" data-fac="${ctx.faction}"></div>`}<strong>${esc(sel.name)}</strong>` +
     (shows.length > 1 ? `<div class="rv-units">${shows.map((s) => `<button type="button" data-act="unit:${s.key}" aria-pressed="${s === sel}" title="${esc(s.name)}" aria-label="${esc(s.name)}" style="background-image:url(${s.pic})"></button>`).join('')}</div>` : '') + `</div>`;
   const list = (title, items) => (items.length ? `<div class="rv-fact"><dt>${title}</dt><dd>${items.join('')}</dd></div>` : '');

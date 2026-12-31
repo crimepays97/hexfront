@@ -33,12 +33,11 @@ describe("tactical training", () => {
     expect(gain).toBeGreaterThan(1.1);
     expect(gain).toBeLessThan(1.2);
   });
-  it("needs the sniper school and costs 400,000", () => {
+  it("comes with the guerrilla package for 550,000 (Bene 31.12.2026)", () => {
     const b: any = createRt(3, { factions: ["freedom", "krasny"] });
     b.money[0] = 1_000_000;
-    expect(rtApply(b, 0, { type: "research", key: "drill" })).toBe("req");
-    b.research[0] = { schule: 1 };
     expect(rtApply(b, 0, { type: "research", key: "drill" })).toBeNull();
-    expect(b.money[0]).toBe(600_000);
+    expect(Object.keys(b.study[0]).sort()).toEqual(["drill", "kav", "schule"]);
+    expect(b.money[0]).toBe(450_000);
   });
 });

@@ -8,14 +8,14 @@ import { researchCost } from "../public/research-tree.js";
 
 // "Gazprom-Aktien" is a research of Krasny Vektor again (Bene 24.12.2026, V675; from 19.12. until then a trait).
 describe("Krasny research Gazprom shares", () => {
-  it("only Krasny Vektor has it, for 500.000, without a precondition", () => {
+  it("only Krasny Vektor has it, in the oil package with OPEC for 625.000, without a precondition", () => {
     for (const f of ["krasny", "aegis", "cartel", "aurora", "freedom"]) expect(researchOpen("gazprom", f), f).toBe(f === "krasny");
-    expect(researchCost("gazprom", "krasny")).toBe(500_000);
+    expect(researchCost("gazprom", "krasny")).toBe(625_000);
   });
   it("pays 800 $/s for every level of the oil tower, without it nothing", () => {
     const b = createRt(1, { factions: ["krasny", "aegis"] });
     expect(rate(b, 0)).toBe(0);
-    b.money[0] = 500_000;
+    b.money[0] = 625_000;
     expect(rtApply(b, 0, { type: "research", key: "gazprom" })).toBeNull();
     expect(b.money[0]).toBe(0);
     rtAdvance(b, b.tick + 20 * 60 + 1);
