@@ -32,5 +32,5 @@ describe("spatial grid", () => {
       expect(fast.most).toBeGreaterThan(120);
       expect(fast.seen).toEqual(slow.seen);
     }
-  }, 300_000);
+  }, 120_000);
 });

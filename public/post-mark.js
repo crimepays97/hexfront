@@ -12,13 +12,13 @@ export const postIcon = (kind) => `<svg viewBox="0 0 24 24" aria-hidden="true">$
 const T = {
   de: {
     fuel: ['Tankstelle', 'Wird eingenommen: Tankstelle', 'Tankstelle verloren', 'Tankstelle eingenommen'], mast: ['Funkmast', 'Wird eingenommen: Funkmast', 'Funkmast verloren', 'Funkmast eingenommen'],
-    mine: 'Gehört dir', foe: 'Gehört dem Gegner', free: 'Neutral', oil: ['Dein Öl', 'Öl des Gegners', 'Öl für den Halter'], sight: 'Deckt auf im Umkreis', see: ['Du siehst Gegner in seiner Nähe, auch hinter Häusern.', 'Der Gegner sieht deine Einheiten in seiner Nähe, auch hinter Häusern.', 'Wer ihn hält, sieht Gegner in seiner Nähe, auch hinter Häusern.'],
+    mine: 'Gehört dir', foe: 'Gehört dem Gegner', free: 'Neutral', oil: ['Dein Öl', 'Öl des Gegners', 'Öl für den Halter'], sight: 'Deckt auf', half: 'halbe Stadt', see: ['Du siehst jeden Gegner in der Stadthälfte auf dieser Seite, auch hinter Häusern.', 'Der Gegner sieht deine Einheiten in der Stadthälfte auf dieser Seite, auch hinter Häusern.', 'Wer ihn hält, sieht Gegner in der Stadthälfte auf dieser Seite, auch hinter Häusern.'],
     pump: ['Die Tankstelle liefert dir Öl, solange du sie hältst.', 'Die Tankstelle liefert dem Gegner Öl.', 'Wer die Tankstelle hält, bekommt Öl.'], how: ['Steht der Gegner allein dort, verlierst du sie an ihn.', 'Stell dich allein dorthin, dann gehört sie dir. Mit mehr Einheiten geht es schneller.'], howM: ['Steht der Gegner allein dort, verlierst du ihn.', 'Stell dich allein dorthin, dann gehört er dir. Mit mehr Einheiten geht es schneller.'],
     take: 'Einnehmen mit einer Einheit', taking: ['Du nimmst ein', 'Der Gegner nimmt ein'], both: 'Umkämpft', back: 'Hol sie dir zurück.', backM: 'Hol ihn dir zurück.', foeHas: { fuel: ['Gegner hält die Tankstelle', 'Nimm sie ihm ab.'], mast: ['Gegner hält den Funkmast', 'Nimm ihn ihm ab.'] }, s: 'Öl/s',
   },
   en: {
     fuel: ['Filling station', 'Being taken: filling station', 'Filling station lost', 'Filling station taken'], mast: ['Radio mast', 'Being taken: radio mast', 'Radio mast lost', 'Radio mast taken'],
-    mine: 'Yours', foe: "The enemy's", free: 'Neutral', oil: ['Your oil', "The enemy's oil", 'Oil for the holder'], sight: 'Uncovers within', see: ['You see enemies near it, behind houses too.', 'The enemy sees your units near it, behind houses too.', 'Whoever holds it sees enemies near it, behind houses too.'],
+    mine: 'Yours', foe: "The enemy's", free: 'Neutral', oil: ['Your oil', "The enemy's oil", 'Oil for the holder'], sight: 'Uncovers', half: 'half the town', see: ['You see every enemy in the half of the town on this side, behind houses too.', 'The enemy sees your units in the half of the town on this side, behind houses too.', 'Whoever holds it sees enemies in the half of the town on this side, behind houses too.'],
     pump: ['The filling station gives you oil as long as you hold it.', 'The filling station gives the enemy oil.', 'Whoever holds the filling station gets oil.'], how: ['If the enemy stands there alone, you lose it.', 'Stand there alone and it is yours. More units take it faster.'], howM: ['If the enemy stands there alone, you lose it.', 'Stand there alone and it is yours. More units take it faster.'],
     take: 'Taking it with one unit', taking: ['You are taking it', 'The enemy is taking it'], both: 'Contested', back: 'Take it back.', backM: 'Take it back.', foeHas: { fuel: ['Enemy holds the filling station', 'Take it from them.'], mast: ['Enemy holds the radio mast', 'Take it from them.'] }, s: 'oil/s',
   },
@@ -32,7 +32,7 @@ export const badgeOf = (z) => ({ owner: z.own, take: !z.both && z.take >= 0 && z
 /** The sheet of the info window (unit-stats.js) for post z, told from the side of the player. */
 export function postInfo(z, me, lang) {
   const t = words(lang), i = z.own === me ? 0 : z.own < 0 ? 2 : 1, m = z.kind === 'mast', num = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), row = (k, v) => `<div class="ct-row"><span>${k}</span><b>${v}</b></div>`;
-  const rows = [m ? row(t.sight, num(POST.sight)) : row(t.oil[i], `+${POST.oil} ${t.s}`), row(t.take, `${POST.secs} s`)];
+  const rows = [m ? row(t.sight, t.half) : row(t.oil[i], `+${POST.oil} ${t.s}`), row(t.take, `${m ? POST.mastSecs : POST.secs} s`)];
   if (z.both) rows.push(row(t.both, '!')); else if (z.take >= 0 && z.p > 0) rows.push(row(t.taking[z.take === me ? 0 : 1], `${Math.floor(z.p * 100)} %`));
   return { card: 'sit', title: t[z.kind][0], lang, sheet: `<div class="mi-pic mi-post">${postIcon(z.kind)}</div><div class="mi-who ${['mi-me', 'mi-foe', 'mi-free'][i]}">${[t.mine, t.foe, t.free][i]}</div><p class="mi-p">${(m ? t.see : t.pump)[i]} ${(m ? t.howM : t.how)[i ? 1 : 0]}</p>${rows.join('')}` };
 }
@@ -81,10 +81,12 @@ export function postMarks(posts, { at, colors, lang }) {
   if (!posts) { if (root) root.hidden = true; return; }
   if (!root) { root = document.createElement('div'); root.id = 'postmarks'; const hud = document.getElementById('hud'); if (hud?.parentNode === document.body) hud.before(root); else document.body.append(root); /* under the panels */ addEventListener('pointermove', (e) => { mouse = e.target?.tagName === 'CANVAS' || e.target?.id === 'hud' ? [e.clientX, e.clientY] : null; }); }
   root.hidden = false;
-  while (root.children.length < posts.length) { const e = document.createElement('div'); e.className = 'po'; e.setAttribute('role', 'img'); root.append(e); }
+  // the place sits on a bare wrapper, the colours on the badge inside: moving an element that carries its own custom properties makes the browser work out its whole inside again, every frame while the table shakes
+  while (root.children.length < posts.length) { const w = document.createElement('div'), e = document.createElement('div'); w.className = 'pow'; e.className = 'po'; e.setAttribute('role', 'img'); w.append(e); root.append(w); }
+  const where = posts.map(at); // first every place is asked, then every badge is moved: asking between two moves makes the browser lay the page out again each time
   posts.forEach((z, i) => {
-    const e = root.children[i], p = at(z), m = badgeOf(z); e.hidden = !p; spots[i] = z.k === undefined ? p : null /* a house: the mouse is over the house itself */; if (!p) return;
-    e.style.transform = `translate(${Math.round(p[0])}px,${Math.round(p[1])}px) translate(-50%,-100%)`;
+    const w = root.children[i], e = w.firstChild, p = where[i], m = badgeOf(z); if (w.hidden !== !p) w.hidden = !p; spots[i] = z.k === undefined ? p : null /* a house: the mouse is over the house itself */; if (!p) return;
+    const tf = `translate(${Math.round(p[0])}px,${Math.round(p[1])}px) translate(-50%,-100%)`; if (w._tf !== tf) w.style.transform = w._tf = tf;
     if (e.dataset.kind !== z.kind) { e.dataset.kind = z.kind; e.innerHTML = `${postIcon(z.kind)}<svg class="po-r" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${R}" stroke-dasharray="${LEN}"/></svg>`; }
     const key = [m.owner, m.both, m.take?.side, m.take && Math.floor(m.take.part * 100), colors, lang].join(); if (e.dataset.k === key) return;
     e.dataset.k = key; e.classList.toggle('po-both', m.both); e.style.setProperty('--c', colors[m.owner] ?? FREE); e.style.setProperty('--t', m.take ? colors[m.take.side] : 'transparent'); e.setAttribute('aria-label', postName(z.kind, lang));

@@ -16,11 +16,11 @@ describe("Rebel range in the base numbers", () => {
   });
   it("the ten Rebel units reach as far as they did with the former +100", () => {
     const b = world();
-    for (const [w, r] of Object.entries({ rsn: 3570, gue: 2380, gur: 2380, grb: 1870, mol: 1870, rkt: 3060 })) {
+    for (const [w, r] of Object.entries({ rsn: 1200, gue: 800, gur: 800, grb: 600, mol: 600, rkt: 1000 })) {
       expect(WEAPONS[w].r, w).toBe(r);
       expect(statsFor(b, mk(b, "sol", w, 0)).r, w).toBe(r);
     }
-    for (const [t, r] of Object.entries({ tec: 2720, pkr: 3230, plz: 3570, dhe: 2890 })) {
+    for (const [t, r] of Object.entries({ tec: 900, pkr: 1100, plz: 1200, dhe: 950 })) {
       expect(UNITS[t].r, t).toBe(r);
       expect(statsFor(b, mk(b, t, undefined, 0)).r, t).toBe(r);
     }

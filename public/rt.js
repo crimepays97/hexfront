@@ -99,7 +99,7 @@ export const RT = {
   /** Money is booked every this many ticks (0.2 s). */
   gazprom: 800, // research "Gazprom-Aktien" of Krasny Vektor: money per second for every level of the own oil tower (a trait from 19.12. to V674)
   payTicks: 12, // ticks: after an air strike the next one of that team waits 30 s
-  fog: false, // the fog of war is out of the game for now (Bene 30.12.2026). true brings it back everywhere, with the satellite station and the radio masts, which only lift fog (b.clear)
+  fog: true, // the fog of war, with the satellite station and the radio masts (back since Bene 31.12.2026; it was out from V745). false takes all three out again: both sides then see everything (b.clear)
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
@@ -273,7 +273,7 @@ function otherMap(m) {
     if (city.$nav && (city.$nav.x1 - city.$nav.x0) * h > 8e7) city.$cell ??= 20; // a large map: coarser path cells, they are searched again whenever a house falls
     return city;
   };
-  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, spawnY: m.spawnY, goal: m.goal > 0 ? Math.round(m.goal) : undefined, town }; // goal: a map may set the points that win (maps/vostokgorod.js)
+  return { id: m.id ?? 'custom', w, h, nestX: m.nestX, pad: m.spawnPad, edge: m.edge, spawnY: m.spawnY, goal: m.goal > 0 ? Math.round(m.goal) : undefined, posts: Array.isArray(m.posts) && m.town ? m.posts : undefined, town }; // goal: a map may set the points that win (maps/vostokgorod.js)
 }
 /** The money a match starts with. */
 export const startOf = (b) => (b.alt ? RT.altStart : RT.start);
@@ -308,6 +308,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   houseSecs(b.hz, b.city); // a map may give its buildings their own time to take
   if (b.hz.ids.length) b.goal = map?.goal ?? houseTarget(b.hz); // the values of all houses times 40 (houses.js)
   if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; if (!map) b.posts = makePosts(b.w, b.clear); }
+  if (b.alt && map?.posts) b.posts = makePosts(b.w, b.clear, map.posts); // a map with posts of its own
   if (b.alt && (b.plaza || b.city.some((c) => c.boon))) bonusHouses(b); // the posts stand on the ground of the Classic only (maps/classic-front.js)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
@@ -625,16 +626,19 @@ function applyOne(b, team, a) {
   if (TACTICS.includes(a?.type) && b.tactics?.[team] && !b.tactics[team].includes(a.type)) return "tactic"; // not one of the two chosen strikes
   if (a?.type === "strike") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    // the new Classic: two marks for one price and one cooldown, a jet for each, the second STRIKE.second later (Bene 31.12.2026). Without a second mark it is the old strike (bots, older clients).
+    const two = !!b.alt && a.x2 !== undefined;
+    if (two && (!Number.isFinite(a.x2) || !Number.isFinite(a.y2) || a.x2 < 0 || a.x2 > b.w || a.y2 < 0 || a.y2 > b.ch || (b.edge && Math.abs(a.y2 - b.ch / 2) > b.edge[Math.min(b.edge.length - 1, Math.floor(a.x2 / (b.w / b.edge.length)))]))) return "bad";
     if (b.tick - b.strikeAt[team] < coolOf(b, team, RT.strikeCool)) return "cool";
     if (b.money[team] < tacPrice(b, team, "strike")) return "money";
     b.strikeAt = b.strikeAt.map((v, i) => (i === team ? b.tick : v)); // new array: rtPreview works on a shallow copy
     payStrike(b, team, "strike");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "strike", 1) };
     // new arrays, never changed in place: rtPreview runs orders on a shallow copy
-    const bombs = strikeBombs({ team: sideOf(team), x: a.x, y: a.y });
-    b.bombs = [...b.bombs.slice(b.bomb), ...bombs.map((o) => ({ ...o, tick: o.tick + b.tick }))].sort((p, q) => p.tick - q.tick);
+    const made = (two ? [[a.x, a.y, 0], [a.x2, a.y2, Math.round(STRIKE.second / DT)]] : [[a.x, a.y, 0]]).map(([x, y, off]) => ({ id: b.nid++, ...mark(b, team), x, y, tick: b.tick + off, bombs: strikeBombs({ team: sideOf(team), x, y }), ...(off ? { nd: 1 } : {}) })); // nd: the second run of one order (its tick lies ahead: the jet event and the bomb follow from it)
+    b.bombs = [...b.bombs.slice(b.bomb), ...made.flatMap((s) => s.bombs.map((o) => ({ ...o, tick: o.tick + s.tick })))].sort((p, q) => p.tick - q.tick);
     b.bomb = 0;
-    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), { id: b.nid++, ...mark(b, team), x: a.x, y: a.y, tick: b.tick, bombs }];
+    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), ...made];
     return null;
   }
   if (a?.type === "gunship") {
@@ -1272,7 +1276,7 @@ export function rtStep(b, ev = []) {
   construct(b, ev);
   for (const team of playersOf(b)) burnOil(b, team);
   for (const s of b.strikes) {
-    if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
+    if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team, ...(s.nd ? { nd: 1 } : {}) });
     else if (b.tick === s.tick + Math.round((STRIKE.from - STRIKE.fall) / DT)) { // the bomb leaves the jet (view only): from where the jet of strike-fx.js is
       const dir = s.team === 0 ? 1 : -1, v = Math.max(STRIKE.cruise, ((dir > 0 ? s.x : b.w - s.x) + STRIKE.edge) / (STRIKE.pre + STRIKE.past));
       ev.push({ k: "bmbdrop", x: s.x - dir * v * (STRIKE.fall + STRIKE.past), y: s.y, x1: s.x, y1: s.y, z0: STRIKE.height, T: STRIKE.fall, team: s.team, strike: 1 });
@@ -1409,7 +1413,7 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "unman") return Number.isInteger(a.id) && a.id >= 0;
   if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
-  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
+  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h && (a.x2 === undefined || (Number.isFinite(a.x2) && a.x2 >= 0 && a.x2 <= max.w && Number.isFinite(a.y2) && a.y2 >= 0 && a.y2 <= max.h));
   if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "gunship") return true;
@@ -1464,7 +1468,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
     research: () => ({ type: "research", key: a.key }),
-    strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y) }),
+    strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y), ...(a.x2 !== undefined ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     gunship: () => ({ type: "gunship" }),
     nuke: () => ({ type: "nuke", x: Math.round(a.x), y: Math.round(a.y) }),
     shot: () => ({ type: "shot", gun: a.gun, x: Math.round(a.x), y: Math.round(a.y) }),

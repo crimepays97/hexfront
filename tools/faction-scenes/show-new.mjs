@@ -3,7 +3,7 @@
 // Names wikiAegis are the wiki's faction tiles (640 x 960, own out dir: public/img/wiki).
 // Names forkKoenige, forkVolk are the two big tier III cards of Nunca Voltar (960 x 720 jpg, out dir: public/textures/research).
 // Names resScrap, resTunnel, resGuer are the pictures behind the branches of the research tree (720 x 750 jpg, out dir: public/textures/research).
-// Names opHospital, opMarket, ... are the pictures of the buildings of the mode Operation (960 x 600, out dir: public/img/op; hero-defs10.js).
+// Names opHospital, opMarket, opDepot, opInn are the pictures of buildings with a bonus (960 x 600, out dir: public/img/op; hero-defs10.js).
 // Names tacStrike, tacEmp, tacGunship, tacNuke are the pictures of the tactic choice (720 x 1080, own out dir: public/img/tactic).
 // Name wideNuke is the atom bomb of the wiki and the unit bar: nuke-wiki.webp -> public/img/wiki/build/nuke.webp, nuke-card.webp -> public/img/card/nuke.webp.
 // Always in the high-quality mode of the game (Bene 22.12.2026, hero.js draw). Needs the dev server (the models come from there) and Chrome.

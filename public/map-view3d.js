@@ -195,20 +195,10 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   }
 
   const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), spot = new THREE.Vector3(), aim = (cx, cy) => { const r = ctx.canvas.getBoundingClientRect(); ray.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: 1 - ((cy - r.top) / r.height) * 2 }, ctx.camera); };
-  const coats = new Map(), coat = (color) => coats.get(color) ?? coats.set(color, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })).get(color);
   const plateM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, depthTest: false });
   const api = {
     root, sync(what = 'all') { if (what === 'ground') { dirty.add('ground'); return; } if (what !== 'items') dirty.add('land'); if (what !== 'land') dirty.add('items'); },
     grid(on) { showGrid = on; if (grid) grid.visible = on; }, peace,
-    /** Lays a team colour over the house or building of item n (null: none): who holds it (op-view.js). Call as often as you like. */
-    tint(n, color) {
-      for (const set of solids.values()) for (const e of set) {
-        if (e.n !== n || (e.o.userData.tint ?? null) === color) continue;
-        for (const c of e.o.userData.coats ?? []) c.parent?.remove(c);
-        const meshes = []; if (color) e.o.traverse((q) => { if (q.isMesh && !q.userData.coat) meshes.push(q); });
-        e.o.userData.tint = color; e.o.userData.coats = meshes.map((q) => { const c = new THREE.Mesh(q.geometry, coat(color)); c.userData.coat = c.userData.kept = true; c.renderOrder = 3; q.add(c); return c; });
-      }
-    },
     /** Lets the things at these goals (conquer.js) glow, null: none. hover: id of the one under the mouse, it glows more. Before each picture. */
     glow(goals, hover, now) {
       const key = goals ? goals.map((g) => g.id).join() + '|' + solids.size + (townOf ? 1 : 0) : '';
@@ -218,7 +208,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
         for (const g of goals ?? []) {
           let n = -1, bd = 400; items.forEach((i, k) => { if (i.a !== GOAL_ITEM[g.kind]) return; const d = Math.hypot(i.x - g.x, i.y - g.y); if (d < bd) { bd = d; n = k; } }); if (n < 0) continue;
           const add = (geo, parent) => { const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffc83a, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.userData.coat = o.userData.kept = true; o.renderOrder = 3; parent.add(o); glows.push({ o, id: g.id }); return o; };
-          const e = solid.get(n), meshes = []; if (e) { e.o.traverse((q) => { if (q.isMesh && !q.userData.coat) meshes.push(q); }); for (const q of meshes) add(q.geometry, q); }
+          const e = solid.get(n), meshes = []; if (e) { e.o.traverse((q) => { if (q.isMesh) meshes.push(q); }); for (const q of meshes) add(q.geometry, q); }
           else for (const d of deco.values()) { const k = d.list.findIndex((q) => q[1] === n && q[2] === undefined); if (k >= 0) place(add(d.m.geometry, G.deco), d.list[k][0]); }
         }
       }
@@ -283,7 +273,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     dispose() { // everything that is this map's own; shapes and roads kept in map-models.js stay
       empty(G.land, true); empty(G.deck, true); freeJoints();
       for (const set of solids.values()) for (const e of set) e.o.traverse((q) => q.geometry?.dispose()); solids.clear(); empty(G.solid); moving.length = 0;
-      paint?.dispose(); for (const m of [ground, outer, wMat, gridM, edgeM, plateM, ...coats.values()]) m.dispose(); if (veil) { veil.geometry.dispose(); veil.material.map.dispose(); veil.material.dispose(); }
+      paint?.dispose(); for (const m of [ground, outer, wMat, gridM, edgeM, plateM]) m.dispose(); if (veil) { veil.geometry.dispose(); veil.material.map.dispose(); veil.material.dispose(); }
       for (const d of deco.values()) d.m.dispose(); if (sky) { sky.geometry.dispose(); sky.material.map?.dispose(); sky.material.dispose(); } tile.dispose(); },
   };
   return api;

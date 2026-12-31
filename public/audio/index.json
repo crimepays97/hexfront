@@ -105,6 +105,14 @@
    ]
   },
   {
+   "file": "clock-tick.mp3",
+   "bytes": 241389,
+   "seconds": null,
+   "usedBy": [
+    "cards-sfx.js"
+   ]
+  },
+  {
    "file": "daria.mp3",
    "bytes": 361197,
    "seconds": null,
@@ -118,6 +126,22 @@
    "seconds": 6.02,
    "usedBy": [
     "death-sfx.js"
+   ]
+  },
+  {
+   "file": "deck-deal.wav",
+   "bytes": 327272,
+   "seconds": 2.56,
+   "usedBy": [
+    "cards-sfx.js"
+   ]
+  },
+  {
+   "file": "deck-flip.wav",
+   "bytes": 192872,
+   "seconds": 1.51,
+   "usedBy": [
+    "cards-sfx.js"
    ]
   },
   {
@@ -145,6 +169,14 @@
    ]
   },
   {
+   "file": "faction-hover.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": [
+    "units-menu.js"
+   ]
+  },
+  {
    "file": "fal-shots.m4a",
    "bytes": 90872,
    "seconds": null,
@@ -158,6 +190,14 @@
    "seconds": null,
    "usedBy": [
     "fco-sfx.js"
+   ]
+  },
+  {
+   "file": "find-hover.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": [
+    "start.js"
    ]
   },
   {
@@ -369,6 +409,22 @@
    ]
   },
   {
+   "file": "mast-lost.wav",
+   "bytes": 163244,
+   "seconds": 2.55,
+   "usedBy": [
+    "cards-sfx.js"
+   ]
+  },
+  {
+   "file": "mast-won.wav",
+   "bytes": 64044,
+   "seconds": 1,
+   "usedBy": [
+    "cards-sfx.js"
+   ]
+  },
+  {
    "file": "mastodon-drive.wav",
    "bytes": 384044,
    "seconds": 6,
@@ -390,6 +446,14 @@
    "seconds": null,
    "usedBy": [
     "mastodon-sfx.js"
+   ]
+  },
+  {
+   "file": "match-start.mp3",
+   "bytes": 49581,
+   "seconds": null,
+   "usedBy": [
+    "cards-sfx.js"
    ]
   },
   {
@@ -422,6 +486,14 @@
    "seconds": null,
    "usedBy": [
     "mini-sfx.js"
+   ]
+  },
+  {
+   "file": "molotov-burst.mp3",
+   "bytes": 121581,
+   "seconds": null,
+   "usedBy": [
+    "molotov-sfx.js"
    ]
   },
   {
@@ -481,12 +553,24 @@
    ]
   },
   {
+   "file": "opponent-found.mp3",
+   "bytes": 49581,
+   "seconds": null,
+   "usedBy": []
+  },
+  {
    "file": "pistol-shots.wav",
    "bytes": 222308,
    "seconds": 2.52,
    "usedBy": [
     "pistol-sfx.js"
    ]
+  },
+  {
+   "file": "ready-press.mp3",
+   "bytes": 13293,
+   "seconds": null,
+   "usedBy": []
   },
   {
    "file": "rek-shots.m4a",

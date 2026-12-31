@@ -23,7 +23,7 @@ for (const size of (process.env.SIZES ?? "1600x900,1366x768,844x390").split(",")
   await p.waitForTimeout(2500);
   await click('#start [data-go="bot"]');
   const tiles = await p.$$eval("#start .st-gm b", (l) => l.map((b) => b.textContent));
-  check(tiles.join("|") === "Classic|Tauziehen|Endless Spawn 20s|Operation", `${size} tiles ${tiles}`);
+  check(tiles.join("|") === "Classic|Tauziehen|Endless Spawn 20s", `${size} tiles ${tiles}`);
   await shot("01-menu");
   await click('#start [data-game="tug"]');
   await p.waitForSelector('#tug [data-lo="go"]');

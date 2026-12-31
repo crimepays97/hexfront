@@ -38,7 +38,7 @@ describe("filling stations and radio masts in front of the town (new Classic)", 
     for (let i = 0; i < 60 * 40 && z.own < 0; i++) rtStep(b, []); expect(z.own).toBe(0); expect(oilRate(b, 0)).toBe(POST.oil)
     const c = match(), q = post(c, "mast", 0); const foe = man(c, 1, q.x, q.y + 150); run(c, 8); man(c, 0, q.x, q.y - 150); run(c, 30); expect(q).toMatchObject({ own: -1, both: true })
     foe.dead = true; run(c, 1); expect(q.take).toBe(0); expect(q.p).toBeLessThan(0.1) // what the enemy had begun is lost
-    run(c, POST.secs); expect(q.own).toBe(0)
+    run(c, POST.mastSecs - 1.5); expect(q.own).toBe(-1); run(c, 2); expect(q.own).toBe(0) // the radio mast takes a minute
   })
   it("nobody's post in the picture: neutral words; the enemy taking the one before my base is told, the one before his own is not", () => {
     const b = match(), mem: any = {}; expect(postInfo(post(b, "fuel", 0), 0, "de").sheet).toContain("Neutral"); expect(postInfo(post(b, "mast", 1), 0, "en").sheet).toContain("Whoever holds it"); expect(JSON.stringify(postInfo(post(b, "mast", 1), 0, "de"))).not.toContain("undefined")
@@ -55,7 +55,7 @@ describe("filling stations and radio masts in front of the town (new Classic)", 
     }
   })
   it("units of both sides: nothing moves; the holder back alone: what was begun is lost", () => {
-    const b = heldMatch(), z = post(b, "mast", 1), foe = man(b, 0, z.x, z.y + 150); run(b, 8); const p = z.p; expect(p).toBeGreaterThan(0.3)
+    const b = heldMatch(), z = post(b, "mast", 1), foe = man(b, 0, z.x, z.y + 150); run(b, 8); const p = z.p; expect(p).toBeGreaterThan(0.1)
     man(b, 1, z.x, z.y - 150); run(b, 10); expect(z).toMatchObject({ own: 1, both: true, p }); expect(badgeOf(z).take).toBeNull()
     foe.dead = true; run(b, 1); expect(z).toMatchObject({ own: 1, take: -1, p: 0, both: false })
   })
@@ -107,7 +107,7 @@ describe("what the player reads about the posts", () => {
     z.own = 0; expect(postAlert(postNews(mem, b, 0, 1200)[0], "en")[0]).toBe("Filling station taken")
   })
   it("the info window and the oil window take their numbers from the rules", () => {
-    const b = heldMatch(); for (const l of ["de", "en"]) { expect(postInfo(post(b, "fuel", 0), 0, l).sheet).toContain(`+${POST.oil} `); expect(postInfo(post(b, "mast", 1), 0, l).sheet).toContain(POST.sight.toLocaleString(l === "de" ? "de-DE" : "en-US")) }
+    const b = heldMatch(); for (const l of ["de", "en"]) { expect(postInfo(post(b, "fuel", 0), 0, l).sheet).toContain(`+${POST.oil} `); expect(postInfo(post(b, "mast", 1), 0, l).sheet).toContain(l === "de" ? "halbe Stadt" : "half the town") }
     expect(oilInfo(b, 0, "de").sheet).toContain("Tankstellen")
   })
 })

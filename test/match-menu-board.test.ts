@@ -9,7 +9,7 @@ describe("ladders per mode", () => {
   it("asks Endless Spawn without a mode and Classic with mode=alt", () => {
     expect(boardUrl("classic")).toBe("/api/leaderboard");
     expect(boardUrl("alt")).toBe("/api/leaderboard?mode=alt");
-    expect(BOARD_MODES.map((m: { name: string }) => m.name)).toEqual(["Classic", "Endless Spawn"]);
+    expect(BOARD_MODES.map((m: { name: string }) => m.name)).toEqual(["Classic"]);
   });
   it("names history rows; a row without a mode is Endless Spawn", () => {
     expect(boardMode("alt").name).toBe("Classic");

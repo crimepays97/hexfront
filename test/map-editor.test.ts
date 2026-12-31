@@ -45,7 +45,7 @@ describe("map editor: houses with a yard", () => {
     const m = newMap(); m.items.push(item("supermarket", 2000, 1500)); expect(fits(m, item("crate", 2000, 1660))).toBe(true); expect(fits(m, item("crate", 2000, 1350))).toBe(false); expect(fits(m, item("house11", 2000, 1700))).toBe(false);
   });
   it("a tank crosses the car park, the house can fall", () => {
-    const m = newMap(6000, 1600); m.sides.forEach((s) => { s.fac = null; }); m.items.push(item("supermarket", 1500, 700)); m.units = [{ k: "kol", team: 0, x: 900, y: 860 }, { k: "mg", team: 1, x: 5800, y: 860 }];
+    const m = newMap(3000, 1600); m.sides.forEach((s) => { s.fac = null; }); m.items.push(item("supermarket", 1500, 700)); m.units = [{ k: "kol", team: 0, x: 900, y: 860 }, { k: "mg", team: 1, x: 2800, y: 860 }];
     const f = mapFight(cleanMap(m), 3); let far = 0; for (let i = 0; i < 40 * 60 && !f.over; i++) { duelStep(f, []); far = Math.max(far, f.b.units.find((u) => u.team === 0)?.x ?? 0); } expect(far).toBeGreaterThan(1750);
     cityBlast(f.b, 1500, 550, 400, Infinity, [], true); expect(f.b.city[0].dead).toBe(true);
   });
@@ -88,8 +88,8 @@ describe("map editor: the battlefield", () => {
     expect(canStand(m, c, "ak", 3000, 1070)).toBe(true); expect(canStand(m, c, "ak", 3145, 1130)).toBe(false); expect(canStand(m, c, "ak", 4500, 1000)).toBe(true); expect(canStand(m, c, "ak", 4608, 1000)).toBe(false);
   });
   it("a truck drives through the gate of a wall", () => {
-    const m = newMap(5000, 1100); m.sides.forEach((s) => { s.fac = null; }); m.items.push(item("cityGate", 1550, 550, 90), item("cityWall", 1550, 250, 90), item("cityWall", 1550, 850, 90), item("wallTower", 1550, 50), item("wallTower", 1550, 1050));
-    m.units = [{ k: "tec", team: 0, x: 500, y: 550 }, { k: "mg", team: 1, x: 4800, y: 550 }]; const f = mapFight(cleanMap(m), 3); let through = false, inWall = 0;
+    const m = newMap(3000, 1100); m.sides.forEach((s) => { s.fac = null; }); m.items.push(item("cityGate", 1550, 550, 90), item("cityWall", 1550, 250, 90), item("cityWall", 1550, 850, 90), item("wallTower", 1550, 50), item("wallTower", 1550, 1050));
+    m.units = [{ k: "tec", team: 0, x: 500, y: 550 }, { k: "mg", team: 1, x: 2850, y: 550 }]; const f = mapFight(cleanMap(m), 3); let through = false, inWall = 0;
     for (let i = 0; i < 40 * 60 && !f.over && !through; i++) { duelStep(f, []); const u = f.b.units.find((q) => q.team === 0); if (!u) break; if (f.b.city.some((c) => Math.abs(c.x - u.x) < c.hw - 2 && Math.abs(c.y - u.y) < c.hh - 2)) inWall++; if (u.x > 1650) through = true; }
     expect(through).toBe(true); expect(inWall).toBe(0);
   });
@@ -115,6 +115,6 @@ describe("map editor: the range circle (Bene 27.12.2026)", () => {
     const m = newMap(6000, 3000); m.sides[0].fac = "aegis"; const cards = duelCards("aegis"); m.units = cards.map((k: string, i: number) => ({ k, team: 0, x: 300 + i * 200, y: 1500 }));
     const f = mapFight(cleanMap(m), 3), n = f.b.units.length, nid = f.b.nid;
     for (const q of f.men) expect(reachOf(f, q.k, 0)?.r ?? 0, q.k).toBe(statsFor(f.b, q.u).r || 0);
-    expect(reachOf(f, "mor", 0)!.min).toBe(2210); expect(reachOf(f, "wire", 0)).toBeNull(); expect([f.b.units.length, f.b.nid]).toEqual([n, nid]);
+    expect(reachOf(f, "mor", 0)!.min).toBe(750); expect(reachOf(f, "wire", 0)).toBeNull(); expect([f.b.units.length, f.b.nid]).toEqual([n, nid]);
   });
 });

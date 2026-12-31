@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second times its value (small 1, large 2, industry 3);
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { BOSS, DT, UNITS, WEAPONS, hurt, simUnit, revealRadius, seesAll, statsFor, sightOf, oldUp, dcos, dsin, datan2 } from "./sim.js";
+import { BOSS, DT, UNITS, WEAPONS, hurt, simUnit, revealRadius, seesAll, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
 import { fogReach, houseTop } from "./city.js";
 import { postEyes } from "./outpost.js";
 import { TIER } from "./rt-cards.js";
@@ -111,7 +111,7 @@ export function houseStep(b, ev) {
       if ((h.inside && h.inside.some((ins) => ins?.k === k)) || recAt(b, k)) { h.cs[k] = 0; h.ct[k] = -1; continue; } // the Cartel boss sits inside (Bene 19.12.2026): the house can only be destroyed, not taken
       if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
       h.cs[k] += dt;
-      const need = h.need?.[k] ?? HOUSE.secs; // need: a building of the mode Operation with a time of its own (op.js). // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
+      const need = h.need?.[k] ?? HOUSE.secs; // need: a building with a time of its own (plaza.js). // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
       if (h.cs[k] >= need - 1e-6) {
         const was = h.own[k], boom = was === 1 - t ? sitTrap(b, was) : 0;
         if (boom) { // situation card "Sprengfalle": the house blows up under who takes it and belongs to nobody
@@ -158,7 +158,7 @@ export function houseKnow(b) {
 /** The house a unit heads for: the nearest one that its side does not know as its own (houses behind it count less), with a little spread by unit id so a group does not pile up on one.
  *  Returns { k, x, y, hold } (the point to walk to; `hold` once it stands in the area), or null when it knows no house to take (then it marches on to the enemy base). */
 /** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
-export const houseReach = (b, u) => { const a = statsFor(b, u); return sightOf(u, { r: b.tug ? a.r : (a.r0 ?? a.r) + oldUp(b, u), see: b.tug ? a.see : a.see0 }); }; // since the ranges are tripled (30.12.2026) a house draws a unit from as far as before; // Ben 18.12.2026: a house is a goal only inside the unit's sight (range + 400, aircraft + 800), the same sight it sees enemies with; houses do not hide each other
+export const houseReach = (b, u) => sightOf(u, statsFor(b, u)); // Ben 18.12.2026: a house is a goal only inside the unit's sight (range + 400, aircraft + 800), the same sight it sees enemies with; houses do not hide each other
 
 const XCLAIM = new WeakMap(); // per state: { tick, m: Map(team * 10000 + house -> racketeers that hold it) }
 function xclaims(b) {

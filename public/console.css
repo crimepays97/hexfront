@@ -268,7 +268,16 @@ body.duo #scorebox#scorebox .sc-nm{font-size:14px;letter-spacing:0}
 .sk::before,#sitnote::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,17,0) 44%,rgba(14,15,17,.62) 66%,rgba(14,15,17,.94) 100%)}
 .sk[data-i]{cursor:pointer}body:has(#sitpick.sk-in) #dropTag,body:has(#sitnote.sk-in) #dropTag{opacity:0}.sk[data-i]:hover{border-color:#fff;transform:translateY(2px)}.sk[data-i]:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .sk-done .sk:not(.sk-on){filter:brightness(.42) saturate(.5)}.sk-done .sk:not(.sk-on):hover{filter:none}
-.sk-on{border-color:#fff;box-shadow:inset 0 -4px 0 #fff}
+.sk-on{border-color:#ffd98a;box-shadow:0 0 0 2px #ffd98a,0 0 24px rgba(255,205,110,.6),inset 0 -4px 0 #ffd98a}
+/* a chosen card is locked: a padlock snaps shut on it, the others can no longer be taken (Bene 31.12.2026) */
+.sk-lk{display:none;position:absolute;left:50%;top:40%;translate:-50% -50%;flex-direction:column;align-items:center;gap:2px;padding:7px 12px 4px;color:#131416;background:#ffd98a;box-shadow:0 2px 10px rgba(0,0,0,.6);font-size:13px;line-height:16px;white-space:nowrap}.sk-lk svg{width:30px;height:30px}
+.sk-on .sk-lk{display:flex;animation:sk-lk .4s cubic-bezier(.3,1.5,.5,1) backwards}.sk-on .sk-bow{animation:sk-bow .22s .28s ease-in backwards}
+@keyframes sk-lk{from{opacity:0;scale:2.2}}@keyframes sk-bow{from{transform:translateY(-3px)}}
+#sitpick.sk-call.sk-in .sk[data-i]{animation:sk-deal .22s cubic-bezier(.3,1.4,.5,1) backwards;animation-delay:calc(.98s + var(--n)*.17s)} /* in step with deck-deal.wav */
+@keyframes sk-deal{from{opacity:0;transform:translateY(-34px) rotate(-5deg) scale(1.12)}}
+.sk-done .sk[data-i]{cursor:default}.sk-done .sk[data-i]:hover{transform:none}.sk-done .sk:not(.sk-on):hover{border-color:rgba(255,255,255,.3)}.sk-done .sk-on:hover{border-color:#ffd98a}
+.sk-opp{display:none;justify-content:center;align-items:center;gap:6px;width:max-content;margin:8px auto 0;padding:4px 12px;font-weight:700;background:rgba(19,20,22,.92);border:1px solid #ff7a6e;color:#ff9d93}.sk-opp svg{width:16px;height:16px}
+.sk-foelock .sk-opp{display:flex;animation:sk-lk .4s ease backwards}.sk-both .sk-t{visibility:hidden}
 #sitpick.sk-in .sk[data-i]{animation:sk-up .24s ease backwards;animation-delay:calc(var(--n)*50ms)}
 @keyframes sk-up{from{opacity:0;transform:translateY(-10px)}}
 .sk-n{position:absolute;left:10px;right:10px;bottom:30px;font-size:16px;line-height:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -327,7 +336,7 @@ body.laycl #dropGot{top:144px}
 #sitpick.sk-in .sk-p .sk{animation:sk-turn .55s ease backwards}#sitpick.sk-in .sk-p-foe .sk{animation-delay:.35s}
 @keyframes sk-turn{from{transform:scaleX(0)}}
 @media (max-width:560px){.sk-h{font-size:17px}.sk-mid .sk-two{gap:8px}.sk-vs{font-size:18px}#sitpick.sk-mid .sk-p .sk,.sk-p p,.sk-p strong{width:40vw}}
-@media (prefers-reduced-motion:reduce){#sitpick.sk-call.sk-in .sk-h,#sitpick.sk-in .sk-p .sk{animation:none}}
+@media (prefers-reduced-motion:reduce){.sk-on .sk-lk,.sk-on .sk-bow,.sk-foelock .sk-opp,#sitpick.sk-call.sk-in .sk[data-i],#sitpick.sk-call.sk-in .sk-h,#sitpick.sk-in .sk-p .sk{animation:none}}
 
 /* the played situation cards at the sides of the screen (situation-ui.js running): own ones left, the enemy's right */
 .sitdock{position:fixed;top:150px;z-index:12;display:flex;flex-direction:column;gap:8px;pointer-events:none;font:13px/16px Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#f2f3f4}
@@ -446,7 +455,8 @@ body:has(#sitveil.on) #alerts{visibility:hidden}
 
 /* the badges over the filling stations and radio masts in front of the town (post-mark.js, Bene 27.12.2026) */
 #postmarks[hidden],#postmarks [hidden]{display:none}
-.po{position:fixed;left:0;top:0;pointer-events:none;width:36px;height:36px;border-radius:50%;background:rgba(14,12,9,.86);box-shadow:0 2px 8px rgba(0,0,0,.5);display:grid;place-items:center}
+.pow{position:fixed;left:0;top:0;pointer-events:none}
+.po{position:relative;width:36px;height:36px;border-radius:50%;background:rgba(14,12,9,.86);box-shadow:0 2px 8px rgba(0,0,0,.5);display:grid;place-items:center}
 .po>svg:first-child{width:19px;height:19px;fill:var(--c)}
 .po-r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .po::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);opacity:.45}

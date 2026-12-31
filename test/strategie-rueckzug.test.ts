@@ -15,10 +15,10 @@ const give = (b, us, mode, team = 0) => rtApply(b, team, { type: "tac", ids: us.
 const Y = 2500, shots = (ev, u) => ev.filter((e) => ["fire", "muzzle", "rkt"].includes(e.k) && (e.u?.id ?? e.src) === u.id).length;
 
 describe("defensive stance", () => {
-  it("infantry stays, looks where it was heading, reaches 340 (10 m) further and a hit does not end it", () => {
+  it("infantry stays, looks where it was heading, reaches 100 further and a hit does not end it", () => {
     const b = world(), u = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: Y, hp: 1e6 }), r = statsFor(b, u).r; play(b, 30);
     expect(give(b, [u], TAC.GUARD)).toBeFalsy(); const at = [u.x, u.y], a = u.a;
-    expect(statsFor(b, u).r).toBe(r + 340); play(b, 200); expect([u.x, u.y, u.a]).toEqual([...at, a]);
+    expect(statsFor(b, u).r).toBe(r + 100); play(b, 200); expect([u.x, u.y, u.a]).toEqual([...at, a]);
     const e = mk(b, { t: "sol", w: "ak", team: 1, x: u.x + r + 60, y: Y, hp: 1e6 }); e.tac = TAC.HOLD; e.hat = 1e9; play(b, 300); // only in range because of the bonus
     expect(e.hp).toBeLessThan(e.mh); expect([u.x, u.y]).toEqual(at);
     e.x = u.x + 300; play(b, 200); expect(u.hp).toBeLessThan(u.mh); expect(u.tac).toBe(TAC.GUARD); expect([u.x, u.y]).toEqual(at);
@@ -55,7 +55,7 @@ it("without oil nobody retreats; new units kneel but never spawn in a retreat; o
 });
 
 it("the window names range and speed; a wave shows the new strategies", () => {
-  expect(stratInfo(6, null, "de").html).toContain("Reichweite</span><b>+10 m"); expect(stratInfo(7, null, "de").html).toContain(">Rückzug<"); expect(stratInfo(7, null, "en").html).toContain(">Retreat<");
-  expect(unitBoosts({ u: { t: "sol", w: "ak", id: 1 }, guard: true, lang: "de" })[0]).toMatchObject({ name: "Defensivhaltung", lines: ["+10 m Reichweite"] });
+  expect(stratInfo(6, null, "de").html).toContain("Reichweite</span><b>+2,9 m"); expect(stratInfo(7, null, "de").html).toContain(">Rückzug<"); expect(stratInfo(7, null, "en").html).toContain(">Retreat<");
+  expect(unitBoosts({ u: { t: "sol", w: "ak", id: 1 }, guard: true, lang: "de" })[0]).toMatchObject({ name: "Defensivhaltung", lines: ["+2,9 m Reichweite"] });
   const b = world(), u = mk(b, { t: "sol", w: "ak", team: 0, x: 1500, y: Y }); u.wv = 1; b.waves = [[{ t: 1, n: 1, p: 1 }], []]; give(b, [u], TAC.FLEE); expect(waveList(b, 0)[0].mode).toBe(7);
 });
