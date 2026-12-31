@@ -91,10 +91,10 @@
 #tug .tg-bottom .tg-card button.tg-lvl em{display:inline;padding:0;background:none;box-shadow:none;color:inherit}
 #tug .tg-bottom .tg-card button.tg-lvl:not(.tg-no){color:#ffe08a}
 /* the tactical strikes */
-#tug .tg-blasts{display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;justify-content:center;width:calc(2 * max(var(--tg-card),52px) + 4px)}
-#tug .tg-blasts>.tg-head{flex:0 0 100%}
-#tug .tg-blast{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:3px;line-height:1.2}
-#tug .tg-blast span{max-width:100%;overflow:hidden;white-space:nowrap;font-size:clamp(9px,.8vw,13px)}
+#tug .tg-blasts{display:grid;grid-template-columns:repeat(2,minmax(max(var(--tg-card),52px),max-content));grid-template-rows:auto 1fr;align-items:stretch;justify-content:center;gap:4px}
+#tug .tg-blasts>.tg-head{grid-column:1/-1}
+#tug .tg-blast{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:3px;line-height:1.2}
+#tug .tg-blast span{white-space:nowrap;font-size:clamp(9px,.8vw,13px)}
 #tug .tg-bottom button.tg-blast em{align-self:stretch;font-size:clamp(11px,.95vw,15px)}
 #tug .tg-blast kbd{position:absolute;left:3px;top:1px;font-family:inherit;font-size:10px;opacity:0}
 #tug .tg-blast:hover kbd{opacity:.8}
