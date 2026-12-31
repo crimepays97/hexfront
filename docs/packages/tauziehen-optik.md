@@ -16,10 +16,9 @@ Gebaut und im lokalen Spiel angesehen (1600 × 900; Leistungsmodus auf 420 × 86
 - Festung je `b.tug.keep[team]` (Bollwerk, Geschützkrone, Funkenwerk, Gerüst beim Bau, Versiegeln). Geprüft mit von Hand gesetztem Zustand (auch Gerüst bei Stufe 1, Salve, Blitze). Eigenes Licht wird mit dem Tag abgedunkelt.
 
 ## Offen
-- Auf `staging` gibt es `b.tug.keep` noch nicht: ohne das Feld wird keine Festung gezeichnet.
-- Die Anzeige liest `level`, `dir`, `done` (Tick, an dem der Bau endet), `seal`, `stun`, `next` und `aim` wie auf dem Zweig mit den Ausbaustufen (noch in Arbeit). Ändern sich die Namen, muss die Anzeige mit. Die Ziele der Blitze rechnet sie selbst nach (nächste Gegner).
+- Mit den Regeln aus V780 gebaut und angesehen: Gerüst, Geschützkrone 3 und 4 samt Salve, Bollwerk 4 beim Gegner. Die Ziele der Blitze rechnet die Anzeige selbst nach (nächste Gegner).
 - Der Mauerbrecher hat kein eigenes Modell.
-- Lange Bahn: Front und Schlacht angesehen, die Ausbaustufen dort noch nicht.
+- Lange Bahn: Front, Schlacht und Ausbaustufen angesehen; Funkenwerk dort nur mit von Hand gesetztem Zustand auf der kurzen Bahn.
 - Bildzeit nicht gemessen (kein Belastungstest).
 
 ## Abnahme
