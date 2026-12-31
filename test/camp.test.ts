@@ -1,5 +1,7 @@
 // Rally camp (docs/packages/sammellager.md): own units that come within its range gather in a formation and hold the position.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.setConfig({ testTimeout: 30_000 }); // the files run next to each other; whole matches need longer than the 5 s default
 import { capacity, slotPos, CAMP_RING } from "../public/camp-form.js";
 import { createRt, RT, rtAdvance, rtApply } from "../public/rt.js";
 import { UNITS, stepBattle, simUnit, W, H } from "../public/sim.js";
@@ -122,7 +124,7 @@ describe("camp inside the town", () => {
     for (let s = 1; s <= 110; s++) { rtAdvance(b, b.tick + 60); for (const u of b.units) if (u.team === 0 && !u.dead && u.cp === undefined && u.x > 5900 && u.t !== "mgx") u.dead = true; if (s === 45) for (const k of Object.keys(b.queue[0])) b.queue[0][k] = 0; }
     return b;
   };
-  it("gathers the men in cover round the corners of the houses, standing, none inside a house", () => {
+  it("gathers the men in cover round the corners of the houses, standing, none inside a house", { timeout: 60_000 }, () => {
     const b = run(), m = b.units.filter((u: any) => u.cp !== undefined && !u.dead);
     expect(m.length).toBeGreaterThan(15);
     expect(m.filter((u: any) => !onPlace(u)).length).toBeLessThanOrEqual(2);

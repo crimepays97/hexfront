@@ -14,7 +14,7 @@ import { isSite } from './site-info.js';
 const W0 = 220, H0 = 118; // css pixels of the canvas (the pop of a card)
 const PW = 140, PH = 100; // a card picture: the shape of the picture area of a card (about 104 x 74 css pixels, Bene 22.12.2026: the model fills it as far as it fits)
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
-const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
+const MANNED = new Set(['mg', 'pak', 'flak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
 export function modelOf(key) {
   if (key === 'rek') return { k: 'sol', w: 'rek0', squad: ['rek1', 'rek0'] }; // the squad: two recruits in the picture, as many as one card brings (three only with the Wehrpflicht-Dekret, not pictured)
   if (key === 'worker') return { k: 'worker', w: '' }; // breaks a rock (yard-crew.js)

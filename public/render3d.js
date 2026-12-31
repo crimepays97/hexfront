@@ -5,6 +5,7 @@ import { createRacketFx, knock, shiftOf } from './racket-fx.js';
 import { PERF, FLOOR_GLOW, HQ, BLOOD } from './perf.js';
 import { DAY_AIR, SKYU, hazeOf, lightAt, setSky } from './day-cycle.js'; // the hour of the day
 import { fogTile } from './real-fx.js';
+import { leaving } from './leave-guard.js';
 import { REAL } from './real.js'; // the column of smoke of a fire comes from real-fx.js (burn) while REAL is on
 import { WIND } from './world-plants.js'; // the one wind: the smoke of fires and wrecks drifts with it (Ben 19.12.2026)
 import { hqSet, hqReady, hqWanted } from './hq-tex.js';
@@ -76,7 +77,7 @@ import { createTunnelView } from './tunnel-view.js';
 import { buildWorkerShow, createYardCrew } from './yard-crew.js';
 import { buildSite } from './site-model.js';
 import { createTankShells } from './tank-shells.js';
-const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: it wears its faction's standard man (CREW in model-soldier.js)
+const MANNED = new Set(['mg', 'pak', 'flak', 'mor', 'mgx']); // fortifications with a crew: it wears its faction's standard man (CREW in model-soldier.js)
 import { createYardLife } from './yard-life.js';
 import { createRoom } from './stage-room.js';
 import { makeDebris } from './debris-fx.js';
@@ -203,7 +204,7 @@ export function createRenderer(cv, opts) {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); }); // let the browser restore the context instead of leaving a dead canvas
-  cv.addEventListener('webglcontextrestored', () => location.reload());
+  cv.addEventListener('webglcontextrestored', () => { leaving(); location.reload(); }); // the game's own reload: no question
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap; hardShadows();
@@ -1336,7 +1337,7 @@ export function createRenderer(cv, opts) {
     if (digger.pose(performance.now())) { const p = digger.group.position.clone(); p.x += digger.hit * USC; if (picks.length < 60) picks.push({ x: W / 2, y: H / 2 }); p.y += 4 * WS * USC; shot.kit.puffs(p, 2, 6, 8, 9, 0.7, [0.62, 0.55, 0.45], 0.4, shot.CELL.dust); shot.kit.debris(p, 4, 45, 80, [0.5, 0.48, 0.45], 1.2); }
     return digger;
   }
-  function roomLook() { if (roomSt.scene) { for (const [u, e] of unitMap) if (u.hq) e.group.visible = false; /* Tauziehen: the head quarters are drawn by tug-scene.js */ sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(roomSt.u?.worker || roomSt.u?.site ? showDigger() : unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
+  function roomLook() { if (roomSt.scene) { for (const [u, e] of unitMap) if (u.hq || u.post) e.group.visible = false; /* Tauziehen: the head quarters are drawn by tug-scene.js, the machine gun posts by tug-lines.js */ sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(roomSt.u?.worker || roomSt.u?.site ? showDigger() : unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateWorldMatrix(true, false); ZG.updateWorldMatrix(false, false); // only these two: the parts below them follow when the picture is drawn
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;

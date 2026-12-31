@@ -396,9 +396,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `baseView` in `game.js` nennt Ort und Zoom (rechnet größere Basen einer Karte über `FBASE` mit, im 2 gegen 2 die eigene Hälfte), `startView` in `render3d.js` setzt sie sofort und gerade. Gilt für jeden Beginn, auch Revanche und Neuladen. Von der KI gewählt: Zuschauer, Tutorial und schmale Fenster sehen weiter das ganze Feld, ebenso die Taste Pos1.
 
-## Alle Waffenreichweiten dreifach (Ben 30.12.2026)
+## Waffenreichweiten wieder wie vor dem 30.12. (Bene 31.12.2026, V782; ersetzt „Alle Waffenreichweiten dreifach“)
 
-- Was in `UNITS`/`WEAPONS` steht, ist die **Grundzahl**. Beim Laden von `sim.js` wird jede Waffenreichweite und Mindestreichweite mal 3 genommen und auf 5 m (170 Einheiten) gerundet (`farReach`); `r` ist der Spielwert, `r0` die Grundzahl. Neue Werte also weiter als Grundzahl eintragen. Zuschläge (Dach, Block, Forschung, Haltung) stehen schon dreifach im Code, Geschosse fliegen dreimal so schnell. Nicht verdreifacht: Sprengradien, Schläge, Heil-, Radar- und Lager-Radien, die Häuser als Laufziel und Tauziehen. Paket `docs/packages/reichweiten-x3.md`.
+- Das Verdreifachen ist zurückgenommen: `farReach` und `r0` gibt es in `sim.js` nicht mehr. Was in `UNITS`/`WEAPONS` als `r` steht, ist wieder direkt der Spielwert; neue Werte so eintragen, nicht als Grundzahl. Geschosse fliegen nicht mehr dreimal so schnell. Die Meter-Anzeige (`metres`, 34 Einheiten = 1 m) bleibt.
+- `docs/packages/reichweiten-x3.md` beschreibt den verworfenen Stand und ist nur noch Geschichte; `test/reichweiten-x3.test.ts` ist gelöscht. Nicht wieder einbauen, ohne Bene zu fragen.
 
 ## Bodentexturen im Map-Editor (Bene 30.12.2026, V766)
 
@@ -417,12 +418,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Einnehmen dauert im neuen Classic `BOON.secs` (20 s, `plaza.js`): `bonusHouses` trägt es beim Start in `hz.need` ein und merkt in `hz.bon`, welches Haus es ist. Wer die Einnahmezeit eines Hauses braucht, liest immer `hz.need?.[k] ?? HOUSE.secs`.
 - Rädchen (`postMarks`) und Mitteilungen (`bonusNews`, `bonusAlert`) stehen in `post-mark.js`; der 3D-Ring entfällt an diesen beiden Häusern. Test `test/bonushaeuser.test.ts`.
 
-## Neuer Classic: alle Einheiten +250 Reichweite (Bene 30.12.2026, V748)
+## Neuer Classic: keine Reichweiten-Zuschläge mehr, schnellere Geschosse bleiben (Bene 31.12.2026, V782; ersetzt „alle Einheiten +250 Reichweite“ von V748 bis V752)
 
-- `RANGE_ALT.add` in `sim.js`, vergeben in `statsNow` über `rangeUp(b, u)`; die Grundwerte `r` und alle Reichweiten-Angaben in dieser Datei gelten ohne diesen Zuschlag. **Eine neue Nebenwaffe mit eigener Reichweite zählt `rangeUp` dazu** (wie Seiten-MGs, `narGuns`, C4, `healStep`).
-- MG-Nest, Panzerabwehr und Artillerie bekommen nur `fort` (+500, jede Stufe; Bene, V751).
-- Von der KI gewählt: nicht für das feste MG (`mgx`), Macheten-Biker, Bomber, Radar- und Spawn-LKW (`reaches`).
-- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Scharfschützen (`SNIPERS`): `sniper` (+1.250 insgesamt), Kugeln 1,25 mal so schnell; übrige Infanterie `inf` (+500 insgesamt) (V750). Ausnahme Hoodlum: `uzi` statt `inf`, er reicht 1.000 (V752). Alle Kugeln und Panzergranaten fliegen dort zusätzlich `SHOT_ALT.all` (2,5; bis V766 1,25) mal so schnell (`shotUp`), Granaten und Molotows `SHOT_ALT.lob` (2) mal (`lobUp`, Bene 30.12.2026, V767); die Artillerie (Bene), Raketen, der Raketenschuss der Panzerabwehr, Bomben und C4 nicht. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu. Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte. Ein neuer Panzer gehört in diese Liste.
+- `RANGE_ALT` und `rangeUp` gibt es nicht mehr: im neuen Classic reicht jede Einheit so weit wie ihr Grundwert `r` (Hoodlum 600, kein +250, kein Zuschlag für Panzer, Scharfschützen, Helikopter, Infanterie oder Stellungen). Auch der Karteneditor hat keinen Merker `far` mehr (`mapFight(map, seed)`).
+- Geblieben ist das Geschosstempo des neuen Classic (`SHOT_ALT` in `sim.js`, gilt, wenn `b.research[spieler].spot` gesetzt ist): alle Kugeln und Panzergranaten `all` 2,5-fach, Panzer (`TANKS`) zusätzlich `tank` 1,5-fach, Scharfschützen (`SNIPERS`) zusätzlich `sniper` 1,25-fach (`shotUp`), Granaten und Molotows `lob` 2-fach (`lobUp`). Nicht schneller: Artillerie, Raketen, der Raketenschuss der Panzerabwehr, Bomben und C4. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu, ein neuer Panzer gehört in `TANKS`. Test `test/reichweite-alt.test.ts`.
 
 ## Wiki heißt Kommandozentrale (Bene 30.12.2026, V746)
 

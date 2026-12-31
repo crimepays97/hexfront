@@ -8,6 +8,7 @@
 //  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
 //  - the Javelin only hurts machines and aircraft, anti-aircraft only aircraft: buy them against what the enemy actually has;
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
+import { researchCost } from "./research-tree.js";
 import { oilPriceOf, clampSpawnY, own, sideOf, spawnRange, maxQueueOf, chipNext, deployCheck, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice, workerYield } from "./rt.js";
 import { fuelOf, STRIKE, UNITS } from "./sim.js";
 import { botCard } from "./situation.js";
@@ -134,7 +135,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     }
     const tower = b.works?.[team]?.oil ? null : oilNext(b, team), shares = !b.research?.[team]?.gazprom && b.study?.[team]?.gazprom === undefined;
     const goal = tower !== null && b.oilLv[team] < 3 ? "tower" : shares ? "shares" : tower !== null && b.oilLv[team] < 5 ? "tower" : null;
-    const cost = goal === "tower" ? tower : goal === "shares" ? RT.research.gazprom : 0, had = Math.min(memo.save ?? 0, budget);
+    const cost = goal === "tower" ? tower : goal === "shares" ? researchCost("gazprom", b.factions?.[team]) : 0, had = Math.min(memo.save ?? 0, budget);
     memo.save = !goal || danger || queueTotal(force) < 3 ? 0 : Math.min(cost, had + (budget - had) / 2);
     if (goal && !danger && budget >= cost && (!b.alt || queueTotal(force) >= 3)) { // new "Classic": a tower costs little there, so a few units come first
       out.push(goal === "shares" ? { type: "research", key: "gazprom" } : b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
@@ -279,8 +280,9 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
     const zone = fortZone(b, team);
     if (have < L.forts && zone && I.enN >= 4) {
       // armour or aircraft in front: the anti-tank gun (hits aircraft too); otherwise the machine-gun nest, later artillery
+      const flown = I.enAir >= 2 && !b.units.some((u) => own(u) === team && alive(u) && u.t === "flak"); // one air defense system once aircraft show up
       const key = I.enArmor + I.enAir >= 3 ? "pak" : "mg";
-      const order = key === "pak" ? ["pak", "mg", "mor"] : ["mg", "pak", "mor"];
+      const order = flown ? ["flak", "pak", "mg"] : key === "pak" ? ["pak", "mg", "mor"] : ["mg", "pak", "mor"];
       const x = side === 0 ? zone[1] - 120 : zone[0] + 120;
       const y = Math.max(60, Math.min(b.ch - 60, medianY(I.enY, b.ch / 2) + (rnd() - 0.5) * 300));
       for (const k of order) {

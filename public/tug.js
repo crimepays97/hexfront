@@ -1,11 +1,11 @@
 // tug.js - the rules of "Tauziehen" (docs/packages/tauziehen.md): one narrow lane, a house with hit points per side, a standing order delivered every 20 s.
 // A match is a match of rt.js with `b.tug` (createRt(seed, { tug: { loadouts } })); rt.js hands setup, orders and steps over to here, the fight itself is sim.js.
 // b.tug holds plain data only (the match is copied), and orders replace its objects instead of changing them (rtPreview works on a shallow copy).
-import { camoOf, strikeBombs, hbOf, hurt, simUnit, statsOf, stepBattle, UNITS, WEAPONS } from './sim.js';
+import { camoOf, strikeBombs, hbOf, hurt, simUnit, statsFor, statsOf, stepBattle, UNITS, WEAPONS } from './sim.js';
 import { FLOOD, FRONT } from './tug-flood-data.js';
 import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
-import { TUG, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugRules } from './tug-cards.js';
+import { TUG, TUG_CH, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugRules } from './tug-cards.js';
 import { tugKey, tugStats } from './tug-stats.js';
 import { keepInit, keepCheck, keepOrder, keepDeliver, keepBefore, keepMove, keepStep, sealed, buildFort } from './tug-keep.js';
 
@@ -32,20 +32,21 @@ export const tugBanned = (b, key) => (eventRules(b).noAir && UNITS[key]?.air ? '
 export function tugSetup(b, opts, seed = 1) {
   const lo = [0, 1].map((t) => [...(loadoutOk(opts.loadouts?.[t]) || (opts.v2 && draftDeckOk(opts.loadouts?.[t])) ? opts.loadouts[t] : TUG_LOADOUT)]);
   const rules = tugRules(opts.v2);
-  b.w = rules.w; b.ch = TUG.ch;
+  b.w = rules.w; b.ch = opts.v2 ? rules.ch : TUG_CH;
   b.units = []; b.nid = 1;
   b.money = [TUG.start, TUG.start];
   b.queue = [{}, {}];
   b.workers = [0, 0]; b.free = [0, 0];
   b.gnss = [true, true]; // no fog
   const hq = [0, 1].map((team) => {
-    const u = simUnit(b, { id: b.nid++, t: 'bun', team, x: hqX(b, team), y: TUG.ch / 2, hpMax: TUG.hqHp }, 0);
+    const u = simUnit(b, { id: b.nid++, t: 'bun', team, x: hqX(b, team), y: b.ch / 2, hpMax: TUG.hqHp }, 0);
     u.hq = true;
     b.units.push(u);
     return u.id;
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
   b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, ...(opts.v2 ? { mines: [{ ready: 0 }, { ready: 0 }], dam: [{ at: null }, { at: null }] } : {}), pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), lvl: [{}, {}], strikes: [0, 1].every((t) => strikesOk(opts.strikes?.[t])) ? opts.strikes.map((x) => [...x]) : null, blast: [], blastAt: [{}, {}], event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
+  if (opts.v2) nests(b, rules);
   const pay = eventRules(b).pay;
   if (pay) b.tug.pay = b.tug.pay.map((p) => p * pay);
 }
@@ -70,7 +71,7 @@ export function tugCheck(b, team, a) {
   if (a?.type === 'fort') return !Object.hasOwn(TUG.forts, a.key) ? 'bad' : T.forts[team][a.key] ? 'built' : money < TUG.fortPrice ? 'money' : null;
   if (a?.type === 'keep' || a?.type === 'breaker' || a?.type === 'seal') return keepCheck(b, team, a);
   if (a?.type === 'blast') {
-    if (!T.strikes || !T.strikes[team].includes(a.key) || !(a.x >= 0 && a.x <= b.w && a.y >= 0 && a.y <= TUG.ch)) return 'bad';
+    if (!T.strikes || !T.strikes[team].includes(a.key) || !(a.x >= 0 && a.x <= b.w && a.y >= 0 && a.y <= b.ch)) return 'bad';
     return b.tick < (T.blastAt[team][a.key] ?? 0) ? 'cool' : money < TUG_STRIKES[a.key].price ? 'money' : null;
   }
   if (a?.type === 'lvl') {
@@ -147,15 +148,48 @@ function deliver(b, team, key, n, ev) {
   const hpMax = (key === 'rek' ? REKGUN.hp : tugStats(statsOf(kind.t, kind.w), key).hp) * (eventRules(b).hp ?? 1);
   for (let i = 0; i < menOf(key); i++) {
     const [ox, oy] = TUG.pair[i];
-    const u = simUnit(b, { id: b.nid++, ...kind, team, x: hqX(b, team) + dir * (TUG.door.x - back + ox + (b.rng() - 0.5) * 6), y: TUG.ch / 2 + lane + oy, hpMax }, b.rng() * 0.5);
+    const u = simUnit(b, { id: b.nid++, ...kind, team, x: hqX(b, team) + dir * (TUG.door.x - back + ox + (b.rng() - 0.5) * 6), y: b.ch / 2 + lane * (b.ch / TUG_CH) + oy, hpMax }, b.rng() * 0.5);
     u.card = key;
     u.born = b.tick;
     levelUp(b, u);
+    if (b.tug.v2) u.die = b.tick + lifeTicks(b, u);
     u.a = team === 0 ? 0 : Math.PI;
     b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
     b.units.push(u);
     ev.push({ k: 'spawn', u });
   }
+}
+
+/** How long a bought unit stays: its way over the whole lane at its speed, with reserve (tugRules(true).life). */
+function lifeTicks(b, u) {
+  const { factor, min } = tugRules(true).life, s = statsFor(b, u).s;
+  return Math.max(min, s > 0 ? Math.round((factor * b.w * 60) / s) : min);
+}
+/** Whose time is up leaves the field; it counts for neither side as destroyed. */
+function expire(b, ev) {
+  for (const u of b.units) if (!u.dead && u.die <= b.tick) { u.hp = 0; u.dead = true; u.deadAt = b.tick; ev.push({ k: 'death', u }); }
+}
+
+/** The sandbag posts of the second line: weak emplacements on the ground, not reborn once destroyed. */
+function nests(b, rules) {
+  const N = rules.nest;
+  for (const team of [0, 1]) for (const share of N.y) {
+    const u = simUnit(b, { id: b.nid++, t: 'mg', team, x: team ? b.w - N.at : N.at, y: Math.round(b.ch * share), hpMax: N.hp }, 0.5);
+    u.kv = `mg*${N.dmg}*${N.range}`;
+    u.a = team === 0 ? 0 : Math.PI;
+    b.units.push(u);
+  }
+}
+
+/** The barbed wire: who of the enemy walks through it on the ground (before the step of the fight), and afterwards his step is cut. */
+function wireBefore(b) {
+  if (!b.tug.v2) return [];
+  const W = tugRules(true).wire;
+  return b.units.filter((u) => !u.dead && u.born !== undefined && !UNITS[u.t].air && Math.abs(u.x - (u.team ? W.at : b.w - W.at)) <= W.half).map((u) => [u, u.x, u.y]);
+}
+function wireMove(was) {
+  const f = TUG.v2.wire.factor;
+  for (const [u, x, y] of was) { u.x = x + (u.x - x) * f; u.y = y + (u.y - y) * f; }
 }
 
 /** A card's level: its units, also the running ones, carry it (u.tl); health grows at once, damage in strike(). */
@@ -292,16 +326,19 @@ export function tugStep(b, ev = []) {
   b.units.reverse(); // who moves and shoots first changes every tick: neither side is always the first (the mirror test)
   const was = keepBefore(b);
   levels(b);
+  const wired = wireBefore(b);
   stepBattle(b, ev);
   boomers(b, ev);
   keepMove(b, was);
+  wireMove(wired);
   burn(b, ev);
   traps(b);
   blasts(b, ev);
   keepStep(b, ev);
   strike(b, ev);
+  expire(b, ev);
   const houses = b.tug.hq.map((id) => b.units.find((u) => u.id === id));
-  for (const u of houses) { u.x = hqX(b, u.team); u.y = TUG.ch / 2; } // a house is never pushed
+  for (const u of houses) { u.x = hqX(b, u.team); u.y = b.ch / 2; } // a house is never pushed
   const wall = hqX(b, 1) - TUG.stop; // seen from team 0; mirrored for team 1
   for (const u of b.units) if (!u.dead && u.born !== undefined && (UNITS[u.t].noEnd || UNITS[u.t].foot || u.w === 'nin')) u.x = u.team === 0 ? Math.min(u.x, wall) : Math.max(u.x, b.w - wall);
   if (b.tick % 60 === 0) b.units = b.units.filter((u) => !u.dead || u.hq || b.tick - u.deadAt < 1800);

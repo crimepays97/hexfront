@@ -18,8 +18,8 @@ describe("Rebels research tree (Bene 19.12.2026)", () => {
     expect([by("kav").br, by("kav").t]).toEqual(["guer", 2]);
     expect([by("spreng").t, by("spreng").req]).toEqual([2, ["stuetz"]]);
     expect(nodesOf("freedom").some((x: any) => x.br === "folk")).toBe(false);
-    expect(researchBlock("spreng", "freedom", {}, {})).toBe("req");
-    expect(researchBlock("spreng", "freedom", { stuetz: true }, {})).toBe("");
+    // spreng needs stuetz, and both are bought in one package: nothing blocks the order
+    expect(researchBlock("spreng", "freedom", {}, {})).toBe("");
   });
   it("Scrap kings carry the +20 % health of the plates", () => {
     const b: any = createRt(3, { factions: ["freedom", "aegis"], houses: false, city: false });

@@ -1,6 +1,7 @@
 // tug-cards.js - numbers and card lists of the mode "Tauziehen" (docs/packages/tauziehen.md, tauziehen/preise.md). Pure data, no imports.
+export const TUG_CH = 1400; // the width of the old lane; the rules read it from here or from b.ch
 export const TUG = {
-  w: 4000, ch: 1400, // the lane: wide enough for several waves side by side
+  w: 4000, ch: TUG_CH, // the lane: wide enough for several waves side by side
   hqX: 120, hqHp: 36_000, // the head quarters: distance from the own end, hit points
   // every 0.5 s a row of cards leaves the house, one per lane across the width; a big order goes in at most `rows` rows, further cards of a row stand `deep` behind (AI's choice)
   door: { x: 90, y: [0, -130, 130, -260, 260, -390, 390, -520, 520], ticks: 30, rows: 12, deep: 40 },
@@ -36,13 +37,18 @@ export const TUG = {
   breaker: { price: 260, need: 2, range: 1200, every: 5 * 60, damage: 1000, stun: 2 * 60, immune: 3 * 60, alive: 2, again: 30 * 60 },
   // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
   // per second (base and workers), so that several waves are on the field at once
-  v2: { w: 8000, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 5400],
+  v2: { w: 10400, ch: 1820, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 7800],
+    // a bought unit leaves the field after `factor` times its way over the whole lane, at least `min` ticks; houses, fortifications and workers stay
+    life: { factor: 1.8, min: 60 * 60 },
+    // two lighter lines between minefield and middle, measured from the own end: barbed wire slows enemy ground units (`half` to both sides of `at`,
+    // `factor` of the step), behind it sandbag posts with a weak MG (`y`: share of the width; can be destroyed)
+    wire: { at: 4500, half: 100, factor: 0.5 }, nest: { at: 3900, y: [0.3, 0.7], hp: 250, dmg: 0.2, range: 550 },
     // the two other traps of a side, measured from its end of the lane: a minefield near the middle that goes off by itself and is laid again,
     // and a dam in front of the house that its owner breaks once a match; the wave throws the enemy's ground units back
     mineField: { at: 3300, half: 185, damage: 150, reload: 40 * 60 }, damBreak: { at: 1100, back: 280, damage: 400, push: 350 } },
 };
 /** The numbers of a match: the old rules (live, tutorial) or the new ones (b.tug.v2). */
-export const tugRules = (v2) => (v2 ? { ...TUG, ...TUG.v2, trench: { ...TUG.trench, x: TUG.v2.trenchX } } : TUG);
+export const tugRules = (v2) => (v2 ? { ...TUG, ...TUG.v2, trench: { ...TUG.trench, x: TUG.v2.trenchX, y1: TUG.v2.ch - TUG.trench.y0 } } : TUG);
 const tiers = [
   'uzi ak gue rek gl flame rpg mol bik spr bku nin',
   'snp snk rsn fco eli jav rkt tgr hmr gur tec nar sic med',

@@ -12,18 +12,19 @@ import { TUG, tugRules } from './tug-cards.js';
 import { PAD, backdrop, riverCells } from './tug-look.js';
 import { createEveningLight, createLane, createTrenches, createBattle, createKeeps } from './tug-look-fx.js';
 import { createField } from './tug-field.js';
+import { createLines } from './tug-lines.js';
 import { dressMap } from './tug-field-map.js';
 
 const WORKER_SCALE = 2.88; // as the units (render3d.js USC)
 const FACTIONS = ['aegis', 'krasny']; // the look of the two sides (AI's choice)
 /** The house of a side as an item of a map: one storey, so that its roof is flat and free for the emplacements. */
-const hqItem = (team, w) => ({ a: 'house22', x: team ? w - TUG.hqX : TUG.hqX, y: TUG.ch / 2, r: 0, s: 6, fl: 1 });
+const hqItem = (team, w, ch) => ({ a: 'house22', x: team ? w - TUG.hqX : TUG.hqX, y: ch / 2, r: 0, s: 6, fl: 1 });
 /** The map of the scene: larger than the lane (tug-look.js), the lane lies in it PAD.x from the left and PAD.top from the back. */
-function lane(rules) {
-  const map = newMap(rules.w + 2 * PAD.x, PAD.top + TUG.ch + PAD.bottom); // no road on the lane: its ruts in every cell ruled it like lined paper
+function lane(rules, ch) {
+  const map = newMap(rules.w + 2 * PAD.x, PAD.top + ch + PAD.bottom); // no road on the lane: its ruts in every cell ruled it like lined paper
   if (!PERF.on) for (const [c, r] of riverCells(rules.w, CELL)) paint(map, 'water', 'water', keyOf(c, r));
-  map.items = backdrop(rules.w, TUG.ch, rules.trench, PERF.on).map(([a, x, y, r, fl], i) => ({ a, x: x + PAD.x, y: y + PAD.top, r, s: 101 + i * 7, ...(fl ? { fl } : {}) }));
-  dressMap(map, rules.w, TUG.ch, PAD, PERF.on);
+  map.items = backdrop(rules.w, ch, rules.trench, PERF.on).map(([a, x, y, r, fl], i) => ({ a, x: x + PAD.x, y: y + PAD.top, r, s: 101 + i * 7, ...(fl ? { fl } : {}) }));
+  dressMap(map, rules.w, ch, PAD, PERF.on, rules.damBreak?.at);
   return map;
 }
 
@@ -54,10 +55,10 @@ function roofOf(mesh, c) {
 
 /** me: the seat of this browser; its house and trench wear the own colour. v2: the long lane of the new rules (b.tug.v2). */
 export function createTugScene(me = 0, v2 = false) {
-  const rules = tugRules(v2), map = lane(rules), scene = createMapScene(() => map);
+  const rules = tugRules(v2), ch = rules.ch ?? TUG.ch, map = lane(rules, ch), scene = createMapScene(() => map);
   scene.root.position.set(-PAD.x * WS, 0, -PAD.top * WS); // the lane of the map lies where the lane of the match is
   const own = new THREE.Group(); own.position.set(PAD.x * WS, 0, PAD.top * WS); scene.root.add(own); // everything in here stands in the field units of the match
-  const ground = createLane(rules.w, TUG.ch), trenches = createTrenches(rules.trench, me), light = createEveningLight();
+  const ground = createLane(rules.w, ch), trenches = createTrenches(rules.trench, me), light = createEveningLight();
   own.add(ground.group, trenches.group);
   // the light and the haze of the evening, for as long as the scene is in the picture
   let ctx = null;
@@ -67,20 +68,20 @@ export function createTugScene(me = 0, v2 = false) {
   scene.frame = (st, now) => { frame(st, now); if (ctx) light.haze(ctx.scene, ctx.dist()); };
   const marks = [], roof = [0, 0], base = [];
   const houses = [0, 1].map((team) => {
-    const c = houseOf(hqItem(team, rules.w)), body = houseMesh(c), top = roofOf(body, c), m = teamMarks(c, team, top, team === me), g = new THREE.Group();
+    const c = houseOf(hqItem(team, rules.w, ch)), body = houseMesh(c), top = roofOf(body, c), m = teamMarks(c, team, top, team === me), g = new THREE.Group();
     g.add(body, m.g); g.position.copy(f2w(c.x, c.y)); own.add(g);
     marks.push(...m.mats); roof[team] = top; base[team] = { hw: c.hw, hh: c.hh, top };
     return g;
   });
   const battle = createBattle(me), keeps = createKeeps(me, base, battle.burst);
-  const field = createField(rules, rules.w, TUG.ch, battle.burst);
-  own.add(battle.group, keeps.group, field.group);
+  const field = createField(rules, rules.w, ch), lines = createLines(rules, rules.w, ch, me);
+  own.add(battle.group, keeps.group, field.group, lines.group);
   const crews = [[], []];
   /** n workers of a side stand behind their house (two files of three). */
   function workers(team, n) {
     const list = crews[team], dir = team ? -1 : 1;
     while (list.length < n) {
-      const i = list.length, w = buildWorkerShow(FACTIONS[team]), x = (team ? rules.w - TUG.hqX : TUG.hqX) - dir * (135 + Math.floor(i / 3) * 75), y = TUG.ch / 2 - 110 + (i % 3) * 110;
+      const i = list.length, w = buildWorkerShow(FACTIONS[team]), x = (team ? rules.w - TUG.hqX : TUG.hqX) - dir * (135 + Math.floor(i / 3) * 75), y = ch / 2 - 110 + (i % 3) * 110;
       w.group.scale.setScalar(WORKER_SCALE); w.group.position.copy(f2w(x, y)); w.group.rotation.y = team ? 0 : Math.PI; // the rock lies away from the house
       w.lag = i * 730; // not all pickaxes at once
       own.add(w.group); list.push(w);
@@ -91,7 +92,7 @@ export function createTugScene(me = 0, v2 = false) {
     workers,
     /** Before each picture: the workers swing, a fallen house sinks into itself, the trenches and the marks follow the match. fallen: [bool, bool]; b: the match, may be missing. */
     frame(now, dt, fallen, b) {
-      ground.frame(b); trenches.frame(b, dt, ctx?.camera); field.frame(b, dt);
+      ground.frame(b); trenches.frame(b, dt, ctx?.camera); field.frame(b, dt); lines.frame(b);
       for (const list of crews) for (const w of list) w.pose(now + w.lag);
       scene.root.traverse((o) => { if (o.isLineSegments) o.visible = false; }); // grid and rim belong to the editor
       houses.forEach((h, team) => { h.scale.y = fallen[team] ? Math.max(0.22, h.scale.y - dt * 0.6) : 1; });
@@ -101,7 +102,7 @@ export function createTugScene(me = 0, v2 = false) {
     },
     dispose() {
       light.off();
-      own.remove(ground.group, trenches.group, battle.group, keeps.group, field.group); ground.dispose(); trenches.dispose(); battle.dispose(); keeps.dispose(); field.dispose();
+      own.remove(ground.group, trenches.group, battle.group, keeps.group, field.group, lines.group); lines.dispose(); ground.dispose(); trenches.dispose(); battle.dispose(); keeps.dispose(); field.dispose();
       own.traverse((o) => o.geometry?.dispose());
       for (const m of marks) m.dispose();
       scene.root.remove(own); scene.dispose();

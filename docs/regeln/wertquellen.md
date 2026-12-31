@@ -59,3 +59,5 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 | mg | 3 | d: 23, r: 1075, cd: 0.1094 |
 | pak | 2 | d: 350, r: 1200 |
 | pak | 3 | d: 420, r: 1290 |
+| flak | 2 | d: 40, r: 1300, cd: 0.2 |
+| flak | 3 | d: 50, r: 1400, cd: 0.2 |

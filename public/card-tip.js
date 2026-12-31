@@ -151,6 +151,7 @@ const DESC = {
     mor: 'Große Reichweite, Flächenschaden; trifft nichts näher als {min}.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
+    flak: 'Feste Luftabwehr: feuert nur auf Flugzeuge und Hubschrauber.',
     bag: 'Ein Block auf dem 2,9-m-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +5,9 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Ohne Soldat dahinter zielt kein Gegner darauf, außer der Block versperrt ihm den Weg. Eigene Einheiten steigen darüber.',
     hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat geht dahinter in Deckung: +5,9 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst die Bastion. Ohne Soldat dahinter zielt kein Gegner darauf, außer sie versperrt ihm den Weg.',
     wire: 'Hält Infanterie auf: sie muss außen herumlaufen. Panzer überfahren und zerstören sie. Nie Ziel von Beschuss. Mit R drehen, 2,9 m Abstand zur nächsten.',
@@ -210,6 +211,7 @@ const DESC = {
     mor: 'Long range, area damage; cannot hit anything closer than {min}.',
     mg: 'Holds a line: rapid fire from a fixed position.',
     pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
+    flak: 'Fixed air defense: fires at planes and helicopters only.',
     bag: 'One block on a grid of 2.9 m; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +5.9 m range, 180° field of fire. Fire from the front hits the block first. With nobody behind it no enemy aims at it, unless it bars his way. Own units climb over it.',
     hes: 'Like sandbags, but twice as tough. One soldier takes cover behind it: +5.9 m range, 180° field of fire. Fire from the front hits the bastion first. With nobody behind it no enemy aims at it, unless it bars his way.',
     wire: 'Stops infantry: they must walk round it. Tanks drive over and flatten it. Never shot at. Turn with R, 2.9 m clear of the next.',
@@ -296,7 +298,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
       row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, t[s.hits], undefined, HITS_ICON[s.hits]);
   }
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', metres(200, l), undefined, 'len');
-  // MG nest and anti-tank gun: what the two upgrades on the field give and cost (a heading row, then one row per level)
+  // MG nest, anti-tank gun and air defense: what the two upgrades on the field give and cost (a heading row, then one row per level)
   const stage = (n) => cardStats(key, { spot: research.spot }, undefined, n), stages = (FORT_STATS[key] || (research.spot && FORT_STATS_ALT[key])) && !level ? row(l === 'de' ? 'Ausbau' : 'Upgrade', l === 'de' ? 'Schaden / Reichweite' : 'damage / range') + [2, 3].map((n) => row(`${l === 'de' ? 'Stufe' : 'Level'} ${n} · ${priceK(fortPrice(key, n).up, l)} $`, `${fmt(stage(n).dmg, l)} / ${m(stage(n).range)}`)).join('') : '';
   if (key === 'tex') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(descText(key, l, research, faction, s))}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp') + armor();
   if (UNITS[key]?.block) return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l), 'hp');

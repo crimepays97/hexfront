@@ -45,7 +45,7 @@ const OWN = {
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
 // fortification and building cards whose picture differs by faction (img/wiki/build/<key>-<faction>[-<level>].webp)
-const PER_FAC = new Set(['mor', 'mg', 'pak', 'camp']);
+const PER_FAC = new Set(['mor', 'mg', 'pak', 'flak', 'camp']);
 
 const CASCADE = { wait: 0.5, total: 1.7, step: 0.045, rise: 22 }; // seconds; the step shrinks when there are many cards so that the whole rain lasts at most `total`
 let sndCtx = null;
@@ -190,7 +190,7 @@ export function openUnits(lang, back) {
   const siteBody = (key, fac, lv) => { const x = siteText(key, fac, l, lv || 1); return `<div class="um-pic um-site"></div>${siteSwitch(key, fac, lv || 1, l)}<div class="ct-name">${x.name}</div><div class="ct-desc">${x.what}</div><div class="um-rows">${x.rows.map(([a, b]) => row(a, b)).join('')}</div><div class="um-foot">${x.price ? `<b>${x.first ? '' : '+'}${n(x.price)} $</b>` : `<small>${isSite(key) && TOWN_SITES.includes(key) ? (l === 'de' ? 'einnehmen' : 'take it') : key === 'bun' ? (l === 'de' ? 'kommt mit dem Boss' : 'comes with the boss') : l === 'de' ? 'von Beginn an' : 'from the start'}</small>`}</div>`; };
   const siteCard = (key, fac) => `<article class="um-c um-show" tabindex="0" role="button" data-k="${key}"${fac ? ` data-fac="${fac}"` : ''} data-lv="1">${siteBody(key, fac, 1)}</article>`;
   const sitesHtml = (p) => `<h3>${l === 'de' ? 'Gebäude' : 'Buildings'}</h3><div class="um-og um-sites">${[...sitesOf(p), ...(p === 'cartel' ? ['bun', 'wrb'] : [])].map((k) => siteCard(k, p)).join('')}</div>`;
-  const ownHtml = (p) => { const cards = [...byPrice(['mor', 'mg', 'pak', ...FORT_CARDS.filter((k) => FORT_FACTION[k] === p)], true).map((k) => card(k, FORT_FACTION[k] ? undefined : p)), ...(EXTRA[p] || []).map((k) => fortCard(k)), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-cards">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
+  const ownHtml = (p) => { const cards = [...byPrice(['mor', 'mg', 'pak', 'flak', ...FORT_CARDS.filter((k) => FORT_FACTION[k] === p)], true).map((k) => card(k, FORT_FACTION[k] ? undefined : p)), ...(EXTRA[p] || []).map((k) => fortCard(k)), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-cards">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
   // "for everyone" belongs to no faction: its emplacements show the look of the faction chosen here, at first that of the page seen last
   let cfac = PAGES[0];
   const facPick = () => `<div class="um-facpick" role="group" aria-label="${l === 'de' ? 'Fraktion' : 'Faction'}">${PAGES.filter(isFac).map((p) => `<button type="button" class="um-fpick um-f-${p}" data-fpick="${p}" aria-pressed="${p === cfac}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`).join('')}<b>${label(cfac)}</b></div>`;
