@@ -6,7 +6,8 @@ import { XP } from "./xp.js";
 import { inside, nearest, toField } from "./tilt.js";
 import { comboStats, fitFx, tugRush } from "./tug-gear.js"; // fitFx: the one of fits.js, smaller for gear drawn in "Tauziehen"
 import { HELIS } from "./heli-sway.js";
-import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay as cityWayAny, cityWayTo, CITY_PACE, fogReach, townSight } from "./city.js";
+import { EYE, HIGH, heightAt, highRange, highSight, paceAt, ridge } from "./map-height.js";
+import { slopeBetween, cityAsk, cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay as cityWayAny, cityWayTo, CITY_PACE, fogReach, townSight } from "./city.js";
 import { ROAD_BOUND, roadBound, roadFar, roadRound, roadTown, roadWay } from "./tank-road.js";
 import { escortPace } from "./tank-escort.js";
 /** The way round the houses; a vehicle bound to the roads never searches one (roadTown: only whether it is in the town). */
@@ -21,7 +22,8 @@ import { estateGoal, laneSide, own } from "./estate.js";
 import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, houseGap, houseGoal, houseHunt } from "./houses.js";
 import { dropGoal } from "./probe.js";
 import { atGoal, targetOf } from "./conquer.js";
-import { POST, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
+import { areaBox } from "./take-area.js";
+import { POST, holdsTower, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpost.js";
 import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
 import { roleStats, tugKey, tugStats } from "./tug-stats.js";
@@ -774,7 +776,7 @@ function freeSpot(b, u, x, y, from = 0, first = 0) {
   if (!b.city?.length || (!from && !inWall(b, x, y, pad))) return [x, y];
   for (let r = Math.max(20, from); r <= 400; r += 20) for (let k = 0; k < 16; k++) {
     const a = first + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.3927, px = x + dcos(a) * r, py = y + dsin(a) * r;
-    if (px > 0 && py > 0 && py < b.ch && !inWall(b, px, py, pad)) return [px, py];
+    if (px > 0 && py > 0 && py < b.ch && !inWall(b, px, py, pad) && !slopeBetween(b.city, x, y, px, py)) return [px, py];
   }
   return [x, y];
 }
@@ -1144,10 +1146,30 @@ function steer(b, u, vx, vy, goal) {
 /** Which path field of the town a unit follows: on foot, vehicle, or the huge one (PADS in city.js). */
 const townClass = (t, u, b) => (u && u.nc > b.tick ? 0 : UNITS[t].huge ? 2 : UNITS[t].armor && !UNITS[t].bike ? 1 : 0); // the motorcycle takes the narrow paths like a man; a vehicle stuck for 8 s (u.nc, stage 4) may try the narrow paths for 10 s
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
+// --- A map with heights (map-height.js, docs/features/gelaende-hoehen.md). b.city.$relief = { f, steps } comes with the map (map-town.js); a flat field has none and nothing below is asked. ---
+/** Does the ground hide one place on it from another? Both ends at head height, so whoever sees is seen. */
+function hillCut(b, ax, ay, bx, by) {
+  const rel = b.city?.$relief; if (!rel) return false;
+  return ridge(rel.f, ax, ay, heightAt(rel.f, ax, ay) + EYE, bx, by, heightAt(rel.f, bx, by) + EYE);
+}
+/** A straight shot or look over the ground: cut by a house or by a hill. */
+const sightCut = (b, ax, ay, bx, by) => cityBlocked(b.city, ax, ay, bx, by) || hillCut(b, ax, ay, bx, by);
+/** High ground: the factor on the range of a unit on the ground against this target on the ground (1 when it stands no higher). */
+const highOver = (rel, u, e) => (UNITS[u.t].air || UNITS[e.t].air ? 1 : highRange(heightAt(rel.f, u.x, u.y) - heightAt(rel.f, e.x, e.y)));
+/** Does it drive? (Its real kind: a vehicle that tries the narrow paths for a while, u.nc, still cannot climb.) */
+const wheeled = (u) => { const d = UNITS[u.t]; return !!(d.huge || (d.armor && !d.bike)); };
+let PACE = 1; // the part of its marching bonus the unit of the moment keeps on the slope it stands on (1 on every flat field)
+/** Once per unit and tick: tells the walls of the town who walks (a steep slope stops vehicles only, city.js cityAsk) and slows a man on a steep slope, on stairs or a ladder. */
+function onSlope(b, rel, u, d) {
+  const veh = wheeled(u); cityAsk(veh); PACE = 1;
+  if (veh || UNITS[u.t].air || !d.s) return d;
+  const k = paceAt(rel, u.x, u.y); if (k === 1) return d;
+  PACE = k; return { ...d, s: d.s * k, rs: d.rs && d.rs * k };
+}
 function shut(b, u, a, e) {
   if (u.roof !== undefined || u.gar !== undefined || e.gar !== undefined || e.roof !== undefined || UNITS[e.t].shelter) return false; // the hideout of the Cartel boss is on the roof of its house: it is seen and shot at like a roof emplacement // the roof sees over the houses and is seen
   if (!b.city || a.sp || a.rockets || a.cruise || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
-  return cityBlocked(b.city, u.x, u.y, e.x, e.y);
+  return cityBlocked(b.city, u.x, u.y, e.x, e.y) || hillCut(b, u.x, u.y, e.x, e.y);
 }
 
 /** A sandbag or HESCO block nobody has taken position behind: no unit aims at it (Bene 28.12.2026). Whoever it stops for good (breachStep) may shoot it all the same. */
@@ -1183,13 +1205,14 @@ function target(b, u) {
   const a = statsFor(b, u);
   const r2 = a.r * a.r, sight = sightOf(u, a);
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
+  const rel = b.city?.$relief ?? null, in2 = rel && !UNITS[u.t].air ? (e) => { const k = highOver(rel, u, e); return r2 * k * k; } : null; // high ground: it reaches a lower target a little farther
   const t = u.tg;
   const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 && !camoOf(b, t) && !outOfArc(u, t) && !bareWall(t) ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
   const first = UNITS[u.t].first; // 1: vehicles before soldiers, however near the soldier stands (anti-tank emplacement); 2: vehicles and emplacements (DARIA-2)
   const prime = (e) => UNITS[e.t].armor || (first === 2 && UNITS[e.t].bld);
-  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked) && !(first && !prime(locked))) return locked;
+  if (locked && dist2(locked) <= (in2 ? in2(locked) : r2) && !near(locked) && !shut(b, u, a, locked) && !(first && !prime(locked))) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
@@ -1207,7 +1230,7 @@ function target(b, u) {
     if (near(e)) return;
     if (camoOf(b, e)) return; // Volksheer: the camouflaged Hedge sniper cannot be aimed at
     // an empty machine counts as twice as far, a sandbag or HESCO block too; a block that is only in the way comes after everything else
-    const d = dist2(e) * (e.empty || UNITS[e.t].block ? 4 : 1) + (first && !(prime(e) && dist2(e) <= r2) ? 1e12 : 0) + (bare ? 1e13 : 0); // 1e12: behind every prime target that is in range
+    const d = dist2(e) * (e.empty || UNITS[e.t].block ? 4 : 1) + (first && !(prime(e) && dist2(e) <= (in2 ? in2(e) : r2)) ? 1e12 : 0) + (bare ? 1e13 : 0); // 1e12: behind every prime target that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
       bd = d;
       best = e;
@@ -1215,9 +1238,9 @@ function target(b, u) {
   };
   if (b.rt && foes) {
     // a fixed emplacement (the fortified nest) cannot turn and has no sight: it only knows what is in range
-    scan(b, u, UNITS[u.t].fixed ? a.r : sight, look, () => bd);
+    scan(b, u, UNITS[u.t].fixed ? (in2 ? a.r * (1 + HIGH.rangeMax) : a.r) : sight, look, () => bd);
   } else for (const e of b.units) look(e);
-  const inRange = best && dist2(best) <= r2;
+  const inRange = best && dist2(best) <= (in2 ? in2(best) : r2);
   // real-time match: a unit only knows about enemies within its sight (range + 400, aircraft + 800); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= sight * sight;
   // a locked enemy that has left the range is only followed while nothing else is nearer: emplacements count like anyone else
@@ -1231,7 +1254,7 @@ function spotted(b, u, e) {
     if (o === u || o.team !== u.team || o.dead || o.home || o.hp <= 0) continue;
     const r = UNITS[o.t].r * 1.2, dx = o.x - e.x, dy = o.y - e.y;
     if (dx * dx + dy * dy > r * r) continue;
-    if (UNITS[o.t].air || !cityBlocked(b.city, o.x, o.y, e.x, e.y)) return true;
+    if (UNITS[o.t].air || !sightCut(b, o.x, o.y, e.x, e.y)) return true;
   }
   return false;
 }
@@ -1543,17 +1566,17 @@ export function gazeEye(u, city = [], cap = Infinity) {
   const k = Math.min(1, (m - GAZE.min) / (GAZE.full - GAZE.min)), r = revealRadius(u, city, cap), ang = u.a - u.lk; // the head turns against the heading angle (see poseSoldier)
   return [u.x + dcos(ang) * GAZE.at * r * k, u.y + dsin(ang) * GAZE.at * r * k, GAZE.r * r * (0.5 + 0.5 * k)];
 }
-/** Does side t see the whole field? No fog in this match (b.clear), or the GNSS licence runs, the own or the partner's. */
-export const seesAll = (b, t) => !!(b.clear || b.gnss?.[t] || b.gnss?.[t + 2]);
+/** Does side t see the whole field? No fog in this match (b.clear), the GNSS licence runs, the own or the partner's, or its side holds the great radio tower of the map (outpost.js). */
+export const seesAll = (b, t) => !!(b.clear || b.gnss?.[t] || b.gnss?.[t + 2] || holdsTower(b, t & 1));
 /** Sets e.hid on every unit the other side cannot know of: it stands in the fog (from the edge of the town on the far side of the middle), deeper than the thin edge of the fog, and no
  *  unit of the other side sees it (near enough and no house in the line; in the town they see 25 % less far) (the fortified nest of the start reveals nothing). Screen and rules use the same radii. */
 function hideInFog(b) {
   const eyes = [0, 1].map((t) => (seesAll(b, t) ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
   // every eye: [unit x, unit y, squared radius, centre x, centre y]; a head turned to the side adds a forward eye (the line of sight starts at the unit)
-  const sight = eyes.map((l, t) => l && l.flatMap((u) => { const cap = sitSight(b, u.team), r = 0.8 * revealRadius(u, b.city, cap), g = gazeEye(u, b.city, cap), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, out = [[u.x, u.y, r * r, u.x, u.y, ez, own]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own]); if (HELIS.has(u.t)) out.push([u.x, u.y, Math.min(cap, HELI_SIGHT.r) ** 2, u.x, u.y, HELI_SIGHT.eye, null]); return out; }).concat(postEyes(b, t, sitSight(b, t)).map((q) => [q.x, q.y, q.r * q.r, q.x, q.y, POST.eye, null]))); // beyond 0.8 r the fog is more than half as thick
+  const sight = eyes.map((l, t) => l && l.flatMap((u) => { const cap = sitSight(b, u.team), r = 0.8 * revealRadius(u, b.city, cap), g = gazeEye(u, b.city, cap), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, air = UNITS[u.t].air ? 1 : 0, out = [[u.x, u.y, r * r, u.x, u.y, ez, own, air]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own, air]); if (HELIS.has(u.t)) out.push([u.x, u.y, Math.min(cap, HELI_SIGHT.r) ** 2, u.x, u.y, HELI_SIGHT.eye, null]); return out; }).concat(postEyes(b, t, sitSight(b, t)).map((q) => [q.x, q.y, q.r * q.r, q.x, q.y, POST.eye, null]))); // beyond 0.8 r the fog is more than half as thick
   // (speed: "does any eye see it" does not depend on the order, so the eye that saw a unit last is asked first and after it only the eyes near enough; the answer is the old one)
-  const town = !!b.city?.length, idx = sight.map((l, t) => (l ? eyeIndex(l, b.w, t) : null));
+  const town = !!b.city?.length, idx = sight.map((l, t) => (l ? eyeIndex(l, b.w, t, b.city?.$relief ? 1 + HIGH.sightMax : 1) : null));
   for (const e of b.units) {
     const list = sight[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1) + reach;
     if (!list || !(into > 80)) { e.hid = false; continue; }
@@ -1573,7 +1596,7 @@ const SEEN = new WeakMap(); // unit -> the eye that saw it last (only a hint for
 const EYE_CELL = 1024, EYE_PAD = 4096;
 let EYEBUF = [null, null];
 /** The eyes of one side as plain number rows, and from 32 eyes on sorted into a coarse grid by the centre of what they see. */
-function eyeIndex(list, w, slot) {
+function eyeIndex(list, w, slot, grow = 1) { // grow: on a map with heights an eye sees lower ground farther (map-height.js highSight)
   const n = list.length;
   let X = EYEBUF[slot];
   if (!X || X.cap < n) X = EYEBUF[slot] = { cap: Math.max(64, n * 2), cx: new Float64Array(Math.max(64, n * 2)), cy: new Float64Array(Math.max(64, n * 2)), r2: new Float64Array(Math.max(64, n * 2)), grid: null };
@@ -1585,7 +1608,7 @@ function eyeIndex(list, w, slot) {
     const cols = Math.ceil((w + 2 * EYE_PAD) / EYE_CELL) + 1, rows = Math.ceil((FH + 2 * EYE_PAD) / EYE_CELL) + 1;
     if (!X.grid || X.grid.cols !== cols || X.grid.rows !== rows) X.grid = { cols, rows, cells: Array.from({ length: cols * rows }, () => []) };
     const G = X.grid; for (const c of G.cells) c.length = 0;
-    X.cols = cols; X.rows = rows; X.cells = G.cells; X.far = Math.sqrt(far) + 2;
+    X.cols = cols; X.rows = rows; X.cells = G.cells; X.far = (Math.sqrt(far) + 2) * grow;
     X.col = (x) => Math.max(0, Math.min(cols - 1, Math.floor((x + EYE_PAD) / EYE_CELL)));
     X.row = (y) => Math.max(0, Math.min(rows - 1, Math.floor((y + EYE_PAD) / EYE_CELL)));
     for (let i = 0; i < n; i++) G.cells[X.col(X.cx[i]) * rows + X.row(X.cy[i])].push(i);
@@ -1594,9 +1617,23 @@ function eyeIndex(list, w, slot) {
 }
 function eyeSees(b, list, X, i, e, ex, ey, walls) {
   const hide = e.ft ? fitFx(e.ft).hide : 1; // a cloak or a net (fits.js): seen only from this part of the distance
+  const rel = b.city?.$relief;
+  if (rel) return eyeSeesHigh(b, rel.f, list[i], X, i, e, ex, ey, walls, hide);
   if (!((X.cx[i] - ex) * (X.cx[i] - ex) + (X.cy[i] - ey) * (X.cy[i] - ey) <= X.r2[i] * hide * hide)) return false;
   if (!walls) return true;
   const s = list[i];
+  return !(s[5] ? cityBlockedHigh(b.city, s[0], s[1], s[5], ex, ey, e.rz || 0, s[6]) : cityBlocked(b.city, s[0], s[1], ex, ey));
+}
+
+/** The same on a map with heights: an eye sees lower ground farther (highSight), and the ground between hides what stands behind a hill. s[5]: how high the eye is over its ground
+ *  (a roof; 1e6: a mast, a helicopter: over everything), s[7]: an aircraft (no hill hides anything from it). Nothing on the ground hides an aircraft. */
+function eyeSeesHigh(b, f, s, X, i, e, ex, ey, walls, hide) {
+  const d2 = (X.cx[i] - ex) * (X.cx[i] - ex) + (X.cy[i] - ey) * (X.cy[i] - ey), far = X.r2[i] * hide * hide;
+  if (!(d2 <= far * (1 + HIGH.sightMax) * (1 + HIGH.sightMax))) return false;
+  const flies = !!UNITS[e.t].air, over = s[5] >= 1e6 || s[7] || flies, hz = heightAt(f, s[0], s[1]) + (s[5] && s[5] < 1e6 ? s[5] : 0), tz = heightAt(f, ex, ey), k = flies || s[7] ? 1 : highSight(hz - tz);
+  if (!(d2 <= far * k * k)) return false;
+  if (!walls) return true;
+  if (!over && ridge(f, s[0], s[1], hz + EYE, ex, ey, tz + EYE)) return false;
   return !(s[5] ? cityBlockedHigh(b.city, s[0], s[1], s[5], ex, ey, e.rz || 0, s[6]) : cityBlocked(b.city, s[0], s[1], ex, ey));
 }
 
@@ -1621,12 +1658,14 @@ export function stepBattle(b, ev) {
   walls = b.units.some((u) => u.cov !== undefined) ? wallIndex(b.units) : null;
   if (b.rt) hideInFog(b);
   if (b.rt) { campPlan(b); garrisonPlan(b); }
+  const rel = b.city?.$relief ?? null; // the heights of the map, or a flat field
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     let d = statsFor(b, u);
     const jam = jammed(b, u);
     if (jam) { const es = EMP.slow; d = { ...d, s: d.s * es, rs: d.rs && d.rs * es }; }
-    u.cd -= dt * (!b.cxp && bossIn(b, own(u)) ? 1 + BOSS.fire : 1) * (u.born === undefined ? 1 : tugRush(b, u.team)); // tugRush: the assault of "Tauziehen"; // the Cartel boss at home: every unit fires faster (new Classic: more commander XP instead, type-levels.js)
+    if (rel) d = onSlope(b, rel, u, d);
+    u.cd -= dt * (!b.cxp && bossIn(b, own(u)) ? 1 + BOSS.fire : 1) * (u.born === undefined ? 1 : tugRush(b, u.team)); // tugRush: the assault of "Tauziehen"; the Cartel boss at home: every unit fires faster (new Classic: more commander XP instead, type-levels.js)
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     if (u.spn) u.spn = Math.max(0, u.spn - dt * 0.7); // the minigun's barrels run down in about 1.4 s
     u.vx = 0;
@@ -1673,8 +1712,9 @@ export function stepBattle(b, ev) {
     if (d.cruise && b.rt && cruiseStep(b, u, d, dt, ev)) continue;
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
     let e = u.esc !== undefined && escortFar(b, u) ? null : b.tug && b.units.length > SEEK_MANY ? seek(b, u) : target(b, u); // a guard far from the boss ignores the enemy and goes back
+    if (rel && e) { const k = highOver(rel, u, e); if (k > 1) d = { ...d, r: d.r * k }; } // high ground: against this target it reaches farther (target() chose it by the same rule)
     if (e && u.esc !== undefined && len(e.x - u.x, e.y - u.y) > d.r && !(u.ht !== undefined && b.tick - u.ht < 180)) e = null; // a guard only defends: he shoots what is in range, and goes after an enemy farther away only when he is under fire himself (Bene 19.12.2026)
-    const rush = tacRush(b, u) * (jam ? EMP.slow : 1), fast = d.bomber ? d.s : (d.s + MARCH_ADD * rush) * roadPace(b, u); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
+    const rush = tacRush(b, u) * (jam ? EMP.slow : 1) * PACE, fast = d.bomber ? d.s : (d.s + MARCH_ADD * rush) * roadPace(b, u); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
     const townFast = d.s + townAdd(u) * rush; // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
@@ -1718,7 +1758,7 @@ export function stepBattle(b, ev) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
           let ux = hx / hl, uy = hy / hl;
-          if (b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const hw = typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t, u, b), hg.k, u.t === "bsv") : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
+          if (b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const tw = hg.to ? cityTo(b, u, townClass(u.t, u, b), hg.x, hg.y) : null, hw = tw ? (tw.hold ? null : tw) : typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t, u, b), hg.k, u.t === "bsv") : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
           const pace = way?.inside && !way.open && u.t === "sol" && tm !== 2 ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside && !way.open ? tf * pace : fs) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
           u.a = walkOn(b, u, ux * sp, uy * sp, null, dt, hg);
           if (tm !== 2 && u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
@@ -1757,6 +1797,7 @@ export function stepBattle(b, ev) {
       if (u.t === "sol" && u.pz && pace < CITY_PACE && b.tick < u.pz.until) lookRound(b, u);
     }
   }
+  if (rel) { cityAsk(false); PACE = 1; } // nobody in particular walks now
   if (b.rt) healStep(b, dt);
   separate(b);
   if (b.alt) breachStep(b);
@@ -1765,9 +1806,11 @@ export function stepBattle(b, ev) {
   if (b.rt) tunnelStep(b, ev);
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld || u.gar !== undefined) continue;
+    if (rel) cityAsk(wheeled(u));
     pushWalls(b.city, u); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
   }
-  if (b.rt) for (const u of b.units) { unstick(b, u); if (u.lk && (!u.pz || b.tick >= u.pz.until)) u.lk = 0; }
+  if (b.rt) for (const u of b.units) { if (rel) cityAsk(wheeled(u)); unstick(b, u); if (u.lk && (!u.pz || b.tick >= u.pz.until)) u.lk = 0; }
+  if (rel) cityAsk(false);
   for (const u of b.units) {
     if (u.home) continue;
     if (!u.away && u.est === undefined && !u.haz) u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
@@ -1896,7 +1939,7 @@ function sideGuns(b, u, dt, ev) {
       const dx = o.x - u.x, dy = o.y - u.y;
       if (dx > best || dx < -best || dy > best || dy < -best) continue;
       const l = len(dx, dy);
-      if (l > best || dx * nx + dy * ny < l * cone || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
+      if (l > best || dx * nx + dy * ny < l * cone || (b.city && sightCut(b, u.x, u.y, o.x, o.y))) continue;
       foe = o; best = l;
     }
     u.sg[k] = S.cd * (eventRules(b).rate ?? 1) - DT / 2; // also with nothing in the arc: the next look is one shot later
@@ -1920,7 +1963,7 @@ function narGuns(b, u, dt, ev) {
     // 360 degrees (Bene 18.12.2026): each gunner picks his own target, independent of the other: he keeps his target while it is in range and in sight,
     // and otherwise takes the nearest one the other does not shoot at (with only one foe both shoot it)
     u.nt ??= [undefined, undefined];
-    const ok = (o) => o && !camoOf(b, o) && !o.dead && !o.home && !o.hid && !o.away && !o.safe && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && !bareWall(o) && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
+    const ok = (o) => o && !camoOf(b, o) && !o.dead && !o.home && !o.hid && !o.away && !o.safe && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && !bareWall(o) && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && sightCut(b, u.x, u.y, o.x, o.y));
     let foe = u.nt[k] !== undefined ? b.units.find((o) => o.id === u.nt[k]) : null;
     if (!ok(foe)) {
       foe = null;
@@ -1930,7 +1973,7 @@ function narGuns(b, u, dt, ev) {
         const dx = o.x - u.x, dy = o.y - u.y;
         if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
         const l = len(dx, dy);
-        if (l > reach || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
+        if (l > reach || (b.city && sightCut(b, u.x, u.y, o.x, o.y))) continue;
         const c = l + (o.id === other ? 200 : 0);
         if (c < best) { foe = o; best = c; }
       }
@@ -2744,12 +2787,12 @@ function tacSlot(b, u) {
 const EDGE_ROOM = 78; // how far from the walls of a house the places reach (its area is HOUSE.zone wide)
 function goalSlot(b, u, g) {
   if (u.tq) return u.tq;
-  const foot = tacFoot(u), air = UNITS[u.t].air, cls = townClass(u.t, null, b), pad = foot ? 24 : 50, town = !!b.city?.length, used = [], out = g.k !== undefined ? EDGE_ROOM : g.r ? -g.r * 0.3 : -Math.min(foot ? 40 : 80, (g.x1 - g.x0) / 4, (g.y1 - g.y0) / 4);
-  const x0 = g.x0 - out, y0 = g.y0 - out, w = g.x1 + out - x0, h = g.y1 + out - y0, solid = postBlocks(b);
+  const foot = tacFoot(u), air = UNITS[u.t].air, cls = townClass(u.t, null, b), pad = foot ? 24 : 50, town = !!b.city?.length, used = [], ab = g.ar ? areaBox(g.ar) : null, out = ab ? 0 : g.k !== undefined ? EDGE_ROOM : g.r ? -g.r * 0.3 : -Math.min(foot ? 40 : 80, (g.x1 - g.x0) / 4, (g.y1 - g.y0) / 4);
+  const x0 = ab ? ab[0] : g.x0 - out, y0 = ab ? ab[2] : g.y0 - out, w = ab ? ab[1] - ab[0] : g.x1 + out - x0, h = ab ? ab[3] - ab[2] : g.y1 + out - y0, solid = postBlocks(b); // ab: the map shapes the area of this goal itself (take-area.js)
   for (const o of b.units) if (o !== u && o.team === u.team && o.tq && o.to === u.to && !o.dead && !o.home) used.push(o.tq);
   for (const gap of foot ? [90, 60, 35, 0] : [170, 110, 60, 0]) for (let i = 0; i < 48; i++) {
     const x = x0 + tacHash(u.id, 1000 + (u.gr | 0) * 96 + i * 2) * w, y = y0 + tacHash(u.id, 1001 + (u.gr | 0) * 96 + i * 2) * h;
-    if (!atGoal(b, g, x, y) || (g.k !== undefined && houseGap(b, g.k, x, y) > EDGE_ROOM)) continue;
+    if (!atGoal(b, g, x, y) || (g.k !== undefined && !ab && houseGap(b, g.k, x, y) > EDGE_ROOM)) continue;
     if (!air && ((town && (cityHit(b.city, x, y, pad) || !cityReach(b, cls, u.team, x, y))) || solid.some((q) => (q.x - x) * (q.x - x) + (q.y - y) * (q.y - y) < (q.hb + pad) * (q.hb + pad)))) continue;
     if (used.some((p) => (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < gap * gap)) continue;
     return (u.tq = { x, y });
@@ -2822,7 +2865,7 @@ function goalStep(b, u, d, e, fast, townFast, stuck, dt) {
   if (e && (len(e.x - u.x, e.y - u.y) <= d.r || (on && atGoal(b, g, e.x, e.y)))) { if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); return 0; }
   if (stuck) return e ? 2 : 1;
   const hunt = !e && on && g.k !== undefined ? houseHunt(b, u, g.k) : null, s = hunt ?? goalSlot(b, u, g), dx = s.x - u.x, dy = s.y - u.y, ds = len(dx, dy);
-  if (!hunt && (ds <= (u.at ? 100 : 45) ? on || air : g.k !== undefined && !air && houseGap(b, g.k, u.x, u.y) <= EDGE_ROOM)) { // in its place (at a house wherever it comes to the wall, the first ones there would bar the way to a place behind them): a push of a neighbour does not send it walking again
+  if (!hunt && (ds <= (u.at ? 100 : 45) ? on || air : g.k !== undefined && !air && (g.ar ? on : houseGap(b, g.k, u.x, u.y) <= EDGE_ROOM))) { // in its place (at a house wherever it comes to the wall, the first ones there would bar the way to a place behind them): a push of a neighbour does not send it walking again
     if (!u.at && !air && g.k !== undefined) u.tq = { x: u.x, y: u.y }; // this is its place now, the ones behind it look for another
     u.at = true;
     if (e) return 2;

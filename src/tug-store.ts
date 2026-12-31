@@ -9,6 +9,10 @@ import { TUG_LEVELS, TUG_MAX_TICKS } from "./balance-tug";
 
 /** Saved matches: how long, how many per account (the matches without any account share one such quota) and how many in all. */
 export const TUG_KEEP_DAYS = 90, TUG_KEEP_PER_ACCOUNT = 30, TUG_KEEP_ALL = 200;
+/** Uploaded matches against the computer have their own limits: they never push out a match of the room. */
+export const TUG_BOT_PER_ACCOUNT = 10, TUG_BOT_ALL = 100;
+/** A match the server decided (given up, stayed away) gives season points only after this time of play. */
+export const TUG_DECIDED_MIN_SECS = 120;
 /** Rated matches of the same two accounts within 24 hours. */
 export const TUG_PAIR_PER_DAY = 5;
 /** An upload of a match against the computer: size in bytes and number of orders. */
@@ -56,6 +60,8 @@ export interface TugEnd {
   dur: number;
   nums: [TugNums, TugNums];
   replay: TugSaved | null;
+  /** Decided by the server before TUG_DECIDED_MIN_SECS: no season points. */
+  tooShort?: boolean;
 }
 
 export function tugSchema(sql: SqlStorage): void {
@@ -117,6 +123,15 @@ export function tugExpire(sql: SqlStorage, now: number): void {
   sql.exec("DELETE FROM tug_games WHERE ts < ?", now - TUG_KEEP_DAYS * DAY_MS);
 }
 
+/** A match found to be unfit after it was saved (the two browsers computed it differently). */
+export const tugDropGame = (sql: SqlStorage, game: string): void => { sql.exec("DELETE FROM tug_games WHERE game = ?", game); };
+
+/** Expires and says whether any saved match is left (the daily alarm goes on only then). */
+export function tugTidy(sql: SqlStorage, now: number): boolean {
+  tugExpire(sql, now);
+  return (sql.exec("SELECT COUNT(*) AS n FROM tug_games").toArray()[0] as { n: number }).n > 0;
+}
+
 /** An order with a free text key that names no card and no strike (the game refuses it anyway) is not kept: the log holds nothing typed by anybody. */
 const known = (e: RtLogEntry) => {
   const a = e.a as { type: string; key?: string };
@@ -131,10 +146,13 @@ export function tugSave(sql: SqlStorage, m: TugSaved, now: number): string | nul
     id, m.game, now, m.uids[0], m.uids[1], m.data.bot?.seat ?? null, m.winner, m.dur, m.ver, m.rules, JSON.stringify({ ...m.data, log: m.data.log.filter(known) }));
   if (ins.rowsWritten === 0) return null;
   const accounts = [...new Set(m.uids.filter((u): u is string => !!u))];
-  for (const uid of accounts)
-    sql.exec(`DELETE FROM tug_games WHERE id IN (SELECT id FROM tug_games WHERE ua = ? OR ub = ? ORDER BY ts DESC, rowid DESC LIMIT -1 OFFSET ${TUG_KEEP_PER_ACCOUNT})`, uid, uid);
-  if (!accounts.length) sql.exec(`DELETE FROM tug_games WHERE id IN (SELECT id FROM tug_games WHERE ua IS NULL AND ub IS NULL ORDER BY ts DESC, rowid DESC LIMIT -1 OFFSET ${TUG_KEEP_PER_ACCOUNT})`);
-  sql.exec(`DELETE FROM tug_games WHERE id IN (SELECT id FROM tug_games ORDER BY ts DESC, rowid DESC LIMIT -1 OFFSET ${TUG_KEEP_ALL})`);
+  // matches of the room and uploads against the computer (column bot) are limited apart
+  const up = m.data.bot !== undefined, kind = up ? "bot IS NOT NULL" : "bot IS NULL", each = up ? TUG_BOT_PER_ACCOUNT : TUG_KEEP_PER_ACCOUNT;
+  const trim = (where: string, keep: number, ...a: string[]) =>
+    sql.exec(`DELETE FROM tug_games WHERE id IN (SELECT id FROM tug_games WHERE ${kind} AND ${where} ORDER BY ts DESC, rowid DESC LIMIT -1 OFFSET ${keep})`, ...a);
+  for (const uid of accounts) trim("(ua = ? OR ub = ?)", each, uid, uid);
+  if (!accounts.length) trim("ua IS NULL AND ub IS NULL", each);
+  trim("1", up ? TUG_BOT_ALL : TUG_KEEP_ALL);
   return id;
 }
 
@@ -161,7 +179,7 @@ export function tugEnd(sql: SqlStorage, e: TugEnd, now: number): void {
   if (e.replay) tugSave(sql, e.replay, now);
   if (ua && ua === ub) return;
   e.uids.forEach((uid, seat) => { if (uid) addTotals(sql, uid, e.winner === null ? null : e.winner === seat, e.dur, e.nums[seat]); });
-  if (ua && ub && e.winner !== null && rate(sql, [ua, ub], e.winner, now)) sql.exec("UPDATE tug_counted SET rated = 1 WHERE game = ?", e.game);
+  if (ua && ub && e.winner !== null && !e.tooShort && rate(sql, [ua, ub], e.winner, now)) sql.exec("UPDATE tug_counted SET rated = 1 WHERE game = ?", e.game);
 }
 
 /** The season board (best first) and the own place; no account ids leave the server. */

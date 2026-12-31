@@ -23,7 +23,7 @@ export const roundOf = (id) => men.get(id);
 const inRange = (u, L) => L.some((o) => (o.team & 1) !== (u.team & 1) && o.hp > 0 && !o.ghost && Math.hypot(o.x - u.x, o.y - u.y) <= WEAPONS.erp.r);
 /** Is he fighting, or is somebody at him? */
 export const disturbed = (u, L, tick) => !!u.tg || (u.ht !== undefined && tick - u.ht < ROUND.calm * 60) || inRange(u, L);
-const collects = (u, hz, city) => u.xk !== undefined && hz.own[u.xk] === (u.team & 1) && hz.mem[u.xk].some((i) => { const c = city[i]; return Math.hypot(Math.max(0, Math.abs(u.x - c.x) - c.hw), Math.max(0, Math.abs(u.y - c.y) - c.hh)) <= HOUSE.zone; });
+const collects = (u, hz, city) => u.xk !== undefined && !hz.ar?.[u.xk] /* an area its map shapes can lie away from the door: no knocking there */ && hz.own[u.xk] === (u.team & 1) && hz.mem[u.xk].some((i) => { const c = city[i]; return Math.hypot(Math.max(0, Math.abs(u.x - c.x) - c.hw), Math.max(0, Math.abs(u.y - c.y) - c.hh)) <= HOUSE.zone; });
 
 /** The way to the nearest door of the house he collects at, or null: { c, d, pts, len }. */
 export function wayToDoor(u, hz, city) {

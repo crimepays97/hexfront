@@ -1,10 +1,12 @@
 // map-data.js - the maps of the map editor: format, limits, water and bridges, and a fight on such a map (docs/features/map-editor.md). Pure rules, no DOM and no three.
-// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team? }], roads?: [{ k, n, p: [[x, y], …] }] (curved roads), units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), sides: [{ fac, res }, …] }
+// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team?, zone? (take-area.js) }], roads?: [{ k, n, p: [[x, y], …] }] (curved roads), units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), height?: hills and valleys (map-height.js), sides: [{ fac, res }, …] }
 // key of a cell of 100 x 100: column * 1000 + row, so that a map keeps its cells when its size changes.
 import { ASSETS, LAYERS, LAYER_NOT, FACS, footOf } from './map-assets.js';
 import { cleanGround } from './map-ground.js';
-import { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects } from './map-town.js';
-import { createRt, rtApply, spawnOf } from './rt.js';
+import { cleanHeight } from './map-height.js';
+import { CELL, keyOf, cellOf, wet, mapCity, turnBox, partsOf, houseOf, waterRects, shapes } from './map-town.js';
+import { cleanZone } from './take-area.js';
+import { RT, createRt, rtApply, spawnOf } from './rt.js';
 import { REK, WIKI_CARDS } from './rt-cards.js';
 import { makeHouses } from './houses.js';
 import { simUnit, statsFor, UNITS } from './sim.js';
@@ -38,11 +40,14 @@ export function cleanMap(m) {
     const o = { a: a.id, x: Math.round(i.x), y: Math.round(i.y), r: ((Math.round(num(i.r, -1e6, 1e6, 0)) % 360) + 360) % 360, s: Math.floor(num(i.s, 0, 1e9, 0)) };
     if (a.floors) o.fl = Math.round(num(i.fl, a.minFl ?? 1, a.floors, a.fl ?? 1));
     if (a.fac) { o.fac = FACS.includes(i.fac) ? i.fac : 'aegis'; o.team = i.team === 1 ? 1 : 0; }
+    if (a.one && out.items.some((q) => q.a === a.id)) continue; // only one of these a map (the great radio tower)
+    if (shapes(a)) { const z = cleanZone(i.zone); if (z) o.zone = z; } // the area in which it is taken, when the map shapes it (take-area.js)
     out.items.push(o);
   }
   for (const u of Array.isArray(m.units) ? m.units : []) if (UNIT_KEYS.has(u?.k) && Number.isFinite(u.x) && Number.isFinite(u.y) && u.x >= 0 && u.y >= 0 && u.x <= w && u.y <= h && out.units.length < LIM.units) out.units.push({ k: u.k, team: u.team === 1 ? 1 : 0, x: Math.round(u.x), y: Math.round(u.y) });
   const roads = cleanRoads(m.roads, w, h); if (roads.length) out.roads = roads;
   const ground = cleanGround(m.ground, w, h); if (ground) out.ground = ground;
+  const height = cleanHeight(m.height, w, h); if (height) out.height = height; // hills and valleys (map-height.js)
   out.sides = [0, 1].map((t) => { const s = m.sides?.[t] ?? {}, fac = s.fac === null || FACS.includes(s.fac) ? s.fac : d.sides[t].fac; let res = {}; for (const n of duelNodes(fac)) if (s.res?.[n.k] && !res[n.k]) res = toggleResearch(res, n.k, fac); return { fac, res }; });
   return out;
 }
@@ -239,7 +244,7 @@ export function mapFight(map, seed = 1) {
   const b = createRt(seed, { factions: map.sides.map((s) => s.fac), city: false, houses: false });
   b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
   b.sand = true; // a fight of the editor: no end strips, no time limit, targets are reached round water and walls (city.js cityTo)
-  b.w = map.w; b.ch = map.h; b.airLine = 60; b.city = mapCity(map); b.hz = makeHouses(b.city, 2);
+  b.w = map.w; b.ch = map.h; b.airLine = 60; b.city = mapCity(map, { relief: RT.relief }); b.hz = makeHouses(b.city, 2);
   b.research = map.sides.map((s) => ({ ...s.res }));
   const men = [];
   map.units.forEach((q, from) => {
@@ -304,6 +309,7 @@ export function fits(map, i, skip = -1) {
   const a = ASSETS[i.a], [hw, hh] = footOf(a, i.r), solid = SOLID.has(a.col);
   if (solid ? i.x - hw < 0 || i.y - hh < 0 || i.x + hw > map.w || i.y + hh > map.h : i.x < 0 || i.y < 0 || i.x > map.w || i.y > map.h) return false;
   const me = itemBox(i);
+  if (a.one && map.items.some((o, n) => n !== skip && o !== i && o.a === i.a)) return false; // only one of these a map
   if (solid) for (let c = Math.floor((i.x - hw + 1) / CELL); c <= Math.floor((i.x + hw - 1) / CELL); c++) for (let r = Math.floor((i.y - hh + 1) / CELL); r <= Math.floor((i.y + hh - 1) / CELL); r++) if (keyOf(c, r) in map.layers.water && (me.cs === undefined || overlap(me, cellBoxAt(c, r), 1))) return false;
   return !map.items.some((o, n) => { if (n === skip || !SOLID.has(ASSETS[o.a].col)) return false; const b = ASSETS[o.a].boxes ?? (ASSETS[o.a].body && [ASSETS[o.a].body]); if (b && !solid && o.r % 90) { const t = (-o.r * Math.PI) / 180, dx = i.x - o.x, dy = i.y - o.y, lx = dx * Math.cos(t) - dy * Math.sin(t), ly = dx * Math.sin(t) + dy * Math.cos(t); return b.some(([x, y, w, h]) => Math.abs(lx - x) < w / 2 - 1 && Math.abs(ly - y) < h / 2 - 1); }
     if (b && !solid) return b.some((q) => { const [x, y, w, h] = turnBox(q, o.r); return Math.abs(o.x + x - i.x) < w / 2 - 1 && Math.abs(o.y + y - i.y) < h / 2 - 1; }); /* small things may stand in the lanes of a market and in the yard of a house */ const other = itemBox(o); if (other.cs !== undefined || (solid && me.cs !== undefined)) return overlap(solid ? me : { x: i.x, y: i.y, hw: 0.5, hh: 0.5 }, other, 1); if (me.cs !== undefined) return overlap(me, other, 1); const [ow, oh] = footOf(ASSETS[o.a], o.r), px = solid ? hw : 0, py = solid ? hh : 0; return Math.abs(o.x - i.x) < ow + px - 1 && Math.abs(o.y - i.y) < oh + py - 1; });

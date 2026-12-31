@@ -4,6 +4,7 @@
 
 import { cityBlockedHigh } from './city.js';
 import { toHouse } from './tilt.js';
+import { EYE, HIGH, heightAt, highSight, ridge } from './map-height.js';
 
 export const FOG_CELL = 80;
 /** What has been explored stays clear for FOG_HOLD seconds after the last unit saw it, then the fog closes again over FOG_FADE seconds. */
@@ -57,12 +58,13 @@ let stillCity = null, stillN = -1, stillCols = 0, stillRows = 0, stamp = 0, TK =
 export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
   const x0 = 0, cols = Math.ceil(w / FOG_CELL), x1 = cols * FOG_CELL, rows = Math.ceil(h / FOG_CELL), data = new Uint8Array(cols * rows).fill(255);
   const standing = (city || []).filter((c) => !c.dead && !c.low);
+  const F = city?.$relief?.f ?? null; // a map with heights (map-height.js): an eye sees lower ground farther and a hill hides what lies behind it, as in the rules (sim.js eyeSeesHigh)
   if (city !== stillCity || standing.length !== stillN || cols !== stillCols || rows !== stillRows) { STILL.clear(); stillCity = city; stillN = standing.length; stillCols = cols; stillRows = rows; } // a house fell: every eye looks anew
   stamp++;
   const kept = [];
   for (const hole of [...holes].sort((a, b) => b[2] - a[2])) {
-    const [hx, hy, r, hz, own] = hole; // hz: eye height of a unit on a roof (it looks over low houses, never through high ones, nor through its own)
-    if (r < 2 || kept.some((q) => q[2] >= r * 0.92 && (q[3] || 0) >= (hz || 0) /* a lower eye does not stand for a higher one */ && Math.hypot(q[0] - hx, q[1] - hy) < 90)) continue; // a crowd of units on one spot clears it once
+    const [hx, hy, r0, hz, own] = hole, hill = F && !(hz >= 1e6) && !hole[5] ? F : null, r = hill ? r0 * (1 + HIGH.sightMax) : r0, ez = hill ? heightAt(hill, hx, hy) + (hz || 0) : 0; // r: as far as it can see at the most (onto low ground); hole[5]: an aircraft // hz: eye height of a unit on a roof (it looks over low houses, never through high ones, nor through its own)
+    if (r < 2 || kept.some((q) => q[2] >= r0 * 0.92 && (q[3] || 0) >= (hz || 0) /* a lower eye does not stand for a higher one */ && Math.hypot(q[0] - hx, q[1] - hy) < 90)) continue; // a crowd of units on one spot clears it once
     kept.push(hole);
     const key = hz ? null : hx + '|' + hy + '|' + r; let st = key === null ? null : STILL.get(key); // (an eye on a roof looks by the heights of the houses, which change as they are shot down: never kept)
     if (st) st.seen = stamp;
@@ -76,8 +78,10 @@ export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
     let tn = 0; if (all) { const need = (i1 - i0 + 1) * (j1 - j0 + 1); if (need > 0 && TK.length < need) { TK = new Int32Array(need * 2); TV = new Uint8Array(need * 2); } }
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const cx = x0 + (i + 0.5) * FOG_CELL, cy = (j + 0.5) * FOG_CELL, d = Math.hypot(cx - hx, cy - hy);
-      if (d >= r) continue;
-      const v = Math.round(sstep(r * 0.5, r, d) * 255), k = j * cols + i;
+      let rr = r0;
+      if (hill) { const cz = heightAt(hill, cx, cy); rr = r0 * highSight(ez - cz); if (d >= rr || ridge(hill, hx, hy, ez + EYE, cx, cy, cz + EYE)) continue; }
+      if (d >= rr) continue;
+      const v = Math.round(sstep(rr * 0.5, rr, d) * 255), k = j * cols + i;
       if (!all && v >= data[k]) continue; // an earlier unit already clears it better
       let f = 1; // how much of the cell the unit sees: five rays (middle and four corners) so a wall edge fades instead of cutting a step
       if (nn) { let seen = 0; const m = hz ? 0 : between(nn, hx, hy, cx, cy); for (let q = 0; q < RAYS.length; q++) { const ox = RAYS[q][0], oy = RAYS[q][1]; if (hz ? !cityBlockedHigh(near, hx, hy, hz, cx + ox, cy + oy, 0, own) : !crossesN(m, hx, hy, cx + ox, cy + oy)) seen++; } f = seen / RAYS.length; if (!f) continue; }

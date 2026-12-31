@@ -77,7 +77,7 @@ export function drawMinimap(ctx) {
   g.fillStyle = '#17120a'; g.fill(); g.strokeStyle = '#8a6a35'; g.lineWidth = 1; g.stroke();
   g.strokeStyle = 'rgba(138,106,53,.35)'; g.beginPath(); g.moveTo(sx(FW / 2), sy(0)); g.lineTo(sx(FW / 2), sy(FH)); g.stroke();
   // a river (maps/vostokgorod.js), its gaps are the bridges
-  g.fillStyle = 'rgba(92,122,138,.5)'; for (const c of b.city ?? []) if (c.water) g.fillRect(sx(c.x - c.hw), sy(c.y - c.hh), sx(c.x + c.hw) - sx(c.x - c.hw), sy(c.y + c.hh) - sy(c.y - c.hh) + .3);
+  g.fillStyle = 'rgba(92,122,138,.5)'; for (const c of b.city ?? []) if (c.water && !c.cliff && !c.steep) g.fillRect(sx(c.x - c.hw), sy(c.y - c.hh), sx(c.x + c.hw) - sx(c.x - c.hw), sy(c.y + c.hh) - sy(c.y - c.hh) + .3);
   // houses: outlines, filled thin in the colour of the holder
   const h = b.hz;
   if (h && h.bb) for (let k = 0; k < h.bb.length; k++) {

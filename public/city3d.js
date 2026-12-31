@@ -25,6 +25,7 @@ import { PERF } from './perf.js';
 import { hqMat, hqCloth, hqForget } from './hq-tex.js';
 import { mv } from './world-kit.js';
 import { HOUSE, houseComplexes } from './houses.js';
+import { areaBox } from './take-area.js';
 import { depot } from './model-depot.js';
 import { topBox } from './house-up.js'; // the top roof of a house: from two storeys up it is smaller and sits against a corner, the flag must stand on it (Ben 20.12.2026: flags floated one storey above the lower roof)
 import { flameAnchor } from './flame-kit.js'; // flames over fire pits and in clay ovens
@@ -590,7 +591,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   for (const c of city) {
     if (c.water) { const hb = new THREE.Group(); root.add(hb); items.push({ c, hb, rb: null }); continue; }
     if (c.ost !== undefined && MAP.id === 'ost') { const hb = ostHouse(c); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); continue; } // the world Ost (ost-world.js) draws its own houses // water and the ground beyond the edge of a large map: nothing stands there
-    if (o.made && (c.stall || c.item !== undefined)) { const hb = c.stall ? new THREE.Group() : o.made(c); setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
+    if (o.made && (c.stall || c.item !== undefined)) { const hb = c.stall ? new THREE.Group() : o.made(c); if (hb.userData.east) hb.userData.cell = c; /* its door is noted when it is built (east-assets.js) */ setDoor(c, hb.userData.door); hb.position.copy(f2w(c.x, c.y)); root.add(hb); items.push({ c, hb, rb: null }); if (hb.isLOD) { hb.userData.far0 = hb.levels[1].distance; hb.levels[1].distance = farAt(); } continue; }
     mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || (OLDW && !terra) ? null : farKit(S);
     if (out) { buildOutpost(k, c, city); if (far) buildOutpost(far, c, city, true); mt(M.none); }
@@ -623,7 +624,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   const mains = new Set(houseComplexes(city).main); // one flag per complex of houses, on its biggest building
   items.forEach((it, id) => {
     const c = it.c; if (c.stall || !mains.has(id)) return;
-    const r = seeded(c.seed + 311), real = c.ost !== undefined && MAP.id === 'ost', kind = real ? 0 * r() : Math.floor(r() * 3), g = new THREE.Group(), // (a house of the world Ost, drawn in its real size: a flag on a pole, three times the size, on its real roof)
+    const r = seeded(c.seed + 311), real = (c.ost !== undefined && MAP.id === 'ost') || c.east !== undefined, kind = real ? 0 * r() : Math.floor(r() * 3), g = new THREE.Group(), // (a house of the world Ost, drawn in its real size: a flag on a pole, three times the size, on its real roof)
       tb = topBox(c), sx = (tb.x - c.x) * WS + (r() < 0.5 ? -1 : 1) * tb.hw * 0.55 * WS, sz = (tb.y - c.y) * WS + (r() < 0.5 ? -1 : 1) * tb.hh * 0.55 * WS;
     const top = real ? c.roofZ * WS : c.fl * storey * S + 0.05, rec = { g, kind, ph: r() * 6.28, sx, sz, top, big: real ? 3.2 : 1, mats: [], sw: null, pole: null };
     if (kind === 0) { // flag on a pole
@@ -727,7 +728,8 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   const dropZone = (k, z) => { flagG.remove(z.m); z.m.geometry.dispose(); z.m.material.dispose(); z.t.dispose(); zoneOf.delete(k); };
   const zoneFor = (k, hz, col) => {
     let z = zoneOf.get(k);
-    const Z = HOUSE.zone, bb = hz.bb[k], x0 = bb[0] - Z - 6, y0 = bb[2] - Z - 6, w = bb[1] - bb[0] + 2 * Z + 12, h = bb[3] - bb[2] + 2 * Z + 12, px = Math.min(6, 1024 / Math.max(w, h)); // sharp enough for the thin line
+    const ar = hz.ar?.[k], ab = ar && areaBox(ar); // the map shapes this area itself (take-area.js)
+    const Z = HOUSE.zone, bb = ab ? [ab[0] + Z, ab[1] - Z, ab[2] + Z, ab[3] - Z] : hz.bb[k], x0 = bb[0] - Z - 6, y0 = bb[2] - Z - 6, w = bb[1] - bb[0] + 2 * Z + 12, h = bb[3] - bb[2] + 2 * Z + 12, px = Math.min(6, 1024 / Math.max(w, h)); // sharp enough for the thin line
     if (!z) {
       const cv = document.createElement('canvas'); cv.width = Math.ceil(w * px); cv.height = Math.ceil(h * px);
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -742,6 +744,14 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       // the outline of one house, grown by d; a turned one (tilt.js) is drawn as its own four corners with the same rounding
       const zoneShape = (c, r, d) => { const round = Math.max(1, d * z.px); if (r.cs === undefined) { const a = T(r, d); c.roundRect(a[0], a[1], a[2], a[3], round); return; } c.save(); c.translate((r.x - z.x0) * z.px, (r.y - z.y0) * z.px); c.rotate((r.rot * Math.PI) / 180); c.roundRect(-(r.ow + d) * z.px, -(r.oh + d) * z.px, 2 * (r.ow + d) * z.px, 2 * (r.oh + d) * z.px, round); c.restore(); };
       g.clearRect(0, 0, z.cv.width, z.cv.height);
+      if (ar) { // its own shape: filled as softly, the same thin dashed line just inside its rim
+        const P = (x, y) => [(x - z.x0) * z.px, (y - z.y0) * z.px];
+        g.beginPath(); if (ar.r !== undefined) { const c = P(ar.x, ar.y); g.arc(c[0], c[1], Math.max(1, (ar.r - EDGE / 2) * z.px), 0, 6.2832); } else { ar.p.forEach(([x, y], i) => { const q = P(x, y); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); }
+        g.globalAlpha = 0.2; g.fillStyle = col; g.fill();
+        g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = EDGE * z.px; g.lineJoin = 'round'; g.setLineDash([DASH * z.px, DASH * 0.7 * z.px]);
+        if (ar.r === undefined) { g.save(); g.clip(); g.lineWidth = 2 * EDGE * z.px; g.stroke(); g.restore(); } else g.stroke();
+        g.setLineDash([]); z.t.needsUpdate = true; return z;
+      }
       g.globalAlpha = 0.2; g.fillStyle = col; path(g, Z); g.fill(); // the area, softly filled
       g.globalAlpha = 1; // and its edge: every outline dashed, then what lies inside the area taken out again
       const o = document.createElement('canvas'); o.width = z.cv.width; o.height = z.cv.height; const og = o.getContext('2d');
