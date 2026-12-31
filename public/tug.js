@@ -5,13 +5,12 @@ import { camoOf, strikeBombs, hbOf, hurt, simUnit, statsFor, statsOf, stepBattle
 import { FLOOD, FRONT } from './tug-flood-data.js';
 import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
-import { TUG, TUG_CH, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugRules } from './tug-cards.js';
+import { TUG, TUG_CH, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugCardPrice, tugRules } from './tug-cards.js';
 import { tugKey, tugStats } from './tug-stats.js';
 import { keepInit, keepCheck, keepOrder, keepDeliver, keepBefore, keepMove, keepStep, sealed, buildFort } from './tug-keep.js';
 
 const DT = 1 / 60;
 const menOf = (key) => TUG.men[key] ?? 1;
-const priceOf = (key) => (key === 'brk' ? TUG.breaker.price : TUG.price[TUG_TIER[key]]);
 const levelIncome = (lv) => TUG.workerIncome * 2 ** (lv - 1);
 const round = (v) => Math.round(v * 100) / 100; // money in steps of 0.1: no float dust
 const dirOf = (team) => (team === 0 ? 1 : -1);
@@ -19,7 +18,7 @@ const hqX = (b, team) => (team === 0 ? TUG.hqX : b.w - TUG.hqX); // b.w: the len
 const swap = (arr, i, v) => arr.map((x, k) => (k === i ? v : x));
 /** What a card costs in this match (the event can halve tanks or infantry). */
 export function tugPrice(b, key) {
-  const base = priceOf(key), e = eventRules(b);
+  const base = tugCardPrice(b.tug.v2, key), e = eventRules(b);
   if (e.tankPrice && TANK_CARDS.includes(key)) return round(base * e.tankPrice);
   if (e.infPrice && (key === 'rek' || WEAPONS[key])) return round(base * e.infPrice);
   return base;

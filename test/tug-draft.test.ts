@@ -1,7 +1,7 @@
 // @ts-ignore plain JS module
 import { rtValid as validOrder } from "../public/rt.js";
 // @ts-ignore plain JS module
-import { TUG_NEW as TUG_NEW_KEYS } from "../public/tug-cards.js";
+import { TUG_NEW as TUG_NEW_KEYS, TUG, TUG_TIER, tugCardPrice } from "../public/tug-cards.js";
 // The draft of "Tauziehen" (pairs, decks, the room), the three new cards and the levels.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -255,5 +255,13 @@ describe("tactical strikes", () => {
 describe("the orders of the new units pass the filter of the order log", () => {
   it("a bought unit of every new kind stays in the log", () => {
     for (const key of TUG_NEW_KEYS as string[]) expect(validOrder({ type: "queue", key, d: 1 }), key).toBe(true);
+  });
+});
+
+describe("Tauziehen: each card has its own price (new rules)", () => {
+  it("the new rules price card by card, the old ones by tier", () => {
+    expect([tugCardPrice(true, "ak"), tugCardPrice(true, "rpg"), tugCardPrice(true, "mas")]).toEqual([26, 34, 760]);
+    expect([tugCardPrice(false, "ak"), tugCardPrice(false, "rpg"), tugCardPrice(false, "mas")]).toEqual([24, 24, 700]);
+    expect(Object.keys(TUG_TIER).filter((k) => k !== "brk" && !TUG.v2.cardPrice[k])).toEqual([]);
   });
 });

@@ -230,3 +230,10 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - **Ende auf dem Feld:** ab 12:00 sind Minen, Brandgraben und Damm für beide aus.
 - **Wer vorne liegt:** der Frontbalken steht auch auf der langen Bahn, unter der Übersicht.
 - Offen: Bildrate mit den größeren Wellen, Balance.
+
+## Runde 3 (31.12.2026): Ruckeln, Werte, Preise
+- **Ruckeln:** Rechenzeit je Schritt in Node gemessen (zwei Bots, ohne Grafik). Vorher 24 ms bei 1.760 und 54 ms bei 2.750
+  Einheiten (erlaubt sind 16,7 ms), nachher 10 ms bei 1.600 und 18 ms bei 2.340. Über etwa 2.300 Einheiten reicht es noch nicht.
+- **Werte:** jede Karte hat eigene Reichweite (330 bis 1.900), eigenes Tempo und einen eigenen Preis (`TUG.v2.cardPrice`,
+  `tugCardPrice`).
+- Offen: Bildrate im Browser (Darstellung), Balance.
