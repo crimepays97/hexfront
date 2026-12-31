@@ -4,6 +4,7 @@ import { features } from "./features";
 import type { BalanceRecord } from "./balance-record";
 import { aggregate, LIMIT, type Filters } from "./balance";
 import { TugGate } from "./balance-tug";
+import { tugBoard, tugDelete, tugEnd, tugHidden, tugHide, tugList, tugMine, tugOne, tugSave, tugSchema, type TugEnd, type TugSaved } from "./tug-store";
 import { demoRecords } from "./balance-demo";
 import { RANK_MODES, type Mode } from "./modes";
 // @ts-ignore plain JS module, shared with the browser and the tests
@@ -160,6 +161,7 @@ export class Stats extends DurableObject<Env> {
       sql.exec("CREATE INDEX IF NOT EXISTS matches_pair ON matches (uid, opp_uid, ts)");
       // "Tauziehen": the balance of two accounts (a < b); counts only, no names
       sql.exec("CREATE TABLE IF NOT EXISTS tug_pairs (a TEXT NOT NULL, b TEXT NOT NULL, wa INTEGER NOT NULL, wb INTEGER NOT NULL, last TEXT NOT NULL, run INTEGER NOT NULL, game TEXT NOT NULL, PRIMARY KEY (a, b))");
+      tugSchema(sql); // "Tauziehen": saved matches, season, lifetime numbers (tug-store.ts)
       sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
       sql.exec("CREATE TABLE IF NOT EXISTS sound_levels (key TEXT PRIMARY KEY, trim_db REAL NOT NULL, updated_at INTEGER NOT NULL, who TEXT NOT NULL)"); // /sound: dB trim per sound key ("m", "g:<group>", channel ids)
       // once: the board is calculated from all matches played so far (human against human, both signed in)
@@ -194,6 +196,28 @@ export class Stats extends DurableObject<Env> {
     );
     return this.tugPair(uids);
   }
+
+  /** "Tauziehen": the end of a room match (season, lifetime numbers, saved match); the same one again changes nothing. */
+  tugArchive(e: TugEnd): void {
+    this.ctx.storage.transactionSync(() => tugEnd(this.ctx.storage.sql, e, Date.now()));
+  }
+
+  private uploadGate = new TugGate();
+
+  /** "Tauziehen": a match against the computer sent by a signed-in browser; never rated. "limit": too many in a short time. */
+  tugAdd(m: TugSaved, uid: string): "ok" | "limit" {
+    if (!this.uploadGate.allow("", uid, Date.now())) return "limit";
+    this.ctx.storage.transactionSync(() => { tugSave(this.ctx.storage.sql, m, Date.now()); });
+    return "ok";
+  }
+
+  tugSeasonBoard(uid: string) { return tugBoard(this.ctx.storage.sql, uid, Date.now()); }
+  tugOwn(uid: string) { return tugMine(this.ctx.storage.sql, uid); }
+  tugGames(uid: string) { return tugList(this.ctx.storage.sql, uid, Date.now()); }
+  tugGame(uid: string, id: string) { return tugOne(this.ctx.storage.sql, uid, id, Date.now()); }
+  tugForget(uid: string): number { return tugDelete(this.ctx.storage.sql, uid); }
+  tugOptOut(uid: string): boolean { return tugHidden(this.ctx.storage.sql, uid); }
+  tugSetOptOut(uid: string, hidden: boolean): void { tugHide(this.ctx.storage.sql, uid, hidden, Date.now()); }
 
   soundLevels(): { trim: Record<string, number>; group: Record<string, number>; master: number; at: number } {
     const rows = this.ctx.storage.sql.exec("SELECT key, trim_db, updated_at FROM sound_levels").toArray() as { key: string; trim_db: number; updated_at: number }[];
