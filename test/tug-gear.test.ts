@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createRt, rtApply, rtAdvance } from "../public/rt.js";
 import { statsFor } from "../public/sim.js";
 import { MODULES } from "../public/fits.js";
+import { tugBot } from "../public/tug-bot.js";
 import { tugLoadout, tugLoadoutFor, tugPrice, tugPriceFor } from "../public/tug.js";
 import { COMBO, gearCode, gearPool } from "../public/tug-gear.js";
 import { TUG, TUG_BONUS, TUG_TIER } from "../public/tug-cards.js";
@@ -60,6 +61,18 @@ describe("tug: bonus draw", () => {
     expect((match(5) as any).tug.bonus).toEqual({ nextAt: E, last: [null, null] });
     expect(drawn(5).keys).toEqual(drawn(5).keys);
     expect(drawn(5).b.tug.bonus).toEqual({ nextAt: 2 * E, last: drawn(5).keys });
+  });
+  it("the computer uses the extra strike without money and during the wait", () => {
+    const b: any = createRt(2, { tug: { loadouts: [null, null], v2: true, event: null, strikes } });
+    for (let i = 0; i < 6; i++) b.units.push({ id: b.nid++, t: "sol", w: "ak", team: 1, x: 5000, y: 500 + i * 10, hp: 100, mh: 100, born: 0, card: "ak" });
+    b.money[0] = 0;
+    b.tug.blastAt = [{ salvo: E, emp: E }, {}];
+    const calls = () => tugBot(b, 0, () => 0).filter((a: any) => a.type === "blast");
+    expect(calls()).toEqual([]);
+    b.tug.boon[0].free = 1;
+    expect(calls()).toHaveLength(1);
+    expect(rtApply(b, 0, calls()[0])).toBeNull();
+    expect(b.money[0]).toBe(0);
   });
   it("every draw works", () => {
     const c = find("crate");
