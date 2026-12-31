@@ -9,6 +9,7 @@ import { newTugMatch } from './tug-match.js';
 import { createTugScene } from './tug-scene.js';
 import { chooseLoadout } from './tug-loadout.js';
 import { createHud } from './tug-hud.js';
+import { KEEP_WORDS, keepName } from './tug-labels.js';
 import { createTugTutorial, tutorialMatch } from './tug-tutorial.js';
 import { newTugNet, createTugRoom, hasTugSeat } from './tug-net.js';
 import { setFoeColor } from './colors.js';
@@ -49,6 +50,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     const b = document.createElement('div'); b.className = 'tug-life'; b.dataset.team = team; b.title = team ? t.foe : t.own; b.hidden = true;
     b.style.cssText = 'position:absolute;left:0;top:0;width:clamp(84px,10vw,170px);text-align:center;pointer-events:none;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums;font-size:clamp(11px,1vw,14px)';
     b.innerHTML = '<small></small><span></span><i style="display:block;height:clamp(6px,0.7vw,10px);background:#14110dcc;border:1px solid #000a;border-radius:2px;overflow:hidden"><b style="display:block;height:100%;transform-origin:0 0"></b></i>';
+    const works = document.createElement('div'); works.className = 'tg-works'; works.hidden = true; b.insertBefore(works, b.lastChild); // the fortifications: stage and direction
     b.firstChild.textContent = team ? t.cpu : t.you; b.firstChild.style.cssText = 'display:block;font-weight:700;font-size:clamp(13px,1.3vw,20px)';
     el.append(b); return b;
   });
@@ -224,12 +226,23 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     if (online) { setFoeColor(null); location.assign(location.pathname); } // a fresh page: the menu, without the room in the address
   }
 
+  /** Under the life of a house: how far it is built and in which direction, a build, the seal, a hit of a wall breaker. */
+  function works(n, k) {
+    n.hidden = !k || (!k.level && !k.done); if (n.hidden) return;
+    const w = KEEP_WORDS[l], tick = M.b.tick, stage = k.level + (k.done ? 1 : 0);
+    const state = k.done ? `${l === 'de' ? 'Bau' : 'Building'} ${Math.ceil((k.done - tick) / 60)} s` : k.seal > tick ? (l === 'de' ? 'Versiegelt' : 'Sealed') : k.stun > tick ? (l === 'de' ? 'Lahmgelegt' : 'Stunned') : '';
+    const text = `${'◆'.repeat(k.level)}${'◇'.repeat(4 - k.level)} ${k.dir ? w[k.dir][0] + ' · ' : ''}${keepName(stage, k.dir, l)}${state ? ' · ' + state : ''}`;
+    if (n.textContent !== text) n.textContent = text;
+    n.dataset.dir = k.dir ?? ''; n.classList.toggle('tg-sealed', k.seal > tick); n.classList.toggle('tg-stunned', k.stun > tick);
+  }
+
   function life() {
     const own = me(), houses = M.b.tug.hq.map((id) => M.b.units.find((u) => u.id === id));
     bars.forEach((o, team) => {
       const u = houses[team], at = stage.scene.px(u.x, u.y, stage.roof[team] + 175);
       o.hidden = !at; if (!at) return;
       const text = `${num(u.hp)} / ${num(u.mh)}`; if (o.children[1].textContent !== text) o.children[1].textContent = text;
+      works(o.querySelector('.tg-works'), M.b.tug.keep?.[team]);
       const fill = o.lastChild.firstChild; fill.style.background = team === own ? current.own : current.enemy; fill.style.transform = `scaleX(${Math.max(0, u.hp / u.mh)})`;
       o.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - o.offsetWidth - 4, at[0] - o.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - o.offsetHeight))}px)`;
     });
