@@ -299,3 +299,143 @@
 @media (max-width:700px){#tug .tgr-decks>div>div{grid-template-columns:repeat(8,minmax(0,1fr))}}
 #tug.tg-aiming{cursor:crosshair}
 @media (orientation:portrait) and (max-width:700px){#tug .tg-blasts{flex-direction:row;justify-content:center}}
+/* luck you can see (tug-reel.js): the reel, the plus and minus marks, the combo counter, the bonus draw. Movement by transform and opacity only */
+#tug .tgr-card i,#tug .tg-bonus figure>div{position:relative;overflow:hidden}
+#tug .tgr-strip{position:absolute;inset:0;display:block;text-decoration:none;transform:translateY(0);animation:tgr-roll 2s cubic-bezier(.12,.62,.24,1.04) both}
+#tug .tgr-strip s{display:flex;align-items:center;justify-content:center;width:100%;height:100%;text-decoration:none;background:#1b160c center/cover no-repeat}
+@keyframes tgr-roll{from{transform:translateY(var(--from))}to{transform:translateY(0)}}
+#tug .tg-draft .tgr-spin:disabled{cursor:progress}
+#tug .tgr-card.tgr-spin>:is(b,strong,span,em,.tgr-gear){visibility:hidden}
+#tug .tgr-land{animation:tgr-land .36s ease-out}
+@keyframes tgr-land{0%{transform:translateY(7px) scale(1.04)}45%{transform:translateY(-3px)}100%{transform:none}}
+#tug .tg-draft .tgr-card.tgr-land::after{content:'';position:absolute;inset:0;background:#fff3c4;opacity:0;pointer-events:none;animation:tgr-flash .45s ease-out}
+@keyframes tgr-flash{from{opacity:.85}to{opacity:0}}
+#tug :is(.tgr-gear,.tgr-marks,.tg-gear){display:flex;flex-wrap:wrap;justify-content:center;text-decoration:none}
+#tug :is(.tgr-gear,.tgr-marks,.tg-gear) s{display:flex;flex-direction:column;align-items:center;text-decoration:none;border:2px solid #7fd36a;background:#12300f;border-radius:4px;color:#eaffe4;line-height:1}
+#tug :is(.tgr-gear,.tgr-marks,.tg-gear) s.tg-minus{border-color:#ff6a5a;background:#3a0f0a;color:#ffe6e2}
+#tug :is(.tgr-gear,.tgr-marks,.tg-gear) var{display:flex;align-items:center;justify-content:center;gap:1px;font-style:normal;font-weight:800}
+#tug :is(.tgr-gear,.tgr-marks,.tg-gear) var::before{content:'+';color:#9fe08a}
+#tug :is(.tgr-gear,.tgr-marks,.tg-gear) .tg-minus var::before{content:'−';color:#ff9a8a}
+#tug :is(.tgr-gear,.tgr-marks,.tg-gear) svg{width:1em;height:1em;fill:currentColor}
+#tug .tgr-gear{gap:6px;margin:2px 0}
+#tug .tgr-gear s{min-width:52px;padding:4px 6px 3px}
+#tug .tgr-gear var{font-size:20px}
+#tug .tgr-gear small{font-size:9px;margin-top:2px}
+#tug .tgr-marks{gap:1px}
+#tug .tgr-marks s{border-width:1px;border-radius:2px;padding:0 1px}
+#tug .tgr-marks var{font-size:9px}
+#tug .tg-gear{position:absolute;left:2px;top:2px;right:16px;justify-content:flex-start;gap:1px;pointer-events:none}
+#tug .tg-gear s{border-width:1px;border-radius:2px;padding:0 1px}
+#tug .tg-gear var{font-size:clamp(8px,.7vw,11px)}
+#tug .tg-hud>:is(.tg-combo,.tg-soon,.tg-bonus){pointer-events:none}
+#tug .tg-blast.tg-free em{text-transform:uppercase;color:#9fe08a}
+#tug .tg-blast.tg-free em::after{content:''}
+#tug .tg-boon{align-self:center;padding:1px 6px;border:1px solid #ffdf9a;border-radius:3px;text-decoration:none;font-size:13px;font-weight:700;color:#ffd36b;white-space:nowrap}
+#tug .tg-boon[hidden]{display:none}
+#tug :is(.tg-combo,.tg-soon,.tg-bonus,.tg-combo span)[hidden]{display:none}
+/* the combo counter: a stamped steel plate with warning stripes; every stage is bigger, hotter and hits harder */
+#tug .tg-combo{--tg-run:#d9d2bf;--tg-hit:1.45;--tg-kick:2px;position:absolute;left:12px;bottom:calc(var(--tg-card) + 130px);font-variant-numeric:tabular-nums;font-family:'Bahnschrift Condensed','Bahnschrift',Impact,'Arial Narrow',sans-serif;font-stretch:condensed}
+#tug .tg-combo[data-level="1"]{--tg-run:#ffc21f;--tg-hit:1.75;--tg-kick:4px}
+#tug .tg-combo[data-level="2"]{--tg-run:#ff7a14;--tg-hit:2.1;--tg-kick:6px}
+#tug .tg-combo[data-level="3"]{--tg-run:#ff3b24;--tg-hit:2.5;--tg-kick:9px}
+#tug .tg-plate{position:relative;display:flex;flex-direction:column;align-items:center;min-width:84px;padding:0 10px 6px;background:linear-gradient(168deg,#4a4c48,#26282a 42%,#17181a);border:1px solid #8b8e86;border-bottom-color:#0b0c0d;border-radius:2px;box-shadow:0 3px 0 #000a,inset 0 0 0 2px #0008}
+#tug .tg-plate>u{display:block;width:calc(100% + 20px);height:5px;text-decoration:none;background:repeating-linear-gradient(135deg,var(--tg-run) 0 6px,#141414 6px 12px)}
+#tug .tg-combo[data-level="3"] .tg-plate>u{height:9px}
+#tug .tg-combo b{position:relative;z-index:1;font-size:40px;font-weight:700;line-height:1.1;color:var(--tg-run);text-shadow:0 2px 0 #000;-webkit-mask:linear-gradient(#000 0 49%,#0004 49% 54%,#000 54%);mask:linear-gradient(#000 0 49%,#0004 49% 54%,#000 54%)}
+#tug .tg-combo[data-level="1"] b{font-size:50px}
+#tug .tg-combo[data-level="2"] b{font-size:62px}
+#tug .tg-combo[data-level="3"] b{font-size:76px}
+#tug .tg-combo span{display:flex;align-items:center;gap:4px;font-weight:700;letter-spacing:.06em;color:var(--tg-run)}
+#tug .tg-combo var{font-style:normal;font-size:20px;line-height:1}
+#tug .tg-combo small{font-size:15px}
+#tug .tg-combo :is(em,q){font-style:normal;font-weight:400;font-size:11px;line-height:1.2;letter-spacing:.12em;text-transform:uppercase;color:#d9d2bf;quotes:none}
+#tug .tg-combo em::after{content:''}
+#tug .tg-plate>i{width:100%;height:5px;margin-top:3px;background:var(--tg-run);transform-origin:0 50%}
+/* embers under the plate of the upper stages, and the flash of a blow behind it */
+#tug .tg-plate::after{content:'';position:absolute;inset:25% -6px -10px;background:radial-gradient(60% 70% at 50% 100%,#ff6a1acc,#ff3b0033 55%,transparent 75%);opacity:0;pointer-events:none}
+#tug .tg-combo[data-level="2"] .tg-plate::after{animation:tg-ember 1.1s steps(6) infinite alternate}
+#tug .tg-combo[data-level="3"] .tg-plate::after{animation:tg-ember .6s steps(5) infinite alternate}
+@keyframes tg-ember{from{opacity:.25;transform:scaleY(.8)}to{opacity:.8;transform:scaleY(1.15)}}
+#tug .tg-combo>s{position:absolute;inset:-4px;border:3px solid var(--tg-run);opacity:0;pointer-events:none;text-decoration:none}
+#tug .tg-combo.tg-theirs{--tg-hit:1.3;--tg-kick:0px;left:auto;right:12px;opacity:.85}
+#tug .tg-theirs.tg-combo :is(em,q){font-size:9px;letter-spacing:.06em}
+#tug .tg-theirs .tg-plate{min-width:50px;padding:0 6px 4px;background:linear-gradient(168deg,#4a302c,#1c1312)}
+#tug .tg-theirs .tg-plate>u{width:calc(100% + 12px);height:3px}
+#tug .tg-theirs.tg-combo b{font-size:22px}
+#tug .tg-theirs.tg-combo span{font-size:11px}
+#tug .tg-theirs.tg-combo var{font-size:13px}
+#tug .tg-theirs.tg-combo small{font-size:11px}
+#tug .tg-theirs .tg-plate>i{height:3px}
+#tug .tg-theirs .tg-plate::after{display:none}
+/* the blow: comes in large, lands hard, springs back once */
+#tug .tg-hit-a b{animation:tg-slam-a .34s linear}
+#tug .tg-hit-b b{animation:tg-slam-b .34s linear}
+@keyframes tg-slam-a{0%{transform:scale(var(--tg-hit));opacity:.2}30%{transform:scale(.88);opacity:1}55%{transform:scale(1.09)}75%{transform:scale(.97)}100%{transform:none}}
+@keyframes tg-slam-b{0%{transform:scale(var(--tg-hit));opacity:.2}30%{transform:scale(.88);opacity:1}55%{transform:scale(1.09)}75%{transform:scale(.97)}100%{transform:none}}
+#tug .tg-hit-a .tg-plate{animation:tg-kick-a .22s .1s linear}
+#tug .tg-hit-b .tg-plate{animation:tg-kick-b .22s .1s linear}
+@keyframes tg-kick-a{0%{transform:translate(0,var(--tg-kick))}35%{transform:translate(calc(var(--tg-kick) * -.6),calc(var(--tg-kick) * -.4))}65%{transform:translate(calc(var(--tg-kick) * .4),0)}100%{transform:none}}
+@keyframes tg-kick-b{0%{transform:translate(0,var(--tg-kick))}35%{transform:translate(calc(var(--tg-kick) * -.6),calc(var(--tg-kick) * -.4))}65%{transform:translate(calc(var(--tg-kick) * .4),0)}100%{transform:none}}
+/* a new stage, once and clearly: a ring bursts off the plate and the stripes slam in */
+#tug .tg-rise-a>s{animation:tg-burst-a .55s .09s ease-out}
+#tug .tg-rise-b>s{animation:tg-burst-b .55s .09s ease-out}
+@keyframes tg-burst-a{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
+@keyframes tg-burst-b{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
+#tug .tg-rise-a .tg-plate>u{animation:tg-stripe-a .5s ease-out}
+#tug .tg-rise-b .tg-plate>u{animation:tg-stripe-b .5s ease-out}
+@keyframes tg-stripe-a{0%{transform:scale(1.8,3.5)}40%{transform:scale(.95,1)}100%{transform:none}}
+@keyframes tg-stripe-b{0%{transform:scale(1.8,3.5)}40%{transform:scale(.95,1)}100%{transform:none}}
+#tug .tg-soon{position:absolute;z-index:2;left:50%;top:24%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;margin:0;padding:4px 14px;background:rgba(14,13,11,.86);border:2px solid #ffdf9a;border-radius:24px;white-space:nowrap}
+#tug .tg-soon var{font-style:normal;font-size:20px}
+#tug .tg-soon b{font-size:28px;min-width:1.4em;text-align:center;color:#ffd36b;font-variant-numeric:tabular-nums}
+#tug .tg-soon small{font-size:12px;text-transform:uppercase}
+#tug .tg-bonus{position:absolute;left:50%;top:23%;transform:translateX(-50%);z-index:2;display:flex;flex-wrap:wrap;justify-content:center;width:max-content;align-items:flex-end;gap:4px 14px;padding:8px 12px;background:rgba(14,13,11,.9);border:2px solid #ffdf9a;border-radius:8px;text-align:center}
+#tug .tg-bonus figure{display:flex;flex-direction:column;align-items:center;gap:3px;width:150px;margin:0}
+#tug .tg-bonus figure>div{width:92px;height:92px;border:2px solid #ffdf9a;border-radius:6px}
+#tug .tg-bonus figure>div>s{display:flex;align-items:center;justify-content:center;width:100%;height:100%;text-decoration:none}
+#tug .tg-bonus var{font-style:normal;font-weight:800;font-size:52px;line-height:1;color:#ffd36b}
+#tug .tg-bonus svg{width:1em;height:1em;fill:currentColor}
+#tug .tg-bonus figcaption{font-size:15px;font-weight:700;line-height:1.2}
+#tug .tg-bonus .tgr-spin figcaption{visibility:hidden}
+#tug .tg-bonus .tg-theirs{width:88px;opacity:.85}
+#tug .tg-bonus .tg-theirs>div{width:46px;height:46px;border-width:1px}
+#tug .tg-bonus .tg-theirs var{font-size:24px}
+#tug .tg-bonus .tg-theirs figcaption{font-size:11px;font-weight:400}
+#tug .tg-bonus strong{flex:0 0 100%;contain:inline-size;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:#ffe9b4}
+#tug .tg-bonus em{font-size:11px;text-transform:uppercase;color:#9fe08a}
+#tug .tg-bonus .tg-theirs em{font-size:10px;color:#ff9a8a}
+#tug .tg-bonus em::after{content:''}
+@media (orientation:portrait) and (max-width:700px){#tug .tg-combo{top:146px;bottom:auto;left:4px}#tug .tg-combo.tg-theirs{left:auto;right:4px}#tug .tg-plate{min-width:70px;padding:0 6px 4px}#tug .tg-plate>u{width:calc(100% + 12px)}#tug .tg-combo[data-level="2"] b{font-size:46px}#tug .tg-combo[data-level="3"] b{font-size:52px}#tug .tg-combo.tg-own var{font-size:16px}#tug .tg-combo span{flex-wrap:wrap;justify-content:center;column-gap:3px;max-width:76px}#tug .tg-combo small{font-size:13px}#tug .tg-soon{top:180px}#tug .tg-bonus{top:142px;gap:2px 6px;padding:4px 5px}#tug .tg-bonus figure{width:92px}#tug .tg-bonus figure>div{width:68px;height:68px}#tug .tg-bonus var{font-size:36px}#tug .tg-bonus figcaption{font-size:12px}#tug .tg-bonus .tg-theirs{width:62px}#tug .tg-bonus .tg-theirs>div{width:36px;height:36px}#tug .tg-bonus .tg-theirs var{font-size:19px}#tug .tgr-gear{gap:2px}#tug .tgr-gear s{min-width:36px;padding:3px 1px}#tug .tgr-gear var{font-size:16px}#tug .tgr-gear small{font-size:8px}}
+@media (prefers-reduced-motion:reduce){#tug .tgr-land,#tug .tg-combo,#tug .tg-combo :is(b,u,s,div),#tug .tg-combo .tg-plate::after{animation:none!important}}
+/* long card names stay inside their card */
+#tug .tgr-card b{max-width:100%;overflow-wrap:anywhere;hyphens:manual}
+@media (max-width:420px){#tug .tg-draft .tgr-card b{font-size:14px;letter-spacing:0}}
+/* a low wide window (laptop): the draft gets denser, both decks stay in view */
+@media (max-height:820px) and (min-width:701px){
+#tug .tg-draft{gap:4px;padding:6px 18px}
+#tug .tg-draft h2{font-size:20px;line-height:1.1}
+#tug .tgr-round{font-size:14px}
+#tug .tg-draft .tgr-card{gap:1px;padding:5px}
+#tug .tgr-card i{width:clamp(80px,17vh,180px)}
+#tug .tgr-card b{font-size:18px}
+#tug .tgr-card .tgr-price{font-size:26px}
+#tug .tgr-card span{font-size:11px;line-height:1.2}
+#tug .tgr-card em{font-size:13px;padding:1px 14px}
+#tug .tgr-gear{margin:0}
+#tug .tgr-gear s{flex-direction:row;gap:4px;min-width:0;padding:2px 6px}
+#tug .tgr-gear var{font-size:15px}
+#tug .tgr-gear small{margin:0}
+#tug .tgr-last i{width:34px;height:34px}
+#tug .tgr-last figcaption{flex-direction:row;align-items:baseline;gap:6px}
+#tug .tgr-last b{font-size:14px}
+#tug .tgr-decks{gap:2px}
+#tug .tgr-decks h3{margin:0;font-size:11px;line-height:1.2}
+#tug .tgr-decks>div>div{min-height:44px}
+#tug .tgr-chip i{max-width:26px}
+#tug .tgr-chip small,#tug .tgr-chip u{font-size:9px;line-height:1.1}
+#tug .tgr-marks{flex-wrap:nowrap}
+#tug .tgr-marks{gap:0}
+#tug .tgr-marks s{padding:0}
+#tug .tgr-marks var{font-size:7px;gap:0}
+#tug .tg-draft footer button{min-height:24px;padding:0 18px;font-size:12px}
+}
