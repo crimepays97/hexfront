@@ -40,7 +40,7 @@ describe("factions", () => {
   })
 
   it("Aurora pays half for the satellite station and the GNSS licence", () => {
-    (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = false; }); // the fog, and with it the station, is out of the game for now (nebel-aus.test.ts)
+    (RT as any).fog = true; onTestFinished(() => { (RT as any).fog = true; }); // the fog, and with it the station, is out of the game for now (nebel-aus.test.ts)
     const b = createRt(5, { factions: ["aurora", "aegis"] })
     expect(buildPrice(b, 0, "sat")).toBe(RT.buildCost.sat / 2)
     expect(buildPrice(b, 1, "sat")).toBe(RT.buildCost.sat)

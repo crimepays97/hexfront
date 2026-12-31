@@ -34,7 +34,7 @@ describe("key moment from the notes of the running match", () => {
       expect(fast[k].units.length).toBe(full[k].units.length);
       expect(JSON.stringify(fast[k].units.map((u: any) => [u.id, u.x, u.y, u.hp]))).toBe(JSON.stringify(full[k].units.map((u: any) => [u.id, u.x, u.y, u.hp])));
     }
-  }, 180_000);
+  }, 60000);
   it("a late action throws away the notes after the copy it rebuilds from", () => {
     const s = match(3000);
     const n = s.record(s.b).losses.length;
@@ -44,5 +44,5 @@ describe("key moment from the notes of the running match", () => {
     expect(s.b.tick).toBe(3000);
     expect(s.record(s.b).losses.length).toBeGreaterThanOrEqual(0);
     expect(n).toBeGreaterThanOrEqual(0);
-  }, 30_000);
+  });
 });

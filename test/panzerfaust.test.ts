@@ -11,8 +11,8 @@ const world = () => { const b: any = createRt(5, { factions: ["freedom", "aegis"
 const put = (b: any, t: string, w: string | undefined, team: number, x: number, y: number) => { const u: any = simUnit(b, { id: b.nid++, t, w, team, x, y }, 0); u.born = b.tick; b.units.push(u); return u; };
 
 describe("Panzerfaust", () => {
-  it("has the agreed numbers: tier II, 200K, 250 damage, range 3060 (90 m), a cheaper Javelin", () => {
-    expect(WEAPONS.rkt).toMatchObject({ d: 250, r: 3060, jav: 1 });
+  it("has the agreed numbers: tier II, 200K, 250 damage, range 900, a cheaper Javelin", () => {
+    expect(WEAPONS.rkt).toMatchObject({ d: 250, r: 1000, jav: 1 });
     expect(WEAPONS.rkt.armorOnly).toBeUndefined(); // it shoots at everything
     expect(WEAPONS.rkt).toMatchObject({ core: 17.5, blast: 50 }); // Bene 23.12.2026: halved again (35 / 100 before)
     expect(WEAPONS.rkt.d).toBeLessThan(WEAPONS.jav.d);

@@ -18,7 +18,7 @@ const run = (b: any, secs: number) => { const ev: any[] = []; for (let i = 0; i 
 
 describe("Vostok-7", () => {
   it("is a Tier III card of Krasny Vektor with 30 chips", () => {
-    expect(UNITS.vos).toMatchObject({ s: 120, r: 2720, d: 5, cd: 0.1, fuel: 10, pods: { n: 4, d: 125, splash: 100, cd: 5 } });
+    expect(UNITS.vos).toMatchObject({ s: 120, r: 900, d: 5, cd: 0.1, fuel: 10, pods: { n: 4, d: 125, splash: 100, cd: 5 } });
     expect([TIER.vos, chipPrice("vos")]).toEqual([3, 30]);
     expect(unitOpen("vos", "krasny") && !unitOpen("vos", "aegis")).toBe(true);
     const b = createRt(1, { factions: ["krasny", "aegis"] });
@@ -41,9 +41,9 @@ describe("Vostok-7", () => {
     run(b, 3);
     expect(foe.hp).toBeLessThan(hp - 100);
   });
-  it("does not fire beyond 2720 (80 m)", () => {
+  it("does not fire beyond 800", () => {
     const { b, foe } = field("kol");
-    foe.x = 7020;
+    foe.x = 5200;
     expect(run(b, 1.5).filter((e) => e.k === "rkt").length).toBe(0);
   });
 });

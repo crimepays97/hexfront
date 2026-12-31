@@ -29,6 +29,6 @@ describe("Francotirador and Halcón (Bene 26.12.2026)", () => {
   });
   it("has the values of the Terra Magnum sniper except price, rate and damage", () => {
     const { c, make, d, cd, ...rest } = WEAPONS.fco, { c: c2, make: m2, d: d2, cd: cd2, ...snp } = WEAPONS.snp;
-    expect([c, d, cd]).toEqual([250000, 180, 6]); expect(rest).toEqual(snp); expect(UNITS.hal.r).toBe(2720);
+    expect([c, d, cd]).toEqual([250000, 180, 6]); expect(rest).toEqual(snp); expect(UNITS.hal.r).toBe(900);
   });
 });

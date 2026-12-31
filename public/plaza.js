@@ -17,7 +17,7 @@ export const BOON = { heal: BOONS.hospital.heal, cheap: BOONS.bazaar.cheap, secs
 /** The square of a match (null: none). own: the holder (-1 nobody), take: who is taking it, p: how far (0..1), lock: tick the lock ends, both: units of both sides on it. */
 export const makePlaza = (rect) => (rect ? { ...rect, own: -1, take: -1, p: 0, lock: 0, both: false } : null);
 
-/** The bonus houses (boons.js) take longer: h.need (seconds, as in the mode Operation) and h.bon (the key of the bonus of each house or null). A map may give a house a time of its own (houses.js houseSecs), it stays. Once, when the match is made. */
+/** The bonus houses (boons.js) take longer: h.need (seconds) and h.bon (the key of the bonus of each house or null). A map may give a house a time of its own (houses.js houseSecs), it stays. Once, when the match is made. */
 export function bonusHouses(b) {
   const h = b.hz, bon = h?.mem.map((l) => l.map((i) => boonKey(b.city[i])).find(Boolean) ?? null);
   if (bon?.some(Boolean)) { h.bon = bon; h.need = bon.map((m, k) => h.need?.[k] ?? (m ? BOON.secs : null)); b.boon ??= [boonSum([]), boonSum([])]; }

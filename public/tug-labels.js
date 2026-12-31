@@ -41,7 +41,7 @@ const INFO = { de: { hp: 'Leben', dmg: 'Schaden je s', range: 'Reichweite', men:
 /** The numbers of a card for its hint: health, damage and how often, range, two men where a card is two. */
 export function cardTip(key, lang) {
   const w = INFO[lang === 'de' ? 'de' : 'en'];
-  const d = key === 'rek' ? { ...REKGUN, r: REKGUN.r0 } : tugStats(statsOf(WEAPONS[key] ? 'sol' : key, WEAPONS[key] ? key : undefined), key);
+  const d = key === 'rek' ? REKGUN : tugStats(statsOf(WEAPONS[key] ? 'sol' : key, WEAPONS[key] ? key : undefined), key);
   const num = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
   const about = ABOUT[lang === 'de' ? 'de' : 'en'][key];
   return [tugName(key, lang), about, d.hp && `${w.hp} ${num(d.hp)}`, !d.blade && d.d && d.cd && `${w.dmg} ${num(Math.round(d.d / d.cd))}`, !d.blade && !d.boom && d.r && `${w.range} ${metres(d.r, lang)}`, TUG.men[key] && `${TUG.men[key]} ${w.men}`].filter(Boolean).join(' · ');

@@ -16,7 +16,7 @@ import { esc, num, priceK } from './hotbar.js';
 import { facMods } from './factions.js';
 import { extortPer, oilCostOf, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
 import { yardText } from './yard.js';
-import { metres } from './metres.js';
+import { kmh, metres } from './metres.js';
 
 const T = {
   de: { dmg: 'Schaden pro Schuss', hp: 'Leben', armor: 'Panzerung', pen: 'Durchschlag', cd: 'Feuerrate', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', oil: 'Ölverbrauch', unitOil: 'Öl/s', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', vehair: 'Fahrzeuge, Stellungen, Luft', kill: 'zerstört das Ziel', splash: 'Fläche (Radius)', radius: 'Radius', both: 'Boden und Luft', s: 's' },
@@ -35,7 +35,7 @@ export function levelNote(level, lang, key, fac) {
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
 export function cardStats(key, research = {}, faction, level = 1) { // level: of an emplacement or of a unit (1 to 3)
   if (level > 1 && unitLevels(key)) { const s = cardStats(key, research, faction), n = level - 1; return s && { ...s, hp: s.hp * (1 + XP.hp * n), dmg: s.dmg * (1 + XP.dmg * n), speed: s.speed * (1 + XP.spd * n) }; } // the XP levels of the new "Classic" (xp.js), as probe-army.js and sim.js give them
-  if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 340 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
+  if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
   if (research.spot && HP_ALT[key]) s.hp = HP_ALT[key];
@@ -127,8 +127,8 @@ const DESC = {
     hal: 'Hubschrauber aus bestochenem Militär: schnell, MG-Salven gegen Boden und Luft.',
     hmr: 'Gepanzerter Geländewagen mit ferngesteuertem MG auf dem Dach: trifft Boden- und Luftziele.',
     tgr: 'Allzweck-Jeep mit MG auf dem Dach: trifft Boden- und Luftziele.',
-    dar: 'Mobiler Werfer für vier Tomahawk-Raketen: hält an, richtet die Rohre auf und trifft einzelne Ziele am Boden und in der Luft aus großer Ferne. Wehrlos unter 65 m und beim Nachladen.',
-    vol: 'Scud-Werfer: richtet die Rakete auf und schlägt aus großer Ferne ein. Unter 65 m kann er nicht feuern.',
+    dar: 'Mobiler Werfer für vier Tomahawk-Raketen: hält an, richtet die Rohre auf und trifft einzelne Ziele am Boden und in der Luft aus großer Ferne. Wehrlos unter 22,1 m und beim Nachladen.',
+    vol: 'Scud-Werfer: richtet die Rakete auf und schlägt aus großer Ferne ein. Unter 22,1 m kann er nicht feuern.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
@@ -151,8 +151,8 @@ const DESC = {
     mor: 'Große Reichweite, Flächenschaden; trifft nichts näher als {min}.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
-    bag: 'Ein Block auf dem 2,9-m-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +20 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Ohne Soldat dahinter zielt kein Gegner darauf, außer der Block versperrt ihm den Weg. Eigene Einheiten steigen darüber.',
-    hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat geht dahinter in Deckung: +20 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst die Bastion. Ohne Soldat dahinter zielt kein Gegner darauf, außer sie versperrt ihm den Weg.',
+    bag: 'Ein Block auf dem 2,9-m-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +5,9 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Ohne Soldat dahinter zielt kein Gegner darauf, außer der Block versperrt ihm den Weg. Eigene Einheiten steigen darüber.',
+    hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat geht dahinter in Deckung: +5,9 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst die Bastion. Ohne Soldat dahinter zielt kein Gegner darauf, außer sie versperrt ihm den Weg.',
     wire: 'Hält Infanterie auf: sie muss außen herumlaufen. Panzer überfahren und zerstören sie. Nie Ziel von Beschuss. Mit R drehen, 2,9 m Abstand zur nächsten.',
     camp: 'Schießt nicht. Eigene Einheiten in Reichweite sammeln sich hier, stellen sich nach Typ auf und halten die Stellung.',
   },
@@ -186,8 +186,8 @@ const DESC = {
     hal: 'Helicopter from bribed military: fast, machine-gun salvos against ground and air.',
     hmr: 'Armoured off-roader with a remote machine gun on the roof: hits ground and air targets.',
     tgr: 'All-round jeep with a roof machine gun: hits ground and air targets.',
-    dar: 'Mobile launcher for four Tomahawk missiles: stops, raises its tubes and hits single targets on the ground and in the air at long range. Defenceless below 65 m and while reloading.',
-    vol: 'Scud launcher: raises its missile and strikes from far away. It cannot fire below 65 m.',
+    dar: 'Mobile launcher for four Tomahawk missiles: stops, raises its tubes and hits single targets on the ground and in the air at long range. Defenceless below 22.1 m and while reloading.',
+    vol: 'Scud launcher: raises its missile and strikes from far away. It cannot fire below 22.1 m.',
     gl: 'Area damage: blows tight infantry groups apart.',
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
@@ -210,8 +210,8 @@ const DESC = {
     mor: 'Long range, area damage; cannot hit anything closer than {min}.',
     mg: 'Holds a line: rapid fire from a fixed position.',
     pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
-    bag: 'One block on a grid of 2.9 m; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +20 m range, 180° field of fire. Fire from the front hits the block first. With nobody behind it no enemy aims at it, unless it bars his way. Own units climb over it.',
-    hes: 'Like sandbags, but twice as tough. One soldier takes cover behind it: +20 m range, 180° field of fire. Fire from the front hits the bastion first. With nobody behind it no enemy aims at it, unless it bars his way.',
+    bag: 'One block on a grid of 2.9 m; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +5.9 m range, 180° field of fire. Fire from the front hits the block first. With nobody behind it no enemy aims at it, unless it bars his way. Own units climb over it.',
+    hes: 'Like sandbags, but twice as tough. One soldier takes cover behind it: +5.9 m range, 180° field of fire. Fire from the front hits the bastion first. With nobody behind it no enemy aims at it, unless it bars his way.',
     wire: 'Stops infantry: they must walk round it. Tanks drive over and flatten it. Never shot at. Turn with R, 2.9 m clear of the next.',
     camp: 'Does not shoot. Own units in range gather here, form up by type and hold the position.',
   },
@@ -222,7 +222,7 @@ function descVals(key, research, faction, s, l) {
   const spot = research.spot, n = (v) => fmt(v, l);
   if (key === 'rek') return { men: (research.wehr ? REK.offWehr : REK.off).length };
   if (key === 'med') return { heal: n(UNITS.med.heal * (research.lazarett ? LAZ.heal : 1)) };
-  if (key === 'gur') return { speed: n(s.speed), horse: n(Math.round(s.hp * (1 - MOUNT.rider))) };
+  if (key === 'gur') return { speed: kmh(s.speed, l), horse: n(Math.round(s.hp * (1 - MOUNT.rider))) };
   if (key === 'mol') return { secs: n(FIRE.secs), dps: n(FIRE.dps) };
   if (key === 'grb') return { dig: metres(TUN.dig * (research.stuetz ? 1.5 : 1), l, true) };
   if (key === 'tex') return { max: RT.maxPerFort, build: n(RT.buildTicks / 60), hp: n(s.hp) };
@@ -252,11 +252,11 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   const rings = level > 1 && UNITS[key]?.spl ? cardSplash(key, research, cardStats(key, research, faction, level).dmg) : cardSplash(key, research)?.map(([d, r]) => [Math.round(d * dm * 10) / 10, r]);
   const splash = rings ? row(t.splash, ringText(rings), level > 1 ? undefined : ringText(cardSplash(key)), 'splash') : ''; // of an upgraded mortar only its own rings: twice the long line does not fit
   // a row of one of the card's own numbers, with the base value behind it when something changed it
-  const m = (v) => metres(v, l), val = (v, k) => (k === 'range' ? m(v) : fmt(v, l)); // lengths in metres
+  const m = (v) => metres(v, l), val = (v, k) => (k === 'range' ? m(v) : k === 'speed' ? kmh(v, l) : fmt(v, l)); // lengths in metres, speeds in km/h
   const up = (label, k, unit = '') => row(label, `${val(s[k], k)}${unit}`, `${val(base[k], k)}${unit}`, k, k);
   const pen = () => row(t.pen, fmt(s.penVal, l), undefined, 'pen', 'penVal');
   const armor = () => row(t.armor, fmt(s.armorVal, l), fmt(base.armorVal, l), 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
-  if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Eine Bombe auf das angeklickte Gebiet, trifft alles im Zielkreis.` : `One bomb on the clicked area, hits everything in the target circle.`}</div>` + row(t.dmg, fmt(STRIKE.dmg, l), undefined, 'dmg', 'dmg') + splash;
+  if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Eine Bombe je Ziel, trifft alles im Zielkreis. Im Classic markierst du zwei Ziele, die zweite Bombe fällt ${fmt(STRIKE.second, l)} s nach der ersten.` : `One bomb per target, hits everything in the target circle. In Classic you mark two targets, the second bomb falls ${fmt(STRIKE.second, l)} s after the first.`}</div>` + row(t.dmg, fmt(STRIKE.dmg, l), undefined, 'dmg', 'dmg') + splash;
   if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld von oben. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet ${Math.round((RT.tacGrow - 1) * 100)} % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field from above. ${RT.gunCool / 60} s cooldown, every further use costs ${Math.round((RT.tacGrow - 1) * 100)} % more.`}</div>`;
   if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis von ${metres(NUKE.r, l)}, auch Eigenes. Die Druckwelle (${metres(NUKE.wave.r, l)}) trifft jede Einheit für ${NUKE.wave.dmg} Schaden. Nur einmal je Spiel.` : `After ${NUKE.delay} s it destroys everything within ${metres(NUKE.r, l)}, your own units too. The blast wave (${metres(NUKE.wave.r, l)}) hits every unit for ${NUKE.wave.dmg} damage. Only once per match.`}</div>`;
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${metres(EMP.r, l)}) sind 75 % langsamer, Javelins feuern nicht. ${RT.empCool / 60} s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${metres(EMP.r, l)}) is 75 % slower, Javelins cannot fire. ${RT.empCool / 60} s cooldown.`}</div>`;

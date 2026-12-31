@@ -14,6 +14,7 @@ export const SIT = {
   think: 15, // seconds to choose
   wait: 15, show: 5, // the new "Classic" (Bene 28.12.2026): the match stands still for both while they choose; a side without a choice gets this much longer, then the middle card is its; both cards are shown so long before the match goes on
   window: [[150, 240], [400, 520], [700, 860]], // the new "Classic": from .. to in seconds; the cards come in between, as soon as the match asks for them (moment() in sit-look.js), at the latest at the end
+  lock: 1.2, // a choice is final (Bene 31.12.2026); when both have chosen, the rest of the countdown is skipped, only this moment is left to see the locks close
   redraw: 7, // in the first seconds the side that is behind may have three new cards drawn, once a match
   cards: { // what each card does; the texts in situation-ui.js read these numbers
     rearm: {}, // the whole standing order comes back at the full price, once
@@ -111,26 +112,31 @@ export function sitHold(b, ev) {
   const s = b.sit, now = sitNow(b); redraw(b, ev);
   const o = s.open;
   if (o) {
-    if (now < o.end || (now < o.last && o.picks.includes(null))) return;
+    if (now < (o.picks.includes(null) ? o.last ?? o.end : o.both === undefined ? o.end : o.both + SIT.lock * real(b))) return;
     s.open = null; s.play = [0, 1].map((t) => handOf(o, t)[o.picks[t] ?? 1]);
     s.shown = { keys: s.play, at: b.tick, from: now, till: now + SIT.show * real(b) };
     ev.push({ k: "sitshow", keys: s.play });
   } else if (!(now < s.shown?.till)) { b.hold = 0; ev.push({ k: "sitgo" }); }
 }
-function redraw(b, ev) { const s = b.sit; if (s.want === undefined) return; const t = s.want; delete s.want; if (s.open) { s.open = { ...s.open, ...deal(b), picks: [null, null] }; ev.push({ k: "sitredo", team: t }); } }
+function redraw(b, ev) { const s = b.sit; if (s.want === undefined) return; const t = s.want; delete s.want; if (!s.open) return;
+  const o = s.open, third = s.third, d = deal(b), held = b.alt ? o.picks.map((p) => p !== null) : [false, false]; // who has chosen keeps cards and choice
+  if (d.hands) { d.hands = d.hands.map((h, i) => (held[i] ? o.hands[i] : h)); s.mine = s.mine.map((m, i) => (held[i] ? m.slice(0, -1) : m)); s.third = s.third.map((v, i) => (held[i] ? third[i] : v)); }
+  s.open = { ...o, ...d, picks: o.picks.map((p, i) => (held[i] ? p : null)) }; ev.push({ k: "sitredo", team: t });
+}
 /** Both cards take effect. */
 function playBoth(b, keys, act) { const s = b.sit; s.got = (s.got ?? [[], []]).map((l, t) => [...l.filter((k) => k !== keys[t]), keys[t]]); keys.forEach((key, t) => play(b, t, key, act)); }
 
 /** Whether this side may have new cards drawn now. */
-export const redrawOk = (b, t) => !!b.sit?.open && !b.sit.redone[t] && b.town[t] < b.town[1 - t] && sitNow(b) < b.sit.open.at + SIT.redraw * real(b);
+export const redrawOk = (b, t) => !!b.sit?.open && !b.sit.redone[t] && b.sit.open.picks[t] === null && (b.alt || b.sit.open.picks[1 - t] === null) && b.town[t] < b.town[1 - t] && sitNow(b) < b.sit.open.at + SIT.redraw * real(b);
 
-/** The orders `sit` (choose card i; may be changed until the cards are turned over) and `sitnew`. Returns an error code or null. */
+/** The orders `sit` (choose card i; once chosen it is locked) and `sitnew`. Returns an error code or null. */
 export function sitApply(b, t, a) {
   const o = b.sit?.open;
   if (!o || sitNow(b) >= (o.last ?? o.end)) return "bad";
   if (a.type === "sit") {
-    if (!handOf(o, t)[a.i]) return "bad";
-    b.sit = { ...b.sit, open: { ...o, picks: o.picks.map((p, i) => (i === t ? a.i : p)) } };
+    if (o.picks[t] !== null || !handOf(o, t)[a.i]) return "bad";
+    const picks = o.picks.map((p, i) => (i === t ? a.i : p));
+    b.sit = { ...b.sit, open: { ...o, picks, ...(picks.includes(null) ? {} : { both: sitNow(b) }) } };
     return null;
   }
   if (!redrawOk(b, t)) return "bad";

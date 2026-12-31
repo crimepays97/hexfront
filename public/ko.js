@@ -4,7 +4,7 @@ export const KO = { secs: 90, bonus: 1000 };
 const HZ = 60;
 /** Runs in every tick after the houses; true when the match is over by it. */
 export function koStep(b, ev) {
-  const h = b.hz, n = h?.ids.length ?? 0; if (!b.alt || b.op || b.sand || !n) return false;
+  const h = b.hz, n = h?.ids.length ?? 0; if (!b.alt || b.sand || !n) return false;
   const team = h.n[0] === n ? 0 : h.n[1] === n ? 1 : -1;
   if (team < 0) { if (b.ko) b.ko = null; return false; }
   if (b.ko?.team !== team) { b.ko = { team, at: b.tick }; return false; }

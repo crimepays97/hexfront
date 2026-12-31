@@ -49,7 +49,8 @@ export function createGround(renderer) {
     foot(x, z, w, d, turn = 0, a = 0.5) { at(xo, x, z, turn, (c) => { c.filter = `blur(${1.6 * PPM}px)`; c.fillStyle = `rgba(14,13,11,${a})`; c.fillRect(-w / 2 - 0.7, -d / 2 - 0.7, w + 1.4, d + 1.4); c.filter = 'none'; }); G.rect('wet', x, z, w + 3, d + 3, { turn, amount: 0.22, soft: 1.5 }); return G; },
   };
   /** After the roads are laid: a function (x, z) -> [asphalt, slabs, mud, gravel] 0..1 from the map as it is now. */
-  G.reader = () => { const da = xa.getImageData(0, 0, N, N).data, db = xb.getImageData(0, 0, N, N).data; return (x, z) => { const px = Math.min(N - 1, Math.max(0, Math.round(P(x)))), pz = Math.min(N - 1, Math.max(0, Math.round(P(z)))), i = (pz * N + px) * 4; return [da[i] / 255, da[i + 1] / 255, da[i + 2] / 255, db[i] / 255]; }; };
+  G.readerSteps = function* () { const da = xa.getImageData(0, 0, N, N).data; yield; const db = xb.getImageData(0, 0, N, N).data; yield; return (x, z) => { const px = Math.min(N - 1, Math.max(0, Math.round(P(x)))), pz = Math.min(N - 1, Math.max(0, Math.round(P(z)))), i = (pz * N + px) * 4; return [da[i] / 255, da[i + 1] / 255, da[i + 2] / 255, db[i] / 255]; }; };
+  const run = (it) => { let r; while (!(r = it.next()).done); return r.value; }; G.reader = () => run(G.readerSteps());
   const img = (k) => { const t = new THREE.Texture(photo(k)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.needsUpdate = true; return t; };
   const lin = (c) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.generateMipmaps = true; t.flipY = false; return t; };
   const ta = lin(ca), tb = lin(cb), to = lin(co); to.colorSpace = THREE.SRGBColorSpace;
@@ -99,10 +100,11 @@ float big = texture2D(p3, xz / 97.).g, mid = texture2D(p1, xz / 31. + .37).g, fi
 vec3 grass = texture2D(p0, xz / 4.6).rgb, grass2 = texture2D(p0, xz / 13.3 + .2).rgb, fld = texture2D(p6, xz / 9.).rgb;
 float pat = texture2D(p4, xz / 61. + .27).g, pat2 = texture2D(p0, xz / 143. + .71).g; vec3 col = mix(grass, grass2, .45) * mix(vec3(.30, .31, .19), vec3(.43, .40, .25), smoothstep(.3, .7, pat)) * (.5 + .9 * big); col = mix(col, texture2D(p2, xz / 5.1).rgb * vec3(.36, .29, .19), .6 * smoothstep(.42, .6, mid)); col = mix(col, texture2D(p1, xz / 5.3 + .4).rgb * vec3(.42, .37, .31), .75 * smoothstep(.5, .62, pat2 + (fine - .5) * .25)); vec2 off = abs(uv - .5) * ${SIZE.toFixed(1)}; float beyond = max(off.x, off.y) - ${(SIZE / 2).toFixed(1)}, fields = uApron > 0. ? smoothstep(uApron * .55, uApron, beyond + (big - .5) * 90. + (mid - .5) * 30.) : 1. - inside;
 col = mix(col, fld * vec3(.42, .38, .30), fields * .75 + .2 * smoothstep(.55, .75, mid));
-vec3 mud = texture2D(p1, xz / 4.).rgb * vec3(.56, .5, .44), leaf = texture2D(p2, xz / 3.4).rgb * vec3(.62, .40, .20), grav = texture2D(p3, xz / 3.).rgb * vec3(.66, .64, .6);
+vec3 mud = texture2D(p1, xz / 4.).rgb * vec3(.56, .5, .44), leaf = (texture2D(p2, xz / 3.4).rgb * 1.8 + .04) * mix(vec3(1., .63, .15), vec3(.82, .34, .11), smoothstep(.36, .64, texture2D(p1, xz / 11. + .13).g + (fine - .5) * .5)) /* gold where the birches shed, rust under the lindens (Bene 30.12.2026: autumn colour) */, grav = texture2D(p3, xz / 3.).rgb * vec3(.66, .64, .6);
 vec3 slab = texture2D(p4, xz / 4.2).rgb * vec3(.70, .69, .66), asph = mix(texture2D(p5, xz / 6.).rgb, texture2D(p5, xz / 17. + .5).rgb, .35) * vec3(.5, .5, .51) * (.8 + .4 * big);
 float brk = mix(mid, fine, .55); float wMud = edge(A.b, brk, .16), wLeaf = edge(B.g, fine, .2) * (.55 + .45 * mid), wGrav = edge(B.r, brk, .12), wSlab = edge(A.g, fine, .05), wAsph = edge(A.r, brk, .05);
 col = mix(col, mud, wMud); col = mix(col, leaf, wLeaf * .85); col = mix(col, grav, wGrav); col = mix(col, slab, wSlab); col = mix(col, asph, wAsph);
+{ float hard = max(wSlab, wAsph), flake = smoothstep(.1, .19, texture2D(p2, xz / 1.9 + .31).g) * smoothstep(.15, .8, B.g); col = mix(col, leaf * 1.1, hard * flake * .9); } // leaves lie on roads and pavements too, loose and blown together at the kerbs
 float hard = max(wSlab, wAsph), soft = 1. - hard;
 // what the world has written: ruts, burns, churned earth
 float rut = T.r, burn = T.g, churn = T.b;
@@ -130,13 +132,14 @@ vec3 grad = sign(det) * (dhx * r1 + dhz * r2); gN = normalize(gN * abs(det) - .0
   // the level all units walk on, so no rule and no unit has to know of it. land(rects) is called once everything is painted; heightAt(x, z) then says how low a place lies (0 on every road).
   const STEP = 2.5, MN = SIZE / STEP, hs = new Float32Array((MN + 1) * (MN + 1));
   const heightAt = (x, z) => { const u = (x + SIZE / 2) / STEP, v = (z + SIZE / 2) / STEP, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= MN || j >= MN) return 0; const a = u - i, b = v - j, k = j * (MN + 1) + i; return (hs[k] * (1 - a) + hs[k + 1] * a) * (1 - b) + (hs[k + MN + 1] * (1 - a) + hs[k + MN + 2] * a) * b; };
-  function land(rects) {
-    const at0 = G.reader(), soft = new Float32Array(hs.length), rn = rng(313), tab = Array.from({ length: 4096 }, rn), g = (i, j) => tab[((i * 73 + j * 151) % 4096 + 4096) % 4096], vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b); return (g(i, j) * (1 - p) + g(i + 1, j) * p) * (1 - q) + (g(i, j + 1) * (1 - p) + g(i + 1, j + 1) * p) * q; };
-    for (let j = 0; j <= MN; j++) for (let i = 0; i <= MN; i++) {
+  function* landSteps(rects) {
+    const at0 = yield* G.readerSteps(), soft = new Float32Array(hs.length), rn = rng(313), tab = Array.from({ length: 4096 }, rn), g = (i, j) => tab[((i * 73 + j * 151) % 4096 + 4096) % 4096], vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b); return (g(i, j) * (1 - p) + g(i + 1, j) * p) * (1 - q) + (g(i, j + 1) * (1 - p) + g(i + 1, j + 1) * p) * q; };
+    for (let j = 0; j <= MN; j++) { if (j % 48 === 47) yield; for (let i = 0; i <= MN; i++) {
       const x = i * STEP - SIZE / 2, z = j * STEP - SIZE / 2, q = at0(x, z); let s = 1 - Math.min(1, 2.2 * Math.max(q[0], q[1], q[3] * 0.6));
       s *= Math.min(1, (SIZE / 2 - Math.max(Math.abs(x), Math.abs(z))) / 20); if (inRiver(x, z, 5, true)) s = 0; if (s > 0 && rects.some(([bx, bz, bw, bd]) => Math.abs(x - bx) < bw / 2 + 3 && Math.abs(z - bz) < bd / 2 + 3)) s = 0;
       soft[j * (MN + 1) + i] = Math.max(0, s);
-    }
+    } }
+    yield;
     const P0 = MN + 1; for (let j = 1; j < MN; j++) for (let i = 1; i < MN; i++) { // the ground stays level right up to the edge of a road: the least of the neighbours counts
       const k = j * P0 + i, m = Math.min(soft[k], soft[k - 1], soft[k + 1], soft[k - P0], soft[k + P0]), w = Math.min(1, (m + soft[k - 1] + soft[k + 1] + soft[k - P0] + soft[k + P0]) / 5) * (m > 0 ? 1 : 0), x = i * STEP - SIZE / 2, z = j * STEP - SIZE / 2;
       hs[k] = -w * (0.62 * vn(x / 23, z / 23) ** 1.6 + 0.3 * vn(x / 8.5 + 40, z / 8.5) ** 2 + 0.06 * vn(x / 3.1, z / 3.1 + 9));
@@ -148,6 +151,6 @@ vec3 grad = sign(det) * (dhx * r1 + dhz * r2); gN = normalize(gN * abs(det) - .0
   const outer = new THREE.BufferGeometry(), op = []; for (const [x0, z0, x1, z1] of [[-FAR, -FAR, FAR, -E], [-FAR, E, FAR, FAR], [-FAR, -E, -E, E], [E, -E, FAR, E]]) op.push(x0, 0, z1, x1, 0, z1, x1, 0, z0, x0, 0, z1, x1, 0, z0, x0, 0, z0);
   outer.setAttribute('position', new THREE.Float32BufferAttribute(op, 3)); outer.setAttribute('normal', new THREE.Float32BufferAttribute(op.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); outer.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(op.length / 3 * 2), 2));
   const mesh = new THREE.Group(); mesh.name = 'ground'; for (const g of [inner, outer]) { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'ground'; mesh.add(m); }
-  Object.assign(G, { land, heightAt });
+  Object.assign(G, { landSteps, land: (rects) => run(landSteps(rects)), heightAt });
   return { G, mesh, tracks, uniforms: U, done() { ta.needsUpdate = tb.needsUpdate = to.needsUpdate = true; } };
 }

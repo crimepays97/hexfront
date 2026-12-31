@@ -86,3 +86,6 @@ export function footOf(p) {
   const [L, D] = sizeOf(p), c = Math.round(Math.cos(p.turn)), s = Math.round(Math.sin(p.turn));
   return (PARTS[p.kind] ?? [[0, 0, L, D]]).map(([lx, lz, w, d]) => [p.x + lx * c + lz * s, p.z - lx * s + lz * c, s ? d : w, s ? w : d]);
 }
+
+/** The radio masts to be taken (Bene 31.12.2026), [x, z] in metres, one before each end of the town by the avenue, mirrored (west, east). */
+export const MASTS = [[-350, 114], [350, 114]];

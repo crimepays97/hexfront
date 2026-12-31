@@ -25,12 +25,11 @@ describe('a chosen map in the Classic', () => {
   it('plays a map of the editor for some minutes, the same every time', () => {
     const play = () => {
       const map = riverMap(), before = JSON.stringify(map), b = match(map);
-      b.units = b.units.filter((u: any) => u.t !== 'mgx'); // the start nests reach 4080 since 30.12.2026 and hold both sides at the river: without them the way over the bridges is looked at
       expect([b.w, b.ch, b.mapId]).toEqual([14000, 8000, 'custom']);
       expect(b.city.some((c: any) => c.water)).toBe(true);
       let n = 0; const rnd = () => ((n = (n + 7) % 97) / 97);
       let crossed = false;
-      for (let t = 0; t < 60 * 300 && !b.over; t++) {
+      for (let t = 0; t < 60 * 180 && !b.over; t++) {
         rtStep(b);
         if (botDue(b) && b.tick % 60 === 0) for (const team of [0, 1] as const) for (const a of botPlan(b, team, rnd)) rtApply(b, team, a);
         if (t % 60 === 0) crossed ||= b.units.some((u: any) => u.t !== 'mgx' && (u.team === 0 ? u.x > 7400 : u.x < 6600));

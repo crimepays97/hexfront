@@ -30,7 +30,7 @@ describe('DARIA-2', () => {
     expect(duelCards('krasny')).not.toContain('dar');
   });
   it('fires four missiles 1.5 s apart, loads 14 s and fires again', () => {
-    const f = field([['kol', 3000]]); // beyond the minimum range of 2210 (65 m)
+    const f = field([['kol', 1400]]);
     f.run(12);
     expect(f.shots.length).toBe(4);
     expect(f.shots[1].tick - f.shots[0].tick).toBeGreaterThanOrEqual(89);
@@ -39,15 +39,15 @@ describe('DARIA-2', () => {
     expect(f.shots.length).toBeGreaterThan(4);
   });
   it('takes a vehicle before a nearer soldier, and a soldier when nothing else is there', () => {
-    const f = field([['ak', 2500], ['kol', 3100]]);
+    const f = field([['ak', 900], ['kol', 1500]]);
     f.run(5);
     expect(f.shots[0].at).toBeCloseTo(f.them[1].x, -1);
-    const g = field([['ak', 2500]]);
+    const g = field([['ak', 900]]);
     g.run(5);
     expect(g.shots.length).toBeGreaterThan(0);
   });
   it('fires at aircraft too and hurts them', () => {
-    const f = field([['vos', 3000]]);
+    const f = field([['vos', 1400]]);
     f.run(8);
     expect(f.shots.length).toBeGreaterThan(0);
     expect(f.them[0].hp).toBeLessThan(f.them[0].mh);

@@ -4,6 +4,7 @@
 // Kinds: 0 plume (a column or a low drifting bank along an axis), 1 burst (the ball of an explosion with its fire and the dust it throws), 2 mist (a slab on the ground).
 import * as THREE from 'three';
 import { rng } from './kit.js';
+import { LOOK } from './look.js';
 
 /** A tileable 3D noise, 64 cubed: red = soft billows, green = fine detail. */
 export function noise3d(n = 64) {
@@ -28,9 +29,9 @@ precision highp float; precision highp sampler3D;
 varying vec3 vW;
 uniform sampler3D tNoise; uniform sampler2D tDepth; uniform mat4 uProjInv; uniform vec2 uRes; uniform float uTime, uFrame;
 uniform vec3 uSun, uSunCol, uAmb, uWind, uFogCol, uOrg; uniform vec4 uFog; uniform float uUnit; // uOrg, uUnit: where the metres of the clouds begin in the world that is drawn, and how long one of them is there (the game draws it smaller)
-uniform vec3 uMin, uMax, uSrc, uAxis, uCol, uCol2; uniform int uKind; uniform float uAge, uSeed, uDens; uniform vec4 uP;
+uniform vec3 uMin, uMax, uSrc, uAxis, uCol, uCol2; uniform int uKind; uniform float uAge, uSeed, uDens; uniform vec4 uP; uniform int uSteps, uLit; // uSteps, uLit: how many places along the look and towards the light are asked for: fewer for thin mist and for what is small in the picture (update)
 float hash(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
-vec2 nz(vec3 p){ return texture(tNoise, p).rg; }
+vec2 nz(vec3 p){ return textureLod(tNoise, p, 0.).rg; }
 float fbm(vec3 p, float f){ vec2 a = nz(p * f); return a.r * .72 + a.g * .28; }
 // uP: plume (r0, r1, bend power, rise speed) | burst (radius, skirt radius, rise, fire seconds) | mist (height, scale, threshold, -)
 float gDust;
@@ -67,13 +68,13 @@ vec3 fire(float h){ return mix(mix(vec3(.9, .12, .01), vec3(1.6, .55, .08), smoo
 void main(){
   vec3 ro = (cameraPosition - uOrg) / uUnit, rd = normalize(vW - cameraPosition), inv = 1. / rd, a = (uMin - ro) * inv, b = (uMax - ro) * inv, lo = min(a, b), hi = max(a, b);
   float t0 = max(max(lo.x, lo.y), max(lo.z, 0.)), t1 = min(hi.x, min(hi.y, hi.z));
-  vec2 uv = gl_FragCoord.xy / uRes; float dz = texture(tDepth, uv).r; vec4 vp = uProjInv * vec4(uv * 2. - 1., dz * 2. - 1., 1.); t1 = min(t1, length(vp.xyz / vp.w) / uUnit);
+  vec2 uv = gl_FragCoord.xy / uRes; float dz = textureLod(tDepth, uv, 0.).r; vec4 vp = uProjInv * vec4(uv * 2. - 1., dz * 2. - 1., 1.); t1 = min(t1, length(vp.xyz / vp.w) / uUnit);
   if (t1 <= t0) discard;
-  const int N = 34; float dt = (t1 - t0) / float(N), jit = hash(gl_FragCoord.xy + uFrame * 7.3), T = 1., ext = uDens; vec3 acc = vec3(0.); vec3 size = uMax - uMin; float ls = min(size.x, min(size.y, size.z)) * .11;
-  for (int i = 0; i < N; i++) {
+  float dt = (t1 - t0) / float(uSteps), jit = hash(gl_FragCoord.xy + uFrame * 7.3), T = 1., ext = uDens; vec3 acc = vec3(0.); vec3 size = uMax - uMin; float ls = min(size.x, min(size.y, size.z)) * .11;
+  for (int i = 0; i < 34; i++) { if (i >= uSteps) break;
     vec3 p = ro + rd * (t0 + (float(i) + jit) * dt); float heat, rho = density(p, heat), dust = gDust;
     if (rho > .004) {
-      float od = 0., hh; for (int j = 1; j <= 3; j++) od += density(p + uSun * ls * float(j) * (.6 + .4 * float(j)), hh) * ls * (.6 + .4 * float(j));
+      float od = 0., hh; for (int j = 1; j <= 3; j++) { if (j > uLit) break; od += density(p + uSun * ls * float(j) * (.6 + .4 * float(j)), hh) * ls * (.6 + .4 * float(j)); } if (uLit == 1) od *= 3.5;
       float st = max(exp(-od * ext), .55 * exp(-od * ext * .22)); // light that found its way in, and what bounced further
       float skyv = .55 + .45 * smoothstep(-.2, 1., (p.y - uMin.y) / size.y);
       vec3 alb = mix(uCol, uCol2, uKind == 0 ? clamp(dot(p - uSrc, uAxis) / dot(uAxis, uAxis) * 1.6, 0., 1.) : clamp(uAge * .07, 0., 1.)); alb = mix(alb, vec3(.125, .105, .08), dust);
@@ -95,18 +96,29 @@ export function createVolumes(shared) {
   shared.uOrg ??= { value: new THREE.Vector3() }; shared.uUnit ??= { value: 1 };
   function add(kind, min, max, o = {}) {
     const U = { ...shared, uMin: { value: new THREE.Vector3(...min) }, uMax: { value: new THREE.Vector3(...max) }, uSrc: { value: new THREE.Vector3(...(o.src ?? [0, 0, 0])) }, uAxis: { value: new THREE.Vector3(...(o.axis ?? [0, 1, 0])) },
-      uCol: { value: new THREE.Color(o.col ?? '#8b8a86') }, uCol2: { value: new THREE.Color(o.col2 ?? o.col ?? '#8b8a86') }, uKind: { value: kind }, uAge: { value: o.age ?? 0 }, uSeed: { value: o.seed ?? Math.random() * 7 }, uDens: { value: o.dens ?? 0.5 }, uP: { value: new THREE.Vector4(...(o.p ?? [1, 1, 1, 1])) } };
+      uCol: { value: new THREE.Color(o.col ?? '#8b8a86') }, uCol2: { value: new THREE.Color(o.col2 ?? o.col ?? '#8b8a86') }, uKind: { value: kind }, uAge: { value: o.age ?? 0 }, uSeed: { value: o.seed ?? Math.random() * 7 }, uDens: { value: o.dens ?? 0.5 }, uP: { value: new THREE.Vector4(...(o.p ?? [1, 1, 1, 1])) }, uSteps: { value: kind === 2 ? 14 : 34 }, uLit: { value: kind === 2 ? 1 : 3 } };
     const m = new THREE.Mesh(BOX, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
     m.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2); m.scale.set(max[0] - min[0], max[1] - min[1], max[2] - min[2]); m.frustumCulled = true; root.add(m);
-    const v = { mesh: m, U, life: o.life ?? Infinity, rate: o.rate ?? 1, remove() { root.remove(m); m.material.dispose(); const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); } }; list.push(v); return v;
+    const v = { mesh: m, U, kind, life: o.life ?? Infinity, rate: o.rate ?? 1, remove() { root.remove(m); m.material.dispose(); const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); } }; list.push(v); return v;
   }
-  return { scene, root, list, add, update(dt) { for (const v of [...list]) { v.U.uAge.value += dt * v.rate; if (v.U.uAge.value > v.life) v.remove(); } } };
+  const eye = new THREE.Vector3(), mid = new THREE.Vector3(), half = new THREE.Vector3();
+  /** What is asked of each cloud for this picture, and how much work all of them are together: the sum of (share of the picture) x (steps). Clouds that fill the picture cost by far the most. */
+  function plan(cam) {
+    eye.copy(cam.position).sub(shared.uOrg.value).divideScalar(shared.uUnit.value); const tan = Math.tan((cam.fov * Math.PI) / 360); let load = 0;
+    for (const v of list) {
+      mid.addVectors(v.U.uMin.value, v.U.uMax.value).multiplyScalar(0.5); half.subVectors(v.U.uMax.value, mid); const r = half.length() * 0.7, d = eye.distanceTo(mid), big = d < r * 1.3 ? 1 : Math.min(1, r / (d * tan)); // big: its height as a share of half the picture
+      if (v.kind !== 2) { v.U.uSteps.value = Math.round(14 + 20 * Math.min(1, big * 1.6)); v.U.uLit.value = big > 0.35 ? 3 : big > 0.12 ? 2 : 1; }
+      load += Math.min(1, (big * big * 0.8) / cam.aspect * (v.kind === 2 ? 0.5 : 1)) * v.U.uSteps.value * (1 + v.U.uLit.value * 0.6);
+    }
+    return load;
+  }
+  return { scene, root, list, add, plan, update(dt) { for (const v of [...list]) { v.U.uAge.value += dt * v.rate; if (v.U.uAge.value > v.life) v.remove(); } } };
 }
 
 // ---- the clouds of the world Ost, shared by the style probe (fx.js) and the game (ost-world.js); x, z in metres of the quarter ----
 /** The mist lying in the yards and over the fields: [x, z, width, depth, height, threshold]. */
 export const MIST = [[-151, 52, 170, 60, 9, 0.5], [99, 20, 130, 90, 8, 0.52], [-171, -60, 170, 110, 10, 0.5], [-151, 175, 190, 90, 7, 0.55], [125, -190, 200, 90, 12, 0.46], [0, -20, 92, 560, 6, 0.44], [0, -372, 800, 110, 16, 0.4], [262, 120, 150, 260, 11, 0.48], [-331, 40, 140, 300, 11, 0.48]];
-export function addMist(vol, r) { for (const [x, z, w, d, h, th] of MIST) vol.add(2, [x - w / 2, 0, z - d / 2], [x + w / 2, h, z + d / 2], { p: [h, 0.011, th + 0.06, 0], col: '#b9bcbb', dens: 0.035, seed: r() * 5 }); }
+export function addMist(vol, r) { for (const [x, z, w, d, h, th] of MIST) vol.add(2, [x - w / 2, 0, z - d / 2], [x + w / 2, h, z + d / 2], { p: [h, 0.011, th + 0.06, 0], col: '#b9bcbb', dens: 0.035 * LOOK.mist, seed: r() * 5 }); }
 /** A column of smoke H metres high that leans with the wind. o: { r0, r1, rise, col, col2, dens, age, life }. */
 export function addPlume(vol, wind, x, y, z, H, o) {
   const ax = [wind.x * H * 0.35, H, wind.z * H * 0.35], ex = Math.abs(wind.x) * H * 0.95 + o.r1, ez = Math.abs(wind.z) * H * 0.95 + o.r1;

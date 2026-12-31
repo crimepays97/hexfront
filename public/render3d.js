@@ -44,7 +44,7 @@ import { LOOK2050, mkbg2050, paintGround2050, paintTown2050, paintMap2050, build
 import { LOOK_OUTPOST, mkbgOutpost, paintGroundOutpost, paintTownOutpost, paintMapOutpost, buildOutpostLand } from './world-outpost.js'; // the scenery style Outpost
 import { createMapScene } from './map-view3d.js';
 import { createPostLook } from './outpost-look.js';
-import { LOOK_OST, OST, buildOstLand, ostTick, ostUse, createOstFx } from './ost-world.js';
+import { LOOK_OST, OST, buildOstLand, ostTick, ostUse, createOstFx, ostPrepare, ostReady } from './ost-world.js';
 import { createPost } from './ost/post.js';
 import { skyEnv } from './ost/tex.js'; // the world Ost of the map Vostokgorod
 import { glowUnit, glowSet, glowGround } from './team-glow.js'; // units shimmer in the colour of their side
@@ -216,7 +216,12 @@ export function createRenderer(cv, opts) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap; hardShadows();
   renderer.setClearColor(0x1c150c); // warm dark like the page behind it: no blue flash before the first picture
   let shadowTick = 0;
-  ostUse(renderer);
+  let ostPost = null, ostFx = null, ostT = 0, ostWait = 0; const ostSize = new THREE.Vector2(), ostWas = new THREE.Vector2(); // ostFx: the clouds of the battle (smoke, dust and explosions with real depth, ost-world.js)
+  ostUse(renderer, (objs) => { // the world Ost is shown when its shaders are ready, not built in the middle of a picture
+    ostPost ??= createPost(renderer, scene, camera, { sun: new THREE.Vector3().fromArray(OST.sun).normalize(), air: new THREE.Color(OST.air), unit: OST.unit * K }); ostFx ??= createOstFx(ostPost);
+    ostEnv ??= skyEnv(renderer); let was = null; // built as they will be drawn: with the sky of the world Ost as their mirror picture and without the haze of the desert (else every one of them is built twice)
+    return Promise.all([ostPost.warm(), warm(objs.map((o) => [o, o.material]), (on) => { if (on) { was = [scene.environment, scene.fog]; scene.environment = ostEnv; scene.fog = noHaze; } else [scene.environment, scene.fog] = was; })]);
+  });
   const scene = new THREE.Scene(); quickMatrices(scene); // hidden and unmoved parts cost no matrix work
   scene.fog = new THREE.Fog(0x010204, 70, 150);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 1500);
@@ -308,21 +313,21 @@ export function createRenderer(cv, opts) {
     for (const root of [desert.field, desert.env]) { ZG.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.map?.dispose(); /* the materials themselves are not disposed: their shaders may still be in the making (compileAsync), and both themes share them anyway */ if (o.isInstancedMesh) o.dispose(); }); }
     desert = null;
   }
-  let wasFlat = false, qLast = null, ostEnv = null;
+  let wasFlat = false, qLast = null, ostEnv = null; const noHaze = new THREE.Fog(0xffffff, 1e6, 2e6);
   function applySkin() { // the look of the theme: what is shown, the light, the haze, the ground
     const L = look();
     if (envId !== MAP.id) dropSurroundings();
     if (!desert) { desert = L.build(KD); envId = MAP.id; simEdge(desert.env, { hx: HX, hz: HZ, scale: K, haze: L.fog, theme: MAP.id }); desert.field.userData.scenic = desert.env.userData.scenic = true; ZG.add(desert.field, desert.env); }
     DETAIL.on.value = 1; DETAIL.tone.value.fromArray(groundTone());
     desert.field.visible = desert.env.visible = true; ground.visible = !L.sunDir; // (the world Ost brings its own ground)
-    scene.fog = L.sunDir ? null : desertFog; scene.background = skyTex; // (the world Ost: its air is laid over the finished picture, ost/post.js)
+    scene.fog = L.sunDir ? noHaze : desertFog; scene.background = skyTex; // (the world Ost: its air is laid over the finished picture, ost/post.js. Not null: without a fog every material of the game was built a second time, in the first pictures of the match)
     scene.environment = L.sunDir ? (ostEnv ??= skyEnv(renderer)) : null; scene.environmentIntensity = L.sunDir ? 0.55 : 1;
     desertFog.color.set(L.fog); TRK_SAND.set(L.track);
     hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = L.hemi ?? 1.25;
     sun.color.set(L.sun); sun.intensity = L.sunInt ?? 3.1; sun.position.set(-13, 11, -6); if (L.sunDir) sun.position.fromArray(L.sunDir).multiplyScalar(18); sunBase.copy(sun.position); sunInt = sun.intensity;
     bloom.strength = isFlat() ? 0 : 0.1; // white would glow
     if (wasFlat !== isFlat()) { wasFlat = isFlat(); if (qLast) R.setQuality(qLast); } // no pictures and none of their effects in Flat White
-    fogU.uCol.value.set(L.fogOfWar); // the fog takes the colour of the air: dusty in the desert, clear over the meadows
+    fogU.uCol.value.set(L.fogOfWar); fogU.uGain.value.set(L.fogGain ?? 1, L.fogCover ?? 1); // a world whose picture is brightened afterwards (ost) takes a darker, thinner veil // the fog takes the colour of the air: dusty in the desert, clear over the meadows
     rebuildBases(); // the barracks looks different in the desert
     repaint();
   }
@@ -428,7 +433,7 @@ export function createRenderer(cv, opts) {
   const levelFx = createLevelFx(dyn); // a unit rises to level II or III (level-fx.js)
   const radarFx = createRadarFx({ dyn, f2w, WS }); // the radar truck of AURORA: disc, turning line and pings (radar-fx.js)
   // and over the ground an air strike is coming down on: red for the enemy's, blinking white for one's own
-  const dangerGlows = [0, 1].map(() => { const m = new THREE.Mesh(rangeGlow.geometry, minGlow.material.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 4; dyn.add(m); return m; });
+  const dangerGlows = [0, 1, 2, 3, 4, 5].map(() => { /* six: an air strike has two marks, and both sides may call one at once */ const m = new THREE.Mesh(rangeGlow.geometry, minGlow.material.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 4; dyn.add(m); return m; });
   // the selected unit lights up in the same 0.75 s beat: every mesh of it gets an additive orange skin as a child
   const selMat = new THREE.MeshBasicMaterial({ color: 0xffad33, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth });
   let selE = null;
@@ -468,10 +473,10 @@ export function createRenderer(cv, opts) {
   const FOG_LIFT = [2.2, 8, 17, 30, 46, 68, 5, 12.5, 23, 38], FOG_A = [1, 0.5, 0.5, 0.42, 0.2, 0.1, 0.5, 0.5, 0.46, 0.3], FOG_L = [0, 1, 2, 3, 4, 5, 0.6, 1.5, 2.5, 3.5], FOG_BASE = 6; // the last four lie between the others and are drawn only in the high-quality mode (Ben 18.12.2026: the fog shall look like fog, with more body and more life)
   // // layer 0 = mist on the ground, the rest rolling banks above it
   const FOG2 = /[?&]fog2/.test(location.search);
-  const fogU = { uAir: DAY_AIR, uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
+  const fogU = { uAir: DAY_AIR, uGain: { value: new THREE.Vector2(1, 1) }, uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uShape: { value: new THREE.Vector2(FSHAPE?.end ?? 0, FSHAPE?.r ?? 0) }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
     uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 }, uF2: { value: FOG2 ? 1 : 0 }, uTile: { value: FOG2 ? fogTile() : null } };
-  const fogFrag = `uniform vec3 uAir; uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform vec2 uShape; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq; uniform float uF2; uniform sampler2D uTile;
+  const fogFrag = `uniform vec3 uAir; uniform vec2 uGain; uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform vec2 uShape; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq; uniform float uF2; uniform sampler2D uTile;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -534,7 +539,7 @@ export function createRenderer(cv, opts) {
             alpha = uA * 0.8 * cloud * (0.7 + 0.6 * g) * edge * vis * gone;
           }
         }
-        gl_FragColor = vec4(col * uAir * uAir, alpha * isl);
+        gl_FragColor = vec4(col * uAir * uAir * uGain.x, alpha * isl * uGain.y);
       }`;
   const fogMats = FOG_LIFT.map((_, i) => new THREE.ShaderMaterial({
     uniforms: { ...fogU, uL: { value: FOG_L[i] }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -1195,7 +1200,11 @@ export function createRenderer(cv, opts) {
     c.position.set(tx + d * cp * Math.sin(yaw), HGY + d * Math.sin(pitch), tz + d * cp * Math.cos(yaw));
     c.lookAt(tx, HGY, tz); c.updateMatrixWorld(true);
   }
-  const ndc = (cx, cy) => { const r = cv.getBoundingClientRect(); return { x: ((cx - r.left) / r.width) * 2 - 1, y: -(((cy - r.top) / r.height) * 2 - 1) }; };
+  // Where the canvas lies on the page is asked once a picture, not for every point (Bene 31.12.2026): each asking makes the browser lay the whole page out again when anything on it was moved since the last one.
+  // While the table shook, every badge over a house was moved and asked in turn, in every picture: 7 ms of a picture went into that alone.
+  let cvR = null; const cvRect = () => (cvR ??= cv.getBoundingClientRect());
+  addEventListener('resize', () => { cvR = null; }); addEventListener('scroll', () => { cvR = null; }, true);
+  const ndc = (cx, cy) => { const r = cvRect(); return { x: ((cx - r.left) / r.width) * 2 - 1, y: -(((cy - r.top) / r.height) * 2 - 1) }; };
   function wantedPose() { poseCam(tcam, cam.yawT, cam.tiltT, cam.zoom, cam.px, cam.py); tcam.projectionMatrix.copy(camera.projectionMatrix); tcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse); }
   function groundAt(c, n) { rc.setFromCamera(n, c); return rc.ray.intersectPlane(plane, _v) ? _v.clone() : null; }
   function fit(flat) { // default view: all four field corners in the window at any aspect ratio with a thin margin; wide: the field sits in the upper/middle part (screen UI below), flat: above the tablet in the page
@@ -1366,8 +1375,15 @@ export function createRenderer(cv, opts) {
     return [x, y];
   }
   function projC(x, y, z = 0) { // field point -> client pixel
-    const r = cv.getBoundingClientRect(), v = f2w(x, y, z).applyMatrix4(ZG.matrixWorld).project(camera);
+    const r = cvRect(), v = f2w(x, y, z).applyMatrix4(ZG.matrixWorld).project(camera);
     return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height, v.z]; // v.z outside -1..1: the point is behind the camera (or past its far plane), its pixels are mirrored nonsense (Bene 18.12.2026: the spawn arrow drew a line across the field)
+  }
+  let startAt = null; // where the picture of a match begins: { x, y, zoom } over the own base (Bene 30.12.2026); null: the whole field (watching, tutorial, demonstrations)
+  function startView() {
+    cam.zoom = 1; cam.px = cam.py = 0;
+    if (!startAt || roomSt || mode === 'flat') return; // (a narrow window: the flat view of the whole field)
+    R.focus(startAt.x, startAt.y, startAt.zoom); cam.zoom = Math.min(zMax(), Math.max(ZMIN, cam.zoom)); cam.zs = cam.zoom; sp.x = cam.px; sp.z = cam.py; // there at once, no flight across the field
+    cam.yaw = cam.yawT = 0; // straight: the backdrop of the menu sways and left every match at another angle
   }
   function homeView() { cam.yawT = wrapYaw(homeYaw, cam.yawT); cam.tiltT = def.pitch; cam.zoom = 1; cam.px = cam.py = 0; }
   window.addEventListener('keydown', (e) => { if (e.key === 'Home' && !e.ctrlKey && !e.metaKey && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { homeView(); e.preventDefault(); } });
@@ -1378,7 +1394,7 @@ export function createRenderer(cv, opts) {
     setQuality(q) { qLast = q; let { scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on } = q; const flat = isFlat(); if (flat) tex = false; // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
       tilt.enabled = dof; // depth of field (options, Bene 26.12.2026): the soft top and bottom edge; hq-fx/dof.js follows this switch
       const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale; flamesSetHq(hq);
-      if (tex !== hqWanted()) { if (!tex) hqBases(basesG, false); hqSet(tex, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
+      if (tex !== hqWanted()) { if (!tex) hqBases(basesG, false); hqSet(tex, { anisotropy: renderer.capabilities.getMaxAnisotropy(), warm: warmSurfaces }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
       hqFxSet(hq && !flat); // hq-fx: every effect of the high-quality mode goes on or off with it
       const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq || (flat && !PERF.on); /* white bodies live from their shade */ if (!ao.enabled) for (const t of [ao.normalRenderTarget, ao.gtaoRenderTarget, ao.pdRenderTarget, ao.gtaoNoiseTexture, ao.pdNoiseTexture]) t && t.dispose(); // the corner-shadow pass makes its targets and noise images on its first picture and keeps them: freed here, made again by the next picture of the mode (found 18.12.2026: 6 textures stayed after the mode went off)
@@ -1393,7 +1409,7 @@ export function createRenderer(cv, opts) {
     picks,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
     panPx(dx, dy, x, y) { // grab-drag: the ground point under (x, y) follows the pointer by (dx, dy); (x, y) defaults to the picture centre
-      const r = cv.getBoundingClientRect(), ax = x === undefined ? r.left + r.width / 2 : x, ay = y === undefined ? r.top + r.height / 2 : y;
+      const r = cvRect(), ax = x === undefined ? r.left + r.width / 2 : x, ay = y === undefined ? r.top + r.height / 2 : y;
       wantedPose();
       const p1 = groundAt(tcam, ndc(ax, ay)), p2 = groundAt(tcam, ndc(ax + dx, ay + dy));
       if (!p1 || !p2) return;
@@ -1429,6 +1445,7 @@ export function createRenderer(cv, opts) {
     orbit(yaw, tilt) { if (yaw !== undefined) cam.yawT = yaw; if (tilt !== undefined) cam.tiltT = clampPitch(tilt); }, // yaw: endless; tilt: elevation, clamped to 5..88 degrees
     reset(yaw) { homeView(); if (yaw !== undefined) cam.yawT = wrapYaw(yaw, cam.yawT); }, // standard view (yaw stays, or the given one)
     home: homeView, // standard view with the home yaw of the seat
+    startAt(at) { startAt = at; },
     snapYaw(y) { cam.yaw = cam.yawT = y; },
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
@@ -1447,7 +1464,7 @@ export function createRenderer(cv, opts) {
     /** Performance mode (Bene 18.12.2026): the picture is drawn at up to 60 a second, but everything that is animated (units, effects) only moves in every second frame, 30 a second.
      *  A frame in between does just this: the camera moves on and the scene is drawn again as it stands. */
     camFrame(st) {
-      shake = st.shk; boom = st.boom || 0;
+      cvR = null; shake = st.shk; boom = st.boom || 0;
       place();
       followStep(st.dt || 0);
       if (simReveal < 1) drawScene();
@@ -1459,14 +1476,19 @@ export function createRenderer(cv, opts) {
     /** True when the match scene is built and its shaders are linked (the loading screen waits for it). */
     warm() { return shaderGate.live && shaderGate.done && !shaderGate.queue; },
     /** The events of a step of the battle, for the clouds of the world Ost (nothing elsewhere and in performance mode). */
+    /** A match on the map of the world Ost is being set up: its quarter is built now, bit by bit. */
+    ostPrepare,
+    /** The world Ost is still being built (the match shows a waiting ring over the last picture until it stands). */
+    get building() { return MAP.id === 'ost' && !PERF.on && !(ostReady() && ostPost?.ready); },
     ostEvents(ev) { if (ostFx && MAP.id === 'ost' && !PERF.on) ostFx.events(ev); },
     frame(st) {
+      cvR = null;
       if (basesDue && !roomSt) { basesDue = false; rebuildBases(); }
       if (envId !== MAP.id && finT === null) applySkin(); // another match, another surroundings (map-theme.js)
-      ostTick(performance.now() / 1000);
+      ostTick(performance.now() / 1000, simReveal > 0);
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
-      if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
+      if (S.ph !== lastPh) { if (S.ph === 'bat') startView(); lastPh = S.ph; }
       glareOff(); SKYU.uGlare.value = 0; if (roomSt || finT !== null) glare = 0;
       if (!roomSt && finT === null) daylight(isFlat() || MAP.id === 'ost' ? null : window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
       place();
@@ -1726,11 +1748,29 @@ export function createRenderer(cv, opts) {
 
   const flatView = createFlatView({ scene, camera, parent: ZG, f2w });
   sideMarks = () => { crews.forEach((g, i) => { g.userData.team = i === (seat & 1) ? 0 : 1; }); yardCrew?.teams.forEach((T, i) => { T.g.userData.team = (i & 1) === (seat & 1) ? 0 : 1; }); flatView.reset(); }; sideMarks();
+  /** Builds the shaders of [object, material] pairs ahead of time: a few at a time, linked side by side by the graphics driver while the game goes on. A shader that is first
+   *  asked for by a picture stops that picture until it is done, one after the other: on Vostokgorod up to four seconds in one go (measured 30.12.2026). dress(true/false): what
+   *  the materials wear only for this. Settles when all are ready (or after 12 s). */
+  async function warm(pairs, dress = null) {
+    const seen = new Set(), progs = new Set(), jobs = pairs.filter(([o, m]) => { const k = [m.uuid, o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0, o.receiveShadow, !!o.geometry?.attributes.color, !!o.isSkinnedMesh].join(); return !seen.has(k) && seen.add(k); });
+    while (jobs.length) {
+      const list = jobs.splice(0, 3).map(([o, m]) => Object.create(o, { material: { value: m } })), rt = renderer.getRenderTarget();
+      dress?.(true, list); renderer.setRenderTarget(composer.readBuffer);
+      try { for (const m of renderer.compile({ traverse: (f) => list.forEach(f), traverseVisible() {} }, camera, scene)) { const p = renderer.properties.get(m).currentProgram; if (p) progs.add(p); } } catch (e) { console.warn('warm', e.message); }
+      dress?.(false, list); renderer.setRenderTarget(rt); await new Promise((r) => setTimeout(r, 0));
+    }
+    for (const t0 = performance.now(); performance.now() - t0 < 12000 && [...progs].some((p) => !p.isReady());) await new Promise((r) => setTimeout(r, 30));
+  }
+  /** The real surfaces of buildings and ground (hq-tex.js) change the shader of every material that wears them: built before they are put on. */
+  function warmSurfaces(mats, put) {
+    const pairs = [], was = new Map(); hqBases(basesG, true); // (the bases wear copies of their own)
+    scene.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && mats.has(m)) pairs.push([o, m]); });
+    hqBases(basesG, false);
+    return warm(pairs, (on, list) => { for (const { material: m } of list) put(m, on); });
+  }
   /** One picture through the composer; in the style Flat White the scene wears white for it (not in the show room and the closing scenes). */
-  let ostPost = null, ostFx = null, ostT = 0; const ostSize = new THREE.Vector2(), ostWas = new THREE.Vector2(); // ostFx: the clouds of the battle (smoke, dust and explosions with real depth, ost-world.js)
   /** The world Ost: one picture the way the style probe puts it together (ost/post.js): the air of a wet November, the dark where things meet, a plain film look. */
   function drawOst() {
-    ostPost ??= createPost(renderer, scene, camera, { sun: new THREE.Vector3().fromArray(OST.sun).normalize(), air: new THREE.Color(OST.air), unit: OST.unit * K }); ostFx ??= createOstFx(ostPost);
     renderer.getDrawingBufferSize(ostSize); if (!ostSize.equals(ostWas)) { ostWas.copy(ostSize); ostPost.resize(ostSize.x, ostSize.y, 1); }
     const u = OST.unit * K, high = Math.max(1, camera.position.y / u / OST.clear) ** 0.75; // from high above the air is thinned, or the commander would look into a grey wall: the look of the probe holds up to OST.clear metres
     const now = performance.now() / 1000; ostFx.update(Math.min(0.1, Math.max(0, now - (ostT || now)))); ostT = now;
@@ -1739,7 +1779,7 @@ export function createRenderer(cv, opts) {
   }
   function drawScene() {
     glowSet(glowOn() ? 1 : 0, current.own, current.enemy);
-    if (MAP.id === 'ost' && !PERF.on && !roomSt && finT === null) { drawOst(); return; }
+    if (MAP.id === 'ost' && !PERF.on && !roomSt && finT === null) { if (ostPost?.ready && (ostReady() || performance.now() - ostWait > 15000)) drawOst(); else ostWait ||= performance.now(); return; } // (until the quarter stands the last picture stays: an empty field without its air would flash up)
     if (!isFlat() || roomSt || finT !== null) { composer.render(); return; }
     flatView.wear(); try { composer.render(); } finally { flatView.strip(); }
   }

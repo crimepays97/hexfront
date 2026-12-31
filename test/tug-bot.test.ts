@@ -41,8 +41,8 @@ describe("Tauziehen: own numbers", () => {
   });
   it("outside Tauziehen nothing changes", () => {
     for (const t of ["vol", "dar", "mor", "mg", "vos", "kol"]) expect(statsFor({ tick: 0 }, { t, team: 0 }).r).toBe(statsOf(t).r);
-    expect(statsFor({ tick: 0 }, { t: "sol", w: "uzi", team: 0 }).r).toBe(1870);
-    expect(statsOf("vol").min).toBe(2210);
+    expect(statsFor({ tick: 0 }, { t: "sol", w: "uzi", team: 0 }).r).toBe(600);
+    expect(statsOf("vol").min).toBe(750);
   });
 });
 

@@ -20,22 +20,22 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 
 | Einheit/Karte | Forschung | Wirkung |
 |---|---|---|
-| ak | combat | r: 340, s: 10 |
-| gue | combat | r: 340, s: 10 |
+| ak | combat | r: 100, s: 10 |
+| gue | combat | r: 100, s: 10 |
 | gue | volk | sm: 1.1 |
 | gue | drill | sm: 1.1, cdm: 0.8695652173913044 |
-| gur | combat | r: 340, s: 10 |
+| gur | combat | r: 100, s: 10 |
 | gur | kav | sm: 1.1 |
 | uzi | diy | cdm: 0.8333333333333334 |
-| nar | killer | set: {"d":15,"cd":0.25}, r: 340 |
-| jav | javblock | dm: 1.25, r: 510 |
+| nar | killer | set: {"d":15,"cd":0.25}, r: 100 |
+| jav | javblock | dm: 1.25, r: 150 |
 | zar | walze | sm: 1.1 |
 | btr | walze | sm: 1.1 |
 | lob | thermo | set: {"splash":0.8,"blast":130} |
 | lob | walze | sm: 1.1 |
 | bab | walze | sm: 1.1 |
 | smu | fracht | s: 10 |
-| rsn | schule | r: 340, dm: 1.2 |
+| rsn | schule | r: 100, dm: 1.2 |
 | mol | volk | sm: 1.1 |
 | rkt | volk | sm: 1.1 |
 | pkr | koenige | dm: 1.1 |
@@ -55,7 +55,7 @@ Reihenfolge, in der `statsFor` (public/sim.js) die Quellen auf einen Wert anwend
 
 | Stellung | Stufe | Werte |
 |---|---|---|
-| mg | 2 | d: 20, r: 3060 |
-| mg | 3 | d: 23, r: 3230, cd: 0.1094 |
-| pak | 2 | d: 350, r: 3570 |
-| pak | 3 | d: 420, r: 3910 |
+| mg | 2 | d: 20, r: 1000 |
+| mg | 3 | d: 23, r: 1075, cd: 0.1094 |
+| pak | 2 | d: 350, r: 1200 |
+| pak | 3 | d: 420, r: 1290 |

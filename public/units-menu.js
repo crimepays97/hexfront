@@ -1,7 +1,7 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js), so a new unit or a changed number shows up here by itself. German and English.
 import { cardIn, homeOf, WIKI_CARDS, FORT_CARDS, FORT_FACTION, tierIn, TIER_PLACES, RESEARCH_FACTIONS, TAC_FACTIONS, spotBase, byPrice, priceIn, chipPrice, scrapPrice, cardName, unitPrice, unitChips, unitScrap } from './rt-cards.js';
-import { metres } from './metres.js';
+import { kmh, metres } from './metres.js';
 import { ALT_RES } from './squad.js';
 import { WALL_CARDS, isWall } from './wall.js';
 import { RT, workerPrice, oilSellOf } from './rt.js';
@@ -77,6 +77,21 @@ function cascadeSound(times) {
   } catch { /* no audio: the picture alone is fine */ }
 }
 
+// a quiet recording of Bene's (31.12.2026) when the mouse moves onto a faction
+let hoverBuf = null, hoverLoading = null;
+function factionHover() {
+  let vol = 1;
+  try { const v = localStorage.getItem('wf_vol_fx'); if (v !== null && !Number.isNaN(+v)) vol = Math.max(0, Math.min(1, +v)); } catch { /* private mode */ }
+  if (!vol) return;
+  try {
+    sndCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+    const ac = sndCtx; if (ac.state === 'suspended') ac.resume();
+    const play = () => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = hoverBuf; g.gain.value = 0.45 * vol; s.connect(g); g.connect(ac.destination); s.start(); };
+    if (hoverBuf) { play(); return; }
+    hoverLoading ??= fetch('/audio/faction-hover.mp3').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { hoverBuf = b; play(); }).catch(() => { hoverLoading = null; });
+  } catch { /* no audio */ }
+}
+
 /** The cards of the table (units, research) fall in one after the other along the diagonal from the top left; frames, headings and columns stay put. */
 function cascade(tab) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -140,7 +155,7 @@ export function openUnits(lang, back) {
     const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;
     return `<article class="um-k um-fort${isWall(key) ? ' um-model' : ''}${stageable(key) ? ' um-show" role="button' : ''}" tabindex="0" data-k="${key}"${f ? ` data-fac="${f}"` : ''}${lv ? ' data-lv="1"' : ''}>${fortBody(key, f, lv)}</article>`;
   };
-  const extraTip = (key) => `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${OWN[l][key]}</div>${row(statIcon('hp', 13) + t.hp, n(UNITS[key].hp))}${UNITS[key].s ? row(statIcon('speed', 13) + OWN[l].tempo, n(UNITS[key].s)) : ''}`;
+  const extraTip = (key) => `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${OWN[l][key]}</div>${row(statIcon('hp', 13) + t.hp, n(UNITS[key].hp))}${UNITS[key].s ? row(statIcon('speed', 13) + OWN[l].tempo, kmh(UNITS[key].s, l)) : ''}`;
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
@@ -331,6 +346,7 @@ export function openUnits(lang, back) {
     else if (e.target.closest('.um-back')) go(-1);
   });
   el.addEventListener('mouseover', (e) => info(e.target.closest('.um-k')));
+  el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-tab, .um-fpick'); if (f && isFac(f.dataset.go ?? f.dataset.fpick) && !f.contains(e.relatedTarget)) factionHover(); }); // once per entry, not for every child
   el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) info(k); });
   el.addEventListener('mouseleave', () => info(null));
   el.classList.add('um-home'); // the overview: the slideshow of the menu stays behind it, blurred (menu-bar.css)

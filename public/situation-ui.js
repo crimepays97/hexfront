@@ -83,7 +83,7 @@ const SAY = {
     rache: () => `For ${C.rache.secs} s: ${pc(C.rache.step)} % more damage for each unit you lose, at most ${pc(C.rache.max)} %.`,
   },
 };
-const T = { de: { sit: 'Lagekarten', again: 'Neue Karten ziehen (nur im Rückstand, einmal je Spiel)', me: 'Du', foe: 'Gegner', own: 'Für deine Lage', order: 'Bestellung des Gegners', call: 'Spiel pausiert: Lagekarte wählen', done: 'Gewählt. Gleich geht es weiter', late: 'Zeit um: jetzt wählen!', wait: 'Warten auf den Gegner', look: 'Spiel pausiert: Lagekarten werden gewählt', show: 'Die Karten sind aufgedeckt' }, en: { sit: 'Situation cards', again: 'Draw new cards (only when behind, once a match)', me: 'You', foe: 'Enemy', own: 'For your situation', order: "The enemy's order", call: 'Match paused: choose a situation card', done: 'Chosen. The match goes on soon', late: 'Time is up: choose now!', wait: 'Waiting for the enemy', look: 'Match paused: situation cards are being chosen', show: 'The cards are on the table' } };
+const T = { de: { sit: 'Lagekarten', again: 'Neue Karten ziehen (nur im Rückstand, einmal je Spiel)', me: 'Du', foe: 'Gegner', own: 'Für deine Lage', order: 'Bestellung des Gegners', call: 'Spiel pausiert: Lagekarte wählen', done: 'Festgelegt. Warten auf den Gegner', locked: 'Festgelegt', foeLocked: 'Gegner hat festgelegt', both: 'Beide festgelegt', late: 'Zeit um: jetzt wählen!', wait: 'Warten auf den Gegner', look: 'Spiel pausiert: Lagekarten werden gewählt', show: 'Die Karten sind aufgedeckt' }, en: { sit: 'Situation cards', again: 'Draw new cards (only when behind, once a match)', me: 'You', foe: 'Enemy', own: 'For your situation', order: "The enemy's order", call: 'Match paused: choose a situation card', done: 'Locked in. Waiting for the enemy', locked: 'Locked', foeLocked: 'Enemy has locked in', both: 'Both locked in', late: 'Time is up: choose now!', wait: 'Waiting for the enemy', look: 'Match paused: situation cards are being chosen', show: 'The cards are on the table' } };
 const tx = (l) => (l === 'de' ? 'de' : 'en'), ic = (n, s = 15) => icon(n, { size: s });
 /** Symbols and numbers of a card. */
 const MARK = {
@@ -132,6 +132,8 @@ function below() { const s = (document.querySelector('#dropCard:not([hidden])') 
 /** The new "Classic": the middle of the free screen between the score box and the bars at the bottom, never over either of them. */
 export const midTop = (top, low, h) => Math.round(Math.max(top, Math.min(low - h, top + (low - top - h) * 0.45)));
 function middle() { const bar = document.getElementById('hotbar')?.getBoundingClientRect(); return midTop(below(), (bar?.height ? bar.top : innerHeight) - 12, root.offsetHeight); }
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path class="sk-bow" d="M7.5 11V7.5a4.500 4.500 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="1.500" fill="currentColor"/></svg>';
+let heard = ''; // the table for which the lock of the enemy has been heard
 const HURRY = 5; let called = -1, line = null; // the last seconds without a choice: red, with a louder tick
 /** Both cards still lie in the middle of the screen: in the new "Classic" as long as the match stands still for them. */
 const inMid = (b, s) => !!s?.shown && (b.alt ? !!b.hold && !s.open : b.tick - s.shown.at < SHOWN && b.tick >= s.shown.at);
@@ -156,7 +158,7 @@ export function sitPanel(b, ctx) {
   if (!root) {
     if (!s) return;
     root = document.createElement('div'); root.id = 'sitpick'; root.hidden = true; root.setAttribute('role', 'group'); document.body.append(root);
-    root.addEventListener('click', (e) => { if (!mode.startsWith('open')) return; const c = e.target.closest('[data-i]'); if (c) root.ctx.pick(Number(c.dataset.i)); else if (e.target.closest('.sk-new')) root.ctx.redraw(); });
+    root.addEventListener('click', (e) => { if (!mode.startsWith('open')) return; const c = e.target.closest('[data-i]'); if (c) { if (!root.querySelector('.sk-row.sk-done')) root.ctx.pick(Number(c.dataset.i)); } else if (e.target.closest('.sk-new')) root.ctx.redraw(); });
     root.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); e.target.click(); } }); // plain boxes, not <button>: the skins of the game restyle every button
     root.addEventListener('mouseover', (e) => { const c = e.target.closest('[data-say]'), w = root.querySelector('.sk-w'); if (w) { if (c) w.textContent = c.dataset.say; w.classList.toggle('on', !!c); } });
     root.addEventListener('mouseleave', () => root.querySelector('.sk-w')?.classList.remove('on'));
@@ -166,14 +168,18 @@ export function sitPanel(b, ctx) {
     root.setAttribute('aria-label', t.sit);
     const mine = ctx.mine ?? o.picks[ctx.me]; // the own click shows at once, like every order
     const hand = handOf(o, ctx.me);
-    show('open' + hand.join(), (b.alt ? HEAD : '') + `<div class="sk-row${mine === null ? '' : ' sk-done'}">` + hand.map((k, i) => { const say = sitSay(k, l, m, s.third[ctx.me] ?? 'strike', b.factions?.[ctx.me]); return `<div role="button" tabindex="0" class="sk${mine === i ? ' sk-on' : ''}" data-i="${i}" aria-pressed="${mine === i}" data-say="${say}" aria-label="${NAME[l][k]}: ${say}" style="${pic(k)};--n:${i}">${face(b, k, ctx.me, l)}${o.hands && i === 2 ? `<span class="sk-own">${t.own}</span>` : ''}</div>`; }).join('') +
-      `<div role="button" tabindex="0" class="sk-new"${redrawOk(b, ctx.me) ? '' : ' hidden'} data-say="${t.again}" aria-label="${t.again}">${ic('repeat', 20)}</div></div><div class="sk-t"><u></u></div><div class="sk-w"></div>`);
+    show('open' + hand.join(), (b.alt ? HEAD : '') + `<div class="sk-row${mine === null ? '' : ' sk-done'}">` + hand.map((k, i) => { const say = sitSay(k, l, m, s.third[ctx.me] ?? 'strike', b.factions?.[ctx.me]); return `<div role="button" tabindex="0" class="sk${mine === i ? ' sk-on' : ''}" data-i="${i}" aria-pressed="${mine === i}" data-say="${say}" aria-label="${NAME[l][k]}: ${say}" style="${pic(k)};--n:${i}">${face(b, k, ctx.me, l)}${o.hands && i === 2 ? `<span class="sk-own">${t.own}</span>` : ''}<span class="sk-lk">${LOCK}<b>${t.locked}</b></span></div>`; }).join('') +
+      `<div role="button" tabindex="0" class="sk-new"${redrawOk(b, ctx.me) ? '' : ' hidden'} data-say="${t.again}" aria-label="${t.again}">${ic('repeat', 20)}</div></div><div class="sk-t"><u></u></div><div class="sk-opp">${LOCK}<span>${t.foeLocked}</span></div><div class="sk-w"></div>`);
+    const foe = o.picks[1 - ctx.me] !== null, both = foe && mine !== null;
+    root.classList.toggle('sk-foelock', foe); root.classList.toggle('sk-both', both);
+    if (foe && heard !== o.at + ':' + ctx.me) { heard = o.at + ':' + ctx.me; ctx.foeLock?.(); }
     root.querySelector('.sk-row')?.classList.toggle('sk-done', mine !== null);
     if (b.alt) {
       const over = now >= o.end, till = over ? o.last ?? o.end : o.end;
       line = { say: over ? (mine === null ? t.late : t.wait) : mine === null ? t.call : t.done, ask: mine === null, over, beat: true, bar: !over }; // the clock ticks as long as the match stands still
       root.classList.toggle('sk-call', mine === null);
-      CLOCK.see('open' + o.at + over, ((till - now) / sec) * 1000, ((over ? till - o.end : o.end - o.at) / sec) * 1000, ctx.paused);
+      if (both) { CLOCK.stop(); line = null; root.classList.remove('sk-hurry'); head(t.both, null); } // nothing left to count: the cards are turned over at once
+      else CLOCK.see('open' + o.at + over, ((till - now) / sec) * 1000, ((over ? till - o.end : o.end - o.at) / sec) * 1000, ctx.paused);
     }
     const u = root.querySelector('.sk-t u'); if (u && (!b.alt || now >= o.end)) u.style.transform = `scaleX(${Math.max(0, (o.end - now) / (o.end - o.at))})`;
   } else if (o && b.alt) { // who only watches sees why nothing moves
@@ -188,7 +194,7 @@ export function sitPanel(b, ctx) {
   } else if (mode.startsWith('shown') && s) { running(b, s, ctx, l, t, m); clearTimeout(timer); timer = 0; mode = html = ''; root.classList.remove('sk-in'); root.hidden = true; root.innerHTML = ''; // the two cards themselves go to the sides
   } else show('', '');
   if (!(b?.alt && b.hold && s && (o || inMid(b, s)))) { CLOCK.stop(); line = null; called = -1; }
-  root.classList.toggle('sk-mid', !!b?.alt); root.classList.toggle('sk-still', !!b?.alt && !!b.hold); if (!mode.startsWith('open')) root.classList.remove('sk-call', 'sk-hurry');
+  root.classList.toggle('sk-mid', !!b?.alt); root.classList.toggle('sk-still', !!b?.alt && !!b.hold); if (!mode.startsWith('open')) root.classList.remove('sk-call', 'sk-hurry', 'sk-foelock', 'sk-both');
   if (!root.hidden || mode) root.style.top = (b?.alt ? middle() : below()) + 'px';
   running(b, s, ctx, l, t, m);
 }
