@@ -177,12 +177,17 @@ async function load() {
 }
 const apply = (v) => { on = v; ROOM_LIGHT.value = v ? HQ_LIGHT : 1; for (const m of mats) if (!!m.userData.hqOn !== v) { m.userData.hqOn = v; m.needsUpdate = true; } };
 /** Switches the surfaces on or off. on: the pictures are fetched once (about 30 files), then all materials change together; off: at once, and the pictures are freed.
- *  Returns a promise that settles when the switch is done. opts.anisotropy: the filter of the pictures (the renderer's maximum). */
+ *  Returns a promise that settles when the switch is done. opts.warm(materials, put): builds their shaders before they change. opts.anisotropy: the filter of the pictures (the renderer's maximum). */
 export function hqSet(v, opts = {}) {
   want = !!v; if (opts.anisotropy) anis = opts.anisotropy;
   if (!want) { apply(false); for (const k of ['tHqC', 'tHqN']) { if (U[k].value) U[k].value.dispose(); U[k].value = null; } return Promise.resolve(false); }
   if (on) return Promise.resolve(true);
-  loading ??= load().then(([c, n]) => { loading = null; if (!want) { c.dispose(); n.dispose(); return false; } U.tHqC.value = c; U.tHqN.value = n; loaded = TEX.length; failed = ''; apply(true); tidySoon(); return true; }, (e) => { loading = null; failed = e.message; console.warn('hq textures: ' + e.message); return false; });
+  loading ??= load().then(async ([c, n]) => {
+    if (!want) { loading = null; c.dispose(); n.dispose(); return false; }
+    U.tHqC.value = c; U.tHqN.value = n; loaded = TEX.length; failed = '';
+    if (opts.warm) await opts.warm(mats, (m, v) => { m.userData.hqOn = v; m.needsUpdate = true; }); // their shaders are built first, then all change together without a halt (render3d.js)
+    loading = null; if (!want) return false; if (U.tHqC.value !== c) return hqSet(true, opts); // switched off meanwhile (and on again): those pictures are gone
+    apply(true); tidySoon(); return true; }, (e) => { loading = null; failed = e.message; console.warn('hq textures: ' + e.message); return false; });
   return loading;
 }
 /** Megabytes the pictures take on the graphics card while the mode is on (with their mipmaps). */

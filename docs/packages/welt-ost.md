@@ -93,3 +93,6 @@ Folgen (Checkliste `docs/regeln/neue-mechanik.md`):
 2. Bausatz aller Gebäudearten und Kleinteile, Karte als Daten, Test.
 3. Stil im Spiel hinter Schalter (Testsystem), Bodenreaktion und Effekte an die echten Ereignisse.
 4. Regelfragen 1 bis 3, Bot, Messung; danach Abnahme durch beide.
+
+- 31.12.2026: Abstand Basis zu ersten Häusern halbiert (APPROACH 20); Look (ost/look.js), Laub, Graffiti und Pfeil über eigenen Einheiten lokal gebaut, noch nicht gepusht.
+- 31.12.2026: je Seite ein Funkmast an der Hauptstraße (Einnehmen 60 s, deckt die eigene Stadthälfte auf).

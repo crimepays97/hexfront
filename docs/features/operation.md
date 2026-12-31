@@ -1,5 +1,7 @@
 # Operation  (Datei: docs/features/operation.md)
 
+**Verworfen (Bene, 30.12.2026):** Der Modus ist aus dem Spiel entfernt. Dieses Blatt bleibt nur als Notiz, der letzte Stand mit dem Modus ist V775.
+
 Stufe: Groß. Seit 25.12.2026 (Bene), Testfassung gegen den Bot. Hinter einem Schalter: Die Karte im Fenster „Spielmodus wählen“ erscheint nur, wenn `/api/me` `cheats` meldet, also nie auf live.
 
 ## Zweck

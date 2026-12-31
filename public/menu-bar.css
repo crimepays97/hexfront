@@ -206,7 +206,7 @@ html:root[data-skin] body #start .st-gm span{text-transform:none;letter-spacing:
 #start .st-gm:disabled::after{display:none}
 #start .st-gm:disabled b{font-size:19px;letter-spacing:.16em;color:#a89a7c}
 /* four tiles where Tauziehen may be played */
-@media (min-width:761px){#start .st-gms:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}#start .st-gms:has(>:nth-child(4)) .st-gm{padding:14px}#start .st-gms:has(>:nth-child(4)) b{font-size:clamp(20px,2.2vw,28px)}}
+@media (min-width:761px){#start .st-gms:not(:has(>:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px;margin:0 auto}}
 @media (max-width:760px){#start .st-gms{grid-template-columns:1fr}#start .st-gm{height:200px}#start .st-gm:disabled{height:84px}}
 @media (prefers-reduced-motion:reduce){#start .st-gm i{transition:none}}
 /* the window "Profile" (Bene 27.12.2026, profile-menu.js) */

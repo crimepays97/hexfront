@@ -90,7 +90,7 @@ describe("camp in a real match", () => {
       expect(m.filter((u: any) => !onPlace(u)).map((u: any) => u.t)).toEqual([]);
       for (const u of m) if (u.t !== "sol") expect(Math.hypot((u.vx ?? 0), (u.vy ?? 0))).toBeLessThan(1); // and stands (a soldier now and then walks to a new place)
       const used = m.map((u: any) => `${u.t}${u.w ?? ""}:${u.sk}`); expect(new Set(used).size).toBe(used.length); // one place each
-    }, 30_000);
+    });
   }
   it("is deterministic: the same match twice gives the same positions to the last digit (the server and both browsers must agree)", () => {
     const run = () => { const { b, sweep } = match(11, 1500); for (let s = 0; s < 60; s++) { rtAdvance(b, b.tick + 60); sweep(); } return JSON.stringify(b.units.map((u: any) => [u.id, u.x, u.y, u.cp ?? null, u.sk ?? null, u.ar ?? 0])); };
@@ -108,7 +108,7 @@ describe("camp in a real match", () => {
     expect(far).toBeLessThan(900);
     expect(members().length).toBeGreaterThanOrEqual(before);
     expect(members().filter((u: any) => !onPlace(u)).length).toBe(0);
-  }, 30_000);
+  });
 });
 
 // a camp inside the town (17.12.2026, Ben: "innerhalb der Stadt funktioniert das nicht"): the men take cover at house corners instead of rows
@@ -127,7 +127,7 @@ describe("camp inside the town", () => {
     expect(m.length).toBeGreaterThan(15);
     expect(m.filter((u: any) => !onPlace(u)).length).toBeLessThanOrEqual(2);
     for (const u of m) expect(cityHit(b.city, u.x, u.y, 0)).toBeNull();
-  }, 30_000);
+  });
   it("is not stiff: they kneel, look round and go to another corner, never into a house", () => {
     const b = run(), kneel = new Set(), look = new Set(), moved = new Set(), at = new Map<number, string>();
     for (let i = 0; i < 12 * 60; i++) {

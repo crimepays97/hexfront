@@ -6,7 +6,7 @@ import { nodesOf } from './research-tree.js';
 import { ALT_RES } from './squad.js';
 import { simUnit, statsFor, UNITS, BODY, EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 
-export const DUEL = { perTac: 3, perCard: 30, perTeam: 80, limit: 180, gap: 4500, gapMin: 300, gapMax: 9000, runs: 20 }; // most of one card and of all cards a side; time limit in seconds; distance of the front rows (all chosen by the AI)
+export const DUEL = { perTac: 3, perCard: 30, perTeam: 80, limit: 180, gap: 1500, gapMin: 300, gapMax: 4000, runs: 20 }; // most of one card and of all cards a side; time limit in seconds; distance of the front rows (all chosen by the AI)
 export const DUEL_FORTS = FORT_CARDS.filter((k) => UNITS[k].d > 0);
 /** The cards a side may field: its faction's, or without a faction all of them. AURORA has no army yet. */
 export const duelCards = (fac) => [...WIKI_CARDS.filter((k) => !fac || unitOpen(k, fac)), ...DUEL_FORTS];

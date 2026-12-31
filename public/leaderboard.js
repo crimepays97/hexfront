@@ -9,13 +9,13 @@ const TXT = {
     rules: `Every mode has its own leaderboard. Only ranked matches, human against human, signed in with Discord count. Invite link, bot and tutorial are always unranked. The same pair: no daily limit, but every further ranked match within 24 hours counts half as much as the one before. A win gives many points at first, fewer with every match.`, total: (n) => `${n} on the leaderboard` },
 };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-/** The modes with a ladder of their own (Ben 29.12.2026), in the order of the menu. 'classic' is Endless Spawn (the server's default, no query), 'alt' the mode shown as "Classic"; a further mode is one more line here. */
-export const BOARD_MODES = [{ key: 'alt', name: 'Classic', query: '?mode=alt' }, { key: 'classic', name: 'Endless Spawn', query: '' }];
-const PLAIN = BOARD_MODES.find((m) => !m.query);
+/** The modes with a ladder of their own (Ben 29.12.2026), in the order of the menu. 'alt' is the mode shown as "Classic"; a further mode is one more line here. */
+export const BOARD_MODES = [{ key: 'alt', name: 'Classic', query: '?mode=alt' }];
+const PLAIN = { key: 'classic', name: 'Endless Spawn', query: '' }; // removed (Bene 31.12.2026): old history rows still carry its name
 /** The mode of a ladder or of a history row; a row without a mode is from Endless Spawn. */
 export const boardMode = (key) => BOARD_MODES.find((m) => m.key === key) ?? PLAIN;
 export const boardUrl = (key) => '/api/leaderboard' + boardMode(key).query;
-let last = PLAIN.key; // the ladder looked at last, kept while the page is open
+let last = BOARD_MODES[0].key; // the ladder looked at last, kept while the page is open
 let page = null;
 export function closeBoard() { if (page) { page.remove(); page = null; } }
 /** Opens the leaderboard over the menu. */

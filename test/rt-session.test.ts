@@ -97,7 +97,7 @@ describe("client session", () => {
     expect(s.b!.rng()).toBe(ref.rng())
     expect(s.resyncs).toBe(1)
     expect(s.b!.log.length).toBe(21)
-  }, 90_000);
+  }, 30000)
 
   it("a \"Tauziehen\" room: only loadouts and switch go into the match, no factions or Classic rules", () => {
     const s = createSession(() => 10_000)

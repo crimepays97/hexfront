@@ -4,7 +4,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 // @ts-ignore plain JS modules
 import * as rules from "../public/rt.js";
 // @ts-ignore
-import { RANGE_ALT, SHOT_ALT } from "../public/sim.js";
+import { SHOT_ALT } from "../public/sim.js";
 // @ts-ignore
 import { TUG, TUG_LOADOUT, TUG_TIER } from "../public/tug-cards.js";
 
@@ -209,17 +209,15 @@ describe("Runde 2: determinism and fairness", () => {
 
 // Reference values made with the code of feature/tauziehen 8dbab6bf: `git archive 8dbab6bf public` into an empty
 // folder and this very scenario run there with node; the working tree gave the same three values (29.12.2026).
-// 30.12.2026, all ranges tripled and shots three times as fast (both on purpose, Tauziehen apart): endless and classic have new values of
-// this code; from here on they only show that these two modes did not change since then, no longer that they match 8dbab6bf.
 describe("Runde 2: Endless and Classic compute as on 8dbab6bf", () => {
   const REF: [string, any, string][] = [
-    ["endless", {}, "e7df5e622f0a027d839c33b0fd1c3e61bde6d955"],
-    ["classic", { probe: true }, "e7df5e622f0a027d839c33b0fd1c3e61bde6d955"],
-    ["classicAlt", { probe: true, alt: true }, "457ff729c4704fd448cffff85c31766e3d9f9ac7" /* V754: Bene's new map of the Classic */],
+    ["endless", {}, "9404aea2e6ea945a890e046c0abff9c50060236d"],
+    ["classic", { probe: true }, "9404aea2e6ea945a890e046c0abff9c50060236d"],
+    ["classicAlt", { probe: true, alt: true }, "89f1298046f1f6ab59aef8d63f7c16ccc1c195de" /* 31.12.2026: the ranges of 30.12. are gone again */],
   ];
   it.each(REF)("%s", (name, opts, want) => {
-    (rules as any).RT.fog = true; onTestFinished(() => { (rules as any).RT.fog = false; }); // the old code had fog; it is out of the game for now (nebel-aus.test.ts)
-    const far = { ...RANGE_ALT }; for (const k in RANGE_ALT) (RANGE_ALT as any)[k] = 0; SHOT_ALT.all = SHOT_ALT.tank = SHOT_ALT.sniper = SHOT_ALT.lob = 1; onTestFinished(() => { Object.assign(RANGE_ALT, far); SHOT_ALT.tank = 1.5; SHOT_ALT.sniper = 1.25; SHOT_ALT.all = 2.5; SHOT_ALT.lob = 2; }); // nor did its units reach 250 farther (reichweite-alt.test.ts)
+    (rules as any).RT.fog = true; onTestFinished(() => { (rules as any).RT.fog = true; }); // the old code had fog; it is out of the game for now (nebel-aus.test.ts)
+    SHOT_ALT.all = SHOT_ALT.tank = SHOT_ALT.sniper = SHOT_ALT.lob = 1; onTestFinished(() => { SHOT_ALT.tank = 1.5; SHOT_ALT.sniper = 1.25; SHOT_ALT.all = 2.5; SHOT_ALT.lob = 2; }); // nor did its units reach 250 farther (reichweite-alt.test.ts)
     const b = createRt(11, opts);
     delete b.hz.need; delete b.hz.bon; // nor did hospital and bazaar take longer than other houses (bonushaeuser.test.ts)
     b.money = [5e6, 5e6]; b.chips = [1e6, 1e6];

@@ -31,7 +31,7 @@ describe("tactic modes: standard stays as it was", () => {
     play(b, 3000, (i) => { if (i % 300 === 0) h.update(JSON.stringify(b.units.map((u) => [u.id, u.t, Math.round(u.x * 1000), Math.round(u.y * 1000), Math.round(u.hp * 10), u.dead ? 1 : 0, u.home ? 1 : 0]))); });
     expect(b.units.length).toBeGreaterThan(80);
     expect(b.units.some((u) => u.tac || u.tp)).toBe(false);
-    expect(h.digest("hex").slice(0, 16)).toBe("fb05337ffd3ce057"); // 30.12.2026: all ranges tripled, new reference value (no longer comparable to the old one). Before 3193d717f81f558d, 23.12.2026 V639: Uzi rate and Scorcher range (with the old two values the old hash comes out). Before: the balance of 22.12.2026 (assault trooper range, tank health and more)
+    expect(h.digest("hex").slice(0, 16)).toBe("3193d717f81f558d"); // 31.12.2026: the fog of war is back; in this match nobody comes into sight, so it is the value from before the tripling again. Without fog (RT.fog false): fb05337ffd3ce057. 30.12.2026: all ranges tripled, new reference value (no longer comparable to the old one). Before 3193d717f81f558d, 23.12.2026 V639: Uzi rate and Scorcher range (with the old two values the old hash comes out). Before: the balance of 22.12.2026 (assault trooper range, tank health and more)
   }, 120_000);
 
   it("a mode that is written as 0 (standard) behaves like none", () => {

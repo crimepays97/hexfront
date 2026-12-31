@@ -175,7 +175,7 @@ describe("two against two", () => {
     expect(st[0]["g.income"]).toBeCloseTo(a.st.income[0] + a.st.income[2], -1);
     expect(sample(a).teams.length).toBe(2);
     expect(structuredClone({ ...a, rng: null, log: null })).toBeTruthy(); // the saved state in the browser
-  }, 180_000);
+  }, 60000);
 
   // V587 (Bene 22.12.2026): 5000 points, a field a quarter wider with as many more houses, statistics per player
   it("plays on a field a quarter wider with a higher target; one against one stays as it was", () => {

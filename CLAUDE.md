@@ -389,7 +389,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Jede angezeigte Reichweite, jeder Radius und jeder Abstand steht in Metern: 34 Einheiten = 1 m (ein Faktor für alles, auch Schussweiten), immer über `metres(units, lang)` aus `metres.js`. Neue Texte rechnen nie selbst um und zeigen nie rohe Einheiten.
 - Derselbe Maßstab gilt für jede weitere Modellarbeit (Häuser, Fahrzeuge, Einheiten, Deko): eine Figur ist 2 m = 68 Einheiten. Bestehende Modelle werden beim nächsten Überarbeiten angeglichen.
-- Nur Anzeige und Aussehen: `sim.js`, Karten, `cardStats` und alle Zahlen in dieser Datei bleiben in Einheiten. Von der KI gewählt: Tempo und die Kartenmaße im Editor ohne Meter. Test `test/metres.test.ts`.
+- Nur Anzeige und Aussehen: `sim.js`, Karten, `cardStats` und alle Zahlen in dieser Datei bleiben in Einheiten. Von der KI gewählt: die Kartenmaße im Editor ohne Meter. Test `test/metres.test.ts`.
+- **Tempo in km/h (Bene 30.12.2026):** jedes angezeigte Tempo einer Einheit über `kmh(units, lang)` aus `metres.js` (34 Einheiten je Sekunde = 3,6 km/h), nie roh. Gezeigt wird das Grundtempo ohne Marschbonus (`MARCH_ADD`); Prozentangaben bleiben Prozent, die Admin-Seite zeigt weiter Einheiten.
+
+## Kamera startet über der eigenen Basis (Bene 30.12.2026)
+
+- `baseView` in `game.js` nennt Ort und Zoom (rechnet größere Basen einer Karte über `FBASE` mit, im 2 gegen 2 die eigene Hälfte), `startView` in `render3d.js` setzt sie sofort und gerade. Gilt für jeden Beginn, auch Revanche und Neuladen. Von der KI gewählt: Zuschauer, Tutorial und schmale Fenster sehen weiter das ganze Feld, ebenso die Taste Pos1.
 
 ## Alle Waffenreichweiten dreifach (Ben 30.12.2026)
 
@@ -417,7 +422,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `RANGE_ALT.add` in `sim.js`, vergeben in `statsNow` über `rangeUp(b, u)`; die Grundwerte `r` und alle Reichweiten-Angaben in dieser Datei gelten ohne diesen Zuschlag. **Eine neue Nebenwaffe mit eigener Reichweite zählt `rangeUp` dazu** (wie Seiten-MGs, `narGuns`, C4, `healStep`).
 - MG-Nest, Panzerabwehr und Artillerie bekommen nur `fort` (+500, jede Stufe; Bene, V751).
 - Von der KI gewählt: nicht für das feste MG (`mgx`), Macheten-Biker, Bomber, Radar- und Spawn-LKW (`reaches`).
-- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Scharfschützen (`SNIPERS`): `sniper` (+1.250 insgesamt), Kugeln 1,25 mal so schnell; übrige Infanterie `inf` (+500 insgesamt) (V750). Ausnahme Hoodlum: `uzi` statt `inf`, er reicht 1.000 (V752). Alle Kugeln und Panzergranaten fliegen dort zusätzlich `SHOT_ALT.all` (2,5; bis V766 1,25) mal so schnell (`shotUp`), Granaten und Molotows `SHOT_ALT.lob` (2) mal (`lobUp`, Bene 30.12.2026, V767); die Artillerie (Bene), Raketen, der Raketenschuss der Panzerabwehr, Bomben und C4 nicht. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu. Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte; die Operation nicht. Ein neuer Panzer gehört in diese Liste.
+- Panzer (`TANKS`) bekommen `RANGE_ALT.tank` (750) zusätzlich, also +1.000 (Bene 30.12.2026). Babushka und DARIA-2 `long` (+1.250 insgesamt), Helikopter `heli` (+750 insgesamt). Panzergeschosse fliegen dort `SHOT_ALT.tank` (1,5) mal so schnell (`fire`). Scharfschützen (`SNIPERS`): `sniper` (+1.250 insgesamt), Kugeln 1,25 mal so schnell; übrige Infanterie `inf` (+500 insgesamt) (V750). Ausnahme Hoodlum: `uzi` statt `inf`, er reicht 1.000 (V752). Alle Kugeln und Panzergranaten fliegen dort zusätzlich `SHOT_ALT.all` (2,5; bis V766 1,25) mal so schnell (`shotUp`), Granaten und Molotows `SHOT_ALT.lob` (2) mal (`lobUp`, Bene 30.12.2026, V767); die Artillerie (Bene), Raketen, der Raketenschuss der Panzerabwehr, Bomben und C4 nicht. Eine neue Schusswaffe mit eigenem `BS` rechnet `shotUp` dazu. Der Karteneditor hat die Reichweiten auch (`mapFight(map, seed, true)`, Merker `far`), sonst aber die alten Werte. Ein neuer Panzer gehört in diese Liste.
 
 ## Wiki heißt Kommandozentrale (Bene 30.12.2026, V746)
 
@@ -1042,12 +1047,12 @@ Optionen -> Performance-Modus (public/perf.js, PERF.on, gespeichert in wf_perf):
 - Neues, das im Weiß seine Farbe behalten muss, bekommt `userData.flag`; wem eine Gruppe gehört, sagt `userData.team` (0 eigen, 1 Gegner, 2 Wrack); durchsichtige Bodenbilder der Kulisse `userData.scenic` (werden weggelassen).
 - Der Ring beim Einnehmen (`drawRing` in `city3d.js`) ist eine schlanke Linie ohne grauen Kreis dahinter (Bene; nicht wieder einbauen), in allen Stilen.
 
-## Kein Kriegsnebel (Bene 30.12.2026, V745; gilt vor allen Absätzen über Nebel, GNSS und Funkmast)
+## Kriegsnebel wieder da, Funkmast deckt die halbe Stadt auf (Bene 31.12.2026; ersetzt „Kein Kriegsnebel“ von V745)
 
-- `RT.fog` ist `false`: `createRt` setzt `b.clear`, `seesAll(b, t)` (`sim.js`) ist die eine Frage „sieht die Seite alles?“ für Regeln, Häuser und Bild. `true` bringt den Nebel in allen Modi zurück.
-- Mit dem Nebel ruhen (von der KI gewählt) Satellitenstation samt GNSS-Lizenz und die Funkmasten: nicht kaufbar, nicht einnehmbar, Masten bleiben Kulisse und Hindernis (`makePosts`, `postBlocks`). Texte fragen `RT.fog`.
-- Tests der Nebelregeln laufen mit `RT.fog = true` weiter; der Spielstand ohne Nebel steht in `test/nebel-aus.test.ts`.
-- Operation: In der Planung bleiben neue gegnerische Trupps verdeckt (`op-view.js` `veil`), damit der Plan geheim ist.
+- `RT.fog` ist `true`: Nebel, Satellitenstation samt GNSS-Lizenz und die Funkmasten gelten wieder. `false` nimmt alle drei heraus (`b.clear`, `seesAll` in `sim.js`). Test `test/nebel-an.test.ts`.
+- Ein gehaltener Funkmast deckt etwa die Stadthälfte auf seiner Seite auf, vom Stadtrand bis zur Mitte, über Häuser hinweg (`mastEyes` in `outpost.js`, eine Reihe Kreise; ohne Stadt der alte Kreis `POST.sight`). Die Situationskarte „Funkstille“ deckelt ihn weiter. Aufbau aus Kreisen von der KI gewählt.
+- **Ein Funkmast ist erst nach 60 s eingenommen** (Bene 31.12.2026, `POST.mastSecs`; fest, mehr Einheiten beschleunigen nicht, von der KI so gelesen; die Tankstelle bleibt bei 20 s).
+- **Vostokgorod hat je Seite einen Funkmast** an der Hauptstraße (`MASTS` in `ost/plan.js`, Modell in `ost/district.js`, spiegelgleich, Platz von der KI gewählt). Eine Karte mit eigenen Posten nennt sie in `posts`; dort gibt es keine Straßen des Classic. Test `test/map-mast.test.ts`.
 
 ## Farben der Wüstenstadt, Schimmer der Einheiten (Bene 30.12.2026, V745)
 
@@ -1453,18 +1458,10 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Unendliche Lebenspunkte (`hp: Infinity`) heißt unzerstörbar, auch für die Atombombe (`hurt` in `city.js`): Wasser, Hauptgebäude, Mauern. Solche Zellen gibt es nur auf Editor-Karten.
 - Prüfen: `test/map-editor.test.ts` und `node test/map-editor-check.mjs`.
 
-## Testmodus Operation (Bene 25.12.2026, V679)
+## Modus Operation verworfen (Bene 30.12.2026)
 
-- Fünf Runden gegen den Bot auf einer eigenen Karte, Blatt mit Ablauf, Werten und Entscheidungen: `docs/features/operation.md`. **Nur im Testsystem** (`test: true` in `MODES`, `start.js`; sichtbar nur, wenn `/api/me` `cheats` meldet). Nach live erst mit dem Ja von Bene und Ben.
-- Aufbau: `op-map.js` (Karte im Format des Map-Editors, Ziele, Schlüsselgebäude), `op-path.js` (Wege und Ziele der Trupps), `op.js` (Regeln und Bot, ohne DOM, alle Zahlen in `OP` und `GIFTS`), `op-view.js` und `op.css` (Oberfläche). Das Bild ist die Szene des Map-Editors; `f.step` gibt einem Gefecht auf der Bühne eigene Regeln (`unit-stage.js`).
-- In der Simulation gilt der Modus nur für Einheiten mit `u.sq` auf einem Feld mit `b.op`. Neue Abfragen dort immer so begrenzen, sonst ändern sich die anderen Modi.
-- Einheiten haben hier kein Ablaufdatum (`u.born` wird nie gesetzt), weil Überlebende stehen bleiben.
-- Im Zielbereich sucht die schwächere Seite den Gegner hinter dem Gebäude (`hunt` in `op.js`, `s.hunt` geht in `opGoal` vor `s.to`), sonst steht das Finale still.
-- `b.hz.need`: eigene Einnahmezeit je Gebäude (sonst `HOUSE.secs`).
-- Zitadelle und Statuen: `monument-models.js`. Die Statuen sind erfundene Herrscher, keine echten Personen. In `op.js` macht der Name `citadel` das Haus unzerstörbar.
-- Wege: `groundCost` steht in `op-map.js` (nicht über `map-data.js` in `sim.js` ziehen, Importkreis), Kosten in `COST` (`op-path.js`). Karte 18.000 x 9.000; nur die Westseite ist geschrieben, der Osten ist gespiegelt. Straßenknicke auf Querstraßen legen, sonst entstehen Stümpfe.
-- Anzeige in Bildern (Bene: wenig Text): Gebäudebilder `public/img/op/<key>.webp`, ein neues Schlüsselgebäude braucht seins (`hero-defs10.js`, `show-new.mjs … public/img/op op<Key>`), Symbole in `op-icons.js`.
-- Von der KI gewählt: alle Zahlen, Boni außer der Tankstelle, Rundenziele, Kriegsnebel, Aufbau der Karte und der Bilder. Test `test/operation.test.ts`.
+- Der Rundenmodus „Operation“ ist aus dem Spiel entfernt und kommt nicht zurück (nicht wieder einbauen); Ideenblatt `docs/features/operation.md`, letzter Stand mit dem Modus: V775.
+- Geblieben, weil andere es brauchen: Bilder in `public/img/op/` (Boni, Mitteilungen; vier Szenen in `hero-defs10.js`), Zitadelle und Statuen im Map-Editor (`monument-models.js`, erfundene Herrscher), `b.hz.need` (Einnahmezeit je Haus), `f.step` (Tauziehen).
 
 ## Spawn-LKW (Probe, 26.12.2026)
 
@@ -1525,3 +1522,18 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - **Geteilte Einheiten je Fraktion (Bene 27.12.2026, V711):** Der Spawn-LKW verbraucht bei Krasny Vektor 2 Öl/s, bei Terra Magnum 0,5: Tabelle `FUEL_OF`, immer mit `fuelOf(key, fac)` (`sim.js`) lesen. Eigenes Bild über `ALSO` in `hotbar.js` (`picOf`, `sceneUrl` mit Fraktion aufrufen), Dateien `spw-krasny.webp` in `img/card` und `img/wiki/card`. Werte einer Karte im Wiki immer über `homeOf(key, seite)`.
 - **Wiki-Übersicht mit laufender Diashow (Bene 27.12.2026, V711):** `#units.um-home` ist durchsichtig, bis eine Seite gewählt ist; Schriftzug und Fußleiste blenden in 0,2 s (`menu-bar.css`). Der starke Weichzeichner davor ist Benes Wahl. Unter „Für alle“ stehen die Geschütze (`FORT_KINDS`) in einer eigenen Zeile unter den Hindernissen.
 - **Duell-Simulator (Bene 27.12.2026, V711):** Rechtsklick auf eine Einheit im Feld entfernt sie (`takeOut` in `duel-sim.js`, `pluck` in `duel-view.js`). Das Duell rechnet mit `ALT_RES`, also den Waffenwerten des neuen Classic.
+
+## Luftschlag mit zwei Zielen (Bene 31.12.2026, nur neuer Classic; gilt dort vor V611 bei der Zahl der Bomben)
+
+- Erster Klick setzt Ziel 1, zweiter Klick Ziel 2 und löst aus: ein Preis, eine Abklingzeit, zwei Jets, die zweite Bombe `STRIKE.second` (1 s, von der KI gewählt) nach der ersten. Aktion `strike {x, y, x2, y2}`; ohne zweites Ziel bleibt es eine Bombe. **Kein Texthinweis beim Setzen** (Bene), nur der blinkende Kreis. Test `test/luftschlag-zwei.test.ts`.
+
+## Bildtempo: lesen vor schreiben, nichts mit eigenen CSS-Variablen verschieben (31.12.2026)
+
+- Ursache der Bremse in lauten Schlachten: während des Tischwackelns fragte jedes Abzeichen und jeder Ton die Seite nach ihrer Größe, und das Verschieben eines Elements mit eigenen `--`-Werten wurde von Minute zu Minute teurer. Regel: die Lage der Bildfläche nur über `cvRect()` (`render3d.js`) bzw. `cvWH()` (`game.js`); in Schleifen je Bild erst alles lesen, dann schreiben; nur schreiben, was sich geändert hat; bewegt wird eine leere Hülle, die Farben sitzen innen (`.pow`/`.po`).
+
+## Vostokgorod: Aussehen und Maße (31.12.2026)
+
+- Abstand Basis zu den ersten Häusern halbiert (`APPROACH` 20, `NEST_X` 2900 in `maps/vostokgorod.js`). Am Fluss hält `QUAY` die Wege vom Geländer fern, Einheiten nehmen die Promenade.
+- Licht, Nebel, Sättigung und Kontrast stehen an einer Stelle (`ost/look.js`, Probe und Partie). Herbstlaub (`ost/ground.js`, `district.js`, `trees.js`) und Graffiti (`ost/tex.js`, erfundene Wörter) sind nur Darstellung.
+- Über eigenen Einheiten springt ein Pfeil in Spielerfarbe (`own-arrow.js`, nur Vostokgorod, von der KI gewählt).
+- Die Stadt wird in kleinen Schritten gebaut (Generatoren, `ostPrepare(hurry)` in `ost-world.js`).

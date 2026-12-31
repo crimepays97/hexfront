@@ -1,4 +1,4 @@
-// monument-models.js - the citadel of the mode Operation and what stands on its parade ground: a stepped fortress in the Babylonian style, colossal statues of armed rulers and a gate of crossed sabres.
+// monument-models.js - the citadel of the map editor and what stands on its parade ground: a stepped fortress in the Babylonian style, colossal statues of armed rulers and a gate of crossed sabres.
 // All rulers are invented, nobody real is shown (rule for the menu scenes since V590). Drawn into a world kit in kit units, front towards +y; the rows with size and rules are in map-assets.js.
 import { FRONT, BACK, ROUND, STONE, face, fp, fq, fb, arch, M, mt, shade, pick } from './arch-kit.js';
 import { makeWorldKit } from './world-kit.js';

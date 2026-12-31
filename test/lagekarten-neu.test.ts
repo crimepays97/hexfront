@@ -26,7 +26,7 @@ describe("the draw looks at the match", () => {
       const b = make(["aegis", "krasny"], seed); behind(b); b.tick = SIT.window[0][0] * 60 - 1; run(b, 2); const o = b.sit.open; expect(o).not.toBeNull();
       const h = [0, 1].map((t) => handOf(o, t)); expect(COMEBACK.has(h[0][2])).toBe(true); expect(h[0].slice(0, 2)).toEqual(h[1].slice(0, 2)); for (const k of h[0].slice(0, 2)) expect(COMEBACK.has(k)).toBe(false); for (const l of h) expect(new Set(l).size).toBe(3);
     }
-  }, 30_000);
+  });
   it("comeback cards come up more often behind than level", () => {
     const share = (prep) => { let n = 0; for (let seed = 1; seed <= 30; seed++) { const b = make(["aegis", "krasny"], seed); prep(b); b.tick = SIT.window[0][1] * 60 - 1; run(b, 2); if (COMEBACK.has(handOf(b.sit.open, 0)[2])) n++; } return n / 30; };
     const level = (b) => { for (const t of [0, 1]) for (let i = 0; i < 6; i++) man(b, t, t ? b.w - 400 : 400, 400 + i * 100, t ? "rpg" : "ak"); };

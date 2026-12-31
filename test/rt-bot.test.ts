@@ -32,19 +32,19 @@ describe("real-time bot levels", () => {
         const err = rtApply(b, 1, a);
         expect(err === null || err === "forts" || err === "kind" || err === "half").toBe(true); // an emplacement may be refused by position; nothing else may
       }
-    }, 30_000);
+    });
 
     it(`${level}: same situation and same random numbers give the same orders`, () => {
       const run = () => { const b = midGame(); const r = mulberry32(9); const m = {}; return JSON.stringify([botPlan(b, 0, r, level, m), botReact(b, 0, r, level, m)]); };
       expect(run()).toBe(run());
-    }, 30_000);
+    });
 
     it(`${level}: does not look at what the enemy has ordered (only at what stands on the field)`, () => {
       const a = midGame(), c = midGame();
       c.queue[0] = { ak: 40, jav: 9 }; // the enemy's hidden orders differ
       const r1 = mulberry32(4), r2 = mulberry32(4);
       expect(JSON.stringify(botPlan(a, 1, r1, level, {}))).toBe(JSON.stringify(botPlan(c, 1, r2, level, {})));
-    }, 30_000);
+    });
   }
 
   it("medium and hard place emplacements at the front once an enemy army stands there; easy never does", () => {
