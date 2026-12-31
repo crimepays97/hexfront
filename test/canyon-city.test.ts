@@ -7,7 +7,7 @@ import { cleanMap } from "../public/map-data.js";
 
 describe("Canyon City", () => {
   it("loads without loss, fits the limit for publishing and has two bases and one great radio tower", () => {
-    const text = readFileSync("public/maps/canyon-city.json", "utf8"), m = JSON.parse(text);
+    const text = readFileSync("public/templates/canyon-city.json", "utf8"), m = JSON.parse(text);
     expect(m.name).toBe("Canyon City"); expect(text.length).toBeLessThan(MAP_BODY_MAX);
     expect(cleanMap(structuredClone(m))).toEqual(m);
     expect(m.bases.length).toBe(2); expect(m.items.filter((i: any) => i.a === "bigMast").length).toBe(1);

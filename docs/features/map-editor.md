@@ -50,7 +50,7 @@ Behoben am 31.12.2026: Klicken, Setzen und Kamera treffen den gesehenen Boden (`
 
 ## Canyon City, Prototyp der neuen Classic-Karte (Bene 31.12.2026)
 
-- `public/maps/canyon-city.json`, gebaut von `tools/map-canyon-city.mjs` (Zahl am Ende = Verteilung der Häuser), im Editor unter „Laden“ als Vorlage (erst beim Anklicken geholt). 20000 × 10000, ohne Spiegelung. In der Kartenauswahl steht sie nicht; sie dort anzubieten oder zum Classic zu machen ist Stufe Groß (Ja von beiden).
+- `public/templates/canyon-city.json`, gebaut von `tools/map-canyon-city.mjs` (Zahl am Ende = Verteilung der Häuser), im Editor unter „Laden“ als Vorlage (erst beim Anklicken geholt). 20000 × 10000, ohne Spiegelung. In der Kartenauswahl steht sie nicht; sie dort anzubieten oder zum Classic zu machen ist Stufe Groß (Ja von beiden). Dann kommt sie nach `public/maps`, und elf ihrer Teile (Stadtmauer, Mauerturm, Statuen, Parkplatz, Treppe, Markt u. a.) brauchen eine Zeichnung im Stil „2050“ (`test/scenery-2050.test.ts`); bis dahin sehen sie dort aus wie im Standard.
 - Altstadt, Neustadt, Gartensiedlung, Dorf; Krankenhaus mit Ringstraße und Gärten; Gewerbepark am Hafen; Funkturm auf dem Hügel in der Mitte; Zitadelle auf dem Felsen als abgelegener Ort; Fluss mit fünf Brücken.
 - Von der KI gewählt: die ganze Gestaltung. Eine Karte zum Teilen darf höchstens 600 KB groß sein (`MAP_BODY_MAX`), diese hat 548.
 

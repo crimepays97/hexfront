@@ -1,4 +1,4 @@
-// map-canyon-city.mjs - builds "Canyon City", the prototype of the final Classic map (Bene 31.12.2026): a template of the map editor (public/maps/canyon-city.json). Tool only, no part of the game.
+// map-canyon-city.mjs - builds "Canyon City", the prototype of the final Classic map (Bene 31.12.2026): a template of the map editor (public/templates/canyon-city.json). Tool only, no part of the game.
 //   node tools/map-canyon-city.mjs [out.json] [seed]
 // "The valley under the citadel": a rock massif in the north carries the great citadel; at its foot a spring lake, from there the river winds through a green belt of fields and palm groves to the
 // harbour in the south. Not mirrored: walled old town (north west), new town (south east), garden estate (south west), farm village (north east); hospital, radio tower and business park in the middle.
@@ -312,7 +312,7 @@ for (const s of [0, 1]) { const X = (x) => (s ? W - x : x); scatter(['acacia', '
 for (const [x, y] of [[2300, 4000], [17700, 6100]]) { deco('camp', x, y); deco('camp', x + 110, y + 60); deco('firePit', x + 40, y + 90); deco('carWreck', x - 160, y + 40); } // nomads before each base
 
 map.bases = BASES;
-const out = cleanMap(map), file = process.argv[2] ?? 'public/maps/canyon-city.json';
+const out = cleanMap(map), file = process.argv[2] ?? 'public/templates/canyon-city.json';
 mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(out));
 for (const b of boxes) for (const q of roads) { const p = q.line.find(([x, y]) => boxGap(b, x, y) < q.half); if (p) console.log('road through', Math.round(b.x), Math.round(b.y), b.w, b.h, q.k, q.z, p.map(Math.round)); }
 for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (!(boxes[i].w === 300 && boxes[i].h === 100) && !(boxes[j].w === 300 && boxes[j].h === 100) && Math.hypot(boxes[i].x - boxes[j].x, boxes[i].y - boxes[j].y) < 3000 && hits(boxes[i], boxes[j], 0)) console.log('overlap', Object.values(boxes[i]).join(), '|', Object.values(boxes[j]).join());
