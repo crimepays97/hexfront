@@ -37,7 +37,14 @@ export const TUG = {
   breaker: { price: 260, need: 2, range: 1200, every: 5 * 60, damage: 1000, stun: 2 * 60, immune: 3 * 60, alive: 2, again: 30 * 60 },
   // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
   // per second (base and workers), so that several waves are on the field at once
-  v2: { w: 10400, ch: 1820, takt: 15 * 60, pay: 4 / 3, trenchX: [2600, 7800],
+  v2: { // the price of each card: a little dearer or cheaper than its tier, by what it can (cards not named keep the price of the tier)
+    cardPrice: {
+      uzi: 24, ak: 26, gue: 28, rek: 22, gl: 32, flame: 27, rpg: 34, mol: 23, bik: 30, spr: 20, bku: 29, nin: 36,
+      snp: 95, snk: 105, rsn: 70, fco: 100, eli: 88, jav: 110, rkt: 100, tgr: 72, hmr: 76, gur: 66, tec: 74, nar: 68, sic: 62, med: 82,
+      kol: 230, zar: 260, shm: 215, plz: 270, apc: 190, bab: 250, dro: 185, hal: 200, dhe: 170, btr: 235, pkr: 245, mini: 195, vos: 265,
+      mas: 760, lob: 560, vol: 820, dar: 690,
+    },
+    w: 10400, ch: 1820, takt: 15 * 60, first: 5 * 60, start: 240, pay: 2.5, trenchX: [2600, 7800],
     // a bought unit leaves the field after `factor` times its way over the whole lane, at least `min` ticks; houses, fortifications and workers stay
     life: { factor: 1.8, min: 60 * 60 },
     // two lighter lines between minefield and middle, measured from the own end: barbed wire slows enemy ground units (`half` to both sides of `at`,
@@ -65,6 +72,8 @@ export const TUG_NEW = ['spr', 'bku', 'nin'];
 export const TUG_LVL = { max: 3, price: [3, 6], boost: 0.25 };
 export const lvlFactor = (lv) => 1 + TUG_LVL.boost * ((lv ?? 1) - 1);
 /** The price of stage `lv` (2 or 3) of a card. */
+/** What a card costs (the draft and the bar show it). */
+export const tugCardPrice = (v2, key) => (v2 ? TUG.v2.cardPrice[key] : undefined) ?? (key === 'brk' ? TUG.breaker.price : TUG.price[TUG_TIER[key]]);
 export const lvlPrice = (key, lv) => TUG.price[TUG_TIER[key]] * TUG_LVL.price[lv - 2];
 /** What a card is good against (at most two words on the card; AI's choice). Cards without an entry are all-rounders or helpers. */
 export const TUG_TAGS = Object.fromEntries(Object.entries({

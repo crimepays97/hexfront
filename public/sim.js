@@ -833,6 +833,36 @@ let blocks = [];
 // sorted out is read from the unit as before, so the result is the same. NaN: always read from the unit (a body size of its own).
 let BKX = new Float64Array(256), BKY = new Float64Array(256), BKH = new Float64Array(256);
 const BLOCK_SLACK = 96;
+// "Tauziehen" has thousands of walkers and hundreds of vehicles: there the obstacles lie in a grid, and a walker looks only at
+// those in the window along its way, BLOCK_SIDE to each side. The list is walked in its old order.
+const BLOCK_CELL = 256, BLOCK_SIDE = 520;
+let bgrid = null, BCAND = new Int32Array(256), bwide = 0;
+function blockGrid(b) {
+  bgrid = null;
+  if (!GRID.on || !b.tug || blocks.length <= 48) return;
+  bgrid = { cols: Math.ceil(b.w / BLOCK_CELL) + 1, rows: Math.ceil((b.ch ?? FH) / BLOCK_CELL) + 1, cells: [] };
+  if (BCAND.length < blocks.length) BCAND = new Int32Array(blocks.length * 2);
+  bwide = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    const f = blocks[i], k = bcell(f.x, bgrid.cols) * bgrid.rows + bcell(f.y, bgrid.rows);
+    (bgrid.cells[k] ?? (bgrid.cells[k] = [])).push(i);
+    bwide = Math.max(bwide, f.hb ?? (HBT[f.t] ??= hbOf(f)));
+  }
+}
+const bcell = (v, n) => Math.max(0, Math.min(n - 1, Math.floor(v / BLOCK_CELL)));
+/** The obstacles around the way of (ux, uy) towards (dx, dy) (length 1), from `from` to `to` along it; returns their number, in BCAND. */
+function blocksNear(ux, uy, dx, dy, from, to) {
+  const x0 = ux + Math.min(dx * from, dx * to) - Math.abs(dy) * BLOCK_SIDE, x1 = ux + Math.max(dx * from, dx * to) + Math.abs(dy) * BLOCK_SIDE;
+  const y0 = uy + Math.min(dy * from, dy * to) - Math.abs(dx) * BLOCK_SIDE, y1 = uy + Math.max(dy * from, dy * to) + Math.abs(dx) * BLOCK_SIDE;
+  const G = bgrid;
+  let m = 0;
+  for (let x = bcell(x0, G.cols), xe = bcell(x1, G.cols); x <= xe; x++) for (let y = bcell(y0, G.rows), ye = bcell(y1, G.rows); y <= ye; y++) {
+    const c = G.cells[x * G.rows + y];
+    if (c) for (let q = 0; q < c.length; q++) BCAND[m++] = c[q];
+  }
+  BCAND.subarray(0, m).sort();
+  return m;
+}
 function blockPlaces() {
   const n = blocks.length; if (BKX.length < n) { BKX = new Float64Array(n * 2); BKY = new Float64Array(n * 2); BKH = new Float64Array(n * 2); }
   for (let i = 0; i < n; i++) { const f = blocks[i], own = f.hb !== undefined && f.hb !== null; BKX[i] = own ? NaN : f.x; BKY[i] = f.y; BKH[i] = own ? NaN : (HBT[f.t] ??= hbOf(f)); }
@@ -1046,7 +1076,10 @@ function steer(b, u, vx, vy, goal) {
   let sx = 0, sy = 0;
   const spans = []; // how much of the width of the way each of them takes: [from, to], > 0 is left
   const hbU = hbOf(u), ux = u.x, uy = u.y, wide = big ? 45 : 0, far = 160 + (big ? sp * 1.6 : 0);
-  for (let i = 0, n = blocks.length; i < n; i++) {
+  const c1 = hbU + bwide + SPACING + 14 + wide; // the widest an obstacle can be for this walker
+  const m = bgrid ? blocksNear(ux, uy, vx / sp, vy / sp, -c1 * 0.3 - BLOCK_SLACK, c1 + far + BLOCK_SLACK) : blocks.length;
+  for (let k = 0; k < m; k++) {
+    const i = bgrid ? BCAND[k] : k;
     // (speed: every walker looks at every block in every tick, so the test that drops nearly all of them comes first; the same numbers as before, in the same order)
     const al0 = ((BKX[i] - ux) * vx + (BKY[i] - uy) * vy) / sp, c0 = hbU + BKH[i] + SPACING + 14 + wide;
     if (al0 < -c0 * 0.3 - BLOCK_SLACK || al0 > c0 + far + BLOCK_SLACK) continue; // far outside the window (see BKX)
@@ -1136,6 +1169,15 @@ function breachStep(b) {
     if (u.wbk !== undefined || u.wbt >= WALL.stop * 60) u.wbk = at.id;
   }
 }
+function seek(b, u) {
+  if ((b.tick + u.id) % SEEK_EVERY) {
+    const s = u.sk;
+    if (s === null) return null;
+    if (s && !s.dead && s.hp > 0 && !s.home) return s;
+  }
+  return (u.sk = target(b, u));
+}
+const SEEK_MANY = 600, SEEK_EVERY = 4;
 function target(b, u) {
   const a = statsFor(b, u);
   const r2 = a.r * a.r, sight = sightOf(u, a);
@@ -1574,6 +1616,7 @@ export function stepBattle(b, ev) {
   deco = b.rt ? decoFor(b) : null;
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && !f.safe && (!UNITS[f.t].tunnel && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f)))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])).concat(postBlocks(b)) : []; // a barricade is a row of posts for the steering
   blockPlaces();
+  blockGrid(b);
   walls = b.units.some((u) => u.cov !== undefined) ? wallIndex(b.units) : null;
   if (b.rt) hideInFog(b);
   if (b.rt) { campPlan(b); garrisonPlan(b); }
@@ -1628,7 +1671,7 @@ export function stepBattle(b, ev) {
     if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };
     if (d.cruise && b.rt && cruiseStep(b, u, d, dt, ev)) continue;
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
-    let e = u.esc !== undefined && escortFar(b, u) ? null : target(b, u); // a guard far from the boss ignores the enemy and goes back
+    let e = u.esc !== undefined && escortFar(b, u) ? null : b.tug && b.units.length > SEEK_MANY ? seek(b, u) : target(b, u); // a guard far from the boss ignores the enemy and goes back
     if (e && u.esc !== undefined && len(e.x - u.x, e.y - u.y) > d.r && !(u.ht !== undefined && b.tick - u.ht < 180)) e = null; // a guard only defends: he shoots what is in range, and goes after an enemy farther away only when he is under fire himself (Bene 19.12.2026)
     const rush = tacRush(b, u) * (jam ? EMP.slow : 1), fast = d.bomber ? d.s : (d.s + MARCH_ADD * rush) * roadPace(b, u); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
     const townFast = d.s + townAdd(u) * rush; // the same in the town: the boost shrinks to MARCH_ADD_TOWN
@@ -1655,7 +1698,7 @@ export function stepBattle(b, ev) {
       }
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
-    if (!e && tm !== 2 && tm !== 5 && (u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
+    if (!e && tm !== 2 && tm !== 5 && (u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || u.t === "mas") && b.city?.length && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && (u.t === "mas" || u.t === "mini")) rest(u, dt);
     if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
     let hold = false; // defence: an enemy in sight but out of range is waited for, not followed
@@ -2862,17 +2905,25 @@ function decoStep(b) {
 }
 
 function separate(b) {
+  if (b.tug && b.tick % 2 && b.units.length > SHOVE_MANY) return; // "Tauziehen": a big crowd is pushed apart every second tick
   const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !u.safe && !UNITS[u.t].wire && !UNITS[u.t].tunnel); // a barricade is no body (wireStep)
-  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W); // bodies are drawn twice as big in the real-time game
+  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W, !!b.tug); // bodies are drawn twice as big in the real-time game
   if (b.rt) spread(alive.filter((u) => UNITS[u.t].air && !u.away), SPACING, 2, b.w);
 }
 
+const SHOVE_MANY = 900;
 let NEARBUF = new Int32Array(1024), FARBUF = new Float64Array(1024);
-function spread(g, gap, k = 1, w = W) {
+function spread(g, gap, k = 1, w = W, fine = false) {
   // real-time crowds: only neighbours can touch. The cell is wider than the widest pair, with room for the pushing.
   let near = null, grid = null, nn = 0;
   if (GRID.on && g.length > 48) {
-    grid = makeGrid(288, w);
+    let cell = 288;
+    if (fine && k === 2) {
+      let wide = 0;
+      for (let i = 0; i < g.length; i++) wide = Math.max(wide, hbOf(g[i]), BODY[g[i].t]?.[0] ?? 0);
+      cell = Math.max(96, Math.min(288, 2 * wide + Math.max(gap, BODY_GAP) + 26)); // two of the widest still find each other
+    }
+    grid = makeGrid(cell, w);
     for (let i = 0; i < g.length; i++) gridAdd(grid, g[i].x, g[i].y, i);
     near = g.length > NEARBUF.length ? (NEARBUF = new Int32Array(g.length * 2)) : NEARBUF;
   }

@@ -568,7 +568,11 @@ export function createRenderer(cv, opts) {
     for (const [, , m1] of e.fm) m1.opacity = m1.userData.o0 * a;
   }
 
-  const freeUnit = (e) => e.group.traverse((o) => { if (o.isMesh && o.material !== selMat) o.geometry.dispose(); o.skeleton?.dispose(); });
+  const freeUnit = (e) => {
+    const drop = (o) => { if (o.isMesh && o.material !== selMat) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); o.skeleton?.dispose(); };
+    e.group.traverse(drop);
+    if (e.crewN) for (const [c] of e.crewN) if (!c.parent) c.traverse(drop); // a small vehicle has taken its crew out of the picture (poseUnit): it dies without them in the tree
+  };
   const setRing = (m, x, y, r) => {
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
@@ -1300,7 +1304,7 @@ export function createRenderer(cv, opts) {
     if (digger.pose(performance.now())) { const p = digger.group.position.clone(); p.x += digger.hit * USC; if (picks.length < 60) picks.push({ x: W / 2, y: H / 2 }); p.y += 4 * WS * USC; shot.kit.puffs(p, 2, 6, 8, 9, 0.7, [0.62, 0.55, 0.45], 0.4, shot.CELL.dust); shot.kit.debris(p, 4, 45, 80, [0.5, 0.48, 0.45], 1.2); }
     return digger;
   }
-  function roomLook() { if (roomSt.scene) { for (const [u, e] of unitMap) if (u.hq || u.post) e.group.visible = false; /* Tauziehen: the head quarters are drawn by tug-scene.js, the machine gun posts by tug-lines.js */ sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(roomSt.u?.worker || roomSt.u?.site ? showDigger() : unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
+  function roomLook() { if (roomSt.scene) { for (const [u, e] of unitMap) if (u.hq) e.group.visible = false; /* Tauziehen: the head quarters are drawn by tug-scene.js, the machine gun posts by tug-lines.js */ sharp ??= tilt.uniforms.uAmt.value; tilt.uniforms.uAmt.value = 0; room.lookFree(roomSt.view, toWorld, toField); return; } for (const [u, e] of unitMap) if (u.unseen) e.group.visible = false; /* the enemy of the show is there for the shots, never in the picture */ if (roomSt.frame) { const F = roomSt.frame; room.lookFrame(ZG.localToWorld(f2w(F.x, F.y, 0)), F.r * WS * K, F.up * WS * K, roomSt.view); } else if (roomSt.all) { const l = []; for (const [u, e] of unitMap) if (!u.dead && !u.home) l.push(e); room.lookAll(l, roomSt.view, roomSt.fresh); if (l.length) roomSt.fresh = false; } else room.look(roomSt.u?.worker || roomSt.u?.site ? showDigger() : unitMap.get(roomSt.u), roomSt.view, Math.min(1, quake / SHAKE_MAX)); tilt.uniforms.uAmt.value = 0; }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateWorldMatrix(true, false); ZG.updateWorldMatrix(false, false); // only these two: the parts below them follow when the picture is drawn
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -1509,7 +1513,7 @@ export function createRenderer(cv, opts) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; onePass(e.group); if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); /* the old picture (a new level, say) gives back what was its own */ } SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; onePass(e.group); if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
           e.xl = u.xl || 1; if (was && e.xl > (was.xl || 1)) { for (const p of ['lx', 'ly', 'vx', 'vy', 'mv', 'mvs', 'dist', 'gait', 'la', 'yr', 'lmv', 'acc', 's1', 's2', 'gv']) if (was[p] !== undefined) e[p] = was[p]; // it keeps running in step
             const s = Q * WS * USC, big = u.t !== 'sol'; levelFx.rise(e, e.xl, { r: (big ? 27 : 10) * s, h: (big ? 26 : 19) * s }, now); } }
         seen.add(u);

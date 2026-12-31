@@ -2,6 +2,7 @@
 // The server (Durable Object) is only a relay: it keeps seed, start time and the log of orders. Both browsers run the same
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
+import { trimLeft } from './tug-limits.js';
 import { TUG_STRIKES } from './tug-cards.js';
 import{corners}from'./tilt.js';import{PERF,HQ}from'./perf.js';import{uiIcon,VIEW_NAMES}from'./ui-icons.js';
 import{tidySoon}from'./tidy.js';import{guardMatch,leaving}from'./leave-guard.js';import{fireKey}from'./sound-keys.js';import*as SLV from'./sound-levels.js';
@@ -871,7 +872,7 @@ else{ev.forEach(PERF.on?e=>{const n=PT.length;effect(e);if(EXPL.has(e.k)&&PT.len
 if(S.fl.size){const at=new Map(b.units.map(u=>[u.id,u]));for(const[id,f]of S.fl){f.l-=dt;const s=at.get(id),t=at.get(f.tg);if(f.l<=0||!s||s.dead){S.fl.delete(id);continue}f.x=s.x;f.y=s.y;if(t&&!t.dead){f.x2=t.x;f.y2=t.y}f.hide=!!FOG&&s.team!==ME&&fogged(s.x,s.y)}}
 actWatch(demo?null:b);buildSounds();
 // corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
-while(CP.length&&b.tick-CP[0].t>RT.corpseTicks)CP.shift();while(WR.length&&b.tick-WR[0].t>RT.wreckTicks)WR.shift();
+while(CP.length&&b.tick-CP[0].t>RT.corpseTicks)CP.shift();while(WR.length&&b.tick-WR[0].t>RT.wreckTicks)WR.shift();if(tugOpen())trimLeft({craters:CR,parts:PT},PERF.on);/* Tauziehen: the picture must not grow with the match */
 if(b.tick%4===0)for(const u of b.units){if(u.rpr!==undefined&&b.tick-u.rpr<6){const a=u.a??0;for(let i=0;i<3;i++)PT.push({x:u.x+Math.cos(a)*20,y:u.y+Math.sin(a)*20,vx:Math.cos(a)*40+(Math.random()-.5)*160,vy:Math.sin(a)*40+(Math.random()-.5)*160,h:25,vh:60+Math.random()*120,l:.4+Math.random()*.3,s:5+Math.random()*4,k:1,m:.5})}} // sparks where a pioneer repairs
 S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.up=S.up.filter(a=>performance.now()-a.t0<ASCEND_MS);S.fx=S.fx.filter(f=>f.l>0);
 // whoever sees the first unit in the enemy strip reports it; the server takes the first report

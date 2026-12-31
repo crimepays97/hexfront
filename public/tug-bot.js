@@ -60,7 +60,7 @@ export function tugBot(b, team, rnd) {
     if (b.tick < (T.blastAt[team][key] ?? 0) || b.money[team] < S.price) continue;
     const foes = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && !UNITS[u.t].air && (key !== 'emp' || u.t !== 'sol'));
     let best = null, most = key === 'emp' ? 2 : 5;
-    for (const u of foes) { const n = foes.filter((o) => Math.hypot(o.x - u.x, o.y - u.y) <= S.r).length; if (n >= most) { most = n + 1; best = u; } }
+    for (let i = 0, step = Math.ceil(foes.length / 60); i < foes.length; i += step) { const u = foes[i], n = foes.filter((o) => Math.hypot(o.x - u.x, o.y - u.y) <= S.r).length; if (n >= most) { most = n + 1; best = u; } }
     if (best) { out.push({ type: 'blast', key, x: Math.max(0, Math.min(b.w, best.x + (team === 0 ? -1 : 1) * 80 * S.delay)), y: best.y }); break; } // they walk towards him: aim ahead of them
   }
   const fort = (key) => {

@@ -45,16 +45,27 @@ describe("Tauziehen: the new rules (tug.v2)", () => {
     expect([b.w, house(b, 0).x, house(b, 1).x]).toEqual([10400, TUG.hqX, 10400 - TUG.hqX]);
     expect(TUG.v2.trenchX[0] + TUG.v2.trenchX[1]).toBe(10400);
   });
-  it("a third more money, nothing lost to rounding, and a delivery every 15 s", () => {
+  it("the first delivery comes after 5 s, then every 15 s, with much more money", () => {
     const b = v2();
+    expect(b.money).toEqual([240, 240]);
     order(b, 0, "uzi");
-    run(b, 14.5);
+    run(b, 4.5);
     expect(units(b, 0).length).toBe(0);
     run(b, 1);
     expect(units(b, 0).length).toBe(1);
+    run(b, 14);
+    expect(units(b, 0).length).toBe(1);
+    run(b, 1.5);
+    expect(units(b, 0).length).toBe(2);
     const had = b.money[0];
     run(b, 60);
-    expect(b.money[0] - had).toBeCloseTo(60 * 2 * (4 / 3), 0); // orders round to 0.1
+    expect(b.money[0] - had).toBeCloseTo(60 * 2 * 2.5, 0); // orders round to 0.1
+  });
+  it("in overtime the traps of both sides are off", () => {
+    const b = v2();
+    expect(tugCheck(b, 0, { type: "ignite" })).not.toBe("late");
+    b.tick = TUG.overtime;
+    expect([tugCheck(b, 0, { type: "ignite" }), tugCheck(b, 1, { type: "flood" })]).toEqual(["late", "late"]);
   });
 });
 
