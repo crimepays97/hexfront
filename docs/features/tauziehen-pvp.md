@@ -4,7 +4,7 @@
 Tauziehen gegen einen Menschen statt nur gegen den Computer. Einstieg über einen Einladungslink; Plan und weitere Stufen in `docs/packages/tauziehen-pvp.md`.
 
 ## Werte
-Wie Tauziehen gegen den Computer: 11 Karten je Seite, Lieferung alle 20 s, Brandgraben (brennt 4 s, nach 75 s wieder bereit), ab 12:00 verlieren beide Häuser Leben. Je Sitz höchstens 3000 Befehle je Partie und 8 je Sekunde. Prüfsumme beider Browser alle 600 Ticks (10 s).
+Wie Tauziehen gegen den Computer: 11 Karten je Seite, Lieferung alle 15 s auf einer doppelt so langen Bahn, Brandgraben (brennt 4 s, nach 75 s wieder bereit), ab 12:00 verlieren beide Häuser Leben. Je Sitz höchstens 3000 Befehle je Partie und 8 je Sekunde. Prüfsumme beider Browser alle 600 Ticks (10 s).
 
 ## Spielertext
 Deutsch: „Warte auf deinen Gegner. Schick deinem Gegner diesen Link.“ Neuigkeit: „Tauziehen 1 gegen 1 per Einladungslink, mit Aufgeben und Revanche (nur Testsystem).“

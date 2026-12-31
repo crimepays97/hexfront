@@ -10,7 +10,7 @@ import { current } from './colors.js';
 import { PERF } from './perf.js';
 import { TUG, tugRules } from './tug-cards.js';
 import { PAD, backdrop, riverCells } from './tug-look.js';
-import { createEveningLight, createLane, createTrenches } from './tug-look-fx.js';
+import { createEveningLight, createLane, createTrenches, createBattle, createKeeps } from './tug-look-fx.js';
 
 const WORKER_SCALE = 2.88; // as the units (render3d.js USC)
 const FACTIONS = ['aegis', 'krasny']; // the look of the two sides (AI's choice)
@@ -63,13 +63,15 @@ export function createTugScene(me = 0, v2 = false) {
   scene.attach = (c) => { attach(c); ctx = c; light.on(c.scene); };
   scene.detach = () => { light.off(); ctx = null; detach(); };
   scene.frame = (st, now) => { frame(st, now); if (ctx) light.haze(ctx.scene, ctx.dist()); };
-  const marks = [], roof = [0, 0];
+  const marks = [], roof = [0, 0], base = [];
   const houses = [0, 1].map((team) => {
     const c = houseOf(hqItem(team, rules.w)), body = houseMesh(c), top = roofOf(body, c), m = teamMarks(c, team, top, team === me), g = new THREE.Group();
     g.add(body, m.g); g.position.copy(f2w(c.x, c.y)); own.add(g);
-    marks.push(...m.mats); roof[team] = top;
+    marks.push(...m.mats); roof[team] = top; base[team] = { hw: c.hw, hh: c.hh, top };
     return g;
   });
+  const battle = createBattle(me), keeps = createKeeps(me, base, battle.burst);
+  own.add(battle.group, keeps.group);
   const crews = [[], []];
   /** n workers of a side stand behind their house (two files of three). */
   function workers(team, n) {
@@ -90,10 +92,13 @@ export function createTugScene(me = 0, v2 = false) {
       for (const list of crews) for (const w of list) w.pose(now + w.lag);
       scene.root.traverse((o) => { if (o.isLineSegments) o.visible = false; }); // grid and rim belong to the editor
       houses.forEach((h, team) => { h.scale.y = fallen[team] ? Math.max(0.22, h.scale.y - dt * 0.6) : 1; });
+      battle.frame(b, dt, ctx?.camera);
+      keeps.frame(b, dt, fallen, houses.map((h) => h.scale.y));
+      roof.forEach((_, team) => { roof[team] = base[team].top + keeps.lift(team); });
     },
     dispose() {
       light.off();
-      own.remove(ground.group, trenches.group); ground.dispose(); trenches.dispose();
+      own.remove(ground.group, trenches.group, battle.group, keeps.group); ground.dispose(); trenches.dispose(); battle.dispose(); keeps.dispose();
       own.traverse((o) => o.geometry?.dispose());
       for (const m of marks) m.dispose();
       scene.root.remove(own); scene.dispose();
