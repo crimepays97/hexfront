@@ -7,10 +7,13 @@ import { GROUNDS, GP, BLOCK, SPAN, unpack } from './map-ground.js';
 import { groundPixels, groundPlain, TN } from './ground-tex.js';
 
 const N = BLOCK * BLOCK;
+/** Whoever draws the ground of a painted map gives it this renderOrder; the paint comes one later. */
+export const GROUND_ORDER = -2;
 export function createGroundPaint() {
   const seen = new Map(), order = []; let cols = 0, rows = 0, index = null, stack = null;
   const U = { tGrW: { value: null }, tGrC: { value: null }, uGrS: { value: new Float32Array(64).fill(1) }, uGrN: { value: new THREE.Vector2() } };
-  const mat = detailize(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0.45, 2.0, 55, 14, 0.25), prev = mat.onBeforeCompile;
+  // Mixed with the sand below but drawn among the solid things (custom blending, not `transparent`), right after the ground (GROUND_ORDER) and before the roads: drawn later its offset swallowed every road seen from far away.
+  const mat = detailize(new THREE.MeshLambertMaterial({ vertexColors: true, blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0.45, 2.0, 55, 14, 0.25), prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev(sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec2 vGr;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vGr = position.xz * ${(1 / WS).toFixed(6)};`);

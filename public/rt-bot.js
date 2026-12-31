@@ -112,7 +112,7 @@ function fillWeights(ws, faction, res) {
 
 /** Returns the actions the bot orders now; `rnd` gives 0..1; `memo` is the bot's own notebook (not part of the match). */
 export function botPlan(b, team, rnd, level = "easy", memo = {}) {
-  const L = BOT_TUNE[level] ?? BOT_TUNE.easy, side = sideOf(team), [y0, y1] = spawnRange(team, b.duo, b.ch); // team: the player this bot is; y0, y1: where its units may appear
+  const L = BOT_TUNE[level] ?? BOT_TUNE.easy, side = sideOf(team), [y0, y1] = spawnRange(team, b.duo, b.ch, b.pad); // team: the player this bot is; y0, y1: where its units may appear
   const I = scout(b, team);
   // what stands for the order: the counters of the standing order, or ("Classic Alternativ", squad.js) the living units, which stay
   const force = b.alt ? b.units.reduce((n, u) => { if (own(u) === team && u.card && u.born !== undefined && alive(u)) n[u.card] = (n[u.card] ?? 0) + 1; return n; }, {}) : b.queue[team];
@@ -191,13 +191,13 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   }
   if (b.factions?.[team] !== "krasny" && b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
-  if (b.drop && b.tick < b.drop.at + 600) out.push({ type: "spawn", y: Math.round(clampSpawnY(b.drop.y, team, b.duo, b.ch)) }); // a supply crate is coming (probe.js): the next waves march towards it
+  if (b.drop && b.tick < b.drop.at + 600) out.push({ type: "spawn", y: Math.round(clampSpawnY(b.drop.y, team, b.duo, b.ch, b.pad)) }); // a supply crate is coming (probe.js): the next waves march towards it
   else if (L.spread) out.push({ type: "spawn", y: Math.round(y0 + 200 + rnd() * (y1 - y0 - 400)) });
   else {
     memo.lane ??= (y0 + y1) / 2;
     const target = I.enY.length >= 3 ? medianY(I.enY, b.ch / 2) : (y0 + y1) / 2;
     memo.lane += (target - memo.lane) * 0.5;
-    out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo, b.ch)) });
+    out.push({ type: "spawn", y: Math.round(clampSpawnY(memo.lane, team, b.duo, b.ch, b.pad)) });
   }
   budget = Math.min(budget, b.money[team] + sold - (memo.save ?? 0)) * L.spend;
   const ti = b.alt ? tierInfo(b, team) : null, tierWant = !!ti?.next, tierUp = tierWant && !danger && budget >= ti.cost; // the next tier comes first, a level of a type while he saves for it

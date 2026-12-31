@@ -18,7 +18,7 @@ export const toQuarter = (x, y) => [x / UPM - QUARTER / 2 - APPROACH, y / UPM + 
 /** The avenue runs the whole length and on out of town, the road both bases stand at (metres, z of its middle). */
 export const AVENUE = 130;
 
-/** The streets of the quarter as the picture paves them (ost/district.js), [x, z, width, depth] in metres: the vehicles bound to the roads drive here (tank-road.js). */
+/** The streets of the quarter as the picture paves them (ost/district.js), [x, z, width, depth] in metres: the blocks of "conquer" end at them (road-net.js). */
 const ROADS = [[0, AVENUE, TOWN, 14], [-251, 0, 8, TOWN], [219, 0, 8, TOWN], [0, -150, TOWN, 7], [-41, 41, 420, 6.4], [0, 40, 94, 11.4], [0, -150, 94, 12.4]];
 
 /** Points that win a match here (Bene 30.12.2026). */

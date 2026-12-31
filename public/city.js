@@ -301,14 +301,51 @@ const NAV_CELL = 10; // a map may ask for coarser cells (city.$cell, maps/outpos
 /** How far the centre of a body keeps from a wall in the path field: [men, vehicles]. Larger than the body (HB in sim.js: man 16, tank 44),
  *  so a unit that follows the path is never pushed off it. A vehicle needs 2 x 48: it passes the avenues, not the narrow lanes. */
 export const PADS = [18, 48, 50]; // third: the Mastodon
+/** Room for a vehicle (new Classic, Bene 31.12.2026): before it settles on a way it asks whether it gets through there with room to spare. A cell nearer than ROOM[cls] to a wall, or in
+ *  the way of a tree or boulder, is narrow; a step through it costs DEAR times as much. So it takes the next best way round over open ground, and squeezes through a narrow place only where
+ *  no other way leads or the way round is many times longer. Grid values: 1 a wall is near, 2 a solid piece of scenery, 3 both. */
+export const ROOM = [0, 66, 70], DEAR = 8;
+const TREE_ROOM = 48; // from the rim of a tree to the middle of the vehicle
+function narrowCells(b, cls, X0, Y0, cols, rows, CELL) {
+  if (!b.alt || !ROOM[cls]) return null;
+  const near = new Uint8Array(cols * rows), pad = ROOM[cls];
+  const each = (x0, x1, y0, y1, test, v) => {
+    const i0 = Math.max(0, Math.floor((x0 - X0) / CELL)), i1 = Math.min(cols - 1, Math.floor((x1 - X0) / CELL)), j0 = Math.max(0, Math.floor((y0 - Y0) / CELL)), j1 = Math.min(rows - 1, Math.floor((y1 - Y0) / CELL));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (test(X0 + (i + 0.5) * CELL, Y0 + (j + 0.5) * CELL)) near[i * rows + j] |= v;
+  };
+  for (const c of b.city) if (!c.dead) each(c.x - c.hw - pad, c.x + c.hw + pad, c.y - c.hh - pad, c.y + c.hh + pad, (x, y) => inside(c, x, y, pad), 1);
+  for (const d of b.city.deco ?? []) if (d.solid) { const r = d.r + TREE_ROOM; each(d.x - r, d.x + r, d.y - r, d.y + r, (x, y) => (x - d.x) * (x - d.x) + (y - d.y) * (y - d.y) < r * r, 2); }
+  return near;
+}
+/** How many narrow cells the straight line from a to b crosses (one look per cell). */
+function narrowOn(f, Y0, cell, ax, ay, bx, by) {
+  const n = Math.max(1, Math.ceil(Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)) / cell)); let c = 0;
+  for (let k = 1; k <= n; k++) {
+    const i = Math.floor((ax + ((bx - ax) * k) / n - f.X0) / cell), j = Math.floor((ay + ((by - ay) * k) / n - Y0) / cell);
+    if (i >= 0 && j >= 0 && i < f.cols && j < f.rows && f.near[i * f.rows + j]) c++;
+  }
+  return c;
+}
+/** May the way be shortened to its n-th cell? Only when the straight line is no narrower than the way itself. */
+const asRoomy = (f, Y0, cell, x, y, way, n, px, py) => { if (!f.near) return true; let c = 0; for (let k = 1; k <= n; k++) if (f.near[way[k][0] * f.rows + way[k][1]]) c++; return narrowOn(f, Y0, cell, x, y, px, py) <= c; };
+/** Does the straight line from a to b lead a vehicle through a narrow place? Where it starts and the last bit to the goal do not count: it may stand at a wall, and a house is taken at its wall. */
+export function cityTight(b, cls, ax, ay, bx, by) {
+  if (!b.alt || !ROOM[cls] || !b.city?.length) return false;
+  const f = nav(b, 0, cls), L = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), n = Math.ceil((L - 120) / f.cell); let open = false;
+  for (let k = 0; k <= n; k++) {
+    const i = Math.floor((ax + ((bx - ax) * k * f.cell) / L - f.X0) / f.cell), j = Math.floor((ay + ((by - ay) * k * f.cell) / L) / f.cell);
+    if (!(i >= 0 && j >= 0 && i < f.cols && j < f.rows && f.near[i * f.rows + j])) open = true; else if (open) return true;
+  }
+  return false;
+}
 const navs = new WeakMap();
 
-function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way to this area instead of the one to the end of the town
-  const PAD = PADS[cls];
+function field(b, team, cls, n, to) { // n: the grids both sides share { bl: blocked, nr: narrow }; to: { x0, x1, y0, y1 }: the way to this area instead of the one to the end of the town
+  const PAD = PADS[cls], blockedOf = n.bl;
   const CELL = b.city.$cell ?? NAV_CELL, box = b.city.$nav ?? cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
   const cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
-  const blocked = blockedOf?.[cls] ?? new Uint8Array(cols * rows);
-  if (!blockedOf?.[cls]) for (const c of b.city) { // every standing house, grown by PAD, marks its cells
+  const blocked = blockedOf[cls] ?? new Uint8Array(cols * rows);
+  if (!blockedOf[cls]) for (const c of b.city) { // every standing house, grown by PAD, marks its cells
     if (c.dead || (c.steep && cls === 0)) continue; // (a steep slope is ground for men)
     const i0 = Math.max(0, Math.floor((c.x - c.hw - PAD - X0) / CELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + PAD - X0) / CELL));
     const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD) / CELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD) / CELL));
@@ -317,14 +354,15 @@ function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way
       if (inside(c, x, y, PAD)) blocked[i * rows + j] = 1;
     }
   }
-  // Dial's bucket queue: the steps cost 10 or 14, so 15 rotating buckets do; the distances are the same numbers as with a heap (they are the unique shortest ones)
-  const dist = new Int32Array(cols * rows).fill(1e9), bk = Array.from({ length: 15 }, () => []);
+  const near = (n.nr[cls] ??= narrowCells(b, cls, X0, 0, cols, rows, CELL)), RING = near ? 14 * DEAR + 1 : 15;
+  // Dial's bucket queue: the steps cost 10 or 14, so 15 rotating buckets do (more where narrow cells cost more); the distances are the same numbers as with a heap (they are the unique shortest ones)
+  const dist = new Int32Array(cols * rows).fill(1e9), bk = Array.from({ length: RING }, () => []);
   let pending = 0;
   const goal = team === 0 ? cols - 1 : 0;
   if (to) for (let i = Math.max(0, Math.floor((to.x0 - X0) / CELL)); i <= Math.min(cols - 1, Math.floor((to.x1 - X0) / CELL)); i++) for (let j = Math.max(0, Math.floor(to.y0 / CELL)); j <= Math.min(rows - 1, Math.floor(to.y1 / CELL)); j++) { if (!blocked[i * rows + j]) { dist[i * rows + j] = 0; bk[0].push(i * rows + j); pending++; } }
   else for (let j = 0; j < rows; j++) if (!blocked[goal * rows + j]) { dist[goal * rows + j] = 0; bk[0].push(goal * rows + j); pending++; }
   for (let d = 0; pending; d++) {
-    const q = bk[d % 15];
+    const q = bk[d % RING];
     while (q.length) {
       const id = q.pop(); pending--;
       if (dist[id] !== d) continue;
@@ -334,13 +372,13 @@ function field(b, team, cls, blockedOf, to) { // to: { x0, x1, y0, y1 }: the way
         const ni = ci + di, nj = cj + dj;
         if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
         if (di && dj && (blocked[ci * rows + nj] || blocked[ni * rows + cj])) continue; // no cutting corners
-        const nd = d + (di && dj ? 14 : 10), nid = ni * rows + nj;
-        if (nd < dist[nid]) { dist[nid] = nd; bk[nd % 15].push(nid); pending++; }
+        const nid = ni * rows + nj, nd = d + (di && dj ? 14 : 10) * (near && near[nid] ? DEAR : 1);
+        if (nd < dist[nid]) { dist[nid] = nd; bk[nd % RING].push(nid); pending++; }
       }
     }
   }
-  if (blockedOf) blockedOf[cls] = blocked; // the same grid serves both teams
-  return { cell: CELL, X0, X1, cols, rows, dist, blocked };
+  blockedOf[cls] = blocked; // the same grid serves both teams
+  return { cell: CELL, X0, X1, cols, rows, dist, blocked, near };
 }
 
 // ---- a house fell: the fields are mended round the gap instead of found anew over the whole town (V789) ----
@@ -372,9 +410,16 @@ function freeCells(city, fallen, PAD, CELL, X0, Y0, cols, rows, blocked) {
   }
   return out;
 }
+/** The same for the grid of the narrow places: [the grid after the fall, the cells that are no longer narrow]. A tree keeps its cells narrow. */
+function widen(city, fallen, cls, CELL, X0, Y0, cols, rows, near) {
+  if (!near) return [null, []];
+  const nr = near.slice(), out = freeCells(city, fallen, ROOM[cls], CELL, X0, Y0, cols, rows, nr).filter((id) => { if (near[id] & 2) { nr[id] = 2; return false; } return true; });
+  return [nr, out];
+}
 /** dist: the distances before the fall, blocked: the cells after it, freed: the ids that became free. INF: no way (and the cap of a house field).
- *  dear: the step factor of a column (the boss's long drive) or null; source(i, j): is this free cell a goal of the field? */
-function mend(dist, blocked, cols, rows, freed, INF, dear, source) {
+ *  dear: the step factor of a column (the boss's long drive) or null; near: the narrow cells or null; source(i, j): is this free cell a goal of the field? */
+function mend(dist, blocked, cols, rows, freed, INF, dear, near, source) {
+  const dearAt = (i, id) => (dear ? dear[i] : 1) * (near && near[id] ? DEAR : 1);
   const hd = [], hi = []; // a heap of [distance, cell]
   const push = (d, id) => { let k = hd.length; hd.push(d); hi.push(id); while (k > 0) { const p = (k - 1) >> 1; if (hd[p] <= d) break; hd[k] = hd[p]; hi[k] = hi[p]; k = p; } hd[k] = d; hi[k] = id; };
   const pop = () => { const n = hd.length - 1, d = hd[n], id = hi[n]; hd.pop(); hi.pop(); if (n > 0) { let k = 0; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && hd[c + 1] < hd[c]) c++; if (hd[c] >= d) break; hd[k] = hd[c]; hi[k] = hi[c]; k = c; } hd[k] = d; hi[k] = id; } };
@@ -382,7 +427,7 @@ function mend(dist, blocked, cols, rows, freed, INF, dear, source) {
   const look = (ci, cj) => { // the best way into this cell from its neighbours as they stand (a freed cell opens ways into itself and, round its corners, between its neighbours)
     const id = ci * rows + cj; if (ci < 0 || cj < 0 || ci >= cols || cj >= rows || blocked[id] || seen.has(id)) return;
     seen.add(id);
-    let best = source(ci, cj) ? 0 : dist[id]; const f = dear ? dear[ci] : 1;
+    let best = source(ci, cj) ? 0 : dist[id]; const f = dearAt(ci, id);
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
       if (!di && !dj) continue;
       const mi = ci + di, mj = cj + dj;
@@ -404,7 +449,7 @@ function mend(dist, blocked, cols, rows, freed, INF, dear, source) {
       const ni = ci + di, nj = cj + dj;
       if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
       if (di && dj && (blocked[ci * rows + nj] || blocked[ni * rows + cj])) continue;
-      const nd = d + (di && dj ? 14 : 10) * (dear ? dear[ni] : 1), nid = ni * rows + nj;
+      const nid = ni * rows + nj, nd = d + (di && dj ? 14 : 10) * dearAt(ni, nid);
       if (nd < INF && nd < dist[nid]) { dist[nid] = nd; push(nd, nid); }
     }
   }
@@ -413,17 +458,18 @@ function mend(dist, blocked, cols, rows, freed, INF, dear, source) {
 function navMended(b, n, ver) {
   const fallen = fallenSince(b.city, n.was); if (!fallen) return null;
   const CELL = b.city.$cell ?? NAV_CELL, box = b.city.$nav ?? cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL, cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
-  const out = { ver, f: PADS.map(() => [null, null]), bl: [], was: deadOf(b.city) };
+  const out = { ver, f: PADS.map(() => [null, null]), bl: [], nr: [], was: deadOf(b.city) };
   for (let cls = 0; cls < PADS.length; cls++) {
     const any = n.f[cls][0] ?? n.f[cls][1]; if (!n.bl[cls] || !any) continue;
     if (any.cell !== CELL || any.X0 !== X0 || any.X1 !== X1 || any.cols !== cols || any.rows !== rows) return null;
     const bl = n.bl[cls].slice(), freed = freeCells(b.city, fallen, PADS[cls], CELL, X0, 0, cols, rows, bl);
-    out.bl[cls] = bl;
+    const [nr, wider] = widen(b.city, fallen, cls, CELL, X0, 0, cols, rows, n.nr[cls]), moved = wider.length ? freed.concat(wider) : freed;
+    out.bl[cls] = bl; out.nr[cls] = nr;
     for (let team = 0; team < 2; team++) {
       const f = n.f[cls][team]; if (!f) continue;
       const dist = f.dist.slice(), goal = team === 0 ? cols - 1 : 0;
-      if (freed.length) mend(dist, bl, cols, rows, freed, 1e9, null, (i) => i === goal);
-      out.f[cls][team] = { cell: CELL, X0, X1, cols, rows, dist, blocked: bl };
+      if (moved.length) mend(dist, bl, cols, rows, moved, 1e9, null, nr, (i) => i === goal);
+      out.f[cls][team] = { cell: CELL, X0, X1, cols, rows, dist, blocked: bl, near: nr };
     }
   }
   return out;
@@ -434,16 +480,16 @@ function houseMended(b, m, ver) {
   const out = { ver, f: new Map(), was: deadOf(b.city) };
   for (const [key, f] of m.f) {
     if (!f) continue; // no way to it then: asked anew
-    const wide = key >= 1e6 ? Math.floor(key / 1e6) - 1 : -1, rest = key - (wide >= 0 ? 1e6 * (1 + wide) : 0), cls = rest % 4, k = (rest - cls) / 4, PAD = PADS[cls];
-    const hit = fallen.filter((c) => !(c.x + c.hw + PAD < f.X0 || c.x - c.hw - PAD > f.X1 || c.y + c.hh + PAD < f.Y0 || c.y - c.hh - PAD > f.Y1));
+    const wide = key >= 1e6 ? Math.floor(key / 1e6) - 1 : -1, rest = key - (wide >= 0 ? 1e6 * (1 + wide) : 0), cls = rest % 4, k = (rest - cls) / 4, PAD = PADS[cls], M = Math.max(PAD, f.near ? ROOM[cls] : 0);
+    const hit = fallen.filter((c) => !(c.x + c.hw + M < f.X0 || c.x - c.hw - M > f.X1 || c.y + c.hh + M < f.Y0 || c.y - c.hh - M > f.Y1));
     if (!hit.length) { out.f.set(key, f); continue; }
-    const bl = f.blocked.slice(), freed = freeCells(b.city, hit, PAD, HCELL, f.X0, f.Y0, f.cols, f.rows, bl), dist = f.dist.slice();
-    if (freed.length) {
+    const bl = f.blocked.slice(), freed = freeCells(b.city, hit, PAD, HCELL, f.X0, f.Y0, f.cols, f.rows, bl), dist = f.dist.slice(), [nr, wider] = widen(b.city, hit, cls, HCELL, f.X0, f.Y0, f.cols, f.rows, f.near), moved = wider.length ? freed.concat(wider) : freed;
+    if (moved.length) {
       let dear = null; if (wide >= 0) { dear = new Uint8Array(f.cols); for (let i = 0; i < f.cols; i++) dear[i] = (wide === 0 ? f.X0 + (i + 0.5) * HCELL > b.w / 2 : f.X0 + (i + 0.5) * HCELL < b.w / 2) ? 2 : 1; }
       const mem = b.hz.mem[k], reach = PAD + HCELL * 1.5;
-      mend(dist, bl, f.cols, f.rows, freed, HINF, dear, (i, j) => { const x = f.X0 + (i + 0.5) * HCELL, y = f.Y0 + (j + 0.5) * HCELL; for (const idx of mem) { const c = b.city[idx]; if (Math.hypot(...gaps(c, x, y)) <= reach) return true; } return false; });
+      mend(dist, bl, f.cols, f.rows, moved, HINF, dear, nr, (i, j) => { const x = f.X0 + (i + 0.5) * HCELL, y = f.Y0 + (j + 0.5) * HCELL; for (const idx of mem) { const c = b.city[idx]; if (Math.hypot(...gaps(c, x, y)) <= reach) return true; } return false; });
     }
-    out.f.set(key, { X0: f.X0, X1: f.X1, Y0: f.Y0, Y1: f.Y1, cols: f.cols, rows: f.rows, dist, blocked: bl });
+    out.f.set(key, { X0: f.X0, X1: f.X1, Y0: f.Y0, Y1: f.Y1, cols: f.cols, rows: f.rows, dist, blocked: bl, near: nr });
   }
   return out;
 }
@@ -453,8 +499,8 @@ export const fieldsOf = (b) => ({ nav: navs.get(b) ?? null, house: hfields.get(b
 function nav(b, team, cls) {
   let n = navs.get(b); const ver = b.cityVer || 0;
   if (n && n.ver !== ver) { n = navMended(b, n, ver); if (n) navs.set(b, n); }
-  if (!n) { n = { ver, f: PADS.map(() => [null, null]), bl: [], was: deadOf(b.city) }; navs.set(b, n); }
-  return (n.f[cls][team] ??= field(b, team, cls, n.bl));
+  if (!n) { n = { ver, f: PADS.map(() => [null, null]), bl: [], nr: [], was: deadOf(b.city) }; navs.set(b, n); }
+  return (n.f[cls][team] ??= field(b, team, cls, n));
 }
 
 /** The nearest point to (x, y) where a body of path class `cls` clears every standing house (tactic modes: a defence place must lie on the paths). Rings of growing size, integer steps, no random numbers. */
@@ -515,7 +561,7 @@ export function cityPath(b, cls, team, ax, ay, bx, by) {
     if (hn) { let n = 0; for (;;) { const l = 2 * n + 1; if (l >= hn) break; const r = l + 1, m = r < hn && hk[r] < hk[l] ? r : l; if (hk[m] >= lk) break; hk[n] = hk[m]; hv[n] = hv[m]; n = m; } hk[n] = lk; hv[n] = lv; }
     return top;
   };
-  const tmap = cls ? (f.tight ??= new Uint8Array(nCells)) : null; // 0 unknown, 1 open, 2 narrow: a lane that is only just wide enough (cached per field)
+  const nar = f.near, tmap = cls && !nar ? (f.tight ??= new Uint8Array(nCells)) : null; // 0 unknown, 1 open, 2 narrow: a lane that is only just wide enough (cached per field)
   const T = Math.round(50 / f.cell); const tight = (i, j) => {
     const q = i * rows + j, c = tmap[q]; if (c) return c === 2;
     let r = false;
@@ -534,7 +580,7 @@ export function cityPath(b, cls, team, ax, ay, bx, by) {
       const ni = i + di, nj = j + dj;
       if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
       if (di && dj && (blocked[i * rows + nj] || blocked[ni * rows + j])) continue;
-      const nid = ni * rows + nj, nc = c + (di && dj ? 14 : 10) + (cls && tight(ni, nj) ? 40 : 0); // vehicles keep away from lanes that are only just wide enough
+      const nid = ni * rows + nj, nc = c + (di && dj ? 14 : 10) * (nar && nar[nid] ? DEAR : 1) + (tmap && tight(ni, nj) ? 40 : 0); // vehicles keep away from lanes that are only just wide enough
       if (nc < (seen[nid] === stamp ? cost[nid] : 1e9)) { seen[nid] = stamp; cost[nid] = nc; from[nid] = id; push(nc + hf(ni, nj), nid); }
     }
   }
@@ -543,10 +589,11 @@ export function cityPath(b, cls, team, ax, ay, bx, by) {
   for (let id = gid; id !== -1; id = from[id]) cells.push([f.X0 + (Math.floor(id / rows) + 0.5) * f.cell, (id % rows + 0.5) * f.cell]);
   cells.reverse();
   const pts = [], pad = PAD - 2; // pulled straight: from the last corner to the farthest cell that is still in the open
+  const sum = [0]; if (nar) for (const [x, y] of cells) sum.push(sum[sum.length - 1] + (nar[ci(x) * rows + cj(y)] ? 1 : 0)); // narrow cells of the way up to each of its cells: the straight line may not cross more
   let from0 = [ax, ay], k = 0;
   while (k < cells.length - 1) {
     let far = k + 1;
-    for (let q = Math.min(cells.length - 1, k + 40); q > k + 1; q--) if (!cityBlocked(b.city, from0[0], from0[1], cells[q][0], cells[q][1], pad)) { far = q; break; }
+    for (let q = Math.min(cells.length - 1, k + 40); q > k + 1; q--) if (!cityBlocked(b.city, from0[0], from0[1], cells[q][0], cells[q][1], pad) && (!nar || narrowOn(f, 0, f.cell, from0[0], from0[1], cells[q][0], cells[q][1]) <= sum[q + 1] - sum[k + 1])) { far = q; break; }
     pts.push(cells[far]); from0 = cells[far]; k = far;
   }
   pts.push([bx, by]);
@@ -563,7 +610,7 @@ export function cityWayTo(b, u, cls, to) {
   if (u.x < ends.X0 || u.x >= ends.X1) return null;
   if (to.x0 >= ends.X1) return wayOn(ends, b, u, cls);
   if (to.x1 < ends.X0) return wayOn(nav(b, 1, cls), b, u, cls);
-  const n = navs.get(b), f = ((n.to ??= {})[to.id + "/" + cls] ??= field(b, 0, cls, n.bl, to));
+  const n = navs.get(b), f = ((n.to ??= {})[to.id + "/" + cls] ??= field(b, 0, cls, n, to));
   const d = f.dist[Math.floor((u.x - f.X0) / f.cell) * f.rows + Math.min(f.rows - 1, Math.max(0, Math.floor(u.y / f.cell)))];
   return d === 0 ? null : wayOn(f, b, u, cls);
 }
@@ -603,7 +650,7 @@ function wayOn(f, b, u, cls) {
   let pick = way.length > 1 && !pocket ? 1 : 0;
   for (let n = way.length - 1; n > 1 && !pocket; n--) {
     const px = f.X0 + (way[n][0] + 0.5) * f.cell, py = (way[n][1] + 0.5) * f.cell;
-    if (!cityBlocked(b.city, u.x, u.y, px, py, PADS[cls] - 2)) { pick = n; break; }
+    if (!cityBlocked(b.city, u.x, u.y, px, py, PADS[cls] - 2) && asRoomy(f, 0, f.cell, u.x, u.y, way, n, px, py)) { pick = n; break; }
   }
   const [wi, wj] = way[pick];
   const inside = u.x > f.X0 + 80 && u.x < f.X1 - 80;
@@ -686,9 +733,10 @@ function houseField(b, k, cls, wide = -1) {
       if (inside(c, x, y, PAD)) blocked[i * rows + j] = 1;
     }
   }
-  const dist = new Uint16Array(cols * rows).fill(HINF), bk = Array.from({ length: 29 }, () => []); // Dial's bucket queue (steps of 10, 14, 20, 28: 29 rotating buckets), the same distances as with a heap
+  const near = narrowCells(b, cls, X0, Y0, cols, rows, HCELL), RING = near ? 28 * DEAR + 1 : 29;
+  const dist = new Uint16Array(cols * rows).fill(HINF), bk = Array.from({ length: RING }, () => []); // Dial's bucket queue (steps of 10, 14, 20, 28: 29 rotating buckets, more with narrow cells), the same distances as with a heap
   let pending = 0;
-  const push = (d, i) => { bk[d % 29].push(i); pending++; };
+  const push = (d, i) => { bk[d % RING].push(i); pending++; };
 
   let sources = 0;
   for (const idx of b.hz.mem[k]) { // the free cells right round the buildings of the complex are the goal
@@ -702,7 +750,7 @@ function houseField(b, k, cls, wide = -1) {
     }
   }
   for (let d = 0; pending; d++) {
-    const q = bk[d % 29];
+    const q = bk[d % RING];
     while (q.length) {
     const id = q.pop(); pending--;
     if (dist[id] !== d) continue;
@@ -713,12 +761,12 @@ function houseField(b, k, cls, wide = -1) {
       if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
       if (di && dj && (blocked[ci * rows + nj] || blocked[ni * rows + cj])) continue;
       const foe = wide >= 0 && (wide === 0 ? X0 + (ni + 0.5) * HCELL > b.w / 2 : X0 + (ni + 0.5) * HCELL < b.w / 2); // the half of the enemy: dearer, so the drive keeps to the own half where it can
-      const nd = d + (di && dj ? 14 : 10) * (foe ? 2 : 1), nid = ni * rows + nj;
+      const nid = ni * rows + nj, nd = d + (di && dj ? 14 : 10) * (foe ? 2 : 1) * (near && near[nid] ? DEAR : 1);
       if (nd < HINF && nd < dist[nid]) { dist[nid] = nd; push(nd, nid); }
     }
     }
   }
-  const f = sources ? { X0, X1, Y0, Y1, cols, rows, dist, blocked } : null;
+  const f = sources ? { X0, X1, Y0, Y1, cols, rows, dist, blocked, near } : null;
   m.f.set(key, f);
   return f;
 }
@@ -746,7 +794,7 @@ export function cityHouseWay(b, u, cls, k, far = false) {
   let pick = 1;
   for (let n = way.length - 1; n > 1; n--) {
     const px = f.X0 + (way[n][0] + 0.5) * HCELL, py = f.Y0 + (way[n][1] + 0.5) * HCELL;
-    if (!cityBlocked(b.city, u.x, u.y, px, py, PADS[cls] - 2)) { pick = n; break; }
+    if (!cityBlocked(b.city, u.x, u.y, px, py, PADS[cls] - 2) && asRoomy(f, f.Y0, HCELL, u.x, u.y, way, n, px, py)) { pick = n; break; }
   }
   return { x: f.X0 + (way[pick][0] + 0.5) * HCELL, y: f.Y0 + (way[pick][1] + 0.5) * HCELL };
 }

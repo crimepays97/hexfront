@@ -10,7 +10,7 @@ import { DETAIL, detailize, sandTile, DESERT } from './desert3d.js';
 import { buildSky } from './world-desert.js';
 import { groundTone } from './scene-tone.js';
 import { hqGround } from './hq-ground.js';
-import { createGroundPaint } from './ground-paint.js';
+import { createGroundPaint, GROUND_ORDER } from './ground-paint.js';
 import { hqReady } from './hq-tex.js';
 import { hqBases } from './hq-base.js';
 import { animateBases } from './base-anim.js';
@@ -23,7 +23,7 @@ import { ASSETS, footOf } from './map-assets.js';
 import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras, dirtTracks, waterLevel, roadPath, junctions, cutLine, itemBox } from './map-data.js';
 import { inside as inBox } from './tilt.js';
 import { HP, SLOPE, heightAt, heightField, slopeAt, slopeClass } from './map-height.js';
-import { setRelief, getRelief, terrainH } from './terrain.js';
+import { setRelief, getRelief, terrainH, groundHit } from './terrain.js';
 import { drapeAll } from './relief-drape.js';
 import { RT } from './rt.js';
 import { is2050 } from './map-theme.js';
@@ -149,7 +149,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   function painted(fresh) {
     const map = getMap(); if (!paint && !map.ground) return; paint ??= createGroundPaint(); const any = paint.sync(map);
     if (skin && (fresh || bare || !any)) { if (skin.geometry !== landGeo) skin.geometry.dispose(); skin.parent?.remove(skin); skin = null; }
-    if (any && !skin) { skin = new THREE.Mesh(bare ? paint.pieces(map) : landGeo, paint.mat); skin.position.copy(corner()); skin.receiveShadow = true; skin.renderOrder = -1; G.land.add(skin); if (bare && getRelief()) { const flat = skin.geometry; drapeAll(skin, root, fieldOf, rise, WS, HP / 2); if (skin.geometry !== flat) flat.dispose(); } } // (in a match the pieces are built flat: laid onto the hills like the roads)
+    if (any && !skin) { skin = new THREE.Mesh(bare ? paint.pieces(map) : landGeo, paint.mat); skin.position.copy(corner()); skin.receiveShadow = true; skin.renderOrder = GROUND_ORDER + 1; G.land.add(skin); if (bare && getRelief()) { const flat = skin.geometry; drapeAll(skin, root, fieldOf, rise, WS, HP / 2); if (skin.geometry !== flat) flat.dispose(); } } // (in a match the pieces are built flat: laid onto the hills like the roads)
   }
   /** A curved road without the stretches over water (there a bridge carries the way, painted in cells). */
   function dryPieces(map, line) {
@@ -170,15 +170,18 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   /** Lays roads, paving and bridges onto the heights of the map. */
   const RISE = 14, AROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
   /** How high a road lies at a place: on flat ground 0, else just above the highest ground close by, so that no crest of a hill looks through it. */
-  const rise = (x, y) => { let hi = terrainH(x, y), lo = hi; for (const [dx, dy] of AROUND) { const h = terrainH(x + dx * RISE, y + dy * RISE); if (h > hi) hi = h; else if (h < lo) lo = h; } return hi === lo ? hi : hi + 1.5; };
+  const rise0 = (x, y) => { let hi = terrainH(x, y), lo = hi; for (const [dx, dy] of AROUND) { const h = terrainH(x + dx * RISE, y + dy * RISE); if (h > hi) hi = h; else if (h < lo) lo = h; } return hi === lo ? hi : hi + 1.5; };
+  // the corners of neighbouring triangles are the same places: the last ones are remembered (same numbers, a fifth of the time)
+  const SEEN = 8192, seenX = new Float64Array(SEEN), seenY = new Float64Array(SEEN), seenH = new Float64Array(SEEN);
+  const rise = (x, y) => { const k = (Math.imul(Math.round(x * 16), 73856093) ^ Math.imul(Math.round(y * 16), 19349663)) >>> 19; if (seenX[k] === x && seenY[k] === y) return seenH[k]; seenX[k] = x; seenY[k] = y; return (seenH[k] = rise0(x, y)); };
   const steep = (x, y) => slopeAt(getRelief(), x, y) > SLOPE.steep; // the editor marks red where a road is too steep for vehicles
-  const drape = (g) => { if (getRelief()) drapeAll(g, root, fieldOf, rise, WS, HP / 2, bare ? null : steep); };
+  const drape = (g) => { seenX.fill(NaN); if (getRelief()) drapeAll(g, root, fieldOf, rise, WS, HP / 2, bare ? null : steep); };
   /** The ground itself: sand, water, the desert round the map, the grid. Everything else stands and lies on it. */
   function soil() {
     const map = getMap(), f = RT.relief ? heightField(map) : null; if (ctx && (!bare || ctx.relief)) { const was = getRelief(); setRelief(f); if (was !== f) ctx.relief?.(); } // from here on f2w lifts everything to the ground (terrain.js); in a match only where the picture of the match follows (ctx.relief)
     const origin = corner(), s = landShape(map, f, slopes && !bare); empty(G.land, true); if (skin) skin = null;
     const add = (geo, m, y = 0) => { const o = new THREE.Mesh(geo, m); o.position.copy(origin); o.position.y = y; o.receiveShadow = true; G.land.add(o); return o; };
-    if (!bare) add(s.land, ground); landGeo = s.land; if (s.water) { const w = add(s.water, wMat, (waterLevel(bare) - LEVEL) * WS); w.renderOrder = 2; }
+    if (!bare) add(s.land, ground).renderOrder = GROUND_ORDER; landGeo = s.land; if (s.water) { const w = add(s.water, wMat, (waterLevel(bare) - LEVEL) * WS); w.renderOrder = 2; }
     const W = map.w * WS, H = map.h * WS, F = 700; // the desert goes on round the map
     const sk = f ? 15 : 0; if (f && !bare) add(skirtShape(map, f, sk / WS), outer); // heights run out over 1500 field units round the map
     for (const [x, z, w, h] of bare ? [] : [[-F, -F, W + 2 * F, F - sk], [-F, H + sk, W + 2 * F, F - sk], [-F, -sk, F - sk, H + 2 * sk], [W + sk, -sk, F - sk, H + 2 * sk]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, 0, z, x + w, 0, z, x, 0, z + h, x + w, 0, z + h], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([x, z, x + w, z, x, z + h, x + w, z + h].map((v) => v / 16), 2)); g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals(); add(g, outer); }
@@ -235,7 +238,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     });
     for (const [key, set] of solids) { for (const e of set) if (!used.has(e)) { G.solid.remove(e.o); e.o.userData.free?.(); e.o.traverse((q) => q.geometry?.dispose()); set.delete(e); } if (!set.size) solids.delete(key); }
     scenery(per);
-    if (getRelief() && G.step.children.length) drapeAll(G.step, root, fieldOf, rise, WS, HP / 2);
+    if (getRelief() && G.step.children.length) drapeAll(G.step, root, fieldOf, rise0, WS, HP / 2);
     cells = [];
   }
   /** The scenery of the map, one instanced mesh a kind and look (per: 'id:look' -> [[item, its number, part]]). A piece of the town of Vostokgorod is made of several materials
@@ -245,7 +248,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     east = null;
     for (const [key, list] of per) {
       let d = deco.get(key); const [id, v] = key.split(':');
-      if (ASSETS[id].east) {
+      if (ASSETS[id]?.east) { // the yard of a building (yardOf) has no entry of its own
         if (!d || d.m.instanceMatrix.count < list.length) {
           if (d) dropDeco(d); const parts = eastParts(id, +v); if (!parts) { deco.delete(key); east = per; continue; }
           const ms = parts.map((p) => { const m = new THREE.InstancedMesh(p.geo, p.mat, Math.max(8, list.length * 2)); m.castShadow = p.shadow; m.receiveShadow = true; m.frustumCulled = false; return m; });
@@ -285,7 +288,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   }
 
   const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), spot = new THREE.Vector3(), aim = (cx, cy) => { const r = ctx.canvas.getBoundingClientRect(); ray.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: 1 - ((cy - r.top) / r.height) * 2 }, ctx.camera); };
-  const plateM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, depthTest: false }), plane2 = new THREE.Plane(), lift = new THREE.Vector3();
+  const plateM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, depthTest: false }), tilt = new THREE.Quaternion(), slope = new THREE.Vector3(), inField = (v) => { const z = f2w(0, 0, -terrainH(0, 0)); return [(v.x - z.x) / WS, (v.z - z.z) / WS]; };
   const api = {
     root, sync(what = 'all') { if (what === 'ground') { dirty.add('ground'); return; } if (what === 'height') { dirty.add('height'); return; } if (what !== 'items') dirty.add('land'); if (what !== 'land') dirty.add('items'); }, // height: a stroke of a height tool, the roads follow when it ends ('land')
     grid(on) { showGrid = on; if (grid) grid.visible = on; }, peace,
@@ -312,7 +315,9 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       if (key !== ghostKey) { if (ghost) { G.marks.remove(ghost); ghost.traverse((o) => { if (!o.userData.kept) o.geometry?.dispose(); }); ghost = null; } ghostKey = key; if (item) { const a = ASSETS[item.a]; if (a.col === 'house' || a.with) ghost = wholeItem(item, false); else if (a.col === 'block') { ghost = siteMesh(item.a, item.fac, item.team, look).root; if (hq) hqBases(ghost, true); } else if (a.east) ghost = eastObject(item.a, lookOf(item.a, item.s)); else { ghost = new THREE.Mesh(shapeOf(item.a, lookOf(item.a, item.s)), materials().one); ghost.userData.kept = true; } G.marks.add(ghost); } }
       if (ghost) { place(ghost, item); if (ASSETS[item.a].col === 'house' || ASSETS[item.a].with) ghost.rotation.y = 0; } // drawn turned already
       const n = rects?.length ?? 0; if (!plate) { plate = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), plateM, 64); plate.frustumCulled = false; plate.renderOrder = 5; G.marks.add(plate); }
-      plate.count = Math.min(64, n); for (let i = 0; i < plate.count; i++) { const [x, y, hw, hh, deg = 0] = rects[i]; T.copy(f2w(x, y, 1.5)); Z.set(2 * hw * WS, 1, 2 * hh * WS); plate.setMatrixAt(i, M4.compose(T, R4.setFromAxisAngle(UP, (-deg * Math.PI) / 180), Z)); } plate.instanceMatrix.needsUpdate = true;
+      plate.count = Math.min(64, n); for (let i = 0; i < plate.count; i++) { const [x, y, hw, hh, deg = 0] = rects[i]; T.copy(f2w(x, y, 1.5)); Z.set(2 * hw * WS, 1, 2 * hh * WS); R4.setFromAxisAngle(UP, (-deg * Math.PI) / 180);
+        if (getRelief()) { const e = Math.max(20, Math.min(60, hw, hh)); slope.set(terrainH(x - e, y) - terrainH(x + e, y), 2 * e, terrainH(x, y - e) - terrainH(x, y + e)).normalize(); R4.premultiply(tilt.setFromUnitVectors(UP, slope)); } // it lies on the slope
+        plate.setMatrixAt(i, M4.compose(T, R4, Z)); } plate.instanceMatrix.needsUpdate = true;
       plateM.color.set(bad ? '#e0402c' : '#ffd23f');
     },
     /** Frames round what is chosen: [x, y, half width, half height]. */
@@ -328,16 +333,16 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     },
     /** The point of the field under the pointer, or null. */
     at(cx, cy) {
-      if (!ctx) return null; aim(cx, cy); if (!ray.ray.intersectPlane(floor, spot)) return null; let p = ctx.toField(spot);
-      for (let i = 0; i < 4 && getRelief(); i++) { // the ground is not flat: meet it at the height found, again
-        ctx.ZG.localToWorld(lift.copy(f2w(p[0], p[1]))); plane2.set(floor.normal, -lift.y); if (!ray.ray.intersectPlane(plane2, spot)) break; p = ctx.toField(spot);
-      }
-      return p;
+      if (!ctx) return null; aim(cx, cy);
+      if (getRelief()) { const o = ctx.ZG.worldToLocal(spot.copy(ray.ray.origin)), a = [...inField(o), o.y / WS], d = ctx.ZG.worldToLocal(spot.copy(ray.ray.origin).add(ray.ray.direction)), b = inField(d), q = groundHit(...a, b[0] - a[0], b[1] - a[1], d.y / WS - a[2]); return q && [q[0], q[1]]; } // hills: the ground that is seen there
+      if (!ray.ray.intersectPlane(floor, spot)) return null; return ctx.toField(spot);
     },
     /** Shows how steep the ground is (the editor's height tools): steep yellow, cliffs red. */
     slopes(on) { if (on !== slopes) { slopes = on; dirty.add('height'); } },
     /** The house or building under the pointer: number of its item, or -1. */
     solidAt(cx, cy) { if (!ctx) return -1; aim(cx, cy); let best = -1, bd = 1e9; for (const set of solids.values()) for (const e of set) { const h = ray.intersectObject(e.o, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = e.n; } } return best; },
+    /** The piece of scenery under the pointer (a palm, a lamp: also its top, far above its foot): number of its item, or -1. */
+    decoAt(cx, cy) { if (!ctx) return -1; aim(cx, cy); let best = -1, bd = 1e9; for (const d of deco.values()) for (const m of [d.m, ...(d.more ?? [])]) { m.boundingSphere = null; const h = ray.intersectObject(m, false)[0]; if (h && h.distance < bd) { bd = h.distance; best = d.list[h.instanceId]?.[1] ?? -1; } } return best; },
     /** A point of the field in the window: [x, y], or null behind the camera. */
     px(x, y, z = 0) { if (!ctx) return null; ctx.ZG.localToWorld(spot.copy(f2w(x, y, z))).project(ctx.camera); if (spot.z > 1 || spot.z < -1) return null; const r = ctx.canvas.getBoundingClientRect(); return [r.left + ((spot.x + 1) / 2) * r.width, r.top + ((1 - spot.y) / 2) * r.height]; },
     /** The fog of war as a dark veil over the ground (a grid of fog.js), null: none. */
@@ -356,7 +361,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       const k = [current.own, current.enemy].join(); if (k !== look) { look = k; if (solids.size) { forgetSites(); dirty.add('items'); } }
       const h = hqReady(); if (h !== hq) { hq = h; for (const e of moving) hqBases(e.o, hq); hqBases(G.road, hq); if (ghost) hqBases(ghost, hq); }
       tickWind(); tickGround(); tickOuter(); eastNow(now); DETAIL.on.value = PERF.on ? 0 : 1; DETAIL.tone.value.fromArray(groundTone());
-      if (dirty.has('land')) land(); else if (dirty.has('height')) { soil(); dirty.add('items'); } else if (dirty.has('ground')) painted(false); dirty.delete('ground'); dirty.delete('height'); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
+      if (dirty.delete('land')) land(); else if (dirty.has('height')) { soil(); dirty.add('items'); } else if (dirty.has('ground')) painted(false); dirty.delete('ground'); dirty.delete('height'); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); }
       if (st.running) fight(st); else if (townOf) peace();
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
       G.marks.visible = !st.running; sky.position.copy(ctx.camera.position).setY(0); const d = ctx.dist(); fog.near = d * 1.6 + 25; fog.far = d * 6 + 260;
@@ -371,7 +376,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       if (townOf && townOf !== st.city) { // a copy of the same match (a late order, a reload, the key moment): the houses stay and only take their new values
         if (town && townOf.$map === st.city?.$map && townOf.length === st.city.length) { town.rebind(st.city); townOf = st.city; cells = lowOf(st.city); flatN = -1; } else peace();
       }
-      if (dirty.has('land')) land(); else if (dirty.has('height')) { soil(); dirty.add('items'); } else if (dirty.has('ground')) painted(false); dirty.delete('ground'); dirty.delete('height'); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); } dirty.delete('land');
+      if (dirty.delete('land')) land(); else if (dirty.has('height')) { soil(); dirty.add('items'); } else if (dirty.has('ground')) painted(false); dirty.delete('ground'); dirty.delete('height'); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); }
       eastNow(now); fight(st);
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
     },

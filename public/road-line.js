@@ -1,4 +1,4 @@
-// road-line.js - the line of a curved road of the map editor: one and the same for the picture (map-data.js) and the rules (tank-road.js).
+// road-line.js - the line of a curved road of the map editor: one and the same for the picture (map-data.js) and the rules (road-net.js).
 /** The points of a curved road -> the line it runs along, a point about every `step`: a Catmull-Rom curve through all of them (centripetal: no loops at uneven distances); two points give a straight road. */
 export function roadPath(p, step = 25) {
   if (p.length < 2) return p.map((q) => [...q]);

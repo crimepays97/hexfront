@@ -5,7 +5,7 @@ import { simUnit } from "../public/sim.js";
 import { TAC } from "../public/tactics.js";
 
 // A tank with the standard strategy goes with the soldiers of its wave (new "Classic", Bene 31.12.2026).
-const world = () => { const b = createRt(5, { probe: true, alt: true, factions: ["aegis", "krasny"] }); rtStep(b, []); b.units = []; b.oil = [1e7, 1e7]; return b; };
+const world = () => { const b = createRt(5, { probe: true, alt: true, factions: ["aegis", "krasny"] }); rtStep(b, []); b.units = []; b.oil = [1e7, 1e7]; b.hz.own.fill(0); b.hz.kn[0].fill(0); for (const p of b.posts) p.own = 0; return b; }; // (all is taken already: nothing to turn aside for)
 const mk = (b, o) => { const u = simUnit(b, { id: b.nid++, team: 0, x: 1500, y: 1800, ...o }, 0); u.hp = u.mh = 1e6; b.units.push(u); return u; };
 const play = (b, s, each) => { for (let i = 0; i < s * 60; i++) { b.oil = [1e7, 1e7]; rtStep(b, []); each?.(); } };
 

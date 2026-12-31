@@ -58,14 +58,18 @@ export function createRoom(c) {
       if (cam.view) { cam.view.offsetY = cam.view.offsetX = 0; cam.updateProjectionMatrix(); }
       cam.up.set(0, 1, 0); cam.position.set(at.x + d * cp * sy, at.y + d * Math.sin(v.pitch), at.z + d * cp * cy); cam.lookAt(at); cam.updateMatrixWorld(true);
     },
-    /** The free camera of a map (map-editor.js). v: { x, y, d, yaw, pitch } in the units of the field, shift: how much of the width a panel on the left covers, grab: { cx, cy, x, y }: the point of the ground that stays under the pointer (as -1..1 of the picture). */
+    /** The free camera of a map (map-editor.js). v: { x, y, h, d, yaw, pitch } in the units of the field (h: height of the point it looks at; it does not follow the ground, or the picture would hop over every hill), shift: how much of the width a panel on the left covers, grab: { cx, cy, x, y, z }: the point of the ground that stays under the pointer (as -1..1 of the picture). */
     lookFree(v, toWorld, toField) {
       const cam = c.camera, d = room.dist = v.d * toWorld(0, 0).distanceTo(toWorld(1, 0)), cp = Math.cos(v.pitch); unit = null;
       if (cam.view) { cam.view.offsetY = 0; cam.view.offsetX = -cam.view.fullWidth * (v.shift || 0) * 0.5; }
       cam.near = Math.max(0.03, d * 0.02); cam.far = 2500; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0);
-      const pose = () => { at.copy(toWorld(v.x, v.y)); cam.position.set(at.x + d * cp * Math.sin(v.yaw), at.y + d * Math.sin(v.pitch), at.z + d * cp * Math.cos(v.yaw)); cam.lookAt(at); cam.updateMatrixWorld(true); };
+      const pose = () => { 
+        at.copy(toWorld(v.x, v.y, v.h ?? 0)); cam.position.set(at.x + d * cp * Math.sin(v.yaw), at.y + d * Math.sin(v.pitch), at.z + d * cp * Math.cos(v.yaw));
+        const under = toWorld(...toField(cam.position)).y + d * Math.sin(v.pitch) * 0.45; if (cam.position.y < under) { at.y += under - cam.position.y; cam.position.y = under; } // it never dives into a hill
+        cam.lookAt(at); cam.updateMatrixWorld(true);
+      };
       pose();
-      if (v.grab) { ray.setFromCamera({ x: v.grab.cx, y: v.grab.cy }, cam); if (ray.ray.intersectPlane(ground, hit)) { const q = toField(hit); v.x = Math.max(v.lim[0], Math.min(v.lim[1], v.x + v.grab.x - q[0])); v.y = Math.max(v.lim[2], Math.min(v.lim[3], v.y + v.grab.y - q[1])); pose(); } }
+      if (v.grab) { ray.setFromCamera({ x: v.grab.cx, y: v.grab.cy }, cam); ground.constant = -toWorld(v.grab.x, v.grab.y, v.grab.z ?? 0).y; if (ray.ray.direction.y < -0.03 && ray.ray.intersectPlane(ground, hit)) { const q = toField(hit); v.x = Math.max(v.lim[0], Math.min(v.lim[1], v.x + v.grab.x - q[0])); v.y = Math.max(v.lim[2], Math.min(v.lim[3], v.y + v.grab.y - q[1])); pose(); } }
     },
     /** The camera over a fixed piece of ground (a tactical strike). o: its middle in the world, r: radius, up: height of the middle of the picture (world units). */
     lookFrame(o, r, up, v) {

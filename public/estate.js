@@ -1,5 +1,6 @@
 // estate.js - the country road of the Cartel boss (19.12.2026, Bene): he does not appear at the barracks gate but drives out of his hacienda through its gate and along a road
 // to the field. Pure numbers, no DOM: rt.js starts the car here, sim.js drives it along the points, models3d.js draws the road.
+import { homeMid } from "./base-place.js";
 /** Two against two (V586, docs/packages/zwei-gegen-zwei.md): the players are 0..3, the SIDE of a player is player & 1 (0 and 2 against 1 and 3). `u.team` stays the side (who shoots whom, houses, points);
  *  `own(u)` is the player who owns the unit (money, research, faction). One against one: `u.own` does not exist and both are the same number. */
 export const own = (u) => u.own ?? u.team;
@@ -18,11 +19,11 @@ export const HQ_AT = { back: 1180, side: -800 };
 /** The road in the frame of a team: u along the field (0 = the own end line, negative = behind it), v across (0 = middle of the field). Start in the courtyard, then the gate, then the road. */
 export const ESTATE_ROAD = [[-1075, -800], [-985, -800], [-880, -800], [-700, -770], [-480, -690], [-280, -600], [-80, -500], [150, -440]];
 export const ESTATE_WIDTH = 46; // field units
-/** The road as field positions for a team of a field `w` × `h` (team 1 is turned by 180 degrees). */
-export const estatePts = (player, w, h, duo) => ESTATE_ROAD.map(([u, v0]) => { const v = laneSide(player, v0, duo), t = player & 1; return { x: t === 0 ? u : w - u, y: h / 2 + (t === 0 ? v : -v) }; });
+/** The road as field positions for a team of a field `w` × `h`, `mid` the middle of its base (team 1 is turned by 180 degrees). */
+export const estatePts = (player, w, h, duo, mid = h / 2) => ESTATE_ROAD.map(([u, v0]) => { const v = laneSide(player, v0, duo), t = player & 1; return { x: t === 0 ? u : w - u, y: mid + (t === 0 ? v : -v) }; });
 /** The next point the boss's car drives to, or null when it has reached the field (the flag `u.est`, the index of the point, is then deleted). */
 export function estateGoal(b, u) {
-  const pts = estatePts(own(u), b.w, b.ch ?? 5064, b.duo);
+  const pts = estatePts(own(u), b.w, b.ch ?? 5064, b.duo, homeMid(b, own(u), b.ch ?? 5064));
   for (;;) {
     const p = pts[u.est];
     if (!p) { delete u.est; return null; }

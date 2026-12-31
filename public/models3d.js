@@ -8,7 +8,7 @@ import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, Q, ART_EL } from './sim.js';
-import { FH as H, FW as W, FEND, FBASE } from './field-view.js';
+import { FH as H, FW as W, FEND, FBASE, FHOMES, homeEnd, homeY } from './field-view.js';
 import { RT, YARD, YARD_SCALE, WORKS, WORKS_DUO } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
@@ -27,6 +27,7 @@ import { parkUnits } from './base-units.js';
 import { sceneryOf } from './base-scene.js';
 import { lifeOf, gateLeaves } from './base-life.js';
 import { DUO, laneSide, ESTATE_ROAD, ESTATE_WIDTH } from './estate.js';
+import { PLACE } from './base-place.js';
 import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildAmx } from './model-mosquito.js';
@@ -553,21 +554,22 @@ export function poseUnit(m, u, t) {
 // machine(make) = moving parts: make(group) builds them at the site after baking and returns tick(t, dt, on). ?old=chip shows the old one.
 const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil };
 const EXTRA_SITE = { sat: detailSat }; // finer detail added to a building that keeps its model
+let END = null; // half the width of the front of the side being built (a map may place its bases, base-place.js)
 export const BASE_DEPTH = 2350; // the yard behind the barracks
 export const MODULES = {
-  barracks: { x: 170, y: 0, w: 200, get d() { return 2 * FEND - 80; }, h: 105 }, // spans the whole width of its end of the field
+  barracks: { x: 170, y: 0, w: 200, get d() { return 2 * (END ?? FEND) - 80; }, h: 105 }, // spans the whole width of its end of the field
 };
 /** Field position of a team's module (team 1 is rotated by 180 degrees). */
 export const moduleAt = (name, team) => {
   const m = MODULES[name];
-  return { ...m, fx: team ? W + m.x : -m.x, fy: H / 2 + (team ? -m.y : m.y) };
+  return { ...m, fx: team ? W + m.x : -m.x, fy: homeY(team) + (team ? -m.y : m.y) };
 };
 // Both bases, the ground fence and posts. Static parts are merged per material.
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key, fac = null) { // fac: the player's faction, so the picture shows ITS works and head quarters (Ben 19.12.2026)
   const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false], [fac, null], [1, 0], [true, false]), air = key === 'air', { back, side } = key === 'hq' ? HQ : air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
-  return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : key === 'hq' ? 165 : key === 'fact' ? 170 : 122) * S * YARD_SCALE };
+  return { root, at: f2w(-back, homeY(0) + side), half: (air ? 230 : key === 'hq' ? 165 : key === 'fact' ? 170 : 122) * S * YARD_SCALE };
 }
 /** One building of a base on its own, for the map editor: key as in siteModel, or 'front' (a piece of the barracks of the faction, `d` field units long). Returns make() -> { root, spins, pumps }: the building round (0, 0), looking along +x.
  *  enemy: in the colours of the enemy. */
@@ -575,7 +577,7 @@ export function siteSection(key, fac = null, enemy = false, d = 800, lv = 1) { /
   const name = { lab: 'core', fact: 'factory', air: 'airfield', front: 'barracks' }[key] ?? key, B = MODULES.barracks, was = Object.getOwnPropertyDescriptor(B, 'd'); let sec;
   ONLY = { name }; if (key === 'front') Object.defineProperty(B, 'd', { get: () => d, configurable: true, enumerable: true });
   try { sec = buildBases(enemy ? 1 : 0, [lv, 0], [true, false], [true, false], [true, false], [0, 0], [lv > 1 ? lv : true, false], [fac, null], [lv, 0], [true, false]); } finally { ONLY = null; Object.defineProperty(B, 'd', { ...was, configurable: true }); }
-  const { back, side } = key === 'front' ? { back: B.x, side: 0 } : key === 'hq' ? HQ : key === 'air' ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key], at = f2w(-back, H / 2 + side);
+  const { back, side } = key === 'front' ? { back: B.x, side: 0 } : key === 'hq' ? HQ : key === 'air' ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key], at = f2w(-back, homeY(0) + side);
   return () => { const m = standUp([sec], false), root = new THREE.Group(); m.root.position.copy(at).negate(); root.add(m.root); return { root, spins: m.spins, pumps: m.pumps }; };
 }
 /** Runs fn with the desert tint of the bases off: unit models standing in a base keep their own colours. */
@@ -599,8 +601,9 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
   const duo = oil.length === 4, SZ = duo ? DUO.size : 1, YS = YARD_SCALE * SZ; // two against two: every partner has his half of the base, the buildings a little smaller (estate.js DUO)
   const look = [ME, duo, current.own, current.enemy, skin(), PERF.on, MAP.id].join();
   for (const pl of duo ? [0, 1, 2, 3] : [0, 1]) {
+    END = homeEnd(pl & 1);
     const tm = pl & 1, lane = (side) => laneSide(pl, side, duo); // pl: the player, tm: his side
-    const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
+    const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = homeY(tm), A = ACC[tm === ME ? 0 : 1];
     // A section of this base (a yard building, the front row, the roads ...): built and merged on its own and kept while its state stays the
     // same. `state` must name everything the section depends on beyond the player, his faction, the colours and the look (see `look`).
     const part = (name, state, build) => {
@@ -627,7 +630,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       root.add(g);
       fn(kit(g, false), g);
     };
-    if (pl < 2) part('kerb', '', () => { for (let j = -Math.floor((FEND - 168) / 52); j <= Math.floor((FEND - 168) / 52); j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); } });
+    if (pl < 2) part('kerb', '', () => { for (let j = -Math.floor((END - 168) / 52); j <= Math.floor((END - 168) / 52); j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); } });
     // A module: a platform with a corridor to the base line; the building stands on it. Sizes in kit units.
     const dock = (name, build) => {
       const m = MODULES[name], w = m.w / Q, d = (duo ? m.d / 2 - 40 : m.d) / Q, h = m.h / Q;
@@ -888,7 +891,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     if (duo && pl > 1) for (let u = 330; u < BASE_DEPTH - 60; u += 26) add(-u / Q, 0, (k) => { k.box(0, 0, 2.4, 2.4, 0, 13, '#6f6a5c'); k.box(0, 0, 26 / Q, 0.7, 11, 0.8, '#8c8674'); k.box(0, 0, 26 / Q, 0.7, 6, 0.8, '#8c8674'); }); // the fence between the partners
     if (pl > 1) return;
     // ground fence: posts and two wires (groundBase)
-    const HL = FEND / Q, back = (BASE_DEPTH - 30) / Q;
+    const HL = (FHOMES ? Math.max(END, PLACE.yard) : FEND) / Q, back = (BASE_DEPTH - 30) / Q;
     for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-back, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });
     const w = (lx, ly) => [ax + (lx * ca - ly * sa) * Q, ay + (lx * sa + ly * ca) * Q];
     const pts = [];
@@ -896,6 +899,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     root.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#5f7a8c', transparent: true, opacity: 0.7 })));
     });
   }
+  END = null;
   return ONLY ? used[0] : standUp(used, true);
 }
 /** Puts sections together to something that stands on the field. keep: the machinery of a section is made once and travels with it (the bases); without, every call makes its own (map-models.js places a building several times). */

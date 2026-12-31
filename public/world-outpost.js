@@ -4,6 +4,7 @@
 //   paintTownOutpost, paintMapOutpost  inlaid tech paving round the houses, conduit lanes with faint lines of light
 //   buildOutpostLand(k)                { field, env, update }: kerb of light, plain and hills, rocks, masts, dishes, pylons, spires, the far structures
 import * as THREE from 'three';
+import { plainGeometry } from './plain-geo.js';
 import { detailize, mergeStill } from './desert3d.js';
 import { decoLayout } from './city3d.js';
 import { buildSky } from './world-desert.js';
@@ -235,7 +236,7 @@ export function buildOutpostLand(k) {
   const lam = new THREE.MeshLambertMaterial({ vertexColors: true }), lit = new THREE.MeshBasicMaterial({ vertexColors: true });
   // ---- plain, hills, sky
   const tile = sandTileOutpost(); tile.repeat.set(70, 70);
-  const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
+  const plain = new THREE.Mesh(plainGeometry(THREE, outline(0.992)), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
   const plainMap = plain.material.map, plainCol = new THREE.Color(0xbea6a0); let plainFlat = false, plainWarm = false;
   const hill = landHeight(HX, HZ, 41);

@@ -91,12 +91,10 @@ function areaStand(b, k, u) {
   return { k, x: s[0], y: s[1], hold: areaIn(ar, u.x, u.y, areaSpots(ar, free).hold), to: 1 };
 }
 /** The point to walk to for a unit in the area of house k while enemies are in it as well, whom it does not see through the walls; null when none is there. */
-export const houseHunt = (b, u, k) => (b.hz.cm?.[k] && houseTaker(b, u) && foeAtHouse(b, u, k) ? circleGoal(b, u, k) : null);
+export const houseHunt = (b, u, k) => (b.hz.cm?.[k] && taker(u) && foeAtHouse(b, u, k) ? circleGoal(b, u, k) : null);
 
 /** A unit that can take houses: a living ground unit with a tier (not aircraft, emplacements, empty vehicles, the dead, those used up at the enemy base, or a vehicle still being built). */
 export const taker = (u) => u.tac !== 2 && u.tac !== 7 /* it runs away */ && !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
-/** Who takes a building (houses, filling stations, radio masts): in the new Classic no vehicle does, and none holds a taking up (Bene 31.12.2026). The square and the drop crate are no buildings: `taker`. */
-export const houseTaker = (b, u) => taker(u) && !(b.alt && UNITS[u.t].armor);
 /** Distance from a point to the wall of a house (0 inside). */
 const gap = (c, x, y) => { const [dx, dy] = gaps(c, x, y); return Math.sqrt(dx * dx + dy * dy); };
 const STEP = 6; // the taking is calculated every 6 ticks (0.1 s)
@@ -110,7 +108,7 @@ export function houseStep(b, ev) {
   if (b.tick % STEP === 0) {
     const dt = STEP * DT, cnt = [new Array(n).fill(0), new Array(n).fill(0)];
     for (const u of b.units) {
-      if (!houseTaker(b, u)) continue;
+      if (!taker(u)) continue;
       const gb = u.esc !== undefined ? bossOf(b, u) : undefined; // a guard is bound to the hideout of his boss (Bene 19.12.2026): he takes no other house, he only guards
       for (let k = 0; k < n; k++) {
         if (gb && gb.bk !== k) continue;
@@ -424,7 +422,7 @@ function foeAtHouse(b, u, k) {
   if (keep && !keep.dead && !keep.home && houseIn(b, k, keep.x, keep.y)) return keep;
   let best = null, bd = 1e9;
   for (const o of b.units) {
-    if (o.team === u.team || o.dead || o.home || !houseTaker(b, o) || !houseIn(b, k, o.x, o.y)) continue; // `hid` (not seen) does not matter: the men in the area are known to the rules, that is the point
+    if (o.team === u.team || o.dead || o.home || !taker(o) || !houseIn(b, k, o.x, o.y)) continue; // `hid` (not seen) does not matter: the men in the area are known to the rules, that is the point
     const d = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
     if (d < bd) { bd = d; best = o; }
   }
@@ -448,7 +446,7 @@ const KN = new WeakMap(), NONE = new WeakMap(); // houses -> counter; unit -> { 
 const knMoved = (h) => KN.set(h, (KN.get(h) ?? 0) + 1);
 export function houseGoal(b, u) {
   const h = b.hz;
-  if (!h || !h.ids.length || !houseTaker(b, u)) return null;
+  if (!h || !h.ids.length || !taker(u)) return null;
   const reach = houseReach(b, u);
   let g = u.hg;
   if (g && gapK(b, g.k, u.x, u.y) > reach + 150) g = null; // drifted out of sight
