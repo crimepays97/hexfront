@@ -102,6 +102,16 @@ export const TUG_STRIKES = {
   emp: { price: 150, cool: 25, delay: 3, r: 345, dmg: 0, shots: 0, house: 0 },
   fire: { price: 160, cool: 25, delay: 1.5, r: 160, dmg: 15, shots: 16, house: 0 },
 };
+/** Every `every` ticks each side draws one of these by itself (new rules); name: what the windows show. */
+export const TUG_BONUS = {
+  every: 5 * 60 * 60,
+  pool: {
+    crate: { de: 'Geldkiste', en: 'Cash crate', money: 200 },
+    double: { de: 'Doppelte Lieferung', en: 'Double delivery' }, // the next one that carries cards
+    strike: { de: 'Extra-Schlag', en: 'Extra strike' }, // one call of an own strike without price and wait; only in matches with strikes
+    rage: { de: 'Mehr Schaden', en: 'More damage', ticks: 30 * 60, factor: 1.2 },
+  },
+};
 /** The picture of a strike (/img/card/<name>.webp). */
 export const STRIKE_PIC = { salvo: 'dar', airstrike: 'strike', emp: 'emp', fire: 'mol' };
 export const strikesOk = (list) => Array.isArray(list) && list.length === 2 && list[0] !== list[1] && list.every((k) => Object.hasOwn(TUG_STRIKES, k));
