@@ -398,7 +398,12 @@ export function createBattle(me = 0) {
   let clock = 0, last = -1, origin = f2w(0, 0);
   /** As f2w, written into the one vector: the picture of a full field makes nothing anew. */
   const place = (x, y, z) => at.set(origin.x + x * WS, (z + terrainH(x, y)) * WS, origin.z + y * WS);
-  const combo = createCombo(colors, place); group.add(combo.group); // the numbers of the mass hits
+  // the numbers of the mass hits and of the damage; a slam throws sparks and dust out of the same pools
+  const slam = (x, y, step) => {
+    sparks(x, y, 60, 5 + 4 * step, 240 + 60 * step);
+    for (let i = 0; i < 3 + 2 * step; i++) emit(puffs, x + around(70), y + around(40), 14, around(150 + 40 * step), 25 + rnd() * 50, around(110), 40, 130 + 25 * step, 0.55 + rnd() * 0.35, i % 2 ? 0x8a7050 : 0x4a3b2a, 0, 0.8);
+  };
+  const combo = createCombo(colors, place, slam); group.add(combo.group);
   /** A new match in the same scene (the next one against the same person): nothing of the old one stays. */
   function forget() {
     combo.forget(); seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
@@ -445,9 +450,11 @@ export function createBattle(me = 0) {
         if (u.born === undefined && !u.roof && u.t !== 'mg') continue; // houses and the like: they show their damage their own way
         if (u.dead) {
           if (live && was > 0) {
+            const killed = !(u.die <= (u.deadAt ?? b.tick)); // whose time ran out was not killed
+            if (killed) combo.loss(u.team, u.x, u.y, was);
             const big = u.t !== 'sol';
             burst(u.x, u.y, big); fall(u);
-            if (!(u.die <= (u.deadAt ?? b.tick))) combo.kill(1 - u.team, u.x, u.y, b.tick); // whose time ran out was not killed
+            if (killed) combo.kill(1 - u.team, u.x, u.y, b.tick);
             if (u.roof || u.t === 'mg') collapse(u);
             if (big) { wrecks.push({ x: u.x, y: u.y, t: clock, next: 0 }); pits.push({ x: u.x, y: u.y, turn: (u.id % 7) * 0.9 }); }
             if (wrecks.length > WRECKS) wrecks.shift();
@@ -456,7 +463,7 @@ export function createBattle(me = 0) {
           seen.set(u.id, 0);
           continue;
         }
-        if (live && was !== undefined && u.hp < was - 0.5) hit(u, was - u.hp);
+        if (live && was !== undefined && u.hp < was - 0.5) { hit(u, was - u.hp); combo.loss(u.team, u.x, u.y, was - u.hp); }
         seen.set(u.id, u.hp);
         if (u.born === undefined || n >= LIGHTS || !FLOOR_GLOW.on) continue; // the option that switches the light on the ground off counts here too
         const air = !!UNITS[u.t].air, size = (HB[u.t] ?? 24) * 5.2 * WS;
