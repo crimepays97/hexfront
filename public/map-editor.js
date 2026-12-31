@@ -105,7 +105,7 @@ export function openMapEditor(lang, done, test = false) {
       h = `<div class="me-r">${btn('pick', t.pick)}${group === 'paint' ? btn('wipetex', t.wipeTex) : btn('erase', t.erase)}</div>`;
       if (group === 'paint') { const slide = (name, label, min, max, step, v, more = '') => `<div class="me-r me-sl"><span>${label}</span><input type="range" data-slide="${name}" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${slideText(name)}</output>${more}</div>`; h += slide('rad', t.size, 25, 1000, 25, opt.rad) + slide('hard', t.edge, 0, 100, 5, Math.round(opt.hard * 100)) + `<div class="me-r"><span></span><button type="button" data-opt="hard" data-v="1">${t.hard}</button><button type="button" data-opt="hard" data-v="0">${t.soft}</button></div>` + slide('power', t.power, 5, 100, 5, Math.round(opt.power * 100)); }
       if (tool.t === 'curve' || (tool.t === 'layer' && tool.layer === 'road')) h += row(t.shape, 'shape', [['cells', t.cells], ['curve', t.curve]], opt.shape);
-      if (Object.values(LAYER_AT).includes(group) || tool.t === 'erase' || sel?.t === 'road') h += row(t.size, 'size', [1, 2, 3, 5].map((n) => [n, n * 100]), sel?.t === 'road' ? map.roads[sel.n].n : opt.size);
+      if (Object.values(LAYER_AT).includes(group) || tool.t === 'erase' || sel?.t === 'road') h += sel?.t === 'road' || tool.t === 'curve' ? row(t.size, 'size', [1, 2, 3, 5].map((n) => [n, n * 100]), sel?.t === 'road' ? map.roads[sel.n].n : lanes()) : row(t.size, 'size', [1, 2, 3, 5, 10].map((n) => [n, n * 100]), opt.size); // a curved road has at most five lanes, a brush goes to 1000
       if (draft.length) h += `<div class="me-r">${btn('dropway', '✕', 'Esc')}</div>`;
       const tall = ASSETS[sel?.t === 'item' ? map.items[sel.n].a : tool.a]; if (tall?.floors) h += row(t.floors, 'fl', Array.from({ length: tall.floors - (tall.minFl ?? 1) + 1 }, (_, i) => (tall.minFl ?? 1) + i).map((n) => [n, n]), sel?.t === 'item' ? map.items[sel.n].fl : opt.fl);
       if (group === 'base') h += facs(FACS, 'fac', opt.fac) + teams;
@@ -149,7 +149,7 @@ export function openMapEditor(lang, done, test = false) {
     const A = draft[0];
     if (Math.hypot(B.x - A.x, B.y - A.y) < Math.max(60, view.d / 70)) { dropWay(); return; } // a second click on A takes it back
     if ((map.roads?.length ?? 0) >= LIM.roads) { say(t.full); dropWay(); return; }
-    snap(); (map.roads ??= []).push({ k: tool.kind, n: opt.size, ...wayOf(A, B) }); draft = []; held = null; scene.way(null); after('land'); sel = { t: 'road', n: map.roads.length - 1 }; mark(); options(); bar();
+    snap(); (map.roads ??= []).push({ k: tool.kind, n: lanes(), ...wayOf(A, B) }); draft = []; held = null; scene.way(null); after('land'); sel = { t: 'road', n: map.roads.length - 1 }; mark(); options(); bar();
   }
   /** The knots of a road; one that was drawn point by point gets its points as knots, all of them held. */
   const knotsOf = (q) => { if (q.c) return q; const c = q.p.length <= LIM.knots ? q.p : Array.from({ length: LIM.knots }, (_, i) => q.p[Math.round((i * (q.p.length - 1)) / (LIM.knots - 1))]); return { ...q, c, h: c.map((_, i) => i).slice(1, -1) }; };
@@ -196,7 +196,8 @@ export function openMapEditor(lang, done, test = false) {
   function endWay() { dropWay(); }
   function dropWay() { if (!draft.length) return; draft = []; held = null; scene.way(null); options(); }
   /** The road as it would be with B at the point under the pointer. */
-  const showWay = (B) => scene.way(draft.length && B && tool.t === 'curve' && Math.hypot(B.x - draft[0].x, B.y - draft[0].y) > 40 ? { k: tool.kind, n: opt.size, p: wayOf(draft[0], B).p } : null);
+  const lanes = () => Math.min(5, opt.size);
+  const showWay = (B) => scene.way(draft.length && B && tool.t === 'curve' && Math.hypot(B.x - draft[0].x, B.y - draft[0].y) > 40 ? { k: tool.kind, n: lanes(), p: wayOf(draft[0], B).p } : null);
   function use(next) { endWay(); held = null; tool = next; rule = { a: null, b: null }; laid = -1; tip = null; if (next.t !== 'pick') sel = null; scene.ghost(null, []); mark(); options(); press(); }
 
   // ---- ruler (Bene 30.12.2026): two points on the ground and the way between them, in metres like the ranges ----
@@ -307,7 +308,7 @@ export function openMapEditor(lang, done, test = false) {
   /** What the tool shows under the pointer. */
   function hover(e, at) {
     let p = at ?? scene.at(e.clientX, e.clientY); if (p && !on && (tool.t === 'ruler' || tool.t === 'tex' || tool.t === 'unit')) p = onGrid(p, e.shiftKey); aim = p; if (tool.t !== 'curve') held = null; if (tool.t === 'ruler' || tool.t === 'area' || (tool.t === 'tex' && !on)) { reach(null); scene.ghost(null, []); return; } if (!p || on) { reach(null); scene.ghost(null, on && strike && p ? [[p[0], p[1], 60, 60]] : []); return; }
-    if (tool.t === 'curve') { reach(null); if (!draft.length && knotAt(e) >= 0) { held = null; scene.ghost(null, []); return; } const q = aimAt(p, { from: draft[0], shift: e.shiftKey }), r = roadWidth(opt.size) / 2; held = q.held; showWay(q); scene.ghost(null, [[q.x, q.y, r, r]]); return; }
+    if (tool.t === 'curve') { reach(null); if (!draft.length && knotAt(e) >= 0) { held = null; scene.ghost(null, []); return; } const q = aimAt(p, { from: draft[0], shift: e.shiftKey }), r = roadWidth(lanes()) / 2; held = q.held; showWay(q); scene.ghost(null, [[q.x, q.y, r, r]]); return; }
     if (tool.t === 'item') { const i = newItem(p[0], p[1], e.shiftKey, e.ctrlKey || e.metaKey); scene.ghost(i, [foot(i)], !fits(map, i) || !itemIn(i)); }
     else if (tool.t === 'layer') { const c = brush(map, p[0], p[1], opt.size).filter(cellIn); scene.ghost(null, c.map(cellBox), !c.some((k) => paintable(map, tool.layer, k))); }
     else if (tool.t === 'erase') scene.ghost(null, brush(map, p[0], p[1], opt.size).filter(cellIn).map(cellBox), true);

@@ -113,55 +113,80 @@ export function anchorAt(anchors, x, y, reach) {
   return best;
 }
 /** Where paved roads meet (Bene 31.12.2026): the picture puts a crossing there, with zebra stripes, stop lines and traffic lights. Looks only, no rule reads it.
- *  -> [{ x, y, kind, surface: the outline of the open surface [[x, y], …], arms: [{ h: half width, mouth: where the arm leaves the surface, along its line, line: [[x, y], …] outwards }] }] */
+ *  -> [{ x, y, kind, surface: the outline of the open surface [[x, y], …], arms: [{ h: half width, mouth: where the arm leaves the surface, along its line, line: [[x, y], …] outwards }] }]
+ *  with two more lists on it: bends (two roads that end at each other at an angle: the same surface, no markings) and cuts ([{ q: curved road | m: run of painted cells,
+ *  from, to }], lengths along the line): there the road itself is not drawn, the surface takes its place, so that no edge line or road end reaches into it. */
 export function junctions(map) {
   const PAVED = { aegis: 1, krasny: 1, cartel: 1 }, lines = [];
-  const add = (kind, h, p) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); lines.push({ kind, h, p, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }); };
-  for (const q of map.roads ?? []) if (PAVED[q.k]) add(q.k, roadWidth(q.n) / 2, roadPath(q.p, 50));
-  for (const q of roadRuns(map, new Set(dirtTracks(map).map((t) => keyOf(t.c, t.r))))) if (PAVED[q.kind]) { const a = q.len / 2; add(q.kind, roadWidth(q.n) / 2, q.v ? [[q.x, q.y - a], [q.x, q.y + a]] : [[q.x - a, q.y], [q.x + a, q.y]]); }
-  // where do two lines cross? Each end reaches a little further, so that a road that stops on another one meets it
+  const add = (kind, h, p, src) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); lines.push({ kind, h, p, src, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }); };
+  (map.roads ?? []).forEach((q, i) => { if (PAVED[q.k]) add(q.k, roadWidth(q.n) / 2, roadPath(q.p), { q: i }); });
+  roadRuns(map, new Set(dirtTracks(map).map((t) => keyOf(t.c, t.r)))).forEach((q, i) => { if (PAVED[q.kind]) { const a = q.len / 2; add(q.kind, roadWidth(q.n) / 2, q.v ? [[q.x, q.y - a], [q.x, q.y + a]] : [[q.x - a, q.y], [q.x + a, q.y]], { m: i }); } });
+  // the point of a line nearest to (x, y): distance, segment, place and the length of the line up to there
+  const nearest = (p, x, y) => {
+    let at = 0, best = null;
+    for (let s = 0; s + 1 < p.length; s++) {
+      const [ax, ay] = p[s], dx = p[s + 1][0] - ax, dy = p[s + 1][1] - ay, l = Math.hypot(dx, dy), f = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (l * l))) : 0, d = Math.hypot(x - ax - dx * f, y - ay - dy * f);
+      if (!best || d < best.d) best = { d, s, p: [ax + dx * f, ay + dy * f], at: at + l * f };
+      at += l;
+    }
+    return best;
+  };
+  const found = [], meet = (x, y, i, j) => {
+    const near = found.find((c) => Math.hypot(c.x - x, c.y - y) < Math.max(lines[i].h, lines[j].h) * 2 + 60);
+    if (near) { near.ids.add(i).add(j); near.x = (near.x * near.n + x) / (near.n + 1); near.y = (near.y * near.n + y) / (near.n + 1); near.n++; }
+    else found.push({ x, y, n: 1, ids: new Set([i, j]) });
+  };
+  // where do two lines cross? Each end reaches a little further, so that a road that stops on another one meets it.
+  // The segments lie in bundles of eight with a box round each, so that only roads that are close are compared (this runs while the editor erases)
+  const bundles = (p) => { const out = []; for (let i = 0; i + 1 < p.length; i += 8) { const q = p.slice(i, i + 9), xs = q.map((v) => v[0]), ys = q.map((v) => v[1]); out.push({ q, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }); } return out; };
+  const apart = (a, b) => a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3];
   const longer = (p, by) => { const end = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + ((a[0] - b[0]) / l) * by, a[1] + ((a[1] - b[1]) / l) * by]; }; return [end(p[0], p[1]), ...p.slice(1, -1), end(p[p.length - 1], p[p.length - 2])]; };
-  const found = [];
   for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
     const A = lines[i], B = lines[j], pad = A.h + B.h + 60;
     if (A.box[0] > B.box[2] + pad || B.box[0] > A.box[2] + pad || A.box[1] > B.box[3] + pad || B.box[1] > A.box[3] + pad) continue;
-    const a = longer(A.p, B.h + 30), b = longer(B.p, A.h + 30);
-    for (let s = 0; s + 1 < a.length; s++) for (let t = 0; t + 1 < b.length; t++) {
-      const ux = a[s + 1][0] - a[s][0], uy = a[s + 1][1] - a[s][1], vx = b[t + 1][0] - b[t][0], vy = b[t + 1][1] - b[t][1], cross = ux * vy - uy * vx;
+    const b = bundles(longer(B.p, A.h + 30));
+    for (const u of bundles(longer(A.p, B.h + 30))) for (const v of b) if (!apart(u.box, v.box)) for (let s = 0; s + 1 < u.q.length; s++) for (let t = 0; t + 1 < v.q.length; t++) {
+      const a = u.q, b = v.q, ux = a[s + 1][0] - a[s][0], uy = a[s + 1][1] - a[s][1], vx = b[t + 1][0] - b[t][0], vy = b[t + 1][1] - b[t][1], cross = ux * vy - uy * vx;
       if (Math.abs(cross) < 0.42 * Math.hypot(ux, uy) * Math.hypot(vx, vy)) continue; // (nearly) side by side: no crossing
       const wx = b[t][0] - a[s][0], wy = b[t][1] - a[s][1], f = (wx * vy - wy * vx) / cross, g = (wx * uy - wy * ux) / cross;
       if (f < 0 || f > 1 || g < 0 || g > 1) continue;
-      const x = a[s][0] + ux * f, y = a[s][1] + uy * f, near = found.find((c) => Math.hypot(c.x - x, c.y - y) < Math.max(A.h, B.h) * 2 + 60);
-      if (near) { near.ids.add(i).add(j); near.x = (near.x * near.n + x) / (near.n + 1); near.y = (near.y * near.n + y) / (near.n + 1); near.n++; }
-      else found.push({ x, y, n: 1, ids: new Set([i, j]) });
+      meet(a[s][0] + ux * f, a[s][1] + uy * f, i, j);
     }
+    // a road that ends on the other one at a flat angle never crosses its middle line that steeply
+    for (const [E, O, e, o] of [[A, B, i, j], [B, A, j, i]]) for (const [x, y] of [E.p[0], E.p[E.p.length - 1]]) { const n = nearest(O.p, x, y); if (n.d <= O.h) meet(n.p[0], n.p[1], e, o); }
   }
-  const out = [];
+  const out = [], bends = [], cuts = [];
   for (const c of found) {
     if (keyOf(Math.floor(c.x / CELL), Math.floor(c.y / CELL)) in map.layers.water) continue;
-    const ids = [...c.ids], wide = Math.max(...ids.map((i) => lines[i].h)), arms = [];
+    const ids = [...c.ids], wide = Math.max(...ids.map((i) => lines[i].h)), ways = []; // the two directions of every line from here
     for (const i of ids) {
-      const L = lines[i]; let at = 0, best = null;
-      for (let s = 0; s + 1 < L.p.length; s++) {
-        const [ax, ay] = L.p[s], dx = L.p[s + 1][0] - ax, dy = L.p[s + 1][1] - ay, l = Math.hypot(dx, dy), f = l ? Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.y - ay) * dy) / (l * l))) : 0, d = Math.hypot(c.x - ax - dx * f, c.y - ay - dy * f);
-        if (!best || d < best.d) best = { d, s, p: [ax + dx * f, ay + dy * f] };
-        at += l;
-      }
-      if (!best || best.d > L.h + wide + 60) continue;
+      const L = lines[i], best = nearest(L.p, c.x, c.y);
+      if (best.d > L.h + wide + 60) continue;
       const reach = Math.max(...ids.filter((k) => k !== i).map((k) => lines[k].h)) + 150;
-      for (const line of [[best.p, ...L.p.slice(best.s + 1)], [best.p, ...L.p.slice(0, best.s + 1).reverse()]]) {
+      for (const fwd of [true, false]) {
+        const line = fwd ? [best.p, ...L.p.slice(best.s + 1)] : [best.p, ...L.p.slice(0, best.s + 1).reverse()];
         let len = 0; for (let s = 1; s < line.length; s++) len += Math.hypot(line[s][0] - line[s - 1][0], line[s][1] - line[s - 1][1]);
-        if (len < reach) continue; // the road ends here: no arm this way
-        const to = alongLine(line, reach), dx = to.x - best.p[0], dy = to.y - best.p[1], l = Math.hypot(dx, dy) || 1;
-        arms.push({ dx: dx / l, dy: dy / l, h: L.h, kind: L.kind, len, line });
+        let near = line.length; for (let s = 1, l = 0; s < line.length; s++) { l += Math.hypot(line[s][0] - line[s - 1][0], line[s][1] - line[s - 1][1]); if (l > 900) { near = s + 1; break; } }
+        const w = { i, fwd, at: best.at, len, line, near: line.slice(0, near), arm: false }; // near: as far as a mouth can reach
+        if (len >= reach) { const to = alongLine(line, reach), dx = to.x - best.p[0], dy = to.y - best.p[1], l = Math.hypot(dx, dy) || 1; Object.assign(w, { arm: true, dx: dx / l, dy: dy / l, h: L.h, kind: L.kind }); }
+        ways.push(w);
       }
     }
-    const kept = []; for (const a of arms.sort((a, b) => b.h - a.h || b.len - a.len)) if (!kept.some((o) => o.dx * a.dx + o.dy * a.dy > 0.866)) kept.push(a);
-    if (kept.length < 3) continue; // a bend or a road that goes on is no crossing
-    for (const a of kept) {
+    // two directions are one road only if they stay on top of each other; a flat fork is two arms, with the crossing where they have come apart
+    const together = (o, a) => { if (o.dx * a.dx + o.dy * a.dy <= 0.906) return false; const p = alongLine(a.line, Math.min(a.len, o.len, 700)); return nearest(o.near, p.x, p.y).d < o.h; };
+    const kept = []; for (const a of ways.filter((w) => w.arm).sort((a, b) => b.h - a.h || b.len - a.len)) { const same = kept.find((o) => together(o, a)); if (same) a.as = same; else kept.push(a); }
+    // two roads that end here at an angle: a joint without markings
+    const bend = kept.length === 2 && kept[0].i !== kept[1].i && kept[0].dx * kept[1].dx + kept[0].dy * kept[1].dy > -0.985 && kept.every((a) => ways.some((w) => w.i === a.i && !w.arm && w.len < wide + 60));
+    if (kept.length < 3 && !bend) continue; // a road that goes on is no crossing
+    for (const a of kept) { // the arm begins where its edges are clear of every other road, however flat the angle
       let t = 0;
-      for (const b of kept) { const cos = a.dx * b.dx + a.dy * b.dy; if (b === a || cos < -0.906) continue; t = Math.max(t, (b.h + a.h * cos) / Math.sqrt(Math.max(0.05, 1 - cos * cos))); }
-      a.mouth = Math.min(a.len, Math.min(t, wide * 3) + 36); // 36: the round kerb of the corner
+      for (const b of kept) {
+        if (b === a || a.dx * b.dx + a.dy * b.dy < -0.906) continue;
+        const end = Math.min(a.len, 700); let s = 0;
+        for (; s < end; s += 6) { const p = alongLine(a.line, s), nx = -p.dy * a.h * 0.98, ny = p.dx * a.h * 0.98; if (Math.min(nearest(b.near, p.x + nx, p.y + ny).d, nearest(b.near, p.x - nx, p.y - ny).d) >= b.h - 1) break; }
+        t = Math.max(t, s);
+      }
+      a.mouth = Math.min(a.len, t + 36); // 36: the round kerb of the corner
     }
     kept.sort((a, b) => Math.atan2(a.dy, a.dx) - Math.atan2(b.dy, b.dx));
     // the outline: across the mouth of every arm, then round the corner to the next one
@@ -169,13 +194,31 @@ export function junctions(map) {
     kept.forEach((a, i) => {
       const k = (i + 1) % kept.length, b = kept[k], P = ends[i][1], R = ends[k][0], turn = (Math.atan2(b.dy, b.dx) - Math.atan2(a.dy, a.dx) + Math.PI * 2) % (Math.PI * 2);
       surface.push(ends[i][0], P);
-      if (turn > 2.96) return; // the straight side of a T
+      if (turn > 2.96 && !bend) return; // the straight side of a T
       const cross = a.dx * b.dy - a.dy * b.dx; if (Math.abs(cross) < 0.2) return;
-      const ax = c.x - a.dy * a.h, ay = c.y + a.dx * a.h, bx = c.x + b.dy * b.h, by = c.y - b.dx * b.h, s = ((bx - ax) * b.dy - (by - ay) * b.dx) / cross, C = [ax + a.dx * s, ay + a.dy * s];
+      const ax = c.x - a.dy * a.h, ay = c.y + a.dx * a.h, bx = c.x + b.dy * b.h, by = c.y - b.dx * b.h, s = ((bx - ax) * b.dy - (by - ay) * b.dx) / cross;
+      let C = [ax + a.dx * s, ay + a.dy * s]; const far = Math.hypot(C[0] - c.x, C[1] - c.y), most = turn > Math.PI ? wide * 2.5 : Math.max(a.mouth, b.mouth);
+      if (far > most) C = [c.x + ((C[0] - c.x) * most) / far, c.y + ((C[1] - c.y) * most) / far];
       for (let f = 1; f < 6; f++) { const u = f / 6, v = 1 - u; surface.push([v * v * P[0] + 2 * u * v * C[0] + u * u * R[0], v * v * P[1] + 2 * u * v * C[1] + u * u * R[1]]); }
     });
-    out.push({ x: c.x, y: c.y, kind: kept.reduce((m, a) => (a.h > m.h ? a : m)).kind, surface, arms: kept.map((a) => ({ h: a.h, mouth: a.mouth, len: a.len, line: a.line })) });
+    (bend ? bends : out).push({ x: c.x, y: c.y, kind: kept.reduce((m, a) => (a.h > m.h ? a : m)).kind, surface, arms: kept.map((a) => ({ h: a.h, mouth: a.mouth, len: a.len, line: a.line })) });
+    // what the surface takes over: each line from here to the mouth of its arm; a short overshoot goes altogether
+    for (const i of new Set(ways.map((w) => w.i))) {
+      const [f, b] = [true, false].map((fwd) => ways.find((w) => w.i === i && w.fwd === fwd)), take = (w) => (w.arm ? (w.as ?? w).mouth : w.len < wide + 60 ? w.len + 1 : 0);
+      cuts.push({ ...lines[i].src, from: f.at - take(b), to: f.at + take(f) });
+    }
   }
+  return Object.assign(out, { bends, cuts });
+}
+/** A line without the stretches [{ from, to }] (lengths along it) -> the pieces that are left. */
+export function cutLine(p, cuts) {
+  const at = [0];
+  for (let i = 1; i < p.length; i++) at.push(at[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const len = at[at.length - 1], point = (s) => { let i = 0; while (i + 2 < p.length && at[i + 1] < s) i++; const f = (s - at[i]) / (at[i + 1] - at[i] || 1); return [p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f]; };
+  const out = []; let from = 0;
+  const keep = (to) => { if (to - from > 4) out.push([point(from), ...p.filter((_, i) => at[i] > from + 1 && at[i] < to - 1), point(to)]); };
+  for (const c of [...cuts].sort((a, b) => a.from - b.from)) { if (c.from > from) keep(Math.min(len, c.from)); from = Math.max(from, c.to); if (from >= len) return out; }
+  keep(len);
   return out;
 }
 /** The point this far along a line of points and the direction there. */

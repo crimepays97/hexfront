@@ -19,7 +19,7 @@ import { SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
 import { current } from './colors.js';
 import { ASSETS, footOf } from './map-assets.js';
-import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras, dirtTracks, waterLevel, roadPath, junctions, itemBox } from './map-data.js';
+import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras, dirtTracks, waterLevel, roadPath, junctions, cutLine, itemBox } from './map-data.js';
 import { inside as inBox } from './tilt.js';
 import { is2050 } from './map-theme.js';
 import { tile2050 } from './world-2050.js';
@@ -125,12 +125,19 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     if (any && !skin) { skin = new THREE.Mesh(bare ? paint.pieces(map) : landGeo, paint.mat); skin.position.copy(f2w(0, 0)); skin.receiveShadow = true; skin.renderOrder = -1; G.land.add(skin); }
   }
   /** A curved road without the stretches over water (there a bridge carries the way, painted in cells). */
-  function dryPieces(map, p) {
+  function dryPieces(map, line) {
     const out = [[]];
-    for (const [x, y] of roadPath(p)) { if (keyOf(Math.floor(x / CELL), Math.floor(y / CELL)) in map.layers.water) { if (out[out.length - 1].length) out.push([]); } else out[out.length - 1].push([x, y]); }
+    for (const [x, y] of line) { if (keyOf(Math.floor(x / CELL), Math.floor(y / CELL)) in map.layers.water) { if (out[out.length - 1].length) out.push([]); } else out[out.length - 1].push([x, y]); }
     return out.filter((l) => l.length > 1);
   }
   let way = null, wayKey = ''; // the curved road that is being drawn
+  // a curved road takes long to build (about 70 ms): it is kept as long as its stretch stays the same, so that the eraser does not stutter
+  const curves = new Map(), freeCurve = (g) => g.traverse((q) => q.geometry?.dispose());
+  function curve(map, q, piece, z, used) {
+    const key = [q.k, q.n, z, map.w, map.h, piece.map((p) => Math.round(p[0]) + ',' + Math.round(p[1])).join(';')].join('|'); let g = curves.get(key);
+    if (!g) { g = curveMesh(q.k, piece, z, q.n, f2w(0, 0)); g.traverse((o) => { o.userData.own = false; }); curves.set(key, g); }
+    used.add(key); return g.clone(); // the copy shares the shapes, so that the look of the HQ mode does not stick to the kept one
+  }
   function land() {
     const map = getMap(), origin = f2w(0, 0), s = landShape(map); empty(G.land, true); empty(G.deck, true); freeJoints(); empty(G.road);
     const add = (geo, m, y = 0) => { const o = new THREE.Mesh(geo, m); o.position.copy(origin); o.position.y = y; o.receiveShadow = true; G.land.add(o); return o; };
@@ -148,12 +155,18 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     const tracks = dirtTracks(map), trackKits = new Map(); // in blocks of 1000, like the bridges
     for (const t of tracks) { const key = Math.floor(t.c / 10) + ',' + Math.floor(t.r / 10); if (!trackKits.has(key)) trackKits.set(key, makeWorldKit(S)); dirtCell(trackKits.get(key), t); }
     for (const k of trackKits.values()) { const o = new THREE.Mesh(k.done(), materials().one); o.position.copy(origin); G.road.add(o); }
-    for (const q of roadRuns(map, new Set(tracks.map((t) => keyOf(t.c, t.r))))) { const o = roadMesh(q.kind, q.len, q.v ? 0.42 : 0.3, q.n); o.position.copy(f2w(q.x, q.y)); if (q.v) o.rotation.y = -Math.PI / 2; G.road.add(o); }
-    (map.roads ?? []).forEach((q, n) => { for (const piece of dryPieces(map, q.p)) G.road.add(curveMesh(q.k, piece, 0.5 + (n % 8) * 0.06, q.n, origin)); }); // curved roads lie on the straight ones
-    const j = roadExtras(map), meet = junctions(map), crossed = (s) => meet.some((c) => Math.hypot(c.x - s.x, c.y - s.y) < Math.max(...c.arms.map((a) => a.mouth)));
+    const meet = junctions(map), meets = [...meet, ...meet.bends]; // where roads meet, their own surface takes the place of the roads
+    roadRuns(map, new Set(tracks.map((t) => keyOf(t.c, t.r)))).forEach((q, i) => {
+      const a = q.len / 2, line = q.v ? [[q.x, q.y - a], [q.x, q.y + a]] : [[q.x - a, q.y], [q.x + a, q.y]];
+      for (const [[x0, y0], [x1, y1]] of cutLine(line, meet.cuts.filter((c) => c.m === i)).map((l) => [l[0], l[l.length - 1]])) { const o = roadMesh(q.kind, Math.hypot(x1 - x0, y1 - y0), q.v ? 0.42 : 0.3, q.n); o.position.copy(f2w((x0 + x1) / 2, (y0 + y1) / 2)); if (q.v) o.rotation.y = -Math.PI / 2; G.road.add(o); }
+    });
+    const used = new Set();
+    (map.roads ?? []).forEach((q, n) => { for (const whole of cutLine(roadPath(q.p), meet.cuts.filter((c) => c.q === n))) for (const piece of dryPieces(map, whole)) G.road.add(curve(map, q, piece, 0.5 + (n % 8) * 0.06, used)); }); // curved roads lie on the straight ones
+    for (const [key, g] of curves) if (!used.has(key)) { freeCurve(g); curves.delete(key); }
+    const j = roadExtras(map), crossed = (s) => meets.some((c) => Math.hypot(c.x - s.x, c.y - s.y) < Math.max(...c.arms.map((a) => a.mouth)));
     j.stones = j.stones.filter((s) => !crossed(s));
     if (j.rects.length || j.stones.length) { const o = joints = roadJoints(j.rects, j.stones); o.position.copy(origin); G.road.add(o); }
-    if (meet.length) { const houses = map.items.filter((i) => ASSETS[i.a].col === 'house').map(itemBox), o = junctionMesh(meet, (x, y) => houses.some((h) => inBox(h, x, y, 6))); o.position.copy(origin); G.road.add(o); }
+    if (meets.length) { const houses = map.items.filter((i) => ASSETS[i.a].col === 'house').map(itemBox), o = junctionMesh(meets.map((c) => (meet.bends.includes(c) ? { ...c, plain: true } : c)), (x, y) => houses.some((h) => inBox(h, x, y, 6))); o.position.copy(origin); G.road.add(o); }
     if (hq) hqBases(G.road, true);
     painted(true);
   }
@@ -246,7 +259,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       const key = q && q.p.length > 1 ? JSON.stringify(q) : '';
       if (key === wayKey) return;
       wayKey = key; if (way) { G.marks.remove(way); way.traverse((o) => o.geometry?.dispose()); way = null; }
-      if (key) { way = new THREE.Group(); for (const piece of dryPieces(getMap(), q.p)) way.add(curveMesh(q.k, piece, 1.1, q.n, f2w(0, 0))); G.marks.add(way); }
+      if (key) { way = new THREE.Group(); for (const piece of dryPieces(getMap(), roadPath(q.p))) way.add(curveMesh(q.k, piece, 1.1, q.n, f2w(0, 0))); G.marks.add(way); }
     },
     /** The point of the field under the pointer, or null. */
     at(cx, cy) { if (!ctx) return null; aim(cx, cy); return ray.ray.intersectPlane(floor, spot) ? ctx.toField(spot) : null; },
@@ -290,7 +303,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
     },
     dispose() { // everything that is this map's own; shapes and roads kept in map-models.js stay
-      empty(G.land, true); empty(G.deck, true); freeJoints();
+      empty(G.land, true); empty(G.deck, true); freeJoints(); for (const g of curves.values()) freeCurve(g); curves.clear();
       for (const set of solids.values()) for (const e of set) e.o.traverse((q) => q.geometry?.dispose()); solids.clear(); empty(G.solid); moving.length = 0;
       paint?.dispose(); for (const m of [ground, outer, wMat, gridM, edgeM, plateM]) m.dispose(); if (veil) { veil.geometry.dispose(); veil.material.map.dispose(); veil.material.dispose(); }
       for (const d of deco.values()) d.m.dispose(); if (sky) { sky.geometry.dispose(); sky.material.map?.dispose(); sky.material.dispose(); } tile.dispose(); },

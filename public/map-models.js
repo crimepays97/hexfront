@@ -144,11 +144,19 @@ export function junctionMesh(list, blocked = () => false) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     const m = new THREE.Mesh(g, mat(SURFACE[j.kind])); m.receiveShadow = true; m.material.side = THREE.FrontSide; m.userData.own = true; out.add(m);
+    // the arms themselves: what the roads left out up to the mouth (near the middle the outline above covers; a square end there would stick out of a round corner)
     for (const a of j.arms) {
+      const flat = [], edge = (s) => { const p = alongLine(a.line, s), nx = -p.dy * a.h, ny = p.dx * a.h; return [[p.x - nx, p.y - ny], [p.x + nx, p.y + ny]]; };
+      for (let s = Math.min(a.mouth, a.h), from = edge(s); s < a.mouth; s += 20) { const to = edge(Math.min(a.mouth, s + 20)); for (const p of [from[0], from[1], to[0], to[0], from[1], to[1]]) flat.push(...P(p)); from = to; }
+      const under = new THREE.BufferGeometry(); under.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
+      under.setAttribute('normal', new THREE.Float32BufferAttribute(flat.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+      const way = new THREE.Mesh(under, mat(SURFACE[j.kind])); way.receiveShadow = true; way.userData.own = true; out.add(way);
+    }
+    for (const a of j.plain ? [] : j.arms) {
       if (a.len < a.mouth + 100) continue; // too short for markings
       const bar = (p, side, along, across, z = Z, h = 0.14, col = WHITE) => k.box((p.x - p.dy * side) / Q, (p.y + p.dx * side) / Q, along / Q, across / Q, z, h, col, Math.atan2(p.dy, p.dx));
-      const zebra = alongLine(a.line, a.mouth + 31), count = Math.max(2, Math.floor((a.h * 2 - 16) / 28));
-      for (let i = 0; i < count; i++) bar(zebra, (i - (count - 1) / 2) * 28, 46, 14);
+      const zebra = alongLine(a.line, a.mouth + 31), count = Math.max(2, Math.floor((a.h * 2 - 3) / 11)); // a real zebra crossing: many narrow stripes along the road, the gaps as wide as they are
+      for (let i = 0; i < count; i++) bar(zebra, (i - (count - 1) / 2) * 11, 48, 5.8);
       // whoever drives in comes against the direction of the arm: on their right is the side -n of the arm
       const stop = alongLine(a.line, a.mouth + 72); bar(stop, -(a.h / 2 - 1), 9, a.h - 6);
       const side = -(a.h + 14), px = stop.x - stop.dy * side, py = stop.y + stop.dx * side;
@@ -225,11 +233,12 @@ export function curveMesh(kind, line, z, n, origin) {
   const spot = (s) => { let lo = 0, hi = at.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (at[m] <= s) lo = m; else hi = m - 1; } const [ax, ay] = line[lo], [bx, by] = line[lo + 1], l = at[lo + 1] - at[lo] || 1, f = (s - at[lo]) / l; return [ax + (bx - ax) * f, ay + (by - ay) * f, (bx - ax) / l, (by - ay) / l]; };
   // the direction turns softly from point to point, so that the edges of a bend show no notches
   const heading = (s) => { const a = spot(Math.max(0, s - 20)), b = spot(Math.min(len, s + 20)), x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  const known = new Map(), place = (s) => { let q = known.get(s); if (!q) { const p = spot(s), h = heading(s); known.set(s, q = [p[0], p[1], h[0], h[1]]); } return q; }; // many corners share their place along the road
   made.traverse((o) => {
     if (!o.isMesh) return;
     const g = sliced(o.geometry, 30 * WS), p = g.attributes.position, nr = g.attributes.normal;
     for (let i = 0; i < p.count; i++) {
-      const s = p.getX(i) / WS + len / 2, v = p.getZ(i) / WS, [px, py] = spot(s), [tx, ty] = heading(s);
+      const s = p.getX(i) / WS + len / 2, v = p.getZ(i) / WS, [px, py, tx, ty] = place(s);
       p.setXYZ(i, (px - ty * v) * WS, p.getY(i), (py + tx * v) * WS);
       if (nr) { const x = nr.getX(i), zn = nr.getZ(i); nr.setXYZ(i, x * tx - zn * ty, nr.getY(i), x * ty + zn * tx); }
     }
@@ -239,19 +248,29 @@ export function curveMesh(kind, line, z, n, origin) {
   });
   return out;
 }
-/** A copy of the shape whose triangles are no longer than `step` along x (a long box has corners only at its ends and could not be bent). */
+/** A copy of the shape whose triangles are no longer than `step` along x (a long box has corners only at its ends and could not be bent).
+ *  All numbers of a corner lie side by side in one list, a triangle is three places in it: a road of 4000 units was a thousand small arrays before. */
 function sliced(src, step) {
-  const g = src.index ? src.toNonIndexed() : src, names = Object.keys(g.attributes), list = names.map((k) => g.attributes[k]), count = g.attributes.position.count, X = names.indexOf('position');
-  const out = list.map(() => []), corner = (i) => list.map((a) => Array.from({ length: a.itemSize }, (_, c) => a.getComponent(i, c)));
+  const g = src.index ? src.toNonIndexed() : src, names = Object.keys(g.attributes), list = names.map((k) => g.attributes[k]), count = g.attributes.position.count;
+  const W = list.reduce((s, a) => s + a.itemSize, 0), X = list.slice(0, names.indexOf('position')).reduce((s, a) => s + a.itemSize, 0);
+  let pool = new Float32Array(Math.max(1, count) * W * 8), used = 0;
+  const room = () => { if ((used + 1) * W > pool.length) { const more = new Float32Array(pool.length * 2); more.set(pool); pool = more; } return used++; };
+  for (let i = 0; i < count; i++) { let o = room() * W; for (const a of list) for (let c = 0; c < a.itemSize; c++) pool[o++] = a.getComponent(i, c); }
+  const mid = (p, q) => { const v = room(); for (let k = 0; k < W; k++) pool[v * W + k] = (pool[p * W + k] + pool[q * W + k]) / 2; return v; };
+  const done = [];
   const cut = (a, b, c, deep) => {
-    const span = (p, q) => Math.abs(p[X][0] - q[X][0]), ab = span(a, b), bc = span(b, c), ca = span(c, a), m = Math.max(ab, bc, ca);
-    if (m <= step || deep > 10) { for (const v of [a, b, c]) v.forEach((values, k) => out[k].push(...values)); return; }
-    const mid = (p, q) => p.map((values, k) => values.map((w, c) => (w + q[k][c]) / 2));
+    const ax = pool[a * W + X], bx = pool[b * W + X], cx = pool[c * W + X], ab = Math.abs(ax - bx), bc = Math.abs(bx - cx), ca = Math.abs(cx - ax), m = Math.max(ab, bc, ca);
+    if (m <= step || deep > 10) { done.push(a, b, c); return; }
     if (m === ab) { const d = mid(a, b); cut(a, d, c, deep + 1); cut(d, b, c, deep + 1); } else if (m === bc) { const d = mid(b, c); cut(a, b, d, deep + 1); cut(a, d, c, deep + 1); } else { const d = mid(c, a); cut(a, b, d, deep + 1); cut(d, b, c, deep + 1); }
   };
-  for (let i = 0; i + 2 < count; i += 3) cut(corner(i), corner(i + 1), corner(i + 2), 0);
+  for (let i = 0; i + 2 < count; i += 3) cut(i, i + 1, i + 2, 0);
   const made = new THREE.BufferGeometry();
-  names.forEach((k, n) => made.setAttribute(k, new THREE.Float32BufferAttribute(out[n], list[n].itemSize)));
+  let from = 0;
+  names.forEach((k, n) => {
+    const size = list[n].itemSize, out = new Float32Array(done.length * size);
+    for (let i = 0; i < done.length; i++) for (let c = 0; c < size; c++) out[i * size + c] = pool[done[i] * W + from + c];
+    made.setAttribute(k, new THREE.BufferAttribute(out, size)); from += size;
+  });
   if (g !== src) g.dispose();
   return made;
 }
