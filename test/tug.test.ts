@@ -47,7 +47,7 @@ describe("Tauziehen: the new rules (tug.v2)", () => {
   });
   it("the first delivery comes after 5 s, then every 15 s, with much more money", () => {
     const b = v2();
-    expect(b.money).toEqual([240, 240]);
+    expect(b.money).toEqual([120, 120]);
     order(b, 0, "uzi");
     run(b, 4.5);
     expect(units(b, 0).length).toBe(0);
@@ -57,9 +57,16 @@ describe("Tauziehen: the new rules (tug.v2)", () => {
     expect(units(b, 0).length).toBe(1);
     run(b, 1.5);
     expect(units(b, 0).length).toBe(2);
+    b.tick = TUG.v2.ramp.ticks; // past the run-up
     const had = b.money[0];
     run(b, 60);
     expect(b.money[0] - had).toBeCloseTo(60 * 2 * 2.5, 0); // orders round to 0.1
+  });
+  it("the income runs up from 45 % to the full rate at 4:00; the old rules do not", () => {
+    const b = v2(), old = make();
+    const at = (m: any, min: number) => { m.tick = min * 60 * 60; return tugRate(m, 0); };
+    expect([at(b, 0), at(b, 2), at(b, 5)].map((r) => +r.toFixed(3))).toEqual([2.25, 3.625, 5]);
+    expect([at(old, 0), at(old, 2), at(old, 5)]).toEqual([2, 2, 2]);
   });
   it("in overtime the traps of both sides are off", () => {
     const b = v2();

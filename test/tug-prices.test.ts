@@ -4,7 +4,7 @@ import { TUG_LOADOUT, tugRules } from "../public/tug-cards.js";
 import { tugNextUp } from "../public/tug.js";
 
 describe("tug: prices of the rules of the match", () => {
-  for (const [v2, worker, tier2, up2] of [[false, 36, 120, 70], [true, 54, 280, 105]] as const) {
+  for (const [v2, worker, tier2, up2] of [[false, 36, 120, 70], [true, 120, 280, 220]] as const) {
     it(`${v2 ? "new" : "old"} rules: worker ${worker}, tier 2 ${tier2}, worker level 2 ${up2}`, () => {
       const b: any = createRt(1, { tug: { v2, loadout: [TUG_LOADOUT, TUG_LOADOUT] } });
       const buy = (type: string, price: number) => {

@@ -182,7 +182,7 @@ describe("levels of a card", () => {
     run(b, 20);
     const u = b.units.find((x: Any) => x.card === "ak" && !x.dead), hp = u.mh, money = b.money[0];
     expect(rtApply(b, 0, { type: "lvl", key: "ak" })).toBe(null);
-    expect(money - b.money[0]).toBe(lvlPrice("ak", 2));
+    expect(money - b.money[0]).toBeCloseTo(lvlPrice("ak", 2), 1); // an order rounds the money to 0.01
     run(b, 0.1);
     expect(u.mh).toBeCloseTo(hp * 1.25);
     expect(rtApply(b, 0, { type: "lvl", key: "ak" })).toBe(null);
