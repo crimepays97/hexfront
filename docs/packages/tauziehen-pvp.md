@@ -250,3 +250,5 @@ Die Knopfleiste wird voller: bei 1280×720 und hochkant je Paket ansehen.
 - **Kosten Runde 5/6 Oberfläche:** Kartenwahl 242k Token in 15 min, Draht-Knopf 284k in 13 min, Leiste/Infofenster/Einstellungen 245k in 22 min, Prüfung mit Nachbesserung 199k in 16 min. Nicht geprüft: Handy (pausiert), Ton, Kombo-Zähler, zu zweit online.
 - Runde 9: nur neue Regeln teurer: Arbeiter 54 $ (vorher 36), Stufe 2/3/4 280/380/1200 $ (120/350/900), Aufstufen 105/270/630 $ (70/180/420); Leiste zeigt bis zur Umstellung noch die alten Preise (test/tug-prices.test.ts).
 - Einheiten laufen ein Drittel früher ab: Lebensdauer 1,8-fach auf 1,2-fach des Wegs über die Bahn, Minimum 60 s auf 40 s (`public/tug-cards.js` `life`; Text in `docs/features/tauziehen-bahn.md` angepasst; Tests tug/preload/rt-session/grid/mirror grün, 192 Tests).
+- Ruhiger Anfang (nur neue Regeln): Startgeld 120, alle Einnahmen laufen von 45 % (0:00) auf 100 % (4:00); Arbeiter 120, Stufen 220 / 550 / 1200.
+- Gemessen: nur Wirtschaft gekauft ist alles voll nach 9:45 (vorher 4:30); Karten zu 24 $ bis 1:00 bezahlbar: 11 (vorher 22). Offen: der Arbeiter-Hinweis der Leiste nennt den vollen Ertrag, auch am Anfang.

@@ -105,11 +105,12 @@ describe("Tauziehen fortifications", () => {
     expect(walk(2)).toBeLessThan(walk(0) * 0.9);
     const b = make();
     grow(b, t, 2, "spark");
-    const rate = tugRate(b, t);
+    const full = () => { const at = b.tick; b.tick = 1e7; const r = tugRate(b, t); b.tick = at; return r; }; // without the run-up of the start
+    const rate = full();
     const u = foe(b, t, 700), hp = u.hp;
     grow(b, t, 3);
     expect(hp - u.hp).toBeGreaterThanOrEqual(TUG.keep.arc.damage);
-    expect(tugRate(b, t)).toBeCloseTo(rate + TUG.keep.pay * b.tug.pay[t]);
+    expect(full()).toBeCloseTo(rate + TUG.keep.pay * b.tug.pay[t]);
     grow(b, t, 4);
     expect(u.held).toBeGreaterThan(0);
   });

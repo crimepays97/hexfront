@@ -44,8 +44,10 @@ export const TUG = {
       kol: 230, zar: 260, shm: 215, plz: 270, apc: 190, bab: 250, dro: 185, hal: 200, dhe: 170, btr: 235, pkr: 245, mini: 195, vos: 265,
       mas: 760, lob: 560, vol: 820, dar: 690,
     },
-    workerPrice: 54, workerUp: [0, 0, 105, 270, 630], tierPrice: [0, 0, 280, 380, 1200],
-    w: 10400, ch: 2280, takt: 15 * 60, first: 5 * 60, start: 240, pay: 2.5, trenchX: [2600, 7800],
+    workerPrice: 120, workerUp: [0, 0, 220, 550, 1200], tierPrice: [0, 0, 280, 380, 1200],
+    w: 10400, ch: 2280, takt: 15 * 60, first: 5 * 60, start: 120, pay: 2.5, trenchX: [2600, 7800],
+    // the income runs up: a factor on all of it, from `from` at the start evenly to 1 after `ticks`
+    ramp: { from: 0.45, ticks: 4 * 60 * 60 },
     // a bought unit leaves the field after `factor` times its way over the whole lane, at least `min` ticks; houses, fortifications and workers stay
     life: { factor: 1.2, min: 40 * 60 },
     // two lighter lines between minefield and middle, measured from the own end: barbed wire slows ground units of both sides while it is up (`half` to both sides of `at`,
