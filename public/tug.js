@@ -7,6 +7,8 @@ import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
 import { TUG, TUG_CH, TUG_TIER, TUG_LOADOUT, TUG_LVL, TUG_STRIKES, strikesOk, loadoutOk, draftDeckOk, lvlFactor, lvlPrice, tugCardPrice, tugRules } from './tug-cards.js';
 import { tugKey, tugStats } from './tug-stats.js';
+import { COMBO, comboSpeed, fitFx, gearCode, gearPrice, gearRows } from './tug-gear.js';
+import { FIT } from './fits.js';
 import { keepInit, keepCheck, keepOrder, keepDeliver, keepBefore, keepMove, keepStep, sealed, buildFort } from './tug-keep.js';
 
 const DT = 1 / 60;
@@ -18,7 +20,8 @@ const hqX = (b, team) => (team === 0 ? TUG.hqX : b.w - TUG.hqX); // b.w: the len
 const swap = (arr, i, v) => arr.map((x, k) => (k === i ? v : x));
 /** What a card costs in this match (the event can halve tanks or infantry). */
 export function tugPrice(b, key) {
-  const base = tugCardPrice(b.tug.v2, key), e = eventRules(b);
+  const card = tugCardPrice(b.tug.v2, key), e = eventRules(b);
+  const base = card + Math.trunc(card * (gearPrice(b.tug.gear, key) - 1)); // the drawn gear: never more than its share of the card price
   if (e.tankPrice && TANK_CARDS.includes(key)) return round(base * e.tankPrice);
   if (e.infPrice && (key === 'rek' || WEAPONS[key])) return round(base * e.infPrice);
   return base;
@@ -26,7 +29,7 @@ export function tugPrice(b, key) {
 /** The gear drawn for a card in this match, the same for both sides: [{ icon, label: { de, en }, plus }] (icon: a key of stat-icons.js). */
 export function tugLoadout(b, card) { return tugLoadoutFor(b.tug?.gear, card); }
 /** The same before the match exists (the card draft): from the seed of the match and the card. */
-export function tugLoadoutFor(seed, card) { return []; }
+export function tugLoadoutFor(seed, card) { return gearRows(seed, card); }
 /** The price of a card before the match exists (the card draft). */
 export const tugPriceFor = (seed, card, event) => tugPrice({ tug: { v2: true, gear: seed, event } }, card);
 /** Ticks between two deliveries in this match. */
@@ -159,12 +162,14 @@ export function tugNextUp(b, team) {
 function deliver(b, team, key, n, ev) {
   const dir = dirOf(team), lanes = TUG.door.y.length, row = Math.floor(n / lanes), lane = TUG.door.y[n % lanes] + Math.floor(row / 3) * 12, back = (row % 3) * TUG.door.deep; // a huge row starts over beside itself: never behind the house; x below varies by 3 px per man, or ties always fall to the same side
   const kind = key === 'brk' ? { t: 'plz' } : key === 'rek' ? { t: 'sol', w: 'ak' } : WEAPONS[key] ? { t: 'sol', w: key } : { t: key };
-  const hpMax = (key === 'rek' ? REKGUN.hp : tugStats(statsOf(kind.t, kind.w), key).hp) * (eventRules(b).hp ?? 1);
+  const ft = gearCode(b.tug.gear, key), gear = fitFx(ft);
+  const hpMax = (key === 'rek' ? REKGUN.hp : tugStats(statsOf(kind.t, kind.w), key).hp) * (eventRules(b).hp ?? 1) * (gear?.hp ?? 1);
   for (let i = 0; i < menOf(key); i++) {
     const [ox, oy] = TUG.pair[i];
     const u = simUnit(b, { id: b.nid++, ...kind, team, x: hqX(b, team) + dir * (TUG.door.x - back + ox + (b.rng() - 0.5) * 6), y: b.ch / 2 + lane * (b.ch / TUG_CH) + oy, hpMax }, b.rng() * 0.5);
     u.card = key;
     u.born = b.tick;
+    if (ft) u.ft = ft;
     levelUp(b, u);
     if (b.tug.v2) u.die = b.tick + lifeTicks(b, u);
     u.a = team === 0 ? 0 : Math.PI;
@@ -176,7 +181,7 @@ function deliver(b, team, key, n, ev) {
 
 /** How long a bought unit stays: its way over the whole lane at its speed, with reserve (tugRules(true).life). */
 function lifeTicks(b, u) {
-  const { factor, min } = tugRules(true).life, s = statsFor(b, u).s;
+  const { factor, min } = tugRules(true).life, s = statsFor(b, u).s / comboSpeed(b, u.team); // a bonus of a moment does not shorten the stay
   return Math.max(min, s > 0 ? Math.round((factor * b.w * 60) / s) : min);
 }
 /** Whose time is up leaves the field; it counts for neither side as destroyed. */
@@ -307,6 +312,41 @@ function traps(b) {
   }
 }
 
+/** Kills of this tick count up for the other side; reaching a stage gives its bonus. */
+function combo(b, down, ev) {
+  const got = [0, 0];
+  for (const u of down) if (u.born !== undefined) got[1 - u.team]++;
+  for (const team of [0, 1]) {
+    if (!got[team]) continue;
+    const c = b.tug.combo[team], on = b.tick < c.until, chain = c.n && b.tick - c.last <= COMBO.window;
+    const was = chain ? c.n : 0, n = was + got[team], stage = COMBO.stages.filter((s) => n >= s).length;
+    let { level, until } = c;
+    if (stage > COMBO.stages.filter((s) => was >= s).length) {
+      level = on ? Math.max(level, stage) : stage;
+      until = b.tick + COMBO.ticks;
+      ev.push({ k: 'combo', team, level: stage, n });
+    }
+    b.tug.combo = swap(b.tug.combo, team, { n, level, until, last: b.tick });
+  }
+}
+/** The counter falls back when no kill follows in time, the bonus when its time is up. */
+function comboEnd(b) {
+  for (const team of [0, 1]) {
+    const c = b.tug.combo[team], n = c.n && b.tick - c.last > COMBO.window ? 0 : c.n, level = c.level && b.tick >= c.until ? 0 : c.level;
+    if (n !== c.n || level !== c.level) b.tug.combo = swap(b.tug.combo, team, { ...c, n, level });
+  }
+}
+
+/** Drawn gear that mends (the workshop's rule, rt.js): while nobody has hit the unit for a while. */
+function mend(b) {
+  if (b.tick % FIT.every) return;
+  for (const u of b.units) {
+    if (!u.ft || u.dead || !(u.hp > 0) || u.hp >= u.mh || b.tick - (u.ht ?? -1e9) < FIT.calm / DT) continue;
+    const g = fitFx(u.ft).regen;
+    if (g) u.hp = Math.min(u.mh, u.hp + u.mh * g * FIT.every * DT);
+  }
+}
+
 /** The hits of this step, all at once: whoever shot first this tick, both sides fired. */
 function strike(b, ev) {
   const hits = b.tug.hits;
@@ -327,6 +367,7 @@ function strike(b, ev) {
     if (was > 0 && o.hp <= 0) { o.killer = src; s.kills++; down.push(o); }
   }
   hits.length = 0;
+  if (b.tug.combo) combo(b, down, ev);
   for (const u of down) {
     u.dead = true;
     u.deadAt = b.tick;
@@ -351,6 +392,8 @@ export function tugStep(b, ev = []) {
   blasts(b, ev);
   keepStep(b, ev);
   strike(b, ev);
+  if (b.tug.combo) comboEnd(b);
+  if (b.tug.gear !== undefined) mend(b);
   expire(b, ev);
   const houses = b.tug.hq.map((id) => b.units.find((u) => u.id === id));
   for (const u of houses) { u.x = hqX(b, u.team); u.y = b.ch / 2; } // a house is never pushed

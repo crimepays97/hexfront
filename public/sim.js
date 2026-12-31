@@ -4,7 +4,7 @@
 
 import { XP } from "./xp.js";
 import { inside, nearest, toField } from "./tilt.js";
-import { fitFx } from "./fits.js";
+import { comboStats, fitFx } from "./tug-gear.js"; // fitFx: the one of fits.js, smaller for gear drawn in "Tauziehen"
 import { HELIS } from "./heli-sway.js";
 import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay as cityWayAny, cityWayTo, CITY_PACE, fogReach, townSight } from "./city.js";
 import { roadBound, roadFar, roadTown, roadWay } from "./tank-road.js";
@@ -467,6 +467,7 @@ const RANGED = new WeakMap(); // stats object -> the same with an extra range of
 export function statsFor(b, u) {
   let d = statsNow(b, u);
   if (u.ft) d = fitStats(d, u.ft);
+  if (b.tug?.combo) d = comboStats(b, u, d);
   if (u.xl > 1) d = { ...d, s: d.s * (1 + XP.spd * (u.xl - 1)) };
   if (u.wg > b.tick) d = { ...d, s: d.s * (1 + SIT.cards.keil.speed) }; // situation cards "Panzerkeil" and "Adlerauge"
   if (u.eg > b.tick) d = { ...d, r: d.r * (1 + SIT.cards.adler.range) };
