@@ -15,7 +15,7 @@ import{zarShot,preloadZar}from'./zar-sfx.js';
 import{ochotnikShot,preloadOchotnik}from'./ochotnik-sfx.js';
 import{rsnShot,preloadRsn}from'./rsn-sfx.js';
 import{fcoShot,preloadFco}from'./fco-sfx.js';
-import{c4Beep,c4Boom,c4BoomReady,preloadC4}from'./c4-sfx.js';import{preloadCardSfx,deckDeal,deckFlip,clockTick,matchStart,mastWon,mastLost}from'./cards-sfx.js';import{macheteHit,macheteSwing,preloadMachete}from'./machete-sfx.js';
+import{c4Beep,c4Boom,c4BoomReady,preloadC4}from'./c4-sfx.js';import{preloadCardSfx,deckDeal,deckFlip,clockTick,matchStart,mastWon,mastLost,commanderUp}from'./cards-sfx.js';import{macheteHit,macheteSwing,preloadMachete}from'./machete-sfx.js';
 
 import{mgShot,preloadMg}from'./mg-sfx.js';
 import{miniFire,miniSpin,preloadMini}from'./mini-sfx.js';
@@ -313,7 +313,7 @@ else if(k==='close'){nz(MG,t,.16,'bandpass',650,.13,1.2);n(.15,520,230,.09)}
 else if(k==='research'){[660,880,1175,1568].forEach((f,i)=>n(.14,f,f,.085,'triangle',i*.07))}
 else if(k==='build'){for(const at of[0,.14]){nz(MG,t+at,.07,'bandpass',1300,.3,2);n(.12,190,90,.22,'triangle',at)}}
 else if(k==='select'){n(.05,900,900,.1,'triangle');n(.07,1350,1350,.07,'triangle',.035)}
-else if(k==='promo'){nz(MG,t,.4,'bandpass',900,.05,.8);nz(MG,t+.42,.5,'lowpass',420,.5);n(.55,120,46,.5,'sine',.42);for(const[at,f,d]of[[.42,392,.2],[.6,523,.2],[.78,659,.2],[.96,784,1.1]])for(const[m,g]of[[1,.1],[1.005,.07],[2,.035]])n(d,f*m,f*m,g,m===2?'triangle':'sawtooth',at);for(const f of[523,659])n(1.1,f,f,.05,'sawtooth',.96)} // the commander rises a level: a drum hit with the strike of the number (promo.js), then a short fanfare
+else if(k==='promo'&&commanderUp(AC,MG,.9)){}else if(k==='promo'){nz(MG,t,.4,'bandpass',900,.05,.8);nz(MG,t+.42,.5,'lowpass',420,.5);n(.55,120,46,.5,'sine',.42);for(const[at,f,d]of[[.42,392,.2],[.6,523,.2],[.78,659,.2],[.96,784,1.1]])for(const[m,g]of[[1,.1],[1.005,.07],[2,.035]])n(d,f*m,f*m,g,m===2?'triangle':'sawtooth',at);for(const f of[523,659])n(1.1,f,f,.05,'sawtooth',.96)} // the commander rises a level: a drum hit with the strike of the number (promo.js), then a short fanfare
 else if(k==='sitshow'){if(!deckFlip(AC,MG,.9))[660,880,1175,1568].forEach((f,i)=>n(.14,f,f,.085,'triangle',i*.07))} // both cards are turned over (cards-sfx.js)
 else if(k==='sitcall'){if(!deckDeal(AC,MG,.9))for(const[at,f]of[[0,784],[.13,1046],[.26,1318],[.62,1046],[.75,1318],[.88,1568]]){n(.32,f,f,.2,'triangle',at);n(.2,f*2,f*2,.05,'sine',at)}} // the situation cards are dealt (cards-sfx.js); until it is loaded a call in two steps
 else if(k==='sitlock'){nz(MG,t,.05,'bandpass',2600,.35,4);n(.06,520,300,.2,'square');nz(MG,t+.09,.07,'bandpass',1100,.55,3);n(.16,150,60,.8,'sine',.09);n(.4,1320,1320,.1,'triangle',.12);n(.4,1980,1980,.05,'sine',.12)} // the own choice is locked: a latch clicks, the bolt falls, a short ring

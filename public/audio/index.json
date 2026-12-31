@@ -113,6 +113,14 @@
    ]
   },
   {
+   "file": "commander-lvup.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "cards-sfx.js"
+   ]
+  },
+  {
    "file": "daria.mp3",
    "bytes": 361197,
    "seconds": null,
