@@ -15,7 +15,7 @@ const SWITCH = 1; // seconds to pull the wire out or to take it away again
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const pop = (p) => (p >= 1 ? 1 : 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2); // jumps a little too far, then settles
 /** Does this side's wire stand? Tolerant: no entry = it stands, a bare boolean counts too. */
-export const wireUp = (b, team) => { const w = b?.tug?.wire?.[team]; return typeof w === 'boolean' ? w : w?.up !== false; };
+export const wireUp = (b, team) => { const w = b?.tug?.fence?.[team]; return typeof w === 'boolean' ? w : w?.up !== false; };
 
 const geoOf = (geo, color) => {
   const g = geo.index ? geo.toNonIndexed() : geo; if (g !== geo) geo.dispose();

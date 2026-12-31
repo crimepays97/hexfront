@@ -13,6 +13,7 @@ import { PAD, backdrop, riverCells } from './tug-look.js';
 import { createEveningLight, createLane, createTrenches, createBattle, createKeeps } from './tug-look-fx.js';
 import { createField } from './tug-field.js';
 import { createLines } from './tug-lines.js';
+import { SMOKE_CUT } from './real-fx.js';
 import { dressMap } from './tug-field-map.js';
 
 const WORKER_SCALE = 2.88; // as the units (render3d.js USC)
@@ -63,8 +64,8 @@ export function createTugScene(me = 0, v2 = false) {
   // the light and the haze of the evening, for as long as the scene is in the picture
   let ctx = null;
   const { attach, detach, frame } = scene;
-  scene.attach = (c) => { attach(c); ctx = c; light.on(c.scene); };
-  scene.detach = () => { light.off(); ctx = null; detach(); };
+  scene.attach = (c) => { SMOKE_CUT.on = true; attach(c); ctx = c; light.on(c.scene); };
+  scene.detach = () => { SMOKE_CUT.on = false; light.off(); ctx = null; detach(); };
   scene.frame = (st, now) => { frame(st, now); if (ctx) light.haze(ctx.scene, ctx.dist()); };
   const marks = [], roof = [0, 0], base = [];
   const houses = [0, 1].map((team) => {
