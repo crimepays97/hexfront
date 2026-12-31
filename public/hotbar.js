@@ -30,7 +30,7 @@ const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.tec, 3: CARD_ICON.kol, 4: CARD
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
 /** The action scene behind a unit card or the worker card: public/img/card/<key>.webp, rendered by tools/faction-scenes/cards.mjs. */
-const OWN = new Set(['worker', 'mor', 'mg', 'pak', 'camp', 'hq', 'oil', 'chip', 'sat', 'meth', 'fact', 'air']), DRAWN = new Set(['aegis', 'cartel', 'krasny', 'freedom']); // each faction has its own picture of these (its crew, its buildings); without one (tutorial) Terra Firma's
+const OWN = new Set(['worker', 'mor', 'mg', 'pak', 'flak', 'camp', 'hq', 'oil', 'chip', 'sat', 'meth', 'fact', 'air']), DRAWN = new Set(['aegis', 'cartel', 'krasny', 'freedom']); // each faction has its own picture of these (its crew, its buildings); without one (tutorial) Terra Firma's
 /** Units two factions share, with a picture of its own for one of them (Bene 27.12.2026): <key>-<faction>, in the bar and in the wiki. */
 const ALSO = { krasny: ['spw'] };
 export const picOf = (key, faction) => (ALSO[faction]?.includes(key) ? `${key}-${faction}` : key);

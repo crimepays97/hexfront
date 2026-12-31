@@ -158,6 +158,8 @@ export const UNITS = {
   camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { first: 1 /* takes a vehicle in range before any soldier (target) */, c: 250000, hp: 675, d: 200, r: 1100, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1, pfs: 1 /* shot and burst sound like the Panzerfaust (Bene 23.12.2026) */ },
+  // Air defense system (Bene 31.12.2026): fast cannon that only aims at aircraft, one look per faction (model-flak.js).
+  flak: { c: 250000, hp: 675, d: 30, r: 1200, s: 0, immobile: 1, cd: 0.2, aa: 1, bs: 2200, spread: 0.01, rad: 14, bld: 1, crew: 1, bz: 24, ml: 18 /* bz, ml: height and length of its raised barrels */ },
 };
 /** Panzerung (Ben 21.12.2026): every vehicle (ground and air) takes this many points less damage per hit, but at least 1 (`damage`). Tier II = 5, Tier III = 10, Tier IV = 20 (TIER in rt-cards.js; a test checks the two agree).
  *  Everything not listed has 0: soldiers, emplacements, buildings, Tier I vehicles (Biker, Radar truck). NOT the same as the flag `armor` (= "is a vehicle": Javelin, Panzerfaust, PaK lock on to it). Shown on the card as `armorVal` (`cardStats`).
@@ -396,10 +398,10 @@ export const TOPGUN = { tgr: [27, 17], apc: [27, 17], hmr: [30, 19] };
 export const REPAIRABLE = new Set(["bsv", "nar", "tgr", "hmr", "vol", "bab", "dar", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "spw", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
-export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
+export const FORT_KINDS = new Set(["mor", "mg", "pak", "flak"]);
 /** MG nest and anti-tank gun: damage per shot and range of the upgraded stages are set values, not factors (Bene 23.12.2026: stage 2; stage 3 raised by
  *  the same order so that it is never the weaker one). Health and rate of fire still follow FORT_LV. */
-export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075, cd: 0.1094 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } } };
+export const FORT_STATS = { mg: { 2: { d: 20, r: 1000 }, 3: { d: 23, r: 1075, cd: 0.1094 } }, pak: { 2: { d: 350, r: 1200 }, 3: { d: 420, r: 1290 } }, flak: { 2: { d: 40, r: 1300, cd: 0.2 }, 3: { d: 50, r: 1400, cd: 0.2 } } };
 /** Only in the new Classic (its players carry `spot` in their research): the shell of the upgraded howitzer (Bene 26.12.2026; everywhere else 144 and 174 by FORT_LV). */
 export const FORT_STATS_ALT = { mor: { 2: { d: 250 }, 3: { d: 500 } /* 29.12.2026, before 200 and 350 */ } };
 const FORTY = new Map(), FORTY_ALT = new Map();
@@ -1288,7 +1290,7 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id, hot: u.t === "lob" });
-  } else if (u.t === "sol" || u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "pkr" || u.t === "plz" || TOPGUN[u.t] || u.t === "nar") {
+  } else if (u.t === "sol" || u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || d.bz || u.t === "btr" || u.t === "pkr" || u.t === "plz" || TOPGUN[u.t] || u.t === "nar") {
     const ms = u.t === "mas", tk = u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
     const BS = (ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406) * (rk ? 1 : shotUp(b, u)); // bs: a weapon with its own muzzle velocity
@@ -1297,18 +1299,18 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const dh = u.t === "dhe", mt = u.t === "mini" || dh, up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : (u.t === "btr" || u.t === "pkr") ? 21 : TOPGUN[u.t] ? TOPGUN[u.t][0] : u.t === "nar" ? 16 : 7;
-    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : (u.t === "btr" || u.t === "pkr") ? 24 : TOPGUN[u.t] ? TOPGUN[u.t][1] : u.t === "nar" ? 12 : 10, dist * 0.5);
+    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : (u.t === "btr" || u.t === "pkr") ? 21 : TOPGUN[u.t] ? TOPGUN[u.t][0] : u.t === "nar" ? 16 : d.bz ?? 7;
+    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : (u.t === "btr" || u.t === "pkr") ? 24 : TOPGUN[u.t] ? TOPGUN[u.t][1] : u.t === "nar" ? 12 : d.ml ?? 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
     const mx = u.x - dcos(hd) * back + dcos(an) * ml;
     const my = u.y - dsin(hd) * back + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
-      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : u.t === "tec" ? 10 : undefined, vz: tk ? (6 - zm) / ft + (TANK_G * ft) / 2 : 0, mas: ms,
+      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : u.t === "tec" ? 10 : d.bz ? STINGER.air : undefined, vz: tk ? (6 - zm) / ft + (TANK_G * ft) / 2 : 0, mas: ms,
       big: tk, rk, mini: mt, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id, zar: u.t === "zar" ? true : undefined, kp: d.kp, ...(d.pfs ? { pfs: 1 } : {}),
     });
-    ev.push({ k: "muzzle", x: mx, y: my, z: mt || ms ? zm : 10, big: tk, mas: ms, a: an, team: u.team });
+    ev.push({ k: "muzzle", x: mx, y: my, z: mt || ms || d.bz ? zm : 10, big: tk, mas: ms, a: an, team: u.team });
   } else {
     damage(b, e, dm, u.id);
     // blast around the target: everything on the ground, whatever it is

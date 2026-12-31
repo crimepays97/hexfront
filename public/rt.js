@@ -25,7 +25,7 @@ import { noteSum, SUM_TICKS } from "./tug-sum.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
-import { buildBlock, CHEAP_WORKS, MAX_STUDY, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
+import { buildBlock, CHEAP_WORKS, MAX_STUDY, orderKeys, studyCount, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, TIER_ALT, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 import { ORDER, SQUAD, squadLine, squadSpots } from "./squad.js";
 import { recDoor, recStep } from "./recruit-house.js";
@@ -193,10 +193,10 @@ function harden(b) {
 /** Upgrading ONE emplacement (mortar, MG nest, anti-tank) costs money, no research any more (Bene 19.12.2026): level 2 half the card price, level 3 the whole price.
  *  Level 2 of the MG nest and the anti-tank gun has a set price instead (Bene 23.12.2026). */
 export const FORT_UP_SHARE = [0, 0, 0.5, 1];
-export const FORT_UP_PRICE = { mg: 200_000, pak: 200_000 };
+export const FORT_UP_PRICE = { mg: 200_000, pak: 200_000, flak: 200_000 };
 /* level 2 = 50 % of the card (MG nest and anti-tank: FORT_UP_PRICE), level 3 = 100 % of the card. `paid` grows with each upgrade, so the card's own price is taken back out of it. */
 // New "Classic": the upgrades to level 2 and 3, scaled down with the level 1 price (Bene 26.12.2026)
-export const FORT_UP_ALT = { mg: [45_000, 50_000], pak: [37_000, 50_000], mor: [38_000, 75_000] };
+export const FORT_UP_ALT = { mg: [45_000, 50_000], pak: [37_000, 50_000], flak: [40_000, 55_000], mor: [38_000, 75_000] };
 export const fortUpCost = (u, alt) => {
   const lv = u.lv ?? 1, set = FORT_UP_PRICE[u.t], paid = u.paid ?? cardPrice(u.t);
   if (lv >= 3) return null;
@@ -685,8 +685,9 @@ function applyOne(b, team, a) {
     if (!Object.hasOwn(RT.research, a.key)) return "bad"; // since 18.12.2026 no research building: the head quarters orders it
     if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
     const fac = b.factions?.[team];
-    if (b.research[team][a.key] || b.study[team][a.key]) return "built";
-    if (Object.keys(b.study[team]).length >= MAX_STUDY) return "busy"; // two at a time (Bene 23.12.2026)
+    const keys = orderKeys(a.key, fac).filter((k) => !b.research[team][k] && !b.study[team][k]); // a package is ordered as a whole
+    if (!keys.length) return "built";
+    if (studyCount(b.study[team], fac) >= MAX_STUDY) return "busy"; // two at a time (Bene 23.12.2026)
     const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
     if (why) return why;
     const bb = buildBlock(a.key, fac, { fact: b.factLv?.[team] ?? 0, air: b.air?.[team] ? 1 + (b.airLv?.[team] ?? 0) : 0, meth: b.meth?.[team] ? 1 : 0, sat: b.sat?.[team] ? 1 : 0 }); // the weapons factory, the airfield or (radio) the satellite station must stand
@@ -694,7 +695,7 @@ function applyOne(b, team, a) {
     const cost = researchCost(a.key, fac);
     if (b.money[team] < cost) return "money";
     b.money[team] -= cost;
-    b.study = b.study.map((s, i) => (i === team ? { ...s, [a.key]: researchTime(a.key, fac) } : s)); // new objects: rtPreview works on a shallow copy
+    b.study = b.study.map((s, i) => (i === team ? { ...s, ...Object.fromEntries(keys.map((k) => [k, researchTime(k, fac)])) } : s)); // new objects: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "build") {
@@ -1207,7 +1208,7 @@ function construct(b, ev) {
     if (--b.study[team][key] > 0) continue;
     delete b.study[team][key];
     b.research = b.research.map((r, i) => (i === team ? { ...r, [key]: true } : r));
-    ev.push({ k: "researched", ...mark(b, team), key });
+    if (!orderKeys(key, b.factions?.[team]).some((k) => b.study[team][k] !== undefined)) ev.push({ k: "researched", ...mark(b, team), key }); // one message for a package
   }
   for (const team of playersOf(b)) for (const key of Object.keys(b.works[team])) {
     if (--b.works[team][key] > 0) continue;

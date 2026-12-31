@@ -75,7 +75,7 @@ import { createTunnelView } from './tunnel-view.js';
 import { buildWorkerShow, createYardCrew } from './yard-crew.js';
 import { buildSite } from './site-model.js';
 import { createTankShells } from './tank-shells.js';
-const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: it wears its faction's standard man (CREW in model-soldier.js)
+const MANNED = new Set(['mg', 'pak', 'flak', 'mor', 'mgx']); // fortifications with a crew: it wears its faction's standard man (CREW in model-soldier.js)
 import { createYardLife } from './yard-life.js';
 import { createRoom } from './stage-room.js';
 import { makeDebris } from './debris-fx.js';

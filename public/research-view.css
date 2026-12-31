@@ -417,3 +417,40 @@ html:root #rtree .yw-pin.on svg{transform:rotate(-35deg)}
 :is(#rtree,.um-rtree) .rv-unit4 i{background:center/cover;min-width:0}
 /* values keep their own spelling ("s" is not "S") and stay in one line (V663) */
 :is(#rtree,.um-rtree) .rv-stat em,:is(#rtree,.um-rtree) .rv-more em{text-transform:none;white-space:nowrap}
+
+/* Packages and the decision cards (Bene 31.12.2026): picture cards of the same make, the small ones lower; what a research does slides in on hover */
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n.rv-pack{width:100%;height:190px;justify-content:space-between;align-items:center;text-align:center;gap:8px;padding:14px 14px 10px;backdrop-filter:none;border-width:2px;border-color:color-mix(in srgb,var(--rc) 55%,transparent);background:linear-gradient(180deg,rgba(16,17,19,.68),rgba(16,17,19,.38) 50%,rgba(16,17,19,.78)),var(--bg) center 62%/cover no-repeat;overflow:hidden}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n.rv-pack.rv-done{background:linear-gradient(180deg,rgba(18,52,36,.72),rgba(18,52,36,.46) 50%,rgba(18,52,36,.8)),var(--bg) center 62%/cover no-repeat;border-color:#6fd28a}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n.rv-pack.rv-ready:hover{border-color:#ffd75a}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n.rv-pack>b{font-size:clamp(19px,1.8vw,25px);line-height:1.15;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+:is(#rtree,.um-rtree) .rv-picks{display:flex;gap:10px;justify-content:center}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-picks .rv-unit{width:64px;height:58px}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n.rv-pack .rv-cost{align-self:stretch;text-align:center;font-size:16px;font-weight:700;margin:0;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+:is(#rtree,.um-rtree) .rv-slide{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:10px 14px;background:rgba(13,14,17,.98);text-align:center;transform:translateY(102%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.25,1),visibility 0s .28s;pointer-events:none}
+:is(#rtree,.um-rtree) .rv-n:hover>.rv-slide,:is(#rtree,.um-rtree) .rv-n:focus-visible>.rv-slide{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.25,1),visibility 0s}
+:is(#rtree,.um-rtree) .rv-slide .rv-part{display:flex;flex-direction:column;gap:2px}
+:is(#rtree,.um-rtree) .rv-slide strong{font-size:15px;color:var(--rc);letter-spacing:.02em}
+:is(#rtree,.um-rtree) .rv-n .rv-slide .rv-what{font-size:13px;line-height:1.35;opacity:1;text-align:center;color:#f4f1e6}
+:is(#rtree,.um-rtree) .rv-slide .rv-time{font-size:12px;color:#ffd75a}
+:is(#rtree,.um-rtree) .rv-slide small{font-size:12px;color:#ff9a8a}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n.rv-top{position:relative;overflow:hidden;height:230px;justify-content:space-between}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n.rv-top>b{margin:0}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n.rv-top .rv-slide .rv-what{font-size:15px}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n.rv-top .rv-slide strong{font-size:19px}
+:is(#rtree,.um-rtree) .rv-fork-box h3{font-size:16px;margin-bottom:8px}
+:is(#rtree,.um-rtree) .rv-fork-box{padding:9px 12px 12px}
+@media (prefers-reduced-motion:reduce){:is(#rtree,.um-rtree) .rv-slide{transition:none}}
+:is(#rtree,.um-rtree) .rv-tree.rv-packed{row-gap:8px;column-gap:14px}
+:is(#rtree,.um-rtree) .rv-tree.rv-packed h4{font-size:18px}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n.rv-pack>b{font-size:clamp(17px,1.35vw,23px);overflow-wrap:normal;hyphens:manual}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-picks .rv-unit{width:56px;height:52px}
+:is(#rtree,.um-rtree) .rv-picks{gap:6px}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n.rv-top{justify-content:flex-start}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n.rv-top>.rv-cost{margin-top:auto;font-size:18px;font-weight:700}
+:is(#rtree,.um-rtree) .rv-fork-wrap .rv-fork-box .rv-fork-row .rv-n .rv-slide .rv-what{margin-top:0}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-picks{max-width:100%}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-picks .rv-unit{flex:0 1 56px;min-width:0}
+/* the cards are low, so the open package lies over the decision instead of taking its height from the row */
+:is(#rtree,.um-rtree) .rv-tree.rv-packed.rv-open{z-index:8;position:relative}
+:is(#rtree,.um-rtree) .rv-tree.rv-packed>.rv-detail{position:absolute;left:0;right:0;top:0;height:520px;z-index:9}
+:is(#rtree,.um-rtree) .rv-fork-wrap>.rv-detail.rv-d-fork{top:auto;bottom:0;height:470px}

@@ -55,6 +55,7 @@ import { buildBomber } from './model-bomber.js';
 import { buildArtillery, LV_SCALE } from './model-artillery.js';
 import { parts } from './model-parts.js';
 import { buildPak } from './model-pak.js';
+import { FLAK } from './model-flak.js';
 import { buildWire } from './model-wire.js';
 import { buildWall } from './model-wall.js';
 import { isWall } from './wall.js';
@@ -262,6 +263,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildCamp({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js
     Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4, crew }));
+  } else if (k === 'flak') { // air defense system, one look per faction, three levels (model-flak.js)
+    Object.assign(dyn, (FLAK[facTok] ?? FLAK.aegis)({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'pak' && !OLD.has('pak')) { // twin missile launcher behind sandbags with its gunner, see model-pak.js
     Object.assign(dyn, fortOf(facTok, k)({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
@@ -507,7 +510,7 @@ export function poseUnit(m, u, t) {
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc; }
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
-  const kv = d.legs ? 0 : { tec: 0.15, mini: 0.45, dro: 0.4, vos: 0.3, hal: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7 }[u.t] || 0;
+  const kv = d.legs ? 0 : { tec: 0.15, mini: 0.45, dro: 0.4, vos: 0.3, hal: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7, flak: 0.35 }[u.t] || 0;
   if (kv && u.rc && !u.calm) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (u.t === 'mor' && d.piv) poseGun(m, d, u, UNITS.mor.cd, S, PERF.on); // the howitzer (tank-recoil.js)
   if (RECOIL[u.t] && d.piv) poseRecoil(m, d, u, UNITS[u.t].cd, S, sc, PERF.on); // the tanks: barrel, hull and empty case (tank-recoil.js)

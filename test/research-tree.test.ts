@@ -30,23 +30,23 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(researchBlock(b, "krasny", { ...done, [a]: true }, {})).toBe("fork");
     expect(researchBlock(b, "krasny", done, { [a]: 100 })).toBe("fork");
   });
-  it("Oil steamroller 1.1 Mio needs OPEC (750k), recruit campaign 500k", () => {
-    expect(researchCost("walze", "krasny")).toBe(1_100_000);
-    expect(researchCost("opec", "krasny")).toBe(750_000);
+  it("Oil steamroller 550k needs the oil package (OPEC 375k + Gazprom 250k), recruit campaign 250k", () => {
+    expect(researchCost("walze", "krasny")).toBe(550_000);
+    expect(researchCost("opec", "krasny")).toBe(625_000);
     expect(researchBlock("walze", "krasny", {}, {})).toBe("req");
-    expect(RESEARCH_BASE.recruit).toBe(500_000);
+    expect(RESEARCH_BASE.recruit).toBe(250_000);
   });
-  it("research order works through the server rules: tier II waits for tier I", () => {
+  it("one order starts the whole package (Bene 31.12.2026)", () => {
     const b = createRt(1, { factions: ["krasny", "aegis"], houses: false });
     b.money[0] = 9e9;
-    expect(rtApply(b, 0, { type: "research", key: "thermo" })).not.toBeNull(); // tier II waits for napalm
-    expect(rtApply(b, 0, { type: "research", key: "napalm" })).toBeNull();
+        expect(rtApply(b, 0, { type: "research", key: "napalm" })).toBeNull();
     expect(rtApply(b, 0, { type: "research", key: "napalm" })).not.toBeNull(); // already running
+    expect(b.money[0]).toBe(9e9 - 125_000 - 400_000);
+    expect(rtApply(b, 0, { type: "research", key: "thermo" })).not.toBeNull(); // came with the same order
+    expect(rtApply(b, 0, { type: "research", key: "opec" })).toBeNull(); // a package counts once: a second order fits
+    expect(rtApply(b, 0, { type: "research", key: "wehr" })).toBe("busy");
     rtAdvance(b, b.tick + 1300);
-    expect(b.research[0].napalm).toBe(true);
-    expect(rtApply(b, 0, { type: "research", key: "thermo" })).toBeNull();
-    rtAdvance(b, b.tick + 1900);
-    expect(b.research[0].thermo).toBe(true);
+    expect([b.research[0].napalm, b.research[0].thermo, b.research[0].opec, b.research[0].gazprom]).toEqual([true, true, true, true]);
   });
   it("hp factors stack but stay at +75 %", () => {
     const r = { kevlar: true, westen: true, volk: true };
@@ -66,7 +66,7 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(nodeState(airNode, { ...ctx, research: rt1 })).toBe("airf");
     expect(nodeState(airNode, { ...ctx, research: rt1, air: true, airLv: 1 })).toBe("airf"); // all three levels
     expect(nodeState(airNode, { ...ctx, research: rt1, air: true, airLv: 2 })).toBe("ready");
-    expect(nodeState(first, { ...ctx, research: { [first.k]: true } })).toBe("done");
+    expect(nodeState(first, { ...ctx, research: { fabrik: true, liefer: true } })).toBe("done"); // the package as a whole
   });
   it("cartel income researches add money", () => {
     const b = createRt(1, { factions: ["cartel", "aegis"] });
