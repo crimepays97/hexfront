@@ -17,7 +17,17 @@ const T = {
   en: { round: (r) => `Pick ${r} of ${DRAFT_ROUNDS}`, tier: (n) => (n ? `Tier ${n}` : 'Tactical strike'), ask: 'Take one card. Your opponent gets the other one.', swap: '1 for you<br>1 for foe', take: 'Take', mine: '✔ Your card', theirs: 'Goes to opponent ▶', wait: 'Opponent is still choosing …', got: 'Received from opponent', kept: 'Last taken', you: 'Your deck', foe: (n) => `Deck of ${n}`, them: 'Opponent', fromFoe: 'from opponent', fromYou: 'from you', back: 'Back', secs: (s) => `${s} s`,
     head: 'Card draft', strikes: 'Strikes', hp: 'Health', dmg: 'Damage', range: 'Range', area: 'Radius', cool: 'Cooldown', boom: 'Explosion', heal: 'Heals', slows: 'Slows', tags: { armor: 'Tanks', air: 'Air', group: 'Groups' }, of5: (n) => `${n} of 5` },
 };
-const pic = (k) => `<i style="background-image:url(${sceneUrl(STRIKE_PIC[k] ?? k, 'aegis')})"></i>`;
+// the pictures of this screen (400 x 320, the whole figure or vehicle in the middle); a key without one keeps the picture of the hotbar (test/tug-draft-pics.test.ts)
+export const SHOTS = {
+  unit: new Set('ak apc bab bik bku btr dar dhe dro eli fco flame gl gue gur hal hmr jav kol lob mas med mini mol nar nin pkr plz rek rkt rpg rsn shm sic snk snp spr tec tgr uzi vol vos zar'.split(' ')),
+  strike: new Set(['salvo', 'airstrike', 'emp', 'fire']),
+};
+export function draftPic(k) {
+  const dir = SHOTS.strike.has(k) ? 'strike' : SHOTS.unit.has(k) ? 'unit' : null;
+  return dir ? { url: `/img/tug/${dir}/${k}.webp`, cls: 'tgk-shot' } : { url: sceneUrl(STRIKE_PIC[k] ?? k, 'aegis'), cls: '' };
+}
+// the small squares have nothing behind them: the upper and lower edge of the picture go on as plain colour
+const pic = (k) => { const p = draftPic(k); return `<i class="${p.cls}" style="background-image:url(${p.url})${p.cls ? ',linear-gradient(#5d4b33 50%,#241d13 50%)' : ''}"></i>`; };
 const TIERS = [1, 2, 3, 4, 0]; // the fields of the screen; 0: the tactical strikes
 const ROMAN = ['⚡', 'I', 'II', 'III', 'IV'];
 const BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 10-13h-6z"/></svg>';
@@ -36,12 +46,16 @@ function barsOf(key) {
 }
 const tierOf = (k) => TUG_TIER[k] ?? 0; // 0: a tactical strike
 const LAND = [1400, 2200]; // ms until the left and the right reel stop
-const face = (k) => `<s style="background-image:url(${sceneUrl(STRIKE_PIC[k] ?? k, 'aegis')})"></s>`;
+const face = (k) => { const p = draftPic(k); return `<s class="${p.cls}" style="background-image:url(${p.url})"></s>`; };
 /** Other cards of the same kind rolling past, the result first. */
 function faces(k) {
   const pool = Object.keys(TUG_TIER[k] ? TUG_TIER : TUG_STRIKES).filter((o) => o !== k && TUG_TIER[o] === TUG_TIER[k]);
   return [k, ...Array.from({ length: 11 }, () => pool[(Math.random() * pool.length) | 0] ?? k)].map(face);
 }
+
+/** The last seconds of a choice that is still open: the second to warn about (3, 2, 1), otherwise 0. */
+export const warnSecond = (left, open) => (open && left > 0 && Math.ceil(left) <= 3 ? Math.ceil(left) : 0);
+const PC = '(min-width:701px) and (min-height:541px) and (pointer:fine)'; // the big clock and its warning: PC only (tug-draft-ui.css)
 
 /** side: the own seat; foe: the opponent's name; onPick(round, i); onLeave(): the button "back" (none: no button).
  *  gear(seed, card): the plus and minus marks of a card (standard: the rules, tugLoadoutFor).
@@ -76,7 +90,7 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
   parent.append(box);
   const $ = (q) => box.querySelector(q);
   let shown = -1, done = -1, mine = null, sent = -1, alive = true;
-  let spinning = false, timers = [], reels = [];
+  let spinning = false, timers = [], reels = [], warned = '';
   /** Stops the machine: both cards stand as they are. */
   function settle() {
     timers.forEach(clearTimeout); reels.forEach((off) => off()); timers = []; reels = []; spinning = false;
@@ -126,10 +140,10 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
   function cards(r) {
     const pair = rounds[r][side], tier = DRAFT_TIERS[r];
     for (const b of box.querySelectorAll('[data-pick]')) {
-      const k = pair[+b.dataset.pick], strike = !!STRIKE_WORDS[l][k];
+      const k = pair[+b.dataset.pick], strike = !!STRIKE_WORDS[l][k], p = draftPic(k);
       b.dataset.key = k;
       b.dataset.about = [name(k), price(k), about(k), gearText(k)].filter(Boolean).join(' · ');
-      b.innerHTML = `<span class="tgk-flag"></span><span class="tgk-art"><i class="tgk-pic" style="background-image:url(${sceneUrl(STRIKE_PIC[k] ?? k, 'aegis')})"></i><kbd>${+b.dataset.pick + 1}</kbd>${marks(k)}</span>`
+      b.innerHTML = `<span class="tgk-flag"></span><span class="tgk-art"><i class="tgk-pic ${p.cls}" style="background-image:url(${p.url})"></i><kbd>${+b.dataset.pick + 1}</kbd>${marks(k)}</span>`
         + `<span class="tgk-info"><b class="tgk-name">${name(k)}</b><span class="tgk-tags">${tags(k)}</span>${strike ? `<span class="tgk-about">${STRIKE_WORDS[l][k][1]}</span>` : ''}<span class="tgk-facts">${facts(k)}</span><strong class="tgk-price">${price(k).replace(/\s*\$$/, '')}<u>$</u></strong></span>`;
     }
     box.dataset.tier = tier;
@@ -167,6 +181,12 @@ export function createDraftView(parent, { lang, seed, event, side, foe, onPick, 
       clock.style.setProperty('--p', s / (DRAFT_MS / 1000));
       clock.setAttribute('aria-label', t.secs(Math.ceil(s)));
       $('.tgr-time s').textContent = Math.ceil(s);
+      const warn = window.matchMedia?.(PC).matches && !box.closest('.tu-on') ? warnSecond(s, r < DRAFT_ROUNDS && mine === null) : 0;
+      clock.classList.toggle('tgr-urgent', warn > 0);
+      if (warn && warned !== `${r}:${warn}`) { // once per second; the game's own sound follows the effects volume and mute
+        warned = `${r}:${warn}`; window.hexfront?.sound?.ui?.('sitlast');
+        clock.classList.remove('tgr-beat'); void clock.offsetWidth; clock.classList.add('tgr-beat');
+      }
       if (instant) choose(0);
     },
     dispose() { alive = false; settle(); box.remove(); },

@@ -79,9 +79,9 @@ export function tugCheck(b, team, a) {
     if (TUG_TIER[a.key] > T.tier[team]) return 'tier';
     return tugBanned(b, a.key) ?? (money < tugPrice(b, a.key) ? 'money' : null);
   }
-  if (a?.type === 'worker') return a.d === -1 ? 'bad' : b.workers[team] >= TUG.maxWorkers ? 'workers' : money < TUG.workerPrice ? 'money' : null;
+  if (a?.type === 'worker') return a.d === -1 ? 'bad' : b.workers[team] >= TUG.maxWorkers ? 'workers' : money < tugRules(b.tug.v2).workerPrice ? 'money' : null;
   if (a?.type === 'workerup') { const up = tugNextUp(b, team); return up ? (money < up.price ? 'money' : null) : b.workers[team] ? 'level' : 'noworker'; }
-  if (a?.type === 'tierup') return T.tier[team] >= 4 ? 'top' : money < TUG.tierPrice[T.tier[team] + 1] ? 'money' : null;
+  if (a?.type === 'tierup') return T.tier[team] >= 4 ? 'top' : money < tugRules(b.tug.v2).tierPrice[T.tier[team] + 1] ? 'money' : null;
   if ((a?.type === 'flood' || a?.type === 'ignite') && tugTrapsOff(b)) return 'late';
   if (a?.type === 'flood') return !T.dam ? 'bad' : T.dam[team].at !== null ? 'used' : null;
   if (a?.type === 'ignite') return b.tick < T.trench[team].ready ? 'cool' : null;
@@ -111,7 +111,7 @@ function one(b, team, a) {
     b.queue[team] = q;
     b.money[team] = round(b.money[team] - a.d * tugPrice(b, a.key) * (a.d === 1 ? 1 : TUG.refund));
   } else if (a.type === 'worker') {
-    b.money[team] = round(b.money[team] - TUG.workerPrice);
+    b.money[team] = round(b.money[team] - tugRules(b.tug.v2).workerPrice);
     b.workers[team]++;
     b.tug = { ...T, wl: swap(T.wl, team, [...T.wl[team], 1]) };
   } else if (a.type === 'workerup') {
@@ -119,7 +119,7 @@ function one(b, team, a) {
     b.money[team] = round(b.money[team] - price);
     b.tug = { ...T, wl: swap(T.wl, team, swap(T.wl[team], i, T.wl[team][i] + 1)) };
   } else if (a.type === 'tierup') {
-    b.money[team] = round(b.money[team] - TUG.tierPrice[T.tier[team] + 1]);
+    b.money[team] = round(b.money[team] - tugRules(b.tug.v2).tierPrice[T.tier[team] + 1]);
     b.tug = { ...T, tier: swap(T.tier, team, T.tier[team] + 1) };
   } else if (a.type === 'flood') {
     b.tug = { ...T, dam: swap(T.dam, team, { at: Math.max(1, b.tick), hit: [] }) };
@@ -160,7 +160,7 @@ export const tugRate = (b, team) => (TUG.income + b.tug.wl[team].reduce((s, lv) 
 /** The worker the next level-up goes to (the lowest one under the unlocked tier) and its price; null when there is none. */
 export function tugNextUp(b, team) {
   const wl = b.tug.wl[team], low = Math.min(...wl);
-  return low < b.tug.tier[team] ? { i: wl.indexOf(low), level: low + 1, price: TUG.workerUp[low + 1] } : null;
+  return low < b.tug.tier[team] ? { i: wl.indexOf(low), level: low + 1, price: tugRules(b.tug.v2).workerUp[low + 1] } : null;
 }
 
 /** One card leaves the house; `n` is its place in the row. */
