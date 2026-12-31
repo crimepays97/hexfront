@@ -1,5 +1,7 @@
 // Rally camp (docs/packages/sammellager.md): own units that come within its range gather in a formation and hold the position.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.setConfig({ testTimeout: 30_000 }); // the files run next to each other; whole matches need longer than the 5 s default
 import { capacity, slotPos, CAMP_RING } from "../public/camp-form.js";
 import { createRt, RT, rtAdvance, rtApply } from "../public/rt.js";
 import { UNITS, stepBattle, simUnit, W, H } from "../public/sim.js";

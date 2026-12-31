@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+vi.setConfig({ testTimeout: 30_000 }); // the files run next to each other; whole matches need longer than the 5 s default
 // @ts-ignore
 import { createRt, rtAdvance } from "../public/rt.js";
 // @ts-ignore
