@@ -439,7 +439,8 @@ body:has(#sitveil.on) #alerts{visibility:hidden}
 #plazamark{position:fixed;left:0;top:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px}
 #plazamark[hidden],#plazamark [hidden]{display:none}
 .pm-row{display:flex;align-items:flex-end;gap:5px}
-.pm-o{width:54px;height:54px;box-sizing:border-box;object-fit:cover;object-position:50% 25%;border:3px solid var(--c);background:#14110c;box-shadow:0 2px 8px rgba(0,0,0,.55)}
+.pm-o{display:block;width:54px;height:54px;box-sizing:border-box;overflow:hidden;border:3px solid var(--c);background:#14110c;box-shadow:0 2px 8px rgba(0,0,0,.55)}
+.pm-o img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .pm-w{position:relative;width:48px;height:48px;border-radius:50%;background:rgba(14,12,9,.82);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .pm-w svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .pm-w circle{fill:none;stroke:rgba(255,255,255,.22);stroke-width:3}

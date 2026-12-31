@@ -6,7 +6,7 @@ import { FACTION_IDS, PLAYABLE_IDS } from "../public/factions.js";
 import { cleanDesign } from "../public/flag-design.js";
 import { cleanFits } from "../public/fits.js";
 // @ts-ignore plain JS module
-import { avatarUrl, isAvatar } from "../public/avatars.js";
+import { avatarUrl, cleanZoom, isAvatar, zoomed } from "../public/avatars.js";
 import type { PlayerCard, TugPair } from "./stats";
 import { agreed, BOT_LEVELS, confirmedBy, endOf, seatRecord, type BalanceRecord } from "./balance-record";
 import { forbiddenIn } from "../public/flag-check.js";
@@ -46,7 +46,7 @@ type ClientMessage =
   /** Asks for the clock of the server; t: the browser's own time, it comes back unchanged. */
   | { type: "clock"; t: number }
   /** `size`: 4 asks for a room for two against two; only the very first player of a room decides that. */
-  | { type: "join"; name?: string; token?: string; color?: string; size?: number; alt?: boolean; map?: string; pic?: string; tug?: boolean; cards?: unknown; draft?: boolean }
+  | { type: "join"; name?: string; token?: string; color?: string; size?: number; alt?: boolean; map?: string; pic?: string; tug?: boolean; cards?: unknown; draft?: boolean; picz?: number }
   /** "Tauziehen": the card draft, the choice of one round (tug-draft.js). */
   | { type: "draft"; round: number; i: number }
   /** "Tauziehen": check sum of the simulation (public/tug-sum.js). */
@@ -102,6 +102,8 @@ interface Player {
   avatar?: string;
   /** The profile picture the player chose (public/avatars.js); it goes before the one of the account. */
   pic?: string;
+  /** How large it sits in its frame; missing: as it fits. */
+  picz?: number;
 }
 
 /** What the Durable Object stores. */
@@ -342,7 +344,7 @@ export class GameRoom extends DurableObject<Env> {
       const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att, noNewSeat);
       if (seat !== null && cards && g.phase === "lobby") { g.tugCards = [...(g.tugCards ?? per(g, null))]; g.tugCards[seat] = cards; }
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
-      if (seat !== null) { if (isAvatar(msg.pic)) g.players[seat]!.pic = msg.pic; else delete g.players[seat]!.pic; }
+      if (seat !== null) { if (isAvatar(msg.pic)) g.players[seat]!.pic = msg.pic; else delete g.players[seat]!.pic; const z = cleanZoom(msg.picz); if (z !== 1) g.players[seat]!.picz = z; else delete g.players[seat]!.picz; }
       if (seat !== null && cleanColor(msg.color) && (g.phase === "lobby" || g.phase === "pick" || !g.players[seat]!.color)) g.players[seat]!.color = cleanColor(msg.color); // fixed during a match
       send(ws, { type: "joined", seat, size: g.players.length, alt: !!g.alt, map: g.map ?? "", token: seat === null ? undefined : g.players[seat]!.token, ...(g.tug ? { tug: true } : {}) });
       this.startIfFull(g);
@@ -974,6 +976,7 @@ export class GameRoom extends DurableObject<Env> {
     { const fits = g.alt && !tutorial ? g.players.map((p, i) => { const fac = g.factions?.[i], f = fac && !p?.bot ? p?.fits?.[fac] : null; return f ? { [fac as string]: f } : null; }) : null; g.fits = fits?.some(Boolean) ? fits : null; } // the workshop: each seat's fits for the faction it plays
     g.picks = undefined; g.pickEnd = 0; g.tacPicks = undefined; g.tacEnd = 0;
     g.phase = "play";
+    if (g.map?.startsWith("c:")) this.ctx.waitUntil(this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).countPlay(g.map.slice(2))); // how often a community map is played
     g.probe = !g.tug && !isDuo(g) && (!tutorial || !!g.alt); // the mode "Classic" (Bene 24.12.2026): every match one against one; two against two keeps the rules without crates and cards; the tutorial only has them when it is the Classic tutorial (join with alt)
     g.keep = undefined;
     g.claims = per(g, null);
@@ -1257,7 +1260,7 @@ export class GameRoom extends DurableObject<Env> {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, loading: this.loadingNow(g), now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), flags: g.players.map((p) => p?.flag ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
             draft: g.phase === "pick" ? g.draft ?? null : null,
-            factions: g.phase === "pick" ? (g.picks ?? per(g, null)).map((p, i) => (g.draft || (seat !== null && (i & 1) === (seat & 1)) ? p : null)) /* partners see each other's choice; in a draft everybody sees every choice */ : g.factions ?? per(g, null), picked: (g.picks ?? per(g, null)).map(Boolean), pickEnd: g.pickEnd ?? 0, botFac: g.botFac ?? null, tacEnd: g.tacEnd ?? 0, tacPicked: (g.tacPicks ?? per(g, null)).map(Boolean), tacChosen: g.tacPicks?.[seat ?? 0] ?? null, tactics: g.tactics ?? per(g, null), ready: g.ready ?? per(g, false), again: g.again ?? per(g, false), avatars: g.players.map((p) => (p?.pic ? avatarUrl(p.pic) : p?.avatar ?? null)), accounts: g.players.map((p) => !!p?.uid),
+            factions: g.phase === "pick" ? (g.picks ?? per(g, null)).map((p, i) => (g.draft || (seat !== null && (i & 1) === (seat & 1)) ? p : null)) /* partners see each other's choice; in a draft everybody sees every choice */ : g.factions ?? per(g, null), picked: (g.picks ?? per(g, null)).map(Boolean), pickEnd: g.pickEnd ?? 0, botFac: g.botFac ?? null, tacEnd: g.tacEnd ?? 0, tacPicked: (g.tacPicks ?? per(g, null)).map(Boolean), tacChosen: g.tacPicks?.[seat ?? 0] ?? null, tactics: g.tactics ?? per(g, null), ready: g.ready ?? per(g, false), again: g.again ?? per(g, false), avatars: g.players.map((p) => zoomed(p?.pic ? avatarUrl(p.pic) : p?.avatar ?? null, p?.picz)), accounts: g.players.map((p) => !!p?.uid),
             probe: !!g.probe, alt: !!g.alt && !!g.probe, map: g.map ?? "", ...(g.fits && (g.phase === "play" || g.phase === "over") ? { fits: g.fits } : {}), series: g.series?.w ?? null, cards: g.cards ?? null,
             winner: g.winner, ...(g.forfeit ? { forfeit: true } : {}), ...(g.unrated ? { unrated: true } : {}), endTick: g.endTick, aborted: !!g.aborted, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? per(g, 1),

@@ -7,7 +7,7 @@ import { inside, nearest, toField } from "./tilt.js";
 import { fitFx } from "./fits.js";
 import { HELIS } from "./heli-sway.js";
 import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay as cityWayAny, cityWayTo, CITY_PACE, fogReach, townSight } from "./city.js";
-import { roadBound, roadFar, roadTown, roadWay } from "./tank-road.js";
+import { ROAD_BOUND, roadBound, roadFar, roadRound, roadTown, roadWay } from "./tank-road.js";
 import { escortPace } from "./tank-escort.js";
 /** The way round the houses; a vehicle bound to the roads never searches one (roadTown: only whether it is in the town). */
 const cityWay = (b, u, cls) => (roadBound(b, u) ? roadTown(b, u) : cityWayAny(b, u, cls));
@@ -2769,10 +2769,54 @@ function unwedge(b, u, min) {
   if (!u.gw || b.tick - u.gw.t > 300) u.gw = { t: b.tick, x: u.x, y: u.y }; // (300: it fought or stood in between)
   else if (b.tick - u.gw.t >= 240) { if (len(u.x - u.gw.x, u.y - u.gw.y) < min) u.thru = b.tick + 240; u.gw = { t: b.tick, x: u.x, y: u.y }; }
 }
+/** The house of a block this soldier goes for: one that is not his side's yet, shared out so that they take several at once; he keeps it until it is taken. */
+function blockHouse(b, u, g) {
+  const own = b.hz.own;
+  if (u.qk !== undefined && u.qg === u.to && own[u.qk] !== u.team) return u.qk;
+  let best = g.ks[0], score = Infinity;
+  for (const k of g.ks) {
+    if (own[k] === u.team) continue;
+    let n = 0;
+    for (const o of b.units) if (o !== u && o.team === u.team && o.to === u.to && o.qk === k && !o.dead && !o.home) n++;
+    const q = b.hz.bb[k], s = n * 1e6 + len((q[0] + q[1]) / 2 - u.x, (q[2] + q[3]) / 2 - u.y);
+    if (s < score) { score = s; best = k; }
+  }
+  u.qg = u.to; u.tq = undefined; u.at = false;
+  return (u.qk = best);
+}
+/** A tank sent to conquer takes nothing: it drives round the goal on the road and covers the soldiers there (Bene 31.12.2026). Returns as goalStep. */
+function patrolStep(b, u, d, e, g, fast, stuck, dt) {
+  if (e && len(e.x - u.x, e.y - u.y) <= d.r) { if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); return 0; }
+  if (stuck) return e ? 2 : 1;
+  let pts = roadBound(b, u) ? roadRound(b, g.x0, g.y0, g.x1, g.y1) : null;
+  const road = !!pts?.length;
+  if (!road) pts = [[g.x0 - 150, g.y0 - 150], [g.x1 + 150, g.y0 - 150], [g.x1 + 150, g.y1 + 150], [g.x0 - 150, g.y1 + 150]].map(([x, y]) => (b.city?.length ? cityFreeNear(b, townClass(u.t, null, b), x, y) : { x, y }));
+  if (u.qp !== u.to) { // it joins at the nearest turning point; the next tank sent there at another one
+    let near = 0, others = 0;
+    pts.forEach((p, i) => { if (len(p.x - u.x, p.y - u.y) < len(pts[near].x - u.x, pts[near].y - u.y)) near = i; });
+    for (const o of b.units) if (o !== u && o.team === u.team && o.qp === u.to && o.to === u.to && !o.dead && !o.home) others++;
+    u.qp = u.to; u.qi = near + others; u.qm = null;
+  }
+  const at = () => pts[u.qi % pts.length], on = () => len(at().x - u.x, at().y - u.y) <= 130;
+  if (on()) u.qi++;
+  u.qm ??= { t: b.tick, x: u.x, y: u.y };
+  if (b.tick - u.qm.t >= 240) { if (len(u.x - u.qm.x, u.y - u.qm.y) < 80) u.qi++; u.qm = { t: b.tick, x: u.x, y: u.y }; } // the road brings it no nearer: on to the next one
+  const s = at(), dx = s.x - u.x, dy = s.y - u.y, ds = len(dx, dy);
+  if (ds <= 130) { if (e) return 2; u.vx = 0; u.vy = 0; return 1; }
+  const far = Math.max(g.x0 - u.x, u.x - g.x1, g.y0 - u.y, u.y - g.y1) > 900;
+  let ux = dx / ds, uy = dy / ds;
+  if (!road) [ux, uy] = pathDir(b, u, s, null, ux, uy);
+  const sp = far ? (u.v !== undefined ? u.v : fast) : d.s * 0.7;
+  u.a = walkOn(b, u, ux * sp, uy * sp, null, dt, s);
+  return 1;
+}
 /** One step of it. An enemy in range is fought from where it stands; an enemy at the goal is gone for once the unit is there itself; nobody else is followed. 1 = done for this tick, 2 = stand and wait for the enemy in sight, 0 = the normal fight. */
 function goalStep(b, u, d, e, fast, townFast, stuck, dt) {
-  const g = targetOf(b, u.to), air = UNITS[u.t].air;
+  let g = targetOf(b, u.to);
+  const air = UNITS[u.t].air;
   if (!g) return 0;
+  if (ROAD_BOUND.has(u.t) && g.kind !== "square" && g.kind !== "crate") return patrolStep(b, u, d, e, g, fast, stuck, dt); // (the square and the crate it can hold: it goes there as before)
+  if (g.ks && !air) g = targetOf(b, "h" + blockHouse(b, u, g));
   const on = atGoal(b, g, u.x, u.y);
   if (e && (len(e.x - u.x, e.y - u.y) <= d.r || (on && atGoal(b, g, e.x, e.y)))) { if (u.v !== undefined) u.ga = datan2(e.y - u.y, e.x - u.x); return 0; }
   if (stuck) return e ? 2 : 1;

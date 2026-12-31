@@ -22,8 +22,10 @@
 #start .mb-go:focus-visible{outline-color:#1a1206}
 .mb-acc{border-right:0;padding:0 clamp(12px,1.2vw,24px)}
 .mb-acc .mb-x b{max-width:11em}
-.mb-av{flex:none;width:32px;height:32px;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:2px solid #cfd3ff;background:#2f35b8;color:#fff;font-size:16px;font-weight:700}
-.mb-av img{width:100%;height:100%;object-fit:cover}
+/* the frame of the commander badge in the match (Bene 31.12.2026): gold edge, the lower outer corner cut */
+.mb-av{flex:none;width:34px;height:33px;box-sizing:border-box;padding:2px;background:linear-gradient(#6d5630,#c39a52);clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%);color:#f3e6c4;font-size:16px;font-weight:700}
+.mb-av>span{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;background:#1d170f;clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%)}
+.mb-av img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .mb-drop{position:absolute;z-index:5;top:100%;left:0;right:0;display:grid;background:rgba(22,17,10,.97);border:1px solid rgba(227,190,110,.55);border-top:0;box-shadow:0 16px 34px rgba(0,0,0,.5)}
 .mb-drop[hidden]{display:none}
 .mb-i{min-height:46px;padding:0 22px;font-size:16px;letter-spacing:.07em;text-align:left;background:none;border:0;border-top:1px solid rgba(227,190,110,.16)}
@@ -214,9 +216,14 @@ html:root[data-skin] body #start#start .st-rkb.pf-box{width:min(760px,calc(100vw
 .pf-now{display:flex;align-items:center;gap:20px}
 .pf-now b{font-size:18px}.pf-now p{margin:4px 0 8px;font-size:15px;opacity:.85}.pf-now strong{color:#ffe08a;font-size:16px}
 .pf-big{flex:none;width:104px}
-.pf-box svg{display:block;width:100%;height:auto}
-.pf-bg{fill:#1d170f}.pf-e{fill:none;stroke:#0c0905;stroke-width:7}.pf-r{fill:none;stroke:#8d7444;stroke-width:3}
-.pf-big .pf-r,.pf-p:hover .pf-r,.pf-p[aria-pressed="true"] .pf-r{stroke:#ffd24a}
+.pf-f{display:block;aspect-ratio:98/94;box-sizing:border-box;padding:2px;background:linear-gradient(#6d5630,#c39a52);clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%)}
+.pf-f>span{display:block;width:100%;height:100%;overflow:hidden;background:#1d170f;clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%)}
+.pf-f img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.pf-p:hover .pf-f,.pf-p[aria-pressed="true"] .pf-f{background:#ffd24a}
+.pf-zoom{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:15px}
+.pf-zoom[hidden]{display:none}
+.pf-zoom input{width:220px;max-width:40vw;accent-color:#ffd24a}
+.pf-zoom b{min-width:4.2em;font-size:15px;font-variant-numeric:tabular-nums}
 .pf-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
 html:root[data-skin] body #start#start .pf-grid .pf-p{min-width:0;padding:5px;background:none;border:1px solid transparent;cursor:pointer}
 html:root[data-skin] body #start#start .pf-grid .pf-p:hover{background:rgba(227,190,110,.12)}
@@ -230,3 +237,23 @@ html:root[data-skin] body #start#start .pf-box [data-pic][aria-pressed="true"]{b
 #start .st-cml>*{flex:none;box-sizing:border-box}
 #start .st-cml p{margin:4px;opacity:.85}
 #wwait .wx-h[data-map]:not([data-map=""])::after{content:attr(data-map);display:block;text-align:center;margin-top:4px;font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none}
+/* community maps (map-community.js): the search field over the list, and the window of one map */
+html:root[data-skin] body #start#start .st-rkb .mc-find{position:sticky;top:0;z-index:1;width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;font:400 16px/1 Bahnschrift,'Segoe UI',system-ui,sans-serif;color:var(--mb-ink);background:#1d160c;border:1px solid rgba(227,190,110,.45);border-radius:0;box-shadow:none}
+html:root[data-skin] body #start#start .st-rkb .mc-find:focus-visible{outline:2px solid #ffe9a8;outline-offset:-3px}
+#start .mc-hits{display:flex;flex-direction:column;gap:8px}
+#start .mc-hits>*{flex:none}
+#start .mc-d{display:flex;flex-direction:column;gap:12px;animation:mcIn .2s ease-out}
+@keyframes mcIn{from{opacity:0}}
+#start .mc-d p{margin:0;opacity:.85}
+#start .mc-pic{position:static;display:block;align-self:center;width:auto;height:auto;max-width:100%;max-height:32vh;border:1px solid rgba(227,190,110,.45)} /* position, width, height: the page makes every canvas fill the screen */
+#start .mc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;margin:0}
+#start .mc-stats dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+#start .mc-stats dd{margin:2px 0 0;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+#start .mc-rate{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+#start .mc-stars{display:flex;gap:2px}
+html:root[data-skin] body #start#start .st-rkb .mc-stars button{width:36px;height:36px;padding:0;font-size:26px;line-height:1;color:rgba(246,236,210,.28);background:none;border:0;cursor:pointer;transition:color .2s,transform .2s}
+html:root[data-skin] body #start#start .st-rkb .mc-stars button.on{color:#b89a5c}
+html:root[data-skin] body #start#start .st-rkb .mc-stars button.on.mine{color:#ffd24a}
+html:root[data-skin] body #start#start .st-rkb .mc-stars button:hover:not(:disabled){color:#ffe9a8;transform:scale(1.15)}
+html:root[data-skin] body #start#start .st-rkb .mc-stars button:disabled{cursor:default}
+@media (max-width:520px){#start .mc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

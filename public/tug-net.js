@@ -28,7 +28,7 @@ export function tugRecord(s, v) {
 }
 
 /** room: the id of the game; cards: the own 11; version: of /api/me when the page was loaded; onChange(): something the page shows has changed; onError(code). */
-export function newTugNet({ room, cards, name, color, pic, version, onChange, onError }) {
+export function newTugNet({ room, cards, name, color, pic, picz, version, onChange, onError }) {
   const s = createSession(() => Date.now(), null), tokenKey = 'wf_token:' + room;
   let ws = null, gone = false, tries = 0, retry = 0, clocks = [], sentSum = 0, sentOver = false, sentLoaded = false, pending = [], flushAt = 0, flushT = 0, stepped = 0, seed = null, lastPh = '';
   const bundles = new Map();
@@ -151,7 +151,7 @@ export function newTugNet({ room, cards, name, color, pic, version, onChange, on
   function connect() {
     if (gone) return;
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/games/${room}/ws`);
-    ws.onopen = () => { M.connected = true; send({ type: 'join', name, color, pic: pic || undefined, token: store.get(), tug: true, draft: true, cards: cards ?? undefined }); onChange?.(); };
+    ws.onopen = () => { M.connected = true; send({ type: 'join', name, color, pic: pic || undefined, picz: picz && picz !== 1 ? picz : undefined, token: store.get(), tug: true, draft: true, cards: cards ?? undefined }); onChange?.(); };
     ws.onmessage = message;
     ws.onclose = () => { M.connected = false; pending = []; bundles.clear(); sentOver = false; sentLoaded = false; if (!gone && !M.fatal) redial(); onChange?.(); };
   }

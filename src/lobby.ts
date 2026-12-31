@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { touch } from "./presence";
 import type { Mode } from "./modes";
-import { MAPS_MAX, type MapInfo } from "./maps";
+import { MAPS_MAX, VOTERS_MAX, type MapInfo } from "./maps";
 // @ts-ignore plain JS module, shared with the browser and the tests
 import { RANK, windowFor } from "../public/rank.js";
 
@@ -92,7 +92,7 @@ export class Lobby extends DurableObject<Env> {
       const id = newGameId(), info: MapInfo = { id, name, by, w: map.w as number, h: map.h as number, at: Date.now() };
       const list = [info, ...(await this.listMaps())];
       await this.ctx.storage.put({ [`map:${id}`]: map, maps: list.slice(0, MAPS_MAX) });
-      for (const old of list.slice(MAPS_MAX)) await this.ctx.storage.delete(`map:${old.id}`);
+      for (const old of list.slice(MAPS_MAX)) { await this.ctx.storage.delete(`map:${old.id}`); await this.ctx.storage.delete(`votes:${old.id}`); }
       return id;
     });
   }
@@ -102,10 +102,38 @@ export class Lobby extends DurableObject<Env> {
     return (await this.ctx.storage.get<MapInfo[]>("maps")) ?? [];
   }
 
-  async getMap(id: string): Promise<(MapInfo & { map: Record<string, {}> }) | null> {
+  /** The map with its numbers; mine: the rating of this account, 0 when none. */
+  async getMap(id: string, uid: string | null = null): Promise<(MapInfo & { map: Record<string, {}>; mine: number }) | null> {
     const info = (await this.listMaps()).find((m) => m.id === id);
     const map = info && (await this.ctx.storage.get<Record<string, {}>>(`map:${id}`));
-    return info && map ? { ...info, map } : null;
+    if (!info || !map) return null;
+    const mine = uid ? ((await this.ctx.storage.get<Record<string, number>>(`votes:${id}`))?.[uid] ?? 0) : 0;
+    return { ...info, map, mine };
+  }
+
+  /** A match on this community map has started. */
+  async countPlay(id: string): Promise<void> {
+    await this.ctx.blockConcurrencyWhile(async () => {
+      const list = await this.listMaps(), info = list.find((m) => m.id === id);
+      if (!info) return;
+      info.plays = (info.plays ?? 0) + 1;
+      await this.ctx.storage.put("maps", list);
+    });
+  }
+
+  /** One rating per account; a new one replaces the old one. null: no such map. */
+  async rateMap(id: string, uid: string, stars: number): Promise<{ stars: number; votes: number; mine: number } | null> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const list = await this.listMaps(), info = list.find((m) => m.id === id);
+      if (!info) return null;
+      const key = `votes:${id}`, votes = (await this.ctx.storage.get<Record<string, number>>(key)) ?? {}, old = votes[uid] ?? 0;
+      if (!old && Object.keys(votes).length >= VOTERS_MAX) return { stars: info.stars ?? 0, votes: info.votes ?? 0, mine: 0 };
+      votes[uid] = stars;
+      info.stars = (info.stars ?? 0) + stars - old;
+      info.votes = (info.votes ?? 0) + (old ? 0 : 1);
+      await this.ctx.storage.put({ [key]: votes, maps: list });
+      return { stars: info.stars, votes: info.votes, mine: stars };
+    });
   }
 
   /** Whether this match came from the unranked search. */

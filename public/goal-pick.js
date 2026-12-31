@@ -2,8 +2,8 @@
 // that bobs up and down. No words over the field (Bene); what a goal is and gives stands in the info window while the mouse is over it. Only a display; the rules are in conquer.js.
 import { BOONS, boonTitle } from './boons.js';
 const NAMES = {
-  de: { square: 'Stadtplatz', fuel: 'Tankstelle', mast: 'Funkmast', crate: 'Vorratsabwurf', house: 'Haus' },
-  en: { square: 'Town square', fuel: 'Filling station', mast: 'Radio mast', crate: 'Supply drop', house: 'House' },
+  de: { square: 'Stadtplatz', fuel: 'Tankstelle', mast: 'Funkmast', crate: 'Vorratsabwurf', house: 'Haus', block: 'Häuserblock' },
+  en: { square: 'Town square', fuel: 'Filling station', mast: 'Radio mast', crate: 'Supply drop', house: 'House', block: 'City block' },
 };
 export const goalName = (kind, lang) => BOONS[kind] ? boonTitle(kind, lang) : NAMES[lang === 'de' ? 'de' : 'en'][kind];
 

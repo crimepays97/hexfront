@@ -903,6 +903,8 @@ function applyOne(b, team, a) {
       if (tacOf(u) === a.mode && u.to === a.to) continue; // to: the goal of "conquer", nothing with the others
       if (a.mode === TAC.HOLD) u.hat = b.tick; // only a hit after the order ends it
       if (u.tq !== undefined) u.tq = undefined;
+      if (u.qg !== undefined) u.qg = undefined; // conquer: the house of the block and the patrol start afresh
+      if (u.qp !== undefined) u.qp = undefined;
       if (u.gd !== undefined) u.gd = undefined;
       if (a.to !== undefined || u.to !== undefined) { u.to = a.to; u.at = false; }
       u.tac = a.mode; // 0 is written as 0 (no delete: the shape of the unit stays)
@@ -1010,7 +1012,7 @@ function beamAway(b, ev, u) {
 /** "Conquer" names a goal, no other strategy does. */
 const toFits = (a) => (a.mode === TAC.TAKE ? goalId(a.to) : a.to === undefined);
 /** Can this player send units to it now? */
-const toTake = (b, team, id) => { const g = targetOf(b, id); return !!g && g.own !== sideOf(team); };
+const toTake = (b, team, id) => { const g = targetOf(b, id); return !!g && g.own !== sideOf(team) && !(g.kind === "house" && b.alt); }; // ordinary houses are ordered by the block (b<n>)
 /** One card appears at (x, y); counts its units and tier points into `sum`. wv: the number of the squad it belongs to (squad.js). */
 function putCard(b, team, key, x, y, ev, sum, wv) {
   const fwd = sideOf(team) === 0 ? 1 : -1;

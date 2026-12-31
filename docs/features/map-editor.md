@@ -26,7 +26,10 @@ Der Spieler baut in einer leeren Wüste auf einem Raster von 100 Einheiten eine 
 ## Schräg und rund (31.12.2026)
 - **Frei drehen:** Jedes Gebäude und jedes feste Teil lässt sich in jedem Winkel aufstellen (Regler „Drehung“ 0–359°, R = 15°, Umschalt+R = zurück). Auf den Vierteln (0, 90, 180, 270) liegt alles wie bisher im Raster; schräg liegt es auf Zehnerschritten (Umschalt: ganz frei). R überspringt Winkel, in denen kein Platz ist.
 - **Regeln:** Ein schräges Haus steht für die Regeln da, wo seine Wände sind (Laufen, Schüsse, Sicht, Nebel, Besetzen, Dachstellungen, Einsturz): `public/tilt.js`. In der Liste `b.city` bleiben x, y, hw, hh der gerade Kasten darum; dazu kommen rot, cs, sn, ow, oh. Häuser auf den Vierteln tragen diese Felder nicht und rechnen genau wie vorher.
-- **Kurvenstraßen:** Bei einer Straßenart „Verlauf: Kurve“ wählen und Punkte setzen; die Straße läuft weich durch alle Punkte, zwei Punkte geben eine gerade Schräge. Fertig mit Eingabetaste, „Fertig“ oder zweitem Klick auf den letzten Punkt; Rechtsklick nimmt den letzten Punkt zurück, Esc verwirft. Mit „Auswählen“ lassen sich Punkte ziehen, Breite ändern und die Straße löschen. Format: `map.roads = [{ k, n, p: [[x, y], …] }]`, höchstens 200 Straßen mit je 60 Punkten.
+- **Kurvenstraßen:** Bei einer Straßenart „Verlauf: Kurve“ wählen, Anfang A und Ende B klicken (oder von A nach B ziehen). Zwischen beiden liegen 3 bis 7 Knoten zum Ziehen. Die Linie geht durch die Enden und die gezogenen Knoten und biegt dabei so wenig wie möglich (`road-knots.js`); die freien Knoten verteilen sich gleichmäßig darauf. Rechtsklick auf einen gezogenen Knoten lässt ihn wieder los. Knoten lassen sich auch mit „Auswählen“ ziehen, dort auch Breite ändern und löschen. Vor dem zweiten Klick bricht Rechtsklick oder Esc ab.
+- **Einrasten:** Anfang und Ende einer Kurve halten sich an den Enden anderer Straßen (dann läuft die neue ohne Knick weiter) und auf deren Mittellinie (Abzweig, Kreuzung). Das gilt für Kurven, Rasterstraßen und Feldwege. Umschalt beim Ziehen dreht in 15°-Schritten. Ein Klick auf ein Ende beginnt dort die nächste Straße.
+- **Raster (Taste G):** Eingeschaltet rasten Kurvenpunkte, Teile, Einheiten, Lineal, Texturpinsel und Bereich ein (Punkte in 50er-Schritten); ausgeschaltet liegt alles frei. Straßen haben vor dem Raster Vorrang.
+- Format: `map.roads = [{ k, n, p: [[x, y], …], c?: Knoten, h?: gezogene Knoten }]`, höchstens 200 Straßen mit je 60 Punkten und 12 Knoten. Ältere Straßen ohne Knoten bekommen ihre Punkte als Knoten.
 - Kurvenstraßen sind nur Bild, wie die Straßen im Raster. Über Wasser hören sie auf; dort trägt eine gemalte Brücke den Weg.
 
 ## Spielertext
@@ -63,6 +66,7 @@ andere einläuft, gilt als Einfädelung und bekommt keine.
 
 ## Entscheidungen
 - Bene (31.12.2026): Straßen diagonal und in richtigen Bögen bauen, Gebäude frei drehen. Von der KI gewählt: Bedienung, 15°-Schritte, Grenzen für Kurvenstraßen.
+- Bene (31.12.2026): Kurven mit A und B und Knoten zum Ziehen, sauber verbindbar, gleichmäßig; Raster für alles zuschaltbar. Von der KI gewählt: 3 bis 7 Knoten, Art der Linie, Anschluss bis etwa 80° ohne Knick, Rasterweite 50, Pinsel eingeschlossen.
 - Bene (24.12.2026): Editor aus allen vorhandenen Bausteinen, freie Maße, Raster 100, Flüsse und Brücken, Start in leerer Wüste, Einheiten und Gefechte wie im Duell-Simulator, Zugang über das Hauptmenü.
 - Bene (24.12.2026): größere Wohnhäuser, öffentliche Gebäude, Beläge für Plätze, viel Deko; 2, 3 oder 4 Straßenzellen nebeneinander werden eine große Straße, ebenso Feldwege.
 - Bene (25.12.2026): Supermarkt mit Parkplatz, kleine Wohnhäuser, Fabrikhallen, Lagerhäuser.
