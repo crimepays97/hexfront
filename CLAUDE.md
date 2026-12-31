@@ -1537,3 +1537,9 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - Licht, Nebel, Sättigung und Kontrast stehen an einer Stelle (`ost/look.js`, Probe und Partie). Herbstlaub (`ost/ground.js`, `district.js`, `trees.js`) und Graffiti (`ost/tex.js`, erfundene Wörter) sind nur Darstellung.
 - Über eigenen Einheiten springt ein Pfeil in Spielerfarbe (`own-arrow.js`, nur Vostokgorod, von der KI gewählt).
 - Die Stadt wird in kleinen Schritten gebaut (Generatoren, `ostPrepare(hurry)` in `ost-world.js`).
+
+## Benes Töne für Forschung, GNSS, Karten und Endabrechnung (31.12.2026, V782)
+
+- `radio-sfx.js`: `SIGNALS` ordnet die Töne zu (`forkgo` Forschung mit Entscheidung, `resgo` jede andere Forschung, `gnssgo` Lizenz holen, `gnssoff` kündigen oder verlieren), `radioFor(action, fork)` wählt beim Befehl; `cardHover` ist der leise Klick über Einheitenkarten (`.hb-u[data-card]` mit Eintrag in `UNIT_CARDS`). Jede Aufnahme wird beim Laden auf eine Lautstärke gebracht und ohne die Stille am Anfang gespielt (`trim`).
+- `tally-sfx.js`: die Zähltöne der Endabrechnung. `beeps` schneidet die sieben Pieptöne aus `tally-count.mp3`, je Zählschritt spielt einer, bei höherem Wert etwas höher (`pitchOf`).
+- In `game.js` darf der Import nie `RADIO` heißen: so heißt dort das Musik-Fenster. Von der KI gewählt: Lautstärken, Tier- und Stufen-Freischaltungen behalten den alten Ton. Test `test/radio-sfx.test.ts`.
