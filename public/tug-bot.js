@@ -2,7 +2,7 @@
 // It reads only what a player sees: its own money, order and houses, and what stands on the field - never the enemy's money or order. It pays like a player.
 import { UNITS } from './sim.js';
 import { TUG, TUG_TIER, tugRules } from './tug-cards.js';
-import { tugNextUp, tugCheck } from './tug.js';
+import { tugNextUp, tugCheck, tugPrice, tugBanned } from './tug.js';
 import { KEEP_DIRS } from './tug-keep.js';
 
 /** Which cards answer what, the cheapest sensible first. */
@@ -13,7 +13,6 @@ const PLAN = [['army', 72], ['workers', 3], ['keep', 1], ['army', 144], ['worker
 const WEIGHT = [0, 1, 1.2, 1.2, 1]; // how the money of the order is spread over the tiers
 const PRESSED = 900; // an enemy this near to the own house presses it
 
-const priceOf = (k) => TUG.price[TUG_TIER[k]];
 const menOf = (k) => TUG.men[k] ?? 1;
 
 /** Cards' worth of the enemy on the field that fly / are vehicles. */
@@ -41,7 +40,8 @@ export function tugBot(b, team, rnd) {
   const out = [], T = b.tug, tier = T.tier[team], workers = b.workers[team];
   let money = b.money[team];
   const queue = b.queue[team], mine = T.lo[team];
-  const open = mine.filter((k) => TUG_TIER[k] <= tier);
+  const priceOf = (k) => tugPrice(b, k);
+  const open = mine.filter((k) => TUG_TIER[k] <= tier && !tugBanned(b, k));
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const add = (k) => { out.push({ type: 'queue', key: k, d: 1 }); money -= priceOf(k); };
   if (b.tick >= T.trench[team].ready && inTrench(b, team) >= IGNITE) out.push({ type: 'ignite' });
@@ -52,10 +52,11 @@ export function tugBot(b, team, rnd) {
   const value = (t) => mine.reduce((s, k) => s + (!t || TUG_TIER[k] === t ? (queue[k] ?? 0) * priceOf(k) : 0), 0);
   /** One card into the order: the tier that has the least money for its weight; false while it saves for that card. */
   const army = () => {
-    const tiers = [1, 2, 3, 4].filter((t) => t <= tier);
+    const tiers = [1, 2, 3, 4].filter((t) => open.some((k) => TUG_TIER[k] === t));
     const t = tiers.reduce((a, c) => ((value(c) + TUG.price[c]) / WEIGHT[c] < (value(a) + TUG.price[a]) / WEIGHT[a] ? c : a));
-    if (money < TUG.price[t]) return false;
-    add(pick(open.filter((k) => TUG_TIER[k] === t)));
+    const can = open.filter((k) => TUG_TIER[k] === t && priceOf(k) <= money);
+    if (!can.length) return false;
+    add(pick(can));
     return true;
   };
   const near = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && Math.abs(u.x - (team === 0 ? TUG.hqX : b.w - TUG.hqX)) < PRESSED).length;

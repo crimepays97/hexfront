@@ -4,6 +4,7 @@
 import { simUnit, statsOf, UNITS } from './sim.js';
 import { TUG } from './tug-cards.js';
 import { tugStats } from './tug-stats.js';
+import { eventRules } from './tug-events.js';
 
 const DT = 1 / 60;
 export const KEEP_DIRS = ['wall', 'guns', 'spark'];
@@ -11,6 +12,9 @@ const dirOf = (team) => (team === 0 ? 1 : -1);
 const hqX = (b, team) => (team === 0 ? TUG.hqX : b.w - TUG.hqX);
 const set = (b, team, patch) => { b.tug = { ...b.tug, keep: b.tug.keep.map((k, i) => (i === team ? { ...k, ...patch } : k)) }; };
 const house = (b, team) => b.units.find((u) => u.id === b.tug.hq[team]);
+// the event of the match: how far the works and the wall breaker shoot, how long they pause
+const reach = (b, r) => r * (eventRules(b).range ?? 1);
+const pause = (b, ticks) => Math.round(ticks * (eventRules(b).rate ?? 1));
 
 /** done: the tick the running build ends (0: none); seal / sealAt: end of the seal and when it is ready again; stun / immune: a hit of a wall breaker;
  *  brk / brkAt: a wall breaker waits for the delivery, and when the next may be ordered; next: tower, arc or salvo ready; aim: a salvo in the air. */
@@ -132,8 +136,8 @@ export function keepMove(b, was) {
   for (const [u, x, y, slow] of was) {
     if (u.held > b.tick) { u.x = x; u.y = y; u.cd = Math.max(u.cd, (u.held - b.tick) * DT); continue; }
     if (u.card === 'brk') { // it drives on its own up to its range and shoots at nothing but the house (from keepStep)
-      const dir = dirOf(u.team), stop = hqX(b, 1 - u.team) - dir * TUG.breaker.range;
-      const step = tugStats(statsOf(u.t), 'brk').s * DT * (slow ? TUG.keep.mast.factor : 1), nx = x + dir * step;
+      const dir = dirOf(u.team), stop = hqX(b, 1 - u.team) - dir * reach(b, TUG.breaker.range);
+      const step = tugStats(statsOf(u.t), 'brk').s * (eventRules(b).speed ?? 1) * DT * (slow ? TUG.keep.mast.factor : 1), nx = x + dir * step;
       u.x = (nx - stop) * dir > 0 ? (dir > 0 ? Math.max(x, stop) : Math.min(x, stop)) : nx;
       u.y = y; u.a = u.team === 0 ? 0 : Math.PI; u.vx = (u.x - x) / DT; u.vy = 0; u.cd = 99; u.tg = null;
     } else if (slow) { u.x = x + (u.x - x) * TUG.keep.mast.factor; u.y = y + (u.y - y) * TUG.keep.mast.factor; }
@@ -160,9 +164,9 @@ export function keepStep(b, ev) {
   for (const u of b.units) {
     if (u.card !== 'brk' || u.dead || u.held > b.tick) continue;
     const foe = 1 - u.team;
-    if (Math.abs(hqX(b, foe) - u.x) > B.range + 1) continue; // still on its way
+    if (Math.abs(hqX(b, foe) - u.x) > reach(b, B.range) + 1) continue; // still on its way
     if (u.shot > b.tick) continue;
-    u.shot = b.tick + B.every;
+    u.shot = b.tick + pause(b, B.every);
     b.tug.hits.push([b.tug.hq[foe], B.damage, `brk${u.team}`]);
     ev.push({ k: 'keepshot', team: u.team, id: u.id, x: hqX(b, foe), y: TUG.ch / 2 });
     breach(b, foe, ev);
@@ -173,32 +177,32 @@ export function keepStep(b, ev) {
     if (k.dir === 'wall' && b.tick % 30 === 0 && b.tick <= TUG.overtime && b.tick - (h.ht ?? -1e9) >= K.repair.quiet) h.hp = Math.min(h.mh, h.hp + K.repair.rate[k.level] / 2);
     if (b.tick < k.stun) continue;
     if (k.dir === 'wall' && k.level >= 3 && b.tick % 30 === 0) {
-      const list = near(b, team, K.towers.range);
+      const list = near(b, team, reach(b, K.towers.range));
       for (let i = 0; i < K.towers.n && list.length; i++) {
         const o = list[Math.min(i, list.length - 1)];
-        b.tug.hits.push([o.id, K.towers.dps / 2, src]);
+        b.tug.hits.push([o.id, K.towers.dps / 2 / (eventRules(b).rate ?? 1), src]);
         ev.push({ k: 'keeptower', team, tower: i, x: o.x, y: o.y });
       }
     } else if (k.dir === 'spark' && k.level >= 3 && b.tick >= k.next) {
-      const W = k.level === 3 ? K.arc : K.coil, list = near(b, team, W.range).slice(0, W.n);
+      const W = k.level === 3 ? K.arc : K.coil, list = near(b, team, reach(b, W.range)).slice(0, W.n);
       if (!list.length) continue;
       for (const o of list) {
         b.tug.hits.push([o.id, W.damage, src]);
         if (W.hold && UNITS[o.t].armor && !UNITS[o.t].air) o.held = b.tick + W.hold;
       }
-      set(b, team, { next: b.tick + W.every });
+      set(b, team, { next: b.tick + pause(b, W.every) });
       ev.push({ k: 'keeparc', team, level: k.level, pts: list.map((o) => [o.x, o.y]) });
     } else if (k.dir === 'guns' && k.level >= 4) {
-      const S = K.salvo;
+      const S = K.salvo, range = reach(b, S.range), radius = S.radius * (eventRules(b).blast ?? 1);
       if (k.aim && b.tick >= k.aim.at) {
-        for (const [x, y] of k.aim.pts) for (const o of near(b, team, S.range + 2 * S.radius, true)) if ((o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) <= S.radius * S.radius) b.tug.hits.push([o.id, S.damage, src]);
+        for (const [x, y] of k.aim.pts) for (const o of near(b, team, range + 2 * radius, true)) if ((o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) <= radius * radius) b.tug.hits.push([o.id, S.damage, src]);
         ev.push({ k: 'keepsalvo', team, pts: k.aim.pts });
         set(b, team, { aim: null });
       } else if (!k.aim && b.tick >= k.next) {
-        const c = cluster(near(b, team, S.range, true), S.radius);
+        const c = cluster(near(b, team, range, true), radius);
         if (!c) continue;
         const pts = [-1, 0, 1].map((i) => [c.x, c.y + i * S.spread]);
-        set(b, team, { aim: { at: b.tick + S.delay, pts }, next: b.tick + S.every });
+        set(b, team, { aim: { at: b.tick + S.delay, pts }, next: b.tick + pause(b, S.every) });
         ev.push({ k: 'keepaim', team, pts });
       }
     }

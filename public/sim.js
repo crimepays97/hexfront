@@ -19,6 +19,7 @@ import { POST, postBlocks, postEyes, postGoal, roadDir, roadPace } from "./outpo
 import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
 import { tugKey, tugStats } from "./tug-stats.js";
+import { eventRules, eventStats } from "./tug-events.js";
 import { opGoal, opFoe } from "./op-path.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
@@ -486,6 +487,7 @@ export function statsFor(b, u) {
   if (u.eg > b.tick) d = { ...d, r: d.r * (1 + SIT.cards.adler.range) };
   const rush = tacRush(b, u); if (rush > 1) d = { ...d, s: d.s * rush }; // strategy attack
   const more = tacReach(b, u); if (more) d = { ...d, r: d.r + more }; // strategy defensive stance
+  if (b.tug?.event) d = eventStats(d, b.tug.event); // "Tauziehen": the event of the match
   return u.ic ? { ...d, r: d.r + (b.tug ? WALL.range0 : WALL.range) } : d;
 }
 function statsNow(b, u) {
@@ -1749,7 +1751,7 @@ export const NARK = { ...NAR, d: 15, r: farReach(750), r0: 750, cd: 0.25 }; // t
 export const BTR = { side: { d: 10, r: farReach(700), r0: 700, cd: 0.15, half: PI / 4, out: 17 } };
 /** One gun per side, each on the nearest enemy on the ground inside its own arc; it never turns or stops the carrier. */
 function sideGuns(b, u, dt, ev) {
-  const S = BTR.side, hd = u.a ?? (u.team === 1 ? PI : 0), reach = (b.tug ? S.r0 : S.r) + (u.roof !== undefined ? (b.tug ? HUP.roofRange0 : HUP.roofRange) : 0), cone = dcos(S.half);
+  const S = BTR.side, hd = u.a ?? (u.team === 1 ? PI : 0), reach = ((b.tug ? S.r0 : S.r) + (u.roof !== undefined ? (b.tug ? HUP.roofRange0 : HUP.roofRange) : 0)) * (eventRules(b).range ?? 1), cone = dcos(S.half);
   u.sg ??= [0, 0];
   for (let k = 0; k < 2; k++) {
     u.sg[k] = Math.max(0, u.sg[k] - dt);
@@ -1764,7 +1766,7 @@ function sideGuns(b, u, dt, ev) {
       if (l > best || dx * nx + dy * ny < l * cone || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
       foe = o; best = l;
     }
-    u.sg[k] = S.cd - DT / 2; // also with nothing in the arc: the next look is one shot later
+    u.sg[k] = S.cd * (eventRules(b).rate ?? 1) - DT / 2; // also with nothing in the arc: the next look is one shot later
     if (!foe) continue;
     const x = u.x + nx * S.out, y = u.y + ny * S.out, an = datan2(foe.y - y, foe.x - x), BS = 2109 * shotUp(b, u);
     b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 20, ng: true, tl: 12.6 / BS, tg: foe.id });
@@ -1775,7 +1777,7 @@ function sideGuns(b, u, dt, ev) {
 function narGuns(b, u, dt, ev) {
   const sk = b.research?.[own(u)]?.killer ? 1 : 0; // research 'killer': Sicarios in the pickup (the model shows them): 15 damage every 0.25 s, range 750
   if ((u.sk ?? 0) !== sk) u.sk = sk;
-  const S = sk ? NARK : NAR, reach = b.tug ? S.r0 : S.r;
+  const S = sk ? NARK : NAR, reach = (b.tug ? S.r0 : S.r) * (eventRules(b).range ?? 1);
   u.sg ??= [0, 0];
   u.na ??= [undefined, undefined];
   for (let k = 0; k < 2; k++) {
@@ -1801,7 +1803,7 @@ function narGuns(b, u, dt, ev) {
       }
     }
     u.nt[k] = foe ? foe.id : undefined;
-    u.sg[k] = S.cd + over;
+    u.sg[k] = S.cd * (eventRules(b).rate ?? 1) + over;
     if (!foe) { u.na[k] = undefined; continue; }
     const an = datan2(foe.y - u.y, foe.x - u.x), x = u.x + dcos(an) * S.out, y = u.y + dsin(an) * S.out, BS = 2109 * shotUp(b, u);
     u.na[k] = an;
@@ -2830,7 +2832,7 @@ function spread(g, gap, k = 1, w = W) {
 }
 
 function moveShells(b, dt, ev) {
-  const mor = UNITS.mor;
+  const big = eventRules(b).blast ?? 1, mor = big === 1 ? UNITS.mor : { ...UNITS.mor, sp: UNITS.mor.sp * big, spl: UNITS.mor.spl * big };
   for (const s of b.shells) {
     s.t += dt;
     if (s.t < s.T) continue;
@@ -3020,9 +3022,10 @@ function thrown(o, x, y) {
 /** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
 export function splash(b, s, x, y, hit, ev) { // exported for test/armor.test.ts
   const sp = s.mas && b.research?.[own(s)]?.stahl ? { ...MAS_SPLASH, r: MAS_SPLASH.r * 1.2 } : s.mas ? MAS_SPLASH : TANK_SPLASH; // Schwerer Stahl: +20 % splash radius
-  if (ev) cityBlast(b, x, y, sp.r + 20, s.dm, ev);
+  const r = sp.r * (eventRules(b).blast ?? 1);
+  if (ev) cityBlast(b, x, y, r + 20, s.dm, ev);
   for (const o of b.units) {
-    if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > sp.r) continue;
+    if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > r) continue;
     damage(b, o, s.dm * splashOf(b, o, hit, sp.share), s.src);
     o.lh = { x, y };
     thrown(o, x, y);

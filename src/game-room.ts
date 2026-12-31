@@ -13,6 +13,7 @@ import { cheatsOn } from "./auth.js";
 import { offeredMap } from "./maps";
 // @ts-ignore plain JS module
 import { loadoutOk } from "../public/tug-cards.js";
+import { TUG_DRAW_MS } from "../public/tug-events.js";
 
 /** Seat of a player: 0 and 1, two against two (V586) 0 to 3. The side is seat & 1: 0 and 2 against 1 and 3. */
 type Team = number;
@@ -937,7 +938,7 @@ export class GameRoom extends DurableObject<Env> {
     this.clearSums();
     if (tutorial) g.seed = crypto.getRandomValues(new Uint32Array(1))[0]; // every other match got its seed when both clicked ready (the loading screen before the pick)
     g.loaded = undefined; g.loadEnd = 0;
-    g.startAt = Date.now() + COUNTDOWN_MS;
+    g.startAt = Date.now() + (g.tug && cheatsOn(this.env) ? TUG_DRAW_MS : COUNTDOWN_MS); // "Tauziehen" with the new rules: the drawing of the event is the countdown
     this.ctx.waitUntil(this.report(g));
     g.cards = undefined;
     this.ctx.waitUntil(this.readCards(g));

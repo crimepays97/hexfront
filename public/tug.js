@@ -2,6 +2,7 @@
 // A match is a match of rt.js with `b.tug` (createRt(seed, { tug: { loadouts } })); rt.js hands setup, orders and steps over to here, the fight itself is sim.js.
 // b.tug holds plain data only (the match is copied), and orders replace its objects instead of changing them (rtPreview works on a shallow copy).
 import { simUnit, statsOf, stepBattle, UNITS, WEAPONS } from './sim.js';
+import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
 import { TUG, TUG_TIER, TUG_LOADOUT, loadoutOk, tugRules } from './tug-cards.js';
 import { tugKey, tugStats } from './tug-stats.js';
@@ -15,8 +16,19 @@ const round = (v) => Math.round(v * 100) / 100; // money in steps of 0.1: no flo
 const dirOf = (team) => (team === 0 ? 1 : -1);
 const hqX = (b, team) => (team === 0 ? TUG.hqX : b.w - TUG.hqX); // b.w: the length of this match
 const swap = (arr, i, v) => arr.map((x, k) => (k === i ? v : x));
+/** What a card costs in this match (the event can halve tanks or infantry). */
+export function tugPrice(b, key) {
+  const base = priceOf(key), e = eventRules(b);
+  if (e.tankPrice && TANK_CARDS.includes(key)) return round(base * e.tankPrice);
+  if (e.infPrice && (key === 'rek' || WEAPONS[key])) return round(base * e.infPrice);
+  return base;
+}
+/** Ticks between two deliveries in this match. */
+export const tugTakt = (b) => eventRules(b).takt ?? tugRules(b.tug.v2).takt;
+/** Why the event forbids this card; null when it does not. */
+export const tugBanned = (b, key) => (eventRules(b).noAir && UNITS[key]?.air ? 'nofly' : null);
 
-export function tugSetup(b, opts) {
+export function tugSetup(b, opts, seed = 1) {
   const lo = [0, 1].map((t) => [...(loadoutOk(opts.loadouts?.[t]) ? opts.loadouts[t] : TUG_LOADOUT)]);
   const rules = tugRules(opts.v2);
   b.w = rules.w; b.ch = TUG.ch;
@@ -32,7 +44,9 @@ export function tugSetup(b, opts) {
     return u.id;
   });
   const trench = [0, 1].map(() => ({ ready: TUG.trench.first, until: 0 }));
-  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit() } : {}) }; // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
+  b.tug = { lo, tier: [1, 1], wl: [[], []], forts: [{}, {}], hq, out: [[], []], per: [0, 0], lost: [0, 0], hits: [], trench, pay: [0, 1].map((t) => (TUG.levelPay[opts.levels?.[t]] ?? 1) * (opts.v2 ? rules.pay : 1)), v2: !!opts.v2, ...(opts.v2 ? { keep: keepInit(), event: opts.event === undefined ? eventOf(seed) : opts.event } : {}) }; // the event of the match (new rules); opts.event: only the tests set it // v2: the new rules of the two player game (switch from the server) // wl: the level of every worker
+  const pay = eventRules(b).pay;
+  if (pay) b.tug.pay = b.tug.pay.map((p) => p * pay);
 }
 
 /** Why this order is refused now; null when it is fine. */
@@ -45,7 +59,7 @@ export function tugCheck(b, team, a) {
     if (a.d !== 1) return 'bad';
     if (!T.lo[team].includes(a.key)) return 'card';
     if (TUG_TIER[a.key] > T.tier[team]) return 'tier';
-    return money < priceOf(a.key) ? 'money' : null;
+    return tugBanned(b, a.key) ?? (money < tugPrice(b, a.key) ? 'money' : null);
   }
   if (a?.type === 'worker') return a.d === -1 ? 'bad' : b.workers[team] >= TUG.maxWorkers ? 'workers' : money < TUG.workerPrice ? 'money' : null;
   if (a?.type === 'workerup') { const up = tugNextUp(b, team); return up ? (money < up.price ? 'money' : null) : b.workers[team] ? 'level' : 'noworker'; }
@@ -64,7 +78,7 @@ function one(b, team, a) {
     const q = { ...b.queue[team], [a.key]: (b.queue[team][a.key] ?? 0) + a.d };
     if (!q[a.key]) delete q[a.key];
     b.queue[team] = q;
-    b.money[team] = round(b.money[team] - a.d * priceOf(a.key) * (a.d === 1 ? 1 : TUG.refund));
+    b.money[team] = round(b.money[team] - a.d * tugPrice(b, a.key) * (a.d === 1 ? 1 : TUG.refund));
   } else if (a.type === 'worker') {
     b.money[team] = round(b.money[team] - TUG.workerPrice);
     b.workers[team]++;
@@ -106,7 +120,7 @@ export function tugNextUp(b, team) {
 function deliver(b, team, key, n, ev) {
   const dir = dirOf(team), lanes = TUG.door.y.length, row = Math.floor(n / lanes), lane = TUG.door.y[n % lanes] + Math.floor(row / 3) * 12, back = (row % 3) * TUG.door.deep; // a huge row starts over beside itself: never behind the house; x below varies by 3 px per man, or ties always fall to the same side
   const kind = key === 'brk' ? { t: 'plz' } : key === 'rek' ? { t: 'sol', w: 'ak' } : WEAPONS[key] ? { t: 'sol', w: key } : { t: key };
-  const hpMax = key === 'rek' ? REKGUN.hp : tugStats(statsOf(kind.t, kind.w), key).hp;
+  const hpMax = (key === 'rek' ? REKGUN.hp : tugStats(statsOf(kind.t, kind.w), key).hp) * (eventRules(b).hp ?? 1);
   for (let i = 0; i < menOf(key); i++) {
     const [ox, oy] = TUG.pair[i];
     const u = simUnit(b, { id: b.nid++, ...kind, team, x: hqX(b, team) + dir * (TUG.door.x - back + ox + (b.rng() - 0.5) * 6), y: TUG.ch / 2 + lane + oy, hpMax }, b.rng() * 0.5);
@@ -154,7 +168,7 @@ function strike(b, ev) {
   for (const u of down) {
     u.dead = true;
     u.deadAt = b.tick;
-    if (u.born !== undefined) b.tug.lost[u.team] += priceOf(tugKey(u)) / menOf(tugKey(u));
+    if (u.born !== undefined) b.tug.lost[u.team] += tugPrice(b, tugKey(u)) / menOf(tugKey(u));
     ev.push({ k: 'death', u });
   }
 }
@@ -180,7 +194,7 @@ export function tugStep(b, ev = []) {
     b.money[team] = b.tug.v2 ? Math.round((b.money[team] + pay) * 1000) / 1000 : round(b.money[team] + pay); // v2 earns thirds: steps of 0.1 would lose some of it
     b.st.income[team] += pay;
   }
-  if (b.tick % tugRules(b.tug.v2).takt === 0) for (const team of [0, 1]) {
+  if (b.tick % tugTakt(b) === 0) for (const team of [0, 1]) {
     const out = b.tug.out[team];
     keepDeliver(b, team, out);
     for (const key of b.tug.lo[team]) {

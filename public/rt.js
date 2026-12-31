@@ -364,7 +364,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
     b.units.push(nest);
   }
   if (b.hz.ids.length) for (const team of pl) if (b.factions[team] === "cartel") startBoss(b, team);
-  if (opts.tug) tugSetup(b, opts.tug); // the mode "Tauziehen" (tug.js): its own field, units, orders and steps
+  if (opts.tug) tugSetup(b, opts.tug, seed); // the mode "Tauziehen" (tug.js): its own field, units, orders and steps
   return b;
 }
 

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ziehung</title>
+<link rel="stylesheet" href="/tug-draw.css">
+<style>
+  body{margin:0;height:100vh;background:#14110d;color:#f3ecdc;font:16px Bahnschrift,'Segoe UI',sans-serif}
+  #stage{position:fixed;inset:0}
+  #again{position:fixed;right:14px;top:14px;z-index:9;padding:9px 18px;font:inherit;background:#d9a441;border:0;border-radius:4px;color:#1b1406;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<button id="again" type="button">Nochmal ziehen</button>
+<!-- ?id=gold picks the event, ?at=1.5 stands still at that second, ?lang=en -->
+<script type="module">
+  import { playDraw } from '/tug-draw.js';
+  import { EVENT_IDS, eventOf } from '/tug-events.js';
+  const q = new URLSearchParams(location.search), stage = document.getElementById('stage');
+  let draw = null;
+  function go(first) {
+    draw?.dispose(); stage.textContent = '';
+    const id = first && EVENT_IDS.includes(q.get('id')) ? q.get('id') : eventOf((Math.random() * 1e9) | 0);
+    const at = first && q.has('at') ? Number(q.get('at')) : undefined;
+    draw = playDraw(stage, { id, lang: q.get('lang') ?? 'de', freeze: at, done: () => { draw = playDraw(stage, { id, lang: q.get('lang') ?? 'de', freeze: 8.4 }); } });
+  }
+  document.getElementById('again').addEventListener('click', () => go(false));
+  go(true);
+</script>
+</body>
+</html>

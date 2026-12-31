@@ -9,6 +9,8 @@ import { newTugMatch } from './tug-match.js';
 import { createTugScene } from './tug-scene.js';
 import { chooseLoadout } from './tug-loadout.js';
 import { createHud } from './tug-hud.js';
+import { playDraw, skipDraw, eventIcon, eventColor } from './tug-draw.js';
+import { EVENT_WORDS, TUG_DRAW_MS } from './tug-events.js';
 import { KEEP_WORDS, keepName } from './tug-labels.js';
 import { createTugTutorial, tutorialMatch } from './tug-tutorial.js';
 import { newTugNet, createTugRoom, hasTugSeat } from './tug-net.js';
@@ -54,6 +56,16 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     b.firstChild.textContent = team ? t.cpu : t.you; b.firstChild.style.cssText = 'display:block;font-weight:700;font-size:clamp(13px,1.3vw,20px)';
     el.append(b); return b;
   });
+  // the event of the match: drawn before it starts (new rules only), then a small badge
+  let draw = null, drawnSeed = null;
+  const badge = document.createElement('div'); badge.className = 'tg-badge'; badge.hidden = true; el.append(badge);
+  function showBadge() {
+    const id = M?.b?.tug.event, on = !!id && !!stage && !draw?.alive;
+    badge.hidden = !on;
+    if (!on || badge.dataset.ev === id) return;
+    const [name, text] = EVENT_WORDS[l][id];
+    badge.dataset.ev = id; badge.style.setProperty('--ev', eventColor(id)); badge.title = text; badge.innerHTML = eventIcon(id) + name;
+  }
   // the fire trenches: a button over the own tank, a countdown over the enemy's
   let tanks = [];
   const ignite = () => { if (M?.b && !paused && !M.f.over) window.hexfront?.sound?.ui?.(M.act(me(), { type: 'ignite' }) ? 'lack' : 'build'); };
@@ -105,6 +117,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     dress(); build(); controls();
     el.focus({ preventScroll: true });
     if (tutorial) lesson = createTugTutorial(el, M, { lang: l, again, close });
+    else if (M.b.tug.event && !skipDraw()) draw = playDraw(el, { id: M.b.tug.event, lang: l, done: () => el.focus({ preventScroll: true }) }); // the match is held until it is over (step)
   }
   /** The scene and the match on the stage. */
   function build() {
@@ -123,6 +136,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     lesson?.dispose(); lesson = null;
     hud?.dispose(); hud = null;
     lanemap?.dispose(); lanemap = null; touches.clear();
+    draw?.dispose(); draw = null; drawnSeed = null; badge.hidden = true;
     if (!stage) return;
     SHOW.stop(); document.body.classList.remove('stage');
     const old = stage; stage = null; shownSeed = null; built = false; for (const b of [...bars, ...tanks]) b.hidden = true;
@@ -212,7 +226,11 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   function status() {
     if (!online || !M) return;
     const s = M.session, c = s.ph === 'play' ? s.countdown() : null;
-    count.hidden = c === null; if (c !== null) count.textContent = String(Math.ceil(c));
+    // the room starts the clock when the drawing is over: its card counts down itself (a reload in the match shows none)
+    const id = M.b?.tug.event, left = c ?? 0;
+    if (id && stage && left > 0.3 && drawnSeed !== s.seed && !skipDraw()) { drawnSeed = s.seed; draw?.dispose(); draw = playDraw(el, { id, lang: l, elapsed: Math.max(0, TUG_DRAW_MS / 1000 - left), done: () => el.focus({ preventScroll: true }) }); }
+    if (draw?.alive && s.ph !== 'play') { draw.dispose(); draw = null; }
+    count.hidden = c === null || !!draw?.alive; if (c !== null) count.textContent = String(Math.ceil(c));
     const texts = [];
     if (M.joined && !M.connected) texts.push(t.lost);
     else if (s.ph === 'play' && s.online[1 - M.seat] === false) texts.push(t.foeGone);
@@ -275,7 +293,8 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
       else if (cam.follow) cam.x += (front() - cam.x) * Math.min(1, dt * 1.5);
     }
     aim();
-    const held = lesson?.frame() || paused; // the tutorial holds the match while it explains
+    showBadge();
+    const held = lesson?.frame() || paused || (!online && draw?.alive); // the tutorial holds the match while it explains, the drawing while it runs
     SHOW.duel.running = !held;
     for (const team of [0, 1]) stage.workers(team, M.b.workers[team]);
     const fallen = life();
