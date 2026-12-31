@@ -5,11 +5,14 @@ import { WIND } from './world-plants.js';
 import { PERF } from './perf.js';
 
 const swing = [0, 0, 0, 0]; // how long each dish has been swinging
-export function animateBases(list, t, gnss, dt) {
+/** seen(mesh): is this in the picture? (render3d.js; without it everything moves) A flag outside it keeps its pose: every flag of both bases was bent corner by
+ *  corner and given new normals in every picture, also while the camera was over the battle (3 MB of garbage a second and the work with it). */
+export function animateBases(list, t, gnss, dt, seen = null) {
   const G = WIND.gust.value, amp = 0.4 + 0.6 * G, sag = 0.1 + 0.14 * Math.max(0, 1 - G); // the one wind of the picture: a gust lifts the cloth and makes it beat harder, in a lull it hangs lower
   for (const p of list) {
     if (p.kind === 'flag') {
-      if (PERF.on) { if (p.still) continue; p.still = true; } else p.still = false; // performance mode: one last pose, then the flag stands still (no vertex work per frame) // the wave runs from the pole to the free end and grows on the way
+      if (PERF.on) { if (p.still) continue; p.still = true; } else p.still = false;
+      if (seen && !PERF.on && !seen(p.mesh)) continue; // performance mode: one last pose, then the flag stands still (no vertex work per frame) // the wave runs from the pole to the free end and grows on the way
       const a = p.mesh.geometry.attributes.position, b = p.base;
       for (let i = 0; i < a.count; i++) {
         const u = b[i * 3] / p.len;

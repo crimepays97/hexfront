@@ -58,6 +58,12 @@ function tag(g) { // a vertex-coloured part: the material of every corner from i
   }
   g.setAttribute('aMat', new THREE.BufferAttribute(a, 1));
 }
+/** A fused section of a base (models3d.js fuse): the material of every corner from the colour name of its part, as the part by itself was read. */
+function tagRuns(g) {
+  const a = new Uint8Array(g.attributes.position.count);
+  for (const [at, n, src] of g.userData.runs) a.fill(guess(src.replace('#', '').toLowerCase()), at, at + n);
+  g.setAttribute('aMat', new THREE.BufferAttribute(a, 1));
+}
 export function hqBases(root, on) {
   if (!root) return;
   root.traverse((o) => {
@@ -68,7 +74,7 @@ export function hqBases(root, on) {
     if (o.userData.hqWas || !m || !m.isMeshLambertMaterial || m.transparent || m.map) return;
     if (Math.abs(o.scale.x - 1) > 1e-6 || Math.abs(o.scale.y - 1) > 1e-6 || Math.abs(o.scale.z - 1) > 1e-6) return; // turning parts are unit shapes blown up: the grain would be stretched, they stay plain
     let copy;
-    if (m.vertexColors) { if (!o.geometry.attributes.color) return; if (!o.geometry.attributes.aMat) tag(o.geometry); copy = hqMatAttr(m, inst); }
+    if (m.vertexColors) { if (!o.geometry.attributes.color) return; if (!o.geometry.attributes.aMat) (o.geometry.userData.runs ? tagRuns : tag)(o.geometry); copy = hqMatAttr(m, inst); }
     else copy = hqMatFor(m, guess(String(m.userData.src || '#' + m.color.getHexString()).replace('#', '').toLowerCase()), inst);
     o.userData.hqWas = m; o.material = copy;
   });

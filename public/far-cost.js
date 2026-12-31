@@ -53,6 +53,8 @@ const ROUND = 1.6; // world units (a house is about 0.3 high) round the picture 
 /** Before a round of trimFar: what the camera sees now. */
 export function lookFrom(camera) { _f.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
 const inPicture = (centre, r) => { _s.center.copy(centre); _s.radius = r + ROUND; return _f.intersectsSphere(_s); };
+/** Was this mesh in the picture at the last lookFrom, with r world units to spare? (for work that only shows there: the flags of the bases, base-anim.js) */
+export function inSight(mesh, r = 0) { const e = mesh.matrixWorld.elements; return inPicture(_w.set(e[12], e[13], e[14]), r); }
 /** Every few pictures over a part of the scene that stands still. px1: how many pixels (CSS) a thing of one unit is high at distance 1. Of the houses (LOD) only whether they are in the picture. */
 export function trimFar(o, camera, px1, hide = false) {
   if (!o.visible) return;
@@ -63,11 +65,11 @@ export function trimFar(o, camera, px1, hide = false) {
     const r = g.boundingSphere.radius, s = o.matrixWorld.getMaxScaleOnAxis(); let px = 0, seen = !o.isInstancedMesh;
     if (o.isInstancedMesh) {
       const a = o.instanceMatrix.array; _c.copy(camera.position); o.worldToLocal(_c);
-      for (let i = 0, e = o.count * 16; i < e; i += 16) { const k = Math.max(Math.hypot(a[i], a[i + 1], a[i + 2]), Math.hypot(a[i + 4], a[i + 5], a[i + 6]), Math.hypot(a[i + 8], a[i + 9], a[i + 10])); px = Math.max(px, (2 * r * k * px1) / Math.max(0.01, Math.hypot(a[i + 12] - _c.x, a[i + 13] - _c.y, a[i + 14] - _c.z) - r * k)); if (!seen) seen = inPicture(_w.set(a[i + 12], a[i + 13], a[i + 14]).applyMatrix4(o.matrixWorld), r * k * s); }
+      for (let i = 0, e = o.count * 16; i < e; i += 16) { const k = Math.sqrt(Math.max(a[i] * a[i] + a[i + 1] * a[i + 1] + a[i + 2] * a[i + 2], a[i + 4] * a[i + 4] + a[i + 5] * a[i + 5] + a[i + 6] * a[i + 6], a[i + 8] * a[i + 8] + a[i + 9] * a[i + 9] + a[i + 10] * a[i + 10])), ex = a[i + 12] - _c.x, ey = a[i + 13] - _c.y, ez = a[i + 14] - _c.z; px = Math.max(px, (2 * r * k * px1) / Math.max(0.01, Math.sqrt(ex * ex + ey * ey + ez * ez) - r * k)); if (!seen) seen = inPicture(_w.set(a[i + 12], a[i + 13], a[i + 14]).applyMatrix4(o.matrixWorld), r * k * s); }
     } else { _w.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); px = (2 * r * s * px1) / Math.max(0.01, _w.distanceTo(camera.position) - r * s); seen = inPicture(_w, r * s); }
     const lim = o.userData.parked ? 26 : SHADE; // the units standing about in the bases are the finest bodies of the picture
     if (o.userData.shade) o.castShadow = seen && px > (o.castShadow ? lim : lim * 1.15);
-    if (hide && !o.isInstancedMesh && !o.children.length) o.layers.mask = px > SEEN ? 1 : GONE;
+    if (hide && !o.isInstancedMesh && !o.children.length && !o.userData.bone) o.layers.mask = px > SEEN ? 1 : GONE; // (a bone of a skinned figure stays out: its body is drawn, models3d.js skinify. Until V789 every walking man of a base was drawn twice.)
   }
   for (const k of o.children) trimFar(k, camera, px1, hide);
 }

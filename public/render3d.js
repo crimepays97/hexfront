@@ -11,7 +11,8 @@ import { hqSet, hqReady, hqWanted } from './hq-tex.js';
 import { hqFxAttach, hqFxSet, hqFxFrame } from './hq-fx/index.js'; // picture effects of the high-quality mode (docs/packages/aaa-grafik.md)
 import { hqBases } from './hq-base.js';
 import * as THREE from 'three';
-import { trimFar, lookFrom } from './far-cost.js';
+import { onePass } from './one-pass.js';
+import { trimFar, lookFrom, inSight } from './far-cost.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createSimView } from './sim-view.js';
 import { createFlatView, FLAT_LOOK } from './flat-view.js';
@@ -185,14 +186,6 @@ const softTex = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 })();
-const hardTex = (() => {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 30, 0, 7); g.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
 const rgb = (s) => new THREE.Color('rgb(' + s + ')');
 const FLAT = new THREE.CircleGeometry(1, 40);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -355,8 +348,8 @@ export function createRenderer(cv, opts) {
     const b = baseField(() => buildBasesCached(baseSections, seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5], extra[6]));
     b.root.scale.setScalar(FBASE?.s ?? 1); b.root.position.z = (FBASE?.dy ?? 0) * 0.01; // (a map with larger bases further out, field-view.js)
     // taken down after the new one is built: what it carries over has left the old tree by then
-    if (old) { ZG.remove(old); old.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
-    basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
+    if (old) { ZG.remove(old); old.traverse((o) => { if (o.geometry && !o.geometry.userData.kept) o.geometry.dispose(); /* kept: a section's own shape, it goes on in the new base (models3d.js fuse) */ if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+    basesG = b.root; baseSpins = b.spins; basePumps = b.pumps; onePass(basesG);
     if (hqReady()) hqBases(basesG, true);
     ZG.add(basesG);
   }
@@ -597,7 +590,10 @@ export function createRenderer(cv, opts) {
   let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
   const TF_NEAR = 64; // CSS pixels: a Terra Firma soldier smaller than this is drawn without pouch straps, laces and the like (model-tf.js)
   /** Small things far away cost no shadow, the smallest are left out (far-cost.js). */
+  let looked = false; // has trim() noted what the camera sees? (before that every flag moves)
+  const flagSeen = (mesh) => !looked || inSight(mesh, 0.4); // some room to spare on top of the margin of far-cost.js (the field is about 16 world units long): the camera moves on for some pictures before trim() looks again
   function trim() {
+    looked = true;
     const px1 = cv.height / renderer.getPixelRatio() / (2 * Math.tan((camera.fov * Math.PI) / 360));
     lookFrom(camera); if (basesG) trimFar(basesG, camera, px1, true); if (cityG) trimFar(cityG.root, camera, px1); if (mapG) trimFar(mapG.scene.root, camera, px1);
   }
@@ -1495,7 +1491,7 @@ export function createRenderer(cv, opts) {
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       GATE_CARS.length = 0; for (const u of L || []) if (u.t === 'bsv' && u.est !== undefined) GATE_CARS.push(f2w(u.x, u.y, 0)); // the boss's gate opens for his car on the country road
       LIFE_VIEW.cam = camera; LIFE_VIEW.h = cv.height / renderer.getPixelRatio(); // the walking people of the bases show only close up
-      animateBases(basePumps, now / 1000, st.gnss || [], dt);
+      animateBases(basePumps, now / 1000, st.gnss || [], dt, flagSeen);
       DETAIL.on.value = skin() === 'desert' && !PERF.on ? 1 : 0; // performance mode: no fine ground detail texture
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
       if (!yardCrew) syncWorkers(0, st.workers[0], t);
@@ -1516,7 +1512,7 @@ export function createRenderer(cv, opts) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) dyn.remove(e.group); SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; onePass(e.group); if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
           e.xl = u.xl || 1; if (was && e.xl > (was.xl || 1)) { for (const p of ['lx', 'ly', 'vx', 'vy', 'mv', 'mvs', 'dist', 'gait', 'la', 'yr', 'lmv', 'acc', 's1', 's2', 'gv']) if (was[p] !== undefined) e[p] = was[p]; // it keeps running in step
             const s = Q * WS * USC, big = u.t !== 'sol'; levelFx.rise(e, e.xl, { r: (big ? 27 : 10) * s, h: (big ? 26 : 19) * s }, now); } }
         seen.add(u);
@@ -1691,7 +1687,7 @@ export function createRenderer(cv, opts) {
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       if (roomSt) shadowFit(room.target, 0, Math.min(ext, Math.max(0.6, room.dist * (roomSt.scene ? 1.35 : 1.1)))); else _sv.set(sp.x, HGY, sp.z), shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
-      if (shadowTick % 8 === 0 && !roomSt) trim();
+      if (roomSt) looked = false; else if (shadowTick % 8 === 0) trim(); // (in the show room nothing looks: every flag moves there)
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0 || finT !== null; /* in the closing scenes every frame: the nursery moves round the table, a map one frame old made its shadows flicker (Bene 27.12.2026) */ // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       glowStep(st.glows, now);
       followStep(dt);

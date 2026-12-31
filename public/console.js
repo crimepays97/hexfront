@@ -20,16 +20,25 @@ let lastRes = null;
 const MONEY_W = 680, MONEY_H = 120; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
 let lang = 'de', scale = 1, last = null;
 let sig = new WeakMap();
+// Sizes are read from the page only after something that can have changed them (V789). Every reading in between made the browser lay the whole page
+// out anew, several times in one update (about 10 ms four times a second in a big battle). GEO counts up when a watched part changes its size,
+// the window changes, a part was dragged, the screen changes, and once a second for everything else.
+let GEO = 1, geoAt = 0, geoScreen = null;
+const WID = new WeakMap(), watched = new WeakSet();
+const RO = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { GEO++; }) : null;
+if (typeof addEventListener === 'function') for (const ev of ['resize', 'hf-layout-change']) addEventListener(ev, () => { GEO++; });
+const watch = (e) => { if (RO && e && !watched.has(e)) { watched.add(e); RO.observe(e); } };
+function widthOf(cv) {
+  if (!RO) return cv.offsetWidth;
+  watch(cv);
+  let c = WID.get(cv); if (!c || c.g !== GEO) WID.set(cv, c = { g: GEO, w: cv.offsetWidth });
+  return c.w;
+}
 let iconRev = 0; // the new symbols load as images: when one arrives the faces are drawn again (V555)
 const onIcon = () => { iconRev++; if (typeof redraw === 'function') redraw(); };
 /** Draws the symbol `name` as a square of side `s` at x, y on a canvas face; false while the image still loads (the caller draws the old picture then). */
 function icon(g, name, color, x, y, s) { const im = uiIconImage(name, color, 64, onIcon); if (!im) return false; g.drawImage(im, x, y, s, s); return true; }
 
-// Plain stand-in while instruments3d.js has no 2D draw function (keeps the page usable)
-function fallbackMoney(g, w, h, value) {
-  g.fillStyle = '#021019'; g.fillRect(0, 0, w, h); g.fillStyle = '#3dff5e'; g.font = `${h * 0.5}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(value === null ? 'aus' : '$ ' + Math.floor(value), w / 2, h / 2);
-}
 /** The money and income figures in the monochrome table style: plain light digits on the glass, a small $ in front, a hairline below. */
 function cleanFace(g, w, h, value, lang, income) {
   const hi = ui('#e8fbff'), dim = ui('#6cc8de'), base = h * 0.8, font = (px) => `${px}px ShareTechMono, 'Courier New', monospace`;
@@ -56,19 +65,18 @@ function paint(canvas, lw, lh, fn) {
 }
 function drawMoney(value) {
   const cv = document.getElementById('moneyCv');
-  if (!cv.offsetWidth) return;
-  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey(), iconRev].join('|');
+  const cw = widthOf(cv); if (!cw) return;
+  const s = [value, lang, cw, scale, window.devicePixelRatio, hasFaces(), uiKey(), iconRev].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, MONEY_W, MONEY_H, (g, w, h) => (skin() === 'desert' && hasFaces() ? INS.drawMoneyFace(g, w, h, value, lang, AMBER) : cleanFace(g, w, h, value, lang, false)));
 }
 /** Desert skin: the money as a seven-segment display in amber (the LED face of the old table, instruments3d.js). */
 const AMBER = { on: '#ffb21a', off: 'rgba(255,178,26,0.08)' };
-const GREEN = { on: '#3dff5e', off: 'rgba(61,255,94,0.07)' };
 /** The small green face under the money: income per second (half the size of the money face). null = dark (spectator). */
 function drawIncome(value) {
   const cv = document.getElementById('incCv');
-  if (!cv || !cv.offsetWidth) return;
-  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
+  const cw = cv && widthOf(cv); if (!cw) return;
+  const s = [value, lang, cw, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, MONEY_W, MONEY_H, (g, w, h) => cleanFace(g, w, h, value, lang, true));
 }
@@ -79,7 +87,6 @@ const PIX = {
   shard: ['.....#.....', '....###....', '...##o##...', '..###o###..', '.####o####.', '..###o###..', '...##o##...', '....###....', '.....#.....'],
   chip: ['..#.#.#.#..', '.#########.', '##ooooooo##', '.#o#####o#.', '##o#...#o##', '.#o#...#o#.', '##o#...#o##', '.#o#####o#.', '##ooooooo##', '.#########.', '..#.#.#.#..'],
 };
-const ARROW = { up: ['..#..', '.###.', '#####'], down: ['#####', '.###.', '..#..'] };
 function pixels(g, rows, x, y, p, hi, dim) {
   rows.forEach((row, r) => { for (let c = 0; c < row.length; c++) { const k = row[c]; if (k === '.') continue; g.fillStyle = k === 'o' ? dim : hi; g.fillRect(x + c * p, y + r * p, p, p); } });
 }
@@ -108,8 +115,8 @@ function resLed(g, w, h, kind, value, rate, dry, lang) {
 }
 function drawRes(id, kind, value, rate, dry) {
   const cv = document.getElementById(id);
-  if (!cv || !cv.offsetWidth) return;
-  const s = [value, rate, dry, lang, cv.offsetWidth, scale, window.devicePixelRatio, uiKey(), iconRev].join('|');
+  const cw = cv && widthOf(cv); if (!cw) return;
+  const s = [value, rate, dry, lang, cw, scale, window.devicePixelRatio, uiKey(), iconRev].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, RES_W, RES_H, (g, w, h) => resFace(g, w, h, kind, value, rate, dry, lang));
 }
@@ -191,27 +198,12 @@ function names(rt) {
     if (r.bonus) { const b = document.createElement('span'); b.className = 'bonus'; b.textContent = t.bonus; b.title = t.bonusTip; el.append(b); }
   }
 }
-/** (old) Player rows in the console - no longer shown. */
-function players(rt) {
-  const t = txt(rt.lang), rows = playerRows(rt), box = document.getElementById('players');
-  if (!box) return;
-  const key = JSON.stringify([rows, rt.lang]);
-  if (box.dataset.key === key) return;
-  box.dataset.key = key;
-  box.textContent = '';
-  for (const r of rows) {
-    const d = document.createElement('div'); d.className = 'pl ' + r.cls;
-    const dot = document.createElement('i'); dot.className = 'dot ' + (r.online ? 'on' : 'off'); dot.title = r.online ? t.online : t.offline; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', dot.title);
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; tip(nm, r.name);
-    d.append(dot, nm);
-    if (r.bonus) { const b = document.createElement('span'); b.className = 'bonus'; b.textContent = t.bonus; b.title = t.bonusTip; d.append(b); }
-    box.append(d);
-  }
-}
 
 /** Sets --hb-h on :root to the height the bottom bars take from the window bottom edge (stacked bars add up) while playing, 0 otherwise; console.css lifts the console by it. */
+let liftKey = '';
 function liftAboveBars(play) {
-  let h = 0;
+  const key = play + '|' + GEO + '|' + ui2Active(); if (RO && key === liftKey) return; liftKey = key; // nothing has changed its size or place since it was measured
+  let h = 0; watch(document.getElementById('console')); for (const id of ['hotbar', 'fortbar', 'tacbar', 'yardbar']) watch(document.getElementById(id));
   // the console stands lower left: it is lifted above the bars that lie under it, not above those in the right half
   const cn = document.getElementById('console'), r0 = cn && cn.getBoundingClientRect(), cr = cn ? { left: r0.left, right: r0.left + (ui2Active() ? cn.offsetWidth : r0.width) } : { left: 0, right: window.innerWidth };
   if (play) for (const id of ['hotbar', 'fortbar', 'tacbar', 'yardbar']) { const e = document.getElementById(id); if (!e || !e.offsetHeight) continue; const r = e.getBoundingClientRect(); if (r.left < cr.right && r.right > cr.left) h = Math.max(h, Math.round(window.innerHeight - r.top)); }
@@ -227,6 +219,7 @@ export function update(rt) {
   const t = txt(lang), inc = incomeModel(rt);
   const cn = document.getElementById('console'); if (cn.dataset.screen !== rt.screen) cn.dataset.screen = rt.screen;
   ui2Sync(rt.screen);
+  { const now = typeof performance === 'object' ? performance.now() : 0; if (rt.screen !== geoScreen || now - geoAt > 1000) { geoScreen = rt.screen; geoAt = now; GEO++; } }
   liftAboveBars(rt.screen === 'play'); // in play the unit bar (hotbar.js, fixed at the bottom) must not cover the console
   last = { money: rt.moneyNow ? moneyValue({ ...rt, money: rt.moneyNow() }) : moneyValue(rt), income: inc.value, rt };
   if (!counting) counting = setInterval(count, 33);
