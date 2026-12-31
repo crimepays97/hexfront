@@ -122,3 +122,11 @@ Kombo-Marker mit Einschlag, Nachfedern, Ruck, Aufblitzen, Schablonenschnitt, Ran
 **Geprüft:** Standbilder aus dem echten Spiel; Töne offline gerendert (Spitzen 0,30 bis 0,62, Regler 0 = still), keine Konsolenfehler, 13 Tests grün. **Offen:** Töne nicht nach Gehör abgenommen; die hohe Kombo-Zahl verdeckt Einheiten und kann eine Schadenszahl überlagern. **Ungeprüft:** Performance-Modus, Nacht, Hochformat, Sitz 2, echtes `b.tug.combo`.
 
 **Kosten:** derselbe Experte, 348 s, 268k Token.
+
+## Runde 6, Draht aufziehen und wegnehmen (31.12.2026)
+
+Die Rollen ziehen sich in etwa 1 s quer über die Bahn aus, Pfosten und Wimpel springen nacheinander auf, dazu Staub (nicht im Performance-Modus); Abbauen läuft rückwärts, danach ist nichts mehr zu sehen. Die Optik liest `b.tug.wire[team] = { up, until }`; fehlt der Eintrag, steht der Draht. Keine neue Geometrie je Schaltvorgang.
+
+**Geprüft:** Standbilder aus dem echten Spiel (Stand von Hand gesetzt), 6-mal Umschalten ohne Zuwachs bei den Geometrien (426 → 419), keine Konsolenfehler, 17 Tests grün. **Ungeprüft:** echter Spielstand, Performance-Modus, Nacht.
+
+**Kosten:** ein Experte, 206 s, 191k Token.
