@@ -1,6 +1,6 @@
 // tug-hud.js - the controls of a match of "Tauziehen": clock and 20 s bar on top; money, workers, the eleven cards and the three emplacements at the bottom; pause and end.
 // It reads the match as it will be once the orders still on their way have arrived (rtPreview) and orders only through M.act (the way of the real match).
-import { TUG, TUG_TIER, TUG_TAGS, TUG_LVL, TUG_STRIKES, STRIKE_PIC, lvlPrice, tugRules } from './tug-cards.js';
+import { TUG, TUG_TIER, TUG_TAGS, TUG_LVL, TUG_STRIKES, lvlPrice, tugRules } from './tug-cards.js';
 import { tugRate, tugNextUp, tugCheck, tugPrice, tugTakt, tugBanned } from './tug.js';
 import { tugStats } from './tug-stats.js';
 import { statsOf, UNITS } from './sim.js';
@@ -27,19 +27,19 @@ const K = {
 };
 /** The levels of a card (test system). */
 const L = {
-  de: { up: (n) => `▲${n}`, max: 'Stufe 3', tip: (n, name) => `${name} auf Stufe ${n}: +${TUG_LVL.boost * 100} % Leben und Schaden, auch für die laufenden Einheiten`, rule: `Jede Karte lässt sich für Geld auf Stufe 2 und 3 heben: je +${TUG_LVL.boost * 100} % Leben und Schaden, auch für schon laufende Einheiten (Knopf unter der Karte).`, maxlvl: 'Höchste Stufe erreicht', level: 'Stärke ändern' },
-  en: { up: (n) => `▲${n}`, max: 'Level 3', tip: (n, name) => `${name} to level ${n}: +${TUG_LVL.boost * 100}% health and damage, running units too`, rule: `Every card can be raised to level 2 and 3 for money: +${TUG_LVL.boost * 100}% health and damage each, running units too (button under the card).`, maxlvl: 'Highest level reached', level: 'Change strength' },
+  de: { max: 'max', tip: (n, name) => `${name} auf Stufe ${n}: +${TUG_LVL.boost * 100} % Leben und Schaden, auch für die laufenden Einheiten`, rule: `Jede Karte lässt sich für Geld auf Stufe 2 und 3 heben: je +${TUG_LVL.boost * 100} % Leben und Schaden, auch für schon laufende Einheiten (▲ unter der Karte).`, maxlvl: 'Höchste Stufe erreicht', level: 'Stärke ändern' },
+  en: { max: 'max', tip: (n, name) => `${name} to level ${n}: +${TUG_LVL.boost * 100}% health and damage, running units too`, rule: `Every card can be raised to level 2 and 3 for money: +${TUG_LVL.boost * 100}% health and damage each, running units too (▲ under the card).`, maxlvl: 'Highest level reached', level: 'Change strength' },
 };
 /** The keys of the two tactical strikes. */
 const BLAST_KEYS = ['KeyX', 'KeyC'];
 const BREAKS = /^(Kampf|Panzer|Sturm|Scharf|Grena|Hecken|Franco|Guerril|Elite|Molotow|Sanitäts|Planier|Mosqu|Scor)(?=\p{L}{3})/u; // where a long name may break on a narrow card
 const T = {
-  de: { money: '$', next: 'Nächste Lieferung', goal: 'Zerstöre das gegnerische Haus. Deine Bestellung kommt alle 20 s wieder. Arbeiter bringen Geld, jedes Level verdoppelt.', max: 'max.', cpu: 'Computer', time: 'Dauer', own: 'Dein Haus', foe: 'Gegner', worker: 'Arbeiter', up: (n) => `Arbeiter auf Lv ${n}`, upNone: 'Arbeiter-Level', level: (n) => `Level ${n}! Stufe ${n} frei · Arbeiter bis Lv ${n}`, unlock: (n) => `Stufe ${n} freikaufen`, built: 'steht', build: 'Bauen?', less: 'Abbestellen', back: (p) => `${p} % zurück`, keys: (k) => `Taste ${k} · Umschalt: 5 · Alt: 1 zurück · halten wiederholt`, pause: 'Pause', on: 'Weiter', give: 'Aufgeben', sure: 'Wirklich aufgeben?', over: 'Verlängerung', win: 'Sieg', lose: 'Niederlage', draw: 'Unentschieden', again: 'Nochmal', cards: 'Karten ändern', menu: 'Zum Hauptmenü', help: 'Regeln', close: 'Weiter spielen', front: 'Tauzieh-Balken: wo die Front steht', g: 'G',
+  de: { money: '$', one: '+1 Arbeiter', twice: 'Arbeiter doppelt ▲', forever: (g) => `+${g} $/s für immer`, more: (g) => `+${g} $/s mehr`, blasts: 'Schläge', house: 'Haus', pick: 'Richtung wählen ▸', short: { mg: 'MG', pak: 'PaK', mor: 'Mörser' }, next: 'Nächste Lieferung', goal: 'Zerstöre das gegnerische Haus. Deine Bestellung kommt alle 20 s wieder. Arbeiter bringen Geld, jedes Level verdoppelt.', max: 'max.', cpu: 'Computer', time: 'Dauer', own: 'Dein Haus', foe: 'Gegner', worker: 'Arbeiter', up: (n) => `Arbeiter auf Lv ${n}`, upNone: 'Arbeiter-Level', level: (n) => `Level ${n}! Stufe ${n} frei · Arbeiter bis Lv ${n}`, unlock: (n) => `Stufe ${n} freikaufen`, built: 'steht', build: 'Bauen?', less: 'Abbestellen', back: (p) => `${p} % zurück`, keys: (k) => `Taste ${k} · Umschalt: 5 · Alt: 1 zurück · halten wiederholt`, pause: 'Pause', on: 'Weiter', give: 'Aufgeben', sure: 'Wirklich aufgeben?', over: 'Verlängerung', win: 'Sieg', lose: 'Niederlage', draw: 'Unentschieden', again: 'Nochmal', cards: 'Karten ändern', menu: 'Zum Hauptmenü', help: 'Regeln', close: 'Weiter spielen', front: 'Tauzieh-Balken: wo die Front steht', g: 'G',
     resign: 'Aufgeben', rematch: 'Revanche', rematchWait: 'Warte auf den Gegner …', rematchOffer: 'Revanche annehmen', once: 'Nochmal!', wants: (n) => `${n} will Revanche`, foeLeft: 'Gegner ist weg',
     workerTip: (price, gain) => `Neuer Arbeiter: ${price} $, bringt +${gain} $ je Sekunde`, upTip: (gain) => `Ein Arbeiter-Level verdoppelt, was dieser Arbeiter bringt (+${gain} $/s). Höchstens so hoch wie die freigeschaltete Stufe.`, unlockTip: (n) => `Stufe ${n} freikaufen: ihre Karten werden bestellbar, Arbeiter dürfen bis Lv ${n}.`, late: 'Verlängerung: beide Häuser verlieren jede Sekunde 1 % ihrer Lebenspunkte.', lateSoon: (m) => `Ab ${m}:00 läuft die Verlängerung: beide Häuser verlieren dann Leben.`,
     rules: [`Zerstöre das gegnerische Haus. Alle 20 s geht deine Bestellung los und kommt dann immer wieder.`, 'Geld fließt von selbst. Arbeiter bringen mehr; jedes Level verdoppelt ihren Ertrag.', 'Stufe 2 bis 4 werden freigekauft. Höhere Stufen sind teurer und stärker.', 'MG-Nest, Panzerabwehr und Mörser auf dem Haus: erster Klick zeigt die Reichweite, zweiter baut.', 'Der Brandgraben in deiner Hälfte (Knopf über dem Tank oder Taste G) brennt 4 s und trifft gegnerische Bodeneinheiten; 75 s nach dem Zünden ist er wieder bereit.', 'Zurücknehmen mit „−“ oder Rechtsklick gibt 30 % zurück. Umschalt: 5 auf einmal.'], lateRule: (m) => `Ab ${m}:00 ist Verlängerung: beide Häuser verlieren jede Sekunde 1 % Leben. Wer mehr zerstört hat, gewinnt bei Gleichstand.`,
     no: { money: 'Zu wenig Geld', tier: 'Stufe noch gesperrt', level: 'Erst die nächste Stufe freikaufen', noworker: 'Erst einen Arbeiter bauen', none: 'Nichts bestellt', card: 'Nicht in deinen Karten', workers: `Höchstens ${TUG.maxWorkers} Arbeiter`, top: 'Höchste Stufe erreicht', built: 'Steht schon', cool: 'Brandgraben lädt noch', nofly: 'Flugverbot: keine Hubschrauber', over: 'Das Spiel ist vorbei', bad: 'Geht nicht' } },
-  en: { money: '$', next: 'Next delivery', goal: 'Destroy the enemy house. Your order comes again every 20 s. Workers earn money, every level doubles it.', max: 'max.', cpu: 'Computer', time: 'Time', own: 'Your house', foe: 'Enemy', worker: 'Workers', up: (n) => `Worker to lv ${n}`, upNone: 'Worker level', level: (n) => `Level ${n}! Tier ${n} unlocked · workers up to lv ${n}`, unlock: (n) => `Unlock tier ${n}`, built: 'built', build: 'Build?', less: 'Cancel one', back: (p) => `${p}% back`, keys: (k) => `Key ${k} · Shift: 5 · Alt: 1 back · hold to repeat`, pause: 'Pause', on: 'Resume', give: 'Give up', sure: 'Really give up?', over: 'Overtime', win: 'Victory', lose: 'Defeat', draw: 'Draw', again: 'Again', cards: 'Change cards', menu: 'Main menu', help: 'Rules', close: 'Keep playing', front: 'Tug bar: where the front stands', g: 'G',
+  en: { money: '$', one: '+1 worker', twice: 'Double a worker ▲', forever: (g) => `+${g} $/s for good`, more: (g) => `+${g} $/s more`, blasts: 'Strikes', house: 'House', pick: 'Pick direction ▸', short: { mg: 'MG', pak: 'AT gun', mor: 'Mortar' }, next: 'Next delivery', goal: 'Destroy the enemy house. Your order comes again every 20 s. Workers earn money, every level doubles it.', max: 'max.', cpu: 'Computer', time: 'Time', own: 'Your house', foe: 'Enemy', worker: 'Workers', up: (n) => `Worker to lv ${n}`, upNone: 'Worker level', level: (n) => `Level ${n}! Tier ${n} unlocked · workers up to lv ${n}`, unlock: (n) => `Unlock tier ${n}`, built: 'built', build: 'Build?', less: 'Cancel one', back: (p) => `${p}% back`, keys: (k) => `Key ${k} · Shift: 5 · Alt: 1 back · hold to repeat`, pause: 'Pause', on: 'Resume', give: 'Give up', sure: 'Really give up?', over: 'Overtime', win: 'Victory', lose: 'Defeat', draw: 'Draw', again: 'Again', cards: 'Change cards', menu: 'Main menu', help: 'Rules', close: 'Keep playing', front: 'Tug bar: where the front stands', g: 'G',
     resign: 'Give up', rematch: 'Rematch', rematchWait: 'Waiting for your opponent …', rematchOffer: 'Accept rematch', once: 'Again!', wants: (n) => `${n} wants a rematch`, foeLeft: 'Opponent has left',
     workerTip: (price, gain) => `New worker: ${price} $, earns +${gain} $ per second`, upTip: (gain) => `A worker level doubles what this worker earns (+${gain} $/s). Never above the unlocked tier.`, unlockTip: (n) => `Unlock tier ${n}: its cards can be ordered, workers may reach lv ${n}.`, late: 'Overtime: both houses lose 1% of their health every second.', lateSoon: (m) => `Overtime starts at ${m}:00: both houses then lose health.`,
     rules: ['Destroy the enemy house. Your order leaves every 20 s and then keeps coming.', 'Money flows by itself. Workers bring more; every level doubles their earnings.', 'Tiers 2 to 4 are unlocked for money. Higher tiers are dearer and stronger.', 'MG nest, anti-tank gun and mortar on the house: first click shows the range, the second builds.', 'The fire trench in your half (button over the tank or key G) burns for 4 s and hits enemy ground units; it is ready again 75 s after you light it.', 'Taking an order back with “−” or right click returns 30%. Shift: five at once.'], lateRule: (m) => `From ${m}:00 it is overtime: both houses lose 1% health every second. If both fall, whoever destroyed more wins.`,
@@ -58,24 +58,31 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const cards = [1, 2, 3, 4].flatMap((n) => lo.filter((k) => TUG_TIER[k] === n)); // as they stand on the bar: the number keys
   const strikes = M.b.tug.strikes?.[team] ?? [], sw = (k) => STRIKE_WORDS[lang === 'de' ? 'de' : 'en'][k];
   const backTip = (k) => `${t.back(Math.round(TUG.refund * 100))} (+${refundOf(tugPrice(M.b, k)).toLocaleString(lang)} ${t.money})`;
+  const lock = '<svg class="tg-lock" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 8V5a4 4 0 0 1 8 0v3h2v10H2V8zm2 0h4V5a2 2 0 0 0-4 0z"/></svg>';
+  const pips = `<u class="tg-pips">${'<i></i>'.repeat(TUG.maxWorkers)}</u>`;
   root.innerHTML = `<div class="tg-top">` + (online ? `<button type="button" data-hud="quit" title="${t.resign}" aria-label="${t.resign}">⚑</button>` : `<button type="button" data-hud="pause" title="${t.pause} (P)" aria-label="${t.pause}">❚❚</button>`) + `<b class="tg-clock"></b><span class="tg-takt"><i></i><s></s></span><button type="button" data-hud="help" title="${t.help}" aria-label="${t.help}">?</button></div>`
     + `<div class="tg-front" role="img" aria-label="${t.front}" title="${t.front}"><i></i><b></b></div>`
     + `<p class="tg-goal">${secs(t.goal)}</p>`
     + '<p class="tg-say" role="status" hidden></p><p class="tg-levelup" role="status" hidden></p>'
-    + `<div class="tg-bottom"><div class="tg-eco"><b class="tg-money"></b><small class="tg-rate"></small><button type="button" class="tg-worker" data-worker="1">${art('worker')}<span></span>${price(TUG.workerPrice)}</button><button type="button" class="tg-worker tg-up" data-workerup="1"><i class="tg-arrow">▲</i><span></span>${price(0)}</button></div>`
-    + `<div class="tg-cards">${[1, 2, 3, 4].map((n) => `<div class="tg-tier" data-tier="${n}">${lo.filter((k) => TUG_TIER[k] === n).map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-buy="${k}" title="${cardTip(k, lang)}">${art(k)}<kbd>${keyLabel(cards.indexOf(k), lang)}</kbd><b hidden></b><span>${tugName(k, lang).replace(BREAKS, '$&\u00ad')}</span>${tagWords(TUG_TAGS[k], lang)}<div>${price(tugPrice(M.b, k))}${TUG.alive[k] ? `<u>${t.max} ${TUG.alive[k]}</u>` : ''}</div></button>` + (lvls ? `<s class="tg-rank" hidden></s><button type="button" class="tg-lvl" data-lvl="${k}"></button>` : '')
-      + `<button type="button" class="tg-less" data-less="${k}" title="${t.less} · ${backTip(k)}" aria-label="${t.less}: ${tugName(k, lang)} · ${backTip(k)}">−<small>+${refundOf(tugPrice(M.b, k)).toLocaleString(lang)} ${t.money}</small></button></div>`).join('')}`
-      + (n > 1 ? `<button type="button" class="tg-unlock" data-up="1"><span>${t.unlock(n)}</span>${price(TUG.tierPrice[n])}</button>` : '') + '</div>').join('')}</div>`
-    + (strikes.length ? `<div class="tg-blasts">${strikes.map((k, i) => `<button type="button" class="tg-blast" data-blast="${k}" title="${sw(k)[0]} (${BLAST_KEYS[i].slice(3)}) · ${sw(k)[1]}">${art(STRIKE_PIC[k])}<kbd>${BLAST_KEYS[i].slice(3)}</kbd><span>${sw(k)[0]}</span>${price(TUG_STRIKES[k].price)}<b hidden></b></button>`).join('')}</div>` : '')
-    + `<div class="tg-forts">${FORTS.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-fort="${k}" title="${cardTip(k, lang)}">${art(k)}<span>${tugName(k, lang)}</span>${tagWords(TUG_TAGS[k], lang)}${price(TUG.fortPrice)}</button></div>`).join('')}</div>`
-    + (keeps ? `<div class="tg-keep"><button type="button" data-keep="1"><kbd>B</kbd><b></b><small></small><em></em></button><button type="button" data-breaker="1"><kbd>N</kbd><b>${k_.breaker}</b><small></small><em>${TUG.breaker.price}</em></button><button type="button" data-seal="1" hidden><kbd>M</kbd><b>${k_.seal}</b><small></small></button></div>` : '') + '</div>'
+    + `<div class="tg-bottom"><div class="tg-eco"><p class="tg-purse"><b class="tg-money"></b><small class="tg-rate"></small></p><button type="button" class="tg-worker" data-worker="1">${art('worker')}<span><b>${t.one}</b>${pips}<small></small></span>${price(TUG.workerPrice)}</button><button type="button" class="tg-worker tg-up" data-workerup="1">${art('worker')}<span><b>${t.twice}</b><small></small></span>${price(0)}</button></div>`
+    + `<div class="tg-cards">${[1, 2, 3, 4].map((n) => `<div class="tg-tier" data-tier="${n}"><b class="tg-head">${k_.stage(n)}</b><div class="tg-row">${lo.filter((k) => TUG_TIER[k] === n).map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-buy="${k}" title="${cardTip(k, lang)}">${art(k)}<kbd>${keyLabel(cards.indexOf(k), lang)}</kbd><b hidden></b><span>${tugName(k, lang).replace(BREAKS, '$&\u00ad')}</span><div>${price(tugPrice(M.b, k))}</div></button>` + (lvls ? `<s class="tg-rank"></s><button type="button" class="tg-lvl" data-lvl="${k}"></button>` : '')
+      + `<button type="button" class="tg-less" data-less="${k}" title="${t.less} · ${backTip(k)}" aria-label="${t.less}: ${tugName(k, lang)} · ${backTip(k)}">−</button></div>`).join('')}</div>`
+      + (n > 1 ? `<button type="button" class="tg-unlock" data-up="${n}" aria-label="${t.unlock(n)}">${lock}<span class="tg-mini">${lo.filter((k) => TUG_TIER[k] === n).slice(0, 4).map(art).join('')}</span>${price(TUG.tierPrice[n])}</button>` : '') + '</div>').join('')}</div>`
+    + (strikes.length ? `<div class="tg-blasts"><b class="tg-head">${t.blasts}</b>${strikes.map((k, i) => `<button type="button" class="tg-blast" data-blast="${k}" title="${sw(k)[0]} (${BLAST_KEYS[i].slice(3)}) · ${sw(k)[1]}"><kbd>${BLAST_KEYS[i].slice(3)}</kbd><span>${sw(k)[0]}</span>${price(TUG_STRIKES[k].price)}<b hidden></b></button>`).join('')}</div>` : '')
+    + `<div class="tg-house"><b class="tg-head">${t.own}</b>` + (keeps ? '<button type="button" class="tg-keep" data-keep="1"><kbd>B</kbd><span><b></b><small></small></span><em></em></button>' : '')
+    + `<div class="tg-forts">${FORTS.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-fort="${k}" title="${cardTip(k, lang)}"><span>${t.short[k]}</span>${price(TUG.fortPrice)}</button></div>`).join('')}</div>`
+    + (keeps ? `<button type="button" class="tg-breaker" data-breaker="1"><kbd>N</kbd><span><b>${k_.breaker}</b><small></small></span><em>${TUG.breaker.price}</em></button><button type="button" class="tg-seal" data-seal="1" hidden><kbd>M</kbd><span><b>${k_.seal}</b><small></small></span></button>` : '') + '</div></div>'
     + (keeps ? `<div class="tg-choose" role="dialog" aria-label="${k_.pick}" hidden><h3>${k_.pick}</h3><div>${KEEP_DIRS.map((d, i) => `<button type="button" data-dir="${d}" class="tg-dir-${d}"><kbd>${'JKL'[i]}</kbd><b>${words[d][0]}</b><span>${[2, 3, 4].map((n) => `<u>${keepName(n, d, lang)}: ${keepWhat(n, d, lang)}</u>`).join('')}</span></button>`).join('')}</div><footer><em>${TUG.keep.price[2]}</em> · ${k_.secs} <button type="button" data-shut="1">${k_.close}</button></footer></div>` : '')
     + '<div class="tg-screen" hidden><div class="tg-box"><h2></h2><p></p><ul hidden></ul><footer></footer><div class="tg-recap"></div></div></div>';
   el.append(root);
   const $ = (q) => root.querySelector(q);
   const clock = $('.tg-clock'), takt = $('.tg-takt i'), left = $('.tg-takt s'), screen = $('.tg-screen'), say = $('.tg-say');
   const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
-  const mark = (node, why) => { node.classList.toggle('tg-no', !!why); node.setAttribute('aria-disabled', !!why); node.dataset.why = why ? t.no[why] ?? k_.no[why] ?? l_[why] : ''; };
+  const mark = (node, why, have = 0) => { // have: money / price, drawn as a gold fill while the money is missing
+    node.classList.toggle('tg-no', !!why); node.setAttribute('aria-disabled', !!why); node.dataset.why = why ? t.no[why] ?? k_.no[why] ?? l_[why] : '';
+    const fill = why === 'money' || (why === 'level' && node.classList.contains('tg-unlock')) ? String(Math.round(Math.max(0, Math.min(1, have)) * 50) / 50) : '0';
+    if (node.dataset.have !== fill) { node.dataset.have = fill; node.style.setProperty('--have', fill); }
+  };
 
   // the colours of the tug bar follow the seat: its left end is the left end of the lane (upright: always the own end)
   const flip = () => team === 1 && innerHeight <= innerWidth;
@@ -149,14 +156,14 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (!keeps) return;
     const me_ = b.tug.keep[team], foe = b.tug.keep[1 - team], money = b.money[team], secs_ = (to) => Math.ceil((to - b.tick) / 60);
     const main = $('[data-keep]'), next = me_.level + 1, full = me_.level >= 4;
-    set(main.querySelector('b'), full ? k_.top : me_.level === 1 && !me_.done ? words.title + ' ▸' : keepName(next, me_.dir, lang));
-    set(main.querySelector('small'), me_.done ? k_.building(secs_(me_.done)) : full ? keepName(4, me_.dir, lang) : me_.level === 1 ? `${k_.stage(2)}: ${words.wall[0]} · ${words.guns[0]} · ${words.spark[0]}` : `${k_.stage(next)}: ${keepWhat(next, me_.dir, lang)}`);
+    set(main.querySelector('b'), full ? k_.top : `${t.house} ▲ ${k_.stage(next)}`);
+    set(main.querySelector('small'), me_.done ? k_.building(secs_(me_.done)) : full ? keepName(4, me_.dir, lang) : me_.level === 1 ? t.pick : keepWhat(next, me_.dir, lang).split(', ')[0]);
     set(main.querySelector('em'), full || me_.done ? '–' : String(TUG.keep.price[next]));
-    mark(main, b.over ? 'over' : me_.done ? 'building' : full ? 'top' : b.tug.tier[team] < TUG.keep.tierNeed[next] ? 'keeptier' : why(TUG.keep.price[next]));
-    main.title = [full ? '' : `${k_.stage(next)} · ${k_.secs}`, main.dataset.why].filter(Boolean).join(' · ');
+    mark(main, b.over ? 'over' : me_.done ? 'building' : full ? 'top' : b.tug.tier[team] < TUG.keep.tierNeed[next] ? 'keeptier' : why(TUG.keep.price[next]), money / TUG.keep.price[next]);
+    main.title = [full ? keepName(4, me_.dir, lang) : me_.level === 1 ? `${k_.stage(2)}: ${words.wall[0]} · ${words.guns[0]} · ${words.spark[0]}` : `${keepName(next, me_.dir, lang)}: ${keepWhat(next, me_.dir, lang)}`, full ? '' : k_.secs, main.dataset.why].filter(Boolean).join(' · ');
     const brk = $('[data-breaker]'), no = tugCheck(b, team, { type: 'breaker' });
-    set(brk.querySelector('small'), me_.brk ? k_.soon : no === 'brkcool' ? k_.ready(secs_(me_.brkAt)) : no && no !== 'money' ? k_.no[no] ?? '' : '');
-    mark(brk, no); brk.title = [k_.breakerTip, brk.dataset.why].filter(Boolean).join(' · ');
+    set(brk.querySelector('small'), me_.brk ? k_.soon : no === 'brkcool' ? k_.ready(secs_(me_.brkAt)) : '');
+    mark(brk, no, money / TUG.breaker.price); brk.title = [k_.breakerTip, brk.dataset.why].filter(Boolean).join(' · ');
     const seal = $('[data-seal]');
     seal.hidden = !(me_.dir === 'wall' && me_.level >= 4);
     set(seal.querySelector('small'), me_.seal > b.tick ? k_.sealed(secs_(me_.seal)) : b.tick < me_.sealAt ? k_.ready(secs_(me_.sealAt)) : '');
@@ -248,7 +255,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     else if (d.buy || d.less) { if (!repeated || !e.detail) order(buyOrder(d.buy ?? d.less, !!d.less, e.shiftKey)); repeated = false; }
     else if (d.worker) order({ type: 'worker' });
     else if (d.workerup) order({ type: 'workerup' });
-    else if (d.up) order({ type: 'tierup' });
+    else if (d.up) { if (+d.up === state().tug.tier[team] + 1) order({ type: 'tierup' }); else tell('level'); }
     else if (d.fort) { // first tap shows the range, the second one builds
       if (armed === d.fort && !state().tug.forts[team][d.fort]) { order({ type: 'fort', key: d.fort, x: 0, y: 0 }); aim(null); }
       else aim(armed === d.fort ? null : d.fort);
@@ -319,52 +326,55 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       // a button that hid itself lets the focus fall on the body: the keys would be lost
       if (!shown && document.activeElement === document.body) el.focus({ preventScroll: true });
       set($('.tg-money'), `${Math.floor(money)} ${t.money}`);
-      set($('.tg-rate'), `+${tugRate(b, team).toLocaleString(lang, { maximumFractionDigits: 1 })}/s`);
+      set($('.tg-rate'), `+${tugRate(b, team).toLocaleString(lang, { maximumFractionDigits: 1 })} ${t.money}/s`);
       const workers = b.workers[team], next = tugNextUp(b, team), levels = b.tug.wl[team];
-      set($('.tg-worker span'), `${t.worker} ${workers}/${TUG.maxWorkers}`);
+      const gain = (lv) => (TUG.workerIncome * 2 ** (lv - 1) * b.tug.pay[team]).toLocaleString(lang, { maximumFractionDigits: 1 }), say_ = (node, text) => { node.title = [text, node.dataset.why].filter(Boolean).join(' · '); };
+      const hire = $('.tg-worker'), full = workers >= TUG.maxWorkers;
+      hire.querySelectorAll('.tg-pips i').forEach((pip, i) => pip.classList.toggle('tg-on', i < workers));
+      set(hire.querySelector('small'), full ? t.no.workers : t.forever(gain(1)));
+      set(hire.querySelector('em'), full ? '' : String(TUG.workerPrice));
       const upBtn = $('.tg-up');
-      set(upBtn.querySelector('span'), `${next ? t.up(next.level) : t.upNone}${levels.length ? ` · ${levels.join(' ')}` : ''}`);
-      set(upBtn.querySelector('em'), next ? String(next.price) : '–');
-      mark(upBtn, b.over ? 'over' : next ? (money < next.price ? 'money' : null) : workers ? 'level' : 'noworker');
+      set(upBtn.querySelector('small'), next ? t.more(gain(next.level - 1)) : t.no[tier >= 4 ? 'top' : workers ? 'level' : 'noworker']);
+      set(upBtn.querySelector('em'), next ? String(next.price) : '');
+      mark(upBtn, b.over ? 'over' : next ? (money < next.price ? 'money' : null) : workers ? 'level' : 'noworker', next ? money / next.price : 0);
       const why = (need, max) => (b.over ? 'over' : max || (money < need ? 'money' : null));
-      mark($('.tg-worker'), why(TUG.workerPrice, workers >= TUG.maxWorkers ? 'workers' : null));
+      mark(hire, why(TUG.workerPrice, full ? 'workers' : null), money / TUG.workerPrice);
       for (const box of root.querySelectorAll('.tg-tier')) {
         const n = +box.dataset.tier, up = box.querySelector('.tg-unlock');
         box.classList.toggle('tg-shut', n > tier);
-        if (up) { up.hidden = n !== tier + 1; mark(up, why(TUG.tierPrice[n])); }
+        if (up) { up.hidden = n <= tier; mark(up, n === tier + 1 ? why(TUG.tierPrice[n]) : b.over ? 'over' : 'level', money / TUG.tierPrice[n]); }
       }
       for (const buy of root.querySelectorAll('[data-buy]')) {
         const k = buy.dataset.buy, n = b.queue[team][k] ?? 0, badge = buy.querySelector('b');
         set(badge, String(n)); badge.hidden = !n;
         buy.parentNode.querySelector('.tg-less').hidden = !n;
-        mark(buy, why(tugPrice(b, k), TUG_TIER[k] > tier ? 'tier' : tugBanned(b, k)));
-        buy.title = [cardTip(k, lang), tagWords(TUG_TAGS[k], lang, true), t.keys(keyLabel(cards.indexOf(k), lang)), buy.dataset.why].filter(Boolean).join(' · ');
+        mark(buy, why(tugPrice(b, k), TUG_TIER[k] > tier ? 'tier' : tugBanned(b, k)), money / tugPrice(b, k));
+        buy.title = [cardTip(k, lang), tagWords(TUG_TAGS[k], lang, true), TUG.alive[k] ? `${t.max} ${TUG.alive[k]}` : '', t.keys(keyLabel(cards.indexOf(k), lang)), buy.dataset.why].filter(Boolean).join(' · ');
       }
       for (const node of root.querySelectorAll('[data-blast]')) {
         const k = node.dataset.blast, left = Math.ceil(((b.tug.blastAt[team][k] ?? 0) - b.tick) / 60), wait = node.querySelector('b');
         wait.hidden = left <= 0; if (left > 0) set(wait, `${left} s`);
-        mark(node, b.over ? 'over' : left > 0 ? 'cool' : money < TUG_STRIKES[k].price ? 'money' : null);
+        mark(node, b.over ? 'over' : left > 0 ? 'cool' : money < TUG_STRIKES[k].price ? 'money' : null, money / TUG_STRIKES[k].price);
       }
       for (const up of root.querySelectorAll('[data-lvl]')) {
         const k = up.dataset.lvl, lv = b.tug.lvl[team][k] ?? 1, rank = up.previousElementSibling;
-        const text = lv >= TUG_LVL.max ? l_.max : `${l_.up(lv + 1)} <em>${lvlPrice(k, lv + 1)}</em>`;
+        const text = lv >= TUG_LVL.max ? l_.max : `▲ <em>${lvlPrice(k, lv + 1)}</em>`;
         if (up.dataset.text !== text) { up.dataset.text = text; up.innerHTML = text; }
-        set(rank, ['', '', 'II', 'III'][lv]); rank.hidden = lv < 2;
-        mark(up, b.over ? 'over' : lv >= TUG_LVL.max ? 'maxlvl' : TUG_TIER[k] > tier ? 'tier' : b.money[team] < lvlPrice(k, lv + 1) ? 'money' : null);
+        set(rank, '★'.repeat(lv));
+        mark(up, b.over ? 'over' : lv >= TUG_LVL.max ? 'maxlvl' : TUG_TIER[k] > tier ? 'tier' : money < lvlPrice(k, lv + 1) ? 'money' : null, money / lvlPrice(k, lv + 1));
         up.title = [lv >= TUG_LVL.max ? l_.max : l_.tip(lv + 1, tugName(k, lang)), up.dataset.why].filter(Boolean).join(' · ');
       }
       for (const f of root.querySelectorAll('[data-fort]')) {
         const k = f.dataset.fort, built = !!b.tug.forts[team][k];
         set(f.querySelector('em'), built ? t.built : armed === k ? t.build : String(TUG.fortPrice));
         f.classList.toggle('tg-built', built); f.classList.toggle('tg-armed', armed === k);
-        if (!built) mark(f, why(TUG.fortPrice)); else { f.classList.remove('tg-no'); f.removeAttribute('aria-disabled'); f.dataset.why = t.no.built; }
-        f.title = [cardTip(k, lang), f.dataset.why].filter(Boolean).join(' · ');
+        if (!built) mark(f, why(TUG.fortPrice), money / TUG.fortPrice); else { f.classList.remove('tg-no'); f.removeAttribute('aria-disabled'); f.dataset.why = t.no.built; f.dataset.have = '0'; f.style.setProperty('--have', 0); }
+        f.title = [cardTip(k, lang), tagWords(TUG_TAGS[k], lang, true), f.dataset.why].filter(Boolean).join(' · ');
       }
       keepFrame(b, why);
-      const gain = (lv) => (TUG.workerIncome * 2 ** (lv - 1) * b.tug.pay[team]).toLocaleString(lang, { maximumFractionDigits: 1 }), say_ = (node, text) => { node.title = [text, node.dataset.why].filter(Boolean).join(' · '); };
-      say_($('.tg-worker'), t.workerTip(TUG.workerPrice, gain(1)));
-      say_(upBtn, t.upTip(gain(next ? next.level - 1 : 1)));
-      for (const n of root.querySelectorAll('.tg-unlock')) say_(n, t.unlockTip(+n.closest('.tg-tier').dataset.tier));
+      say_(hire, t.workerTip(TUG.workerPrice, gain(1)));
+      say_(upBtn, [t.upTip(gain(next ? next.level - 1 : 1)), levels.length ? `Lv ${levels.join(' ')}` : ''].filter(Boolean).join(' · '));
+      for (const n of root.querySelectorAll('.tg-unlock')) say_(n, `${t.unlockTip(+n.dataset.up)} · ${lo.filter((k) => TUG_TIER[k] === +n.dataset.up).map((k) => tugName(k, lang)).join(', ')}`);
       if (M.f.over) letGo();
       if (M.f.over && shown !== 'end') { // a moment to see the house fall
         endAt ||= performance.now() + 1800;
