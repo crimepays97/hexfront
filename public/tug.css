@@ -98,7 +98,7 @@
 #tug .tg-buy kbd,#tug .tg-blast kbd,#tug .tg-part kbd,#tug .tg-house kbd{position:absolute;right:2px;top:20px;min-width:1.3em;border-radius:2px;background:rgba(14,13,11,.85);font-family:inherit;font-size:10px;font-weight:700;line-height:1.3;text-align:center;text-transform:none;opacity:0;pointer-events:none}
 #tug .tg-blast kbd,#tug .tg-house kbd{top:2px}
 #tug .tg-bottom kbd:empty{display:none}
-#tug .tg-card:hover kbd,#tug .tg-bottom button:hover kbd,#tug .tg-bottom button:focus-visible kbd{opacity:.9}
+#tug .tg-card:hover kbd,#tug .tg-bottom .tg-moment button:hover kbd,#tug .tg-bottom button:hover kbd,#tug .tg-bottom button:focus-visible kbd{opacity:.9}
 /* the parts of the house, where the troops stand otherwise */
 #tug .tg-parts{flex:1;min-height:0;display:flex;gap:3px}
 #tug .tg-bottom button.tg-part{flex:1 1 0;max-width:110px}
@@ -129,6 +129,38 @@
 #tug .tg-house button small{font-size:10px;line-height:1.15;color:#b9ae95;min-height:2.3em;display:flex;align-items:center;justify-content:center}
 #tug .tg-more s{align-self:stretch;text-decoration:none;font-size:10.5px;letter-spacing:-.03em;font-weight:700;line-height:19px;background:rgba(227,190,110,.25);border-radius:2px;white-space:nowrap}
 #tug .tg-bottom button.tg-more.tg-sel{background:rgba(227,190,110,.3);border-color:#fff}
+/* "6 Dein Moment" (new rules): save up the deliveries, and the assault */
+#tug .tg-bottom .tg-moment button{width:clamp(66px,5.6vw,82px);overflow:hidden}
+#tug .tg-moment button>b{font-size:12px;line-height:1.15;white-space:nowrap}
+#tug .tg-moment button>small{font-size:10px;line-height:1.15;color:#b9ae95;min-height:2.3em;display:flex;align-items:center;justify-content:center;hyphens:manual}
+#tug .tg-moment kbd{position:absolute;right:2px;top:2px;min-width:1.3em;border-radius:2px;background:rgba(14,13,11,.85);font-family:inherit;font-size:10px;font-weight:700;line-height:1.3;opacity:0;pointer-events:none}
+#tug .tg-slots{display:flex;align-self:stretch;gap:2px}
+#tug .tg-slots s{flex:1;min-width:0;text-decoration:none;font-size:9px;line-height:18px;letter-spacing:-.04em;border:1px dashed rgba(227,190,110,.5);border-radius:2px;color:#b9ae95;white-space:nowrap;overflow:hidden}
+#tug .tg-slots s.tg-full{border-style:solid;background:#ffd76a;color:#1b1406;font-weight:700}
+#tug .tg-bottom .tg-moment button.tg-on{background:rgba(255,204,85,.28);border-color:#ffd54a}
+#tug .tg-bottom .tg-moment button>i.tg-swords{display:flex;align-items:center;justify-content:center}
+#tug .tg-swords svg{height:80%;max-height:40px;max-width:70%;fill:none;stroke:#e3be6e;stroke-width:2;stroke-linecap:round}
+#tug .tg-meter{position:relative;align-self:stretch;height:20px;flex:none;border-radius:2px;background:rgba(0,0,0,.6);box-shadow:inset 0 0 0 1px rgba(227,190,110,.45);overflow:hidden}
+#tug .tg-meter u{position:absolute;inset:0;background:#c9702c;transform-origin:0 0;text-decoration:none}
+#tug .tg-meter s{position:relative;display:block;text-decoration:none;font-size:11px;font-weight:700;line-height:20px;white-space:nowrap;color:#f1e2bd;text-shadow:0 0 3px #000}
+#tug .tg-bottom .tg-moment button.tg-go{border-color:#ffdf6a;box-shadow:0 0 12px #ffd54a,inset 0 0 10px rgba(255,213,74,.45);background:rgba(255,204,85,.22)}
+#tug .tg-go .tg-meter u{background:#ffd76a}
+#tug .tg-go .tg-meter s{color:#1b1406;text-shadow:none}
+#tug .tg-bottom .tg-moment button.tg-running{border-color:#ff9a5a}
+/* a narrower PC window: the two stand on top of each other, without picture, and the other blocks move closer */
+@media (min-width:900px) and (max-width:1199px) and (orientation:landscape){
+#tug .tg-blocks{gap:4px}
+#tug .tg-moment .tg-head{font-size:11px;letter-spacing:-.02em}
+#tug .tg-moment .tg-bkrow{flex-direction:column}
+#tug .tg-bottom .tg-moment button{flex:1;width:100%;min-width:84px;justify-content:center;gap:3px}
+#tug .tg-moment button>i,#tug .tg-moment button>i.tg-swords,#tug .tg-moment button>small{display:none}
+#tug .tg-meter{height:18px}
+#tug .tg-meter s{line-height:18px}
+#tug .tg-purse{width:60px}
+#tug .tg-bottom button.tg-worker{width:66px}
+#tug .tg-step{width:58px}
+#tug .tg-stufe>small,#tug .tg-stufe>s,#tug .tg-stufe var{letter-spacing:-.05em;font-size:10px}
+}
 /* the block height: the pictures take what is left of it */
 #tug .tg-blocks{height:clamp(166px,26vh,184px)}
 /* the strip that explains (tug-info.js); on a phone it floats above the bar */

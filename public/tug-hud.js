@@ -7,7 +7,7 @@ import { tugStats } from './tug-stats.js';
 import { statsOf, UNITS, WEAPONS } from './sim.js';
 import { rtPreview } from './rt.js';
 import { tugName, cardTip, KEEP_WORDS, keepName, keepWhat, STRIKE_WORDS } from './tug-labels.js';
-import { createInfo, setTip, barsOf, cardNumbers } from './tug-info.js';
+import { createInfo, setTip, barsOf, cardNumbers, momentView, momentTips } from './tug-info.js';
 import { defaults, bindings, lookup, loadOwn, codeName } from './tug-keys.js';
 import { createKeyTab } from './tug-keymap.js';
 import { metres } from './metres.js';
@@ -27,15 +27,15 @@ const KIND_ICON = {
 /** The three kinds of the troop block: who walks, who drives, who flies. */
 const kindOf = (k) => (UNITS[k]?.air ? 'air' : WEAPONS[k] || UNITS[k]?.foot || k === 'rek' ? 'foot' : 'veh');
 const KINDS = ['foot', 'veh', 'air'];
-/** The words of the bar: the five blocks, the kinds, the tiers, the parts of the house and the buttons in them. */
+/** The words of the bar: the blocks, the kinds, the tiers, the parts of the house and the buttons in them. */
 const G = {
-  de: { blocks: ['Geld verdienen', 'Stufe wählen', 'Truppen kaufen', 'Angreifen', 'Haus schützen'], kinds: { foot: ['Fußtruppen', 'Fußtruppe'], veh: ['Fahrzeuge', 'Fahrzeug'], air: ['Luft', 'Luft'] }, word: ['billig', 'Spezialisten', 'Panzer, Luft', 'die Stärksten'],
+  de: { blocks: ['Geld verdienen', 'Stufe wählen', 'Truppen kaufen', 'Angreifen', 'Haus schützen', 'Dein Moment'], kinds: { foot: ['Fußtruppen', 'Fußtruppe'], veh: ['Fahrzeuge', 'Fahrzeug'], air: ['Luft', 'Luft'] }, word: ['billig', 'Spezialisten', 'Panzer, Luft', 'die Stärksten'],
     chosen: 'gewählt ▶', open: 'freigeschaltet', lock: 'Frei\u00adschalten', ordered: (n) => `bestellt: ${n}`, badge: (n) => `${n} bestellt`, buyWorker: 'Arbeiter kaufen', upWorker: 'Arbeiter verbessern', of: (n, m) => `${n} von ${m}`, from: (n) => `ab Stufe ${n}`, done: 'alle fertig',
     order: 'Klick auf die Kachel bestellt diese Einheit. Sie kommt mit jeder Lieferung wieder.', strong: 'Stark gegen', price: 'Preis', stronger: 'Stärker', maxed: 'Stärkste Stufe', strongerText: (p) => `„Stärker“ auf der Kachel: ${TUG_LVL.boost * 100} % mehr Leben und Schaden für diese Einheit, auch für die laufenden${p ? `, kostet ${p} $` : ''}.`,
     less: 'Abbestellen', strikes: { salvo: '3 Salven', airstrike: '1 Bombe', emp: 'bremst alle', fire: 'setzt Feuer' }, click: 'Erst klicken, dann aufs Feld.', strike: 'Angriff aus der Ferne', tier: 'Stufe', show: 'Zeigt die Truppen dieser Stufe.',
     house: 'Haus ausbauen', more: 'Mehr Abwehr', life: 'mehr Leben', parts: 'Alle Abwehrteile für dein Haus', count: (n) => `${n} Teile`, openIt: 'öffnen ▸', opened: 'geöffnet ◀', back: 'Zurück zu den Truppen', moreText: 'Zeigt alle Abwehrteile dort, wo sonst die Truppen stehen.',
     fort: { mg: 'gegen Soldaten und Luft', pak: 'Kanone gegen Fahrzeuge', mor: 'gegen Gruppen' }, breakerLine: 'greift das Gegner\u00adhaus an', sealLine: 'Haus 8 s unver\u00adwundbar', wireLine: 'bremst alle am Boden', wireOff: 'Draht ent\u00adfernen', wireOn: 'Draht ziehen', ready: 'jetzt möglich', blocked: 'noch nicht' },
-  en: { blocks: ['Earn money', 'Pick a tier', 'Buy troops', 'Attack', 'Guard house'], kinds: { foot: ['Foot troops', 'Foot troop'], veh: ['Vehicles', 'Vehicle'], air: ['Air', 'Aircraft'] }, word: ['cheap', 'Specialists', 'Tanks, air', 'Strongest'],
+  en: { blocks: ['Earn money', 'Pick a tier', 'Buy troops', 'Attack', 'Guard house', 'Your moment'], kinds: { foot: ['Foot troops', 'Foot troop'], veh: ['Vehicles', 'Vehicle'], air: ['Air', 'Aircraft'] }, word: ['cheap', 'Specialists', 'Tanks, air', 'Strongest'],
     chosen: 'chosen ▶', open: 'unlocked', lock: 'Unlock', ordered: (n) => `ordered: ${n}`, badge: (n) => `${n} ordered`, buyWorker: 'Buy worker', upWorker: 'Upgrade worker', of: (n, m) => `${n} of ${m}`, from: (n) => `from tier ${n}`, done: 'all done',
     order: 'Click the tile to order this unit. It comes again with every delivery.', strong: 'Strong against', price: 'Price', stronger: 'Stronger', maxed: 'Top level', strongerText: (p) => `“Stronger” on the tile: ${TUG_LVL.boost * 100}% more health and damage for this unit, running ones too${p ? `, costs ${p} $` : ''}.`,
     less: 'Cancel one', strikes: { salvo: '3 salvos', airstrike: '1 bomb', emp: 'slows all', fire: 'sets fire' }, click: 'Click, then click the field.', strike: 'Attack from afar', tier: 'Tier', show: 'Shows the troops of this tier.',
@@ -63,6 +63,12 @@ const B = {
   de: { bonus: 'Bonus', foe: 'Gegner', speed: 'Tempo', free: 'gratis', you: 'Du' },
   en: { bonus: 'Bonus', foe: 'Enemy', speed: 'Speed', free: 'free', you: 'You' },
 };
+/** The words on the two buttons of "Dein Moment" (the explanation: momentTips in tug-info.js). */
+const MO = {
+  de: { hold: 'Aufsparen', holdLine: 'nächste Lieferung zurück\u00adhalten', go: 'Alles los!', goLine: 'nochmal klicken', slot: 'gespart', free: 'frei', rush: 'Sturm', rushLine: 'füllt sich beim Kämpfen', ready: 'Sturm los!', readyLine: 'deine Truppen stürmen vor', running: 'Sturm läuft', runLine: 'Truppen sind schneller', filling: 'lädt noch', full: 'bereit', left: (s) => `noch ${s} s`, notFull: 'Leiste noch nicht voll' },
+  en: { hold: 'Save up', holdLine: 'hold back the next delivery', go: 'Send all!', goLine: 'click again', slot: 'saved', free: 'free', rush: 'Assault', rushLine: 'fills as you fight', ready: 'Charge!', readyLine: 'your troops storm ahead', running: 'Charging', runLine: 'troops are faster', filling: 'filling', full: 'ready', left: (s) => `${s} s left`, notFull: 'Bar not full yet' },
+};
+const SWORDS = '<i class="tg-swords"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l13 13M21 3L8 16M5 13l6 6M19 13l-6 6M6.500 17.500L3 21M17.500 17.500L21 21"/></svg></i>';
 const BONUS_ICONS = { crate: '💰', double: '×2', strike: '☄', rage: '⚔' };
 /** The keys of the two tactical strikes. */
 const BLAST_KEYS = ['KeyX', 'KeyC'];
@@ -99,6 +105,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const k_ = K[lang === 'de' ? 'de' : 'en'], words = KEEP_WORDS[lang === 'de' ? 'de' : 'en'], keeps = !!M.b.tug.keep; // the fortifications: new rules only
   const wires = !!M.b.tug.fence, w_ = W[lang === 'de' ? 'de' : 'en']; // the own barbed wire: only if the rules have it
   const lvls = !!M.b.tug.lvl, l_ = L[lang === 'de' ? 'de' : 'en']; // levels of the cards: new rules only
+  const moments = !!M.b.tug.hold && !!M.b.tug.meter, mo = MO[lang === 'de' ? 'de' : 'en'], tips = momentTips(lang === 'de' ? 'de' : 'en'); // saving and assault: new rules only
   const takt_ = tugTakt(M.b), secs = (text) => text.replace('20 s', `${takt_ / 60} s`); // the texts name the 20 s of the old rules
   const state = () => rtPreview(M.b, team, M.pending?.() ?? []);
   const root = document.createElement('div'); root.className = 'tg-hud';
@@ -138,7 +145,11 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     + `<div class="tg-parts" hidden><button type="button" class="tg-part tg-back" data-back="1"><i class="tg-arrow">←</i><span>${g_.back}</span></button>${parts}</div></div>`
     + (strikes.length ? `<div class="tg-bk tg-blasts">${head(4)}<div class="tg-bkrow">${strikes.map((k) => `<button type="button" class="tg-blast" data-blast="${k}"><kbd></kbd>${art(k)}<span>${soft(sw(k)[0])}</span><small>${g_.strikes[k] ?? ''}</small>${price(TUG_STRIKES[k].price)}<b hidden></b></button>`).join('')}</div></div>` : '')
     + `<div class="tg-bk tg-house">${head(5)}<div class="tg-bkrow">` + (keeps ? `<button type="button" class="tg-keep" data-keep="1"><kbd></kbd>${art('hq')}<span><b>${g_.house}</b><small></small></span><em></em></button>` : '')
-    + `<button type="button" class="tg-more" data-more="1">${art('mg')}<span><b>${g_.more}</b><small>${g_.count(partCount)}</small></span><s></s></button></div></div></div></div>`
+    + `<button type="button" class="tg-more" data-more="1">${art('mg')}<span><b>${g_.more}</b><small>${g_.count(partCount)}</small></span><s></s></button></div></div>`
+    + (moments ? `<div class="tg-bk tg-moment">${head(6)}<div class="tg-bkrow">`
+      + `<button type="button" class="tg-hold" data-hold="1"><kbd></kbd>${art(cards[0])}<b></b><small></small><span class="tg-slots">${'<s></s>'.repeat(TUG.v2.hold.max)}</span></button>`
+      + `<button type="button" class="tg-rush" data-rush="1"><kbd></kbd>${SWORDS}<b></b><small></small><span class="tg-meter"><u></u><s></s></span></button></div></div>` : '')
+    + `</div></div>`
     + (keeps ? `<div class="tg-choose" role="dialog" aria-label="${k_.pick}" hidden><h3>${k_.pick}</h3><div>${KEEP_DIRS.map((d, i) => `<button type="button" data-dir="${d}" class="tg-dir-${d}"><kbd>${'JKL'[i]}</kbd><b>${words[d][0]}</b><span>${[2, 3, 4].map((n) => `<u>${keepName(n, d, lang)}: ${keepWhat(n, d, lang)}</u>`).join('')}</span></button>`).join('')}</div><footer><em>${TUG.keep.price[2]}</em> · ${k_.secs} <button type="button" data-shut="1">${k_.close}</button></footer></div>` : '')
     + `<p class="tg-soon" role="timer" hidden><var>🎰</var><b></b><small>${b_.bonus}</small></p><div class="tg-bonus" role="status" hidden></div>`
     + '<div class="tg-screen" hidden><div class="tg-box"><h2></h2><p></p><ul hidden></ul><footer></footer><div class="tg-recap"></div></div></div>';
@@ -147,7 +158,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const clock = $('.tg-clock'), takt = $('.tg-takt i'), left = $('.tg-takt s'), screen = $('.tg-screen'), say = $('.tg-say');
   const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const mark = (node, why, have = 0) => { // have: money / price, drawn as a gold fill while the money is missing
-    node.classList.toggle('tg-no', !!why); node.classList.toggle('tg-blocked', !!why && why !== 'money' && why !== 'wirecool'); node.setAttribute('aria-disabled', !!why); node.dataset.why = why ? (why === 'wirecool' ? w_.cool : t.no[why] ?? k_.no[why] ?? l_[why]) : '';
+    node.classList.toggle('tg-no', !!why); node.classList.toggle('tg-blocked', !!why && why !== 'money' && why !== 'wirecool' && why !== 'rushcool'); node.setAttribute('aria-disabled', !!why); node.dataset.why = why ? (why === 'wirecool' ? w_.cool : why === 'rushcool' ? mo.notFull : t.no[why] ?? k_.no[why] ?? l_[why]) : '';
     const fill = why === 'money' || (why === 'level' && node.classList.contains('tg-unlock')) ? String(Math.round(Math.max(0, Math.min(1, have)) * 50) / 50) : '0';
     if (node.dataset.have !== fill) { node.dataset.have = fill; node.style.setProperty('--have', fill); }
   };
@@ -162,10 +173,10 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     const put = (q, id) => { const n = root.querySelector(q); if (n) n.textContent = cap(id); };
     for (const k of cards) put(`[data-buy="${k}"] kbd`, 'card:' + k);
     for (const k of strikeList) put(`[data-blast="${k}"] kbd`, 'blast:' + k);
-    for (const id of ['keep', 'breaker', 'seal', 'wire']) put(`[data-${id}] kbd`, id);
+    for (const id of ['keep', 'breaker', 'seal', 'wire', 'hold', 'rush']) put(`[data-${id}] kbd`, id);
   }
   paintCaps();
-  const keyTab = createKeyTab({ cards, strikes: strikeList, lang, changed: () => { own = loadOwn(); paintCaps(); } });
+  const keyTab = createKeyTab({ cards, strikes: strikeList, lang, moments, changed: () => { own = loadOwn(); paintCaps(); } });
   window.hfKeyTab = keyTab; // options-menu.js shows it in place of the mapper of the game
   const infoWin = createInfo(el, describe, root.querySelector('.tg-guide'));
   let shownTier = 1, partsOpen = false;
@@ -211,10 +222,10 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     $('.tg-front i').style.transform = `scaleX(${p})`; $('.tg-front b').style.left = `${p * 100}%`;
   };
   const sound = (k) => window.hexfront?.sound?.ui?.(k); // the interface sounds of the game (game.js)
-  const tell = (why) => { if (!why) return; sound('lack'); say.textContent = why === 'wirecool' ? w_.cool : t.no[why] ?? k_.no[why] ?? l_[why]; say.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { say.hidden = true; }, 1600); };
+  const tell = (why) => { if (!why) return; sound('lack'); say.textContent = why === 'wirecool' ? w_.cool : why === 'rushcool' ? mo.notFull : t.no[why] ?? k_.no[why] ?? l_[why]; say.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { say.hidden = true; }, 1600); };
   const order = (a, quiet) => { // quiet: a repeat of a held button says nothing when it is refused
     const why = M.act(team, a, quiet);
-    if (why) { if (!quiet) tell(a.type === 'fence' && why === 'cool' ? 'wirecool' : why); } else sound(a.type === 'queue' ? (a.d < 0 ? 'unorder' : 'order') : a.type === 'worker' || a.type === 'breaker' ? 'order' : a.type === 'keep' || a.type === 'seal' || a.type === 'fence' ? 'build' : a.type === 'fort' ? 'build' : 'research');
+    if (why) { if (!quiet) tell(a.type === 'fence' && why === 'cool' ? 'wirecool' : a.type === 'rush' && why === 'cool' ? 'rushcool' : why); } else sound(a.type === 'queue' ? (a.d < 0 ? 'unorder' : 'order') : a.type === 'hold' || a.type === 'rush' || a.type === 'worker' || a.type === 'breaker' ? 'order' : a.type === 'keep' || a.type === 'seal' || a.type === 'fence' ? 'build' : a.type === 'fort' ? 'build' : 'research');
   };
   const aim = (key) => {
     armed = key;
@@ -286,6 +297,33 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       foeSeen = building;
       const up = $('.tg-levelup'); up.textContent = k_.foe(keepName(building, foe.dir, lang)); up.hidden = false; clearTimeout(upT); upT = setTimeout(() => { up.hidden = true; }, 2600);
     }
+  }
+
+  /** "Dein Moment": save up the deliveries (a second press sends them all), and the assault. */
+  const momentOrder = (id) => {
+    if (!moments || shown || M.f.over) return;
+    order(id === 'hold' ? { type: 'hold', on: !state().tug.hold[team].on } : { type: 'rush' });
+  };
+  function momentFrame(b) {
+    if (!moments) return;
+    const v = momentView(b, team), keyLine = (id) => (cap(id) ? `${t.keyWord} ${cap(id)}` : '');
+    const save = $('[data-hold]'), storm = $('[data-rush]');
+    set(save.querySelector('b'), v.on ? mo.go : mo.hold);
+    set(save.querySelector('small'), v.on ? mo.goLine : mo.holdLine);
+    save.querySelectorAll('.tg-slots s').forEach((s, i) => { set(s, i < v.stored ? mo.slot : mo.free); s.classList.toggle('tg-full', i < v.stored); });
+    save.classList.toggle('tg-on', v.on);
+    mark(save, b.over ? 'over' : null);
+    save.dataset.kind = keyLine('hold');
+    setTip(save, [...tips.hold, save.dataset.why].filter(Boolean).join(' · '));
+    set(storm.querySelector('b'), v.rushLeft ? mo.running : v.full ? mo.ready : mo.rush);
+    set(storm.querySelector('small'), v.rushLeft ? mo.runLine : v.full ? mo.readyLine : mo.rushLine);
+    set(storm.querySelector('.tg-meter s'), v.rushLeft ? mo.left(v.rushLeft) : v.full ? mo.full : mo.filling);
+    storm.querySelector('.tg-meter u').style.transform = `scaleX(${Math.max(0, Math.min(1, v.meter)).toFixed(3)})`;
+    storm.classList.toggle('tg-go', v.full && !b.over);
+    storm.classList.toggle('tg-running', !!v.rushLeft);
+    mark(storm, b.over ? 'over' : v.full || v.rushLeft ? null : 'rushcool');
+    storm.dataset.kind = keyLine('rush');
+    setTip(storm, [...tips.rush, v.rushLeft ? mo.left(v.rushLeft) : '', storm.dataset.why].filter(Boolean).join(' · '));
   }
 
   /** The wire button: what a press does, and the seconds it is still locked. */
@@ -415,6 +453,8 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     else if (d.breaker) order({ type: 'breaker' });
     else if (d.seal) order({ type: 'seal' });
     else if (d.wire) order({ type: 'fence' });
+    else if (d.hold) momentOrder('hold');
+    else if (d.rush) momentOrder('rush');
     else if (d.dir) pickDir(d.dir);
     else if (d.shut) choose(false);
     else if (d.more) partsOpen = !partsOpen;
@@ -458,6 +498,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     else if (!live) return;
     else if (id === 'flood') el.querySelector(`button.tg-tank[data-team="${team}"]`)?.click();
     else if (id === 'dam') el.querySelector('[data-dam]')?.click();
+    else if (id === 'hold' || id === 'rush') momentOrder(id);
     else { aim(null); if (id === 'wire') { if (wires) order({ type: 'fence' }); } else if (keeps) { if (id === 'keep') keepNext(); else order({ type: id }); } }
   }
   const key = (e) => {
@@ -478,6 +519,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (at >= 0 && strikes[at]) { e.preventDefault(); if (!e.repeat && !shown && !M.f.over) take(strikes[at]); return; }
     if (blast && e.key === 'Escape') { e.preventDefault(); take(blast); return; }
     if (wires && e.key.toLowerCase() === 'r' && !shown && !M.f.over) { e.preventDefault(); if (!e.repeat) { aim(null); order({ type: 'fence' }); } return; }
+    if (moments && (e.code === 'KeyQ' || e.code === 'KeyE') && !shown && !M.f.over) { e.preventDefault(); if (!e.repeat) { aim(null); momentOrder(e.code === 'KeyQ' ? 'hold' : 'rush'); } return; }
     if (keeps && !shown && !M.f.over) {
       const c = e.key.toLowerCase(), dir = KEEP_DIRS['jkl'.indexOf(c)];
       if (c === 'escape' && choosing()) { e.preventDefault(); choose(false); return; }
@@ -595,6 +637,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       }
       keepFrame(b, why);
       wireFrame(b);
+      momentFrame(b);
       boonFrame(b);
       bonusFrame();
       setTip(hire, [hire.dataset.head, full ? t.upTip(gain(next ? next.level - 1 : 1)) : t.workerTip(R.workerPrice, gain(1)), hire.dataset.why].filter(Boolean).join(' · '));

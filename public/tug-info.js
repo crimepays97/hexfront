@@ -1,9 +1,26 @@
 // tug-info.js - the info window (on a PC the strip on top of the bar) of "Tauziehen" instead of the text bubbles of the browser. An element carries its words in data-tip ("name · line · line");
 // any `title` set inside the mode (also by files that know nothing of this) is moved there and to aria-label, so the browser never shows its own bubble.
-import { TUG_TIER } from './tug-cards.js';
+import { TUG, TUG_TIER } from './tug-cards.js';
 import { TUG_ROLE, roleStats, tugStats } from './tug-stats.js';
 import { statsOf, WEAPONS } from './sim.js';
 import { REKGUN } from './rek.js';
+
+/** "6 Dein Moment" (new rules): what the two buttons show right now. `meter` is the fill of the assault bar, during the assault what is left of it. */
+export function momentView(b, team) {
+  const h = b.tug.hold[team], left = b.tug.rush[team] - b.tick;
+  return { on: h.on, stored: h.stored, full: left <= 0 && b.tug.meter[team] >= 1, meter: left > 0 ? left / TUG.v2.rush.ticks : b.tug.meter[team], rushLeft: left > 0 ? Math.ceil(left / 60) : 0 };
+}
+/** The words of the two buttons on the strip: name first, then what it does, the numbers from the rules. */
+export function momentTips(lang) {
+  const max = TUG.v2.hold.max, secs = TUG.v2.rush.ticks / 60, factor = TUG.v2.rush.factor.toLocaleString(lang);
+  return lang === 'de' ? {
+    hold: ['Aufsparen', `Deine nächste Lieferung bleibt daheim und wartet, höchstens ${max}. Nochmal klicken: alle ziehen auf einmal los. Sind ${max} gespart, geht mit der nächsten alles von selbst raus.`],
+    rush: ['Sturm', `Die Leiste füllt sich, wenn deine Seite Gegner besiegt. Voll? Dann laufen und schießen deine Truppen ${secs} s lang ${factor}-mal so schnell. Jeder weitere Sturm braucht mehr Kämpfe.`],
+  } : {
+    hold: ['Save up', `Your next delivery stays home and waits, ${max} at most. Click again and all set off at once. With ${max} saved, the next delivery sends everything by itself.`],
+    rush: ['Assault', `The bar fills as your side beats enemies. Full? Then your troops walk and shoot ${factor} times as fast for ${secs} s. Every further assault needs more fighting.`],
+  };
+}
 
 /** Gives a node its words for the window; `label` replaces what a screen reader says (default: the same words). */
 export function setTip(node, text, label = text) {
