@@ -1,5 +1,7 @@
 // tug-ui.mjs - the controls of "Tauziehen" by clicks only (headless Edge). Needs the running dev server with DISCORD_FAKE (cheats).
 //   BASE_URL=http://127.0.0.1:8815 OUT=test-results/tug-ui node test/tug-ui.mjs
+// Then the match of two by invite link: two windows, seat 0 and seat 1 (SIZES for one player, PVP_SIZES for two; ONLY=pvp skips the first part).
+// With --var STAGING:1 the server also needs DISCORD_FAKE:1, SESSION_SECRET and ADMIN_UIDS:fake:ada,fake:bob.
 import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 
@@ -8,7 +10,7 @@ mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
-for (const size of (process.env.SIZES ?? "1600x900,1366x768,844x390").split(",")) {
+for (const size of process.env.ONLY === "pvp" ? [] : (process.env.SIZES ?? "1600x900,1366x768,844x390").split(",")) {
   const [width, height] = size.split("x").map(Number);
   const ctx = await browser.newContext({ locale: "de-DE", viewport: { width, height } });
   await ctx.addInitScript(() => { localStorage.setItem("wf_name", "Test"); localStorage.setItem("wf_lang", "de"); localStorage.removeItem("wf_tug"); });
@@ -18,6 +20,7 @@ for (const size of (process.env.SIZES ?? "1600x900,1366x768,844x390").split(",")
   const shot = async (name) => { await p.screenshot({ path: `${OUT}/${size}-${name}.png` }); console.log("shot", size, name); };
   const game = () => p.evaluate(() => { const b = window.__tug.M.b; return { money: b.money[0], queue: b.queue[0], workers: b.workers[0], tier: b.tug.tier[0], forts: Object.keys(b.tug.forts[0]), tick: b.tick }; });
   const click = async (sel, options) => { await p.click(sel, options); await p.waitForTimeout(250); };
+  await p.goto(BASE + "/api/auth/fake?name=Ada");
   await p.goto(BASE + "/?start");
   await p.waitForSelector('#start[data-test="1"]', { timeout: 30000, state: "attached" });
   await p.waitForTimeout(2500);
@@ -83,6 +86,97 @@ for (const size of (process.env.SIZES ?? "1600x900,1366x768,844x390").split(",")
   await click('#tug [data-hud="menu"]');
   check(!(await p.$("#tug")), `${size} back to the menu`);
   await ctx.close();
+}
+// ----- two against each other -----
+for (const size of (process.env.PVP_SIZES ?? "1600x900,1280x720,390x844").split(",")) {
+  const [width, height] = size.split("x").map(Number), sums = [new Map(), new Map()];
+  let resyncs = 0;
+  const open = async (seat) => {
+    const ctx = await browser.newContext({ locale: "de-DE", viewport: { width, height } });
+    await ctx.addInitScript((n) => { localStorage.setItem("wf_name", n); localStorage.setItem("wf_lang", "de"); localStorage.removeItem("wf_tug"); }, seat ? "Bob" : "Ada");
+    const p = await ctx.newPage(), tag = `${size} seat${seat}`;
+    p.on("pageerror", (e) => errors.push(`${tag} ${e.message}`));
+    p.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console ${m.text()}`); });
+    p.on("websocket", (ws) => {
+      ws.on("framesent", (f) => { const m = JSON.parse(f.payload); if (m.type === "sum") sums[seat].set(m.tick, `${m.hash}/${m.n}`); });
+      ws.on("framereceived", (f) => { if (String(f.payload).startsWith('{"type":"resync"')) resyncs++; });
+    });
+    await p.goto(`${BASE}/api/auth/fake?name=${seat ? "Bob" : "Ada"}`);
+    return { ctx, p };
+  };
+  const a = await open(0), c = await open(1), A = a.p, B = c.p;
+  const shot = async (name) => { for (const [i, p] of [A, B].entries()) await p.screenshot({ path: `${OUT}/pvp-${size}-seat${i}-${name}.png` }); console.log("shot pvp", size, name); };
+  const read = (p) => p.evaluate(() => { const M = window.__tug?.M, b = M?.b; return b ? { seat: M.seat, ph: M.session.ph, tick: b.tick, queue: b.queue[M.seat], over: !!M.f.over, winner: M.f.over?.winner } : null; });
+  const playing = (p) => p.waitForFunction(() => { const M = window.__tug?.M; return M?.session.ph === "play" && M.b && M.b.tick > 30; }, null, { timeout: 90000 });
+  const both = async (fn) => { await fn(A); await fn(B); };
+  const click = async (p, sel, options) => { await p.click(sel, options); await p.waitForTimeout(300); };
+
+  await A.goto(BASE + "/?start");
+  await A.waitForSelector('#start[data-test="1"]', { timeout: 30000, state: "attached" });
+  await A.waitForTimeout(2500);
+  await click(A, '#start [data-go="match"]');
+  await click(A, '#start [data-game="tug"]');
+  await A.screenshot({ path: `${OUT}/pvp-${size}-invite-menu.png` });
+  await click(A, '#start [data-mode="tug"]');
+  await click(A, '#tug [data-lo="go"]');
+  await A.waitForSelector("#tug .tg-link", { timeout: 30000 });
+  const link = await A.inputValue("#tug .tg-link");
+  check(/\?m=tug#[a-z0-9]{6,32}$/.test(link), `${size} link ${link}`);
+  await A.screenshot({ path: `${OUT}/pvp-${size}-seat0-waiting.png` });
+  await B.goto(link);
+  await B.waitForSelector('#tug [data-lo="go"]', { timeout: 30000 });
+  await click(B, '#tug [data-lo="go"]');
+  await both((p) => click(p, '#tug [data-net="ready"]'));
+  await both(playing);
+  check((await read(A))?.seat === 0 && (await read(B))?.seat === 1, `${size} seats`);
+  check(!(await A.$('#tug [data-hud="pause"]')) && !(await B.$('#tug [data-hud="pause"]')), `${size} pause button online`);
+  await click(A, '#tug [data-buy="ak"]');
+  await click(B, '#tug [data-buy="uzi"]');
+  await click(B, '#tug [data-buy="ak"]');
+  await A.keyboard.press("p");
+  await A.waitForTimeout(1500);
+  check((await read(A)).queue.ak === 1 && (await read(B)).queue.uzi === 1, `${size} orders`);
+  await A.waitForTimeout(25000);
+  await shot("fight");
+  // seat 1 goes to the background: no pictures, its own timer goes on
+  await B.evaluate(() => { const raf = window.requestAnimationFrame.bind(window), held = []; window.__show = () => { window.requestAnimationFrame = raf; delete document.hidden; for (const f of held) raf(f); }; window.requestAnimationFrame = (f) => held.push(f); Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); });
+  const before = (await read(B)).tick;
+  await click(A, '#tug [data-buy="uzi"]');
+  await A.waitForTimeout(12000);
+  check((await read(B)).tick > before + 600, `${size} hidden window stands still (${before} -> ${(await read(B)).tick})`);
+  await B.evaluate(() => window.__show());
+  // seat 1 reloads and goes on
+  await B.reload();
+  await playing(B); // straight back into the match, without choosing cards again
+  await B.waitForTimeout(6000);
+  const [x, y] = [await read(A), await read(B)];
+  check(y.seat === 1 && Math.abs(x.tick - y.tick) < 120 && y.queue.uzi === 1, `${size} after the reload ${JSON.stringify([x, y])}`);
+  await A.waitForTimeout(12000);
+  await shot("later");
+  const common = [...sums[0].keys()].filter((t) => sums[1].has(t));
+  const differ = common.filter((t) => sums[0].get(t) !== sums[1].get(t));
+  console.log("sums", size, "compared", common.length, "different", differ.length, "resyncs", resyncs);
+  check(common.length >= 2 && !differ.length && !resyncs, `${size} check sums`);
+  await click(B, '#tug [data-hud="quit"]');
+  await click(B, '#tug [data-hud="give"]');
+  await click(B, '#tug [data-hud="give"]');
+  await both((p) => p.waitForSelector('#tug [data-hud="again"]', { timeout: 20000 }));
+  check((await read(A)).winner === 0 && (await read(B)).winner === 0, `${size} giving up`);
+  await shot("end");
+  await click(A, '#tug [data-hud="again"]');
+  await click(B, '#tug [data-hud="again"]');
+  await both(playing);
+  check((await read(A)).tick < 900 && !(await read(B)).over, `${size} rematch`);
+  await A.waitForTimeout(2000);
+  await shot("rematch");
+  await click(A, '#tug [data-hud="quit"]');
+  await click(A, '#tug [data-hud="give"]');
+  await click(A, '#tug [data-hud="give"]');
+  await A.waitForSelector('#tug [data-hud="menu"]', { timeout: 20000 });
+  await click(A, '#tug [data-hud="menu"]');
+  await A.waitForTimeout(3000);
+  check(!(await A.$("#tug")), `${size} back to the menu`);
+  await a.ctx.close(); await c.ctx.close();
 }
 await browser.close();
 console.log(errors.length ? errors.join("\n") : "no errors");

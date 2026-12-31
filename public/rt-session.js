@@ -38,9 +38,10 @@ export function createSession(now = () => Date.now(), store = null) {
   const s = {
     clocks: [], lag: 0, lagAt: 0, late: null, // late: the earliest tick of the orders that came too late and are not worked in yet
     waitLoad: false, pickSeed: null, b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
-    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], cards: null, replaying: false, replayAt: 0, loading: false, saved: 0,
+    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], cards: null, tug: null, seen: 0, // tug: what createRt gets in a "Tauziehen" room; seen: the tick already shown before a rebuild in pieces
+    replaying: false, replayAt: 0, loading: false, saved: 0,
     /** What createRt gets for this match; `map` only when there is one, so today's map is built as before. The same for a replay and the key moment. */
-    opts() { const o = { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }, map = mapOf(s.map); if (map) o.map = map; return o; },
+    opts() { if (s.tug) return { tug: s.tug }; const o = { factions: s.factions, tactics: s.tactics, probe: s.probe, alt: s.alt }, map = mapOf(s.map); if (map) o.map = map; return o; },
     /** Takes a `state` message of the server. */
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
@@ -56,7 +57,8 @@ export function createSession(now = () => Date.now(), store = null) {
       s.tacEnd = st.tacEnd || 0; s.tacPicked = st.tacPicked || [false, false]; s.tacChosen = st.tacChosen || null; s.tacs = st.tactics || [null, null];
       if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; s.pickSeed = st.ph === "lobby" ? null : st.seed ?? null; return; } // pickSeed: the town of this match is built behind the loading screen before the pick
       if (!s.b || s.seed !== st.seed) {
-        s.seed = st.seed; s.startAt = st.startAt; s.late = null;
+        s.seed = st.seed; s.startAt = st.startAt; s.late = null; s.seen = 0;
+        s.tug = st.tug ? { loadouts: st.tug.loadouts, v2: !!st.tug.v2 } : null; // "Tauziehen": no factions, tactics or Classic rules
         s.factions = st.factions; s.tactics = st.tactics; s.probe = !!st.probe; s.alt = !!st.alt; s.map = st.map || ''; // probe: the rules of Classic (probe.js), fixed for this match
         s.b = createRt(st.seed, s.opts());
         s.b.log = st.log.map((e) => ({ ...e }));
@@ -108,7 +110,7 @@ export function createSession(now = () => Date.now(), store = null) {
       if (s.ph !== "over" || !s.seed || !s.b) return false;
       const log = s.b.log.map((e) => ({ ...e }));
       s.b = shareMap(createRt(s.seed, s.opts()), s.b);
-      s.b.log = log; s.late = null;
+      s.b.log = log; s.late = null; s.seen = 0;
       s.replaying = true;
       s.replayAt = now() + 800;
       return true;
@@ -132,7 +134,8 @@ export function createSession(now = () => Date.now(), store = null) {
     },
     /** Works in the orders that came too late, all of them with one rebuild. */
     catchUp() { if (s.late === null || s.real || !s.b) return; const from = s.late; s.late = null; s.rebuild(from); },
-    rebuild(from = 0) {
+    /** `pieces`: only set the state back; advance() walks it on, at most MAX_STEPS per call (always in "Tauziehen"). */
+    rebuild(from = 0, pieces = !!s.tug) {
       const old = s.b, log = s.b.log, tick = sitNow(s.b), snaps = s.snaps && s.snapsOf === s.b ? s.snaps : [];
       let at = null;
       for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].tick <= from) { at = snaps[i]; break; }
@@ -142,7 +145,20 @@ export function createSession(now = () => Date.now(), store = null) {
       s.snaps = keep; s.snapsOf = s.b;
       s.resyncs++;
       if (s.rec && s.recOf === old) { const at0 = at ? at.tick : 0; s.rec.losses = s.rec.losses.filter((l) => l.tick <= at0); s.rec.copies = s.rec.copies.filter((c) => c.tick <= at0); s.recOf = s.b; } // what happened after the copy is played again below
+      if (pieces) { s.seen = Math.max(s.seen, tick); return; }
       s.play(s.b, tick, []);
+    },
+    /** The server says the two browsers differ: the state is built anew from the log, without any kept copy, in pieces. Read it from s.b as always (a new object). */
+    resync() {
+      if (!s.b || s.real || s.replaying) return;
+      s.loading = false; s.late = null; s.snaps = []; s.snapsOf = s.b;
+      s.rebuild(0, true);
+    },
+    /** Like play, at most MAX_STEPS; the events of ticks that were already shown before a rebuild are dropped. */
+    go(b, to, ev) {
+      const goal = Math.min(to, sitNow(b) + MAX_STEPS);
+      if (s.seen > sitNow(b)) s.play(b, Math.min(s.seen, goal), []);
+      s.play(b, goal, ev);
     },
     /** Advances `b` to `to` in short steps and notes the deaths and a copy now and then (only for a match followed from tick 0; otherwise it is a plain advance). */
     play(b, to, ev) {
@@ -182,13 +198,14 @@ export function createSession(now = () => Date.now(), store = null) {
       s.catchUp();
       const b = s.b;
       // a browser that is a few ticks behind when the server says the match is over plays on to the end, so it sees the same final state
-      const toEnd = s.ph === "over" && !s.replaying && !!b && b.tick > 0 && sitNow(b) < s.endTick && s.endTick - sitNow(b) <= 120;
+      // "Tauziehen" may be far behind after a rebuild: it walks on to the end however far that is, and b.over tells the result
+      const toEnd = s.ph === "over" && !s.replaying && !!b && (s.tug ? !b.over && sitNow(b) <= s.endTick : b.tick > 0 && sitNow(b) < s.endTick && s.endTick - sitNow(b) <= 120);
       if (s.loading) return ev;
       if (!b || (s.ph !== "play" && !s.replaying && !toEnd && !s.real)) return ev;
-      if (toEnd) { s.play(b, s.endTick + 1, ev); return ev; }
+      if (toEnd) { s.go(b, s.endTick + 1, ev); return ev; }
       if (s.real) { rtAdvance(b, s.playhead, ev); return ev; }
       if (s.lag && now() - s.lagAt > LAG_EASE) { s.lag--; s.lagAt = now(); }
-      s.play(b, Math.min(s.target(), sitNow(b) + MAX_STEPS), ev);
+      s.go(b, s.target(), ev);
       s.snap();
       s.save();
       return ev;

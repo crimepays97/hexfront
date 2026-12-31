@@ -7,6 +7,17 @@ import { tugStats } from './tug-stats.js';
 import { TUG } from './tug-cards.js';
 
 const WORDS = { de: { armor: 'gegen Panzer', air: 'gegen Luft', group: 'gegen Masse' }, en: { armor: 'vs tanks', air: 'vs air', group: 'vs groups' } };
+/** The fortifications: the three directions and the name of every stage (stage 1 is the same for all). */
+export const KEEP_WORDS = {
+  de: { title: 'Wallwerk', first: 'Sandsackkranz', wall: ['Bollwerk', 'Plattenmantel', 'Turmschanze', 'Eisenfeste'], guns: ['Geschützkrone', 'Doppellafette', 'Feuerkanzel', 'Donnerkrone'], spark: ['Funkenwerk', 'Störmast', 'Lichtbogen', 'Gewitterspule'],
+    what: { first: '+3.000 Leben, Dachwaffen Schaden ×1,2', wall: ['+6.000 Leben, repariert sich', '+9.000 Leben, 2 Schartentürme', '+15.000 Leben, Versiegeln: 8 s unverwundbar'], guns: ['Alle Dachwaffen gratis, Schaden ×1,6', '+2.200 Leben, Schaden ×2,2, mehr Reichweite', '+3.000 Leben, Granatsalve alle 12 s'], spark: ['Bremst Bodeneinheiten vor dem Haus um 25 %', '+3.000 Leben, Blitze, mehr Geld', '+4.500 Leben, Gewitter: viele Ziele, Fahrzeuge stehen'] } },
+  en: { title: 'Ramparts', first: 'Sandbag ring', wall: ['Bulwark', 'Plate coat', 'Tower sconce', 'Iron keep'], guns: ['Gun crown', 'Twin mounts', 'Fire pulpit', 'Thunder crown'], spark: ['Spark works', 'Jamming mast', 'Arc', 'Storm coil'],
+    what: { first: '+3,000 health, roof guns deal ×1.2', wall: ['+6,000 health, repairs itself', '+9,000 health, 2 gun towers', '+15,000 health, Seal: 8 s untouchable'], guns: ['All roof guns free, damage ×1.6', '+2,200 health, damage ×2.2, more range', '+3,000 health, shell salvo every 12 s'], spark: ['Slows ground units near the house by 25%', '+3,000 health, arcs, more money', '+4,500 health, storm: many targets, vehicles freeze'] } },
+};
+/** Name of stage `level` (1..4) in direction `dir`, and what it brings. */
+export const keepName = (level, dir, lang) => { const w = KEEP_WORDS[lang === 'de' ? 'de' : 'en']; return level === 1 ? w.first : w[dir][level - 1]; };
+export const keepWhat = (level, dir, lang) => { const w = KEEP_WORDS[lang === 'de' ? 'de' : 'en'].what; return level === 1 ? w.first : w[dir][level - 2]; };
+
 /** The name of a card: the emplacement on the house is a mortar here, not the artillery of the game. */
 export const tugName = (key, lang) => (key === 'mor' ? (lang === 'de' ? 'Mörser' : 'Mortar') : cardName(key, lang));
 /** At most two counter words, as markup (`plain`: as text for a tooltip). */

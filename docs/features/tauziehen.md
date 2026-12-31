@@ -18,6 +18,12 @@ Ein einfacher Modus neben Classic und Endless Spawn: eine Bahn, zwei Häuser, ke
 - Keine Grenze für Bestellungen und Einheiten; nur die Preise begrenzen.
 - Vergleich: In Endless Spawn begrenzt eine Zahl von Bestellplätzen die Armee und eine Einheit läuft nach 160 Sekunden ab.
 
+## Neue Regeln (nur Testsystem, gegen Computer und zu zweit)
+- Bahn 8000 statt 4000.
+- Lieferung alle 15 Sekunden statt 20, die erste bei 0:15.
+- Ein Drittel mehr Geld je Sekunde (Grundeinkommen und Arbeiter).
+- Die Kamera folgt der Front. Ziehen, A/D oder die Pfeiltasten schieben, Mausrad oder zwei Finger zoomen, F folgt wieder, V zeigt die ganze Bahn. Die Leiste oben zeigt beide Häuser, alle Einheiten und den Bildausschnitt; ein Klick dorthin springt.
+
 ## Brandgraben
 Je Seite ein Tank mit Graben quer über die Bahn, in der eigenen Hälfte (Seite gegen Seite gespiegelt). Die Seite zündet ihn mit dem Knopf über dem Tank oder der Taste G. Er brennt 4 s und trifft alle halbe Sekunde jede gegnerische Bodeneinheit im Streifen mit 45 Schaden; Luft, Häuser und Dachwaffen bleiben unberührt, eigene Einheiten auch. Das erste Mal ab 1:00, danach ist er 75 s nach dem Zünden wieder bereit.
 
@@ -40,7 +46,7 @@ In der Kartenwahl: leicht (Computer verdient 30 % weniger und zündet seinen Gra
 Wer das gegnerische Haupthaus zerstört, gewinnt. Ab 12:00 verlieren beide Häuser 1 % Lebenspunkte je Sekunde, spätestens gegen 13:40 ist das Spiel vorbei. Fallen beide im selben Augenblick und steht keines besser da, ist es unentschieden. Am Ende: Nochmal, Karten ändern, Hauptmenü.
 
 ## Gehört nicht dazu
-Online gegen Menschen und Rangliste (geplant), 2 gegen 2, Loadout-Vorlagen außer „Standard“.
+Gegnersuche und Rangliste (geplant), 2 gegen 2, Loadout-Vorlagen außer „Standard“. Gegen Menschen geht es per Einladungslink, ungewertet, nur auf dem Testsystem (Plan: docs/packages/tauziehen-pvp.md).
 
 ## Entscheidungen
 - Vom Menschen: eigener vierter Modus, Takt von 20 Sekunden, Stufen selbst freikaufen, Loadout 5 / 3 / 2 / 1, Geld durchgehend, keine Grenze, Steuerung nur über Preise, Stufe 4 sehr teuer, Arbeiter einzeln hochlevelbar, 30 % beim Abbestellen, längeres Feld, höhere Stufen teurer, etwas auf dem Feld zum Bedienen.

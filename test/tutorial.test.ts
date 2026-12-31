@@ -36,6 +36,6 @@ describe("tutorial menu", () => {
     expect(start).not.toContain('data-mode="tutorial"');
     expect(start).toContain("game = b.dataset.tutgame; pick({ dataset: { mode: 'tutorial' } })");
     expect(start).toContain("alt: game === 'alt'");
-    expect(room).toContain("g.probe = !isDuo(g) && (!tutorial || !!g.alt)");
+    expect(room).toContain("g.probe = !g.tug && !isDuo(g) && (!tutorial || !!g.alt)");
   });
 });

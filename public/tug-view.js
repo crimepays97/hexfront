@@ -1,31 +1,48 @@
 // tug-view.js - the page of the mode "Tauziehen" over the main menu: the stage of the menu (unit-stage.js) plays the local match (tug-match.js) with the real models,
 // sounds and effects; a fixed slanted camera that only slides sideways; the life bars of the two houses. The controls are in tug-hud.js, the picture of the lane in tug-scene.js.
 import { SHOW } from './unit-stage.js';
+import { UNITS } from './sim.js';
 import { current } from './colors.js';
-import { TUG } from './tug-cards.js';
+import { TUG, TUG_LOADOUT, loadoutOk, tugRules } from './tug-cards.js';
+import { createTugMap } from './tug-map.js';
 import { newTugMatch } from './tug-match.js';
 import { createTugScene } from './tug-scene.js';
 import { chooseLoadout } from './tug-loadout.js';
 import { createHud } from './tug-hud.js';
+import { KEEP_WORDS, keepName } from './tug-labels.js';
 import { createTugTutorial, tutorialMatch } from './tug-tutorial.js';
+import { newTugNet, createTugRoom, hasTugSeat } from './tug-net.js';
+import { setFoeColor } from './colors.js';
+import { loadMe } from './account.js';
+import { ownAvatar } from './avatars.js';
 
 const PITCH = (35 * Math.PI) / 180, FOV = 28; // elevation of the camera, field of view of the renderer
 const HALF = TUG.w / 2 + 200; // half of what the picture is wide at least: the lane, both houses and the workers behind them
 const PAN = 100; // how far the camera slides to either side
+// the long lane of the new rules (b.tug.v2): the camera follows the front and can be moved and zoomed
+const NEAR = 2200; // half of the width in view at zoom 1: the units are as large as on the old lane
 const UPRIGHT = { half: 920, pitch: (55 * Math.PI) / 180, back: -900 }; // upright: half of the width of the lane in view, a steeper look, the middle of the picture moved towards the own house (above the controls)
 const T = {
-  de: { title: 'Tauziehen', own: 'Dein Haus', foe: 'Gegnerisches Haus', you: 'Du', cpu: 'Computer', fire: 'Brandgraben zünden', fireTip: 'Brennt 4 s und trifft gegnerische Bodeneinheiten im Streifen (Taste G). 75 s nach dem Zünden wieder bereit.', wait: (s) => `Brandgraben ${s} s`, burning: 'Brennt!', ready: 'Brandgraben bereit' },
-  en: { title: 'Tug of war', own: 'Your house', foe: 'Enemy house', you: 'You', cpu: 'Computer', fire: 'Light the fire trench', fireTip: 'Burns for 4 s and hits enemy ground units in the strip (key G). Ready again 75 s after lighting.', wait: (s) => `Fire trench ${s} s`, burning: 'Burning!', ready: 'Fire trench ready' },
+  de: { title: 'Tauziehen', own: 'Dein Haus', foe: 'Gegnerisches Haus', you: 'Du', cpu: 'Computer', fire: 'Brandgraben zünden', fireTip: 'Brennt 4 s und trifft gegnerische Bodeneinheiten im Streifen (Taste G). 75 s nach dem Zünden wieder bereit.', wait: (s) => `Brandgraben ${s} s`, follow: 'Front folgen (Taste F)', whole: 'Ganze Bahn (Taste V)', map: 'Übersicht der Bahn: klicken oder ziehen zum Hinschauen', burning: 'Brennt!', ready: 'Brandgraben bereit',
+    foeName: 'Gegner', connecting: 'Verbinde …', waiting: 'Warte auf deinen Gegner', send: 'Schick deinem Gegner diesen Link:', copy: 'Link kopieren', copied: 'Kopiert', found: (n) => `Gegner gefunden: ${n}`, go: 'Bereit', waitReady: 'Warte auf den Gegner …', building: 'Spielfeld wird aufgebaut …', full: 'Diese Partie ist schon voll', closed: 'Tauziehen zu zweit ist hier nicht offen', menu: 'Zum Hauptmenü', lost: 'Verbindung weg, neuer Versuch …', foeGone: 'Gegner nicht verbunden', unrated: 'Nicht gewertet', why: { diverged: 'die Spielstände sind auseinandergelaufen', version: 'verschiedene Spielversionen, bitte nach der Partie neu laden' }, fail: 'Es konnte keine Partie angelegt werden' },
+  en: { title: 'Tug of war', own: 'Your house', foe: 'Enemy house', you: 'You', cpu: 'Computer', fire: 'Light the fire trench', fireTip: 'Burns for 4 s and hits enemy ground units in the strip (key G). Ready again 75 s after lighting.', wait: (s) => `Fire trench ${s} s`, follow: 'Follow the front (key F)', whole: 'Whole lane (key V)', map: 'Overview of the lane: click or drag to look there', burning: 'Burning!', ready: 'Fire trench ready',
+    foeName: 'Opponent', connecting: 'Connecting …', waiting: 'Waiting for your opponent', send: 'Send your opponent this link:', copy: 'Copy link', copied: 'Copied', found: (n) => `Opponent found: ${n}`, go: 'Ready', waitReady: 'Waiting for your opponent …', building: 'Building the field …', full: 'This match is already full', closed: 'Tug of war for two is not open here', menu: 'Main menu', lost: 'Connection lost, trying again …', foeGone: 'Opponent not connected', unrated: 'Not rated', why: { diverged: 'the two matches drifted apart', version: 'different game versions, please reload after the match' }, fail: 'The match could not be created' },
 };
 
-/** Opens the mode; done() after closing. `tutorial`: the guided match of tug-tutorial.js, without the choice of cards. */
-export function openTug(lang, done, { tutorial = false } = {}) {
+/** Opens the mode; done() after closing. `tutorial`: the guided match of tug-tutorial.js, without the choice of cards.
+ *  `online`: against a person by invite link; `room`: the game of that link (none: a new one is made). */
+export function openTug(lang, done, { tutorial = false, room = null, online = !!room } = {}) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v) => Math.max(0, Math.ceil(v)).toLocaleString(l === 'de' ? 'de-DE' : 'en-US');
   const view = SHOW.view;
-  let M = null, stage = null, hud = null, paused = false, alive = true, pan = 0, drag = null, last = performance.now(), loadout = null, level = 'medium', lesson = null;
+  let M = null, stage = null, hud = null, paused = false, alive = true, pan = 0, drag = null, last = performance.now(), loadout = null, level = 'medium', lesson = null, shownSeed = null, copied = false, built = false, version = 0;
+  const me = () => M?.seat ?? 0;
+  const long = () => !!M?.b?.tug.v2;
+  const cam = { x: TUG.w / 2, zoom: 1, follow: true }, touches = new Map();
+  let onTest = false; // the test system plays the new rules against the computer too (online the room says so: tug.v2)
+  const who = online || tutorial ? null : loadMe().then((a) => { onTest = !!a?.cheats; }, () => {});
   const keys = new Set();
 
-  const el = document.createElement('div'); el.id = 'tug'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
+  const el = document.createElement('div'); el.id = 'tug'; if (online) el.className = 'tg-online'; el.lang = l; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   el.style.cssText = 'position:fixed;inset:0;z-index:95;touch-action:none;outline:0;user-select:none;color:#ece6d8;font:14px/1.3 Bahnschrift,\'Segoe UI\',system-ui,sans-serif';
   // the life of the two houses, floating over their roofs
   el.style.setProperty('--tg-own', current.own); el.style.setProperty('--tg-foe', current.enemy);
@@ -33,75 +50,214 @@ export function openTug(lang, done, { tutorial = false } = {}) {
     const b = document.createElement('div'); b.className = 'tug-life'; b.dataset.team = team; b.title = team ? t.foe : t.own; b.hidden = true;
     b.style.cssText = 'position:absolute;left:0;top:0;width:clamp(84px,10vw,170px);text-align:center;pointer-events:none;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums;font-size:clamp(11px,1vw,14px)';
     b.innerHTML = '<small></small><span></span><i style="display:block;height:clamp(6px,0.7vw,10px);background:#14110dcc;border:1px solid #000a;border-radius:2px;overflow:hidden"><b style="display:block;height:100%;transform-origin:0 0"></b></i>';
+    const works = document.createElement('div'); works.className = 'tg-works'; works.hidden = true; b.insertBefore(works, b.lastChild); // the fortifications: stage and direction
     b.firstChild.textContent = team ? t.cpu : t.you; b.firstChild.style.cssText = 'display:block;font-weight:700;font-size:clamp(13px,1.3vw,20px)';
     el.append(b); return b;
   });
   // the fire trenches: a button over the own tank, a countdown over the enemy's
-  const tanks = [0, 1].map((team) => {
-    const n = document.createElement(team ? 'span' : 'button'); if (!team) { n.type = 'button'; n.title = t.fireTip; }
-    n.className = 'tg-tank'; n.dataset.team = team; n.hidden = true; el.append(n); return n;
-  });
-  const ignite = () => { if (M && !paused && !M.f.over) window.hexfront?.sound?.ui?.(M.act(0, { type: 'ignite' }) ? 'lack' : 'build'); };
-  tanks[0].addEventListener('click', ignite);
+  let tanks = [];
+  const ignite = () => { if (M?.b && !paused && !M.f.over) window.hexfront?.sound?.ui?.(M.act(me(), { type: 'ignite' }) ? 'lack' : 'build'); };
+  function dress() { // who is "you": labels, colours and the button follow the seat
+    const own = me(), foe = (online && M.session.names[1 - own]) || (online ? t.foeName : t.cpu);
+    bars.forEach((b, team) => { b.title = team === own ? t.own : t.foe; b.firstChild.textContent = team === own ? t.you : foe; });
+    for (const n of tanks) n.remove();
+    tanks = [0, 1].map((team) => {
+      const mine = team === own, n = document.createElement(mine ? 'button' : 'span'); if (mine) { n.type = 'button'; n.title = t.fireTip; n.addEventListener('click', ignite); }
+      n.className = 'tg-tank'; n.dataset.team = team; n.hidden = true; el.append(n); return n;
+    });
+  }
 
   const upright = () => innerHeight > innerWidth; // a phone held upright: the lane runs upwards, the own house at the bottom
   const aim = () => {
-    const aspect = innerWidth / innerHeight, up = upright();
-    Object.assign(view, { x: TUG.w / 2 + (up ? UPRIGHT.back : pan), y: TUG.ch / 2 + (up ? 0 : 40), yaw: up ? -Math.PI / 2 : 0, pitch: up ? UPRIGHT.pitch : PITCH, shift: 0, d: (up ? UPRIGHT.half : HALF) / (Math.tan((FOV * Math.PI) / 360) * aspect), lim: [-PAN, TUG.w + PAN, -TUG.ch, 2 * TUG.ch] });
+    const aspect = innerWidth / innerHeight, up = upright(), side = me() ? -1 : 1; // upright: the own house lies at the bottom for both seats
+    if (long()) return aimLong(aspect, up, side);
+    Object.assign(view, { x: TUG.w / 2 + (up ? side * UPRIGHT.back : pan), y: TUG.ch / 2 + (up ? 0 : 40), yaw: up ? (-side * Math.PI) / 2 : 0, pitch: up ? UPRIGHT.pitch : PITCH, shift: 0, d: (up ? UPRIGHT.half : HALF) / (Math.tan((FOV * Math.PI) / 360) * aspect), lim: [-PAN, TUG.w + PAN, -TUG.ch, 2 * TUG.ch] });
     delete view.grab;
   };
 
+  /** The widest half a view can have: the whole lane. */
+  const widest = () => (upright() ? 2 : (M.b.w / 2 + 200) / NEAR);
+  const zoomBy = (k) => { cam.zoom = Math.max(0.55, Math.min(widest(), cam.zoom * k)); };
+  const lookAt = (x) => { cam.x = Math.max(0, Math.min(M.b.w, x)); cam.follow = false; };
+  const overview = () => { const all = cam.zoom < widest() - 0.01; cam.zoom = all ? widest() : 1; cam.follow = !all; if (all) cam.x = M.b.w / 2; };
+  /** The middle between the two foremost ground units; nobody out yet: the own house. */
+  function front() {
+    let a = -Infinity, c = Infinity;
+    for (const u of M.b.units) {
+      if (u.dead || u.born === undefined || UNITS[u.t].air) continue;
+      if (u.team === 0) a = Math.max(a, u.x); else c = Math.min(c, u.x);
+    }
+    if (a === -Infinity && c === Infinity) return me() ? M.b.w : 0;
+    return ((a === -Infinity ? 0 : a) + (c === Infinity ? M.b.w : c)) / 2;
+  }
+  function aimLong(aspect, up, side) {
+    const half = (up ? UPRIGHT.half : NEAR) * cam.zoom, w = M.b.w;
+    // the range of an emplacement is shown on the own house, wherever the camera was
+    const at = SHOW.duel?.aim ? (me() ? w - TUG.hqX : TUG.hqX) : cam.x;
+    const edge = half - 200, x = up ? Math.max(200, Math.min(w - 200, at)) + side * UPRIGHT.back : edge * 2 >= w ? w / 2 : Math.max(edge, Math.min(w - edge, at));
+    Object.assign(view, { x, y: TUG.ch / 2 + (up ? 0 : 40), yaw: up ? (-side * Math.PI) / 2 : 0, pitch: up ? UPRIGHT.pitch : PITCH, shift: 0, d: half / (Math.tan((FOV * Math.PI) / 360) * aspect), lim: [-PAN, w + PAN, -TUG.ch, 2 * TUG.ch] });
+    delete view.grab;
+  }
+  let lanemap = null;
+
   function start() {
-    M = tutorial ? tutorialMatch() : newTugMatch({ seed: (Math.random() * 1e9) | 0, loadouts: [loadout], level, report: true });
-    stage = createTugScene();
-    SHOW.scene = stage.scene; SHOW.startDuel(M.f); SHOW.duel.aimed = true;
-    paused = false; pan = 0; aim();
-    document.body.classList.add('stage');
-    hud = createHud(el, M, { lang: l, pause: (on) => { paused = on ?? !paused; return paused; }, again, close, cards, level });
+    M = tutorial ? tutorialMatch() : newTugMatch({ seed: (Math.random() * 1e9) | 0, loadouts: [loadout], level, report: true, v2: onTest });
+    dress(); build(); controls();
     el.focus({ preventScroll: true });
     if (tutorial) lesson = createTugTutorial(el, M, { lang: l, again, close });
+  }
+  /** The scene and the match on the stage. */
+  function build() {
+    stage = createTugScene(me(), long());
+    SHOW.scene = stage.scene; SHOW.startDuel(M.f); SHOW.duel.aimed = true;
+    paused = false; pan = 0;
+    Object.assign(cam, { x: me() ? M.b.w : 0, zoom: 1, follow: true });
+    el.classList.toggle('tg-long', long());
+    lanemap?.dispose(); lanemap = long() ? createTugMap(el, t, { match: () => M, me, upright, lookAt, overview, follow: () => { cam.follow = true; }, state: () => ({ x: view.x, half: (upright() ? UPRIGHT.half : NEAR) * cam.zoom, follow: cam.follow }) }) : null;
+    aim();
+    document.body.classList.add('stage');
+  }
+  function controls() { hud = createHud(el, M, { lang: l, pause: (on) => { paused = !online && (on ?? !paused); return paused; }, again, close, cards, level }); }
+  /** Takes the match off the stage; the connection of an online match stays. */
+  function clear() {
+    lesson?.dispose(); lesson = null;
+    hud?.dispose(); hud = null;
+    lanemap?.dispose(); lanemap = null; touches.clear();
+    if (!stage) return;
+    SHOW.stop(); document.body.classList.remove('stage');
+    const old = stage; stage = null; shownSeed = null; built = false; for (const b of [...bars, ...tanks]) b.hidden = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (SHOW.scene === old.scene) SHOW.scene = null; old.dispose(); })); // the renderer lets go of it first
   }
   function end() {
     if (!M) return;
     M.leave?.(); // a match left before its end still counts for the balance numbers
-    lesson?.dispose(); lesson = null;
-    hud.dispose(); hud = null;
-    SHOW.stop(); document.body.classList.remove('stage');
-    const old = stage; M = null; stage = null; for (const b of [...bars, ...tanks]) b.hidden = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (SHOW.scene === old.scene) SHOW.scene = null; old.dispose(); })); // the renderer lets go of it first
+    clear(); M = null;
   }
   function again() { end(); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (alive) start(); }))); }
   /** Back to the choice of cards and strength. */
   function cards() { end(); choose(); }
+  /** The cards chosen last in this browser (tug-loadout.js keeps them). */
+  function kept() {
+    try { const list = JSON.parse(localStorage.getItem('wf_tug')); if (loadoutOk(list)) return list; } catch { /* private window */ }
+    return TUG_LOADOUT;
+  }
   function choose() {
-    chooseLoadout(el, l).then((pick) => { if (!alive) return; if (!pick) return close(); loadout = pick.list; level = pick.level; start(); });
+    chooseLoadout(el, l).then(async (pick) => { await who; if (!alive) return; if (!pick) return close(); loadout = pick.list; level = pick.level; if (online) connect(); else start(); });
+  }
+
+  // ----- against a person: the window before and between the matches -----
+  let win = null, winKey = '';
+  const note = document.createElement('p'); note.className = 'tg-net'; note.setAttribute('role', 'status'); note.hidden = true; el.append(note);
+  const count = document.createElement('p'); count.className = 'tg-count'; count.hidden = true; el.append(count);
+  function screen(title, text, buttons = [], link = '') {
+    const key = [title, text, link, ...buttons.map((b) => b[1])].join('|');
+    if (key === winKey) return;
+    winKey = key; win?.remove();
+    win = document.createElement('div'); win.className = 'tg-screen tg-netwin';
+    win.innerHTML = `<div class="tg-box"><h2></h2><p></p>${link ? '<input class="tg-link" readonly>' : ''}<footer></footer></div>`;
+    win.querySelector('h2').textContent = title; win.querySelector('p').textContent = text;
+    if (link) { const i = win.querySelector('input'); i.value = link; i.setAttribute('aria-label', t.send); i.addEventListener('focus', () => i.select()); i.addEventListener('keydown', (e) => e.stopPropagation()); }
+    for (const [act, label, fn, hot] of buttons) {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.net = act; b.textContent = label; if (hot) b.className = 'tg-hot';
+      b.addEventListener('click', fn); win.querySelector('footer').append(b);
+    }
+    el.append(win);
+    (win.querySelector('button') ?? el).focus({ preventScroll: true });
+  }
+  const unscreen = () => { if (win) { win.remove(); win = null; winKey = ''; el.focus({ preventScroll: true }); } };
+  async function connect() {
+    screen(t.connecting, '');
+    const acc = await loadMe();
+    version = acc?.version ?? 0;
+    room ??= await createTugRoom();
+    if (!alive) return;
+    if (!room) return screen(t.fail, '', [['menu', t.menu, close]]);
+    const q = new URLSearchParams(location.search); q.set('m', 'tug');
+    history.replaceState(null, '', `${location.pathname}?${q}#${room}`);
+    let name = ''; try { name = localStorage.getItem('wf_name') || ''; } catch { /* private window */ }
+    M = newTugNet({ room, cards: loadout, name, color: current.own, pic: ownAvatar(), version, onChange: refresh });
+    refresh();
+  }
+  const link = () => `${location.origin}${location.pathname}?m=tug#${room}`;
+  const copy = () => { navigator.clipboard?.writeText(link()).then(() => { copied = true; refresh(); }, () => win?.querySelector('input')?.select()); };
+  /** Shows what the room says: waiting, ready, loading or the match. */
+  function refresh() {
+    if (!alive || !online || !M) return;
+    const s = M.session, seat = M.seat, menu = ['menu', t.menu, close];
+    if (M.fatal) { clear(); return screen(t.closed, '', [menu]); }
+    if (!M.joined) return screen(t.connecting, '', [menu]);
+    if (seat === null) { clear(); return screen(t.full, '', [menu]); }
+    if (s.ph === 'lobby') {
+      clear();
+      const foe = s.names[1 - seat];
+      if (foe === null) return screen(t.waiting, t.send, [['copy', copied ? t.copied : t.copy, copy, true], menu], link());
+      return screen(t.found(foe || t.foeName), s.ready[seat] ? t.waitReady : '', s.ready[seat] ? [menu] : [['ready', t.go, () => M.ready(), true], menu]);
+    }
+    if (s.ph === 'pick') {
+      if (!built) {
+        clear(); built = true;
+        setFoeColor(M.colors?.[1 - seat]); M.preview(); dress(); build(); SHOW.duel.running = false;
+        setTimeout(() => { if (alive && M?.session.ph === 'pick') M.loaded(); }, 1500); // the field warms up first
+      } else M.loaded();
+      return screen(t.building, '');
+    }
+    if ((s.ph !== 'play' && s.ph !== 'over') || !M.b) return;
+    unscreen();
+    if (shownSeed === s.seed) return;
+    if (!stage) { setFoeColor(M.colors?.[1 - seat]); dress(); build(); } else dress();
+    hud?.dispose(); controls(); shownSeed = s.seed; aim();
+    el.focus({ preventScroll: true });
+  }
+  /** Countdown, connection and "not rated", every picture. */
+  function status() {
+    if (!online || !M) return;
+    const s = M.session, c = s.ph === 'play' ? s.countdown() : null;
+    count.hidden = c === null; if (c !== null) count.textContent = String(Math.ceil(c));
+    const texts = [];
+    if (M.joined && !M.connected) texts.push(t.lost);
+    else if (s.ph === 'play' && s.online[1 - M.seat] === false) texts.push(t.foeGone);
+    if (M.unrated) texts.push(`${t.unrated}: ${t.why[M.why] ?? ''}`.replace(/: $/, ''));
+    const text = texts.join(' · ');
+    note.hidden = !text; if (note.textContent !== text) note.textContent = text;
   }
   function close() {
     if (!alive) return;
     alive = false; end(); removeEventListener('keyup', up); el.remove(); done?.();
+    if (online) { setFoeColor(null); location.assign(location.pathname); } // a fresh page: the menu, without the room in the address
+  }
+
+  /** Under the life of a house: how far it is built and in which direction, a build, the seal, a hit of a wall breaker. */
+  function works(n, k) {
+    n.hidden = !k || (!k.level && !k.done); if (n.hidden) return;
+    const w = KEEP_WORDS[l], tick = M.b.tick, stage = k.level + (k.done ? 1 : 0);
+    const state = k.done ? `${l === 'de' ? 'Bau' : 'Building'} ${Math.ceil((k.done - tick) / 60)} s` : k.seal > tick ? (l === 'de' ? 'Versiegelt' : 'Sealed') : k.stun > tick ? (l === 'de' ? 'Lahmgelegt' : 'Stunned') : '';
+    const text = `${'◆'.repeat(k.level)}${'◇'.repeat(4 - k.level)} ${k.dir ? w[k.dir][0] + ' · ' : ''}${keepName(stage, k.dir, l)}${state ? ' · ' + state : ''}`;
+    if (n.textContent !== text) n.textContent = text;
+    n.dataset.dir = k.dir ?? ''; n.classList.toggle('tg-sealed', k.seal > tick); n.classList.toggle('tg-stunned', k.stun > tick);
   }
 
   function life() {
-    const houses = M.b.tug.hq.map((id) => M.b.units.find((u) => u.id === id));
+    const own = me(), houses = M.b.tug.hq.map((id) => M.b.units.find((u) => u.id === id));
     bars.forEach((o, team) => {
       const u = houses[team], at = stage.scene.px(u.x, u.y, stage.roof[team] + 175);
       o.hidden = !at; if (!at) return;
       const text = `${num(u.hp)} / ${num(u.mh)}`; if (o.children[1].textContent !== text) o.children[1].textContent = text;
-      const fill = o.lastChild.firstChild; fill.style.background = team ? current.enemy : current.own; fill.style.transform = `scaleX(${Math.max(0, u.hp / u.mh)})`;
+      works(o.querySelector('.tg-works'), M.b.tug.keep?.[team]);
+      const fill = o.lastChild.firstChild; fill.style.background = team === own ? current.own : current.enemy; fill.style.transform = `scaleX(${Math.max(0, u.hp / u.mh)})`;
       o.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - o.offsetWidth - 4, at[0] - o.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - o.offsetHeight))}px)`;
     });
     return houses.map((u) => u.hp <= 0);
   }
 
   function fire() {
-    const { x, tankY } = TUG.trench, tick = M.b.tick;
+    const { x, tankY } = tugRules(M.b.tug.v2).trench, tick = M.b.tick, own = me();
     tanks.forEach((n, team) => {
       const s = M.b.tug.trench[team], at = stage.scene.px(x[team], tankY, 90);
       n.hidden = !at || M.f.over !== null; if (n.hidden) return;
       const burning = tick < s.until, wait = Math.ceil((s.ready - tick) / 60);
-      const text = burning ? t.burning : wait > 0 ? t.wait(wait) : team ? t.ready : t.fire;
+      const text = burning ? t.burning : wait > 0 ? t.wait(wait) : team !== own ? t.ready : t.fire;
       if (n.textContent !== text) n.textContent = text;
-      n.classList.toggle('tg-hot', !team && !burning && wait <= 0);
+      n.classList.toggle('tg-hot', team === own && !burning && wait <= 0);
       n.classList.toggle('tg-burning', burning);
       n.style.transform = `translate(${Math.round(Math.max(4, Math.min(innerWidth - n.offsetWidth - 4, at[0] - n.offsetWidth / 2)))}px,${Math.round(Math.max(2, at[1] - n.offsetHeight))}px)`;
     });
@@ -110,9 +266,14 @@ export function openTug(lang, done, { tutorial = false } = {}) {
   function step() {
     if (!alive) return; requestAnimationFrame(step);
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (!M || SHOW.b !== M.b) return;
+    status();
+    if (!M || !M.b || !stage || SHOW.b !== M.b) return;
     const side = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     pan = Math.max(-PAN, Math.min(PAN, pan + side * 1400 * dt));
+    if (long()) {
+      if (side) lookAt(cam.x + side * (upright() && me() ? -1 : 1) * 3000 * dt);
+      else if (cam.follow) cam.x += (front() - cam.x) * Math.min(1, dt * 1.5);
+    }
     aim();
     const held = lesson?.frame() || paused; // the tutorial holds the match while it explains
     SHOW.duel.running = !held;
@@ -120,30 +281,50 @@ export function openTug(lang, done, { tutorial = false } = {}) {
     const fallen = life();
     stage.frame(now, held ? 0 : dt, fallen, M.b);
     fire();
+    lanemap?.frame();
     if (M.f.over) for (const u of M.b.units) if (u.safe && fallen[u.team]) u.rz = Math.max(12, u.rz - dt * 45); // the match is over: they sink with their house
-    hud.frame();
+    hud?.frame();
   }
 
-  // only sideways: no turning, no zoom
-  el.addEventListener('pointerdown', (e) => { if (e.target !== el || e.button !== 0) return; el.setPointerCapture(e.pointerId); drag = e.clientX; el.focus({ preventScroll: true }); });
-  el.addEventListener('pointermove', (e) => { if (drag === null || upright()) return; pan = Math.max(-PAN, Math.min(PAN, pan - (e.clientX - drag) * ((2 * HALF) / innerWidth))); drag = e.clientX; });
-  el.addEventListener('pointerup', () => { drag = null; });
-  el.addEventListener('pointercancel', () => { drag = null; });
+  // only sideways, never turning; the long lane (b.tug.v2) can also be zoomed: wheel or two fingers
+  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target !== el || e.button !== 0) return; el.setPointerCapture(e.pointerId); el.focus({ preventScroll: true });
+    touches.set(e.pointerId, [e.clientX, e.clientY]); drag = [e.clientX, e.clientY];
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    const two = touches.size === 2, was = two ? spread() : 0;
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (two) { if (long() && was) zoomBy(was / Math.max(1, spread())); return; }
+    const up = upright(), dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY];
+    if (long()) { // the ground follows the finger; upright the lane runs up the screen
+      const d = up ? dy * (me() ? -1 : 1) * ((2 * UPRIGHT.half * cam.zoom) / innerWidth) : -dx * ((2 * NEAR * cam.zoom) / innerWidth);
+      if (d) lookAt(view.x - (up ? (me() ? -1 : 1) * UPRIGHT.back : 0) + d);
+    } else if (!up) pan = Math.max(-PAN, Math.min(PAN, pan - dx * ((2 * HALF) / innerWidth)));
+  });
+  const lift = (e) => { touches.delete(e.pointerId); drag = touches.size ? [...touches.values()][0] : null; };
+  el.addEventListener('pointerup', lift);
+  el.addEventListener('pointercancel', lift);
   el.addEventListener('contextmenu', (e) => e.preventDefault());
-  el.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+  el.addEventListener('wheel', (e) => { e.preventDefault(); if (long() && !e.target.closest('.tg-screen')) zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   el.addEventListener('keydown', (e) => {
     e.stopPropagation(); if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
+    if (e.key === 'Escape' && online && !hud) { close(); return; }
     if (k === 'g') { if (!e.repeat) ignite(); e.preventDefault(); return; }
+    if (long() && (k === 'f' || k === 'v')) { if (k === 'f') cam.follow = true; else if (!e.repeat) overview(); e.preventDefault(); return; }
     if (['a', 'd', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
   });
   const up = (e) => keys.delete(e.key.toLowerCase()); addEventListener('keyup', up);
 
   document.body.append(el); step();
-  if (tutorial) start(); else choose();
+  if (tutorial) start();
+  else if (room && hasTugSeat(room)) { loadout = kept(); connect(); } // back after a reload: the room knows the cards of the seat
+  else choose();
   if (typeof window !== 'undefined') window.__tug = { // for developers and tests
     get M() { return M; }, view, get stage() { return stage; }, close,
     /** Plays `seconds` of the match at once, without being shown. */
-    skip(seconds) { for (let i = 0; M && i < seconds * 60 && !M.f.over; i++) M.f.step(M.f, []); },
+    skip(seconds) { for (let i = 0; M && !online && i < seconds * 60 && !M.f.over; i++) M.f.step(M.f, []); },
   };
 }

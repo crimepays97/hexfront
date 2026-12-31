@@ -99,6 +99,13 @@ describe("client session", () => {
     expect(s.b!.log.length).toBe(21)
   }, 30000)
 
+  it("a \"Tauziehen\" room: only loadouts and switch go into the match, no factions or Classic rules", () => {
+    const s = createSession(() => 10_000)
+    s.setState(state({ tug: { v2: true, loadouts: [null, null] }, factions: ["cartel", "cartel"], probe: true }))
+    expect(s.opts()).toEqual({ tug: { v2: true, loadouts: [null, null] } })
+    expect([(s.b as any).tug.v2, (s.b as any).w, (s.b as any).factions?.filter(Boolean) ?? []]).toEqual([true, 8000, []])
+  })
+
   it("batched queue action: n clicks in one message", () => {
     const b = createRt(1)
     b.money = [250_000, 250_000] // the test was written for the former start capital

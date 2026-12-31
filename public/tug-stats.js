@@ -10,6 +10,7 @@ export const TUG_STAT = {
   vol: { hp: 2000, scud: { splash: 200, inner: 70 } }, // inner (full damage) shrunk with the splash: AI's choice
   dar: { hp: 1600 },
   mg: { noAir: 0 }, // the roof MG hits aircraft
+  brk: { hp: 1400, s: 110, d: 0 }, // the wall breaker: it shoots only at the house, from tug-keep.js; fast enough for the long lane
   // one card alone must not win against the computer (tools/tug-measure.mjs, mode "one")
   gl: { cd: 5, d: 38, blast: 100 },
   rpg: { cd: 8, d: 160, hp: 90 },
@@ -20,7 +21,7 @@ export const TUG_STAT = {
 /** The longest range: 900, snipers and emplacements 1000. No unit has a minimum range on the lane. */
 export const TUG_RANGE = { base: 900, long: 1000, longKeys: ['snp', 'snk', 'rsn', 'fco', 'mg', 'pak', 'mor'] };
 /** Under which key a unit stands in TUG_STAT: its card, else its weapon (soldiers) or type. */
-export const tugKey = (u) => u.card ?? (u.t === 'sol' ? u.w : u.t);
+export const tugKey = (u) => u.kv ?? u.card ?? (u.t === 'sol' ? u.w : u.t); // kv: an emplacement under the fortifications, "key*damage*range"
 function change(base, key) {
   const over = { ...TUG_STAT[key] };
   for (const k in over) if (typeof over[k] === 'object') over[k] = { ...base[k], ...over[k] }; // pods, scud
@@ -30,12 +31,16 @@ function change(base, key) {
   if (base.min) over.min = 0;
   return Object.keys(over).length ? { ...base, ...over } : base;
 }
+function boost(base, key) {
+  const [k, dmg, range] = key.split('*'), d = tugStats(base, k);
+  return { ...d, d: d.d * +dmg, ...(+range ? { r: +range } : {}) };
+}
 const cache = new WeakMap();
 /** The base numbers with the Tauziehen ones laid over them. Always the same object for the same unit: the caches in sim.js hang on it. */
 export function tugStats(base, key) {
   let m = cache.get(base);
   if (!m) cache.set(base, (m = new Map()));
   let out = m.get(key);
-  if (!out) m.set(key, (out = change(base, key)));
+  if (!out) m.set(key, (out = key.includes('*') ? boost(base, key) : change(base, key)));
   return out;
 }
