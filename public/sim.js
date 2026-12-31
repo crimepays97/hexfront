@@ -4,7 +4,7 @@
 
 import { XP } from "./xp.js";
 import { inside, nearest, toField } from "./tilt.js";
-import { comboStats, fitFx } from "./tug-gear.js"; // fitFx: the one of fits.js, smaller for gear drawn in "Tauziehen"
+import { comboStats, fitFx, tugRush } from "./tug-gear.js"; // fitFx: the one of fits.js, smaller for gear drawn in "Tauziehen"
 import { HELIS } from "./heli-sway.js";
 import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityFreeNear, cityHit, cityHouseWay, cityPace, cityPath, cityPush, cityReach, cityTo, cityWay as cityWayAny, cityWayTo, CITY_PACE, fogReach, townSight } from "./city.js";
 import { ROAD_BOUND, roadBound, roadFar, roadRound, roadTown, roadWay } from "./tank-road.js";
@@ -1626,7 +1626,7 @@ export function stepBattle(b, ev) {
     let d = statsFor(b, u);
     const jam = jammed(b, u);
     if (jam) { const es = EMP.slow; d = { ...d, s: d.s * es, rs: d.rs && d.rs * es }; }
-    u.cd -= dt * (!b.cxp && bossIn(b, own(u)) ? 1 + BOSS.fire : 1); // the Cartel boss at home: every unit fires faster (new Classic: more commander XP instead, type-levels.js)
+    u.cd -= dt * (!b.cxp && bossIn(b, own(u)) ? 1 + BOSS.fire : 1) * (u.born === undefined ? 1 : tugRush(b, u.team)); // tugRush: the assault of "Tauziehen"; // the Cartel boss at home: every unit fires faster (new Classic: more commander XP instead, type-levels.js)
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     if (u.spn) u.spn = Math.max(0, u.spn - dt * 0.7); // the minigun's barrels run down in about 1.4 s
     u.vx = 0;
@@ -1887,7 +1887,7 @@ function sideGuns(b, u, dt, ev) {
   const S = BTR.side, hd = u.a ?? (u.team === 1 ? PI : 0), reach = (S.r + (u.roof !== undefined ? HUP.roofRange : 0)) * (eventRules(b).range ?? 1), cone = dcos(S.half);
   u.sg ??= [0, 0];
   for (let k = 0; k < 2; k++) {
-    u.sg[k] = Math.max(0, u.sg[k] - dt);
+    u.sg[k] = Math.max(0, u.sg[k] - dt * tugRush(b, u.team));
     if (u.sg[k] > 1e-9) continue;
     const side = hd + (k ? -PI / 2 : PI / 2), nx = dcos(side), ny = dsin(side);
     let foe = null, best = reach;
@@ -1914,7 +1914,7 @@ function narGuns(b, u, dt, ev) {
   u.sg ??= [0, 0];
   u.na ??= [undefined, undefined];
   for (let k = 0; k < 2; k++) {
-    u.sg[k] -= dt;
+    u.sg[k] -= dt * tugRush(b, u.team);
     if (u.sg[k] > 1e-9) continue;
     const over = u.sg[k] > -1.5 * DT ? u.sg[k] : 0; // the rate to the tick on average, as in fire()
     // 360 degrees (Bene 18.12.2026): each gunner picks his own target, independent of the other: he keeps his target while it is in range and in sight,

@@ -13,6 +13,19 @@ const PLAN = [['army', 72], ['workers', 3], ['keep', 1], ['army', 144], ['worker
 const WEIGHT = [0, 1, 1.2, 1.2, 1]; // how the money of the order is spread over the tiers
 const PRESSED = 900; // an enemy this near to the own house presses it
 
+/** When it may start to save deliveries: in the first `open` ticks of every `every`, with at least `order` $ standing in the order. */
+const LULL = { every: 2 * 60 * 60, open: 15 * 60, order: 200 };
+const ENGAGED = 8; // it calls the assault when that many of its men have an enemy in reach
+function engaged(b, team) {
+  const foes = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined);
+  let n = 0;
+  for (const u of b.units) {
+    if (u.team !== team || u.dead || u.born === undefined || !foes.some((o) => Math.hypot(o.x - u.x, o.y - u.y) <= PRESSED)) continue;
+    if (++n >= ENGAGED) break;
+  }
+  return n;
+}
+
 const menOf = (k) => TUG.men[k] ?? 1;
 
 /** Cards' worth of the enemy on the field that fly / are vehicles. */
@@ -78,6 +91,14 @@ export function tugBot(b, team, rnd) {
     return true;
   };
   const near = b.units.filter((u) => u.team !== team && !u.dead && u.born !== undefined && Math.abs(u.x - (team === 0 ? TUG.hqX : b.w - TUG.hqX)) < PRESSED).length;
+
+  // saving deliveries and the assault (new rules): it gathers a larger wave in a lull and sends it when pressed; the assault goes off in a fight
+  const H = T.hold?.[team];
+  if (H) {
+    if (H.on && (near >= 4 || H.stored >= 2 || b.tick >= TUG.overtime)) out.push({ type: 'hold', on: false });
+    else if (!H.on && !near && b.tick < TUG.overtime && b.tick % LULL.every < LULL.open && value() >= LULL.order) out.push({ type: 'hold', on: true });
+    if (T.meter[team] >= 1 && (near >= 4 || engaged(b, team) >= ENGAGED)) out.push({ type: 'rush' });
+  }
 
   // 1. answer what stands on the field: one counter card in the order for every three of the enemy's
   const seen = threats(b, team);
