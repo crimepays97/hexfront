@@ -19,11 +19,12 @@ describe("the match stands still for the situation cards", () => {
     expect(until(b, () => !b.hold).n).toBe(5 * 60); expect(b.tick).toBe(at)
     rtStep(b); expect(b.tick).toBe(at + 1); expect(b.sit.got.map((l: string[]) => l[0])).toEqual(keys)
   })
-  it("waits for a side without a choice, but at most 15 s more: then the middle card", () => {
-    const b = table(); rtApply(b, 0, { type: "sit", i: 0 }); const hand = handOf(b.sit.open, 1)
-    for (let i = 0; i < 20 * 60; i++) rtStep(b); expect(b.sit.open).not.toBeNull()
-    const c = structuredClone({ ...b, rng: null }); expect(until(b, () => !b.sit.open).n).toBe(10 * 60); expect(b.sit.shown.keys[1]).toBe(hand[1])
-    expect(rtApply(c, 1, { type: "sit", i: 2 })).toBeNull(); expect(until(c, () => !c.sit.open).n).toBe(Math.round(SIT.lock * 60)); expect(c.sit.shown.keys[1]).toBe(hand[2])
+  it("no second countdown: when the time is up, a side without a choice gets one of its cards at random", () => {
+    const b = table(); rtApply(b, 0, { type: "sit", i: 0 }); const hands = [0, 1].map((t) => [...handOf(b.sit.open, t)])
+    expect(until(b, () => !b.sit.open).n).toBe(SIT.think * 60); expect(b.sit.shown.keys[0]).toBe(hands[0][0]); expect(hands[1]).toContain(b.sit.shown.keys[1])
+    const none = table(), both = [0, 1].map((t) => [...handOf(none.sit.open, t)]); until(none, () => !none.sit.open)
+    for (const t of [0, 1]) expect(both[t]).toContain(none.sit.shown.keys[t])
+    expect(rtApply(none, 1, { type: "sit", i: 2 })).toBe("bad")
   })
   it("15 real seconds at triple speed too", () => { const b = table(3); expect(b.sit.open.end - b.sit.open.at).toBe(45 * 60) })
   it("the other modes do not stand still", () => { const b = createRt(7, { factions: ["krasny", "aegis"], probe: true } as any) as any; b.tick = SIT.at[0] * 60 - 1; for (let i = 0; i < 5; i++) rtStep(b); expect(b.sit.open).not.toBeNull(); expect(b.hold).toBeUndefined() })
