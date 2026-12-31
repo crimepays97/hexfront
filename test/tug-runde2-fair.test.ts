@@ -55,7 +55,7 @@ describe("Runde 2: Endless and Classic compute as on 8dbab6bf", () => {
   const REF: [string, any, string][] = [
     ["endless", {}, "9404aea2e6ea945a890e046c0abff9c50060236d"],
     ["classic", { probe: true }, "9404aea2e6ea945a890e046c0abff9c50060236d"],
-    ["classicAlt", { probe: true, alt: true }, "89f1298046f1f6ab59aef8d63f7c16ccc1c195de" /* 31.12.2026: the ranges of 30.12. are gone again */],
+    ["classicAlt", { probe: true, alt: true }, "63706a0d257669218c4b9036e41b7ecbbb92ccc0" /* 31.12.2026: the new map "Sand Canyon", radio masts with a small circle in 10 s */],
   ];
   it.each(REF)("%s", (name, opts, want) => {
     (rules as any).RT.fog = true; onTestFinished(() => { (rules as any).RT.fog = true; }); // the old code had fog; it is out of the game for now (nebel-aus.test.ts)

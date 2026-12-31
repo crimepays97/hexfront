@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { describe, expect, it, vi } from "vitest";
+vi.mock("../public/maps/classic-v3.js", () => import("./fixtures/classic-v3-square.js")); // the rules of the big square: Sand Canyon of 31.12.2026 has none, this is the map before it
 
 vi.setConfig({ testTimeout: 30_000 }); // the files run next to each other; whole matches need longer than the 5 s default
 import { existsSync } from "node:fs";

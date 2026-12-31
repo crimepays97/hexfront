@@ -15,6 +15,9 @@ import { sitInfo } from "../public/sit-info.js";
 const make = () => { const b: any = createRt(3, { factions: ["aegis", "krasny"], probe: true, alt: true }); b.money = [1e8, 1e8]; b.chips = [1e4, 1e4]; return b; };
 const wave = (b: any) => { rtApply(b, 0, { type: "deploy", units: { ak: 3, gl: 2 } }); rtStep(b); return b.waves[0].at(-1).t; };
 
+import { vi } from "vitest";
+vi.mock("../public/maps/classic-v3.js", () => import("./fixtures/classic-v3-square.js")); // the statue stands on the big square: Sand Canyon of 31.12.2026 has none
+
 describe("info windows of the new Classic", () => {
   it("a wave: every kind of unit with the living, the fallen and those who broke through; what the dead did stays", () => {
     const b = make(), t = wave(b), men = b.units.filter((u: any) => u.wv === t);

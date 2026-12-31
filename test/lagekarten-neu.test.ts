@@ -1,6 +1,8 @@
 // @ts-nocheck
 // The 14 situation cards of the new "Classic" and the draw that looks at the match (public/situation.js, public/sit-look.js)
 import { describe, expect, it } from "vitest";
+import { vi } from "vitest";
+vi.mock("../public/maps/classic-v3.js", () => import("./fixtures/classic-v3-square.js")); // the rules of the big square: Sand Canyon of 31.12.2026 has none, this is the map before it
 import { createRt, fieldCount, oilRate, rate, RT, rtApply, rtPreview, rtStep, spawnOf } from "../public/rt.js";
 import { hurt, simUnit, statsFor } from "../public/sim.js";
 import { ALT_ONLY, botCard, handOf, LOAN, NOT_ALT, SIT, SIT_KEYS } from "../public/situation.js";

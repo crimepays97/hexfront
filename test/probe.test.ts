@@ -37,7 +37,7 @@ describe("new Classic: the crate falls between the fronts", () => {
       expect(b.city.some((c) => !c.dead && Math.abs(c.x - d.x) < c.hw + 40 && Math.abs(c.y - d.y) < c.hh + 40)).toBe(false);
       expect(b.posts.some((z) => Math.hypot(z.x - d.x, z.y - d.y) < 200)).toBe(false);
     }
-  });
+  }, 30_000); // many matches are built: longer than 5 s with the map of 31.12.2026
 });
 
 describe("Classic: off", () => {

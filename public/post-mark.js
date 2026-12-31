@@ -1,5 +1,6 @@
 // post-mark.js - the filling stations and radio masts in front of the town (outpost.js, Bene 27.12.2026): a small badge over each, in the colour of the side that holds it, with a ring that
 // fills while somebody takes it; the texts of the info window and of the warnings. Only a display.
+import { metres } from './metres.js';
 import { POST } from './outpost.js';
 import { HOUSE } from './houses.js';
 import { BOONS, boonLine, boonPic, boonTitle } from './boons.js';
@@ -14,14 +15,14 @@ const T = {
   de: {
     fuel: ['Tankstelle', 'Wird eingenommen: Tankstelle', 'Tankstelle verloren', 'Tankstelle eingenommen'], mast: ['Funkmast', 'Wird eingenommen: Funkmast', 'Funkmast verloren', 'Funkmast eingenommen'], tower: ['Großer Funkturm', 'Wird eingenommen: Großer Funkturm', 'Großer Funkturm verloren', 'Großer Funkturm eingenommen'],
     whole: 'ganze Karte', takeT: 'Einnehmen, allein im Bereich', seeT: ['Du siehst die ganze Karte, solange du ihn hältst.', 'Der Gegner sieht die ganze Karte.', 'Wer ihn hält, sieht die ganze Karte.'], howT: ['Steht gegnerische Infanterie zwei Minuten allein dort, verlierst du ihn.', 'Halte den Bereich zwei Minuten allein mit Infanterie, dann gehört er dir.'],
-    mine: 'Gehört dir', foe: 'Gehört dem Gegner', free: 'Neutral', oil: ['Dein Öl', 'Öl des Gegners', 'Öl für den Halter'], sight: 'Deckt auf', half: 'halbe Stadt', see: ['Du siehst jeden Gegner in der Stadthälfte auf dieser Seite, auch hinter Häusern.', 'Der Gegner sieht deine Einheiten in der Stadthälfte auf dieser Seite, auch hinter Häusern.', 'Wer ihn hält, sieht Gegner in der Stadthälfte auf dieser Seite, auch hinter Häusern.'],
+    mine: 'Gehört dir', foe: 'Gehört dem Gegner', free: 'Neutral', oil: ['Dein Öl', 'Öl des Gegners', 'Öl für den Halter'], sight: 'Deckt auf', see: ['Du siehst jeden Gegner im Umkreis, auch hinter Häusern.', 'Der Gegner sieht deine Einheiten im Umkreis, auch hinter Häusern.', 'Wer ihn hält, sieht Gegner im Umkreis, auch hinter Häusern.'],
     pump: ['Die Tankstelle liefert dir Öl, solange du sie hältst.', 'Die Tankstelle liefert dem Gegner Öl.', 'Wer die Tankstelle hält, bekommt Öl.'], how: ['Steht der Gegner allein dort, verlierst du sie an ihn.', 'Stell dich allein dorthin, dann gehört sie dir. Mit mehr Einheiten geht es schneller.'], howM: ['Steht der Gegner allein dort, verlierst du ihn.', 'Stell dich allein dorthin, dann gehört er dir. Mit mehr Einheiten geht es schneller.'],
     take: 'Einnehmen mit einer Einheit', taking: ['Du nimmst ein', 'Der Gegner nimmt ein'], both: 'Umkämpft', back: 'Hol sie dir zurück.', backM: 'Hol ihn dir zurück.', foeHas: { fuel: ['Gegner hält die Tankstelle', 'Nimm sie ihm ab.'], mast: ['Gegner hält den Funkmast', 'Nimm ihn ihm ab.'], tower: ['Gegner hält den Großen Funkturm', 'Nimm ihn ihm ab.'] }, s: 'Öl/s',
   },
   en: {
     fuel: ['Filling station', 'Being taken: filling station', 'Filling station lost', 'Filling station taken'], mast: ['Radio mast', 'Being taken: radio mast', 'Radio mast lost', 'Radio mast taken'], tower: ['Great radio tower', 'Being taken: great radio tower', 'Great radio tower lost', 'Great radio tower taken'],
     whole: 'whole map', takeT: 'Taking it, alone in the area', seeT: ['You see the whole map as long as you hold it.', 'The enemy sees the whole map.', 'Whoever holds it sees the whole map.'], howT: ['If enemy infantry stands there alone for two minutes, you lose it.', 'Hold the area alone with infantry for two minutes and it is yours.'],
-    mine: 'Yours', foe: "The enemy's", free: 'Neutral', oil: ['Your oil', "The enemy's oil", 'Oil for the holder'], sight: 'Uncovers', half: 'half the town', see: ['You see every enemy in the half of the town on this side, behind houses too.', 'The enemy sees your units in the half of the town on this side, behind houses too.', 'Whoever holds it sees enemies in the half of the town on this side, behind houses too.'],
+    mine: 'Yours', foe: "The enemy's", free: 'Neutral', oil: ['Your oil', "The enemy's oil", 'Oil for the holder'], sight: 'Uncovers', see: ['You see every enemy around it, behind houses too.', 'The enemy sees your units around it, behind houses too.', 'Whoever holds it sees enemies around it, behind houses too.'],
     pump: ['The filling station gives you oil as long as you hold it.', 'The filling station gives the enemy oil.', 'Whoever holds the filling station gets oil.'], how: ['If the enemy stands there alone, you lose it.', 'Stand there alone and it is yours. More units take it faster.'], howM: ['If the enemy stands there alone, you lose it.', 'Stand there alone and it is yours. More units take it faster.'],
     take: 'Taking it with one unit', taking: ['You are taking it', 'The enemy is taking it'], both: 'Contested', back: 'Take it back.', backM: 'Take it back.', foeHas: { fuel: ['Enemy holds the filling station', 'Take it from them.'], mast: ['Enemy holds the radio mast', 'Take it from them.'], tower: ['Enemy holds the great radio tower', 'Take it from them.'] }, s: 'oil/s',
   },
@@ -35,7 +36,7 @@ export const badgeOf = (z) => ({ owner: z.own, take: !z.both && z.take >= 0 && z
 /** The sheet of the info window (unit-stats.js) for post z, told from the side of the player. */
 export function postInfo(z, me, lang) {
   const t = words(lang), i = z.own === me ? 0 : z.own < 0 ? 2 : 1, m = z.kind === 'mast', tw = z.kind === 'tower', num = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), row = (k, v) => `<div class="ct-row"><span>${k}</span><b>${v}</b></div>`;
-  const rows = [tw ? row(t.sight, t.whole) : m ? row(t.sight, t.half) : row(t.oil[i], `+${POST.oil} ${t.s}`), row(tw ? t.takeT : t.take, `${tw ? POST.towerSecs : m ? POST.mastSecs : POST.secs} s`)];
+  const rows = [tw ? row(t.sight, t.whole) : m ? row(t.sight, metres(POST.sight, lang)) : row(t.oil[i], `+${POST.oil} ${t.s}`), row(tw ? t.takeT : t.take, `${tw ? POST.towerSecs : m ? POST.mastSecs : POST.secs} s`)];
   if (z.both) rows.push(row(t.both, '!')); else if (z.take >= 0 && z.p > 0) rows.push(row(t.taking[z.take === me ? 0 : 1], `${Math.floor(z.p * 100)} %`));
   return { card: 'sit', title: t[z.kind][0], lang, sheet: `<div class="mi-pic mi-post">${postIcon(z.kind)}</div><div class="mi-who ${['mi-me', 'mi-foe', 'mi-free'][i]}">${[t.mine, t.foe, t.free][i]}</div><p class="mi-p">${(tw ? t.seeT : m ? t.see : t.pump)[i]} ${(tw ? t.howT : m ? t.howM : t.how)[i ? 1 : 0]}</p>${rows.join('')}` };
 }

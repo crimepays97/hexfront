@@ -324,9 +324,11 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   b.hz = makeHouses(opts.houses === false ? [] : b.city, pl.length); // who holds which house (houses.js; `houses: false` only for tests of other rules)
   houseSecs(b.hz, b.city); // a map may give its buildings their own time to take
   if (b.hz.ids.length) b.goal = map?.goal ?? houseTarget(b.hz); // the values of all houses times 40 (houses.js)
-  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; if (!map) b.posts = makePosts(b.w, b.clear); }
+  if (b.city.$plaza && b.alt) { b.plaza = makePlaza(b.city.$plaza); b.boon = [{}, {}]; }
+  const std = drawn && !map; // the standard map: its filling stations, radio masts and bonus houses count whether it has a big square or not (Sand Canyon of 31.12.2026 has none)
+  if (std) { b.posts = [...makePosts(b.w, b.clear), ...makePosts(b.w, b.clear, towerPost(CLASSIC_V3.items) ?? [])]; postAreas(b); } // the posts of the Classic first: its roads lead to them (outpost.js onClassic); then the great radio tower of the map
   if (b.alt && map?.posts) { b.posts = makePosts(b.w, b.clear, map.posts); postAreas(b); } // a map with posts of its own
-  if (b.alt && (b.plaza || b.city.some((c) => c.boon))) bonusHouses(b); // the posts stand on the ground of the Classic only (maps/classic-front.js)
+  if (b.alt && (b.plaza || std || b.city.some((c) => c.boon))) bonusHouses(b); // the posts stand on the ground of the Classic only (maps/classic-front.js)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
