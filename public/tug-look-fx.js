@@ -305,7 +305,8 @@ export function createTrenches(rules, me = 0) {
 
 // ----- the battle seen from above: the ground in the colour of its holder with the wandering front, a light under everyone, hits, deaths, smoking wrecks, the burning house -----
 // Looks only, everything is read off the match (b) and nothing is written into it.
-const BINS = 9; // rows across the lane the front is measured in
+// the front line: one place along the lane, the middle between the foremost few of both sides, so that no single runner tears it with him; it follows slowly
+const LEAD = 3, FOLLOW = 0.6, CREEP = 220; // how many count, how fast it closes in (per second), and its top speed (field units per second)
 const LIGHTS = 900, GLOWS = 260, DUSTS = 320, WRECKS = 10, HOLES = 30, WRECK_LIFE = 25, FIRE_LIFE = 12;
 
 /** A soft round light, no edge and no ring. */
@@ -323,14 +324,12 @@ const sparkTex = () => paint(64, 64, (g) => {
 
 const territoryMaterial = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-  uniforms: { front: { value: new Array(BINS).fill(0) }, size: { value: new THREE.Vector2(1, 1) }, left: { value: new THREE.Color() }, right: { value: new THREE.Color() }, clock: { value: 0 }, air: { value: new THREE.Vector3(1, 1, 1) } },
+  uniforms: { front: { value: 0 }, size: { value: new THREE.Vector2(1, 1) }, left: { value: new THREE.Color() }, right: { value: new THREE.Color() }, clock: { value: 0 }, air: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vAt; void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform float front[${BINS}]; uniform vec2 size; uniform vec3 left, right, air; uniform float clock; varying vec2 vAt;
+  fragmentShader: `uniform float front; uniform vec2 size; uniform vec3 left, right, air; uniform float clock; varying vec2 vAt;
     void main() {
-      float x = vAt.x * size.x, y = (1.0 - vAt.y) * size.y, s = clamp(y / size.y, 0.0, 1.0) * float(${BINS - 1});
-      int i = int(min(floor(s), float(${BINS - 2})));
-      float k = smoothstep(0.0, 1.0, s - float(i)), f = mix(front[i], front[i + 1], k);
-      float d = x - f - 22.0 * sin(y / 83.0 + clock * 1.3) - 12.0 * sin(y / 31.0 - clock * 2.1);
+      float x = vAt.x * size.x, y = (1.0 - vAt.y) * size.y;
+      float d = x - front - 7.0 * sin(y / 240.0 + clock * 0.4); // all but straight, a slow breath
       vec3 side = d < 0.0 ? left : right;
       float tint = 0.11 + 0.2 * exp(-abs(d) / 420.0), line = exp(-d * d / 500.0), halo = exp(-abs(d) / 60.0);
       float edge = smoothstep(0.0, 0.07, vAt.y) * smoothstep(0.0, 0.07, 1.0 - vAt.y) * smoothstep(0.0, 260.0, x) * smoothstep(0.0, 260.0, size.x - x);
@@ -383,37 +382,37 @@ export function createBattle(me = 0) {
   }
 
   const seen = new Map(); // id -> hit points at the last picture
-  const wrecks = [], pits = [], front = new Array(BINS).fill(null), lead = [new Array(BINS), new Array(BINS)];
+  const wrecks = [], pits = [], lead = [new Array(LEAD), new Array(LEAD)];
+  let front = null;
   const M = new THREE.Matrix4(), flat = new THREE.Quaternion(), face = new THREE.Quaternion(), at = new THREE.Vector3(), one = new THREE.Vector3(), tint = new THREE.Color();
   let clock = 0, last = -1, origin = f2w(0, 0);
   /** As f2w, written into the one vector: the picture of a full field makes nothing anew. */
   const place = (x, y, z) => at.set(origin.x + x * WS, (z + terrainH(x, y)) * WS, origin.z + y * WS);
   /** A new match in the same scene (the next one against the same person): nothing of the old one stays. */
   function forget() {
-    seen.clear(); wrecks.length = 0; pits.length = 0; front.fill(null); last = -1;
+    seen.clear(); wrecks.length = 0; pits.length = 0; front = null; last = -1;
     for (const p of [flames, puffs]) for (const o of p.list) o.age = o.life;
   }
 
   function setFront(b, dt, houses) {
     const w = b.w ?? TUG.w, ch = b.ch ?? TUG.ch;
-    for (const l of lead) l.fill(null);
+    for (const l of lead) l.fill(-1); // how far the foremost have come from their own end
     for (const u of b.units) {
       if (u.dead || u.born === undefined || UNITS[u.t].air) continue;
-      const i = Math.max(0, Math.min(BINS - 1, Math.round((u.y / ch) * (BINS - 1)))), t = u.team, old = lead[t][i];
-      if (old === null || (t === 0 ? u.x > old : u.x < old)) lead[t][i] = u.x;
+      const l = lead[u.team];
+      let p = u.team === 0 ? u.x : w - u.x;
+      for (let i = 0; i < LEAD; i++) if (p > l[i]) { const q = l[i]; l[i] = p; p = q; }
     }
-    const best = lead.map((l, t) => l.reduce((m, v) => (v === null ? m : m === null ? v : t === 0 ? Math.max(m, v) : Math.min(m, v)), null));
+    const [a, c] = lead.map((l, team) => {
+      let n = 0, sum = 0;
+      for (const p of l) if (p >= 0) { n++; sum += p; }
+      return n ? (team ? w - sum / n : sum / n) : null;
+    });
     const lo = (houses[0]?.x ?? TUG.hqX) + 260, hi = (houses[1]?.x ?? w - TUG.hqX) - 260;
-    const want = front.map((_, i) => {
-      const a = lead[0][i] ?? best[0], c = lead[1][i] ?? best[1];
-      return Math.max(lo, Math.min(hi, a !== null && c !== null ? (a + c) / 2 : a !== null ? a + 150 : c !== null ? c - 150 : w / 2));
-    });
-    const k = 1 - Math.exp(-dt * 2.2);
-    front.forEach((v, i) => {
-      const soft = (want[Math.max(0, i - 1)] + 2 * want[i] + want[Math.min(BINS - 1, i + 1)]) / 4;
-      front[i] = v === null ? soft : v + (soft - v) * k;
-      uni.front.value[i] = front[i];
-    });
+    const want = Math.max(lo, Math.min(hi, a !== null && c !== null ? (a + c) / 2 : a !== null ? a + 150 : c !== null ? c - 150 : front ?? w / 2)); // nobody out: it stays
+    const step = front === null ? 0 : (want - front) * (1 - Math.exp(-dt * FOLLOW)), most = CREEP * dt;
+    front = front === null ? want : front + Math.max(-most, Math.min(most, step));
+    uni.front.value = front;
     land.visible = true; land.scale.set(w * WS, 1, ch * WS); land.position.copy(f2w(w / 2, ch / 2, 3.4)); uni.size.value.set(w, ch);
   }
 
