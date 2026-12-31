@@ -146,3 +146,11 @@ Je Einheit der Wahl ein eigenes Bild (43 Stück, `public/img/tug/unit/<key>.webp
 **Geprüft:** Übersichtsbogen angesehen, nichts angeschnitten oder leer, Ausschnitt für die Bildfelder 462 × 243 / 313 / 543 nachgestellt. **Offen:** Einbau in die Kartenwahl; in sehr hohen Fenstern (Bildfeld etwa 462 × 893) würde `cover` die Seiten abschneiden, dort `background-size: contain` nehmen.
 
 **Kosten:** ein Experte, 254 s, 255k Token.
+
+## Runde 11, eigene Seite, Zählwerk, Lebensleiste (31.12.2026)
+
+Die eigene Punktzahl und Serie stehen auf der Seite des eigenen Hauses. Die Punkte rollen wie an einem Zählwerk und rasten Stelle für Stelle ein, mit Rattern und Schlussschlag. Beim Überfahren einer Einheit erscheint ihre Lebensleiste (`tug-unit-hover.js`, `game.js` unverändert).
+
+**Geprüft:** beide Sitze im echten Spiel, Bilder, keine Konsolenfehler, nach Verlassen der Partie alles weg, 13 Tests grün; Tonspitze höchstens 0,77. **Offen:** Ton nicht angehört; beim Einschlag überdeckt „×N“ kurz die Nachbarschaft, Zähler und Feld-Schilder können sich überlappen.
+
+**Kosten:** ein Experte, 977 s, 284k Token.
