@@ -37,3 +37,10 @@ Sprengläufer (`spr`), Biker mit Uzi (`bku`) und Ninja (`nin`). Die Regeln binde
 - **Ninja mit Klinge:** Kurzschwert in der Hand, leere Scheide auf dem Rücken. Getarnt (`u.cam`) läuft er vorgebeugt und wirft keinen Schatten, beim Verschwinden und Auftauchen ein Rauchstoß, beim Ausholen die Klinge über dem Kopf, beim Schlag ein heller Bogen. Durchsichtig macht ihn die vorhandene Tarnung in `render3d.js`; dort neu: ein getarnter Ninja hinterlässt keine Spuren und keinen Bodenschein. Kein Fern-Modell für ihn (ein später getauschtes Netz wäre nicht durchsichtig).
 - Der Biker liest `u.tg`, `u.rc` und `u.ga`. Ohne Todesablauf.
 - Angesehen nur in der Modellansicht (im Browser eingehängt). Die Durchsichtigkeit und eine Partie sind nicht angesehen; Leistung nicht gemessen.
+
+## Feld und drei Fallen (31.12.2026, nur Zielbild, noch nicht gebaut)
+
+- **Problem:** Das Feld ist kahl, und es gibt nur eine Sache zum Auslösen (den Brandgraben).
+- **Ziel:** je Seite drei Fallen, die zum Haus hin stärker werden: Minenfeld (löst selbst aus), Brandgraben (wie heute), Dammbruch (einmal je Partie, die Welle wirft zurück); dazu ein liebevolleres Feld mit Randmauer, Laternen, Gras, Rissen und Pflasterplatz.
+- **Plan nach Freigabe:** Bild in `tug-look-fx.js` / `tug-scene.js`, Kleinteile als Instanzen, im Performance-Modus weglassen; Regeln getrennt.
+- **Stand:** Zielbild mit Attrappen im laufenden Spiel erstellt, wartet auf Freigabe. Leistung nicht gemessen.
