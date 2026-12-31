@@ -6,7 +6,7 @@ import { FACTION_IDS, PLAYABLE_IDS } from "../public/factions.js";
 import { cleanDesign } from "../public/flag-design.js";
 // @ts-ignore plain JS module
 import { avatarUrl, isAvatar } from "../public/avatars.js";
-import type { PlayerCard } from "./stats";
+import type { PlayerCard, TugPair } from "./stats";
 import { agreed, BOT_LEVELS, confirmedBy, endOf, seatRecord, type BalanceRecord } from "./balance-record";
 import { forbiddenIn } from "../public/flag-check.js";
 import { cheatsOn } from "./auth.js";
@@ -106,6 +106,8 @@ interface Stored {
   tug?: boolean;
   /** "Tauziehen": the 11 cards of each seat; sent to the browsers only from the start of the match on. */
   tugCards?: (string[] | null)[];
+  /** "Tauziehen": the balance of the two accounts in this room, by seat (stats.ts, tugPair). */
+  pair?: TugPair | null;
   /** "Tauziehen": the match ended without a winner. */
   draw?: boolean;
   /** "Tauziehen": divergences of the check sums in this match, and why it is not rated. */
@@ -331,6 +333,7 @@ export class GameRoom extends DurableObject<Env> {
       send(ws, { type: "joined", seat, size: g.players.length, alt: !!g.alt, map: g.map ?? "", token: seat === null ? undefined : g.players[seat]!.token, ...(g.tug ? { tug: true } : {}) });
       this.startIfFull(g);
       await this.draftIfRanked(g);
+      if (seat !== null) await this.readPair(g);
       if (seat !== null) this.cameBack(g, seat);
       if (JSON.stringify(g) !== before) await this.persist(g); else await this.touch(g);
       this.broadcast();
@@ -588,6 +591,7 @@ export class GameRoom extends DurableObject<Env> {
       if (g.statsBy && !g.counted) { g.statsBy = Date.now(); await this.settle(g); } // a rematch never throws away a result that is not counted yet
       if (g.phase !== "over") return; // the other click already began the rematch
       this.clearDeadlines(g);
+      if (g.tug && cheatsOn(this.env)) this.swapSides(g);
       g.phase = "lobby";
       g.ready = per(g, true); // asking for / accepting the rematch is the ready click
       g.log = []; g.winner = null; g.endTick = 0;
@@ -1040,10 +1044,44 @@ export class GameRoom extends DurableObject<Env> {
     } catch (e) { console.error("balance", e); }
   }
 
+  /** "Tauziehen": the two accounts of the room, when both seats have one and they differ (the balance is for two friends). */
+  private tugAccounts(g: Stored): [string, string] | null {
+    const [a, b] = [g.players[0]?.uid, g.players[1]?.uid];
+    return g.tug && cheatsOn(this.env) && a && b && a !== b ? [a, b] : null;
+  }
+  private async readPair(g: Stored): Promise<void> {
+    const uids = this.tugAccounts(g);
+    if (!uids) { g.pair = undefined; return; }
+    try { g.pair = await this.env.STATS.get(this.env.STATS.idFromName("main")).tugPair(uids); } catch (e) { console.error("tug pair", e); }
+  }
+  /** Enters a finished match into the balance: rated, with a winner, and both browsers agree on it (or one side gave up). */
+  private async settleTug(g: Stored): Promise<void> {
+    this.liveEnd(g);
+    const uids = this.tugAccounts(g), claims = g.claims ?? [null, null];
+    if (!uids || g.unrated || g.winner === null || (!g.forfeit && claims.some((c) => c !== null && c !== g.winner))) { g.counted = true; return; }
+    if (!g.forfeit && !claims.every((c) => c === g.winner)) return; // still waiting for the other report
+    g.counted = true;
+    const seed = g.seed;
+    try {
+      const pair = await this.env.STATS.get(this.env.STATS.idFromName("main")).tugResult(`${this.ctx.id.toString()}:${seed}`, uids, g.winner as 0 | 1);
+      if (g.seed === seed) g.pair = pair; // a rematch may have begun meanwhile
+    } catch (e) { console.error("tug pair", e); }
+  }
+  /** "Tauziehen": the rematch is played from the other end. Players, their cards and their open connections change seats. */
+  private swapSides(g: Stored): void {
+    g.players = [g.players[1], g.players[0]];
+    if (g.tugCards) g.tugCards = [g.tugCards[1], g.tugCards[0]];
+    if (g.pair) g.pair = { w: [g.pair.w[1], g.pair.w[0]], last: g.pair.last === 0 ? 1 : 0, run: g.pair.run };
+    for (const s of this.ctx.getWebSockets()) {
+      const a = s.deserializeAttachment() as Attachment;
+      if (a.seat === 0 || a.seat === 1) s.serializeAttachment({ ...a, seat: 1 - a.seat } satisfies Attachment);
+    }
+  }
+
   /** Counts the result for the signed-in players once both humans reported the same winner (one human against a bot: that one report). */
   private async settle(g: Stored): Promise<void> {
     if (g.counted || g.aborted || g.phase !== "over") return;
-    if (g.tug) { g.counted = true; this.liveEnd(g); return; } // unranked and link matches: no statistics, no points, no guest list
+    if (g.tug) return this.settleTug(g); // unranked and link matches: no statistics, no points, no guest list; only the balance of two accounts
     if (g.winner === null) return;
     const trial = !!g.alt && !(await this.rankedTwo(g)); // the new Classic counts only from the ranked search
     if (g.counted) return;
@@ -1105,7 +1143,7 @@ export class GameRoom extends DurableObject<Env> {
       const open = stored?.phase === "over" && !!stored.statsBy && !stored.counted; // a result that still has to be counted
       if (stored && stored.v !== VERSION && !running && !open) { // a match that is running is NOT reset by a new deploy (Ben 18.12.2026): the browsers hold the rules, the room only relays, so the two players finish on the version they started with (g.v stays the old one, also for the statistics)
         // Stored by an older version of the rules: same players, new match.
-        this.g = { ...fresh(), players: stored.players, alt: stored.alt, map: stored.map, tug: stored.tug, tugCards: stored.tugCards };
+        this.g = { ...fresh(), players: stored.players, alt: stored.alt, map: stored.map, tug: stored.tug, tugCards: stored.tugCards, pair: stored.pair };
         this.startIfFull(this.g);
         await this.draftIfRanked(this.g);
       } else this.g = { ...fresh(), ...stored };
@@ -1167,7 +1205,7 @@ export class GameRoom extends DurableObject<Env> {
             probe: !!g.probe, alt: !!g.alt && !!g.probe, map: g.map ?? "", series: g.series?.w ?? null, cards: g.cards ?? null,
             winner: g.winner, ...(g.forfeit ? { forfeit: true } : {}), ...(g.unrated ? { unrated: true } : {}), endTick: g.endTick, aborted: !!g.aborted, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? per(g, 1),
-            ...(g.tug ? { tug: { v2: cheatsOn(this.env), loadouts: per(g, null).map((_, i) => (g.phase === "play" || g.phase === "over" ? g.tugCards?.[i] ?? null : null)) }, draw: !!g.draw, unrated: !!g.unrated, unratedWhy: g.unratedWhy ?? null } : {}),
+            ...(g.tug ? { tug: { pair: g.pair ?? null, v2: cheatsOn(this.env), loadouts: per(g, null).map((_, i) => (g.phase === "play" || g.phase === "over" ? g.tugCards?.[i] ?? null : null)) }, draw: !!g.draw, unrated: !!g.unrated, unratedWhy: g.unratedWhy ?? null } : {}),
           },
         });
       } catch {

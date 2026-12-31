@@ -164,6 +164,7 @@ function strike(b, ev) {
     if (!amount) continue;
     const s = (b.stat[src] ??= { dmg: 0, kills: 0 }), was = o.hp;
     s.dmg += Math.max(0, Math.min(was, amount));
+    if (b.tug.v2 && !s.by) { const by = byId.get(src); if (by?.card) s.by = [by.team, by.card]; } // for the end screen (tug-recap.js), read by no rule
     o.hp -= amount;
     o.ht = b.tick;
     if (was > 0 && o.hp <= 0) { o.killer = src; s.kills++; down.push(o); }

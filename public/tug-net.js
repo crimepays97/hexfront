@@ -37,11 +37,11 @@ export function newTugNet({ room, cards, name, color, pic, version, onChange, on
   const sounds = (b) => [0, 1].map(() => ({ left: Object.fromEntries([...b.tug.lo.flat(), ...Object.keys(TUG.forts)].map((k) => [k, 1])), used: {} })); // the stage loads the sounds of these
   const f = { b: null, over: null, men: [], tac: [{ left: {}, used: {} }, { left: {}, used: {} }], step: (fight, ev) => step(ev) };
   const M = {
-    online: true, f, seat: null, session: s, joined: false, connected: false, fatal: '', draw: false, unrated: false, why: '', resyncs: 0,
+    online: true, f, pair: null, v2: false, seat: null, session: s, joined: false, connected: false, fatal: '', draw: false, unrated: false, why: '', resyncs: 0,
     get b() { return f.b; },
     pending: () => [...pending, ...bundles.values()],
     /** The field behind the loading screen, before the room has started the match. */
-    preview() { show(createRt(s.pickSeed ?? 1, { tug: { loadouts: [cards, cards] }, factions: [null, null], tactics: [null, null] })); return f.b; },
+    preview() { show(createRt(s.pickSeed ?? 1, { tug: { loadouts: [cards, cards], v2: M.v2 }, factions: [null, null], tactics: [null, null] })); return f.b; },
     ready: () => send({ type: 'ready' }),
     loaded() { if (!sentLoaded) { sentLoaded = true; send({ type: 'loaded' }); } },
     resign: () => send({ type: 'resign' }),
@@ -123,6 +123,8 @@ export function newTugNet({ room, cards, name, color, pic, version, onChange, on
       clockAsk();
     } else if (m.type === 'state') {
       const st = m.state;
+      M.pair = st.tug?.pair ?? null; M.v2 = !!st.tug?.v2;
+      if (M.seat !== null && (st.seat === 0 || st.seat === 1) && st.seat !== M.seat) { M.seat = f.seat = st.seat; pending = []; bundles.clear(); } // a rematch changes the sides
       M.draw = !!st.draw; M.unrated = !!st.unrated; M.why = st.unratedWhy ?? ''; M.colors = st.colors ?? [];
       if (st.ph !== 'lobby' && st.ph !== 'pick' && st.seed !== seed) { seed = st.seed; sentSum = 0; sentOver = false; pending = []; bundles.clear(); f.over = null; }
       if (st.ph === 'lobby' || st.ph === 'pick') { f.over = null; if (lastPh !== st.ph) sentLoaded = false; if (st.ph === 'lobby') { seed = null; f.b = null; } }

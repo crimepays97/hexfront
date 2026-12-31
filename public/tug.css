@@ -182,3 +182,29 @@
 #tug .tg-focus button{display:flex;flex-direction:row;align-items:center;gap:5px;width:auto;min-width:0;min-height:0;padding:4px 8px;text-transform:none;letter-spacing:0;white-space:nowrap}
 #tug .tg-focus kbd{position:static;font-family:inherit;font-size:.85em;font-weight:700;line-height:1.3;min-width:1.3em;border-radius:2px;background:rgba(0,0,0,.45);color:#f3ecdc}
 #tug .tg-focus button.tg-on{background:#d9a441;border-color:#ffdf9a;color:#1b1406;font-weight:700;box-shadow:0 0 12px #d9a441aa}
+/* the end of a match (new rules): the big button, a strong move per side, the course of the front */
+#tug .tg-screen.tg-end .tg-box{width:min(560px,calc(100% - 16px));overflow-y:auto;gap:10px}
+#tug .tg-end .tg-box footer{flex-wrap:wrap}
+#tug .tg-end .tg-box footer button[data-hud="again"]{flex:0 0 100%;min-height:58px;font-size:24px}
+#tug .tg-box footer button.tg-glow{animation:tg-glow 1s ease-in-out infinite alternate}
+@keyframes tg-glow{from{box-shadow:0 0 0 1px #ffdf9a}to{box-shadow:0 0 22px 6px #ffdf9a}}
+#tug .tg-recap{display:flex;flex-direction:column;gap:10px}
+#tug .tg-recap:empty{display:none}
+#tug .tg-pair{font-weight:700;color:#ffe9b4}
+#tug .tg-moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+#tug .tg-moves li{display:flex;flex-direction:column;padding:6px 8px;background:#0006;border-top:3px solid;border-radius:3px}
+#tug .tg-moves small{opacity:.75}
+#tug .tg-moves b{font-size:17px}
+#tug .tg-curve{margin:0;text-align:left}
+#tug .tg-curve figcaption{font-size:12px;opacity:.75;text-align:center}
+#tug .tg-curve div{position:relative}
+#tug .tg-curve svg{display:block;width:100%;height:clamp(64px,13vh,110px)}
+#tug .tg-curve rect{opacity:.22}
+#tug .tg-curve :is(line,polyline){fill:none;stroke:#ece6d855;stroke-width:1;vector-effect:non-scaling-stroke}
+#tug .tg-curve polyline{stroke:#fff;stroke-width:2.5}
+#tug .tg-curve .tg-mark{stroke:#ffd24a;stroke-width:3;stroke-dasharray:5 3}
+#tug .tg-curve div small{position:absolute;left:4px;font-size:11px;text-shadow:0 1px 2px #000}
+#tug .tg-up-side{top:2px}
+#tug .tg-down-side{bottom:2px}
+#tug .tg-turn{margin:6px 0 0;font-size:13px;line-height:1.4}
+#tug .tg-turn i{display:inline-block;width:3px;height:12px;margin-right:6px;background:#ffd24a;vertical-align:-1px}

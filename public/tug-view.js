@@ -16,6 +16,7 @@ import { createTugTutorial, tutorialMatch } from './tug-tutorial.js';
 import { newTugNet, createTugRoom, hasTugSeat } from './tug-net.js';
 import { setFoeColor } from './colors.js';
 import { loadMe } from './account.js';
+import { pairLine } from './tug-recap.js';
 import { ownAvatar } from './avatars.js';
 
 const PITCH = (35 * Math.PI) / 180, FOV = 28; // elevation of the camera, field of view of the renderer
@@ -36,7 +37,7 @@ const T = {
 export function openTug(lang, done, { tutorial = false, room = null, online = !!room } = {}) {
   const l = lang === 'de' ? 'de' : 'en', t = T[l], num = (v) => Math.max(0, Math.ceil(v)).toLocaleString(l === 'de' ? 'de-DE' : 'en-US');
   const view = SHOW.view;
-  let M = null, stage = null, hud = null, paused = false, alive = true, pan = 0, drag = null, last = performance.now(), loadout = null, level = 'medium', lesson = null, shownSeed = null, copied = false, built = false, version = 0;
+  let M = null, stage = null, hud = null, paused = false, alive = true, pan = 0, drag = null, last = performance.now(), loadout = null, level = 'medium', lesson = null, shownSeed = null, copied = false, built = false, builtSeat = 0, version = 0;
   const me = () => M?.seat ?? 0;
   const long = () => !!M?.b?.tug.v2;
   const cam = { x: TUG.w / 2, zoom: 1, follow: true }, touches = new Map();
@@ -121,7 +122,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   }
   /** The scene and the match on the stage. */
   function build() {
-    stage = createTugScene(me(), long());
+    stage = createTugScene(me(), long()); builtSeat = me();
     SHOW.scene = stage.scene; SHOW.startDuel(M.f); SHOW.duel.aimed = true;
     paused = false; pan = 0;
     Object.assign(cam, { x: me() ? M.b.w : 0, zoom: 1, follow: true });
@@ -201,11 +202,13 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
     if (M.fatal) { clear(); return screen(t.closed, '', [menu]); }
     if (!M.joined) return screen(t.connecting, '', [menu]);
     if (seat === null) { clear(); return screen(t.full, '', [menu]); }
+    if (stage && builtSeat !== seat) clear(); // the sides were changed for the rematch: the field is built for the other end
+    const pair = pairLine(M.pair, s.names, seat, l);
     if (s.ph === 'lobby') {
       clear();
       const foe = s.names[1 - seat];
       if (foe === null) return screen(t.waiting, t.send, [['copy', copied ? t.copied : t.copy, copy, true], menu], link());
-      return screen(t.found(foe || t.foeName), s.ready[seat] ? t.waitReady : '', s.ready[seat] ? [menu] : [['ready', t.go, () => M.ready(), true], menu]);
+      return screen(t.found(foe || t.foeName), [pair, s.ready[seat] ? t.waitReady : ''].filter(Boolean).join(' · '), s.ready[seat] ? [menu] : [['ready', t.go, () => M.ready(), true], menu]);
     }
     if (s.ph === 'pick') {
       if (!built) {
@@ -213,7 +216,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
         setFoeColor(M.colors?.[1 - seat]); M.preview(); dress(); build(); SHOW.duel.running = false;
         setTimeout(() => { if (alive && M?.session.ph === 'pick') M.loaded(); }, 1500); // the field warms up first
       } else M.loaded();
-      return screen(t.building, '');
+      return screen(t.building, pair);
     }
     if ((s.ph !== 'play' && s.ph !== 'over') || !M.b) return;
     unscreen();

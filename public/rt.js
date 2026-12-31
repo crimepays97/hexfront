@@ -22,6 +22,7 @@ import { payIn, spentOf } from "./ledger.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { tugApply, tugSetup, tugStep } from "./tug.js";
 import { noteSum, SUM_TICKS } from "./tug-sum.js";
+import { noteRecap, RECAP_TICKS } from "./tug-recap.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
@@ -1382,6 +1383,7 @@ export function rtAdvance(b, tick, ev = []) {
     }
     rtStep(b, ev);
     if (b.tug && b.tick % SUM_TICKS === 0) noteSum(b); // "Tauziehen" online: both browsers compare these (tug-sum.js)
+    if (b.tug?.v2 && b.tick % RECAP_TICKS === 0) noteRecap(b); // the course of the match for the end screen (display only)
   }
 }
 
