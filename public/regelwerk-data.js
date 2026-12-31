@@ -363,7 +363,7 @@ const COLS = [
   const need = (file, snippet) => { const t = src(file); const i = t.indexOf(snippet); return i < 0 ? null : `${file}:${lineOf(t, i)}`; };
   const CHECKED_AT = {
     chop: { v: { bild: 'ja' }, code: [`${need('public/model-biker.js', "bk.ph === 'swing'")}: die Figur holt aus`] },
-    win: { v: { ton: 'ja', bild: 'ja', text: 'ja' }, code: [`${need('public/game.js', 'if(won)fanfare()')}: Banner, beim Sieg mit Fanfare`] },
+    win: { v: { ton: 'ja', bild: 'ja', text: 'ja' }, code: [`${need('public/game.js', ';matchEnd()}')}: Banner mit Schlag, für Sieger und Verlierer`] },
     molfire: { v: { bild: 'ja' }, code: [`${need('public/render3d.js', 'molotovFx.update(')}: Feuer am Boden`] },
     nukehit: { v: { umwelt: 'ja', boden: 'ungeprüft' }, code: [`${need('public/sim.js', 'cityBlast(b, s.x, s.y, NUKE.r')}: Häuser nehmen Schaden`] },
     bld: { v: { umwelt: 'ja' }, code: [] },
@@ -425,7 +425,7 @@ const WHEN = {
   'ev:upgrade': 'Eine Forschung ist fertig.', 'ev:nuke': 'Die Atombombe schlägt ein.', 'ev:nukewave': 'Kurz nach dem Einschlag der Atombombe.',
   'ev:nukehouse': 'Die Druckwelle wirft Häuser um.', 'ev:nukewarn': 'Eine Atombombe wurde ausgelöst.', 'ev:shock': 'Die Atombombe schlägt ein.',
   'ev:tick': 'Taktzeichen während der Partie.', 'ev:countdown': 'Die Zahlen 3, 2, 1 vor dem Start.', 'ev:countdownGo': 'Die Partie beginnt.',
-  'ev:hiss': 'Ein Luftschlag-Jet fliegt über das Feld.', 'ev:fanfare': 'Du gewinnst die Partie.', 'ev:radar': 'Deine Satellitenortung geht an.',
+  'ev:hiss': 'Ein Luftschlag-Jet fliegt über das Feld.', 'ev:matchend': 'Die Partie ist vorbei.', 'ev:radar': 'Deine Satellitenortung geht an.',
   'ev:radarOff': 'Deine Satellitenortung geht aus.', 'ev:drumroll': 'Im Spiel nirgends; nur auf der Ton-Testseite abspielbar.',
   'ev:tally.count': 'Beim Hochzählen in Auswertung oder Hubschrauber-Ansicht.', 'ev:tally.reveal': 'Ein Modell wird in der Auswertung aufgedeckt.',
   'ev:tally.through': 'Durchbruch-Meldung in der Auswertung.', 'ev:tally.bonus': 'Ein Bonus wird in der Auswertung gezeigt.', 'ev:tally.laugh': 'Am Ende der Schluss-Sequenz.',
