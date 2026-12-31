@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { onePass } from './one-pass.js';
 import { trimFar, lookFrom, inSight } from './far-cost.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createSimView } from './sim-view.js';
 import { createFlatView, FLAT_LOOK } from './flat-view.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1386,16 +1387,16 @@ export function createRenderer(cv, opts) {
   window.addEventListener('keydown', (e) => { if (e.key === 'Home' && !e.ctrlKey && !e.metaKey && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { homeView(); e.preventDefault(); } });
   const NOOP = () => {};
   // low end GPUs: a smaller picture (without multisampling) and no shadows
-  let resScale = 1;
+  let resScale = 1, msaa = 2, sizedFor = null, smaaOn = true, smaa = null; // smaaOn: the switch in the options; smaa: its pass (see resize)
   const R = {
-    setQuality(q) { qLast = q; let { scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on } = q; const flat = isFlat(); if (flat) tex = false; // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
+    setQuality(q) { qLast = q; let { scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on, smaa: edge = true } = q; smaaOn = edge; const flat = isFlat(); if (flat) tex = false; // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
       tilt.enabled = dof; // depth of field (options, Bene 26.12.2026): the soft top and bottom edge; hq-fx/dof.js follows this switch
       const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale; flamesSetHq(hq);
       if (tex !== hqWanted()) { if (!tex) hqBases(basesG, false); hqSet(tex, { anisotropy: renderer.capabilities.getMaxAnisotropy(), warm: warmSurfaces }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
       hqFxSet(hq && !flat); // hq-fx: every effect of the high-quality mode goes on or off with it
       const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq || (flat && !PERF.on); /* white bodies live from their shade */ if (!ao.enabled) for (const t of [ao.normalRenderTarget, ao.gtaoRenderTarget, ao.pdRenderTarget, ao.gtaoNoiseTexture, ao.pdNoiseTexture]) t && t.dispose(); // the corner-shadow pass makes its targets and noise images on its first picture and keeps them: freed here, made again by the next picture of the mode (found 18.12.2026: 6 textures stayed after the mode went off)
-      for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
+      msaa = samples; // set on the targets in resize(), which also knows how big the window is
       if (hqChanged || hq) { const an = hq ? renderer.capabilities.getMaxAnisotropy() : 0; scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) { const t = m?.[k]; if (t && t.anisotropy !== (hq ? an : Math.min(t.anisotropy, 8))) { t.anisotropy = hq ? an : 8; t.needsUpdate = true; } } }); }
       R.resize();
     },
@@ -1447,7 +1448,14 @@ export function createRenderer(cv, opts) {
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
       // keep the GPU buffers within a budget: big windows / browser zoom must not exhaust video memory (black patches)
-      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, HQ.on ? 2.5 : 1.5, Math.sqrt((HQ.on ? 6500000 : 2400000) / (vw * vh)))) * resScale;
+      // SMAA (options, Bene 31.12.2026: ragged edges in the match; on by default): instead of multisampling, which costs most of the fill rate, the edges of the finished
+      // picture are smoothed, and what that saves goes into pixels: 4 million instead of 2.4 (4K had 2.4 stretched over 8). Measured as dear as before (RTX 4070, 4K).
+      // The performance mode, a lowered resolution, the high-quality mode (it has its own, hq-fx/aa.js) and the world Ost (drawOst goes past the composer) stay as they were.
+      sizedFor = MAP.id;
+      const wide = smaaOn && sizedFor !== 'ost' && !HQ.on && !PERF.on && resScale === 1 && vw >= 700;
+      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, HQ.on ? 2.5 : 1.5, Math.sqrt((HQ.on ? 6500000 : wide ? 4000000 : 2400000) / (vw * vh)))) * resScale;
+      for (const t of [composer.renderTarget1, composer.renderTarget2]) { const n = wide ? 0 : msaa; if (t.samples !== n) { t.samples = n; t.dispose(); } }
+      if (smaa) smaa.enabled = wide;
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       tilt.uniforms.uPx.value.set(1 / (vw * pr), 1 / (vh * pr)); tilt.uniforms.uAmt.value = 2.6 * pr * Math.max(0.6, vh / 800);
@@ -1776,6 +1784,7 @@ export function createRenderer(cv, opts) {
   }
   function drawScene() {
     glowSet(glowOn() ? 1 : 0, current.own, current.enemy);
+    if (MAP.id !== sizedFor) R.resize(); // another map in the next match: the size of the picture depends on it
     if (MAP.id === 'ost' && !PERF.on && !roomSt && finT === null) { if (ostPost?.ready && (ostReady() || performance.now() - ostWait > 15000)) drawOst(); else ostWait ||= performance.now(); return; } // (until the quarter stands the last picture stays: an empty field without its air would flash up)
     if (!isFlat() || roomSt || finT !== null) { composer.render(); return; }
     flatView.wear(); try { composer.render(); } finally { flatView.strip(); }
@@ -1811,6 +1820,7 @@ export function createRenderer(cv, opts) {
   composer.addPass(tilt);
   composer.addPass(new OutputPass());
   hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
+  smaa = new SMAAPass(1, 1); smaa.enabled = false; composer.addPass(smaa); // behind the output pass: it needs the picture as the screen shows it
   applySkin(); // the saved choice
   R.flash = flashLight; R.shot = shot;
   R.bomb = { ...bombFx, drop(ev, hex) { // a bomb of the Nordstar leaves the plane where it is drawn

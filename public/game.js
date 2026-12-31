@@ -790,7 +790,7 @@ addEventListener('keydown',()=>{if(!MUTE)au()},true);
 // ---------- options: volume and graphics, remembered in this browser ----------
 const MUSIC=createMusic(),NUKE_HUSH=6,NUKE_BACK=8;/* seconds after the impact until the wave has died away (its recording is then below -38 dB), and seconds the music takes to come back; both chosen by the AI */
 const num=(k,d)=>{const v=parseFloat(store.get(k));return v>=0&&v<=1?v:d};
-const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',dof:store.get('wf_dof')!=='0',day:store.get('wf_day')!=='0',perf:store.get('wf_perf')==='1',hq:store.get('wf_hq')==='1'&&store.get('wf_perf')!=='1'};PERF.on=OPT.perf;HQ.on=OPT.hq;
+const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',dof:store.get('wf_dof')!=='0',smaa:store.get('wf_smaa')!=='0',day:store.get('wf_day')!=='0',perf:store.get('wf_perf')==='1',hq:store.get('wf_hq')==='1'&&store.get('wf_perf')!=='1'};PERF.on=OPT.perf;HQ.on=OPT.hq;
 /* the music of the menu starts by itself (Bene 22.12.2026, V587). A browser may forbid sound until the first click or key on the page; the track is then loaded and stands ready, so that it plays at that very moment. AC itself stays empty until sound is allowed: nothing of the field may pile up in a clock that stands still */
 function autoMusic(){if(AC||PAC||MUTE)return;try{PAC=newAC()}catch(e){return}const on=()=>{if(PAC.state==='running'&&!AC)au()};PAC.addEventListener('statechange',on);PAC.resume().catch(()=>{});MUSIC.start(PAC);on()}
 if(!navigator.webdriver||/[?&]start\b/.test(location.search))setTimeout(autoMusic,0);
@@ -803,15 +803,15 @@ MUSIC.onChange(i=>{RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RAD
 RADIO.querySelector('.rd-b0').onclick=()=>{au();MUSIC.prev()};RADIO.querySelector('.rd-p').onclick=()=>{au();MUSIC.toggle()};
 const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.oninput=e=>{OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);const o=$('volMusic');if(o)o.value=e.target.value;mix();ui()};RADIO.querySelector('.rd-n').onclick=()=>{au();MUSIC.next()};
 const RF=RADIO.querySelector('.rd-f');RF.value=Math.round(OPT.fx*100);RF.oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);const o=$('volFx');if(o)o.value=e.target.value;mix();if(au())uiSnd('open')};
-function gfx(){R3?.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf,hq:OPT.hq,dof:OPT.dof});$('gfxShadows').disabled=OPT.perf}
+function gfx(){R3?.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf,hq:OPT.hq,dof:OPT.dof,smaa:OPT.smaa});$('gfxShadows').disabled=OPT.perf}
 function initOptions(){
-$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxDof').checked=OPT.dof;$('gfxDay').checked=OPT.day;initGfxMenu(OPT,gfx,store);
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxDof').checked=OPT.dof;$('gfxSmaa').checked=OPT.smaa;$('gfxDay').checked=OPT.day;initGfxMenu(OPT,gfx,store);
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxScenery').value=SCENERY.id;$('gfxScenery').onchange=e=>{setScenery(e.target.value);store.set('wf_scenery',SCENERY.id)}; // render3d.js sees the other theme at its next picture and builds the town anew
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
 $('gfxDay').onchange=e=>{OPT.day=e.target.checked;store.set('wf_day',OPT.day?'1':'0')}; // the hour goes to R.frame (day-cycle.js)
-$('gfxDof').onchange=e=>{OPT.dof=e.target.checked;store.set('wf_dof',OPT.dof?'1':'0');gfx()};
+$('gfxSmaa').onchange=e=>{OPT.smaa=e.target.checked;store.set('wf_smaa',OPT.smaa?'1':'0');gfx()};$('gfxDof').onchange=e=>{OPT.dof=e.target.checked;store.set('wf_dof',OPT.dof?'1':'0');gfx()};
 $('gfxShadows').onchange=e=>{OPT.shadows=e.target.checked;store.set('wf_shadows',OPT.shadows?'1':'0');gfx()};
 $('optBtn').onclick=e=>{e.stopPropagation();openOptions()};
 window.hfOptionsReady=true; // the options window may open now (options-menu.js)
