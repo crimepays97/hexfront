@@ -662,7 +662,7 @@
   },
   {
    "file": "research-start.mp3",
-   "bytes": 49581,
+   "bytes": 73197,
    "seconds": null,
    "usedBy": [
     "radio-sfx.js"
@@ -730,6 +730,14 @@
    "seconds": null,
    "usedBy": [
     "strike-sfx.js"
+   ]
+  },
+  {
+   "file": "tally-bonus.mp3",
+   "bytes": 73197,
+   "seconds": null,
+   "usedBy": [
+    "tally-sfx.js"
    ]
   },
   {

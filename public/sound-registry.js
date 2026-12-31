@@ -134,7 +134,7 @@ export const REGISTRY = [
   E('tally.count', 'Auswertung: Zähl-Piep', 'Tally: counting blip', 'synth'),
   E('tally.reveal', 'Auswertung: Modell aufgedeckt', 'Tally: model uncovered', 'synth'),
   E('tally.through', 'Auswertung: Durchbruch', 'Tally: breakthrough', 'synth'),
-  E('tally.bonus', 'Auswertung: Bonus', 'Tally: bonus', 'synth'),
+  E('tally.bonus', 'Auswertung: Bonus', 'Tally: bonus', 'sample', 'tally-bonus.mp3'),
   E('tally.laugh', 'Auswertung: Lachen', 'Tally: laugh', 'synth'),
   // interface
   { key: 'vsgo', fn: 'ui', group: 'ui', de: 'Beide bereit, Lichtblitz zur Fraktionswahl', en: 'Both ready, flash into the faction pick', kind: 'sample', file: 'vs-go.mp3', units: [] },
