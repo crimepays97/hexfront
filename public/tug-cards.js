@@ -44,6 +44,7 @@ export const TUG = {
       kol: 230, zar: 260, shm: 215, plz: 270, apc: 190, bab: 250, dro: 185, hal: 200, dhe: 170, btr: 235, pkr: 245, mini: 195, vos: 265,
       mas: 760, lob: 560, vol: 820, dar: 690,
     },
+    workerPrice: 54, workerUp: [0, 0, 105, 270, 630], tierPrice: [0, 0, 280, 380, 1200],
     w: 10400, ch: 2280, takt: 15 * 60, first: 5 * 60, start: 240, pay: 2.5, trenchX: [2600, 7800],
     // a bought unit leaves the field after `factor` times its way over the whole lane, at least `min` ticks; houses, fortifications and workers stay
     life: { factor: 1.8, min: 60 * 60 },

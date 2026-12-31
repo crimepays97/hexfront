@@ -34,6 +34,18 @@
 #tug .tg-draftwin .tgk-head footer{flex:none}
 #tug .tg-draftwin .tgk-head footer button{min-height:36px;padding:0 10px;font-size:13px}
 
+/* PC: the clock of a pick is large enough to read from the corner of the eye; the last three seconds of an open choice turn red and beat */
+@media (min-width:701px) and (min-height:541px) and (pointer:fine){
+  #tug .tg-draftwin .tgr-time{width:108px;height:108px;margin:-4px 0}
+  #tug .tg-draftwin .tgr-time s{width:88px;height:88px;font-size:56px}
+  #tug .tg-draftwin .tgr-time.tgr-urgent{background:conic-gradient(#ff3b30 calc(var(--p,1) * 360deg),#5a1712 0);box-shadow:0 0 0 3px #ff3b30,0 0 22px 3px #ff3b30aa}
+  #tug .tg-draftwin .tgr-time.tgr-urgent s{background:#b3140c;color:#fff}
+}
+@media (min-width:701px) and (min-height:541px) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #tug .tg-draftwin .tgr-time.tgr-urgent.tgr-beat{animation:tgr-beat .6s ease-out}
+}
+@keyframes tgr-beat{0%{transform:scale(1)}25%{transform:scale(1.12)}100%{transform:scale(1)}}
+
 /* the two cards */
 #tug .tg-draftwin .tgr-pair{position:relative;display:flex;justify-content:center;align-items:stretch;gap:108px;flex:1 0 320px;min-height:320px}
 #tug .tg-draftwin .tgk-card{order:1;position:relative;container-type:inline-size;display:flex;flex-direction:column;align-items:stretch;gap:0;flex:0 1 470px;width:auto;min-width:0;margin:0;padding:0;border:2px solid var(--c);border-radius:5px;background:rgba(14,13,11,.96);color:inherit;font:inherit;text-align:center;text-transform:none;letter-spacing:normal;opacity:1;cursor:pointer}
@@ -79,6 +91,13 @@
 #tug .tg-draftwin .tgk-swap p{font-size:12px;line-height:1.4;color:#a99d80}
 /* the reels roll: nothing of the result is shown before they stop */
 #tug .tg-draftwin .tgr-spin :is(.tgk-flag,.tgk-info,.tgr-gear){visibility:hidden}
+
+/* the pictures of the draft are never cut: whole in every frame, on the cards a blurred copy of the same picture fills the rest */
+#tug .tg-draftwin .tgk-pic.tgk-shot::before{filter:blur(14px) brightness(.85)}
+#tug .tg-draftwin .tgk-pic.tgk-shot::after{inset:0 auto;left:50%;aspect-ratio:5/4;max-width:100%;transform:translateX(-50%);background-size:contain;background-position:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+#tug .tg-draftwin .tgk-art:has(>.tgk-shot)::after{inset:82% 0 0}
+#tug .tg-draftwin .tgk-pic .tgr-strip s.tgk-shot{background-size:contain;background-repeat:no-repeat}
+#tug .tg-draftwin :is(.tgk-slot,.tgr-last) i.tgk-shot{background-size:contain,cover;background-repeat:no-repeat}
 
 /* both decks */
 #tug .tg-draftwin .tgr-decks{display:flex;flex-direction:column;gap:5px;flex:none;text-align:left}
