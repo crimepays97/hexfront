@@ -16,6 +16,7 @@ import { onePass } from './one-pass.js';
 import { trimFar, lookFrom, inSight } from './far-cost.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { sharpenPass } from './sharpen.js';
 import { createSimView } from './sim-view.js';
 import { createFlatView, FLAT_LOOK } from './flat-view.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1411,7 +1412,7 @@ export function createRenderer(cv, opts) {
   window.addEventListener('keydown', (e) => { if (e.key === 'Home' && !e.ctrlKey && !e.metaKey && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { homeView(); e.preventDefault(); } });
   const NOOP = () => {};
   // low end GPUs: a smaller picture (without multisampling) and no shadows
-  let resScale = 1, msaa = 2, sizedFor = null, smaaOn = true, smaa = null; // smaaOn: the switch in the options; smaa: its pass (see resize)
+  let resScale = 1, msaa = 2, sizedFor = null, smaaOn = true, smaa = null, crisp = null; // smaaOn: the switch in the options; smaa, crisp (the sharpening): its passes (see resize)
   const R = {
     setQuality(q) { qLast = q; let { scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on, smaa: edge = true } = q; smaaOn = edge; const flat = isFlat(); if (flat) tex = false; // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
       tilt.enabled = dof; // depth of field (options, Bene 26.12.2026): the soft top and bottom edge; hq-fx/dof.js follows this switch
@@ -1473,14 +1474,15 @@ export function createRenderer(cv, opts) {
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
       // keep the GPU buffers within a budget: big windows / browser zoom must not exhaust video memory (black patches)
-      // SMAA (options, Bene 31.12.2026: ragged edges in the match; on by default): instead of multisampling, which costs most of the fill rate, the edges of the finished
-      // picture are smoothed, and what that saves goes into pixels: 4 million instead of 2.4 (4K had 2.4 stretched over 8). Measured as dear as before (RTX 4070, 4K).
+      // SMAA (options, Bene 31.12.2026: ragged edges in the match, then "not sharp enough"; on by default): the picture gets the pixels of the screen, up to 4K
+      // (before: 2.4 million, stretched over 8 on 4K), instead of multisampling SMAA smooths the edges of the finished picture, and a mild sharpening follows.
+      // Measured on a RTX 4070 at 4K in a quiet match: about 11 ms a picture instead of 8.7.
       // The performance mode, a lowered resolution, the high-quality mode (it has its own, hq-fx/aa.js) and the world Ost (drawOst goes past the composer) stay as they were.
       sizedFor = MAP.id;
       const wide = smaaOn && sizedFor !== 'ost' && !HQ.on && !PERF.on && resScale === 1 && vw >= 700;
-      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, HQ.on ? 2.5 : 1.5, Math.sqrt((HQ.on ? 6500000 : wide ? 4000000 : 2400000) / (vw * vh)))) * resScale;
+      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, HQ.on ? 2.5 : 1.5, Math.sqrt((HQ.on ? 6500000 : wide ? 8300000 : 2400000) / (vw * vh)))) * resScale;
       for (const t of [composer.renderTarget1, composer.renderTarget2]) { const n = wide ? 0 : msaa; if (t.samples !== n) { t.samples = n; t.dispose(); } }
-      if (smaa) smaa.enabled = wide;
+      if (smaa) smaa.enabled = crisp.enabled = wide;
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       tilt.uniforms.uPx.value.set(1 / (vw * pr), 1 / (vh * pr)); tilt.uniforms.uAmt.value = 2.6 * pr * Math.max(0.6, vh / 800);
@@ -1846,6 +1848,7 @@ export function createRenderer(cv, opts) {
   composer.addPass(new OutputPass());
   hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
   smaa = new SMAAPass(1, 1); smaa.enabled = false; composer.addPass(smaa); // behind the output pass: it needs the picture as the screen shows it
+  crisp = sharpenPass(THREE, 0.45); crisp.enabled = false; composer.addPass(crisp);
   applySkin(); // the saved choice
   R.flash = flashLight; R.shot = shot;
   R.bomb = { ...bombFx, drop(ev, hex) { // a bomb of the Nordstar leaves the plane where it is drawn
