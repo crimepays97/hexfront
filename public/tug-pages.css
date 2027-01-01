@@ -1,0 +1,76 @@
+/* "Tauziehen" on a PC: the choice of the cards (tug-loadout.js), the card draft (tug-draft-ui.js) and the statistics page (tug-stats-ui.js) in the look of the menu:
+   a soft blurred ground, rows with thin rules, an orange edge on the chosen entry. Phones and tablets keep the older look. */
+@media (min-width:701px) and (min-height:541px) and (pointer:fine){
+:root:root #tug :is(.tg-screen:has(>.tg-lo),.tg-draftwin),:root .tm-page.tm-stats{--tp-ink:#f1f0e9;--tp-mut:#c3c2ba;--tp-dim:#a9a8a1;--tp-sel:#f59a12;--tp-head:#f9a32b;--tp-card:#101112;color:var(--tp-ink);font-family:Bahnschrift,'Arial Narrow',sans-serif;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+
+/* ---------- choice of the cards ---------- */
+:root:root #tug .tg-screen:has(>.tg-lo){background:linear-gradient(90deg,rgba(10,11,12,.5),rgba(12,13,14,.92) 18%,rgba(12,13,14,.92) 82%,rgba(10,11,12,.5))}
+:root:root #tug .tg-box.tg-lo{width:min(1100px,calc(100% - 32px));max-width:1100px;padding:0;background:none;border:0;box-shadow:none;text-align:left;color:var(--tp-ink)}
+:root:root #tug .tg-lo h2{margin:0;font-size:40px;letter-spacing:.05em;text-transform:uppercase;text-align:left;color:var(--tp-ink)}
+:root:root #tug .tg-lo>p{margin:8px 0 0;font-size:15px;text-align:left;color:#b9b8b0}
+:root:root #tug .tg-lo p.tg-swap{min-height:18px;margin:8px 0 0;color:var(--tp-head)}
+:root:root #tug .tg-lo .tg-chosen{justify-content:flex-start;gap:26px;margin:6px 0 20px}
+:root:root #tug .tg-lo .tg-chosen>span{gap:4px}
+:root:root #tug .tg-lo .tg-chosen button{width:84px;height:82px;background:rgba(255,255,255,.05);border:0;border-bottom:2px solid var(--tp-sel);border-radius:0;color:var(--tp-ink)}
+:root:root #tug .tg-lo .tg-chosen button:hover{background:rgba(255,255,255,.11)}
+:root:root #tug .tg-lo .tg-chosen .tg-gap{border-bottom:2px dashed rgba(255,255,255,.35)}
+:root:root #tug .tg-lo .tg-chosen i{background-size:contain;background-repeat:no-repeat;background-position:center}
+:root:root #tug .tg-lo .tg-chosen small{font-size:10px;letter-spacing:0;color:var(--tp-ink)}
+:root:root #tug .tg-lo .tg-tabs{justify-content:flex-start;gap:34px;margin:0 0 14px;border-bottom:1px solid rgba(255,255,255,.18)}
+:root:root #tug .tg-lo .tg-tabs button{padding:8px 0;background:none;border:0;border-radius:0;font-size:17px;letter-spacing:.7px;color:var(--tp-dim)}
+:root:root #tug .tg-lo .tg-tabs button:hover{color:var(--tp-ink)}
+:root:root #tug .tg-lo .tg-tabs button[aria-selected=true]{color:var(--tp-ink);box-shadow:inset 0 -3px 0 var(--tp-sel)}
+:root:root #tug .tg-lo .tg-tiers{min-height:300px}
+:root:root #tug .tg-lo .tg-tiers section>div{grid-template-columns:repeat(2,1fr);gap:0 40px}
+:root:root #tug .tg-lo .tg-pick{display:flex;flex-direction:row;align-items:center;gap:16px;width:100%;height:64px;padding:0 14px 0 0;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);border-radius:0;opacity:1;text-align:left;color:var(--tp-ink)}
+:root:root #tug .tg-lo .tg-pick i{flex:none;width:64px;height:60px;margin:0 0 0 10px;background-size:contain;background-repeat:no-repeat;background-position:center}
+:root:root #tug .tg-lo .tg-pick span{flex:1;max-width:none;font-size:18px;text-align:left;text-transform:uppercase;color:var(--tp-ink)}
+:root:root #tug .tg-lo .tg-pick small{flex:none;font-size:12px;color:#b9b8b0}
+:root:root #tug .tg-lo .tg-pick:hover{background:rgba(255,255,255,.06)}
+:root:root #tug .tg-lo .tg-pick[aria-pressed=true]{background:linear-gradient(90deg,rgba(245,154,18,.22),transparent);box-shadow:inset 4px 0 0 var(--tp-sel)}
+:root:root #tug .tg-lo footer{justify-content:flex-start;align-items:center;gap:30px;margin:24px 0 0}
+:root:root #tug .tg-lo .tg-levels{gap:20px;margin-right:auto}
+:root:root #tug .tg-lo .tg-levels b{color:#8f9089}
+:root:root #tug .tg-lo footer button{padding:6px 0;background:none;border:0;border-radius:0;font-size:17px;text-transform:uppercase;color:var(--tp-mut)}
+:root:root #tug .tg-lo footer button:hover:not(:disabled){color:var(--tp-ink)}
+:root:root #tug .tg-lo footer button[aria-checked=true]{background:none;color:var(--tp-ink);box-shadow:inset 0 -3px 0 var(--tp-sel);font-weight:700}
+:root:root #tug .tg-lo footer button.tg-hot{padding:12px 44px;background:#46512a;color:#fff;box-shadow:inset 0 0 0 2px var(--tp-sel)}
+:root:root #tug .tg-lo button:not(.tg-hot):focus-visible{outline:2px solid #ffe9a8;outline-offset:-2px}
+:root:root #tug .tg-lo footer button.tg-hot:focus-visible{outline:0}
+:root:root #tug .tg-lo footer button.tg-hot:hover:not(:disabled){filter:brightness(1.12)}
+
+/* ---------- card draft: only the own card carries the orange frame (before the choice: the card under the pointer) ---------- */
+:root:root #tug .tg-screen.tg-draftwin{background:rgba(11,12,13,.9)}
+:root:root #tug .tg-draftwin .tgk-num{background:none;border-left:3px solid var(--tp-sel);border-radius:0;color:var(--tp-ink)}
+:root:root #tug .tg-draftwin .tgk-title h2{color:var(--tp-ink)}
+:root:root #tug .tg-draftwin .tgk-step i{height:3px;border-radius:0}
+:root:root #tug .tg-draftwin .tgk-head footer button{padding:0 0 4px;background:none;border:0;border-bottom:2px solid var(--tp-sel);border-radius:0}
+:root:root #tug .tg-draftwin .tgr-pair .tgk-card{background:var(--tp-card);border:0;border-radius:0;box-shadow:none;outline:0}
+:root:root #tug .tg-draftwin .tgr-pair .tgk-card:is(.tgr-mine,:not(:disabled):hover,:focus-visible),
+:root:root #tug .tg-draftwin .tgr-pair:has(>.tgr-away) .tgk-card:not(.tgr-away){box-shadow:0 0 0 2px var(--tp-sel),0 18px 50px rgba(0,0,0,.6)}
+:root:root #tug .tg-draftwin .tgr-pair .tgk-card.tgr-away:not(:focus-visible){box-shadow:none}
+:root:root #tug .tg-draftwin .tgk-card[data-pick] .tgk-flag{background:var(--tp-card);border-bottom:1px solid rgba(255,255,255,.14);letter-spacing:.14em;font-size:15px;color:var(--tp-head)}
+:root:root #tug .tg-draftwin .tgk-card[data-pick].tgr-away .tgk-flag{background:var(--tp-card);color:#e0877c}
+:root:root #tug .tg-draftwin .tgr-pair .tgk-info{background:var(--tp-card)}
+:root:root #tug .tg-draftwin .tgk-art .tgr-gear s{background:rgba(12,13,14,.7);border:0;border-radius:0}
+:root:root #tug .tg-draftwin .tgr-decks .tgk-tier{background:none;border:0;border-radius:0;box-shadow:none}
+:root:root #tug .tg-draftwin .tgr-decks .tgk-tier h4{background:none;border-bottom:2px solid rgba(255,255,255,.25);color:var(--tp-mut)}
+
+/* ---------- statistics ---------- */
+:root .tm-page.tm-stats{background:linear-gradient(90deg,rgba(10,11,12,.5),rgba(12,13,14,.9) 18%,rgba(12,13,14,.9) 82%,rgba(10,11,12,.5))}
+:root .tm-stats .tm-wrap{width:min(1060px,calc(100% - 32px));max-width:1060px;padding:80px 0 0}
+:root .tm-stats header{flex-direction:row-reverse;justify-content:space-between;align-items:center;margin:0 0 44px}
+:root .tm-stats h2{margin:0;font-size:40px;letter-spacing:.05em;color:var(--tp-ink)}
+:root .tm-stats .tm-b{padding:0 0 4px;background:none;border:0;border-bottom:2px solid var(--tp-sel);border-radius:0;font-family:inherit;font-size:18px;color:var(--tp-ink)}
+:root .tm-stats .tm-b:hover{color:var(--tp-head)}
+:root .tm-stats .tm-cols{grid-template-columns:1fr 1fr;gap:72px}
+:root .tm-stats .tm-panel{padding:0;background:none;border:0}
+:root .tm-stats .tm-panel h3{margin:0;padding:0 0 10px;font-size:14px;letter-spacing:.14em;color:var(--tp-head);border-bottom:1px solid rgba(255,255,255,.18)}
+:root .tm-stats .tm-grid{display:block;margin:0}
+:root .tm-stats .tm-tile{flex-direction:row-reverse;justify-content:space-between;align-items:baseline;min-height:0;padding:9px 2px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}
+:root .tm-stats .tm-tile b{font-size:22px}
+:root .tm-stats .tm-tile small{font-size:15px;text-transform:uppercase;color:var(--tp-mut)}
+:root .tm-stats .tm-two .tm-tile{padding:16px 2px}
+:root .tm-stats .tm-two .tm-tile b{font-size:38px;color:var(--tp-head)}
+:root .tm-stats .tm-panel p{margin:18px 0 0;font-size:14px;color:var(--tp-dim)}
+}

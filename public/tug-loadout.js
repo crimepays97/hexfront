@@ -26,7 +26,7 @@ export function chooseLevel(el, lang) {
   return new Promise((resolve) => {
     let level = storedLevel(), info = null;
     const box = document.createElement('div'); box.className = 'tg-screen';
-    box.innerHTML = `<div class="tg-box"><h2>${t.draftHead}</h2><p>${t.draftNote}</p><footer><span class="tg-levels" role="radiogroup" aria-label="${t.cpu}"><b>${t.cpu}</b>${LEVELS.map((v) => `<button type="button" role="radio" data-level="${v}" data-tip="${t[v]} · ${t.tip[v]}" aria-label="${t[v]}: ${t.tip[v]}">${t[v]}</button>`).join('')}</span>`
+    box.innerHTML = `<div class="tg-box tg-lo"><h2>${t.draftHead}</h2><p>${t.draftNote}</p><footer><span class="tg-levels" role="radiogroup" aria-label="${t.cpu}"><b>${t.cpu}</b>${LEVELS.map((v) => `<button type="button" role="radio" data-level="${v}" data-tip="${t[v]} · ${t.tip[v]}" aria-label="${t[v]}: ${t.tip[v]}">${t[v]}</button>`).join('')}</span>`
       + `<button type="button" data-lo="back">${t.back}</button><button type="button" class="tg-hot" data-lo="go">${t.go}</button></footer></div>`;
     const paint = () => { for (const b of box.querySelectorAll('[data-level]')) b.setAttribute('aria-checked', b.dataset.level === level); try { localStorage.setItem(LEVEL_KEY, level); } catch { /* private window */ } };
     const done = (out) => { el.removeEventListener('keydown', key); info.dispose(); box.remove(); resolve(out); };
