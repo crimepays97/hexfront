@@ -22,7 +22,7 @@ html:root[data-skin] body:has(:is(#tug .tg-lo,#tug .tg-draftwin,.tm-page.tm-stat
 :root:root #tug .tg-lo .tg-chosen i{background-size:contain;background-repeat:no-repeat;background-position:center}
 :root:root #tug .tg-lo .tg-chosen small{font-size:10px;letter-spacing:0;color:var(--tp-ink)}
 :root:root #tug .tg-lo .tg-tabs{justify-content:flex-start;gap:34px;margin:0 0 14px;border-bottom:1px solid rgba(255,255,255,.18)}
-:root:root #tug .tg-lo .tg-tabs button{padding:8px 0;background:none;border:0;border-radius:0;font-size:17px;letter-spacing:.6px;color:var(--tp-dim)}
+:root:root #tug .tg-lo .tg-tabs button{padding:8px 0;background:none;border:0;border-radius:0;font-size:17px;letter-spacing:.04em;color:var(--tp-dim)}
 :root:root #tug .tg-lo .tg-tabs button:hover{color:var(--tp-ink)}
 :root:root #tug .tg-lo .tg-tabs button[aria-selected=true]{color:var(--tp-ink);box-shadow:inset 0 -3px 0 var(--tp-sel)}
 :root:root #tug .tg-lo .tg-tiers{min-height:300px}
