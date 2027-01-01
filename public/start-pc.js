@@ -1,4 +1,6 @@
 // start-pc.js - the start screen on a PC: title, list on the left, account and music top right (styles: start-pc.css). Phones keep the bar of menu-bar.css.
+import { dressWindow } from './start-pre.js';
+
 export const PC_QUERY = '(hover:hover) and (pointer:fine) and (min-height:521px)';
 
 const media = (d) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
@@ -18,6 +20,7 @@ export function dressStart(el, lang) {
   side.append(...el.querySelectorAll('.mb-fl > .mb-f'), ...el.querySelectorAll('.mb-fr > *'));
   list.append(el.querySelector('.mb-brand'), main, side);
   el.prepend(list); // first in the page: the keyboard starts at "find opponent"
+  dressWindow(el, lang);
   // previous, pause, next beside the speaker: they press the buttons of the music panel (game.js), which loads after the menu
   const tools = document.getElementById('tools');
   if (!tools) return;
