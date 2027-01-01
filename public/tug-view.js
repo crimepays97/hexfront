@@ -417,7 +417,7 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   function settle(now) {
     if (now - panelsAt > 500) {
       panelsAt = now;
-      panels = [...el.querySelectorAll('.tg-top,.tg-map,.tg-front,.tg-bottom,.tg-badge,.tg-net,.tch-plate')].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
+      panels = [...el.querySelectorAll('.tg-top,.tg-top button,.tg-frame,.tg-takt,.tg-goal,.tg-map,.tg-front,.tg-bottom,.tg-badge,.tg-net,.tch-plate')].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
     }
     const signs = [];
     for (const n of el.querySelectorAll('.tug-life,.tg-tank')) {
