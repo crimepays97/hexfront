@@ -18,6 +18,7 @@ let el = null, timer = 0;
 export function promoHide() { clearTimeout(timer); if (el) el.hidden = true; }
 /** Shows the promotion; a second one while the first still stands starts it anew. */
 export function promoShow(b, p, lv, { lang, avatars }) {
+  if (!b?.cxp) return; // a promotion of the backdrop or show match comes without an own battle
   if (!el) {
     el = document.createElement('div'); el.id = 'promo'; el.setAttribute('role', 'status');
     el.innerHTML = '<div class="pr-face"><i class="pr-rays"></i><img alt="" draggable="false"><i class="pr-ring"></i><b></b></div><div class="pr-txt"><small></small><strong></strong><span class="pr-pts"></span><span class="pr-use"></span></div>';
