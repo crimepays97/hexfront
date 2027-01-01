@@ -4,7 +4,7 @@ import { facMods } from './factions.js';
 import { RT, oilCostOf, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
 import { plainBonus, RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
-import { esc, num, priceK, sceneArt, sceneUrl, usdMark } from './hotbar.js';
+import { esc, num, priceK, sceneArt, sceneUrl, usdMark, breakable } from './hotbar.js';
 import { tradeTitle, tradeWindow, pctOf, sellPlan, pinBtn } from './trade-win.js';
 
 const T = {
@@ -42,13 +42,13 @@ export function yardbar(ctx) {
 /** The two building cards. Built ones open their window, the others are bought with one click. */
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
-  const hq = `<button type="button" class="hb-card hb-u hb-hq hb-on" data-hq="1" aria-label="${esc(t.hqName + ' · ' + t.hqSub)}">${sceneArt('hq', ctx.faction)}<span class="hb-price">${esc(t.hqSub)}</span></button>`; // the head quarters stands first, set apart: opens the research (Ben 19.12.2026)
+  const hq = `<button type="button" class="hb-card hb-u hb-hq hb-on" data-hq="1" aria-label="${esc(t.hqName + ' · ' + t.hqSub)}">${sceneArt('hq', ctx.faction)}<span class="hb-cu-name">${esc(breakable(t.hqName))}</span><span class="hb-price">${esc(t.hqSub)}</span></button>`; // the head quarters stands first, set apart: opens the research (Ben 19.12.2026)
   return hq + BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel') && (key !== 'chip' || (ctx.faction !== 'cartel' && ctx.faction !== 'krasny' && ctx.faction !== 'freedom'))).map((key) => { // the drug lab belongs to the Cartel alone
     const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key, ctx));
     const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : key === 'air' && has ? `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}` : key === 'fact' && has ? `${ctx.factLv || 1}/${RT.factMax}` : key === 'meth' && has ? `${ctx.methLv || 1}/${RT.methMax}` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'chip' ? t.level(ctx.chipLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key, ctx), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key, ctx) ? t.need : t.build;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" aria-label="${esc(`${t[key]} · ${under} · ${why}`)}">` +
-      `${sceneArt(key, ctx.faction)}<span class="hb-price">${under}</span></button>`;
+      `${sceneArt(key, ctx.faction)}<span class="hb-cu-name">${esc(breakable(t[key]))}</span><span class="hb-price">${under}</span></button>`;
   }).join('');
 }
 

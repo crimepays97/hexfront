@@ -55,7 +55,7 @@ export function spawnButton(ctx) {
 const OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V6.500a5 5 0 0 1 9.700-1.700l-2.300.9A2.500 2.500 0 0 0 9.500 6.500V10h9v10.500h-13V10zM12 12.500a1.700 1.700 0 0 0-.9 3.150V18h1.800v-2.350A1.700 1.700 0 0 0 12 12.500z"/></svg>';
 const LOCK = '<i class="hb-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7.500a5 5 0 0 1 10 0V10h1.500v10.500h-13V10zM9.500 10h5V7.500a2.500 2.500 0 0 0-5 0z"/></svg></i>';
 /** A long German card name breaks between its parts ("Kampf-panzer"), never in the middle of one. */
-export const breakable = (name) => name.replace(/(?<=\p{L}{4})(panzer|schütze|gräber|soldat|faust|helikopter|boss|karre)/u, '\u00ad$1');
+export const breakable = (name) => name.replace(/(?<=\p{L}{4})(panzer|schütze|gräber|soldat|faust|helikopter|boss|karre|gebäude|fabrik|lager|station|system|abwehr|turm)/gu, '\u00ad$1');
 /** ctx.now = { count {key: n}, places, max, cost(key) } in Classic only; ctx.once: Ctrl is held, the cards show and take the instant order. */
 export function hotbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
