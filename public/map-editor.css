@@ -99,8 +99,8 @@ body.stage:has(#mapedit) #units{visibility:hidden}
 /* ---- the PC look (map-editor-look.js adds .cu): plates of the new Classic, colours from classic-tokens.css; a phone or tablet keeps the page above ---- */
 #mapedit .me-cap{display:none}
 #mapedit.cu{color:var(--cu-ink);--me-w:499px;--me-tabs:163px;--me-list:314px;--me-side:328px}
-#mapedit.cu.cu-night{--cu-spawn:#465128}
-#mapedit.cu :is(.me-top,.me-tabs,.me-s,.me-card,.me-o,.me-bar,.me-tl,.me-res,.me-box,.me-note){background:var(--cu-sheet),var(--cu-ground);border:1px solid var(--cu-edge);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);box-sizing:border-box}
+html #mapedit.cu.cu-night{--cu-spawn:#465128}
+#mapedit.cu :is(.me-top,.me-tabs,.me-s,.me-card,.me-o,.me-bar,.me-tl,.me-res,.me-box,.me-note){background:linear-gradient(color-mix(in srgb,var(--cu-ground) 78%,transparent),color-mix(in srgb,var(--cu-ground) 78%,transparent)),var(--cu-sheet),var(--cu-ground);border:1px solid var(--cu-edge);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);box-sizing:border-box}
 #mapedit.cu button{background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:7px;box-shadow:var(--cu-shadow);color:var(--cu-ink);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
 #mapedit.cu button:hover:not(:disabled),#mapedit.cu button:focus-visible{border-color:var(--cu-select)}
 #mapedit.cu button[aria-pressed=true]{background:var(--cu-plate);border-color:var(--cu-select);box-shadow:0 0 0 1px var(--cu-select),0 0 10px rgba(245,154,18,.45);color:var(--cu-ink)}
@@ -168,6 +168,12 @@ body.stage:has(#mapedit) #units{visibility:hidden}
 #mapedit.cu h3{color:var(--cu-ink)}
 #mapedit.cu :is(.me-res p,th,.me-ls p,.me-ls small){color:var(--cu-ink-soft)}
 #mapedit.cu td{border-color:var(--cu-edge)}
+#mapedit.cu .me-r:has([data-act=pick])::before{content:"Werkzeug";flex-basis:100%;color:var(--cu-ink-soft);font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+#mapedit.cu[lang=en] .me-r:has([data-act=pick])::before{content:"Tool"}
+#mapedit.cu .me-r button:is([data-act=pick],[data-act=erase]){display:flex;align-items:center;justify-content:center;gap:8px}
+#mapedit.cu .me-r button:is([data-act=pick],[data-act=erase])::before{content:"";width:17px;height:17px;flex:none;background:currentColor;mask:var(--me-i) center/contain no-repeat}
+#mapedit.cu [data-act=pick]{--me-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3l12 10h-7l-3 7z'/%3E%3C/svg%3E")}
+#mapedit.cu [data-act=erase]{--me-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 20 3 15l10-10 7 7-8 8zM8 11l7 7M12 20h9'/%3E%3C/svg%3E")}
 @media (max-width:1300px){#mapedit.cu{--me-w:419px;--me-tabs:141px;--me-list:256px;--me-side:280px}#mapedit.cu .me-l{grid-template-columns:repeat(2,1fr)}#mapedit.cu .me-top h2{display:none}#mapedit.cu .me-top>.me-g{margin:0 auto 0 0}#mapedit.cu .me-card label{grid-template-columns:72px 1fr}#mapedit.cu .me-tl .me-go{min-width:150px}#mapedit.cu .me-tl .me-cap{display:none}#mapedit.cu .me-tabs button{font-size:12px}#mapedit.cu .me-hint{display:none}#mapedit.cu .me-bar{visibility:hidden}}
 @media (max-width:1060px){#mapedit.cu{--me-w:327px;--me-tabs:125px;--me-list:180px;--me-side:240px}#mapedit.cu .me-top button{min-width:0}#mapedit.cu .me-top button span{display:none}#mapedit.cu .me-top .me-x{white-space:nowrap}#mapedit.cu .me-l{grid-template-columns:repeat(2,1fr)}#mapedit.cu .me-k{height:88px}}
 @media (max-height:820px){#mapedit.cu :is(.me-card,.me-o){padding:10px}#mapedit.cu .me-card{gap:6px}#mapedit.cu .me-card .me-name,#mapedit.cu .me-card label input{height:30px}#mapedit.cu .me-card .me-g{margin:0;gap:6px}#mapedit.cu .me-card .me-g button{height:32px}#mapedit.cu .me-r button{min-height:32px}}
