@@ -153,8 +153,8 @@ export function mount() {
   if (!c.dataset.drag) { c.dataset.drag = '1'; draggable(c, 'console', '.c-head'); sizable(c, { hud: true, ox: 0, oy: 1 }); addEventListener('hf-layout-change', () => { sig = new WeakMap(); redraw(); }); } // the resources can be moved like the other panels (Ben 19.12.2026)
   c.innerHTML = '<div class="cpanel" id="cMain"><div class="hb-tick c-head"><span class="hb-tl">' + (document.documentElement.lang === 'en' ? 'Resources' : 'Ressourcen') + '</span></div><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
-    '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div><button type="button" class="rqs" id="oilQs" data-res="oil"></button></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div><button type="button" class="rqs" id="chipQs" data-res="chip"></button></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
-    '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
+    '<div id="oilbox"><div class="rbox"><div class="cu-t" id="cuOil"><i></i><b></b></div><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div><button type="button" class="rqs" id="oilQs" data-res="oil"></button></div><div class="rbox"><div class="cu-t" id="cuChip"><i></i><b></b></div><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div><button type="button" class="rqs" id="chipQs" data-res="chip"></button></div><div class="rbox" id="shardBox" hidden><div class="cu-t" id="cuShard"><i></i><b></b></div><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
+    '<div id="cMoney"><div class="cu-t" id="cuMoney"><i></i><b></b></div><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
   // Bene 23.12.2026: no captions; the points are the big numbers running towards the cup in the middle, the house bar carries no symbol (removed V643)
@@ -180,6 +180,16 @@ export function mount() {
   }
 }
 
+/** Money, oil and chips as plain text: the new Classic on a PC shows this instead of the seven-segment faces (classic-bar.css). */
+function cuText(inc) {
+  const de = lang !== 'en', loc = de ? 'de-DE' : 'en-US', n = (v) => (v === null || v === undefined ? '-' : v.toLocaleString(loc));
+  const put = (id, label, value) => { const e = document.getElementById(id); if (!e) return; if (e.firstChild.textContent !== label) e.firstChild.textContent = label; if (e.lastChild.textContent !== value) e.lastChild.textContent = value; };
+  const rate = (r) => (r < 0 ? '−' : '+') + Math.abs(r || 0).toLocaleString(loc) + '/s';
+  put('cuMoney', (de ? 'Geld' : 'Money') + (inc.value === null ? '' : ' · ' + (inc.value < 0 ? '−' : '+') + Math.abs(inc.value).toLocaleString(loc) + ' $/s'), n(last.money) + (last.money === null ? '' : ' $'));
+  put('cuOil', (de ? 'Öl ' : 'Oil ') + rate(lastRes.oilRate), n(lastRes.oil));
+  put('cuChip', (lastRes.chipKind === 'scrap' ? (de ? 'Schrott ' : 'Scrap ') : 'Chips ') + rate(lastRes.chipRate), n(lastRes.chips));
+  put('cuShard', (de ? 'Splitter ' : 'Shards ') + rate(lastRes.shardRate), n(lastRes.shards));
+}
 const setText = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
 let lastFrac = 0, lastTickFrac = 0, lastTown = null;
 
@@ -279,7 +289,7 @@ export function update(rt) {
   lastTickFrac = tk.frac;
   const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;
   const it = document.getElementById('incT'); it.hidden = inc.value === null;
-  setText('incT', inc.value === null ? '' : (inc.value < 0 ? '− ' : '+ ') + Math.abs(inc.value).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE') + ' $/s'); it.classList.toggle('neg', inc.value < 0); it.title = t.incomeAria;
+  setText('incT', inc.value === null ? '' : (inc.value < 0 ? '− ' : '+ ') + Math.abs(inc.value).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE') + ' $/s'); it.classList.toggle('neg', inc.value < 0); it.title = t.incomeAria;  cuText(inc);
   const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };
   sa('moneyCv', t.moneyAria, last.money === null ? '-' : last.money);
   redraw();
