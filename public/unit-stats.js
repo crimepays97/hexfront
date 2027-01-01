@@ -73,11 +73,12 @@ function menuView(info) {
 }
 /** The turning 3D preview in the window; nothing when the thing has no model. */
 function showModel(m, tall = false) { // tall: the hovered card, the model has the whole height of the window
-  const want = m ? `${m.key}|${m.fac ?? ''}|${m.level}|${m.foe}|${tall}` : '';
+  const cu = typeof document !== 'undefined' && document.body.classList.contains('cu'); // the new Classic: a narrow upright field (classic-bar.css)
+  const want = m ? `${m.key}|${m.fac ?? ''}|${m.level}|${m.foe}|${tall}|${cu}` : '';
   if (!want && model) model.canvas.hidden = true;
   if (want === shown) { if (want && model) model.canvas.hidden = false; return; }
   shown = want;
-  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); model.size(...(tall === 'site' ? [370, 154] : tall === 'full' ? [370, 294] : tall ? [172, 296] : [176, 148])); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
+  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); model.size(...(cu ? [112, 164] : tall === 'site' ? [370, 154] : tall === 'full' ? [370, 294] : tall ? [172, 296] : [176, 148])); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
   else if (model) model.canvas.hidden = true;
 }
 const PIC = { mgx: 'mg', tux: 'tun' }; // no card of their own: the picture of the nearest one

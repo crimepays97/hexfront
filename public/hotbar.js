@@ -50,10 +50,12 @@ export function spawnButton(ctx) {
   const s = ctx.squad, n = Object.values(ctx.queue || {}).reduce((a, v) => a + v, 0);
   if (!s || !n) return '';
   const t = T[ctx.lang === 'de' ? 'de' : 'en'];
-  return `${ctx.space ? SPACE_KEY : ''}<b>${t.spawn}</b><span>${n}</span><span class="sp-cost"><span>${priceK(s.m, ctx.lang)} $</span>${s.c ? `<span>${uiIcon('chip', 13)}${s.c}</span>` : ''}${s.s ? `<span>${uiIcon('scrap', 13)}${s.s}</span>` : ''}</span>`;
+  return `${ctx.space ? SPACE_KEY + `<i class="sp-lbl">${ctx.lang === 'de' ? 'Leertaste' : 'Space'}</i>` : ''}<b>${t.spawn}</b><span>${n}</span><span class="sp-cost"><span>${priceK(s.m, ctx.lang)} $</span>${s.c ? `<span>${uiIcon('chip', 13)}${s.c}</span>` : ''}${s.s ? `<span>${uiIcon('scrap', 13)}${s.s}</span>` : ''}</span>`;
 }
 const OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V6.500a5 5 0 0 1 9.700-1.700l-2.300.9A2.500 2.500 0 0 0 9.500 6.500V10h9v10.500h-13V10zM12 12.500a1.700 1.700 0 0 0-.9 3.150V18h1.800v-2.350A1.700 1.700 0 0 0 12 12.500z"/></svg>';
 const LOCK = '<i class="hb-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7.500a5 5 0 0 1 10 0V10h1.500v10.500h-13V10zM9.500 10h5V7.500a2.500 2.500 0 0 0-5 0z"/></svg></i>';
+/** A long German card name breaks between its parts ("Kampf-panzer"), never in the middle of one. */
+export const breakable = (name) => name.replace(/(?<=\p{L}{4})(panzer|schütze|gräber|soldat|faust|helikopter|boss|karre|gebäude|fabrik|lager|station|system|abwehr|turm)/gu, '\u00ad$1');
 /** ctx.now = { count {key: n}, places, max, cost(key) } in Classic only; ctx.once: Ctrl is held, the cards show and take the instant order. */
 export function hotbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
@@ -70,10 +72,10 @@ export function hotbar(ctx) {
     const why = !ctx.live ? t.off : gate ? t.junta : shut ? t.shut(ROMAN[tierIn(key, true)], priceK(XP.tier[tierIn(key, true)], lang)) : noField ? t.field : noRoom ? (ctx.squad ? t.sqFull : t.full) : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key, ctx.research?.spot))} · ${ctx.squad ? t.sqTip : t.tip}`;
     return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${HEAL_UNITS.has(key) ? ' hb-healer' : ''}${TOOL_UNITS.has(key) ? ' hb-utility' : ''}${off ? ' hb-off' : ''}${shut || (gate && ctx.squad) ? ' hb-shut' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `${sceneArt(key, ctx.faction)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
-      `<span class="hb-price">${priceK(price, lang)}</span>` + (shut || (gate && ctx.squad) ? LOCK : '') + levelMark(ctx, key, lang) +
+      `<span class="hb-price">${priceK(price, lang)}</span><span class="hb-cu-name">${esc(breakable(name))}</span>` + (shut || (gate && ctx.squad) ? LOCK : '') + levelMark(ctx, key, lang) +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
-      (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${uiIcon('chip', 12)}${cp}</i>` : '') +
+      (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}" data-ch>${uiIcon('chip', 12)}${cp}</i>` : '') +
       (sp ? `<i class="hb-chip${noScrap ? ' hb-short' : ''}">${uiIcon('scrap', 12)}${sp}</i>` : '') +
       (MONEY_UNITS.has(key) ? usdMark : '') + (HEAL_UNITS.has(key) ? healMark : '') + (TOOL_UNITS.has(key) ? toolMark : '') + (n > 0 ? `<b class="hb-count">${n}</b>` : '') + nowBadge(ctx, key) + `</button>`;
   };
@@ -81,12 +83,16 @@ export function hotbar(ctx) {
     const keys = UNIT_CARDS.filter((k) => k !== 'bos' /* the Cartel boss is no card (Bene 21.12.2026) */ && tierIn(k, ctx.research?.spot) === tier && unitOpen(k, ctx.faction) && (ctx.squad || !ALT_CARDS.has(k)) && !(k === 'uzi' && !ctx.faction && ctx.noHood));
     const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${ROMAN[tier]}`;
     const up = ctx.live && ctx.tier?.next === tier; // the next one in order, it only costs money (type-levels.js tierBuy)
-    return `<div class="hb-tier hb-open"><div class="hb-tb" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
+    const folded = !!ctx.folded?.has(tier), locked = keys.length > 0 && keys.every((k) => tierShut(k, ctx.research)); // folding: the new Classic on a PC (classic-bar.css)
+    return `<div class="hb-tier hb-open${folded ? ' hb-fold' : ''}" style="--n:${keys.length + (tier === 1 && ctx.lead && !ctx.apart ? 1 : 0)}"><div class="hb-tb" data-fold="${tier}" aria-expanded="${!folded}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
+      `<span class="hb-cu">${lang === 'de' ? 'Stufe' : 'Tier'} ${ROMAN[tier]}</span>` + (locked ? `<i class="hb-cu hb-cu-lock"></i>` : '') + (folded && ordered ? `<b class="hb-cu hb-cu-n">${ordered}</b>` : '') +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
-      `</div><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}${up ? `<b class="hb-tup hb-tup${tier}${ctx.money < ctx.tier.cost ? ' hb-tpoor' : ''}" role="button" data-tierup aria-label="${esc(t.openAria(ROMAN[tier], ctx.tier.cost.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')))}">${OPEN}<span>${t.open}<small>${priceK(ctx.tier.cost, lang)} $</small></span></b>` : ''}</div></div>`;
+      `</div><div class="hb-row">${tier === 1 && ctx.lead && !ctx.apart ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}${up ? `<b class="hb-tup hb-tup${tier}${ctx.money < ctx.tier.cost ? ' hb-tpoor' : ''}" role="button" data-tierup aria-label="${esc(t.openAria(ROMAN[tier], ctx.tier.cost.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')))}">${OPEN}<span>${t.open}<small>${priceK(ctx.tier.cost, lang)} $</small></span></b>` : ''}</div></div>`;
   }).join('');
+  // the new surface: the workers are no fighting units, their card stands in a group of its own left of tier I
+  const workers = ctx.apart && ctx.lead ? `<div class="hb-tier hb-open hb-workers" style="--n:1"><div class="hb-row">${ctx.lead}</div></div>` : '';
   const head = ctx.squad ? `<div class="hb-tick hb-fort${ctx.squad.field >= ctx.squad.cap ? ' hb-full' : ''}" title="${esc(t.fieldTip)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${ctx.squad.field}/${ctx.squad.cap}</b></div>` : max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${ctx.once && ctx.now ? `${ctx.now.places}/${ctx.now.max}` : `${total}/${max}`}</b></div>` : '';
-  return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
+  return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${workers}${cards}</div>`;
 }
 
 /** The badge of rank in the window of the next level: as many golden stripes as the level. */
@@ -107,7 +113,7 @@ const nowBadge = (ctx, key) => (ctx.now?.count[key] ? `<b class="hb-count hb-onc
 /** The card while Ctrl is held: a quarter of the price, once, with the next wave. */
 function onceCard(ctx, key, lang, t) {
   const c = ctx.now.cost(key), off = !ctx.live || needsJunta(key, ctx.faction, ctx.research) || ctx.now.places + placesOf(key) > ctx.now.max || ctx.money < c.m || (ctx.chips || 0) < c.c || (ctx.scrap || 0) < c.s;
-  return `<button type="button" class="hb-card hb-u hb-1x${off ? ' hb-off' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${cardName(key, lang)} · ${num(c.m, lang)} $ · ${t.once}`)}">${sceneArt(key, ctx.faction)}<span class="hb-price">${priceK(c.m, lang)}</span>` +
+  return `<button type="button" class="hb-card hb-u hb-1x${off ? ' hb-off' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${cardName(key, lang)} · ${num(c.m, lang)} $ · ${t.once}`)}">${sceneArt(key, ctx.faction)}<span class="hb-price">${priceK(c.m, lang)}</span><span class="hb-cu-name">${esc(cardName(key, lang))}</span>` +
     (c.c ? `<i class="hb-chip">${uiIcon('chip', 12)}${c.c}</i>` : '') + (c.s ? `<i class="hb-chip">${uiIcon('scrap', 12)}${c.s}</i>` : '') + nowBadge(ctx, key) + '</button>';
 }
 

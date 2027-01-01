@@ -1,0 +1,4 @@
+/* classic-night.css - what classic-tokens.css does not cover at night: the text colours of the windows (classic-windows.css), light enough for the dark plates. */
+html:root body.cu.cu-night{--cuw-good:#86db8f;--cuw-bad:#ff9d8f;--cuw-gold:#ffd27a;--cuw-well:rgba(0,0,0,.28);--cuw-line:rgba(255,255,255,.18);--cuw-scrim:rgba(0,0,0,.6)}
+/* the choice "UI-Style" (options) only exists where the new surface does: a PC (classic-layout.js) */
+@media not all and (hover:hover) and (pointer:fine) and (min-height:521px){#optUiRow{display:none!important}}

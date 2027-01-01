@@ -41,6 +41,7 @@ const zoomVar = () => document.documentElement.style.setProperty('--u2-z', Math.
 /** Tutorial highlight: opens the tab that holds `el` when its menu is hidden. Returns true if a tab was switched. */
 export function ui2Reveal(el) {
   if (!ui2Active()) return false;
+  el.closest('.hb-tier.hb-fold')?.querySelector('[data-fold]')?.click(); // a folded tier opens for the tutorial
   const bar = el.closest('#hotbar,#fortbar,#tacbar,#yardbar'), i = bar ? TABS.findIndex((t) => t[0] === bar.id) : -1;
   if (i < 0 || i === tab) return false;
   ui2Tab(i); return true;

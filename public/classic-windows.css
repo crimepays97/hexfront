@@ -1,0 +1,111 @@
+/* classic-windows.css - the windows of the new Classic: research, options, tooltips, messages, end screen. Only body.cu (classic-layout.js).
+   Surfaces come from classic-tokens.css, so the night follows by itself; --cuw-* are the few colours of text on a plate (night: classic-night.css).
+   The order bar and its cards are in classic-bar.css. */
+html:root body.cu{--cuw-good:#2f6b1d;--cuw-bad:#a3271b;--cuw-gold:#6b4700;--cuw-well:rgba(74,58,14,.08);--cuw-line:rgba(74,58,14,.28);--cuw-scrim:rgba(40,30,8,.42)}
+
+/* ---- the frame: sheet metal, and plates on it ---- */
+html:root body.cu :is(#rtree .rv-win,#optwin .ow-box,#sitpick .sk-w){background:var(--cu-sheet),var(--cu-ground);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:15px;box-shadow:0 18px 60px rgba(0,0,0,.45),var(--cu-shadow)}
+html:root body.cu :is(#cardtip,#tmTip,#sqscale,#pausebox,#studydone,#help.panel,#radio,#msg,#alerts .al,.sitdock .sd,.ftag,#inc .box,#fin .box){background:var(--cu-plate);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:13px;box-shadow:var(--cu-shadow);backdrop-filter:none;text-shadow:none}
+
+/* ---- research ---- */
+html:root body.cu #rtree{background:var(--cuw-scrim)}
+html:root body.cu #rtree .rv-win{font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;overflow:hidden}
+html:root body.cu #rtree .rv-head{background:var(--cu-plate);border-bottom:1px solid var(--cu-edge)}
+html:root body.cu #rtree :is(.rv-head div b,.rv-head div span,.rv-all h4,.rv-fh,.rv-tree h4,.rv-tree h4 b,.rv-tree h4 small,.rv-tl,.rv-tl b,.rv-tl small,.rv-fh small,.rv-foot){color:var(--cu-ink)}
+html:root body.cu #rtree :is(.rv-money,.rv-head .rv-money){color:var(--cuw-gold)}
+html:root body.cu #rtree .rv-x{background:var(--cu-plate);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:9px;box-shadow:var(--cu-shadow)}
+html:root body.cu #rtree :is(.rv-all,.rv-fork-box:not([style*="--bg"])){background:var(--cuw-well);border-color:var(--cuw-line);border-radius:13px}
+/* tiles with a picture (style="--bg") stay as they are: dark picture, light letters */
+html:root body.cu #rtree .rv-n:not([style*="--bg"]){background:var(--cu-plate);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:13px;box-shadow:var(--cu-shadow)}
+html:root body.cu #rtree .rv-n:not([style*="--bg"]) :is(b,.rv-what,.rv-tier,.rv-li,.rv-needs small,.rv-needs i){color:var(--cu-ink)}
+html:root body.cu #rtree .rv-n:not([style*="--bg"]) .rv-cost{color:var(--cuw-gold);border-color:var(--cuw-line)}
+html:root body.cu #rtree .rv-n:not([style*="--bg"]) :is(.rv-note,.rv-tier em){color:var(--cuw-bad)}
+html:root body.cu #rtree .rv-fork-box:not([style*="--bg"]) :is(h3,h3 span,h3 small){color:var(--cuw-bad)}
+html:root body.cu #rtree .rv-n[style*="--bg"]{border-radius:13px}
+html:root body.cu #rtree :is(.rv-n.rv-ready,.rv-tree .rv-cell .rv-n.rv-ready){border-color:var(--cu-select);box-shadow:0 0 0 2px var(--cu-select)}
+html:root body.cu #rtree :is(.rv-n.rv-done,.rv-tree .rv-cell .rv-n.rv-done,.rv-n.rv-busy){border:2px solid var(--cuw-good)}
+html:root body.cu #rtree .rv-n:not([style*="--bg"]) :is(.rv-needs i.ok),html:root body.cu #rtree .rv-n.rv-done:not([style*="--bg"]) .rv-cost{color:var(--cuw-good)}
+html:root body.cu #rtree .rv-n u{background:var(--cuw-good)}
+html:root body.cu #rtree .rv-lines path{stroke:var(--cuw-line)}
+html:root body.cu #rtree .rv-lines path.on{stroke:var(--cuw-good)}
+html:root body.cu #rtree .rv-lines path.fk{stroke:var(--cuw-bad)}
+/* the detail panel of a research */
+html:root body.cu #rtree .rv-di{background:var(--cu-plate);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:13px;box-shadow:var(--cu-shadow)}
+html:root body.cu #rtree .rv-di :is(b,strong,span,small,li,p,h3,h4,.rv-dwhat,.rv-dh,.rv-di,.rv-df){color:var(--cu-ink)}
+html:root body.cu #rtree .rv-di :is(.rv-dcost,.rv-time){color:var(--cuw-gold)}
+html:root body.cu #rtree .rv-di :is(.rv-buy,.rv-back){background:var(--cu-head);color:var(--cu-head-ink);border:1px solid var(--cu-edge);border-radius:13px;box-shadow:var(--cu-shadow)}
+html:root body.cu #rtree .rv-di :is(.rv-buy,.rv-back) :is(b,span,small){color:var(--cu-head-ink)}
+html:root body.cu #rtree .rv-di :is(.rv-model,.rv-bimg){background-color:#15140f;border-radius:9px}
+
+/* ---- options ---- */
+html:root body.cu #optwin{background:var(--cuw-scrim);color:var(--cu-ink)}
+html:root body.cu #optwin .ow-box{overflow:hidden}
+html:root body.cu #optwin header{background:var(--cu-plate);border-bottom:1px solid var(--cu-edge)}
+html:root body.cu #optwin :is(h2,h3,em){color:var(--cu-ink)}
+html:root body.cu #optwin .ow-tabs{gap:8px;padding:10px 14px;border-bottom:1px solid var(--cuw-line)}
+html:root body.cu #optwin .ow-body{background:var(--cu-plate);margin:12px 14px 14px;border:1px solid var(--cu-edge);border-radius:13px}
+html:root body.cu #optwin :is(.ow-x,.ow-tabs button,.ow-btn,#uiResetBtn,#optDev button,#colReset,#gfxMenu button,#langMenu button,.km-facs button,.km-trash,.km-cat){color:var(--cu-ink);background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:13px;box-shadow:var(--cu-shadow)}
+html:root body.cu #optwin :is(.ow-tabs button[aria-selected="true"],#gfxMenu button.sel,#langMenu button.sel,.km-facs button[aria-pressed="true"],.km-cat.on){background:var(--cu-head);color:var(--cu-head-ink);border-color:var(--cu-select);box-shadow:0 0 0 3px var(--cu-select)}
+html:root body.cu #optwin :is(.ow-x,.ow-btn,#uiResetBtn,#optDev button,#colReset,.ow-tabs button:not([aria-selected="true"]),.km-trash):hover{color:var(--cu-ink);background:var(--cu-plate);border-color:var(--cu-select)}
+html:root body.cu #optwin :is(.ow-row,#colPop){border-color:var(--cuw-line)}
+html:root body.cu #optwin :is(input[type=range],input[type=checkbox]){accent-color:var(--cu-head)}
+html:root body.cu #optwin :is(select,.km-pre input){color:var(--cu-ink);background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:9px}
+html:root body.cu #optwin option{color:var(--cu-ink);background:var(--cu-ground)}
+html:root body.cu #optwin .km-set{background:var(--cuw-well);border-color:var(--cuw-line);border-radius:13px}
+html:root body.cu #optwin .km-set.rec{border-color:var(--cu-select)}
+html:root body.cu #optwin kbd{color:var(--cu-ink);background:var(--cu-plate);border:1px solid var(--cu-edge)}
+/* the cards of the key mapper are pictures: they keep light letters on their dark foot */
+html:root body.cu #optwin .km-card{color:#fff;border-color:var(--cu-edge);border-radius:9px;overflow:hidden}
+html:root body.cu #optwin .km-card.on{border:2px solid var(--cu-select);box-shadow:0 0 0 2px var(--cu-select)}
+
+/* ---- tooltips ---- */
+html:root body.cu #cardtip{font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
+html:root body.cu #cardtip::after{display:none}
+html:root body.cu #cardtip :is(.ct-name,.ct-row,.ct-row b,.ct-note,.ct-desc){color:var(--cu-ink);border-color:var(--cuw-line)}
+html:root body.cu #cardtip .ct-row b.ct-up{color:var(--cuw-gold)}
+html:root body.cu #cardtip .ct-row b i.ct-base{color:var(--cu-ink-soft)}
+html:root body.cu #cardtip canvas.ct-model{background:#15140f;border-radius:9px}
+html:root body.cu :is(#tmTip,#sqscale) :is(b,i,small,span){color:var(--cu-ink)}
+html:root body.cu .ftag:is(:hover,:focus-visible){background:var(--cu-head);color:var(--cu-head-ink);border-color:var(--cu-select)}
+
+/* ---- messages ---- */
+html:root body.cu #msg{color:var(--cu-ink)}
+html:root body.cu #pausebox :is(.pb-t,.pb-s){color:var(--cu-ink);text-shadow:none}
+html:root body.cu :is(#pausebox .pb-go,#inc button,#fin button){background:var(--cu-head);color:var(--cu-head-ink);border:1px solid var(--cu-edge);border-radius:13px;box-shadow:var(--cu-shadow)}
+html:root body.cu #studydone :is(b,span){color:var(--cu-ink)}
+html:root body.cu #studydone small{color:var(--cuw-good)}
+html:root body.cu #studydone .res-art{background-color:#15140f;border-radius:9px}
+html:root body.cu #studydone .res-static{display:none}
+html:root body.cu #alerts .al{overflow:hidden}
+html:root body.cu #alerts .al :is(b,span,small,em){color:var(--cu-ink);text-shadow:none}
+html:root body.cu .sitdock{color:var(--cu-ink)}
+html:root body.cu .sitdock .sd :is(b,span,small,em,div){color:var(--cu-ink);text-shadow:none}
+html:root body.cu #help.panel :is(b,p,li,span,h3,h4,td,th){color:var(--cu-ink)}
+html:root body.cu #radio :is(.rd-t,.rd-note,.rd-l){color:var(--cu-ink);border-color:var(--cuw-line)}
+html:root body.cu #radio button{background:var(--cu-plate);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:9px;box-shadow:var(--cu-shadow)}
+html:root body.cu #radio input{accent-color:var(--cu-head)}
+html:root body.cu :is(#inc,#fin){--ac:var(--cu-ink);--ln:var(--cu-edge);font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
+html:root body.cu :is(#inc,#fin) :is(.it,.ir,.ii,.il,.ia){color:var(--cu-ink)}
+html:root body.cu #bn .band{background:var(--cu-sheet),var(--cu-ground);color:var(--cu-ink);box-shadow:var(--cu-shadow);backdrop-filter:none}
+html:root body.cu #bn .band :is(b,span,small,div){color:var(--cu-ink);text-shadow:none}
+html:root body.cu #bn .band :is(.l1,.l2){background:var(--cu-head);box-shadow:none}
+
+/* ---- the end screen (stats-view.css): it draws with --sv-* ---- */
+html:root body.cu #svEnd{--sv-ac:var(--cu-ink);--sv-tx:var(--cu-ink);--sv-dim:var(--cu-ink-soft);--sv-ln:var(--cuw-line);--sv-edge:var(--cu-edge);--sv-bg:var(--cu-ground);--sv-card:var(--cu-plate);--sv-win:var(--cuw-good);--sv-loss:var(--cuw-bad);--sv-foe:var(--cuw-bad);color:var(--cu-ink)}
+html:root body.cu #svEnd .sv-wrap{background:var(--cu-sheet),var(--cu-ground);border-inline:1px solid var(--cu-edge)}
+html:root body.cu #svEnd :is(.sv-body,.sv-hero2,.sv-mc){background:var(--cu-plate);text-shadow:none}
+html:root body.cu #svEnd :is(.sv-tab.on,.sv-tab:not(.on):hover){color:var(--cu-head-ink);background:var(--cu-head);box-shadow:inset 0 -3px var(--cu-select)}
+html:root body.cu #svEnd .sv-foot .sv-b:hover:not(:disabled){color:var(--cu-ink);background:var(--cu-plate);border-color:var(--cu-select)}
+html:root body.cu #svEnd .sv-foot .sv-b.main,html:root body.cu #svEnd .sv-foot .sv-b.main:hover:not(:disabled){color:var(--cu-head-ink);background:var(--cu-head)}
+html:root body.cu #svEnd .sv-ehead{background:var(--cu-sheet),var(--cu-ground);border-bottom:1px solid var(--cu-edge);box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--cu-ink)}
+html:root body.cu #svEnd .sv-ehead .sv-sub{color:var(--cu-ink-soft)}
+/* the tutorial window (.tu-box) and its highlight */
+html:root body.cu .tu-box{--ac:var(--cu-select);background:var(--cu-sheet),var(--cu-ground);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+html:root body.cu .tu-box h2{color:var(--cu-ink)}
+html:root body.cu .tu-box .tu-h{background:var(--cu-plate);border-left-color:var(--cu-select)}
+html:root body.cu .tu-b button{font:700 13px Bahnschrift,'Segoe UI',sans-serif;background:var(--cu-plate);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:7px}
+html:root body.cu .tu-b .tu-go{background:var(--cu-head);color:var(--cu-head-ink)}
+html:root body.cu .tu-b .tu-q{background:transparent;border-color:transparent}
+html:root body.cu .tu-box.end.won h2{color:var(--cuw-good)}
+html:root body.cu .tu-box.end.lost h2{color:var(--cuw-bad)}
+

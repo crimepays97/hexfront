@@ -12,7 +12,7 @@ import { XP } from "../public/xp.js";
 // @ts-ignore
 import { badgeModel } from "../public/commander-ui.js";
 // @ts-ignore
-import { promoModel } from "../public/promo.js";
+import { promoModel, promoShow } from "../public/promo.js";
 // @ts-ignore
 import { hotbar } from "../public/hotbar.js";
 
@@ -23,6 +23,9 @@ const step = (b: any) => { const ev: any[] = []; b.tick = 6; vetStep(b, ev); ret
 const lift = (b: any, lv: number, p = 0) => { b.cxp[p] = XP.steps[lv - 1]; };
 
 describe("commander level and levels of unit types in the new Classic", () => {
+  it("a promotion without an own battle (backdrop match) is ignored instead of failing", () => {
+    expect(() => promoShow(null, 0, 2, { lang: "de", avatars: null })).not.toThrow();
+  });
   it("a kill is worth its price to the player, a loss a quarter; all units share one pot", () => {
     const b = make(), [ak, gl] = buy(b, 0, { ak: 1, gl: 1 }), [zar, z2] = buy(b, 1, { zar: 2 });
     zar.dead = true; zar.killer = ak.id; step(b);

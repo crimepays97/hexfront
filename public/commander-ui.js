@@ -30,6 +30,7 @@ export function commanderBadges(b, { me, lang, show, avatars }) {
     const d = el.children[i], m = badgeModel(b, p, i === 0, lang), key = JSON.stringify([m, avatars?.[p] ?? b.factions?.[p]]);
     if (d.dataset.k === key) return;
     d.dataset.k = key; d.setAttribute('aria-label', m.title); d.lastChild.textContent = m.lv;
+    document.getElementById(i === 0 ? 'scNmMe' : 'scNmFoe')?.setAttribute('data-lv', `${lang === 'en' ? 'Level' : 'Stufe'} ${m.lv}`); // under the name in the new Classic (classic-bar.css)
     // XP: nobody needs every step of it, whole percents are enough
     d.querySelector('.cm-x s').style.width = `${Math.round(m.part * 100)}%`;
     faceInto(d.querySelector('.cm-p'), faceOf(b, p, avatars));
