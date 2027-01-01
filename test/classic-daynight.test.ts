@@ -23,6 +23,15 @@ describe('classic surface follows the day of the map', () => {
     expect(nightAt(20.7)).toBe(true);
     expect(nightAt(24)).toBe(true);
   });
+  it('keeps the chosen UI style at every hour', () => {
+    const at = (mode: string, night: number) => { const b = body('cu'); applyNight(b, night, mode); return b.set.has('cu-night'); };
+    expect([at('auto', 0), at('auto', 1)]).toEqual([false, true]);
+    expect([at('light', 0), at('light', 1)]).toEqual([false, false]);
+    expect([at('dark', 0), at('dark', 1)]).toEqual([true, true]);
+    const other = body();
+    applyNight(other, 1, 'dark');
+    expect(other.set.has('cu-night')).toBe(false);
+  });
   it('leaves other surfaces alone and takes the night off again', () => {
     const other = body();
     applyNight(other, 1);
