@@ -8,9 +8,9 @@ import { RT, workerPrice, oilSellOf } from './rt.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, facMods, logoSvg } from './factions.js';
 import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
 import { createCardModel } from './card-model.js';
-import { cardTip, cardStats, fortPrice, levelSwitch, buildTip, unitLevels, levelMark } from './card-tip.js';
+import { cardTip, fortPrice, levelSwitch, buildTip, unitLevels, levelMark } from './card-tip.js';
 import { FORT_KINDS } from './sim.js';
-import { statTag, initStatHint, statIcon } from './stat-icons.js';
+import { initStatHint, statIcon } from './stat-icons.js';
 import { GUNSHIP, NUKE, UNITS, BOSS, speedAlt } from './sim.js';
 import { bossShare } from './houses.js';
 import { VIP_W, vipText } from './vip.js';
@@ -139,25 +139,24 @@ export function openUnits(lang, back) {
   const unitsOf = (f) => WIKI_CARDS.filter((k) => cardIn(k, f));
   // a unit type with levels has the same switch as an emplacement: mark, picture, numbers and price of level II and III
   const kcBody = (key, fac, lv) => {
-    const st = cardStats(key, ALT_RES, fac, lv || 1), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = unitChips(key, fac, ALT_RES), // prices and numbers as in "Classic Alternativ"; Krasny Vektor needs no microchips
+    // only name and price (and the level switch) on the picture: the numbers come on hover (info) and on a click in the show room (Bene 02.01.2027)
+    const ch = unitChips(key, fac, ALT_RES), // prices and numbers as in "Classic Alternativ"; Krasny Vektor needs no microchips
     sc = unitScrap(key, fac, ALT_RES);
-    const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}${lv > 1 ? `<div class="lv-mark um-lv">${levelMark(lv)}</div>` : ''}${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${VIP_W.has(key) ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${VIP_W.has(key) ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, { ...ALT_RES, ul: { [key]: lv || 1 } }) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + (st.armorVal ? row(t.armor, K(st.armorVal), 'armor') : '') /* without armour only the hover window and the show room name it (Bene 26.12.2026) */ + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, metres(st.range, l), 'range') : '') : ''}</article>`;
+    return `<div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}${lv > 1 ? `<div class="lv-mark um-lv">${levelMark(lv)}</div>` : ''}${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${VIP_W.has(key) ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${VIP_W.has(key) ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, { ...ALT_RES, ul: { [key]: lv || 1 } }) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div></article>`;
   };
   const kc = (key, fac) => { const lv = unitLevels(key) ? 1 : 0; return `<article class="um-k um-show" data-k="${key}"${fac ? ` data-fac="${fac}"` : ''}${lv ? ' data-lv="1"' : ''} tabindex="0" role="button">${kcBody(key, fac, lv)}</article>`; };
   // the worker is no unit card but leads the Tier I row, as in the unit bar; La Familia hires none (Bene 24.12.2026)
   const workerCtx = (p) => ({ alt: true, faction: p, workers: facMods(p).startWorkers, free: facMods(p).startWorkers });
   const workerKc = (p) => {
     const m = facMods(p); if (m.noWorkers) return '';
-    const de = l === 'de', row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<article class="um-k um-show" data-k="worker" data-fac="${p}" tabindex="0" role="button"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp"><small class="um-from">${de ? 'ab' : 'from'}</small> ${(workerPrice(0, p, true) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${(RT.altWorkerPay[p] ?? RT.workerPay).toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
+    const de = l === 'de';
+    return `<article class="um-k um-show" data-k="worker" data-fac="${p}" tabindex="0" role="button"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp"><small class="um-from">${de ? 'ab' : 'from'}</small> ${(workerPrice(0, p, true) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div></article>`;
   };
   // an emplacement and the boss SUV: the same card as a unit, the numbers slide over the picture (Bene 29.12.2026). An emplacement with upgrades (artillery, MG nest, anti-tank) has the switch for level 1 to 3
   const isFort = (key) => FORT_CARDS.includes(key) || isWall(key) || EXTRA.includes(key);
   const fortBody = (key, fac, lv) => {
-    const st = cardStats(key, ALT_RES, fac, lv || 1), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), k = (n) => (n / 1000).toLocaleString(l) + ' K', up = lv > 1 ? fortPrice(key, lv) : null;
-    const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`, hp = key === 'wire' || key === 'tun' ? 0 : key === 'bsv' ? UNITS.bsv.hp : st?.hp; // wire and tunnel: their length counts, it stands in the window
-    return `<div class="um-pic">${FORT_FACTION[key] ? facsOf([FORT_FACTION[key]]) : ''}</div>${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${key === 'bsv' ? vipText(fac, l).car : cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${key === 'bsv' ? OWN[l].noCard : `${up ? '+' : ''}${k(up ? up.up : priceIn(key, true))}`}${up ? `<i>${l === 'de' ? 'gesamt' : 'total'} ${k(up.total)}</i>` : ''}</div>${hp ? row(t.hp, K(Math.round(hp)), 'hp') : ''}${st?.armorVal ? row(t.armor, K(st.armorVal), 'armor') : ''}${st?.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : ''}${st?.range ? row(t.range, metres(st.range, l), 'range') : ''}`;
+    const k = (n) => (n / 1000).toLocaleString(l) + ' K', up = lv > 1 ? fortPrice(key, lv) : null;
+    return `<div class="um-pic">${FORT_FACTION[key] ? facsOf([FORT_FACTION[key]]) : ''}</div>${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${key === 'bsv' ? vipText(fac, l).car : cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${key === 'bsv' ? OWN[l].noCard : `${up ? '+' : ''}${k(up ? up.up : priceIn(key, true))}`}${up ? `<i>${l === 'de' ? 'gesamt' : 'total'} ${k(up.total)}</i>` : ''}</div>`;
   };
   const fortCard = (key, fac) => {
     const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;
