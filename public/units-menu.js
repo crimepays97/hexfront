@@ -287,12 +287,14 @@ export function openUnits(lang, back) {
     k.classList.add('on');
   };
 
+  // the page shown; on a PC the list stays beside it, so the list counts only when there is no other one
+  const curPage = () => stage.querySelector('.um-page:not(.out):not(.um-land)') ?? (cur === -1 ? land : null);
   /** Shows the landing page (i = -1) or the page of PAGES[i]; the new page slides in from the side it lies on. */
   const go = (i, how) => {
     const n = PAGES.length;
     if (i >= n) i = 0; else if (i < -1) i = n - 1;
     if (i === cur) return;
-    const old = stage.querySelector('.um-page:not(.out)'), dir = i === -1 ? -1 : cur === -1 ? 1 : (i > cur ? 1 : -1) * (Math.abs(i - cur) > 1 && how === 'wrap' ? -1 : 1);
+    const old = curPage(), dir = i === -1 ? -1 : cur === -1 ? 1 : (i > cur ? 1 : -1) * (Math.abs(i - cur) > 1 && how === 'wrap' ? -1 : 1);
     let pg;
     if (i === -1) pg = land;
     else {
@@ -306,14 +308,14 @@ export function openUnits(lang, back) {
       const rt = pg.querySelector('.um-rtree'); if (rt) { const draw = () => { if (rt.offsetParent) drawLines(rt); }; requestAnimationFrame(draw); setTimeout(draw, 500); setTimeout(draw, 1500); }
     }
     pg.classList.remove('out'); pg.hidden = false;
-    if (old && old !== pg) {
+    if (old && old !== pg && !(pc && old === land)) { // on a PC the list stays beside the page
       old.classList.add('out');
       const done = () => { if (old === land) old.hidden = true; else old.remove(); };
       if (reduce || !old.animate) done();
       else old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * 70}px)`, opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = done;
     }
     if (pg === land) { for (const a of land.getAnimations?.() ?? []) a.cancel(); }
-    if (!reduce && pg.animate && old) pg.animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    if (!reduce && pg.animate && pg !== (pc && land) && (old || pc)) pg.animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
     if (i !== -1 && how === 'open' && first) { first = false; requestAnimationFrame(() => cascade(pg)); }
     cur = i; info(null); el.classList.toggle('um-home', i === -1);
     const inPage = i !== -1;
@@ -354,7 +356,7 @@ export function openUnits(lang, back) {
     const g = e.target.closest('[data-go]');
     if (g) {
       go(PAGES.indexOf(g.dataset.go), 'open');
-      const pg = g.dataset.at && stage.querySelector('.um-page:not(.out)'); // the list has its own entry for the strikes
+      const pg = g.dataset.at && curPage(); // the list has its own entry for the strikes
       if (pg) pg.scrollTop = pg.querySelector('.um-at-tac').offsetTop - pg.offsetTop;
       return;
     }
@@ -401,11 +403,12 @@ export function openUnits(lang, back) {
   const onEsc = (e) => {
     if (e.key !== 'Escape' || !el.isConnected || document.querySelector('#stage, #duel')) return;
     e.preventDefault(); e.stopPropagation();
-    const rt = stage.querySelector('.um-page:not(.out) .um-rtree[data-open]:not([data-open=""])'); if (rt) showResearch(rt, { type: 'open', key: '' }); else close();
+    const rt = curPage()?.querySelector('.um-rtree[data-open]:not([data-open=""])'); if (rt) showResearch(rt, { type: 'open', key: '' }); else close();
   };
   document.addEventListener('keydown', onEsc, true);
   let gone = false; // it fades out like the rest of the menu (start.css), then it is taken down
   const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); document.removeEventListener('keydown', onEsc, true); el.classList.add('um-gone'); el.inert = true; info(null); pc?.close(); setTimeout(() => el.remove(), 200); back?.focus(); };
+  el.addEventListener('hf-close', () => close()); // another entry of the main menu was taken (start.js)
   el.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('um-show')) { e.preventDefault(); demo(e.target); }
     else if (cur !== -1 && e.key === 'ArrowRight') { e.preventDefault(); step(1); }
