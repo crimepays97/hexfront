@@ -1,5 +1,6 @@
-// units-pc.js - on a PC the unit overview of units-menu.js is a soft layer over the start screen: a list of everything, then a head row with faction switch and sections (styles: units-pc.css).
+// units-pc.js - on a PC the unit overview of units-menu.js is a soft layer over the start screen: a list of everything, then for a faction an almost full-screen window with a head row, tiers and large cards (styles: units-pc.css).
 const W = 1196, H = 694; // the layer as drawn; a larger window scales it as a whole
+const EDGE = 20; // free rim around the faction window
 const line = (d) => `<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const STRIKE = line('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>');
 const DUEL = line('<path d="M4 4l12 12M20 4L8 16M13.5 18.5l5-5M5.5 13.5l5 5M16.5 16.5l3.5 3.5M7.5 16.5L4 20"/>');
@@ -35,7 +36,10 @@ export function dressUnitsPc(el, start, o) {
     b.textContent = id === 'research' ? o.research : de ? german : english;
     secs.append(b);
   }
-  head.append(mark, name, tabs, secs);
+  const shut = document.createElement('button');
+  shut.type = 'button'; shut.className = 'pc-x'; shut.textContent = '✕';
+  shut.title = de ? 'Schließen' : 'Close'; shut.setAttribute('aria-label', shut.title);
+  head.append(mark, name, tabs, secs, shut);
   const land = el.querySelector('.um-land');
   list(land, o, de);
   land.addEventListener('keydown', (e) => { // up and down walk through the list
@@ -56,6 +60,11 @@ export function dressUnitsPc(el, start, o) {
   };
   secs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { sec = b.dataset.sec; apply(); } });
   const fit = () => {
+    if (el.classList.contains('um-full')) {
+      const z = Math.min(1.25, Math.max(0.85, Math.min(innerWidth / 1600, innerHeight / 860)));
+      Object.assign(el.style, { zoom: z, left: EDGE / z + 'px', top: EDGE / z + 'px', width: (innerWidth - 2 * EDGE) / z + 'px', height: (innerHeight - 2 * EDGE) / z + 'px' });
+      return;
+    }
     const list = start.querySelector('#stLst .st-main').getBoundingClientRect(), title = start.querySelector('#stLst .mb-brand').getBoundingClientRect();
     const left = list.right + 32, top = title.bottom + 26;
     let z = Math.min(1.4, Math.max(0.8, Math.min((innerWidth - left - 32) / W, (innerHeight - top - 18) / H)));
@@ -68,6 +77,8 @@ export function dressUnitsPc(el, start, o) {
     page(p, pg) {
       const fac = p && o.isFac(p);
       shown = fac ? pg : null;
+      el.classList.toggle('um-full', !!fac);
+      fit();
       el.style.setProperty('--fc', p ? o.colorOf(p) : '#4fb35c');
       mark.hidden = !p; secs.hidden = !fac; tabs.hidden = !fac;
       mark.innerHTML = p ? o.logo(p) : '';

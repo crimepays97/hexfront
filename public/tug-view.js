@@ -413,11 +413,12 @@ export function openTug(lang, done, { tutorial = false, room = null, online = !!
   // the signs of the field and the bars of the houses are placed once a picture, after all have been written. A size is measured only when
   // the text of a sign changes, and all of them before the first sign moves: a measure between the moves makes the browser lay out the page anew
   const sizes = new WeakMap();
-  let panels = [], panelsAt = 0;
+  let panels = [], panelsAt = 0, panelsFor = '';
   function settle(now) {
-    if (now - panelsAt > 500) {
-      panelsAt = now;
-      panels = [...el.querySelectorAll('.tg-top,.tg-map,.tg-front,.tg-bottom,.tg-badge,.tg-net,.tch-plate')].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
+    const goal = el.querySelector('.tg-goal'), say = el.querySelector('.tg-say'), shown = `${innerWidth} ${innerHeight} ${goal?.hidden} ${goal?.textContent.length} ${say?.hidden}`;
+    if (now - panelsAt > 500 || shown !== panelsFor) { // a hint that comes up is in the way at once, not half a second later
+      panelsAt = now; panelsFor = shown;
+      panels = [...el.querySelectorAll('.tg-top,.tg-top button,.tg-frame,.tg-takt,.tg-goal,.tg-say,.tg-map,.tg-front,.tg-bottom,.tg-badge,.tg-net,.tch-plate')].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
     }
     const signs = [];
     for (const n of el.querySelectorAll('.tug-life,.tg-tank')) {

@@ -34,7 +34,7 @@ import { makeWorldKit } from './world-kit.js';
 import { Q } from './sim.js';
 import { WS } from './models3d.js';
 import * as THREE from 'three';
-import { applyNight, UI_STYLE } from './classic-daynight.js';
+import { applyOutside, UI_STYLE } from './classic-daynight.js';
 import { SKYU } from './day-cycle.js';
 import { dressEditor } from './map-editor-look.js';
 
@@ -404,7 +404,7 @@ export function openMapEditor(lang, done, test = false) {
   const groundAt = (p) => heightAt(heightField(map), p[0], p[1]);
   let want = 0, wantH = 0 /* the height the camera looks at: it goes up to the hill that is zoomed in on and back down when zooming out */, alive = true, lastF = performance.now();
   const step = () => {
-    if (!alive) return; const now = performance.now(), dt = Math.min(0.1, (now - lastF) / 1000); lastF = now; applyNight(el, SKYU.uNight.value, UI_STYLE.mode); view.shift = innerWidth > 900 ? -($('.me-p').offsetWidth - ($('.me-side')?.offsetWidth ?? 0)) / innerWidth : 0; view.shift = -view.shift;
+    if (!alive) return; const now = performance.now(), dt = Math.min(0.1, (now - lastF) / 1000); lastF = now; applyOutside(el, UI_STYLE.mode); view.shift = innerWidth > 900 ? -($('.me-p').offsetWidth - ($('.me-side')?.offsetWidth ?? 0)) / innerWidth : 0; view.shift = -view.shift;
     const glide = 1 - Math.exp(-dt * 14); if (Math.abs(want - view.d) > 1 || Math.abs(wantH - view.h) > 1) { view.d += (want - view.d) * glide; view.h += (wantH - view.h) * glide; } else if (view.grab?.wheel) delete view.grab;
     const x = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0), q = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
     if (x || y) { const v = view.d * 0.9 * dt, c = Math.cos(view.yaw), s = Math.sin(view.yaw); delete view.grab; view.x = Math.max(view.lim[0], Math.min(view.lim[1], view.x + (x * c + y * s) * v)); view.y = Math.max(view.lim[2], Math.min(view.lim[3], view.y + (y * c - x * s) * v)); }
