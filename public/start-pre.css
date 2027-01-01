@@ -22,7 +22,7 @@ html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm{position:r
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c .st-n{position:static;padding:0;background:none;font:700 20px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9}
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c .st-d{font:600 14px/1.35 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.28px;text-transform:none;color:#d6d5cd;opacity:1}
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c:not(.mc-go,[data-cm])::after,
-html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm:not(:disabled)::after{content:'›';display:block!important;position:absolute;inset:50% 16px auto auto;translate:0 -50%;width:auto;height:auto;background:none;font:400 24px/1 Bahnschrift,sans-serif;letter-spacing:.75px;color:#c9c8c0}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm:not(:disabled)::after{content:'›';display:block!important;position:absolute;inset:50% 16px auto auto;translate:0 -50%;width:auto;height:auto;background:none;font:400 24px/1 Bahnschrift,sans-serif;letter-spacing:.75px;color:#8f8e88}
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c:not(.mc-go,.st-map,[data-cm]):is(:hover,:focus):not(:disabled),
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm:is(:hover,:focus):not(:disabled),
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-map:is([aria-pressed="true"],:hover){background:linear-gradient(90deg,rgba(245,154,18,.17),rgba(245,154,18,.09) 60%,rgba(245,154,18,.03))!important;box-shadow:inset 4px 0 0 #f59a12!important;outline:0}
@@ -88,6 +88,8 @@ html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go .s
 #start#start.st-pc:has(.st-rk:where(.sp)) #stLst .mb-go{margin-bottom:0}
 #start#start.st-pc:has(.st-rk:where(.sp)) #stLst .mb-go .mb-x b{font-size:1em}
 #start#start.st-pc:has(.st-rk:where(.sp)) #stLst .st-main button::after{inset:0}
+/* the names of the list sit 1 px higher than on the start screen (drawing) */
+#start#start.st-pc:has(.st-rk:where(.sp)) #stLst .st-main .mb-x{position:relative;top:-1px}
 /* the old frames of menu-bar.css (!important) off */
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb :is(.st-c:not(.mc-go),.st-gm){border-width:0 0 1px!important;border-color:rgba(255,255,255,.14)!important}
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go{border:2px solid #f59a12!important}
