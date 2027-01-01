@@ -2,6 +2,7 @@
 // wired by game.js as before, only their place changed; the key mapper is hotkeys.js. Opened by the gear in a match and by "Options" bottom left in the menu.
 import { mountMapper, mapperKey } from './hotkeys.js';
 import { BLOOD, FLOOR_GLOW } from './perf.js';
+import { UI_STYLE, setUiStyle } from './classic-daynight.js';
 
 const $ = (id) => document.getElementById(id);
 let back = null; // the element that had the focus before
@@ -39,6 +40,8 @@ function wire(w) {
   });
   const floor = $('gfxFloorGlow'); floor.checked = FLOOR_GLOW.on;
   floor.onchange = () => { FLOOR_GLOW.on = floor.checked; try { localStorage.setItem('wf_floorglow', FLOOR_GLOW.on ? '1' : '0'); } catch (e) {} };
+  const style = $('optUiStyle'); style.value = UI_STYLE.mode;
+  style.onchange = () => setUiStyle(style.value);
   const blood = $('optBlood');
   blood.checked = BLOOD.on;
   blood.onchange = () => { BLOOD.on = blood.checked; try { localStorage.setItem('wf_blood', BLOOD.on ? '1' : '0'); } catch (e) {} };

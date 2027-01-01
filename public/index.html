@@ -35,6 +35,8 @@
 <link rel="stylesheet" href="/map-editor.css">
 <link rel="stylesheet" href="/tug-meta.css"><link rel="stylesheet" href="/tug.css"><link rel="stylesheet" href="/tug-draft-ui.css">
 <link rel="stylesheet" href="/tug-draw.css">
+<link rel="stylesheet" href="/classic-tokens.css"><link rel="stylesheet" href="/classic-bar.css">
+<link rel="stylesheet" href="/classic-windows.css"><link rel="stylesheet" href="/classic-night.css">
 <style>
 :root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}}
@@ -113,6 +115,7 @@ button.sel{outline:2px solid var(--ac)}
 <link rel="modulepreload" href="/chat.js">
 <link rel="modulepreload" href="/city.js">
 <link rel="modulepreload" href="/city3d.js">
+<link rel="modulepreload" href="/classic-daynight.js">
 <link rel="modulepreload" href="/classic-layout.js">
 <link rel="modulepreload" href="/cloud-shade.js">
 <link rel="modulepreload" href="/cmd.js">
@@ -505,6 +508,7 @@ button.sel{outline:2px solid var(--ac)}
 <!-- preload:end -->
 <script type="module" src="/tablet.js"></script>
 <script type="module" src="/start.js"></script>
+<script type="module" src="/classic-daynight.js"></script>
 <script type="module">/* the menu (start.js) is painted first; then the heavy game code runs */await new Promise((r)=>requestAnimationFrame(()=>setTimeout(r,0)));await globalThis.menuIn;/* its fade is over (start.js) */await import("/game.js");</script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 import { FORT_CARDS, byPrice, fortCards, cardName, cardPrice, priceIn, fortOpen, needsJunta, tacOpen } from './rt-cards.js';
 import { isWall, WALL } from './wall.js';
 import { RT } from './rt.js';
-import { esc, num, priceK, sceneArt } from './hotbar.js';
+import { esc, num, priceK, sceneArt, breakable } from './hotbar.js';
 
 const T = {
   de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', kind: 'höchstens ' + RT.maxPerFort + ' je Art', off: 'nicht im Kampf', pick: 'Klick, dann bis zur eigenen Front setzen', aim: 'Klick, dann das Ziel anklicken', put: 'wird gesetzt', row: 'klicken oder ziehen, Rechtsklick beendet' },
@@ -24,7 +24,7 @@ export function fortbar(ctx) {
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : gate ? (lang === 'de' ? 'erst „Narco-Junta“ erforschen' : 'research “Narco junta” first') : full && !wall ? t.full : many ? (wall ? t.full : t.kind) : money < price ? t.need : sel ? (wall ? t.row : t.put) : t.pick;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
-      `${sceneArt(key, ctx.faction)}<span class="hb-price">${priceK(price, lang)}</span><b class="hb-count hb-of">${have}/${most}</b></button>`;
+      `${sceneArt(key, ctx.faction)}<span class="hb-cu-name">${esc(breakable(name))}</span><span class="hb-price">${priceK(price, lang)}</span><b class="hb-count hb-of">${have}/${most}</b></button>`;
   }).join('');
   return `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${n}/${max}</b></div>` +
     `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
@@ -43,7 +43,7 @@ export function tacbar(ctx) {
     const price = ctx.tacPrices?.[key] ?? priceIn(key, ctx.alt), sel = ctx.placing === key, cd = cooling(ctx, key), no = blocked(ctx, key), off = !ctx.live || cd > 0 || !!no || (money < price && !sel), name = cardName(key, lang);
     const why = !ctx.live ? t.off : no ? t[no] : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
-      `${sceneArt(key, ctx.faction)}<span class="hb-price">${no ? '✓' : cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
+      `${sceneArt(key, ctx.faction)}<span class="hb-cu-name">${esc(breakable(name))}</span><span class="hb-price">${no ? '✓' : cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
   }).join('');
   return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }

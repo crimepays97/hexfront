@@ -12,6 +12,7 @@ export function layoutSizes(vw, vh) {
 let on = false, bar = null, watch = null;
 function measure() {
   if (!on) return;
+  document.documentElement.style.setProperty('--cu-z', Math.min(1, innerWidth / 1600, innerHeight / 860).toFixed(3)); // the new surface is drawn for 1600 x 900 (classic-bar.css)
   const { lay, box } = layoutSizes(innerWidth, innerHeight), s = document.documentElement.style;
   s.setProperty('--lay', lay.toFixed(3)); s.setProperty('--ubz', box.toFixed(3));
   s.setProperty('--layc', ((BOX.w * box) / 232).toFixed(3)); s.setProperty('--ubw', Math.round(BOX.w * box) + 'px'); s.setProperty('--ubh', Math.round(BOX.h * box) + 'px');
@@ -21,6 +22,7 @@ function measure() {
 /** Called in every frame of a match: true in the new Classic. */
 export function classicLayout(want) {
   want = want && document.body.classList.contains('ui2');
+  document.body.classList.toggle('cu', want && matchMedia('(hover:hover) and (pointer:fine) and (min-height:521px)').matches); // the new surface (classic-tokens.css): the Classic on a PC only
   if (want === on) return on;
   on = want; document.body.classList.toggle('laycl', on);
   setProfile(on ? '@classic' : '', { 'u2:mini': [1, 1], 'u2:tmbar': [1, 1] });

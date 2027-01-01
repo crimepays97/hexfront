@@ -1,7 +1,76 @@
 {
-  "updated": "2027-01-01T05:37:58Z",
+  "updated": "2027-01-01T13:49:02Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+  {
+   "id": "classic-oberflaeche-819",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 819,
+   "created": "2027-01-01T13:49:02Z",
+   "updated": "2027-01-01T13:49:02Z",
+   "theme": "Oberfläche",
+   "icon": "🖥️",
+   "title": "Classic am PC: neue Oberfläche",
+   "what": "Classic hat am PC eine neue Leiste (Geld, Öl und Chips links, Info-Fenster fest darin, Einheiten, Spawn). Stufen lassen sich ein- und ausklappen, Fenster sind im neuen Stil, nachts wird die Oberfläche dunkel. In den Optionen (Grafik) lässt sich der UI-Style auf Automatik, Hell oder Dunkel stellen.",
+   "try": "Auf der Testseite am PC Classic gegen den Bot spielen: bestellen, eine Stufe freischalten, per Abzeichen ein- und ausklappen, Fenster öffnen, unter Optionen, Grafik den UI-Style umstellen.",
+   "why": "Die neue Oberfläche soll im laufenden Spiel angesehen werden.",
+   "details": [
+    "Nur Classic am PC; Tauziehen und Handy behalten die bisherige Oberfläche.",
+    "Nur Bedienung und Darstellung, keine Spielwerte geändert.",
+    "Noch offen: der Kisten-Balken hängt unter der Anzeige oben, seltene Fenster sind nicht angesehen."
+   ],
+   "commits": [
+    {
+     "sha": "d1e16c85",
+     "text": "Farben der neuen Oberfläche für Tag und Nacht."
+    },
+    {
+     "sha": "71284682",
+     "text": "Fenster im neuen Stil, Nacht folgt der Tageszeit der Karte."
+    },
+    {
+     "sha": "161fa29d",
+     "text": "Leiste, Info-Fenster, Spawn, Stufen ein- und ausklappen."
+    },
+    {
+     "sha": "8cf92ed6",
+     "text": "Analyse, Öl und Chips, Häuserbalken, Endbildschirm-Kopf, lange Kartennamen."
+    },
+    {
+     "sha": "df0dac68",
+     "text": "Namen auf Gebäude-, Befestigungs- und Taktik-Karten, Tutorial-Fenster im neuen Stil."
+    },
+    {
+     "sha": "17e8cd85",
+     "text": "UI-Style in den Grafik-Optionen: Automatik, Hell oder Dunkel."
+    }
+   ]
+  },
+  {
+   "id": "classic-tutorial-gesperrt-819",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 819,
+   "created": "2027-01-01T13:49:02Z",
+   "updated": "2027-01-01T13:49:02Z",
+   "theme": "Oberfläche",
+   "icon": "🔒",
+   "title": "Classic-Tutorial vorerst gesperrt",
+   "what": "Das Classic-Tutorial ist in der Tutorial-Auswahl gesperrt („Coming soon – wird noch gemacht“), auch „Nochmal“ startet es nicht. Das Tauziehen-Tutorial bleibt.",
+   "try": "Hauptmenü, Tutorial: Classic ist nicht anklickbar, Tauziehen startet.",
+   "why": "Das Tutorial passt noch nicht zur neuen Oberfläche.",
+   "details": [
+    "Vor dem Schritt auf live prüfen, ob die Sperre mitgehen soll.",
+    "Aufgabe zum Anpassen: Issue #1."
+   ],
+   "commits": [
+    {
+     "sha": "68aa0241",
+     "text": "Classic-Tutorial gesperrt, kein zweiter Weg hinein."
+    }
+   ]
+  },
 {"id":"tauziehen-haupthaus","status":"test","stufe":"mittel","version":816,"created":"2027-01-01T01:16:08Z","updated":"2027-01-01T01:16:08Z","theme":"Tauziehen","icon":"🏰","title":"Tauziehen: Haupthäuser mit 100.000 Leben","what":"Die Haupthäuser haben 100.000 statt 36.000 Leben. Festung, Reparatur und Mauerbrecher sind daran angepasst.","try":"Auf der Testseite: Tauziehen gegen den Bot spielen, Haus ausbauen, reparieren und den Mauerbrecher schicken.","why":"Die Haupthäuser sollen mehr aushalten.","details":["Vorher gespeicherte Tauziehen-Partien lassen sich nicht mehr als Geist nachspielen.","Balance nicht gemessen."],"commits":[{"sha":"48dece31","text":"Haupthäuser 100.000 statt 36.000 Leben, Regelstand 2."},{"sha":"b6b303dc","text":"Festung, Reparatur und Mauerbrecher hochgerechnet."}]},
 {"id":"einheiten-optik-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Grafik","icon":"🎨","title":"Einheiten und Fahrzeuge realistischer","what":"Einheiten zeigen echte Oberflächen (Stoff, Lack, Stahl, Gummi, Holz) mit Staub und Abrieb. Fahrzeuge sind runder und feiner geformt, Räder sinken leicht in den Sand. Waffen, Rohre und Stellungen aller Stufen haben echte Proportionen. Farbstimmung „Dusk“.","try":"Eine Partie spielen und nah an Fahrzeuge, Stellungen und Soldaten zoomen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung, keine Spielwerte geändert; die Prüfsummen der Simulation sind gleich.","Mündungen sitzen an denselben Stellen wie vorher.","Wracks zeigen noch das alte Aussehen. Karten-, Wiki- und Menübilder sind noch nicht neu gerendert.","Nicht auf schwachen Rechnern gemessen."],"commits":[]},
 {"id":"mastodon-optik-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Grafik","icon":"🐘","title":"Mastodon mit Minenpflug und heller Lackierung","what":"Der Mastodon hat keine Stoßzähne mehr, sondern Minenpflüge vor den Ketten, eine helle cremefarbene Lackierung, runde Nieten, verzurrte Ausrüstung und einen gepinselten Namenszug.","try":"Einen Mastodon bauen und neben einen Kampfpanzer stellen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung. Entwurf von der KI, Farbton nach Benes Wunsch."],"commits":[]},
