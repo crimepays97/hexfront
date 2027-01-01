@@ -34,6 +34,9 @@ import { makeWorldKit } from './world-kit.js';
 import { Q } from './sim.js';
 import { WS } from './models3d.js';
 import * as THREE from 'three';
+import { applyNight, UI_STYLE } from './classic-daynight.js';
+import { SKYU } from './day-cycle.js';
+import { dressEditor } from './map-editor-look.js';
 
 const T = {
   de: { title: 'Map-Editor', close: 'Schließen', publish: 'Veröffentlichen', sending: 'Wird veröffentlicht …', published: 'Veröffentlicht: Die Karte steht jetzt unter „Community-Karten“.', pubLarge: 'Die Karte ist zu groß zum Veröffentlichen.', pubBad: 'Der Server nimmt diese Karte nicht an.', pubFail: 'Veröffentlichen ist fehlgeschlagen. Versuche es später noch einmal.', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', area: 'Bereich', areaHint: 'Bereich: Fläche auf dem Boden ziehen, danach malt und löscht jeder Pinsel nur darin. Nochmal B oder Esc hebt ihn auf.', ruler: 'Lineal', rulerHint: 'Lineal: Punkt A anklicken, dann Punkt B', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', edge: 'Kante', hard: 'Hart', soft: 'Weich', power: 'Deckkraft', wipeTex: 'Textur radieren', texTip: 'Textur wählen und auf die Karte malen. Tasten + und −: Pinselgröße · Rechtsklick: Textur wegnehmen. Texturen ändern nur das Aussehen.', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
@@ -649,6 +652,7 @@ export function openMapEditor(lang, done, test = false) {
   for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, (e) => { if (tap && ev === 'pointerup' && e.button === 2 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) zap({ clientX: tap.x, clientY: tap.y, target: e.target }); tap = null; if (cam) { cam = null; delete view.grab; } end(); });
   el.addEventListener('wheel', (e) => { if (!free(e)) return; e.preventDefault(); const p = scene.at(e.clientX, e.clientY); const out = e.deltaY > 0; want = Math.max(120, Math.min(view.max, want * (out ? 1.16 : 0.86))); wantH = out ? wantH / 1.16 : p ? groundAt(p) + (wantH - groundAt(p)) * 0.86 : wantH; if (p && !cam && act?.t !== 'pan') view.grab = { ...ndc(e), x: p[0], y: p[1], z: groundAt(p), wheel: true }; }, { passive: false });
 
+  const look = dressEditor(el, t);
   document.body.append(el); document.body.classList.add('stage');
   limits(true); heads(); tabs(); options(); list(); stand(); bar(); step(); el.focus({ preventScroll: true });
   if (typeof window !== 'undefined') window.__mapEditor = { get map() { return map; }, set map(m) { whole(cleanMap(m)); limits(true); }, get fight() { return fight; }, view, scene, look(o) { Object.assign(view, o); want = view.d; wantH = view.h; } }; // for developers and tests
