@@ -1657,3 +1657,4 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 ## Menü-Diashow: Citadel-Reihe (Bene 02.01.2027)
 
 - 33 Bilder auf der Karte Citadel (`aegis26`-`34`, `cartel31`-`38`, `krasny21`-`28`, `freedom21`-`28`; `aegis34` ist das Gruppenfoto aller Fraktionen vor der Zitadelle), zusammen 90. Szenen in `tools/faction-scenes/hero-defs16.js` (Bausatz) bis `hero-defs19.js`, Drehort `shot()` aus `hero-defs13.js`. Diese Reihe läuft durch `filmRender` in `hero.js`: Schatten, SMAA, Scharfzeichner und der Look `dusk` des HQ-Modus; ältere Szenen nicht. Ideen, Orte, Kamera und Licht von der KI.
+- **Schriftzug oben links (Bene 02.01.2027, V834):** Der Schriftzug des Hauptmenüs steht oben links, nicht mehr unten links. Menübilder halten die linke obere Ecke ruhig (Himmel, Dunst, dunkle Fläche; keine Fahnen, Masten, Feuerbälle). `aegis26`, `aegis28`, `aegis29`, `cartel33` sind dafür umgebaut.
