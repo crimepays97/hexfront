@@ -42,6 +42,14 @@ html:root[data-skin] body :is(#wspect,#replayhud),html:root body #markbar{font:7
 html:root[data-skin] body :is(#wspect,#replayhud) button{font:inherit;color:var(--mp-ink);background:none;border:0;border-bottom:2px solid var(--mp-sel);border-radius:0;box-shadow:none;padding:2px 0;text-transform:uppercase}
 html:root body.ui2 #koT{font-family:var(--mp-font);background:var(--mp-ground);border:0;box-shadow:inset 4px 0 0 var(--mp-sel);color:var(--mp-acc)}
 html:root body.ui2 #koT.foe{box-shadow:inset 4px 0 0 #c8453b;color:#ff8f88}
+/* the map name stands left like its heading */
+html:root[data-skin] body .wx#wwait .wx-h[data-map]::after{text-align:left}
+/* new Classic: the mark bar stands above the bottom windows (174 px high), not across their tabs */
+html:root body.laycl #markbar{bottom:190px!important}
+/* the replay bar stands below the score box, like the spectator bar */
+html:root body:has(#scorebox:not([hidden])) #replayhud{top:132px}
+/* the picture of the map stands alone: order bars and minimap do not lie over it */
+html:root body:has(:is(#loadscreen,#spinload).mapload:not([hidden])) :is(#bars,#mini,#console){opacity:0;pointer-events:none}
 /* promotion */
 html:root body #promo{background:linear-gradient(90deg,var(--mp-ground) 78%,rgba(12,13,14,0));box-shadow:inset 4px 0 0 var(--mp-sel)}
 html:root body #promo .pr-face b{background:var(--mp-sel)}
