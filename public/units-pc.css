@@ -99,6 +99,6 @@ body:has(#units.um-pc) .st-show::before{opacity:0!important}
 #start.st-pc.um-open #stLst .mb-go svg{color:var(--sp-icon)}
 #start.st-pc.um-open #stLst [data-units]{background:var(--sp-olive);color:var(--sp-on-olive);box-shadow:inset 0 0 0 2px var(--sp-select)}
 /* account, music and sound stay while the layer is open (a show room or duel on top still hides them) */
-html:root body:has(#start):has(#units.um-pc):not(:has(#duel,#stage,#changes)) #tools{display:flex!important}
+html:root body:has(#start):has(#units.um-pc):not(:has(#duel,#stage,#changes,#fdz)) #tools{display:flex!important}
 body:has(#units.um-pc) #start>.mb-foot{opacity:1!important;visibility:visible!important}
 @media (prefers-reduced-motion:reduce){#units.um-pc{animation:none}}

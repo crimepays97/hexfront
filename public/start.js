@@ -212,9 +212,9 @@ function buildStart() {
       else if (b && b.dataset.acc === 'fake') fakeLogin(getName());
       else if (b && b.dataset.acc === 'out') logout().then(() => loadMe(true).then(paintMe));
       else if (b && b.dataset.acc === 'prof') import('./profile-menu.js').then((m) => { drop(null); m.openProfileMenu({ box, lang: lang(), discord: signedIn ? me0.user.avatar : null, changed: who }); });
-      else if (b && b.dataset.acc === 'stats') openProfile(lang());
-      else if (b && b.dataset.acc === 'board') openBoard(lang());
-      else if (b && b.dataset.acc === 'tugstats') import('./tug-stats-ui.js').then((m) => m.openTugStats({ lang: lang() }));
+      else if (b && b.dataset.acc === 'stats') (drop(null), openProfile(lang()));
+      else if (b && b.dataset.acc === 'board') { drop(null); openBoard(lang()); }
+      else if (b && b.dataset.acc === 'tugstats') import('./tug-stats-ui.js').then((m) => { drop(null); m.openTugStats({ lang: lang() }); });
       else if (b && b.dataset.ghost) import('./tug-ghost-ui.js').then((m) => m.openGhosts({ lang: lang(), onPlay: async (id, seat) => {
         const ok = await (await import('./tug-ghost.js')).startGhost(lang(), id, seat, () => el.querySelector('[data-go="bot"]')?.focus());
         if (ok) shut();
