@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error plain JS module without types
 import { NIGHT_AT, applyNight } from '../public/classic-daynight.js';
 import { readFileSync } from 'node:fs';
 
