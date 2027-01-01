@@ -20,13 +20,17 @@ export function dressWindow(el, lang) {
   const dress = () => {
     const win = el.querySelector('.st-rk'), go = win?.dataset.go ?? '';
     if (el.dataset.sel !== go) el.dataset.sel = go;
+    // profile and tutorial choice are .st-rk windows too, with their own look (start-win.css)
+    const own = go === 'tut' || !!win?.querySelector('.pf-box');
+    win?.classList.toggle('sp', !own);
+    if (own) return;
     const box = win?.querySelector('.st-rkb:not(.st-side)');
     if (!box || box.querySelector('.sp-foot')) return;
     const title = box.querySelector('h2'), leave = box.querySelector(':scope > [data-back], :scope > [data-rkx]');
     if (!leave) return;
     level();
     const at = box.matches('.st-mapb') ? 1 : box.querySelector('.st-gms') ? 0 : 2;
-    if (go !== 'tut') {
+    {
       const steps = [mode, map, box.querySelector('[data-level]') ? bot : foe];
       const line = document.createElement('p');
       line.className = 'sp-steps';

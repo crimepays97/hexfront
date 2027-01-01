@@ -1,58 +1,59 @@
-/* start-pre.css - the window before a match on a PC (start-pre.js): beside the list, slim rows over a soft dark patch. */
-html:root:root body #start#start#start.st-pc .st-rk{position:fixed;inset:auto;left:392px;top:calc(var(--sp-y,198px) - 6px);z-index:30;display:block;width:560px;max-height:calc(100vh - var(--sp-y,198px) + 7px);overflow:visible;margin:0;padding:0;background:none;color:#f1f0e9;font-family:Bahnschrift,'Arial Narrow',sans-serif}
-html:root:root body #start#start#start.st-pc .st-rk:has(.st-mapb){top:calc(var(--sp-y,198px) - 14px);width:816px;max-height:calc(100vh - var(--sp-y,198px) + 14px)}
-@media (max-height:879px){html:root:root body #start#start#start.st-pc .st-rk{overflow-y:auto;scrollbar-width:thin}}
+/* start-pre.css - the window before a match on a PC (start-pre.js): beside the list, slim rows over a soft dark patch.
+   Only windows marked .sp: profile and tutorial choice are .st-rk too and are dressed by start-win.css. */
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp){position:fixed;inset:auto;left:392px;top:calc(var(--sp-y,198px) - 6px);z-index:30;display:block;width:560px;max-height:calc(100vh - var(--sp-y,198px) + 7px);overflow:visible;margin:0;padding:0;background:none;color:#f1f0e9;font-family:Bahnschrift,'Arial Narrow',sans-serif}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp):has(.st-mapb){top:calc(var(--sp-y,198px) - 14px);width:816px;max-height:calc(100vh - var(--sp-y,198px) + 14px)}
+@media (max-height:879px){html:root:root body #start#start#start.st-pc .st-rk:where(.sp){overflow-y:auto;scrollbar-width:thin}}
 /* the dark ground of the drawing: soft on the left and right, fading in from the top, down to the lower edge */
-#start.st-pc .st-rk::before{content:"";position:fixed;left:300px;top:calc(var(--sp-y,198px) - 48px);bottom:0;width:820px;z-index:-1;background:linear-gradient(90deg,transparent,rgba(12,13,14,.82) 14%,rgba(12,13,14,.74) 70%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 90px);mask-image:linear-gradient(180deg,transparent,#000 90px);pointer-events:none}
-#start.st-pc .st-rk:has(.st-mapb)::before{width:1090px}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb:not(.st-side){display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;max-width:none;min-height:0;margin:0;padding:0;background:none;border:0;box-shadow:none;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb.st-mapb{width:300px}
+#start.st-pc .st-rk:where(.sp)::before{content:"";position:fixed;left:300px;top:calc(var(--sp-y,198px) - 48px);bottom:0;width:820px;z-index:-1;background:linear-gradient(90deg,transparent,rgba(12,13,14,.82) 14%,rgba(12,13,14,.74) 70%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 90px);mask-image:linear-gradient(180deg,transparent,#000 90px);pointer-events:none}
+#start.st-pc .st-rk:where(.sp):has(.st-mapb)::before{width:1090px}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb:not(.st-side){display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;max-width:none;min-height:0;margin:0;padding:0;background:none;border:0;box-shadow:none;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb.st-mapb{width:300px}
 #start.st-pc .sp-steps{display:flex;gap:10px;margin:0;font-size:13px;line-height:normal;font-weight:700;letter-spacing:.75px;text-transform:uppercase;color:#8f8e88}
 #start.st-pc .sp-steps :is(b,i,span){font-style:normal;font-weight:700}
 #start.st-pc .sp-steps span:has(~b){color:#c9c8c0}
 #start.st-pc .sp-steps b{color:#f9a32b}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb:not(.st-side) h2{margin:10px 0 18px;padding:0;border:0;font:700 30px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9;text-shadow:0 1px 4px rgba(0,0,0,.8)}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb.st-mapb h2{margin-bottom:12px}
-#start.st-pc .st-rk .st-mapn{margin:-10px 0 16px;font-size:14px;line-height:normal;font-weight:600;letter-spacing:.75px;text-transform:uppercase;color:#b9b8b1;opacity:1}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb:not(.st-side) h2{margin:10px 0 18px;padding:0;border:0;font:700 30px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb.st-mapb h2{margin-bottom:12px}
+#start.st-pc .st-rk:where(.sp) .st-mapn{margin:-10px 0 16px;font-size:14px;line-height:normal;font-weight:600;letter-spacing:.75px;text-transform:uppercase;color:#b9b8b1;opacity:1}
 /* rows */
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-c:not(.mc-go,.st-map,[data-cm]),
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-map,
-html:root:root body #start#start#start.st-pc .st-rk .st-gm{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;width:100%;height:auto;min-height:64px;margin:0;padding:13px 42px 13px 18px;box-sizing:border-box;text-align:left;background:none!important;border:0;border-bottom:1px solid rgba(255,255,255,.14);border-radius:0;box-shadow:none;clip-path:none;overflow:visible;color:#f1f0e9;font-family:Bahnschrift,'Arial Narrow',sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.9);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-c .st-n{position:static;padding:0;background:none;font:700 20px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-c .st-d{font:600 14px/1.35 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.28px;text-transform:none;color:#d6d5cd;opacity:1}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-c:not(.mc-go,[data-cm])::after,
-html:root:root body #start#start#start.st-pc .st-rk .st-gm:not(:disabled)::after{content:'›';display:block!important;position:absolute;inset:50% 16px auto auto;translate:0 -50%;width:auto;height:auto;background:none;font:400 24px/1 Bahnschrift,sans-serif;letter-spacing:.75px;color:#c9c8c0}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-c:not(.mc-go,.st-map,[data-cm]):is(:hover,:focus):not(:disabled),
-html:root:root body #start#start#start.st-pc .st-rk .st-gm:is(:hover,:focus):not(:disabled),
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-map:is([aria-pressed="true"],:hover){background:linear-gradient(90deg,rgba(245,154,18,.17),rgba(245,154,18,.09) 60%,rgba(245,154,18,.03))!important;box-shadow:inset 4px 0 0 #f59a12!important;outline:0}
-html:root:root body #start#start#start.st-pc .st-rk :is(.st-c:not(.mc-go):is(:hover,:focus,[aria-pressed="true"]),.st-gm:is(:hover,:focus)):not(:disabled)::after{color:#f9a32b}
-#start.st-pc .st-rk :is(.st-c,.st-gm):disabled{opacity:.5;cursor:not-allowed}
-#start.st-pc .st-rk :is(.st-c,.st-gm,summary,.sp-foot button):focus-visible{outline:1px solid #ffe9a8;outline-offset:-1px}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c:not(.mc-go,.st-map,[data-cm]),
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-map,
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;width:100%;height:auto;min-height:64px;margin:0;padding:13px 42px 13px 18px;box-sizing:border-box;text-align:left;background:none!important;border:0;border-bottom:1px solid rgba(255,255,255,.14);border-radius:0;box-shadow:none;clip-path:none;overflow:visible;color:#f1f0e9;font-family:Bahnschrift,'Arial Narrow',sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.9);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c .st-n{position:static;padding:0;background:none;font:700 20px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c .st-d{font:600 14px/1.35 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.28px;text-transform:none;color:#d6d5cd;opacity:1}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c:not(.mc-go,[data-cm])::after,
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm:not(:disabled)::after{content:'›';display:block!important;position:absolute;inset:50% 16px auto auto;translate:0 -50%;width:auto;height:auto;background:none;font:400 24px/1 Bahnschrift,sans-serif;letter-spacing:.75px;color:#c9c8c0}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-c:not(.mc-go,.st-map,[data-cm]):is(:hover,:focus):not(:disabled),
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm:is(:hover,:focus):not(:disabled),
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-map:is([aria-pressed="true"],:hover){background:linear-gradient(90deg,rgba(245,154,18,.17),rgba(245,154,18,.09) 60%,rgba(245,154,18,.03))!important;box-shadow:inset 4px 0 0 #f59a12!important;outline:0}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) :is(.st-c:not(.mc-go):is(:hover,:focus,[aria-pressed="true"]),.st-gm:is(:hover,:focus)):not(:disabled)::after{color:#f9a32b}
+#start.st-pc .st-rk:where(.sp) :is(.st-c,.st-gm):disabled{opacity:.5;cursor:not-allowed}
+#start.st-pc .st-rk:where(.sp) :is(.st-c,.st-gm,summary,.sp-foot button):focus-visible{outline:1px solid #ffe9a8;outline-offset:-1px}
 /* Ranked */
 /* game modes: picture left */
-html:root:root body #start#start#start.st-pc .st-rk .st-gmb .st-gms{display:flex;flex-direction:column;gap:0;max-width:none;margin:0}
-html:root:root body #start#start#start.st-pc .st-rk .st-gm{display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:18px;min-height:99px}
-#start.st-pc .st-rk .st-gm i{position:static;grid-row:1/span 2;align-self:center;width:128px;height:72px;inset:auto;transform:none;filter:none;background:center/cover no-repeat}
-#start.st-pc .st-rk .st-gm:disabled i{filter:grayscale(1) brightness(.4)}
-html:root:root body #start#start#start.st-pc .st-rk .st-gm b{font:700 20px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9;align-self:end}
-html:root:root body #start#start#start.st-pc .st-rk .st-gm span{font:600 14px/1.35 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.28px;text-transform:none;color:#d6d5cd;align-self:start}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gmb .st-gms{display:flex;flex-direction:column;gap:0;max-width:none;margin:0}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm{display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:18px;min-height:99px}
+#start.st-pc .st-rk:where(.sp) .st-gm i{position:static;grid-row:1/span 2;align-self:center;width:128px;height:72px;inset:auto;transform:none;filter:none;background:center/cover no-repeat}
+#start.st-pc .st-rk:where(.sp) .st-gm:disabled i{filter:grayscale(1) brightness(.4)}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm b{font:700 20px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9;align-self:end}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-gm span{font:600 14px/1.35 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.28px;text-transform:none;color:#d6d5cd;align-self:start}
 /* back */
 #start.st-pc .sp-foot{display:flex;align-items:center;justify-content:space-between;margin:28px 0 0}
 #start.st-pc .st-gmb .sp-foot{margin-top:28px}
 #start.st-pc .st-mapb .sp-foot{position:absolute;left:0;width:300px;top:520px;margin:0}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .sp-foot button{display:block;width:auto;min-width:0;min-height:0;height:auto;margin:0 0 0 4px;padding:0 0 4px;background:none;border:0;border-bottom:2px solid #f59a12;border-radius:0;box-shadow:none;font:700 18px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9;text-shadow:0 1px 4px rgba(0,0,0,.9);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .sp-foot button{display:block;width:auto;min-width:0;min-height:0;height:auto;margin:0 0 0 4px;padding:0 0 4px;background:none;border:0;border-bottom:2px solid #f59a12;border-radius:0;box-shadow:none;font:700 18px/normal Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;text-transform:uppercase;color:#f1f0e9;text-shadow:0 1px 4px rgba(0,0,0,.9);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #start.st-pc .sp-foot button[data-back]::before{content:'‹\2002'}
 #start.st-pc .sp-foot button[data-rkx]::before{content:'✕\2002'}
 #start.st-pc .sp-foot span{font-size:12px;font-weight:400;letter-spacing:.75px;color:#8f8e88}
 /* the map window: list, and the chosen map beside it */
-#start.st-pc .st-rk .st-maps{display:flex;flex-direction:column;gap:0;margin-top:0}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-map{min-height:56px;padding-block:0}
-#start.st-pc .st-rk .st-map img{display:none}
-#start.st-pc .st-rk .st-cm summary{padding-left:18px;list-style:none;font-size:16px;font-weight:700;letter-spacing:.75px;text-transform:uppercase}
-#start.st-pc .st-rk .st-cm summary::before{content:'▸\2002'}
-#start.st-pc .st-rk .st-cm[open] summary::before{content:'▾\2002'}
-#start.st-pc .st-rk .st-cml{max-height:150px;overflow-y:auto}
-html:root:root body #start#start#start.st-pc .st-rk .st-side{position:absolute;left:336px;top:75px;display:block;width:480px;max-width:none;min-width:0;max-height:none;margin:0;padding:0;background:none;border:0;box-shadow:none;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
+#start.st-pc .st-rk:where(.sp) .st-maps{display:flex;flex-direction:column;gap:0;margin-top:0}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-map{min-height:56px;padding-block:0}
+#start.st-pc .st-rk:where(.sp) .st-map img{display:none}
+#start.st-pc .st-rk:where(.sp) .st-cm summary{padding-left:18px;list-style:none;font-size:16px;font-weight:700;letter-spacing:.75px;text-transform:uppercase}
+#start.st-pc .st-rk:where(.sp) .st-cm summary::before{content:'▸\2002'}
+#start.st-pc .st-rk:where(.sp) .st-cm[open] summary::before{content:'▾\2002'}
+#start.st-pc .st-rk:where(.sp) .st-cml{max-height:150px;overflow-y:auto}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-side{position:absolute;left:336px;top:75px;display:block;width:480px;max-width:none;min-width:0;max-height:none;margin:0;padding:0;background:none;border:0;box-shadow:none;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
 #start.st-pc .st-side>h2{display:none}
 #start.st-pc .st-side .mc-d{gap:0;font-family:Bahnschrift,'Arial Narrow',sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 #start.st-pc .st-side .mc-pic{width:480px;height:240px;max-height:240px;min-height:0;object-fit:cover;border:0}
@@ -70,26 +71,26 @@ html:root:root body #start#start#start.st-pc .st-rk .st-side{position:absolute;l
 #start.st-pc .st-side .mc-boxes li:not(:has(em)){grid-template-columns:auto 1fr}
 #start.st-pc .st-side .mc-boxes li:not(:has(em)) span{justify-self:end;font-weight:700;color:#f1f0e9}
 #start.st-pc .st-side .mc-foot{position:static;display:block;margin:14px 0 0;padding:0;background:none;border:0}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .mc-go{display:block;width:auto;min-width:248px;height:42px;min-height:0;margin:0;padding:0 16px;background:#46522a!important;border:2px solid #f59a12;border-radius:2px;color:#f4f3e8;text-align:center;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .mc-go:hover:not(:disabled){background:#536131!important}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .mc-go .st-n{font-size:17px;letter-spacing:.75px}
-#start.st-pc .st-rk .mc-go .st-n::after{content:'\2002›'}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go{display:block;width:auto;min-width:248px;height:42px;min-height:0;margin:0;padding:0 16px;background:#46522a!important;border:2px solid #f59a12;border-radius:2px;color:#f4f3e8;text-align:center;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go:hover:not(:disabled){background:#536131!important}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go .st-n{font-size:17px;letter-spacing:.75px}
+#start.st-pc .st-rk:where(.sp) .mc-go .st-n::after{content:'\2002›'}
 /* the entry of the list the window belongs to */
 #start#start.st-pc[data-sel="bot"] #stLst .mb-go:not(:hover){background:none;color:#f1f0e9}
 #start#start.st-pc[data-sel="bot"] #stLst .mb-go::after{display:none}
-#start#start.st-pc:has(.st-rk) #stLst .st-main svg{color:#b9bcae}
+#start#start.st-pc:has(.st-rk:where(.sp)) #stLst .st-main svg{color:#b9bcae}
 #start#start.st-pc[data-sel="bot"] #stLst [data-go="bot"]{background:#46522a;color:#f4f3e8}
 #start#start.st-pc[data-sel="bot"] #stLst [data-go="bot"]::after{content:'';position:absolute;inset:3px;border:2px solid #f59a12;border-radius:2px;pointer-events:none}
 /* the box of the title is wider than the list and lies over the window */
-#start.st-pc:has(.st-rk) #stLst{pointer-events:none}
-#start.st-pc:has(.st-rk) #stLst :is(button,a,.mb-drop){pointer-events:auto}
+#start.st-pc:has(.st-rk:where(.sp)) #stLst{pointer-events:none}
+#start.st-pc:has(.st-rk:where(.sp)) #stLst :is(button,a,.mb-drop){pointer-events:auto}
 /* while the window is open the list is calm, as in the drawing: one size, no extra gap */
-#start#start.st-pc:has(.st-rk) #stLst .mb-go{margin-bottom:0}
-#start#start.st-pc:has(.st-rk) #stLst .mb-go .mb-x b{font-size:1em}
-#start#start.st-pc:has(.st-rk) #stLst .st-main button::after{inset:0}
+#start#start.st-pc:has(.st-rk:where(.sp)) #stLst .mb-go{margin-bottom:0}
+#start#start.st-pc:has(.st-rk:where(.sp)) #stLst .mb-go .mb-x b{font-size:1em}
+#start#start.st-pc:has(.st-rk:where(.sp)) #stLst .st-main button::after{inset:0}
 /* the old frames of menu-bar.css (!important) off */
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb :is(.st-c:not(.mc-go),.st-gm){border-width:0 0 1px!important;border-color:rgba(255,255,255,.14)!important}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .mc-go{border:2px solid #f59a12!important}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb :is(.st-c:not(.mc-go),.st-gm){border-width:0 0 1px!important;border-color:rgba(255,255,255,.14)!important}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go{border:2px solid #f59a12!important}
 /* the numbers beside the map */
 #start#start.st-pc .st-side .mc-stats dt{font-size:12px;font-weight:400;letter-spacing:.75px}
 #start#start.st-pc .st-side .mc-stats dd{font-size:19px;letter-spacing:.75px}
@@ -97,4 +98,4 @@ html:root:root body #start#start#start.st-pc .st-rk .st-rkb .mc-go{border:2px so
 #start#start.st-pc .st-side .mc-boxes :is(b,span,em){font-size:14px;letter-spacing:.75px}
 #start#start.st-pc .st-side .mc-boxes li:not(:has(em)){grid-template-columns:auto auto 1fr}
 #start#start.st-pc .st-side .mc-boxes li:not(:has(em)) i{display:block;margin-right:.35em;font:700 14px/1 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;color:#f1f0e9;background:none;width:auto;height:auto}
-html:root:root body #start#start#start.st-pc .st-rk .st-rkb .st-mapn+.st-c{margin-top:0}
+html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-mapn+.st-c{margin-top:0}
