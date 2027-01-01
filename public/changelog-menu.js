@@ -50,9 +50,10 @@ function card(r, i, l, t, test, open) {
   const many = (r.items || []).length;
   return `<section class="cl-r${r.live ? ' cl-live' : ''}${r.draft ? ' cl-dr' : ''}${i === 0 ? ' cl-top' : ''}${open ? ' cl-open' : ''}"><button type="button" class="cl-h" aria-expanded="${open}" aria-controls="cl-d${i}"><span class="cl-v"><b>${r.draft ? t.next : 'v' + r.v}</b><span>${esc(dateOf(r.date, l))}</span>${tag}<span class="cl-cs">${counts}</span><span class="cl-ch" aria-hidden="true">▾</span></span><span class="cl-s">${esc(summaryOf(r, l))}</span>${many > 2 ? `<small>${t.n(many)}</small>` : ''}</button><div class="cl-d" id="cl-d${i}"${open ? '' : ' hidden'}>${detailsOf(r, l, t)}</div></section>`;
 }
-export async function openChangelog(lang, test) {
+export async function openChangelog(lang, test, wanted = () => true) {
   const l = lang === 'de' ? 'de' : 'en', t = TEXT[l];
   const prev = previewOn(test), rel = visibleReleases(await loadChangelog(), test && !prev, prev);
+  if (!wanted()) return;
   const el = document.createElement('div');
   el.id = 'changes'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   const body = rel.length ? rel.map((r, i) => card(r, i, l, t, test && !prev, false)).join('') : `<p class="cl-e">${t.empty}</p>`;
@@ -61,6 +62,7 @@ export async function openChangelog(lang, test) {
   const onBar = (e) => { if (e.target.closest?.('.mb button') && el.isConnected) close(); };
   const close = () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('click', onBar, true); el.remove(); };
   document.addEventListener('click', onBar, true);
+  el.addEventListener('hf-close', close);
   const heads = () => [...el.querySelectorAll('.cl-h')];
   const onKey = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
