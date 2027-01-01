@@ -272,28 +272,44 @@ function pushTurned(c, u, rad) {
   [u.x, u.y] = toField(c, dx, dy);
 }
 
+/** All boxes of the building `c` belongs to, the drawn one first (map-town.js wingsOf: a wing follows its house in the list, `part` is its number). A house of one box: just that one. */
+export function boxesOf(b, c) {
+  const i0 = c.part ? b.city.indexOf(c) - c.part : c.east !== undefined || c.ost !== undefined ? b.city.indexOf(c) : -1, h = i0 < 0 ? c : b.city[i0];
+  if (!h || i0 < 0) return [c];
+  const l = [h]; for (let n = 1; b.city[i0 + n]?.part === n; n++) l.push(b.city[i0 + n]);
+  return l;
+}
+
 /** A blast hurts every standing house it reaches; a house that runs out of HP falls (the picture reads `dieTick`). */
 /** wave: the blast wave of the atom bomb; the house then falls away from it (c.wv = the direction, looks only). */
 export function cityBlast(b, x, y, reach, dm, ev, wave) {
   if (!b.city) return;
+  let hit = null; // the boxes of a building already hurt by this blast: it has one health (V817)
   for (const c of b.city) {
-    if (c.dead) continue;
+    if (c.dead || (c.part && hit?.includes(c))) continue;
     const [dx, dy] = c.cs === undefined ? [Math.max(Math.abs(x - c.x) - c.hw, 0), Math.max(Math.abs(y - c.y) - c.hh, 0)] : gaps(c, x, y);
     if (dx * dx + dy * dy > reach * reach) continue;
     if (wave) c.wv = Math.atan2(c.y - y, c.x - x);
-    hurt(b, c, dm, ev);
+    hit = hurt(b, c, dm, ev);
   }
 }
 
+/** A building of several boxes (a hospital and its wings) has one health and falls as a whole, as it is drawn (V817): before, its wings went on standing unseen, stopped shots and threw
+ *  their shadow into the fog. Returns its boxes. */
 function hurt(b, c, dm, ev) {
-  if (c.hp === Infinity) return; // water, main buildings and town walls of an editor map: not even the atom bomb (map-data.js)
-  c.hp -= dm;
-  if (c.hp > 0) return;
-  c.dead = true;
-  c.dieTick = b.tick;
-  for (const u of b.units) if (!u.dead && (u.roof === c.id || u.gar === c.id)) u.hp = 0; // the roof emplacements and the garrison go down with the house
+  if (c.hp === Infinity) return null; // water, main buildings and town walls of an editor map: not even the atom bomb (map-data.js)
+  const all = boxesOf(b, c), hp = c.hp - dm;
+  for (const o of all) o.hp = hp;
+  if (hp > 0) return all;
+  for (const o of all) {
+    o.dead = true;
+    o.dieTick = b.tick;
+    if (c.wv !== undefined) o.wv = c.wv;
+    for (const u of b.units) if (!u.dead && (u.roof === o.id || u.gar === o.id)) u.hp = 0; // the roof emplacements and the garrison go down with the house
+    ev.push({ k: "bld", id: o.id, x: o.x, y: o.y, hw: o.hw, hh: o.hh, ...(o.wv === undefined ? {} : { wv: o.wv }) });
+  }
   b.cityVer = (b.cityVer || 0) + 1; // the paths of the infantry have to be found again
-  ev.push({ k: "bld", id: c.id, x: c.x, y: c.y, hw: c.hw, hh: c.hh, ...(c.wv === undefined ? {} : { wv: c.wv }) });
+  return all;
 }
 
 // ---- paths: one distance field per direction over the cells of the town, found again whenever a house falls ----

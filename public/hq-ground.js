@@ -7,6 +7,7 @@ import { TEX } from './world-mats.js';
 import { hqUniforms, hqReady } from './hq-tex.js';
 import { is2050 } from './map-theme.js';
 import { reliefGround } from './relief.js';
+import { keepUniforms } from './keep-uniforms.js';
 
 const SAND = TEX.indexOf('gravelly_sand'), EARTH = TEX.indexOf('dry_ground_01');
 const FINE = 7.0, WIDE = 1.9; // pictures per world unit, small and large lay
@@ -17,7 +18,7 @@ const AMT = 0.85, BUMP = 0.55; // how much of the picture's light and dark, how 
 export function hqGround(m) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
   let on = false; const soft = { value: 1 }; // how much of the pictures shows: little in the style 2050, whose ground is smooth
-  m.onBeforeCompile = (sh, r) => {
+  const dress = (sh, r) => {
     if (prev) prev(sh, r);
     if (!on) return;
     sh.uniforms.uHqSoft = soft; sh.uniforms.tHqC = hqUniforms.tHqC; sh.uniforms.tHqN = hqUniforms.tHqN;
@@ -36,6 +37,7 @@ export function hqGround(m) {
         n = n * 2.0 - 1.0; hqgN = normalize(vec3(n * ${BUMP.toFixed(2)} * uHqSoft, 1.0)); }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = normalize(normal + (viewMatrix * vec4(hqgN.x, 0.0, hqgN.y, 0.0)).xyz);`);
   };
+  m.onBeforeCompile = (sh, r) => { dress(sh, r); keepUniforms(m, sh); };
   m.customProgramCacheKey = () => key + (on ? 'hqg' : '');
   return () => { soft.value = is2050() ? 0.4 : 1; const v = hqReady(); if (v !== on) { on = v; m.needsUpdate = true; } };
 }

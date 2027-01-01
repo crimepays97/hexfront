@@ -16,7 +16,7 @@ import { CLASSIC_V2 } from './maps/classic-v2.js';
 import { CLASSIC_V3 } from './maps/classic-v3.js';
 import { bigCityMap } from './maps/big-city.js';
 import { ASSETS, GROUPS, LAYERS, LAYER_AT, FACS, footOf } from './map-assets.js';
-import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, menOf, mapStrike, reachOf, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell, roadAt, roadGap, roadWidth, roadAnchors, anchorAt, itemBox } from './map-data.js';
+import { CELL, LIM, newMap, cleanMap, sizeOf, cellOf, mapCity, mapFight, menOf, takeOver, mapStrike, reachOf, canStand, snapped, flushed, fits, brush, paintable, paint as paintCell, roadAt, roadGap, roadWidth, roadAnchors, anchorAt, itemBox } from './map-data.js';
 import { newKnots, shapeRoad } from './road-knots.js';
 import { roadPath } from './road-line.js';
 import { createMapScene } from './map-view3d.js';
@@ -76,8 +76,13 @@ export function openMapEditor(lang, done, test = false) {
   const snap = () => { past.push(JSON.stringify(map)); if (past.length > 80) past.shift(); future.length = 0; };
   let holds = null; // the points a road can hold on to, until the map changes
   const after = (what) => { holds = null; if (what !== 'units') scene.sync(what); if (what !== 'ground' && what !== 'height') stand(); if (what !== 'height') keep(); bar(); }; // height: a stroke of a height tool under way, the rest follows when it ends
-  const whole = (m) => { map = m; holds = null; sel = null; laid = -1; draft = []; scene.way(null); scene.sync('all'); limits(); heads(); options(); stand(); mark(); keep(); bar(); };
-  const go = (from, to) => { if (!from.length) return; to.push(JSON.stringify(map)); whole(JSON.parse(from.pop())); };
+  /** Another map, or (diff: the parts that differ, takeOver) another state of this one: then only what differs is built. The whole land takes two seconds on a large map (V817). */
+  const whole = (m, diff = null) => {
+    map = m; holds = null; sel = null; laid = -1; draft = []; scene.way(null);
+    if (!diff || diff.some((k) => ['w', 'h', 'layers', 'roads', 'height'].includes(k))) scene.sync('all'); else for (const k of ['items', 'ground']) if (diff.includes(k)) scene.sync(k);
+    limits(); heads(); options(); if (!diff || diff.some((k) => k !== 'ground' && k !== 'name')) stand(); mark(); keep(); bar();
+  };
+  const go = (from, to) => { if (!from.length) return; to.push(JSON.stringify(map)); const m = JSON.parse(from.pop()); whole(m, takeOver(map, m)); };
   /** Shows the units of the map as they stand (or, for a test, starts the fight with them). */
   function stand() { fight = mapFight(map, seed); SHOW.scene = scene; SHOW.startDuel(fight); SHOW.duel.speed = speed; for (const u of fight.b.units) u.ang = u.a = u.team ? Math.PI : 0; }
 

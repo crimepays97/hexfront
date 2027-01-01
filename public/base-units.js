@@ -43,15 +43,16 @@ function template(key, enemy, dark = false) {
   model.updateMatrixWorld(true);
   const lift = -new THREE.Box3().setFromObject(model).min.y; // helicopters are built hovering: in the base they stand on their skids
   t = { lift, ...shapes(model) };
+  if (key.startsWith('man:')) { const low = shapes(model, true).pieces; if (low.length === t.pieces.length) t.pieces.forEach((p, i) => { if (low[i].geo.attributes.position.count < p.geo.attributes.position.count * 0.7) p.low = low[i].geo; }); } // the plain body of render3d.js, for the men of a base seen from afar (V817)
   cache.set(id, t);
   return t;
 }
 
 /** A posed model as the few shapes it needs to stand still: { pieces: one per material, rest: what cannot be merged, kept as it is }. */
-function shapes(model) {
+function shapes(model, plain = false) { // plain: soldiers without pouches, laces and the like (model-tf.js lite)
   const groups = new Map(), rest = [], m4 = new THREE.Matrix4();
   const add = (o, matrix, bone) => {
-    const g = new THREE.BufferGeometry().copy(o.geometry); // (not clone(): see bake() in models3d.js)
+    const g = new THREE.BufferGeometry().copy((plain && bone && o.geometry.userData.lite) || o.geometry); // (not clone(): see bake() in models3d.js)
     g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.userData = {};
     g.applyMatrix4(matrix);
     if (!bone && matrix.determinant() < 0) flip(g); // a mirrored part keeps its outside outside
@@ -104,6 +105,7 @@ export function parkUnits(list, out) {
       places.forEach((m, i) => mesh.setMatrixAt(i, m));
       mesh.castShadow = p.cast; mesh.receiveShadow = p.receive; mesh.renderOrder = p.order; mesh.userData.hqInst = p.hq; if (p.cast) mesh.userData.parked = true; // render3d.js: no shadow of theirs from far off
       out.add(mesh);
+      if (p.low) { const far = new THREE.InstancedMesh(p.low, p.mat, 1); far.instanceMatrix = mesh.instanceMatrix; far.count = places.length; far.castShadow = p.cast; far.receiveShadow = p.receive; far.renderOrder = p.order; far.userData.hqInst = p.hq; far.userData.shade = false; far.layers.mask = 0; mesh.userData.low = far; out.add(far); } // the same places; which of the two is drawn: far-cost.js trimFar
     }
     for (const o of t.rest) for (const m of places) { const c = o.clone(false); m.clone().multiply(o.matrixWorld).decompose(c.position, c.quaternion, c.scale); out.add(c); }
   }

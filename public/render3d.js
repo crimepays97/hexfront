@@ -93,6 +93,7 @@ import { animateBases } from './base-anim.js';
 import { GATE_CARS, LIFE_VIEW } from './base-life.js';
 import { SKIN_ROLL } from './model-soldier.js';
 import { terrainH, setFlatSide, getFlatSide, getRelief, groundHit } from './terrain.js';
+import { hugDisc, hugLine } from './ground-ring.js';
 import { onFlags } from './flag-skin.js';
 import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBasesCached, BASE_DEPTH } from './models3d.js';
@@ -428,6 +429,7 @@ export function createRenderer(cv, opts) {
         gl_FragColor = vec4(uC * s, s * 0.42); // premultiplied: more light added than taken away, so it shines through the table (kept subtle)
       }`,
   }));
+  const evenDisc = rangeGlow.geometry; Object.assign(rangeGlow.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -40 }); // (also copied to the red ones below)
   rangeGlow.rotation.x = -Math.PI / 2; rangeGlow.visible = false; rangeGlow.renderOrder = 4; dyn.add(rangeGlow);
   // the same light in red: closer than this (the minimum range) the selected unit cannot fire
   const minGlow = new THREE.Mesh(rangeGlow.geometry, rangeGlow.material.clone());
@@ -528,13 +530,21 @@ export function createRenderer(cv, opts) {
   function trim() {
     looked = true;
     const px1 = cv.height / renderer.getPixelRatio() / (2 * Math.tan((camera.fov * Math.PI) / 360));
-    lookFrom(camera); if (basesG) trimFar(basesG, camera, px1, true); if (cityG) trimFar(cityG.root, camera, px1); if (mapG) trimFar(mapG.scene.root, camera, px1);
+    lookFrom(camera); if (basesG) trimFar(basesG, camera, px1, true); if (cityG) trimFar(cityG.root, camera, px1); if (mapG) trimFar(mapG.scene.root, camera, px1, 'kinds');
   }
   let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
+  // The see-through copies of a unit's materials are kept and used again (Bene 01.01.2027): thrown away after every fade, their shaders were thrown away too and compiled anew with the next
+  // unit that came out of the fog, ten times a second in a battle, 40 % of the time of a picture.
+  const GHOSTS = new WeakMap(); // material -> its free copies, each made at version v of the original (a switch of the picture quality makes them stale)
+  function ghostOf(m0) {
+    for (let l = GHOSTS.get(m0), m1; (m1 = l?.pop()); ) { if (m1.userData.v0 === m0.version) return m1; m1.dispose(); }
+    const m1 = m0.clone(); m1.transparent = true; m1.depthWrite = false; m1.userData.o0 = m0.opacity ?? 1; m1.userData.v0 = m0.version; return m1;
+  }
+  function ghostBack(m0, m1) { let l = GHOSTS.get(m0); if (!l) GHOSTS.set(m0, (l = [])); l.push(m1); }
   function unitFade(e, a) {
-    if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
-    if (!e.fm) { e.fm = []; e.group.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.material !== selMat) { const m1 = o.material.clone(); m1.transparent = true; m1.depthWrite = false; m1.userData.o0 = o.material.opacity ?? 1; e.fm.push([o, o.material, m1]); o.material = m1; } }); }
-    for (const [, , m1] of e.fm) m1.opacity = m1.userData.o0 * a;
+    if (a >= 0.999) { if (e.fm) { for (const [o, m0] of e.fm) o.material = m0; for (const [m0, m1] of e.fmOf) ghostBack(m0, m1); e.fm = e.fmOf = null; } return; }
+    if (!e.fm) { e.fm = []; const of = (e.fmOf = new Map()); e.group.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.material !== selMat) { const m0 = o.material; let m1 = of.get(m0); if (!m1) of.set(m0, (m1 = ghostOf(m0))); e.fm.push([o, m0]); o.material = m1; } }); }
+    for (const m1 of e.fmOf.values()) m1.opacity = m1.userData.o0 * a;
   }
 
   const freeUnit = (e) => {
@@ -542,7 +552,9 @@ export function createRenderer(cv, opts) {
     e.group.traverse(drop);
     if (e.crewN) for (const [c] of e.crewN) if (!c.parent) c.traverse(drop); // a small vehicle has taken its crew out of the picture (poseUnit): it dies without them in the tree
   };
+  const layDisc = (m, x, y, r, z) => { m.geometry = hugDisc(m, x, y, r) ?? evenDisc; m.position.copy(f2w(x, y, z)); m.scale.setScalar(r * WS); }; // on hills it follows the ground
   const setRing = (m, x, y, r) => {
+    const hug = hugLine(m, x, y, r, WS); if (hug) { m.geometry = hug; m.position.copy(f2w(x, y, 3)); m.visible = true; return; }
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
     m.geometry = g; m.position.copy(f2w(x, y, 3)); m.visible = true;
@@ -1602,16 +1614,16 @@ export function createRenderer(cv, opts) {
       if (st.ringRest) setRing(ringGhost, st.ringRest.x, st.ringRest.y, st.ringRest.r); // map editor: the unit put down last, while the next one hangs at the pointer
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
-      if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; rangeGlow.material.uniforms.uIn.value = (ring.min || 0) / ring.r; }
+      if (rangeGlow.visible) { layDisc(rangeGlow, ring.x, ring.y, ring.r, 1.5); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; rangeGlow.material.uniforms.uIn.value = (ring.min || 0) / ring.r; }
       dangerGlows.forEach((m, i) => {
         const d = S.ph === 'bat' ? st.danger?.[i] : null;
         m.visible = !!d;
         if (d) { // own: white, on and off about three times a second
           if (d.own) m.material.uniforms.uC.value.setScalar(Math.sin(now / 1000 * 19) > 0 ? 1 : 0.25); else m.material.uniforms.uC.value.set(1.0, 0.1, 0.07);
-          m.position.copy(f2w(d.x, d.y, 1.7)); m.scale.setScalar(d.r * WS); m.material.uniforms.uT.value = now / 1000; m.material.uniforms.uL.value = d.r / 9; }
+          layDisc(m, d.x, d.y, d.r, 1.7); m.material.uniforms.uT.value = now / 1000; m.material.uniforms.uL.value = d.r / 9; }
       });
       minGlow.visible = rangeGlow.visible && !!ring.min;
-      if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
+      if (minGlow.visible) { layDisc(minGlow, ring.x, ring.y, ring.min, 1.6); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       levelFx.update(now, renderer.getPixelRatio());
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter

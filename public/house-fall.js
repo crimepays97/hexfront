@@ -28,7 +28,8 @@ function beginAll(it, storey) {
 }
 function begin(it, storey) {
   if (it.hb.userData.fallAll) return beginAll(it, it.hb.userData.fallAll);
-  const mesh = meshOf(it.hb), g0 = mesh.geometry;
+  const mesh = meshOf(it.hb); if (!mesh) return null; // a wing is drawn with its house, a town may still be loading: nothing to bend, and an error here would stop the whole picture (V817)
+  const g0 = mesh.geometry;
   g0.computeBoundingBox();
   const base = g0.boundingBox.min.y, top = g0.boundingBox.max.y, n = Math.max(1, Math.min(6, Math.round((top - base) / storey)));
   const g = g0.clone(); // only this house's own copy is bent
@@ -49,7 +50,8 @@ export function standHouse(it) {
 
 export function fallHouse(it, age, c, storey) {
   const f = it.fall || begin(it, storey), total = fallSecs(it);
-  if (!f || age >= total) return false;
+  if (age >= total) return false;
+  if (!f) { it.heap = ease((age - JOLT) / (DROP + SETTLE)); return true; } // a wing: only its heap rises while the house it is drawn with comes down
   if (f.parts) for (const p of f.parts) if (p.mesh.geometry !== p.g) p.mesh.geometry = p.g; // a house of several meshes: each takes its own copy
   if (f.mesh.geometry !== f.g) { f.mesh.geometry = f.g; if (it.hb.isLOD) { it.hb.autoUpdate = false; for (const l of it.hb.levels) l.object.visible = l.object === f.mesh || l === it.hb.levels[0]; } } // the near shape falls, whatever the distance
   const { n, h, base, rad } = f, id = c.id || 0, cx = f.cx || 0, cz = f.cz || 0;

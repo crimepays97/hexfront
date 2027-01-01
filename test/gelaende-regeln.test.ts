@@ -57,7 +57,7 @@ describe("heights in the rules of a match", () => {
   });
 
   it("high ground: the nest on the plateau reaches the nest below, the lower one does not reach up", () => {
-    const nests = [{ k: "mg", team: 0, x: 990, y: 600 }, { k: "mg", team: 1, x: 1960, y: 600 }]; // 970 apart, the nest shoots 900
+    const nests = [{ k: "mg", team: 0, x: 990, y: 600 }, { k: "mg", team: 1, x: 2760, y: 600 }]; // 1770 apart, the nest shoots 1700 (50 m)
     const after = (map: any) => { const f = mapFight(map, 3); for (let i = 0; i < 6 * 60; i++) duelStep(f, []); const u = (t: number) => f.b.units.find((q: any) => q.team === t); return [u(0) ? u(0).hp / u(0).mh : 0, u(1) ? u(1).hp / u(1).mh : 0]; };
     expect(after(field(3200, 1200, null, nests))).toEqual([1, 1]);
     const [high, low] = after(field(3200, 1200, (x) => (x <= 1000 ? 680 : Math.max(0, 680 - (x - 1000) * 1.36)), nests));

@@ -45,7 +45,7 @@ describe("map editor: houses with a yard", () => {
     const m = newMap(); m.items.push(item("supermarket", 2000, 1500)); expect(fits(m, item("crate", 2000, 1660))).toBe(true); expect(fits(m, item("crate", 2000, 1350))).toBe(false); expect(fits(m, item("house11", 2000, 1700))).toBe(false);
   });
   it("a tank crosses the car park, the house can fall", () => {
-    const m = newMap(3000, 1600); m.sides.forEach((s) => { s.fac = null; }); m.items.push(item("supermarket", 1500, 700)); m.units = [{ k: "kol", team: 0, x: 900, y: 860 }, { k: "mg", team: 1, x: 2800, y: 860 }];
+    const m = newMap(4200, 1600); m.sides.forEach((s) => { s.fac = null; }); m.items.push(item("supermarket", 1500, 700)); m.units = [{ k: "kol", team: 0, x: 900, y: 860 }, { k: "mg", team: 1, x: 4000, y: 860 }]; // both reach 50 m
     const f = mapFight(cleanMap(m), 3); let far = 0; for (let i = 0; i < 40 * 60 && !f.over; i++) { duelStep(f, []); far = Math.max(far, f.b.units.find((u) => u.team === 0)?.x ?? 0); } expect(far).toBeGreaterThan(1750);
     cityBlast(f.b, 1500, 550, 400, Infinity, [], true); expect(f.b.city[0].dead).toBe(true);
   });

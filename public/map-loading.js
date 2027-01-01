@@ -4,14 +4,15 @@
 // Styles: the end of hotbar.css (.mapload). Pictures: public/img/map/<name>.webp, 1920 x 1080.
 import { mapName, VOSTOK } from './maps/list.js';
 
-const ART = { '': 'sand-canyon', vostokgorod: 'vostokgorod', [VOSTOK]: 'vostokgorod', citadel: 'citadel' }; // a map without a picture of its own (Außenposten, the maps of the community) shows the one of the standard map
-export const mapArt = (id) => `/img/map/${ART[id] ?? ART['']}.webp`;
+const ART = { '': 'sand-canyon', vostokgorod: 'vostokgorod', [VOSTOK]: 'vostokgorod', citadel: 'citadel' };
+/** The picture of a map, '' for one without (Außenposten, the maps of the community): it gets a dark ground, never the picture of another map (Bene 01.01.2027). */
+export const mapArt = (id) => (ART[id ?? ''] ? `/img/map/${ART[id ?? '']}.webp` : '');
 /** Fetches the picture ahead of the screen, so it is there when the screen appears. */
-export function mapArtWarm(id) { if (typeof Image !== 'undefined') new Image().src = mapArt(id ?? ''); }
+export function mapArtWarm(id) { const src = mapArt(id); if (src && typeof Image !== 'undefined') new Image().src = src; }
 /** Dresses a loading element as the screen of map `id` ('' the standard map), with a note under its name; id null takes the dress off again (the plain ring). */
 export function mapDress(el, id, lang, note = '') {
   if (id === null || id === undefined) { el.classList.remove('mapload', 'ml-out'); el.style.removeProperty('--ml-pic'); return; }
-  if (el.dataset.ml !== id) { el.dataset.ml = id; el.style.setProperty('--ml-pic', `url("${mapArt(id)}")`); }
+  if (el.dataset.ml !== id) { el.dataset.ml = id; el.style.setProperty('--ml-pic', mapArt(id) ? `url("${mapArt(id)}")` : 'none'); }
   el.classList.add('mapload'); el.classList.remove('ml-out');
   const [b, s] = [el.querySelector('b'), el.querySelector('span')], name = mapName(id, lang);
   if (b.textContent !== name) b.textContent = name;

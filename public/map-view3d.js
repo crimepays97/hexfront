@@ -25,7 +25,8 @@ import { CELL, keyOf, cellOf, wet, houseOf, roadRuns, roadExtras, dirtTracks, wa
 import { inside as inBox } from './tilt.js';
 import { HP, SLOPE, heightAt, heightField, slopeAt, slopeClass } from './map-height.js';
 import { setRelief, getRelief, terrainH, groundHit } from './terrain.js';
-import { drapeAll } from './relief-drape.js';
+import { drapeAll, drapeMemo } from './relief-drape.js';
+import { joinStill } from './far-cost.js';
 import { RT } from './rt.js';
 import { is2050 } from './map-theme.js';
 import { tile2050 } from './world-2050.js';
@@ -153,7 +154,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   function painted(fresh) {
     const map = getMap(); if (!paint && !map.ground) return; paint ??= createGroundPaint(); const any = paint.sync(map);
     if (skin && (fresh || bare || !any)) { if (skin.geometry !== landGeo) skin.geometry.dispose(); skin.parent?.remove(skin); skin = null; }
-    if (any && !skin) { skin = new THREE.Mesh(bare ? paint.pieces(map) : landGeo, paint.mat); skin.position.copy(corner()); skin.receiveShadow = true; skin.renderOrder = GROUND_ORDER + 1; G.land.add(skin); if (bare && getRelief()) { const flat = skin.geometry; drapeAll(skin, root, fieldOf, rise, WS, HP / 2); if (skin.geometry !== flat) flat.dispose(); } } // (in a match the pieces are built flat: laid onto the hills like the roads)
+    if (any && !skin) { skin = new THREE.Mesh(bare ? paint.pieces(map) : landGeo, paint.mat); skin.position.copy(corner()); skin.receiveShadow = true; skin.renderOrder = GROUND_ORDER + 1; G.land.add(skin); if (bare && getRelief()) { const flat = skin.geometry; drapeAll(skin, root, fieldOf, rise, WS, HP / 2, null, 0.4); if (skin.geometry !== flat) flat.dispose(); } } // (in a match the pieces are built flat: laid onto the hills like the roads)
   }
   /** A curved road without the stretches over water (there a bridge carries the way, painted in cells). */
   function dryPieces(map, line) {
@@ -179,7 +180,8 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   const SEEN = 8192, seenX = new Float64Array(SEEN), seenY = new Float64Array(SEEN), seenH = new Float64Array(SEEN);
   const rise = (x, y) => { const k = (Math.imul(Math.round(x * 16), 73856093) ^ Math.imul(Math.round(y * 16), 19349663)) >>> 19; if (seenX[k] === x && seenY[k] === y) return seenH[k]; seenX[k] = x; seenY[k] = y; return (seenH[k] = rise0(x, y)); };
   const steep = (x, y) => slopeAt(getRelief(), x, y) > SLOPE.steep; // the editor marks red where a road is too steep for vehicles
-  const drape = (g) => { seenX.fill(NaN); if (getRelief()) drapeAll(g, root, fieldOf, rise, WS, HP / 2, bare ? null : steep); };
+  const drape = (g, memo = null) => { seenX.fill(NaN); if (getRelief()) drapeAll(g, root, fieldOf, rise, WS, HP / 2, bare ? null : steep, 0.02, memo); };
+  const laidOut = bare ? null : drapeMemo(); // the editor builds the roads anew after every stroke: the pieces that lie as before are kept
   /** The ground itself: sand, water, the desert round the map, the grid. Everything else stands and lies on it. */
   function soil() {
     const map = getMap(), f = RT.relief ? heightField(map) : null; if (ctx && (!bare || ctx.relief)) { const was = getRelief(); setRelief(f); if (was !== f) ctx.relief?.(); } // from here on f2w lifts everything to the ground (terrain.js); in a match only where the picture of the match follows (ctx.relief)
@@ -218,7 +220,8 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     j.stones = j.stones.filter((s) => !crossed(s));
     if (j.rects.length || j.stones.length) { const o = joints = roadJoints(j.rects, j.stones); o.position.copy(origin); G.road.add(o); }
     if (meets.length) { const houses = map.items.filter((i) => ASSETS[i.a].col === 'house').map(itemBox), o = junctionMesh(meets.map((c) => (meet.bends.includes(c) ? { ...c, plain: true } : c)), (x, y) => houses.some((h) => inBox(h, x, y, 6))); o.position.copy(origin); G.road.add(o); }
-    setRelief(lifted); drape(G.road); drape(G.deck);
+    setRelief(lifted); laidOut?.turn(lifted); drape(G.road, laidOut); drape(G.deck, laidOut);
+    if (bare) { const own = new Set(); joints?.traverse((q) => own.add(q)); joints = null; joinStill(G.road, (o) => o.userData.own || own.has(o)); } // a match: nothing of it changes any more
     if (hq) hqBases(G.road, true);
   }
   function items() {
@@ -257,12 +260,12 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       if (ASSETS[id]?.east) { // the yard of a building (yardOf) has no entry of its own
         if (!d || d.m.instanceMatrix.count < list.length) {
           if (d) dropDeco(d); const parts = eastParts(id, +v); if (!parts) { deco.delete(key); east = per; continue; }
-          const ms = parts.map((p) => { const m = new THREE.InstancedMesh(p.geo, p.mat, Math.max(8, list.length * 2)); m.castShadow = p.shadow; m.receiveShadow = true; m.frustumCulled = false; return m; });
+          const ms = parts.map((p) => { const m = new THREE.InstancedMesh(p.geo, p.mat, Math.max(8, list.length * 2)); m.castShadow = p.shadow; m.receiveShadow = true; return m; });
           for (const m of ms.slice(1)) m.instanceMatrix = ms[0].instanceMatrix; G.deco.add(...ms); deco.set(key, (d = { m: ms[0], more: ms.slice(1), s: EAST_S }));
         }
         d.list = list; for (const m of [d.m, ...d.more]) m.count = list.length; list.forEach((q, n) => matrix(d, n, 1)); continue;
       }
-      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); } const shape = shapeOf(id, +v), m = new THREE.InstancedMesh(shape, materials().many, Math.max(8, list.length * 2)); m.receiveShadow = true; m.castShadow = !is2050() || shape.boundingBox.max.y > 0.16; /* what lies flat throws no shadow worth a drawing */ m.customDepthMaterial = leafDepth(shape); m.frustumCulled = false; G.deco.add(m); deco.set(key, (d = { m })); if (shape.userData.glass) { d.g = new THREE.InstancedMesh(shape.userData.glass, paneMat(), 1); d.g.instanceMatrix = m.instanceMatrix; d.g.frustumCulled = false; d.g.renderOrder = 1; G.deco.add(d.g); } } // panes: the same places
+      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); } const shape = shapeOf(id, +v), m = new THREE.InstancedMesh(shape, materials().many, Math.max(8, list.length * 2)); m.receiveShadow = true; m.castShadow = !is2050() || shape.boundingBox.max.y > 0.16; /* what lies flat throws no shadow worth a drawing */ m.customDepthMaterial = leafDepth(shape); G.deco.add(m); deco.set(key, (d = { m })); if (shape.userData.glass) { d.g = new THREE.InstancedMesh(shape.userData.glass, paneMat(), 1); d.g.instanceMatrix = m.instanceMatrix; d.g.renderOrder = 1; G.deco.add(d.g); } } // panes: the same places
       d.list = list; d.m.count = list.length; if (d.g) d.g.count = list.length; list.forEach((q, n) => matrix(d, n, 1));
     }
     for (const [key, d] of deco) if (!per.has(key)) { dropDeco(d); deco.delete(key); }
@@ -272,14 +275,14 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   let again = false; // the town of Vostokgorod has just been loaded: its scenery is drawn now, also in the middle of a fight
   const dropDeco = (d) => { G.deco.remove(d.m, d.g ?? d.m, ...(d.more ?? [])); d.m.dispose(); };
   const M4 = new THREE.Matrix4(), T = new THREE.Vector3(), R4 = new THREE.Quaternion(), Z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  function matrix(d, n, flat) { const [i, item] = d.list[n], k = item === hidden ? 0 : 1; T.copy(f2w(i.x, i.y)); R4.setFromAxisAngle(UP, (-i.r * Math.PI) / 180); Z.set(k, k * flat, k); if (d.s) Z.multiplyScalar(d.s); d.m.setMatrixAt(n, M4.compose(T, R4, Z)); d.m.instanceMatrix.needsUpdate = true; }
+  function matrix(d, n, flat) { const [i, item] = d.list[n], k = item === hidden ? 0 : 1; T.copy(f2w(i.x, i.y)); R4.setFromAxisAngle(UP, (-i.r * Math.PI) / 180); Z.set(k, k * flat, k); if (d.s) Z.multiplyScalar(d.s); d.m.setMatrixAt(n, M4.compose(T, R4, Z)); d.m.instanceMatrix.needsUpdate = true; for (const m of d.ms ??= [d.m, ...(d.g ? [d.g] : []), ...(d.more ?? [])]) m.boundingSphere = null; /* worked out anew when it is next drawn: a kind that stands nowhere in the picture is left out */ }
 
   const lowOf = (city) => city.filter((c) => c.low && !c.water && c.item !== undefined);
   /** While a fight runs the houses belong to the town picture of the game (city3d.js): flags, fire, collapse. */
   function fight(st) {
     if (st.city && townOf !== st.city) {
       peace(); townOf = st.city; const by = new Map(); for (const set of solids.values()) for (const e of set) by.set(e.n, e);
-      if (st.city.some((c) => !c.stall)) { town = buildCity(st.city, { made: (c) => { if (c.part) return new THREE.Group(); /* a wing: drawn with the house it belongs to (map-town.js wingsOf) */ const e = by.get(c.item); e.lent = true; return e.o; } }); ctx.ZG.add(town.root); }
+      if (st.city.some((c) => !c.stall)) { town = buildCity(st.city, { made: (c) => { if (c.part) return new THREE.Group(); /* a wing: drawn with the house it belongs to (map-town.js wingsOf) */ const e = by.get(c.item); if (!e) return houseMesh(c, []); /* never without a picture: an error here took every house away until the page was loaded anew */ e.lent = true; return e.o; } }); ctx.ZG.add(town.root); }
       cells = lowOf(st.city);
     }
     const flat = st.dc ?? {}, deco0 = st.city?.deco ?? [], gone = new Set(), name = (item, part) => (part === undefined ? item : item + ':' + part); for (const id in flat) gone.add(name(deco0[id]?.item, deco0[id]?.part)); for (const c of cells) if (c.dead) gone.add(c.item); for (const c of cells) if (!c.dead) gone.delete(c.item); // a market falls with its last stall

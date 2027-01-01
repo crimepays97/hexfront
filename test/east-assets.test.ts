@@ -13,7 +13,9 @@ import { createRt, rtStep } from "../public/rt.js";
 // @ts-ignore
 import { simUnit } from "../public/sim.js";
 // @ts-ignore
-import { houseTop } from "../public/city.js";
+import { houseTop, cityBlast } from "../public/city.js";
+// @ts-ignore
+import { fallHouse } from "../public/house-fall.js";
 // @ts-ignore
 import { topBox } from "../public/house-up.js";
 // @ts-ignore
@@ -56,6 +58,25 @@ describe("the pieces of Vostokgorod in the table of the editor", () => {
 });
 
 describe("such a building in the rules", () => {
+  // V817: the wings of a fallen hospital went on standing unseen, stopped shots and threw their shadow into the fog; a wing that fell alone stopped the whole picture
+  it.each(["eastHospital", "eastSchool", "eastFactory"])("%s has one health and falls as a whole, whichever part is hit", (a) => {
+    for (const at of [0, 1]) {
+      const b = match(base([{ a, x: 4000, y: 2000, r: 0, s: 1 }, { a: "eastShop", x: 6500, y: 2000, r: 0, s: 2 }])), all = b.city.filter((c: any) => c.east === a), shop = b.city.find((c: any) => c.east === "eastShop"), mh = all[0].mh, ev: any[] = [];
+      expect(all.length).toBe(ASSETS[a].east.parts.length); expect(new Set(all.map((c: any) => c.mh)).size).toBe(1);
+      cityBlast(b, 4000, 2000, 1500, 100, ev); expect(all.map((c: any) => c.hp)).toEqual(all.map(() => mh - 100)); // a blast over all its parts counts once
+      cityBlast(b, all[at].x, all[at].y, 1, mh, ev);
+      expect(all.every((c: any) => c.dead && c.dieTick === b.tick)).toBe(true); expect(shop.dead).toBe(false); expect(ev.filter((e) => e.k === "bld").length).toBe(all.length);
+    }
+  });
+  it("a bunker strengthens the whole building", () => {
+    const b = match(base([{ a: "eastHospital", x: 4000, y: 2000, r: 0, s: 1 }])), all = b.city.filter((c: any) => c.east), mh = all[0].mh;
+    b.hup = [{ i: b.city.indexOf(all[1]), key: "bunker", team: 0 }]; rtStep(b, []);
+    for (const c of all) { expect(c.bk).toBe(1); expect(c.hp).toBe(2 * mh); expect(c.mh).toBe(2 * mh); }
+  });
+  it("a house without a shape of its own falls without an error, its heap rises", () => {
+    const it: any = { hb: { traverse() {}, userData: {} } };
+    expect(fallHouse(it, 0.9, { id: 3 }, 1)).toBe(true); expect(it.heap).toBeGreaterThan(0.1); expect(fallHouse(it, 60, { id: 3 }, 1)).toBe(false);
+  });
   it("a hospital is one building of three boxes, turned with its item", () => {
     const i = { a: "eastHospital", x: 4000, y: 2000, r: 0, s: 1 }, main = houseOf(i), wings = wingsOf(i);
     expect(wings.length).toBe(2); expect(main.east).toBe("eastHospital"); expect(main.part).toBeUndefined(); expect(wings.map((w: any) => w.part)).toEqual([1, 2]);

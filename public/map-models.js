@@ -223,8 +223,20 @@ export function dirtCell(k, t) {
 /** A stretch of road along x, round (0, 0), n cells wide. z: its height class, so that crossing roads do not flicker. */
 export function roadMesh(kind, len, z, n = 1) {
   const key = [kind, len, z, n, MAP.id].join(); let g = roads.get(key);
-  if (!g) { const r = new THREE.Group(); if (kind === 'dirt') r.add(dirtRoad(len / Q, z, n)); else PAVE[kind](kit(r, false), len / Q, roadWidth(n) / Q, z, n, false); g = kind === 'dirt' ? r : bake(r); g.traverse((o) => { o.castShadow = false; }); roads.set(key, g); }
+  if (!g) { const r = new THREE.Group(); if (kind === 'dirt') r.add(dirtRoad(len / Q, z, n)); else PAVE[kind](kit(r, false), len / Q, roadWidth(n) / Q, z, n, false); g = kind === 'dirt' ? r : bake(r); g.traverse((o) => { o.castShadow = false; if (o.isMesh && kind !== 'dirt') fromAbove(o); }); roads.set(key, g); }
   return g.clone();
+}
+
+/** A road is built of flat boxes: their undersides and the sides of painted lines (under 0.2 kit units, less than 1 cm) are never seen, yet were two thirds of all triangles of the roads (V817). */
+function fromAbove(o) {
+  const src = o.geometry, g = src.index ? src.toNonIndexed() : src, p = g.attributes.position, keep = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), low = 0.2 * Q * WS;
+  for (let i = 0; i + 2 < p.count; i += 3) {
+    A.fromBufferAttribute(p, i); B.fromBufferAttribute(p, i + 1); C.fromBufferAttribute(p, i + 2); const hi = Math.max(A.y, B.y, C.y), lo = Math.min(A.y, B.y, C.y); B.sub(A); C.sub(A); B.cross(C); const up = B.y / (B.length() || 1);
+    if (up < -0.5 || (up < 0.5 && hi - lo < low)) continue; keep.push(i, i + 1, i + 2);
+  }
+  const made = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(g.attributes)) { const n = a.itemSize, out = new a.array.constructor(keep.length * n); for (let i = 0; i < keep.length; i++) for (let c = 0; c < n; c++) out[i * n + c] = a.array[keep[i] * n + c]; made.setAttribute(k, new THREE.BufferAttribute(out, n, a.normalized)); }
+  made.userData = { ...src.userData }; made.computeBoundingBox(); made.computeBoundingSphere(); o.geometry = made; if (g !== src) g.dispose(); src.dispose();
 }
 
 /** A road along a line of points (field units, closely spaced): built as one straight stretch in its paving and then bent along the line. origin: where (0, 0) of the map lies.
@@ -234,7 +246,7 @@ export function curveMesh(kind, line, z, n, origin) {
   for (let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
   const len = at[at.length - 1], straight = new THREE.Group();
   if (kind === 'dirt') straight.add(dirtRoad(len / Q, z, n)); else PAVE[kind](kit(straight, false), len / Q, roadWidth(n) / Q, z, n, false);
-  const made = kind === 'dirt' ? straight : bake(straight), out = new THREE.Group();
+  const made = kind === 'dirt' ? straight : bake(straight), out = new THREE.Group(); if (kind !== 'dirt') made.traverse((o) => { if (o.isMesh) fromAbove(o); });
   // the place s along the line: its point and direction (before the start and past the end the line goes straight on)
   const spot = (s) => { let lo = 0, hi = at.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (at[m] <= s) lo = m; else hi = m - 1; } const [ax, ay] = line[lo], [bx, by] = line[lo + 1], l = at[lo + 1] - at[lo] || 1, f = (s - at[lo]) / l; return [ax + (bx - ax) * f, ay + (by - ay) * f, (bx - ax) / l, (by - ay) / l]; };
   // the direction turns softly from point to point, so that the edges of a bend show no notches

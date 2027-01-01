@@ -8,10 +8,10 @@ import { mapArt, smoothGate } from "../public/map-loading.js";
 import { MAPS, mapName, noteName } from "../public/maps/list.js";
 
 describe("the loading screen of a map", () => {
-  it("every official map has a picture that is there; a map without one of its own shows the standard one", () => {
-    for (const m of MAPS) expect(existsSync("public" + mapArt(m.id)), m.id).toBe(true);
+  it("every official map has a picture that is there; a map without one of its own never shows the picture of another", () => {
+    for (const m of MAPS) if (!m.off || mapArt(m.id)) expect(existsSync("public" + mapArt(m.id)), m.id).toBe(true);
     expect(mapArt("vostokgorod")).not.toBe(mapArt(""));
-    expect(mapArt("c:abcdefghij")).toBe(mapArt(""));
+    expect(mapArt("c:abcdefghij")).toBe(""); expect(mapArt("aussenposten")).toBe("");
   });
   it("the standard map is called Sandy Outpost in both languages", () => {
     expect(mapName("", "de")).toBe("Sandy Outpost"); expect(mapName("", "en")).toBe("Sandy Outpost");

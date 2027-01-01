@@ -23,7 +23,7 @@ describe("ranges in metres", () => {
       expect(cardStats(k, { spot: 0.2 }).range / 34, k).toBeCloseTo(m, 5);
       expect(cardStats(k, {}).range, k).toBe(k === "rek" ? 700 : (WEAPONS[k] ?? UNITS[k]).r);
     }
-    expect(RANGE_ALT).toMatchObject({ ak: 30, rek: 30, snp: 100, rsn: 90, jav: 35, kol: 50, vol: 200, bik: 10, mor: 120, mg: 50, pak: 60, flak: 60 });
+    expect(RANGE_ALT).toMatchObject({ ak: 30, rek: 30, snp: 100, rsn: 90, jav: 55, kol: 50, vol: 200, bik: 10, mor: 120, mg: 50, pak: 60, flak: 60 });
     for (const k of Object.keys(RANGE_ALT)) expect([...UNIT_CARDS, ...FORT_CARDS, "bos"], k).toContain(k);
   });
   it("a unit on the field has it too, research and the levels of an emplacement come on top, and the card says metres", () => {

@@ -6,6 +6,7 @@ import { priceIn } from "./rt-cards.js";
 import { mark, own } from "./estate.js";
 import { REC, recAt, recBuild, recCheck } from "./recruit-house.js";
 import { gaps, toField, upright } from "./tilt.js";
+import { boxesOf } from "./city.js";
 
 export const UP = {
   keys: ["mor", "mg", "pak", "bunker", "pool", "depot", "undepot", "wrb"], // depot: the smugglers' warehouse of the Cartel, one per player (Bene 23.12.2026, V665); undepot gives it up
@@ -119,7 +120,7 @@ export function houseUpStep(b) {
     if (o.key === "depot") { c.dp = own(o); c.up = { ...(c.up ?? {}), depot: 1 }; continue; }
     if (o.key === "undepot") { dropDepot(c); continue; }
     if (o.key === "wrb") { const k = complexOf(b, o.i); if (b.hz.own[k] === o.team) recBuild(b, own(o), o.team, o.i, k); else b.money[own(o)] += REC.price; continue; } // lost in the same moment: the money comes back
-    if (o.key === "bunker") { c.bk = 1; c.hp += c.mh; c.mh *= UP.bunkerHp; continue; }
+    if (o.key === "bunker") { for (const p of boxesOf(b, c)) { p.bk = 1; p.hp += p.mh; p.mh *= UP.bunkerHp; } continue; } // all boxes of the building: it has one health
     if (o.key === "pool") { // an extension of the hideout's model (model-shelter.js), no unit of its own: the hideout `bun` on this house gets `pool`, a later hideout on this house too (enterBoss)
       c.up = { ...(c.up ?? {}), pool: 1 };
       const ins = b.hz.inside?.[own(o)], sh = ins && ins.k === complexOf(b, o.i) ? b.units.find((u) => u.id === ins.sid) : null;

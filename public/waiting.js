@@ -31,12 +31,13 @@ export function gateUpdate(m) {
   inp.focus();
 }
 
-/** m: { show, lang, meName, meAvatar, url, onCopy, onMenu } - erscheint erst nach 0,7 s, damit ein Bot-Spiel nicht kurz aufblitzt. */
+/** m: { show, lang, meName, meAvatar, url, pic, onCopy, onMenu } - erscheint erst nach 0,7 s, damit ein Bot-Spiel nicht kurz aufblitzt. pic: das Bild der gewaehlten Karte
+ *  liegt deckend dahinter (Bene 01.01.2027: auf Citadel stand hier die Sandwelt), dann sofort. */
 export function waitUpdate(m) {
   if (!m.show) { if (waitEl) { waitEl.remove(); waitEl = null; waitKey = ''; } shownSince = 0; return; }
   const now = performance.now();
   if (!shownSince) shownSince = now;
-  if (!waitEl && now - shownSince < 700) return;
+  if (!waitEl && !m.pic && now - shownSince < 700) return;
   const t = T[m.lang] || T.de;
   if (!waitEl) {
     waitEl = document.createElement('div');
@@ -52,6 +53,7 @@ export function waitUpdate(m) {
     });
     waitKey = '';
   }
+  if ((waitEl.dataset.pic ?? '') !== (m.pic || '')) { waitEl.dataset.pic = m.pic || ''; waitEl.classList.toggle('map', !!m.pic); waitEl.style.setProperty('--wx-pic', m.pic ? `url("${m.pic}")` : 'none'); }
   const key = [m.lang, m.meName, m.meAvatar, m.url].join('|');
   const on = waitEl.querySelector('#wwOn'), n = onlineCount();
   if (on) { on.hidden = n === null; if (n !== null) on.textContent = n > 1 ? t.onN(n) : t.on1; }

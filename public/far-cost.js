@@ -48,6 +48,33 @@ export function townBlocks(items, root) {
   };
 }
 
+/** Everything under `group` that never moves as one drawing per material (V817: the roads and junctions of Citadel were 300 drawings, of 15 materials). Takes the group's children out;
+ *  `free(mesh)`: does its shape belong to this mesh alone? The new shapes are the meshes' own (userData.own). */
+export function joinStill(group, free) {
+  group.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), by = new Map(), at = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  group.traverse((o) => {
+    if (!o.isMesh) return; const a = o.geometry.attributes, key = [o.material.uuid, o.receiveShadow, o.castShadow, o.renderOrder, ...Object.keys(a).sort().map((k) => k + a[k].itemSize)].join();
+    (by.get(key) ?? by.set(key, []).get(key)).push(o);
+  });
+  const made = [];
+  for (const list of by.values()) {
+    const gs = list.map((o) => (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry)), g = new THREE.BufferGeometry(), n = gs.reduce((s, q) => s + q.attributes.position.count, 0);
+    for (const [name, a0] of Object.entries(gs[0].attributes)) {
+      const size = a0.itemSize, same = gs.every((q) => q.attributes[name].array.constructor === a0.array.constructor && q.attributes[name].normalized === a0.normalized && !q.attributes[name].isInterleavedBufferAttribute), out = new THREE.BufferAttribute(new (same ? a0.array.constructor : Float32Array)(n * size), size, same && a0.normalized); let i = 0;
+      gs.forEach((q, k) => {
+        const a = q.attributes[name]; if (same) out.array.set(a.array.subarray(0, a.count * size), i * size); else for (let c = 0; c < a.count; c++) for (let e = 0; e < size; e++) out.setComponent(i + c, e, a.getComponent(c, e));
+        if (name === 'position' || name === 'normal') { at.multiplyMatrices(inv, list[k].matrixWorld); nm.getNormalMatrix(at); for (let c = 0; c < a.count; c++) { v.fromBufferAttribute(out, i + c); if (name === 'position') v.applyMatrix4(at); else v.applyNormalMatrix(nm); out.setXYZ(i + c, v.x, v.y, v.z); } }
+        i += a.count;
+      });
+      g.setAttribute(name, out);
+    }
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    const o = new THREE.Mesh(g, list[0].material); o.receiveShadow = list[0].receiveShadow; o.castShadow = list[0].castShadow; o.renderOrder = list[0].renderOrder; o.userData.own = true; made.push(o);
+    gs.forEach((q, k) => { if (q !== list[k].geometry) q.dispose(); if (free(list[k])) list[k].geometry.dispose(); });
+  }
+  group.clear(); if (made.length) group.add(...made);
+}
+
 const _c = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Sphere(), _f = new THREE.Frustum(), _m = new THREE.Matrix4(), SHADE = 9, SEEN = 1.6;
 const ROUND = 1.6; // world units (a house is about 0.3 high) round the picture that keep their shadows: long evening shadows reach in, and the camera moves on before the next look
 /** Before a round of trimFar: what the camera sees now. */
@@ -55,12 +82,14 @@ export function lookFrom(camera) { _f.setFromProjectionMatrix(_m.multiplyMatrice
 const inPicture = (centre, r) => { _s.center.copy(centre); _s.radius = r + ROUND; return _f.intersectsSphere(_s); };
 /** Was this mesh in the picture at the last lookFrom, with r world units to spare? (for work that only shows there: the flags of the bases, base-anim.js) */
 export function inSight(mesh, r = 0) { const e = mesh.matrixWorld.elements; return inPicture(_w.set(e[12], e[13], e[14]), r); }
-/** Every few pictures over a part of the scene that stands still. px1: how many pixels (CSS) a thing of one unit is high at distance 1. Of the houses (LOD) only whether they are in the picture. */
+/** Every few pictures over a part of the scene that stands still. px1: how many pixels (CSS) a thing of one unit is high at distance 1. Of the houses (LOD) only whether they are in the picture.
+ *  hide: true (the bases) what is smaller than two pixels is not drawn; 'kinds' (a drawn map) a whole kind of scenery of which no piece is that large (V817). */
 export function trimFar(o, camera, px1, hide = false) {
+  const kinds = hide === 'kinds';
   if (!o.visible) return;
   if (o.isLOD) { const on = inPicture(_w.setFromMatrixPosition(o.matrixWorld), 0.5); for (const l of o.levels) l.object.castShadow = on; return; }
   if (o.isMesh && o.userData.shade === undefined) o.userData.shade = o.castShadow;
-  if (o.isMesh && (o.userData.shade || (hide && !o.isInstancedMesh))) {
+  if (o.isMesh && (o.userData.shade || (hide && kinds === !!o.isInstancedMesh))) {
     const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
     const r = g.boundingSphere.radius, s = o.matrixWorld.getMaxScaleOnAxis(); let px = 0, seen = !o.isInstancedMesh;
     if (o.isInstancedMesh) {
@@ -69,7 +98,9 @@ export function trimFar(o, camera, px1, hide = false) {
     } else { _w.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); px = (2 * r * s * px1) / Math.max(0.01, _w.distanceTo(camera.position) - r * s); seen = inPicture(_w, r * s); }
     const lim = o.userData.parked ? 26 : SHADE; // the units standing about in the bases are the finest bodies of the picture
     if (o.userData.shade) o.castShadow = seen && px > (o.castShadow ? lim : lim * 1.15);
-    if (hide && !o.isInstancedMesh && !o.children.length && !o.userData.bone) o.layers.mask = px > SEEN ? 1 : GONE; // (a bone of a skinned figure stays out: its body is drawn, models3d.js skinify. Until V789 every walking man of a base was drawn twice.)
+    const low = o.userData.low; if (low) { const near = px > (o.layers.mask ? 64 : 72); o.layers.mask = near ? 1 : GONE; low.layers.mask = near ? GONE : 1; low.castShadow = o.castShadow; } // the men standing about in a base: from afar their plain bodies (base-units.js), as render3d.js does with the units (TF_NEAR)
+    if (kinds && o.isInstancedMesh) o.layers.mask = px > (o.layers.mask ? SEEN : SEEN * 1.15) ? 1 : GONE;
+    if (hide && !kinds && !o.isInstancedMesh && !o.children.length && !o.userData.bone) o.layers.mask = px > SEEN ? 1 : GONE; // (a bone of a skinned figure stays out: its body is drawn, models3d.js skinify. Until V789 every walking man of a base was drawn twice.)
   }
   for (const k of o.children) trimFar(k, camera, px1, hide);
 }

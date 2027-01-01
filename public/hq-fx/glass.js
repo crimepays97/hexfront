@@ -14,6 +14,7 @@ import { DAY_AIR } from '../day-cycle.js';
 import { register } from './index.js';
 import { SKY_GLSL } from './sky-env.js';
 import { GLASS } from '../world-mats.js';
+import { keepUniforms } from '../keep-uniforms.js';
 
 // chosen by the AI: mirror strength straight on, how much of the lit pane colour stays, how far the mirrored direction is lifted, strength of the mirror picture
 const F0 = 0.1, KEEP = 0.55, LIFT = 0.9, UP = 0.1, GAIN = 0.35, GREY = 0.45; // GREY: how much of the pane's own colour and of the sky's colour is taken out (window blue was over-saturated, 19.12.2026)
@@ -36,12 +37,13 @@ function hook(s, m) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
   s.hooked.set(m, { prev, key });
   m.addEventListener?.('forget', () => s.hooked.delete(m));
-  m.onBeforeCompile = (sh, r) => {
+  const dress = (sh, r) => {
     prev.call(m, sh, r);
     if (!m.userData.hqOn || !sh.fragmentShader.includes('hqIsGlass') || sh.fragmentShader.includes('hqSkyColor')) return; // only while hq-tex.js has its own step in the shader
     sh.uniforms.uAir = DAY_AIR; // the mirrored sky darkens with the evening (day-cycle.js)
     sh.fragmentShader = 'uniform vec3 uAir;\n' + SKY_GLSL + sh.fragmentShader.replace(FAKE, '').replace('#include <opaque_fragment>', BLOCK);
   };
+  m.onBeforeCompile = (sh, r) => { dress(sh, r); keepUniforms(m, sh); };
   m.customProgramCacheKey = () => key.call(m) + (m.userData.hqOn ? '|hqgl' : '');
   m.userData.hqGlass = true; m.needsUpdate = true;
 }

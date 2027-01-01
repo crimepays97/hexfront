@@ -35,7 +35,7 @@ export function createHeaps(root, P, items, draw) {
     let m = meshes.get(key); if (m) return m;
     m = new THREE.InstancedMesh(geos[+key.split(',')[0]], mat, room.get(key)); m.count = 0; m.castShadow = m.receiveShadow = true; root.add(m); meshes.set(key, m); return m;
   };
-  const place = (i, grow) => { const { h } = at[i]; T.copy(items[i].hb.position); R.setFromAxisAngle(UP, (h.turn * Math.PI) / 2); Z.set(h.sx, Math.max(0.0001, h.sy * grow), h.sz); if (!grow) Z.setScalar(0); return M.compose(T, R, Z); };
+  const place = (i, grow) => { const { h } = at[i]; T.copy(items[i].hb.position); T.y = items[i].y0 ?? T.y; /* the shell sinks into its heap, the heap does not sink with it */ R.setFromAxisAngle(UP, (h.turn * Math.PI) / 2); Z.set(h.sx, Math.max(0.0001, h.sy * grow), h.sz); if (!grow) Z.setScalar(0); return M.compose(T, R, Z); };
   // every heap is drawn at size 0 in the first pictures, the first one always: shaders and shapes are ready long before a house falls
   let warm = geos.map((g) => { const m = new THREE.InstancedMesh(g, mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); return m; }), pics = 0;
   return {

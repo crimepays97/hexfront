@@ -430,7 +430,7 @@ export const GUN_ALT = { gue: 15, gur: 15, snp: 100, snk: 100, flame: 7.5 }; // 
 export const HP_ALT = { flame: 250, eli: 220, tgr: 600, vos: 800, nar: 700 };
 /** Range only in the new Classic, in metres (34 units = 1 m), by card (Bene 01.01.2027); who is missing here keeps the range of UNITS / WEAPONS. Upgrades, research, roof and level add to it as before. */
 export const RANGE_ALT = {
-  ak: 30, rek: 30, gl: 30, snp: 100, snk: 100, fco: 100, rsn: 90, jav: 35, hmr: 35, tec: 35, tgr: 35, nar: 35, med: 40, mini: 50, kol: 50, dro: 50, dar: 120, mas: 65, bmb: 100,
+  ak: 30, rek: 30, gl: 30, snp: 100, snk: 100, fco: 100, rsn: 90, jav: 55, hmr: 35, tec: 35, tgr: 35, nar: 35, med: 40, mini: 50, kol: 50, dro: 50, dar: 120, mas: 65, bmb: 100,
   uzi: 25, erp: 25, smu: 25, bik: 10, sic: 35, bos: 25, apc: 50, shm: 50, hal: 50, btr: 50, zar: 55, bab: 120, vos: 50, lob: 60, vol: 200,
   gue: 30, grb: 20, mol: 25, gur: 35, rkt: 35, rpg: 35, pkr: 50, plz: 50, dhe: 50, mor: 120, mg: 50, pak: 60, flak: 60,
 };

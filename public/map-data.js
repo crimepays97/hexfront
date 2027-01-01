@@ -12,6 +12,7 @@ import { REK, WIKI_CARDS } from './rt-cards.js';
 import { makeHouses } from './houses.js';
 import { simUnit, statsFor, UNITS } from './sim.js';
 import { duelCards, duelNodes, toggleResearch, priceOf } from './duel-sim.js';
+import { ALT_RES } from './squad.js';
 import { overlap, tilted } from './tilt.js';
 import { roadPath } from './road-line.js';
 
@@ -237,6 +238,12 @@ export function alongLine(line, s) {
   }
   return { x: line[0][0], y: line[0][1], dx: 1, dy: 0 };
 }
+/** Undo in the editor: `next` takes over every part of `old` that is the same (so that nothing is built anew for it). Returns the names of the parts that differ. */
+export function takeOver(old, next) {
+  const out = [];
+  for (const k of new Set([...Object.keys(old), ...Object.keys(next)])) { if (JSON.stringify(old[k]) !== JSON.stringify(next[k])) out.push(k); else if (k in next) next[k] = old[k]; }
+  return out;
+}
 /** Every unit and emplacement that can be placed (the cards of the duel simulator, plus barbed wire). */
 export const unitKeys = (fac = null) => [...duelCards(fac), 'wire'];
 const UNIT_KEYS = new Set(unitKeys());
@@ -252,7 +259,7 @@ export function mapFight(map, seed = 1) {
   b.units = []; b.gnss = [true, true]; b.oilLv = [3, 3]; b.airLv = [5, 5]; b.chip = [false, false];
   b.sand = true; // a fight of the editor: no end strips, no time limit, targets are reached round water and walls (city.js cityTo)
   b.w = map.w; b.ch = map.h; b.airLine = 60; b.city = coarse(mapCity(map, { relief: RT.relief }), map.h); b.hz = makeHouses(b.city, 2);
-  b.research = map.sides.map((s) => ({ ...s.res }));
+  b.research = map.sides.map((s) => ({ ...s.res, ...ALT_RES })); // ranges, damage and shots as in the new "Classic", like the prices and the duels (Bene 01.01.2027)
   const men = [];
   map.units.forEach((q, from) => {
     const side = map.sides[q.team], l = menOf(b, side, q, () => b.nid++, () => b.rng() * 0.5), cost = priceOf(q.k, side) / l.length;
