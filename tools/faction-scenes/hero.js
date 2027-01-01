@@ -177,13 +177,27 @@ async function hqStart(scene) {
   for (let i = 0; i < 200 && !SURFACES.every((n) => hqFxCosts()[n]?.live); i++) await new Promise((r) => setTimeout(r, 50));
   const dead = SURFACES.filter((n) => !hqFxCosts()[n]?.live); if (dead.length) throw new Error('high-quality effects missing: ' + dead); hqOn = true;
 }
+/** The picture as the game draws it since 01.01.2027 (Bene: every still of the film "with SMAA, shadows and the dusk grading"): linear light without tone mapping into a
+ *  half float target with fourfold multisampling, the grade "dusk" of hq-fx/grade.js, the output pass, then SMAA and the sharpening of hq-fx/aa.js. film.exposure: brightness before the curve. */
+let FILM = null;
+async function filmRender(scene, cam, film) {
+  if (!FILM) { const [{ EffectComposer }, { RenderPass }, { OutputPass }, { SMAAPass }, G, S, AAm] = await Promise.all([import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/OutputPass.js'), import('three/addons/postprocessing/SMAAPass.js'), import('./hq-fx/grade.js'), import('./sharpen.js'), import('./hq-fx/aa.js')]); FILM = { EffectComposer, RenderPass, OutputPass, SMAAPass, G, S, AA: AAm.AA }; }
+  const { EffectComposer, RenderPass, OutputPass, SMAAPass, G, S, AA } = FILM, tm = renderer.toneMapping, L = { ...G.LOOKS.desert, ...G.GRADES.dusk, ...(film === true ? {} : film) };
+  const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 })); comp.setPixelRatio(1); comp.setSize(W, H);
+  const gr = G.makeGrade(THREE), u = gr.pass.uniforms; gr.pass.enabled = true; u.uShadows.value.set(...L.shadows); u.uLights.value.set(...L.lights); u.uCurve.value.set(L.exposure * (L.gain ?? 0.85), L.contrast, L.pivot, Math.pow(L.shoulder, 2.2)); u.uMix.value.set(L.balance, L.tint, L.saturation, L.keepHue); u.uVig.value.set(L.vignette, L.vignetteStart, L.grain); u.uRes.value.set(W, H);
+  const smaa = new SMAAPass(W, H); smaa.materialEdges.defines.SMAA_THRESHOLD = AA.threshold.toFixed(3); smaa.materialWeights.defines.SMAA_MAX_SEARCH_STEPS = String(AA.searchSteps);
+  comp.addPass(new RenderPass(scene, cam)); comp.addPass(gr.pass); comp.addPass(new OutputPass()); comp.addPass(smaa); comp.addPass(S.sharpenPass(THREE, AA.sharpen, W, H));
+  renderer.toneMapping = THREE.NoToneMapping; scene.traverse((o) => { const m = o.material; if (m) for (const q of Array.isArray(m) ? m : [m]) q.needsUpdate = true; });
+  for (let i = 0; i < 40 && !(smaa.materialWeights?.uniforms?.tArea?.value?.image && smaa.materialWeights.uniforms.tSearch.value.image); i++) await new Promise((r) => setTimeout(r, 50)); // the two lookup pictures of SMAA load on their own
+  comp.render(0.016); renderer.toneMapping = tm; scene.traverse((o) => { const m = o.material; if (m) for (const q of Array.isArray(m) ? m : [m]) q.needsUpdate = true; }); comp.dispose(); renderer.setRenderTarget(null);
+}
 /** Draws a scene in the high-quality mode into PIC. */
-async function draw(scene, cam) {
+async function draw(scene, cam, film) {
   await hqStart(scene); HQC.camera = cam;
   for (const b of BASES) hqBases(b, true); for (const t of GROUNDS) t();
   scene.traverse((o) => { if (o.isLOD) for (const l of o.levels) if (l.distance > 0) l.distance = 1e9; }); // every house with all its small parts
   scene.updateMatrixWorld(true); for (let i = 0; i < 120; i++) hqFxFrame({}, i * 16, 0.016, i * 0.016); // the effects dress what is new; the depth of the facades is worked out over some frames
-  PIC.width = W; PIC.height = H; const g = PIC.getContext('2d'); renderer.setRenderTarget(null); renderer.render(scene, cam); g.drawImage(renderer.domElement, 0, 0);
+  PIC.width = W; PIC.height = H; const g = PIC.getContext('2d'); renderer.setRenderTarget(null); if (film) await filmRender(scene, cam, film); else renderer.render(scene, cam); g.drawImage(renderer.domElement, 0, 0);
   // soft shade where things meet, laid over the picture as in the game (GTAOPass, only solid lit bodies)
   const ao = new GTAOPass(scene, cam, W, H, undefined, { radius: AO.radius, distanceExponent: 1, thickness: 0.6, distanceFallOff: 1, scale: 1, samples: 16, screenSpaceRadius: false }); ao.output = GTAOPass.OUTPUT.Denoise; ao.renderToScreen = true;
   ao.copyMaterial.fragmentShader = 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { float a = clamp(texture2D(tDiffuse, vUv).r / ' + AO.clear.toFixed(2) + ', 0.0, 1.0); gl_FragColor = vec4(vec3(pow(mix(1.0, a * a, ' + AO.strength.toFixed(2) + '), 0.4545)), 1.0); }';
@@ -218,11 +232,11 @@ function desertCity(scene, { at = 2500, k = 5.25, dir = 1 } = {}) {
 window.SCENES = SCENES; window.__api = { stage, pic, raise, prune, UNITS, BASES, wreckOf, desertCity, THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
 await import('./_hero-defs.js?'+Date.now());
 await import('./_hero-defs2.js?'+Date.now());
-await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now()); await import('./_hero-defs5.js?'+Date.now()); await import('./_hero-defs6.js?'+Date.now()); await import('./_hero-defs7.js?'+Date.now()); await import('./_hero-defs8.js?'+Date.now()); await import('./_hero-defs9.js?'+Date.now()); await import('./_hero-defs10.js?'+Date.now()); await import('./_hero-defs11.js?'+Date.now()); await import('./_hero-defs12.js?'+Date.now()); await import('./_hero-defs13.js?'+Date.now()); await import('./_hero-defs14.js?'+Date.now()); await import('./_hero-defs15.js?'+Date.now());
+await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now()); await import('./_hero-defs5.js?'+Date.now()); await import('./_hero-defs6.js?'+Date.now()); await import('./_hero-defs7.js?'+Date.now()); await import('./_hero-defs8.js?'+Date.now()); await import('./_hero-defs9.js?'+Date.now()); await import('./_hero-defs10.js?'+Date.now()); await import('./_hero-defs11.js?'+Date.now()); await import('./_hero-defs12.js?'+Date.now()); await import('./_hero-defs13.js?'+Date.now()); await import('./_hero-defs14.js?'+Date.now()); await import('./_hero-defs15.js?'+Date.now()); await import('./_hero-defs16.js?'+Date.now()); await import('./_hero-defs17.js?'+Date.now()); await import('./_hero-defs18.js?'+Date.now()); await import('./_hero-defs19.js?'+Date.now());
 
 window.renderScene = async (n, w, h, qual = 0.88) => {
   men = 0;
   if (w) { W = w; H = h; renderer.setSize(W, H, false); } UNITS.clear(); WRECKS.children.length = GROUNDS.length = BASES.length = 0;
-  const { scene, cam, grade } = await SCENES[n](); window.__report = report(cam); await draw(scene, cam); finish(grade); return document.getElementById('out').toDataURL('image/jpeg', qual);
+  const { scene, cam, grade, film } = await SCENES[n](); window.__report = report(cam); await draw(scene, cam, film); finish(grade); return document.getElementById('out').toDataURL('image/jpeg', qual);
 };
 const name = q.get('s'); if (name && SCENES[name]) { await window.renderScene(name); window.__done = name; }
