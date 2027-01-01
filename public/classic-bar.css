@@ -262,6 +262,8 @@ html:root body.cu.ui2.laycl #bars#bars #cuHelp:hover{box-shadow:0 0 0 2px var(--
 
 /* ---- the buttons in the corners: they grow with the rest ---- */
 html:root body.cu.ui2 #menubtn#menubtn#menubtn{zoom:var(--cu-z,1);top:14px !important;left:14px !important;width:38px;min-width:38px;height:34px !important;padding:0 !important;justify-content:center;box-sizing:border-box}
+/* asking "leave match?": the plate grows to hold the question, arrow and words side by side */
+html:root body.cu.ui2 #menubtn#menubtn#menubtn:has(span){width:auto;padding:0 12px !important;gap:8px;white-space:nowrap;font:700 13px/1 Bahnschrift,'Segoe UI',sans-serif;text-transform:none;letter-spacing:0;text-shadow:none !important}
 html:root body.cu.ui2 #tools#tools{zoom:var(--cu-z,1);top:13px !important;right:14px !important;gap:6px}
 html:root body.cu.ui2 #tools#tools :is(#spd#spd,#sn#sn,#optBtn#optBtn){width:38px !important;min-width:38px !important;height:38px !important;box-sizing:border-box}
 /* lettering of the tabs and cards as large as drawn */
