@@ -13,7 +13,7 @@ describe("bones of a skinned figure stay hidden", () => {
   });
   it("trimFar never sets the layer of a bone", () => {
     const lines = src("far-cost.js").split("\n").filter((l) => /o\.layers\.mask\s*=/.test(l));
-    expect(lines.length).toBe(1);
-    expect(lines[0]).toMatch(/!o\.userData\.bone\)\s*o\.layers\.mask\s*=/);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) expect(l).toMatch(/!o\.userData\.bone\)\s*o\.layers\.mask\s*=|o\.isInstancedMesh\) o\.layers\.mask|= o\.userData\.low; if \(low\)/); // instanced scenery and the instanced men of a base (base-units.js low) are no bones
   });
 });
