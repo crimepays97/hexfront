@@ -97,10 +97,10 @@ html:root body.cu #unitbox#unitbox .ub-stats .ub-rows{display:grid;grid-template
 html:root body.cu #unitbox#unitbox .ub-stats .ub-rows div{gap:4px;line-height:16px;min-width:0;white-space:nowrap}
 html:root body.cu #unitbox#unitbox .ub-stats :is(span,b),html:root body.cu #unitbox#unitbox.card .ct-row>span{color:var(--cu-ink) !important}
 html:root body.cu #unitbox#unitbox.card .ub-stats{display:flex;padding:2px 2px 0 !important;grid-area:2/2/5/3}
-html:root body.cu #unitbox#unitbox.card .ub-col{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;align-content:start;font-family:'Bahnschrift SemiCondensed',Bahnschrift,sans-serif}
-html:root body.cu #unitbox#unitbox.card .ct-row{border-bottom:0;padding:.05em 0;flex-wrap:nowrap;column-gap:4px;white-space:nowrap}
+html:root body.cu #unitbox#unitbox.card .ub-col{display:flex;flex-direction:row;flex-wrap:wrap;min-width:0;width:100%;column-gap:8px;align-content:start;font-family:'Bahnschrift SemiCondensed',Bahnschrift,sans-serif}
+html:root body.cu #unitbox#unitbox.card .ct-row{border-bottom:0;padding:.05em 0;flex-wrap:nowrap;column-gap:4px;white-space:nowrap;flex:1 1 calc(50% - 4px)}
 html:root body.cu #unitbox#unitbox.card .ct-row .si{display:none}
-html:root body.cu #unitbox#unitbox.card :is(.ct-desc,.ct-note,.mi-who){grid-column:1/-1;color:var(--cu-ink) !important}
+html:root body.cu #unitbox#unitbox.card :is(.ct-desc,.ct-note,.mi-who){grid-column:1/-1;flex:0 0 100%;white-space:normal;color:var(--cu-ink) !important}
 html:root body.cu #unitbox#unitbox.card .ct-row b.ct-up{color:#8a5a00 !important}
 html:root body.cu.cu-night #unitbox#unitbox.card .ct-row b.ct-up{color:#ffd23f !important}
 html:root body.cu #unitbox#unitbox :is(.ct-base,.mi-sub>span,.mi-h,.ub-boosts p,.ub-boosts li span,.ub-boosts li i,.ub-boosts h4){color:var(--cu-ink-soft) !important}
@@ -122,9 +122,9 @@ html:root body.cu #unitbox#unitbox.menu .ub-view{display:none !important}
 html:root body.cu #unitbox#unitbox.menu .ub-stats{overflow-y:auto}
 
 /* ---- SPAWN at the right end of the band ---- */
-html:root body.cu.ui2.laycl #bars::after{content:'SPAWN';position:absolute;right:8px;bottom:7px;width:150px;height:177px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-idle);box-shadow:var(--cu-shadow);color:var(--cu-idle-ink);font:700 24px Bahnschrift,sans-serif;pointer-events:none}
-html:root body.cu.ui2.laycl #spawnpop{zoom:var(--cu-z,1);left:auto !important;top:auto !important;right:8px !important;bottom:7px !important;width:150px;height:177px;padding:0;transform:none !important;overflow:visible;z-index:36}
-html:root body.cu.ui2.laycl #spawnbtn{display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px 5px;width:150px;height:177px;padding:0 6px;box-sizing:border-box;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-spawn);color:var(--cu-spawn-ink);box-shadow:var(--cu-shadow);font:700 20px/1.1 Bahnschrift,sans-serif}
+html:root body.cu.ui2.laycl #bars::after{content:'SPAWN';position:absolute;right:8px;bottom:7px;width:150px;height:137px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-idle);box-shadow:var(--cu-shadow);color:var(--cu-idle-ink);font:700 24px Bahnschrift,sans-serif;pointer-events:none}
+html:root body.cu.ui2.laycl #spawnpop{zoom:var(--cu-z,1);left:auto !important;top:auto !important;right:8px !important;bottom:7px !important;width:150px;height:137px;padding:0;transform:none !important;overflow:visible;z-index:36}
+html:root body.cu.ui2.laycl #spawnbtn{display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px 5px;width:150px;height:137px;padding:0 6px;box-sizing:border-box;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-spawn);color:var(--cu-spawn-ink);box-shadow:var(--cu-shadow);font:700 20px/1.1 Bahnschrift,sans-serif}
 html:root body.cu.ui2.laycl #spawnbtn[hidden]{visibility:hidden;transform:none}
 html:root body.cu.ui2.laycl #spawnbtn:hover{box-shadow:0 0 0 3px var(--cu-select);filter:brightness(1.08)}
 html:root body.cu.ui2.laycl #spawnbtn.off{background:var(--cu-idle);color:var(--cu-idle-ink);cursor:not-allowed}
@@ -154,20 +154,7 @@ html:root body.cu.ui2.laycl #mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn
 html:root body.cu.ui2.laycl #mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn).on{background:var(--cu-head) !important;color:var(--cu-head-ink) !important;box-shadow:0 0 0 3px var(--cu-select) !important}
 
 /* ---- the top: score box and buttons ---- */
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt{--cw:64px;top:8px !important;border-radius:16px !important;corner-shape:squircle;min-height:84px;padding:9px calc(var(--cw) + 12px) 8px !important}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt::before{display:none}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt::after{inset:6px;clip-path:none;border-radius:10px;border:1px solid var(--cu-edge);background:var(--cu-plate);box-shadow:var(--cu-shadow)}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b{top:10px;bottom:auto;height:58px;width:54px}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b.me{left:11px;clip-path:none}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b.foe{right:11px;clip-path:none}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b img{width:100%;height:100%;object-fit:cover;border-radius:9px}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt :is(.sc-nm,.sc-nm .nm,.sc-num,#scTime,.sc-houses>b,#scTickT){color:var(--cu-ink) !important;text-shadow:none !important}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTime{background:none !important;border:0 !important;box-shadow:none !important;font-size:24px}
 html:root body.cu.ui2 :is(#optBtn,#spd,#sn,#menubtn) svg *{fill:currentColor}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt :is(.sc-track,.sc-hbar,#scTick){background:rgba(128,128,128,.35)}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTickFill{background:var(--cu-head)}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard{background:var(--cu-plate);border:1px solid var(--cu-edge);box-shadow:var(--cu-shadow);color:var(--cu-ink);clip-path:none;border-radius:0 0 10px 10px}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard :is(span,b){color:var(--cu-ink)}
 html:root body.cu.ui2 :is(#optBtn,#spd,#sn,#menubtn){color:var(--cu-ink) !important}
 html:root body.cu.ui2 :is(#optBtn,#spd,#sn,#menubtn) svg{color:inherit}
 html:root body.cu.ui2.laycl #bottom{z-index:32 !important}
@@ -178,9 +165,6 @@ html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b svg{filter:brightness(0)}
 html:root body.cu.cu-night.ui2.laycl #tmbar#tmbar .tb-b svg,html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b.tb-on svg{filter:brightness(0) invert(1)}
 html:root body.cu.ui2.laycl #mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn):not(.on){color:var(--cu-ink) !important}
 html:root body.cu.ui2 #spd#spd svg,html:root body.cu.ui2 #spd#spd svg *{color:var(--cu-ink) !important;stroke:currentColor;fill:currentColor;opacity:1}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard::before,html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard::after{display:none}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard{background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;box-shadow:var(--cu-shadow)}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard :is(span,b,svg){color:var(--cu-ink) !important}
 html:root body.cu.ui2.laycl #console #oilbox .rbox{width:100%;box-sizing:border-box;flex-direction:row}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-row{position:static !important}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tier{position:relative !important}
@@ -189,11 +173,6 @@ html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b.tb-on{background:var(--cu-h
 html:root body.cu.ui2.laycl #mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn) span{color:inherit !important}
 html:root body.cu.ui2.laycl #mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn):not(.on) *{color:var(--cu-ink) !important;opacity:1 !important}
 
-/* houses bar: light outlined track with the free number in the middle, own share dark */
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-hbar{height:14px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:7px;box-sizing:border-box;line-height:12px;color:var(--cu-ink)}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-hbar i.none{background:transparent;color:var(--cu-ink)}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-hbar i.me{background:var(--cu-ink)}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-track{background:var(--cu-plate);border:1px solid var(--cu-edge);box-sizing:border-box}
 /* oil and chips as wide as the money above them; "Folgen beenden" wears the new surface */
 html:root body.cu.ui2.laycl #console #oilbox{align-self:stretch;width:100%;align-items:stretch !important}
 html:root body.cu.ui2.laycl #console #oilbox .rbox{width:100% !important;flex:1 1 0 !important}
@@ -230,15 +209,72 @@ html:root body.cu.ui2.laycl #mini#mini#mini #ministrip#ministrip :is(.cambtn,#vi
 html:root body.cu.ui2.laycl #tmbar#tmbar{width:84px !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-head{white-space:nowrap !important;font-size:12px !important;margin:0 7px 10px !important}
 
-/* ---- the next crate: a second plate under the score, as wide as it ---- */
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard#dropCard{left:6px;right:6px;top:calc(100% + 2px);transform:none;height:28px;min-width:0;padding:0 12px;gap:9px;border-radius:9px;corner-shape:squircle;font-size:14px}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tier.hb-fold{flex:0 0 auto !important}
+
+/* ---- the top box: one sheet plate of 448 x 112 with two plates on it, names with their level, the clock big in the middle; below the houses and the next crate ---- */
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt{zoom:var(--cu-z,1);top:8px !important;display:block !important;width:448px !important;min-width:0 !important;max-width:none !important;height:112px !important;min-height:0;box-sizing:border-box;padding:0 !important;border-radius:16px !important;corner-shape:squircle;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt::before,html:root body.cu.ui2 #scorebox#scorebox.sc-alt::after{content:'';display:block;position:absolute;left:7px;right:7px;top:6px;bottom:auto;width:auto;height:52px;inset:6px 7px auto;clip-path:none;border-radius:10px;border:1px solid var(--cu-edge);background:var(--cu-plate);box-shadow:var(--cu-shadow);filter:none;z-index:0}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt::after{top:64px;height:38px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt :is(.sc-top,.sc-clock){display:block;position:static;min-height:0;margin:0;padding:0}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b{position:absolute;top:12px;bottom:auto;width:40px;height:40px;z-index:2}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b.me{left:15px;right:auto;clip-path:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b.foe{right:15px;left:auto;clip-path:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b img{width:100%;height:100%;object-fit:cover;border-radius:9px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt :is(.sc-nm,.sc-nm .nm,.sc-num,#scTime,.sc-houses>b,#scTickT){color:var(--cu-ink) !important;text-shadow:none !important}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-nm{position:absolute;z-index:1;top:13px;width:84px;display:flex;flex-direction:column;justify-content:center;height:38px;overflow:hidden;font:700 15px/20px Bahnschrift,sans-serif}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-nm.me{left:63px;align-items:flex-start;text-align:left}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-nm.foe{right:63px;align-items:flex-end;text-align:right}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-nm .nm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-nm .fac{display:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-nm::after{content:attr(data-lv);display:block;font:400 13px/16px Bahnschrift,sans-serif;white-space:nowrap}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTown{position:absolute;z-index:1;left:140px;width:168px;top:12px;height:40px;display:flex;justify-content:space-between;align-items:center;margin:0}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTown :is(.sc-track,.sc-cup){display:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTown .sc-num{width:40px;text-align:center;font:700 30px/34px Bahnschrift,sans-serif;background:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTime{position:absolute;z-index:1;left:50%;top:17px;transform:translateX(-50%);padding:0;background:none !important;border:0 !important;box-shadow:none !important;font:700 28px/30px Bahnschrift,sans-serif}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTick{position:absolute;z-index:1;left:194px;width:60px;top:50px;height:2px;background:rgba(128,128,128,.35) !important}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTick #scTickFill{background:var(--cu-head) !important}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scHouses{position:absolute;z-index:1;left:22px;right:22px;top:68px;height:15px;display:flex;align-items:center;gap:10px;margin:0}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scHouses[hidden]{display:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-houses>b{min-width:10px;font:400 14px/15px Bahnschrift,sans-serif}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-hbar{position:relative;flex:1;height:7px;margin:0;border:0;border-radius:0;background:linear-gradient(90deg,rgba(128,128,128,.3) calc(50% - 24px),transparent 0,transparent calc(50% + 24px),rgba(128,128,128,.3) 0);font-size:0;line-height:0}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-hbar i.none{background:transparent}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-hbar i.me{background:var(--cu-ink)}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-hbar::after{content:attr(data-n);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:400 14px/15px Bahnschrift,sans-serif;color:var(--cu-ink)}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #koT{position:absolute;left:0;right:0;top:114px;text-align:center}
+/* the next crate: the second line of the lower plate */
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard#dropCard{position:absolute;z-index:1;left:22px;right:22px;top:85px;bottom:auto;width:auto;height:15px;min-width:0;transform:none;display:flex;align-items:center;gap:10px;padding:0;margin:0;background:none !important;border:0 !important;border-radius:0;box-shadow:none !important;clip-path:none;color:var(--cu-ink);font:400 14px/15px Bahnschrift,sans-serif}
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard#dropCard[hidden]{display:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard::after{display:none}
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard>span{display:contents}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard>span>svg{order:0;width:15px;height:15px}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard .dc-bar{order:2;position:static;flex:1 1 auto;height:6px;border-radius:3px;overflow:hidden;background:rgba(128,128,128,.35)}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard :is(span,b,svg,em){color:var(--cu-ink) !important;font:inherit}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard>span>svg,html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard .dc-pic{display:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard .dc-bar{order:2;position:static;flex:1 1 auto;height:7px;border-radius:3px;overflow:hidden;background:rgba(128,128,128,.3)}
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard .dc-bar u{background:var(--cu-head)}
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard b{order:3}
-html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard em{order:4;color:var(--cu-ink)}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard em{order:4}
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard:not([data-down="1"])::before{content:'Nächste Kiste';display:block;order:1;position:static;inset:auto;background:none;clip-path:none;z-index:auto;white-space:nowrap}
 html:root[lang="en"] body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard:not([data-down="1"])::before{content:'Next crate'}
-html:root body.cu.ui2 #bars#bars #hotbar .hb-tier.hb-fold{flex:0 0 auto !important}
+
+/* ---- "?" above SPAWN ---- */
+#cuHelp{display:none}
+html:root body.cu.ui2.laycl #bars#bars #cuHelp{display:block;position:absolute;right:8px;top:8px;width:30px;height:30px;padding:0;box-sizing:border-box;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:9px;corner-shape:squircle;box-shadow:var(--cu-shadow);color:var(--cu-ink);font:700 15px/1 Bahnschrift,sans-serif;cursor:pointer}
+html:root body.cu.ui2.laycl #bars#bars #cuHelp:hover{box-shadow:0 0 0 2px var(--cu-select)}
+
+/* ---- the buttons in the corners: they grow with the rest ---- */
+html:root body.cu.ui2 #menubtn#menubtn#menubtn{zoom:var(--cu-z,1);top:14px !important;left:14px !important;width:38px;min-width:38px;height:34px !important;padding:0 !important;justify-content:center;box-sizing:border-box}
+html:root body.cu.ui2 #tools#tools{zoom:var(--cu-z,1);top:13px !important;right:14px !important;gap:6px}
+html:root body.cu.ui2 #tools#tools :is(#spd#spd,#sn#sn,#optBtn#optBtn){width:38px !important;min-width:38px !important;height:38px !important;box-sizing:border-box}
+/* lettering of the tabs and cards as large as drawn */
+html:root body.cu.ui2 #bars#bars #bandtabs :is(.u2tab,.cnt){font-size:14px !important}
+html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-price{font-size:14px !important}
+/* the waves plate is as wide as its words and may run on up to the "?" */
+html:root body.cu.ui2 #bars#bars #wavebar{justify-self:start;margin-right:-100px !important}
+/* the level on the commander picture: small in its corner, the experience as a thin line */
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b b{right:0;left:auto;bottom:0;transform:none;min-width:14px;padding:0 3px;border:0;border-radius:6px 0 9px 0;font:700 11px/14px Bahnschrift,sans-serif}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .cm-b .cm-x{left:0;right:14px;bottom:0;width:auto;height:2px}
+/* money, oil and chips: one plate with two lines in it */
+html:root body.cu.ui2.laycl #console#console #cMain#cMain{gap:0;background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;box-shadow:var(--cu-shadow) !important}
+html:root body.cu.ui2.laycl #console#console #cMain#cMain #oilbox{gap:0}
+html:root body.cu.ui2.laycl #console#console #cMain#cMain :is(#cMoney,.rbox){background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important}
+html:root body.cu.ui2.laycl #console#console #cMain#cMain .rbox{border-top:1px solid rgba(128,128,128,.4) !important;margin:0 6px;width:auto !important;padding:3px 2px !important}
+html:root body.cu.ui2.laycl #mini#mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn){font-size:13px !important}
