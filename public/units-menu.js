@@ -21,6 +21,8 @@ import { openStage } from './unit-stage-view.js';
 import { openDuel } from './duel-view.js';
 import { fitable, fitParts, modName, TECH_SLOTS } from './fits.js';
 import { loadFits, activeOf, techUsed } from './fit-store.js';
+import { PC_QUERY } from './start-pc.js';
+import { dressUnitsPc } from './units-pc.js';
 
 const TEXT = {
   de: { back: 'Übersicht', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', allRes: 'Forschung für alle Fraktionen', title: 'Kommandozentrale', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Panzerung, Schaden pro Schuss, Reichweite.', hp: 'Leben', armor: 'Panzerung', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
@@ -143,7 +145,7 @@ export function openUnits(lang, back) {
   const workerKc = (p) => {
     const m = facMods(p); if (m.noWorkers) return '';
     const de = l === 'de', row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<article class="um-k um-show" data-k="worker" data-fac="${p}" tabindex="0" role="button"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp">${de ? 'ab' : 'from'} ${(workerPrice(0, p, true) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${(RT.altWorkerPay[p] ?? RT.workerPay).toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
+    return `<article class="um-k um-show" data-k="worker" data-fac="${p}" tabindex="0" role="button"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp"><small class="um-from">${de ? 'ab' : 'from'}</small> ${(workerPrice(0, p, true) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${(RT.altWorkerPay[p] ?? RT.workerPay).toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
   };
   // an emplacement and the boss SUV: the same card as a unit, the numbers slide over the picture (Bene 29.12.2026). An emplacement with upgrades (artillery, MG nest, anti-tank) has the switch for level 1 to 3
   const isFort = (key) => FORT_CARDS.includes(key) || isWall(key) || EXTRA.cartel.includes(key);
@@ -233,6 +235,8 @@ export function openUnits(lang, back) {
   const tile = (p) => `<button type="button" class="um-tile${isFac(p) ? '' : ' um-wide'}${ART.includes(p) ? ' um-art' : ''} um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}${ART.includes(p) ? `;--pic:url(/img/wiki/${p}.webp)` : ''}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`;
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
   el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button><button type="button" class="um-duel um-flag" title="${l === 'de' ? 'Gestalte dein eigenes Logo für Fahnen und Häuser' : 'Design your own emblem for your flags and houses'}">⚑ ${l === 'de' ? 'Flaggen-Designer' : 'Flag designer'}</button></div>`;
+  const start = matchMedia(PC_QUERY).matches && document.getElementById('stLst') ? document.getElementById('start') : null;
+  const pc = start && dressUnitsPc(el, start, { lang: l, label, logo, colorOf, isFac, diff, props: propsOf, tags: [o.tech, o.oilco], tagOf: (p) => ({ aegis: o.tech, krasny: o.oilco })[p] ?? FACTIONS[p][l].tag, research: t.research, draw: (rt) => drawLines(rt) });
   const stage = el.querySelector('.um-stage');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
@@ -299,7 +303,7 @@ export function openUnits(lang, back) {
       pg.innerHTML = pageHtml(PAGES[i]);
       stage.append(pg);
       paintPics(pg);
-      const rt = pg.querySelector('.um-rtree'); if (rt) { const draw = () => drawLines(rt); requestAnimationFrame(draw); setTimeout(draw, 500); setTimeout(draw, 1500); }
+      const rt = pg.querySelector('.um-rtree'); if (rt) { const draw = () => { if (rt.offsetParent) drawLines(rt); }; requestAnimationFrame(draw); setTimeout(draw, 500); setTimeout(draw, 1500); }
     }
     pg.classList.remove('out'); pg.hidden = false;
     if (old && old !== pg) {
@@ -321,7 +325,8 @@ export function openUnits(lang, back) {
       el.querySelector('.um-tab.on')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
     }
     pg.scrollTop = 0;
-    (inPage ? $('.um-next') : land.querySelector('.um-tile'))?.focus({ preventScroll: true });
+    pc?.page(inPage ? PAGES[i] : null, pg);
+    (inPage ? (pc ? $('.pc-secs button.on') ?? $('.um-back') : $('.um-next')) : land.querySelector('.um-tile'))?.focus({ preventScroll: true, focusVisible: !pc });
   };
   const step = (d) => { const j = cur + d; go(j < 0 ? PAGES.length - 1 : j >= PAGES.length ? 0 : j, j < 0 || j >= PAGES.length ? 'wrap' : 'step'); };
   /** The big firing demonstration of a card (unit-stage.js); leafs through the units of this page. */
@@ -383,7 +388,7 @@ export function openUnits(lang, back) {
   document.body.appendChild(el);
   initStatHint();
   // the menu bar stays usable above the wiki: a click there closes the wiki (the wiki button only closes it)
-  const onBar = (e) => { const b = e.target.closest?.('.mb button'); if (!b || !el.isConnected) return; if (b.dataset.units) { e.stopPropagation(); e.preventDefault(); } close(); };
+  const onBar = (e) => { const b = e.target.closest?.(pc ? '.mb button, #stLst :is(button, a)' : '.mb button'); if (!b || !el.isConnected) return; if (b.dataset.units) { e.stopPropagation(); e.preventDefault(); } close(); };
   document.addEventListener('click', onBar, true);
   // Esc leads back to the main menu from every page (Bene 31.12.2026), also when nothing in here has the focus; an open research card closes first, and the show room
   // and the duel lie on top and take Esc themselves
@@ -394,7 +399,7 @@ export function openUnits(lang, back) {
   };
   document.addEventListener('keydown', onEsc, true);
   let gone = false; // it fades out like the rest of the menu (start.css), then it is taken down
-  const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); document.removeEventListener('keydown', onEsc, true); el.classList.add('um-gone'); el.inert = true; info(null); setTimeout(() => el.remove(), 200); back?.focus(); };
+  const close = () => { if (gone) return; gone = true; document.removeEventListener('click', onBar, true); document.removeEventListener('keydown', onEsc, true); el.classList.add('um-gone'); el.inert = true; info(null); pc?.close(); setTimeout(() => el.remove(), 200); back?.focus(); };
   el.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('um-show')) { e.preventDefault(); demo(e.target); }
     else if (cur !== -1 && e.key === 'ArrowRight') { e.preventDefault(); step(1); }
