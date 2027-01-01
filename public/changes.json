@@ -1,7 +1,91 @@
 {
-  "updated": "2027-01-01T15:41:53Z",
+  "updated": "2027-01-01T17:00:00Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+  {
+   "id": "menues-pc-822",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 822,
+   "created": "2027-01-01T17:00:00Z",
+   "updated": "2027-01-01T17:00:00Z",
+   "theme": "Oberfläche",
+   "icon": "🖥️",
+   "title": "Menüs am PC im neuen Stil",
+   "what": "Startbildschirm, Menüfenster, die Fenster vor dem Match, Kommandozentrale, Statistik, Duell-Simulator und Map-Editor haben am PC den neuen Stil.",
+   "try": "Auf der Testseite am PC den Startbildschirm ansehen, Optionen und Rangliste öffnen, ein Match starten und den Map-Editor öffnen.",
+   "why": "Die Menüs sollen zur neuen Classic-Oberfläche passen.",
+   "details": [
+    "Nur PC; Handy behält die bisherige Oberfläche.",
+    "Nur Bedienung und Darstellung, keine Spielwerte geändert."
+   ],
+   "commits": [
+    {
+     "sha": "66729e47",
+     "text": "WIP Map-Editor: Optik Vorschlag 2 angefangen, nicht lauffaehig (map-editor-look.js fehlt)"
+    },
+    {
+     "sha": "9b68c09d",
+     "text": "Map-Editor am PC im Look der neuen Classic-Oberflaeche"
+    },
+    {
+     "sha": "263fd886",
+     "text": "Map-Editor: Anordnung und Farben an den Entwurf angeglichen"
+    },
+    {
+     "sha": "cd986283",
+     "text": "Startbildschirm am PC: Liste links, Konto und Musik oben rechts"
+    },
+    {
+     "sha": "9727d6f2",
+     "text": "Fenster vor dem Match am PC: rechts der Liste, schlanke Zeilen auf weichem dunklem Grund"
+    },
+    {
+     "sha": "d76c3091",
+     "text": "Start screen on PC: unit overview as a soft layer with faction switch and sections"
+    },
+    {
+     "sha": "56062dd8",
+     "text": "Fenster vor dem Match: dunkler Grund wie im Zielbild (weich links und rechts, Einblendung oben), erledigte Schritte hell"
+    },
+    {
+     "sha": "770626e2",
+     "text": "Fenster vor dem Match: Schriftgroessen, Sperrung und Hoehen wie im Zielbild; Liste dunkelt rechts ab, Symbole gleich hell"
+    },
+    {
+     "sha": "5860d1a3",
+     "text": "Command centre on PC: one list (factions, reference, tools) as a soft layer over the start screen"
+    },
+    {
+     "sha": "97ca5898",
+     "text": "Weg ins Match am PC im Stil der Fenster vor dem Match (nur Optik)"
+    },
+    {
+     "sha": "181242a6",
+     "text": "Main menu windows on PC: options, graphics test, patch notes, account menu, profile, leaderboard, radio, tutorial choice in the new style"
+    },
+    {
+     "sha": "abbf2ca1",
+     "text": "Weg ins Match: Markierungs- und Wiederholungsleiste liegen frei, Kartenbild ohne Leisten, Kartenname links"
+    },
+    {
+     "sha": "28e0c988",
+     "text": "start-pre: only the windows before a match (.sp), profile and tutorial choice keep their own look"
+    },
+    {
+     "sha": "99cb03b5",
+     "text": "Command centre windows on PC: show room, workshop, situation cards and flag designer in the new style; account menu closes when leaderboard or statistics open"
+    },
+    {
+     "sha": "5adbbbfb",
+     "text": "start-pre: quiet chevrons darker, list names 1 px higher while the window is open (drawing vorspiel-1)"
+    },
+    {
+     "sha": "16b1bee8",
+     "text": "Statistics page and duel simulator on PC in the new style"
+    }
+   ]
+  },
   {
    "id": "classic-oberflaeche-819",
    "status": "test",
